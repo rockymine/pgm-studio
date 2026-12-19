@@ -121,7 +121,7 @@ public sealed class CellNav
                 : board.WoolOwners.Contains(owner) ? PieceRoles.WoolRoom : PieceRoles.Piece);
         var navigable = new HashSet<(int X, int Z)>(ground);
         navigable.UnionWith(bridge);
-        var bounds = navigable.Count == 0 ? ColumnRect.FromSize(0, 0, 0, 0) : (ColumnRect)Cells.BoundingBox([.. navigable]);
+        var bounds = navigable.Count == 0 ? ColumnRect.FromSize(0, 0, 0, 0) : (ColumnRect)ColumnRect.Around([.. navigable]);
         var holes = Pockets(navigable);
         holes.Sort((a, b) => b.Count.CompareTo(a.Count));
         return new CellNav(ground, bridge, pieceAt, roleOf, holes, [.. pois], bounds, board.Cell);
@@ -149,7 +149,7 @@ public sealed class CellNav
     // The enclosed void components of a cell set, read over the navigable mask rather than over the solid one,
     // because a build zone is a crossing and closes a hole. They come in the order of their lowest cell.
     private static List<HashSet<(int X, int Z)>> Pockets(IReadOnlySet<(int X, int Z)> filled) =>
-        [.. Columns.Of(filled).Holes()
+        [.. Columns.Of(filled.Select(column => (Column)column)).Holes()
             .Select(hole => hole.Select(column => (column.X, column.Z)).ToHashSet())
             .OrderBy(hole => hole.Min())];
 }

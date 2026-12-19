@@ -66,7 +66,7 @@ public static class SketchSolids
         => run.Top <= 0 ? null : (run.X, run.Z, Math.Max(0, run.Floor), run.Top);
 
     /// <summary>The plan box the shape fits in, or null where it has no volume.</summary>
-    public static PgmRectangle? Bounds(SketchShape shape)
+    public static Rectangle? Bounds(SketchShape shape)
         => BodyOf(shape) is { IsEmpty: false } body ? body.PlanBounds() : null;
 
     /// <summary>The highest course the shape builds to: where its top stands, one over the highest block.</summary>

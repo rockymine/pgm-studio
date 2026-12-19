@@ -30,7 +30,7 @@ public static class PlayPieceAdd
     /// an area's rectangle, or the block a point-placed piece stands in — and the id of its authored image, or
     /// the findings that stopped it and a null intent.</summary>
     public static (MapIntent? Intent, string Id, Findings Refused) Apply(
-        MapIntent intent, string kind, PgmRectangle placed, string? team = null, SymmetryFrame? board = null)
+        MapIntent intent, string kind, Rectangle placed, string? team = null, SymmetryFrame? board = null)
     {
         var symmetry = intent.Symmetry ?? board;
         var order = Symmetry.Order(symmetry?.Mode);
@@ -156,7 +156,7 @@ public static class PlayPieceAdd
                 stamp = Next(ThingKinds.Chest, structures.Chests.Select(chest => chest.Stamp));
                 var (x, z) = ((int)Math.Floor(cx), (int)Math.Floor(cz));
                 var (fx, fz) = AwayFromWall(structures.Walls, x, z);
-                var chests = Images(new PgmRectangle(x, z, x + 1, z + 1), symmetry).Select((image, k) =>
+                var chests = Images(new Rectangle(x, z, x + 1, z + 1), symmetry).Select((image, k) =>
                 {
                     var (ix, iz) = k == 0 || symmetry is null ? (fx, fz) : Symmetry.Point(fx, fz, symmetry.Mode, 0, 0, k);
                     var facing = Sides.Nearest(((int)Math.Round(ix), (int)Math.Round(iz)), Sides.All)!.Value.Word();
@@ -287,9 +287,9 @@ public static class PlayPieceAdd
         return (0, 1);
     }
 
-    private static List<PgmRectangle> Images(PgmRectangle rect, SymmetryFrame? symmetry)
+    private static List<Rectangle> Images(Rectangle rect, SymmetryFrame? symmetry)
     {
-        var images = new List<PgmRectangle> { rect };
+        var images = new List<Rectangle> { rect };
         if (symmetry is null) return images;
         for (var step = 1; step < Symmetry.Order(symmetry.Mode); step++)
         {
@@ -299,7 +299,7 @@ public static class PlayPieceAdd
         return images;
     }
 
-    private static IEnumerable<PieceArea> Areas(PgmRectangle placed, SymmetryFrame? symmetry) =>
+    private static IEnumerable<PieceArea> Areas(Rectangle placed, SymmetryFrame? symmetry) =>
         Images(placed, symmetry).Select(image => (PieceArea)image);
 
     /// <summary>The wools with each image coloured: a team's first wool takes its own colour, every later one the
@@ -327,8 +327,7 @@ public static class PlayPieceAdd
         return new StampId(kind, $"added-{next}", 0);
     }
 
-    /// <summary>The block a point-placed piece stands on: the middle of the placed rectangle's block.</summary>
-    private static Pt Block(PgmRectangle placed) =>
+    private static Pt Block(Rectangle placed) =>
         new(Math.Floor((placed.MinX + placed.MaxX) / 2) + 0.5, 0, Math.Floor((placed.MinZ + placed.MaxZ) / 2) + 0.5);
 
     private static (int Dx, int Dz) Facing(double x, double z, SymmetryFrame? symmetry)

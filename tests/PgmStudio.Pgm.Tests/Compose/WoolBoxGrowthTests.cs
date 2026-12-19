@@ -90,7 +90,7 @@ public sealed class WoolBoxGrowthTests
                 var boxPieces = unit.Pieces.Where(p => p.Box.Id == boxId).ToList();
                 var room = boxPieces.Single(p => p.Part == CompoundParts.Room);
                 var (filled, roomCells) = BoxCells(boxPieces, room.Id);
-                var (family, _) = ShapeClassifier.Classify(Columns.Of(filled), Columns.Of(roomCells));
+                var (family, _) = ShapeClassifier.Classify(Columns.Of(filled.Select(column => (Column)column)), Columns.Of(roomCells.Select(column => (Column)column)));
                 await Assert.That(family is { } read && FillMenu.For(BoxKind.Wool).Contains(read)).IsTrue();
             }
         }
@@ -109,7 +109,7 @@ public sealed class WoolBoxGrowthTests
                 var boxPieces = unit.Pieces.Where(p => p.Box.Id == boxId).ToList();
                 var room = boxPieces.Single(p => p.Part == CompoundParts.Room);
                 var (filled, roomCells) = BoxCells(boxPieces, room.Id);
-                if (ShapeClassifier.Classify(Columns.Of(filled), Columns.Of(roomCells)).Family is { } family) families.Add(family);
+                if (ShapeClassifier.Classify(Columns.Of(filled.Select(column => (Column)column)), Columns.Of(roomCells.Select(column => (Column)column))).Family is { } family) families.Add(family);
             }
         }
         await Assert.That(families.Count >= 2).IsTrue();
@@ -134,7 +134,7 @@ public sealed class WoolBoxGrowthTests
                 await Assert.That(room.Role).IsEqualTo(PieceRoles.Spawn);
 
                 var (filled, roomCells) = BoxCells(boxPieces, room.Id);
-                var family = ShapeClassifier.Classify(Columns.Of(filled), Columns.Of(roomCells)).Family ?? throw new InvalidOperationException("no ground reaches the spawn room");
+                var family = ShapeClassifier.Classify(Columns.Of(filled.Select(column => (Column)column)), Columns.Of(roomCells.Select(column => (Column)column))).Family ?? throw new InvalidOperationException("no ground reaches the spawn room");
                 await Assert.That(FillMenu.For(BoxKind.Spawn).Contains(family)).IsTrue();
 
                 var parts = PartAssignment.AssignParts(family, boxPieces.Select(p => (p.Id, p.Rect)).ToList(), room.Id);

@@ -103,7 +103,7 @@ public static class PieceInterfaces
         if (pairs.Count == 0) return [];
 
         var shapes = new Dictionary<int, Columns>();
-        Columns Shape(int island) => shapes.TryGetValue(island, out var shape) ? shape : shapes[island] = Columns.Of(board.Islands[island]);
+        Columns Shape(int island) => shapes.TryGetValue(island, out var shape) ? shape : shapes[island] = Columns.Of(board.Islands[island].Select(column => (Column)column));
 
         // The fan copies every crossing once per orbit image, so gaps are keyed by the piece names of their
         // two sides and each keeps the shortest strait, a direct one before a chain and the lower pair of islands

@@ -15,7 +15,7 @@ public sealed class LayoutEvaluatorTests
 {
     // A wool and no spawn: the board structural integrity refuses.
     private static PgmStudio.Pgm.Evaluate.EvalContext ErrorBoard() => BoardTestSupport.SketchContext(
-        new TestBoard("none").Land(0, 0, 2, 2, 9).Wool(new PgmRectangle(0, 0, 2, 2), new Pt(5, 9, 5)), cell: 1);
+        new TestBoard("none").Land(0, 0, 2, 2, 9).Wool(new Rectangle(0, 0, 2, 2), new Pt(5, 9, 5)), cell: 1);
 
     [Test]
     public async Task A_clean_composed_plan_is_valid_with_no_hard_violation()

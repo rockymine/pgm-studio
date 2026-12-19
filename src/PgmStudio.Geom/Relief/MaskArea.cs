@@ -106,7 +106,7 @@ public sealed class MaskArea
         var outline = points.ToArray();
         if (outline.Length < 3) throw new ArgumentException("A polygon needs three points.", nameof(points));
         double deepest = 1;
-        var (minX, minZ, maxX, maxZ) = PgmRectangle.Around(outline);
+        var (minX, minZ, maxX, maxZ) = Rectangle.Around(outline);
         for (var x = Math.Floor(minX) + 0.5; x <= maxX; x += 1)
             for (var z = Math.Floor(minZ) + 0.5; z <= maxZ; z += 1)
             {
@@ -289,11 +289,11 @@ public sealed class MaskArea
         new(Field.Board, 1) { _folding = [.. axes], _aboutX = centreX, _aboutZ = centreZ };
 
     /// <summary>The bounds of the outline in blocks, a line's and an ellipse's widened by its scale; null for a board.</summary>
-    public PgmRectangle? Bounds => _field switch
+    public Rectangle? Bounds => _field switch
     {
-        Field.Ellipse => new PgmRectangle(_centreX, _centreZ, _centreX, _centreZ).Grown(Scale),
-        Field.Polygon => PgmRectangle.Around(_points),
-        Field.Line => PgmRectangle.Around(_points).Grown(Scale),
+        Field.Ellipse => new Rectangle(_centreX, _centreZ, _centreX, _centreZ).Grown(Scale),
+        Field.Polygon => Rectangle.Around(_points),
+        Field.Line => Rectangle.Around(_points).Grown(Scale),
         _ => null,
     };
 

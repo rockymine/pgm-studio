@@ -23,7 +23,7 @@ public readonly record struct HalfPlane(double OriginX, double OriginZ, int Norm
 /// <summary>A convex area as PGM states one: a rectangle intersected with half planes for its slanted edges.</summary>
 /// <param name="Bounds">The rectangle round the piece, on whole blocks.</param>
 /// <param name="Halves">One half plane per slanted edge.</param>
-public sealed record ConvexPiece(PgmRectangle Bounds, IReadOnlyList<HalfPlane> Halves)
+public sealed record ConvexPiece(Rectangle Bounds, IReadOnlyList<HalfPlane> Halves)
 {
     /// <summary>Whether PGM holds the block column, tested at its centre.</summary>
     public bool HoldsBlock(int x, int z) =>
@@ -79,7 +79,7 @@ public static class HalfPlanes
                 : new HalfPlane(startX + shift / normalX, startZ, normalX, normalZ));
         }
 
-        var bounds = new PgmRectangle(
+        var bounds = new Rectangle(
             piece.Min(i => ring[i].X), piece.Min(i => ring[i].Z), piece.Max(i => ring[i].X), piece.Max(i => ring[i].Z));
         return new ConvexPiece(bounds, halves);
     }

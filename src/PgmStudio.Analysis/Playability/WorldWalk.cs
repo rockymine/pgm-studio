@@ -218,7 +218,7 @@ public static class WorldWalk
 
         var all = new HashSet<(int X, int Z)>(floor.Keys);
         all.UnionWith(open);
-        var bounds = all.Count == 0 ? ColumnRect.FromSize(0, 0, 0, 0) : (ColumnRect)Cells.BoundingBox(all);
+        var bounds = all.Count == 0 ? ColumnRect.FromSize(0, 0, 0, 0) : (ColumnRect)ColumnRect.Around(all);
         return new WalkGround(ground, bridgeable, bounds, 1, water, clear, solid.Lifts)
             { Jumps = true, Solid = solid.Solid };
     }

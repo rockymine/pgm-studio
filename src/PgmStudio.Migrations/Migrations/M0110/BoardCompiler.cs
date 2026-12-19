@@ -188,7 +188,7 @@ internal static class BoardCompiler
                     // it is not read, and SpawnAndWoolAnchorTests holds that.
                     Point = new Pt(px, piece.Value.Surface, pz),
                     // The whole spawn piece: the anti-grief zone, and the ground the room is framed on.
-                    Protection = [new PgmRectangle(prot.MinX, prot.MinZ, prot.MaxX, prot.MaxZ)],
+                    Protection = [new Rectangle(prot.MinX, prot.MinZ, prot.MaxX, prot.MaxZ)],
                     // The building on it, where the plan states one. It is fanned like the region is, so an
                     // orbit image raises the same house on its own ground.
                     House = FanFootprint(d, piece.Value.Rect, s.Footprint, k) is { } spawnHouse ? RoomHouse.Over(spawnHouse) : null,
@@ -238,7 +238,7 @@ internal static class BoardCompiler
                     Reflected = Symmetry.Reflects(d.Mode, k),
                     Color = color,
                     // The whole wool-room piece: the room region, and the ground the cage is framed on.
-                    Protection = [new PgmRectangle(room.MinX, room.MinZ, room.MaxX, room.MaxZ)],
+                    Protection = [new Rectangle(room.MinX, room.MinZ, room.MaxX, room.MaxZ)],
                     House = FanFootprint(d, piece.Value.Rect, w.Footprint, k) is { } woolHouse ? RoomHouse.Over(woolHouse) : null,
                     Doors = isRoomPiece
                         ? [.. WoolEntrySegments(d, w.Piece).SelectMany(seg => EntryDoor(d, piece.Value.Rect, seg, k))]
@@ -566,9 +566,9 @@ internal static class BoardCompiler
     }
 
     // Fan a set of cell rects to every orbit image, de-duplicating exact repeats (self-symmetric rects).
-    private static List<PgmRectangle> FanRects(IEnumerable<CellRect> cellRects, ContactGraph d)
+    private static List<Rectangle> FanRects(IEnumerable<CellRect> cellRects, ContactGraph d)
     {
-        var areas = new List<PgmRectangle>();
+        var areas = new List<Rectangle>();
         var seen = new HashSet<(int, int, int, int)>();
         foreach (var cr in cellRects)
         {
@@ -577,7 +577,7 @@ internal static class BoardCompiler
             {
                 var r = d.FanRect(block, k);
                 if (seen.Add((r.MinX, r.MinZ, r.MaxX, r.MaxZ)))
-                    areas.Add(new PgmRectangle(r.MinX, r.MinZ, r.MaxX, r.MaxZ));
+                    areas.Add(new Rectangle(r.MinX, r.MinZ, r.MaxX, r.MaxZ));
             }
         }
         return areas;
@@ -617,11 +617,11 @@ internal static class BoardCompiler
     // authored facing — there is no safer wall to pick, and the marker still resolves to a door somewhere.
     // The stated building, read off the authored piece and fanned onto this orbit image. Null where the
     // placement states none, which leaves the shell to RoomFrames' own default (WX1).
-    private static PgmRectangle? FanFootprint(ContactGraph d, ColumnRect piece, double[]? footprint, int k)
+    private static Rectangle? FanFootprint(ContactGraph d, ColumnRect piece, double[]? footprint, int k)
     {
         if (BoardMarkers.Footprint(piece, footprint) is not { } stated) return null;
         var fanned = d.FanRect(stated, k);
-        return new PgmRectangle(fanned.MinX, fanned.MinZ, fanned.MaxX, fanned.MaxZ);
+        return new Rectangle(fanned.MinX, fanned.MinZ, fanned.MaxX, fanned.MaxZ);
     }
 
     private static (int Dx, int Dz) BoardFacing(ContactGraph d, DerivedPiece piece, (int Dx, int Dz) authored)

@@ -198,7 +198,7 @@ internal static class BoardCompiler
                     // it is not read, and SpawnAndWoolAnchorTests holds that.
                     Point = new Pt(px, piece.Value.Surface, pz),
                     // The whole spawn piece: the anti-grief zone, and the ground the room is framed on.
-                    Protection = [new PgmRectangle(prot.MinX, prot.MinZ, prot.MaxX, prot.MaxZ)],
+                    Protection = [new Rectangle(prot.MinX, prot.MinZ, prot.MaxX, prot.MaxZ)],
                     Yaw = FanYaw(d, bx, bz, fx, fz, k),
                     // A spawn's door is centred on its wall, and the wall is fanned the way the yaw beside it is:
                     // the region, the footprint and the iron all turn with the orbit, so a side stated in the
@@ -234,7 +234,7 @@ internal static class BoardCompiler
                     Reflected = d.Fold.Reflects(k),
                     Color = color,
                     // The whole wool-room piece: the room region, and the ground the cage is framed on.
-                    Protection = [new PgmRectangle(room.MinX, room.MinZ, room.MaxX, room.MaxZ)],
+                    Protection = [new Rectangle(room.MinX, room.MinZ, room.MaxX, room.MaxZ)],
                     Doors = isRoomPiece
                         ? [.. WoolEntrySegments(d, w.Piece).SelectMany(seg => EntryDoor(d, piece.Value.Rect, seg, k))]
                         : [],
@@ -422,9 +422,9 @@ internal static class BoardCompiler
     }
 
     // Fan a set of cell rects to every orbit image, de-duplicating exact repeats (self-symmetric rects).
-    private static List<PgmRectangle> FanRects(IEnumerable<ColumnRect> cellRects, ContactGraph d)
+    private static List<Rectangle> FanRects(IEnumerable<ColumnRect> cellRects, ContactGraph d)
     {
-        var areas = new List<PgmRectangle>();
+        var areas = new List<Rectangle>();
         var seen = new HashSet<(int, int, int, int)>();
         foreach (var cr in cellRects)
         {
@@ -433,7 +433,7 @@ internal static class BoardCompiler
             {
                 var r = d.Fold.Image(block, k);
                 if (seen.Add((r.MinX, r.MinZ, r.MaxX, r.MaxZ)))
-                    areas.Add(new PgmRectangle(r.MinX, r.MinZ, r.MaxX, r.MaxZ));
+                    areas.Add(new Rectangle(r.MinX, r.MinZ, r.MaxX, r.MaxZ));
             }
         }
         return areas;

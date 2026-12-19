@@ -330,10 +330,7 @@ public static class CellFlow
         IReadOnlySet<(int X, int Z)> attack, IReadOnlyCollection<(int X, int Z)> defence)
         => defence.Count == 0 ? 0 : defence.Count(attack.Contains) / (double)defence.Count;
 
-    /// <summary>How wide the ground is where a journey passes through it: the narrower of the cell's own
-    /// horizontal and vertical run. A split or a merge is a place players meet, and one no wider than a
-    /// doorway is a queue rather than a fight.</summary>
-    private static int Width(CellNav nav, (int X, int Z) at) => Columns.Of(nav.Navigable).WidthAt(at);
+    private static int Width(CellNav nav, (int X, int Z) at) => Columns.Of(nav.Navigable.Select(column => (Column)column)).WidthAt(at);
 
     /// <summary>The account in prose: what the board asks of each side, and what that leaves unused. Written
     /// to be read before the picture, because a render says <em>where</em> ground is dead and only the flow

@@ -15,7 +15,7 @@ public sealed class GateTermsTests
 {
     private static EvalContext Ctx(TestBoard board, int cell) => BoardTestSupport.SketchContext(board, cell: cell);
 
-    private static readonly PgmRectangle Square = new(0, 0, 2, 2);
+    private static readonly Rectangle Square = new(0, 0, 2, 2);
 
     // ── StructuralIntegrity (STRUCT) ────────────────────────────────────────────────────────────────────
 
@@ -43,7 +43,7 @@ public sealed class GateTermsTests
     public async Task Lint_reject_fires_on_a_narrow_zone_g2()
     {
         // cell 5, a 1×3-cell zone is 5 blocks wide < the 10-block corridor minimum → G2 lint present.
-        var ctx = Ctx(new TestBoard("none").Land(0, 0, 20, 20, 9).Build(new PgmRectangle(0, 0, 5, 15)), cell: 5);
+        var ctx = Ctx(new TestBoard("none").Land(0, 0, 20, 20, 9).Build(new Rectangle(0, 0, 5, 15)), cell: 5);
         var score = new LintRejectTerm("G2").Measure(ctx);
         await Assert.That(score.Violation).IsNotNull();
         await Assert.That(score.Violation!.RuleId).IsEqualTo("G2");
@@ -62,7 +62,7 @@ public sealed class GateTermsTests
     public async Task Lint_reject_is_clean_when_the_zone_meets_the_corridor_minimum()
     {
         // a 2×3-cell zone is 10 blocks wide = the corridor minimum → no G2.
-        var ctx = Ctx(new TestBoard("none").Land(0, 0, 20, 20, 9).Build(new PgmRectangle(0, 0, 10, 15)), cell: 5);
+        var ctx = Ctx(new TestBoard("none").Land(0, 0, 20, 20, 9).Build(new Rectangle(0, 0, 10, 15)), cell: 5);
         await Assert.That(new LintRejectTerm("G2").Measure(ctx).Violation).IsNull();
     }
 
@@ -73,7 +73,7 @@ public sealed class GateTermsTests
     {
         // two pieces 25 blocks apart, bridged by one zone spanning both → an out-of-band 25-block hop.
         var ctx = Ctx(new TestBoard("none").Land(0, 0, 10, 10, 9).Land(35, 0, 45, 10, 9)
-            .Build(new PgmRectangle(0, 0, 45, 10)), cell: 1);
+            .Build(new Rectangle(0, 0, 45, 10)), cell: 1);
         var score = new GapHopBand().Measure(ctx);
         await Assert.That(score.Violation).IsNotNull();
         await Assert.That(score.Violation!.RuleId).IsEqualTo("G5");
@@ -86,7 +86,7 @@ public sealed class GateTermsTests
     public async Task Gap_hop_band_does_not_judge_pieces_that_touch()
     {
         var ctx = Ctx(new TestBoard("none").Land(0, 0, 10, 10, 9).Land(10, 10, 20, 20, 9)
-            .Build(new PgmRectangle(0, 0, 20, 20)), cell: 1);
+            .Build(new Rectangle(0, 0, 20, 20)), cell: 1);
         await Assert.That(new GapHopBand().Measure(ctx).Violation).IsNull();
     }
 
@@ -102,9 +102,9 @@ public sealed class GateTermsTests
     // A rot_180 board whose mid band joins the two fronts, with the wool's room `roomZ` blocks up the team's ground.
     private static EvalContext Banded(int roomZ) => Ctx(new TestBoard()
         .Land(-10, 5, 10, 35, 9)
-        .Build(new PgmRectangle(-10, -5, 10, 5))
-        .Spawn(new PgmRectangle(-5, 28, 5, 34), new Pt(0, 9, 31), 180, Side.North)
-        .Wool(new PgmRectangle(-3, roomZ, 3, roomZ + 6), new Pt(0, 9, roomZ + 3)), cell: 1);
+        .Build(new Rectangle(-10, -5, 10, 5))
+        .Spawn(new Rectangle(-5, 28, 5, 34), new Pt(0, 9, 31), 180, Side.North)
+        .Wool(new Rectangle(-3, roomZ, 3, roomZ + 6), new Pt(0, 9, roomZ + 3)), cell: 1);
 
     [Test]
     public async Task Band_wool_clearance_fires_when_the_band_comes_near_a_wool()
@@ -128,8 +128,8 @@ public sealed class GateTermsTests
     {
         // spawn and wool on one lane, ~10 blocks apart by surface path (cell 5) < WL2's 20-block floor.
         var ctx = Ctx(new TestBoard("none").Land(0, 0, 10, 20, 9)
-            .Spawn(new PgmRectangle(0, 0, 10, 20), new Pt(5, 9, 0), 180, Side.North)
-            .Wool(new PgmRectangle(0, 0, 10, 20), new Pt(5, 9, 10)), cell: 5);
+            .Spawn(new Rectangle(0, 0, 10, 20), new Pt(5, 9, 0), 180, Side.North)
+            .Wool(new Rectangle(0, 0, 10, 20), new Pt(5, 9, 10)), cell: 5);
         var score = new SpawnWoolFloor().Measure(ctx);
         await Assert.That(score.Violation).IsNotNull();
         await Assert.That(score.Violation!.RuleId).IsEqualTo("WL2");
@@ -140,8 +140,8 @@ public sealed class GateTermsTests
     {
         // 5 cells = 25 blocks by surface path ≥ the 20-block floor.
         var ctx = Ctx(new TestBoard("none").Land(0, 0, 10, 35, 9)
-            .Spawn(new PgmRectangle(0, 0, 10, 35), new Pt(5, 9, 0), 180, Side.North)
-            .Wool(new PgmRectangle(0, 0, 10, 35), new Pt(5, 9, 25)), cell: 5);
+            .Spawn(new Rectangle(0, 0, 10, 35), new Pt(5, 9, 0), 180, Side.North)
+            .Wool(new Rectangle(0, 0, 10, 35), new Pt(5, 9, 25)), cell: 5);
         await Assert.That(new SpawnWoolFloor().Measure(ctx).Violation).IsNull();
     }
 
@@ -152,10 +152,10 @@ public sealed class GateTermsTests
     // the band's edge)
     private static EvalContext Lane(int spawnAt, int woolAt)
     {
-        var lane = new PgmRectangle(-8, 4, 8, 100);
+        var lane = new Rectangle(-8, 4, 8, 100);
         return Ctx(new TestBoard()
             .Land(-8, 4, 8, 100, 9)
-            .Build(new PgmRectangle(-8, -4, 8, 4))
+            .Build(new Rectangle(-8, -4, 8, 4))
             .Spawn(lane, new Pt(0, 9, 4 + spawnAt), 180, Side.North)
             .Wool(lane, new Pt(0, 9, 4 + woolAt)), cell: 4);
     }
@@ -194,9 +194,9 @@ public sealed class GateTermsTests
     private static TestBoard Flanked(int between)
     {
         const int cell = 4, minZ = -104, maxZ = -88;
-        var west = new PgmRectangle((-13 - between) * cell, minZ, (-8 - between) * cell, maxZ);
-        var yard = new PgmRectangle(-8 * cell, minZ, -1 * cell, maxZ);
-        var east = new PgmRectangle((-1 + between) * cell, minZ, (4 + between) * cell, maxZ);
+        var west = new Rectangle((-13 - between) * cell, minZ, (-8 - between) * cell, maxZ);
+        var yard = new Rectangle(-8 * cell, minZ, -1 * cell, maxZ);
+        var east = new Rectangle((-1 + between) * cell, minZ, (4 + between) * cell, maxZ);
         return new TestBoard("none")
             .Land((int)west.MinX, minZ, (int)east.MaxX, maxZ, 9)
             .Spawn(yard, new Pt(yard.MinX + 14, 9, -96), 180, Side.West, Side.East)

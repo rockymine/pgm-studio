@@ -32,8 +32,8 @@ public partial class ProtectionStep
     private string? symMode; private double symCx, symCz;
     private readonly List<Spawn> spawns = new();
     private readonly List<ProtRect> authored = new();               // the authored spawn's rects (stable ids, editable)
-    private readonly Dictionary<string, List<PgmRectangle>> ghosts = new(); // orbit copies per partner spawn key
-    private readonly Dictionary<string, List<PgmRectangle>> stored = new(); // each other spawn's protection as loaded
+    private readonly Dictionary<string, List<Rectangle>> ghosts = new();
+    private readonly Dictionary<string, List<Rectangle>> stored = new();
     private string? authoredSpawn;
     private int nextId = 1;
     private string? selectedRegionId;
@@ -115,7 +115,7 @@ public partial class ProtectionStep
     private async Task OnRectDrawn((double MinX, double MinZ, double MaxX, double MaxZ) r)
     {
         // the authored spawn is fixed once set; before that the rect must cover a spawn to pick it
-        var key = authoredSpawn ?? spawns.FirstOrDefault(s => new PgmRectangle(r.MinX, r.MinZ, r.MaxX, r.MaxZ).Covers(s.X, s.Z))?.Key;
+        var key = authoredSpawn ?? spawns.FirstOrDefault(s => new Rectangle(r.MinX, r.MinZ, r.MaxX, r.MaxZ).Covers(s.X, s.Z))?.Key;
         if (key is null) return;
         authoredSpawn = key;
         stored.Remove(key);
@@ -172,7 +172,7 @@ public partial class ProtectionStep
             var anchors = spawns.Select(s => new OrbitAssignment.Anchor(s.Key, s.X, s.Z)).ToList();
             foreach (var set in OrbitAssignment.ByCoveredAnchorSet(primary, symMode, symCx, symCz, anchors))
                 if (set.Id != authoredSpawn)
-                    ghosts[set.Id] = set.Rects.Select(z => new PgmRectangle(z.MinX, z.MinZ, z.MaxX, z.MaxZ)).ToList();
+                    ghosts[set.Id] = set.Rects.Select(z => new Rectangle(z.MinX, z.MinZ, z.MaxX, z.MaxZ)).ToList();
         }
         foreach (var (key, rects) in stored)
             if (key != authoredSpawn) ghosts.TryAdd(key, rects);
@@ -185,7 +185,7 @@ public partial class ProtectionStep
         var list = authored.Select(r => (r.MinX, r.MinZ, r.MaxX, r.MaxZ)).ToList();
         var spawn = SpawnOf(key);
         if (spawn is null) return list;
-        var i = list.FindIndex(r => new PgmRectangle(r.MinX, r.MinZ, r.MaxX, r.MaxZ).Covers(spawn.X, spawn.Z));
+        var i = list.FindIndex(r => new Rectangle(r.MinX, r.MinZ, r.MaxX, r.MaxZ).Covers(spawn.X, spawn.Z));
         if (i > 0) { var p = list[i]; list.RemoveAt(i); list.Insert(0, p); }
         return list;
     }
@@ -198,10 +198,10 @@ public partial class ProtectionStep
 
         Wizard.Intent["spawns"] = new JsonArray(spawns.Select(s =>
         {
-            IEnumerable<PgmRectangle> rects =
-                s.Key == authoredSpawn ? authored.Select(r => new PgmRectangle(r.MinX, r.MinZ, r.MaxX, r.MaxZ))
+            IEnumerable<Rectangle> rects =
+                s.Key == authoredSpawn ? authored.Select(r => new Rectangle(r.MinX, r.MinZ, r.MaxX, r.MaxZ))
                 : ghosts.TryGetValue(s.Key, out var g) ? g
-                : Enumerable.Empty<PgmRectangle>();
+                : Enumerable.Empty<Rectangle>();
             var o = carry(s.Key);
             o["team"] = s.Team;
             o["point"] = new JsonObject { ["x"] = s.X, ["y"] = s.Y, ["z"] = s.Z };
@@ -211,7 +211,7 @@ public partial class ProtectionStep
         Wizard.MarkDirty();
     }
 
-    private static JsonNode RectNode(PgmRectangle r) => new JsonObject { ["minX"] = r.MinX, ["minZ"] = r.MinZ, ["maxX"] = r.MaxX, ["maxZ"] = r.MaxZ };
+    private static JsonNode RectNode(Rectangle r) => new JsonObject { ["minX"] = r.MinX, ["minZ"] = r.MinZ, ["maxX"] = r.MaxX, ["maxZ"] = r.MaxZ };
 
     // Spawn point markers (authored spawn brighter) + the authored rects (editable) + the orbit copies (ghosts).
     private async Task PaintProtection()
@@ -245,13 +245,13 @@ public partial class ProtectionStep
             ? authored.FirstOrDefault(r => r.Id == id) : null;
 
     // protection is a JSON array of {minX,minZ,maxX,maxZ}; tolerate a legacy single object too.
-    private static IEnumerable<PgmRectangle> ParseRects(JsonNode? node) => node switch
+    private static IEnumerable<Rectangle> ParseRects(JsonNode? node) => node switch
     {
         JsonArray arr => arr.OfType<JsonObject>().Select(RectOf),
         JsonObject obj => new[] { RectOf(obj) },
-        _ => Enumerable.Empty<PgmRectangle>(),
+        _ => Enumerable.Empty<Rectangle>(),
     };
-    private static PgmRectangle RectOf(JsonObject r) => new(D(r, "minX"), D(r, "minZ"), D(r, "maxX"), D(r, "maxZ"));
+    private static Rectangle RectOf(JsonObject r) => new(D(r, "minX"), D(r, "minZ"), D(r, "maxX"), D(r, "maxZ"));
 
     private static string S(JsonObject? o, string k) => o?[k]?.GetValue<string>() ?? "";
     private static double D(JsonObject? o, string k)

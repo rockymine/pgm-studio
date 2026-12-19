@@ -126,7 +126,6 @@ Carves.Cut(CarveSpec,Func<int,int,int?>)	out		geom-manifest
 CatmullRom	O9	Centripetal Catmull-Rom spline: interpolate a sparse control polyline into a dense curve that passes through every control point.	
 CatmullRom.Spline(IReadOnlyList<double[]>,int)	O9	A dense polyline through points (samplesPerEdge samples per segment; endpoints duplicated so the curve passes through the first and last point).	
 Cells	O4	Cell-set primitives over (x, z) pairs: neighbours, flood fill, stretches, the ways round a hole, the bounding box.	
-Cells.BoundingBox(IReadOnlyCollection<(int,int)>)	O4	The extent of a non-empty cell set.	
 Cells.Flood(IEnumerable<(int,int)>,IReadOnlySet<(int,int)>)	O4	The 4-connected component of within reachable from seeds (seeds not in within are ignored): Columns.Reached over cell pairs.	
 Cells.HasDiagonalPinch(IReadOnlySet<(int,int)>)	O4	True when the cell set has a diagonal pinch: some 2×2 window holds exactly the two diagonal cells filled and the other two empty, so the filled pair meets only at a point — there is no 4-connected step between them and the two opposite diagonals are void.	
 Cells.MinVertexCut(IReadOnlyCollection<(intX,intZ)>,IReadOnlyCollection<(intX,intZ)>,IReadOnlySet<(intX,intZ)>)	O4	The cheapest set of cells that, held, keeps from and to apart — the minimum vertex cut.	
@@ -184,8 +183,6 @@ ColumnRect.Strip(Side,int)	A2	The depth rows just outside side, or just inside f
 ColumnRect.Width	A2		geom-manifest
 ColumnRect.X	A2	The run of columns it covers along x.	
 ColumnRect.Z	A2	The run of columns it covers along z.	
-ColumnSegment	out	One solid run of a column, and the layer that drew it: [YFloor, YTop) at (X, Z), half-open in Y so a segment's thickness is YTop - YFloor.	
-ColumnSegment.Cell	out	The cell this segment stands in, for a caller that wants the footprint and not the run.	
 Columns	A4	A set of block columns, and every question a footprint answers about itself: its parts, its holes, its rim, how far a column lies from it, what it becomes grown, shrunk, shifted or taken through a symmetry.	geom-direction
 Columns.Bends()	A4	How many times the set's outline bends inward: the count of two by two windows holding exactly three of its columns.	
 Columns.Bounds	A4	The smallest rectangle holding every column; an empty rectangle at the origin when the set is empty.	
@@ -207,8 +204,7 @@ Columns.Intersect(Columns)	A4	The columns both sets hold.
 Columns.IsEmpty	A4	Whether it holds no column.	
 Columns.Lanes(int,int)	A4	The lanes of the set: straight strips that keep one width, between minWidth and maxWidth, along their whole length, at least twice as long as wide, and joined to other held columns.	
 Columns.Of(ColumnRect)	A4	Every column of rect.	
-Columns.Of(IEnumerable<(intX,intZ)>)	A4	The set of columns, given as pairs.	geom-twin
-Columns.Of(IEnumerable<Column>)	A4	The set of columns; a column named twice is held once.	geom-twin
+Columns.Of(IEnumerable<Column>)	A4	The set of columns; a column named twice is held once.	
 Columns.Of(IReadOnlyCollection<ColumnRect>)	A4	Every column of any of rects.	
 Columns.Overlaps(Columns)	A4	Whether the two sets share at least one column.	
 Columns.Reached(IEnumerable<Column>,Neighbours)	A4	The held columns a path of neighbours steps through the set joins to one of seeds; a seed the set does not hold starts nothing.	
@@ -252,7 +248,7 @@ CourseSet.With(int)	A4	This set with course added.
 DebugBoard	out	One debug picture as data, in blocks: ground heights or tones, in plan or cut, roofs, and the overlays a rule judges.	
 DebugBoard.ColumnSets	out		geom-manifest
 DebugBoard.Columns(IEnumerable<(intX,intZ)>,string,string,double)	out	Tints any set of block columns.	
-DebugBoard.Columns(PgmRectangle,string,string,double)	out	Tints the blocks a PGM rectangle covers.	
+DebugBoard.Columns(Rectangle,string,string,double)	out	Tints the blocks a PGM rectangle covers.	
 DebugBoard.Covered	out	Columns with a roof over the ground: a block over the head of someone standing there.	
 DebugBoard.Distance((intX,intZ),(intX,intZ),string,string)	out	An arrow between two blocks labelled with a text the caller measured, such as a walk distance.	
 DebugBoard.Distances	out		geom-manifest
@@ -270,7 +266,7 @@ DebugBoard.Path(IReadOnlyList<(intX,intZ)>,string,string,bool,IReadOnlyList<bool
 DebugBoard.Paths	out		geom-manifest
 DebugBoard.Plane	out	The plane the board's cells lie in; in a cut every second coordinate is a height.	
 DebugBoard.Region(ColumnRect,string,string,bool,string?)	out	Outlines a block rectangle.	
-DebugBoard.Region(PgmRectangle,string,string,bool,string?)	out	Outlines a PGM rectangle, covering the blocks RegionSpan.Blocks(PgmRectangle) names.	
+DebugBoard.Region(Rectangle,string,string,bool,string?)	out	Outlines a PGM rectangle, covering the blocks RegionSpan.Blocks(Rectangle) names.	
 DebugBoard.Regions	out		geom-manifest
 DebugBoard.Straight((intX,intZ),(intX,intZ),string)	out	The straight distance between two blocks' middles, in blocks, as a label.	
 DebugBoard.Title	out	The title line drawn above the picture.	
@@ -571,17 +567,6 @@ PatternNoise.Unit(int,int,int,uint)	O10	A hashed unit value in [0,1) for a latti
 PatternNoise.Unit(int,int,uint)	O10	A hashed unit value in [0,1) for a lattice point.	
 PatternNoise.Value(int,int,int,uint,int,int)	O10	Smooth value noise over a volume — the three-axis Value(int,int,uint,int), trilinearly interpolated.	
 PatternNoise.Value(int,int,uint,int)	O10	Smooth (smoothstep-interpolated) value noise at a scale, in [0,1).	
-PgmRectangle	A3	An axis-aligned footprint in world XZ with the bounds a PGM rectangle states: fractional, because a spawn, a protection region and a wool room are placed on the half-block lattice a marker snaps to, and written out as the region's min and max unchanged.	
-PgmRectangle.Around(IEnumerable<(doubleX,doubleZ)>)	A3	The bounds round every point of points, which must not be empty.	geom-twin
-PgmRectangle.Around(IEnumerable<PgmRectangle>)	A3	The bounds round every rectangle of region; the region must not be empty.	
-PgmRectangle.Around(IEnumerable<double[]>)	A3	The bounds round every [x, z] point of points, which must not be empty.	geom-twin
-PgmRectangle.Around(PgmRectangle)	A3	The smallest bounds holding both.	
-PgmRectangle.Covers(double,double)	A3	Whether the point lies on or inside the footprint, both edges included, as PGM's region holds it.	
-PgmRectangle.Grown(double)	A3	The bounds with margin added on every side.	
-PgmRectangle.Holds(PgmRectangle)	A3	Whether inner's bounds lie within these, edges included.	
-PgmRectangle.Rounded()	A3	The bounds rounded to whole numbers, as an orbit image is stored.	
-PgmRectangle.Shifted(double,double)	A3	The bounds moved by dx and dz.	
-PgmRectangle.Spanning(double,double,double,double)	A3	The bounds between two corners given in either order.	
 PixelFont	out	A minimal 5×5 bitmap font — capital letters, digits and the handful of symbols a render's legend or scale bar needs to spell out a word or a number.	
 PixelFont.Glyph(char)	out	The 5×5 glyph for a character, upper-cased first.	
 PixelFont.GlyphSize	out	Cells per glyph, both axes — a caller scales this up by pixelSize to size the text.	
@@ -628,21 +613,29 @@ RectLayout	O12	Rectangles laid beside each other and the joints where they abut,
 RectLayout.JointsOf(int)	O12	The joints that touch the rectangle at index.	
 RectLayout.Read(IReadOnlyList<ColumnRect>)	O12	The layout of rects, one joint per pair that abuts along an edge.	
 RectLayout.Whole(RectJoint)	O12	Whether the joint's stretch is the whole side of one of its two rectangles.	
+Rectangle	A3	An axis-aligned footprint in world XZ with the bounds a PGM rectangle states: fractional, because a spawn, a protection region and a wool room are placed on the half-block lattice a marker snaps to, and written out as the region's min and max unchanged.	
+Rectangle.Around(IEnumerable<(doubleX,doubleZ)>)	A3	The bounds round every point of points, which must not be empty.	
+Rectangle.Around(IEnumerable<Rectangle>)	A3	The bounds round every rectangle of region; the region must not be empty.	
+Rectangle.Around(Rectangle)	A3	The smallest bounds holding both.	
+Rectangle.Covers(double,double)	A3	Whether the point lies on or inside the footprint, both edges included, as PGM's region holds it.	
+Rectangle.Grown(double)	A3	The bounds with margin added on every side.	
+Rectangle.Holds(Rectangle)	A3	Whether inner's bounds lie within these, edges included.	
+Rectangle.Rounded()	A3	The bounds rounded to whole numbers, as an orbit image is stored.	
+Rectangle.Shifted(double,double)	A3	The bounds moved by dx and dz.	
+Rectangle.Spanning(double,double,double,double)	A3	The bounds between two corners given in either order.	
 RectilinearUnion	O8	Exact union of axis-aligned integer rectangles into its boundary rings.	geom-direction
 RectilinearUnion.Difference(IReadOnlyList<(intMinX,intMinZ,intMaxX,intMaxZ)>,IReadOnlyList<(intMinX,intMinZ,intMaxX,intMaxZ)>)	O8	The same outlines for the region the rects cover and the minus rectangles do not — one ring per connected patch of the difference, so a subtraction that splits a patch in two yields a ring each and one that erases it yields none.	
 RectilinearUnion.EnclosedVoids(IReadOnlyList<(intMinX,intMinZ,intMaxX,intMaxZ)>,IReadOnlyList<(intMinX,intMinZ,intMaxX,intMaxZ)>?)	O8	The ground the union of rects encircles but no rectangle covers — the enclosed voids an Outlines ring states as solid — as disjoint rectangles, in reading order.	
 RectilinearUnion.Outlines(IReadOnlyList<(intMinX,intMinZ,intMaxX,intMaxZ)>)	O8	Union the rects (each [minX, minZ, maxX, maxZ], integer, min < max) into its disjoint outer boundary rings — one per connected covered patch, each an open list of [x, z] corner vertices (no repeated close), wound CCW, ordered largest patch first.	
-RegionSpan	A3	The blocks a PGM region's bounds hold, on one axis or over a PgmRectangle.	
-RegionSpan.Around(IReadOnlyList<PgmRectangle>)	A3	The blocks round every rectangle of a region, max exclusive; the region must not be empty.	
-RegionSpan.Blocks(PgmRectangle)	A3	The blocks a rectangle holds, max exclusive.	
+RegionSpan	A3	The blocks a PGM region's bounds hold, on one axis or over a Rectangle.	
+RegionSpan.Around(IReadOnlyList<Rectangle>)	A3	The blocks round every rectangle of a region, max exclusive; the region must not be empty.	
+RegionSpan.Blocks(Rectangle)	A3	The blocks a rectangle holds, max exclusive.	
 RegionSpan.Blocks(double,double)	A3	The first and last block between two bounds, in either order; empty when Last < First.	
-RegionSpan.Cells(PgmRectangle)	A3	Every block column a rectangle holds.	
-RegionSpan.Columns(IEnumerable<PgmRectangle>)	A3	Every block column the rectangles of a region hold, as one set: the way a PGM region becomes Geom.Columns.	
-RegionSpan.HoldsBlock(PgmRectangle,int,int)	A3	Whether the block column at x, z is inside a rectangle.	
+RegionSpan.Cells(Rectangle)	A3	Every block column a rectangle holds.	
+RegionSpan.Columns(IEnumerable<Rectangle>)	A3	Every block column the rectangles of a region hold, as one set: the way a PGM region becomes Geom.Columns.	
+RegionSpan.HoldsBlock(Rectangle,int,int)	A3	Whether the block column at x, z is inside a rectangle.	
 RegionSpan.HoldsBlock(double,double,int)	A3	Whether the block at block is inside the bounds, tested at its centre.	
 RegionSpan.HoldsPoint(double,double,double)	A3	Whether a point lies inside the bounds: on or between the two, both edges included.	
-Remembered	out	The answers of a pure function, kept for the few documents most recently asked about and keyed on the documents' own bytes — so an edited document is a different key, and no stale answer can be served.	
-Remembered.Of(ReadOnlySpan<byte>,Func<T>)	out	The answer for document — compute's, the first time it is asked.	
 Ribbon	O9	Offset a centerline polyline into a closed strip outline — the boundary you get by stroking a path with a width, the "points around a spline" step.	
 Ribbon.Uniform(IReadOnlyList<double[]>,double)	O9	Offset centerline by ±width/2 into a closed ring (left side forward, right side back).	
 Ribbon.Varied(IReadOnlyList<double[]>,IReadOnlyList<double>,IReadOnlyList<double>)	O9	A variable-width, possibly asymmetric strip: each centerline point is offset outward by leftOffset[i] along its left normal and rightOffset[i] along its right normal.	
@@ -705,7 +698,7 @@ ShapeRelation.Joins	O1	Whether they share an edge or a column, so ground on one 
 ShapeRelation.NearerThan(int)	O1	Whether they come within margin columns of each other, so that either grown by the margin with diagonal steps would share ground with the other.	
 ShapeRelation.Of(ColumnRect,ColumnRect)	O1	The relation of two rectangles of block columns.	
 ShapeRelation.Of(Columns,Columns)	O1	The relation of two column sets, by their columns.	
-ShapeRelation.Of(PgmRectangle,PgmRectangle)	O1	The relation of the block columns two PGM rectangles cover, read through RegionSpan.Blocks(PgmRectangle).	
+ShapeRelation.Of(Rectangle,Rectangle)	O1	The relation of the block columns two PGM rectangles cover, read through RegionSpan.Blocks(Rectangle).	
 ShapeRelation.Overlaps	O1	Whether they share a column.	
 ShapeRelation.SharedEdge(ColumnRect,ColumnRect)	O1	The stretch of a's side that b abuts, or null where no side abuts.	
 ShapeRelation.SharesEdge	O1	Whether they abut along an edge of positive length without sharing a column.	
@@ -816,7 +809,7 @@ Symmetry.ApplyRect(double,double,double,double,string,double,double)	O7	The imag
 Symmetry.Cell(int,int,string?,double,double,int)	O7	The k-th orbit image of a cell — the transform every site that fans a footprint owes, and the one Point cannot give it.	geom-word
 Symmetry.Image(BlockCuboid,string?,double,double,int)	O7	The k-th orbit image of a block volume: its footprint's image at the same heights.	geom-word
 Symmetry.Image(ColumnRect,string?,double,double,int)	O7	The k-th orbit image of a rectangle of block columns, column by column as CellRect takes it, so the image holds as many columns as the source.	geom-word
-Symmetry.Image(PgmRectangle,string?,double,double,int)	O7	The k-th orbit image of a PGM rectangle's bounds, raw like Rect; a caller that stores the image rounds it with PgmRectangle.Rounded.	geom-word
+Symmetry.Image(Rectangle,string?,double,double,int)	O7	The k-th orbit image of a PGM rectangle's bounds, raw like Rect; a caller that stores the image rounds it with Rectangle.Rounded.	geom-word
 Symmetry.ImageEdge(int[],int)	O7	The edge an edge lands on under an image a ring carries onto itself, each named by the vertex it leaves: a turn keeps the ring's direction and the edge leaves the image of its own first vertex, a reflection reverses it and the edge leaves the image of its second.	
 Symmetry.InclusiveRect(int,int,int,int,string?,double,double,int)	O7	The k-th orbit image of an inclusive rectangle of cells, corner cells turned and re-bounded.	geom-word
 Symmetry.Inverse(string)	O7	The axis that undoes a given one.	geom-word
@@ -889,7 +882,6 @@ Voronoi.NearestSite(int,int,int,uint,int,int,double)	O10	The grid cell of the se
 Voronoi.NearestSite(int,int,uint,int,double)	O10	The grid cell of the seed point nearest to x,z — the stable id of the Voronoi region that owns the point.	
 Voronoi.NearestTwo(int,int,int,uint,int,int,double)	O10	The three-axis NearestTwo(int,int,uint,int,double): the same jittered grid extended into a volume, so the regions are cells rather than columns and D2 - D1 falls off towards a cell's top and bottom as well as its sides.	
 Voronoi.NearestTwo(int,int,uint,int,double)	O10	The distances to the two nearest seed points and the grid cell of the nearest one.	
-WetColumn	out	One column the modifier stack's water stands in: the height its surface stands at, in the unit of a column's top, so the water fills the blocks under it, and the id of the modifier whose water it is.	
 ZhangSuen	O8	Zhang–Suen thinning: erode a cell mask to a 1-cell-wide skeleton, preserving connectivity and endpoints.	
 ZhangSuen.Thin(IEnumerable<(intX,intZ)>)	O8	Thin the set of solid cells to a 1-cell-wide skeleton.	
 ZoneFront	out	The middle build zone read against the front two teams' coasts offer, row by row across the line between the teams.	

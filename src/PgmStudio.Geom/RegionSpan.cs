@@ -1,11 +1,6 @@
 namespace PgmStudio.Geom;
 
-/// <summary>
-/// The blocks a PGM region's bounds hold, on one axis or over a <see cref="PgmRectangle"/>. PGM puts the two corners in
-/// order and holds a point inside when <c>min ≤ p ≤ max</c>, so a block is inside when its centre is: a span
-/// covers blocks <c>⌈min − ½⌉</c> through <c>⌊max − ½⌋</c>, which at integer bounds is <c>min</c> through
-/// <c>max − 1</c>. The rule is <c>docs/pgm/new-map-authoring.md</c> §4.
-/// </summary>
+/// <summary>The blocks a PGM region's bounds hold: a block is inside when its centre is (docs/pgm/new-map-authoring.md §4).</summary>
 public static class RegionSpan
 {
     /// <summary>The first and last block between two bounds, in either order; empty when
@@ -27,7 +22,7 @@ public static class RegionSpan
     public static bool HoldsBlock(double corner, double other, int block) => HoldsPoint(corner, other, block + 0.5);
 
     /// <summary>The blocks a rectangle holds, max exclusive.</summary>
-    public static ColumnRect Blocks(PgmRectangle rect)
+    public static ColumnRect Blocks(Rectangle rect)
     {
         var (firstX, lastX) = Blocks(rect.MinX, rect.MaxX);
         var (firstZ, lastZ) = Blocks(rect.MinZ, rect.MaxZ);
@@ -35,7 +30,7 @@ public static class RegionSpan
     }
 
     /// <summary>The blocks round every rectangle of a region, max exclusive; the region must not be empty.</summary>
-    public static ColumnRect Around(IReadOnlyList<PgmRectangle> region)
+    public static ColumnRect Around(IReadOnlyList<Rectangle> region)
     {
         var blocks = region.Select(Blocks).ToList();
         return new ColumnRect(blocks.Min(rect => rect.MinX), blocks.Min(rect => rect.MinZ),
@@ -43,7 +38,7 @@ public static class RegionSpan
     }
 
     /// <summary>Every block column a rectangle holds.</summary>
-    public static IEnumerable<(int X, int Z)> Cells(PgmRectangle rect)
+    public static IEnumerable<(int X, int Z)> Cells(Rectangle rect)
     {
         var blocks = Blocks(rect);
         for (var x = blocks.MinX; x < blocks.MaxX; x++)
@@ -51,12 +46,11 @@ public static class RegionSpan
                 yield return (x, z);
     }
 
-    /// <summary>Every block column the rectangles of a region hold, as one set: the way a PGM region becomes
-    /// <see cref="Geom.Columns"/>.</summary>
-    public static Columns Columns(IEnumerable<PgmRectangle> region) => Geom.Columns.Of(region.Select(Blocks).ToList());
+    /// <summary>Every block column the rectangles of a PGM region hold, as one set.</summary>
+    public static Columns Columns(IEnumerable<Rectangle> region) => Geom.Columns.Of(region.Select(Blocks).ToList());
 
     /// <summary>Whether the block column at <paramref name="x"/>, <paramref name="z"/> is inside a rectangle.</summary>
-    public static bool HoldsBlock(PgmRectangle rect, int x, int z) =>
+    public static bool HoldsBlock(Rectangle rect, int x, int z) =>
         HoldsBlock(rect.MinX, rect.MaxX, x) && HoldsBlock(rect.MinZ, rect.MaxZ, z);
 
     private static (double Min, double Max) Ordered(double corner, double other) =>

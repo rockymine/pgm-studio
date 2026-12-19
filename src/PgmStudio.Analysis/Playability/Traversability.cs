@@ -77,7 +77,7 @@ public static class Traversability
         var owned = NavPoints.Of(data, (box.MinX, box.MinZ, box.MaxX, box.MaxZ), declared);
         if (haveLayers && woolSources is { Count: > 0 })
         {
-            var extent = Cells.BoundingBox(ground.Ground.Select(place => place.Cell).ToHashSet());
+            var extent = ColumnRect.Around(ground.Ground.Select(place => place.Cell).ToHashSet());
             owned = [.. owned.Select(point => WoolSeat(point, extent, woolSources))];
         }
         var placed = owned.Select(point => new Landing(point, ComponentOf(point, ground, components))).ToList();

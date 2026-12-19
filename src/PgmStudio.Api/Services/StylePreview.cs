@@ -115,7 +115,7 @@ public static class StylePreview
         var turn = Geom.Algorithms.GridBoundary.Turns(arc, window)
             .ToDictionary(entry => entry.Key, entry => (int)Math.Round(entry.Value));
         var run = Geom.Algorithms.GridBoundary.Runs(arc, window);
-        return (arc, turn, run, Geom.Columns.Of(cells).StepsIn(Geom.Neighbours.Eight));
+        return (arc, turn, run, Geom.Columns.Of(cells.Select(column => (Geom.Column)column)).StepsIn(Geom.Neighbours.Eight));
     }
 
     /// <summary>A material cut open downward: each row is one course deeper into the band, so a layer stack's

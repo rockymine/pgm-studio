@@ -46,7 +46,7 @@ public sealed class ShapeVariantTests
         foreach (var scale in new[] { 1, 2 })
         {
             var (filled, room) = BuildCells(v.Rows, scale);
-            var (derived, _) = ShapeClassifier.Classify(Columns.Of(filled), Columns.Of(room));
+            var (derived, _) = ShapeClassifier.Classify(Columns.Of(filled.Select(column => (Column)column)), Columns.Of(room.Select(column => (Column)column)));
             await Assert.That(derived).IsEqualTo(v.Family);
         }
     }

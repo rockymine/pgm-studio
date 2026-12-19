@@ -19,9 +19,9 @@ public sealed class PlayPieceSettingsTests
         Spawns =
         [
             new SpawnIntent { Id = "spawn-red", Team = "red", Stamp = new StampId("spawn", "0", 0), Yaw = 270,
-                              Doors = [new StatedDoor("east")], Protection = [new PgmRectangle(-40, -6, -30, 6)] },
+                              Doors = [new StatedDoor("east")], Protection = [new Rectangle(-40, -6, -30, 6)] },
             new SpawnIntent { Id = "spawn-blue", Team = "blue", Stamp = new StampId("spawn", "0", 1), Yaw = 90,
-                              Doors = [new StatedDoor("west")], Protection = [new PgmRectangle(30, -6, 40, 6)] },
+                              Doors = [new StatedDoor("west")], Protection = [new Rectangle(30, -6, 40, 6)] },
         ],
         Wools = [new WoolIntent { Id = "wool-red", Owner = "red", Stamp = new StampId(ThingKinds.WoolRoom, "0", 0) },
                  new WoolIntent { Id = "wool-blue", Owner = "blue", Stamp = new StampId(ThingKinds.WoolRoom, "0", 1) }],
@@ -77,7 +77,7 @@ public sealed class PlayPieceSettingsTests
         await Assert.That(faced!.Spawns.Select(spawn => spawn.Yaw)).IsEquivalentTo(new[] { 0.0, 0.0 })
             .Because("red turns from east to south and its mirror from west to south");
         await Assert.That(faced.Spawns[0].Doors.Select(door => door.Edge)).IsEquivalentTo(new[] { "south" });
-        await Assert.That(faced.Spawns[0].Protection.Single()).IsEqualTo(new PgmRectangle(-40, -6, -30, 6));
+        await Assert.That(faced.Spawns[0].Protection.Single()).IsEqualTo(new Rectangle(-40, -6, -30, 6));
     }
 
     [Test]

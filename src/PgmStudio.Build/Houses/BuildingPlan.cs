@@ -466,7 +466,7 @@ public sealed class BuildingPlan
 
     // Counted in from the outline, which is on the rim wherever an eight-neighbour is not held: the same test
     // OnPerimeter makes over the same cells, and the same count the terrain raster reads.
-    private Dictionary<(int X, int Z), int> Step() => Columns.Of(Cells()).StepsIn(Neighbours.Eight);
+    private Dictionary<(int X, int Z), int> Step() => Columns.Of(Cells().Select(column => (Column)column)).StepsIn(Neighbours.Eight);
 
     /// <summary>One walk of an outline: which arc index each boundary cell holds, and the bend and direction
     /// measured at each of those indices.</summary>

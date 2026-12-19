@@ -66,7 +66,7 @@ public static class PieceCriteria
     }
 
     private static Columns Land(IReadOnlySet<(int X, int Z)> footprint, IReadOnlyList<(int X, int Z)> from) =>
-        Columns.Of(footprint).Reached(from.Select(cell => (Column)cell));
+        Columns.Of(footprint.Select(column => (Column)column)).Reached(from.Select(cell => (Column)cell));
 
     /// <summary>The name given most often, nulls left out.</summary>
     internal static string? Most(IEnumerable<string?> names) =>

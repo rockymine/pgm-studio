@@ -75,7 +75,7 @@ public static class DressingScope
                 blocked[(x, z)] = why;
         }
 
-        void KeepArea(PgmRectangle rect, KeepOut why)
+        void KeepArea(Rectangle rect, KeepOut why)
         {
             var blocks = RegionSpan.Blocks(rect);
             KeepRect(blocks.MinX, blocks.MinZ, blocks.MaxX - 1, blocks.MaxZ - 1, why);

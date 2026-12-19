@@ -16,7 +16,7 @@ public sealed class GoalSightTests
     {
         var places = cells.Select(cell => new WalkPlace(cell.X, cell.Z, Floor)).ToHashSet();
         var clear = places.Where(place => roofed?.Invoke(place) == true).ToDictionary(place => place, _ => 3);
-        return new WalkGround(places, new HashSet<WalkPlace>(), Cells.BoundingBox(places.Select(p => p.Cell).ToHashSet()),
+        return new WalkGround(places, new HashSet<WalkPlace>(), ColumnRect.Around(places.Select(p => p.Cell).ToHashSet()),
             Clear: clear);
     }
 
@@ -77,7 +77,7 @@ public sealed class GoalSightTests
                     where z <= 2 || z >= 10 || x <= 2 || x >= 58 select (x, z);
         var places = cells.Select(cell => new WalkPlace(cell.x, cell.z, Height(cell.x, cell.z))).ToHashSet();
         var ground = new WalkGround(places, new HashSet<WalkPlace>(),
-            Cells.BoundingBox(places.Select(p => p.Cell).ToHashSet()), Clear: new Dictionary<WalkPlace, int>());
+            ColumnRect.Around(places.Select(p => p.Cell).ToHashSet()), Clear: new Dictionary<WalkPlace, int>());
         var goal = Monument with { Box = BlockCuboid.FromLast(60, Floor + 8, 1, 60, Floor + 9, 1) };
 
         static int Steepest(GoalJourney journey) =>

@@ -26,7 +26,7 @@ public static class WoolAuthoring
         public string? Supply;
         // The room footprint as a union of rectangles (empty = no room yet). For an authored wool these are
         // the drawn pieces; for an orbit copy they're derived from its authored partner.
-        public List<PgmRectangle> Rooms = new();
+        public List<Rectangle> Rooms = new();
         public List<Monument> Monuments = new();
 
         public bool HasRoom => Rooms.Count > 0;
@@ -91,15 +91,15 @@ public static class WoolAuthoring
     }
 
     // The room is the wool's `protection`, a JSON array of {minX,minZ,maxX,maxZ}; tolerate a legacy single object too.
-    public static IEnumerable<PgmRectangle> ParseRects(JsonNode? node) => node switch
+    public static IEnumerable<Rectangle> ParseRects(JsonNode? node) => node switch
     {
         JsonArray arr => arr.OfType<JsonObject>().Select(RectOf),
         JsonObject obj => new[] { RectOf(obj) },
-        _ => Enumerable.Empty<PgmRectangle>(),
+        _ => Enumerable.Empty<Rectangle>(),
     };
 
-    private static PgmRectangle RectOf(JsonObject r) => new(Ctx.D(r, "minX"), Ctx.D(r, "minZ"), Ctx.D(r, "maxX"), Ctx.D(r, "maxZ"));
-    private static JsonNode RectNode(PgmRectangle r) => new JsonObject { ["minX"] = r.MinX, ["minZ"] = r.MinZ, ["maxX"] = r.MaxX, ["maxZ"] = r.MaxZ };
+    private static Rectangle RectOf(JsonObject r) => new(Ctx.D(r, "minX"), Ctx.D(r, "minZ"), Ctx.D(r, "maxX"), Ctx.D(r, "maxZ"));
+    private static JsonNode RectNode(Rectangle r) => new JsonObject { ["minX"] = r.MinX, ["minZ"] = r.MinZ, ["maxX"] = r.MaxX, ["maxZ"] = r.MaxZ };
 
     // ── colour helpers ────────────────────────────────────────────────────────────────
     /// <summary>The colour a stated wool is: its own, else its owner team's.</summary>

@@ -194,7 +194,7 @@ public static class BuildGenerator
         });
     }
 
-    private static List<object?> CreateRects(Dict doc, List<PgmRectangle> rects, string prefix, string category)
+    private static List<object?> CreateRects(Dict doc, List<Rectangle> rects, string prefix, string category)
     {
         var ids = new List<object?>();
         var n = 1;

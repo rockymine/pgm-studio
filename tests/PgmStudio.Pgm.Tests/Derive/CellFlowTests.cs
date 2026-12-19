@@ -17,15 +17,15 @@ public sealed class CellFlowTests
 
     /// <summary>A rectangle of <paramref name="w"/> by <paramref name="h"/> cells from cell <paramref name="x"/>,
     /// <paramref name="z"/>, in blocks.</summary>
-    private static PgmRectangle P(int x, int z, int w, int h) => new(x * Cell, z * Cell, (x + w) * Cell, (z + h) * Cell);
+    private static Rectangle P(int x, int z, int w, int h) => new(x * Cell, z * Cell, (x + w) * Cell, (z + h) * Cell);
 
-    private static readonly PgmRectangle SpawnRoom = P(-2, -14, 4, 3);
-    private static readonly PgmRectangle BackRoom = P(-6, -11, 4, 4);
+    private static readonly Rectangle SpawnRoom = P(-2, -14, 4, 3);
+    private static readonly Rectangle BackRoom = P(-6, -11, 4, 4);
 
     // A lane from spawn to the enemy wool, with the two ends mirrored by rot_180. The spawn hangs off the
     // lane rather than sitting on the way to the room, because a route to a wool never crosses a spawn (SP1)
     // and a board whose only way in does is one no side can walk.
-    private static TestBoard Ground(PgmRectangle room, Side[] spawnDoors, double yaw, params PgmRectangle[] extra)
+    private static TestBoard Ground(Rectangle room, Side[] spawnDoors, double yaw, params Rectangle[] extra)
     {
         var board = new TestBoard();
         foreach (var rect in new[] { SpawnRoom, P(-2, -11, 4, 11), room }.Concat(extra))
@@ -35,9 +35,9 @@ public sealed class CellFlowTests
 
     /// <summary>The lane board with its wool room behind the spawn, a door onto the lane, and
     /// <paramref name="extra"/> ground.</summary>
-    private static TestBoard Board(params PgmRectangle[] extra) => Board(BackRoom, [Side.East], extra);
+    private static TestBoard Board(params Rectangle[] extra) => Board(BackRoom, [Side.East], extra);
 
-    private static TestBoard Board(PgmRectangle room, Side[] roomDoors, params PgmRectangle[] extra) =>
+    private static TestBoard Board(Rectangle room, Side[] roomDoors, params Rectangle[] extra) =>
         Ground(room, [Side.South], 0, extra).Wool(room, new Pt(room.MinX + 2, 9, room.MinZ + 2), roomDoors);
 
     [Test]

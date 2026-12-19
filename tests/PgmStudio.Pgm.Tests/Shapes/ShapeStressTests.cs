@@ -80,7 +80,7 @@ public sealed class ShapeStressTests
         }
         await Assert.That(overlaps).IsEqualTo(0);                 // well-formed builder: no overlaps
         await Assert.That(seen.Count).IsEqualTo(filled.Count);   // well-formed builder: terrain connected to the room
-        var (derived, _) = ShapeClassifier.Classify(Columns.Of(filled), Columns.Of(room));
+        var (derived, _) = ShapeClassifier.Classify(Columns.Of(filled.Select(column => (Column)column)), Columns.Of(room.Select(column => (Column)column)));
         await Assert.That(derived).IsEqualTo(s.Family);
     }
 

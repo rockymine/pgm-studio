@@ -184,13 +184,13 @@ public sealed class BuildAndComposeGateChainTests
         Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
         Spawns =
         [
-            new SpawnIntent { Id = "spawn-red", Team = "red", Point = new Pt(-30.5, 2, 0.5), Yaw = 270, Protection = [new PgmRectangle(-36, -5, -25, 6)] },
-            new SpawnIntent { Id = "spawn-blue", Team = "blue", Point = new Pt(30.5, 2, 0.5), Yaw = 90, Protection = [new PgmRectangle(25, -5, 36, 6)] },
+            new SpawnIntent { Id = "spawn-red", Team = "red", Point = new Pt(-30.5, 2, 0.5), Yaw = 270, Protection = [new Rectangle(-36, -5, -25, 6)] },
+            new SpawnIntent { Id = "spawn-blue", Team = "blue", Point = new Pt(30.5, 2, 0.5), Yaw = 90, Protection = [new Rectangle(25, -5, 36, 6)] },
         ],
         Wools =
         [
-            new WoolIntent { Id = "wool-red", Owner = "red", Color = "red", Spawn = new Pt(-15.5, 2, 0.5), Protection = [new PgmRectangle(-20, -4, -11, 5)] },
-            new WoolIntent { Id = "wool-blue", Owner = "blue", Color = "blue", Spawn = new Pt(15.5, 2, 0.5), Protection = [new PgmRectangle(11, -4, 20, 5)] },
+            new WoolIntent { Id = "wool-red", Owner = "red", Color = "red", Spawn = new Pt(-15.5, 2, 0.5), Protection = [new Rectangle(-20, -4, -11, 5)] },
+            new WoolIntent { Id = "wool-blue", Owner = "blue", Color = "blue", Spawn = new Pt(15.5, 2, 0.5), Protection = [new Rectangle(11, -4, 20, 5)] },
         ],
     };
 

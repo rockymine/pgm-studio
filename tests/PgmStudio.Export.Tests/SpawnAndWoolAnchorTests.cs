@@ -24,8 +24,8 @@ public sealed class SpawnAndWoolAnchorTests
         .Land(-40, -70, -10, -40, spawnSurface)
         .Land(10, 40, 40, 70, woolSurface)
         .Land(-40, -40, 40, 40, 20)
-        .Spawn(new PgmRectangle(-40, -70, -10, -40), new Pt(-37.5, spawnSurface, -67.5), 0, Side.South)
-        .Wool(new PgmRectangle(10, 40, 40, 70), new Pt(12.5, woolSurface, 42.5), Side.North);
+        .Spawn(new Rectangle(-40, -70, -10, -40), new Pt(-37.5, spawnSurface, -67.5), 0, Side.South)
+        .Wool(new Rectangle(10, 40, 40, 70), new Pt(12.5, woolSurface, 42.5), Side.North);
 
     private static (double Spawn, double Wool) Built(TestBoard board, MapIntent? substitute = null)
     {

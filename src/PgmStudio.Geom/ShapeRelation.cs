@@ -48,9 +48,8 @@ public readonly record struct ShapeRelation(ShapeContact Contact, int EdgeLength
         return null;
     }
 
-    /// <summary>The relation of the block columns two PGM rectangles cover, read through
-    /// <see cref="RegionSpan.Blocks(PgmRectangle)"/>.</summary>
-    public static ShapeRelation Of(PgmRectangle a, PgmRectangle b) => Of(RegionSpan.Blocks(a), RegionSpan.Blocks(b));
+    /// <summary>The relation of the block columns two PGM rectangles cover.</summary>
+    public static ShapeRelation Of(Rectangle a, Rectangle b) => Of(RegionSpan.Blocks(a), RegionSpan.Blocks(b));
 
     /// <summary>The relation of two column sets, by their columns. An empty set is apart from everything, at no
     /// reach.</summary>

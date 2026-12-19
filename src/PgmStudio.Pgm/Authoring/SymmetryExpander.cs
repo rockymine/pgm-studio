@@ -121,11 +121,11 @@ public static class SymmetryExpander
         return outp;
     }
 
-    private static List<PgmRectangle> OrbitRects(List<PgmRectangle> rects, SymmetryFrame sym, int order)
+    private static List<Rectangle> OrbitRects(List<Rectangle> rects, SymmetryFrame sym, int order)
     {
         var seen = new HashSet<(double, double, double, double)>();
-        var outp = new List<PgmRectangle>();
-        void Add(PgmRectangle r) { if (seen.Add((r.MinX, r.MinZ, r.MaxX, r.MaxZ))) outp.Add(r); }
+        var outp = new List<Rectangle>();
+        void Add(Rectangle r) { if (seen.Add((r.MinX, r.MinZ, r.MaxX, r.MaxZ))) outp.Add(r); }
         foreach (var r in rects)
         {
             Add(r);
@@ -499,7 +499,7 @@ public static class SymmetryExpander
         return new Pt(x, p.Y, z);
     }
 
-    private static PgmRectangle TransformRect(PgmRectangle r, SymmetryFrame sym, int k) =>
+    private static Rectangle TransformRect(Rectangle r, SymmetryFrame sym, int k) =>
         Symmetry.Image(r, sym.Mode, sym.CenterX, sym.CenterZ, k).Rounded();
 
     // Transform a Minecraft yaw by running its facing vector through the linear part of the symmetry op

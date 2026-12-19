@@ -59,7 +59,7 @@ internal sealed class TestBoard
 
     /// <summary>Red's spawn at <paramref name="at"/> in the room <paramref name="room"/>, with a door on each of
     /// <paramref name="doors"/>; the room's floor stands at the spawn's height.</summary>
-    public TestBoard Spawn(PgmRectangle room, Pt at, double yaw, params Side[] doors)
+    public TestBoard Spawn(Rectangle room, Pt at, double yaw, params Side[] doors)
     {
         intent = intent with
         {
@@ -74,10 +74,10 @@ internal sealed class TestBoard
 
     /// <summary>A red wool of red's at <paramref name="at"/> in the room <paramref name="room"/>, with a door on
     /// each of <paramref name="doors"/>.</summary>
-    public TestBoard Wool(PgmRectangle room, Pt at, params Side[] doors) => Wool(room, at, "red", doors);
+    public TestBoard Wool(Rectangle room, Pt at, params Side[] doors) => Wool(room, at, "red", doors);
 
-    /// <summary>A wool of red's in <paramref name="color"/>, as <see cref="Wool(PgmRectangle, Pt, Side[])"/>.</summary>
-    public TestBoard Wool(PgmRectangle room, Pt at, string color, params Side[] doors)
+    /// <summary>A wool of red's in <paramref name="color"/>, as <see cref="Wool(Rectangle, Pt, Side[])"/>.</summary>
+    public TestBoard Wool(Rectangle room, Pt at, string color, params Side[] doors)
     {
         intent = intent with
         {
@@ -105,7 +105,7 @@ internal sealed class TestBoard
     }
 
     /// <summary>A build zone over <paramref name="area"/>, copied onto every image.</summary>
-    public TestBoard Build(PgmRectangle area)
+    public TestBoard Build(Rectangle area)
     {
         intent = intent with
         {

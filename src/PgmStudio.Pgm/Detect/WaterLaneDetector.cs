@@ -44,7 +44,7 @@ public sealed record WaterLane(
     WaterLaneForm Form,
     string RegionId,
     string Trigger,
-    IReadOnlyList<PgmRectangle> Footprint,
+    IReadOnlyList<Rectangle> Footprint,
     string Evidence);
 
 /// <summary>
@@ -232,19 +232,17 @@ public static class WaterLaneDetector
 
     // ── the void-layer footprint ────────────────────────────────────────────────
 
-    /// <summary>The <c>y=0</c> rectangles under a region: every cuboid leaf in its tree whose Y range covers
-    /// the void layer, plus every flat rectangle (a rectangle is unbounded in Y, so it always covers it).
-    /// Empty means the region cannot open a route — which is the whole test.</summary>
-    public static IReadOnlyList<PgmRectangle> VoidLayerRects(IReadOnlyDictionary<string, Region> registry, Region root) =>
+    /// <summary>The rectangles of a region that cover the y 0 layer; empty where the region opens no route.</summary>
+    public static IReadOnlyList<Rectangle> VoidLayerRects(IReadOnlyDictionary<string, Region> registry, Region root) =>
         Walk(registry, root, 0, []);
 
     // `shiftY` accumulates the Y shift of enclosing translates, so a translated cuboid is tested where it
     // actually sits. `path` guards a cyclic reference without collapsing a legitimate second visit: a mirrored
     // lane names the same source as the lane it reflects, and the two are different places.
-    private static List<PgmRectangle> Walk(IReadOnlyDictionary<string, Region> registry, Region region,
+    private static List<Rectangle> Walk(IReadOnlyDictionary<string, Region> registry, Region region,
                                    double shiftY, HashSet<string> path)
     {
-        var rects = new List<PgmRectangle>();
+        var rects = new List<Rectangle>();
         if (region.Id.Length > 0 && !path.Add(region.Id)) return rects;
 
         switch (region.Type)
@@ -289,8 +287,8 @@ public static class WaterLaneDetector
     }
 
     // Shared area, not a shared edge — two lanes meeting along a border are still two lanes.
-    private static bool Overlaps(PgmRectangle a, PgmRectangle b) => ShapeRelation.Of(a, b).Overlaps;
+    private static bool Overlaps(Rectangle a, Rectangle b) => ShapeRelation.Of(a, b).Overlaps;
 
-    private static PgmRectangle RectOf(Region region)
-        => region.Bounds2d ?? PgmRectangle.Spanning(region.MinX ?? 0, region.MinZ ?? 0, region.MaxX ?? 0, region.MaxZ ?? 0);
+    private static Rectangle RectOf(Region region)
+        => region.Bounds2d ?? Rectangle.Spanning(region.MinX ?? 0, region.MinZ ?? 0, region.MaxX ?? 0, region.MaxZ ?? 0);
 }

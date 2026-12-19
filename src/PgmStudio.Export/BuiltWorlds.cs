@@ -2,6 +2,7 @@ using System.Buffers;
 using System.Text;
 using System.Text.Json;
 using PgmStudio.Geom;
+using PgmStudio.Build;
 using PgmStudio.Pgm.Authoring;
 
 namespace PgmStudio.Export;

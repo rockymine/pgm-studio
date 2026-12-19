@@ -173,7 +173,7 @@ public partial class SpawnStep
         var corners = islands.SelectMany(isl => isl.Ring()).Select(p => (p[0], p[1])).ToList();
         if (corners.Count > 0)
         {
-            var (minX, minZ, maxX, maxZ) = PgmRectangle.Around(corners);
+            var (minX, minZ, maxX, maxZ) = Rectangle.Around(corners);
             return ((minX + maxX) / 2, (minZ + maxZ) / 2);
         }
         if (spawns.Count > 0) return (spawns.Average(s => s.X), spawns.Average(s => s.Z));

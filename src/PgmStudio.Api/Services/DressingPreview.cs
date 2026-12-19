@@ -292,7 +292,7 @@ public static class DressingPreview
     private static List<double[]> Recentre(IReadOnlyList<double[]> points, int x, int z)
     {
         if (points.Count == 0) return [];
-        var (minX, minZ, maxX, maxZ) = PgmRectangle.Around(points);
+        var (minX, minZ, maxX, maxZ) = Rectangle.Around(points.Select(point => (point[0], point[1])));
         double dx = x - (minX + maxX) / 2, dz = z - (minZ + maxZ) / 2;
         return [.. points.Select(point => new[] { point[0] + dx, point[1] + dz })];
     }
@@ -304,7 +304,7 @@ public static class DressingPreview
     {
         if (wings.Count == 0) return [];
         var corners = wings.SelectMany(wing => wing.Corners).ToList();
-        var (minX, minZ, maxX, maxZ) = PgmRectangle.Around(corners);
+        var (minX, minZ, maxX, maxZ) = Rectangle.Around(corners.Select(point => (point[0], point[1])));
         double dx = x - (minX + maxX) / 2, dz = z - (minZ + maxZ) / 2;
         return [.. wings.Select(wing => wing with
         {

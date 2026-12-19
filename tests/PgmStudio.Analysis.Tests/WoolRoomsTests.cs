@@ -34,7 +34,7 @@ public sealed class WoolRoomsTests
         var places = (from x in Enumerable.Range(0, 41) from z in Enumerable.Range(0, 41)
                       select new WalkPlace(x, z, Floor)).ToHashSet();
         var clear = places.Where(place => roofed?.Invoke(place) == true).ToDictionary(place => place, _ => 3);
-        return new WalkGround(places, new HashSet<WalkPlace>(), Cells.BoundingBox(places.Select(p => p.Cell).ToHashSet()),
+        return new WalkGround(places, new HashSet<WalkPlace>(), ColumnRect.Around(places.Select(p => p.Cell).ToHashSet()),
             Clear: clear);
     }
 

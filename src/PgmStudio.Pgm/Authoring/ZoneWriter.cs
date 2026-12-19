@@ -39,11 +39,10 @@ internal static class ZoneWriter
     /// <summary>The prefix of the damage filters a harmless zone writes, so a rebuild can find its own.</summary>
     public const string HarmlessPrefix = "__harmless-";
 
-    /// <summary>A footprint of rects as the region <paramref name="id"/>: one rect is the region itself, several
-    /// are <c>id-1…id-n</c> unioned into it.</summary>
-    public static void Region(Dict doc, string id, string category, IReadOnlyList<PgmRectangle> rects)
+    /// <summary>A footprint of rects as one region, several unioned under numbered child ids.</summary>
+    public static void Region(Dict doc, string id, string category, IReadOnlyList<Rectangle> rects)
     {
-        Dict RectDict(string rid, PgmRectangle r) => new()
+        Dict RectDict(string rid, Rectangle r) => new()
         {
             ["type"] = "rectangle", ["id"] = rid, ["category"] = category,
             ["coords"] = new Dict { ["min_x"] = r.MinX, ["min_z"] = r.MinZ, ["max_x"] = r.MaxX, ["max_z"] = r.MaxZ },

@@ -48,7 +48,7 @@ public static class WallCriteria
 
     private static IEnumerable<(int X, int Z)> Ends(IReadOnlySet<(int X, int Z)> cells, bool alongX)
     {
-        var run = Columns.Of(cells);
+        var run = Columns.Of(cells.Select(column => (Column)column));
         var outward = alongX ? new[] { Side.West, Side.East } : [Side.North, Side.South];
         return outward.SelectMany(side => side.Outward() is var (dx, dz) ? run.Shifted(dx, dz).Except(Columns.Of(run.Bounds)) : Columns.Empty)
             .Select(column => ((int X, int Z))column);

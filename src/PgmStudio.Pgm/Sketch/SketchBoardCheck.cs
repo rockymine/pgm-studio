@@ -83,8 +83,7 @@ public static class SketchBoardCheck
         }
     }
 
-    /// <summary>The cells a region of rectangles covers.</summary>
-    private static IEnumerable<(int, int)> Region(IEnumerable<Geom.PgmRectangle> rects) =>
+    private static IEnumerable<(int, int)> Region(IEnumerable<Geom.Rectangle> rects) =>
         rects.SelectMany(rect => RegionSpan.Cells(rect).Select(cell => (cell.X, cell.Z)));
 
     // PC-C on the footprint: two parts of the ground, each four-connected, that meet where a column of one stands
@@ -92,7 +91,7 @@ public static class SketchBoardCheck
     // neighbour in another part is a touch at a corner and nothing more, and the corner is no way across.
     private static IEnumerable<Finding> Corners(BoardGround ground)
     {
-        var parts = Columns.Of(ground.Filled.Keys).Components();
+        var parts = Columns.Of(ground.Filled.Keys.Select(column => (Column)column)).Components();
         var partOf = new Dictionary<Column, int>();
         for (var part = 0; part < parts.Count; part++)
             foreach (var column in parts[part]) partOf[column] = part;
@@ -139,7 +138,7 @@ public static class SketchBoardCheck
     // room at any image, which puts the room on the crossing rather than behind a lane.
     private static IEnumerable<Finding> BandNearWool(BoardStructure board, MapIntent intent)
     {
-        var band = Columns.Of(board.BuildKindOf.Where(entry => entry.Value == "front-front").Select(entry => entry.Key));
+        var band = Columns.Of(board.BuildKindOf.Where(entry => entry.Value == "front-front").Select(entry => entry.Key).Select(column => (Column)column));
         if (band.IsEmpty) yield break;
         foreach (var wool in (intent.Wools ?? []).Where(wool => wool.Protection.Count > 0))
             if (ShapeRelation.Of(band, Room(wool.Protection)) is var relation && relation.NearerThan(BandWoolClearanceBlocks))
@@ -149,7 +148,7 @@ public static class SketchBoardCheck
                     Measured: new Measurement(relation.Gap, Low: BandWoolClearanceBlocks));
     }
 
-    private static Columns Room(IReadOnlyCollection<PgmRectangle> protection) =>
+    private static Columns Room(IReadOnlyCollection<Rectangle> protection) =>
         Columns.Of(protection.Select(RegionSpan.Blocks).ToList());
 
     // G5: the void between every two landmasses one build region touches, measured on the straight span between
@@ -191,7 +190,7 @@ public static class SketchBoardCheck
 
     // The buildable cells in four-connected groups.
     private static IEnumerable<HashSet<(int X, int Z)>> Regions(IReadOnlySet<(int, int)> build) =>
-        Columns.Of(build).Components().Select(region => region.Select(cell => (cell.X, cell.Z)).ToHashSet());
+        Columns.Of(build.Select(column => (Column)column)).Components().Select(region => region.Select(cell => (cell.X, cell.Z)).ToHashSet());
 
     // The two cells, one of each side, with the least void between them: the cells clear on each axis, or where
     // both axes are clear, the diagonal they make.

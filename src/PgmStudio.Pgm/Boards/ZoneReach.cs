@@ -75,7 +75,7 @@ public static class ZoneReach
     /// <summary>The zone cells as connected regions, four-connected — one crossing per region, so an L or a T
     /// drawn as several rectangles is judged as the shape it makes rather than rectangle by rectangle.</summary>
     private static IEnumerable<List<(int X, int Z)>> Regions(IEnumerable<(int X, int Z)> cells) =>
-        Columns.Of(cells).Components().Select(region => region.Select(cell => (cell.X, cell.Z)).ToList());
+        Columns.Of(cells.Select(column => (Column)column)).Components().Select(region => region.Select(cell => (cell.X, cell.Z)).ToList());
 
     /// <summary>Whether a cell has ground on any side of it, or under it — a zone lapping a piece is docked as
     /// surely as one flush against it (FR1+FR2: overlapping terrain is allowed).</summary>

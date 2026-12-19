@@ -21,9 +21,9 @@ public sealed class SketchBoardCheckTests
     // across the 30-block strait to its rot_180 image.
     private static readonly PgmStudio.Tests.TestBoard Banded = new PgmStudio.Tests.TestBoard()
         .Land(-10, -25, 10, -15, 9)
-        .Spawn(new PgmRectangle(-10, -25, 10, -15), new Pt(0, 9, -20), 0, Side.South)
-        .Wool(new PgmRectangle(-10, -25, 10, -15), new Pt(-5, 9, -20))
-        .Build(new PgmRectangle(-10, -15, 10, 15));
+        .Spawn(new Rectangle(-10, -25, 10, -15), new Pt(0, 9, -20), 0, Side.South)
+        .Wool(new Rectangle(-10, -25, 10, -15), new Pt(-5, 9, -20))
+        .Build(new Rectangle(-10, -15, 10, 15));
 
     private static (string Layout, MapIntent Intent) Compiled(params string[] extraShapes)
     {
@@ -94,8 +94,8 @@ public sealed class SketchBoardCheckTests
         var red = compiled.Spawns.Single(spawn => spawn.Stamp.Image == 0).Protection[0];
         var farMinZ = Math.Abs(red.MinZ) > Math.Abs(red.MaxZ);
         var annex = farMinZ
-            ? new Geom.PgmRectangle(red.MinX, red.MinZ - 10, red.MaxX, red.MinZ)
-            : new Geom.PgmRectangle(red.MinX, red.MaxZ, red.MaxX, red.MaxZ + 10);
+            ? new Geom.Rectangle(red.MinX, red.MinZ - 10, red.MaxX, red.MinZ)
+            : new Geom.Rectangle(red.MinX, red.MaxZ, red.MaxX, red.MaxZ + 10);
         var (layout, intent) = Compiled(
             $$"""{"id":"annex","type":"rectangle","operation":"add","min_x":{{annex.MinX}},"min_z":{{annex.MinZ}},"max_x":{{annex.MaxX}},"max_z":{{annex.MaxZ}},"height":9}""");
         var wools = intent.Wools!.Select(wool => wool.Stamp.Image == 0
@@ -175,7 +175,7 @@ public sealed class SketchBoardCheckTests
         var red = intent.Wools!.Single(wool => wool.Owner == "red");
         var beside = intent with
         {
-            Wools = [.. intent.Wools!.Select(wool => wool == red ? wool with { Protection = [new Geom.PgmRectangle(10, -25, 20, -15)] } : wool)],
+            Wools = [.. intent.Wools!.Select(wool => wool == red ? wool with { Protection = [new Geom.Rectangle(10, -25, 20, -15)] } : wool)],
         };
 
         await Assert.That(SketchBoardCheck.Check(layout, intent).Select(finding => finding.Rule))

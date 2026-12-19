@@ -163,7 +163,7 @@ public sealed class RoomStyleScopeTests
             [
                 new SpawnIntent
                 {
-                    Team = "red", Point = new Pt(5, 1, 5), Yaw = 0, Protection = [new PgmRectangle(0, 0, 10, 10)],
+                    Team = "red", Point = new Pt(5, 1, 5), Yaw = 0, Protection = [new Rectangle(0, 0, 10, 10)],
                 },
             ],
         };
@@ -198,7 +198,7 @@ public sealed class RoomStyleScopeTests
             [
                 new SpawnIntent
                 {
-                    Team = "red", Point = new Pt(50, 1, 50), Yaw = yaw, Protection = [new PgmRectangle(45, 45, 55, 55)],
+                    Team = "red", Point = new Pt(50, 1, 50), Yaw = yaw, Protection = [new Rectangle(45, 45, 55, 55)],
                 },
             ],
         };

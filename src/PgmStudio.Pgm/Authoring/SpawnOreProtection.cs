@@ -26,18 +26,15 @@ public static class SpawnOreProtection
 
     private const string Message = "You may not edit spawn!";
 
-    /// <summary>The spawn-protection regions and the block boxes they cover. A protection region is one an
-    /// apply rule admits a single team to — its <c>enter</c> filter is the team itself or a <c>&lt;team&gt;</c>
-    /// filter; a wool room admits everyone <em>but</em> its owner, through a <c>not</c>. The id is the region
-    /// the renewable and the block rule reference; the boxes are what an ore's position is tested against.</summary>
-    public static List<(string Id, PgmRectangle Box)> Protections(MapXml m)
+    /// <summary>The spawn-protection regions, each an apply rule admitting one team, and the block boxes they cover.</summary>
+    public static List<(string Id, Rectangle Box)> Protections(MapXml m)
     {
         var teams = m.Teams.Select(team => team.Id).ToHashSet();
         bool AdmitsOneTeam(string filter) =>
             teams.Contains(filter) || m.Filters.TryGetValue(filter, out var f) && f.Type == "team";
 
         var seen = new HashSet<string>();
-        var result = new List<(string, PgmRectangle)>();
+        var result = new List<(string, Rectangle)>();
         foreach (var rule in m.ApplyRules)
             if (rule.EnterFilter.Length > 0 && AdmitsOneTeam(rule.EnterFilter) && seen.Add(rule.RegionId)
                 && m.Regions.TryGetValue(rule.RegionId, out var r))
@@ -103,18 +100,16 @@ public static class SpawnOreProtection
         });
     }
 
-    /// <summary>The block-footprint boxes of a protection region: a rectangle's own box, or a union's
-    /// rectangle children.</summary>
-    private static IEnumerable<PgmRectangle> RectBoxes(MapXml m, Region r)
+    private static IEnumerable<Rectangle> RectBoxes(MapXml m, Region r)
     {
         if (r.Type == "rectangle")
         {
-            if (r.MinX is { } a && r.MinZ is { } b && r.MaxX is { } c && r.MaxZ is { } d) yield return new PgmRectangle(a, b, c, d);
+            if (r.MinX is { } a && r.MinZ is { } b && r.MaxX is { } c && r.MaxZ is { } d) yield return new Rectangle(a, b, c, d);
         }
         else if (r.Type == "union" && r.Children is { } children)
             foreach (var cid in children)
                 if (m.Regions.TryGetValue(cid, out var cr) && cr.Type == "rectangle"
                     && cr.MinX is { } a && cr.MinZ is { } b && cr.MaxX is { } c && cr.MaxZ is { } d)
-                    yield return new PgmRectangle(a, b, c, d);
+                    yield return new Rectangle(a, b, c, d);
     }
 }

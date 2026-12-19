@@ -33,12 +33,12 @@ public sealed class MapIntentJsonTests
 
         var prot = intent.Spawns.Single().Protection;
         await Assert.That(prot.Count).IsEqualTo(2);
-        await Assert.That(prot[0]).IsEqualTo(new PgmRectangle(0, 0, 10, 10));
-        await Assert.That(prot[1]).IsEqualTo(new PgmRectangle(10, 0, 20, 5));
+        await Assert.That(prot[0]).IsEqualTo(new Rectangle(0, 0, 10, 10));
+        await Assert.That(prot[1]).IsEqualTo(new Rectangle(10, 0, 20, 5));
 
         var room = intent.Wools!.Single().Protection;
         await Assert.That(room.Count).IsEqualTo(2);
-        await Assert.That(room[1]).IsEqualTo(new PgmRectangle(10, 0, 16, 6));
+        await Assert.That(room[1]).IsEqualTo(new Rectangle(10, 0, 16, 6));
     }
 
     [Test]
@@ -76,10 +76,10 @@ public sealed class MapIntentJsonTests
         var intent = JsonSerializer.Deserialize<MapIntent>(json, Web)!;
 
         await Assert.That(intent.Spawns[0].Protection.Count).IsEqualTo(1);
-        await Assert.That(intent.Spawns[0].Protection[0]).IsEqualTo(new PgmRectangle(-89, -8, -61, 8));
+        await Assert.That(intent.Spawns[0].Protection[0]).IsEqualTo(new Rectangle(-89, -8, -61, 8));
         await Assert.That(intent.Spawns[1].Protection.Count).IsEqualTo(0);   // legacy null → empty list
         await Assert.That(intent.Wools!.Single().Protection.Count).IsEqualTo(1);
-        await Assert.That(intent.Wools!.Single().Protection[0]).IsEqualTo(new PgmRectangle(-112, -36, -100, -24));
+        await Assert.That(intent.Wools!.Single().Protection[0]).IsEqualTo(new Rectangle(-112, -36, -100, -24));
     }
 
     [Test]

@@ -221,7 +221,7 @@ public sealed record WalkGround(
 
         var footprint = ground.Select(place => place.Cell).ToHashSet();
         return new WalkGround(ground, new HashSet<WalkPlace>(),
-            footprint.Count == 0 ? ColumnRect.FromSize(0, 0, 0, 0) : Cells.BoundingBox(footprint), 1, null, clear,
+            footprint.Count == 0 ? ColumnRect.FromSize(0, 0, 0, 0) : ColumnRect.Around(footprint), 1, null, clear,
             ByCell(lifts))
         {
             Jumps = true,
@@ -247,7 +247,7 @@ public sealed record WalkGround(
     /// <param name="blocksPerCell">How many blocks one cell is across, so the distance answers in blocks.</param>
     public static WalkGround Over(IReadOnlySet<(int X, int Z)> cells, int blocksPerCell = 1)
         => new(cells.Select(cell => new WalkPlace(cell.X, cell.Z, 0)).ToHashSet(), new HashSet<WalkPlace>(),
-               cells.Count == 0 ? ColumnRect.FromSize(0, 0, 0, 0) : Cells.BoundingBox(cells), blocksPerCell);
+               cells.Count == 0 ? ColumnRect.FromSize(0, 0, 0, 0) : ColumnRect.Around(cells), blocksPerCell);
 }
 
 
@@ -632,7 +632,7 @@ public static class Walk
         Clearances.GetValue(ground, board =>
         {
             var bounds = board.Bounds;
-            return Columns.Of(board.Footprint)
+            return Columns.Of(board.Footprint.Select(column => (Column)column))
                 .StepsIn(within: new ColumnRect(bounds.MinX, bounds.MinZ, bounds.MaxX, bounds.MaxZ))
                 .ToDictionary(entry => entry.Key, entry => entry.Value + 1);
         });
@@ -647,7 +647,7 @@ public static class Walk
         ShortClearances.GetValue(ground, board =>
         {
             var bounds = board.Bounds;
-            return Columns.Of(board.Footprint)
+            return Columns.Of(board.Footprint.Select(column => (Column)column))
                 .StepsIn(within: new ColumnRect(bounds.MinX, bounds.MinZ, bounds.MaxX, bounds.MaxZ), most: wanted - 1)
                 .ToDictionary(entry => entry.Key, entry => entry.Value + 1);
         });
@@ -791,7 +791,7 @@ public static class Walk
         if (meeting.Count == 0) return seats;
 
         var clearance = Clearance(ground);
-        foreach (var stretch in Columns.Of(meeting.Keys).Components())
+        foreach (var stretch in Columns.Of(meeting.Keys.Select(column => (Column)column)).Components())
         {
             if (stretch.Count < floor) continue;
             var seat = stretch.OrderByDescending(one => clearance.GetValueOrDefault((one.X, one.Z), 0))

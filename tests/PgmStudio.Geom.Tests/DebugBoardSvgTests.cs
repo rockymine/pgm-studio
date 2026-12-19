@@ -40,7 +40,7 @@ public sealed class DebugBoardSvgTests
     public async Task A_pgm_rectangle_covers_blocks_up_to_one_before_its_max()
     {
         var board = new DebugBoard { Ground = [new ColumnRect(0, 0, 16, 16)] }
-            .Region(new PgmRectangle(2, 2, 6, 6), "room", DebugColors.Room);
+            .Region(new Rectangle(2, 2, 6, 6), "room", DebugColors.Room);
 
         await Assert.That(board.Regions[0].Blocks).IsEqualTo(new ColumnRect(2, 2, 6, 6));
         var svg = DebugBoardSvg.Render(board, new DebugView(CellPixels: 10));

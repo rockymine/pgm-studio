@@ -97,7 +97,7 @@ public partial class BuildLayerStep
                     .Select(corner => Symmetry.Point(corner.X, corner.Z, symMode, symCx, symCz, k))
                     .Select(corner => (Math.Round(corner.X), Math.Round(corner.Z))).ToList();
                 if (!seen.Add((source.Hole, Key(ring)))) continue;
-                var (minX, minZ, maxX, maxZ) = PgmRectangle.Around(ring);
+                var (minX, minZ, maxX, maxZ) = Rectangle.Around(ring);
                 copies.Add(new Box
                 {
                     Id = -(copies.Count + 1), Hole = source.Hole, Source = source,
@@ -119,7 +119,7 @@ public partial class BuildLayerStep
             if (r["points"] is not JsonArray points) continue;
             var ring = points.OfType<JsonArray>().Select(corner => (corner[0]!.GetValue<double>(), corner[1]!.GetValue<double>())).ToList();
             if (ring.Count < 3) continue;
-            var (minX, minZ, maxX, maxZ) = PgmRectangle.Around(ring);
+            var (minX, minZ, maxX, maxZ) = Rectangle.Around(ring);
             var rectangle = ring.Count == 4 && ring.All(corner => (corner.Item1 == minX || corner.Item1 == maxX) && (corner.Item2 == minZ || corner.Item2 == maxZ));
             boxes.Add(new Box
             {

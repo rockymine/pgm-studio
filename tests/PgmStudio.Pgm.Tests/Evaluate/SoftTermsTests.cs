@@ -17,15 +17,15 @@ public sealed class SoftTermsTests
     private static EvalContext Ctx(TestBoard board, SeedEnvelopes envelopes, int cell = 5) =>
         BoardTestSupport.SketchContext(board, envelopes, cell);
 
-    private static readonly PgmRectangle LaneRoom = new(0, 0, 10, 50);
+    private static readonly Rectangle LaneRoom = new(0, 0, 10, 50);
 
     // A straight lane 10 blocks wide and 50 long, on a board with no symmetry.
     private static TestBoard Lane() => new TestBoard("none").Land(0, 0, 10, 50, 9);
 
     // two wools on one connected lane piece, ~15 blocks apart by surface path (cell 5) — below WL7's band low
     private static readonly TestBoard CloseWools = new TestBoard("none").Land(0, 0, 10, 30, 9)
-        .Wool(new PgmRectangle(0, 0, 10, 30), new Pt(5, 9, 5), "red")
-        .Wool(new PgmRectangle(0, 0, 10, 30), new Pt(5, 9, 20), "orange");
+        .Wool(new Rectangle(0, 0, 10, 30), new Pt(5, 9, 5), "red")
+        .Wool(new Rectangle(0, 0, 10, 30), new Pt(5, 9, 20), "orange");
 
     // a straight lane with the spawn at one end and two wools at different depths — spawn→wool 20 and 45
     // blocks by traversal, so the spread is 25
@@ -42,9 +42,9 @@ public sealed class SoftTermsTests
     public async Task Fill_ratio_frames_on_the_ground_and_not_on_a_build_zone_reaching_past_it()
     {
         // A 4x4 cell block of land with a wool on it, and a build zone stretching four cells clear of it.
-        var alone = new TestBoard("none").Land(0, 0, 20, 20, 9).Wool(new PgmRectangle(0, 0, 20, 20), new Pt(10, 9, 10));
-        var board = new TestBoard("none").Land(0, 0, 20, 20, 9).Wool(new PgmRectangle(0, 0, 20, 20), new Pt(10, 9, 10))
-            .Build(new PgmRectangle(20, 0, 40, 20));
+        var alone = new TestBoard("none").Land(0, 0, 20, 20, 9).Wool(new Rectangle(0, 0, 20, 20), new Pt(10, 9, 10));
+        var board = new TestBoard("none").Land(0, 0, 20, 20, 9).Wool(new Rectangle(0, 0, 20, 20), new Pt(10, 9, 10))
+            .Build(new Rectangle(20, 0, 40, 20));
 
         var withZone = new FillRatio().Value(Ctx(board, SeedEnvelopes.Default));
         var without  = new FillRatio().Value(Ctx(alone, SeedEnvelopes.Default));
@@ -330,8 +330,8 @@ public sealed class SoftTermsTests
     {
         // spawn and wool on one lane piece, ~10 blocks apart by surface path — below WL2's band low.
         var score = new SpawnWoolDistance().Measure(Ctx(new TestBoard("none").Land(0, 0, 10, 20, 9)
-            .Spawn(new PgmRectangle(0, 0, 10, 20), new Pt(5, 9, 0), 180, Side.North)
-            .Wool(new PgmRectangle(0, 0, 10, 20), new Pt(5, 9, 10)), SeedEnvelopes.Default));
+            .Spawn(new Rectangle(0, 0, 10, 20), new Pt(5, 9, 0), 180, Side.North)
+            .Wool(new Rectangle(0, 0, 10, 20), new Pt(5, 9, 10)), SeedEnvelopes.Default));
         await Assert.That(score.Violation).IsNotNull();
         await Assert.That(score.Violation!.RuleId).IsEqualTo("WL13");
         await Assert.That(score.Violation!.Evidence!.OfType<EvidenceMeasure>().Any()).IsTrue();
@@ -358,8 +358,8 @@ public sealed class SoftTermsTests
     [Test]
     public async Task Wool_wool_distance_does_not_apply_to_a_single_wool()
     {
-        var score = new WoolWoolDistance().Measure(Ctx(new TestBoard("none").Land(0, 0, 10, 10, 9).Wool(new PgmRectangle(0, 0, 10, 10), new Pt(5, 9, 5)), SeedEnvelopes.Default));
-        await Assert.That(new WoolWoolDistance().Value(Ctx(new TestBoard("none").Land(0, 0, 10, 10, 9).Wool(new PgmRectangle(0, 0, 10, 10), new Pt(5, 9, 5)), SeedEnvelopes.Default))).IsNull();
+        var score = new WoolWoolDistance().Measure(Ctx(new TestBoard("none").Land(0, 0, 10, 10, 9).Wool(new Rectangle(0, 0, 10, 10), new Pt(5, 9, 5)), SeedEnvelopes.Default));
+        await Assert.That(new WoolWoolDistance().Value(Ctx(new TestBoard("none").Land(0, 0, 10, 10, 9).Wool(new Rectangle(0, 0, 10, 10), new Pt(5, 9, 5)), SeedEnvelopes.Default))).IsNull();
         await Assert.That(score.Violation).IsNull();
     }
 
@@ -430,11 +430,11 @@ public sealed class SoftTermsTests
     private static TestBoard Band(int x, int z, int w, int h)
     {
         const int cell = 4;
-        var piece = new PgmRectangle(x * cell, (z + h) * cell, (x + w) * cell, (z + h + 4) * cell);
+        var piece = new Rectangle(x * cell, (z + h) * cell, (x + w) * cell, (z + h + 4) * cell);
         return new TestBoard()
             .With(intent => intent with { MaxPlayers = 30 })
             .Land((int)piece.MinX, (int)piece.MinZ, (int)piece.MaxX, (int)piece.MaxZ, 9)
-            .Build(new PgmRectangle(x * cell, z * cell, (x + w) * cell, (z + h) * cell))
+            .Build(new Rectangle(x * cell, z * cell, (x + w) * cell, (z + h) * cell))
             .Spawn(piece, new Pt(piece.MinX + 8, 9, piece.MinZ + 8), 180, Side.North);
     }
 

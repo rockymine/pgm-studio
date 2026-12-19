@@ -185,12 +185,11 @@ public static class Symmetry
         double minX, double minZ, double maxX, double maxZ, string axis, double cx, double cz)
         => RectUnder(minX, minZ, maxX, maxZ, (x, z) => Apply(x, z, axis, cx, cz));
 
-    /// <summary>The <c>k</c>-th orbit image of a PGM rectangle's bounds, raw like <see cref="Rect"/>; a caller
-    /// that stores the image rounds it with <see cref="PgmRectangle.Rounded"/>.</summary>
-    public static PgmRectangle Image(PgmRectangle rect, string? mode, double cx, double cz, int k)
+    /// <summary>The k-th orbit image of a PGM rectangle's bounds, unrounded.</summary>
+    public static Rectangle Image(Rectangle rect, string? mode, double cx, double cz, int k)
     {
         var (minX, minZ, maxX, maxZ) = Rect(rect.MinX, rect.MinZ, rect.MaxX, rect.MaxZ, mode, cx, cz, k);
-        return new PgmRectangle(minX, minZ, maxX, maxZ);
+        return new Rectangle(minX, minZ, maxX, maxZ);
     }
 
     /// <summary>The <c>k</c>-th orbit image of a rectangle of columns, holding as many columns as the source.</summary>
@@ -211,7 +210,7 @@ public static class Symmetry
         double minX, double minZ, double maxX, double maxZ, Func<double, double, (double X, double Z)> turn)
     {
         (double x, double z)[] corners = [turn(minX, minZ), turn(minX, maxZ), turn(maxX, minZ), turn(maxX, maxZ)];
-        var bounds = PgmRectangle.Around(corners);
+        var bounds = Rectangle.Around(corners);
         return (bounds.MinX, bounds.MinZ, bounds.MaxX, bounds.MaxZ);
     }
 }

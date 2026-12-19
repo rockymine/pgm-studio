@@ -36,7 +36,7 @@ public sealed class CrowdingTests
         var cells = from x in Enumerable.Range(0, 41) from z in Enumerable.Range(-6, 13) select (x, z);
         var places = cells.Select(cell => new WalkPlace(cell.x, cell.z, Floor)).ToHashSet();
         var ground = new WalkGround(places, new HashSet<WalkPlace>(),
-            Cells.BoundingBox(places.Select(p => p.Cell).ToHashSet()));
+            ColumnRect.Around(places.Select(p => p.Cell).ToHashSet()));
         var goal = new GoalTarget("monument", "east", "blue", BlockCuboid.FromLast(40, Floor + 2, 0, 40, Floor + 3, 0));
         var red = new NavPoint("spawn", "red", "red", 0, 0, Floor);
         bool Corridor(int x, int y, int z) => Math.Abs(z) == 2 && x is > 5 and < 35 && y >= Floor;

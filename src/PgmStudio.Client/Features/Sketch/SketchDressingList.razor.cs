@@ -182,7 +182,7 @@ public partial class SketchDressingList
     {
         var points = Points(prop);
         if (points.Count == 0) return "";
-        var (minX, minZ, maxX, maxZ) = PgmRectangle.Around(points);
+        var (minX, minZ, maxX, maxZ) = Rectangle.Around(points);
         return $"{Whole(maxX - minX)} × {Whole(maxZ - minZ)}";
     }
 
@@ -215,7 +215,7 @@ public partial class SketchDressingList
             }
         }
         if (spanned.Count == 0) return "";
-        var (minX, minZ, maxX, maxZ) = PgmRectangle.Around(spanned);
+        var (minX, minZ, maxX, maxZ) = Rectangle.Around(spanned);
         return $"{(int)(maxX - minX) + 1} × {(int)(maxZ - minZ) + 1}";
     }
 

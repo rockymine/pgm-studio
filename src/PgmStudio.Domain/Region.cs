@@ -13,7 +13,7 @@ public sealed class Region
     public string Id = "";
     public string Type = "unknown";
     /// <summary>The footprint the region spans, the parser's derived <c>bounds_2d</c>; null where none is known.</summary>
-    public PgmRectangle? Bounds2d;
+    public Rectangle? Bounds2d;
 
     // cuboid / rectangle (rectangle uses only the X/Z pair)
     public double? MinX, MinY, MinZ, MaxX, MaxY, MaxZ;

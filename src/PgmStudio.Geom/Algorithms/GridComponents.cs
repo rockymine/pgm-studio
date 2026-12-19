@@ -20,7 +20,7 @@ public static class GridComponents
     {
         var neighbours = connectivity == 8 ? Neighbours.Eight : Neighbours.Four;
         Func<Column, Column, bool>? joins = canJoin is null ? null : (from, to) => canJoin(from, to);
-        return [.. Columns.Of(cells).Components(neighbours, joins)
+        return [.. Columns.Of(cells.Select(column => (Column)column)).Components(neighbours, joins)
             .Select(part => part.Select(column => (column.X, column.Z)).OrderBy(cell => cell.X).ThenBy(cell => cell.Z).ToList())
             .OrderBy(part => part[0].X).ThenBy(part => part[0].Z)];
     }

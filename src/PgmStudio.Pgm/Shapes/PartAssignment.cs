@@ -104,7 +104,7 @@ public static class PartAssignment
     {
         var mask = new HashSet<(int, int)>();
         foreach (var p in terrain.Append(room)) foreach (var c in Columns.Of(p.Rect)) mask.Add(c);
-        var masked = Columns.Of(mask);
+        var masked = Columns.Of(mask.Select(column => (Column)column));
         var hole = masked.Filled().Except(masked);
         var hb = hole.Bounds;
         int hx0 = hb.MinX, hz0 = hb.MinZ, hx1 = hb.MaxX - 1, hz1 = hb.MaxZ - 1;   // inclusive far corners

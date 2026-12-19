@@ -79,7 +79,7 @@ public static class PlaceShape
                 if (place.Floor is { } level) heights = [level];
                 break;
             case PlaceShapes.Rectangle when points.Length == 2 && enclosed:
-                var box = PgmRectangle.Spanning(points[0][0], points[0][1], points[1][0], points[1][1]);
+                var box = Rectangle.Spanning(points[0][0], points[0][1], points[1][0], points[1][1]);
                 shape["type"] = ShapeKinds.Polygon;
                 shape["vertices"] = Vertices([[box.MinX, box.MinZ], [box.MaxX, box.MinZ], [box.MaxX, box.MaxZ], [box.MinX, box.MaxZ]]);
                 heights = [place.Floor!.Value];

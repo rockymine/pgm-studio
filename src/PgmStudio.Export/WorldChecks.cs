@@ -1,3 +1,4 @@
+using PgmStudio.Build;
 using PgmStudio.Measures;
 using PgmStudio.World;
 using PgmStudio.Analysis.Playability;
@@ -177,7 +178,7 @@ public static class WorldChecks
                         bare.Add((x, z));
         foreach (var patch in GridComponents.Label(bare))
         {
-            var box = Cells.BoundingBox(patch);
+            var box = ColumnRect.Around(patch);
             yield return new Finding(EditZoneRules.BedrockUnderVoid,
                 $"{patch.Count} columns from ({box.MinX}, {box.MinZ}) to ({box.MaxX - 1}, {box.MaxZ - 1}) hold bedrock at y 0 "
                 + $"and nothing over it, first at ({patch[0].X}, 0, {patch[0].Z})",

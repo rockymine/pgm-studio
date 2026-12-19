@@ -48,9 +48,6 @@ public sealed class Columns : IReadOnlyCollection<Column>, IEquatable<Columns>
         return Trimmed(frame, bits);
     }
 
-    /// <summary>The set of <paramref name="columns"/>, given as pairs.</summary>
-    public static Columns Of(IEnumerable<(int X, int Z)> columns) => Of(columns.Select(pair => (Column)pair));
-
     /// <summary>Every column of <paramref name="rect"/>.</summary>
     public static Columns Of(ColumnRect rect) => Where(rect, _ => true);
 
