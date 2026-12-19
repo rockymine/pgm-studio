@@ -133,11 +133,11 @@ public sealed class BuildZoneFitTests
         var reading = Read(Straight(24, z => z is >= 9 and <= 14))!;
 
         await Assert.That(reading.Axis).IsEqualTo("z");
-        await Assert.That(reading.Front).IsEqualTo((2, 22));
-        await Assert.That(reading.Zone).IsEqualTo((9, 15));
-        await Assert.That(reading.Ends).IsEqualTo(new EdgeAlignment(7, 7));
+        await Assert.That(reading.Front).IsEqualTo(new Span(2, 22));
+        await Assert.That(reading.Zone).IsEqualTo(new Span(9, 15));
+        await Assert.That(reading.Ends).IsEqualTo(new Alignment(7, 7));
         await Assert.That(reading.Share).IsEqualTo(0.3);
-        await Assert.That(reading.Halves).IsEqualTo(new EdgeAlignment(0, 0));
+        await Assert.That(reading.Halves).IsEqualTo(new Alignment(0, 0));
     }
 
     [Test]
@@ -149,11 +149,11 @@ public sealed class BuildZoneFitTests
               + (z >= 6 ? new string('#', 13) : new string('.', 13));
         var reading = Read([.. Enumerable.Range(0, 26).Select(Row)])!;
 
-        await Assert.That(reading.LowHalf).IsEqualTo((2, 20));
-        await Assert.That(reading.HighHalf).IsEqualTo((6, 24));
-        await Assert.That(reading.Halves).IsEqualTo(new EdgeAlignment(4, 4));
-        await Assert.That(reading.Front).IsEqualTo((6, 20));
-        await Assert.That(reading.Ends).IsEqualTo(new EdgeAlignment(-4, -4));
+        await Assert.That(reading.LowHalf).IsEqualTo(new Span(2, 20));
+        await Assert.That(reading.HighHalf).IsEqualTo(new Span(6, 24));
+        await Assert.That(reading.Halves).IsEqualTo(new Alignment(4, 4));
+        await Assert.That(reading.Front).IsEqualTo(new Span(6, 20));
+        await Assert.That(reading.Ends).IsEqualTo(new Alignment(-4, -4));
     }
 
     [Test]
@@ -165,8 +165,8 @@ public sealed class BuildZoneFitTests
                 : new string('.', 45)) + "##########";
         var reading = Read([.. Enumerable.Range(0, 28).Select(Row)])!;
 
-        await Assert.That(reading.Island).IsEqualTo((9, 19));
-        await Assert.That(reading.IslandEnds).IsEqualTo(new EdgeAlignment(0, 0));
+        await Assert.That(reading.Island).IsEqualTo(new Span(9, 19));
+        await Assert.That(reading.IslandEnds).IsEqualTo(new Alignment(0, 0));
     }
 
     [Test]
@@ -180,7 +180,7 @@ public sealed class BuildZoneFitTests
               + (z >= 6 && z <= 17 ? new string('#', 13) : new string('.', 13));
         var reading = Read([.. Enumerable.Range(0, 22).Select(Row)])!;
 
-        await Assert.That(reading.LowHalf).IsEqualTo((6, 18));
-        await Assert.That(reading.Halves).IsEqualTo(new EdgeAlignment(0, 0));
+        await Assert.That(reading.LowHalf).IsEqualTo(new Span(6, 18));
+        await Assert.That(reading.Halves).IsEqualTo(new Alignment(0, 0));
     }
 }

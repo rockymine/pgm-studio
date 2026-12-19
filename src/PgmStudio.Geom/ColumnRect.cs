@@ -51,6 +51,32 @@ public readonly record struct ColumnRect(int MinX, int MinZ, int MaxX, int MaxZ)
     /// <summary>The rectangle with <paramref name="margin"/> columns added on every side.</summary>
     public ColumnRect Grown(int margin) => new(MinX - margin, MinZ - margin, MaxX + margin, MaxZ + margin);
 
+    /// <summary>The run of columns it covers along x.</summary>
+    public Span X => new(MinX, MaxX);
+
+    /// <summary>The run of columns it covers along z.</summary>
+    public Span Z => new(MinZ, MaxZ);
+
+    /// <summary>The run its <paramref name="side"/> runs over: x for north and south, z for west and east.</summary>
+    public Span Along(Side side) => side.AlongX() ? X : Z;
+
+    /// <summary>The run that crosses its <paramref name="side"/>: z for north and south, x for west and east.</summary>
+    public Span Across(Side side) => side.AlongX() ? Z : X;
+
+    /// <summary>The <paramref name="depth"/> rows just outside <paramref name="side"/>, or just inside for a negative depth.</summary>
+    public ColumnRect Strip(Side side, int depth)
+    {
+        var across = Across(side);
+        var (low, high) = (side.Positive(), depth > 0) switch
+        {
+            (true, true) => (across.Max, across.Max + depth),
+            (true, false) => (across.Max + depth, across.Max),
+            (false, true) => (across.Min - depth, across.Min),
+            (false, false) => (across.Min, across.Min - depth),
+        };
+        return side.AlongX() ? new(MinX, low, MaxX, high) : new(low, MinZ, high, MaxZ);
+    }
+
     /// <summary>The rectangle moved by <paramref name="dx"/> and <paramref name="dz"/>.</summary>
     public ColumnRect Shifted(int dx, int dz) => new(MinX + dx, MinZ + dz, MaxX + dx, MaxZ + dz);
 

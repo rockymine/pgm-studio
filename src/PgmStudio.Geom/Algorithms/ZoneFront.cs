@@ -32,7 +32,7 @@ public static class ZoneFront
     /// <summary>A run of rows where the coasts face each other and no zone spans half the void.</summary>
     /// <param name="Rows">The rows, half-open in world blocks across the axis.</param>
     /// <param name="Gap">The median void between the coasts.</param>
-    public readonly record struct Crossing((int Min, int Max) Rows, int Gap);
+    public readonly record struct Crossing(Span Rows, int Gap);
 
     /// <summary>The middle zone against the front, in world blocks, every span half-open.</summary>
     /// <param name="Axis">The axis the front runs along: <c>x</c>, <c>z</c> or <c>slant</c>.</param>
@@ -52,9 +52,9 @@ public static class ZoneFront
     /// <param name="Joined">Whether ground joins the halves so no zone is needed.</param>
     /// <param name="Crossings">Every run of rows whose coasts face across no zone.</param>
     public sealed record Reading(
-        string Axis, (double X, double Z) Origin, (double X, double Z) Step, (int Min, int Max) Front, (int Min, int Max) Zone, int Pieces, double Share,
-        EdgeAlignment Ends, (int Min, int Max)? Island, EdgeAlignment? IslandEnds,
-        (int Min, int Max)? LowHalf, (int Min, int Max)? HighHalf, EdgeAlignment? Halves, bool Diagonal, bool Joined,
+        string Axis, (double X, double Z) Origin, (double X, double Z) Step, Span Front, Span Zone, int Pieces, double Share,
+        Alignment Ends, Span? Island, Alignment? IslandEnds,
+        Span? LowHalf, Span? HighHalf, Alignment? Halves, bool Diagonal, bool Joined,
         IReadOnlyList<Crossing> Crossings)
     {
         /// <summary>The world column at <paramref name="across"/> on the centre line.</summary>
@@ -204,7 +204,7 @@ public static class ZoneFront
                 .OrderByDescending(range => range.High - range.Low).FirstOrDefault();
             var frontSpan = World(frontLow, frontHigh);
             var zoneSpan = World(zoneLow, zoneHigh);
-            (int Min, int Max)? islandSpan = island == default ? null : World(island.Low, island.High);
+            Span? islandSpan = island == default ? null : World(island.Low, island.High);
             var lowHalf = Half(across => low[across] >= 0 ? centre - low[across] : null);
             var highHalf = Half(across => high[across] >= 0 ? high[across] - centre : null);
 
@@ -226,15 +226,15 @@ public static class ZoneFront
 
             return new Reading(diagonal ? "slant" : alongX ? "z" : "x", origin, step, frontSpan, zoneSpan, middlePieces.Count,
                 Enumerable.Range(frontLow, frontWidth).Count(across => covered[across]) / (double)frontWidth,
-                EdgeAlignment.Of(frontSpan, zoneSpan),
-                islandSpan, islandSpan is { } islandAt ? EdgeAlignment.Of(islandAt, zoneSpan) : null,
+                Alignment.Of(frontSpan, zoneSpan),
+                islandSpan, islandSpan is { } islandAt ? Alignment.Of(islandAt, zoneSpan) : null,
                 lowHalf, highHalf,
-                lowHalf is { } lowAt && highHalf is { } highAt ? EdgeAlignment.Shifted(lowAt, highAt) : null,
+                lowHalf is { } lowAt && highHalf is { } highAt ? Alignment.Shifted(lowAt, highAt) : null,
                 diagonal, halvesJoined, crossings);
 
-            (int Min, int Max) World(int lowRow, int highRow) => (WorldAcross(lowRow), WorldAcross(highRow) + 1);
+            Span World(int lowRow, int highRow) => new(WorldAcross(lowRow), WorldAcross(highRow) + 1);
 
-            (int Min, int Max)? Half(Func<int, int?> reach)
+            Span? Half(Func<int, int?> reach)
             {
                 var under = zoneRows.Where(across => !joined[across]).Select(reach).OfType<int>().Order().ToList();
                 if (under.Count == 0) return null;

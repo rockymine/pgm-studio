@@ -68,14 +68,14 @@ public static class BuildZoneFit
     }
 
     /// <summary>Where a span of the front's rows lies, in words a player can find in the world.</summary>
-    public static string Where(ZoneFront.Reading reading, (int Min, int Max) span, string at = "")
+    public static string Where(ZoneFront.Reading reading, Span span, string at = "")
     {
         if (reading.Axis != "slant") return $"{at}{reading.Axis} between {span.Min} and {span.Max - 1}";
         var (first, last) = (reading.At(span.Min), reading.At(span.Max - 1));
         return $"across the line between the teams from {first.X},{first.Z} to {last.X},{last.Z}";
     }
 
-    private static string Ends(ZoneFront.Reading reading, (int Min, int Max) span) =>
+    private static string Ends(ZoneFront.Reading reading, Span span) =>
         reading.Axis == "slant" ? Where(reading, span) : $"at {span.Min} and {span.Max - 1}";
 
     private static string Subject(ZoneFront.Reading reading, int across)

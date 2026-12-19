@@ -1,0 +1,28 @@
+namespace PgmStudio.Geom.Tests;
+
+/// <summary>A run holds its first block and not its max, shares blocks with an overlapping run, and reads a gap as a
+/// negative share.</summary>
+public sealed class SpanTests
+{
+    [Test]
+    public async Task A_run_holds_min_to_one_before_max()
+    {
+        var run = new Span(3, 6);
+        await Assert.That(run.Contains(3)).IsTrue();
+        await Assert.That(run.Contains(5)).IsTrue();
+        await Assert.That(run.Contains(6)).IsFalse();
+        await Assert.That(run.Length).IsEqualTo(3);
+        await Assert.That(run.Last).IsEqualTo(5);
+        await Assert.That(Span.FromLast(3, 5)).IsEqualTo(run);
+        await Assert.That(new Span(4, 4).IsEmpty).IsTrue();
+    }
+
+    [Test]
+    public async Task Two_runs_share_their_overlap_touch_at_zero_and_read_a_gap_negative()
+    {
+        await Assert.That(new Span(0, 10).Shared(new Span(7, 12))).IsEqualTo(3);
+        await Assert.That(new Span(0, 10).Shared(new Span(10, 12))).IsEqualTo(0);
+        await Assert.That(new Span(0, 10).Shared(new Span(13, 15))).IsEqualTo(-3);
+        await Assert.That(new Span(0, 10).Around(new Span(13, 15))).IsEqualTo(new Span(0, 15));
+    }
+}

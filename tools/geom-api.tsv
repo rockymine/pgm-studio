@@ -1,4 +1,10 @@
 # member	home	purpose	debt: home is an atom A1-A9, an operation O1-O12 or out; debt lists the rules a member may still break (docs: architecture doc, tab Geometry kernel)
+Alignment	O3	How one run's ends stand inside another's: positive inset, negative overhang, zero flush, low end then high.	
+Alignment.Of(ColumnRect,ColumnRect,Side)	O3	How far inner's edge on side stands inside outer's: positive inset, negative overhang.	
+Alignment.Of(Span,Span)	O3	How inner's ends stand inside outer's.	
+Alignment.OffCentre	O3	The inner middle's offset up the axis in half blocks: zero centred, odd where none centres it.	
+Alignment.Shifted(Span,Span)	O3	How far moved's ends lie up the axis from reference's.	
+Alignment.Within(int)	O3	Whether both ends lie within slack blocks of flush.	
 ArcProfile	O8	A quantity stated at each drawn point of an open line and read anywhere along it — the thickness a graded polyline carries, interpolated along the arc between the two drawn points that bracket the place asked about.	
 ArcProfile.At(double)	O8	What is stated arc blocks along the line: the two drawn points bracketing it, mixed by how far between them it sits.	
 ArcProfile.Of(IReadOnlyList<double[]>,IReadOnlyList<double>)	O8	The profile for stated along centerline, or null where the two do not line up — a value per drawn point is what makes the reading one to one, and fewer than two points is no line to read along.	
@@ -134,7 +140,7 @@ CatmullRom	O9	Centripetal Catmull-Rom spline: interpolate a sparse control polyl
 CatmullRom.Spline(IReadOnlyList<double[]>,int)	O9	A dense polyline through points (samplesPerEdge samples per segment; endpoints duplicated so the curve passes through the first and last point).	
 CellRect	A2	An axis-aligned rectangle on an integer cell grid: an origin plus an extent — X, Z is the min corner and Width × Height the cell counts along each axis.	geom-direction
 CellRect.Area	A2	The cell count the rect covers.	
-CellRect.Cells()	A2	Every cell of the rect, x outer and z inner.	geom-twin
+CellRect.Cells()	A2	Every cell of the rect, x outer and z inner.	
 CellRect.Contains(int,int)	A2	Whether the cell (x, z) lies inside — half-open, matching MaxX/MaxZ.	geom-twin
 CellRect.FromBounds(int,int,int,int)	A2	A rect from an exclusive corner pair, the inverse of MaxX/MaxZ.	
 CellRect.FromInclusive(int,int,int,int)	A2	A rect from an inclusive corner pair — the convention a cell-set extent is read in (both corners are occupied cells), so the extent gains the one cell the exclusive form does not count.	
@@ -169,7 +175,7 @@ Column.AxisHolding(double)	A4	The block on one axis whose span from its corner t
 Column.Beside(Neighbours)	A4	The four columns that share an edge with this one.	
 Column.BlockHolding(double,double,double)	A4	The block holding a point of world space: the column holding it, at the course holding its height.	
 Column.Centre	A4	The point at the middle of the column, where a test of the column is taken.	
-Column.DistanceTo(Column)	A4	The straight-line distance between the two columns' centres, in blocks.	geom-twin
+Column.DistanceTo(Column)	A4	The straight-line distance between the two columns' centres, in blocks.	
 Column.Holding(double,double)	A4	The column holding a point, the block PGM reads a location as standing in.	
 Column.NearestWithin(int,Func<Column,bool>)	A4	The nearest column holds answers true for, searched outward in square rings from this one (ring 0 is the column itself) up to rings; null where none within holds.	
 Column.Shifted(int,int)	A4	This column moved by dx and dz.	
@@ -178,13 +184,15 @@ Column.StepsTo(Column)	A4	The fewest steps from this column to other, diagonal s
 Column.implicit((intX,intZ))	A4		geom-manifest,geom-twin
 Column.implicit(Column)	A4		geom-manifest,geom-twin
 ColumnRect	A2	An axis-aligned rectangle of block columns, as a PGM rectangle is: unbounded in height, min inclusive and max exclusive, so its columns are MinX ≤ x < MaxX and MinZ ≤ z < MaxZ and at whole-block bounds its four numbers are the ones a map.xml states.	
+ColumnRect.Across(Side)	A2	The run that crosses its side: z for north and south, x for west and east.	
+ColumnRect.Along(Side)	A2	The run its side runs over: x for north and south, z for west and east.	
 ColumnRect.Around(ColumnRect)	A2	The smallest rectangle holding both.	
 ColumnRect.Around(IEnumerable<(intX,intZ)>)	A2	The smallest rect holding every one of columns, which must not be empty — the footprint a read of a world's columns is drawn over.	
 ColumnRect.Box(int,int)	A2	The blocks of this rect from minY to maxY, both included, as a BlockCuboid, which ends one past its last block.	
 ColumnRect.CenterX	A2		geom-manifest
 ColumnRect.CenterZ	A2		geom-manifest
 ColumnRect.Centre	A2	Its middle column, the lower of the two middle columns along a side of even span.	
-ColumnRect.Contains(Column)	A2	Whether the column lies inside.	geom-twin
+ColumnRect.Contains(Column)	A2	Whether the column lies inside.	
 ColumnRect.Contains(int,int)	A2	Whether the column at x, z lies inside.	geom-twin
 ColumnRect.Depth	A2		geom-manifest
 ColumnRect.Grown(int)	A2	The rectangle with margin columns added on every side.	
@@ -195,17 +203,20 @@ ColumnRect.LastZ	A2	The last column on the z axis, one before MaxZ.
 ColumnRect.LongSide	A2	The span of its longer side, in blocks.	
 ColumnRect.Shifted(int,int)	A2	The rectangle moved by dx and dz.	
 ColumnRect.ShortSide	A2	The span of its shorter side, in blocks.	
+ColumnRect.Strip(Side,int)	A2	The depth rows just outside side, or just inside for a negative depth.	
 ColumnRect.Width	A2		geom-manifest
+ColumnRect.X	A2	The run of columns it covers along x.	
+ColumnRect.Z	A2	The run of columns it covers along z.	
 ColumnSegment	out	One solid run of a column, and the layer that drew it: [YFloor, YTop) at (X, Z), half-open in Y so a segment's thickness is YTop - YFloor.	
 ColumnSegment.Cell	out	The cell this segment stands in, for a caller that wants the footprint and not the run.	
 Columns	A4	A set of block columns, and every question a footprint answers about itself: its parts, its holes, its rim, how far a column lies from it, what it becomes grown, shrunk, shifted or taken through a symmetry.	geom-direction
 Columns.Bends()	A4	How many times the set's outline bends inward: the count of two by two windows holding exactly three of its columns.	
 Columns.Bounds	A4	The smallest rectangle holding every column; an empty rectangle at the origin when the set is empty.	
 Columns.Components(Neighbours,Func<Column,Column,bool>?)	A4	The set's connected parts, a part growing across neighbours steps to held columns, and only across those joins allows where it is given (equal height, a step a walker takes).	
-Columns.Contains(Column)	A4	Whether the set holds the column.	geom-twin
-Columns.Contains(int,int)	A4	Whether the set holds the column at x, z.	geom-twin
+Columns.Contains(Column)	A4	Whether the set holds the column.	
+Columns.Contains(int,int)	A4	Whether the set holds the column at x, z.	
 Columns.Count	A4	How many columns the set holds.	
-Columns.DistanceTo(Column)	A4	The straight-line distance from column to the nearest held column, between centres; 0 for a held column and infinity for an empty set.	geom-twin
+Columns.DistanceTo(Column)	A4	The straight-line distance from column to the nearest held column, between centres; 0 for a held column and infinity for an empty set.	
 Columns.Empty	A4	The set with no column.	
 Columns.Except(Columns)	A4	The columns this set holds and other does not.	
 Columns.Filled(Neighbours)	A4	The set with every hole filled.	
@@ -242,7 +253,7 @@ Contours	O8	Traces a height field into contour lines.
 Contours.Of(HeightField,double)	O8	Traces every level of a field at the given spacing, from the lowest whole multiple above its floor to its ceiling.	
 Contours.Trace(HeightField,double)	O8	Traces one level.	
 ConvexPiece	out	A convex area as PGM states one: a rectangle intersected with half planes for its slanted edges.	
-ConvexPiece.HoldsBlock(int,int)	out	Whether PGM holds the block column, tested at its centre.	geom-twin
+ConvexPiece.HoldsBlock(int,int)	out	Whether PGM holds the block column, tested at its centre.	
 CourseSet	A4	A set of courses of one column, 0 to 255, equal to another set with the same members.	
 CourseSet.Contains(int)	A4	Whether course is in the set.	
 CourseSet.Count	A4	How many courses the set holds.	
@@ -330,11 +341,6 @@ DistanceTransform.ToNearest(bool[],int,int)	O6	The distance, in cells, from each
 DouglasPeucker	O9	Douglas–Peucker polyline simplification: keep the endpoints and every vertex whose perpendicular deviation from the running chord exceeds tolerance, dropping the rest — so a staircased / dense path becomes clean segments with vertices only at real bends.	
 DouglasPeucker.PerpDistance(double[],double[],double[])	O9	Perpendicular distance from p to the segment a–b (point-to-point when a==b).	
 DouglasPeucker.Simplify(IReadOnlyList<double[]>,double)	O9	Simplify an open polyline to the vertices that keep every dropped point within tolerance of the kept outline.	
-EdgeAlignment	O3	How the two ends of one block shape stand against another's on one axis, in blocks.	
-EdgeAlignment.Of((intMin,intMax),(intMin,intMax))	O3	How inner's ends stand inside outer's.	
-EdgeAlignment.Of(ColumnRect,ColumnRect,Side)	O3	How far inner's edge on side stands inside outer's: positive inset, negative overhang.	
-EdgeAlignment.Shifted((intMin,intMax),(intMin,intMax))	O3	How far moved's ends lie up the axis from reference's: a span moved whole by a number of blocks answers that number at both ends.	
-EdgeAlignment.Within(int)	O3	Whether both ends lie within slack blocks of each other.	
 EdgeStrips	out	The staircase along the board's edge broken up.	
 EdgeStrips.LongStep	out	The fewest rows a step runs for along the edge for its riser to be moved along: both columns drop over half of it.	
 EdgeStrips.MostRows	out	The most rows of a step both columns drop over.	
@@ -368,7 +374,7 @@ GridBoundary.Turns(IReadOnlyDictionary<(intX,intZ),int>,int)	O8	Every boundary c
 GridComponents	O4	The connected parts of a set of grid cells as lists, the form a reader that keeps cells in lists takes.	
 GridComponents.Label(IEnumerable<(intX,intZ)>,int,Func<(intX,intZ),(intX,intZ),bool>?)	O4	The cells partitioned into connected components.	
 HalfPlane	out	A PGM half region seen from above: every point on the side its normal points to, the plane included.	
-HalfPlane.HoldsBlock(int,int)	out	Whether PGM holds the block column at x, z, tested at its centre.	geom-twin
+HalfPlane.HoldsBlock(int,int)	out	Whether PGM holds the block column at x, z, tested at its centre.	
 HalfPlane.HoldsPoint(double,double)	out	Whether PGM holds the point, by its own arithmetic: unit normal, then n · p ≥ n · origin.	
 HalfPlanes	out	A polygon on block corners cut into convex pieces PGM can state, holding exactly the blocks Polygon.CentresInside gives the same ring.	
 HalfPlanes.Cover(IReadOnlyList<(intX,intZ)>)	out	The convex pieces whose union holds the ring's blocks; empty for a ring with no area.	
@@ -671,7 +677,7 @@ Shape.Area(IReadOnlyList<double[]>)	A7	The inside of ring, as given.
 Shape.Axes	A7	The centre, radii and turn of an ellipse; null for every other shape.	
 Shape.BezierSamples	A7	Points sampled on each curved edge of a polygon, its end excluded.	
 Shape.Body	A7	The body of a solid; null for every other kind.	
-Shape.Cells()	A7	The columns the shape covers, each tested at its centre; a line's are its Hits.	geom-twin
+Shape.Cells()	A7	The columns the shape covers, each tested at its centre; a line's are its Hits.	
 Shape.Circle(double,double,double)	A7	The circle about a centre: an ellipse whose radii agree.	
 Shape.Ellipse(double,double,double,double,double)	A7	The ellipse about a centre, its x radius turned turnDegrees from east toward south, its ring points on whole blocks.	
 Shape.EllipsePoints	A7	Points round an ellipse's outline.	
@@ -747,6 +753,14 @@ SolidForm	A7	The convex forms a Solid takes.
 SolidForm.Box	A7	A cuboid: Width across, Height up and Length along.	
 SolidForm.Cylinder	A7	An upright cylinder, elliptical where Width and Length differ.	
 SolidForm.Sphere	A7	An ellipsoid with the three semi-axes; a sphere where they agree.	
+Span	A1	A half-open run of whole blocks on one axis: Min the first block, Max one past the last.	
+Span.Around(Span)	A1	The shortest run holding both.	
+Span.Contains(int)	A1	Whether block at lies in it.	
+Span.FromLast(int,int)	A1	The run from first to last, both blocks inside it.	
+Span.IsEmpty	A1	Whether it holds no block.	
+Span.Last	A1	The last block it holds.	
+Span.Length	A1	The blocks it holds, none where it is empty.	
+Span.Shared(Span)	A1	The blocks the two runs share, negative by the gap between them where they share none.	
 StaircaseCreases	out	Staircase creases jogged.	
 StaircaseCreases.Crease	out	One crease: its columns in order down the slope, the side its lower staircase lies on, and the most rows either staircase beside it repeats its steps for.	
 StaircaseCreases.Find(IReadOnlyDictionary<(intX,intZ),int>)	out	Every crease of tops.	

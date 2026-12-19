@@ -166,8 +166,8 @@ public static class Preflights
     // The middle zone's measures in one line, every span as its first and last block.
     private static string Line(ZoneFront.Reading reading)
     {
-        static string Blocks((int Min, int Max) span) => $"{span.Min} to {span.Max - 1}";
-        static string Ends(EdgeAlignment ends) => $"{ends.Low} and {ends.High}";
+        static string Blocks(Span span) => $"{span.Min} to {span.Max - 1}";
+        static string Ends(Alignment ends) => $"{ends.Low} and {ends.High}";
         var parts = new List<string>
         {
             $"front at {reading.Axis} {Blocks(reading.Front)}", $"zone {Blocks(reading.Zone)}",
@@ -183,12 +183,12 @@ public static class Preflights
 
     private static BuildZoneReadDto Dto(ZoneFront.Reading reading)
     {
-        static BlockSpanDto Span((int Min, int Max) span) => new(span.Min, span.Max);
-        static AlignmentDto Ends(EdgeAlignment ends) => new(ends.Low, ends.High);
-        return new BuildZoneReadDto(reading.Axis, Span(reading.Front), Span(reading.Zone), reading.Share,
-            Ends(reading.Ends), reading.Island is { } island ? Span(island) : null,
+        static BlockSpanDto SpanOf(Span span) => new(span.Min, span.Max);
+        static AlignmentDto Ends(Alignment ends) => new(ends.Low, ends.High);
+        return new BuildZoneReadDto(reading.Axis, SpanOf(reading.Front), SpanOf(reading.Zone), reading.Share,
+            Ends(reading.Ends), reading.Island is { } island ? SpanOf(island) : null,
             reading.IslandEnds is { } islandEnds ? Ends(islandEnds) : null,
-            reading.LowHalf is { } low ? Span(low) : null, reading.HighHalf is { } high ? Span(high) : null,
+            reading.LowHalf is { } low ? SpanOf(low) : null, reading.HighHalf is { } high ? SpanOf(high) : null,
             reading.Halves is { } halves ? Ends(halves) : null, reading.Diagonal, reading.Joined);
     }
 
