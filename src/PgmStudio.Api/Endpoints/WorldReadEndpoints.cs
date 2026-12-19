@@ -1121,6 +1121,7 @@ internal static class WalkReads
     {
         "reach" => WalkAim.Reach,
         "comfort" => WalkAim.Comfort,
+        "careful" => WalkAim.Careful,
         _ => WalkAim.Travel,
     };
 
@@ -1148,9 +1149,9 @@ internal sealed class WalkReadEndpoint(MapRepository repo, MapReader reader, Map
             new QueryWord("to", "Where it ends, as `x,z`, or `x,z,y`."),
             new QueryWord("aim", "Which route to take: `travel` is the shortest, `reach` the one asking for "
                                + "the fewest placed blocks, `comfort` the least edge-hugging of the routes "
-                               + $"within {Walk.Detour} blocks of the shortest. They differ, and the "
-                               + "difference is the point.",
-                ["travel", "reach", "comfort"]),
+                               + $"within {Walk.Detour} blocks of the shortest, `careful` the shortest once drops past a block and "
+                               + "sprint jumps are charged as walking. They differ, and the difference is the point.",
+                ["travel", "reach", "comfort", "careful"]),
             new QueryWord("team", "Whose walk this is. Ground an `enter` rule bars that team from is taken "
                                + "out of it, so a route through an enemy protection is not offered. Absent "
                                + "walks the ground every team shares."),
@@ -1186,7 +1187,7 @@ internal sealed class WalkReadEndpoint(MapRepository repo, MapReader reader, Map
         }
 
         var path = Walk.Between(from.Value, to.Value, ground, aim);
-        var name = aim switch { WalkAim.Reach => "reach", WalkAim.Comfort => "comfort", _ => "travel" };
+        var name = aim switch { WalkAim.Reach => "reach", WalkAim.Comfort => "comfort", WalkAim.Careful => "careful", _ => "travel" };
         var besideRadius = Query<int?>("beside", isRequired: false) is { } askedBeside
             ? Math.Clamp(askedBeside, 0, 6) : 0;
 
@@ -1240,7 +1241,7 @@ internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, Ma
             new QueryWord("aim", "Which way each spawn walks. `reach` places the fewest blocks, taking stairs "
                 + "and ways round, and is the way the goal checks judge; `travel` is the shortest, building up "
                 + $"where that is shorter; `comfort` keeps furthest off an edge within {Walk.Detour} blocks of "
-                + "the shortest. Absent is `reach`.", ["reach", "travel", "comfort"])));
+                + "the shortest; `careful` takes stairs over drops and jumps. Absent is `reach`.", ["reach", "travel", "comfort", "careful"])));
     }
 
     public override async Task HandleAsync(CancellationToken ct)
@@ -1347,7 +1348,7 @@ internal sealed class WalkRenderEndpoint(MapRepository repo, MapReader reader, M
             new QueryWord("aim", "Which route to draw, and which cost the field prices. `comfort` has no "
                                + "field of its own — the field shades the travel cost and the comfort route "
                                + "is drawn on it, which is the pairing that shows what the standoff bought.",
-                ["travel", "reach", "comfort"]),
+                ["travel", "reach", "comfort", "careful"]),
             new QueryWord("scale", "Pixels a block takes, 1 to 8.", Min: 1, Max: 8),
             new QueryWord("team", "Whose walk this is. Ground an `enter` rule bars that team from is taken "
                                + "out of it, so a route through an enemy protection is not offered. Absent "

@@ -37,6 +37,7 @@ internal static class DebugAsks
         new("cut", "Draws an upright cut instead of the plan: `z:N` runs along x at z N, `x:N` along z at x N, heights rising up the page. Every block is coloured by who owns it in the build record."),
         new("thing", "In a `cut`, `x,y,z` names a block; the thing that owns it is drawn as the thing, and frames the cut where `box` is absent."),
         new("team", "Whose walk it is; ground an `enter` rule bars that team from is not walked."),
+        new("aim", "Which walk to draw: `reach` (absent) places the fewest blocks, `travel` is the shortest, `careful` charges drops and sprint jumps."),
     ];
 
     /// <summary>The board the words ask for, or the refusal naming the word that cannot be read.</summary>
@@ -66,7 +67,7 @@ internal static class DebugAsks
         else
         {
             board = DebugBoards.Of(read, blocks.Value);
-            DebugBoards.AddWalk(board, read, word("from"), word("to"), word("team"));
+            DebugBoards.AddWalk(board, read, word("from"), word("to"), word("team"), word("aim"));
             if (word("shapes") is "1" or "true") DebugBoards.AddShapes(board, documents.LayoutJson);
             if (word("steps") is { Length: > 0 } measure)
             {

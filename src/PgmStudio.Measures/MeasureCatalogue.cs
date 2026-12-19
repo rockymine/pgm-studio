@@ -32,6 +32,8 @@ public static class MeasureCatalogue
         new("heightDifference", "local", "blocks", typeof(HeightDifference), nameof(HeightDifference.Local)),
         new("heightDifference", "area", "blocks", typeof(HeightDifference), nameof(HeightDifference.OfThings)),
         new("heightDifference", "beside", "blocks", typeof(HeightDifference), nameof(HeightDifference.Beside)),
+        new("heightDifference", "across", "blocks", typeof(HeightDifference), nameof(HeightDifference.Across)),
+        new("heightDifference", "along", "blocks", typeof(HeightDifference), nameof(HeightDifference.Along)),
         new("distance", "walked", "blocks", typeof(Distance), nameof(Distance.Walked)),
         new("distance", "held", "blocks", typeof(Distance), nameof(Distance.Unheld)),
         new("extent", "box", "blocks", typeof(Extent), nameof(Extent.Box)),

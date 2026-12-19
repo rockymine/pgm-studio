@@ -630,4 +630,19 @@ public sealed class WalkTests
         await Assert.That(low.Steps(outside, doorway)).IsFalse();
         await Assert.That(tall.Steps(outside, doorway)).IsTrue();
     }
+
+    [Test]
+    public async Task A_careful_walk_steps_down_a_stair_where_the_shortest_drops_three_blocks()
+    {
+        var top = new WalkPlace(0, 0, 10);
+        var foot = new WalkPlace(1, 0, 7);
+        var ground = new WalkGround(new HashSet<WalkPlace> { top, foot, new(0, 1, 9), new(1, 1, 8) },
+            new HashSet<WalkPlace>(), new CellRect(0, 0, 2, 2));
+
+        var shortest = Walk.Between(top, foot, ground, WalkAim.Travel)!;
+        var careful = Walk.Between(top, foot, ground, WalkAim.Careful)!;
+
+        await Assert.That(shortest.Places.Count).IsEqualTo(2);
+        await Assert.That(careful.Places).IsEquivalentTo([top, new WalkPlace(0, 1, 9), new WalkPlace(1, 1, 8), foot]);
+    }
 }
