@@ -142,7 +142,7 @@ demote before it matters. No defect.
 Read off the code on 2026-10-04, when the raised rules became `LayoutRules` constants. A served rule's text
 states what its check does; where `rules-history.md` argues for more or for something else, the difference is here,
 because which of the two is right is a gameplay question and the author's to settle (→ **G291**). The rules
-whose author rulings are already filed — `G2` (G287), `G5` and `CT12` (G285), `EL1`, `SP8` and `WL11`
+whose author rulings are already filed — `G2` (G287), `G5` and `CT12` (G285), `EL1` and `SP8`
 (G286), `FR6` and `FR9` (G288) — are not repeated.
 
 | rule | `rules-history.md` argues | the check does |

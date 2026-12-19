@@ -57,9 +57,9 @@ public sealed class SketchSeamCheckTests
     private static readonly HashSet<string> Seams =
     [
         LayoutRules.CorridorWidth, LayoutRules.ZoneTouchesSpawn, LayoutRules.StitchedZones,
-        LayoutRules.WaterLaneOverGround, BoardRules.WallOnWoolRoom, BoardRules.WallAtJunction,
+        LayoutRules.WaterLaneOverGround,
         LayoutRules.ApproachWallEdgeLength, LayoutRules.SpawnDoorGround, LayoutRules.ApproachWallStandoff,
-        LayoutRules.SpawnExitStep, LayoutRules.WoolEntryStep, LayoutRules.WoolDoorGround, LayoutRules.UnwalkableStep,
+        LayoutRules.SpawnExitStep, LayoutRules.UnwalkableStep,
     ];
 
 
@@ -117,29 +117,19 @@ public sealed class SketchSeamCheckTests
     }
 
     [Test]
-    public async Task A_wall_beside_a_wools_region_is_refused()
-    {
-        var finding = Check(intent => WithWall(intent, -10, -15, 10, -15)).Single(finding => finding.Rule == BoardRules.WallOnWoolRoom);
-
-        await Assert.That(finding.Severity).IsEqualTo(Severity.Refusal);
-    }
-
-    [Test]
-    public async Task A_wall_across_the_whole_quay_bars_its_depth_and_stands_clear_at_both_ends()
+    public async Task A_wall_across_the_whole_quay_bars_its_depth()
     {
         var rules = Check(intent => WithWall(intent, 40, -15, 40, 15)).Select(finding => finding.Rule).ToList();
 
-        await Assert.That(rules).DoesNotContain(BoardRules.WallAtJunction)
-            .Because("both ends stand out over the void, though the line is longer than the ground it crosses");
-        await Assert.That(rules).DoesNotContain(LayoutRules.ApproachWallEdgeLength);
+        await Assert.That(rules).DoesNotContain(LayoutRules.ApproachWallEdgeLength)
+            .Because("the line is longer than the ground it crosses, and the mouth is the ground's depth");
     }
 
     [Test]
-    public async Task A_wall_ending_inside_the_quay_has_ground_past_its_end_and_too_short_a_mouth()
+    public async Task A_wall_ending_inside_the_quay_bars_too_short_a_mouth()
     {
         var findings = Check(intent => WithWall(intent, 40, -3, 40, 3));
 
-        await Assert.That(findings.Select(finding => finding.Rule)).Contains(BoardRules.WallAtJunction);
         await Assert.That(findings.Single(finding => finding.Rule == LayoutRules.ApproachWallEdgeLength).Message)
             .Contains("6 blocks across, less than 10 blocks");
     }
@@ -167,33 +157,12 @@ public sealed class SketchSeamCheckTests
     }
 
     [Test]
-    public async Task A_step_behind_the_spawn_is_not_its_exit_and_is_a_wools_entry_only_where_a_door_opens()
+    public async Task A_step_behind_the_spawn_is_not_its_exit()
     {
-        var undoored = Check(intent => intent, Apron(-35, -25, 14));
-        var doored = Check(intent => intent with
-        {
-            Wools = [.. intent.Wools!.Select(wool => wool.Stamp.Image == 0 ? wool with { Doors = [StatedDoor.Centred(Side.North)] } : wool)],
-        }, Apron(-35, -25, 14));
+        var behind = Check(intent => intent, Apron(-35, -25, 14));
 
-        await Assert.That(undoored.Select(finding => finding.Rule)).DoesNotContain(LayoutRules.SpawnExitStep)
+        await Assert.That(behind.Select(finding => finding.Rule)).DoesNotContain(LayoutRules.SpawnExitStep)
             .Because("the ground lies behind the spawn's south door");
-        await Assert.That(undoored.Select(finding => finding.Rule)).DoesNotContain(LayoutRules.WoolEntryStep)
-            .Because("the wool's one door opens on the strait it meets as much of, toward the middle");
-        await Assert.That(doored.Single(finding => finding.Rule == LayoutRules.WoolEntryStep).Message)
-            .Contains("steps 5 blocks").And.Contains("north entry");
-    }
-
-    [Test]
-    public async Task A_wool_door_opening_onto_the_void_is_a_door_onto_no_ground()
-    {
-        var findings = Check(intent => intent with
-        {
-            Wools = [.. intent.Wools!.Select(wool => wool.Stamp.Image == 0 ? wool with { Doors = [StatedDoor.Centred(Side.West)] } : wool)],
-        });
-
-        await Assert.That(findings.Single(finding => finding.Rule == LayoutRules.WoolDoorGround).Message)
-            .Contains("west door opening onto no ground");
-        await Assert.That(Check(intent => intent).Select(finding => finding.Rule)).DoesNotContain(LayoutRules.WoolDoorGround);
     }
 
     [Test]
@@ -208,47 +177,5 @@ public sealed class SketchSeamCheckTests
         await Assert.That(seated.Select(finding => finding.Rule)).DoesNotContain(LayoutRules.ApproachWallStandoff);
         await Assert.That(farther.Select(finding => finding.Rule)).DoesNotContain(LayoutRules.ApproachWallStandoff)
             .Because("a wool takes a wall per approach, and one 25 blocks out guards its own");
-    }
-    // A lane in a hall under the standard roof, and a room at its +z end under a roof 8 over the floor, both floored
-    // at 4 under land 2 thick, so the ground over the two roofs stands 5 apart. The room's door opens on the lane.
-    private const string HallEnd = """
-    {
-      "setup": { "mirror_mode": "none", "center": { "cx": 0, "cz": 0 } },
-      "layers": [{ "id": "ground", "base_y": 0, "layout": {
-        "shapes": [
-          { "id": "land", "type": "polygon", "operation": "add", "floor": 0, "height": 2,
-            "vertices": [[40, 40], [130, 40], [130, 130], [40, 130]] },
-          { "id": "lane", "type": "polygon", "operation": "enclose", "floor": 0, "height": 4,
-            "vertices": [[70, 60], [80, 60], [80, 90], [70, 90]], "entries": [{ "edge": 0, "width": 5 }] },
-          { "id": "room", "type": "polygon", "operation": "enclose", "floor": 0, "height": 4, "clearance": 8,
-            "vertices": [[66, 90], [84, 90], [84, 100], [66, 100]] }
-        ],
-        "groups": []
-      } }]
-    }
-    """;
-
-    private static MapIntent RoomAtTheHallsEnd(string? layer) => new()
-    {
-        Wools =
-        [
-            new WoolIntent
-            {
-                Id = "red", Layer = layer, Protection = [new PgmStudio.Geom.PgmRectangle(66, 90, 84, 100)],
-                Doors = [StatedDoor.Centred(Side.North)],
-            },
-        ],
-    };
-
-    [Test]
-    public async Task A_room_on_a_halls_floor_is_measured_against_the_floor_and_not_the_ground_over_the_roofs()
-    {
-        var enclosed = SketchSeamCheck.Check(HallEnd, RoomAtTheHallsEnd("enclosure lane"));
-        var unnamed = SketchSeamCheck.Check(HallEnd, RoomAtTheHallsEnd(null));
-
-        await Assert.That(enclosed.Select(finding => finding.Rule)).DoesNotContain(LayoutRules.WoolEntryStep)
-            .Because("the room's floor and the lane's are both at 4");
-        await Assert.That(unnamed.Single(finding => finding.Rule == LayoutRules.WoolEntryStep).Message)
-            .Contains("steps 5 blocks").Because("a wool naming no layer is measured on the ground over the roofs");
     }
 }

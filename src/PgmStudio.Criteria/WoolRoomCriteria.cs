@@ -1,3 +1,4 @@
+using PgmStudio.Domain;
 using PgmStudio.Measures;
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Build.Stamping;
@@ -12,27 +13,27 @@ namespace PgmStudio.Criteria;
 /// <summary>The criteria that a wool room stands in a corner of the void and that the void starts at its walls.</summary>
 public static class WoolRoomCriteria
 {
-    /// <summary>A wool room no enclosure roofs has at least two faces on the void, as <c>WL23</c> reads them.</summary>
+    /// <summary>A wool room no enclosure roofs has at least two faces on the void.</summary>
     public static readonly Criterion WoolRoomInCorner = Criterion.Complaint("woolRoomInCorner",
-        "A wool room no enclosure roofs has at least two faces on the void, as WL23 reads them.", ThingKinds.WoolRoom, "extent void",
-        new Limit(nameof(WoolRooms.FacesOnVoidLeast), WoolRooms.FacesOnVoidLeast, "faces"));
+        "A wool room no enclosure roofs has at least two faces on the void.", ThingKinds.WoolRoom, "extent void",
+        new Limit(nameof(WoolRooms.FacesOnVoidLeast), WoolRooms.FacesOnVoidLeast, "faces")) with { Rule = LayoutRules.WoolRoomOnGround };
 
     /// <summary>No face of a wool room on the void has a strip players walk along before the void.</summary>
     public static readonly Criterion WoolRoomNotWalkedRound = Criterion.Complaint("woolRoomNotWalkedRound",
         "No face of a wool room on the void has a strip players walk along before the void.", ThingKinds.WoolRoom, null,
         new Limit(nameof(WoolRooms.Reach), WoolRooms.Reach, "blocks"));
 
-    /// <summary>Every wool room door opens onto a place one step from its sill, as <c>WL11</c> and <c>WL21</c> ask.</summary>
+    /// <summary>Every wool room door opens onto a place one step from its sill.</summary>
     public static readonly Criterion WoolDoorMeetsGround = Criterion.Complaint("woolDoorMeetsGround",
-        "Every wool room door opens onto a place one step from its sill, as WL11 and WL21 ask.", ThingKinds.WoolRoom, null);
+        "Every wool room door opens onto a place one step from its sill.", ThingKinds.WoolRoom, null) with { Rule = LayoutRules.WoolDoorGround };
 
-    /// <summary>A wool room shares no face with a spawn's room, as <c>WL14</c> asks.</summary>
+    /// <summary>A wool room shares no face with a spawn's room.</summary>
     public static readonly Criterion WoolRoomApartFromSpawn = Criterion.Complaint("woolRoomApartFromSpawn",
-        "A wool room shares no face with a spawn's room, as WL14 asks.", ThingKinds.WoolRoom, "distance beside");
+        "A wool room shares no face with a spawn's room.", ThingKinds.WoolRoom, "distance beside") with { Rule = LayoutRules.WoolRoomTouchesSpawn };
 
-    /// <summary>A redstone line lies within <see cref="MarkReach"/> columns of every wool room door, as <c>ST1</c> asks.</summary>
+    /// <summary>A redstone line lies within <see cref="MarkReach"/> columns of every wool room door, .</summary>
     public static readonly Criterion WoolDoorMarked = Criterion.Complaint("woolDoorMarked",
-        "A redstone line lies within MarkReach columns of every wool room door, as ST1 asks.", ThingKinds.WoolRoom, null, new Limit(nameof(MarkReach), MarkReach, "columns"));
+        "A redstone line lies within MarkReach columns of every wool room door.", ThingKinds.WoolRoom, null, new Limit(nameof(MarkReach), MarkReach, "columns"));
 
     /// <summary>The most columns between a door and its entrance redstone line.</summary>
     public const int MarkReach = 2;

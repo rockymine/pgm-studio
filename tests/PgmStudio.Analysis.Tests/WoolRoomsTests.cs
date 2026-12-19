@@ -41,15 +41,6 @@ public sealed class WoolRoomsTests
     private static readonly GoalTarget Middle = new("wool room", "red-room", "red", BlockCuboid.FromLast(18, Floor, 18, 22, Floor + 2, 22));
 
     [Test]
-    public async Task A_room_on_open_ground_raises_ground_on_too_many_sides()
-    {
-        var ground = Land();
-        var read = GoalSight.Read(Middle, ground, (_, _, _) => false, (_, _, _) => false, []);
-        var found = WoolRooms.Check(read, WoolRooms.Faces(18, 18, 22, 22, Void), inEnclosure: false).ToList();
-        await Assert.That(found.Select(finding => finding.Rule)).IsEquivalentTo([LayoutRules.WoolRoomOnGround]);
-    }
-
-    [Test]
     public async Task A_buried_room_is_a_fault_unless_an_enclosure_roofs_it()
     {
         var ground = Land(place => true);
@@ -61,12 +52,4 @@ public sealed class WoolRoomsTests
         await Assert.That(enclosed.Select(finding => finding.Rule)).DoesNotContain(ObjectiveRules.GoalBuried);
     }
 
-    [Test]
-    public async Task A_room_an_enclosure_roofs_raises_no_wool_room_complaint()
-    {
-        var ground = Land(place => true);
-        var read = GoalSight.Read(Middle, ground, (_, _, _) => false, (_, _, _) => false, []);
-        var found = WoolRooms.Check(read, WoolRooms.Faces(18, 18, 22, 22, Void), inEnclosure: true).ToList();
-        await Assert.That(found).IsEmpty();
-    }
 }

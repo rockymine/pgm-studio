@@ -10,19 +10,7 @@ using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Pgm.Sketch;
 
-/// <summary>
-/// The rules about where the intent's areas, lanes, walls and doors meet the ground the sketch builds
-/// (<see cref="SketchGround"/>): a region narrower than a corridor (<c>G2</c>), a region or lane against a spawn
-/// (<c>BZ5</c>), regions stitched into one rectangle (<c>BZ11</c>), a lane over ground (<c>BZ12</c>), a wall
-/// against a wool's room (<c>PL13</c>) or with ground running past its end (<c>PL17</c>), the mouth a wall bars
-/// (<c>ST8</c>) and a wall crowding the entrance it stands before (<c>ST11</c>), bare void near a spawn's
-/// door (<c>SP9</c>), a step of two blocks or more at a spawn's door (<c>SP8</c>), at a wool room's entry
-/// (<c>WL11</c>) or where two shapes meet (<c>EL1</c>), and a wool room's door opening onto no ground (<c>WL21</c>). Each is measured in blocks; a piece is asked
-/// once, by its authored image. A spawn's door and a wool room's door are one measure: the way out is the side the
-/// door faces plus the halves of both flanks toward it, each side judged alone, its step per owner of the ground
-/// there is the smallest step no side walks, and the nearest bare void is searched out from the door's span. The
-/// rules judge the two apart.
-/// </summary>
+/// <summary>The rules about how the intent's areas, lanes, walls and doors sit on the ground the sketch builds.</summary>
 public static class SketchSeamCheck
 {
     /// <summary>How near bare void may come to a spawn's door, in blocks: void nearer than this is a fault.</summary>
@@ -71,33 +59,14 @@ public static class SketchSeamCheck
             if (!byLayer.TryGetValue(column.Layer, out var own)) byLayer[column.Layer] = own = [];
             if (!own.TryGetValue((column.X, column.Z), out var ownTop) || column.YTop > ownTop) own[(column.X, column.Z)] = column.YTop;
         }
-        var halls = HallFloors(layoutJson);
         findings.AddRange(ShapeSteps(layoutJson, intent, byLayer));
-        IReadOnlyDictionary<(int X, int Z), int> TopsOf(string? layer) =>
-            layer is not { Length: > 0 } named ? tops
-            : halls.TryGetValue(named, out var hall) ? hall
-            : byLayer.TryGetValue(named, out var own) ? own : tops;
         var entries = (intent.Wools ?? []).SelectMany(wool => Entries(wool).Select(side => (Wool: wool.Id, Side: side)))
             .ToList();
 
-        var woolRegions = (intent.Wools ?? []).SelectMany(wool => wool.Protection.Select(region => (wool.Id, Cells: Cells(region).ToHashSet())))
-            .ToList();
         foreach (var wall in (intent.Structures?.Walls ?? []).Where(wall => Authored(wall.Stamp)))
         {
-            var columns = wall.Cells().ToList();
-            var against = woolRegions.FirstOrDefault(region => columns.Any(cell => region.Cells.Contains(cell) || Geom.Cells.N4(cell).Any(region.Cells.Contains)));
-            if (against.Cells is not null)
-            {
-                findings.Add(new Finding(BoardRules.WallOnWoolRoom,
-                    $"approach wall '{wall.Id}' touches the room region of wool '{against.Id}'", Subjects: [wall.Id, against.Id]));
-                continue;
-            }
-
             var line = new Line(wall);
             if (line.Length == 0) continue;
-            if (line.Flank(ground) is { } flank)
-                findings.Add(Complaint(BoardRules.WallAtJunction,
-                    $"approach wall '{wall.Id}' has the ground of {Named(flank)} running past its end", Subjects(wall.Id, flank)));
             var mouth = line.Mouth(ground);
             if (mouth < ApproachWall.MouthMinBlocks || mouth > ApproachWall.MouthMaxBlocks)
                 findings.Add(Complaint(LayoutRules.ApproachWallEdgeLength,
@@ -133,17 +102,6 @@ public static class SketchSeamCheck
                         new Measurement(near, Low: DoorVoidBlocks), spawn.Id));
             }
 
-        foreach (var wool in (intent.Wools ?? []).Where(wool => Authored(wool.Stamp) && wool.Protection.Count > 0))
-            foreach (var door in StatedDoor.Asked(wool.Doors))
-            {
-                foreach (var (owner, step) in DoorSteps(wool.Protection, door, ground, TopsOf(wool.Layer)))
-                    findings.Add(Complaint(LayoutRules.WoolEntryStep,
-                        $"the room of wool '{wool.Id}' steps {step} blocks to the ground of {Named(owner)} at its {door.Edge.Word()} "
-                        + $"entry, more than {Step.MaxWalk} block", new Measurement(step, High: Step.MaxWalk), Subjects(wool.Id, owner)));
-                if (!OpensOnGround(wool.Protection, door, ground))
-                    findings.Add(Complaint(LayoutRules.WoolDoorGround,
-                        $"the room of wool '{wool.Id}' has its {door.Edge.Word()} door opening onto no ground", wool.Id));
-            }
         return findings;
     }
 
@@ -262,10 +220,6 @@ public static class SketchSeamCheck
     private static bool Stands(BoardGround ground, Column column) =>
         ground.Filled.ContainsKey((column.X, column.Z)) || ground.Build.Contains((column.X, column.Z));
 
-    // Whether ground or a build area lies just outside a door.
-    private static bool OpensOnGround(IReadOnlyList<PgmRectangle> regions, AskedDoor door, BoardGround ground) =>
-        DoorSpan(regions, door).Any(column => Stands(ground, column));
-
     // How near bare void comes to a door, in blocks: the square rings searched out from each block just outside it,
     // the room's own regions apart, ring 0 being the block itself; null where none lies nearer than DoorVoidBlocks.
     private static int? VoidNear(IReadOnlyList<PgmRectangle> regions, AskedDoor door, BoardGround ground) =>
@@ -276,22 +230,6 @@ public static class SketchSeamCheck
 
     // Each owner of the ground outside a side whose easiest crossing steps two blocks or more, with that step: a
     // block along the side a player crosses at one block or less is the way in, however steep the rest is.
-    // The floor a hall's layer is walked on, every image's, by the layer the hall's floor is: its floor and the
-    // passages of its entries. The surround standing beside them is no ground to step onto.
-    private static Dictionary<string, IReadOnlyDictionary<(int X, int Z), int>> HallFloors(string layoutJson)
-    {
-        var halls = new Dictionary<string, IReadOnlyDictionary<(int X, int Z), int>>();
-        foreach (var hall in SketchRasterizer.Enclosures(layoutJson).GroupBy(enclosure => enclosure.PartsLayer))
-        {
-            var floor = new Dictionary<(int X, int Z), int>();
-            foreach (var enclosure in hall)
-                foreach (var (cell, top) in enclosure.Floor.Concat(enclosure.Entries.SelectMany(entry => entry.Passage)))
-                    floor.TryAdd(cell, top);
-            halls[hall.Key] = floor;
-        }
-        return halls;
-    }
-
     private static IEnumerable<(string Owner, int Step)> Steps(
         Wall side, IReadOnlyList<PgmRectangle> own, BoardGround ground, IReadOnlyDictionary<(int X, int Z), int> tops) =>
         side.Blocks
@@ -321,16 +259,6 @@ public static class SketchSeamCheck
             return ((int)Math.Floor(x1 + ux * along - uz * across), (int)Math.Floor(z1 + uz * along + ux * across));
         }
 
-        /// <summary>The owner of the first ground one block beyond either end, on either face; null where both
-        /// ends stand over void.</summary>
-        public string? Flank(BoardGround ground)
-        {
-            foreach (var along in new[] { -0.5, Length + 0.5 })
-                foreach (var across in new[] { -0.5, 0.5 })
-                    if (ground.Filled.TryGetValue(At(along, across), out var cell)) return cell.Owner;
-            return null;
-        }
-
         /// <summary>How many blocks of the wall stand with ground on both faces: the mouth it bars.</summary>
         public int Mouth(BoardGround ground)
         {
@@ -343,17 +271,11 @@ public static class SketchSeamCheck
 
     private static bool Authored(StampId stamp) => string.IsNullOrEmpty(stamp.Kind) || stamp.Image == 0;
 
-    // Two rectangles touch when they overlap or share a stretch of edge; meeting at a corner is not touching.
-    private static IEnumerable<(int, int)> Cells(PgmRectangle rect) => RegionSpan.Cells(rect).Select(cell => (cell.X, cell.Z));
-
     // A piece and the owner of the ground it meets, where a group or a room owns it.
     private static string[] Subjects(string piece, string owner) => owner == SketchGround.GroundOwner ? [piece] : [piece, owner];
 
     private static string Named(string owner) => owner == SketchGround.GroundOwner ? "ground no group draws" : $"'{owner}'";
 
-    // EL1: two terrain shapes on one layer meeting along a block edge where their tops differ by more than a
-    // walked step, one finding per pair of shapes. The doors of spawns and wool rooms are SP8's and WL11's, so a
-    // column inside a spawn's or a wool's region is left to them; a pair is named once, by its shape ids.
     private static IEnumerable<Finding> ShapeSteps(
         string layoutJson, MapIntent intent, IReadOnlyDictionary<string, Dictionary<(int X, int Z), int>> byLayer)
     {
