@@ -9,7 +9,7 @@ texts to `docs/refusals.md`; a form a new screen needs is added here and there b
 
 **Each channel's budget and forbidden marks are code.** `TextSurfaces` in `PgmStudio.Vocabulary` states them, the
 same structure the rule texts, the glossary and the documents read theirs from, and `dotnet run
-tools/text-check.cs --rules` prints them, so no limit is restated here.
+tools/code-check.cs --rules` prints them, so no limit is restated here.
 
 The documents under `docs/` are written in a different voice on purpose. They argue for a design and are read
 start to finish, so they can afford long sentences, defined terms and the codebase's own vocabulary. The
