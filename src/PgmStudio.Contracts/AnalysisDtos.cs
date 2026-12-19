@@ -194,15 +194,13 @@ public sealed record ArtefactCountDto([property: WordSet(typeof(ArtefactKinds))]
 /// <summary>One artefact of a built ground.</summary>
 /// <param name="Kind">What it is.</param>
 /// <param name="X">The x of its middle cell.</param>
-/// <param name="Y">The y of the top block at its middle cell, as <c>column</c> names it.</param>
+/// <param name="Y">The y of the top block at its middle cell.</param>
 /// <param name="Z">The z of its middle cell.</param>
-/// <param name="Cells">How many cells it covers; cells of one kind that touch, corners included, are one artefact.</param>
+/// <param name="Cells">How many cells it covers.</param>
 /// <param name="Box">The cells' bounds.</param>
-/// <param name="Size">The one number that sizes it: a hole's depth, a lone block's height, a finger or gully's most
-/// blocks proud, a straight edge's length in cells, a staircase's tread, a seam's step, 1 for the rest.</param>
-/// <param name="LaidBy">The build step that last laid the ground at its middle cell, as the build record names
-/// it: <c>shape &lt;id&gt;</c>, <c>modifier &lt;id&gt;</c>, an <c>enclose</c> part, or <c>shapes</c>.</param>
-/// <param name="Beside">For a seam, the build step that laid the lower side; null for every other kind.</param>
+/// <param name="Size">The one number that sizes its kind, such as a lip's drop.</param>
+/// <param name="LaidBy">The build step that last laid ground at its middle cell.</param>
+/// <param name="Beside">For a seam, the step that laid the lower side.</param>
 /// <param name="Covered">Every cell it covers.</param>
 public sealed record ArtefactDto([property: WordSet(typeof(ArtefactKinds))] string Kind, int X, int Y, int Z,
     int Cells, Bounds2dDto Box, int Size, string LaidBy, string? Beside, IReadOnlyList<CellDto> Covered);
