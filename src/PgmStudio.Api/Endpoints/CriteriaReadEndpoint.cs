@@ -58,7 +58,7 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
             .Concat(WoolRoomCriteria.Judge(record, reached.Keys.ToHashSet()))
             .Concat(SpawnCriteria.Judge(record, read.Built.ResolvedIntent, onFoot))
             .Concat(GroundCriteria.Judge(read.Built.Surface, record))
-            .Concat(SpacingCriteria.Judge(read.Built.World, record, read.Built.ResolvedIntent, onFoot))
+            .Concat(SpacingCriteria.Judge(read.Built.World, record, read.Built.ResolvedIntent, onFoot, read.Built.Dressing.Routes))
             .Concat(AlignmentCriteria.Judge(record, read.Built.ResolvedIntent)));
         var reports = Pieces(PieceCriteria.Unreached(record, onFoot, walked));
 

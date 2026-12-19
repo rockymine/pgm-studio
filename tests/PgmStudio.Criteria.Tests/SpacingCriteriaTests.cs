@@ -1,3 +1,4 @@
+using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Stamping;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
@@ -17,7 +18,7 @@ public sealed class SpacingCriteriaTests
     private static readonly StampId Red = new(ThingKinds.Destroyable, "middle", 0);
     private static readonly StampId Blue = new(ThingKinds.Destroyable, "middle", 1);
 
-    private static IReadOnlyList<PieceJudgement> Judge(int redX)
+    private static IReadOnlyList<PieceJudgement> Judge(int redX, IReadOnlyList<StrokeRoute>? routes = null)
     {
         var (world, record) = (new VoxelWorld(), new WorldProvenance());
         var places = new HashSet<WalkPlace>();
@@ -44,7 +45,7 @@ public sealed class SpacingCriteriaTests
                 new DestroyableIntent { Owner = "blue", Stamp = Blue },
             ],
         };
-        return SpacingCriteria.Judge(world, record, intent, ground);
+        return SpacingCriteria.Judge(world, record, intent, ground, routes ?? []);
     }
 
     [Test]
@@ -63,5 +64,15 @@ public sealed class SpacingCriteriaTests
 
         await Assert.That(faults).DoesNotContain("opposingGoalsApart");
         await Assert.That(faults).DoesNotContain(SpacingCriteria.GoalBehindFront);
+    }
+
+    [Test]
+    public async Task A_goal_no_laid_path_comes_near_is_off_the_paths()
+    {
+        var path = new StrokeRoute(new StampId(ThingKinds.Stroke, "lane", 0), ClaimsGround: true, [.. Enumerable.Range(0, 20).Select(x => (x, 2))]);
+
+        var faults = Judge(redX: 15, [path]).Where(fault => fault.Criterion == SpacingCriteria.GoalOnAPath).Select(fault => fault.Owner).ToList();
+
+        await Assert.That(faults).IsEquivalentTo([Blue.ToString()]);
     }
 }

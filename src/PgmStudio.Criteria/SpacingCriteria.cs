@@ -1,3 +1,4 @@
+using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Stamping;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
@@ -50,6 +51,12 @@ public static class SpacingCriteria
     /// <summary>A goal stands behind the front <see cref="FrontShare"/> of its own team's land, counted from the front toward the back.</summary>
     public const string GoalBehindFront = "goalBehindFront";
 
+    /// <summary>On a map that lays paths, a laid path's line comes within <see cref="PathReach"/> blocks of a column the goal owns.</summary>
+    public const string GoalOnAPath = "goalOnAPath";
+
+    /// <summary>How near a laid path comes to a goal's blocks, in blocks across the plan.</summary>
+    public const int PathReach = 6;
+
     /// <summary>The share of a team's land, from its front, where no goal of the team may stand.</summary>
     public const double FrontShare = 0.25;
 
@@ -64,15 +71,28 @@ public static class SpacingCriteria
     ];
 
     /// <summary>Every spacing criterion, each a complaint.</summary>
-    public static readonly IReadOnlyList<string> All = [.. Rows.Select(row => row.Criterion), GoalSpawnRatio, GoalWalkedTo, GoalClimbedGently, GoalBehindFront];
+    public static readonly IReadOnlyList<string> All = [.. Rows.Select(row => row.Criterion), GoalSpawnRatio, GoalWalkedTo, GoalClimbedGently, GoalBehindFront, GoalOnAPath];
 
     private sealed record Spaced(StampId Stamp, string Kind, string Team, WalkPlace Seat, IReadOnlyList<(int X, int Y, int Z)> Blocks);
 
     /// <summary>Every thing at fault, with its blocks and what was walked.</summary>
-    public static IReadOnlyList<PieceJudgement> Judge(VoxelWorld world, WorldProvenance record, MapIntent intent, WalkGround ground)
+    /// <param name="routes">The paths the dressing laid.</param>
+    public static IReadOnlyList<PieceJudgement> Judge(VoxelWorld world, WorldProvenance record, MapIntent intent, WalkGround ground,
+        IEnumerable<StrokeRoute> routes)
     {
         var things = Things(record, SymmetryExpander.Expand(intent), ground);
         var faults = new List<PieceJudgement>(Behind(world, things));
+        var paths = routes.Where(route => route.ClaimsGround).SelectMany(route => route.Line).ToHashSet();
+        if (paths.Count > 0)
+            foreach (var goal in things.Where(thing => thing.Kind == Goal))
+            {
+                var owned = record.BlocksOf(goal.Stamp).Keys.ToList();
+                var (minX, maxX) = (owned.Min(cell => cell.X), owned.Max(cell => cell.X));
+                var (minZ, maxZ) = (owned.Min(cell => cell.Z), owned.Max(cell => cell.Z));
+                var nearest = paths.Min(cell => Math.Max(Math.Max(minX - cell.X, cell.X - maxX), Math.Max(minZ - cell.Z, cell.Z - maxZ)));
+                if (nearest > PathReach)
+                    faults.Add(Fault(goal, GoalOnAPath, $"the nearest laid path is {nearest} blocks off, wanted {PathReach} or less"));
+            }
         var ratio = new GoalSpawnRatio().AuthoredBand!.Value;
         foreach (var from in things.Where(thing => thing.Kind is Goal or Wool))
         {
