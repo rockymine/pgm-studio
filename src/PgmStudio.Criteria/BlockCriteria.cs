@@ -1,3 +1,4 @@
+using PgmStudio.Measures;
 using PgmStudio.Build.Painting;
 using PgmStudio.Build.Stamping;
 using PgmStudio.Minecraft.Anvil;
@@ -24,15 +25,15 @@ public static class BlockCriteria
 
     /// <summary>Bedrock faces no air, save the floor's sides, an enclosure's underside and parts allowed to show it.</summary>
     public static readonly Criterion BedrockHidden = Criterion.Complaint("bedrockHidden",
-        "Bedrock faces no air, save the floor's sides, an enclosure's underside, approach walls, pedestals and observer stands.", null, null);
+        "Bedrock faces no air, save the floor's sides, an enclosure's underside, approach walls, pedestals and observer stands.", null, "cover faces");
 
     /// <summary>A fluid faces air only over the void or where it falls to fluid below.</summary>
     public static readonly Criterion FluidHeld = Criterion.Complaint("fluidHeld",
-        "A fluid faces air only over the void or where it falls to fluid below.", null, null);
+        "A fluid faces air only over the void or where it falls to fluid below.", null, "cover faces");
 
     /// <summary>A fluid block meets another fluid block along a face.</summary>
     public static readonly Criterion FluidNotAlone = Criterion.Complaint("fluidNotAlone",
-        "A fluid block meets another fluid block along a face.", null, null);
+        "A fluid block meets another fluid block along a face.", null, "cover faces");
 
     /// <summary>Every block criterion, each a complaint.</summary>
     public static readonly IReadOnlyList<Criterion> All =
@@ -85,7 +86,7 @@ public static class BlockCriteria
                 if (y > 0 && BlockRoles.IsLiquid(id))
                 {
                     if (Open(world, x, y, z)) faults[FluidHeld].Add((x, y, z));
-                    if (!Faces.Any(face => BlockRoles.IsLiquid(world.GetBlock(x + face.X, y + face.Y, z + face.Z).Id)))
+                    if (Cover.Faces(world, x, y, z, BlockRoles.IsLiquid).Count == 0)
                         faults[FluidNotAlone].Add((x, y, z));
                 }
                 if (y > 0 && BlockRoles.IsSurfacing(id, data) && world.GetBlock(x, y - 1, z) is var (below, belowData)
@@ -96,20 +97,14 @@ public static class BlockCriteria
         return [.. All.Select(criterion => criterion.Judged("map", faults[criterion].Count == 0, faults[criterion]))];
     }
 
-    private static readonly (int X, int Y, int Z)[] Faces = [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)];
-
     private static bool Open(VoxelWorld world, int x, int y, int z) =>
-        Faces.Where(face => face.Y <= 0).Any(face =>
+        Cover.Faces(world, x, y, z, id => id == Blocks.Air).Where(face => face.Y <= 0).Any(face =>
         {
             var (besideX, besideY, besideZ) = (x + face.X, y + face.Y, z + face.Z);
-            return world.GetBlock(besideX, besideY, besideZ).Id == Blocks.Air
-                && world.GetBlock(besideX, 0, besideZ).Id != Blocks.Air
+            return world.GetBlock(besideX, 0, besideZ).Id != Blocks.Air
                 && (face.Y < 0 || besideY == 0 || !BlockRoles.IsLiquid(world.GetBlock(besideX, besideY - 1, besideZ).Id));
         });
 
     private static bool Shows(VoxelWorld world, int x, int y, int z, bool below) =>
-        (y + 1 < VoxelWorld.MaxHeight && world.GetBlock(x, y + 1, z).Id == Blocks.Air)
-        || (y > 0 && ((below && world.GetBlock(x, y - 1, z).Id == Blocks.Air) || world.GetBlock(x + 1, y, z).Id == Blocks.Air
-            || world.GetBlock(x - 1, y, z).Id == Blocks.Air || world.GetBlock(x, y, z + 1).Id == Blocks.Air
-            || world.GetBlock(x, y, z - 1).Id == Blocks.Air));
+        Cover.Faces(world, x, y, z, id => id == Blocks.Air).Any(face => face.Y > 0 || (y > 0 && (face.Y == 0 || below)));
 }

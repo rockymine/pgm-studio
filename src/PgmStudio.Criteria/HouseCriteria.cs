@@ -17,7 +17,7 @@ public static class HouseCriteria
 
     /// <summary>No block of a house's floor shows a side to the air.</summary>
     public static readonly Criterion HouseFloorHidden = Criterion.Complaint("houseFloorHidden",
-        "No block of a house's floor shows a side to the air.", ThingKinds.House, null);
+        "No block of a house's floor shows a side to the air.", ThingKinds.House, "cover faces");
 
     /// <summary>Ground rising over the course above a house's lowest floor runs along at most a quarter of its walls.</summary>
     public static readonly Criterion HouseStoreyAboveGround = Criterion.Complaint("houseStoreyAboveGround",
@@ -69,7 +69,7 @@ public static class HouseCriteria
         var shown = new List<(int X, int Y, int Z)>();
         foreach (var (x, z) in record.BlocksOf(house).Keys)
             if (record.ClaimAt(x, level, z) is { } claim && claim.Owner == house && IsHouse(claim)
-                && Sides.Any(side => world.GetBlock(x + side.X, level, z + side.Z).Id == Blocks.Air))
+                && Cover.Faces(world, x, level, z, id => id == Blocks.Air).Any(face => face.Y == 0))
                 shown.Add((x, level, z));
         return shown;
     }

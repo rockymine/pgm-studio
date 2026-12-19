@@ -14,7 +14,7 @@ public static class WallCriteria
 
     /// <summary>An approach wall shares no face with a wool room, as <c>PL13</c> asks.</summary>
     public static readonly Criterion WallApartFromWoolRoom = Criterion.Complaint("wallApartFromWoolRoom",
-        "An approach wall shares no face with a wool room, as PL13 asks.", ThingKinds.Wall, null);
+        "An approach wall shares no face with a wool room, as PL13 asks.", ThingKinds.Wall, "distance beside");
 
     /// <summary>Every wall criterion, each a complaint.</summary>
     public static readonly IReadOnlyList<Criterion> All = [WallNotRounded, WallApartFromWoolRoom];
@@ -38,8 +38,7 @@ public static class WallCriteria
                 .Where(place => place.Y >= low && place.Y <= high + 1)
                 .Select(place => (place.X, place.Y - 1, place.Z)).ToList();
             if (past.Count > 0) faults.Add(WallNotRounded.Fails(wall.ToString(), past));
-            var touching = blocks.Keys.Where(cell => Geom.Cells.N4(cell).Any(rooms.Contains))
-                .Select(cell => (cell.X, blocks[cell].Lowest, cell.Z)).ToList();
+            var touching = Distance.Beside(record, wall, rooms).Select(cell => (cell.X, blocks[cell].Lowest, cell.Z)).ToList();
             if (touching.Count > 0) faults.Add(WallApartFromWoolRoom.Fails(wall.ToString(), touching));
         }
         return faults;

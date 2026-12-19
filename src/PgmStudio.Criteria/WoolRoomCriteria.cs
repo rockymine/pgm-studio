@@ -27,7 +27,7 @@ public static class WoolRoomCriteria
 
     /// <summary>A wool room shares no face with a spawn's room, as <c>WL14</c> asks.</summary>
     public static readonly Criterion WoolRoomApartFromSpawn = Criterion.Complaint("woolRoomApartFromSpawn",
-        "A wool room shares no face with a spawn's room, as WL14 asks.", ThingKinds.WoolRoom, null);
+        "A wool room shares no face with a spawn's room, as WL14 asks.", ThingKinds.WoolRoom, "distance beside");
 
     /// <summary>A redstone line lies within <see cref="MarkReach"/> columns of every wool room door, as <c>ST1</c> asks.</summary>
     public static readonly Criterion WoolDoorMarked = Criterion.Complaint("woolDoorMarked",
@@ -81,8 +81,7 @@ public static class WoolRoomCriteria
                     && stack.Any(place => Step.IsWalked(place.Y - entry.Door.Y))))
                 .Select(group => (group.Key.X, group.Key.Y - 1, group.Key.Z)).ToList();
             if (sills.Count > 0) faults.Add(WoolDoorMeetsGround.Fails(room.ToString(), sills));
-            var touching = blocks.Keys.Where(cell => Geom.Cells.N4(cell).Any(spawns.Contains))
-                .Select(cell => (cell.X, floor, cell.Z)).ToList();
+            var touching = Distance.Beside(record, room, spawns).Select(cell => (cell.X, floor, cell.Z)).ToList();
             if (touching.Count > 0) faults.Add(WoolRoomApartFromSpawn.Fails(room.ToString(), touching));
         }
         return faults;

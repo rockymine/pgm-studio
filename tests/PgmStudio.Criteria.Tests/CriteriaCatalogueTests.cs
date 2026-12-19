@@ -12,11 +12,11 @@ public sealed class CriteriaCatalogueTests
 
     private static readonly string[] Uncatalogued =
     [
-        "bedrockHidden", "bedrockWhereAllowed", "chestFilled", "enclosureHoldsObjective", "flatJoinsLand", "fluidHeld", "fluidNotAlone",
-        "groundJoinsWithoutLip", "groundPainted", "houseFloorHidden", "houseStoreyAboveGround", "nearestTreeTurned", "noVoidSlit",
+        "bedrockWhereAllowed", "chestFilled", "enclosureHoldsObjective", "flatJoinsLand",
+        "groundJoinsWithoutLip", "groundPainted", "houseStoreyAboveGround", "nearestTreeTurned", "noVoidSlit",
         "observerHoldersOverMap", "observerStated", "pathOutsideSpawn", "pointNamed", "spawnFacesWayOut", "spawnPointClear",
-        "surfaceOneCourse", "symmetryHeld", "treeTurnsUsed", "wallApartFromWoolRoom", "wallNotRounded", "woolDoorMarked",
-        "woolDoorMeetsGround", "woolRoomApartFromSpawn", "woolRoomInCorner", "woolRoomNotWalkedRound", "zoneOffObjectives",
+        "surfaceOneCourse", "symmetryHeld", "treeTurnsUsed", "wallNotRounded", "woolDoorMarked",
+        "woolDoorMeetsGround", "woolRoomInCorner", "woolRoomNotWalkedRound", "zoneOffObjectives",
         "zoneOverVoid", "zonesShareAFace",
     ];
 
