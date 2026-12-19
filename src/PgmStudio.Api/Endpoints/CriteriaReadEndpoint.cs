@@ -36,30 +36,9 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
 
         var failing = Query<string?>("failing", isRequired: false) is "1" or "true";
         var limit = Query<int?>("limit", isRequired: false) is { } asked ? Math.Max(0, asked) : Listed;
-        var record = read.Built.Provenance;
         var onFoot = PgmStudio.Export.BuiltWalk.Ground(read.Built, read.Doc);
-        var statements = ZoneStatements.Of(read.Built.ResolvedIntent);
-        var reached = OnFoot.Reached(statements.Spawns ?? [], onFoot);
-        var walked = reached.Where(place => place.Value == 0).Select(place => place.Key).ToHashSet();
-        var (zones, reading) = BuildZoneCriteria.Judge(read.Built.World, record, statements, onFoot);
-        var judged = RecordCriteria.Judge(record)
-            .Concat(BlockCriteria.Judge(read.Built.World, record))
-            .Concat(PieceCriteria.Judge(read.Built.World, record))
-            .Concat(HouseCriteria.Judge(read.Built.World, record, onFoot, reached.Keys.ToHashSet()))
-            .Concat(ObserverCriteria.Judge(record))
-            .Concat(EnclosureCriteria.Judge(record))
-            .Concat(ChestCriteria.Judge(read.Built.World))
-            .Concat(SymmetryCriteria.Judge(read.Built.World, record, read.LaidTo))
-            .Concat(PathCriteria.Judge(record, read.Built.Dressing.Routes))
-            .Concat(WoolRoomCriteria.Judge(read.Built.World, record, statements.Floor, reached.Keys.ToHashSet(), onFoot))
-            .Concat(SpawnCriteria.Judge(record, read.Built.ResolvedIntent, onFoot))
-            .Concat(WallCriteria.Judge(record, onFoot))
-            .Concat(NeckCriteria.Judge(read.Built.World, record, read.Built.ResolvedIntent, statements.Zone, onFoot))
-            .Concat(GroundCriteria.Judge(read.Built.Surface, record))
-            .Concat(PlacementCriteria.Judge(record))
-            .Concat(PieceCriteria.Unreached(record, onFoot, walked))
-            .Concat(zones)
-            .Concat(StatementCriteria.Judge(read.Built.ResolvedIntent))
+        var (all, reading) = PgmStudio.Export.MapCriteria.Judge(read.Built, onFoot, read.LaidTo);
+        var judged = all
             .Where(judgement => !failing || !judgement.Met)
             .Select(judgement => Dto(judgement, limit))
             .ToList();

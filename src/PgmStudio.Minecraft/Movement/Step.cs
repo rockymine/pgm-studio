@@ -22,7 +22,7 @@ public enum StepKind
 
 /// <summary>
 /// The step a player takes across one block edge, and the one set of heights every measure of a step reads: a spawn's
-/// door (<c>SP8</c>), a wool room's entry (<c>WL11</c>), two shapes meeting (<c>EL1</c>), a flight's end
+/// door (<c>SP8</c>), two shapes meeting (<c>EL1</c>), a flight's end
 /// (<c>SK26</c>), an entry plate's rim (<c>SK34</c>), a structure's foundation (<c>WX11</c>), an island's way on
 /// (<c>SK11</c>), the ground at a goal (<c>OB50</c>), the seams the <c>artefacts</c> read names, and the walk.
 /// </summary>

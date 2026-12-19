@@ -183,13 +183,6 @@ public static class LayoutRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective)]
     public const string WoolFrontDistance = "WL10";
 
-    /// <summary>A wool's room piece stands 2 or more blocks above or below the piece ahead of its door where they
-    /// share an edge.</summary>
-    /// <remarks>Set the <c>surface</c> of the wool's room piece and of the other piece within 1 block of each
-    /// other.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, RuleConcern.Terrain)]
-    public const string WoolEntryStep = "WL11";
-
     /// <summary>A gap beside a room piece is less than 16 blocks across toward the front line or another room
     /// piece.</summary>
     /// <remarks>Either move the <c>rect</c> of a piece in <c>pieces</c> until the gap is at least 16 blocks
@@ -203,9 +196,9 @@ public static class LayoutRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, RuleConcern.Spawn)]
     public const string RoomHomeGapWidth = "WL20";
 
-    /// <summary>A wool room's door has no ground or build area just outside it.</summary>
-    /// <remarks>Either move the door to a side of the wool's region with ground outside it, or add a build area in
-    /// front of the door to <c>build.areas</c>.</remarks>
+    /// <summary>A wool room's door opens onto no place a player stands one step from its sill.</summary>
+    /// <remarks>Either move the door to a side of the wool's region with ground level with its sill outside it, or
+    /// set the ground ahead of the door within 1 block of the sill.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.Terrain)]
     public const string WoolDoorGround = "WL21";
 

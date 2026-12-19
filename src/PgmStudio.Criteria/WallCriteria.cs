@@ -1,3 +1,4 @@
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Measures;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Vocabulary;
@@ -8,15 +9,15 @@ namespace PgmStudio.Criteria;
 /// <summary>The criteria that an approach wall is crossed, never walked round, and stands apart from the wool room it guards.</summary>
 public static class WallCriteria
 {
-    /// <summary>No ground a player stands on runs past either end of an approach wall, as <c>PL17</c> asks.</summary>
+    /// <summary>No ground a player stands on runs past either end of an approach wall.</summary>
     public static readonly Criterion WallNotRounded = Criterion.Complaint("wallNotRounded",
-        "No ground a player stands on runs past either end of an approach wall, as PL17 asks.", ThingKinds.Wall, null);
+        "No ground a player stands on runs past either end of an approach wall.", ThingKinds.Wall, null) with { Rule = BoardRules.WallAtJunction };
 
-    /// <summary>An approach wall shares no face with a wool room, as <c>PL13</c> asks.</summary>
-    public static readonly Criterion WallApartFromWoolRoom = Criterion.Complaint("wallApartFromWoolRoom",
-        "An approach wall shares no face with a wool room, as PL13 asks.", ThingKinds.Wall, "distance beside");
+    /// <summary>An approach wall shares no face with a wool room.</summary>
+    public static readonly Criterion WallApartFromWoolRoom = new("wallApartFromWoolRoom",
+        "An approach wall shares no face with a wool room.", ThingKinds.Wall, "distance beside", Severity.Refusal, Rule: BoardRules.WallOnWoolRoom);
 
-    /// <summary>Every wall criterion, each a complaint.</summary>
+    /// <summary>Every wall criterion: a wall rounded is a complaint, a wall against a wool room a refusal.</summary>
     public static readonly IReadOnlyList<Criterion> All = [WallNotRounded, WallApartFromWoolRoom];
 
     /// <summary>Every approach wall at fault, with the ground past its ends or its blocks beside a wool room.</summary>

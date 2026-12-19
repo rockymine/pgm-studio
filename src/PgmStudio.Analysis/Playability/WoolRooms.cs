@@ -14,12 +14,7 @@ public sealed record RoomFace(string Side, double Share)
     public bool OnVoid => Share >= 0.5;
 }
 
-/// <summary>
-/// What a wool room is judged on beyond what every goal is: how many of its faces are on the void, and whether
-/// it stands inside an enclosure. A room with two faces on the void is a corner a defence holds; a room with
-/// ground on three or four sides is reached from everywhere. A room under the ground is played only inside an
-/// enclosure, whose ways in are built for it.
-/// </summary>
+/// <summary>The four faces of a wool room and how much of each meets the void.</summary>
 public static class WoolRooms
 {
     /// <summary>How far out from a face the void has to start for the face to be on it, in blocks: the wall and
@@ -51,25 +46,5 @@ public static class WoolRooms
             new("south", Share(alongX.Select(x => (x, maxZ)), (0, 1))),
             new("west", Share(alongZ.Select(z => (minX, z)), (-1, 0))),
         ];
-    }
-
-    /// <summary>The finding of one wool room whose roof no enclosure laid (a room <paramref name="inEnclosure"/> is
-    /// played as the enclosure was built): <see cref="LayoutRules.WoolRoomOnGround"/> where
-    /// fewer than <see cref="FacesOnVoidLeast"/> faces are on the void. What every goal is judged on, a room
-    /// included, is <see cref="GoalSight.Check"/>'s.</summary>
-    public static IEnumerable<Finding> Check(GoalRead read, IReadOnlyList<RoomFace> faces, bool inEnclosure)
-    {
-        var room = read.Goal;
-        var box = room.Box;
-        var onVoid = faces.Where(face => face.OnVoid).Select(face => face.Side).ToList();
-        if (inEnclosure || onVoid.Count >= FacesOnVoidLeast) yield break;
-        yield return new Finding(LayoutRules.WoolRoomOnGround,
-            $"the wool room of team '{room.Owner}' from ({box.MinX}, {box.MinY}, {box.MinZ}) to "
-            + $"({box.LastX}, {box.LastY}, {box.LastZ}) has {onVoid.Count} faces on the void"
-            + (onVoid.Count == 0 ? "" : $" ({string.Join(", ", onVoid)})")
-            + $", and ground lies within {Reach} blocks of the "
-            + string.Join(", ", faces.Where(face => !face.OnVoid).Select(face => face.Side)) + " faces",
-            Severity.Complaint, Subjects: [room.Name],
-            Measured: new Measurement(onVoid.Count, Low: FacesOnVoidLeast));
     }
 }
