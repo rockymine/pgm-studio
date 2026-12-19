@@ -623,6 +623,11 @@ Raster.Upscale(byte[],int,int,int)	out	Nearest-neighbour block magnification —
 Reaches	out	The levels water holds along a course flowing from its first station to its last: never climbing, held level in reaches and stepping down in falls where the ground drops ModifierDefaults.RiverFall blocks or more after a reach of ModifierDefaults.RiverReach, and sooner wherever holding would stand the water above the lowest ground beside it.	
 Reaches.Floors(IReadOnlyList<double>,IReadOnlyList<double>,double,double,bool)	out	The floor at each station of a course: below blocks under the lowest ground beside it (low, where a station with none constrains nothing), floored to a block, with water blocks of water over it never standing above that ground.	
 Reaches.Low(IReadOnlyList<double>,IReadOnlyList<double>?)	out	The lowest ground beside each station: the least of lowest at the station and its two neighbours, or fallback there where none of the three has ground (infinite with no fallback).	
+RectJoint	O12	Where two rectangles of a layout abut: their indices and the stretch of the first one's side they share.	
+RectLayout	O12	Rectangles laid beside each other and the joints where they abut, read off the rectangles alone.	
+RectLayout.JointsOf(int)	O12	The joints that touch the rectangle at index.	
+RectLayout.Read(IReadOnlyList<ColumnRect>)	O12	The layout of rects, one joint per pair that abuts along an edge.	
+RectLayout.Whole(RectJoint)	O12	Whether the joint's stretch is the whole side of one of its two rectangles.	
 RectilinearUnion	O8	Exact union of axis-aligned integer rectangles into its boundary rings.	geom-direction
 RectilinearUnion.Difference(IReadOnlyList<(intMinX,intMinZ,intMaxX,intMaxZ)>,IReadOnlyList<(intMinX,intMinZ,intMaxX,intMaxZ)>)	O8	The same outlines for the region the rects cover and the minus rectangles do not — one ring per connected patch of the difference, so a subtraction that splits a patch in two yields a ring each and one that erases it yields none.	
 RectilinearUnion.EnclosedVoids(IReadOnlyList<(intMinX,intMinZ,intMaxX,intMaxZ)>,IReadOnlyList<(intMinX,intMinZ,intMaxX,intMaxZ)>?)	O8	The ground the union of rects encircles but no rectangle covers — the enclosed voids an Outlines ring states as solid — as disjoint rectangles, in reading order.	

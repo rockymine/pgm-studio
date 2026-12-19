@@ -64,11 +64,9 @@ public sealed record BoxLayout(IReadOnlyList<Box> Boxes, IReadOnlyList<BoxJoint>
         }
 
         var boxes = order.Select(id => new Box(id, groups[id].Kind, Bbox(groups[id].Rects), Land(groups[id].Rects))).ToList();
-        var joints = new List<BoxJoint>();
-        for (var i = 0; i < boxes.Count; i++)
-            for (var j = i + 1; j < boxes.Count; j++)
-                if (ShapeRelation.SharedEdge(boxes[i].Rect, boxes[j].Rect)?.LocalTo(boxes[i].Rect) is { } shared)
-                    joints.Add(new BoxJoint(boxes[i].Id, boxes[j].Id, shared));
+        var joints = RectLayout.Read([.. boxes.Select(box => box.Rect)]).Joints
+            .Select(joint => new BoxJoint(boxes[joint.A].Id, boxes[joint.B].Id, joint.Shared.LocalTo(boxes[joint.A].Rect)))
+            .ToList();
         return new BoxLayout(boxes, joints);
     }
 

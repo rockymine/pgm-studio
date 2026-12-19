@@ -206,8 +206,7 @@ src/PgmStudio.Build/Houses/RoofField.cs	geom-inside	RoofField.PastVerge	1
 src/PgmStudio.Build/Houses/RoofField.cs	geom-lookalike	RoofField.AlongRidgeOutward	1
 src/PgmStudio.Build/Houses/RoofField.cs	geom-lookalike	RoofField.RidgePartner	1
 src/PgmStudio.Build/Houses/RoofField.cs	geom-lookalike	RoofField.Upslope	1
-src/PgmStudio.Build/Houses/WingJoints.cs	geom-coordinate	WingJoints.Between	10
-src/PgmStudio.Build/Houses/WingJoints.cs	geom-inside	WingJoints.Between	1
+src/PgmStudio.Build/Houses/WingJoints.cs	geom-coordinate	WingJoints.Between	2
 src/PgmStudio.Build/Painting/BedDip.cs	geom-coordinate	BedDip.LiftAt	2
 src/PgmStudio.Build/Painting/BiomeField.cs	geom-coordinate	NoiseBiome.At	1
 src/PgmStudio.Build/Painting/PaintRule.cs	geom-coordinate	PaintRule.Meets	2

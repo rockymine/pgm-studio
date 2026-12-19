@@ -86,6 +86,9 @@ public readonly record struct Wing(int MinX, int MinZ, int MaxX, int MaxZ, WingS
 
     public bool Holds(int x, int z) => x >= MinX && x <= MaxX && z >= MinZ && z <= MaxZ;
 
+    /// <summary>The columns the wing stands on.</summary>
+    public ColumnRect Rect => ColumnRect.FromLast(MinX, MinZ, MaxX, MaxZ);
+
     /// <summary>The roof this wing actually wears: its own form, rise and slab where it names them, the
     /// building's where it does not.
     ///

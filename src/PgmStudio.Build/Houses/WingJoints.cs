@@ -1,4 +1,5 @@
 using PgmStudio.Domain;
+using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Houses;
@@ -157,25 +158,14 @@ public static class WingJoints
         WingJoint Fault(JointFault fault, bool alongX = true, int lo = 0, int hi = -1) =>
             new(indexA, indexB, fault, -1, -1, alongX, lo, hi);
 
-        if (a.MaxX >= b.MinX && b.MaxX >= a.MinX && a.MaxZ >= b.MinZ && b.MaxZ >= a.MinZ)
-            return Fault(JointFault.Overlapping);
+        if (ShapeRelation.Of(a.Rect, b.Rect).Overlaps) return Fault(JointFault.Overlapping);
+        var layout = RectLayout.Read([a.Rect, b.Rect]);
+        if (layout.Joints is not [var shared]) return Fault(JointFault.Apart);
 
-        // The edge runs along x where one rectangle's z ends exactly where the other's begins, and along z for
-        // the same in x. Meeting at neither is standing clear; meeting at a corner alone leaves an empty span
-        // below and is standing clear too, since a corner is not an edge to build a joint on.
-        var alongX = a.MaxZ + 1 == b.MinZ || b.MaxZ + 1 == a.MinZ;
-        var alongZ = a.MaxX + 1 == b.MinX || b.MaxX + 1 == a.MinX;
-        if (alongX == alongZ) return Fault(JointFault.Apart);
-
-        var (aLo, aHi) = alongX ? (a.MinX, a.MaxX) : (a.MinZ, a.MaxZ);
-        var (bLo, bHi) = alongX ? (b.MinX, b.MaxX) : (b.MinZ, b.MaxZ);
-        var lo = Math.Max(aLo, bLo);
-        var hi = Math.Min(aHi, bHi);
-        if (hi < lo) return Fault(JointFault.Apart);
-
-        // Whole edge: the shorter of the two lies within the longer. Anything else is a partial touch.
-        if ((lo, hi) != (aLo, aHi) && (lo, hi) != (bLo, bHi))
-            return Fault(JointFault.PartialEdge, alongX, lo, hi);
+        var alongX = shared.Shared.Side.AlongX();
+        var lo = shared.Shared.Span.Min;
+        var hi = shared.Shared.Span.Last;
+        if (!layout.Whole(shared)) return Fault(JointFault.PartialEdge, alongX, lo, hi);
 
         // The hall's ridge runs along the shared edge and the wing's runs into it.
         var aParallel = a.RidgeAlongX == alongX;
