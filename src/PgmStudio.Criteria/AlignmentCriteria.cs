@@ -1,12 +1,14 @@
 using PgmStudio.Build.Stamping;
 using PgmStudio.Geom;
 using PgmStudio.Measures;
+using PgmStudio.Minecraft.Movement;
 using PgmStudio.Pgm.Authoring;
+using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
 namespace PgmStudio.Criteria;
 
-/// <summary>The criteria that a monument or core sits centred on the rectangular floor it stands over.</summary>
+/// <summary>The criteria that a goal sits centred on the floor under it and a room's pad on each of its doors.</summary>
 public static class AlignmentCriteria
 {
     /// <summary>A goal over a rectangular floor shares the floor's odd or even width along both axes.</summary>
@@ -15,14 +17,21 @@ public static class AlignmentCriteria
     /// <summary>A goal over a rectangular floor sits at the floor's middle along both axes.</summary>
     public const string GoalCentred = "goalCentred";
 
+    /// <summary>A spawn or wool room's pad shares the odd or even width of each door it has, along that door.</summary>
+    public const string PadCentresOnDoor = "padCentresOnDoor";
+
+    /// <summary>The narrowest opening judged as a door, in blocks.</summary>
+    public const int NarrowestDoor = 2;
+
     /// <summary>The widest floor a goal is judged on, in blocks along either axis.</summary>
     public const int WidestFloor = 32;
 
     /// <summary>Every alignment criterion, each a complaint.</summary>
-    public static readonly IReadOnlyList<string> All = [GoalCentres, GoalCentred];
+    public static readonly IReadOnlyList<string> All = [GoalCentres, GoalCentred, PadCentresOnDoor];
 
-    /// <summary>Every goal at fault, with its blocks and the floor it stands over.</summary>
-    public static IReadOnlyList<PieceJudgement> Judge(WorldProvenance record, MapIntent intent)
+    /// <summary>Every goal and room pad at fault, with its blocks and what it was measured against.</summary>
+    /// <param name="ground">The ground walked, wool room doors open.</param>
+    public static IReadOnlyList<PieceJudgement> Judge(WorldProvenance record, MapIntent intent, WalkGround ground)
     {
         var expanded = SymmetryExpander.Expand(intent);
         var faults = new List<PieceJudgement>();
@@ -40,7 +49,52 @@ public static class AlignmentCriteria
             else if (alongX != 0 || alongZ != 0)
                 faults.Add(new PieceJudgement(GoalCentred, stamp.ToString(), null, [.. box.Blocks()], says));
         }
+        faults.AddRange(Pads(record, ground));
         return faults;
+    }
+
+    private static IEnumerable<PieceJudgement> Pads(WorldProvenance record, WalkGround ground)
+    {
+        var rooms = record.Every.Select(entry => entry.Claim.Owner).OfType<StampId>()
+            .Where(owner => owner.Kind is ThingKinds.Spawn or ThingKinds.WoolRoom).Distinct().OrderBy(owner => owner.ToString());
+        foreach (var room in rooms)
+        {
+            var pad = record.PartOf(room, PadStamp.PadPart);
+            var blocks = record.BlocksOf(room);
+            if (pad.Count == 0 || blocks.Count == 0) continue;
+            var (padMinX, padMaxX) = (pad.Keys.Min(cell => cell.X), pad.Keys.Max(cell => cell.X));
+            var (padMinZ, padMaxZ) = (pad.Keys.Min(cell => cell.Z), pad.Keys.Max(cell => cell.Z));
+            var sides = WoolRoomCriteria.Doors(record, ground, room, blocks)
+                .GroupBy(entry => (X: entry.Out.X - entry.Door.X, Z: entry.Out.Z - entry.Door.Z), entry => entry.Door);
+            foreach (var side in sides)
+            {
+                var alongX = side.Key.X == 0;
+                foreach (var door in Runs(side.Distinct().OrderBy(place => alongX ? place.Z : place.X).ThenBy(place => alongX ? place.X : place.Z), alongX).Where(door => door.Count >= NarrowestDoor))
+                {
+                    var (doorLow, doorHigh) = alongX ? (door[0].X, door[^1].X) : (door[0].Z, door[^1].Z);
+                    var (padLow, padHigh) = alongX ? (padMinX, padMaxX) : (padMinZ, padMaxZ);
+                    if ((doorHigh - doorLow - padHigh + padLow) % 2 == 0) continue;
+                    yield return new PieceJudgement(PadCentresOnDoor, room.ToString(), null,
+                        [.. door.Select(place => (place.X, place.Y, place.Z))],
+                        $"a door {doorHigh - doorLow + 1} wide and a pad {padHigh - padLow + 1} wide along {(alongX ? "x" : "z")}");
+                }
+            }
+        }
+    }
+
+    private static IEnumerable<List<WalkPlace>> Runs(IEnumerable<WalkPlace> doors, bool alongX)
+    {
+        var run = new List<WalkPlace>();
+        foreach (var place in doors)
+        {
+            if (run.Count > 0 && (alongX ? place.Z != run[^1].Z || place.X != run[^1].X + 1 : place.X != run[^1].X || place.Z != run[^1].Z + 1))
+            {
+                yield return run;
+                run = [];
+            }
+            run.Add(place);
+        }
+        if (run.Count > 0) yield return run;
     }
 
     private static (int MinX, int MinZ, int MaxX, int MaxZ)? Floor(WorldProvenance record, (int X, int Z) from)
