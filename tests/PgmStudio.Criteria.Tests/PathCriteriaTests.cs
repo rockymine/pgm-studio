@@ -27,4 +27,21 @@ public sealed class PathCriteriaTests
         await Assert.That(faults.Select(fault => (fault.Criterion, fault.Owner)).Distinct()).IsEquivalentTo(
             [(PathCriteria.PathLevelAcross, Hillside.ToString()), (PathCriteria.PathWalkedAlong, Level.ToString())]);
     }
+
+    [Test]
+    public async Task A_path_stopping_in_a_spawn_door_passes_and_one_running_through_the_room_fails()
+    {
+        var atDoor = new StampId(ThingKinds.Stroke, "door", 0);
+        var through = new StampId(ThingKinds.Stroke, "through", 0);
+        var record = new WorldProvenance();
+        record.ClaimRect(0, 0, 29, 29, 0, 9);
+        record.ClaimRect(10, 10, 19, 19, 10, 14, new StampId(ThingKinds.Spawn, "red", 0));
+        var door = new StrokeRoute(atDoor, true, [.. Enumerable.Range(0, 12).Select(x => (x, 12))]);
+        var room = new StrokeRoute(through, true, [.. Enumerable.Range(0, 18).Select(x => (x, 16))]);
+
+        var faults = PathCriteria.Judge(record, [door, room]);
+
+        await Assert.That(faults.Where(fault => fault.Criterion == PathCriteria.PathOutsideSpawn).Select(fault => fault.Owner))
+            .IsEquivalentTo([through.ToString()]);
+    }
 }
