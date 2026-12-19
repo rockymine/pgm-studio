@@ -360,8 +360,16 @@ public sealed record MapReportDto(string Slug, long Change, MapReportHeadlineDto
 /// <param name="Reports">Each shape top no spawn walks onto, for the author.</param>
 /// <param name="Zones">Each build zone criterion judged at each place it reads.</param>
 /// <param name="Front">The middle zone against the front, in words, or null.</param>
+/// <param name="Statements">Each statement of the intent at fault.</param>
 public sealed record CriteriaReadDto(IReadOnlyList<ThingVerdictDto> Things, IReadOnlyList<BlockVerdictDto> Blocks,
-    IReadOnlyList<PieceVerdictDto> Pieces, IReadOnlyList<PieceVerdictDto> Reports, IReadOnlyList<ZoneVerdictDto> Zones, string? Front);
+    IReadOnlyList<PieceVerdictDto> Pieces, IReadOnlyList<PieceVerdictDto> Reports, IReadOnlyList<ZoneVerdictDto> Zones, string? Front,
+    IReadOnlyList<StatementVerdictDto> Statements);
+
+/// <summary>One statement of a map's intent at fault.</summary>
+/// <param name="Criterion">The criterion's name.</param>
+/// <param name="Subject">The id of the thing, or "map".</param>
+/// <param name="Says">The stated value, in words.</param>
+public sealed record StatementVerdictDto(string Criterion, string Subject, string Says);
 
 /// <summary>One piece of ground or schematic at fault, by the thing that owns it and the step that laid it.</summary>
 /// <param name="Criterion">The piece criterion not met.</param>
