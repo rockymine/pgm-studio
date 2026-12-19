@@ -24,8 +24,9 @@ public static class StructureCriteria
     /// <summary>Every solid the layout draws, judged on the blocks it shows to the air.</summary>
     public static IReadOnlyList<Judgement> Judge(VoxelWorld world, WorldProvenance record, SketchLayout? layout)
     {
-        var solids = SketchLayout.Stack(layout).SelectMany(layer => layer.Shapes).Where(SketchSolids.Is)
-            .Select(shape => shape.Id).Distinct().ToList();
+        var solids = SketchLayout.Stack(layout)
+            .SelectMany(layer => layer.Shapes.Where(shape => layer.Id != SketchLayer.GroundId || SketchSolids.Is(shape)))
+            .Where(shape => shape.Operation == ShapeOperations.Add).Select(shape => shape.Id).Distinct().ToList();
         var footprints = solids.ToDictionary(id => id, id => record.ColumnsOf((StageNames.Shape, id)).ToHashSet());
         var held = footprints.Values.SelectMany(cells => cells).ToHashSet();
         var groundThemes = record.Steps
@@ -55,6 +56,7 @@ public static class StructureCriteria
         }
         return judged;
     }
+
 
     private const string Material = "material:";
 }
