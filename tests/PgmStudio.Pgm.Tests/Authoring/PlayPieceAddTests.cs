@@ -74,6 +74,18 @@ public sealed class PlayPieceAddTests
     }
 
     [Test]
+    public async Task Every_added_piece_owns_a_stamp_no_other_piece_owns()
+    {
+        var (once, _, _) = PlayPieceAdd.Apply(Board(), ThingKinds.WoolRoom, new PgmRectangle(-20, 10, -10, 20), board: MirrorX);
+        var (twice, _, _) = PlayPieceAdd.Apply(once!, ThingKinds.WoolRoom, new PgmRectangle(-20, -20, -10, -10), board: MirrorX);
+        var (cube, _, _) = PlayPieceAdd.Apply(twice!, ThingKinds.IronCube, new PgmRectangle(-30, 0, -29, 1), board: MirrorX);
+        var (cubes, _, _) = PlayPieceAdd.Apply(cube!, ThingKinds.IronCube, new PgmRectangle(-30, 4, -29, 5), board: MirrorX);
+
+        var stamps = twice!.Wools!.Select(wool => wool.Stamp).Concat(cubes!.Structures!.IronCubes.Select(iron => iron.Stamp)).ToList();
+        await Assert.That(stamps.Distinct().Count()).IsEqualTo(stamps.Count);
+    }
+
+    [Test]
     public async Task An_added_piece_stands_where_it_was_placed()
     {
         var placed = new PgmRectangle(-12, 4, -11, 5);
