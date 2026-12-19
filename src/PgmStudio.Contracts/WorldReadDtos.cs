@@ -353,55 +353,39 @@ public sealed record MapReportHeadlineDto(int Walked, int Scrambled, int Barrier
 public sealed record MapReportDto(string Slug, long Change, MapReportHeadlineDto Headline,
     IReadOnlyList<MapReportReadDto> Reads, IReadOnlyList<MapReportPictureDto> Pictures);
 
-/// <summary>Every criterion judged on one built map.</summary>
-/// <param name="Things">Each record criterion judged on each thing it names.</param>
-/// <param name="Blocks">Each block criterion with the blocks at fault.</param>
-/// <param name="Pieces">Each piece of ground, schematic or house at fault.</param>
-/// <param name="Reports">Each shape top no spawn walks onto, for the author.</param>
-/// <param name="Zones">Each build zone criterion judged at each place it reads.</param>
+/// <summary>Every criterion the map is judged by, and every judgement of it on the built map.</summary>
+/// <param name="Criteria">Each criterion of the catalogue.</param>
+/// <param name="Judgements">Each criterion judged on each subject it names.</param>
 /// <param name="Front">The middle zone against the front, in words, or null.</param>
-/// <param name="Statements">Each statement of the intent at fault.</param>
-public sealed record CriteriaReadDto(IReadOnlyList<ThingVerdictDto> Things, IReadOnlyList<BlockVerdictDto> Blocks,
-    IReadOnlyList<PieceVerdictDto> Pieces, IReadOnlyList<PieceVerdictDto> Reports, IReadOnlyList<ZoneVerdictDto> Zones, string? Front,
-    IReadOnlyList<StatementVerdictDto> Statements);
+public sealed record CriteriaReadDto(IReadOnlyList<CriterionDto> Criteria, IReadOnlyList<JudgementDto> Judgements, string? Front);
 
-/// <summary>One statement of a map's intent at fault.</summary>
-/// <param name="Criterion">The criterion's name.</param>
-/// <param name="Subject">The id of the thing, or "map".</param>
-/// <param name="Says">The stated value, in words.</param>
-public sealed record StatementVerdictDto(string Criterion, string Subject, string Says);
-
-/// <summary>One piece of ground or schematic at fault, by the thing that owns it and the step that laid it.</summary>
-/// <param name="Criterion">The piece criterion not met.</param>
-/// <param name="Owner">Its main owner, as kind:unit#image.</param>
-/// <param name="Step">Its main laying step, or null.</param>
-/// <param name="Count">How many blocks it holds.</param>
-/// <param name="Min">Its lowest corner, as x, y, z.</param>
-/// <param name="Max">Its highest corner, as x, y, z.</param>
-/// <param name="Says">What was measured, in words, or null.</param>
-public sealed record PieceVerdictDto(string Criterion, string Owner, string? Step, int Count, int[] Min, int[] Max, string? Says = null);
-
-/// <summary>One build zone criterion judged at one place.</summary>
-/// <param name="Criterion">The criterion's name.</param>
-/// <param name="X">The column's x it was judged at.</param>
-/// <param name="Z">The column's z.</param>
-/// <param name="Met">Whether the zone meets it there.</param>
-/// <param name="Says">What was measured.</param>
-public sealed record ZoneVerdictDto(string Criterion, int X, int Z, bool Met, string Says);
-
-/// <summary>One record criterion judged on one thing or one of its parts.</summary>
-/// <param name="Criterion">The criterion's name.</param>
-/// <param name="Relation">The named relation it reads.</param>
-/// <param name="Thing">The thing judged, as kind:unit#image.</param>
-/// <param name="Kind">The thing's kind.</param>
+/// <summary>One criterion of the catalogue, as the criteria route lists it.</summary>
+/// <param name="Name">The criterion's name.</param>
+/// <param name="Asks">The sentence stating it.</param>
+/// <param name="Kind">The kind judged, or null for every thing.</param>
 /// <param name="Part">The part judged, or null for the whole thing.</param>
-/// <param name="Met">Whether the relation answered what the criterion asks.</param>
-/// <param name="Verdict">The verdict where it is not met.</param>
-public sealed record ThingVerdictDto(string Criterion, string Relation, string Thing, string Kind, string? Part,
-    bool Met, Severity Verdict);
+/// <param name="Reads">The relation or measure kind read, or null.</param>
+/// <param name="Measure">The catalogued measure kind behind it, or null.</param>
+/// <param name="Limits">The numbers it holds the reading to.</param>
+/// <param name="Verdict">The verdict where it is not met, or null for a report.</param>
+public sealed record CriterionDto(string Name, string Asks, string? Kind, string? Part, string? Reads, string? Measure,
+    IReadOnlyList<LimitDto> Limits, Severity? Verdict);
 
-/// <summary>One block criterion and the blocks at fault.</summary>
+/// <summary>One number a criterion holds a measure to.</summary>
+/// <param name="Name">The limit's name.</param>
+/// <param name="Value">The number.</param>
+/// <param name="Unit">What it counts.</param>
+public sealed record LimitDto(string Name, double Value, string Unit);
+
+/// <summary>One criterion judged on one subject.</summary>
 /// <param name="Criterion">The criterion's name.</param>
-/// <param name="Count">How many blocks are at fault.</param>
-/// <param name="Blocks">The first blocks at fault, each x, y, z.</param>
-public sealed record BlockVerdictDto(string Criterion, int Count, IReadOnlyList<int[]> Blocks);
+/// <param name="Subject">The thing judged as kind:unit#image, or map.</param>
+/// <param name="Met">Whether the subject meets it.</param>
+/// <param name="Count">How many blocks the judgement names.</param>
+/// <param name="Min">Their lowest corner as x, y, z, or null.</param>
+/// <param name="Max">Their highest corner, or null.</param>
+/// <param name="Blocks">The first blocks it names, each x, y, z.</param>
+/// <param name="Says">The reading, worded, or null.</param>
+/// <param name="Step">The step laying most of them, or null.</param>
+public sealed record JudgementDto(string Criterion, string Subject, bool Met, int Count, int[]? Min, int[]? Max,
+    IReadOnlyList<int[]> Blocks, string? Says, string? Step);

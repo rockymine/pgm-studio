@@ -9,23 +9,27 @@ namespace PgmStudio.Criteria;
 /// <summary>The criteria that a monument or core sits centred on the rectangular floor it stands over.</summary>
 public static class AlignmentCriteria
 {
-    /// <summary>A goal over a rectangular floor shares the floor's odd or even width along both axes.</summary>
-    public const string GoalCentres = "goalCentres";
-
-    /// <summary>A goal over a rectangular floor sits at the floor's middle along both axes.</summary>
-    public const string GoalCentred = "goalCentred";
-
     /// <summary>The widest floor a goal is judged on, in blocks along either axis.</summary>
     public const int WidestFloor = 32;
 
+    /// <summary>A goal over a rectangular floor shares the floor's odd or even width along both axes.</summary>
+    public static readonly Criterion GoalCentres = Criterion.Complaint("goalCentres",
+        "A goal over a rectangular floor shares the floor's odd or even width along both axes.", null, "extent box",
+        new Limit(nameof(WidestFloor), WidestFloor, "blocks"));
+
+    /// <summary>A goal over a rectangular floor sits at the floor's middle along both axes.</summary>
+    public static readonly Criterion GoalCentred = Criterion.Complaint("goalCentred",
+        "A goal over a rectangular floor sits at the floor's middle along both axes.", null, "extent box",
+        new Limit(nameof(WidestFloor), WidestFloor, "blocks"));
+
     /// <summary>Every alignment criterion, each a complaint.</summary>
-    public static readonly IReadOnlyList<string> All = [GoalCentres, GoalCentred];
+    public static readonly IReadOnlyList<Criterion> All = [GoalCentres, GoalCentred];
 
     /// <summary>Every goal at fault, with its blocks and the floor it stands over.</summary>
-    public static IReadOnlyList<PieceJudgement> Judge(WorldProvenance record, MapIntent intent)
+    public static IReadOnlyList<Judgement> Judge(WorldProvenance record, MapIntent intent)
     {
         var expanded = SymmetryExpander.Expand(intent);
-        var faults = new List<PieceJudgement>();
+        var faults = new List<Judgement>();
         foreach (var (stamp, part) in (expanded.Destroyables ?? []).Select(goal => (goal.Stamp, ObjectiveStamper.BodyPart))
                      .Concat((expanded.Cores ?? []).Select(goal => (goal.Stamp, ObjectiveStamper.CasingPart))))
         {
@@ -36,9 +40,9 @@ public static class AlignmentCriteria
             var says = $"{box.Width} by {box.Depth} over a floor {floor.MaxX - floor.MinX + 1} by {floor.MaxZ - floor.MinZ + 1} "
                        + $"at {floor.MinX},{floor.MinZ}..{floor.MaxX},{floor.MaxZ}, off its middle by {alongX / 2.0:0.#} along x and {alongZ / 2.0:0.#} along z";
             if (alongX % 2 != 0 || alongZ % 2 != 0)
-                faults.Add(new PieceJudgement(GoalCentres, stamp.ToString(), null, [.. box.Blocks()], says));
+                faults.Add(GoalCentres.Fails(stamp.ToString(), [.. box.Blocks()], says));
             else if (alongX != 0 || alongZ != 0)
-                faults.Add(new PieceJudgement(GoalCentred, stamp.ToString(), null, [.. box.Blocks()], says));
+                faults.Add(GoalCentred.Fails(stamp.ToString(), [.. box.Blocks()], says));
         }
         return faults;
     }

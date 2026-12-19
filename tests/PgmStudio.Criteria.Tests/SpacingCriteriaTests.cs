@@ -18,7 +18,7 @@ public sealed class SpacingCriteriaTests
     private static readonly StampId Red = new(ThingKinds.Destroyable, "middle", 0);
     private static readonly StampId Blue = new(ThingKinds.Destroyable, "middle", 1);
 
-    private static IReadOnlyList<PieceJudgement> Judge(int redX, IReadOnlyList<StrokeRoute>? routes = null, int moatX = int.MinValue)
+    private static IReadOnlyList<Judgement> Judge(int redX, IReadOnlyList<StrokeRoute>? routes = null, int moatX = int.MinValue)
     {
         var (world, record) = (new VoxelWorld(), new WorldProvenance());
         var places = new HashSet<WalkPlace>();
@@ -52,19 +52,19 @@ public sealed class SpacingCriteriaTests
     [Test]
     public async Task Monuments_by_the_middle_stand_too_near_each_other_and_in_front_of_their_land()
     {
-        var faults = Judge(redX: 55).Where(fault => fault.Owner == Red.ToString()).Select(fault => fault.Criterion).ToList();
+        var faults = Judge(redX: 55).Where(fault => fault.Subject == Red.ToString()).Select(fault => fault.Criterion.Name).ToList();
 
         await Assert.That(faults).Contains("opposingGoalsApart");
-        await Assert.That(faults).Contains(SpacingCriteria.GoalBehindFront);
+        await Assert.That(faults).Contains(SpacingCriteria.GoalBehindFront.Name);
     }
 
     [Test]
     public async Task Monuments_well_back_keep_the_front_clear_and_the_teams_apart()
     {
-        var faults = Judge(redX: 15).Select(fault => fault.Criterion).ToList();
+        var faults = Judge(redX: 15).Select(fault => fault.Criterion.Name).ToList();
 
         await Assert.That(faults).DoesNotContain("opposingGoalsApart");
-        await Assert.That(faults).DoesNotContain(SpacingCriteria.GoalBehindFront);
+        await Assert.That(faults).DoesNotContain(SpacingCriteria.GoalBehindFront.Name);
     }
 
     [Test]
@@ -72,7 +72,7 @@ public sealed class SpacingCriteriaTests
     {
         var path = new StrokeRoute(new StampId(ThingKinds.Stroke, "lane", 0), ClaimsGround: true, [.. Enumerable.Range(0, 20).Select(x => (x, 2))]);
 
-        var faults = Judge(redX: 15, [path]).Where(fault => fault.Criterion == SpacingCriteria.GoalOnAPath).Select(fault => fault.Owner).ToList();
+        var faults = Judge(redX: 15, [path]).Where(fault => fault.Criterion == SpacingCriteria.GoalOnAPath).Select(fault => fault.Subject).ToList();
 
         await Assert.That(faults).IsEquivalentTo([Blue.ToString()]);
     }
@@ -80,7 +80,7 @@ public sealed class SpacingCriteriaTests
     [Test]
     public async Task A_goal_its_own_team_cannot_walk_to_is_not_walked_to()
     {
-        var faults = Judge(redX: 15, moatX: 108).Where(fault => fault.Criterion == SpacingCriteria.GoalWalkedTo).Select(fault => fault.Owner).ToList();
+        var faults = Judge(redX: 15, moatX: 108).Where(fault => fault.Criterion == SpacingCriteria.GoalWalkedTo).Select(fault => fault.Subject).ToList();
 
         await Assert.That(faults).IsEquivalentTo([Blue.ToString(), Red.ToString()]);
     }

@@ -284,7 +284,7 @@ public sealed class EyeScene
                 for (var distance = closest; distance <= furthest; distance++)
                 {
                     (double X, double Y, double Z) eye = (gx + ux * distance + 0.5, topY + lift, gz + uz * distance + 0.5);
-                    if (At((int)Math.Floor(eye.X), (int)Math.Floor(eye.Y), (int)Math.Floor(eye.Z)) is not null
+                    if (At(Column.AxisHolding(eye.X), Column.AxisHolding(eye.Y), Column.AxisHolding(eye.Z)) is not null
                         || !Sees(eye, ux, uz)) continue;
                     var score = -Math.Abs(distance - 10) * 0.4;
                     if (best is null || score > best.Value.Score) best = (score, eye);
@@ -603,9 +603,9 @@ public sealed class EyeScene
         var entry = EnterBox(origin, ray);
         if (entry is not { } start) return (SkyRgb, 0, default);
         var position = (X: origin.X + ray.X * start, Y: origin.Y + ray.Y * start, Z: origin.Z + ray.Z * start);
-        int cellX = Math.Clamp((int)Math.Floor(position.X), 0, _width - 1);
-        int cellY = Math.Clamp((int)Math.Floor(position.Y), 0, _height - 1);
-        int cellZ = Math.Clamp((int)Math.Floor(position.Z), 0, _depth - 1);
+        int cellX = Math.Clamp(Column.AxisHolding(position.X), 0, _width - 1);
+        int cellY = Math.Clamp(Column.AxisHolding(position.Y), 0, _height - 1);
+        int cellZ = Math.Clamp(Column.AxisHolding(position.Z), 0, _depth - 1);
         int stepX = ray.X > 0 ? 1 : -1, stepY = ray.Y > 0 ? 1 : -1, stepZ = ray.Z > 0 ? 1 : -1;
         double deltaX = ray.X == 0 ? double.MaxValue : Math.Abs(1 / ray.X);
         double deltaY = ray.Y == 0 ? double.MaxValue : Math.Abs(1 / ray.Y);

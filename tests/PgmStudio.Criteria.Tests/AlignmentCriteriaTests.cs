@@ -11,7 +11,7 @@ public sealed class AlignmentCriteriaTests
 {
     private static readonly StampId Monument = new(ThingKinds.Destroyable, "monument", 0);
 
-    private static IReadOnlyList<PieceJudgement> Judge(int floorLast, int monumentX)
+    private static IReadOnlyList<Judgement> Judge(int floorLast, int monumentX)
     {
         var record = new WorldProvenance();
         record.ClaimRect(0, 0, floorLast, floorLast, 0, 9);

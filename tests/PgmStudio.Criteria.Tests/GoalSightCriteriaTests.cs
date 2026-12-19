@@ -16,7 +16,7 @@ public sealed class GoalSightCriteriaTests
     private static readonly StampId Monument = new(ThingKinds.Destroyable, "monument", 0);
     private static readonly StampId House = new(ThingKinds.House, "hut", 0);
 
-    private static IReadOnlyList<string> Judge(bool housed)
+    private static IReadOnlyList<Criterion> Judge(bool housed)
     {
         var record = new WorldProvenance();
         record.ClaimRect(0, 0, Side, Side, 0, 9);

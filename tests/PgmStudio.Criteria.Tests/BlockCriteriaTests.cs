@@ -24,7 +24,7 @@ public sealed class BlockCriteriaTests
         return (world, record);
     }
 
-    private static int Faults(VoxelWorld world, WorldProvenance record, string criterion) =>
+    private static int Faults(VoxelWorld world, WorldProvenance record, Criterion criterion) =>
         BlockCriteria.Judge(world, record).Single(judgement => judgement.Criterion == criterion).Blocks.Count;
 
     [Test]
@@ -96,7 +96,7 @@ public sealed class BlockCriteriaTests
         var (world, record) = Column();
         world.SetBlock(0, 6, 0, Blocks.StationaryWater);
         record.Claim(0, 0, 6, 6, new StampId(ThingKinds.Fluid, "pool", 0));
-        int Count(string criterion) => Faults(world, record, criterion);
+        int Count(Criterion criterion) => Faults(world, record, criterion);
         await Assert.That((Count(BlockCriteria.FluidHeld), Count(BlockCriteria.FluidNotAlone))).IsEqualTo((0, 1));
 
         world.SetBlock(1, 0, 0, Blocks.Stone);

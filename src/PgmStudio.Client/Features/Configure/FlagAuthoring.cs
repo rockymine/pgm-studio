@@ -44,7 +44,7 @@ public static class FlagAuthoring
 
     /// <summary>The block a post stands its flag in.</summary>
     public static (int X, int Y, int Z) Block(Post post)
-        => ((int)Math.Floor(post.X), (int)Math.Floor(post.Y), (int)Math.Floor(post.Z));
+        => Geom.Column.BlockHolding(post.X, post.Y, post.Z);
 
     public static List<Flag> ParseFlags(JsonObject intent, Defaults defaults)
     {

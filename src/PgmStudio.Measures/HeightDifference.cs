@@ -88,7 +88,8 @@ public static class HeightDifference
     private const int Heading = 2;
 
     private static int? Side(WorldProvenance record, (int X, int Z) cell, double dx, double dz) =>
-        GroundAt(record, (int)Math.Floor(cell.X + 0.5 + dx), (int)Math.Floor(cell.Z + 0.5 + dz));
+        new Column(cell.X, cell.Z).Centre is var centre && Column.Holding(centre[0] + dx, centre[1] + dz) is var side
+            ? GroundAt(record, side.X, side.Z) : null;
 
     /// <summary>The first air course over the highest ground course of a column under <paramref name="below"/>, or null.</summary>
     public static int? GroundAt(WorldProvenance record, int x, int z, int below = int.MaxValue) =>
