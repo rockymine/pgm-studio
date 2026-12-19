@@ -1,4 +1,5 @@
 using PgmStudio.Analysis.Playability;
+using PgmStudio.Build.Stamping;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Vocabulary;
@@ -21,8 +22,15 @@ public static class WoolRoomCriteria
     /// <summary>A wool room shares no face with a spawn's room, as <c>WL14</c> asks.</summary>
     public const string WoolRoomApartFromSpawn = "woolRoomApartFromSpawn";
 
+    /// <summary>A redstone line lies within <see cref="MarkReach"/> columns of every wool room door, as <c>ST1</c> asks.</summary>
+    public const string WoolDoorMarked = "woolDoorMarked";
+
+    /// <summary>The most columns between a door and its entrance redstone line.</summary>
+    public const int MarkReach = 2;
+
     /// <summary>Every wool room criterion, each a complaint.</summary>
-    public static readonly IReadOnlyList<string> All = [WoolRoomInCorner, WoolRoomNotWalkedRound, WoolDoorMeetsGround, WoolRoomApartFromSpawn];
+    public static readonly IReadOnlyList<string> All =
+        [WoolRoomInCorner, WoolRoomNotWalkedRound, WoolDoorMeetsGround, WoolRoomApartFromSpawn, WoolDoorMarked];
 
     /// <summary>Every wool room at fault, with the blocks each criterion names.</summary>
     /// <param name="reached">The places reached from a spawn.</param>
@@ -31,6 +39,8 @@ public static class WoolRoomCriteria
     {
         var faults = new List<PieceJudgement>();
         var spawns = record.Every.Where(entry => entry.Claim.Owner?.Kind == ThingKinds.Spawn).Select(entry => entry.Cell).ToHashSet();
+        var marked = record.Every.Where(entry => entry.Claim.Owner?.Kind == ThingKinds.RedstoneLine || entry.Claim.Part == StructureStamper.LinePart)
+            .Select(entry => entry.Cell).ToHashSet();
         var standing = reached.ToLookup(place => (place.X, place.Z));
         var rooms = record.Every.Select(entry => entry.Claim.Owner).OfType<StampId>()
             .Where(owner => owner.Kind == ThingKinds.WoolRoom).Distinct().OrderBy(owner => owner.ToString());
@@ -55,7 +65,11 @@ public static class WoolRoomCriteria
                 .SelectMany(cell => standing[cell]).Distinct()
                 .Select(place => (place.X, place.Y - 1, place.Z)).ToList();
             if (round.Count > 0) faults.Add(new PieceJudgement(WoolRoomNotWalkedRound, room.ToString(), null, round));
-            var sills = Doors(record, ground, room, blocks)
+            var doors = Doors(record, ground, room, blocks).ToList();
+            var unmarked = doors.Select(entry => entry.Door).Distinct()
+                .Where(door => !Near(marked, (door.X, door.Z))).Select(door => (door.X, door.Y - 1, door.Z)).ToList();
+            if (unmarked.Count > 0) faults.Add(new PieceJudgement(WoolDoorMarked, room.ToString(), null, unmarked));
+            var sills = doors
                 .GroupBy(entry => entry.Door)
                 .Where(group => !group.Any(entry => ground.Stacks.TryGetValue(entry.Out, out var stack)
                     && stack.Any(place => Step.IsWalked(place.Y - entry.Door.Y))))
@@ -66,6 +80,14 @@ public static class WoolRoomCriteria
             if (touching.Count > 0) faults.Add(new PieceJudgement(WoolRoomApartFromSpawn, room.ToString(), null, touching));
         }
         return faults;
+    }
+
+    private static bool Near(IReadOnlySet<(int X, int Z)> marked, (int X, int Z) door)
+    {
+        for (var acrossX = -MarkReach; acrossX <= MarkReach; acrossX++)
+            for (var acrossZ = -MarkReach; acrossZ <= MarkReach; acrossZ++)
+                if (marked.Contains((door.X + acrossX, door.Z + acrossZ))) return true;
+        return false;
     }
 
     private static IEnumerable<(WalkPlace Door, (int X, int Z) Out)> Doors(WorldProvenance record, WalkGround ground, StampId room,
