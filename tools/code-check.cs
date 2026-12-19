@@ -19,7 +19,7 @@
 // Run:  dotnet run tools/code-check.cs [--gate] [--summary] [--only rule,rule] [--code] [--changed <ref>] [path ...]
 //       dotnet run tools/code-check.cs --rules
 //       dotnet run tools/code-check.cs --geometry [--gate] [--only rule,rule] [--baseline <file>] [--write-baseline <file>] [path ...]
-//       dotnet run tools/code-check.cs --kernel [--gate] [--write-manifest]
+//       dotnet run tools/code-check.cs --kernel [--gate] [--write-manifest [--take-debts]]
 //       dotnet run tools/code-check.cs --preserved <before> <after>
 // A path is a file or a folder, read for *.md. Without --gate it reports and exits 0; with it, any fault exits 1.
 // --only holds the run to the named rules (--rules lists them), so a repository can gate a rule at a time.
@@ -825,10 +825,11 @@ static class GeometryScan
 // Holds PgmStudio.Geom to its kernel: every public member has a line in tools/geom-api.tsv with its home (an atom A1 to
 // A9, an operation O1 to O12, or out for what leaves Geom) and its purpose. The line's debt column names the rules a
 // member is still allowed to break, and a debt the member no longer owes fails, so the list only shrinks. Read with
-// Roslyn's syntax tree alone. --write-manifest adds a line for each new member with home ? and keeps every line it has.
+// Roslyn's syntax tree alone. --write-manifest adds a line for each new member with home ? and keeps every line it has;
+// only a first manifest, written where none exists or with --take-debts, takes today's faults as its debts.
 static class KernelCheck
 {
-    sealed record Member(string Key, string Type, string Name, string File, string Signature, string Purpose);
+    sealed record Member(string Key, string Type, string Name, string File, string Signature, string Purpose, bool Static = true);
     sealed record Line(string Key, string Home, string Purpose, HashSet<string> Debt);
 
     static readonly HashSet<string> ObjectMembers = ["Equals", "GetHashCode", "ToString", "CompareTo", "Deconstruct"];
@@ -848,13 +849,15 @@ static class KernelCheck
 
         if (args.Contains("--write-manifest"))
         {
+            var first = lines.Count == 0 || args.Contains("--take-debts");
             var known = lines.ToDictionary(line => line.Key);
             var written = members.Select(member => known.TryGetValue(member.Key, out var line) ? line
                     : new Line(member.Key, "?", member.Purpose, []))
                 .DistinctBy(line => line.Key).ToList();
             var faults = Faults(trees, members, written.ToDictionary(line => line.Key));
-            written = written.Select(line => line with { Debt = [.. line.Debt.Union(faults.Where(fault => fault.Key == line.Key).Select(fault => fault.Rule.Id))
-                .Union(line.Purpose.Length == 0 ? [GeometryLayer.Manifest.Id] : [])] }).ToList();
+            if (first)
+                written = written.Select(line => line with { Debt = [.. line.Debt.Union(faults.Where(fault => fault.Key == line.Key).Select(fault => fault.Rule.Id))
+                    .Union(line.Purpose.Length == 0 ? [GeometryLayer.Manifest.Id] : [])] }).ToList();
             Write(manifestPath, written);
             Console.WriteLine($"{written.Count} line(s) written to {Path.GetRelativePath(studioRoot, manifestPath)}, {written.Count(line => line.Home == "?")} without a home");
             return 0;
@@ -957,7 +960,8 @@ static class KernelCheck
                 if (name is null || ObjectMembers.Contains(name)) continue;
                 var key = node is MethodDeclarationSyntax or ConstructorDeclarationSyntax or OperatorDeclarationSyntax or ConversionOperatorDeclarationSyntax
                     ? $"{owner}.{name}({Parameters(node switch { BaseMethodDeclarationSyntax method => method.ParameterList, _ => null })})" : $"{owner}.{name}";
-                yield return new Member(key, owner, name, file, signature, Purpose(node));
+                yield return new Member(key, owner, name, file, signature, Purpose(node),
+                    node.Modifiers.Any(SyntaxKind.StaticKeyword) || node.Modifiers.Any(SyntaxKind.ConstKeyword) || node is OperatorDeclarationSyntax or ConversionOperatorDeclarationSyntax);
             }
         }
     }
@@ -982,7 +986,8 @@ static class KernelCheck
         string HomeOf(string type) => lines.TryGetValue(type, out var line) ? line.Home : "?";
 
         foreach (var group in members.Where(member => member.Signature.StartsWith('(') && member.Name != ".ctor")
-                     .GroupBy(member => $"{member.Name}{OneForm(member.Signature)}").Where(group => group.Count() > 1))
+                     .GroupBy(member => $"{member.Name}{OneForm(member.Static ? member.Signature : $"{member.Type.Split('.')[^1]}:{member.Signature}")}")
+                     .Where(group => group.Count() > 1))
             foreach (var member in group)
                 faults.Add(new(member.Key, GeometryLayer.Twin,
                     $"reads as {string.Join(", ", group.Where(other => other != member).Select(other => other.Key))}"));
