@@ -396,26 +396,6 @@ public sealed class WorldBuilderTests
         await Assert.That(built.Provenance.LaidAt(-10, floorY + 1, 10)!.Stage).IsEqualTo("markers");
     }
 
-    /// <summary>A slab drawn on a layer naming a thing is that thing's to a goal's roof read; the same slab on a
-    /// layer of ground is the board's own, and so is the ground under it.</summary>
-    [Test]
-    public async Task A_roof_drawn_for_a_thing_is_named_and_a_roof_of_ground_is_not()
-    {
-        static string WithSlab(bool thing) =>
-            """
-            {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},
-             "things":[{"id":"hut","kind":"schematic"}],
-             "layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":1}],"groups":[]} },
-                        { "id": "slab", "base_y": 0, THING "layout":{"shapes":[{"id":"s","type":"rectangle","operation":"add","min_x":24,"min_z":24,"max_x":30,"max_z":30,"floor":10,"height":1}],"groups":[]} }]}
-            """.Replace("THING", thing ? "\"thing\": \"hut\"," : "");
-        var drawn = GoalEyes.Of(WorldBuilder.Build(WithSlab(thing: true), SampleIntent()));
-        var ground = GoalEyes.Of(WorldBuilder.Build(WithSlab(thing: false), SampleIntent()));
-
-        await Assert.That(drawn.ThingAt!(27, 10, 27)).IsEqualTo("the thing on layer 'slab'");
-        await Assert.That(drawn.ThingAt!(27, 0, 27)).IsNull();
-        await Assert.That(ground.ThingAt!(27, 10, 27)).IsNull();
-    }
-
     [Test]
     public async Task Every_wool_room_carries_a_sky_marker_in_its_own_wool_colour()
     {

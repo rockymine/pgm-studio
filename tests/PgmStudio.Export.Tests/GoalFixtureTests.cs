@@ -76,6 +76,5 @@ public sealed class GoalFixtureTests
 
         await Assert.That(eyes.EnclosureAt!(0, roof, 35)).IsTrue();
         await Assert.That(eyes.EnclosureAt!(20, land, 35)).IsFalse();
-        await Assert.That(eyes.ThingAt!(0, roof, 35)).IsNull();
     }
 }

@@ -797,7 +797,7 @@ the three, or a `cheek_height` without `level` or under 1, leaves the shape unre
 
 **`SK34` asks the ground beside every flat entry plate.** The plate is where the teams arrive, so ground beside it
 is walked onto. Every block edge between a plate cell and ground no part of the enclosure writes is asked for a top
-within one block of the plate (`Step`, the same step `SK26`, `SP8` and `WL11` take). The complaint names the
+within one block of the plate (`Step`, the same step `SK26` and `SP8` take). The complaint names the
 entry's shape and edge, the largest step and the cell beyond it, and how many edges of the rim step further. A mesh
 meets the plate at its height, so the step comes from a drawn shape or a mesh too steep to ease into the plate.
 

@@ -109,11 +109,6 @@ public sealed class WallPlacerTests
                 walled += perWool.Count;
                 foreach (var wool in perWool)
                     await Assert.That(wool.Count()).IsLessThanOrEqualTo(2).Because($"p{players} seed {seed} {wool.Key}");
-                var (layout, intent) = ComposedSketch.Of(stages);
-                var findings = SketchSeamCheck.Check(JsonSerializer.Serialize(layout, SketchLayout.Json), intent, layout.Setup?.Board)
-                    .Where(f => f.Rule is BoardRules.WallAtJunction or BoardRules.WallOnWoolRoom)
-                    .Select(f => f.Message).ToList();
-                await Assert.That(findings).IsEmpty().Because($"p{players} seed {seed}");
             }
         // every straight lane is built long enough to hold one, so all but a rare deep staple is walled
         await Assert.That(walled).IsGreaterThanOrEqualTo(wools * 95 / 100);

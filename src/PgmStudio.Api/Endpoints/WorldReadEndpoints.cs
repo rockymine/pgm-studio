@@ -128,7 +128,7 @@ internal static class WorldReads
                 // was asked for; the markers on top of it are the part that needs a readable document.
             }
 
-        return new BuiltRead(built, projected, map.Slug, asRead, LaidTo(documents.LayoutJson, built.ResolvedIntent));
+        return new BuiltRead(built, projected, map.Slug, asRead, PgmStudio.Export.MapCriteria.LaidTo(documents.LayoutJson, built.ResolvedIntent));
     }
 
     /// <summary>The world as chunks, with the columns its map document opens to bridging — what
@@ -138,14 +138,6 @@ internal static class WorldReads
     {
         List<AnvilRegion.Chunk> chunks = [.. AnvilRegion.FromWorld(read.Built.World)];
         return (chunks, read.Doc is { } doc ? BridgeableColumns.Of(read.Built.World, doc) : null);
-    }
-
-    private static SymmetryFrame? LaidTo(string layoutJson, MapIntent intent)
-    {
-        var setup = SketchLayout.Stated(layoutJson)?.Setup;
-        return setup?.MirrorMode is { Length: > 0 } mode
-            ? new SymmetryFrame { Mode = mode, CenterX = setup.Center?.Cx ?? 0, CenterZ = setup.Center?.Cz ?? 0 }
-            : intent.Symmetry;
     }
 }
 
@@ -1263,9 +1255,10 @@ internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, Ma
         var aim = Query<string?>("aim", isRequired: false) is { } asked ? WalkReads.Aim(asked) : GoalSight.Judged;
         var reads = eyes.Goals.Concat(eyes.Rooms)
             .Select(goal => GoalSight.Read(goal, ground, eyes.StopsSight, eyes.Stands, spawns, aim)).ToList();
+        var voidFrom = PgmStudio.Criteria.ZoneStatements.Of(read.Built.ResolvedIntent).Floor;
         IReadOnlyList<RoomFace>? FacesOf(GoalRead goalRead) => goalRead.Goal.Kind == "wool room"
             ? WoolRooms.Faces(goalRead.Goal.Box.MinX, goalRead.Goal.Box.MinZ, goalRead.Goal.Box.LastX,
-                goalRead.Goal.Box.LastZ, eyes.IsVoid)
+                goalRead.Goal.Box.LastZ, (x, z) => PgmStudio.Measures.Extent.Void(read.Built.World, read.Built.Provenance, x, z, voidFrom))
             : null;
 
         if (TextAnswer.Wanted(HttpContext))
