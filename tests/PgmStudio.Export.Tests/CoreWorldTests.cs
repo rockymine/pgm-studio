@@ -54,6 +54,16 @@ public sealed class CoreWorldTests
     }
 
     [Test]
+    public async Task A_resolved_core_names_the_stamp_that_owns_its_blocks()
+    {
+        var board = new TestBoard(name: "DTC Probe").Land(5, -10, 25, 10, 12).Core(Marker);
+        var built = WorldBuilder.Build(board.Layout().ToJson(), board.Intent());
+
+        foreach (var core in built.ResolvedIntent.Cores!)
+            await Assert.That(built.Provenance.BlocksOf(core.Stamp).Count).IsGreaterThan(0);
+    }
+
+    [Test]
     public async Task The_lava_is_fully_enclosed_and_the_cap_is_on_by_default()
     {
         // 65% of corpus cores cap the lava; open-top is a real but minority style, hence a flag.

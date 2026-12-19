@@ -116,14 +116,14 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 | Project | Files | Lines | Internal shape |
 |---|---|---|---|
 | `Analysis` | 31 | 5,651 | `Playability/` 20 · `Region/` 3 · `Suggest/` 3 · `Footprint/` 2 · `Scan/` 2 · 1 at root |
-| `Api` | 178 | 25,082 | `Endpoints/` 87 · `Services/` 70 · `Access/` 14 · `Http/` 3 · 4 at root |
+| `Api` | 178 | 25,085 | `Endpoints/` 87 · `Services/` 70 · `Access/` 14 · `Http/` 3 · 4 at root |
 | `Build` | 131 | 29,987 | `Sketch/` 26 · `Render/` 22 · `Stamping/` 22 · `Dressing/` 19 · `Painting/` 19 · `Houses/` 11 · `Scan/` 5 · `Views/` 4 · `Library/` 1 (nested) · `Suggest/` 1 · 1 at root |
 | `Client` | 291 | 32,980 | `Features/` 153 (nested) · `Components/` 107 (nested) · `Pages/` 17 · `Models/` 6 · `Layout/` 5 · 3 at root |
 | `Contracts` | 34 | 4,069 | flat |
-| `Criteria` | 21 | 1,349 | flat |
+| `Criteria` | 24 | 1,721 | flat |
 | `Data` | 26 | 4,435 | `Map/` 7 · `Features/` 6 · `Theme/` 6 · `Access/` 3 · `Compose/` 2 · `Schema/` 2 |
 | `Domain` | 33 | 4,531 | flat |
-| `Export` | 35 | 7,281 | flat |
+| `Export` | 35 | 7,276 | flat |
 | `Geom` | 92 | 10,707 | `Algorithms/` 34 · `Relief/` 14 · `Render/` 9 · 35 at root |
 | `Import` | 4 | 499 | flat |
 | `Measures` | 10 | 657 | flat |

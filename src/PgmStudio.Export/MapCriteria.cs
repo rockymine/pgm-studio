@@ -50,6 +50,9 @@ public static class MapCriteria
             .. PieceCriteria.Unreached(record, onFoot, walked),
             .. zones,
             .. StatementCriteria.Judge(built.ResolvedIntent),
+            .. SpacingCriteria.Judge(built.World, record, built.ResolvedIntent, onFoot, built.Dressing.Routes),
+            .. AlignmentCriteria.Judge(record, built.ResolvedIntent),
+            .. GoalSightCriteria.Judge(built.World, record, built.ResolvedIntent, onFoot),
         ], front);
     }
 

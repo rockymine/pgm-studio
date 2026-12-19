@@ -1175,12 +1175,7 @@ public static class WorldBuilder
             if (StampSwitches.On(c.StampsOff, StampSwitches.Marker))
                 markers.Add((ax, az, WoolDataForTeam(c.Owner, teams), c.Stamp));
 
-            resolved.Add(new CoreIntent
-            {
-                Owner = c.Owner, Name = c.Name, Anchor = c.Anchor,
-                Lava = c.Lava, LavaHeight = c.LavaHeight, OpenTop = c.OpenTop,
-                Float = c.Float, Leak = c.Leak, Box = box,
-            });
+            resolved.Add(c with { Box = box });
         }
         return resolved;
     }
