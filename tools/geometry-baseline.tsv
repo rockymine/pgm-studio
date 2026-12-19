@@ -499,11 +499,16 @@ src/PgmStudio.Client/wwwroot/js/studio/render/sketch-render.js	geom-trig	near	2
 src/PgmStudio.Client/wwwroot/js/studio/render/sketch-render.js	geom-trig	wallBand	1
 src/PgmStudio.Client/wwwroot/js/studio/render/sketch-render.js	geom-trig	wallBands	1
 src/PgmStudio.Client/wwwroot/js/studio/shared/building.js	geom-trig	wallNear	1
+src/PgmStudio.Criteria/AlignmentCriteria.cs	geom-coordinate	AlignmentCriteria.Floor	6
+src/PgmStudio.Criteria/AlignmentCriteria.cs	geom-coordinate	AlignmentCriteria.Judge	10
 src/PgmStudio.Criteria/BlockCriteria.cs	geom-coordinate	BlockCriteria.Open	2
 src/PgmStudio.Criteria/BuildZoneCriteria.cs	geom-coordinate	BuildZoneCriteria.Straddles	2
 src/PgmStudio.Criteria/NeckCriteria.cs	geom-coordinate	NeckCriteria.Judge	2
 src/PgmStudio.Criteria/PieceCriteria.cs	geom-coordinate	PieceCriteria.Land	4
 src/PgmStudio.Criteria/PlacementCriteria.cs	geom-coordinate	PlacementCriteria.Judge	4
+src/PgmStudio.Criteria/SpacingCriteria.cs	geom-coordinate	SpacingCriteria.Behind	2
+src/PgmStudio.Criteria/SpacingCriteria.cs	geom-coordinate	SpacingCriteria.Judge	4
+src/PgmStudio.Criteria/SpacingCriteria.cs	geom-trig	SpacingCriteria.Behind	1
 src/PgmStudio.Criteria/SymmetryCriteria.cs	geom-coordinate	SymmetryCriteria.Before	2
 src/PgmStudio.Criteria/SymmetryCriteria.cs	geom-symmetry	SymmetryCriteria.Judge	4
 src/PgmStudio.Criteria/WallCriteria.cs	geom-coordinate	WallCriteria.Ends	4
