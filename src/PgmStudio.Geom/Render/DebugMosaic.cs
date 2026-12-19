@@ -15,7 +15,10 @@ public sealed record DebugTile(DebugBoard Board, DebugView View, string Caption)
 public static class DebugMosaic
 {
     private const int Gutter = 12;
-    private const int CaptionHeight = 34;
+    private const int CaptionMinHeight = 34;
+    private const int CaptionLineHeight = 16;
+    private const int CaptionTextOffset = 46;
+    private const double CaptionCharWidth = 7.8;
 
     public static string Render(IReadOnlyList<DebugTile> tiles, int columns = 4, int tileWidth = 380, string title = "", string footnote = "")
     {
@@ -33,13 +36,17 @@ public static class DebugMosaic
         }).ToList();
 
         var head = title.Length > 0 ? 34 : 0;
-        var rows = new List<(int Top, int Height)>();
+        var captionCharsPerLine = Math.Max(8, (int)((tileWidth - CaptionTextOffset - 8) / CaptionCharWidth));
+        var captions = drawn.Select(entry => WrapCaption(entry.Tile.Caption, captionCharsPerLine)).ToList();
+        var rows = new List<(int Top, int Height, int CaptionHeight)>();
         var top = head + Gutter;
         for (var first = 0; first < drawn.Count; first += columns)
         {
+            var captionHeight = Math.Max(CaptionMinHeight,
+                captions.Skip(first).Take(columns).Max(lines => lines.Count) * CaptionLineHeight + 12);
             var height = drawn.Skip(first).Take(columns)
-                .Max(entry => (int)Math.Ceiling(entry.Drawing.Height * (double)tileWidth / entry.Drawing.Width)) + CaptionHeight;
-            rows.Add((top, height));
+                .Max(entry => (int)Math.Ceiling(entry.Drawing.Height * (double)tileWidth / entry.Drawing.Width)) + captionHeight;
+            rows.Add((top, height, captionHeight));
             top += height + Gutter;
         }
 
@@ -64,11 +71,12 @@ public static class DebugMosaic
             var scaledHeight = (int)Math.Ceiling(drawing.Height * (double)tileWidth / drawing.Width);
             svg.Append(CultureInfo.InvariantCulture,
                 $"<rect x='{x}' y='{row.Top}' width='{tileWidth}' height='{row.Height}' fill='#fff'/>");
-            svg.Append(NestedAt(drawing, x, row.Top + CaptionHeight, tileWidth, scaledHeight));
+            svg.Append(NestedAt(drawing, x, row.Top + row.CaptionHeight, tileWidth, scaledHeight));
             svg.Append(CultureInfo.InvariantCulture,
                 $"<text x='{x + 8}' y='{row.Top + 28}' font-size='30' font-weight='bold' fill='#c0392b'>{index + 1}</text>");
-            svg.Append(CultureInfo.InvariantCulture,
-                $"<text x='{x + 46}' y='{row.Top + 22}' font-size='13' font-weight='bold' fill='#111'>{Esc(tile.Caption)}</text>");
+            for (var line = 0; line < captions[index].Count; line++)
+                svg.Append(CultureInfo.InvariantCulture,
+                    $"<text x='{x + CaptionTextOffset}' y='{row.Top + 20 + line * CaptionLineHeight}' font-size='13' font-weight='bold' fill='#111'>{Esc(captions[index][line])}</text>");
         }
 
         var legendY = legendTop;
@@ -94,6 +102,28 @@ public static class DebugMosaic
         var placed = string.Create(CultureInfo.InvariantCulture, $"x='{x}' y='{y}' width='{width}' height='{height}'");
         var at = drawing.Svg.IndexOf(own, StringComparison.Ordinal);
         return drawing.Svg[..at] + placed + drawing.Svg[(at + own.Length)..];
+    }
+
+    /// <summary>The caption broken into lines of at most <paramref name="maxChars"/> characters, at spaces where it can and inside a word where it must.</summary>
+    public static List<string> WrapCaption(string caption, int maxChars)
+    {
+        var lines = new List<string>();
+        var current = "";
+        foreach (var word in caption.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var rest = word;
+            while (rest.Length > maxChars)
+            {
+                if (current.Length > 0) { lines.Add(current); current = ""; }
+                lines.Add(rest[..maxChars]);
+                rest = rest[maxChars..];
+            }
+            if (current.Length == 0) current = rest;
+            else if (current.Length + 1 + rest.Length <= maxChars) current += " " + rest;
+            else { lines.Add(current); current = rest; }
+        }
+        if (current.Length > 0 || lines.Count == 0) lines.Add(current);
+        return lines;
     }
 
     private static string Esc(string text) =>
