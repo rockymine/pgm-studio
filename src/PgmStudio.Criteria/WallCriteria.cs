@@ -1,3 +1,4 @@
+using PgmStudio.Measures;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
@@ -8,21 +9,22 @@ namespace PgmStudio.Criteria;
 public static class WallCriteria
 {
     /// <summary>No ground a player stands on runs past either end of an approach wall, as <c>PL17</c> asks.</summary>
-    public const string WallNotRounded = "wallNotRounded";
+    public static readonly Criterion WallNotRounded = Criterion.Complaint("wallNotRounded",
+        "No ground a player stands on runs past either end of an approach wall, as PL17 asks.", ThingKinds.Wall, null);
 
     /// <summary>An approach wall shares no face with a wool room, as <c>PL13</c> asks.</summary>
-    public const string WallApartFromWoolRoom = "wallApartFromWoolRoom";
+    public static readonly Criterion WallApartFromWoolRoom = Criterion.Complaint("wallApartFromWoolRoom",
+        "An approach wall shares no face with a wool room, as PL13 asks.", ThingKinds.Wall, null);
 
     /// <summary>Every wall criterion, each a complaint.</summary>
-    public static readonly IReadOnlyList<string> All = [WallNotRounded, WallApartFromWoolRoom];
+    public static readonly IReadOnlyList<Criterion> All = [WallNotRounded, WallApartFromWoolRoom];
 
     /// <summary>Every approach wall at fault, with the ground past its ends or its blocks beside a wool room.</summary>
-    public static IReadOnlyList<PieceJudgement> Judge(WorldProvenance record, WalkGround ground)
+    public static IReadOnlyList<Judgement> Judge(WorldProvenance record, WalkGround ground)
     {
-        var faults = new List<PieceJudgement>();
-        var rooms = record.Every.Where(entry => entry.Claim.Owner?.Kind == ThingKinds.WoolRoom).Select(entry => entry.Cell).ToHashSet();
-        var walls = record.Every.Select(entry => entry.Claim.Owner).OfType<StampId>()
-            .Where(owner => owner.Kind == ThingKinds.Wall).Distinct().OrderBy(owner => owner.ToString());
+        var faults = new List<Judgement>();
+        var rooms = Subject.Columns(record, ThingKinds.WoolRoom);
+        var walls = Subject.Things(record, ThingKinds.Wall);
         foreach (var wall in walls)
         {
             var blocks = record.BlocksOf(wall);
@@ -35,10 +37,10 @@ public static class WallCriteria
                 .SelectMany(cell => ground.Stacks[cell])
                 .Where(place => place.Y >= low && place.Y <= high + 1)
                 .Select(place => (place.X, place.Y - 1, place.Z)).ToList();
-            if (past.Count > 0) faults.Add(new PieceJudgement(WallNotRounded, wall.ToString(), null, past));
+            if (past.Count > 0) faults.Add(WallNotRounded.Fails(wall.ToString(), past));
             var touching = blocks.Keys.Where(cell => Geom.Cells.N4(cell).Any(rooms.Contains))
                 .Select(cell => (cell.X, blocks[cell].Lowest, cell.Z)).ToList();
-            if (touching.Count > 0) faults.Add(new PieceJudgement(WallApartFromWoolRoom, wall.ToString(), null, touching));
+            if (touching.Count > 0) faults.Add(WallApartFromWoolRoom.Fails(wall.ToString(), touching));
         }
         return faults;
     }

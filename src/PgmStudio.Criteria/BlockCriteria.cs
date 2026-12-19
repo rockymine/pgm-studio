@@ -7,34 +7,35 @@ using PgmStudio.World;
 
 namespace PgmStudio.Criteria;
 
-/// <summary>One block criterion judged over a built world: every block it finds at fault.</summary>
-/// <param name="Criterion">The criterion's name.</param>
-/// <param name="Blocks">Every block at fault.</param>
-public sealed record BlockJudgement(string Criterion, IReadOnlyList<(int X, int Y, int Z)> Blocks);
-
 /// <summary>The criteria judged block by block over a built world and the record of who laid each block.</summary>
 public static class BlockCriteria
 {
     /// <summary>The top block of the ground was laid by paint of a theme the map states.</summary>
-    public const string GroundPainted = "groundPainted";
+    public static readonly Criterion GroundPainted = Criterion.Complaint("groundPainted",
+        "The top block of the ground was laid by paint of a theme the map states.", ThingKinds.Ground, null);
 
     /// <summary>Bedrock stands only where a thing's kind and part allow it, or as the world's floor.</summary>
-    public const string BedrockWhereAllowed = "bedrockWhereAllowed";
+    public static readonly Criterion BedrockWhereAllowed = Criterion.Complaint("bedrockWhereAllowed",
+        "Bedrock stands only where a thing's kind and part allow it, or as the world's floor.", null, null);
 
     /// <summary>A surfacing block, grass or podzol among them, lies on no other surfacing block.</summary>
-    public const string SurfaceOneCourse = "surfaceOneCourse";
+    public static readonly Criterion SurfaceOneCourse = Criterion.Complaint("surfaceOneCourse",
+        "A surfacing block, grass or podzol among them, lies on no other surfacing block.", null, null);
 
     /// <summary>Bedrock faces no air, save the floor's sides, an enclosure's underside and parts allowed to show it.</summary>
-    public const string BedrockHidden = "bedrockHidden";
+    public static readonly Criterion BedrockHidden = Criterion.Complaint("bedrockHidden",
+        "Bedrock faces no air, save the floor's sides, an enclosure's underside, approach walls, pedestals and observer stands.", null, null);
 
     /// <summary>A fluid faces air only over the void or where it falls to fluid below.</summary>
-    public const string FluidHeld = "fluidHeld";
+    public static readonly Criterion FluidHeld = Criterion.Complaint("fluidHeld",
+        "A fluid faces air only over the void or where it falls to fluid below.", null, null);
 
     /// <summary>A fluid block meets another fluid block along a face.</summary>
-    public const string FluidNotAlone = "fluidNotAlone";
+    public static readonly Criterion FluidNotAlone = Criterion.Complaint("fluidNotAlone",
+        "A fluid block meets another fluid block along a face.", null, null);
 
     /// <summary>Every block criterion, each a complaint.</summary>
-    public static readonly IReadOnlyList<string> All =
+    public static readonly IReadOnlyList<Criterion> All =
         [GroundPainted, BedrockWhereAllowed, SurfaceOneCourse, BedrockHidden, FluidHeld, FluidNotAlone];
 
     /// <summary>The kinds and parts bedrock may be laid in; a null part allows every part of the kind.</summary>
@@ -61,9 +62,9 @@ public static class BlockCriteria
     ];
 
     /// <summary>Every block criterion judged over every column the record holds.</summary>
-    public static IReadOnlyList<BlockJudgement> Judge(VoxelWorld world, WorldProvenance record)
+    public static IReadOnlyList<Judgement> Judge(VoxelWorld world, WorldProvenance record)
     {
-        var faults = All.ToDictionary(name => name, _ => new List<(int X, int Y, int Z)>());
+        var faults = All.ToDictionary(criterion => criterion, _ => new List<(int X, int Y, int Z)>());
         foreach (var (x, z) in record.Every.Select(entry => entry.Cell).Distinct().OrderBy(cell => cell.Z).ThenBy(cell => cell.X))
         {
             var topSeen = false;
@@ -92,7 +93,7 @@ public static class BlockCriteria
                     faults[SurfaceOneCourse].Add((x, y - 1, z));
             }
         }
-        return [.. All.Select(name => new BlockJudgement(name, faults[name]))];
+        return [.. All.Select(criterion => criterion.Judged("map", faults[criterion].Count == 0, faults[criterion]))];
     }
 
     private static readonly (int X, int Y, int Z)[] Faces = [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)];

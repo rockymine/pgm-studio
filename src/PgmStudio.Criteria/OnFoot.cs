@@ -14,11 +14,13 @@ public static class OnFoot
     public static IReadOnlyDictionary<WalkPlace, int> Reached(IEnumerable<Pt> spawns, WalkGround ground)
     {
         var fewest = new Dictionary<WalkPlace, int>();
-        foreach (var seat in spawns
-                     .Select(spawn => ground.Nearest(((int)Math.Floor(spawn.X), (int)Math.Floor(spawn.Z)), (int)Math.Floor(spawn.Y)))
-                     .OfType<WalkPlace>().Distinct())
+        foreach (var seat in spawns.Select(spawn => Seat(spawn, ground)).OfType<WalkPlace>().Distinct())
             foreach (var (place, cost) in Walk.Field(seat, ground, WalkAim.Reach))
                 fewest[place] = Math.Min(cost.Blocks, fewest.GetValueOrDefault(place, int.MaxValue));
         return fewest;
     }
+
+    /// <summary>The place a player stands at a stated point: the walked place nearest the block holding it, or null.</summary>
+    public static WalkPlace? Seat(Pt point, WalkGround ground) =>
+        ground.Nearest(((int)Math.Floor(point.X), (int)Math.Floor(point.Z)), (int)Math.Floor(point.Y));
 }

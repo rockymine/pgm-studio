@@ -11,13 +11,17 @@ namespace PgmStudio.Criteria;
 public static class SymmetryCriteria
 {
     /// <summary>No patch of columns differs from its symmetry image in air, fluid or solid block, flora and observers aside.</summary>
-    public const string SymmetryHeld = "symmetryHeld";
+    public static readonly Criterion SymmetryHeld = Criterion.Complaint("symmetryHeld",
+        "No patch of columns differs from its symmetry image in air, fluid or solid block, flora and observers aside.", null, null, new Limit(nameof(Patch), Patch, "columns"));
+
+    /// <summary>Every symmetry criterion, each a complaint.</summary>
+    public static readonly IReadOnlyList<Criterion> All = [SymmetryHeld];
 
     /// <summary>The fewest touching columns that differ from their image for the patch to be a fault.</summary>
     public const int Patch = 9;
 
     /// <summary>Every patch of columns that breaks the fold, listing each column's lowest differing block.</summary>
-    public static IReadOnlyList<PieceJudgement> Judge(VoxelWorld world, WorldProvenance record, SymmetryFrame? frame)
+    public static IReadOnlyList<Judgement> Judge(VoxelWorld world, WorldProvenance record, SymmetryFrame? frame)
     {
         if (frame is null || Symmetry.Order(frame.Mode) == 1) return [];
         var tops = new Dictionary<(int X, int Z), int>();
@@ -45,7 +49,7 @@ public static class SymmetryCriteria
         return
         [
             .. GridComponents.Label(broken.Keys).Where(patch => patch.Count >= Patch)
-                .Select(patch => new PieceJudgement(SymmetryHeld, Owner(record, patch, broken), null,
+                .Select(patch => SymmetryHeld.Fails(Owner(record, patch, broken),
                     [.. patch.Select(cell => (cell.X, broken[cell], cell.Z))])),
         ];
     }

@@ -31,4 +31,16 @@ public readonly record struct Subject(StampId Thing, string? Part = null)
             if (claim.Courses is { } held) others = others.Union(held);
         return others.Except(own.GetValueOrDefault(cell));
     }
+
+    /// <summary>Every thing the record holds a block of, of <paramref name="kind"/> where given, in id order.</summary>
+    public static IReadOnlyList<StampId> Things(WorldProvenance record, string? kind = null) =>
+    [
+        .. record.Every.Select(entry => entry.Claim.Owner).OfType<StampId>().Distinct()
+            .Where(thing => kind is null || thing.Kind == kind).OrderBy(thing => thing.ToString()),
+    ];
+
+    /// <summary>Every column holding a block of a thing of <paramref name="kind"/>, or of a claim of <paramref name="part"/>.</summary>
+    public static IReadOnlySet<(int X, int Z)> Columns(WorldProvenance record, string kind, string? part = null) =>
+        record.Every.Where(entry => entry.Claim.Owner?.Kind == kind || (part is not null && entry.Claim.Part == part))
+            .Select(entry => entry.Cell).ToHashSet();
 }

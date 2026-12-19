@@ -1,3 +1,4 @@
+using PgmStudio.Vocabulary;
 using PgmStudio.Measures;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Movement;
@@ -10,10 +11,11 @@ namespace PgmStudio.Criteria;
 public static class NeckCriteria
 {
     /// <summary>No neck on the way to a wool, off the build zone, is a sixth of the land beyond.</summary>
-    public const string WoolNeckContrast = "woolNeckContrast";
+    public static readonly Criterion WoolNeckContrast = Criterion.Complaint("woolNeckContrast",
+        "No neck on the way to a wool, off the build zone, is a sixth of the land beyond.", ThingKinds.WoolSpawn, "extent breadth", new Limit(nameof(Dip), Dip, "share"), new Limit(nameof(Beyond), Beyond, "stations"), new Limit(nameof(Contrast), Contrast, "times"), new Limit(nameof(Reach), Reach, "blocks"));
 
     /// <summary>Every neck criterion, each a complaint.</summary>
-    public static readonly IReadOnlyList<string> All = [WoolNeckContrast];
+    public static readonly IReadOnlyList<Criterion> All = [WoolNeckContrast];
 
     /// <summary>A neck is land no wider than this share of the widest land between it and the room.</summary>
     public const double Dip = 0.6;
@@ -36,18 +38,18 @@ public static class NeckCriteria
     public sealed record Neck(int At, int Width, int Wider, int First, int Last);
 
     /// <summary>Every wool at fault, with the narrow stretch of its attackers' way.</summary>
-    public static IReadOnlyList<PieceJudgement> Judge(VoxelWorld world, WorldProvenance record, MapIntent intent,
+    public static IReadOnlyList<Judgement> Judge(VoxelWorld world, WorldProvenance record, MapIntent intent,
         IReadOnlySet<(int X, int Z)> zone, WalkGround ground)
     {
         var expanded = SymmetryExpander.Expand(intent);
         var land = Extent.Land(world, zone);
-        var faults = new List<PieceJudgement>();
+        var faults = new List<Judgement>();
         foreach (var wool in expanded.Wools ?? [])
         {
-            if (Seat(wool.Spawn, ground) is not { } goal) continue;
+            if (OnFoot.Seat(wool.Spawn, ground) is not { } goal) continue;
             var room = record.BlocksOf(wool.Stamp).Keys.ToHashSet();
             var way = expanded.Spawns.Where(spawn => !string.Equals(spawn.Team, wool.Owner, StringComparison.OrdinalIgnoreCase))
-                .Select(spawn => Seat(spawn.Point, ground) is { } seat ? Walk.Between(seat, goal, ground) : null)
+                .Select(spawn => OnFoot.Seat(spawn.Point, ground) is { } seat ? Walk.Between(seat, goal, ground) : null)
                 .OfType<WalkPath>().MinBy(path => path.Cost.Distance);
             if (way is null) continue;
             var stations = way.Places.Reverse().SkipWhile(place => room.Contains((place.X, place.Z)))
@@ -56,7 +58,7 @@ public static class NeckCriteria
             if (Find(breadth) is not { } neck || neck.Wider < Contrast * neck.Width) continue;
             var at = stations[neck.At];
             if (zone.Any(cell => Math.Max(Math.Abs(cell.X - at.X), Math.Abs(cell.Z - at.Z)) <= 1)) continue;
-            faults.Add(new PieceJudgement(WoolNeckContrast, wool.Stamp.ToString(), null,
+            faults.Add(WoolNeckContrast.Fails(wool.Stamp.ToString(),
                 [.. stations.Skip(neck.First).Take(neck.Last - neck.First + 1).Select(place => (place.X, place.Y - 1, place.Z))]));
         }
         return faults;
@@ -80,7 +82,4 @@ public static class NeckCriteria
         }
         return null;
     }
-
-    private static WalkPlace? Seat(Pt point, WalkGround ground) =>
-        ground.Nearest(((int)Math.Floor(point.X), (int)Math.Floor(point.Z)), (int)Math.Floor(point.Y));
 }

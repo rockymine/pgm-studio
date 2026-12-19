@@ -23,7 +23,7 @@ public sealed class WoolRoomCriteriaTests
 
         var faults = WoolRoomCriteria.Judge(record, strip, new WalkGround(strip, new HashSet<WalkPlace>(), new PgmStudio.Geom.CellRect(-1, -1, 32, 12)));
 
-        await Assert.That(faults.Select(fault => (fault.Criterion, fault.Owner))).IsEquivalentTo(
+        await Assert.That(faults.Select(fault => (fault.Criterion, fault.Subject))).IsEquivalentTo(
             [(WoolRoomCriteria.WoolRoomNotWalkedRound, Corner.ToString()), (WoolRoomCriteria.WoolRoomInCorner, Inland.ToString())]);
     }
 
@@ -51,7 +51,7 @@ public sealed class WoolRoomCriteriaTests
 
         var faults = WoolRoomCriteria.Judge(record, places, new WalkGround(places, new HashSet<WalkPlace>(), new PgmStudio.Geom.CellRect(-1, -4, 20, 10)));
 
-        await Assert.That(faults.Where(fault => fault.Criterion == WoolRoomCriteria.WoolDoorMeetsGround).Select(fault => fault.Owner))
+        await Assert.That(faults.Where(fault => fault.Criterion == WoolRoomCriteria.WoolDoorMeetsGround).Select(fault => fault.Subject))
             .IsEquivalentTo([onVoid.ToString()]);
     }
 
@@ -82,7 +82,7 @@ public sealed class WoolRoomCriteriaTests
             onGround, StructureStamper.LinePart);
         var faults = WoolRoomCriteria.Judge(record, places, new WalkGround(places, new HashSet<WalkPlace>(), new PgmStudio.Geom.CellRect(-1, -4, 20, 10)));
 
-        await Assert.That(faults.Where(fault => fault.Criterion == WoolRoomCriteria.WoolDoorMarked).Select(fault => fault.Owner))
+        await Assert.That(faults.Where(fault => fault.Criterion == WoolRoomCriteria.WoolDoorMarked).Select(fault => fault.Subject))
             .IsEquivalentTo([onVoid.ToString()]);
     }
 
@@ -98,7 +98,7 @@ public sealed class WoolRoomCriteriaTests
 
         var faults = WoolRoomCriteria.Judge(record, new HashSet<WalkPlace>(), new WalkGround(new HashSet<WalkPlace>(), new HashSet<WalkPlace>(), new PgmStudio.Geom.CellRect(-7, -1, 18, 7)));
 
-        await Assert.That(faults.Where(fault => fault.Criterion == WoolRoomCriteria.WoolRoomApartFromSpawn).Select(fault => fault.Owner))
+        await Assert.That(faults.Where(fault => fault.Criterion == WoolRoomCriteria.WoolRoomApartFromSpawn).Select(fault => fault.Subject))
             .IsEquivalentTo([beside.ToString()]);
     }
 }

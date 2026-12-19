@@ -23,7 +23,7 @@ public sealed class BuildZoneCriteriaTests
     private static ZoneStatements Zone(HashSet<(int X, int Z)> zone, bool overVoid = true) =>
         new(zone, [(2, 10)], [(31, 10)], overVoid);
 
-    private static List<ZoneJudgement> Failing(VoxelWorld world, ZoneStatements statements) =>
+    private static List<Judgement> Failing(VoxelWorld world, ZoneStatements statements) =>
         [.. BuildZoneCriteria.Judge(world, statements).Judgements.Where(judgement => !judgement.Met)];
 
     [Test]
@@ -38,7 +38,7 @@ public sealed class BuildZoneCriteriaTests
     {
         var failing = Failing(Coasts(), Zone(Box(10, 0, 23, 13)));
         await Assert.That(failing.Select(judgement => judgement.Criterion)).Contains(BuildZoneCriteria.ZoneClosesFront);
-        await Assert.That(failing.Single(judgement => judgement.Criterion == BuildZoneCriteria.ZoneClosesFront).At).IsEqualTo((16, 13));
+        await Assert.That(At(failing.Single(judgement => judgement.Criterion == BuildZoneCriteria.ZoneClosesFront))).IsEqualTo((16, 13));
     }
 
     [Test]
@@ -47,7 +47,7 @@ public sealed class BuildZoneCriteriaTests
         var zone = Box(10, 0, 23, 19);
         zone.UnionWith(Box(0, 0, 3, 3));
         var failing = Failing(Coasts(), Zone(zone));
-        await Assert.That(failing.Select(judgement => (judgement.Criterion, judgement.At)))
+        await Assert.That(failing.Select(judgement => (judgement.Criterion, At(judgement))))
             .IsEquivalentTo(new[] { (BuildZoneCriteria.ZoneOverVoid, (0, 0)) });
     }
 
@@ -107,7 +107,7 @@ public sealed class BuildZoneCriteriaTests
         zone.UnionWith(Box(15, 30, 18, 33));
         var failing = BuildZoneCriteria.Judge(Coasts(), WithSpawns(zone), CoastGround()).Judgements
             .Where(judgement => !judgement.Met && judgement.Criterion == BuildZoneCriteria.ZoneReachable).ToList();
-        await Assert.That(failing.Select(judgement => judgement.At)).IsEquivalentTo(new[] { (15, 30) });
+        await Assert.That(failing.Select(judgement => At(judgement))).IsEquivalentTo(new[] { (15, 30) });
     }
 
     [Test]
@@ -132,7 +132,7 @@ public sealed class BuildZoneCriteriaTests
     {
         var slit = Failing(Coasts(), Zone(Box(12, 0, 23, 19)));
         var whole = Failing(Coasts(), Zone(Box(10, 0, 23, 19)));
-        await Assert.That(slit.Single(judgement => judgement.Criterion == BuildZoneCriteria.NoVoidSlit).At).IsEqualTo((10, 0));
+        await Assert.That(At(slit.Single(judgement => judgement.Criterion == BuildZoneCriteria.NoVoidSlit))).IsEqualTo((10, 0));
         await Assert.That(whole.Select(judgement => judgement.Criterion)).DoesNotContain(BuildZoneCriteria.NoVoidSlit);
     }
 
@@ -147,7 +147,7 @@ public sealed class BuildZoneCriteriaTests
         var pits = BuildZoneCriteria.Judge(world, Zone(zone)).Judgements
             .Where(judgement => judgement.Criterion == BuildZoneCriteria.PitWhollyZoned).ToList();
 
-        await Assert.That(pits.Select(pit => (pit.At, pit.Met))).IsEquivalentTo([((3, 3), false), ((20, 3), true)]);
+        await Assert.That(pits.Select(pit => (At(pit), pit.Met))).IsEquivalentTo([((3, 3), false), ((20, 3), true)]);
     }
 
     [Test]
@@ -163,4 +163,6 @@ public sealed class BuildZoneCriteriaTests
 
         await Assert.That(pits).IsEmpty();
     }
+
+    private static (int X, int Z) At(Judgement judgement) => (judgement.Blocks[0].X, judgement.Blocks[0].Z);
 }

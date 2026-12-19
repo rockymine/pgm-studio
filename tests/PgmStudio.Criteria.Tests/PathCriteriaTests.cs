@@ -24,7 +24,7 @@ public sealed class PathCriteriaTests
 
         var faults = PathCriteria.Judge(record, [level, hillside]);
 
-        await Assert.That(faults.Select(fault => (fault.Criterion, fault.Owner)).Distinct()).IsEquivalentTo(
+        await Assert.That(faults.Select(fault => (fault.Criterion, fault.Subject)).Distinct()).IsEquivalentTo(
             [(PathCriteria.PathLevelAcross, Hillside.ToString()), (PathCriteria.PathWalkedAlong, Level.ToString())]);
     }
 
@@ -41,7 +41,7 @@ public sealed class PathCriteriaTests
 
         var faults = PathCriteria.Judge(record, [door, room]);
 
-        await Assert.That(faults.Where(fault => fault.Criterion == PathCriteria.PathOutsideSpawn).Select(fault => fault.Owner))
+        await Assert.That(faults.Where(fault => fault.Criterion == PathCriteria.PathOutsideSpawn).Select(fault => fault.Subject))
             .IsEquivalentTo([through.ToString()]);
     }
 }

@@ -47,7 +47,7 @@ public sealed class HouseCriteriaTests
 
         var faults = HouseCriteria.Judge(world, record, ground, walked);
 
-        await Assert.That(faults.Select(fault => (fault.Criterion, fault.Owner))).IsEquivalentTo(
+        await Assert.That(faults.Select(fault => (fault.Criterion, fault.Subject))).IsEquivalentTo(
             [(HouseCriteria.HouseEntered, Raised.ToString()), (HouseCriteria.HouseFloorHidden, Raised.ToString())]);
     }
 
@@ -70,7 +70,7 @@ public sealed class HouseCriteriaTests
         var faults = HouseCriteria.Judge(world, record, ground, places)
             .Where(fault => fault.Criterion == HouseCriteria.HouseStoreyAboveGround).ToList();
 
-        await Assert.That(faults.Select(fault => fault.Owner)).IsEquivalentTo([sunk.ToString()]);
+        await Assert.That(faults.Select(fault => fault.Subject)).IsEquivalentTo([sunk.ToString()]);
         await Assert.That(faults[0].Blocks.Count).IsEqualTo(12);
     }
 }

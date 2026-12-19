@@ -12,13 +12,16 @@ namespace PgmStudio.Criteria;
 public static class HouseCriteria
 {
     /// <summary>A house a player can stand in is walked into from a spawn, bridging only where building is granted.</summary>
-    public const string HouseEntered = "houseEntered";
+    public static readonly Criterion HouseEntered = Criterion.Complaint("houseEntered",
+        "A house a player can stand in is walked into from a spawn, bridging only where building is granted.", ThingKinds.House, "distance walked", new Limit(nameof(RoofReach), RoofReach, "blocks"));
 
     /// <summary>No block of a house's floor shows a side to the air.</summary>
-    public const string HouseFloorHidden = "houseFloorHidden";
+    public static readonly Criterion HouseFloorHidden = Criterion.Complaint("houseFloorHidden",
+        "No block of a house's floor shows a side to the air.", ThingKinds.House, null);
 
     /// <summary>Ground rising over the course above a house's lowest floor runs along at most a quarter of its walls.</summary>
-    public const string HouseStoreyAboveGround = "houseStoreyAboveGround";
+    public static readonly Criterion HouseStoreyAboveGround = Criterion.Complaint("houseStoreyAboveGround",
+        "Ground rising over the course above a house's lowest floor runs along at most a quarter of its walls.", ThingKinds.House, null, new Limit(nameof(Banked), Banked, "courses"), new Limit(nameof(BankedShare), BankedShare, "share"));
 
     /// <summary>The most courses the ground beside a house may rise over its lowest floor.</summary>
     public const int Banked = 1;
@@ -30,24 +33,24 @@ public static class HouseCriteria
     public const int RoofReach = 12;
 
     /// <summary>Every house criterion, each a complaint.</summary>
-    public static readonly IReadOnlyList<string> All = [HouseEntered, HouseFloorHidden, HouseStoreyAboveGround];
+    public static readonly IReadOnlyList<Criterion> All = [HouseEntered, HouseFloorHidden, HouseStoreyAboveGround];
 
     /// <summary>Every house at fault in the built world.</summary>
     /// <param name="reached">The places reached from a spawn.</param>
-    public static IReadOnlyList<PieceJudgement> Judge(VoxelWorld world, WorldProvenance record, WalkGround ground,
+    public static IReadOnlyList<Judgement> Judge(VoxelWorld world, WorldProvenance record, WalkGround ground,
         IReadOnlySet<WalkPlace> reached)
     {
-        var faults = new List<PieceJudgement>();
+        var faults = new List<Judgement>();
         foreach (var house in Inside(record, ground).OrderBy(house => house.Key.ToString()))
         {
             var floor = house.Select(place => (place.X, place.Y - 1, place.Z)).ToList();
             if (!house.Any(reached.Contains))
-                faults.Add(new PieceJudgement(HouseEntered, house.Key.ToString(), null, floor));
+                faults.Add(HouseEntered.Fails(house.Key.ToString(), floor));
             var level = floor.Min(block => block.Item2);
             var shown = FloorShown(world, record, house.Key, level);
-            if (shown.Count > 0) faults.Add(new PieceJudgement(HouseFloorHidden, house.Key.ToString(), null, shown));
+            if (shown.Count > 0) faults.Add(HouseFloorHidden.Fails(house.Key.ToString(), shown));
             var banked = house.Key.Kind == ThingKinds.House ? BankedUp(record, house.Key, level) : [];
-            if (banked.Count > 0) faults.Add(new PieceJudgement(HouseStoreyAboveGround, house.Key.ToString(), null, banked));
+            if (banked.Count > 0) faults.Add(HouseStoreyAboveGround.Fails(house.Key.ToString(), banked));
         }
         return faults;
     }
