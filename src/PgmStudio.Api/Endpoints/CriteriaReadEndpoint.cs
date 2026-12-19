@@ -27,13 +27,14 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
     public override async Task HandleAsync(CancellationToken ct)
     {
         if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
-        if (await WorldReads.LoadAsync(map, reader, artifacts, ct) is not { } read)
+        if (await WorldReads.DocumentsAsync(map, reader, artifacts, ct) is not { } documents)
         {
             await Refusals.WriteAsync(HttpContext, 404, "no world to read",
                 [new Finding(PgmStudio.Build.Sketch.SketchRules.NothingStored, "the map has no stored sketch layout")], ct);
             return;
         }
 
+        var read = WorldReads.Build(map, documents);
         var failing = Query<string?>("failing", isRequired: false) is "1" or "true";
         var limit = Query<int?>("limit", isRequired: false) is { } asked ? Math.Max(0, asked) : Listed;
         var record = read.Built.Provenance;
@@ -56,6 +57,7 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
             .Concat(WallCriteria.Judge(record, onFoot))
             .Concat(NeckCriteria.Judge(read.Built.World, record, read.Built.ResolvedIntent, statements.Zone, onFoot))
             .Concat(GroundCriteria.Judge(read.Built.Surface, record))
+            .Concat(StructureCriteria.Judge(read.Built.World, record, PgmStudio.Build.Sketch.SketchLayout.Stated(documents.LayoutJson), read.Built.Surface))
             .Concat(PlacementCriteria.Judge(record))
             .Concat(PieceCriteria.Unreached(record, onFoot, walked))
             .Concat(zones)
