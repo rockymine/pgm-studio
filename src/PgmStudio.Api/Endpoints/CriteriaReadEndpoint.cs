@@ -53,7 +53,10 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
         var reached = OnFoot.Reached(statements.Spawns ?? [], onFoot);
         var walked = reached.Where(place => place.Value == 0).Select(place => place.Key).ToHashSet();
         var pieces = Pieces(PieceCriteria.Judge(read.Built.World, record)
-            .Concat(HouseCriteria.Judge(read.Built.World, record, onFoot, reached.Keys.ToHashSet())));
+            .Concat(HouseCriteria.Judge(read.Built.World, record, onFoot, reached.Keys.ToHashSet()))
+            .Concat(PathCriteria.Judge(record, read.Built.Dressing.Routes))
+            .Concat(WoolRoomCriteria.Judge(record, reached.Keys.ToHashSet()))
+            .Concat(SpawnCriteria.Judge(record, read.Built.ResolvedIntent, onFoot)));
         var reports = Pieces(PieceCriteria.Unreached(record, onFoot, walked));
 
         var (judged, reading) = BuildZoneCriteria.Judge(read.Built.World, statements, onFoot);

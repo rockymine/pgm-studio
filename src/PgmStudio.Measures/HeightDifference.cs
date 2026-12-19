@@ -57,6 +57,39 @@ public static class HeightDifference
         return beside;
     }
 
+    /// <summary>At each station of a line, the ground <paramref name="reach"/> blocks to its left less the ground as far right.</summary>
+    public static IReadOnlyList<int?> Across(WorldProvenance record, IReadOnlyList<(int X, int Z)> line, int reach)
+    {
+        var across = new List<int?>(line.Count);
+        for (var i = 0; i < line.Count; i++)
+        {
+            var (back, ahead) = (line[Math.Max(0, i - Heading)], line[Math.Min(line.Count - 1, i + Heading)]);
+            var (dx, dz) = (ahead.X - back.X, ahead.Z - back.Z);
+            var length = Math.Sqrt(dx * dx + dz * dz);
+            if (length == 0) { across.Add(null); continue; }
+            var left = Side(record, line[i], -dz / length * reach, dx / length * reach);
+            var right = Side(record, line[i], dz / length * reach, -dx / length * reach);
+            across.Add(left is { } high && right is { } low ? high - low : null);
+        }
+        return across;
+    }
+
+    /// <summary>Along a line, each station's top less the one before: the subject's own top, else the ground's.</summary>
+    public static IReadOnlyList<int?> Along(WorldProvenance record, Subject subject, IReadOnlyList<(int X, int Z)> line)
+    {
+        var own = subject.BlocksIn(record);
+        int? Top((int X, int Z) cell) => own.TryGetValue(cell, out var courses) ? courses.Highest + 1 : GroundAt(record, cell.X, cell.Z);
+        var along = new List<int?>(line.Count);
+        for (var i = 0; i < line.Count; i++)
+            along.Add(i > 0 && Top(line[i]) is { } here && Top(line[i - 1]) is { } before ? here - before : null);
+        return along;
+    }
+
+    private const int Heading = 2;
+
+    private static int? Side(WorldProvenance record, (int X, int Z) cell, double dx, double dz) =>
+        GroundAt(record, (int)Math.Floor(cell.X + 0.5 + dx), (int)Math.Floor(cell.Z + 0.5 + dz));
+
     /// <summary>The first air course over the highest ground course of a column under <paramref name="below"/>, or null.</summary>
     public static int? GroundAt(WorldProvenance record, int x, int z, int below = int.MaxValue) =>
         Highest(record.StackAt(x, z), below, claim => claim.OfTheGround) is >= 0 and var top ? top + 1 : null;
