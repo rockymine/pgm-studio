@@ -104,7 +104,7 @@ public static class DebugMosaic
         return drawing.Svg[..at] + placed + drawing.Svg[(at + own.Length)..];
     }
 
-    /// <summary>The caption broken into lines of at most <paramref name="maxChars"/> characters, at spaces where it can and inside a word where it must.</summary>
+    /// <summary>The caption broken into lines of at most <paramref name="maxChars"/> characters, splitting inside a word only when it must.</summary>
     public static List<string> WrapCaption(string caption, int maxChars)
     {
         var lines = new List<string>();
