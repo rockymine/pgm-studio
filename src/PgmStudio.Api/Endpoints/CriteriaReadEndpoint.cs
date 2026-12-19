@@ -65,7 +65,7 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
             .Concat(NeckCriteria.Judge(read.Built.World, record, read.Built.ResolvedIntent, statements.Zone, onFoot))
             .Concat(GroundCriteria.Judge(read.Built.Surface, record))
             .Concat(SpacingCriteria.Judge(read.Built.World, record, read.Built.ResolvedIntent, onFoot, read.Built.Dressing.Routes))
-            .Concat(AlignmentCriteria.Judge(record, read.Built.ResolvedIntent, onFoot))
+            .Concat(AlignmentCriteria.Judge(record, read.Built.ResolvedIntent))
             .Concat(GoalSightCriteria.Judge(read.Built.World, record, read.Built.ResolvedIntent, onFoot)));
         var reports = Pieces(PieceCriteria.Unreached(record, onFoot, walked));
 

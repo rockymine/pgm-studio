@@ -90,8 +90,7 @@ public static class WoolRoomCriteria
         return false;
     }
 
-    /// <summary>Each floor place of a room under its roof beside a column open from its height, with that column.</summary>
-    internal static IEnumerable<(WalkPlace Door, (int X, int Z) Out)> Doors(WorldProvenance record, WalkGround ground, StampId room,
+    private static IEnumerable<(WalkPlace Door, (int X, int Z) Out)> Doors(WorldProvenance record, WalkGround ground, StampId room,
         IReadOnlyDictionary<(int X, int Z), CourseSet> blocks)
     {
         var floors = blocks.Keys.Where(ground.Stacks.ContainsKey).SelectMany(cell => ground.Stacks[cell])
