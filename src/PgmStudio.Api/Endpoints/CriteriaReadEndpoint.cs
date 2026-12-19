@@ -56,6 +56,7 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
             .Concat(HouseCriteria.Judge(read.Built.World, record, onFoot, reached.Keys.ToHashSet()))
             .Concat(ObserverCriteria.Judge(record))
             .Concat(EnclosureCriteria.Judge(record))
+            .Concat(ChestCriteria.Judge(read.Built.World))
             .Concat(SymmetryCriteria.Judge(read.Built.World, record, read.LaidTo))
             .Concat(PathCriteria.Judge(record, read.Built.Dressing.Routes))
             .Concat(WoolRoomCriteria.Judge(record, reached.Keys.ToHashSet(), onFoot))
