@@ -12,7 +12,8 @@ namespace PgmStudio.Criteria;
 /// <param name="Owner">The thing owning most of its blocks, as kind:unit#image.</param>
 /// <param name="Step">The build step that laid most of its blocks, or null.</param>
 /// <param name="Blocks">Every block of the piece.</param>
-public sealed record PieceJudgement(string Criterion, string Owner, string? Step, IReadOnlyList<(int X, int Y, int Z)> Blocks);
+/// <param name="Says">What was measured, in words, or null.</param>
+public sealed record PieceJudgement(string Criterion, string Owner, string? Step, IReadOnlyList<(int X, int Y, int Z)> Blocks, string? Says = null);
 
 /// <summary>The criteria that every piece of ground and every schematic stands tied by faces to the world's floor.</summary>
 public static class PieceCriteria

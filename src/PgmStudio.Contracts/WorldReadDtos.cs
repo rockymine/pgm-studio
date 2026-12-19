@@ -370,7 +370,8 @@ public sealed record CriteriaReadDto(IReadOnlyList<ThingVerdictDto> Things, IRea
 /// <param name="Count">How many blocks it holds.</param>
 /// <param name="Min">Its lowest corner, as x, y, z.</param>
 /// <param name="Max">Its highest corner, as x, y, z.</param>
-public sealed record PieceVerdictDto(string Criterion, string Owner, string? Step, int Count, int[] Min, int[] Max);
+/// <param name="Says">What was measured, in words, or null.</param>
+public sealed record PieceVerdictDto(string Criterion, string Owner, string? Step, int Count, int[] Min, int[] Max, string? Says = null);
 
 /// <summary>One build zone criterion judged at one place.</summary>
 /// <param name="Criterion">The criterion's name.</param>

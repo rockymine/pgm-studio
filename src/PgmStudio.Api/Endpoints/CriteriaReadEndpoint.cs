@@ -57,7 +57,9 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
             .Concat(PathCriteria.Judge(record, read.Built.Dressing.Routes))
             .Concat(WoolRoomCriteria.Judge(record, reached.Keys.ToHashSet()))
             .Concat(SpawnCriteria.Judge(record, read.Built.ResolvedIntent, onFoot))
-            .Concat(GroundCriteria.Judge(read.Built.Surface, record)));
+            .Concat(GroundCriteria.Judge(read.Built.Surface, record))
+            .Concat(SpacingCriteria.Judge(read.Built.World, record, read.Built.ResolvedIntent, onFoot))
+            .Concat(AlignmentCriteria.Judge(record, read.Built.ResolvedIntent)));
         var reports = Pieces(PieceCriteria.Unreached(record, onFoot, walked));
 
         var (judged, reading) = BuildZoneCriteria.Judge(read.Built.World, statements, onFoot);
@@ -82,7 +84,7 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
     [
         .. judged.Select(piece => new PieceVerdictDto(piece.Criterion, piece.Owner, piece.Step, piece.Blocks.Count,
             [piece.Blocks.Min(block => block.X), piece.Blocks.Min(block => block.Y), piece.Blocks.Min(block => block.Z)],
-            [piece.Blocks.Max(block => block.X), piece.Blocks.Max(block => block.Y), piece.Blocks.Max(block => block.Z)])),
+            [piece.Blocks.Max(block => block.X), piece.Blocks.Max(block => block.Y), piece.Blocks.Max(block => block.Z)], piece.Says)),
     ];
 
     private static string Text(IReadOnlyList<ThingVerdictDto> things, IReadOnlyList<BlockVerdictDto> blocks,
@@ -108,7 +110,8 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
         }
         lines.Add($"{pieces.Count} pieces at fault");
         lines.AddRange(pieces.Select(piece => $"  {piece.Criterion} FAILS {piece.Owner}, {piece.Count} blocks "
-            + $"{string.Join(',', piece.Min)}..{string.Join(',', piece.Max)}" + (piece.Step is { } step ? $", laid by {step}" : "")));
+            + $"{string.Join(',', piece.Min)}..{string.Join(',', piece.Max)}" + (piece.Step is { } step ? $", laid by {step}" : "")
+            + (piece.Says is { } says ? $": {says}" : "")));
         lines.Add($"{reports.Count} tops no spawn walks onto, reported for the author to judge");
         lines.AddRange(reports.Select(top => $"  {top.Criterion} {top.Owner}, {top.Count} blocks "
             + $"{string.Join(',', top.Min)}..{string.Join(',', top.Max)}"));
