@@ -374,7 +374,7 @@ public static class ShapeEmitter
 
         // mirror along the mouth: across the vertical centre for a top/bottom mouth, the horizontal one for a side
         // mouth
-        return compound.Turned(MouthEdge(family) is Side.West or Side.East ? BoxTurn.FlipZ : BoxTurn.FlipX, W, H);
+        return compound.Turned(MouthEdge(family) is Side.West or Side.East ? Turn.FlipZ : Turn.FlipX, W, H);
     }
 
     /// <summary>Normalize an emission so its mouth lands on the TOP edge: maps every rect, the room, the
@@ -389,10 +389,10 @@ public static class ShapeEmitter
         // the right a transpose and a flip.
         var turn = MouthEdge(family) switch
         {
-            Side.North => BoxTurn.None,
-            Side.South => BoxTurn.FlipZ,
-            Side.West => BoxTurn.Transpose,
-            _ => BoxTurn.Anticlockwise,
+            Side.North => Turn.None,
+            Side.South => Turn.FlipZ,
+            Side.West => Turn.Transpose,
+            _ => Turn.Anticlockwise,
         };
         var (w, h) = turn.Extent(boxW, boxH);
         return (s.Turned(turn, boxW, boxH), w, h);

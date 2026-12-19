@@ -26,9 +26,8 @@ public sealed record Compound(
     public Compound WithoutRoom() =>
         new([.. Pieces.Where(piece => piece.Part != CompoundParts.Room)], Vacancies);
 
-    /// <summary>The compound laid back onto its <paramref name="width"/> × <paramref name="height"/> box by
-    /// <paramref name="turn"/>: every piece, vacancy and vacancy mouth, and the marker, with it.</summary>
-    public Compound Turned(BoxTurn turn, int width, int height) => turn == BoxTurn.None ? this : new(
+    /// <summary>The compound, its pieces, vacancies, mouths and marker, turned onto its own box.</summary>
+    public Compound Turned(Turn turn, int width, int height) => turn == Turn.None ? this : new(
         [.. Pieces.Select(piece => piece with { Rect = turn.Rect(piece.Rect, width, height) })],
         [.. Vacancies.Select(vacancy => vacancy with
         {

@@ -70,7 +70,7 @@ public sealed class CompoundTests
     public async Task A_turn_keeps_the_marker_inside_the_room()
     {
         var emit = ShapeEmitter.Emit(CompoundForm.L, 15, 18, 3);
-        foreach (var turn in Enum.GetValues<BoxTurn>())
+        foreach (var turn in Enum.GetValues<Turn>())
         {
             var (width, height) = turn.Extent(15, 18);
             var turned = emit.Turned(turn, 15, 18);

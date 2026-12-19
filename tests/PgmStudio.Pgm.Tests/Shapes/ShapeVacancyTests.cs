@@ -13,7 +13,7 @@ public sealed class ShapeVacancyTests
     {
         // A bay along the top of a 7 × 4 box, open upward.
         var compound = new Compound([], [new ShapeVacancy("bay", new CellRect(2, 0, 3, 1), Side.North, [])]);
-        foreach (var turn in Enum.GetValues<BoxTurn>())
+        foreach (var turn in Enum.GetValues<Turn>())
         {
             var (width, height) = turn.Extent(7, 4);
             var bay = compound.Turned(turn, 7, 4).Vacancies.Single();

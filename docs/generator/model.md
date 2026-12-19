@@ -514,7 +514,7 @@ fill should not have to know which kind refused it.
 
 **Everything is emitted in one canonical orientation and turned afterwards.** A compound ending in a room is built
 mouth-up and one without a room spine-up, always, so the per-form geometry is written once rather than four
-times. Placing it on the edge a box actually docks is a separate transform — one `BoxTurn`, which a
+times. Placing it on the edge a box actually docks is a separate transform — one `Turn`, which a
 `Compound` takes through `Turned` — where the top edge is the identity,
 the bottom a vertical mirror, and left or right a quarter turn that transposes the box. The piece
 rectangles, the marker, and the mouths of every published vacancy all

@@ -25,11 +25,8 @@ public static class Symmetry
         _ => null,
     };
 
-    /// <summary>Whether the <paramref name="k"/>-th orbit image under <paramref name="mode"/> is a reflection of
-    /// the authored unit rather than a rotation of it. A reflection swaps left and right, so anything laid out
-    /// from one hand has to be laid out from the other hand on this image to land on its mirror; a rotation
-    /// keeps both hands. Image 0 is the unit itself and never reflected.</summary>
-    public static bool Reflects(string? mode, int k) => k % 2 != 0 && Normal(mode) is not null;
+    /// <summary>Whether the <paramref name="k"/>-th orbit image under <paramref name="mode"/> swaps left and right hands.</summary>
+    public static bool Reflects(string? mode, int k) => ImageTurn(mode, k).Reflects();
 
     /// <summary>The concrete axes that make up a mode's orbit (the C# twin of JS <c>orbitAxes</c>), one per
     /// image beyond the base (length = <see cref="Order"/> − 1): <c>rot_90</c> fans out to
@@ -60,40 +57,35 @@ public static class Symmetry
         return (px - nx * d, pz - nz * d);
     }
 
-    /// <summary>Rotate a point CCW about (ox,oz); exact for 90° multiples.</summary>
-    public static (double X, double Z) RotatePoint(double px, double pz, int degrees, double ox, double oz)
-    {
-        double dx = px - ox, dz = pz - oz;
-        (double rx, double rz) = (((degrees % 360) + 360) % 360) switch
-        {
-            90 => (-dz, dx),
-            180 => (-dx, -dz),
-            270 => (dz, -dx),
-            _ => (dx, dz),
-        };
-        return (ox + rx, oz + rz);
-    }
+    /// <summary>Rotate a point CCW about (ox,oz) by a multiple of 90°.</summary>
+    public static (double X, double Z) RotatePoint(double px, double pz, int degrees, double ox, double oz) =>
+        degrees % 90 != 0 ? (px, pz) : Turns.Quarters(degrees / 90).About(px, pz, ox, oz);
 
-    /// <summary>Transform a point by a single <b>concrete axis</b> about (cx,cz): the four mirrors and the
-    /// three rotations (incl. <c>rot_270</c>, the third image of a <c>rot_90</c> orbit). This is the C#
-    /// twin of JS <c>applySymmetry</c>; unknown axis ⇒ identity.</summary>
-    public static (double X, double Z) Apply(double x, double z, string axis, double cx, double cz) => axis switch
+    /// <summary>The turn a concrete axis makes: a mirror, a quarter or a half turn; unknown is none.</summary>
+    internal static Turn TurnOf(string? axis) => axis switch
     {
-        "rot_90"  => RotatePoint(x, z, 90, cx, cz),
-        "rot_180" => RotatePoint(x, z, 180, cx, cz),
-        "rot_270" => RotatePoint(x, z, 270, cx, cz),
-        _ => Normal(axis) is { } n ? ReflectPoint(x, z, n.Nx, n.Nz, cx, cz) : (x, z),
+        "mirror_x" => Turn.FlipX,
+        "mirror_z" => Turn.FlipZ,
+        "mirror_d1" => Turn.Transpose,
+        "mirror_d2" => Turn.AntiTranspose,
+        "rot_90" => Turn.Clockwise,
+        "rot_180" => Turn.HalfTurn,
+        "rot_270" => Turn.Anticlockwise,
+        _ => Turn.None,
     };
+
+    /// <summary>The turn that carries the authored unit onto its <paramref name="k"/>-th orbit image.</summary>
+    internal static Turn ImageTurn(string? mode, int k) =>
+        k % Order(mode) == 0 ? Turn.None : mode == "rot_90" ? Turns.Quarters(k) : TurnOf(mode);
+
+    /// <summary>A point turned by one concrete axis about (cx,cz); an unknown axis leaves it.</summary>
+    public static (double X, double Z) Apply(double x, double z, string axis, double cx, double cz) =>
+        TurnOf(axis).About(x, z, cx, cz);
 
     /// <summary>The <c>k</c>-th orbit image of a point under a named symmetry mode about (cx,cz). Image 0, and
     /// every multiple of the mode's order, is the point itself.</summary>
     public static (double X, double Z) Point(double x, double z, string? mode, double cx, double cz, int k) =>
-        k % Order(mode) == 0 ? (x, z) : mode switch
-    {
-        "rot_90" => RotatePoint(x, z, 90 * k, cx, cz),
-        "rot_180" => RotatePoint(x, z, 180, cx, cz),
-        _ => Normal(mode) is { } n ? ReflectPoint(x, z, n.Nx, n.Nz, cx, cz) : (x, z),
-    };
+        ImageTurn(mode, k).About(x, z, cx, cz);
 
     /// <summary>The member of a point's orbit that stands for all of it: of the point and its images, the one
     /// with the least z and, of those, the least x, to a millionth of a block. Every image of a point answers

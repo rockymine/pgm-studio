@@ -129,7 +129,7 @@ public static class HubBoxEmitter
             rejection = new FillRejection.FormDoesNotFit(detail ?? $"{form} does not fit {boxW}x{boxH} at lane width {laneWidth}.");
             return null;
         }
-        return flipV ? compound.Turned(BoxTurn.FlipZ, boxW, boxH) : compound;   // feet toward the box top
+        return flipV ? compound.Turned(Turn.FlipZ, boxW, boxH) : compound;
     }
 
     // build the compound of `form` sized to fill the boxW×boxH box at `laneWidth`; null when the box is too small for it

@@ -6,7 +6,7 @@ namespace PgmStudio.Geom;
 public enum Side { North, South, West, East }
 
 /// <summary>What a <see cref="Side"/> is: its outward step, the axis a wall on it runs along, its opposite, and
-/// where a <see cref="BoxTurn"/> carries it.</summary>
+/// where a <see cref="Turn"/> carries it.</summary>
 public static class Sides
 {
     /// <summary>The four sides in the reading order an author meets them, which breaks a tie nothing else
@@ -91,7 +91,7 @@ public static class Sides
         side.AlongRunsRight(reflected) ? fromLeft : lo + hi - (fromLeft + width - 1);
 
     /// <summary>The side this one becomes under <paramref name="turn"/>.</summary>
-    public static Side Turned(this Side side, BoxTurn turn)
+    public static Side Turned(this Side side, Turn turn)
     {
         var (x, z) = side.Outward();
         var (dx, dz) = turn.Direction(x, z);
@@ -100,11 +100,11 @@ public static class Sides
 
     /// <summary>The turn that lays a shape's north side onto <paramref name="side"/>: the identity, a flip, or a
     /// quarter turn.</summary>
-    public static BoxTurn NorthOnto(this Side side) => side switch
+    public static Turn NorthOnto(this Side side) => side switch
     {
-        Side.North => BoxTurn.None,
-        Side.South => BoxTurn.FlipZ,
-        Side.East => BoxTurn.Clockwise,
-        _ => BoxTurn.Anticlockwise,
+        Side.North => Turn.None,
+        Side.South => Turn.FlipZ,
+        Side.East => Turn.Clockwise,
+        _ => Turn.Anticlockwise,
     };
 }

@@ -82,19 +82,6 @@ Boulder.Laid(double,uint,(doubleX,doubleZ))	out	A boulder of Body(double, uint, 
 Boulder.Smoothness	out	How many times each triangle of the icosahedron is split.	
 Boulder.SteepestLie	out	The steepest ground a body is laid on, in degrees.	
 BoulderPart	out	One body of a Boulder: Size blocks across, stretched per axis by Stretch (width, height, length; one on every axis where null), as lumpy as Lumps says, and set Offset blocks from the rock's anchor.	
-BoxTurn	A6	A way of laying a box-local shape back onto its own box: left as it is, flipped side to side or top to bottom, transposed, or given a quarter turn either way.	
-BoxTurn.Anticlockwise	A6	A quarter turn taking the top edge to the left: (x, z) → (z, W − x).	
-BoxTurn.Clockwise	A6	A quarter turn taking the top edge to the right: (x, z) → (H − z, x).	
-BoxTurn.FlipX	A6	Left and right swapped: (x, z) → (W − x, z).	
-BoxTurn.FlipZ	A6	Top and bottom swapped: (x, z) → (x, H − z).	
-BoxTurn.None	A6	The shape as it is.	
-BoxTurn.Transpose	A6	Mirrored across the top-left diagonal: (x, z) → (z, x).	
-BoxTurns	A6	What a BoxTurn does to a point, a rectangle of cells, a direction and the box itself, for a box width × height before the turn.	
-BoxTurns.Direction(BoxTurn,int,int)	A6	A direction after the turn — the turn's linear part, which a box's size does not enter.	
-BoxTurns.Extent(BoxTurn,int,int)	A6	The box's extent after the turn.	
-BoxTurns.Point(BoxTurn,double,double,int,int)	A6	A box-local position after the turn.	
-BoxTurns.Rect(BoxTurn,CellRect,int,int)	A6	A rectangle of cells after the turn: its two corners turned and re-bounded.	
-BoxTurns.Transposes(BoxTurn)	A6	Whether the turn swaps the box's width and height.	
 CarveBrush	out	What a Tunnel's passage is cut with.	
 CarveBrush.Boulder	out	Boulders of air, one every block along the run, each the passage's width with its bottom on the floor (Algorithms.Boulder), so the walls and the roof are lumpy.	
 CarveBrush.Tube	out	A smooth tube round an axis over the floor.	
@@ -720,7 +707,7 @@ Side.East	A5		geom-manifest
 Side.North	A5		geom-manifest
 Side.South	A5		geom-manifest
 Side.West	A5		geom-manifest
-Sides	A5	What a Side is: its outward step, the axis a wall on it runs along, its opposite, and where a BoxTurn carries it.	
+Sides	A5	What a Side is: its outward step, the axis a wall on it runs along, its opposite, and where a Turn carries it.	
 Sides.All	A5	The four sides in the reading order an author meets them, which breaks a tie nothing else settles.	
 Sides.AlongRunsRight(Side,bool)	A5	Whether a step up the along axis of a wall on this side runs toward the right hand of someone inside looking out through it.	
 Sides.AlongX(Side)	A5	Whether a wall on this side runs along x, so the line it stands on is a z.	
@@ -733,7 +720,7 @@ Sides.OfStep(int,int)	A5	The side a step points along, or null for a step that i
 Sides.Opposite(Side)	A5	The side across the shape from this one.	
 Sides.Outward(Side)	A5	The step from a column on this side of a shape to the column outside it.	
 Sides.Positive(Side)	A5	Whether the side is the high end of its axis: the wall standing on a shape's max line.	
-Sides.Turned(Side,BoxTurn)	A5	The side this one becomes under turn.	
+Sides.Turned(Side,Turn)	A5	The side this one becomes under turn.	
 SingleBlocks	out	Single blocks evened: a column standing a block or more above three of its neighbours is cut to the highest of the three lower ones, and one a block or more below three of them is filled to the lowest of the three higher ones.	
 SingleBlocks.Even(IReadOnlyDictionary<(intX,intZ),int>,Func<(intX,intZ),bool>)	out	The columns of tops that are evened, each with the top it is given.	
 SingleBlocks.Passes	out	How many times the board is evened: a column evened can leave a neighbour standing out, and the second pass takes it.	
@@ -847,6 +834,26 @@ Triangulation	O10	Ear-clipping triangulation of a simple polygon ring (no holes)
 Triangulation.EarClip(IReadOnlyList<double[]>)	O10	Triangulate poly (an open ring of [x,z] vertices, ≥3) into triangles given as index triples into poly.	
 Triangulation.Interpolate(IReadOnlyList<double[]>,IReadOnlyList<double>,IReadOnlyList<(intA,intB,intC)>,double,double)	O10	Interpolate a height at (px,pz) over the TIN: barycentric blend in the containing triangle, falling back to the nearest vertex's height for points just outside (e.g.	
 Triangulation.Raster(IReadOnlyList<double[]>,IReadOnlyList<double>,IReadOnlyList<(intA,intB,intC)>,int,int)	O10	Interpolate at every cell of a width by depth grid, the cell at (x, z) read at that point, row-major with x along a row.	
+Turn	A6	One of the eight ways a square lands on itself: left as it is, a flip, a diagonal mirror, or a quarter or half turn.	
+Turn.AntiTranspose	A6	Mirrored across the top-right diagonal: (x, z) → (H − z, W − x).	
+Turn.Anticlockwise	A6	A quarter turn taking the top edge to the left: (x, z) → (z, W − x).	
+Turn.Clockwise	A6	A quarter turn taking the top edge to the right: (x, z) → (H − z, x).	
+Turn.FlipX	A6	Left and right swapped: (x, z) → (W − x, z).	
+Turn.FlipZ	A6	Top and bottom swapped: (x, z) → (x, H − z).	
+Turn.HalfTurn	A6	A half turn: (x, z) → (W − x, H − z).	
+Turn.None	A6	The shape as it is.	
+Turn.Transpose	A6	Mirrored across the top-left diagonal: (x, z) → (z, x).	
+Turns	A6	What a Turn does to a direction, a point about a centre, a box and a rectangle in it.	
+Turns.About(Turn,double,double,double,double)	A6	A point after the turn about the centre (cx, cz).	
+Turns.Direction(Turn,int,int)	A6	A direction after the turn.	
+Turns.Extent(Turn,int,int)	A6	The box's extent after the turn.	
+Turns.Inverse(Turn)	A6	The turn that undoes this one.	
+Turns.Linear(Turn,double,double)	A6	An offset after the turn, which no box or centre enters.	
+Turns.Point(Turn,double,double,int,int)	A6	A box-local position after the turn, in the turned box.	
+Turns.Quarters(int)	A6	The turn of quarters quarter turns clockwise.	
+Turns.Rect(Turn,CellRect,int,int)	A6	A rectangle of cells after the turn: its two corners turned and re-bounded.	
+Turns.Reflects(Turn)	A6	Whether the turn swaps left and right hands.	
+Turns.Transposes(Turn)	A6	Whether the turn swaps the two axes.	
 Underside	out	Where the rock of a floating layer ends under each of its columns: the column's top less a depth that grows with the straight distance from the footprint's edge, except beside a sheer side, where the depth starts at SheerEdge and grows at SheerTaper.	
 Underside.Clear	out	Blocks of air an underside may leave over the ground below before it rests on that ground instead.	
 Underside.Floors(IReadOnlyDictionary<(intX,intZ),int>,IReadOnlySet<(intX,intZ)>,UndersideSpec,string?,double,double)	out	The lowest block course each column of tops may stand on, never above the course under its top and never below course 1.	
