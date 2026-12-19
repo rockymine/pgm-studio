@@ -24,6 +24,20 @@ public static class GeometryLayer
     public static readonly CheckRule Coordinate = new("geom-coordinate",
         "Arithmetic and comparisons on coordinates happen in Geom; a caller passes coordinates to Geom whole.");
 
+    public static readonly CheckRule Manifest = new("geom-manifest",
+        "Every public member of Geom has a line in tools/geom-api.tsv naming its home in the kernel and its purpose.");
+    public static readonly CheckRule Twin = new("geom-twin",
+        "Two public members of Geom with one name take different values once each value is read in its one form.");
+    public static readonly CheckRule BodyTwin = new("geom-body-twin",
+        "Two members of Geom never hold the same body under other names.");
+    public static readonly CheckRule Direction = new("geom-direction",
+        "A kernel atom names no operation and no domain type, and an operation names no domain type.");
+    public static readonly CheckRule Word = new("geom-word",
+        "A kernel atom or an operation takes no string, since a word of the game is not geometry.");
+
+    /// <summary>The rules that hold Geom itself to its kernel, read against tools/geom-api.tsv.</summary>
+    public static readonly IReadOnlyList<CheckRule> KernelRules = [Manifest, Twin, BodyTwin, Direction, Word];
+
     /// <summary>Every geometry rule, in the order a report lists them.</summary>
     public static readonly IReadOnlyList<CheckRule> Rules =
         [Trigonometry, CellCentre, Grouping, Lookalike, Symmetry, Inside, Distance, Neighbourhood, Turn, Coordinate];

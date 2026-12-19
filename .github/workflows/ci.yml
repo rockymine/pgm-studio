@@ -70,6 +70,9 @@ jobs:
       - name: Geometry is asked of Geom
         run: dotnet run tools/code-check.cs --geometry --gate --baseline tools/geometry-baseline.tsv
 
+      - name: Geom keeps to its kernel
+        run: dotnet run tools/code-check.cs --kernel --gate
+
   database-and-browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
