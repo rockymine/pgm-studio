@@ -1,0 +1,46 @@
+namespace PgmStudio.Vocabulary;
+
+/// <summary>The rules that keep every geometric answer in <c>PgmStudio.Geom</c>, and the folders they leave alone.</summary>
+public static class GeometryLayer
+{
+    public static readonly CheckRule Trigonometry = new("geom-trig",
+        "Sine, cosine, arc tangent, square root and pi are asked of Geom.");
+    public static readonly CheckRule CellCentre = new("geom-cell-centre",
+        "A point becomes a cell through Geom, never by rounding half a block.");
+    public static readonly CheckRule Grouping = new("geom-grouping",
+        "Touching cells and shapes are grouped by Geom, never by a union-find written in place.");
+    public static readonly CheckRule Lookalike = new("geom-lookalike",
+        "A method takes and returns Geom's types only where Geom has no method of the same signature.");
+    public static readonly CheckRule Symmetry = new("geom-symmetry",
+        "The making of a map asks the fold for images, never the symmetry leaf.");
+    public static readonly CheckRule Inside = new("geom-inside",
+        "Whether a point lies in a rectangle is asked of the rectangle.");
+    public static readonly CheckRule Distance = new("geom-distance",
+        "A distance is asked of Geom, never summed from squares in place.");
+    public static readonly CheckRule Neighbourhood = new("geom-neighbourhood",
+        "The cells round a cell are asked of Geom, never walked with offset loops.");
+    public static readonly CheckRule Turn = new("geom-turn",
+        "A direction is turned or reflected by Geom, never by swapping or negating its parts.");
+    public static readonly CheckRule Coordinate = new("geom-coordinate",
+        "Arithmetic and comparisons on coordinates happen in Geom; a caller passes coordinates to Geom whole.");
+
+    /// <summary>Every geometry rule, in the order a report lists them.</summary>
+    public static readonly IReadOnlyList<CheckRule> Rules =
+        [Trigonometry, CellCentre, Grouping, Lookalike, Symmetry, Inside, Distance, Neighbourhood, Turn, Coordinate];
+
+    /// <summary>The rules CI fails a pull request on; the rest report.</summary>
+    public static readonly IReadOnlySet<string> Gated = new HashSet<string>
+        { Trigonometry.Id, CellCentre.Id, Grouping.Id, Lookalike.Id, Symmetry.Id };
+
+    /// <summary>Repository paths the rules leave alone: Geom, its browser twin, frozen migrations and Minecraft's block facts.</summary>
+    public static readonly IReadOnlyList<string> Exempt =
+    [
+        "src/PgmStudio.Geom/",
+        "src/PgmStudio.Client/wwwroot/js/studio/geometry/",
+        "src/PgmStudio.Migrations/",
+        "src/PgmStudio.Minecraft/Palette/BlockGeometry.cs",
+    ];
+
+    /// <summary>Paths outside Geom that may still call the symmetry leaf: the screens that draw ghost images.</summary>
+    public static readonly IReadOnlyList<string> SymmetryCallers = ["src/PgmStudio.Client/"];
+}

@@ -65,7 +65,10 @@ jobs:
       - name: Changed comments keep the comment rules
         env:
           BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
-        run: dotnet run tools/text-check.cs --gate --code --changed "$BASE" src
+        run: dotnet run tools/code-check.cs --gate --code --changed "$BASE" src
+
+      - name: Geometry is asked of Geom
+        run: dotnet run tools/code-check.cs --geometry --gate --baseline tools/geometry-baseline.tsv
 
   database-and-browser:
     runs-on: ubuntu-24.04

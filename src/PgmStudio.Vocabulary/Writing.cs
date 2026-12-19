@@ -5,10 +5,10 @@ namespace PgmStudio.Vocabulary;
 /// <summary>One writing rule: a stable id and the sentence a report prints beside every text that breaks it.</summary>
 /// <param name="Id">The rule's word, as a report and a suppression name it.</param>
 /// <param name="Says">What the rule asks for, in one sentence.</param>
-public sealed record WritingRule(string Id, string Says);
+public sealed record CheckRule(string Id, string Says);
 
-/// <summary>One place a text breaks a <see cref="WritingRule"/>, with the words that break it.</summary>
-public sealed record WritingFault(WritingRule Rule, string Excerpt)
+/// <summary>One place a text breaks a <see cref="CheckRule"/>, with the words that break it.</summary>
+public sealed record CheckFault(CheckRule Rule, string Excerpt)
 {
     public override string ToString() => $"{Rule.Id}: {Excerpt}";
 }
@@ -164,31 +164,31 @@ public static class TextSurfaces
 /// </summary>
 public static class Writing
 {
-    public static readonly WritingRule Length = new("length", "A text stays within its surface's word budget.");
-    public static readonly WritingRule SentenceCount = new("sentences", "A text stays within its surface's sentence budget.");
-    public static readonly WritingRule Mark = new("mark", "A text uses plain words in place of dashes, arrows and other marks its surface forbids.");
-    public static readonly WritingRule Hedge = new("hedge", "A text states the number where it would say usually, typically or enough.");
-    public static readonly WritingRule Contrast = new("contrast", "A text says what a thing is and does, and leaves out what it is not.");
-    public static readonly WritingRule History = new("history", "A text describes what is there now, and git keeps what changed.");
-    public static readonly WritingRule RetiredWord = new("retired-word", "A text uses the glossary's term for a word the glossary has retired.");
-    public static readonly WritingRule CodeName = new("code-name", "A text names no code, rule id, endpoint or file.");
-    public static readonly WritingRule MapName = new("map-name", "A text in the studio names no existing map or built board.");
-    public static readonly WritingRule Reason = new("reason", "A comment states what the code does and leaves the reason to the code itself.");
-    public static readonly WritingRule Likeness = new("likeness", "A comment describes its own code and compares it with no other type.");
-    public static readonly WritingRule TaskId = new("task-id", "A comment cites no task from the board; a rule id is allowed.");
-    public static readonly WritingRule Foreign = new("foreign", "A line comment names the outside rule the code follows, such as PGM, Minecraft or a library.");
-    public static readonly WritingRule PrivateDoc = new("private-doc", "A docstring states a public contract; a private member says it with its name and type.");
-    public static readonly WritingRule Paragraphs = new("paragraphs", "A docstring is one summary, with no para and no remarks.");
-    public static readonly WritingRule LongerThanCode = new("longer-than-code", "A member's docstring has no more lines than the code it describes.");
-    public static readonly WritingRule Repeated = new("repeated", "A comment repeats no ten words that a comment in another file holds.");
+    public static readonly CheckRule Length = new("length", "A text stays within its surface's word budget.");
+    public static readonly CheckRule SentenceCount = new("sentences", "A text stays within its surface's sentence budget.");
+    public static readonly CheckRule Mark = new("mark", "A text uses plain words in place of dashes, arrows and other marks its surface forbids.");
+    public static readonly CheckRule Hedge = new("hedge", "A text states the number where it would say usually, typically or enough.");
+    public static readonly CheckRule Contrast = new("contrast", "A text says what a thing is and does, and leaves out what it is not.");
+    public static readonly CheckRule History = new("history", "A text describes what is there now, and git keeps what changed.");
+    public static readonly CheckRule RetiredWord = new("retired-word", "A text uses the glossary's term for a word the glossary has retired.");
+    public static readonly CheckRule CodeName = new("code-name", "A text names no code, rule id, endpoint or file.");
+    public static readonly CheckRule MapName = new("map-name", "A text in the studio names no existing map or built board.");
+    public static readonly CheckRule Reason = new("reason", "A comment states what the code does and leaves the reason to the code itself.");
+    public static readonly CheckRule Likeness = new("likeness", "A comment describes its own code and compares it with no other type.");
+    public static readonly CheckRule TaskId = new("task-id", "A comment cites no task from the board; a rule id is allowed.");
+    public static readonly CheckRule Foreign = new("foreign", "A line comment names the outside rule the code follows, such as PGM, Minecraft or a library.");
+    public static readonly CheckRule PrivateDoc = new("private-doc", "A docstring states a public contract; a private member says it with its name and type.");
+    public static readonly CheckRule Paragraphs = new("paragraphs", "A docstring is one summary, with no para and no remarks.");
+    public static readonly CheckRule LongerThanCode = new("longer-than-code", "A member's docstring has no more lines than the code it describes.");
+    public static readonly CheckRule Repeated = new("repeated", "A comment repeats no ten words that a comment in another file holds.");
 
     /// <summary>Every rule, for a report that lists them.</summary>
-    public static IReadOnlyList<WritingRule> Rules { get; } =
+    public static IReadOnlyList<CheckRule> Rules { get; } =
         [Length, SentenceCount, Mark, Hedge, Contrast, History, RetiredWord, CodeName, MapName,
          Reason, Likeness, TaskId, Foreign, PrivateDoc, Paragraphs, LongerThanCode, Repeated];
 
     /// <summary>The rules a code comment is held to by its shape, which a checker reading the source applies.</summary>
-    public static IReadOnlyList<WritingRule> CommentShapeRules { get; } = [Foreign, PrivateDoc, Paragraphs, LongerThanCode, Repeated];
+    public static IReadOnlyList<CheckRule> CommentShapeRules { get; } = [Foreign, PrivateDoc, Paragraphs, LongerThanCode, Repeated];
 
     /// <summary>Phrasings that give a reason or tell a what-if.</summary>
     public static IReadOnlyList<Regex> ReasonPhrases { get; } =
@@ -262,13 +262,10 @@ public static class Writing
     public static int SentenceCountOf(string text) =>
         SentenceEnd.Split(text.Trim()).Count(sentence => sentence.Length > 0);
 
-    /// <summary>
-    /// Every fault <paramref name="text"/> has against <paramref name="surface"/>. <paramref name="isMapName"/>
-    /// answers whether a token names an existing map; the board-slug shapes are checked without it.
-    /// </summary>
-    public static IReadOnlyList<WritingFault> Check(string text, TextSurface surface, Func<string, bool>? isMapName = null)
+    /// <summary>Every fault <paramref name="text"/> has against <paramref name="surface"/>, with <paramref name="isMapName"/> naming existing maps.</summary>
+    public static IReadOnlyList<CheckFault> Check(string text, TextSurface surface, Func<string, bool>? isMapName = null)
     {
-        var faults = new List<WritingFault>();
+        var faults = new List<CheckFault>();
         var prose = Prose(text);
 
         var words = WordCount(text);
