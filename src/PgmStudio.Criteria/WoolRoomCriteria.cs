@@ -79,12 +79,12 @@ public static class WoolRoomCriteria
         return onFloor.SelectMany(group => group)
             .Where(place => blocks[(place.X, place.Z)].Highest > place.Y + Walk.Headroom)
             .SelectMany(place => Geom.Cells.N4((place.X, place.Z)).Select(cell => (X: cell.Item1, Z: cell.Item2))
-                .Where(cell => !onFloor.Contains(cell) && Open(record, room, cell, place.Y))
+                .Where(cell => !onFloor.Contains(cell) && Open(record, cell, place.Y))
                 .Select(cell => (place, cell)));
     }
 
-    private static bool Open(WorldProvenance record, StampId room, (int X, int Z) cell, int y) =>
-        Enumerable.Range(y, Walk.Headroom).All(height => record.ClaimAt(cell.X, height, cell.Z)?.Owner != room);
+    private static bool Open(WorldProvenance record, (int X, int Z) cell, int y) =>
+        Enumerable.Range(y, Walk.Headroom).All(height => record.ClaimAt(cell.X, height, cell.Z) is null);
 
     private static bool IsVoid(WorldProvenance record, int x, int z) =>
         record.StackAt(x, z).All(claim => claim.Courses is not { IsEmpty: false } held || held.Highest < 2);
