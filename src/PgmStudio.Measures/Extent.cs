@@ -48,18 +48,39 @@ public static class Extent
     public static HashSet<(int X, int Z)> Land(VoxelWorld world, IReadOnlySet<(int X, int Z)> zone)
     {
         var grid = GridOf(world, zone);
-        var land = new HashSet<(int X, int Z)>();
+        var land = Matching(grid, index => !grid.Void[index] || grid.Zone[index]);
+        land.UnionWith(Enclosed(grid, land));
+        return land;
+    }
+
+    /// <summary>Each piece of floor void that ground closes in on every side and that rings no ground.</summary>
+    public static IReadOnlyList<List<(int X, int Z)>> Pits(VoxelWorld world)
+    {
+        var grid = GridOf(world, new HashSet<(int X, int Z)>());
+        return
+        [
+            .. GridComponents.Label(Enclosed(grid, Matching(grid, index => !grid.Void[index])))
+                .Where(pit => !Enclosed(grid, pit.ToHashSet()).Any()),
+        ];
+    }
+
+    private static HashSet<(int X, int Z)> Matching(ZoneFront.Grid grid, Func<int, bool> counts)
+    {
+        var cells = new HashSet<(int X, int Z)>();
         for (var row = 0; row < grid.Height; row++)
             for (var column = 0; column < grid.Width; column++)
-                if (!grid.Void[row * grid.Width + column] || grid.Zone[row * grid.Width + column])
-                    land.Add((grid.MinX + column, grid.MinZ + row));
+                if (counts(row * grid.Width + column)) cells.Add((grid.MinX + column, grid.MinZ + row));
+        return cells;
+    }
+
+    private static IEnumerable<(int X, int Z)> Enclosed(ZoneFront.Grid grid, IReadOnlySet<(int X, int Z)> walls)
+    {
         var open = new HashSet<(int, int)>();
         for (var x = grid.MinX - 1; x <= grid.MinX + grid.Width; x++)
             for (var z = grid.MinZ - 1; z <= grid.MinZ + grid.Height; z++)
-                if (!land.Contains((x, z))) open.Add((x, z));
+                if (!walls.Contains((x, z))) open.Add((x, z));
         var outside = Cells.Flood([(grid.MinX - 1, grid.MinZ - 1)], open);
-        foreach (var (x, z) in open.Where(cell => !outside.Contains(cell))) land.Add((x, z));
-        return land;
+        return open.Where(cell => !outside.Contains(cell)).ToList();
     }
 
     /// <summary>At each station, the side of the largest square of land holding it, looked for within <paramref name="reach"/>.</summary>
