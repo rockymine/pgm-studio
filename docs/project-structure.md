@@ -128,7 +128,7 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 | `Import` | 4 | 499 | flat |
 | `Measures` | 10 | 476 | flat |
 | `Migrations` | 123 | 10,169 | `Migrations/` 121 (nested) · 2 at root |
-| `Minecraft` | 34 | 5,594 | `Palette/` 15 · `Movement/` 7 · `Anvil/` 6 · `Textures/` 6 |
+| `Minecraft` | 34 | 5,611 | `Palette/` 15 · `Movement/` 7 · `Anvil/` 6 · `Textures/` 6 |
 | `Pgm` | 167 | 29,295 | `Authoring/` 42 · `Compose/` 41 (nested) · `Evaluate/` 23 (nested) · `Editing/` 11 · `Shapes/` 10 · `Derive/` 9 · `Sketch/` 8 · `Boards/` 7 · `Detect/` 1 · `Render/` 1 · 14 at root |
 | `Vocabulary` | 57 | 4,224 | flat |
 | `World` | 6 | 615 | flat |

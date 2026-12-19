@@ -156,16 +156,14 @@ internal static class DebugBoards
                 yield return (x, z);
     }
 
-    /// <summary>Draws the walk between two stated places as a route with its length in blocks; nothing where
-    /// either end is not stated or no walk joins them. Roofed stretches are the columns the board marks
-    /// covered.</summary>
-    public static void AddWalk(DebugBoard board, BuiltRead read, string? from, string? to, string? team)
+    /// <summary>Draws the walk of <paramref name="aim"/> between two stated places, labelled with its length in blocks.</summary>
+    public static void AddWalk(DebugBoard board, BuiltRead read, string? from, string? to, string? team, string? aim)
     {
         if (from is null || to is null) return;
         var shared = WalkReads.Ground(read);
         var ground = WorldWalk.For(shared, read.Doc, WalkReads.Team(team, read));
         if (WalkReads.Seat(from, shared) is not { } start || WalkReads.Seat(to, shared) is not { } end) return;
-        if (Walk.Between(start, end, ground, WalkAim.Reach) is not { } path) return;
+        if (Walk.Between(start, end, ground, aim is null ? WalkAim.Reach : WalkReads.Aim(aim)) is not { } path) return;
 
         var blocks = path.Cells.ToList();
         board.Path(blocks, $"walk, {path.Cost.Distance} blocks", DebugColors.Attack, roofed: [.. blocks.Select(cell => board.Covered.Contains(cell))]);

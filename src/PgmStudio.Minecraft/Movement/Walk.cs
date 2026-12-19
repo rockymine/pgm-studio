@@ -293,6 +293,9 @@ public enum WalkAim
     /// nothing would stop a route wandering. The allowance is the bound, and it is the same number a corridor
     /// is claimed with — one quantity, three consumers.</para></summary>
     Comfort,
+
+    /// <summary>The shortest way there once placed blocks, drops past a block and sprint jumps count as walking.</summary>
+    Careful,
 }
 
 /// <summary>
@@ -350,6 +353,15 @@ public static class Walk
     /// chosen, whatever the aim: a fall that hurts is taken only where it saves that much walking. It moves the
     /// choice and never the answer, which reports the route's own distance and its drops.</summary>
     public const int FallWeight = 2;
+
+    /// <summary>How many blocks of walking a careful walk charges each block dropped past the first.</summary>
+    public const int CarefulDrop = 30;
+
+    /// <summary>How many blocks of walking a careful walk charges each sprint jump across a gap.</summary>
+    public const int CarefulJump = 30;
+
+    /// <summary>How many blocks of walking a careful walk charges each block a player places.</summary>
+    public const int CarefulBlock = 30;
 
     /// <summary>How many clear blocks a surface needs over it before a player can stand there. A surface
     /// without them is a floor under something — a house's ground course, a ledge under an overhang — and a
@@ -920,7 +932,7 @@ public static class Walk
                 ref var known = ref CollectionsMarshal.GetValueRefOrAddDefault(nodes, next, out var seen);
                 if (seen && known.Settled) continue;
                 var blocks = here.Blocks + StandingBlocks(next, ground) + step.Blocks;
-                var candidate = (here.Distance + step.Hundredths + FallCharge(step), blocks,
+                var candidate = (here.Distance + step.Hundredths + FallCharge(step) + Caution(place, step, blocks - here.Blocks), blocks,
                     Math.Max(here.Deficit, Deficit(next)));
                 if (seen && Rank(known.Cost).CompareTo(Rank(candidate)) <= 0) continue;
                 known = new SolveNode(candidate, place, false);
@@ -933,6 +945,11 @@ public static class Walk
             if (reached != from) came[reached] = node.Came;
         return came;
 
+        int Caution(WalkPlace place, WalkStep step, int placed) => aim != WalkAim.Careful ? 0
+            : (placed * CarefulBlock + Math.Max(0, step.Fall - Step.MaxWalk) * CarefulDrop
+               + (Math.Abs(step.Next.X - place.X) > 1 || Math.Abs(step.Next.Z - place.Z) > 1 ? CarefulJump : 0))
+              * Straight / Math.Max(1, ground.BlocksPerCell);
+
         int FallCharge(WalkStep step) => step.Fall <= Step.MaxSafeFall
             ? 0
             : (step.Fall - Step.MaxSafeFall) * FallWeight * Straight / Math.Max(1, ground.BlocksPerCell);
@@ -942,7 +959,7 @@ public static class Walk
         // straight line rounded), so the first settled route to the target is still the cheapest.
         (int, int, int) Ahead(WalkPlace place, (int, int, int) rank)
         {
-            if (aim != WalkAim.Travel || target is not { } goal) return rank;
+            if (aim is not (WalkAim.Travel or WalkAim.Careful) || target is not { } goal) return rank;
             var (dx, dz) = (place.X - goal.X, place.Z - goal.Z);
             return (rank.Item1 + (int)(Math.Sqrt(dx * dx + dz * dz) * LeastPerCell), rank.Item2, rank.Item3);
         }
