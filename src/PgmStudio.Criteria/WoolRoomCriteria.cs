@@ -1,4 +1,5 @@
 using PgmStudio.Analysis.Playability;
+using PgmStudio.Geom;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
@@ -14,14 +15,22 @@ public static class WoolRoomCriteria
     /// <summary>No face of a wool room on the void has a strip players walk along before the void.</summary>
     public const string WoolRoomNotWalkedRound = "woolRoomNotWalkedRound";
 
-    /// <summary>Every wool room criterion, each a complaint.</summary>
-    public static readonly IReadOnlyList<string> All = [WoolRoomInCorner, WoolRoomNotWalkedRound];
+    /// <summary>Every wool room door opens onto a place one step from its sill, as <c>WL11</c> and <c>WL21</c> ask.</summary>
+    public const string WoolDoorMeetsGround = "woolDoorMeetsGround";
 
-    /// <summary>Every wool room at fault: walls of faces on ground, or walked blocks beside faces on the void.</summary>
+    /// <summary>A wool room shares no face with a spawn's room, as <c>WL14</c> asks.</summary>
+    public const string WoolRoomApartFromSpawn = "woolRoomApartFromSpawn";
+
+    /// <summary>Every wool room criterion, each a complaint.</summary>
+    public static readonly IReadOnlyList<string> All = [WoolRoomInCorner, WoolRoomNotWalkedRound, WoolDoorMeetsGround, WoolRoomApartFromSpawn];
+
+    /// <summary>Every wool room at fault, with the blocks each criterion names.</summary>
     /// <param name="reached">The places reached from a spawn.</param>
-    public static IReadOnlyList<PieceJudgement> Judge(WorldProvenance record, IReadOnlySet<WalkPlace> reached)
+    /// <param name="ground">The ground walked, wool room doors open.</param>
+    public static IReadOnlyList<PieceJudgement> Judge(WorldProvenance record, IReadOnlySet<WalkPlace> reached, WalkGround ground)
     {
         var faults = new List<PieceJudgement>();
+        var spawns = record.Every.Where(entry => entry.Claim.Owner?.Kind == ThingKinds.Spawn).Select(entry => entry.Cell).ToHashSet();
         var standing = reached.ToLookup(place => (place.X, place.Z));
         var rooms = record.Every.Select(entry => entry.Claim.Owner).OfType<StampId>()
             .Where(owner => owner.Kind == ThingKinds.WoolRoom).Distinct().OrderBy(owner => owner.ToString());
@@ -46,9 +55,36 @@ public static class WoolRoomCriteria
                 .SelectMany(cell => standing[cell]).Distinct()
                 .Select(place => (place.X, place.Y - 1, place.Z)).ToList();
             if (round.Count > 0) faults.Add(new PieceJudgement(WoolRoomNotWalkedRound, room.ToString(), null, round));
+            var sills = Doors(record, ground, room, blocks)
+                .GroupBy(entry => entry.Door)
+                .Where(group => !group.Any(entry => ground.Stacks.TryGetValue(entry.Out, out var stack)
+                    && stack.Any(place => Step.IsWalked(place.Y - entry.Door.Y))))
+                .Select(group => (group.Key.X, group.Key.Y - 1, group.Key.Z)).ToList();
+            if (sills.Count > 0) faults.Add(new PieceJudgement(WoolDoorMeetsGround, room.ToString(), null, sills));
+            var touching = blocks.Keys.Where(cell => Geom.Cells.N4(cell).Any(spawns.Contains))
+                .Select(cell => (cell.X, floor, cell.Z)).ToList();
+            if (touching.Count > 0) faults.Add(new PieceJudgement(WoolRoomApartFromSpawn, room.ToString(), null, touching));
         }
         return faults;
     }
+
+    private static IEnumerable<(WalkPlace Door, (int X, int Z) Out)> Doors(WorldProvenance record, WalkGround ground, StampId room,
+        IReadOnlyDictionary<(int X, int Z), CourseSet> blocks)
+    {
+        var floors = blocks.Keys.Where(ground.Stacks.ContainsKey).SelectMany(cell => ground.Stacks[cell])
+            .Where(place => record.ClaimAt(place.X, place.Y - 1, place.Z)?.Owner == room).ToList();
+        if (floors.Count == 0) return [];
+        var lowest = floors.Min(place => place.Y);
+        var onFloor = floors.Where(place => Step.IsWalked(place.Y - lowest)).ToLookup(place => (place.X, place.Z));
+        return onFloor.SelectMany(group => group)
+            .Where(place => blocks[(place.X, place.Z)].Highest > place.Y + Walk.Headroom)
+            .SelectMany(place => Geom.Cells.N4((place.X, place.Z)).Select(cell => (X: cell.Item1, Z: cell.Item2))
+                .Where(cell => !onFloor.Contains(cell) && Open(record, room, cell, place.Y))
+                .Select(cell => (place, cell)));
+    }
+
+    private static bool Open(WorldProvenance record, StampId room, (int X, int Z) cell, int y) =>
+        Enumerable.Range(y, Walk.Headroom).All(height => record.ClaimAt(cell.X, height, cell.Z)?.Owner != room);
 
     private static bool IsVoid(WorldProvenance record, int x, int z) =>
         record.StackAt(x, z).All(claim => claim.Courses is not { IsEmpty: false } held || held.Highest < 2);

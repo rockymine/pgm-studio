@@ -1,0 +1,58 @@
+using PgmStudio.Minecraft.Movement;
+using PgmStudio.Vocabulary;
+using PgmStudio.World;
+
+namespace PgmStudio.Criteria;
+
+/// <summary>The criteria that an approach wall is crossed, never walked round, and stands apart from the wool room it guards.</summary>
+public static class WallCriteria
+{
+    /// <summary>No ground a player stands on runs past either end of an approach wall, as <c>PL17</c> asks.</summary>
+    public const string WallNotRounded = "wallNotRounded";
+
+    /// <summary>An approach wall shares no face with a wool room, as <c>PL13</c> asks.</summary>
+    public const string WallApartFromWoolRoom = "wallApartFromWoolRoom";
+
+    /// <summary>Every wall criterion, each a complaint.</summary>
+    public static readonly IReadOnlyList<string> All = [WallNotRounded, WallApartFromWoolRoom];
+
+    /// <summary>Every approach wall at fault, with the ground past its ends or its blocks beside a wool room.</summary>
+    public static IReadOnlyList<PieceJudgement> Judge(WorldProvenance record, WalkGround ground)
+    {
+        var faults = new List<PieceJudgement>();
+        var rooms = record.Every.Where(entry => entry.Claim.Owner?.Kind == ThingKinds.WoolRoom).Select(entry => entry.Cell).ToHashSet();
+        var walls = record.Every.Select(entry => entry.Claim.Owner).OfType<StampId>()
+            .Where(owner => owner.Kind == ThingKinds.Wall).Distinct().OrderBy(owner => owner.ToString());
+        foreach (var wall in walls)
+        {
+            var blocks = record.BlocksOf(wall);
+            if (blocks.Count == 0) continue;
+            var alongX = blocks.Keys.Max(cell => cell.X) - blocks.Keys.Min(cell => cell.X)
+                >= blocks.Keys.Max(cell => cell.Z) - blocks.Keys.Min(cell => cell.Z);
+            var (low, high) = (blocks.Values.Min(courses => courses.Lowest), blocks.Values.Max(courses => courses.Highest));
+            var past = Ends(blocks.Keys.ToHashSet(), alongX)
+                .Where(ground.Stacks.ContainsKey)
+                .SelectMany(cell => ground.Stacks[cell])
+                .Where(place => place.Y >= low && place.Y <= high + 1)
+                .Select(place => (place.X, place.Y - 1, place.Z)).ToList();
+            if (past.Count > 0) faults.Add(new PieceJudgement(WallNotRounded, wall.ToString(), null, past));
+            var touching = blocks.Keys.Where(cell => Geom.Cells.N4(cell).Any(rooms.Contains))
+                .Select(cell => (cell.X, blocks[cell].Lowest, cell.Z)).ToList();
+            if (touching.Count > 0) faults.Add(new PieceJudgement(WallApartFromWoolRoom, wall.ToString(), null, touching));
+        }
+        return faults;
+    }
+
+    private static IEnumerable<(int X, int Z)> Ends(IReadOnlySet<(int X, int Z)> cells, bool alongX)
+    {
+        var (first, last) = alongX
+            ? (cells.Min(cell => cell.X), cells.Max(cell => cell.X))
+            : (cells.Min(cell => cell.Z), cells.Max(cell => cell.Z));
+        foreach (var cell in cells)
+        {
+            var at = alongX ? cell.X : cell.Z;
+            if (at == first) yield return alongX ? (cell.X - 1, cell.Z) : (cell.X, cell.Z - 1);
+            if (at == last) yield return alongX ? (cell.X + 1, cell.Z) : (cell.X, cell.Z + 1);
+        }
+    }
+}
