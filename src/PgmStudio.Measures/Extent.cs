@@ -43,4 +43,63 @@ public static class Extent
             }
         return new ZoneFront.Grid(minX, minZ, width, height, isVoid, inZone);
     }
+
+    /// <summary>The columns a player may cross: ground, the build zone, and every void they enclose.</summary>
+    public static HashSet<(int X, int Z)> Land(VoxelWorld world, IReadOnlySet<(int X, int Z)> zone)
+    {
+        var grid = GridOf(world, zone);
+        var land = new HashSet<(int X, int Z)>();
+        for (var row = 0; row < grid.Height; row++)
+            for (var column = 0; column < grid.Width; column++)
+                if (!grid.Void[row * grid.Width + column] || grid.Zone[row * grid.Width + column])
+                    land.Add((grid.MinX + column, grid.MinZ + row));
+        var open = new HashSet<(int, int)>();
+        for (var x = grid.MinX - 1; x <= grid.MinX + grid.Width; x++)
+            for (var z = grid.MinZ - 1; z <= grid.MinZ + grid.Height; z++)
+                if (!land.Contains((x, z))) open.Add((x, z));
+        var outside = Cells.Flood([(grid.MinX - 1, grid.MinZ - 1)], open);
+        foreach (var (x, z) in open.Where(cell => !outside.Contains(cell))) land.Add((x, z));
+        return land;
+    }
+
+    /// <summary>At each station, the side of the largest square of land holding it, looked for within <paramref name="reach"/>.</summary>
+    public static IReadOnlyList<int> Breadth(IReadOnlySet<(int X, int Z)> land, IReadOnlyList<(int X, int Z)> line, int reach)
+    {
+        var inset = Inset(land);
+        return
+        [
+            .. line.Select(station =>
+            {
+                var widest = 0;
+                for (var acrossX = -reach; acrossX <= reach; acrossX++)
+                    for (var acrossZ = -reach; acrossZ <= reach; acrossZ++)
+                        if (inset.TryGetValue((station.X + acrossX, station.Z + acrossZ), out var depth)
+                            && Math.Max(Math.Abs(acrossX), Math.Abs(acrossZ)) <= depth - 1)
+                            widest = Math.Max(widest, 2 * depth - 1);
+                return widest;
+            }),
+        ];
+    }
+
+    private static Dictionary<(int X, int Z), int> Inset(IReadOnlySet<(int X, int Z)> land)
+    {
+        var inset = new Dictionary<(int X, int Z), int>();
+        var queue = new Queue<(int X, int Z)>();
+        foreach (var cell in land.Where(cell => Ring(cell).Any(near => !land.Contains(near))))
+        {
+            inset[cell] = 1;
+            queue.Enqueue(cell);
+        }
+        while (queue.TryDequeue(out var cell))
+            foreach (var near in Ring(cell).Where(near => land.Contains(near) && !inset.ContainsKey(near)))
+            {
+                inset[near] = inset[cell] + 1;
+                queue.Enqueue(near);
+            }
+        return inset;
+    }
+
+    private static IEnumerable<(int X, int Z)> Ring((int X, int Z) cell) =>
+        from acrossX in new[] { -1, 0, 1 } from acrossZ in new[] { -1, 0, 1 }
+        where acrossX != 0 || acrossZ != 0 select (cell.X + acrossX, cell.Z + acrossZ);
 }
