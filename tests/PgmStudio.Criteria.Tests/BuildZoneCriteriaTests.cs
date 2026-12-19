@@ -1,3 +1,5 @@
+using PgmStudio.Tests;
+using PgmStudio.Vocabulary;
 using PgmStudio.World;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
@@ -97,9 +99,15 @@ public sealed class BuildZoneCriteriaTests
     private static WalkGround CoastGround() =>
         WalkGround.Over(new HashSet<(int X, int Z)>([.. Box(0, 0, 9, 19), .. Box(24, 0, 33, 19)]));
 
-    private static ZoneStatements WithSpawns(HashSet<(int X, int Z)> zone, IReadOnlyList<Columns>? spawnRooms = null,
-        IReadOnlyList<Columns>? woolRooms = null) =>
-        new(zone, [(2, 10)], [(31, 10)], true, [new Pt(2, 0, 10), new Pt(31, 0, 10)], spawnRooms, woolRooms);
+    private static ZoneStatements WithSpawns(HashSet<(int X, int Z)> zone) =>
+        new(zone, [(2, 10)], [(31, 10)], true, [new Pt(2, 0, 10), new Pt(31, 0, 10)]);
+
+    private static WorldProvenance Rooms(string kind, int minX, int minZ, int maxX, int maxZ)
+    {
+        var record = new WorldProvenance();
+        record.ClaimRect(minX, minZ, maxX, maxZ, 10, 14, new StampId(kind, "red", 0));
+        return record;
+    }
 
     [Test]
     public async Task A_zone_piece_no_spawn_walks_to_is_not_reachable()
@@ -114,13 +122,11 @@ public sealed class BuildZoneCriteriaTests
     [Test]
     public async Task A_zone_touching_a_spawn_room_or_near_a_wool_room_is_not_off_the_objectives()
     {
-        var spawnRoom = Columns.Of(Box(6, 0, 9, 3));
-        var woolRoom = Columns.Of(Box(0, 15, 3, 19));
-        var touching = BuildZoneCriteria.Judge(Coasts(), new WorldProvenance(), WithSpawns(Box(10, 0, 23, 19), [spawnRoom])).Judgements
+        var touching = BuildZoneCriteria.Judge(Coasts(), Rooms(ThingKinds.Spawn, 6, 0, 9, 3), WithSpawns(Box(10, 0, 23, 19))).Judgements
             .Single(judgement => judgement.Criterion == BuildZoneCriteria.ZoneOffObjectives);
-        var near = BuildZoneCriteria.Judge(Coasts(), new WorldProvenance(), WithSpawns(Box(10, 0, 23, 19), woolRooms: [woolRoom])).Judgements
+        var near = BuildZoneCriteria.Judge(Coasts(), Rooms(ThingKinds.WoolRoom, 0, 15, 3, 19), WithSpawns(Box(10, 0, 23, 19))).Judgements
             .Single(judgement => judgement.Criterion == BuildZoneCriteria.ZoneOffObjectives);
-        var clear = BuildZoneCriteria.Judge(Coasts(), new WorldProvenance(), WithSpawns(Box(10, 0, 23, 19), [Columns.Of(Box(0, 0, 3, 3))])).Judgements
+        var clear = BuildZoneCriteria.Judge(Coasts(), Rooms(ThingKinds.Spawn, 0, 0, 3, 3), WithSpawns(Box(10, 0, 23, 19))).Judgements
             .Single(judgement => judgement.Criterion == BuildZoneCriteria.ZoneOffObjectives);
 
         await Assert.That(touching.Met).IsFalse();

@@ -17,6 +17,8 @@ public sealed class SpawnCriteriaTests
     {
         var record = new WorldProvenance();
         record.ClaimRect(0, 0, 30, 4, 0, 9);
+        record.ClaimRect(0, 0, 4, 4, 9, 9, Walled);
+        record.ClaimRect(20, 0, 24, 4, 9, 9, Open);
         record.Claim(22, 2, 10, 10, new StampId(ThingKinds.IronCube, "cube", 0));
         var places = new HashSet<WalkPlace>();
         for (var x = 0; x <= 4; x++)
@@ -29,8 +31,8 @@ public sealed class SpawnCriteriaTests
         {
             Spawns =
             [
-                new SpawnIntent { Team = "red", Stamp = Walled, Point = new Pt(2.5, 10, 2.5), Protection = [new PgmRectangle(0, 0, 5, 5)] },
-                new SpawnIntent { Team = "blue", Stamp = Open, Point = new Pt(22.5, 10, 2.5), Yaw = -90, Protection = [new PgmRectangle(20, 0, 25, 5)] },
+                new SpawnIntent { Team = "red", Stamp = Walled, Point = new Pt(2.5, 10, 2.5) },
+                new SpawnIntent { Team = "blue", Stamp = Open, Point = new Pt(22.5, 10, 2.5), Yaw = -90 },
             ],
         };
 
@@ -47,6 +49,8 @@ public sealed class SpawnCriteriaTests
         var away = new StampId(ThingKinds.Spawn, "away", 0);
         var record = new WorldProvenance();
         record.ClaimRect(0, 0, 40, 4, 0, 9);
+        record.ClaimRect(0, 0, 4, 4, 9, 9, facing);
+        record.ClaimRect(35, 0, 40, 4, 9, 9, away);
         var places = new HashSet<WalkPlace>(Enumerable.Range(0, 41).SelectMany(x => Enumerable.Range(0, 5).Select(z => new WalkPlace(x, z, 10))));
         var ground = new WalkGround(places, new HashSet<WalkPlace>(), new CellRect(0, 0, 41, 5),
             Clear: places.ToDictionary(place => place, _ => 3));
@@ -54,8 +58,8 @@ public sealed class SpawnCriteriaTests
         {
             Spawns =
             [
-                new SpawnIntent { Team = "red", Stamp = facing, Point = new Pt(2.5, 10, 2.5), Yaw = -90, Protection = [new PgmRectangle(0, 0, 5, 5)] },
-                new SpawnIntent { Team = "blue", Stamp = away, Point = new Pt(37.5, 10, 2.5), Yaw = -90, Protection = [new PgmRectangle(35, 0, 41, 5)] },
+                new SpawnIntent { Team = "red", Stamp = facing, Point = new Pt(2.5, 10, 2.5), Yaw = -90 },
+                new SpawnIntent { Team = "blue", Stamp = away, Point = new Pt(37.5, 10, 2.5), Yaw = -90 },
             ],
         };
 

@@ -1,3 +1,4 @@
+using PgmStudio.Measures;
 using PgmStudio.Vocabulary;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Movement;
@@ -32,9 +33,7 @@ public static class SpawnCriteria
     {
         var faults = new List<Judgement>();
         var spawns = SymmetryExpander.Expand(intent).Spawns;
-        var rooms = spawns.Where(spawn => spawn.Protection.Count > 0)
-            .SelectMany(spawn => ZoneStatements.Room(spawn.Protection))
-            .Select(column => (column.X, column.Z)).ToHashSet();
+        var rooms = Subject.Columns(record, ThingKinds.Spawn);
         foreach (var spawn in spawns)
         {
             var (x, y, z) = OnFoot.Block(spawn.Point);

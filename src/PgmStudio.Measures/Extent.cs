@@ -89,6 +89,33 @@ public static class Extent
         return open.Where(cell => !outside.Contains(cell)).ToList();
     }
 
+    /// <summary>Per thing of <paramref name="layers"/>, the blocks it laid where an earlier claim held by <paramref name="under"/> stood.</summary>
+    public static IReadOnlyDictionary<StampId, List<(int X, int Y, int Z)>> LaidOver(WorldProvenance record,
+        IReadOnlySet<StampId> layers, Func<StampId, bool> under)
+    {
+        var holder = new Dictionary<(int X, int Y, int Z), StampId?>();
+        var over = new Dictionary<StampId, List<(int X, int Y, int Z)>>();
+        foreach (var step in record.Steps)
+        {
+            foreach (var (cell, removed) in step.Removed)
+                foreach (var course in removed.Courses()) holder.Remove((cell.X, course, cell.Z));
+            foreach (var (cell, stack) in step.Stacks)
+                foreach (var claim in stack.Where(claim => claim.Courses is { IsEmpty: false }))
+                    foreach (var course in claim.Courses!.Value.Courses())
+                    {
+                        var block = (cell.X, course, cell.Z);
+                        if (claim.Owner is { } owner && layers.Contains(owner)
+                            && holder.GetValueOrDefault(block) is { } before && before != owner && under(before))
+                        {
+                            if (!over.TryGetValue(owner, out var laid)) over[owner] = laid = [];
+                            laid.Add(block);
+                        }
+                        holder[block] = claim.Owner;
+                    }
+        }
+        return over;
+    }
+
     /// <summary>At each station, the side of the largest square of land holding it, looked for within <paramref name="reach"/>.</summary>
     public static IReadOnlyList<int> Breadth(IReadOnlySet<(int X, int Z)> land, IReadOnlyList<(int X, int Z)> line, int reach)
     {

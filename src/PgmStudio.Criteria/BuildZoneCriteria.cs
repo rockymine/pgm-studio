@@ -79,7 +79,7 @@ public static class BuildZoneCriteria
                         $"meets the piece at {pieces[second][0].X},{pieces[second][0].Z} at a corner only"));
 
         if (onFoot is not null) judgements.AddRange(Reachable(pieces, statements, onFoot));
-        judgements.AddRange(OffObjectives(pieces, statements));
+        judgements.AddRange(OffObjectives(pieces, statements, record));
         if (statements.Zone.Count > 0) judgements.Add(Slits(world, record, statements));
         judgements.AddRange(Pits(world, record, statements));
 
@@ -131,15 +131,17 @@ public static class BuildZoneCriteria
             $"void up to {gap.Width} blocks wide at x {gap.MinX} to {gap.MaxX}, z {gap.MinZ} to {gap.MaxZ}")));
     }
 
-    private static IEnumerable<Judgement> OffObjectives(IReadOnlyList<List<(int X, int Z)>> pieces, ZoneStatements statements)
+    private static IEnumerable<Judgement> OffObjectives(IReadOnlyList<List<(int X, int Z)>> pieces, ZoneStatements statements, WorldProvenance record)
     {
+        var spawnRooms = Rooms(record, ThingKinds.Spawn);
+        var woolRooms = Rooms(record, ThingKinds.WoolRoom);
         foreach (var piece in pieces)
         {
             var columns = Columns.Of(piece);
-            var touching = (statements.SpawnRooms ?? []).Where(room => ShapeRelation.Of(columns, room).Gap == 0).ToList();
+            var touching = spawnRooms.Where(room => ShapeRelation.Of(columns, room).Gap == 0).ToList();
             var middle = Straddles(piece, statements);
             var near = middle
-                ? (statements.WoolRooms ?? []).Select(room => ShapeRelation.Of(columns, room)).Where(relation => relation.NearerThan(WoolClearance)).ToList()
+                ? woolRooms.Select(room => ShapeRelation.Of(columns, room)).Where(relation => relation.NearerThan(WoolClearance)).ToList()
                 : [];
             var says = new List<string>();
             if (touching.Count > 0) says.Add($"touches {touching.Count} spawn room{(touching.Count == 1 ? "" : "s")} with no void between");
@@ -148,6 +150,9 @@ public static class BuildZoneCriteria
                 says.Count == 0 ? middle ? "clear of every spawn room and wool room" : "clear of every spawn room" : string.Join("; ", says));
         }
     }
+
+    private static List<Columns> Rooms(WorldProvenance record, string kind) =>
+        [.. Subject.Things(record, kind).Select(room => Columns.Of(record.BlocksOf(room).Keys))];
 
     private static bool Straddles(IReadOnlyList<(int X, int Z)> piece, ZoneStatements statements)
     {

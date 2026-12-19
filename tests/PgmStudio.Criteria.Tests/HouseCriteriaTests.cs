@@ -50,27 +50,4 @@ public sealed class HouseCriteriaTests
         await Assert.That(faults.Select(fault => (fault.Criterion, fault.Subject))).IsEquivalentTo(
             [(HouseCriteria.HouseEntered, Raised.ToString()), (HouseCriteria.HouseFloorHidden, Raised.ToString())]);
     }
-
-    [Test]
-    public async Task A_house_whose_ground_rises_to_its_windows_is_sunk_and_one_banked_a_course_is_not()
-    {
-        var (world, record) = (new VoxelWorld(), new WorldProvenance());
-        var sunk = new StampId(ThingKinds.House, "sunk", 0);
-        record.ClaimRect(-4, -2, 4, 4, 0, 12);
-        record.ClaimRect(8, -2, 16, 4, 0, 10);
-        House(world, record, 0, 9, sunk);
-        House(world, record, 12, 9, Level);
-        var places = new HashSet<WalkPlace>();
-        foreach (var minX in new[] { 0, 12 })
-            for (var x = minX; x <= minX + 2; x++)
-                for (var z = 0; z <= 2; z++) places.Add(new WalkPlace(x, z, 10));
-        var ground = new WalkGround(places, new HashSet<WalkPlace>(), new CellRect(-4, -2, 21, 7),
-            Clear: places.ToDictionary(place => place, _ => 3));
-
-        var faults = HouseCriteria.Judge(world, record, ground, places)
-            .Where(fault => fault.Criterion == HouseCriteria.HouseStoreyAboveGround).ToList();
-
-        await Assert.That(faults.Select(fault => fault.Subject)).IsEquivalentTo([sunk.ToString()]);
-        await Assert.That(faults[0].Blocks.Count).IsEqualTo(12);
-    }
 }

@@ -18,37 +18,37 @@ public static class PathCriteria
     public static readonly Criterion PathWalkedAlong = Criterion.Complaint("pathWalkedAlong",
         "Each block of a path is at most one step up or down from the one before.", ThingKinds.Stroke, "heightDifference along");
 
-    /// <summary>No more than <see cref="Doorway"/> stations of a path lie in the columns a spawn owns.</summary>
-    public static readonly Criterion PathOutsideSpawn = Criterion.Complaint("pathOutsideSpawn",
-        "No more than Doorway stations of a path lie in the columns a spawn owns.", ThingKinds.Stroke, null, new Limit(nameof(Doorway), Doorway, "stations"));
+    /// <summary>A path lays at most <see cref="Overlaid"/> blocks over blocks a built thing laid.</summary>
+    public static readonly Criterion PathOverNothingBuilt = Criterion.Complaint("pathOverNothingBuilt",
+        "A path lays at most Overlaid blocks over blocks a built thing laid.", ThingKinds.Stroke, "extent laid over", new Limit(nameof(Overlaid), Overlaid, "blocks"));
 
     /// <summary>How far to each side of the line the ground is read.</summary>
     public const int Reach = 3;
 
-    /// <summary>How many stations a path may run into a spawn through its door.</summary>
-    public const int Doorway = 3;
+    /// <summary>How many blocks of a built thing a path may lay over.</summary>
+    public const int Overlaid = 0;
 
     /// <summary>The height difference across a path at which it tilts.</summary>
     public const int Tilt = 4;
 
     /// <summary>Every path criterion, each a complaint.</summary>
-    public static readonly IReadOnlyList<Criterion> All = [PathLevelAcross, PathWalkedAlong, PathOutsideSpawn];
+    public static readonly IReadOnlyList<Criterion> All = [PathLevelAcross, PathWalkedAlong, PathOverNothingBuilt];
 
     /// <summary>Every path that fails a criterion, with the path blocks at its failing stations.</summary>
     public static IReadOnlyList<Judgement> Judge(WorldProvenance record, IEnumerable<StrokeRoute> routes)
     {
         var faults = new List<Judgement>();
-        var spawns = Subject.Columns(record, PgmStudio.Vocabulary.ThingKinds.Spawn);
-        foreach (var route in routes.Where(route => route.ClaimsGround))
+        var laying = routes.Where(route => route.ClaimsGround).ToList();
+        var over = Extent.LaidOver(record, laying.Select(route => route.Owner).ToHashSet(), ColumnClaim.BuiltBy);
+        foreach (var route in laying)
         {
             var own = record.BlocksOf(route.Owner);
             var across = HeightDifference.Across(record, route.Line, Reach);
             var along = HeightDifference.Along(record, route.Owner, route.Line);
             Add(faults, PathLevelAcross, route, own, index => across[index] is { } tilt && Math.Abs(tilt) >= Tilt);
             Add(faults, PathWalkedAlong, route, own, index => along[index] is { } step && !Step.IsWalked(step));
-            var inSpawn = route.Line.Where(spawns.Contains).Distinct()
-                .Select(cell => (cell.X, own.TryGetValue(cell, out var laid) ? laid.Highest : (HeightDifference.GroundAt(record, cell.X, cell.Z) ?? 1) - 1, cell.Z)).ToList();
-            if (inSpawn.Count > Doorway) faults.Add(PathOutsideSpawn.Fails(route.Owner.ToString(), inSpawn));
+            if (over.TryGetValue(route.Owner, out var built) && built.Count > Overlaid)
+                faults.Add(PathOverNothingBuilt.Fails(route.Owner.ToString(), built));
         }
         return faults;
     }

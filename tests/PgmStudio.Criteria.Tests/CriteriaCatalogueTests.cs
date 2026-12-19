@@ -13,8 +13,8 @@ public sealed class CriteriaCatalogueTests
     private static readonly string[] Uncatalogued =
     [
         "bedrockWhereAllowed", "chestFilled", "enclosureHoldsObjective", "flatJoinsLand",
-        "groundJoinsWithoutLip", "groundPainted", "houseStoreyAboveGround", "nearestTreeTurned",
-        "observerHoldersOverMap", "observerStated", "pathOutsideSpawn", "pointNamed", "spawnFacesWayOut", "spawnPointClear",
+        "groundJoinsWithoutLip", "groundPainted", "nearestTreeTurned",
+        "observerHoldersOverMap", "observerStated", "pointNamed", "spawnFacesWayOut", "spawnPointClear",
         "surfaceOneCourse", "symmetryHeld", "treeTurnsUsed", "wallNotRounded", "woolDoorMarked",
         "woolDoorMeetsGround", "woolRoomNotWalkedRound", "zoneOffObjectives",
         "zonesShareAFace",
@@ -123,6 +123,7 @@ public sealed class CriteriaCatalogueTests
         await Assert.That(Using("Math.Ceiling(")).IsEmpty();
         await Assert.That(Using("0.5")).IsEmpty();
         await Assert.That(Using("RegionSpan.")).IsEquivalentTo(new[] { "ZoneStatements.cs" });
+        await Assert.That(Using(".Protection")).IsEmpty();
         var floorRead = new Regex(@"GetBlock\([^,()]+, 0,");
         await Assert.That(files.Where(file => floorRead.IsMatch(File.ReadAllText(file))).Select(file => Path.GetFileName(file)!)).IsEmpty();
     }

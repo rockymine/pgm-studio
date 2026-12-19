@@ -29,19 +29,31 @@ public sealed class PathCriteriaTests
     }
 
     [Test]
-    public async Task A_path_stopping_in_a_spawn_door_passes_and_one_running_through_the_room_fails()
+    public async Task A_path_beside_a_house_passes_and_one_laid_over_its_blocks_fails()
     {
-        var atDoor = new StampId(ThingKinds.Stroke, "door", 0);
-        var through = new StampId(ThingKinds.Stroke, "through", 0);
+        var beside = new StampId(ThingKinds.Stroke, "beside", 0);
+        var over = new StampId(ThingKinds.Stroke, "over", 0);
+        var house = new StampId(ThingKinds.House, "mill", 0);
         var record = new WorldProvenance();
         record.ClaimRect(0, 0, 29, 29, 0, 9);
-        record.ClaimRect(10, 10, 19, 19, 10, 14, new StampId(ThingKinds.Spawn, "red", 0));
-        var door = new StrokeRoute(atDoor, true, [.. Enumerable.Range(0, 12).Select(x => (x, 12))]);
-        var room = new StrokeRoute(through, true, [.. Enumerable.Range(0, 18).Select(x => (x, 16))]);
+        Step(record, BuildStepKinds.Shapes);
+        record.ClaimRect(10, 10, 19, 19, 10, 14, house);
+        Step(record, BuildStepKinds.Props);
+        record.ClaimRect(0, 9, 9, 9, 10, 10, beside);
+        record.ClaimRect(8, 12, 13, 12, 10, 10, over);
+        Step(record, BuildStepKinds.Props);
+        var routes = new[]
+        {
+            new StrokeRoute(beside, true, [.. Enumerable.Range(0, 10).Select(x => (x, 9))]),
+            new StrokeRoute(over, true, [.. Enumerable.Range(8, 6).Select(x => (x, 12))]),
+        };
 
-        var faults = PathCriteria.Judge(record, [door, room]);
+        var faults = PathCriteria.Judge(record, routes).Where(fault => fault.Criterion == PathCriteria.PathOverNothingBuilt).ToList();
 
-        await Assert.That(faults.Where(fault => fault.Criterion == PathCriteria.PathOutsideSpawn).Select(fault => fault.Subject))
-            .IsEquivalentTo([through.ToString()]);
+        await Assert.That(faults.Select(fault => fault.Subject)).IsEquivalentTo([over.ToString()]);
+        await Assert.That(faults[0].Blocks).IsEquivalentTo([(10, 10, 12), (11, 10, 12), (12, 10, 12), (13, 10, 12)]);
     }
+
+    private static void Step(WorldProvenance record, string kind) =>
+        record.AddStep(new BuildStep(kind, kind, new Dictionary<(int X, int Z), PgmStudio.Geom.CourseSet>()));
 }
