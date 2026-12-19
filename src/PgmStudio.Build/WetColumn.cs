@@ -1,4 +1,6 @@
-namespace PgmStudio.Geom;
+using PgmStudio.Geom;
+
+namespace PgmStudio.Build;
 
 /// <summary>One column the modifier stack's water stands in: the height its surface stands at, in the unit of a
 /// column's top, so the water fills the blocks under it, and the id of the modifier whose water it is. Water

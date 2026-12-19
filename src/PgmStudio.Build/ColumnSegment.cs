@@ -1,4 +1,6 @@
-namespace PgmStudio.Geom;
+using PgmStudio.Geom;
+
+namespace PgmStudio.Build;
 
 /// <summary> One solid run of a column, and the layer that drew it: <c>[YFloor, YTop)</c> at <c>(X, Z)</c>,
 /// half-open in Y so a segment's thickness is <c>YTop - YFloor</c>. <para>A cell holds one segment per layer it

@@ -19,11 +19,11 @@ public sealed class SketchUndersideTests
         + (underside is null ? "" : $@"""underside"":{underside},")
         + $@"""layout"":{{""shapes"":[{shapes}],""groups"":[]}}}}";
 
-    private static List<Geom.ColumnSegment> Build(string mirror, params string[] layers) =>
+    private static List<PgmStudio.Build.ColumnSegment> Build(string mirror, params string[] layers) =>
         SketchRasterizer.RasterizeColumns(SketchLayout.Parse(
             $@"{{""setup"":{{""mirror_mode"":""{mirror}"",""center"":{{""cx"":0,""cz"":0}}}},""layers"":[{string.Join(",", layers)}]}}"));
 
-    private static Geom.ColumnSegment At(List<Geom.ColumnSegment> columns, string layer, int x, int z) =>
+    private static PgmStudio.Build.ColumnSegment At(List<PgmStudio.Build.ColumnSegment> columns, string layer, int x, int z) =>
         columns.Single(segment => segment.Layer == layer && segment.X == x && segment.Z == z);
 
     [Test]

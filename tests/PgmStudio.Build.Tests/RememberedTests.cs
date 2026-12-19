@@ -1,6 +1,6 @@
 using PgmStudio.Geom;
 
-namespace PgmStudio.Geom.Tests;
+namespace PgmStudio.Build.Tests;
 
 public sealed class RememberedTests
 {

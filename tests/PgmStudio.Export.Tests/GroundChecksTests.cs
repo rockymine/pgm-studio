@@ -1,3 +1,4 @@
+using PgmStudio.Build;
 using PgmStudio.Geom;
 using PgmStudio.Pgm.Sketch;
 using PgmStudio.Vocabulary;

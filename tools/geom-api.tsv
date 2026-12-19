@@ -183,8 +183,6 @@ ColumnRect.Strip(Side,int)	A2	The depth rows just outside side, or just inside f
 ColumnRect.Width	A2		geom-manifest
 ColumnRect.X	A2	The run of columns it covers along x.	
 ColumnRect.Z	A2	The run of columns it covers along z.	
-ColumnSegment	out	One solid run of a column, and the layer that drew it: [YFloor, YTop) at (X, Z), half-open in Y so a segment's thickness is YTop - YFloor.	
-ColumnSegment.Cell	out	The cell this segment stands in, for a caller that wants the footprint and not the run.	
 Columns	A4	A set of block columns, and every question a footprint answers about itself: its parts, its holes, its rim, how far a column lies from it, what it becomes grown, shrunk, shifted or taken through a symmetry.	geom-direction
 Columns.Bends()	A4	How many times the set's outline bends inward: the count of two by two windows holding exactly three of its columns.	
 Columns.Bounds	A4	The smallest rectangle holding every column; an empty rectangle at the origin when the set is empty.	
@@ -638,8 +636,6 @@ RegionSpan.Columns(IEnumerable<Rectangle>)	A3	Every block column the rectangles 
 RegionSpan.HoldsBlock(Rectangle,int,int)	A3	Whether the block column at x, z is inside a rectangle.	
 RegionSpan.HoldsBlock(double,double,int)	A3	Whether the block at block is inside the bounds, tested at its centre.	
 RegionSpan.HoldsPoint(double,double,double)	A3	Whether a point lies inside the bounds: on or between the two, both edges included.	
-Remembered	out	The answers of a pure function, kept for the few documents most recently asked about and keyed on the documents' own bytes — so an edited document is a different key, and no stale answer can be served.	
-Remembered.Of(ReadOnlySpan<byte>,Func<T>)	out	The answer for document — compute's, the first time it is asked.	
 Ribbon	O9	Offset a centerline polyline into a closed strip outline — the boundary you get by stroking a path with a width, the "points around a spline" step.	
 Ribbon.Uniform(IReadOnlyList<double[]>,double)	O9	Offset centerline by ±width/2 into a closed ring (left side forward, right side back).	
 Ribbon.Varied(IReadOnlyList<double[]>,IReadOnlyList<double>,IReadOnlyList<double>)	O9	A variable-width, possibly asymmetric strip: each centerline point is offset outward by leftOffset[i] along its left normal and rightOffset[i] along its right normal.	
@@ -886,7 +882,6 @@ Voronoi.NearestSite(int,int,int,uint,int,int,double)	O10	The grid cell of the se
 Voronoi.NearestSite(int,int,uint,int,double)	O10	The grid cell of the seed point nearest to x,z — the stable id of the Voronoi region that owns the point.	
 Voronoi.NearestTwo(int,int,int,uint,int,int,double)	O10	The three-axis NearestTwo(int,int,uint,int,double): the same jittered grid extended into a volume, so the regions are cells rather than columns and D2 - D1 falls off towards a cell's top and bottom as well as its sides.	
 Voronoi.NearestTwo(int,int,uint,int,double)	O10	The distances to the two nearest seed points and the grid cell of the nearest one.	
-WetColumn	out	One column the modifier stack's water stands in: the height its surface stands at, in the unit of a column's top, so the water fills the blocks under it, and the id of the modifier whose water it is.	
 ZhangSuen	O8	Zhang–Suen thinning: erode a cell mask to a 1-cell-wide skeleton, preserving connectivity and endpoints.	
 ZhangSuen.Thin(IEnumerable<(intX,intZ)>)	O8	Thin the set of solid cells to a 1-cell-wide skeleton.	
 ZoneFront	out	The middle build zone read against the front two teams' coasts offer, row by row across the line between the teams.	

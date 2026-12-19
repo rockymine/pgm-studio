@@ -1,7 +1,9 @@
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
 
-namespace PgmStudio.Geom;
+using PgmStudio.Geom;
+
+namespace PgmStudio.Build;
 
 /// <summary>
 /// The answers of a pure function, kept for the few documents most recently asked about and keyed on the
