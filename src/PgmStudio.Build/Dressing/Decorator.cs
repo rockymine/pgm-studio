@@ -1691,8 +1691,8 @@ public static class Decorator
         var (min, max) = Blob.Bounds(lobes);
         var depth = new Dictionary<(int X, int Y, int Z), double>();
         for (var y = 0; y <= (int)Math.Ceiling(max.Y); y++)
-        for (var z = (int)Math.Floor(min.Z); z <= (int)Math.Ceiling(max.Z); z++)
-        for (var x = (int)Math.Floor(min.X); x <= (int)Math.Ceiling(max.X); x++)
+        for (var z = Column.AxisHolding(min.Z); z <= (int)Math.Ceiling(max.Z); z++)
+        for (var x = Column.AxisHolding(min.X); x <= (int)Math.Ceiling(max.X); x++)
         {
             var point = new Vec3(x, y, z);
             var quadric = lobes.Min(lobe => Blob.Quadric(lobe, point));

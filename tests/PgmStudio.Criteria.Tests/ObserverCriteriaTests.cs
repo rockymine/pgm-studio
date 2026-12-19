@@ -30,6 +30,6 @@ public sealed class ObserverCriteriaTests
 
         var faults = ObserverCriteria.Judge(record);
 
-        await Assert.That(faults.Select(fault => fault.Owner)).IsEquivalentTo([lone.ToString()]);
+        await Assert.That(faults.Select(fault => fault.Subject)).IsEquivalentTo([lone.ToString()]);
     }
 }

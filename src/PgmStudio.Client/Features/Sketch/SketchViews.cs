@@ -81,8 +81,8 @@ public sealed class SketchViews(
     {
         var resolved = view.FromX is null ? view.Eye : null;
         return new SketchViewDraft.ViewDraft(
-            fromX ?? view.FromX ?? (view.Eye is { } eye ? (int)Math.Floor(eye.X) : null),
-            fromZ ?? view.FromZ ?? (view.Eye is { } seen ? (int)Math.Floor(seen.Z) : null),
+            fromX ?? view.FromX ?? (view.Eye is { } eye ? Geom.Column.AxisHolding(eye.X) : null),
+            fromZ ?? view.FromZ ?? (view.Eye is { } seen ? Geom.Column.AxisHolding(seen.Z) : null),
             lookX, lookZ,
             view.Y ?? resolved?.Y, view.Pitch ?? resolved?.Pitch, view, view.Yaw);
     }

@@ -3,28 +3,25 @@ using PgmStudio.World;
 
 namespace PgmStudio.Criteria;
 
-/// <summary>One placement criterion judged over the record: every placed thing it finds at fault.</summary>
-/// <param name="Criterion">The criterion's name.</param>
-/// <param name="Things">Every placement at fault.</param>
-public sealed record PlacementJudgement(string Criterion, IReadOnlyList<ThingPlacement> Things);
-
 /// <summary>The criteria judged over where things were put from a recipe, in the drawn image of the map.</summary>
 public static class PlacementCriteria
 {
     /// <summary>A tree recipe placed several times shows every turn before one turn repeats.</summary>
-    public const string TreeTurnsUsed = "treeTurnsUsed";
+    public static readonly Criterion TreeTurnsUsed = Criterion.Complaint("treeTurnsUsed",
+        "A tree recipe placed several times shows every turn before one turn repeats.", ThingKinds.Tree, null, new Limit(nameof(Turns), Turns, "turns"));
 
     /// <summary>The nearest other copy of a tree recipe stands at another turn.</summary>
-    public const string NearestTreeTurned = "nearestTreeTurned";
+    public static readonly Criterion NearestTreeTurned = Criterion.Complaint("nearestTreeTurned",
+        "The nearest other copy of a tree recipe stands at another turn.", ThingKinds.Tree, null);
 
     /// <summary>Every placement criterion, each a complaint.</summary>
-    public static readonly IReadOnlyList<string> All = [TreeTurnsUsed, NearestTreeTurned];
+    public static readonly IReadOnlyList<Criterion> All = [TreeTurnsUsed, NearestTreeTurned];
 
     /// <summary>How many turns a placement may take.</summary>
     public const int Turns = 4;
 
     /// <summary>Every placement criterion judged over the drawn image of the map.</summary>
-    public static IReadOnlyList<PlacementJudgement> Judge(WorldProvenance record)
+    public static IReadOnlyList<Judgement> Judge(WorldProvenance record)
     {
         var copies = record.Placements
             .Where(placed => placed is { Thing.Kind: ThingKinds.Tree, Thing.Image: 0, Recipe: not null })
@@ -42,6 +39,10 @@ public static class PlacementCriteria
                     is { } closest && closest.Turn == tree.Turn)
                     nearest.Add(tree);
         }
-        return [new(TreeTurnsUsed, unused), new(NearestTreeTurned, nearest)];
+        return [.. unused.Select(tree => Fault(record, TreeTurnsUsed, tree)), .. nearest.Select(tree => Fault(record, NearestTreeTurned, tree))];
     }
+
+    private static Judgement Fault(WorldProvenance record, Criterion criterion, ThingPlacement tree) =>
+        criterion.Fails(tree.Thing.ToString(), [(tree.X, record.BoxOf(tree.Thing)?.MinY ?? 0, tree.Z)],
+            $"{tree.Recipe} turned {tree.Turn} degrees");
 }

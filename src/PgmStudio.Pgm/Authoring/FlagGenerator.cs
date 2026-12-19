@@ -128,7 +128,7 @@ public static class FlagGenerator
     {
         var (x, y, z) = post.BannerBox is { } banner
             ? (banner.MinX, banner.MinY, banner.MinZ)
-            : ((int)Math.Floor(post.At.X), (int)Math.Floor(post.At.Y), (int)Math.Floor(post.At.Z));
+            : Column.BlockHolding(post.At.X, post.At.Y, post.At.Z);
         const int reach = ObjectiveDefaults.FlagNetReach;
         return BlockCuboid.FromLast(x - reach, y, z - reach, x + reach, y + ObjectiveDefaults.FlagNetHeight - 1, z + reach);
     }

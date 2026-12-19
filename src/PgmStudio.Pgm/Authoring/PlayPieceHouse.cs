@@ -77,8 +77,8 @@ public static class PlayPieceHouse
                     Field: $"house.wings[{at}]", Subjects: [id]));
         }
         var room = house.Room!.Value;
-        var (x, z) = (Math.Floor(point.X), Math.Floor(point.Z));
-        if (x < room.MinX || x >= room.MaxX || z < room.MinZ || z >= room.MaxZ)
+        var (x, z) = Column.Holding(point.X, point.Z);
+        if (!RegionSpan.HoldsBlock(room, x, z))
             return Findings.Of(new Finding(RequestRules.Unreadable,
                 $"the marker of '{id}' would stand outside its room's wing", Field: "house.wings[0]",
                 Subjects: [PlayIds.Marker(id)]));

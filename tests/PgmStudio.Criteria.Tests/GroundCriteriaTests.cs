@@ -30,7 +30,7 @@ public sealed class GroundCriteriaTests
 
         await Assert.That(faults.Select(fault => fault.Criterion).Distinct())
             .IsEquivalentTo([GroundCriteria.GroundJoinsWithoutLip, GroundCriteria.FlatJoinsLand]);
-        await Assert.That(faults.Single(fault => fault.Criterion == GroundCriteria.GroundJoinsWithoutLip).Owner)
+        await Assert.That(faults.Single(fault => fault.Criterion == GroundCriteria.GroundJoinsWithoutLip).Subject)
             .IsEqualTo(Pad.ToString());
     }
 

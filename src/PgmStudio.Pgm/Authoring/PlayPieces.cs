@@ -116,8 +116,7 @@ public static class PlayPieces
 
     /// <summary>The block the observer stands in.</summary>
     public static PgmRectangle Observer(ObserverIntent observer) =>
-        new(Math.Floor(observer.Point.X), Math.Floor(observer.Point.Z),
-            Math.Floor(observer.Point.X) + 1, Math.Floor(observer.Point.Z) + 1);
+        Column.Holding(observer.Point.X, observer.Point.Z) is var (x, z) ? new(x, z, x + 1, z + 1) : default;
 
     private static PgmRectangle Centred(Pt anchor, int width, int depth)
     {

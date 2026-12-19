@@ -57,7 +57,6 @@ public sealed class FoldTests
         "PgmStudio.Build/Sketch/SketchRasterizer.cs",
         "PgmStudio.Build/Sketch/SketchSolids.cs",
         "PgmStudio.Build/Stamping/ObserverStandStamper.cs",
-        "PgmStudio.Criteria/StatementCriteria.cs",
         "PgmStudio.Criteria/SymmetryCriteria.cs",
         "PgmStudio.Domain/ObjectiveFootprint.cs",
         "PgmStudio.Geom/Columns.cs",
