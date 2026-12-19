@@ -39,7 +39,7 @@ public static class SpacingCriteria
     /// <summary>The walk to the nearest enemy spawn over that to its own nearest spawn lies in the <c>GO1</c> band.</summary>
     public const string GoalSpawnRatio = "goalSpawnRatio";
 
-    /// <summary>A player walks from the nearest spawn of the goal's own team to beside it placing no block.</summary>
+    /// <summary>Each team walks from a spawn to beside the goal, and its own team places no block.</summary>
     public const string GoalWalkedTo = "goalWalkedTo";
 
     /// <summary>The careful walk from the goal's own team's nearest spawn climbs no stretch steeper than <see cref="SteepestClimb"/>.</summary>
@@ -100,7 +100,11 @@ public static class SpacingCriteria
             foreach (var row in Rows.Where(row => row.From == from.Kind))
                 if (Nearest(field, things, from, row.To, row.Opposing) is var (to, cost) && row.Band.Distance(cost.Distance) > 0)
                     faults.Add(Fault(from, row.Criterion, $"{cost.Distance} blocks walked to {to.Stamp}, wanted {Words(row.Band)} ({row.Term.RuleId})"));
-            if (from.Kind != Goal || Nearest(field, things, from, Spawn, opposing: false) is not var (_, home)) continue;
+            if (from.Kind != Goal) continue;
+            foreach (var team in things.Where(thing => thing.Kind == Spawn).Select(thing => thing.Team).Distinct(StringComparer.OrdinalIgnoreCase))
+                if (!things.Any(thing => thing.Kind == Spawn && Same(thing.Team, team) && field.ContainsKey(thing.Seat)))
+                    faults.Add(Fault(from, GoalWalkedTo, $"no spawn of {team} walks to it, even placing blocks"));
+            if (Nearest(field, things, from, Spawn, opposing: false) is not var (_, home)) continue;
             if (Nearest(field, things, from, Spawn, opposing: false) is var (homeSpawn, _)
                 && Walk.Between(homeSpawn.Seat, from.Seat, ground, WalkAim.Careful) is { } careful
                 && WalkGrade.Steepest(careful.Places, ground.BlocksPerCell) is { Degrees: >= SteepestClimb } climb)

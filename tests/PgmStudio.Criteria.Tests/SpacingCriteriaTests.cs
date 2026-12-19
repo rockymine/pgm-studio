@@ -18,13 +18,14 @@ public sealed class SpacingCriteriaTests
     private static readonly StampId Red = new(ThingKinds.Destroyable, "middle", 0);
     private static readonly StampId Blue = new(ThingKinds.Destroyable, "middle", 1);
 
-    private static IReadOnlyList<PieceJudgement> Judge(int redX, IReadOnlyList<StrokeRoute>? routes = null)
+    private static IReadOnlyList<PieceJudgement> Judge(int redX, IReadOnlyList<StrokeRoute>? routes = null, int moatX = int.MinValue)
     {
         var (world, record) = (new VoxelWorld(), new WorldProvenance());
         var places = new HashSet<WalkPlace>();
         for (var x = 0; x <= Length; x++)
             for (var z = 0; z <= 4; z++)
             {
+                if (x >= moatX && x < moatX + 4) continue;
                 places.Add(new WalkPlace(x, z, 10));
                 world.SetBlock(x, 0, z, Blocks.Bedrock);
             }
@@ -74,5 +75,13 @@ public sealed class SpacingCriteriaTests
         var faults = Judge(redX: 15, [path]).Where(fault => fault.Criterion == SpacingCriteria.GoalOnAPath).Select(fault => fault.Owner).ToList();
 
         await Assert.That(faults).IsEquivalentTo([Blue.ToString()]);
+    }
+
+    [Test]
+    public async Task A_goal_its_own_team_cannot_walk_to_is_not_walked_to()
+    {
+        var faults = Judge(redX: 15, moatX: 108).Where(fault => fault.Criterion == SpacingCriteria.GoalWalkedTo).Select(fault => fault.Owner).ToList();
+
+        await Assert.That(faults).IsEquivalentTo([Blue.ToString(), Red.ToString()]);
     }
 }
