@@ -152,7 +152,8 @@ public partial class FlagPostsStep
     {
         var flag = SelectedFlag ?? AddFlag();
         if (await ColumnFloor.RestingYAsync(Http, Slug, at.X, at.Z) is not { } y) return;
-        flag.Posts.Add(new F.Post { X = Math.Floor(at.X) + 0.5, Y = y, Z = Math.Floor(at.Z) + 0.5 });
+        var centre = Geom.Column.Holding(at.X, at.Z).Centre;
+        flag.Posts.Add(new F.Post { X = centre[0], Y = y, Z = centre[1] });
         selectedPost = flag.Posts.Count - 1;
         Write();
         await Paint();

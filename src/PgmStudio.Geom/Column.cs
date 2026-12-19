@@ -13,9 +13,15 @@ public readonly record struct Column(int X, int Z)
         foreach (var (dx, dz) in Steps(neighbours)) yield return new Column(X + dx, Z + dz);
     }
 
-    /// <summary>The column holding a point: the block whose span from its corner to one past it contains the
-    /// point, the block PGM reads a location as standing in.</summary>
-    public static Column Holding(double x, double z) => new((int)Math.Floor(x), (int)Math.Floor(z));
+    /// <summary>The column holding a point, the block PGM reads a location as standing in.</summary>
+    public static Column Holding(double x, double z) => new(AxisHolding(x), AxisHolding(z));
+
+    /// <summary>The block holding a point of world space: the column holding it, at the course holding its height.</summary>
+    public static (int X, int Y, int Z) BlockHolding(double x, double y, double z) =>
+        (AxisHolding(x), AxisHolding(y), AxisHolding(z));
+
+    /// <summary>The block on one axis whose span from its corner to one past it holds <paramref name="at"/>.</summary>
+    public static int AxisHolding(double at) => (int)Math.Floor(at);
 
     /// <summary>The point at the middle of the column, where a test of the column is taken.</summary>
     public double[] Centre => [X + 0.5, Z + 0.5];

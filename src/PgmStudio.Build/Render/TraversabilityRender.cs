@@ -128,7 +128,7 @@ public static class TraversabilityRender
     /// the block its goal is read at.</summary>
     private static BlockCuboid PointBox(Vec3 point)
     {
-        int x = (int)Math.Floor(point.X), y = (int)Math.Floor(point.Y), z = (int)Math.Floor(point.Z);
+        var (x, y, z) = Column.BlockHolding(point.X, point.Y, point.Z);
         return BlockCuboid.FromLast(x, y, z, x, y, z);
     }
 

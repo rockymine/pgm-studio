@@ -56,7 +56,7 @@ public static class SketchBoardCheck
         var reached = new Dictionary<string, HashSet<(int, int)>>(StringComparer.Ordinal);
         foreach (var spawn in spawns)
         {
-            var seat = Geom.Cells.SnapToWalkable(((int)Math.Floor(spawn.Point.X), (int)Math.Floor(spawn.Point.Z)), closure, radius: 2);
+            var seat = Geom.Cells.SnapToWalkable(Column.Holding(spawn.Point.X, spawn.Point.Z), closure, radius: 2);
             var walked = seat is { } from ? Geom.Cells.Flood([from], closure) : [];
             if (reached.TryGetValue(spawn.Team, out var team)) team.UnionWith(walked);
             else reached[spawn.Team] = walked;

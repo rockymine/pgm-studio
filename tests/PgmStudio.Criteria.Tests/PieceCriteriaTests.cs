@@ -41,7 +41,7 @@ public sealed class PieceCriteriaTests
 
         var faults = PieceCriteria.Judge(world, record);
 
-        await Assert.That(faults.Select(fault => (fault.Criterion, fault.Owner)))
+        await Assert.That(faults.Select(fault => (fault.Criterion, fault.Subject)))
             .IsEquivalentTo([(PieceCriteria.PieceHeld, Lintel.ToString()), (PieceCriteria.PieceMeetsByFace, Stair.ToString())]);
     }
 }
@@ -69,6 +69,6 @@ public sealed class PieceTopReachedTests
 
         var faults = PieceCriteria.Unreached(record, ground, OnFoot.FromSpawns([new Pt(0.5, 10, 0.5)], ground));
 
-        await Assert.That(faults.Select(fault => fault.Owner)).IsEquivalentTo([Ledge.ToString()]);
+        await Assert.That(faults.Select(fault => fault.Subject)).IsEquivalentTo([Ledge.ToString()]);
     }
 }

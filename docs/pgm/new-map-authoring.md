@@ -181,6 +181,10 @@ The rule: **floor a coordinate iff PGM will not.** A `<block>` or `<point>` regi
 its region constructor; a bare proximity `Vector` is not. Verified by static read of `wool/WoolModule`,
 `regions/RegionParser` and `regions/BlockRegion`; the generated XML exports valid.
 
+The block holding a point is `Column.BlockHolding`, its column `Column.Holding` and one axis `Column.AxisHolding`,
+each the block from its corner to one past it, as PGM's `getBlockX` reads it. `ColumnTests` fails on any source that
+floors a point's coordinate by hand.
+
 ## 5. The buildable substrate is the terrain, not a region
 
 PGM's void filter — `block = not(void)` applied to the *negative* of the build group — makes any column with a

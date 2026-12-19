@@ -1,3 +1,4 @@
+using PgmStudio.Vocabulary;
 using fNbt;
 using PgmStudio.Minecraft.Anvil;
 
@@ -7,15 +8,19 @@ namespace PgmStudio.Criteria;
 public static class ChestCriteria
 {
     /// <summary>Every chest holds at least one item stack.</summary>
-    public const string ChestFilled = "chestFilled";
+    public static readonly Criterion ChestFilled = Criterion.Complaint("chestFilled",
+        "Every chest holds at least one item stack.", ThingKinds.Chest, null);
+
+    /// <summary>Every chest criterion, each a complaint.</summary>
+    public static readonly IReadOnlyList<Criterion> All = [ChestFilled];
 
     /// <summary>Every chest holding no item, each its own judgement at its block.</summary>
-    public static IReadOnlyList<PieceJudgement> Judge(VoxelWorld world) =>
+    public static IReadOnlyList<Judgement> Judge(VoxelWorld world) =>
     [
         .. world.Chunks.Values.SelectMany(chunk => chunk.TileEntities)
             .Where(tile => tile.Get<NbtString>("id")?.Value == "Chest" && (tile.Get<NbtList>("Items")?.Count ?? 0) == 0)
             .Select(tile => (X: tile.Get<NbtInt>("x")!.Value, Y: tile.Get<NbtInt>("y")!.Value, Z: tile.Get<NbtInt>("z")!.Value))
             .OrderBy(block => block.X).ThenBy(block => block.Z)
-            .Select(block => new PieceJudgement(ChestFilled, $"chest at {block.X},{block.Y},{block.Z}", null, [block])),
+            .Select(block => ChestFilled.Fails($"chest at {block.X},{block.Y},{block.Z}", [block])),
     ];
 }

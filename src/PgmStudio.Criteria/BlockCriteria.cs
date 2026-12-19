@@ -1,3 +1,4 @@
+using PgmStudio.Measures;
 using PgmStudio.Build.Painting;
 using PgmStudio.Build.Stamping;
 using PgmStudio.Minecraft.Anvil;
@@ -7,34 +8,35 @@ using PgmStudio.World;
 
 namespace PgmStudio.Criteria;
 
-/// <summary>One block criterion judged over a built world: every block it finds at fault.</summary>
-/// <param name="Criterion">The criterion's name.</param>
-/// <param name="Blocks">Every block at fault.</param>
-public sealed record BlockJudgement(string Criterion, IReadOnlyList<(int X, int Y, int Z)> Blocks);
-
 /// <summary>The criteria judged block by block over a built world and the record of who laid each block.</summary>
 public static class BlockCriteria
 {
     /// <summary>The top block of the ground was laid by paint of a theme the map states.</summary>
-    public const string GroundPainted = "groundPainted";
+    public static readonly Criterion GroundPainted = Criterion.Complaint("groundPainted",
+        "The top block of the ground was laid by paint of a theme the map states.", ThingKinds.Ground, null);
 
     /// <summary>Bedrock stands only where a thing's kind and part allow it, or as the world's floor.</summary>
-    public const string BedrockWhereAllowed = "bedrockWhereAllowed";
+    public static readonly Criterion BedrockWhereAllowed = Criterion.Complaint("bedrockWhereAllowed",
+        "Bedrock stands only where a thing's kind and part allow it, or as the world's floor.", null, null);
 
     /// <summary>A surfacing block, grass or podzol among them, lies on no other surfacing block.</summary>
-    public const string SurfaceOneCourse = "surfaceOneCourse";
+    public static readonly Criterion SurfaceOneCourse = Criterion.Complaint("surfaceOneCourse",
+        "A surfacing block, grass or podzol among them, lies on no other surfacing block.", null, null);
 
     /// <summary>Bedrock faces no air, save the floor's sides, an enclosure's underside and parts allowed to show it.</summary>
-    public const string BedrockHidden = "bedrockHidden";
+    public static readonly Criterion BedrockHidden = Criterion.Complaint("bedrockHidden",
+        "Bedrock faces no air, save the floor's sides, an enclosure's underside, approach walls, pedestals and observer stands.", null, "cover faces");
 
     /// <summary>A fluid faces air only over the void or where it falls to fluid below.</summary>
-    public const string FluidHeld = "fluidHeld";
+    public static readonly Criterion FluidHeld = Criterion.Complaint("fluidHeld",
+        "A fluid faces air only over the void or where it falls to fluid below.", null, "cover faces");
 
     /// <summary>A fluid block meets another fluid block along a face.</summary>
-    public const string FluidNotAlone = "fluidNotAlone";
+    public static readonly Criterion FluidNotAlone = Criterion.Complaint("fluidNotAlone",
+        "A fluid block meets another fluid block along a face.", null, "cover faces");
 
     /// <summary>Every block criterion, each a complaint.</summary>
-    public static readonly IReadOnlyList<string> All =
+    public static readonly IReadOnlyList<Criterion> All =
         [GroundPainted, BedrockWhereAllowed, SurfaceOneCourse, BedrockHidden, FluidHeld, FluidNotAlone];
 
     /// <summary>The kinds and parts bedrock may be laid in; a null part allows every part of the kind.</summary>
@@ -61,9 +63,9 @@ public static class BlockCriteria
     ];
 
     /// <summary>Every block criterion judged over every column the record holds.</summary>
-    public static IReadOnlyList<BlockJudgement> Judge(VoxelWorld world, WorldProvenance record)
+    public static IReadOnlyList<Judgement> Judge(VoxelWorld world, WorldProvenance record)
     {
-        var faults = All.ToDictionary(name => name, _ => new List<(int X, int Y, int Z)>());
+        var faults = All.ToDictionary(criterion => criterion, _ => new List<(int X, int Y, int Z)>());
         foreach (var (x, z) in record.Every.Select(entry => entry.Cell).Distinct().OrderBy(cell => cell.Z).ThenBy(cell => cell.X))
         {
             var topSeen = false;
@@ -83,8 +85,8 @@ public static class BlockCriteria
                     faults[BedrockHidden].Add((x, y, z));
                 if (y > 0 && BlockRoles.IsLiquid(id))
                 {
-                    if (Open(world, x, y, z)) faults[FluidHeld].Add((x, y, z));
-                    if (!Faces.Any(face => BlockRoles.IsLiquid(world.GetBlock(x + face.X, y + face.Y, z + face.Z).Id)))
+                    if (Open(world, record, x, y, z)) faults[FluidHeld].Add((x, y, z));
+                    if (Cover.Faces(world, x, y, z, BlockRoles.IsLiquid).Count == 0)
                         faults[FluidNotAlone].Add((x, y, z));
                 }
                 if (y > 0 && BlockRoles.IsSurfacing(id, data) && world.GetBlock(x, y - 1, z) is var (below, belowData)
@@ -92,23 +94,17 @@ public static class BlockCriteria
                     faults[SurfaceOneCourse].Add((x, y - 1, z));
             }
         }
-        return [.. All.Select(name => new BlockJudgement(name, faults[name]))];
+        return [.. All.Select(criterion => criterion.Judged("map", faults[criterion].Count == 0, faults[criterion]))];
     }
 
-    private static readonly (int X, int Y, int Z)[] Faces = [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)];
-
-    private static bool Open(VoxelWorld world, int x, int y, int z) =>
-        Faces.Where(face => face.Y <= 0).Any(face =>
+    private static bool Open(VoxelWorld world, WorldProvenance record, int x, int y, int z) =>
+        Cover.Faces(world, x, y, z, id => id == Blocks.Air).Where(face => face.Y <= 0).Any(face =>
         {
             var (besideX, besideY, besideZ) = (x + face.X, y + face.Y, z + face.Z);
-            return world.GetBlock(besideX, besideY, besideZ).Id == Blocks.Air
-                && world.GetBlock(besideX, 0, besideZ).Id != Blocks.Air
+            return !Extent.Void(world, record, besideX, besideZ)
                 && (face.Y < 0 || besideY == 0 || !BlockRoles.IsLiquid(world.GetBlock(besideX, besideY - 1, besideZ).Id));
         });
 
     private static bool Shows(VoxelWorld world, int x, int y, int z, bool below) =>
-        (y + 1 < VoxelWorld.MaxHeight && world.GetBlock(x, y + 1, z).Id == Blocks.Air)
-        || (y > 0 && ((below && world.GetBlock(x, y - 1, z).Id == Blocks.Air) || world.GetBlock(x + 1, y, z).Id == Blocks.Air
-            || world.GetBlock(x - 1, y, z).Id == Blocks.Air || world.GetBlock(x, y, z + 1).Id == Blocks.Air
-            || world.GetBlock(x, y, z - 1).Id == Blocks.Air));
+        Cover.Faces(world, x, y, z, id => id == Blocks.Air).Any(face => face.Y > 0 || (y > 0 && (face.Y == 0 || below)));
 }
