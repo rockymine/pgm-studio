@@ -1,10 +1,6 @@
 namespace PgmStudio.Geom.Tests;
 
-/// <summary>
-/// A <see cref="Turn"/> lays a shape back onto its own box: the box lands on its turned extent, a rectangle's
-/// cells are the cells its corners bound, a direction is the difference of two turned points, each turn is
-/// undone by its inverse, and the eight are every way a square lands on itself.
-/// </summary>
+/// <summary>A <see cref="Turn"/> keeps a box, its cells and its directions, is undone by its inverse, and is one of eight.</summary>
 public sealed class TurnTests
 {
     private const int Width = 7, Height = 4;

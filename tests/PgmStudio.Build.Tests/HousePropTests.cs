@@ -33,7 +33,7 @@ public sealed class HousePropTests
     private static DressingContext Context(
         Dictionary<(int X, int Z), int> top, IReadOnlyList<PlacedProp> props,
         Func<int, int, KeepOut?>? keptClear = null, string? symmetry = null)
-        => new(top, props, keptClear ?? ((_, _) => null), new DressingSymmetry(symmetry, 0, 0));
+        => new(top, props, keptClear ?? ((_, _) => null), new Fold(symmetry, 0, 0));
 
     private static HouseProp House(int minX, int minZ, int maxX, int maxZ, Side? front = null) => new()
     {
@@ -354,7 +354,7 @@ public sealed class HousePropTests
         // The whole reason the footprint is stored as two corners: a rectangle turned ninety degrees is a
         // rectangle whose width and depth have swapped, and taking the corners round the orbit says that
         // without the stamp having to be told it happened.
-        var symmetry = new DressingSymmetry("rot_90", 0, 0);
+        var symmetry = new Fold("rot_90", 0, 0);
         var turned = new HouseProp
         {
             Wings = [new AuthoredWing(symmetry.ImageRing(House(2, 2, 12, 6).Wings[0].Corners, 1))],
@@ -375,7 +375,7 @@ public sealed class HousePropTests
     [Test]
     public async Task A_turned_wing_keeps_what_it_states_and_turns_its_ridge_with_it()
     {
-        var symmetry = new DressingSymmetry("rot_90", 0, 0);
+        var symmetry = new Fold("rot_90", 0, 0);
         var plan = new BuildingPlan([
             new Wing(0, 6, 9, 10),
             new Wing(0, 0, 4, 4, new WingSpec(StoreysHigh: 2, Form: RoofForm.Hip, Ridge: RidgeAxis.AlongZ, Projects: true)),
@@ -408,7 +408,7 @@ public sealed class HousePropTests
     [Test]
     public async Task A_turned_wing_and_its_image_straddle_the_boundary_the_board_turns_about()
     {
-        var symmetry = new DressingSymmetry("rot_180", 0, 0);
+        var symmetry = new Fold("rot_180", 0, 0);
         var wing = new Wing(25, 66, 34, 78);
 
         var image = Decorator.TurnedFootprint(new BuildingPlan([wing]), symmetry, 1).Wings[0];
@@ -432,17 +432,17 @@ public sealed class HousePropTests
     {
         // Fanning the rectangle alone puts a copy on the far side of the map with its door still on the same
         // compass side — so a mirrored pair face the same way and one team walks out toward the other's half.
-        var symmetry = new DressingSymmetry(mode, 0, 0);
-        await Assert.That(symmetry.TurnEdge(front, 1)).IsEqualTo(image);
-        await Assert.That(symmetry.TurnEdge(front, 0)).IsEqualTo(front);
+        var symmetry = new Fold(mode, 0, 0);
+        await Assert.That(front.Turned(symmetry.ImageTurn(1))).IsEqualTo(image);
+        await Assert.That(front.Turned(symmetry.ImageTurn(0))).IsEqualTo(front);
 
         // And the turn composes: the k-th image's wall is the first image's turned k-1 times more, which is
         // what makes a quarter turn a quarter turn rather than a lookup table that happens to agree twice.
         var walked = front;
         for (var k = 1; k < symmetry.Order; k++)
         {
-            walked = symmetry.TurnEdge(walked, 1);
-            await Assert.That(symmetry.TurnEdge(front, k)).IsEqualTo(walked);
+            walked = walked.Turned(symmetry.ImageTurn(1));
+            await Assert.That(front.Turned(symmetry.ImageTurn(k))).IsEqualTo(walked);
         }
     }
 

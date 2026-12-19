@@ -35,7 +35,7 @@ public sealed record DressingContext(
     IReadOnlyDictionary<(int X, int Z), int> SurfaceTop,
     IReadOnlyList<PlacedProp> Props,
     Func<int, int, KeepOut?> KeptClearAt,
-    DressingSymmetry Symmetry,
+    Fold Symmetry,
     Func<int, int, bool>? IsGoalGround = null,
     Func<int, int, bool>? IsGoalClearance = null,
     IReadOnlyDictionary<string, IReadOnlyDictionary<(int X, int Z), int>>? SurfaceByLayer = null,
@@ -46,7 +46,7 @@ public sealed record DressingContext(
     IReadOnlySet<StampId>? Things = null)
 {
     public DressingContext(IReadOnlyDictionary<(int X, int Z), int> surfaceTop, IReadOnlyList<PlacedProp> props)
-        : this(surfaceTop, props, (_, _) => null, DressingSymmetry.None) { }
+        : this(surfaceTop, props, (_, _) => null, Fold.None) { }
 
     /// <summary>The surfaces a prop rests on: its own layer's, or the whole board's where it names none.
     /// A board with one layer answers the same map either way, which is why every pass can ask.</summary>
@@ -161,29 +161,8 @@ public readonly record struct DressingPlacement(
         Placements.Where(claim => ColumnClaim.BuiltBy(claim.Owner));
 }
 
-/// <summary>
-/// The dressing pass: the third and last walk over a realized world. The
-/// structure stampers seat rooms and objectives on raw stone; the painter rewrites that stone's surface into
-/// grass, quartz and clay; this adds the terrain's life on top — a route worn across it, rock bedded into
-/// it, trees standing on it, cover growing over it.
-///
-/// <para>Running <b>after</b> the painter is what makes it tractable rather than merely conventional. The one
-/// fact every part of it needs is what the surface now <em>is</em> — soil takes flora, a plaza's quartz does
-/// not, a monument's wool certainly does not — and the painter has just decided that per cell. So the pass
-/// reads the top block and never re-derives a thing. It is also why it can place non-stone freely: the painter
-/// is stone-only and has already run, so nothing written here will be overwritten.</para>
-///
-/// <para><b>Everything here was placed by hand.</b> A tree is cover and a boulder is a wall, so where each one
-/// stands decides how the map plays, and that decision belongs to the author rather than to a density field.
-/// The fields that remain are the ones inside a drawn area — which blade of grass, which cobble — where
-/// nobody would want to place them one at a time.</para>
-///
-/// <para><b>Fairness is structural, not a filter.</b> Every prop is generated once, in its own local frame,
-/// and then stamped at each image of its orbit, turned by that image's own transform
-/// (<see cref="DressingSymmetry"/>). Two teams therefore face the same rock from the same side. Fanning only
-/// the position would not do it: mirroring the anchor of a boulder whose lobe points east leaves the lobe
-/// pointing east on both halves of the map.</para>
-/// </summary>
+/// <summary>The dressing pass over a painted world: routes, rocks, trees and cover, each prop made once and stamped
+/// turned on every image (<see cref="Fold"/>).</summary>
 public static class Decorator
 {
     /// <summary>Place every prop, write each claim into <paramref name="record"/>'s open step, and report what landed.</summary>
@@ -639,7 +618,7 @@ public static class Decorator
             if (group.Key is { } body) fluid = fluid with { Bank = beds![body] };
             var cells = group.Select(column => column.Key).OrderBy(cell => cell.X).ThenBy(cell => cell.Z).ToList();
             var flooded = Flood(world, context, fluid, claims, declined, cells,
-                                (x, z) => water.Columns[(x, z)].Surface - 1, DressingSymmetry.None);
+                                (x, z) => water.Columns[(x, z)].Surface - 1, Fold.None);
             foreach (var image in flooded.Images) covered.AddRange(image);
         }
         PourOffEdges(world, context, water);
@@ -675,7 +654,7 @@ public static class Decorator
     /// bank, and a beach follows the fluid's own contour.</summary>
     private static Placed Flood(VoxelWorld world, DressingContext context, FluidProp fluid, GroundClaims.LayerClaims claims,
                                 List<Finding> declined, IReadOnlyList<(int X, int Z)> ring,
-                                Func<int, int, int> lineAt, DressingSymmetry symmetry)
+                                Func<int, int, int> lineAt, Fold symmetry)
     {
         var ground = context.GroundFor(fluid);
 
@@ -948,7 +927,7 @@ public static class Decorator
 
     // The cells of one image of a drawn ring. The ring is mirrored point by point rather than the cells being
     // mirrored one at a time, so an area's image is the same area seen from the other side.
-    private static IEnumerable<(int X, int Z)> Inside(List<double[]> ring, DressingSymmetry symmetry, int image)
+    private static IEnumerable<(int X, int Z)> Inside(List<double[]> ring, Fold symmetry, int image)
     {
         var turned = symmetry.ImageRing(ring, image);
         var (minX, minZ, maxX, maxZ) = PgmRectangle.Around(turned);
@@ -969,7 +948,7 @@ public static class Decorator
     /// is what it is made of: <paramref name="soilShare"/> is the paint actually under this block, which is
     /// symmetric already because it was painted through the same fold.</para></summary>
     private static Plant? PickPlant(FloraSpec flora, uint seed, int x, int z, double soilShare, int groundId,
-        int groundData, DressingSymmetry symmetry)
+        int groundData, Fold symmetry)
     {
         var (fx, fz) = symmetry.Canonical(x, z);
 
@@ -1043,11 +1022,7 @@ public static class Decorator
         return new Plant(block, Math.Clamp(stage, 0, DressingPalette.CropRipe), Tall: false);
     }
 
-    /// <summary>Whether a lily pad floats on the still water at <c>(x, z)</c>: where the cover
-    /// <see cref="Grows"/> and a raft field at the cover's patch size clears <c>1 − LilyShare</c>, so the pads gather
-    /// in rafts the way flowers gather in fields. Read in the folded frame, so a cell and its every image float
-    /// alike.</summary>
-    private static bool Lily(FloraSpec flora, uint seed, int x, int z, DressingSymmetry symmetry)
+    private static bool Lily(FloraSpec flora, uint seed, int x, int z, Fold symmetry)
     {
         if (flora.LilyShare <= 0) return false;
         var (fx, fz) = symmetry.Canonical(x, z);
@@ -1090,11 +1065,8 @@ public static class Decorator
     private static bool Cactus(FloraSpec flora, uint seed, int fx, int fz)
         => flora.CactusShare > 0 && PatternNoise.Unit(fx, fz, seed + 81) < flora.CactusShare;
 
-    /// <summary>Whether a cactus drawn at <c>(x, z)</c> stands. Two cacti side by side break each other in 1.8,
-    /// so of two neighbours that both draw one, the one whose draw came lower stands and the other does not.
-    /// Asked of the neighbours' canonical cells, which are the images of the canonical cell's neighbours, so
-    /// every image settles the same pair the same way whatever order the cells are visited in.</summary>
-    private static bool Stood(FloraSpec flora, uint seed, int x, int z, DressingSymmetry symmetry)
+    // Minecraft 1.8: two cacti side by side break each other.
+    private static bool Stood(FloraSpec flora, uint seed, int x, int z, Fold symmetry)
     {
         var (fx, fz) = symmetry.Canonical(x, z);
         var mine = PatternNoise.Unit(fx, fz, seed + 81);
@@ -1107,10 +1079,7 @@ public static class Decorator
         return true;
     }
 
-    /// <summary>How many blocks tall a cactus at <c>(x, z)</c> stands: a hashed one to
-    /// <see cref="DressingPalette.CactusTallest"/>, cut short at the first course with anything solid beside it,
-    /// since a cactus block with a solid neighbour breaks. Zero where even the first course is hemmed in.</summary>
-    private static int CactusCourses(VoxelWorld world, uint seed, int x, int top, int z, DressingSymmetry symmetry)
+    private static int CactusCourses(VoxelWorld world, uint seed, int x, int top, int z, Fold symmetry)
     {
         var (fx, fz) = symmetry.Canonical(x, z);
         var wanted = 1 + (int)(PatternNoise.Unit(fx, fz, seed + 82) * DressingPalette.CactusTallest);
@@ -1284,7 +1253,7 @@ public static class Decorator
                     Severity.Complaint, Subjects: [house.Id]));
             }
 
-            var front = house.Front is { } edge ? context.Symmetry.TurnEdge(edge, k) : (Side?)null;
+            var front = house.Front is { } edge ? edge.Turned(context.Symmetry.ImageTurn(k)) : (Side?)null;
             images.Add((image, front, floorY.Value));
         }
 
@@ -1407,18 +1376,8 @@ public static class Decorator
             .SelectMany(wing => HouseStamper.StampedCells((wing.MinX, wing.MinZ, wing.MaxX, wing.MaxZ), style))
             .Distinct()];
 
-    /// <summary>The <paramref name="image"/>-th image of a plan: every wing's own two corners turned round the
-    /// orbit and rebuilt as a <see cref="Wing"/>, so a quarter turn swaps each wing's width and depth exactly as
-    /// a single-rectangle building's always did — the shape is turned one wing at a time, not merely relocated.
-    /// Public so <c>DressingScope</c> reads the same turned plan a build actually stamps rather than re-deriving
-    /// it from the corners a second way.
-    ///
-    /// <para><b>Everything the wing states about itself is carried, and its ridge is turned with it.</b> A wing
-    /// keeps its storeys, its roof form, its pitch, its slab and its choice to project, because those are the
-    /// building rather than its placement. The ridge axis is the one of them that a quarter turn <em>changes</em>
-    /// — a ridge along x comes out along z — and dropping it is what would turn a T into two ranges side by
-    /// side, since it is the crossing of two ridges that makes a junction at all.</para></summary>
-    public static BuildingPlan TurnedFootprint(BuildingPlan plan, DressingSymmetry symmetry, int image)
+    /// <summary>The <paramref name="image"/>-th image of a plan: each wing turned as cells, its ridge with it.</summary>
+    public static BuildingPlan TurnedFootprint(BuildingPlan plan, Fold symmetry, int image)
     {
         var wings = new List<Wing>(plan.Wings.Count);
         foreach (var wing in plan.Wings)
@@ -1436,12 +1395,10 @@ public static class Decorator
         return new BuildingPlan(wings);
     }
 
-    /// <summary>A stated ridge axis under the same turn its wing takes, or null where the wing left it to its
-    /// own proportions — which turn with it and so need no correction.</summary>
-    private static RidgeAxis? TurnedRidge(RidgeAxis? ridge, DressingSymmetry symmetry, int image)
+    private static RidgeAxis? TurnedRidge(RidgeAxis? ridge, Fold symmetry, int image)
     {
         if (ridge is not { } axis) return null;
-        var along = symmetry.TurnEdge(axis == RidgeAxis.AlongX ? Side.East : Side.South, image);
+        var along = (axis == RidgeAxis.AlongX ? Side.East : Side.South).Turned(symmetry.ImageTurn(image));
         return along is Side.East or Side.West ? RidgeAxis.AlongX : RidgeAxis.AlongZ;
     }
 
@@ -2061,8 +2018,9 @@ public static class Decorator
             var k = image;
             yield return (context.Symmetry.ImageCell(site.X, site.Z, k), prop.Select(cell =>
             {
-                var (tx, tz) = context.Symmetry.TurnCell(cell.X, cell.Z, k);
-                var data = context.Symmetry.Turn(k) is { } turn ? BlockGeometry.Turned(cell.Id, cell.Data, turn) : cell.Data;
+                var turn = context.Symmetry.ImageTurn(k);
+                var (tx, tz) = turn.Direction(cell.X, cell.Z);
+                var data = turn != Turn.None ? BlockGeometry.Turned(cell.Id, cell.Data, (dx, dz) => turn.Direction(dx, dz)) : cell.Data;
                 return cell with { X = tx, Z = tz, Data = data };
             }).ToList());
         }

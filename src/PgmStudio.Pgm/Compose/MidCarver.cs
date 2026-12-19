@@ -173,7 +173,7 @@ public static class MidCarver
     /// </summary>
     public static CrossingDesign Crossing(ComposeEnvelope env, bool splitBand, bool doubleRank, bool fine)
     {
-        if (splitBand || Geom.Symmetry.Order(env.Symmetry) != 2)
+        if (splitBand || env.Fold.Order != 2)
             return new(EmptyHalfGapCells(env.Cell), splitBand, MidForm.None, MidGrain.Broad);
         var form = doubleRank && AffordsTwoRanks(env) ? MidForm.DoubleRank : MidForm.SingleRank;
         var grain = fine && AdmitsFineRow(env, form) ? MidGrain.Fine : MidGrain.Broad;
@@ -189,15 +189,13 @@ public static class MidCarver
     /// whose stone is centred.</summary>
     public static int StoneLandCells(ComposeEnvelope env, IReadOnlyList<MidStone> stones)
     {
-        var order = Geom.Symmetry.Order(env.Symmetry);
-        var axes = Geom.Symmetry.OrbitAxes(env.Symmetry);
+        var order = env.Fold.Order;
         var cells = new HashSet<(int X, int Z)>();
         foreach (var stone in stones)
             for (var image = 0; image < order; image++)
             {
-                var (x1, z1, x2, z2) = ComposeGeometry.FanImage(
-                    stone.Rect.X, stone.Rect.Z,
-                    stone.Rect.X + stone.Rect.Width, stone.Rect.Z + stone.Rect.Height, axes, image);
+                var (x1, z1, x2, z2) = env.Fold.Rect(stone.Rect.X, stone.Rect.Z,
+                    stone.Rect.X + stone.Rect.Width, stone.Rect.Z + stone.Rect.Height, image);
                 for (var x = (int)x1; x < (int)x2; x++)
                     for (var z = (int)z1; z < (int)z2; z++)
                         cells.Add((x, z));
@@ -262,7 +260,7 @@ public static class MidCarver
     /// wedges rather than a row.</summary>
     public static int RefusedSplitDeepCells(ComposeEnvelope env)
     {
-        if (Geom.Symmetry.Order(env.Symmetry) != 2) return 0;
+        if (env.Fold.Order != 2) return 0;
         var room = 2 * (EmptyHalfGapCells(env.Cell) - HopCells(env.Cell));
         return room < 2 ? 0 : Math.Min(room, StoneDeepCells(env));
     }
@@ -388,21 +386,19 @@ public static class MidCarver
         }
 
         // BZ6, across images: any hole the mid opens toward a wool would bridge straight to the point
-        var order = Geom.Symmetry.Order(env.Symmetry);
-        var axes = Geom.Symmetry.OrbitAxes(env.Symmetry);
+        var order = env.Fold.Order;
         var woolPieces = unit.Wools.Select(w => w.Piece).ToHashSet();
         var bandImages = Enumerable.Range(0, order)
-            .Select(k => ComposeGeometry.FanImage(band.X, band.Z, band.X + band.Width, band.Z + band.Height, axes, k))
+            .Select(k => env.Fold.Rect(band.X, band.Z, band.X + band.Width, band.Z + band.Height, k))
             .ToList();
         foreach (var piece in unit.Pieces.Where(p => woolPieces.Contains(p.Id)))
             for (var k = 0; k < order; k++)
             {
-                var (px1, pz1, px2, pz2) = ComposeGeometry.FanImage(
-                    piece.Rect.X, piece.Rect.Z, piece.Rect.X + piece.Rect.Width, piece.Rect.Z + piece.Rect.Height, axes, k);
+                var (px1, pz1, px2, pz2) = env.Fold.Rect(piece.Rect.X, piece.Rect.Z, piece.Rect.X + piece.Rect.Width, piece.Rect.Z + piece.Rect.Height, k);
                 foreach (var b in bandImages)
                 {
-                    var ix = Math.Min(px2, b.X2) - Math.Max(px1, b.X1);
-                    var iz = Math.Min(pz2, b.Z2) - Math.Max(pz1, b.Z1);
+                    var ix = Math.Min(px2, b.MaxX) - Math.Max(px1, b.MinX);
+                    var iz = Math.Min(pz2, b.MaxZ) - Math.Max(pz1, b.MinZ);
                     if (ix > -2 + 1e-9 && iz > -2 + 1e-9) return false;
                 }
             }

@@ -28,7 +28,7 @@ public sealed class PropLayerTests
     }
 
     private static DressingContext Context(BuiltTerrain terrain, params PlacedProp[] props) =>
-        new(terrain.SurfaceTop, props, (_, _) => null, DressingSymmetry.None, null, null,
+        new(terrain.SurfaceTop, props, (_, _) => null, Fold.None, null, null,
             terrain.SurfaceByLayer);
 
     /// <summary><b>A thing is not the ground under it, and <c>SurfaceFor</c> is where that is answered.</b>

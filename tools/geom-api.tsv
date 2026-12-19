@@ -333,6 +333,20 @@ EdgeStrips.LongStep	out	The fewest rows a step runs for along the edge for its r
 EdgeStrips.MostRows	out	The most rows of a step both columns drop over.	
 EdgeStrips.Trim(IReadOnlyDictionary<(intX,intZ),int>,Func<(intX,intZ),bool>)	out	The columns of tops that are lowered, each with the top it is given.	
 EllipseAxes	A7	An ellipse's centre, its two radii and the turn of its x radius from east toward south, in degrees.	
+Fold	O7	One board's symmetry: the one place the making of a map asks which orbit member stands for all, where images lie, how things turn.	geom-word
+Fold.Canonical(double,double)	O7	The point standing for the whole orbit of a point, by the cell rule, to a millionth of a block.	
+Fold.Canonical(int,int)	O7	The cell standing for the whole orbit of a cell: of its images, the least z, then the least x.	
+Fold.Image(ColumnRect,int)	O7	Where the k-th image carries a rectangle of columns, as many columns as it holds.	
+Fold.ImageCell(int,int,int)	O7	The k-th image of a cell, as a cell.	
+Fold.ImageCellRect(int,int,int,int,int)	O7	The k-th image of an inclusive rectangle of cells.	
+Fold.ImageRing(IReadOnlyList<double[]>,int)	O7	The k-th image of a drawn outline, point by point.	
+Fold.ImageTurn(int)	O7	The turn that carries the authored unit onto the k-th image.	
+Fold.None	O7	A board with no symmetry: every orbit is its one member.	
+Fold.Order	O7	How many images an orbit has, this one included.	
+Fold.Point(double,double,int)	O7	The k-th image of a point.	
+Fold.Rect(double,double,double,double,int)	O7	The k-th image of a rectangle whose bounds are positions, unrounded.	
+Fold.Reflects(int)	O7	Whether the k-th image is a reflection, whose left and right hands are swapped.	
+Fold.RunsBack(IReadOnlyList<double[]>)	O7	Whether some image lands an open path back on itself, reversed.	
 Footprint	A4	The ground a height field is read over: block cells held as a dense grid over their bounding box, so a neighbour read is array indexing rather than a dictionary probe.	
 Footprint..ctor(int,int,int,int)	A4		geom-manifest
 Footprint.Add(IEnumerable<(intX,intZ)>)	A4		geom-manifest
@@ -551,9 +565,6 @@ Neighbours	A4	Which columns count as touching: those that share an edge, or thos
 Neighbours.Eight	A4	The eight columns that share an edge or a corner.	
 Neighbours.Four	A4	The four columns that share an edge.	
 NoiseSize	out	One size of a Roughness: the width of its largest feature, how many finer octaves ride on it, and how far it moves the ground either way.	
-OrbitScatter	O7	Makes a per-cell decision the same for every cell in a symmetry orbit, by asking it of one member instead of each.	
-OrbitScatter.Canonical(int,int,string?,double,double)	O7	The cell whose answer stands for the whole orbit of x/z under a symmetry mode about a centre: the image lowest in a fixed total order.	geom-word
-OrbitScatter.CanonicalizerFor(string?,double,double)	O7	A canonicaliser bound to one map's symmetry — what BlueNoise.Sites takes.	geom-word
 PatternNoise	O10	Deterministic value/fractal noise and lattice hashing — pure geometry math, so it lives in the dependency-free Geom leaf beside CatmullRom and Ribbon where every generator (the terrain painter's pattern materials, the dressing stage, any preview) can reach it.	
 PatternNoise.Fbm(int,int,uint,int,int)	O10	Fractional Brownian motion: octaves octaves of value noise summed at halving scale and amplitude, normalised to [0,1).	
 PatternNoise.Field(int,int,int,uint,int,int,int,NoiseShape)	O10	The same field over a volume when rise is positive: the octaves are sampled from the three-axis noise at a vertical period of rise blocks, so a column no longer resolves to one value all the way up.	
@@ -804,7 +815,6 @@ Symmetry	O7	The one canonical 2-D symmetry transform — reflect/rotate a point 
 Symmetry.Apply(double,double,string,double,double)	O7	Transform a point by a single concrete axis about (cx,cz): the four mirrors and the three rotations (incl.	geom-word
 Symmetry.ApplyCell(int,int,string,double,double)	O7	The image of a cell under a single concrete axis, as Apply is a point's: the cell twin for a caller that holds an axis rather than a mode and an image index.	geom-word
 Symmetry.ApplyRect(double,double,double,double,string,double,double)	O7	The image of a rectangle whose bounds are positions under a single concrete axis, as Apply is a point's.	geom-word
-Symmetry.Canonical(double,double,string?,double,double)	O7	The member of a point's orbit that stands for all of it: of the point and its images, the one with the least z and, of those, the least x, to a millionth of a block.	geom-word
 Symmetry.Cell(int,int,string?,double,double,int)	O7	The k-th orbit image of a cell — the transform every site that fans a footprint owes, and the one Point cannot give it.	geom-word
 Symmetry.CellRect(int,int,int,int,string?,double,double,int)	O7	The k-th orbit image of an inclusive rectangle of cells: every corner cell taken through Cell and re-bounded, so the image covers exactly as many cells as the source and a quarter turn swaps its width and depth.	geom-word
 Symmetry.Image(BlockCuboid,string?,double,double,int)	O7	The k-th orbit image of a block volume: its footprint's image at the same heights.	geom-word

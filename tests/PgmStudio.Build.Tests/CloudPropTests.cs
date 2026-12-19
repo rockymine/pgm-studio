@@ -33,7 +33,7 @@ public sealed class CloudPropTests
     private static DressingPlacement Dress(VoxelWorld world, Dictionary<(int X, int Z), int> top, CloudProp cloud,
                                            string? symmetry = null)
         => Decorator.Decorate(world, new DressingContext(top, [cloud], (_, _) => null,
-                                                         new DressingSymmetry(symmetry, 0, 0)));
+                                                         new Fold(symmetry, 0, 0)));
 
     /// <summary>Every block the world holds at or over <paramref name="fromY"/>.</summary>
     private static Dictionary<(int X, int Y, int Z), (int Id, int Data)> Sky(VoxelWorld world, int fromY)
@@ -108,7 +108,7 @@ public sealed class CloudPropTests
         var (fanned, _) = Field(-40, 40);
         var placed = Dress(fanned, top, cloud, SymmetryModes.Rot180);
 
-        var symmetry = new DressingSymmetry(SymmetryModes.Rot180, 0, 0);
+        var symmetry = new Fold(SymmetryModes.Rot180, 0, 0);
         var anchor = symmetry.ImageCell(cloud.X, cloud.Z, 1);
         var one = Sky(alone, GroundTop);
         var both = Sky(fanned, GroundTop);
@@ -117,7 +117,7 @@ public sealed class CloudPropTests
         await Assert.That(both.Count).IsEqualTo(one.Count * 2);
         foreach (var ((x, y, z), block) in one)
         {
-            var (turnedX, turnedZ) = symmetry.TurnCell(x - cloud.X, z - cloud.Z, 1);
+            var (turnedX, turnedZ) = symmetry.ImageTurn(1).Direction(x - cloud.X, z - cloud.Z);
             await Assert.That(both.GetValueOrDefault((anchor.X + turnedX, y, anchor.Z + turnedZ))).IsEqualTo(block);
         }
     }

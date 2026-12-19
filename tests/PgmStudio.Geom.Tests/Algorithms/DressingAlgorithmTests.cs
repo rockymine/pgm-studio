@@ -44,7 +44,7 @@ public sealed class DressingAlgorithmTests
     [Test]
     public async Task Every_image_of_an_orbit_resolves_to_the_same_representative()
     {
-        var canonical = OrbitScatter.CanonicalizerFor("rot_180", 0, 0);
+        Func<int, int, (int X, int Z)> canonical = new Fold("rot_180").Canonical;
         for (var z = -20; z <= 20; z++)
         for (var x = -20; x <= 20; x++)
         {
@@ -60,7 +60,7 @@ public sealed class DressingAlgorithmTests
         // A free scatter gives one team cover the other lacks. Count the sites
         // whose mirror image is bare — free scatter racks them up, the fanned pass is zero by construction.
         var cells = Enumerable.Range(-25, 50).SelectMany(z => Enumerable.Range(-25, 50).Select(x => (x, z))).ToList();
-        var canonical = OrbitScatter.CanonicalizerFor("rot_180", 0, 0);
+        Func<int, int, (int X, int Z)> canonical = new Fold("rot_180").Canonical;
 
         int Unmirrored(Func<int, int, (int X, int Z)>? representative)
         {
@@ -79,7 +79,7 @@ public sealed class DressingAlgorithmTests
     [Test]
     public async Task Without_symmetry_a_cell_is_its_own_representative()
     {
-        var canonical = OrbitScatter.CanonicalizerFor("none", 0, 0);
+        Func<int, int, (int X, int Z)> canonical = new Fold("none").Canonical;
         await Assert.That(canonical(4, -9)).IsEqualTo((4, -9));
     }
 

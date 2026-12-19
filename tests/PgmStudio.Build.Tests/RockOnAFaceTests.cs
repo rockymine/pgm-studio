@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Dressing;
@@ -32,7 +33,7 @@ public sealed class RockOnAFaceTests
 
     private static DressingContext Context(
         Dictionary<(int X, int Z), int> top, IReadOnlyList<PlacedProp> props, int? cliff)
-        => new(top, props, (_, _) => null, DressingSymmetry.None,
+        => new(top, props, (_, _) => null, Fold.None,
                CliffAngleAt: cliff is { } angle ? (_, _, _) => angle : null);
 
     private static Finding? Steep(DressingPlacement placed) =>

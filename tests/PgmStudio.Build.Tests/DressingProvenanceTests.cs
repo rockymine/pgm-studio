@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using PgmStudio.Build.Houses;
 using PgmStudio.Domain;
@@ -35,7 +36,7 @@ public sealed class DressingProvenanceTests
 
     private static DressingContext Context(
         Dictionary<(int X, int Z), int> top, IReadOnlyList<PlacedProp> props, string? symmetry = null)
-        => new(top, props, (_, _) => null, new DressingSymmetry(symmetry, 0, 0));
+        => new(top, props, (_, _) => null, new Fold(symmetry, 0, 0));
 
     private static DressingPlacement Dress(IReadOnlyList<PlacedProp> props, string? symmetry = null)
     {
@@ -100,7 +101,7 @@ public sealed class DressingProvenanceTests
         // The case the record exists to make visible: no claim at all, rather than a claim over bare ground.
         var (world, top) = Plateau();
         var blocked = new DressingContext(top, [new TreeProp { Id = "t1", X = 4, Z = 4, Seed = 5 }],
-                                          (_, _) => KeepOut.Spawn, DressingSymmetry.None);
+                                          (_, _) => KeepOut.Spawn, Fold.None);
 
         var placed = Decorator.Decorate(world, blocked);
 
