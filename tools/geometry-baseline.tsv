@@ -499,16 +499,11 @@ src/PgmStudio.Client/wwwroot/js/studio/render/sketch-render.js	geom-trig	near	2
 src/PgmStudio.Client/wwwroot/js/studio/render/sketch-render.js	geom-trig	wallBand	1
 src/PgmStudio.Client/wwwroot/js/studio/render/sketch-render.js	geom-trig	wallBands	1
 src/PgmStudio.Client/wwwroot/js/studio/shared/building.js	geom-trig	wallNear	1
-src/PgmStudio.Criteria/BlockCriteria.cs	geom-coordinate	BlockCriteria.Judge	2
 src/PgmStudio.Criteria/BlockCriteria.cs	geom-coordinate	BlockCriteria.Open	2
-src/PgmStudio.Criteria/BlockCriteria.cs	geom-coordinate	BlockCriteria.Shows	4
-src/PgmStudio.Criteria/BuildZoneCriteria.cs	geom-coordinate	BuildZoneCriteria.Straddles	4
-src/PgmStudio.Criteria/HouseCriteria.cs	geom-coordinate	HouseCriteria.BankedUp	2
-src/PgmStudio.Criteria/HouseCriteria.cs	geom-coordinate	HouseCriteria.FloorShown	2
+src/PgmStudio.Criteria/BuildZoneCriteria.cs	geom-coordinate	BuildZoneCriteria.Straddles	2
 src/PgmStudio.Criteria/NeckCriteria.cs	geom-coordinate	NeckCriteria.Judge	2
 src/PgmStudio.Criteria/PieceCriteria.cs	geom-coordinate	PieceCriteria.Land	4
 src/PgmStudio.Criteria/PlacementCriteria.cs	geom-coordinate	PlacementCriteria.Judge	4
-src/PgmStudio.Criteria/SpawnCriteria.cs	geom-coordinate	SpawnCriteria.Judge	2
 src/PgmStudio.Criteria/SymmetryCriteria.cs	geom-coordinate	SymmetryCriteria.Before	2
 src/PgmStudio.Criteria/SymmetryCriteria.cs	geom-symmetry	SymmetryCriteria.Judge	4
 src/PgmStudio.Criteria/WallCriteria.cs	geom-coordinate	WallCriteria.Ends	4
@@ -602,6 +597,7 @@ src/PgmStudio.Export/WorldViews.cs	geom-inside	WorldViews.Clear	1
 src/PgmStudio.Export/WorldViews.cs	geom-trig	WorldViews.Clear	1
 src/PgmStudio.Export/WorldViews.cs	geom-trig	WorldViews.Framed	8
 src/PgmStudio.Export/WorldViews.cs	geom-trig	WorldViews.Step	3
+src/PgmStudio.Measures/Cover.cs	geom-coordinate	Cover.Faces	2
 src/PgmStudio.Measures/Distance.cs	geom-coordinate	Distance.Around	2
 src/PgmStudio.Measures/Distance.cs	geom-coordinate	Distance.ToNearest	2
 src/PgmStudio.Measures/Distance.cs	geom-coordinate	Distance.Unheld	14
@@ -613,7 +609,7 @@ src/PgmStudio.Measures/Extent.cs	geom-coordinate	Extent.Matching	2
 src/PgmStudio.Measures/Extent.cs	geom-coordinate	Extent.Ring	2
 src/PgmStudio.Measures/HeightDifference.cs	geom-coordinate	HeightDifference.Across	6
 src/PgmStudio.Measures/HeightDifference.cs	geom-coordinate	HeightDifference.Beside	4
-src/PgmStudio.Measures/HeightDifference.cs	geom-coordinate	HeightDifference.Side	4
+src/PgmStudio.Measures/HeightDifference.cs	geom-coordinate	HeightDifference.Side	2
 src/PgmStudio.Measures/HeightDifference.cs	geom-distance	HeightDifference.Across	1
 src/PgmStudio.Measures/HeightDifference.cs	geom-trig	HeightDifference.Across	1
 src/PgmStudio.Measures/Relations.cs	geom-coordinate	Relations.FloatsWithWhatItTouches	4
@@ -674,14 +670,12 @@ src/PgmStudio.Pgm/Authoring/PlayPieceAdd.cs	geom-symmetry	PlayPieceAdd.Wall	1
 src/PgmStudio.Pgm/Authoring/PlayPieceAdd.cs	geom-trig	PlayPieceAdd.YawOf	2
 src/PgmStudio.Pgm/Authoring/PlayPieceAdd.cs	geom-turn	PlayPieceAdd.YawOf	1
 src/PgmStudio.Pgm/Authoring/PlayPieceHouse.cs	geom-coordinate	PlayPieceHouse.Inside	2
-src/PgmStudio.Pgm/Authoring/PlayPieceHouse.cs	geom-coordinate	PlayPieceHouse.Refused	6
-src/PgmStudio.Pgm/Authoring/PlayPieceHouse.cs	geom-inside	PlayPieceHouse.Refused	1
+src/PgmStudio.Pgm/Authoring/PlayPieceHouse.cs	geom-coordinate	PlayPieceHouse.Refused	2
 src/PgmStudio.Pgm/Authoring/PlayPieceHouse.cs	geom-symmetry	PlayPieceHouse.Carried	2
 src/PgmStudio.Pgm/Authoring/PlayPieceMove.cs	geom-cell-centre	PlayPieceMove.PadCell	1
 src/PgmStudio.Pgm/Authoring/PlayPieceMove.cs	geom-coordinate	Pivot.Of	4
 src/PgmStudio.Pgm/Authoring/PlayPieceMove.cs	geom-coordinate	Pivot.Turned	4
 src/PgmStudio.Pgm/Authoring/PlayPieceMove.cs	geom-coordinate	PlayPieceMove.Apply	6
-src/PgmStudio.Pgm/Authoring/PlayPieceMove.cs	geom-coordinate	PlayPieceMove.Checked	4
 src/PgmStudio.Pgm/Authoring/PlayPieceMove.cs	geom-coordinate	PlayPieceMove.MoveAreas	2
 src/PgmStudio.Pgm/Authoring/PlayPieceMove.cs	geom-coordinate	PlayPieceMove.OffGrid	2
 src/PgmStudio.Pgm/Authoring/PlayPieceMove.cs	geom-coordinate	PlayPieceMove.Shift	2
@@ -691,7 +685,6 @@ src/PgmStudio.Pgm/Authoring/PlayPieceMove.cs	geom-coordinate	PlayPieceMove.SpanO
 src/PgmStudio.Pgm/Authoring/PlayPieceMove.cs	geom-coordinate	PlayPieceMove.StretchAreas	8
 src/PgmStudio.Pgm/Authoring/PlayPieceMove.cs	geom-coordinate	Stretch.X	4
 src/PgmStudio.Pgm/Authoring/PlayPieceMove.cs	geom-coordinate	Stretch.Z	4
-src/PgmStudio.Pgm/Authoring/PlayPieceMove.cs	geom-inside	PlayPieceMove.Checked	2
 src/PgmStudio.Pgm/Authoring/PlayPieceMove.cs	geom-lookalike	Pivot.Edge	1
 src/PgmStudio.Pgm/Authoring/PlayPieceMove.cs	geom-lookalike	Pivot.Rect	1
 src/PgmStudio.Pgm/Authoring/PlayPieceMove.cs	geom-lookalike	Stretch.Rect	1
@@ -706,6 +699,7 @@ src/PgmStudio.Pgm/Authoring/PlayPieceMove.cs	geom-turn	Pivot.Turned	1
 src/PgmStudio.Pgm/Authoring/PlayPieces.cs	geom-coordinate	PlayPieces.Chest	2
 src/PgmStudio.Pgm/Authoring/PlayPieces.cs	geom-coordinate	PlayPieces.Iron	2
 src/PgmStudio.Pgm/Authoring/PlayPieces.cs	geom-coordinate	PlayPieces.Marker	4
+src/PgmStudio.Pgm/Authoring/PlayPieces.cs	geom-coordinate	PlayPieces.Observer	2
 src/PgmStudio.Pgm/Authoring/ShopGenerator.cs	geom-coordinate	ShopGenerator.Inset	4
 src/PgmStudio.Pgm/Authoring/ShopGenerator.cs	geom-coordinate	ShopGenerator.Reach	6
 src/PgmStudio.Pgm/Authoring/ShopGenerator.cs	geom-trig	ShopGenerator.Yaw	2
