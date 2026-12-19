@@ -152,7 +152,7 @@ public static class BuildZoneCriteria
     {
         if (statements.First.Count == 0 || statements.Second.Count == 0) return false;
         double Nearest(IReadOnlyList<(double X, double Z)> things, (int X, int Z) cell) =>
-            things.Min(thing => Math.Pow(cell.X + 0.5 - thing.X, 2) + Math.Pow(cell.Z + 0.5 - thing.Z, 2));
+            new Column(cell.X, cell.Z).Centre is var centre ? things.Min(thing => Math.Pow(centre[0] - thing.X, 2) + Math.Pow(centre[1] - thing.Z, 2)) : 0;
         var sides = piece.Select(cell => Math.Sign(Nearest(statements.First, cell) - Nearest(statements.Second, cell))).ToHashSet();
         return sides.Contains(-1) && sides.Contains(1);
     }

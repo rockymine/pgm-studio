@@ -111,6 +111,34 @@ public sealed class CriteriaCatalogueTests
         await Assert.That(seating).IsEquivalentTo(new[] { "OnFoot.cs" });
     }
 
+    [Test]
+    public async Task Blocks_and_centres_come_from_the_column_helpers_and_regions_from_region_span_once()
+    {
+        var src = Src();
+        var files = new[] { "PgmStudio.Criteria", "PgmStudio.Measures" }
+            .SelectMany(project => Directory.EnumerateFiles(Path.Combine(src, project), "*.cs", SearchOption.TopDirectoryOnly)).ToList();
+        string[] Using(string text) =>
+            [.. files.Where(file => File.ReadAllText(file).Contains(text)).Select(file => Path.GetFileName(file)!).Order(StringComparer.Ordinal)];
+        await Assert.That(Using("Math.Floor(")).IsEquivalentTo(new[] { "OnFoot.cs" });
+        await Assert.That(Using("Math.Ceiling(")).IsEmpty();
+        await Assert.That(Using("0.5")).IsEmpty();
+        await Assert.That(Using("RegionSpan.")).IsEquivalentTo(new[] { "ZoneStatements.cs" });
+    }
+
+    [Test]
+    public async Task Measures_and_criteria_keep_no_register_of_their_own()
+    {
+        var flags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+        var held = new[] { Criteria, typeof(PgmStudio.Measures.MeasureCatalogue).Assembly }
+            .SelectMany(assembly => assembly.GetTypes())
+            .Where(type => !type.IsDefined(typeof(System.Runtime.CompilerServices.CompilerGeneratedAttribute)))
+            .SelectMany(type => type.GetFields(flags).Where(field => !field.IsInitOnly && !field.IsLiteral
+                && !field.IsDefined(typeof(System.Runtime.CompilerServices.CompilerGeneratedAttribute)))
+                .Select(field => $"{type.Name}.{field.Name}"))
+            .ToList();
+        await Assert.That(held).IsEmpty();
+    }
+
     private static string Src()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

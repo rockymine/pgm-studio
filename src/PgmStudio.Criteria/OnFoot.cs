@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Pgm.Authoring;
 
@@ -22,5 +23,9 @@ public static class OnFoot
 
     /// <summary>The place a player stands at a stated point: the walked place nearest the block holding it, or null.</summary>
     public static WalkPlace? Seat(Pt point, WalkGround ground) =>
-        ground.Nearest(((int)Math.Floor(point.X), (int)Math.Floor(point.Z)), (int)Math.Floor(point.Y));
+        Block(point) is var (x, y, z) ? ground.Nearest((x, z), y) : null;
+
+    /// <summary>The block holding a stated point: its column, and the course its height stands in.</summary>
+    public static (int X, int Y, int Z) Block(Pt point) =>
+        Column.Holding(point.X, point.Z) is var column ? (column.X, (int)Math.Floor(point.Y), column.Z) : default;
 }

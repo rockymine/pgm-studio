@@ -33,11 +33,11 @@ public static class SpawnCriteria
         var faults = new List<Judgement>();
         var spawns = SymmetryExpander.Expand(intent).Spawns;
         var rooms = spawns.Where(spawn => spawn.Protection.Count > 0)
-            .SelectMany(spawn => Columns.Of(spawn.Protection.Select(RegionSpan.Blocks).ToList()))
+            .SelectMany(spawn => ZoneStatements.Room(spawn.Protection))
             .Select(column => (column.X, column.Z)).ToHashSet();
         foreach (var spawn in spawns)
         {
-            var (x, y, z) = ((int)Math.Floor(spawn.Point.X), (int)Math.Floor(spawn.Point.Y), (int)Math.Floor(spawn.Point.Z));
+            var (x, y, z) = OnFoot.Block(spawn.Point);
             var built = Enumerable.Range(y, Walk.Headroom)
                 .Where(course => record.ClaimAt(x, course, z) is { Owner: not null })
                 .Select(course => (x, course, z)).ToList();
@@ -53,10 +53,12 @@ public static class SpawnCriteria
             if (!rooms.Contains((seat.X, seat.Z))) continue;
             var nearest = outside.Min(reached => reached.Value.Distance);
             var doors = outside.Where(reached => reached.Value.Distance <= nearest + 1).Select(reached => reached.Key).ToList();
-            if (doors.All(door => Math.Abs(Heading.Wrap(spawn.Yaw - Heading.YawTo(spawn.Point.X, spawn.Point.Z, door.X + 0.5, door.Z + 0.5))) > Facing))
+            if (doors.All(door => Math.Abs(Heading.Wrap(spawn.Yaw - YawTo(spawn.Point, new Column(door.X, door.Z)))) > Facing))
                 faults.Add(SpawnFacesWayOut.Fails(spawn.Stamp.ToString(),
                     [(seat.X, seat.Y - 1, seat.Z), .. doors.Select(door => (door.X, door.Y - 1, door.Z))]));
         }
         return faults;
     }
+
+    private static double YawTo(Pt point, Column door) => Heading.YawTo(point.X, point.Z, door.Centre[0], door.Centre[1]);
 }

@@ -45,7 +45,8 @@ public sealed record ZoneStatements(
         .. (expanded.Cores ?? []).Where(goal => Same(goal.Owner, team)).Select(goal => (goal.Anchor.X, goal.Anchor.Z)),
     ];
 
-    private static Columns Room(IReadOnlyCollection<PgmRectangle> protection) =>
+    /// <summary>The columns a room's protection regions hold.</summary>
+    internal static Columns Room(IReadOnlyCollection<PgmRectangle> protection) =>
         Columns.Of(protection.Select(RegionSpan.Blocks).ToList());
 
     private static bool Same(string left, string right) => string.Equals(left, right, StringComparison.OrdinalIgnoreCase);
