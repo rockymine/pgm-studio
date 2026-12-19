@@ -20,9 +20,9 @@ public sealed class SketchSeamCheckTests
     // across the 30-block strait to its rot_180 image.
     private static readonly PgmStudio.Tests.TestBoard Banded = new PgmStudio.Tests.TestBoard()
         .Land(-10, -25, 10, -15, 9)
-        .Spawn(new PgmRectangle(-10, -25, 10, -15), new Pt(0, 9, -20), 0, Side.South)
-        .Wool(new PgmRectangle(-10, -25, 10, -15), new Pt(-5, 9, -20))
-        .Build(new PgmRectangle(-10, -15, 10, 15));
+        .Spawn(new Rectangle(-10, -25, 10, -15), new Pt(0, 9, -20), 0, Side.South)
+        .Wool(new Rectangle(-10, -25, 10, -15), new Pt(-5, 9, -20))
+        .Build(new Rectangle(-10, -15, 10, 15));
 
     private const string Quay = """
     {"id":"quay","type":"rectangle","operation":"add","min_x":30,"min_z":-10,"max_x":60,"max_z":10,"height":8}

@@ -82,7 +82,7 @@ public sealed class IntentPieceAddEndpoint(
         }
         var (added, id, refused) = wall
             ? PlayPieceAdd.Wall(intent, corners!, board)
-            : PlayPieceAdd.Apply(intent, req.Kind, new PgmRectangle(req.MinX!.Value, req.MinZ!.Value, req.MaxX!.Value, req.MaxZ!.Value),
+            : PlayPieceAdd.Apply(intent, req.Kind, new Rectangle(req.MinX!.Value, req.MinZ!.Value, req.MaxX!.Value, req.MaxZ!.Value),
                                  req.Team, board);
         if (added is null)
         {
@@ -435,7 +435,7 @@ public sealed class IntentPieceMoveEndpoint(
         }
         var board = await BoardAsync(artifacts, map.Id, ct);
         var (moved, refused) = placed
-            ? PlayPieceMove.Apply(intent, id, req.Part, new PgmRectangle(req.MinX!.Value, req.MinZ!.Value, req.MaxX!.Value,
+            ? PlayPieceMove.Apply(intent, id, req.Part, new Rectangle(req.MinX!.Value, req.MinZ!.Value, req.MaxX!.Value,
                                                                  req.MaxZ!.Value), req.Alone, board, req.Wing)
             : PlayPieceMove.Turn(intent, id, req.Part, req.Turn!.Value, req.Alone, board);
 

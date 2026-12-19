@@ -10,13 +10,13 @@ namespace PgmStudio.Geom.Tests;
 /// that is what a re-declaration loses: a copy written from the field names alone gets the numbers right and
 /// the edges wrong, and an off-by-one on a footprint edge is a wool room an author can stand outside of.</para>
 /// </summary>
-public sealed class PgmRectangleTests
+public sealed class RectangleTests
 {
     /// <summary>A footprint covers both its edges, where <see cref="ColumnRect.Contains"/> is half-open.</summary>
     [Test]
     public async Task A_footprint_covers_both_of_its_edges()
     {
-        var footprint = new PgmRectangle(10, 20, 14, 26);
+        var footprint = new Rectangle(10, 20, 14, 26);
 
         await Assert.That(footprint.Covers(10, 20)).IsTrue();
         await Assert.That(footprint.Covers(14, 26)).IsTrue();
@@ -31,7 +31,7 @@ public sealed class PgmRectangleTests
     [Test]
     public async Task A_footprint_holds_the_half_steps_a_marker_sits_on()
     {
-        var room = new PgmRectangle(0.5, 0.5, 8.5, 8.5);
+        var room = new Rectangle(0.5, 0.5, 8.5, 8.5);
 
         await Assert.That(room.Covers(0.5, 8.5)).IsTrue();
         await Assert.That(room.Covers(0.4, 8.5)).IsFalse();
@@ -53,19 +53,19 @@ public sealed class PgmRectangleTests
     [Test]
     public async Task A_rectangle_holds_one_whose_bounds_lie_within_its_own_edges_included()
     {
-        var room = new PgmRectangle(-4.5, -4.5, 4.5, 4.5);
-        await Assert.That(room.Holds(new PgmRectangle(-4.5, 0, 0, 4.5))).IsTrue();
-        await Assert.That(room.Holds(new PgmRectangle(-4.5, 0, 0, 5))).IsFalse();
+        var room = new Rectangle(-4.5, -4.5, 4.5, 4.5);
+        await Assert.That(room.Holds(new Rectangle(-4.5, 0, 0, 4.5))).IsTrue();
+        await Assert.That(room.Holds(new Rectangle(-4.5, 0, 0, 5))).IsFalse();
     }
 
     /// <summary>Two corners given in any order span the same bounds.</summary>
     [Test]
     public async Task Two_corners_span_the_same_bounds_in_either_order()
     {
-        var expected = new PgmRectangle(-3, 2, 5, 9.5);
+        var expected = new Rectangle(-3, 2, 5, 9.5);
 
-        await Assert.That(PgmRectangle.Spanning(5, 9.5, -3, 2)).IsEqualTo(expected);
-        await Assert.That(PgmRectangle.Spanning(-3, 9.5, 5, 2)).IsEqualTo(expected);
+        await Assert.That(Rectangle.Spanning(5, 9.5, -3, 2)).IsEqualTo(expected);
+        await Assert.That(Rectangle.Spanning(-3, 9.5, 5, 2)).IsEqualTo(expected);
     }
 
     /// <summary>The bounds round points reach the outermost point on each side, and round rectangles their
@@ -74,25 +74,25 @@ public sealed class PgmRectangleTests
     public async Task Bounds_round_points_and_rectangles_reach_the_outermost_and_refuse_nothing()
     {
         (double X, double Z)[] points = [(2, 7), (-1.5, 3), (4, -2)];
-        await Assert.That(PgmRectangle.Around(points)).IsEqualTo(new PgmRectangle(-1.5, -2, 4, 7));
-        await Assert.That(PgmRectangle.Around(new[] { new[] { 2.0, 7.0 }, new[] { -1.5, 3.0 } }))
-            .IsEqualTo(new PgmRectangle(-1.5, 3, 2, 7));
+        await Assert.That(Rectangle.Around(points)).IsEqualTo(new Rectangle(-1.5, -2, 4, 7));
+        await Assert.That(Rectangle.Around(new[] { new[] { 2.0, 7.0 }, new[] { -1.5, 3.0 } }.Select(point => (point[0], point[1]))))
+            .IsEqualTo(new Rectangle(-1.5, 3, 2, 7));
 
-        PgmRectangle[] rooms = [new(0, 0, 4, 4), new(6, -2, 9, 3)];
-        await Assert.That(PgmRectangle.Around(rooms)).IsEqualTo(new PgmRectangle(0, -2, 9, 4));
-        await Assert.That(rooms[0].Around(rooms[1])).IsEqualTo(new PgmRectangle(0, -2, 9, 4));
+        Rectangle[] rooms = [new(0, 0, 4, 4), new(6, -2, 9, 3)];
+        await Assert.That(Rectangle.Around(rooms)).IsEqualTo(new Rectangle(0, -2, 9, 4));
+        await Assert.That(rooms[0].Around(rooms[1])).IsEqualTo(new Rectangle(0, -2, 9, 4));
 
-        await Assert.That(() => PgmRectangle.Around(Array.Empty<PgmRectangle>())).Throws<ArgumentException>();
-        await Assert.That(() => PgmRectangle.Around(Array.Empty<(double, double)>())).Throws<ArgumentException>();
+        await Assert.That(() => Rectangle.Around(Array.Empty<Rectangle>())).Throws<ArgumentException>();
+        await Assert.That(() => Rectangle.Around(Array.Empty<(double, double)>())).Throws<ArgumentException>();
     }
 
     /// <summary>Growing adds the margin on every side, and shifting moves both corners alike.</summary>
     [Test]
     public async Task Growing_widens_every_side_and_shifting_keeps_the_size()
     {
-        var rect = new PgmRectangle(1, 2, 5, 8);
+        var rect = new Rectangle(1, 2, 5, 8);
 
-        await Assert.That(rect.Grown(1.5)).IsEqualTo(new PgmRectangle(-0.5, 0.5, 6.5, 9.5));
-        await Assert.That(rect.Shifted(-3, 4)).IsEqualTo(new PgmRectangle(-2, 6, 2, 12));
+        await Assert.That(rect.Grown(1.5)).IsEqualTo(new Rectangle(-0.5, 0.5, 6.5, 9.5));
+        await Assert.That(rect.Shifted(-3, 4)).IsEqualTo(new Rectangle(-2, 6, 2, 12));
     }
 }

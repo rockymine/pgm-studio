@@ -32,7 +32,7 @@ public sealed class CellsRouteTests
 
     private static HashSet<(int X, int Z)> Hole(IReadOnlySet<(int X, int Z)> within)
     {
-        var bounds = Cells.BoundingBox([.. within]);
+        var bounds = ColumnRect.Around([.. within]);
         var outside = Cells.Flood(
             [(bounds.MinX - 1, bounds.MinZ - 1)],
             AllEmpty(within, bounds));
@@ -97,7 +97,7 @@ public sealed class CellsRouteTests
     public async Task RayCut_runs_from_the_hole_to_the_bound_on_the_side_asked_for()
     {
         var ring = Ring();
-        var bounds = Cells.BoundingBox([.. ring]);
+        var bounds = ColumnRect.Around([.. ring]);
         var hole = Hole(ring);
 
         // Vertical rays leave the hole's median column and reach the board's edge, one each way.

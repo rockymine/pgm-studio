@@ -13,7 +13,7 @@ public sealed class GoalFootingTests
     private static WalkGround GroundOf(IEnumerable<WalkPlace> places)
     {
         var set = places.ToHashSet();
-        return new WalkGround(set, new HashSet<WalkPlace>(), Cells.BoundingBox(set.Select(p => p.Cell).ToHashSet()));
+        return new WalkGround(set, new HashSet<WalkPlace>(), ColumnRect.Around(set.Select(p => p.Cell).ToHashSet()));
     }
 
     /// <summary>A plain at y64 with a pillar 5 by 5 rising 12 blocks out of it and a goal on its top: the ground

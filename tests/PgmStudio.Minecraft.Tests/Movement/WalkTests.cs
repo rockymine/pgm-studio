@@ -240,8 +240,8 @@ public sealed class WalkTests
         foreach (var cell in Rect(8, 18, 12, 9)) ground.Add(cell);
 
         var walkable = Board(ground, new HashSet<(int X, int Z)>(),
-            ground.ToDictionary(cell => cell, _ => 10), Cells.BoundingBox(ground));
-        var clearance = Columns.Of(ground).StepsIn();
+            ground.ToDictionary(cell => cell, _ => 10), ColumnRect.Around(ground));
+        var clearance = Columns.Of(ground.Select(column => (Column)column)).StepsIn();
 
         var travel = Walk.Between(At(walkable, (4, 15)), At(walkable, (23, 15)), walkable)!;
         var comfort = Walk.Between(At(walkable, (4, 15)), At(walkable, (23, 15)), walkable, WalkAim.Comfort)!;

@@ -74,7 +74,7 @@ public static class BuildZoneCriteria
         }
         for (var first = 0; first < pieces.Count; first++)
             for (var second = first + 1; second < pieces.Count; second++)
-                if (ShapeRelation.Of(Columns.Of(pieces[first]), Columns.Of(pieces[second])).Contact == ShapeContact.Corner)
+                if (ShapeRelation.Of(Columns.Of(pieces[first].Select(column => (Column)column)), Columns.Of(pieces[second].Select(column => (Column)column))).Contact == ShapeContact.Corner)
                     judgements.Add(Zone(ZonesShareAFace, pieces[first][0], false,
                         $"meets the piece at {pieces[second][0].X},{pieces[second][0].Z} at a corner only"));
 
@@ -137,7 +137,7 @@ public static class BuildZoneCriteria
         var woolRooms = Rooms(record, ThingKinds.WoolRoom);
         foreach (var piece in pieces)
         {
-            var columns = Columns.Of(piece);
+            var columns = Columns.Of(piece.Select(column => (Column)column));
             var touching = spawnRooms.Where(room => ShapeRelation.Of(columns, room).Gap == 0).ToList();
             var middle = Straddles(piece, statements);
             var near = middle
@@ -152,7 +152,7 @@ public static class BuildZoneCriteria
     }
 
     private static List<Columns> Rooms(WorldProvenance record, string kind) =>
-        [.. Subject.Things(record, kind).Select(room => Columns.Of(record.BlocksOf(room).Keys))];
+        [.. Subject.Things(record, kind).Select(room => Columns.Of(record.BlocksOf(room).Keys.Select(column => (Column)column)))];
 
     private static bool Straddles(IReadOnlyList<(int X, int Z)> piece, ZoneStatements statements)
     {

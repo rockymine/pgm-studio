@@ -134,7 +134,7 @@ public sealed class TerrainProfile
         // footprint rather than over one plateau is what carries the count across an elevation step and across
         // a stamped structure, which is the author's reading: bands run up a staircase rather than restarting
         // on every tread.
-        foreach (var (cell, step) in Geom.Columns.Of(surfaceTop.Keys).StepsIn(Neighbours.Eight)) _inset[cell] = step;
+        foreach (var (cell, step) in Geom.Columns.Of(surfaceTop.Keys.Select(column => (Column)column)).StepsIn(Neighbours.Eight)) _inset[cell] = step;
 
         foreach (var (cell, facts) in _facts)
             _columns[cell] = Classify(cell.Item1, cell.Item2, facts);

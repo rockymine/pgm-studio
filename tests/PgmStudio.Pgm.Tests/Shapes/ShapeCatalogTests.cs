@@ -55,6 +55,6 @@ public sealed class ShapeCatalogTests
                 if (rows[z][x] == 'w') wool = (x, z);
                 if (rows[z][x] is 't' or 'w') cells.Add((x, z));
             }
-        return (Columns.Of(cells), Columns.Of([wool!.Value]));
+        return (Columns.Of(cells.Select(column => (Column)column)), Columns.Of((Column[])[wool!.Value]));
     }
 }

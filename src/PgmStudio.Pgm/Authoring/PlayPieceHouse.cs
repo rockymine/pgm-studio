@@ -47,7 +47,7 @@ public static class PlayPieceHouse
             $"the map has no spawn or wool room with the id '{id}'", Field: "id", Subjects: [id])));
     }
 
-    private static Findings? Refused(RoomHouse house, IReadOnlyList<PgmRectangle> region, Pt point, string id, bool spawn)
+    private static Findings? Refused(RoomHouse house, IReadOnlyList<Rectangle> region, Pt point, string id, bool spawn)
     {
         var (unused, unusedField) = spawn ? (house.Chests, "chests") : (house.Monuments, "monuments");
         if (unused is not null)
@@ -85,9 +85,7 @@ public static class PlayPieceHouse
         return null;
     }
 
-    /// <summary>Whether every cell of <paramref name="cells"/> lies in one of the rectangles of
-    /// <paramref name="region"/>.</summary>
-    private static bool Inside(PgmRectangle cells, IReadOnlyList<PgmRectangle> region)
+    private static bool Inside(Rectangle cells, IReadOnlyList<Rectangle> region)
     {
         var held = RegionSpan.Blocks(cells);
         for (var x = held.MinX; x < held.MaxX; x++)

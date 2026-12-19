@@ -27,7 +27,7 @@ public sealed class LaneLength : SoftTerm
     public override double? Value(EvalContext ctx)
     {
         var board = ctx.Board;
-        var lanes = Columns.Of(board.Filled.Keys).Lanes(
+        var lanes = Columns.Of(board.Filled.Keys.Select(column => (Column)column)).Lanes(
             (NarrowestBlocks + board.Cell - 1) / board.Cell, WidestBlocks / board.Cell);
         if (lanes.Count == 0) return null;
         return Math.Max(lanes[0].Width, lanes[0].Depth) * board.Cell;

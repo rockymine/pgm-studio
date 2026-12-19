@@ -20,7 +20,7 @@ public sealed class GoalDistancesTests
     internal static TestBoard Lane(int fromZ = -10, int length = 40) => new TestBoard()
         .Land(-5, fromZ, 5, length, 9)
         .Land(-5, length, 5, length + 10, 13)
-        .Spawn(new PgmRectangle(-5, length, 5, length + 10), new Pt(0, 13, length + 5), 180, Side.North);
+        .Spawn(new Rectangle(-5, length, 5, length + 10), new Pt(0, 13, length + 5), 180, Side.North);
 
     /// <summary>A pillar-3 of obsidian on the lane at <paramref name="x"/>, <paramref name="z"/>.</summary>
     internal static DestroyableIntent Pillar(double x, double z) =>
@@ -61,7 +61,7 @@ public sealed class GoalDistancesTests
     public async Task A_board_with_no_goal_reads_empty()
     {
         var plan = new TestBoard().Land(-5, 40, 5, 50, 9)
-            .Spawn(new PgmRectangle(-5, 40, 5, 50), new Pt(0, 9, 45), 180, Side.North);
+            .Spawn(new Rectangle(-5, 40, 5, 50), new Pt(0, 9, 45), 180, Side.North);
 
         await Assert.That(GoalDistances.Read(BoardTestSupport.SketchContext(plan).GoalGround)).IsEmpty();
     }

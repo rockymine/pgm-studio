@@ -56,7 +56,7 @@ public static class FootprintProbe
         if (covered.Count == 0 || footprint.Count == 0)
             return new Result(covered.Count, 0, covered.Count, 0, [.. covered.Take(NamedCells)], []);
 
-        var shape = Columns.Of(footprint);
+        var shape = Columns.Of(footprint.Select(column => (Column)column));
         var holes = shape.Filled().Except(shape);
         var voids = new List<(int X, int Z)>();
         var enclosed = new List<(int X, int Z)>();

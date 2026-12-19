@@ -389,20 +389,20 @@ public sealed record PieceArea(
     }
 
     /// <summary>An unnamed area over <paramref name="rect"/>.</summary>
-    public static implicit operator PieceArea(PgmRectangle rect) => Rectangle(rect.MinX, rect.MinZ, rect.MaxX, rect.MaxZ);
+    public static implicit operator PieceArea(Rectangle rect) => Rectangle(rect.MinX, rect.MinZ, rect.MaxX, rect.MaxZ);
 
     /// <summary>Its corners.</summary>
     [JsonIgnore] public IReadOnlyList<(int X, int Z)> Corners => [.. Points.Select(point => (point[0], point[1]))];
 
     /// <summary>The rectangle round it.</summary>
-    [JsonIgnore] public PgmRectangle Bounds => new(
+    [JsonIgnore] public Rectangle Bounds => new(
         Points.Min(point => point[0]), Points.Min(point => point[1]), Points.Max(point => point[0]), Points.Max(point => point[1]));
 
     /// <summary>The columns it holds, each tested at its centre.</summary>
     public IEnumerable<(int X, int Z)> Cells() => Shape.Inside([.. Points.Select(point => new double[] { point[0], point[1] })]);
 
     /// <summary>The columns it holds, as one set.</summary>
-    public Columns Columns() => PgmStudio.Geom.Columns.Of(Cells());
+    public Columns Columns() => PgmStudio.Geom.Columns.Of(Cells().Select(column => (Column)column));
 
     /// <summary>The area with each corner carried by <paramref name="map"/>, rounded, wound and begun as a rectangle's.</summary>
     public PieceArea Mapped(Func<double, double, (double X, double Z)> map)
@@ -444,9 +444,8 @@ public sealed record BuildIntent
     /// <summary>The buildable rectangles (over-void footprints/bridges), unioned by the generator.</summary>
     public List<PieceArea> Areas { get; init; } = new();
 
-    /// <summary>No-build cutouts subtracted from the area union (emitted as a <c>complement</c>). Empty →
-    /// no holes (plain union). Orbited alongside <see cref="Areas"/> on symmetric maps.</summary>
-    public List<PgmRectangle> Holes { get; init; } = new();
+    /// <summary>No-build cutouts taken out of the area union, orbited with the areas on symmetric maps.</summary>
+    public List<Rectangle> Holes { get; init; } = new();
 
     /// <summary>What a player may do to the board's blocks (<see cref="BuildModes"/>). Null takes
     /// <see cref="ModeFor"/>: built on where the map carries a wool, a destroyable or a core, and left alone
@@ -532,7 +531,7 @@ public sealed record SpawnIntent
     /// several, and the room is framed on what they enclose. Tolerates a legacy single-object blob on read
     /// (see the converter).</summary>
     [System.Text.Json.Serialization.JsonConverter(typeof(RectListJsonConverter))]
-    public List<PgmRectangle> Protection { get; init; } = new();
+    public List<Rectangle> Protection { get; init; } = new();
 
     /// <summary>Which way players face on arriving, in degrees. A hall opening on two walls faces the corner
     /// between them, so this is not a multiple of 90 on every board and no door is derivable from it.</summary>
@@ -621,7 +620,7 @@ public sealed record WoolIntent
     /// not the room region / spawner / room wiring. Tolerates a legacy single-object blob on read (see the
     /// converter).</summary>
     [System.Text.Json.Serialization.JsonConverter(typeof(RectListJsonConverter))]
-    public List<PgmRectangle> Protection { get; init; } = new();
+    public List<Rectangle> Protection { get; init; } = new();
     /// <summary>Where the wool is dispensed. The objective's <c>location</c> is this floored to whole
     /// blocks.</summary>
     public Pt Spawn { get; init; }
@@ -749,21 +748,20 @@ public sealed record RoomHouse
         cells is null ? null : [.. cells.Where(cell => cell.Length == 2).Select(cell => (cell[0], cell[1]))];
 
     /// <summary>The house of one wing covering <paramref name="room"/>, max-exclusive.</summary>
-    public static RoomHouse Over(PgmRectangle room) => new() { Wings = [Wing(room)] };
+    public static RoomHouse Over(Rectangle room) => new() { Wings = [Wing(room)] };
 
-    /// <summary>The house a room stating none is raised as (WX1): one wing, <see cref="RoomFrames.DefaultFootprint"/>
-    /// of a walled room over the rectangle round <paramref name="region"/>; null for a region of no rectangle.</summary>
-    public static RoomHouse? Default(IReadOnlyList<PgmRectangle> region, IReadOnlyList<Side> doorEdges, Pt marker)
+    /// <summary>The one-wing walled house a room stating none is raised as, or null for a region of no rectangle.</summary>
+    public static RoomHouse? Default(IReadOnlyList<Rectangle> region, IReadOnlyList<Side> doorEdges, Pt marker)
     {
         if (region.Count == 0) return null;
         var ground = RegionSpan.Around(region);
         var footprint = RoomFrames.DefaultFootprint(ground, doorEdges, marker.X, marker.Z, walled: true);
-        return Over(new PgmRectangle(footprint.MinX, footprint.MinZ, footprint.MaxX, footprint.MaxZ));
+        return Over(new Rectangle(footprint.MinX, footprint.MinZ, footprint.MaxX, footprint.MaxZ));
     }
 
     /// <summary><paramref name="stated"/> where it holds a wing, else <see cref="Default"/> wearing the style it
     /// states.</summary>
-    public static RoomHouse? Raised(RoomHouse? stated, IReadOnlyList<PgmRectangle> region, IReadOnlyList<Side> doorEdges, Pt marker) =>
+    public static RoomHouse? Raised(RoomHouse? stated, IReadOnlyList<Rectangle> region, IReadOnlyList<Side> doorEdges, Pt marker) =>
         stated is { Wings.Count: > 0 } ? stated
         : Default(region, doorEdges, marker) is { } raised
             ? raised with { Style = stated?.Style ?? default, Chests = stated?.Chests, Monuments = stated?.Monuments }
@@ -771,26 +769,24 @@ public sealed record RoomHouse
 
     /// <summary>The cells the first wing covers, max-exclusive — the room; null for a house with no wing.</summary>
     [JsonIgnore]
-    public PgmRectangle? Room => Wings.Count == 0 ? null : RectOf(Wings[0]);
+    public Rectangle? Room => Wings.Count == 0 ? null : RectOf(Wings[0]);
 
     /// <summary>The rectangle round every wing, max-exclusive; null for a house with no wing.</summary>
     [JsonIgnore]
-    public PgmRectangle? Bounds => Wings.Count == 0 ? null : PgmRectangle.Around(Wings.Select(RectOf));
+    public Rectangle? Bounds => Wings.Count == 0 ? null : Rectangle.Around(Wings.Select(RectOf));
 
     /// <summary>The cells each wing covers, max-exclusive, the room first.</summary>
-    public IEnumerable<PgmRectangle> Rects() => Wings.Select(RectOf);
+    public IEnumerable<Rectangle> Rects() => Wings.Select(RectOf);
 
-    /// <summary>The same house with every wing's cells mapped by <paramref name="map"/>, each wing keeping what it
-    /// states about itself, and every chest and seat it states carried with them: the block mapped as a cell of
-    /// its own, and stated again from the mapped first wing's lowest corner.</summary>
-    public RoomHouse Mapped(Func<PgmRectangle, PgmRectangle> map)
+    /// <summary>The same house with every wing, chest and seat mapped by the given rectangle map.</summary>
+    public RoomHouse Mapped(Func<Rectangle, Rectangle> map)
     {
         var moved = this with { Wings = [.. Wings.Select(wing => Wing(map(RectOf(wing))) with { Spec = wing.Spec })] };
         if (Room is not { } room || moved.Room is not { } image) return moved;
         List<int[]>? Carried(List<int[]>? cells) => cells is null ? null : [.. cells.Select(cell =>
         {
             if (cell.Length != 2) return cell;
-            var mapped = map(new PgmRectangle(room.MinX + cell[0], room.MinZ + cell[1], room.MinX + cell[0] + 1, room.MinZ + cell[1] + 1));
+            var mapped = map(new Rectangle(room.MinX + cell[0], room.MinZ + cell[1], room.MinX + cell[0] + 1, room.MinZ + cell[1] + 1));
             return new[]
             {
                 (int)(Math.Floor((mapped.MinX + mapped.MaxX) / 2) - image.MinX),
@@ -801,14 +797,14 @@ public sealed record RoomHouse
     }
 
     /// <summary>The cells a wing covers, max-exclusive; its corners are floored and inclusive.</summary>
-    public static PgmRectangle RectOf(AuthoredWing wing)
+    public static Rectangle RectOf(AuthoredWing wing)
     {
-        var corners = PgmRectangle.Spanning(Math.Floor(wing.Corners[0][0]), Math.Floor(wing.Corners[0][1]),
+        var corners = Rectangle.Spanning(Math.Floor(wing.Corners[0][0]), Math.Floor(wing.Corners[0][1]),
             Math.Floor(wing.Corners[1][0]), Math.Floor(wing.Corners[1][1]));
         return corners with { MaxX = corners.MaxX + 1, MaxZ = corners.MaxZ + 1 };
     }
 
-    private static AuthoredWing Wing(PgmRectangle cells) =>
+    private static AuthoredWing Wing(Rectangle cells) =>
         new([[cells.MinX, cells.MinZ], [cells.MaxX - 1, cells.MaxZ - 1]]);
 }
 
@@ -1193,7 +1189,7 @@ public sealed record ZoneIntent
     public string Id { get; init; } = "";
 
     /// <summary>The rects it covers, unioned.</summary>
-    public List<PgmRectangle> Area { get; init; } = new();
+    public List<Rectangle> Area { get; init; } = new();
 
     /// <summary>The team it belongs to, or empty for none. A team's zone fans by team under a symmetry, and is what
     /// <see cref="ZoneEntries.Team"/> lets in.</summary>

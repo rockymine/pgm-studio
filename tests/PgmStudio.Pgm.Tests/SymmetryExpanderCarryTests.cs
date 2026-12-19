@@ -57,10 +57,10 @@ public sealed class SymmetryExpanderCarryTests
         Observer = new ObserverIntent { Point = new Pt(0, 60, 0) },
         Build = new BuildIntent
         {
-            MaxHeight = 40, Areas = [new PgmRectangle(0, 0, 10, 10)], Holes = [new PgmRectangle(4, 4, 6, 6)],
+            MaxHeight = 40, Areas = [new Rectangle(0, 0, 10, 10)], Holes = [new Rectangle(4, 4, 6, 6)],
             Mode = BuildModes.Only, Materials = ["leaves"],
         },
-        WaterLanes = new WaterLaneIntent { Rects = [new PgmRectangle(20, 20, 24, 30)] },
+        WaterLanes = new WaterLaneIntent { Rects = [new Rectangle(20, 20, 24, 30)] },
         Wools = [new WoolIntent { Owner = "red-team", Color = "lime", Spawn = new Pt(5, 12, 5) }],
         Destroyables = [new DestroyableIntent
         {
@@ -74,7 +74,7 @@ public sealed class SymmetryExpanderCarryTests
         }],
         Flags = [new FlagIntent { Name = "Flag", Posts = [new FlagPostIntent { Name = "Side", At = new Pt(0.5, 12, 30.5) }] }],
         ScoreBoxes = [new ScoreBoxIntent { Team = "red-team", Box = BlockCuboid.FromLast(28, 10, -2, 32, 13, 2) }],
-        Zones = [new ZoneIntent { Id = "lobby", Area = [new PgmRectangle(-4, -4, 4, 4)], Harm = false }],
+        Zones = [new ZoneIntent { Id = "lobby", Area = [new Rectangle(-4, -4, 4, 4)], Harm = false }],
         ControlPoints = [new ControlPointIntent
         {
             Name = "Side", Anchor = new Pt(0, 12, 30), Size = 7,
@@ -229,16 +229,16 @@ public sealed class SymmetryExpanderCarryTests
             [
                 new SpawnIntent
                 {
-                    Team = "red-team", Point = new Pt(5, 12, 6), Protection = [new PgmRectangle(0, 0, 10, 12)],
-                    House = RoomHouse.Over(new PgmRectangle(2, 3, 8, 9)), Iron = [new Pt(1, 12, 1)], Doors = [new StatedDoor("east"), new StatedDoor("north")],
+                    Team = "red-team", Point = new Pt(5, 12, 6), Protection = [new Rectangle(0, 0, 10, 12)],
+                    House = RoomHouse.Over(new Rectangle(2, 3, 8, 9)), Iron = [new Pt(1, 12, 1)], Doors = [new StatedDoor("east"), new StatedDoor("north")],
                 },
             ],
             Wools =
             [
                 new WoolIntent
                 {
-                    Owner = "red-team", Protection = [new PgmRectangle(20, 0, 30, 10)], Spawn = new Pt(25, 12, 5),
-                    House = RoomHouse.Over(new PgmRectangle(21, 1, 29, 9)), Doors = [StatedDoor.At(Side.East, 30, 4)],
+                    Owner = "red-team", Protection = [new Rectangle(20, 0, 30, 10)], Spawn = new Pt(25, 12, 5),
+                    House = RoomHouse.Over(new Rectangle(21, 1, 29, 9)), Doors = [StatedDoor.At(Side.East, 30, 4)],
                 },
             ],
         };
@@ -247,10 +247,10 @@ public sealed class SymmetryExpanderCarryTests
         var spawn = expanded.Spawns.Single(entry => entry.Team == "blue-team");
         var wool = expanded.Wools!.Single(entry => entry.Owner == "blue-team");
 
-        await Assert.That(spawn.House?.Room).IsEqualTo(new PgmRectangle(-8, -9, -2, -3));
+        await Assert.That(spawn.House?.Room).IsEqualTo(new Rectangle(-8, -9, -2, -3));
         await Assert.That(spawn.Iron.Single()).IsEqualTo(new Pt(-1, 12, -1));
         await Assert.That(spawn.Doors.Select(door => door.Edge)).IsEquivalentTo(new[] { "west", "south" });
-        await Assert.That(wool.House?.Room).IsEqualTo(new PgmRectangle(-29, -9, -21, -1));
+        await Assert.That(wool.House?.Room).IsEqualTo(new Rectangle(-29, -9, -21, -1));
         await Assert.That(wool.Doors.Single()).IsEqualTo(StatedDoor.At(Side.West, -30, -4));
     }
 

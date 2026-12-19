@@ -64,7 +64,7 @@ public static class PlayPieceDoors
     private static Findings NoSuchRoom(string id) => Findings.Of(new Finding(RequestRules.NoSuchSubject,
         $"the map has no spawn or wool room with the id '{id}'", Field: "id", Subjects: [id]));
 
-    private static Findings? Refused(IReadOnlyList<StatedDoor> doors, IReadOnlyList<PgmRectangle> region, string id)
+    private static Findings? Refused(IReadOnlyList<StatedDoor> doors, IReadOnlyList<Rectangle> region, string id)
     {
         if (doors.Count == 0)
             return Findings.Of(new Finding(RequestRules.Unreadable, "a room opens through at least one door", Field: "doors"));

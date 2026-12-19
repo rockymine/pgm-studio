@@ -28,13 +28,13 @@ public sealed class ColumnsTests
     {
         await Assert.That(Columns.Of(new ColumnRect(0, 0, 5, 1)).Bends()).IsEqualTo(0);
         await Assert.That(Columns.Of(new ColumnRect(0, 0, 4, 4)).Bends()).IsEqualTo(0);
-        await Assert.That(Columns.Of([(0, 0), (0, 1), (0, 2), (1, 2), (2, 2)]).Bends()).IsEqualTo(1);
+        await Assert.That(Columns.Of((Column[])[(0, 0), (0, 1), (0, 2), (1, 2), (2, 2)]).Bends()).IsEqualTo(1);
     }
 
     [Test]
     public async Task RunsAlong_counts_the_unbroken_runs_on_a_line()
     {
-        var u = Columns.Of([(0, 0), (2, 0), (0, 1), (2, 1), (0, 2), (1, 2), (2, 2)]);
+        var u = Columns.Of((Column[])[(0, 0), (2, 0), (0, 1), (2, 1), (0, 2), (1, 2), (2, 2)]);
         await Assert.That(u.RunsAlong(new ColumnRect(0, 0, 3, 1))).IsEqualTo(2);
         await Assert.That(u.RunsAlong(new ColumnRect(0, 2, 3, 3))).IsEqualTo(1);
         await Assert.That(u.RunsAlong(new ColumnRect(1, 0, 2, 3))).IsEqualTo(1);
@@ -44,17 +44,17 @@ public sealed class ColumnsTests
     [Test]
     public async Task HasFold_is_true_when_a_line_crosses_two_runs_and_false_for_staircases()
     {
-        await Assert.That(Columns.Of([(0, 0), (2, 0), (0, 1), (2, 1), (0, 2), (1, 2), (2, 2)]).HasFold()).IsTrue();
+        await Assert.That(Columns.Of((Column[])[(0, 0), (2, 0), (0, 1), (2, 1), (0, 2), (1, 2), (2, 2)]).HasFold()).IsTrue();
         await Assert.That(Columns.Of(new ColumnRect(0, 0, 3, 3)).HasFold()).IsFalse();
         await Assert.That(Columns.Of(new ColumnRect(0, 0, 5, 1)).HasFold()).IsFalse();
-        await Assert.That(Columns.Of([(0, 0), (1, 0), (1, 1), (2, 1), (3, 1), (3, 2)]).HasFold()).IsFalse();
-        await Assert.That(Columns.Of([(0, 0), (1, 0), (1, 1), (2, 1), (3, 1), (3, 0)]).HasFold()).IsTrue();
+        await Assert.That(Columns.Of((Column[])[(0, 0), (1, 0), (1, 1), (2, 1), (3, 1), (3, 2)]).HasFold()).IsFalse();
+        await Assert.That(Columns.Of((Column[])[(0, 0), (1, 0), (1, 1), (2, 1), (3, 1), (3, 0)]).HasFold()).IsTrue();
     }
 
     [Test]
     public async Task A_column_named_twice_is_held_once_and_the_bounds_end_one_past_the_last()
     {
-        var set = Columns.Of([new Column(2, 3), new Column(2, 3), new Column(4, 5)]);
+        var set = Columns.Of((Column[])[new Column(2, 3), new Column(2, 3), new Column(4, 5)]);
         await Assert.That(set.Count).IsEqualTo(2);
         await Assert.That(set.Bounds).IsEqualTo(new ColumnRect(2, 3, 5, 6));
         await Assert.That(set.Contains(4, 5)).IsTrue();
@@ -64,8 +64,8 @@ public sealed class ColumnsTests
     [Test]
     public async Task Two_sets_built_in_different_orders_are_equal()
     {
-        var one = Columns.Of([new Column(0, 0), new Column(5, 1), new Column(-3, 2)]);
-        var other = Columns.Of([new Column(-3, 2), new Column(0, 0), new Column(5, 1)]);
+        var one = Columns.Of((Column[])[new Column(0, 0), new Column(5, 1), new Column(-3, 2)]);
+        var other = Columns.Of((Column[])[new Column(-3, 2), new Column(0, 0), new Column(5, 1)]);
         await Assert.That(one).IsEqualTo(other);
         await Assert.That(one.GetHashCode()).IsEqualTo(other.GetHashCode());
     }
@@ -126,7 +126,7 @@ public sealed class ColumnsTests
     [Test]
     public async Task Ring_k_holds_the_columns_k_corner_steps_out()
     {
-        var rings = Columns.Of([new Column(0, 0)]).Rings(2);
+        var rings = Columns.Of((Column[])[new Column(0, 0)]).Rings(2);
         await Assert.That(rings.Select(ring => ring.Count).ToList()).IsEquivalentTo([1, 8, 16]);
         await Assert.That(rings[2].Contains(2, -2)).IsTrue();
         await Assert.That(rings[2].Contains(1, 1)).IsFalse();
@@ -144,10 +144,10 @@ public sealed class ColumnsTests
     [Test]
     public async Task The_nearest_held_column_is_found_ring_by_ring_with_ties_in_z_then_x_order()
     {
-        var held = Columns.Of([new Column(2, 0), new Column(0, -2), new Column(1, 1)]);
+        var held = Columns.Of((Column[])[new Column(2, 0), new Column(0, -2), new Column(1, 1)]);
         await Assert.That(new Column(0, 0).NearestWithin(2, held.Contains)).IsEqualTo(new Column(1, 1));
         await Assert.That(new Column(0, 0).NearestWithin(0, held.Contains)).IsNull();
-        var tied = Columns.Of([new Column(2, 0), new Column(0, -2)]);
+        var tied = Columns.Of((Column[])[new Column(2, 0), new Column(0, -2)]);
         await Assert.That(new Column(0, 0).NearestWithin(2, tied.Contains)).IsEqualTo(new Column(0, -2));
     }
 
@@ -251,7 +251,7 @@ public sealed class ColumnsTests
     [Test]
     public async Task Growing_by_edge_steps_makes_a_diamond_and_by_corner_steps_a_square()
     {
-        var point = Columns.Of([new Column(0, 0)]);
+        var point = Columns.Of((Column[])[new Column(0, 0)]);
         await Assert.That(point.Grown(2, Neighbours.Four).Count).IsEqualTo(13);
         await Assert.That(point.Grown(2, Neighbours.Eight)).IsEqualTo(Columns.Of(new ColumnRect(-2, -2, 3, 3)));
     }
@@ -297,7 +297,7 @@ public sealed class ColumnsTests
     [Test]
     public async Task Enumeration_runs_row_by_row()
     {
-        var set = Columns.Of([new Column(1, 1), new Column(0, 1), new Column(5, 0)]);
+        var set = Columns.Of((Column[])[new Column(1, 1), new Column(0, 1), new Column(5, 0)]);
         await Assert.That(set.ToList()).IsEquivalentTo(new[] { new Column(5, 0), new Column(0, 1), new Column(1, 1) });
         await Assert.That(set.First()).IsEqualTo(new Column(5, 0));
     }
@@ -365,7 +365,7 @@ public sealed class ColumnsTests
             _ => throw new ArgumentOutOfRangeException(nameof(shape)),
         };
 
-        var lifted = Columns.Of(cells).StepsIn(Neighbours.Eight);
+        var lifted = Columns.Of(cells.Select(column => (Geom.Column)column)).StepsIn(Neighbours.Eight);
         var original = Original(cells);
 
         await Assert.That((shape, lifted.Count)).IsEqualTo((shape, original.Count));
@@ -376,7 +376,7 @@ public sealed class ColumnsTests
     [Test]
     public async Task The_edge_is_nought_and_the_count_grows_inward()
     {
-        var steps = Columns.Of(Block(0, 0, 8, 8)).StepsIn(Neighbours.Eight);
+        var steps = Columns.Of(Block(0, 0, 8, 8).Select(column => (Geom.Column)column)).StepsIn(Neighbours.Eight);
 
         await Assert.That(steps[(0, 0)]).IsEqualTo(0);      // a corner of the edge
         await Assert.That(steps[(4, 0)]).IsEqualTo(0);      // mid-edge
@@ -388,7 +388,7 @@ public sealed class ColumnsTests
     [Test]
     public async Task A_capped_count_agrees_up_to_the_cap_and_leaves_out_what_lies_further_in()
     {
-        var region = Columns.Of(Block(0, 0, 8, 8));
+        var region = Columns.Of(Block(0, 0, 8, 8).Select(column => (Geom.Column)column));
         var full = region.StepsIn(Neighbours.Eight);
         var capped = region.StepsIn(Neighbours.Eight, most: 2);
 
@@ -402,7 +402,7 @@ public sealed class ColumnsTests
         // Multi-source, not one seed at a time: the narrow arm of an L is two wide, so nothing in it is more
         // than one step from a wall however far it runs from the hall.
         HashSet<(int X, int Z)> ell = [.. Block(0, 0, 20, 20), .. Block(21, 0, 24, 3)];
-        var steps = Columns.Of(ell).StepsIn(Neighbours.Eight);
+        var steps = Columns.Of(ell.Select(column => (Geom.Column)column)).StepsIn(Neighbours.Eight);
 
         await Assert.That(steps[(23, 1)]).IsEqualTo(1);
         await Assert.That(steps[(10, 10)]).IsEqualTo(10);
@@ -412,8 +412,8 @@ public sealed class ColumnsTests
     public async Task The_answer_does_not_depend_on_the_order_the_cells_arrive_in()
     {
         HashSet<(int X, int Z)> shape = [.. Block(0, 0, 10, 6), .. Block(0, 7, 5, 13)];
-        var forward = Columns.Of(shape.OrderBy(c => c.X).ThenBy(c => c.Z).ToList()).StepsIn(Neighbours.Eight);
-        var backward = Columns.Of(shape.OrderByDescending(c => c.Z).ThenByDescending(c => c.X).ToList()).StepsIn(Neighbours.Eight);
+        var forward = Columns.Of(shape.OrderBy(c => c.X).ThenBy(c => c.Z).ToList().Select(column => (Geom.Column)column)).StepsIn(Neighbours.Eight);
+        var backward = Columns.Of(shape.OrderByDescending(c => c.Z).ThenByDescending(c => c.X).ToList().Select(column => (Geom.Column)column)).StepsIn(Neighbours.Eight);
 
         await Assert.That(forward.Count).IsEqualTo(backward.Count);
         foreach (var (cell, step) in forward)
@@ -425,7 +425,7 @@ public sealed class ColumnsTests
     [Test]
     public async Task A_frame_edge_is_rim_too()
     {
-        var inside = Columns.Of(Block(0, 0, 9, 9)).StepsIn(within: new ColumnRect(0, 0, 5, 10));
+        var inside = Columns.Of(Block(0, 0, 9, 9).Select(column => (Geom.Column)column)).StepsIn(within: new ColumnRect(0, 0, 5, 10));
 
         await Assert.That(inside[(4, 5)]).IsEqualTo(0);
         await Assert.That(inside[(3, 5)]).IsEqualTo(1);

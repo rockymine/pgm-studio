@@ -1,15 +1,11 @@
 namespace PgmStudio.Geom.Render;
 
-/// <summary>A rectangle of block columns drawn over the ground, outlined and tinted: a build zone, a wool room,
-/// a spawn, a landmass piece. The blocks are a <see cref="ColumnRect"/>, so a caller holding a PGM rectangle
-/// goes through <see cref="DebugBoard.Region(PgmRectangle, string, string, bool, string)"/>, which applies
-/// <see cref="RegionSpan"/>.</summary>
+/// <summary>A rectangle of block columns, outlined and tinted.</summary>
 /// <param name="Blocks">The blocks it covers.</param>
 /// <param name="Label">The text drawn on it.</param>
 /// <param name="Color">Its outline and tint.</param>
 /// <param name="Filled">Whether it is tinted as well as outlined.</param>
-/// <param name="Kind">The legend's name for this kind of region, shared by every region of it, so a goal for each
-/// team is one legend row. Null names the region by its own label.</param>
+/// <param name="Kind">Its legend kind, null to name it by its label.</param>
 public sealed record DebugRegion(ColumnRect Blocks, string Label, string Color, bool Filled, string? Kind = null);
 
 /// <summary>A route drawn through the middles of its blocks: a walk, a sight line, a stroke.</summary>
@@ -103,7 +99,7 @@ public sealed class DebugBoard
     }
 
     /// <summary>Tints the blocks a PGM rectangle covers.</summary>
-    public DebugBoard Columns(PgmRectangle rectangle, string label, string color, double opacity = 0.5) =>
+    public DebugBoard Columns(Rectangle rectangle, string label, string color, double opacity = 0.5) =>
         Columns(RegionSpan.Cells(rectangle), label, color, opacity);
 
     /// <summary>Outlines a block rectangle.</summary>
@@ -113,8 +109,8 @@ public sealed class DebugBoard
         return this;
     }
 
-    /// <summary>Outlines a PGM rectangle, covering the blocks <see cref="RegionSpan.Blocks(PgmRectangle)"/> names.</summary>
-    public DebugBoard Region(PgmRectangle rectangle, string label, string color, bool filled = true, string? kind = null) =>
+    /// <summary>Outlines a PGM rectangle, covering the blocks <see cref="RegionSpan.Blocks(Rectangle)"/> names.</summary>
+    public DebugBoard Region(Rectangle rectangle, string label, string color, bool filled = true, string? kind = null) =>
         Region(RegionSpan.Blocks(rectangle), label, color, filled, kind);
 
     /// <summary>Draws block edges as lines on the boundary they cross.</summary>

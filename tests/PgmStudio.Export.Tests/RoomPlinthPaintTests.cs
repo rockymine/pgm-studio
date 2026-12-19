@@ -117,7 +117,7 @@ public sealed class RoomPlinthPaintTests
         var framed = intent with
         {
             Wools = [.. intent.Wools!.Select((w, i) => i == 0
-                ? w with { House = RoomHouse.Over(new PgmRectangle(23, 50, 28, 55)) } : w)],
+                ? w with { House = RoomHouse.Over(new Rectangle(23, 50, 28, 55)) } : w)],
         };
         var built = WorldBuilder.Build(doc.ToJsonString(), framed);
         var frame = WorldBuilder.WoolFrame(framed.Wools![0], HouseStyle.Wool);

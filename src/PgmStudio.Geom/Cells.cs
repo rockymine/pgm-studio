@@ -8,30 +8,17 @@ namespace PgmStudio.Geom;
 /// uses.</summary>
 public sealed record Stretch(IReadOnlyList<(int X, int Z)> Cells, int Area, int CentroidX, int CentroidZ);
 
-/// <summary>Cell-set primitives over <c>(x, z)</c> pairs: neighbours, flood fill, stretches, the ways round a hole,
-/// the bounding box.</summary>
+/// <summary>Cell-set primitives over <c>(x, z)</c> pairs: neighbours, flood fill, stretches and the ways round a hole.</summary>
 public static class Cells
 {
     /// <summary>The four orthogonal neighbours of <paramref name="c"/> (4-connectivity).</summary>
     public static IEnumerable<(int, int)> N4((int, int) c) =>
         Column.Steps(Neighbours.Four).Select(step => (c.Item1 + step.Dx, c.Item2 + step.Dz));
 
-    /// <summary>The smallest rect holding every cell of a non-empty set.</summary>
-    public static ColumnRect BoundingBox(IReadOnlyCollection<(int, int)> cells)
-    {
-        int mnx = int.MaxValue, mnz = int.MaxValue, mxx = int.MinValue, mxz = int.MinValue;
-        foreach (var (x, z) in cells)
-        {
-            if (x < mnx) mnx = x; if (x > mxx) mxx = x;
-            if (z < mnz) mnz = z; if (z > mxz) mxz = z;
-        }
-        return ColumnRect.FromLast(mnx, mnz, mxx, mxz);
-    }
-
     /// <summary>The 4-connected component of <paramref name="within"/> reachable from <paramref name="seeds"/>
     /// (seeds not in <paramref name="within"/> are ignored): <see cref="Columns.Reached"/> over cell pairs.</summary>
     public static HashSet<(int, int)> Flood(IEnumerable<(int, int)> seeds, IReadOnlySet<(int, int)> within) =>
-        [.. Columns.Of(within).Reached(seeds.Select(seed => (Column)seed)).Select(column => (column.X, column.Z))];
+        [.. Columns.Of(within.Select(column => (Column)column)).Reached(seeds.Select(seed => (Column)seed)).Select(column => (column.X, column.Z))];
 
     /// <summary>The stretches of <paramref name="cells"/> worth naming — every 4-connected component holding at
     /// least <paramref name="floor"/> cells, largest first and then by position — and, beside them, how many fell
@@ -76,7 +63,7 @@ public static class Cells
         IReadOnlyCollection<(int X, int Z)> hole, IReadOnlySet<(int X, int Z)> within, bool horizontal = true)
     {
         if (hole.Count == 0 || !within.Contains(from) || !within.Contains(to)) return 0;
-        var bounds = BoundingBox([.. within, .. hole]);
+        var bounds = ColumnRect.Around([.. within, .. hole]);
         var ways = 0;
         foreach (var forward in (bool[])[true, false])
         {
@@ -140,7 +127,7 @@ public static class Cells
     public static bool HasDiagonalPinch(IReadOnlySet<(int, int)> cells)
     {
         if (cells.Count == 0) return false;
-        var bb = BoundingBox(cells);
+        var bb = ColumnRect.Around(cells);
         for (var x = bb.MinX; x < bb.MaxX - 1; x++)
             for (var z = bb.MinZ; z < bb.MaxZ - 1; z++)
             {

@@ -76,7 +76,7 @@ public sealed class CellNavTests
             [ColumnRect.FromSize(-2, 0, 3, 1)]), []);
         await Assert.That(nav.Ground.Count).IsEqualTo(4);
         await Assert.That(nav.Bridge.Count).IsEqualTo(3);
-        await Assert.That(Columns.Of(nav.Navigable).Components().Count).IsEqualTo(1);
+        await Assert.That(Columns.Of(nav.Navigable.Select(column => (Column)column)).Components().Count).IsEqualTo(1);
     }
 
     [Test]

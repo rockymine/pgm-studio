@@ -230,7 +230,7 @@ public static class SketchRasterizer
 
     // The blocks a room's rectangle covers.
     private static List<(int X, int Z)> RoomCells(SketchShape room) =>
-        [.. RegionSpan.Cells(new PgmRectangle(room.MinX ?? 0, room.MinZ ?? 0, room.MaxX ?? 0, room.MaxZ ?? 0))];
+        [.. RegionSpan.Cells(new Rectangle(room.MinX ?? 0, room.MinZ ?? 0, room.MaxX ?? 0, room.MaxZ ?? 0))];
 
     /// <summary>Every enclosure the layout's ground holds, the drawn ones and their images alike, in the order
     /// they are laid.</summary>
@@ -635,7 +635,7 @@ public static class SketchRasterizer
         var (cx, cz, axes) = FrameOf(state);
         foreach (var layer in ResolveLayers(state))
             foreach (var (shape, copy) in WithImages(layer, layer.Shapes, axes, cx, cz))
-                if (Geom.Columns.Of(CellsOf(copy)) is { IsEmpty: false } covered)
+                if (Geom.Columns.Of(CellsOf(copy).Select(column => (Column)column)) is { IsEmpty: false } covered)
                     outlines.Add((layer.Id!, shape.Id, shape.Operation, covered));
         return outlines;
     }
@@ -678,7 +678,7 @@ public static class SketchRasterizer
     }
 
     /// <summary>The columns one shape covers as drawn, without its symmetry images.</summary>
-    public static Geom.Columns CoveredBy(SketchShape shape) => Geom.Columns.Of(CellsOf(shape));
+    public static Geom.Columns CoveredBy(SketchShape shape) => Geom.Columns.Of(CellsOf(shape).Select(column => (Column)column));
 
     private static IEnumerable<(int X, int Z)> CellsOf(SketchShape shape)
         => shape.Image is { } image && !SketchSolids.Is(shape) ? image.Cells()
@@ -2247,7 +2247,7 @@ public static class SketchRasterizer
         var thingOf = seated.ToDictionary(layer => layer.Id!, layer => layer.Whole, StringComparer.Ordinal);
         var segments = RasterizeColumns(state);
         var ground = Geom.Columns.Of(segments.Where(segment => !thingOf.ContainsKey(segment.Layer))
-                                        .Select(segment => segment.Cell));
+                                        .Select(segment => (Geom.Column)segment.Cell));
 
         var cells = new Dictionary<string, HashSet<(int X, int Z)>>(StringComparer.Ordinal);
         foreach (var segment in segments)
@@ -2257,7 +2257,7 @@ public static class SketchRasterizer
                 here.Add(segment.Cell);
             }
 
-        return [.. cells.Where(entry => !Geom.Columns.Of(entry.Value).Overlaps(ground))
+        return [.. cells.Where(entry => !Geom.Columns.Of(entry.Value.Select(column => (Column)column)).Overlaps(ground))
                         .Select(entry => (entry.Key, entry.Value.Count))
                         .OrderByDescending(entry => entry.Count).ThenBy(entry => entry.Key, StringComparer.Ordinal)];
     }

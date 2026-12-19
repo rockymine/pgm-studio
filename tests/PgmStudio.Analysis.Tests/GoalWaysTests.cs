@@ -15,7 +15,7 @@ public sealed class GoalWaysTests
     {
         var places = (from x in Enumerable.Range(0, 21) from z in Enumerable.Range(0, 21)
                       where keep(x, z) select new WalkPlace(x, z, Floor)).ToHashSet();
-        return new WalkGround(places, new HashSet<WalkPlace>(), Cells.BoundingBox(places.Select(p => p.Cell).ToHashSet()));
+        return new WalkGround(places, new HashSet<WalkPlace>(), ColumnRect.Around(places.Select(p => p.Cell).ToHashSet()));
     }
 
     private static bool Wall(int x, int z) => Math.Max(Math.Abs(x - 10), Math.Abs(z - 10)) == 5;

@@ -14,7 +14,7 @@ public sealed class ResourceRenewablesTests
     private static Region Rect(string id, int minX, int minZ, int maxX, int maxZ) => new()
     {
         Id = id, Type = "rectangle", MinX = minX, MinZ = minZ, MaxX = maxX, MaxZ = maxZ,
-        Bounds2d = PgmRectangle.Spanning(minX, minZ, maxX, maxZ),
+        Bounds2d = Rectangle.Spanning(minX, minZ, maxX, maxZ),
     };
 
     private static MapXml WithSpawns()

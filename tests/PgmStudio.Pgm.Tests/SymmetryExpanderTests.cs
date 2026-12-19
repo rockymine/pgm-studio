@@ -280,7 +280,7 @@ public sealed class SymmetryExpanderTests
         {
             Teams = TwoTeams(),
             Symmetry = new SymmetryFrame { Mode = "mirror_x", CenterX = 0, CenterZ = 0 },
-            Build = new BuildIntent { MaxHeight = 64, Areas = [new PgmRectangle(2, 0, 12, 10)] },
+            Build = new BuildIntent { MaxHeight = 64, Areas = [new Rectangle(2, 0, 12, 10)] },
         };
         var outp = SymmetryExpander.Expand(intent);
         await Assert.That(outp.Build!.Areas.Count).IsEqualTo(2);
@@ -295,7 +295,7 @@ public sealed class SymmetryExpanderTests
         {
             Teams = TwoTeams(),
             Symmetry = new SymmetryFrame { Mode = "mirror_x", CenterX = 0, CenterZ = 0 },
-            Build = new BuildIntent { Areas = [new PgmRectangle(2, 0, 12, 10)], Holes = [new PgmRectangle(4, 2, 6, 4)] },
+            Build = new BuildIntent { Areas = [new Rectangle(2, 0, 12, 10)], Holes = [new Rectangle(4, 2, 6, 4)] },
         };
         var outp = SymmetryExpander.Expand(intent);
         await Assert.That(outp.Build!.Areas.Count).IsEqualTo(2);
@@ -311,7 +311,7 @@ public sealed class SymmetryExpanderTests
         {
             Teams = TwoTeams(),
             Symmetry = new SymmetryFrame { Mode = "mirror_x", CenterX = 0, CenterZ = 0 },
-            Build = new BuildIntent { Areas = [new PgmRectangle(-10, 0, 10, 20)] },
+            Build = new BuildIntent { Areas = [new Rectangle(-10, 0, 10, 20)] },
         };
         var outp = SymmetryExpander.Expand(intent);
         await Assert.That(outp.Build!.Areas.Count).IsEqualTo(1);

@@ -128,12 +128,12 @@ foreach (var (label, grid) in figures)
             CompoundForm? family = name == "Isolated" ? null : Enum.Parse<CompoundForm>(name, ignoreCase: true);
             var filled = Cells(grid, 't', 'w');
             var wool = Cells(grid, 'w');
-            var (got, _) = ShapeClassifier.Classify(Columns.Of(filled), Columns.Of(wool));
+            var (got, _) = ShapeClassifier.Classify(Columns.Of(filled.Select(column => (Column)column)), Columns.Of(wool.Select(column => (Column)column)));
             (claim, read, ok) = (name, got?.ToString() ?? "Isolated", got == family);
         }
         else if (Enum.TryParse<CompoundForm>(name, ignoreCase: true, out var compound))
         {
-            var got = ShapeClassifier.ClassifyCompound(Columns.Of(Cells(grid, 't')));
+            var got = ShapeClassifier.ClassifyCompound(Columns.Of(Cells(grid, 't').Select(column => (Column)column)));
             (claim, read, ok) = (compound.ToString(), got?.ToString() ?? "no form", got == compound);
         }
         else if (NegativeSpaceKinds.All.Contains(name.ToLowerInvariant()))

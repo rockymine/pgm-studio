@@ -294,7 +294,7 @@ public static class SurfaceReport
                 foreach (var (dx, dz) in Column.Steps(Neighbours.Four))
                     if (cells.Contains((cell.X + dx, cell.Z + dz))) same++;
             var neighbourly = same / (4.0 * cells.Count);
-            var sizes = Columns.Of(cells).Components().Select(part => part.Count).Order().ToList();
+            var sizes = Columns.Of(cells.Select(column => (Column)column)).Components().Select(part => part.Count).Order().ToList();
             Console.WriteLine($"  {group.Key,-12} {share * 100,5:0.0}% {neighbourly * 100,14:0.0}% " +
                 $"{neighbourly / Math.Max(1e-9, share),9:0.0}x {sizes.Count,7} {sizes[sizes.Count / 2],7} {sizes[^1],8}");
         }
@@ -383,7 +383,7 @@ public static class SurfaceReport
                     if (cells.Contains((cell.X + dx, cell.Z + dz))) same++;
             var neighbourly = same / (4.0 * cells.Count);
 
-            var sizes = Columns.Of(cells).Components().Select(part => part.Count).Order().ToList();
+            var sizes = Columns.Of(cells.Select(column => (Column)column)).Components().Select(part => part.Count).Order().ToList();
             Console.WriteLine($"  {group.Key,-26} {share * 100,5:0.0}% " +
                 $"{neighbourly * 100,14:0.0}% {neighbourly / Math.Max(1e-9, share),9:0.0}x {sizes.Count,8} " +
                 $"{sizes[sizes.Count / 2],7}");

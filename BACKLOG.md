@@ -436,7 +436,7 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   `(int MinX, int MinZ, int MaxX, int MaxZ)` tuples in 25 files state nothing, so every call site decides afresh
   which end is in, and `WE221` is one that decided wrong. Every integer column rectangle becomes a `ColumnRect`,
   a whole cell rectangle included, asked through its one `Contains`; `RectilinearUnion`, `MapReport`
-  and `SketchLayoutCheck` hold the most, and `ShapeRelation` is asked of the types they become. The 31 `double` tuples are `PgmRectangle`'s and are read after. `docs/project-structure.md`.
+  and `SketchLayoutCheck` hold the most, and `ShapeRelation` is asked of the types they become. The 31 `double` tuples are `Rectangle`'s and are read after. `docs/project-structure.md`.
 
 ## Opening the studio to other people: sign-in, a server, and what a caller may ask for
 

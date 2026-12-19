@@ -976,8 +976,7 @@ static class KernelCheck
         text = Regex.Replace(text, @"\(int\w*,int\w*,int\w*\)", "Block");
         text = Regex.Replace(text, @"\(int\w*,int\w*\)", "Column");
         text = Regex.Replace(text, @"\(double\w*,double\w*\)|double\[\]", "Point");
-        text = Regex.Replace(text, @"\bCellRect\b", "ColumnRect");
-        return Regex.Replace(text, @"\bPgmRectangle\b", "Rectangle");
+        return text;
     }
 
     static List<Fault> Faults(List<(string File, SyntaxNode Root)> trees, List<Member> members, IReadOnlyDictionary<string, Line> lines)

@@ -60,7 +60,7 @@ public sealed class HalfPlaneTests
 
         await Assert.That(pieces.Count).IsEqualTo(1);
         await Assert.That(pieces[0].Halves).IsEmpty();
-        await Assert.That(pieces[0].Bounds).IsEqualTo(new PgmRectangle(0, 0, 10, 5));
+        await Assert.That(pieces[0].Bounds).IsEqualTo(new Rectangle(0, 0, 10, 5));
     }
 
     [Test]

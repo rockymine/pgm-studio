@@ -56,25 +56,25 @@ public sealed class RegionSpanTests
     {
         var (first, last) = RegionSpan.Blocks(0.6, 1.4);
         await Assert.That(last < first).IsTrue();
-        await Assert.That(RegionSpan.Cells(new PgmRectangle(0.6, 0, 1.4, 3)).Any()).IsFalse();
+        await Assert.That(RegionSpan.Cells(new Rectangle(0.6, 0, 1.4, 3)).Any()).IsFalse();
     }
 
     [Test]
     public async Task A_rectangle_holds_its_cells_max_exclusive()
     {
-        var rect = new PgmRectangle(-10, -10, 15, 10);
+        var rect = new Rectangle(-10, -10, 15, 10);
 
         await Assert.That(RegionSpan.Blocks(rect)).IsEqualTo(new ColumnRect(-10, -10, 15, 10));
         await Assert.That(RegionSpan.Cells(rect).Count()).IsEqualTo(25 * 20);
         await Assert.That(RegionSpan.HoldsBlock(rect, 14, 9)).IsTrue();
         await Assert.That(RegionSpan.HoldsBlock(rect, 15, 9)).IsFalse();
-        await Assert.That(RegionSpan.Around([rect, new PgmRectangle(20, 0, 22, 30)])).IsEqualTo(new ColumnRect(-10, -10, 22, 30));
+        await Assert.That(RegionSpan.Around([rect, new Rectangle(20, 0, 22, 30)])).IsEqualTo(new ColumnRect(-10, -10, 22, 30));
     }
 
     [Test]
     public async Task A_region_of_two_rectangles_holds_their_columns_once_and_stops_one_short_of_each_max()
     {
-        var columns = RegionSpan.Columns([new PgmRectangle(0, 0, 4, 2), new PgmRectangle(2, 0, 6, 2)]);
+        var columns = RegionSpan.Columns([new Rectangle(0, 0, 4, 2), new Rectangle(2, 0, 6, 2)]);
         await Assert.That(columns.Count).IsEqualTo(12);
         await Assert.That(columns.Bounds).IsEqualTo(new ColumnRect(0, 0, 6, 2));
         await Assert.That(columns.Contains(6, 0)).IsFalse();

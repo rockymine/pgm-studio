@@ -35,36 +35,32 @@ public static class RegionBoundsDeriver
         }
     }
 
-    private static PgmRectangle? UnionBounds(List<string>? childIds, IReadOnlyDictionary<string, Region> registry)
+    private static Rectangle? UnionBounds(List<string>? childIds, IReadOnlyDictionary<string, Region> registry)
         => childIds is null ? null
-            : Union(childIds.Select(cid => registry.GetValueOrDefault(cid)?.Bounds2d).OfType<PgmRectangle>());
+            : Union(childIds.Select(cid => registry.GetValueOrDefault(cid)?.Bounds2d).OfType<Rectangle>());
 
-    private static PgmRectangle? MirrorBounds(Region m, IReadOnlyDictionary<string, Region> registry)
+    private static Rectangle? MirrorBounds(Region m, IReadOnlyDictionary<string, Region> registry)
         => m.SourceId is { } sid && registry.GetValueOrDefault(sid)?.Bounds2d is { } b
             ? Mirror(b, m.NormalX ?? 0, m.NormalZ ?? 0, m.OriginX ?? 0, m.OriginZ ?? 0)
             : null;
 
-    private static PgmRectangle? TranslateBounds(Region t, IReadOnlyDictionary<string, Region> registry)
+    private static Rectangle? TranslateBounds(Region t, IReadOnlyDictionary<string, Region> registry)
         => t.SourceId is { } sid && registry.GetValueOrDefault(sid)?.Bounds2d is { } b
             ? b.Shifted(t.OffsetX ?? 0, t.OffsetZ ?? 0)
             : null;
 
     /// <summary>The box around every child box; null where there is none.</summary>
-    public static PgmRectangle? Union(IEnumerable<PgmRectangle> boxes)
-        => boxes.ToList() is { Count: > 0 } held ? PgmRectangle.Around(held) : null;
+    public static Rectangle? Union(IEnumerable<Rectangle> boxes)
+        => boxes.ToList() is { Count: > 0 } held ? Rectangle.Around(held) : null;
 
-    /// <summary>The source box reflected across the mirror plane (PGM <c>&lt;mirror&gt;</c>): all four corners
-    /// through the canonical <see cref="Symmetry"/> transform, then re-bound — exact for axis-aligned and 45°
-    /// normals. An unbounded side cannot go through the corner transform (it multiplies a zero component by
-    /// infinity), so an axis-aligned normal flips its own axis alone and a diagonal one leaves the reflection
-    /// unbounded.</summary>
-    public static PgmRectangle Mirror(PgmRectangle b, double nx, double nz, double ox, double oz)
+    /// <summary>The box reflected across a PGM mirror plane through Symmetry, an unbounded side kept unbounded where it cannot turn.</summary>
+    public static Rectangle Mirror(Rectangle b, double nx, double nz, double ox, double oz)
     {
         if (double.IsInfinity(b.MinX) || double.IsInfinity(b.MinZ) || double.IsInfinity(b.MaxX) || double.IsInfinity(b.MaxZ))
         {
-            if (nz == 0 && nx != 0) return PgmRectangle.Spanning(2 * ox - b.MaxX, b.MinZ, 2 * ox - b.MinX, b.MaxZ);
-            if (nx == 0 && nz != 0) return PgmRectangle.Spanning(b.MinX, 2 * oz - b.MaxZ, b.MaxX, 2 * oz - b.MinZ);
-            return PgmRectangle.Spanning(double.NegativeInfinity, double.NegativeInfinity, double.PositiveInfinity, double.PositiveInfinity);
+            if (nz == 0 && nx != 0) return Rectangle.Spanning(2 * ox - b.MaxX, b.MinZ, 2 * ox - b.MinX, b.MaxZ);
+            if (nx == 0 && nz != 0) return Rectangle.Spanning(b.MinX, 2 * oz - b.MaxZ, b.MaxX, 2 * oz - b.MinZ);
+            return Rectangle.Spanning(double.NegativeInfinity, double.NegativeInfinity, double.PositiveInfinity, double.PositiveInfinity);
         }
         var c = new[]
         {
@@ -73,6 +69,6 @@ public static class RegionBoundsDeriver
             Symmetry.ReflectPoint(b.MaxX, b.MinZ, nx, nz, ox, oz),
             Symmetry.ReflectPoint(b.MaxX, b.MaxZ, nx, nz, ox, oz),
         };
-        return PgmRectangle.Around(c);
+        return Rectangle.Around(c);
     }
 }

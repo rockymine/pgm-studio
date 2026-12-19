@@ -13342,27 +13342,27 @@ these are the ones that shipped a map that could not be played as intended, and 
 - **A set of block columns is one type, and the rectangles are named for what PGM calls them (RP153).**
   `Geom.Columns` is an immutable set of `Column`s over a bit mask, answering its parts, holes, rim, growth,
   shrinking, distance, shift and symmetry image; `RegionSpan.Columns` turns a region into one. `BlockRect` is
-  `ColumnRect` (a PGM `rectangle`'s columns, max exclusive) and `Rect` is `PgmRectangle` (its bounds as the
+  `ColumnRect` (a PGM `rectangle`'s columns, max exclusive) and `Rect` is `Rectangle` (its bounds as the
   `map.xml` states them). `docs/generator/vocabulary.md`.
 - **A block volume ends one past its last block, as a PGM cuboid does (RP153).** `BlockBox` is `BlockCuboid`,
   whose max is the number a `<cuboid>` states; `LastX`/`LastY`/`LastZ` name the last block. The `box=` query
   word reads its far corner the same way, and `M0108` carried every stored volume forward.
 - **Two rectangles are related once, in `Geom.ShapeRelation` (G289).** Apart, corner, edge or overlap, the
   shared edge's length, the gap on each axis and "nearer than N" with the limit itself standing, for
-  `ColumnRect`, `CellRect` and the blocks a `PgmRectangle` covers. The contact graph, the board and seam
+  `ColumnRect`, `CellRect` and the blocks a `Rectangle` covers. The contact graph, the board and seam
   checks, seat spacing, part adjacency, water lanes, goal footprints, ore in a spawn, control point images and
   the sketch layout check all ask it.
 - **A polygon, a lasso and a circle are related by the columns they cover (G289).** `ShapeRelation.Of` takes two
   `Columns` and answers by the same rule as two rectangles. The sketch layout check asks it of the columns a
   shape covers (`SketchRasterizer.CoveredBy`), not of its bounding rectangle, for a cut over nothing (SK17)
   and a group built on one image (SK28). A ring's self-intersection is `Polygon.SelfIntersects` alone.
-- **Whether a block lies in a region is asked once (RP153).** Every block test against a `PgmRectangle` goes
+- **Whether a block lies in a region is asked once (RP153).** Every block test against a `Rectangle` goes
   through `RegionSpan.HoldsBlock` (room houses, house pieces, the seam check, the spawn door ray), every test
   against a box through `BlockCuboid.Contains` or its `Footprint`, and the dressing keep-outs hold
-  `ColumnRect`s. `PgmRectangle.Holds` is the one bounds-within-bounds test.
-- **A rectangle's and a box's orbit image is taken once (RP153).** `Symmetry.Image` turns a `PgmRectangle`'s
+  `ColumnRect`s. `Rectangle.Holds` is the one bounds-within-bounds test.
+- **A rectangle's and a box's orbit image is taken once (RP153).** `Symmetry.Image` turns a `Rectangle`'s
   bounds, a `ColumnRect` column by column and a `BlockCuboid` by its footprint at the same heights, and
-  `PgmRectangle.Rounded` is how a stored image is rounded. The symmetry expander's regions, houses, goal boxes and
+  `Rectangle.Rounded` is how a stored image is rounded. The symmetry expander's regions, houses, goal boxes and
   sizes and the play-piece add, house and move images ask it.
 - **How wide a set is is asked once (RP153).** `Columns.WidthAt` is the shorter unbroken run through a column
   along x and z, and `Columns.Squares` the ground a square of a size fits in. The shape classifier reads a lane's
@@ -13378,7 +13378,7 @@ these are the ones that shipped a map that could not be played as intended, and 
   (equal height, a step a walker takes) and `Columns.Reached` answers the parts holding given seeds; the cell
   lists `GridComponents.Label` and `Cells.Flood` answer are those parts in raster order. The shape classifier,
   part assignment, the footprint probe, the board deriver, the surface report and the walk's crossings ask
-  `Columns` for parts and holes. `PgmRectangle.Around` is the one hull of a region's bounds, and the world
+  `Columns` for parts and holes. `Rectangle.Around` is the one hull of a region's bounds, and the world
   views frame a room as the `ColumnRect` its blocks fill.
 - **How two shapes' ends line up is one measure, `Geom.EdgeAlignment` (RP153).** Two half-open spans answer
   each end's offset, positive inset and negative overhang, and a rectangle answers one side's. The pre-flight's

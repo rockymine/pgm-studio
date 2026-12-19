@@ -67,7 +67,7 @@ public static class Serializer
 
     private static object? C(double? v) => Coord.Encode(v);
 
-    private static Dict EncodeBounds2d(PgmRectangle b) => new()
+    private static Dict EncodeBounds2d(Rectangle b) => new()
     {
         ["min"] = new Dict { ["x"] = C(b.MinX), ["z"] = C(b.MinZ) },
         ["max"] = new Dict { ["x"] = C(b.MaxX), ["z"] = C(b.MaxZ) },

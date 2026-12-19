@@ -21,7 +21,7 @@ public sealed class ControlPointPieceTests
 
     private static (MapIntent Intent, string Id) Placed(int x, int z)
     {
-        var (added, id, refused) = PlayPieceAdd.Apply(Board(), ThingKinds.ControlPoint, new PgmRectangle(x, z, x + 1, z + 1), board: Rotated);
+        var (added, id, refused) = PlayPieceAdd.Apply(Board(), ThingKinds.ControlPoint, new Rectangle(x, z, x + 1, z + 1), board: Rotated);
         if (refused.Count > 0) throw new InvalidOperationException(refused[0].Message);
         return (added!, id);
     }
@@ -35,7 +35,7 @@ public sealed class ControlPointPieceTests
         var authored = added.ControlPoints.Single(point => point.Id == id);
         var piece = PlayPieces.Of(added).Single(piece => piece.Id == id);
         await Assert.That(piece.Kind).IsEqualTo(ThingKinds.ControlPoint);
-        await Assert.That(piece.Rect).IsEqualTo(new PgmRectangle(17, -33, 24, -26)).Because("a 7-block pad centred on block (20, -30)");
+        await Assert.That(piece.Rect).IsEqualTo(new Rectangle(17, -33, 24, -26)).Because("a 7-block pad centred on block (20, -30)");
         await Assert.That(added.ControlPoints[1].Stamp.Identity).IsEqualTo(authored.Stamp.Identity);
         await Assert.That(piece.Shape).IsEqualTo(ControlPointShapes.Square);
     }
@@ -52,19 +52,19 @@ public sealed class ControlPointPieceTests
     public async Task A_move_carries_the_image_the_rotated_way()
     {
         var (added, id) = Placed(20, -30);
-        var (moved, refused) = PlayPieceMove.Apply(added, id, null, new PgmRectangle(19, -31, 26, -24), board: Rotated);
+        var (moved, refused) = PlayPieceMove.Apply(added, id, null, new Rectangle(19, -31, 26, -24), board: Rotated);
 
         await Assert.That(refused.Count).IsEqualTo(0);
         var pieces = PlayPieces.Of(moved!).Where(piece => piece.Kind == ThingKinds.ControlPoint).ToList();
-        await Assert.That(pieces[0].Rect).IsEqualTo(new PgmRectangle(19, -31, 26, -24));
-        await Assert.That(pieces[1].Rect).IsEqualTo(new PgmRectangle(-26, 24, -19, 31)).Because("the image, a turn of (17, -33)..(24, -26) about the grid line, moves two blocks the other way");
+        await Assert.That(pieces[0].Rect).IsEqualTo(new Rectangle(19, -31, 26, -24));
+        await Assert.That(pieces[1].Rect).IsEqualTo(new Rectangle(-26, 24, -19, 31)).Because("the image, a turn of (17, -33)..(24, -26) about the grid line, moves two blocks the other way");
     }
 
     [Test]
     public async Task A_resize_takes_the_longer_side_on_every_image_and_refuses_past_fifteen()
     {
         var (added, id) = Placed(20, -30);
-        var (grown, refused) = PlayPieceMove.Apply(added, id, null, new PgmRectangle(17, -33, 26, -26), board: Rotated);
+        var (grown, refused) = PlayPieceMove.Apply(added, id, null, new Rectangle(17, -33, 26, -26), board: Rotated);
 
         await Assert.That(refused.Count).IsEqualTo(0);
         await Assert.That(grown!.ControlPoints!.Select(point => point.Size)).IsEquivalentTo(new[] { 9, 9 });
@@ -72,7 +72,7 @@ public sealed class ControlPointPieceTests
         await Assert.That(piece.Rect.MaxX - piece.Rect.MinX).IsEqualTo(9);
         await Assert.That(piece.Rect.MinX).IsEqualTo(17).Because("the pad stands in the middle of the dragged rectangle");
 
-        var (tooBig, why) = PlayPieceMove.Apply(added, id, null, new PgmRectangle(17, -33, 34, -26), board: Rotated);
+        var (tooBig, why) = PlayPieceMove.Apply(added, id, null, new Rectangle(17, -33, 34, -26), board: Rotated);
         await Assert.That(tooBig).IsNull();
         await Assert.That(why.Single().Field).IsEqualTo("placed");
     }

@@ -38,7 +38,7 @@ public partial class WoolObjectivesStep
         public string Evidence = "";
         public bool HasSource;          // a physical wool cluster was found
         public List<W.Monument> Monuments = new();
-        public List<PgmRectangle> Rooms = new();   // the saved wool's rooms, which this step keeps and does not edit
+        public List<Rectangle> Rooms = new();
         public bool Included;
         public string? ExcludeReason;   // why it's excluded by default (null when included)
     }
@@ -47,7 +47,7 @@ public partial class WoolObjectivesStep
     private string? symMode; private double symCx, symCz;
     private List<IslandDto> islands = new();
     private readonly Dictionary<string, string> islandTeams = new();
-    private readonly Dictionary<string, PgmRectangle> protection = new();   // team → spawn-protection rect
+    private readonly Dictionary<string, Rectangle> protection = new();
     private readonly List<Candidate> candidates = new();
     private string? selectedColor;
     private bool loading = true;
@@ -80,7 +80,7 @@ public partial class WoolObjectivesStep
         if (Wizard.Intent["spawns"] is JsonArray sp)
             foreach (var s in sp.OfType<JsonObject>())
                 if (s["protection"] is JsonObject pr)
-                    protection[Ctx.S(s, "team")] = new PgmRectangle(Ctx.D(pr, "minX"), Ctx.D(pr, "minZ"), Ctx.D(pr, "maxX"), Ctx.D(pr, "maxZ"));
+                    protection[Ctx.S(s, "team")] = new Rectangle(Ctx.D(pr, "minX"), Ctx.D(pr, "minZ"), Ctx.D(pr, "maxX"), Ctx.D(pr, "maxZ"));
     }
 
     // ── detection + combine (monuments authoritative, terrain wool = source/dedupe) ───────

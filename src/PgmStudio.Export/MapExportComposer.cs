@@ -376,7 +376,7 @@ public static class MapExportComposer
     public static Findings CheckGoalPlacement(
         IReadOnlyList<ColumnSegment> columns, MapIntent goals, RoomShells shells)
     {
-        var land = Columns.Of(columns.Select(column => (column.X, column.Z)));
+        var land = Columns.Of(columns.Select(column => (column.X, column.Z)).Select(column => (Geom.Column)column));
         var findings = ObjectivePlacement.Check(PlacedGoals(goals), land, KeepOuts(goals, shells)).ToList();
 
         // A wool monument over the void the same way: it is not a PlacedGoal — its room is its own keep-out,

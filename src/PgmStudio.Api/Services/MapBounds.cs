@@ -44,9 +44,9 @@ internal static class MapBounds
         var arr = jd.RootElement;
         if (arr.ValueKind != JsonValueKind.Array || arr.GetArrayLength() == 0) return null;
 
-        var (minX, minZ, maxX, maxZ) = PgmRectangle.Around(arr.EnumerateArray()
+        var (minX, minZ, maxX, maxZ) = Rectangle.Around(arr.EnumerateArray()
             .Select(island => island.GetProperty("bounds"))
-            .Select(b => new PgmRectangle(b[0].GetDouble(), b[1].GetDouble(), b[2].GetDouble(), b[3].GetDouble())));
+            .Select(b => new Rectangle(b[0].GetDouble(), b[1].GetDouble(), b[2].GetDouble(), b[3].GetDouble())));
         var dict = new Dict { ["min_x"] = minX, ["min_z"] = minZ, ["max_x"] = maxX, ["max_z"] = maxZ };
         return ((minX, minZ, maxX, maxZ), dict);
     }

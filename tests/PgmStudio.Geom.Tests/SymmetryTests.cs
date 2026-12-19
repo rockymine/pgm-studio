@@ -109,7 +109,7 @@ public sealed class SymmetryTests
         var box = new BlockCuboid(1, 10, 1, 3, 14, 2);
         var image = Symmetry.Image(box, "rot_180", 0, 0, 1);
         await Assert.That(image).IsEqualTo(new BlockCuboid(-3, 10, -2, -1, 14, -1));
-        await Assert.That(Symmetry.Image(new PgmRectangle(1, 1, 3, 2), "rot_180", 0, 0, 1).Rounded())
-            .IsEqualTo(new PgmRectangle(-3, -2, -1, -1));
+        await Assert.That(Symmetry.Image(new Rectangle(1, 1, 3, 2), "rot_180", 0, 0, 1).Rounded())
+            .IsEqualTo(new Rectangle(-3, -2, -1, -1));
     }
 }

@@ -18,7 +18,7 @@ public static class Delaunay
         var result = new List<(int A, int B, int C)>();
         if (count < 3) return result;
 
-        var (minX, minZ, maxX, maxZ) = PgmRectangle.Around(points);
+        var (minX, minZ, maxX, maxZ) = Rectangle.Around(points.Select(point => (point[0], point[1])));
         double midX = (minX + maxX) / 2, midZ = (minZ + maxZ) / 2;
         var span = Math.Max(Math.Max(maxX - minX, maxZ - minZ), 1) * Reach;
 

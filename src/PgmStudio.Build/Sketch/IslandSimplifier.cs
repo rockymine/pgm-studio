@@ -30,7 +30,7 @@ public static class IslandSimplifier
         foreach (var h in simp.Holes)
             shapes.Add(Poly($"hole{hid++}", h, "subtract"));
 
-        var (minX, minZ, maxX, maxZ) = PgmRectangle.Around(simp.Exterior.Select(p => (p[0], p[1])));
+        var (minX, minZ, maxX, maxZ) = Rectangle.Around(simp.Exterior.Select(p => (p[0], p[1])));
 
         var layout = new SketchLayout
         {
@@ -62,7 +62,7 @@ public static class IslandSimplifier
             }
             groups.Add(new SketchGroup { Id = $"i{id}", Name = $"Island {id}", Mirrors = false, ShapeIds = [.. islandShapes.Select(s => s.Id)] });
         }
-        var centre = vertices.Count > 0 ? PgmRectangle.Around(vertices) : default;
+        var centre = vertices.Count > 0 ? Rectangle.Around(vertices) : default;
         return new SketchLayout
         {
             Setup = new SketchSetup { MirrorMode = "none", Center = new SketchCenter { Cx = (centre.MinX + centre.MaxX) / 2, Cz = (centre.MinZ + centre.MaxZ) / 2 } },

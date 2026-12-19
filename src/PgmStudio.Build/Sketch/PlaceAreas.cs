@@ -26,14 +26,14 @@ public static class PlaceAreas
         return shape switch
         {
             PlaceShapes.Point => MaskArea.Of(Shape.Circle(plane[0].X, plane[0].Z, Reach)),
-            PlaceShapes.Rectangle => Box(PgmRectangle.Spanning(plane[0].X, plane[0].Z, plane[1].X, plane[1].Z)),
+            PlaceShapes.Rectangle => Box(Rectangle.Spanning(plane[0].X, plane[0].Z, plane[1].X, plane[1].Z)),
             PlaceShapes.Polygon => MaskArea.Of(Shape.Polygon(points!)),
             PlaceShapes.Polyline => MaskArea.Of(Shape.Line(points!, Reach)),
             _ => null,
         };
     }
 
-    private static MaskArea Box(PgmRectangle box) =>
+    private static MaskArea Box(Rectangle box) =>
         MaskArea.Of(Shape.Rectangle(box.MinX, box.MinZ, box.MaxX, box.MaxZ));
 
     /// <summary>Whether <paramref name="area"/> holds the block-space point (<paramref name="x"/>,

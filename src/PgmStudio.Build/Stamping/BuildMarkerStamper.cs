@@ -47,7 +47,7 @@ public static class BuildMarkerStamper
     {
         var build = areas.Except(Columns.Of(holes.ToList()));
         if (build.IsEmpty) return [];
-        var taken = build.Union(Columns.Of(surfaceTop.Keys));
+        var taken = build.Union(Columns.Of(surfaceTop.Keys.Select(column => (Column)column)));
         var facesVoid = Sides.Select(side => build.Except(taken.Shifted(-side.X, -side.Z))).ToArray();
         var marker = Columns.Empty;
         for (var side = 0; side < Sides.Length; side++)

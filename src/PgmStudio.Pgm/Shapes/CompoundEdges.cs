@@ -149,7 +149,7 @@ public static class CompoundEdges
         IReadOnlyDictionary<(int, int), string>? owners)
     {
         if (cells.Count == 0) return new EdgeClassification([], []);
-        var bb = Cells.BoundingBox(cells);
+        var bb = ColumnRect.Around(cells);
         int minX = bb.MinX, minZ = bb.MinZ, maxX = bb.MaxX - 1, maxZ = bb.MaxZ - 1;
 
         // negative spaces — 4-connected components of the bounding box's complement, each classed by the axis
@@ -217,7 +217,7 @@ public static class CompoundEdges
     // classifies to no compound)
     private static CompoundForm? SpaceForm(HashSet<(int, int)> comp)
     {
-        try { return ShapeClassifier.ClassifyCompound(Columns.Of(comp)); }
+        try { return ShapeClassifier.ClassifyCompound(Columns.Of(comp.Select(column => (Column)column))); }
         catch (ArgumentException) { return null; }
     }
 

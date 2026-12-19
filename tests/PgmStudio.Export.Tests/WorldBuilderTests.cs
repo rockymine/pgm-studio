@@ -239,7 +239,7 @@ public sealed class WorldBuilderTests
     [Test]
     public async Task A_room_of_either_kind_past_the_cap_is_told_so()
     {
-        var field = new PgmRectangle(-35, -35, -5, -5);   // 30 by 30 blocks, the protection a room is framed on
+        var field = new Rectangle(-35, -35, -5, -5);   // 30 by 30 blocks, the protection a room is framed on
         var intent = SampleIntent();
         intent = intent with
         {
@@ -323,8 +323,8 @@ public sealed class WorldBuilderTests
         // ground to read it takes one door, on the side of its region facing the board's middle.
         var wool = new WoolIntent
         {
-            Owner = "red", Spawn = new Pt(-20.5, 1, 0.5), Protection = [new PgmRectangle(-32, -12, -8, 12)],
-            House = RoomHouse.Over(new PgmRectangle(-27, -6, -13, 8)),
+            Owner = "red", Spawn = new Pt(-20.5, 1, 0.5), Protection = [new Rectangle(-32, -12, -8, 12)],
+            House = RoomHouse.Over(new Rectangle(-27, -6, -13, 8)),
         };
 
         var frame = WorldBuilder.WoolFrame(wool, HouseStyle.Wool);
@@ -340,12 +340,12 @@ public sealed class WorldBuilderTests
         // both kinds of room and on the default frame a room with no region resolves.
         var wool = new WoolIntent
         {
-            Owner = "red", Spawn = new Pt(-20.5, 1, 0.5), Protection = [new PgmRectangle(-32, -12, -8, 12)],
-            House = RoomHouse.Over(new PgmRectangle(-27, -6, -13, 8)),
+            Owner = "red", Spawn = new Pt(-20.5, 1, 0.5), Protection = [new Rectangle(-32, -12, -8, 12)],
+            House = RoomHouse.Over(new Rectangle(-27, -6, -13, 8)),
         };
         var spawn = new SpawnIntent
         {
-            Team = "red", Point = new Pt(-20, 1, 0), Protection = [new PgmRectangle(-30, -10, -10, 10)], Doors = [new StatedDoor("east")],
+            Team = "red", Point = new Pt(-20, 1, 0), Protection = [new Rectangle(-30, -10, -10, 10)], Doors = [new StatedDoor("east")],
         };
         var bare = new SpawnIntent { Team = "red", Point = new Pt(-20, 1, 0), Doors = [new StatedDoor("east")] };
         var narrow = HouseStyle.Wool with { Doorway = HouseStyle.Wool.Doorway with { Width = 2 } };
@@ -367,13 +367,13 @@ public sealed class WorldBuilderTests
         // recorded on the intent has to reach it — on the region-framed path and on the default one alike.
         var region = new SpawnIntent
         {
-            Team = "red", Point = new Pt(-20, 1, 0), Protection = [new PgmRectangle(-30, -10, -10, 10)], Doors = [new StatedDoor("east")],
+            Team = "red", Point = new Pt(-20, 1, 0), Protection = [new Rectangle(-30, -10, -10, 10)], Doors = [new StatedDoor("east")],
             Reflected = reflected,
         };
         var bare = new SpawnIntent { Team = "red", Point = new Pt(-20, 1, 0), Reflected = reflected };
         var wool = new WoolIntent
         {
-            Owner = "red", Spawn = new Pt(-20, 1, 0), Protection = [new PgmRectangle(-30, -10, -10, 10)], Reflected = reflected,
+            Owner = "red", Spawn = new Pt(-20, 1, 0), Protection = [new Rectangle(-30, -10, -10, 10)], Reflected = reflected,
         };
 
         await Assert.That(WorldBuilder.SpawnRoom(region, HouseStyle.Spawn).Frame.Reflected).IsEqualTo(reflected);
@@ -424,7 +424,7 @@ public sealed class WorldBuilderTests
             {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":5}],"groups":[]} }]}
             """;
         var intent = SampleIntent();
-        var piece = new PgmRectangle(-16, 4, -4, 16);
+        var piece = new Rectangle(-16, 4, -4, 16);
         intent = new MapIntent
         {
             Teams = intent.Teams, Spawns = intent.Spawns, Observer = intent.Observer, Meta = intent.Meta,
@@ -626,7 +626,7 @@ public sealed class WorldBuilderTests
         {
             Teams = intent.Teams, Spawns = intent.Spawns, Wools = intent.Wools,
             Observer = intent.Observer, Meta = intent.Meta,
-            Build = new BuildIntent { MaxHeight = 40, Areas = [new PgmRectangle(50, 0, 58, 8)] },
+            Build = new BuildIntent { MaxHeight = 40, Areas = [new Rectangle(50, 0, 58, 8)] },
         });
 
         // Ringed two blocks out on the west side, with the air gap and the platform itself left empty.
@@ -748,7 +748,7 @@ public sealed class WorldBuilderTests
         // over that one field, so the next slice added cannot go the same way unnoticed.
         var intent = SampleIntent() with
         {
-            WaterLanes = new WaterLaneIntent { Rects = [new PgmRectangle(-5, -5, 5, 5)] },
+            WaterLanes = new WaterLaneIntent { Rects = [new Rectangle(-5, -5, 5, 5)] },
         };
 
         var built = WorldBuilder.Build(Layout, intent);
@@ -767,7 +767,7 @@ public sealed class WorldBuilderTests
             """
             {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":5}],"groups":[]} }]}
             """;
-        var piece = new PgmRectangle(-16, 4, -4, 16);
+        var piece = new Rectangle(-16, 4, -4, 16);
         return WorldBuilder.Build(plateau, new MapIntent
         {
             Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],

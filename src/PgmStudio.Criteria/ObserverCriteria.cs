@@ -25,7 +25,7 @@ public static class ObserverCriteria
     {
         var ground = record.Every.Where(entry => entry.Claim.OfTheGround).Select(entry => entry.Cell).ToList();
         if (ground.Count == 0) return [];
-        var extent = Cells.BoundingBox(ground);
+        var extent = ColumnRect.Around(ground);
         var faults = new List<Judgement>();
         foreach (var stand in Subject.Things(record, ThingKinds.Observer))
         {

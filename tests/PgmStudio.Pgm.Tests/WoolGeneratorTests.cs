@@ -34,7 +34,7 @@ public sealed class WoolGeneratorTests
             new WoolIntent
             {
                 Owner = "red-team",
-                Protection = [new PgmRectangle(0, 0, 10, 10)],
+                Protection = [new Rectangle(0, 0, 10, 10)],
                 Spawn = new Pt(5.5, 10.2, 5.5),
                 Monuments = [new MonumentIntent { Team = "blue-team", Location = new Pt(-50, 8, -50) }],
             },
@@ -212,9 +212,9 @@ public sealed class WoolGeneratorTests
         {
             Wools =
             [
-                new WoolIntent { Owner = "red-team", Color = "red", Protection = [new PgmRectangle(0, 0, 10, 10)], Spawn = new Pt(5, 10, 5),
+                new WoolIntent { Owner = "red-team", Color = "red", Protection = [new Rectangle(0, 0, 10, 10)], Spawn = new Pt(5, 10, 5),
                     Monuments = [new MonumentIntent { Team = "blue-team", Location = new Pt(-50, 8, -50) }] },
-                new WoolIntent { Owner = "red-team", Color = "orange", Protection = [new PgmRectangle(20, 0, 30, 10)], Spawn = new Pt(25, 10, 5),
+                new WoolIntent { Owner = "red-team", Color = "orange", Protection = [new Rectangle(20, 0, 30, 10)], Spawn = new Pt(25, 10, 5),
                     Monuments = [new MonumentIntent { Team = "blue-team", Location = new Pt(-70, 8, -50) }] },
             ],
         });
@@ -239,7 +239,7 @@ public sealed class WoolGeneratorTests
         {
             Wools =
             [
-                new WoolIntent { Owner = "red-team", Color = "red", Protection = [new PgmRectangle(0, 0, 10, 10), new PgmRectangle(10, 0, 16, 6)], Spawn = new Pt(5, 10, 5),
+                new WoolIntent { Owner = "red-team", Color = "red", Protection = [new Rectangle(0, 0, 10, 10), new Rectangle(10, 0, 16, 6)], Spawn = new Pt(5, 10, 5),
                     Monuments = [new MonumentIntent { Team = "blue-team", Location = new Pt(-50, 8, -50) }] },
             ],
         });

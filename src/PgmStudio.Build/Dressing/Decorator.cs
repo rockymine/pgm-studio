@@ -930,7 +930,7 @@ public static class Decorator
     private static IEnumerable<(int X, int Z)> Inside(List<double[]> ring, Fold symmetry, int image)
     {
         var turned = symmetry.ImageRing(ring, image);
-        var (minX, minZ, maxX, maxZ) = PgmRectangle.Around(turned);
+        var (minX, minZ, maxX, maxZ) = Rectangle.Around(turned.Select(point => (point[0], point[1])));
         for (var z = (int)Math.Floor(minZ); z <= (int)Math.Ceiling(maxZ); z++)
         for (var x = (int)Math.Floor(minX); x <= (int)Math.Ceiling(maxX); x++)
             if (Polygon.PointInRing(x + 0.5, z + 0.5, turned)) yield return (x, z);

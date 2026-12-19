@@ -34,7 +34,7 @@ public sealed class IntentXmlExportTests
             new SpawnIntent { Team = "blue-team", Point = new(-100, 12, -50), Protection = [new(-110, -60, -90, -40)] },
         ],
         Observer = new ObserverIntent { Point = new(0, 60, 0), Yaw = 180 },
-        Build = new BuildIntent { MaxHeight = 30, Areas = [new PgmRectangle(0, 0, 50, 50), new PgmRectangle(-50, -50, 0, 0)] },
+        Build = new BuildIntent { MaxHeight = 30, Areas = [new Rectangle(0, 0, 50, 50), new Rectangle(-50, -50, 0, 0)] },
         Wools =
         [
             new WoolIntent { Owner = "red-team", Protection = [new(95, 45, 105, 55)], Spawn = new(100.5, 13, 50.5),
@@ -178,7 +178,7 @@ public sealed class IntentXmlExportTests
             Meta = new MetaIntent { Name = "Holey" },
             Teams = [new TeamDef { Id = "red-team", Name = "Red", Color = "red" }, new TeamDef { Id = "blue-team", Name = "Blue", Color = "blue" }],
             Spawns = [new SpawnIntent { Team = "red-team", Point = new(10, 12, 10) }, new SpawnIntent { Team = "blue-team", Point = new(-10, 12, -10) }],
-            Build = new BuildIntent { Mode = BuildModes.Void, Areas = [new PgmRectangle(0, 0, 50, 50), new PgmRectangle(-50, -50, 0, 0)], Holes = [new PgmRectangle(10, 10, 20, 20)] },
+            Build = new BuildIntent { Mode = BuildModes.Void, Areas = [new Rectangle(0, 0, 50, 50), new Rectangle(-50, -50, 0, 0)], Holes = [new Rectangle(10, 10, 20, 20)] },
         };
         IntentGenerator.Apply(doc, intent);
 
@@ -205,7 +205,7 @@ public sealed class IntentXmlExportTests
             Meta = new MetaIntent { Name = "Permanent Void" },
             Teams = [new TeamDef { Id = "red-team", Name = "Red", Color = "red" }, new TeamDef { Id = "blue-team", Name = "Blue", Color = "blue" }],
             Spawns = [new SpawnIntent { Team = "red-team", Point = new(10, 12, 10) }, new SpawnIntent { Team = "blue-team", Point = new(-10, 12, -10) }],
-            Build = new BuildIntent { Mode = BuildModes.Void, Areas = [new PgmRectangle(-2, 58, 2, 62)] },
+            Build = new BuildIntent { Mode = BuildModes.Void, Areas = [new Rectangle(-2, 58, 2, 62)] },
         };
         IntentGenerator.Apply(doc, intent);
 

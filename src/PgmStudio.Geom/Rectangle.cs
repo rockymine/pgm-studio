@@ -5,31 +5,29 @@ namespace PgmStudio.Geom;
 /// <param name="MinZ">Lower bound on the z axis.</param>
 /// <param name="MaxX">Upper bound on the x axis.</param>
 /// <param name="MaxZ">Upper bound on the z axis.</param>
-public readonly record struct PgmRectangle(double MinX, double MinZ, double MaxX, double MaxZ)
+public readonly record struct Rectangle(double MinX, double MinZ, double MaxX, double MaxZ)
 {
-    /// <summary>Whether the point lies on or inside the footprint, both edges included, as PGM's region holds
-    /// it. A block is tested at its centre with <see cref="RegionSpan.HoldsBlock(PgmRectangle, int, int)"/>.</summary>
+    /// <summary>Whether the point lies on or inside the footprint, both edges included, as PGM's region holds it.</summary>
     public bool Covers(double x, double z) => x >= MinX && x <= MaxX && z >= MinZ && z <= MaxZ;
 
     /// <summary>Whether <paramref name="inner"/>'s bounds lie within these, edges included.</summary>
-    public bool Holds(PgmRectangle inner) =>
+    public bool Holds(Rectangle inner) =>
         inner.MinX >= MinX && inner.MaxX <= MaxX && inner.MinZ >= MinZ && inner.MaxZ <= MaxZ;
 
     /// <summary>The bounds between two corners given in either order.</summary>
-    public static PgmRectangle Spanning(double x1, double z1, double x2, double z2) =>
+    public static Rectangle Spanning(double x1, double z1, double x2, double z2) =>
         new(Math.Min(x1, x2), Math.Min(z1, z2), Math.Max(x1, x2), Math.Max(z1, z2));
 
-    /// <summary>The bounds round every rectangle of <paramref name="region"/>; the region must not be empty. The
-    /// blocks they hold are <see cref="RegionSpan.Around"/>'s.</summary>
-    public static PgmRectangle Around(IEnumerable<PgmRectangle> region)
+    /// <summary>The bounds round every rectangle of a region that is not empty.</summary>
+    public static Rectangle Around(IEnumerable<Rectangle> region)
     {
-        PgmRectangle? bounds = null;
+        Rectangle? bounds = null;
         foreach (var rect in region) bounds = bounds is { } held ? held.Around(rect) : rect;
         return bounds ?? throw new ArgumentException("no rectangle to hold", nameof(region));
     }
 
     /// <summary>The bounds round every point of <paramref name="points"/>, which must not be empty.</summary>
-    public static PgmRectangle Around(IEnumerable<(double X, double Z)> points)
+    public static Rectangle Around(IEnumerable<(double X, double Z)> points)
     {
         double minX = double.PositiveInfinity, minZ = double.PositiveInfinity;
         double maxX = double.NegativeInfinity, maxZ = double.NegativeInfinity;
@@ -39,23 +37,19 @@ public readonly record struct PgmRectangle(double MinX, double MinZ, double MaxX
             minZ = Math.Min(minZ, z); maxZ = Math.Max(maxZ, z);
         }
         if (minX > maxX) throw new ArgumentException("no point to hold", nameof(points));
-        return new PgmRectangle(minX, minZ, maxX, maxZ);
+        return new Rectangle(minX, minZ, maxX, maxZ);
     }
 
-    /// <summary>The bounds round every <c>[x, z]</c> point of <paramref name="points"/>, which must not be
-    /// empty.</summary>
-    public static PgmRectangle Around(IEnumerable<double[]> points) => Around(points.Select(point => (point[0], point[1])));
-
     /// <summary>The smallest bounds holding both.</summary>
-    public PgmRectangle Around(PgmRectangle other) =>
+    public Rectangle Around(Rectangle other) =>
         new(Math.Min(MinX, other.MinX), Math.Min(MinZ, other.MinZ), Math.Max(MaxX, other.MaxX), Math.Max(MaxZ, other.MaxZ));
 
     /// <summary>The bounds with <paramref name="margin"/> added on every side.</summary>
-    public PgmRectangle Grown(double margin) => new(MinX - margin, MinZ - margin, MaxX + margin, MaxZ + margin);
+    public Rectangle Grown(double margin) => new(MinX - margin, MinZ - margin, MaxX + margin, MaxZ + margin);
 
     /// <summary>The bounds moved by <paramref name="dx"/> and <paramref name="dz"/>.</summary>
-    public PgmRectangle Shifted(double dx, double dz) => new(MinX + dx, MinZ + dz, MaxX + dx, MaxZ + dz);
+    public Rectangle Shifted(double dx, double dz) => new(MinX + dx, MinZ + dz, MaxX + dx, MaxZ + dz);
 
     /// <summary>The bounds rounded to whole numbers, as an orbit image is stored.</summary>
-    public PgmRectangle Rounded() => new(Math.Round(MinX), Math.Round(MinZ), Math.Round(MaxX), Math.Round(MaxZ));
+    public Rectangle Rounded() => new(Math.Round(MinX), Math.Round(MinZ), Math.Round(MaxX), Math.Round(MaxZ));
 }

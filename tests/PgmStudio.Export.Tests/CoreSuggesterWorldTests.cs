@@ -115,7 +115,7 @@ public sealed class CoreSuggesterWorldTests
     {
         // The terrain, spawn platforms and structures a board builds must not read as a sealed lava container.
         var board = new TestBoard(name: "").Land(5, -10, 25, 10, 9)
-            .Spawn(new PgmRectangle(5, -10, 25, 10), new Pt(15, 9, 0), 180, Side.North);
+            .Spawn(new Rectangle(5, -10, 25, 10), new Pt(15, 9, 0), 180, Side.North);
         var built = WorldBuilder.Build(board.Layout().ToJson(), board.Intent());
 
         var world = new Dictionary<(int X, int Y, int Z), int>();

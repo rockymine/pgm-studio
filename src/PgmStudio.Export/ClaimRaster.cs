@@ -275,7 +275,7 @@ public static class ClaimRaster
         for (var row = 0; row < grid.Height; row++)
             for (var column = 0; column < grid.Width; column++)
                 if (At(grid.Rows[row][column]) == Route) route.Add((column, row));
-        foreach (var cell in Columns.Of(route).Grown(standoff - 1, Neighbours.Eight))
+        foreach (var cell in Columns.Of(route.Select(column => (Geom.Column)column)).Grown(standoff - 1, Neighbours.Eight))
             if (cell.X >= 0 && cell.X < grid.Width && cell.Z >= 0 && cell.Z < grid.Height) near[cell.Z * grid.Width + cell.X] = true;
         return near;
     }

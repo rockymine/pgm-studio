@@ -47,7 +47,7 @@ public static class BoardDeriver
             int isl = islandOf[room.First()];
             var arm = new HashSet<(int, int)>();
             foreach (var c in room) foreach (var nb in Cells.N4(c)) if (filled.ContainsKey(nb) && !room.Contains(nb)) arm.Add(nb);
-            approaches.Add((isl, wool.MarkerX, wool.MarkerZ, Columns.Of(arm).Components().Count));
+            approaches.Add((isl, wool.MarkerX, wool.MarkerZ, Columns.Of(arm.Select(column => (Column)column)).Components().Count));
         }
 
         // frontline edges — a void-facing OUTSIDE edge (buildable AND empty neighbour; never an interior seam). An
@@ -304,10 +304,10 @@ public static class BoardDeriver
         // shape is a TEAM-LOCAL property — read it on the k=0 unit terrain only, never the fanned board (a fanned
         // mirror image merges into the corridor near the centre and corrupts the trace).
         var woolShapes = new List<(string Shape, int Width)>();
-        var unitFilled = Columns.Of(ground.UnitFilled);
+        var unitFilled = Columns.Of(ground.UnitFilled.Select(column => (Column)column));
         foreach (var wool in ground.WoolRooms.Where(wool => wool.K == 0).OrderBy(wool => wool.Wool))
         {
-            var (read, laneW) = ShapeClassifier.ClassifyOpen(unitFilled, Columns.Of(wool.Cells));
+            var (read, laneW) = ShapeClassifier.ClassifyOpen(unitFilled, Columns.Of(wool.Cells.Select(column => (Column)column)));
             woolShapes.Add((ShapeClassifier.LaneName(read), laneW));
         }
 
@@ -344,7 +344,7 @@ public static class BoardDeriver
         // rotation pocket ("rotary device") near the frontline — walled by twin frontlines on some sides and the
         // mid build band on the others — register as enclosed, instead of leaking to the border through the band.
         // Declared when the pocket overlaps a buffer / zone-hole; else an undeclared void (the buffer worklist).
-        var holes = Columns.Of(filled.Keys.Concat(build)).Holes()
+        var holes = Columns.Of(filled.Keys.Concat(build).Select(column => (Column)column)).Holes()
             .Select(hole => hole.Select(column => (column.X, column.Z)).ToHashSet())
             .OrderBy(hole => hole.Min()).ToList();
 
@@ -418,7 +418,7 @@ public static class BoardDeriver
     {
         var order = new Dictionary<(int, int), int>();
         foreach (var cell in cells) order.TryAdd(cell, order.Count);
-        return Columns.Of(order.Keys).Components()
+        return Columns.Of(order.Keys.Select(column => (Column)column)).Components()
             .Select(part =>
             {
                 var first = part.Select(column => (column.X, column.Z)).MinBy(cell => order[cell]);

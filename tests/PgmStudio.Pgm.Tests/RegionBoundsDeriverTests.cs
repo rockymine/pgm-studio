@@ -9,7 +9,7 @@ namespace PgmStudio.Pgm.Tests;
 /// a document no JSON writer accepts.</summary>
 public sealed class RegionBoundsDeriverTests
 {
-    private static PgmRectangle Open(double minX, double minZ, double maxX, double maxZ) => PgmRectangle.Spanning(minX, minZ, maxX, maxZ);
+    private static Rectangle Open(double minX, double minZ, double maxX, double maxZ) => Rectangle.Spanning(minX, minZ, maxX, maxZ);
 
     [Test]
     public async Task A_mirror_across_z_flips_an_unbounded_side_and_keeps_the_other_axis()

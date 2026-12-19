@@ -153,7 +153,7 @@ public sealed class Shape
         if (Kind != ShapeKind.Line) throw new InvalidOperationException("Only a line has hits.");
         if (Points.Count < 2 || HalfWidth <= 0 || Polyline.Length(Points) <= 0) return [];
         var reach = HalfWidth * 2 + 2;
-        var (minX, minZ, maxX, maxZ) = PgmRectangle.Around(Points);
+        var (minX, minZ, maxX, maxZ) = PgmStudio.Geom.Rectangle.Around(Points.Select(point => (point[0], point[1])));
         var found = new List<(int X, int Z, PolylineHit Hit)>();
         for (var z = (int)Math.Floor(minZ - reach); z <= (int)Math.Ceiling(maxZ + reach); z++)
         for (var x = (int)Math.Floor(minX - reach); x <= (int)Math.Ceiling(maxX + reach); x++)
@@ -189,7 +189,7 @@ public sealed class Shape
     public static IEnumerable<(int X, int Z)> Inside(IReadOnlyList<double[]> ring)
     {
         if (ring.Count < 3) yield break;
-        var (minX, minZ, maxX, maxZ) = PgmRectangle.Around(ring.Select(point => (point[0], point[1])));
+        var (minX, minZ, maxX, maxZ) = PgmStudio.Geom.Rectangle.Around(ring.Select(point => (point[0], point[1])));
         int x0 = (int)Math.Floor(minX), x1 = (int)Math.Ceiling(maxX) - 1;
         int z0 = (int)Math.Floor(minZ), z1 = (int)Math.Ceiling(maxZ) - 1;
         var inside = PgmStudio.Geom.Polygon.CentresInside([.. ring], x0, z0, x1, z1);

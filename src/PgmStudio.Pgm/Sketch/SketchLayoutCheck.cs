@@ -527,7 +527,7 @@ public static class SketchLayoutCheck
     {
         var mode = SketchLayout.MirrorModeOf(layout);
         double centerX = layout.Setup?.Center?.Cx ?? 0, centerZ = layout.Setup?.Center?.Cz ?? 0;
-        var covered = new List<PgmRectangle>();
+        var covered = new List<Rectangle>();
 
         foreach (var (shape, _) in Shapes(layout))
         {
@@ -539,12 +539,12 @@ public static class SketchLayoutCheck
             foreach (var axis in Symmetry.OrbitAxes(mode))
             {
                 var (minX, minZ, maxX, maxZ) = Symmetry.ApplyRect(box.MinX, box.MinZ, box.MaxX, box.MaxZ, axis, centerX, centerZ);
-                covered.Add(new PgmRectangle(minX, minZ, maxX, maxZ));
+                covered.Add(new Rectangle(minX, minZ, maxX, maxZ));
             }
         }
 
         if (covered.Count == 0) return null;
-        var extent = PgmRectangle.Around(covered);
+        var extent = Rectangle.Around(covered);
         if (extent.MaxX <= extent.MinX || Columns(extent) is not { } columns
             || columns <= SketchRules.MaxBoardColumns) return null;
 
@@ -667,13 +667,13 @@ public static class SketchLayoutCheck
         return true;
     }
 
-    private static PgmRectangle? Bounds(SketchShape shape) => shape.Type switch
+    private static Rectangle? Bounds(SketchShape shape) => shape.Type switch
     {
-        ShapeKinds.Rectangle => PgmRectangle.Spanning(shape.MinX ?? 0, shape.MinZ ?? 0, shape.MaxX ?? 0, shape.MaxZ ?? 0),
-        ShapeKinds.Circle => new PgmRectangle(shape.CenterX ?? 0, shape.CenterZ ?? 0, shape.CenterX ?? 0, shape.CenterZ ?? 0)
+        ShapeKinds.Rectangle => Rectangle.Spanning(shape.MinX ?? 0, shape.MinZ ?? 0, shape.MaxX ?? 0, shape.MaxZ ?? 0),
+        ShapeKinds.Circle => new Rectangle(shape.CenterX ?? 0, shape.CenterZ ?? 0, shape.CenterX ?? 0, shape.CenterZ ?? 0)
             .Grown(Math.Abs(shape.Radius ?? 0)),
         ShapeKinds.Polygon or ShapeKinds.Lasso or ShapeKinds.Polyline => shape.Vertices is { Length: > 0 } vertices
-            ? PgmRectangle.Around(vertices.Select(v => (v[0], v[1]))).Grown(Reach(shape))
+            ? Rectangle.Around(vertices.Select(v => (v[0], v[1]))).Grown(Reach(shape))
             : null,
         _ => SketchSolids.Is(shape) ? SketchSolids.Bounds(shape) : null,
     };
@@ -699,7 +699,7 @@ public static class SketchLayoutCheck
 
     // The columns an extent covers, saturating rather than overflowing: a board stated in millions of blocks
     // per side is refused for its size, not answered with a wrapped negative.
-    private static double? Columns(PgmRectangle extent)
+    private static double? Columns(Rectangle extent)
     {
         var columns = (extent.MaxX - extent.MinX) * (extent.MaxZ - extent.MinZ);
         return double.IsFinite(columns) ? columns : double.MaxValue;

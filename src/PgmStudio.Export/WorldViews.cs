@@ -270,9 +270,7 @@ public static class WorldViews
     private static string TeamName(MapIntent intent, string team) =>
         intent.Teams?.FirstOrDefault(def => def.Id == team) is { Name.Length: > 0 } def ? def.Name : team;
 
-    /// <summary>The blocks a room stands on: its house's, else those round its protection; null where it states
-    /// neither.</summary>
-    private static ColumnRect? Room(PgmRectangle? house, IReadOnlyList<PgmRectangle> protection) =>
+    private static ColumnRect? Room(Rectangle? house, IReadOnlyList<Rectangle> protection) =>
         house is { } bounds ? RegionSpan.Blocks(bounds) : protection.Count > 0 ? RegionSpan.Around(protection) : null;
 
     /// <summary>How high a column stands joined to <paramref name="ground"/>: the highest block reached from it

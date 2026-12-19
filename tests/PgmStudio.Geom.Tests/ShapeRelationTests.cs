@@ -80,7 +80,7 @@ public sealed class ShapeRelationTests
     public async Task Pgm_rectangles_relate_by_the_blocks_they_cover()
     {
         // max 4 ends one past block 3, so a rectangle starting at 4 shares an edge rather than a block.
-        await Assert.That(ShapeRelation.Of(new PgmRectangle(0, 0, 4, 4), new PgmRectangle(4, 0, 8, 4)).Contact)
+        await Assert.That(ShapeRelation.Of(new Rectangle(0, 0, 4, 4), new Rectangle(4, 0, 8, 4)).Contact)
             .IsEqualTo(ShapeContact.Edge);
     }
 
@@ -115,7 +115,7 @@ public sealed class ShapeRelationTests
     public async Task An_edge_counts_every_unit_edge_two_outlines_share()
     {
         // A staircase beside a wall: its two upper steps abut it, each along one edge.
-        var stairs = Columns.Of([(0, 0), (1, 0), (1, 1), (2, 1), (2, 2)]);
+        var stairs = Columns.Of((Column[])[(0, 0), (1, 0), (1, 1), (2, 1), (2, 2)]);
         var wall = Columns.Of(new ColumnRect(3, 0, 4, 3));
         var relation = ShapeRelation.Of(stairs, wall);
         await Assert.That(relation.Contact).IsEqualTo(ShapeContact.Edge);
@@ -126,7 +126,7 @@ public sealed class ShapeRelationTests
     [Test]
     public async Task Outlines_touching_only_at_corners_do_not_join()
     {
-        var diagonal = ShapeRelation.Of(Columns.Of([(0, 0), (1, 1)]), Columns.Of([(2, 2)]));
+        var diagonal = ShapeRelation.Of(Columns.Of((Column[])[(0, 0), (1, 1)]), Columns.Of((Column[])[(2, 2)]));
         await Assert.That(diagonal.Contact).IsEqualTo(ShapeContact.Corner);
         await Assert.That(diagonal.Joins).IsFalse();
     }
