@@ -16,9 +16,10 @@
 // the merge base with <ref>, which is how CI gates a pull request. A const string shaped like a rule id is skipped:
 // its docstring is the rule's text in GET /api/rules, which RuleTextTests holds.
 //
-// Run:  dotnet run tools/text-check.cs [--gate] [--summary] [--only rule,rule] [--code] [--changed <ref>] [path ...]
-//       dotnet run tools/text-check.cs --rules
-//       dotnet run tools/text-check.cs --preserved <before> <after>
+// Run:  dotnet run tools/code-check.cs [--gate] [--summary] [--only rule,rule] [--code] [--changed <ref>] [path ...]
+//       dotnet run tools/code-check.cs --rules
+//       dotnet run tools/code-check.cs --geometry [--gate] [--only rule,rule] [--baseline <file>] [--write-baseline <file>] [path ...]
+//       dotnet run tools/code-check.cs --preserved <before> <after>
 // A path is a file or a folder, read for *.md. Without --gate it reports and exits 0; with it, any fault exits 1.
 // --only holds the run to the named rules (--rules lists them), so a repository can gate a rule at a time.
 using System.Diagnostics;
@@ -34,13 +35,15 @@ var studioRoot = Path.GetFullPath(Path.Combine(AppContext.GetData("EntryPointFil
 
 if (args.Contains("--rules"))
 {
-    foreach (var rule in Writing.Rules) Console.WriteLine($"{rule.Id,-14} {rule.Says}");
+    foreach (var rule in Writing.Rules.Concat(GeometryLayer.Rules)) Console.WriteLine($"{rule.Id,-18} {rule.Says}");
     Console.WriteLine();
     foreach (var surface in TextSurfaces.All)
         Console.WriteLine($"{surface.Name,-20} words {Limit(surface.Words),-4} sentences {Limit(surface.Sentences),-4} "
                           + $"marks [{surface.Forbidden}] checks [{surface.Checks}]");
     return 0;
 }
+
+if (args.Contains("--geometry")) return GeometryScan.Run(studioRoot, args);
 
 if (args.Contains("--preserved"))
 {
@@ -80,7 +83,7 @@ foreach (var file in files)
 {
     var inStudio = file.StartsWith(studioRoot + Path.DirectorySeparatorChar, StringComparison.Ordinal);
     var namesMaps = !inStudio || boardFiles.Contains(Path.GetRelativePath(studioRoot, file));
-    var faults = new List<(int Line, WritingFault Fault)>();
+    var faults = new List<(int Line, CheckFault Fault)>();
     if (comments.TryGetValue(file, out var fileComments))
     {
         foreach (var comment in fileComments)
@@ -315,7 +318,7 @@ static class CodeComments
     }
 
     // The faults one comment has: its shape first, then the writing rules of each part.
-    public static IEnumerable<WritingFault> Faults(CodeComment comment, string file, IReadOnlyDictionary<string, HashSet<string>> shingles)
+    public static IEnumerable<CheckFault> Faults(CodeComment comment, string file, IReadOnlyDictionary<string, HashSet<string>> shingles)
     {
         if (comment.IsPrivate)
         {
@@ -569,6 +572,243 @@ static class ScriptComments
             }
             if (!char.IsWhiteSpace(character) || character == '\n') previous = character;
             index++;
+        }
+    }
+}
+
+// Holds C# and JavaScript to PgmStudio.Vocabulary.GeometryLayer: a geometric answer is asked of PgmStudio.Geom. C# is
+// read with Roslyn's syntax tree alone, JavaScript line by line. A hit is keyed by file, rule and the member that holds
+// it, so a baseline survives lines moving. With --baseline a run fails on any key counted above the baseline, and on a
+// baseline key counted above the run, so the baseline only shrinks; --write-baseline rewrites it from the run.
+static class GeometryScan
+{
+    sealed record Hit(string File, int Line, CheckRule Rule, string Member, string Excerpt)
+    {
+        public string Key => $"{File}\t{Rule.Id}\t{Member}";
+    }
+
+    static readonly HashSet<string> TrigNames = ["Sin", "Cos", "Tan", "Asin", "Acos", "Atan", "Atan2", "Sqrt", "Hypot", "SinCos"];
+    static readonly HashSet<string> SymmetryMembers =
+        ["Point", "Cell", "ApplyCell", "Apply", "ApplyRect", "Rect", "CellRect", "Image", "SelfImage", "ImageEdge", "Reverses",
+         "RotatePoint", "ReflectPoint", "OrbitAxes", "Order", "Reflects", "Inverse", "Normal"];
+    static readonly HashSet<string> ObjectMembers = ["Equals", "GetHashCode", "ToString", "CompareTo", "Deconstruct"];
+    static readonly Regex Axis = new(@"^(d?[xzuv]|[XZ]|D[xz]|d[XZ]|[\w.]*\.(X|Z|Dx|Dz))$");
+    static readonly Regex AxisWord = new(@"\b([xz]|[XZ]|[Mm]in[XZ]|[Mm]ax[XZ]|Last[XZ])\b");
+
+    public static int Run(string studioRoot, string[] args)
+    {
+        string? Value(string flag) => Array.IndexOf(args, flag) is var at and >= 0 ? args[at + 1] : null;
+        var gate = args.Contains("--gate");
+        var only = Value("--only")?.Split(',').ToHashSet();
+        var baselinePath = Value("--baseline");
+        var writePath = Value("--write-baseline");
+        var valueAt = new[] { "--only", "--baseline", "--write-baseline" }.Select(flag => Array.IndexOf(args, flag) + 1).ToHashSet();
+        var paths = args.Where((arg, index) => !arg.StartsWith("--", StringComparison.Ordinal) && !valueAt.Contains(index)).ToList();
+        if (paths.Count == 0) paths.Add(Path.Combine(studioRoot, "src"));
+
+        string Relative(string file) => Path.GetRelativePath(studioRoot, file).Replace('\\', '/');
+        bool Exempt(string relative) => GeometryLayer.Exempt.Any(prefix => relative.StartsWith(prefix, StringComparison.Ordinal));
+        var files = paths.SelectMany(path => Directory.Exists(path)
+                ? Directory.EnumerateFiles(path, "*.*", SearchOption.AllDirectories) : [path])
+            .Where(file => file.EndsWith(".cs", StringComparison.Ordinal) || file.EndsWith(".js", StringComparison.Ordinal))
+            .Where(file => !file.Contains("/bin/") && !file.Contains("/obj/") && !file.Contains("/vendor/") && !file.Contains("/node_modules/"))
+            .Select(Path.GetFullPath).Distinct().Order()
+            .Where(file => !Exempt(Relative(file))).ToList();
+
+        var signatures = GeomSignatures(Path.Combine(studioRoot, "src", "PgmStudio.Geom"), out var geomTypes);
+        var hits = new List<Hit>();
+        foreach (var file in files)
+        {
+            var relative = Relative(file);
+            var found = file.EndsWith(".cs", StringComparison.Ordinal)
+                ? CSharp(relative, File.ReadAllText(file), signatures, geomTypes)
+                : Script(relative, File.ReadAllLines(file));
+            hits.AddRange(found.Where(hit => only is null || only.Contains(hit.Rule.Id)));
+        }
+
+        var counts = hits.GroupBy(hit => hit.Key).ToDictionary(group => group.Key, group => group.Count());
+        if (writePath is not null)
+        {
+            File.WriteAllLines(writePath, new[] { "# file\trule\tmember\tcount: written by dotnet run tools/code-check.cs --geometry --write-baseline" }
+                .Concat(counts.OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(pair => $"{pair.Key}\t{pair.Value}")));
+            Console.WriteLine($"{counts.Count} key(s), {hits.Count} hit(s) written to {writePath}");
+            return 0;
+        }
+
+        var baseline = baselinePath is null ? new Dictionary<string, int>() : File.ReadAllLines(baselinePath)
+            .Where(line => line.Length > 0 && !line.StartsWith('#'))
+            .Select(line => line.Split('\t'))
+            .Where(parts => only is null || only.Contains(parts[1]))
+            .ToDictionary(parts => string.Join('\t', parts[..3]), parts => int.Parse(parts[3]));
+        var fresh = hits.GroupBy(hit => hit.Key).Where(group => group.Count() > baseline.GetValueOrDefault(group.Key)).ToList();
+        foreach (var group in fresh)
+        {
+            var allowed = baseline.GetValueOrDefault(group.Key);
+            Console.WriteLine($"{group.First().File}: {group.Count()} {group.First().Rule.Id} in {group.First().Member}"
+                              + (allowed > 0 ? $", {allowed} allowed by the baseline" : ""));
+            foreach (var hit in group) Console.WriteLine($"  {hit.Line,5}  {hit.Rule.Id}: {hit.Excerpt}");
+        }
+        var stale = baseline.Where(pair => counts.GetValueOrDefault(pair.Key) < pair.Value).ToList();
+        foreach (var (key, allowed) in stale)
+            Console.WriteLine($"baseline: {key.Replace('\t', ' ')} allows {allowed} and the code has {counts.GetValueOrDefault(key)}; lower the line");
+
+        var byRule = hits.GroupBy(hit => hit.Rule.Id).OrderByDescending(group => group.Count()).Select(group => $"{group.Key} {group.Count()}");
+        Console.WriteLine();
+        Console.WriteLine($"{files.Count} file(s), {hits.Count} hit(s): {string.Join(", ", byRule)}");
+        if (baselinePath is not null)
+            Console.WriteLine($"{fresh.Sum(group => group.Count() - baseline.GetValueOrDefault(group.Key))} new against the baseline, {stale.Count} baseline line(s) to lower");
+        var failing = fresh.Any(group => GeometryLayer.Gated.Contains(group.First().Rule.Id))
+                      || stale.Any(pair => GeometryLayer.Gated.Contains(pair.Key.Split('\t')[1]));
+        return gate && failing ? 1 : 0;
+    }
+
+    static Dictionary<string, List<string>> GeomSignatures(string geomRoot, out HashSet<string> geomTypes)
+    {
+        var trees = Directory.EnumerateFiles(geomRoot, "*.cs", SearchOption.AllDirectories)
+            .Where(file => !file.Contains("/obj/") && !file.Contains("/bin/"))
+            .Select(file => CSharpSyntaxTree.ParseText(File.ReadAllText(file))).ToList();
+        geomTypes = [.. trees.SelectMany(tree => tree.GetRoot().DescendantNodes().OfType<BaseTypeDeclarationSyntax>()).Select(type => type.Identifier.Text)];
+        var types = geomTypes;
+        var signatures = new Dictionary<string, List<string>>();
+        foreach (var method in trees.SelectMany(tree => tree.GetRoot().DescendantNodes().OfType<MethodDeclarationSyntax>()))
+        {
+            if (!method.Modifiers.Any(SyntaxKind.PublicKeyword) && !method.Modifiers.Any(SyntaxKind.InternalKeyword)) continue;
+            if (method.ParameterList.Parameters.Count == 0 || ObjectMembers.Contains(method.Identifier.Text)) continue;
+            var key = Signature(method);
+            if (!NamesGeom(key, types)) continue;
+            var owner = (method.Parent as BaseTypeDeclarationSyntax)?.Identifier.Text;
+            if (!signatures.TryGetValue(key, out var names)) signatures[key] = names = [];
+            names.Add($"{owner}.{method.Identifier.Text}");
+        }
+        return signatures;
+    }
+
+    static string Signature(MethodDeclarationSyntax method)
+    {
+        static string Type(TypeSyntax? type) => type is null ? "?" : Regex.Replace(type.ToString(), @"\s+|\?", "");
+        var parameters = method.ParameterList.Parameters
+            .Select(parameter => Type(parameter.Type)).Order(StringComparer.Ordinal);
+        return $"{string.Join(",", parameters)}->{Type(method.ReturnType)}";
+    }
+
+    static bool NamesGeom(string signature, HashSet<string> geomTypes) =>
+        Regex.Matches(signature, @"\w+").Any(word => geomTypes.Contains(word.Value));
+
+    static string MemberOf(SyntaxNode node)
+    {
+        var type = node.Ancestors().OfType<BaseTypeDeclarationSyntax>().FirstOrDefault()?.Identifier.Text ?? "-";
+        var member = node.AncestorsAndSelf().Select(ancestor => ancestor switch
+        {
+            MethodDeclarationSyntax method => method.Identifier.Text,
+            ConstructorDeclarationSyntax => ".ctor",
+            PropertyDeclarationSyntax property => property.Identifier.Text,
+            FieldDeclarationSyntax field => field.Declaration.Variables.First().Identifier.Text,
+            OperatorDeclarationSyntax => "operator",
+            _ => null,
+        }).FirstOrDefault(name => name is not null);
+        return member is null ? type : $"{type}.{member}";
+    }
+
+    static IEnumerable<Hit> CSharp(string file, string text, Dictionary<string, List<string>> signatures, HashSet<string> geomTypes)
+    {
+        var root = CSharpSyntaxTree.ParseText(text).GetRoot();
+        Hit At(SyntaxNode node, CheckRule rule, string excerpt) =>
+            new(file, node.GetLocation().GetLineSpan().StartLinePosition.Line + 1, rule, MemberOf(node), Regex.Replace(excerpt, @"\s+", " "));
+        var symmetryAllowed = GeometryLayer.SymmetryCallers.Any(prefix => file.StartsWith(prefix, StringComparison.Ordinal));
+
+        foreach (var access in root.DescendantNodes().OfType<MemberAccessExpressionSyntax>())
+        {
+            var target = access.Expression.ToString();
+            var name = access.Name.Identifier.Text;
+            if (target is "Math" or "MathF" or "double" or "float" && (TrigNames.Contains(name) || name == "PI"))
+                yield return At(access, GeometryLayer.Trigonometry, access.ToString());
+            if (!symmetryAllowed && (target == "Symmetry" || target.EndsWith(".Symmetry", StringComparison.Ordinal)) && SymmetryMembers.Contains(name))
+                yield return At(access, GeometryLayer.Symmetry, access.ToString());
+        }
+
+        foreach (var call in root.DescendantNodes().OfType<InvocationExpressionSyntax>())
+        {
+            var callee = call.Expression.ToString();
+            if (callee is not ("Math.Ceiling" or "Math.Floor" or "Math.Round") || call.ArgumentList.Arguments.Count == 0) continue;
+            if (Regex.IsMatch(call.ArgumentList.Arguments[0].ToString(), @"[-+] ?0\.5\s*$"))
+                yield return At(call, GeometryLayer.CellCentre, call.ToString());
+        }
+
+        foreach (var loop in root.DescendantNodes().OfType<WhileStatementSyntax>())
+            if (Regex.IsMatch(loop.Condition.ToString(), @"^(\w+)\[(\w+)\] ?!= ?\2$"))
+                yield return At(loop, GeometryLayer.Grouping, loop.Condition.ToString());
+
+        foreach (var loop in root.DescendantNodes().OfType<ForStatementSyntax>())
+            if (loop.Declaration?.Variables is [var variable] && Regex.IsMatch(variable.Identifier.Text, @"^d[xzyuv]$|^(dx|dz)$", RegexOptions.IgnoreCase)
+                && variable.Initializer?.Value is PrefixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.UnaryMinusExpression })
+                yield return At(loop, GeometryLayer.Neighbourhood, $"for {variable}");
+
+        foreach (var binary in root.DescendantNodes().OfType<BinaryExpressionSyntax>())
+        {
+            if (binary.IsKind(SyntaxKind.AddExpression) && Squared(binary.Left) && Squared(binary.Right))
+                yield return At(binary, GeometryLayer.Distance, binary.ToString());
+            if (binary.IsKind(SyntaxKind.LogicalAndExpression) || binary.IsKind(SyntaxKind.LogicalOrExpression))
+            {
+                if (binary.Parent is BinaryExpressionSyntax parent && parent.Kind() == binary.Kind()) continue;
+                var comparisons = binary.DescendantNodesAndSelf().OfType<BinaryExpressionSyntax>().Count(node =>
+                    node.Kind() is SyntaxKind.LessThanExpression or SyntaxKind.LessThanOrEqualExpression
+                        or SyntaxKind.GreaterThanExpression or SyntaxKind.GreaterThanOrEqualExpression);
+                if (comparisons >= 4 && AxisWord.IsMatch(binary.ToString()))
+                    yield return At(binary, GeometryLayer.Inside, binary.ToString());
+            }
+            if (binary.IsKind(SyntaxKind.SubtractExpression) && Axis.IsMatch(binary.Right.ToString())
+                && Regex.IsMatch(binary.Left.ToString(), @"^2 ?\* ?|- ?1$"))
+                yield return At(binary, GeometryLayer.Turn, binary.ToString());
+        }
+
+        foreach (var pair in root.DescendantNodes().Where(node => node is TupleExpressionSyntax or ArgumentListSyntax))
+        {
+            var parts = pair is TupleExpressionSyntax tuple ? tuple.Arguments.Select(argument => argument.Expression).ToList()
+                : ((ArgumentListSyntax)pair).Arguments.Select(argument => argument.Expression).ToList();
+            if (parts.Count != 2) continue;
+            var negated = parts.OfType<PrefixUnaryExpressionSyntax>()
+                .Count(part => part.IsKind(SyntaxKind.UnaryMinusExpression) && Axis.IsMatch(part.Operand.ToString()));
+            var plain = parts.Count(part => Axis.IsMatch(part.ToString()));
+            var bare = parts.Select(part => part.ToString().TrimStart('-').Trim()).ToList();
+            if (negated == 1 && plain == 1 && bare[0] != bare[1] && SwapsAxes(bare[0], bare[1]))
+                yield return At(pair, GeometryLayer.Turn, pair.ToString());
+        }
+
+        foreach (var method in root.DescendantNodes().OfType<MethodDeclarationSyntax>())
+        {
+            if (method.ParameterList.Parameters.Count == 0 || ObjectMembers.Contains(method.Identifier.Text)) continue;
+            if (method.Modifiers.Any(SyntaxKind.OverrideKeyword)) continue;
+            var key = Signature(method);
+            if (!NamesGeom(key, geomTypes) || !signatures.TryGetValue(key, out var same)) continue;
+            yield return At(method, GeometryLayer.Lookalike, $"{method.Identifier.Text}({key}) has the signature of {string.Join(", ", same.Take(3))}");
+        }
+    }
+
+    static bool Squared(ExpressionSyntax expression) =>
+        expression is BinaryExpressionSyntax { RawKind: (int)SyntaxKind.MultiplyExpression } product && product.Left.ToString() == product.Right.ToString();
+
+    // A quarter turn swaps the axes: (-dz, dx) or (z, -x), never (-x, x2).
+    static bool SwapsAxes(string first, string second)
+    {
+        static char? AxisLetter(string part) => Regex.Match(part, @"([xzXZ])\w*$") is { Success: true } match ? char.ToLowerInvariant(match.Groups[1].Value[0]) : null;
+        return AxisLetter(first) is { } a && AxisLetter(second) is { } b && a != b;
+    }
+
+    static IEnumerable<Hit> Script(string file, string[] lines)
+    {
+        string? function = null;
+        for (var index = 0; index < lines.Length; index++)
+        {
+            var line = lines[index];
+            var declared = Regex.Match(line, @"(?:function\s+(\w+)|^\s*(?:export\s+)?(?:const|let)\s+(\w+)\s*=\s*(?:\([^)]*\)|\w+)\s*=>|^\s{2,4}(\w+)\s*\([^)]*\)\s*\{)");
+            if (declared.Success) function = declared.Groups.Cast<Group>().Skip(1).First(group => group.Success).Value;
+            var member = function ?? "-";
+            foreach (Match match in Regex.Matches(line, @"Math\.(sin|cos|tan|asin|acos|atan2?|sqrt|hypot|PI)\b"))
+                yield return new(file, index + 1, GeometryLayer.Trigonometry, member, match.Value);
+            if (Regex.IsMatch(line, @"Math\.(floor|ceil|round)\([^()]*[-+] ?0\.5\)"))
+                yield return new(file, index + 1, GeometryLayer.CellCentre, member, line.Trim());
+            if (Regex.IsMatch(line, @"\b([\w.]+) ?\* ?\1 ?\+ ?([\w.]+) ?\* ?\2\b"))
+                yield return new(file, index + 1, GeometryLayer.Distance, member, line.Trim());
         }
     }
 }

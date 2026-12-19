@@ -63,6 +63,13 @@ and keeps the DTOs, and a DTO field marks the set it takes with `[WordSet(typeof
 schema names the words instead of calling the field a `string`. A word set with only one consumer is not
 vocabulary — it is that consumer's constant.
 
+**Every geometric answer is asked of `PgmStudio.Geom`.** Turning, mirroring, trigonometry, distance, inside tests,
+where two areas meet, rastering, growing and grouping cells: a project outside Geom calls Geom for each, and where Geom
+cannot answer yet, the answer is added to Geom as an extension of what is there, never as a copy beside the caller.
+`PgmStudio.Vocabulary.GeometryLayer` holds the rules and the exempt paths, `dotnet run tools/code-check.cs --geometry`
+reports every hand-written answer, and CI fails any hit beyond `tools/geometry-baseline.tsv`, a list that only shrinks
+and ends empty.
+
 **Client folders, by role rather than by page.** `Pages/` holds standalone **routable** pages only;
 `Features/<Tool>/` is one bundle per tool — its routable `*Tool` host plus that tool's private phases, steps
 and inspectors, in a folder-matched namespace so host and bodies resolve each other with no `@using`; and
@@ -152,7 +159,7 @@ worse than a gap; the whole `WoolApproachShape`/`FamilyDock`/`ComposeTargets` cl
 that. Mark unbuilt things with their task id, or leave them out.
 
 ## How a document is written
-**The writing rules are code, and `dotnet run tools/text-check.cs` is how a document is checked.**
+**The writing rules are code, and `dotnet run tools/code-check.cs` is how a document is checked.**
 `PgmStudio.Vocabulary.Writing` holds every rule and `TextSurfaces` every budget: a rule text, a glossary definition,
 each kind of screen text, a route summary and a document paragraph. The tests hold the rule texts, the glossary
 and the screens to it; the tool reports a markdown file's faults, and `--rules` prints the rules and budgets. A doc
@@ -252,7 +259,10 @@ renamed or retired changes its `vocabulary.md` row in the same commit.
   which `dotnet build` therefore never touches. Run it after renaming or moving anything in `src/` that a
   script names: without it a rename leaves a script uncompilable while the solution stays green, which is how
   35 of the then-51 came to be broken at once (`B227`).
-- **`dotnet run tools/text-check.cs [--gate] [--only rule,…] [path …]`** holds markdown to the writing rules in
+- **`dotnet run tools/code-check.cs --geometry [--baseline tools/geometry-baseline.tsv] [--write-baseline <file>]`**
+  reports geometry written outside Geom. A fix deletes or lowers its baseline line, which the gate demands, so the list
+  cannot grow back.
+- **`dotnet run tools/code-check.cs [--gate] [--only rule,…] [path …]`** holds markdown to the writing rules in
   `PgmStudio.Vocabulary.Writing` and reports every fault by line. It reports by default; `--gate` exits non-zero
   on any fault, and `pgm-studio-mapgen` runs it as its prose gate. `--preserved <before> <after>` names any word
   a restructuring pass lost.
@@ -312,8 +322,8 @@ test, a rule with an id); a reason that justifies a second copy or a workaround 
 every other reason is deleted, and it does not move to `docs/` either. The urge to explain a design in a
 comment is the signal: it usually means a duplication is being built and argued for.
 
-**The rules are code, and `tools/text-check.cs` checks them.** `PgmStudio.Vocabulary.Writing` holds them beside
-the writing rules, `dotnet run tools/text-check.cs --code [--changed <ref>] <path>` reports them over C#,
+**The rules are code, and `tools/code-check.cs` checks them.** `PgmStudio.Vocabulary.Writing` holds them beside
+the writing rules, `dotnet run tools/code-check.cs --code [--changed <ref>] <path>` reports them over C#,
 JavaScript (a JSDoc block is a docstring) and Razor, and CI gates every comment a pull request touches. A `*Rules` constant's docstring is exempt: its `<summary>` and
 `<remarks>` **are** the `/api/rules` payload, and `RuleTextTests` holds them.
 
