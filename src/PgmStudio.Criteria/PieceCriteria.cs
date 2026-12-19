@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Measures;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Movement;
@@ -64,15 +65,8 @@ public static class PieceCriteria
         ];
     }
 
-    private static HashSet<(int X, int Z)> Land(IReadOnlySet<(int X, int Z)> footprint, IReadOnlyList<(int X, int Z)> from)
-    {
-        var land = new HashSet<(int X, int Z)>(from.Where(footprint.Contains));
-        var open = new Queue<(int X, int Z)>(land);
-        while (open.TryDequeue(out var cell))
-            foreach (var next in new[] { (cell.X + 1, cell.Z), (cell.X - 1, cell.Z), (cell.X, cell.Z + 1), (cell.X, cell.Z - 1) })
-                if (footprint.Contains(next) && land.Add(next)) open.Enqueue(next);
-        return land;
-    }
+    private static Columns Land(IReadOnlySet<(int X, int Z)> footprint, IReadOnlyList<(int X, int Z)> from) =>
+        Columns.Of(footprint).Reached(from.Select(cell => (Column)cell));
 
     /// <summary>The name given most often, nulls left out.</summary>
     internal static string? Most(IEnumerable<string?> names) =>

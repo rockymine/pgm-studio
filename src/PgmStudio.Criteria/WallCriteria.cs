@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Measures;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Vocabulary;
@@ -46,14 +47,9 @@ public static class WallCriteria
 
     private static IEnumerable<(int X, int Z)> Ends(IReadOnlySet<(int X, int Z)> cells, bool alongX)
     {
-        var (first, last) = alongX
-            ? (cells.Min(cell => cell.X), cells.Max(cell => cell.X))
-            : (cells.Min(cell => cell.Z), cells.Max(cell => cell.Z));
-        foreach (var cell in cells)
-        {
-            var at = alongX ? cell.X : cell.Z;
-            if (at == first) yield return alongX ? (cell.X - 1, cell.Z) : (cell.X, cell.Z - 1);
-            if (at == last) yield return alongX ? (cell.X + 1, cell.Z) : (cell.X, cell.Z + 1);
-        }
+        var run = Columns.Of(cells);
+        var outward = alongX ? new[] { Side.West, Side.East } : [Side.North, Side.South];
+        return outward.SelectMany(side => side.Outward() is var (dx, dz) ? run.Shifted(dx, dz).Except(Columns.Of(run.Bounds)) : Columns.Empty)
+            .Select(column => ((int X, int Z))column);
     }
 }
