@@ -1,0 +1,26 @@
+namespace PgmStudio.Geom;
+
+/// <summary>A half-open run of whole blocks on one axis: <see cref="Min"/> the first block, <see cref="Max"/> one past the last.</summary>
+public readonly record struct Span(int Min, int Max)
+{
+    /// <summary>The run from <paramref name="first"/> to <paramref name="last"/>, both blocks inside it.</summary>
+    public static Span FromLast(int first, int last) => new(first, last + 1);
+
+    /// <summary>The blocks it holds, none where it is empty.</summary>
+    public int Length => Math.Max(0, Max - Min);
+
+    /// <summary>Whether it holds no block.</summary>
+    public bool IsEmpty => Max <= Min;
+
+    /// <summary>The last block it holds.</summary>
+    public int Last => Max - 1;
+
+    /// <summary>Whether block <paramref name="at"/> lies in it.</summary>
+    public bool Contains(int at) => Min <= at && at < Max;
+
+    /// <summary>The blocks the two runs share, negative by the gap between them where they share none.</summary>
+    public int Shared(Span other) => Math.Min(Max, other.Max) - Math.Max(Min, other.Min);
+
+    /// <summary>The shortest run holding both.</summary>
+    public Span Around(Span other) => new(Math.Min(Min, other.Min), Math.Max(Max, other.Max));
+}

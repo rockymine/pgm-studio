@@ -120,17 +120,17 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 | `Build` | 131 | 29,987 | `Sketch/` 26 · `Render/` 22 · `Stamping/` 22 · `Dressing/` 19 · `Painting/` 19 · `Houses/` 11 · `Scan/` 5 · `Views/` 4 · `Library/` 1 (nested) · `Suggest/` 1 · 1 at root |
 | `Client` | 291 | 32,980 | `Features/` 153 (nested) · `Components/` 107 (nested) · `Pages/` 17 · `Models/` 6 · `Layout/` 5 · 3 at root |
 | `Contracts` | 34 | 4,069 | flat |
-| `Criteria` | 24 | 1,725 | flat |
+| `Criteria` | 24 | 1,684 | flat |
 | `Data` | 26 | 4,435 | `Map/` 7 · `Features/` 6 · `Theme/` 6 · `Access/` 3 · `Compose/` 2 · `Schema/` 2 |
 | `Domain` | 33 | 4,524 | flat |
 | `Export` | 36 | 7,329 | flat |
-| `Geom` | 92 | 10,707 | `Algorithms/` 34 · `Relief/` 14 · `Render/` 9 · 35 at root |
+| `Geom` | 93 | 10,752 | `Algorithms/` 34 · `Relief/` 14 · `Render/` 9 · 36 at root |
 | `Import` | 4 | 499 | flat |
 | `Measures` | 10 | 657 | flat |
 | `Migrations` | 123 | 10,169 | `Migrations/` 121 (nested) · 2 at root |
 | `Minecraft` | 34 | 5,606 | `Palette/` 15 · `Movement/` 7 · `Anvil/` 6 · `Textures/` 6 |
 | `Pgm` | 167 | 29,215 | `Authoring/` 42 · `Compose/` 41 (nested) · `Evaluate/` 23 (nested) · `Editing/` 11 · `Shapes/` 10 · `Derive/` 9 · `Sketch/` 8 · `Boards/` 7 · `Detect/` 1 · `Render/` 1 · 14 at root |
-| `Vocabulary` | 58 | 4,269 | flat |
+| `Vocabulary` | 58 | 4,283 | flat |
 | `World` | 6 | 615 | flat |
 <!-- /census -->
 

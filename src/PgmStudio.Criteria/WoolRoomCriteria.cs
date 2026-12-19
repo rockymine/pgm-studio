@@ -57,20 +57,18 @@ public static class WoolRoomCriteria
         {
             var blocks = record.BlocksOf(room);
             if (blocks.Count == 0) continue;
-            var (minX, maxX) = (blocks.Keys.Min(cell => cell.X), blocks.Keys.Max(cell => cell.X));
-            var (minZ, maxZ) = (blocks.Keys.Min(cell => cell.Z), blocks.Keys.Max(cell => cell.Z));
+            var bounds = ColumnRect.Around(blocks.Keys);
             var floor = blocks.Values.Min(courses => courses.Lowest);
             if (blocks.Keys.Any(cell => record.StackAt(cell.X, cell.Z)
                     .Any(claim => claim.Owner?.Kind == ThingKinds.Enclosure && claim.Courses is { IsEmpty: false } held && held.Highest > floor)))
                 continue;
-            var faces = WoolRooms.Faces(minX, minZ, maxX, maxZ, (x, z) => Extent.Void(world, record, x, z, voidFrom));
+            var faces = WoolRooms.Faces(bounds.MinX, bounds.MinZ, bounds.LastX, bounds.LastZ, (x, z) => Extent.Void(world, record, x, z, voidFrom));
             if (faces.Count(face => face.OnVoid) < WoolRooms.FacesOnVoidLeast)
                 faults.Add(WoolRoomInCorner.Fails(room.ToString(),
-                    [.. faces.Where(face => !face.OnVoid).SelectMany(face => Wall(face.Side, minX, minZ, maxX, maxZ))
+                    [.. faces.Where(face => !face.OnVoid).SelectMany(face => Columns.Of(bounds.Strip(Enum.Parse<Side>(face.Side, ignoreCase: true), -1)))
                              .Select(cell => (cell.X, floor, cell.Z))]));
             var round = faces.Where(face => face.OnVoid)
-                .SelectMany(face => Wall(face.Side, minX, minZ, maxX, maxZ)
-                    .SelectMany(cell => Enumerable.Range(1, WoolRooms.Reach).Select(blocks => Out(face.Side, cell, blocks))))
+                .SelectMany(face => Columns.Of(bounds.Strip(Enum.Parse<Side>(face.Side, ignoreCase: true), WoolRooms.Reach)))
                 .SelectMany(cell => standing[cell]).Distinct()
                 .Select(place => (place.X, place.Y - 1, place.Z)).ToList();
             if (round.Count > 0) faults.Add(WoolRoomNotWalkedRound.Fails(room.ToString(), round));
@@ -90,13 +88,8 @@ public static class WoolRoomCriteria
         return faults;
     }
 
-    private static bool Near(IReadOnlySet<(int X, int Z)> marked, (int X, int Z) door)
-    {
-        for (var acrossX = -MarkReach; acrossX <= MarkReach; acrossX++)
-            for (var acrossZ = -MarkReach; acrossZ <= MarkReach; acrossZ++)
-                if (marked.Contains((door.X + acrossX, door.Z + acrossZ))) return true;
-        return false;
-    }
+    private static bool Near(IReadOnlySet<(int X, int Z)> marked, (int X, int Z) door) =>
+        Columns.Of(new ColumnRect(door.X, door.Z, door.X + 1, door.Z + 1).Grown(MarkReach)).Any(column => marked.Contains(column));
 
     private static IEnumerable<(WalkPlace Door, (int X, int Z) Out)> Doors(WorldProvenance record, WalkGround ground, StampId room,
         IReadOnlyDictionary<(int X, int Z), CourseSet> blocks)
@@ -115,20 +108,4 @@ public static class WoolRoomCriteria
 
     private static bool Open(WorldProvenance record, (int X, int Z) cell, int y) =>
         Enumerable.Range(y, Walk.Headroom).All(height => record.ClaimAt(cell.X, height, cell.Z) is null);
-
-    private static IEnumerable<(int X, int Z)> Wall(string side, int minX, int minZ, int maxX, int maxZ) => side switch
-    {
-        "north" => Enumerable.Range(minX, maxX - minX + 1).Select(x => (x, minZ)),
-        "south" => Enumerable.Range(minX, maxX - minX + 1).Select(x => (x, maxZ)),
-        "east" => Enumerable.Range(minZ, maxZ - minZ + 1).Select(z => (maxX, z)),
-        _ => Enumerable.Range(minZ, maxZ - minZ + 1).Select(z => (minX, z)),
-    };
-
-    private static (int X, int Z) Out(string side, (int X, int Z) cell, int blocks) => side switch
-    {
-        "north" => (cell.X, cell.Z - blocks),
-        "south" => (cell.X, cell.Z + blocks),
-        "east" => (cell.X + blocks, cell.Z),
-        _ => (cell.X - blocks, cell.Z),
-    };
 }

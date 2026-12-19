@@ -70,6 +70,14 @@ cannot answer yet, the answer is added to Geom as an extension of what is there,
 reports every hand-written answer, and CI fails any hit beyond `tools/geometry-baseline.tsv`, a list that only shrinks
 and ends empty.
 
+**Geom is a kernel of atoms and the operations composed of them, and it is checked too.** Every public member of Geom
+has a line in `tools/geom-api.tsv` naming its home (an atom `A1`–`A9`, an operation `O1`–`O12`, or `out` for what leaves
+Geom) and its purpose; the atoms and operations are the architecture doc's tab *Geometry kernel*. A new member earns its
+line by showing it cannot be composed from what is there. `dotnet run tools/code-check.cs --kernel --gate` fails a member
+without a line, a stale line, two members of one name that take the same values, a copied body, an atom naming an
+operation, and a string taken by an atom or an operation; the line's debt column names what a member may still break,
+and it only shrinks.
+
 **Client folders, by role rather than by page.** `Pages/` holds standalone **routable** pages only;
 `Features/<Tool>/` is one bundle per tool — its routable `*Tool` host plus that tool's private phases, steps
 and inspectors, in a folder-matched namespace so host and bodies resolve each other with no `@using`; and
@@ -262,6 +270,8 @@ renamed or retired changes its `vocabulary.md` row in the same commit.
 - **`dotnet run tools/code-check.cs --geometry [--baseline tools/geometry-baseline.tsv] [--write-baseline <file>]`**
   reports geometry written outside Geom. A fix deletes or lowers its baseline line, which the gate demands, so the list
   cannot grow back.
+- **`dotnet run tools/code-check.cs --kernel [--gate] [--write-manifest]`** holds Geom to `tools/geom-api.tsv`.
+  `--write-manifest` adds a line with home `?` for each new member, which the gate refuses until a home is written.
 - **`dotnet run tools/code-check.cs [--gate] [--only rule,…] [path …]`** holds markdown to the writing rules in
   `PgmStudio.Vocabulary.Writing` and reports every fault by line. It reports by default; `--gate` exits non-zero
   on any fault, and `pgm-studio-mapgen` runs it as its prose gate. `--preserved <before> <after>` names any word

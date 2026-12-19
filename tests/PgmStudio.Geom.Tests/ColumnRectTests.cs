@@ -35,4 +35,17 @@ public sealed class ColumnRectTests
         await Assert.That((wide.ShortSide, wide.LongSide)).IsEqualTo((5, 12));
         await Assert.That((deep.ShortSide, deep.LongSide)).IsEqualTo((5, 12));
     }
+
+    [Test]
+    public async Task A_strip_lies_just_outside_its_side_and_a_negative_depth_just_inside()
+    {
+        var room = new ColumnRect(0, 0, 5, 3);
+        await Assert.That(room.Strip(Side.North, 2)).IsEqualTo(new ColumnRect(0, -2, 5, 0));
+        await Assert.That(room.Strip(Side.South, 1)).IsEqualTo(new ColumnRect(0, 3, 5, 4));
+        await Assert.That(room.Strip(Side.West, 1)).IsEqualTo(new ColumnRect(-1, 0, 0, 3));
+        await Assert.That(room.Strip(Side.East, -1)).IsEqualTo(new ColumnRect(4, 0, 5, 3));
+        await Assert.That(room.Strip(Side.North, -1)).IsEqualTo(new ColumnRect(0, 0, 5, 1));
+        await Assert.That(room.Along(Side.North)).IsEqualTo(new Span(0, 5));
+        await Assert.That(room.Across(Side.East)).IsEqualTo(new Span(0, 5));
+    }
 }
