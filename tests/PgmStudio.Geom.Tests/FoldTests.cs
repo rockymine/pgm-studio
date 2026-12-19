@@ -1,0 +1,63 @@
+
+namespace PgmStudio.Geom.Tests;
+
+/// <summary>The one fold: which member stands for an orbit, and the turn that carries a thing onto each image.</summary>
+public sealed class FoldTests
+{
+    [Test]
+    [Arguments("rot_180")]
+    [Arguments("rot_90")]
+    [Arguments("mirror_x")]
+    [Arguments("mirror_d2")]
+    public async Task Every_image_of_a_point_answers_the_same_canonical_member(string mode)
+    {
+        var fold = new Fold(mode, 0.5, 0.5);
+        var canonical = fold.Canonical(7.3, -2.6);
+        for (var k = 1; k < fold.Order; k++)
+        {
+            var (x, z) = fold.Point(7.3, -2.6, k);
+            await Assert.That(fold.Canonical(x, z)).IsEqualTo(canonical);
+        }
+    }
+
+    [Test]
+    [Arguments("rot_180")]
+    [Arguments("rot_90")]
+    [Arguments("mirror_z")]
+    [Arguments("mirror_d1")]
+    public async Task A_cell_and_its_middle_choose_the_same_member(string mode)
+    {
+        var fold = new Fold(mode, 0, 0);
+        for (var z = -6; z <= 6; z++)
+        for (var x = -6; x <= 6; x++)
+        {
+            var cell = fold.Canonical(x, z);
+            var (middleX, middleZ) = fold.Canonical(x + 0.5, z + 0.5);
+            await Assert.That(((int)Math.Floor(middleX), (int)Math.Floor(middleZ))).IsEqualTo(cell);
+            for (var k = 1; k < fold.Order; k++)
+            {
+                var (imageX, imageZ) = fold.ImageCell(x, z, k);
+                await Assert.That(fold.Canonical(imageX, imageZ)).IsEqualTo(cell);
+            }
+        }
+    }
+
+    [Test]
+    [Arguments("rot_180")]
+    [Arguments("rot_90")]
+    [Arguments("mirror_x")]
+    [Arguments("mirror_z")]
+    [Arguments("mirror_d1")]
+    [Arguments("mirror_d2")]
+    public async Task An_image_turn_carries_an_offset_where_the_image_carries_the_point(string mode)
+    {
+        var fold = new Fold(mode, 12.5, -3);
+        for (var k = 0; k < fold.Order; k++)
+        {
+            var (anchorX, anchorZ) = fold.Point(4, 7, k);
+            var (tipX, tipZ) = fold.Point(4 + 2, 7 - 1, k);
+            await Assert.That(fold.ImageTurn(k).Linear(2, -1)).IsEqualTo((tipX - anchorX, tipZ - anchorZ)).Because($"{mode} {k}");
+            await Assert.That(fold.ImageTurn(k).Reflects()).IsEqualTo(fold.Reflects(k));
+        }
+    }
+}

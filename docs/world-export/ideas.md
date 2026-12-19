@@ -59,7 +59,7 @@ why `CLAUDE.md` retires a prefix without renaming the entries already carrying i
   distance to a lane — so trees thin along lanes and thicken at the edges, boulders follow cliff bases and
   ridgelines, flowers avoid shade and moss prefers shaded faces. The fields are cheap derivations off the built
   surface and the sketch's regions, and the blue-noise scatter it needs is in `Geom` (`BlueNoise`, with
-  `OrbitScatter` binding it to a map's symmetry) and unused by the dressing.
+  `Fold` binding it to a map's symmetry) and unused by the dressing.
 
 - **WE109 — Framing the border and the places that matter.** The **void edge** reads as a boundary — a treeline
   wall, a cliff or a beach at the void — so players read the play-space limit without an invisible wall, as PGM maps

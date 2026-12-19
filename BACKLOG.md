@@ -428,14 +428,14 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   sweep the comments that call a segment an edge. Mechanical — the type is a tuple list with a handful
   of consumers (`BoardDeriver`, the deriver gallery, the evaluator terms reading front edges) — but it
   has to land in one commit with the doc, or `model.md` will assert a rule the code visibly breaks.
-  Check `BoxEdgeInterface`/`EdgeInterval` in the same pass: those name a genuine full edge
+  Check `BoxEdgeInterface`/`EdgeSpan` in the same pass: those name a genuine full edge
   and its sub-intervals, so they are correct and should stay, which is exactly why the deriver's misuse
   is worth removing rather than tolerating.
 
 - [~] **RP153 — A rectangle of block columns is a `ColumnRect`.** Beside the named rectangles, 53 bare
   `(int MinX, int MinZ, int MaxX, int MaxZ)` tuples in 25 files state nothing, so every call site decides afresh
-  which end is in, and `WE221` is one that decided wrong. Every integer column rectangle becomes a `ColumnRect`
-  and every cell rectangle a `CellRect`, asked through one `Contains` on each; `RectilinearUnion`, `MapReport`
+  which end is in, and `WE221` is one that decided wrong. Every integer column rectangle becomes a `ColumnRect`,
+  a whole cell rectangle included, asked through its one `Contains`; `RectilinearUnion`, `MapReport`
   and `SketchLayoutCheck` hold the most, and `ShapeRelation` is asked of the types they become. The 31 `double` tuples are `PgmRectangle`'s and are read after. `docs/project-structure.md`.
 
 ## Opening the studio to other people: sign-in, a server, and what a caller may ask for

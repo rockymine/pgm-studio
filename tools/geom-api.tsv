@@ -82,19 +82,6 @@ Boulder.Laid(double,uint,(doubleX,doubleZ))	out	A boulder of Body(double, uint, 
 Boulder.Smoothness	out	How many times each triangle of the icosahedron is split.	
 Boulder.SteepestLie	out	The steepest ground a body is laid on, in degrees.	
 BoulderPart	out	One body of a Boulder: Size blocks across, stretched per axis by Stretch (width, height, length; one on every axis where null), as lumpy as Lumps says, and set Offset blocks from the rock's anchor.	
-BoxTurn	A6	A way of laying a box-local shape back onto its own box: left as it is, flipped side to side or top to bottom, transposed, or given a quarter turn either way.	
-BoxTurn.Anticlockwise	A6	A quarter turn taking the top edge to the left: (x, z) → (z, W − x).	
-BoxTurn.Clockwise	A6	A quarter turn taking the top edge to the right: (x, z) → (H − z, x).	
-BoxTurn.FlipX	A6	Left and right swapped: (x, z) → (W − x, z).	
-BoxTurn.FlipZ	A6	Top and bottom swapped: (x, z) → (x, H − z).	
-BoxTurn.None	A6	The shape as it is.	
-BoxTurn.Transpose	A6	Mirrored across the top-left diagonal: (x, z) → (z, x).	
-BoxTurns	A6	What a BoxTurn does to a point, a rectangle of cells, a direction and the box itself, for a box width × height before the turn.	
-BoxTurns.Direction(BoxTurn,int,int)	A6	A direction after the turn — the turn's linear part, which a box's size does not enter.	
-BoxTurns.Extent(BoxTurn,int,int)	A6	The box's extent after the turn.	
-BoxTurns.Point(BoxTurn,double,double,int,int)	A6	A box-local position after the turn.	
-BoxTurns.Rect(BoxTurn,CellRect,int,int)	A6	A rectangle of cells after the turn: its two corners turned and re-bounded.	
-BoxTurns.Transposes(BoxTurn)	A6	Whether the turn swaps the box's width and height.	
 CarveBrush	out	What a Tunnel's passage is cut with.	
 CarveBrush.Boulder	out	Boulders of air, one every block along the run, each the passage's width with its bottom on the floor (Algorithms.Boulder), so the walls and the roof are lumpy.	
 CarveBrush.Tube	out	A smooth tube round an axis over the floor.	
@@ -138,27 +125,13 @@ Carves	out	Where a carve cuts, over a ground it reads the surface of.
 Carves.Cut(CarveSpec,Func<int,int,int?>)	out		geom-manifest
 CatmullRom	O9	Centripetal Catmull-Rom spline: interpolate a sparse control polyline into a dense curve that passes through every control point.	
 CatmullRom.Spline(IReadOnlyList<double[]>,int)	O9	A dense polyline through points (samplesPerEdge samples per segment; endpoints duplicated so the curve passes through the first and last point).	
-CellRect	A2	An axis-aligned rectangle on an integer cell grid: an origin plus an extent — X, Z is the min corner and Width × Height the cell counts along each axis.	geom-direction
-CellRect.Area	A2	The cell count the rect covers.	
-CellRect.Cells()	A2	Every cell of the rect, x outer and z inner.	
-CellRect.Contains(int,int)	A2	Whether the cell (x, z) lies inside — half-open, matching MaxX/MaxZ.	geom-twin
-CellRect.FromBounds(int,int,int,int)	A2	A rect from an exclusive corner pair, the inverse of MaxX/MaxZ.	
-CellRect.FromInclusive(int,int,int,int)	A2	A rect from an inclusive corner pair — the convention a cell-set extent is read in (both corners are occupied cells), so the extent gains the one cell the exclusive form does not count.	
-CellRect.IsEmpty	A2	True when the rect covers no cells.	
-CellRect.MaxX	A2	One past the far edge on x — X + Width.	
-CellRect.MaxZ	A2	One past the far edge on z — Z + Height.	
-CellRect.ToArray()	A2	The wire form the plan format stores: [x, z, w, h].	
-CellRect.Translate(int,int)	A2	The same extent moved by (dx, dz) cells.	
-CellRectJsonConverter	out	Reads and writes a CellRect as the four-element array [x, z, w, h], the form the stored plans the plans-to-sketches migration reads carry.	
-CellRectJsonConverter.Read(Utf8JsonReader,Type,JsonSerializerOptions)	out		geom-manifest
-CellRectJsonConverter.Write(Utf8JsonWriter,CellRect,JsonSerializerOptions)	out		geom-manifest
 Cells	O4	Cell-set primitives over (x, z) pairs: neighbours, flood fill, stretches, the ways round a hole, the bounding box.	
 Cells.BoundingBox(IReadOnlyCollection<(int,int)>)	O4	The extent of a non-empty cell set.	
 Cells.Flood(IEnumerable<(int,int)>,IReadOnlySet<(int,int)>)	O4	The 4-connected component of within reachable from seeds (seeds not in within are ignored): Columns.Reached over cell pairs.	
 Cells.HasDiagonalPinch(IReadOnlySet<(int,int)>)	O4	True when the cell set has a diagonal pinch: some 2×2 window holds exactly the two diagonal cells filled and the other two empty, so the filled pair meets only at a point — there is no 4-connected step between them and the two opposite diagonals are void.	
 Cells.MinVertexCut(IReadOnlyCollection<(intX,intZ)>,IReadOnlyCollection<(intX,intZ)>,IReadOnlySet<(intX,intZ)>)	O4	The cheapest set of cells that, held, keeps from and to apart — the minimum vertex cut.	
 Cells.N4((int,int))	O4	The four orthogonal neighbours of c (4-connectivity).	
-Cells.RayCut(IReadOnlyCollection<(intX,intZ)>,CellRect,bool,bool)	O4	The cells of the ray WaysRound cuts with — from the hole's far edge along its median line out to bounds.	
+Cells.RayCut(IReadOnlyCollection<(intX,intZ)>,ColumnRect,bool,bool)	O4	The cells of the ray WaysRound cuts with — from the hole's far edge along its median line out to bounds.	
 Cells.SnapToWalkable((intX,intZ),IReadOnlySet<(intX,intZ)>,int)	O4	Snaps cell onto within: the cell itself when it is already a member, otherwise the nearest member found by searching outward ring by ring, up to radius rings, using the square (Chebyshev) ring — every cell at max(|dx|, |dz|) == ring — rather than the diamond (Manhattan) ring, so a reachable diagonal neighbour is found at the same ring a cardinal one is.	
 Cells.Stretches(IEnumerable<(intX,intZ)>,int)	O4	The stretches of cells worth naming — every 4-connected component holding at least floor cells, largest first and then by position — and, beside them, how many fell under the floor.	
 Cells.WaysRound((intX,intZ),(intX,intZ),IReadOnlyCollection<(intX,intZ)>,IReadOnlySet<(intX,intZ)>,bool)	O4	Whether a route from from to to may pass on either side of hole, or must commit to one — the topological test, not a cut count.	
@@ -186,6 +159,7 @@ Column.implicit(Column)	A4		geom-manifest,geom-twin
 ColumnRect	A2	An axis-aligned rectangle of block columns, as a PGM rectangle is: unbounded in height, min inclusive and max exclusive, so its columns are MinX ≤ x < MaxX and MinZ ≤ z < MaxZ and at whole-block bounds its four numbers are the ones a map.xml states.	
 ColumnRect.Across(Side)	A2	The run that crosses its side: z for north and south, x for west and east.	
 ColumnRect.Along(Side)	A2	The run its side runs over: x for north and south, z for west and east.	
+ColumnRect.Area	A2	How many columns it holds.	
 ColumnRect.Around(ColumnRect)	A2	The smallest rectangle holding both.	
 ColumnRect.Around(IEnumerable<(intX,intZ)>)	A2	The smallest rect holding every one of columns, which must not be empty — the footprint a read of a world's columns is drawn over.	
 ColumnRect.Box(int,int)	A2	The blocks of this rect from minY to maxY, both included, as a BlockCuboid, which ends one past its last block.	
@@ -193,14 +167,17 @@ ColumnRect.CenterX	A2		geom-manifest
 ColumnRect.CenterZ	A2		geom-manifest
 ColumnRect.Centre	A2	Its middle column, the lower of the two middle columns along a side of even span.	
 ColumnRect.Contains(Column)	A2	Whether the column lies inside.	
-ColumnRect.Contains(int,int)	A2	Whether the column at x, z lies inside.	geom-twin
+ColumnRect.Contains(int,int)	A2	Whether the column at x, z lies inside.	
 ColumnRect.Depth	A2		geom-manifest
+ColumnRect.FromLast(int,int,int,int)	A2	The rect from its first and last column on each axis.	
+ColumnRect.FromSize(int,int,int,int)	A2	The rect from its min corner and its size along x and z.	
 ColumnRect.Grown(int)	A2	The rectangle with margin columns added on every side.	
 ColumnRect.Intersect(ColumnRect)	A2	The columns both hold, or null when they share none.	
 ColumnRect.IsEmpty	A2	Whether it holds no column.	
 ColumnRect.LastX	A2	The last column on the x axis, one before MaxX.	
 ColumnRect.LastZ	A2	The last column on the z axis, one before MaxZ.	
 ColumnRect.LongSide	A2	The span of its longer side, in blocks.	
+ColumnRect.Scaled(int)	A3	The rect with every bound multiplied by factor, as cells become blocks.	
 ColumnRect.Shifted(int,int)	A2	The rectangle moved by dx and dz.	
 ColumnRect.ShortSide	A2	The span of its shorter side, in blocks.	
 ColumnRect.Strip(Side,int)	A2	The depth rows just outside side, or just inside for a negative depth.	
@@ -341,11 +318,27 @@ DistanceTransform.ToNearest(bool[],int,int)	O6	The distance, in cells, from each
 DouglasPeucker	O9	Douglas–Peucker polyline simplification: keep the endpoints and every vertex whose perpendicular deviation from the running chord exceeds tolerance, dropping the rest — so a staircased / dense path becomes clean segments with vertices only at real bends.	
 DouglasPeucker.PerpDistance(double[],double[],double[])	O9	Perpendicular distance from p to the segment a–b (point-to-point when a==b).	
 DouglasPeucker.Simplify(IReadOnlyList<double[]>,double)	O9	Simplify an open polyline to the vertices that keep every dropped point within tolerance of the kept outline.	
+EdgeSpan	A5	A stretch of one side of a rectangle: the side it lies on and the span it covers along that side.	
+EdgeSpan.LocalTo(ColumnRect)	A5	The stretch counted from the first cell of rect's side.	
 EdgeStrips	out	The staircase along the board's edge broken up.	
 EdgeStrips.LongStep	out	The fewest rows a step runs for along the edge for its riser to be moved along: both columns drop over half of it.	
 EdgeStrips.MostRows	out	The most rows of a step both columns drop over.	
 EdgeStrips.Trim(IReadOnlyDictionary<(intX,intZ),int>,Func<(intX,intZ),bool>)	out	The columns of tops that are lowered, each with the top it is given.	
 EllipseAxes	A7	An ellipse's centre, its two radii and the turn of its x radius from east toward south, in degrees.	
+Fold	O7	One board's symmetry: the one place the making of a map asks which orbit member stands for all, where images lie, how things turn.	geom-word
+Fold.Canonical(double,double)	O7	The point standing for the whole orbit of a point, by the cell rule, to a millionth of a block.	
+Fold.Canonical(int,int)	O7	The cell standing for the whole orbit of a cell: of its images, the least z, then the least x.	
+Fold.Image(ColumnRect,int)	O7	Where the k-th image carries a rectangle of columns, as many columns as it holds.	
+Fold.ImageCell(int,int,int)	O7	The k-th image of a cell, as a cell.	
+Fold.ImageCellRect(int,int,int,int,int)	O7	The k-th image of an inclusive rectangle of cells.	
+Fold.ImageRing(IReadOnlyList<double[]>,int)	O7	The k-th image of a drawn outline, point by point.	
+Fold.ImageTurn(int)	O7	The turn that carries the authored unit onto the k-th image.	
+Fold.None	O7	A board with no symmetry: every orbit is its one member.	
+Fold.Order	O7	How many images an orbit has, this one included.	
+Fold.Point(double,double,int)	O7	The k-th image of a point.	
+Fold.Rect(double,double,double,double,int)	O7	The k-th image of a rectangle whose bounds are positions, unrounded.	
+Fold.Reflects(int)	O7	Whether the k-th image is a reflection, whose left and right hands are swapped.	
+Fold.RunsBack(IReadOnlyList<double[]>)	O7	Whether some image lands an open path back on itself, reversed.	
 Footprint	A4	The ground a height field is read over: block cells held as a dense grid over their bounding box, so a neighbour read is array indexing rather than a dictionary probe.	
 Footprint..ctor(int,int,int,int)	A4		geom-manifest
 Footprint.Add(IEnumerable<(intX,intZ)>)	A4		geom-manifest
@@ -564,9 +557,6 @@ Neighbours	A4	Which columns count as touching: those that share an edge, or thos
 Neighbours.Eight	A4	The eight columns that share an edge or a corner.	
 Neighbours.Four	A4	The four columns that share an edge.	
 NoiseSize	out	One size of a Roughness: the width of its largest feature, how many finer octaves ride on it, and how far it moves the ground either way.	
-OrbitScatter	O7	Makes a per-cell decision the same for every cell in a symmetry orbit, by asking it of one member instead of each.	
-OrbitScatter.Canonical(int,int,string?,double,double)	O7	The cell whose answer stands for the whole orbit of x/z under a symmetry mode about a centre: the image lowest in a fixed total order.	geom-word
-OrbitScatter.CanonicalizerFor(string?,double,double)	O7	A canonicaliser bound to one map's symmetry — what BlueNoise.Sites takes.	geom-word
 PatternNoise	O10	Deterministic value/fractal noise and lattice hashing — pure geometry math, so it lives in the dependency-free Geom leaf beside CatmullRom and Ribbon where every generator (the terrain painter's pattern materials, the dressing stage, any preview) can reach it.	
 PatternNoise.Fbm(int,int,uint,int,int)	O10	Fractional Brownian motion: octaves octaves of value noise summed at halving scale and amplitude, normalised to [0,1).	
 PatternNoise.Field(int,int,int,uint,int,int,int,NoiseShape)	O10	The same field over a volume when rise is positive: the octaves are sampled from the three-axis noise at a vertical period of rise blocks, so a column no longer resolves to one value all the way up.	
@@ -633,6 +623,11 @@ Raster.Upscale(byte[],int,int,int)	out	Nearest-neighbour block magnification —
 Reaches	out	The levels water holds along a course flowing from its first station to its last: never climbing, held level in reaches and stepping down in falls where the ground drops ModifierDefaults.RiverFall blocks or more after a reach of ModifierDefaults.RiverReach, and sooner wherever holding would stand the water above the lowest ground beside it.	
 Reaches.Floors(IReadOnlyList<double>,IReadOnlyList<double>,double,double,bool)	out	The floor at each station of a course: below blocks under the lowest ground beside it (low, where a station with none constrains nothing), floored to a block, with water blocks of water over it never standing above that ground.	
 Reaches.Low(IReadOnlyList<double>,IReadOnlyList<double>?)	out	The lowest ground beside each station: the least of lowest at the station and its two neighbours, or fallback there where none of the three has ground (infinite with no fallback).	
+RectJoint	O12	Where two rectangles of a layout abut: their indices and the stretch of the first one's side they share.	
+RectLayout	O12	Rectangles laid beside each other and the joints where they abut, read off the rectangles alone.	
+RectLayout.JointsOf(int)	O12	The joints that touch the rectangle at index.	
+RectLayout.Read(IReadOnlyList<ColumnRect>)	O12	The layout of rects, one joint per pair that abuts along an edge.	
+RectLayout.Whole(RectJoint)	O12	Whether the joint's stretch is the whole side of one of its two rectangles.	
 RectilinearUnion	O8	Exact union of axis-aligned integer rectangles into its boundary rings.	geom-direction
 RectilinearUnion.Difference(IReadOnlyList<(intMinX,intMinZ,intMaxX,intMaxZ)>,IReadOnlyList<(intMinX,intMinZ,intMaxX,intMaxZ)>)	O8	The same outlines for the region the rects cover and the minus rectangles do not — one ring per connected patch of the difference, so a subtraction that splits a patch in two yields a ring each and one that erases it yields none.	
 RectilinearUnion.EnclosedVoids(IReadOnlyList<(intMinX,intMinZ,intMaxX,intMaxZ)>,IReadOnlyList<(intMinX,intMinZ,intMaxX,intMaxZ)>?)	O8	The ground the union of rects encircles but no rectangle covers — the enclosed voids an Outlines ring states as solid — as disjoint rectangles, in reading order.	
@@ -708,11 +703,11 @@ ShapeRelation	O1	How two shapes on one grid lie to each other: how they touch, t
 ShapeRelation.Gap	O1	The columns between them along the fewest steps, diagonal ones allowed: 0 where they touch.	
 ShapeRelation.Joins	O1	Whether they share an edge or a column, so ground on one reaches the other by a straight step.	
 ShapeRelation.NearerThan(int)	O1	Whether they come within margin columns of each other, so that either grown by the margin with diagonal steps would share ground with the other.	
-ShapeRelation.Of(CellRect,CellRect)	O1	The relation of two rectangles of plan cells, measured in cells.	geom-twin
-ShapeRelation.Of(ColumnRect,ColumnRect)	O1	The relation of two rectangles of block columns.	geom-twin
+ShapeRelation.Of(ColumnRect,ColumnRect)	O1	The relation of two rectangles of block columns.	
 ShapeRelation.Of(Columns,Columns)	O1	The relation of two column sets, by their columns.	
 ShapeRelation.Of(PgmRectangle,PgmRectangle)	O1	The relation of the block columns two PGM rectangles cover, read through RegionSpan.Blocks(PgmRectangle).	
 ShapeRelation.Overlaps	O1	Whether they share a column.	
+ShapeRelation.SharedEdge(ColumnRect,ColumnRect)	O1	The stretch of a's side that b abuts, or null where no side abuts.	
 ShapeRelation.SharesEdge	O1	Whether they abut along an edge of positive length without sharing a column.	
 ShapeRelation.Touches	O1	Whether they touch in any way, a bare corner included.	
 Side	A5	A side of a block shape and the way a wall on it faces, in Bukkit's compass: North is the low-z side, West the low-x side.	
@@ -720,7 +715,7 @@ Side.East	A5		geom-manifest
 Side.North	A5		geom-manifest
 Side.South	A5		geom-manifest
 Side.West	A5		geom-manifest
-Sides	A5	What a Side is: its outward step, the axis a wall on it runs along, its opposite, and where a BoxTurn carries it.	
+Sides	A5	What a Side is: its outward step, the axis a wall on it runs along, its opposite, and where a Turn carries it.	
 Sides.All	A5	The four sides in the reading order an author meets them, which breaks a tie nothing else settles.	
 Sides.AlongRunsRight(Side,bool)	A5	Whether a step up the along axis of a wall on this side runs toward the right hand of someone inside looking out through it.	
 Sides.AlongX(Side)	A5	Whether a wall on this side runs along x, so the line it stands on is a z.	
@@ -733,7 +728,7 @@ Sides.OfStep(int,int)	A5	The side a step points along, or null for a step that i
 Sides.Opposite(Side)	A5	The side across the shape from this one.	
 Sides.Outward(Side)	A5	The step from a column on this side of a shape to the column outside it.	
 Sides.Positive(Side)	A5	Whether the side is the high end of its axis: the wall standing on a shape's max line.	
-Sides.Turned(Side,BoxTurn)	A5	The side this one becomes under turn.	
+Sides.Turned(Side,Turn)	A5	The side this one becomes under turn.	
 SingleBlocks	out	Single blocks evened: a column standing a block or more above three of its neighbours is cut to the highest of the three lower ones, and one a block or more below three of them is filled to the lowest of the three higher ones.	
 SingleBlocks.Even(IReadOnlyDictionary<(intX,intZ),int>,Func<(intX,intZ),bool>)	out	The columns of tops that are evened, each with the top it is given.	
 SingleBlocks.Passes	out	How many times the board is evened: a column evened can leave a neighbour standing out, and the second pass takes it.	
@@ -761,6 +756,7 @@ Span.IsEmpty	A1	Whether it holds no block.
 Span.Last	A1	The last block it holds.	
 Span.Length	A1	The blocks it holds, none where it is empty.	
 Span.Shared(Span)	A1	The blocks the two runs share, negative by the gap between them where they share none.	
+Span.Shifted(int)	A1	The span moved along its axis.	
 StaircaseCreases	out	Staircase creases jogged.	
 StaircaseCreases.Crease	out	One crease: its columns in order down the slope, the side its lower staircase lies on, and the most rows either staircase beside it repeats its steps for.	
 StaircaseCreases.Find(IReadOnlyDictionary<(intX,intZ),int>)	out	Every crease of tops.	
@@ -817,13 +813,12 @@ Symmetry	O7	The one canonical 2-D symmetry transform — reflect/rotate a point 
 Symmetry.Apply(double,double,string,double,double)	O7	Transform a point by a single concrete axis about (cx,cz): the four mirrors and the three rotations (incl.	geom-word
 Symmetry.ApplyCell(int,int,string,double,double)	O7	The image of a cell under a single concrete axis, as Apply is a point's: the cell twin for a caller that holds an axis rather than a mode and an image index.	geom-word
 Symmetry.ApplyRect(double,double,double,double,string,double,double)	O7	The image of a rectangle whose bounds are positions under a single concrete axis, as Apply is a point's.	geom-word
-Symmetry.Canonical(double,double,string?,double,double)	O7	The member of a point's orbit that stands for all of it: of the point and its images, the one with the least z and, of those, the least x, to a millionth of a block.	geom-word
 Symmetry.Cell(int,int,string?,double,double,int)	O7	The k-th orbit image of a cell — the transform every site that fans a footprint owes, and the one Point cannot give it.	geom-word
-Symmetry.CellRect(int,int,int,int,string?,double,double,int)	O7	The k-th orbit image of an inclusive rectangle of cells: every corner cell taken through Cell and re-bounded, so the image covers exactly as many cells as the source and a quarter turn swaps its width and depth.	geom-word
 Symmetry.Image(BlockCuboid,string?,double,double,int)	O7	The k-th orbit image of a block volume: its footprint's image at the same heights.	geom-word
 Symmetry.Image(ColumnRect,string?,double,double,int)	O7	The k-th orbit image of a rectangle of block columns, column by column as CellRect takes it, so the image holds as many columns as the source.	geom-word
 Symmetry.Image(PgmRectangle,string?,double,double,int)	O7	The k-th orbit image of a PGM rectangle's bounds, raw like Rect; a caller that stores the image rounds it with PgmRectangle.Rounded.	geom-word
 Symmetry.ImageEdge(int[],int)	O7	The edge an edge lands on under an image a ring carries onto itself, each named by the vertex it leaves: a turn keeps the ring's direction and the edge leaves the image of its own first vertex, a reflection reverses it and the edge leaves the image of its second.	
+Symmetry.InclusiveRect(int,int,int,int,string?,double,double,int)	O7	The k-th orbit image of an inclusive rectangle of cells, corner cells turned and re-bounded.	geom-word
 Symmetry.Inverse(string)	O7	The axis that undoes a given one.	geom-word
 Symmetry.Normal(string?)	O7	The reflection normal (nx,nz) for a mirror mode, or null for non-mirror modes (rotations / unknown).	geom-word
 Symmetry.OrbitAxes(string)	O7	The concrete axes that make up a mode's orbit (the C# twin of JS orbitAxes), one per image beyond the base (length = Order − 1): rot_90 fans out to rot_90/rot_180/rot_270; none/empty is order 1 so its orbit is empty (no fanning); every other mode is its own single axis.	geom-word
@@ -847,6 +842,26 @@ Triangulation	O10	Ear-clipping triangulation of a simple polygon ring (no holes)
 Triangulation.EarClip(IReadOnlyList<double[]>)	O10	Triangulate poly (an open ring of [x,z] vertices, ≥3) into triangles given as index triples into poly.	
 Triangulation.Interpolate(IReadOnlyList<double[]>,IReadOnlyList<double>,IReadOnlyList<(intA,intB,intC)>,double,double)	O10	Interpolate a height at (px,pz) over the TIN: barycentric blend in the containing triangle, falling back to the nearest vertex's height for points just outside (e.g.	
 Triangulation.Raster(IReadOnlyList<double[]>,IReadOnlyList<double>,IReadOnlyList<(intA,intB,intC)>,int,int)	O10	Interpolate at every cell of a width by depth grid, the cell at (x, z) read at that point, row-major with x along a row.	
+Turn	A6	One of the eight ways a square lands on itself: left as it is, a flip, a diagonal mirror, or a quarter or half turn.	
+Turn.AntiTranspose	A6	Mirrored across the top-right diagonal: (x, z) → (H − z, W − x).	
+Turn.Anticlockwise	A6	A quarter turn taking the top edge to the left: (x, z) → (z, W − x).	
+Turn.Clockwise	A6	A quarter turn taking the top edge to the right: (x, z) → (H − z, x).	
+Turn.FlipX	A6	Left and right swapped: (x, z) → (W − x, z).	
+Turn.FlipZ	A6	Top and bottom swapped: (x, z) → (x, H − z).	
+Turn.HalfTurn	A6	A half turn: (x, z) → (W − x, H − z).	
+Turn.None	A6	The shape as it is.	
+Turn.Transpose	A6	Mirrored across the top-left diagonal: (x, z) → (z, x).	
+Turns	A6	What a Turn does to a direction, a point about a centre, a box and a rectangle in it.	
+Turns.About(Turn,double,double,double,double)	A6	A point after the turn about the centre (cx, cz).	
+Turns.Direction(Turn,int,int)	A6	A direction after the turn.	
+Turns.Extent(Turn,int,int)	A6	The box's extent after the turn.	
+Turns.Inverse(Turn)	A6	The turn that undoes this one.	
+Turns.Linear(Turn,double,double)	A6	An offset after the turn, which no box or centre enters.	
+Turns.Point(Turn,double,double,int,int)	A6	A box-local position after the turn, in the turned box.	
+Turns.Quarters(int)	A6	The turn of quarters quarter turns clockwise.	
+Turns.Rect(Turn,ColumnRect,int,int)	A6	A rectangle of cells after the turn: its two corners turned and re-bounded.	
+Turns.Reflects(Turn)	A6	Whether the turn swaps left and right hands.	
+Turns.Transposes(Turn)	A6	Whether the turn swaps the two axes.	
 Underside	out	Where the rock of a floating layer ends under each of its columns: the column's top less a depth that grows with the straight distance from the footprint's edge, except beside a sheer side, where the depth starts at SheerEdge and grows at SheerTaper.	
 Underside.Clear	out	Blocks of air an underside may leave over the ground below before it rests on that ground instead.	
 Underside.Floors(IReadOnlyDictionary<(intX,intZ),int>,IReadOnlySet<(intX,intZ)>,UndersideSpec,string?,double,double)	out	The lowest block course each column of tops may stand on, never above the course under its top and never below course 1.	

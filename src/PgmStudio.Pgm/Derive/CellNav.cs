@@ -40,15 +40,15 @@ public sealed class CellNav
     /// <summary>Every marker the intent states, at every image.</summary>
     public IReadOnlyList<CellPoi> Pois { get; }
 
-    /// <summary>The board's extent in cells — every navigable cell and every hole falls inside it.</summary>
-    public CellRect Bounds { get; }
+    /// <summary>The board's extent in cells, holding every navigable cell and hole.</summary>
+    public ColumnRect Bounds { get; }
 
     /// <summary>Blocks per cell, so a cell answer can be quoted in the unit an author states a rule in.</summary>
     public int Cell { get; }
 
     private CellNav(HashSet<(int X, int Z)> ground, HashSet<(int X, int Z)> bridge,
         Dictionary<(int X, int Z), string> pieceAt, Dictionary<string, string> roleOf,
-        List<HashSet<(int X, int Z)>> holes, List<CellPoi> pois, CellRect bounds, int cell)
+        List<HashSet<(int X, int Z)>> holes, List<CellPoi> pois, ColumnRect bounds, int cell)
     {
         Ground = ground;
         Bridge = bridge;
@@ -121,7 +121,7 @@ public sealed class CellNav
                 : board.WoolOwners.Contains(owner) ? PieceRoles.WoolRoom : PieceRoles.Piece);
         var navigable = new HashSet<(int X, int Z)>(ground);
         navigable.UnionWith(bridge);
-        var bounds = navigable.Count == 0 ? new CellRect(0, 0, 0, 0) : Cells.BoundingBox([.. navigable]);
+        var bounds = navigable.Count == 0 ? ColumnRect.FromSize(0, 0, 0, 0) : (ColumnRect)Cells.BoundingBox([.. navigable]);
         var holes = Pockets(navigable);
         holes.Sort((a, b) => b.Count.CompareTo(a.Count));
         return new CellNav(ground, bridge, pieceAt, roleOf, holes, [.. pois], bounds, board.Cell);

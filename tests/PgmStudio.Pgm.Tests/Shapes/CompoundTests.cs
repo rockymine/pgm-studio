@@ -18,7 +18,7 @@ public sealed class CompoundTests
 
         var (x, z) = emit.Marker!.Value;
         var r = room!.Rect;
-        await Assert.That(x >= r.X && x <= r.MaxX && z >= r.Z && z <= r.MaxZ).IsTrue();
+        await Assert.That(x >= r.MinX && x <= r.MaxX && z >= r.MinZ && z <= r.MaxZ).IsTrue();
 
         var ground = emit.WithoutRoom();
         await Assert.That(ground.Pieces.SequenceEqual(emit.Pieces.Take(emit.Pieces.Count - 1))).IsTrue();
@@ -70,13 +70,13 @@ public sealed class CompoundTests
     public async Task A_turn_keeps_the_marker_inside_the_room()
     {
         var emit = ShapeEmitter.Emit(CompoundForm.L, 15, 18, 3);
-        foreach (var turn in Enum.GetValues<BoxTurn>())
+        foreach (var turn in Enum.GetValues<Turn>())
         {
             var (width, height) = turn.Extent(15, 18);
             var turned = emit.Turned(turn, 15, 18);
             var (x, z) = turned.Marker!.Value;
             var r = turned.Room!.Rect;
-            await Assert.That(x > r.X && x < r.MaxX && z > r.Z && z < r.MaxZ).IsTrue().Because(turn.ToString());
+            await Assert.That(x > r.MinX && x < r.MaxX && z > r.MinZ && z < r.MaxZ).IsTrue().Because(turn.ToString());
             await Assert.That(r.MaxX <= width && r.MaxZ <= height).IsTrue().Because(turn.ToString());
         }
     }

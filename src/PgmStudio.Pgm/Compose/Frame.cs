@@ -27,20 +27,19 @@ internal readonly record struct Frame(char PrimaryAxis, int Sign)
     public (double X, double Z) ToPoint(double u, double v) =>
         PrimaryAxis == 'z' ? (v, Sign * u) : (Sign * u, v);
 
-    /// <summary>Map a generalized rect (<c>uMin..uMin+uSpan</c>, <c>vMin..vMin+vSpan</c>) to a real cell rect
-    /// <c>[x, z, w, h]</c> (<c>BoardPiece.PgmRectangle</c> convention).</summary>
-    public CellRect ToRect(int uMin, int uSpan, int vMin, int vSpan)
+    /// <summary>The cell rect a frame-local rect covers.</summary>
+    public ColumnRect ToRect(int uMin, int uSpan, int vMin, int vSpan)
     {
         var (x1, z1) = ToPoint(uMin, vMin);
         var (x2, z2) = ToPoint(uMin + uSpan, vMin + vSpan);
         int minX = (int)Math.Round(Math.Min(x1, x2)), maxX = (int)Math.Round(Math.Max(x1, x2));
         int minZ = (int)Math.Round(Math.Min(z1, z2)), maxZ = (int)Math.Round(Math.Max(z1, z2));
-        return new(minX, minZ, maxX - minX, maxZ - minZ);
+        return ColumnRect.FromSize(minX, minZ, maxX - minX, maxZ - minZ);
     }
 
     /// <summary>The inverse of <see cref="ToRect"/>: recover a cell rect's generalized
     /// (uMin, uSpan, vMin, vSpan) interval pair.</summary>
-    public (int UMin, int USpan, int VMin, int VSpan) FromRect(CellRect rect) => PrimaryAxis == 'z'
-        ? (Sign > 0 ? rect.Z : -(rect.Z + rect.Height), rect.Height, rect.X, rect.Width)
-        : (Sign > 0 ? rect.X : -(rect.X + rect.Width), rect.Width, rect.Z, rect.Height);
+    public (int UMin, int USpan, int VMin, int VSpan) FromRect(ColumnRect rect) => PrimaryAxis == 'z'
+        ? (Sign > 0 ? rect.MinZ : -(rect.MinZ + rect.Depth), rect.Depth, rect.MinX, rect.Width)
+        : (Sign > 0 ? rect.MinX : -(rect.MinX + rect.Width), rect.Width, rect.MinZ, rect.Depth);
 }

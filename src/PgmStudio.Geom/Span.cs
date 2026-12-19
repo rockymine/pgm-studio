@@ -21,6 +21,9 @@ public readonly record struct Span(int Min, int Max)
     /// <summary>The blocks the two runs share, negative by the gap between them where they share none.</summary>
     public int Shared(Span other) => Math.Min(Max, other.Max) - Math.Max(Min, other.Min);
 
+    /// <summary>The span moved by <paramref name="by"/>.</summary>
+    public Span Shifted(int by) => new(Min + by, Max + by);
+
     /// <summary>The shortest run holding both.</summary>
     public Span Around(Span other) => new(Math.Min(Min, other.Min), Math.Max(Max, other.Max));
 }

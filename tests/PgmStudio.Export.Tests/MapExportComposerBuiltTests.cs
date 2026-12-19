@@ -41,7 +41,7 @@ public sealed class MapExportComposerBuiltTests
         """;
 
     private static BuildOptions Options() => new(
-        RoomStyleScope.StylesOf((SketchLayout?)null), DressingSymmetry.None,
+        RoomStyleScope.StylesOf((SketchLayout?)null), Fold.None,
         (_, _, _) => new CellPaint(TerrainTheme.Default), [], [], [], null, null, ChestLoadouts.Seeded);
 
     [Test]

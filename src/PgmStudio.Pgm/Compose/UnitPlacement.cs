@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 namespace PgmStudio.Pgm.Compose;
 
 /// <summary>
@@ -62,7 +63,7 @@ public static class UnitPlacement
         return unit with
         {
             Pieces = unit.Pieces
-                .Select(p => p with { Rect = new(p.Rect.X + dx, p.Rect.Z + dz, p.Rect.Width, p.Rect.Height) })
+                .Select(p => p with { Rect = ColumnRect.FromSize(p.Rect.MinX + dx, p.Rect.MinZ + dz, p.Rect.Width, p.Rect.Depth) })
                 .ToList(),
         };
     }

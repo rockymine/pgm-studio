@@ -84,8 +84,8 @@ public static class TeamUnitAllocator
         // bounding box. Pick the form from the box's real dims (frame-mapped — the wide axis affords the wide
         // holed compounds), then its walls and, for a branch, its legs; the compound is a pure function of those three,
         // so reading it here and building it again downstream give the same runs without a draw between them.
-        var sampled = ChooseHubForm(hubRect.Width, hubRect.Height, laneWidth, env.Cell, rng);
-        var walls = ChooseHubWalls(sampled, hubRect.Width, hubRect.Height, laneWidth, env.Cell, rng);
+        var sampled = ChooseHubForm(hubRect.Width, hubRect.Depth, laneWidth, env.Cell, rng);
+        var walls = ChooseHubWalls(sampled, hubRect.Width, hubRect.Depth, laneWidth, env.Cell, rng);
         var arms = sampled.Arms() > 0
             ? HubBoxEmitter.SampleArms(rng, hubRect.Width, sampled.Arms(), laneWidth)
             : null;

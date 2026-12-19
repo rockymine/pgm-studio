@@ -23,8 +23,8 @@ public sealed class EmitterPlacementKnobTests
         var cells = new HashSet<(int, int)>();
         var overlap = false;
         foreach (var p in a.Pieces)
-            for (var x = p.Rect.X; x < p.Rect.X + p.Rect.Width; x++)
-                for (var z = p.Rect.Z; z < p.Rect.Z + p.Rect.Height; z++)
+            for (var x = p.Rect.MinX; x < p.Rect.MinX + p.Rect.Width; x++)
+                for (var z = p.Rect.MinZ; z < p.Rect.MinZ + p.Rect.Depth; z++)
                     if (!cells.Add((x, z))) overlap = true;
         return (family, overlap);
     }
@@ -56,8 +56,8 @@ public sealed class EmitterPlacementKnobTests
         var a = ShapeEmitter.Emit(CompoundForm.Scythe, Box.W, Box.H, LaneWidth, entryShift: 4);
         var tail = a.Pieces.Single(p => p.Part == CompoundParts.Entry);
         var spine = a.Pieces.Single(p => p.Part == CompoundParts.EntryRun);
-        await Assert.That(tail.Rect.Z).IsEqualTo(4);
-        await Assert.That(spine.Rect.Z).IsEqualTo(4);     // shrunk from the top, flush with the tail
+        await Assert.That(tail.Rect.MinZ).IsEqualTo(4);
+        await Assert.That(spine.Rect.MinZ).IsEqualTo(4);     // shrunk from the top, flush with the tail
     }
 
     [Test]
@@ -65,8 +65,8 @@ public sealed class EmitterPlacementKnobTests
     {
         var a = ShapeEmitter.Emit(CompoundForm.Scythe, Box.W, Box.H, LaneWidth, woolShift: 3);
         var ret = a.Pieces.Single(p => p.Part == CompoundParts.RoomRun);
-        await Assert.That(a.Room!.Rect.Z).IsEqualTo(3);
-        await Assert.That(ret.Rect.Z).IsEqualTo(3 + WoolBoxEmitter.RoomDepthCells);
+        await Assert.That(a.Room!.Rect.MinZ).IsEqualTo(3);
+        await Assert.That(ret.Rect.MinZ).IsEqualTo(3 + WoolBoxEmitter.RoomDepthCells);
     }
 
     [Test]
@@ -78,7 +78,7 @@ public sealed class EmitterPlacementKnobTests
         // never sticking away perpendicular — and a widened tail is still the same fold
         var a = ShapeEmitter.Emit(CompoundForm.Scythe, Box.W, Box.H, LaneWidth, attachmentWidth: aw);
         var tail = a.Pieces.Single(p => p.Part == CompoundParts.Entry);
-        await Assert.That(tail.Rect.Height).IsEqualTo(aw);     // widened along the docking edge
+        await Assert.That(tail.Rect.Depth).IsEqualTo(aw);     // widened along the docking edge
         await Assert.That(tail.Rect.Width).IsEqualTo(LaneWidth);     // never thickened perpendicular
         var (family, overlap) = Read(a);
         await Assert.That(family).IsEqualTo(CompoundForm.Scythe);
@@ -102,7 +102,7 @@ public sealed class EmitterPlacementKnobTests
     {
         var a = ShapeEmitter.Emit(CompoundForm.Donut, Box.W, Box.H, LaneWidth, attachments: attachments, attachmentWidth: aw, attachmentOffset: offset);
         var stub = a.Pieces.First(p => p.Part == CompoundParts.Entry);
-        await Assert.That(stub.Rect.Z).IsEqualTo(offset);
+        await Assert.That(stub.Rect.MinZ).IsEqualTo(offset);
         // only the attachment moves — the ring's bars and legs are byte-identical to the unshifted emission
         var b = ShapeEmitter.Emit(CompoundForm.Donut, Box.W, Box.H, LaneWidth, attachments: attachments, attachmentWidth: aw);
         var ringA = a.Pieces.Where(p => p.Part is not (CompoundParts.Entry or CompoundParts.Room)).Select(p => string.Join(',', p.Rect));
@@ -126,7 +126,7 @@ public sealed class EmitterPlacementKnobTests
             await Assert.That(overlap).IsFalse();
             // the room hangs perpendicular off the room piece — its long axis flips vs the inline room
             await Assert.That(a.Room!.Rect.Width).IsEqualTo(WoolBoxEmitter.RoomDepthCells);
-            await Assert.That(a.Room!.Rect.Height).IsEqualTo(LaneWidth);
+            await Assert.That(a.Room!.Rect.Depth).IsEqualTo(LaneWidth);
         }
     }
 
@@ -139,9 +139,9 @@ public sealed class EmitterPlacementKnobTests
         var docked = ShapeEmitter.Emit(CompoundForm.Scythe, Box.W, Box.H, LaneWidth, roomPlacement: RoomPlacement.SideTuck);
         var inlineLeg = inline_.Pieces.Single(p => p.Part == CompoundParts.RoomRun);
         var dockedLeg = docked.Pieces.Single(p => p.Part == CompoundParts.RoomRun);
-        await Assert.That(inlineLeg.Rect.Z).IsEqualTo(WoolBoxEmitter.RoomDepthCells);
-        await Assert.That(dockedLeg.Rect.Z).IsEqualTo(0);
-        await Assert.That(docked.Room!.Rect.X).IsEqualTo(dockedLeg.Rect.X + LaneWidth);  // beside, not beyond
+        await Assert.That(inlineLeg.Rect.MinZ).IsEqualTo(WoolBoxEmitter.RoomDepthCells);
+        await Assert.That(dockedLeg.Rect.MinZ).IsEqualTo(0);
+        await Assert.That(docked.Room!.Rect.MinX).IsEqualTo(dockedLeg.Rect.MinX + LaneWidth);  // beside, not beyond
     }
 
     [Test]
@@ -151,7 +151,7 @@ public sealed class EmitterPlacementKnobTests
         var (family, overlap) = Read(a);
         await Assert.That(family).IsEqualTo(CompoundForm.Scythe);
         await Assert.That(overlap).IsFalse();
-        await Assert.That(a.Room!.Rect.Z).IsEqualTo(4);
+        await Assert.That(a.Room!.Rect.MinZ).IsEqualTo(4);
     }
 
     [Test]

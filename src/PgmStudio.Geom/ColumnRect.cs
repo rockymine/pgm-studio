@@ -1,16 +1,23 @@
 namespace PgmStudio.Geom;
 
-/// <summary>An axis-aligned rectangle of block columns, as a PGM <c>rectangle</c> is: unbounded in height,
-/// min inclusive and max exclusive, so its columns are <c>MinX ≤ x &lt; MaxX</c> and <c>MinZ ≤ z &lt; MaxZ</c>
-/// and at whole-block bounds its four numbers are the ones a <c>map.xml</c> states. <see cref="RegionSpan"/> is
-/// what reduces a region's stated bounds to one.
-///
-/// <para>A <see cref="CellRect"/> has the same arithmetic on the plan's cell grid, several blocks to a cell, and
-/// the conversion between the two is explicit, in <c>BoardVoids</c> and <c>BoardCompiler</c>.</para></summary>
+/// <summary>A rectangle of full-height columns, min inclusive and max exclusive, as PGM reads a rectangle.</summary>
 public readonly record struct ColumnRect(int MinX, int MinZ, int MaxX, int MaxZ)
 {
     public int Width => MaxX - MinX;
     public int Depth => MaxZ - MinZ;
+
+    /// <summary>The rect from its min corner and its size along x and z.</summary>
+    public static ColumnRect FromSize(int minX, int minZ, int width, int depth) => new(minX, minZ, minX + width, minZ + depth);
+
+    /// <summary>The rect from its first and last column on each axis.</summary>
+    public static ColumnRect FromLast(int minX, int minZ, int lastX, int lastZ) => new(minX, minZ, lastX + 1, lastZ + 1);
+
+    /// <summary>The rect with every bound multiplied by <paramref name="factor"/>, as cells become blocks.</summary>
+    public ColumnRect Scaled(int factor) => new(MinX * factor, MinZ * factor, MaxX * factor, MaxZ * factor);
+
+    /// <summary>How many columns it holds.</summary>
+    public int Area => Width * Depth;
+
     /// <summary>The span of its shorter side, in blocks.</summary>
     public int ShortSide => Math.Min(Width, Depth);
     /// <summary>The span of its longer side, in blocks.</summary>

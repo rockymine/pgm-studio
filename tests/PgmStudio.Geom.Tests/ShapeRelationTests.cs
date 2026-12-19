@@ -72,7 +72,7 @@ public sealed class ShapeRelationTests
     [Test]
     public async Task Plan_cells_relate_by_the_same_arithmetic()
     {
-        await Assert.That(ShapeRelation.Of(new CellRect(0, 0, 4, 4), new CellRect(4, 1, 3, 2)))
+        await Assert.That(ShapeRelation.Of(ColumnRect.FromSize(0, 0, 4, 4), ColumnRect.FromSize(4, 1, 3, 2)))
             .IsEqualTo(ShapeRelation.Of(Home, new ColumnRect(4, 1, 7, 3)));
     }
 

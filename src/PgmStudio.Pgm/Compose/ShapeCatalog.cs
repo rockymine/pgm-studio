@@ -94,7 +94,7 @@ public static class ShapeCatalog
             sampled.Add(fill.Family);
             foreach (var flip in new[] { false, true })
             {
-                var box = new Box(WoolPrefix, BoxKind.Wool, new CellRect(0, 0, along, depth), along * depth);
+                var box = new Box(WoolPrefix, BoxKind.Wool, ColumnRect.FromSize(0, 0, along, depth), along * depth);
                 if (WoolBoxEmitter.Fill(box, Side.North, fill.Family, lane, out _, flip, fill.Placement,
                         fill.WoolAtEnd, fill.AttachmentWidth) is not { } filled) continue;
                 if (!seen.Add(PatternKey(filled))) continue;
@@ -107,7 +107,7 @@ public static class ShapeCatalog
         foreach (var family in FillMenu.For(BoxKind.Wool).Where(f => !sampled.Contains(f)))
         {
             var (along, depth) = WoolBoxEmitter.MouthBox(family, lane);
-            var box = new Box(WoolPrefix, BoxKind.Wool, new CellRect(0, 0, along, depth), along * depth);
+            var box = new Box(WoolPrefix, BoxKind.Wool, ColumnRect.FromSize(0, 0, along, depth), along * depth);
             if (WoolBoxEmitter.Fill(box, Side.North, family, lane, out _) is not { } filled) continue;
             if (!seen.Add(PatternKey(filled))) continue;
             entries.Add(WoolShape($"wool-{++n}", family, CatalogTier.Reachable, along, depth, lane, [],
@@ -247,7 +247,7 @@ public static class ShapeCatalog
         var n = 0;
         foreach (var form in FillMenu.For(BoxKind.Hub))
         {
-            var box = new Box("hub", BoxKind.Hub, new CellRect(0, 0, 16, 12), 16 * 12);
+            var box = new Box("hub", BoxKind.Hub, ColumnRect.FromSize(0, 0, 16, 12), 16 * 12);
             if (HubBoxEmitter.Fill(box, form, laneWidth) is not { } hub) continue;
             yield return new CatalogShape($"hub-{++n}", "hub", Token(form), CatalogTier.InMix,
                 16, 12, laneWidth, [], null, UnitPieces.AsPlan(hub, $"hub-{n}", box.Id));
@@ -255,7 +255,7 @@ public static class ShapeCatalog
         n = 0;
         foreach (var form in FillMenu.For(BoxKind.Frontline))
         {
-            var box = new Box("frontline", BoxKind.Frontline, new CellRect(0, 0, 16, 10), 16 * 10);
+            var box = new Box("frontline", BoxKind.Frontline, ColumnRect.FromSize(0, 0, 16, 10), 16 * 10);
             if (FrontlineBoxEmitter.Fill(box, form, laneWidth) is not { } front) continue;
             yield return new CatalogShape($"front-{++n}", "frontline", Token(form), CatalogTier.InMix,
                 16, 10, laneWidth, [], null, UnitPieces.AsPlan(front, $"front-{n}", box.Id));
@@ -273,15 +273,15 @@ public static class ShapeCatalog
     private static ulong PatternKey(Compound compound)
     {
         var parts = compound.Pieces.Select(p => (Rect: p.Rect, Room: p.Part == CompoundParts.Room)).ToList();
-        int minX = parts.Min(p => p.Rect.X), minZ = parts.Min(p => p.Rect.Z);
-        var maxZ = parts.Max(p => p.Rect.Z + p.Rect.Height);
+        int minX = parts.Min(p => p.Rect.MinX), minZ = parts.Min(p => p.Rect.MinZ);
+        var maxZ = parts.Max(p => p.Rect.MinZ + p.Rect.Depth);
         var hash = 14695981039346656037UL;
         void Mix(long v) { hash ^= (ulong)v; hash *= 1099511628211UL; }
         for (var z = minZ; z < maxZ; z++)
         {
             var runs = parts
-                .Where(p => z >= p.Rect.Z && z < p.Rect.Z + p.Rect.Height)
-                .Select(p => (X0: p.Rect.X - minX, X1: p.Rect.X + p.Rect.Width - minX, p.Room))
+                .Where(p => z >= p.Rect.MinZ && z < p.Rect.MinZ + p.Rect.Depth)
+                .Select(p => (X0: p.Rect.MinX - minX, X1: p.Rect.MinX + p.Rect.Width - minX, p.Room))
                 .OrderBy(r => r.X0).ToList();
             if (runs.Count == 0) continue;
             Mix(z - minZ);

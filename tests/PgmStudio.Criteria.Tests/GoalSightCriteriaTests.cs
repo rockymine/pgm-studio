@@ -41,7 +41,7 @@ public sealed class GoalSightCriteriaTests
             record.Claim(roof, RecordFixtures.Courses(roof, 18, 18), House, HouseRecipe.HousePart);
         }
         record.Claim([(10, 10)], RecordFixtures.Courses([(10, 10)], 14, 16), Monument, ObjectiveStamper.BodyPart);
-        var ground = new WalkGround(places, new HashSet<WalkPlace>(), new CellRect(0, 0, Side + 1, Side + 1), Clear: clear);
+        var ground = new WalkGround(places, new HashSet<WalkPlace>(), PgmStudio.Geom.ColumnRect.FromSize(0, 0, Side + 1, Side + 1), Clear: clear);
         var intent = new MapIntent { Destroyables = [new DestroyableIntent { Owner = "red", Stamp = Monument }] };
         return [.. GoalSightCriteria.Judge(new VoxelWorld(), record, intent, ground).Select(fault => fault.Criterion)];
     }

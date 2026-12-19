@@ -97,7 +97,7 @@ public static class GroundCoverage
         IReadOnlyList<(int X, int Z)> propCells, IReadOnlyList<NavPoint>? declared = null)
     {
         var box = walked.Bounds;
-        var (minX, minZ, nx, nz) = (box.X, box.Z, box.Width, box.Height);
+        var (minX, minZ, nx, nz) = (box.MinX, box.MinZ, box.Width, box.Depth);
         var standing = walked.Ground.Select(place => place.Cell).ToHashSet();
 
         bool InGrid(int x, int z) => x >= minX && x < minX + nx && z >= minZ && z < minZ + nz;

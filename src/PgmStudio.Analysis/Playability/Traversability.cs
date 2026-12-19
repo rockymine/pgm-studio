@@ -74,7 +74,7 @@ public static class Traversability
         var haveLayers = ground.Ground.Count > 0;
 
         var components = Walk.Components(ground);
-        var owned = NavPoints.Of(data, (box.X, box.Z, box.MaxX, box.MaxZ), declared);
+        var owned = NavPoints.Of(data, (box.MinX, box.MinZ, box.MaxX, box.MaxZ), declared);
         if (haveLayers && woolSources is { Count: > 0 })
         {
             var extent = Cells.BoundingBox(ground.Ground.Select(place => place.Cell).ToHashSet());
@@ -140,15 +140,10 @@ public static class Traversability
             ? components.GetValueOrDefault(place)
             : 0;
 
-    /// <summary>A wool stated outside the world, moved to where the map hands that colour out; every other
-    /// point as it is. A map that never set its wool's <c>location</c> still gets the wool to its players, and
-    /// where it does so is where the wool is: its PGM spawner, or failing one a spawner block or a chest of the
-    /// colour. Loose wool blocks are no evidence — they spread over a map as decoration — so a wool with none of
-    /// those stays where it is stated.</summary>
-    private static NavPoint WoolSeat(NavPoint point, CellRect extent, IReadOnlyList<WoolSources.Source> sources)
+    private static NavPoint WoolSeat(NavPoint point, ColumnRect extent, IReadOnlyList<WoolSources.Source> sources)
     {
         if (point.Kind != "wool") return point;
-        if (point.X >= extent.X && point.X < extent.MaxX && point.Z >= extent.Z && point.Z < extent.MaxZ) return point;
+        if (point.X >= extent.MinX && point.X < extent.MaxX && point.Z >= extent.MinZ && point.Z < extent.MaxZ) return point;
 
         var colour = BlockColors.Normalize(point.Name);
         var ofColour = sources.Where(source => source.Color == colour).ToList();
@@ -189,7 +184,7 @@ public static class Traversability
     private static IEnumerable<IsolatedPoint> TeamIsolations(Dict data, List<NavPoint> owned, WalkGround shared)
     {
         var over = shared.Bounds;
-        if (over.Width <= 0 || over.Height <= 0) yield break;
+        if (over.Width <= 0 || over.Depth <= 0) yield break;
 
         var teams = owned.Where(point => point.Kind == "spawn" && point.Owner.Length > 0)
             .Select(point => point.Owner).Distinct().ToList();

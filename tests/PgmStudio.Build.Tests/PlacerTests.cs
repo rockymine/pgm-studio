@@ -147,7 +147,7 @@ public sealed class PlacerTests
     {
         var world = new VoxelWorld();
         Placer.Place(world, null, new Stamp([new StampPart("chest", [new(0, 0, -1, Blocks.Chest, BlockGeometry.Fronting(Side.North))])]),
-            new Placement(null, 5, 5, new Height.Absolute(3), BoxTurn.Clockwise));
+            new Placement(null, 5, 5, new Height.Absolute(3), Turn.Clockwise));
 
         await Assert.That(world.GetBlock(6, 3, 5)).IsEqualTo((Blocks.Chest, BlockGeometry.Fronting(Side.East)));
     }
@@ -166,10 +166,10 @@ public sealed class PlacerTests
     {
         var record = new WorldProvenance();
         var world = new VoxelWorld();
-        var outer = new Stamp([new StampInStamp("arm", new Stamp([StampPart.Of("tip", [(2, 0, 0)], Blocks.Stone)]), 0, 3, 0, BoxTurn.Clockwise)]);
+        var outer = new Stamp([new StampInStamp("arm", new Stamp([StampPart.Of("tip", [(2, 0, 0)], Blocks.Stone)]), 0, 3, 0, Turn.Clockwise)]);
         Placer.Place(world, record, outer, new Placement(Goal, 10, 10, new Height.Absolute(0)));
 
-        var (dx, dz) = BoxTurn.Clockwise.Direction(2, 0);
+        var (dx, dz) = Turn.Clockwise.Direction(2, 0);
         await Assert.That(world.GetBlock(10 + dx, 3, 10 + dz).Id).IsEqualTo(Blocks.Stone);
         await Assert.That(record.PartOf(Goal, "arm/tip").Keys).IsEquivalentTo(new[] { (10 + dx, 10 + dz) });
     }

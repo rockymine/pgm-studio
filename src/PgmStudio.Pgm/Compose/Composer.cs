@@ -119,8 +119,8 @@ public static class Composer
     {
         var cells = new HashSet<(int X, int Z)>();
         foreach (var piece in unit.Pieces)
-            for (var x = piece.Rect.X; x < piece.Rect.X + piece.Rect.Width; x++)
-                for (var z = piece.Rect.Z; z < piece.Rect.Z + piece.Rect.Height; z++)
+            for (var x = piece.Rect.MinX; x < piece.Rect.MinX + piece.Rect.Width; x++)
+                for (var z = piece.Rect.MinZ; z < piece.Rect.MinZ + piece.Rect.Depth; z++)
                     cells.Add((x, z));
         return cells.Count;
     }

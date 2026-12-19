@@ -50,7 +50,7 @@ public sealed class GoalFixtureTests
     {
         var (walk, _) = Walked(Lane(50), 35);
         var eyes = walk.Eyes!;
-        var spawns = NavPoints.Of(walk.Doc, (walk.Ground.Bounds.X, walk.Ground.Bounds.Z, walk.Ground.Bounds.MaxX,
+        var spawns = NavPoints.Of(walk.Doc, (walk.Ground.Bounds.MinX, walk.Ground.Bounds.MinZ, walk.Ground.Bounds.MaxX,
             walk.Ground.Bounds.MaxZ)).Where(point => point.Kind == "spawn").ToList();
         var ground = GoalSight.UnderSky(walk.Ground, eyes.Cover);
         var monument = eyes.Goals.Single();

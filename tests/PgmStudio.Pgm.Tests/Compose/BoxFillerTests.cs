@@ -13,7 +13,7 @@ namespace PgmStudio.Pgm.Tests.Compose;
 public sealed class BoxFillerTests
 {
     private const int LaneWidth = 2;
-    private static Box WoolBox(int w, int h, int landTarget = 1000) => new("wool-a", BoxKind.Wool, new(0, 0, w, h), landTarget);
+    private static Box WoolBox(int w, int h, int landTarget = 1000) => new("wool-a", BoxKind.Wool, ColumnRect.FromSize(0, 0, w, h), landTarget);
 
     // ── FillProfiles: the profile as data ────────────────────────────────────────────────────────────────
 
@@ -100,7 +100,7 @@ public sealed class BoxFillerTests
         // mouths (West/East are a quarter turn). A fill already proves the entry landed on the requested mouth
         // (the gate admitted it); we also check the family survives, the fill stays in the box, and the marker
         // sits in the room.
-        var box = new Box("wool-a", BoxKind.Wool, new(3, 5, 16, 20), 10_000);
+        var box = new Box("wool-a", BoxKind.Wool, ColumnRect.FromSize(3, 5, 16, 20), 10_000);
         foreach (var family in new[] { CompoundForm.I, CompoundForm.L, CompoundForm.Z })
             foreach (var mouth in new[] { Side.North, Side.South, Side.West, Side.East })
             {
@@ -113,21 +113,21 @@ public sealed class BoxFillerTests
                 // every piece stays inside the box footprint (box-local)
                 foreach (var p in filled!.Pieces)
                 {
-                    await Assert.That(p.Rect.X >= 0 && p.Rect.Z >= 0).IsTrue();
-                    await Assert.That(p.Rect.MaxX <= box.Rect.Width && p.Rect.MaxZ <= box.Rect.Height).IsTrue();
+                    await Assert.That(p.Rect.MinX >= 0 && p.Rect.MinZ >= 0).IsTrue();
+                    await Assert.That(p.Rect.MaxX <= box.Rect.Width && p.Rect.MaxZ <= box.Rect.Depth).IsTrue();
                 }
 
                 // the wool marker lands inside its room
                 var room = filled.Room!.Rect;
                 var (mx, mz) = filled.Marker!.Value;
-                await Assert.That(mx >= room.X && mx <= room.MaxX && mz >= room.Z && mz <= room.MaxZ).IsTrue();
+                await Assert.That(mx >= room.MinX && mx <= room.MaxX && mz >= room.MinZ && mz <= room.MaxZ).IsTrue();
             }
     }
 
     [Test]
     public async Task A_spawn_box_docks_through_its_own_binding_not_this_one()
     {
-        await Assert.That(() => BoxFiller.Fill(new Box("spawn-a", BoxKind.Spawn, new(0, 0, 6, 12), 100), Side.North, LaneWidth, CompoundForm.I, out _))
+        await Assert.That(() => BoxFiller.Fill(new Box("spawn-a", BoxKind.Spawn, ColumnRect.FromSize(0, 0, 6, 12), 100), Side.North, LaneWidth, CompoundForm.I, out _))
             .Throws<ComposeException>();
     }
 }

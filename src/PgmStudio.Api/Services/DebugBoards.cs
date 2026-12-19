@@ -195,7 +195,7 @@ internal static class DebugBoards
         if (read.Doc is not { } doc) return;
         var walk = MapWalk.Built(read.Built, doc);
         if (walk.Eyes is not { } eyes) return;
-        var spawns = NavPoints.Of(doc, (walk.Ground.Bounds.X, walk.Ground.Bounds.Z, walk.Ground.Bounds.MaxX,
+        var spawns = NavPoints.Of(doc, (walk.Ground.Bounds.MinX, walk.Ground.Bounds.MinZ, walk.Ground.Bounds.MaxX,
             walk.Ground.Bounds.MaxZ)).Where(point => point.Kind == "spawn").ToList();
         var ground = GoalSight.UnderSky(walk.Ground, eyes.Cover);
 

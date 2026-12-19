@@ -30,12 +30,7 @@ public static class BlueNoise
         return true;
     }
 
-    /// <summary>The sites among <paramref name="cells"/>, in the order given. A caller that already has the
-    /// footprint it may place on iterates that rather than a bounding box, so the scan cost follows the land.
-    /// <para><paramref name="representativeOf"/> is what makes a scatter symmetric: it maps a cell to the cell
-    /// whose site-ness decides for the whole orbit (<see cref="OrbitScatter.Canonical"/>). Every image of an
-    /// orbit then answers the same question and they are placed or skipped together. Left null, each cell
-    /// answers for itself — the free scatter, for a board with no symmetry to fold into.</para></summary>
+    /// <summary>The sites among <paramref name="cells"/>, in order; <paramref name="representativeOf"/> picks the cell deciding each orbit.</summary>
     public static IEnumerable<(int X, int Z)> Sites(
         IEnumerable<(int X, int Z)> cells, uint seed, int radius, Func<int, int, (int X, int Z)>? representativeOf = null)
     {

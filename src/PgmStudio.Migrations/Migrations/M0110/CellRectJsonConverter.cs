@@ -1,16 +1,9 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace PgmStudio.Geom;
+namespace PgmStudio.Migrations.Migrations.M0110;
 
-/// <summary>
-/// Reads and writes a <see cref="CellRect"/> as the four-element array <c>[x, z, w, h]</c>, the form the
-/// stored plans the plans-to-sketches migration reads carry.
-///
-/// <para>It hangs off the type itself rather than the properties, so every consumer agrees on the wire form by
-/// default.</para>
-/// </summary>
-public sealed class CellRectJsonConverter : JsonConverter<CellRect>
+internal sealed class CellRectJsonConverter : JsonConverter<CellRect>
 {
     public override CellRect Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
@@ -23,8 +16,6 @@ public sealed class CellRectJsonConverter : JsonConverter<CellRect>
         {
             if (reader.TokenType != JsonTokenType.Number)
                 throw new JsonException("holds a value that is not a number");
-            // Tolerate a longer array by ignoring the tail, matching the bare int[] this replaced: a
-            // hand-written plan that carried extra entries loaded before, so it still loads.
             if (n < 4) v[n] = reader.GetInt32();
             n++;
         }

@@ -44,7 +44,7 @@ public static class BoxFiller
         // the docking law: the host docks the mouth, so the mouth edge must be a legal dock. Read the box's edges
         // off the fill and gate them — an illegal dock (a sealed wool or a non-entry edge) is a directed
         // rejection, never a placement.
-        if (DockingGate.CheckMouth(BoxInterfaces.Of(compound, box.Rect.Width, box.Rect.Height), mouth) is { } dock)
+        if (DockingGate.CheckMouth(BoxInterfaces.Of(compound, box.Rect.Width, box.Rect.Depth), mouth) is { } dock)
         {
             rejection = new FillRejection.IllegalDock(dock, mouth);
             return null;
@@ -52,20 +52,16 @@ public static class BoxFiller
         return compound;
     }
 
-    /// <summary>The <b>entry</b> interval a <paramref name="family"/> fill presents on its <paramref name="mouth"/>
-    /// edge — box-local along-coords (x for a top/bottom mouth, z for a left/right one). This is the narrow dock
-    /// an <b>overhanging</b> placement aligns to the host: the entry lands on a hub run while the wider compound
-    /// overhangs the edge into free space. <c>null</c> when the family does not fill the box or exposes no entry
-    /// on that mouth.</summary>
-    public static EdgeInterval? EntryOn(
+    /// <summary>The entry stretch a family fill presents on its mouth edge, box local, or null where it shows none.</summary>
+    public static EdgeSpan? EntryOn(
         Box box, Side mouth, int laneWidth, CompoundForm family, bool flip = false,
         RoomPlacement roomPlacement = RoomPlacement.Inline, bool woolAtEnd = false, int attachmentWidth = 0)
     {
         if (Fill(box, mouth, laneWidth, family, out _, flip, roomPlacement, woolAtEnd, attachmentWidth)
             is not { } compound)
             return null;
-        var edge = BoxInterfaces.Of(compound, box.Rect.Width, box.Rect.Height).FirstOrDefault(e => e.Edge == mouth);
-        return edge?.Intervals.FirstOrDefault(i => i.Part == CompoundParts.Entry);
+        var edge = BoxInterfaces.Of(compound, box.Rect.Width, box.Rect.Depth).FirstOrDefault(e => e.Edge == mouth);
+        return edge?.Of(CompoundParts.Entry);
     }
 
     /// <summary>The families the box's profile admits that <b>actually fill</b> its footprint (the emit
@@ -75,6 +71,6 @@ public static class BoxFiller
             .Where(f => Fill(box, mouth, laneWidth, f, out _) is not null)
             .ToList();
 
-    /// <summary>The <b>land</b> (walkable ground) a compound spends, in cells — its room included.</summary>
-    public static int Land(Compound compound) => compound.Pieces.Sum(p => p.Rect.Width * p.Rect.Height);
+    /// <summary>The walkable cells a compound spends, its room included.</summary>
+    public static int Land(Compound compound) => compound.Pieces.Sum(p => p.Rect.Width * p.Rect.Depth);
 }

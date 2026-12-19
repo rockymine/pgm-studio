@@ -3,13 +3,8 @@ using PgmStudio.Pgm.Shapes;
 
 namespace PgmStudio.Pgm.Compose;
 
-/// <summary>A <b>joint</b> of the layout: the <see cref="Shared"/> stretch where two boxes touch, read on
-/// <see cref="BoxA"/>'s frame, plus the box on the other side — the graph edge the docking gate and the repair
-/// search reason over. <see cref="Width"/> is the lane width the consumer was <b>given</b> at the dock, chosen per
-/// consumer kind (a wool reads the wool lane, a spawn or frontline the map lane): a selection, never the host's
-/// published capacity travelling forward. <c>null</c> for a plain abutment nobody was given anything across
-/// (a derived joint).</summary>
-public sealed record BoxJoint(string BoxA, string BoxB, EdgeInterval Shared, int? Width = null);
+/// <summary>A joint of the layout: two boxes, the stretch they share on the first box's frame, and the lane width given across it.</summary>
+public sealed record BoxJoint(string BoxA, string BoxB, EdgeSpan Shared, int? Width = null);
 
 /// <summary>
 /// The <b>constraint graph</b> a partition is: typed <see cref="Box"/>es (each an allocated
@@ -34,16 +29,16 @@ public sealed record BoxLayout(IReadOnlyList<Box> Boxes, IReadOnlyList<BoxJoint>
     /// only a joint asserting a contact that is not there is.</summary>
     public bool Valid()
     {
-        if (Boxes.Any(b => b.Rect.Width <= 0 || b.Rect.Height <= 0)) return false;
+        if (Boxes.Any(b => b.Rect.Width <= 0 || b.Rect.Depth <= 0)) return false;
         if (Boxes.Select(b => b.Id).Distinct().Count() != Boxes.Count) return false;
-        if (Boxes.Any(b => b.LandTargetCells < 0 || b.LandTargetCells > b.Rect.Width * b.Rect.Height)) return false;
+        if (Boxes.Any(b => b.LandTargetCells < 0 || b.LandTargetCells > b.Rect.Width * b.Rect.Depth)) return false;
         foreach (var j in Joints)
         {
             if (j.BoxA == j.BoxB) return false;
             var a = ById(j.BoxA);
             var b = ById(j.BoxB);
             if (a is null || b is null) return false;
-            if (SharedEdge(a.Rect, b.Rect) is not { } shared || shared != j.Shared) return false;
+            if (ShapeRelation.SharedEdge(a.Rect, b.Rect)?.LocalTo(a.Rect) is not { } shared || shared != j.Shared) return false;
         }
         return true;
     }
@@ -60,20 +55,18 @@ public sealed record BoxLayout(IReadOnlyList<Box> Boxes, IReadOnlyList<BoxJoint>
     public static BoxLayout Of(TeamUnit unit)
     {
         var order = new List<string>();
-        var groups = new Dictionary<string, (BoxKind Kind, List<CellRect> Rects)>();
+        var groups = new Dictionary<string, (BoxKind Kind, List<ColumnRect> Rects)>();
         foreach (var p in unit.Pieces)
         {
             var (id, kind) = KeyOf(p);
-            if (!groups.TryGetValue(id, out var g)) { g = (kind, new List<CellRect>()); groups[id] = g; order.Add(id); }
+            if (!groups.TryGetValue(id, out var g)) { g = (kind, new List<ColumnRect>()); groups[id] = g; order.Add(id); }
             g.Rects.Add(p.Rect);
         }
 
         var boxes = order.Select(id => new Box(id, groups[id].Kind, Bbox(groups[id].Rects), Land(groups[id].Rects))).ToList();
-        var joints = new List<BoxJoint>();
-        for (var i = 0; i < boxes.Count; i++)
-            for (var j = i + 1; j < boxes.Count; j++)
-                if (SharedEdge(boxes[i].Rect, boxes[j].Rect) is { } shared)
-                    joints.Add(new BoxJoint(boxes[i].Id, boxes[j].Id, shared));
+        var joints = RectLayout.Read([.. boxes.Select(box => box.Rect)]).Joints
+            .Select(joint => new BoxJoint(boxes[joint.A].Id, boxes[joint.B].Id, joint.Shared.LocalTo(boxes[joint.A].Rect)))
+            .ToList();
         return new BoxLayout(boxes, joints);
     }
 
@@ -81,30 +74,14 @@ public sealed record BoxLayout(IReadOnlyList<Box> Boxes, IReadOnlyList<BoxJoint>
     /// re-groups a unit's pieces (the partition mirror, the plan-box annotation) partitions them identically.</summary>
     public static (string Id, BoxKind Kind) KeyOf(UnitPiece piece) => (piece.Box.Id, piece.Box.Kind);
 
-    private static CellRect Bbox(IReadOnlyList<CellRect> rects)
+    private static ColumnRect Bbox(IReadOnlyList<ColumnRect> rects)
     {
-        var minX = rects.Min(r => r.X);
-        var minZ = rects.Min(r => r.Z);
-        var maxX = rects.Max(r => r.X + r.Width);
-        var maxZ = rects.Max(r => r.Z + r.Height);
-        return new(minX, minZ, maxX - minX, maxZ - minZ);
+        var minX = rects.Min(r => r.MinX);
+        var minZ = rects.Min(r => r.MinZ);
+        var maxX = rects.Max(r => r.MinX + r.Width);
+        var maxZ = rects.Max(r => r.MinZ + r.Depth);
+        return ColumnRect.FromSize(minX, minZ, maxX - minX, maxZ - minZ);
     }
 
-    private static int Land(IReadOnlyList<CellRect> rects) => rects.Sum(r => r.Width * r.Height);
-
-    /// <summary>The shared edge interval of two abutting rects (cell coordinates), on the first rect's frame,
-    /// or null when they do not touch along an edge (a gap, a bare corner, or interpenetration). The interval's
-    /// <see cref="EdgeInterval.Start"/> is box-local to <paramref name="a"/>'s edge origin.</summary>
-    public static EdgeInterval? SharedEdge(CellRect a, CellRect b)
-    {
-        int ax0 = a.X, az0 = a.Z, ax1 = a.X + a.Width, az1 = a.Z + a.Height;
-        int bx0 = b.X, bz0 = b.Z, bx1 = b.X + b.Width, bz1 = b.Z + b.Height;
-        int zLo = Math.Max(az0, bz0), zHi = Math.Min(az1, bz1);         // vertical-edge overlap (West/East)
-        int xLo = Math.Max(ax0, bx0), xHi = Math.Min(ax1, bx1);        // horizontal-edge overlap (North/South)
-        if (ax1 == bx0 && zHi > zLo) return new EdgeInterval(Side.East, zLo - az0, zHi - zLo);
-        if (ax0 == bx1 && zHi > zLo) return new EdgeInterval(Side.West, zLo - az0, zHi - zLo);
-        if (az1 == bz0 && xHi > xLo) return new EdgeInterval(Side.South, xLo - ax0, xHi - xLo);
-        if (az0 == bz1 && xHi > xLo) return new EdgeInterval(Side.North, xLo - ax0, xHi - xLo);
-        return null;
-    }
+    private static int Land(IReadOnlyList<ColumnRect> rects) => rects.Sum(r => r.Width * r.Depth);
 }

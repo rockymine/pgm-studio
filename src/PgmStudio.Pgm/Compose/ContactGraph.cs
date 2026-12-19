@@ -102,7 +102,7 @@ public sealed class ContactGraph
         // that keeps them out of Contacts/LandInterfaces/Components/Frontline/GapLinks/InterfaceSegments/
         // FrontlineEdges and the compiler.
         Pieces = plan.Pieces.Where(p => PieceRoles.IsGenerating(p.Role)).Select(p => new DerivedPiece(
-            p.Id, p.Role, ToBlock(p.Rect, Cell), p.Surface ?? plan.Surface)).ToList();
+            p.Id, p.Role, p.Rect.Scaled(Cell), p.Surface ?? plan.Surface)).ToList();
         _byId = Pieces.ToDictionary(p => p.Id);
 
         Contacts = ClassifyContacts(Pieces);
@@ -128,10 +128,6 @@ public sealed class ContactGraph
     /// <summary>The derived piece for an id, or null when no generating piece carries it (a missing id or an
     /// annotation piece such as a buffer, which never enters the derived structure).</summary>
     public DerivedPiece? Piece(string id) => _byId.TryGetValue(id, out var p) ? p : null;
-
-    /// <summary>Convert a <c>[x, z, w, h]</c> cell rect to block coordinates.</summary>
-    public static ColumnRect ToBlock(CellRect rect, int cell) =>
-        new(rect.X * cell, rect.Z * cell, (rect.X + rect.Width) * cell, (rect.Z + rect.Height) * cell);
 
     // ── contact classification ──────────────────────────────────────────────────────────────────────────
 
@@ -176,7 +172,7 @@ public sealed class ContactGraph
         var front = new HashSet<string>();
         foreach (var z in plan.Zones)
         {
-            var zr = ToBlock(z.Rect, cell);
+            var zr = z.Rect.Scaled(cell);
             foreach (var p in pieces)
                 if (ShapeRelation.Of(p.Rect, zr).Joins) front.Add(p.Id);
         }
@@ -301,7 +297,7 @@ public sealed class ContactGraph
     private static List<BuildRegion> ComputeBuildRegions(ComposedBoard plan, int cell)
     {
         var zones = plan.Zones;
-        var rects = zones.Select(z => ToBlock(z.Rect, cell)).ToList();
+        var rects = zones.Select(z => z.Rect.Scaled(cell)).ToList();
         var regions = new List<BuildRegion>();
         foreach (var group in MergeGroups(rects))
         {
@@ -452,7 +448,7 @@ public sealed class ContactGraph
         var list = new List<FrontlineEdge>();
         foreach (var z in plan.Zones)
         {
-            var zr = ToBlock(z.Rect, cell);
+            var zr = z.Rect.Scaled(cell);
             foreach (var p in pieces)
             {
                 if (!ShapeRelation.Of(p.Rect, zr).Joins) continue;
@@ -506,18 +502,6 @@ public sealed class ContactGraph
         return order.Select(r => (IReadOnlyList<string>)groups[r]).ToList();
     }
 
-    // ── fanning (orbit images) ──────────────────────────────────────────────────────────────────────────
-
-    /// <summary>The orbit order of the plan's symmetry mode (team count).</summary>
-    public int Order => Symmetry.Order(Mode);
-
-    /// <summary>The k-th orbit image of a point about the centre; image 0 is the point itself.</summary>
-    public (double X, double Z) FanPoint(double x, double z, int k) => Symmetry.Point(x, z, Mode, 0, 0, k);
-
-    /// <summary>The k-th orbit image of a block rect, rounded to whole blocks.</summary>
-    public ColumnRect FanRect(ColumnRect r, int k)
-    {
-        var (minX, minZ, maxX, maxZ) = Symmetry.Rect(r.MinX, r.MinZ, r.MaxX, r.MaxZ, Mode, 0, 0, k);
-        return new ColumnRect((int)Math.Round(minX), (int)Math.Round(minZ), (int)Math.Round(maxX), (int)Math.Round(maxZ));
-    }
+    /// <summary>The plan's symmetry, about the board's centre at the origin.</summary>
+    public Fold Fold => new(Mode);
 }

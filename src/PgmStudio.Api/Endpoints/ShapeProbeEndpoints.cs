@@ -63,7 +63,7 @@ public sealed class ShapeProbeEndpoint : EndpointWithoutRequest<ShapeProbeResult
         var mouth = SideWords.OfWord(Query<string?>("mouth", isRequired: false)) ?? Side.North;
 
         var placement = sideTuck ? RoomPlacement.SideTuck : RoomPlacement.Inline;
-        var box = new Box("wool", BoxKind.Wool, new CellRect(0, 0, boxW, boxH), boxW * boxH);
+        var box = new Box("wool", BoxKind.Wool, ColumnRect.FromSize(0, 0, boxW, boxH), boxW * boxH);
         if (BoxFiller.Fill(box, mouth, laneWidth, family, out var rejection, flip, placement, woolAtEnd, attachW)
             is not { } compound)
         {

@@ -16,8 +16,8 @@ public sealed class CompoundMirrorTests
     {
         var cells = new HashSet<(int, int)>();
         foreach (var (r, _) in compound.Pieces)
-            for (var x = r.X; x < r.X + r.Width; x++)
-                for (var z = r.Z; z < r.Z + r.Height; z++) cells.Add((x, z));
+            for (var x = r.MinX; x < r.MinX + r.Width; x++)
+                for (var z = r.MinZ; z < r.MinZ + r.Depth; z++) cells.Add((x, z));
         return cells;
     }
 
@@ -25,8 +25,8 @@ public sealed class CompoundMirrorTests
     {
         var seen = new HashSet<(int, int)>(); var n = 0;
         foreach (var (r, _) in compound.Pieces)
-            for (var x = r.X; x < r.X + r.Width; x++)
-                for (var z = r.Z; z < r.Z + r.Height; z++) if (!seen.Add((x, z))) n++;
+            for (var x = r.MinX; x < r.MinX + r.Width; x++)
+                for (var z = r.MinZ; z < r.MinZ + r.Depth; z++) if (!seen.Add((x, z))) n++;
         return n;
     }
 
@@ -171,7 +171,7 @@ public sealed class CompoundMirrorTests
         const int laneWidth = 2;
         // equal: a full-height U whose bay matches the ring interior exactly
         var equal = CompoundEmitter.DoubleHole(laneWidth, 4 * laneWidth, 5 * laneWidth, uW: 3 * laneWidth, uH: 5 * laneWidth, uz: 0);
-        var holes = equal.Vacancies.Where(v => v.Kind == "hole").Select(v => (v.Rect.Width, v.Rect.Height)).ToList();
+        var holes = equal.Vacancies.Where(v => v.Kind == "hole").Select(v => (v.Rect.Width, v.Rect.Depth)).ToList();
         await Wellformed(equal);
         await Assert.That(holes.Count).IsEqualTo(2);
         await Assert.That(holes[0]).IsEqualTo(holes[1]);                         // the two holes are the same size

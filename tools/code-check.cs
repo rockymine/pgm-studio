@@ -591,7 +591,7 @@ static class GeometryScan
 
     static readonly HashSet<string> TrigNames = ["Sin", "Cos", "Tan", "Asin", "Acos", "Atan", "Atan2", "Sqrt", "Hypot", "SinCos"];
     static readonly HashSet<string> SymmetryMembers =
-        ["Point", "Cell", "ApplyCell", "Apply", "ApplyRect", "Rect", "CellRect", "Image", "SelfImage", "ImageEdge", "Reverses",
+        ["Point", "Cell", "ApplyCell", "Apply", "ApplyRect", "Rect", "ColumnRect", "Image", "SelfImage", "ImageEdge", "Reverses",
          "RotatePoint", "ReflectPoint", "OrbitAxes", "Order", "Reflects", "Inverse", "Normal"];
     static readonly HashSet<string> ObjectMembers = ["Equals", "GetHashCode", "ToString", "CompareTo", "Deconstruct"];
     static readonly Regex Axis = new(@"^(d?[xzuv]|[XZ]|D[xz]|d[XZ]|[\w.]*\.(X|Z|Dx|Dz))$");

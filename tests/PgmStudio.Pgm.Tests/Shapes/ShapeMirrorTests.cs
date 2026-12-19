@@ -22,8 +22,8 @@ public sealed class ShapeMirrorTests
     {
         var seen = new HashSet<(int, int)>(); int n = 0;
         foreach (var p in a.Pieces)
-            for (var x = p.Rect.X; x < p.Rect.X + p.Rect.Width; x++)
-                for (var z = p.Rect.Z; z < p.Rect.Z + p.Rect.Height; z++) if (!seen.Add((x, z))) n++;
+            for (var x = p.Rect.MinX; x < p.Rect.MinX + p.Rect.Width; x++)
+                for (var z = p.Rect.MinZ; z < p.Rect.MinZ + p.Rect.Depth; z++) if (!seen.Add((x, z))) n++;
         return n;
     }
 
@@ -57,12 +57,12 @@ public sealed class ShapeMirrorTests
         // that edge, so an overhanging dock can hang the compound either way
         const int laneWidth = 3;
         var (along, depth) = WoolBoxEmitter.MouthBox(family, laneWidth);
-        var box = new PgmStudio.Pgm.Compose.Box("probe", BoxKind.Wool, new CellRect(0, 0, along + 2, depth + 2), 0);
+        var box = new PgmStudio.Pgm.Compose.Box("probe", BoxKind.Wool, ColumnRect.FromSize(0, 0, along + 2, depth + 2), 0);
         var plain = BoxFiller.EntryOn(box, Side.North, laneWidth, family);
         var flipped = BoxFiller.EntryOn(box, Side.North, laneWidth, family, flip: true);
         await Assert.That(plain).IsNotNull();
-        await Assert.That(flipped!.Start).IsEqualTo(along + 2 - plain!.Start - plain.Length);
-        await Assert.That(flipped.Start).IsNotEqualTo(plain.Start);
+        await Assert.That(flipped!.Value.Span.Min).IsEqualTo(along + 2 - plain!.Value.Span.Max);
+        await Assert.That(flipped.Value.Span.Min).IsNotEqualTo(plain.Value.Span.Min);
     }
 
     [Test]
@@ -143,8 +143,8 @@ public sealed class ShapeMirrorTests
                     Compound a;
                     try { a = ShapeEmitter.Emit(CompoundForm.I, W, H, laneWidth, flip, RoomPlacement.SideTuck); }
                     catch (ArgumentException) { continue; }
-                    CellRect lane = a.Pieces[0].Rect, rm = a.Room!.Rect;
-                    var side = rm.X == lane.X + lane.Width || rm.X + rm.Width == lane.X;
+                    ColumnRect lane = a.Pieces[0].Rect, rm = a.Room!.Rect;
+                    var side = rm.MinX == lane.MinX + lane.Width || rm.MinX + rm.Width == lane.MinX;
                     await Assert.That(Derive(a)).IsEqualTo(CompoundForm.I);
                     await Assert.That(side).IsTrue();
                     await Assert.That(Overlaps(a)).IsEqualTo(0);

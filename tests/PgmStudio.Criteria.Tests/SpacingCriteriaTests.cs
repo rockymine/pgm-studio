@@ -29,7 +29,7 @@ public sealed class SpacingCriteriaTests
                 places.Add(new WalkPlace(x, z, 10));
                 world.SetBlock(x, 0, z, Blocks.Bedrock);
             }
-        var ground = new WalkGround(places, new HashSet<WalkPlace>(), new CellRect(0, 0, Length + 1, 5),
+        var ground = new WalkGround(places, new HashSet<WalkPlace>(), PgmStudio.Geom.ColumnRect.FromSize(0, 0, Length + 1, 5),
             Clear: places.ToDictionary(place => place, _ => 3));
         record.Claim([(redX, 2)], RecordFixtures.Courses([(redX, 2)], 14, 16), Red, ObjectiveStamper.BodyPart);
         record.Claim([(Length - redX, 2)], RecordFixtures.Courses([(Length - redX, 2)], 14, 16), Blue, ObjectiveStamper.BodyPart);

@@ -4,13 +4,8 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm.Compose;
 
-/// <summary>A composed unit piece: a rect in cell coordinates (<see cref="BoardPiece.Rect"/> convention),
-/// the <see cref="Box"/> it fills, its map-level role, and its <see cref="Part"/> in its compound
-/// (<see cref="CompoundParts"/>). Part + box are the full label (<c>wool-a/entry</c>) the compose-side rules
-/// bind to. Labels are compose-internal: every compose move
-/// preserves them, and they drop only at <see cref="Composer"/> assembly (the composed board is label-free by
-/// design).</summary>
-public sealed record UnitPiece(string Id, CellRect Rect, BoxRef Box, string Role = PieceRoles.Piece, string? Part = null);
+/// <summary>A composed unit piece: its rect, the box it fills, its role and its part in the compound.</summary>
+public sealed record UnitPiece(string Id, ColumnRect Rect, BoxRef Box, string Role = PieceRoles.Piece, string? Part = null);
 
 /// <summary>A point inside a piece: the <see cref="Piece"/> by id, and the point's offset from the piece's
 /// minimum corner, in cells. A spawn or a wool stands at one.</summary>
@@ -41,21 +36,21 @@ public static class UnitPieces
         var pieces = new List<UnitPiece>(compound.Pieces.Count);
         var number = 1;
         foreach (var (rect, part) in compound.Pieces.Where(piece => piece.Part != CompoundParts.Room))
-            pieces.Add(new UnitPiece($"{idPrefix}-t{number++}", new(x + rect.X, z + rect.Z, rect.Width, rect.Height),
+            pieces.Add(new UnitPiece($"{idPrefix}-t{number++}", ColumnRect.FromSize(x + rect.MinX, z + rect.MinZ, rect.Width, rect.Depth),
                 box, RoleOf(box.Kind, part), part));
         if (compound.Room is not { } room) return (pieces, null);
 
         var roomRect = room.Rect;
-        pieces.Add(new UnitPiece(roomId, new(x + roomRect.X, z + roomRect.Z, roomRect.Width, roomRect.Height),
+        pieces.Add(new UnitPiece(roomId, ColumnRect.FromSize(x + roomRect.MinX, z + roomRect.MinZ, roomRect.Width, roomRect.Depth),
             box, RoleOf(box.Kind, CompoundParts.Room), CompoundParts.Room));
         var marker = compound.Marker ?? throw new ArgumentException("a compound that ends in a room carries its marker.");
-        return (pieces, new Marker(roomId, marker.X - roomRect.X, marker.Z - roomRect.Z));
+        return (pieces, new Marker(roomId, marker.X - roomRect.MinX, marker.Z - roomRect.MinZ));
     }
 
     /// <summary>The <paramref name="compound"/> filling <paramref name="box"/>, laid at the box's corner: its pieces
     /// named after the box and labelled with it, the room named <c>{box id}-room</c>.</summary>
     public static (List<UnitPiece> Pieces, Marker? Marker) Lay(Compound compound, Box box) =>
-        Lay(compound, box.Rect.X, box.Rect.Z, box.Id, $"{box.Id}-room", box.Ref);
+        Lay(compound, box.Rect.MinX, box.Rect.MinZ, box.Id, $"{box.Id}-room", box.Ref);
 
     /// <summary>One <paramref name="compound"/> as a standalone <c>symmetry:none</c> board, laid at the origin —
     /// the form the classifier and the shape pages read. A compound with a room carries its wool marker.</summary>

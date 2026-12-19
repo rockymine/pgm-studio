@@ -9,7 +9,7 @@ namespace PgmStudio.Pgm.Tests.Compose;
 /// neighbour's lane width). Docking an un-offered edge is a directed error.</summary>
 public class TeamUnitFillerTests
 {
-    private static readonly Box HubBox = new("hub", BoxKind.Hub, new(0, 0, 6, 6), 36);
+    private static readonly Box HubBox = new("hub", BoxKind.Hub, ColumnRect.FromSize(0, 0, 6, 6), 36);
 
     private static Compound Hub() =>
         HubBoxEmitter.Fill(HubBox, CompoundForm.I, laneWidth: 2)!;
@@ -17,7 +17,7 @@ public class TeamUnitFillerTests
     /// <summary>A hub joint granting <paramref name="width"/> over the dock <c>[start, start+len)</c> on
     /// <paramref name="edge"/> — the allocator's per-dock grant.</summary>
     private static BoxJoint Joint(Side edge, int width, int start = 0, int len = 6, string nb = "nb") =>
-        new("hub", nb, new EdgeInterval(edge, start, len), width);
+        new("hub", nb, new EdgeSpan(edge, new Span(start, start + len)), width);
 
     [Test]
     public async Task A_neighbour_consumes_the_width_its_own_joint_was_granted()
@@ -45,10 +45,10 @@ public class TeamUnitFillerTests
     {
         // a derived (not allocated) partition carries no offer — the dock reads the capacity of the run it
         // lands on: the U's South edge is two 2-cell leg tips, its North one full 6-cell run
-        var hub = HubBoxEmitter.Fill(new Box("hub", BoxKind.Hub, new(0, 0, 6, 6), 36),
+        var hub = HubBoxEmitter.Fill(new Box("hub", BoxKind.Hub, ColumnRect.FromSize(0, 0, 6, 6), 36),
             CompoundForm.U, laneWidth: 2)!;
-        var onTip = new BoxJoint("hub", "nb", new EdgeInterval(Side.South, 4, 2), null);
-        var onSpine = new BoxJoint("hub", "nb", new EdgeInterval(Side.North, 0, 6), null);
+        var onTip = new BoxJoint("hub", "nb", new EdgeSpan(Side.South, new Span(4, 6)), null);
+        var onSpine = new BoxJoint("hub", "nb", new EdgeSpan(Side.North, new Span(0, 6)), null);
 
         await Assert.That(TeamUnitFiller.GrantedLaneWidth(HubBox, hub, onTip, Side.South)).IsEqualTo(CompoundEdges.LaneWidthOn(2));
         await Assert.That(TeamUnitFiller.GrantedLaneWidth(HubBox, hub, onSpine, Side.North)).IsEqualTo(CompoundEdges.LaneWidthOn(6));
@@ -58,8 +58,8 @@ public class TeamUnitFillerTests
     public async Task Consuming_an_edge_the_hub_did_not_offer_is_a_directed_error()
     {
         // a hub that offers only its North edge — an ungranted dock on the South has nothing to consume
-        var hub = new Compound([new Piece(new(0, 0, 6, 1), CompoundParts.Bar)], []);
-        var ungranted = new BoxJoint("hub", "nb", new EdgeInterval(Side.South, 0, 6), null);
+        var hub = new Compound([new Piece(ColumnRect.FromSize(0, 0, 6, 1), CompoundParts.Bar)], []);
+        var ungranted = new BoxJoint("hub", "nb", new EdgeSpan(Side.South, new Span(0, 6)), null);
         await Assert.That(() => TeamUnitFiller.GrantedLaneWidth(HubBox, hub, ungranted, Side.South)).Throws<ComposeException>();
     }
 
@@ -68,7 +68,7 @@ public class TeamUnitFillerTests
     {
         var hub = Hub();
         // the spawn box sits below the hub, docking the hub's South edge with its North mouth, granted w4
-        var spawnBox = new Box("spawn-a", BoxKind.Spawn, new(0, 6, 4, 10), 40);
+        var spawnBox = new Box("spawn-a", BoxKind.Spawn, ColumnRect.FromSize(0, 6, 4, 10), 40);
         var laneWidth = TeamUnitFiller.GrantedLaneWidth(HubBox, hub, Joint(Side.South, 4), Side.South);
         var spawn = SpawnBoxEmitter.Fill(spawnBox, Side.North, CompoundForm.I, laneWidth, flip: false);
 
@@ -84,7 +84,7 @@ public class TeamUnitFillerTests
         // wool production is w2-only, so the wool's joint grants w2
         var family = FillMenu.FamiliesFor(2, 2)[0];
         // docks the hub's East (vertical) edge with its West mouth: the lane runs rightward into the box width
-        var woolBox = new Box("wool-a", BoxKind.Wool, new(8, 0, 12, 6), 40);
+        var woolBox = new Box("wool-a", BoxKind.Wool, ColumnRect.FromSize(8, 0, 12, 6), 40);
         var laneWidth = TeamUnitFiller.GrantedLaneWidth(HubBox, hub, Joint(Side.East, 2), Side.East);
         await Assert.That(BoxFiller.Fill(woolBox, Side.West, laneWidth, family, out _)).IsNotNull();
     }
@@ -96,13 +96,13 @@ public class TeamUnitFillerTests
         // the right (docking the hub's w2 East) — the hub's width plan riding on the joint offers
         var partition = new BoxLayout(
             [
-                new Box("hub", BoxKind.Hub, new(0, 0, 6, 6), 36),
-                new Box("spawn", BoxKind.Spawn, new(0, 6, 6, 12), 72),
-                new Box("wool-a", BoxKind.Wool, new(8, 0, 14, 6), 84),
+                new Box("hub", BoxKind.Hub, ColumnRect.FromSize(0, 0, 6, 6), 36),
+                new Box("spawn", BoxKind.Spawn, ColumnRect.FromSize(0, 6, 6, 12), 72),
+                new Box("wool-a", BoxKind.Wool, ColumnRect.FromSize(8, 0, 14, 6), 84),
             ],
             [
-                new BoxJoint("hub", "spawn", new EdgeInterval(Side.South, 0, 6), 4),
-                new BoxJoint("hub", "wool-a", new EdgeInterval(Side.East, 0, 6), 2),
+                new BoxJoint("hub", "spawn", new EdgeSpan(Side.South, new Span(0, 6)), 4),
+                new BoxJoint("hub", "wool-a", new EdgeSpan(Side.East, new Span(0, 6)), 2),
             ]);
 
         var filled = TeamUnitFiller.Fill(partition, new ComposeRng(1))!;
@@ -122,7 +122,7 @@ public class TeamUnitFillerTests
     public async Task A_partition_with_no_spawn_is_a_directed_null()
     {
         var partition = new BoxLayout(
-            [new Box("hub", BoxKind.Hub, new(0, 0, 6, 6), 36)], []);
+            [new Box("hub", BoxKind.Hub, ColumnRect.FromSize(0, 0, 6, 6), 36)], []);
         await Assert.That(TeamUnitFiller.Fill(partition, new ComposeRng(1))).IsNull();
     }
 
@@ -132,13 +132,13 @@ public class TeamUnitFillerTests
         // hub with a spawn behind (South) and a frontline in front (North), docking the hub's w4 front edge
         var partition = new BoxLayout(
             [
-                new Box("hub", BoxKind.Hub, new(0, 10, 6, 6), 36),
-                new Box("spawn", BoxKind.Spawn, new(0, 16, 6, 12), 72),
-                new Box("frontline", BoxKind.Frontline, new(0, 0, 12, 10), 120),
+                new Box("hub", BoxKind.Hub, ColumnRect.FromSize(0, 10, 6, 6), 36),
+                new Box("spawn", BoxKind.Spawn, ColumnRect.FromSize(0, 16, 6, 12), 72),
+                new Box("frontline", BoxKind.Frontline, ColumnRect.FromSize(0, 0, 12, 10), 120),
             ],
             [
-                new BoxJoint("hub", "spawn", new EdgeInterval(Side.South, 0, 6), 4),
-                new BoxJoint("hub", "frontline", new EdgeInterval(Side.North, 0, 6), 4),
+                new BoxJoint("hub", "spawn", new EdgeSpan(Side.South, new Span(0, 6)), 4),
+                new BoxJoint("hub", "frontline", new EdgeSpan(Side.North, new Span(0, 6)), 4),
             ]);
 
         var filled = TeamUnitFiller.Fill(partition, new ComposeRng(3))!;
@@ -149,7 +149,7 @@ public class TeamUnitFillerTests
         await Assert.That(filled.Wools.Count).IsEqualTo(0);
         // it docks the hub's North edge, so its spine lies along its South edge against the hub and its tips reach
         // the opposite North edge — toward the axis, away from the hub
-        await Assert.That(front.Any(p => p.Rect.Z + p.Rect.Height == 10)).IsTrue();
-        await Assert.That(front.Any(p => p.Rect.Z == 0)).IsTrue();
+        await Assert.That(front.Any(p => p.Rect.MinZ + p.Rect.Depth == 10)).IsTrue();
+        await Assert.That(front.Any(p => p.Rect.MinZ == 0)).IsTrue();
     }
 }

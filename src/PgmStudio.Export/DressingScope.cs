@@ -47,11 +47,11 @@ public static class DressingScope
         return new StackedWater(water, TerrainThemeScope.BedsOf(layout), Math.Max(0, floor));
     }
 
-    /// <summary>The map's symmetry, as the dressing pass reads it — the frame every prop is fanned through.</summary>
-    public static DressingSymmetry SymmetryOf(string layoutJson)
+    /// <summary>The map's symmetry, as the dressing pass reads it: the fold every prop is turned through.</summary>
+    public static Fold SymmetryOf(string layoutJson)
     {
         var setup = SketchLayout.Parse(layoutJson)?.Setup;
-        return new DressingSymmetry(setup?.MirrorMode, setup?.Center?.Cx ?? 0, setup?.Center?.Cz ?? 0);
+        return new Fold(setup?.MirrorMode, setup?.Center?.Cx ?? 0, setup?.Center?.Cz ?? 0);
     }
 
     /// <summary>What the dressing leaves bare and why, read from the intent's play pieces and the build record.</summary>
@@ -351,7 +351,7 @@ public static class DressingScope
     // since its floor covers every column beneath it. Deliberately the wall rectangle alone rather than
     // <see cref="HouseStamper.StampedExtent"/>: OB19 asks whether a building stands too close to a goal, which
     // is a question about the room someone drew, not about how far its eaves happen to overhang it.
-    private static IEnumerable<(int X, int Z)> ClearanceFootprint(PlacedProp prop, DressingSymmetry symmetry, int image)
+    private static IEnumerable<(int X, int Z)> ClearanceFootprint(PlacedProp prop, Fold symmetry, int image)
     {
         switch (prop)
         {

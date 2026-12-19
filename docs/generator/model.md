@@ -514,7 +514,7 @@ fill should not have to know which kind refused it.
 
 **Everything is emitted in one canonical orientation and turned afterwards.** A compound ending in a room is built
 mouth-up and one without a room spine-up, always, so the per-form geometry is written once rather than four
-times. Placing it on the edge a box actually docks is a separate transform — one `BoxTurn`, which a
+times. Placing it on the edge a box actually docks is a separate transform — one `Turn`, which a
 `Compound` takes through `Turned` — where the top edge is the identity,
 the bottom a vertical mirror, and left or right a quarter turn that transposes the box. The piece
 rectangles, the marker, and the mouths of every published vacancy all
@@ -1622,7 +1622,6 @@ Where each concept lives (paths under `src/PgmStudio.Pgm/` unless noted):
 | `DockingGate` | `Compose/Boxes/DockingGate.cs` | the compose-side docking gate: `PartDockRole` (room→never-dock, entry→docking, rest→internal) + the verdict over the `BoxEdgeInterface` parts. A dock is legal iff it lands on an entry and seals no wool — no per-form imperative code, shape-relative. Every form now docks through a **single mouth**, so the verdict reads only the edge's parts, never a form name. Not an `ILayoutTerm`. |
 | `BoxLayout` | `Compose/Boxes/BoxLayout.cs` | one team's boxes and joints: typed `Box`es + `BoxJoint`s, with hard invariants (`Valid`) and `Of` the derive-side mirror reading the layout a team unit implies (`SharedEdge` finds the abutment intervals). The typed target the partition-first allocator (G63) emits; boxes may overlap, joints assert only real abutments. |
 | `MidCarver` | `Compose/MidCarver.cs` | the mid: the crossing's half-gap, the flush hull-exact build band, and the row of shared stones standing astride the axis inside it. |
-| `ComposeGeometry` | `Compose/ComposeGeometry.cs` | fanning + the collinear-chain measurement. |
 | `ComposedBoard` | `Compose/ComposedBoard.cs` | the composer's working board, in memory only: pieces, the mid band, the spawn and wool markers, the walls. Its role word set, `PieceRoles`, is `PgmStudio.Vocabulary`'s. |
 | `ContactGraph` | `Compose/ContactGraph.cs` | the composed board's connectivity (rect layer): `ContactKind`, `Contact`, `BuildRegion`, `GapLink`, `InterfaceSegment`, `FrontlineEdge`, islands. |
 | `BoardVoids` · `PieceDoors` | `Compose/BoardVoids.cs`, `Compose/PieceDoors.cs` | the compile's buffer over every enclosed void, and the walls a spawn or wool room opens through. |

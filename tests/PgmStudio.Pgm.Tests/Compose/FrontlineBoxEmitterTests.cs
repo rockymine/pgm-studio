@@ -8,10 +8,10 @@ namespace PgmStudio.Pgm.Tests.Compose;
 /// hub on the top edge and the arm tips are the face on the bottom edge, toward the axis.</summary>
 public class FrontlineBoxEmitterTests
 {
-    private static Box Box(string id = "front") => new(id, BoxKind.Frontline, new(0, 0, 8, 6), 48);
+    private static Box Box(string id = "front") => new(id, BoxKind.Frontline, ColumnRect.FromSize(0, 0, 8, 6), 48);
 
     // the runs a compound presents on one edge of the 8×6 test box — the tips on the face, the spine on the top
-    private static IReadOnlyList<EdgeInterval> Runs(Compound f, Side edge, int w = 8, int h = 6) =>
+    private static IReadOnlyList<EdgeSpan> Runs(Compound f, Side edge, int w = 8, int h = 6) =>
         BoxInterfaces.Runs(BoxInterfaces.Of(f, w, h).Single(e => e.Edge == edge).Intervals);
 
     [Test]
@@ -23,14 +23,14 @@ public class FrontlineBoxEmitterTests
         await Assert.That(f.Room).IsNull();
         // the whole far edge is the wide face — one run
         await Assert.That(Runs(f, Side.South).Count).IsEqualTo(1);
-        await Assert.That(Runs(f, Side.South)[0].Length).IsEqualTo(8);
+        await Assert.That(Runs(f, Side.South)[0].Span.Length).IsEqualTo(8);
     }
 
     [Test]
     public async Task The_spine_lies_along_the_top_and_the_tips_along_the_face()
     {
         var f = FrontlineBoxEmitter.Fill(Box(), CompoundForm.U, laneWidth: 2)!;
-        await Assert.That(Runs(f, Side.North).Single().Length).IsEqualTo(8);
+        await Assert.That(Runs(f, Side.North).Single().Span.Length).IsEqualTo(8);
         await Assert.That(Runs(f, Side.South).Count).IsEqualTo(2);
     }
 
@@ -44,15 +44,15 @@ public class FrontlineBoxEmitterTests
         await Assert.That(f.Pieces.Count).IsEqualTo(2);                        // spine + the one fat leg
         var tips = Runs(f, Side.South);
         await Assert.That(tips.Count).IsEqualTo(1);
-        await Assert.That(tips[0].Length).IsEqualTo(6);  // the leg tip: spine 8 − laneWidth 2
-        await Assert.That(tips[0].Start).IsEqualTo(0);        // anchored at the spine's start
+        await Assert.That(tips[0].Span.Length).IsEqualTo(6);  // the leg tip: spine 8 − laneWidth 2
+        await Assert.That(tips[0].Span.Min).IsEqualTo(0);        // anchored at the spine's start
     }
 
     [Test]
     public async Task Single_nulls_when_the_leg_cannot_be_strictly_wider_than_the_notch()
     {
         // the thin-leg L (leg ≤ notch) has the same too-thin band as the banned T and directed-nulls
-        var box = new Box("frontline", BoxKind.Frontline, new(0, 0, 4, 4), 16);
+        var box = new Box("frontline", BoxKind.Frontline, ColumnRect.FromSize(0, 0, 4, 4), 16);
         await Assert.That(FrontlineBoxEmitter.Fill(
             box, CompoundForm.L, laneWidth: 2)).IsNull();
     }
@@ -61,14 +61,14 @@ public class FrontlineBoxEmitterTests
     public async Task A_sampled_arm_layout_overrides_the_canonical_legs()
     {
         // an F on a 10-wide front: legs 2 and 3 with a 2-bay and a 3-wide end recess (ttvvtttxxx)
-        var box = new Box("frontline", BoxKind.Frontline, new(0, 0, 10, 6), 60);
+        var box = new Box("frontline", BoxKind.Frontline, ColumnRect.FromSize(0, 0, 10, 6), 60);
         var f = FrontlineBoxEmitter.Fill(box, CompoundForm.U, laneWidth: 2,
             armLayout: [(0, 2), (4, 3)])!;
 
         await Assert.That(f.Pieces.Count).IsEqualTo(3);                        // spine + two uneven legs
         var tips = Runs(f, Side.South, 10, 6);
         await Assert.That(tips.Count).IsEqualTo(2);
-        await Assert.That(tips.Select(o => o.Length).OrderBy(x => x).SequenceEqual([2, 3])).IsTrue();
+        await Assert.That(tips.Select(o => o.Span.Length).OrderBy(x => x).SequenceEqual([2, 3])).IsTrue();
     }
 
     [Test]
@@ -101,7 +101,7 @@ public class FrontlineBoxEmitterTests
     [Test]
     public async Task Too_small_a_box_is_a_directed_null()
     {
-        await Assert.That(FrontlineBoxEmitter.Fill(new Box("f", BoxKind.Frontline, new(0, 0, 3, 3), 9),
+        await Assert.That(FrontlineBoxEmitter.Fill(new Box("f", BoxKind.Frontline, ColumnRect.FromSize(0, 0, 3, 3), 9),
             CompoundForm.U, laneWidth: 2)).IsNull();
     }
 

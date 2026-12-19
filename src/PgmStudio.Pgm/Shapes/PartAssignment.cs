@@ -23,7 +23,7 @@ public static class PartAssignment
     /// <paramref name="family"/>, with <paramref name="roomId"/> naming the room. Returns id → part,
     /// with the room at <see cref="CompoundParts.Room"/>.</summary>
     public static IReadOnlyDictionary<string, string> AssignParts(
-        CompoundForm family, IReadOnlyList<(string Id, CellRect Rect)> pieces, string roomId)
+        CompoundForm family, IReadOnlyList<(string Id, ColumnRect Rect)> pieces, string roomId)
     {
         var parts = new Dictionary<string, string> { [roomId] = CompoundParts.Room };
         var room = pieces.First(p => p.Id == roomId);
@@ -74,11 +74,11 @@ public static class PartAssignment
     // I/L/Z/scythe are simple piece paths with the room at one leaf; walk from the room to the far leaf and
     // zip the visited pieces onto the family template read back-to-front (template ends at the room).
     private static void AssignChain(
-        CompoundForm family, (string Id, CellRect Rect) room, List<(string Id, CellRect Rect)> terrain,
+        CompoundForm family, (string Id, ColumnRect Rect) room, List<(string Id, ColumnRect Rect)> terrain,
         Dictionary<string, string> parts)
     {
         var template = CompoundParts.Template(family);            // [entry, …, room]
-        var order = new List<(string Id, CellRect Rect)>();
+        var order = new List<(string Id, ColumnRect Rect)>();
         var visited = new HashSet<string> { room.Id };
         var cur = room;
         while (order.Count < terrain.Count)
@@ -100,18 +100,18 @@ public static class PartAssignment
     // other terrain piece is a hub attachment (an entry). All of it is read off the hole edges and adjacency,
     // so it is orientation-free and survives the attachment/room-at-end/extend/flip manipulations.
     private static void AssignDonut(
-        (string Id, CellRect Rect) room, List<(string Id, CellRect Rect)> terrain, Dictionary<string, string> parts)
+        (string Id, ColumnRect Rect) room, List<(string Id, ColumnRect Rect)> terrain, Dictionary<string, string> parts)
     {
         var mask = new HashSet<(int, int)>();
-        foreach (var p in terrain.Append(room)) foreach (var c in p.Rect.Cells()) mask.Add(c);
+        foreach (var p in terrain.Append(room)) foreach (var c in Columns.Of(p.Rect)) mask.Add(c);
         var masked = Columns.Of(mask);
         var hole = masked.Filled().Except(masked);
         var hb = hole.Bounds;
         int hx0 = hb.MinX, hz0 = hb.MinZ, hx1 = hb.MaxX - 1, hz1 = hb.MaxZ - 1;   // inclusive far corners
 
-        bool Borders(CellRect r)
+        bool Borders(ColumnRect r)
         {
-            foreach (var (x, z) in r.Cells())
+            foreach (var (x, z) in Columns.Of(r))
                 if (hole.Contains((x - 1, z)) || hole.Contains((x + 1, z)) ||
                     hole.Contains((x, z - 1)) || hole.Contains((x, z + 1))) return true;
             return false;
@@ -120,9 +120,9 @@ public static class PartAssignment
         var ringIds = ring.Select(t => t.Id).ToHashSet();
 
         // which hole edge a ring piece borders (its inner face) — top = above the hole, etc.
-        string Side(CellRect r)
+        string Side(ColumnRect r)
         {
-            var cells = r.Cells().ToHashSet();
+            var cells = Columns.Of(r).ToHashSet();
             bool Row(int z) { for (var x = hx0; x <= hx1; x++) if (cells.Contains((x, z))) return true; return false; }
             bool Col(int x) { for (var z = hz0; z <= hz1; z++) if (cells.Contains((x, z))) return true; return false; }
             if (Row(hz0 - 1)) return "top";
@@ -130,21 +130,21 @@ public static class PartAssignment
             return Col(hx0 - 1) ? "left" : "right";
         }
         var sideOf = ring.ToDictionary(t => t.Id, t => Side(t.Rect));
-        (string Id, CellRect Rect) Opposite((string Id, CellRect Rect) r)
+        (string Id, ColumnRect Rect) Opposite((string Id, ColumnRect Rect) r)
         {
             var opp = sideOf[r.Id] switch { "top" => "bottom", "bottom" => "top", "left" => "right", _ => "left" };
             return ring.First(t => t.Id != r.Id && sideOf[t.Id] == opp);
         }
         // a ring piece with an external neighbour (a hub attachment, or a wool-extend run) is a bar; the
         // entry-bar is the one an attachment docks, so it is the reliable anchor when the room is ambiguous.
-        bool HasAttachment((string Id, CellRect Rect) rp) =>
+        bool HasAttachment((string Id, ColumnRect Rect) rp) =>
             terrain.Any(t => t.Id != rp.Id && t.Id != room.Id && !ringIds.Contains(t.Id) && EdgeAdjacent(t.Rect, rp.Rect));
 
         // room-bar: the ring piece the room reaches — directly, or through a wool-extend run kept as its own
         // part. When the room caps a ring corner it touches a bar and a leg both; pick the bar, identified as
         // the one whose opposite ring piece carries the hub attachment (the entry-bar).
         var roomNbrs = terrain.Where(t => t.Id != room.Id && EdgeAdjacent(t.Rect, room.Rect)).ToList();
-        (string Id, CellRect Rect) roomBar;
+        (string Id, ColumnRect Rect) roomBar;
         var run = roomNbrs.FirstOrDefault(t => !ringIds.Contains(t.Id));
         if (run.Id is not null)
         {
@@ -171,5 +171,5 @@ public static class PartAssignment
 
     // Two cell rects abut along an edge. A bare corner does not count, so the solid corners inside a ring never
     // read as a walkable adjacency.
-    private static bool EdgeAdjacent(CellRect a, CellRect b) => ShapeRelation.Of(a, b).SharesEdge;
+    private static bool EdgeAdjacent(ColumnRect a, ColumnRect b) => ShapeRelation.Of(a, b).SharesEdge;
 }

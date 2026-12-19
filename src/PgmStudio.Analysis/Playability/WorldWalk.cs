@@ -80,7 +80,7 @@ public static class WorldWalk
         var bridgeable = new HashSet<WalkPlace>(
             open.Where(floor.ContainsKey).Select(cell => new WalkPlace(cell.X, cell.Z, floor[cell])));
 
-        return new WalkGround(ground, bridgeable, new CellRect(edit.MinX, edit.MinZ, edit.Width, edit.Height),
+        return new WalkGround(ground, bridgeable, ColumnRect.FromSize(edit.MinX, edit.MinZ, edit.Width, edit.Height),
             1, null, clear, WalkGround.ByCell(segments?.Lifts)) { Jumps = true, Solid = segments?.Spans() };
     }
 
@@ -150,7 +150,7 @@ public static class WorldWalk
     public static WalkGround For(WalkGround shared, Dict? data, string? team)
     {
         var over = shared.Bounds;
-        if (data is null || team is null || over.Width <= 0 || over.Height <= 0) return shared;
+        if (data is null || team is null || over.Width <= 0 || over.Depth <= 0) return shared;
         return EntryDenials.For(data, team, over) is { } barred ? Without(shared, barred.Bars) : shared;
     }
 
@@ -218,7 +218,7 @@ public static class WorldWalk
 
         var all = new HashSet<(int X, int Z)>(floor.Keys);
         all.UnionWith(open);
-        var bounds = all.Count == 0 ? new CellRect(0, 0, 0, 0) : Cells.BoundingBox(all);
+        var bounds = all.Count == 0 ? ColumnRect.FromSize(0, 0, 0, 0) : (ColumnRect)Cells.BoundingBox(all);
         return new WalkGround(ground, bridgeable, bounds, 1, water, clear, solid.Lifts)
             { Jumps = true, Solid = solid.Solid };
     }

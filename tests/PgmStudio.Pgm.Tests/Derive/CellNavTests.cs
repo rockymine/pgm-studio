@@ -8,10 +8,10 @@ namespace PgmStudio.Pgm.Tests.Derive;
 /// where the enclosed voids are, where the markers sit, and which ground a team is barred from.</summary>
 public sealed class CellNavTests
 {
-    internal sealed record Owner(string Id, CellRect Rect, string Role = PieceRoles.Piece);
+    internal sealed record Owner(string Id, ColumnRect Rect, string Role = PieceRoles.Piece);
 
     // The ground of owners at cell 5, each at image 0 and, when turned, its rot_180 copy at image 1.
-    internal static BoardGround Ground(bool turned, IEnumerable<Owner> owners, IEnumerable<CellRect>? build = null)
+    internal static BoardGround Ground(bool turned, IEnumerable<Owner> owners, IEnumerable<ColumnRect>? build = null)
     {
         var filled = new Dictionary<(int, int), (string Owner, int K)>();
         var unit = new HashSet<(int, int)>();
@@ -19,8 +19,8 @@ public sealed class CellNavTests
         {
             foreach (var cell in Cells(owner.Rect)) { filled[cell] = (owner.Id, 0); unit.Add(cell); }
             if (!turned) continue;
-            var image = new CellRect(-owner.Rect.X - owner.Rect.Width, -owner.Rect.Z - owner.Rect.Height,
-                owner.Rect.Width, owner.Rect.Height);
+            var image = ColumnRect.FromSize(-owner.Rect.MinX - owner.Rect.Width, -owner.Rect.MinZ - owner.Rect.Depth,
+                owner.Rect.Width, owner.Rect.Depth);
             foreach (var cell in Cells(image)) filled[cell] = (owner.Id, 1);
         }
         var list = owners.ToList();
@@ -29,18 +29,18 @@ public sealed class CellNavTests
             list.Where(owner => owner.Role == PieceRoles.WoolRoom).Select(owner => owner.Id).ToHashSet(), [], unit);
     }
 
-    private static IEnumerable<(int, int)> Cells(CellRect rect)
+    private static IEnumerable<(int, int)> Cells(ColumnRect rect)
     {
-        for (var x = rect.X; x < rect.X + rect.Width; x++)
-            for (var z = rect.Z; z < rect.Z + rect.Height; z++)
+        for (var x = rect.MinX; x < rect.MinX + rect.Width; x++)
+            for (var z = rect.MinZ; z < rect.MinZ + rect.Depth; z++)
                 yield return (x, z);
     }
 
     // A ring of four owners about a 2×2 hole, turned by rot_180.
     private static readonly Owner[] RingOwners =
     [
-        new("north", new CellRect(-2, -4, 4, 1)), new("south", new CellRect(-2, -1, 4, 1)),
-        new("west", new CellRect(-2, -3, 1, 2)), new("east", new CellRect(1, -3, 1, 2)),
+        new("north", ColumnRect.FromSize(-2, -4, 4, 1)), new("south", ColumnRect.FromSize(-2, -1, 4, 1)),
+        new("west", ColumnRect.FromSize(-2, -3, 1, 2)), new("east", ColumnRect.FromSize(1, -3, 1, 2)),
     ];
 
     private static CellNav Ring(IEnumerable<CellPoi>? pois = null) => CellNav.Of(Ground(true, RingOwners), pois ?? []);
@@ -72,8 +72,8 @@ public sealed class CellNavTests
     {
         // Two islands with a three-cell gap and a build zone spanning it.
         var nav = CellNav.Of(Ground(false,
-            [new("left", new CellRect(-4, 0, 2, 1)), new("right", new CellRect(1, 0, 2, 1))],
-            [new CellRect(-2, 0, 3, 1)]), []);
+            [new("left", ColumnRect.FromSize(-4, 0, 2, 1)), new("right", ColumnRect.FromSize(1, 0, 2, 1))],
+            [ColumnRect.FromSize(-2, 0, 3, 1)]), []);
         await Assert.That(nav.Ground.Count).IsEqualTo(4);
         await Assert.That(nav.Bridge.Count).IsEqualTo(3);
         await Assert.That(Columns.Of(nav.Navigable).Components().Count).IsEqualTo(1);
@@ -124,9 +124,9 @@ public sealed class CellNavTests
     // rot_180 gives the mirror of. Everything is one row, so a barred room is a wall across the only way.
     private static CellNav Lane() => CellNav.Of(Ground(true,
     [
-        new("home", new CellRect(-6, -1, 2, 1), PieceRoles.Spawn),
-        new("road", new CellRect(-4, -1, 6, 1)),
-        new("vault", new CellRect(-8, -1, 2, 1), PieceRoles.WoolRoom),
+        new("home", ColumnRect.FromSize(-6, -1, 2, 1), PieceRoles.Spawn),
+        new("road", ColumnRect.FromSize(-4, -1, 6, 1)),
+        new("vault", ColumnRect.FromSize(-8, -1, 2, 1), PieceRoles.WoolRoom),
     ]), []);
 
     /// <summary><b>A team is barred from the enemy's spawn and from the room it defends</b>, which are the two

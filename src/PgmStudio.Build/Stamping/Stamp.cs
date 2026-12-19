@@ -34,7 +34,7 @@ public sealed record StampPart(string Name, IReadOnlyList<LaidBlock> Blocks, IRe
 /// <param name="Z">Where its origin lands, z.</param>
 /// <param name="Turn">How it is turned about its origin.</param>
 /// <param name="Thing">The thing its parts are claimed for, null for the outer one.</param>
-public sealed record StampInStamp(string Name, Stamp Inner, int X, int Y, int Z, BoxTurn Turn = BoxTurn.None, StampId? Thing = null)
+public sealed record StampInStamp(string Name, Stamp Inner, int X, int Y, int Z, Turn Turn = Turn.None, StampId? Thing = null)
     : StampPiece(Name);
 
 /// <summary>What a recipe builds: a thing's pieces in its own frame, x east, z south, origin on its footprint centre.</summary>
@@ -90,7 +90,7 @@ public sealed record Stamp(IReadOnlyList<StampPiece> Parts)
         (int X, int Y, int Z, int Data) At(int x, int y, int z, int id, int data)
         {
             var (dx, dz) = nested.Turn.Direction(x, z);
-            var turned = nested.Turn == BoxTurn.None ? data
+            var turned = nested.Turn == Turn.None ? data
                 : BlockGeometry.Turned(id, data, (ax, az) => nested.Turn.Direction(ax, az));
             return (nested.X + dx, nested.Y + y, nested.Z + dz, turned);
         }
@@ -171,7 +171,7 @@ public sealed class HeightJson : JsonConverter<Height>
 /// <param name="Z">The same column's z.</param>
 /// <param name="Height">How high it stands.</param>
 /// <param name="Turn">How its frame is turned about the origin.</param>
-public sealed record Placement(StampId? Thing, int X, int Z, Height Height, BoxTurn Turn = BoxTurn.None);
+public sealed record Placement(StampId? Thing, int X, int Z, Height Height, Turn Turn = Turn.None);
 
 /// <summary>Lays a stamp into a world at its placement and claims it in the build record.</summary>
 public static class Placer
@@ -218,7 +218,7 @@ public static class Placer
     {
         var (dx, dz) = placement.Turn.Direction(block.X, block.Z);
         var (x, z) = (placement.X + dx, placement.Z + dz);
-        var data = placement.Turn == BoxTurn.None ? block.Data
+        var data = placement.Turn == Turn.None ? block.Data
             : BlockGeometry.Turned(block.Id, block.Data, (ax, az) => placement.Turn.Direction(ax, az));
         return new LaidBlock(x, floor((x, z)) + block.Y, z, block.Id, data);
     }

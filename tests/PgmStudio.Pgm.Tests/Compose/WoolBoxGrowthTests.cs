@@ -37,8 +37,8 @@ public sealed class WoolBoxGrowthTests
         var filled = new HashSet<(int, int)>();
         var roomCells = new HashSet<(int, int)>();
         foreach (var p in boxPieces)
-            for (var x = p.Rect.X; x < p.Rect.X + p.Rect.Width; x++)
-                for (var z = p.Rect.Z; z < p.Rect.Z + p.Rect.Height; z++)
+            for (var x = p.Rect.MinX; x < p.Rect.MinX + p.Rect.Width; x++)
+                for (var z = p.Rect.MinZ; z < p.Rect.MinZ + p.Rect.Depth; z++)
                 {
                     filled.Add((x, z));
                     if (p.Id == roomId) roomCells.Add((x, z));
@@ -158,10 +158,10 @@ public sealed class WoolBoxGrowthTests
             {
                 if (TryFill(players, seed) is not { } unit) continue;
                 var hubX = unit.Pieces
-                    .Where(p => p.Id == "hub" || p.Id.StartsWith("hub-")).Min(p => p.Rect.X);
+                    .Where(p => p.Id == "hub" || p.Id.StartsWith("hub-")).Min(p => p.Rect.MinX);
                 var spawnPieces = unit.Pieces.Where(p => p.Box.Kind == BoxKind.Spawn).Select(p => p.Rect).ToList();
                 if (spawnPieces.Count == 0) continue;
-                seats.Add(spawnPieces.Min(r => r.X) - hubX);
+                seats.Add(spawnPieces.Min(r => r.MinX) - hubX);
             }
             await Assert.That(seats.Count >= 2).IsTrue();
         }
@@ -184,14 +184,14 @@ public sealed class WoolBoxGrowthTests
         // here the caps: hole 3 (along) × 5 (deep), entry 5 wide, at laneWidth 2 / rd 2. Canonical frame: W = laneWidth
         // (attachment) + span (2·laneWidth + holeDeep) + rd = 13; H = 2·laneWidth + holeAlong = 7 (also ≥ entry + laneWidth).
         const int laneWidth = 2;
-        var box = new Box("wool-a", BoxKind.Wool, new(0, 0, 13, 7), 91);
+        var box = new Box("wool-a", BoxKind.Wool, ColumnRect.FromSize(0, 0, 13, 7), 91);
         var filled = BoxFiller.Fill(box, Side.West, laneWidth, CompoundForm.Donut, out _, attachmentWidth: 5)!;
 
         var hole = filled.Vacancies.Single(v => v.Kind == "hole");
-        await Assert.That(hole.Rect.Width * hole.Rect.Height).IsEqualTo(15);         // the 3×5 hole (orientation aside)
-        await Assert.That(Math.Min(hole.Rect.Width, hole.Rect.Height)).IsEqualTo(3);
+        await Assert.That(hole.Rect.Width * hole.Rect.Depth).IsEqualTo(15);         // the 3×5 hole (orientation aside)
+        await Assert.That(Math.Min(hole.Rect.Width, hole.Rect.Depth)).IsEqualTo(3);
         var entry = filled.Pieces.Where(p => p.Part == CompoundParts.Entry).ToList();
         await Assert.That(entry.Count).IsEqualTo(1);
-        await Assert.That(Math.Max(entry[0].Rect.Width, entry[0].Rect.Height)).IsEqualTo(5);   // the widened hub entry
+        await Assert.That(Math.Max(entry[0].Rect.Width, entry[0].Rect.Depth)).IsEqualTo(5);   // the widened hub entry
     }
 }

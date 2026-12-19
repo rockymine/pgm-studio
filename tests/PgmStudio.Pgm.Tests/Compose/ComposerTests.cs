@@ -32,8 +32,8 @@ public sealed class ComposerTests
         var cells = new HashSet<(int, int)>();
         foreach (var piece in plan.Pieces.Where(p => !PieceRoles.Annotations.Contains(p.Role)
                                                   && !MidCarver.IsStone(p.Id)))
-            for (var x = piece.Rect.X; x < piece.Rect.X + piece.Rect.Width; x++)
-                for (var z = piece.Rect.Z; z < piece.Rect.Z + piece.Rect.Height; z++)
+            for (var x = piece.Rect.MinX; x < piece.Rect.MinX + piece.Rect.Width; x++)
+                for (var z = piece.Rect.MinZ; z < piece.Rect.MinZ + piece.Rect.Depth; z++)
                     cells.Add((x, z));
         return cells.Count;
     }
@@ -91,11 +91,11 @@ public sealed class ComposerTests
         {
             var plan = Composer.Compose(new ComposeRequest(players, seed: seed));
             foreach (var p in plan.Pieces.Where(p => !MidCarver.IsStone(p.Id)))
-                await Assert.That(p.Rect.Z > 0).IsTrue()
+                await Assert.That(p.Rect.MinZ > 0).IsTrue()
                     .Because($"piece {p.Id} crosses the axis @ {players}p seed {seed}");
             foreach (var stone in plan.Pieces.Where(p => MidCarver.IsStone(p.Id)))
             {
-                var (near, far) = (stone.Rect.Z, stone.Rect.Z + stone.Rect.Height);
+                var (near, far) = (stone.Rect.MinZ, stone.Rect.MinZ + stone.Rect.Depth);
                 await Assert.That(near == -far || near >= 0).IsTrue()
                     .Because($"{stone.Id} is astride the axis or clear of it @ {players}p seed {seed}");
             }
@@ -173,8 +173,8 @@ public sealed class ComposerTests
                 foreach (var p in stages.Plan.Pieces.Where(p => !PieceRoles.Annotations.Contains(p.Role)
                                                              && !MidCarver.IsStone(p.Id)))
                 {
-                    var ox = Math.Min(p.Rect.X + p.Rect.Width, bandRect.X + bandRect.Width) - Math.Max(p.Rect.X, bandRect.X);
-                    var oz = Math.Min(p.Rect.Z + p.Rect.Height, bandRect.Z + bandRect.Height) - Math.Max(p.Rect.Z, bandRect.Z);
+                    var ox = Math.Min(p.Rect.MinX + p.Rect.Width, bandRect.MinX + bandRect.Width) - Math.Max(p.Rect.MinX, bandRect.MinX);
+                    var oz = Math.Min(p.Rect.MinZ + p.Rect.Depth, bandRect.MinZ + bandRect.Depth) - Math.Max(p.Rect.MinZ, bandRect.MinZ);
                     await Assert.That(ox > 0 && oz > 0).IsFalse()
                         .Because($"band overlaps piece {p.Id} @ {players}p seed {seed}");
                 }
@@ -185,20 +185,20 @@ public sealed class ComposerTests
                 // also what keeps the band self-symmetric, so its fan image coincides with itself. A narrower
                 // band underfits a twin/U front and desyncs from that image.
                 var unitPieces = stages.Unit.Pieces;
-                var minZ = unitPieces.Min(p => p.Rect.Z);
-                var fronts = unitPieces.Where(p => p.Rect.Z == minZ).ToList();
-                var ownL = fronts.Min(p => p.Rect.X);
-                var ownR = fronts.Max(p => p.Rect.X + p.Rect.Width);
+                var minZ = unitPieces.Min(p => p.Rect.MinZ);
+                var fronts = unitPieces.Where(p => p.Rect.MinZ == minZ).ToList();
+                var ownL = fronts.Min(p => p.Rect.MinX);
+                var ownR = fronts.Max(p => p.Rect.MinX + p.Rect.Width);
                 var hullL = Math.Min(ownL, -ownR);          // rot_180 mirrors x about the axis
                 var hullR = Math.Max(ownR, -ownL);
-                var bandR = bandRect.X + bandRect.Width;
+                var bandR = bandRect.MinX + bandRect.Width;
                 // one band spans the hull; a split band spans one leg and its own image spans the other, so
                 // what both owe is that band ∪ image covers the hull and reaches no further
-                var split = bandRect.X != -bandR;
-                var coverL = split ? Math.Min(bandRect.X, -bandR) : bandRect.X;
-                var coverR = split ? Math.Max(bandR, -bandRect.X) : bandR;
+                var split = bandRect.MinX != -bandR;
+                var coverL = split ? Math.Min(bandRect.MinX, -bandR) : bandRect.MinX;
+                var coverR = split ? Math.Max(bandR, -bandRect.MinX) : bandR;
                 await Assert.That(coverL == hullL && coverR == hullR).IsTrue()
-                    .Because($"band [{bandRect.X}..{bandR}]{(split ? " + image" : "")} covers [{coverL}..{coverR}], "
+                    .Because($"band [{bandRect.MinX}..{bandR}]{(split ? " + image" : "")} covers [{coverL}..{coverR}], "
                              + $"front hull [{hullL}..{hullR}] @ {players}p seed {seed}");
 
                 var again = Composer.ComposeStages(new ComposeRequest(players, seed: seed));
@@ -217,7 +217,7 @@ public sealed class ComposerTests
 
                 var spawnPiece = plan.Pieces.First(p => p.Role == PieceRoles.Spawn);
                 var spawnCells = Enumerable.Range(0, order)
-                    .Select(k => { var r = FanRect(spawnPiece.Rect, axes, k); return (r.X + r.Width / 2, r.Z + r.Height / 2); })
+                    .Select(k => { var r = FanRect(spawnPiece.Rect, axes, k); return (r.MinX + r.Width / 2, r.MinZ + r.Depth / 2); })
                     .ToList();
                 var reached = Flood(walk, spawnCells[0]);
                 await Assert.That(spawnCells.All(reached.Contains)).IsTrue()
@@ -225,20 +225,20 @@ public sealed class ComposerTests
             }
     }
 
-    private static CellRect FanRect(CellRect r, string[] axes, int k)
+    private static ColumnRect FanRect(ColumnRect r, string[] axes, int k)
     {
         if (k == 0) return r;
-        (double x, double z)[] corners = [(r.X, r.Z), (r.X, r.Z + r.Height), (r.X + r.Width, r.Z), (r.X + r.Width, r.Z + r.Height)];
+        (double x, double z)[] corners = [(r.MinX, r.MinZ), (r.MinX, r.MinZ + r.Depth), (r.MinX + r.Width, r.MinZ), (r.MinX + r.Width, r.MinZ + r.Depth)];
         var pts = corners.Select(c => Symmetry.Apply(c.x, c.z, axes[k - 1], 0, 0)).ToList();
         var x1 = (int)Math.Round(pts.Min(p => p.X));
         var z1 = (int)Math.Round(pts.Min(p => p.Z));
-        return new(x1, z1, (int)Math.Round(pts.Max(p => p.X)) - x1, (int)Math.Round(pts.Max(p => p.Z)) - z1);
+        return ColumnRect.FromSize(x1, z1, (int)Math.Round(pts.Max(p => p.X)) - x1, (int)Math.Round(pts.Max(p => p.Z)) - z1);
     }
 
-    private static void Rasterize(CellRect r, HashSet<(int, int)> into)
+    private static void Rasterize(ColumnRect r, HashSet<(int, int)> into)
     {
-        for (var x = r.X; x < r.X + r.Width; x++)
-            for (var z = r.Z; z < r.Z + r.Height; z++)
+        for (var x = r.MinX; x < r.MinX + r.Width; x++)
+            for (var z = r.MinZ; z < r.MinZ + r.Depth; z++)
                 into.Add((x, z));
     }
 

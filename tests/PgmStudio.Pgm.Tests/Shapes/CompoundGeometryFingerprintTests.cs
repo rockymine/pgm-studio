@@ -18,9 +18,9 @@ public sealed class CompoundGeometryFingerprintTests
 {
     private const int LaneWidth = 2;
 
-    // The recorded geometry strings predate CellRect; keep printing the four numbers so a pure
+    // The recorded geometry strings predate ColumnRect; keep printing the four numbers so a pure
     // representation change cannot move a single expectation.
-    private static string R(CellRect r) => $"{r.X},{r.Z},{r.Width},{r.Height}";
+    private static string R(ColumnRect r) => $"{r.MinX},{r.MinZ},{r.Width},{r.Depth}";
 
     private static string Print(Compound compound) =>
         string.Join(" | ", compound.Pieces.Select(p => $"{p.Part}:{R(p.Rect)}"))
@@ -48,8 +48,8 @@ public sealed class CompoundGeometryFingerprintTests
         // and it still reads as a ring — identity is width-independent, which is the whole premise
         var cells = new HashSet<(int, int)>();
         foreach (var (rect, _) in CompoundEmitter.Donut(walls, 9, 7).Pieces)
-            for (var x = rect.X; x < rect.X + rect.Width; x++)
-                for (var z = rect.Z; z < rect.Z + rect.Height; z++) cells.Add((x, z));
+            for (var x = rect.MinX; x < rect.MinX + rect.Width; x++)
+                for (var z = rect.MinZ; z < rect.MinZ + rect.Depth; z++) cells.Add((x, z));
         await Assert.That(ShapeClassifier.ClassifyCompound(Columns.Of(cells))).IsEqualTo(CompoundForm.Donut);
     }
 
@@ -159,17 +159,17 @@ public sealed class CompoundGeometryFingerprintTests
         // the top bar thickens; the hole loses that row rather than the box growing
         var uTop = uniform.Pieces.First(t => t.Part == CompoundParts.EntryBar).Rect;
         var wTop = widened.Pieces.First(t => t.Part == CompoundParts.EntryBar).Rect;
-        await Assert.That(uTop.Height).IsEqualTo(2);
-        await Assert.That(wTop.Height).IsEqualTo(3);
-        await Assert.That(widened.Vacancies.Single(v => v.Kind == "hole").Rect.Height)
-            .IsEqualTo(uniform.Vacancies.Single(v => v.Kind == "hole").Rect.Height - 1);
+        await Assert.That(uTop.Depth).IsEqualTo(2);
+        await Assert.That(wTop.Depth).IsEqualTo(3);
+        await Assert.That(widened.Vacancies.Single(v => v.Kind == "hole").Rect.Depth)
+            .IsEqualTo(uniform.Vacancies.Single(v => v.Kind == "hole").Rect.Depth - 1);
 
         // and it still reads as a donut — a widened wall is the same family
         var cells = new HashSet<(int, int)>();
         var rooms = new HashSet<(int, int)>();
         foreach (var (rect, part) in widened.Pieces)
-            for (var x = rect.X; x < rect.X + rect.Width; x++)
-                for (var z = rect.Z; z < rect.Z + rect.Height; z++)
+            for (var x = rect.MinX; x < rect.MinX + rect.Width; x++)
+                for (var z = rect.MinZ; z < rect.MinZ + rect.Depth; z++)
                 {
                     cells.Add((x, z));
                     if (part == CompoundParts.Room) rooms.Add((x, z));

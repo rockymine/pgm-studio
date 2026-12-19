@@ -70,7 +70,7 @@ public static class FrontlineBoxEmitter
         // build spine-up in the spine-length × reach frame (transposed when the spine docks a lateral edge), then
         // turn onto the mouth, as a spawn or wool box turns its mouth-up emission
         var lateral = spineMouth is Side.West or Side.East;
-        var (spineLen, reach) = lateral ? (box.Rect.Height, box.Rect.Width) : (box.Rect.Width, box.Rect.Height);
+        var (spineLen, reach) = lateral ? (box.Rect.Depth, box.Rect.Width) : (box.Rect.Width, box.Rect.Depth);
         var built = BuildCompound(form, spineLen, reach, laneWidth, armLayout, out var detail);
         if (built is null)
         {

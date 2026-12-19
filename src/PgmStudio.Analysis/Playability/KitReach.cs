@@ -84,7 +84,7 @@ public static class KitReach
     /// takes. <b>declared</b> is goals the document cannot carry — see <see cref="NavPoints.Of"/>.</summary>
     public static Result Check(Dict data, WalkGround shared, IReadOnlyList<NavPoint>? declared = null)
     {
-        var bounds = ((double)shared.Bounds.X, (double)shared.Bounds.Z,
+        var bounds = ((double)shared.Bounds.MinX, (double)shared.Bounds.MinZ,
                       (double)shared.Bounds.MaxX, (double)shared.Bounds.MaxZ);
         var haveLayers = shared.Ground.Count > 0;
 

@@ -28,8 +28,7 @@ public sealed class ComposedSketchCoverageTests
             foreach (var piece in plan.Pieces)
             {
                 var surface = piece.Surface ?? plan.Surface;
-                var rect = new ColumnRect(piece.Rect.X * plan.Cell, piece.Rect.Z * plan.Cell,
-                    (piece.Rect.X + piece.Rect.Width) * plan.Cell, (piece.Rect.Z + piece.Rect.Height) * plan.Cell);
+                var rect = piece.Rect.Scaled(plan.Cell);
                 var atSurface = shapes.Where(s => s.Height == surface && s.Operation == "add").ToList();
                 var covered = true;
                 for (var x = rect.MinX; x < rect.MaxX && covered; x++)

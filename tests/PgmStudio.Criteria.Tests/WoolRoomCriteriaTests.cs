@@ -22,7 +22,7 @@ public sealed class WoolRoomCriteriaTests
         record.ClaimRect(14, 2, 18, 6, 10, 13, Inland);
         var strip = Enumerable.Range(0, 5).Select(z => new WalkPlace(-1, z, 10)).ToHashSet();
 
-        var faults = WoolRoomCriteria.Judge(new VoxelWorld(), record, 0, strip, new WalkGround(strip, new HashSet<WalkPlace>(), new PgmStudio.Geom.CellRect(-1, -1, 32, 12)));
+        var faults = WoolRoomCriteria.Judge(new VoxelWorld(), record, 0, strip, new WalkGround(strip, new HashSet<WalkPlace>(), PgmStudio.Geom.ColumnRect.FromSize(-1, -1, 32, 12)));
 
         await Assert.That(faults.Select(fault => (fault.Criterion, fault.Subject))).IsEquivalentTo(
             [(WoolRoomCriteria.WoolRoomNotWalkedRound, Corner.ToString()), (WoolRoomCriteria.WoolRoomInCorner, Inland.ToString())]);
@@ -50,7 +50,7 @@ public sealed class WoolRoomCriteriaTests
             places.Add(new WalkPlace(x0 + 2, 0, 11));
         }
 
-        var faults = WoolRoomCriteria.Judge(new VoxelWorld(), record, 0, places, new WalkGround(places, new HashSet<WalkPlace>(), new PgmStudio.Geom.CellRect(-1, -4, 20, 10)));
+        var faults = WoolRoomCriteria.Judge(new VoxelWorld(), record, 0, places, new WalkGround(places, new HashSet<WalkPlace>(), PgmStudio.Geom.ColumnRect.FromSize(-1, -4, 20, 10)));
 
         await Assert.That(faults.Where(fault => fault.Criterion == WoolRoomCriteria.WoolDoorMeetsGround).Select(fault => fault.Subject))
             .IsEquivalentTo([onVoid.ToString()]);
@@ -81,7 +81,7 @@ public sealed class WoolRoomCriteriaTests
         record.Claim([(1, -1), (2, -1), (3, -1)], new Dictionary<(int X, int Z), CourseSet>
             { [(1, -1)] = CourseSet.Span(10, 10), [(2, -1)] = CourseSet.Span(10, 10), [(3, -1)] = CourseSet.Span(10, 10) },
             onGround, StructureStamper.LinePart);
-        var faults = WoolRoomCriteria.Judge(new VoxelWorld(), record, 0, places, new WalkGround(places, new HashSet<WalkPlace>(), new PgmStudio.Geom.CellRect(-1, -4, 20, 10)));
+        var faults = WoolRoomCriteria.Judge(new VoxelWorld(), record, 0, places, new WalkGround(places, new HashSet<WalkPlace>(), PgmStudio.Geom.ColumnRect.FromSize(-1, -4, 20, 10)));
 
         await Assert.That(faults.Where(fault => fault.Criterion == WoolRoomCriteria.WoolDoorMarked).Select(fault => fault.Subject))
             .IsEquivalentTo([onVoid.ToString()]);
@@ -97,7 +97,7 @@ public sealed class WoolRoomCriteriaTests
         record.ClaimRect(5, 0, 9, 4, 10, 13, beside);
         record.ClaimRect(-6, 0, -2, 4, 10, 13, apart);
 
-        var faults = WoolRoomCriteria.Judge(new VoxelWorld(), record, 0, new HashSet<WalkPlace>(), new WalkGround(new HashSet<WalkPlace>(), new HashSet<WalkPlace>(), new PgmStudio.Geom.CellRect(-7, -1, 18, 7)));
+        var faults = WoolRoomCriteria.Judge(new VoxelWorld(), record, 0, new HashSet<WalkPlace>(), new WalkGround(new HashSet<WalkPlace>(), new HashSet<WalkPlace>(), PgmStudio.Geom.ColumnRect.FromSize(-7, -1, 18, 7)));
 
         await Assert.That(faults.Where(fault => fault.Criterion == WoolRoomCriteria.WoolRoomApartFromSpawn).Select(fault => fault.Subject))
             .IsEquivalentTo([beside.ToString()]);

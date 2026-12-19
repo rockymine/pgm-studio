@@ -217,7 +217,7 @@ public static class ComposedBoardLibrary
                 group.Key.ToString().ToLowerInvariant(),
                 group.Count(),
                 group.Sum(box => box.LandTargetCells),
-                group.Sum(box => box.Rect.Width * box.Rect.Height)))
+                group.Sum(box => box.Rect.Width * box.Rect.Depth)))
             .OrderByDescending(kind => kind.LandCells)
             .ToList();
         return new LandSpendDto(

@@ -21,7 +21,7 @@ public sealed class WallCriteriaTests
             .Concat(Enumerable.Range(20, 5).SelectMany(x => Enumerable.Range(0, 10).Select(z => new WalkPlace(x, z, 10))))
             .Where(place => place.Z != 4 || place.X is < 2 or (> 6 and < 20)));
 
-        var faults = WallCriteria.Judge(record, new WalkGround(places, new HashSet<WalkPlace>(), new PgmStudio.Geom.CellRect(-1, -1, 27, 12)));
+        var faults = WallCriteria.Judge(record, new WalkGround(places, new HashSet<WalkPlace>(), PgmStudio.Geom.ColumnRect.FromSize(-1, -1, 27, 12)));
 
         await Assert.That(faults.Where(fault => fault.Criterion == WallCriteria.WallNotRounded).Select(fault => fault.Subject))
             .IsEquivalentTo([rounded.ToString()]);
@@ -35,7 +35,7 @@ public sealed class WallCriteriaTests
         record.ClaimRect(0, 0, 4, 4, 10, 13, new StampId(ThingKinds.WoolRoom, "red", 0));
         record.ClaimRect(5, 0, 5, 4, 10, 13, wall);
 
-        var faults = WallCriteria.Judge(record, new WalkGround(new HashSet<WalkPlace>(), new HashSet<WalkPlace>(), new PgmStudio.Geom.CellRect(-1, -1, 7, 6)));
+        var faults = WallCriteria.Judge(record, new WalkGround(new HashSet<WalkPlace>(), new HashSet<WalkPlace>(), PgmStudio.Geom.ColumnRect.FromSize(-1, -1, 7, 6)));
 
         await Assert.That(faults.Select(fault => (fault.Criterion, fault.Subject))).IsEquivalentTo([(WallCriteria.WallApartFromWoolRoom, wall.ToString())]);
     }

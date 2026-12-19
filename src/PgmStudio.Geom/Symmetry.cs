@@ -25,11 +25,8 @@ public static class Symmetry
         _ => null,
     };
 
-    /// <summary>Whether the <paramref name="k"/>-th orbit image under <paramref name="mode"/> is a reflection of
-    /// the authored unit rather than a rotation of it. A reflection swaps left and right, so anything laid out
-    /// from one hand has to be laid out from the other hand on this image to land on its mirror; a rotation
-    /// keeps both hands. Image 0 is the unit itself and never reflected.</summary>
-    public static bool Reflects(string? mode, int k) => k % 2 != 0 && Normal(mode) is not null;
+    /// <summary>Whether the <paramref name="k"/>-th orbit image under <paramref name="mode"/> swaps left and right hands.</summary>
+    public static bool Reflects(string? mode, int k) => ImageTurn(mode, k).Reflects();
 
     /// <summary>The concrete axes that make up a mode's orbit (the C# twin of JS <c>orbitAxes</c>), one per
     /// image beyond the base (length = <see cref="Order"/> − 1): <c>rot_90</c> fans out to
@@ -60,55 +57,35 @@ public static class Symmetry
         return (px - nx * d, pz - nz * d);
     }
 
-    /// <summary>Rotate a point CCW about (ox,oz); exact for 90° multiples.</summary>
-    public static (double X, double Z) RotatePoint(double px, double pz, int degrees, double ox, double oz)
-    {
-        double dx = px - ox, dz = pz - oz;
-        (double rx, double rz) = (((degrees % 360) + 360) % 360) switch
-        {
-            90 => (-dz, dx),
-            180 => (-dx, -dz),
-            270 => (dz, -dx),
-            _ => (dx, dz),
-        };
-        return (ox + rx, oz + rz);
-    }
+    /// <summary>Rotate a point CCW about (ox,oz) by a multiple of 90°.</summary>
+    public static (double X, double Z) RotatePoint(double px, double pz, int degrees, double ox, double oz) =>
+        degrees % 90 != 0 ? (px, pz) : Turns.Quarters(degrees / 90).About(px, pz, ox, oz);
 
-    /// <summary>Transform a point by a single <b>concrete axis</b> about (cx,cz): the four mirrors and the
-    /// three rotations (incl. <c>rot_270</c>, the third image of a <c>rot_90</c> orbit). This is the C#
-    /// twin of JS <c>applySymmetry</c>; unknown axis ⇒ identity.</summary>
-    public static (double X, double Z) Apply(double x, double z, string axis, double cx, double cz) => axis switch
+    /// <summary>The turn a concrete axis makes: a mirror, a quarter or a half turn; unknown is none.</summary>
+    internal static Turn TurnOf(string? axis) => axis switch
     {
-        "rot_90"  => RotatePoint(x, z, 90, cx, cz),
-        "rot_180" => RotatePoint(x, z, 180, cx, cz),
-        "rot_270" => RotatePoint(x, z, 270, cx, cz),
-        _ => Normal(axis) is { } n ? ReflectPoint(x, z, n.Nx, n.Nz, cx, cz) : (x, z),
+        "mirror_x" => Turn.FlipX,
+        "mirror_z" => Turn.FlipZ,
+        "mirror_d1" => Turn.Transpose,
+        "mirror_d2" => Turn.AntiTranspose,
+        "rot_90" => Turn.Clockwise,
+        "rot_180" => Turn.HalfTurn,
+        "rot_270" => Turn.Anticlockwise,
+        _ => Turn.None,
     };
+
+    /// <summary>The turn that carries the authored unit onto its <paramref name="k"/>-th orbit image.</summary>
+    internal static Turn ImageTurn(string? mode, int k) =>
+        k % Order(mode) == 0 ? Turn.None : mode == "rot_90" ? Turns.Quarters(k) : TurnOf(mode);
+
+    /// <summary>A point turned by one concrete axis about (cx,cz); an unknown axis leaves it.</summary>
+    public static (double X, double Z) Apply(double x, double z, string axis, double cx, double cz) =>
+        TurnOf(axis).About(x, z, cx, cz);
 
     /// <summary>The <c>k</c>-th orbit image of a point under a named symmetry mode about (cx,cz). Image 0, and
     /// every multiple of the mode's order, is the point itself.</summary>
     public static (double X, double Z) Point(double x, double z, string? mode, double cx, double cz, int k) =>
-        k % Order(mode) == 0 ? (x, z) : mode switch
-    {
-        "rot_90" => RotatePoint(x, z, 90 * k, cx, cz),
-        "rot_180" => RotatePoint(x, z, 180, cx, cz),
-        _ => Normal(mode) is { } n ? ReflectPoint(x, z, n.Nx, n.Nz, cx, cz) : (x, z),
-    };
-
-    /// <summary>The member of a point's orbit that stands for all of it: of the point and its images, the one
-    /// with the least z and, of those, the least x, to a millionth of a block. Every image of a point answers
-    /// the same one, so a value read there reads alike at every image.</summary>
-    public static (double X, double Z) Canonical(double x, double z, string? mode, double cx, double cz)
-    {
-        (double X, double Z) best = (Math.Round(x, 6), Math.Round(z, 6));
-        for (var k = 1; k < Order(mode); k++)
-        {
-            var (imageX, imageZ) = Point(x, z, mode, cx, cz, k);
-            (double X, double Z) image = (Math.Round(imageX, 6), Math.Round(imageZ, 6));
-            if (image.Z < best.Z || (image.Z == best.Z && image.X < best.X)) best = image;
-        }
-        return best;
-    }
+        ImageTurn(mode, k).About(x, z, cx, cz);
 
     /// <summary>For a ring every image of <paramref name="mode"/> carries onto itself, the vertex each vertex
     /// lands on under image <c>k</c>, at index <c>k − 1</c>; null where some image carries the ring onto points
@@ -184,11 +161,8 @@ public static class Symmetry
         return ((int)Math.Floor(px), (int)Math.Floor(pz));
     }
 
-    /// <summary>The <c>k</c>-th orbit image of an inclusive rectangle <b>of cells</b>: every corner cell taken
-    /// through <see cref="Cell"/> and re-bounded, so the image covers exactly as many cells as the source and
-    /// a quarter turn swaps its width and depth. The cell twin of <see cref="Rect"/>, which is for a rectangle
-    /// whose bounds are positions.</summary>
-    public static (int MinX, int MinZ, int MaxX, int MaxZ) CellRect(
+    /// <summary>The <c>k</c>-th orbit image of an inclusive rectangle of cells, corner cells turned and re-bounded.</summary>
+    public static (int MinX, int MinZ, int MaxX, int MaxZ) InclusiveRect(
         int minX, int minZ, int maxX, int maxZ, string? mode, double cx, double cz, int k)
     {
         (int x, int z)[] corners =
@@ -200,10 +174,7 @@ public static class Symmetry
         return (bounds.MinX, bounds.MinZ, bounds.LastX, bounds.LastZ);
     }
 
-    /// <summary>The <c>k</c>-th orbit image of an axis-aligned rectangle: transform the four corners and
-    /// re-bound (a rotation becomes a new AABB). Raw — the caller rounds. For a rectangle of <em>cells</em>
-    /// use <see cref="CellRect"/>: flooring this one's output is the off-by-one <see cref="Cell"/>
-    /// describes.</summary>
+    /// <summary>The <c>k</c>-th orbit image of a rectangle whose bounds are positions, unrounded.</summary>
     public static (double MinX, double MinZ, double MaxX, double MaxZ) Rect(
         double minX, double minZ, double maxX, double maxZ, string? mode, double cx, double cz, int k)
         => RectUnder(minX, minZ, maxX, maxZ, (x, z) => Point(x, z, mode, cx, cz, k));
@@ -222,11 +193,10 @@ public static class Symmetry
         return new PgmRectangle(minX, minZ, maxX, maxZ);
     }
 
-    /// <summary>The <c>k</c>-th orbit image of a rectangle of block columns, column by column as
-    /// <see cref="CellRect"/> takes it, so the image holds as many columns as the source.</summary>
+    /// <summary>The <c>k</c>-th orbit image of a rectangle of columns, holding as many columns as the source.</summary>
     public static ColumnRect Image(ColumnRect rect, string? mode, double cx, double cz, int k)
     {
-        var (minX, minZ, lastX, lastZ) = CellRect(rect.MinX, rect.MinZ, rect.MaxX - 1, rect.MaxZ - 1, mode, cx, cz, k);
+        var (minX, minZ, lastX, lastZ) = InclusiveRect(rect.MinX, rect.MinZ, rect.MaxX - 1, rect.MaxZ - 1, mode, cx, cz, k);
         return new ColumnRect(minX, minZ, lastX + 1, lastZ + 1);
     }
 

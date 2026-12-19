@@ -2,12 +2,8 @@ using PgmStudio.Geom;
 
 namespace PgmStudio.Pgm.Shapes;
 
-/// <summary>Negative space a shape leaves inside its box, published at emit time — exact by construction,
-/// no derive pass finds it. <see cref="Kind"/>: <c>bay</c> (open toward one edge — claimable by a later
-/// box), <c>notch</c> (a corner remainder, open on two edges), <c>hole</c> (enclosed by the shape).
-/// <see cref="Mouth"/> is the open edge of a bay (null for notches and holes); <see cref="Walls"/> are the
-/// template parts of the pieces bounding it.</summary>
-public sealed record ShapeVacancy(string Kind, CellRect Rect, Side? Mouth, IReadOnlyList<string> Walls);
+/// <summary>A bay, notch or hole a shape leaves inside its box, with its open edge and the parts round it.</summary>
+public sealed record ShapeVacancy(string Kind, ColumnRect Rect, Side? Mouth, IReadOnlyList<string> Walls);
 
 /// <summary>
 /// The one shape emitter — fills a W×H box with a base family at a lane width, in the canonical box-local
@@ -124,7 +120,7 @@ public static class ShapeEmitter
 
         var t = new List<Piece>();
         var vac = new List<ShapeVacancy>();
-        CellRect room;
+        ColumnRect room;
         double[]? at = null;                                 // marker offset within the room (defaults to centre)
         var rd = RoomDepthCells;
         switch (family)
@@ -136,22 +132,22 @@ public static class ShapeEmitter
                 // The room is BESIDE the lane (shares a vertical corridor-width edge), never a wide cap extending
                 // the lane's end. It reads I: the lane is straight and the room is excluded from the bend count.
                 Need(W >= laneWidth + rd && H >= 2 * laneWidth, family, W, H);
-                t.Add(new(new(0, 0, laneWidth, H), CompoundParts.Entry));   // straight vertical lane, full depth (left)
-                room = new(laneWidth, H - laneWidth, rd, laneWidth);                   // room off the lane's right side, at the room
+                t.Add(new(ColumnRect.FromSize(0, 0, laneWidth, H), CompoundParts.Entry));
+                room = ColumnRect.FromSize(laneWidth, H - laneWidth, rd, laneWidth);
                 at = [rd / 2.0, laneWidth / 2.0];
                 if (H - laneWidth > 0)
-                    vac.Add(new ShapeVacancy("notch", new(laneWidth, 0, W - laneWidth, H - laneWidth), null, [CompoundParts.Entry]));
+                    vac.Add(new ShapeVacancy("notch", ColumnRect.FromSize(laneWidth, 0, W - laneWidth, H - laneWidth), null, [CompoundParts.Entry]));
                 break;
             }
             case CompoundForm.I:
             {
                 Need(H >= rd + 1, family, W, H);
                 int lx = (W - laneWidth) / 2, laneH = H - rd;
-                t.Add(new(new(lx, 0, laneWidth, laneH), CompoundParts.Entry));
-                room = new(lx, laneH, laneWidth, rd);
-                if (lx > 0) vac.Add(new ShapeVacancy("notch", new(0, 0, lx, H), null, [CompoundParts.Entry]));
+                t.Add(new(ColumnRect.FromSize(lx, 0, laneWidth, laneH), CompoundParts.Entry));
+                room = ColumnRect.FromSize(lx, laneH, laneWidth, rd);
+                if (lx > 0) vac.Add(new ShapeVacancy("notch", ColumnRect.FromSize(0, 0, lx, H), null, [CompoundParts.Entry]));
                 if (W - lx - laneWidth > 0)
-                    vac.Add(new ShapeVacancy("notch", new(lx + laneWidth, 0, W - lx - laneWidth, H), null, [CompoundParts.Entry]));
+                    vac.Add(new ShapeVacancy("notch", ColumnRect.FromSize(lx + laneWidth, 0, W - lx - laneWidth, H), null, [CompoundParts.Entry]));
                 break;
             }
             case CompoundForm.L:
@@ -161,10 +157,10 @@ public static class ShapeEmitter
                 // the band sits in the vertical's own column and the shape collapses to a straight I).
                 Need(W >= laneWidth + rd + 1 && H >= 2 * laneWidth, family, W, H);
                 int vLx = 0, bandZ = H - laneWidth;
-                t.Add(new(new(vLx, 0, laneWidth, bandZ), CompoundParts.Entry));       // vertical arm (enters at the mouth)
-                t.Add(new(new(0, bandZ, W - rd, laneWidth), CompoundParts.Run));      // horizontal band up to the room
-                room = new(W - rd, bandZ, rd, laneWidth);                          // dead-end at the far side of the band
-                vac.Add(new ShapeVacancy("notch", new(laneWidth, 0, W - laneWidth, H - laneWidth), null,
+                t.Add(new(ColumnRect.FromSize(vLx, 0, laneWidth, bandZ), CompoundParts.Entry));
+                t.Add(new(ColumnRect.FromSize(0, bandZ, W - rd, laneWidth), CompoundParts.Run));
+                room = ColumnRect.FromSize(W - rd, bandZ, rd, laneWidth);
+                vac.Add(new ShapeVacancy("notch", ColumnRect.FromSize(laneWidth, 0, W - laneWidth, H - laneWidth), null,
                     [CompoundParts.Entry, CompoundParts.Run]));
                 break;
             }
@@ -177,11 +173,11 @@ public static class ShapeEmitter
                 Need(W >= 2 * laneWidth + rd && H >= 3 * laneWidth + 1, family, W, H);
                 int z1 = (H - laneWidth) / 2;
                 int botZ = z1 + laneWidth;
-                t.Add(new(new(0, 0, laneWidth, z1), CompoundParts.Entry));            // top arm (left) — the mouth
-                t.Add(new(new(0, z1, W, laneWidth), CompoundParts.Bar));              // crossing band
-                t.Add(new(new(W - laneWidth, botZ, laneWidth, H - botZ), CompoundParts.RoomRun)); // bottom arm to the box bottom
-                room = new(W - laneWidth - rd, H - laneWidth, rd, laneWidth);                    // room off the run's interior side
-                vac.Add(new ShapeVacancy("notch", new(laneWidth, 0, W - laneWidth, z1), null,
+                t.Add(new(ColumnRect.FromSize(0, 0, laneWidth, z1), CompoundParts.Entry));
+                t.Add(new(ColumnRect.FromSize(0, z1, W, laneWidth), CompoundParts.Bar));
+                t.Add(new(ColumnRect.FromSize(W - laneWidth, botZ, laneWidth, H - botZ), CompoundParts.RoomRun));
+                room = ColumnRect.FromSize(W - laneWidth - rd, H - laneWidth, rd, laneWidth);
+                vac.Add(new ShapeVacancy("notch", ColumnRect.FromSize(laneWidth, 0, W - laneWidth, z1), null,
                     [CompoundParts.Entry, CompoundParts.Bar]));
                 break;
             }
@@ -191,13 +187,13 @@ public static class ShapeEmitter
                 Need(W >= 2 * laneWidth && H >= 3 * laneWidth + rd, family, W, H);
                 int z1 = (H - rd - laneWidth) / 2;                              // top-arm length (balanced with the bottom arm)
                 int botZ = z1 + laneWidth, botLen = H - rd - botZ;
-                t.Add(new(new(0, 0, laneWidth, z1), CompoundParts.Entry));            // top arm (left) — the mouth
-                t.Add(new(new(0, z1, W, laneWidth), CompoundParts.Bar));              // crossing band
-                t.Add(new(new(W - laneWidth, botZ, laneWidth, botLen), CompoundParts.RoomRun)); // bottom arm (right) up to the room
-                room = new(W - laneWidth, H - rd, laneWidth, rd);
-                vac.Add(new ShapeVacancy("notch", new(laneWidth, 0, W - laneWidth, z1), null,
+                t.Add(new(ColumnRect.FromSize(0, 0, laneWidth, z1), CompoundParts.Entry));
+                t.Add(new(ColumnRect.FromSize(0, z1, W, laneWidth), CompoundParts.Bar));
+                t.Add(new(ColumnRect.FromSize(W - laneWidth, botZ, laneWidth, botLen), CompoundParts.RoomRun));
+                room = ColumnRect.FromSize(W - laneWidth, H - rd, laneWidth, rd);
+                vac.Add(new ShapeVacancy("notch", ColumnRect.FromSize(laneWidth, 0, W - laneWidth, z1), null,
                     [CompoundParts.Entry, CompoundParts.Bar]));
-                vac.Add(new ShapeVacancy("notch", new(0, botZ, W - laneWidth, H - botZ), null,
+                vac.Add(new ShapeVacancy("notch", ColumnRect.FromSize(0, botZ, W - laneWidth, H - botZ), null,
                     [CompoundParts.Bar, CompoundParts.RoomRun]));
                 break;
             }
@@ -218,9 +214,9 @@ public static class ShapeEmitter
                 if (woolShift < 0 || woolShift + rd > botZ - laneWidth)
                     throw new ArgumentException(
                         $"wool shift {woolShift} leaves no return leg above the bar (box {W}x{H}).");
-                t.Add(new(new(0, entryShift, laneWidth, aw), CompoundParts.Entry));   // tail — the mouth, slid down the edge
-                t.Add(new(new(laneWidth, entryShift, laneWidth, botZ - entryShift), CompoundParts.EntryRun)); // spine, shrunk with it
-                t.Add(new(new(laneWidth, botZ, 3 * laneWidth, laneWidth), CompoundParts.Bar));      // bottom bar (spine → return leg)
+                t.Add(new(ColumnRect.FromSize(0, entryShift, laneWidth, aw), CompoundParts.Entry));
+                t.Add(new(ColumnRect.FromSize(laneWidth, entryShift, laneWidth, botZ - entryShift), CompoundParts.EntryRun));
+                t.Add(new(ColumnRect.FromSize(laneWidth, botZ, 3 * laneWidth, laneWidth), CompoundParts.Bar));
                 if (roomPlacement == RoomPlacement.SideTuck)
                 {
                     // the wool docks the return leg's SIDE at its top end — the leg is shortened to the
@@ -230,15 +226,15 @@ public static class ShapeEmitter
                     if (woolShift + laneWidth > botZ - 1)
                         throw new ArgumentException(
                             $"wool shift {woolShift} leaves no return leg above the bar (box {W}x{H}).");
-                    t.Add(new(new(3 * laneWidth, woolShift, laneWidth, botZ - woolShift), CompoundParts.RoomRun));
-                    room = new(4 * laneWidth, woolShift, rd, laneWidth);                  // perpendicular, off the outer side
+                    t.Add(new(ColumnRect.FromSize(3 * laneWidth, woolShift, laneWidth, botZ - woolShift), CompoundParts.RoomRun));
+                    room = ColumnRect.FromSize(4 * laneWidth, woolShift, rd, laneWidth);
                 }
                 else
                 {
-                    t.Add(new(new(3 * laneWidth, woolShift + rd, laneWidth, botZ - woolShift - rd), CompoundParts.RoomRun)); // return leg
-                    room = new(3 * laneWidth, woolShift, laneWidth, rd);                  // wool caps the return leg
+                    t.Add(new(ColumnRect.FromSize(3 * laneWidth, woolShift + rd, laneWidth, botZ - woolShift - rd), CompoundParts.RoomRun));
+                    room = ColumnRect.FromSize(3 * laneWidth, woolShift, laneWidth, rd);
                 }
-                vac.Add(new ShapeVacancy("bay", new(2 * laneWidth, 0, laneWidth, botZ), Side.North,
+                vac.Add(new ShapeVacancy("bay", ColumnRect.FromSize(2 * laneWidth, 0, laneWidth, botZ), Side.North,
                     [CompoundParts.EntryRun, CompoundParts.Bar, CompoundParts.RoomRun]));
                 break;
             }
@@ -250,12 +246,12 @@ public static class ShapeEmitter
                 Need(W >= 3 * laneWidth && H >= 2 * laneWidth + 2 * rd, family, W, H);
                 int barZ = 2 * rd;                                       // wool + stub above the bar
                 int wx = woolAtEnd ? 0 : (W - laneWidth) / 2;
-                t.Add(new(new(0, barZ, W, laneWidth), CompoundParts.Bar));                        // crossbar (full width)
-                t.Add(new(new(0, barZ + laneWidth, laneWidth, H - barZ - laneWidth), CompoundParts.Entry));     // left leg (down to the hub)
-                t.Add(new(new(W - laneWidth, barZ + laneWidth, laneWidth, H - barZ - laneWidth), CompoundParts.Entry)); // right leg (down to the hub)
-                t.Add(new(new(wx, rd, laneWidth, rd), CompoundParts.RoomRun));        // room-run stub from the crossbar up to the wool
-                room = new(wx, 0, laneWidth, rd);                                  // wool caps the stub (middle or an end)
-                vac.Add(new ShapeVacancy("bay", new(laneWidth, barZ + laneWidth, W - 2 * laneWidth, H - barZ - laneWidth), Side.South,
+                t.Add(new(ColumnRect.FromSize(0, barZ, W, laneWidth), CompoundParts.Bar));
+                t.Add(new(ColumnRect.FromSize(0, barZ + laneWidth, laneWidth, H - barZ - laneWidth), CompoundParts.Entry));
+                t.Add(new(ColumnRect.FromSize(W - laneWidth, barZ + laneWidth, laneWidth, H - barZ - laneWidth), CompoundParts.Entry));
+                t.Add(new(ColumnRect.FromSize(wx, rd, laneWidth, rd), CompoundParts.RoomRun));
+                room = ColumnRect.FromSize(wx, 0, laneWidth, rd);
+                vac.Add(new ShapeVacancy("bay", ColumnRect.FromSize(laneWidth, barZ + laneWidth, W - 2 * laneWidth, H - barZ - laneWidth), Side.South,
                     [CompoundParts.Entry, CompoundParts.Bar, CompoundParts.Entry]));
                 break;
             }
@@ -268,11 +264,11 @@ public static class ShapeEmitter
                 Need(W >= 3 * laneWidth && H >= 2 * laneWidth + rd, family, W, H);
                 int barZ = rd;                                           // wool sits directly above the bar
                 int wx = woolAtEnd ? 0 : (W - laneWidth) / 2;
-                t.Add(new(new(0, barZ, W, laneWidth), CompoundParts.Bar));                        // crossbar (full width)
-                t.Add(new(new(0, barZ + laneWidth, laneWidth, H - barZ - laneWidth), CompoundParts.Entry));     // left leg (down to the hub)
-                t.Add(new(new(W - laneWidth, barZ + laneWidth, laneWidth, H - barZ - laneWidth), CompoundParts.Entry)); // right leg (down to the hub)
-                room = new(wx, 0, laneWidth, rd);                                  // wool flush on the crossbar
-                vac.Add(new ShapeVacancy("bay", new(laneWidth, barZ + laneWidth, W - 2 * laneWidth, H - barZ - laneWidth), Side.South,
+                t.Add(new(ColumnRect.FromSize(0, barZ, W, laneWidth), CompoundParts.Bar));
+                t.Add(new(ColumnRect.FromSize(0, barZ + laneWidth, laneWidth, H - barZ - laneWidth), CompoundParts.Entry));
+                t.Add(new(ColumnRect.FromSize(W - laneWidth, barZ + laneWidth, laneWidth, H - barZ - laneWidth), CompoundParts.Entry));
+                room = ColumnRect.FromSize(wx, 0, laneWidth, rd);
+                vac.Add(new ShapeVacancy("bay", ColumnRect.FromSize(laneWidth, barZ + laneWidth, W - 2 * laneWidth, H - barZ - laneWidth), Side.South,
                     [CompoundParts.Entry, CompoundParts.Bar, CompoundParts.Entry]));
                 break;
             }
@@ -291,20 +287,20 @@ public static class ShapeEmitter
                     // connector to the right leg) and its BOTTOM (the left leg) — two adjacent faces. The
                     // connector runs a row above the left leg, so the left leg reaches the mouth only through
                     // the wool: the wool is the cut cell. Both legs still meet the host on the bottom mouth.
-                    t.Add(new(new(W - laneWidth, 0, laneWidth, H), CompoundParts.Entry));                   // right leg (full height, I)
-                    t.Add(new(new(laneWidth, 0, gap, rd), CompoundParts.Bar));                       // connector: wool → right leg
-                    t.Add(new(new(0, rd, laneWidth, H - rd), CompoundParts.Entry));                  // left leg (below the wool)
-                    room = new(0, 0, laneWidth, rd);                                              // wool in the corner
-                    vac.Add(new ShapeVacancy("bay", new(laneWidth, rd, gap, H - rd), Side.South,
+                    t.Add(new(ColumnRect.FromSize(W - laneWidth, 0, laneWidth, H), CompoundParts.Entry));
+                    t.Add(new(ColumnRect.FromSize(laneWidth, 0, gap, rd), CompoundParts.Bar));
+                    t.Add(new(ColumnRect.FromSize(0, rd, laneWidth, H - rd), CompoundParts.Entry));
+                    room = ColumnRect.FromSize(0, 0, laneWidth, rd);
+                    vac.Add(new ShapeVacancy("bay", ColumnRect.FromSize(laneWidth, rd, gap, H - rd), Side.South,
                         [CompoundParts.Entry, CompoundParts.Room, CompoundParts.Entry]));
                 }
                 else
                 {
                     // centered (I+I): two straight legs, the wool bridging them across the top.
-                    t.Add(new(new(0, 0, laneWidth, H), CompoundParts.Entry));                        // left leg (full height)
-                    t.Add(new(new(W - laneWidth, 0, laneWidth, H), CompoundParts.Entry));                   // right leg (full height)
-                    room = new(laneWidth, 0, gap, rd);                                            // wool bridges the two legs
-                    vac.Add(new ShapeVacancy("bay", new(laneWidth, rd, gap, H - rd), Side.South,
+                    t.Add(new(ColumnRect.FromSize(0, 0, laneWidth, H), CompoundParts.Entry));
+                    t.Add(new(ColumnRect.FromSize(W - laneWidth, 0, laneWidth, H), CompoundParts.Entry));
+                    room = ColumnRect.FromSize(laneWidth, 0, gap, rd);
+                    vac.Add(new ShapeVacancy("bay", ColumnRect.FromSize(laneWidth, rd, gap, H - rd), Side.South,
                         [CompoundParts.Entry, CompoundParts.Room, CompoundParts.Entry]));
                 }
                 break;
@@ -344,37 +340,37 @@ public static class ShapeEmitter
                 t.Add(new(ring.Top, CompoundParts.EntryBar));                   // top bar
                 t.Add(new(ring.Left, CompoundParts.Leg));                       // left leg (middle only — no corner overlap)
                 t.Add(new(ring.Right, CompoundParts.Leg));                      // right leg (middle only)
-                t.Add(new(new(0, attachmentOffset, laneWidth, aw), CompoundParts.Entry)); // hub attachment, slid down the ring edge
-                if (attachments >= 2) t.Add(new(new(0, ringH - aw, laneWidth, aw), CompoundParts.Entry)); // second attachment (bottom-left)
+                t.Add(new(ColumnRect.FromSize(0, attachmentOffset, laneWidth, aw), CompoundParts.Entry));
+                if (attachments >= 2) t.Add(new(ColumnRect.FromSize(0, ringH - aw, laneWidth, aw), CompoundParts.Entry));
                 if (woolAtEnd)
                 {
                     // the bottom wall, stopped short of the corner the wool takes
-                    t.Add(new(new(ring.Bottom.X, ring.Bottom.Z, span - walls.Right, ring.Bottom.Height), CompoundParts.RoomBar));
-                    room = new(ax + span - walls.Right, ringH - walls.Bottom, walls.Right, walls.Bottom);  // wool AT the bottom-right corner (integrated)
+                    t.Add(new(ColumnRect.FromSize(ring.Bottom.MinX, ring.Bottom.MinZ, span - walls.Right, ring.Bottom.Depth), CompoundParts.RoomBar));
+                    room = ColumnRect.FromSize(ax + span - walls.Right, ringH - walls.Bottom, walls.Right, walls.Bottom);
                 }
                 else
                 {
                     t.Add(new(ring.Bottom, CompoundParts.RoomBar));    // full bottom bar
                     int wxr = ax + span;                            // right of the ring's right leg
-                    if (woolExtend) { t.Add(new(new(wxr, ringH - walls.Bottom, laneWidth, walls.Bottom), CompoundParts.Run)); wxr += laneWidth; }  // short I holding the wool
-                    room = new(wxr, ringH - walls.Bottom, rd, walls.Bottom);   // wool off the bottom-right
+                    if (woolExtend) { t.Add(new(ColumnRect.FromSize(wxr, ringH - walls.Bottom, laneWidth, walls.Bottom), CompoundParts.Run)); wxr += laneWidth; }
+                    room = ColumnRect.FromSize(wxr, ringH - walls.Bottom, rd, walls.Bottom);
                 }
                 vac.Add(new ShapeVacancy("hole",
-                    new(ax + walls.Left, walls.Top, span - walls.Left - walls.Right, ringH - walls.Top - walls.Bottom), null,
+                    ColumnRect.FromSize(ax + walls.Left, walls.Top, span - walls.Left - walls.Right, ringH - walls.Top - walls.Bottom), null,
                     [CompoundParts.EntryBar, CompoundParts.Leg, CompoundParts.RoomBar, CompoundParts.Leg]));
                 break;
             }
             default: throw new ArgumentOutOfRangeException(nameof(family), family, "unsupported family");
         }
 
-        at ??= [room.Width / 2.0, room.Height / 2.0];
+        at ??= [room.Width / 2.0, room.Depth / 2.0];
         t.Add(new(room, CompoundParts.Room));
-        var compound = new Compound(t, vac, (room.X + at[0], room.Z + at[1]));
+        var compound = new Compound(t, vac, (room.MinX + at[0], room.MinZ + at[1]));
         if (!flip) return compound;
 
         // mirror along the mouth: across the vertical centre for a top/bottom mouth, the horizontal one for a side
         // mouth
-        return compound.Turned(MouthEdge(family) is Side.West or Side.East ? BoxTurn.FlipZ : BoxTurn.FlipX, W, H);
+        return compound.Turned(MouthEdge(family) is Side.West or Side.East ? Turn.FlipZ : Turn.FlipX, W, H);
     }
 
     /// <summary>Normalize an emission so its mouth lands on the TOP edge: maps every rect, the room, the
@@ -389,10 +385,10 @@ public static class ShapeEmitter
         // the right a transpose and a flip.
         var turn = MouthEdge(family) switch
         {
-            Side.North => BoxTurn.None,
-            Side.South => BoxTurn.FlipZ,
-            Side.West => BoxTurn.Transpose,
-            _ => BoxTurn.Anticlockwise,
+            Side.North => Turn.None,
+            Side.South => Turn.FlipZ,
+            Side.West => Turn.Transpose,
+            _ => Turn.Anticlockwise,
         };
         var (w, h) = turn.Extent(boxW, boxH);
         return (s.Turned(turn, boxW, boxH), w, h);

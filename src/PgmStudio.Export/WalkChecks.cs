@@ -132,5 +132,5 @@ public static class WalkChecks
     }
 
     private static (double, double, double, double) Bounds(WalkGround ground) =>
-        (ground.Bounds.X, ground.Bounds.Z, ground.Bounds.MaxX, ground.Bounds.MaxZ);
+        (ground.Bounds.MinX, ground.Bounds.MinZ, ground.Bounds.MaxX, ground.Bounds.MaxZ);
 }

@@ -59,12 +59,11 @@ public sealed class ComposedBoard
     }
 }
 
-/// <summary>One rectangle of the unit: its id, its role, its cell rect and the surface it stands at where that
-/// is not the board's.</summary>
-public sealed record BoardPiece(string Id, string Role, CellRect Rect, int? Surface = null);
+/// <summary>One rectangle of the unit: its id, role, rect and any surface of its own.</summary>
+public sealed record BoardPiece(string Id, string Role, ColumnRect Rect, int? Surface = null);
 
 /// <summary>A build zone over the void, in cells.</summary>
-public sealed record BoardZone(string Id, CellRect Rect);
+public sealed record BoardZone(string Id, ColumnRect Rect);
 
 /// <summary>A spawn on its piece: <c>At</c> in blocks from the piece's minimum corner, and the facing word.</summary>
 public sealed record SpawnMarker(string Piece, double[] At, string Facing, string Id = "");
@@ -83,6 +82,6 @@ public static class BoardMarkers
         (piece.MinX + at[0], piece.MinZ + at[1]);
 
     /// <summary>The marker's cell, from its piece's cell rect.</summary>
-    public static (double X, double Z) Cell(CellRect rect, double[] at, int cell) =>
-        (rect.X + at[0] / (double)cell, rect.Z + at[1] / (double)cell);
+    public static (double X, double Z) Cell(ColumnRect rect, double[] at, int cell) =>
+        (rect.MinX + at[0] / (double)cell, rect.MinZ + at[1] / (double)cell);
 }
