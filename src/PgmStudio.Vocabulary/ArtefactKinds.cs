@@ -1,10 +1,6 @@
 namespace PgmStudio.Vocabulary;
 
-/// <summary>
-/// The kinds of small-scale artefact the <c>artefacts</c> read finds in a built ground
-/// (<c>docs/world-scan/read-backs.md</c>), in the order the read lists them: the shapes that make a ground noisy
-/// first, then the two that make it too regular.
-/// </summary>
+/// <summary>The kinds of small-scale artefact the <c>artefacts</c> read finds in a built ground, in the order the read lists them.</summary>
 public static class ArtefactKinds
 {
     /// <summary>A column lower than all four neighbours: a player running over it is stuck.</summary>
@@ -40,7 +36,13 @@ public static class ArtefactKinds
     /// <summary>A step no walk takes where ground two build steps laid meets.</summary>
     public const string Seam = "seam";
 
+    /// <summary>A drop of three or more blocks the ground on both sides does not lead into.</summary>
+    public const string Lip = "lip";
+
+    /// <summary>The rim of a large flat with ground five or more blocks above or below it.</summary>
+    public const string FlatFace = "flat-face";
+
     /// <summary>Every kind, in the order the read lists them.</summary>
     public static readonly string[] All =
-        [Hole, LoneBlock, SpurTip, Indent, Ridge, Trench, Finger, Gully, StraightEdge, EvenStairs, Seam];
+        [Hole, LoneBlock, SpurTip, Indent, Ridge, Trench, Finger, Gully, StraightEdge, EvenStairs, Seam, Lip, FlatFace];
 }

@@ -43,6 +43,12 @@ public enum GroundArtefactKind
     /// <summary>The upper columns along a step no walk takes (<see cref="Step"/>) between ground two build steps
     /// laid: one artefact a run of equal step between the same two.</summary>
     Seam,
+
+    /// <summary>The upper columns of a drop the ground on both sides does not lead into.</summary>
+    Lip,
+
+    /// <summary>The rim of a large flat where the ground close by stands far above or below it.</summary>
+    FlatFace,
 }
 
 /// <summary>One artefact: the cells it covers, the middle one, the surface's value there, the box they lie in and
@@ -75,6 +81,24 @@ public static class GroundArtefacts
     /// <summary>The shortest tread an even staircase is counted over. A run of one-block treads is a 1:1 ramp,
     /// which is a shape an author asks for, so it is not one.</summary>
     public const int StairShortestTread = 2;
+
+    /// <summary>The least drop a lip is measured over: one more than a climb.</summary>
+    public const int LipDrop = Step.MaxClimb + 1;
+
+    /// <summary>How far past the inclines on both sides a drop reaches to be a lip.</summary>
+    public const int LipExcess = 3;
+
+    /// <summary>The blocks on each side of a drop its inclines are averaged over.</summary>
+    public const int LipReach = 2;
+
+    /// <summary>The fewest columns at one height, each with all eight neighbours at it, that make a flat.</summary>
+    public const int FlatLeast = 40;
+
+    /// <summary>How far out from a flat's rim the ground beside it is read.</summary>
+    public const int FaceReach = 3;
+
+    /// <summary>The least height the ground beside a flat stands above or below it for the rim to be a face.</summary>
+    public const int FaceRise = 5;
 
     /// <summary>Every artefact of <paramref name="surface"/>, in <see cref="GroundArtefactKind"/> order and
     /// largest first within a kind.</summary>
@@ -133,6 +157,8 @@ public static class GroundArtefacts
         Arms(grid, single, raised: false, (x, z, width) => Mark(GroundArtefactKind.Gully, x, z, width));
         StraightEdges(grid, (x, z, length) => Mark(GroundArtefactKind.StraightEdge, x, z, length));
         EvenStairs(grid, (x, z, tread) => Mark(GroundArtefactKind.EvenStairs, x, z, tread));
+        Lips(grid, (x, z, drop) => Mark(GroundArtefactKind.Lip, x, z, drop));
+        FlatFaces(grid, (x, z, rise) => Mark(GroundArtefactKind.FlatFace, x, z, rise));
 
         foreach (var kind in Enum.GetValues<GroundArtefactKind>())
         {
@@ -359,6 +385,57 @@ public static class GroundArtefacts
                     first = last;
                 }
             }
+        }
+    }
+
+    private static void Lips(Grid grid, Action<int, int, int> mark)
+    {
+        foreach (var (stepX, stepZ) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+            for (var z = 0; z < grid.Depth; z++)
+                for (var x = 0; x < grid.Width; x++)
+                {
+                    if (grid.At(x, z) is not { } here || grid.At(x + stepX, z + stepZ) is not { } next) continue;
+                    var drop = here - next;
+                    if (drop < LipDrop) continue;
+                    var above = Incline(grid, x, z, -stepX, -stepZ);
+                    var below = -Incline(grid, x + stepX, z + stepZ, stepX, stepZ);
+                    if (drop - Math.Max(0, Math.Max(above ?? 0, below ?? 0)) >= LipExcess) mark(x, z, drop);
+                }
+    }
+
+    private static double? Incline(Grid grid, int x, int z, int awayX, int awayZ)
+    {
+        var falls = new List<int>();
+        for (var reach = 1; reach <= LipReach; reach++)
+            if (grid.At(x + awayX * reach, z + awayZ * reach) is { } far
+                && grid.At(x + awayX * (reach - 1), z + awayZ * (reach - 1)) is { } near)
+                falls.Add(far - near);
+        return falls.Count == 0 ? null : falls.Average();
+    }
+
+    private static void FlatFaces(Grid grid, Action<int, int, int> mark)
+    {
+        var level = new HashSet<(int X, int Z)>();
+        for (var z = 0; z < grid.Depth; z++)
+            for (var x = 0; x < grid.Width; x++)
+                if (grid.At(x, z) is { } here && Orthogonal(grid, x, z) is { } around && around.All(next => next == here)
+                    && Diagonal(grid, x, z).All(next => next == here))
+                    level.Add((x, z));
+        var flatOf = new Dictionary<(int X, int Z), int>();
+        var flats = GridComponents.Label(level, connectivity: 4).Where(piece => piece.Count >= FlatLeast).ToList();
+        for (var index = 0; index < flats.Count; index++)
+            foreach (var cell in flats[index]) flatOf[cell] = index;
+        foreach (var ((x, z), flat) in flatOf)
+        {
+            var top = grid.At(x, z)!.Value;
+            var rise = 0;
+            foreach (var (stepX, stepZ) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+            {
+                if (flatOf.TryGetValue((x + stepX, z + stepZ), out var beside) && beside == flat) continue;
+                if (grid.At(x + stepX * FaceReach, z + stepZ * FaceReach) is { } outside && Math.Abs(outside - top) >= FaceRise)
+                    rise = Math.Max(rise, Math.Abs(outside - top));
+            }
+            if (rise > 0) mark(x, z, rise);
         }
     }
 

@@ -55,7 +55,7 @@ public sealed class GroundArtefactReadTests
 
         var bare = new WorldProvenance();
         await Assert.That(GroundArtefactRead.Of(surface, bare).Found.Select(laid => laid.Kind))
-            .IsEquivalentTo([ArtefactKinds.LoneBlock]);
+            .IsEquivalentTo([ArtefactKinds.LoneBlock, ArtefactKinds.Lip]);
     }
 
     [Test]

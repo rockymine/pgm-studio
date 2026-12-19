@@ -27,6 +27,32 @@ public sealed class GroundArtefactsTests
     }
 
     [Test]
+    public async Task A_pad_raised_five_over_level_ground_is_a_lip_round_its_rim()
+    {
+        var found = GroundArtefacts.Find(Ground(20, 20, (x, z) => x is >= 6 and <= 13 && z is >= 6 and <= 13 ? 15 : 10));
+        var lip = Of(found, GroundArtefactKind.Lip).Single();
+        await Assert.That(lip.Cells.Count).IsEqualTo(28);
+        await Assert.That(lip.Measure).IsEqualTo(5);
+    }
+
+    [Test]
+    public async Task A_hillside_falling_three_a_block_is_no_lip()
+    {
+        var found = GroundArtefacts.Find(Ground(20, 8, (x, _) => 70 - 3 * x));
+        await Assert.That(Of(found, GroundArtefactKind.Lip)).IsEmpty();
+    }
+
+    [Test]
+    public async Task Two_large_flats_six_apart_have_a_flat_face_on_each_rim_and_the_ramp_between_no_lip()
+    {
+        var found = GroundArtefacts.Find(Ground(24, 12, (x, _) => x < 12 ? 10 : 10 + Math.Min(6, 3 * (x - 11))));
+        var faces = Of(found, GroundArtefactKind.FlatFace);
+        await Assert.That(faces.Select(face => face.Cells.Select(cell => cell.X).Distinct().Single())).IsEquivalentTo([10, 14]);
+        await Assert.That(faces.All(face => face.Measure == 6)).IsTrue();
+        await Assert.That(Of(found, GroundArtefactKind.Lip)).IsEmpty();
+    }
+
+    [Test]
     public async Task A_column_under_all_four_neighbours_is_a_hole_as_deep_as_the_lowest_of_them()
     {
         var surface = Ground(9, 9, (x, z) => x == 4 && z == 4 ? 7 : 10);
@@ -64,12 +90,12 @@ public sealed class GroundArtefactsTests
     }
 
     [Test]
-    public async Task Nothing_is_found_at_a_corner_or_against_a_column_that_is_not_ground()
+    public async Task Only_the_drops_into_them_are_found_at_a_corner_or_against_a_column_that_is_not_ground()
     {
         var surface = Ground(9, 9, (x, z) => x == 4 && z == 4 ? 7 : 10);
         surface[(0, 0)] = 3;
         var found = GroundArtefacts.Find(surface, (x, z) => (x, z) != (5, 4));
-        await Assert.That(found).IsEmpty();
+        await Assert.That(found.Select(artefact => artefact.Kind).Distinct()).IsEquivalentTo([GroundArtefactKind.Lip]);
     }
 
     [Test]
