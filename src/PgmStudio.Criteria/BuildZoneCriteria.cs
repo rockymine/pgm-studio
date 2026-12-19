@@ -90,16 +90,14 @@ public static class BuildZoneCriteria
     private static IEnumerable<ZoneJudgement> Reachable(
         IReadOnlyList<List<(int X, int Z)>> pieces, ZoneStatements statements, WalkGround onFoot)
     {
-        var seats = (statements.Spawns ?? [])
-            .Select(spawn => onFoot.Nearest(((int)Math.Floor(spawn.X), (int)Math.Floor(spawn.Z)), (int)Math.Floor(spawn.Y)))
-            .OfType<WalkPlace>().Distinct().ToList();
-        var reached = new HashSet<(int X, int Z)>(seats.SelectMany(seat => Walk.Field(seat, onFoot).Keys.Select(place => place.Cell)));
+        var walked = OnFoot.FromSpawns(statements.Spawns ?? [], onFoot);
+        var reached = new HashSet<(int X, int Z)>(walked.Select(place => place.Cell));
         foreach (var piece in pieces)
         {
             var beside = piece.Where(cell => reached.Contains(cell) || Cells.N4(cell).Any(reached.Contains)).Take(1).ToList();
             yield return new ZoneJudgement(ZoneReachable, piece[0], beside.Count > 0, beside.Count > 0
                 ? $"a player walks from a spawn to beside it at {beside[0].X},{beside[0].Z}"
-                : seats.Count == 0 ? "no spawn has ground to stand on" : "no spawn reaches it on foot without placing a block");
+                : walked.Count == 0 ? "no spawn has ground to stand on" : "no spawn reaches it on foot without placing a block");
         }
     }
 

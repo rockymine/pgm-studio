@@ -48,14 +48,15 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
             .Select(judgement => new BlockVerdictDto(judgement.Criterion, judgement.Blocks.Count,
                 [.. judgement.Blocks.Take(limit).Select(block => new[] { block.X, block.Y, block.Z })]))
             .ToList();
-        var pieces = PieceCriteria.Judge(read.Built.World, record)
-            .Select(piece => new PieceVerdictDto(piece.Criterion, piece.Owner, piece.Step, piece.Blocks.Count,
-                [piece.Blocks.Min(block => block.X), piece.Blocks.Min(block => block.Y), piece.Blocks.Min(block => block.Z)],
-                [piece.Blocks.Max(block => block.X), piece.Blocks.Max(block => block.Y), piece.Blocks.Max(block => block.Z)]))
-            .ToList();
+        var onFoot = PgmStudio.Export.BuiltWalk.Ground(read.Built, read.Doc);
+        var statements = ZoneStatements.Of(read.Built.ResolvedIntent);
+        var reached = OnFoot.Reached(statements.Spawns ?? [], onFoot);
+        var walked = reached.Where(place => place.Value == 0).Select(place => place.Key).ToHashSet();
+        var pieces = Pieces(PieceCriteria.Judge(read.Built.World, record)
+            .Concat(HouseCriteria.Judge(read.Built.World, record, onFoot, reached.Keys.ToHashSet())));
+        var reports = Pieces(PieceCriteria.Unreached(record, onFoot, walked));
 
-        var (judged, reading) = BuildZoneCriteria.Judge(read.Built.World, ZoneStatements.Of(read.Built.ResolvedIntent),
-            PgmStudio.Export.BuiltWalk.Ground(read.Built, null));
+        var (judged, reading) = BuildZoneCriteria.Judge(read.Built.World, statements, onFoot);
         var zones = judged.Where(judgement => !failing || !judgement.Met)
             .Select(judgement => new ZoneVerdictDto(judgement.Criterion, judgement.At.X, judgement.At.Z, judgement.Met, judgement.Says))
             .ToList();
@@ -67,14 +68,21 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
 
         if (TextAnswer.Wanted(HttpContext))
         {
-            await TextAnswer.WriteAsync(HttpContext, Text(things, blocks, pieces, zones, front), ct);
+            await TextAnswer.WriteAsync(HttpContext, Text(things, blocks, pieces, reports, zones, front), ct);
             return;
         }
-        await Send.OkAsync(new CriteriaReadDto(things, blocks, pieces, zones, front), ct);
+        await Send.OkAsync(new CriteriaReadDto(things, blocks, pieces, reports, zones, front), ct);
     }
 
+    private static List<PieceVerdictDto> Pieces(IEnumerable<PieceJudgement> judged) =>
+    [
+        .. judged.Select(piece => new PieceVerdictDto(piece.Criterion, piece.Owner, piece.Step, piece.Blocks.Count,
+            [piece.Blocks.Min(block => block.X), piece.Blocks.Min(block => block.Y), piece.Blocks.Min(block => block.Z)],
+            [piece.Blocks.Max(block => block.X), piece.Blocks.Max(block => block.Y), piece.Blocks.Max(block => block.Z)])),
+    ];
+
     private static string Text(IReadOnlyList<ThingVerdictDto> things, IReadOnlyList<BlockVerdictDto> blocks,
-        IReadOnlyList<PieceVerdictDto> pieces, IReadOnlyList<ZoneVerdictDto> zones, string? front)
+        IReadOnlyList<PieceVerdictDto> pieces, IReadOnlyList<PieceVerdictDto> reports, IReadOnlyList<ZoneVerdictDto> zones, string? front)
     {
         var lines = new List<string>
         {
@@ -97,6 +105,9 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
         lines.Add($"{pieces.Count} pieces at fault");
         lines.AddRange(pieces.Select(piece => $"  {piece.Criterion} FAILS {piece.Owner}, {piece.Count} blocks "
             + $"{string.Join(',', piece.Min)}..{string.Join(',', piece.Max)}" + (piece.Step is { } step ? $", laid by {step}" : "")));
+        lines.Add($"{reports.Count} tops no spawn walks onto, reported for the author to judge");
+        lines.AddRange(reports.Select(top => $"  {top.Criterion} {top.Owner}, {top.Count} blocks "
+            + $"{string.Join(',', top.Min)}..{string.Join(',', top.Max)}"));
         if (front is not null) lines.Add($"middle build zone: {front}");
         foreach (var zone in zones)
             lines.Add($"{zone.Criterion} at {zone.X},{zone.Z}: {(zone.Met ? "met" : "FAILS")}, {zone.Says}");

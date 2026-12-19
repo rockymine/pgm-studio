@@ -127,7 +127,7 @@ public sealed record WalkGround(
     /// under the clearance of the lower of the two places it joins — <see cref="Steps"/> for a step taken off
     /// or onto a lift, where the heights moved between are not the places' own.</summary>
     public bool Fits(int leave, int arrive, WalkPlace from, WalkPlace to)
-        => Math.Abs(leave - arrive) <= ClearAbove(from.Y <= to.Y ? from : to);
+        => (long)Math.Abs(leave - arrive) + Walk.Headroom <= ClearAbove(from.Y <= to.Y ? from : to);
 
     /// <summary>The lift a place stands on, or null where its cell has none that holds it.</summary>
     public WalkLift? LiftAt(WalkPlace place)
