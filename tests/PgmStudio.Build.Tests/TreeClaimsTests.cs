@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Domain;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Dressing;
@@ -28,7 +29,7 @@ public sealed class TreeClaimsTests
 
     private static DressingContext Context(
         Dictionary<(int X, int Z), int> top, IReadOnlyList<PlacedProp> props)
-        => new(top, props, (_, _) => null, DressingSymmetry.None);
+        => new(top, props, (_, _) => null, Fold.None);
 
     private static TreeProp Oak(string id, int x, int z) => new() { Id = id, X = x, Z = z, Seed = 11 };
 
@@ -126,7 +127,7 @@ public sealed class TreeClaimsTests
     public async Task A_tree_on_the_axis_is_one_tree()
     {
         var (world, top) = Meadow();
-        var symmetry = new DressingSymmetry("mirror_x", 40.5, 40.5);
+        var symmetry = new Fold("mirror_x", 40.5, 40.5);
         await Assert.That(symmetry.ImageCell(40, 20, 1)).IsEqualTo((40, 20));
         var placed = Decorator.Decorate(world, new DressingContext(top, [Oak("axis", 40, 20)], (_, _) => null, symmetry));
 

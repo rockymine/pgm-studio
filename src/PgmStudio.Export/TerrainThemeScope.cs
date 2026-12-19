@@ -87,7 +87,7 @@ public static class TerrainThemeScope
         PaintEnclosures(layoutJson, layout, shapeTheme, shapeName, madeOf, cellToShape);
 
         // One turn per image, about the origin: a block's direction is an offset and has no position to fan.
-        var symmetry = new DressingSymmetry(SketchLayout.MirrorModeOf(layout));
+        var symmetry = new Fold(SketchLayout.MirrorModeOf(layout));
         var turns = Enumerable.Range(0, symmetry.Order).Select(symmetry.Turn).ToArray();
 
         return (layer, x, z) => cellToShape.TryGetValue((layer, x, z), out var owner)

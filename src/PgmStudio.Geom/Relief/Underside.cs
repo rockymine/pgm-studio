@@ -87,7 +87,7 @@ public static class Underside
             var thickness = Math.Min(plain, SheerEdge + SheerTaper * (fromSheer[index] - 1));
             if (spec.Rough > 0)
             {
-                var (noiseX, noiseZ) = Symmetry.Canonical(cell.X + 0.5, cell.Z + 0.5, mirrorMode, centreX, centreZ);
+                var (noiseX, noiseZ) = new Fold(mirrorMode, centreX, centreZ).Canonical(cell.X + 0.5, cell.Z + 0.5);
                 thickness += spec.Rough * ValueNoise.Fractal(noiseX, noiseZ, NoiseCell, NoiseOctaves, spec.Seed);
             }
             var hang = Math.Max(1, (int)Math.Round(thickness, MidpointRounding.AwayFromZero));

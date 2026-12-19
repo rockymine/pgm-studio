@@ -1203,7 +1203,7 @@ under its rim keeps its own floor there and hangs only where the taper has gone 
 The floor never rises above the course under the top and never falls below course 1.
 
 **With `rough`, the noise is read at each cell's canonical member under the board's symmetry**
-(`PgmStudio.Geom.Symmetry.Canonical`), so a mirrored layer hangs the same on every image and the two halves of a
+(`PgmStudio.Geom.Fold.Canonical`), so a mirrored layer hangs the same on every image and the two halves of a
 rot_180 board cannot be told apart from underneath.
 
 **A `sheer` side drops far before it narrows.** The open air touching the outline of a named shape makes the

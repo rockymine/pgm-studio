@@ -85,7 +85,7 @@ studio's own `Place`, which sits in `Vocabulary` so that `Pgm`, `Api` and the cl
 
 **No whole built world is ever turned.** The studio turns every element at its source — coordinates through
 `PgmStudio.Geom.Symmetry`, play pieces through `SymmetryExpander`, sketch shapes and ground columns through
-`SketchRasterizer`, props and houses through `DressingSymmetry`, single blocks through `BlockGeometry.Turned` — and
+`SketchRasterizer`, props and houses through `Fold`, single blocks through `BlockGeometry.Turned` — and
 `VoxelWorld` has no whole-world turn. The sketch copies ground columns to each image through
 `Symmetry.ApplyCell`; raw ground has no facing, and everything with a facing is placed after the seam by code that
 already turns it.

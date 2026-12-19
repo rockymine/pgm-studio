@@ -84,7 +84,7 @@ public sealed record BuildGround(
 /// <param name="StopAfter">The build record stage the build stops after; null builds every stage.</param>
 public sealed record BuildOptions(
     RoomShells Shells,
-    DressingSymmetry Symmetry,
+    Fold Symmetry,
     Func<string, int, int, CellPaint> ThemeAt,
     IReadOnlyList<StagedCarve> Carves,
     IReadOnlyList<PlacedProp> Props,

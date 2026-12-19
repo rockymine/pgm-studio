@@ -51,22 +51,6 @@ public sealed class SymmetryTests
         }
     }
 
-    /// <summary>Every image of a point answers the same canonical member, which is what lets a value read
-    /// there read alike at every image.</summary>
-    [Test]
-    [Arguments("rot_180")]
-    [Arguments("rot_90")]
-    [Arguments("mirror_x")]
-    [Arguments("mirror_d2")]
-    public async Task Every_image_of_a_point_answers_the_same_canonical_member(string mode)
-    {
-        var canonical = Symmetry.Canonical(7.3, -2.6, mode, 0.5, 0.5);
-        for (var k = 1; k < Symmetry.Order(mode); k++)
-        {
-            var (x, z) = Symmetry.Point(7.3, -2.6, mode, 0.5, 0.5, k);
-            await Assert.That(Symmetry.Canonical(x, z, mode, 0.5, 0.5)).IsEqualTo(canonical);
-        }
-    }
 
     /// <summary>A rectangle centred on the board's centre is its own image, and the vertex each lands on is
     /// named; the same rectangle off to one side is another shape's image, not its own.</summary>

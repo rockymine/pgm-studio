@@ -95,21 +95,6 @@ public static class Symmetry
         _ => Normal(mode) is { } n ? ReflectPoint(x, z, n.Nx, n.Nz, cx, cz) : (x, z),
     };
 
-    /// <summary>The member of a point's orbit that stands for all of it: of the point and its images, the one
-    /// with the least z and, of those, the least x, to a millionth of a block. Every image of a point answers
-    /// the same one, so a value read there reads alike at every image.</summary>
-    public static (double X, double Z) Canonical(double x, double z, string? mode, double cx, double cz)
-    {
-        (double X, double Z) best = (Math.Round(x, 6), Math.Round(z, 6));
-        for (var k = 1; k < Order(mode); k++)
-        {
-            var (imageX, imageZ) = Point(x, z, mode, cx, cz, k);
-            (double X, double Z) image = (Math.Round(imageX, 6), Math.Round(imageZ, 6));
-            if (image.Z < best.Z || (image.Z == best.Z && image.X < best.X)) best = image;
-        }
-        return best;
-    }
-
     /// <summary>For a ring every image of <paramref name="mode"/> carries onto itself, the vertex each vertex
     /// lands on under image <c>k</c>, at index <c>k − 1</c>; null where some image carries the ring onto points
     /// it does not have — a shape on one side of the board, whose images are other shapes.</summary>

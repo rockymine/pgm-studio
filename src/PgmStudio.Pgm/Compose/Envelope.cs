@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm.Compose;
@@ -54,6 +55,9 @@ public sealed record ComposeEnvelope(
     /// <summary>The land the <b>mid</b> may spend on stones, in cells. Twice what one unit gave up, because
     /// the mid is one piece of ground both units paid for.</summary>
     public double MidLandCells => BudgetCells * 2 * MidCarver.MidShare;
+
+    /// <summary>The board's symmetry, about the centre at the origin.</summary>
+    public Fold Fold => new(Symmetry);
 }
 
 /// <summary>
