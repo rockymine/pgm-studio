@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Domain;
 using PgmStudio.Export;
 using PgmStudio.Minecraft.Anvil;
@@ -298,7 +299,7 @@ public sealed class ClaimRasterTests
         KeepOut? Kept(int x, int z) => x < 6 ? KeepOut.Spawn : null;
 
         var (built, builtTop) = World(surface);
-        var paved = Decorator.Decorate(built, new DressingContext(builtTop, [path], Kept, DressingSymmetry.None));
+        var paved = Decorator.Decorate(built, new DressingContext(builtTop, [path], Kept, Fold.None));
         var grid = ClaimRaster.Read(paved.Placements, surface, Kept, (_, _) => false);
         await Assert.That(grid.Rows[15][0]).IsEqualTo('2')
             .Because("a path is drawn through the spawn's ring, which holds back only what stands on the ground");
@@ -314,7 +315,7 @@ public sealed class ClaimRasterTests
             if (raster && column < 6) inRing++;
             var (world, top) = World(surface);
             var tally = Decorator.Decorate(world, new DressingContext(top,
-                [path, House("new", column, row, column + 4, row + 4)], Kept, DressingSymmetry.None));
+                [path, House("new", column, row, column + 4, row + 4)], Kept, Fold.None));
             var refused = tally.Declines.Any(finding => finding.SubjectIds.Contains("new"));
             if (raster == !refused) continue;
             disagreed.Add($"({column}, {row}) raster {(raster ? "seats" : "refuses")}, pass "

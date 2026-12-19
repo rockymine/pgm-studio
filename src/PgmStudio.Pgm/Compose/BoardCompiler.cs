@@ -146,9 +146,9 @@ internal static class BoardCompiler
         double minX = double.MaxValue, minZ = double.MaxValue, maxX = double.MinValue, maxZ = double.MinValue;
         foreach (var s in shapes.Where(s => s.Operation != "subtract"))
             foreach (var v in s.Vertices ?? [])
-                for (var k = 0; k < d.Order; k++)
+                for (var k = 0; k < d.Fold.Order; k++)
                 {
-                    var (x, z) = d.FanPoint(v[0], v[1], k);
+                    var (x, z) = d.Fold.Point(v[0], v[1], k);
                     minX = Math.Min(minX, x); minZ = Math.Min(minZ, z);
                     maxX = Math.Max(maxX, x); maxZ = Math.Max(maxZ, z);
                 }
@@ -164,7 +164,7 @@ internal static class BoardCompiler
 
     private static MapIntent BuildIntent(ComposedBoard plan, ContactGraph d, SketchLayout layout)
     {
-        var order = d.Order;
+        var order = d.Fold.Order;
         var teams = Palette.Take(Math.Max(1, order))
             .Select(s => new TeamDef { Id = s.Id, Name = s.Name, Color = s.Color }).ToList();
 
@@ -183,13 +183,13 @@ internal static class BoardCompiler
                 var (bx, bz) = BoardMarkers.Block(piece.Value.Rect, s.At);
                 var (fx, fz) = BoardFacing(d, piece.Value, SpawnFacings.Direction(s.Facing));
                 var doors = PieceDoors.ForSpawn(d, s.Piece, s.Facing);
-                var (px, pz) = d.FanPoint(bx, bz, k);
-                var prot = d.FanRect(piece.Value.Rect, k);
+                var (px, pz) = d.Fold.Point(bx, bz, k);
+                var prot = d.Fold.Image(piece.Value.Rect, k);
                 spawns.Add(new SpawnIntent
                 {
                     Team = teams[k].Id,
                     Stamp = Stamp(ThingKinds.Spawn, s.Id, spawnIndex, k),
-                    Reflected = Symmetry.Reflects(d.Mode, k),
+                    Reflected = d.Fold.Reflects(k),
                     // Y here is the plan's own flat nominal height, exactly as ResolveGoalAnchor's is:
                     // informational, carried for a caller with no built world to read yet, and never the
                     // spawn's real Y. WorldBuilder resolves that against the terrain the modifiers
@@ -220,10 +220,10 @@ internal static class BoardCompiler
                 var piece = d.Piece(w.Piece);
                 if (piece is null) continue;
                 var (bx, bz) = BoardMarkers.Block(piece.Value.Rect, w.At);
-                var (px, pz) = d.FanPoint(bx, bz, k);
+                var (px, pz) = d.Fold.Point(bx, bz, k);
                 var color = i == 0 ? teams[k].Color
                     : PieceDefaults.Dyes[dyeCursor++ % PieceDefaults.Dyes.Length];
-                var room = d.FanRect(piece.Value.Rect, k);
+                var room = d.Fold.Image(piece.Value.Rect, k);
                 // A wool-room ROLE piece opens a door at each entry interface (WX6); a wool on a plain piece
                 // states none, and a cage with no door takes one on the side its build finds the most ground.
                 var isRoomPiece = piece.Value.Role == PieceRoles.WoolRoom;
@@ -231,7 +231,7 @@ internal static class BoardCompiler
                 {
                     Owner = teams[k].Id,
                     Stamp = Stamp(ThingKinds.WoolRoom, w.Id, i, k),
-                    Reflected = Symmetry.Reflects(d.Mode, k),
+                    Reflected = d.Fold.Reflects(k),
                     Color = color,
                     // The whole wool-room piece: the room region, and the ground the cage is framed on.
                     Protection = [new PgmRectangle(room.MinX, room.MinZ, room.MaxX, room.MaxZ)],
@@ -319,17 +319,12 @@ internal static class BoardCompiler
         {
             var (roomRect, sx1, sz1, sx2, sz2) = entranceSegments[entrance];
             var (ex1, ez1, ex2, ez2) = EntranceRow(roomRect, sx1, sz1, sx2, sz2);
-            // Fan the row as a block-region rect, not as its two endpoints: a block at index c occupies
-            // [c, c+1), so it mirrors to block −c−1, not −c. Reflecting the endpoint points lands a mirror
-            // image one block off — inset into the room, or past its edge into the void. FanRect re-bounds
-            // the fanned corners, carrying the block interval across; the inclusive ends come back as
-            // (min, max−1) per axis.
             var row = new ColumnRect(
                 (int)Math.Min(ex1, ex2), (int)Math.Min(ez1, ez2),
                 (int)Math.Max(ex1, ex2) + 1, (int)Math.Max(ez1, ez2) + 1);
-            for (var k = 0; k < d.Order; k++)
+            for (var k = 0; k < d.Fold.Order; k++)
             {
-                var r = d.FanRect(row, k);
+                var r = d.Fold.Image(row, k);
                 int x1 = r.MinX, z1 = r.MinZ, x2 = r.MaxX - 1, z2 = r.MaxZ - 1;
                 if (lineSeen.Add((x1, z1, x2, z2)) && lineSeen.Add((x2, z2, x1, z1)))
                     s.RedstoneLines.Add(new RedstoneLine(x1, z1, x2, z2,
@@ -357,11 +352,11 @@ internal static class BoardCompiler
             // orbit: a reflection swaps which of the two faces has the smaller coordinate.
             var chestRect = approach.Rect;
             var unit = wallIndex.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            for (var k = 0; k < d.Order; k++)
+            for (var k = 0; k < d.Fold.Order; k++)
             {
-                var r = d.FanRect(new ColumnRect(minX, minZ, maxX, maxZ), k);
+                var r = d.Fold.Image(new ColumnRect(minX, minZ, maxX, maxZ), k);
                 if (!wallSeen.Add((r.MinX, r.MinZ, r.MaxX, r.MaxZ))) continue;
-                var face = d.FanRect(chestRect, k);
+                var face = d.Fold.Image(chestRect, k);
                 var thinAlongX = r.MaxX - r.MinX <= r.MaxZ - r.MinZ;
                 var onMinFace = thinAlongX ? face.MaxX <= r.MinX + 1 : face.MaxZ <= r.MinZ + 1;
                 var image = k;
@@ -422,7 +417,7 @@ internal static class BoardCompiler
     {
         if (RoomFrames.EntryDoors([(seg.MinX, seg.MinZ, seg.MaxX, seg.MaxZ)], room) is not [var asked]) yield break;
         double x = (seg.MinX + seg.MaxX) / 2.0, z = (seg.MinZ + seg.MaxZ) / 2.0;
-        var (fannedX, fannedZ) = d.FanPoint(x, z, k);
+        var (fannedX, fannedZ) = d.Fold.Point(x, z, k);
         foreach (var edge in FanDoors(d, [asked.Edge], x, z, k)) yield return StatedDoor.At(edge, fannedX, fannedZ);
     }
 
@@ -434,9 +429,9 @@ internal static class BoardCompiler
         foreach (var cr in cellRects)
         {
             var block = ContactGraph.ToBlock(cr, d.Cell);
-            for (var k = 0; k < d.Order; k++)
+            for (var k = 0; k < d.Fold.Order; k++)
             {
-                var r = d.FanRect(block, k);
+                var r = d.Fold.Image(block, k);
                 if (seen.Add((r.MinX, r.MinZ, r.MaxX, r.MaxZ)))
                     areas.Add(new PgmRectangle(r.MinX, r.MinZ, r.MaxX, r.MaxZ));
             }
@@ -486,12 +481,12 @@ internal static class BoardCompiler
         ContactGraph d, IReadOnlyList<Side> doors, double x, double z, int k)
     {
         if (k == 0 || doors.Count == 0) return [.. doors];
-        var origin = d.FanPoint(x, z, k);
+        var origin = d.Fold.Point(x, z, k);
         var turned = new List<Side>(doors.Count);
         foreach (var door in doors)
         {
             var (ox, oz) = door.Outward();
-            var stepped = d.FanPoint(x + ox, z + oz, k);
+            var stepped = d.Fold.Point(x + ox, z + oz, k);
             var step = ((int)Math.Round(stepped.X - origin.X), (int)Math.Round(stepped.Z - origin.Z));
             if (Sides.Nearest(step, Sides.All) is { } edge && !turned.Contains(edge)) turned.Add(edge);
         }
@@ -500,8 +495,8 @@ internal static class BoardCompiler
 
     private static double FanYaw(ContactGraph d, double x, double z, int dx, int dz, int k)
     {
-        var p = d.FanPoint(x, z, k);
-        var q = d.FanPoint(x + dx, z + dz, k);
+        var p = d.Fold.Point(x, z, k);
+        var q = d.Fold.Point(x + dx, z + dz, k);
         var yaw = Math.Round(Math.Atan2(-(q.X - p.X), q.Z - p.Z) * 180 / Math.PI);
         return ((yaw % 360) + 360) % 360;
     }

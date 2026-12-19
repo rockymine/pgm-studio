@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Build.Painting;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Dressing;
@@ -30,7 +31,7 @@ public sealed class TreeOnBareGroundTests
 
     private static DressingContext Context(
         Dictionary<(int X, int Z), int> top, IReadOnlyList<PlacedProp> props)
-        => new(top, props, (_, _) => null, DressingSymmetry.None);
+        => new(top, props, (_, _) => null, Fold.None);
 
     private static TreeProp Oak(string id, int x, int z) =>
         new() { Id = id, X = x, Z = z, Seed = 11 };

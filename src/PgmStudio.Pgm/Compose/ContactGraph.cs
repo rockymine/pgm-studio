@@ -506,18 +506,6 @@ public sealed class ContactGraph
         return order.Select(r => (IReadOnlyList<string>)groups[r]).ToList();
     }
 
-    // ── fanning (orbit images) ──────────────────────────────────────────────────────────────────────────
-
-    /// <summary>The orbit order of the plan's symmetry mode (team count).</summary>
-    public int Order => Symmetry.Order(Mode);
-
-    /// <summary>The k-th orbit image of a point about the centre; image 0 is the point itself.</summary>
-    public (double X, double Z) FanPoint(double x, double z, int k) => Symmetry.Point(x, z, Mode, 0, 0, k);
-
-    /// <summary>The k-th orbit image of a block rect, rounded to whole blocks.</summary>
-    public ColumnRect FanRect(ColumnRect r, int k)
-    {
-        var (minX, minZ, maxX, maxZ) = Symmetry.Rect(r.MinX, r.MinZ, r.MaxX, r.MaxZ, Mode, 0, 0, k);
-        return new ColumnRect((int)Math.Round(minX), (int)Math.Round(minZ), (int)Math.Round(maxX), (int)Math.Round(maxZ));
-    }
+    /// <summary>The plan's symmetry, about the board's centre at the origin.</summary>
+    public Fold Fold => new(Mode);
 }

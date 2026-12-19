@@ -222,7 +222,7 @@ public static class SketchGeometryEdit
         var (mode, centreX, centreZ) = SymmetryOf(root);
         if (fan && Symmetry.SelfImage(ring, mode, centreX, centreZ) is { } images)
         {
-            sampleAt = (x, z) => Symmetry.Canonical(x, z, mode, centreX, centreZ);
+            sampleAt = new Fold(mode, centreX, centreZ).Canonical;
             foreach (var lands in images)
                 foreach (var edge in edges ?? []) named!.Add(Symmetry.ImageEdge(lands, edge));
         }

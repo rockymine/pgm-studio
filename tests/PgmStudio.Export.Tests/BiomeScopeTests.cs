@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using fNbt;
 using PgmStudio.Export;
 using PgmStudio.Minecraft.Anvil;
@@ -55,7 +56,7 @@ public sealed class BiomeScopeTests
     public async Task A_mirrored_board_answers_the_same_biome_at_a_cell_and_at_its_image()
     {
         var world = Board();
-        var symmetry = new DressingSymmetry("rot_180", 0, 0);
+        var symmetry = new Fold("rot_180", 0, 0);
         BiomeScope.Paint(world, new CellBiome(7, CellSize: 8, Jitter: 100, Palette: [Biome.Desert, Biome.Taiga]),
                          symmetry.Canonical);
 

@@ -134,7 +134,7 @@ public sealed class RingBendTests
     public async Task A_ring_that_is_its_own_image_bends_into_a_coast_that_is_too(string mode)
     {
         double[][] ring = [[-30, -12], [30, -12], [30, 12], [-30, 12]];
-        (double X, double Z) Canonical(double x, double z) => Symmetry.Canonical(x, z, mode, 0, 0);
+        (double X, double Z) Canonical(double x, double z) => new Fold(mode).Canonical(x, z);
 
         var fanned = RingBend.Draw(ring, wander: 3, step: 4, seed: 9, side: BendSide.Both, sampleAt: Canonical)!.Value;
         var plain = RingBend.Draw(ring, wander: 3, step: 4, seed: 9, side: BendSide.Both)!.Value;

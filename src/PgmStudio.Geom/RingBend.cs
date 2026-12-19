@@ -49,24 +49,16 @@ public static class RingBend
     public readonly record struct Coast(
         IReadOnlyList<double[]> Ring, Dictionary<int, RingRounding.Handles> Controls, int Inserted, int Held);
 
-    /// <summary>The coast for <paramref name="ring"/>, or null where the drawn ring crosses itself — a
-    /// wander wide enough, or a step short enough, to fold the outline over its own far side. Nothing is
-    /// clamped: an outline that cannot be drawn as asked is one the caller has to ask for differently.</summary>
+    /// <summary>The coast for <paramref name="ring"/>, or null where the drawn ring crosses itself.</summary>
     /// <param name="ring">The outline to draw as a coast, as <c>[x, z]</c> pairs.</param>
-    /// <param name="wander">How far, in blocks, an inserted point may be pulled off its edge.</param>
-    /// <param name="step">How often to insert along an edge, in blocks. An edge with room for fewer than two
-    /// cuts is left straight, which keeps a neck and a short face exactly as the plan drew them.</param>
-    /// <param name="seed">Which coast. The wander is two sines of incommensurate period over the point's own
-    /// place on the board, so a coast never repeats along an edge and the same seed draws the same one.</param>
+    /// <param name="wander">How far, in blocks, an inserted point may leave its edge.</param>
+    /// <param name="step">How often to insert along an edge, in blocks.</param>
+    /// <param name="seed">Which coast; the same seed draws the same one.</param>
     /// <param name="tension">The Catmull-Rom handle length as a fraction of its own edge.</param>
     /// <param name="cornerAngleDeg">The turn at or above which a vertex stays a hard corner.</param>
     /// <param name="side">Which way the inserted points move.</param>
-    /// <param name="edges">The edges to draw as coast, each by the vertex it leaves, or null for every edge
-    /// long enough to cut. An edge not named stays exactly as it was drawn: no point is cut into it and no
-    /// handle bends it, so a shape flush against its neighbour along that edge stays flush.</param>
-    /// <param name="sampleAt">Where the wander is read for a cut point, or null for the point itself. A
-    /// point standing for all of its images — <see cref="Symmetry.Canonical"/> — draws a ring that is its own
-    /// image as a coast that is too.</param>
+    /// <param name="edges">Edges to bend, by the vertex each leaves; null bends every edge.</param>
+    /// <param name="sampleAt">Where a cut point reads its wander; null for the point itself.</param>
     public static Coast? Draw(IReadOnlyList<double[]> ring, double wander, double step, uint seed,
                               double tension = 0.22, double cornerAngleDeg = 40,
                               BendSide side = BendSide.Out, IReadOnlySet<int>? edges = null,

@@ -42,7 +42,7 @@ public sealed class DecoratorTests
         Dictionary<(int X, int Z), int> top, IReadOnlyList<PlacedProp> props,
         Func<int, int, KeepOut?>? keptClear = null, string? symmetry = null, double centerX = 0, double centerZ = 0,
         Func<int, int, bool>? goalClearance = null)
-        => new(top, props, keptClear ?? ((_, _) => null), new DressingSymmetry(symmetry, centerX, centerZ),
+        => new(top, props, keptClear ?? ((_, _) => null), new Fold(symmetry, centerX, centerZ),
                IsGoalClearance: goalClearance);
 
     /// <summary><b>A stroke is turned away by ground somebody drew, and by nothing else.</b> The keep-out mask
@@ -1930,7 +1930,7 @@ public sealed class DecoratorTests
             [(10, 10)] = 7, [(11, 10)] = 7, [(12, 10)] = 6, [(13, 10)] = 6, [(14, 10)] = 6,
             [(20, 10)] = 7,
         };
-        var tally = Decorator.Decorate(world, new DressingContext(top, [], (_, _) => null, DressingSymmetry.None,
+        var tally = Decorator.Decorate(world, new DressingContext(top, [], (_, _) => null, Fold.None,
                                                                      StackWater: Stacked(water)));
 
         foreach (var x in new[] { 10, 11 })
@@ -1954,7 +1954,7 @@ public sealed class DecoratorTests
     {
         var (world, top) = Trench();
         var water = Enumerable.Range(10, 5).ToDictionary(x => (x, 10), _ => 7);
-        Decorator.Decorate(world, new DressingContext(top, [], (_, _) => null, DressingSymmetry.None,
+        Decorator.Decorate(world, new DressingContext(top, [], (_, _) => null, Fold.None,
                                                       StackWater: Stacked(water)));
 
         foreach (var x in Enumerable.Range(10, 5))
@@ -1972,7 +1972,7 @@ public sealed class DecoratorTests
         var (world, top) = Trench();
         var water = Enumerable.Range(10, 5).ToDictionary(x => (X: x, Z: 10), x => new WetColumn(7, x < 13 ? "stated" : "plain"));
         var beds = new Dictionary<string, TerrainMaterial> { ["stated"] = new SolidMaterial(Blocks.Clay) };
-        Decorator.Decorate(world, new DressingContext(top, [], (_, _) => null, DressingSymmetry.None,
+        Decorator.Decorate(world, new DressingContext(top, [], (_, _) => null, Fold.None,
                                                       StackWater: new StackedWater(water, beds)));
 
         foreach (var x in new[] { 10, 11, 12 })
@@ -2000,7 +2000,7 @@ public sealed class DecoratorTests
     public async Task Water_the_stack_made_beside_a_cell_with_no_ground_falls_down_past_it_to_the_floor()
     {
         var (world, top) = EdgeChannel();
-        Decorator.Decorate(world, new DressingContext(top, [], (_, _) => null, DressingSymmetry.None,
+        Decorator.Decorate(world, new DressingContext(top, [], (_, _) => null, Fold.None,
                                                       StackWater: Stacked(ChannelWater())));
 
         for (var y = 0; y <= 6; y++)
@@ -2017,7 +2017,7 @@ public sealed class DecoratorTests
     {
         var (world, top) = Trench();
         var water = Enumerable.Range(10, 5).ToDictionary(x => (x, 10), _ => 7);
-        Decorator.Decorate(world, new DressingContext(top, [], (_, _) => null, DressingSymmetry.None,
+        Decorator.Decorate(world, new DressingContext(top, [], (_, _) => null, Fold.None,
                                                       StackWater: Stacked(water)));
 
         var falling = 0;
@@ -2032,7 +2032,7 @@ public sealed class DecoratorTests
     public async Task A_fall_stops_at_the_floor_it_is_given()
     {
         var (world, top) = EdgeChannel();
-        Decorator.Decorate(world, new DressingContext(top, [], (_, _) => null, DressingSymmetry.None,
+        Decorator.Decorate(world, new DressingContext(top, [], (_, _) => null, Fold.None,
                                                       StackWater: Stacked(ChannelWater(), fallFloor: 3)));
 
         await Assert.That(world.GetBlock(-1, 3, 10).Id).IsEqualTo(Blocks.Water);
@@ -2044,7 +2044,7 @@ public sealed class DecoratorTests
     {
         var (world, top) = EdgeChannel();
         world.SetBlock(-1, 3, 10, Blocks.Stone);
-        Decorator.Decorate(world, new DressingContext(top, [], (_, _) => null, DressingSymmetry.None,
+        Decorator.Decorate(world, new DressingContext(top, [], (_, _) => null, Fold.None,
                                                       StackWater: Stacked(ChannelWater())));
 
         await Assert.That(world.GetBlock(-1, 4, 10).Id).IsEqualTo(Blocks.Water);
@@ -2056,7 +2056,7 @@ public sealed class DecoratorTests
     public async Task A_board_with_no_water_from_the_stack_is_dressed_as_before()
     {
         var (world, top) = Trench();
-        var tally = Decorator.Decorate(world, new DressingContext(top, [], (_, _) => null, DressingSymmetry.None,
+        var tally = Decorator.Decorate(world, new DressingContext(top, [], (_, _) => null, Fold.None,
                                                                      StackWater: Stacked(new Dictionary<(int X, int Z), int>())));
 
         await Assert.That(tally.FluidCells).IsEqualTo(0);
@@ -2710,7 +2710,7 @@ public sealed class DecoratorTests
     public async Task A_house_and_its_image_stand_on_the_same_columns_including_the_door(string symmetry)
     {
         var (world, top) = Plateau(80, from: -40);
-        var images = new DressingSymmetry(symmetry);
+        var images = new Fold(symmetry);
         var tally = Decorator.Decorate(world, Context(top,
             [new HouseProp
             {
