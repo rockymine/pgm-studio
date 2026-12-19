@@ -55,8 +55,10 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
         var pieces = Pieces(PieceCriteria.Judge(read.Built.World, record)
             .Concat(HouseCriteria.Judge(read.Built.World, record, onFoot, reached.Keys.ToHashSet()))
             .Concat(PathCriteria.Judge(record, read.Built.Dressing.Routes))
-            .Concat(WoolRoomCriteria.Judge(record, reached.Keys.ToHashSet()))
+            .Concat(WoolRoomCriteria.Judge(record, reached.Keys.ToHashSet(), onFoot))
             .Concat(SpawnCriteria.Judge(record, read.Built.ResolvedIntent, onFoot))
+            .Concat(WallCriteria.Judge(record, onFoot))
+            .Concat(NeckCriteria.Judge(read.Built.World, record, read.Built.ResolvedIntent, statements.Zone, onFoot))
             .Concat(GroundCriteria.Judge(read.Built.Surface, record)));
         var reports = Pieces(PieceCriteria.Unreached(record, onFoot, walked));
 
@@ -70,12 +72,15 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
               + (reading.Halves is { } halves ? $", halves shifted {halves.Low} and {halves.High}" : "")
               + (reading.Diagonal ? ", read across the slanted line between the teams" : "") + (reading.Joined ? ", halves joined by ground" : "");
 
+        var stated = StatementCriteria.Judge(read.Built.ResolvedIntent)
+            .Select(statement => new StatementVerdictDto(statement.Criterion, statement.Subject, statement.Says)).ToList();
+
         if (TextAnswer.Wanted(HttpContext))
         {
-            await TextAnswer.WriteAsync(HttpContext, Text(things, blocks, pieces, reports, zones, front), ct);
+            await TextAnswer.WriteAsync(HttpContext, Text(things, blocks, pieces, reports, zones, front, stated), ct);
             return;
         }
-        await Send.OkAsync(new CriteriaReadDto(things, blocks, pieces, reports, zones, front), ct);
+        await Send.OkAsync(new CriteriaReadDto(things, blocks, pieces, reports, zones, front, stated), ct);
     }
 
     private static List<PieceVerdictDto> Pieces(IEnumerable<PieceJudgement> judged) =>
@@ -86,7 +91,8 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
     ];
 
     private static string Text(IReadOnlyList<ThingVerdictDto> things, IReadOnlyList<BlockVerdictDto> blocks,
-        IReadOnlyList<PieceVerdictDto> pieces, IReadOnlyList<PieceVerdictDto> reports, IReadOnlyList<ZoneVerdictDto> zones, string? front)
+        IReadOnlyList<PieceVerdictDto> pieces, IReadOnlyList<PieceVerdictDto> reports, IReadOnlyList<ZoneVerdictDto> zones, string? front,
+        IReadOnlyList<StatementVerdictDto> stated)
     {
         var lines = new List<string>
         {
@@ -115,6 +121,7 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
         if (front is not null) lines.Add($"middle build zone: {front}");
         foreach (var zone in zones)
             lines.Add($"{zone.Criterion} at {zone.X},{zone.Z}: {(zone.Met ? "met" : "FAILS")}, {zone.Says}");
+        lines.AddRange(stated.Select(statement => $"{statement.Criterion} FAILS {statement.Subject}: {statement.Says}"));
         return string.Join('\n', lines) + "\n";
     }
 }

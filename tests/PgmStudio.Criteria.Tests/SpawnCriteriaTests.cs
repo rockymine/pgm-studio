@@ -30,7 +30,7 @@ public sealed class SpawnCriteriaTests
             Spawns =
             [
                 new SpawnIntent { Team = "red", Stamp = Walled, Point = new Pt(2.5, 10, 2.5), Protection = [new PgmRectangle(0, 0, 5, 5)] },
-                new SpawnIntent { Team = "blue", Stamp = Open, Point = new Pt(22.5, 10, 2.5), Protection = [new PgmRectangle(20, 0, 25, 5)] },
+                new SpawnIntent { Team = "blue", Stamp = Open, Point = new Pt(22.5, 10, 2.5), Yaw = -90, Protection = [new PgmRectangle(20, 0, 25, 5)] },
             ],
         };
 
@@ -38,5 +38,30 @@ public sealed class SpawnCriteriaTests
 
         await Assert.That(faults.Select(fault => (fault.Criterion, fault.Owner))).IsEquivalentTo(
             [(SpawnCriteria.SpawnWalksOut, Walled.ToString()), (SpawnCriteria.SpawnPointClear, Open.ToString())]);
+    }
+
+    [Test]
+    public async Task A_spawn_facing_its_way_out_passes_and_one_facing_its_back_wall_fails()
+    {
+        var facing = new StampId(ThingKinds.Spawn, "facing", 0);
+        var away = new StampId(ThingKinds.Spawn, "away", 0);
+        var record = new WorldProvenance();
+        record.ClaimRect(0, 0, 40, 4, 0, 9);
+        var places = new HashSet<WalkPlace>(Enumerable.Range(0, 41).SelectMany(x => Enumerable.Range(0, 5).Select(z => new WalkPlace(x, z, 10))));
+        var ground = new WalkGround(places, new HashSet<WalkPlace>(), new CellRect(0, 0, 41, 5),
+            Clear: places.ToDictionary(place => place, _ => 3));
+        var intent = new MapIntent
+        {
+            Spawns =
+            [
+                new SpawnIntent { Team = "red", Stamp = facing, Point = new Pt(2.5, 10, 2.5), Yaw = -90, Protection = [new PgmRectangle(0, 0, 5, 5)] },
+                new SpawnIntent { Team = "blue", Stamp = away, Point = new Pt(37.5, 10, 2.5), Yaw = -90, Protection = [new PgmRectangle(35, 0, 41, 5)] },
+            ],
+        };
+
+        var faults = SpawnCriteria.Judge(record, intent, ground);
+
+        await Assert.That(faults.Where(fault => fault.Criterion == SpawnCriteria.SpawnFacesWayOut).Select(fault => fault.Owner))
+            .IsEquivalentTo([away.ToString()]);
     }
 }
