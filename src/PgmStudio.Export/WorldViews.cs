@@ -262,7 +262,7 @@ public static class WorldViews
         ((bounds.MinX + bounds.LastX) / 2.0, (bounds.MinZ + bounds.LastZ) / 2.0);
 
     private static WorldView At(string id, string name, Pt anchor) =>
-        new(id, name, (int)Math.Floor(anchor.X), (int)Math.Floor(anchor.Z));
+        new(id, name, Column.AxisHolding(anchor.X), Column.AxisHolding(anchor.Z));
 
     private static WorldView Over(string id, string name, IReadOnlyList<(int X, int Z)> cells) =>
         new(id, name, (int)Math.Round(cells.Average(cell => cell.X)), (int)Math.Round(cells.Average(cell => cell.Z)));
@@ -309,7 +309,7 @@ public static class WorldViews
         var (dx, dz) = Step(spawn.Yaw);
         return new WorldView(id, name,
             (int)Math.Floor(spawn.Point.X + dx * DownTheRoad), (int)Math.Floor(spawn.Point.Z + dz * DownTheRoad),
-            (int)Math.Floor(spawn.Point.X), (int)Math.Floor(spawn.Point.Z),
+            Column.AxisHolding(spawn.Point.X), Column.AxisHolding(spawn.Point.Z),
             Math.Round(spawn.Point.Y + EyeHeight, 2), Pitch: 0, Yaw: Heading.Wrap(spawn.Yaw));
     }
 }

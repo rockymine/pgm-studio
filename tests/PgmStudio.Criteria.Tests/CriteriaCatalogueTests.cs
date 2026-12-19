@@ -119,7 +119,7 @@ public sealed class CriteriaCatalogueTests
             .SelectMany(project => Directory.EnumerateFiles(Path.Combine(src, project), "*.cs", SearchOption.TopDirectoryOnly)).ToList();
         string[] Using(string text) =>
             [.. files.Where(file => File.ReadAllText(file).Contains(text)).Select(file => Path.GetFileName(file)!).Order(StringComparer.Ordinal)];
-        await Assert.That(Using("Math.Floor(")).IsEquivalentTo(new[] { "OnFoot.cs" });
+        await Assert.That(Using("Math.Floor(")).IsEmpty();
         await Assert.That(Using("Math.Ceiling(")).IsEmpty();
         await Assert.That(Using("0.5")).IsEmpty();
         await Assert.That(Using("RegionSpan.")).IsEquivalentTo(new[] { "ZoneStatements.cs" });

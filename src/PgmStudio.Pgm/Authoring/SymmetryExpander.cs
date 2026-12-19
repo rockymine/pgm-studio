@@ -447,7 +447,7 @@ public static class SymmetryExpander
     private static bool SamePoint((double X, double Z) a, (double X, double Z) b)
         => Math.Abs(a.X - b.X) < 0.5 && Math.Abs(a.Z - b.Z) < 0.5;
 
-    private static (int X, int Z) Cell(Pt at) => ((int)Math.Floor(at.X), (int)Math.Floor(at.Z));
+    private static (int X, int Z) Cell(Pt at) => Column.Holding(at.X, at.Z);
 
     private static int PadSize(int size)
         => Math.Clamp(size, ObjectiveDefaults.MinControlPointSize, ObjectiveDefaults.MaxControlPointSize);
@@ -479,7 +479,7 @@ public static class SymmetryExpander
 
     private static Pt TransformBlock(Pt p, SymmetryFrame sym, int k)
     {
-        bool wholeX = p.X == Math.Floor(p.X), wholeZ = p.Z == Math.Floor(p.Z);
+        bool wholeX = double.IsInteger(p.X), wholeZ = double.IsInteger(p.Z);
         var (x, z) = Symmetry.Point(wholeX ? p.X + 0.5 : p.X, wholeZ ? p.Z + 0.5 : p.Z,
                                     sym.Mode, sym.CenterX, sym.CenterZ, k);
         var swaps = Math.Abs(Symmetry.Point(1, 0, sym.Mode, 0, 0, k).X) < 0.5;

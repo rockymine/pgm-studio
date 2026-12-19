@@ -82,8 +82,7 @@ public static class IntentWrite
         foreach (var wool in wools)
             foreach (var monument in wool.Monuments)
             {
-                int x = (int)Math.Floor(monument.Location.X), y = (int)Math.Floor(monument.Location.Y);
-                int z = (int)Math.Floor(monument.Location.Z);
+                var (x, y, z) = Geom.Column.BlockHolding(monument.Location.X, monument.Location.Y, monument.Location.Z);
                 var seat = await BlockSeats.ReadAsync(features, mapId, x, y, z, ct);
                 if (!seat.Scanned || (seat.Clear && seat.Support)) continue;
                 findings.Add(new Finding(ObjectiveRules.MonumentNotSeated,

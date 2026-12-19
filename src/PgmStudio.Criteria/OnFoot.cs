@@ -27,5 +27,5 @@ public static class OnFoot
 
     /// <summary>The block holding a stated point: its column, and the course its height stands in.</summary>
     public static (int X, int Y, int Z) Block(Pt point) =>
-        Column.Holding(point.X, point.Z) is var column ? (column.X, (int)Math.Floor(point.Y), column.Z) : default;
+        Column.BlockHolding(point.X, point.Y, point.Z);
 }

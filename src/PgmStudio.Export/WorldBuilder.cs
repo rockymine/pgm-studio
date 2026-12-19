@@ -905,7 +905,7 @@ public static class WorldBuilder
             // block the plan validator measured and on the mirror of its own orbit image.
             var (ax, az) = ObjectiveFootprint.AnchorCell(b.Anchor.X, b.Anchor.Z);
             // A grounded goal's floor is its anchor's own course, whatever the ground there is.
-            int? floor = b.Grounded ? (int)Math.Floor(b.Anchor.Y) : null;
+            int? floor = b.Grounded ? Column.AxisHolding(b.Anchor.Y) : null;
 
             // What the goal is actually built in. A material its size is wrong for, or one this studio does
             // not build at all, is corrected rather than refused — and the correction rides into the resolved
@@ -1002,7 +1002,7 @@ public static class WorldBuilder
             Posts = [.. flag.Posts.Select(post =>
             {
                 Placer.Place(world, provenance, FlagStamper.Banner(flag.BannerColor(teams), post.Yaw),
-                    new Placement(post.Stamp, (int)Math.Floor(post.At.X), (int)Math.Floor(post.At.Z), Height.OnGround),
+                    new Placement(post.Stamp, Column.AxisHolding(post.At.X), Column.AxisHolding(post.At.Z), Height.OnGround),
                     terrain.Under(post.Layer));
                 return post with { BannerBox = provenance.BoxOf(post.Stamp) };
             })],
@@ -1094,7 +1094,7 @@ public static class WorldBuilder
                 var (px, pz) = PadStamp.Anchor(laid.Pad);
                 Placer.Place(world, provenance, PadStamp.Pad(laid.Pad.Size, laid.BlockId, laid.Data),
                     new Placement(new StampId(ThingKinds.Spawner, spawner.Id is { Length: > 0 } id ? id : $"{index}", 0),
-                        px, pz, new Height.Absolute((int)Math.Floor(spawner.At.Y) - 1)));
+                        px, pz, new Height.Absolute(Column.AxisHolding(spawner.At.Y) - 1)));
             }
     }
 

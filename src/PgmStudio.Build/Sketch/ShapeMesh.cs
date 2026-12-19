@@ -72,10 +72,10 @@ public static class ShapeMesh
         if (own.Count == 0) return courses;
         var columns = own.Keys.OrderBy(cell => cell.X).ThenBy(cell => cell.Z).ToList();
 
-        var kept = stated.Where(point => staying(((int)Math.Floor(point.X), (int)Math.Floor(point.Z))) is null).ToList();
+        var kept = stated.Where(point => staying(Column.Holding(point.X, point.Z)) is null).ToList();
         var edgeStated = kept.Any(point =>
         {
-            var at = ((int)Math.Floor(point.X), (int)Math.Floor(point.Z));
+            var at = Column.Holding(point.X, point.Z);
             return !own.ContainsKey(at) && !beyond.Contains(at);
         });
         var derived = new Dictionary<(int, int, bool), (double X, double Z, double Course)>();
