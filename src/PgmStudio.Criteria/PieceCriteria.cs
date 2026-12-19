@@ -23,14 +23,14 @@ public static class PieceCriteria
     /// <summary>A piece meets what holds it along a face, never only along an edge or at a corner.</summary>
     public const string PieceMeetsByFace = "pieceMeetsByFace";
 
-    /// <summary>A drawn shape a player can stand on is walked onto from a spawn placing no block.</summary>
+    /// <summary>A drawn shape a player stands on is walked onto from a spawn placing no block; a report only.</summary>
     public const string PieceTopReached = "pieceTopReached";
 
     /// <summary>The fewest places to stand on a shape before its top is judged.</summary>
     public const int StandingPlaces = 9;
 
     /// <summary>Every piece criterion, each a complaint.</summary>
-    public static readonly IReadOnlyList<string> All = [PieceHeld, PieceMeetsByFace, PieceTopReached];
+    public static readonly IReadOnlyList<string> All = [PieceHeld, PieceMeetsByFace];
 
     /// <summary>Whether a block of this claim carries what lies on it: ground, a schematic or an enclosure.</summary>
     public static bool Carries(ColumnClaim? claim) =>

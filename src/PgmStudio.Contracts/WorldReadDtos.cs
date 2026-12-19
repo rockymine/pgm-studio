@@ -356,11 +356,12 @@ public sealed record MapReportDto(string Slug, long Change, MapReportHeadlineDto
 /// <summary>Every criterion judged on one built map.</summary>
 /// <param name="Things">Each record criterion judged on each thing it names.</param>
 /// <param name="Blocks">Each block criterion with the blocks at fault.</param>
-/// <param name="Pieces">Each piece of ground or schematic at fault.</param>
+/// <param name="Pieces">Each piece of ground, schematic or house at fault.</param>
+/// <param name="Reports">Each shape top no spawn walks onto, for the author.</param>
 /// <param name="Zones">Each build zone criterion judged at each place it reads.</param>
 /// <param name="Front">The middle zone against the front, in words, or null.</param>
 public sealed record CriteriaReadDto(IReadOnlyList<ThingVerdictDto> Things, IReadOnlyList<BlockVerdictDto> Blocks,
-    IReadOnlyList<PieceVerdictDto> Pieces, IReadOnlyList<ZoneVerdictDto> Zones, string? Front);
+    IReadOnlyList<PieceVerdictDto> Pieces, IReadOnlyList<PieceVerdictDto> Reports, IReadOnlyList<ZoneVerdictDto> Zones, string? Front);
 
 /// <summary>One piece of ground or schematic at fault, by the thing that owns it and the step that laid it.</summary>
 /// <param name="Criterion">The piece criterion not met.</param>
