@@ -48,14 +48,16 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
             .Select(judgement => new BlockVerdictDto(judgement.Criterion, judgement.Blocks.Count,
                 [.. judgement.Blocks.Take(limit).Select(block => new[] { block.X, block.Y, block.Z })]))
             .ToList();
+        var onFoot = PgmStudio.Export.BuiltWalk.Ground(read.Built, null);
+        var statements = ZoneStatements.Of(read.Built.ResolvedIntent);
         var pieces = PieceCriteria.Judge(read.Built.World, record)
+            .Concat(PieceCriteria.Unreached(record, onFoot, statements.Spawns ?? []))
             .Select(piece => new PieceVerdictDto(piece.Criterion, piece.Owner, piece.Step, piece.Blocks.Count,
                 [piece.Blocks.Min(block => block.X), piece.Blocks.Min(block => block.Y), piece.Blocks.Min(block => block.Z)],
                 [piece.Blocks.Max(block => block.X), piece.Blocks.Max(block => block.Y), piece.Blocks.Max(block => block.Z)]))
             .ToList();
 
-        var (judged, reading) = BuildZoneCriteria.Judge(read.Built.World, ZoneStatements.Of(read.Built.ResolvedIntent),
-            PgmStudio.Export.BuiltWalk.Ground(read.Built, null));
+        var (judged, reading) = BuildZoneCriteria.Judge(read.Built.World, statements, onFoot);
         var zones = judged.Where(judgement => !failing || !judgement.Met)
             .Select(judgement => new ZoneVerdictDto(judgement.Criterion, judgement.At.X, judgement.At.Z, judgement.Met, judgement.Says))
             .ToList();
