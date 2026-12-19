@@ -35,9 +35,7 @@ public static class ClaimRaster
         "spawn keep-out", "door approach", "goal clearance", "wool-room keep-out", "structure keep-out",
     ];
 
-    /// <summary>Rows over the board's own surface — its bounding box, one character per cell, void outside
-    /// the surface as a space. <see cref="Rows"/> runs <paramref name="MinZ"/> to its far edge, each row
-    /// <paramref name="MinX"/> to its far edge.</summary>
+    /// <summary>Rows over the board's bounding box, one character per cell and a space where no surface is.</summary>
     public sealed record Grid(int MinX, int MinZ, int Width, int Height, IReadOnlyList<string> Rows)
     {
         /// <summary>The grid's cells, counted from its corner.</summary>

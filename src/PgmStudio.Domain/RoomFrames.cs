@@ -190,8 +190,7 @@ public sealed record RoomFrame(
     /// <summary>The columns the room stands on.</summary>
     public ColumnRect Footprint => new(MinX, MinZ, MaxX, MaxZ);
 
-    /// <summary>The interior floor — the footprint inside the walls, which is the whole footprint where no
-    /// shell stands over it (<see cref="Wall"/> 0). It is the row the chests and the monuments seat in.</summary>
+    /// <summary>The floor inside the walls, where the chests and the monuments seat.</summary>
     public ColumnRect Interior => Footprint.Grown(-Wall);
 }
 

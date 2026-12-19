@@ -230,7 +230,7 @@ public static class SectionRender
     /// <summary>What share of its brightness the furthest visible block keeps.</summary>
     private const double Recess = 0.45;
 
-    /// <summary>The first and last block of the world's chunks on the axis a cut's <c>at</c> names, or null for no chunk.</summary>
+    /// <summary>The first and last block of the chunks on the axis a cut's <c>at</c> names; null without chunks.</summary>
     public static (int Min, int Max)? Span(VoxelWorld world, SectionAxis axis) =>
         world.ChunkBounds is not { } bounds ? null
             : axis == SectionAxis.AlongX ? (bounds.MinZ, bounds.LastZ) : (bounds.MinX, bounds.LastX);
