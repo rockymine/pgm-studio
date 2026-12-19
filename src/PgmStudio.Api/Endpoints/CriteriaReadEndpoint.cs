@@ -48,10 +48,13 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
             .Select(judgement => new BlockVerdictDto(judgement.Criterion, judgement.Blocks.Count,
                 [.. judgement.Blocks.Take(limit).Select(block => new[] { block.X, block.Y, block.Z })]))
             .ToList();
-        var onFoot = PgmStudio.Export.BuiltWalk.Ground(read.Built, null);
+        var onFoot = PgmStudio.Export.BuiltWalk.Ground(read.Built, read.Doc);
         var statements = ZoneStatements.Of(read.Built.ResolvedIntent);
+        var reached = OnFoot.Reached(statements.Spawns ?? [], onFoot);
+        var walked = reached.Where(place => place.Value == 0).Select(place => place.Key).ToHashSet();
         var pieces = PieceCriteria.Judge(read.Built.World, record)
-            .Concat(PieceCriteria.Unreached(record, onFoot, statements.Spawns ?? []))
+            .Concat(PieceCriteria.Unreached(record, onFoot, walked))
+            .Concat(HouseCriteria.Judge(read.Built.World, record, onFoot, reached.Keys.ToHashSet()))
             .Select(piece => new PieceVerdictDto(piece.Criterion, piece.Owner, piece.Step, piece.Blocks.Count,
                 [piece.Blocks.Min(block => block.X), piece.Blocks.Min(block => block.Y), piece.Blocks.Min(block => block.Z)],
                 [piece.Blocks.Max(block => block.X), piece.Blocks.Max(block => block.Y), piece.Blocks.Max(block => block.Z)]))

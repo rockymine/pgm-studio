@@ -67,7 +67,7 @@ public sealed class PieceTopReachedTests
                 for (var z = 0; z <= 2; z++) places.Add(new WalkPlace(x, z, 20));
         var ground = new WalkGround(places, new HashSet<WalkPlace>(), new CellRect(-5, -5, 28, 11));
 
-        var faults = PieceCriteria.Unreached(record, ground, [new Pt(0.5, 10, 0.5)]);
+        var faults = PieceCriteria.Unreached(record, ground, OnFoot.FromSpawns([new Pt(0.5, 10, 0.5)], ground));
 
         await Assert.That(faults.Select(fault => fault.Owner)).IsEquivalentTo([Ledge.ToString()]);
     }

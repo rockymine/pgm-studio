@@ -617,4 +617,17 @@ public sealed class WalkTests
         await Assert.That(Walk.Components(open, Step.MaxWalk)[new WalkPlace(0, 0, 1)])
             .IsEqualTo(Walk.Components(open, Step.MaxWalk)[new WalkPlace(12, 0, 1)]);
     }
+
+    [Test]
+    public async Task A_step_down_into_a_doorway_two_blocks_tall_meets_the_lintel_and_one_three_tall_is_walked()
+    {
+        var outside = new WalkPlace(0, 0, 11);
+        var doorway = new WalkPlace(1, 0, 10);
+        var low = new WalkGround(new HashSet<WalkPlace> { outside, doorway }, new HashSet<WalkPlace>(),
+            new CellRect(0, 0, 2, 1), Clear: new Dictionary<WalkPlace, int> { [doorway] = 2 });
+        var tall = low with { Clear = new Dictionary<WalkPlace, int> { [doorway] = 3 } };
+
+        await Assert.That(low.Steps(outside, doorway)).IsFalse();
+        await Assert.That(tall.Steps(outside, doorway)).IsTrue();
+    }
 }

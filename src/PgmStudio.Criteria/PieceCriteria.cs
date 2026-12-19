@@ -48,11 +48,11 @@ public static class PieceCriteria
                 piece.Blocks)),
     ];
 
-    /// <summary>Every drawn shape with <see cref="StandingPlaces"/> or more places on it, on land a spawn walks on, that no spawn walks onto.</summary>
-    public static IReadOnlyList<PieceJudgement> Unreached(WorldProvenance record, WalkGround ground, IEnumerable<Pt> spawns)
+    /// <summary>Every drawn shape with <see cref="StandingPlaces"/> or more places, on walked land, that no walk reaches.</summary>
+    /// <param name="walked">The places walked to from a spawn.</param>
+    public static IReadOnlyList<PieceJudgement> Unreached(WorldProvenance record, WalkGround ground, IReadOnlySet<WalkPlace> walked)
     {
-        var walked = OnFoot.FromSpawns(spawns, ground);
-        var land = Land(ground.Footprint, [.. walked.Select(place => place.Cell)]);
+        var land = Land(ground.Ground.Select(place => place.Cell).ToHashSet(), [.. walked.Select(place => place.Cell)]);
         return
         [
             .. ground.Ground
@@ -76,6 +76,6 @@ public static class PieceCriteria
         return land;
     }
 
-        private static string? Most(IEnumerable<string?> names) =>
+    private static string? Most(IEnumerable<string?> names) =>
         names.Where(name => name is not null).GroupBy(name => name).OrderByDescending(group => group.Count()).FirstOrDefault()?.Key;
 }
