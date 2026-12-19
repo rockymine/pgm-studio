@@ -324,21 +324,11 @@ public sealed record Enclosure(
                                       IReadOnlyList<(IReadOnlyCollection<(int X, int Z)> Cells, int Clearance)>? rooms = null)
     {
         var placed = new HashSet<int>();
-        // Shapes whose floors share a cell or an edge of one are one enclosure.
-        var group = Enumerable.Range(0, shapes.Count).ToArray();
-        int Root(int at) { while (group[at] != at) at = group[at] = group[group[at]]; return at; }
-        var owner = new Dictionary<(int X, int Z), int>();
-        for (var at = 0; at < shapes.Count; at++)
-            foreach (var cell in shapes[at].Tops.Keys)
-                foreach (var beside in Beside4.Prepend((0, 0)))
-                    if (owner.TryGetValue((cell.X + beside.Item1, cell.Z + beside.Item2), out var other))
-                        group[Root(at)] = Root(other);
-                    else if (beside == (0, 0)) owner[cell] = at;
-
+        var floors = shapes.Select(shape => PgmStudio.Geom.Columns.Of(shape.Tops.Keys)).ToList();
         var enclosures = new List<Enclosure>();
-        foreach (var members in Enumerable.Range(0, shapes.Count).GroupBy(Root).OrderBy(members => members.Min()))
+        foreach (var members in ShapeRelation.Groups(floors, relation => relation.Joins))
         {
-            var own = members.OrderBy(at => at).Select(at => shapes[at]).ToList();
+            var own = members.Select(at => shapes[at]).ToList();
             var floor = new Dictionary<(int X, int Z), int>();
             foreach (var (_, tops) in own)
                 foreach (var (cell, top) in tops) floor[cell] = top + baseY;

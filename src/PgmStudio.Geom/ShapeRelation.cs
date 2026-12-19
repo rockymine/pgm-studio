@@ -42,6 +42,17 @@ public readonly record struct ShapeRelation(ShapeContact Contact, int EdgeLength
     /// <see cref="RegionSpan.Blocks(PgmRectangle)"/>.</summary>
     public static ShapeRelation Of(PgmRectangle a, PgmRectangle b) => Of(RegionSpan.Blocks(a), RegionSpan.Blocks(b));
 
+    /// <summary>The groups <paramref name="areas"/> fall into, joining two whose relation <paramref name="joins"/> answers.</summary>
+    public static List<List<int>> Groups(IReadOnlyList<Columns> areas, Func<ShapeRelation, bool> joins) =>
+        Algorithms.Partition.Of(areas.Count, Pairs(areas.Count).Where(pair => joins(Of(areas[pair.A], areas[pair.B]))));
+
+    /// <summary>The groups <paramref name="areas"/> fall into, joining two whose relation <paramref name="joins"/> answers.</summary>
+    public static List<List<int>> Groups(IReadOnlyList<ColumnRect> areas, Func<ShapeRelation, bool> joins) =>
+        Algorithms.Partition.Of(areas.Count, Pairs(areas.Count).Where(pair => joins(Of(areas[pair.A], areas[pair.B]))));
+
+    private static IEnumerable<(int A, int B)> Pairs(int count) =>
+        Enumerable.Range(0, count).SelectMany(first => Enumerable.Range(first + 1, count - first - 1).Select(second => (first, second)));
+
     /// <summary>The relation of two column sets, by their columns. An empty set is apart from everything, at no
     /// reach.</summary>
     public static ShapeRelation Of(Columns a, Columns b)

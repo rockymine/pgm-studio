@@ -1,4 +1,5 @@
 using PgmStudio.Geom;
+using PgmStudio.Geom.Algorithms;
 using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Shapes;
 using PgmStudio.Vocabulary;
@@ -113,15 +114,15 @@ public static class BoardDeriver
         // union-find over the route-eligible islands, joined by single-team regions — each component is one
         // team's internal reachability. A region is an intra bridge iff it stays inside this subgraph (touches
         // >=2 eligible islands) and its component holds both a spawn and a wool (it is ON a spawn<->wool route).
-        var uf = Enumerable.Range(0, islands.Count).ToArray();
-        int Find(int x) { while (uf[x] != x) { uf[x] = uf[uf[x]]; x = uf[x]; } return x; }
-        void Union(int a, int b) { uf[Find(a)] = Find(b); }
+        var joined = new List<(int, int)>();
         for (var r = 0; r < regionCount; r++)
         {
             if (!singleTeam[r]) continue;
             var elig = regionIslands[r].Where(i => nodeIn[i]).ToList();
-            for (var t = 1; t < elig.Count; t++) Union(elig[0], elig[t]);
+            for (var t = 1; t < elig.Count; t++) joined.Add((elig[0], elig[t]));
         }
+        var part = Partition.Labels(islands.Count, joined);
+        int Find(int island) => part[island];
         var compSpawn = new HashSet<int>();
         var compWool = new HashSet<int>();
         for (var i = 0; i < islands.Count; i++)
@@ -436,19 +437,14 @@ public static class BoardDeriver
         List<(int X1, int Z1, int X2, int Z2)> edges, List<int> islandOfEdge, int[] islandTeam)
     {
         int n = edges.Count;
-        var uf = Enumerable.Range(0, n).ToArray();
-        int Find(int x) { while (uf[x] != x) { uf[x] = uf[uf[x]]; x = uf[x]; } return x; }
         var byPt = new Dictionary<((int, int) Pt, int Isl), List<int>>();
         for (var i = 0; i < n; i++)
             foreach (var p in new[] { (edges[i].X1, edges[i].Z1), (edges[i].X2, edges[i].Z2) })
                 (byPt.TryGetValue((p, islandOfEdge[i]), out var l) ? l : byPt[(p, islandOfEdge[i])] = new()).Add(i);
-        foreach (var l in byPt.Values) for (var j = 1; j < l.Count; j++) uf[Find(l[0])] = Find(l[j]);
-
-        var comp = new Dictionary<int, List<int>>();
-        for (var i = 0; i < n; i++) (comp.TryGetValue(Find(i), out var l) ? l : comp[Find(i)] = new()).Add(i);
+        var comp = Partition.Of(n, byPt.Values.SelectMany(l => l.Skip(1).Select(other => (l[0], other))));
 
         var runs = new List<(int Team, int Width, string Profile, int X1, int Z1, int X2, int Z2)>();
-        foreach (var segs in comp.Values)
+        foreach (var segs in comp)
         {
             bool colinV = segs.All(i => edges[i].X1 == edges[i].X2) && segs.Select(i => edges[i].X1).Distinct().Count() == 1;
             bool colinH = segs.All(i => edges[i].Z1 == edges[i].Z2) && segs.Select(i => edges[i].Z1).Distinct().Count() == 1;

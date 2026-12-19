@@ -1,4 +1,5 @@
 using PgmStudio.Geom;
+using PgmStudio.Geom.Algorithms;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm.Compose;
@@ -303,7 +304,7 @@ public sealed class ContactGraph
         var zones = plan.Zones;
         var rects = zones.Select(z => ToBlock(z.Rect, cell)).ToList();
         var regions = new List<BuildRegion>();
-        foreach (var group in MergeGroups(rects))
+        foreach (var group in ShapeRelation.Groups(rects, relation => relation.Joins))
         {
             var ids = group.Select(i => zones[i].Id).ToList();
             var groupRects = group.Select(i => rects[i]).ToList();
@@ -312,29 +313,6 @@ public sealed class ContactGraph
         return regions;
     }
 
-    /// <summary>Group rect indices into connected components where two rects join iff they overlap or share a
-    /// border segment of positive length; a bare corner touch does not merge. Groups list in first-appearance
-    /// order.</summary>
-    private static List<List<int>> MergeGroups(IReadOnlyList<ColumnRect> rects)
-    {
-        var parent = Enumerable.Range(0, rects.Count).ToArray();
-        int Find(int x) { while (parent[x] != x) x = parent[x] = parent[parent[x]]; return x; }
-        void Union(int a, int b) { parent[Find(a)] = Find(b); }
-
-        for (var i = 0; i < rects.Count; i++)
-            for (var j = i + 1; j < rects.Count; j++)
-                if (ShapeRelation.Of(rects[i], rects[j]).Joins) Union(i, j);
-
-        var order = new List<int>();
-        var groups = new Dictionary<int, List<int>>();
-        for (var i = 0; i < rects.Count; i++)
-        {
-            var root = Find(i);
-            if (!groups.TryGetValue(root, out var g)) { groups[root] = g = []; order.Add(root); }
-            g.Add(i);
-        }
-        return order.Select(r => groups[r]).ToList();
-    }
 
     // ── overlay geometry (block-space segments the editor draws) ────────────────────────────────────────
 
@@ -487,23 +465,9 @@ public sealed class ContactGraph
     private static List<IReadOnlyList<string>> ComputeComponents(
         IReadOnlyList<DerivedPiece> pieces, IReadOnlyList<Contact> contacts)
     {
-        var parent = pieces.ToDictionary(p => p.Id, p => p.Id);
-        string Find(string x) { while (parent[x] != x) x = parent[x] = parent[parent[x]]; return x; }
-        void Union(string a, string b) { parent[Find(a)] = Find(b); }
-
-        foreach (var c in contacts)
-            if (Connects(c.Kind, c.SurfaceDelta))
-                Union(c.A, c.B);
-
-        var order = new List<string>();
-        var groups = new Dictionary<string, List<string>>();
-        foreach (var p in pieces)
-        {
-            var root = Find(p.Id);
-            if (!groups.TryGetValue(root, out var g)) { groups[root] = g = []; order.Add(root); }
-            g.Add(p.Id);
-        }
-        return order.Select(r => (IReadOnlyList<string>)groups[r]).ToList();
+        var index = pieces.Select((piece, at) => (piece.Id, at)).ToDictionary(entry => entry.Id, entry => entry.at);
+        var joined = contacts.Where(contact => Connects(contact.Kind, contact.SurfaceDelta)).Select(contact => (index[contact.A], index[contact.B]));
+        return [.. Partition.Of(pieces.Count, joined).Select(part => (IReadOnlyList<string>)[.. part.Select(at => pieces[at].Id)])];
     }
 
     // ── fanning (orbit images) ──────────────────────────────────────────────────────────────────────────
