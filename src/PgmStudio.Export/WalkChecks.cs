@@ -95,7 +95,7 @@ public sealed record GoalEyes(IReadOnlyList<GoalTarget> Goals, Func<int, int, in
         foreach (var wool in built.ResolvedIntent.Wools ?? [])
         {
             var frame = WorldBuilder.WoolFrame(wool, built.Shells.Wool);
-            var floor = (int)Math.Floor(wool.Spawn.Y);
+            var floor = Column.AxisHolding(wool.Spawn.Y);
             rooms.Add(new GoalTarget("wool room", wool.Id, IntentNaming.TeamId(wool.Owner),
                 new ColumnRect(frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ).Box(floor, floor + 2)));
         }

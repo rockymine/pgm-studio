@@ -18,6 +18,6 @@ public sealed class EnclosureCriteriaTests
 
         var faults = EnclosureCriteria.Judge(record);
 
-        await Assert.That(faults.Select(fault => fault.Owner)).IsEquivalentTo([empty.ToString()]);
+        await Assert.That(faults.Select(fault => fault.Subject)).IsEquivalentTo([empty.ToString()]);
     }
 }

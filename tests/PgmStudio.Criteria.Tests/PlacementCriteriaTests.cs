@@ -22,8 +22,9 @@ public sealed class PlacementCriteriaTests
         var same = PlacementCriteria.Judge(Placed(Tree("a", 0, 0), Tree("b", 10, 0), Tree("c", 20, 0), Tree("d", 30, 0)));
         var turned = PlacementCriteria.Judge(Placed(Tree("a", 0, 0), Tree("b", 10, 90), Tree("c", 20, 180), Tree("d", 30, 270)));
 
-        await Assert.That(same.All(judgement => judgement.Things.Count == 4)).IsTrue();
-        await Assert.That(turned.All(judgement => judgement.Things.Count == 0)).IsTrue();
+        foreach (var criterion in PlacementCriteria.All)
+            await Assert.That(same.Count(judgement => judgement.Criterion == criterion)).IsEqualTo(4);
+        await Assert.That(turned).IsEmpty();
     }
 
     [Test]
@@ -31,6 +32,6 @@ public sealed class PlacementCriteriaTests
     {
         var judged = PlacementCriteria.Judge(Placed(Tree("a", 0, 0), Tree("a", 50, 0, image: 1)));
 
-        await Assert.That(judged.All(judgement => judgement.Things.Count == 0)).IsTrue();
+        await Assert.That(judged).IsEmpty();
     }
 }

@@ -500,7 +500,7 @@ public static class TopDownRender
 
     private static BlockCuboid PointBox(Vec3 point)
     {
-        int x = (int)Math.Floor(point.X), y = (int)Math.Floor(point.Y), z = (int)Math.Floor(point.Z);
+        var (x, y, z) = Geom.Column.BlockHolding(point.X, point.Y, point.Z);
         return BlockCuboid.FromLast(x, y, z, x, y, z);
     }
 

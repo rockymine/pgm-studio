@@ -192,8 +192,8 @@
         if (read is not { Camera: var camera }) return;
         if (adopt)
         {
-            standX = (int)Math.Floor(camera.X);
-            standZ = (int)Math.Floor(camera.Z);
+            standX = Geom.Column.AxisHolding(camera.X);
+            standZ = Geom.Column.AxisHolding(camera.Z);
             eyeY = Math.Round(camera.Y, 2);
             yaw = Math.Round(camera.Yaw, 1);
             pitch = Math.Round(camera.Pitch, 1);

@@ -20,12 +20,18 @@ public static class Extent
     }
 
     /// <summary>How far a build zone reaches across the front between two teams' things, or null where nothing reads.</summary>
-    public static ZoneFront.Reading? Front(VoxelWorld world, IReadOnlySet<(int X, int Z)> zone,
-        IReadOnlyList<(double X, double Z)> first, IReadOnlyList<(double X, double Z)> second) =>
-        ZoneFront.Read(GridOf(world, zone), first, second);
+    public static ZoneFront.Reading? Front(VoxelWorld world, WorldProvenance record, IReadOnlySet<(int X, int Z)> zone,
+        IReadOnlyList<(double X, double Z)> first, IReadOnlyList<(double X, double Z)> second, int floor = 0) =>
+        ZoneFront.Read(GridOf(world, record, zone, floor), first, second);
+
+    /// <summary>Whether a column is void: no block at the floor course and no ground block from it up.</summary>
+    /// <param name="floor">The floor course, or a stated kill height.</param>
+    public static bool Void(VoxelWorld world, WorldProvenance record, int x, int z, int floor = 0) =>
+        world.GetBlock(x, floor, z).Id == Blocks.Air
+        && !record.StackAt(x, z).Any(claim => claim.OfTheGround && claim.Courses is { IsEmpty: false } held && held.Highest >= floor);
 
     /// <summary>The columns of <paramref name="world"/> and <paramref name="zone"/> as the front reads them.</summary>
-    public static ZoneFront.Grid GridOf(VoxelWorld world, IReadOnlySet<(int X, int Z)> zone)
+    public static ZoneFront.Grid GridOf(VoxelWorld world, WorldProvenance record, IReadOnlySet<(int X, int Z)> zone, int floor = 0)
     {
         var chunks = world.ChunkCoords.ToList();
         var xs = chunks.SelectMany(chunk => new[] { chunk.Cx * 16, chunk.Cx * 16 + 15 }).Concat(zone.Select(cell => cell.X)).ToList();
@@ -38,25 +44,25 @@ public static class Extent
             for (var column = 0; column < width; column++)
             {
                 var index = row * width + column;
-                isVoid[index] = world.GetBlock(minX + column, 0, minZ + row).Id == Blocks.Air;
+                isVoid[index] = Void(world, record, minX + column, minZ + row, floor);
                 inZone[index] = zone.Contains((minX + column, minZ + row));
             }
         return new ZoneFront.Grid(minX, minZ, width, height, isVoid, inZone);
     }
 
     /// <summary>The columns a player may cross: ground, the build zone, and every void they enclose.</summary>
-    public static HashSet<(int X, int Z)> Land(VoxelWorld world, IReadOnlySet<(int X, int Z)> zone)
+    public static HashSet<(int X, int Z)> Land(VoxelWorld world, WorldProvenance record, IReadOnlySet<(int X, int Z)> zone, int floor = 0)
     {
-        var grid = GridOf(world, zone);
+        var grid = GridOf(world, record, zone, floor);
         var land = Matching(grid, index => !grid.Void[index] || grid.Zone[index]);
         land.UnionWith(Enclosed(grid, land));
         return land;
     }
 
     /// <summary>Each piece of floor void that ground closes in on every side and that rings no ground.</summary>
-    public static IReadOnlyList<List<(int X, int Z)>> Pits(VoxelWorld world)
+    public static IReadOnlyList<List<(int X, int Z)>> Pits(VoxelWorld world, WorldProvenance record, int floor = 0)
     {
-        var grid = GridOf(world, new HashSet<(int X, int Z)>());
+        var grid = GridOf(world, record, new HashSet<(int X, int Z)>(), floor);
         return
         [
             .. GridComponents.Label(Enclosed(grid, Matching(grid, index => !grid.Void[index])))
@@ -81,6 +87,33 @@ public static class Extent
                 if (!walls.Contains((x, z))) open.Add((x, z));
         var outside = Cells.Flood([(grid.MinX - 1, grid.MinZ - 1)], open);
         return open.Where(cell => !outside.Contains(cell)).ToList();
+    }
+
+    /// <summary>Per thing of <paramref name="layers"/>, the blocks it laid where an earlier claim held by <paramref name="under"/> stood.</summary>
+    public static IReadOnlyDictionary<StampId, List<(int X, int Y, int Z)>> LaidOver(WorldProvenance record,
+        IReadOnlySet<StampId> layers, Func<StampId, bool> under)
+    {
+        var holder = new Dictionary<(int X, int Y, int Z), StampId?>();
+        var over = new Dictionary<StampId, List<(int X, int Y, int Z)>>();
+        foreach (var step in record.Steps)
+        {
+            foreach (var (cell, removed) in step.Removed)
+                foreach (var course in removed.Courses()) holder.Remove((cell.X, course, cell.Z));
+            foreach (var (cell, stack) in step.Stacks)
+                foreach (var claim in stack.Where(claim => claim.Courses is { IsEmpty: false }))
+                    foreach (var course in claim.Courses!.Value.Courses())
+                    {
+                        var block = (cell.X, course, cell.Z);
+                        if (claim.Owner is { } owner && layers.Contains(owner)
+                            && holder.GetValueOrDefault(block) is { } before && before != owner && under(before))
+                        {
+                            if (!over.TryGetValue(owner, out var laid)) over[owner] = laid = [];
+                            laid.Add(block);
+                        }
+                        holder[block] = claim.Owner;
+                    }
+        }
+        return over;
     }
 
     /// <summary>At each station, the side of the largest square of land holding it, looked for within <paramref name="reach"/>.</summary>

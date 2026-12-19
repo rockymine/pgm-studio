@@ -8,7 +8,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Api.Endpoints;
 
-/// <summary>GET /api/map/{slug}/criteria: every record, block, piece and build zone criterion judged on the built map.</summary>
+/// <summary>GET /api/map/{slug}/criteria: every criterion of the catalogue judged on the built map.</summary>
 [Queued]
 [Operation(Area.World, "Judge every criterion on the built map")]
 internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)
@@ -37,95 +37,80 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
         var failing = Query<string?>("failing", isRequired: false) is "1" or "true";
         var limit = Query<int?>("limit", isRequired: false) is { } asked ? Math.Max(0, asked) : Listed;
         var record = read.Built.Provenance;
-        var things = RecordCriteria.Judge(record)
-            .Where(judgement => !failing || !judgement.Met)
-            .Select(judgement => new ThingVerdictDto(judgement.Criterion.Name, judgement.Criterion.Relation,
-                judgement.Subject.Thing.ToString(), judgement.Subject.Thing.Kind, judgement.Subject.Part,
-                judgement.Met, judgement.Criterion.Verdict))
-            .ToList();
-        var blocks = BlockCriteria.Judge(read.Built.World, record)
-            .Where(judgement => !failing || judgement.Blocks.Count > 0)
-            .Select(judgement => new BlockVerdictDto(judgement.Criterion, judgement.Blocks.Count,
-                [.. judgement.Blocks.Take(limit).Select(block => new[] { block.X, block.Y, block.Z })]))
-            .ToList();
         var onFoot = PgmStudio.Export.BuiltWalk.Ground(read.Built, read.Doc);
         var statements = ZoneStatements.Of(read.Built.ResolvedIntent);
         var reached = OnFoot.Reached(statements.Spawns ?? [], onFoot);
         var walked = reached.Where(place => place.Value == 0).Select(place => place.Key).ToHashSet();
-        var pieces = Pieces(PieceCriteria.Judge(read.Built.World, record)
+        var (zones, reading) = BuildZoneCriteria.Judge(read.Built.World, record, statements, onFoot);
+        var judged = RecordCriteria.Judge(record)
+            .Concat(BlockCriteria.Judge(read.Built.World, record))
+            .Concat(PieceCriteria.Judge(read.Built.World, record))
             .Concat(HouseCriteria.Judge(read.Built.World, record, onFoot, reached.Keys.ToHashSet()))
             .Concat(ObserverCriteria.Judge(record))
             .Concat(EnclosureCriteria.Judge(record))
             .Concat(ChestCriteria.Judge(read.Built.World))
             .Concat(SymmetryCriteria.Judge(read.Built.World, record, read.LaidTo))
             .Concat(PathCriteria.Judge(record, read.Built.Dressing.Routes))
-            .Concat(WoolRoomCriteria.Judge(record, reached.Keys.ToHashSet(), onFoot))
+            .Concat(WoolRoomCriteria.Judge(read.Built.World, record, statements.Floor, reached.Keys.ToHashSet(), onFoot))
             .Concat(SpawnCriteria.Judge(record, read.Built.ResolvedIntent, onFoot))
             .Concat(WallCriteria.Judge(record, onFoot))
             .Concat(NeckCriteria.Judge(read.Built.World, record, read.Built.ResolvedIntent, statements.Zone, onFoot))
-            .Concat(GroundCriteria.Judge(read.Built.Surface, record)));
-        var reports = Pieces(PieceCriteria.Unreached(record, onFoot, walked));
-
-        var (judged, reading) = BuildZoneCriteria.Judge(read.Built.World, statements, onFoot);
-        var zones = judged.Where(judgement => !failing || !judgement.Met)
-            .Select(judgement => new ZoneVerdictDto(judgement.Criterion, judgement.At.X, judgement.At.Z, judgement.Met, judgement.Says))
+            .Concat(GroundCriteria.Judge(read.Built.Surface, record))
+            .Concat(PlacementCriteria.Judge(record))
+            .Concat(PieceCriteria.Unreached(record, onFoot, walked))
+            .Concat(zones)
+            .Concat(StatementCriteria.Judge(read.Built.ResolvedIntent))
+            .Where(judgement => !failing || !judgement.Met)
+            .Select(judgement => Dto(judgement, limit))
             .ToList();
         var front = reading is null ? null
             : $"front {BuildZoneFit.Where(reading, reading.Front)}, zone {BuildZoneFit.Where(reading, reading.Zone)} "
               + $"in {reading.Pieces} pieces covering {reading.Share:P0}, ends inset {reading.Ends.Low} and {reading.Ends.High}"
               + (reading.Halves is { } halves ? $", halves shifted {halves.Low} and {halves.High}" : "")
               + (reading.Diagonal ? ", read across the slanted line between the teams" : "") + (reading.Joined ? ", halves joined by ground" : "");
-
-        var stated = StatementCriteria.Judge(read.Built.ResolvedIntent)
-            .Select(statement => new StatementVerdictDto(statement.Criterion, statement.Subject, statement.Says)).ToList();
+        var criteria = CriteriaCatalogue.All
+            .Select(criterion => new CriterionDto(criterion.Name, criterion.Asks, criterion.Kind, criterion.Part, criterion.Reads,
+                CriteriaCatalogue.Measure(criterion), [.. criterion.Holds.Select(held => new LimitDto(held.Name, held.Value, held.Unit))],
+                criterion.Verdict))
+            .ToList();
 
         if (TextAnswer.Wanted(HttpContext))
         {
-            await TextAnswer.WriteAsync(HttpContext, Text(things, blocks, pieces, reports, zones, front, stated), ct);
+            await TextAnswer.WriteAsync(HttpContext, Text(criteria, judged, front), ct);
             return;
         }
-        await Send.OkAsync(new CriteriaReadDto(things, blocks, pieces, reports, zones, front, stated), ct);
+        await Send.OkAsync(new CriteriaReadDto(criteria, judged, front), ct);
     }
 
-    private static List<PieceVerdictDto> Pieces(IEnumerable<PieceJudgement> judged) =>
-    [
-        .. judged.Select(piece => new PieceVerdictDto(piece.Criterion, piece.Owner, piece.Step, piece.Blocks.Count,
-            [piece.Blocks.Min(block => block.X), piece.Blocks.Min(block => block.Y), piece.Blocks.Min(block => block.Z)],
-            [piece.Blocks.Max(block => block.X), piece.Blocks.Max(block => block.Y), piece.Blocks.Max(block => block.Z)])),
-    ];
+    private static JudgementDto Dto(Judgement judgement, int limit) =>
+        new(judgement.Criterion.Name, judgement.Subject, judgement.Met, judgement.Blocks.Count,
+            judgement.Blocks.Count == 0 ? null
+                : [judgement.Blocks.Min(block => block.X), judgement.Blocks.Min(block => block.Y), judgement.Blocks.Min(block => block.Z)],
+            judgement.Blocks.Count == 0 ? null
+                : [judgement.Blocks.Max(block => block.X), judgement.Blocks.Max(block => block.Y), judgement.Blocks.Max(block => block.Z)],
+            [.. judgement.Blocks.Take(limit).Select(block => new[] { block.X, block.Y, block.Z })], judgement.Says, judgement.Step);
 
-    private static string Text(IReadOnlyList<ThingVerdictDto> things, IReadOnlyList<BlockVerdictDto> blocks,
-        IReadOnlyList<PieceVerdictDto> pieces, IReadOnlyList<PieceVerdictDto> reports, IReadOnlyList<ZoneVerdictDto> zones, string? front,
-        IReadOnlyList<StatementVerdictDto> stated)
+    private static string Text(IReadOnlyList<CriterionDto> criteria, IReadOnlyList<JudgementDto> judged, string? front)
     {
         var lines = new List<string>
         {
-            $"{things.Count(thing => !thing.Met)} of {things.Count} thing judgements fail; "
-            + $"{blocks.Count(block => block.Count > 0)} of {blocks.Count} block criteria find blocks",
+            $"{judged.Count(judgement => !judgement.Met)} of {judged.Count} judgements fail over {criteria.Count} criteria",
         };
-        foreach (var group in things.GroupBy(thing => thing.Criterion))
+        var byName = judged.ToLookup(judgement => judgement.Criterion);
+        foreach (var criterion in criteria)
         {
-            lines.Add($"{group.Key} ({group.First().Relation}): {group.Count(thing => thing.Met)} met, {group.Count(thing => !thing.Met)} fail");
-            lines.AddRange(group.Where(thing => !thing.Met)
-                .Select(thing => $"  FAILS {thing.Thing}{(thing.Part is { } part ? $" part {part}" : "")}"));
+            var own = byName[criterion.Name].ToList();
+            if (own.Count == 0) continue;
+            var limits = criterion.Limits.Count == 0 ? "" : ", " + string.Join(", ", criterion.Limits.Select(held => $"{held.Name} {held.Value} {held.Unit}"));
+            lines.Add($"{criterion.Name} ({criterion.Reads ?? "statement"}{limits}): {own.Count(judgement => judgement.Met)} met, "
+                      + $"{own.Count(judgement => !judgement.Met)} {(criterion.Verdict is null ? "reported" : "fail")}");
+            lines.AddRange(own.Where(judgement => !judgement.Met).Select(judgement =>
+                $"  {(criterion.Verdict is null ? "REPORT" : "FAILS")} {judgement.Subject}"
+                + (judgement.Count > 0 ? $", {judgement.Count} blocks {string.Join(',', judgement.Min!)}..{string.Join(',', judgement.Max!)}" : "")
+                + (judgement.Step is { } step ? $", laid by {step}" : "")
+                + (judgement.Says is { } says ? $": {says}" : "")));
         }
-        foreach (var block in blocks)
-        {
-            lines.Add($"{block.Criterion}: {block.Count} blocks at fault");
-            if (block.Blocks.Count > 0)
-                lines.Add("  " + string.Join("; ", block.Blocks.Select(at => $"{at[0]},{at[1]},{at[2]}"))
-                    + (block.Count > block.Blocks.Count ? $"; and {block.Count - block.Blocks.Count} more" : ""));
-        }
-        lines.Add($"{pieces.Count} pieces at fault");
-        lines.AddRange(pieces.Select(piece => $"  {piece.Criterion} FAILS {piece.Owner}, {piece.Count} blocks "
-            + $"{string.Join(',', piece.Min)}..{string.Join(',', piece.Max)}" + (piece.Step is { } step ? $", laid by {step}" : "")));
-        lines.Add($"{reports.Count} tops no spawn walks onto, reported for the author to judge");
-        lines.AddRange(reports.Select(top => $"  {top.Criterion} {top.Owner}, {top.Count} blocks "
-            + $"{string.Join(',', top.Min)}..{string.Join(',', top.Max)}"));
         if (front is not null) lines.Add($"middle build zone: {front}");
-        foreach (var zone in zones)
-            lines.Add($"{zone.Criterion} at {zone.X},{zone.Z}: {(zone.Met ? "met" : "FAILS")}, {zone.Says}");
-        lines.AddRange(stated.Select(statement => $"{statement.Criterion} FAILS {statement.Subject}: {statement.Says}"));
         return string.Join('\n', lines) + "\n";
     }
 }

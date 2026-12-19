@@ -40,8 +40,8 @@ public static class Sight
         BlockCuboid? arrive = null)
     {
         var delta = to - eye;
-        int x = (int)Math.Floor(eye.X), y = (int)Math.Floor(eye.Y), z = (int)Math.Floor(eye.Z);
-        int endX = (int)Math.Floor(to.X), endY = (int)Math.Floor(to.Y), endZ = (int)Math.Floor(to.Z);
+        var (x, y, z) = Column.BlockHolding(eye.X, eye.Y, eye.Z);
+        var (endX, endY, endZ) = Column.BlockHolding(to.X, to.Y, to.Z);
         var (stepX, nextX, crossX) = Axis(eye.X, delta.X);
         var (stepY, nextY, crossY) = Axis(eye.Y, delta.Y);
         var (stepZ, nextZ, crossZ) = Axis(eye.Z, delta.Z);

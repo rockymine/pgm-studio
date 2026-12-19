@@ -38,7 +38,7 @@ public static class Loft
             for (var j = 0; j < points; j++) across[j] = rails[j].Point(at);
             var section = new BezierSpline(across);
             foreach (var sample in section.Sample(Math.Max(2, (int)(section.Length * perBlock))))
-                blocks.Add(((int)Math.Floor(sample.X), (int)Math.Floor(sample.Y), (int)Math.Floor(sample.Z)));
+                blocks.Add(Column.BlockHolding(sample.X, sample.Y, sample.Z));
         }
         return blocks;
     }

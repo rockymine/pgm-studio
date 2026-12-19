@@ -100,7 +100,7 @@ public sealed class EyePickEndpoint(MapRepository repo, MapReader reader, MapArt
     {
         var lens = new EyeCameraDto(camera.X, camera.Y, camera.Z, camera.Yaw, camera.Pitch, camera.Fov);
         var query = aim.Exact(camera);
-        var standing = scene.GroundAt((int)Math.Floor(camera.X), (int)Math.Floor(camera.Z));
+        var standing = scene.GroundAt(Geom.Column.AxisHolding(camera.X), Geom.Column.AxisHolding(camera.Z));
         if (mark.Point is { } pixel)
         {
             var hit = scene.Pick(camera, aim.Width, aim.Height, pixel.X, pixel.Y);

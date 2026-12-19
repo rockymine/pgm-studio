@@ -1,4 +1,5 @@
 using PgmStudio.Geom;
+using PgmStudio.Minecraft.Anvil;
 
 namespace PgmStudio.Measures;
 
@@ -17,4 +18,13 @@ public static class Cover
         }
         return over;
     }
+
+    /// <summary>The faces of block x, y, z whose neighbour inside the world's height is a block <paramref name="matches"/> takes.</summary>
+    public static IReadOnlyList<(int X, int Y, int Z)> Faces(VoxelWorld world, int x, int y, int z, Func<int, bool> matches) =>
+    [
+        .. Sides.Where(face => y + face.Y >= 0 && y + face.Y < VoxelWorld.MaxHeight
+                               && matches(world.GetBlock(x + face.X, y + face.Y, z + face.Z).Id)),
+    ];
+
+    private static readonly (int X, int Y, int Z)[] Sides = [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)];
 }

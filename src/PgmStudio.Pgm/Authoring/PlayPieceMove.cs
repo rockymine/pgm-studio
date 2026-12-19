@@ -629,8 +629,8 @@ public static class PlayPieceMove
                 return (null, Findings.Of(new Finding(RoomFrameRules.FootprintTooSmall,
                     $"a wing of the house of '{id}' would be less than {RoomFrames.MinFootprintSpan} blocks across",
                     Field: "placed", Subjects: [id])));
-            if (house.Room is { } room && (Math.Floor(marker.X) < room.MinX || Math.Floor(marker.X) >= room.MaxX
-                                           || Math.Floor(marker.Z) < room.MinZ || Math.Floor(marker.Z) >= room.MaxZ))
+            if (house.Room is { } room && Column.Holding(marker.X, marker.Z) is var standing
+                && !RegionSpan.HoldsBlock(room, standing.X, standing.Z))
                 return (null, Findings.Of(new Finding(RequestRules.Unreadable,
                     $"the marker of '{id}' would stand outside its room's wing", Field: "placed",
                     Subjects: [PlayIds.Marker(id)])));

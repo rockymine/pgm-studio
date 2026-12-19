@@ -36,10 +36,15 @@ public static class MeasureCatalogue
         new("heightDifference", "along", "blocks", typeof(HeightDifference), nameof(HeightDifference.Along)),
         new("distance", "walked", "blocks", typeof(Distance), nameof(Distance.Walked)),
         new("distance", "held", "blocks", typeof(Distance), nameof(Distance.Unheld)),
+        new("distance", "beside", "columns", typeof(Distance), nameof(Distance.Beside)),
         new("extent", "box", "blocks", typeof(Extent), nameof(Extent.Box)),
         new("extent", "front", "blocks", typeof(Extent), nameof(Extent.Front)),
         new("extent", "breadth", "blocks", typeof(Extent), nameof(Extent.Breadth)),
+        new("extent", "pits", "columns", typeof(Extent), nameof(Extent.Pits)),
+        new("extent", "void", "columns", typeof(Extent), nameof(Extent.Void)),
+        new("extent", "laid over", "blocks", typeof(Extent), nameof(Extent.LaidOver)),
         new("cover", "up", "blocks", typeof(Cover), nameof(Cover.Over)),
+        new("cover", "faces", "faces", typeof(Cover), nameof(Cover.Faces)),
         new("sight", "line", "seen", typeof(Sightline), nameof(Sightline.Sees)),
     ];
 

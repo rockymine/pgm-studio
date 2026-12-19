@@ -247,7 +247,7 @@ public partial class SpawnStep
     private async Task SetCoord(Spawn s, string axis, double v)
     {
         // Read before the move: it is the level the spawn is leaving that says which floor it is looking for.
-        var refY = (int)Math.Floor(s.Y);
+        var refY = Column.AxisHolding(s.Y);
 
         if (IsObserver(s))
         {

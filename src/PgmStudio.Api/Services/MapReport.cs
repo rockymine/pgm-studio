@@ -330,7 +330,7 @@ internal sealed class MapReport(
 
     private static (int MinX, int MinZ, int MaxX, int MaxZ) Around(Pt point, int reach)
     {
-        var (x, z) = ((int)Math.Floor(point.X), (int)Math.Floor(point.Z));
+        var (x, z) = Column.Holding(point.X, point.Z);
         return (x - reach, z - reach, x + reach, z + reach);
     }
 
@@ -345,8 +345,8 @@ internal sealed class MapReport(
                                            .ToDictionary(group => group.Key, group => (int)group.First().BaseY);
         string End(Pt point, string? layer) =>
             layer is not null && floors.TryGetValue(layer, out var floor)
-                ? Invariant($"{(int)Math.Floor(point.X)},{(int)Math.Floor(point.Z)},{floor}")
-                : Invariant($"{(int)Math.Floor(point.X)},{(int)Math.Floor(point.Z)}");
+                ? Invariant($"{Column.AxisHolding(point.X)},{Column.AxisHolding(point.Z)},{floor}")
+                : Invariant($"{Column.AxisHolding(point.X)},{Column.AxisHolding(point.Z)}");
 
         var goals = new List<(string Name, string At)>();
         foreach (var (wool, index) in (intent.Wools ?? []).Select((wool, index) => (wool, index)))

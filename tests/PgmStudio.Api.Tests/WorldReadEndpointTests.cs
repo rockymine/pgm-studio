@@ -386,27 +386,28 @@ public sealed class WorldReadEndpointTests
     }
 
     [Test]
-    public async Task The_criteria_read_answers_every_block_criterion_and_failing_keeps_only_faults()
+    public async Task The_criteria_read_lists_the_catalogue_judges_every_block_criterion_and_failing_keeps_only_faults()
     {
         using var client = ApiTestFactory.Shared.CreateClient();
         var slug = await FinishedAsync(client);
 
         var every = await client.GetFromJsonAsync<JsonElement>($"/api/map/{slug}/criteria");
-        var named = every.GetProperty("blocks").EnumerateArray().Select(block => block.GetProperty("criterion").GetString()!).ToList();
-        await Assert.That(named).IsEquivalentTo(PgmStudio.Criteria.BlockCriteria.All);
+        var listed = every.GetProperty("criteria").EnumerateArray().Select(criterion => criterion.GetProperty("name").GetString()!).ToList();
+        await Assert.That(listed).IsEquivalentTo(PgmStudio.Criteria.CriteriaCatalogue.All.Select(criterion => criterion.Name).ToList());
+        var judged = every.GetProperty("judgements").EnumerateArray().Select(judgement => judgement.GetProperty("criterion").GetString()!).ToHashSet();
+        foreach (var criterion in PgmStudio.Criteria.BlockCriteria.All)
+            await Assert.That(judged).Contains(criterion.Name);
 
         var failing = await client.GetFromJsonAsync<JsonElement>($"/api/map/{slug}/criteria?failing=1&limit=1");
-        foreach (var block in failing.GetProperty("blocks").EnumerateArray())
+        foreach (var judgement in failing.GetProperty("judgements").EnumerateArray())
         {
-            await Assert.That(block.GetProperty("count").GetInt32()).IsGreaterThan(0);
-            await Assert.That(block.GetProperty("blocks").GetArrayLength()).IsLessThanOrEqualTo(1);
+            await Assert.That(judgement.GetProperty("met").GetBoolean()).IsFalse();
+            await Assert.That(judgement.GetProperty("blocks").GetArrayLength()).IsLessThanOrEqualTo(1);
         }
-        foreach (var thing in failing.GetProperty("things").EnumerateArray())
-            await Assert.That(thing.GetProperty("met").GetBoolean()).IsFalse();
 
         var text = await client.GetAsync($"/api/map/{slug}/criteria?format=text");
         await Assert.That(text.Content.Headers.ContentType!.MediaType).IsEqualTo("text/plain");
-        await Assert.That(await text.Content.ReadAsStringAsync()).Contains("block criteria find blocks");
+        await Assert.That(await text.Content.ReadAsStringAsync()).Contains("judgements fail over");
     }
 
     [Test]

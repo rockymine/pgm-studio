@@ -283,7 +283,7 @@ public static class DressingScope
 
         static ColumnRect Disc(Pt anchor)
         {
-            int anchorX = (int)Math.Floor(anchor.X), anchorZ = (int)Math.Floor(anchor.Z);
+            int anchorX = Column.AxisHolding(anchor.X), anchorZ = Column.AxisHolding(anchor.Z);
             return new ColumnRect(anchorX, anchorZ, anchorX + 1, anchorZ + 1).Grown(GoalStandoff - 1);
         }
     }

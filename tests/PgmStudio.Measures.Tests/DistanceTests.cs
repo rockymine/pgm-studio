@@ -96,4 +96,16 @@ public sealed class UnheldTests
         await Assert.That(unheld.Select(piece => (piece.Blocks.Count, piece.Touches))).IsEquivalentTo([(2, true), (5, false)]);
         await Assert.That(Distance.Unheld(world, record, claim => claim?.Owner is null)).IsEmpty();
     }
+
+    [Test]
+    public async Task Only_the_columns_sharing_a_side_with_the_other_set_lie_beside_it()
+    {
+        var marker = new StampId("marker", "red", 0);
+        var record = new WorldProvenance();
+        record.ClaimRect(0, 0, 2, 0, 10, 12, marker);
+
+        var beside = Distance.Beside(record, marker, new HashSet<(int X, int Z)> { (3, 0), (1, 1), (4, 4) });
+
+        await Assert.That(beside).IsEquivalentTo(new[] { (1, 0), (2, 0) });
+    }
 }
