@@ -57,7 +57,7 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
             .Concat(WallCriteria.Judge(record, onFoot))
             .Concat(NeckCriteria.Judge(read.Built.World, record, read.Built.ResolvedIntent, statements.Zone, onFoot))
             .Concat(GroundCriteria.Judge(read.Built.Surface, record))
-            .Concat(StructureCriteria.Judge(read.Built.World, record, PgmStudio.Build.Sketch.SketchLayout.Stated(documents.LayoutJson), read.Built.Surface))
+            .Concat(StructureCriteria.Judge(read.Built.World, record, PgmStudio.Build.Sketch.SketchLayout.Stated(documents.LayoutJson)))
             .Concat(PlacementCriteria.Judge(record))
             .Concat(PieceCriteria.Unreached(record, onFoot, walked))
             .Concat(zones)
