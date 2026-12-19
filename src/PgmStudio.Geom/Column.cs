@@ -40,6 +40,20 @@ public readonly record struct Column(int X, int Z)
         return Math.Sqrt(dx * dx + dz * dz);
     }
 
+    /// <summary>The columns at most <paramref name="steps"/> steps away, itself among them, in z then x order.</summary>
+    public IEnumerable<Column> Within(int steps)
+    {
+        for (var dz = -steps; dz <= steps; dz++)
+            for (var dx = -steps; dx <= steps; dx++) yield return new Column(X + dx, Z + dz);
+    }
+
+    /// <summary>The columns exactly <paramref name="steps"/> steps away, in z then x order.</summary>
+    public IEnumerable<Column> Ring(int steps)
+    {
+        var centre = this;
+        return Within(steps).Where(column => centre.StepsTo(column) == steps);
+    }
+
     /// <summary>The nearest column <paramref name="holds"/> answers true for, searched outward in square rings
     /// from this one (ring 0 is the column itself) up to <paramref name="rings"/>; null where none within holds.
     /// Within a ring the first in z, then x order is taken, so the column named is the same however the caller
@@ -47,14 +61,20 @@ public readonly record struct Column(int X, int Z)
     public Column? NearestWithin(int rings, Func<Column, bool> holds)
     {
         for (var ring = 0; ring <= rings; ring++)
-            for (var dz = -ring; dz <= ring; dz++)
-                for (var dx = -ring; dx <= ring; dx++)
-                {
-                    var candidate = new Column(X + dx, Z + dz);
-                    if (StepsTo(candidate) != ring) continue;
-                    if (holds(candidate)) return candidate;
-                }
+            foreach (var candidate in Ring(ring))
+                if (holds(candidate)) return candidate;
         return null;
+    }
+
+    /// <summary>The straight-nearest column within <paramref name="steps"/> that <paramref name="holds"/>, ties to the first in z then x.</summary>
+    public Column? Closest(int steps, Func<Column, bool> holds)
+    {
+        var centre = this;
+        Column? closest = null;
+        var least = double.PositiveInfinity;
+        foreach (var candidate in Within(steps))
+            if (centre.DistanceTo(candidate) < least && holds(candidate)) (closest, least) = (candidate, centre.DistanceTo(candidate));
+        return closest;
     }
 
     /// <summary>The offsets a step to a neighbour takes: edges first, then corners.</summary>

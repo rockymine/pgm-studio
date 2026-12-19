@@ -71,7 +71,7 @@ public static class TeamUnitFiller
             var neighbour = layout.ById(Other(j, hubBox.Id));
             if (neighbour is null) continue;
             var hubEdge = HubEdge(j, hubBox.Id);
-            var mouth = Opposite(hubEdge);
+            var mouth = hubEdge.Opposite();
 
             switch (neighbour.Kind)
             {
@@ -134,15 +134,6 @@ public static class TeamUnitFiller
         return new TeamUnit(pieces, spawn, spawnFacing, wools);
     }
 
-    /// <summary>The box edge opposite <paramref name="e"/> — a neighbour docks the hub with the edge facing it.</summary>
-    private static Side Opposite(Side e) => e switch
-    {
-        Side.North => Side.South,
-        Side.South => Side.North,
-        Side.West => Side.East,
-        _ => Side.West,
-    };
-
     /// <summary>The hub's edge a joint touches — the interface edge when the hub is
     /// <see cref="BoxJoint.BoxA"/>, else its opposite (the interface is read on <c>BoxA</c>'s frame).</summary>
     /// <summary>The board direction a spawn docked on the hub's <paramref name="hubEdge"/> faces: into the hub.
@@ -157,7 +148,7 @@ public static class TeamUnitFiller
     };
 
     private static Side HubEdge(BoxJoint j, string hubId) =>
-        j.BoxA == hubId ? j.Shared.Edge : Opposite(j.Shared.Edge);
+        j.BoxA == hubId ? j.Shared.Edge : j.Shared.Edge.Opposite();
 
     private static string Other(BoxJoint j, string id) => j.BoxA == id ? j.BoxB : j.BoxA;
 }

@@ -32,9 +32,8 @@ public static class GoalWays
     /// reached from <paramref name="seat"/>, widest first.</summary>
     public static IReadOnlyList<GoalWay> Of(BlockCuboid box, WalkPlace seat, WalkGround ground, int margin = Margin)
     {
-        bool Within((int X, int Z) cell) =>
-            cell.X >= box.MinX - margin && cell.X <= box.LastX + margin
-            && cell.Z >= box.MinZ - margin && cell.Z <= box.LastZ + margin;
+        var around = box.Footprint.Grown(margin);
+        bool Within((int X, int Z) cell) => around.Contains(cell);
 
         var inside = new HashSet<WalkPlace> { seat };
         var frontier = new HashSet<WalkPlace>();

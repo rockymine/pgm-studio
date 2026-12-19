@@ -158,9 +158,8 @@ public static class CellFlow
             }
         var reach = WaypointReachBlocks / cell;
         foreach (var w in waypoints)
-            for (var dz = -reach; dz <= reach; dz++)
-                for (var dx = -reach; dx <= reach; dx++)
-                    if (nav.Navigable.Contains((w.X + dx, w.Z + dz))) used.Add((w.X + dx, w.Z + dz));
+            foreach (var near in new Column(w.X, w.Z).Within(reach))
+                if (nav.Navigable.Contains(near)) used.Add(near);
 
         var dead = nav.Ground.Where(c => !used.Contains(c)).ToHashSet();
         // The floor is stated in blocks and the stretches are found in cells, so it crosses over by the area

@@ -24,6 +24,27 @@ public sealed class ColumnsTests
     }
 
     [Test]
+    public async Task Within_covers_the_square_and_ring_keeps_only_its_edge()
+    {
+        var centre = new Column(4, -2);
+        await Assert.That(centre.Within(2).Count()).IsEqualTo(25);
+        await Assert.That(centre.Within(2).All(column => centre.StepsTo(column) <= 2)).IsTrue();
+        await Assert.That(centre.Ring(0).Single()).IsEqualTo(centre);
+        await Assert.That(centre.Ring(2).Count()).IsEqualTo(16);
+        await Assert.That(centre.Ring(2).All(column => centre.StepsTo(column) == 2)).IsTrue();
+    }
+
+    [Test]
+    public async Task Closest_takes_the_least_straight_distance_over_the_first_found()
+    {
+        var centre = new Column(0, 0);
+        var held = new HashSet<Column> { new(-2, -2), new(2, 0) };
+        await Assert.That(centre.Closest(3, held.Contains)).IsEqualTo(new Column(2, 0));
+        await Assert.That(centre.Closest(1, held.Contains)).IsNull();
+        await Assert.That(centre.Closest(2, column => column.X == 1)).IsEqualTo(new Column(1, 0));
+    }
+
+    [Test]
     public async Task Bends_counts_the_inward_corners_of_the_outline()
     {
         await Assert.That(Columns.Of(new ColumnRect(0, 0, 5, 1)).Bends()).IsEqualTo(0);

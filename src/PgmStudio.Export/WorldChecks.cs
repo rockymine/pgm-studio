@@ -300,13 +300,7 @@ public static class WorldChecks
         {
             var course = enclosure.RoofY - 1;
             var inside = enclosure.Hall.Concat(enclosure.Entries.SelectMany(entry => entry.Passage.Keys)).ToHashSet();
-            bool Within((int X, int Z) cell, int reach)
-            {
-                for (var dx = -reach; dx <= reach; dx++)
-                for (var dz = -reach; dz <= reach; dz++)
-                    if (inside.Contains((cell.X + dx, cell.Z + dz))) return true;
-                return false;
-            }
+            bool Within((int X, int Z) cell, int reach) => ((Column)cell).Within(reach).Any(near => inside.Contains(near));
 
             var wrong = new List<(int X, int Z, bool Bare)>();
             foreach (var cell in enclosure.Fill.Concat(enclosure.Bedrock))

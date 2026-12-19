@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Analysis.Region;
 using PgmStudio.Vocabulary;
 
@@ -84,10 +85,6 @@ public static class GoalEdits
     }
 
     /// <summary>A column and the eight round it: where lava let out of a core's casing lands first.</summary>
-    private static IEnumerable<(int X, int Z)> Ring((int X, int Z) cell)
-    {
-        for (var dx = -1; dx <= 1; dx++)
-            for (var dz = -1; dz <= 1; dz++)
-                yield return (cell.X + dx, cell.Z + dz);
-    }
+    private static IEnumerable<(int X, int Z)> Ring((int X, int Z) cell) =>
+        ((Column)cell).Within(1).Select(near => ((int X, int Z))near);
 }

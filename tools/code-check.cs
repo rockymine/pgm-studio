@@ -578,7 +578,8 @@ static class ScriptComments
 
 // Holds C# and JavaScript to PgmStudio.Vocabulary.GeometryLayer: a geometric answer is asked of PgmStudio.Geom. C# is
 // read with Roslyn's syntax tree alone, JavaScript line by line. A hit is keyed by file, rule and the member that holds
-// it, so a baseline survives lines moving. With --baseline a run fails on any key counted above the baseline, and on a
+// it, so a baseline survives lines moving, and a look-alike that calls the Geom method it resembles is a caller. With
+// --baseline a run fails on any key counted above the baseline, and on a
 // baseline key counted above the run, so the baseline only shrinks; --write-baseline rewrites it from the run.
 static class GeometryScan
 {
@@ -787,6 +788,9 @@ static class GeometryScan
             if (method.Modifiers.Any(SyntaxKind.OverrideKeyword)) continue;
             var key = Signature(method);
             if (!NamesGeom(key, geomTypes) || !signatures.TryGetValue(key, out var same)) continue;
+            var called = method.DescendantNodes().OfType<InvocationExpressionSyntax>()
+                .Select(call => call.Expression switch { MemberAccessExpressionSyntax access => access.Name.Identifier.Text, var other => other.ToString() }).ToHashSet();
+            if (same.Any(geom => called.Contains(geom[(geom.LastIndexOf('.') + 1)..]))) continue;
             yield return At(method, GeometryLayer.Lookalike, $"{method.Identifier.Text}({key}) has the signature of {string.Join(", ", same.Take(3))}");
         }
     }

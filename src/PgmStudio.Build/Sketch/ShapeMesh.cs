@@ -128,17 +128,13 @@ public static class ShapeMesh
 
         var blurred = Blurred(surface, width, depth);
         var reach = (int)Math.Ceiling(EaseFrom + EaseOver);
+        var inGrid = new ColumnRect(0, 0, width, depth);
         foreach (var cell in columns)
         {
             int x = cell.X - minX, z = cell.Z - minZ;
-            var nearest = double.PositiveInfinity;
-            for (var dz = -reach; dz <= reach; dz++)
-                for (var dx = -reach; dx <= reach; dx++)
-                {
-                    int nx = x + dx, nz = z + dz;
-                    if (nx < 0 || nz < 0 || nx >= width || nz >= depth || !stays[nz * width + nx]) continue;
-                    nearest = Math.Min(nearest, Math.Sqrt(dx * dx + dz * dz));
-                }
+            var from = new Column(x, z);
+            var nearest = from.Closest(reach, near => inGrid.Contains(near) && stays[near.Z * width + near.X])
+                is { } closest ? from.DistanceTo(closest) : double.PositiveInfinity;
             var weight = Math.Clamp((nearest - EaseFrom) / EaseOver, 0, 1) * EaseMost;
             var at = z * width + x;
             courses[cell] = (int)Math.Round(surface[at] * (1 - weight) + blurred[at] * weight, MidpointRounding.AwayFromZero);

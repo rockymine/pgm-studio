@@ -273,18 +273,13 @@ public static class GroundArtefacts
     private static bool[] Square(bool[] mask, int width, int depth, bool grow)
     {
         var result = new bool[mask.Length];
+        var cells = new ColumnRect(0, 0, width, depth);
+        bool On(Column cell) => cells.Contains(cell) && mask[cell.Z * width + cell.X];
         for (var z = 0; z < depth; z++)
             for (var x = 0; x < width; x++)
             {
-                var hit = !grow;
-                for (var dz = -1; dz <= 1 && hit != grow; dz++)
-                    for (var dx = -1; dx <= 1 && hit != grow; dx++)
-                    {
-                        int nx = x + dx, nz = z + dz;
-                        var on = nx >= 0 && nz >= 0 && nx < width && nz < depth && mask[nz * width + nx];
-                        if (grow ? on : !on) hit = grow;
-                    }
-                result[z * width + x] = hit;
+                var square = new Column(x, z).Within(1);
+                result[z * width + x] = grow ? square.Any(On) : square.All(On);
             }
         return result;
     }
@@ -318,7 +313,7 @@ public static class GroundArtefacts
                 if (run.Count >= least) foreach (var (x, z) in run) mark(x, z, run.Count);
                 run.Clear();
             }
-            for (int x = startX, z = startZ; x >= 0 && z >= 0 && x < grid.Width && z < grid.Depth; x += alongX, z += alongZ)
+            for (int x = startX, z = startZ; grid.Local.Contains(x, z); x += alongX, z += alongZ)
             {
                 var here = key(x, z);
                 if (here is null || here != held) Close();
@@ -451,9 +446,12 @@ public static class GroundArtefacts
         /// <summary>Whether the surface holds a column at each cell, ground or not.</summary>
         public required bool[] Held { get; init; }
 
-        public int? At(int x, int z) => x < 0 || z < 0 || x >= Width || z >= Depth ? null : Tops[z * Width + x];
+        /// <summary>The grid's cells, counted from its corner.</summary>
+        public ColumnRect Local => new(0, 0, Width, Depth);
 
-        public bool Holds(int x, int z) => x >= 0 && z >= 0 && x < Width && z < Depth && Held[z * Width + x];
+        public int? At(int x, int z) => Local.Contains(x, z) ? Tops[z * Width + x] : null;
+
+        public bool Holds(int x, int z) => Local.Contains(x, z) && Held[z * Width + x];
 
         public static Grid Of(IReadOnlyDictionary<(int X, int Z), int> surface, Func<int, int, bool>? isGround)
         {

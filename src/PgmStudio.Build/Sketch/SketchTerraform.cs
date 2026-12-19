@@ -173,11 +173,8 @@ internal static class SketchTerraform
             weights[at] = 1;
             var (x, z) = moving[at].Key;
             if (!mesh.Contains((x, z))) continue;
-            var nearest = FadeTo;
-            for (var dx = -reach; dx <= reach; dx++)
-                for (var dz = -reach; dz <= reach; dz++)
-                    if (dx * dx + dz * dz < nearest * nearest && holding.Contains((x + dx, z + dz)))
-                        nearest = Math.Sqrt(dx * dx + dz * dz);
+            var from = new Column(x, z);
+            var nearest = from.Closest(reach, near => holding.Contains(near)) is { } closest ? Math.Min(FadeTo, from.DistanceTo(closest)) : FadeTo;
             weights[at] = Math.Clamp((nearest - FadeFrom) / (FadeTo - FadeFrom), 0, 1);
             faded |= weights[at] < 1;
         }
@@ -231,10 +228,9 @@ internal static class SketchTerraform
             raised[at] = heights[at];
             if (Wet(at)) continue;
             var (x, z) = moving[at].Key;
-            for (var dx = -1; dx <= 1; dx++)
-                for (var dz = -1; dz <= 1; dz++)
-                    if (indexOf.TryGetValue((x + dx, z + dz), out var beside) && Wet(beside))
-                        raised[at] = Math.Max(raised[at], surfaces[beside]);
+            foreach (var near in new Column(x, z).Within(1))
+                if (indexOf.TryGetValue(near, out var beside) && Wet(beside))
+                    raised[at] = Math.Max(raised[at], surfaces[beside]);
         }
         Array.Copy(raised, heights, heights.Length);
     }

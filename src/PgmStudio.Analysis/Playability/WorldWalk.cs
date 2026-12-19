@@ -110,12 +110,8 @@ public static class WorldWalk
             tops.TryGetValue(a, out var ats) && tops.TryGetValue(b, out var bts)
             && ats.Any(at => bts.Any(bt => Math.Abs(at - bt) <= Step.MaxWalk));
 
-        static IEnumerable<(int X, int Z)> Steps((int X, int Z) cell)
-        {
-            for (var dx = -1; dx <= 1; dx++)
-                for (var dz = -1; dz <= 1; dz++)
-                    if (dx != 0 || dz != 0) yield return (cell.X + dx, cell.Z + dz);
-        }
+        static IEnumerable<(int X, int Z)> Steps((int X, int Z) cell) =>
+            ((Column)cell).Beside(Neighbours.Eight).Select(near => ((int X, int Z))near);
     }
 
     /// <summary>The box a walk is sized to: every declared region, unioned with the terrain's own extent.

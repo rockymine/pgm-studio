@@ -130,9 +130,7 @@ public static class GroundFixes
                   && !places.Contains(cell)))
                 kept.Add(cell);
         foreach (var (x, z) in wet)
-            for (var dx = -1; dx <= 1; dx++)
-                for (var dz = -1; dz <= 1; dz++)
-                    kept.Add((x + dx, z + dz));
+            foreach (var near in new Column(x, z).Within(1)) kept.Add(near);
         var movable = new HashSet<(int X, int Z)>();
         foreach (var (cell, stage) in last)
             if (stage.Kind is BuildStepKinds.Mesh or BuildStepKinds.Modifier

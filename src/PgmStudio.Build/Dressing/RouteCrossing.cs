@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 namespace PgmStudio.Build.Dressing;
 
 /// <summary>
@@ -46,12 +47,8 @@ public static class RouteCrossing
             while (frontier.Count > 0)
             {
                 var (x, z) = frontier.Dequeue();
-                for (var dz = -gap; dz <= gap; dz++)
-                for (var dx = -gap; dx <= gap; dx++)
-                {
-                    var side = (x + dx, z + dz);
+                foreach (var side in new Column(x, z).Within(gap).Select(column => ((int X, int Z))column))
                     if (cells.Contains(side) && seen.Add(side)) frontier.Enqueue(side);
-                }
             }
         }
         return runs;
