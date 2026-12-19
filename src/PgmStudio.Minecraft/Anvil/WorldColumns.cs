@@ -44,7 +44,7 @@ public static class WorldColumns
             {
                 var x = (chunkX << 4) | localX;
                 var z = (chunkZ << 4) | localZ;
-                if (within is { } box && (x < box.MinX || x > box.LastX || z < box.MinZ || z > box.LastZ)) continue;
+                if (within is { } box && !box.Footprint.Contains(x, z)) continue;
 
                 var runs = ColumnRuns(chunk, localX, localZ, within);
                 if (runs.Count > 0) yield return (x, z, runs);

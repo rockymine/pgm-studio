@@ -689,7 +689,7 @@ internal sealed class ArtefactsReadEndpoint(MapRepository repo, MapReader reader
                 return;
             }
         }
-        (int, int, int, int)? box = null;
+        ColumnRect? box = null;
         if (Query<string?>("box", isRequired: false) is { Length: > 0 } askedBox)
         {
             var parts = askedBox.Split(',');
@@ -701,7 +701,7 @@ internal sealed class ArtefactsReadEndpoint(MapRepository repo, MapReader reader
                 return;
             }
             var at = parts.Select(part => int.Parse(part, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
-            box = (Math.Min(at[0], at[2]), Math.Min(at[1], at[3]), Math.Max(at[0], at[2]), Math.Max(at[1], at[3]));
+            box = ColumnRect.Between(at[0], at[1], at[2], at[3]);
         }
         var limit = Query<int?>("limit", isRequired: false) is { } asked ? Math.Clamp(asked, 0, 2000) : 200;
 
@@ -1452,19 +1452,15 @@ internal sealed class TransectReadEndpoint(MapRepository repo, MapReader reader,
             return;
         }
 
-        // The world's own chunk-aligned extent on each axis — a cut along z is taken at an x, so the span
-        // along x is what `SectionRender.Span` answers for a cut Along z, and the same the other way round.
-        var xSpan = SectionRender.Span(read.Built.World, SectionAxis.AlongZ);
-        var zSpan = SectionRender.Span(read.Built.World, SectionAxis.AlongX);
+        var world = read.Built.World.ChunkBounds;
         foreach (var point in points)
-            if (xSpan is not { } xRange || zSpan is not { } zRange
-                || point.X < xRange.Min || point.X > xRange.Max || point.Z < zRange.Min || point.Z > zRange.Max)
+            if (world is not { } bounds || !bounds.Contains(point.X, point.Z))
             {
                 await Refusals.WriteAsync(HttpContext, 422, "point outside the world",
                     [new Vocabulary.Finding(RequestRules.NothingToRead,
-                        xSpan is { } known && zSpan is { } knownZ
-                            ? $"point ({point.X}, {point.Z}) is not between ({known.Min}, {knownZ.Min}) and "
-                              + $"({known.Max}, {knownZ.Max}), the corners of the world"
+                        world is { } known
+                            ? $"point ({point.X}, {point.Z}) is not between ({known.MinX}, {known.MinZ}) and "
+                              + $"({known.LastX}, {known.LastZ}), the corners of the world"
                             : $"point ({point.X}, {point.Z}) is in a world with no chunks",
                         Field: "points")], ct);
                 return;

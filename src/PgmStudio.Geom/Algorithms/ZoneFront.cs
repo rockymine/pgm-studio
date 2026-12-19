@@ -27,7 +27,11 @@ public static class ZoneFront
     /// <param name="Height">The rows.</param>
     /// <param name="Void">Whether each column is void.</param>
     /// <param name="Zone">Whether each column lies in a build zone.</param>
-    public sealed record Grid(int MinX, int MinZ, int Width, int Height, bool[] Void, bool[] Zone);
+    public sealed record Grid(int MinX, int MinZ, int Width, int Height, bool[] Void, bool[] Zone)
+    {
+        /// <summary>The columns the grid covers.</summary>
+        public ColumnRect Bounds => new(MinX, MinZ, MinX + Width, MinZ + Height);
+    }
 
     /// <summary>A run of rows where the coasts face each other and no zone spans half the void.</summary>
     /// <param name="Rows">The rows, half-open in world blocks across the axis.</param>

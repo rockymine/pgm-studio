@@ -94,7 +94,7 @@ public static class EntryDenials
         var bounds = ((double)over.X, (double)over.Z, (double)(over.X + over.Width), (double)(over.Z + over.Height));
         bool[]? Mask(object reference) => Editability.RegionMask(reference, regions, bounds, over.X, over.Z, over.Width, over.Height);
         var at = (goal.Z - over.Z) * over.Width + (goal.X - over.X);
-        if (goal.X < over.X || goal.Z < over.Z || goal.X >= over.X + over.Width || goal.Z >= over.Z + over.Height) return [];
+        if (!over.Contains(goal.X, goal.Z)) return [];
 
         foreach (var rule in MapDoc.AsList(data.GetValueOrDefault("apply_rules")).OfType<Dict>())
         {

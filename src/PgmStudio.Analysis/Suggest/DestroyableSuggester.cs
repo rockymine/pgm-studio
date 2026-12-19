@@ -202,18 +202,17 @@ public static class DestroyableSuggester
                                   Dictionary<(int X, int Z), List<(int X, int Y, int Z)>> buckets)
     {
         var own = mass.ToHashSet();
-        int minX = box.MinX - NeighbourhoodRadius, maxX = box.LastX + NeighbourhoodRadius;
-        int minZ = box.MinZ - NeighbourhoodRadius, maxZ = box.LastZ + NeighbourhoodRadius;
+        var around = box.Footprint.Grown(NeighbourhoodRadius);
         var maxY = box.LastY + NeighbourhoodRadius;   // downward the neighbourhood runs to bedrock
 
         var same = 0;
-        for (var bx = minX >> 4; bx <= maxX >> 4; bx++)
-            for (var bz = minZ >> 4; bz <= maxZ >> 4; bz++)
+        for (var bx = around.MinX >> 4; bx <= around.LastX >> 4; bx++)
+            for (var bz = around.MinZ >> 4; bz <= around.LastZ >> 4; bz++)
             {
                 if (!buckets.TryGetValue((bx, bz), out var bucket)) continue;
                 foreach (var cell in bucket)
                 {
-                    if (cell.X < minX || cell.X > maxX || cell.Z < minZ || cell.Z > maxZ || cell.Y > maxY) continue;
+                    if (!around.Contains(cell.X, cell.Z) || cell.Y > maxY) continue;
                     if (own.Contains(cell)) continue;
                     if (++same >= SameNearbyCap) return same;
                 }

@@ -40,6 +40,17 @@ public readonly record struct ColumnRect(int MinX, int MinZ, int MaxX, int MaxZ)
             : new(Math.Min(MinX, other.MinX), Math.Min(MinZ, other.MinZ),
                   Math.Max(MaxX, other.MaxX), Math.Max(MaxZ, other.MaxZ));
 
+    /// <summary>The columns from one corner block to the other, both held, the corners in either order.</summary>
+    public static ColumnRect Between(int x1, int z1, int x2, int z2) =>
+        new(Math.Min(x1, x2), Math.Min(z1, z2), Math.Max(x1, x2) + 1, Math.Max(z1, z2) + 1);
+
+    /// <summary>The PGM rectangle whose blocks are exactly these columns.</summary>
+    public PgmRectangle Region => new(MinX, MinZ, MaxX, MaxZ);
+
+    /// <summary>Whether every column of <paramref name="inner"/> is one of these.</summary>
+    public bool Holds(ColumnRect inner) =>
+        inner.MinX >= MinX && inner.MinZ >= MinZ && inner.MaxX <= MaxX && inner.MaxZ <= MaxZ;
+
     /// <summary>The columns both hold, or null when they share none.</summary>
     public ColumnRect? Intersect(ColumnRect other)
     {

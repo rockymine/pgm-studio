@@ -162,8 +162,7 @@ public static class BuildZoneGap
         private Dictionary<(int X, int Z), int>? holeIds;
         private List<Hole?>? holes;
 
-        public bool Inside((int X, int Z) cell) =>
-            cell.X >= zones.MinX && cell.Z >= zones.MinZ && cell.X < zones.MinX + zones.Width && cell.Z < zones.MinZ + zones.Height;
+        public bool Inside((int X, int Z) cell) => zones.Bounds.Contains(cell);
 
         private int Index((int X, int Z) cell) => (cell.Z - zones.MinZ) * zones.Width + cell.X - zones.MinX;
 

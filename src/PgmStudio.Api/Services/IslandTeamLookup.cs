@@ -20,10 +20,10 @@ public static class IslandTeamLookup
             .Where(island => intent.IslandTeams.ContainsKey(island.Id.ToString(System.Globalization.CultureInfo.InvariantCulture)))
             .Select(island => (Team: intent.IslandTeams[island.Id.ToString(System.Globalization.CultureInfo.InvariantCulture)],
                                Ring: island.Exterior.Select(point => (IReadOnlyList<double>)[point.x, point.z]).ToList(),
-                               island.Bounds))
+                               Bounds: new PgmRectangle(island.Bounds[0], island.Bounds[1], island.Bounds[2], island.Bounds[3])))
             .ToList();
         return (x, z) => islands.FirstOrDefault(island => island.Ring.Count >= 3
                 ? Polygon.PointInRing(x, z, island.Ring)
-                : x >= island.Bounds[0] && x <= island.Bounds[2] && z >= island.Bounds[1] && z <= island.Bounds[3]).Team;
+                : island.Bounds.Covers(x, z)).Team;
     }
 }

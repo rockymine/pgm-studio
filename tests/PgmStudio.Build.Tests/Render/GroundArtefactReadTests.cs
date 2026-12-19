@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.World;
 using PgmStudio.Build.Render;
 using PgmStudio.Vocabulary;
@@ -70,7 +71,7 @@ public sealed class GroundArtefactReadTests
         var holes = read.Where(null, new HashSet<string> { ArtefactKinds.Hole });
         await Assert.That(holes.Found.Count).IsEqualTo(2);
 
-        var boxed = read.Where((0, 0, 5, 5), null);
+        var boxed = read.Where(ColumnRect.Between(0, 0, 5, 5), null);
         await Assert.That(boxed.Found.Single().Artefact.At).IsEqualTo((3, 3));
         await Assert.That(boxed.Columns).IsEqualTo(read.Columns);
     }

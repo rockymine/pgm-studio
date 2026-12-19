@@ -223,8 +223,7 @@ public sealed class ContactGraph
         double mx = (x1 + x2) / 2.0, mz = (z1 + z2) / 2.0;
         for (var i = 0; i < region.Rects.Count; i++)
         {
-            var r = region.Rects[i];
-            if (mx >= r.MinX && mx <= r.MaxX && mz >= r.MinZ && mz <= r.MaxZ) return region.ZoneIds[i];
+            if (region.Rects[i].Region.Covers(mx, mz)) return region.ZoneIds[i];
         }
         return region.ZoneIds[0];
     }

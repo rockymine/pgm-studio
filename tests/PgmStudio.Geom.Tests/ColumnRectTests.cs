@@ -35,4 +35,34 @@ public sealed class ColumnRectTests
         await Assert.That((wide.ShortSide, wide.LongSide)).IsEqualTo((5, 12));
         await Assert.That((deep.ShortSide, deep.LongSide)).IsEqualTo((5, 12));
     }
+
+    [Test]
+    public async Task Between_holds_both_corner_blocks_in_either_order()
+    {
+        var rect = ColumnRect.Between(5, 2, -1, 4);
+
+        await Assert.That(rect).IsEqualTo(new ColumnRect(-1, 2, 6, 5));
+        await Assert.That(rect.Contains(5, 4) && rect.Contains(-1, 2)).IsTrue();
+        await Assert.That(rect.Contains(6, 4)).IsFalse();
+    }
+
+    [Test]
+    public async Task Holds_takes_an_inner_rect_that_touches_its_edges_and_refuses_one_past_them()
+    {
+        var outer = new ColumnRect(0, 0, 10, 10);
+
+        await Assert.That(outer.Holds(new ColumnRect(0, 0, 10, 10))).IsTrue();
+        await Assert.That(outer.Holds(new ColumnRect(2, 3, 9, 10))).IsTrue();
+        await Assert.That(outer.Holds(new ColumnRect(2, 3, 11, 10))).IsFalse();
+        await Assert.That(outer.Holds(new ColumnRect(-1, 3, 4, 5))).IsFalse();
+    }
+
+    [Test]
+    public async Task The_region_of_a_rect_holds_exactly_its_columns()
+    {
+        var rect = new ColumnRect(-3, 1, 4, 6);
+        var held = RegionSpan.Blocks(rect.Region);
+
+        await Assert.That(held).IsEqualTo(rect);
+    }
 }

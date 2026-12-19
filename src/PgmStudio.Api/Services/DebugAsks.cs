@@ -137,7 +137,6 @@ internal static class DebugAsks
         var parts = text.Split(',');
         if (parts.Length != 4 || parts.Any(part => !int.TryParse(part, out _))) return null;
         var numbers = parts.Select(int.Parse).ToArray();
-        return new ColumnRect(Math.Min(numbers[0], numbers[2]), Math.Min(numbers[1], numbers[3]),
-            Math.Max(numbers[0], numbers[2]) + 1, Math.Max(numbers[1], numbers[3]) + 1);
+        return ColumnRect.Between(numbers[0], numbers[1], numbers[2], numbers[3]);
     }
 }

@@ -162,12 +162,13 @@ public static class CompoundEdges
         // directions the compound walls it from (or enclosed outright)
         var spaces = new List<NegativeSpace>();
         var spaceOf = new Dictionary<(int, int), int>();
-        var open = Columns.Where(new ColumnRect(minX, minZ, maxX + 1, maxZ + 1), column => !cells.Contains((column.X, column.Z)));
+        var bounds = new ColumnRect(minX, minZ, maxX + 1, maxZ + 1);
+        var open = Columns.Where(bounds, column => !cells.Contains((column.X, column.Z)));
         foreach (var space in open.Components().OrderBy(part => part.Min(column => (column.X, column.Z))))
         {
             var comp = space.Select(column => (column.X, column.Z)).ToHashSet();
             foreach (var cell in comp) spaceOf[cell] = spaces.Count;
-            var enclosed = comp.All(c => c.Item1 > minX && c.Item1 < maxX && c.Item2 > minZ && c.Item2 < maxZ);
+            var enclosed = comp.All(c => bounds.Grown(-1).Contains(c.Item1, c.Item2));
             var walled = new List<(int Dx, int Dz)>();
             foreach (var (dx, dz) in Column.Steps(Neighbours.Four))
                 if (comp.Any(c => cells.Contains((c.Item1 + dx, c.Item2 + dz)))) walled.Add((dx, dz));
@@ -250,8 +251,7 @@ public static class CompoundEdges
     private static bool TouchesAMouth(
         CellRect rect, IReadOnlyList<EdgeInterval> mouths, int minX, int minZ, int maxX, int maxZ)
     {
-        bool In(int x, int z) =>
-            x >= rect.X && x < rect.X + rect.Width && z >= rect.Z && z < rect.Z + rect.Height;
+        bool In(int x, int z) => rect.Contains(x, z);
         foreach (var m in mouths)
             for (var t = m.Start; t < m.End; t++)
             {

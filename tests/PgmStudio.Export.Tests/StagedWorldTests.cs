@@ -133,7 +133,7 @@ public sealed class StagedWorldTests
         await Assert.That(string.Join(" ", lines.Skip(1).Select(line => line.Text))).IsEqualTo(Stage);
 
         var built = StagedWorld.BuildAt(Hill, Intent(), "ground");
-        var signZ = built.World.ChunkBounds!.Value.MaxZ + 3;
+        var signZ = built.World.ChunkBounds!.Value.LastZ + 3;
         var staged = StagedWorld.SideBySide([Stage], _ => StagedWorld.Stood.Of(built));
         var row = Enumerable.Range(-8, 17).Where(x => staged.World.GetBlock(x, 1, signZ).Id == Blocks.WallSign).ToList();
         await Assert.That(row.Count).IsEqualTo(signs.Count);

@@ -154,12 +154,11 @@ public sealed class VoxelWorld
     public void AddTileEntity(int x, int z, NbtCompound tile)
         => ChunkAt(x, z, create: true)!.TileEntities.Add(tile);
 
-    /// <summary>The columns the world holds a chunk over, as an inclusive block rectangle; null for an empty
-    /// world.</summary>
-    public (int MinX, int MinZ, int MaxX, int MaxZ)? ChunkBounds =>
+    /// <summary>The columns the world holds a chunk over; null for an empty world.</summary>
+    public ColumnRect? ChunkBounds =>
         _chunks.Count == 0 ? null
-            : (_chunks.Keys.Min(k => k.Cx) << 4, _chunks.Keys.Min(k => k.Cz) << 4,
-               (_chunks.Keys.Max(k => k.Cx) << 4) + 15, (_chunks.Keys.Max(k => k.Cz) << 4) + 15);
+            : new ColumnRect(_chunks.Keys.Min(k => k.Cx) << 4, _chunks.Keys.Min(k => k.Cz) << 4,
+                (_chunks.Keys.Max(k => k.Cx) + 1) << 4, (_chunks.Keys.Max(k => k.Cz) + 1) << 4);
 
     /// <summary>Write every block, biome and tile entity of this world into <paramref name="target"/>, moved
     /// <paramref name="dx"/> and <paramref name="dz"/> blocks. Air is not written, so what the target already
