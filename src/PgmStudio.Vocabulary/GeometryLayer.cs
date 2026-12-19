@@ -21,10 +21,12 @@ public static class GeometryLayer
         "The cells round a cell are asked of Geom, never walked with offset loops.");
     public static readonly CheckRule Turn = new("geom-turn",
         "A direction is turned or reflected by Geom, never by swapping or negating its parts.");
+    public static readonly CheckRule Coordinate = new("geom-coordinate",
+        "Arithmetic and comparisons on coordinates happen in Geom; a caller passes coordinates to Geom whole.");
 
     /// <summary>Every geometry rule, in the order a report lists them.</summary>
     public static readonly IReadOnlyList<CheckRule> Rules =
-        [Trigonometry, CellCentre, Grouping, Lookalike, Symmetry, Inside, Distance, Neighbourhood, Turn];
+        [Trigonometry, CellCentre, Grouping, Lookalike, Symmetry, Inside, Distance, Neighbourhood, Turn, Coordinate];
 
     /// <summary>The rules CI fails a pull request on; the rest report.</summary>
     public static readonly IReadOnlySet<string> Gated = new HashSet<string>

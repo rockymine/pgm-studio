@@ -593,7 +593,12 @@ static class GeometryScan
          "RotatePoint", "ReflectPoint", "OrbitAxes", "Order", "Reflects", "Inverse", "Normal"];
     static readonly HashSet<string> ObjectMembers = ["Equals", "GetHashCode", "ToString", "CompareTo", "Deconstruct"];
     static readonly Regex Axis = new(@"^(d?[xzuv]|[XZ]|D[xz]|d[XZ]|[\w.]*\.(X|Z|Dx|Dz))$");
-    static readonly Regex AxisWord = new(@"\b([xz]|[XZ]|[Mm]in[XZ]|[Mm]ax[XZ]|Last[XZ])\b");
+    static readonly Regex AxisWord = new(@"\b([xz]|[XZ]|[Mm]in[XZ]|[Mm]ax[XZ]|Last[XZ]|\w?[xz][01])\b");
+    static readonly Regex Coordinate = new(@"^(?:[\w.]*\.)?(x|z|dx|dz|X|Z|Dx|Dz|MinX|MaxX|MinZ|MaxZ|LastX|LastZ|minX|maxX|minZ|maxZ|\w?[xzXZ][012]|cx|cz|U|V|u|v)$");
+    static readonly HashSet<SyntaxKind> Arithmetic =
+        [SyntaxKind.AddExpression, SyntaxKind.SubtractExpression, SyntaxKind.MultiplyExpression, SyntaxKind.DivideExpression,
+         SyntaxKind.ModuloExpression, SyntaxKind.LessThanExpression, SyntaxKind.LessThanOrEqualExpression,
+         SyntaxKind.GreaterThanExpression, SyntaxKind.GreaterThanOrEqualExpression];
 
     public static int Run(string studioRoot, string[] args)
     {
@@ -745,6 +750,8 @@ static class GeometryScan
 
         foreach (var binary in root.DescendantNodes().OfType<BinaryExpressionSyntax>())
         {
+            if (Arithmetic.Contains(binary.Kind()) && (Coordinate.IsMatch(binary.Left.ToString().Trim()) || Coordinate.IsMatch(binary.Right.ToString().Trim())))
+                yield return At(binary, GeometryLayer.Coordinate, binary.ToString());
             if (binary.IsKind(SyntaxKind.AddExpression) && Squared(binary.Left) && Squared(binary.Right))
                 yield return At(binary, GeometryLayer.Distance, binary.ToString());
             if (binary.IsKind(SyntaxKind.LogicalAndExpression) || binary.IsKind(SyntaxKind.LogicalOrExpression))
