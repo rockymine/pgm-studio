@@ -17,7 +17,7 @@ public class TeamUnitFillerTests
     /// <summary>A hub joint granting <paramref name="width"/> over the dock <c>[start, start+len)</c> on
     /// <paramref name="edge"/> — the allocator's per-dock grant.</summary>
     private static BoxJoint Joint(Side edge, int width, int start = 0, int len = 6, string nb = "nb") =>
-        new("hub", nb, new EdgeInterval(edge, start, len), width);
+        new("hub", nb, new EdgeSpan(edge, new Span(start, start + len)), width);
 
     [Test]
     public async Task A_neighbour_consumes_the_width_its_own_joint_was_granted()
@@ -47,8 +47,8 @@ public class TeamUnitFillerTests
         // lands on: the U's South edge is two 2-cell leg tips, its North one full 6-cell run
         var hub = HubBoxEmitter.Fill(new Box("hub", BoxKind.Hub, ColumnRect.FromSize(0, 0, 6, 6), 36),
             CompoundForm.U, laneWidth: 2)!;
-        var onTip = new BoxJoint("hub", "nb", new EdgeInterval(Side.South, 4, 2), null);
-        var onSpine = new BoxJoint("hub", "nb", new EdgeInterval(Side.North, 0, 6), null);
+        var onTip = new BoxJoint("hub", "nb", new EdgeSpan(Side.South, new Span(4, 6)), null);
+        var onSpine = new BoxJoint("hub", "nb", new EdgeSpan(Side.North, new Span(0, 6)), null);
 
         await Assert.That(TeamUnitFiller.GrantedLaneWidth(HubBox, hub, onTip, Side.South)).IsEqualTo(CompoundEdges.LaneWidthOn(2));
         await Assert.That(TeamUnitFiller.GrantedLaneWidth(HubBox, hub, onSpine, Side.North)).IsEqualTo(CompoundEdges.LaneWidthOn(6));
@@ -59,7 +59,7 @@ public class TeamUnitFillerTests
     {
         // a hub that offers only its North edge — an ungranted dock on the South has nothing to consume
         var hub = new Compound([new Piece(ColumnRect.FromSize(0, 0, 6, 1), CompoundParts.Bar)], []);
-        var ungranted = new BoxJoint("hub", "nb", new EdgeInterval(Side.South, 0, 6), null);
+        var ungranted = new BoxJoint("hub", "nb", new EdgeSpan(Side.South, new Span(0, 6)), null);
         await Assert.That(() => TeamUnitFiller.GrantedLaneWidth(HubBox, hub, ungranted, Side.South)).Throws<ComposeException>();
     }
 
@@ -101,8 +101,8 @@ public class TeamUnitFillerTests
                 new Box("wool-a", BoxKind.Wool, ColumnRect.FromSize(8, 0, 14, 6), 84),
             ],
             [
-                new BoxJoint("hub", "spawn", new EdgeInterval(Side.South, 0, 6), 4),
-                new BoxJoint("hub", "wool-a", new EdgeInterval(Side.East, 0, 6), 2),
+                new BoxJoint("hub", "spawn", new EdgeSpan(Side.South, new Span(0, 6)), 4),
+                new BoxJoint("hub", "wool-a", new EdgeSpan(Side.East, new Span(0, 6)), 2),
             ]);
 
         var filled = TeamUnitFiller.Fill(partition, new ComposeRng(1))!;
@@ -137,8 +137,8 @@ public class TeamUnitFillerTests
                 new Box("frontline", BoxKind.Frontline, ColumnRect.FromSize(0, 0, 12, 10), 120),
             ],
             [
-                new BoxJoint("hub", "spawn", new EdgeInterval(Side.South, 0, 6), 4),
-                new BoxJoint("hub", "frontline", new EdgeInterval(Side.North, 0, 6), 4),
+                new BoxJoint("hub", "spawn", new EdgeSpan(Side.South, new Span(0, 6)), 4),
+                new BoxJoint("hub", "frontline", new EdgeSpan(Side.North, new Span(0, 6)), 4),
             ]);
 
         var filled = TeamUnitFiller.Fill(partition, new ComposeRng(3))!;

@@ -61,8 +61,8 @@ public sealed class ShapeMirrorTests
         var plain = BoxFiller.EntryOn(box, Side.North, laneWidth, family);
         var flipped = BoxFiller.EntryOn(box, Side.North, laneWidth, family, flip: true);
         await Assert.That(plain).IsNotNull();
-        await Assert.That(flipped!.Start).IsEqualTo(along + 2 - plain!.Start - plain.Length);
-        await Assert.That(flipped.Start).IsNotEqualTo(plain.Start);
+        await Assert.That(flipped!.Value.Span.Min).IsEqualTo(along + 2 - plain!.Value.Span.Max);
+        await Assert.That(flipped.Value.Span.Min).IsNotEqualTo(plain.Value.Span.Min);
     }
 
     [Test]

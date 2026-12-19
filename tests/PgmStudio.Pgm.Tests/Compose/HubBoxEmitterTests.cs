@@ -34,8 +34,8 @@ public class HubBoxEmitterTests
         await Assert.That(HubBoxEmitter.Offers(box, hub).Select(o => o.Edge))
             .IsEquivalentTo(new[] { Side.North, Side.South, Side.West, Side.East });
         // the interval is the whole free edge: top/bottom span the width (6), left/right the height (5)
-        await Assert.That(HubBoxEmitter.Offers(box, hub).Single(o => o.Edge == Side.North).Interval.Length).IsEqualTo(6);
-        await Assert.That(HubBoxEmitter.Offers(box, hub).Single(o => o.Edge == Side.West).Interval.Length).IsEqualTo(5);
+        await Assert.That(HubBoxEmitter.Offers(box, hub).Single(o => o.Edge == Side.North).Interval.Span.Length).IsEqualTo(6);
+        await Assert.That(HubBoxEmitter.Offers(box, hub).Single(o => o.Edge == Side.West).Interval.Span.Length).IsEqualTo(5);
     }
 
     [Test]
@@ -62,7 +62,7 @@ public class HubBoxEmitterTests
         await Assert.That(hub.Pieces.Count).IsEqualTo(2);
         await Assert.That(UnitPieces.Lay(hub, box).Pieces.All(p => p.Box.Kind == BoxKind.Hub)).IsTrue();
         await Assert.That(HubBoxEmitter.Offers(box, hub).Count).IsEqualTo(4);                                     // top, bottom, left, right — one run each
-        await Assert.That(HubBoxEmitter.Offers(box, hub).Single(o => o.Edge == Side.West).Interval.Length).IsEqualTo(6);
+        await Assert.That(HubBoxEmitter.Offers(box, hub).Single(o => o.Edge == Side.West).Interval.Span.Length).IsEqualTo(6);
     }
 
     [Test]
@@ -75,7 +75,7 @@ public class HubBoxEmitterTests
         await Assert.That(hub.Pieces.Count).IsEqualTo(3);
         await Assert.That(HubBoxEmitter.Offers(box, hub).Count(o => o.Edge == Side.South)).IsEqualTo(2);
         await Assert.That(HubBoxEmitter.Offers(box, hub).Count(o => o.Edge == Side.North)).IsEqualTo(1);
-        await Assert.That(HubBoxEmitter.Offers(box, hub).Where(o => o.Edge == Side.South).All(o => o.Interval.Length == 2)).IsTrue();
+        await Assert.That(HubBoxEmitter.Offers(box, hub).Where(o => o.Edge == Side.South).All(o => o.Interval.Span.Length == 2)).IsTrue();
     }
 
     [Test]
@@ -87,7 +87,7 @@ public class HubBoxEmitterTests
         await Assert.That(hub.Pieces.Count).IsEqualTo(4);                                     // four ring bars
         // every outer edge is a solid wall → one full-length run each (corner + leg + corner merged)
         await Assert.That(HubBoxEmitter.Offers(box, hub).Count).IsEqualTo(4);
-        await Assert.That(HubBoxEmitter.Offers(box, hub).All(o => o.Interval.Length == 9)).IsTrue();
+        await Assert.That(HubBoxEmitter.Offers(box, hub).All(o => o.Interval.Span.Length == 9)).IsTrue();
     }
 
     [Test]
@@ -131,7 +131,7 @@ public class HubBoxEmitterTests
             await Assert.That(hub).IsNotNull().Because($"{form} should fill an 11x6 hub");
             await Assert.That(UnitPieces.Lay(hub, box).Pieces.All(p => p.Box.Kind == BoxKind.Hub)).IsTrue();
             await Assert.That(hub.Pieces.Any(p => p.Part == CompoundParts.Room)).IsFalse();
-            await Assert.That(HubBoxEmitter.Offers(box, hub).Max(o => o.Interval.Length)).IsGreaterThanOrEqualTo(6);
+            await Assert.That(HubBoxEmitter.Offers(box, hub).Max(o => o.Interval.Span.Length)).IsGreaterThanOrEqualTo(6);
         }
         // below width 9 all three directed-null (the box is too small for the loop/ring), not throw
         await Assert.That(HubBoxEmitter.Fill(Box6x5, CompoundForm.P, laneWidth: 2)).IsNull();

@@ -3,13 +3,8 @@ using PgmStudio.Pgm.Shapes;
 
 namespace PgmStudio.Pgm.Compose;
 
-/// <summary>A <b>joint</b> of the layout: the <see cref="Shared"/> stretch where two boxes touch, read on
-/// <see cref="BoxA"/>'s frame, plus the box on the other side — the graph edge the docking gate and the repair
-/// search reason over. <see cref="Width"/> is the lane width the consumer was <b>given</b> at the dock, chosen per
-/// consumer kind (a wool reads the wool lane, a spawn or frontline the map lane): a selection, never the host's
-/// published capacity travelling forward. <c>null</c> for a plain abutment nobody was given anything across
-/// (a derived joint).</summary>
-public sealed record BoxJoint(string BoxA, string BoxB, EdgeInterval Shared, int? Width = null);
+/// <summary>A joint of the layout: two boxes, the stretch they share on the first box's frame, and the lane width given across it.</summary>
+public sealed record BoxJoint(string BoxA, string BoxB, EdgeSpan Shared, int? Width = null);
 
 /// <summary>
 /// The <b>constraint graph</b> a partition is: typed <see cref="Box"/>es (each an allocated
@@ -43,7 +38,7 @@ public sealed record BoxLayout(IReadOnlyList<Box> Boxes, IReadOnlyList<BoxJoint>
             var a = ById(j.BoxA);
             var b = ById(j.BoxB);
             if (a is null || b is null) return false;
-            if (SharedEdge(a.Rect, b.Rect) is not { } shared || shared != j.Shared) return false;
+            if (ShapeRelation.SharedEdge(a.Rect, b.Rect)?.LocalTo(a.Rect) is not { } shared || shared != j.Shared) return false;
         }
         return true;
     }
@@ -72,7 +67,7 @@ public sealed record BoxLayout(IReadOnlyList<Box> Boxes, IReadOnlyList<BoxJoint>
         var joints = new List<BoxJoint>();
         for (var i = 0; i < boxes.Count; i++)
             for (var j = i + 1; j < boxes.Count; j++)
-                if (SharedEdge(boxes[i].Rect, boxes[j].Rect) is { } shared)
+                if (ShapeRelation.SharedEdge(boxes[i].Rect, boxes[j].Rect)?.LocalTo(boxes[i].Rect) is { } shared)
                     joints.Add(new BoxJoint(boxes[i].Id, boxes[j].Id, shared));
         return new BoxLayout(boxes, joints);
     }
@@ -91,18 +86,4 @@ public sealed record BoxLayout(IReadOnlyList<Box> Boxes, IReadOnlyList<BoxJoint>
     }
 
     private static int Land(IReadOnlyList<ColumnRect> rects) => rects.Sum(r => r.Width * r.Depth);
-
-    /// <summary>The edge two abutting rects share, local to the first rect, or null where they do not abut.</summary>
-    public static EdgeInterval? SharedEdge(ColumnRect a, ColumnRect b)
-    {
-        int ax0 = a.MinX, az0 = a.MinZ, ax1 = a.MinX + a.Width, az1 = a.MinZ + a.Depth;
-        int bx0 = b.MinX, bz0 = b.MinZ, bx1 = b.MinX + b.Width, bz1 = b.MinZ + b.Depth;
-        int zLo = Math.Max(az0, bz0), zHi = Math.Min(az1, bz1);         // vertical-edge overlap (West/East)
-        int xLo = Math.Max(ax0, bx0), xHi = Math.Min(ax1, bx1);        // horizontal-edge overlap (North/South)
-        if (ax1 == bx0 && zHi > zLo) return new EdgeInterval(Side.East, zLo - az0, zHi - zLo);
-        if (ax0 == bx1 && zHi > zLo) return new EdgeInterval(Side.West, zLo - az0, zHi - zLo);
-        if (az1 == bz0 && xHi > xLo) return new EdgeInterval(Side.South, xLo - ax0, xHi - xLo);
-        if (az0 == bz1 && xHi > xLo) return new EdgeInterval(Side.North, xLo - ax0, xHi - xLo);
-        return null;
-    }
 }

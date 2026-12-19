@@ -30,7 +30,7 @@ public sealed record SpaceCrossing(int Cells, string From, string To, int X, int
 public sealed record NegativeSpace(
     string Kind, IReadOnlySet<(int X, int Z)> Cells, int WallDirections,
     IReadOnlyList<string> Walls, IReadOnlyList<NegativeSpacePart> Parts, CompoundForm? Form,
-    IReadOnlyList<EdgeInterval> Mouths, IReadOnlyList<SpaceCrossing> Crossings);
+    IReadOnlyList<EdgeSpan> Mouths, IReadOnlyList<SpaceCrossing> Crossings);
 
 /// <summary>A maximal straight run of the compound's boundary, classified along two independent axes: what it
 /// <see cref="Faces"/> (<see cref="NegativeSpaceKinds.Open"/> for a free outward edge, else the class of the
@@ -242,14 +242,14 @@ public static class CompoundEdges
     // a part fronts the space when it holds at least one cell of a mouth interval — the covering layer the
     // publish policy's allow rules bind to
     private static bool TouchesAMouth(
-        ColumnRect rect, IReadOnlyList<EdgeInterval> mouths, int minX, int minZ, int maxX, int maxZ)
+        ColumnRect rect, IReadOnlyList<EdgeSpan> mouths, int minX, int minZ, int maxX, int maxZ)
     {
         bool In(int x, int z) =>
             x >= rect.MinX && x < rect.MinX + rect.Width && z >= rect.MinZ && z < rect.MinZ + rect.Depth;
         foreach (var m in mouths)
-            for (var t = m.Start; t < m.End; t++)
+            for (var t = m.Span.Min; t < m.Span.Max; t++)
             {
-                var hit = m.Edge switch
+                var hit = m.Side switch
                 {
                     Side.North => In(t, minZ),
                     Side.South => In(t, maxZ),
@@ -264,10 +264,10 @@ public static class CompoundEdges
     // the mouths — one per open direction: the space's cell runs on the bounding-box border of that side (an
     // unwalled direction always reaches the border, or the cells would have flooded further). Enclosed spaces
     // yield none.
-    private static IReadOnlyList<EdgeInterval> Mouths(
+    private static IReadOnlyList<EdgeSpan> Mouths(
         HashSet<(int, int)> comp, List<(int Dx, int Dz)> walled, int minX, int minZ, int maxX, int maxZ)
     {
-        var mouths = new List<EdgeInterval>();
+        var mouths = new List<EdgeSpan>();
         foreach (var (dx, dz, side) in new[]
         {
             (0, -1, Side.North), (0, 1, Side.South), (-1, 0, Side.West), (1, 0, Side.East),
@@ -284,7 +284,7 @@ public static class CompoundEdges
             var spans = border.ToList();
             if (spans.Count == 0) continue;
             foreach (var (lo, hi) in Runs(spans))
-                mouths.Add(new EdgeInterval(side, lo, hi - lo));
+                mouths.Add(new EdgeSpan(side, new Span(lo, hi)));
         }
         return mouths;
     }

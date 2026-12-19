@@ -179,7 +179,7 @@ public static class HubBoxEmitter
         var offers = new List<EdgeOffer>();
         foreach (var edge in BoxInterfaces.Of(compound, box.Rect.Width, box.Rect.Depth))
             foreach (var run in BoxInterfaces.Runs(edge.Intervals))
-                offers.Add(new EdgeOffer(run, CompoundEdges.LaneWidthOn(run.Length)));
+                offers.Add(new EdgeOffer(run, CompoundEdges.LaneWidthOn(run.Span.Length)));
         return offers;
     }
 }

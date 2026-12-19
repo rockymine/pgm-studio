@@ -34,6 +34,20 @@ public readonly record struct ShapeRelation(ShapeContact Contact, int EdgeLength
     public static ShapeRelation Of(ColumnRect a, ColumnRect b) =>
         Spanning(Across(a.MinX, a.MaxX, b.MinX, b.MaxX), Across(a.MinZ, a.MaxZ, b.MinZ, b.MaxZ));
 
+    /// <summary>The stretch of <paramref name="a"/>'s side that <paramref name="b"/> abuts, or null where no side abuts.</summary>
+    public static EdgeSpan? SharedEdge(ColumnRect a, ColumnRect b)
+    {
+        foreach (var side in (Side[])[Side.East, Side.West, Side.South, Side.North])
+        {
+            var (out1, out2) = (a.Across(side), b.Across(side));
+            if (side.Positive() ? out1.Max != out2.Min : out1.Min != out2.Max) continue;
+            var (mine, theirs) = (a.Along(side), b.Along(side));
+            if (mine.Shared(theirs) > 0)
+                return new EdgeSpan(side, new Span(Math.Max(mine.Min, theirs.Min), Math.Min(mine.Max, theirs.Max)));
+        }
+        return null;
+    }
+
     /// <summary>The relation of the block columns two PGM rectangles cover, read through
     /// <see cref="RegionSpan.Blocks(PgmRectangle)"/>.</summary>
     public static ShapeRelation Of(PgmRectangle a, PgmRectangle b) => Of(RegionSpan.Blocks(a), RegionSpan.Blocks(b));

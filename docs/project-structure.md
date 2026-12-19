@@ -124,12 +124,12 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 | `Data` | 26 | 4,435 | `Map/` 7 · `Features/` 6 · `Theme/` 6 · `Access/` 3 · `Compose/` 2 · `Schema/` 2 |
 | `Domain` | 33 | 4,524 | flat |
 | `Export` | 36 | 7,331 | flat |
-| `Geom` | 91 | 10,662 | `Algorithms/` 33 · `Relief/` 14 · `Render/` 9 · 35 at root |
+| `Geom` | 92 | 10,689 | `Algorithms/` 33 · `Relief/` 14 · `Render/` 9 · 36 at root |
 | `Import` | 4 | 499 | flat |
 | `Measures` | 10 | 657 | flat |
 | `Migrations` | 125 | 10,250 | `Migrations/` 123 (nested) · 2 at root |
 | `Minecraft` | 34 | 5,606 | `Palette/` 15 · `Movement/` 7 · `Anvil/` 6 · `Textures/` 6 |
-| `Pgm` | 166 | 29,096 | `Authoring/` 42 · `Compose/` 40 (nested) · `Evaluate/` 23 (nested) · `Editing/` 11 · `Shapes/` 10 · `Derive/` 9 · `Sketch/` 8 · `Boards/` 7 · `Detect/` 1 · `Render/` 1 · 14 at root |
+| `Pgm` | 165 | 28,995 | `Authoring/` 42 · `Compose/` 40 (nested) · `Evaluate/` 23 (nested) · `Editing/` 11 · `Derive/` 9 · `Shapes/` 9 · `Sketch/` 8 · `Boards/` 7 · `Detect/` 1 · `Render/` 1 · 14 at root |
 | `Vocabulary` | 58 | 4,283 | flat |
 | `World` | 6 | 615 | flat |
 <!-- /census -->

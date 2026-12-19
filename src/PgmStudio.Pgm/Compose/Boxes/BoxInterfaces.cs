@@ -3,17 +3,11 @@ using PgmStudio.Pgm.Shapes;
 
 namespace PgmStudio.Pgm.Compose;
 
-/// <summary>
-/// The <b>observed facts</b> about one box edge, read off the compound filling the box (§4): which edge, its
-/// length in cells, and its <see cref="Intervals"/> — the per-piece stretches on the edge, ordered along it, each
-/// carrying the part (<see cref="CompoundParts"/>) of the piece presenting it, the room included. Whether an edge
-/// may receive a dock is a rule over these facts, and the rules are the <see cref="DockingGate"/>'s. The facts
-/// are read off the compound, so they move with it — a room at a different corner, an entry shift, a flip.
-/// </summary>
-public sealed record BoxEdgeInterface(Side Edge, int LengthCells, IReadOnlyList<EdgeInterval> Intervals)
+/// <summary>One box edge read off the compound filling it: its side, its length in cells and each piece's stretch with its part.</summary>
+public sealed record BoxEdgeInterface(Side Edge, int LengthCells, IReadOnlyList<EdgeSpan> Intervals, IReadOnlyList<string> Parts)
 {
-    /// <summary>The parts on this edge, one per interval — the flat view the gate's per-part rules read.</summary>
-    public IReadOnlyList<string> Parts => Intervals.Select(i => i.Part!).ToList();
+    /// <summary>The stretch the piece of <paramref name="part"/> presents on this edge, or null.</summary>
+    public EdgeSpan? Of(string part) => Intervals.Zip(Parts).Where(pair => pair.Second == part).Select(pair => (EdgeSpan?)pair.First).FirstOrDefault();
 }
 
 /// <summary>
@@ -34,11 +28,11 @@ public static class BoxInterfaces
     {
         BoxEdgeInterface Edge(Side e, int length, Func<ColumnRect, bool> on, Func<ColumnRect, (int Start, int Len)> along)
         {
-            var intervals = new List<EdgeInterval>();
+            var intervals = new List<(EdgeSpan Span, string Part)>();
             foreach (var (r, part) in compound.Pieces)
-                if (on(r)) { var (start, len) = along(r); intervals.Add(new EdgeInterval(e, start, len, part)); }
-            intervals.Sort((a, b) => a.Start.CompareTo(b.Start));
-            return new(e, length, intervals);
+                if (on(r)) { var (start, len) = along(r); intervals.Add((new EdgeSpan(e, new Span(start, start + len)), part)); }
+            intervals.Sort((a, b) => a.Span.Span.Min.CompareTo(b.Span.Span.Min));
+            return new(e, length, [.. intervals.Select(i => i.Span)], [.. intervals.Select(i => i.Part)]);
         }
         (int, int) AlongX(ColumnRect r) => (r.MinX, r.Width);
         (int, int) AlongZ(ColumnRect r) => (r.MinZ, r.Depth);
@@ -51,20 +45,17 @@ public static class BoxInterfaces
         ];
     }
 
-    /// <summary>Merge an edge's per-piece <see cref="EdgeInterval"/>s into contiguous <b>runs</b> — a ring's
-    /// corner + leg + corner, or a spine + its arm, is one attachable surface, not one per piece; a genuine gap
-    /// (a U's bay between its two legs) stays two runs. The offers a box publishes are runs, not raw piece
-    /// intervals, and a run carries no part.</summary>
-    public static IReadOnlyList<EdgeInterval> Runs(IReadOnlyList<EdgeInterval> intervals)
+    /// <summary>An edge's per-piece stretches merged into contiguous runs, a gap between pieces keeping two runs.</summary>
+    public static IReadOnlyList<EdgeSpan> Runs(IReadOnlyList<EdgeSpan> intervals)
     {
-        var runs = new List<EdgeInterval>();
-        foreach (var iv in intervals.OrderBy(i => i.Start))
-            if (runs.Count > 0 && iv.Start <= runs[^1].End)
+        var runs = new List<EdgeSpan>();
+        foreach (var iv in intervals.OrderBy(i => i.Span.Min))
+            if (runs.Count > 0 && iv.Span.Min <= runs[^1].Span.Max)
             {
                 var last = runs[^1];
-                runs[^1] = last with { Length = Math.Max(last.End, iv.End) - last.Start };
+                runs[^1] = last with { Span = last.Span.Around(iv.Span) };
             }
-            else runs.Add(iv with { Part = null });
+            else runs.Add(iv);
         return runs;
     }
 }

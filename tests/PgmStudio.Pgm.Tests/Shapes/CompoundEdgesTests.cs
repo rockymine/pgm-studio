@@ -201,20 +201,20 @@ public sealed class CompoundEdgesTests
     }
 
     // every non-enclosed space knows its mouths — interval + width class, one per open direction: bay one,
-    // notch two, hole none (the derive-side twin of the published vacancy's EdgeInterval mouth, uniform)
+    // notch two, hole none (the derive-side twin of the published vacancy's EdgeSpan mouth, uniform)
     [Test]
     public async Task Spaces_know_their_mouths()
     {
         var scythe = CompoundEdges.Classify(ShapeEmitter.Emit(CompoundForm.Scythe, 18, 15, LaneWidth));
         var bay = scythe.Spaces.Single(s => s.Kind == NegativeSpaceKinds.Bay);
         await Assert.That(bay.Mouths.Count).IsEqualTo(1);
-        await Assert.That(bay.Mouths[0]).IsEqualTo(new EdgeInterval(Side.North, 6, 3));
+        await Assert.That(bay.Mouths[0]).IsEqualTo(new EdgeSpan(Side.North, new Span(6, 9)));
 
         var l = CompoundEdges.Classify(ShapeEmitter.Emit(CompoundForm.L, 15, 18, LaneWidth));
         var notch = l.Spaces.Single(s => s.Kind == NegativeSpaceKinds.Notch);
         await Assert.That(notch.Mouths.Count).IsEqualTo(2);
-        await Assert.That(notch.Mouths.Any(m => m.Edge == Side.North)).IsTrue();
-        await Assert.That(notch.Mouths.Any(m => m.Edge == Side.East)).IsTrue();
+        await Assert.That(notch.Mouths.Any(m => m.Side == Side.North)).IsTrue();
+        await Assert.That(notch.Mouths.Any(m => m.Side == Side.East)).IsTrue();
 
         var ring = CompoundEdges.Classify(CompoundEmitter.Donut(LaneWidth, 5 * LaneWidth, 5 * LaneWidth));
         await Assert.That(ring.Spaces.Single().Mouths).IsEmpty();

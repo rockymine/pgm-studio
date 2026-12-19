@@ -257,7 +257,7 @@ public class TeamUnitAllocatorTests
         await Assert.That(UnitSeating.InLine([Run(0, 5), Run(10, 2)], 4, 6)).IsEquivalentTo(new[] { Run(3, 2) });
     }
 
-    private static EdgeInterval Run(int start, int length) => new(Side.North, start, length);
+    private static EdgeSpan Run(int start, int length) => new(Side.North, new Span(start, start + length));
 
     // the cells of a box no rect covers and no empty path reaches from the box's border
     private static HashSet<(int X, int Z)> Enclosed(ColumnRect box, IEnumerable<ColumnRect> rects)

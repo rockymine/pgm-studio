@@ -731,7 +731,6 @@ src/PgmStudio.Pgm/Compose/BoardVoids.cs	geom-coordinate	BoardVoids.Bounds	2
 src/PgmStudio.Pgm/Compose/BoardVoids.cs	geom-coordinate	BoardVoids.Cells	4
 src/PgmStudio.Pgm/Compose/Boxes/BoxInterfaces.cs	geom-coordinate	BoxInterfaces.Of	2
 src/PgmStudio.Pgm/Compose/Boxes/BoxLayout.cs	geom-coordinate	BoxLayout.Bbox	4
-src/PgmStudio.Pgm/Compose/Boxes/BoxLayout.cs	geom-coordinate	BoxLayout.SharedEdge	8
 src/PgmStudio.Pgm/Compose/ComposedBoard.cs	geom-coordinate	BoardMarkers.Block	2
 src/PgmStudio.Pgm/Compose/ComposedBoard.cs	geom-coordinate	BoardMarkers.Cell	2
 src/PgmStudio.Pgm/Compose/Composer.cs	geom-coordinate	Composer.LandCells	4

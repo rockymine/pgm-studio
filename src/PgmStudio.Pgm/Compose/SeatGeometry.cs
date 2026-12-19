@@ -21,7 +21,7 @@ public static class SeatGeometry
     }
 
     /// <summary>The along stretch of <paramref name="edge"/> a seated box keeps clear, or null where it lies too far out.</summary>
-    internal static EdgeInterval? ProjectOntoEdge(Side edge, ColumnRect hub, int depth, ColumnRect seated, int separationCells)
+    internal static EdgeSpan? ProjectOntoEdge(Side edge, ColumnRect hub, int depth, ColumnRect seated, int separationCells)
     {
         int hx = hub.MinX, hz = hub.MinZ, hw = hub.Width, hh = hub.Depth;
         int bx0 = seated.MinX, bz0 = seated.MinZ, bx1 = seated.MinX + seated.Width, bz1 = seated.MinZ + seated.Depth;
@@ -32,7 +32,7 @@ public static class SeatGeometry
             Side.West => (bx0 - separationCells < hx && hx - depth < bx1 + separationCells, bz0 - hz, bz1 - hz),
             _ => (bx0 - separationCells < hx + hw + depth && hx + hw < bx1 + separationCells, bz0 - hz, bz1 - hz),   // East
         };
-        return perpNear ? new EdgeInterval(edge, aStart, aEnd - aStart) : null;
+        return perpNear ? new EdgeSpan(edge, new Span(aStart, aEnd)) : null;
     }
 
     /// <summary>Whether two rects lie within <paramref name="separationCells"/> cells of each other, corners included.</summary>
@@ -42,10 +42,8 @@ public static class SeatGeometry
     /// <summary>Two plan-cell rects overlap iff they intersect on both axes (abutment is not overlap).</summary>
     internal static bool Overlap(ColumnRect first, ColumnRect second) => ShapeRelation.Of(first, second).Overlaps;
 
-    /// <summary>The hub↔neighbour joint over a ready-made <paramref name="shared"/> stretch (the abutment of an
-    /// overhanging dock), giving the consumer <paramref name="laneWidth"/> across it — the consumer's selection, not
-    /// the hub's published capacity (<see cref="BoxJoint.Width"/>).</summary>
-    internal static BoxJoint HubJointFrom(string hubId, string nbId, EdgeInterval shared, int laneWidth) =>
+    /// <summary>The joint from the hub to a neighbour over a given shared stretch, with the lane width granted.</summary>
+    internal static BoxJoint HubJointFrom(string hubId, string nbId, EdgeSpan shared, int laneWidth) =>
         new(hubId, nbId, shared, laneWidth);
 
     /// <summary>The hub's box edge facing <paramref name="side"/> — the (u, v) outward direction mapped through

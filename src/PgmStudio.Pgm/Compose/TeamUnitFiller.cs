@@ -31,7 +31,7 @@ public static class TeamUnitFiller
         var onEdge = HubBoxEmitter.Offers(hubBox, hub).Where(o => o.Edge == hubEdge).ToList();
         if (onEdge.Count == 0)
             throw new ComposeException($"the hub publishes no offer on its {hubEdge} edge to consume.");
-        var run = onEdge.FirstOrDefault(o => o.Interval.Overlaps(joint.Shared));
+        var run = onEdge.FirstOrDefault(o => o.Interval.Span.Shared(joint.Shared.Span) > 0);
         return (run ?? onEdge[0]).Width;
     }
 
@@ -157,7 +157,7 @@ public static class TeamUnitFiller
     };
 
     private static Side HubEdge(BoxJoint j, string hubId) =>
-        j.BoxA == hubId ? j.Shared.Edge : Opposite(j.Shared.Edge);
+        j.BoxA == hubId ? j.Shared.Side : Opposite(j.Shared.Side);
 
     private static string Other(BoxJoint j, string id) => j.BoxA == id ? j.BoxB : j.BoxA;
 }

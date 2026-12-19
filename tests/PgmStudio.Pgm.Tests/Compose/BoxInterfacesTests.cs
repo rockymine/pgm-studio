@@ -60,8 +60,8 @@ public sealed class BoxInterfacesTests
         // the clamp's mouth edge (bottom) holds BOTH leg entries, the bay's gap between them
         var mouth = Edge(Edges(CompoundForm.Clamp, 6, 6), Side.South);
         await Assert.That(mouth.Intervals.Count).IsEqualTo(2);
-        await Assert.That(mouth.Intervals.All(i => i.Part == CompoundParts.Entry)).IsTrue();
-        await Assert.That(mouth.Intervals[0].Start + mouth.Intervals[0].Length < mouth.Intervals[1].Start).IsTrue();
+        await Assert.That(mouth.Parts.All(part => part == CompoundParts.Entry)).IsTrue();
+        await Assert.That(mouth.Intervals[0].Span.Min + mouth.Intervals[0].Span.Length < mouth.Intervals[1].Span.Min).IsTrue();
 
         // the U's two legs on its mouth edge
         await Assert.That(Edge(Edges(CompoundForm.U, 6, 6), Side.South).Intervals.Count).IsEqualTo(2);
@@ -69,7 +69,7 @@ public sealed class BoxInterfacesTests
         // a single-piece edge is one interval spanning the piece
         var top = Edge(Edges(CompoundForm.I, 6, 12), Side.North);
         await Assert.That(top.Intervals.Count).IsEqualTo(1);
-        await Assert.That(top.Intervals[0].Part).IsEqualTo(CompoundParts.Entry);
+        await Assert.That(top.Parts[0]).IsEqualTo(CompoundParts.Entry);
     }
 
     [Test]

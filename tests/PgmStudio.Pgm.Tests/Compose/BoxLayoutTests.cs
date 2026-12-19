@@ -8,7 +8,7 @@ namespace PgmStudio.Pgm.Tests.Compose;
 /// The partition constraint graph: <see cref="BoxLayout"/> is typed boxes (footprint + land target)
 /// and the joints between them, with hard invariants (<see cref="BoxLayout.Valid"/>), and
 /// <see cref="BoxLayout.Of"/> the derive-side mirror reading the partition a team unit implies. Joints are
-/// the abutments between footprints (<see cref="BoxLayout.SharedEdge"/>); overlap is legal, a phantom joint
+/// the abutments between footprints (<see cref="ShapeRelation.SharedEdge"/>); overlap is legal, a phantom joint
 /// is not.
 /// </summary>
 public sealed class BoxLayoutTests
@@ -27,25 +27,25 @@ public sealed class BoxLayoutTests
     public async Task Shared_edge_is_the_abutment_interval_on_the_first_rects_frame()
     {
         // right/left/top/bottom abutments, box-local start on the first rect
-        await Assert.That(BoxLayout.SharedEdge(ColumnRect.FromSize(0, 0, 4, 4), ColumnRect.FromSize(4, 0, 4, 4)))
-            .IsEqualTo(new EdgeInterval(Side.East, 0, 4));
-        await Assert.That(BoxLayout.SharedEdge(ColumnRect.FromSize(4, 0, 4, 4), ColumnRect.FromSize(0, 0, 4, 4)))
-            .IsEqualTo(new EdgeInterval(Side.West, 0, 4));
-        await Assert.That(BoxLayout.SharedEdge(ColumnRect.FromSize(0, 0, 4, 4), ColumnRect.FromSize(0, 4, 4, 4)))
-            .IsEqualTo(new EdgeInterval(Side.South, 0, 4));
-        await Assert.That(BoxLayout.SharedEdge(ColumnRect.FromSize(0, 4, 4, 4), ColumnRect.FromSize(0, 0, 4, 4)))
-            .IsEqualTo(new EdgeInterval(Side.North, 0, 4));
+        await Assert.That(ShapeRelation.SharedEdge(ColumnRect.FromSize(0, 0, 4, 4), ColumnRect.FromSize(4, 0, 4, 4))?.LocalTo(ColumnRect.FromSize(0, 0, 4, 4)))
+            .IsEqualTo(new EdgeSpan(Side.East, new Span(0, 4)));
+        await Assert.That(ShapeRelation.SharedEdge(ColumnRect.FromSize(4, 0, 4, 4), ColumnRect.FromSize(0, 0, 4, 4))?.LocalTo(ColumnRect.FromSize(4, 0, 4, 4)))
+            .IsEqualTo(new EdgeSpan(Side.West, new Span(0, 4)));
+        await Assert.That(ShapeRelation.SharedEdge(ColumnRect.FromSize(0, 0, 4, 4), ColumnRect.FromSize(0, 4, 4, 4))?.LocalTo(ColumnRect.FromSize(0, 0, 4, 4)))
+            .IsEqualTo(new EdgeSpan(Side.South, new Span(0, 4)));
+        await Assert.That(ShapeRelation.SharedEdge(ColumnRect.FromSize(0, 4, 4, 4), ColumnRect.FromSize(0, 0, 4, 4))?.LocalTo(ColumnRect.FromSize(0, 4, 4, 4)))
+            .IsEqualTo(new EdgeSpan(Side.North, new Span(0, 4)));
         // a partial overlap: the interval is the shared span, offset into the first rect's edge
-        await Assert.That(BoxLayout.SharedEdge(ColumnRect.FromSize(0, 0, 4, 10), ColumnRect.FromSize(4, 3, 4, 4)))
-            .IsEqualTo(new EdgeInterval(Side.East, 3, 4));
+        await Assert.That(ShapeRelation.SharedEdge(ColumnRect.FromSize(0, 0, 4, 10), ColumnRect.FromSize(4, 3, 4, 4))?.LocalTo(ColumnRect.FromSize(0, 0, 4, 10)))
+            .IsEqualTo(new EdgeSpan(Side.East, new Span(3, 7)));
     }
 
     [Test]
     public async Task Shared_edge_is_null_for_a_gap_a_bare_corner_or_interpenetration()
     {
-        await Assert.That(BoxLayout.SharedEdge(ColumnRect.FromSize(0, 0, 4, 4), ColumnRect.FromSize(5, 0, 4, 4))).IsNull();   // gap
-        await Assert.That(BoxLayout.SharedEdge(ColumnRect.FromSize(0, 0, 4, 4), ColumnRect.FromSize(4, 4, 4, 4))).IsNull();   // bare corner
-        await Assert.That(BoxLayout.SharedEdge(ColumnRect.FromSize(0, 0, 4, 4), ColumnRect.FromSize(2, 0, 4, 4))).IsNull();   // overlap, no edge
+        await Assert.That(ShapeRelation.SharedEdge(ColumnRect.FromSize(0, 0, 4, 4), ColumnRect.FromSize(5, 0, 4, 4))?.LocalTo(ColumnRect.FromSize(0, 0, 4, 4))).IsNull();   // gap
+        await Assert.That(ShapeRelation.SharedEdge(ColumnRect.FromSize(0, 0, 4, 4), ColumnRect.FromSize(4, 4, 4, 4))?.LocalTo(ColumnRect.FromSize(0, 0, 4, 4))).IsNull();   // bare corner
+        await Assert.That(ShapeRelation.SharedEdge(ColumnRect.FromSize(0, 0, 4, 4), ColumnRect.FromSize(2, 0, 4, 4))?.LocalTo(ColumnRect.FromSize(0, 0, 4, 4))).IsNull();   // overlap, no edge
     }
 
     [Test]
@@ -53,7 +53,7 @@ public sealed class BoxLayoutTests
     {
         var hub = new Box("hub", BoxKind.Hub, ColumnRect.FromSize(0, 0, 6, 6), 30);
         var spawn = new Box("spawn", BoxKind.Spawn, ColumnRect.FromSize(0, 6, 6, 8), 30);
-        var joint = new BoxJoint("hub", "spawn", BoxLayout.SharedEdge(hub.Rect, spawn.Rect)!);
+        var joint = new BoxJoint("hub", "spawn", ShapeRelation.SharedEdge(hub.Rect, spawn.Rect)!.Value.LocalTo(hub.Rect));
         await Assert.That(new BoxLayout([hub, spawn], [joint]).Valid()).IsTrue();
     }
 
@@ -62,7 +62,7 @@ public sealed class BoxLayoutTests
     {
         var hub = new Box("hub", BoxKind.Hub, ColumnRect.FromSize(0, 0, 6, 6), 30);
         var spawn = new Box("spawn", BoxKind.Spawn, ColumnRect.FromSize(0, 6, 6, 8), 30);
-        var joint = new BoxJoint("hub", "spawn", BoxLayout.SharedEdge(hub.Rect, spawn.Rect)!);
+        var joint = new BoxJoint("hub", "spawn", ShapeRelation.SharedEdge(hub.Rect, spawn.Rect)!.Value.LocalTo(hub.Rect));
 
         await Assert.That(new BoxLayout([hub with { Rect = ColumnRect.FromSize(0, 0, 6, 0) }, spawn], []).Valid()).IsFalse();  // degenerate
         await Assert.That(new BoxLayout([hub, hub with { Kind = BoxKind.Wool }], []).Valid()).IsFalse();    // dup id
@@ -71,7 +71,7 @@ public sealed class BoxLayoutTests
         await Assert.That(new BoxLayout([hub, spawn], [new BoxJoint("hub", "hub", joint.Shared)]).Valid()).IsFalse(); // self
         // a joint asserting a contact the footprints do not share
         await Assert.That(new BoxLayout([hub, spawn],
-            [joint with { Shared = new EdgeInterval(Side.North, 0, 6) }]).Valid()).IsFalse();
+            [joint with { Shared = new EdgeSpan(Side.North, new Span(0, 6)) }]).Valid()).IsFalse();
     }
 
     [Test]

@@ -318,6 +318,8 @@ DistanceTransform.ToNearest(bool[],int,int)	O6	The distance, in cells, from each
 DouglasPeucker	O9	Douglas–Peucker polyline simplification: keep the endpoints and every vertex whose perpendicular deviation from the running chord exceeds tolerance, dropping the rest — so a staircased / dense path becomes clean segments with vertices only at real bends.	
 DouglasPeucker.PerpDistance(double[],double[],double[])	O9	Perpendicular distance from p to the segment a–b (point-to-point when a==b).	
 DouglasPeucker.Simplify(IReadOnlyList<double[]>,double)	O9	Simplify an open polyline to the vertices that keep every dropped point within tolerance of the kept outline.	
+EdgeSpan	A5	A stretch of one side of a rectangle: the side it lies on and the span it covers along that side.	
+EdgeSpan.LocalTo(ColumnRect)	A5	The stretch counted from the first cell of rect's side.	
 EdgeStrips	out	The staircase along the board's edge broken up.	
 EdgeStrips.LongStep	out	The fewest rows a step runs for along the edge for its riser to be moved along: both columns drop over half of it.	
 EdgeStrips.MostRows	out	The most rows of a step both columns drop over.	
@@ -700,6 +702,7 @@ ShapeRelation.Of(ColumnRect,ColumnRect)	O1	The relation of two rectangles of blo
 ShapeRelation.Of(Columns,Columns)	O1	The relation of two column sets, by their columns.	
 ShapeRelation.Of(PgmRectangle,PgmRectangle)	O1	The relation of the block columns two PGM rectangles cover, read through RegionSpan.Blocks(PgmRectangle).	
 ShapeRelation.Overlaps	O1	Whether they share a column.	
+ShapeRelation.SharedEdge(ColumnRect,ColumnRect)	O1	The stretch of a's side that b abuts, or null where no side abuts.	
 ShapeRelation.SharesEdge	O1	Whether they abut along an edge of positive length without sharing a column.	
 ShapeRelation.Touches	O1	Whether they touch in any way, a bare corner included.	
 Side	A5	A side of a block shape and the way a wall on it faces, in Bukkit's compass: North is the low-z side, West the low-x side.	
@@ -748,6 +751,7 @@ Span.IsEmpty	A1	Whether it holds no block.
 Span.Last	A1	The last block it holds.	
 Span.Length	A1	The blocks it holds, none where it is empty.	
 Span.Shared(Span)	A1	The blocks the two runs share, negative by the gap between them where they share none.	
+Span.Shifted(int)	A1	The span moved along its axis.	
 StaircaseCreases	out	Staircase creases jogged.	
 StaircaseCreases.Crease	out	One crease: its columns in order down the slope, the side its lower staircase lies on, and the most rows either staircase beside it repeats its steps for.	
 StaircaseCreases.Find(IReadOnlyDictionary<(intX,intZ),int>)	out	Every crease of tops.	

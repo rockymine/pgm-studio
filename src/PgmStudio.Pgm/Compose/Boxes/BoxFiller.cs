@@ -52,12 +52,8 @@ public static class BoxFiller
         return compound;
     }
 
-    /// <summary>The <b>entry</b> interval a <paramref name="family"/> fill presents on its <paramref name="mouth"/>
-    /// edge — box-local along-coords (x for a top/bottom mouth, z for a left/right one). This is the narrow dock
-    /// an <b>overhanging</b> placement aligns to the host: the entry lands on a hub run while the wider compound
-    /// overhangs the edge into free space. <c>null</c> when the family does not fill the box or exposes no entry
-    /// on that mouth.</summary>
-    public static EdgeInterval? EntryOn(
+    /// <summary>The entry stretch a family fill presents on its mouth edge, box local, or null where it shows none.</summary>
+    public static EdgeSpan? EntryOn(
         Box box, Side mouth, int laneWidth, CompoundForm family, bool flip = false,
         RoomPlacement roomPlacement = RoomPlacement.Inline, bool woolAtEnd = false, int attachmentWidth = 0)
     {
@@ -65,7 +61,7 @@ public static class BoxFiller
             is not { } compound)
             return null;
         var edge = BoxInterfaces.Of(compound, box.Rect.Width, box.Rect.Depth).FirstOrDefault(e => e.Edge == mouth);
-        return edge?.Intervals.FirstOrDefault(i => i.Part == CompoundParts.Entry);
+        return edge?.Of(CompoundParts.Entry);
     }
 
     /// <summary>The families the box's profile admits that <b>actually fill</b> its footprint (the emit

@@ -40,15 +40,13 @@ public static class UnitRequests
     /// overhang (an overhang would strand the second entry off the hub — a pinch).</summary>
     internal static bool Overhangs(CompoundForm family) => family is CompoundForm.L or CompoundForm.Donut;
 
-    /// <summary>The narrowest face that can close every bay in a front edge's free <paramref name="runs"/>:
-    /// from a lane onto the first run's far shoulder to a lane onto the last run's near one. Zero for an edge
-    /// with one run or none, which imposes no floor at all.</summary>
-    internal static int SealWidth(IReadOnlyList<EdgeInterval>? runs, int laneWidth)
+    /// <summary>The narrowest face closing every bay between a front edge's free runs, zero for one run or none.</summary>
+    internal static int SealWidth(IReadOnlyList<EdgeSpan>? runs, int laneWidth)
     {
         if (runs is not { Count: > 1 }) return 0;
-        var ordered = runs.OrderBy(r => r.Start).ToList();
-        var from = ordered[0].End - laneWidth;
-        var to = ordered[^1].Start + laneWidth;
+        var ordered = runs.OrderBy(r => r.Span.Min).ToList();
+        var from = ordered[0].Span.Max - laneWidth;
+        var to = ordered[^1].Span.Min + laneWidth;
         return Math.Max(0, to - from);
     }
 
@@ -76,7 +74,7 @@ public static class UnitRequests
     internal static IReadOnlyList<NeighbourRequest> Sample(
         ComposeEnvelope env, ComposeRng rng, LandBudget budget, UnitPlan plan,
         int laneWidth, int hubU, int hubV, int frontReach,
-        IReadOnlyList<EdgeInterval>? frontRuns = null)
+        IReadOnlyList<EdgeSpan>? frontRuns = null)
     {
         var requests = new List<NeighbourRequest>();
 
