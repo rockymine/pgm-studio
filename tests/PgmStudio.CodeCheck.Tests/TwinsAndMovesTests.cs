@@ -62,4 +62,30 @@ public sealed class TwinsAndMovesTests
 
         await Assert.That(Moves.Find(before.Read(), after.Read(), []).Hits).IsEmpty();
     }
+
+    private static (string, string) Debt(string rule, params int[] counts) =>
+        ($"tools/debts/{rule}.tsv", string.Concat(counts.Select((count, index) => $"src/A{index}.cs\tA{index}.M\t{count}\n")));
+
+    private static (string, string) RuleSource(string rule) =>
+        ("src/PgmStudio.Vocabulary/Rules.cs", $"public static class Rules {{ public static readonly object One = new(\"{rule}\", \"\"); }}\n");
+
+    [Test]
+    public async Task A_debt_list_that_owes_more_after_a_change_fails_and_one_that_owes_less_does_not()
+    {
+        using var before = Fixture.Of(RuleSource("twins-body"), Debt("twins-body", 2, 1), Debt("homes-folder", 3));
+        using var after = Fixture.Of(RuleSource("twins-body"), Debt("twins-body", 2, 1, 1), Debt("homes-folder", 2));
+        var hits = Debts.Growth(before.Root, after.Root);
+
+        await Assert.That(hits.Select(hit => (hit.Rule.Id, hit.Member))).IsEquivalentTo(new[] { (CodeShape.DebtGrows.Id, "twins-body") });
+    }
+
+    [Test]
+    public async Task A_debt_list_new_beside_a_standing_rule_fails_and_one_new_with_its_rule_does_not()
+    {
+        using var before = Fixture.Of(RuleSource("twins-body"), Debt("homes-folder", 1));
+        using var after = Fixture.Of(RuleSource("twins-body"), Debt("homes-folder", 1), Debt("twins-body", 1), Debt("writers-new", 4));
+        var hits = Debts.Growth(before.Root, after.Root);
+
+        await Assert.That(hits.Select(hit => hit.Member)).IsEquivalentTo(new[] { "twins-body" });
+    }
 }

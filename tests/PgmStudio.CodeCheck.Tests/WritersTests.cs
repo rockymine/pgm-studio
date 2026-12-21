@@ -41,4 +41,14 @@ public sealed class WritersTests
         await Assert.That(run.Hits.Where(hit => hit.Rule == CodeShape.SeatsPoint).Select(hit => hit.File)).IsEquivalentTo(new[] { "src/PgmStudio.Criteria/Spawns.cs" });
         await Assert.That(run.Failures).Contains(failure => failure.StartsWith("src/PgmStudio.Criteria/OnFoot.cs: allowed to break writers-seat-point", StringComparison.Ordinal));
     }
+
+    [Test]
+    public async Task A_criterion_moved_into_a_subject_folder_is_still_read()
+    {
+        using var fixture = Fixture.Of(
+            ("src/PgmStudio.Criteria/Goals/Spawns.cs", "namespace PgmStudio.Criteria;\npublic static class Spawns { public static object Seat(dynamic ground) => ground.Nearest(1); }\n"));
+        var hits = new Writers().Find(fixture.Read()).Hits.Where(hit => hit.Rule == CodeShape.SeatsPoint).Select(hit => hit.File);
+
+        await Assert.That(hits).IsEquivalentTo(new[] { "src/PgmStudio.Criteria/Goals/Spawns.cs" });
+    }
 }

@@ -100,7 +100,8 @@ namespace PgmStudio.CodeCheck
                 var changedAt = Array.IndexOf(options, "--changed");
                 if (changedAt < 0) throw new ArgumentException("moves compares a change: give --changed <ref>");
                 var before = Moves.AtMergeBase(repository.Root, options[changedAt + 1]);
-                var run = Moves.Find(before, repository, Moves.Decisions(repository.Root));
+                var moved = Moves.Find(before, repository, Moves.Decisions(repository.Root));
+                var run = moved with { Hits = [.. moved.Hits, .. Debts.Growth(before.Root, repository.Root)] };
                 return Debts.Report(new MovesFamily(), run, repository.Root, false, output);
             }
             var family = Family(name) ?? throw new ArgumentException($"no family named {name}");
@@ -156,9 +157,9 @@ namespace PgmStudio.CodeCheck
         {
             public string Name => "moves";
 
-            public IReadOnlyList<CheckRule> Rules { get; } = [CodeShape.Copy, CodeShape.Move];
+            public IReadOnlyList<CheckRule> Rules { get; } = [CodeShape.Copy, CodeShape.Move, CodeShape.DebtGrows];
 
-            public IReadOnlySet<string> Gated { get; } = new HashSet<string> { CodeShape.Copy.Id, CodeShape.Move.Id };
+            public IReadOnlySet<string> Gated { get; } = new HashSet<string> { CodeShape.Copy.Id, CodeShape.Move.Id, CodeShape.DebtGrows.Id };
 
             public Run Find(Repository repository) => throw new NotSupportedException("moves compares two repositories");
         }

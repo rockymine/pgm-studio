@@ -30,8 +30,10 @@ public static class CodeShape
         "A change never adds a member whose body still stands in another project.");
     public static readonly CheckRule Move = new("moves-move",
         "A member that leaves one project for another is named in tools/moves.tsv.");
+    public static readonly CheckRule DebtGrows = new("moves-debt",
+        "A change never raises a rule's debt total, and a debt list comes new only with its rule.");
 
     /// <summary>Every rule in the order a report lists them.</summary>
     public static readonly IReadOnlyList<CheckRule> Rules =
-        [HomeReference, HomeFolder, SetsBlock, HouseScratch, FloorsPoint, SweepsClaims, SeatsPoint, ReadsBlocks, ReadsScan, Twin, Copy, Move];
+        [HomeReference, HomeFolder, SetsBlock, HouseScratch, FloorsPoint, SweepsClaims, SeatsPoint, ReadsBlocks, ReadsScan, Twin, Copy, Move, DebtGrows];
 }

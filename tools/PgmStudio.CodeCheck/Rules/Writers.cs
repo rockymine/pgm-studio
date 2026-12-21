@@ -11,10 +11,9 @@ namespace PgmStudio.CodeCheck.Rules;
 /// <param name="Rule">The rule a match breaks.</param>
 /// <param name="Folders">The folders read, relative to the root.</param>
 /// <param name="Extensions">The file kinds read.</param>
-/// <param name="TopOnly">Whether only a folder's own files are read, not its subfolders.</param>
 /// <param name="Match">What a hit looks like, in code with its comments blanked.</param>
 /// <param name="Allowed">Files holding the text by design; each must still hold it.</param>
-public sealed record Pattern(CheckRule Rule, string[] Folders, string[] Extensions, bool TopOnly, Regex Match, string[] Allowed);
+public sealed record Pattern(CheckRule Rule, string[] Folders, string[] Extensions, Regex Match, string[] Allowed);
 
 /// <summary>The rules on who sets a block and who reads what, held over the code with comments left out.</summary>
 public sealed class Writers : IDebtFamily
@@ -25,15 +24,16 @@ public sealed class Writers : IDebtFamily
     /// <summary>Every pattern the family looks for.</summary>
     public static readonly IReadOnlyList<Pattern> Patterns =
     [
-        new(CodeShape.SetsBlock, ["src"], [".cs"], false, new(@"\.SetBlock\("), []),
-        new(CodeShape.HouseScratch, ["src"], [".cs"], false, new(@"HouseStamper\.Stamp\(\s*(?!scratch\b)\w+"), []),
-        new(CodeShape.FloorsPoint, ["src"], [".cs", ".razor"], false, new(@"Math\.Floor\([A-Za-z_][A-Za-z0-9_.]*\.(X|Y|Z)\)"), []),
-        new(CodeShape.SweepsClaims, [Criteria], [".cs"], true, new(@"\.Every"),
+        new(CodeShape.SetsBlock, ["src"], [".cs"], new(@"\.SetBlock\("),
+            ["src/PgmStudio.Build/Stamping/GroundWriter.cs", "src/PgmStudio.Build/Stamping/Stamp.cs", "src/PgmStudio.Minecraft/Anvil/VoxelWorld.cs"]),
+        new(CodeShape.HouseScratch, ["src"], [".cs"], new(@"HouseStamper\.Stamp\(\s*(?!scratch\b)\w+"), []),
+        new(CodeShape.FloorsPoint, ["src"], [".cs", ".razor"], new(@"Math\.Floor\([A-Za-z_][A-Za-z0-9_.]*\.(X|Y|Z)\)"), []),
+        new(CodeShape.SweepsClaims, [Criteria], [".cs"], new(@"\.Every"),
             [$"{Criteria}/BlockCriteria.cs", $"{Criteria}/ObserverCriteria.cs", $"{Criteria}/SymmetryCriteria.cs"]),
-        new(CodeShape.SeatsPoint, [Criteria], [".cs"], true, new(@"\.Nearest\("), [$"{Criteria}/OnFoot.cs"]),
-        new(CodeShape.ReadsBlocks, [Criteria, Measures], [".cs"], true, new(@"Math\.Floor\(|Math\.Ceiling\(|0\.5|\.Protection|GetBlock\([^,()]+, 0,"), []),
-        new(CodeShape.ReadsBlocks, [Criteria, Measures], [".cs"], true, new(@"RegionSpan\."), [$"{Criteria}/ZoneStatements.cs"]),
-        new(CodeShape.ReadsScan, ["src/PgmStudio.Api"], [".cs"], false,
+        new(CodeShape.SeatsPoint, [Criteria], [".cs"], new(@"\.Nearest\("), [$"{Criteria}/OnFoot.cs"]),
+        new(CodeShape.ReadsBlocks, [Criteria, Measures], [".cs"], new(@"Math\.Floor\(|Math\.Ceiling\(|0\.5|\.Protection|GetBlock\([^,()]+, 0,"), []),
+        new(CodeShape.ReadsBlocks, [Criteria, Measures], [".cs"], new(@"RegionSpan\."), [$"{Criteria}/ZoneStatements.cs"]),
+        new(CodeShape.ReadsScan, ["src/PgmStudio.Api"], [".cs"],
             new(@"db\.(Segments|FloorMarks|DoorRuns)\b|LoadAsync\([^;]*ArtifactKind\.(SurfaceParquet|IslandsJson|MapConfigJson)|ScanConfig\.LoadAsync|MapBounds\.ResolveAsync"),
             ["src/PgmStudio.Api/Services/FeatureData.cs", "src/PgmStudio.Api/Services/MapBounds.cs", "src/PgmStudio.Api/Services/SketchFinish.cs",
              "src/PgmStudio.Api/Endpoints/ConfigureEndpoints.cs"]),
@@ -73,8 +73,7 @@ public sealed class Writers : IDebtFamily
 
     /// <summary>The files a pattern reads.</summary>
     public static IEnumerable<string> Scope(Repository repository, Pattern pattern) =>
-        pattern.Folders.SelectMany(folder => pattern.Extensions.SelectMany(extension => repository.FilesUnder(folder, extension))
-                .Where(file => !pattern.TopOnly || !file[(folder.Length + 1)..].Contains('/')))
+        pattern.Folders.SelectMany(folder => pattern.Extensions.SelectMany(extension => repository.FilesUnder(folder, extension)))
             .Distinct().Order(StringComparer.Ordinal);
 
     /// <summary>Every match of a text in a file's code, its comments blanked, with the line and member it falls in.</summary>

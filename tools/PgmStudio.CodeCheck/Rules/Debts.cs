@@ -98,4 +98,29 @@ public static class Debts
                || stale.Any(debt => family.Gated.Contains(debt.Rule))
                || run.Failures.Count > 0;
     }
+
+    /// <summary>Every debt list whose total a change raised, and every list new beside a rule that stood before.</summary>
+    public static IReadOnlyList<Hit> Growth(string before, string after)
+    {
+        if (!Directory.Exists(Path.Combine(before, Folder))) return [];
+        var rulesBefore = string.Concat(Directory.EnumerateFiles(Path.Combine(before, "src/PgmStudio.Vocabulary"), "*.cs", SearchOption.AllDirectories)
+            .Select(File.ReadAllText));
+        var hits = new List<Hit>();
+        foreach (var path in Directory.EnumerateFiles(Path.Combine(after, Folder), "*.tsv").Order(StringComparer.Ordinal))
+        {
+            var id = Path.GetFileNameWithoutExtension(path);
+            var file = $"{Folder}/{id}.tsv";
+            var rule = new CheckRule(id, "");
+            var now = Read(after, rule).Values.Sum();
+            var old = Path.Combine(before, file);
+            if (File.Exists(old))
+            {
+                var was = Read(before, rule).Values.Sum();
+                if (now > was) hits.Add(new Hit(CodeShape.DebtGrows, file, 1, id, $"owes {now}, owed {was} before the change"));
+            }
+            else if (rulesBefore.Contains($"\"{id}\"", StringComparison.Ordinal))
+                hits.Add(new Hit(CodeShape.DebtGrows, file, 1, id, $"owes {now}, and the rule stood before the change with no debts"));
+        }
+        return hits;
+    }
 }

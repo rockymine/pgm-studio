@@ -284,7 +284,8 @@ renamed or retired changes its `vocabulary.md` row in the same commit.
   folder its project's layout names. **`check writers`** holds who sets a block and who reads the scan, the claims
   and the blocks, and **`check twins`** finds two members anywhere in `src/` and `tools/` with one body.
 - **`gate moves --changed <ref>`** fails a change that adds a body still standing in another project, and one that
-  moves a body between projects without a line in `tools/moves.tsv` naming the member, the two projects and why.
+  moves a body between projects without a line in `tools/moves.tsv` naming the member, the two projects and why. It
+  also fails a change that raises any debt list's total, or adds a list for a rule that stood before with none.
 - **A trace is a query in the checker, never a script of its own.** `trace` lists them (`references`, `calls`,
   `names`, `literals`, `members`); where the index cannot answer, the index is extended. A trace asked twice becomes a
   rule with a fixture that breaks it, and a count is reported with the rows behind it.
