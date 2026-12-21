@@ -9,8 +9,7 @@ drawn region from a wired one. Read alongside `region-categorization.md`
 
 ## 1. What is persisted
 
-A map's regions live as **relational rows** in the `region` table (the hybrid model — see
-`CLAUDE.md`): `region_key`, `type`, `bounds_json`, `coords_json`, `child_ref_ids_json`, `source_id`.
+A map's regions live as **relational rows** in the `region` table (the hybrid model): `region_key`, `type`, `bounds_json`, `coords_json`, `child_ref_ids_json`, `source_id`.
 That's the **canonical PGM geometry/structure** and nothing else.
 
 **The category is *not* a column and is *not* stored anywhere.** Neither is `subtype` or the rule

@@ -767,7 +767,7 @@ route runs through the enemy's respawn point, so nobody takes it. Centring the s
 mirror-seated board the centring comes free, which is why it looked like one. It belongs beside the two
 arrangement rules already filed as **G166** and **G167**.
 
-The interference term is vindicated and built (`FEATURES.md`). Measured traffic sits at 28.6% against a
+The interference term is vindicated and built. Measured traffic sits at 28.6% against a
 predicted 34%, so the term measures what it claims. Its origin is the attacker's **own spawn**: the logs put
 four fifths of the players who reach the remaining objective there rather than at a captured room, and it is
 the same origin in both game states, so nothing about it waits on a post-capture reading.

@@ -180,7 +180,7 @@ so the gate below can read it.
 **That is why the Blazor client has no generated client, and will not get one.** A generated client's whole
 value is the response types, and those already come from `Contracts` at 79 of 81 call sites; what it would still
 buy is the path check, at the price of a build-time package and a second copy of the whole surface committed to
-the tree — the "second accepted shape" that `CLAUDE.md` forbids for exactly the reason it would rot here.
+the tree — the second accepted shape that the one-shape rule in `CLAUDE.md` rules out.
 `ClientRouteTests` buys the same check for nothing: every route string in the client is a route the schema
 serves, with no exception left.
 
@@ -475,5 +475,5 @@ an attribute plus a sweep of the constants, and is done. The lifecycle is last, 
 pipeline whose steps are still HTTP handlers has nothing to hold.
 
 None of this is a rewrite. Every one is a shape the codebase already half-has, stated once instead of by
-hand at each of the places that need it — which is the rule `CLAUDE.md` opens with, applied to the boundary
+hand at each of the places that need it — which is the one-concept rule of `CLAUDE.md`, applied to the boundary
 rather than to a type.

@@ -9,8 +9,8 @@ dressing that reads the ground for itself.
 matters.** An id is never reused or renumbered, and an entry pulled onto `BACKLOG.md` keeps its id and leaves this
 file. Nothing here is built; the Decoration phase of `docs/tools/sketch.md` is the model it extends.
 
-**Two entries carry a `G` id, and keep it.** `G162` and `G169` are cited as provenance by work that has shipped (`FEATURES.md`), and an id is a handle: renaming one breaks every commit that cites it, which is
-why `CLAUDE.md` retires a prefix without renaming the entries already carrying it. Every id minted here takes the
+**Two entries carry a `G` id, and keep it.** `G162` and `G169` are cited as provenance by work that has shipped, and an id is a handle: renaming one breaks every commit that cites it, which is
+why a prefix is retired without renaming the entries already carrying it. Every id minted here takes the
 `WE` prefix, and `G` belongs to `docs/generator/`.
 
 ## Play first: what a dressed board must still allow

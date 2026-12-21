@@ -1,13 +1,7 @@
-# pgm-studio — Backlog (later)
+# pgm-studio: open tasks
 
-The **long tail** — open work that isn't in the current focus. The active slice is in **`TODO.md`**;
-shipped capabilities are in **`FEATURES.md`** (the Done column). Flow: **`BACKLOG.md` → `TODO.md` →
-`FEATURES.md`**.
-
-**Holds only open work:** `[ ]` to-do, `[~]` started-but-parked — **never `[x]`.** A task lives in
-exactly **one** of the three files; pull one up into `TODO.md` when it becomes now/next (its id does not
-change). Parked and deferred items stay here, flagged inline. Board rules live in `CLAUDE.md`
-(§ "Status & task board").
+Open work only: `[ ]` to do, `[~]` started or waiting for a decision. A shipped or dropped task leaves this file, and
+its commit names the id. The skill `backlog` files and closes tasks.
 
 ## Parked from the programme
 
@@ -76,11 +70,23 @@ change). Parked and deferred items stay here, flagged inline. Board rules live i
   anchor, kept when the author resolves the note, and raised as a finding naming the note when a later pass
   breaks it. `docs/tools/sketch.md` § Review.
 
+## Walked faults raised as complaints
+
+- [~] **WE187 — A spawn sees its objectives' approach.** `LayoutRules.SpawnSeesApproach` (`SP3`) is stated and no
+  check raises it. Build a sight read of the built world, independent of the block textures (`EyeScene`'s private
+  `Blocked` counts a plant as solid where its sprite is not loaded), and raise `SP3` from it at the `World` station as a
+  complaint naming the spawn and what was not seen; then drop it from `RulesEndpointTests.StatedBeforeTheirCheck`.
+  Waits on the author's ruling on what a spawn must see (`TS191`'s note). `docs/tools/sketch.md`.
+
+- [~] **WE188 — The rest of the walked faults.** `SK32` cave mouths open with two exits is raised per
+  carve, from what that carve opened on its own `carve <id>` step of the build record. `WL22` entrances too close waits for the author's distance.
+  `HS25` corner pillars and `WX18` a symmetric middle wait for the author to say what they are asked of, rooms or
+  every house. `docs/tools/sketch.md`.
+
 ## The configure wizard: a map built from what an author states it is
 
 The guided wizard at `/maps/{id}/configure` (UI label **Configure**) that builds a map from declarative
-intent (`docs/pgm/new-map-authoring.md`; backend + every page-order step are landed —
-`FEATURES.md`).
+intent (`docs/pgm/new-map-authoring.md`; backend + every page-order step are landed).
 
 - [ ] **TC31** The Build step draws a slanted build area. `BuildLayerStep` draws and resizes rectangles only and
   shows a stored slanted ring as a fixed outline, so a diagonal band is stated through `PUT …/intent`. Add a
@@ -131,7 +137,7 @@ them one rather than with the contract work that shipped them.
 
 ## The sketch tool: shapes, islands, and the ground they become
 
-The depth pass has shipped (`FEATURES.md` — select/drag, rotate, scale/squash, split, selection highlight);
+The depth pass has shipped (select/drag, rotate, scale/squash, split, selection highlight);
 what is gathered here is the parked and dormant slices of the same surface.
 
 - [ ] **TS263** The seam check measures a slanted build area's width across its band. `SketchSeamCheck`
@@ -258,7 +264,7 @@ what is gathered here is the parked and dormant slices of the same surface.
   not. Make the height labels read as interactive (a pill or a hover state), and ideally let the label itself
   be edited or scrolled in place rather than round-tripping to the inspector. The shift-click 2–3 vertices
   slope-fit has the same problem and the same fix. The 3-D preview is where a height edit is actually legible
-  and it now draws the built world (`FEATURES.md`), but it is a modal swap rather than a companion view, so it
+  and it now draws the built world, but it is a modal swap rather than a companion view, so it
   confirms an edit after the fact rather than while it is being made.
 
 ## The shop: buying things in the middle of a match

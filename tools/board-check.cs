@@ -1,14 +1,14 @@
 #:project ../src/PgmStudio.Vocabulary/PgmStudio.Vocabulary.csproj
-// Reads the task board: BACKLOG.md and TODO.md, the idea pools under docs/*/ideas.md, and FEATURES.md as the record
-// of shipped ids. An entry runs from its bullet to the next bullet or heading at any indent, and is held to the
+// Reads the task board: BACKLOG.md, the idea pools under docs/*/ideas.md, and the commit messages as the record of
+// shipped and withdrawn ids. An entry runs from its bullet to the next bullet or heading at any indent, and is held to the
 // board-entry budget in PgmStudio.Vocabulary.TextSurfaces.
 //
 // Run:  dotnet run tools/board-check.cs [--gate]     counts, entry lengths, and id faults
-//       dotnet run tools/board-check.cs --has <id>   every place on the board and in FEATURES.md naming the id
+//       dotnet run tools/board-check.cs --has <id>   where the id is open, and the commits naming it
 //       dotnet run tools/board-check.cs --next <prefix>   the next number no board, document or commit message has used
 //       dotnet run tools/board-check.cs --dangling   ids docs/ cites in backticks that resolve to nothing
 // --gate exits 1 when an id is open twice or a board file holds a [x]. Every read is of the branch checked out, so an
-// id filed on an unmerged branch is not seen.
+// id filed on an unmerged branch is not seen. --has, --next and --dangling need the whole history and refuse a shallow clone.
 using System.Text.RegularExpressions;
 using PgmStudio.Vocabulary;
 
@@ -16,10 +16,9 @@ var root = Path.GetFullPath(Path.Combine(AppContext.GetData("EntryPointFileDirec
     ?? Directory.GetCurrentDirectory(), ".."));
 string Read(string relative) => File.Exists(Path.Combine(root, relative)) ? File.ReadAllText(Path.Combine(root, relative)) : "";
 
-var boards = new[] { "BACKLOG.md", "TODO.md" };
+var boards = new[] { "BACKLOG.md" };
 var pools = Directory.EnumerateFiles(Path.Combine(root, "docs"), "ideas.md", SearchOption.AllDirectories)
     .Select(path => Path.GetRelativePath(root, path)).Order().ToList();
-var features = Read("FEATURES.md");
 
 var entryStart = new Regex(@"^[ \t]*- (?:\[([ ~x])\] )?\*\*([A-Z]+\d+[a-z]?(?:-[A-Z][\w.]*)?)(?:–([A-Z]+\d+))?", RegexOptions.Multiline);
 var entryEnd = new Regex(@"^[ \t]*(?:- (?:\[[ ~x]\] )?\*\*[A-Z]+\d|#{2,} )", RegexOptions.Multiline);
@@ -46,30 +45,31 @@ if (args.Contains("--has"))
 {
     var wanted = args[Array.IndexOf(args, "--has") + 1];
     foreach (var entry in entries.Where(entry => entry.Id == wanted)) Console.WriteLine($"{entry.File}:{entry.Line}  open ({entry.State})");
-    var shipped = features.Split('\n').Select((text, index) => (text, index))
-        .Where(pair => Regex.IsMatch(pair.text, $@"\b{Regex.Escape(wanted)}\b")).ToList();
-    foreach (var (_, index) in shipped.Take(5)) Console.WriteLine($"FEATURES.md:{index + 1}  shipped");
-    if (shipped.Count > 5) Console.WriteLine($"FEATURES.md  and {shipped.Count - 5} more lines");
+    var shipped = Commits("%h %s%n%b").Split('\0')
+        .Where(message => Regex.IsMatch(message, $@"\b{Regex.Escape(wanted)}\b"))
+        .Select(message => message.TrimStart().Split('\n')[0]).ToList();
+    foreach (var subject in shipped.Take(5)) Console.WriteLine($"commit {subject}");
+    if (shipped.Count > 5) Console.WriteLine($"and {shipped.Count - 5} more commits");
     return entries.Any(entry => entry.Id == wanted) || shipped.Count > 0 ? 0 : 1;
 }
 
 if (args.Contains("--next"))
 {
     var prefix = args[Array.IndexOf(args, "--next") + 1];
-    var everywhere = string.Join('\n', boards.Concat(pools).Select(Read)) + features
+    var everywhere = string.Join('\n', boards.Concat(pools).Select(Read))
                      + string.Join('\n', Directory.EnumerateFiles(Path.Combine(root, "docs"), "*.md", SearchOption.AllDirectories).Select(File.ReadAllText));
-    everywhere += CommitMessages();
+    everywhere += Commits("%B");
     var highest = Regex.Matches(everywhere, $@"\b{Regex.Escape(prefix)}(\d+)\b").Select(match => int.Parse(match.Groups[1].Value)).DefaultIfEmpty(0).Max();
     Console.WriteLine($"{prefix}{highest + 1}");
     return 0;
 }
 
 var known = entries.Select(entry => entry.Id).ToHashSet();
-known.UnionWith(idToken.Matches(features).Select(match => match.Groups[1].Value));
 foreach (var pool in pools) known.UnionWith(idToken.Matches(Read(pool)).Select(match => match.Groups[1].Value));
 
 if (args.Contains("--dangling"))
 {
+    known.UnionWith(idToken.Matches(Commits("%B")).Select(match => match.Groups[1].Value));
     foreach (var path in Directory.EnumerateFiles(Path.Combine(root, "docs"), "*.md", SearchOption.AllDirectories).Order())
     {
         var lines = File.ReadAllLines(path);
@@ -102,15 +102,24 @@ foreach (var fault in faults) Console.WriteLine($"  fault  {fault}");
 Console.WriteLine(faults.Count == 0 ? "ids: every open id is in one place" : $"ids: {faults.Count} fault(s)");
 return args.Contains("--gate") && faults.Count > 0 ? 1 : 0;
 
-// Every commit message on the branch, which is the one record of an id withdrawn from the board.
-string CommitMessages()
+// Every commit message on the branch in the given git format, NUL between commits: the record of an id off the board.
+string Commits(string format)
 {
-    var git = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("git", "log --format=%B")
-        { WorkingDirectory = root, RedirectStandardOutput = true });
-    if (git is null) return "";
-    var messages = git.StandardOutput.ReadToEnd();
+    if (Git("rev-parse", "--is-shallow-repository").Trim() != "false")
+    {
+        Console.Error.WriteLine("this clone lacks the history that names used ids: run git fetch --unshallow --filter=tree:0 origin");
+        Environment.Exit(2);
+    }
+    return Git("log", "-z", $"--format={format}");
+}
+
+string Git(params string[] arguments)
+{
+    using var git = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("git", arguments)
+        { WorkingDirectory = root, RedirectStandardOutput = true })!;
+    var output = git.StandardOutput.ReadToEnd();
     git.WaitForExit();
-    return messages;
+    return output;
 }
 
 // An entry heading a range of ids, G107–G111, stands for each of them.

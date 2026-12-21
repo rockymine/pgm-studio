@@ -36,7 +36,7 @@ public static class WritingCheck
         var changed = changedAt >= 0 ? ChangedLines(args[changedAt + 1], codeFiles) : null;
         var shingles = CodeComments.ShingleOwners(comments);
 
-        HashSet<string> boardFiles = ["BACKLOG.md", "TODO.md"];
+        HashSet<string> boardFiles = ["BACKLOG.md"];
         var mapNames = new Lazy<Func<string, bool>>(() => LoadMapNames(studioRoot));
         var totals = new Dictionary<string, int>();
         var faulty = 0;
