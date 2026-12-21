@@ -87,8 +87,8 @@ internal sealed record MidBand(ColumnRect Rect, double Width, double Length, IRe
 
     private static MidBand? Measured(ColumnRect rect, string mode, int cell, IReadOnlyList<string> subjects)
     {
-        var span = Frame.For(mode).FromRect(rect);
-        double width = span.VSpan * cell, length = span.USpan * cell;
+        var span = UnitPlacement.FrameOf(mode).ToLocal(rect);
+        double width = span.Width * cell, length = span.Depth * cell;
         return width <= 0 ? null : new MidBand(rect, width, length, subjects);
     }
 }
