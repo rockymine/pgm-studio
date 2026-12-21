@@ -8,8 +8,17 @@ namespace PgmStudio.CodeCheck.Rules;
 /// <summary>One member or type a project holds, with the shape of its body.</summary>
 public sealed record Held(string Project, string File, int Line, string Key, string Shape);
 
-/// <summary>One move written down in tools/moves.tsv: what moved, from which project, to which, and why.</summary>
-public sealed record MoveDecision(string Key, string From, string To, string Reason);
+/// <summary>One move written down in tools/moves.tsv: a member, a file or a folder, from which project, to which, and why.</summary>
+public sealed record MoveDecision(string Key, string From, string To, string Reason)
+{
+    /// <summary>Whether the decision names a body moved between two projects into a file, with a reason.</summary>
+    public bool Names(string key, string file, string from, string to) =>
+        From == from && To == to && Reason.Trim().Length > 0 && (Key == key || Covers(file));
+
+    /// <summary>Whether the decision names a file itself, or the folder it sits in directly.</summary>
+    public bool Covers(string file) =>
+        Key == file || (Key.EndsWith('/') && file[..(file.LastIndexOf('/') + 1)] == Key);
+}
 
 /// <summary>Compares a change with the code it started from: a body added beside its twin, or moved between projects unnamed.</summary>
 public static class Moves
@@ -34,13 +43,21 @@ public static class Moves
                 if (nowShapes[added.Shape].Contains(source.Project))
                     hits.Add(new Hit(CodeShape.Copy, added.File, added.Line, added.Key,
                         $"copies {source.Key}, which still stands in {source.Project} ({source.File})"));
-                else if (!decisions.Any(decision => decision.Key == added.Key && decision.From == source.Project && decision.To == added.Project
-                                                         && decision.Reason.Trim().Length > 0))
+                else if (!decisions.Any(decision => decision.Names(added.Key, added.File, source.Project, added.Project)))
                     hits.Add(new Hit(CodeShape.Move, added.File, added.Line, added.Key,
                         $"moves {source.Key} from {source.Project}; name it in {DecisionsPath} as {added.Key}\t{source.Project}\t{added.Project}\t<why>"));
             }
         }
         return new Run(hits, now.Select(held => held.File).Distinct().Count(), []);
+    }
+
+    /// <summary>Every file a decision new in the change names, by its path or by a member it now holds.</summary>
+    public static IReadOnlySet<string> Carried(Repository after, IReadOnlyList<MoveDecision> decisions, IReadOnlyList<MoveDecision> standing)
+    {
+        var fresh = decisions.Where(decision => !standing.Contains(decision)).ToList();
+        var files = HeldBy(after).Where(held => fresh.Any(decision => decision.To == held.Project && decision.Key == held.Key)).Select(held => held.File);
+        var named = after.Files.Where(file => fresh.Any(decision => decision.Covers(file)));
+        return files.Concat(named).ToHashSet(StringComparer.Ordinal);
     }
 
     /// <summary>The decisions written in tools/moves.tsv, none where the file is missing.</summary>

@@ -101,8 +101,10 @@ namespace PgmStudio.CodeCheck
                 var changedAt = Array.IndexOf(options, "--changed");
                 if (changedAt < 0) throw new ArgumentException("moves compares a change: give --changed <ref>");
                 var before = Moves.AtMergeBase(repository.Root, options[changedAt + 1]);
-                var moved = Moves.Find(before, repository, Moves.Decisions(repository.Root));
-                var run = moved with { Hits = [.. moved.Hits, .. Debts.Growth(before.Root, repository.Root)] };
+                var decisions = Moves.Decisions(repository.Root);
+                var moved = Moves.Find(before, repository, decisions);
+                var carried = Moves.Carried(repository, decisions, Moves.Decisions(before.Root));
+                var run = moved with { Hits = [.. moved.Hits, .. Debts.Growth(before.Root, repository.Root, carried)] };
                 return Debts.Report(new MovesFamily(), run, repository.Root, false, output);
             }
             var family = Family(name) ?? throw new ArgumentException($"no family named {name}");

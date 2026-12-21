@@ -58,6 +58,25 @@ public sealed class TwinsAndMovesTests
     }
 
     [Test]
+    public async Task A_folder_line_names_every_move_into_the_files_directly_in_that_folder()
+    {
+        using var before = Fixture.Of(Fixture.Project("Pgm"), Fixture.Project("Build"),
+            Type("src/PgmStudio.Pgm/Write/Numbers.cs", "PgmStudio.Pgm", "Numbers", Clamp + "    public static int One() => 1;\n"));
+        using var after = Fixture.Of(Fixture.Project("Pgm"), Fixture.Project("Build"),
+            Type("src/PgmStudio.Pgm/Write/Numbers.cs", "PgmStudio.Pgm", "Numbers", "    public static int One() => 1;\n"),
+            Type("src/PgmStudio.Build/Lay/Heights.cs", "PgmStudio.Build", "Heights", Clamp));
+
+        var folder = Moves.Find(before.Read(), after.Read(), [new MoveDecision("src/PgmStudio.Build/Lay/", "PgmStudio.Pgm", "PgmStudio.Build", "heights are laid")]);
+        await Assert.That(folder.Hits).IsEmpty();
+
+        var file = Moves.Find(before.Read(), after.Read(), [new MoveDecision("src/PgmStudio.Build/Lay/Heights.cs", "PgmStudio.Pgm", "PgmStudio.Build", "heights are laid")]);
+        await Assert.That(file.Hits).IsEmpty();
+
+        var parent = Moves.Find(before.Read(), after.Read(), [new MoveDecision("src/PgmStudio.Build/", "PgmStudio.Pgm", "PgmStudio.Build", "heights are laid")]);
+        await Assert.That(parent.Hits.Select(hit => hit.Rule.Id)).IsEquivalentTo(new[] { CodeShape.Move.Id });
+    }
+
+    [Test]
     public async Task A_body_moved_inside_one_project_is_not_a_move()
     {
         using var before = Fixture.Of(Fixture.Project("Build"), Type("src/PgmStudio.Build/Lay/Numbers.cs", "PgmStudio.Build", "Numbers", Clamp));
@@ -77,7 +96,7 @@ public sealed class TwinsAndMovesTests
     {
         using var before = Fixture.Of(RuleSource("twins-body"), Debt("twins-body", 2, 1), Debt("homes-folder", 3));
         using var after = Fixture.Of(RuleSource("twins-body"), Debt("twins-body", 2, 1, 1), Debt("homes-folder", 2));
-        var hits = Debts.Growth(before.Root, after.Root);
+        var hits = Debts.Growth(before.Root, after.Root, new HashSet<string>());
 
         await Assert.That(hits.Select(hit => (hit.Rule.Id, hit.Member))).IsEquivalentTo(new[] { (CodeShape.DebtGrows.Id, "twins-body") });
     }
@@ -87,9 +106,25 @@ public sealed class TwinsAndMovesTests
     {
         using var before = Fixture.Of(RuleSource("twins-body"), Debt("homes-folder", 1));
         using var after = Fixture.Of(RuleSource("twins-body"), Debt("homes-folder", 1), Debt("twins-body", 1), Debt("writers-new", 4));
-        var hits = Debts.Growth(before.Root, after.Root);
+        var hits = Debts.Growth(before.Root, after.Root, new HashSet<string>());
 
         await Assert.That(hits.Select(hit => hit.Member)).IsEquivalentTo(new[] { "twins-body" });
+    }
+
+    [Test]
+    public async Task A_reference_pair_that_owes_more_fails_unless_the_rise_sits_in_a_carried_file()
+    {
+        const string list = "tools/debts/homes-reference.tsv";
+        using var before = Fixture.Of(RuleSource("homes-reference"),
+            (list, "src/PgmStudio.Pgm/Write/A.cs\tPgmStudio.Domain\t2\nsrc/PgmStudio.Build/Lay/B.cs\tPgmStudio.Domain\t1\n"));
+        using var after = Fixture.Of(RuleSource("homes-reference"),
+            (list, "src/PgmStudio.Pgm/Write/A.cs\tPgmStudio.Domain\t1\nsrc/PgmStudio.Build/Lay/B.cs\tPgmStudio.Domain\t1\nsrc/PgmStudio.Build/Lay/C.cs\tPgmStudio.Domain\t1\n"));
+
+        var blind = Debts.Growth(before.Root, after.Root, new HashSet<string>());
+        await Assert.That(blind.Select(hit => hit.Member)).IsEquivalentTo(new[] { "PgmStudio.Build -> PgmStudio.Domain" });
+
+        var carried = Debts.Growth(before.Root, after.Root, new HashSet<string> { "src/PgmStudio.Build/Lay/C.cs" });
+        await Assert.That(carried).IsEmpty();
     }
 
     [Test]
@@ -97,7 +132,7 @@ public sealed class TwinsAndMovesTests
     {
         using var before = Fixture.Of(Debt("twins-body", 1), ("tools/geom-api.tsv", "Span\tA1\tA run.\tgeom-word\nCut\tO1\tA cut.\t\n"));
         using var after = Fixture.Of(Debt("twins-body", 1), ("tools/geom-api.tsv", "Span\tA1\tA run.\tgeom-word\nCut\tO1\tA cut.\tgeom-word,geom-twin\n"));
-        var hits = Debts.Growth(before.Root, after.Root);
+        var hits = Debts.Growth(before.Root, after.Root, new HashSet<string>());
 
         await Assert.That(hits.Select(hit => (hit.File, hit.Member))).IsEquivalentTo(new[] { ("tools/geom-api.tsv", "geom-twin"), ("tools/geom-api.tsv", "geom-word") });
     }
