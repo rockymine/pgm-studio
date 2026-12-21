@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using PgmStudio.Geom;
 using PgmStudio.Build;
+using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 
 namespace PgmStudio.Export;

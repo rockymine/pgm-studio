@@ -1,6 +1,6 @@
 /**
  * Rasterize sketch shapes into the solid (x,z) block cells they voxelize into — the client twin of the C#
- * `PgmStudio.Pgm.Sketch.SketchRasterizer`. It is the WYSIWYG half of the grid-aligned sketch: the
+ * `PgmStudio.Build.Sketch.SketchRasterizer`. It is the WYSIWYG half of the grid-aligned sketch: the
  * author draws smooth curves, and this shows the exact blocks the export will place, so nothing about the
  * voxelization is hidden. Pure, no DOM.
  *

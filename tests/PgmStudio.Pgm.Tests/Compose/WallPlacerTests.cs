@@ -1,10 +1,10 @@
 using System.Text.Json;
 using PgmStudio.Domain;
 using PgmStudio.Geom;
-using PgmStudio.Pgm.Compose;
-using PgmStudio.Pgm.Boards;
-using PgmStudio.Pgm.Shapes;
-using PgmStudio.Pgm.Sketch;
+using PgmStudio.Build.Composition;
+using PgmStudio.Build.Composition.Boards;
+using PgmStudio.Build.Composition.Shapes;
+using PgmStudio.Build.Reading;
 using PgmStudio.Vocabulary;
 using PgmStudio.Build.Sketch;
 

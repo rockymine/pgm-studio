@@ -2,6 +2,7 @@ using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Stamping;
 
@@ -27,14 +28,8 @@ public static class ControlPointStamper
     /// otherwise build a tower down to the void, so the fall is bounded and the rest is left as it is.</summary>
     public const int MaxSkirt = 8;
 
-    /// <summary>The part name of the pad's top course.</summary>
-    public const string PadPart = "pad";
 
-    /// <summary>The part name of the cleared air a player captures in.</summary>
-    public const string AirPart = "air";
 
-    /// <summary>The part name of the courses under the pad down to the ground.</summary>
-    public const string SkirtPart = "skirt";
 
     /// <summary>The volume a player captures in: the pad's box, <paramref name="height"/> courses tall from the pad up.</summary>
     public static BlockCuboid Capture(BlockCuboid pad, int height = ObjectiveDefaults.ControlPointCaptureHeight) =>
@@ -47,8 +42,8 @@ public static class ControlPointStamper
         var (width, depth) = ObjectiveFootprint.ControlPoint(size);
         var cells = Cells(ObjectiveFootprint.Centred(0, 0, width, depth).Box(0, 0), round).ToList();
         return new Stamp([
-            StampPart.Of(PadPart, cells.Select(cell => (cell.X, 0, cell.Z)), material, color),
-            StampPart.Of(AirPart, cells.SelectMany(cell => Enumerable.Range(1, Math.Max(1, height) - 1).Select(y => (cell.X, y, cell.Z))), Blocks.Air),
+            StampPart.Of(StampParts.Pad, cells.Select(cell => (cell.X, 0, cell.Z)), material, color),
+            StampPart.Of(StampParts.Air, cells.SelectMany(cell => Enumerable.Range(1, Math.Max(1, height) - 1).Select(y => (cell.X, y, cell.Z))), Blocks.Air),
         ]);
     }
 
@@ -63,7 +58,7 @@ public static class ControlPointStamper
             for (var y = padY - 1; y > groundTop && y >= padY - MaxSkirt; y--)
                 blocks.Add((x - anchor.X, y - padY, z - anchor.Z));
         }
-        return new Stamp([StampPart.Of(SkirtPart, blocks, material, color)]);
+        return new Stamp([StampPart.Of(StampParts.Skirt, blocks, material, color)]);
     }
 
     /// <summary>The columns a pad over <paramref name="box"/> covers: every one of its footprint, or where

@@ -1,5 +1,5 @@
 // Parity tests for the client sketch rasterizer (pure, no DOM). It MUST agree with the C#
-// PgmStudio.Pgm.Sketch.SketchRasterizer: same ring construction, cell-centre (x+0.5, z+0.5) fill, and the
+// PgmStudio.Build.Sketch.SketchRasterizer: same ring construction, cell-centre (x+0.5, z+0.5) fill, and the
 // 4-step add/subtract/override set algebra.
 import { test } from "node:test";
 import assert from "node:assert/strict";

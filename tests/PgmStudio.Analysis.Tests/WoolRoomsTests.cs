@@ -1,3 +1,4 @@
+using PgmStudio.Criteria;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Domain;
@@ -6,28 +7,10 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Analysis.Tests;
 
-/// <summary>A wool room's faces on the void, its complaint of ground on too many sides, and the goal complaints it
-/// is judged by as every goal is, buried only outside an enclosure.</summary>
+/// <summary>The goal complaints a wool room is judged by as every goal is, buried only outside an enclosure.</summary>
 public sealed class WoolRoomsTests
 {
     private const int Floor = 64;
-
-    // Land spans x 0..40, z 0..40; the room stands at x 30..36, z 30..36.
-    private static bool Void(int x, int z) => x is < 0 or > 40 || z is < 0 or > 40;
-
-    [Test]
-    public async Task A_room_two_blocks_from_two_edges_is_a_corner()
-    {
-        var faces = WoolRooms.Faces(36, 36, 38, 38, Void);
-        await Assert.That(faces.Where(face => face.OnVoid).Select(face => face.Side)).IsEquivalentTo(["east", "south"]);
-    }
-
-    [Test]
-    public async Task A_room_in_the_middle_of_the_land_has_no_face_on_the_void()
-    {
-        var faces = WoolRooms.Faces(18, 18, 22, 22, Void);
-        await Assert.That(faces.Any(face => face.OnVoid)).IsFalse();
-    }
 
     private static WalkGround Land(Func<WalkPlace, bool>? roofed = null)
     {
@@ -45,11 +28,12 @@ public sealed class WoolRoomsTests
     {
         var ground = Land(place => true);
         var read = GoalSight.Read(Middle, ground, (_, _, _) => false, (_, _, _) => false, []);
-        var underHill = GoalSight.Check(read, ground, (_, _, _) => "shape hill").ToList();
-        var enclosed = GoalSight.Check(read, ground, (_, _, _) => "enclose hall", inEnclosure: true).ToList();
-        await Assert.That(underHill.Select(finding => finding.Rule)).Contains(ObjectiveRules.GoalBuried);
-        await Assert.That(underHill.Single(finding => finding.Rule == ObjectiveRules.GoalBuried).Message).Contains("shape hill");
-        await Assert.That(enclosed.Select(finding => finding.Rule)).DoesNotContain(ObjectiveRules.GoalBuried);
+        var blocks = read.Goal.Box.Blocks().ToList();
+        var underHill = GoalSightCriteria.Faults(read, ground, read.Goal.Name, blocks, causeAt: (_, _, _) => "shape hill").ToList();
+        var enclosed = GoalSightCriteria.Faults(read, ground, read.Goal.Name, blocks, skyAsked: false, (_, _, _) => "enclose hall").ToList();
+        await Assert.That(underHill.Select(fault => fault.Criterion.Rule)).Contains(ObjectiveRules.GoalBuried);
+        await Assert.That(underHill.Single(fault => fault.Criterion.Rule == ObjectiveRules.GoalBuried).Step).IsEqualTo("shape hill");
+        await Assert.That(enclosed.Select(fault => fault.Criterion.Rule)).DoesNotContain(ObjectiveRules.GoalBuried);
     }
 
 }

@@ -1,15 +1,14 @@
 # geom-lookalike: A method takes and returns Geom's types only where Geom has no method of the same signature.
 # file	member	count: the hits this rule still owes; written by codecheck debts geometry, and a line may only fall
+src/PgmStudio.Build/Composition/Frame.cs	Frame.ToRect	1
+src/PgmStudio.Build/Composition/Shapes/ShapeClassifier.cs	ShapeClassifier.HasBay	1
 src/PgmStudio.Build/Houses/HouseStamper.cs	HouseStamper.DefaultFront	1
 src/PgmStudio.Build/Houses/RoofField.cs	RoofField.AlongRidgeOutward	1
 src/PgmStudio.Build/Houses/RoofField.cs	RoofField.RidgePartner	1
 src/PgmStudio.Build/Houses/RoofField.cs	RoofField.Upslope	1
 src/PgmStudio.Export/WorldBuilder.cs	WorldBuilder.Ground	1
 src/PgmStudio.Export/WorldBuilder.cs	WorldBuilder.StatedFootprint	1
-src/PgmStudio.Pgm/Authoring/PlayPieceMove.cs	Pivot.Edge	1
-src/PgmStudio.Pgm/Authoring/PlayPieceMove.cs	Pivot.Rect	1
-src/PgmStudio.Pgm/Authoring/PlayPieceMove.cs	Stretch.Rect	1
-src/PgmStudio.Pgm/Compose/Frame.cs	Frame.ToRect	1
-src/PgmStudio.Pgm/Compose/TeamUnitFiller.cs	TeamUnitFiller.Opposite	1
-src/PgmStudio.Pgm/RegionBoundsDeriver.cs	RegionBoundsDeriver.Union	1
-src/PgmStudio.Pgm/Shapes/ShapeClassifier.cs	ShapeClassifier.HasBay	1
+src/PgmStudio.Pgm/Edit/RegionBoundsDeriver.cs	RegionBoundsDeriver.Union	1
+src/PgmStudio.Pgm/Write/PlayPieceMove.cs	Pivot.Edge	1
+src/PgmStudio.Pgm/Write/PlayPieceMove.cs	Pivot.Rect	1
+src/PgmStudio.Pgm/Write/PlayPieceMove.cs	Stretch.Rect	1

@@ -1,7 +1,7 @@
 # geom-grouping: Touching cells and shapes are grouped by Geom, never by a union-find written in place.
 # file	member	count: the hits this rule still owes; written by codecheck debts geometry, and a line may only fall
+src/PgmStudio.Build/Composition/ContactGraph.cs	ContactGraph.ComputeComponents	1
+src/PgmStudio.Build/Composition/ContactGraph.cs	ContactGraph.MergeGroups	1
+src/PgmStudio.Build/Composition/Derive/BoardDeriver.cs	BoardDeriver.Derive	1
+src/PgmStudio.Build/Composition/Derive/BoardDeriver.cs	BoardDeriver.GroupFrontlineRuns	1
 src/PgmStudio.Build/Sketch/Enclosure.cs	Enclosure.Of	1
-src/PgmStudio.Pgm/Compose/ContactGraph.cs	ContactGraph.ComputeComponents	1
-src/PgmStudio.Pgm/Compose/ContactGraph.cs	ContactGraph.MergeGroups	1
-src/PgmStudio.Pgm/Derive/BoardDeriver.cs	BoardDeriver.Derive	1
-src/PgmStudio.Pgm/Derive/BoardDeriver.cs	BoardDeriver.GroupFrontlineRuns	1

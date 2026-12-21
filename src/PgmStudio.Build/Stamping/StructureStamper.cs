@@ -47,12 +47,10 @@ public static class StructureStamper
     /// <summary>The stone raising a footprint's ground to its level, framed at column <paramref name="originX"/>, <paramref name="originZ"/>, y 0.</summary>
     public static Stamp Foundation(IReadOnlyDictionary<(int X, int Z), int> surfaceTop,
         int minX, int minZ, int maxX, int maxZ, int originX, int originZ) =>
-        new([StampPart.Of(FoundationPart, FoundationTops(surfaceTop, minX, minZ, maxX, maxZ)
+        new([StampPart.Of(StampParts.Foundation, FoundationTops(surfaceTop, minX, minZ, maxX, maxZ)
             .SelectMany(top => Enumerable.Range(surfaceTop[top.Key], Math.Max(0, top.Value - surfaceTop[top.Key]))
                 .Select(y => (top.Key.X - originX, y, top.Key.Z - originZ))), Blocks.Stone)]);
 
-    /// <summary>The part name of a foundation.</summary>
-    public const string FoundationPart = "foundation";
 
     /// <summary>The surface <see cref="StampFoundation"/> leaves behind: every footprint cell with ground under
     /// it, mapped to the levelled top the plinth raises it to. The level is read here and the fill walks it, so
@@ -104,20 +102,16 @@ public static class StructureStamper
         var blocks = cells.Select((cell, at) => new LaidBlock(cell.X, 0, cell.Z,
             at == 0 || at == cells.Count - 1 ? Blocks.RedstoneTorch : Blocks.RedstoneWire,
             at == 0 || at == cells.Count - 1 ? 0 : 15));
-        return new Stamp([new StampPart(LinePart, [.. blocks])]);
+        return new Stamp([new StampPart(StampParts.Line, [.. blocks])]);
     }
 
-    /// <summary>The part name of an entrance line.</summary>
-    public const string LinePart = "line";
 
     /// <summary>A <paramref name="size"/>³ cube of <paramref name="block"/> centred on its frame's origin (ST3, WX8).</summary>
     public static Stamp IronCube(int size, int block = Blocks.IronBlock)
     {
-        return new Stamp([StampPart.Of(CubePart, ObjectiveFootprint.Centred(0, 0, size, size).Box(0, size - 1).Blocks(), block)]);
+        return new Stamp([StampPart.Of(StampParts.Cube, ObjectiveFootprint.Centred(0, 0, size, size).Box(0, size - 1).Blocks(), block)]);
     }
 
-    /// <summary>The part name of a resource cube.</summary>
-    public const string CubePart = "cube";
 
     /// <summary>The platform's XZ span in blocks — a fixed 5×5, independent of the destroyable's own
     /// footprint, because its job is stopping a shaft dug up from below rather than matching what stands
@@ -144,20 +138,16 @@ public static class StructureStamper
     /// <summary>The bedrock plate buried under a goal, <see cref="PlatformSize"/> square and one course, centred on its frame's origin.</summary>
     public static Stamp PlatformStamp()
     {
-        return new Stamp([StampPart.Of(PlatePart,
+        return new Stamp([StampPart.Of(StampParts.Plate,
             ObjectiveFootprint.Centred(0, 0, PlatformSize, PlatformSize).Box(0, 0).Blocks(), Blocks.Bedrock)]);
     }
 
-    /// <summary>The part name of a goal's plate.</summary>
-    public const string PlatePart = "plate";
 
     /// <summary>A defense wall: bedrock in each column of its own frame from that column's floor course up to <paramref name="top"/> (ST4).</summary>
     public static Stamp Wall(IEnumerable<(int X, int Z, int Floor)> columns, int top) =>
-        new([StampPart.Of(WallPart, columns.SelectMany(column =>
+        new([StampPart.Of(StampParts.Wall, columns.SelectMany(column =>
             Enumerable.Range(column.Floor, Math.Max(0, top + 1 - column.Floor)).Select(y => (column.X, y, column.Z))), Blocks.Bedrock)]);
 
-    /// <summary>The part name of a defense wall.</summary>
-    public const string WallPart = "wall";
 
     /// <summary>The course an approach wall's bedrock tops out at: <see cref="RoomFrames.WallCourses"/> over
     /// the highest ground its columns cross, with <paramref name="topY"/> — the plan tier's own answer — as the

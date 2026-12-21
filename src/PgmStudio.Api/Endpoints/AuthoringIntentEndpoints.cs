@@ -8,7 +8,9 @@ using PgmStudio.Data.Schema;
 using PgmStudio.Domain;
 using PgmStudio.Export;
 using PgmStudio.Geom;
+using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
+using PgmStudio.Build.Reading;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Api.Endpoints;
@@ -270,7 +272,7 @@ public sealed class IntentPieceDoorsReadEndpoint(MapRepository repo, MapArtifact
         if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
         var intent = await artifacts.LoadJsonOrEmptyAsync<MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct);
         var layout = await artifacts.LoadLayoutAsync(map.Id, ct);
-        var (doors, stated, refused) = PlayPieceDoors.Built(intent, Route<string>("id")!,
+        var (doors, stated, refused) = WoolDoors.Built(intent, Route<string>("id")!,
             layout is { Length: > 0 } ? System.Text.Encoding.UTF8.GetString(layout) : null);
         if (doors is null)
         {
@@ -326,7 +328,7 @@ public sealed class IntentPieceInteriorEndpoint(MapRepository repo, MapArtifactS
     {
         var layout = await artifacts.LoadLayoutAsync(mapId, ct);
         var layoutJson = layout is { Length: > 0 } ? Encoding.UTF8.GetString(layout) : null;
-        var settled = layoutJson is null ? intent : PgmStudio.Pgm.Sketch.WoolDoors.Settled(intent, layoutJson);
+        var settled = layoutJson is null ? intent : PgmStudio.Build.Reading.WoolDoors.Settled(intent, layoutJson);
         return RoomCheck.Interior(settled, id, layoutJson is null ? RoomShells.BuiltIn : RoomStyleScope.StylesOf(layoutJson));
     }
 }

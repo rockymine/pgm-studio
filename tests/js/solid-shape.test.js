@@ -16,7 +16,7 @@ const sphere = { id: "s", type: "sphere", center_x: 10, center_z: 10, radius: 4 
 
 /** The `public const string` values of ShapeKinds, in declaration order. */
 function kindWords() {
-  const cs = readFileSync("src/PgmStudio.Vocabulary/ShapeKinds.cs", "utf8");
+  const cs = readFileSync("src/PgmStudio.Vocabulary/Words/ShapeKinds.cs", "utf8");
   return [...cs.matchAll(/public const string \w+\s*=\s*"([^"]+)"/g)].map((match) => match[1]);
 }
 

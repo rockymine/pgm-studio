@@ -11,9 +11,9 @@ public sealed class ObserverCriteriaTests
     private static void Stand(WorldProvenance record, StampId stand, int x, params (int X, int Z)[] holders)
     {
         record.Claim([(x, 0), (x + 1, 0)], new Dictionary<(int X, int Z), CourseSet>
-            { [(x, 0)] = CourseSet.Span(30, 30), [(x + 1, 0)] = CourseSet.Span(30, 30) }, stand, ObserverStandStamper.FloorPart);
+            { [(x, 0)] = CourseSet.Span(30, 30), [(x + 1, 0)] = CourseSet.Span(30, 30) }, stand, StampParts.Floor);
         var courses = holders.ToDictionary(cell => cell, _ => CourseSet.Span(31, 31));
-        record.Claim(courses.Keys, courses, stand, ObserverStandStamper.HoldersPart);
+        record.Claim(courses.Keys, courses, stand, StampParts.Holders);
     }
 
     [Test]

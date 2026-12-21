@@ -14,14 +14,8 @@ public static class MonumentStamper
     /// <summary>The kind of a wool monument's thing.</summary>
     public const string Kind = ThingKinds.WoolMonument;
 
-    /// <summary>The part name of the bedrock the wool is placed on.</summary>
-    public const string PedestalPart = "pedestal";
 
-    /// <summary>The part name of the block over the wool cell.</summary>
-    public const string CapPart = "cap";
 
-    /// <summary>The part name of the sign.</summary>
-    public const string SignPart = "sign";
 
     /// <summary>The thing of the <paramref name="index"/>th monument in the spawn room <paramref name="spawn"/> owns.</summary>
     public static StampId OwnerOf(StampId spawn, int index) =>
@@ -33,15 +27,15 @@ public static class MonumentStamper
         var (capId, capData) = cap ?? (Blocks.StainedGlass, BlockColors.BlockDamage(woolSlug));
         var (signDx, signDz) = wall.Inward();
         return new Stamp([
-            StampPart.Of(PedestalPart, [(0, 0, 0)], Blocks.Bedrock),
-            StampPart.Of(CapPart, [(0, 2, 0)], capId, capData),
-            SignBuilder.WallSigns(SignPart, [(signDx, 0, signDz, wall.Opposite(), Label(woolSlug))]),
+            StampPart.Of(StampParts.Pedestal, [(0, 0, 0)], Blocks.Bedrock),
+            StampPart.Of(StampParts.Cap, [(0, 2, 0)], capId, capData),
+            SignBuilder.WallSigns(StampParts.Sign, [(signDx, 0, signDz, wall.Opposite(), Label(woolSlug))]),
         ]);
     }
 
     /// <summary>The cell a monument's wool goes in, read from its pedestal in the record, or null.</summary>
     public static (int X, int Y, int Z)? WoolAt(WorldProvenance record, StampId monument) =>
-        record.PartOf(monument, PedestalPart) is { Count: 1 } pedestal && pedestal.Single() is var (cell, courses)
+        record.PartOf(monument, StampParts.Pedestal) is { Count: 1 } pedestal && pedestal.Single() is var (cell, courses)
             ? (cell.X, courses.Highest + 1, cell.Z) : null;
 
     /// <summary>The monument label: <c>Place the / {Colour} (bold) / Wool / here!</c>, coloured per wool.</summary>

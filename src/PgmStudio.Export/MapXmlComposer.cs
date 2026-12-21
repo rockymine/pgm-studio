@@ -1,5 +1,6 @@
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Pgm;
+using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 
 namespace PgmStudio.Export;

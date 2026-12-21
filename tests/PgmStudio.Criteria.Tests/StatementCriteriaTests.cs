@@ -1,4 +1,4 @@
-using PgmStudio.Pgm.Authoring;
+using PgmStudio.Intent;
 
 namespace PgmStudio.Criteria.Tests;
 

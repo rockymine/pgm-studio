@@ -1,5 +1,5 @@
-using PgmStudio.Pgm.Evaluate;
-using PgmStudio.Pgm.Evaluate.Terms;
+using PgmStudio.Build.Composition.Evaluate;
+using PgmStudio.Build.Composition.Evaluate.Terms;
 using PgmStudio.Tests;
 
 namespace PgmStudio.Pgm.Tests;

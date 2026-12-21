@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Reflection;
 using PgmStudio.Domain;
+using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 
 using PgmStudio.Vocabulary;

@@ -7,7 +7,7 @@ using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Library;
 using PgmStudio.Build.Painting;
 using PgmStudio.Minecraft.Palette;
-using PgmStudio.Pgm.Boards;
+using PgmStudio.Build.Composition.Boards;
 
 namespace PgmStudio.Api.Endpoints;
 

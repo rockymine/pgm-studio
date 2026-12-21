@@ -1,11 +1,11 @@
 # writers-team-image: Only the reader asks the fold for a team image.
 # file	member	count: the hits this rule still owes; written by codecheck debts writers, and a line may only fall
-src/PgmStudio.Pgm/Compose/BoardCompiler.cs	BoardCompiler.BuildIntent	4
-src/PgmStudio.Pgm/Compose/BoardCompiler.cs	BoardCompiler.BuildStructures	3
-src/PgmStudio.Pgm/Compose/BoardCompiler.cs	BoardCompiler.EntryDoor	1
-src/PgmStudio.Pgm/Compose/BoardCompiler.cs	BoardCompiler.FanDoors	2
-src/PgmStudio.Pgm/Compose/BoardCompiler.cs	BoardCompiler.FanRects	1
-src/PgmStudio.Pgm/Compose/BoardCompiler.cs	BoardCompiler.FanYaw	2
-src/PgmStudio.Pgm/Compose/BoardCompiler.cs	BoardCompiler.FannedBbox	1
-src/PgmStudio.Pgm/Compose/MidCarver.cs	MidCarver.BandContactsOk	2
-src/PgmStudio.Pgm/Compose/MidCarver.cs	MidCarver.StoneLandCells	1
+src/PgmStudio.Build/Composition/BoardCompiler.cs	BoardCompiler.BuildIntent	4
+src/PgmStudio.Build/Composition/BoardCompiler.cs	BoardCompiler.BuildStructures	3
+src/PgmStudio.Build/Composition/BoardCompiler.cs	BoardCompiler.EntryDoor	1
+src/PgmStudio.Build/Composition/BoardCompiler.cs	BoardCompiler.FanDoors	2
+src/PgmStudio.Build/Composition/BoardCompiler.cs	BoardCompiler.FanRects	1
+src/PgmStudio.Build/Composition/BoardCompiler.cs	BoardCompiler.FanYaw	2
+src/PgmStudio.Build/Composition/BoardCompiler.cs	BoardCompiler.FannedBbox	1
+src/PgmStudio.Build/Composition/MidCarver.cs	MidCarver.BandContactsOk	2
+src/PgmStudio.Build/Composition/MidCarver.cs	MidCarver.StoneLandCells	1

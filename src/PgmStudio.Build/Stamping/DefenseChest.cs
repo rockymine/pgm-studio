@@ -3,6 +3,7 @@ using PgmStudio.Build.Library;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Stamping;
 
@@ -16,9 +17,7 @@ public static class DefenseChest
     public static Stamp Chest(Side facing, IReadOnlyList<ChestItem> items) =>
         new([
             .. ChestBuilder.Recipe(BlockGeometry.Fronting(facing), items).Parts,
-            new StampPart(LidPart, [new(0, 1, 0, Blocks.Air, 0)]),
+            new StampPart(StampParts.Lid, [new(0, 1, 0, Blocks.Air, 0)]),
         ]);
 
-    /// <summary>The part name of the air over a chest.</summary>
-    public const string LidPart = "lid";
 }

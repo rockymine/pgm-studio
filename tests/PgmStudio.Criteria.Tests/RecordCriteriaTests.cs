@@ -41,8 +41,8 @@ public sealed class RecordCriteriaTests
     public async Task A_pedestal_on_the_ground_stands_whatever_its_cap_does()
     {
         var record = Board();
-        Part(record, Monument, MonumentStamper.PedestalPart, 10, 10);
-        Part(record, Monument, MonumentStamper.CapPart, 12, 12);
+        Part(record, Monument, StampParts.Pedestal, 10, 10);
+        Part(record, Monument, StampParts.Cap, 12, 12);
 
         await Assert.That(Met(record, "pedestalStands")).IsTrue();
     }
@@ -51,7 +51,7 @@ public sealed class RecordCriteriaTests
     public async Task A_pedestal_hanging_over_the_ground_does_not_stand()
     {
         var record = Board();
-        Part(record, Monument, MonumentStamper.PedestalPart, 12, 12);
+        Part(record, Monument, StampParts.Pedestal, 12, 12);
 
         await Assert.That(Met(record, "pedestalStands")).IsFalse();
     }
@@ -123,10 +123,10 @@ public sealed class RecordCriteriaTests
         var owner = ObserverStandStamper.Owner;
         var pad = new List<(int X, int Z)> { (-1, -1), (-1, 0), (0, -1), (0, 0) };
         var platform = ObserverStandStamper.Footprint(0, 0, [PgmStudio.Geom.Side.North]).Except(pad).ToList();
-        record.Claim(pad, RecordFixtures.Courses(pad, 30, 30), owner, ObserverStandStamper.FloorPart);
-        record.Claim(platform, RecordFixtures.Courses(platform, 30, 30), owner, ObserverStandStamper.PlatformPart);
+        record.Claim(pad, RecordFixtures.Courses(pad, 30, 30), owner, StampParts.Floor);
+        record.Claim(platform, RecordFixtures.Courses(platform, 30, 30), owner, StampParts.Platform);
         var holders = new List<(int X, int Z)> { (-1, -3), (0, -3) };
-        record.Claim(holders, RecordFixtures.Courses(holders, 31, 31), owner, ObserverStandStamper.HoldersPart);
+        record.Claim(holders, RecordFixtures.Courses(holders, 31, 31), owner, StampParts.Holders);
 
         foreach (var name in new[] { "observerFloorLevel", "observerHoldersStand", "observerFloats" })
             await Assert.That(Met(record, name)).IsTrue();
@@ -138,8 +138,8 @@ public sealed class RecordCriteriaTests
     {
         var owner = ObserverStandStamper.Owner;
         var floor = ObserverStandStamper.Footprint(0, 0, [PgmStudio.Geom.Side.North]).ToList();
-        record.Claim(floor, RecordFixtures.Courses(floor, floorY, floorY), owner, ObserverStandStamper.FloorPart);
+        record.Claim(floor, RecordFixtures.Courses(floor, floorY, floorY), owner, StampParts.Floor);
         var holders = new List<(int X, int Z)> { (-1, -3), (0, -3) };
-        record.Claim(holders, RecordFixtures.Courses(holders, floorY + 1, floorY + 1), owner, ObserverStandStamper.HoldersPart);
+        record.Claim(holders, RecordFixtures.Courses(holders, floorY + 1, floorY + 1), owner, StampParts.Holders);
     }
 }

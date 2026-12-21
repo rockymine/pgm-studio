@@ -1296,10 +1296,10 @@ public static class Decorator
             var window = (cells.Min(cell => cell.X), cells.Min(cell => cell.Z), cells.Max(cell => cell.X), cells.Max(cell => cell.Z));
             var site = new Laying(world);
             var dug = Excavate(site, ground, image, floorY);
-            site.Lay(HouseRecipe.HousePart);
+            site.Lay(StampParts.House);
             if (dug.Blocks > 0 && (deepest is null || dug.Deepest > deepest.Value.Deepest)) deepest = dug;
             var before = Columns(world, extent);
-            var (building, _) = Stamp.Recorded(world, window, (0, 0, 0), HouseRecipe.HousePart,
+            var (building, _) = Stamp.Recorded(world, window, (0, 0, 0), StampParts.House,
                 scratch => HouseStamper.Stamp(
                     scratch, image, floorY, house.Style,
                     doors: front is { } side ? Doorway(house.Style, image, side, context.Symmetry.Reflects(k)) : null,

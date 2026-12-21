@@ -226,9 +226,9 @@ public sealed class StructureSiteTests
         for (var x = -3; x <= 8; x++)
         for (var z = -3; z <= 8; z++)
             over.TryAdd((x, z), 10);
-        var intent = new PgmStudio.Pgm.Authoring.MapIntent
+        var intent = new PgmStudio.Intent.MapIntent
         {
-            Wools = [new PgmStudio.Pgm.Authoring.WoolIntent { Id = "wool-1", Layer = layer, Stamp = new StampId(ThingKinds.WoolRoom, "wool-1", 0) }],
+            Wools = [new PgmStudio.Intent.WoolIntent { Id = "wool-1", Layer = layer, Stamp = new StampId(ThingKinds.WoolRoom, "wool-1", 0) }],
         };
         return new BuiltWorld(new VoxelWorld(), 0, 11, 0, intent, Stamped(0, 0, 5, 5), RoomShells.BuiltIn,
             Ground: over, SurfaceByLayer: new Dictionary<string, IReadOnlyDictionary<(int X, int Z), int>> { ["enclosure lane"] = hall });

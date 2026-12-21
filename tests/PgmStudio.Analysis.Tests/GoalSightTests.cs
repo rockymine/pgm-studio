@@ -1,3 +1,4 @@
+using PgmStudio.Criteria;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Domain;
@@ -130,9 +131,10 @@ public sealed class GoalSightTests
     {
         var ground = Board(Strip(60), place => place.X >= 30);
         var read = GoalSight.Read(Monument, ground, Nothing, Nothing, [Red]);
-        var buried = GoalSight.Check(read, ground, Hall).Single(finding => finding.Rule == ObjectiveRules.GoalBuried);
-        await Assert.That(buried.Message).Contains("enclose hall (hall roof)");
-        await Assert.That(buried.Measured!.Value).IsEqualTo(30.0);
+        var buried = GoalSightCriteria.Faults(read, ground, read.Goal.Name, [.. read.Goal.Box.Blocks()], causeAt: Hall)
+            .Single(fault => fault.Criterion.Rule == ObjectiveRules.GoalBuried);
+        await Assert.That(buried.Step).IsEqualTo("enclose hall (hall roof)");
+        await Assert.That(buried.Says).Contains("30 blocks walked");
     }
 
     [Test]
@@ -140,7 +142,7 @@ public sealed class GoalSightTests
     {
         bool Wall(int x, int y, int z) => x == 57;
         var read = GoalSight.Read(Monument, Board(Strip(60)), Wall, Nothing, [Red]);
-        var rules = GoalSight.Check(read, Board(Strip(60)), Hall).Select(finding => finding.Rule).ToList();
+        var rules = Rules(read, Board(Strip(60)));
         await Assert.That(rules).Contains(ObjectiveRules.GoalHidden);
         await Assert.That(rules).Contains(ObjectiveRules.GoalFoundLate);
         await Assert.That(rules).DoesNotContain(ObjectiveRules.GoalBuried);
@@ -152,7 +154,7 @@ public sealed class GoalSightTests
         bool Wall(int x, int y, int z) => x == 57;
         var room = new GoalTarget("wool room", "blue-wool", "blue", BlockCuboid.FromLast(58, Floor, 0, 60, Floor + 2, 2));
         var read = GoalSight.Read(room, Board(Strip(60)), Wall, Nothing, [Red]);
-        var rules = GoalSight.Check(read, Board(Strip(60)), Hall).Select(finding => finding.Rule).ToList();
+        var rules = Rules(read, Board(Strip(60)));
         await Assert.That(rules).Contains(ObjectiveRules.GoalHidden);
         await Assert.That(rules).Contains(ObjectiveRules.GoalFoundLate);
     }
@@ -161,8 +163,11 @@ public sealed class GoalSightTests
     public async Task An_open_goal_raises_nothing()
     {
         var read = GoalSight.Read(Monument, Board(Strip(60)), Nothing, Nothing, [Red, Blue]);
-        await Assert.That(GoalSight.Check(read, Board(Strip(60)), Hall)).IsEmpty();
+        await Assert.That(Rules(read, Board(Strip(60)))).IsEmpty();
     }
+
+    private static List<string?> Rules(GoalRead read, WalkGround ground) =>
+        [.. GoalSightCriteria.Faults(read, ground, read.Goal.Name, [.. read.Goal.Box.Blocks()], causeAt: Hall).Select(fault => fault.Criterion.Rule)];
 
     [Test]
     public async Task The_text_names_every_number_and_the_step_that_roofs_the_goal()

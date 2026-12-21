@@ -7,6 +7,7 @@ using PgmStudio.Analysis.Scan;
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Domain;
 using PgmStudio.Pgm;
+using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 using Dict = System.Collections.Generic.Dictionary<string, object?>;
 

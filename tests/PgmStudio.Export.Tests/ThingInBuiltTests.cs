@@ -1,7 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
-using PgmStudio.Pgm.Sketch;
+using PgmStudio.Build.Reading;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 using PgmStudio.Build.Sketch;

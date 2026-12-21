@@ -1,6 +1,6 @@
 using PgmStudio.Build.Stamping;
 using PgmStudio.Geom;
-using PgmStudio.Pgm.Authoring;
+using PgmStudio.Intent;
 using PgmStudio.Tests;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
@@ -16,7 +16,7 @@ public sealed class AlignmentCriteriaTests
         var record = new WorldProvenance();
         record.ClaimRect(0, 0, floorLast, floorLast, 0, 9);
         record.ClaimRect(-10, -10, 20, -1, 0, 4);
-        record.Claim([(monumentX, monumentX)], RecordFixtures.Courses([(monumentX, monumentX)], 14, 16), Monument, ObjectiveStamper.BodyPart);
+        record.Claim([(monumentX, monumentX)], RecordFixtures.Courses([(monumentX, monumentX)], 14, 16), Monument, StampParts.Body);
         var intent = new MapIntent { Destroyables = [new DestroyableIntent { Owner = "red", Stamp = Monument }] };
         return AlignmentCriteria.Judge(record, intent);
     }

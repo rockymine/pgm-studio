@@ -6,6 +6,9 @@ src/PgmStudio.Analysis/Suggest/DestroyableSuggester.cs	DestroyableSuggester.Apar
 src/PgmStudio.Build/Dressing/FluidBed.cs	FluidBed.BasinShoreCells	1
 src/PgmStudio.Build/Dressing/TreeTemplate.cs	TreeTemplate.Build	1
 src/PgmStudio.Build/Dressing/TreeTemplate.cs	TreeTemplate.Weep	1
+src/PgmStudio.Build/Reading/SketchBoardCheck.cs	SketchBoardCheck.Nearest	1
+src/PgmStudio.Build/Reading/SketchGround.cs	SketchGround.Distance	1
+src/PgmStudio.Build/Reading/SketchSeamCheck.cs	Line.Length	1
 src/PgmStudio.Build/Render/EyeScene.cs	EyeScene.Blocked	1
 src/PgmStudio.Build/Render/EyeScene.cs	Lens.Ray	1
 src/PgmStudio.Build/Render/GroundArtefacts.cs	GroundArtefacts.Artefact	1
@@ -31,12 +34,9 @@ src/PgmStudio.Client/wwwroot/js/studio/controllers/wall-corner-controller.js	for
 src/PgmStudio.Client/wwwroot/js/studio/controllers/world-draw-controller.js	if	1
 src/PgmStudio.Client/wwwroot/js/studio/render/sketch-render.js	near	1
 src/PgmStudio.Export/WorldViews.cs	WorldViews.Clear	1
-src/PgmStudio.Measures/HeightDifference.cs	HeightDifference.Across	1
+src/PgmStudio.Measures/HeightDifference/HeightDifference.cs	HeightDifference.Across	1
 src/PgmStudio.Minecraft/Movement/Walk.cs	Walk.Leap	1
 src/PgmStudio.Minecraft/Movement/Walk.cs	Walk.Solve	1
-src/PgmStudio.Pgm/Authoring/ControlPointLayout.cs	ControlPointLayout.Primaries	1
-src/PgmStudio.Pgm/DocumentDiff.cs	DocumentDiff.Outline	1
-src/PgmStudio.Pgm/DocumentDiff.cs	Walker.Moved	1
-src/PgmStudio.Pgm/Sketch/SketchBoardCheck.cs	SketchBoardCheck.Nearest	1
-src/PgmStudio.Pgm/Sketch/SketchGround.cs	SketchGround.Distance	1
-src/PgmStudio.Pgm/Sketch/SketchSeamCheck.cs	Line.Length	1
+src/PgmStudio.Pgm/Edit/DocumentDiff.cs	DocumentDiff.Outline	1
+src/PgmStudio.Pgm/Edit/DocumentDiff.cs	Walker.Moved	1
+src/PgmStudio.Pgm/Write/ControlPointLayout.cs	ControlPointLayout.Primaries	1

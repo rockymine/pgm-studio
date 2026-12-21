@@ -11,6 +11,7 @@
     <Project Path="src/PgmStudio.Import/PgmStudio.Import.csproj" />
     <Project Path="src/PgmStudio.Migrations/PgmStudio.Migrations.csproj" />
     <Project Path="src/PgmStudio.Build/PgmStudio.Build.csproj" />
+    <Project Path="src/PgmStudio.Intent/PgmStudio.Intent.csproj" />
     <Project Path="src/PgmStudio.Measures/PgmStudio.Measures.csproj" />
     <Project Path="src/PgmStudio.Criteria/PgmStudio.Criteria.csproj" />
     <Project Path="src/PgmStudio.Minecraft/PgmStudio.Minecraft.csproj" />

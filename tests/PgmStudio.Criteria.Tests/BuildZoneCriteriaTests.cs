@@ -4,7 +4,7 @@ using PgmStudio.World;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Movement;
-using PgmStudio.Pgm.Authoring;
+using PgmStudio.Intent;
 using PgmStudio.Minecraft.Palette;
 
 namespace PgmStudio.Criteria.Tests;

@@ -2,6 +2,7 @@ using System.Collections;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 
 namespace PgmStudio.Pgm.Tests;
@@ -109,5 +110,19 @@ public sealed class IntentWireShapeTests
         await Assert.That(doc.ContainsKey("shops")).IsTrue();
         await Assert.That(doc.ContainsKey("spawners")).IsTrue();
         await Assert.That(doc.ContainsKey("modes")).IsTrue();
+    }
+
+    /// <summary>Every stored field of the intent, by type, as the wire spells it; a change here needs a migration.</summary>
+    [Test]
+    public async Task The_stored_intent_keeps_the_fields_its_fixture_names()
+    {
+        var actual = string.Join('\n', Reachable(typeof(MapIntent))
+            .Where(type => !type.IsEnum)
+            .SelectMany(type => type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
+                .Where(property => property.GetCustomAttribute<JsonIgnoreAttribute>() is null && property.GetIndexParameters().Length == 0)
+                .Select(property => $"{type.Name}.{property.GetCustomAttribute<JsonPropertyNameAttribute>()?.Name ?? JsonNamingPolicy.CamelCase.ConvertName(property.Name)}"))
+            .Order(StringComparer.Ordinal)) + '\n';
+        var path = BoardTestSupport.RepoPath("tests", "fixtures", "intent-fields.txt");
+        await Assert.That(actual).IsEqualTo(File.ReadAllText(path));
     }
 }

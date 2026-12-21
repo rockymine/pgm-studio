@@ -120,8 +120,6 @@ public static class ObserverStandStamper
         return highest == int.MinValue ? wantedY : highest + 1;
     }
 
-    /// <summary>The stand's part names: the bedrock pad, the default platform round it, the sign holders, and the signs.</summary>
-    public const string FloorPart = "floor", PlatformPart = "platform", HoldersPart = "holders", SignsPart = "signs";
 
     /// <summary>The thing the observer stand is claimed for.</summary>
     public static readonly StampId Owner = new(ThingKinds.Observer, ThingKinds.Observer, 0);
@@ -138,10 +136,10 @@ public static class ObserverStandStamper
                               int block = Blocks.Bedrock, int platformBlock = Blocks.Stone)
     {
         var pad = Pad(0, 0).ToHashSet();
-        var floor = StampPart.Of(FloorPart, pad.Select(column => (column.X, 0, column.Z)), block);
-        var platform = StampPart.Of(PlatformPart,
+        var floor = StampPart.Of(StampParts.Floor, pad.Select(column => (column.X, 0, column.Z)), block);
+        var platform = StampPart.Of(StampParts.Platform,
             Footprint(0, 0, sides).Where(column => !pad.Contains(column)).Select(column => (column.X, 0, column.Z)), platformBlock);
-        var holders = StampPart.Of(HoldersPart, sides.SelectMany(side => new[] { Holders[side].WallA, Holders[side].WallB })
+        var holders = StampPart.Of(StampParts.Holders, sides.SelectMany(side => new[] { Holders[side].WallA, Holders[side].WallB })
             .Select(cell => (cell.Dx, 1, cell.Dz)), block);
 
         var nameLines = MapNameSign(mapName, gamemodes);
@@ -154,7 +152,7 @@ public static class ObserverStandStamper
             if (authorLines is not null)
                 signs.Add((holder.Authors.Dx, 1, holder.Authors.Dz, holder.Facing, authorLines));
         }
-        return new Stamp([floor, platform, holders, SignBuilder.WallSigns(SignsPart, signs)]);
+        return new Stamp([floor, platform, holders, SignBuilder.WallSigns(StampParts.Signs, signs)]);
     }
 
     private static IReadOnlyList<SignLine> MapNameSign(string mapName, IReadOnlyList<string> gamemodes)

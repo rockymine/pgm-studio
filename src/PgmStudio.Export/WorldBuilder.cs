@@ -5,8 +5,9 @@ using System.Globalization;
 using PgmStudio.Domain;
 using PgmStudio.Minecraft;
 using PgmStudio.Build.Dressing;
+using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
-using PgmStudio.Pgm.Sketch;
+using PgmStudio.Build.Reading;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Houses;
@@ -150,7 +151,7 @@ public static class WorldBuilder
     {
         var woolStyle = BuildOptions.OfSketch(layoutJson, placesJson).Shells.Wool;
         layoutJson = RoomShapes.Project(layoutJson, intent, wool => ShellClearance(wool, woolStyle));
-        intent = PgmStudio.Pgm.Sketch.WoolDoors.Settled(WithStampIds(intent), layoutJson);
+        intent = PgmStudio.Build.Reading.WoolDoors.Settled(WithStampIds(intent), layoutJson);
         return BuildOn(BuildGround.OfSketch(layoutJson), intent,
                        BuildOptions.OfSketch(layoutJson, placesJson) with { StopAfter = stopAfter });
     }
@@ -984,7 +985,7 @@ public static class WorldBuilder
             if (provenance.BoxOf(point.Stamp) is not { } pad) continue;
             var capture = ControlPointStamper.Capture(pad);
             Placer.Place(world, provenance,
-                ControlPointStamper.Skirt(provenance.PartOf(point.Stamp, ControlPointStamper.PadPart).Keys, pad.MinY, (ax, az), surface, Blocks.StainedClay, color),
+                ControlPointStamper.Skirt(provenance.PartOf(point.Stamp, StampParts.Pad).Keys, pad.MinY, (ax, az), surface, Blocks.StainedClay, color),
                 new Placement(point.Stamp, ax, az, new Height.Absolute(pad.MinY)));
 
             resolved.Add(point with { Size = size, PadBox = pad, CaptureBox = capture });
@@ -1352,15 +1353,12 @@ public static class WorldBuilder
             out refusal, style?.Doorway.Width);
     }
 
-    /// <summary>The doors a wool room is cut with: its stated ones, or where it states none, one centred on the
-    /// side of its region facing the board's centre — an intent read against its layout states one on the side
-    /// meeting the most ground (<see cref="PgmStudio.Pgm.Sketch.WoolDoors.Settled"/>).</summary>
     private static List<AskedDoor> CageDoors(WoolIntent w) =>
         w.Doors.Count > 0 ? StatedDoor.Asked(w.Doors) : [new AskedDoor(Toward(w.Protection))];
 
     // The side of a region facing the board's centre, with no ground to read.
     private static Side Toward(IReadOnlyList<Rectangle> regions) =>
-        PgmStudio.Pgm.Sketch.WoolDoors.Side(regions, _ => false, (0, 0));
+        PgmStudio.Build.Reading.WoolDoors.Side(regions, _ => false, (0, 0));
 
     /// <inheritdoc cref="WoolFrame"/>
     /// <remarks>A spawn resolves its room together with the region's iron markers: each cube stands clear of

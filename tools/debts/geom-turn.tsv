@@ -1,14 +1,14 @@
 # geom-turn: A direction is turned or reflected by Geom, never by swapping or negating its parts.
 # file	member	count: the hits this rule still owes; written by codecheck debts geometry, and a line may only fall
 src/PgmStudio.Api/Services/StylePreview.cs	StylePreview.SectionGrid	1
+src/PgmStudio.Build/Composition/MidCarver.cs	MidCarver.SplitRun	1
 src/PgmStudio.Build/Dressing/Decorator.cs	Decorator.TurnedBy	1
 src/PgmStudio.Build/Dressing/DressingModel.cs	CloudShapes.Of	1
 src/PgmStudio.Build/Sketch/SideLoft.cs	SideLoft.Bays	2
 src/PgmStudio.Build/Sketch/SideLoft.cs	SideLoft.Frames	2
 src/PgmStudio.Domain/RoomFrames.cs	RoomFrames.ChestFacing	2
 src/PgmStudio.Domain/RoomFrames.cs	RoomFrames.NearestWall	2
-src/PgmStudio.Pgm/Authoring/PlayPieceAdd.cs	PlayPieceAdd.YawOf	1
-src/PgmStudio.Pgm/Authoring/PlayPieceMove.cs	Pivot.Edge	1
-src/PgmStudio.Pgm/Authoring/PlayPieceMove.cs	Pivot.Turned	1
-src/PgmStudio.Pgm/Authoring/ShopGenerator.cs	ShopGenerator.Yaw	1
-src/PgmStudio.Pgm/Compose/MidCarver.cs	MidCarver.SplitRun	1
+src/PgmStudio.Pgm/Write/PlayPieceAdd.cs	PlayPieceAdd.YawOf	1
+src/PgmStudio.Pgm/Write/PlayPieceMove.cs	Pivot.Edge	1
+src/PgmStudio.Pgm/Write/PlayPieceMove.cs	Pivot.Turned	1
+src/PgmStudio.Pgm/Write/ShopGenerator.cs	ShopGenerator.Yaw	1

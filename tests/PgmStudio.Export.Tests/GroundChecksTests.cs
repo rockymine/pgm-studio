@@ -1,6 +1,6 @@
 using PgmStudio.Build;
 using PgmStudio.Geom;
-using PgmStudio.Pgm.Sketch;
+using PgmStudio.Build.Reading;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 using PgmStudio.Build.Sketch;
@@ -88,7 +88,7 @@ public sealed class GroundChecksTests
     {
         var ground = BuildGround.OfSketch(Lofted);
         var complaint = new Finding(GroundRules.OffTheLand, "stated", Severity.Complaint);
-        var built = WorldBuilder.BuildOn(ground with { Raised = [complaint] }, new Pgm.Authoring.MapIntent(),
+        var built = WorldBuilder.BuildOn(ground with { Raised = [complaint] }, new PgmStudio.Intent.MapIntent(),
                                          BuildOptions.OfSketch(Lofted) with { StopAfter = "ground" });
 
         await Assert.That(built.Declines).Contains(complaint);

@@ -1,0 +1,69 @@
+using PgmStudio.Domain;
+using PgmStudio.Geom;
+using PgmStudio.Vocabulary;
+using PgmStudio.Intent;
+
+namespace PgmStudio.Pgm.Authoring;
+
+/// <summary>
+/// A room's doors, by the room's id: set whole, and read as the room is built. The named image takes the doors as
+/// posted, and unless <c>alone</c> every other image of its unit takes them carried through the symmetry step
+/// between them, each point mapped and each wall turned. Refused where no door is posted, a door names no wall,
+/// states half a point, or stands outside the room's region.
+/// </summary>
+public static class PlayPieceDoors
+{
+    /// <summary>The intent with the doors of the room <paramref name="id"/> made <paramref name="doors"/>, or the
+    /// findings that stopped it and a null intent.</summary>
+    public static (MapIntent? Intent, Findings Refused) Apply(
+        MapIntent intent, string id, IReadOnlyList<StatedDoor> doors, bool alone = false, SymmetryFrame? board = null)
+    {
+        var symmetry = intent.Symmetry ?? board;
+        if (intent.Spawns.FindIndex(spawn => spawn.Id == id) is var spawnAt and >= 0)
+        {
+            if (Refused(doors, intent.Spawns[spawnAt].Protection, id) is { } refused) return (null, refused);
+            return (intent with
+            {
+                Spawns = PlayPieceMove.Images(intent.Spawns, spawnAt, entry => entry.Stamp, symmetry?.Mode, alone,
+                    (entry, step) => entry with { Doors = Carried(doors, symmetry, step) }),
+            }, Findings.None);
+        }
+        var wools = intent.Wools ?? [];
+        if (wools.FindIndex(wool => wool.Id == id) is var woolAt and >= 0)
+        {
+            if (Refused(doors, wools[woolAt].Protection, id) is { } refused) return (null, refused);
+            return (intent with
+            {
+                Wools = PlayPieceMove.Images(wools, woolAt, entry => entry.Stamp, symmetry?.Mode, alone,
+                    (entry, step) => entry with { Doors = Carried(doors, symmetry, step) }),
+            }, Findings.None);
+        }
+        return (null, PlayIds.NoSuchRoom(id));
+    }
+
+    private static Findings? Refused(IReadOnlyList<StatedDoor> doors, IReadOnlyList<Rectangle> region, string id)
+    {
+        if (doors.Count == 0)
+            return Findings.Of(new Finding(RequestRules.Unreadable, "a room opens through at least one door", Field: "doors"));
+        for (var at = 0; at < doors.Count; at++)
+        {
+            var door = doors[at];
+            if (SideWords.OfWord(door.Edge) is null)
+                return Findings.Of(new Finding(RequestRules.Unreadable,
+                    $"door {at} names the edge '{door.Edge}', which is not one of {string.Join(", ", EdgeWords.All)}",
+                    Field: $"doors[{at}].edge"));
+            if (door.X is null != door.Z is null)
+                return Findings.Of(new Finding(RequestRules.Unreadable,
+                    $"door {at} states one coordinate of its point without the other", Field: $"doors[{at}]"));
+            if (door.X is { } x && door.Z is { } z && region.Count > 0
+                && !region.Any(rect => rect.Covers(x, z)))
+                return Findings.Of(new Finding(RequestRules.Unreadable,
+                    $"door {at} of '{id}' at ({x:0.#}, {z:0.#}) stands outside the region of its room",
+                    Field: $"doors[{at}]", Subjects: [id]));
+        }
+        return null;
+    }
+
+    private static List<StatedDoor> Carried(IReadOnlyList<StatedDoor> doors, SymmetryFrame? symmetry, int step) =>
+        step == 0 || symmetry is null ? [.. doors] : [.. doors.Select(door => door.Fanned(symmetry.Mode, symmetry.CenterX, symmetry.CenterZ, step))];
+}

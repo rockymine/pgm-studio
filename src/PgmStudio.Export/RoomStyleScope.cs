@@ -1,10 +1,11 @@
 using System.Text.Json;
 using PgmStudio.Domain;
 using PgmStudio.Minecraft;
-using PgmStudio.Pgm.Sketch;
+using PgmStudio.Build.Reading;
 using PgmStudio.Build.Houses;
 using PgmStudio.Vocabulary;
 using PgmStudio.Build.Sketch;
+using PgmStudio.Intent;
 
 namespace PgmStudio.Export;
 
@@ -67,10 +68,8 @@ public static class RoomStyleScope
         };
     }
 
-    /// <summary>The style a room's <paramref name="house"/> is stamped in: its own where it states one —
-    /// null asking for open ground — else the map's for its kind, <paramref name="mapWide"/>. An own style
-    /// that does not read wears the map's, or <paramref name="builtIn"/> where the map asks for none.</summary>
-    public static HouseStyle? StyleOf(Pgm.Authoring.RoomHouse? house, HouseStyle? mapWide, HouseStyle builtIn) =>
+    /// <summary>The style a room's house is stamped in: its own, null for open ground, else the map's, else the built-in.</summary>
+    public static HouseStyle? StyleOf(PgmStudio.Intent.RoomHouse? house, HouseStyle? mapWide, HouseStyle builtIn) =>
         house is { Style.ValueKind: not JsonValueKind.Undefined } ? Shell(house.Style, mapWide ?? builtIn) : mapWide;
 
     private static HouseStyle? Shell(JsonElement? snapshot, HouseStyle builtIn) => snapshot?.ValueKind switch

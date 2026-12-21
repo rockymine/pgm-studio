@@ -1,6 +1,8 @@
 using System.Reflection;
 using PgmStudio.Domain;
 using PgmStudio.Minecraft.Anvil;
+using PgmStudio.Intent;
+using PgmStudio.Pgm;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Vocabulary;
 
@@ -16,7 +18,7 @@ public static class Checks
     /// the world, and the export.</summary>
     private static readonly Assembly[] Holders =
     [
-        typeof(Finding).Assembly, typeof(ObjectiveRules).Assembly, typeof(MapIntent).Assembly,
+        typeof(Finding).Assembly, typeof(ObjectiveRules).Assembly, typeof(MapIntent).Assembly, typeof(MapParser).Assembly,
         typeof(VoxelWorld).Assembly, typeof(Checks).Assembly,
     ];
 

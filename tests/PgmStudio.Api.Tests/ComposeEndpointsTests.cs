@@ -5,7 +5,7 @@ using System.Text.Json;
 using PgmStudio.Contracts;
 using PgmStudio.Data.Compose;
 using PgmStudio.Data.Schema;
-using PgmStudio.Pgm.Compose;
+using PgmStudio.Build.Composition;
 
 namespace PgmStudio.Api.Tests;
 

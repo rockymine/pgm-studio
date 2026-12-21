@@ -10,6 +10,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\PgmStudio.Analysis\PgmStudio.Analysis.csproj" />
+    <ProjectReference Include="..\..\src\PgmStudio.Criteria\PgmStudio.Criteria.csproj" />
     <ProjectReference Include="..\..\src\PgmStudio.Pgm\PgmStudio.Pgm.csproj" />
   </ItemGroup>
 

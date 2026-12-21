@@ -1,6 +1,6 @@
 using PgmStudio.Geom;
-using PgmStudio.Pgm.Boards;
-using PgmStudio.Pgm.Shapes;
+using PgmStudio.Build.Composition.Boards;
+using PgmStudio.Build.Composition.Shapes;
 
 namespace PgmStudio.Pgm.Tests.Shapes;
 

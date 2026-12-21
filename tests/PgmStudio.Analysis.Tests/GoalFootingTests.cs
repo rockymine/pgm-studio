@@ -1,3 +1,4 @@
+using PgmStudio.Criteria;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Domain;
 using PgmStudio.Analysis.Playability;
@@ -55,13 +56,14 @@ public sealed class GoalFootingTests
         var goal = new GoalTarget("monument", "pillar", "blue", BlockCuboid.FromLast(0, top + 2, 0, 0, top + 3, 0));
         var red = new NavPoint("spawn", "red", "red", -20, 0, Floor);
         IEnumerable<string> Rules(WalkGround ground, GoalTarget target) =>
-            GoalSight.Check(GoalSight.Read(target, ground, (_, _, _) => false, (_, _, _) => false, [red]), ground, Pillar)
-                .Where(finding => finding.Rule == ObjectiveRules.GoalRaised).Select(finding => finding.Message);
+            GoalSightCriteria.Faults(GoalSight.Read(target, ground, (_, _, _) => false, (_, _, _) => false, [red]), ground,
+                    target.Name, [.. target.Box.Blocks()], causeAt: Pillar)
+                .Where(fault => fault.Criterion.Rule == ObjectiveRules.GoalRaised).Select(fault => $"{fault.Says}, laid by {fault.Step}");
 
         var pillar = Hill(2);
         var raised = Rules(pillar, goal).ToList();
         await Assert.That(raised).Count().IsEqualTo(1);
-        await Assert.That(raised[0]).Contains("12 blocks").And.Contains("24 columns").And.Contains("box solids (tower)");
+        await Assert.That(raised[0]).Contains("12 blocks").And.Contains("24 level columns").And.Contains("box solids (tower)");
         await Assert.That(Rules(Hill(5), goal)).IsEmpty().Because("a plateau 11 by 11 leaves 80 columns level with the seat");
         var onGround = new GoalTarget("monument", "plain", "blue", BlockCuboid.FromLast(0, Floor + 2, 0, 0, Floor + 3, 0));
         await Assert.That(Rules(Hill(-1), onGround)).IsEmpty();

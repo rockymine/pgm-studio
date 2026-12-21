@@ -1,6 +1,6 @@
 using PgmStudio.Geom;
-using PgmStudio.Pgm.Compose;
-using PgmStudio.Pgm.Sketch;
+using PgmStudio.Build.Composition;
+using PgmStudio.Build.Reading;
 using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Pgm.Tests.Compose;

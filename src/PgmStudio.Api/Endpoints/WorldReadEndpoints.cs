@@ -11,8 +11,9 @@ using PgmStudio.Minecraft;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Render;
 using PgmStudio.Pgm;
+using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
-using PgmStudio.Pgm.Sketch;
+using PgmStudio.Build.Reading;
 using PgmStudio.Analysis.Scan;
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Geom;
@@ -1256,9 +1257,9 @@ internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, Ma
         var reads = eyes.Goals.Concat(eyes.Rooms)
             .Select(goal => GoalSight.Read(goal, ground, eyes.StopsSight, eyes.Stands, spawns, aim)).ToList();
         var voidFrom = PgmStudio.Criteria.ZoneStatements.Of(read.Built.ResolvedIntent).Floor;
-        IReadOnlyList<RoomFace>? FacesOf(GoalRead goalRead) => goalRead.Goal.Kind == "wool room"
-            ? WoolRooms.Faces(goalRead.Goal.Box.MinX, goalRead.Goal.Box.MinZ, goalRead.Goal.Box.LastX,
-                goalRead.Goal.Box.LastZ, (x, z) => PgmStudio.Measures.Extent.Void(read.Built.World, read.Built.Provenance, x, z, voidFrom))
+        IReadOnlyList<(Side Side, double Share)>? FacesOf(GoalRead goalRead) => goalRead.Goal.Kind == "wool room"
+            ? PgmStudio.Measures.Extent.Faces(goalRead.Goal.Box.Footprint, PgmStudio.Criteria.WoolRoomCriteria.Reach,
+                (x, z) => PgmStudio.Measures.Extent.Void(read.Built.World, read.Built.Provenance, x, z, voidFrom))
             : null;
 
         if (TextAnswer.Wanted(HttpContext))
@@ -1271,8 +1272,8 @@ internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, Ma
                 lines.AddRange(Crowding.Describe(goalRead, eyes.CauseAt));
                 lines.AddRange(GoalFooting.Describe(goalRead));
                 if (FacesOf(goalRead) is { } faces)
-                    lines.Add($"  faces on the void within {WoolRooms.Reach} blocks: "
-                              + string.Join(", ", faces.Select(face => $"{face.Side} {Math.Round(face.Share * 100)}%")));
+                    lines.Add($"  faces on the void within {PgmStudio.Criteria.WoolRoomCriteria.Reach} blocks: "
+                              + string.Join(", ", faces.Select(face => $"{face.Side.Word()} {Math.Round(face.Share * 100)}%")));
             }
             await TextAnswer.WriteAsync(HttpContext, string.Join('\n', lines) + "\n", ct);
             return;
@@ -1283,7 +1284,7 @@ internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, Ma
     }
 
     private static GoalReadDto Dto(GoalRead read, WalkGround ground, Func<int, int, int, string?> causeAt,
-        IReadOnlyList<RoomFace>? faces, bool stations)
+        IReadOnlyList<(Side Side, double Share)>? faces, bool stations)
     {
         var box = read.Goal.Box;
         var roof = read.Roof(ground);
@@ -1305,7 +1306,7 @@ internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, Ma
                     ? new WalkNarrowDto(narrow.Breadth, WalkReads.Spot(narrow.From), WalkReads.Spot(narrow.To)) : null,
                 stations ? StationsOf(journey.Stations) : null))],
             [.. read.Ways.Select(way => new GoalWayDto(way.Width, WalkReads.Spot(way.Middle), way.Bridged))],
-            faces?.Select(face => new RoomFaceDto(face.Side, face.Share, face.OnVoid)).ToList(),
+            faces?.Select(face => new RoomFaceDto(face.Side.Word(), face.Share, PgmStudio.Criteria.WoolRoomCriteria.OnTheVoid(face.Share))).ToList(),
             stations ? StationsOf(read.SkyWay ?? []) : null,
             read.Crowd is { } crowd ? Math.Round(crowd.Share, 3) : null,
             read.Crowd is { } crowded ? GoalSight.MostlyBy(causeAt, crowded.Blocks)?.Step : null,

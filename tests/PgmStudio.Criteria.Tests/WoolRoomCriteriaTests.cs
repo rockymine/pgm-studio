@@ -80,7 +80,7 @@ public sealed class WoolRoomCriteriaTests
 
         record.Claim([(1, -1), (2, -1), (3, -1)], new Dictionary<(int X, int Z), CourseSet>
             { [(1, -1)] = CourseSet.Span(10, 10), [(2, -1)] = CourseSet.Span(10, 10), [(3, -1)] = CourseSet.Span(10, 10) },
-            onGround, StructureStamper.LinePart);
+            onGround, StampParts.Line);
         var faults = WoolRoomCriteria.Judge(new VoxelWorld(), record, 0, places, new WalkGround(places, new HashSet<WalkPlace>(), PgmStudio.Geom.ColumnRect.FromSize(-1, -4, 20, 10)));
 
         await Assert.That(faults.Where(fault => fault.Criterion == WoolRoomCriteria.WoolDoorMarked).Select(fault => fault.Subject))

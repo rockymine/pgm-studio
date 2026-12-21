@@ -1,8 +1,9 @@
 using PgmStudio.Domain;
 using PgmStudio.Export;
 using PgmStudio.Geom;
+using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
-using PgmStudio.Pgm.Boards;
+using PgmStudio.Build.Composition.Boards;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 

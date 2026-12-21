@@ -1,3 +1,4 @@
+using PgmStudio.Vocabulary;
 using System.Text.Json;
 
 namespace PgmStudio.Client.Models;
@@ -43,13 +44,6 @@ public static class GameColors
         return [.. colors];
     }
 
-    // Auto-assign order for a new team's colour (bright, distinguishable first).
-    private static readonly string[] TeamColorPriority =
-    [
-        "red", "blue", "green", "yellow", "aqua", "gold", "light purple", "dark purple",
-        "dark aqua", "dark green", "dark red", "dark blue", "gray", "dark gray", "white", "black",
-    ];
-
     private static string Norm(string? name) => (name ?? "").Replace('_', ' ').ToLowerInvariant();
 
     public static string ChatHex(string? name)
@@ -62,7 +56,7 @@ public static class GameColors
     public static Color? NextTeamColor(IEnumerable<string?> usedColors)
     {
         var used = usedColors.Select(Norm).ToHashSet();
-        foreach (var value in TeamColorPriority)
+        foreach (var value in TeamPalette.Order)
             if (!used.Contains(value)) return ChatColors.First(c => c.Value == value);
         return null;
     }

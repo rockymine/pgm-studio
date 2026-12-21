@@ -2,7 +2,7 @@ using PgmStudio.Geom.Relief;
 using PgmStudio.Minecraft;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Stamping;
-using PgmStudio.Pgm.Sketch;
+using PgmStudio.Build.Reading;
 using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Export.Tests;

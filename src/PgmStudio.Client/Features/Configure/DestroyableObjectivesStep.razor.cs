@@ -11,6 +11,7 @@ namespace PgmStudio.Client.Features.Configure;
 using D = DestroyableAuthoring;
 using Ctx = AuthoringContext;
 using PgmStudio.Geom;
+using PgmStudio.Vocabulary;
 
 // Destroyables · objectives. The ingest scan proposed this map's goals from what surrounds them rather than
 // from what they are (destroyable_candidate, docs/world-scan/objective-suggestion.md §4), so the step's job
@@ -148,7 +149,7 @@ public partial class DestroyableObjectivesStep
         // PGM rejects a nameless destroyable, so one is named on the way in rather than left for a refusal
         // three phases later.
         if (goal.Name.Length == 0)
-            goal.Name = D.DefaultName(TeamName(goal.Owner), destroyables.Count(d => d.Owner == goal.Owner));
+            goal.Name = PieceDefaults.MonumentName(TeamName(goal.Owner), destroyables.Count(d => d.Owner == goal.Owner));
         destroyables.Add(goal);
         selected = destroyables.Count - 1;
     }

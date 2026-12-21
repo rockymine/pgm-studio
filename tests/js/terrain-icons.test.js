@@ -22,7 +22,7 @@ function registered(preloaded = {}) {
 
 /** The operation words of `ModifierOps`, in declaration order. */
 function modifierOpWords() {
-  const cs = readFileSync("src/PgmStudio.Vocabulary/ModifierWords.cs", "utf8");
+  const cs = readFileSync("src/PgmStudio.Vocabulary/Words/ModifierWords.cs", "utf8");
   const block = cs.slice(cs.indexOf("class ModifierOps"), cs.indexOf("class ModifierModes"));
   return [...block.matchAll(/public const string \w+\s*=\s*"([^"]+)"/g)].map((match) => match[1]);
 }

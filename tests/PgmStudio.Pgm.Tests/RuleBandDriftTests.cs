@@ -1,5 +1,5 @@
 using PgmStudio.Domain;
-using PgmStudio.Pgm.Evaluate;
+using PgmStudio.Build.Composition.Evaluate;
 
 namespace PgmStudio.Pgm.Tests;
 
@@ -67,8 +67,8 @@ public sealed class RuleBandDriftTests
             var term = terms[termId];
             var band = BandOf(term);
             var expected = range
-                ? Pgm.Evaluate.Measures.Between(band.Lo, band.Hi, term.Unit)
-                : $"more than {Pgm.Evaluate.Measures.Bound(band.Hi, term.Unit)}";
+                ? PgmStudio.Build.Composition.Evaluate.Measures.Between(band.Lo, band.Hi, term.Unit)
+                : $"more than {PgmStudio.Build.Composition.Evaluate.Measures.Bound(band.Hi, term.Unit)}";
             if (term.RuleId != rule || !means[rule].Contains(expected, StringComparison.Ordinal))
                 drifted.Add($"{rule} ({termId}) should say \"{expected}\": {means[rule]}");
         }

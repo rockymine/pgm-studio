@@ -1,5 +1,5 @@
 using PgmStudio.Geom;
-using PgmStudio.Pgm.Derive;
+using PgmStudio.Build.Composition.Derive;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm.Tests.Derive;

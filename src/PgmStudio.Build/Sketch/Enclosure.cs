@@ -114,30 +114,13 @@ public sealed record Enclosure(
     /// <summary>The cheek forms an entry may state.</summary>
     public static readonly string[] CheekForms = [AngledCheeks, LevelCheeks, NoCheeks];
 
-    /// <summary>The treads and the cheek walls past the surround, laid at their tops before any standing shape.</summary>
-    public const string TreadsPart = "treads";
-    /// <summary>The flat entry plates, laid at their tops before any standing shape.</summary>
-    public const string PlatesPart = "plates";
-    /// <summary>The floor: the lane solid to its top, with the air over it to the roof.</summary>
-    public const string FloorPart = "floor";
-    /// <summary>The void beside the floor.</summary>
-    public const string VoidPart = "void";
-    /// <summary>The surround: the fill and the bedrock ring.</summary>
-    public const string SurroundPart = "surround";
-    /// <summary>The roof's slab with its cover, the passages and the lip over each.</summary>
-    public const string RoofPart = "roof";
 
-    /// <summary>The flights: each entry's treads cut open to the sky past the roof, and the flat entry plate past
-    /// each flight's outer end.</summary>
-    public const string FlightsPart = "flights";
-    /// <summary>The cheek walls beside each flight that climbs out.</summary>
-    public const string CheeksPart = "cheeks";
 
     /// <summary>The parts an enclosure is laid in, in order, each a stage of the ground.</summary>
-    public static readonly string[] Parts = [TreadsPart, PlatesPart, FloorPart, VoidPart, SurroundPart, RoofPart, FlightsPart, CheeksPart];
+    public static readonly string[] Parts = [StampParts.Treads, StampParts.Plates, StampParts.Floor, StampParts.Void, StampParts.Surround, StampParts.Roof, StampParts.Flights, StampParts.Cheeks];
 
     /// <summary>The parts laid among the first steps, before any standing shape; the rest are laid after the ground's fixes.</summary>
-    public static readonly string[] FirstParts = [TreadsPart, PlatesPart];
+    public static readonly string[] FirstParts = [StampParts.Treads, StampParts.Plates];
 
     /// <summary>The thing this enclosure is, derived from its touching floors, under its id.</summary>
     public BoardThing Thing => new(Id, ThingKinds.Enclosure, Layers);
@@ -176,10 +159,10 @@ public sealed record Enclosure(
         [.. (Through is { } last && Array.IndexOf(Parts, last) is >= 0 and var at ? Parts[..(at + 1)] : Parts)
             .Where(part => part switch
             {
-                TreadsPart => Entries.Any(entry => entry.Flight.Keys.Any(cell => !entry.Passage.ContainsKey(cell)) || entry.Cheeks.Count > 0),
-                PlatesPart => Entries.Any(entry => entry.Place.Count > 0),
-                FlightsPart => Entries.Any(entry => entry.Flight.Count > 0),
-                CheeksPart => Entries.Any(entry => entry.Cheeks.Count > 0),
+                StampParts.Treads => Entries.Any(entry => entry.Flight.Keys.Any(cell => !entry.Passage.ContainsKey(cell)) || entry.Cheeks.Count > 0),
+                StampParts.Plates => Entries.Any(entry => entry.Place.Count > 0),
+                StampParts.Flights => Entries.Any(entry => entry.Flight.Count > 0),
+                StampParts.Cheeks => Entries.Any(entry => entry.Cheeks.Count > 0),
                 _ => true,
             })];
 
@@ -200,10 +183,10 @@ public sealed record Enclosure(
     /// and the roof's slab, one block thick over every cell under the roof. A part that is not laid has none.</summary>
     public IEnumerable<ColumnSegment> BedrockRuns(IEnumerable<ColumnSegment> columns)
     {
-        if (Laid.Contains(SurroundPart))
+        if (Laid.Contains(StampParts.Surround))
             foreach (var run in columns.Where(run => run.Layer == PartsLayer && run.YTop == RoofY && Bedrock.Contains(run.Cell)))
                 yield return run;
-        if (Laid.Contains(RoofPart))
+        if (Laid.Contains(StampParts.Roof))
             foreach (var cell in Roofed)
                 yield return new ColumnSegment(cell.X, cell.Z, RoofYAt(cell), RoofYAt(cell) + 1, Layer);
     }
@@ -602,16 +585,16 @@ public sealed record Enclosure(
 
         switch (part)
         {
-            case FloorPart:
+            case StampParts.Floor:
                 foreach (var (cell, top) in Floor) yield return (cell, (Over(cell), (Bottom(cell), top), null));
                 break;
-            case VoidPart:
+            case StampParts.Void:
                 foreach (var cell in Void) yield return (cell, (Open.Contains(cell) ? null : Over(cell), null, null));
                 break;
-            case SurroundPart:
+            case StampParts.Surround:
                 foreach (var cell in Fill.Concat(Bedrock)) yield return (cell, (Over(cell), (Bottom(cell), RoofY), null));
                 break;
-            case RoofPart:
+            case StampParts.Roof:
                 var (lips, passages) = (new Dictionary<(int X, int Z), int>(), new Dictionary<(int X, int Z), int>());
                 foreach (var entry in Entries)
                 {
@@ -629,7 +612,7 @@ public sealed record Enclosure(
                     else yield return (cell, ((lips.GetValueOrDefault(cell, RoofYAt(cell)), stands), floor, null));
                 }
                 break;
-            case FlightsPart:
+            case StampParts.Flights:
                 // A tread under the roof is the passage's floor; past it the column is the thing's tread and the sky.
                 // The flat entry plate is ground: it levels the land that lies there and lays none.
                 foreach (var entry in Entries)
@@ -643,7 +626,7 @@ public sealed record Enclosure(
                             yield return (cell, ((Math.Min(land.Floor, top - 1), top), null, null));
                 }
                 break;
-            case CheeksPart:
+            case StampParts.Cheeks:
                 foreach (var entry in Entries)
                     foreach (var (cell, top) in entry.Cheeks)
                         if (above.TryGetValue(cell, out var land))

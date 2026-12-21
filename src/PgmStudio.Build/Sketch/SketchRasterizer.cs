@@ -248,7 +248,7 @@ public static class SketchRasterizer
         var owners = ShapeScopeOwners(state.ToJson(), shape => !ShapeMesh.Is(shape));
         foreach (var enclosure in built.Enclosures.Select(copies => copies[0]))
         {
-            var stage = enclosure.StageOf(Enclosure.PlatesPart);
+            var stage = enclosure.StageOf(StampParts.Plates);
             if (built.Stages.FirstOrDefault(made => made.Stage == stage)?.Removed is not { } removed) continue;
             foreach (var entry in enclosure.Entries)
                 foreach (var cuts in entry.Place.Keys
@@ -527,7 +527,7 @@ public static class SketchRasterizer
                     if (!placed.Contains((drawn.Layer, cell.X, cell.Z))) plates[(drawn.Layer, cell.X, cell.Z)] = top - by;
             foreach (var key in plates.Keys.Concat(placed)) treads.Remove(key);
             placed.UnionWith(plates.Keys);
-            foreach (var (part, hold, tops) in new[] { (Enclosure.TreadsPart, GroundHold.Structure, treads), (Enclosure.PlatesPart, GroundHold.Place, plates) })
+            foreach (var (part, hold, tops) in new[] { (StampParts.Treads, GroundHold.Structure, treads), (StampParts.Plates, GroundHold.Place, plates) })
                 if (tops.Count > 0 && drawn.Laid.Contains(part))
                     steps.Add(new FirstStep(new BuildStep(drawn.StageOf(part), BuildStepKinds.Enclosure,
                         new Dictionary<(int X, int Z), CourseSet>()) { Hold = hold, Thing = drawn.Id, Part = part }, tops));
@@ -1831,7 +1831,7 @@ public static class SketchRasterizer
             if (!stands.TryGetValue(run.Cell, out var stack)) stands[run.Cell] = stack = [];
             stack.Add(run.YTop);
         }
-        foreach (var enclosure in built.Enclosures.Select(copies => copies[0]).Where(drawn => drawn.Laid.Contains(Enclosure.FlightsPart)))
+        foreach (var enclosure in built.Enclosures.Select(copies => copies[0]).Where(drawn => drawn.Laid.Contains(StampParts.Flights)))
             foreach (var entry in enclosure.Entries.Where(entry => entry.Flight.Count > 0))
             {
                 var treads = entry.Flight.ToDictionary(tread => ((int, int))tread.Key, tread => tread.Value);
@@ -1857,7 +1857,7 @@ public static class SketchRasterizer
             if (!stands.TryGetValue(run.Cell, out var stack)) stands[run.Cell] = stack = [];
             stack.Add(run.YTop);
         }
-        foreach (var enclosure in built.Enclosures.Select(copies => copies[0]).Where(drawn => drawn.Laid.Contains(Enclosure.FlightsPart)))
+        foreach (var enclosure in built.Enclosures.Select(copies => copies[0]).Where(drawn => drawn.Laid.Contains(StampParts.Flights)))
         {
             var touched = enclosure.Touched.ToHashSet();
             foreach (var entry in enclosure.Entries.Where(entry => entry.Place.Count > 0))

@@ -8,9 +8,10 @@ using PgmStudio.Geom;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Houses;
 using PgmStudio.Build.Painting;
+using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
-using PgmStudio.Pgm.Boards;
-using PgmStudio.Pgm.Sketch;
+using PgmStudio.Build.Composition.Boards;
+using PgmStudio.Build.Reading;
 using PgmStudio.Build.Sketch;
 using PgmStudio.Build.Stamping;
 

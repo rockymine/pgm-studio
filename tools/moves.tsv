@@ -1,4 +1,4 @@
-# member	from	to	why: every move of code between projects, written down by the change that makes it; "-" is code outside any project
+# member, file or folder	from	to	why: every move of code between projects, written down by the change that makes it; a folder line ends in / and names the files directly in it; "-" is code outside any project
 Code.MemberOf(SyntaxNode)	-	PgmStudio.CodeCheck	the checker project takes over tools/code-check.cs whole
 Code.TypeName(BaseTypeDeclarationSyntax)	-	PgmStudio.CodeCheck	the checker project takes over tools/code-check.cs whole
 CodeComment	-	PgmStudio.CodeCheck	the checker project takes over tools/code-check.cs whole
@@ -24,3 +24,22 @@ ScriptComments	-	PgmStudio.CodeCheck	the checker project takes over tools/code-c
 ScriptComments.Doc(int,int,int,string[],string)	-	PgmStudio.CodeCheck	the checker project takes over tools/code-check.cs whole
 ScriptComments.Read(string,bool)	-	PgmStudio.CodeCheck	the checker project takes over tools/code-check.cs whole
 ScriptComments.Scan(string,bool)	-	PgmStudio.CodeCheck	the checker project takes over tools/code-check.cs whole
+src/PgmStudio.Build/Composition/	PgmStudio.Pgm	PgmStudio.Build	the composer is a rule set of Build that lays boxes and pieces, and Pgm keeps the XML and its edits
+src/PgmStudio.Build/Composition/Boxes/	PgmStudio.Pgm	PgmStudio.Build	the composer is a rule set of Build that lays boxes and pieces, and Pgm keeps the XML and its edits
+src/PgmStudio.Build/Composition/Boards/	PgmStudio.Pgm	PgmStudio.Build	the board rules and refinement are the composer's own rule sets, read while it composes
+src/PgmStudio.Build/Composition/Derive/	PgmStudio.Pgm	PgmStudio.Build	the board derivations the scorer and the sketch checks read go with them, and they become measures in the formats step
+src/PgmStudio.Build/Composition/Evaluate/	PgmStudio.Pgm	PgmStudio.Build	the board scorer goes with the composer it scores, and its terms become criteria in the formats step
+src/PgmStudio.Build/Composition/Evaluate/Terms/	PgmStudio.Pgm	PgmStudio.Build	the board scorer goes with the composer it scores, and its terms become criteria in the formats step
+src/PgmStudio.Build/Composition/Shapes/	PgmStudio.Pgm	PgmStudio.Build	the shape families the composer lays are its rule sets, so they live with it in Build
+src/PgmStudio.Build/Reading/	PgmStudio.Pgm	PgmStudio.Build	the sketch reader, its checks and the doors read off the built sketch turn a sketch into Build pieces
+src/PgmStudio.Build/Render/	PgmStudio.Pgm	PgmStudio.Build	the layout picture draws a Build sketch, and it goes to the Render project when that is cut
+src/PgmStudio.Intent/Match/	PgmStudio.Pgm	PgmStudio.Intent	the intent is its own project below Criteria and Build, so both read one intent with no converter
+src/PgmStudio.Intent/Objectives/	PgmStudio.Pgm	PgmStudio.Intent	the approach wall and its chests are what the intent states round a seam, read by Pgm, Build and the migration
+src/PgmStudio.Intent/Regions/	PgmStudio.Pgm	PgmStudio.Intent	the intent is its own project below Criteria and Build, so both read one intent with no converter
+src/PgmStudio.Intent/Symmetry/	PgmStudio.Pgm	PgmStudio.Intent	the intent is its own project below Criteria and Build, so both read one intent with no converter
+src/PgmStudio.Vocabulary/Words/TeamPalette.cs	PgmStudio.Pgm	PgmStudio.Vocabulary	the team colour order is one word list that the intent and the client both read
+src/PgmStudio.Vocabulary/Words/PieceDefaults.cs	PgmStudio.Pgm	PgmStudio.Vocabulary	the default dyes and monument name are one word list the intent, Build and the client spell alike
+src/PgmStudio.Vocabulary/Words/PieceDefaults.cs	PgmStudio.Client	PgmStudio.Vocabulary	the default dyes and monument name are one word list the intent, Build and the client spell alike
+CriteriaCatalogue.Judge(VoxelWorld,WorldProvenance,MapIntent,IReadOnlyDictionary<(intX,intZ),int>,IReadOnlyList<StrokeRoute>,WalkGround,SymmetryFrame?)	PgmStudio.Export	PgmStudio.Criteria	the catalogue judges a built map by every criterion it holds, so the judging lives with the criteria and takes the record, not the export's built world
+Extent.Faces(ColumnRect,int,Func<int,int,bool>)	PgmStudio.Analysis	PgmStudio.Measures	a wool room's faces on the void are an extent kind over a typed rectangle and side, and their limits are the wool room criteria's
+src/PgmStudio.Intent/PgmStudio.Intent.csproj	PgmStudio.Pgm	PgmStudio.Intent	the intent takes its references with it from Pgm, Domain among them until Domain is emptied

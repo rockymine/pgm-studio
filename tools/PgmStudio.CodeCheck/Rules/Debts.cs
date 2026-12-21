@@ -99,8 +99,8 @@ public static class Debts
                || run.Failures.Count > 0;
     }
 
-    /// <summary>Every debt list whose total a change raised, and every list new beside a rule that stood before.</summary>
-    public static IReadOnlyList<Hit> Growth(string before, string after)
+    /// <summary>Every debt total a change raised, each reference pair raised outside carried files, and new lists of standing rules.</summary>
+    public static IReadOnlyList<Hit> Growth(string before, string after, IReadOnlySet<string> carried)
     {
         if (!Directory.Exists(Path.Combine(before, Folder))) return [];
         var vocabulary = Path.Combine(before, "src/PgmStudio.Vocabulary");
@@ -118,6 +118,7 @@ public static class Debts
             {
                 var was = Read(before, rule).Values.Sum();
                 if (now > was) hits.Add(new Hit(CodeShape.DebtGrows, file, 1, id, $"owes {now}, owed {was} before the change"));
+                if (id == CodeShape.HomeReference.Id) hits.AddRange(PairGrowth(Read(before, rule), Read(after, rule), carried, file));
             }
             else if (rulesBefore.Contains($"\"{id}\"", StringComparison.Ordinal))
                 hits.Add(new Hit(CodeShape.DebtGrows, file, 1, id, $"owes {now}, and the rule stood before the change with no debts"));
@@ -129,6 +130,21 @@ public static class Debts
                 hits.Add(new Hit(CodeShape.DebtGrows, manifest, 1, rule, $"owes {now}, owed {kernelBefore.GetValueOrDefault(rule)} before the change"));
         return hits;
     }
+
+    private static IEnumerable<Hit> PairGrowth(Dictionary<string, int> was, Dictionary<string, int> now, IReadOnlySet<string> carried, string file)
+    {
+        var before = Pairs(was, _ => true);
+        foreach (var (pair, owed) in Pairs(now, path => !carried.Contains(path)).OrderBy(pair => pair.Key, StringComparer.Ordinal))
+            if (owed > before.GetValueOrDefault(pair))
+                yield return new Hit(CodeShape.DebtGrows, file, 1, pair,
+                    $"owes {owed} outside the files a new line in {Moves.DecisionsPath} names, owed {before.GetValueOrDefault(pair)} before the change");
+    }
+
+    private static Dictionary<string, int> Pairs(Dictionary<string, int> debts, Func<string, bool> counted) =>
+        debts.Select(debt => (Path: debt.Key.Split('\t')[0], Home: debt.Key.Split('\t')[^1], Count: debt.Value))
+            .Where(debt => counted(debt.Path))
+            .GroupBy(debt => $"{debt.Path.Split('/')[1]} -> {debt.Home}")
+            .ToDictionary(group => group.Key, group => group.Sum(debt => debt.Count), StringComparer.Ordinal);
 
     private static Dictionary<string, int> KernelDebts(string path) =>
         !File.Exists(path) ? [] : File.ReadAllLines(path).Where(line => line.Length > 0 && !line.StartsWith('#'))

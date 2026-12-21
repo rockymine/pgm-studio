@@ -62,24 +62,24 @@ public sealed class MapExportComposerTests
     [Test]
     public async Task BuildAndCompose_decorates_the_document_between_projection_and_judgement()
     {
-        var intent = new PgmStudio.Pgm.Authoring.MapIntent
+        var intent = new PgmStudio.Intent.MapIntent
         {
             Teams =
             [
-                new PgmStudio.Pgm.Authoring.TeamDef { Id = "red-team", Name = "Red", Color = "dark red" },
-                new PgmStudio.Pgm.Authoring.TeamDef { Id = "blue-team", Name = "Blue", Color = "blue" },
+                new PgmStudio.Intent.TeamDef { Id = "red-team", Name = "Red", Color = "dark red" },
+                new PgmStudio.Intent.TeamDef { Id = "blue-team", Name = "Blue", Color = "blue" },
             ],
             Spawns =
             [
-                new PgmStudio.Pgm.Authoring.SpawnIntent { Team = "red-team", Point = new PgmStudio.Pgm.Authoring.Pt(10, 0, 10) },
-                new PgmStudio.Pgm.Authoring.SpawnIntent { Team = "blue-team", Point = new PgmStudio.Pgm.Authoring.Pt(30, 0, 30) },
+                new PgmStudio.Intent.SpawnIntent { Team = "red-team", Point = new PgmStudio.Intent.Pt(10, 0, 10) },
+                new PgmStudio.Intent.SpawnIntent { Team = "blue-team", Point = new PgmStudio.Intent.Pt(30, 0, 30) },
             ],
             Destroyables =
             [
-                new PgmStudio.Pgm.Authoring.DestroyableIntent
+                new PgmStudio.Intent.DestroyableIntent
                 {
                     Owner = "red-team", Name = "Farmon", Style = "pillar-1", Materials = "obsidian",
-                    Anchor = new PgmStudio.Pgm.Authoring.Pt(20, 0, 20), Float = 4,
+                    Anchor = new PgmStudio.Intent.Pt(20, 0, 20), Float = 4,
                 },
             ],
         };
@@ -100,16 +100,16 @@ public sealed class MapExportComposerTests
     [Test]
     public async Task BuildAndCompose_refuses_a_goal_over_the_void_with_the_export_gate_finding()
     {
-        var intent = new PgmStudio.Pgm.Authoring.MapIntent
+        var intent = new PgmStudio.Intent.MapIntent
         {
-            Teams = [new PgmStudio.Pgm.Authoring.TeamDef { Id = "red-team", Name = "Red", Color = "dark red" }],
-            Spawns = [new PgmStudio.Pgm.Authoring.SpawnIntent { Team = "red-team", Point = new PgmStudio.Pgm.Authoring.Pt(10, 0, 10) }],
+            Teams = [new PgmStudio.Intent.TeamDef { Id = "red-team", Name = "Red", Color = "dark red" }],
+            Spawns = [new PgmStudio.Intent.SpawnIntent { Team = "red-team", Point = new PgmStudio.Intent.Pt(10, 0, 10) }],
             Destroyables =
             [
-                new PgmStudio.Pgm.Authoring.DestroyableIntent
+                new PgmStudio.Intent.DestroyableIntent
                 {
                     Owner = "red-team", Name = "Farmon", Style = "pillar-1", Materials = "obsidian",
-                    Anchor = new PgmStudio.Pgm.Authoring.Pt(500, 0, 500), Float = 4,
+                    Anchor = new PgmStudio.Intent.Pt(500, 0, 500), Float = 4,
                 },
             ],
         };
@@ -127,14 +127,14 @@ public sealed class MapExportComposerTests
         // position the orbit maps it onto, so each lands inside the other's image. The plan reads two
         // placements at two coordinates and has nothing to object to; the boxes are what disagree, and they
         // exist only once the stampers have run.
-        var shared = new PgmStudio.Pgm.Authoring.Pt(20, 0, 20);   // mid-island, so nothing else refuses first
-        var intent = new PgmStudio.Pgm.Authoring.MapIntent
+        var shared = new PgmStudio.Intent.Pt(20, 0, 20);   // mid-island, so nothing else refuses first
+        var intent = new PgmStudio.Intent.MapIntent
         {
-            Teams = [new PgmStudio.Pgm.Authoring.TeamDef { Id = "red-team", Name = "Red", Color = "dark red" }],
-            Spawns = [new PgmStudio.Pgm.Authoring.SpawnIntent { Team = "red-team", Point = new PgmStudio.Pgm.Authoring.Pt(10, 0, 10) }],
+            Teams = [new PgmStudio.Intent.TeamDef { Id = "red-team", Name = "Red", Color = "dark red" }],
+            Spawns = [new PgmStudio.Intent.SpawnIntent { Team = "red-team", Point = new PgmStudio.Intent.Pt(10, 0, 10) }],
             Destroyables =
             [
-                new PgmStudio.Pgm.Authoring.DestroyableIntent
+                new PgmStudio.Intent.DestroyableIntent
                 {
                     Owner = "red-team", Name = "Cairn", Style = "cube-3", Materials = "end stone",
                     Anchor = shared, Float = 2,
@@ -144,7 +144,7 @@ public sealed class MapExportComposerTests
             // of no size stamps nothing, so it has to be said here or the gate has one box to compare.
             Cores =
             [
-                new PgmStudio.Pgm.Authoring.CoreIntent
+                new PgmStudio.Intent.CoreIntent
                 {
                     Owner = "red-team", Name = "Heart", Anchor = shared, Float = 2,
                     Lava = 3, LavaHeight = 3,
@@ -168,23 +168,23 @@ public sealed class MapExportComposerTests
     public async Task Two_goals_that_stand_apart_are_not_refused_for_sharing_ground()
     {
         // The other half, so the gate is not passing by refusing everything: the same two goals, moved apart.
-        var intent = new PgmStudio.Pgm.Authoring.MapIntent
+        var intent = new PgmStudio.Intent.MapIntent
         {
-            Teams = [new PgmStudio.Pgm.Authoring.TeamDef { Id = "red-team", Name = "Red", Color = "dark red" }],
-            Spawns = [new PgmStudio.Pgm.Authoring.SpawnIntent { Team = "red-team", Point = new PgmStudio.Pgm.Authoring.Pt(10, 0, 10) }],
+            Teams = [new PgmStudio.Intent.TeamDef { Id = "red-team", Name = "Red", Color = "dark red" }],
+            Spawns = [new PgmStudio.Intent.SpawnIntent { Team = "red-team", Point = new PgmStudio.Intent.Pt(10, 0, 10) }],
             Destroyables =
             [
-                new PgmStudio.Pgm.Authoring.DestroyableIntent
+                new PgmStudio.Intent.DestroyableIntent
                 {
                     Owner = "red-team", Name = "Cairn", Style = "cube-3", Materials = "end stone",
-                    Anchor = new PgmStudio.Pgm.Authoring.Pt(10, 0, 10), Float = 2,
+                    Anchor = new PgmStudio.Intent.Pt(10, 0, 10), Float = 2,
                 },
             ],
                         Cores =
             [
-                new PgmStudio.Pgm.Authoring.CoreIntent
+                new PgmStudio.Intent.CoreIntent
                 {
-                    Owner = "red-team", Name = "Heart", Anchor = new PgmStudio.Pgm.Authoring.Pt(30, 0, 30),
+                    Owner = "red-team", Name = "Heart", Anchor = new PgmStudio.Intent.Pt(30, 0, 30),
                     Float = 2, Lava = 3, LavaHeight = 3,
                 },
             ],

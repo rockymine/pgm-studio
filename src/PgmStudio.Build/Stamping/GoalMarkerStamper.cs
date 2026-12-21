@@ -11,8 +11,6 @@ public static class GoalMarkerStamper
     /// <summary>Cube edge, in blocks.</summary>
     public const int Size = 3;
 
-    /// <summary>The part name of a sky marker.</summary>
-    public const string MarkerPart = "marker";
 
     /// <summary>The thing kind a sky marker is owned as, beside the goal it marks.</summary>
     public const string Kind = ThingKinds.Marker;
@@ -30,5 +28,5 @@ public static class GoalMarkerStamper
         goal is { } owner ? new StampId(Kind, $"{owner.Kind}:{owner.Unit}", owner.Image) : null;
 
     /// <summary>The marker, a wool cube in <paramref name="woolDamage"/> centred on its frame's origin.</summary>
-    public static Stamp Marker(int woolDamage) => new([StampPart.Of(MarkerPart, Box(0, 0, 0).Blocks(), Blocks.Wool, woolDamage)]);
+    public static Stamp Marker(int woolDamage) => new([StampPart.Of(StampParts.Marker, Box(0, 0, 0).Blocks(), Blocks.Wool, woolDamage)]);
 }

@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Tests;
 using PgmStudio.World;
 
@@ -35,5 +36,22 @@ public sealed class ExtentTests
         await Assert.That(Extent.Void(world, record, 3, 0)).IsTrue();
         await Assert.That(Extent.Void(world, record, 2, 0)).IsFalse();
         await Assert.That(Extent.Void(world, record, 2, 0, floor: 10)).IsTrue();
+    }
+
+    // Land spans x 0..40, z 0..40.
+    private static bool OffLand(int x, int z) => x is < 0 or > 40 || z is < 0 or > 40;
+
+    [Test]
+    public async Task A_room_two_blocks_from_two_edges_has_those_two_faces_on_the_void()
+    {
+        var faces = Extent.Faces(new ColumnRect(36, 36, 39, 39), 3, OffLand);
+        await Assert.That(faces.Where(face => face.Share >= 0.5).Select(face => face.Side)).IsEquivalentTo([Side.East, Side.South]);
+        await Assert.That(faces.Select(face => face.Side)).IsEquivalentTo([Side.North, Side.East, Side.South, Side.West]);
+    }
+
+    [Test]
+    public async Task A_room_in_the_middle_of_the_land_has_no_face_meeting_the_void()
+    {
+        await Assert.That(Extent.Faces(new ColumnRect(18, 18, 23, 23), 3, OffLand).All(face => face.Share == 0)).IsTrue();
     }
 }

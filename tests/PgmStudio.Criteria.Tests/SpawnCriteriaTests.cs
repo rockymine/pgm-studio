@@ -1,6 +1,6 @@
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Movement;
-using PgmStudio.Pgm.Authoring;
+using PgmStudio.Intent;
 using PgmStudio.Tests;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;

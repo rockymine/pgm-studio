@@ -6,8 +6,8 @@ using PgmStudio.Vocabulary;
 namespace PgmStudio.Migrations.Migrations.M0110;
 
 using PgmStudio.Pgm;
-using PgmStudio.Pgm.Boards;
-using PgmStudio.Pgm.Derive;
+using PgmStudio.Build.Composition.Boards;
+using PgmStudio.Build.Composition.Derive;
 
 internal sealed class BoardModel
 {
@@ -121,9 +121,9 @@ internal sealed class BoardMeta
 
     [JsonPropertyName("notes")] public string? Notes { get; set; }
 
-    [JsonPropertyName("authors")] public List<PgmStudio.Pgm.Authoring.AuthorIntent>? Authors { get; set; }
+    [JsonPropertyName("authors")] public List<PgmStudio.Intent.AuthorIntent>? Authors { get; set; }
 
-    [JsonPropertyName("contributors")] public List<PgmStudio.Pgm.Authoring.AuthorIntent>? Contributors { get; set; }
+    [JsonPropertyName("contributors")] public List<PgmStudio.Intent.AuthorIntent>? Contributors { get; set; }
 }
 
 internal sealed class BoardReference

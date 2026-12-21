@@ -1,6 +1,6 @@
-using PgmStudio.Pgm.Derive;
-using PgmStudio.Pgm.Evaluate;
-using PgmStudio.Pgm.Sketch;
+using PgmStudio.Build.Composition.Derive;
+using PgmStudio.Build.Composition.Evaluate;
+using PgmStudio.Build.Reading;
 using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Pgm.Tests.Sketch;
@@ -12,7 +12,7 @@ namespace PgmStudio.Pgm.Tests.Sketch;
 /// </summary>
 public sealed class SketchMeasuresTests
 {
-    private static (string Layout, PgmStudio.Pgm.Authoring.MapIntent Intent) Sketch(string name) =>
+    private static (string Layout, PgmStudio.Intent.MapIntent Intent) Sketch(string name) =>
         (BoardTestSupport.ReadFixture($"{name}.layout.json"), BoardTestSupport.LoadIntent($"{name}.intent.json"));
 
     [Test]

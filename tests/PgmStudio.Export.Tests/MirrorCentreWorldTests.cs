@@ -1,6 +1,7 @@
 using PgmStudio.Export;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Geom;
+using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 
 using PgmStudio.Tests;

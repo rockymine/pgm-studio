@@ -2,7 +2,7 @@ using PgmStudio.Build.Stamping;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Movement;
-using PgmStudio.Pgm.Authoring;
+using PgmStudio.Intent;
 using PgmStudio.Tests;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
@@ -37,10 +37,10 @@ public sealed class GoalSightCriteriaTests
         {
             var walls = Enumerable.Range(6, 9).SelectMany(x => Enumerable.Range(6, 9).Select(z => (x, z))).Where(Wall).ToList();
             var roof = Enumerable.Range(7, 7).SelectMany(x => Enumerable.Range(7, 7).Select(z => (x, z))).ToList();
-            record.Claim(walls, RecordFixtures.Courses(walls, 10, 18), House, HouseRecipe.HousePart);
-            record.Claim(roof, RecordFixtures.Courses(roof, 18, 18), House, HouseRecipe.HousePart);
+            record.Claim(walls, RecordFixtures.Courses(walls, 10, 18), House, StampParts.House);
+            record.Claim(roof, RecordFixtures.Courses(roof, 18, 18), House, StampParts.House);
         }
-        record.Claim([(10, 10)], RecordFixtures.Courses([(10, 10)], 14, 16), Monument, ObjectiveStamper.BodyPart);
+        record.Claim([(10, 10)], RecordFixtures.Courses([(10, 10)], 14, 16), Monument, StampParts.Body);
         var ground = new WalkGround(places, new HashSet<WalkPlace>(), PgmStudio.Geom.ColumnRect.FromSize(0, 0, Side + 1, Side + 1), Clear: clear);
         var intent = new MapIntent { Destroyables = [new DestroyableIntent { Owner = "red", Stamp = Monument }] };
         return [.. GoalSightCriteria.Judge(new VoxelWorld(), record, intent, ground).Select(fault => fault.Criterion)];

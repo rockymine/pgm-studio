@@ -1,4 +1,4 @@
-#:project ../../src/PgmStudio.Pgm/PgmStudio.Pgm.csproj
+#:project ../../src/PgmStudio.Build/PgmStudio.Build.csproj
 // Figure check for the shape model's ASCII catalogs: every labelled grid drawn in the shape-model section of
 // docs/generator/model.md is parsed back out of the doc and pushed through the real classifier for its kind.
 // A compound figure must read as its CompoundForm (ClassifyCompound), a family figure as its CompoundForm
@@ -18,7 +18,7 @@
 // Run: dotnet run tools/deriver/figure-check.cs
 // Exits non-zero naming every figure that does not classify as drawn.
 using PgmStudio.Geom;
-using PgmStudio.Pgm.Shapes;
+using PgmStudio.Build.Composition.Shapes;
 using PgmStudio.Vocabulary;
 
 var docPath = Path.Combine(AppContext.BaseDirectory, "../../../../../docs/generator/model.md");

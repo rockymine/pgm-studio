@@ -1,5 +1,6 @@
 using PgmStudio.Domain;
 using PgmStudio.Export;
+using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.World;
 

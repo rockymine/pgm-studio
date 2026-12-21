@@ -1,6 +1,6 @@
 using PgmStudio.Geom;
-using PgmStudio.Pgm.Compose;
-using PgmStudio.Pgm.Shapes;
+using PgmStudio.Build.Composition;
+using PgmStudio.Build.Composition.Shapes;
 
 namespace PgmStudio.Pgm.Tests.Shapes;
 
@@ -57,7 +57,7 @@ public sealed class ShapeMirrorTests
         // that edge, so an overhanging dock can hang the compound either way
         const int laneWidth = 3;
         var (along, depth) = WoolBoxEmitter.MouthBox(family, laneWidth);
-        var box = new PgmStudio.Pgm.Compose.Box("probe", BoxKind.Wool, ColumnRect.FromSize(0, 0, along + 2, depth + 2), 0);
+        var box = new PgmStudio.Build.Composition.Box("probe", BoxKind.Wool, ColumnRect.FromSize(0, 0, along + 2, depth + 2), 0);
         var plain = BoxFiller.EntryOn(box, Side.North, laneWidth, family);
         var flipped = BoxFiller.EntryOn(box, Side.North, laneWidth, family, flip: true);
         await Assert.That(plain).IsNotNull();

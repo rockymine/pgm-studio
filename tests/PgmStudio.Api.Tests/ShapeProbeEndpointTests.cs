@@ -1,8 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using PgmStudio.Contracts;
-using PgmStudio.Pgm.Compose;
-using PgmStudio.Pgm.Shapes;
+using PgmStudio.Build.Composition;
+using PgmStudio.Build.Composition.Shapes;
 
 namespace PgmStudio.Api.Tests;
 

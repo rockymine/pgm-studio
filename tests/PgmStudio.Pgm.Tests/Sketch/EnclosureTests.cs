@@ -1,6 +1,6 @@
 using PgmStudio.Build;
 using PgmStudio.Geom;
-using PgmStudio.Pgm.Sketch;
+using PgmStudio.Build.Reading;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 using PgmStudio.Build.Sketch;
@@ -564,7 +564,7 @@ public sealed class EnclosureTests
 
         var none = Drawn(Flighted(4).Replace("\"rise\": 4", "\"rise\": 4, \"cheeks\": \"none\""));
         await Assert.That(none.Entries.Single().Cheeks.Count).IsEqualTo(0);
-        await Assert.That(none.Laid).DoesNotContain(Enclosure.CheeksPart);
+        await Assert.That(none.Laid).DoesNotContain(StampParts.Cheeks);
     }
 
     [Test]

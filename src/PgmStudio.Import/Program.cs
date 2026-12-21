@@ -9,7 +9,7 @@ using PgmStudio.Data.Schema;
 using PgmStudio.Import;
 using PgmStudio.Migrations;
 using PgmStudio.Pgm;
-using PgmStudio.Pgm.Compose;
+using PgmStudio.Build.Composition;
 using PgmStudio.Vocabulary;
 
 // Numbers are dot-separated whatever the host's regional settings say — the same pin the API and the client

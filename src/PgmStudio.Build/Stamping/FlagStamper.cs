@@ -4,6 +4,7 @@ using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Domain;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Stamping;
 
@@ -15,12 +16,10 @@ namespace PgmStudio.Build.Stamping;
 /// </summary>
 public static class FlagStamper
 {
-    /// <summary>The part name of a flag's banner.</summary>
-    public const string BannerPart = "banner";
 
     /// <summary>A standing banner of <paramref name="color"/> turned to <paramref name="yaw"/>, south where none is stated.</summary>
     public static Stamp Banner(string color, double? yaw) =>
-        new([new StampPart(BannerPart, [new LaidBlock(0, 0, 0, Blocks.StandingBanner, Rotation(yaw))], [Banner(0, 0, 0, color)])]);
+        new([new StampPart(StampParts.Banner, [new LaidBlock(0, 0, 0, Blocks.StandingBanner, Rotation(yaw))], [Banner(0, 0, 0, color)])]);
 
     /// <summary>A standing banner's data value for a yaw: sixteenths of a turn from south, clockwise.</summary>
     public static int Rotation(double? yaw) => (int)Math.Round(((yaw ?? 0) % 360 + 360) % 360 / 22.5) % 16;

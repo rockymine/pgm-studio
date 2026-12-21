@@ -16,6 +16,7 @@
   <ItemGroup>
     <!-- M0110 compiles every stored plan into the sketch it builds, which is the board compiler's work. -->
     <ProjectReference Include="..\PgmStudio.Pgm\PgmStudio.Pgm.csproj" />
+    <ProjectReference Include="..\PgmStudio.Build\PgmStudio.Build.csproj" />
   </ItemGroup>
 
 </Project>
