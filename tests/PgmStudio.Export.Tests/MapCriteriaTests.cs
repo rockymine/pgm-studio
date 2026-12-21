@@ -14,7 +14,7 @@ public sealed class MapCriteriaTests
         "PgmStudio.Build/Composition/Evaluate/Terms/SpawnTerms.cs",
     ];
 
-    private static readonly string[] Pinned = ["PgmStudio.Build/Reading/SketchBoardCheck.cs", "PgmStudio.Analysis/Playability/GoalSight.cs"];
+    private static readonly string[] Pinned = ["PgmStudio.Build/Reading/SketchBoardCheck.cs"];
 
     [Test]
     public async Task The_criteria_are_asked_at_the_walk_station()

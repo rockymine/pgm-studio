@@ -811,3 +811,5 @@ ApproachWalls	PgmStudio.Pgm	PgmStudio.Intent	the approach wall and its chests ar
 PieceDefaults.MonumentName(string,int)	PgmStudio.Client	PgmStudio.Vocabulary	the approach wall and its chests are what the intent states round a seam, read by Pgm, Build and the migration
 PieceDefaults.MonumentName(string,int)	PgmStudio.Pgm	PgmStudio.Vocabulary	the approach wall and its chests are what the intent states round a seam, read by Pgm, Build and the migration
 PieceDefaults	PgmStudio.Pgm	PgmStudio.Vocabulary	the default dyes and monument name are one word list the intent, Build and the client spell alike
+CriteriaCatalogue.Judge(VoxelWorld,WorldProvenance,MapIntent,IReadOnlyDictionary<(intX,intZ),int>,IReadOnlyList<StrokeRoute>,WalkGround,SymmetryFrame?)	PgmStudio.Export	PgmStudio.Criteria	the catalogue judges a built map by every criterion it holds, so the judging lives with the criteria and takes the record, not the export's built world
+Extent.Faces(ColumnRect,int,Func<int,int,bool>)	PgmStudio.Analysis	PgmStudio.Measures	a wool room's faces on the void are an extent kind over a typed rectangle and side, and their limits are the wool room criteria's

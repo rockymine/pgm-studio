@@ -10,6 +10,8 @@ using PgmStudio.Pgm.Authoring;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 
+using PgmStudio.Criteria;
+
 namespace PgmStudio.Export;
 
 using Dict = Dictionary<string, object?>;
@@ -128,9 +130,9 @@ public static class WalkChecks
             var read = GoalSight.Read(room, ground, eyes.StopsSight, eyes.Stands, spawns);
             var inEnclosure = read.Seat is not null && read.Roof(ground) is { } roof
                               && eyes.EnclosureAt?.Invoke(roof.X, roof.Y, roof.Z) == true;
-            return GoalSight.Check(read, ground, eyes.CauseAt, inEnclosure: inEnclosure);
+            return GoalSightCriteria.Faults(read, ground, room.Name, [.. room.Box.Blocks()], skyAsked: !inEnclosure, eyes.CauseAt);
         });
-        return [.. rooms];
+        return [.. rooms.Select(MapCriteria.Finding)];
     }
 
     private static (double, double, double, double) Bounds(WalkGround ground) =>

@@ -15,12 +15,12 @@ public static class WoolRoomCriteria
     /// <summary>A wool room no enclosure roofs has at least two faces on the void.</summary>
     public static readonly Criterion WoolRoomInCorner = Criterion.Complaint("woolRoomInCorner",
         "A wool room no enclosure roofs has at least two faces on the void.", ThingKinds.WoolRoom, "extent void",
-        new Limit(nameof(WoolRooms.FacesOnVoidLeast), WoolRooms.FacesOnVoidLeast, "faces")) with { Rule = LayoutRules.WoolRoomOnGround };
+        new Limit(nameof(FacesOnVoidLeast), FacesOnVoidLeast, "faces"), new Limit(nameof(FacePercent), FacePercent, "percent")) with { Rule = LayoutRules.WoolRoomOnGround };
 
     /// <summary>No face of a wool room on the void has a strip players walk along before the void.</summary>
     public static readonly Criterion WoolRoomNotWalkedRound = Criterion.Complaint("woolRoomNotWalkedRound",
         "No face of a wool room on the void has a strip players walk along before the void.", ThingKinds.WoolRoom, null,
-        new Limit(nameof(WoolRooms.Reach), WoolRooms.Reach, "blocks"));
+        new Limit(nameof(Reach), Reach, "blocks"));
 
     /// <summary>Every wool room door opens onto a place one step from its sill.</summary>
     public static readonly Criterion WoolDoorMeetsGround = Criterion.Complaint("woolDoorMeetsGround",
@@ -33,6 +33,18 @@ public static class WoolRoomCriteria
     /// <summary>A redstone line lies within <see cref="MarkReach"/> columns of every wool room door, .</summary>
     public static readonly Criterion WoolDoorMarked = Criterion.Complaint("woolDoorMarked",
         "A redstone line lies within MarkReach columns of every wool room door.", ThingKinds.WoolRoom, null, new Limit(nameof(MarkReach), MarkReach, "columns"));
+
+    /// <summary>How far out from a face the void starts for the face to be on it, in blocks.</summary>
+    public const int Reach = 3;
+
+    /// <summary>The fewest faces on the void a wool room may have.</summary>
+    public const int FacesOnVoidLeast = 2;
+
+    /// <summary>The least percent of a face's columns meeting the void for the face to be on it.</summary>
+    public const int FacePercent = 50;
+
+    /// <summary>Whether a face whose columns meet the void at this share is on the void.</summary>
+    public static bool OnTheVoid(double share) => share * 100 >= FacePercent;
 
     /// <summary>The most columns between a door and its entrance redstone line.</summary>
     public const int MarkReach = 2;
@@ -61,13 +73,13 @@ public static class WoolRoomCriteria
             if (blocks.Keys.Any(cell => record.StackAt(cell.X, cell.Z)
                     .Any(claim => claim.Owner?.Kind == ThingKinds.Enclosure && claim.Courses is { IsEmpty: false } held && held.Highest > floor)))
                 continue;
-            var faces = WoolRooms.Faces(bounds.MinX, bounds.MinZ, bounds.LastX, bounds.LastZ, (x, z) => Extent.Void(world, record, x, z, voidFrom));
-            if (faces.Count(face => face.OnVoid) < WoolRooms.FacesOnVoidLeast)
+            var faces = Extent.Faces(bounds, Reach, (x, z) => Extent.Void(world, record, x, z, voidFrom));
+            if (faces.Count(face => OnTheVoid(face.Share)) < FacesOnVoidLeast)
                 faults.Add(WoolRoomInCorner.Fails(room.ToString(),
-                    [.. faces.Where(face => !face.OnVoid).SelectMany(face => Columns.Of(bounds.Strip(Enum.Parse<Side>(face.Side, ignoreCase: true), -1)))
+                    [.. faces.Where(face => !OnTheVoid(face.Share)).SelectMany(face => Columns.Of(bounds.Strip(face.Side, -1)))
                              .Select(cell => (cell.X, floor, cell.Z))]));
-            var round = faces.Where(face => face.OnVoid)
-                .SelectMany(face => Columns.Of(bounds.Strip(Enum.Parse<Side>(face.Side, ignoreCase: true), WoolRooms.Reach)))
+            var round = faces.Where(face => OnTheVoid(face.Share))
+                .SelectMany(face => Columns.Of(bounds.Strip(face.Side, Reach)))
                 .SelectMany(cell => standing[cell]).Distinct()
                 .Select(place => (place.X, place.Y - 1, place.Z)).ToList();
             if (round.Count > 0) faults.Add(WoolRoomNotWalkedRound.Fails(room.ToString(), round));

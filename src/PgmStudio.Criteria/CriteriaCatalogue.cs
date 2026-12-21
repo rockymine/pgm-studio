@@ -1,4 +1,12 @@
+using PgmStudio.Analysis.Playability;
+using PgmStudio.Build.Dressing;
+using PgmStudio.Geom;
+using PgmStudio.Geom.Algorithms;
+using PgmStudio.Intent;
 using PgmStudio.Measures;
+using PgmStudio.Minecraft.Anvil;
+using PgmStudio.Minecraft.Movement;
+using PgmStudio.World;
 
 namespace PgmStudio.Criteria;
 
@@ -13,6 +21,45 @@ public static class CriteriaCatalogue
         .. SpawnCriteria.All, .. WallCriteria.All, .. NeckCriteria.All, .. GroundCriteria.All, .. PlacementCriteria.All,
         .. StatementCriteria.All, .. BuildZoneCriteria.All, .. SpacingCriteria.All, .. AlignmentCriteria.All, .. GoalSightCriteria.All,
     ];
+
+    /// <summary>Every judgement of the catalogue on one built map, with the middle front read.</summary>
+    /// <param name="surface">The course each column's ground tops at.</param>
+    /// <param name="routes">The routes the strokes were laid along.</param>
+    /// <param name="onFoot">The ground walked.</param>
+    /// <param name="laidTo">The symmetry the world was built to, or null.</param>
+    public static (IReadOnlyList<Judgement> Judgements, ZoneFront.Reading? Front) Judge(VoxelWorld world, WorldProvenance record, MapIntent intent,
+        IReadOnlyDictionary<(int X, int Z), int> surface, IReadOnlyList<StrokeRoute> routes, WalkGround onFoot, SymmetryFrame? laidTo)
+    {
+        var statements = ZoneStatements.Of(intent);
+        var reached = OnFoot.Reached(statements.Spawns ?? [], onFoot);
+        var walked = reached.Where(place => place.Value == 0).Select(place => place.Key).ToHashSet();
+        var places = reached.Keys.ToHashSet();
+        var (zones, front) = BuildZoneCriteria.Judge(world, record, statements, onFoot);
+        return (
+        [
+            .. RecordCriteria.Judge(record),
+            .. BlockCriteria.Judge(world, record),
+            .. PieceCriteria.Judge(world, record),
+            .. HouseCriteria.Judge(world, record, onFoot, places),
+            .. ObserverCriteria.Judge(record),
+            .. EnclosureCriteria.Judge(record),
+            .. ChestCriteria.Judge(world),
+            .. SymmetryCriteria.Judge(world, record, laidTo),
+            .. PathCriteria.Judge(record, routes),
+            .. WoolRoomCriteria.Judge(world, record, statements.Floor, places, onFoot),
+            .. SpawnCriteria.Judge(record, intent, onFoot),
+            .. WallCriteria.Judge(record, onFoot),
+            .. NeckCriteria.Judge(world, record, intent, statements.Zone, onFoot),
+            .. GroundCriteria.Judge(surface, record),
+            .. PlacementCriteria.Judge(record),
+            .. PieceCriteria.Unreached(record, onFoot, walked),
+            .. zones,
+            .. StatementCriteria.Judge(intent),
+            .. SpacingCriteria.Judge(world, record, intent, onFoot, routes),
+            .. AlignmentCriteria.Judge(record, intent),
+            .. GoalSightCriteria.Judge(world, record, intent, onFoot),
+        ], front);
+    }
 
     /// <summary>The measure kind or named relation a criterion reads, or null where the catalogue holds no such name.</summary>
     public static string? Measure(Criterion criterion) =>

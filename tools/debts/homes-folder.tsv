@@ -20,7 +20,6 @@ src/PgmStudio.Analysis/Playability/KitReach.cs	-	1
 src/PgmStudio.Analysis/Playability/NavPoints.cs	-	1
 src/PgmStudio.Analysis/Playability/ResourceSources.cs	-	1
 src/PgmStudio.Analysis/Playability/Traversability.cs	-	1
-src/PgmStudio.Analysis/Playability/WoolRooms.cs	-	1
 src/PgmStudio.Analysis/Playability/WoolSources.cs	-	1
 src/PgmStudio.Analysis/Playability/WorldWalk.cs	-	1
 src/PgmStudio.Analysis/Region/Geometry2dOps.cs	-	1

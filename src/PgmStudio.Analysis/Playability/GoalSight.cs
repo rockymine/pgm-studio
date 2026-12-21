@@ -150,83 +150,6 @@ public static class GoalSight
     private static bool Nearer(WalkCost cost, WalkCost best, WalkAim aim) =>
         aim == WalkAim.Reach && cost.Blocks != best.Blocks ? cost.Blocks < best.Blocks : cost.Distance < best.Distance;
 
-    /// <summary>The longest walk from a goal to open sky before the goal reads as buried, in blocks.</summary>
-    public const int SkyWalkMost = 20;
-
-    /// <summary>The least share of the ground around a goal that sees it before the goal reads as hidden.</summary>
-    public const double SeenFromLeast = 0.15;
-
-    /// <summary>The latest share of an attacking walk by which the goal is first seen ahead.</summary>
-    public const double SeenAheadBy = 0.6;
-
-    /// <summary>The least rise over the ground round a goal at which a small platform makes the goal raised.</summary>
-    public const int RaisedFrom = 8;
-
-    /// <summary>The fewest columns of ground level with a raised goal's seat that keep it from reading as raised.</summary>
-    public const int PlatformLeast = 40;
-
-    /// <summary>The findings of one goal's read, each a complaint naming the step whose blocks roof or hide it most.</summary>
-    /// <param name="read">The goal's read.</param>
-    /// <param name="ground">The ground walked under the sky.</param>
-    /// <param name="causeAt">The build step that laid a block.</param>
-    /// <param name="inEnclosure">Whether an enclosure laid the goal's roof.</param>
-    public static IEnumerable<Finding> Check(GoalRead read, WalkGround ground, Func<int, int, int, string?> causeAt,
-        bool inEnclosure = false)
-    {
-        var goal = read.Goal;
-        var named = $"the {goal.Kind} '{goal.Name}' at ({goal.Box.MinX}, {goal.Box.MinY}, {goal.Box.MinZ})";
-        if (read.Seat is null) yield break;
-
-        if (!inEnclosure && (read.SkyWalk is not { } sky || sky > SkyWalkMost))
-        {
-            var roof = read.Roof(ground);
-            var by = roof is { } at ? Cause(causeAt, [at]) : "";
-            yield return new Finding(ObjectiveRules.GoalBuried,
-                (read.SkyWalk is { } walked
-                    ? $"{named} is {walked} blocks of walking distance from open sky"
-                    : $"{named} has no open sky within walking distance")
-                + (roof is { } over ? $", roofed at ({over.X}, {over.Y}, {over.Z}){by}" : ""),
-                Severity.Complaint, Subjects: [goal.Name],
-                Measured: read.SkyWalk is { } measured ? new Measurement(measured, High: SkyWalkMost) : null);
-        }
-
-        if (read.Around > 0 && read.SeenFrom < SeenFromLeast)
-            yield return new Finding(ObjectiveRules.GoalHidden,
-                $"{named} is seen from {Percent(read.SeenFrom)} of the ground within {Reach} blocks of walking distance"
-                + Cause(causeAt, read.Hiders),
-                Severity.Complaint, Subjects: [goal.Name],
-                Measured: new Measurement(Math.Round(read.SeenFrom, 3), Low: SeenFromLeast));
-
-        if (read.Rise is { } rise && read.Seat is { } stood && rise.Rise >= RaisedFrom && rise.Platform < PlatformLeast)
-            yield return new Finding(ObjectiveRules.GoalRaised,
-                $"{named} stands {rise.Rise} blocks over the ground round it, with {rise.Platform} columns of ground "
-                + $"within {GoalWays.Margin} blocks level with where a player stands at it"
-                + Cause(causeAt, [(stood.X, stood.Y - 1, stood.Z)]),
-                Severity.Complaint, Subjects: [goal.Name],
-                Measured: new Measurement(rise.Platform, Low: PlatformLeast));
-
-        foreach (var journey in read.Journeys.Where(journey => journey.Attacks))
-        {
-            if (journey.SeenAhead is { } ahead && ahead <= SeenAheadBy) continue;
-            yield return new Finding(ObjectiveRules.GoalFoundLate,
-                $"team '{journey.Team}' starting at ({journey.From.X}, {journey.From.Y}, {journey.From.Z}), "
-                + $"{journey.Length} blocks of walking distance away, first sees {named} "
-                + (journey.SeenAhead is { } late ? $"after {Percent(late)} of the walking distance" : "nowhere on the way")
-                + Cause(causeAt, journey.Hiders),
-                Severity.Complaint, Subjects: [goal.Name, journey.Team],
-                Measured: new Measurement(Math.Round(journey.SeenAhead ?? 1, 3), High: SeenAheadBy));
-        }
-    }
-
-    private static string Percent(double share) => $"{Math.Round(share * 100)} percent";
-
-    /// <summary>The build step that laid most of <paramref name="blocks"/>, as a clause, or empty where none
-    /// is recorded.</summary>
-    private static string Cause(Func<int, int, int, string?> causeAt, IEnumerable<(int X, int Y, int Z)> blocks) =>
-        MostlyBy(causeAt, blocks) is { } most
-            ? $", mostly by blocks of {most.Step} such as ({most.Block.X}, {most.Block.Y}, {most.Block.Z})"
-            : "";
-
     /// <summary>The build step that laid most of <paramref name="blocks"/>, with one of its blocks to check in
     /// game, or null where no step is recorded for any of them.</summary>
     public static (string Step, (int X, int Y, int Z) Block)? MostlyBy(Func<int, int, int, string?> causeAt,
@@ -274,6 +197,8 @@ public static class GoalSight
                          + Hidden(causeAt, journey.Hiders);
         }
     }
+
+    private static string Percent(double share) => $"{Math.Round(share * 100)} percent";
 
     private static string Along(double? share) => share is { } at ? $"at {Percent(at)}" : "never";
 

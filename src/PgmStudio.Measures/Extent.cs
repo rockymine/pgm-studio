@@ -30,6 +30,18 @@ public static class Extent
         world.GetBlock(x, floor, z).Id == Blocks.Air
         && !record.StackAt(x, z).Any(claim => claim.OfTheGround && claim.Courses is { IsEmpty: false } held && held.Highest >= floor);
 
+    /// <summary>Each face of a room, north, east, south, west, with the share of its columns meeting the void within reach.</summary>
+    /// <param name="isVoid">Whether a column holds nothing a player stands on.</param>
+    public static IReadOnlyList<(Side Side, double Share)> Faces(ColumnRect room, int reach, Func<int, int, bool> isVoid) =>
+    [
+        .. new[] { Side.North, Side.East, Side.South, Side.West }.Select(side =>
+        {
+            var along = Columns.Of(room.Strip(side, reach)).GroupBy(column => side.AlongX() ? column.X : column.Z).ToList();
+            var meet = along.Count(line => line.Any(column => isVoid(column.X, column.Z)));
+            return (side, Math.Round((double)meet / along.Count, 2));
+        }),
+    ];
+
     /// <summary>The columns of <paramref name="world"/> and <paramref name="zone"/> as the front reads them.</summary>
     public static ZoneFront.Grid GridOf(VoxelWorld world, WorldProvenance record, IReadOnlySet<(int X, int Z)> zone, int floor = 0)
     {
