@@ -1,6 +1,5 @@
 using PgmStudio.Measures;
 using PgmStudio.Build.Painting;
-using PgmStudio.Build.Stamping;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
@@ -43,23 +42,23 @@ public static class BlockCriteria
     public static readonly IReadOnlyList<(string Kind, string? Part)> BedrockAllowed =
     [
         (ThingKinds.Enclosure, null),
-        (ThingKinds.Wall, StructureStamper.WallPart),
-        (ThingKinds.WoolMonument, MonumentStamper.PedestalPart),
-        (ThingKinds.WoolMonument, StructureStamper.PlatePart),
-        (ThingKinds.Destroyable, StructureStamper.PlatePart),
-        (ThingKinds.Destroyable, ObjectiveStamper.CorePart),
-        (ThingKinds.Core, StructureStamper.PlatePart),
-        (ThingKinds.Observer, ObserverStandStamper.FloorPart),
-        (ThingKinds.Observer, ObserverStandStamper.HoldersPart),
+        (ThingKinds.Wall, StampParts.Wall),
+        (ThingKinds.WoolMonument, StampParts.Pedestal),
+        (ThingKinds.WoolMonument, StampParts.Plate),
+        (ThingKinds.Destroyable, StampParts.Plate),
+        (ThingKinds.Destroyable, StampParts.Core),
+        (ThingKinds.Core, StampParts.Plate),
+        (ThingKinds.Observer, StampParts.Floor),
+        (ThingKinds.Observer, StampParts.Holders),
     ];
 
     /// <summary>The kinds and parts whose bedrock may face the air: approach walls, pedestals and observer stands.</summary>
     public static readonly IReadOnlyList<(string Kind, string? Part)> BedrockShown =
     [
-        (ThingKinds.Wall, StructureStamper.WallPart),
-        (ThingKinds.WoolMonument, MonumentStamper.PedestalPart),
-        (ThingKinds.Observer, ObserverStandStamper.FloorPart),
-        (ThingKinds.Observer, ObserverStandStamper.HoldersPart),
+        (ThingKinds.Wall, StampParts.Wall),
+        (ThingKinds.WoolMonument, StampParts.Pedestal),
+        (ThingKinds.Observer, StampParts.Floor),
+        (ThingKinds.Observer, StampParts.Holders),
     ];
 
     /// <summary>Every block criterion judged over every column the record holds.</summary>

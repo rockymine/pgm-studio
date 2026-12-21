@@ -1,6 +1,6 @@
 using PgmStudio.World;
 using PgmStudio.Geom;
-using PgmStudio.Pgm.Sketch;
+using PgmStudio.Build.Reading;
 using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Pgm.Tests.Sketch;

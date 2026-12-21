@@ -103,12 +103,6 @@ public static class DestroyableAuthoring
         }).ToArray());
     }
 
-    /// <summary>The name a destroyable takes when the author has not typed one. PGM rejects a nameless
-    /// destroyable and the compiler auto-names from owner and index, so the step offers the same thing rather
-    /// than leaving a required field blank.</summary>
-    public static string DefaultName(string teamName, int index) =>
-        index == 0 ? $"{teamName} Monument" : $"{teamName} Monument {index + 1}";
-
     private static string? Identity(JsonObject entry)
     {
         var anchor = entry["anchor"] as JsonObject;

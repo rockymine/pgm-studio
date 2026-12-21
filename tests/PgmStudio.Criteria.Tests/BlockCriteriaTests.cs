@@ -47,8 +47,8 @@ public sealed class BlockCriteriaTests
         world.SetBlock(0, 0, 0, Blocks.Bedrock);
         world.SetBlock(1, 6, 0, Blocks.Bedrock);
         world.SetBlock(2, 6, 0, Blocks.Bedrock);
-        record.Claim([(1, 0)], RecordFixtures.Courses([(1, 0)], 6, 6), new StampId(ThingKinds.Spawn, "spawn-1", 0), HouseRecipe.HousePart);
-        record.Claim([(2, 0)], RecordFixtures.Courses([(2, 0)], 6, 6), new StampId(ThingKinds.Wall, "0", 0), StructureStamper.WallPart);
+        record.Claim([(1, 0)], RecordFixtures.Courses([(1, 0)], 6, 6), new StampId(ThingKinds.Spawn, "spawn-1", 0), StampParts.House);
+        record.Claim([(2, 0)], RecordFixtures.Courses([(2, 0)], 6, 6), new StampId(ThingKinds.Wall, "0", 0), StampParts.Wall);
 
         var faults = BlockCriteria.Judge(world, record).Single(judgement => judgement.Criterion == BlockCriteria.BedrockWhereAllowed).Blocks;
         await Assert.That(faults).IsEquivalentTo([(1, 6, 0)]);
@@ -76,7 +76,7 @@ public sealed class BlockCriteriaTests
         world.SetBlock(1, 6, 0, Blocks.Bedrock);
         world.SetBlock(2, 6, 0, Blocks.Bedrock);
         record.Claim([(1, 0)], RecordFixtures.Courses([(1, 0)], 6, 6), new StampId(ThingKinds.Enclosure, "hall", 0));
-        record.Claim([(2, 0)], RecordFixtures.Courses([(2, 0)], 6, 6), new StampId(ThingKinds.Wall, "0", 0), StructureStamper.WallPart);
+        record.Claim([(2, 0)], RecordFixtures.Courses([(2, 0)], 6, 6), new StampId(ThingKinds.Wall, "0", 0), StampParts.Wall);
 
         world.SetBlock(5, 9, 0, Blocks.Bedrock);
         world.SetBlock(5, 10, 0, Blocks.Stone);

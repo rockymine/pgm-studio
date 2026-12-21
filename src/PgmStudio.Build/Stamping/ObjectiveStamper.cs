@@ -2,6 +2,7 @@ using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Stamping;
 
@@ -28,17 +29,9 @@ public static class ObjectiveStamper
     public const int DefaultCoreSize = ObjectiveDefaults.CoreLava + 2 * ObjectiveDefaults.CoreShell;
     public const int DefaultCoreHeight = ObjectiveDefaults.CoreLavaHeight + 2 * ObjectiveDefaults.CoreShell;
 
-    /// <summary>The part name of a destroyable's breakable blocks.</summary>
-    public const string BodyPart = "body";
 
-    /// <summary>The part name of a destroyable's bedrock centre.</summary>
-    public const string CorePart = "core";
 
-    /// <summary>The part name of a core's casing.</summary>
-    public const string CasingPart = "casing";
 
-    /// <summary>The part name of a core's lava.</summary>
-    public const string LavaPart = "lava";
 
     /// <summary>A destroyable: its box of <paramref name="material"/> round the bedrock centre its style or <paramref name="core"/> states.</summary>
     public static Stamp Destroyable(DestroyableStyle style, int material, BlockSize? size = null, BlockSize? core = null)
@@ -48,8 +41,8 @@ public static class ObjectiveStamper
         var centre = ObjectiveFootprint.BedrockCore(style, core) is { } bedrock && bedrock.StrictlyInside(box.Size)
             ? box.Centred(bedrock) : (BlockCuboid?)null;
         return new Stamp([
-            StampPart.Of(BodyPart, box.Blocks().Where(block => centre?.Contains(block.X, block.Y, block.Z) != true), material),
-            StampPart.Of(CorePart, centre?.Blocks() ?? [], Blocks.Bedrock),
+            StampPart.Of(StampParts.Body, box.Blocks().Where(block => centre?.Contains(block.X, block.Y, block.Z) != true), material),
+            StampPart.Of(StampParts.Core, centre?.Blocks() ?? [], Blocks.Bedrock),
         ]);
     }
 
@@ -63,8 +56,8 @@ public static class ObjectiveStamper
                                         box.LastX - shell, openTop ? box.LastY : box.LastY - shell, box.LastZ - shell);
         var inside = lava.Width > 0 && lava.Height > 0 && lava.Depth > 0;
         return new Stamp([
-            StampPart.Of(CasingPart, box.Blocks().Where(block => !inside || !lava.Contains(block.X, block.Y, block.Z)), material),
-            StampPart.Of(LavaPart, inside ? lava.Blocks() : [], Blocks.StationaryLava),
+            StampPart.Of(StampParts.Casing, box.Blocks().Where(block => !inside || !lava.Contains(block.X, block.Y, block.Z)), material),
+            StampPart.Of(StampParts.Lava, inside ? lava.Blocks() : [], Blocks.StationaryLava),
         ]);
     }
 

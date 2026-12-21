@@ -1,6 +1,6 @@
 using PgmStudio.Geom.Render;
-using PgmStudio.Pgm.Compose;
-using PgmStudio.Pgm.Render;
+using PgmStudio.Build.Composition;
+using PgmStudio.Build.Render;
 
 namespace PgmStudio.Pgm.Tests.Render;
 

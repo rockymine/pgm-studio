@@ -12,8 +12,8 @@ using PgmStudio.Build.Stamping;
 using PgmStudio.Pgm;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
-using PgmStudio.Pgm.Boards;
-using PgmStudio.Pgm.Sketch;
+using PgmStudio.Build.Composition.Boards;
+using PgmStudio.Build.Reading;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Export;

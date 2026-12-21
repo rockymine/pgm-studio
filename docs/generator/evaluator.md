@@ -430,9 +430,9 @@ produced. Do not encode a shape whitelist in the evaluator — that is the enume
 
 1. ~~**Tile reading**~~ — **landed**: the sketch rasterized to the cell field.
 2. ~~**Deriver**~~ — **landed in `src/`**: `BoardDeriver` → `BoardStructure`
-   (raster layer), in `PgmStudio.Pgm/Derive/`. Known-rough: the branch/residual cutoff over-calls residual on big/wide boards — the §5.3 knob, still
+   (raster layer), in `PgmStudio.Build/Composition/Derive/`. Known-rough: the branch/residual cutoff over-calls residual on big/wide boards — the §5.3 knob, still
    the first thing to settle.
-3. ~~**Property terms**~~ — **landed**: `ILayoutTerm` implementations in `PgmStudio.Pgm/Evaluate/Terms/`,
+3. ~~**Property terms**~~ — **landed**: `ILayoutTerm` implementations in `PgmStudio.Build/Composition/Evaluate/Terms/`,
    each citing one `rules-history.md` id and returning a distance + violation record.
 4. **Evaluation set** — auto-label the seeds; add minimal-pair negatives per §7 coverage; assert the
    evaluator ranks them the way the author does. This is the test for the rules. **The open item** — and

@@ -2,9 +2,9 @@ using FastEndpoints;
 using PgmStudio.Contracts;
 using PgmStudio.Geom;
 using PgmStudio.Domain;
-using PgmStudio.Pgm.Compose;
-using PgmStudio.Pgm.Render;
-using PgmStudio.Pgm.Shapes;
+using PgmStudio.Build.Composition;
+using PgmStudio.Build.Render;
+using PgmStudio.Build.Composition.Shapes;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Api.Endpoints;

@@ -1,5 +1,5 @@
 using PgmStudio.Geom;
-using PgmStudio.Pgm.Boards;
+using PgmStudio.Build.Composition.Boards;
 using PgmStudio.Measures;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Vocabulary;

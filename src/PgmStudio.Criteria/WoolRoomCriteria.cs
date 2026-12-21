@@ -1,7 +1,6 @@
 using PgmStudio.Domain;
 using PgmStudio.Measures;
 using PgmStudio.Analysis.Playability;
-using PgmStudio.Build.Stamping;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Movement;
@@ -50,7 +49,7 @@ public static class WoolRoomCriteria
     {
         var faults = new List<Judgement>();
         var spawns = Subject.Columns(record, ThingKinds.Spawn);
-        var marked = Subject.Columns(record, ThingKinds.RedstoneLine, StructureStamper.LinePart);
+        var marked = Subject.Columns(record, ThingKinds.RedstoneLine, StampParts.Line);
         var standing = reached.ToLookup(place => (place.X, place.Z));
         var rooms = Subject.Things(record, ThingKinds.WoolRoom);
         foreach (var room in rooms)

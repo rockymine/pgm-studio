@@ -1,5 +1,5 @@
 using System.Text.Json.Nodes;
-using PgmStudio.Pgm.Boards;
+using PgmStudio.Build.Composition.Boards;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm.Tests;

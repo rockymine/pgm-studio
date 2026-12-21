@@ -6,8 +6,8 @@ using PgmStudio.Data.Compose;
 using PgmStudio.Data.Features;
 using PgmStudio.Data.Map;
 using PgmStudio.Data.Schema;
-using PgmStudio.Pgm.Compose;
-using PgmStudio.Pgm.Boards;
+using PgmStudio.Build.Composition;
+using PgmStudio.Build.Composition.Boards;
 
 using PgmStudio.Domain;
 using PgmStudio.Vocabulary;

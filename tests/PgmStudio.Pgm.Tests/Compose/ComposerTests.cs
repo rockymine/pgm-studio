@@ -1,7 +1,7 @@
 using PgmStudio.Domain;
 using PgmStudio.Geom;
-using PgmStudio.Pgm.Compose;
-using PgmStudio.Pgm.Boards;
+using PgmStudio.Build.Composition;
+using PgmStudio.Build.Composition.Boards;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm.Tests.Compose;

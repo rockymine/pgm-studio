@@ -1,7 +1,7 @@
 using FastEndpoints;
 using PgmStudio.Contracts;
-using PgmStudio.Pgm.Compose;
-using PgmStudio.Pgm.Render;
+using PgmStudio.Build.Composition;
+using PgmStudio.Build.Render;
 
 namespace PgmStudio.Api.Endpoints;
 

@@ -1,4 +1,4 @@
-using PgmStudio.Pgm.Compose;
+using PgmStudio.Build.Composition;
 
 namespace PgmStudio.Pgm.Tests.Compose;
 

@@ -32,8 +32,8 @@ public sealed class SpacingCriteriaTests
             }
         var ground = new WalkGround(places, new HashSet<WalkPlace>(), PgmStudio.Geom.ColumnRect.FromSize(0, 0, Length + 1, 5),
             Clear: places.ToDictionary(place => place, _ => 3));
-        record.Claim([(redX, 2)], RecordFixtures.Courses([(redX, 2)], 14, 16), Red, ObjectiveStamper.BodyPart);
-        record.Claim([(Length - redX, 2)], RecordFixtures.Courses([(Length - redX, 2)], 14, 16), Blue, ObjectiveStamper.BodyPart);
+        record.Claim([(redX, 2)], RecordFixtures.Courses([(redX, 2)], 14, 16), Red, StampParts.Body);
+        record.Claim([(Length - redX, 2)], RecordFixtures.Courses([(Length - redX, 2)], 14, 16), Blue, StampParts.Body);
         var intent = new MapIntent
         {
             Spawns =

@@ -118,4 +118,9 @@ public static class PlayIds
             yield return (intent.Structures!.Chests[at].Id, $"structures.chests[{at}].id");
         if (intent.Observer is not null) yield return (Observer, "observer");
     }
+
+    /// <summary>The refusal of a room id the map names no spawn or wool room by.</summary>
+    public static Findings NoSuchRoom(string id) => Findings.Of(new Finding(RequestRules.NoSuchSubject,
+        $"the map has no spawn or wool room with the id '{id}'", Field: "id", Subjects: [id]));
+
 }

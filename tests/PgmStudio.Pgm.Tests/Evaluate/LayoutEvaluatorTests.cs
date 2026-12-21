@@ -1,5 +1,5 @@
-using PgmStudio.Pgm.Compose;
-using PgmStudio.Pgm.Evaluate;
+using PgmStudio.Build.Composition;
+using PgmStudio.Build.Composition.Evaluate;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
@@ -15,7 +15,7 @@ namespace PgmStudio.Pgm.Tests.Evaluate;
 public sealed class LayoutEvaluatorTests
 {
     // A wool and no spawn: the board structural integrity refuses.
-    private static PgmStudio.Pgm.Evaluate.EvalContext ErrorBoard() => BoardTestSupport.SketchContext(
+    private static PgmStudio.Build.Composition.Evaluate.EvalContext ErrorBoard() => BoardTestSupport.SketchContext(
         new TestBoard("none").Land(0, 0, 2, 2, 9).Wool(new Rectangle(0, 0, 2, 2), new Pt(5, 9, 5)), cell: 1);
 
     [Test]

@@ -1,7 +1,7 @@
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
-using PgmStudio.Pgm.Derive;
+using PgmStudio.Build.Composition.Derive;
 using PgmStudio.Tests;
 
 namespace PgmStudio.Pgm.Tests;

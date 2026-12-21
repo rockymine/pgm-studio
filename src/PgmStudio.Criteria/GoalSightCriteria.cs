@@ -1,12 +1,10 @@
 using PgmStudio.Domain;
 using PgmStudio.Analysis.Playability;
-using PgmStudio.Build.Stamping;
 using PgmStudio.Measures;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Intent;
-using PgmStudio.Pgm.Authoring;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
@@ -53,8 +51,8 @@ public static class GoalSightCriteria
             .ToList();
         var sky = GoalSight.UnderSky(ground, HeightDifference.Spans(record, blocks: 1));
         var faults = new List<Judgement>();
-        foreach (var (stamp, team, part, kind) in (expanded.Destroyables ?? []).Select(goal => (goal.Stamp, goal.Owner, ObjectiveStamper.BodyPart, "monument"))
-                     .Concat((expanded.Cores ?? []).Select(goal => (goal.Stamp, goal.Owner, ObjectiveStamper.CasingPart, "core"))))
+        foreach (var (stamp, team, part, kind) in (expanded.Destroyables ?? []).Select(goal => (goal.Stamp, goal.Owner, StampParts.Body, "monument"))
+                     .Concat((expanded.Cores ?? []).Select(goal => (goal.Stamp, goal.Owner, StampParts.Casing, "core"))))
         {
             if (Extent.Box(record, new Subject(stamp, part)) is not { } box) continue;
             var read = GoalSight.Read(new GoalTarget(kind, stamp.ToString(), team, box), sky,

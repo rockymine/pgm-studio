@@ -1,4 +1,4 @@
-#:project ../../src/PgmStudio.Pgm/PgmStudio.Pgm.csproj
+#:project ../../src/PgmStudio.Build/PgmStudio.Build.csproj
 // team-unit fingerprint: a total hash of allocate->fill over every symmetry x preset x seed. Serializes
 // EVERYTHING the allocator decides (box rects, hub form, flip, per-wool fill, every joint + its offer, the
 // spawn facing) and everything the filler emits (piece id, rect, role, part, owning box), then hashes it —
@@ -9,8 +9,8 @@
 //    rm -rf ~/.local/share/dotnet/runfile/unit-fingerprint-*   or it silently re-reports the old hash.
 using System.Security.Cryptography;
 using System.Text;
-using PgmStudio.Pgm.Compose;
-using PgmStudio.Pgm.Boards;
+using PgmStudio.Build.Composition;
+using PgmStudio.Build.Composition.Boards;
 
 // one preset per size band, plus a second count inside the wide ones — the envelope is derived the way a
 // compose derives it, so the land and the corridor are the band's rather than a number picked here

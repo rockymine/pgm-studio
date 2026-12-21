@@ -3,14 +3,13 @@ using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.World;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Stamping;
 
 /// <summary>A room's house as a recipe: what <see cref="HouseStamper"/> builds over a frame, laid by the placer.</summary>
 public static class HouseRecipe
 {
-    /// <summary>The part name of a room's house.</summary>
-    public const string HousePart = "house";
 
     /// <summary>Builds the house over <paramref name="frame"/>, lays it for <paramref name="thing"/> and answers its filled doorway blocks.</summary>
     public static IReadOnlyList<(int X, int Y, int Z)> Place(VoxelWorld world, WorldProvenance? record, StampId? thing,
@@ -21,7 +20,7 @@ public static class HouseRecipe
             : (frame.MinX, frame.MinZ, frame.MaxX - 1, frame.MaxZ - 1);
         var window = HouseStamper.StampedExtent(walls, style);
         var (x, z) = new ColumnRect(frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ).Centre;
-        var (stamp, doors) = Stamp.Recorded(world, window, (x, floorY, z), HousePart,
+        var (stamp, doors) = Stamp.Recorded(world, window, (x, floorY, z), StampParts.House,
             scratch => HouseStamper.Stamp(scratch, frame, floorY, style, color, wings));
         Placer.Place(world, record, stamp, new Placement(thing, x, z, new Height.Absolute(floorY)));
         return doors;

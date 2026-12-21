@@ -3,6 +3,9 @@
 src/PgmStudio.Analysis/Footprint/SymmetryDetector.cs	SymmetryDetector.ApplyTransform	1
 src/PgmStudio.Analysis/Footprint/SymmetryDetector.cs	SymmetryDetector.PairTransforms	1
 src/PgmStudio.Analysis/Region/RegionGeometry2d.cs	ReflectFilter.Filter	1
+src/PgmStudio.Build/Composition/Boards/Refinement.cs	Refinement.Apply	1
+src/PgmStudio.Build/Composition/Boards/Refinement.cs	Refinement.AtEveryImage	2
+src/PgmStudio.Build/Composition/Boards/Refinement.cs	Refinement.Edit	1
 src/PgmStudio.Build/Dressing/Decorator.cs	Decorator.Decorate	2
 src/PgmStudio.Build/Dressing/Decorator.cs	Decorator.Fan	1
 src/PgmStudio.Build/Dressing/Decorator.cs	Decorator.Images	1
@@ -11,6 +14,9 @@ src/PgmStudio.Build/Dressing/Decorator.cs	Decorator.PlaceFlora	1
 src/PgmStudio.Build/Dressing/Decorator.cs	Decorator.PlaceFluid	2
 src/PgmStudio.Build/Dressing/Decorator.cs	Decorator.PlaceHouse	4
 src/PgmStudio.Build/Dressing/Decorator.cs	Decorator.PlaceStroke	1
+src/PgmStudio.Build/Reading/SketchGround.cs	SketchGround.Authored	2
+src/PgmStudio.Build/Reading/SketchLayoutCheck.cs	SketchLayoutCheck.Check	2
+src/PgmStudio.Build/Reading/SketchLayoutCheck.cs	SketchLayoutCheck.TooLarge	2
 src/PgmStudio.Build/Render/MirrorReport.cs	MirrorReport.Render	2
 src/PgmStudio.Build/Sketch/GroundFixes.cs	GroundFixes.Run	1
 src/PgmStudio.Build/Sketch/ShapeEdges.cs	ShapeEdges.Text	3
@@ -60,15 +66,9 @@ src/PgmStudio.Pgm/Authoring/PlayPieceMove.cs	PlayPieceMove.ImageOf	1
 src/PgmStudio.Pgm/Authoring/PlayPieceMove.cs	PlayPieceMove.Images	1
 src/PgmStudio.Pgm/Authoring/PlayPieceMove.cs	PlayPieceMove.MoveAreas	1
 src/PgmStudio.Pgm/Authoring/PlayPieceMove.cs	PlayPieceMove.Orbit	1
-src/PgmStudio.Pgm/Boards/Refinement.cs	Refinement.Apply	1
-src/PgmStudio.Pgm/Boards/Refinement.cs	Refinement.AtEveryImage	2
-src/PgmStudio.Pgm/Boards/Refinement.cs	Refinement.Edit	1
 src/PgmStudio.Pgm/Editing/SymmetryAuthoring.cs	SymmetryAuthoring.BakeRot90	3
 src/PgmStudio.Pgm/Editing/SymmetryAuthoring.cs	SymmetryAuthoring.CreateCounterpart	1
 src/PgmStudio.Pgm/Editing/SymmetryAuthoring.cs	SymmetryAuthoring.MakeMirror	1
 src/PgmStudio.Pgm/Editing/SymmetryAuthoring.cs	SymmetryAuthoring.OrbitBounds2d	1
 src/PgmStudio.Pgm/MapParser.cs	MapParser.BlockOf	1
 src/PgmStudio.Pgm/RegionBoundsDeriver.cs	RegionBoundsDeriver.Mirror	4
-src/PgmStudio.Pgm/Sketch/SketchGround.cs	SketchGround.Authored	2
-src/PgmStudio.Pgm/Sketch/SketchLayoutCheck.cs	SketchLayoutCheck.Check	2
-src/PgmStudio.Pgm/Sketch/SketchLayoutCheck.cs	SketchLayoutCheck.TooLarge	2

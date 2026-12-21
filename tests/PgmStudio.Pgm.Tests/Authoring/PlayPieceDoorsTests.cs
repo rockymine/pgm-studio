@@ -2,6 +2,7 @@ using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
+using PgmStudio.Build.Reading;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
@@ -68,7 +69,7 @@ public sealed class PlayPieceDoorsTests
     [Test]
     public async Task A_wool_stating_none_reads_back_the_one_it_is_built_with()
     {
-        var (doors, stated, _) = PlayPieceDoors.Built(Board(), "wool-red", null);
+        var (doors, stated, _) = WoolDoors.Built(Board(), "wool-red", null);
 
         await Assert.That(stated).IsFalse();
         await Assert.That(doors!).IsEquivalentTo(new[] { StatedDoor.Centred(Side.West) })

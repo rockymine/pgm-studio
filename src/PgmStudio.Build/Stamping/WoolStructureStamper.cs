@@ -4,6 +4,7 @@ using PgmStudio.Domain;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Houses;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Stamping;
 
@@ -90,7 +91,7 @@ public static class WoolStructureStamper
         var (ax, az) = PadStamp.Anchor(frame.Pad);
         var pieces = new List<StampPiece>(PadStamp.Pad(frame.Pad.Size, Blocks.Wool, BlockColors.BlockDamage(room.WoolSlug)).Parts);
         foreach (var chest in room.Chests ?? RoomFrames.Interior(frame, null, null, out _).Chests)
-            pieces.Add(new StampInStamp(ChestPart, WoolChests.Stack(chest.Facing, loadouts), chest.X - ax, 1, chest.Z - az));
+            pieces.Add(new StampInStamp(StampParts.Chest, WoolChests.Stack(chest.Facing, loadouts), chest.X - ax, 1, chest.Z - az));
         Placer.Place(world, record, new Stamp(pieces),
             new Placement(thing, ax, az, new Height.Absolute(room.FloorY)));
 
@@ -104,6 +105,4 @@ public static class WoolStructureStamper
         return new PlacedPad(frame.Pad.CenterX, room.FloorY + 1, frame.Pad.CenterZ);
     }
 
-    /// <summary>The piece name of a chest stack.</summary>
-    public const string ChestPart = "chest";
 }

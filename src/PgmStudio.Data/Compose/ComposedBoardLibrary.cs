@@ -5,11 +5,11 @@ using PgmStudio.Data.Map;
 using PgmStudio.Data.Schema;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
-using PgmStudio.Pgm.Compose;
-using PgmStudio.Pgm.Derive;
-using PgmStudio.Pgm.Evaluate;
-using PgmStudio.Pgm.Render;
-using PgmStudio.Pgm.Sketch;
+using PgmStudio.Build.Composition;
+using PgmStudio.Build.Composition.Derive;
+using PgmStudio.Build.Composition.Evaluate;
+using PgmStudio.Build.Render;
+using PgmStudio.Build.Reading;
 using PgmStudio.Vocabulary;
 using PgmStudio.Build.Sketch;
 

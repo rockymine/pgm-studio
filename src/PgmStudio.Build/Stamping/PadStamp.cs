@@ -2,6 +2,7 @@ using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.World;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Stamping;
 
@@ -20,13 +21,11 @@ public sealed record PlacedPad(double CenterX, int Y, double CenterZ);
 /// </summary>
 public static class PadStamp
 {
-    /// <summary>The pad's one part name.</summary>
-    public const string PadPart = "pad";
 
     /// <summary>The pad's square of <paramref name="blockId"/>, one course, centred on its frame's origin.</summary>
     public static Stamp Pad(int size, int blockId, int data)
     {
-        return new Stamp([StampPart.Of(PadPart, ObjectiveFootprint.Centred(0, 0, size, size).Box(0, 0).Blocks(), blockId, data)]);
+        return new Stamp([StampPart.Of(StampParts.Pad, ObjectiveFootprint.Centred(0, 0, size, size).Box(0, 0).Blocks(), blockId, data)]);
     }
 
     /// <summary>Where the pad's frame origin lands: the centre column of its square.</summary>

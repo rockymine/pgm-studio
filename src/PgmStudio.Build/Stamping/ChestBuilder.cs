@@ -3,6 +3,7 @@ using fNbt;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Minecraft.Palette;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Stamping;
 
@@ -11,12 +12,10 @@ namespace PgmStudio.Build.Stamping;
 /// </summary>
 public static class ChestBuilder
 {
-    /// <summary>The part name of a chest.</summary>
-    public const string ChestPart = "chest";
 
     /// <summary>One chest at its frame's origin with block data <paramref name="facing"/>, holding <paramref name="items"/>.</summary>
     public static Stamp Recipe(int facing, IReadOnlyList<ChestItem> items) =>
-        new([new StampPart(ChestPart, [new(0, 0, 0, Blocks.Chest, facing)], [Chest(0, 0, 0, Contents(items))])]);
+        new([new StampPart(StampParts.Chest, [new(0, 0, 0, Blocks.Chest, facing)], [Chest(0, 0, 0, Contents(items))])]);
 
     /// <summary>A chest's stated stacks as the slots they fill: a stack naming a slot takes it, and the rest
     /// take the free slots in order. The document has already refused a slot out of range or taken twice, an

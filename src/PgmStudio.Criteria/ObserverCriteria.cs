@@ -1,5 +1,4 @@
 using PgmStudio.Measures;
-using PgmStudio.Build.Stamping;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Vocabulary;
@@ -29,7 +28,7 @@ public static class ObserverCriteria
         var faults = new List<Judgement>();
         foreach (var stand in Subject.Things(record, ThingKinds.Observer))
         {
-            var holders = record.PartOf(stand, ObserverStandStamper.HoldersPart);
+            var holders = record.PartOf(stand, StampParts.Holders);
             var over = record.BlocksOf(stand).Keys.Any(cell => extent.Contains(cell.X, cell.Z));
             var count = GridComponents.Label(holders.Keys).Count;
             if (over && count < OverMapHolders)

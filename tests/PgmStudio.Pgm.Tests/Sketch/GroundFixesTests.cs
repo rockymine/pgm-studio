@@ -2,7 +2,7 @@ using PgmStudio.Build.Render;
 using System.Text.Json.Nodes;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
-using PgmStudio.Pgm.Sketch;
+using PgmStudio.Build.Reading;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 using PgmStudio.Build.Sketch;

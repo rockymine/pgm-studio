@@ -1,5 +1,4 @@
 using PgmStudio.Measures;
-using PgmStudio.Build.Stamping;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Minecraft.Movement;
@@ -50,7 +49,7 @@ public static class HouseCriteria
                 .Any(y => record.ClaimAt(standing.Place.X, y, standing.Place.Z)?.Owner == owner))
             .GroupBy(standing => standing.Owner!.Value, standing => standing.Place);
 
-    private static bool IsHouse(ColumnClaim claim) => claim.Owner?.Kind == ThingKinds.House || claim.Part == HouseRecipe.HousePart;
+    private static bool IsHouse(ColumnClaim claim) => claim.Owner?.Kind == ThingKinds.House || claim.Part == StampParts.House;
 
     private static List<(int X, int Y, int Z)> FloorShown(VoxelWorld world, WorldProvenance record, StampId house, int level)
     {

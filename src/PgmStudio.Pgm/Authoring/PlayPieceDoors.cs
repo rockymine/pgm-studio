@@ -1,6 +1,5 @@
 using PgmStudio.Domain;
 using PgmStudio.Geom;
-using PgmStudio.Pgm.Sketch;
 using PgmStudio.Vocabulary;
 using PgmStudio.Intent;
 
@@ -39,31 +38,8 @@ public static class PlayPieceDoors
                     (entry, step) => entry with { Doors = Carried(doors, symmetry, step) }),
             }, Findings.None);
         }
-        return (null, NoSuchRoom(id));
+        return (null, PlayIds.NoSuchRoom(id));
     }
-
-    /// <summary>The doors the room <paramref name="id"/> is built with over <paramref name="layoutJson"/>, and
-    /// whether it states them: a spawn stating none opens on the wall its yaw leans into, a wool stating none on
-    /// the side its ground gives it. Null with the finding where the map has no such room.</summary>
-    public static (List<StatedDoor>? Doors, bool Stated, Findings Refused) Built(MapIntent intent, string id, string? layoutJson)
-    {
-        if (intent.Spawns.FirstOrDefault(spawn => spawn.Id == id) is { } spawn)
-            return spawn.Doors.Count > 0
-                ? (spawn.Doors, true, Findings.None)
-                : ([.. spawn.AskedDoors().Select(door => StatedDoor.Centred(door.Edge))], false, Findings.None);
-        if ((intent.Wools ?? []).FirstOrDefault(wool => wool.Id == id) is { } wool)
-        {
-            if (wool.Doors.Count > 0) return (wool.Doors, true, Findings.None);
-            var settled = layoutJson is null
-                ? [StatedDoor.Centred(WoolDoors.Side(wool.Protection, _ => false, (0, 0)))]
-                : WoolDoors.Settled(intent with { Wools = [wool] }, layoutJson).Wools![0].Doors;
-            return (settled, false, Findings.None);
-        }
-        return (null, false, NoSuchRoom(id));
-    }
-
-    private static Findings NoSuchRoom(string id) => Findings.Of(new Finding(RequestRules.NoSuchSubject,
-        $"the map has no spawn or wool room with the id '{id}'", Field: "id", Subjects: [id]));
 
     private static Findings? Refused(IReadOnlyList<StatedDoor> doors, IReadOnlyList<Rectangle> region, string id)
     {

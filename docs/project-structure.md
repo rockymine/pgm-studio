@@ -25,7 +25,7 @@ Every arrow points at something the project is allowed to reach; read it bottom-
    ├── Pgm     ──> Domain, Geom, World, Minecraft, Intent
    ├── Analysis──> Domain, Geom, Minecraft
    ├── Criteria ──> Build, Measures, Pgm, Analysis       (what a built world is judged by: a subject, a named relation, a verdict)
-   ├── Build   ──> Domain, Geom, World, Minecraft, Measures (what the studio builds and reads in a world)
+   ├── Build   ──> Domain, Geom, World, Minecraft, Measures, Intent (what the studio builds and reads in a world)
    ├── Measures ──> Geom, Vocabulary, World, Minecraft   (atomic measures over geometry and the build record)
    ├── Intent  ──> Geom, World, Vocabulary, Domain       (what a map is played for: teams, objectives, regions, symmetry)
    ├── Minecraft ──> Geom                                (what the game fixes: the Anvil format, the blocks)
@@ -118,32 +118,28 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 |---|---|---|---|
 | `Analysis` | 31 | 5,609 | `Playability/` 20 · `Region/` 3 · `Suggest/` 3 · `Footprint/` 2 · `Scan/` 2 · 1 at root |
 | `Api` | 178 | 25,080 | `Endpoints/` 87 · `Services/` 70 · `Access/` 14 · `Http/` 3 · 4 at root |
-| `Build` | 133 | 29,900 | `Sketch/` 26 · `Render/` 22 · `Stamping/` 22 · `Painting/` 19 · `Dressing/` 18 · `Houses/` 11 · `Scan/` 5 · `Views/` 4 · `Library/` 1 (nested) · `Suggest/` 1 · 4 at root |
-| `Client` | 291 | 32,974 | `Features/` 153 (nested) · `Components/` 107 (nested) · `Pages/` 17 · `Models/` 6 · `Layout/` 5 · 3 at root |
+| `Build` | 230 | 43,951 | `Composition/` 88 (nested) · `Sketch/` 26 · `Render/` 23 · `Stamping/` 22 · `Painting/` 19 · `Dressing/` 18 · `Houses/` 11 · `Reading/` 8 · `Scan/` 5 · `Views/` 4 · `Library/` 1 (nested) · `Suggest/` 1 · 4 at root |
+| `Client` | 291 | 32,969 | `Features/` 153 (nested) · `Components/` 107 (nested) · `Pages/` 17 · `Models/` 6 · `Layout/` 5 · 3 at root |
 | `Contracts` | 34 | 4,069 | flat |
 | `Criteria` | 24 | 1,693 | flat |
 | `Data` | 26 | 4,439 | `Map/` 7 · `Features/` 6 · `Theme/` 6 · `Access/` 3 · `Compose/` 2 · `Schema/` 2 |
 | `Domain` | 33 | 4,524 | flat |
-| `Export` | 36 | 7,322 | flat |
+| `Export` | 36 | 7,319 | flat |
 | `Geom` | 90 | 10,620 | `Algorithms/` 33 · `Relief/` 14 · `Render/` 9 · 34 at root |
 | `Import` | 4 | 499 | flat |
-| `Intent` | 6 | 2,367 | `Match/` 4 · `Regions/` 1 · `Symmetry/` 1 |
+| `Intent` | 7 | 2,421 | `Match/` 4 · `Objectives/` 1 · `Regions/` 1 · `Symmetry/` 1 |
 | `Measures` | 10 | 657 | flat |
 | `Migrations` | 125 | 10,251 | `Migrations/` 123 (nested) · 2 at root |
 | `Minecraft` | 34 | 5,606 | `Palette/` 15 · `Movement/` 7 · `Anvil/` 6 · `Textures/` 6 |
-| `Pgm` | 158 | 26,549 | `Compose/` 40 (nested) · `Authoring/` 35 · `Evaluate/` 23 (nested) · `Editing/` 11 · `Derive/` 9 · `Shapes/` 9 · `Sketch/` 8 · `Boards/` 7 · `Detect/` 1 · `Render/` 1 · 14 at root |
-| `Vocabulary` | 60 | 4,357 | `Words/` 1 · `Writing/` 1 · 58 at root |
+| `Pgm` | 59 | 12,384 | `Authoring/` 33 · `Editing/` 11 · `Detect/` 1 · 14 at root |
+| `Vocabulary` | 61 | 4,373 | `Words/` 2 · `Writing/` 1 · 58 at root |
 | `World` | 6 | 615 | flat |
 <!-- /census -->
 
-**`Pgm` is two projects wearing one name**, and the table above is where that is visible: it is the largest
-project in the tree and its folders fall into two groups that share nothing. `CLAUDE.md` charters it as
-"`map.xml` parse/edit/generate", which describes the codec at the root plus `Authoring/` (intent → map),
-`Editing/` (patch a parsed doc), `Sketch/` (the sketch checks and the reads that join intent to the sketch) and `Detect/`. The rest — `Compose/`, `Evaluate/`, `Shapes/`,
-`Derive/`, `Plan/` and its `Render/`, and the larger half by every count — is the **layout generator**, which
-touches no XML at all. It reads only `Domain` and `Geom`, so it would stand on its own as a project with no
-new edge: the boundary it already respects is exactly the one it would get. Whether to split it is §7.1; what
-is not in question is that one charter sentence does not cover the project.
+**`Pgm` is the `map.xml` codec and its edits.** The codec sits at the root, `Authoring/` writes a map from the
+intent, `Editing/` patches a parsed document and `Detect/` reads a map it did not write. The layout generator
+that once shared its name is `Build/Composition/`, because it lays the pieces a board is built of and touches no
+XML.
 
 **`Minecraft` holds what the game fixes and nothing the studio means.** It references `Geom` alone, never
 `Domain`, so no map, team or objective can reach it. **`Anvil/`** reads and writes the world on disk and in
@@ -158,8 +154,9 @@ reuse it as it is.
 building folders come first.
 **`Sketch/`** builds the ground a sketch states: the rasterizer, the build steps, solids, lofts, modifiers, the
 enclosure and the places it lays, reading values only (a shape, a material, the symmetry as a `Geom.SymmetryFrame`).
-`Pgm` references `Build`, so what joins the sketch to the intent (room shapes, wool doors, the sketch checks and
-measures) stays in `Pgm/Sketch`.
+**`Reading/`** joins the sketch to the intent: room shapes, wool doors, the sketch checks and their measures.
+**`Composition/`** is the layout generator: the composer and its boxes, the shape families, the board rules, the
+scorer in `Evaluate/` and the board derivations in `Derive/`.
 **`Stamping/`** writes structures into a world (rooms, cubes, objectives, chests, signs, markers, the claim each
 one records); **`Houses/`** is the building family (the plan, the style, the presets, the stamper, windows,
 roofs, wing joints); **`Painting/`** is the terrain painter and its profile, theme, recipe and material-word
@@ -327,14 +324,9 @@ the repo reads belongs beside the corpus repositories rather than inside this on
 
 ## 7. Open decisions
 
-**7.1 — Should the layout generator be its own project?** `Compose/`, `Evaluate/`, `Shapes/`, `Derive/` and
-`Plan/` never touch `map.xml` — they are the larger half of `Pgm` by every count in §3 — and they reference
-only `Domain` and `Geom`, so `PgmStudio.Compose` would add no dependency edge; the split is free in graph
-terms. What it would buy is
-that `Pgm`'s charter sentence becomes true again and the generator's own dependencies become visible (today it
-can reach the codec without anything noticing). What it costs is a rename across every citation and the
-`BoardCompiler` seam sitting on a boundary rather than inside one. **Recommendation: split it when the
-generator next needs a structural change**, not as a standalone refactor.
+**7.1 — The layout generator is `Build/Composition/`.** It lays the pieces a board is built of, so it lives in the
+project that builds them, and `Pgm` keeps only the XML. Its scorer's terms become criteria and its derivations
+become measures when those formats change.
 
 **7.2 — `MapIntent` has its own project, `Intent`.** The intent is what an author *wants*, and the criteria judge a
 built world against it, so it sits below `Criteria` and `Build` and above `Geom`, `World` and `Vocabulary`. It

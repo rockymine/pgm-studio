@@ -5,11 +5,11 @@ using PgmStudio.Domain;
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Export;
 using PgmStudio.Minecraft;
-using PgmStudio.Pgm.Boards;
-using PgmStudio.Build.Houses;
+using PgmStudio.Build.Composition.Boards;
 using PgmStudio.Vocabulary;
 using PgmStudio.Api.Access;
 using PgmStudio.Data.Access;
+using PgmStudio.Pgm.Editing;
 
 namespace PgmStudio.Api.Endpoints;
 
@@ -58,12 +58,12 @@ public sealed class RulesEndpoint : EndpointWithoutRequest<List<RuleDto>>
     /// A new <c>*Rules</c> class in a project not listed here is caught by <c>RuleCatalogTests</c>.</summary>
     public static readonly Assembly[] Declaring =
     [
-        typeof(ObjectiveRules).Assembly,        // Domain
-        typeof(BoardRules).Assembly,             // Pgm
-        typeof(WingJointRules).Assembly,        // Minecraft
-        typeof(MapExportComposer).Assembly,     // Export
-        typeof(EditZoneRules).Assembly,        // Analysis
-        typeof(RulesEndpoint).Assembly,         // Api
+        typeof(ObjectiveRules).Assembly,
+        typeof(EditRules).Assembly,
+        typeof(BoardRules).Assembly,
+        typeof(MapExportComposer).Assembly,
+        typeof(EditZoneRules).Assembly,
+        typeof(RulesEndpoint).Assembly,
     ];
 
     private static readonly List<RuleDto> Catalog =

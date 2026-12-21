@@ -5,7 +5,7 @@ using PgmStudio.Minecraft.Palette;
 using PgmStudio.Pgm;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
-using PgmStudio.Pgm.Sketch;
+using PgmStudio.Build.Reading;
 
 using PgmStudio.Tests;
 

@@ -3,6 +3,7 @@
   <ItemGroup>
     <ProjectReference Include="..\PgmStudio.Domain\PgmStudio.Domain.csproj" />
     <ProjectReference Include="..\PgmStudio.Geom\PgmStudio.Geom.csproj" />
+    <ProjectReference Include="..\PgmStudio.Intent\PgmStudio.Intent.csproj" />
     <ProjectReference Include="..\PgmStudio.Measures\PgmStudio.Measures.csproj" />
     <ProjectReference Include="..\PgmStudio.Minecraft\PgmStudio.Minecraft.csproj" />
     <ProjectReference Include="..\PgmStudio.World\PgmStudio.World.csproj" />
@@ -17,6 +18,11 @@
          seeder looks a file up by that name, and RecursiveDir carries the host's own separator. -->
     <EmbeddedResource Include="Library/**/*.json"
                       LogicalName="library/$([System.String]::Copy('%(RecursiveDir)').Replace('\','/'))%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The soft-term bands SeedEnvelopes.Default loads. -->
+    <EmbeddedResource Include="Composition/Evaluate/seed-envelopes.json" />
   </ItemGroup>
 
   <PropertyGroup>

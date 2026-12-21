@@ -1,0 +1,107 @@
+namespace PgmStudio.Vocabulary;
+
+/// <summary>The part names a stamp lays its blocks under, which the builder writes and the criteria read back.</summary>
+public static class StampParts
+{
+    /// <summary>A chest, or a stack of chests in a wool room.</summary>
+    public const string Chest = "chest";
+
+    /// <summary>The air over a defence chest.</summary>
+    public const string Lid = "lid";
+
+    /// <summary>The lower chest of a wool room.</summary>
+    public const string Lower = "lower";
+
+    /// <summary>The upper chest of a wool room.</summary>
+    public const string Upper = "upper";
+
+    /// <summary>A room's house.</summary>
+    public const string House = "house";
+
+    /// <summary>The stone a structure stands on.</summary>
+    public const string Foundation = "foundation";
+
+    /// <summary>An entrance line.</summary>
+    public const string Line = "line";
+
+    /// <summary>A resource cube.</summary>
+    public const string Cube = "cube";
+
+    /// <summary>A goal's plate.</summary>
+    public const string Plate = "plate";
+
+    /// <summary>A defence wall.</summary>
+    public const string Wall = "wall";
+
+    /// <summary>A flag's banner.</summary>
+    public const string Banner = "banner";
+
+    /// <summary>A sky marker.</summary>
+    public const string Marker = "marker";
+
+    /// <summary>A destroyable's breakable blocks.</summary>
+    public const string Body = "body";
+
+    /// <summary>A destroyable's bedrock centre.</summary>
+    public const string Core = "core";
+
+    /// <summary>A core's casing.</summary>
+    public const string Casing = "casing";
+
+    /// <summary>A core's lava.</summary>
+    public const string Lava = "lava";
+
+    /// <summary>The bedrock a wool monument's wool is placed on.</summary>
+    public const string Pedestal = "pedestal";
+
+    /// <summary>The block over a wool monument's cell.</summary>
+    public const string Cap = "cap";
+
+    /// <summary>A wool monument's sign.</summary>
+    public const string Sign = "sign";
+
+    /// <summary>A build zone's outline.</summary>
+    public const string Outline = "outline";
+
+    /// <summary>A pad's top course, under a control point or a pad stamp.</summary>
+    public const string Pad = "pad";
+
+    /// <summary>The cleared air a player captures a control point in.</summary>
+    public const string Air = "air";
+
+    /// <summary>The courses under a control point's pad down to the ground.</summary>
+    public const string Skirt = "skirt";
+
+    /// <summary>An enclosure's treads and the cheek walls past its surround.</summary>
+    public const string Treads = "treads";
+
+    /// <summary>An enclosure's flat entry plates.</summary>
+    public const string Plates = "plates";
+
+    /// <summary>An enclosure's lane floor with the air over it, or an observer stand's bedrock pad.</summary>
+    public const string Floor = "floor";
+
+    /// <summary>The void beside an enclosure's floor.</summary>
+    public const string Void = "void";
+
+    /// <summary>An enclosure's fill and bedrock ring.</summary>
+    public const string Surround = "surround";
+
+    /// <summary>An enclosure's roof slab with its cover, passages and lips.</summary>
+    public const string Roof = "roof";
+
+    /// <summary>An enclosure's treads cut open to the sky, with the entry plate past each.</summary>
+    public const string Flights = "flights";
+
+    /// <summary>The cheek walls beside each enclosure flight that climbs out.</summary>
+    public const string Cheeks = "cheeks";
+
+    /// <summary>The default platform round an observer stand.</summary>
+    public const string Platform = "platform";
+
+    /// <summary>An observer stand's sign holders.</summary>
+    public const string Holders = "holders";
+
+    /// <summary>An observer stand's signs.</summary>
+    public const string Signs = "signs";
+}

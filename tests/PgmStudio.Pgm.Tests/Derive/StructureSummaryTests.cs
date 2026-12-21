@@ -1,6 +1,6 @@
-using PgmStudio.Pgm.Compose;
-using PgmStudio.Pgm.Derive;
-using PgmStudio.Pgm.Shapes;
+using PgmStudio.Build.Composition;
+using PgmStudio.Build.Composition.Derive;
+using PgmStudio.Build.Composition.Shapes;
 
 namespace PgmStudio.Pgm.Tests.Derive;
 

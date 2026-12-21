@@ -10,11 +10,11 @@ public sealed class MapCriteriaTests
 {
     private static readonly string[] Naming =
     [
-        "PgmStudio.Domain/LayoutRules.cs", "PgmStudio.Pgm/Boards/BoardRules.cs", "PgmStudio.Api/MeasuredRules.cs",
-        "PgmStudio.Pgm/Evaluate/Terms/SpawnTerms.cs",
+        "PgmStudio.Domain/LayoutRules.cs", "PgmStudio.Build/Composition/Boards/BoardRules.cs", "PgmStudio.Api/MeasuredRules.cs",
+        "PgmStudio.Build/Composition/Evaluate/Terms/SpawnTerms.cs",
     ];
 
-    private static readonly string[] Pinned = ["PgmStudio.Pgm/Sketch/SketchBoardCheck.cs", "PgmStudio.Analysis/Playability/GoalSight.cs"];
+    private static readonly string[] Pinned = ["PgmStudio.Build/Reading/SketchBoardCheck.cs", "PgmStudio.Analysis/Playability/GoalSight.cs"];
 
     [Test]
     public async Task The_criteria_are_asked_at_the_walk_station()

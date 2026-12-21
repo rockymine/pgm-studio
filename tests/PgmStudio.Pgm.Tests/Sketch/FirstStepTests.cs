@@ -1,4 +1,4 @@
-using PgmStudio.Pgm.Sketch;
+using PgmStudio.Build.Reading;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 using PgmStudio.Build.Sketch;
@@ -33,8 +33,8 @@ public sealed class FirstStepTests
         var board = Board();
         var entry = SketchRasterizer.Enclosures(board)[0].Entries.Single();
         var history = SketchRasterizer.GroundHistory(board).ToList();
-        var plates = history.FindIndex(step => step.Part == Enclosure.PlatesPart);
-        var treads = history.FindIndex(step => step.Part == Enclosure.TreadsPart);
+        var plates = history.FindIndex(step => step.Part == StampParts.Plates);
+        var treads = history.FindIndex(step => step.Part == StampParts.Treads);
         var mesh = history.FindIndex(step => step.Kind == BuildStepKinds.Mesh);
 
         await Assert.That(entry.Place.Count).IsGreaterThan(0);

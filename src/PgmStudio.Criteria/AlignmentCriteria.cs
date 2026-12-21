@@ -1,9 +1,8 @@
-using PgmStudio.Build.Stamping;
 using PgmStudio.Geom;
 using PgmStudio.Measures;
 using PgmStudio.Intent;
-using PgmStudio.Pgm.Authoring;
 using PgmStudio.World;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Criteria;
 
@@ -31,8 +30,8 @@ public static class AlignmentCriteria
     {
         var expanded = SymmetryExpander.Expand(intent);
         var faults = new List<Judgement>();
-        foreach (var (stamp, part) in (expanded.Destroyables ?? []).Select(goal => (goal.Stamp, ObjectiveStamper.BodyPart))
-                     .Concat((expanded.Cores ?? []).Select(goal => (goal.Stamp, ObjectiveStamper.CasingPart))))
+        foreach (var (stamp, part) in (expanded.Destroyables ?? []).Select(goal => (goal.Stamp, StampParts.Body))
+                     .Concat((expanded.Cores ?? []).Select(goal => (goal.Stamp, StampParts.Casing))))
         {
             if (Extent.Box(record, new Subject(stamp, part)) is not { } box) continue;
             var goal = box.Footprint;

@@ -16,10 +16,9 @@ using PgmStudio.Build.Houses;
 using PgmStudio.Build.Render;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
-using PgmStudio.Pgm.Derive;
-using PgmStudio.Pgm.Boards;
-using PgmStudio.Pgm.Render;
-using PgmStudio.Pgm.Sketch;
+using PgmStudio.Build.Composition.Derive;
+using PgmStudio.Build.Composition.Boards;
+using PgmStudio.Build.Reading;
 using PgmStudio.Vocabulary;
 using PgmStudio.Build.Sketch;
 

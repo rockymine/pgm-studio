@@ -10,6 +10,10 @@ src/PgmStudio.Api/Endpoints/EyePickEndpoint.cs	Mark.Points	1
 src/PgmStudio.Api/Endpoints/NoteEndpoints.cs	NoteWire.AnchorFault	1
 src/PgmStudio.Api/Endpoints/WorldReadEndpoints.cs	TransectReadEndpoint.HandleAsync	1
 src/PgmStudio.Api/Services/IslandTeamLookup.cs	IslandTeamLookup.OfAsync	1
+src/PgmStudio.Build/Composition/ContactGraph.cs	ContactGraph.RegionZoneFor	1
+src/PgmStudio.Build/Composition/Shapes/CompoundEdges.cs	CompoundEdges.Classify	1
+src/PgmStudio.Build/Composition/Shapes/CompoundEdges.cs	CompoundEdges.TouchesAMouth	1
+src/PgmStudio.Build/Composition/WallPlacer.cs	WallPlacer.Encloses	1
 src/PgmStudio.Build/Dressing/Passage.cs	Passage.Blocks	1
 src/PgmStudio.Build/Houses/BuildingPlan.cs	Wing.Holds	1
 src/PgmStudio.Build/Houses/RoofField.cs	RoofField.Covers	1
@@ -28,7 +32,3 @@ src/PgmStudio.Export/ClaimRaster.cs	ClaimRaster.NearRoute	1
 src/PgmStudio.Export/WorldViews.cs	WorldViews.Clear	1
 src/PgmStudio.Measures/Distance.cs	Distance.Unheld	1
 src/PgmStudio.Minecraft/Anvil/WorldColumns.cs	WorldColumns.Of	2
-src/PgmStudio.Pgm/Compose/ContactGraph.cs	ContactGraph.RegionZoneFor	1
-src/PgmStudio.Pgm/Compose/WallPlacer.cs	WallPlacer.Encloses	1
-src/PgmStudio.Pgm/Shapes/CompoundEdges.cs	CompoundEdges.Classify	1
-src/PgmStudio.Pgm/Shapes/CompoundEdges.cs	CompoundEdges.TouchesAMouth	1

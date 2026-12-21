@@ -28,8 +28,6 @@ public static class BuildMarkerStamper
     /// <summary>The marker's Y: one above the world floor, far below every play surface.</summary>
     public const int MarkerY = 1;
 
-    /// <summary>The part name of a build outline.</summary>
-    public const string OutlinePart = "outline";
 
     /// <summary>The thing a build outline is owned as.</summary>
     public static readonly StampId Owner = new(ThingKinds.Outline, "build", 0);
@@ -39,7 +37,7 @@ public static class BuildMarkerStamper
 
     /// <summary>The outline as unpowered wire over <paramref name="cells"/> of its own frame.</summary>
     public static Stamp Outline(IEnumerable<(int X, int Z)> cells) =>
-        new([StampPart.Of(OutlinePart, cells.Select(cell => (cell.X, 0, cell.Z)), Blocks.RedstoneWire)]);
+        new([StampPart.Of(StampParts.Outline, cells.Select(cell => (cell.X, 0, cell.Z)), Blocks.RedstoneWire)]);
 
     /// <summary>The columns the outline runs through, ordered by z then x.</summary>
     public static IReadOnlyList<(int X, int Z)> MarkerCells(

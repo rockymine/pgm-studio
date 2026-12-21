@@ -20,7 +20,7 @@ using PgmStudio.Geom.Relief;
 using PgmStudio.Minecraft;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
-using PgmStudio.Pgm.Sketch;
+using PgmStudio.Build.Reading;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Houses;

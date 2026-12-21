@@ -1,4 +1,3 @@
-using PgmStudio.Build.Stamping;
 using PgmStudio.Measures;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
@@ -13,15 +12,15 @@ public static class RecordCriteria
     [
         Of("markerFloats", "A marker floats with no block within one step.", ThingKinds.Marker, null, "floats", true),
         Of("observerFloorLevel", "An observer stand's floor lies level with the ground beside it.",
-            ThingKinds.Observer, ObserverStandStamper.FloorPart, "liesLevel", true),
+            ThingKinds.Observer, StampParts.Floor, "liesLevel", true),
         Of("observerHoldersStand", "An observer stand's sign holders stand on the ground.",
-            ThingKinds.Observer, ObserverStandStamper.HoldersPart, "standsOnGround", true),
+            ThingKinds.Observer, StampParts.Holders, "standsOnGround", true),
         Of("observerFloats", "An observer stand and all it touches keep clear of the ground.",
             ThingKinds.Observer, null, "floatsWithWhatItTouches", true),
         Of("observerDecorated", "An observer stand is decorated by the map, not by the default platform.",
-            ThingKinds.Observer, ObserverStandStamper.PlatformPart, "present", false),
+            ThingKinds.Observer, StampParts.Platform, "present", false),
         Of("pedestalStands", "A wool monument's pedestal stands on the ground.",
-            ThingKinds.WoolMonument, MonumentStamper.PedestalPart, "standsOnGround", true),
+            ThingKinds.WoolMonument, StampParts.Pedestal, "standsOnGround", true),
         Of("chestStands", "A chest stands on the ground.", ThingKinds.Chest, null, "standsOnGround", true),
         Of("ironCubeStands", "An iron cube stands on the ground.", ThingKinds.IronCube, null, "standsOnGround", true),
         Of("noCornerTouch", "A thing meets other blocks along a face, never at edges or corners alone.",

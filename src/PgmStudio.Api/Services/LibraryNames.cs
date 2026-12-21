@@ -8,7 +8,7 @@ using PgmStudio.Data.Theme;
 using PgmStudio.Domain;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Houses;
-using PgmStudio.Pgm.Boards;
+using PgmStudio.Build.Composition.Boards;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Api.Services;

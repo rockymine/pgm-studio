@@ -6,8 +6,8 @@ using PgmStudio.Vocabulary;
 namespace PgmStudio.Migrations.Migrations.M0110;
 
 using PgmStudio.Pgm;
-using PgmStudio.Pgm.Boards;
-using PgmStudio.Pgm.Derive;
+using PgmStudio.Build.Composition.Boards;
+using PgmStudio.Build.Composition.Derive;
 
 internal sealed class BoardModel
 {

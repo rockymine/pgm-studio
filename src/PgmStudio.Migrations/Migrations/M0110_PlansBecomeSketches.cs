@@ -3,7 +3,7 @@ using System.Text;
 using System.Text.Json;
 using FluentMigrator;
 using PgmStudio.Migrations.Migrations.M0110;
-using PgmStudio.Pgm.Sketch;
+using PgmStudio.Build.Reading;
 using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Migrations.Migrations;

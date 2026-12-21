@@ -4,6 +4,7 @@ src/PgmStudio.Analysis/Playability/GoalEdits.cs	GoalEdits.Ring	2
 src/PgmStudio.Analysis/Playability/GroundCoverage.cs	GroundCoverage.Read	4
 src/PgmStudio.Analysis/Playability/Traversability.cs	Traversability.BarredNear	2
 src/PgmStudio.Analysis/Playability/WorldWalk.cs	WorldWalk.Attach	2
+src/PgmStudio.Build/Composition/Derive/CellFlow.cs	CellFlow.Read	2
 src/PgmStudio.Build/Dressing/FluidBed.cs	FluidBed.BasinShoreCells	4
 src/PgmStudio.Build/Dressing/RouteCrossing.cs	RouteCrossing.Runs	2
 src/PgmStudio.Build/Dressing/TreeTemplate.cs	TreeTemplate.Build	2
@@ -29,4 +30,3 @@ src/PgmStudio.Export/DressingScope.cs	DressingScope.KeptClearAt	4
 src/PgmStudio.Export/TerrainThemeScope.cs	TerrainThemeScope.Interior	2
 src/PgmStudio.Export/WorldChecks.cs	WorldChecks.EnclosuresAreLinedAndCovered	2
 src/PgmStudio.Minecraft/Movement/Walk.cs	Walk.Offsets	2
-src/PgmStudio.Pgm/Derive/CellFlow.cs	CellFlow.Read	2

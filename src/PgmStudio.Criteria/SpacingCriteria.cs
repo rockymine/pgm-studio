@@ -1,15 +1,14 @@
 using PgmStudio.Build.Dressing;
-using PgmStudio.Build.Stamping;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Measures;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Intent;
-using PgmStudio.Pgm.Authoring;
-using PgmStudio.Pgm.Evaluate;
-using PgmStudio.Pgm.Evaluate.Terms;
+using PgmStudio.Build.Composition.Evaluate;
+using PgmStudio.Build.Composition.Evaluate.Terms;
 using PgmStudio.World;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Criteria;
 
@@ -188,8 +187,8 @@ public static class SpacingCriteria
     private static List<Spaced> Things(WorldProvenance record, MapIntent expanded, WalkGround ground)
     {
         var things = new List<Spaced>();
-        foreach (var (stamp, team, part) in (expanded.Destroyables ?? []).Select(goal => (goal.Stamp, goal.Owner, ObjectiveStamper.BodyPart))
-                     .Concat((expanded.Cores ?? []).Select(goal => (goal.Stamp, goal.Owner, ObjectiveStamper.CasingPart))))
+        foreach (var (stamp, team, part) in (expanded.Destroyables ?? []).Select(goal => (goal.Stamp, goal.Owner, StampParts.Body))
+                     .Concat((expanded.Cores ?? []).Select(goal => (goal.Stamp, goal.Owner, StampParts.Casing))))
             if (Extent.Box(record, new Subject(stamp, part)) is { } box && Walk.SeatBy(box, ground) is { } seat)
                 things.Add(new Spaced(stamp, Goal, team, seat, [.. box.Blocks()]));
         foreach (var spawn in expanded.Spawns)
