@@ -14,11 +14,17 @@ found it, or how it was investigated. A bug fix says what was wrong and what is 
 ## Data and compatibility
 
 <!-- Migrations (number and what they carry), stored or wire shapes that change, anything a deployment must know.
+     Name any map or spec the change stops from building.
      "None" when nothing applies. -->
+
+## Guessed values
+
+<!-- Every value chosen without a ruling or a measurement: its name, its range and what it decides. "None" when
+     nothing was guessed. -->
 
 ## Documentation
 
-<!-- The documents updated with the change (CLAUDE.md: a feature is not finished until its document says so). -->
+<!-- The documents updated with the change (skill finish-change). -->
 
 ## Verification
 

@@ -15,7 +15,7 @@ The design and every decision behind it are `pgm-studio-mapgen/freeform/lib/stud
 settled by the author on 3 December 2026. The faults it answers are the author's walk of seven pgmvox maps,
 `maps-feedback.md` beside it, sorted into themes in `FEEDBACK-PLAN.md`. Where this document and those disagree on
 the programme, the architecture page wins; where they disagree on what the studio does now, the code wins. The
-order of work is `TODO.md`'s, which carries the open steps as tasks, and the document expires when the last of
+open steps are tasks in `BACKLOG.md`, and the document expires when the last of
 them drains.
 
 ## One system, one language
@@ -377,7 +377,7 @@ read with trees, plants and water left out:
 | D4 | Which rules are hard, which a hint, which a measure | **hard:** valid XML and pieces, nothing built inside a house, a sensible goal, float and reach; **hint:** spacing, ground under a house, sketch overlaps, style; **measure:** walks, distances, gap widths, front lines (GO, WL, CT, LN, FR, MD) |
 | D5 | The plan of places before the ground, or after it | **before.** It is cheap, needs no engine, and the planning step is what made the freeform boards' places good |
 | D6 | The eight shape decisions (`INVENTORY.md` §5.6, P1–P8) | **the inventory's proposals as written:** names of places and paths, width as full width, units and one rounding step, noise as a statistical contract, every operation declaring its `mode`, its reads and writes, a seed per operation, symmetry stated once |
-| D7 | When the programme starts, and in what order | **now, as the programme on `TODO.md`, in the seven steps of *The migration*** (3 December 2026). `B264`, `WE28` and `TS64` retired with `M0086` |
+| D7 | When the programme starts, and in what order | **now, as the programme, in the seven steps of *The migration*** (3 December 2026). `B264`, `WE28` and `TS64` retired with `M0086` |
 | D8 | Does the box plan stay a level beside the sketch | **no.** The sketch is the one document: play pieces are sketch objects writing the intent, places an annotation layer, the generator emits a sketch, and the Plan tool retires |
 | D9 | What becomes of the stored plans | **kept, read-only, as history.** Each map's sketch and intent carry its play forward; nothing reads the plan again |
 | D10 | Does `POST /plan/compile` stay as a converter from rectangles | **no** (3 December 2026). A map is stated as a layout and an intent, and the route is gone |

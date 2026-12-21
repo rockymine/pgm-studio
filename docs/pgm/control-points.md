@@ -503,8 +503,7 @@ All three emitted regions are the stamper's own boxes (OB8): the capture region 
 display region is the pad course alone — one block thick, every block of it colour-affected — and the owner
 display region is the sky marker's box.
 
-**What is not built** is on the board in `TODO.md` under *"The hill: a goal owned by standing on it"*.
-Each sentence becomes false when its task ships:
+**What is not built** is in `BACKLOG.md`:
 
 - **`TC7`** — the configure tool has no step for placing one on an imported map; a sketch's Layout, the API and
   a plan's own count are the ways in.

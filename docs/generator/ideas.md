@@ -7,7 +7,7 @@ byte-identical is not frozen, and goes on `BACKLOG.md` instead.
 
 **Every entry is one bullet — its id and a title in bold, then what it would build and where, with the evidence
 that filed it as an indented italic paragraph beneath.** An id is never reused or renumbered, and an entry pulled
-back onto the board keeps its id and leaves this file. What has landed is in `FEATURES.md`, so an entry states
+back onto the board keeps its id and leaves this file. What has landed is in git, so an entry states
 only what is still open.
 
 **Five entries are rules the Sketch's checks also run**, and so decide whether a download goes through: `G285`,
@@ -214,8 +214,8 @@ changing several at once made the boards worse.
 - **G100 — Holed frontline forms.** The P and the two-U-on-I as front lines; they need a face rule for where the
   mid meets a loop first.
 
-- **G116 — A stone raised or lowered, and depth varied along a row.** The split band and the stone row ship
-  (`FEATURES.md`). Open: a stone raised or lowered off the base terrain rather than level with it (`MD1`), and
+- **G116 — A stone raised or lowered, and depth varied along a row.** The split band and the stone row ship.
+  Open: a stone raised or lowered off the base terrain rather than level with it (`MD1`), and
   depth varying across a row instead of one depth per band. Both enter as `CrossingDesign` forms, with the
   `SampleCrossing` arithmetic in git history (hops 10..20, sum 30..60, CT7 column alignment) as the reference
   design.
@@ -263,7 +263,7 @@ changing several at once made the boards worse.
 ## The composer's own record: what a composed plan carries, and where its code lives
 
 - **G159 — A composed plan carries its voids before it is compiled.** The compiler declares a board's voids on
-  every compile (`BoardVoids`, `FEATURES.md`), so its holes are correct wherever it is built; `Composer.Compose`
+  every compile (`BoardVoids`), so its holes are correct wherever it is built; `Composer.Compose`
   returns pieces only, and the declaration appears when something compiles it. Running the same step at the end
   of `Composer.Assemble` makes a generated plan self-describing from birth — one line, no new geometry, and it
   cannot disagree with the compiler because it is the same step. The composer fingerprint digests the plan JSON,

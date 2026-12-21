@@ -2,7 +2,7 @@
 
 The studio's Blazor UI is built from a shared set of components rather than copy-pasted class markup. This is
 the reference for which component to reach for, what each one takes, and the handful of rules that keep Blazor
-and the CSS from fighting each other. Where a component lives is `CLAUDE.md`'s Client folder rule
+and the CSS from fighting each other. Where a component lives is the client folder rule in `.claude/rules/client.md`
 (`Pages/`, `Features/<Tool>/`, `Components/`); this is what is *in* `Components/`.
 
 How the copy on a panel is worded is `writing-for-the-ui.md`.

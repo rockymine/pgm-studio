@@ -25,7 +25,6 @@ Rectangles and cuboids treat `min` as inclusive and `max` as exclusive: a single
 ### Wool `<location>` is floored; monument `<block>` is not
 The intent generator floors the wool location but passes monument block coords through raw —
 PGM itself floors `BlockRegion` but keeps wool locations as raw vectors. Already documented in
-`CLAUDE.md` ("Wool-location flooring asymmetry is intentional") and
 `docs/pgm/new-map-authoring.md` §4; kept here as a pointer because it keeps resurfacing.
 
 ## Authoring intent model
@@ -41,8 +40,8 @@ intents it is a no-op.
   `WorldBuilder`) appears to miss the mirrored teams that `SymmetryExpander` "will add
   later" — but those teams are already present in the stored intent, so world and XML agree.
 - *Enforced:* `SpawnStep.razor.cs` (`PlaceAndOrbit` + `WriteIntent`),
-  `SymmetryExpander.FillSpawns`/`FillWools` dedup guards, and the orbit note in `CLAUDE.md`
-  ("Spawn/Protection still compute orbit in C# via `OrbitAssignment` because they *store* it").
+  `SymmetryExpander.FillSpawns`/`FillWools` dedup guards, and `OrbitAssignment`, which computes the copies in C# for the phases
+  that store them.
 
 ### At most one `SpawnIntent` per team
 Every producer of `intent.Spawns` dedupes by team: `SpawnStep.PlaceAndOrbit` guards with
@@ -254,8 +253,8 @@ Every refusal answers `{error, message, findings[]}` rather than RFC 9457 Proble
   is exactly the lookup a `type` URI would point at, and it now answers only ids a caller can
   actually meet.
 - *Why it stands:* the standard buys interoperability with clients outside the deployment, and
-  there are none — `CLAUDE.md` states one deployment, no published API and no third party reading
-  anything this writes. What it would cost is every caller: `RefusalDto`, `Refusals`,
+  there are none — the studio has one deployment, no published API and no third party reading
+  anything it writes. What it would cost is every caller: `RefusalDto`, `Refusals`,
   `ServerRefusal.SentenceAsync` and the shape `refusals.md` documents. A caller that wants the
   dereference already has it from the `rule` each finding carries, without the envelope changing
   shape to say so.
@@ -265,8 +264,8 @@ Every refusal answers `{error, message, findings[]}` rather than RFC 9457 Proble
 ## Tests & fixtures
 
 ### "Synthetic fixtures only" permits committed seed JSON; "corpus harnesses" means the real map corpus
-The `CLAUDE.md` Tests rule ("Synthetic fixtures only; corpus/round-trip harnesses live under
-`tools/`, not `tests/`") draws the line at the **350-map real corpus**: sweeps over it belong in
+The tests rule (synthetic data only; corpus and round-trip harnesses live under
+`tools/`) draws the line at the **350-map real corpus**: sweeps over it belong in
 `tools/` (`PgmStudio.RoundTrip`). Small hand-authored committed fixtures (e.g.
 `tests/fixtures/boards/*.json`) driven by an integration test under `tests/` are the *synthetic* side of
 that line, and integration tests without a 1:1 source unit have precedent
@@ -274,5 +273,5 @@ that line, and integration tests without a 1:1 source unit have precedent
 
 - *Looks wrong:* a `tests/` class with "round trip" in its name and no matching source unit
   pattern-matches the rule's ban.
-- *Enforced:* rule text in `CLAUDE.md` (## Tests); precedent in
+- *Enforced:* the tests rule in `CLAUDE.md`; precedent in
   `tests/PgmStudio.Data.Tests/SchemaRoundTripTests.cs`.

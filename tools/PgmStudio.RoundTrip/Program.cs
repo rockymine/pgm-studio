@@ -481,7 +481,7 @@ if (sgIdx >= 0 && sgIdx + 2 < args.Length)
 // map — primitives vs composed, each node trimmed to id/type/category/subtype/member_ids/wiring
 // (geometry omitted as noise). A review artifact, not a parity check; needs only map.xml — no islands.json
 // or pipeline run. Defaults to the region-authoring test maps, writing under tools/out/ — which is ignored,
-// because a review artifact is read once and never diffed (`CLAUDE.md`, *Investigation stays local*).
+// because a review artifact is read once and never diffed.
 var afIdx = Array.IndexOf(args, "--authoring-fixture");
 if (afIdx >= 0)
     return RunAuthoringFixture(args, defaultRoots);

@@ -27,7 +27,9 @@ tools/*/out/
 *.png
 
 # Agent scratch — git worktrees an agent runner checks out beside the primary tree
-.claude/
+.claude/*
+!.claude/skills/
+!.claude/rules/
 
 # Rider / VS Code
 .idea/
