@@ -1,4 +1,4 @@
-using PgmStudio.Domain;
+using PgmStudio.Vocabulary;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 
@@ -62,7 +62,7 @@ public sealed class XmlChecksTests
         // A rectangle region missing its required bounds_2d — the export codec throws, so the check fails.
         var doc = BaseDoc();
         ((Dict)doc["regions"]!)["bad"] = new Dict { ["id"] = "bad", ["type"] = "rectangle" };
-        var check = new PgmStudio.Vocabulary.Findings(XmlChecks.ReadsBack(new ComposedMap(doc, null, Authored: true)));
+        var check = new Findings(XmlChecks.ReadsBack(new ComposedMap(doc, null, Authored: true)));
         await Assert.That(check.Single().Rule).IsEqualTo(ExportRules.RoundTrip);
         await Assert.That(check.Refuses).IsTrue();
     }
@@ -118,7 +118,7 @@ public sealed class XmlChecksTests
         var found = XmlChecks.WoolMonuments(new ComposedMap(Generated(intent), intent, Authored: true)).ToList();
 
         await Assert.That(found).IsNotEmpty();
-        await Assert.That(found.All(finding => finding is { Rule: ObjectiveRules.WoolCapturers, Severity: PgmStudio.Vocabulary.Severity.Complaint })).IsTrue();
+        await Assert.That(found.All(finding => finding is { Rule: ObjectiveRules.WoolCapturers, Severity: Severity.Complaint })).IsTrue();
         await Assert.That(found.Any(finding => finding.Message.Contains("no monument for green"))).IsTrue();
     }
 
@@ -129,7 +129,7 @@ public sealed class XmlChecksTests
         var found = XmlChecks.UnresolvedIncludes(map).ToList();
 
         await Assert.That(found.Select(finding => finding.Subjects!.Single())).IsEquivalentTo(new[] { "global", "lanes" });
-        await Assert.That(found.All(finding => finding is { Rule: PgmStudio.Pgm.Editing.EditRules.UnresolvedInclude, Severity: PgmStudio.Vocabulary.Severity.Complaint })).IsTrue();
+        await Assert.That(found.All(finding => finding is { Rule: PgmStudio.Pgm.Editing.EditRules.UnresolvedInclude, Severity: Severity.Complaint })).IsTrue();
     }
 
     [Test]
@@ -137,7 +137,7 @@ public sealed class XmlChecksTests
     {
         var doc = Generated(FullIntent());
         var includes = MapXmlComposer.Includes(doc, isIntent: true);
-        var asked = PgmStudio.Export.Checks.Each(PgmStudio.Vocabulary.CheckStation.Xml,
+        var asked = PgmStudio.Export.Checks.Each(CheckStation.Xml,
             new ComposedMap(doc, FullIntent(), Authored: true, Includes: includes));
 
         await Assert.That(includes).IsNotEmpty();
@@ -151,7 +151,7 @@ public sealed class XmlChecksTests
     {
         var doc = BaseDoc();
         doc["wools"] = new List<object?> { new Dict { ["id"] = "red", ["color"] = "red", ["monuments"] = new List<object?>() } };
-        var asked = PgmStudio.Export.Checks.Each(PgmStudio.Vocabulary.CheckStation.Xml, new ComposedMap(doc, null, Authored: true));
+        var asked = PgmStudio.Export.Checks.Each(CheckStation.Xml, new ComposedMap(doc, null, Authored: true));
 
         var monuments = asked.Single(entry => entry.Gate == "wool monuments").Findings;
         await Assert.That(monuments.Single().Rule).IsEqualTo(ObjectiveRules.WoolCapturers);
@@ -169,7 +169,7 @@ public sealed class XmlChecksTests
     public async Task A_team_without_a_spawn_is_complained_of_by_name()
     {
         var intent = FullIntent() with { Spawns = [FullIntent().Spawns[0]] };
-        var asked = PgmStudio.Export.Checks.Each(PgmStudio.Vocabulary.CheckStation.Xml,
+        var asked = PgmStudio.Export.Checks.Each(CheckStation.Xml,
             new ComposedMap(Generated(intent), intent, Authored: true));
 
         var spawns = asked.Single(entry => entry.Gate == "a spawn per team").Findings;
@@ -192,7 +192,7 @@ public sealed class XmlChecksTests
     [Test]
     public async Task The_station_asks_its_gates_in_order()
     {
-        await Assert.That(PgmStudio.Export.Checks.At(PgmStudio.Vocabulary.CheckStation.Xml)).IsEquivalentTo(new[]
+        await Assert.That(PgmStudio.Export.Checks.At(CheckStation.Xml)).IsEquivalentTo(new[]
         {
             "XmlChecks.Gamemodes", "XmlChecks.Flags", "XmlChecks.IsAMap", "XmlChecks.WoolMonuments", "XmlChecks.ReadsBack",
             "XmlChecks.RegionsReadBack", "XmlChecks.SpawnPerTeam", "XmlChecks.UnresolvedIncludes",
@@ -204,7 +204,7 @@ public sealed class XmlChecksTests
     {
         var doc = BaseDoc();
         doc["gamemode"] = new List<object?> { "not-a-mode" };
-        var asked = PgmStudio.Export.Checks.Each(PgmStudio.Vocabulary.CheckStation.Xml, new ComposedMap(doc, FullIntent(), Authored: false));
+        var asked = PgmStudio.Export.Checks.Each(CheckStation.Xml, new ComposedMap(doc, FullIntent(), Authored: false));
 
         await Assert.That(asked.Where(entry => entry.Findings.Count > 0).Select(entry => entry.Gate)).IsEquivalentTo(new[] { "unknown gamemode" });
         await Assert.That(PgmStudio.Export.Checks.FirstRefusing(asked)?.Gate).IsEqualTo("unknown gamemode");

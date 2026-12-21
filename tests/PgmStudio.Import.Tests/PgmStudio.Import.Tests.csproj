@@ -13,7 +13,6 @@
     <ProjectReference Include="..\..\src\PgmStudio.Data\PgmStudio.Data.csproj" />
     <ProjectReference Include="..\..\src\PgmStudio.Migrations\PgmStudio.Migrations.csproj" />
     <ProjectReference Include="..\..\src\PgmStudio.Pgm\PgmStudio.Pgm.csproj" />
-    <ProjectReference Include="..\..\src\PgmStudio.Domain\PgmStudio.Domain.csproj" />
   </ItemGroup>
 
   <ItemGroup>

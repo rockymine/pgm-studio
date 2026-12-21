@@ -1,6 +1,6 @@
 using PgmStudio.Criteria;
 using PgmStudio.Minecraft.Movement;
-using PgmStudio.Domain;
+using PgmStudio.Vocabulary;
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Geom;
 

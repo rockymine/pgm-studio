@@ -1,5 +1,4 @@
-﻿using PgmStudio.Domain;
-using PgmStudio.Minecraft.Palette;
+﻿using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Painting;

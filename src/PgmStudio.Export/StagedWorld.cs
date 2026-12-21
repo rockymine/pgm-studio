@@ -1,5 +1,4 @@
 using PgmStudio.Geom;
-using PgmStudio.Domain;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Stamping;

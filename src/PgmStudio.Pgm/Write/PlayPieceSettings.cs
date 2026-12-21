@@ -1,5 +1,4 @@
 using PgmStudio.Geom;
-using PgmStudio.Domain;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 using PgmStudio.Intent;

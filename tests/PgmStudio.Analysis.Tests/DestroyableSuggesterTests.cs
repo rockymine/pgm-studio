@@ -1,3 +1,4 @@
+using PgmStudio.Vocabulary;
 using PgmStudio.Analysis.Suggest;
 
 namespace PgmStudio.Analysis.Tests;
@@ -67,9 +68,9 @@ public class DestroyableSuggesterTests
     {
         var world = Ground(40);
         var at = -30;
-        foreach (var material in PgmStudio.Domain.DestroyableMaterials.All)
+        foreach (var material in DestroyableMaterials.All)
         {
-            var id = PgmStudio.Domain.DestroyableMaterials.BlockId(material);
+            var id = PgmStudio.Minecraft.Palette.MaterialIds.IdOf(material);
             for (var y = 15; y <= 17; y++) world[(at, y, 0)] = id;
             at += 20;   // far enough apart that neither isolation nor the ring sees the next one
         }
@@ -81,7 +82,7 @@ public class DestroyableSuggesterTests
 
         await Assert.That(found.Count).IsEqualTo(4);
         await Assert.That(found.Select(f => f.Materials).OrderBy(m => m).ToList())
-            .IsEquivalentTo(PgmStudio.Domain.DestroyableMaterials.All.OrderBy(m => m).ToList());
+            .IsEquivalentTo(DestroyableMaterials.All.OrderBy(m => m).ToList());
     }
 
     [Test]

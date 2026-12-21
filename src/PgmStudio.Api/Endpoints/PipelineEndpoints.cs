@@ -1,9 +1,10 @@
+using PgmStudio.Minecraft.Anvil;
 using FastEndpoints;
 using PgmStudio.Contracts;
 using PgmStudio.Api.Services;
 using PgmStudio.Data.Features;
 using PgmStudio.Data.Map;
-using PgmStudio.Domain;
+using PgmStudio.Export;
 using PgmStudio.Pgm;
 using PgmStudio.Vocabulary;
 
@@ -38,7 +39,7 @@ public sealed class ScanWorldEndpoint(MapRepository repo, WorldFeatureWriter wri
 
         // A corpus map states what it deletes before play; island detection subtracts exactly that instead of
         // guessing at a build floor by material. A map with no XML (every zip/folder import) erases nothing.
-        var erased = PhantomErasure.None;
+        var erased = ErasedBlocks.None;
         if (roots.MapXmlPath(slug) is { } mapXml)
         {
             try { erased = PhantomErasure.From(MapParser.Parse(mapXml)); }

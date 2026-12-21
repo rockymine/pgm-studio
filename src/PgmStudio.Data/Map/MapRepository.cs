@@ -1,7 +1,6 @@
 using LinqToDB;
 using LinqToDB.Async;
 using PgmStudio.Data.Schema;
-using PgmStudio.Domain;
 using PgmStudio.Pgm;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
@@ -60,7 +59,7 @@ public sealed class MapRepository(PgmDb db)
     /// Every map's gamemodes, keyed by map id — derived from the objective rows it owns and the destroyables and
     /// cores its intent states, never from the <c>&lt;gamemode&gt;</c> label, which most maps don't declare and
     /// some contradict. One set per module for the whole list rather than a join per map; the derivation itself
-    /// is <see cref="Domain.Gamemodes.From"/>, shared with the parser so the two can't drift.
+    /// is <see cref="PgmStudio.Vocabulary.Gamemodes.From"/>, shared with the parser so the two can't drift.
     /// <para>A map with no objective module is absent from the result: it has no gamemode, which is
     /// different from having an unknown one.</para>
     /// </summary>
@@ -78,7 +77,7 @@ public sealed class MapRepository(PgmDb db)
             if (intent.Cores is { Count: > 0 }) withCores.Add(mapId);
         }
         // A hidden control point still tags its map, which is PGM's own rule and not the carve-out
-        // destroyables get (Domain.Gamemodes).
+        // destroyables get (PgmStudio.Vocabulary.Gamemodes).
         var withPoints = (await db.ControlPoints.Where(p => p.Element == "control-points").Select(p => p.MapId).Distinct().ToListAsync(ct)).ToHashSet();
         var withKing = (await db.ControlPoints.Where(p => p.Element == "king").Select(p => p.MapId).Distinct().ToListAsync(ct)).ToHashSet();
         // Only a score that pays for kills or deaths is a deathmatch; a bare limit is how a capture map ends.
@@ -98,7 +97,7 @@ public sealed class MapRepository(PgmDb db)
         var result = new Dictionary<long, IReadOnlyList<string>>();
         foreach (var id in withWools.Union(withDestroyables).Union(withCores).Union(withPoints).Union(withKing).Union(withFlags)
                      .Union(withKillScore).Union(withBlitz).Union(withRage))
-            result[id] = Domain.Gamemodes.From(
+            result[id] = PgmStudio.Vocabulary.Gamemodes.From(
                 hasWools: withWools.Contains(id),
                 hasRealDestroyable: withDestroyables.Contains(id),
                 hasCores: withCores.Contains(id),

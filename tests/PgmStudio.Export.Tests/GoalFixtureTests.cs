@@ -1,6 +1,6 @@
 using PgmStudio.Criteria;
 using PgmStudio.Analysis.Playability;
-using PgmStudio.Domain;
+using PgmStudio.Vocabulary;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 

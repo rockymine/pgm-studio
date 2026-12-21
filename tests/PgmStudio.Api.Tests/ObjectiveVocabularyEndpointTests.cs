@@ -1,6 +1,6 @@
 using System.Net.Http.Json;
 using System.Text.Json;
-using PgmStudio.Domain;
+using PgmStudio.Intent;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Api.Tests;

@@ -1,3 +1,4 @@
+using PgmStudio.Vocabulary;
 using System.Text.Json;
 using FastEndpoints;
 using LinqToDB;
@@ -7,7 +8,6 @@ using PgmStudio.Api.Services;
 using PgmStudio.Contracts;
 using PgmStudio.Data.Map;
 using PgmStudio.Data.Schema;
-using PgmStudio.Domain;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 
@@ -75,9 +75,6 @@ public sealed class IslandsEndpoint(MapRepository repo, FeatureData feature) : E
 [Operation(Area.Configure, "Count the scanned wool and resource blocks by kind")]
 public sealed class ScanSummaryEndpoint(MapRepository repo, PgmDb db) : EndpointWithoutRequest<ScanSummaryDto>
 {
-    private static readonly Dictionary<string, int> WoolDamage =
-        BlockColors.BlockDamageToColor.ToDictionary(kv => kv.Value, kv => kv.Key);
-
     public override void Configure() { Get("/map/{slug}/scan-summary"); Description(b => b.Refuses(404)); }
 
     public override async Task HandleAsync(CancellationToken ct)
@@ -89,8 +86,8 @@ public sealed class ScanSummaryEndpoint(MapRepository repo, PgmDb db) : Endpoint
             .OrderByDescending(g => g.Count)
             .Select(g =>
             {
-                var slug = BlockColors.Normalize(g.Color);
-                var hex = WoolDamage.TryGetValue(slug, out var dmg) ? BlockPalette.Hex(35, dmg) : "#888888";
+                var slug = WoolColors.Nearest(g.Color);
+                var hex = WoolColors.IsColor(slug) ? BlockPalette.Hex(35, WoolColors.DamageOf(slug)) : "#888888";
                 return new WoolColorCountDto(slug, TitleCase(slug), hex, g.Count);
             }).ToList();
 

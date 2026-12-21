@@ -5,7 +5,6 @@ using PgmStudio.Contracts;
 using PgmStudio.Data.Features;
 using PgmStudio.Data.Map;
 using PgmStudio.Data.Schema;
-using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft;
 using PgmStudio.Pgm;

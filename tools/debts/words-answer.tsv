@@ -3,4 +3,3 @@
 src/PgmStudio.Api/Services/PythonKit.cs	PythonKit.Client	1
 src/PgmStudio.Build/Composition/Evaluate/Evaluation.cs	-	1
 src/PgmStudio.Client/Features/Configure/ImportPhase.razor.cs	ImportPhase	1
-src/PgmStudio.Domain/DocumentFault.cs	-	1

@@ -1,5 +1,4 @@
 using PgmStudio.Measures;
-using PgmStudio.Domain;
 using PgmStudio.Geom.Render;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
@@ -28,35 +27,8 @@ public enum TopDownColorMode { Category, Material }
 public enum TopDownSubject { Combined, Ground, Structure, Prop, Schematic, Foliage, Objectives }
 
 /// <summary>
-/// A world's surface as a top-down PNG: one pixel block per column. The default reading is a diagram, not a
-/// photograph — every column is sorted into <see cref="RenderCategory"/> and painted that category's
-/// false-coloured hue (<see cref="RenderCategories"/>), because a render meant to be reasoned from has to
-/// separate foliage from surface from structure at a glance, and the game's own materials do not: stone,
-/// stone brick, cobblestone, andesite and gravel are all some shade of grey, so painting each its own true
-/// colour paints one grey field. <see cref="TopDownColorMode.Material"/> reads per block instead, for the
-/// caller checking a theme's actual paint rather than the map's shape.
-///
-/// <para><b>Relief still comes from the neighbour, not from the height.</b> Colouring a column by its
-/// absolute height would repaint terrain in a ramp that has nothing to do with the blocks, and a flat plateau
-/// would read as one dead field. Each column is lightened or darkened against the column one step north — the
-/// same read the game's own map item uses — which marks every edge (a wall, a trench, a plateau's lip) while
-/// a flat region keeps its category colour exactly; a gentle absolute-height term separates a valley floor
-/// from a hilltop on top of that. Shading a category's own hue this way is not the thing the false-colour
-/// scheme forbids — the rule is that <em>different</em> categories must separate by more than shade, not that
-/// one category may carry no shade at all.</para>
-///
-/// <para><b>A layer is worth seeing alone.</b> The finished map draws every category and the declared goals
-/// at once, which is a search rather than a look when the question at hand is just "where is the foliage" or
-/// "where do the goals sit" — <see cref="TopDownSubject"/> isolates one question per image, each still keyed by
-/// its own legend (<see cref="Legend"/>) baked onto the PNG a caller actually gets, so the picture never needs
-/// a caption to be read correctly.</para>
-///
-/// <para>The optional overlay draws what <c>map.xml</c> declares on top of the terrain — objective
-/// destroyables, spawns, and the boxes named by apply rules — because the question a render is usually asked
-/// is whether the geometry sits where the XML says it does. Overlays take an already-parsed <see cref="MapXml"/>
-/// rather than a file path: parsing the document is <c>map.xml</c> semantics, which stays in the caller —
-/// a text file on disk for the <c>RoundTrip</c> harness, the string an export just composed for the API — so
-/// this renderer needs nothing beyond <see cref="Domain"/> and its own world reads.</para>
+/// A world's surface as a top-down PNG, one pixel a column, in category or material colours
+/// shaded by the step to the northern neighbour.
 /// </summary>
 public static class TopDownRender
 {
@@ -97,61 +69,40 @@ public static class TopDownRender
     public sealed record Result(byte[] Pixels, int BlocksWide, int BlocksHigh, int ColumnCount,
         int LowestY, int HighestY, int OverlayCount, int TreePointCount = 0, int ClaimedColumns = 0);
 
-    /// <summary>Reads a built region directory from disk and renders it — the <c>RoundTrip</c> CLI's entry
-    /// point. Picks up <see cref="WorldProvenanceFile"/>'s sidecar automatically when the region carries one;
-    /// a region with none (a scanned world, or one built before this recording existed) falls back to the
-    /// material estimate, which is <see cref="TopDownColorMode.Material"/>'s reading regardless.
-    ///
-    /// <para><paramref name="treePoints"/> is the isolated foliage layer's point-and-radius reading
-    /// (<c>DressingScope.TreeFootprints</c>) — every authored tree's anchor
-    /// and measured crown radius. A caller reading a bare region directory has no dressing document to read it
-    /// from, so this is null by construction here and the layer falls back to painting the leaf/log mass, the
-    /// reading every layer already had. A caller that <em>does</em> hold the document (a studio export in
-    /// memory) passes it through the <c>VoxelWorld</c> overload instead.</para></summary>
-    public static int Run(string regionDir, string outPng, MapXml? map, int scale, int? yMax,
+    /// <summary>Reads a region directory, with its provenance file where it has one, and writes the picture.</summary>
+    public static int Run(string regionDir, string outPng, IReadOnlyList<Overlay> overlays, int scale, int? yMax,
         TopDownColorMode colorMode = TopDownColorMode.Category, TopDownSubject subject = TopDownSubject.Combined,
         IReadOnlyList<(int X, int Z, double Radius)>? treePoints = null)
     {
         if (!Directory.Exists(regionDir)) { Console.Error.WriteLine($"no region dir: {regionDir}"); return 1; }
         var chunks = Directory.GetFiles(regionDir, "*.mca").SelectMany(AnvilRegion.ReadChunks).ToList();
         if (chunks.Count == 0) { Console.Error.WriteLine($"no chunks in {regionDir}"); return 1; }
-        return Emit(chunks, outPng, map, scale, yMax, colorMode, subject, WorldProvenanceFile.TryRead(regionDir),
+        return Emit(chunks, outPng, overlays, scale, yMax, colorMode, subject, WorldProvenanceFile.TryRead(regionDir),
             Path.GetFileName(Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(regionDir)) ?? regionDir),
             treePoints) is null ? 1 : 0;
     }
 
-    /// <summary>Renders a world still held in memory — no round trip through a region file. This is what lets
-    /// a generator emit its own top-down the moment it finishes building, over the exact world it just made
-    /// rather than one re-read off disk. <paramref name="provenance"/> is the record the build itself kept
-    /// (<c>BuiltWorld.Provenance</c> via <c>PgmStudio.Export</c>); null reads by the material estimate,
-    /// exactly as a caller with no world build behind it — a corpus scan — already does. <paramref
-    /// name="treePoints"/> is the isolated foliage layer's point-and-radius reading, from the same build's
-    /// dressing document (<c>DressingScope.TreeFootprints</c>); null falls back to the leaf/log mass, exactly
-    /// as the disk-reading overload's caller with no document does.
-    ///
-    /// <para>Answers the picture as bytes, for a caller that wants the image rather than a file — the legend
-    /// and the scale bar included, since those are what make it readable. Null where the world holds no
-    /// non-air column.</para></summary>
-    public static byte[]? Png(VoxelWorld world, MapXml? map, int scale, int? yMax, string name,
+    /// <summary>A world in memory as PNG bytes with legend and scale, or null without a solid column.</summary>
+    public static byte[]? Png(VoxelWorld world, IReadOnlyList<Overlay> overlays, int scale, int? yMax, string name,
         TopDownColorMode colorMode = TopDownColorMode.Category, TopDownSubject subject = TopDownSubject.Combined,
         WorldProvenance? provenance = null, IReadOnlyList<(int X, int Z, double Radius)>? treePoints = null)
-        => Emit([.. AnvilRegion.FromWorld(world)], null, map, scale, yMax, colorMode, subject, provenance, name,
+        => Emit([.. AnvilRegion.FromWorld(world)], null, overlays, scale, yMax, colorMode, subject, provenance, name,
             treePoints);
 
-    public static int Run(VoxelWorld world, string outPng, MapXml? map, int scale, int? yMax, string name,
+    public static int Run(VoxelWorld world, string outPng, IReadOnlyList<Overlay> overlays, int scale, int? yMax, string name,
         TopDownColorMode colorMode = TopDownColorMode.Category, TopDownSubject subject = TopDownSubject.Combined,
         WorldProvenance? provenance = null, IReadOnlyList<(int X, int Z, double Radius)>? treePoints = null)
     {
         var chunks = AnvilRegion.FromWorld(world).ToList();
         if (chunks.Count == 0) { Console.Error.WriteLine("world has no chunks"); return 1; }
-        return Emit(chunks, outPng, map, scale, yMax, colorMode, subject, provenance, name, treePoints) is null ? 1 : 0;
+        return Emit(chunks, outPng, overlays, scale, yMax, colorMode, subject, provenance, name, treePoints) is null ? 1 : 0;
     }
 
-    private static byte[]? Emit(List<AnvilRegion.Chunk> chunks, string? outPng, MapXml? map, int scale, int? yMax,
+    private static byte[]? Emit(List<AnvilRegion.Chunk> chunks, string? outPng, IReadOnlyList<Overlay> overlays, int scale, int? yMax,
         TopDownColorMode colorMode, TopDownSubject subject, WorldProvenance? provenance, string name,
         IReadOnlyList<(int X, int Z, double Radius)>? treePoints = null)
     {
-        var result = Render(chunks, map, yMax, colorMode, subject, provenance, treePoints);
+        var result = Render(chunks, overlays, yMax, colorMode, subject, provenance, treePoints);
         if (result is null) { if (outPng is not null) Console.Error.WriteLine("no non-air columns"); return null; }
 
         // Whether the Ground/Structure split is a recorded fact or a material guess is the one thing a legend
@@ -245,16 +196,8 @@ public static class TopDownRender
         ];
     }
 
-    /// <summary>The pure render: columns in, an RGB pixel buffer (one pixel per block, unscaled) out. No file
-    /// or console I/O, no legend baked in — what a caller that only wants the categorised pixels (a test, an
-    /// HTTP endpoint composing its own page) pays for. <see cref="Emit"/> is what appends the key.
-    ///
-    /// <para><paramref name="treePoints"/> switches the isolated foliage layer from painting the leaf/log mass
-    /// to plotting each tree's own anchor and measured crown radius — a
-    /// mode, not a second renderer: every other layer, and the combined view, are unaffected by it, because the
-    /// mass is still the honest reading of what cover a player actually has. Ignored on every layer but
-    /// <see cref="TopDownSubject.Foliage"/>.</para></summary>
-    public static Result? Render(IEnumerable<AnvilRegion.Chunk> chunks, MapXml? map, int? yMax,
+    /// <summary>The unscaled pixels alone, one a column, with no legend, or null without a solid column.</summary>
+    public static Result? Render(IEnumerable<AnvilRegion.Chunk> chunks, IReadOnlyList<Overlay> overlays, int? yMax,
         TopDownColorMode colorMode = TopDownColorMode.Category, TopDownSubject subject = TopDownSubject.Combined,
         WorldProvenance? provenance = null, IReadOnlyList<(int X, int Z, double Radius)>? treePoints = null)
     {
@@ -273,7 +216,6 @@ public static class TopDownRender
         var pixels = Paint(columns, minX, minZ, blocksWide, blocksHigh, lowest, highest, colorMode, subject, pointMode);
         if (pointMode) DrawTreePoints(pixels, blocksWide, blocksHigh, minX, minZ, treePoints!);
 
-        var overlays = map is null ? [] : Overlays(map);
         foreach (var overlay in overlays) DrawBox(pixels, blocksWide, blocksHigh, minX, minZ, overlay);
 
         return new Result(pixels, blocksWide, blocksHigh, columns.Count, lowest, highest, overlays.Count,
@@ -453,83 +395,8 @@ public static class TopDownRender
         };
     }
 
+    /// <summary>One box a map declares, drawn over the terrain in a colour of its own.</summary>
     public sealed record Overlay(BlockCuboid Box, int PackedRgb, bool Filled, string Label);
-
-    /// <summary>What the map declares, as boxes to outline: objective destroyables and cores filled in their
-    /// owner's colour, spawns as a small filled marker, and every apply-rule region outlined. A region whose
-    /// shape does not reduce to boxes contributes nothing, which is <see cref="RegionBoxes"/>'s contract.</summary>
-    public static List<Overlay> Overlays(MapXml map)
-    {
-        var overlays = new List<Overlay>();
-
-        var teamColors = map.Teams.ToDictionary(team => team.Id, team => TeamRgb(team.Color));
-        int ColorOf(string teamId) => teamColors.TryGetValue(teamId, out var rgb) ? rgb : 0xFFFFFF;
-
-        foreach (var destroyable in map.Destroyables.Where(d => d.IsObjective))
-            foreach (var box in RegionBoxes.Of(map.Regions, destroyable.RegionId))
-                overlays.Add(new Overlay(box, ColorOf(destroyable.Owner), true, $"destroyable {destroyable.Name}"));
-
-        foreach (var core in map.Cores)
-            foreach (var box in RegionBoxes.Of(map.Regions, core.RegionId))
-                overlays.Add(new Overlay(box, ColorOf(core.Owner), true, "core"));
-
-        foreach (var spawn in map.Spawns)
-            foreach (var box in spawn.Regions.SelectMany(place => RegionBoxes.Of(map.Regions, place.Region)))
-                overlays.Add(new Overlay(Grow(box, 1), ColorOf(spawn.Team), true, $"spawn {spawn.Team}"));
-
-        // A wool room reduces to boxes like any other region; a wool with no declared room still marks the
-        // block its own goal is read at, grown by one so a single point is visible at typical render scales.
-        foreach (var wool in map.Wools)
-        {
-            if (wool.WoolRoomRegion is { Length: > 0 } roomRegion)
-                foreach (var box in RegionBoxes.Of(map.Regions, roomRegion))
-                    overlays.Add(new Overlay(box, WoolRgb(wool.Color), true, $"wool {wool.Color}"));
-            else
-                overlays.Add(new Overlay(Grow(PointBox(wool.Location), 1), WoolRgb(wool.Color), true, $"wool {wool.Color}"));
-        }
-
-        foreach (var rule in map.ApplyRules)
-            foreach (var box in RegionBoxes.Of(map.Regions, rule.RegionId))
-                overlays.Add(new Overlay(box, 0xF0F0F0, false, $"apply {rule.RegionId}"));
-
-        return overlays;
-    }
-
-    private static BlockCuboid Grow(BlockCuboid box, int by) =>
-        BlockCuboid.FromLast(box.MinX - by, box.MinY, box.MinZ - by, box.LastX + by, box.LastY, box.LastZ + by);
-
-    private static BlockCuboid PointBox(Vec3 point)
-    {
-        var (x, y, z) = Geom.Column.BlockHolding(point.X, point.Y, point.Z);
-        return BlockCuboid.FromLast(x, y, z, x, y, z);
-    }
-
-    /// <summary>A wool dye as a pixel colour, from the one dye table (<see cref="WoolColors"/>). Unknown names
-    /// fall back to amber rather than to a guess.</summary>
-    private static int WoolRgb(string? color) => WoolColors.RgbOf(color);
-
-    /// <summary>A PGM team colour name as a pixel colour. Unknown names fall back to white rather than to a
-    /// guess, so a mis-typed colour is visible as one.</summary>
-    private static int TeamRgb(string color) => color.Trim().ToLowerInvariant() switch
-    {
-        "dark red" => 0xAA0000,
-        "red" => 0xFF5555,
-        "blue" => 0x5555FF,
-        "dark blue" => 0x0000AA,
-        "green" => 0x55FF55,
-        "dark green" => 0x00AA00,
-        "yellow" => 0xFFFF55,
-        "gold" => 0xFFAA00,
-        "aqua" => 0x55FFFF,
-        "dark aqua" => 0x00AAAA,
-        "purple" or "light purple" => 0xFF55FF,
-        "dark purple" => 0xAA00AA,
-        "gray" or "grey" => 0xAAAAAA,
-        "dark gray" or "dark grey" => 0x555555,
-        "black" => 0x000000,
-        "white" => 0xFFFFFF,
-        _ => 0xFFFFFF,
-    };
 
     /// <summary>An overlay box onto the pixel buffer — a filled tint keeps some of the terrain under it so
     /// the marker reads as a highlight rather than as a hole, an outline touches only its border cells.</summary>

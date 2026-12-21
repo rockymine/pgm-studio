@@ -5,7 +5,6 @@ using PgmStudio.Api.Services;
 using PgmStudio.Contracts;
 using PgmStudio.Data.Map;
 using PgmStudio.Data.Schema;
-using PgmStudio.Domain;
 using PgmStudio.Export;
 using PgmStudio.Minecraft;
 using PgmStudio.Minecraft.Anvil;
@@ -368,7 +367,7 @@ internal sealed class TopDownReadEndpoint(MapRepository repo, MapReader reader, 
     protected override string Empty => "the world has no column that is not air";
 
     protected override byte[]? Draw(BuiltRead read) => TopDownRender.Png(
-        read.Built.World, read.Map, Scale, OptionalInt("ymax"), read.Name,
+        read.Built.World, DeclaredBoxes.Overlays(read.Map), Scale, OptionalInt("ymax"), read.Name,
         Query<string?>("material", isRequired: false) is not null
             ? TopDownColorMode.Material : TopDownColorMode.Category,
         Enum.TryParse<TopDownSubject>(Query<string?>("subject", isRequired: false), ignoreCase: true, out var subject)
@@ -497,25 +496,12 @@ internal sealed class HeightmapReadEndpoint(MapRepository repo, MapReader reader
 /// other, and a step that keeps one readable keeps the other readable.</summary>
 internal static class GridReads
 {
-    /// <summary>The map's own spawns and goals, as the single point each overprints — the same overlay
-    /// extraction <see cref="TopDownRender.Overlays"/> draws as boxes, reduced to the box's own middle. Empty
-    /// with no projected document, which is the reading with nothing to overprint rather than a fault.</summary>
-    public static IReadOnlyList<(string Kind, int X, int Z)> Markers(MapXml? map)
-    {
-        if (map is null) return [];
-        var markers = new List<(string Kind, int X, int Z)>();
-        foreach (var overlay in TopDownRender.Overlays(map))
-        {
-            var kind = overlay.Label.StartsWith("spawn", StringComparison.Ordinal) ? "spawn"
-                : overlay.Label.StartsWith("destroyable", StringComparison.Ordinal)
-                    || overlay.Label.StartsWith("core", StringComparison.Ordinal)
-                    || overlay.Label.StartsWith("wool", StringComparison.Ordinal) ? "goal"
-                : null;
-            if (kind is null) continue;
-            markers.Add((kind, (overlay.Box.MinX + overlay.Box.LastX) / 2, (overlay.Box.MinZ + overlay.Box.LastZ) / 2));
-        }
-        return markers;
-    }
+    /// <summary>The middle of every spawn and goal the map declares, or none without a map.</summary>
+    public static IReadOnlyList<(string Kind, int X, int Z)> Markers(MapXml? map) => map is null ? [] :
+    [
+        .. DeclaredPlaces.Of(map).Select(place => (place.Kind == ThingKinds.Spawn ? ThingKinds.Spawn : "goal",
+            (place.Box.MinX + place.Box.LastX) / 2, (place.Box.MinZ + place.Box.LastZ) / 2)),
+    ];
 
     /// <summary>The smallest sample step that keeps a text grid within a hundred characters — the read is
     /// meant for a terminal, and a board wider than one is unreadable at 1:1.</summary>
@@ -563,7 +549,7 @@ internal sealed class ReachReadEndpoint(MapRepository repo, MapReader reader, Ma
         }
 
         var (chunks, bridgeable) = WorldReads.Reach(read);
-        var walked = TraversabilityRender.Read(chunks, read.Map, bridgeable);
+        var walked = TraversabilityRender.Render(chunks, DeclaredBoxes.Markers(read.Map), bridgeable, read.Map?.MaxBuildHeight);
         if (walked is null)
         {
             await Refusals.WriteAsync(HttpContext, 422, "nothing to walk",
@@ -673,7 +659,7 @@ internal sealed class ArtefactsReadEndpoint(MapRepository repo, MapReader reader
         if (Query<string?>("kind", isRequired: false) is { Length: > 0 } askedKinds)
         {
             kinds = [.. askedKinds.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
-            if (kinds.FirstOrDefault(kind => !PgmStudio.Vocabulary.ArtefactKinds.All.Contains(kind)) is { } unknown)
+            if (kinds.FirstOrDefault(kind => !ArtefactKinds.All.Contains(kind)) is { } unknown)
             {
                 await Refusals.WriteAsync(HttpContext, 400, "no such kind",
                     [new Vocabulary.Finding(RequestRules.Unreadable,
@@ -707,7 +693,7 @@ internal sealed class ArtefactsReadEndpoint(MapRepository repo, MapReader reader
         }
 
         await Send.OkAsync(new ArtefactsDto(narrowed.Columns,
-            [.. PgmStudio.Vocabulary.ArtefactKinds.All.Select(kind => new ArtefactCountDto(kind,
+            [.. ArtefactKinds.All.Select(kind => new ArtefactCountDto(kind,
                 narrowed.Found.Count(laid => laid.Kind == kind),
                 narrowed.Found.Where(laid => laid.Kind == kind).Sum(laid => laid.Artefact.Cells.Count)))],
             [.. narrowed.Found.Take(limit).Select(laid => new ArtefactDto(laid.Kind,
@@ -815,7 +801,7 @@ internal sealed class TraversabilityReadEndpoint(MapRepository repo, MapReader r
     protected override byte[]? Draw(BuiltRead read)
     {
         var (chunks, bridgeable) = WorldReads.Reach(read);
-        return TraversabilityRender.Png(chunks, read.Map, bridgeable, Scale);
+        return TraversabilityRender.Png(chunks, DeclaredBoxes.Markers(read.Map), bridgeable, read.Map?.MaxBuildHeight, Scale);
     }
 }
 

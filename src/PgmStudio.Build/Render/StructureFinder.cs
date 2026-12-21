@@ -1,6 +1,5 @@
 using PgmStudio.Measures;
 using PgmStudio.Geom;
-using PgmStudio.Domain;
 using PgmStudio.Geom.Render;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;

@@ -1,5 +1,4 @@
 using System.Text.Json;
-using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.Build.Composition;
 using PgmStudio.Build.Composition.Boards;

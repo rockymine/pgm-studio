@@ -1,4 +1,3 @@
-using PgmStudio.Domain;
 using PgmStudio.Pgm;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
@@ -33,7 +32,7 @@ public static class XmlChecks
     public static IEnumerable<Finding> Gamemodes(ComposedMap map)
     {
         var unknown = (map.Doc.GetValueOrDefault("gamemode") as List<object?> ?? [])
-            .Select(gamemode => gamemode as string ?? "").Where(id => id.Length > 0 && !PgmStudio.Domain.Gamemodes.IsKnownId(id))
+            .Select(gamemode => gamemode as string ?? "").Where(id => id.Length > 0 && !PgmStudio.Vocabulary.Gamemodes.IsKnownId(id))
             .ToList();
         if (unknown.Count == 0) return Findings.None;
         return Findings.Of(new Finding(ObjectiveRules.UnknownGamemode,

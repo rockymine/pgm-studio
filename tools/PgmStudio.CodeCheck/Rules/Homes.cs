@@ -10,7 +10,7 @@ namespace PgmStudio.CodeCheck.Rules;
 /// <summary>One home of the architecture contract: its project, the projects it may reference, and its folders.</summary>
 /// <param name="Project">The project's name without the PgmStudio prefix.</param>
 /// <param name="MayReference">What it may reference; a star allows every project.</param>
-/// <param name="Folders">Its folders: empty where it ends empty, null where unset.</param>
+/// <param name="Folders">Its folders, or null where unset.</param>
 public sealed record Home(string Project, IReadOnlyList<string> MayReference, IReadOnlyList<string>? Folders);
 
 /// <summary>Holds every project under src to the table of homes: what it references, and where its files sit.</summary>
@@ -35,7 +35,6 @@ public sealed partial class Homes : IDebtFamily
         new("Export", ["Build", "Pgm", "Criteria", "Measures", "Intent", "World", "Minecraft", "Geom", "Fields", "Vocabulary"], ["Authors", "Request", "Files"]),
         new("Render", ["World", "Minecraft", "Geom", "Vocabulary"], ["Debug", "Cut", "Eye"]),
         new("Analysis", ["Geom", "Minecraft", "World", "Vocabulary"], ["Scan", "Suggest"]),
-        new("Domain", ["Geom", "Vocabulary"], []),
         new("Contracts", ["Vocabulary"], null),
         new("Client", ["Contracts", "Geom", "Vocabulary"], null),
         new("Api", ["*"], null),
@@ -97,9 +96,8 @@ public sealed partial class Homes : IDebtFamily
                 var inProject = file[(project.Folder.Length + 1)..];
                 var folder = inProject.Contains('/') ? inProject[..inProject.IndexOf('/')] : null;
                 if (folder is null || !home.Folders.Contains(folder))
-                    hits.Add(new Hit(CodeShape.HomeFolder, file, 1, "-", home.Folders.Count == 0
-                        ? $"{project.Name} ends empty"
-                        : $"sits in {folder ?? "the project's root"}, not in {string.Join(", ", home.Folders)}"));
+                    hits.Add(new Hit(CodeShape.HomeFolder, file, 1, "-",
+                        $"sits in {folder ?? "the project's root"}, not in {string.Join(", ", home.Folders)}"));
             }
         }
         return new Run(hits, read, failures);

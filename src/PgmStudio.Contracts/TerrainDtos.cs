@@ -2,10 +2,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Contracts;
 
-/// <summary>One door a room may be stamped with (<c>GET /api/room-styles/doors</c>). Served rather than
-/// restated in the client, because the authoritative list is <c>Domain.DoorMaterials</c> — the same table the
-/// wool-room block filter is built from, and a second copy here is exactly how a door could come to be offered
-/// that the filter never whitelists.</summary>
+/// <summary>One door a room may be stamped with, a row of <see cref="DoorMaterials"/>.</summary>
 /// <param name="Slug">What a room style names the door by.</param>
 /// <param name="Label">The door as an author reads it in the picker.</param>
 public sealed record DoorOptionDto(string Slug, string Label);

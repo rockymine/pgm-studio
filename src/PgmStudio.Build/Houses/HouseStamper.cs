@@ -1,5 +1,5 @@
 using PgmStudio.Geom;
-using PgmStudio.Domain;
+using PgmStudio.Intent;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Painting;
@@ -871,6 +871,7 @@ public static class HouseStamper
             foreach (var door in openings)
             {
                 var fill = door.Width == 1 && !choice.Opens ? DoorMaterials.Of(DoorMaterial.OakDoor) : choice;
+                var block = MaterialIds.IdOf(fill.Block);
                 var height = fill.Opens ? Math.Max(2, doorHeight) : doorHeight;
                 // The head takes the opening's <em>top</em> course where the style names one and the opening
                 // is big enough to spare it, so a three-course door becomes two of clear under a beam.
@@ -887,12 +888,12 @@ public static class HouseStamper
                         }
                         else if (!fill.Opens)
                         {
-                            world.SetBlock(x, floorY + course, z, fill.BlockId, fill.Coloured && color >= 0 ? color : 0);
-                            if (fill.BlockId != Blocks.Air) doorway.Add((x, floorY + course, z));
+                            world.SetBlock(x, floorY + course, z, block, fill.Coloured && color >= 0 ? color : 0);
+                            if (block != Blocks.Air) doorway.Add((x, floorY + course, z));
                         }
                         else if (course <= 2)
                         {
-                            world.SetBlock(x, floorY + course, z, fill.BlockId, Leaf(door, step, course));
+                            world.SetBlock(x, floorY + course, z, block, Leaf(door, step, course));
                             doorway.Add((x, floorY + course, z));
                         }
                         // A leaf is two blocks tall, so the courses above it and under the head stay wall.

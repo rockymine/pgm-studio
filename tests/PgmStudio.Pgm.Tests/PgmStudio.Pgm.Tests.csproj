@@ -10,7 +10,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\PgmStudio.Pgm\PgmStudio.Pgm.csproj" />
-    <ProjectReference Include="..\..\src\PgmStudio.Domain\PgmStudio.Domain.csproj" />
     <ProjectReference Include="..\..\src\PgmStudio.Build\PgmStudio.Build.csproj" />
     <Compile Include="..\TestBoard.cs" Link="TestBoard.cs" />
   </ItemGroup>

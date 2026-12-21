@@ -1,6 +1,5 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
@@ -130,14 +129,10 @@ public sealed record MapIntent
     /// <para>Map-level, so it does not fan: a mode is a clock, and both teams play the same one.</para></summary>
     public List<ModeIntent>? Modes { get; init; }
 
-    /// <summary>What this map is played as, derived from the objective modules it carries — the one rule,
-    /// <see cref="PgmStudio.Domain.Gamemodes.From"/>, which a parsed <c>MapModel</c> answers the same way.
-    /// It is a set because CTW, DTM and DTC coexist, and it is what the <c>&lt;gamemode&gt;</c> elements and
-    /// the observer stand's own signs are both written from, so the map and the sign in it cannot
-    /// disagree.</summary>
+    /// <summary>The gamemodes this map is played as, derived from its goals by <see cref="Vocabulary.Gamemodes.From"/>.</summary>
     public IReadOnlyList<string> Gamemodes =>
     [
-        .. Domain.Gamemodes.From(
+        .. Vocabulary.Gamemodes.From(
             hasWools: Wools is { Count: > 0 },
             hasRealDestroyable: Destroyables is { Count: > 0 },
             hasCores: Cores is { Count: > 0 },
@@ -152,9 +147,9 @@ public sealed record MapIntent
             scoresKillsOrDeaths: KillPoints > 0,
             hasBlitz: Lives > 0,
             hasRage: Rage == true),
-        .. (Flags?.Any(flag => !flag.Owned) ?? false ? [Domain.Gamemodes.Kotf] : Array.Empty<string>()),
+        .. (Flags?.Any(flag => !flag.Owned) ?? false ? [Vocabulary.Gamemodes.Kotf] : Array.Empty<string>()),
         // PGM tags a box auxiliary and derives no gamemode from it, so a score box board states its own.
-        .. (ScoreBoxes is { Count: > 0 } ? [Domain.Gamemodes.Scorebox] : Array.Empty<string>()),
+        .. (ScoreBoxes is { Count: > 0 } ? [Vocabulary.Gamemodes.Scorebox] : Array.Empty<string>()),
     ];
 
     /// <summary>The map's name and its authors; the gamemode and objective text follow from the intent's objectives.</summary>
@@ -1150,7 +1145,7 @@ public sealed record FlagIntent
     public string BannerColor(IEnumerable<TeamDef>? teams) =>
         Color is { Length: > 0 } color ? color
         : Owned && teams?.FirstOrDefault(team => IntentNaming.TeamId(team.Id) == IntentNaming.TeamId(Team)) is { } owner
-            ? BlockColors.Normalize(owner.Color).Replace('_', ' ')
+            ? WoolColors.Nearest(owner.Color).Replace('_', ' ')
             : "white";
 }
 

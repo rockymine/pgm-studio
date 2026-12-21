@@ -3,7 +3,6 @@ using LinqToDB;
 using LinqToDB.Async;
 using LinqToDB.Data;
 using PgmStudio.Data.Schema;
-using PgmStudio.Domain;
 using PgmStudio.Pgm;
 
 namespace PgmStudio.Data.Map;

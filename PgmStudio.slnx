@@ -5,7 +5,6 @@
     <Project Path="src/PgmStudio.Client/PgmStudio.Client.csproj" />
     <Project Path="src/PgmStudio.Contracts/PgmStudio.Contracts.csproj" />
     <Project Path="src/PgmStudio.Data/PgmStudio.Data.csproj" />
-    <Project Path="src/PgmStudio.Domain/PgmStudio.Domain.csproj" />
     <Project Path="src/PgmStudio.Export/PgmStudio.Export.csproj" />
     <Project Path="src/PgmStudio.Geom/PgmStudio.Geom.csproj" />
     <Project Path="src/PgmStudio.Import/PgmStudio.Import.csproj" />
@@ -23,7 +22,7 @@
     <Project Path="tests/PgmStudio.Analysis.Tests/PgmStudio.Analysis.Tests.csproj" />
     <Project Path="tests/PgmStudio.Api.Tests/PgmStudio.Api.Tests.csproj" />
     <Project Path="tests/PgmStudio.Data.Tests/PgmStudio.Data.Tests.csproj" />
-    <Project Path="tests/PgmStudio.Domain.Tests/PgmStudio.Domain.Tests.csproj" />
+    <Project Path="tests/PgmStudio.Intent.Tests/PgmStudio.Intent.Tests.csproj" />
     <Project Path="tests/PgmStudio.Export.Tests/PgmStudio.Export.Tests.csproj" />
     <Project Path="tests/PgmStudio.Geom.Tests/PgmStudio.Geom.Tests.csproj" />
     <Project Path="tests/PgmStudio.Import.Tests/PgmStudio.Import.Tests.csproj" />

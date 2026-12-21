@@ -6,7 +6,6 @@ using PgmStudio.Contracts;
 using PgmStudio.Vocabulary;
 using PgmStudio.Data.Schema;
 using PgmStudio.Data.Theme;
-using PgmStudio.Domain;
 using PgmStudio.Minecraft;
 using PgmStudio.Build.Houses;
 

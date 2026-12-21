@@ -1,4 +1,5 @@
-using PgmStudio.Domain;
+using PgmStudio.Vocabulary;
+using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Geom;
 
 namespace PgmStudio.Analysis.Suggest;
@@ -404,6 +405,6 @@ public static class MonumentSuggester
     }
 
     private static string? ColorFromStain((int Id, int Data) b) =>
-        b.Id is 35 or 95 or 159 && b.Data is >= 0 and < 16 ? PgmStudio.Domain.BlockColors.BlockColor(b.Data) : null;
+        b.Id is 35 or 95 or 159 && b.Data is >= 0 and < 16 ? WoolColors.AtDamage(b.Data) : null;
 
 }

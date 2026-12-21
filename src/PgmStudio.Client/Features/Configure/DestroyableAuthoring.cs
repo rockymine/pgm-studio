@@ -4,6 +4,7 @@ namespace PgmStudio.Client.Features.Configure;
 
 using Ctx = AuthoringContext;
 using PgmStudio.Geom;
+using PgmStudio.Vocabulary;
 
 // The destroyable slice (intent.destroyables) the Destroyables phase edits — the core slice's shape with the
 // casing swapped for the three knobs a DTM goal actually has: what shape it is, what it is built of, and how
@@ -26,8 +27,7 @@ public static class DestroyableAuthoring
         /// names them, so the two halves of one answer cannot drift apart.</summary>
         public static readonly Defaults Empty =
             new("pillar-3", "obsidian", 4,
-                ["pillar-1", "pillar-2", "pillar-3", "cube-3", "cube-4", "block"],
-                ["obsidian", "emerald block", "gold block", "ender stone"]);
+                DestroyableStyles.All, DestroyableMaterials.All);
     }
 
     public sealed class Destroyable

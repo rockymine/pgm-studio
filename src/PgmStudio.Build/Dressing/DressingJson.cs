@@ -1,4 +1,3 @@
-using PgmStudio.Domain;
 using PgmStudio.Geom.Algorithms;
 using System.Text.Json;
 using System.Text.Json.Nodes;

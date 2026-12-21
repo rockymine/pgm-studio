@@ -1,6 +1,6 @@
 using PgmStudio.Api.Services;
 using PgmStudio.Data.Map;
-using PgmStudio.Domain;
+using PgmStudio.Vocabulary;
 using PgmStudio.Export;
 using PgmStudio.Build.Render;
 using PgmStudio.Minecraft.Textures;

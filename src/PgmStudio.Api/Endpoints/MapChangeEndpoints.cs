@@ -6,7 +6,6 @@ using PgmStudio.Api.Services;
 using PgmStudio.Contracts;
 using PgmStudio.Data.Map;
 using PgmStudio.Data.Schema;
-using PgmStudio.Domain;
 using PgmStudio.Export;
 using PgmStudio.Build.Render;
 using PgmStudio.Pgm;

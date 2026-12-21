@@ -1,5 +1,5 @@
+using PgmStudio.Vocabulary;
 using fNbt;
-using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using static PgmStudio.Minecraft.Anvil.Nbt;
@@ -64,7 +64,7 @@ public static class WorldReader
             || !FrameSupport.TryGetValue(facing, out var support)) return null;
 
         return new ReadFrame(tileX + support.dx, tileY, tileZ + support.dz,
-            BlockColors.BlockColor(Int(item.Get("Damage")) ?? 0));
+            WoolColors.AtDamage(Int(item.Get("Damage")) ?? 0) ?? "white");
     }
 
     /// <summary>The wool colour on an armour stand's head, where it wears one. A 1.8 world keeps equipment
@@ -78,7 +78,7 @@ public static class WorldReader
             {
                 var id = Str(item.Get("id"));
                 if (id is not null && id.ToLowerInvariant().EndsWith("wool"))
-                    return BlockColors.BlockColor(Int(item.Get("Damage")) ?? 0);
+                    return WoolColors.AtDamage(Int(item.Get("Damage")) ?? 0) ?? "white";
             }
         return null;
     }

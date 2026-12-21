@@ -4,7 +4,6 @@ using LinqToDB.Async;
 using LinqToDB.Data;
 using PgmStudio.Data.Map;
 using PgmStudio.Data.Schema;
-using PgmStudio.Domain;
 using PgmStudio.Pgm;
 
 namespace PgmStudio.Import;

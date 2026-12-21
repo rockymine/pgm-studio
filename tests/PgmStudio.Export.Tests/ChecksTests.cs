@@ -1,5 +1,4 @@
 using PgmStudio.Geom;
-using PgmStudio.Domain;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;

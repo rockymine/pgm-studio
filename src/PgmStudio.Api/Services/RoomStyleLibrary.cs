@@ -2,7 +2,7 @@ using PgmStudio.Geom;
 using PgmStudio.Contracts;
 using PgmStudio.Data.Schema;
 using PgmStudio.Data.Theme;
-using PgmStudio.Domain;
+using PgmStudio.Intent;
 using PgmStudio.Minecraft;
 using PgmStudio.Build.Houses;
 using PgmStudio.Minecraft.Palette;

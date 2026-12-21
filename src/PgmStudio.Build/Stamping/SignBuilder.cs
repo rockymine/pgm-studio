@@ -1,7 +1,7 @@
+using PgmStudio.Vocabulary;
 using System.Text.Json;
 using fNbt;
 using PgmStudio.Build.Dressing;
-using PgmStudio.Domain;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 
@@ -30,7 +30,7 @@ public static class SignBuilder
 
     /// <summary>Nearest chat-colour name for a wool colour slug (defaults to white).</summary>
     public static string ChatColor(string woolSlug)
-        => WoolChatColor.GetValueOrDefault(BlockColors.Normalize(woolSlug), "white");
+        => WoolChatColor.GetValueOrDefault(WoolColors.Nearest(woolSlug), "white");
 
     /// <summary>Serialise one line as a 1.8 JSON text component.</summary>
     public static string LineJson(SignLine line)

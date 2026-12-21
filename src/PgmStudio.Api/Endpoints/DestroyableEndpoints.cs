@@ -3,7 +3,8 @@ using PgmStudio.Contracts;
 using PgmStudio.Data.Features;
 using PgmStudio.Data.Map;
 using PgmStudio.Data.Schema;
-using PgmStudio.Domain;
+using PgmStudio.Intent;
+using PgmStudio.Vocabulary;
 using PgmStudio.Geom;
 
 namespace PgmStudio.Api.Endpoints;

@@ -1,5 +1,6 @@
-using PgmStudio.Domain;
+using PgmStudio.Vocabulary;
 using PgmStudio.Geom;
+using PgmStudio.Minecraft.Palette;
 
 namespace PgmStudio.Analysis.Suggest;
 
@@ -95,7 +96,7 @@ public static class DestroyableSuggester
 
         foreach (var material in DestroyableMaterials.All)
         {
-            var id = DestroyableMaterials.BlockId(material);
+            var id = MaterialIds.IdOf(material);
             var cells = world.Where(entry => entry.Value == id).Select(entry => entry.Key).ToHashSet();
             if (cells.Count == 0) continue;
 

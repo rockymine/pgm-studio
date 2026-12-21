@@ -52,7 +52,6 @@ src/PgmStudio.Build/Sketch/SketchGeometryEdit.cs	SketchGeometryEdit.IndexOfGroup
 src/PgmStudio.Build/Sketch/SketchGeometryEdit.cs	SketchGeometryEdit.IndexOfShape(JsonArray,string)	1
 src/PgmStudio.Build/Sketch/SketchGeometryEdit.cs	SketchGeometryEdit.Root(string?)	1
 src/PgmStudio.Build/Sketch/SketchGeometryEdit.cs	SketchGeometryEdit.Text(JsonNode?)	1
-src/PgmStudio.Build/Stamping/PositionSnap.cs	PositionSnap.SnapXZ(double,double)	1
 src/PgmStudio.Client/Components/Editor/ObjectiveFields.razor.cs	ObjectiveFields.Word(string)	1
 src/PgmStudio.Client/Components/Forms/AuthorsEditor.razor.cs	AuthorsEditor.LooksLikeUuid(string)	1
 src/PgmStudio.Client/Components/Terrain/WindowFields.razor.cs	WindowFields.DefaultBlock(string)	1
@@ -120,7 +119,6 @@ src/PgmStudio.Data/Theme/PropStyleStore.cs	PropStyleStore.CreateBoulderAsync(Bou
 src/PgmStudio.Data/Theme/PropStyleStore.cs	PropStyleStore.CreateTreeAsync(TreeStyleRow,CancellationToken)	1
 src/PgmStudio.Data/Theme/ThemeStore.cs	ThemeStore.CreateBiomeAsync(BiomePatternRow,CancellationToken)	1
 src/PgmStudio.Data/Theme/ThemeStore.cs	ThemeStore.CreateStyleAsync(StyleRow,CancellationToken)	1
-src/PgmStudio.Domain/ObjectiveFootprint.cs	ObjectiveFootprint.AnchorCell(double,double)	1
 src/PgmStudio.Import/MapImporter.cs	MapImporter.SubsetJson(Dict,string[])	1
 src/PgmStudio.Import/MapImporter.cs	MapImporter.Xyz(Vec3)	1
 src/PgmStudio.Pgm/Edit/SpawnEditor.cs	SpawnEditor.EnsureList(Dict,string)	1

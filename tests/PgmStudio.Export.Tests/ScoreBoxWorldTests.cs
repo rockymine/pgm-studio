@@ -1,5 +1,4 @@
 using System.Text.Json;
-using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Pgm;

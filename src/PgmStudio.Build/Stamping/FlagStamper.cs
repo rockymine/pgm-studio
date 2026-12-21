@@ -3,7 +3,6 @@ using PgmStudio.Build.Dressing;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
-using PgmStudio.Domain;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Stamping;
@@ -24,8 +23,7 @@ public static class FlagStamper
     /// <summary>A standing banner's data value for a yaw: sixteenths of a turn from south, clockwise.</summary>
     public static int Rotation(double? yaw) => (int)Math.Round(((yaw ?? 0) % 360 + 360) % 360 / 22.5) % 16;
 
-    /// <summary>A plain <c>Banner</c> tile entity of <paramref name="color"/>, its base written as a dye damage
-    /// (<see cref="BlockColors.DyeDamage"/>); a name that is no colour is white.</summary>
+    /// <summary>A plain banner tile entity whose base is the dye nearest <paramref name="color"/>.</summary>
     public static NbtCompound Banner(int x, int y, int z, string color) =>
         new()
         {
@@ -33,7 +31,7 @@ public static class FlagStamper
             new NbtInt("x", x),
             new NbtInt("y", y),
             new NbtInt("z", z),
-            new NbtInt("Base", BlockColors.DyeDamage(color)),
+            new NbtInt("Base", WoolColors.DyeDamageOf(color)),
             new NbtList("Patterns", NbtTagType.Compound),
         };
 }

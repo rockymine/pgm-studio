@@ -1,4 +1,3 @@
-using PgmStudio.Domain;
 using PgmStudio.Minecraft.Anvil;
 
 namespace PgmStudio.Build.Scan;
@@ -69,26 +68,15 @@ public static class SurfaceExtractors
     /// staircase up onto a raised structure instead of reading a cliff at the structure's high base.</summary>
     public readonly record struct CleanColumn(int WorldX, int WorldZ, int BaseY, IReadOnlyList<int> Surfaces);
 
-    /// <summary>
-    /// Per-column cleaned profile (<see cref="CleanColumn"/>) over the same noise exclusion as
-    /// <see cref="CleanBase"/>: the lowest cleaned-solid block plus the set of standable surface heights.
-    /// Where <see cref="CleanBase"/> keeps only the lowest cleaned block (so a structure over excluded
-    /// foliage/water reads at its high floor and detaches from the terrace), this also reports the
-    /// intermediate stair/ledge surfaces, so stair-aware detection can keep a walkable structure attached.
-    /// </summary>
-    /// <inheritdoc cref="CleanColumns(IEnumerable{AnvilRegion.Chunk}, PhantomErasure, IReadOnlySet{int})"/>
+    /// <summary>Each column's lowest cleaned block and every height above it a player can stand at.</summary>
     public static IEnumerable<CleanColumn> CleanColumns(IEnumerable<AnvilRegion.Chunk> chunks) =>
-        CleanColumns(chunks, PhantomErasure.None);
+        CleanColumns(chunks, ErasedBlocks.None);
 
-    /// <remarks>What the map deletes before the first tick (<see cref="PhantomErasure"/>). Those
-    /// blocks are skipped as if they were air, because at the moment the match starts that is what they are:
-    /// a build-floor sheet laid to satisfy the void filter is gone before anyone plays, and counting it as
-    /// ground merges the islands it bridges. <see cref="PhantomErasure.None"/> reads the world as it sits.</remarks>
-    /// <inheritdoc cref="CleanColumns(IEnumerable{AnvilRegion.Chunk})"/>
-    /// <remarks>The noise set, defaulting to <see cref="CleanBaseExclude"/>. A parameter for the
-    /// same reason <see cref="Base"/>'s is: a measurement that compares two readings of one world has to be able
-    /// to state both.</remarks>
-    public static IEnumerable<CleanColumn> CleanColumns(IEnumerable<AnvilRegion.Chunk> chunks, PhantomErasure erased,
+    /// <summary>Each column's lowest cleaned block and its standable heights, without the blocks a map erases.</summary>
+    /// <param name="chunks">The world's chunks.</param>
+    /// <param name="erased">The blocks gone when the match starts, read as air.</param>
+    /// <param name="excludeIds">The blocks read as noise; <see cref="CleanBaseExclude"/> where null.</param>
+    public static IEnumerable<CleanColumn> CleanColumns(IEnumerable<AnvilRegion.Chunk> chunks, ErasedBlocks erased,
                                                        IReadOnlySet<int>? excludeIds = null)
     {
         var exclude = excludeIds ?? CleanBaseExclude;

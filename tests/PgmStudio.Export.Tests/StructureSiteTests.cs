@@ -1,4 +1,4 @@
-using PgmStudio.Domain;
+using PgmStudio.Intent;
 using PgmStudio.Export;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;

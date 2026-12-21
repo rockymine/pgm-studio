@@ -1,5 +1,4 @@
 using PgmStudio.Geom;
-using PgmStudio.Domain;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Minecraft.Palette;

@@ -1,5 +1,5 @@
 using PgmStudio.Vocabulary;
-using PgmStudio.Domain;
+using PgmStudio.Intent;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Stamping;

@@ -12,7 +12,7 @@ public sealed class DestroyableParsingTests
     private static string Map(string body) =>
         $"""<?xml version="1.0"?><map proto="1.5.0"><name>m</name><version>1</version><objective>o</objective>{body}</map>""";
 
-    private static PgmStudio.Domain.MapXml Parse(string body) => MapParser.ParseXmlString(Map(body));
+    private static MapXml Parse(string body) => MapParser.ParseXmlString(Map(body));
 
     // ── attribute inheritance ───────────────────────────────────────────────────────
     [Test]
@@ -258,7 +258,7 @@ public sealed class DestroyableParsingTests
     {
         var d = Parse("""<destroyables><destroyable owner="red" name="Hill" materials="obsidian"/></destroyables>""").Destroyables[0];
         await Assert.That(d.IsObjective).IsTrue();
-        await Assert.That(d.Phantom).IsEqualTo(PgmStudio.Domain.PhantomKind.None);
+        await Assert.That(d.Phantom).IsEqualTo(PhantomKind.None);
     }
 
     // The pre-game build floor: stained glass at the world floor, erased at match start by a 0s → air mode
@@ -277,7 +277,7 @@ public sealed class DestroyableParsingTests
         foreach (var d in m.Destroyables)
         {
             await Assert.That(d.IsObjective).IsFalse();
-            await Assert.That(d.Phantom).IsEqualTo(PgmStudio.Domain.PhantomKind.BlockSwap);
+            await Assert.That(d.Phantom).IsEqualTo(PhantomKind.BlockSwap);
         }
     }
 
@@ -287,7 +287,7 @@ public sealed class DestroyableParsingTests
     {
         var d = Parse("""<destroyables><destroyable owner="red" name="leverarrow1" materials="lever" show="false"/></destroyables>""").Destroyables[0];
         await Assert.That(d.IsObjective).IsFalse();
-        await Assert.That(d.Phantom).IsEqualTo(PgmStudio.Domain.PhantomKind.Trigger);
+        await Assert.That(d.Phantom).IsEqualTo(PhantomKind.Trigger);
     }
 
     // Neither of these identifies a phantom on its own: most non-required destroyables are genuine, and

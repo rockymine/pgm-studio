@@ -1,7 +1,7 @@
 using PgmStudio.Build.Stamping;
 using System.Text.Json.Nodes;
 using PgmStudio.Contracts;
-using PgmStudio.Domain;
+using PgmStudio.Intent;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Minecraft;

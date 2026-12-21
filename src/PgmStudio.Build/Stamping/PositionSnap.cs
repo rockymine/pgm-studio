@@ -5,11 +5,6 @@ namespace PgmStudio.Build.Stamping;
 /// <summary>Anchoring structures on authored positions: X and Z snap to whole blocks, Y to the terrain column top.</summary>
 public static class PositionSnap
 {
-    /// <summary>Round X/Z to whole integers (halves away from zero, so the result is deterministic — .NET's
-    /// default <see cref="Math.Round(double)"/> is banker's rounding).</summary>
-    public static (int X, int Z) SnapXZ(double x, double z)
-        => ((int)Math.Round(x, MidpointRounding.AwayFromZero), (int)Math.Round(z, MidpointRounding.AwayFromZero));
-
     /// <summary>Round X/Z to the half-block lattice (nearest 0.5) — the marker lattice a room pad reads its
     /// parity from (WX3): a whole value is a grid line (2×2 pad), a .5 value
     /// a block centre (1×1/3×3 pad).</summary>

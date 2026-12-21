@@ -1,6 +1,6 @@
 using FastEndpoints;
 using PgmStudio.Contracts;
-using PgmStudio.Domain;
+using PgmStudio.Intent;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Api.Endpoints;

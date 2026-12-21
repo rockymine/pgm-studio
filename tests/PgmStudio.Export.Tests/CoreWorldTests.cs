@@ -1,5 +1,6 @@
 using System.Text.Json;
-using PgmStudio.Domain;
+using PgmStudio.Build;
+using PgmStudio.Vocabulary;
 using PgmStudio.Geom;
 using PgmStudio.Export;
 using PgmStudio.Minecraft;

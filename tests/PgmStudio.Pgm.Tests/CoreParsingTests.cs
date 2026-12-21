@@ -10,7 +10,7 @@ namespace PgmStudio.Pgm.Tests;
 /// </summary>
 public sealed class CoreParsingTests
 {
-    private static PgmStudio.Domain.MapXml Parse(string body) => MapParser.ParseXmlString(
+    private static MapXml Parse(string body) => MapParser.ParseXmlString(
         "<?xml version=\"1.0\"?><map proto=\"1.5.0\"><name>m</name><version>1</version><objective>o</objective>"
         + body + "</map>");
 

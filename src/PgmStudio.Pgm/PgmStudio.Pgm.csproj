@@ -1,10 +1,9 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
-    <ProjectReference Include="..\PgmStudio.Domain\PgmStudio.Domain.csproj" />
+    <ProjectReference Include="..\PgmStudio.Vocabulary\PgmStudio.Vocabulary.csproj" />
     <!-- Dependency-free spatial leaf: the canonical Symmetry transforms + polygon primitives. -->
     <ProjectReference Include="..\PgmStudio.Geom\PgmStudio.Geom.csproj" />
-    <ProjectReference Include="..\PgmStudio.Minecraft\PgmStudio.Minecraft.csproj" />
     <ProjectReference Include="..\PgmStudio.Intent\PgmStudio.Intent.csproj" />
     <ProjectReference Include="..\PgmStudio.World\PgmStudio.World.csproj" />
   </ItemGroup>

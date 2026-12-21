@@ -1,6 +1,5 @@
 using PgmStudio.Vocabulary;
 using PgmStudio.Analysis.Playability;
-using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Stamping;
@@ -172,7 +171,7 @@ public sealed class EnclosureWorldTests
         await Assert.That(lane.Void.Where(near.Contains)).IsEmpty();
         await Assert.That(lane.Fill.Contains((0, 60)) && lane.Fill.Contains((-9, 55))).IsTrue()
             .Because("the fill stands flush behind and beside the room");
-        await Assert.That(Rules(Checks.Run(PgmStudio.Vocabulary.CheckStation.World, built)))
+        await Assert.That(Rules(Checks.Run(CheckStation.World, built)))
             .DoesNotContain(LayoutRules.EnclosureNotBedrock).And.DoesNotContain(LayoutRules.EnclosureLining);
     }
 
@@ -197,7 +196,7 @@ public sealed class EnclosureWorldTests
         await Assert.That(lane.Floor.ContainsKey((0, 55))).IsFalse();
     }
 
-    private static string[] Rules(IEnumerable<PgmStudio.Vocabulary.Finding> findings) => [.. findings.Select(finding => finding.Rule)];
+    private static string[] Rules(IEnumerable<Finding> findings) => [.. findings.Select(finding => finding.Rule)];
 
     [Test]
     public async Task The_ring_and_the_roof_slab_are_bedrock_under_the_paint_and_the_lane_stands_on_the_bedrock_course()

@@ -1,6 +1,6 @@
 using PgmStudio.Geom;
 using PgmStudio.World;
-using PgmStudio.Domain;
+using PgmStudio.Intent;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Houses;
@@ -79,7 +79,7 @@ public static class WoolStructureStamper
         foreach (var wing in room.Wings.Skip(1))
             StructureStamper.StampFoundation(world, room.Ground, wing.MinX, wing.MinZ, wing.MaxX + 1, wing.MaxZ + 1, record, thing);
         return room.Shell is { } shell && frame.Wall > 0
-            ? HouseRecipe.Place(world, record, thing, frame, room.FloorY, shell, BlockColors.BlockDamage(room.WoolSlug), room.Wings)
+            ? HouseRecipe.Place(world, record, thing, frame, room.FloorY, shell, WoolColors.DamageOf(room.WoolSlug), room.Wings)
             : [];
     }
 
@@ -89,7 +89,7 @@ public static class WoolStructureStamper
     {
         var frame = room.Frame;
         var (ax, az) = PadStamp.Anchor(frame.Pad);
-        var pieces = new List<StampPiece>(PadStamp.Pad(frame.Pad.Size, Blocks.Wool, BlockColors.BlockDamage(room.WoolSlug)).Parts);
+        var pieces = new List<StampPiece>(PadStamp.Pad(frame.Pad.Size, Blocks.Wool, WoolColors.DamageOf(room.WoolSlug)).Parts);
         foreach (var chest in room.Chests ?? RoomFrames.Interior(frame, null, null, out _).Chests)
             pieces.Add(new StampInStamp(StampParts.Chest, WoolChests.Stack(chest.Facing, loadouts), chest.X - ax, 1, chest.Z - az));
         Placer.Place(world, record, new Stamp(pieces),

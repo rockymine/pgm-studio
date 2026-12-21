@@ -42,6 +42,32 @@ public static class WoolColors
         return slug == "light_gray" ? "silver" : slug;
     }
 
+    /// <summary>The dye at a coloured block's damage value, the scale wool, stained clay and stained glass share.</summary>
+    public static string? AtDamage(int damage) => damage >= 0 && damage < All.Length ? All[damage] : null;
+
+    /// <summary>The dye at an ink sack's damage value, the scale a banner's colours are written in.</summary>
+    public static string? AtDyeDamage(int damage) => AtDamage(All.Length - 1 - damage);
+
+    /// <summary>A coloured block's damage value for a colour name, or white's where no dye is near it.</summary>
+    public static int DamageOf(string name) => Math.Max(0, Array.IndexOf(All, Nearest(name)));
+
+    /// <summary>An ink sack's damage value for a colour name, or white's where no dye is near it.</summary>
+    public static int DyeDamageOf(string name) => All.Length - 1 - DamageOf(name);
+
+    /// <summary>The dye nearest a colour name: a chat colour reads as one, and any other name keeps its own spelling.</summary>
+    public static string Nearest(string name)
+    {
+        var slug = Normalize(name.Replace('-', '_'));
+        return ChatColors.GetValueOrDefault(slug, slug);
+    }
+
+    private static readonly Dictionary<string, string> ChatColors = new()
+    {
+        ["gold"] = "orange", ["aqua"] = "cyan", ["dark_aqua"] = "cyan", ["light_purple"] = "purple",
+        ["dark_purple"] = "purple", ["dark_red"] = "red", ["dark_green"] = "green", ["dark_blue"] = "blue",
+        ["dark_gray"] = "gray",
+    };
+
     /// <summary>Whether the name is one of the sixteen, in any accepted spelling.</summary>
     public static bool IsColor(string? name) => Swatch.ContainsKey(Normalize(name));
 

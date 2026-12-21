@@ -1,4 +1,3 @@
-using PgmStudio.Domain;
 using PgmStudio.Export;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Minecraft;

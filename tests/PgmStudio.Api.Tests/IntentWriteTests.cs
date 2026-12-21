@@ -1,3 +1,4 @@
+using PgmStudio.Vocabulary;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
@@ -181,7 +182,7 @@ public sealed class IntentWriteTests
 
         await Assert.That((int)refused.StatusCode).IsEqualTo(422);
         await Assert.That(answer.GetProperty("findings")[0].GetProperty("rule").GetString())
-            .IsEqualTo(PgmStudio.Domain.ObjectiveRules.OneMonumentPerTeam);
+            .IsEqualTo(ObjectiveRules.OneMonumentPerTeam);
         await Assert.That(await client.GetStringAsync(route)).IsEqualTo(before);
     }
 
@@ -199,14 +200,14 @@ public sealed class IntentWriteTests
         await Assert.That(wrong.IsSuccessStatusCode).IsTrue().Because(text);
         var rules = JsonDocument.Parse(text).RootElement.GetProperty("warnings").EnumerateArray()
             .Select(warning => warning.GetProperty("rule").GetString()).ToList();
-        await Assert.That(rules).Contains(PgmStudio.Domain.ObjectiveRules.WoolCapturers);
+        await Assert.That(rules).Contains(ObjectiveRules.WoolCapturers);
 
         var right = await client.PutAsync(route, new StringContent(
             WoolIntent("""{"team":"red-team","location":{"x":-10,"y":21,"z":0}}"""), Encoding.UTF8, "application/json"));
         var rightText = await right.Content.ReadAsStringAsync();
         var rightWarnings = JsonDocument.Parse(rightText).RootElement.TryGetProperty("warnings", out var carried)
             ? carried.EnumerateArray().Select(warning => warning.GetProperty("rule").GetString()).ToList() : [];
-        await Assert.That(rightWarnings).DoesNotContain(PgmStudio.Domain.ObjectiveRules.WoolCapturers);
+        await Assert.That(rightWarnings).DoesNotContain(ObjectiveRules.WoolCapturers);
     }
 
     /// <summary>A map read from a world rather than drawn: no layout, and a scan holding one bedrock column at
@@ -242,7 +243,7 @@ public sealed class IntentWriteTests
 
         await Assert.That((int)refused.StatusCode).IsEqualTo(422);
         await Assert.That(finding.GetProperty("rule").GetString())
-            .IsEqualTo(PgmStudio.Domain.ObjectiveRules.MonumentNotSeated);
+            .IsEqualTo(ObjectiveRules.MonumentNotSeated);
         await Assert.That(finding.GetProperty("message").GetString()).Contains($"(5, {y}, 5) {says}");
         await Assert.That(await client.GetStringAsync(route)).IsEqualTo(before);
     }

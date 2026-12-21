@@ -70,4 +70,45 @@ public sealed class WoolColorsTests
     [Test]
     public async Task A_label_is_the_dye_a_person_reads()
         => await Assert.That(WoolColors.Label("light_blue")).IsEqualTo("Light Blue");
+
+    [Test]
+    [Arguments("red", "red")]
+    [Arguments("Light Blue", "light_blue")]     // real wool, spaced display form
+    [Arguments("light gray", "silver")]         // modern name for damage 8
+    [Arguments("Gold", "orange")]               // chat colours with no wool of their own …
+    [Arguments("aqua", "cyan")]
+    [Arguments("dark aqua", "cyan")]
+    [Arguments("dark_aqua", "cyan")]            // underscore form maps identically
+    [Arguments("light purple", "purple")]
+    [Arguments("dark red", "red")]
+    [Arguments("dark green", "green")]
+    [Arguments("dark blue", "blue")]
+    [Arguments("dark gray", "gray")]
+    public async Task The_nearest_dye_of_a_chat_colour_or_a_display_name(string input, string expected)
+        => await Assert.That(WoolColors.Nearest(input)).IsEqualTo(expected);
+
+    [Test]
+    [Arguments("gold", 1)]      // orange
+    [Arguments("aqua", 9)]      // cyan
+    [Arguments("dark aqua", 9)] // cyan
+    [Arguments("light purple", 10)] // purple
+    public async Task A_chat_colour_has_its_nearest_dyes_damage(string input, int expectedDamage)
+        => await Assert.That(WoolColors.DamageOf(input)).IsEqualTo(expectedDamage);
+
+    [Test]
+    public async Task An_unknown_colour_has_the_damage_of_white()
+        => await Assert.That(WoolColors.DamageOf("chartreuse")).IsEqualTo(0);
+
+    /// <summary>An ink sack counts the dyes the other way round from a coloured block.</summary>
+    [Test]
+    public async Task A_damage_value_reads_back_as_its_dye_on_both_scales()
+    {
+        foreach (var dye in WoolColors.All)
+        {
+            await Assert.That(WoolColors.AtDamage(WoolColors.DamageOf(dye))).IsEqualTo(dye);
+            await Assert.That(WoolColors.AtDyeDamage(WoolColors.DyeDamageOf(dye))).IsEqualTo(dye);
+        }
+        await Assert.That((WoolColors.DamageOf("black"), WoolColors.DyeDamageOf("black"))).IsEqualTo((15, 0));
+        await Assert.That(WoolColors.AtDamage(16) ?? WoolColors.AtDyeDamage(-1)).IsNull();
+    }
 }

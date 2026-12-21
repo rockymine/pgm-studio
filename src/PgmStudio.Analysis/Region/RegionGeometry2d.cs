@@ -1,7 +1,7 @@
+using PgmStudio.Vocabulary;
 using NetTopologySuite.Geometries;
 using NetTopologySuite.Geometries.Utilities;
 
-using PgmStudio.Domain;
 using Symmetry = PgmStudio.Geom.Symmetry;
 
 namespace PgmStudio.Analysis.Region;

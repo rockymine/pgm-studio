@@ -1,5 +1,5 @@
 using PgmStudio.Analysis.Playability;
-using PgmStudio.Domain;
+using PgmStudio.Pgm;
 using PgmStudio.Minecraft;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Intent;

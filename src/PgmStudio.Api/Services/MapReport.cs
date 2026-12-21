@@ -105,7 +105,7 @@ internal sealed class MapReport(
         reads.Add(Answered("reach", "reach", () =>
         {
             var (chunks, bridgeable) = WorldReads.Reach(read);
-            return TraversabilityRender.Read(chunks, read.Map, bridgeable) is { } walked
+            return TraversabilityRender.Render(chunks, DeclaredBoxes.Markers(read.Map), bridgeable, read.Map?.MaxBuildHeight) is { } walked
                 ? ReachText.Render(walked, read.Map?.MaxBuildHeight) : null;
         }, NoGround));
 
@@ -429,7 +429,7 @@ internal sealed class MapReport(
                      ("objectives", "?subject=objectives", TopDownColorMode.Category, TopDownSubject.Objectives),
                  })
             named.Add(new(name, "render/topdown" + query, () => TopDownRender.Png(
-                built.World, read.Map, Block, null, read.Name, mode, subject, built.Provenance)));
+                built.World, DeclaredBoxes.Overlays(read.Map), Block, null, read.Name, mode, subject, built.Provenance)));
         named.AddRange(
         [
             new("heightmap", "render/heightmap", () => HeightProfileRender.Png(
@@ -438,7 +438,7 @@ internal sealed class MapReport(
             new("traversability", "render/traversability", () =>
             {
                 var (chunks, bridgeable) = WorldReads.Reach(read);
-                return TraversabilityRender.Png(chunks, read.Map, bridgeable, Block);
+                return TraversabilityRender.Png(chunks, DeclaredBoxes.Markers(read.Map), bridgeable, read.Map?.MaxBuildHeight, Block);
             }),
             new("mirror", "render/mirror", () => MirrorReport.Png(
                 built.World, Block, read.LaidTo?.Mode, read.LaidTo?.CenterX ?? 0, read.LaidTo?.CenterZ ?? 0)),

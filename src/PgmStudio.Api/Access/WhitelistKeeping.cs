@@ -1,6 +1,5 @@
 using PgmStudio.Api.Endpoints;
 using PgmStudio.Data.Schema;
-using PgmStudio.Domain;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Api.Access;

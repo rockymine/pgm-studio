@@ -1,4 +1,3 @@
-using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.Build.Render;
 using PgmStudio.Minecraft.Anvil;

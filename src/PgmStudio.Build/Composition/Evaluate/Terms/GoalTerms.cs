@@ -1,4 +1,4 @@
-using PgmStudio.Domain;
+using PgmStudio.Vocabulary;
 using PgmStudio.Build.Composition.Derive;
 
 namespace PgmStudio.Build.Composition.Evaluate.Terms;

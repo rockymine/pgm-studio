@@ -1,5 +1,4 @@
 using PgmStudio.Minecraft.Movement;
-using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Build.Composition.Derive;

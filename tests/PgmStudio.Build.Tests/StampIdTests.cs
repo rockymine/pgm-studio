@@ -1,5 +1,4 @@
 using PgmStudio.Vocabulary;
-using PgmStudio.Domain;
 using PgmStudio.World;
 
 using PgmStudio.Tests;

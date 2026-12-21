@@ -1,7 +1,6 @@
 using LinqToDB;
 using LinqToDB.Async;
 using PgmStudio.Data.Schema;
-using PgmStudio.Domain;
 using PgmStudio.Pgm;
 
 namespace PgmStudio.Data.Map;

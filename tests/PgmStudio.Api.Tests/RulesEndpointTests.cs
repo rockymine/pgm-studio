@@ -1,3 +1,4 @@
+using PgmStudio.Vocabulary;
 using System.Net;
 using System.Net.Http.Json;
 using System.Reflection;
@@ -28,7 +29,7 @@ public sealed class RulesEndpointTests
     private static readonly Regex IdShape = new(@"^[A-Z]{1,3}(?:-[A-Z]+|[0-9]+)$");
 
     /// <summary>The class every layout rule is declared in.</summary>
-    private static readonly Type Layout = typeof(PgmStudio.Domain.LayoutRules);
+    private static readonly Type Layout = typeof(LayoutRules);
 
     private sealed record Row(
         string Rule, string Family, string Owner, string Means, string? Fix,
@@ -95,7 +96,7 @@ public sealed class RulesEndpointTests
         var ex2 = (await RulesAsync("?rule=EX2")).Single();
 
         await Assert.That(ex2.Family).IsEqualTo("EX");
-        await Assert.That(ex2.Owner).IsEqualTo("PgmStudio.Domain.ExportRules.NoSpawn");
+        await Assert.That(ex2.Owner).IsEqualTo("PgmStudio.Vocabulary.ExportRules.NoSpawn");
         await Assert.That(ex2.Means).Contains("no spawn");
         await Assert.That(ex2.Fix).IsNotNull();
     }
@@ -106,7 +107,7 @@ public sealed class RulesEndpointTests
     public async Task HP2_states_the_span_the_room_frame_checks()
     {
         var hp2 = (await RulesAsync("?rule=HP2")).Single();
-        var span = PgmStudio.Domain.RoomFrames.MinFootprintSpan;
+        var span = PgmStudio.Intent.RoomFrames.MinFootprintSpan;
 
         await Assert.That(hp2.Means).Contains($"less than {span} blocks across its shorter side");
         await Assert.That(hp2.Fix).Contains($"at least {span} blocks across its shorter side");
@@ -240,7 +241,7 @@ public sealed class RulesEndpointTests
     /// <summary>The layout rules stated before any check can ask them, named so the exemption is read rather than
     /// hidden: a spawn's sight of its objectives' approach waits on a read of what the built world lets an eye
     /// see.</summary>
-    private static readonly string[] StatedBeforeTheirCheck = [nameof(PgmStudio.Domain.LayoutRules.SpawnSeesApproach)];
+    private static readonly string[] StatedBeforeTheirCheck = [nameof(LayoutRules.SpawnSeesApproach)];
 
     /// <summary>
     /// <b>Every layout rule is raised by name.</b> A layout rule exists because a finding cites it, and the
@@ -313,7 +314,7 @@ public sealed class RulesEndpointTests
                 {
                     if (!field.IsLiteral || field.FieldType != typeof(string)) continue;
                     if (field.GetRawConstantValue() is not string id || !IdShape.IsMatch(id)) continue;
-                    if (char.IsDigit(id[1]) && field.GetCustomAttribute<PgmStudio.Vocabulary.RuleAttribute>() is null)
+                    if (char.IsDigit(id[1]) && field.GetCustomAttribute<RuleAttribute>() is null)
                         continue;
                     declared[id] = $"{type.FullName}.{field.Name}";
                 }

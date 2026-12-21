@@ -119,7 +119,7 @@ public static partial class RuleWords
     /// rather than a check the code raises.</summary>
     public static bool IsLayoutRule(RuleDto rule) => rule.Owner.StartsWith(LayoutOwner, StringComparison.Ordinal);
 
-    private const string LayoutOwner = "PgmStudio.Domain.LayoutRules.";
+    private const string LayoutOwner = "PgmStudio.Vocabulary.LayoutRules.";
 
     /// <summary>What a layout rule is, beside its name.</summary>
     public const string LayoutSays = "How a good map is laid out. The studio measures plans against it.";

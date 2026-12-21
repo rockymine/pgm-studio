@@ -1,4 +1,3 @@
-using PgmStudio.Domain;
 using PgmStudio.Geom;
 
 namespace PgmStudio.Analysis.Suggest;

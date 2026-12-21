@@ -1,6 +1,5 @@
 using PgmStudio.Build;
 using PgmStudio.World;
-using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Relief;
 using PgmStudio.Minecraft;

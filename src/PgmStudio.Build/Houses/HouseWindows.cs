@@ -1,6 +1,5 @@
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
-using PgmStudio.Domain;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 

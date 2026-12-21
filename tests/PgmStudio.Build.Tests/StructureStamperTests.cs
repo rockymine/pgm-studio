@@ -1,6 +1,6 @@
 using PgmStudio.Build.Library;
 using PgmStudio.Geom;
-using PgmStudio.Domain;
+using PgmStudio.Intent;
 using PgmStudio.Minecraft;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;

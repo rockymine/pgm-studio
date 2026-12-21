@@ -1,4 +1,4 @@
-using PgmStudio.Domain;
+using PgmStudio.Vocabulary;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Editing;

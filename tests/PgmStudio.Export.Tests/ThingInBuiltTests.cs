@@ -128,7 +128,7 @@ public sealed class ThingInBuiltTests
 
         var ceiling = built.ResolvedIntent.Build!.MaxHeight!.Value;
         await Assert.That(PgmStudio.Measures.HeightDifference.Spans(built.Provenance, 1).Count).IsGreaterThan(0);
-        await Assert.That(PgmStudio.Measures.HeightDifference.Spans(built.Provenance, 1).Values.Min(span => span.Floor)).IsEqualTo(ceiling + Domain.BuildCeiling.MarkerOver);
+        await Assert.That(PgmStudio.Measures.HeightDifference.Spans(built.Provenance, 1).Values.Min(span => span.Floor)).IsEqualTo(ceiling + PgmStudio.Build.BuildCeiling.MarkerOver);
         await Assert.That(WorldChecks.OverCeiling(built).ToList()).IsEmpty();
     }
 

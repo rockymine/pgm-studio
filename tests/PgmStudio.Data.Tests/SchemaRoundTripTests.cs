@@ -172,23 +172,23 @@ public sealed class SchemaRoundTripTests
             Objective = "ctw", MaxBuildHeight = 128, CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow,
         });
 
-        await new MapWriter(db).WriteEntitiesAsync(mapId, new PgmStudio.Domain.MapXml
+        await new MapWriter(db).WriteEntitiesAsync(mapId, new PgmStudio.Pgm.MapXml
         {
             Name = "Kit", Version = "1.0.0",
             Kits =
             [
-                new PgmStudio.Domain.Kit
+                new PgmStudio.Pgm.Kit
                 {
                     Id = "spawn-kit",
                     Clear = true,
-                    Items = [new PgmStudio.Domain.KitItem { Slot = 0, Item = new() { Material = "iron sword" } }],
-                    Effects = [new PgmStudio.Domain.PotionEffect { Type = "damage resistance", Duration = "oo", Amplifier = 100 }],
+                    Items = [new PgmStudio.Pgm.KitItem { Slot = 0, Item = new() { Material = "iron sword" } }],
+                    Effects = [new PgmStudio.Pgm.PotionEffect { Type = "damage resistance", Duration = "oo", Amplifier = 100 }],
                 },
-                new PgmStudio.Domain.Kit
+                new PgmStudio.Pgm.Kit
                 {
                     Id = "reset-resistance-kit",
                     Force = true,
-                    Effects = [new PgmStudio.Domain.PotionEffect { Type = "damage resistance", Duration = "0", Amplifier = 0 }],
+                    Effects = [new PgmStudio.Pgm.PotionEffect { Type = "damage resistance", Duration = "0", Amplifier = 0 }],
                 },
             ],
         });
@@ -226,27 +226,27 @@ public sealed class SchemaRoundTripTests
             Objective = "break it", CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow,
         });
 
-        await new MapWriter(db).WriteEntitiesAsync(mapId, new PgmStudio.Domain.MapXml
+        await new MapWriter(db).WriteEntitiesAsync(mapId, new PgmStudio.Pgm.MapXml
         {
             Name = "Obj", Version = "1.0.0",
-            Modes = [new PgmStudio.Domain.ObjectiveMode
+            Modes = [new PgmStudio.Pgm.ObjectiveMode
             {
                 Id = "mode-beacon", Name = "`bBEACON", After = "25m", Material = "beacon", ShowBefore = "30s",
             }],
             Destroyables =
             [
-                new PgmStudio.Domain.Destroyable
+                new PgmStudio.Pgm.Destroyable
                 {
                     Id = "green-hill", Name = "Hill Monument", Owner = "green", RegionId = "hill-box",
                     Materials = "obsidian", Completion = 0.9, Modes = ["mode-beacon"],
                 },
-                new PgmStudio.Domain.Destroyable
+                new PgmStudio.Pgm.Destroyable
                 {
                     Id = "red-monu", Name = "monu", Owner = "red", RegionId = "floor",
                     Materials = "stained glass", Completion = 0.0, Show = false, ModeChanges = true,
                 },
             ],
-            Cores = [new PgmStudio.Domain.Core { Id = "red-core", Owner = "red", RegionId = "core-box", Leak = 4 }],
+            Cores = [new PgmStudio.Pgm.Core { Id = "red-core", Owner = "red", RegionId = "core-box", Leak = 4 }],
         });
 
         var m = await new MapReader(db).ReadAsync("obj-map");
@@ -261,7 +261,7 @@ public sealed class SchemaRoundTripTests
         // A phantom is stored, not dropped — losing one leaves its blocks in the world forever.
         var phantom = m.Destroyables.Single(d => d.Id == "red-monu");
         await Assert.That(phantom.IsObjective).IsFalse();
-        await Assert.That(phantom.Phantom).IsEqualTo(PgmStudio.Domain.PhantomKind.BlockSwap);
+        await Assert.That(phantom.Phantom).IsEqualTo(PgmStudio.Pgm.PhantomKind.BlockSwap);
         await Assert.That(phantom.ModeChanges).IsTrue();
         await Assert.That(phantom.Modes).IsNull();   // null is distinct from empty: no explicit set
 

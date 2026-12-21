@@ -1,4 +1,3 @@
-using PgmStudio.Domain;
 using PgmStudio.Build.Render;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Geom;
@@ -150,26 +149,6 @@ public sealed class TraversabilityRenderTests
         await Assert.That(result.ComponentCount).IsEqualTo(1);
     }
 
-    /// <summary><b>The render does not read the map's filters.</b> A map wiring a build area the template way
-    /// opens nothing unless the caller hands the columns in: a second reader of the same filters here is a
-    /// second answer to a question <c>Editability</c> owns.</summary>
-    [Test]
-    public async Task A_map_stating_a_build_area_bridges_nothing_the_caller_did_not_hand_in()
-    {
-        var map = new MapXml();
-        map.Regions["build-area-1"] = new Region { Id = "build-area-1", Type = "rectangle", MinX = 2, MinZ = -1, MaxX = 5, MaxZ = 3 };
-        map.Regions["not-build-area"] = new Region { Id = "not-build-area", Type = "negative", Children = ["build-area-1"] };
-        map.Filters["is-void"] = new Filter { Id = "is-void", Type = "void" };
-        map.Filters["no-void"] = new Filter { Id = "no-void", Type = "not", Child = "is-void" };
-        map.ApplyRules.Add(new ApplyRule { BlockPlaceFilter = "no-void", RegionId = "not-build-area" });
-
-        var result = TraversabilityRender.Read([.. AnvilRegion.FromWorld(TwoPlatforms())], map, bridgeable: null);
-
-        await Assert.That(result).IsNotNull();
-        await Assert.That(result!.BridgeableCount).IsEqualTo(0);
-        await Assert.That(result.ComponentCount).IsEqualTo(2);
-    }
-
     [Test]
     public async Task Run_appends_a_scale_legend_that_grows_the_written_png()
     {
@@ -177,7 +156,7 @@ public sealed class TraversabilityRenderTests
         try
         {
             var exit = TraversabilityRender.Run(
-                [.. AnvilRegion.FromWorld(TwoPlatforms())], outPng, map: null, bridgeable: null, scale: 2);
+                [.. AnvilRegion.FromWorld(TwoPlatforms())], outPng, markers: [], bridgeable: null, maxBuildHeight: null, scale: 2);
             await Assert.That(exit).IsEqualTo(0);
 
             var (width, height) = PngTestUtil.Dimensions(File.ReadAllBytes(outPng));

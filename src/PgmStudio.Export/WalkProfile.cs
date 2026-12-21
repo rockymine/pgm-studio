@@ -1,7 +1,6 @@
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Vocabulary;
 using System.Text;
-using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.World;
 

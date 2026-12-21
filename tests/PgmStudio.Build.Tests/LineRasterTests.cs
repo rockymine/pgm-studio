@@ -25,7 +25,7 @@ public class LineRasterTests
         "PgmStudio.Build.Render.Transect.Beside",
         "PgmStudio.Build.Render.Transect.Sampled",
         "PgmStudio.Build.Scan.LaidColumns.Attributed",
-        "PgmStudio.Domain.RoomFrames.Absolute",
+        "PgmStudio.Intent.RoomFrames.Absolute",
         "PgmStudio.Geom.Algorithms.StrokeFill.Cells",
         "PgmStudio.Geom.Shape.Inside",
     ];
@@ -33,7 +33,7 @@ public class LineRasterTests
     [Test]
     public async Task Only_the_named_methods_turn_points_into_columns()
     {
-        var assemblies = new[] { typeof(Shape), typeof(FluidBed), typeof(PgmStudio.Domain.RoomFrames), typeof(PgmStudio.World.WorldProvenance) }
+        var assemblies = new[] { typeof(Shape), typeof(FluidBed), typeof(PgmStudio.Intent.RoomFrames), typeof(PgmStudio.World.WorldProvenance) }
             .Select(type => type.Assembly);
         var found = assemblies.SelectMany(assembly => assembly.GetTypes())
             .Where(type => !type.IsDefined(typeof(System.Runtime.CompilerServices.CompilerGeneratedAttribute)))

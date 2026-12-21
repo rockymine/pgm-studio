@@ -1,7 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
-    <ProjectReference Include="..\PgmStudio.Domain\PgmStudio.Domain.csproj" />
     <ProjectReference Include="..\PgmStudio.Geom\PgmStudio.Geom.csproj" />
     <ProjectReference Include="..\PgmStudio.Vocabulary\PgmStudio.Vocabulary.csproj" />
     <ProjectReference Include="..\PgmStudio.World\PgmStudio.World.csproj" />

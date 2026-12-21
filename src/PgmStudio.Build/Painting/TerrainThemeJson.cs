@@ -33,13 +33,12 @@ public static class TerrainThemeJson
     public static TerrainTheme Deserialize(string json)
         => Materialized(Read<TerrainTheme>(Upgraded(json)));
 
-    /// <summary>Read a theme and say what of it went unread — see
-    /// <see cref="PgmStudio.Domain.DocumentShape"/> for why that is a complaint and not a refusal.</summary>
+    /// <summary>Reads a theme, and the fields of its document that went unread.</summary>
     public static TerrainTheme Deserialize(string json, out IReadOnlyList<string> unread)
     {
         var node = Upgraded(json);
         var theme = Materialized(Read<TerrainTheme>(node));
-        unread = PgmStudio.Domain.DocumentShape.Unread(node, theme);
+        unread = DocumentShape.Unread(node, theme);
         return theme;
     }
 
@@ -54,7 +53,7 @@ public static class TerrainThemeJson
                  [("rim", theme.Rim?.Material is null), ("surface", theme.Surface?.Material is null),
                   ("wall", theme.Wall is null), ("fill", theme.Fill is null)])
             if (missing)
-                throw new PgmStudio.Domain.DocumentFault(field, "names no material");
+                throw new PgmStudio.Vocabulary.DocumentFault(field, "names no material");
         return theme;
     }
 
@@ -147,10 +146,6 @@ public static class TerrainThemeJson
     /// <summary>Write one biome field — the form a library row stores and a map snapshots.</summary>
     public static string SerializeBiome(BiomeField field) => JsonSerializer.Serialize(field, Options);
 
-    /// <summary>Deserialize, carrying the kind fault across whatever depth it was found at. A material is
-    /// polymorphic on <c>kind</c>, and System.Text.Json reports a missing discriminator as
-    /// <see cref="NotSupportedException"/>; every reader that can contain a material goes through here, so the
-    /// fault leaves as a <see cref="PgmStudio.Domain.DocumentFault"/> naming the field it was found at.</summary>
     private static T Read<T>(JsonNode node)
     {
         try { return JsonSerializer.Deserialize<T>(node, Options)!; }
@@ -166,15 +161,15 @@ public static class TerrainThemeJson
         TerrainMaterial material;
         try { material = JsonSerializer.Deserialize<TerrainMaterial>(node, Options)!; }
         catch (NotSupportedException ex) { throw KindFaultAt(ex); }
-        unread = PgmStudio.Domain.DocumentShape.Unread(node, material);
+        unread = DocumentShape.Unread(node, material);
         return material;
     }
 
     /// <summary>The kind fault at the field <paramref name="fault"/> stopped at, said the way every reader's
     /// kind fault is.</summary>
-    public static PgmStudio.Domain.DocumentFault KindFaultAt(NotSupportedException fault)
+    public static DocumentFault KindFaultAt(NotSupportedException fault)
     {
-        var (field, text, _) = PgmStudio.Domain.JsonFaults.Read(fault, null);
+        var (field, text, _) = JsonFaults.Read(fault, null);
         return new(field ?? "", text);
     }
 }

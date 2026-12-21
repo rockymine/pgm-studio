@@ -2,7 +2,7 @@ using LinqToDB;
 using LinqToDB.Async;
 using PgmStudio.Data.Map;
 using PgmStudio.Data.Schema;
-using PgmStudio.Domain;
+using PgmStudio.Pgm;
 using PgmStudio.Geom;
 
 namespace PgmStudio.Data.Tests;

@@ -1,5 +1,6 @@
 using PgmStudio.World;
-using PgmStudio.Domain;
+using PgmStudio.Intent;
+using PgmStudio.Vocabulary;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Houses;

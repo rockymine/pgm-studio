@@ -48,7 +48,7 @@ public static class CoreGenerator
                 ["mode_changes"] = true,
             };
             if (c.Name.Length > 0) entry["name"] = c.Name;
-            if (c.Leak != Domain.ObjectiveDefaults.CoreLeak) entry["leak"] = (long)c.Leak;
+            if (c.Leak != PgmStudio.Intent.ObjectiveDefaults.CoreLeak) entry["leak"] = (long)c.Leak;
             list.Add(entry);
         }
     }

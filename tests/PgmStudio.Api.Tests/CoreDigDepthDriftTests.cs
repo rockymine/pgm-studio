@@ -1,5 +1,5 @@
 using PgmStudio.Client.Components;
-using PgmStudio.Domain;
+using PgmStudio.Intent;
 
 namespace PgmStudio.Api.Tests;
 

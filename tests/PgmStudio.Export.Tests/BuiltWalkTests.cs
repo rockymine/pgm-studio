@@ -1,6 +1,5 @@
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Analysis.Scan;
-using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;

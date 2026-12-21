@@ -1,4 +1,3 @@
-using PgmStudio.Domain;
 using PgmStudio.Pgm.Editing;
 
 namespace PgmStudio.Pgm.Authoring;
@@ -160,14 +159,10 @@ public static class SpawnerGenerator
         return (pad.CenterX, pad.CenterZ);
     }
 
-    /// <summary>The pad a spawner's stack lands on, or null where the board lays none — the square and the
-    /// block it is made of, for the world build to stamp under the drop.</summary>
-    public static (SpawnPad Pad, int BlockId, int Data)? Ground(SpawnerIntent spawner)
+    /// <summary>The square of the pad a spawner's stack lands on, or null where its marker fits none.</summary>
+    public static SpawnPad? Ground(SpawnerIntent spawner)
     {
-        if (MaterialIds.Block(spawner.Pad) is not { } block) return null;
         var (markerX, markerZ) = SpawnPad.SameParity(spawner.At.X, spawner.At.Z);
-        return SpawnPad.Fit(markerX, markerZ, allowed: null, PadUse.Marker) is { } pad
-            ? (pad, block.Id, block.Data)
-            : null;
+        return SpawnPad.Fit(markerX, markerZ, allowed: null, PadUse.Marker);
     }
 }

@@ -1,5 +1,5 @@
+using PgmStudio.Vocabulary;
 using PgmStudio.Analysis.Footprint;
-using PgmStudio.Domain;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 
@@ -31,7 +31,7 @@ public static class TeamTerritory
     public static Func<int, int, int> DamageAt(IEnumerable<(int X, int Z)> footprint, MapIntent intent)
     {
         var (cellToId, islandTeams, _) = Ownership(footprint, intent);
-        var damageByTeam = (intent.Teams ?? []).ToDictionary(t => t.Id, t => BlockColors.BlockDamage(t.Color));
+        var damageByTeam = (intent.Teams ?? []).ToDictionary(t => t.Id, t => WoolColors.DamageOf(t.Color));
         return (x, z) => cellToId.TryGetValue((x, z), out var id)
             && islandTeams.TryGetValue(id.ToString(), out var team)
             && damageByTeam.TryGetValue(team, out var dmg) ? dmg : -1;
@@ -47,7 +47,7 @@ public static class TeamTerritory
         IReadOnlySet<string> thingLayers, IReadOnlyDictionary<(string Layer, int X, int Z), int>? images)
     {
         var (cellToId, islandTeams, spawnTeams) = Ownership(footprint, intent);
-        var damageByTeam = (intent.Teams ?? []).ToDictionary(t => t.Id, t => BlockColors.BlockDamage(t.Color));
+        var damageByTeam = (intent.Teams ?? []).ToDictionary(t => t.Id, t => WoolColors.DamageOf(t.Color));
         var teamOfImage = new Dictionary<int, string>();
         foreach (var spawn in intent.Spawns.Where(spawn => damageByTeam.ContainsKey(spawn.Team)))
             teamOfImage.TryAdd(spawn.Stamp.Image, spawn.Team);

@@ -1,3 +1,4 @@
+using PgmStudio.Vocabulary;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Encodings.Web;
@@ -5,7 +6,6 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using PgmStudio.Analysis.Scan;
 using PgmStudio.Analysis.Playability;
-using PgmStudio.Domain;
 using PgmStudio.Pgm;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
@@ -209,7 +209,7 @@ public static class FeatureData
         var wools = Path.Combine(dir, "wools.parquet");
         if (File.Exists(wools))
             foreach (var r in await ReadParquet(wools))
-                sources.Add(new("block", BlockColors.Normalize(r["color"]?.ToString() ?? ""),
+                sources.Add(new("block", WoolColors.Nearest(r["color"]?.ToString() ?? ""),
                     Convert.ToInt32(r["world_x"]), Convert.ToInt32(r["world_y"]), Convert.ToInt32(r["world_z"]), 1));
 
         var chests = Path.Combine(dir, "chests.parquet");
@@ -217,7 +217,7 @@ public static class FeatureData
             foreach (var r in await ReadParquet(chests))
             {
                 if (!(r["item_id"]?.ToString() ?? "").Contains("wool", StringComparison.OrdinalIgnoreCase)) continue;
-                if (!BlockColors.BlockDamageToColor.TryGetValue(Convert.ToInt32(r["item_damage"]), out var color)) continue;
+                if (WoolColors.AtDamage(Convert.ToInt32(r["item_damage"])) is not { } color) continue;
                 sources.Add(new("chest", color, Convert.ToInt32(r["world_x"]), Convert.ToInt32(r["world_y"]),
                     Convert.ToInt32(r["world_z"]), Convert.ToInt32(r["count"])));
             }
@@ -228,7 +228,7 @@ public static class FeatureData
             {
                 if (r.GetValueOrDefault("spawns_wool") is not true) continue;
                 if (r.GetValueOrDefault("spawn_item_damage") is null
-                    || !BlockColors.BlockDamageToColor.TryGetValue(Convert.ToInt32(r["spawn_item_damage"]), out var color)) continue;
+                    || WoolColors.AtDamage(Convert.ToInt32(r["spawn_item_damage"])) is not { } color) continue;
                 var count = r.GetValueOrDefault("spawn_count") is { } sc ? Convert.ToInt32(sc) : 1;
                 sources.Add(new("spawner", color, Convert.ToInt32(r["world_x"]), Convert.ToInt32(r["world_y"]),
                     Convert.ToInt32(r["world_z"]), count == 0 ? 1 : count));

@@ -1,5 +1,5 @@
+using PgmStudio.Vocabulary;
 using System.Text.Json;
-using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
@@ -114,7 +114,7 @@ public sealed class FlagWorldTests
         var tile = FlagStamper.Banner(0, 10, 0, "red");
 
         await Assert.That(tile.Get<fNbt.NbtInt>("Base")!.Value).IsEqualTo(1).Because("red dye is damage 1");
-        await Assert.That(BlockColors.DyeColor(BlockColors.DyeDamage("light_blue"))).IsEqualTo("light_blue");
+        await Assert.That(WoolColors.AtDyeDamage(WoolColors.DyeDamageOf("light_blue"))).IsEqualTo("light_blue");
     }
 
     [Test]
@@ -132,7 +132,7 @@ public sealed class FlagWorldTests
         {
             var box = flag.Posts.Single().BannerBox!.Value;
             var banner = banners.Single(found => (found.WorldX, found.WorldY, found.WorldZ) == (box.MinX, box.MinY, box.MinZ));
-            await Assert.That(banner.Color).IsEqualTo(BlockColors.Normalize(intent.Teams.Single(team => team.Id == flag.Team).Color));
+            await Assert.That(banner.Color).IsEqualTo(WoolColors.Nearest(intent.Teams.Single(team => team.Id == flag.Team).Color));
         }
         var map = Written(built);
         await Assert.That(map.FlagNets.Count).IsEqualTo(2);

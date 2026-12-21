@@ -56,26 +56,26 @@ internal sealed class BoardModel
 
     private void EnsureReadable()
     {
-        if (Globals is null) throw new PgmStudio.Domain.DocumentFault("globals", "is null");
+        if (Globals is null) throw new PgmStudio.Vocabulary.DocumentFault("globals", "is null");
         foreach (var (field, list) in new (string, object?)[]
                  {
                      ("pieces", Pieces), ("zones", Zones), ("placements", Placements),
                  })
-            if (list is null) throw new PgmStudio.Domain.DocumentFault(field, "is null");
+            if (list is null) throw new PgmStudio.Vocabulary.DocumentFault(field, "is null");
         foreach (var (field, list) in new (string, object?)[]
                  {
                      ("placements.spawns", Placements.Spawns), ("placements.wools", Placements.Wools),
                      ("placements.iron", Placements.Iron), ("placements.destroyables", Placements.Destroyables),
                      ("placements.cores", Placements.Cores),
                  })
-            if (list is null) throw new PgmStudio.Domain.DocumentFault(field, "is null");
+            if (list is null) throw new PgmStudio.Vocabulary.DocumentFault(field, "is null");
 
         var ids = new HashSet<string>(StringComparer.Ordinal);
         for (var i = 0; i < Pieces.Count; i++)
         {
-            if (Pieces[i] is not { } piece) throw new PgmStudio.Domain.DocumentFault($"pieces[{i}]", "is null");
-            if (piece.Id is null) throw new PgmStudio.Domain.DocumentFault($"pieces[{i}].id", "is not stated");
-            if (!ids.Add(piece.Id)) throw new PgmStudio.Domain.DocumentFault($"pieces[{i}].id", $"is '{piece.Id}', the same as another piece's");
+            if (Pieces[i] is not { } piece) throw new PgmStudio.Vocabulary.DocumentFault($"pieces[{i}]", "is null");
+            if (piece.Id is null) throw new PgmStudio.Vocabulary.DocumentFault($"pieces[{i}].id", "is not stated");
+            if (!ids.Add(piece.Id)) throw new PgmStudio.Vocabulary.DocumentFault($"pieces[{i}].id", $"is '{piece.Id}', the same as another piece's");
         }
 
         foreach (var (field, markers) in new (string, IReadOnlyList<IBoardMarker?>)[]
@@ -86,10 +86,10 @@ internal sealed class BoardModel
                  })
             for (var i = 0; i < markers.Count; i++)
             {
-                if (markers[i] is not { } marker) throw new PgmStudio.Domain.DocumentFault($"{field}[{i}]", "is null");
-                if (marker.Piece is null) throw new PgmStudio.Domain.DocumentFault($"{field}[{i}].piece", "is not stated");
+                if (markers[i] is not { } marker) throw new PgmStudio.Vocabulary.DocumentFault($"{field}[{i}]", "is null");
+                if (marker.Piece is null) throw new PgmStudio.Vocabulary.DocumentFault($"{field}[{i}].piece", "is not stated");
                 if (marker.At is not [_, _])
-                    throw new PgmStudio.Domain.DocumentFault($"{field}[{i}].at", $"holds {marker.At?.Length ?? 0} numbers, not 2");
+                    throw new PgmStudio.Vocabulary.DocumentFault($"{field}[{i}].at", $"holds {marker.At?.Length ?? 0} numbers, not 2");
             }
     }
 

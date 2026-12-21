@@ -1,6 +1,5 @@
 using PgmStudio.Geom;
 using System.Text.Json;
-using PgmStudio.Domain;
 using PgmStudio.Export;
 using PgmStudio.Build.Houses;
 using PgmStudio.Minecraft;

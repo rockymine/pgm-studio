@@ -2,7 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using PgmStudio.Domain;
+using PgmStudio.Intent;
 using PgmStudio.Contracts;
 using PgmStudio.Minecraft;
 using PgmStudio.Build.Painting;
@@ -367,7 +367,7 @@ public sealed class RoomStyleLibraryEndpointsTests
         {
             await Assert.That(DoorMaterials.TryParse(door.Slug, out var material)).IsTrue();
             var choice = DoorMaterials.Of(material);
-            await Assert.That(choice.BlockId == 0 || choice.Opens || choice.PgmMaterial is not null).IsTrue();
+            await Assert.That(material == DoorMaterial.Air || choice.Opens || choice.FilterId is not null).IsTrue();
         }
         await Assert.That(doors.All(d => !string.IsNullOrWhiteSpace(d.Label))).IsTrue();
     }
