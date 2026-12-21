@@ -37,7 +37,7 @@ public readonly record struct Frame(Column Origin, Turn Turn = Turn.None)
     /// <summary>The local rectangle a map rectangle is.</summary>
     public ColumnRect ToLocal(ColumnRect map) => Inverse().ToMap(map);
 
-    /// <summary>This frame set into <paramref name="outer"/>: what is local here, on the map outer lies on.</summary>
+    /// <summary>The single frame that equals going through this frame first and <paramref name="outer"/> second.</summary>
     public Frame Then(Frame outer) => new(outer.ToMap(Origin), Turn.Then(outer.Turn));
 
     /// <summary>The frame that undoes this one.</summary>

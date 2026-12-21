@@ -40,7 +40,7 @@ public static class Turns
         _ => turn,
     };
 
-    /// <summary>The one turn that is this turn and then <paramref name="next"/>.</summary>
+    /// <summary>The single turn that equals making this turn first and <paramref name="next"/> second.</summary>
     public static Turn Then(this Turn turn, Turn next)
     {
         var (eastX, eastZ) = turn.Direction(1, 0);
