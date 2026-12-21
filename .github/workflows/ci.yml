@@ -1,7 +1,8 @@
 # The gates a contributor runs locally, on every pull request and every push to main.
 #
 # `checks` is everything that needs no database: the build, the test projects that stand alone, the JS
-# suite, the census, the file-based tool scripts and the comment rules over the comments a change touches.
+# suite, the census, the file-based tool scripts, the comment rules over the comments a change touches, and the
+# checker's gates over where code lives and how it is shared.
 # `database-and-browser` installs MariaDB on the runner the way docs/cloud-setup.md does (the e2e script resets its schema through `sudo -n mariadb`, which a service
 # container cannot answer), then runs the three database test projects serially and the full browser sweep,
 # with Mojang's EULA accepted so the In game phase has block textures to draw with.
@@ -67,11 +68,13 @@ jobs:
           BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
         run: dotnet run --no-build --project tools/PgmStudio.CodeCheck -- gate writing --code --changed "$BASE" src
 
-      - name: Geometry is asked of Geom
-        run: dotnet run --no-build --project tools/PgmStudio.CodeCheck -- gate geometry
+      - name: The code keeps its homes, its writers, its kernel and one body per member
+        run: dotnet run --no-build --project tools/PgmStudio.CodeCheck -- gate
 
-      - name: Geom keeps to its kernel
-        run: dotnet run --no-build --project tools/PgmStudio.CodeCheck -- gate kernel
+      - name: No body is copied or moved between projects unnamed
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+        run: dotnet run --no-build --project tools/PgmStudio.CodeCheck -- gate moves --changed "$BASE"
 
   database-and-browser:
     runs-on: ubuntu-24.04

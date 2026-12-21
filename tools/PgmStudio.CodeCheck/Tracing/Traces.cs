@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using PgmStudio.CodeCheck.Index;
+using PgmStudio.CodeCheck.Rules;
 
 namespace PgmStudio.CodeCheck.Tracing;
 
@@ -15,6 +16,7 @@ public static class Traces
     /// <summary>Each trace by its name, what it answers, and how it reads its one argument.</summary>
     public static readonly IReadOnlyList<(string Name, string Answers, Func<Repository, string, string, IEnumerable<Row>> Ask)> All =
     [
+        ("references", "every studio project a project names or its code uses, and whether its home allows it", (repository, _, _) => References(repository)),
         ("calls", "every call of a method or property by its name", Calls),
         ("names", "every place an identifier is named", Names),
         ("literals", "every string or number literal whose text matches a pattern", Literals),
@@ -39,6 +41,25 @@ public static class Traces
     }
 
     private static IEnumerable<string> CSharp(Repository repository, string folder) => repository.FilesUnder(folder, ".cs");
+
+    private static IEnumerable<Row> References(Repository repository)
+    {
+        foreach (var project in repository.Projects.Where(project => project.Folder.StartsWith("src/", StringComparison.Ordinal)))
+        {
+            var name = project.Name.Replace("PgmStudio.", "");
+            var home = Homes.Table.FirstOrDefault(entry => entry.Project == name);
+            string Verdict(string target) => home is null ? "no home" : target == name || home.MayReference.Contains("*") || home.MayReference.Contains(target) ? "allowed" : "debt";
+            foreach (var (target, line) in Homes.ProjectReferences(repository, project))
+                yield return new Row(project.File, line, project.Name, $"references {target}: {Verdict(target)}");
+            var used = repository.Files.Where(file => repository.ProjectOf(file) == project && file.EndsWith(".cs", StringComparison.Ordinal))
+                .SelectMany(file => Homes.CSharpUses(repository, file).Select(use => (File: file, Owner: repository.OwnerOf(use.Name))))
+                .Where(use => use.Owner is not null && use.Owner != project.Name)
+                .GroupBy(use => use.Owner!);
+            foreach (var group in used.OrderBy(group => group.Key, StringComparer.Ordinal))
+                yield return new Row(project.Folder, 0, project.Name,
+                    $"uses {group.Key.Replace("PgmStudio.", "")} in {group.Select(use => use.File).Distinct().Count()} file(s): {Verdict(group.Key.Replace("PgmStudio.", ""))}");
+        }
+    }
 
     private static IEnumerable<Row> Calls(Repository repository, string name, string folder) =>
         CSharp(repository, folder).SelectMany(file => repository.Syntax(file).DescendantNodes().OfType<InvocationExpressionSyntax>()

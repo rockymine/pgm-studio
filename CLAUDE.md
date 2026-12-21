@@ -271,7 +271,7 @@ renamed or retired changes its `vocabulary.md` row in the same commit.
   `tests/PgmStudio.CodeCheck.Tests` and run as `dotnet run --project tools/PgmStudio.CodeCheck -- <verb> …`. It reads the repository once
   into one index with three verbs over it: `trace` answers a question as a table, `check <family>` reports a family's
   hits, and `gate <family>` fails on any hit beyond the rule's debt list, `tools/debts/<rule>.tsv`. `gate` alone runs
-  `geometry` and `kernel`, `debts <family>` rewrites a family's lists, which may only
+  `geometry`, `kernel`, `homes`, `writers` and `twins`, `debts <family>` rewrites a family's lists, which may only
   fall, and `rules` prints every rule.
 - **`check writing [--gate] [--only rule,…] [--code] [--changed <ref>] [path …]`** holds markdown, and with `--code`
   the comments of C#, JavaScript and Razor, to the writing rules in `PgmStudio.Vocabulary.Writing`, and reports every
@@ -279,8 +279,14 @@ renamed or retired changes its `vocabulary.md` row in the same commit.
   <before> <after>` names any word a restructuring pass lost.
 - **`check geometry`** reports geometry written outside Geom, and **`check kernel`** holds Geom to `tools/geom-api.tsv`;
   `debts kernel` adds a line with home `?` for each new member, which the gate refuses until a home is written.
-- **A trace is a query in the checker, never a script of its own.** `trace` lists them (`calls`, `names`,
-  `literals`, `members`); where the index cannot answer, the index is extended. A trace asked twice becomes a
+- **`check homes`** holds every project under `src/` to the architecture contract's table of homes, which is
+  `Homes.Table` in the checker: a project references and uses only the homes the table allows, and a file sits in a
+  folder its project's layout names. **`check writers`** holds who sets a block and who reads the scan, the claims
+  and the blocks, and **`check twins`** finds two members anywhere in `src/` and `tools/` with one body.
+- **`gate moves --changed <ref>`** fails a change that adds a body still standing in another project, and one that
+  moves a body between projects without a line in `tools/moves.tsv` naming the member, the two projects and why.
+- **A trace is a query in the checker, never a script of its own.** `trace` lists them (`references`, `calls`,
+  `names`, `literals`, `members`); where the index cannot answer, the index is extended. A trace asked twice becomes a
   rule with a fixture that breaks it, and a count is reported with the rows behind it.
 - **`dotnet run tools/board-check.cs`** reads the task board: entries per file, their lengths against the
   board-entry budget, and any id open in two places or a `[x]` left on a board (`--gate` fails on those).

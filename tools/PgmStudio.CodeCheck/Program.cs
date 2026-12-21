@@ -11,14 +11,15 @@ namespace PgmStudio.CodeCheck
     public static class Cli
     {
         /// <summary>The families a gate runs with no family named: every one that needs no change to compare against.</summary>
-        public static readonly IReadOnlyList<string> GatedByDefault = ["geometry", "kernel"];
+        public static readonly IReadOnlyList<string> GatedByDefault = ["geometry", "kernel", "homes", "writers", "twins"];
 
         private const string Usage = """
             codecheck rules
             codecheck check|gate writing [--summary] [--only rule,rule] [--code] [--changed <ref>] [path ...]
-            codecheck check|gate geometry|kernel
-            codecheck gate                          every family but writing
-            codecheck debts geometry|kernel [--take-debts]
+            codecheck check|gate geometry|kernel|homes|writers|twins
+            codecheck check|gate moves --changed <ref>
+            codecheck gate                          every family but writing and moves
+            codecheck debts geometry|homes|writers|twins|kernel [--take-debts]
             codecheck trace <name> [argument] [--in <folder>]    codecheck trace lists the traces
             codecheck preserved <before> <after>
             --root <folder> reads another repository; the default is the one holding PgmStudio.slnx above the working folder or the checker.
@@ -42,7 +43,7 @@ namespace PgmStudio.CodeCheck
             switch (verb)
             {
                 case "rules":
-                    foreach (var rule in Writing.Rules.Concat(GeometryLayer.Rules).Concat(GeometryLayer.KernelRules))
+                    foreach (var rule in Writing.Rules.Concat(GeometryLayer.Rules).Concat(GeometryLayer.KernelRules).Concat(CodeShape.Rules))
                         output.WriteLine($"{rule.Id,-18} {rule.Says}");
                     output.WriteLine();
                     foreach (var surface in TextSurfaces.All)
@@ -85,12 +86,23 @@ namespace PgmStudio.CodeCheck
         public static IDebtFamily? Family(string name) => name switch
         {
             "geometry" => new Geometry(),
+            "homes" => new Homes(),
+            "writers" => new Writers(),
+            "twins" => new Twins(),
             _ => null,
         };
 
         private static bool Check(Repository repository, string name, string[] options, TextWriter output)
         {
             if (name == "kernel") return Kernel.Run(repository, false, false, output);
+            if (name == "moves")
+            {
+                var changedAt = Array.IndexOf(options, "--changed");
+                if (changedAt < 0) throw new ArgumentException("moves compares a change: give --changed <ref>");
+                var before = Moves.AtMergeBase(repository.Root, options[changedAt + 1]);
+                var run = Moves.Find(before, repository, Moves.Decisions(repository.Root));
+                return Debts.Report(new MovesFamily(), run, repository.Root, false, output);
+            }
             var family = Family(name) ?? throw new ArgumentException($"no family named {name}");
             return Debts.Report(family, family.Find(repository), repository.Root, true, output);
         }
@@ -138,6 +150,17 @@ namespace PgmStudio.CodeCheck
             {
                 return Repository.FindRoot(AppContext.BaseDirectory);
             }
+        }
+
+        private sealed class MovesFamily : IDebtFamily
+        {
+            public string Name => "moves";
+
+            public IReadOnlyList<CheckRule> Rules { get; } = [CodeShape.Copy, CodeShape.Move];
+
+            public IReadOnlySet<string> Gated { get; } = new HashSet<string> { CodeShape.Copy.Id, CodeShape.Move.Id };
+
+            public Run Find(Repository repository) => throw new NotSupportedException("moves compares two repositories");
         }
     }
 }

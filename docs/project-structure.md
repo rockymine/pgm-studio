@@ -130,7 +130,7 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 | `Migrations` | 125 | 10,250 | `Migrations/` 123 (nested) · 2 at root |
 | `Minecraft` | 34 | 5,606 | `Palette/` 15 · `Movement/` 7 · `Anvil/` 6 · `Textures/` 6 |
 | `Pgm` | 165 | 28,949 | `Authoring/` 42 · `Compose/` 40 (nested) · `Evaluate/` 23 (nested) · `Editing/` 11 · `Derive/` 9 · `Shapes/` 9 · `Sketch/` 8 · `Boards/` 7 · `Detect/` 1 · `Render/` 1 · 14 at root |
-| `Vocabulary` | 58 | 4,283 | flat |
+| `Vocabulary` | 59 | 4,320 | `Writing/` 1 · 58 at root |
 | `World` | 6 | 615 | flat |
 <!-- /census -->
 
@@ -278,7 +278,7 @@ file-based scripts `dotnet run` builds on demand, and three folders hold no code
 
 | Tool | References | Is |
 |---|---|---|
-| `PgmStudio.CodeCheck` | `Vocabulary` | the one checker of the code's structure: one index of the repository, the writing, geometry and kernel rules, their debt lists under `tools/debts/`, and the verbs `trace`, `check` and `gate`; tested by `tests/PgmStudio.CodeCheck.Tests` |
+| `PgmStudio.CodeCheck` | `Vocabulary` | the one checker of the code's structure: one index of the repository, the writing, geometry, kernel, homes, writers, twins and moves rules, their debt lists under `tools/debts/`, and the verbs `trace`, `check` and `gate`; tested by `tests/PgmStudio.CodeCheck.Tests` |
 | `PgmStudio.RoundTrip` | `Pgm`, `Analysis`, `Build` | the corpus regression net (`--goldens`): the four map-level derivations over every corpus map, diffed against `corpus-goldens.json` |
 
 **`Export` exists so the export path is reachable without the web host.** `WorldBuilder` and
