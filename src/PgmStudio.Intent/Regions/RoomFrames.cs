@@ -190,12 +190,8 @@ public sealed record RoomFrame(
     /// <summary>The columns the room stands on.</summary>
     public ColumnRect Footprint => new(MinX, MinZ, MaxX, MaxZ);
 
-    /// <summary>The interior floor — the footprint inside the walls, which is the whole footprint where no
-    /// shell stands over it (<see cref="Wall"/> 0). It is the row the chests and the monuments seat in.</summary>
-    public int InteriorMinX => MinX + Wall;
-    public int InteriorMinZ => MinZ + Wall;
-    public int InteriorMaxX => MaxX - Wall;
-    public int InteriorMaxZ => MaxZ - Wall;
+    /// <summary>The floor inside the walls, the whole footprint where no shell stands (<see cref="Wall"/> 0).</summary>
+    public ColumnRect Interior => Footprint.Grown(-Wall);
 }
 
 /// <summary>
@@ -406,13 +402,12 @@ public static class RoomFrames
         // footprint it was given; a marker with no room for its cube resolves unplaceable (WX9).
         var iron = new List<IronResolution>();
         foreach (var (ironX, ironZ) in ironMarkers)
-            iron.Add(PlaceIron(ironX, ironZ, piece, new ColumnRect(minX, minZ, maxX, maxZ)));
+            iron.Add(PlaceIron(ironX, ironZ, piece, room));
 
         // The pad's allowed region is the interior inset by the wall clearance (WX4) — the whole footprint
         // where no wall stands, since there is nothing to clear.
         var padInset = wall * (1 + PadWallClearance);
-        var pad = SpawnPad.Fit(markerX, markerZ, new ColumnRect(
-            minX + padInset, minZ + padInset, maxX - padInset, maxZ - padInset), PadUse.Standing);
+        var pad = SpawnPad.Fit(markerX, markerZ, room.Grown(-padInset), PadUse.Standing);
         if (pad is null)
         {
             refusal = new Finding(RoomFrameRules.PadClearance,
@@ -426,16 +421,13 @@ public static class RoomFrames
         var cut = new List<RoomDoor>();
         foreach (var asked in doors)
         {
-            var alongX = asked.Edge.AlongX();
-            var interiorAcross = (alongX ? maxX - minX : maxZ - minZ) - 2 * wall;
-            var width = DoorWidth(interiorAcross, doorWidth);
-            var (runLo, runHi) = alongX ? (minX + wall, maxX - wall) : (minZ + wall, maxZ - wall);
-            var (spanLo, spanHi) = alongX ? (minX, maxX) : (minZ, maxZ);
+            var (side, run) = (room.Along(asked.Edge), room.Grown(-wall).Along(asked.Edge));
+            var width = DoorWidth(run.Length, doorWidth);
             var lo = asked.Along is { } along
-                ? (int)Math.Round(along - width / 2.0, MidpointRounding.AwayFromZero) is var ideal && along >= spanLo && along <= spanHi
-                    ? Math.Min(Math.Max(ideal, runLo), runHi - width)
+                ? (int)Math.Round(along - width / 2.0, MidpointRounding.AwayFromZero) is var ideal && along >= side.Min && along <= side.Max
+                    ? Math.Min(Math.Max(ideal, run.Min), run.Max - width)
                     : ideal
-                : alongX ? minX + (maxX - minX - width) / 2 : minZ + (maxZ - minZ - width) / 2;
+                : side.Min + (side.Length - width) / 2;
             var door = new RoomDoor(asked.Edge, lo, width, asked.Line);
             if (!cut.Contains(door)) cut.Add(door);
         }
@@ -538,72 +530,54 @@ public static class RoomFrames
             ? Absolute(frame, chests)
             : InteriorCorners(frame);
         IReadOnlyList<MonumentSlot> seats = monuments is not null && seatRefusal is null
-            ? [.. Absolute(frame, monuments).Select(cell => new MonumentSlot(cell.X, cell.Z, NearestWall(frame, doorEdge, cell.X, cell.Z)))]
+            ? [.. Absolute(frame, monuments).Select(cell => new MonumentSlot(cell.X, cell.Z, NearestWall(frame, doorEdge, cell)))]
             : frame.Doors.Count > 0 ? MonumentSlots(frame, frame.Doors[0]) : [];
         return new RoomInterior(
-            [.. chestCells.Select(cell => new ChestStack(cell.X, cell.Z, ChestFacing(frame, doorEdge, cell.X, cell.Z)))],
+            [.. chestCells.Select(cell => new ChestStack(cell.X, cell.Z, ChestFacing(frame, doorEdge, cell)))],
             seats);
     }
 
     private static List<(int X, int Z)> Absolute(RoomFrame frame, IReadOnlyList<(int Dx, int Dz)> cells) =>
-        [.. cells.Select(cell => (frame.MinX + cell.Dx, frame.MinZ + cell.Dz))];
+        [.. cells.Select(cell => ((int X, int Z))new Frame(new Column(frame.MinX, frame.MinZ)).ToMap(new Column(cell.Dx, cell.Dz)))];
 
     /// <summary>The refusal a stated list raises — a cell off the interior or on the pad, or two on one cell —
     /// or null where every cell can be seated.</summary>
     private static Finding? Unseatable(RoomFrame frame, IReadOnlyList<(int Dx, int Dz)>? cells, string what)
     {
         if (cells is null) return null;
-        var pad = frame.Pad;
         var taken = new HashSet<(int X, int Z)>();
-        for (var at = 0; at < cells.Count; at++)
+        foreach (var (at, cell) in Absolute(frame, cells).Index())
         {
-            var (x, z) = (frame.MinX + cells[at].Dx, frame.MinZ + cells[at].Dz);
-            var inside = x >= frame.InteriorMinX && x < frame.InteriorMaxX && z >= frame.InteriorMinZ && z < frame.InteriorMaxZ;
-            var onPad = x >= pad.MinX && x < pad.MinX + pad.Size && z >= pad.MinZ && z < pad.MinZ + pad.Size;
-            if (!inside || onPad)
+            var onPad = frame.Pad.Footprint.Contains(cell);
+            if (!frame.Interior.Contains(cell) || onPad)
                 return new Finding(RoomFrameRules.InteriorCellOutside,
                     $"states {what} {at} at ({cells[at].Dx}, {cells[at].Dz}) from its corner, "
                     + (onPad ? "on its pad" : "outside the floor inside its walls"));
-            if (!taken.Add((x, z)))
+            if (!taken.Add(cell))
                 return new Finding(RoomFrameRules.InteriorCellShared,
                     $"states {what} {at} at ({cells[at].Dx}, {cells[at].Dz}) from its corner, on the cell of another");
         }
         return null;
     }
 
-    /// <summary>The way a chest on (<paramref name="x"/>, <paramref name="z"/>) opens: along the door's axis, away
-    /// from the nearer wall on it, which is open room on the other side whichever wall that is — toward the door
-    /// where both are equally far.</summary>
-    private static Side ChestFacing(RoomFrame frame, Side doorEdge, int x, int z)
-    {
-        var (toLow, toHigh, low, high) = doorEdge.AlongX()
-            ? (z - frame.InteriorMinZ, frame.InteriorMaxZ - 1 - z, Side.North, Side.South)
-            : (x - frame.InteriorMinX, frame.InteriorMaxX - 1 - x, Side.West, Side.East);
-        return toLow < toHigh ? high : toHigh < toLow ? low : doorEdge;
-    }
+    private static Side ChestFacing(RoomFrame frame, Side doorEdge, (int X, int Z) cell) =>
+        RowsFromWall(frame, doorEdge, cell) < RowsFromWall(frame, doorEdge.Opposite(), cell) ? doorEdge.Opposite() : doorEdge;
 
-    /// <summary>The wall a seat on (<paramref name="x"/>, <paramref name="z"/>) hugs: the nearest, ties going to
-    /// the back wall, then the door wall, then the left-hand side wall of someone in the door looking out.</summary>
-    private static Side NearestWall(RoomFrame frame, Side doorEdge, int x, int z)
+    private static Side NearestWall(RoomFrame frame, Side doorEdge, (int X, int Z) cell)
     {
         var (lowSide, highSide) = doorEdge.AlongX() ? (Side.West, Side.East) : (Side.North, Side.South);
         var leftSide = doorEdge.AlongRunsRight(frame.Reflected) ? lowSide : highSide;
         Side[] ranked = [doorEdge.Opposite(), doorEdge, leftSide, leftSide.Opposite()];
-        int Distance(Side wall) => wall switch
-        {
-            Side.West => x - frame.InteriorMinX,
-            Side.East => frame.InteriorMaxX - 1 - x,
-            Side.North => z - frame.InteriorMinZ,
-            _ => frame.InteriorMaxZ - 1 - z,
-        };
-        return ranked.MinBy(Distance);
+        return ranked.MinBy(wall => RowsFromWall(frame, wall, cell));
     }
 
-    /// <summary>The interior corner cells, door-wall corners first.</summary>
+    private static int RowsFromWall(RoomFrame frame, Side wall, (int X, int Z) cell) =>
+        -1 - Frame.OfSide(frame.Interior, wall).ToLocal(cell).Z;
+
     private static IReadOnlyList<(int X, int Z)> InteriorCorners(RoomFrame frame) =>
     [
-        (frame.InteriorMinX, frame.InteriorMinZ), (frame.InteriorMaxX - 1, frame.InteriorMinZ),
-        (frame.InteriorMinX, frame.InteriorMaxZ - 1), (frame.InteriorMaxX - 1, frame.InteriorMaxZ - 1),
+        (frame.Interior.MinX, frame.Interior.MinZ), (frame.Interior.LastX, frame.Interior.MinZ),
+        (frame.Interior.MinX, frame.Interior.LastZ), (frame.Interior.LastX, frame.Interior.LastZ),
     ];
 
     /// <summary>
@@ -616,29 +590,24 @@ public static class RoomFrames
     /// </summary>
     private static IReadOnlyList<MonumentSlot> MonumentSlots(RoomFrame frame, RoomDoor door)
     {
-        // Work in a door-local reading: `along` runs along the door wall, `near` is the door wall's interior
-        // row/column and `far` the opposite wall's. Mapping back out depends only on the door edge.
-        var alongX = door.Edge.AlongX();
-        var (alongLo, alongHi) = alongX ? (frame.InteriorMinX, frame.InteriorMaxX) : (frame.InteriorMinZ, frame.InteriorMaxZ);
-        // The two interior rows the door's own axis runs between, then which of them the door stands on.
-        var (lowRow, highRow) = alongX
-            ? (frame.InteriorMinZ, frame.InteriorMaxZ - 1)
-            : (frame.InteriorMinX, frame.InteriorMaxX - 1);
-        var (near, far) = door.Edge.Positive() ? (highRow, lowRow) : (lowRow, highRow);
-        var (nearWall, farWall) = (door.Edge, door.Edge.Opposite());
-        MonumentSlot Seat(int along, int crossAxis, Side wall) =>
-            alongX ? new MonumentSlot(along, crossAxis, wall) : new MonumentSlot(crossAxis, along, wall);
-        bool InDoorSpan(int along) => along >= door.Lo && along < door.Lo + door.Width;
-        int Hand(int fromLeft) => door.Edge.Handed(frame.Reflected, alongLo, alongHi - 1, fromLeft);
-
-        var slots = new List<MonumentSlot>
+        var doorWall = Frame.OfSide(frame.Interior, door.Edge);
+        var run = frame.Interior.Along(door.Edge);
+        const int near = -1;
+        var far = -frame.Interior.Across(door.Edge).Length;
+        MonumentSlot Seat(int fromLeft, int row)
         {
-            Seat(Hand(alongLo), near, nearWall), Seat(Hand(alongHi - 1), near, nearWall),
-            Seat(Hand(alongLo), far, farWall), Seat(Hand(alongHi - 1), far, farWall),
-        };
-        for (var along = alongLo + 1; along < alongHi - 1; along++) slots.Add(Seat(Hand(along), far, farWall));
-        for (var along = alongLo + 1; along < alongHi - 1; along++)
-            if (!InDoorSpan(Hand(along))) slots.Add(Seat(Hand(along), near, nearWall));
+            var (x, z) = doorWall.ToMap(new Column(Hand(fromLeft) - run.Min, row));
+            return new MonumentSlot(x, z, row == near ? door.Edge : door.Edge.Opposite());
+        }
+        int Hand(int fromLeft) => door.Edge.Handed(frame.Reflected, run.Min, run.Last, fromLeft);
+
+        var between = Enumerable.Range(run.Min + 1, Math.Max(0, run.Length - 2)).ToList();
+        List<MonumentSlot> slots =
+        [
+            Seat(run.Min, near), Seat(run.Last, near), Seat(run.Min, far), Seat(run.Last, far),
+            .. between.Select(along => Seat(along, far)),
+            .. between.Where(along => !new Span(door.Lo, door.Lo + door.Width).Contains(Hand(along))).Select(along => Seat(along, near)),
+        ];
         return slots;
     }
 

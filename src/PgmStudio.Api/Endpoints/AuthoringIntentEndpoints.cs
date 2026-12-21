@@ -308,13 +308,14 @@ public sealed class IntentPieceInteriorEndpoint(MapRepository repo, MapArtifactS
             return;
         }
         var frame = built.Frame;
-        int[] Offset(int x, int z) => [x - frame.MinX, z - frame.MinZ];
+        var corner = new PgmStudio.Geom.Frame(new Column(frame.MinX, frame.MinZ));
+        int[] Offset(int x, int z) => corner.ToLocal(new Column(x, z)) is var cell ? [cell.X, cell.Z] : [];
+        int[] Bounds(ColumnRect rect) => corner.ToLocal(rect) is var local ? [local.MinX, local.MinZ, local.MaxX, local.MaxZ] : [];
         var spawn = intent.Spawns.Any(entry => entry.Id == id);
         await Send.OkAsync(new RoomInteriorDto(
             [frame.MinX, frame.MinZ],
-            [frame.InteriorMinX - frame.MinX, frame.InteriorMinZ - frame.MinZ, frame.InteriorMaxX - frame.MinX, frame.InteriorMaxZ - frame.MinZ],
-            [frame.Pad.MinX - frame.MinX, frame.Pad.MinZ - frame.MinZ,
-             frame.Pad.MinX + frame.Pad.Size - frame.MinX, frame.Pad.MinZ + frame.Pad.Size - frame.MinZ],
+            Bounds(frame.Interior),
+            Bounds(frame.Pad.Footprint),
             spawn ? [] : [.. built.Interior.Chests.Select(chest => Offset(chest.X, chest.Z))],
             spawn ? [.. built.Interior.Monuments.Select(seat => Offset(seat.X, seat.Z))] : [],
             built.Seated, built.Stated), ct);

@@ -43,6 +43,9 @@ public enum PadUse
 /// (<c>WX4</c>). The exported point follows the pad, so a shift is author-visible.</param>
 public readonly record struct SpawnPad(int MinX, int MinZ, int Size, bool Shifted)
 {
+    /// <summary>The columns the pad covers.</summary>
+    public ColumnRect Footprint => ColumnRect.FromSize(MinX, MinZ, Size, Size);
+
     /// <summary>The side of a pad whose marker stands on a grid line, which it straddles.</summary>
     public const int Straddling = 2;
 

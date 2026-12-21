@@ -67,4 +67,20 @@ public sealed class FrameTests
                 await Assert.That(turned.ToMap(new Column(3, 5))).IsEqualTo((Column)fold.ImageCell(on.X, on.Z, image));
             }
     }
+
+    [Test]
+    public async Task The_frame_of_a_side_starts_on_the_first_row_outside_it_and_runs_out_from_its_low_end()
+    {
+        var rect = new ColumnRect(3, 5, 10, 9);
+        foreach (var side in Sides.All)
+        {
+            var frame = Frame.OfSide(rect, side);
+            var length = rect.Along(side).Length;
+            await Assert.That(frame.ToMap(new ColumnRect(0, 0, length, 2))).IsEqualTo(rect.Strip(side, 2));
+            await Assert.That(frame.ToMap(new ColumnRect(0, -2, length, 0))).IsEqualTo(rect.Strip(side, -2));
+            await Assert.That(frame.Turn.Direction(0, 1)).IsEqualTo(side.Outward());
+            var (first, last) = (frame.ToMap(new Column(0, -1)), frame.ToMap(new Column(length - 1, -1)));
+            await Assert.That((last.X + last.Z) - (first.X + first.Z)).IsEqualTo(length - 1);
+        }
+    }
 }
