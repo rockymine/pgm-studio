@@ -1,4 +1,5 @@
 using PgmStudio.Geom;
+using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Derive;
 using PgmStudio.Tests;

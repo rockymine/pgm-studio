@@ -1,5 +1,6 @@
 using PgmStudio.Analysis.Footprint;
 using PgmStudio.Domain;
+using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 
 namespace PgmStudio.Export;

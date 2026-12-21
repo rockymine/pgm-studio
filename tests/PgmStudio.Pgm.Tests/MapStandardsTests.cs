@@ -1,5 +1,6 @@
 using PgmStudio.Domain;
 using PgmStudio.Pgm;
+using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 
 namespace PgmStudio.Pgm.Tests;

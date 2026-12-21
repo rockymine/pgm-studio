@@ -1,4 +1,5 @@
 using PgmStudio.Geom.Render;
+using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Compose;
 using PgmStudio.Pgm.Sketch;

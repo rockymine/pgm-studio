@@ -4,6 +4,7 @@ namespace PgmStudio.Pgm.Authoring;
 
 using PgmStudio.Pgm.Editing;
 using Dict = Dictionary<string, object?>;
+using PgmStudio.Intent;
 
 /// <summary>
 /// The zones an author states (<see cref="MapIntent.Zones"/>), written through the one writer every zone goes

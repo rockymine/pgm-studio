@@ -8,6 +8,7 @@ using PgmStudio.Data.Schema;
 using PgmStudio.Domain;
 using PgmStudio.Export;
 using PgmStudio.Geom;
+using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Vocabulary;
 

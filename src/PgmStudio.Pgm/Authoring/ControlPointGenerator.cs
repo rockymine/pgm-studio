@@ -5,6 +5,7 @@ namespace PgmStudio.Pgm.Authoring;
 
 using PgmStudio.Pgm.Editing;
 using Dict = Dictionary<string, object?>;
+using PgmStudio.Intent;
 
 /// <summary>
 /// Capture-point (CP/KotH) slice of the declarative generator: one <c>&lt;hill&gt;</c> per point, the two

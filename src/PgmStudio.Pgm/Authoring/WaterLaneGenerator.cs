@@ -3,6 +3,7 @@ namespace PgmStudio.Pgm.Authoring;
 using PgmStudio.Domain;
 using PgmStudio.Pgm.Editing;
 using Dict = Dictionary<string, object?>;
+using PgmStudio.Intent;
 
 /// <summary>
 /// Water-lane slice of the declarative generator (docs/pgm/water-lanes.md): the authored lane

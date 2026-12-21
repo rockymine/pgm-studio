@@ -4,6 +4,7 @@ using PgmStudio.Geom;
 namespace PgmStudio.Pgm.Authoring;
 
 using Dict = Dictionary<string, object?>;
+using PgmStudio.Intent;
 
 /// <summary>
 /// Shop slice of the declarative generator: the <c>&lt;shops&gt;</c> catalogue the intent states, and one

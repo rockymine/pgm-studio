@@ -2,6 +2,7 @@ using System.Text.Json;
 using PgmStudio.Data.Features;
 using PgmStudio.Export;
 using PgmStudio.Minecraft;
+using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Sketch;

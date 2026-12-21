@@ -1,5 +1,6 @@
 using System.Text.Json;
 using PgmStudio.Export;
+using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Sketch;
 using PgmStudio.Build.Sketch;

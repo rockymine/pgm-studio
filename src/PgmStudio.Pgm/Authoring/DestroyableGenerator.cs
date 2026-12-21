@@ -1,6 +1,7 @@
 namespace PgmStudio.Pgm.Authoring;
 
 using Dict = Dictionary<string, object?>;
+using PgmStudio.Intent;
 
 /// <summary>
 /// Destroyable (DTM) slice of the declarative generator. Per destroyable it emits a cuboid region around the

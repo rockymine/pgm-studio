@@ -8,28 +8,7 @@ namespace PgmStudio.Export;
 using Dict = Dictionary<string, object?>;
 using PgmStudio.Build.Scan;
 
-/// <summary>
-/// The ground a walk runs over on a board the studio built from its own layout — the one every connectivity
-/// read of a sketch-origin map takes: <c>/walk</c>, traversability, kit reach, coverage, dead ground, the
-/// pre-flight and the export's <c>EX1</c>.
-///
-/// <para>What stands is read off the <b>world</b>, not off the rasterizer's columns, which are the terrain a
-/// build stood on and hold no house, tree, pool or structure. A tree's and a boulder's blocks and a bed of lava
-/// are kept apart (<see cref="LaidColumns.ForWalk"/>): solid, so they block and roof, and never a place to
-/// stand. Where a block may be laid across is the map document's own answer (<see cref="BridgeableColumns"/>),
-/// the pass the editability read and the reach picture take, so a walk bridges exactly what a player may.</para>
-///
-/// <para><b>A wool room's door is open where the map lets a player break blocks in its column</b>
-/// (<see cref="Editability.Result.BreakableAt"/>), the rule a scanned map's door runs are opened by: the build
-/// knows which blocks are the door (<see cref="BuiltWorld.WoolDoors"/>), and the room's block rule is what lets
-/// a player through them. <b>A seal's blocks are open too</b>
-/// (<see cref="PgmStudio.Pgm.Authoring.DestroyableIntent.Seal"/>): players break part of it to get past, so it is
-/// a door they open. Every other monument is a wall. Without a document nothing is opened.</para>
-///
-/// <para><b>Lava over drawn ground is crossed the way void in a build zone is</b>, a block a column: a block
-/// placed into lava replaces it, and on ground at y=0 the map's own void rule lets it be placed. Lava where the
-/// map forbids placing — or over the void outside every grant — is a wall.</para>
-/// </summary>
+/// <summary>The ground a walk runs over on a board the studio built: its blocks, with doors, seals and lava crossed as the map document allows.</summary>
 public static class BuiltWalk
 {
     /// <summary>The walk's ground on a built board. <paramref name="doc"/> states where building is granted;
@@ -59,8 +38,6 @@ public static class BuiltWalk
         return (WorldWalk.OfBuilt(ground, props, granted, water, lifts), zones);
     }
 
-    /// <summary>Every block of each seal (<see cref="PgmStudio.Pgm.Authoring.DestroyableIntent.Seal"/>), which
-    /// players break part of to get past, so the walk passes it.</summary>
     private static IEnumerable<(int X, int Y, int Z)> Monuments(BuiltWorld built)
     {
         foreach (var destroyable in built.ResolvedIntent.Destroyables ?? [])

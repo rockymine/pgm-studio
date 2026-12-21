@@ -4,6 +4,7 @@ using PgmStudio.Domain;
 using PgmStudio.Export;
 using PgmStudio.Build.Houses;
 using PgmStudio.Minecraft;
+using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Sketch;
 using PgmStudio.Minecraft.Anvil;

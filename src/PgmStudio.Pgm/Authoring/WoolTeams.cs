@@ -1,5 +1,6 @@
 using PgmStudio.Domain;
 using PgmStudio.Vocabulary;
+using PgmStudio.Intent;
 
 namespace PgmStudio.Pgm.Authoring;
 

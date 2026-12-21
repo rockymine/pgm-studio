@@ -1,5 +1,6 @@
 using PgmStudio.Domain;
 using PgmStudio.Analysis.Playability;
+using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 
 namespace PgmStudio.Api.Services;

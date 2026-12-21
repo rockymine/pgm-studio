@@ -4,9 +4,8 @@ using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
-using PgmStudio.Build.Sketch;
 
-namespace PgmStudio.Pgm.Authoring;
+namespace PgmStudio.Intent;
 
 /// <summary>
 /// Declarative authoring intent — the source of truth for a <b>new</b> map
@@ -80,10 +79,7 @@ public sealed record MapIntent
     /// region does. Null leaves the map's zones untouched.</summary>
     public List<ZoneIntent>? Zones { get; init; }
 
-    /// <summary>The shops this board sells from, each with the keeper that opens it. <b>They do not fan by
-    /// team and they carry no coordinates</b>: a shop is one catalogue for the whole map, and its keeper is
-    /// placed by <see cref="ShopGenerator"/> at every team's spawn — one per shop per spawn, standing on the
-    /// spawn's own floor beside the point players arrive on. Null/empty leaves the map's shops untouched.</summary>
+    /// <summary>The shops the map sells from, one catalogue for every team, each with the keeper set at every spawn.</summary>
     public List<ShopIntent>? Shops { get; init; }
 
     /// <summary>What the board <b>mints</b>: the generators that drop items on a clock for players to pick up
@@ -161,9 +157,7 @@ public sealed record MapIntent
         .. (ScoreBoxes is { Count: > 0 } ? [Domain.Gamemodes.Scorebox] : Array.Empty<string>()),
     ];
 
-    /// <summary>Map identity: name + authors/contributors. Version (1.0) and proto (1.5.1) are fixed; the
-    /// gamemode and the objective text are auto-derived from which objective modules the intent carries
-    /// (<see cref="MetaGenerator"/>), not authored.</summary>
+    /// <summary>The map's name and its authors; the gamemode and objective text follow from the intent's objectives.</summary>
     public MetaIntent? Meta { get; init; }
 
     /// <summary>The confirmed symmetry of the map, which fans the authored orbit unit onto the other teams.</summary>
@@ -644,10 +638,7 @@ public sealed record WoolIntent
     /// <see cref="RoomHouse.Default"/>, which opens no side wider than the rest.</summary>
     public RoomHouse? Raised() => RoomHouse.Raised(House, Protection, [], Spawn);
 
-    /// <summary>The doors the room opens through (WX6), already fanned: the plan states one where each land seam
-    /// or build-zone edge meets the region. The exporter cuts the cage doors and lays the entrance redstone on
-    /// exactly these. Empty takes one door, on the side of the region meeting the most ground
-    /// (<see cref="Sketch.WoolDoors"/>).</summary>
+    /// <summary>The doors the room opens through, already fanned; empty takes one, on the side meeting the most ground.</summary>
     public List<StatedDoor> Doors { get; init; } = new();
 }
 
@@ -1007,23 +998,7 @@ public sealed record CoreIntent
     public int DigDepth => ObjectiveDefaults.DigDepth(Leak, Float);
 }
 
-/// <summary>
-/// One capture point (CP/KotH): a pad of ground, square or round, a team owns by standing on it, paying out score for
-/// as long as it holds. <c>docs/pgm/control-points.md</c> is the contract; what a board should look like is
-/// the author's and is in <c>docs/gameplay/approaches.md</c>.
-///
-/// <para><b>It has no owner, and that is the difference from every other objective here.</b> A wool, a
-/// destroyable and a core each belong to a team and are fanned by team; a point belongs to nobody and is
-/// fanned by <em>position</em>. A point standing at the board's centre of symmetry is its own orbit image
-/// and stays one point; one off the centre becomes as many as the symmetry has images.</para>
-///
-/// <para>The name, the anchor, the size, the shape, the points, the capture time and the capture mode are the
-/// knobs. The rest of what PGM will read off the point — that it is not <c>required</c>, that it keeps partial
-/// progress, passes through a neutral state, shows its progress and gives a crowd no bonus — is the studio's
-/// one convention, written the same on every board by <see cref="ControlPointGenerator"/>. <c>required</c>
-/// especially is not a knob: PGM defaults it to true, and a point that keeps that default ends the match for
-/// whoever first captures it.</para>
-/// </summary>
+/// <summary>One capture point: a pad of ground a team owns by standing on it, fanned by its position.</summary>
 public sealed record ControlPointIntent
 {
     /// <summary>The piece's id, which the piece route finds it by.</summary>
@@ -1357,24 +1332,7 @@ public sealed record ShopItemIntent
     public bool TeamColor { get; init; }
 }
 
-/// <summary>
-/// The keeper that opens a shop: what it is called, what it is, and where it stands.
-///
-/// <para><b>A keeper that says nothing about where it stands gets one per team spawn</b> —
-/// <see cref="ShopGenerator"/> puts it on the spawn's own floor beside the point players arrive on, because
-/// that is where a keeper a whole team has to reach belongs and because a plan-compiled intent carries no
-/// other place that is reliably indoors, level and the team's own. A keeper that <em>does</em> state one
-/// stands there, once: a shop building in the middle of a board is one shop for everybody, not a villager
-/// per spawn.</para>
-///
-/// <para>Where it stands is stated in either of PGM's two spellings, the same pair
-/// <see cref="Domain.Shopkeeper"/> reads back — coordinates, or the id of a region to stand in.
-/// <see cref="At"/> wins where a keeper carries both, because a coordinate resolves on its own and a region
-/// id is a reference that has to be found.</para>
-///
-/// <para>PGM spawns the entity itself and freezes it, so the studio writes no blocks and no entity data for
-/// one — the keeper is entirely the XML.</para>
-/// </summary>
+/// <summary>The keeper that opens a shop: its name, its kind and where it stands, one per team spawn where it states no place.</summary>
 public sealed record ShopkeeperIntent
 {
     /// <summary>The label floating over it. Empty lets PGM label it with the shop's id.</summary>

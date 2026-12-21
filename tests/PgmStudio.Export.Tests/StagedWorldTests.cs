@@ -1,5 +1,6 @@
 using PgmStudio.Domain;
 using PgmStudio.Minecraft.Palette;
+using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Build.Sketch;
 

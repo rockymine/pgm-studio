@@ -6,6 +6,7 @@ using PgmStudio.Build.Houses;
 using PgmStudio.Build.Painting;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Stamping;
+using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 
 namespace PgmStudio.Export.Tests;

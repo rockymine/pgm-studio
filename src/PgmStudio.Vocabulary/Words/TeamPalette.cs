@@ -1,14 +1,6 @@
-namespace PgmStudio.Pgm.Authoring;
+namespace PgmStudio.Vocabulary;
 
-/// <summary>
-/// Canonical team-colour ordering for synthesizing teams from a symmetry (declarative authoring §4).
-/// Mirrors the priority list the editor UI already uses for manual team-add
-/// (<c>PgmStudio.Client/Models/GameColors.cs</c> → <c>TeamColorPriority</c> / <c>NextTeamColor</c>) — that
-/// one carries hex for rendering and lives in the WASM layer, which the backend generator can't reference,
-/// so the bare ordering is duplicated here on purpose. Keep the two in sync.
-/// <para>Corpus-grounded (350 CTW maps): 2-team is overwhelmingly red/blue, 4-team red/blue/green/yellow;
-/// the tail covers the rare 6/8-team maps.</para>
-/// </summary>
+/// <summary>The team colours in the order a map takes them: two teams are red and blue, four add green and yellow.</summary>
 public static class TeamPalette
 {
     /// <summary>Colours in assignment order; team <c>k</c> in an orbit gets <c>Order[k]</c>.</summary>

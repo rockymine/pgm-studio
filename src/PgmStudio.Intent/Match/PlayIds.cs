@@ -1,7 +1,7 @@
 using PgmStudio.Domain;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Pgm.Authoring;
+namespace PgmStudio.Intent;
 
 /// <summary>
 /// The id every play piece of an intent carries: a spawn, a wool, a destroyable, a core, a control point, a build

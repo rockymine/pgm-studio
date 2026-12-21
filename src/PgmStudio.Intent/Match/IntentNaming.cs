@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace PgmStudio.Pgm.Authoring;
+namespace PgmStudio.Intent;
 
 /// <summary>Shared naming for the ids a map document carries: the stable id slug derived from a team id
 /// (e.g. <c>red-team</c> → <c>red</c>), used for region/filter ids (<c>only-red</c>, <c>red-spawn</c>,

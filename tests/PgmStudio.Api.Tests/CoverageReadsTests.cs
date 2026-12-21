@@ -1,6 +1,7 @@
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Api.Services;
 using PgmStudio.Export;
+using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 
 namespace PgmStudio.Api.Tests;

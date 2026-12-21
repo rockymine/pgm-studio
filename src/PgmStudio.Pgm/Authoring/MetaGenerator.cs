@@ -3,6 +3,7 @@ using PgmStudio.Domain;
 namespace PgmStudio.Pgm.Authoring;
 
 using Dict = Dictionary<string, object?>;
+using PgmStudio.Intent;
 
 /// <summary>
 /// Map-identity slice of the declarative generator (new-map-authoring.md): sets the map name and the

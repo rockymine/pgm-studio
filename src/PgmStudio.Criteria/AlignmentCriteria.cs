@@ -1,6 +1,7 @@
 using PgmStudio.Build.Stamping;
 using PgmStudio.Geom;
 using PgmStudio.Measures;
+using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.World;
 

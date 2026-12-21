@@ -4,6 +4,7 @@ using PgmStudio.Pgm.Editing;
 using Dict = Dictionary<string, object?>;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
+using PgmStudio.Intent;
 
 /// <summary>
 /// Forward generation for the Teams slice of the declarative authoring model

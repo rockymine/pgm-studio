@@ -18,6 +18,7 @@ using PgmStudio.Data.Schema;
 using PgmStudio.Export;
 using PgmStudio.Geom.Relief;
 using PgmStudio.Minecraft;
+using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Sketch;
 using PgmStudio.Build.Dressing;

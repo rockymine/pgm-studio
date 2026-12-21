@@ -2,6 +2,7 @@ namespace PgmStudio.Pgm.Authoring;
 
 using PgmStudio.Geom;
 using Dict = Dictionary<string, object?>;
+using PgmStudio.Intent;
 
 /// <summary>Projects a whole <see cref="MapIntent"/> into the PGM document, fanning its symmetry first and then each slice in order.</summary>
 public static class IntentGenerator

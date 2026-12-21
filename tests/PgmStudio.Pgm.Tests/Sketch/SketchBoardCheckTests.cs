@@ -1,6 +1,7 @@
 using PgmStudio.Geom;
 using System.Text.Json;
 using PgmStudio.Domain;
+using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Derive;
 using PgmStudio.Pgm.Boards;

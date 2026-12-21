@@ -1,4 +1,4 @@
-namespace PgmStudio.Pgm.Authoring;
+namespace PgmStudio.Intent;
 
 using PgmStudio.Domain;
 using PgmStudio.Geom;

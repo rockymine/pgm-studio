@@ -3,6 +3,7 @@ using LinqToDB.Async;
 using PgmStudio.Data.Schema;
 using PgmStudio.Domain;
 using PgmStudio.Pgm;
+using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Vocabulary;
 

@@ -1,6 +1,7 @@
 using PgmStudio.Vocabulary;
 using PgmStudio.Geom;
 using PgmStudio.Domain;
+using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.World;
 

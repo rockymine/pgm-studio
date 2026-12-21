@@ -4,6 +4,7 @@ using PgmStudio.Pgm.Editing;
 namespace PgmStudio.Pgm.Authoring;
 
 using Dict = Dictionary<string, object?>;
+using PgmStudio.Intent;
 
 /// <summary>
 /// Spawner slice of the declarative generator: the <c>&lt;spawner&gt;</c> elements a board mints its currency

@@ -1,6 +1,7 @@
 using PgmStudio.Domain;
 using PgmStudio.Export;
 using PgmStudio.Geom;
+using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 
 namespace PgmStudio.Export.Tests;

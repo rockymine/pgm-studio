@@ -1,5 +1,6 @@
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Domain;
+using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 
 namespace PgmStudio.Export.Tests;

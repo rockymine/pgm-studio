@@ -2,7 +2,7 @@
 
 Why authoring a map runs **meaning → structure** rather than the other way, and the laws that follow from
 it. This is the rationale record for `MapIntent`; it does not describe the tool that edits one — that is
-`../tools/configure.md`, and the type itself (`Pgm/Authoring/MapIntent.cs`) is the specification of what an
+`../tools/configure.md`, and the type itself (`Intent/Match/MapIntent.cs`) is the specification of what an
 intent holds.
 
 Read alongside `region-categorization.md` (the reverse mapping, structure → meaning — the generator here is

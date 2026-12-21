@@ -1,6 +1,7 @@
 namespace PgmStudio.Pgm.Authoring;
 
 using Dict = Dictionary<string, object?>;
+using PgmStudio.Intent;
 
 /// <summary>
 /// Core (DTC) slice of the declarative generator: a cuboid region around the casing plus the

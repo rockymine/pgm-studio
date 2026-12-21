@@ -116,10 +116,8 @@ src/PgmStudio.Geom/Side.cs	Sides.Opposite(Side)	1
 src/PgmStudio.Import/MapImporter.cs	MapImporter.SubsetJson(Dict,string[])	1
 src/PgmStudio.Import/MapImporter.cs	MapImporter.Xyz(Vec3)	1
 src/PgmStudio.Pgm/Authoring/FlagGenerator.cs	FlagGenerator.Effect(string,string,int)	1
-src/PgmStudio.Pgm/Authoring/IntentCheck.cs	IntentCheck.Span(Rectangle)	1
 src/PgmStudio.Pgm/Authoring/MatchGenerator.cs	MatchGenerator.Set(Dict,string,object?)	1
 src/PgmStudio.Pgm/Authoring/PieceDefaults.cs	PieceDefaults.MonumentName(string,int)	1
-src/PgmStudio.Pgm/Authoring/PlayPieceMove.cs	PlayPieceMove.Span(Rectangle)	1
 src/PgmStudio.Pgm/Authoring/TeamsGenerator.cs	TeamsGenerator.Effect(string,string,int)	1
 src/PgmStudio.Pgm/Authoring/TeamsGenerator.cs	TeamsGenerator.IsNumberedChild(string,string)	1
 src/PgmStudio.Pgm/Authoring/WoolGenerator.cs	WoolGenerator.IsNumberedChild(string,string)	1

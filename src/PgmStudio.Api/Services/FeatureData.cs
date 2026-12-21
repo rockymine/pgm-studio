@@ -150,7 +150,7 @@ public sealed class FeatureData(PgmDb db, MapArtifactStore artifacts, PgmStudio.
     {
         if (await artifacts.LoadLayoutAsync(mapId, ct) is not { } layout) return null;
         var layoutJson = System.Text.Encoding.UTF8.GetString(layout);
-        var intent = await artifacts.LoadJsonOrEmptyAsync<PgmStudio.Pgm.Authoring.MapIntent>(
+        var intent = await artifacts.LoadJsonOrEmptyAsync<PgmStudio.Intent.MapIntent>(
             mapId, ArtifactKind.MapIntentJson, ct);
         return (PgmStudio.Export.BuiltWorlds.Of(layoutJson, intent, placesJson: await artifacts.LoadPlacesAsync(mapId, ct)),
                 layoutJson);

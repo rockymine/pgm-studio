@@ -3,6 +3,7 @@ using System.Text.Json;
 using PgmStudio.Export;
 using PgmStudio.Minecraft;
 using PgmStudio.Build.Render;
+using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Sketch;
 using PgmStudio.Geom;

@@ -1,4 +1,5 @@
 using System.Xml.Linq;
+using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Vocabulary;
 

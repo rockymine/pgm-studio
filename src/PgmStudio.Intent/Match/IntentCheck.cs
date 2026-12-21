@@ -1,10 +1,9 @@
 using PgmStudio.Domain;
 using PgmStudio.Geom;
-using PgmStudio.Pgm.Boards;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
-namespace PgmStudio.Pgm.Authoring;
+namespace PgmStudio.Intent;
 
 /// <summary>
 /// The rules about the play pieces themselves, asked of the intent: what a map holds, what a goal or a wool
@@ -120,7 +119,7 @@ public static class IntentCheck
         {
             if (house?.Bounds is { } building && RegionSpan.Blocks(building).LongSide > RoomFrames.FootprintCap)
                 findings.Add(new Finding(LayoutRules.BuildingFootprint,
-                    $"the building of '{id}' is {Span(building)} blocks, more than {RoomFrames.FootprintCap} by "
+                    $"the building of '{id}' is {Spoken(building)} blocks, more than {RoomFrames.FootprintCap} by "
                     + $"{RoomFrames.FootprintCap} blocks", Severity.Complaint, Subjects: [id]));
             foreach (var region in protection)
             {
@@ -128,7 +127,7 @@ public static class IntentCheck
                 if (blocks.ShortSide <= RoomFrames.RegionCapAcross && blocks.LongSide <= RoomFrames.RegionCapAlong)
                     continue;
                 findings.Add(new Finding(LayoutRules.RoomRegionSize,
-                    $"the region of '{id}' is {Span(region)} blocks, more than {RoomFrames.RegionCapAcross} by "
+                    $"the region of '{id}' is {Spoken(region)} blocks, more than {RoomFrames.RegionCapAcross} by "
                     + $"{RoomFrames.RegionCapAlong} blocks", Severity.Complaint, Subjects: [id]));
             }
         }
@@ -151,7 +150,8 @@ public static class IntentCheck
         return Math.Abs(at - centre) >= Math.Abs(middle - centre);
     }
 
-    private static string Span(Rectangle r) => $"{r.MaxX - r.MinX:0.#} by {r.MaxZ - r.MinZ:0.#}";
+    /// <summary>An area's two spans as a message says them: its width by its depth.</summary>
+    public static string Spoken(Rectangle area) => $"{area.MaxX - area.MinX:0.#} by {area.MaxZ - area.MinZ:0.#}";
 
     private static string Spoken(BlockSize size) => $"{size.Width} by {size.Height} by {size.Depth}";
 }

@@ -58,15 +58,15 @@ src/PgmStudio.Criteria/SpacingCriteria.cs	SpacingCriteria.Behind	1
 src/PgmStudio.Export/WorldViews.cs	WorldViews.Clear	1
 src/PgmStudio.Export/WorldViews.cs	WorldViews.Framed	8
 src/PgmStudio.Export/WorldViews.cs	WorldViews.Step	3
+src/PgmStudio.Intent/Match/MapIntent.cs	SpawnIntent.AskedDoors	3
+src/PgmStudio.Intent/Symmetry/SymmetryExpander.cs	SymmetryExpander.TransformYaw	5
 src/PgmStudio.Measures/HeightDifference.cs	HeightDifference.Across	1
 src/PgmStudio.Minecraft/Movement/Walk.cs	Walk.Leap	1
 src/PgmStudio.Minecraft/Movement/Walk.cs	Walk.Offsets	1
 src/PgmStudio.Minecraft/Movement/Walk.cs	Walk.Solve	1
 src/PgmStudio.Pgm/Authoring/ControlPointLayout.cs	ControlPointLayout.Primaries	5
-src/PgmStudio.Pgm/Authoring/MapIntent.cs	SpawnIntent.AskedDoors	3
 src/PgmStudio.Pgm/Authoring/PlayPieceAdd.cs	PlayPieceAdd.YawOf	2
 src/PgmStudio.Pgm/Authoring/ShopGenerator.cs	ShopGenerator.Yaw	2
-src/PgmStudio.Pgm/Authoring/SymmetryExpander.cs	SymmetryExpander.TransformYaw	5
 src/PgmStudio.Pgm/Compose/BoardCompiler.cs	BoardCompiler.FanYaw	2
 src/PgmStudio.Pgm/Compose/Envelope.cs	Envelope.Derive	2
 src/PgmStudio.Pgm/Compose/UnitRequests.cs	UnitRequests.WoolRequest	1

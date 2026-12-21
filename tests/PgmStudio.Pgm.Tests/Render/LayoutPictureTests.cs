@@ -20,7 +20,7 @@ public sealed class LayoutPictureTests
         await Assert.That(board.EdgeSets.Count(set => set.Color == DebugColors.BuildZone)).IsGreaterThan(0).Because("the build zone is outlined");
         await Assert.That(board.ColumnSets.Count(set => set.Color == DebugColors.Spawn)).IsEqualTo(2).Because("each team's spawn room is tinted");
         await Assert.That(board.ColumnSets.Count(set => set.Color == DebugColors.Room))
-            .IsEqualTo(PgmStudio.Pgm.Authoring.SymmetryExpander.Expand(sketch.Intent).Wools!.Count).Because("each wool room is tinted");
+            .IsEqualTo(PgmStudio.Intent.SymmetryExpander.Expand(sketch.Intent).Wools!.Count).Because("each wool room is tinted");
         await Assert.That(board.EdgeSets.Count).IsGreaterThan(0).Because("every shape is outlined");
         await Assert.That(board.Regions).IsEmpty().Because("the build zone is outlined inside its blocks");
         await Assert.That(svg.Contains("<text")).IsFalse().Because("a bare picture prints no number, label or legend");

@@ -5,6 +5,7 @@ using PgmStudio.Geom.Algorithms;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Measures;
 using PgmStudio.Minecraft.Movement;
+using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Evaluate;
 using PgmStudio.Pgm.Evaluate.Terms;

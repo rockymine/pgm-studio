@@ -22,11 +22,12 @@ Every arrow points at something the project is allowed to reach; read it bottom-
    ├── Client  ──> Contracts, Geom                       (Blazor WASM)
    ├── Data    ──> Domain, Contracts, Pgm, Build, Analysis
    ├── Export  ──> Domain, Analysis, Build, Pgm           (the export path — world build + map.xml, no DB)
-   ├── Pgm     ──> Domain, Geom, World, Minecraft
+   ├── Pgm     ──> Domain, Geom, World, Minecraft, Intent
    ├── Analysis──> Domain, Geom, Minecraft
    ├── Criteria ──> Build, Measures, Pgm, Analysis       (what a built world is judged by: a subject, a named relation, a verdict)
    ├── Build   ──> Domain, Geom, World, Minecraft, Measures (what the studio builds and reads in a world)
    ├── Measures ──> Geom, Vocabulary, World, Minecraft   (atomic measures over geometry and the build record)
+   ├── Intent  ──> Geom, World, Vocabulary, Domain       (what a map is played for: teams, objectives, regions, symmetry)
    ├── Minecraft ──> Geom                                (what the game fixes: the Anvil format, the blocks)
    ├── World   ──> Vocabulary                            (the build record: which step and thing laid each column)
    ├── Contracts ──> Vocabulary                          (the words the DTOs are written in)
@@ -116,21 +117,22 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 | Project | Files | Lines | Internal shape |
 |---|---|---|---|
 | `Analysis` | 31 | 5,609 | `Playability/` 20 · `Region/` 3 · `Suggest/` 3 · `Footprint/` 2 · `Scan/` 2 · 1 at root |
-| `Api` | 178 | 25,058 | `Endpoints/` 87 · `Services/` 70 · `Access/` 14 · `Http/` 3 · 4 at root |
+| `Api` | 178 | 25,080 | `Endpoints/` 87 · `Services/` 70 · `Access/` 14 · `Http/` 3 · 4 at root |
 | `Build` | 133 | 29,900 | `Sketch/` 26 · `Render/` 22 · `Stamping/` 22 · `Painting/` 19 · `Dressing/` 18 · `Houses/` 11 · `Scan/` 5 · `Views/` 4 · `Library/` 1 (nested) · `Suggest/` 1 · 4 at root |
-| `Client` | 291 | 32,980 | `Features/` 153 (nested) · `Components/` 107 (nested) · `Pages/` 17 · `Models/` 6 · `Layout/` 5 · 3 at root |
+| `Client` | 291 | 32,974 | `Features/` 153 (nested) · `Components/` 107 (nested) · `Pages/` 17 · `Models/` 6 · `Layout/` 5 · 3 at root |
 | `Contracts` | 34 | 4,069 | flat |
-| `Criteria` | 24 | 1,684 | flat |
-| `Data` | 26 | 4,436 | `Map/` 7 · `Features/` 6 · `Theme/` 6 · `Access/` 3 · `Compose/` 2 · `Schema/` 2 |
+| `Criteria` | 24 | 1,693 | flat |
+| `Data` | 26 | 4,439 | `Map/` 7 · `Features/` 6 · `Theme/` 6 · `Access/` 3 · `Compose/` 2 · `Schema/` 2 |
 | `Domain` | 33 | 4,524 | flat |
-| `Export` | 36 | 7,329 | flat |
+| `Export` | 36 | 7,322 | flat |
 | `Geom` | 90 | 10,620 | `Algorithms/` 33 · `Relief/` 14 · `Render/` 9 · 34 at root |
 | `Import` | 4 | 499 | flat |
+| `Intent` | 6 | 2,367 | `Match/` 4 · `Regions/` 1 · `Symmetry/` 1 |
 | `Measures` | 10 | 657 | flat |
-| `Migrations` | 125 | 10,250 | `Migrations/` 123 (nested) · 2 at root |
+| `Migrations` | 125 | 10,251 | `Migrations/` 123 (nested) · 2 at root |
 | `Minecraft` | 34 | 5,606 | `Palette/` 15 · `Movement/` 7 · `Anvil/` 6 · `Textures/` 6 |
-| `Pgm` | 165 | 28,949 | `Authoring/` 42 · `Compose/` 40 (nested) · `Evaluate/` 23 (nested) · `Editing/` 11 · `Derive/` 9 · `Shapes/` 9 · `Sketch/` 8 · `Boards/` 7 · `Detect/` 1 · `Render/` 1 · 14 at root |
-| `Vocabulary` | 59 | 4,337 | `Writing/` 1 · 58 at root |
+| `Pgm` | 158 | 26,549 | `Compose/` 40 (nested) · `Authoring/` 35 · `Evaluate/` 23 (nested) · `Editing/` 11 · `Derive/` 9 · `Shapes/` 9 · `Sketch/` 8 · `Boards/` 7 · `Detect/` 1 · `Render/` 1 · 14 at root |
+| `Vocabulary` | 60 | 4,357 | `Words/` 1 · `Writing/` 1 · 58 at root |
 | `World` | 6 | 615 | flat |
 <!-- /census -->
 
@@ -184,7 +186,7 @@ The friction is that their names do not announce the order they come in.
 |---|---|---|---|
 | 1 | `BoardModel` | `Pgm/Plan` | the coarse cell grid, the composer's working document; never stored |
 | 2 | `SketchLayout` (`sketch_layout_json`) | `Build/Sketch` | the real geometry at block resolution — the **sketch** tool's document |
-| 3 | `MapIntent` (`map_intent_json`) | `Pgm/Authoring` | what the author *wants*: teams, spawns, objectives, regions — the **configure** tool's input |
+| 3 | `MapIntent` (`map_intent_json`) | `Intent/Match` | what the author *wants*: teams, spawns, objectives, regions — the **configure** tool's input |
 | 4 | `MapXml` + entities | `Domain/MapModel.cs` | what a finished map *is*, parsed and typed |
 | 5 | the `Dict` doc (`xml_data.json`) | `Pgm/JsonTree.cs` | the loose `Dictionary<string, object?>` tree — the round-trip currency the **edit** tool patches |
 | 6 | `*Row` POCOs (40 tables) | `Data/Schema/Entities.cs` | the relational shape — the hybrid persistence model |
@@ -334,10 +336,9 @@ can reach the codec without anything noticing). What it costs is a rename across
 `BoardCompiler` seam sitting on a boundary rather than inside one. **Recommendation: split it when the
 generator next needs a structural change**, not as a standalone refactor.
 
-**7.2 — `MapIntent` → `Domain`?** It is a pure, zero-dependency data model and could join the other map models
-there, leaving only the generators in `Pgm/Authoring/`. **Recommendation: leave it in `Pgm`.** `Domain` is
-what a *parsed* map is; `MapIntent` is what an author *wants* — a different lifecycle — and it sits beside the
-only code that consumes it. Nothing below `Pgm` needs it, and the client posts loose JSON (§7.4).
+**7.2 — `MapIntent` has its own project, `Intent`.** The intent is what an author *wants*, and the criteria judge a
+built world against it, so it sits below `Criteria` and `Build` and above `Geom`, `World` and `Vocabulary`. It
+reaches `World` for the piece id alone. `Pgm` writes `map.xml` from it and keeps no copy of its records.
 
 **7.3 — Rename `Contracts`?** The name reads generic, but it is the correct API term and it is the one model
 project `Client` can see. **Recommendation: keep it**, with a header comment separating it from `Domain`. A

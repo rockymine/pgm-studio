@@ -6,6 +6,7 @@ namespace PgmStudio.Pgm.Authoring;
 
 using PgmStudio.Pgm.Editing;
 using Dict = Dictionary<string, object?>;
+using PgmStudio.Intent;
 
 /// <summary>
 /// How the match ends and how the dead come back (<c>docs/pgm/match.md</c>): the time limit — the corpus's clock on a

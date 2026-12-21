@@ -2,7 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using PgmStudio.Geom;
 
-namespace PgmStudio.Pgm.Authoring;
+namespace PgmStudio.Intent;
 
 /// <summary>Reads a rectangle list from a JSON array, a single object or null, and always writes an array.</summary>
 public sealed class RectListJsonConverter : JsonConverter<List<Rectangle>>

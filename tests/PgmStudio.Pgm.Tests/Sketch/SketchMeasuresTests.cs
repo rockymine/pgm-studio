@@ -12,7 +12,7 @@ namespace PgmStudio.Pgm.Tests.Sketch;
 /// </summary>
 public sealed class SketchMeasuresTests
 {
-    private static (string Layout, PgmStudio.Pgm.Authoring.MapIntent Intent) Sketch(string name) =>
+    private static (string Layout, PgmStudio.Intent.MapIntent Intent) Sketch(string name) =>
         (BoardTestSupport.ReadFixture($"{name}.layout.json"), BoardTestSupport.LoadIntent($"{name}.intent.json"));
 
     [Test]

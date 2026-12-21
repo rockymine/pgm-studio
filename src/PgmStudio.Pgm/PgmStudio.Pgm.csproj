@@ -5,6 +5,7 @@
     <!-- Dependency-free spatial leaf: the canonical Symmetry transforms + polygon primitives. -->
     <ProjectReference Include="..\PgmStudio.Geom\PgmStudio.Geom.csproj" />
     <ProjectReference Include="..\PgmStudio.Minecraft\PgmStudio.Minecraft.csproj" />
+    <ProjectReference Include="..\PgmStudio.Intent\PgmStudio.Intent.csproj" />
     <ProjectReference Include="..\PgmStudio.World\PgmStudio.World.csproj" />
     <ProjectReference Include="..\PgmStudio.Build\PgmStudio.Build.csproj" />
   </ItemGroup>

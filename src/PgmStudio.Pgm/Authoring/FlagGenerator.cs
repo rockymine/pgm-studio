@@ -7,6 +7,7 @@ using PgmStudio.Vocabulary;
 namespace PgmStudio.Pgm.Authoring;
 
 using Dict = Dictionary<string, object?>;
+using PgmStudio.Intent;
 
 /// <summary>
 /// The flag slice of the declarative generator (<c>docs/pgm/flags.md</c>). A flag nobody owns is King of the

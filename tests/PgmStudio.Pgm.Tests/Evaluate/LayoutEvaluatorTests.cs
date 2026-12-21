@@ -1,6 +1,7 @@
 using PgmStudio.Pgm.Compose;
 using PgmStudio.Pgm.Evaluate;
 using PgmStudio.Geom;
+using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Tests;
 

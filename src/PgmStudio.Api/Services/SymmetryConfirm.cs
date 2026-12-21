@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using PgmStudio.Data.Schema;
+using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Vocabulary;
 using PgmStudio.Domain;

@@ -1,6 +1,7 @@
 using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.World;
+using PgmStudio.Intent;
 
 namespace PgmStudio.Pgm.Authoring;
 

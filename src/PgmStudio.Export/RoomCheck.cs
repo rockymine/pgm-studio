@@ -1,5 +1,6 @@
 using PgmStudio.Domain;
 using PgmStudio.Build.Houses;
+using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Boards;
 using PgmStudio.Vocabulary;

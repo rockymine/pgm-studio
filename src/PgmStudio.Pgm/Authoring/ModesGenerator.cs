@@ -3,6 +3,7 @@ using PgmStudio.Domain;
 namespace PgmStudio.Pgm.Authoring;
 
 using Dict = Dictionary<string, object?>;
+using PgmStudio.Intent;
 
 /// <summary>
 /// The <c>&lt;modes&gt;</c> slice of the declarative generator: when every opted-in objective stops being what

@@ -2,6 +2,7 @@ using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
+using PgmStudio.Intent;
 
 namespace PgmStudio.Pgm.Authoring;
 
@@ -549,11 +550,11 @@ public static class PlayPieceMove
         var blocks = RegionSpan.Blocks(placed);
         if (blocks.ShortSide < RoomFrames.MinFootprintSpan)
             return Findings.Of(new Finding(RoomFrameRules.FootprintTooSmall,
-                $"the region of '{id}' would be {Span(placed)} blocks, less than {RoomFrames.MinFootprintSpan} blocks "
+                $"the region of '{id}' would be {IntentCheck.Spoken(placed)} blocks, less than {RoomFrames.MinFootprintSpan} blocks "
                 + "across its shorter side", Field: "placed", Subjects: [id]));
         if (blocks.ShortSide > RoomFrames.RegionCapAcross || blocks.LongSide > RoomFrames.RegionCapAlong)
             return Findings.Of(new Finding(LayoutRules.RoomRegionSize,
-                $"the region of '{id}' would be {Span(placed)} blocks, more than {RoomFrames.RegionCapAcross} by "
+                $"the region of '{id}' would be {IntentCheck.Spoken(placed)} blocks, more than {RoomFrames.RegionCapAcross} by "
                 + $"{RoomFrames.RegionCapAlong} blocks", Field: "placed", Subjects: [id]));
         return null;
     }
@@ -691,7 +692,7 @@ public static class PlayPieceMove
 
     private static Findings Resized(Rectangle was, Rectangle placed) =>
         Findings.Of(new Finding(RequestRules.Unreadable,
-            $"the request's `placed` is {Span(placed)} blocks, not the {Span(was)} blocks of the rectangle it replaces",
+            $"the request's `placed` is {IntentCheck.Spoken(placed)} blocks, not the {IntentCheck.Spoken(was)} blocks of the rectangle it replaces",
             Field: "placed"));
 
     private static (double X, double Z) Shift(Rectangle was, Rectangle placed) =>
@@ -727,8 +728,6 @@ public static class PlayPieceMove
         (int)Math.Floor((min + max) / 2 - (size / 2.0 - (size - 1) / 2) + 0.5);
 
     private static (double X, double Z) SpanOf(Rectangle r) => (r.MaxX - r.MinX, r.MaxZ - r.MinZ);
-    private static string Span(Rectangle r) => $"{r.MaxX - r.MinX:0.#} by {r.MaxZ - r.MinZ:0.#}";
-
 
     private static (MapIntent? Intent, Findings Refused) Refuse(
         string rule, string field, string message, string? subject = null) =>

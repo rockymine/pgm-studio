@@ -2,6 +2,7 @@ using PgmStudio.Geom;
 using PgmStudio.Domain;
 using PgmStudio.Export;
 using PgmStudio.Minecraft;
+using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Houses;

@@ -375,17 +375,13 @@ src/PgmStudio.Pgm/Authoring/CoreGenerator.cs	-	1
 src/PgmStudio.Pgm/Authoring/DestroyKitPairing.cs	-	1
 src/PgmStudio.Pgm/Authoring/DestroyableGenerator.cs	-	1
 src/PgmStudio.Pgm/Authoring/FlagGenerator.cs	-	1
-src/PgmStudio.Pgm/Authoring/IntentCheck.cs	-	1
 src/PgmStudio.Pgm/Authoring/IntentGenerator.cs	-	1
-src/PgmStudio.Pgm/Authoring/IntentNaming.cs	-	1
-src/PgmStudio.Pgm/Authoring/MapIntent.cs	-	1
 src/PgmStudio.Pgm/Authoring/MapStandards.cs	-	1
 src/PgmStudio.Pgm/Authoring/MatchGenerator.cs	-	1
 src/PgmStudio.Pgm/Authoring/MetaGenerator.cs	-	1
 src/PgmStudio.Pgm/Authoring/ModesGenerator.cs	-	1
 src/PgmStudio.Pgm/Authoring/ObjectiveRegion.cs	-	1
 src/PgmStudio.Pgm/Authoring/PieceDefaults.cs	-	1
-src/PgmStudio.Pgm/Authoring/PlayIds.cs	-	1
 src/PgmStudio.Pgm/Authoring/PlayPieceAdd.cs	-	1
 src/PgmStudio.Pgm/Authoring/PlayPieceDoors.cs	-	1
 src/PgmStudio.Pgm/Authoring/PlayPieceHouse.cs	-	1
@@ -393,7 +389,6 @@ src/PgmStudio.Pgm/Authoring/PlayPieceLine.cs	-	1
 src/PgmStudio.Pgm/Authoring/PlayPieceMove.cs	-	1
 src/PgmStudio.Pgm/Authoring/PlayPieceSettings.cs	-	1
 src/PgmStudio.Pgm/Authoring/PlayPieces.cs	-	1
-src/PgmStudio.Pgm/Authoring/RectListJsonConverter.cs	-	1
 src/PgmStudio.Pgm/Authoring/RegionCategorizer.cs	-	1
 src/PgmStudio.Pgm/Authoring/ResourceRenewables.cs	-	1
 src/PgmStudio.Pgm/Authoring/ScoreGenerator.cs	-	1
@@ -401,8 +396,6 @@ src/PgmStudio.Pgm/Authoring/ShopGenerator.cs	-	1
 src/PgmStudio.Pgm/Authoring/SpawnOreProtection.cs	-	1
 src/PgmStudio.Pgm/Authoring/SpawnerGenerator.cs	-	1
 src/PgmStudio.Pgm/Authoring/StructureRenewables.cs	-	1
-src/PgmStudio.Pgm/Authoring/SymmetryExpander.cs	-	1
-src/PgmStudio.Pgm/Authoring/TeamPalette.cs	-	1
 src/PgmStudio.Pgm/Authoring/TeamsGenerator.cs	-	1
 src/PgmStudio.Pgm/Authoring/WaterLaneGenerator.cs	-	1
 src/PgmStudio.Pgm/Authoring/WoolGenerator.cs	-	1

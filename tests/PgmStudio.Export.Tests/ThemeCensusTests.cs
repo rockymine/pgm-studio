@@ -3,6 +3,7 @@ using PgmStudio.Vocabulary;
 using PgmStudio.Export;
 using PgmStudio.Build.Painting;
 using PgmStudio.Build.Stamping;
+using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Sketch;
 using PgmStudio.World;

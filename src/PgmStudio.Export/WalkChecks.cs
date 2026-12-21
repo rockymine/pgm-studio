@@ -5,6 +5,7 @@ using PgmStudio.World;
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Domain;
 using PgmStudio.Geom;
+using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;

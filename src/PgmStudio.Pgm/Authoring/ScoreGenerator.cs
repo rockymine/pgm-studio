@@ -5,6 +5,7 @@ namespace PgmStudio.Pgm.Authoring;
 
 using PgmStudio.Pgm.Editing;
 using Dict = Dictionary<string, object?>;
+using PgmStudio.Intent;
 
 /// <summary>
 /// The <c>&lt;score&gt;</c> a board ends at, what a kill pays, and the score boxes it pays through. Without one PGM
