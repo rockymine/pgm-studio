@@ -411,7 +411,7 @@ internal static class LogAxis
 
     /// <summary>The axis a log floor lies on: along x as authored, turned with the image it is painted on.</summary>
     private static int LogFloor(in BucketContext ctx) =>
-        ctx.Turn is { } turn ? BlockGeometry.Turned(Blocks.Log, AlongX, turn) : AlongX;
+        BlockGeometry.Turned(Blocks.Log, AlongX, ctx.Turn);
 
     /// <summary>Whether this bucket writes what a player meets from above. The surface and the rim do; the
     /// wall, the fill and the bedrock are met edge-on.</summary>

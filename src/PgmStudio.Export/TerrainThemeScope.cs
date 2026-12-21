@@ -88,9 +88,7 @@ public static class TerrainThemeScope
 
         // One turn per image, about the origin: a block's direction is an offset and has no position to fan.
         var symmetry = new Fold(SketchLayout.MirrorModeOf(layout));
-        var turns = Enumerable.Range(0, symmetry.Order).Select(symmetry.ImageTurn)
-            .Select(turn => turn == Turn.None ? null : (Func<int, int, (int X, int Z)>)((dx, dz) => turn.Direction(dx, dz)))
-            .ToArray();
+        var turns = Enumerable.Range(0, symmetry.Order).Select(symmetry.ImageTurn).ToArray();
 
         return (layer, x, z) => cellToShape.TryGetValue((layer, x, z), out var owner)
             && shapeTheme.TryGetValue((layer, owner.Shape), out var theme)

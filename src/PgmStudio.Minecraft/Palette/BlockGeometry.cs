@@ -69,33 +69,15 @@ public static class BlockGeometry
     public static int Stair(Side toward, bool upsideDown = false) =>
         StairFacing(toward) | (upsideDown ? Blocks.StairUpsideDown : 0);
 
-    /// <summary>A block's data with its direction turned by <paramref name="turn"/>, which maps a horizontal
-    /// offset to its image the way a prop's own cells are turned round the symmetry.
-    ///
-    /// <para>Six kinds of data are a direction, and each is turned by taking that direction as an offset,
-    /// turning the offset, and reading the value back off the result. A log's two orientation bits name the
-    /// <b>axis</b> it lies along — upright, along x, along z, or bark on every face. A stair's two low bits
-    /// name the <b>side it climbs toward</b>. A fronted block — a chest, a ladder, a wall sign
-    /// (<see cref="BlockFamilies.Fronted"/>) — names the way it <b>looks</b>, in the low three bits
-    /// <see cref="Fronting"/> writes. A wall torch names the way it <b>points</b>
-    /// (<see cref="BlockFamilies.Torches"/>), and a fence gate the way it <b>faces</b>
-    /// (<see cref="BlockFamilies.FenceGates"/>), each by a table of its own. A vine names a <b>mask</b> of every
-    /// side it clings to, so each side turns separately and the mask is rebuilt. A mirror across x or z sends
-    /// an axis to itself and a facing across that axis to its opposite, a quarter turn swaps the axes, and a
-    /// half turn leaves an axis alone while reversing a facing.</para>
-    ///
-    /// <para>Everything else keeps its data, which divides in two. A slab, a leaf and a wool block face no way
-    /// in particular and are right to be left alone. A door, trapdoor, button, lever, bed, piston or rail
-    /// <em>does</em> carry a facing, and each encodes it alongside a hinge, a mounting or a half — so none of
-    /// them can be turned through a table written for another block, and a copied body carrying one lands its
-    /// image facing the way it was drawn.</para></summary>
-    public static int Turned(int id, int data, Func<int, int, (int X, int Z)> turn)
+    /// <summary>A block's data with its direction turned; a block that states none of the known directions keeps its data.</summary>
+    public static int Turned(int id, int data, Turn turn)
     {
+        if (turn == Turn.None) return data;
         if (id is Blocks.Log or Blocks.Log2)
         {
             var axis = data & 12;
             if (axis is 0 or 12) return data;
-            var (tx, tz) = turn(axis == 4 ? 1 : 0, axis == 8 ? 1 : 0);
+            var (tx, tz) = turn.Direction(axis == 4 ? 1 : 0, axis == 8 ? 1 : 0);
             return (data & 3) | (Math.Abs(tx) >= Math.Abs(tz) ? 4 : 8);
         }
         if (BlockFamilies.IsStair(id))
@@ -107,7 +89,7 @@ public static class BlockGeometry
                 Blocks.StairSouth => (0, 1),
                 _ => (0, -1),
             };
-            var (tx, tz) = turn(dx, dz);
+            var (tx, tz) = turn.Direction(dx, dz);
             var facing = Math.Abs(tx) >= Math.Abs(tz)
                 ? tx < 0 ? Blocks.StairWest : Blocks.StairEast
                 : tz < 0 ? Blocks.StairNorth : Blocks.StairSouth;
@@ -121,7 +103,7 @@ public static class BlockGeometry
             // a hopper's enabled one — are not geometry and are carried through.
             if (Front(data) is not { } front) return data;
             var (dx, dz) = front.Outward();
-            var (tx, tz) = turn(dx, dz);
+            var (tx, tz) = turn.Direction(dx, dz);
             return (data & ~7) | Fronting(Math.Abs(tx) >= Math.Abs(tz)
                 ? tx < 0 ? Side.West : Side.East
                 : tz < 0 ? Side.North : Side.South);
@@ -144,7 +126,7 @@ public static class BlockGeometry
             foreach (var side in ClingsTo(data))
             {
                 var (dx, dz) = side.Outward();
-                var (tx, tz) = turn(dx, dz);
+                var (tx, tz) = turn.Direction(dx, dz);
                 sides |= Math.Abs(tx) >= Math.Abs(tz)
                     ? tx < 0 ? VineWest : VineEast
                     : tz < 0 ? VineNorth : VineSouth;
@@ -170,11 +152,9 @@ public static class BlockGeometry
     /// <summary>The way a fence gate faces for data 0 to 3, in that order.</summary>
     private static readonly (int X, int Z)[] GateFacings = [(0, 1), (-1, 0), (0, -1), (1, 0)];
 
-    /// <summary>Which of <paramref name="directions"/> the one at <paramref name="index"/> lands nearest once
-    /// turned.</summary>
-    private static int TurnedIndex(int index, (int X, int Z)[] directions, Func<int, int, (int X, int Z)> turn)
+    private static int TurnedIndex(int index, (int X, int Z)[] directions, Turn turn)
     {
-        var (tx, tz) = turn(directions[index].X, directions[index].Z);
+        var (tx, tz) = turn.Direction(directions[index].X, directions[index].Z);
         var nearest = 0;
         for (var candidate = 1; candidate < directions.Length; candidate++)
             if (tx * directions[candidate].X + tz * directions[candidate].Z

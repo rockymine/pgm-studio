@@ -85,18 +85,6 @@ public class BlockGeometryTests
         await Assert.That((alongX, Raised(low).Top, Raised(high).Top)).IsEqualTo((alongX, 0.5, 0.5));
     }
 
-    /// <summary>A half-turn of the plan: both axes reversed.</summary>
-    private static (int X, int Z) HalfTurn(int dx, int dz) => (-dx, -dz);
-
-    /// <summary>A quarter-turn of the plan, the orbit a four-team board is fanned round.</summary>
-    private static (int X, int Z) QuarterTurn(int dx, int dz) => (-dz, dx);
-
-    /// <summary>The reflection a <c>mirror_x</c> board is fanned by: x reversed, z kept.</summary>
-    private static (int X, int Z) MirrorX(int dx, int dz) => (-dx, dz);
-
-    /// <summary>The reflection a <c>mirror_z</c> board is fanned by: z reversed, x kept.</summary>
-    private static (int X, int Z) MirrorZ(int dx, int dz) => (dx, -dz);
-
     /// <summary>
     /// <b>A mirror swaps the facings across its own axis and no others.</b> A reflection is not a turn: it
     /// sends east to west and leaves north and south where they are, so a stair and a ladder on the far side
@@ -112,18 +100,18 @@ public class BlockGeometryTests
                      (Side.South, Side.South, Side.North), (Side.North, Side.North, Side.South),
                  })
         {
-            await Assert.That((toward, BlockGeometry.Turned(Blocks.OakStairs, BlockGeometry.Stair(toward), MirrorX)))
+            await Assert.That((toward, BlockGeometry.Turned(Blocks.OakStairs, BlockGeometry.Stair(toward), Turn.FlipX)))
                 .IsEqualTo((toward, BlockGeometry.Stair(acrossX)));
-            await Assert.That((toward, BlockGeometry.Turned(Blocks.OakStairs, BlockGeometry.Stair(toward), MirrorZ)))
+            await Assert.That((toward, BlockGeometry.Turned(Blocks.OakStairs, BlockGeometry.Stair(toward), Turn.FlipZ)))
                 .IsEqualTo((toward, BlockGeometry.Stair(acrossZ)));
-            await Assert.That((toward, BlockGeometry.Turned(Blocks.Ladder, BlockGeometry.Fronting(toward), MirrorX)))
+            await Assert.That((toward, BlockGeometry.Turned(Blocks.Ladder, BlockGeometry.Fronting(toward), Turn.FlipX)))
                 .IsEqualTo((toward, BlockGeometry.Fronting(acrossX)));
-            await Assert.That((toward, BlockGeometry.Turned(Blocks.Ladder, BlockGeometry.Fronting(toward), MirrorZ)))
+            await Assert.That((toward, BlockGeometry.Turned(Blocks.Ladder, BlockGeometry.Fronting(toward), Turn.FlipZ)))
                 .IsEqualTo((toward, BlockGeometry.Fronting(acrossZ)));
         }
 
         foreach (var axis in new[] { 4, 8 })
-            await Assert.That((axis, BlockGeometry.Turned(Blocks.Log, axis, MirrorX), BlockGeometry.Turned(Blocks.Log, axis, MirrorZ)))
+            await Assert.That((axis, BlockGeometry.Turned(Blocks.Log, axis, Turn.FlipX), BlockGeometry.Turned(Blocks.Log, axis, Turn.FlipZ)))
                 .IsEqualTo((axis, axis, axis));
     }
 
@@ -141,8 +129,8 @@ public class BlockGeometryTests
     public async Task A_torch_points_the_way_the_turn_sends_it(int data, int half, int acrossX, int acrossZ, int quarter)
     {
         foreach (var id in new[] { 50, 75, Blocks.RedstoneTorch })
-            await Assert.That((id, BlockGeometry.Turned(id, data, HalfTurn), BlockGeometry.Turned(id, data, MirrorX),
-                               BlockGeometry.Turned(id, data, MirrorZ), BlockGeometry.Turned(id, data, QuarterTurn)))
+            await Assert.That((id, BlockGeometry.Turned(id, data, Turn.HalfTurn), BlockGeometry.Turned(id, data, Turn.FlipX),
+                               BlockGeometry.Turned(id, data, Turn.FlipZ), BlockGeometry.Turned(id, data, Turn.Clockwise)))
                 .IsEqualTo((id, half, acrossX, acrossZ, quarter));
     }
 
@@ -159,8 +147,8 @@ public class BlockGeometryTests
     {
         const int Open = 4;
         foreach (var flag in new[] { 0, Open })
-            await Assert.That((flag, BlockGeometry.Turned(107, data | flag, HalfTurn), BlockGeometry.Turned(107, data | flag, MirrorX),
-                               BlockGeometry.Turned(107, data | flag, MirrorZ), BlockGeometry.Turned(107, data | flag, QuarterTurn)))
+            await Assert.That((flag, BlockGeometry.Turned(107, data | flag, Turn.HalfTurn), BlockGeometry.Turned(107, data | flag, Turn.FlipX),
+                               BlockGeometry.Turned(107, data | flag, Turn.FlipZ), BlockGeometry.Turned(107, data | flag, Turn.Clockwise)))
                 .IsEqualTo((flag, half | flag, acrossX | flag, acrossZ | flag, quarter | flag));
     }
 
@@ -180,7 +168,7 @@ public class BlockGeometryTests
     [Arguments(0, 0)]     // hanging from the block above: no side to turn
     public async Task A_vine_clings_to_the_side_a_half_turn_puts_it_on(int data, int expected)
     {
-        await Assert.That((data, BlockGeometry.Turned(Blocks.Vine, data, HalfTurn))).IsEqualTo((data, expected));
+        await Assert.That((data, BlockGeometry.Turned(Blocks.Vine, data, Turn.HalfTurn))).IsEqualTo((data, expected));
     }
 
     /// <summary>
@@ -196,7 +184,7 @@ public class BlockGeometryTests
     public async Task A_fronted_block_looks_the_way_a_half_turn_points_it(Side looks, Side turned)
     {
         foreach (var id in new[] { Blocks.Ladder, Blocks.WallSign, Blocks.Chest })
-            await Assert.That((id, BlockGeometry.Turned(id, BlockGeometry.Fronting(looks), HalfTurn)))
+            await Assert.That((id, BlockGeometry.Turned(id, BlockGeometry.Fronting(looks), Turn.HalfTurn)))
                 .IsEqualTo((id, BlockGeometry.Fronting(turned)));
     }
 
@@ -223,7 +211,7 @@ public class BlockGeometryTests
         foreach (var (id, data) in directed)
         {
             var turned = data;
-            for (var quarter = 0; quarter < 4; quarter++) turned = BlockGeometry.Turned(id, turned, QuarterTurn);
+            for (var quarter = 0; quarter < 4; quarter++) turned = BlockGeometry.Turned(id, turned, Turn.Clockwise);
             await Assert.That((id, data, turned)).IsEqualTo((id, data, data));
         }
     }
@@ -236,10 +224,10 @@ public class BlockGeometryTests
     [Test]
     public async Task A_quarter_turn_moves_a_face_off_its_own_axis()
     {
-        await Assert.That(BlockGeometry.Turned(Blocks.Vine, 1, QuarterTurn)).IsEqualTo(2);          // south -> west
-        await Assert.That(BlockGeometry.Turned(Blocks.Vine, 5, QuarterTurn)).IsEqualTo(10);         // north|south -> west|east
-        await Assert.That(BlockGeometry.Turned(Blocks.Ladder, BlockGeometry.Fronting(Side.North), QuarterTurn))
-            .IsEqualTo(BlockGeometry.Fronting(Side.East));                                      // north -> east
+        await Assert.That(BlockGeometry.Turned(Blocks.Vine, 1, Turn.Clockwise)).IsEqualTo(2);
+        await Assert.That(BlockGeometry.Turned(Blocks.Vine, 5, Turn.Clockwise)).IsEqualTo(10);
+        await Assert.That(BlockGeometry.Turned(Blocks.Ladder, BlockGeometry.Fronting(Side.North), Turn.Clockwise))
+            .IsEqualTo(BlockGeometry.Fronting(Side.East));
     }
 
     /// <summary>Reading a front back gives the edge it was written for, whatever rides in the bits above it,
@@ -267,8 +255,8 @@ public class BlockGeometryTests
     {
         const int Dropper = 158, Triggered = 8, Skull = 144, OnFloor = 1;
 
-        await Assert.That(BlockGeometry.Turned(Dropper, BlockGeometry.Fronting(Side.North) | Triggered, HalfTurn))
+        await Assert.That(BlockGeometry.Turned(Dropper, BlockGeometry.Fronting(Side.North) | Triggered, Turn.HalfTurn))
             .IsEqualTo(BlockGeometry.Fronting(Side.South) | Triggered);
-        await Assert.That(BlockGeometry.Turned(Skull, OnFloor, QuarterTurn)).IsEqualTo(OnFloor);
+        await Assert.That(BlockGeometry.Turned(Skull, OnFloor, Turn.Clockwise)).IsEqualTo(OnFloor);
     }
 }

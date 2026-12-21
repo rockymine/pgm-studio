@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Build.Painting;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
@@ -31,9 +32,8 @@ public sealed class TerrainThemeTests
     [Test]
     public async Task A_solid_turns_what_it_states_with_the_image_it_is_painted_on()
     {
-        Func<int, int, (int X, int Z)> halfTurn = (dx, dz) => (-dx, -dz);
         var authored = new BucketContext(0, 0, 0, TerrainBucket.Fill, 0);
-        var image = authored with { Turn = halfTurn };
+        var image = authored with { Turn = Turn.HalfTurn };
         const int LookingNorth = 2, LookingSouth = 3, ClimbingEast = 0, ClimbingWest = 1, UpsideDown = 4;
 
         await Assert.That(new SolidMaterial(Blocks.Ladder, LookingNorth).Resolve(in authored)).IsEqualTo((Blocks.Ladder, LookingNorth));
