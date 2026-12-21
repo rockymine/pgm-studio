@@ -1,4 +1,4 @@
-# member	home	purpose	debt: home is an atom A1-A9, an operation O1-O12 or out; debt lists the rules a member may still break (docs: architecture doc, tab Geometry kernel)
+# member	home	purpose	debt: home is an atom A1-A9, an operation O1-O13 or out; debt lists the rules a member may still break (docs: architecture doc, tab Geometry kernel)
 Alignment	O3	How one run's ends stand inside another's: positive inset, negative overhang, zero flush, low end then high.	
 Alignment.Of(ColumnRect,ColumnRect,Side)	O3	How far inner's edge on side stands inside outer's: positive inset, negative overhang.	
 Alignment.Of(Span,Span)	O3	How inner's ends stand inside outer's.	
@@ -329,6 +329,7 @@ Fold.ImageCell(int,int,int)	O7	The k-th image of a cell, as a cell.
 Fold.ImageCellRect(int,int,int,int,int)	O7	The k-th image of an inclusive rectangle of cells.	
 Fold.ImageRing(IReadOnlyList<double[]>,int)	O7	The k-th image of a drawn outline, point by point.	
 Fold.ImageTurn(int)	O7	The turn that carries the authored unit onto the k-th image.	
+Fold.Images(Frame)	O7	The frame each image of a frame is, in image order.	
 Fold.None	O7	A board with no symmetry: every orbit is its one member.	
 Fold.Order	O7	How many images an orbit has, this one included.	
 Fold.Point(double,double,int)	O7	The k-th image of a point.	
@@ -347,6 +348,15 @@ Footprint.Inside(int,int)	A4		geom-manifest
 Footprint.InsideAt(int)	A4		geom-manifest
 Footprint.Land()	A4		geom-manifest
 Footprint.MinX	A4		geom-manifest
+Frame	O13	A local coordinate system on the map: the column its origin lands on, and how it is turned about that column.	
+Frame.Inverse()	O13	The frame that undoes this one.	
+Frame.Then(Frame)	O13	This frame set into outer: what is local here, on the map outer lies on.	
+Frame.ToLocal(Column)	O13	The local column a map column is.	
+Frame.ToLocal(ColumnRect)	O13	The local rectangle a map rectangle is.	
+Frame.ToLocal(double,double)	O13	The local point a map point is.	
+Frame.ToMap(Column)	O13	Where a local column lands on the map.	
+Frame.ToMap(ColumnRect)	O13	Where a local rectangle lands on the map, as many columns as it holds.	
+Frame.ToMap(double,double)	O13	Where a local point lands on the map.	
 Gaussian	O10	A Gaussian blur of a dense field, row-major with x along a row (the DistanceTransform layout): one pass along x and one along z with the normalised kernel exp(-d² / 2σ²), cut at round(4σ) cells.	
 Gaussian.Blur(double[],int,int,double)	O10	The field blurred with standard deviation sigma, in cells.	
 GridBoundary	O8	Boundary tracing over a set of integer grid cells.	
@@ -854,6 +864,7 @@ Turns.Point(Turn,double,double,int,int)	A6	A box-local position after the turn, 
 Turns.Quarters(int)	A6	The turn of quarters quarter turns clockwise.	
 Turns.Rect(Turn,ColumnRect,int,int)	A6	A rectangle of cells after the turn: its two corners turned and re-bounded.	
 Turns.Reflects(Turn)	A6	Whether the turn swaps left and right hands.	
+Turns.Then(Turn,Turn)	A6	The one turn that is this turn and then next.	
 Turns.Transposes(Turn)	A6	Whether the turn swaps the two axes.	
 Underside	out	Where the rock of a floating layer ends under each of its columns: the column's top less a depth that grows with the straight distance from the footprint's edge, except beside a sheer side, where the depth starts at SheerEdge and grows at SheerTaper.	
 Underside.Clear	out	Blocks of air an underside may leave over the ground below before it rests on that ground instead.	
