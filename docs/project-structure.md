@@ -120,7 +120,7 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 | `Api` | 178 | 25,081 | `Endpoints/` 87 · `Services/` 70 · `Access/` 14 · `Http/` 3 · 4 at root |
 | `Build` | 230 | 43,891 | `Composition/` 88 (nested) · `Sketch/` 26 · `Render/` 23 · `Stamping/` 22 · `Painting/` 19 · `Dressing/` 18 · `Houses/` 11 · `Reading/` 8 · `Scan/` 5 · `Views/` 4 · `Library/` 1 (nested) · `Suggest/` 1 · 4 at root |
 | `Client` | 291 | 32,969 | `Features/` 153 (nested) · `Components/` 107 (nested) · `Pages/` 17 · `Models/` 6 · `Layout/` 5 · 3 at root |
-| `Contracts` | 34 | 4,069 | flat |
+| `Contracts` | 34 | 4,060 | flat |
 | `Criteria` | 24 | 1,766 | `Pieces/` 7 · `Zones/` 5 · `Goals/` 4 · `Judging/` 3 · `Ground/` 2 · `Layout/` 2 · `Blocks/` 1 |
 | `Data` | 26 | 4,439 | `Map/` 7 · `Features/` 6 · `Theme/` 6 · `Access/` 3 · `Compose/` 2 · `Schema/` 2 |
 | `Domain` | 33 | 4,524 | flat |

@@ -16,13 +16,13 @@ function wordsOf(path) {
 }
 
 test("RELIEF_SCOPES is ReliefScopes.All", () => {
-  const words = wordsOf("src/PgmStudio.Vocabulary/ReliefScopes.cs");
+  const words = wordsOf("src/PgmStudio.Vocabulary/Words/ReliefScopes.cs");
   assert.ok(words.length > 0, "no constants found in ReliefScopes.cs");
   assert.deepEqual(RELIEF_SCOPES, words);
 });
 
 test("HEIGHT_MODES is HeightModes.All", () => {
-  const words = wordsOf("src/PgmStudio.Vocabulary/HeightModes.cs");
+  const words = wordsOf("src/PgmStudio.Vocabulary/Words/HeightModes.cs");
   assert.ok(words.length > 0, "no constants found in HeightModes.cs");
   assert.deepEqual(HEIGHT_MODES, words);
 });
