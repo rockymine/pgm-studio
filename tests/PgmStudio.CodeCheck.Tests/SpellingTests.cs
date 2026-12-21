@@ -43,4 +43,16 @@ public sealed class SpellingTests
 
         await Assert.That(hits).IsEquivalentTo(new[] { "src/PgmStudio.Vocabulary/Roofs.cs", "src/PgmStudio.Client/Pick.cs" });
     }
+
+    [Test]
+    public async Task A_list_of_numbered_blocks_or_a_material_of_one_is_a_hit_and_a_list_of_offsets_is_not()
+    {
+        using var fixture = Fixture.Of(
+            ("src/PgmStudio.Build/Paint/Palette.cs",
+             "namespace PgmStudio.Build;\npublic static class Palette\n{\n    public static readonly (int Id, int Data)[] Warm = [(159, 5), (2, 0)];\n"
+             + "    public static readonly (int X, int Z)[] Sides = [(-1, 0), (1, 0)];\n    public static object Grass() => new SolidMaterial(2, 0);\n}\n"));
+        var hits = new Spelling().Find(fixture.Read()).Hits.Where(hit => hit.Rule == CodeShape.BlockNumber).Select(hit => hit.Line);
+
+        await Assert.That(hits).IsEquivalentTo(new[] { 4, 6 });
+    }
 }

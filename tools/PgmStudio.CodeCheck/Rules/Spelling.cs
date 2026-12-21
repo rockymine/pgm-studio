@@ -20,7 +20,7 @@ public sealed partial class Spelling : IDebtFamily
             new(@"^(?![^\n]*\bstatic\b)[^\n]*\b(record|class|struct)\s+\w*(Finding|Refusal|Violation|Complaint|Fault)\b", RegexOptions.Multiline), [],
             ["src/PgmStudio.Vocabulary", "src/PgmStudio.Migrations"]),
         new(CodeShape.BlockNumber, ["src"], [".cs", ".razor"],
-            new(@"\b\w*[Bb]lock(Id)?\s*(==|!=)\s*[0-9]+\b|\b(blockId|id|Id|BlockId)\s+is\s+(not\s+)?\(?[0-9]+|\(\s*\w*[Ii]d\s*,\s*\w*([Dd]ata|[Dd]amage)\s*\)\s*(is|==)\s*\(\s*[0-9]+"), [],
+            new(@"\b\w*[Bb]lock(Id)?\s*(==|!=)\s*[0-9]+\b|\b(blockId|id|Id|BlockId)\s+is\s+(not\s+)?\(?[0-9]+|\(\s*\w*[Ii]d\s*,\s*\w*([Dd]ata|[Dd]amage)\s*\)\s*(is|==)\s*\(\s*[0-9]+|\b(Solid|SolidMaterial)\(\s*[0-9]+"), [],
             ["src/PgmStudio.Minecraft", "src/PgmStudio.Migrations"]),    ];
 
     /// <inheritdoc/>
@@ -36,7 +36,24 @@ public sealed partial class Spelling : IDebtFamily
     public Run Find(Repository repository)
     {
         var run = Writers.Scan(repository, Patterns);
-        return run with { Hits = [.. run.Hits, .. Twice(repository)] };
+        return run with { Hits = [.. run.Hits, .. BlockLists(repository), .. Twice(repository)] };
+    }
+
+    /// <summary>Every list of two or more block and data pairs written as numbers outside Minecraft.</summary>
+    public static IEnumerable<Hit> BlockLists(Repository repository)
+    {
+        static bool Pair(ExpressionSyntax element) => element is TupleExpressionSyntax { Arguments.Count: 2 } tuple
+            && tuple.Arguments[0].Expression is LiteralExpressionSyntax { Token.Value: int id } && id is > 0 and < 256
+            && tuple.Arguments[1].Expression is LiteralExpressionSyntax { Token.Value: int data } && data is >= 0 and < 16;
+        foreach (var file in repository.FilesUnder("src", ".cs").Where(file => !file.StartsWith("src/PgmStudio.Minecraft/", StringComparison.Ordinal)
+                     && !file.StartsWith("src/PgmStudio.Migrations/", StringComparison.Ordinal)))
+            foreach (var list in repository.Syntax(file).DescendantNodes().Where(node => node is InitializerExpressionSyntax or CollectionExpressionSyntax))
+            {
+                var elements = list is InitializerExpressionSyntax initializer ? initializer.Expressions.ToList()
+                    : ((CollectionExpressionSyntax)list).Elements.OfType<ExpressionElementSyntax>().Select(element => element.Expression).ToList();
+                if (elements.Count < 2 || !elements.All(Pair)) continue;
+                yield return new Hit(CodeShape.BlockNumber, file, Code.LineOf(list), Code.MemberOf(list), Code.Excerpt(list.ToString()));
+            }
     }
 
     /// <summary>Every list of string literals whose words a list in another file of src spells too.</summary>
