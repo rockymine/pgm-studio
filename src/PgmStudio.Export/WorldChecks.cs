@@ -1,7 +1,6 @@
 using PgmStudio.Build;
 using PgmStudio.Measures;
 using PgmStudio.World;
-using PgmStudio.Analysis.Playability;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Minecraft.Anvil;

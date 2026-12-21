@@ -19,4 +19,3 @@ src/PgmStudio.Export/MapCriteria.cs	PgmStudio.Analysis	1
 src/PgmStudio.Export/MapExportComposer.cs	PgmStudio.Analysis	2
 src/PgmStudio.Export/PgmStudio.Export.csproj	PgmStudio.Analysis	1
 src/PgmStudio.Export/WalkChecks.cs	PgmStudio.Analysis	1
-src/PgmStudio.Export/WorldChecks.cs	PgmStudio.Analysis	1
