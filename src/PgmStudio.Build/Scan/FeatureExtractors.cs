@@ -3,7 +3,7 @@ using fNbt;
 using static PgmStudio.Minecraft.Anvil.Nbt;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
-using PgmStudio.Domain;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Scan;
 
@@ -66,7 +66,7 @@ public static class FeatureExtractors
         foreach (var chunk in chunks)
             foreach (var b in AnvilRegion.Blocks(chunk))
                 if (b.Id == WoolId)
-                    yield return new WoolFeature(b.X, b.Z, b.Y, PgmStudio.Domain.BlockColors.BlockColor(b.Data));
+                    yield return new WoolFeature(b.X, b.Z, b.Y, WoolColors.AtDamage(b.Data) ?? "white");
     }
 
     /// <summary>Iron/gold/diamond blocks with resource label (→ resources.parquet).</summary>
@@ -176,11 +176,9 @@ public static class FeatureExtractors
         }
     }
 
-    /// <summary>What a map closes a doorway with for players to break: the breakable door materials the
-    /// stamper builds with (<see cref="PgmStudio.Domain.DoorMaterials"/>), plain glass and glass panes, and the
-    /// nether brick fence. A cobweb is among the door materials but is walked through already.</summary>
+    /// <summary>The blocks a map closes a doorway with for players to break (<see cref="DoorMaterials"/>).</summary>
     public static readonly IReadOnlySet<int> DoorIds = new HashSet<int>(
-        PgmStudio.Domain.DoorMaterials.Breakable.Select(choice => choice.BlockId).Where(id => !SegmentExclude(id)))
+        DoorMaterials.Breakable.Select(choice => MaterialIds.IdOf(choice.Block)).Where(id => !SegmentExclude(id)))
     {
         20, 102,                            // glass, glass pane
         113,                                // nether brick fence
@@ -224,9 +222,7 @@ public static class FeatureExtractors
             }
     }
 
-    /// <summary>Every banner a world holds (→ flag_candidate), read off its tile entity and the block it is in. A
-    /// tile entity whose block is not a banner is a leftover and is skipped. Its colours are dye damages
-    /// (<see cref="BlockColors.DyeColor"/>).</summary>
+    /// <summary>Every banner a world holds, its colours read as dye damages; a tile entity without its block is skipped.</summary>
     public static IEnumerable<BannerFeature> Banners(IEnumerable<AnvilRegion.Chunk> chunks)
     {
         foreach (var chunk in chunks)
@@ -247,8 +243,8 @@ public static class FeatureExtractors
                 if (te.Get<NbtList>("Patterns") is { } laid)
                     foreach (var patternObj in laid)
                         if (patternObj is NbtCompound pattern && Str(pattern.Get("Pattern")) is { } code)
-                            patterns.Add($"{code}:{BlockColors.DyeColor(Int(pattern.Get("Color")) ?? 0)}");
-                yield return new BannerFeature(x, y, z, block == 177, section.Data[index], BlockColors.DyeColor(Int(te.Get("Base")) ?? 0), patterns);
+                            patterns.Add($"{code}:{WoolColors.AtDyeDamage(Int(pattern.Get("Color")) ?? 0) ?? "white"}");
+                yield return new BannerFeature(x, y, z, block == 177, section.Data[index], WoolColors.AtDyeDamage(Int(te.Get("Base")) ?? 0) ?? "white", patterns);
             }
         }
     }

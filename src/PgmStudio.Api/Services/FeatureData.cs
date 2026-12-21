@@ -1,10 +1,10 @@
+using PgmStudio.Vocabulary;
 using LinqToDB;
 using LinqToDB.Async;
 using PgmStudio.Analysis.Scan;
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Data.Map;
 using PgmStudio.Data.Schema;
-using PgmStudio.Domain;
 using System.Text.Json.Nodes;
 using PgmStudio.Api.Endpoints;
 using PgmStudio.Analysis.Footprint;
@@ -160,14 +160,14 @@ public sealed class FeatureData(PgmDb db, MapArtifactStore artifacts, PgmStudio.
     {
         var sources = new List<WoolSources.Source>();
         foreach (var r in await db.WoolBlocks.Where(x => x.MapId == mapId).ToListAsync(ct))
-            sources.Add(new("block", BlockColors.Normalize(r.Color), r.WorldX, r.WorldY, r.WorldZ, 1));
+            sources.Add(new("block", WoolColors.Nearest(r.Color), r.WorldX, r.WorldY, r.WorldZ, 1));
         foreach (var r in await db.ChestItems.Where(x => x.MapId == mapId).ToListAsync(ct))
             if (r.ItemId.Contains("wool", StringComparison.OrdinalIgnoreCase)
-                && BlockColors.BlockDamageToColor.TryGetValue(r.ItemDamage, out var c))
+                && WoolColors.AtDamage(r.ItemDamage) is { } c)
                 sources.Add(new("chest", c, r.WorldX, r.WorldY, r.WorldZ, r.Count));
         foreach (var r in await db.SpawnerBlocks.Where(x => x.MapId == mapId).ToListAsync(ct))
             if (r.SpawnsWool == true && r.SpawnItemDamage is { } dmg
-                && BlockColors.BlockDamageToColor.TryGetValue(dmg, out var c))
+                && WoolColors.AtDamage(dmg) is { } c)
                 sources.Add(new("spawner", c, r.WorldX, r.WorldY, r.WorldZ, (r.SpawnCount ?? 1) == 0 ? 1 : r.SpawnCount ?? 1));
         sources.AddRange(WoolSources.PgmSpawnerSources(doc, (await MapBboxAsync(mapId, ct))?.bounds));   // PGM <spawner> modules (from the map XML)
         return sources;

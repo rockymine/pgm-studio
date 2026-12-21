@@ -1,6 +1,5 @@
 using PgmStudio.Data.Features;
 using PgmStudio.Data.Schema;
-using PgmStudio.Domain;
 using PgmStudio.Minecraft;
 using PgmStudio.Geom;
 using PgmStudio.Analysis.Suggest;

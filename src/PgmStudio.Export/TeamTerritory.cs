@@ -1,28 +1,17 @@
-using PgmStudio.Analysis.Footprint;
-using PgmStudio.Domain;
+using PgmStudio.Vocabulary;
+using PgmStudio.Geom.Algorithms;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 
 namespace PgmStudio.Export;
 
-/// <summary>
-/// Shared terrain-ownership decomposition for the team tint. It
-/// splits a terrain footprint into the <b>canonical</b> islands (<see cref="IslandDetector"/> — the same
-/// decomposition <c>islands_json</c> and the configure canvas use) and gives each island its owning team: a
-/// stored <see cref="MapIntent.IslandTeams"/> entry when present (the plan-compile pre-fill, or the configure
-/// step's manual assignment), else a spawn's team on the island, else a wool's owner, else <see cref="Neutral"/>.
-/// Consumed by the plan-compile endpoint (to pre-fill ownership once, when the plan is created) and by
-/// <see cref="WorldBuilder"/> (to paint), so the id space the painter reads is exactly the one the
-/// configure UI writes — nothing re-derives on a different decomposition.
-/// </summary>
+/// <summary>The islands of a footprint, numbered as the map's stored islands are, and the team that owns each.</summary>
 public static class TeamTerritory
 {
     /// <summary>The sentinel for land owned by no team. Neutral is the same as unassigned — the better word.</summary>
     public const string Neutral = "neutral";
 
-    /// <summary>Per canonical island id (<see cref="IslandDetector"/>'s 1-based id, string-keyed to match
-    /// <see cref="MapIntent.IslandTeams"/>), the owning team id or <see cref="Neutral"/>. A stored value wins;
-    /// otherwise a spawn's team on the island, else a wool's owner, else neutral.</summary>
+    /// <summary>Per island number, the owning team or <see cref="Neutral"/>: a stored owner, else a spawn's team, else a wool's owner.</summary>
     public static Dictionary<string, string> Assign(IEnumerable<(int X, int Z)> footprint, MapIntent intent)
         => Ownership(footprint, intent).IslandTeams;
 
@@ -31,7 +20,7 @@ public static class TeamTerritory
     public static Func<int, int, int> DamageAt(IEnumerable<(int X, int Z)> footprint, MapIntent intent)
     {
         var (cellToId, islandTeams, _) = Ownership(footprint, intent);
-        var damageByTeam = (intent.Teams ?? []).ToDictionary(t => t.Id, t => BlockColors.BlockDamage(t.Color));
+        var damageByTeam = (intent.Teams ?? []).ToDictionary(t => t.Id, t => WoolColors.DamageOf(t.Color));
         return (x, z) => cellToId.TryGetValue((x, z), out var id)
             && islandTeams.TryGetValue(id.ToString(), out var team)
             && damageByTeam.TryGetValue(team, out var dmg) ? dmg : -1;
@@ -47,7 +36,7 @@ public static class TeamTerritory
         IReadOnlySet<string> thingLayers, IReadOnlyDictionary<(string Layer, int X, int Z), int>? images)
     {
         var (cellToId, islandTeams, spawnTeams) = Ownership(footprint, intent);
-        var damageByTeam = (intent.Teams ?? []).ToDictionary(t => t.Id, t => BlockColors.BlockDamage(t.Color));
+        var damageByTeam = (intent.Teams ?? []).ToDictionary(t => t.Id, t => WoolColors.DamageOf(t.Color));
         var teamOfImage = new Dictionary<int, string>();
         foreach (var spawn in intent.Spawns.Where(spawn => damageByTeam.ContainsKey(spawn.Team)))
             teamOfImage.TryAdd(spawn.Stamp.Image, spawn.Team);
@@ -100,8 +89,10 @@ public static class TeamTerritory
                     Dictionary<int, List<string>> SpawnTeams) Ownership(
         IEnumerable<(int X, int Z)> footprint, MapIntent intent)
     {
-        // minIslandSize 1 + 8-connectivity match SketchEndpoints' finish, so ids equal the islands_json ids.
-        var (islands, cellToId) = IslandDetector.DetectWithCells(footprint, minIslandSize: 1, connectivity: 8);
+        var islands = GridComponents.Label(footprint, connectivity: 8).OrderByDescending(cells => cells.Count).ToList();
+        var cellToId = new Dictionary<(int X, int Z), int>();
+        for (var index = 0; index < islands.Count; index++)
+            foreach (var cell in islands[index]) cellToId[cell] = index + 1;
         var stored = intent.IslandTeams ?? new();
         var teamIds = (intent.Teams ?? []).Select(t => t.Id).ToHashSet();
 
@@ -123,11 +114,11 @@ public static class TeamTerritory
             if (IslandAt(wool.Spawn.X, wool.Spawn.Z) is { } id) anchor.TryAdd(id, wool.Owner);
 
         var islandTeams = new Dictionary<string, string>(islands.Count);
-        foreach (var isl in islands)
+        for (var id = 1; id <= islands.Count; id++)
         {
-            var key = isl.Id.ToString();
+            var key = id.ToString();
             var team = stored.TryGetValue(key, out var v) && !string.IsNullOrEmpty(v) ? v
-                     : anchor.GetValueOrDefault(isl.Id, Neutral);
+                     : anchor.GetValueOrDefault(id, Neutral);
             islandTeams[key] = teamIds.Contains(team) ? team : Neutral;   // unknown/blank/sentinel → neutral
         }
         return (cellToId, islandTeams, spawnTeams);

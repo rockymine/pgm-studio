@@ -1,5 +1,5 @@
+using PgmStudio.Vocabulary;
 using System.Text.Json.Nodes;
-using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Houses;
@@ -136,6 +136,6 @@ public sealed class RoomPlinthPaintTests
             .CountBy(cell => built.World.GetBlock(cell.X, floor, cell.Z))
             .ToDictionary();
         await Assert.That(course[(Quartz, 0)]).IsEqualTo(16);
-        await Assert.That(course[(Blocks.Wool, BlockColors.BlockDamage("red"))]).IsEqualTo(9);
+        await Assert.That(course[(Blocks.Wool, WoolColors.DamageOf("red"))]).IsEqualTo(9);
     }
 }

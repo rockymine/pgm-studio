@@ -13,12 +13,7 @@ using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Api.Services;
 
-/// <summary>
-/// A built world as a <see cref="DebugBoard"/>: the terrain's top of every column as height, the columns with
-/// a block over a player's head as roofed, and the map's spawns, goals, wool rooms and apply regions as
-/// regions over it. Every box comes from <see cref="TopDownRender.Overlays"/>, which reads a region through
-/// <c>RegionBoxes</c>, so no coordinate here is converted by hand.
-/// </summary>
+/// <summary>A built world as a <see cref="DebugBoard"/>: its heights, its roofed columns, and the regions the map declares.</summary>
 internal static class DebugBoards
 {
     public static DebugBoard Of(BuiltRead read, bool blocks = false)
@@ -33,7 +28,7 @@ internal static class DebugBoards
         };
 
         if (read.Map is null) return board;
-        foreach (var overlay in TopDownRender.Overlays(read.Map))
+        foreach (var overlay in DeclaredBoxes.Overlays(read.Map))
         {
             var kind = overlay.Label.Split(' ')[0];
             var color = kind == "apply" ? DebugColors.BuildZone : $"#{overlay.PackedRgb:x6}";

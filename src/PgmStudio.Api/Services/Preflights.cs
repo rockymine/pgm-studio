@@ -1,5 +1,5 @@
+using PgmStudio.Import;
 using PgmStudio.Geom.Algorithms;
-using PgmStudio.Domain;
 using PgmStudio.Vocabulary;
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Geom;

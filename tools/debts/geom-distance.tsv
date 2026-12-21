@@ -39,4 +39,3 @@ src/PgmStudio.Minecraft/Movement/Walk.cs	Walk.Leap	1
 src/PgmStudio.Minecraft/Movement/Walk.cs	Walk.Solve	1
 src/PgmStudio.Pgm/Edit/DocumentDiff.cs	DocumentDiff.Outline	1
 src/PgmStudio.Pgm/Edit/DocumentDiff.cs	Walker.Moved	1
-src/PgmStudio.Pgm/Write/ControlPointLayout.cs	ControlPointLayout.Primaries	1

@@ -1,6 +1,6 @@
 using System.Globalization;
 using PgmStudio.Pgm;
-using PgmStudio.Domain;
+using PgmStudio.Vocabulary;
 using PgmStudio.Pgm.Detect;
 using PgmStudio.Minecraft;
 using PgmStudio.Build.Render;
@@ -174,7 +174,7 @@ if (topIdx >= 0 && topIdx + 2 < args.Length)
         ? PgmStudio.Export.DressingScope.TreeFootprints(File.ReadAllText(args[dressingIdx + 1]))
         : null;
     return TopDownRender.Run(
-        args[topIdx + 1], args[topIdx + 2], overlayMap,
+        args[topIdx + 1], args[topIdx + 2], PgmStudio.Export.DeclaredBoxes.Overlays(overlayMap),
         scaleIdx >= 0 && scaleIdx + 1 < args.Length && int.TryParse(args[scaleIdx + 1], out var topScale) ? Math.Max(1, topScale) : 3,
         yMaxIdx >= 0 && yMaxIdx + 1 < args.Length && int.TryParse(args[yMaxIdx + 1], out var topYMax) ? topYMax : null,
         args.Contains("--material") ? TopDownColorMode.Material : TopDownColorMode.Category, layer, treePoints);
@@ -295,8 +295,8 @@ if (travMapIdx >= 0 && travMapIdx + 2 < args.Length)
     var travChunks = Directory.GetFiles(travRegionDir, "*.mca").SelectMany(AnvilRegion.ReadChunks).ToList();
     if (travChunks.Count == 0) { Console.Error.WriteLine($"no chunks in {travRegionDir}"); return 1; }
     return TraversabilityRender.Run(
-        travChunks, args[travMapIdx + 2], travMap,
-        travMap is null ? null : BridgeableColumns.Of(travChunks, Serializer.ToDict(travMap)),
+        travChunks, args[travMapIdx + 2], PgmStudio.Export.DeclaredBoxes.Markers(travMap),
+        travMap is null ? null : BridgeableColumns.Of(travChunks, Serializer.ToDict(travMap)), travMap?.MaxBuildHeight,
         scaleAt >= 0 && scaleAt + 1 < args.Length && int.TryParse(args[scaleAt + 1], out var travScale) ? Math.Max(1, travScale) : 3);
 }
 
@@ -561,7 +561,7 @@ static int RunIslandErasure(string[] corpusRoots, bool verbose)
     int changed = 0, withErasure = 0, scanned = 0, unreadable = 0;
     foreach (var (slug, xmlPath) in maps)
     {
-        PhantomErasure erased;
+        ErasedBlocks erased;
         try { erased = PhantomErasure.From(MapParser.Parse(xmlPath)); }
         catch (UnsupportedMapException) { unreadable++; continue; }
 
@@ -575,7 +575,7 @@ static int RunIslandErasure(string[] corpusRoots, bool verbose)
         // The guessed reading: stained glass excluded in every map, phantoms unread.
         var guessExclude = new HashSet<int>(SurfaceExtractors.CleanBaseExclude) { 95 };
         var before = IslandDetector.DetectCleanedStairAware(
-            SurfaceExtractors.CleanColumns(chunks, PhantomErasure.None, guessExclude)
+            SurfaceExtractors.CleanColumns(chunks, ErasedBlocks.None, guessExclude)
                 .Select(c => (c.WorldX, c.WorldZ, c.BaseY, c.Surfaces)).ToList(), []);
         var after = IslandDetector.DetectCleanedStairAware(
             SurfaceExtractors.CleanColumns(chunks, erased)
@@ -885,7 +885,7 @@ static async Task<int> RunScanOut(string mapDir, string outRoot)
     // Parse + validate map.xml up front so an unsupported map (proto below the id-based floor, or a modern
     // world) throws here — before any output dir is created or the world is scanned, leaving no partial
     // output behind. The parsed map is reused for xml_data.json below.
-    PgmStudio.Domain.MapXml? parsedXml = null;
+    PgmStudio.Pgm.MapXml? parsedXml = null;
     if (File.Exists(mapXml))
         parsedXml = PgmStudio.Pgm.MapParser.Parse(mapXml);
     else
@@ -1155,7 +1155,7 @@ static async Task<int> RunMonumentSlices(string regionDir, string xmlDataPath, s
                     if (h.ValueKind == System.Text.Json.JsonValueKind.Object && h.TryGetProperty("id", out var hid))
                     {
                         var dmg = h.TryGetProperty("Damage", out var dd) ? dd.GetInt32() : 0;
-                        var color = hid.GetString()?.EndsWith("wool") == true ? $" → {PgmStudio.Domain.BlockColors.BlockColor(dmg)}" : "";
+                        var color = hid.GetString()?.EndsWith("wool") == true ? $" → {WoolColors.AtDamage(dmg) ?? "white"}" : "";
                         head = $" head={hid.GetString()}:{dmg}{color}";
                     }
                 }
@@ -1389,7 +1389,7 @@ static int RunAuthoringFixture(string[] args, string[] corpusRoots)
 
 static Dictionary<string, object?> TrimAuthoringNode(
     Dictionary<string, object?> n, bool composed,
-    IReadOnlyDictionary<string, PgmStudio.Domain.RegionFacet> facets)
+    IReadOnlyDictionary<string, RegionFacet> facets)
 {
     var id = n.GetValueOrDefault("id") as string ?? "";
     var node = new Dictionary<string, object?>
@@ -1700,7 +1700,7 @@ static List<(string Kind, double X, double Z)> ReadObjectives(
 
 static (bool ok, string detail) CheckMap(string xmlPath)
 {
-    PgmStudio.Domain.MapXml m1;
+    PgmStudio.Pgm.MapXml m1;
     Dictionary<string, object?> d1;
     try
     {
@@ -1735,7 +1735,7 @@ static (bool ok, string detail) CheckMap(string xmlPath)
     return (true, "");
 }
 
-static Dictionary<string, object?> Semantic(PgmStudio.Domain.MapXml m) => new()
+static Dictionary<string, object?> Semantic(PgmStudio.Pgm.MapXml m) => new()
 {
     ["teams"] = m.Teams.Select(t => t.Id).OrderBy(x => x, StringComparer.Ordinal).ToList<object?>(),
     ["wools"] = m.Wools.Select(w => $"{w.Team}/{w.Color}").OrderBy(x => x, StringComparer.Ordinal).ToList<object?>(),

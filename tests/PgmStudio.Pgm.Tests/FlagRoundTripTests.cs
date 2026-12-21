@@ -1,4 +1,4 @@
-using PgmStudio.Domain;
+using PgmStudio.Vocabulary;
 using PgmStudio.Pgm;
 
 namespace PgmStudio.Pgm.Tests;

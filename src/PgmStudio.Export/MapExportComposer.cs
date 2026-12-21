@@ -3,7 +3,6 @@ using PgmStudio.Minecraft.Movement;
 using System.Text;
 using PgmStudio.Analysis.Scan;
 using PgmStudio.Analysis.Playability;
-using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Dressing;

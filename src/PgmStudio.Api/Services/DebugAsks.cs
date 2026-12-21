@@ -1,5 +1,4 @@
 using PgmStudio.Api.Endpoints;
-using PgmStudio.Domain;
 using PgmStudio.Export;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Render;

@@ -2,7 +2,6 @@ using PgmStudio.Measures;
 using PgmStudio.Vocabulary;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.World;
-using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;

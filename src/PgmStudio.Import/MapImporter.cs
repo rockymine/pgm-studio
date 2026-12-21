@@ -1,10 +1,8 @@
-using System.Text.Json;
 using LinqToDB;
 using LinqToDB.Async;
 using LinqToDB.Data;
 using PgmStudio.Data.Map;
 using PgmStudio.Data.Schema;
-using PgmStudio.Domain;
 using PgmStudio.Pgm;
 
 namespace PgmStudio.Import;
@@ -19,8 +17,6 @@ using PgmStudio.Geom;
 /// </summary>
 public sealed class MapImporter(PgmDb db, MapArtifactStore artifacts)
 {
-    private static readonly JsonSerializerOptions JsonOpts = new() { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.Never };
-
     public sealed record Counts(int Regions, int Filters, int Wools, int Monuments, int Spawns,
         int WoolBlocks, int ResourceBlocks, int ChestItems, int SpawnerBlocks, int Segments, int Artifacts,
         int MonumentCandidates);
@@ -126,17 +122,5 @@ public sealed class MapImporter(PgmDb db, MapArtifactStore artifacts)
         return n;
     }
 
-    // ── helpers ─────────────────────────────────────────────────────────────────────
     private static string? NullIfEmpty(string s) => string.IsNullOrEmpty(s) ? null : s;
-    private static string Slug(string v) => v.Trim().ToLowerInvariant().Replace(" ", "_");
-    private static Dict Xyz(Vec3 v) => new() { ["x"] = v.X, ["y"] = v.Y, ["z"] = v.Z };
-    private static string Json(object? v) => JsonSerializer.Serialize(v, JsonOpts);
-    private static string? JsonOrNull(object? v, bool present) => present ? JsonSerializer.Serialize(v, JsonOpts) : null;
-
-    private static string? SubsetJson(Dict d, params string[] exclude)
-    {
-        var copy = new Dict(d);
-        foreach (var k in exclude) copy.Remove(k);
-        return copy.Count == 0 ? null : JsonSerializer.Serialize(copy, JsonOpts);
-    }
 }

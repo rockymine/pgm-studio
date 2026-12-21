@@ -1,6 +1,5 @@
 using PgmStudio.Vocabulary;
 using System.Text.Json;
-using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Pgm;
@@ -168,7 +167,7 @@ public sealed class ControlPointWorldTests
         await Assert.That(marker.MinY).IsGreaterThan(built.ResolvedIntent.Build!.MaxHeight!.Value);
         var (block, data) = built.World.GetBlock(marker.MinX + 1, marker.MinY + 1, marker.MinZ + 1);
         await Assert.That(block).IsEqualTo(Blocks.Wool);
-        await Assert.That(data).IsEqualTo(BlockColors.BlockDamage(ObjectiveDefaults.ControlPointColor));
+        await Assert.That(data).IsEqualTo(WoolColors.DamageOf(ObjectiveDefaults.ControlPointColor));
     }
 
     // The marker changes colour only if it is inside the region PGM paints in the owner's dye, and it may
@@ -232,7 +231,7 @@ public sealed class ControlPointWorldTests
         }
     }
 
-    private static BlockCuboid Box(Domain.MapXml map, string regionId)
+    private static BlockCuboid Box(PgmStudio.Pgm.MapXml map, string regionId)
     {
         var region = map.Regions[regionId];
         // A PGM cuboid's max is one past its last block.

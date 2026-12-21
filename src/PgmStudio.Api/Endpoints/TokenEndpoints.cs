@@ -3,7 +3,6 @@ using PgmStudio.Api.Access;
 using PgmStudio.Api.Services;
 using PgmStudio.Contracts;
 using PgmStudio.Data.Access;
-using PgmStudio.Domain;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Api.Endpoints;

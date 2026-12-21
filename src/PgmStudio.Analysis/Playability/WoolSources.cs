@@ -1,5 +1,5 @@
+using PgmStudio.Vocabulary;
 using NetTopologySuite.Geometries;
-using PgmStudio.Domain;
 using PgmStudio.Analysis.Scan;
 using PgmStudio.Analysis.Region;
 
@@ -62,7 +62,7 @@ public static class WoolSources
 
         foreach (var w in MapDoc.AsList(data.GetValueOrDefault("wools")).OfType<Dict>())
         {
-            var color = BlockColors.Normalize(w.GetValueOrDefault("color") as string ?? "");
+            var color = WoolColors.Nearest(w.GetValueOrDefault("color") as string ?? "");
             var roomId = w.GetValueOrDefault("wool_room_region") as string;
             var room = roomId is not null ? RegionGeometry2d.Resolve(roomId, regions) : null;
             var roomGeom = room is not null ? RegionGeometry2d.ToGeometry(room, bbox, regions) : null;
@@ -96,7 +96,7 @@ public static class WoolSources
     public static List<Suggestion> SuggestWools(Dict data, List<Source> sources, (double, double, double, double)? mapBbox = null)
     {
         var declared = MapDoc.AsList(data.GetValueOrDefault("wools")).OfType<Dict>()
-            .Select(w => BlockColors.Normalize(w.GetValueOrDefault("color") as string ?? "")).ToHashSet();
+            .Select(w => WoolColors.Nearest(w.GetValueOrDefault("color") as string ?? "")).ToHashSet();
         var renewable = RenewableGeoms(data, mapBbox);
         return SummarizeSources(sources, null, renewable)
             .Where(e => !declared.Contains(e.Color))
@@ -121,7 +121,7 @@ public static class WoolSources
             {
                 if (!((item.GetValueOrDefault("material") as string ?? "").ToLowerInvariant().Contains("wool"))) continue;
                 if (MapDoc.Num(item.GetValueOrDefault("damage")) is not { } dmg) continue;
-                if (!BlockColors.BlockDamageToColor.TryGetValue((int)dmg, out var color)) continue;
+                if (WoolColors.AtDamage((int)dmg) is not { } color) continue;
                 var count = MapDoc.Num(item.GetValueOrDefault("amount")) is { } a and not 0 ? (int)a : 1;
                 outp.Add(new Source("pgm_spawner", color, cx, 0, cz, count, geom));
             }
@@ -138,7 +138,7 @@ public static class WoolSources
                 var mat = (item.GetValueOrDefault("material") as string ?? "").ToLowerInvariant();
                 if (mat.Contains("wool")) continue;
                 if (!mat.Contains("ink") && !mat.Contains("dye")) continue;
-                var color = MapDoc.Num(item.GetValueOrDefault("damage")) is { } d ? BlockColors.DyeDamageToColor.GetValueOrDefault((int)d) : "black";
+                var color = MapDoc.Num(item.GetValueOrDefault("damage")) is { } d ? WoolColors.AtDyeDamage((int)d) : "black";
                 if (!string.IsNullOrEmpty(color)) outp.Add(color!);
             }
         return outp;

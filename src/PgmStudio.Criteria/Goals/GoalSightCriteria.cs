@@ -1,4 +1,3 @@
-using PgmStudio.Domain;
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Measures;
 using PgmStudio.Minecraft.Anvil;

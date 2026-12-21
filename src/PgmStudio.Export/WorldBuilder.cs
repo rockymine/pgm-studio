@@ -2,7 +2,6 @@ using PgmStudio.Build;
 using PgmStudio.Measures;
 using PgmStudio.World;
 using System.Globalization;
-using PgmStudio.Domain;
 using PgmStudio.Minecraft;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Intent;
@@ -377,7 +376,7 @@ public static class WorldBuilder
             // team-outer), so no orbit math is needed here to keep a mirrored board's markers matching.
             if (StampSwitches.On(w.StampsOff, StampSwitches.Marker))
                 pendingMarkers.Add(((frame.MinX + frame.MaxX) / 2, (frame.MinZ + frame.MaxZ) / 2,
-                    BlockColors.BlockDamage(slug), w.Stamp));
+                    WoolColors.DamageOf(slug), w.Stamp));
             woolFrame[i] = frame;
             woolFloor[i] = fy;
             resolvedWools.Add(w);   // monuments filled in below, once spawn rooms place them
@@ -693,7 +692,7 @@ public static class WorldBuilder
         ObserverIntent? resolvedObserver = null;
         if (intent.Observer is { } obs)
         {
-            var (ox, oz) = PositionSnap.SnapXZ(obs.Point.X, obs.Point.Z);
+            var (ox, oz) = ObjectiveFootprint.AnchorCell(obs.Point.X, obs.Point.Z);
             var (sides, turnedYaw) = ObserverStandStamper.Sides(ox, oz, obs.Yaw, boardSymmetry?.Mode,
                 boardSymmetry?.CenterX ?? 0, boardSymmetry?.CenterZ ?? 0,
                 [.. resolvedSpawns.Select(spawn => (spawn.Team, spawn.Point.X, spawn.Point.Z))]);
@@ -913,13 +912,13 @@ public static class WorldBuilder
             // not build at all, is corrected rather than refused — and the correction rides into the resolved
             // intent, so the map.xml declares what was laid instead of a name matching nothing in its own
             // region (OB3).
-            var (materials, correction) = DestroyableMaterials.Resolve(style, b.Materials, b.Size, b.Core);
+            var (materials, correction) = DestroyableBlocks.Resolve(style, b.Materials, b.Size, b.Core);
             if (correction is not null)
                 complaints.Add(new Finding(ObjectiveRules.StyleMaterial,
                     $"monument '{b.GoalName}' {correction}",
                     Severity.Complaint, Subjects: [owner.Unit]));
 
-            Placer.Place(world, provenance, ObjectiveStamper.Destroyable(style, DestroyableMaterials.BlockId(materials), b.Size, b.Core),
+            Placer.Place(world, provenance, ObjectiveStamper.Destroyable(style, DestroyableBlocks.BlockId(materials), b.Size, b.Core),
                 new Placement(owner, ax, az, floor is { } course ? new Height.Absolute(course) : new Height.Area(b.Float)),
                 terrain.Under(b.Layer));
             if (provenance.BoxOf(owner) is not { } box) continue;
@@ -979,7 +978,7 @@ public static class WorldBuilder
             var size = Math.Clamp(point.Size, ObjectiveDefaults.MinControlPointSize, ObjectiveDefaults.MaxControlPointSize);
 
             var round = point.Shape == ControlPointShapes.Disc;
-            var color = BlockColors.BlockDamage(ObjectiveDefaults.ControlPointColor);
+            var color = WoolColors.DamageOf(ObjectiveDefaults.ControlPointColor);
             Placer.Place(world, provenance, ControlPointStamper.Pad(size, round, Blocks.StainedClay, color),
                 new Placement(point.Stamp, ax, az, new Height.Area(-1)), terrain.Under(point.Layer));
             if (provenance.BoxOf(point.Stamp) is not { } pad) continue;
@@ -1091,10 +1090,10 @@ public static class WorldBuilder
     private static void StampSpawnerPads(VoxelWorld world, WorldProvenance provenance, MapIntent intent)
     {
         foreach (var (spawner, index) in (intent.Spawners ?? []).Select((spawner, index) => (spawner, index)))
-            if (SpawnerGenerator.Ground(spawner) is { } laid)
+            if (MaterialIds.Block(spawner.Pad) is { } block && SpawnerGenerator.Ground(spawner) is { } pad)
             {
-                var (px, pz) = PadStamp.Anchor(laid.Pad);
-                Placer.Place(world, provenance, PadStamp.Pad(laid.Pad.Size, laid.BlockId, laid.Data),
+                var (px, pz) = PadStamp.Anchor(pad);
+                Placer.Place(world, provenance, PadStamp.Pad(pad.Size, block.Id, block.Data),
                     new Placement(new StampId(ThingKinds.Spawner, spawner.Id is { Length: > 0 } id ? id : $"{index}", 0),
                         px, pz, new Height.Absolute(Column.AxisHolding(spawner.At.Y) - 1)));
             }
@@ -1132,7 +1131,7 @@ public static class WorldBuilder
         VoxelWorld world, List<ControlPointIntent>? points, int markerFloor, WorldProvenance provenance)
     {
         if (points is null) return null;
-        var neutral = BlockColors.BlockDamage(ObjectiveDefaults.ControlPointColor);
+        var neutral = WoolColors.DamageOf(ObjectiveDefaults.ControlPointColor);
         var resolved = new List<ControlPointIntent>(points.Count);
         foreach (var point in points)
         {
@@ -1446,7 +1445,7 @@ public static class WorldBuilder
     private static RoomFrame DefaultFrame(
         double x, double z, IReadOnlyList<AskedDoor> spawnDoors, HouseStyle? style)
     {
-        var (anchorX, anchorZ) = PositionSnap.SnapXZ(x, z);
+        var (anchorX, anchorZ) = ObjectiveFootprint.AnchorCell(x, z);
         int minX = anchorX - 5, minZ = anchorZ - 5, maxX = anchorX + 5, maxZ = anchorZ + 5;
         var piece = new ColumnRect(minX, minZ, maxX, maxZ);
         IReadOnlyList<AskedDoor> doors = spawnDoors.Count > 0 ? spawnDoors : [new AskedDoor(Toward([new Rectangle(minX, minZ, maxX, maxZ)]))];
@@ -1469,13 +1468,11 @@ public static class WorldBuilder
         var raw = !string.IsNullOrWhiteSpace(w.Color)
             ? w.Color
             : teams.FirstOrDefault(t => t.Id == w.Owner)?.Color ?? "white";
-        return BlockColors.Normalize(raw);
+        return WoolColors.Nearest(raw);
     }
 
-    /// <summary>The wool/clay data value for a team's display colour. <see cref="BlockColors.BlockDamage"/>
-    /// resolves chat-colour team palettes (gold, aqua, dark aqua, …) to their nearest wool.</summary>
     private static int WoolDataForTeam(string teamId, IReadOnlyList<TeamDef> teams)
-        => BlockColors.BlockDamage(teams.FirstOrDefault(t => t.Id == teamId)?.Color ?? "white");
+        => WoolColors.DamageOf(teams.FirstOrDefault(t => t.Id == teamId)?.Color ?? "white");
 
     /// <summary>Whether an authored monument stands on the block the build carries it on. Compared as block
     /// cells, because a stated coordinate is a double and the built one is the air cell of a stamp.</summary>

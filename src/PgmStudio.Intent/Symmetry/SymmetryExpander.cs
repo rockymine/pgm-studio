@@ -1,6 +1,5 @@
 namespace PgmStudio.Intent;
 
-using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;

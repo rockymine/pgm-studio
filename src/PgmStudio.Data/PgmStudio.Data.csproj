@@ -1,9 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
-    <ProjectReference Include="..\PgmStudio.Domain\PgmStudio.Domain.csproj" />
     <ProjectReference Include="..\PgmStudio.Contracts\PgmStudio.Contracts.csproj" />
-    <ProjectReference Include="..\PgmStudio.Pgm\PgmStudio.Pgm.csproj" />
     <ProjectReference Include="..\PgmStudio.Build\PgmStudio.Build.csproj" />
     <ProjectReference Include="..\PgmStudio.Analysis\PgmStudio.Analysis.csproj" />
   </ItemGroup>

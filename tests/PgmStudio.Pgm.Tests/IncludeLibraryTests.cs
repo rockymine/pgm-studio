@@ -1,4 +1,3 @@
-using PgmStudio.Domain;
 
 namespace PgmStudio.Pgm.Tests;
 

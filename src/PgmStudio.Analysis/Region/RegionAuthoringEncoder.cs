@@ -1,5 +1,5 @@
 using NetTopologySuite.Geometries;
-using PgmStudio.Domain;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Analysis.Region;
 

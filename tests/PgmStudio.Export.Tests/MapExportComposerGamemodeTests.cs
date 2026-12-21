@@ -1,4 +1,4 @@
-using PgmStudio.Domain;
+using PgmStudio.Vocabulary;
 namespace PgmStudio.Export.Tests;
 
 using Dict = Dictionary<string, object?>;

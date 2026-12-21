@@ -1,5 +1,4 @@
 using System.Globalization;
-using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.Pgm.Editing;
 using PgmStudio.Vocabulary;

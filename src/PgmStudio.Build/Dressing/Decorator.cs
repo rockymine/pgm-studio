@@ -1,11 +1,9 @@
 using System.Globalization;
-using PgmStudio.Domain;
+using PgmStudio.Intent;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Geom.Relief;
-// Named one by one rather than by namespace: Domain and Geom both carry a Vec3, and this file already means
-// Geom's everywhere it says one.
-using RoomDoor = PgmStudio.Domain.RoomDoor;
+using RoomDoor = PgmStudio.Intent.RoomDoor;
 using Side = PgmStudio.Geom.Side;
 using static PgmStudio.Geom.Sides;
 using PgmStudio.Minecraft.Anvil;

@@ -1,15 +1,7 @@
 using PgmStudio.Vocabulary;
 namespace PgmStudio.Pgm.Editing;
 
-/// <summary>
-/// The faults the document editors own, which the rest of the studio has no id for.
-///
-/// <para>Six of the eight reasons an edit is refused belong to the request and are
-/// <see cref="Domain.RequestRules"/>: an id naming nothing (<c>RQ4</c>), a value outside a closed set or a
-/// required field absent (<c>RQ1</c>), an id already taken or a row something still holds (<c>RQ5</c>). These
-/// two are the editors' because both are about the <b>document</b>: the payload is well-formed and names
-/// things that exist, and the edit still cannot be applied to the map as it stands.</para>
-/// </summary>
+/// <summary>The faults of an edit the map as it stands cannot take; a fault of the request is a <see cref="RequestRules"/>.</summary>
 public static class EditRules
 {
     /// <summary>An apply rule or a filter names a region or a filter that does not exist, or a filter names

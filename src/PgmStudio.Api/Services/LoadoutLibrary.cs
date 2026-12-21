@@ -1,7 +1,6 @@
 using PgmStudio.Build.Dressing;
 using PgmStudio.Contracts;
 using PgmStudio.Data.Schema;
-using PgmStudio.Domain;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Api.Services;

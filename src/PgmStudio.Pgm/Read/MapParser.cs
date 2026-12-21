@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
-using PgmStudio.Domain;
 using PgmStudio.Geom;
 
 namespace PgmStudio.Pgm;
@@ -45,10 +44,7 @@ public sealed partial class MapParser
     private static readonly Version MinProto = new(1, 4, 0);
     private static readonly Version FirstModernServer = new(1, 13, 0);   // the 1.13 block-id "flattening"
 
-    // PGM's objective modules: the root elements whose module contributes a non-auxiliary gamemode when it
-    // parses anything. The gamemode falls out of which of these are present — PGM never reads the
-    // <gamemode> element itself to decide (Domain.Gamemodes). Auxiliary modules (blitz, ffa, rage) modify
-    // how a map plays rather than what its goal is, so they are not objectives and are not listed.
+    // PGM's objective modules: the root elements whose module adds a non-auxiliary gamemode when it parses.
     private static readonly Dictionary<string, string> ObjectiveModules = new()
     {
         ["wools"] = "CTW",

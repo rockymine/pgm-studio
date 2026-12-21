@@ -2,7 +2,6 @@ using PgmStudio.Minecraft.Movement;
 
 namespace PgmStudio.Analysis.Playability;
 
-using PgmStudio.Domain;
 using PgmStudio.Vocabulary;
 using PgmStudio.Analysis.Region;
 using PgmStudio.Geom;

@@ -1,7 +1,7 @@
+using PgmStudio.Intent;
 using System.Reflection;
 using FastEndpoints;
 using PgmStudio.Contracts;
-using PgmStudio.Domain;
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Export;
 using PgmStudio.Minecraft;
@@ -59,10 +59,10 @@ public sealed class RulesEndpoint : EndpointWithoutRequest<List<RuleDto>>
     public static readonly Assembly[] Declaring =
     [
         typeof(ObjectiveRules).Assembly,
+        typeof(RoomFrameRules).Assembly,
         typeof(EditRules).Assembly,
         typeof(BoardRules).Assembly,
         typeof(MapExportComposer).Assembly,
-        typeof(EditZoneRules).Assembly,
         typeof(RulesEndpoint).Assembly,
     ];
 

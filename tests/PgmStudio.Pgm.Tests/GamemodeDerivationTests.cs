@@ -9,7 +9,7 @@ namespace PgmStudio.Pgm.Tests;
 /// </summary>
 public sealed class GamemodeDerivationTests
 {
-    private static PgmStudio.Domain.MapXml Parse(string body, string? gamemode = null)
+    private static MapXml Parse(string body, string? gamemode = null)
     {
         var label = gamemode is null ? "" : "<gamemode>" + gamemode + "</gamemode>";
         return MapParser.ParseXmlString(

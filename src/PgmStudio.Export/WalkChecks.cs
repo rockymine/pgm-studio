@@ -3,7 +3,6 @@ using PgmStudio.Measures;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.World;
 using PgmStudio.Analysis.Playability;
-using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;

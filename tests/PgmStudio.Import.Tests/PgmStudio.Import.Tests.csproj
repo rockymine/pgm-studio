@@ -13,11 +13,16 @@
     <ProjectReference Include="..\..\src\PgmStudio.Data\PgmStudio.Data.csproj" />
     <ProjectReference Include="..\..\src\PgmStudio.Migrations\PgmStudio.Migrations.csproj" />
     <ProjectReference Include="..\..\src\PgmStudio.Pgm\PgmStudio.Pgm.csproj" />
-    <ProjectReference Include="..\..\src\PgmStudio.Domain\PgmStudio.Domain.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="TUnit" Version="1.53.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\TestSchema.cs" Link="TestSchema.cs" />
+    <Compile Include="..\TestDb.cs" Link="TestDb.cs" />
+    <Using Include="PgmStudio.Tests" />
   </ItemGroup>
 
 </Project>

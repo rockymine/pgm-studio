@@ -1,5 +1,5 @@
 using fNbt;
-using PgmStudio.Domain;
+using PgmStudio.Intent;
 using PgmStudio.Minecraft;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;

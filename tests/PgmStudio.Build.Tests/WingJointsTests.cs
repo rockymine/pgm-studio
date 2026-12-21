@@ -1,4 +1,4 @@
-using PgmStudio.Domain;
+using PgmStudio.Intent;
 using PgmStudio.Minecraft;
 using PgmStudio.Build.Houses;
 

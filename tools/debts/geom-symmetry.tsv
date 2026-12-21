@@ -37,9 +37,9 @@ src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.ThemesHiddenUnde
 src/PgmStudio.Build/Sketch/SketchSolids.cs	SketchSolids.Mirror	3
 src/PgmStudio.Build/Stamping/ObserverStandStamper.cs	ObserverStandStamper.Sides	2
 src/PgmStudio.Criteria/Layout/SymmetryCriteria.cs	SymmetryCriteria.Judge	4
-src/PgmStudio.Domain/ObjectiveFootprint.cs	ObjectiveFootprint.ImageAnchor	2
 src/PgmStudio.Intent/Match/IntentCheck.cs	IntentCheck.Teams	1
 src/PgmStudio.Intent/Match/MapIntent.cs	StatedDoor.Fanned	2
+src/PgmStudio.Intent/Objectives/ObjectiveFootprint.cs	ObjectiveFootprint.ImageAnchor	2
 src/PgmStudio.Intent/Symmetry/SymmetryExpander.cs	SymmetryExpander.Expand	1
 src/PgmStudio.Intent/Symmetry/SymmetryExpander.cs	SymmetryExpander.FillControlPoints	1
 src/PgmStudio.Intent/Symmetry/SymmetryExpander.cs	SymmetryExpander.FillFlags	1

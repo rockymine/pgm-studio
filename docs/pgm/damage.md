@@ -16,7 +16,7 @@ eleven.
 
 ## 2. What the studio reads and writes
 
-`MapParser.ParseDamage` reads the module into `MapXml.Damage` (`Domain/MapModel.cs`, `DamageConfig`): the
+`MapParser.ParseDamage` reads the module into `MapXml.Damage` (`Pgm/Read/MapModel.cs`, `DamageConfig`): the
 filters of every element as one list in document order, each registered under a synthetic id where it was
 written inline, and the last action each side states. The writer emits one `<damage>` element, each filter
 inline where the map wrote it so and a reference where it named one.

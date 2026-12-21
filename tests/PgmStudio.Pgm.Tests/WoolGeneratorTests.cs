@@ -1,4 +1,3 @@
-using PgmStudio.Domain;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Vocabulary;
@@ -158,7 +157,7 @@ public sealed class WoolGeneratorTests
     [Test]
     public async Task Every_door_a_room_can_be_stamped_with_is_one_the_filter_lets_an_attacker_break()
     {
-        // The filter and the stamper read one table (Domain.DoorMaterials), and this is what that buys: a
+        // The filter and the stamper read one table (DoorMaterials), and this is what that buys: a
         // door choice the whitelist did not name would stamp a cage nobody can open, which nothing else in
         // the pipeline would catch. Asserted against the vocabulary rather than a copy of the list, so adding
         // a door without whitelisting it fails here.
@@ -172,7 +171,7 @@ public sealed class WoolGeneratorTests
 
         foreach (var choice in DoorMaterials.Breakable)
         {
-            await Assert.That(whitelisted).Contains(choice.PgmMaterial);
+            await Assert.That(whitelisted).Contains(choice.Block);
             await Assert.That(f.ContainsKey(choice.FilterId!)).IsTrue();
         }
     }

@@ -2,7 +2,7 @@
 
 How behavior attaches to regions, and the v1 suggestion templates the editor offers. This doc owns
 the **wiring relationship** and the **template catalog**. It does not restate:
-- the **Filter / ApplyRule shapes** → the types themselves, `Domain/Filter.cs` and `Domain/MapModel.cs`;
+- the **Filter / ApplyRule shapes** → the types themselves, `Pgm/Read/Filter.cs` and `Pgm/Read/MapModel.cs`;
 - the filter **vocabulary** + the *event × filter-type* and *event × region-geometry* matrices →
   `filter-patterns.md` (Appendix A.2–A.5) + the corpus recipes (Clusters 1–6);
 - how wiring **surfaces per region** as `roles` → `region-categorization.md` §3.
@@ -19,7 +19,7 @@ A region is **inert geometry**. Behavior comes from an **apply-rule**: `region �
 condition `filter`. One rule may carry several `event→filter` keys at once (canonical, not a
 normalization target); filters compose (`all`/`any`/`not`/`deny`) and reference children by id.
 
-**This introduces no new persisted type.** Wiring is `apply_rules` + `filters` (`Domain/MapModel.cs`, `Domain/Filter.cs`)
+**This introduces no new persisted type.** Wiring is `apply_rules` + `filters` (`Pgm/Read/MapModel.cs`, `Pgm/Read/Filter.cs`)
 referencing regions by id; in the region view it appears as the `roles` `<event>=<filter_id>` entries
 (`region-categorization.md`).
 
@@ -136,7 +136,7 @@ that doesn't exist); "sense" (event/region/intent fit) is a **soft warning**, no
 
 ## For B1
 
-Wiring adds **no new typed shape**: the typed models are `Filter` + `ApplyRule` (`Domain/Filter.cs`, `Domain/MapModel.cs`),
+Wiring adds **no new typed shape**: the typed models are `Filter` + `ApplyRule` (`Pgm/Read/Filter.cs`, `Pgm/Read/MapModel.cs`),
 and the region view exposes its attached rules via `roles` (`region-categorization.md`). The
 templates above are pre-built `Filter` + `ApplyRule` combinations a wiring surface *emits* — not a
 persisted entity. So B1 types filters/rules straight from §9 + the `roles` view; a wiring surface

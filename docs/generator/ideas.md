@@ -282,7 +282,7 @@ changing several at once made the boards worse.
 
 - **A8 — Should the layout generator be its own project?** `Pgm` holds two charters: the `map.xml` codec and the
   layout generator (`Compose`/`Evaluate`/`Shapes`/`Derive`/`Plan`, 93 files and 16k lines, touching no XML). The
-  generator references `Domain` and `Geom`, and within `Pgm` it hands its board over as a sketch and an intent
+  generator references `Intent` and `Geom`, and within `Pgm` it hands its board over as a sketch and an intent
   (`ComposedSketch`), so it reaches `Pgm.Sketch` and `Pgm.Authoring` too. A `PgmStudio.Compose` would make `Pgm`'s
   charter true again and the generator's own dependencies enforceable (it can reach the codec and nothing
   notices). Against it: a rename across every citation. `BoardCompiler` is the composer's last stage in `Compose`,

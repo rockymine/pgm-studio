@@ -1,3 +1,4 @@
+using PgmStudio.Import;
 using System.Globalization;
 using FastEndpoints;
 using Microsoft.AspNetCore.WebUtilities;
@@ -5,7 +6,7 @@ using PgmStudio.Api.Services;
 using PgmStudio.Contracts;
 using PgmStudio.Data.Map;
 using PgmStudio.Data.Schema;
-using PgmStudio.Domain;
+using PgmStudio.Vocabulary;
 using PgmStudio.Export;
 using PgmStudio.Geom;
 using PgmStudio.Build.Render;

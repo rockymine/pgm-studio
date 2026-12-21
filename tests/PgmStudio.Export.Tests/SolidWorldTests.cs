@@ -1,6 +1,5 @@
 using PgmStudio.Minecraft.Movement;
 using System.Text.Json.Nodes;
-using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.Build.Painting;
 using PgmStudio.Minecraft.Palette;

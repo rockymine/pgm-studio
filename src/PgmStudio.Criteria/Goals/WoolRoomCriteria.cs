@@ -1,4 +1,3 @@
-using PgmStudio.Domain;
 using PgmStudio.Measures;
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Geom;

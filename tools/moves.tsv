@@ -42,4 +42,21 @@ src/PgmStudio.Vocabulary/Words/PieceDefaults.cs	PgmStudio.Pgm	PgmStudio.Vocabula
 src/PgmStudio.Vocabulary/Words/PieceDefaults.cs	PgmStudio.Client	PgmStudio.Vocabulary	the default dyes and monument name are one word list the intent, Build and the client spell alike
 CriteriaCatalogue.Judge(VoxelWorld,WorldProvenance,MapIntent,IReadOnlyDictionary<(intX,intZ),int>,IReadOnlyList<StrokeRoute>,WalkGround,SymmetryFrame?)	PgmStudio.Export	PgmStudio.Criteria	the catalogue judges a built map by every criterion it holds, so the judging lives with the criteria and takes the record, not the export's built world
 Extent.Faces(ColumnRect,int,Func<int,int,bool>)	PgmStudio.Analysis	PgmStudio.Measures	a wool room's faces on the void are an extent kind over a typed rectangle and side, and their limits are the wool room criteria's
-src/PgmStudio.Intent/PgmStudio.Intent.csproj	PgmStudio.Pgm	PgmStudio.Intent	the intent takes its references with it from Pgm, Domain among them until Domain is emptied
+src/PgmStudio.Intent/PgmStudio.Intent.csproj	PgmStudio.Pgm	PgmStudio.Intent	the intent takes its references with it from Pgm
+src/PgmStudio.Vocabulary/Answer/	PgmStudio.Domain	PgmStudio.Vocabulary	rule ids, faults and the reading of a posted document are one answer format every gate and the client read
+src/PgmStudio.Vocabulary/Words/	PgmStudio.Domain	PgmStudio.Vocabulary	closed word lists that Intent, Pgm, Build and the client spell alike
+src/PgmStudio.Intent/Objectives/	PgmStudio.Domain	PgmStudio.Intent	what a goal defaults to and the columns it covers are the intent of the map
+src/PgmStudio.Intent/Regions/	PgmStudio.Domain	PgmStudio.Intent	a room, its doors, wings and pad are regions the intent states
+src/PgmStudio.Minecraft/Blocks/	PgmStudio.Domain	PgmStudio.Minecraft	which block a material name is belongs to the block catalogue
+src/PgmStudio.Minecraft/Anvil/	PgmStudio.Domain	PgmStudio.Minecraft	what a region file says in blocks, signs, stands and frames is read there
+src/PgmStudio.Pgm/Read/	PgmStudio.Domain	PgmStudio.Pgm	the map.xml model is what the reader answers and the writer takes
+src/PgmStudio.Pgm/Write/	PgmStudio.Domain	PgmStudio.Pgm	the pickaxe tier is read by the kit writer alone
+src/PgmStudio.Export/Files/	PgmStudio.Domain	PgmStudio.Export	a map.xml and its built world meet in Export alone
+src/PgmStudio.Export/Files/	PgmStudio.Build	PgmStudio.Export	the team colours and boxes a render draws are read off the map.xml, which Build does not see
+src/PgmStudio.Build/Builder/	PgmStudio.Domain	PgmStudio.Build	the build ceiling is a number the world builder lays by
+src/PgmStudio.Build/Place/	PgmStudio.Domain	PgmStudio.Build	the block a stated goal material is laid in is a build decision
+ObjectiveFootprint.AnchorCell(double,double)	PgmStudio.Build	PgmStudio.Intent	one rounding of a stated position to its cell, and the copy in Build is gone
+DeclaredPlaces.At(Vec3)	PgmStudio.Build	PgmStudio.Pgm	one list of the places a map.xml declares, read by both renders that listed them apart
+src/PgmStudio.Import/	PgmStudio.Data	PgmStudio.Import	rows become the map document and back where the codec is allowed, so Data holds rows and artifacts alone
+src/PgmStudio.Vocabulary/Answer/	PgmStudio.Analysis	PgmStudio.Vocabulary	Analysis and Export both cite the edit zone rule ids
+src/PgmStudio.Migrations/Migrations/M0110/	PgmStudio.Pgm	PgmStudio.Migrations	the frozen migration was the one caller of the capture point layout

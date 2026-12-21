@@ -7,7 +7,6 @@ using Parquet.Serialization;
 using PgmStudio.Analysis.Footprint;
 using PgmStudio.Data.Map;
 using PgmStudio.Data.Schema;
-using PgmStudio.Domain;
 using PgmStudio.Minecraft;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
@@ -45,16 +44,14 @@ public sealed class WorldFeatureWriter(PgmDb db, MapArtifactStore artifacts)
         [System.Text.Json.Serialization.JsonPropertyName("block_data")] public int BlockData { get; set; }
     }
 
-    /// <inheritdoc cref="WriteAsync(long, string, PhantomErasure, CancellationToken)"/>
+    /// <inheritdoc cref="WriteAsync(long, string, ErasedBlocks, CancellationToken)"/>
     public Task<Counts> WriteAsync(long mapId, string regionDir, CancellationToken ct = default) =>
-        WriteAsync(mapId, regionDir, PhantomErasure.None, ct);
+        WriteAsync(mapId, regionDir, ErasedBlocks.None, ct);
 
     /// <summary>Read every <c>.mca</c> in <paramref name="regionDir"/> and write its features for
     /// <paramref name="mapId"/>.</summary>
-    /// <param name="erased">What the map deletes before play (<see cref="PhantomErasure"/>), so island
-    /// detection subtracts it rather than reading it as ground. Only a map that already has an XML can state
-    /// this; a freshly imported world has none, and passes <see cref="PhantomErasure.None"/>.</param>
-    public async Task<Counts> WriteAsync(long mapId, string regionDir, PhantomErasure erased, CancellationToken ct = default)
+    /// <param name="erased">The blocks the map deletes before play, read as air.</param>
+    public async Task<Counts> WriteAsync(long mapId, string regionDir, ErasedBlocks erased, CancellationToken ct = default)
     {
         // Materialise once — the region files are re-enumerated by each extractor. Read before the write
         // opens, so the scan itself is not holding a transaction while it walks the world.
@@ -204,7 +201,7 @@ public sealed class WorldFeatureWriter(PgmDb db, MapArtifactStore artifacts)
     /// y0/bedrock fallback for degenerate reads) → islands.json, and the initial map_config.json. Returns the
     /// island count. (Symmetry is derived from islands.json on demand by the symmetry endpoint.)</summary>
     private async Task<int> WriteArtifactsAsync(long mapId, IReadOnlyList<AnvilRegion.Chunk> chunks,
-                                                PhantomErasure erased, CancellationToken ct)
+                                                ErasedBlocks erased, CancellationToken ct)
     {
         var surface = SurfaceExtractors.Surface(chunks).ToList();
 

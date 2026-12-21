@@ -1,5 +1,4 @@
 using System.Text.Json.Nodes;
-using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 

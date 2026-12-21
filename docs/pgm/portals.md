@@ -28,7 +28,7 @@ teleport, and `protect` keeps the landing clear of blocks.
 
 ## 3. What the studio reads and writes
 
-`MapParser.ParsePortals` reads each into `MapXml.Portals` (`Domain/MapModel.cs`, `Portal`). Every coordinate is
+`MapParser.ParsePortals` reads each into `MapXml.Portals` (`Pgm/Read/MapModel.cs`, `Portal`). Every coordinate is
 kept as written, `@` included, because which of the two it is decides where the player lands. A region and a
 destination are a reference or a child of that name wrapping the shape; the inline one is registered under a
 synthetic id and written inline again. Each filter — `filter`, `observers`, `forward`, `reverse`, `transit` —

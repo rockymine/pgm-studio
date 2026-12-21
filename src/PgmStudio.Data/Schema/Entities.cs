@@ -1196,12 +1196,6 @@ public sealed class RoomStyleBandRow
     [Column("thickness")] public int Thickness { get; set; } = 1;
 }
 
-// The well-known values of style.kind, theme_bucket.bucket, the three *_band.part columns and the roof-form
-// columns are PgmStudio.Contracts' MaterialKind, ThemeBuckets, RoomParts and RoofForms; room_style.door is
-// PgmStudio.Domain's DoorMaterials. They are not restated here: the same strings have to satisfy the column,
-// the wire and the client's editor, and a second copy next to the column is exactly how they would come to
-// disagree.
-
 /// <summary>A player a lookup has already resolved (M0028) — the uuid the <c>map.xml</c> stores, the name it
 /// was resolved from or to, and when. Kept so the same handful of people an author types are not asked of
 /// Mojang on every intent write.</summary>

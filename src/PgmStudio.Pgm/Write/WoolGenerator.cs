@@ -1,6 +1,5 @@
 namespace PgmStudio.Pgm.Authoring;
 
-using PgmStudio.Domain;
 using PgmStudio.Pgm.Editing;
 using PgmStudio.Vocabulary;
 using Dict = Dictionary<string, object?>;
@@ -239,7 +238,7 @@ public static class WoolGenerator
         var entrance = new List<object?>();
         foreach (var choice in DoorMaterials.Breakable)
         {
-            Mat(choice.FilterId!, choice.PgmMaterial!);
+            Mat(choice.FilterId!, choice.Block);
             entrance.Add(choice.FilterId);
         }
         Mat("__wr-wood", "wood");

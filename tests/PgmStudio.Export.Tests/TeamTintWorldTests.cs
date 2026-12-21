@@ -1,5 +1,4 @@
 using System.Text.Json;
-using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.Build.Painting;
 using PgmStudio.Minecraft.Palette;
@@ -70,7 +69,7 @@ public sealed class TeamTintWorldTests
         // The defect the complaint is about, in the blocks: a cell in the far corner of blue's half wears
         // red's clay, because the island's one owner is whichever spawn was read first.
         await Assert.That(built.World.GetBlock(38, 3, 28))
-            .IsEqualTo((Blocks.StainedClay, BlockColors.BlockDamage("red")));
+            .IsEqualTo((Blocks.StainedClay, WoolColors.DamageOf("red")));
 
         var found = Tint(built);
         await Assert.That(found.Count).IsEqualTo(1);

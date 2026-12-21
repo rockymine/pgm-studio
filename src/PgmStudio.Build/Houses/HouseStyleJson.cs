@@ -48,10 +48,7 @@ public static class HouseStyleJson
         return Read(node);
     }
 
-    /// <summary>Read a style and say what of it went unread. The upgrade above removes every retired name it
-    /// carries forward, so anything still unmatched afterwards is a name no version of this record ever had —
-    /// a typo, or a field from a document this is not. Reported rather than refused: see
-    /// <see cref="PgmStudio.Domain.DocumentShape"/>.</summary>
+    /// <summary>Reads a style and names every field of it that no property took (<see cref="DocumentShape"/>).</summary>
     public static HouseStyle Deserialize(string json, out IReadOnlyList<string> unread)
     {
         if (string.IsNullOrWhiteSpace(json)) throw new JsonException("is empty");
@@ -59,7 +56,7 @@ public static class HouseStyleJson
         Upgrade(node);
         RefuseUnreadable(node, typeof(HouseStyle), "");
         var style = Read(node);
-        unread = PgmStudio.Domain.DocumentShape.Unread(node, style);
+        unread = DocumentShape.Unread(node, style);
         return style;
     }
 
@@ -84,7 +81,7 @@ public static class HouseStyleJson
     private static void RefuseUnreadable(JsonNode node, Type type, string path)
     {
         if (Unreadable(node, type, path) is { } fault)
-            throw new PgmStudio.Domain.DocumentFault(fault.Field, fault.Detail, NoneEdit(DocumentNames.Request, fault));
+            throw new DocumentFault(fault.Field, fault.Detail, NoneEdit(DocumentNames.Request, fault));
     }
 
     /// <summary>The edit that states <paramref name="fault"/>'s part as not wanted in the part's own words, in
@@ -120,7 +117,7 @@ public static class HouseStyleJson
             var where = path.Length == 0 ? name : $"{path}.{name}";
             if (value is null)
             {
-                if (!PgmStudio.Domain.DeclaredNullability.IsNonNullable(property)) continue;
+                if (!DeclaredNullability.IsNonNullable(property)) continue;
                 return (where, "is stated as null", NoneOf(property.PropertyType));
             }
             if (property.PropertyType == typeof(RoomPart) && !HasCourses(value))

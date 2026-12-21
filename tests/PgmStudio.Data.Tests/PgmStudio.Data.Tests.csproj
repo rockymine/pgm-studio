@@ -17,6 +17,8 @@
        migrations, which only the two database-touching test projects reference. -->
   <ItemGroup>
     <Compile Include="..\TestSchema.cs" Link="TestSchema.cs" />
+    <Compile Include="..\TestDb.cs" Link="TestDb.cs" />
+    <Using Include="PgmStudio.Tests" />
   </ItemGroup>
 
   <ItemGroup>

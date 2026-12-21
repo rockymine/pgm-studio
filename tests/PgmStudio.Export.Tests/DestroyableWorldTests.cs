@@ -1,5 +1,5 @@
 using System.Text.Json;
-using PgmStudio.Domain;
+using PgmStudio.Build;
 using PgmStudio.Export;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft;
@@ -63,7 +63,7 @@ public sealed class DestroyableWorldTests
 
         // The correction rides into the resolved intent, so the XML declares the blocks that were laid.
         await Assert.That(built.ResolvedIntent.Destroyables!.All(
-            destroyable => destroyable.Materials == DestroyableMaterials.Bulk)).IsTrue();
+            destroyable => destroyable.Materials == DestroyableBlocks.Bulk)).IsTrue();
         var box = built.ResolvedIntent.Destroyables![0].Box!.Value;
         await Assert.That(built.World.GetBlock(box.MinX, box.MinY, box.MinZ).Id).IsEqualTo(Blocks.EndStone);
     }

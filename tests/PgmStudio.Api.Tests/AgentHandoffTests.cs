@@ -3,7 +3,6 @@ using System.Net.Http.Json;
 using Microsoft.Extensions.Configuration;
 using PgmStudio.Api.Services;
 using PgmStudio.Contracts;
-using PgmStudio.Domain;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Api.Tests;

@@ -1,5 +1,5 @@
 using PgmStudio.Geom;
-using PgmStudio.Domain;
+using PgmStudio.Intent;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Build.Houses;
 

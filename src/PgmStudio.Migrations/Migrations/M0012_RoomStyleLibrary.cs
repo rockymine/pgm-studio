@@ -2,19 +2,7 @@ using FluentMigrator;
 
 namespace PgmStudio.Migrations.Migrations;
 
-/// <summary>
-/// The room-style library (G34b). A shell's finish became data in G34a —
-/// floor, walls and roof are each a stack of material courses — but the only two styles were written in C#.
-/// These tables make a room style the same first-class, browsable thing a <c>theme</c> already is.
-/// <para>A <c>room_style</c> carries the per-part extents (how deep the floor, how tall the walls, how thick
-/// the roof) and the knobs that are not materials at all: the eave, the roof hole, and the door — the last
-/// constrained to the <c>Domain.DoorMaterials</c> vocabulary, since the wool-room block filter is built from
-/// the same table and a door it does not name could not be broken.</para>
-/// <para>A <c>room_style_course</c> binds one <c>style</c> to one part at one position in that part's stack.
-/// It is <c>theme_bucket</c>'s sibling with one difference that is the whole point: a bucket takes a single
-/// style, a part takes an ordered several, because a wall is a band over bedrock over a slit and that is a
-/// stack rather than a material. A part with no courses keeps the built-in finish.</para>
-/// </summary>
+/// <summary>The room style library: a style's extents and door, and the material courses bound to each part.</summary>
 [Migration(12, "The room-style library")]
 public sealed class M0012_RoomStyleLibrary : Migration
 {

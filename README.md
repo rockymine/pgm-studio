@@ -130,8 +130,9 @@ The solution is organized as a set of projects under `src/`, with tests mirrorin
 
 ```
 PgmStudio.Geom        dependency-free 2-D geometry (symmetry transforms, polygon primitives)
-PgmStudio.Domain      domain types (the PGM map contract)
-PgmStudio.Pgm         map.xml ⇄ domain ⇄ persisted-JSON codec
+PgmStudio.Vocabulary  the finding, the rule ids and the closed word sets
+PgmStudio.Intent      what a map is played for: teams, objectives, regions
+PgmStudio.Pgm         the map.xml model and its codec: XML ⇄ model ⇄ persisted JSON
 PgmStudio.Minecraft   what the game fixes: the Anvil format, blocks, textures
 PgmStudio.Build       what the studio builds in a world and reads back
 PgmStudio.Analysis    buildability / traversability / symmetry / categorization
@@ -140,5 +141,5 @@ PgmStudio.Migrations  FluentMigrator migrations (the schema)
 PgmStudio.Contracts   request/response DTOs shared by Api + Client
 PgmStudio.Api         FastEndpoints host; serves the Blazor client
 PgmStudio.Client      Blazor WebAssembly UI
-PgmStudio.Import      command-line importer (worlds / scanned output → MariaDB)
+PgmStudio.Import      map document ⇄ rows, and the command-line importer (scanned output → MariaDB)
 ```

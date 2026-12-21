@@ -1,4 +1,3 @@
-using PgmStudio.Domain;
 using PgmStudio.Vocabulary;
 using PgmStudio.Build.Composition.Boards;
 

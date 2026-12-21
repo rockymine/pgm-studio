@@ -5,7 +5,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using PgmStudio.Api.Endpoints;
 using PgmStudio.Contracts;
-using PgmStudio.Domain;
+using PgmStudio.Intent;
 using PgmStudio.Data.Schema;
 using PgmStudio.Data.Theme;
 using PgmStudio.Minecraft;

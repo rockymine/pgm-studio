@@ -1043,7 +1043,7 @@ Reply by rule id. **Frozen 2026-07-04 as the composer's v1 rule set.** Further c
 re-validated against them.
 
 **This file is the argument, not the served text.** The rules a finding can cite are constants in
-`PgmStudio.Domain.LayoutRules`, each stating one limit with its meaning and its fix, and `GET /api/rules`
+`PgmStudio.Vocabulary.LayoutRules`, each stating one limit with its meaning and its fix, and `GET /api/rules`
 serves those (`docs/refusals.md`). Where one id here argues for several limits, each limit the code checks is
 its own constant: `CT4`'s one-team stones are `CT13`, `CT8`'s shared attack route `CT14`, `G8`'s ground off
 every route `LN5`, `WL2`'s band and its touch `WL13` and `WL14`, `WL9`'s ratio `WL15`, `WL10`'s balance,
@@ -1283,7 +1283,7 @@ same commit.
     and never under the terrain. What that costs is height at the low end, which is what the new complaint
     is for: the same wall now stands **six** courses proud there, and the author's cap is four.
 
-    `RoomFrames.WallCourses` and `WallCoursesMax` carry the two numbers, in `Domain` rather than beside
+    `RoomFrames.WallCourses` and `WallCoursesMax` carry the two numbers, in `Intent` rather than beside
     either user, because the compiler and the stamper both measure from the first and a second `const`
     aliasing one that exists is two rules. `ST4` joins `RuleCatalog.Raised`, since it is now cited.
 

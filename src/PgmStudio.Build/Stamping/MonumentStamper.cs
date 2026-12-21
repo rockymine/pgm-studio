@@ -1,6 +1,5 @@
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
-using PgmStudio.Domain;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 
@@ -24,7 +23,7 @@ public static class MonumentStamper
     /// <summary>A monument for <paramref name="woolSlug"/> backing onto <paramref name="wall"/>, its cap stained glass of the wool's colour unless one is given.</summary>
     public static Stamp Monument(string woolSlug, Facing wall, (int Id, int Data)? cap = null)
     {
-        var (capId, capData) = cap ?? (Blocks.StainedGlass, BlockColors.BlockDamage(woolSlug));
+        var (capId, capData) = cap ?? (Blocks.StainedGlass, WoolColors.DamageOf(woolSlug));
         var (signDx, signDz) = wall.Inward();
         return new Stamp([
             StampPart.Of(StampParts.Pedestal, [(0, 0, 0)], Blocks.Bedrock),

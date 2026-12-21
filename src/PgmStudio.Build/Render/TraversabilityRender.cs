@@ -1,5 +1,4 @@
 using PgmStudio.Minecraft.Movement;
-using PgmStudio.Domain;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Geom.Render;
 using PgmStudio.Geom;
@@ -33,6 +32,7 @@ namespace PgmStudio.Build.Render;
 /// </summary>
 public static class TraversabilityRender
 {
+    /// <summary>One place a player spawns at or plays for, coloured by the component it stands in.</summary>
     public sealed record Marker(BlockCuboid Box, string Label, int PackedRgb);
 
     /// <summary>One patch of standing ground no player can get to, and why. <see cref="Reason"/> is
@@ -48,29 +48,20 @@ public static class TraversabilityRender
         int NavigableCount, int BridgeableCount, int MarkerCount, int IsolatedCount,
         IReadOnlyList<Stranded> OutOfReach);
 
-    /// <summary>The finished navigability picture, written to <paramref name="outPng"/>. Nonzero where the
-    /// chunks hold no ground column.</summary>
-    public static int Run(IReadOnlyList<AnvilRegion.Chunk> chunks, string outPng, MapXml? map,
-                          IReadOnlySet<(int X, int Z)>? bridgeable, int scale)
-        => Emit(chunks, outPng, map, bridgeable, scale) is null ? 1 : 0;
+    /// <summary>Writes the navigability picture; nonzero where the chunks hold no ground column.</summary>
+    public static int Run(IReadOnlyList<AnvilRegion.Chunk> chunks, string outPng, IReadOnlyList<Marker> markers,
+                          IReadOnlySet<(int X, int Z)>? bridgeable, int? maxBuildHeight, int scale)
+        => Emit(chunks, outPng, markers, bridgeable, maxBuildHeight, scale) is null ? 1 : 0;
 
-    /// <summary>The finished navigability picture as bytes, for a caller that wants the image rather than a
-    /// file. Null where the chunks hold no ground column.</summary>
-    public static byte[]? Png(IReadOnlyList<AnvilRegion.Chunk> chunks, MapXml? map,
-                              IReadOnlySet<(int X, int Z)>? bridgeable, int scale)
-        => Emit(chunks, null, map, bridgeable, scale);
+    /// <summary>The navigability picture as PNG bytes, or null where the chunks hold no ground column.</summary>
+    public static byte[]? Png(IReadOnlyList<AnvilRegion.Chunk> chunks, IReadOnlyList<Marker> markers,
+                              IReadOnlySet<(int X, int Z)>? bridgeable, int? maxBuildHeight, int scale)
+        => Emit(chunks, null, markers, bridgeable, maxBuildHeight, scale);
 
-    /// <summary>The navigability reading without the picture — the same components, markers and bridged
-    /// columns the render is drawn from, for a caller that wants the numbers. Null where the chunks hold no
-    /// ground column.</summary>
-    public static Result? Read(IReadOnlyList<AnvilRegion.Chunk> chunks, MapXml? map,
-                               IReadOnlySet<(int X, int Z)>? bridgeable)
-        => Render(chunks, map is null ? [] : Markers(map), bridgeable, map?.MaxBuildHeight);
-
-    private static byte[]? Emit(IReadOnlyList<AnvilRegion.Chunk> chunks, string? outPng, MapXml? map,
-                                IReadOnlySet<(int X, int Z)>? bridgeable, int scale)
+    private static byte[]? Emit(IReadOnlyList<AnvilRegion.Chunk> chunks, string? outPng, IReadOnlyList<Marker> markers,
+                                IReadOnlySet<(int X, int Z)>? bridgeable, int? maxBuildHeight, int scale)
     {
-        var result = Render(chunks, map is null ? [] : Markers(map), bridgeable, map?.MaxBuildHeight);
+        var result = Render(chunks, markers, bridgeable, maxBuildHeight);
         if (result is null) { if (outPng is not null) Console.Error.WriteLine("no ground columns"); return null; }
 
         var scaled = Raster.Upscale(result.Pixels, result.BlocksWide, result.BlocksHigh, scale);
@@ -97,39 +88,6 @@ public static class TraversabilityRender
             (result.MarkerCount > 0 ? $", {result.MarkerCount} objective marker(s), {result.IsolatedCount} isolated" : ""));
         Console.WriteLine($"  wrote {outPng} ({result.BlocksWide * scale}x{legendHeight} px, {scale} px/block)");
         return png;
-    }
-
-    /// <summary>Every spawn region, wool room / location, destroyable region and core region as a box to
-    /// colour by component — the same declared-goal boxes <see cref="TopDownRender.Overlays"/> outlines.</summary>
-    public static List<Marker> Markers(MapXml map)
-    {
-        var markers = new List<Marker>();
-        foreach (var spawn in map.Spawns)
-            foreach (var box in spawn.Regions.SelectMany(place => RegionBoxes.Of(map.Regions, place.Region)))
-                markers.Add(new Marker(box, $"spawn {spawn.Team}", 0x34d399));
-        foreach (var wool in map.Wools)
-        {
-            if (wool.WoolRoomRegion is { Length: > 0 } roomRegion)
-                foreach (var box in RegionBoxes.Of(map.Regions, roomRegion))
-                    markers.Add(new Marker(box, $"wool {wool.Color}", 0xfbbf24));
-            else
-                markers.Add(new Marker(PointBox(wool.Location), $"wool {wool.Color}", 0xfbbf24));
-        }
-        foreach (var destroyable in map.Destroyables.Where(d => d.IsObjective))
-            foreach (var box in RegionBoxes.Of(map.Regions, destroyable.RegionId))
-                markers.Add(new Marker(box, $"destroyable {destroyable.Name}", 0xfb923c));
-        foreach (var core in map.Cores)
-            foreach (var box in RegionBoxes.Of(map.Regions, core.RegionId))
-                markers.Add(new Marker(box, "core", 0xfb923c));
-        return markers;
-    }
-
-    /// <summary>A single point widened to a one-cell box — a wool with no declared room region still marks
-    /// the block its goal is read at.</summary>
-    private static BlockCuboid PointBox(Vec3 point)
-    {
-        var (x, y, z) = Column.BlockHolding(point.X, point.Y, point.Z);
-        return BlockCuboid.FromLast(x, y, z, x, y, z);
     }
 
     /// <summary>

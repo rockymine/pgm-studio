@@ -1,6 +1,5 @@
 using PgmStudio.Geom;
 using PgmStudio.World;
-using PgmStudio.Domain;
 using PgmStudio.Vocabulary;
 using PgmStudio.Build.Sketch;
 using PgmStudio.Tests;

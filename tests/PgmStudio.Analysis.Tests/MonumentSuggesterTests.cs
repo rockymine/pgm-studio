@@ -1,5 +1,5 @@
 using PgmStudio.Analysis.Suggest;
-using PgmStudio.Domain;
+using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Geom;
 
 namespace PgmStudio.Analysis.Tests;

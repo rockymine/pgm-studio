@@ -1,6 +1,7 @@
 using PgmStudio.Geom;
 using System.Text.Json.Serialization;
-using PgmStudio.Domain;
+using PgmStudio.Intent;
+using PgmStudio.Vocabulary;
 using PgmStudio.Build.Painting;
 using PgmStudio.Minecraft.Palette;
 

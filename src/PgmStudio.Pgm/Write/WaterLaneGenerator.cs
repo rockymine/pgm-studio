@@ -1,6 +1,5 @@
 namespace PgmStudio.Pgm.Authoring;
 
-using PgmStudio.Domain;
 using PgmStudio.Pgm.Editing;
 using Dict = Dictionary<string, object?>;
 using PgmStudio.Intent;

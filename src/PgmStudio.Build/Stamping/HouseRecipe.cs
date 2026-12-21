@@ -1,5 +1,5 @@
 using PgmStudio.Build.Houses;
-using PgmStudio.Domain;
+using PgmStudio.Intent;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.World;

@@ -1,7 +1,6 @@
 using PgmStudio.Build;
 using PgmStudio.World;
 using PgmStudio.Analysis.Playability;
-using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Dressing;

@@ -1,5 +1,5 @@
 using System.Text.RegularExpressions;
-using PgmStudio.Domain;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm.Authoring;
 

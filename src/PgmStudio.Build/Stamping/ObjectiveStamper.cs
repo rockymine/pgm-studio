@@ -1,4 +1,4 @@
-using PgmStudio.Domain;
+using PgmStudio.Intent;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
@@ -15,9 +15,6 @@ namespace PgmStudio.Build.Stamping;
 /// </summary>
 public static class ObjectiveStamper
 {
-    // The structure defaults live in Domain.ObjectiveDefaults, where the plan compiler can reach them too —
-    // the compiler resolves an unauthored field and the stamper builds the blocks, so a second copy here
-    // could silently disagree with what was authored. Aliased rather than re-declared.
     public const int DefaultDestroyableFloat = ObjectiveDefaults.DestroyableFloat;
     public const int DefaultCoreFloat = ObjectiveDefaults.CoreFloat;
     public const int DefaultCoreLeak = ObjectiveDefaults.CoreLeak;

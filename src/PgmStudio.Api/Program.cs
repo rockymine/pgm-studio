@@ -8,12 +8,12 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authorization.Policy;
 using PgmStudio.Api.Access;
-using PgmStudio.Domain;
 using PgmStudio.Api.Endpoints;
 using PgmStudio.Api.Http;
 using PgmStudio.Data.Access;
 using PgmStudio.Data.Features;
 using PgmStudio.Data.Map;
+using PgmStudio.Import;
 using PgmStudio.Data.Schema;
 using PgmStudio.Vocabulary;
 
@@ -335,8 +335,8 @@ app.Use(async (ctx, next) =>
             document ? 400 : 500,
             document ? "unreadable document" : "unhandled fault",
             [document
-                ? PgmStudio.Domain.JsonFaults.Said(PgmStudio.Domain.RequestRules.Unreadable, ex)
-                : new Finding(PgmStudio.Domain.RequestRules.Unhandled, "the studio failed to answer the request")],
+                ? JsonFaults.Said(RequestRules.Unreadable, ex)
+                : new Finding(PgmStudio.Vocabulary.RequestRules.Unhandled, "the studio failed to answer the request")],
             ctx.RequestAborted);
     }
 });
@@ -431,7 +431,7 @@ await using (var levels = app.Services.CreateAsyncScope())
 {
     try
     {
-        PgmStudio.Vocabulary.RulePolicy.Store(
+        RulePolicy.Store(
             await levels.ServiceProvider.GetRequiredService<PgmStudio.Data.Access.RuleLevelStore>().AllAsync());
     }
     catch (Exception fault)

@@ -19,37 +19,12 @@ public static class IslandDetector
     /// <summary>A detected island: 1-based id, block count, (min_x,min_z,max_x,max_z) extent, outline polygon.</summary>
     public sealed record Island(int Id, int BlockCount, (int MinX, int MinZ, int MaxX, int MaxZ) Bounds, Geometry Polygon);
 
-    /// <summary>Detect islands from unique surface footprint coordinates.</summary>
+    /// <summary>The islands of a footprint, numbered from 1 with the largest first.</summary>
     public static List<Island> Detect(IEnumerable<(int X, int Z)> coords, int minIslandSize = 10, int connectivity = 8)
-        => DetectWithCells(coords, minIslandSize, connectivity).Islands;
-
-    /// <summary>As <see cref="Detect"/>, but also returns a <c>cell → island id</c> map so a caller can label
-    /// a footprint cell with the same 1-based id <c>islands_json</c> uses — the shared decomposition behind
-    /// team ownership. Same components, ordering and ids as <see cref="Detect"/> (which delegates here), so
-    /// the island a cell falls in cannot drift from the one the configure UI assigned.</summary>
-    public static (List<Island> Islands, IReadOnlyDictionary<(int X, int Z), int> CellToId) DetectWithCells(
-        IEnumerable<(int X, int Z)> coords, int minIslandSize = 10, int connectivity = 8)
-    {
-        var cells = new HashSet<(int, int)>(coords);
-        var cellToId = new Dictionary<(int X, int Z), int>();
-        if (cells.Count == 0) return ([], cellToId);
-
-        // pair each kept component with its Island, stable-sort by block count desc, assign 1-based ids.
-        var paired = GridComponents.Label(cells, connectivity)
-            .Where(comp => comp.Count >= minIslandSize)
-            .Select(comp => (Cells: comp, Island: new Island(0, comp.Count, BoundsOf(comp), BlocksToPolygon(comp))))
-            .OrderByDescending(p => p.Island.BlockCount)
-            .ToList();
-
-        var islands = new List<Island>(paired.Count);
-        for (var i = 0; i < paired.Count; i++)
-        {
-            var id = i + 1;
-            islands.Add(paired[i].Island with { Id = id });
-            foreach (var cell in paired[i].Cells) cellToId[cell] = id;
-        }
-        return (islands, cellToId);
-    }
+        => [.. GridComponents.Label(coords, connectivity)
+            .Where(cells => cells.Count >= minIslandSize)
+            .OrderByDescending(cells => cells.Count)
+            .Select((cells, index) => new Island(index + 1, cells.Count, BoundsOf(cells), BlocksToPolygon(cells)))];
 
     /// <summary>
     /// Height-aware island detection. Like <see cref="Detect"/>, but two adjacent base

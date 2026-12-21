@@ -4,7 +4,6 @@ using PgmStudio.Vocabulary;
 namespace PgmStudio.Analysis.Playability;
 
 using PgmStudio.Analysis.Region;
-using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.Analysis.Scan;
 using PgmStudio.Geom.Algorithms;
@@ -145,7 +144,7 @@ public static class Traversability
         if (point.Kind != "wool") return point;
         if (point.X >= extent.MinX && point.X < extent.MaxX && point.Z >= extent.MinZ && point.Z < extent.MaxZ) return point;
 
-        var colour = BlockColors.Normalize(point.Name);
+        var colour = WoolColors.Nearest(point.Name);
         var ofColour = sources.Where(source => source.Color == colour).ToList();
         if (ofColour.Where(source => source.Type == "pgm_spawner").MaxBy(source => source.Count) is { } module)
             return point with { X = module.X, Z = module.Z, Y = null };

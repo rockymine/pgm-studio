@@ -4,7 +4,6 @@ using PgmStudio.Contracts;
 using PgmStudio.Data.Map;
 using PgmStudio.Data.Schema;
 using PgmStudio.Intent;
-using PgmStudio.Pgm.Authoring;
 using PgmStudio.Build.Composition;
 using PgmStudio.Build.Composition.Derive;
 using PgmStudio.Build.Composition.Evaluate;

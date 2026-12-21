@@ -3,7 +3,6 @@ using FastEndpoints;
 using PgmStudio.Api.Services;
 using PgmStudio.Geom.Render;
 
-using PgmStudio.Domain;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Api.Endpoints;

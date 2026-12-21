@@ -2,7 +2,6 @@ using PgmStudio.Geom;
 using System.Text;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Geom.Render;
-using PgmStudio.Domain;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Stamping;
 using PgmStudio.Vocabulary;

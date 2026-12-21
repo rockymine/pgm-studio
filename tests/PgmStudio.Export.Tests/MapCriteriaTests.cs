@@ -1,6 +1,5 @@
 using System.Text.RegularExpressions;
 using PgmStudio.Criteria;
-using PgmStudio.Domain;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Export.Tests;
@@ -10,7 +9,7 @@ public sealed class MapCriteriaTests
 {
     private static readonly string[] Naming =
     [
-        "PgmStudio.Domain/LayoutRules.cs", "PgmStudio.Build/Composition/Boards/BoardRules.cs", "PgmStudio.Api/MeasuredRules.cs",
+        "PgmStudio.Vocabulary/Answer/LayoutRules.cs", "PgmStudio.Build/Composition/Boards/BoardRules.cs", "PgmStudio.Api/MeasuredRules.cs",
         "PgmStudio.Build/Composition/Evaluate/Terms/SpawnTerms.cs",
     ];
 

@@ -1,3 +1,4 @@
+using PgmStudio.Import;
 using System.Text.Json;
 using FastEndpoints;
 using PgmStudio.Api.Services;
@@ -9,7 +10,7 @@ using PgmStudio.Data.Schema;
 using PgmStudio.Build.Composition;
 using PgmStudio.Build.Composition.Boards;
 
-using PgmStudio.Domain;
+using PgmStudio.Pgm;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Api.Endpoints;

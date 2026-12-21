@@ -1,3 +1,4 @@
+using PgmStudio.Import;
 using System.IO.Compression;
 using System.Text;
 using FastEndpoints;
@@ -8,7 +9,7 @@ using PgmStudio.Api.Http;
 using PgmStudio.Api.Services;
 using PgmStudio.Data.Map;
 using PgmStudio.Data.Schema;
-using PgmStudio.Domain;
+using PgmStudio.Pgm;
 using PgmStudio.Export;
 using PgmStudio.Minecraft;
 using PgmStudio.Vocabulary;

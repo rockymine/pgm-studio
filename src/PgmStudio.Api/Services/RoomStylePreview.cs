@@ -1,6 +1,6 @@
 using PgmStudio.Vocabulary;
 using PgmStudio.Contracts;
-using PgmStudio.Domain;
+using PgmStudio.Intent;
 using PgmStudio.Minecraft;
 using PgmStudio.Build.Views;
 using PgmStudio.Geom;

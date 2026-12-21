@@ -1,11 +1,3 @@
-// building.js — the law about a building's wings that both authoring canvases have to apply while the pointer is
-// still down, before anything could be asked of the server: the least span a wing takes, which runs of a house's
-// walls are free to grow one from, and the wing a click on such a wall adds. A room's house and a dressed house
-// are one kind of building, so Layout and Decoration are held to one rule rather than to a copy each.
-//
-// The twin of `PgmStudio.Domain.RoomFrames` (WX2, HP2). Restated rather than
-// served for the reason above; `RoomFramesTests` pins the C# side and `tests/js/` this one.
-
 /**
  * The least span any building footprint may be, in blocks: two blocks of something with a block on each side
  * of it — a pad and the clear floor it keeps for a room, two walls and an inside for a dressed wing.

@@ -1,7 +1,7 @@
 using FastEndpoints;
 using PgmStudio.Contracts;
 using PgmStudio.Geom;
-using PgmStudio.Domain;
+using PgmStudio.Intent;
 using PgmStudio.Build.Composition;
 using PgmStudio.Build.Render;
 using PgmStudio.Build.Composition.Shapes;
