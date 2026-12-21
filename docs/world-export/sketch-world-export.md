@@ -435,7 +435,7 @@ columns, their paint, the caves and the fluid fills. `Placer.Place` writes every
 trees, boulders, schematics, clouds, plants, paving and houses, and the snow. A dressing prop gathers its blocks in a
 `Laying`, which answers reads over what it set so far, and lays them through the placer when it is done. A house is
 built into a copy of its window of the world (`Stamp.Recorded`), and the placer lays what it recorded.
-`WritersTests` names every file that sets a block, so a third writer fails the build's tests.
+The checker's `writers-set-block` rule names every file that sets a block in its debt list, so a third writer fails CI.
 
 **Height comes from one procedure.** `Height.Area` puts the lowest block a height difference over the highest ground
 under the whole footprint, so `Height.OnGround` (a difference of 0) stands a thing level on the ground and buries it

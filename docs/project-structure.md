@@ -130,7 +130,7 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 | `Migrations` | 125 | 10,250 | `Migrations/` 123 (nested) · 2 at root |
 | `Minecraft` | 34 | 5,606 | `Palette/` 15 · `Movement/` 7 · `Anvil/` 6 · `Textures/` 6 |
 | `Pgm` | 165 | 28,949 | `Authoring/` 42 · `Compose/` 40 (nested) · `Evaluate/` 23 (nested) · `Editing/` 11 · `Derive/` 9 · `Shapes/` 9 · `Sketch/` 8 · `Boards/` 7 · `Detect/` 1 · `Render/` 1 · 14 at root |
-| `Vocabulary` | 58 | 4,283 | flat |
+| `Vocabulary` | 59 | 4,322 | `Writing/` 1 · 58 at root |
 | `World` | 6 | 615 | flat |
 <!-- /census -->
 
@@ -273,11 +273,12 @@ and the harness; its `FromJson` is the production codec.
 It is not one thing: four are real `.csproj` projects the solution builds, most of the rest are single
 file-based scripts `dotnet run` builds on demand, and three folders hold no code at all.
 
-**One project-based tool**, a `ProjectReference` graph like any `src/` project and listed in
+**Two project-based tools**, each a `ProjectReference` graph like any `src/` project and listed in
 `PgmStudio.slnx`:
 
 | Tool | References | Is |
 |---|---|---|
+| `PgmStudio.CodeCheck` | `Vocabulary` | the one checker of the code's structure: one index of the repository, the writing, geometry, kernel, homes, writers, twins and moves rules, their debt lists under `tools/debts/`, and the verbs `trace`, `check` and `gate`; tested by `tests/PgmStudio.CodeCheck.Tests` |
 | `PgmStudio.RoundTrip` | `Pgm`, `Analysis`, `Build` | the corpus regression net (`--goldens`): the four map-level derivations over every corpus map, diffed against `corpus-goldens.json` |
 
 **`Export` exists so the export path is reachable without the web host.** `WorldBuilder` and
@@ -288,12 +289,13 @@ lets a file-based script link the real composition instead of growing a second c
 
 **The rest are file-based scripts** — no `.csproj`, no solution entry, each a `.cs` file opening with
 `#:project` directives that name the `src/` projects it needs and running as `dotnet run
-tools/<folder>/<script>.cs`. **There are seven, and the count is the point** (`CLAUDE.md`, *Investigation
+tools/<folder>/<script>.cs`. **There are six, and the count is the point** (`CLAUDE.md`, *Investigation
 stays local*): two gates over the composer in `compose/` (`fingerprints`,
-`unit-fingerprint`), one in `deriver/` (`figure-check` gates `model.md`'s figures), and four
+`unit-fingerprint`), one in `deriver/` (`figure-check` gates `model.md`'s figures), and three
 at the root: `seed-library`, an operational tool seeding a database from the library's seed folder without
 starting the studio, `seed-trees`, the generator of that folder's `trees.json`, the one copy of the
-showcase's trees, and two gates over the boards and the prose, `board-check` and `text-check`. `tools/build-scripts.sh` builds exactly these and its count is the check. A script
+showcase's trees, and `board-check`, the gate over the task board. A question about the code is a trace in
+`PgmStudio.CodeCheck`, never a script here. `tools/build-scripts.sh` builds exactly these and its count is the check. A script
 that is not re-run does not live here; the reading it took belongs in `docs/` or in the code, and the script
 belongs in a scratchpad.
 

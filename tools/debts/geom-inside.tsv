@@ -1,0 +1,34 @@
+# geom-inside: Whether a point lies in a rectangle is asked of the rectangle.
+# file	member	count: the hits this rule still owes; written by codecheck debts geometry, and a line may only fall
+src/PgmStudio.Analysis/Playability/BuildZoneGap.cs	Grid.Inside	1
+src/PgmStudio.Analysis/Playability/EntryDenials.cs	EntryDenials.Protection	1
+src/PgmStudio.Analysis/Playability/GoalWays.cs	GoalWays.Of	1
+src/PgmStudio.Analysis/Playability/GroundCoverage.cs	GroundCoverage.Read	1
+src/PgmStudio.Analysis/Playability/Traversability.cs	Traversability.WoolSeat	1
+src/PgmStudio.Analysis/Suggest/DestroyableSuggester.cs	DestroyableSuggester.SameWithin	1
+src/PgmStudio.Api/Endpoints/EyePickEndpoint.cs	Mark.Points	1
+src/PgmStudio.Api/Endpoints/NoteEndpoints.cs	NoteWire.AnchorFault	1
+src/PgmStudio.Api/Endpoints/WorldReadEndpoints.cs	TransectReadEndpoint.HandleAsync	1
+src/PgmStudio.Api/Services/IslandTeamLookup.cs	IslandTeamLookup.OfAsync	1
+src/PgmStudio.Build/Dressing/Passage.cs	Passage.Blocks	1
+src/PgmStudio.Build/Houses/BuildingPlan.cs	Wing.Holds	1
+src/PgmStudio.Build/Houses/RoofField.cs	RoofField.Covers	1
+src/PgmStudio.Build/Houses/RoofField.cs	RoofField.PastVerge	1
+src/PgmStudio.Build/Render/EyeScene.cs	EyeScene.Join	1
+src/PgmStudio.Build/Render/GroundArtefactRead.cs	GroundArtefactRead.Where	3
+src/PgmStudio.Build/Render/GroundArtefacts.cs	Grid.At	1
+src/PgmStudio.Build/Render/GroundArtefacts.cs	Grid.Holds	1
+src/PgmStudio.Build/Render/GroundArtefacts.cs	GroundArtefacts.Runs	1
+src/PgmStudio.Client/Models/OrbitAssignment.cs	OrbitAssignment.ByCoveredAnchorSet	1
+src/PgmStudio.Domain/RoomFrames.cs	RoomFrames.PlaceIron	2
+src/PgmStudio.Domain/RoomFrames.cs	RoomFrames.ResolveRoom	1
+src/PgmStudio.Domain/RoomFrames.cs	RoomFrames.Unseatable	2
+src/PgmStudio.Export/ClaimRaster.cs	ClaimRaster.Blocked	2
+src/PgmStudio.Export/ClaimRaster.cs	ClaimRaster.NearRoute	1
+src/PgmStudio.Export/WorldViews.cs	WorldViews.Clear	1
+src/PgmStudio.Measures/Distance.cs	Distance.Unheld	1
+src/PgmStudio.Minecraft/Anvil/WorldColumns.cs	WorldColumns.Of	2
+src/PgmStudio.Pgm/Compose/ContactGraph.cs	ContactGraph.RegionZoneFor	1
+src/PgmStudio.Pgm/Compose/WallPlacer.cs	WallPlacer.Encloses	1
+src/PgmStudio.Pgm/Shapes/CompoundEdges.cs	CompoundEdges.Classify	1
+src/PgmStudio.Pgm/Shapes/CompoundEdges.cs	CompoundEdges.TouchesAMouth	1

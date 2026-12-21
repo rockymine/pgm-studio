@@ -1,0 +1,26 @@
+# member	from	to	why: every move of code between projects, written down by the change that makes it; "-" is code outside any project
+Code.MemberOf(SyntaxNode)	-	PgmStudio.CodeCheck	the checker project takes over tools/code-check.cs whole
+Code.TypeName(BaseTypeDeclarationSyntax)	-	PgmStudio.CodeCheck	the checker project takes over tools/code-check.cs whole
+CodeComment	-	PgmStudio.CodeCheck	the checker project takes over tools/code-check.cs whole
+CodeComments	-	PgmStudio.CodeCheck	the checker project takes over tools/code-check.cs whole
+CodeComments.Append(XmlNodeSyntax,System.Text.StringBuilder)	-	PgmStudio.CodeCheck	the checker project takes over tools/code-check.cs whole
+CodeComments.Faults(CodeComment,string,IReadOnlyDictionary<string,HashSet<string>>)	-	PgmStudio.CodeCheck	the checker project takes over tools/code-check.cs whole
+CodeComments.IsPrivate(MemberDeclarationSyntax)	-	PgmStudio.CodeCheck	the checker project takes over tools/code-check.cs whole
+CodeComments.IsRuleConstant(MemberDeclarationSyntax)	-	PgmStudio.CodeCheck	the checker project takes over tools/code-check.cs whole
+CodeComments.Read(string)	-	PgmStudio.CodeCheck	the checker project takes over tools/code-check.cs whole
+CodeComments.ShingleOwners(IReadOnlyDictionary<string,List<CodeComment>>)	-	PgmStudio.CodeCheck	the checker project takes over tools/code-check.cs whole
+CodeComments.Shingles(string)	-	PgmStudio.CodeCheck	the checker project takes over tools/code-check.cs whole
+CodeComments.Text(XmlElementSyntax)	-	PgmStudio.CodeCheck	the checker project takes over tools/code-check.cs whole
+Geometry.NamesGeom(string,HashSet<string>)	-	PgmStudio.CodeCheck	the checker project takes over tools/code-check.cs whole
+Geometry.Signature(MethodDeclarationSyntax)	-	PgmStudio.CodeCheck	the checker project takes over tools/code-check.cs whole
+Geometry.Squared(ExpressionSyntax)	-	PgmStudio.CodeCheck	the checker project takes over tools/code-check.cs whole
+Geometry.SwapsAxes(string,string)	-	PgmStudio.CodeCheck	the checker project takes over tools/code-check.cs whole
+Kernel.OneForm(string)	-	PgmStudio.CodeCheck	the checker project takes over tools/code-check.cs whole
+Kernel.Public(MemberDeclarationSyntax)	-	PgmStudio.CodeCheck	the checker project takes over tools/code-check.cs whole
+Kernel.Purpose(SyntaxNode)	-	PgmStudio.CodeCheck	the checker project takes over tools/code-check.cs whole
+Kernel.Read(string)	-	PgmStudio.CodeCheck	the checker project takes over tools/code-check.cs whole
+Kernel.Write(string,IEnumerable<Line>)	-	PgmStudio.CodeCheck	the checker project takes over tools/code-check.cs whole
+ScriptComments	-	PgmStudio.CodeCheck	the checker project takes over tools/code-check.cs whole
+ScriptComments.Doc(int,int,int,string[],string)	-	PgmStudio.CodeCheck	the checker project takes over tools/code-check.cs whole
+ScriptComments.Read(string,bool)	-	PgmStudio.CodeCheck	the checker project takes over tools/code-check.cs whole
+ScriptComments.Scan(string,bool)	-	PgmStudio.CodeCheck	the checker project takes over tools/code-check.cs whole

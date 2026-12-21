@@ -66,14 +66,14 @@ vocabulary — it is that consumer's constant.
 **Every geometric answer is asked of `PgmStudio.Geom`.** Turning, mirroring, trigonometry, distance, inside tests,
 where two areas meet, rastering, growing and grouping cells: a project outside Geom calls Geom for each, and where Geom
 cannot answer yet, the answer is added to Geom as an extension of what is there, never as a copy beside the caller.
-`PgmStudio.Vocabulary.GeometryLayer` holds the rules and the exempt paths, `dotnet run tools/code-check.cs --geometry`
-reports every hand-written answer, and CI fails any hit beyond `tools/geometry-baseline.tsv`, a list that only shrinks
-and ends empty.
+`PgmStudio.Vocabulary.GeometryLayer` holds the rules and the exempt paths, `dotnet run --project tools/PgmStudio.CodeCheck -- check geometry`
+reports every hand-written answer, and CI fails any hit beyond its rule's debt list under `tools/debts/`, a list that
+only shrinks and ends empty.
 
 **Geom is a kernel of atoms and the operations composed of them, and it is checked too.** Every public member of Geom
 has a line in `tools/geom-api.tsv` naming its home (an atom `A1`–`A9`, an operation `O1`–`O12`, or `out` for what leaves
 Geom) and its purpose; the atoms and operations are the architecture doc's tab *Geometry kernel*. A new member earns its
-line by showing it cannot be composed from what is there. `dotnet run tools/code-check.cs --kernel --gate` fails a member
+line by showing it cannot be composed from what is there. `dotnet run --project tools/PgmStudio.CodeCheck -- gate kernel` fails a member
 without a line, a stale line, two members of one name that take the same values, a copied body, an atom naming an
 operation, and a string taken by an atom or an operation; the line's debt column names what a member may still break,
 and it only shrinks.
@@ -167,10 +167,10 @@ worse than a gap; the whole `WoolApproachShape`/`FamilyDock`/`ComposeTargets` cl
 that. Mark unbuilt things with their task id, or leave them out.
 
 ## How a document is written
-**The writing rules are code, and `dotnet run tools/code-check.cs` is how a document is checked.**
+**The writing rules are code, and the checker's `check writing` is how a document is checked.**
 `PgmStudio.Vocabulary.Writing` holds every rule and `TextSurfaces` every budget: a rule text, a glossary definition,
 each kind of screen text, a route summary and a document paragraph. The tests hold the rule texts, the glossary
-and the screens to it; the tool reports a markdown file's faults, and `--rules` prints the rules and budgets. A doc
+and the screens to it; the checker reports a markdown file's faults, and its `rules` verb prints the rules and budgets. A doc
 uses no dashes or arrows, says what a thing is and leaves out what it is not, and names no existing map or built
 board, because the studio describes code and the maps belong to `pgm-studio-mapgen`.
 
@@ -267,15 +267,28 @@ renamed or retired changes its `vocabulary.md` row in the same commit.
   which `dotnet build` therefore never touches. Run it after renaming or moving anything in `src/` that a
   script names: without it a rename leaves a script uncompilable while the solution stays green, which is how
   35 of the then-51 came to be broken at once (`B227`).
-- **`dotnet run tools/code-check.cs --geometry [--baseline tools/geometry-baseline.tsv] [--write-baseline <file>]`**
-  reports geometry written outside Geom. A fix deletes or lowers its baseline line, which the gate demands, so the list
-  cannot grow back.
-- **`dotnet run tools/code-check.cs --kernel [--gate] [--write-manifest]`** holds Geom to `tools/geom-api.tsv`.
-  `--write-manifest` adds a line with home `?` for each new member, which the gate refuses until a home is written.
-- **`dotnet run tools/code-check.cs [--gate] [--only rule,…] [path …]`** holds markdown to the writing rules in
-  `PgmStudio.Vocabulary.Writing` and reports every fault by line. It reports by default; `--gate` exits non-zero
-  on any fault, and `pgm-studio-mapgen` runs it as its prose gate. `--preserved <before> <after>` names any word
-  a restructuring pass lost.
+- **`tools/PgmStudio.CodeCheck`** is the one checker of the code's structure, in the solution and tested by
+  `tests/PgmStudio.CodeCheck.Tests` and run as `dotnet run --project tools/PgmStudio.CodeCheck -- <verb> …`. It reads the repository once
+  into one index with three verbs over it: `trace` answers a question as a table, `check <family>` reports a family's
+  hits, and `gate <family>` fails on any hit beyond the rule's debt list, `tools/debts/<rule>.tsv`. `gate` alone runs
+  `geometry`, `kernel`, `homes`, `writers` and `twins`, `debts <family>` rewrites a family's lists, which may only
+  fall, and `rules` prints every rule.
+- **`check writing [--gate] [--only rule,…] [--code] [--changed <ref>] [path …]`** holds markdown, and with `--code`
+  the comments of C#, JavaScript and Razor, to the writing rules in `PgmStudio.Vocabulary.Writing`, and reports every
+  fault by line; `gate writing` exits non-zero on any, and `pgm-studio-mapgen` runs it as its prose gate. `preserved
+  <before> <after>` names any word a restructuring pass lost.
+- **`check geometry`** reports geometry written outside Geom, and **`check kernel`** holds Geom to `tools/geom-api.tsv`;
+  `debts kernel` adds a line with home `?` for each new member, which the gate refuses until a home is written.
+- **`check homes`** holds every project under `src/` to the architecture contract's table of homes, which is
+  `Homes.Table` in the checker: a project references and uses only the homes the table allows, and a file sits in a
+  folder its project's layout names. **`check writers`** holds who sets a block and who reads the scan, the claims
+  and the blocks, and **`check twins`** finds two members anywhere in `src/` and `tools/` with one body.
+- **`gate moves --changed <ref>`** fails a change that adds a body still standing in another project, and one that
+  moves a body between projects without a line in `tools/moves.tsv` naming the member, the two projects and why. It
+  also fails a change that raises any debt list's total, or adds a list for a rule that stood before with none.
+- **A trace is a query in the checker, never a script of its own.** `trace` lists them (`references`, `calls`,
+  `names`, `literals`, `members`); where the index cannot answer, the index is extended. A trace asked twice becomes a
+  rule with a fixture that breaks it, and a count is reported with the rows behind it.
 - **`dotnet run tools/board-check.cs`** reads the task board: entries per file, their lengths against the
   board-entry budget, and any id open in two places or a `[x]` left on a board (`--gate` fails on those).
   `--has <id>` says where an id stands, `--next <prefix>` gives the next unused number, and `--dangling` lists the
@@ -332,8 +345,8 @@ test, a rule with an id); a reason that justifies a second copy or a workaround 
 every other reason is deleted, and it does not move to `docs/` either. The urge to explain a design in a
 comment is the signal: it usually means a duplication is being built and argued for.
 
-**The rules are code, and `tools/code-check.cs` checks them.** `PgmStudio.Vocabulary.Writing` holds them beside
-the writing rules, `dotnet run tools/code-check.cs --code [--changed <ref>] <path>` reports them over C#,
+**The rules are code, and the checker holds them.** `PgmStudio.Vocabulary.Writing` holds them beside
+the writing rules, the checker's `check writing --code [--changed <ref>] <path>` reports them over C#,
 JavaScript (a JSDoc block is a docstring) and Razor, and CI gates every comment a pull request touches. A `*Rules` constant's docstring is exempt: its `<summary>` and
 `<remarks>` **are** the `/api/rules` payload, and `RuleTextTests` holds them.
 

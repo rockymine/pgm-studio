@@ -27,6 +27,7 @@
     <Project Path="tests/PgmStudio.Geom.Tests/PgmStudio.Geom.Tests.csproj" />
     <Project Path="tests/PgmStudio.Import.Tests/PgmStudio.Import.Tests.csproj" />
     <Project Path="tests/PgmStudio.Build.Tests/PgmStudio.Build.Tests.csproj" />
+    <Project Path="tests/PgmStudio.CodeCheck.Tests/PgmStudio.CodeCheck.Tests.csproj" />
     <Project Path="tests/PgmStudio.Measures.Tests/PgmStudio.Measures.Tests.csproj" />
     <Project Path="tests/PgmStudio.Criteria.Tests/PgmStudio.Criteria.Tests.csproj" />
     <Project Path="tests/PgmStudio.Minecraft.Tests/PgmStudio.Minecraft.Tests.csproj" />
@@ -34,6 +35,7 @@
     <Project Path="tests/PgmStudio.Vocabulary.Tests/PgmStudio.Vocabulary.Tests.csproj" />
   </Folder>
   <Folder Name="/tools/">
+    <Project Path="tools/PgmStudio.CodeCheck/PgmStudio.CodeCheck.csproj" />
     <Project Path="tools/PgmStudio.RoundTrip/PgmStudio.RoundTrip.csproj" />
   </Folder>
 </Solution>

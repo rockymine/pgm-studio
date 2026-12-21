@@ -20,8 +20,6 @@ public sealed class CriteriaCatalogueTests
         "zonesShareAFace",
     ];
 
-    private static readonly string[] Sweeping = ["BlockCriteria.cs", "ObserverCriteria.cs", "SymmetryCriteria.cs"];
-
     [Test]
     public async Task Every_criterion_is_named_once_in_lower_camel_case()
     {
@@ -100,35 +98,6 @@ public sealed class CriteriaCatalogueTests
     }
 
     [Test]
-    public async Task Only_the_sweeping_criteria_read_every_claim_and_only_on_foot_seats_a_stated_point()
-    {
-        var src = Src();
-        var files = Directory.EnumerateFiles(Path.Combine(src, "PgmStudio.Criteria"), "*.cs", SearchOption.TopDirectoryOnly).ToList();
-        var sweeping = files.Where(file => File.ReadAllText(file).Contains(".Every")).Select(file => Path.GetFileName(file)!).Order(StringComparer.Ordinal).ToList();
-        await Assert.That(sweeping).IsEquivalentTo(Sweeping.Order(StringComparer.Ordinal).ToList());
-
-        var seating = files.Where(file => File.ReadAllText(file).Contains(".Nearest(")).Select(file => Path.GetFileName(file)!).ToList();
-        await Assert.That(seating).IsEquivalentTo(new[] { "OnFoot.cs" });
-    }
-
-    [Test]
-    public async Task Blocks_centres_regions_and_void_each_have_one_reader()
-    {
-        var src = Src();
-        var files = new[] { "PgmStudio.Criteria", "PgmStudio.Measures" }
-            .SelectMany(project => Directory.EnumerateFiles(Path.Combine(src, project), "*.cs", SearchOption.TopDirectoryOnly)).ToList();
-        string[] Using(string text) =>
-            [.. files.Where(file => File.ReadAllText(file).Contains(text)).Select(file => Path.GetFileName(file)!).Order(StringComparer.Ordinal)];
-        await Assert.That(Using("Math.Floor(")).IsEmpty();
-        await Assert.That(Using("Math.Ceiling(")).IsEmpty();
-        await Assert.That(Using("0.5")).IsEmpty();
-        await Assert.That(Using("RegionSpan.")).IsEquivalentTo(new[] { "ZoneStatements.cs" });
-        await Assert.That(Using(".Protection")).IsEmpty();
-        var floorRead = new Regex(@"GetBlock\([^,()]+, 0,");
-        await Assert.That(files.Where(file => floorRead.IsMatch(File.ReadAllText(file))).Select(file => Path.GetFileName(file)!)).IsEmpty();
-    }
-
-    [Test]
     public async Task Measures_and_criteria_keep_no_register_of_their_own()
     {
         var flags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
@@ -140,13 +109,5 @@ public sealed class CriteriaCatalogueTests
                 .Select(field => $"{type.Name}.{field.Name}"))
             .ToList();
         await Assert.That(held).IsEmpty();
-    }
-
-    private static string Src()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !Directory.Exists(Path.Combine(dir.FullName, "src", "PgmStudio.Criteria")))
-            dir = dir.Parent;
-        return Path.Combine(dir!.FullName, "src");
     }
 }
