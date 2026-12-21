@@ -13,7 +13,8 @@ namespace PgmStudio.CodeCheck.Rules;
 /// <param name="Extensions">The file kinds read.</param>
 /// <param name="Match">What a hit looks like, in code with its comments blanked.</param>
 /// <param name="Allowed">Files holding the text by design; each must still hold it.</param>
-public sealed record Pattern(CheckRule Rule, string[] Folders, string[] Extensions, Regex Match, string[] Allowed);
+/// <param name="Except">Folders under the read folders that are left out.</param>
+public sealed record Pattern(CheckRule Rule, string[] Folders, string[] Extensions, Regex Match, string[] Allowed, string[]? Except = null);
 
 /// <summary>The rules on who sets a block and who reads what, held over the code with comments left out.</summary>
 public sealed class Writers : IDebtFamily
@@ -33,6 +34,13 @@ public sealed class Writers : IDebtFamily
         new(CodeShape.SeatsPoint, [Criteria], [".cs"], new(@"\.Nearest\("), [$"{Criteria}/OnFoot.cs"]),
         new(CodeShape.ReadsBlocks, [Criteria, Measures], [".cs"], new(@"Math\.Floor\(|Math\.Ceiling\(|0\.5|\.Protection|GetBlock\([^,()]+, 0,"), []),
         new(CodeShape.ReadsBlocks, [Criteria, Measures], [".cs"], new(@"RegionSpan\."), [$"{Criteria}/ZoneStatements.cs"]),
+        new(CodeShape.ReadsSketch, ["src"], [".cs", ".razor"],
+            new(@"\bSketch(Layout|Setup|Layer|Thing|RoomStyles|PaintRuleJson|ModifierJson)\b|\bRoomGround\b"),
+            ["src/PgmStudio.Build/Sketch/SketchLayout.cs", "src/PgmStudio.Build/Sketch/SketchPaint.cs",
+             "src/PgmStudio.Build/Sketch/SketchModifiers.cs", "src/PgmStudio.Build/Sketch/RoomGround.cs"], ["src/PgmStudio.Migrations"]),
+        new(CodeShape.MakesImage, ["src"], [".cs", ".razor"], new(@"\b\w*[Ff]old\w*\.(Point|ImageCell|ImageCellRect|ImageRing|ImageTurn|Rect|Image)\("), [],
+            ["src/PgmStudio.Geom", "src/PgmStudio.Migrations"]),
+        new(CodeShape.BuildsStamp, ["src"], [".cs"], new(@"\bnew\s+Stamp\(|\bStamp\s+\w+\s*=\s*new\s*\("), [], ["src/PgmStudio.Build/Stamping"]),
         new(CodeShape.ReadsScan, ["src/PgmStudio.Api"], [".cs"],
             new(@"db\.(Segments|FloorMarks|DoorRuns)\b|LoadAsync\([^;]*ArtifactKind\.(SurfaceParquet|IslandsJson|MapConfigJson)|ScanConfig\.LoadAsync|MapBounds\.ResolveAsync"),
             ["src/PgmStudio.Api/Services/FeatureData.cs", "src/PgmStudio.Api/Services/MapBounds.cs", "src/PgmStudio.Api/Services/SketchFinish.cs",
@@ -49,12 +57,15 @@ public sealed class Writers : IDebtFamily
     public IReadOnlySet<string> Gated => Rules.Select(rule => rule.Id).ToHashSet();
 
     /// <inheritdoc/>
-    public Run Find(Repository repository)
+    public Run Find(Repository repository) => Scan(repository, Patterns);
+
+    /// <summary>Every hit of the patterns, and every allowed file that holds none of its text.</summary>
+    public static Run Scan(Repository repository, IReadOnlyList<Pattern> patterns)
     {
         var hits = new List<Hit>();
         var failures = new List<string>();
         var read = new HashSet<string>();
-        foreach (var pattern in Patterns)
+        foreach (var pattern in patterns)
         {
             var matched = new HashSet<string>();
             foreach (var file in Scope(repository, pattern))
@@ -74,6 +85,7 @@ public sealed class Writers : IDebtFamily
     /// <summary>The files a pattern reads.</summary>
     public static IEnumerable<string> Scope(Repository repository, Pattern pattern) =>
         pattern.Folders.SelectMany(folder => pattern.Extensions.SelectMany(extension => repository.FilesUnder(folder, extension)))
+                .Where(file => pattern.Except?.Any(except => file.StartsWith(except + "/", StringComparison.Ordinal)) != true)
             .Distinct().Order(StringComparer.Ordinal);
 
     /// <summary>Every match of a text in a file's code, its comments blanked, with the line and member it falls in.</summary>

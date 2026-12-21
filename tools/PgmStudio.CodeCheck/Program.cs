@@ -11,15 +11,15 @@ namespace PgmStudio.CodeCheck
     public static class Cli
     {
         /// <summary>The families a gate runs with no family named: every one that needs no change to compare against.</summary>
-        public static readonly IReadOnlyList<string> GatedByDefault = ["geometry", "kernel", "homes", "writers", "twins"];
+        public static readonly IReadOnlyList<string> GatedByDefault = ["geometry", "kernel", "homes", "writers", "twins", "words"];
 
         private const string Usage = """
             codecheck rules
             codecheck check|gate writing [--summary] [--only rule,rule] [--code] [--changed <ref>] [path ...]
-            codecheck check|gate geometry|kernel|homes|writers|twins
+            codecheck check|gate geometry|kernel|homes|writers|twins|words
             codecheck check|gate moves --changed <ref>
             codecheck gate                          every family but writing and moves
-            codecheck debts geometry|homes|writers|twins|kernel [--take-debts]
+            codecheck debts geometry|homes|writers|twins|words|kernel [--take-debts]
             codecheck trace <name> [argument] [--in <folder>]    codecheck trace lists the traces
             codecheck preserved <before> <after>
             --root <folder> reads another repository; the default is the one holding PgmStudio.slnx above the working folder or the checker.
@@ -89,6 +89,7 @@ namespace PgmStudio.CodeCheck
             "homes" => new Homes(),
             "writers" => new Writers(),
             "twins" => new Twins(),
+            "words" => new Spelling(),
             _ => null,
         };
 

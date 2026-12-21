@@ -1,0 +1,32 @@
+# words-block-id: A block is named through the Minecraft catalogue, never by its number.
+# file	member	count: the hits this rule still owes; written by codecheck debts words, and a line may only fall
+src/PgmStudio.Analysis/Suggest/MonumentSuggester.cs	MonumentSuggester.ColorFromStain	1
+src/PgmStudio.Build/Painting/MaterialRecipes.cs	MaterialRecipes.Grass	2
+src/PgmStudio.Build/Painting/MaterialRecipes.cs	MaterialRecipes.IsTopFaced	1
+src/PgmStudio.Build/Painting/TerrainPalette.cs	TerrainPalette.Grouped	19
+src/PgmStudio.Build/Render/RenderCategories.cs	RenderCategories.Of	2
+src/PgmStudio.Build/Render/SurfaceReport.cs	SurfaceReport.IsBuilt	1
+src/PgmStudio.Build/Render/TopDownRender.cs	TopDownRender.Beds	1
+src/PgmStudio.Build/Scan/FeatureExtractors.cs	FeatureExtractors.Banners	1
+src/PgmStudio.Build/Scan/FeatureExtractors.cs	FeatureExtractors.LiftRuns	1
+src/PgmStudio.Build/Scan/FeatureExtractors.cs	FeatureExtractors.SegmentExclude	1
+src/PgmStudio.Client/Components/Terrain/MaterialEditor.razor.cs	MaterialEditor.Beyond	1
+src/PgmStudio.Client/Components/Terrain/MaterialEditor.razor.cs	MaterialEditor.Edge	1
+src/PgmStudio.Client/Components/Terrain/MaterialEditor.razor.cs	MaterialEditor.Even	1
+src/PgmStudio.Client/Components/Terrain/MaterialEditor.razor.cs	MaterialEditor.List	1
+src/PgmStudio.Client/Components/Terrain/MaterialEditor.razor.cs	MaterialEditor.Neutral	1
+src/PgmStudio.Client/Components/Terrain/MaterialEditor.razor.cs	MaterialEditor.Odd	1
+src/PgmStudio.Client/Components/Terrain/MaterialEditor.razor.cs	MaterialEditor.Panel	1
+src/PgmStudio.Client/Components/Terrain/MaterialEditor.razor.cs	MaterialEditor.ToggleBeyond	1
+src/PgmStudio.Client/Components/Terrain/MaterialSchema.cs	MaterialSchema.Seed	1
+src/PgmStudio.Client/Components/Terrain/SlotSelect.razor.cs	SlotSelect.Lays	1
+src/PgmStudio.Client/Components/Terrain/ThemeVocabulary.cs	ThemeFields.Field	4
+src/PgmStudio.Client/Components/Terrain/ThemeVocabulary.cs	ThemeFields.NewEntry	1
+src/PgmStudio.Client/Components/Terrain/ThemeVocabulary.cs	ThemeFields.Starters	19
+src/PgmStudio.Client/Features/Library/PropRecipeEditor.razor.cs	PropRecipeEditor.Load	1
+src/PgmStudio.Client/Features/Library/PropRecipeEditor.razor.cs	PropRecipeEditor.StartNew	1
+src/PgmStudio.Client/Features/Library/PropRecipeEditor.razor.cs	PropRecipeEditor.rock	1
+src/PgmStudio.Client/Features/Library/StyleEditor.razor.cs	StyleEditor.OnParametersSetAsync	2
+src/PgmStudio.Client/Features/Library/StyleEditor.razor.cs	StyleEditor.draft	1
+src/PgmStudio.Export/StageWool.cs	StageWool.Paint	1
+src/PgmStudio.Export/WorldViews.cs	WorldViews.Clear	1

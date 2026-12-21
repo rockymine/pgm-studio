@@ -8,6 +8,9 @@ public static class CodeShape
     public static readonly CheckRule HomeFolder = new("homes-folder",
         "A file sits in a folder its project's layout names.");
 
+    public static readonly CheckRule HomeNamespace = new("homes-namespace",
+        "A file declares its own project's namespace.");
+
     public static readonly CheckRule SetsBlock = new("writers-set-block",
         "A block is set only by the code that writes the world.");
     public static readonly CheckRule HouseScratch = new("writers-house-scratch",
@@ -20,6 +23,18 @@ public static class CodeShape
         "Only on foot seats a stated point on the nearest ground.");
     public static readonly CheckRule ReadsBlocks = new("writers-read-blocks",
         "Measures and criteria read blocks, centres, regions and the void through one reader each.");
+    public static readonly CheckRule ReadsSketch = new("writers-read-sketch",
+        "Only the reader names the sketch document's types.");
+    public static readonly CheckRule MakesImage = new("writers-team-image",
+        "Only the reader asks the fold for a team image.");
+    public static readonly CheckRule BuildsStamp = new("writers-build-stamp",
+        "A stamp is built only by a recipe in Build's stamping.");
+    public static readonly CheckRule AnswerShape = new("words-answer",
+        "A refusal, complaint or report is the one finding record of Vocabulary.");
+    public static readonly CheckRule BlockNumber = new("words-block-id",
+        "A block is named through the Minecraft catalogue, never by its number.");
+    public static readonly CheckRule WordsTwice = new("words-twice",
+        "A set of three or more words is spelled out in one place.");
     public static readonly CheckRule ReadsScan = new("writers-read-scan",
         "A route reads the scan only through the feature data accessor.");
 
@@ -35,5 +50,5 @@ public static class CodeShape
 
     /// <summary>Every rule in the order a report lists them.</summary>
     public static readonly IReadOnlyList<CheckRule> Rules =
-        [HomeReference, HomeFolder, SetsBlock, HouseScratch, FloorsPoint, SweepsClaims, SeatsPoint, ReadsBlocks, ReadsScan, Twin, Copy, Move, DebtGrows];
+        [HomeReference, HomeFolder, HomeNamespace, SetsBlock, HouseScratch, FloorsPoint, SweepsClaims, SeatsPoint, ReadsBlocks, ReadsSketch, MakesImage, BuildsStamp, AnswerShape, BlockNumber, WordsTwice, ReadsScan, Twin, Copy, Move, DebtGrows];
 }

@@ -48,10 +48,10 @@ public sealed partial class Homes : IDebtFamily
     public string Name => "homes";
 
     /// <inheritdoc/>
-    public IReadOnlyList<CheckRule> Rules { get; } = [CodeShape.HomeReference, CodeShape.HomeFolder];
+    public IReadOnlyList<CheckRule> Rules { get; } = [CodeShape.HomeReference, CodeShape.HomeFolder, CodeShape.HomeNamespace];
 
     /// <inheritdoc/>
-    public IReadOnlySet<string> Gated { get; } = new HashSet<string> { CodeShape.HomeReference.Id, CodeShape.HomeFolder.Id };
+    public IReadOnlySet<string> Gated { get; } = new HashSet<string> { CodeShape.HomeReference.Id, CodeShape.HomeFolder.Id, CodeShape.HomeNamespace.Id };
 
     /// <inheritdoc/>
     public Run Find(Repository repository)
@@ -86,7 +86,14 @@ public sealed partial class Homes : IDebtFamily
                     var target = owner[Prefix.Length..];
                     if (!Allowed(target)) hits.Add(new Hit(CodeShape.HomeReference, file, line, owner, $"uses {used}"));
                 }
-                if (home.Folders is null || !file.EndsWith(".cs", StringComparison.Ordinal)) continue;
+                if (!file.EndsWith(".cs", StringComparison.Ordinal)) continue;
+                foreach (var space in repository.Syntax(file).DescendantNodes().OfType<BaseNamespaceDeclarationSyntax>())
+                {
+                    var declared = space.Name.ToString();
+                    if (declared != project.Name && !declared.StartsWith(project.Name + ".", StringComparison.Ordinal))
+                        hits.Add(new Hit(CodeShape.HomeNamespace, file, Code.LineOf(space), declared, $"declares {declared} inside {project.Name}"));
+                }
+                if (home.Folders is null) continue;
                 var inProject = file[(project.Folder.Length + 1)..];
                 var folder = inProject.Contains('/') ? inProject[..inProject.IndexOf('/')] : null;
                 if (folder is null || !home.Folders.Contains(folder))
@@ -118,12 +125,12 @@ public sealed partial class Homes : IDebtFamily
                      .Where(name => name.Identifier.Text == "PgmStudio"))
         {
             if (start.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().Any(space => space.Name.Span.Contains(start.Span))) continue;
-            SyntaxNode chain = start;
+            SyntaxNode chain = start.Parent is AliasQualifiedNameSyntax alias && alias.Name == start ? alias : start;
             while (chain.Parent is QualifiedNameSyntax qualified && qualified.Left == chain
                    || chain.Parent is MemberAccessExpressionSyntax access && access.Expression == chain)
                 chain = chain.Parent!;
-            if (chain == start) continue;
-            yield return (Code.LineOf(start), chain.ToString().Replace(" ", ""));
+            if (chain == start || chain is AliasQualifiedNameSyntax) continue;
+            yield return (Code.LineOf(start), chain.ToString().Replace(" ", "").Replace("global::", ""));
         }
     }
 

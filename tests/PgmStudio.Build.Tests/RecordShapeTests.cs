@@ -73,4 +73,17 @@ public class RecordShapeTests
         }
         finally { Directory.Delete(dir, recursive: true); }
     }
+
+    private static List<string> Declared(Type type) => [.. type.GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly)
+        .Where(property => property.GetMethod?.IsDefined(typeof(System.Runtime.CompilerServices.CompilerGeneratedAttribute)) == true)
+        .Select(property => property.Name).Order(StringComparer.Ordinal)];
+
+    [Test]
+    public async Task A_recipe_is_its_parts_and_a_part_its_blocks_or_a_recipe_set_in()
+    {
+        await Assert.That(Declared(typeof(PgmStudio.Build.Stamping.Stamp))).IsEquivalentTo(new[] { "Parts" });
+        await Assert.That(Declared(typeof(PgmStudio.Build.Stamping.StampPiece))).IsEquivalentTo(new[] { "Name" });
+        await Assert.That(Declared(typeof(PgmStudio.Build.Stamping.StampPart))).IsEquivalentTo(new[] { "Blocks", "Tiles" });
+        await Assert.That(Declared(typeof(PgmStudio.Build.Stamping.StampInStamp))).IsEquivalentTo(new[] { "Inner", "Thing", "Turn", "X", "Y", "Z" });
+    }
 }
