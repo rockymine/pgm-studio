@@ -1,6 +1,6 @@
 # The gates a contributor runs locally, on every pull request and every push to main.
 #
-# `checks` is everything that needs no database: the build, the seven test projects that stand alone, the JS
+# `checks` is everything that needs no database: the build, the test projects that stand alone, the JS
 # suite, the census, the file-based tool scripts and the comment rules over the comments a change touches.
 # `database-and-browser` installs MariaDB on the runner the way docs/cloud-setup.md does (the e2e script resets its schema through `sudo -n mariadb`, which a service
 # container cannot answer), then runs the three database test projects serially and the full browser sweep,
@@ -46,7 +46,7 @@ jobs:
       - name: Test projects with no database
         run: |
           failed=0
-          for project in Vocabulary Geom Domain Pgm Analysis Minecraft Measures Build Criteria Export; do
+          for project in Vocabulary Geom Domain Pgm Analysis Minecraft Measures Build Criteria Export CodeCheck; do
             echo "::group::PgmStudio.$project.Tests"
             dotnet run --no-build --project "tests/PgmStudio.$project.Tests" || failed=1
             echo "::endgroup::"
@@ -65,13 +65,13 @@ jobs:
       - name: Changed comments keep the comment rules
         env:
           BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
-        run: dotnet run tools/code-check.cs --gate --code --changed "$BASE" src
+        run: dotnet run --no-build --project tools/PgmStudio.CodeCheck -- gate writing --code --changed "$BASE" src
 
       - name: Geometry is asked of Geom
-        run: dotnet run tools/code-check.cs --geometry --gate --baseline tools/geometry-baseline.tsv
+        run: dotnet run --no-build --project tools/PgmStudio.CodeCheck -- gate geometry
 
       - name: Geom keeps to its kernel
-        run: dotnet run tools/code-check.cs --kernel --gate
+        run: dotnet run --no-build --project tools/PgmStudio.CodeCheck -- gate kernel
 
   database-and-browser:
     runs-on: ubuntu-24.04

@@ -8,8 +8,8 @@ out of the client's source and holds it to the rules below, the way `RuleTextTes
 texts to `docs/refusals.md`; a form a new screen needs is added here and there before the screen uses it.
 
 **Each channel's budget and forbidden marks are code.** `TextSurfaces` in `PgmStudio.Vocabulary` states them, the
-same structure the rule texts, the glossary and the documents read theirs from, and `dotnet run
-tools/code-check.cs --rules` prints them, so no limit is restated here.
+same structure the rule texts, the glossary and the documents read theirs from, and the checker's `rules` verb
+prints them, so no limit is restated here.
 
 The documents under `docs/` are written in a different voice on purpose. They argue for a design and are read
 start to finish, so they can afford long sentences, defined terms and the codebase's own vocabulary. The

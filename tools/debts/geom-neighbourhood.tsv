@@ -1,0 +1,32 @@
+# geom-neighbourhood: The cells round a cell are asked of Geom, never walked with offset loops.
+# file	member	count: the hits this rule still owes; written by codecheck debts geometry, and a line may only fall
+src/PgmStudio.Analysis/Playability/GoalEdits.cs	GoalEdits.Ring	2
+src/PgmStudio.Analysis/Playability/GroundCoverage.cs	GroundCoverage.Read	4
+src/PgmStudio.Analysis/Playability/Traversability.cs	Traversability.BarredNear	2
+src/PgmStudio.Analysis/Playability/WorldWalk.cs	WorldWalk.Attach	2
+src/PgmStudio.Build/Dressing/FluidBed.cs	FluidBed.BasinShoreCells	4
+src/PgmStudio.Build/Dressing/RouteCrossing.cs	RouteCrossing.Runs	2
+src/PgmStudio.Build/Dressing/TreeTemplate.cs	TreeTemplate.Build	2
+src/PgmStudio.Build/Houses/BuildingPlan.cs	BuildingPlan.Borders	2
+src/PgmStudio.Build/Houses/BuildingPlan.cs	BuildingPlan.Near	2
+src/PgmStudio.Build/Houses/BuildingPlan.cs	BuildingPlan.OnPerimeter	2
+src/PgmStudio.Build/Render/GroundArtefacts.cs	GroundArtefacts.Square	2
+src/PgmStudio.Build/Render/HeightProfileRender.cs	HeightProfileRender.Smooth	2
+src/PgmStudio.Build/Render/StructureFinder.cs	StructureFinder.FloodOne	2
+src/PgmStudio.Build/Render/StructureFinder.cs	StructureFinder.Ring	2
+src/PgmStudio.Build/Render/TopDownRender.cs	TopDownRender.DrawTreePoints	2
+src/PgmStudio.Build/Render/Transect.cs	Transect.Beside	2
+src/PgmStudio.Build/Sketch/Enclosure.cs	Enclosure.Distance	2
+src/PgmStudio.Build/Sketch/Enclosure.cs	Enclosure.Grown	2
+src/PgmStudio.Build/Sketch/GroundFixes.cs	GroundFixes.Movable	2
+src/PgmStudio.Build/Sketch/ShapeMesh.cs	ShapeMesh.Courses	2
+src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.LoftSides	2
+src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.Travel	2
+src/PgmStudio.Build/Sketch/SketchTerraform.cs	SketchTerraform.FadeIn	2
+src/PgmStudio.Build/Sketch/SketchTerraform.cs	SketchTerraform.HoldWater	2
+src/PgmStudio.Build/Stamping/ObserverStandStamper.cs	ObserverStandStamper.Pad	2
+src/PgmStudio.Export/DressingScope.cs	DressingScope.KeptClearAt	4
+src/PgmStudio.Export/TerrainThemeScope.cs	TerrainThemeScope.Interior	2
+src/PgmStudio.Export/WorldChecks.cs	WorldChecks.EnclosuresAreLinedAndCovered	2
+src/PgmStudio.Minecraft/Movement/Walk.cs	Walk.Offsets	2
+src/PgmStudio.Pgm/Derive/CellFlow.cs	CellFlow.Read	2
