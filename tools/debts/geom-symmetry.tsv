@@ -6,10 +6,8 @@ src/PgmStudio.Analysis/Region/RegionGeometry2d.cs	ReflectFilter.Filter	1
 src/PgmStudio.Build/Composition/Boards/Refinement.cs	Refinement.Apply	1
 src/PgmStudio.Build/Composition/Boards/Refinement.cs	Refinement.AtEveryImage	2
 src/PgmStudio.Build/Composition/Boards/Refinement.cs	Refinement.Edit	1
-src/PgmStudio.Build/Dressing/Decorator.cs	Decorator.Decorate	2
+src/PgmStudio.Build/Dressing/Decorator.cs	Decorator.Decorate	1
 src/PgmStudio.Build/Dressing/Decorator.cs	Decorator.Fan	1
-src/PgmStudio.Build/Dressing/Decorator.cs	Decorator.Images	1
-src/PgmStudio.Build/Dressing/Decorator.cs	Decorator.PlaceChest	1
 src/PgmStudio.Build/Dressing/Decorator.cs	Decorator.PlaceFlora	1
 src/PgmStudio.Build/Dressing/Decorator.cs	Decorator.PlaceFluid	2
 src/PgmStudio.Build/Dressing/Decorator.cs	Decorator.PlaceHouse	4

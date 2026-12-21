@@ -21,8 +21,8 @@ public static class WoolChests
     {
         var data = BlockGeometry.Fronting(facing);
         return new([
-            new StampInStamp(StampParts.Lower, ChestBuilder.Recipe(data, loadouts.Of(LowerLoadout)), 0, 0, 0),
-            new StampInStamp(StampParts.Upper, ChestBuilder.Recipe(data, loadouts.Of(UpperLoadout)), 0, 1, 0),
+            new StampInStamp(StampParts.Lower, ChestBuilder.Recipe(data, loadouts.Of(LowerLoadout)), default, 0),
+            new StampInStamp(StampParts.Upper, ChestBuilder.Recipe(data, loadouts.Of(UpperLoadout)), default, 1),
         ]);
     }
 }

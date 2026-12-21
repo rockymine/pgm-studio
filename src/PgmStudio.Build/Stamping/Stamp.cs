@@ -24,17 +24,28 @@ public sealed record StampPart(string Name, IReadOnlyList<LaidBlock> Blocks, IRe
     /// <summary>A part laying <paramref name="block"/> in every one of <paramref name="cells"/>.</summary>
     public static StampPart Of(string name, IEnumerable<(int X, int Y, int Z)> cells, int block, int data = 0) =>
         new(name, [.. cells.Select(cell => new LaidBlock(cell.X, cell.Y, cell.Z, block, data))]);
+
+    /// <summary>The part as <paramref name="frame"/> sets it down, each block raised by <paramref name="floor"/> of its column.</summary>
+    public StampPart At(Frame frame, Func<Column, int> floor) => this with
+    {
+        Blocks = [.. Blocks.Select(block => block.At(frame, floor))],
+        Tiles = Tiles?.Select(tile =>
+        {
+            var moved = (NbtCompound)tile.Clone();
+            var (x, y, z) = (moved.Get<NbtInt>("x")!, moved.Get<NbtInt>("y")!, moved.Get<NbtInt>("z")!);
+            (x.Value, y.Value, z.Value, _, _) = new LaidBlock(x.Value, y.Value, z.Value, Minecraft.Palette.Blocks.Air, 0).At(frame, floor);
+            return moved;
+        }).ToList(),
+    };
 }
 
-/// <summary>A recipe set into another: its stamp, where its origin lands in the outer frame, its turn, and its own thing.</summary>
+/// <summary>A recipe set into another: its stamp, its frame in the outer one, how high its origin lands, and its own thing.</summary>
 /// <param name="Name">The piece's name, prefixing its parts' names under the outer thing.</param>
 /// <param name="Inner">The recipe's stamp.</param>
-/// <param name="X">Where its origin lands, x.</param>
-/// <param name="Y">Where its origin lands, y.</param>
-/// <param name="Z">Where its origin lands, z.</param>
-/// <param name="Turn">How it is turned about its origin.</param>
+/// <param name="Frame">Its frame, in the outer recipe's.</param>
+/// <param name="Y">The course its origin lands on.</param>
 /// <param name="Thing">The thing its parts are claimed for, null for the outer one.</param>
-public sealed record StampInStamp(string Name, Stamp Inner, int X, int Y, int Z, Turn Turn = Turn.None, StampId? Thing = null)
+public sealed record StampInStamp(string Name, Stamp Inner, Frame Frame, int Y, StampId? Thing = null)
     : StampPiece(Name);
 
 /// <summary>What a recipe builds: a thing's pieces in its own frame, x east, z south, origin on its footprint centre.</summary>
@@ -47,7 +58,8 @@ public sealed record Stamp(IReadOnlyList<StampPiece> Parts)
         {
             StampPart part => [(thing, part)],
             StampInStamp nested => nested.Inner.Walk(nested.Thing ?? thing).Select(inner =>
-                (inner.Thing, Moved(inner.Part, nested, nested.Thing is null ? $"{nested.Name}/{inner.Part.Name}" : inner.Part.Name))),
+                (inner.Thing, inner.Part.At(nested.Frame, _ => nested.Y) with
+                    { Name = nested.Thing is null ? $"{nested.Name}/{inner.Part.Name}" : inner.Part.Name })),
             _ => throw new ArgumentOutOfRangeException(nameof(piece), piece, null),
         });
 
@@ -72,43 +84,11 @@ public sealed record Stamp(IReadOnlyList<StampPiece> Parts)
             foreach (var y in courses.Courses())
             {
                 var (id, data) = scratch.GetBlock(x, y, z);
-                blocks.Add(new LaidBlock(x - origin.X, y - origin.Y, z - origin.Z, id, data));
+                blocks.Add(new LaidBlock(x, y, z, id, data));
             }
-        var tiles = scratch.Chunks.Values.SelectMany(chunk => chunk.TileEntities).Select(tile =>
-        {
-            var moved = (NbtCompound)tile.Clone();
-            moved.Get<NbtInt>("x")!.Value -= origin.X;
-            moved.Get<NbtInt>("y")!.Value -= origin.Y;
-            moved.Get<NbtInt>("z")!.Value -= origin.Z;
-            return moved;
-        }).ToList();
-        return (new Stamp([new StampPart(part, blocks, tiles.Count > 0 ? tiles : null)]), answer);
-    }
-
-    private static StampPart Moved(StampPart part, StampInStamp nested, string name)
-    {
-        (int X, int Y, int Z, int Data) At(int x, int y, int z, int id, int data)
-        {
-            var (dx, dz) = nested.Turn.Direction(x, z);
-            var turned = nested.Turn == Turn.None ? data
-                : BlockGeometry.Turned(id, data, (ax, az) => nested.Turn.Direction(ax, az));
-            return (nested.X + dx, nested.Y + y, nested.Z + dz, turned);
-        }
-        var blocks = part.Blocks.Select(block =>
-        {
-            var (x, y, z, data) = At(block.X, block.Y, block.Z, block.Id, block.Data);
-            return new LaidBlock(x, y, z, block.Id, data);
-        }).ToList();
-        var tiles = part.Tiles?.Select(tile =>
-        {
-            var (x, y, z, _) = At(tile.Get<NbtInt>("x")!.Value, tile.Get<NbtInt>("y")!.Value, tile.Get<NbtInt>("z")!.Value, Blocks.Air, 0);
-            var moved = (NbtCompound)tile.Clone();
-            moved.Get<NbtInt>("x")!.Value = x;
-            moved.Get<NbtInt>("y")!.Value = y;
-            moved.Get<NbtInt>("z")!.Value = z;
-            return moved;
-        }).ToList();
-        return new StampPart(name, blocks, tiles);
+        var tiles = scratch.Chunks.Values.SelectMany(chunk => chunk.TileEntities).ToList();
+        var laid = new StampPart(part, blocks, tiles.Count > 0 ? tiles : null);
+        return (new Stamp([laid.At(new Frame((origin.X, origin.Z)).Inverse(), _ => -origin.Y)]), answer);
     }
 }
 
@@ -165,13 +145,11 @@ public sealed class HeightJson : JsonConverter<Height>
     }
 }
 
-/// <summary>Where a thing goes: what it is, how it is claimed, its anchor column, its height and its turn.</summary>
+/// <summary>Where a thing goes: what it is, its frame on the map and its height.</summary>
 /// <param name="Thing">The thing it builds, or null for one nothing claims.</param>
-/// <param name="X">The column its frame's origin lands on, x.</param>
-/// <param name="Z">The same column's z.</param>
+/// <param name="Frame">The recipe's frame on the map.</param>
 /// <param name="Height">How high it stands.</param>
-/// <param name="Turn">How its frame is turned about the origin.</param>
-public sealed record Placement(StampId? Thing, int X, int Z, Height Height, Turn Turn = Turn.None);
+public sealed record Placement(StampId? Thing, Frame Frame, Height Height);
 
 /// <summary>Lays a stamp into a world at its placement and claims it in the build record.</summary>
 public static class Placer
@@ -186,45 +164,27 @@ public static class Placer
         var parts = stamp.Walk(placement.Thing).ToList();
         var floor = FloorOf(parts, placement, column => record is null ? null
             : HeightDifference.GroundAt(record, column.X, column.Z, below?.GetValueOrDefault(column, int.MaxValue) ?? int.MaxValue));
-        var laid = parts.Select(piece => piece.Part.Blocks.Select(block => Laid(block, placement, floor)).ToList()).ToList();
-        if (laid.Any(blocks => blocks.Any(block => block.Y < 0 || block.Y >= VoxelWorld.MaxHeight))) return;
+        var laid = parts.Select(piece => piece.Part.At(placement.Frame, floor)).ToList();
+        if (laid.Any(part => part.Blocks.Any(block => block.Y is < 0 or >= VoxelWorld.MaxHeight))) return;
 
-        for (var index = 0; index < parts.Count; index++)
+        foreach (var ((thing, _), part) in parts.Zip(laid))
         {
-            var (thing, part) = parts[index];
             var courses = new Dictionary<(int X, int Z), CourseSet>();
-            foreach (var block in laid[index])
+            foreach (var block in part.Blocks)
             {
                 world.SetBlock(block.X, block.Y, block.Z, block.Id, block.Data);
                 courses[(block.X, block.Z)] = courses.TryGetValue((block.X, block.Z), out var held)
                     ? held.With(block.Y) : default(CourseSet).With(block.Y);
             }
             foreach (var tile in part.Tiles ?? [])
-            {
-                var at = Laid(new LaidBlock(tile.Get<NbtInt>("x")!.Value, tile.Get<NbtInt>("y")!.Value,
-                    tile.Get<NbtInt>("z")!.Value, Blocks.Air, 0), placement, floor);
-                var placed = (NbtCompound)tile.Clone();
-                placed.Get<NbtInt>("x")!.Value = at.X;
-                placed.Get<NbtInt>("y")!.Value = at.Y;
-                placed.Get<NbtInt>("z")!.Value = at.Z;
-                world.AddTileEntity(at.X, at.Z, placed);
-            }
+                world.AddTileEntity(tile.Get<NbtInt>("x")!.Value, tile.Get<NbtInt>("z")!.Value, tile);
             if (record is not null && thing is { } owner && world.Holding(courses) is { Count: > 0 } owned)
                 record.Claim(owned.Keys, owned, owner, part.Name);
         }
     }
 
-    private static LaidBlock Laid(LaidBlock block, Placement placement, Func<(int X, int Z), int> floor)
-    {
-        var (dx, dz) = placement.Turn.Direction(block.X, block.Z);
-        var (x, z) = (placement.X + dx, placement.Z + dz);
-        var data = placement.Turn == Turn.None ? block.Data
-            : BlockGeometry.Turned(block.Id, block.Data, (ax, az) => placement.Turn.Direction(ax, az));
-        return new LaidBlock(x, floor((x, z)) + block.Y, z, block.Id, data);
-    }
-
-    private static Func<(int X, int Z), int> FloorOf(IReadOnlyList<(StampId? Thing, StampPart Part)> parts, Placement placement,
-        Func<(int X, int Z), int?> ground)
+    private static Func<Column, int> FloorOf(IReadOnlyList<(StampId? Thing, StampPart Part)> parts, Placement placement,
+        Func<Column, int?> ground)
     {
         switch (placement.Height)
         {
@@ -237,8 +197,7 @@ public static class Placer
                 var highest = int.MinValue;
                 foreach (var (x, z) in parts.SelectMany(piece => piece.Part.Blocks).Select(block => (block.X, block.Z)).Distinct())
                 {
-                    var (dx, dz) = placement.Turn.Direction(x, z);
-                    if (ground((placement.X + dx, placement.Z + dz)) is { } top) highest = Math.Max(highest, top);
+                    if (ground(placement.Frame.ToMap((x, z))) is { } top) highest = Math.Max(highest, top);
                 }
                 var level = (highest == int.MinValue ? NoGround : highest) + area.Difference - lowest;
                 return _ => level;

@@ -88,18 +88,18 @@ public static class WoolStructureStamper
                                           ChestLoadouts loadouts)
     {
         var frame = room.Frame;
-        var (ax, az) = PadStamp.Anchor(frame.Pad);
+        var pad = new Frame(PadStamp.Anchor(frame.Pad));
         var pieces = new List<StampPiece>(PadStamp.Pad(frame.Pad.Size, Blocks.Wool, WoolColors.DamageOf(room.WoolSlug)).Parts);
         foreach (var chest in room.Chests ?? RoomFrames.Interior(frame, null, null, out _).Chests)
-            pieces.Add(new StampInStamp(StampParts.Chest, WoolChests.Stack(chest.Facing, loadouts), chest.X - ax, 1, chest.Z - az));
+            pieces.Add(new StampInStamp(StampParts.Chest, WoolChests.Stack(chest.Facing, loadouts), new Frame(pad.ToLocal((chest.X, chest.Z))), 1));
         Placer.Place(world, record, new Stamp(pieces),
-            new Placement(thing, ax, az, new Height.Absolute(room.FloorY)));
+            new Placement(thing, pad, new Height.Absolute(room.FloorY)));
 
         if (room.Entrance is { } line)
         {
-            var (x, z) = ColumnRect.Around([(line.X1, line.Z1), (line.X2, line.Z2)]).Centre;
-            Placer.Place(world, record, StructureStamper.RedstoneLine(line.X1 - x, line.Z1 - z, line.X2 - x, line.Z2 - z),
-                new Placement(thing, x, z, new Height.Local(0)), room.Under);
+            var middle = new Frame(ColumnRect.Around([(line.X1, line.Z1), (line.X2, line.Z2)]).Centre);
+            Placer.Place(world, record, StructureStamper.RedstoneLine(middle.ToLocal((line.X1, line.Z1)), middle.ToLocal((line.X2, line.Z2))),
+                new Placement(thing, middle, new Height.Local(0)), room.Under);
         }
 
         return new PlacedPad(frame.Pad.CenterX, room.FloorY + 1, frame.Pad.CenterZ);

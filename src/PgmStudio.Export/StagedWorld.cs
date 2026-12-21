@@ -72,7 +72,7 @@ public static class StagedWorld
             [
                 StampPart.Of("holders", Enumerable.Range(0, signs.Count).Select(i => (i - middle, 0, 0)), Blocks.Bedrock),
                 SignBuilder.WallSigns("signs", signs.Select((lines, i) => (i - middle, 0, 1, Side.South, lines))),
-            ]), new Placement(null, labelX + middle, labelZ, new Height.Absolute(1)));
+            ]), new Placement(null, new Frame((labelX + middle, labelZ)), new Height.Absolute(1)));
             nextX = bounds.MaxX + offset + 1 + Gap;
         }
 

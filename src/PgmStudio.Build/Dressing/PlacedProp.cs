@@ -127,6 +127,13 @@ public interface IPointPlacement
     int? Course { get; }
 }
 
+/// <summary>What a point placement says as a frame.</summary>
+public static class PointPlacements
+{
+    /// <summary>The frame of the thing as its author placed it: its anchor column and its turn.</summary>
+    public static Frame ToFrame(this IPointPlacement point) => new((point.X, point.Z), Turns.Quarters(point.Turn / 90));
+}
+
 /// <summary>
 /// A stroke of surface along a drawn line: the centerline, how far either side of it is covered, and what
 /// with. A stroke replaces the surface it crosses rather than adding to it — it is a finish, not terrain —
