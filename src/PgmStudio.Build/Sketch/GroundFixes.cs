@@ -55,10 +55,10 @@ public static class GroundFixes
         var through = Math.Clamp(state?.Fixes ?? Chain.Length, 0, Chain.Length);
         if (through == 0) return ran;
         var movableBy = new Dictionary<GroundHold, HashSet<(int X, int Z)>>();
-        var (cx, cz, axes) = SketchRasterizer.FrameOf(state);
+        var fold = state.Fold();
         IEnumerable<(int X, int Z)> Images((int X, int Z) cell) =>
-            axes.Select(axis => Symmetry.ApplyCell(cell.X, cell.Z, axis, cx, cz)).Prepend(cell).Distinct();
-        bool StandsFor((int X, int Z) cell) => Images(cell).All(image => (cell.Z, cell.X).CompareTo((image.Z, image.X)) <= 0);
+            fold.Copies.Select(image => ((int X, int Z))image.ToMap(cell)).Prepend(cell).Distinct();
+        bool StandsFor((int X, int Z) cell) => fold.Canonical(cell.X, cell.Z) == cell;
         var passes = new Dictionary<Fix, int>();
         for (var at = 0; at < through; at++)
         {

@@ -48,15 +48,10 @@ public static class Underside
 
     private const int NoiseOctaves = 2;
 
-    /// <summary>The lowest block course each column of <paramref name="tops"/> may stand on, never above the
-    /// course under its top and never below course 1. <paramref name="tops"/> is each column's top (exclusive)
-    /// and its keys are the footprint. <paramref name="sheerSide"/> are the cells outside that footprint that
-    /// are the sheer side's air. The noise is read at each cell's canonical member under
-    /// <paramref name="mirrorMode"/> about (<paramref name="centreX"/>, <paramref name="centreZ"/>), so a layer
-    /// that is mirrored hangs the same on every image.</summary>
+    /// <summary>The lowest block course each column under <paramref name="tops"/> may stand on, never below 1.</summary>
     public static Dictionary<(int X, int Z), int> Floors(
         IReadOnlyDictionary<(int X, int Z), int> tops, IReadOnlySet<(int X, int Z)> sheerSide,
-        UndersideSpec spec, string? mirrorMode, double centreX, double centreZ)
+        UndersideSpec spec, Fold fold)
     {
         var floors = new Dictionary<(int X, int Z), int>(tops.Count);
         if (tops.Count == 0) return floors;
@@ -87,7 +82,7 @@ public static class Underside
             var thickness = Math.Min(plain, SheerEdge + SheerTaper * (fromSheer[index] - 1));
             if (spec.Rough > 0)
             {
-                var (noiseX, noiseZ) = new Fold(mirrorMode, centreX, centreZ).Canonical(cell.X + 0.5, cell.Z + 0.5);
+                var (noiseX, noiseZ) = fold.Canonical(cell.X + 0.5, cell.Z + 0.5);
                 thickness += spec.Rough * ValueNoise.Fractal(noiseX, noiseZ, NoiseCell, NoiseOctaves, spec.Seed);
             }
             var hang = Math.Max(1, (int)Math.Round(thickness, MidpointRounding.AwayFromZero));

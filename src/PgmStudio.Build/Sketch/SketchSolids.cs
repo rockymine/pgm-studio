@@ -75,30 +75,27 @@ public static class SketchSolids
             ? body.Highest
             : Runs(shape).Select(run => (double)run.Top).DefaultIfEmpty(0).Max();
 
-    /// <summary>The shape's image under <paramref name="axis"/> about (<paramref name="cx"/>, <paramref name="cz"/>).
-    /// Every form is symmetric across its own width axis, so an image is the same form at the mirrored
-    /// centre with its depth axis carried to where the symmetry takes the original's: the turn is read off that
-    /// direction and the tilt, which rises towards it, is unchanged.</summary>
-    public static SketchShape Mirror(SketchShape shape, string axis, double cx, double cz)
+    /// <summary>The shape's image: the same form at the image of its centre, its depth axis turned with the fold.</summary>
+    public static SketchShape Mirror(SketchShape shape, Frame image)
     {
-        var image = Copy(shape);
+        var copy = Copy(shape);
         var radians = (shape.Turn ?? 0) * Math.PI / 180;
-        var (depthX, depthZ) = Symmetry.Apply(-Math.Sin(radians), Math.Cos(radians), axis, 0, 0);
+        var (depthX, depthZ) = image.Turn.Linear(-Math.Sin(radians), Math.Cos(radians));
         var turn = Math.Round(Math.Atan2(-depthX, depthZ) * 180 / Math.PI, 9);
-        image.Turn = turn < 0 ? turn + 360 : turn;
+        copy.Turn = turn < 0 ? turn + 360 : turn;
 
         if (shape.Type == ShapeKinds.Box)
         {
             var (centreX, centreZ, width, depth) = Footprint(shape);
-            var (imageX, imageZ) = Symmetry.Apply(centreX, centreZ, axis, cx, cz);
-            image.MinX = imageX - width / 2; image.MaxX = imageX + width / 2;
-            image.MinZ = imageZ - depth / 2; image.MaxZ = imageZ + depth / 2;
+            var (imageX, imageZ) = image.ToMap(centreX, centreZ);
+            copy.MinX = imageX - width / 2; copy.MaxX = imageX + width / 2;
+            copy.MinZ = imageZ - depth / 2; copy.MaxZ = imageZ + depth / 2;
         }
         else
         {
-            (image.CenterX, image.CenterZ) = Symmetry.Apply(shape.CenterX ?? 0, shape.CenterZ ?? 0, axis, cx, cz);
+            (copy.CenterX, copy.CenterZ) = image.ToMap(shape.CenterX ?? 0, shape.CenterZ ?? 0);
         }
-        return image;
+        return copy;
     }
 
     // A rectangle's middle and its two extents, whichever way round its corners are stated.

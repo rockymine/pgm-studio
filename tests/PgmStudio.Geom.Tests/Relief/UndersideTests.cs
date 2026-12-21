@@ -22,7 +22,7 @@ public sealed class UndersideTests
     [Test]
     public async Task A_rim_column_hangs_the_edge_depth_and_each_block_inward_adds_the_taper()
     {
-        var floors = Underside.Floors(Square(21, 100), NoSheer, new UndersideSpec { Edge = 4, Taper = 1 }, null, 0, 0);
+        var floors = Underside.Floors(Square(21, 100), NoSheer, new UndersideSpec { Edge = 4, Taper = 1 }, Fold.None);
 
         await Assert.That(floors[(0, 10)]).IsEqualTo(96);
         await Assert.That(floors[(1, 10)]).IsEqualTo(95);
@@ -33,7 +33,7 @@ public sealed class UndersideTests
     [Test]
     public async Task The_taper_deepens_the_centre_of_a_wide_island_past_its_shoulders()
     {
-        var floors = Underside.Floors(Square(41, 100), NoSheer, new UndersideSpec(), null, 0, 0);
+        var floors = Underside.Floors(Square(41, 100), NoSheer, new UndersideSpec(), Fold.None);
 
         await Assert.That(floors[(20, 20)]).IsLessThan(floors[(8, 20)]);
         await Assert.That(floors[(8, 20)]).IsLessThan(floors[(0, 20)]);
@@ -42,10 +42,10 @@ public sealed class UndersideTests
     [Test]
     public async Task The_underside_stops_at_course_one_and_never_rises_above_the_course_under_the_top()
     {
-        var low = Underside.Floors(Square(41, 12), NoSheer, new UndersideSpec(), null, 0, 0);
+        var low = Underside.Floors(Square(41, 12), NoSheer, new UndersideSpec(), Fold.None);
         await Assert.That(low.Values.Min()).IsEqualTo(1);
 
-        var none = Underside.Floors(Square(5, 30), NoSheer, new UndersideSpec { Edge = 0, Taper = 0 }, null, 0, 0);
+        var none = Underside.Floors(Square(5, 30), NoSheer, new UndersideSpec { Edge = 0, Taper = 0 }, Fold.None);
         await Assert.That(none.Values.All(floor => floor == 29)).IsTrue();
     }
 
@@ -54,7 +54,7 @@ public sealed class UndersideTests
     {
         var tops = Square(21, 100);
         tops[(10, 10)] = 120;
-        var floors = Underside.Floors(tops, NoSheer, new UndersideSpec { Edge = 4, Taper = 1 }, null, 0, 0);
+        var floors = Underside.Floors(tops, NoSheer, new UndersideSpec { Edge = 4, Taper = 1 }, Fold.None);
 
         await Assert.That(floors[(10, 10)]).IsEqualTo(120 - 14);
     }
@@ -67,8 +67,8 @@ public sealed class UndersideTests
         var tops = Square(61, 100);
         var rift = Enumerable.Range(0, 61).Select(z => (-1, z)).ToHashSet();
         var spec = new UndersideSpec();
-        var floors = Underside.Floors(tops, rift, spec, null, 0, 0);
-        var plain = Underside.Floors(tops, NoSheer, spec, null, 0, 0);
+        var floors = Underside.Floors(tops, rift, spec, Fold.None);
+        var plain = Underside.Floors(tops, NoSheer, spec, Fold.None);
 
         await Assert.That(floors[(0, 30)]).IsEqualTo(100 - 26);
         await Assert.That(floors[(2, 30)]).IsEqualTo(100 - (int)Math.Round(26 + 1.2 * 2));
@@ -81,13 +81,13 @@ public sealed class UndersideTests
     {
         var tops = Square(30, 100);
         var spec = new UndersideSpec { Rough = 2, Seed = 5 };
-        var floors = Underside.Floors(tops, NoSheer, spec, "rot_180", 15, 15);
+        var floors = Underside.Floors(tops, NoSheer, spec, new Fold("rot_180", 15, 15));
 
         var differs = 0;
         foreach (var ((x, z), floor) in floors)
         {
             await Assert.That(floors[(29 - x, 29 - z)]).IsEqualTo(floor);
-            if (floor != Underside.Floors(tops, NoSheer, spec with { Rough = 0 }, "rot_180", 15, 15)[(x, z)]) differs++;
+            if (floor != Underside.Floors(tops, NoSheer, spec with { Rough = 0 }, new Fold("rot_180", 15, 15))[(x, z)]) differs++;
         }
         await Assert.That(differs).IsGreaterThan(0);
     }
@@ -96,7 +96,7 @@ public sealed class UndersideTests
     public async Task The_noise_is_not_mirrored_where_the_layer_is_not()
     {
         var tops = Square(30, 100);
-        var floors = Underside.Floors(tops, NoSheer, new UndersideSpec { Rough = 3, Seed = 5 }, null, 15, 15);
+        var floors = Underside.Floors(tops, NoSheer, new UndersideSpec { Rough = 3, Seed = 5 }, Fold.None);
 
         await Assert.That(floors.Any(entry => floors[(29 - entry.Key.X, 29 - entry.Key.Z)] != entry.Value)).IsTrue();
     }

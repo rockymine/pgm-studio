@@ -324,6 +324,7 @@ EllipseAxes	A7	An ellipse's centre, its two radii and the turn of its x radius f
 Fold	O7	One board's symmetry: the one place the making of a map asks which orbit member stands for all, where images lie, how things turn.	geom-word
 Fold.Canonical(double,double)	O7	The point standing for the whole orbit of a point, by the cell rule, to a millionth of a block.	
 Fold.Canonical(int,int)	O7	The cell standing for the whole orbit of a cell: of its images, the least z, then the least x.	
+Fold.Copies	O7	The frame of every image beyond the drawn one, in image order.	
 Fold.Image(ColumnRect,int)	O7	Where the k-th image carries a rectangle of columns, as many columns as it holds.	
 Fold.ImageCell(int,int,int)	O7	The k-th image of a cell, as a cell.	
 Fold.ImageCellRect(int,int,int,int,int)	O7	The k-th image of an inclusive rectangle of cells.	
@@ -350,6 +351,7 @@ Footprint.Land()	A4		geom-manifest
 Footprint.MinX	A4		geom-manifest
 Frame	O13	A local coordinate system on the map: the column its origin lands on, and how it is turned about that column.	
 Frame.Inverse()	O13	The frame that undoes this one.	
+Frame.OfSide(ColumnRect,Side)	O13	The frame of a side: local x runs along it from its low end, local z out of the rectangle.	
 Frame.Then(Frame)	O13	The single frame that equals going through this frame first and outer second.	
 Frame.ToLocal(Column)	O13	The local column a map column is.	
 Frame.ToLocal(ColumnRect)	O13	The local rectangle a map rectangle is.	
@@ -406,9 +408,8 @@ MaskArea.Bounds	out	The bounds of the outline in blocks, a line's and an ellipse
 MaskArea.Centre	out	The middle of the outline: an ellipse's centre, a polygon's centroid, the midpoint of a line's length; the origin for a board.	
 MaskArea.Drawn	out	The outline as the author drew it: this one, or the area this one is an image of.	
 MaskArea.E(double,double)	out	How far out the point lies: 0 at the middle, 1 on the rim, over 1 outside.	
-MaskArea.Fanned(IEnumerable<MaskArea>,IReadOnlyList<string>,double,double)	out	The areas and each of their images under every axis, in order, without any outline twice: an area standing on the symmetry, or an image the author also drew, would otherwise count double wherever areas add or melt.	
+MaskArea.Fanned(IEnumerable<MaskArea>,Fold)	out	The areas and each of their images under fold, in order, no outline twice.	
 MaskArea.Fix(double,double)	out	Where a point stands against a line mask, its hand as the image runs; only a line answers.	
-MaskArea.FoldedBoard(IReadOnlyList<string>,double,double)	out	The board folded by a symmetry's axes about a centre: it measures as the board does, and reads its noise at one member of each orbit (ToDrawn).	
 MaskArea.FromDrawn(double,double,string?)	out	Where a point of the drawn outline's frame stands here, carried by the axis ToDrawn answered.	
 MaskArea.Image(string,double,double)	out	This area as it stands under one concrete symmetry axis about a centre (Symmetry.Apply), measuring the same distances from the image's own middle.	
 MaskArea.IsBoard	out	Whether the mask is all the ground there is.	
@@ -868,7 +869,7 @@ Turns.Then(Turn,Turn)	A6	The single turn that equals making this turn first and 
 Turns.Transposes(Turn)	A6	Whether the turn swaps the two axes.	
 Underside	out	Where the rock of a floating layer ends under each of its columns: the column's top less a depth that grows with the straight distance from the footprint's edge, except beside a sheer side, where the depth starts at SheerEdge and grows at SheerTaper.	
 Underside.Clear	out	Blocks of air an underside may leave over the ground below before it rests on that ground instead.	
-Underside.Floors(IReadOnlyDictionary<(intX,intZ),int>,IReadOnlySet<(intX,intZ)>,UndersideSpec,string?,double,double)	out	The lowest block course each column of tops may stand on, never above the course under its top and never below course 1.	
+Underside.Floors(IReadOnlyDictionary<(intX,intZ),int>,IReadOnlySet<(intX,intZ)>,UndersideSpec,Fold)	out	The lowest block course each column under tops may stand on, never below 1.	
 Underside.Rests(int,int)	out	Whether an underside whose lowest course is floor comes within Clear blocks of ground whose top is groundTop, and so rests on it.	
 Underside.SheerEdge	out	Blocks of rock under the top at a sheer side's rim.	
 Underside.SheerTaper	out	Extra blocks of depth per block inward from a sheer side.	

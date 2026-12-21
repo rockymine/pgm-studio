@@ -154,7 +154,7 @@ public sealed class PathsTests
     {
         var field = Valley();
         var line = MaskArea.Of(Shape.Line([[2.5, 20], [57.5, 20]], 2));
-        field.Run(River(line) with { Areas = MaskArea.Fanned([line], [axis], 30, 20) });
+        field.Run(River(line) with { Areas = MaskArea.Fanned([line], new Fold(axis, 30, 20)) });
 
         var surfaces = Enumerable.Range(3, 54).Select(x => field.WaterAt(x, 20)).Distinct().ToList();
         await Assert.That(surfaces.Count).IsEqualTo(1).Because("its image flows the other way down the same channel");
@@ -173,7 +173,7 @@ public sealed class PathsTests
     {
         var field = new ReliefField(Width, Depth, (x, _) => 70 - 0.4 * x);
         var line = Run(4);
-        field.Run(River(line) with { Areas = MaskArea.Fanned([line], ["mirror_z"], 30, 20.5) });
+        field.Run(River(line) with { Areas = MaskArea.Fanned([line], new Fold("mirror_z", 30, 20.5)) });
 
         var surfaces = Enumerable.Range(3, 54).Select(x => field.WaterAt(x, 20)).Distinct().ToList();
         await Assert.That(surfaces.Count).IsGreaterThan(1).Because("the mirror carries each point of it onto itself, flowing the same way");

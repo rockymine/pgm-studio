@@ -5,8 +5,6 @@ src/PgmStudio.Build/Composition/MidCarver.cs	MidCarver.SplitRun	1
 src/PgmStudio.Build/Dressing/DressingModel.cs	CloudShapes.Of	1
 src/PgmStudio.Build/Sketch/SideLoft.cs	SideLoft.Bays	2
 src/PgmStudio.Build/Sketch/SideLoft.cs	SideLoft.Frames	2
-src/PgmStudio.Intent/Regions/RoomFrames.cs	RoomFrames.ChestFacing	2
-src/PgmStudio.Intent/Regions/RoomFrames.cs	RoomFrames.NearestWall	2
 src/PgmStudio.Pgm/Write/PlayPieceAdd.cs	PlayPieceAdd.YawOf	1
 src/PgmStudio.Pgm/Write/PlayPieceMove.cs	Pivot.Edge	1
 src/PgmStudio.Pgm/Write/PlayPieceMove.cs	Pivot.Turned	1

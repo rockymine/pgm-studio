@@ -103,7 +103,7 @@ public sealed class SketchFramesTests
     {
         var shape = SketchLayout.Parse(Middle(turn))!.Layers![0].Layout!.Shapes[0]!;
         var axis = turn ? "rot_180" : "mirror_z";
-        var chain = ShapeLoft.Chain(shape, [axis], 0, 0);
+        var chain = ShapeLoft.Chain(shape, new Fold(axis));
 
         await Assert.That(chain.Count).IsEqualTo(3);
         await Assert.That(chain[0].Select(point => point[1]).Distinct().ToList()).IsEquivalentTo(new[] { -6.0 });
