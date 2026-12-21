@@ -173,8 +173,8 @@ spawn wearing the shop's name.
 ## 8. What the studio does with one
 
 **It reads one, stores it and writes it back.** `MapParser.ParseShops` reads the catalogue into
-`Domain.Shop`/`ShopCategory`/`ShopIcon`/`ShopPayment` and `ParseShopkeepers` reads the entities into
-`Domain.Shopkeeper`; `XmlWriter` re-emits both blocks; `shop` and `shopkeeper` store them (`M0038`). The shop
+`Pgm.Shop`/`ShopCategory`/`ShopIcon`/`ShopPayment` and `ParseShopkeepers` reads the entities into
+`Pgm.Shopkeeper`; `XmlWriter` re-emits both blocks; `shop` and `shopkeeper` store them (`M0038`). The shop
 id a keeper names is **carried rather than resolved**, because a map may take its menus from an include this
 parser reads without splicing.
 
@@ -231,7 +231,7 @@ An agent authors a board that sells things by adding an array to the intent it a
 **A price is a list, because PGM takes every entry in it.** Two payments are a cost in two currencies at once
 rather than a choice between them, which is the upgrade ladder the third icon above writes: the diamond
 pickaxe costs the gold one plus eight nuggets, so buying it consumes the tier below. The intent holds the
-same list `Domain.ShopIcon` reads back, and the writer decides the spelling — a single payment rides on the
+same list `Pgm.ShopIcon` reads back, and the writer decides the spelling — a single payment rides on the
 icon element, several become `<payment>` children, because an element can only state one of each attribute.
 An icon stating no payment is free, which is what an empty list already means to PGM.
 

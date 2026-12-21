@@ -1,10 +1,6 @@
-using PgmStudio.Vocabulary;
+namespace PgmStudio.Vocabulary;
 
-namespace PgmStudio.Analysis.Playability;
-
-/// <summary>The edit-zone rule ids the read-back cites. Like the other playability rules these are
-/// <b>complaints</b>: where a player may build is the author's design, and the studio measures it rather than
-/// overruling it.</summary>
+/// <summary>The rule ids of the complaints about where a player may build and break.</summary>
 public static class EditZoneRules
 {
     /// <summary>A column of ground outside every protection has no build region over it and no block at height

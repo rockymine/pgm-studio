@@ -8,7 +8,7 @@ namespace PgmStudio.Api.Tests;
 ///
 /// <para><see cref="ObjectiveDefaults.CoreCasing"/> is the authority — it is what the compiler resolves and
 /// the stamper builds — and <see cref="CoreCasing.Of"/> is the client's copy of it, which exists because the
-/// WASM half cannot reach <c>Domain</c>. This is the only project that can see both. The sweep covers every
+/// WASM half cannot reach <c>Intent</c>. This is the only project that can see both. The sweep covers every
 /// footprint and height an author can state with room either side, open and capped, because an off-by-one
 /// agrees with the truth almost everywhere.</para>
 /// </summary>

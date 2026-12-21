@@ -44,7 +44,7 @@ allows, `join-filter` lets a player join once the match has started, and `scoreb
 teams the sidebar counts. PGM reads every `<blitz>` element and keeps the last one whole.
 
 `<rage/>` makes every hit with a weapon kill. Neither changes what a map is played for, so PGM tags each as an
-**auxiliary** gamemode, sorted after every other: a blitz CTW map is CTW and blitz. `Domain.Gamemodes.From`
+**auxiliary** gamemode, sorted after every other: a blitz CTW map is CTW and blitz. `Vocabulary.Gamemodes.From`
 follows it. 164 corpus maps carry a blitz and 127 rage.
 
 ## 4. Kill rewards
@@ -68,7 +68,7 @@ send a player to a negative `@` height.
 ## 6. What the studio reads and writes
 
 `MapParser` reads the five modules into `MapXml.TimeLimit`, `Respawn`, `Respawns`, `Blitz`, `Rage` and
-`KillRewards` (`Domain/MapModel.cs`: `TimeLimit`, `RespawnRule`, `BlitzConfig`, `KillReward`). Every duration is
+`KillRewards` (`Pgm/Read/MapModel.cs`: `TimeLimit`, `RespawnRule`, `BlitzConfig`, `KillReward`). Every duration is
 kept as written and every knob is the map's or unset. A filter written inline is read under a synthetic id and
 written inline again; a kit written inside a reward joins `MapXml.Kits`, under a synthetic id where it states
 none, and is written back inside the reward. A legacy time limit is written at the root, where every proto

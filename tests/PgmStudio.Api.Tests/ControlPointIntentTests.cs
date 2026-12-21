@@ -3,7 +3,6 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using PgmStudio.Intent;
-using PgmStudio.Vocabulary;
 using PgmStudio.Pgm;
 
 namespace PgmStudio.Api.Tests;

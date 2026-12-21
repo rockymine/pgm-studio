@@ -35,26 +35,26 @@ still keeps one shape: the migration converts the data once, and nothing reads t
 ## Where code goes
 The rule: **a unit of code lives in the lowest (most-depended-upon) project that (a) already has the
 dependencies it needs and (b) every consumer can already reach** — push it down for reuse, never up. Then a
-separation by *kind*: **`Domain`** is what things are (entities, and the pure rules over them);
-**`Contracts`** is how they cross the API; **`Pgm`** holds the `map.xml` codec *and* the layout generator;
-**`Analysis`** the NTS-backed derivations; **`Minecraft`** what the game fixes (the Anvil format, the blocks, their textures), **`Measures`** the atomic measures over geometry and the build record; **`Build`** the world the studio builds over it and reads back; **`Criteria`** what that world is judged by; **`Data`/`Import`** persistence and
-ingest; **`Client`** the Blazor UI; **`Api`** the composition root. The full map, with sizes and what has
+separation by *kind*: **`Intent`** is what a map is played for (teams, objectives, rooms, regions);
+**`Contracts`** is how things cross the API; **`Pgm`** holds the `map.xml` model and its codec;
+**`Analysis`** the NTS-backed derivations; **`Minecraft`** what the game fixes (the Anvil format, the blocks, their textures), **`Measures`** the atomic measures over geometry and the build record; **`Build`** the world the studio builds over it and reads back; **`Criteria`** what that world is judged by; **`Data`** persistence; **`Import`** the map document read from and
+written to rows, and the ingest; **`Client`** the Blazor UI; **`Api`** the composition root. The full map, with sizes and what has
 outgrown its shape, is `docs/project-structure.md`.
 
 **Two boundaries are load-bearing, and everything else follows from them.** `Client` is WASM and references
 only `Contracts` + `Geom`, so the wire DTOs must live where the rest cannot be dragged in. And `Analysis`
 must not see `Contracts` — DTOs depending on analysis depending on DTOs is a cycle of intent — so anything
 `Analysis` *and* the client both need is forced into a true leaf. There are **two leaves**, split by what they
-hold, and both reference **nothing**, not even `Domain`.
+hold, and both reference **nothing**.
 
 **`PgmStudio.Geom`** is pure algorithms (geometry, shapes, relief, generative layout) **and the shapes they are
-measured in** — `ColumnRect`, `Rectangle`, `BlockCuboid`, `Vec3`. `Domain` references *it*, because a shape both halves of
-the studio need has to sit where the client can reach it and `Domain` is not that place. Do not put an algorithm
+measured in** — `ColumnRect`, `Rectangle`, `BlockCuboid`, `Vec3`, because a shape both halves of the
+studio need has to sit where the client can reach it. Do not put an algorithm
 in `Contracts` — `Analysis` cannot reach it, which is what forced the old duplicated reflect/rotate, and the
 same boundary grew a second `BlockBox` and seven copies of `Rect` before `B210`. (It is `Geom`, not `Geometry`,
 because `Analysis` uses NetTopologySuite's `Geometry` everywhere and a sibling namespace would shadow it.)
 
-**`PgmStudio.Vocabulary`** is the finding shape — `Finding`, `Findings`, `Severity` — and the **closed sets of
+**`PgmStudio.Vocabulary`** is the finding shape — `Finding`, `Findings`, `Severity` — with the rule ids it cites, and the **closed sets of
 words** three parties have to spell identically: a `map.progress`, a `style.kind`, a theme bucket, a room part, a
 roof form. A gate below `Api` raises a finding, the HTTP surface answers it and the client renders it, so the
 record goes in the one leaf all three reach and is *serialized* rather than mirrored; the same reasoning puts

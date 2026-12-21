@@ -330,7 +330,6 @@ public sealed class MapWriter(PgmDb db)
 
     private static string? NullIfEmpty(string s) => string.IsNullOrEmpty(s) ? null : s;
     private static string Slug(string v) => v.Trim().ToLowerInvariant().Replace(" ", "_");
-    private static Dict Xyz(Vec3 v) => new() { ["x"] = v.X, ["y"] = v.Y, ["z"] = v.Z };
     private static string Json(object? v) => JsonSerializer.Serialize(v, JsonOpts);
     private static string? JsonOrNull(Dict d, string key) => d.ContainsKey(key) ? JsonSerializer.Serialize(d[key], JsonOpts) : null;
 

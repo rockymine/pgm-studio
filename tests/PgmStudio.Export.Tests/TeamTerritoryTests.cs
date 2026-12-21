@@ -1,3 +1,4 @@
+using PgmStudio.Analysis.Footprint;
 using PgmStudio.Export;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
@@ -195,5 +196,27 @@ public sealed class TeamTerritoryTests
         ]);
 
         await Assert.That(TeamTerritory.Shared(TwoIslands(), intent)).IsEmpty();
+    }
+
+    [Test]
+    public async Task Islands_are_numbered_as_the_stored_islands_are()
+    {
+        // Islands of 4, 9, 9 and 1 cells, two of them touching only at a corner of a third.
+        List<(int X, int Z)> footprint =
+        [
+            .. Square(40, 0, 2), .. Square(0, 0, 3), .. Square(20, 0, 3), (60, 60), .. Square(80, 0, 2), .. Square(82, 2, 2),
+        ];
+        foreach (var island in IslandDetector.Detect(footprint, minIslandSize: 1))
+        {
+            var inside = footprint.First(cell =>
+                island.Polygon.Contains(new NetTopologySuite.Geometries.Point(cell.X + 0.5, cell.Z + 0.5)));
+            var owners = TeamTerritory.Assign(footprint,
+                TwoTeams([new SpawnIntent { Team = "red", Point = new Pt(inside.X, 1, inside.Z) }]));
+
+            await Assert.That(owners.Single(owner => owner.Value == "red").Key).IsEqualTo(island.Id.ToString());
+        }
+
+        static IEnumerable<(int X, int Z)> Square(int x, int z, int side) =>
+            from dx in Enumerable.Range(0, side) from dz in Enumerable.Range(0, side) select (x + dx, z + dz);
     }
 }

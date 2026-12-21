@@ -1,5 +1,4 @@
 using PgmStudio.Vocabulary;
-using PgmStudio.Intent;
 using PgmStudio.Minecraft;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;

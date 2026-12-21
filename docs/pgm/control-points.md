@@ -387,7 +387,7 @@ pair stated by hand stays a pair (`docs/tools/flow.md`). On a board centred on a
 block `x` is `−1−x`, so a point stated at `(−42, 0)` gains its image at `(41, −1)`.
 
 **It reads one, stores it and writes it back.** `MapParser.ParseControlPoints` reads both spellings into
-`Domain.ControlPoint`, carrying the element rather than resolving it; `ParseScore` reads `<score>` into
+`Pgm.ControlPoint`, carrying the element rather than resolving it; `ParseScore` reads `<score>` into
 `ScoreConfig`, or `null` where the map declares none. `XmlWriter` re-emits each point under the element it
 arrived in, `control_point` and `map_score` store it, and `Gamemodes.From` derives `cp`, `koth` and `tdm`
 from what is there. Over both corpora, 286 maps carry one or the other; all 286 parse and survive the XML

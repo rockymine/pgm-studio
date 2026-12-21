@@ -104,20 +104,12 @@ public sealed record DestroyableSuggestionsDto(
     DestroyableDefaultsDto Defaults,
     IReadOnlyList<DestroyableSuggestionDto> Destroyables);
 
-/// <summary>The generator's own starting knobs for a destroyable: its style, what it is built of, and how
-/// far it floats over the ground solved under its anchor.</summary>
-/// <param name="Style">The shape a hand-placed destroyable starts as, as <c>DestroyableStyles</c> spells
-/// it.</param>
-/// <param name="Materials">What it starts built of — a PGM material match, so the goal is these blocks
-/// rather than the region holding them.</param>
-/// <param name="Float">Blocks of air between the ground solved under the anchor's column and the structure's
-/// underside.</param>
-/// <param name="StyleOptions">The style vocabulary, default first — what a picker offers. The words travel
-/// as data rather than as a marked word set, because both vocabularies live in <c>Domain</c>, which the wire
-/// contracts do not reference, and a second copy of them here is exactly the drift the marking exists to
-/// prevent.</param>
-/// <param name="MaterialOptions">The material vocabulary, default first. Four, because those are the four
-/// the stamper builds and the four the corpus uses.</param>
+/// <summary>The generator's own starting values for a destroyable placed by hand.</summary>
+/// <param name="Style">The shape it starts as, spelled as <c>DestroyableStyles</c> does.</param>
+/// <param name="Materials">The PGM material match it starts built of.</param>
+/// <param name="Float">Blocks of air between the ground and its underside.</param>
+/// <param name="StyleOptions">The style vocabulary, default first.</param>
+/// <param name="MaterialOptions">The four materials the stamper builds, default first.</param>
 public sealed record DestroyableDefaultsDto(
     string Style,
     string Materials,

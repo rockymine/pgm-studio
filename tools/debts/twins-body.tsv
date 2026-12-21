@@ -111,16 +111,12 @@ src/PgmStudio.Client/Features/Sketch/SketchDressingInspector.razor.cs	SketchDres
 src/PgmStudio.Client/Features/Sketch/SketchModifierList.razor.cs	SketchModifierList.Capitalised(string)	1
 src/PgmStudio.Client/Features/Sketch/SketchPaintRuleSet.cs	SketchPaintRuleSet.SetOrRemove(JsonObject,string,JsonNode?)	1
 src/PgmStudio.Client/Features/Sketch/SketchTool.razor.cs	SketchTool.SetTool(string)	1
-src/PgmStudio.Data/Map/MapWriter.cs	MapWriter.SubsetJson(Dict,string[])	1
-src/PgmStudio.Data/Map/MapWriter.cs	MapWriter.Xyz(Vec3)	1
 src/PgmStudio.Data/Theme/HousePartStore.cs	HousePartStore.CreatePorchAsync(PorchStyleRow,CancellationToken)	1
 src/PgmStudio.Data/Theme/LoadoutStore.cs	LoadoutStore.CreateAsync(ChestLoadoutRow,CancellationToken)	1
 src/PgmStudio.Data/Theme/PropStyleStore.cs	PropStyleStore.CreateBoulderAsync(BoulderStyleRow,CancellationToken)	1
 src/PgmStudio.Data/Theme/PropStyleStore.cs	PropStyleStore.CreateTreeAsync(TreeStyleRow,CancellationToken)	1
 src/PgmStudio.Data/Theme/ThemeStore.cs	ThemeStore.CreateBiomeAsync(BiomePatternRow,CancellationToken)	1
 src/PgmStudio.Data/Theme/ThemeStore.cs	ThemeStore.CreateStyleAsync(StyleRow,CancellationToken)	1
-src/PgmStudio.Import/MapImporter.cs	MapImporter.SubsetJson(Dict,string[])	1
-src/PgmStudio.Import/MapImporter.cs	MapImporter.Xyz(Vec3)	1
 src/PgmStudio.Pgm/Edit/SpawnEditor.cs	SpawnEditor.EnsureList(Dict,string)	1
 src/PgmStudio.Pgm/Edit/TeamEditor.cs	TeamEditor.EnsureList(Dict,string)	1
 src/PgmStudio.Pgm/Edit/WoolEditor.cs	WoolEditor.EnsureList(Dict,string)	1

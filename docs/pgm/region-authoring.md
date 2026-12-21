@@ -43,7 +43,7 @@ corpus maps do, a team arriving at either end of its base. `SpawnParser` reads t
 `region` attribute, each `<region>` child wrapping one region, then each child of each `<regions>` block,
 where an inline union stands for each of its members — and each faces its own `yaw`, the nearest one stated on
 the region, its block, its spawn or an enclosing `<spawns>`. The studio keeps that list in that order as
-`Spawn.Regions` (`Domain/MapModel.cs`), a region and its yaw each. The map document carries a spawn as
+`Spawn.Regions` (`Pgm/Read/MapModel.cs`), a region and its yaw each. The map document carries a spawn as
 `{team, kit, regions: [{region, yaw}]}`, `region` an id or a whole inline region, and the `spawn` row stores the
 list as `regions_json` (migration `M0094`).
 
@@ -152,5 +152,5 @@ about what a tree hides, not because a screen is coming.
 - `region-categorization.md` — the `category` and `roles` that scope a region to a step.
 - `filter-region-wiring.md` — the templates the engine applies after grouping.
 - `filter-patterns.md` — the same patterns measured across the corpus, with prevalence.
-- `Domain/MapModel.cs` — the Region / Wool / Spawn / ApplyRule shapes, and `Domain/Filter.cs` the filter;
+- `Pgm/Read/MapModel.cs` — the Region / Wool / Spawn / ApplyRule shapes, and `Pgm/Read/Filter.cs` the filter;
   the types are the specification.

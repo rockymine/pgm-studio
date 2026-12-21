@@ -6,7 +6,6 @@ using Microsoft.Extensions.DependencyInjection;
 using PgmStudio.Data.Features;
 using PgmStudio.Data.Schema;
 using PgmStudio.Intent;
-using PgmStudio.Pgm;
 using PgmStudio.Build.Scan;
 
 namespace PgmStudio.Api.Tests;

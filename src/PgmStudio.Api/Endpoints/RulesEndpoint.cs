@@ -63,7 +63,6 @@ public sealed class RulesEndpoint : EndpointWithoutRequest<List<RuleDto>>
         typeof(EditRules).Assembly,
         typeof(BoardRules).Assembly,
         typeof(MapExportComposer).Assembly,
-        typeof(EditZoneRules).Assembly,
         typeof(RulesEndpoint).Assembly,
     ];
 

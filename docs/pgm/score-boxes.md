@@ -27,7 +27,7 @@ scorer back to start again. The portal is the `<portals>` module's (`portals.md`
 
 ## 3. What the studio reads and writes
 
-`MapParser.ParseScore` reads each box into `ScoreConfig.Boxes` (`Domain/MapModel.cs`, `ScoreBox`): its region,
+`MapParser.ParseScore` reads each box into `ScoreConfig.Boxes` (`Pgm/Read/MapModel.cs`, `ScoreBox`): its region,
 named or registered inline under a synthetic id, its points under either spelling, its filter and whether it
 is silent. The writer emits `points`, and a region or filter the map wrote inline goes back inline.
 

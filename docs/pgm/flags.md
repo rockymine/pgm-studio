@@ -79,13 +79,13 @@ and capture later when it allows.
 
 The flag module tags a map `ctf` and nothing else (`flag/FlagModule.java:28`). King of the Flag is a gamemode a
 map states, `<gamemode>kotf</gamemode>`, and PGM never derives it; 29 of the 38 corpus `kotf/` maps state
-none, so PGM lists them as CTF. `Domain.Gamemodes.From` follows PGM — a flag is `ctf` — and a map's declared
+none, so PGM lists them as CTF. `Vocabulary.Gamemodes.From` follows PGM — a flag is `ctf` — and a map's declared
 `<gamemode>` elements round-trip as they were written.
 
 ## 6. What the studio reads and writes
 
 `MapParser.ParseFlags` reads the module in PGM's order into `MapXml.Flags`, `MapXml.FlagPosts` and
-`MapXml.FlagNets` (`Domain/MapModel.cs`: `Flag`, `FlagPost`, `FlagNet`). Every knob is the map's or unset: an
+`MapXml.FlagNets` (`Pgm/Read/MapModel.cs`: `Flag`, `FlagPost`, `FlagNet`). Every knob is the map's or unset: an
 unwritten attribute stays null or empty, because the value PGM would put in its place is PGM's to decide.
 Group attributes are resolved onto each flag, post and net as PGM resolves them, so the written module is flat.
 A composite's children are written with only the attributes they do not share with it, and a child does not
