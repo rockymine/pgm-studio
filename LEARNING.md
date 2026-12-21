@@ -1,13 +1,13 @@
 # pgm-studio — Learning log
 
-A notebook, **not** a fourth Kanban column. The task board (`BACKLOG.md` → `TODO.md` → `FEATURES.md`)
+A notebook. The backlog (`BACKLOG.md`)
 tracks what the project owes; this file tracks what *I* owe my own understanding of it.
 
 Two sections, no ceremony:
 
 - **Debt** — code in this repo I don't understand, or wouldn't have written this way. A line here is a
   question, not a task. Some resolve into an explanation; some resolve into deleting what's there and
-  writing the version I'd have written. When one becomes real work it graduates to `BACKLOG.md`/`TODO.md`
+  writing the version I'd have written. When one becomes real work it graduates to `BACKLOG.md`
   with a proper id and **leaves this file** (leave the pointer, not the duplicate).
 - **Covered** — dated one-liners: the concept, and where the live example is in this repo. So the knowledge
   has an address I can go back to.
@@ -74,7 +74,7 @@ Entries are dated and cite `file:line`. Debt entries are `[ ]` open / `[>]` grad
 
 - [>] **A rect is a bare `int[]` — the convention is real, documented, load-bearing, and unenforced.**
   Graduated and shipped as **B37** (`CellRect` in `PgmStudio.Geom`, origin + exclusive extent, with a
-  `JsonConverter` keeping the `plan.json` wire form) — see `FEATURES.md`. The trap this entry named was
+  `JsonConverter` keeping the `plan.json` wire form). The trap this entry named was
   avoided: the new type states its convention in its name and its docs, and `Cells.BoundingBox` was moved
   onto it rather than left as a second, adjacent convention. (2026-07-27)
 

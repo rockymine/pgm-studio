@@ -1,0 +1,46 @@
+---
+name: finish-change
+description: Finish a change to pgm-studio before its pull request. Updates the project census, runs the checks CI runs on what changed, updates the document of the feature, and writes the pull request. Use before opening or updating a pull request, or when the census or a code gate fails.
+---
+
+# Finish a change
+
+## 1. Update what is generated
+
+- `./tools/census.sh` rewrites the size table in `docs/project-structure.md`. Run it after files are added, moved or
+  deleted under `src/`.
+- A public member added to Geom needs a line in `tools/geom-api.tsv`. `debts kernel` adds it with home `?`; replace the
+  `?` with the atom or operation it belongs to.
+- A member moved between projects needs a line in `tools/moves.tsv`: the member, file or folder, both projects, and why.
+- `dotnet run --project tools/PgmStudio.CodeCheck -- debts <family>` rewrites a debt list after faults were removed. A
+  list only shrinks.
+
+## 2. Update the document
+
+Search `docs/` for the name of whatever was changed or removed, and correct what is now false. A generation type also
+has a row in `docs/generator/vocabulary.md`. A closed task leaves `BACKLOG.md` (skill `backlog`).
+
+## 3. Run the checks
+
+Build first, then run the rest without building again:
+
+```bash
+dotnet build PgmStudio.slnx -v q
+dotnet run --no-build --project tools/PgmStudio.CodeCheck -- gate
+dotnet run --no-build --project tools/PgmStudio.CodeCheck -- gate moves --changed origin/main
+dotnet run --no-build --project tools/PgmStudio.CodeCheck -- gate writing --code --changed origin/main src
+./tools/census.sh --check
+dotnet run --no-build --project tests/PgmStudio.<Project>.Tests
+```
+
+- Run the test projects of what changed. CI runs them all.
+- `bash tools/js-test.sh` where JavaScript changed.
+- `bash tools/build-scripts.sh` where a name used by a script in `tools/` changed. The solution build skips those.
+- `./tools/e2e.sh all` where a page changed (skill `run-studio`).
+- `dotnet run tools/deriver/figure-check.cs` where a figure in `docs/generator/model.md` or a shape classifier changed.
+- `Data`, `Import` and `Api` tests share one database: run them one at a time, and build nothing meanwhile.
+
+## 4. Open the pull request
+
+Fill in `.github/pull_request_template.md`. The title says what the change does. State every guessed value with its
+range and what it decides, and name any map or spec the change stops from building.

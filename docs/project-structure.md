@@ -2,7 +2,7 @@
 
 A whole-board inventory: what each project is, what it may reach, and which parts have outgrown the shape they
 were given. It answers one question — **do the project boundaries earn their keep, and which code is
-mis-homed?** — and it is the companion to `CLAUDE.md`'s *Code placement* rule: that is the rule, this is the
+mis-homed?** — and it is the companion to the code placement rule in `CLAUDE.md`: that is the rule, this is the
 map.
 
 **Where it stands.** The cross-project boundaries are sound and the two invariants that make them load-bearing
@@ -121,7 +121,7 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 | `Migrations` | 126 | 10,263 | `Migrations/` 124 (nested) · 2 at root |
 | `Minecraft` | 37 | 5,773 | `Palette/` 15 · `Anvil/` 8 · `Movement/` 7 · `Textures/` 6 · `Blocks/` 1 |
 | `Pgm` | 64 | 13,507 | `Write/` 35 · `Edit/` 14 · `Read/` 13 · `Check/` 2 |
-| `Vocabulary` | 79 | 6,178 | `Words/` 56 · `Answer/` 20 · `Writing/` 3 |
+| `Vocabulary` | 79 | 6,170 | `Words/` 56 · `Answer/` 20 · `Writing/` 3 |
 | `World` | 6 | 615 | flat |
 <!-- /census -->
 
@@ -275,8 +275,8 @@ lets a file-based script link the real composition instead of growing a second c
 
 **The rest are file-based scripts** — no `.csproj`, no solution entry, each a `.cs` file opening with
 `#:project` directives that name the `src/` projects it needs and running as `dotnet run
-tools/<folder>/<script>.cs`. **There are six, and the count is the point** (`CLAUDE.md`, *Investigation
-stays local*): two gates over the composer in `compose/` (`fingerprints`,
+tools/<folder>/<script>.cs`. **There are six, and the count is the point** (a script that
+answers one question stays out): two gates over the composer in `compose/` (`fingerprints`,
 `unit-fingerprint`), one in `deriver/` (`figure-check` gates `model.md`'s figures), and three
 at the root: `seed-library`, an operational tool seeding a database from the library's seed folder without
 starting the studio, `seed-trees`, the generator of that folder's `trees.json`, the one copy of the
@@ -287,7 +287,7 @@ belongs in a scratchpad.
 
 **`dotnet run <script>.cs` caches the built app keyed on the script**, so an unchanged script re-runs stale
 `src/` output with no error — `rm -rf ~/.local/share/dotnet/runfile/<script>-*` before trusting a measurement
-(`CLAUDE.md` *Traps*). And because none of them is in the solution, `dotnet build` at the root never compiles
+(`CLAUDE.md`). And because none of them is in the solution, `dotnet build` at the root never compiles
 one: a rename in `src/` leaves a script uncompilable while the solution stays green and nothing says so, which
 is what `tools/build-scripts.sh` exists to catch (`B227`). Run it after moving anything a script names; it
 retries a build once, because the shared folder produces the odd spurious NuGet failure and a gate that cries

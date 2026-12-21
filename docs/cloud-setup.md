@@ -3,7 +3,7 @@
 This repo runs in an **ephemeral cloud container**: cloned fresh, **no database running, no connection
 string set, and a firewalled network** by default. These are the steps that actually work to get the
 project and DB up — and the traps that waste time if you don't know them. (Local/VM dev is covered by the
-`CLAUDE.md` *Environment* section; this file is the cloud-specific runbook.)
+skill `run-studio`; this file is the cloud-specific runbook.)
 
 **A session driving the deployed studio needs none of this.** Its environment holds the token as an API
 credential for `pgmstudio.de`, so `curl https://pgmstudio.de/api/me` answers signed in, and the session asked
@@ -166,7 +166,7 @@ itself serves and their initial where it has none, and a name no lookup can answ
 so a container with no egress renders and saves the Identity form intact.
 
 The suite drives **Chromium only**, so a rendering defect that exists in another engine cannot appear in it
-— which is why the browser-specific canvas artifact recorded in `BACKLOG.md` was found by hand and stays
+— which is why the browser-specific canvas artifact was found by hand and stays
 un-gated. **Firefox cannot be added here**, and the three routes are all closed, so there is no point
 spending the attempt again: `playwright install firefox` is refused by the network policy (403 on the
 CONNECT to `cdn.playwright.dev` and `playwright.download.prss.microsoft.com`), every Mozilla download host
@@ -178,8 +178,7 @@ anyway. Anything engine-specific has to be checked on a real machine; `tools/pai
 ## If you don't need the DB
 Much of the analysis work needs **no database**. `tools/PgmStudio.RoundTrip` runs DB-free:
 `--island-sketch`, `--skeleton-study`, `--island-study`, plus the parity/analysis harnesses.
-Analysis beyond that is a scratch pass rather than a checked-in harness (`CLAUDE.md`, *Investigation stays
-local*) — write it against the JSON `RoundTrip` emits, keep the finding, drop the script.
+Analysis beyond that is a scratch pass rather than a checked-in harness — write it against the JSON `RoundTrip` emits, keep the finding, drop the script.
 
 ## Data (corpus maps + real output)
 - **Real output data** lives in its own repo: **`rockymine/pgm-studio-output`**, one folder per corpus map
@@ -191,5 +190,5 @@ local*) — write it against the JSON `RoundTrip` emits, keep the finding, drop 
   is enough, with `PGM_STUDIO_MAPS_ROOTS` listing every game-mode folder of both, separated by `;`.
 
 ## Orientation
-`CLAUDE.md` (rules) · `TODO.md` (open work) · `FEATURES.md` (shipped) ·
+`CLAUDE.md` (rules) · `BACKLOG.md` (open work) ·
 `docs/generator/model.md` (the map-generation model).

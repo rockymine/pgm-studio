@@ -55,15 +55,7 @@ public enum RuleCategory
     Internal,
 }
 
-/// <summary>
-/// <b>What a rule is about.</b> A rule concerns a combination — <c>WX6</c> is a plan, a structure and an
-/// objective at once — and a family prefix is one token, so it names the loudest of them and the rest goes
-/// unsaid. The list is uncapped: a rule about five things says five.
-///
-/// <para>Deliberately not called <i>subjects</i>. <see cref="Finding.Subjects"/> already holds instance ids —
-/// which piece, which prop — and one name over a kind and an instance is the duplication <c>CLAUDE.md</c>
-/// names under <i>One type, one responsibility</i>.</para>
-/// </summary>
+/// <summary>What a rule is about, with every concern it has named.</summary>
 [JsonConverter(typeof(RuleConcernConverter))]
 public enum RuleConcern
 {

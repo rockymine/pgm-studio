@@ -2,7 +2,7 @@
 
 A review of the boards under `CommunityMaps/ctw` and `CommunityMaps/dtcm` built by `tools/mapgen` from the
 specs in `specs/`, read against what the corpus actually ships. It is a **pool, not a board**: the entries
-carry doc-local `MG` ids so one can be referred to, and an entry moves onto `TODO.md` with a real id when it
+carry doc-local `MG` ids so one can be referred to, and an entry moves onto `BACKLOG.md` with a real id when it
 becomes the focus. The order is the pipeline's — board, objectives, ground, paint, dressing, then the reading
 back — rather than the order the faults were noticed.
 

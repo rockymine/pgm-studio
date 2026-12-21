@@ -158,5 +158,5 @@ documentation, so the answer and the code are one text.
 4. Raise it from a gate: a method marked `[Check(station)]`, or a `Check` returning `Findings` whose `Refuses`
    the caller asks. Answer through `Refusals.StopAsync` from an endpoint or `Refusals.Of` from a typed body.
 
-A rule about a map as it is played is the author's to state first, under the human-oracle rule in `CLAUDE.md`,
+A rule about a map as it is played is the author's to state first, as `CLAUDE.md` says,
 and it goes in `LayoutRules`, one limit per constant.
