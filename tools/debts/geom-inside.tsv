@@ -30,5 +30,5 @@ src/PgmStudio.Domain/RoomFrames.cs	RoomFrames.Unseatable	2
 src/PgmStudio.Export/ClaimRaster.cs	ClaimRaster.Blocked	2
 src/PgmStudio.Export/ClaimRaster.cs	ClaimRaster.NearRoute	1
 src/PgmStudio.Export/WorldViews.cs	WorldViews.Clear	1
-src/PgmStudio.Measures/Distance.cs	Distance.Unheld	1
+src/PgmStudio.Measures/Distance/Distance.cs	Distance.Unheld	1
 src/PgmStudio.Minecraft/Anvil/WorldColumns.cs	WorldColumns.Of	2

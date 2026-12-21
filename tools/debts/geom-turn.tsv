@@ -8,7 +8,7 @@ src/PgmStudio.Build/Sketch/SideLoft.cs	SideLoft.Bays	2
 src/PgmStudio.Build/Sketch/SideLoft.cs	SideLoft.Frames	2
 src/PgmStudio.Domain/RoomFrames.cs	RoomFrames.ChestFacing	2
 src/PgmStudio.Domain/RoomFrames.cs	RoomFrames.NearestWall	2
-src/PgmStudio.Pgm/Authoring/PlayPieceAdd.cs	PlayPieceAdd.YawOf	1
-src/PgmStudio.Pgm/Authoring/PlayPieceMove.cs	Pivot.Edge	1
-src/PgmStudio.Pgm/Authoring/PlayPieceMove.cs	Pivot.Turned	1
-src/PgmStudio.Pgm/Authoring/ShopGenerator.cs	ShopGenerator.Yaw	1
+src/PgmStudio.Pgm/Write/PlayPieceAdd.cs	PlayPieceAdd.YawOf	1
+src/PgmStudio.Pgm/Write/PlayPieceMove.cs	Pivot.Edge	1
+src/PgmStudio.Pgm/Write/PlayPieceMove.cs	Pivot.Turned	1
+src/PgmStudio.Pgm/Write/ShopGenerator.cs	ShopGenerator.Yaw	1

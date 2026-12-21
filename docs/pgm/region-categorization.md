@@ -8,7 +8,7 @@ A region falls into one of the gameplay categories below, with `build` taken onl
 void-enforcement *structure*, never from `lane`/`bridge` names (§5) — trading raw coverage for
 near-zero false positives.
 
-> **Implementation:** `src/PgmStudio.Pgm/Authoring/RegionCategorizer.cs` — `DeriveFacets` →
+> **Implementation:** `src/PgmStudio.Pgm/Write/RegionCategorizer.cs` — `DeriveFacets` →
 > `{id: RegionFacet(Category, Roles, Subtype)}`; `Categorize` → flat `{id: category}` with
 > `region_categories` user overrides applied. Verified by synthetic unit tests
 > (`tests/PgmStudio.Pgm.Tests/RegionCategorizerTests.cs`) and by the corpus net

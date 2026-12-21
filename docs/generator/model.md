@@ -1577,7 +1577,7 @@ is, when it can be enforced, and what it would take to know it is right.
 
 ## 8. Code map
 
-Where each concept lives (paths under `src/PgmStudio.Pgm/` unless noted):
+Where each concept lives (paths under `src/PgmStudio.Build/Composition/` unless noted):
 
 **The shape mirror — emit ↔ derive**
 
@@ -1599,33 +1599,33 @@ Where each concept lives (paths under `src/PgmStudio.Pgm/` unless noted):
 
 | Piece | Path | What |
 |---|---|---|
-| `Composer` | `Compose/Composer.cs` | `Compose(ComposeRequest)` — the entry point: envelope → crossing → allocate → fill → carve → wall → assemble, gated by the evaluator's hard terms on the compiled sketch (`Gate`). |
-| `TeamUnitAllocator` | `Compose/TeamUnitAllocator.cs` | the allocate entry point: hub size, hub position (the unit's only absolute rect) and hub-form choice → `BoxLayout`. |
-| `UnitTuning` | `Compose/UnitTuning.cs` | the size ladders, the shape mix, the seat clearances, and the placement plan (`UnitPlan`) they feed. |
-| `UnitRequests` · `NeighbourRequest` · `DockStyle` | `Compose/UnitRequests.cs` | what hangs off the hub, sized coordinate-free, and the dock style each request implies. |
-| `UnitSeating` · `FullMouthDock` | `Compose/UnitSeating.cs` | requests → seats, under the three dock rules (full mouth · overhang · contact patch). |
-| `SeatGeometry` | `Compose/SeatGeometry.cs` | `NeighbourRect` and the edge arithmetic around it: projection onto an edge, clearance, the hub joint each dock records. |
-| `TeamUnitFiller` | `Compose/TeamUnitFiller.cs` | fills the `BoxLayout` hub-first (offer consumption), every box with a `Compound`, laid as the `TeamUnit`'s pieces; faces the spawn into the hub. |
-| `WallPlacer` · `ComposedWall` | `Compose/WallPlacer.cs` | one defence wall per wool approach and two round a donut's hole, cutting a straight lane where the seam needs it (§5.14). |
-| `TeamUnit` · `UnitPiece` | `Compose/TeamUnit.cs` | the composed unit records (pieces with `Part`/`Box` labels, the spawn and wool `Marker`s), and `UnitPieces.Lay`, which lays a filled compound onto the board. |
-| `Envelope` → `ComposeEnvelope` | `Compose/Envelope.cs` | the budget: player count → land-per-team, board extent, unit bounds (§2.2). |
-| `ComposeRequest` | `Compose/ComposeRequest.cs` | the compose input, validated at construction (§2.1). |
-| `UnitPlacement` | `Compose/UnitPlacement.cs` | re-anchors the finished unit on its **face** before the band is derived. |
-| `WoolBoxEmitter` | `Compose/WoolBoxEmitter.cs` | the wool binding over `ShapeEmitter` — fits a form to a wool box and returns its compound. |
-| `SpawnBoxEmitter` | `Compose/SpawnBoxEmitter.cs` | the spawn binding: profile {I, L} + `Fill`, returning the compound whose room the spawn stands in. |
-| `HubBoxEmitter` | `Compose/HubBoxEmitter.cs` | the **hub**: `Fill` builds its compound, with no room, and `Offers` reads the per-run `EdgeOffer`s it publishes as the constraint source. |
-| `FrontlineBoxEmitter` | `Compose/FrontlineBoxEmitter.cs` | the **front line**: a compound with no room whose spine docks the hub and whose arm-tips are the face toward the axis. |
-| `EdgeOffer` | `Compose/Boxes/EdgeOffer.cs` | the **offer**: where a neighbour may attach, and at what width (§7). |
-| `FillMenu` · `FillProfiles` | `Compose/Boxes/FillMenu.cs`, `Compose/Boxes/FillProfiles.cs` | each box kind's menu (`FillMenu.For(kind)`), the wool menu gated by width (`FillMenu.Rows`), and the footprint fit gate (`FillProfiles.Fits`). |
-| `BoxFiller` | `Compose/Boxes/BoxFiller.cs` | the one profile-gated fill entry point over a positioned `Box`: the compound, or the `FillRejection` saying why not (the spine G63 drives). |
-| `BoxInterfaces` | `Compose/Boxes/BoxInterfaces.cs` | the valid-edges data model: `Of` reads a box's edges off the shape as `BoxEdgeInterface` **facts** (span + the template parts on each edge) — it observes; the docking *rules* over the facts are the `DockingGate`. |
-| `DockingGate` | `Compose/Boxes/DockingGate.cs` | the compose-side docking gate: `PartDockRole` (room→never-dock, entry→docking, rest→internal) + the verdict over the `BoxEdgeInterface` parts. A dock is legal iff it lands on an entry and seals no wool — no per-form imperative code, shape-relative. Every form now docks through a **single mouth**, so the verdict reads only the edge's parts, never a form name. Not an `ILayoutTerm`. |
-| `BoxLayout` | `Compose/Boxes/BoxLayout.cs` | one team's boxes and joints: typed `Box`es + `BoxJoint`s, with hard invariants (`Valid`) and `Of` the derive-side mirror reading the layout a team unit implies (`SharedEdge` finds the abutment intervals). The typed target the partition-first allocator (G63) emits; boxes may overlap, joints assert only real abutments. |
-| `MidCarver` | `Compose/MidCarver.cs` | the mid: the crossing's half-gap, the flush hull-exact build band, and the row of shared stones standing astride the axis inside it. |
-| `ComposedBoard` | `Compose/ComposedBoard.cs` | the composer's working board, in memory only: pieces, the mid band, the spawn and wool markers, the walls. Its role word set, `PieceRoles`, is `PgmStudio.Vocabulary`'s. |
-| `ContactGraph` | `Compose/ContactGraph.cs` | the composed board's connectivity (rect layer): `ContactKind`, `Contact`, `BuildRegion`, `GapLink`, `InterfaceSegment`, `FrontlineEdge`, islands. |
-| `BoardVoids` · `PieceDoors` | `Compose/BoardVoids.cs`, `Compose/PieceDoors.cs` | the compile's buffer over every enclosed void, and the walls a spawn or wool room opens through. |
-| `BoardCompiler` · `ComposedSketch` | `Compose/BoardCompiler.cs`, `Compose/ComposedSketch.cs` | the composer's last stage: the board compiled to the sketch layout and intent it is handed over as. |
+| `Composer` | `Composer.cs` | `Compose(ComposeRequest)` — the entry point: envelope → crossing → allocate → fill → carve → wall → assemble, gated by the evaluator's hard terms on the compiled sketch (`Gate`). |
+| `TeamUnitAllocator` | `TeamUnitAllocator.cs` | the allocate entry point: hub size, hub position (the unit's only absolute rect) and hub-form choice → `BoxLayout`. |
+| `UnitTuning` | `UnitTuning.cs` | the size ladders, the shape mix, the seat clearances, and the placement plan (`UnitPlan`) they feed. |
+| `UnitRequests` · `NeighbourRequest` · `DockStyle` | `UnitRequests.cs` | what hangs off the hub, sized coordinate-free, and the dock style each request implies. |
+| `UnitSeating` · `FullMouthDock` | `UnitSeating.cs` | requests → seats, under the three dock rules (full mouth · overhang · contact patch). |
+| `SeatGeometry` | `SeatGeometry.cs` | `NeighbourRect` and the edge arithmetic around it: projection onto an edge, clearance, the hub joint each dock records. |
+| `TeamUnitFiller` | `TeamUnitFiller.cs` | fills the `BoxLayout` hub-first (offer consumption), every box with a `Compound`, laid as the `TeamUnit`'s pieces; faces the spawn into the hub. |
+| `WallPlacer` · `ComposedWall` | `WallPlacer.cs` | one defence wall per wool approach and two round a donut's hole, cutting a straight lane where the seam needs it (§5.14). |
+| `TeamUnit` · `UnitPiece` | `TeamUnit.cs` | the composed unit records (pieces with `Part`/`Box` labels, the spawn and wool `Marker`s), and `UnitPieces.Lay`, which lays a filled compound onto the board. |
+| `Envelope` → `ComposeEnvelope` | `Envelope.cs` | the budget: player count → land-per-team, board extent, unit bounds (§2.2). |
+| `ComposeRequest` | `ComposeRequest.cs` | the compose input, validated at construction (§2.1). |
+| `UnitPlacement` | `UnitPlacement.cs` | re-anchors the finished unit on its **face** before the band is derived. |
+| `WoolBoxEmitter` | `WoolBoxEmitter.cs` | the wool binding over `ShapeEmitter` — fits a form to a wool box and returns its compound. |
+| `SpawnBoxEmitter` | `SpawnBoxEmitter.cs` | the spawn binding: profile {I, L} + `Fill`, returning the compound whose room the spawn stands in. |
+| `HubBoxEmitter` | `HubBoxEmitter.cs` | the **hub**: `Fill` builds its compound, with no room, and `Offers` reads the per-run `EdgeOffer`s it publishes as the constraint source. |
+| `FrontlineBoxEmitter` | `FrontlineBoxEmitter.cs` | the **front line**: a compound with no room whose spine docks the hub and whose arm-tips are the face toward the axis. |
+| `EdgeOffer` | `Boxes/EdgeOffer.cs` | the **offer**: where a neighbour may attach, and at what width (§7). |
+| `FillMenu` · `FillProfiles` | `Boxes/FillMenu.cs`, `Boxes/FillProfiles.cs` | each box kind's menu (`FillMenu.For(kind)`), the wool menu gated by width (`FillMenu.Rows`), and the footprint fit gate (`FillProfiles.Fits`). |
+| `BoxFiller` | `Boxes/BoxFiller.cs` | the one profile-gated fill entry point over a positioned `Box`: the compound, or the `FillRejection` saying why not (the spine G63 drives). |
+| `BoxInterfaces` | `Boxes/BoxInterfaces.cs` | the valid-edges data model: `Of` reads a box's edges off the shape as `BoxEdgeInterface` **facts** (span + the template parts on each edge) — it observes; the docking *rules* over the facts are the `DockingGate`. |
+| `DockingGate` | `Boxes/DockingGate.cs` | the compose-side docking gate: `PartDockRole` (room→never-dock, entry→docking, rest→internal) + the verdict over the `BoxEdgeInterface` parts. A dock is legal iff it lands on an entry and seals no wool — no per-form imperative code, shape-relative. Every form now docks through a **single mouth**, so the verdict reads only the edge's parts, never a form name. Not an `ILayoutTerm`. |
+| `BoxLayout` | `Boxes/BoxLayout.cs` | one team's boxes and joints: typed `Box`es + `BoxJoint`s, with hard invariants (`Valid`) and `Of` the derive-side mirror reading the layout a team unit implies (`SharedEdge` finds the abutment intervals). The typed target the partition-first allocator (G63) emits; boxes may overlap, joints assert only real abutments. |
+| `MidCarver` | `MidCarver.cs` | the mid: the crossing's half-gap, the flush hull-exact build band, and the row of shared stones standing astride the axis inside it. |
+| `ComposedBoard` | `ComposedBoard.cs` | the composer's working board, in memory only: pieces, the mid band, the spawn and wool markers, the walls. Its role word set, `PieceRoles`, is `PgmStudio.Vocabulary`'s. |
+| `ContactGraph` | `ContactGraph.cs` | the composed board's connectivity (rect layer): `ContactKind`, `Contact`, `BuildRegion`, `GapLink`, `InterfaceSegment`, `FrontlineEdge`, islands. |
+| `BoardVoids` · `PieceDoors` | `BoardVoids.cs`, `PieceDoors.cs` | the compile's buffer over every enclosed void, and the walls a spawn or wool room opens through. |
+| `BoardCompiler` · `ComposedSketch` | `BoardCompiler.cs`, `ComposedSketch.cs` | the composer's last stage: the board compiled to the sketch layout and intent it is handed over as. |
 
 **Gates** (`dotnet run <path>` — a file-based script; see `CLAUDE.md` on the runfile cache before
 measuring a `src/` change). Looking at a composed board is the studio's job, not a script's.

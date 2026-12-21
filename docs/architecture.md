@@ -77,7 +77,7 @@ envelope, and both halves of "this body will not read" now name the field **as t
 property stating its own JSON name reports `region_id`, not the `regionId` the record declares.
 
 **A validation that cannot live in a schema still lives in the code by hand.** Of the 53 refusal
-sites across the document editors in `Pgm/Editing`, **15 are `Unreadable`** — a field is absent, a value is outside a closed set, a
+sites across the document editors in `Pgm/Edit`, **15 are `Unreadable`** — a field is absent, a value is outside a closed set, a
 number is not one. Three of those are now unreachable over HTTP, shadowed by the bindings above, and stay as
 the library guards they are: `SpawnEditor` and `TeamEditor` are public API in `Pgm` and cannot assume a bound
 caller. The other 38 sites are a different thing entirely: `NoSuchSubject`, `Conflict`, `Unresolved` and
@@ -241,7 +241,7 @@ carrying an `HttpContext` down to where the store is.
 
 **The use cases are the thirteen handlers that read state and write it back**, and three of those also run a
 gate: `SketchFinish`, `SketchFromPlan`, `SketchPut`. Everything else is a read, or a thin pass-through to an
-editor in `Pgm/Editing`. So the problem is not volume; it is that a step of the pipeline has nowhere to live
+editor in `Pgm/Edit`. So the problem is not volume; it is that a step of the pipeline has nowhere to live
 except behind the door it is reached through, and a second driver cannot call it.
 
 Three operations now do live somewhere: `MapExportLoader` loads what the pure composer needs and calls it,

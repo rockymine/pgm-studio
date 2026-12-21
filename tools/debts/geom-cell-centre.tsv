@@ -8,4 +8,4 @@ src/PgmStudio.Build/Sketch/SketchTerraform.cs	SketchTerraform.Moved	2
 src/PgmStudio.Build/Sketch/SketchTerraform.cs	SketchTerraform.MovedCourses	2
 src/PgmStudio.Build/Sketch/SketchTerraform.cs	SketchTerraform.RunStack	1
 src/PgmStudio.Export/BoardIsometric.cs	BoardIsometric.Spans	2
-src/PgmStudio.Pgm/Authoring/PlayPieceMove.cs	PlayPieceMove.PadCell	1
+src/PgmStudio.Pgm/Write/PlayPieceMove.cs	PlayPieceMove.PadCell	1

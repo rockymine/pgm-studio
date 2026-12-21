@@ -8,8 +8,8 @@ src/PgmStudio.Client/Pages/Design.razor.cs	Design.FlowSteps	1
 src/PgmStudio.Domain/DestroyableMaterials.cs	DestroyableMaterials.All	1
 src/PgmStudio.Domain/DestroyableStyles.cs	DestroyableStyles.All	1
 src/PgmStudio.Minecraft/Textures/BlockFaces.cs	BlockFaces.Dyes	1
-src/PgmStudio.Pgm/Authoring/RegionCategorizer.cs	RegionCategorizer.RuleEvents	1
-src/PgmStudio.Pgm/Editing/RegionBuilder.cs	RegionBuilder.ApplyCoordUpdate	2
-src/PgmStudio.Pgm/Editing/SymmetryAuthoring.cs	SymmetryAuthoring.Bakeable	1
-src/PgmStudio.Pgm/Editing/WoolEditor.cs	WoolEditor.MigrateToGrouped	1
-src/PgmStudio.Vocabulary/WoolColors.cs	WoolColors.All	1
+src/PgmStudio.Pgm/Edit/RegionBuilder.cs	RegionBuilder.ApplyCoordUpdate	2
+src/PgmStudio.Pgm/Edit/SymmetryAuthoring.cs	SymmetryAuthoring.Bakeable	1
+src/PgmStudio.Pgm/Edit/WoolEditor.cs	WoolEditor.MigrateToGrouped	1
+src/PgmStudio.Pgm/Write/RegionCategorizer.cs	RegionCategorizer.RuleEvents	1
+src/PgmStudio.Vocabulary/Words/WoolColors.cs	WoolColors.All	1

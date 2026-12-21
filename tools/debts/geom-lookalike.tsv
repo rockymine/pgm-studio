@@ -8,7 +8,7 @@ src/PgmStudio.Build/Houses/RoofField.cs	RoofField.RidgePartner	1
 src/PgmStudio.Build/Houses/RoofField.cs	RoofField.Upslope	1
 src/PgmStudio.Export/WorldBuilder.cs	WorldBuilder.Ground	1
 src/PgmStudio.Export/WorldBuilder.cs	WorldBuilder.StatedFootprint	1
-src/PgmStudio.Pgm/Authoring/PlayPieceMove.cs	Pivot.Edge	1
-src/PgmStudio.Pgm/Authoring/PlayPieceMove.cs	Pivot.Rect	1
-src/PgmStudio.Pgm/Authoring/PlayPieceMove.cs	Stretch.Rect	1
-src/PgmStudio.Pgm/RegionBoundsDeriver.cs	RegionBoundsDeriver.Union	1
+src/PgmStudio.Pgm/Edit/RegionBoundsDeriver.cs	RegionBoundsDeriver.Union	1
+src/PgmStudio.Pgm/Write/PlayPieceMove.cs	Pivot.Edge	1
+src/PgmStudio.Pgm/Write/PlayPieceMove.cs	Pivot.Rect	1
+src/PgmStudio.Pgm/Write/PlayPieceMove.cs	Stretch.Rect	1

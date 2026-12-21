@@ -121,23 +121,23 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 | `Build` | 230 | 43,891 | `Composition/` 88 (nested) · `Sketch/` 26 · `Render/` 23 · `Stamping/` 22 · `Painting/` 19 · `Dressing/` 18 · `Houses/` 11 · `Reading/` 8 · `Scan/` 5 · `Views/` 4 · `Library/` 1 (nested) · `Suggest/` 1 · 4 at root |
 | `Client` | 291 | 32,969 | `Features/` 153 (nested) · `Components/` 107 (nested) · `Pages/` 17 · `Models/` 6 · `Layout/` 5 · 3 at root |
 | `Contracts` | 34 | 4,069 | flat |
-| `Criteria` | 24 | 1,766 | flat |
+| `Criteria` | 24 | 1,766 | `Pieces/` 7 · `Zones/` 5 · `Goals/` 4 · `Judging/` 3 · `Ground/` 2 · `Layout/` 2 · `Blocks/` 1 |
 | `Data` | 26 | 4,439 | `Map/` 7 · `Features/` 6 · `Theme/` 6 · `Access/` 3 · `Compose/` 2 · `Schema/` 2 |
 | `Domain` | 33 | 4,524 | flat |
 | `Export` | 36 | 7,283 | flat |
 | `Geom` | 90 | 10,620 | `Algorithms/` 33 · `Relief/` 14 · `Render/` 9 · 34 at root |
 | `Import` | 4 | 499 | flat |
 | `Intent` | 7 | 2,421 | `Match/` 4 · `Objectives/` 1 · `Regions/` 1 · `Symmetry/` 1 |
-| `Measures` | 10 | 670 | flat |
+| `Measures` | 10 | 670 | `Distance/` 2 · `Relations/` 2 · `Space/` 2 · `Cover/` 1 · `Extent/` 1 · `HeightDifference/` 1 · `Sight/` 1 |
 | `Migrations` | 125 | 10,251 | `Migrations/` 123 (nested) · 2 at root |
 | `Minecraft` | 34 | 5,606 | `Palette/` 15 · `Movement/` 7 · `Anvil/` 6 · `Textures/` 6 |
-| `Pgm` | 59 | 12,384 | `Authoring/` 33 · `Editing/` 11 · `Detect/` 1 · 14 at root |
-| `Vocabulary` | 62 | 4,480 | `Words/` 3 · `Writing/` 1 · 58 at root |
+| `Pgm` | 59 | 12,384 | `Write/` 35 · `Edit/` 14 · `Read/` 8 · `Check/` 2 |
+| `Vocabulary` | 62 | 4,480 | `Words/` 50 · `Answer/` 9 · `Writing/` 3 |
 | `World` | 6 | 615 | flat |
 <!-- /census -->
 
-**`Pgm` is the `map.xml` codec and its edits.** The codec sits at the root, `Authoring/` writes a map from the
-intent, `Editing/` patches a parsed document and `Detect/` reads a map it did not write. The layout generator
+**`Pgm` is the `map.xml` codec and its edits.** `Read/` parses a map, `Write/` writes one from the intent,
+`Edit/` patches a parsed document and `Check/` says whether a map is one the studio reads. The layout generator
 that once shared its name is `Build/Composition/`, because it lays the pieces a board is built of and touches no
 XML.
 
@@ -214,7 +214,7 @@ The flow between them is the one `docs/tools/flow.md` describes from the map's s
                                                  └──Generators──> Dict doc ──MapWriter──> rows ──> MariaDB
  map.xml ──MapParser──> MapXml ──Serializer──> Dict doc ──┘                    │
                                        ▲                                       └──> DTOs ──> Client
-                                       └── patched in place by Pgm/Editing/*
+                                       └── patched in place by Pgm/Edit/*
 ```
 
 Each tool owns one authoring document — plan, sketch, intent — and all of them converge on the **Dict doc →
