@@ -51,4 +51,37 @@ public sealed class WritersTests
 
         await Assert.That(hits).IsEquivalentTo(new[] { "src/PgmStudio.Criteria/Goals/Spawns.cs" });
     }
+
+    [Test]
+    public async Task Naming_the_sketch_document_outside_its_files_is_a_hit()
+    {
+        using var fixture = Fixture.Of(
+            ("src/PgmStudio.Build/Sketch/SketchLayout.cs", "namespace PgmStudio.Build;\npublic sealed class SketchLayout { }\n"),
+            ("src/PgmStudio.Pgm/Write/Writer.cs", "namespace PgmStudio.Pgm;\npublic static class Writer { public static int Count(SketchLayout layout) => 0; }\n"));
+        var hits = new Writers().Find(fixture.Read()).Hits.Where(hit => hit.Rule == CodeShape.ReadsSketch).Select(hit => hit.Member);
+
+        await Assert.That(hits).IsEquivalentTo(new[] { "Writer.Count" });
+    }
+
+    [Test]
+    public async Task A_team_image_asked_of_the_fold_outside_Geom_is_a_hit()
+    {
+        using var fixture = Fixture.Of(
+            ("src/PgmStudio.Geom/Atoms/Fold.cs", "namespace PgmStudio.Geom;\npublic static class Folding { public static object Of(dynamic fold) => fold.Image(1, 1); }\n"),
+            ("src/PgmStudio.Build/Paint/Painter.cs", "namespace PgmStudio.Build;\npublic static class Painter { public static object Copy(dynamic fold) => fold.ImageCell(1, 2, 1); }\n"));
+        var hits = new Writers().Find(fixture.Read()).Hits.Where(hit => hit.Rule == CodeShape.MakesImage).Select(hit => hit.File);
+
+        await Assert.That(hits).IsEquivalentTo(new[] { "src/PgmStudio.Build/Paint/Painter.cs" });
+    }
+
+    [Test]
+    public async Task A_stamp_built_outside_stamping_is_a_hit()
+    {
+        using var fixture = Fixture.Of(
+            ("src/PgmStudio.Build/Stamping/Pads.cs", "namespace PgmStudio.Build;\npublic static class Pads { public static object Pad() => new Stamp([]); }\n"),
+            ("src/PgmStudio.Export/Staging.cs", "namespace PgmStudio.Export;\npublic static class Staging { public static object Pad() => new Stamp([]); }\n"));
+        var hits = new Writers().Find(fixture.Read()).Hits.Where(hit => hit.Rule == CodeShape.BuildsStamp).Select(hit => hit.File);
+
+        await Assert.That(hits).IsEquivalentTo(new[] { "src/PgmStudio.Export/Staging.cs" });
+    }
 }

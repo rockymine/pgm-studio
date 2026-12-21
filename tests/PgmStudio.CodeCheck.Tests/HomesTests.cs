@@ -82,4 +82,22 @@ public sealed class HomesTests
             .Select(project => project.Name.Replace("PgmStudio.", "")).Except(projects).ToList();
         await Assert.That(unhomed).IsEmpty();
     }
+
+    [Test]
+    public async Task A_name_spelled_from_global_is_a_use_and_a_file_declaring_another_projects_namespace_is_a_hit()
+    {
+        using var fixture = Fixture.Of(
+            Fixture.Project("Build"),
+            ("src/PgmStudio.Build/Reading/Sketch.cs", "namespace PgmStudio.Build;\npublic sealed class SketchDocument { }\n"),
+            Fixture.Project("Pgm"),
+            ("src/PgmStudio.Pgm/Write/Writer.cs",
+             "namespace PgmStudio.Pgm;\npublic static class Writer { public static object Read() => new global::PgmStudio.Build.SketchDocument(); }\n"),
+            ("src/PgmStudio.Pgm/Write/Stray.cs", "namespace PgmStudio.Build.Stray;\npublic static class Stray { }\n"));
+        var hits = new Homes().Find(fixture.Read()).Hits;
+
+        await Assert.That(hits.Where(hit => hit.Rule == CodeShape.HomeReference).Select(hit => (hit.File, hit.Line)))
+            .IsEquivalentTo(new[] { ("src/PgmStudio.Pgm/Write/Writer.cs", 2) });
+        await Assert.That(hits.Where(hit => hit.Rule == CodeShape.HomeNamespace).Select(hit => hit.Member))
+            .IsEquivalentTo(new[] { "PgmStudio.Build.Stray" });
+    }
 }

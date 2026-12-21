@@ -1,0 +1,13 @@
+# words-block-id: A block is named through the Minecraft catalogue, never by its number.
+# file	member	count: the hits this rule still owes; written by codecheck debts words, and a line may only fall
+src/PgmStudio.Analysis/Suggest/MonumentSuggester.cs	MonumentSuggester.ColorFromStain	1
+src/PgmStudio.Build/Painting/MaterialRecipes.cs	MaterialRecipes.IsTopFaced	1
+src/PgmStudio.Build/Render/RenderCategories.cs	RenderCategories.Of	2
+src/PgmStudio.Build/Render/SurfaceReport.cs	SurfaceReport.IsBuilt	1
+src/PgmStudio.Build/Render/TopDownRender.cs	TopDownRender.Beds	1
+src/PgmStudio.Build/Scan/FeatureExtractors.cs	FeatureExtractors.Banners	1
+src/PgmStudio.Build/Scan/FeatureExtractors.cs	FeatureExtractors.LiftRuns	1
+src/PgmStudio.Build/Scan/FeatureExtractors.cs	FeatureExtractors.SegmentExclude	1
+src/PgmStudio.Client/Components/Terrain/SlotSelect.razor.cs	SlotSelect.Lays	1
+src/PgmStudio.Export/StageWool.cs	StageWool.Paint	1
+src/PgmStudio.Export/WorldViews.cs	WorldViews.Clear	1

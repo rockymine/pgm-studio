@@ -130,7 +130,7 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 | `Migrations` | 125 | 10,250 | `Migrations/` 123 (nested) · 2 at root |
 | `Minecraft` | 34 | 5,606 | `Palette/` 15 · `Movement/` 7 · `Anvil/` 6 · `Textures/` 6 |
 | `Pgm` | 165 | 28,949 | `Authoring/` 42 · `Compose/` 40 (nested) · `Evaluate/` 23 (nested) · `Editing/` 11 · `Derive/` 9 · `Shapes/` 9 · `Sketch/` 8 · `Boards/` 7 · `Detect/` 1 · `Render/` 1 · 14 at root |
-| `Vocabulary` | 59 | 4,322 | `Writing/` 1 · 58 at root |
+| `Vocabulary` | 59 | 4,337 | `Writing/` 1 · 58 at root |
 | `World` | 6 | 615 | flat |
 <!-- /census -->
 

@@ -103,8 +103,9 @@ public static class Debts
     public static IReadOnlyList<Hit> Growth(string before, string after)
     {
         if (!Directory.Exists(Path.Combine(before, Folder))) return [];
-        var rulesBefore = string.Concat(Directory.EnumerateFiles(Path.Combine(before, "src/PgmStudio.Vocabulary"), "*.cs", SearchOption.AllDirectories)
-            .Select(File.ReadAllText));
+        var vocabulary = Path.Combine(before, "src/PgmStudio.Vocabulary");
+        var rulesBefore = !Directory.Exists(vocabulary) ? ""
+            : string.Concat(Directory.EnumerateFiles(vocabulary, "*.cs", SearchOption.AllDirectories).Select(File.ReadAllText));
         var hits = new List<Hit>();
         foreach (var path in Directory.EnumerateFiles(Path.Combine(after, Folder), "*.tsv").Order(StringComparer.Ordinal))
         {
@@ -121,6 +122,17 @@ public static class Debts
             else if (rulesBefore.Contains($"\"{id}\"", StringComparison.Ordinal))
                 hits.Add(new Hit(CodeShape.DebtGrows, file, 1, id, $"owes {now}, and the rule stood before the change with no debts"));
         }
+        var manifest = "tools/geom-api.tsv";
+        var kernelBefore = KernelDebts(Path.Combine(before, manifest));
+        foreach (var (rule, now) in KernelDebts(Path.Combine(after, manifest)).OrderBy(pair => pair.Key, StringComparer.Ordinal))
+            if (now > kernelBefore.GetValueOrDefault(rule))
+                hits.Add(new Hit(CodeShape.DebtGrows, manifest, 1, rule, $"owes {now}, owed {kernelBefore.GetValueOrDefault(rule)} before the change"));
         return hits;
     }
+
+    private static Dictionary<string, int> KernelDebts(string path) =>
+        !File.Exists(path) ? [] : File.ReadAllLines(path).Where(line => line.Length > 0 && !line.StartsWith('#'))
+            .Select(line => line.Split('\t')).Where(parts => parts.Length > 3)
+            .SelectMany(parts => parts[3].Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            .GroupBy(rule => rule).ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
 }

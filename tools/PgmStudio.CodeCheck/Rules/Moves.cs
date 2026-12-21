@@ -34,7 +34,8 @@ public static class Moves
                 if (nowShapes[added.Shape].Contains(source.Project))
                     hits.Add(new Hit(CodeShape.Copy, added.File, added.Line, added.Key,
                         $"copies {source.Key}, which still stands in {source.Project} ({source.File})"));
-                else if (!decisions.Any(decision => decision.Key == added.Key && decision.From == source.Project && decision.To == added.Project))
+                else if (!decisions.Any(decision => decision.Key == added.Key && decision.From == source.Project && decision.To == added.Project
+                                                         && decision.Reason.Trim().Length > 0))
                     hits.Add(new Hit(CodeShape.Move, added.File, added.Line, added.Key,
                         $"moves {source.Key} from {source.Project}; name it in {DecisionsPath} as {added.Key}\t{source.Project}\t{added.Project}\t<why>"));
             }

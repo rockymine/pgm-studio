@@ -271,7 +271,7 @@ renamed or retired changes its `vocabulary.md` row in the same commit.
   `tests/PgmStudio.CodeCheck.Tests` and run as `dotnet run --project tools/PgmStudio.CodeCheck -- <verb> …`. It reads the repository once
   into one index with three verbs over it: `trace` answers a question as a table, `check <family>` reports a family's
   hits, and `gate <family>` fails on any hit beyond the rule's debt list, `tools/debts/<rule>.tsv`. `gate` alone runs
-  `geometry`, `kernel`, `homes`, `writers` and `twins`, `debts <family>` rewrites a family's lists, which may only
+  `geometry`, `kernel`, `homes`, `writers`, `twins` and `words`, `debts <family>` rewrites a family's lists, which may only
   fall, and `rules` prints every rule.
 - **`check writing [--gate] [--only rule,…] [--code] [--changed <ref>] [path …]`** holds markdown, and with `--code`
   the comments of C#, JavaScript and Razor, to the writing rules in `PgmStudio.Vocabulary.Writing`, and reports every
@@ -281,8 +281,11 @@ renamed or retired changes its `vocabulary.md` row in the same commit.
   `debts kernel` adds a line with home `?` for each new member, which the gate refuses until a home is written.
 - **`check homes`** holds every project under `src/` to the architecture contract's table of homes, which is
   `Homes.Table` in the checker: a project references and uses only the homes the table allows, and a file sits in a
-  folder its project's layout names. **`check writers`** holds who sets a block and who reads the scan, the claims
-  and the blocks, and **`check twins`** finds two members anywhere in `src/` and `tools/` with one body.
+  folder its project's layout names, and declares its own project's namespace. **`check writers`** holds who sets a
+  block, who builds a stamp, who names the sketch document, who asks the fold for a team image and who reads the scan,
+  the claims and the blocks. **`check words`** holds every answer to the one finding record, every block to the
+  Minecraft catalogue and every set of three or more words to one place, and **`check twins`** finds two members
+  anywhere in `src/` and `tools/` with one body.
 - **`gate moves --changed <ref>`** fails a change that adds a body still standing in another project, and one that
   moves a body between projects without a line in `tools/moves.tsv` naming the member, the two projects and why. It
   also fails a change that raises any debt list's total, or adds a list for a rule that stood before with none.

@@ -52,6 +52,9 @@ public sealed class TwinsAndMovesTests
 
         var named = Moves.Find(before.Read(), after.Read(), [new MoveDecision("Heights.Clamp(int,int,int)", "PgmStudio.Pgm", "PgmStudio.Build", "heights are laid")]);
         await Assert.That(named.Hits).IsEmpty();
+
+        var reasonless = Moves.Find(before.Read(), after.Read(), [new MoveDecision("Heights.Clamp(int,int,int)", "PgmStudio.Pgm", "PgmStudio.Build", " ")]);
+        await Assert.That(reasonless.Hits.Select(hit => hit.Rule.Id)).IsEquivalentTo(new[] { CodeShape.Move.Id });
     }
 
     [Test]
@@ -87,5 +90,15 @@ public sealed class TwinsAndMovesTests
         var hits = Debts.Growth(before.Root, after.Root);
 
         await Assert.That(hits.Select(hit => hit.Member)).IsEquivalentTo(new[] { "twins-body" });
+    }
+
+    [Test]
+    public async Task A_kernel_debt_column_that_owes_more_after_a_change_fails()
+    {
+        using var before = Fixture.Of(Debt("twins-body", 1), ("tools/geom-api.tsv", "Span\tA1\tA run.\tgeom-word\nCut\tO1\tA cut.\t\n"));
+        using var after = Fixture.Of(Debt("twins-body", 1), ("tools/geom-api.tsv", "Span\tA1\tA run.\tgeom-word\nCut\tO1\tA cut.\tgeom-word,geom-twin\n"));
+        var hits = Debts.Growth(before.Root, after.Root);
+
+        await Assert.That(hits.Select(hit => (hit.File, hit.Member))).IsEquivalentTo(new[] { ("tools/geom-api.tsv", "geom-twin"), ("tools/geom-api.tsv", "geom-word") });
     }
 }
