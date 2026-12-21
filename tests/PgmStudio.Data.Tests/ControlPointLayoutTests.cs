@@ -1,7 +1,7 @@
 using PgmStudio.Intent;
-using PgmStudio.Pgm.Authoring;
+using PgmStudio.Migrations.Migrations.M0110;
 
-namespace PgmStudio.Pgm.Tests;
+namespace PgmStudio.Data.Tests;
 
 /// <summary>
 /// Where a board's capture points go (<see cref="ControlPointLayout"/>) — the author's rule in

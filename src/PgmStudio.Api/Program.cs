@@ -13,6 +13,7 @@ using PgmStudio.Api.Http;
 using PgmStudio.Data.Access;
 using PgmStudio.Data.Features;
 using PgmStudio.Data.Map;
+using PgmStudio.Import;
 using PgmStudio.Data.Schema;
 using PgmStudio.Vocabulary;
 

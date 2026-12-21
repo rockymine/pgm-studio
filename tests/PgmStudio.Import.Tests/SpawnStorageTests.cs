@@ -5,7 +5,7 @@ using PgmStudio.Data.Map;
 using PgmStudio.Data.Schema;
 using PgmStudio.Pgm;
 
-namespace PgmStudio.Data.Tests;
+namespace PgmStudio.Import.Tests;
 
 /// <summary>
 /// A stored spawn keeps every region it states, each with its own yaw: the <c>&lt;spawns&gt;</c> a map writes

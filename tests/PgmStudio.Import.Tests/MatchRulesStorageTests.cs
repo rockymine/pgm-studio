@@ -5,7 +5,7 @@ using PgmStudio.Data.Map;
 using PgmStudio.Data.Schema;
 using PgmStudio.Pgm;
 
-namespace PgmStudio.Data.Tests;
+namespace PgmStudio.Import.Tests;
 
 /// <summary>A map's match rules survive storage: the time limit, respawn rules, blitz, rage and kill rewards it
 /// writes after a round trip through the database are the ones it wrote before.</summary>

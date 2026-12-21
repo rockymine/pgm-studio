@@ -5,7 +5,7 @@ using PgmStudio.Data.Schema;
 using PgmStudio.Pgm;
 using PgmStudio.Geom;
 
-namespace PgmStudio.Data.Tests;
+namespace PgmStudio.Import.Tests;
 
 /// <summary>
 /// A shop, its keepers and the item stacks in both survive storage. The invariant is the one the schema is

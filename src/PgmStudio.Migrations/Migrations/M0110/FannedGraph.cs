@@ -1,7 +1,6 @@
 using PgmStudio.Geom;
 namespace PgmStudio.Migrations.Migrations.M0110;
 
-using PgmStudio.Pgm;
 using PgmStudio.Build.Composition.Boards;
 using PgmStudio.Build.Composition.Derive;
 

@@ -4,7 +4,7 @@ using PgmStudio.Data.Map;
 using PgmStudio.Data.Schema;
 using PgmStudio.Pgm;
 
-namespace PgmStudio.Data.Tests;
+namespace PgmStudio.Import.Tests;
 
 /// <summary>
 /// A control point and the score module it pays into survive storage. The invariant is the one the columns

@@ -2,10 +2,11 @@ using System.Text.Json;
 using LinqToDB;
 using LinqToDB.Async;
 using LinqToDB.Data;
+using PgmStudio.Data.Map;
 using PgmStudio.Data.Schema;
 using PgmStudio.Pgm;
 
-namespace PgmStudio.Data.Map;
+namespace PgmStudio.Import;
 
 using Dict = Dictionary<string, object?>;
 using PgmStudio.Geom;

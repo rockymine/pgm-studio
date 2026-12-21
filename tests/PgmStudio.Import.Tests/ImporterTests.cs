@@ -1,11 +1,9 @@
 using System.Text.Json;
 using LinqToDB;
 using LinqToDB.Async;
-using MySqlConnector;
 using PgmStudio.Data.Map;
 using PgmStudio.Data.Schema;
 using PgmStudio.Import;
-using PgmStudio.Migrations;
 using PgmStudio.Pgm;
 
 namespace PgmStudio.Import.Tests;
@@ -18,9 +16,6 @@ namespace PgmStudio.Import.Tests;
 [NotInParallel]
 public sealed class ImporterTests
 {
-    private const string ConnectionString =
-        "Server=localhost;Database=pgm_studio_test;User ID=pgm;Password=pgm_dev_pw;";
-
     private const string SampleXml = """
         <?xml version="1.0"?>
         <map proto="1.4.0">
@@ -42,7 +37,7 @@ public sealed class ImporterTests
     [Test]
     public async Task Imports_synthetic_map_into_entity_rows()
     {
-        await ResetSchemaAsync();
+        await TestDb.ResetSchemaAsync();
         var m = MapParser.ParseXmlString(SampleXml);
 
         var dir = Path.Combine(Path.GetTempPath(), "pgm-import-test-" + Guid.NewGuid().ToString("N"));
@@ -52,7 +47,7 @@ public sealed class ImporterTests
             await File.WriteAllTextAsync(Path.Combine(dir, "xml_data.json"),
                 JsonSerializer.Serialize(Serializer.ToDict(m)));
 
-            await using var db = new PgmDb(PgmDataOptions.ForConnectionString(ConnectionString));
+            await using var db = TestDb.Connect();
             await new MapImporter(db, new MapArtifactStore(db)).ImportDirAsync("synthetic", dir);
 
             var map = await db.Maps.FirstOrDefaultAsync(x => x.Slug == "synthetic");
@@ -82,30 +77,5 @@ public sealed class ImporterTests
             await Assert.That(children.RootElement.GetArrayLength()).IsEqualTo(2);
         }
         finally { Directory.Delete(dir, recursive: true); }
-    }
-
-    private static async Task ResetSchemaAsync()
-    {
-        await using (var conn = new MySqlConnection(ConnectionString))
-        {
-            await conn.OpenAsync();
-            var tables = new List<string>();
-            await using (var cmd = new MySqlCommand("SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE()", conn))
-            await using (var r = await cmd.ExecuteReaderAsync())
-                while (await r.ReadAsync()) tables.Add(r.GetString(0));
-            if (tables.Count > 0)
-            {
-                await Exec(conn, "SET FOREIGN_KEY_CHECKS=0");
-                foreach (var t in tables) await Exec(conn, $"DROP TABLE IF EXISTS `{t}`");
-                await Exec(conn, "SET FOREIGN_KEY_CHECKS=1");
-            }
-        }
-        SchemaMigrator.MigrateUp(ConnectionString);
-    }
-
-    private static async Task Exec(MySqlConnection conn, string sql)
-    {
-        await using var cmd = new MySqlCommand(sql, conn);
-        await cmd.ExecuteNonQueryAsync();
     }
 }

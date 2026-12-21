@@ -6,7 +6,7 @@ using PgmStudio.Data.Schema;
 using PgmStudio.Vocabulary;
 using PgmStudio.Pgm;
 
-namespace PgmStudio.Data.Tests;
+namespace PgmStudio.Import.Tests;
 
 /// <summary>
 /// A map's flags, the posts and nets declared beside them, and the flag filters they name survive storage:

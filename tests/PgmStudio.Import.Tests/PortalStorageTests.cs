@@ -5,7 +5,7 @@ using PgmStudio.Data.Map;
 using PgmStudio.Data.Schema;
 using PgmStudio.Pgm;
 
-namespace PgmStudio.Data.Tests;
+namespace PgmStudio.Import.Tests;
 
 /// <summary>A map's portals survive storage: the <c>&lt;portals&gt;</c> it writes after a round trip through the
 /// database is the one it wrote before.</summary>

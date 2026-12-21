@@ -1,17 +1,13 @@
+using System.Text.Json.Nodes;
 using LinqToDB;
 using LinqToDB.Async;
 using PgmStudio.Data.Schema;
-using PgmStudio.Pgm;
 using PgmStudio.Intent;
-using PgmStudio.Pgm.Authoring;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Data.Map;
 
-/// <summary>
-/// Data access for maps and their child rows. Thin over linq2db — the domain/codec layer
-/// (PgmStudio.Pgm) owns translating between these rows and the PGM map contract.
-/// </summary>
+/// <summary>Data access for maps and their child rows.</summary>
 public sealed class MapRepository(PgmDb db)
 {
     /// <summary>Insert a row and return its generated identity.</summary>
@@ -55,14 +51,7 @@ public sealed class MapRepository(PgmDb db)
         (await db.Authors.OrderBy(a => a.Id).ToListAsync(ct))
             .GroupBy(a => a.MapId).ToDictionary(g => g.Key, g => g.ToList());
 
-    /// <summary>
-    /// Every map's gamemodes, keyed by map id — derived from the objective rows it owns and the destroyables and
-    /// cores its intent states, never from the <c>&lt;gamemode&gt;</c> label, which most maps don't declare and
-    /// some contradict. One set per module for the whole list rather than a join per map; the derivation itself
-    /// is <see cref="PgmStudio.Vocabulary.Gamemodes.From"/>, shared with the parser so the two can't drift.
-    /// <para>A map with no objective module is absent from the result: it has no gamemode, which is
-    /// different from having an unknown one.</para>
-    /// </summary>
+    /// <summary>Every map's gamemodes by map id, from its objective rows and its intent's goals; a map with none is absent.</summary>
     public async Task<Dictionary<long, IReadOnlyList<string>>> GamemodesAsync(CancellationToken ct = default)
     {
         var withWools = (await db.Wools.Select(w => w.MapId).Distinct().ToListAsync(ct)).ToHashSet();
@@ -88,10 +77,9 @@ public sealed class MapRepository(PgmDb db)
         var withRage = new HashSet<long>();
         foreach (var row in await db.MatchRules.ToListAsync(ct))
         {
-            var rules = new MapXml();
-            Deserializer.DecodeMatchRules((Dictionary<string, object?>)JsonTree.FromJson(row.SpecJson)!, rules);
-            if (rules.Blitz is not null) withBlitz.Add(row.MapId);
-            if (rules.Rage) withRage.Add(row.MapId);
+            var rules = JsonNode.Parse(row.SpecJson)!.AsObject();
+            if (rules.ContainsKey(Gamemodes.Blitz)) withBlitz.Add(row.MapId);
+            if (rules.ContainsKey(Gamemodes.Rage)) withRage.Add(row.MapId);
         }
 
         var result = new Dictionary<long, IReadOnlyList<string>>();

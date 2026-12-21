@@ -1,7 +1,6 @@
 using PgmStudio.Data.Schema;
-using PgmStudio.Tests;
 
-namespace PgmStudio.Data.Tests;
+namespace PgmStudio.Tests;
 
 /// <summary>
 /// Test database helper. Targets the local <c>pgm_studio_test</c> schema (override with the

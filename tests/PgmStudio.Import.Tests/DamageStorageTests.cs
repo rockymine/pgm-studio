@@ -5,7 +5,7 @@ using PgmStudio.Data.Map;
 using PgmStudio.Data.Schema;
 using PgmStudio.Pgm;
 
-namespace PgmStudio.Data.Tests;
+namespace PgmStudio.Import.Tests;
 
 /// <summary>A map's damage module survives storage: the <c>&lt;damage&gt;</c> it writes after a round trip through
 /// the database is the one it wrote before.</summary>
