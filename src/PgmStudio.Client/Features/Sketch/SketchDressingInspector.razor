@@ -269,12 +269,6 @@
           <SlotSelect Styles="styles" Blocks="blocks" Value="@RockSlot.StyleId" Block="@RockSlot.Block"
                       Unbound="@(RockIsCustom ? "Custom" : "Default stone")" ValueChanged="FillRock" />
         </Field>
-        <Field Label="Moss">
-          <div class="chip-row">
-            <Chip Active="BoulderMossy" OnClick="() => SetBoulder(recipe => recipe[BoulderFields.Mossy] = true)">Mossy</Chip>
-            <Chip Active="!BoulderMossy" OnClick="() => SetBoulder(recipe => recipe[BoulderFields.Mossy] = false)">Bare</Chip>
-          </div>
-        </Field>
       }
       else if (kind == PieceKinds.House)
       {

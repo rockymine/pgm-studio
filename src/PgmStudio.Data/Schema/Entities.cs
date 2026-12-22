@@ -1108,7 +1108,6 @@ public sealed class BoulderStyleRow : ILibraryRow
     [Column("width")] public double Width { get; set; } = 1;
     /// <summary>The rock's height against its form's own (M0106).</summary>
     [Column("height")] public double Height { get; set; } = 1;
-    [Column("mossy")] public bool Mossy { get; set; } = true;
     [Column("rock"), NotNull] public string Rock { get; set; } = "{\"kind\":\"solid\",\"id\":1,\"data\":0}";
     [Column("created_at")] public DateTime CreatedAt { get; set; }
 }

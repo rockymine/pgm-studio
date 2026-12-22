@@ -1,3 +1,4 @@
+using PgmStudio.Build.Builder;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using PgmStudio.Build.Houses;
@@ -141,7 +142,7 @@ public sealed class DressingProvenanceTests
             new CloudProp { Id = "s1", X = -10, Z = 4, Height = new Height.Absolute(60), Seed = 4 },
         ], symmetry: FoldMode.Rot180);
 
-        var listed = placed.Record!.Pieces.ToDictionary(piece => piece.Id);
+        var listed = placed.Record!.Pieces.ToDictionary(piece => piece.Id, piece => piece with { Settings = null });
         await Assert.That(listed.Keys).IsEquivalentTo(placed.Placements.Select(claim => claim.Piece));
         await Assert.That(listed.Count).IsEqualTo(10);
 

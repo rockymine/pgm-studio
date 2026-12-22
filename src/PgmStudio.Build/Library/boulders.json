@@ -32,8 +32,7 @@
     }
    ],
    "rise": 0
-  },
-  "mossy": true
+  }
  },
  "shattered": {
   "kind": "boulder",
@@ -68,8 +67,7 @@
     }
    ],
    "rise": 0
-  },
-  "mossy": true
+  }
  },
  "outcrop": {
   "kind": "boulder",
@@ -104,8 +102,7 @@
     }
    ],
    "rise": 0
-  },
-  "mossy": true
+  }
  },
  "cairn": {
   "kind": "boulder",
@@ -140,7 +137,6 @@
     }
    ],
    "rise": 0
-  },
-  "mossy": true
+  }
  }
 }
