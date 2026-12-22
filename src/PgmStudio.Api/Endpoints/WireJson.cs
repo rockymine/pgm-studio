@@ -10,7 +10,17 @@ namespace PgmStudio.Api.Endpoints;
 /// </summary>
 internal static class WireJson
 {
+    /// <summary>The options the wire is written with, for code that publishes a value outside a route.</summary>
+    public static JsonSerializerOptions Options { get; } = Configured();
+
     /// <summary>A closed set crosses as its words, camelCased: <c>"solid"</c>, never <c>0</c>.</summary>
     public static void Configure(JsonSerializerOptions json) =>
         json.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase));
+
+    private static JsonSerializerOptions Configured()
+    {
+        var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+        Configure(options);
+        return options;
+    }
 }

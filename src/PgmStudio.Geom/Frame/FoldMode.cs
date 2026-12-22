@@ -1,4 +1,4 @@
-using System.Text.Json;
+using System.Reflection;
 using System.Text.Json.Serialization;
 
 namespace PgmStudio.Geom;
@@ -8,47 +8,40 @@ namespace PgmStudio.Geom;
 public enum FoldMode
 {
     /// <summary>Everything stands once.</summary>
-    None,
+    [JsonStringEnumMemberName("none")] None,
     /// <summary>Left and right mirror each other.</summary>
-    MirrorX,
+    [JsonStringEnumMemberName("mirror_x")] MirrorX,
     /// <summary>Front and back mirror each other.</summary>
-    MirrorZ,
+    [JsonStringEnumMemberName("mirror_z")] MirrorZ,
     /// <summary>The halves mirror each other across the main diagonal.</summary>
-    MirrorD1,
+    [JsonStringEnumMemberName("mirror_d1")] MirrorD1,
     /// <summary>The halves mirror each other across the other diagonal.</summary>
-    MirrorD2,
+    [JsonStringEnumMemberName("mirror_d2")] MirrorD2,
     /// <summary>Four quarters turn into each other.</summary>
-    Rot90,
+    [JsonStringEnumMemberName("rot_90")] Rot90,
     /// <summary>Two halves turn into each other.</summary>
-    Rot180,
+    [JsonStringEnumMemberName("rot_180")] Rot180,
 }
 
 /// <summary>The word a document states each <see cref="FoldMode"/> with, and the turns each one makes.</summary>
 public static class FoldModes
 {
+    private static readonly string[] Words =
+        [.. Enum.GetNames<FoldMode>().Select(name => typeof(FoldMode).GetField(name)!.GetCustomAttribute<JsonStringEnumMemberNameAttribute>()!.Name)];
+
     /// <summary>The mode's word.</summary>
-    public static string Word(this FoldMode mode) => mode switch
-    {
-        FoldMode.MirrorX => "mirror_x",
-        FoldMode.MirrorZ => "mirror_z",
-        FoldMode.MirrorD1 => "mirror_d1",
-        FoldMode.MirrorD2 => "mirror_d2",
-        FoldMode.Rot90 => "rot_90",
-        FoldMode.Rot180 => "rot_180",
-        _ => "none",
-    };
+    public static string Word(this FoldMode mode) => Words[(int)mode];
 
     /// <summary>The mode a word names, or null where it names none.</summary>
     public static FoldMode? OfWord(string? word)
     {
-        foreach (var mode in Enum.GetValues<FoldMode>())
-            if (mode.Word() == word) return mode;
-        return null;
+        var at = Array.IndexOf(Words, word);
+        return at < 0 ? null : (FoldMode)at;
     }
 
     /// <summary>The mode a request's word names, refused where it names none.</summary>
     public static FoldMode Asked(string? word) => OfWord(word) ?? throw new ArgumentException(
-        $"symmetry '{word}' is not one of {string.Join(", ", Enum.GetValues<FoldMode>().Select(mode => mode.Word()))}");
+        $"symmetry '{word}' is not one of {string.Join(", ", Words)}");
 
     private static readonly IReadOnlyList<Turn>[] Further =
         [[], [Turn.FlipX], [Turn.FlipZ], [Turn.Transpose], [Turn.AntiTranspose], [Turn.Clockwise, Turn.HalfTurn, Turn.Anticlockwise], [Turn.HalfTurn]];
@@ -61,10 +54,4 @@ public static class FoldModes
 }
 
 /// <summary>Reads and writes a <see cref="FoldMode"/> as its word.</summary>
-public sealed class FoldModeConverter() : JsonStringEnumConverter<FoldMode>(new ModeWords(), allowIntegerValues: false)
-{
-    private sealed class ModeWords : JsonNamingPolicy
-    {
-        public override string ConvertName(string name) => Enum.Parse<FoldMode>(name).Word();
-    }
-}
+public sealed class FoldModeConverter() : JsonStringEnumConverter<FoldMode>(namingPolicy: null, allowIntegerValues: false);

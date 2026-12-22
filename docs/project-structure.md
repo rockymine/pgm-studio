@@ -111,7 +111,7 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 | Project | Files | Lines | Internal shape |
 |---|---|---|---|
 | `Analysis` | 29 | 5,325 | `Playability/` 18 · `Region/` 3 · `Suggest/` 3 · `Footprint/` 2 · `Scan/` 2 · 1 at root |
-| `Api` | 180 | 25,024 | `Endpoints/` 88 · `Services/` 71 · `Access/` 14 · `Http/` 3 · 4 at root |
+| `Api` | 180 | 25,033 | `Endpoints/` 88 · `Services/` 71 · `Access/` 14 · `Http/` 3 · 4 at root |
 | `Build` | 235 | 42,584 | `Composition/` 86 (nested) · `Sketch/` 26 · `Render/` 23 · `Stamping/` 21 · `Painting/` 19 · `Dressing/` 17 · `Houses/` 11 · `Reading/` 10 · `Scan/` 5 · `Place/` 4 · `Views/` 4 · `Lay/` 2 · `Builder/` 1 · `Library/` 1 (nested) · `Suggest/` 1 · 4 at root |
 | `Client` | 292 | 32,922 | `Features/` 153 (nested) · `Components/` 108 (nested) · `Pages/` 17 · `Models/` 6 · `Layout/` 5 · 3 at root |
 | `Contracts` | 34 | 4,044 | flat |
@@ -119,7 +119,7 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 | `Data` | 24 | 3,748 | `Features/` 6 · `Theme/` 6 · `Map/` 5 · `Access/` 3 · `Compose/` 2 · `Schema/` 2 |
 | `Export` | 39 | 7,105 | `Files/` 3 · 36 at root |
 | `Fields` | 7 | 357 | `Grids/` 2 · `Noise/` 2 · `Random/` 2 · `Cells/` 1 |
-| `Geom` | 85 | 10,033 | `Shapes/` 19 (nested) · `Algorithms/` 15 · `Atoms/` 15 · `Relief/` 13 · `Render/` 9 · `Raster/` 5 · `Frame/` 4 · `Relation/` 3 · `Alignment/` 2 |
+| `Geom` | 85 | 10,020 | `Shapes/` 19 (nested) · `Algorithms/` 15 · `Atoms/` 15 · `Relief/` 13 · `Render/` 9 · `Raster/` 5 · `Frame/` 4 · `Relation/` 3 · `Alignment/` 2 |
 | `Import` | 6 | 1,146 | flat |
 | `Intent` | 13 | 3,533 | `Regions/` 5 · `Match/` 4 · `Objectives/` 3 · `Symmetry/` 1 |
 | `Measures` | 12 | 790 | `Distance/` 3 · `HeightDifference/` 2 · `Relations/` 2 · `Space/` 2 · `Cover/` 1 · `Extent/` 1 · `Sight/` 1 |
