@@ -1,4 +1,3 @@
-using PgmStudio.Build.Paint;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft;
 using PgmStudio.Build.Dressing;
@@ -29,19 +28,16 @@ namespace PgmStudio.Build.Reading;
 /// </summary>
 public static class TerrainThemeScope
 {
-    /// <summary>The paint a layout states: its themes by name, and what paints each cell.</summary>
+    /// <summary>What paints each cell of a layout.</summary>
+    public static Func<string, int, int, CellPaint> ThemeAt(string layoutJson, string? placesJson = null) => PaintOf(layoutJson, placesJson).At;
+
+    /// <summary>The paint a layout states: its themes, and each cell's theme with the turn of its shape's copy.</summary>
     /// <param name="layoutJson">The layout document.</param>
     /// <param name="placesJson">The places document, which a rule held to a place reads.</param>
     public static MapPaint PaintOf(string layoutJson, string? placesJson = null)
     {
         var layout = SketchLayout.Parse(layoutJson);
-        var (map, shapes) = ThemesOfShapes(layout);
-        return new MapPaint([.. shapes.Values.Prepend(map).DistinctBy(theme => theme.Name)], ThemeAt(layoutJson, placesJson));
-    }
 
-    private static ((string Name, TerrainTheme Theme) Map, Dictionary<(string Layer, string Shape), (string Name, TerrainTheme Theme)> Shapes) ThemesOfShapes(
-        SketchLayout? layout)
-    {
         var themes = new Dictionary<string, TerrainTheme>();
         foreach (var (id, json) in layout?.Themes ?? new())
             themes[id] = TerrainThemeJson.Deserialize(json.GetRawText());
@@ -49,33 +45,24 @@ public static class TerrainThemeScope
         var mapDefault = layout?.MapTheme is { } mt && themes.TryGetValue(mt, out var mapTheme)
             ? mapTheme : TerrainTheme.Default;
 
-        var shapes = new Dictionary<(string Layer, string Shape), (string Name, TerrainTheme Theme)>();
+        var shapeTheme = new Dictionary<(string Layer, string Shape), (string Name, TerrainTheme Theme)>();
         foreach (var layer in SketchLayout.Stack(layout))
             foreach (var s in layer.Shapes)
                 if (MaterialOf(s) is { } material)
-                    shapes[(layer.Id!, s.Id)] = (MaterialName(s.Id), TerrainTheme.OfMaterial(material, mapDefault));
+                    shapeTheme[(layer.Id!, s.Id)] = (MaterialName(s.Id), TerrainTheme.OfMaterial(material, mapDefault));
                 else if (s.Theme is { } tid && themes.TryGetValue(tid, out var theme))
-                    shapes[(layer.Id!, s.Id)] = (tid, theme);
-        return ((MapThemeName(layout), mapDefault), shapes);
-    }
-
-    /// <summary>The paint of each cell: its theme, and the turn of the image of the shape that covers it.</summary>
-    /// <param name="layoutJson">The layout document.</param>
-    /// <param name="placesJson">The places document, which a rule held to a place reads.</param>
-    public static Func<string, int, int, CellPaint> ThemeAt(string layoutJson, string? placesJson = null)
-    {
-        var layout = SketchLayout.Parse(layoutJson);
-        var ((mapName, mapDefault), shapeTheme) = ThemesOfShapes(layout);
+                    shapeTheme[(layer.Id!, s.Id)] = (tid, theme);
+        IReadOnlyList<(string Name, TerrainTheme Theme)> named = [.. shapeTheme.Values.Prepend((MapThemeName(layout), mapDefault)).DistinctBy(theme => theme.Item1)];
 
         var rules = RulesOf(layout, PlaceAreas.Of(placesJson));
-        var plain = new CellPaint(mapDefault, Rules: rules, Name: mapName);
+        var plain = new CellPaint(mapDefault, Rules: rules, Name: MapThemeName(layout));
 
         var symmetry = layout.Fold();
         var turns = Enumerable.Range(0, symmetry.Order).Select(symmetry.ImageTurn).ToArray();
         var images = symmetry.Order > 1 ? SketchRasterizer.GroundImages(layoutJson) : [];
         CellPaint Plain(string layer, int x, int z) =>
             images.TryGetValue((layer, x, z), out var image) ? plain with { Turn = turns[image] } : plain;
-        if (shapeTheme.Count == 0) return Plain;
+        if (shapeTheme.Count == 0) return new MapPaint(named, Plain);
 
         // A theme saying its edges are the ground's is composed against the map default, which is the board's
         // own answer to what its landmass looks like where it stops. Composed here rather than stored
@@ -85,11 +72,11 @@ public static class TerrainThemeScope
         var madeOf = MadeOfMaterial(layout);
         PaintEnclosures(layoutJson, shapeTheme, madeOf, cellToShape);
 
-        return (layer, x, z) => cellToShape.TryGetValue((layer, x, z), out var owner)
+        return new MapPaint(named, (layer, x, z) => cellToShape.TryGetValue((layer, x, z), out var owner)
             && shapeTheme.TryGetValue((layer, owner.Shape), out var theme)
                 ? new CellPaint(TerrainTheme.OverGround(theme.Theme, mapDefault), turns[owner.Image],
                                 madeOf.Contains((layer, owner.Shape)) ? null : rules, theme.Name)
-                : Plain(layer, x, z);
+                : Plain(layer, x, z));
 
         static HashSet<(string Layer, string Shape)> MadeOfMaterial(SketchLayout? layout) =>
             [.. SketchLayout.Stack(layout).SelectMany(layer => layer.Shapes.Where(shape => MaterialOf(shape) is not null)

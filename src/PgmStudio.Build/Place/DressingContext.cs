@@ -1,7 +1,6 @@
 using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Painting;
 using PgmStudio.Build.Reading;
-using PgmStudio.Build.Sketch;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
@@ -47,7 +46,7 @@ public sealed record DressingContext(
         var regions = DressingScope.Regions(site.Standing, options.Shells, options.KeepClear);
         return new DressingContext(terrain.Ground, options.Props, DressingScope.KeptClearAt(site.Log, terrain.Ground, intent, regions), site.Map.Fold,
             DressingScope.GoalGroundAt(regions), DressingScope.GoalClearanceAt(regions), terrain.SurfaceByLayer, DressingScope.WaypointsOf(intent),
-            (layer, x, z) => Materials.CliffAngle(options.Paint.At(layer is { Length: > 0 } named ? named : SketchLayer.GroundId, x, z).Theme.Surface.Material),
+            (layer, x, z) => Materials.CliffAngle(options.Paint.Over(layer, x, z).Theme.Surface.Material),
             options.StackWater, site.Held, site.Ground.ThingPieces, regions);
     }
 

@@ -1,6 +1,5 @@
 using PgmStudio.Build.Paint;
 using PgmStudio.Build.Painting;
-using PgmStudio.Build.Sketch;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
@@ -13,17 +12,17 @@ public static class SnowOperations
     public static void Snow(BuildSite site, MapPaint paint)
     {
         var (log, ground) = (site.Log, OpenGround(site));
-        SnowCover.Lay(site.World, log, ground, (x, z) => paint.At(LayerAt(site, ground, x, z), x, z),
+        SnowCover.Lay(site.World, log, ground, (x, z) => paint.Over(LayerAt(site, ground, x, z), x, z),
             (x, z) => ground.TryGetValue((x, z), out var top) && log.BlockAt(x, top, z) is null
                       && log.BlockAt(x, top - 1, z) is { Piece: { OfTheGround: true } or { Kind: PieceKinds.Enclosure } });
     }
 
-    private static string LayerAt(BuildSite site, IReadOnlyDictionary<(int X, int Z), int> ground, int x, int z)
+    private static string? LayerAt(BuildSite site, IReadOnlyDictionary<(int X, int Z), int> ground, int x, int z)
     {
         if (ground.TryGetValue((x, z), out var top))
             foreach (var (layer, tops) in site.Terrain.SurfaceByLayer)
                 if (tops.TryGetValue((x, z), out var at) && at == top) return layer;
-        return SketchLayer.GroundId;
+        return null;
     }
 
     private static IReadOnlyDictionary<(int X, int Z), int> OpenGround(BuildSite site)
