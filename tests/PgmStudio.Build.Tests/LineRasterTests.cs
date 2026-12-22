@@ -1,4 +1,5 @@
 using System.Reflection;
+using PgmStudio.Build.Builder;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
@@ -12,15 +13,13 @@ public class LineRasterTests
     private static readonly string[] Named =
     [
         "PgmStudio.Build.Composition.Derive.CellFlow.Ribbon",
-        "PgmStudio.Build.Dressing.Decorator.Columns",
-        "PgmStudio.Build.Dressing.Decorator.Written",
+        "PgmStudio.Build.HouseOperations.Standing",
         "PgmStudio.Build.Dressing.FluidBed.BasinCells",
         "PgmStudio.Build.Dressing.FluidBed.Cells",
         "PgmStudio.Build.Dressing.FluidBed.PoolCells",
         "PgmStudio.Build.Dressing.FluidBed.PoolShoreCells",
         "PgmStudio.Build.Dressing.FluidBed.RingCells",
         "PgmStudio.Build.Dressing.FluidBed.ShoreCells",
-        "PgmStudio.Build.Render.StructureFinder.Ring",
         "PgmStudio.Build.Render.Transect.Beside",
         "PgmStudio.Build.Render.Transect.Sampled",
         "PgmStudio.Build.Scan.LaidColumns.Attributed",

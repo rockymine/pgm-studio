@@ -80,10 +80,10 @@ public sealed class GoalFloatCheckTests
         var zoned = Monument(3) with { Build = new BuildIntent { Areas = [PieceArea.Rectangle(2, 2, 8, 8, "build-1")] } };
 
         await Assert.That(MapExportComposer.CheckGoalsFloat(world, Standing.Stated(zoned))).IsEmpty();
-        await Assert.That(MapExportComposer.CheckGoalPlacement([], Standing.Stated(zoned), RoomShells.BuiltIn).Refuses).IsTrue()
+        await Assert.That(MapExportComposer.CheckGoalPlacement([], Standing.Stated(zoned)).Refuses).IsTrue()
             .Because("eight of its nine columns are outside the region");
         var whole = zoned with { Build = new BuildIntent { Areas = [PieceArea.Rectangle(0, 0, 8, 8, "build-1")] } };
-        await Assert.That(MapExportComposer.CheckGoalPlacement([], Standing.Stated(whole), RoomShells.BuiltIn)).IsEmpty();
+        await Assert.That(MapExportComposer.CheckGoalPlacement([], Standing.Stated(whole))).IsEmpty();
     }
 
     [Test]

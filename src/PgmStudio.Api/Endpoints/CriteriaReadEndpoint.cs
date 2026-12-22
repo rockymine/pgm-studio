@@ -49,7 +49,7 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
         var criteria = CriteriaCatalogue.All
             .Select(criterion => new CriterionDto(criterion.Name, criterion.Group, criterion.Asks, criterion.Subject.Word, criterion.Subject.Part, criterion.Against, criterion.Reads,
                 CriteriaCatalogue.Measure(criterion), [.. criterion.Limits.Select(held => new LimitDto(held.Name, held.Low, held.High, held.Unit))],
-                criterion.Verdict, met.GetValueOrDefault(criterion)))
+                criterion.Verdict, met.GetValueOrDefault(criterion), criterion.Over))
             .ToList();
 
         if (TextAnswer.Wanted(HttpContext))
@@ -80,7 +80,7 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
             var own = byName[criterion.Name].ToList();
             if (own.Count == 0) continue;
             var limits = criterion.Limits.Count == 0 ? "" : ", " + string.Join(", ", criterion.Limits.Select(held => $"{held.Name} {held.Words} {held.Unit}"));
-            lines.Add($"{criterion.Name} ({criterion.Reads ?? "statement"}{limits}): {own.Count(judgement => judgement.Met)} met, "
+            lines.Add($"{criterion.Name} ({criterion.Reads ?? "statement"}{(criterion.Over is { } over ? $" over {over}" : "")}{limits}): {own.Count(judgement => judgement.Met)} met, "
                       + $"{own.Count(judgement => !judgement.Met)} {(criterion.Verdict is null ? "reported" : "fail")}");
             lines.AddRange(own.Where(judgement => !judgement.Met).Select(judgement =>
                 $"  {(criterion.Verdict is null ? "REPORT" : "FAILS")} {judgement.Subject}"

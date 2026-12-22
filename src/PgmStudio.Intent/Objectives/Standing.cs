@@ -32,8 +32,8 @@ public sealed class Standing
     /// <summary>The material a destroyable is laid in.</summary>
     public Func<DestroyableIntent, string?> MaterialOf { get; init; } = goal => goal.Materials;
 
-    /// <summary>The build rules the map is played by, the default ones for a built world that states none.</summary>
-    public BuildIntent? Build => Intent.Build ?? (BuiltHeight is null ? null : new BuildIntent());
+    /// <summary>The build rules played by, the default ones where a built world or a scoring map states none.</summary>
+    public BuildIntent? Build => Intent.Build ?? (BuiltHeight is null && !MatchEnd.Scores(Intent) ? null : new BuildIntent());
 
     /// <summary>The highest course a player builds to, or null for no limit.</summary>
     public int? MaxHeight => BuiltHeight ?? Intent.Build?.MaxHeight;
@@ -58,6 +58,17 @@ public sealed class Standing
 
     /// <summary>The banner at a flag post, or null where none is stood.</summary>
     public BlockCuboid? BannerOf(FlagPostIntent post) => _log?.LaidBox(post.Stamp, StampParts.Banner);
+
+    /// <summary>A flag's banner and the block it stands on.</summary>
+    public BlockCuboid HolderOf(FlagPostIntent post)
+    {
+        var (x, y, z) = BannerOf(post) is { } banner ? (banner.MinX, banner.MinY, banner.MinZ) : Column.BlockHolding(post.At.X, post.At.Y, post.At.Z);
+        return BlockCuboid.FromLast(x, y - 1, z, x, y + 1, z);
+    }
+
+    /// <summary>A score box with its door, its floor and one block of the wall round it.</summary>
+    public BlockCuboid ShellOf(ScoreBoxIntent score) =>
+        (_log?.LaidBox(score.Stamp, StampParts.Floor, StampParts.Door, StampParts.Air) ?? score.Box).Expand(1);
 
     /// <summary>Where a player spawns: on the middle of the laid pad, or at the stated point.</summary>
     public Pt PointOf(SpawnIntent spawn) => PadOf(spawn.Stamp) is { } pad ? new Pt(pad.Footprint.CenterX, pad.MaxY, pad.Footprint.CenterZ) : spawn.Point;

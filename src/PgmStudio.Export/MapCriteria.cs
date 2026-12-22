@@ -39,6 +39,11 @@ public static class MapCriteria
     [Check(CheckStation.Walk, Gate = "a goal cannot be broken", Order = 3)]
     public static IEnumerable<Finding> GoalsBreak(MapWalk walk) => walk.Unbreakable ?? Findings.None;
 
+    /// <summary>What the built map breaks of the criteria on where a goal may stand.</summary>
+    public static IEnumerable<Finding> OfGoalPlaces(BuiltWorld built) =>
+        CriteriaCatalogue.Judge(new Space(built.Provenance, built.World, Standing: built.Standing), GoalPlaceCriteria.All)
+            .Where(judgement => !judgement.Met).Select(judgement => judgement.Raised());
+
     private static IEnumerable<Finding> Failing(MapWalk walk, Func<Severity?, bool> asked) =>
         walk is not { Space: { } space, BuiltWorld: { } built } ? Findings.None
         : CriteriaCatalogue.Judge(space, [.. CriteriaCatalogue.All.Where(criterion => asked(criterion.Verdict))])

@@ -1,5 +1,8 @@
 using PgmStudio.Build.Builder;
+using PgmStudio.Build.Painting;
+using PgmStudio.Build.Render;
 using PgmStudio.Geom;
+using PgmStudio.Geom.Algorithms;
 using PgmStudio.Geom.Render;
 using PgmStudio.Render.Debug;
 using PgmStudio.Minecraft.Anvil;
@@ -126,6 +129,46 @@ public static class DebugTones
         foreach (var tone in tones)
             if (only is null || only.Contains(tone.Label)) board.Painted(tone.Columns, tone.Label, tone.Color);
     }
+
+    /// <summary>By the paint family of the ground, its angle, which ground joins up, and whether a column matches its images.</summary>
+    public const string Ground = "paint", Angle = "angle", Reach = "reach", Mirror = "mirror";
+
+    public static readonly string[] ByGround = [Ground, Angle, Reach, Mirror];
+
+    private const int LevelColor = 0x3f8f5b, SteepColor = 0xd8432f;
+
+    /// <summary>The ground in bands of ten degrees from level, the angle a slope band of the paint is picked by.</summary>
+    public static IReadOnlyList<DebugTone> Angled(IReadOnlyDictionary<(int X, int Z), int> surface) =>
+        [.. surface.Keys.GroupBy(cell => SurfaceGradient.Degrees(surface, cell.X, cell.Z) / 10).OrderBy(band => band.Key)
+            .Select(band => new DebugTone($"{band.Key * 10} to {band.Key * 10 + 9} degrees",
+                $"#{Raster.Lerp(LevelColor, SteepColor, band.Key / 8.0):x6}", [.. band]))];
+
+    private const string StructureColor = "#2a2d33", DeepColor = "#1b3a5c", PartialColor = "#c08030", BridgedColor = "#38bdf8";
+    private const string MatchingColor = "#8e9199", UnlikeColor = "#e0483c", RepaintedColor = "#e8a33d";
+
+    /// <summary>The ground by paint family, with what is built on it, flooded or outside every family apart.</summary>
+    public static IReadOnlyList<DebugTone> Painted(BuiltWorld built) =>
+        [.. SurfaceReport.Parts(built.World).GroupBy(entry => entry.Value)
+            .Select(group => new DebugTone(group.Key, group.Key switch
+            {
+                SurfaceReport.Structure => StructureColor,
+                SurfaceReport.UnderFluid => DeepColor,
+                SurfaceReport.PartialBlock => PartialColor,
+                _ => $"#{TerrainPalette.ColourOf(group.Key):x6}",
+            }, [.. group.Select(entry => entry.Key)]))
+            .OrderByDescending(tone => tone.Columns.Count).ThenBy(tone => tone.Label, StringComparer.Ordinal)];
+
+    /// <summary>The ground by the stretch of joined ground it belongs to, and the void a build zone opens.</summary>
+    public static IReadOnlyList<DebugTone> Joined(GroundReach.Result read) =>
+        Held(new("joined ground", "#3fae72", read.Stretches[0]), new("ground cut off from it", "#b0803a", read.Stretches[1]),
+            new("no room to stand", RestColor, read.Stretches[2]), new("void players may bridge", BridgedColor, read.Bridged));
+
+    /// <summary>The columns by whether they match every image the symmetry gives them.</summary>
+    public static IReadOnlyList<DebugTone> Matched(MirrorReport.Result read) =>
+        Held(new("matches its images", MatchingColor, read.PairedColumns), new("another shape", UnlikeColor, read.UnpairedColumns),
+            new("same shape, other blocks", RepaintedColor, read.RepaintedColumns));
+
+    private static IReadOnlyList<DebugTone> Held(params DebugTone[] tones) => [.. tones.Where(tone => tone.Columns.Count > 0)];
 
     /// <summary>What walking to a column costs, by the measurement the columns are coloured by.</summary>
     public static readonly string[] ByWalk = ["placed", "distance", "drops"];

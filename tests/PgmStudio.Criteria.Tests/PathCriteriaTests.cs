@@ -44,4 +44,25 @@ public sealed class PathCriteriaTests
         await Assert.That(faults.Select(fault => fault.Subject.ToString())).IsEquivalentTo([over.ToString()]);
         await Assert.That(faults[0].Where).IsEquivalentTo([(10, 10, 12), (11, 10, 12), (12, 10, 12), (13, 10, 12)]);
     }
+
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task A_stroke_inside_a_house_fails_whichever_was_laid_first_and_one_at_its_edge_passes(bool houseFirst)
+    {
+        var inside = new PieceId(PieceKinds.Stroke, "inside", 0);
+        var edge = new PieceId(PieceKinds.Stroke, "edge", 0);
+        var house = new PieceId(PieceKinds.House, "mill", 0);
+        var record = new WorldProvenance();
+        record.LayRect(0, 0, 29, 29, 0, 9);
+        if (houseFirst) record.LayRect(10, 10, 14, 14, 10, 14, house);
+        record.Lay([(8, 12), (9, 12), (10, 12), (11, 12), (12, 12)], 9, 9, inside, StampParts.Paving);
+        record.Lay([(9, 14), (10, 14), (11, 14), (15, 14)], 9, 9, edge, StampParts.Paving);
+        if (!houseFirst) record.LayRect(10, 10, 14, 14, 10, 14, house);
+
+        var faults = Failing.Of(new Space(record), PathCriteria.StrokeOutsideBuildings);
+
+        await Assert.That(faults.Select(fault => (fault.Subject.ToString(), $"{fault.Against}"))).IsEquivalentTo([(inside.ToString(), house.ToString())]);
+        await Assert.That(faults[0].Where).IsEquivalentTo([(11, 9, 12), (12, 9, 12)]);
+    }
 }

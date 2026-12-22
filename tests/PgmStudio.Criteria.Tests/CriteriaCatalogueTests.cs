@@ -84,6 +84,8 @@ public sealed class CriteriaCatalogueTests
         var unread = CriteriaCatalogue.All.Where(criterion => CriteriaCatalogue.Measure(criterion) is null)
             .Select(criterion => criterion.Name).Order(StringComparer.Ordinal).ToList();
         await Assert.That(unread).IsEquivalentTo(Uncatalogued.Order(StringComparer.Ordinal).ToList());
+        await Assert.That(CriteriaCatalogue.All.Where(criterion => criterion.Over is { } over
+            && !PgmStudio.Measures.MeasureCatalogue.All.Any(kind => kind.Read is not null && $"{kind.Measure} {kind.Kind}" == over)).Select(criterion => criterion.Name)).IsEmpty();
     }
 
     [Test]

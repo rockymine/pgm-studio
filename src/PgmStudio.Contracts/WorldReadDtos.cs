@@ -370,8 +370,9 @@ public sealed record CriteriaReadDto(IReadOnlyList<CriterionDto> Criteria, IRead
 /// <param name="Limits">The numbers it holds the reading to.</param>
 /// <param name="Verdict">The verdict where it is not met, or null for a report.</param>
 /// <param name="Met">How many subjects meet it.</param>
+/// <param name="Over">What the reading is divided by, or null.</param>
 public sealed record CriterionDto(string Name, string Group, string Asks, string? Kind, string? Part, string? Against, string? Reads,
-    string? Measure, IReadOnlyList<LimitDto> Limits, Severity? Verdict, int Met);
+    string? Measure, IReadOnlyList<LimitDto> Limits, Severity? Verdict, int Met, string? Over);
 
 /// <summary>One of a criterion's or a term's limits.</summary>
 /// <param name="Name">The limit's name.</param>

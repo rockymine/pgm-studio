@@ -1,3 +1,5 @@
+using PgmStudio.Build;
+using PgmStudio.Build.Builder;
 using PgmStudio.Build.Brushes;
 using PgmStudio.World;
 using PgmStudio.Build.Stamping;

@@ -1,3 +1,4 @@
+using PgmStudio.Intent;
 using PgmStudio.Build.Builder;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Api.Endpoints;
@@ -41,10 +42,9 @@ internal static class DebugBoards
         if (read.Map is null) return board;
         foreach (var overlay in DeclaredBoxes.Overlays(read.Map))
         {
-            var kind = overlay.Label.Split(' ')[0];
-            var color = kind == "apply" ? DebugColors.BuildZone : $"#{overlay.PackedRgb:x6}";
-            var label = kind switch { "apply" => "region", "core" => "core", _ => overlay.Label };
-            board.Region(overlay.Box.Footprint, label, color, filled: overlay.Filled, kind: kind == "apply" ? "region" : kind);
+            var isRule = overlay.Kind == DeclaredBoxes.Rule;
+            board.Region(overlay.Blocks, overlay.Label, isRule ? DebugColors.BuildZone : $"#{overlay.PackedRgb:x6}",
+                filled: !isRule, kind: overlay.Kind);
         }
 
         return board;
@@ -155,7 +155,7 @@ internal static class DebugBoards
 
             // A goal's own blocks roof the ground under them, and no check reads that as a roof.
             foreach (var goal in eyes.Goals)
-                covered.ExceptWith(Cells(goal.Box.Footprint));
+                covered.ExceptWith(goal.Box.Footprint.Cells().Select(cell => ((int X, int Z))cell));
             return covered;
         }
 
@@ -166,27 +166,61 @@ internal static class DebugBoards
         return covered;
     }
 
-    private static IEnumerable<(int X, int Z)> Cells(ColumnRect rect)
+    private static readonly string[] WalkColors = [DebugColors.Attack, DebugColors.Defence, DebugColors.Wool, DebugColors.Room];
+
+    /// <summary>Colours the ground artefacts of the named kinds, a colour for each kind.</summary>
+    public static void AddArtefacts(DebugBoard board, BuiltRead read, IReadOnlyCollection<string> kinds)
     {
-        for (var x = rect.MinX; x < rect.MaxX; x++)
-            for (var z = rect.MinZ; z < rect.MaxZ; z++)
-                yield return (x, z);
+        var found = GroundArtefactRead.Of(read.Built.Surface, read.Built.Provenance).Found.ToLookup(laid => laid.Kind);
+        foreach (var (kind, color) in kinds.Distinct().Where(found.Contains).Zip(ArtefactColors))
+            board.Columns([.. found[kind].SelectMany(laid => laid.Artefact.Cells).Distinct()], kind, color, 0.85);
     }
 
-    /// <summary>Draws the walk of <paramref name="aim"/> between two stated places, labelled with its length in blocks.</summary>
-    public static void AddWalk(DebugBoard board, BuiltRead read, string? from, string? to, string? team, string? aim)
+    private static readonly string[] ArtefactColors =
+        ["#ff1744", "#ff9100", "#ffea00", "#00e5ff", "#d500f9", "#2979ff", "#76ff03", "#ff80ab", "#a1887f", "#ffffff", "#1de9b6", "#c6ff00", "#b388ff"];
+
+    /// <summary>Draws the walk of every named aim between two stated places, each labelled with its length in blocks.</summary>
+    public static void AddWalk(DebugBoard board, BuiltRead read, string? from, string? to, string? team, IReadOnlyList<string> aims)
     {
         if (from is null || to is null) return;
         var shared = WalkReads.Ground(read);
         var ground = WorldWalk.For(shared, read.Doc, WalkReads.Team(team, read));
         if (WalkReads.Seat(from, shared) is not { } start || WalkReads.Seat(to, shared) is not { } end) return;
-        if (Walk.Between(start, end, ground, aim is null ? WalkAim.Reach : WalkReads.Aim(aim)) is not { } path) return;
-
-        var blocks = path.Cells.ToList();
-        board.Path(blocks, $"walk, {path.Cost.Distance} blocks", DebugColors.Attack, roofed: [.. blocks.Select(cell => board.Covered.Contains(cell))]);
+        foreach (var (asked, color) in (aims.Count > 0 ? aims.Distinct() : [WalkReads.Aims[0]]).Zip(WalkColors))
+        {
+            if (Walk.Between(start, end, ground, WalkReads.Aim(asked)) is not { } path) continue;
+            var blocks = path.Cells.ToList();
+            board.Path(blocks, $"{(aims.Count > 1 ? $"{asked} " : "")}walk, {path.Cost.Distance} blocks", color,
+                roofed: [.. blocks.Select(cell => board.Covered.Contains(cell))]);
+        }
         board.Mark(start.X, start.Z, "from", DebugColors.Spawn);
         board.Mark(end.X, end.Z, "to", DebugColors.Monument, DebugMarkShape.Square);
     }
+
+    /// <summary>Which ground joins up, or null where the world has none.</summary>
+    public static GroundReach.Result? Reached(BuiltRead read)
+    {
+        var (chunks, bridgeable) = WorldReads.Reach(read);
+        return GroundReach.Read(chunks, DeclaredBoxes.Markers(read.Map), bridgeable, read.Map?.MaxBuildHeight);
+    }
+
+    /// <summary>Marks every spawn and goal that stands apart from the largest stretch of ground.</summary>
+    public static void AddCutOff(DebugBoard board, GroundReach.Result? read)
+    {
+        foreach (var marker in read?.CutOff ?? [])
+            board.Region(marker.Box.Footprint, "", Bad, filled: false, kind: "cut off from the joined ground");
+    }
+
+    /// <summary>The symmetry a board is compared by: the one asked for, or the one it was laid to.</summary>
+    public static Fold Compared(BuiltRead read, string? mode)
+    {
+        var laidTo = read.Built.Intent.Symmetry ?? Fold.None;
+        return mode is { Length: > 0 } asked ? laidTo with { Mode = FoldModes.Asked(asked) } : laidTo;
+    }
+
+    /// <summary>Marks the point a board turns about or the middle its halves mirror across.</summary>
+    public static void AddCentre(DebugBoard board, Fold fold) =>
+        board.Mark((int)Math.Floor(fold.CenterX), (int)Math.Floor(fold.CenterZ), "centre", "#4fc3f7", DebugMarkShape.Ring);
 
     /// <summary>Outlines every shape of the sketch the world is built from, each symmetry copy apart and tagged
     /// with its id. Ground a shape adds is outlined solid and ground it takes away dashed.</summary>
@@ -199,6 +233,30 @@ internal static class DebugBoards
                 dashed: takes, tag: shape);
         }
     }
+
+    /// <summary>Outlines and tints each region of the board reading called one of <paramref name="words"/>, tagged with its number and team.</summary>
+    public static void AddRegions(DebugBoard board, string layoutJson, MapIntent intent, IReadOnlyCollection<string> words)
+    {
+        foreach (var region in BoardReading.Of(layoutJson, intent) ?? [])
+        {
+            if (!words.Contains(region.Word)) continue;
+            var color = RegionColors[region.Word];
+            if (region.Word != Vocabulary.BoardRegions.Island) board.Columns(region.Columns.Select(column => (column.X, column.Z)), region.Word, color, 0.4);
+            board.Outline(region.Columns, region.Word, color, tag: region.Team is { } team ? $"{region.Number} {team}" : $"{region.Number}");
+        }
+    }
+
+    private static readonly Dictionary<string, string> RegionColors = new()
+    {
+        [Vocabulary.BoardRegions.Island] = "#37474f",
+        [Vocabulary.BoardRegions.SteppingStone] = "#8e44ad",
+        [Vocabulary.BoardRegions.FrontLine] = "#e53935",
+        [Vocabulary.BoardRegions.Crossing] = "#ff9800",
+        [Vocabulary.BoardRegions.Lane] = "#2fa84f",
+        [Vocabulary.BoardRegions.IsolationCut] = "#e0409a",
+        [Vocabulary.BoardRegions.Hole] = "#111111",
+        [Vocabulary.BoardRegions.MiddleZone] = "#1e88e5",
+    };
 
     private const string ShapeEdge = "#ff6f00", ShapeCut = "#00acc1";
 

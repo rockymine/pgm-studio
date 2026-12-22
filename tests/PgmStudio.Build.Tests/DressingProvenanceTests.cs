@@ -1,3 +1,4 @@
+using PgmStudio.Build.Builder;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using PgmStudio.Build.Houses;
@@ -141,7 +142,7 @@ public sealed class DressingProvenanceTests
             new CloudProp { Id = "s1", X = -10, Z = 4, Height = new Height.Absolute(60), Seed = 4 },
         ], symmetry: FoldMode.Rot180);
 
-        var listed = placed.Record!.Pieces.ToDictionary(piece => piece.Id);
+        var listed = placed.Record!.Pieces.ToDictionary(piece => piece.Id, piece => piece with { Settings = null });
         await Assert.That(listed.Keys).IsEquivalentTo(placed.Placements.Select(claim => claim.Piece));
         await Assert.That(listed.Count).IsEqualTo(10);
 
@@ -151,16 +152,5 @@ public sealed class DressingProvenanceTests
         await Assert.That(listed[new PieceId(PieceKinds.Tree, "t1", 1)])
             .IsEqualTo(new Piece(new PieceId(PieceKinds.Tree, "t1", 1), new Placement(new Frame((-17, -17), Turn.Anticlockwise), Height.OnGround, Writes.Yield), Recipe: "oak"));
         await Assert.That(listed[new PieceId(PieceKinds.Cloud, "s1", 0)].Placement.Height).IsEqualTo(new Height.Absolute(60));
-    }
-
-    [Test]
-    public async Task A_claimed_prop_still_reads_as_what_its_blocks_are()
-    {
-        // The layer is a provenance answer, not a colour one: a tree's leaves stay foliage and a road's
-        // gravel stays ground, so recording them changes no picture.
-        await Assert.That(RenderCategories.Of(Blocks.Leaves, Grown))
-                    .IsEqualTo(RenderCategory.Foliage);
-        await Assert.That(RenderCategories.Of(Blocks.Gravel, Grown))
-                    .IsEqualTo(RenderCategory.Ground);
     }
 }

@@ -25,4 +25,11 @@ public sealed class SpanTests
         await Assert.That(new Span(0, 10).Shared(new Span(13, 15))).IsEqualTo(-3);
         await Assert.That(new Span(0, 10).Around(new Span(13, 15))).IsEqualTo(new Span(0, 15));
     }
+
+    [Test]
+    public async Task Multiples_start_at_the_first_one_inside_and_stop_before_the_end()
+    {
+        await Assert.That(new Span(-9, 8).Multiples(4)).IsEquivalentTo([-8, -4, 0, 4]);
+        await Assert.That(new Span(-9, 8).Offset(-8)).IsEqualTo(1);
+    }
 }

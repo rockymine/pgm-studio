@@ -358,26 +358,13 @@ public static class MapExportComposer
             + "to `modifiers`");
     }
 
-    /// <summary>
-    /// <b><c>OB17</c> — every goal that stands where a goal may not: over the void, inside a spawn room, or
-    /// inside a wool room.</b> Asked against the ground the rasterizer actually produced rather than the
-    /// plan's rectangles, so it reads the world about to be written; a map begun in Sketch never passes the
-    /// compile gate at all, which is what makes this the only reading every map gets.
-    ///
-    /// <para>Public because the export is not the only place worth asking it. It refuses here, where a map in
-    /// that state cannot be shipped; <c>POST …/sketch/columns</c> asks the same question of the same build and
-    /// carries the answer as complaints, so an author hears it while drawing rather than at the door.</para>
-    /// </summary>
-    public static Findings CheckGoalPlacement(
-        IReadOnlyList<ColumnSegment> columns, Standing standing, RoomShells shells)
+    /// <summary>Each goal and wool monument with void under it outside every build region.</summary>
+    public static Findings CheckGoalPlacement(IReadOnlyList<ColumnSegment> columns, Standing standing)
     {
         var land = Columns.Of(columns.Select(column => (column.X, column.Z)).Select(column => (Geom.Column)column));
         var zone = Columns.Of(ZoneStatements.Of(standing).Zone.Select(cell => (Column)cell));
-        var findings = ObjectivePlacement.Check(PlacedGoals(standing), land.Union(zone), KeepOuts(standing, shells)).ToList();
+        var findings = ObjectivePlacement.Check(PlacedGoals(standing), land.Union(zone)).ToList();
 
-        // A wool monument over the void the same way: it is not a PlacedGoal — its room is its own keep-out,
-        // which the footprint check would misread as the goal reaching into it — but a monument with no
-        // column under it can be neither reached nor won, and only this gate sees the resolved location.
         foreach (var wool in standing.Intent.Wools ?? [])
             foreach (var monument in standing.MonumentsOf(wool))
                 if (Column.Holding(monument.Location.X, monument.Location.Z) is var under && !land.Contains(under))
@@ -466,25 +453,6 @@ public static class MapExportComposer
         foreach (var core in standing.Intent.Cores ?? [])
             if (standing.BoxOf(core) is { } box)
                 yield return new PlacedGoal("core", core.GoalName, Rect(box));
-    }
-
-    // The stamped rooms a goal may not reach into: every spawn's and every wool's resolved frame, read
-    // through the same public frame resolution WorldBuilder itself stamps by, so the export gate can
-    // never disagree with the world it just built.
-    private static List<GoalKeepOut> KeepOuts(Standing standing, RoomShells shells)
-    {
-        var keepOuts = new List<GoalKeepOut>();
-        foreach (var spawn in standing.Intent.Spawns)
-        {
-            var frame = RoomFraming.SpawnRoom(spawn, shells.Spawn).Frame;
-            keepOuts.Add(new GoalKeepOut("spawn", spawn.Team, new ColumnRect(frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ)));
-        }
-        foreach (var wool in standing.Intent.Wools ?? [])
-        {
-            var frame = RoomFraming.WoolFrame(wool, shells.Wool, standing.DoorsOf(wool));
-            keepOuts.Add(new GoalKeepOut("wool room", wool.Owner, new ColumnRect(frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ)));
-        }
-        return keepOuts;
     }
 
     // ObjectiveFootprint/ObjectivePlacement speak the stamper's inclusive block box; ColumnRect's max is
