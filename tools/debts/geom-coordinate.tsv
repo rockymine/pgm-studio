@@ -59,7 +59,6 @@ src/PgmStudio.Api/Services/DressingPreview.cs	DressingPreview.RecentreWings	6
 src/PgmStudio.Api/Services/DressingPreview.cs	DressingPreview.Standing	6
 src/PgmStudio.Api/Services/EyeAim.cs	EyeAim.Resolve	2
 src/PgmStudio.Api/Services/EyeAim.cs	EyeAim.Triple	2
-src/PgmStudio.Api/Services/IslandTeamLookup.cs	IslandTeamLookup.OfAsync	4
 src/PgmStudio.Api/Services/MapReport.cs	MapReport.Around	4
 src/PgmStudio.Api/Services/MapReport.cs	MapReport.OfAsync	10
 src/PgmStudio.Api/Services/MapReport.cs	MapReport.Pictures	2
@@ -135,7 +134,6 @@ src/PgmStudio.Build/Dressing/CaveCarver.cs	CaveCarver.Dress	2
 src/PgmStudio.Build/Dressing/Decorator.cs	Decorator.CactusCourses	2
 src/PgmStudio.Build/Dressing/Decorator.cs	Decorator.CanopyRadius	2
 src/PgmStudio.Build/Dressing/Decorator.cs	Decorator.Doorway	2
-src/PgmStudio.Build/Dressing/Decorator.cs	Decorator.DryEdge	2
 src/PgmStudio.Build/Dressing/Decorator.cs	Decorator.Inside	4
 src/PgmStudio.Build/Dressing/Decorator.cs	Decorator.MovedOffRoad	6
 src/PgmStudio.Build/Dressing/Decorator.cs	Decorator.PlaceCloud	4

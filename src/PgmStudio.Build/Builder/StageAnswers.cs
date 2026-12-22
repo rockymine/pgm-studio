@@ -14,9 +14,9 @@ namespace PgmStudio.Build.Builder;
 /// <summary>What is said of a whole stage once its last piece is built.</summary>
 public static class StageAnswers
 {
-    /// <summary>What is said of the game pieces: rooms in the studio's own shell, moved monuments, high goals, shared tint.</summary>
+    /// <summary>What is said of the game pieces: moved monuments, high goals, shared tint.</summary>
     public static IEnumerable<Finding> OfGamePieces(BuildSite site) =>
-        [.. OwnShells(site), .. MovedMonuments(site), .. OverTheBuildHeight(site), .. TintOverSharedGround(site)];
+        [.. MovedMonuments(site), .. OverTheBuildHeight(site), .. TintOverSharedGround(site)];
 
     /// <summary>The capture points whose pad or sky marker holds no block that takes a team's colour.</summary>
     public static IEnumerable<Finding> CapturePointsShowColour(VoxelWorld world, Standing standing)
@@ -31,24 +31,6 @@ public static class StageAnswers
                     Severity.Complaint, Field: "control_points",
                     Subjects: point.Name.Length > 0 ? [point.Name] : null);
             }
-    }
-
-    private static IEnumerable<Finding> OwnShells(BuildSite site)
-    {
-        var (wool, spawn) = site.Map.Options.Shells;
-        var wools = (site.Map.Intent.Wools ?? []).Select(room => (room.Stamp, room.House));
-        var spawns = site.Map.Intent.Spawns.Select(room => (room.Stamp, room.House));
-        return [.. OwnShell("wool", wools, wool, HouseStyle.Wool), .. OwnShell("spawn", spawns, spawn, HouseStyle.Spawn)];
-    }
-
-    private static IEnumerable<Finding> OwnShell(string kind, IEnumerable<(PieceId Piece, RoomHouse? House)> rooms, HouseStyle? stated, HouseStyle shipped)
-    {
-        var plain = rooms.Where(room => RoomStyleScope.StyleOf(room.House, stated, shipped) is { } style
-            && (ReferenceEquals(style, shipped) || HouseStyleJson.Serialize(style) == HouseStyleJson.Serialize(shipped))).ToList();
-        if (plain.Count == 0) yield break;
-        yield return new Finding(RoomFrameRules.BedrockBox,
-            plain.Count == 1 ? $"1 {kind} room has no house of its own" : $"{plain.Count} {kind} rooms have no house of their own",
-            Severity.Complaint, Field: $"roomStyles.{kind}", Subjects: [.. plain.Select(room => room.Piece.Unit).Distinct()]);
     }
 
     private static IEnumerable<Finding> MovedMonuments(BuildSite site)

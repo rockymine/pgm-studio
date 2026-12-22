@@ -82,13 +82,6 @@ public static class ObjectiveRules
     [Rule(RuleCategory.Conflict, RuleConcern.Objective, RuleConcern.Intent)]
     public const string WoolCapturers = "OB34";
 
-    /// <summary>A wool is not on the island of the team that defends it, or a monument is not on the island of the
-    /// team that places the wool there.</summary>
-    /// <remarks>Either move the wool or its monument onto the island of its team, or set the island's team in
-    /// <c>islandTeams</c>.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Objective, RuleConcern.Intent)]
-    public const string WoolOnAnotherIsland = "OB35";
-
     /// <summary>A flag's starting post has no banner in the scanned world, so PGM will not load the map.</summary>
     /// <remarks>Move the first post in <c>flags.posts</c> until its block is a banner in the scanned
     /// world.</remarks>

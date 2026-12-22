@@ -205,21 +205,13 @@ public sealed record ArtefactCountDto([property: WordSet(typeof(ArtefactKinds))]
 public sealed record ArtefactDto([property: WordSet(typeof(ArtefactKinds))] string Kind, int X, int Y, int Z,
     int Cells, Bounds2dDto Box, int Size, string LaidBy, string? Beside, IReadOnlyList<CellDto> Covered);
 
-/// <summary>GET /api/map/{slug}/preflight — the Configure Export phase's checks: what they found wrong, as
-/// findings, the validate log, and the export verdict. <c>ExportReady</c> is what the export would answer: false
-/// where a gate of the Xml or Walk station refuses. Scoped to intent-authored maps (<c>IntentMap</c> false ⇒ a
-/// corpus map with nothing to pre-flight). Carries the traversability result for the connectivity mini-map.</summary>
-/// <param name="IntentMap">Whether the map was authored from a stated intent. False is a corpus map, which
-/// has nothing to pre-flight.</param>
-/// <param name="ExportReady">Whether the export would go through: no gate of the Xml or Walk station refuses.</param>
-/// <param name="Findings">What the checks found wrong, each a finding with its rule: every finding of the Xml and
-/// Walk stations, placements over the void (<c>EZ5</c>), build areas short of their ground (<c>EZ2</c>) and the
-/// wools' teams (<c>OB34</c>, <c>OB35</c>). Empty for a map every check passes.</param>
-/// <param name="Log">What the validate pass wrote, line by line.</param>
-/// <param name="Traversability">The connectivity read, carried so the mini-map draws without a second
-/// call.</param>
-/// <param name="BuildZone">The middle build zone measured against the front, or null where the map is not a void
-/// map, has no scan of its lowest layer or no build zone near its centre line.</param>
+/// <summary>What the checks of the Export phase of Configure found on one map, and whether it exports.</summary>
+/// <param name="IntentMap">False for a map imported with its own <c>map.xml</c>.</param>
+/// <param name="ExportReady">Whether no gate of the export refuses.</param>
+/// <param name="Findings">Every finding of the checks; empty where all pass.</param>
+/// <param name="Log">What the checks wrote, line by line.</param>
+/// <param name="Traversability">The connectivity read the mini-map draws.</param>
+/// <param name="BuildZone">The middle build zone against the front, or null where unread.</param>
 public sealed record PreflightDto(
     bool IntentMap, bool ExportReady,
     IReadOnlyList<PgmStudio.Vocabulary.Finding> Findings, IReadOnlyList<string> Log,

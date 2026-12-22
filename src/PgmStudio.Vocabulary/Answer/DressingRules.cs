@@ -114,18 +114,6 @@ public static class DressingRules
     [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.World)]
     public const string UnderCeiling = "DR-SKY";
 
-    /// <summary>A fluid touches a column of ground that has air at the fluid's level.</summary>
-    /// <remarks>Either change the <c>points</c> of the fluid in <c>dressing.props</c> until it covers the ground
-    /// dug beside it, or set the <c>level</c> of a basin to the lowest ground along its outline.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.Terrain, RuleConcern.World)]
-    public const string DryEdge = "DR-DRY";
-
-    /// <summary>A vine in a copied tree has no block behind one of its sides.</summary>
-    /// <remarks>Set the data of the vine in the <c>body</c> of the recipe in <c>dressing.styles</c> to the one side
-    /// that has a block behind it.</remarks>
-    [Rule(RuleCategory.Malformed, RuleConcern.Feature, RuleConcern.Material)]
-    public const string UnheldFace = "DR-FACE";
-
     /// <summary>A request to save a copied tree has no cut record.</summary>
     /// <remarks>Either send the request again with <c>form</c> set to <c>template</c>, or send the request again
     /// with <c>cut</c> set to where and when the tree was cut.</remarks>

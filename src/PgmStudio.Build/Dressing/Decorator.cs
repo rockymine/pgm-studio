@@ -191,7 +191,6 @@ public static class Decorator
                 $"prop '{stranded.Id}' names layer '{stranded.Layer}', which has no ground",
                 Severity.Decline, Subjects: [stranded.Id]));
 
-        UnheldFaces(context, declined);
 
         record.Stage = BuildStages.Fluids;
         if (context.StackWater is { Columns.Count: > 0 } stackWater)
@@ -544,22 +543,12 @@ public static class Decorator
                 if (image < images.Count) images[image].Add((x, z));   // the bank is the channel's, too
             }
 
-        DryEdge(laying, ground, wet, fluid, declined);
         laying.Lay(claims.Book.Record, BuildOperations.Lay);
         SteepBank(cutWall, fluid, declined);
         HeldDry(heldDry, fluid, declined);
         return new Placed(images.Sum(cells => cells.Count), images);
     }
 
-    /// <summary>Fill the hollow inside a basin's ring to its stated level and cut nothing. A column whose
-    /// ground stands lower than the line takes the fluid from its surface up to the line, writing only into
-    /// air so it goes round whatever stands there; a column at or above the line is the rim, an island or a
-    /// shore, and is left as it stands. The ground is therefore the bed and draws the shore, and the ring only
-    /// bounds how far the fluid reaches.
-    ///
-    /// <para>The bank is laid on the floor the fluid covers and on a beach measured out from the fluid itself
-    /// (<see cref="FluidBed.BasinShoreCells"/>), so both follow the hollow's own contour. Low ground the ring
-    /// stops short of leaves the fluid standing against air, which <c>DR-DRY</c> names.</para></summary>
     private static Placed PlaceBasin(VoxelWorld world, DressingContext context, FluidProp fluid,
                                      GroundClaims.LayerClaims claims, List<Finding> declined)
     {
@@ -693,7 +682,6 @@ public static class Decorator
                 images[image].Add((x, z));
             }
 
-        DryEdge(laying, ground, wet, fluid, declined);
         return new Placed(images.Sum(cells => cells.Count), images);
     }
 
@@ -733,104 +721,7 @@ public static class Decorator
             Severity.Complaint, Subjects: [fluid.Id]));
     }
 
-    /// <summary>DR-DRY — a fluid standing against a hole in its own basin.
-    ///
-    /// <para>A pool fills the bed it carves. The hollow it sits in was very often dug by something else — a
-    /// modifier, a shape's own floor — and the two are separate statements about one lake, so where the
-    /// hollow reaches further than the bed does the extra is excavated and never filled: a trench as deep as
-    /// the fluid is, running alongside it, with the fluid standing against open air.</para>
-    ///
-    /// <para><b>Air is only a fault where there is ground to hold a fluid back.</b> A pool that reaches the
-    /// board's own edge meets the void, and a wall of water or lava at the world's rim is what a coast is — so a
-    /// neighbour with no terrain column at all is passed over, and only a neighbour the board <em>drew</em>
-    /// and then left open counts (the author's ruling). Nor is the air over the fluid's own lower reach, which
-    /// is the fall a channel steps down by.</para></summary>
-    private static void DryEdge(
-        Laying world, IReadOnlyDictionary<(int X, int Z), int> ground,
-        List<(int X, int Z, int Line)> wet, FluidProp fluid, List<Finding> declined)
-    {
-        var against = 0;
-        (int X, int Y, int Z)? first = null;
-        var seen = new HashSet<(int X, int Z)>();
-        var lineAt = new Dictionary<(int X, int Z), int>();
-        foreach (var (x, z, line) in wet)
-            lineAt[(x, z)] = Math.Min(lineAt.GetValueOrDefault((x, z), int.MaxValue), line);
-
-        foreach (var (x, z, line) in wet)
-            foreach (var (dx, dz) in Sides)
-            {
-                var (nx, nz) = (x + dx, z + dz);
-                if (!ground.ContainsKey((nx, nz))) continue;             // the void: a coast, not a fault
-                if (lineAt.TryGetValue((nx, nz), out var below) && below < line) continue;
-                if (world.GetBlock(nx, line, nz).Id != Blocks.Air) continue;
-                if (!seen.Add((nx, nz))) continue;
-                against++;
-                first ??= (nx, line, nz);
-            }
-
-        if (against == 0) return;
-        var at = $"({first!.Value.X}, {first.Value.Y}, {first.Value.Z})";
-        declined.Add(new Finding(DressingRules.DryEdge,
-            $"fluid '{fluid.Id}' stands against {Wording.Count(against, "open column", "open columns")} of ground, "
-            + $"first at {at}",
-            Severity.Complaint, Subjects: [fluid.Id]));
-    }
-
     private static readonly IReadOnlyList<(int Dx, int Dz)> Sides = Column.Steps(Neighbours.Four);
-
-    /// <summary>DR-FACE — a block of a copied body naming a face it has nothing to cling to.
-    ///
-    /// <para>A copied body is written block for block with the data it was cut with, which is what makes it a
-    /// copy — so a block whose data <em>is</em> a direction has to point at something the body actually holds.
-    /// A vine states every side it clings to at once; a side naming air is a curtain hanging on nothing, and a
-    /// pair of opposite sides is that fault seen from the front as a vine with two faces in one block. A vine
-    /// under another vine naming the same side is held by it, which is how a curtain hangs past the leaf it
-    /// started on.</para>
-    ///
-    /// <para>Asked once per body rather than once per prop: a board draws the same tree thirty times and the
-    /// fault is in the recipe, not in where it was dropped.</para></summary>
-    private static void UnheldFaces(DressingContext context, List<Finding> declined)
-    {
-        var seen = new HashSet<string>(StringComparer.Ordinal);
-        var bodies = context.Props.OfType<TreeProp>().Where(tree => tree.Style.Form == TreeForm.Copied)
-            .Select(tree => (Key: tree.StyleKey, What: "copied body", Cells: tree.Style.BodyCells.ToList()))
-            .Concat(context.Props.OfType<SchematicProp>()
-                .Select(made => (Key: made.StyleKey, What: "schematic", Cells: made.Style.BodyCells.ToList())));
-        foreach (var (key, what, cells) in bodies)
-        {
-            if (!seen.Add(key)) continue;
-            var body = cells.ToDictionary(cell => (cell.X, cell.Y, cell.Z), cell => (cell.Id, cell.Data));
-
-            var unheld = 0;
-            (int X, int Y, int Z)? first = null;
-            foreach (var (x, y, z, id, data) in cells)
-            {
-                if (id != Blocks.Vine) continue;
-                foreach (var (bit, dx, dz) in VineFaces)
-                {
-                    if ((data & bit) == 0) continue;
-                    if (body.ContainsKey((x + dx, y, z + dz))) continue;         // a block to cling to
-                    // Or the curtain above carrying it, which is how a vine hangs past the leaf it started
-                    // on: the run below the first block is held by the run above, face for face.
-                    if (body.TryGetValue((x, y + 1, z), out var over)
-                        && over.Id == Blocks.Vine && (over.Data & bit) != 0) continue;
-                    unheld++;
-                    first ??= (x, y, z);
-                }
-            }
-            if (unheld == 0) continue;
-
-            declined.Add(new Finding(DressingRules.UnheldFace,
-                $"the {what} '{key}' has {Wording.Count(unheld, "vine side", "vine sides")} with no "
-                + $"block behind them, first at ({first!.Value.X}, {first.Value.Y}, {first.Value.Z})",
-                Severity.Complaint, Subjects: [key]));
-        }
-    }
-
-    /// <summary>Which side of its own block each vine bit names, and the step to the block holding it up.
-    /// The same four <see cref="BlockGeometry"/> turns through the orbit.</summary>
-    private static readonly (int Bit, int Dx, int Dz)[] VineFaces =
-        [(1, 0, 1), (2, -1, 0), (4, 0, -1), (8, 1, 0)];
 
     // ── flora (DR-FL) ───────────────────────────────────────────────────────────
     /// <summary>Grow cover inside a drawn area. One block per cell, in the air above the surface, and only

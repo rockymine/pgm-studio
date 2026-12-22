@@ -72,12 +72,6 @@ its commit names the id. The skill `backlog` files and closes tasks.
 
 ## Walked faults raised as complaints
 
-- [~] **WE187 — A spawn sees its objectives' approach.** `LayoutRules.SpawnSeesApproach` (`SP3`) is stated and no
-  check raises it. Build a sight read of the built world, independent of the block textures (`EyeScene`'s private
-  `Blocked` counts a plant as solid where its sprite is not loaded), and raise `SP3` from it at the `World` station as a
-  complaint naming the spawn and what was not seen; then drop it from `RulesEndpointTests.StatedBeforeTheirCheck`.
-  Waits on the author's ruling on what a spawn must see (`TS191`'s note). `docs/tools/sketch.md`.
-
 - [~] **WE188 — The rest of the walked faults.** `SK32` cave mouths open with two exits is raised per
   carve, from what that carve opened on its own `carve:<id>` step of the build record. `WL22` entrances too close waits for the author's distance.
   `HS25` corner pillars and `WX18` a symmetric middle wait for the author to say what they are asked of, rooms or
@@ -118,12 +112,12 @@ them one rather than with the contract work that shipped them.
 
 - [ ] **TC28 — An island's team follows the island, not its number.** `IslandAssignment.Assign` writes
   `intent.IslandTeams` once, when the composer hands a board over, keyed on the ids the islands feature numbers in
-  scan order. An edit that changes which island scans first renumbers them, the stored teams swap, and `OB35`
-  then puts every wool on the other team's island. Key an assignment on a cell the island holds, so that a
+  scan order. An edit that changes which island scans first renumbers them and the stored
+  teams swap. Key an assignment on a cell the island holds, so that a
   renumbering leaves it on the island it was made for. Evidence, the composed Clamp (seed 118, players 20,
   rot_180) with `wool-a-9` enclosed: the enclosure's surround widens the +z island to x -50, island 1 moves from
-  x -48..44, z -112..-24 to x -50..48, z 24..112, and four `OB35` complaints follow; swapping the two stored
-  teams clears them. `docs/tools/configure.md`.
+  x -48..44, z -112..-24 to x -50..48, z 24..112, so each
+  stored team names the other island. `docs/tools/configure.md`.
 
 - [ ] **TC16 — The Build phase offers the build mode.** `BuildIntent.Mode` (`void`, `never`, `only`, from
   `BuildModes`) and `Materials` are stated on the intent and nowhere in the wizard: a select beside Build
@@ -470,10 +464,10 @@ server's backups.
 - [ ] **WE231 — A layout write refuses a room style that does not read.** `PUT /map/{slug}/sketch/room-styles/{part}`
   and the intent write refuse an unreadable house (`not a house`, `RQ1`), but `PUT /map/{slug}/source` and
   `PUT /map/{slug}/sketch` store a `roomStyles.<kind>` that `HouseStyleJson.DeserializeOr` cannot read, and the
-  build stands the bedrock box with `WX14` saying the rooms "have no house of their own". Refuse it at those two
+  build stands the bedrock box and says nothing. Refuse it at those two
   writes with the same refusal, naming the path that failed (`roomStyles.wool.doorway.door`). Evidence: a
   `roomStyles.wool` whose `doorway.door` is the slug `stained-glass-pane` (the JSON word is `stainedGlassPane`)
-  was stored, and the export raised `WX14` for the wool rooms. `docs/tools/sketch.md`.
+  was stored, and the export stood the wool rooms in the bedrock box. `docs/tools/sketch.md`.
 
 - [ ] **TS245: A side's setback and rise drift along the line.** `SideLoft.Frames` draws each station's
   setback, whole-block rise and shelf on its own, so a side stating rise 0 to 2 stands 0, 2, 0 on neighbouring

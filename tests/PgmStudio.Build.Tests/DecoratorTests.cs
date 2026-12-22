@@ -899,54 +899,6 @@ public sealed class DecoratorTests
         await Assert.That(overRoad).IsEmpty();
     }
 
-    // ── a copied body's own block states (DR-FACE) ──────────────────────────────────────────────────
-
-    /// <summary>A little oak with one vine curtain, hung on the face the caller names.</summary>
-    private static TreeProp Vined(int vineData) => new()
-    {
-        Id = "fenoak", StyleKey = "fenoak-1", X = 20, Z = 20, Seed = 3,
-        Style = new TreeStyle
-        {
-            Form = TreeForm.Copied,
-            Body =
-            [
-                [0, 0, 0, Blocks.Log, 0], [0, 1, 0, Blocks.Log, 0], [0, 2, 0, Blocks.Log, 0],
-                [0, 3, 0, Blocks.Leaves, 0], [1, 3, 0, Blocks.Leaves, 0], [-1, 3, 0, Blocks.Leaves, 0],
-                [0, 3, 1, Blocks.Leaves, 0], [0, 3, -1, Blocks.Leaves, 0],
-                // The curtain hangs at (2, 3, 0), clinging to the leaf at (1, 3, 0) — its west side.
-                [2, 3, 0, Blocks.Vine, vineData], [2, 2, 0, Blocks.Vine, vineData],
-            ],
-        },
-    };
-
-    /// <summary><b>A vine's data is the set of sides it clings to, so a side naming air hangs on nothing.</b>
-    /// A copy that gives a vine a face-pair — 5 (north|south) or 10 (west|east) — so that whichever side the
-    /// leaf is on is among them has the other naming air, and what a player sees is a vine with two faces in
-    /// one block. The pair protects nothing from the orbit: `BlockGeometry.Turned` turns vine data.</summary>
-    [Test]
-    public async Task A_copied_body_naming_a_vine_face_with_nothing_behind_it_is_named()
-    {
-        var (world, top) = Plateau();
-        var report = Decorator.Decorate(world, Context(top, [Vined(vineData: 10)]));   // west|east
-
-        var face = report.Declines.SingleOrDefault(finding => finding.Rule == DressingRules.UnheldFace);
-        await Assert.That(face).IsNotNull();
-        await Assert.That(face!.Severity).IsEqualTo(Severity.Complaint);
-        await Assert.That(face.Message).Contains("fenoak-1");
-        await Assert.That(face.SubjectIds).Contains("fenoak-1");
-    }
-
-    /// <summary>The one face the leaf is actually on says nothing — which is the answer, and it survives the
-    /// orbit on its own.</summary>
-    [Test]
-    public async Task A_vine_naming_only_the_side_it_hangs_from_says_nothing()
-    {
-        var (world, top) = Plateau();
-        var report = Decorator.Decorate(world, Context(top, [Vined(vineData: 2)]));    // west alone
-
-        await Assert.That(report.Declines.Any(finding => finding.Rule == DressingRules.UnheldFace)).IsFalse();
-    }
-
     /// <summary>A template willow is written in the willow's own wood — dark-oak bark under oak leaves that
     /// never decay — and its curtains reach down toward the ground it stands on.</summary>
     [Test]
@@ -1369,8 +1321,6 @@ public sealed class DecoratorTests
             for (var z = 18; z <= 22; z++)
                 if (WaterLine(world, x, z) is { } line)
                     await Assert.That(line).IsLessThanOrEqualTo(20 - x / 4).Because($"the water at ({x}, {z}) stands over its ground");
-        await Assert.That(report.Declines.Any(finding => finding.Rule == DressingRules.DryEdge)).IsFalse()
-            .Because("a fall into the channel's own lower reach is not a hole in its basin");
     }
 
     [Test]
@@ -1390,53 +1340,6 @@ public sealed class DecoratorTests
                 for (var y = 0; y < 24; y++)
                     await Assert.That(world.GetBlock(x, y, z).Id).IsEqualTo(world.GetBlock(59 - x, y, 39 - z).Id)
                         .Because($"({x}, {y}, {z}) differs from its image");
-    }
-
-    /// <summary><b>A hollow dug wider than the pool that fills it leaves a dry trench beside the water.</b>
-    /// The bed a pool carves and the hollow it sits in are two statements about one lake — the second is
-    /// usually a relief mark — and where the hollow reaches further the extra is excavated and holds nothing.
-    /// `opus5-scarrow-delph`'s tarn is that lake: its relief `pan` digs z -8..7 to y4 and the fluid prop fills
-    /// z -7..6, so both end rows are four courses of air with the water standing against them.</summary>
-    [Test]
-    public async Task Water_standing_against_a_dug_column_that_holds_none_is_named()
-    {
-        // A plateau with a two-block-wide slot cut across it, one course deeper than the pool's own bed, and
-        // a pool that fills only part of the slot's length.
-        var (world, top) = Plateau();
-        for (var x = 0; x < 40; x++)
-        for (var z = 24; z <= 25; z++)
-        {
-            for (var y = 4; y < 8; y++) world.SetBlock(x, y, z, Blocks.Air);
-            top[(x, z)] = 5;                                  // the slot's own floor, well under the pool
-        }
-
-        var report = Decorator.Decorate(world, Context(top, [new FluidProp
-        {
-            Id = "tarn", Points = [[4, 20], [35, 20]], Radius = 4, Depth = 3, Seed = 5, Shore = 0,
-            Bank = new SolidMaterial(Blocks.Sand),
-        }]));
-
-        var dry = report.Declines.SingleOrDefault(finding => finding.Rule == DressingRules.DryEdge);
-        await Assert.That(dry).IsNotNull();
-        await Assert.That(dry!.Severity).IsEqualTo(Severity.Complaint);
-        await Assert.That(dry.Message).Contains("tarn");
-    }
-
-    /// <summary>And a pool that meets the board's own edge says nothing: a wall of water at the world's rim is
-    /// what a coast is, and the neighbour there has no terrain column at all. The author's ruling, and the
-    /// whole of what separates the two cases.</summary>
-    [Test]
-    public async Task Water_reaching_the_boards_edge_is_not_named()
-    {
-        // The plateau runs 0..39; the channel is drawn straight off its z = 0 side into the void.
-        var (world, top) = Plateau();
-        var report = Decorator.Decorate(world, Context(top, [new FluidProp
-        {
-            Id = "inlet", Points = [[20, -6], [20, 14]], Radius = 4, Depth = 3, Seed = 5, Shore = 0,
-            Bank = new SolidMaterial(Blocks.Sand),
-        }]));
-
-        await Assert.That(report.Declines.Any(finding => finding.Rule == DressingRules.DryEdge)).IsFalse();
     }
 
     /// <summary><b>A pond drawn across a slope digs a pit as deep as the ground falls.</b> The water line is
@@ -1870,7 +1773,6 @@ public sealed class DecoratorTests
                 .Because($"({x}, {z}) stands above the line inside the ring, and a basin cuts nothing");
             await Assert.That(world.GetBlock(x, 6, z).Id).IsEqualTo(Blocks.Stone);
         }
-        await Assert.That(report.Declines.Any(finding => finding.Rule == DressingRules.DryEdge)).IsFalse();
     }
 
     /// <summary>A basin's beach is measured from the water it holds, so it runs along the hollow's own edge
@@ -1891,26 +1793,6 @@ public sealed class DecoratorTests
         foreach (var x in new[] { 11, 7, 6 })
             await Assert.That(world.GetBlock(x, 7, 17).Id).IsEqualTo(Blocks.Grass)
                 .Because($"x {x} is further than two blocks from any water, whatever the ring");
-    }
-
-    /// <summary>Low ground the ring stops short of leaves the water standing against air, and the finding
-    /// says that it is a wall and what to widen.</summary>
-    [Test]
-    public async Task A_basin_whose_ring_stops_short_of_low_ground_stands_as_a_wall_and_says_so()
-    {
-        var (world, top) = Hollow();
-        var report = Decorator.Decorate(world, Context(top, [new FluidProp
-        {
-            Id = "wash", Shape = FluidShape.Basin, Points = [[14, 14], [20, 14], [20, 26], [14, 26]],
-            Level = 6, Shore = 0, Edge = 0, Seed = 5,
-        }]));
-
-        var wall = report.Declines.Single(finding => finding.Rule == DressingRules.DryEdge);
-        await Assert.That(wall.Severity).IsEqualTo(Severity.Complaint);
-        await Assert.That(wall.Message).Contains("wash");
-        await Assert.That(wall.Message).Contains("open columns of ground");
-        await Assert.That(world.GetBlock(17, 6, 17).Id).IsEqualTo(Blocks.StationaryWater);
-        await Assert.That(world.GetBlock(23, 6, 17).Id).IsEqualTo(Blocks.Air);
     }
 
     /// <summary>A trench dug along z 10, x 10..14, down to a floor at y4: the ground is air from y5 up.</summary>

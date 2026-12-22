@@ -26,7 +26,7 @@ public sealed class MapExportComposerTests
         """;
 
     // The same island, plus one tree drawn at (10,10) — well inside the clearance of a goal anchored there —
-    // and its spawn on open ground, so a room left in the bedrock box (WX14) does not ride along.
+    // and its spawn on open ground.
     private const string IslandLayoutWithTree = """
         {"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":0,"max_x":40,"min_z":0,"max_z":40}],
                    "groups":[{"id":"i1","name":"Island","mirrors":false,"shapeIds":["a"]}]} }],

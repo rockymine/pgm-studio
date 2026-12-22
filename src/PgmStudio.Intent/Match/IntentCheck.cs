@@ -90,16 +90,6 @@ public static class IntentCheck
                     findings.Add(new Finding(ObjectiveRules.TwoTeamOnly,
                         $"the map has {kind} and {Wording.Count(teams, "team")}, not 2"));
 
-        var regions = intent.Spawns.SelectMany(spawn => spawn.Protection).Select(ring => ring.Bounds).ToList();
-        foreach (var cube in (intent.Structures?.IronCubes ?? []).Where(cube => Authored(cube.Stamp)))
-        {
-            var cells = new Rectangle(cube.MinX, cube.MinZ, cube.MinX + RoomFrames.IronSpan, cube.MinZ + RoomFrames.IronSpan);
-            if (!regions.Any(region => region.Holds(cells)))
-                findings.Add(new Finding(LayoutRules.IronInSpawn,
-                    $"iron '{cube.Id}' at ({cube.MinX}, {cube.MinZ}) has its {RoomFrames.IronSpan} by {RoomFrames.IronSpan} "
-                    + "cube outside the region of every spawn", Severity.Complaint, Subjects: [cube.Id]));
-        }
-
         if (wools.Count == 0)
             foreach (var wall in (intent.Structures?.Walls ?? []).Where(wall => Authored(wall.Stamp)))
                 findings.Add(new Finding(LayoutRules.WallWithoutWool,

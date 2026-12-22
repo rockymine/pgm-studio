@@ -245,69 +245,6 @@ public sealed class WorldBuilderTests
             .Because("a wool room is a room, and the cap is asked of every room the world builds");
     }
 
-    // ── the bedrock box ────────────────────────────────────────────────────────────────────────
-    private static string WithRoomStyles(string wool, string spawn) =>
-        Layout.TrimEnd()[..^1] + $",\"roomStyles\":{{\"wool\":{wool},\"spawn\":{spawn}}}}}";
-
-    private static List<Finding> ShellComplaints(BuiltWorld built) =>
-        [.. built.Declines.Where(finding => finding.Rule == RoomFrameRules.BedrockBox)];
-
-    [Test]
-    public async Task A_board_that_binds_no_room_style_is_told_so_once_for_each_kind_of_room()
-    {
-        var complaints = ShellComplaints(WorldBuilder.Build(Layout, SampleIntent()));
-
-        await Assert.That(complaints.Select(finding => finding.Field ?? ""))
-            .IsEquivalentTo(new[] { "roomStyles.wool", "roomStyles.spawn" });
-        await Assert.That(complaints.All(finding => finding.Severity == Severity.Complaint)).IsTrue();
-        await Assert.That(complaints.All(finding => finding.SubjectIds.Count == 2)).IsTrue()
-            .Because("both teams' rooms of a kind stand in the one shell the kind binds");
-    }
-
-    [Test]
-    public async Task The_complaint_counts_every_orbit_image_and_names_the_unit_once()
-    {
-        // Two images of one wool unit, the way a fanned plan carries a mirrored pair of rooms.
-        var intent = SampleIntent();
-        intent = intent with
-        {
-            Wools = [.. intent.Wools!.Select((wool, image) => wool with { Stamp = new PieceId(PieceKinds.WoolRoom, "0", image) })],
-        };
-
-        var wool = ShellComplaints(WorldBuilder.Build(Layout, intent)).Single(finding => finding.Field == "roomStyles.wool");
-
-        await Assert.That(wool.Message).StartsWith("2 wool rooms have");
-        await Assert.That(wool.SubjectIds).IsEquivalentTo(new[] { "0" });
-    }
-
-    [Test]
-    public async Task A_room_style_of_the_boards_own_or_no_building_raises_nothing()
-    {
-        var timber = HouseStyle.Wool with { Wall = RoomPart.Of(new SolidMaterial(Blocks.Planks), HouseStyle.Wool.Wall.Extent) };
-        var built = WorldBuilder.Build(WithRoomStyles(HouseStyleJson.Serialize(timber), "null"), SampleIntent());
-
-        await Assert.That(ShellComplaints(built)).IsEmpty();
-    }
-
-    [Test]
-    public async Task A_binding_that_copies_the_shell_is_still_the_shell()
-    {
-        var built = WorldBuilder.Build(
-            WithRoomStyles(HouseStyleJson.Serialize(HouseStyle.Wool), HouseStyleJson.Serialize(HouseStyle.Spawn)),
-            SampleIntent());
-
-        await Assert.That(ShellComplaints(built).Count).IsEqualTo(2);
-    }
-
-    [Test]
-    public async Task A_board_with_no_wool_rooms_is_not_told_about_their_shell()
-    {
-        var built = WorldBuilder.Build(Layout, SampleIntent() with { Wools = [] });
-
-        await Assert.That(ShellComplaints(built).Select(finding => finding.Field ?? ""))
-            .IsEquivalentTo(new[] { "roomStyles.spawn" });
-    }
-
     [Test]
     public async Task A_wool_room_stating_no_door_stands_on_its_house_with_one_door_toward_the_middle()
     {

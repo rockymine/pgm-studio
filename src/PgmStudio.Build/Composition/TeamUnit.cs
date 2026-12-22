@@ -11,9 +11,7 @@ public sealed record UnitPiece(string Id, ColumnRect Rect, BoxRef Box, string Ro
 /// minimum corner, in cells. A spawn or a wool stands at one.</summary>
 public sealed record Marker(string Piece, double X, double Z);
 
-/// <summary>One team's half of the board, the team-0 unit the allocate→fill pipeline produces: its pieces, the marker its spawn stands at and the
-/// way the spawn faces (SP3: toward the enemy by default), and the markers its wools stand at — in plan cell
-/// coordinates, ready for <see cref="Composer"/> to assemble into a <see cref="ComposedBoard"/>.</summary>
+/// <summary>One team's half of a composed board, in plan cells: its pieces, its spawn and where that faces, and its wools.</summary>
 public sealed record TeamUnit(
     IReadOnlyList<UnitPiece> Pieces, Marker Spawn, string SpawnFacing, IReadOnlyList<Marker> Wools);
 
