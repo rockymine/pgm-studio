@@ -63,7 +63,8 @@ which systemd reads after the first — the way `invite.sh` does.
 `pgm-studio-deploy.timer` runs `autodeploy.sh` every five minutes. It reads `main`'s head from GitHub and
 stops at once when that commit is the one deployed. Otherwise it asks GitHub for the commit's check runs —
 unauthenticated, since the repository is public — and runs `deploy.sh` only when `checks` and
-`database-and-browser` have both completed successfully and no run has failed. A run still going waits for the
+`database-and-browser` have both completed successfully and no run has failed. The second is a job that only waits
+for `database` and `browser`, so CI can split its work without the server's script changing. A run still going waits for the
 next tick; a failed one is recorded and skipped.
 
 **A deploy works in its own clone, `/opt/pgm-studio/repo`.** It checks commits out there and nowhere else,

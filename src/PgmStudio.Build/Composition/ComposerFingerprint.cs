@@ -50,15 +50,16 @@ public static class ComposerFingerprint
     /// <summary>The key a request is recorded under: <c>12p/rot_180/s3</c>.</summary>
     public static string Key(ComposeRequest r) => $"{r.PlayersPerTeam}p/{r.Symmetry}/s{r.Seed}";
 
-    /// <summary>Compose every <see cref="Requests"/> entry and digest the sketch it hands over. A request the composer refuses
-    /// records <c>refused</c> — a change from refusing to composing (or back) is itself a geometry change.</summary>
-    public static ComposerFingerprintFile Compute()
+    /// <summary>The digest of the sketch each of <see cref="Requests"/> composes to, or <c>refused</c> where the composer refuses.</summary>
+    /// <param name="compose">Composes one request; the composer itself when null.</param>
+    public static ComposerFingerprintFile Compute(Func<ComposeRequest, ComposedStages>? compose = null)
     {
+        compose ??= request => Composer.ComposeStages(request);
         var boards = new SortedDictionary<string, string>(StringComparer.Ordinal);
         foreach (var request in Requests())
         {
             string digest;
-            try { digest = Digest(SketchText(Composer.ComposeStages(request))); }
+            try { digest = Digest(SketchText(compose(request))); }
             catch (ComposeException) { digest = "refused"; }
             boards[Key(request)] = digest;
         }

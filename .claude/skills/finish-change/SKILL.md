@@ -38,7 +38,7 @@ dotnet run --no-build --project tests/PgmStudio.<Project>.Tests
 - `bash tools/build-scripts.sh` where a name used by a script in `tools/` changed. The solution build skips those.
 - `./tools/e2e.sh all` where a page changed (skill `run-studio`).
 - `dotnet run tools/deriver/figure-check.cs` where a figure in `docs/generator/model.md` or a shape classifier changed.
-- `Data`, `Import` and `Api` tests share one database: run them one at a time, and build nothing meanwhile.
+- `./tools/db-tests.sh` runs the `Data`, `Import` and `Api` tests, each on its own database. Build nothing meanwhile.
 
 ## 4. Open the pull request
 

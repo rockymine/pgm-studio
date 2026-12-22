@@ -24,9 +24,11 @@ MariaDB stops when the session has been idle; `sudo service mariadb start` bring
 
 ## Browser tests
 
-`./tools/e2e.sh all` runs icons, paint, structural and smoke on its own port and database. Stop `dev.sh` first: two
+`./tools/e2e.sh all` runs every spec under `tests/e2e` on its own port and database. Stop `dev.sh` first: two
 servers on a small machine cause 30 second timeouts that look like broken pages. Set `Textures__AcceptMojangEula=true`
 so the In game view draws real blocks, as CI does. Playwright is expected globally.
+
+With four cores or more, `E2E_LANES=3 ./tools/e2e.sh all` runs three specs at a time.
 
 ## Wider checks
 

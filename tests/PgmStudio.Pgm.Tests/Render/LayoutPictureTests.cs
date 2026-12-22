@@ -1,6 +1,7 @@
 using PgmStudio.Geom.Render;
 using PgmStudio.Build.Composition;
 using PgmStudio.Build.Render;
+using PgmStudio.Pgm.Tests.Compose;
 
 namespace PgmStudio.Pgm.Tests.Render;
 
@@ -11,7 +12,7 @@ public sealed class LayoutPictureTests
     [Test]
     public async Task A_composed_board_draws_as_its_ground_and_build_zone_alone()
     {
-        var sketch = ComposedSketch.Of(Composer.ComposeStages(new ComposeRequest(10, seed: 1)));
+        var sketch = ComposedSketch.Of(ComposedBoards.Of(new ComposeRequest(10, seed: 1)));
 
         var svg = LayoutPicture.Svg(sketch, 2);
         var board = LayoutPicture.Of(sketch.Layout, sketch.Intent);

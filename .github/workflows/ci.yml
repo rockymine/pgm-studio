@@ -1,11 +1,13 @@
 # The gates a contributor runs locally, on every pull request and every push to main.
 #
-# `checks` is everything that needs no database: the build, the test projects that stand alone, the JS
-# suite, the census, the file-based tool scripts, the comment rules over the comments a change touches, and the
-# checker's gates over where code lives and how it is shared.
-# `database-and-browser` installs MariaDB on the runner the way docs/cloud-setup.md does (the e2e script resets its schema through `sudo -n mariadb`, which a service
-# container cannot answer), then runs the three database test projects serially and the full browser sweep,
-# with Mojang's EULA accepted so the In game phase has block textures to draw with.
+# Three jobs run side by side, and each builds the solution for itself.
+#
+# `checks` is everything that needs no database: the test projects that stand alone, the JS suite, the census, the
+# file-based tool scripts, the comment rules over the comments a change touches, and the checker's gates over where
+# code lives and how it is shared.
+# `database` runs the three database test projects side by side (tools/db-tests.sh).
+# `browser` runs the full browser sweep in three lanes, with Mojang's EULA accepted so the In game phase has block
+# textures to draw with. `database-and-browser` passes once both have.
 #
 # Test projects run through `dotnet run --project`: `dotnet test` has no VSTest bridge on the .NET 10 SDK.
 
@@ -27,24 +29,18 @@ env:
 jobs:
   checks:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 10.0.x
+      - uses: ./.github/actions/build
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
-      - name: Build
-        run: dotnet build PgmStudio.slnx -v q
-
+      # The server garbage collector uses every core, where the default one holds the parallel tests up.
       - name: Test projects with no database
+        env:
+          DOTNET_gcServer: "1"
         run: |
           failed=0
           for project in Vocabulary Geom Intent Pgm Analysis Minecraft Measures Build Criteria Export CodeCheck; do
@@ -76,49 +72,28 @@ jobs:
           BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
         run: dotnet run --no-build --project tools/PgmStudio.CodeCheck -- gate moves --changed "$BASE"
 
-  database-and-browser:
+  database:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 10.0.x
+      - uses: ./.github/actions/mariadb
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
+      - uses: ./.github/actions/build
 
-      - name: MariaDB, the databases and their user
-        run: |
-          sudo systemctl stop mysql || true
-          sudo apt-get purge -y 'mysql-server*' 'mysql-client*' mysql-common || true
-          sudo rm -rf /etc/mysql /var/lib/mysql
-          sudo apt-get update -q
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q mariadb-server
-          sudo service mariadb start
-          sudo mariadb <<'SQL'
-          CREATE DATABASE IF NOT EXISTS pgm_studio;
-          CREATE DATABASE IF NOT EXISTS pgm_studio_test;
-          CREATE USER IF NOT EXISTS 'pgm'@'localhost' IDENTIFIED BY 'pgm_dev_pw';
-          GRANT ALL ON pgm_studio.*      TO 'pgm'@'localhost';
-          GRANT ALL ON pgm_studio_test.* TO 'pgm'@'localhost';
-          FLUSH PRIVILEGES;
-          SQL
+      - name: Database test projects
+        run: ./tools/db-tests.sh
 
-      - name: Build
-        run: dotnet build PgmStudio.slnx -v q
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
 
-      - name: Database test projects, one at a time
-        run: |
-          failed=0
-          for project in Data Import Api; do
-            echo "::group::PgmStudio.$project.Tests"
-            dotnet run --no-build --project "tests/PgmStudio.$project.Tests" || failed=1
-            echo "::endgroup::"
-          done
-          exit $failed
+      - uses: ./.github/actions/mariadb
+
+      - uses: ./.github/actions/build
 
       - name: Playwright and Chromium
         run: |
@@ -137,8 +112,17 @@ jobs:
       - name: Browser sweep
         env:
           Textures__AcceptMojangEula: "true"
+          E2E_LANES: "3"
         run: ./tools/e2e.sh all
 
       - name: Server log on failure
         if: failure()
         run: tail -n 200 .tmp/e2e-*.log || true
+
+  # The name pgmstudio.de waits for beside `checks` before it deploys a commit (tools/deploy/autodeploy.sh).
+  database-and-browser:
+    needs: [database, browser]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: echo "the database tests and the browser sweep both passed"

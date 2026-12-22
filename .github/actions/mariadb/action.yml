@@ -1,0 +1,21 @@
+# Installed on the runner the way docs/cloud-setup.md does: the test scripts make their schemas through
+# `sudo -n mariadb`, which a service container cannot answer. The data directory is memory, so a schema change
+# waits for no disk.
+name: MariaDB
+description: MariaDB on the runner, its data held in memory, with the user the studio connects as.
+
+runs:
+  using: composite
+  steps:
+    - name: MariaDB and its user
+      shell: bash
+      run: |
+        sudo systemctl stop mysql || true
+        sudo apt-get purge -y 'mysql-server*' 'mysql-client*' mysql-common || true
+        sudo rm -rf /etc/mysql /var/lib/mysql
+        sudo mkdir -p /var/lib/mysql
+        sudo mount -t tmpfs tmpfs /var/lib/mysql
+        sudo apt-get update -q
+        sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q mariadb-server
+        sudo service mariadb start
+        sudo mariadb -e "CREATE USER IF NOT EXISTS 'pgm'@'localhost' IDENTIFIED BY 'pgm_dev_pw'"

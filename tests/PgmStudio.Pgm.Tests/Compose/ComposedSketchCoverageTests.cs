@@ -21,7 +21,7 @@ public sealed class ComposedSketchCoverageTests
         var failures = new List<string>();
         for (ulong seed = 1; seed <= 6; seed++)
         {
-            var stages = Composer.ComposeStages(new ComposeRequest(players, seed: seed));
+            var stages = ComposedBoards.Of(new ComposeRequest(players, seed: seed));
             var shapes = SketchLayout.Stack(ComposedSketch.Of(stages).Layout)[0].Shapes;
             var plan = stages.Plan;
 

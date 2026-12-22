@@ -63,7 +63,7 @@ public sealed class SketchLayoutStackTests
     public async Task A_composed_board_emits_one_ground_layer()
     {
         var stack = SketchLayout.Stack(PgmStudio.Build.Composition.ComposedSketch.Of(
-            PgmStudio.Build.Composition.Composer.ComposeStages(new PgmStudio.Build.Composition.ComposeRequest(12, seed: 1))).Layout);
+            PgmStudio.Pgm.Tests.Compose.ComposedBoards.Of(new PgmStudio.Build.Composition.ComposeRequest(12, seed: 1))).Layout);
         await Assert.That(stack.Count).IsEqualTo(1);
         await Assert.That(stack[0].Id).IsEqualTo(SketchLayer.GroundId);
         await Assert.That(stack[0].BaseY).IsEqualTo(0);

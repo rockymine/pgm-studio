@@ -44,7 +44,7 @@ public sealed class ComposerTests
         // its band, is resampled rather than shipped
         foreach (var (players, seed) in Sweep())
         {
-            var stages = Composer.ComposeStages(new ComposeRequest(players, seed: seed));
+            var stages = ComposedBoards.Of(new ComposeRequest(players, seed: seed));
             var built = UnitLandCells(stages.Plan);
             var budget = stages.Envelope.UnitBudgetCells;
             await Assert.That(built >= budget * UnitTuning.SpendFloor && built <= budget * UnitTuning.SpendCeiling)
@@ -60,7 +60,7 @@ public sealed class ComposerTests
         foreach (var players in new[] { 8, 16, 24, 32 })
         {
             var land = Enumerable.Range(0, 8)
-                .Select(seed => (double)UnitLandCells(Composer.Compose(new ComposeRequest(players, seed: (ulong)seed))))
+                .Select(seed => (double)UnitLandCells(ComposedBoards.Of(new ComposeRequest(players, seed: (ulong)seed)).Plan))
                 .Average();
             await Assert.That(land > last).IsTrue().Because($"{players} players built {land:F0} against {last:F0}");
             last = land;
@@ -72,7 +72,7 @@ public sealed class ComposerTests
     {
         foreach (var (players, seed) in Sweep())
         {
-            var a = ComposerFingerprint.SketchText(Composer.ComposeStages(new ComposeRequest(players, seed: seed)));
+            var a = ComposerFingerprint.SketchText(ComposedBoards.Of(new ComposeRequest(players, seed: seed)));
             var b = ComposerFingerprint.SketchText(Composer.ComposeStages(new ComposeRequest(players, seed: seed)));
             await Assert.That(a).IsEqualTo(b);
         }
@@ -88,7 +88,7 @@ public sealed class ComposerTests
         // facing rank. What no stone may be is asymmetrically overlapping: that is an interior clash.
         foreach (var (players, seed) in Sweep())
         {
-            var plan = Composer.Compose(new ComposeRequest(players, seed: seed));
+            var plan = ComposedBoards.Of(new ComposeRequest(players, seed: seed)).Plan;
             foreach (var p in plan.Pieces.Where(p => !MidCarver.IsStone(p.Id)))
                 await Assert.That(p.Rect.MinZ > 0).IsTrue()
                     .Because($"piece {p.Id} crosses the axis @ {players}p seed {seed}");
@@ -104,7 +104,7 @@ public sealed class ComposerTests
     [Test]
     public async Task Composed_meta_name_is_deterministic_and_carries_the_request()
     {
-        var plan = Composer.Compose(new ComposeRequest(12, seed: 99));
+        var plan = ComposedBoards.Of(new ComposeRequest(12, seed: 99)).Plan;
         await Assert.That(plan.Name).Contains("12");
         await Assert.That(plan.Name).Contains("99");
     }
@@ -112,7 +112,7 @@ public sealed class ComposerTests
     [Test]
     public async Task Composed_zones_carry_the_mid_band_and_each_wall_bars_a_wool_approach()
     {
-        var plan = Composer.Compose(new ComposeRequest(12, seed: 1));
+        var plan = ComposedBoards.Of(new ComposeRequest(12, seed: 1)).Plan;
         await Assert.That(plan.Zones.Any(z => z.Id == "mid-band")).IsTrue();
         await Assert.That(plan.Zones.All(z => z.Id == "mid-band")).IsTrue();
         await Assert.That(plan.Walls.Count).IsGreaterThan(0);
@@ -135,7 +135,7 @@ public sealed class ComposerTests
         var count = 0;
         for (ulong seed = 0; seed < 30; seed++)
         {
-            var plan = Composer.Compose(new ComposeRequest(20, teams: 2, seed: seed));
+            var plan = ComposedBoards.Of(new ComposeRequest(20, teams: 2, seed: seed)).Plan;
             if (plan.Pieces.Any(p => p.Id.StartsWith("frontline"))) count++;
         }
         await Assert.That(count > 0).IsTrue();
@@ -149,7 +149,7 @@ public sealed class ComposerTests
         // asserted until that placement is restored.)
         var counts = new HashSet<int>();
         for (ulong seed = 0; seed < 30; seed++)
-            counts.Add(Composer.Compose(new ComposeRequest(12, teams: 2, seed: seed)).Wools.Count);
+            counts.Add(ComposedBoards.Of(new ComposeRequest(12, teams: 2, seed: seed)).Plan.Wools.Count);
         await Assert.That(counts.Contains(1)).IsTrue();
         await Assert.That(counts.Contains(2)).IsTrue();
     }
@@ -158,13 +158,13 @@ public sealed class ComposerTests
     [Test]
     public async Task Box_composition_closes_the_loop_with_a_carved_mid()
     {
-        // every composed board carries a carved mid, composes deterministically, and is CONNECTED — a flood
+        // every composed board carries a carved mid and is CONNECTED — a flood
         // from the spawn over land + band reaches every fanned spawn image (the loop-closed criterion the
         // band exists to satisfy)
         foreach (var players in new[] { 6, 8, 12, 20, 30 })
             for (ulong seed = 0; seed < 10; seed++)
             {
-                var stages = Composer.ComposeStages(new ComposeRequest(players, seed: seed));
+                var stages = ComposedBoards.Of(new ComposeRequest(players, seed: seed));
 
                 // the flush law: the band docks straight against the front faces and overlaps no piece of the
                 // unit. The stones it carries are inside it by construction — BZ7's sanctioned encasing.
@@ -199,10 +199,6 @@ public sealed class ComposerTests
                 await Assert.That(coverL == hullL && coverR == hullR).IsTrue()
                     .Because($"band [{bandRect.MinX}..{bandR}]{(split ? " + image" : "")} covers [{coverL}..{coverR}], "
                              + $"front hull [{hullL}..{hullR}] @ {players}p seed {seed}");
-
-                var again = Composer.ComposeStages(new ComposeRequest(players, seed: seed));
-                await Assert.That(again.Plan.Pieces.Select(p => p.Rect)
-                    .SequenceEqual(stages.Plan.Pieces.Select(p => p.Rect))).IsTrue();
 
                 var plan = stages.Plan;
                 var sym = stages.Envelope.Symmetry;
@@ -263,7 +259,7 @@ public sealed class ComposerTests
     {
         foreach (var players in new[] { 6, 16, 30 })
         {
-            var stages = Composer.ComposeStages(new ComposeRequest(players, 2, "rot_180", 3, 5));
+            var stages = ComposedBoards.Of(new ComposeRequest(players, 2, "rot_180", 3, 5));
             await Assert.That(Composer.Gate(stages.Plan, stages.Unit, stages.Envelope.Cell)).IsNull();
         }
     }
