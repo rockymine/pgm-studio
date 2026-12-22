@@ -34,8 +34,9 @@ public static class ShopGenerator
     /// block.</summary>
     private const int OffsetStep = 2;
 
-    public static void Apply(Dict doc, MapIntent intent)
+    public static void Apply(Dict doc, MapIntent intent, Standing? standing = null)
     {
+        standing ??= Standing.Stated(intent);
         doc.Remove("shops");
         doc.Remove("shopkeepers");
         if (intent.Shops is not { Count: > 0 } shops) return;
@@ -55,14 +56,14 @@ public static class ShopGenerator
         // A keeper naming its own place stands there once; the rest are derived, one per shop per spawn, and
         // rank apart at each spawn so two menus do not share a block.
         foreach (var (shop, _) in stated)
-            if (shop.Keeper is { Stands: true } placed) keepers.Add(Standing(shop, placed));
+            if (shop.Keeper is { Stands: true } placed) keepers.Add(Placed(shop, placed));
         foreach (var spawn in intent.Spawns)
         {
             var rank = 0;
             foreach (var (shop, _) in stated)
             {
                 if (shop.Keeper is not { Stands: false } keeper) continue;
-                keepers.Add(Keeper(shop, keeper, spawn, rank++));
+                keepers.Add(Keeper(shop, keeper, spawn, standing, rank++));
             }
         }
         if (keepers.Count > 0) doc["shopkeepers"] = keepers;
@@ -75,10 +76,7 @@ public static class ShopGenerator
         return menu;
     }
 
-    /// <summary>A keeper standing where the board said: on the centre of the block it named, or in the region
-    /// it named. One keeper, because a place is a place — a shop building in the middle of a board is one
-    /// shop for everybody rather than a villager per spawn.</summary>
-    private static Dict Standing(ShopIntent shop, ShopkeeperIntent keeper)
+    private static Dict Placed(ShopIntent shop, ShopkeeperIntent keeper)
     {
         var entry = new Dict { ["shop"] = IntentNaming.Slug(shop.Id) };
         if (keeper.At is { } at)
@@ -144,13 +142,7 @@ public static class ShopGenerator
         return icon;
     }
 
-    /// <summary>
-    /// One keeper, standing on the spawn's floor beside the point players arrive on and turned to face it.
-    /// The side alternates with <paramref name="rank"/> so a second shop at the same spawn stands opposite
-    /// the first rather than inside it, and the distance is clamped to the spawn's room so a keeper never
-    /// lands in a wall.
-    /// </summary>
-    private static Dict Keeper(ShopIntent shop, ShopkeeperIntent keeper, SpawnIntent spawn, int rank)
+    private static Dict Keeper(ShopIntent shop, ShopkeeperIntent keeper, SpawnIntent spawn, Standing standing, int rank)
     {
         var (facingX, facingZ) = Cardinal(spawn.Yaw);
         var (acrossX, acrossZ) = (facingZ, -facingX);
@@ -160,8 +152,9 @@ public static class ShopGenerator
         // Blocks are counted from the one the spawn point stands in, so the two sides of it are the same
         // distance out and every keeper lands on a block centre — PGM spawns the entity exactly where the
         // point says, and a whole number puts it on a corner with half of it in the next block.
-        var (baseX, baseZ) = (Centre(spawn.Point.X), Centre(spawn.Point.Z));
-        var blocks = Reach(spawn, baseX, baseZ, stepX, stepZ, FirstOffset + rank / 2 * OffsetStep);
+        var point = standing.PointOf(spawn);
+        var (baseX, baseZ) = (Centre(point.X), Centre(point.Z));
+        var blocks = Reach(Room(spawn, standing), baseX, baseZ, stepX, stepZ, FirstOffset + rank / 2 * OffsetStep);
 
         var entry = new Dict
         {
@@ -171,7 +164,7 @@ public static class ShopGenerator
             ["yaw"] = keeper.Yaw ?? Yaw(-stepX, -stepZ),
             ["location"] = new Dict
             {
-                ["x"] = baseX + stepX * blocks, ["y"] = spawn.Point.Y, ["z"] = baseZ + stepZ * blocks,
+                ["x"] = baseX + stepX * blocks, ["y"] = point.Y, ["z"] = baseZ + stepZ * blocks,
             },
         };
         Label(entry, keeper);
@@ -187,29 +180,19 @@ public static class ShopGenerator
         if (keeper.Mob.Trim().Length > 0) entry["mob"] = keeper.Mob.Trim();
     }
 
-    /// <summary>
-    /// How many blocks along <paramref name="stepX"/>/<paramref name="stepZ"/> a keeper may stand: the
-    /// wanted distance, cut back to the room's innermost floor block where the room is too narrow for it,
-    /// and never less than one — a keeper on the spawn point itself would be standing in the players.
-    /// <para>The room is the stated footprint less the course its wall stands in, or the protection ground
-    /// less that wall and the clean ring a piece keeps outside it (<c>WX1</c>); a spawn that states neither
-    /// is a hand-authored one with no room to be held inside. Its corners are block indices and both ends
-    /// are inside it, so the last centre a keeper may stand on is half a block past the far corner.</para>
-    /// </summary>
-    private static double Reach(SpawnIntent spawn, double x, double z, double stepX, double stepZ, int wanted)
+    private static double Reach(Rectangle? within, double x, double z, double stepX, double stepZ, int wanted)
     {
-        if (Room(spawn) is not { } room) return wanted;
+        if (within is not { } room) return wanted;
         var limit = (double)wanted;
         if (stepX != 0) limit = Math.Min(limit, stepX > 0 ? room.MaxX + 0.5 - x : x - room.MinX - 0.5);
         if (stepZ != 0) limit = Math.Min(limit, stepZ > 0 ? room.MaxZ + 0.5 - z : z - room.MinZ - 0.5);
         return Math.Max(1, Math.Floor(limit));
     }
 
-    private static Rectangle? Room(SpawnIntent spawn)
+    private static Rectangle? Room(SpawnIntent spawn, Standing standing)
     {
         if (spawn.House?.Room is { } footprint) return Inset(footprint, 1);
-        if (spawn.Protection.Count == 0) return null;
-        return Inset(Rectangle.Around(spawn.Protection), 2);
+        return standing.ProtectionOf(spawn) is { Count: > 0 } ground ? Inset(Rectangle.Around(ground), 2) : null;
     }
 
     private static Rectangle Inset(Rectangle rect, double by) =>

@@ -7,7 +7,7 @@ using Dict = Dictionary<string, object?>;
 using PgmStudio.Geom;
 
 /// <summary>
-/// The core slice of the declarative generator: a resolved intent projects to a <c>&lt;core&gt;</c> plus the
+/// The core slice of the declarative generator: an intent projects to a <c>&lt;core&gt;</c> plus the
 /// cuboid region scoping it — the casing's own box, so the lava and the region containing it agree.
 /// </summary>
 public sealed class CoreGeneratorTests

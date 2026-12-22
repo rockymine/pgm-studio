@@ -15,11 +15,12 @@ public static class ScoreGenerator
 {
     private const string BoxRegionSuffix = "score-box";
 
-    public static void Apply(Dict doc, MapIntent intent)
+    public static void Apply(Dict doc, MapIntent intent, Standing? standing = null)
     {
+        standing ??= Standing.Stated(intent);
         Clear(doc);
         var boxes = intent.ScoreBoxes ?? [];
-        var limit = Limit(intent);
+        var limit = Limit(intent, standing);
         var kills = intent.KillPoints is > 0 ? intent.KillPoints : null;
         if (limit is null && boxes.Count == 0 && kills is null) return;
 
@@ -30,15 +31,10 @@ public static class ScoreGenerator
         doc["score"] = score;
     }
 
-    /// <summary>
-    /// The limit the match ends at: the author's where they state one, the corpus's default on a board that
-    /// carries a point that pays, a team's flag or a flag that pays, and none at all otherwise. Zero is an author asking for no limit — a
-    /// board played to a time limit instead — and is honoured rather than replaced.
-    /// </summary>
-    private static int? Limit(MapIntent intent)
+    private static int? Limit(MapIntent intent, Standing standing)
     {
         if (intent.ScoreLimit is { } stated) return stated > 0 ? stated : null;
-        if (intent.ControlPoints?.Any(p => p.CaptureBox is not null && p.Points > 0) ?? false)
+        if (intent.ControlPoints?.Any(p => standing.PadOf(p) is not null && p.Points > 0) ?? false)
             return ObjectiveDefaults.ControlPointScoreLimit;
         if (intent.Flags?.Any(flag => flag.Posts.Count > 0 && flag.Owned) ?? false)
             return ObjectiveDefaults.CtfScoreLimit;

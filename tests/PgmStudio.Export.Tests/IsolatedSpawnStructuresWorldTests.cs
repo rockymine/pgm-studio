@@ -36,7 +36,7 @@ public sealed class IsolatedSpawnStructuresWorldTests
         => PositionSnap.SurfaceYOver(surface,
             Columns.Of(new ColumnRect(iron.MinX, iron.MinZ, iron.MinX + iron.Size, iron.MinZ + iron.Size)), 1);
 
-    /// <summary>The first spawn-side renewable iron placement of the resolved intent (WX8).</summary>
+    /// <summary>The first spawn-side renewable iron placement of the built intent (WX8).</summary>
     private static IronResolution SpawnIron(MapIntent resolved)
         => resolved.Spawns.SelectMany(s => WorldBuilder.SpawnRoom(s, HouseStyle.Spawn).Iron).First(i => i.Placeable);
 
@@ -46,7 +46,7 @@ public sealed class IsolatedSpawnStructuresWorldTests
         var intent = JsonSerializer.Deserialize<MapIntent>(File.ReadAllText(SeedPath("isolated-spawn.intent.json")), new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
         var built = WorldBuilder.Build(layoutJson, intent);
         var surface = TerrainBuilder.Build(SketchRasterizer.RasterizeColumns(layoutJson)).SurfaceTop;
-        return (built.World, built.ResolvedIntent, surface);
+        return (built.World, built.Intent, surface);
     }
 
     [Test]

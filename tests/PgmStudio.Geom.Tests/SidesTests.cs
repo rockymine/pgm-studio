@@ -122,4 +122,13 @@ public sealed class SidesTests
             await Assert.That(Sides.OfStep(x, z)).IsEqualTo(side);
         }
     }
+
+    [Test]
+    [Arguments(5, 2, Side.East)]
+    [Arguments(-5, 2, Side.West)]
+    [Arguments(2, 5, Side.South)]
+    [Arguments(2, -5, Side.North)]
+    [Arguments(-3, 3, Side.West)]
+    public async Task A_point_lies_on_the_side_it_is_furthest_out_on(double x, double z, Side side)
+        => await Assert.That(Sides.Toward((10, 10), (10 + x, 10 + z))).IsEqualTo(side);
 }

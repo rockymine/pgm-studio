@@ -134,7 +134,7 @@ post (`FlagStamper`, `WorldBuilder.StampFlags`). Flags are stated on the intent 
 posts across the board's symmetry itself — the intent's, or the layout's where the intent states none — before
 it stamps, and every image is a banner too. Each banner is a standing banner in the flag's colour, turned to the
 post's yaw in sixteenths of a turn from south, in the first air over the ground under the post's column; the
-block is recorded on the post as `BannerBox`, and the post's point is that block's centre, so the point PGM
+block is read back from the build log (`Standing.BannerOf`), and the post's point is its centre, so the point PGM
 reads and the banner it looks for are one block. The ground around a post is a goal's ground to the dressing
 pass, kept clear of cover and of trees, boulders and buildings. A post is a goal
 the walk has to reach: the export refuses a board whose post no spawn can walk to (`EX1`,

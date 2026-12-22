@@ -23,7 +23,7 @@ a statement that there is no world here to build.
 at, and a read-back that refuses the broken case is never there when it is wanted. `OB17`, `EX1`, `OB24` and
 the rest belong at the door a map ships through, not at the window somebody looks in through.
 
-**The map document is projected from the resolved intent** rather than composed through the export. The
+**The map document is projected from the intent and the build log** rather than composed through the export. The
 overlays need one — the spawns, goals and apply rules a picture draws on top of the terrain — and the
 projection is the version that agrees with the world the build just made: spawns snapped to the structures it
 placed, goal locations filled in from the cubes it cast. Going through the export would lose the world to the

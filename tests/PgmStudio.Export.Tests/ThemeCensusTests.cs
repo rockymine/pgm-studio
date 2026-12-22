@@ -47,7 +47,7 @@ public sealed class ThemeCensusTests
         var columns = SketchRasterizer.RasterizeColumns(layoutJson);
         var terrain = TerrainBuilder.Build(columns);
         TerrainPainter.Paint(terrain.World, terrain.Record, terrain.SurfaceByLayer, TerrainThemeScope.ThemeAt(layoutJson));
-        return new BuiltWorld(terrain.World, 0, 1, 0, new MapIntent(), terrain.Record,
+        return new BuiltWorld(terrain.World, 0, 1, 0, Standing.Stated(new MapIntent()), terrain.Record,
             RoomShells.BuiltIn, null, columns, default, terrain.Ground);
     }
 

@@ -22,7 +22,7 @@ public static class RoomCheck
 {
     /// <summary>What the intent's rooms break, each resolved under the shell <paramref name="shells"/> binds
     /// for its kind.</summary>
-    public static Findings Check(MapIntent intent, RoomShells shells)
+    public static Findings Check(MapIntent intent, RoomShells shells, Func<WoolIntent, IReadOnlyList<StatedDoor>>? doorsOf = null)
     {
         var findings = new List<Finding>();
         var wools = intent.Wools ?? [];
@@ -30,7 +30,7 @@ public static class RoomCheck
         foreach (var wool in wools.Where(wool => Authored(wool.Stamp)))
         {
             var style = RoomStyleScope.StyleOf(wool.House, shells.Wool, HouseStyle.Wool);
-            var frame = WorldBuilder.ResolvedWool(wool, style, out var refusal);
+            var frame = WorldBuilder.ResolvedWool(wool, style, doorsOf?.Invoke(wool) ?? wool.Doors, out var refusal);
             if (refusal is not null) findings.Add(Refused(refusal, "wool", wool.Id));
             if (frame is null) continue;
             if (frame.Pad.Shifted)
@@ -66,17 +66,16 @@ public static class RoomCheck
         return findings;
     }
 
-    /// <summary>The interior the room <paramref name="id"/> is built with under the shell
-    /// <paramref name="shells"/> binds for its kind — on any image of it — and what its house's stated cells
-    /// refuse; null where the intent has no spawn or wool by that id.</summary>
-    public static BuiltInterior? Interior(MapIntent intent, string id, RoomShells shells)
+    /// <summary>The interior a room is built with, or null where the intent has no room by that id.</summary>
+    public static BuiltInterior? Interior(MapIntent intent, string id, RoomShells shells,
+        Func<WoolIntent, IReadOnlyList<StatedDoor>>? doorsOf = null)
     {
         var wools = intent.Wools ?? [];
         if (intent.Spawns.FirstOrDefault(spawn => spawn.Id == id) is { } spawn)
             return Built("spawn", spawn.Id, spawn.House, WorldBuilder.SpawnRoom(spawn, shells.Spawn).Frame,
                          Captured(wools, spawn.Team));
         if (wools.FirstOrDefault(wool => wool.Id == id) is { } wool)
-            return Built("wool", wool.Id, wool.House, WorldBuilder.WoolFrame(wool, shells.Wool), 0);
+            return Built("wool", wool.Id, wool.House, WorldBuilder.WoolFrame(wool, shells.Wool, doorsOf?.Invoke(wool)), 0);
         return null;
     }
 

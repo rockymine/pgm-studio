@@ -40,7 +40,7 @@ public sealed class ControlPointWorldTests
     public async Task The_pad_is_laid_in_a_material_PGM_recolours()
     {
         var built = Build(At(0, 0));
-        var pad = built.ResolvedIntent.ControlPoints!.Single().PadBox!.Value;
+        var pad = built.Standing.PadOf(built.Intent.ControlPoints!.Single())!.Value;
 
         for (var x = pad.MinX; x < pad.MaxX; x++)
         for (var z = pad.MinZ; z < pad.MaxZ; z++)
@@ -69,13 +69,13 @@ public sealed class ControlPointWorldTests
         await Assert.That(Blocks.Is(Blocks.StainedClay, BlockTag.Recoloured)).IsTrue();
 
         var built = Build(At(0, 0));
-        var point = built.ResolvedIntent.ControlPoints!.Single();
-        var pad = point.PadBox!.Value;
+        var point = built.Intent.ControlPoints!.Single();
+        var pad = built.Standing.PadOf(point)!.Value;
         for (var x = pad.MinX; x < pad.MaxX; x++)
         for (var z = pad.MinZ; z < pad.MaxZ; z++)
             built.World.SetBlock(x, pad.MinY, z, Blocks.HardenedClay);
 
-        var finding = WorldBuilder.CapturePointsShowColour(built.World, [point]).Single();
+        var finding = WorldBuilder.CapturePointsShowColour(built.World, built.Standing).Single();
         await Assert.That(finding.Rule).IsEqualTo(ObjectiveRules.PointNeverChangesColour);
         await Assert.That(finding.Severity).IsEqualTo(Severity.Complaint);
         await Assert.That(finding.Message).Contains("has no block that takes the team colour");
@@ -91,7 +91,7 @@ public sealed class ControlPointWorldTests
     public async Task A_pad_a_road_only_partly_paves_still_shows_its_pie()
     {
         var built = Paved(At(0, 0));
-        var pad = built.ResolvedIntent.ControlPoints!.Single().PadBox!.Value;
+        var pad = built.Standing.PadOf(built.Intent.ControlPoints!.Single())!.Value;
 
         var laid = new List<int>();
         for (var x = pad.MinX; x < pad.MaxX; x++)
@@ -128,7 +128,7 @@ public sealed class ControlPointWorldTests
     public async Task The_block_over_the_pad_is_air_a_player_can_stand_in()
     {
         var built = Build(At(0, 0));
-        var pad = built.ResolvedIntent.ControlPoints!.Single().PadBox!.Value;
+        var pad = built.Standing.PadOf(built.Intent.ControlPoints!.Single())!.Value;
         await Assert.That(built.World.GetBlock(pad.MinX + 3, pad.MinY + 1, pad.MinZ + 3).Id).IsEqualTo(Blocks.Air);
     }
 
@@ -136,7 +136,7 @@ public sealed class ControlPointWorldTests
     public async Task The_pad_is_level_across_its_whole_footprint()
     {
         var built = Build(At(0, 0));
-        var pad = built.ResolvedIntent.ControlPoints!.Single().PadBox!.Value;
+        var pad = built.Standing.PadOf(built.Intent.ControlPoints!.Single())!.Value;
         await Assert.That(pad.Height).IsEqualTo(1);
     }
 
@@ -147,8 +147,8 @@ public sealed class ControlPointWorldTests
     public async Task The_capture_region_holds_the_block_a_player_on_the_pad_occupies()
     {
         var built = Build(At(0, 0));
-        var point = built.ResolvedIntent.ControlPoints!.Single();
-        var (pad, capture) = (point.PadBox!.Value, point.CaptureBox!.Value);
+        var point = built.Intent.ControlPoints!.Single();
+        var (pad, capture) = (built.Standing.PadOf(point)!.Value, built.Standing.CaptureOf(point)!.Value);
 
         await Assert.That(capture.MinY).IsLessThanOrEqualTo(pad.MinY + 1);
         await Assert.That(capture.LastY).IsGreaterThanOrEqualTo(pad.MinY + 1);
@@ -161,10 +161,10 @@ public sealed class ControlPointWorldTests
     public async Task The_sky_marker_is_white_wool_over_the_build_ceiling()
     {
         var built = Build(At(0, 0));
-        var point = built.ResolvedIntent.ControlPoints!.Single();
-        var marker = point.MarkerBox!.Value;
+        var point = built.Intent.ControlPoints!.Single();
+        var marker = built.Standing.MarkerOf(point)!.Value;
 
-        await Assert.That(marker.MinY).IsGreaterThan(built.ResolvedIntent.Build!.MaxHeight!.Value);
+        await Assert.That(marker.MinY).IsGreaterThan(built.Standing.MaxHeight!.Value);
         var (block, data) = built.World.GetBlock(marker.MinX + 1, marker.MinY + 1, marker.MinZ + 1);
         await Assert.That(block).IsEqualTo(Blocks.Wool);
         await Assert.That(data).IsEqualTo(WoolColors.DamageOf(ObjectiveDefaults.ControlPointColor));
@@ -178,14 +178,14 @@ public sealed class ControlPointWorldTests
     {
         var built = Build(At(0, 0));
         var doc = new Dictionary<string, object?>();
-        IntentGenerator.Apply(doc, built.ResolvedIntent);
+        IntentGenerator.Apply(doc, built.Intent, built.Standing);
         var map = MapParser.ParseXmlString(XmlWriter.ToXml(Deserializer.FromDict(doc)));
 
         var point = map.ControlPoints.Single();
-        var resolved = built.ResolvedIntent.ControlPoints!.Single();
+        var resolved = built.Intent.ControlPoints!.Single();
         await Assert.That(point.OwnerRegionId).IsNotEmpty();
-        await Assert.That(Box(map, point.OwnerRegionId)).IsEqualTo(resolved.MarkerBox!.Value);
-        await Assert.That(resolved.MarkerBox!.Value.MinY).IsGreaterThan(resolved.CaptureBox!.Value.LastY);
+        await Assert.That(Box(map, point.OwnerRegionId)).IsEqualTo(built.Standing.MarkerOf(resolved)!.Value);
+        await Assert.That(built.Standing.MarkerOf(resolved)!.Value.MinY).IsGreaterThan(built.Standing.CaptureOf(resolved)!.Value.LastY);
     }
 
     // OB8: one box feeds the blocks and the region, so the region cannot miss its own pad.
@@ -194,14 +194,14 @@ public sealed class ControlPointWorldTests
     {
         var built = Build(At(0, 0));
         var doc = new Dictionary<string, object?>();
-        IntentGenerator.Apply(doc, built.ResolvedIntent);
+        IntentGenerator.Apply(doc, built.Intent, built.Standing);
         var map = MapParser.ParseXmlString(XmlWriter.ToXml(Deserializer.FromDict(doc)));
 
         var point = map.ControlPoints.Single();
-        var resolved = built.ResolvedIntent.ControlPoints!.Single();
+        var resolved = built.Intent.ControlPoints!.Single();
 
-        await Assert.That(Box(map, point.CaptureRegionId)).IsEqualTo(resolved.CaptureBox!.Value);
-        await Assert.That(Box(map, point.ProgressRegionId)).IsEqualTo(resolved.PadBox!.Value);
+        await Assert.That(Box(map, point.CaptureRegionId)).IsEqualTo(built.Standing.CaptureOf(resolved)!.Value);
+        await Assert.That(Box(map, point.ProgressRegionId)).IsEqualTo(built.Standing.PadOf(resolved)!.Value);
     }
 
     // The whole board an agent asked for, read back off the exported map.
@@ -216,8 +216,10 @@ public sealed class ControlPointWorldTests
         };
         var built = WorldBuilder.Build(Field().ToJson(), authored);
 
+        await Assert.That(built.Intent.ControlPoints!.Count(point => built.Standing.PadOf(point) is not null)).IsEqualTo(3);
+
         var doc = new Dictionary<string, object?>();
-        IntentGenerator.Apply(doc, built.ResolvedIntent);
+        IntentGenerator.Apply(doc, built.Intent, built.Standing);
         var map = MapParser.ParseXmlString(XmlWriter.ToXml(Deserializer.FromDict(doc)));
 
         await Assert.That(map.ControlPoints.Count).IsEqualTo(3);

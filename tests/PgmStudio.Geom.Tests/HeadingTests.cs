@@ -66,4 +66,14 @@ public sealed class HeadingTests
             await Assert.That(yaw > -180 && yaw <= 180).IsTrue();
         }
     }
+
+    [Test]
+    [Arguments(0, Side.South)]
+    [Arguments(90, Side.West)]
+    [Arguments(180, Side.North)]
+    [Arguments(-90, Side.East)]
+    [Arguments(30, Side.South)]
+    [Arguments(300, Side.East)]
+    public async Task A_yaw_looks_toward_one_side_most(double yaw, Side side)
+        => await Assert.That(Heading.SideOf(yaw)).IsEqualTo(side);
 }

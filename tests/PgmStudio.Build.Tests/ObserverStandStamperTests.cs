@@ -1,3 +1,4 @@
+using PgmStudio.Intent;
 using PgmStudio.Tests;
 using PgmStudio.Geom;
 using fNbt;
@@ -108,7 +109,7 @@ public sealed class ObserverStandStamperTests
     public async Task On_a_two_team_middle_the_holders_face_the_teams(FoldMode mode, double ax, double az, double bx,
                                                                       double bz, Side one, Side other)
     {
-        var (sides, yaw) = ObserverStandStamper.Sides(0, 0, 0, new Fold(mode), [("red", ax, az), ("blue", bx, bz)]);
+        var (sides, yaw) = ObserverSides.Of(0, 0, 0, new Fold(mode), [("red", ax, az), ("blue", bx, bz)]);
 
         await Assert.That(sides).IsEquivalentTo(new[] { one, other });
         await Assert.That(yaw).IsNull();
@@ -119,7 +120,7 @@ public sealed class ObserverStandStamperTests
     public async Task A_four_team_middle_has_four_holders()
     {
         var spawns = new[] { ("red", 40.0, -40.0), ("blue", 40.0, 40.0), ("green", -40.0, 40.0), ("yellow", -40.0, -40.0) };
-        var (sides, yaw) = ObserverStandStamper.Sides(0, 0, 0, new Fold(FoldMode.Rot90), spawns);
+        var (sides, yaw) = ObserverSides.Of(0, 0, 0, new Fold(FoldMode.Rot90), spawns);
 
         await Assert.That(sides).IsEquivalentTo(FourSides);
         await Assert.That(yaw).IsNull();
@@ -135,7 +136,7 @@ public sealed class ObserverStandStamperTests
     public async Task Off_the_middle_one_holder_faces_the_centre(FoldMode mode, int x, int z, Side side, double turned)
     {
         var spawns = new[] { ("red", -60.0, 0.0), ("blue", 60.0, 0.0) };
-        var (sides, yaw) = ObserverStandStamper.Sides(x, z, 45, new Fold(mode), spawns);
+        var (sides, yaw) = ObserverSides.Of(x, z, 45, new Fold(mode), spawns);
 
         await Assert.That(sides).IsEquivalentTo(new[] { side });
         await Assert.That(yaw).IsEqualTo(turned);
@@ -150,7 +151,7 @@ public sealed class ObserverStandStamperTests
     [Arguments(-90.0, Side.East)]
     public async Task Without_symmetry_the_holder_stands_in_front_of_the_yaw(double stated, Side side)
     {
-        var (sides, yaw) = ObserverStandStamper.Sides(10, 10, stated, Fold.None, []);
+        var (sides, yaw) = ObserverSides.Of(10, 10, stated, Fold.None, []);
 
         await Assert.That(sides).IsEquivalentTo(new[] { side });
         await Assert.That(yaw).IsNull();

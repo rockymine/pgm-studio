@@ -56,20 +56,21 @@ public static class DressingScope
     public static bool Stamps(BuildStep step) => step.Stage == BuildStages.GamePieces || step.Piece.Kind == PieceKinds.Spawner;
 
     /// <summary>The columns of each <see cref="PlayRegions"/> word on a map.</summary>
-    /// <param name="intent">The resolved intent, whose goals carry the boxes they were stamped in.</param>
+    /// <param name="standing">Where the pieces of the intent stand.</param>
     /// <param name="shells">The rooms the doors are read from.</param>
     /// <param name="keepClear">The columns of the shapes marked as kept clear.</param>
-    public static IReadOnlyDictionary<string, Columns> Regions(MapIntent intent, RoomShells shells, IEnumerable<(int X, int Z)>? keepClear = null)
+    public static IReadOnlyDictionary<string, Columns> Regions(Standing standing, RoomShells shells, IEnumerable<(int X, int Z)>? keepClear = null)
     {
+        var intent = standing.Intent;
         var wools = intent.Wools ?? [];
         return new Dictionary<string, Columns>
         {
             [PlayRegions.SpawnGround] = Ground(intent.Spawns.SelectMany(spawn => spawn.Protection), intent.Spawns.Select(spawn => spawn.Point)),
             [PlayRegions.WoolGround] = Ground(wools.SelectMany(wool => wool.Protection),
                 wools.SelectMany(wool => wool.Monuments.Select(monument => monument.Location).Prepend(wool.Spawn))),
-            [PlayRegions.DoorApproach] = Approaches(intent, shells),
+            [PlayRegions.DoorApproach] = Approaches(standing, shells),
             [PlayRegions.KeptClear] = Columns.Of((keepClear ?? []).Select(cell => (Column)cell)),
-            [PlayRegions.Goal] = GoalStructures(intent),
+            [PlayRegions.Goal] = GoalStructures(standing),
             [PlayRegions.GoalMarker] = Ground([], (intent.Destroyables ?? []).Select(goal => goal.Anchor)
                 .Concat((intent.Cores ?? []).Select(goal => goal.Anchor)).Concat((intent.ControlPoints ?? []).Select(goal => goal.Anchor))
                 .Concat(FlagPosts(intent).Select(post => post.At))),
@@ -156,27 +157,28 @@ public static class DressingScope
     public static Func<int, int, bool> GoalGroundAt(IReadOnlyDictionary<string, Columns> regions) =>
         regions[PlayRegions.Goal].Grown(GoalClearance, Neighbours.Eight).Contains;
 
-    private static Columns GoalStructures(MapIntent intent)
+    private static Columns GoalStructures(Standing standing)
     {
+        var intent = standing.Intent;
         var rects = new List<ColumnRect>();
 
         foreach (var destroyable in intent.Destroyables ?? [])
         {
             var (width, _, depth) = destroyable.Extent;
-            rects.Add(Ground(destroyable.Box, destroyable.Anchor, width, depth));
+            rects.Add(Ground(standing.BoxOf(destroyable), destroyable.Anchor, width, depth));
         }
         foreach (var core in intent.Cores ?? [])
         {
             var (width, depth) = ObjectiveFootprint.Core(core.Size);
-            rects.Add(Ground(core.Box, core.Anchor, width, depth));
+            rects.Add(Ground(standing.BoxOf(core), core.Anchor, width, depth));
         }
         foreach (var point in intent.ControlPoints ?? [])
         {
             var (width, depth) = ObjectiveFootprint.ControlPoint(point.Size);
-            rects.Add(Ground(point.PadBox, point.Anchor, width, depth));
+            rects.Add(Ground(standing.PadOf(point), point.Anchor, width, depth));
         }
         foreach (var post in FlagPosts(intent))
-            rects.Add(Ground(post.BannerBox, post.At, 1, 1));
+            rects.Add(Ground(standing.BannerOf(post), post.At, 1, 1));
 
         return Columns.Of(rects);
 
@@ -198,14 +200,15 @@ public static class DressingScope
     /// kept is legibility rather than a safe walk.</summary>
     public const int WoolApproach = 10;
 
-    private static Columns Approaches(MapIntent intent, RoomShells shells)
+    private static Columns Approaches(Standing standing, RoomShells shells)
     {
+        var intent = standing.Intent;
         var rects = new List<ColumnRect>();
 
         foreach (var spawn in intent.Spawns)
             AddFrontages(rects, WorldBuilder.SpawnRoom(spawn, shells.Spawn).Frame, SpawnApproach);
         foreach (var wool in intent.Wools ?? [])
-            AddFrontages(rects, WorldBuilder.WoolFrame(wool, shells.Wool), WoolApproach);
+            AddFrontages(rects, WorldBuilder.WoolFrame(wool, shells.Wool, standing.DoorsOf(wool)), WoolApproach);
 
         return Columns.Of(rects);
     }

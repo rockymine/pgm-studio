@@ -12,11 +12,11 @@ namespace PgmStudio.Measures;
 /// <param name="World">The built blocks.</param>
 /// <param name="Ground">The ground a walk runs over.</param>
 /// <param name="Regions">The columns of each <see cref="PlayRegions"/> word.</param>
-/// <param name="Intent">Where goals, spawns and zones are, and whose.</param>
+/// <param name="Standing">The intent, and where its goals, spawns and wools stand.</param>
 /// <param name="Surface">The course each column's ground tops at.</param>
 /// <param name="Mirror">The symmetry the world was built to.</param>
 public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, WalkGround? Ground = null,
-    IReadOnlyDictionary<string, Columns>? Regions = null, MapIntent? Intent = null,
+    IReadOnlyDictionary<string, Columns>? Regions = null, Standing? Standing = null,
     IReadOnlyDictionary<(int X, int Z), int>? Surface = null, Fold? Mirror = null)
 {
     private MapIntent? stated;
@@ -24,14 +24,14 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
     private IReadOnlyDictionary<WalkPlace, int>? reached;
 
     private Space(Space other) =>
-        (Record, World, Ground, Regions, Intent, Surface, Mirror) =
-        (other.Record, other.World, other.Ground, other.Regions, other.Intent, other.Surface, other.Mirror);
+        (Record, World, Ground, Regions, Standing, Surface, Mirror) =
+        (other.Record, other.World, other.Ground, other.Regions, other.Standing, other.Surface, other.Mirror);
 
     /// <summary>The intent with every team's image of what one team states, or an empty intent where none is given.</summary>
-    public MapIntent Stated => stated ??= SymmetryExpander.Expand(Intent ?? new MapIntent());
+    public MapIntent Stated => stated ??= SymmetryExpander.Expand(Standing?.Intent ?? new MapIntent());
 
     /// <summary>What the intent states about building.</summary>
-    public ZoneStatements Zones => zones ??= ZoneStatements.Of(Intent ?? new MapIntent());
+    public ZoneStatements Zones => zones ??= ZoneStatements.Of(Standing ?? Standing.Stated(new MapIntent()));
 
     /// <summary>Every place reached from a spawn, with the fewest blocks placed to reach it.</summary>
     public IReadOnlyDictionary<WalkPlace, int> Reached =>

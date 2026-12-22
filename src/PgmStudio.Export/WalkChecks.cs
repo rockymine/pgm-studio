@@ -31,7 +31,7 @@ public sealed record MapWalk(Dict Doc, WalkGround Ground, Editability.Result? Zo
     public static MapWalk Built(BuiltWorld built, Dict doc, IReadOnlyList<NavPoint>? declared = null, Fold? laidTo = null)
     {
         var (ground, zones) = BuiltWalk.GroundAndZones(built, doc);
-        return new MapWalk(doc, ground, zones, declared, GoalEyes.Of(built), built, laidTo ?? built.ResolvedIntent.Symmetry);
+        return new MapWalk(doc, ground, zones, declared, GoalEyes.Of(built), built, laidTo ?? built.Intent.Symmetry);
     }
 }
 
@@ -68,17 +68,17 @@ public sealed record GoalEyes(IReadOnlyList<GoalTarget> Goals, Func<int, int, in
     public static GoalEyes Of(BuiltWorld built)
     {
         var goals = new List<GoalTarget>();
-        foreach (var destroyable in built.ResolvedIntent.Destroyables ?? [])
-            if (destroyable.Box is { } box)
+        foreach (var destroyable in built.Intent.Destroyables ?? [])
+            if (built.Standing.BoxOf(destroyable) is { } box)
                 goals.Add(new GoalTarget("monument", destroyable.GoalName, IntentNaming.TeamId(destroyable.Owner), box));
-        foreach (var core in built.ResolvedIntent.Cores ?? [])
-            if (core.Box is { } box)
+        foreach (var core in built.Intent.Cores ?? [])
+            if (built.Standing.BoxOf(core) is { } box)
                 goals.Add(new GoalTarget("core", core.GoalName, IntentNaming.TeamId(core.Owner), box));
         var rooms = new List<GoalTarget>();
-        foreach (var wool in built.ResolvedIntent.Wools ?? [])
+        foreach (var wool in built.Intent.Wools ?? [])
         {
-            var frame = WorldBuilder.WoolFrame(wool, built.Shells.Wool);
-            var floor = Column.AxisHolding(wool.Spawn.Y);
+            var frame = WorldBuilder.WoolFrame(wool, built.Shells.Wool, built.Standing.DoorsOf(wool));
+            var floor = Column.AxisHolding(built.Standing.PointOf(wool).Y);
             rooms.Add(new GoalTarget("wool room", wool.Id, IntentNaming.TeamId(wool.Owner),
                 new ColumnRect(frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ).Box(floor, floor + 2)));
         }

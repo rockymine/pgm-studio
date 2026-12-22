@@ -12,20 +12,15 @@ namespace PgmStudio.Build.Reading;
 /// </summary>
 public static class WoolDoors
 {
-    /// <summary>The intent with every wool that states no door given its one, read off the ground
-    /// <paramref name="layoutJson"/> builds; a wool stating any is left as it is.</summary>
-    public static MapIntent Settled(MapIntent intent, string layoutJson)
+    /// <summary>The doors of each wool over a layout: the stated ones, or the one read off the ground it builds.</summary>
+    public static Func<WoolIntent, IReadOnlyList<StatedDoor>> Over(string layoutJson, MapIntent intent)
     {
-        if ((intent.Wools ?? []).All(wool => wool.Doors.Count > 0)) return intent;
-        var ground = Ground(layoutJson, intent);
+        var ground = new Lazy<Func<(int X, int Z), bool>>(() => Ground(layoutJson, intent));
         var symmetry = intent.Symmetry ?? SketchLayout.Parse(layoutJson)?.Setup?.Board;
         var centre = (symmetry?.CenterX ?? 0, symmetry?.CenterZ ?? 0);
-        return intent with
-        {
-            Wools = [.. intent.Wools!.Select(wool => wool.Doors.Count > 0 || wool.Protection.Count == 0
-                ? wool
-                : wool with { Doors = [StatedDoor.Centred(Side(wool.Protection, ground, centre))] })],
-        };
+        return wool => wool.Doors.Count > 0 || wool.Protection.Count == 0
+            ? wool.Doors
+            : [StatedDoor.Centred(Side(wool.Protection, ground.Value, centre))];
     }
 
     /// <summary>The side of a wool's regions whose outside meets the most ground, the one facing the centre on a tie.</summary>
@@ -58,7 +53,7 @@ public static class WoolDoors
     }
 
     /// <summary>The doors a room is built with over a layout, whether it states them, or the refusal.</summary>
-    public static (List<StatedDoor>? Doors, bool Stated, Findings Refused) Built(MapIntent intent, string id, string? layoutJson)
+    public static (IReadOnlyList<StatedDoor>? Doors, bool Stated, Findings Refused) Built(MapIntent intent, string id, string? layoutJson)
     {
         if (intent.Spawns.FirstOrDefault(spawn => spawn.Id == id) is { } spawn)
             return spawn.Doors.Count > 0
@@ -69,7 +64,7 @@ public static class WoolDoors
             if (wool.Doors.Count > 0) return (wool.Doors, true, Findings.None);
             var settled = layoutJson is null
                 ? [StatedDoor.Centred(WoolDoors.Side(wool.Protection, _ => false, (0, 0)))]
-                : WoolDoors.Settled(intent with { Wools = [wool] }, layoutJson).Wools![0].Doors;
+                : Over(layoutJson, intent)(wool);
             return (settled, false, Findings.None);
         }
         return (null, false, PlayIds.NoSuchRoom(id));

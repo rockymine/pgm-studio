@@ -61,7 +61,7 @@ public sealed class CarveWorldTests
         };
         var built = BuiltWorlds.Of(Board(Tunnel), intent);
 
-        await Assert.That(built.ResolvedIntent.Destroyables!.Single().Box).IsNotNull();
+        await Assert.That(built.Standing.BoxOf(built.Intent.Destroyables!.Single())).IsNotNull();
         await Assert.That(built.World.GetBlock(0, 11, 0).Id).IsEqualTo(Blocks.Air).Because("the monument holds the courses it stands in, not the column");
     }
 

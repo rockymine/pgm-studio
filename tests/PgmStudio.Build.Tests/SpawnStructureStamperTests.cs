@@ -1,3 +1,4 @@
+using PgmStudio.Vocabulary;
 using PgmStudio.World;
 using fNbt;
 using PgmStudio.Intent;
@@ -25,7 +26,8 @@ public sealed class SpawnStructureStamperTests
     {
         var record = new WorldProvenance();
         SpawnStructureStamper.Stamp(world, room, record, Spawn);
-        return [.. record.ChildrenOf(Spawn).Select(piece => MonumentStamper.WoolAt(record, piece.Id)!.Value)];
+        return [.. record.ChildrenOf(Spawn).Select(piece => record.LaidBox(piece.Id, StampParts.Pedestal)!.Value)
+            .Select(pedestal => (pedestal.MinX, pedestal.MaxY, pedestal.MinZ))];
     }
 
     private static RoomFrame Baseline() => RoomFrames.Resolve(new ColumnRect(-5, -5, 5, 5), new ColumnRect(-4, -4, 4, 4), shellBound: true, 0, 0, [new AskedDoor(Side.North)], spawn: true, out _)!;

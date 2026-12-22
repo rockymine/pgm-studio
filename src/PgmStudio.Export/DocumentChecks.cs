@@ -34,22 +34,21 @@ public static class DocumentChecks
     public static IEnumerable<Finding> BoardPlay(MapDocuments documents) =>
         documents is { Intent: { } intent, LayoutJson: { } layout } ? SketchPlayCheck.Check(layout, intent) : Findings.None;
 
-    /// <summary>The rooms, in the shells the map finishes them with and with their wool doors settled where a board
-    /// states them (<see cref="RoomCheck"/>).</summary>
+    /// <summary>The rooms, in the shells and with the doors the build gives them.</summary>
     [Check(CheckStation.Document, Gate = "the rooms", Order = 2)]
     public static IEnumerable<Finding> Rooms(MapDocuments documents) => documents switch
     {
         { Intent: { } intent, LayoutJson: null } => RoomCheck.Check(intent, RoomStyleScope.StylesOf((SketchLayout?)null)),
         { Intent: { } intent, LayoutJson: { } layout } =>
-            RoomCheck.Check(WoolDoors.Settled(intent, layout), RoomStyleScope.StylesOf(SketchLayout.Parse(layout))),
+            RoomCheck.Check(intent, RoomStyleScope.StylesOf(SketchLayout.Parse(layout)), WoolDoors.Over(layout, intent)),
         _ => Findings.None,
     };
 
-    /// <summary>The board's measures against its settled intent (<see cref="SketchMeasures"/>).</summary>
+    /// <summary>The board's measures against its intent (<see cref="SketchMeasures"/>).</summary>
     [Check(CheckStation.Document, Gate = "the measures", Order = 3)]
     public static IEnumerable<Finding> Measures(MapDocuments documents) =>
         documents is { Intent: { } intent, LayoutJson: { } layout }
-            ? SketchMeasures.Check(layout, WoolDoors.Settled(intent, layout), SketchLayout.Parse(layout)?.Setup?.Board)
+            ? SketchMeasures.Check(layout, intent, SketchLayout.Parse(layout)?.Setup?.Board)
             : Findings.None;
 
     /// <summary>The materials every style the layout names is made of (<see cref="SketchMaterialGate"/>).</summary>

@@ -78,7 +78,7 @@ src/PgmStudio.Build/Reading/SketchLayoutCheck.cs	SketchLayoutCheck.TooLarge	1
 src/PgmStudio.Build/Reading/SketchLayoutCheck.cs	SketchLayoutCheck.Unfinished	1
 src/PgmStudio.Build/Reading/SketchLayoutCheck.cs	SketchLayoutCheck.UnstatedRecipes	1
 src/PgmStudio.Build/Reading/SketchPlayCheck.cs	SketchPlayCheck.Check	1
-src/PgmStudio.Build/Reading/WoolDoors.cs	WoolDoors.Settled	1
+src/PgmStudio.Build/Reading/WoolDoors.cs	WoolDoors.Over	1
 src/PgmStudio.Build/Render/LayoutPicture.cs	LayoutPicture.Of	1
 src/PgmStudio.Build/Render/LayoutPicture.cs	LayoutPicture.Svg	1
 src/PgmStudio.Build/Sketch/FootprintProbe.cs	Request	1

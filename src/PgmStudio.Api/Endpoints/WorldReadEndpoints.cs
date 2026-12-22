@@ -26,25 +26,12 @@ using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Api.Endpoints;
 
-/// <summary> Reading a built world back — its pictures and its text reads, over HTTP as well as behind
-/// <c>PgmStudio.RoundTrip</c>'s flags. <para><b>Everything an agent does runs through the API and the API
-/// describes itself, except the one thing it does after building: look at what it built.</b> A renderer reachable
-/// only from a .NET binary is a capability no schema names, so a brief had to carry a table of flags and an agent
-/// had to know the binary existed. These are the same renderers, over the same world, answering over HTTP — and
-/// what each one draws is written once, as the endpoint description the schema publishes.</para>
-/// <para><b>The world is built from the stored documents, once.</b> A map that ships its own region files has one
-/// on disk, but a sketch-authored map's world exists only as the layout and the intent it is derived from — the
-/// same position <c>GET …/export</c> is in — and <see cref="BuiltWorlds"/> builds it once for every read and the
-/// export to share. The build here runs <b>no gate</b>, deliberately: a board
-/// that fails one is exactly the board somebody needs to look at, and a read-back that refuses the broken case is
-/// a read-back that is never there when it is wanted.</para>
-/// <para>The map document is projected from the resolved intent rather than composed through the export, for the
-/// same reason: the projection is what the overlays need — the spawns, the goals and the apply rules a picture
-/// draws on top of the terrain — and going through the export would lose the world to the first gate that
-/// fired.</para>
-/// <para><b>Doc</b> — The projected map document as read, which the walk needs for the <c>enter</c> rules a named
-/// team is barred by — the same projection <paramref name="Map"/> is deserialized from.</para>
-/// <para><b>LaidTo</b> — The symmetry the world was built to, or null where nothing states one.</para></summary>
+/// <summary>A world built from the stored documents for a picture or a text read; no gate stops it.</summary>
+/// <param name="Built">The world as built.</param>
+/// <param name="Map">The projected map document, or null where it does not read.</param>
+/// <param name="Name">What the map is called.</param>
+/// <param name="Doc">The projected document as the walk reads it, or null.</param>
+/// <param name="LaidTo">The symmetry the world was built to, or null.</param>
 internal sealed record BuiltRead(BuiltWorld Built, MapXml? Map, string Name,
     Dictionary<string, object?>? Doc = null, Fold? LaidTo = null);
 
@@ -109,16 +96,12 @@ internal static class WorldReads
     {
         var built = BuiltWorlds.Of(documents.LayoutJson, documents.Intent, stage, documents.PlacesJson);
 
-        // The overlays read a map document, and the one that describes this world is the projection of the
-        // intent the build just resolved — spawns snapped to the structures it placed, goal locations filled
-        // in from the cubes it cast. Projected here rather than read off the stored document, which was
-        // written before any of that was known.
         MapXml? projected = null;
         Dictionary<string, object?>? asRead = null;
         if (documents.Doc is { } doc)
             try
             {
-                IntentGenerator.Apply(doc, built.ResolvedIntent);
+                IntentGenerator.Apply(doc, built.Intent, built.Standing);
                 asRead = doc;
                 projected = Deserializer.FromDict(doc);
             }
@@ -129,7 +112,7 @@ internal static class WorldReads
                 // was asked for; the markers on top of it are the part that needs a readable document.
             }
 
-        return new BuiltRead(built, projected, map.Slug, asRead, PgmStudio.Export.MapCriteria.LaidTo(documents.LayoutJson, built.ResolvedIntent));
+        return new BuiltRead(built, projected, map.Slug, asRead, PgmStudio.Export.MapCriteria.LaidTo(documents.LayoutJson, built.Intent));
     }
 
     /// <summary>The world as chunks, with the columns its map document opens to bridging — what
@@ -1223,7 +1206,7 @@ internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, Ma
         var aim = Query<string?>("aim", isRequired: false) is { } asked ? WalkReads.Aim(asked) : GoalSight.Judged;
         var reads = eyes.Goals.Concat(eyes.Rooms)
             .Select(goal => GoalSight.Read(goal, ground, eyes.StopsSight, eyes.Stands, spawns, aim)).ToList();
-        var voidFrom = PgmStudio.Measures.ZoneStatements.Of(read.Built.ResolvedIntent).Floor;
+        var voidFrom = PgmStudio.Measures.ZoneStatements.Of(read.Built.Standing).Floor;
         IReadOnlyList<(Side Side, double Share)>? FacesOf(GoalRead goalRead) => goalRead.Goal.Kind == "wool room"
             ? PgmStudio.Measures.Extent.Faces(goalRead.Goal.Box.Footprint, PgmStudio.Criteria.WoolRoomCriteria.Reach,
                 (x, z) => PgmStudio.Measures.Extent.Void(read.Built.World, read.Built.Provenance, x, z, voidFrom))

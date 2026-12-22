@@ -79,11 +79,12 @@ public static class BuildGenerator
     /// from generating a map with an unreasonable ceiling.</summary>
     public const int MaxBuildHeight = 100;
 
-    public static void Apply(Dict doc, MapIntent intent)
+    public static void Apply(Dict doc, MapIntent intent, Standing? standing = null)
     {
+        standing ??= Standing.Stated(intent);
         Clear(doc);
-        if (intent.Build is not { } b) return;
-        if (b.MaxHeight is { } h) doc["max_build_height"] = Math.Min(h, MaxBuildHeight);
+        if (standing.Build is not { } b) return;
+        if (standing.MaxHeight is { } h) doc["max_build_height"] = Math.Min(h, MaxBuildHeight);
 
         switch (b.ModeFor(intent))
         {

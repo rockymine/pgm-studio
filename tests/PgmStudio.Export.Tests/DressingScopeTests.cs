@@ -82,7 +82,7 @@ public sealed class DressingScopeTests
             Spawns = [new SpawnIntent { Team = "red", Point = new Pt(5, 8, 5) }],
             Wools = [new WoolIntent { Owner = "red", Color = "red", Spawn = new Pt(20, 8, 20) }],
         };
-        var keptClear = DressingScope.KeptClearAt(record, surface, intent, DressingScope.Regions(intent, RoomShells.BuiltIn));
+        var keptClear = DressingScope.KeptClearAt(record, surface, intent, DressingScope.Regions(Standing.Stated(intent), RoomShells.BuiltIn));
 
         // And the mask says WHAT each cell is held for, which is what a decline has to name.
         await Assert.That(keptClear(5, 5)).IsEqualTo(KeepOut.Spawn);       // the spawn
@@ -107,7 +107,7 @@ public sealed class DressingScopeTests
             Cores = [new CoreIntent { Owner = "red", Anchor = new Pt(20, 8, 20), Lava = 5, LavaHeight = 5 }],
         };
 
-        await Assert.That(DressingScope.KeptClearAt(new WorldProvenance(), surface, core, DressingScope.Regions(core, RoomShells.BuiltIn))(20, 20)).IsNull();
+        await Assert.That(DressingScope.KeptClearAt(new WorldProvenance(), surface, core, DressingScope.Regions(Standing.Stated(core), RoomShells.BuiltIn))(20, 20)).IsNull();
     }
 
     [Test]
@@ -120,7 +120,7 @@ public sealed class DressingScopeTests
         {
             Cores = [new CoreIntent { Owner = "red", Anchor = new Pt(20, 8, 20), Lava = 5, LavaHeight = 5 }],
         };
-        var goalGround = DressingScope.GoalGroundAt(DressingScope.Regions(core, RoomShells.BuiltIn));
+        var goalGround = DressingScope.GoalGroundAt(DressingScope.Regions(Standing.Stated(core), RoomShells.BuiltIn));
 
         await Assert.That(goalGround(23, 23)).IsTrue();      // the casing's own far corner
         await Assert.That(goalGround(27, 27)).IsTrue();      // the last block of its clearance (footprint + 4)
@@ -143,7 +143,7 @@ public sealed class DressingScopeTests
                 },
             ],
         };
-        var goalGround = DressingScope.GoalGroundAt(DressingScope.Regions(stamped, RoomShells.BuiltIn));
+        var goalGround = DressingScope.GoalGroundAt(DressingScope.Regions(Standing.Stated(stamped), RoomShells.BuiltIn));
 
         await Assert.That(goalGround(6, 6)).IsTrue();        // the leaning corner plus its clearance
         await Assert.That(goalGround(7, 7)).IsFalse();
@@ -176,7 +176,7 @@ public sealed class DressingScopeTests
     [Test]
     public async Task The_clearance_covers_the_structures_ground_and_the_markers_standoff()
     {
-        var clearance = DressingScope.GoalClearanceAt(DressingScope.Regions(GoalAt20, RoomShells.BuiltIn));
+        var clearance = DressingScope.GoalClearanceAt(DressingScope.Regions(Standing.Stated(GoalAt20), RoomShells.BuiltIn));
 
         // Directly beside the goal: inside the box-grown clearance, which ends at 24.
         await Assert.That(clearance(18, 18)).IsTrue();
@@ -198,7 +198,7 @@ public sealed class DressingScopeTests
     [Test]
     public async Task A_map_with_no_goal_has_no_clearance()
     {
-        var clearance = DressingScope.GoalClearanceAt(DressingScope.Regions(new MapIntent(), RoomShells.BuiltIn));
+        var clearance = DressingScope.GoalClearanceAt(DressingScope.Regions(Standing.Stated(new MapIntent()), RoomShells.BuiltIn));
 
         await Assert.That(clearance(0, 0)).IsFalse();
         await Assert.That(clearance(20, 20)).IsFalse();
@@ -207,9 +207,9 @@ public sealed class DressingScopeTests
     // ── a capture point is a goal, and the pass reads it as one ───────────────────────────────────────
     // A point is the one goal that is ground rather than a small thing floating over it, so the two halves
     // of the clearance swap which one reaches further as the pad grows.
-    private static MapIntent PointAt20(int size, BlockCuboid? pad = null) => new()
+    private static MapIntent PointAt20(int size) => new()
     {
-        ControlPoints = [new ControlPointIntent { Anchor = new Pt(20, 0, 20), Size = size, PadBox = pad }],
+        ControlPoints = [new ControlPointIntent { Anchor = new Pt(20, 0, 20), Size = size }],
     };
 
     /// <summary>A pad narrower than the standoff is answered by the standoff, exactly as a monument is: the
@@ -217,7 +217,7 @@ public sealed class DressingScopeTests
     [Test]
     public async Task A_narrow_pads_clearance_is_the_markers_standoff()
     {
-        var clearance = DressingScope.GoalClearanceAt(DressingScope.Regions(PointAt20(3), RoomShells.BuiltIn));
+        var clearance = DressingScope.GoalClearanceAt(DressingScope.Regions(Standing.Stated(PointAt20(3)), RoomShells.BuiltIn));
 
         await Assert.That(clearance(29, 20)).IsTrue();     // the last block nearer than the standoff
         await Assert.That(clearance(30, 20)).IsFalse();    // exactly ten from the marker stands
@@ -230,7 +230,7 @@ public sealed class DressingScopeTests
     {
         // Size 15 centred on (20,20) covers 13..27, so the footprint clearance ends at 31 and the standoff
         // square, which ends at 29, is the narrower of the two.
-        var clearance = DressingScope.GoalClearanceAt(DressingScope.Regions(PointAt20(ObjectiveDefaults.MaxControlPointSize), RoomShells.BuiltIn));
+        var clearance = DressingScope.GoalClearanceAt(DressingScope.Regions(Standing.Stated(PointAt20(ObjectiveDefaults.MaxControlPointSize)), RoomShells.BuiltIn));
 
         await Assert.That(clearance(27, 20)).IsTrue();     // the pad's own far edge
         await Assert.That(clearance(31, 20)).IsTrue();     // footprint + GoalClearance
@@ -242,7 +242,10 @@ public sealed class DressingScopeTests
     [Test]
     public async Task A_pads_ground_is_the_course_the_stamper_cut()
     {
-        var goalGround = DressingScope.GoalGroundAt(DressingScope.Regions(PointAt20(7, BlockCuboid.FromLast(30, 64, 30, 36, 64, 36)), RoomShells.BuiltIn));
+        var point = PointAt20(7);
+        var record = new WorldProvenance();
+        record.LayRect(30, 30, 36, 36, 64, 64, point.ControlPoints!.Single().Stamp, StampParts.Pad);
+        var goalGround = DressingScope.GoalGroundAt(DressingScope.Regions(new Standing(point, record), RoomShells.BuiltIn));
 
         await Assert.That(goalGround(40, 40)).IsTrue();    // the stamped course grown by GoalClearance
         await Assert.That(goalGround(41, 41)).IsFalse();
@@ -310,7 +313,7 @@ public sealed class DressingScopeTests
     public async Task The_ground_in_front_of_a_spawn_door_is_kept_clear_and_the_ground_behind_it_is_not()
     {
         var (world, surface) = Ground(-40, 80);
-        var keptClear = DressingScope.KeptClearAt(new WorldProvenance(), surface, SpawnFacingPosZ, DressingScope.Regions(SpawnFacingPosZ, RoomShells.BuiltIn));
+        var keptClear = DressingScope.KeptClearAt(new WorldProvenance(), surface, SpawnFacingPosZ, DressingScope.Regions(Standing.Stated(SpawnFacingPosZ), RoomShells.BuiltIn));
 
         await Assert.That(keptClear(0, 15)).IsEqualTo(KeepOut.Approach);   // in the lane
         await Assert.That(keptClear(0, -15)).IsNull();                     // behind the room
@@ -324,7 +327,7 @@ public sealed class DressingScopeTests
         // that the sightline argument does not hold for it, and a mask that reads the prop's kind before
         // deciding whether a lane is a lane is a carve-out nobody driving the studio can predict.
         var (world, surface) = Ground(-40, 80);
-        var keptClear = DressingScope.KeptClearAt(new WorldProvenance(), surface, SpawnFacingPosZ, DressingScope.Regions(SpawnFacingPosZ, RoomShells.BuiltIn));
+        var keptClear = DressingScope.KeptClearAt(new WorldProvenance(), surface, SpawnFacingPosZ, DressingScope.Regions(Standing.Stated(SpawnFacingPosZ), RoomShells.BuiltIn));
 
         await Assert.That(keptClear(0, 15)).IsEqualTo(KeepOut.Approach);
     }
@@ -340,7 +343,7 @@ public sealed class DressingScopeTests
             Wools = [new WoolIntent { Owner = "blue", Color = "blue", Spawn = new Pt(0, 8, 0) }],
         };
         var (world, surface) = Ground(-40, 80);
-        var keptClear = DressingScope.KeptClearAt(new WorldProvenance(), surface, wool, DressingScope.Regions(wool, RoomShells.BuiltIn));
+        var keptClear = DressingScope.KeptClearAt(new WorldProvenance(), surface, wool, DressingScope.Regions(Standing.Stated(wool), RoomShells.BuiltIn));
 
         await Assert.That(keptClear(0, -10)).IsEqualTo(KeepOut.Approach);
         await Assert.That(keptClear(0, -21)).IsNull();

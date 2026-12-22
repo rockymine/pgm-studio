@@ -58,9 +58,9 @@ public static class GoalSightCriteria
     /// <summary>Every monument and core at fault, with its blocks and what was read.</summary>
     internal static IReadOnlyList<Judgement> Judge(Space space)
     {
-        if (space is not { World: { } world, Ground: { } ground, Record: var record, Stated: var expanded }) return [];
+        if (space is not { World: { } world, Ground: { } ground, Record: var record, Stated: var expanded, Standing: { } standing }) return [];
         var spawns = expanded.Spawns
-            .Select(spawn => (spawn, Block: Space.BlockHolding(spawn.Point)))
+            .Select(spawn => (spawn, Block: Space.BlockHolding(standing.PointOf(spawn))))
             .Select(held => new NavPoint("spawn", held.spawn.Stamp.ToString(), held.spawn.Team, held.Block.X, held.Block.Z, held.Block.Y))
             .ToList();
         var sky = GoalSight.UnderSky(ground, HeightDifference.Spans(record, blocks: 1));

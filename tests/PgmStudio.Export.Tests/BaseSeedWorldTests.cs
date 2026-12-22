@@ -76,21 +76,21 @@ public sealed class BaseSeedWorldTests
         await Assert.That(w.GetBlock(ox, pf, oz).Id).IsEqualTo(Blocks.Bedrock);
         await Assert.That(w.GetBlock(ox, pf - 1, oz).Id).IsEqualTo(Blocks.Air);
 
-        // Resolved intent: spawns snapped to integers, monuments auto-wired (every wool gets capturers).
-        await Assert.That(built.ResolvedIntent.Spawns.All(s => s.Point.X == Math.Round(s.Point.X))).IsTrue();
-        await Assert.That(built.ResolvedIntent.Wools!.All(x => x.Monuments.Count > 0)).IsTrue();
+        // Spawns stand on whole blocks, and every wool gets its capturers' monuments.
+        await Assert.That(built.Intent.Spawns.Select(built.Standing.PointOf).All(at => at.X == Math.Round(at.X))).IsTrue();
+        await Assert.That(built.Intent.Wools!.All(x => built.Standing.MonumentsOf(x).Count > 0)).IsTrue();
 
         // Auto-derived regions encase the 8×8 cubes: protection / room cover the anchor ± 4 footprint.
-        foreach (var s in built.ResolvedIntent.Spawns)
+        foreach (var s in built.Intent.Spawns)
         {
             int ax = Snap(s.Point.X), az = Snap(s.Point.Z);
-            var r = s.Protection.Single();
+            var r = built.Standing.ProtectionOf(s).Single();
             await Assert.That(r.MinX <= ax - 4 && r.MaxX >= ax + 4 && r.MinZ <= az - 4 && r.MaxZ >= az + 4).IsTrue();
         }
-        foreach (var wl in built.ResolvedIntent.Wools!)
+        foreach (var wl in built.Intent.Wools!)
         {
             int wx = Snap(wl.Spawn.X), wz = Snap(wl.Spawn.Z);
-            var r = wl.Protection.Single();
+            var r = built.Standing.ProtectionOf(wl).Single();
             await Assert.That(r.MinX <= wx - 4 && r.MaxX >= wx + 4 && r.MinZ <= wz - 4 && r.MaxZ >= wz + 4).IsTrue();
         }
     }

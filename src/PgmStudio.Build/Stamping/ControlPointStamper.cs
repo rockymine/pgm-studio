@@ -28,9 +28,6 @@ public static class ControlPointStamper
     /// otherwise build a tower down to the void, so the fall is bounded and the rest is left as it is.</summary>
     public const int MaxSkirt = 8;
 
-    /// <summary>The volume a player captures in: the courses a control point is captured from, up from the pad.</summary>
-    public static BlockCuboid Capture(BlockCuboid pad) => pad with { MaxY = pad.MinY + ObjectiveDefaults.ControlPointCaptureHeight };
-
     /// <summary>A square or round pad of <paramref name="material"/>, the air over it cleared, <paramref name="height"/> courses in all.</summary>
     public static Stamp Pad(int size, bool round, int material = Blocks.StainedClay, int color = 0,
                             int height = ObjectiveDefaults.ControlPointCaptureHeight)

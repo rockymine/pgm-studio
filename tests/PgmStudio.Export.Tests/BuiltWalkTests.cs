@@ -84,7 +84,7 @@ public sealed class BuiltWalkTests
         var intent = Intent();
         var built = BuiltWorlds.Of(LavaAcross, intent);
         var doc = Doc();
-        IntentGenerator.Apply(doc, built.ResolvedIntent);
+        IntentGenerator.Apply(doc, built.Intent, built.Standing);
         NoPlacingInTheMoat(doc);
 
         var terrain = new SegmentIndex(built.Columns!.Select(column => (column.X, column.Z, column.YFloor, column.YTop)));
@@ -107,7 +107,7 @@ public sealed class BuiltWalkTests
         var intent = Intent();
         var built = BuiltWorlds.Of(LavaAcross, intent);
         var doc = Doc();
-        IntentGenerator.Apply(doc, built.ResolvedIntent);
+        IntentGenerator.Apply(doc, built.Intent, built.Standing);
 
         var ground = BuiltWalk.Ground(built, doc);
         await Assert.That(Traversability.Check(doc, ground).Connected).IsTrue();
@@ -163,7 +163,7 @@ public sealed class BuiltWalkTests
         };
         var doc = Doc();
         IntentGenerator.Apply(doc, intent);
-        var built = new BuiltWorld(world, -15, 8, 0, intent, new WorldProvenance(), RoomShells.BuiltIn, WoolDoors: doors);
+        var built = new BuiltWorld(world, -15, 8, 0, Standing.Stated(intent), new WorldProvenance(), RoomShells.BuiltIn, WoolDoors: doors);
 
         await Assert.That(Traversability.Check(doc, BuiltWalk.Ground(built, doc)).Connected).IsTrue();
         await Assert.That(Traversability.Check(doc, BuiltWalk.Ground(built with { WoolDoors = null }, doc)).Connected)
@@ -207,7 +207,7 @@ public sealed class BuiltWalkTests
         var staggered = Intent([vault]);
         var doc = Doc();
         IntentGenerator.Apply(doc, staggered);
-        var built = new BuiltWorld(world, -15, 8, 0, staggered, new WorldProvenance(), RoomShells.BuiltIn);
+        var built = new BuiltWorld(world, -15, 8, 0, Standing.Stated(staggered), new WorldProvenance(), RoomShells.BuiltIn);
 
         await Assert.That(Traversability.Check(doc, BuiltWalk.Ground(built, doc)).Connected).IsTrue()
             .Because("breaking the monument opens the room");
@@ -215,14 +215,14 @@ public sealed class BuiltWalkTests
         var closedIntent = Intent([vault with { Seal = false }]);
         var closedDoc = Doc();
         IntentGenerator.Apply(closedDoc, closedIntent);
-        var closedRoom = built with { ResolvedIntent = closedIntent };
+        var closedRoom = built with { Standing = Standing.Stated(closedIntent) };
         await Assert.That(Traversability.Check(closedDoc, BuiltWalk.Ground(closedRoom, closedDoc)).Connected).IsFalse()
             .Because("a monument that is no seal is a wall");
 
         var sealedIntent = Intent([]);
         var sealedDoc = Doc();
         IntentGenerator.Apply(sealedDoc, sealedIntent);
-        var sealedRoom = built with { ResolvedIntent = sealedIntent };
+        var sealedRoom = built with { Standing = Standing.Stated(sealedIntent) };
         await Assert.That(Traversability.Check(sealedDoc, BuiltWalk.Ground(sealedRoom, sealedDoc)).Connected).IsFalse()
             .Because("end stone that is no destroyable is a wall");
     }

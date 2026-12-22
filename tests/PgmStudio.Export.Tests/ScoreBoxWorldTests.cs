@@ -36,7 +36,7 @@ public sealed class ScoreBoxWorldTests
     public async Task Every_box_and_its_image_is_air()
     {
         var built = Build();
-        var boxes = built.ResolvedIntent.ScoreBoxes!;
+        var boxes = built.Intent.ScoreBoxes!;
 
         await Assert.That(boxes.Count).IsEqualTo(2).Because("rot_180 gives the other team the box's image");
         await Assert.That(boxes.Select(box => box.Team).Distinct().Count()).IsEqualTo(2);
@@ -52,7 +52,7 @@ public sealed class ScoreBoxWorldTests
     {
         var built = Build();
         var doc = new Dictionary<string, object?>();
-        IntentGenerator.Apply(doc, built.ResolvedIntent);
+        IntentGenerator.Apply(doc, built.Intent, built.Standing);
         var map = MapParser.ParseXmlString(XmlWriter.ToXml(Deserializer.FromDict(doc)));
 
         await Assert.That(map.Score!.Boxes.Count).IsEqualTo(2).Because("the map fans nothing the world did not");

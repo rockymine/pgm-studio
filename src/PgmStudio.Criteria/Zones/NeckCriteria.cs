@@ -40,15 +40,15 @@ public static class NeckCriteria
     /// <summary>Every wool at fault, with the narrow stretch of its attackers' way.</summary>
     internal static IReadOnlyList<Judgement> Judge(Space space)
     {
-        if (space is not { World: { } world, Ground: { } ground, Record: var record, Stated: var expanded, Zones.Zone: var zone }) return [];
+        if (space is not { World: { } world, Ground: { } ground, Record: var record, Stated: var expanded, Standing: { } standing, Zones.Zone: var zone }) return [];
         var land = Extent.Land(world, record, zone, space.Zones.Floor);
         var faults = new List<Judgement>();
         foreach (var wool in expanded.Wools ?? [])
         {
-            if (space.SeatAt(wool.Spawn) is not { } goal) continue;
+            if (space.SeatAt(standing.PointOf(wool)) is not { } goal) continue;
             var room = record.BlocksOf(wool.Stamp).Keys.ToHashSet();
             var way = expanded.Spawns.Where(spawn => !string.Equals(spawn.Team, wool.Owner, StringComparison.OrdinalIgnoreCase))
-                .Select(spawn => space.SeatAt(spawn.Point) is { } seat ? Walk.Between(seat, goal, ground) : null)
+                .Select(spawn => space.SeatAt(standing.PointOf(spawn)) is { } seat ? Walk.Between(seat, goal, ground) : null)
                 .OfType<WalkPath>().MinBy(path => path.Cost.Distance);
             if (way is null) continue;
             var stations = way.Places.Reverse().SkipWhile(place => room.Contains((place.X, place.Z)))

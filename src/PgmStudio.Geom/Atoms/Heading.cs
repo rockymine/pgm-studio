@@ -23,6 +23,9 @@ public static class Heading
         return Wrap(Math.Atan2(-dx, dz) * 180.0 / Math.PI);
     }
 
+    /// <summary>The side a yaw looks toward most.</summary>
+    public static Side SideOf(double yaw) => Sides.Toward((0, 0), (-Math.Sin(yaw * Math.PI / 180), Math.Cos(yaw * Math.PI / 180)));
+
     /// <summary>Pitch in degrees (range [-90, 90], positive down) for an eye at (x,y,z) looking toward
     /// (tx,ty,tz). Returns 0 when the target coincides with the eye.</summary>
     public static double PitchTo(double x, double y, double z, double tx, double ty, double tz)

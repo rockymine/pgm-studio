@@ -42,9 +42,9 @@ public sealed class WoolDoorsTests
         var stated = new WoolIntent { Id = "stated", Protection = [Region], Doors = [StatedDoor.Centred(Side.North)] };
         var bare = new WoolIntent { Id = "bare", Protection = [Region] };
 
-        var settled = WoolDoors.Settled(new MapIntent { Wools = [stated, bare] }, layout).Wools!;
+        var doors = WoolDoors.Over(layout, new MapIntent { Wools = [stated, bare] });
 
-        await Assert.That(settled[0].Doors).IsEquivalentTo(stated.Doors);
-        await Assert.That(settled[1].Doors).IsEquivalentTo(new[] { StatedDoor.Centred(Side.South) });
+        await Assert.That(doors(stated)).IsEquivalentTo(stated.Doors);
+        await Assert.That(doors(bare)).IsEquivalentTo(new[] { StatedDoor.Centred(Side.South) });
     }
 }

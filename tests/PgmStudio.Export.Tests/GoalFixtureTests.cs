@@ -41,7 +41,7 @@ public sealed class GoalFixtureTests
         };
         var built = WorldBuilder.Build(board, intent);
         var doc = new Dict { ["name"] = "m", ["version"] = "1.0.0" };
-        IntentGenerator.Apply(doc, built.ResolvedIntent);
+        IntentGenerator.Apply(doc, built.Intent, built.Standing);
         return (MapWalk.Built(built, doc), built);
     }
 

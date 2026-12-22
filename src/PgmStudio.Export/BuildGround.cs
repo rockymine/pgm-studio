@@ -1,3 +1,4 @@
+using PgmStudio.Intent;
 using PgmStudio.Build.Lay;
 using PgmStudio.Build;
 using PgmStudio.World;
@@ -78,6 +79,7 @@ public sealed record BuildGround(
 /// <param name="Biome">The biome field every chunk takes its byte from; null leaves plains.</param>
 /// <param name="Loadouts">The loadouts the stamped chests hold.</param>
 /// <param name="StopAfter">The stage or <see cref="StagedCarve.Name"/> the build ends with, or null.</param>
+/// <param name="DoorsOf">The doors a wool room is cut with, or null when stated.</param>
 public sealed record BuildOptions(
     RoomShells Shells,
     Fold Symmetry,
@@ -88,7 +90,8 @@ public sealed record BuildOptions(
     StackedWater? StackWater,
     BiomeField? Biome,
     ChestLoadouts Loadouts,
-    string? StopAfter = null)
+    string? StopAfter = null,
+    Func<WoolIntent, IReadOnlyList<StatedDoor>>? DoorsOf = null)
 {
     /// <summary>Everything a sketch layout states for the stages after its ground, with the map's places a paint
     /// rule may be held to.</summary>

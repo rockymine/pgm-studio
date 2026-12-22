@@ -121,7 +121,7 @@ answers for each stage — a world and its spawn (`StagedWorld.Stood`) — and t
 over `StagedWorld.BuildAt(layout, intent, stage)`.
 
 **The export runs one leg after the build, whatever the ground.** `MapExportComposer.ComposeBuilt(doc, built,
-intent, layoutJson?)` asks the `World` station of the world, projects the resolved intent, asks the `Xml` station of
+intent, layoutJson?)` asks the `World` station of the world, projects the intent with every piece where the build log has it, asks the `Xml` station of
 the document and the `Walk` station of the world, asks the `Document` station and writes the XML. `BuildAndCompose` is
 the sketch's way in: it refuses a board past `SK2`, builds the layout and hands the world to `ComposeBuilt`; a board script
 that built its own world with `BuildOn` calls `ComposeBuilt` directly, with no layout.
@@ -270,7 +270,7 @@ turned board's centre. There:
 
 **Off the middle the stand has one holder, on the side toward the board's centre**, and the observer's yaw is
 turned to face it: the observer spawns looking at the signs with the middle of the map behind them, and the
-resolved intent, and so the `<default>` spawn's `yaw`, carries that turn. A board with no symmetry has no middle
+`<default>` spawn's `yaw` carries that turn (`Standing.Observer`). A board with no symmetry has no middle
 to read, so its one holder stands in front of the yaw the observer was given, and the yaw is kept.
 
 Each holder's two signs are **split by role** — viewed from the pad, the **left sign = map name**, the
@@ -497,9 +497,9 @@ middle block, so the authored piece takes the lower of the two and every copy ta
 `WorldBuilder`).
 
 **A goal's region is read from the record.** A destroyable's and a core's box, a control point's capture box, and a
-flag's banner box are the smallest box holding every course the piece owns (`WorldProvenance.BoxOf`), and a wool
-monument's location is the cell over its `pedestal`. The pad box is the capture box's lowest course, and a control
-point's skirt is laid under the pad's own columns after the pad.
+flag's banner box are the smallest box holding every course the build laid of the piece (`WorldProvenance.LaidBox`,
+asked through `Standing`), and a wool monument's location is the cell over its `pedestal`. The pad box is the capture
+box's lowest course, and a control point's skirt is laid under the pad's own columns after the pad.
 
 **The sky marker is a cube on every goal.** A 3×3×3 wool cube in the goal's colour, or white over a capture point,
 at the fixed course over the build ceiling.

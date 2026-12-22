@@ -18,7 +18,7 @@ public sealed class AlignmentCriteriaTests
         record.LayRect(-10, -10, 20, -1, 0, 4);
         record.Lay([(monumentX, monumentX)], 14, 16, Monument, StampParts.Body);
         var intent = new MapIntent { Destroyables = [new DestroyableIntent { Owner = "red", Stamp = Monument }] };
-        return CriteriaCatalogue.Judge(new Space(record, Intent: intent), AlignmentCriteria.All);
+        return CriteriaCatalogue.Judge(new Space(record, Standing: Standing.Stated(intent)), AlignmentCriteria.All);
     }
 
     [Test]

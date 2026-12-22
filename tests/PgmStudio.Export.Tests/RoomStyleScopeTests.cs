@@ -118,7 +118,7 @@ public sealed class RoomStyleScopeTests
         var built = WorldBuilder.Build(Plain, Intent());
 
         // The pad is still there — a spawn is its point first, and the shell is what is optional around it.
-        var point = open.ResolvedIntent.Spawns[0].Point;
+        var point = open.Standing.PointOf(open.Intent.Spawns[0]);
         await Assert.That(open.World.GetBlock((int)point.X, (int)point.Y - 1, (int)point.Z).Id)
             .IsEqualTo(Blocks.Wool);
 
@@ -129,7 +129,7 @@ public sealed class RoomStyleScopeTests
 
         // The monument stays. It is seated against the room's walls but is not one of them — a spawn on open
         // ground still has to be somewhere the other team's wool is placed.
-        var monument = open.ResolvedIntent.Wools![1].Monuments[0].Location;
+        var monument = open.Standing.MonumentsOf(open.Intent.Wools![1])[0].Location;
         await Assert.That(open.World.GetBlock((int)monument.X, (int)monument.Y, (int)monument.Z).Id)
             .IsEqualTo(0);                                                              // the placement cell
         await Assert.That(open.World.GetBlock((int)monument.X, (int)monument.Y - 1, (int)monument.Z).Id)
@@ -177,7 +177,7 @@ public sealed class RoomStyleScopeTests
         foreach (var shells in (RoomShells[])[RoomShells.BuiltIn, new RoomShells(HouseStyle.Wool, null)])
         {
             var frame = WorldBuilder.SpawnRoom(intent.Spawns[0], shells.Spawn).Frame;
-            var approach = (Func<int, int, bool>)DressingScope.Regions(intent, shells)[PlayRegions.DoorApproach].Contains;
+            var approach = (Func<int, int, bool>)DressingScope.Regions(Standing.Stated(intent), shells)[PlayRegions.DoorApproach].Contains;
 
             await Assert.That(approach(5, frame.MaxZ - 1)).IsFalse();
             await Assert.That(approach(5, frame.MaxZ)).IsTrue();
@@ -206,7 +206,7 @@ public sealed class RoomStyleScopeTests
         };
         var frame = WorldBuilder.SpawnRoom(intent.Spawns[0], HouseStyle.Spawn).Frame;
         await Assert.That(frame.Doors.Select(door => door.Edge).Distinct().ToList()).IsEquivalentTo([face]);
-        var approach = (Func<int, int, bool>)DressingScope.Regions(intent, RoomShells.BuiltIn)[PlayRegions.DoorApproach].Contains;
+        var approach = (Func<int, int, bool>)DressingScope.Regions(Standing.Stated(intent), RoomShells.BuiltIn)[PlayRegions.DoorApproach].Contains;
         var reach = DressingScope.SpawnApproach;
 
         // (outward, along) → world cell: `outward` counts columns from the wall's own (0) outward, `along` runs the face.

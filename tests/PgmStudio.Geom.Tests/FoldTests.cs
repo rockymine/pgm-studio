@@ -77,4 +77,12 @@ public sealed class FoldTests
     [Arguments(FoldMode.MirrorD2, 0.5, 0, false)]
     public async Task A_centre_keeps_blocks_where_every_image_of_a_block_is_one(FoldMode mode, double centerX, double centerZ, bool keeps) =>
         await Assert.That(new Fold(mode, centerX, centerZ).KeepsBlocks).IsEqualTo(keeps);
+
+    [Test]
+    [Arguments(0, 0, true)]
+    [Arguments(0.5, 0, true)]
+    [Arguments(1, 0, false)]
+    [Arguments(0, 6, false)]
+    public async Task A_point_is_held_near_where_every_image_is_within_reach(double x, double z, bool held)
+        => await Assert.That(new Fold(FoldMode.Rot180).HoldsNear(x, z, reach: 1)).IsEqualTo(held);
 }

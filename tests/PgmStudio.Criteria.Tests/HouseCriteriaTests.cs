@@ -47,7 +47,7 @@ public sealed class HouseCriteriaTests
             Clear: places.ToDictionary(place => place, _ => 3));
         var intent = new MapIntent { Spawns = [new SpawnIntent { Team = "red", Point = new Pt(11.5, 11, 1.5) }] };
 
-        var faults = CriteriaCatalogue.Judge(new Space(record, world, ground, Intent: intent), HouseCriteria.All);
+        var faults = CriteriaCatalogue.Judge(new Space(record, world, ground, Standing: Standing.Stated(intent)), HouseCriteria.All);
 
         await Assert.That(faults.Select(fault => (fault.Criterion, fault.Subject.ToString()))).IsEquivalentTo(
             [(HouseCriteria.HouseEntered, Raised.ToString()), (HouseCriteria.HouseFloorHidden, Raised.ToString())]);

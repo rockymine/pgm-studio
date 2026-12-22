@@ -33,7 +33,6 @@ src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.LoftSides	1
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.Travel	1
 src/PgmStudio.Build/Sketch/SketchSolids.cs	SketchSolids.Mirror	5
 src/PgmStudio.Build/Sketch/SketchTerraform.cs	SketchTerraform.FadeIn	1
-src/PgmStudio.Build/Stamping/ObserverStandStamper.cs	ObserverStandStamper.Sides	4
 src/PgmStudio.Client/Features/Sketch/SketchDressingList.razor.cs	SketchDressingList.Length	1
 src/PgmStudio.Client/wwwroot/js/studio/bridge/sketch-bridge.js	rotateSelected	1
 src/PgmStudio.Client/wwwroot/js/studio/canvas/canvas-base.js	_setupBaseEvents	1

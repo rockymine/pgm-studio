@@ -319,8 +319,6 @@ src/PgmStudio.Build/Stamping/HouseRecipe.cs	HouseRecipe.Place	2
 src/PgmStudio.Build/Stamping/ObjectiveStamper.cs	ObjectiveStamper.Core	4
 src/PgmStudio.Build/Stamping/ObserverStandStamper.cs	ObserverStandStamper.Footprint	4
 src/PgmStudio.Build/Stamping/ObserverStandStamper.cs	ObserverStandStamper.Pad	4
-src/PgmStudio.Build/Stamping/ObserverStandStamper.cs	ObserverStandStamper.Sides	4
-src/PgmStudio.Build/Stamping/ObserverStandStamper.cs	ObserverStandStamper.Toward	2
 src/PgmStudio.Build/Stamping/PositionSnap.cs	PositionSnap.SnapHalfXZ	2
 src/PgmStudio.Build/Stamping/SpawnStructureStamper.cs	SpawnStructureStamper.StampShell	2
 src/PgmStudio.Build/Stamping/StructureStamper.cs	StructureStamper.FoundationCells	2
@@ -395,7 +393,6 @@ src/PgmStudio.Export/WalkRender.cs	WalkRender.Paint	1
 src/PgmStudio.Export/WalkRender.cs	WalkRender.Png	2
 src/PgmStudio.Export/WorldBuilder.cs	WorldBuilder.BuildOn	8
 src/PgmStudio.Export/WorldBuilder.cs	WorldBuilder.ColourShows	2
-src/PgmStudio.Export/WorldBuilder.cs	WorldBuilder.DefaultFrame	4
 src/PgmStudio.Export/WorldBuilder.cs	WorldBuilder.ProtectedColumns	2
 src/PgmStudio.Export/WorldBuilder.cs	WorldBuilder.RenewableCubeFootprints	4
 src/PgmStudio.Export/WorldChecks.cs	WorldChecks.BedrockLiesUnderGround	4
