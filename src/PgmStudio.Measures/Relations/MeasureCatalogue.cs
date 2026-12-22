@@ -114,6 +114,8 @@ public static class MeasureCatalogue
         new("fluidJoined", "cover", "faces", Of: Relations.FluidJoined),
         new("voidAtWalls", "extent", "faces", Of: Relations.VoidAtWalls),
         new("doorsMeetGround", "distance", "from doors", Of: Relations.DoorsMeetGround),
+        new("doorFloorLevel", "heightDifference", "local", Of: Relations.DoorFloorLevel),
+        new("zoneBehindDoor", "extent", "box", Of: Relations.ZoneBehindDoor),
         new("walksOut", "distance", "walked", Of: Relations.WalksOut),
         new("pointClear", "extent", "box", Of: Relations.PointClear),
         new("sharesFloorWidth", "extent", "floor", Of: Relations.SharesFloorWidth),

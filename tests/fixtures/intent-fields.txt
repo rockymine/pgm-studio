@@ -154,6 +154,7 @@ ScoreBoxIntent.box
 ScoreBoxIntent.door
 ScoreBoxIntent.home
 ScoreBoxIntent.points
+ScoreBoxIntent.stamp
 ScoreBoxIntent.team
 ShopCategoryIntent.id
 ShopCategoryIntent.items
