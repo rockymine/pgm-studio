@@ -45,7 +45,7 @@ public sealed class SpacingCriteriaTests
             ],
         };
         if (path is not null) record.Road(new PieceId(PieceKinds.Stroke, "lane", 0), path, 0);
-        return SpacingCriteria.Judge(world, record, intent, ground);
+        return SpacingCriteria.Judge(world, record, Standing.Stated(intent), ground);
     }
 
     [Test]

@@ -46,7 +46,7 @@ public sealed class WorldViewsTests
     {
         var record = new WorldProvenance();
         foreach (var claim in placed) record.Lay(claim.Cells, Top, Top, claim.Piece);
-        return new(new VoxelWorld(), 0, Top + 1, 0, intent, record, RoomShells.BuiltIn,
+        return new(new VoxelWorld(), 0, Top + 1, 0, Standing.Stated(intent), record, RoomShells.BuiltIn,
             Dressing: new DressingPlacement(Owners: [.. placed.Select(claim => claim.Piece)], Record: record), Ground: Ground());
     }
 
@@ -127,7 +127,7 @@ public sealed class WorldViewsTests
                     for (var y = Top + 26; y <= Top + 28; y++)
                         world.SetBlock(x, y, z, 35, 14);
         var intent = new MapIntent { Wools = [new WoolIntent { Owner = "red", House = RoomHouse.Over(new Rectangle(10, -5, 17, 5)) }] };
-        return new BuiltWorld(world, 0, Top + 1, 0, intent, new WorldProvenance(), RoomShells.BuiltIn, Ground: Ground());
+        return new BuiltWorld(world, 0, Top + 1, 0, Standing.Stated(intent), new WorldProvenance(), RoomShells.BuiltIn, Ground: Ground());
     }
 
     [Test]
@@ -165,7 +165,7 @@ public sealed class WorldViewsTests
         {
             Destroyables = [new DestroyableIntent { Owner = "red", Anchor = new Pt(-20, Top, 0), Box = box }],
         };
-        return new BuiltWorld(world, 0, Top + 1, 0, intent, new WorldProvenance(), RoomShells.BuiltIn, Ground: Ground());
+        return new BuiltWorld(world, 0, Top + 1, 0, Standing.Stated(intent), new WorldProvenance(), RoomShells.BuiltIn, Ground: Ground());
     }
 
     [Test]
@@ -204,10 +204,10 @@ public sealed class WorldViewsTests
         var raised = mesa with
         {
             Ground = ground,
-            ResolvedIntent = new MapIntent
+            Standing = Standing.Stated(new MapIntent
             {
                 Destroyables = [new DestroyableIntent { Owner = "red", Anchor = new Pt(-20, Top + 12, 0), Box = box }],
-            },
+            }),
         };
 
         var view = WorldViews.Suggested(raised).Single(suggested => suggested.Id == "destroyable-0");

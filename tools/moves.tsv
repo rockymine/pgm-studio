@@ -72,3 +72,5 @@ src/PgmStudio.Fields/Noise/	PgmStudio.Geom	PgmStudio.Fields	a noise is a number 
 src/PgmStudio.Fields/Cells/	PgmStudio.Geom	PgmStudio.Fields	a Voronoi cell is an index over coordinates and knows no shape
 src/PgmStudio.Fields/Random/	PgmStudio.Geom	PgmStudio.Fields	seeded numbers and blue noise know no shape
 src/PgmStudio.Fields/Grids/	PgmStudio.Build	PgmStudio.Fields	the checker and the stripes are numbers over coordinates, and the material keeps its blocks
+ObserverSides.Of(int,int,double,Fold,IReadOnlyList<(stringTeam,doubleX,doubleZ)>)	PgmStudio.Build	PgmStudio.Intent	the build log answers which way the observer looks, and the document reads that answer
+ObjectiveFootprint.Capture(BlockCuboid)	PgmStudio.Build	PgmStudio.Intent	the capture volume is read from the laid pad where the document is written

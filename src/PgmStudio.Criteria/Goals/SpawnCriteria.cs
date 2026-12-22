@@ -29,19 +29,20 @@ public static class SpawnCriteria
     public static readonly IReadOnlyList<Criterion> All = [SpawnWalksOut, SpawnPointClear, SpawnFacesWayOut];
 
     /// <summary>Every spawn at fault, with its spawn point's block or the blocks built into it.</summary>
-    public static IReadOnlyList<Judgement> Judge(WorldProvenance record, MapIntent intent, WalkGround ground)
+    public static IReadOnlyList<Judgement> Judge(WorldProvenance record, Standing standing, WalkGround ground)
     {
         var faults = new List<Judgement>();
-        var spawns = SymmetryExpander.Expand(intent).Spawns;
+        var spawns = SymmetryExpander.Expand(standing.Intent).Spawns;
         var rooms = Subject.Columns(record, PieceKinds.Spawn);
         foreach (var spawn in spawns)
         {
-            var (x, y, z) = OnFoot.Block(spawn.Point);
+            var point = standing.PointOf(spawn);
+            var (x, y, z) = OnFoot.Block(point);
             var built = Enumerable.Range(y, Walk.Headroom)
                 .Where(course => record.BlockAt(x, course, z) is not null)
                 .Select(course => (x, course, z)).ToList();
             if (built.Count > 0) faults.Add(SpawnPointClear.Fails(spawn.Stamp.ToString(), built));
-            if (OnFoot.Seat(spawn.Point, ground) is not { } seat) continue;
+            if (OnFoot.Seat(point, ground) is not { } seat) continue;
             var outside = Walk.Field(seat, ground, WalkAim.Reach)
                 .Where(reached => reached.Value.Blocks == 0 && !rooms.Contains((reached.Key.X, reached.Key.Z))).ToList();
             if (outside.Count == 0)
@@ -52,7 +53,7 @@ public static class SpawnCriteria
             if (!rooms.Contains((seat.X, seat.Z))) continue;
             var nearest = outside.Min(reached => reached.Value.Distance);
             var doors = outside.Where(reached => reached.Value.Distance <= nearest + 1).Select(reached => reached.Key).ToList();
-            if (doors.All(door => Math.Abs(Heading.Wrap(spawn.Yaw - YawTo(spawn.Point, new Column(door.X, door.Z)))) > Facing))
+            if (doors.All(door => Math.Abs(Heading.Wrap(spawn.Yaw - YawTo(point, new Column(door.X, door.Z)))) > Facing))
                 faults.Add(SpawnFacesWayOut.Fails(spawn.Stamp.ToString(),
                     [(seat.X, seat.Y - 1, seat.Z), .. doors.Select(door => (door.X, door.Y - 1, door.Z))]));
         }

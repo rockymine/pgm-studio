@@ -21,7 +21,7 @@ public static class MapCriteria
     [Check(CheckStation.Walk, Gate = "criteria", Order = 4)]
     public static IEnumerable<Finding> Failing(MapWalk walk) =>
         walk.BuiltWorld is not { } built ? Findings.None
-        : CriteriaCatalogue.Judge(built.World, built.Provenance, built.ResolvedIntent, built.Surface, walk.Ground, walk.LaidTo, built.Regions).Judgements
+        : CriteriaCatalogue.Judge(built.World, built.Provenance, built.Standing, built.Surface, walk.Ground, walk.LaidTo, built.Regions).Judgements
             .Where(judgement => !judgement.Met && judgement.Criterion.Verdict is not null)
             .Select(judgement => judgement.Raised())
             .Where(finding => !built.Dressing.Declines.Any(said => said.Rule == finding.Rule && said.SubjectIds.SequenceEqual(finding.SubjectIds)));

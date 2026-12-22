@@ -230,7 +230,7 @@ public sealed class StructureSiteTests
         {
             Wools = [new PgmStudio.Intent.WoolIntent { Id = "wool-1", Layer = layer, Stamp = new PieceId(PieceKinds.WoolRoom, "wool-1", 0) }],
         };
-        return new BuiltWorld(new VoxelWorld(), 0, 11, 0, intent, Stamped(0, 0, 5, 5), RoomShells.BuiltIn,
+        return new BuiltWorld(new VoxelWorld(), 0, 11, 0, Standing.Stated(intent), Stamped(0, 0, 5, 5), RoomShells.BuiltIn,
             Ground: over, SurfaceByLayer: new Dictionary<string, IReadOnlyDictionary<(int X, int Z), int>> { ["enclosure lane"] = hall });
     }
 

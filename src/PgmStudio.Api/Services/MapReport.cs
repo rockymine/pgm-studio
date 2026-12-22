@@ -295,18 +295,18 @@ internal sealed class MapReport(
     private static IEnumerable<(string Name, (int MinX, int MinZ, int MaxX, int MaxZ) Box)> Things(
         BuiltWorld built, SketchLayout? layout)
     {
-        var intent = built.ResolvedIntent;
+        var (intent, standing) = (built.Intent, built.Standing);
         foreach (var (spawn, index) in intent.Spawns.Select((spawn, index) => (spawn, index)))
-            yield return ($"spawn-{index}", (spawn.House?.Bounds ?? (spawn.Protection.Count > 0 ? Rectangle.Around(spawn.Protection) : null)) is { } room
-                ? Box(room) : Around(spawn.Point, 6));
+            yield return ($"spawn-{index}", (spawn.House?.Bounds ?? (standing.ProtectionOf(spawn) is { Count: > 0 } ground ? Rectangle.Around(ground) : null)) is { } room
+                ? Box(room) : Around(standing.PointOf(spawn), 6));
         foreach (var (wool, index) in (intent.Wools ?? []).Select((wool, index) => (wool, index)))
-            yield return ($"wool-{index}", Around(wool.Spawn, 4));
+            yield return ($"wool-{index}", Around(standing.PointOf(wool), 4));
         foreach (var (goal, index) in (intent.Destroyables ?? []).Select((goal, index) => (goal, index)))
-            yield return ($"destroyable-{index}", goal.Box is { } stamped ? Box(stamped) : Around(goal.Anchor, 4));
+            yield return ($"destroyable-{index}", standing.BoxOf(goal) is { } stamped ? Box(stamped) : Around(goal.Anchor, 4));
         foreach (var (core, index) in (intent.Cores ?? []).Select((core, index) => (core, index)))
-            yield return ($"core-{index}", core.Box is { } stamped ? Box(stamped) : Around(core.Anchor, 4));
+            yield return ($"core-{index}", standing.BoxOf(core) is { } stamped ? Box(stamped) : Around(core.Anchor, 4));
         foreach (var (point, index) in (intent.ControlPoints ?? []).Select((point, index) => (point, index)))
-            yield return ($"point-{index}", point.PadBox is { } pad ? Box(pad) : Around(point.Anchor, 4));
+            yield return ($"point-{index}", standing.PadOf(point) is { } pad ? Box(pad) : Around(point.Anchor, 4));
 
         foreach (var claim in built.Dressing.Placements.Where(claim =>
                      claim.Piece.Image == 0 && claim.Cells.Count > 0
@@ -340,7 +340,7 @@ internal sealed class MapReport(
     /// goal on a viaduct is not the route to the street under it.</summary>
     private static IEnumerable<(MapReportReadDto Read, int? WorstStep)> Routes(BuiltRead read, SketchLayout? layout)
     {
-        var intent = read.Built.ResolvedIntent;
+        var (intent, standing) = (read.Built.Intent, read.Built.Standing);
         var floors = (layout?.Layers ?? []).Where(layer => layer.Id is not null)
                                            .GroupBy(layer => layer.Id!)
                                            .ToDictionary(group => group.Key, group => (int)group.First().BaseY);
@@ -351,7 +351,7 @@ internal sealed class MapReport(
 
         var goals = new List<(string Name, string At)>();
         foreach (var (wool, index) in (intent.Wools ?? []).Select((wool, index) => (wool, index)))
-            goals.Add(($"wool-{index}", End(wool.Spawn, wool.Layer)));
+            goals.Add(($"wool-{index}", End(standing.PointOf(wool), wool.Layer)));
         foreach (var (goal, index) in (intent.Destroyables ?? []).Select((goal, index) => (goal, index)))
             goals.Add(($"destroyable-{index}", End(goal.Anchor, goal.Layer)));
         foreach (var (core, index) in (intent.Cores ?? []).Select((core, index) => (core, index)))
@@ -364,7 +364,7 @@ internal sealed class MapReport(
         var ground = WorldWalk.For(shared, read.Doc, null);
         foreach (var (spawn, index) in intent.Spawns.Select((spawn, index) => (spawn, index)))
         {
-            var start = End(spawn.Point, spawn.Layer);
+            var start = End(standing.PointOf(spawn), spawn.Layer);
             foreach (var (goal, at) in goals)
             {
                 var name = $"route spawn-{index} to {goal}";

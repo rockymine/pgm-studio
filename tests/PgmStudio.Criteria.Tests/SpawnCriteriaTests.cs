@@ -36,7 +36,7 @@ public sealed class SpawnCriteriaTests
             ],
         };
 
-        var faults = SpawnCriteria.Judge(record, intent, ground);
+        var faults = SpawnCriteria.Judge(record, Standing.Stated(intent), ground);
 
         await Assert.That(faults.Select(fault => (fault.Criterion, fault.Subject))).IsEquivalentTo(
             [(SpawnCriteria.SpawnWalksOut, Walled.ToString()), (SpawnCriteria.SpawnPointClear, Open.ToString())]);
@@ -63,7 +63,7 @@ public sealed class SpawnCriteriaTests
             ],
         };
 
-        var faults = SpawnCriteria.Judge(record, intent, ground);
+        var faults = SpawnCriteria.Judge(record, Standing.Stated(intent), ground);
 
         await Assert.That(faults.Where(fault => fault.Criterion == SpawnCriteria.SpawnFacesWayOut).Select(fault => fault.Subject))
             .IsEquivalentTo([away.ToString()]);

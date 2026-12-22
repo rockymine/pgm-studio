@@ -174,14 +174,17 @@ public sealed class WorldProvenance
     }
 
     /// <summary>The smallest box holding every block <paramref name="piece"/> owns, or null where it owns none.</summary>
-    public BlockCuboid? BoxOf(PieceId piece)
-    {
-        var blocks = BlocksOf(piece);
-        if (blocks.Count == 0) return null;
-        return BlockCuboid.FromLast(blocks.Keys.Min(cell => cell.X), blocks.Values.Min(courses => courses.Lowest),
-            blocks.Keys.Min(cell => cell.Z), blocks.Keys.Max(cell => cell.X), blocks.Values.Max(courses => courses.Highest),
-            blocks.Keys.Max(cell => cell.Z));
-    }
+    public BlockCuboid? BoxOf(PieceId piece) => Around(BlocksOf(piece));
+
+    /// <summary>The smallest box holding every block <paramref name="piece"/> laid as one of <paramref name="parts"/>, or null.</summary>
+    public BlockCuboid? LaidBox(PieceId piece, params string[] parts) =>
+        Around([.. _steps.Where(step => step.Piece == piece).SelectMany(step => step.Laid)
+            .Where(laid => parts.Contains(laid.Name)).SelectMany(laid => laid.Columns)]);
+
+    private static BlockCuboid? Around(IReadOnlyCollection<KeyValuePair<(int X, int Z), CourseSet>> blocks) =>
+        blocks.Count == 0 ? null
+        : BlockCuboid.FromLast(blocks.Min(column => column.Key.X), blocks.Min(column => column.Value.Lowest), blocks.Min(column => column.Key.Z),
+            blocks.Max(column => column.Key.X), blocks.Max(column => column.Value.Highest), blocks.Max(column => column.Key.Z));
 
     /// <summary>Every column each of <paramref name="pieces"/> owns a block in, in their order, without those owning none.</summary>
     public IReadOnlyList<(PieceId Piece, IReadOnlyList<(int X, int Z)> Cells)> ColumnsOf(IEnumerable<PieceId> pieces)

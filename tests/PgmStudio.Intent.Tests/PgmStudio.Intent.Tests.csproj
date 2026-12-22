@@ -10,6 +10,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\PgmStudio.Intent\PgmStudio.Intent.csproj" />
+    <Compile Include="..\RecordFixtures.cs" Link="RecordFixtures.cs" />
   </ItemGroup>
 
   <ItemGroup>

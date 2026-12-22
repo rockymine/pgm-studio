@@ -18,15 +18,16 @@ public static class DestroyableGenerator
 {
     private const string Key = "destroyables";
 
-    public static void Apply(Dict doc, MapIntent intent)
+    public static void Apply(Dict doc, MapIntent intent, Standing? standing = null)
     {
+        standing ??= Standing.Stated(intent);
         var list = ObjectiveRegion.List(doc, Key);
         ObjectiveRegion.Clear(doc, list);
         if (intent.Destroyables is null) return;
 
         foreach (var b in intent.Destroyables)
         {
-            if (b.Box is not { } box) continue;
+            if (standing.BoxOf(b) is not { } box) continue;
             var id = ObjectiveRegion.UniqueId(list, IntentNaming.Slug(b.Name), "destroyable");
             var regionId = ObjectiveRegion.Emit(doc, id, box);
             list.Add(new Dict
@@ -35,7 +36,7 @@ public static class DestroyableGenerator
                 ["name"] = b.Name,
                 ["owner"] = IntentNaming.TeamId(b.Owner),
                 ["region"] = regionId,
-                ["materials"] = b.Materials,
+                ["materials"] = standing.MaterialOf(b),
                 // Both halves of what makes the goal finishable. `mode-changes` is the opt-in without which
                 // the ladder <modes> declares does nothing to this objective (PGM defaults the set empty);
                 // `repairable` is the author's ruling that the obsidian an attacker drops must not be the

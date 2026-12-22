@@ -78,8 +78,6 @@ public sealed class SymmetryExpanderCarryTests
         ControlPoints = [new ControlPointIntent
         {
             Name = "Side", Anchor = new Pt(0, 12, 30), Size = 7,
-            PadBox = BlockCuboid.FromLast(-3, 63, 27, 3, 63, 33),
-            CaptureBox = BlockCuboid.FromLast(-3, 63, 27, 3, 65, 33),
         }],
         Shops = [new ShopIntent
         {

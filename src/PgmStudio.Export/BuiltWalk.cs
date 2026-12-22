@@ -40,8 +40,8 @@ public static class BuiltWalk
 
     private static IEnumerable<(int X, int Y, int Z)> Monuments(BuiltWorld built)
     {
-        foreach (var destroyable in built.ResolvedIntent.Destroyables ?? [])
-            if (destroyable.Seal && destroyable.Box is { } box)
+        foreach (var destroyable in built.Intent.Destroyables ?? [])
+            if (destroyable.Seal && built.Standing.BoxOf(destroyable) is { } box)
                 for (var x = box.MinX; x < box.MaxX; x++)
                 for (var y = box.MinY; y < box.MaxY; y++)
                 for (var z = box.MinZ; z < box.MaxZ; z++)

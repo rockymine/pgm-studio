@@ -27,7 +27,7 @@ public sealed class CoreSuggesterWorldTests
 {
     private static readonly CoreIntent Marker = new() { Anchor = new Pt(15, 12, 0) };
 
-    private static (List<CoreSuggestion> Found, MapIntent Resolved) Detect(CoreIntent red)
+    private static (List<CoreSuggestion> Found, Standing Standing) Detect(CoreIntent red)
     {
         var board = new TestBoard(name: "Core Detection Probe").Land(5, -10, 25, 10, 12).Core(red);
         var built = WorldBuilder.Build(board.Layout().ToJson(), board.Intent());
@@ -41,21 +41,21 @@ public sealed class CoreSuggesterWorldTests
                     var id = built.World.GetBlock(x, y, z).Id;
                     if (id != 0) world[(x, y, z)] = id;
                 }
-        return (CoreSuggester.Gather(world), built.ResolvedIntent);
+        return (CoreSuggester.Gather(world), built.Standing);
     }
 
     [Test]
     public async Task Every_core_the_board_placed_is_proposed_where_it_was_placed()
     {
-        var (found, resolved) = Detect(Marker);
+        var (found, standing) = Detect(Marker);
 
         // rot_180 fans one authored marker into two cores; both must be found and neither invented.
-        await Assert.That(resolved.Cores!.Count).IsEqualTo(2);
+        await Assert.That(standing.Intent.Cores!.Count).IsEqualTo(2);
         await Assert.That(found.Count).IsEqualTo(2);
 
-        foreach (var core in resolved.Cores!)
+        foreach (var core in standing.Intent.Cores!)
         {
-            var box = core.Box!.Value;
+            var box = standing.BoxOf(core)!.Value;
             var match = found.SingleOrDefault(suggestion => suggestion.Casing == box);
             await Assert.That(match).IsNotNull()
                 .Because($"no core proposed at the casing the board built ({box}); proposed "

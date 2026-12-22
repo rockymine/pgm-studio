@@ -252,6 +252,13 @@ public static class RoomFrames
     /// has to shrink to make room.</summary>
     public const int DefaultDoorGap = IronSpan + IronGap;
 
+    /// <summary>The room raised round a marker that stands on no region: eight blocks a side.</summary>
+    public static ColumnRect Default(double markerX, double markerZ)
+    {
+        var (x, z) = ObjectiveFootprint.AnchorCell(markerX, markerZ);
+        return new ColumnRect(x, z, x, z).Grown(4);
+    }
+
     /// <summary>The footprint a piece carries where none is stated (WX1): the piece inset by
     /// <see cref="DefaultGap"/> on every side, and by up to <see cref="DefaultDoorGap"/> on each side a door
     /// opens through. A 20×20 spawn piece with one door on −z opens as an 18×14 room with five blocks of

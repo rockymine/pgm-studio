@@ -22,15 +22,16 @@ public static class CriteriaCatalogue
     ];
 
     /// <summary>Every judgement of the catalogue on one built map, with the middle front read.</summary>
+    /// <param name="standing">Where the pieces of the intent stand.</param>
     /// <param name="surface">The course each column's ground tops at.</param>
     /// <param name="onFoot">The ground walked.</param>
     /// <param name="laidTo">The symmetry the world was built to, or null.</param>
     /// <param name="regions">The columns of each <see cref="Vocabulary.PlayRegions"/> word, or null.</param>
-    public static (IReadOnlyList<Judgement> Judgements, ZoneFront.Reading? Front) Judge(VoxelWorld world, WorldProvenance record, MapIntent intent,
+    public static (IReadOnlyList<Judgement> Judgements, ZoneFront.Reading? Front) Judge(VoxelWorld world, WorldProvenance record, Standing standing,
         IReadOnlyDictionary<(int X, int Z), int> surface, WalkGround onFoot, Fold? laidTo,
         IReadOnlyDictionary<string, Columns>? regions = null)
     {
-        var statements = ZoneStatements.Of(intent);
+        var statements = ZoneStatements.Of(standing);
         var reached = OnFoot.Reached(statements.Spawns ?? [], onFoot);
         var walked = reached.Where(place => place.Value == 0).Select(place => place.Key).ToHashSet();
         var places = reached.Keys.ToHashSet();
@@ -47,18 +48,18 @@ public static class CriteriaCatalogue
             .. SymmetryCriteria.Judge(world, record, laidTo),
             .. PathCriteria.Judge(record),
             .. WoolRoomCriteria.Judge(world, record, statements.Floor, places, onFoot),
-            .. SpawnCriteria.Judge(record, intent, onFoot),
+            .. SpawnCriteria.Judge(record, standing, onFoot),
             .. WallCriteria.Judge(record, onFoot),
-            .. NeckCriteria.Judge(world, record, intent, statements.Zone, onFoot),
+            .. NeckCriteria.Judge(world, record, standing, statements.Zone, onFoot),
             .. GroundCriteria.Judge(surface, record),
             .. PlacementCriteria.Judge(record),
             .. TreeCriteria.Judge(new Space(record, world, Regions: regions)),
             .. PieceCriteria.Unreached(record, onFoot, walked),
             .. zones,
-            .. StatementCriteria.Judge(intent),
-            .. SpacingCriteria.Judge(world, record, intent, onFoot),
-            .. AlignmentCriteria.Judge(record, intent),
-            .. GoalSightCriteria.Judge(world, record, intent, onFoot),
+            .. StatementCriteria.Judge(standing.Intent),
+            .. SpacingCriteria.Judge(world, record, standing, onFoot),
+            .. AlignmentCriteria.Judge(record, standing.Intent),
+            .. GoalSightCriteria.Judge(world, record, standing, onFoot),
         ], front);
     }
 

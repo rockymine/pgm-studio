@@ -42,7 +42,7 @@ public sealed class GoalSightCriteriaTests
         record.Lay([(10, 10)], 14, 16, Monument, StampParts.Body);
         var ground = new WalkGround(places, new HashSet<WalkPlace>(), PgmStudio.Geom.ColumnRect.FromSize(0, 0, Side + 1, Side + 1), Clear: clear);
         var intent = new MapIntent { Destroyables = [new DestroyableIntent { Owner = "red", Stamp = Monument }] };
-        return [.. GoalSightCriteria.Judge(new VoxelWorld(), record, intent, ground).Select(fault => fault.Criterion)];
+        return [.. GoalSightCriteria.Judge(new VoxelWorld(), record, Standing.Stated(intent), ground).Select(fault => fault.Criterion)];
     }
 
     [Test]

@@ -32,11 +32,6 @@ public static class MonumentStamper
         ]);
     }
 
-    /// <summary>The cell a monument's wool goes in, read from its pedestal in the record, or null.</summary>
-    public static (int X, int Y, int Z)? WoolAt(WorldProvenance record, PieceId monument) =>
-        record.BlocksOf(monument, StampParts.Pedestal) is { Count: 1 } pedestal && pedestal.Single() is var (cell, courses)
-            ? (cell.X, courses.Highest + 1, cell.Z) : null;
-
     /// <summary>The monument label: <c>Place the / {Colour} (bold) / Wool / here!</c>, coloured per wool.</summary>
     private static IReadOnlyList<SignLine> Label(string slug)
     {

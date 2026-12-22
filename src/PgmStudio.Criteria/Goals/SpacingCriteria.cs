@@ -97,10 +97,10 @@ public static class SpacingCriteria
     private sealed record Spaced(PieceId Stamp, string Kind, string Team, WalkPlace Seat, IReadOnlyList<(int X, int Y, int Z)> Blocks);
 
     /// <summary>Every thing at fault, with its blocks and what was walked.</summary>
-    public static IReadOnlyList<Judgement> Judge(VoxelWorld world, WorldProvenance record, MapIntent intent, WalkGround ground)
+    public static IReadOnlyList<Judgement> Judge(VoxelWorld world, WorldProvenance record, Standing standing, WalkGround ground)
     {
-        var things = Things(record, SymmetryExpander.Expand(intent), ground);
-        var faults = new List<Judgement>(Behind(world, record, intent, things));
+        var things = Things(record, standing, ground);
+        var faults = new List<Judgement>(Behind(world, record, standing.Intent, things));
         var paths = record.PiecesLaying(StampParts.Paving).SelectMany(path => path.Shape!.Centreline()).ToHashSet();
         if (paths.Count > 0)
             foreach (var goal in things.Where(thing => thing.Kind == Goal))
@@ -180,17 +180,18 @@ public static class SpacingCriteria
         }
     }
 
-    private static List<Spaced> Things(WorldProvenance record, MapIntent expanded, WalkGround ground)
+    private static List<Spaced> Things(WorldProvenance record, Standing standing, WalkGround ground)
     {
+        var expanded = SymmetryExpander.Expand(standing.Intent);
         var things = new List<Spaced>();
         foreach (var (stamp, team, part) in (expanded.Destroyables ?? []).Select(goal => (goal.Stamp, goal.Owner, StampParts.Body))
                      .Concat((expanded.Cores ?? []).Select(goal => (goal.Stamp, goal.Owner, StampParts.Casing))))
             if (Extent.Box(record, new Subject(stamp, part)) is { } box && Walk.SeatBy(box, ground) is { } seat)
                 things.Add(new Spaced(stamp, Goal, team, seat, [.. box.Blocks()]));
         foreach (var spawn in expanded.Spawns)
-            if (SeatAt(spawn.Point, ground) is { } seat) things.Add(new Spaced(spawn.Stamp, Spawn, spawn.Team, seat, [(seat.X, seat.Y, seat.Z)]));
+            if (SeatAt(standing.PointOf(spawn), ground) is { } seat) things.Add(new Spaced(spawn.Stamp, Spawn, spawn.Team, seat, [(seat.X, seat.Y, seat.Z)]));
         foreach (var wool in expanded.Wools ?? [])
-            if (SeatAt(wool.Spawn, ground) is { } seat) things.Add(new Spaced(wool.Stamp, Wool, wool.Owner, seat, [(seat.X, seat.Y, seat.Z)]));
+            if (SeatAt(standing.PointOf(wool), ground) is { } seat) things.Add(new Spaced(wool.Stamp, Wool, wool.Owner, seat, [(seat.X, seat.Y, seat.Z)]));
         return things;
     }
 

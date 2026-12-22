@@ -31,7 +31,7 @@ public sealed class SpawnAndWoolAnchorTests
     private static (double Spawn, double Wool) Built(TestBoard board, MapIntent? substitute = null)
     {
         var built = WorldBuilder.Build(board.Layout().ToJson(), substitute ?? board.Intent());
-        return (built.ResolvedIntent.Spawns[0].Point.Y, built.ResolvedIntent.Wools![0].Spawn.Y);
+        return (built.Standing.PointOf(built.Intent.Spawns[0]).Y, built.Standing.PointOf(built.Intent.Wools![0]).Y);
     }
 
     /// <summary>Raise the ground the rooms stand on and both anchors rise with it. This is what makes them
@@ -82,8 +82,8 @@ public sealed class SpawnAndWoolAnchorTests
         var stated = board.Intent();
         var built = WorldBuilder.Build(board.Layout().ToJson(), stated);
 
-        var spawn = built.ResolvedIntent.Spawns[0];
-        var wool = built.ResolvedIntent.Wools![0];
+        var spawn = built.Intent.Spawns[0];
+        var wool = built.Intent.Wools![0];
         await Assert.That(spawn.Id).IsEqualTo(stated.Spawns[0].Id);
         await Assert.That(spawn.Stamp).IsEqualTo(stated.Spawns[0].Stamp);
         await Assert.That(spawn.Doors).IsEquivalentTo(stated.Spawns[0].Doors);

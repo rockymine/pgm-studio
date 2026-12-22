@@ -16,30 +16,27 @@ using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Export;
 
-/// <summary>Checks of a built world (<see cref="CheckStation.World"/>): what the world the export writes holds,
-/// asked of the world and its resolved intent rather than of the documents it was built from.</summary>
+/// <summary>Checks of a built world (<see cref="CheckStation.World"/>), asked of the world and its log.</summary>
 public static class WorldChecks
 {
-    /// <summary><b><c>OB17</c>, <c>OB24</c>, <c>OB30</c>, <c>OB31</c> — every objective stands on the ground the build laid</b>,
-    /// as <see cref="MapExportComposer.CheckGoalPlacement"/> answers it. First, because nothing after it means
-    /// anything about a goal over the void.</summary>
+    /// <summary>Every objective stands on the ground the build laid.</summary>
     [Check(CheckStation.World, Gate = "objective placement", Order = 0)]
     public static IEnumerable<Finding> ObjectivesStandOnGround(BuiltWorld built) =>
-        built.Columns is { } columns ? MapExportComposer.CheckGoalPlacement(columns, built.ResolvedIntent, built.Shells) : Findings.None;
+        built.Columns is { } columns ? MapExportComposer.CheckGoalPlacement(columns, built.Standing, built.Shells) : Findings.None;
 
     /// <summary><b><c>OB37</c>, <c>OB38</c> — every monument and core floats over the world as built</b>, as
     /// <see cref="MapExportComposer.CheckGoalsFloat"/> answers it.</summary>
     [Check(CheckStation.World, Gate = "objectives do not float", Order = 1)]
     public static IEnumerable<Finding> ObjectivesFloat(BuiltWorld built) =>
-        MapExportComposer.CheckGoalsFloat(built.World, built.ResolvedIntent);
+        MapExportComposer.CheckGoalsFloat(built.World, built.Standing);
 
     /// <summary><b><c>ST6</c>: every monument has its bedrock plate under solid ground</b>, read back off the built world.</summary>
     [Check(CheckStation.World, Gate = "a monument has its platform", Order = 2)]
     public static IEnumerable<Finding> MonumentsHavePlatforms(BuiltWorld built)
     {
-        foreach (var goal in built.ResolvedIntent.Destroyables ?? [])
+        foreach (var goal in built.Intent.Destroyables ?? [])
         {
-            if (goal.Grounded || goal.Box is not { } box) continue;
+            if (goal.Grounded || built.Standing.BoxOf(goal) is not { } box) continue;
             var laid = built.Provenance.BlocksOf(goal.Stamp, StampParts.Plate).Keys.ToList();
             var (middleX, middleZ) = (laid.Count > 0 ? ColumnRect.Around(laid) : box.Footprint).Centre;
             var plate = StructureStamper.Platform(middleX, middleZ, box.MinY - goal.Float);
@@ -159,7 +156,7 @@ public static class WorldChecks
     public static IEnumerable<Finding> BedrockLiesUnderGround(BuiltWorld built)
     {
         var world = built.World;
-        var walls = (built.ResolvedIntent.Structures?.Walls ?? []).SelectMany(wall => wall.Cells()).ToHashSet();
+        var walls = (built.Intent.Structures?.Walls ?? []).SelectMany(wall => wall.Cells()).ToHashSet();
         var bare = new List<(int X, int Z)>();
         foreach (var (chunkX, chunkZ) in world.ChunkCoords)
             for (var x = chunkX * 16; x < chunkX * 16 + 16; x++)
@@ -218,7 +215,7 @@ public static class WorldChecks
         if (built.Columns is not { Count: > 0 } columns) yield break;
         var runs = columns.ToLookup(run => run.Cell);
         var made = built.ThingLayers ?? new HashSet<string>();
-        foreach (var wall in built.ResolvedIntent.Structures?.Walls ?? [])
+        foreach (var wall in built.Intent.Structures?.Walls ?? [])
         {
             var cells = wall.Cells().ToList();
             var roofed = cells.Select(cell => (Cell: cell, Roof: Roof(runs[cell], wall.Layer, made)))
@@ -388,7 +385,7 @@ public static class WorldChecks
     [Check(CheckStation.World, Gate = "what floats stands above the build ceiling", Order = 14)]
     public static IEnumerable<Finding> OverCeiling(BuiltWorld built)
     {
-        if (built.ResolvedIntent.Build?.MaxHeight is not { } ceiling) yield break;
+        if (built.Standing.MaxHeight is not { } ceiling) yield break;
         var under = new Dictionary<(int X, int Z), int>();
         foreach (var (cell, held) in built.Provenance.Every)
             if (held.Piece.Kind is PieceKinds.Cloud or GoalMarkerStamper.Kind && held.Courses.Lowest <= ceiling)

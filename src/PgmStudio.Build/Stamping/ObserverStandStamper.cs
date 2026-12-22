@@ -22,49 +22,6 @@ public static class ObserverStandStamper
         [Facing.East] = new((2, -1), (2, 0), MapName: (1, -1), Authors: (1, 0), Facing.West),
     };
 
-    /// <summary>The sides of the pad that carry a holder, and the yaw that replaces the stated one.</summary>
-    /// <param name="anchorX">The integer corner the pad is anchored on, X.</param>
-    /// <param name="anchorZ">The same corner's Z.</param>
-    /// <param name="yaw">The yaw the observer was stated with, in degrees.</param>
-    /// <param name="fold">The board's symmetry.</param>
-    /// <param name="teamSpawns">Every team spawn's team and point.</param>
-    public static (IReadOnlyList<Facing> Sides, double? Yaw) Sides(
-        int anchorX, int anchorZ, double yaw, Fold fold,
-        IReadOnlyList<(string Team, double X, double Z)> teamSpawns)
-    {
-        if (fold.Order == 1)
-            return ([Toward(-Math.Sin(yaw * Math.PI / 180), Math.Cos(yaw * Math.PI / 180))], null);
-
-        var onTheMiddle = Enumerable.Range(1, fold.Order - 1)
-            .Select(k => fold.Point(anchorX, anchorZ, k))
-            .All(image => Math.Abs(image.X - anchorX) <= 1 && Math.Abs(image.Z - anchorZ) <= 1);
-        if (!onTheMiddle)
-        {
-            var side = Toward(fold.CenterX - anchorX, fold.CenterZ - anchorZ);
-            return ([side], YawToward(side));
-        }
-
-        var teams = teamSpawns.GroupBy(spawn => spawn.Team).ToList();
-        if (teams.Count != 2) return (PgmStudio.Geom.Sides.All, null);
-        var (one, other) = (teams[0].First(), teams[1].First());
-        return Math.Abs(other.X - one.X) >= Math.Abs(other.Z - one.Z)
-            ? ([Facing.West, Facing.East], null)
-            : ([Facing.North, Facing.South], null);
-    }
-
-    /// <summary>The cardinal side a direction leans into most, east–west on a tie.</summary>
-    private static Facing Toward(double dx, double dz) =>
-        Math.Abs(dx) >= Math.Abs(dz) ? dx >= 0 ? Facing.East : Facing.West : dz >= 0 ? Facing.South : Facing.North;
-
-    /// <summary>The yaw of a player looking toward a side: Minecraft's, where 0 looks south and 90 west.</summary>
-    private static double YawToward(Facing side) => side switch
-    {
-        Facing.South => 0,
-        Facing.West => 90,
-        Facing.North => 180,
-        _ => 270,
-    };
-
     /// <summary>Every column the stand covers: its platform, one block wider than the pad and the holders.</summary>
     public static IEnumerable<(int X, int Z)> Footprint(int anchorX, int anchorZ, IReadOnlyList<Facing> sides)
     {

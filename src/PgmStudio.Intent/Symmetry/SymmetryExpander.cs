@@ -16,6 +16,7 @@ public static class SymmetryExpander
         // so "symmetry + one spawn" is a complete map. Orbit positions map onto this team list in order.
         var teams = TeamsOf(intent, fold.Order);
         if (teams.Count <= 1) return intent;
+        intent = PieceNames.Assign(intent);
 
         // `with`, never a fresh MapIntent: a rebuild that names its fields drops every slice added after it
         // was written, which is exactly what happened — destroyables, cores, island teams and the plan's
@@ -112,16 +113,11 @@ public static class SymmetryExpander
 
     // ── spawns ──────────────────────────────────────────────────────────────────────────
 
-    private static PieceId Seed(PieceId stamp, string kind, int index)
-        => !string.IsNullOrEmpty(stamp.Kind) ? stamp
-         : new PieceId(kind, index.ToString(System.Globalization.CultureInfo.InvariantCulture), 0);
-
     private static List<SpawnIntent> FillSpawns(List<SpawnIntent> authored, List<TeamDef> teams, Fold fold)
     {
-        var seeded = authored.Select((s, index) => s with { Stamp = Seed(s.Stamp, PieceKinds.Spawn, index) }).ToList();
-        var result = new List<SpawnIntent>(seeded);
-        var have = new HashSet<string>(seeded.Select(s => s.Team));
-        foreach (var src in seeded)
+        var result = new List<SpawnIntent>(authored);
+        var have = new HashSet<string>(authored.Select(s => s.Team));
+        foreach (var src in authored)
         {
             var i = IndexOfTeam(teams, src.Team);
             if (i < 0) continue;
@@ -150,10 +146,9 @@ public static class SymmetryExpander
     private static List<WoolIntent>? FillWools(List<WoolIntent>? authored, List<TeamDef> teams, Fold fold)
     {
         if (authored is null) return null;
-        var seeded = authored.Select((w, index) => w with { Stamp = Seed(w.Stamp, PieceKinds.WoolRoom, index) }).ToList();
-        var result = new List<WoolIntent>(seeded);
-        var have = new HashSet<string>(seeded.Select(w => w.Owner));
-        foreach (var src in seeded)
+        var result = new List<WoolIntent>(authored);
+        var have = new HashSet<string>(authored.Select(w => w.Owner));
+        foreach (var src in authored)
         {
             var i = IndexOfTeam(teams, src.Owner);
             if (i < 0) continue;
@@ -197,10 +192,9 @@ public static class SymmetryExpander
         List<DestroyableIntent>? authored, List<TeamDef> teams, Fold fold)
     {
         if (authored is null) return null;
-        var seeded = authored.Select((d, index) => d with { Stamp = Seed(d.Stamp, PieceKinds.Destroyable, index) }).ToList();
-        var result = new List<DestroyableIntent>(seeded);
-        var have = new HashSet<string>(seeded.Select(d => d.Owner));
-        foreach (var src in seeded)
+        var result = new List<DestroyableIntent>(authored);
+        var have = new HashSet<string>(authored.Select(d => d.Owner));
+        foreach (var src in authored)
         {
             var index = IndexOfTeam(teams, src.Owner);
             if (index < 0) continue;
@@ -229,10 +223,9 @@ public static class SymmetryExpander
         List<CoreIntent>? authored, List<TeamDef> teams, Fold fold)
     {
         if (authored is null) return null;
-        var seeded = authored.Select((c, index) => c with { Stamp = Seed(c.Stamp, PieceKinds.Core, index) }).ToList();
-        var result = new List<CoreIntent>(seeded);
-        var have = new HashSet<string>(seeded.Select(core => core.Owner));
-        foreach (var src in seeded)
+        var result = new List<CoreIntent>(authored);
+        var have = new HashSet<string>(authored.Select(core => core.Owner));
+        foreach (var src in authored)
         {
             var index = IndexOfTeam(teams, src.Owner);
             if (index < 0) continue;
@@ -317,7 +310,7 @@ public static class SymmetryExpander
     public static List<ControlPointIntent>? FillControlPoints(List<ControlPointIntent>? authored, Fold fold)
     {
         if (authored is null || fold.Order == 1) return authored;
-        var result = authored.Select((p, index) => p with { Stamp = Seed(p.Stamp, PieceKinds.ControlPoint, index) }).ToList();
+        var result = PieceNames.Assign(authored);
         var placed = result.Select(p => Pad(p.Anchor, p.Size)).ToList();
 
         foreach (var src in result.ToList())
@@ -335,8 +328,6 @@ public static class SymmetryExpander
                     Stamp = src.Stamp.At(k),
                     Name = src.Name.Length > 0 ? $"{src.Name} {k + 1}" : "",
                     Anchor = anchor,
-                    PadBox = TransformBox(src.PadBox, fold, k),
-                    CaptureBox = TransformBox(src.CaptureBox, fold, k),
                 });
             }
         return result;
@@ -346,17 +337,9 @@ public static class SymmetryExpander
     public static List<FlagIntent>? FillFlags(List<FlagIntent>? authored, List<TeamDef> teams, Fold fold)
     {
         if (authored is null || fold.Order == 1) return authored;
-        var stamped = authored.Select((flag, f) => flag with
-        {
-            Posts = [.. flag.Posts.Select((post, i) => post with
-            {
-                Stamp = !string.IsNullOrEmpty(post.Stamp.Kind) ? post.Stamp : new PieceId(PieceKinds.FlagPost, $"{f}-{i}", 0),
-            })],
-        }).ToList();
-
-        var result = stamped.Select(flag => flag.Owned ? flag : flag with { Posts = FillPosts(flag.Posts) }).ToList();
-        var have = new HashSet<string>(stamped.Where(flag => flag.Owned).Select(flag => IntentNaming.TeamId(flag.Team)));
-        foreach (var src in stamped.Where(flag => flag.Owned))
+        var result = authored.Select(flag => flag.Owned ? flag : flag with { Posts = FillPosts(flag.Posts) }).ToList();
+        var have = new HashSet<string>(authored.Where(flag => flag.Owned).Select(flag => IntentNaming.TeamId(flag.Team)));
+        foreach (var src in authored.Where(flag => flag.Owned))
         {
             var index = IndexOfTeam(teams, src.Team);
             if (index < 0) continue;
@@ -381,7 +364,6 @@ public static class SymmetryExpander
             Stamp = post.Stamp.At(k),
             At = TransformBlock(post.At, fold, k),
             Yaw = post.Yaw is { } yaw ? TransformYaw(yaw, fold, k) : null,
-            BannerBox = TransformBox(post.BannerBox, fold, k),
         };
 
         // A post's image on the block beside a placed post, or on it, is that post: about a centre on a grid

@@ -38,18 +38,18 @@ public static class NeckCriteria
     public sealed record Neck(int At, int Width, int Wider, int First, int Last);
 
     /// <summary>Every wool at fault, with the narrow stretch of its attackers' way.</summary>
-    public static IReadOnlyList<Judgement> Judge(VoxelWorld world, WorldProvenance record, MapIntent intent,
+    public static IReadOnlyList<Judgement> Judge(VoxelWorld world, WorldProvenance record, Standing standing,
         IReadOnlySet<(int X, int Z)> zone, WalkGround ground)
     {
-        var expanded = SymmetryExpander.Expand(intent);
-        var land = Extent.Land(world, record, zone, Math.Max(0, intent.KillHeight ?? 0));
+        var expanded = SymmetryExpander.Expand(standing.Intent);
+        var land = Extent.Land(world, record, zone, Math.Max(0, standing.Intent.KillHeight ?? 0));
         var faults = new List<Judgement>();
         foreach (var wool in expanded.Wools ?? [])
         {
-            if (OnFoot.Seat(wool.Spawn, ground) is not { } goal) continue;
+            if (OnFoot.Seat(standing.PointOf(wool), ground) is not { } goal) continue;
             var room = record.BlocksOf(wool.Stamp).Keys.ToHashSet();
             var way = expanded.Spawns.Where(spawn => !string.Equals(spawn.Team, wool.Owner, StringComparison.OrdinalIgnoreCase))
-                .Select(spawn => OnFoot.Seat(spawn.Point, ground) is { } seat ? Walk.Between(seat, goal, ground) : null)
+                .Select(spawn => OnFoot.Seat(standing.PointOf(spawn), ground) is { } seat ? Walk.Between(seat, goal, ground) : null)
                 .OfType<WalkPath>().MinBy(path => path.Cost.Distance);
             if (way is null) continue;
             var stations = way.Places.Reverse().SkipWhile(place => room.Contains((place.X, place.Z)))

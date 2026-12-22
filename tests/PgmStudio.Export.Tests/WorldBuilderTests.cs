@@ -21,7 +21,7 @@ namespace PgmStudio.Export.Tests;
 
 /// <summary>
 /// The sketch → world assembly (no DB): a rectangular layout + a 2-team intent yields terrain, wool cages,
-/// spawn cubes with auto-derived monuments, and an observer stand — plus a resolved intent whose spawns
+/// spawn cubes with auto-derived monuments, and an observer stand — plus a standing whose spawns
 /// are integer-snapped and whose monument locations point at the world air cells.
 /// </summary>
 public sealed class WorldBuilderTests
@@ -76,11 +76,11 @@ public sealed class WorldBuilderTests
         await Assert.That(built.World.GetBlock(2, 21, 0)).IsEqualTo((Blocks.Bedrock, 0));     // toward blue, east
         await Assert.That(built.World.GetBlock(-1, 21, -3).Id).IsEqualTo(Blocks.Air);        // none to the north
         await Assert.That(built.World.GetBlock(-1, 21, 2).Id).IsEqualTo(Blocks.Air);         // none to the south
-        await Assert.That(built.ResolvedIntent.Observer!.Yaw).IsEqualTo(0);
+        await Assert.That(built.Standing.Observer!.Yaw).IsEqualTo(0);
     }
 
     /// <summary>An observer off the middle gets one holder, on the side toward the board's centre, and is turned
-    /// to look over its signs into the middle: the resolved intent, which the map.xml is written from, carries
+    /// to look over its signs into the middle: the standing the map.xml is written from carries
     /// the turn.</summary>
     [Test]
     public async Task An_observer_off_the_middle_looks_over_one_holder_into_it()
@@ -95,7 +95,7 @@ public sealed class WorldBuilderTests
         await Assert.That(built.World.GetBlock(-1, 21, 12)).IsEqualTo((Blocks.Bedrock, 0));   // the holder, north
         await Assert.That(built.World.GetBlock(-1, 21, 13).Id).IsEqualTo(Blocks.WallSign);
         await Assert.That(built.World.GetBlock(-1, 21, 17).Id).IsEqualTo(Blocks.Air);        // none to the south
-        await Assert.That(built.ResolvedIntent.Observer!.Yaw).IsEqualTo(180);
+        await Assert.That(built.Standing.Observer!.Yaw).IsEqualTo(180);
     }
 
     // ── building on a given ground ─────────────────────────────────────────────────────────────
@@ -124,7 +124,7 @@ public sealed class WorldBuilderTests
         var built = WorldBuilder.BuildOn(ground, SampleIntent(), BuildOptions.OfSketch(Layout));
 
         await Assert.That(built.World.GetBlock(-10, 1, 10)).IsEqualTo((Blocks.Wool, 14));
-        await Assert.That(built.ResolvedIntent.Wools![0].Monuments.Count).IsEqualTo(1);
+        await Assert.That(built.Standing.MonumentsOf(built.Intent.Wools![0]).Count).IsEqualTo(1);
         await Assert.That(built.Provenance.TopAt(-20, 0)?.Piece.Built).IsTrue();
     }
 
@@ -376,7 +376,7 @@ public sealed class WorldBuilderTests
     public async Task A_sky_marker_is_a_piece_of_its_own_and_every_room_stops_under_it()
     {
         var built = WorldBuilder.Build(Layout, SampleIntent());
-        var floorY = built.ResolvedIntent.Build!.MaxHeight!.Value + BuildCeiling.MarkerOver;
+        var floorY = built.Standing.MaxHeight!.Value + BuildCeiling.MarkerOver;
         var game = built.Provenance.Every.Where(entry => entry.Held.Piece is { OfTheGround: false } piece && piece.Kind != PieceKinds.Observer).ToLookup(entry => entry.Held.Piece.Kind == PieceKinds.Marker);
 
         await Assert.That(game[true].Min(entry => entry.Held.Courses.Lowest)).IsGreaterThanOrEqualTo(floorY);
@@ -388,11 +388,11 @@ public sealed class WorldBuilderTests
     public async Task Every_wool_room_carries_a_sky_marker_in_its_own_wool_colour()
     {
         // No Build intent is authored here and none is needed: the cap is measured off the world the build
-        // produced, and the markers hang five over it. Read off the resolved intent rather than re-derived —
+        // produced, and the markers hang five over it. Read off the standing rather than re-derived —
         // what this test is about is the colour of each room's marker, and a second derivation of the
         // altitude is a second answer free to disagree with the one the stamp used.
         var built = WorldBuilder.Build(Layout, SampleIntent());
-        var floorY = built.ResolvedIntent.Build!.MaxHeight!.Value + BuildCeiling.MarkerOver;
+        var floorY = built.Standing.MaxHeight!.Value + BuildCeiling.MarkerOver;
 
         // The default 10×10 shell centres on the (snapped) wool spawn point for each room.
         await Assert.That(built.World.GetBlock(-10, floorY + 1, 10)).IsEqualTo((Blocks.Wool, 14));   // red room
@@ -428,7 +428,7 @@ public sealed class WorldBuilderTests
         };
 
         var built = WorldBuilder.Build(plateau, intent);
-        var pad = built.ResolvedIntent.Wools![0].Spawn;
+        var pad = built.Standing.PointOf(built.Intent.Wools![0]);
         await Assert.That(pad.Y).IsEqualTo(4);
 
         // The pad is wool at the floor course, and what carries it is the plateau rather than a plinth.
@@ -490,14 +490,14 @@ public sealed class WorldBuilderTests
     public async Task Resolves_snapped_spawns_and_derived_monument_locations()
     {
         var built = WorldBuilder.Build(Layout, SampleIntent());
-        var resolved = built.ResolvedIntent;
+        var standing = built.Standing;
 
         // Spawns snapped to whole integers, Y = floor + 1 (standing on the cube floor).
-        await Assert.That(resolved.Spawns[0].Point).IsEqualTo(new Pt(-20, 2, 0));
+        await Assert.That(standing.PointOf(standing.Intent.Spawns[0])).IsEqualTo(new Pt(-20, 2, 0));
 
         // The red wool (captured by blue) has its monument located inside blue's spawn cube (near x=20),
         // and the world has a bedrock pedestal below + glass cap above that air cell.
-        var mon = resolved.Wools![0].Monuments[0];
+        var mon = standing.MonumentsOf(standing.Intent.Wools![0])[0];
         await Assert.That(mon.Team).IsEqualTo("blue");
         await Assert.That(Math.Abs(mon.Location.X - 20) <= 4).IsTrue();
 
@@ -526,7 +526,8 @@ public sealed class WorldBuilderTests
             Meta = new MetaIntent { Name = "Test", Authors = [new AuthorIntent { Name = "alice" }] },
         };
 
-        var mons = WorldBuilder.Build(Layout, intent).ResolvedIntent.Wools![0].Monuments;
+        var standing = WorldBuilder.Build(Layout, intent).Standing;
+        var mons = standing.MonumentsOf(standing.Intent.Wools![0]);
 
         await Assert.That(mons.Any(m => m.Team == "blue")).IsTrue();           // blue has a spawn → kept
         await Assert.That(mons.Any(m => m.Team == "green")).IsFalse();         // green has no spawn → skipped
@@ -741,8 +742,8 @@ public sealed class WorldBuilderTests
 
         var built = WorldBuilder.Build(Layout, intent);
 
-        await Assert.That(built.ResolvedIntent.WaterLanes).IsNotNull();
-        await Assert.That(built.ResolvedIntent.WaterLanes!.Rects.Count).IsEqualTo(1);
+        await Assert.That(built.Intent.WaterLanes).IsNotNull();
+        await Assert.That(built.Intent.WaterLanes!.Rects.Count).IsEqualTo(1);
     }
 
     // ── a claim covers what the stamp wrote and no more ───────────────────────────────────────
@@ -913,7 +914,7 @@ public sealed class WorldBuilderTests
         {
             Wools = [.. intent.Wools!.Select(wool => wool with { StampsOff = [StampSwitches.Loot, StampSwitches.Marker] })],
         });
-        var ceiling = stamped.ResolvedIntent.Build!.MaxHeight!.Value + 1;
+        var ceiling = stamped.Standing.MaxHeight!.Value + 1;
 
         await Assert.That(Count(stamped.World, Blocks.Chest)).IsGreaterThan(0);
         await Assert.That(Count(bare.World, Blocks.Chest)).IsEqualTo(0);

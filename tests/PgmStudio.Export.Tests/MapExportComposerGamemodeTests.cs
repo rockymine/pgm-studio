@@ -6,7 +6,7 @@ using Dict = Dictionary<string, object?>;
 /// <summary>
 /// OB20 — the export composer refuses a declared <c>&lt;gamemode&gt;</c> id PGM's own closed enum
 /// would reject, the same shape as OB17/OB19 (<c>docs/tools/configure.md</c>). Unlike those two it needs no
-/// world and no resolved intent — it reads only the document's own <c>"gamemode"</c> list — so it is checked
+/// world and no intent — it reads only the document's own <c>"gamemode"</c> list — so it is checked
 /// first, against every map regardless of origin.
 /// </summary>
 public sealed class MapExportComposerGamemodeTests

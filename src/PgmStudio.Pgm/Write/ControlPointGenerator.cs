@@ -37,8 +37,9 @@ public static class ControlPointGenerator
     private const string HeldPrefix = "__held-";
     private const string TouchSuffix = "-touchers";
 
-    public static void Apply(Dict doc, MapIntent intent)
+    public static void Apply(Dict doc, MapIntent intent, Standing? standing = null)
     {
+        standing ??= Standing.Stated(intent);
         var list = ObjectiveRegion.List(doc, Key);
         var filters = DocAccess.Filters(doc);
         foreach (var id in list.OfType<Dict>().Select(point => point.GetValueOrDefault("player_filter") as string).OfType<string>())
@@ -52,7 +53,7 @@ public static class ControlPointGenerator
 
         foreach (var point in intent.ControlPoints)
         {
-            if (point.CaptureBox is not { } capture) continue;
+            if (standing.CaptureOf(point) is not { } capture) continue;
 
             var baseId = point.Name.Length > 0 ? IntentNaming.Slug(point.Name) : "hill";
             var id = ObjectiveRegion.UniqueId(list, baseId, "hill");
@@ -85,11 +86,11 @@ public static class ControlPointGenerator
             if (point.Name.Length > 0) entry["name"] = point.Name;
             // The pad is where the pie is drawn, so the display region is exactly the course the stamper
             // laid — one block thick, and every block of it colour-affected.
-            if (point.PadBox is { } pad) entry["progress_region"] = ObjectiveRegion.Emit(doc, id, pad, "pad");
+            if (standing.PadOf(point) is { } pad) entry["progress_region"] = ObjectiveRegion.Emit(doc, id, pad, "pad");
             // The sky marker, which is white until somebody owns the point and the holder's dye afterwards.
             // Flat display, so the box is emitted as it stands and PGM picks the wool cross out of the air
             // around it through the default visual-materials filter.
-            if (point.MarkerBox is { } marker)
+            if (standing.MarkerOf(point) is { } marker)
                 entry["owner_region"] = ObjectiveRegion.Emit(doc, id, marker, "marker");
             list.Add(entry);
         }

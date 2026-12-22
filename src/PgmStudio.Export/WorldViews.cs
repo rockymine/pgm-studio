@@ -77,7 +77,7 @@ public static class WorldViews
     /// of it, where they arrive, what they play for, and what stands on the way.</summary>
     public static IReadOnlyList<WorldView> Suggested(BuiltWorld built)
     {
-        var intent = built.ResolvedIntent;
+        var (intent, standing) = (built.Intent, built.Standing);
         var views = new List<WorldView>();
         var middle = Middle(built.Surface);
         if (Overview(built.Surface) is { } overview) views.Add(overview);
@@ -86,33 +86,33 @@ public static class WorldViews
         {
             var team = TeamName(intent, spawn.Team);
             var name = $"{team} spawn";
-            if (Room(spawn.House?.Bounds, spawn.Protection) is { } room)
+            if (Room(spawn.House?.Bounds, standing.ProtectionOf(spawn)) is { } room)
             {
                 var (dx, dz) = Step(spawn.Yaw);
                 var (centreX, centreZ) = Centre(room);
                 views.Add(Framed($"spawn-{index}", name, built, room, (centreX + dx * 100, centreZ + dz * 100)));
             }
-            else views.Add(At($"spawn-{index}", name, spawn.Point));
-            views.Add(FromSpawn($"spawn-{index}-out", $"From the {team.ToLowerInvariant()} spawn", spawn));
+            else views.Add(At($"spawn-{index}", name, standing.PointOf(spawn)));
+            views.Add(FromSpawn($"spawn-{index}-out", $"From the {team.ToLowerInvariant()} spawn", standing.PointOf(spawn), spawn.Yaw));
         }
 
         foreach (var (wool, index) in (intent.Wools ?? []).Select((wool, index) => (wool, index)))
         {
             var colour = wool.Color.Length > 0 ? wool.Color.Replace('_', ' ') : TeamName(intent, wool.Owner).ToLowerInvariant();
             var name = $"The {colour} wool";
-            views.Add(Room(wool.House?.Bounds, wool.Protection) is { } room
+            views.Add(Room(wool.House?.Bounds, standing.ProtectionOf(wool)) is { } room
                 ? Framed($"wool-{index}", name, built, room, middle)
-                : At($"wool-{index}", name, wool.Spawn));
+                : At($"wool-{index}", name, standing.PointOf(wool)));
         }
         foreach (var (goal, index) in (intent.Destroyables ?? []).Select((goal, index) => (goal, index)))
             views.Add(Goal($"destroyable-{index}", goal.Name.Length > 0 ? goal.Name : $"{TeamName(intent, goal.Owner)} monument",
-                           built, goal.Box, goal.Anchor, middle));
+                           built, standing.BoxOf(goal), goal.Anchor, middle));
         foreach (var (core, index) in (intent.Cores ?? []).Select((core, index) => (core, index)))
             views.Add(Goal($"core-{index}", core.Name.Length > 0 ? core.Name : $"{TeamName(intent, core.Owner)} core",
-                           built, core.Box, core.Anchor, middle));
+                           built, standing.BoxOf(core), core.Anchor, middle));
         foreach (var (point, index) in (intent.ControlPoints ?? []).Select((point, index) => (point, index)))
             views.Add(Goal($"point-{index}", point.Name.Length > 0 ? point.Name : "Control point",
-                           built, point.PadBox, point.Anchor, middle));
+                           built, standing.PadOf(point), point.Anchor, middle));
 
         var placements = built.Dressing.Placements.Where(placed => placed.Piece.Image == 0 && placed.Cells.Count > 0).ToList();
         foreach (var (house, index) in placements.Where(placed => placed.Piece.Kind == PieceKinds.House).Take(HousesShown).Select((claim, index) => (claim, index)))
@@ -304,15 +304,12 @@ public static class WorldViews
         return (-Math.Sin(radians), Math.Cos(radians));
     }
 
-    /// <summary>What a player sees on arriving, as the map's spawn states it: the eye at the spawn point, a
-    /// player's height over it, facing the spawn's yaw and level, since a spawn states no pitch and PGM's is then
-    /// 0. The look point is down the yaw, kept to draw and list the camera by.</summary>
-    private static WorldView FromSpawn(string id, string name, SpawnIntent spawn)
+    private static WorldView FromSpawn(string id, string name, Pt point, double yaw)
     {
-        var (dx, dz) = Step(spawn.Yaw);
+        var (dx, dz) = Step(yaw);
         return new WorldView(id, name,
-            (int)Math.Floor(spawn.Point.X + dx * DownTheRoad), (int)Math.Floor(spawn.Point.Z + dz * DownTheRoad),
-            Column.AxisHolding(spawn.Point.X), Column.AxisHolding(spawn.Point.Z),
-            Math.Round(spawn.Point.Y + EyeHeight, 2), Pitch: 0, Yaw: Heading.Wrap(spawn.Yaw));
+            (int)Math.Floor(point.X + dx * DownTheRoad), (int)Math.Floor(point.Z + dz * DownTheRoad),
+            Column.AxisHolding(point.X), Column.AxisHolding(point.Z),
+            Math.Round(point.Y + EyeHeight, 2), Pitch: 0, Yaw: Heading.Wrap(yaw));
     }
 }

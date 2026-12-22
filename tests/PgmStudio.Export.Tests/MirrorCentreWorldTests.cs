@@ -46,10 +46,10 @@ public sealed class MirrorCentreWorldTests
     public async Task Two_destroyables_straddle_the_boundary_the_board_turns_about()
     {
         var built = Build(Destroyables);
-        var goals = built.ResolvedIntent.Destroyables!;
+        var goals = built.Intent.Destroyables!;
         await Assert.That(goals.Count).IsEqualTo(2);
 
-        var (first, second) = (goals[0].Box!.Value, goals[1].Box!.Value);
+        var (first, second) = (built.Standing.BoxOf(goals[0])!.Value, built.Standing.BoxOf(goals[1])!.Value);
         await Assert.That(Mirrored(first.MinX, first.LastX, second.MinX, second.LastX)).IsTrue();
         await Assert.That(Mirrored(first.MinZ, first.LastZ, second.MinZ, second.LastZ)).IsTrue();
     }
@@ -58,10 +58,10 @@ public sealed class MirrorCentreWorldTests
     public async Task Two_cores_straddle_the_boundary_the_board_turns_about()
     {
         var built = Build(Cores);
-        var goals = built.ResolvedIntent.Cores!;
+        var goals = built.Intent.Cores!;
         await Assert.That(goals.Count).IsEqualTo(2);
 
-        var (first, second) = (goals[0].Box!.Value, goals[1].Box!.Value);
+        var (first, second) = (built.Standing.BoxOf(goals[0])!.Value, built.Standing.BoxOf(goals[1])!.Value);
         await Assert.That(Mirrored(first.MinX, first.LastX, second.MinX, second.LastX)).IsTrue();
         await Assert.That(Mirrored(first.MinZ, first.LastZ, second.MinZ, second.LastZ)).IsTrue();
     }
@@ -72,8 +72,8 @@ public sealed class MirrorCentreWorldTests
         // The boxes agreeing is not the same claim as the world agreeing, so this reads the built voxels:
         // every column one goal occupies must be occupied, to the same heights, at its mirror.
         var built = Build(Destroyables);
-        var goals = built.ResolvedIntent.Destroyables!;
-        var box = goals[0].Box!.Value;
+        var goals = built.Intent.Destroyables!;
+        var box = built.Standing.BoxOf(goals[0])!.Value;
 
         var columns = WorldColumns.Of(built.World)
             .ToDictionary(column => (column.X, column.Z), column => column.Runs);

@@ -27,12 +27,13 @@ public static class TeamsGenerator
     // One fixed spawn kit for now — the author never sees or picks it (the "Standard" preset below).
     private const string SpawnKitId = "spawn-kit";
 
-    public static void Apply(Dict doc, MapIntent intent)
+    public static void Apply(Dict doc, MapIntent intent, Standing? standing = null)
     {
+        standing ??= Standing.Stated(intent);
         if (intent.Teams is { Count: > 0 }) GenerateTeams(doc, intent);
-        GenerateKits(doc, intent);
-        GenerateSpawns(doc, intent);
-        GenerateObserver(doc, intent);
+        GenerateKits(doc, intent, standing);
+        GenerateSpawns(doc, intent, standing);
+        GenerateObserver(doc, intent, standing);
     }
 
     // ── teams ────────────────────────────────────────────────────────────────────────
@@ -57,12 +58,12 @@ public static class TeamsGenerator
     // "Standard" preset whenever the map has spawns. Standard = the corpus norm (survey across 345
     // kitted maps): iron tier + infinity bow, golden apple, team-coloured leather armour with chainmail
     // leggings, all unbreakable — and the blocks and tools of the board's build mode (BuildHalf).
-    private static void GenerateKits(Dict doc, MapIntent intent)
+    private static void GenerateKits(Dict doc, MapIntent intent, Standing standing)
     {
         var kits = DocAccess.EnsureList(doc, "kits");
         kits.Clear();
         if (intent.Spawns.Count > 0)
-            kits.Add(StandardSpawnKit(SpawnKitId, BuildHalf(intent)));
+            kits.Add(StandardSpawnKit(SpawnKitId, BuildHalf(intent, standing.Build)));
     }
 
     private static Dict StandardSpawnKit(string id, IEnumerable<Dict> buildHalf) => new()
@@ -91,19 +92,14 @@ public static class TeamsGenerator
         ["effects"] = new List<object?> { Effect("damage resistance", SpawnResistance, 100) },
     };
 
-    /// <summary>The blocks a player is handed and the tools that work them, by the board's build mode
-    /// (<c>docs/pgm/new-map-authoring.md</c> §5c). A <c>void</c> board hands out wood and the team's clay, the
-    /// pickaxe its goals need, and the axe, spade, shears and water bucket; an <c>only</c> board a stack of each
-    /// material it lets players place and nothing to dig with; a <c>never</c> board nothing. The kill reward is
-    /// derived from the stacks (<see cref="MapStandards"/>), so the blocks in play are the ones handed out.</summary>
-    private static IEnumerable<Dict> BuildHalf(MapIntent intent)
+    private static IEnumerable<Dict> BuildHalf(MapIntent intent, BuildIntent? build)
     {
-        switch (intent.Build?.ModeFor(intent) ?? BuildModes.Void)
+        switch (build?.ModeFor(intent) ?? BuildModes.Void)
         {
             case BuildModes.Never:
                 yield break;
             case BuildModes.Only:
-                foreach (var (material, i) in intent.Build!.Materials.Select((material, i) => (material, i)))
+                foreach (var (material, i) in build!.Materials.Select((material, i) => (material, i)))
                 {
                     var (name, damage) = Named(material);
                     yield return Item(i < CoverSlots.Length ? CoverSlots[i] : 31 + i - CoverSlots.Length, name,
@@ -167,7 +163,7 @@ public static class TeamsGenerator
     }
 
     // ── spawns + protection ────────────────────────────────────────────────────────────
-    private static void GenerateSpawns(Dict doc, MapIntent intent)
+    private static void GenerateSpawns(Dict doc, MapIntent intent, Standing standing)
     {
         foreach (var team in intent.Spawns.Select(sp => IntentNaming.Slug(sp.Team)).Distinct())
             RemoveSpawns(doc, team);   // clear-then-build (idempotent)
@@ -185,21 +181,23 @@ public static class TeamsGenerator
         foreach (var (sp, stem) in intent.Spawns.Zip(stems))
         {
             var pointId = SpawnNames.Point(stem);
+            var point = standing.PointOf(sp);
+            var protection = standing.ProtectionOf(sp);
             RegionEditor.CreateRegion(doc, new Dict
             {
                 ["type"] = "point", ["id"] = pointId, ["category"] = "spawn",
-                ["coords"] = new Dict { ["x"] = sp.Point.X, ["y"] = sp.Point.Y, ["z"] = sp.Point.Z },
+                ["coords"] = new Dict { ["x"] = point.X, ["y"] = point.Y, ["z"] = point.Z },
             });
             SpawnEditor.AddSpawnLink(doc, new Dict
             {
                 ["region_id"] = pointId, ["team"] = IntentNaming.TeamId(sp.Team), ["kit"] = SpawnKitId, ["yaw"] = sp.Yaw,
             });
 
-            if (sp.Protection.Count > 0)
+            if (protection.Count > 0)
             {
                 // One protection rect is the region itself; several union into it (the buildable-area pattern).
                 var protId = stem;
-                ZoneWriter.Region(doc, protId, "spawn", sp.Protection);
+                ZoneWriter.Region(doc, protId, "spawn", protection);
                 // Keep enemies out, per team: a team id is itself the filter matching its members. The block
                 // protection is shared, on the spawns region.
                 ZoneWriter.Rules(doc, protId, new ZoneRules { Enter = IntentNaming.TeamId(sp.Team), EnterMessage = ProtectionMessage });
@@ -222,12 +220,12 @@ public static class TeamsGenerator
 
     // PGM requires exactly one <default> spawn, so always emit one — synthesise a sensible default
     // (the spawn-points' centroid) when the author hasn't placed an observer spawn.
-    private static void GenerateObserver(Dict doc, MapIntent intent)
+    private static void GenerateObserver(Dict doc, MapIntent intent, Standing standing)
     {
         DocAccess.Regions(doc).Remove(ObserverRegionId);
         doc.Remove("observer_spawn");
 
-        var o = intent.Observer ?? SynthesizeObserver(intent.Spawns);
+        var o = standing.Observer ?? SynthesizeObserver([.. intent.Spawns.Select(standing.PointOf)]);
         if (o is null) return;   // no spawns and no explicit observer → not a playable map anyway
 
         RegionEditor.CreateRegion(doc, new Dict
@@ -238,11 +236,11 @@ public static class TeamsGenerator
         SpawnEditor.SetObserverSpawn(doc, new Dict { ["region_id"] = ObserverRegionId, ["yaw"] = o.Yaw });
     }
 
-    private static ObserverIntent? SynthesizeObserver(List<SpawnIntent> spawns)
+    private static ObserverIntent? SynthesizeObserver(IReadOnlyList<Pt> spawns)
     {
         if (spawns.Count == 0) return null;
         double sx = 0, sy = 0, sz = 0;
-        foreach (var s in spawns) { sx += s.Point.X; sy += s.Point.Y; sz += s.Point.Z; }
+        foreach (var s in spawns) { sx += s.X; sy += s.Y; sz += s.Z; }
         var n = spawns.Count;
         return new ObserverIntent { Point = new Pt(Math.Round(sx / n, 1), Math.Round(sy / n, 1), Math.Round(sz / n, 1)) };
     }

@@ -56,11 +56,11 @@ public static class GoalSightCriteria
     public static readonly IReadOnlyList<Criterion> All = [GoalNearOpenSky, GoalSeenAround, GoalFoundEarly, GoalStandsLow, GoalUnderNoThing];
 
     /// <summary>Every monument and core at fault, with its blocks and what was read.</summary>
-    public static IReadOnlyList<Judgement> Judge(VoxelWorld world, WorldProvenance record, MapIntent intent, WalkGround ground)
+    public static IReadOnlyList<Judgement> Judge(VoxelWorld world, WorldProvenance record, Standing standing, WalkGround ground)
     {
-        var expanded = SymmetryExpander.Expand(intent);
+        var expanded = SymmetryExpander.Expand(standing.Intent);
         var spawns = expanded.Spawns
-            .Select(spawn => (spawn, Block: OnFoot.Block(spawn.Point)))
+            .Select(spawn => (spawn, Block: OnFoot.Block(standing.PointOf(spawn))))
             .Select(held => new NavPoint("spawn", held.spawn.Stamp.ToString(), held.spawn.Team, held.Block.X, held.Block.Z, held.Block.Y))
             .ToList();
         var sky = GoalSight.UnderSky(ground, HeightDifference.Spans(record, blocks: 1));

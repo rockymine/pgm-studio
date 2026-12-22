@@ -31,7 +31,7 @@ public sealed class WalkChecksTests
     {
         var built = WorldBuilder.Build(layout, Intent());
         var doc = new Dict { ["name"] = "m", ["version"] = "1.0.0" };
-        IntentGenerator.Apply(doc, built.ResolvedIntent);
+        IntentGenerator.Apply(doc, built.Intent, built.Standing);
         return MapWalk.Built(built, doc);
     }
 
@@ -73,10 +73,10 @@ public sealed class WalkChecksTests
         };
         var built = WorldBuilder.Build(OnePlate, intent);
         var doc = new Dict { ["name"] = "m", ["version"] = "1.0.0" };
-        IntentGenerator.Apply(doc, built.ResolvedIntent);
+        IntentGenerator.Apply(doc, built.Intent, built.Standing);
         var walk = MapWalk.Built(built, doc);
 
-        await Assert.That(walk.Eyes!.Goals.Single().Box).IsEqualTo(built.ResolvedIntent.Destroyables!.Single().Box!.Value);
+        await Assert.That(walk.Eyes!.Goals.Single().Box).IsEqualTo(built.Standing.BoxOf(built.Intent.Destroyables!.Single())!.Value);
         var found = Checks.Each(CheckStation.Walk, walk).Single(entry => entry.Gate == "goals are found").Findings;
         await Assert.That(found.Select(finding => finding.Rule)).DoesNotContain(ObjectiveRules.GoalBuried);
         await Assert.That(found.Select(finding => finding.Rule)).DoesNotContain(ObjectiveRules.GoalHidden);

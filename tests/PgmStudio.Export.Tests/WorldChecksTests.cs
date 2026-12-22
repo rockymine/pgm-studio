@@ -31,7 +31,7 @@ public sealed class WorldChecksTests
         var lane = new PieceId(PieceKinds.Stroke, "lane", 0);
         provenance.Stroke(lane, [(-6, 2), (6, 2)]);
         foreach (var (x, z) in paved) provenance.Lay(x, z, 7, 7, lane, StampParts.Paving);
-        return new BuiltWorld(new VoxelWorld(), 0, 8, 0, new MapIntent(), provenance, RoomShells.BuiltIn);
+        return new BuiltWorld(new VoxelWorld(), 0, 8, 0, Standing.Stated(new MapIntent()), provenance, RoomShells.BuiltIn);
     }
 
     [Test]
@@ -67,10 +67,10 @@ public sealed class WorldChecksTests
     // A wall from (0, 0) to (0, 4): two blocks thick along x, so its columns are x -1 and 0, z 0 to 3.
     private static readonly WallStructure Wall = new([[0, 0], [0, 4]], 5, new PieceId("wall", "w", 0));
 
-    private static BuiltWorld Standing(VoxelWorld world, IReadOnlyList<ColumnSegment>? columns = null,
+    private static BuiltWorld StandingIn(VoxelWorld world, IReadOnlyList<ColumnSegment>? columns = null,
                                      WallStructure? wall = null, IReadOnlySet<string>? made = null) =>
         new(world, 0, 8, 0,
-            new MapIntent { Structures = wall is { } stated ? new StructureIntent { Walls = [stated] } : null },
+            Standing.Stated(new MapIntent { Structures = wall is { } stated ? new StructureIntent { Walls = [stated] } : null }),
             new WorldProvenance(), RoomShells.BuiltIn, Columns: columns, ThingLayers: made);
 
     [Test]
@@ -81,7 +81,7 @@ public sealed class WorldChecksTests
         world.SetBlock(1, 1, 0, Blocks.Bedrock);
         world.SetBlock(2, 1, 0, Blocks.Stone);
 
-        var findings = WorldChecks.BedrockLiesUnderGround(Standing(world)).ToList();
+        var findings = WorldChecks.BedrockLiesUnderGround(StandingIn(world)).ToList();
 
         await Assert.That(findings.Select(finding => finding.Message)).IsEquivalentTo(new[]
         {
@@ -99,8 +99,8 @@ public sealed class WorldChecksTests
         foreach (var cell in Wall.Cells())
             for (var y = 0; y <= 5; y++) world.SetBlock(cell.X, y, cell.Z, Blocks.Bedrock);
 
-        await Assert.That(WorldChecks.BedrockLiesUnderGround(Standing(world, wall: Wall))).IsEmpty();
-        await Assert.That(WorldChecks.BedrockLiesUnderGround(Standing(world))).IsNotEmpty();
+        await Assert.That(WorldChecks.BedrockLiesUnderGround(StandingIn(world, wall: Wall))).IsEmpty();
+        await Assert.That(WorldChecks.BedrockLiesUnderGround(StandingIn(world))).IsNotEmpty();
     }
 
     [Test]
@@ -115,7 +115,7 @@ public sealed class WorldChecksTests
             new(3, 0, 0, 6, "field"), new(8, 0, 20, 22, "deck"),
         ];
 
-        var findings = WorldChecks.GroundOverTheVoidIsMarked(Standing(world, columns, made: new HashSet<string> { "deck" })).ToList();
+        var findings = WorldChecks.GroundOverTheVoidIsMarked(StandingIn(world, columns, made: new HashSet<string> { "deck" })).ToList();
 
         await Assert.That(findings.Select(finding => finding.Message)).IsEquivalentTo(new[]
         {
@@ -137,7 +137,7 @@ public sealed class WorldChecksTests
         ];
 
         var findings = WorldChecks.ApproachWallsStandInTheOpen(
-            Standing(new VoxelWorld(), columns, Wall with { Layer = "lane" })).ToList();
+            StandingIn(new VoxelWorld(), columns, Wall with { Layer = "lane" })).ToList();
 
         await Assert.That(findings.Select(finding => finding.Message)).IsEquivalentTo(new[]
         {
@@ -152,7 +152,7 @@ public sealed class WorldChecksTests
     {
         ColumnSegment[] columns = [new(0, 1, 0, 6, "lane"), new(0, 1, 20, 24, "roof")];
 
-        await Assert.That(WorldChecks.ApproachWallsStandInTheOpen(Standing(new VoxelWorld(), columns, Wall))).IsEmpty();
+        await Assert.That(WorldChecks.ApproachWallsStandInTheOpen(StandingIn(new VoxelWorld(), columns, Wall))).IsEmpty();
     }
 
     [Test]
@@ -161,7 +161,7 @@ public sealed class WorldChecksTests
         ColumnSegment[] columns = [new(0, 1, 0, 6, "lane"), new(0, 1, 20, 24, "balloon")];
 
         var finding = WorldChecks.ApproachWallsStandInTheOpen(
-            Standing(new VoxelWorld(), columns, Wall, made: new HashSet<string> { "balloon" })).Single();
+            StandingIn(new VoxelWorld(), columns, Wall, made: new HashSet<string> { "balloon" })).Single();
 
         await Assert.That(finding.Message).Contains("has layer 'balloon' over it at 1 of its 8 columns");
     }
@@ -171,7 +171,7 @@ public sealed class WorldChecksTests
     {
         ColumnSegment[] columns = [new(0, 2, 0, 6, "lane"), new(0, 2, 6, 9, "hill")];
 
-        await Assert.That(WorldChecks.ApproachWallsStandInTheOpen(Standing(new VoxelWorld(), columns, Wall))).IsEmpty();
+        await Assert.That(WorldChecks.ApproachWallsStandInTheOpen(StandingIn(new VoxelWorld(), columns, Wall))).IsEmpty();
     }
 
     [Test]
@@ -181,7 +181,7 @@ public sealed class WorldChecksTests
         world.SetBlock(9, 0, 9, Blocks.Bedrock);
         ColumnSegment[] columns = [new(0, 1, 0, 6, "lane"), new(0, 1, 20, 24, "roof"), new(30, 30, 10, 12, "isle")];
 
-        var rules = Checks.Run(CheckStation.World, Standing(world, columns, Wall with { Layer = "lane" }))
+        var rules = Checks.Run(CheckStation.World, StandingIn(world, columns, Wall with { Layer = "lane" }))
             .Select(finding => finding.Rule).ToHashSet();
 
         await Assert.That(rules).Contains(EditZoneRules.BedrockUnderVoid);
@@ -206,7 +206,7 @@ public sealed class WorldChecksTests
             for (var z = -2; z <= 2; z++)
                 for (var y = plate.MinY + 1; y < 20; y++) world.SetBlock(x, y, z, PgmStudio.Minecraft.Palette.Blocks.Stone);
         foreach (var (x, z) in dug) world.SetBlock(x, plate.MinY, z, PgmStudio.Minecraft.Palette.Blocks.Air);
-        return new BuiltWorld(world, 0, 21, 0, new MapIntent { Destroyables = [goal] }, new WorldProvenance(),
+        return new BuiltWorld(world, 0, 21, 0, Standing.Stated(new MapIntent { Destroyables = [goal] }), new WorldProvenance(),
             RoomShells.BuiltIn);
     }
 
@@ -274,7 +274,7 @@ public sealed class WorldChecksTests
             new Placement(new Frame((20, 20)), new Height.Absolute(markerFloor)), GoalMarkerStamper.OwnerOf(new PieceId(PieceKinds.WoolRoom, "w", 0)));
         var dressing = new DressingPlacement(Owners: [puff], Record: provenance);
         var intent = new MapIntent { Build = new BuildIntent { MaxHeight = 40 } };
-        return new BuiltWorld(new VoxelWorld(), 0, 8, 0, intent, provenance, RoomShells.BuiltIn, Dressing: dressing);
+        return new BuiltWorld(new VoxelWorld(), 0, 8, 0, Standing.Stated(intent), provenance, RoomShells.BuiltIn, Dressing: dressing);
     }
 
     [Test]
@@ -313,7 +313,7 @@ public sealed class WorldChecksTests
         foreach (var (x, y, z) in taken) world.SetBlock(x, y, z, 0);
         var dressing = new DressingPlacement(Stamped:
             [new PropStamp(House, house), new PropStamp(new PieceId(PieceKinds.Boulder, "r", 0), rock)]);
-        return new BuiltWorld(world, 0, 8, 0, new MapIntent(), new WorldProvenance(), RoomShells.BuiltIn, Dressing: dressing);
+        return new BuiltWorld(world, 0, 8, 0, Standing.Stated(new MapIntent()), new WorldProvenance(), RoomShells.BuiltIn, Dressing: dressing);
     }
 
     [Test]
@@ -359,7 +359,7 @@ public sealed class WorldChecksTests
         var ground = new Dictionary<(int X, int Z), int>();
         for (var x = -30; x <= 30; x++)
             for (var z = -30; z <= 30; z++) ground[(x, z)] = 8;
-        return new BuiltWorld(new VoxelWorld(), 0, 8, 0, new MapIntent(), provenance, RoomShells.BuiltIn, Ground: ground);
+        return new BuiltWorld(new VoxelWorld(), 0, 8, 0, Standing.Stated(new MapIntent()), provenance, RoomShells.BuiltIn, Ground: ground);
     }
 
     [Test]

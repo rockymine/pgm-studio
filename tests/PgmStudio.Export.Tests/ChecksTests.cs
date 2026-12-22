@@ -108,12 +108,12 @@ public sealed class ChecksTests
         await Assert.That(asked.Where(fault => fault.Criterion.Verdict == Severity.Decline)).IsEmpty();
     }
 
-    /// <summary>The Xml station over the document a built board's resolved intent composes, as the export asks it.</summary>
+    /// <summary>The Xml station over the document a built board composes, as the export asks it.</summary>
     private static Findings ComposedOf(BuiltWorld built)
     {
         var doc = new Dictionary<string, object?>();
-        IntentGenerator.Apply(doc, built.ResolvedIntent);
-        return Checks.Run(CheckStation.Xml, new ComposedMap(doc, built.ResolvedIntent, Authored: true));
+        IntentGenerator.Apply(doc, built.Intent, built.Standing);
+        return Checks.Run(CheckStation.Xml, new ComposedMap(doc, built.Standing, Authored: true));
     }
 
     [Test]

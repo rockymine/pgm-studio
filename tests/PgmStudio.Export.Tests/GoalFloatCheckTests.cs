@@ -43,7 +43,7 @@ public sealed class GoalFloatCheckTests
     [Test]
     public async Task A_monument_with_its_float_of_air_under_every_column_passes()
     {
-        await Assert.That(MapExportComposer.CheckGoalsFloat(Floating(), Monument(5)).Count).IsEqualTo(0);
+        await Assert.That(MapExportComposer.CheckGoalsFloat(Floating(), Standing.Stated(Monument(5))).Count).IsEqualTo(0);
     }
 
     [Test]
@@ -52,7 +52,7 @@ public sealed class GoalFloatCheckTests
         var world = Floating();
         world.SetBlock(1, 8, 1, Blocks.Stone);
 
-        var findings = MapExportComposer.CheckGoalsFloat(world, Monument(3));
+        var findings = MapExportComposer.CheckGoalsFloat(world, Standing.Stated(Monument(3)));
 
         await Assert.That(findings.Single().Rule).IsEqualTo(ObjectiveRules.FloatShort);
         await Assert.That(findings.Single().Measured!.Value).IsEqualTo(1);
@@ -64,7 +64,7 @@ public sealed class GoalFloatCheckTests
         var world = Floating();
         world.SetBlock(2, 0, 2, Blocks.Air);
 
-        var findings = MapExportComposer.CheckGoalsFloat(world, Monument(3));
+        var findings = MapExportComposer.CheckGoalsFloat(world, Standing.Stated(Monument(3)));
 
         await Assert.That(findings.Single().Rule).IsEqualTo(ObjectiveRules.VoidUnderGoal);
     }
@@ -76,6 +76,6 @@ public sealed class GoalFloatCheckTests
         world.SetBlock(1, 8, 1, Blocks.Stone);
         world.SetBlock(2, 0, 2, Blocks.Air);
 
-        await Assert.That(MapExportComposer.CheckGoalsFloat(world, Monument(3, [StampSwitches.FloatCheck])).Count).IsEqualTo(0);
+        await Assert.That(MapExportComposer.CheckGoalsFloat(world, Standing.Stated(Monument(3, [StampSwitches.FloatCheck]))).Count).IsEqualTo(0);
     }
 }

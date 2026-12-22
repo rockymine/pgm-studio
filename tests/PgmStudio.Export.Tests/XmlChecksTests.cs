@@ -71,7 +71,7 @@ public sealed class XmlChecksTests
     public async Task Mirror_recovers_every_declared_classification()
     {
         var intent = FullIntent();
-        var check = XmlChecks.RegionsReadBack(new ComposedMap(Generated(intent), intent, Authored: true)).ToList();
+        var check = XmlChecks.RegionsReadBack(new ComposedMap(Generated(intent), Standing.Stated(intent), Authored: true)).ToList();
         // the four classifications the categorizer must read back, and does
         await Assert.That(check.Count).IsEqualTo(0);
     }
@@ -86,7 +86,7 @@ public sealed class XmlChecksTests
             Teams = [new TeamDef { Id = "red-team", Name = "Red", Color = "red" }, new TeamDef { Id = "blue-team", Name = "Blue", Color = "blue" }],
             Spawns = [new SpawnIntent { Team = "red-team", Point = new(10, 12, 10) }, new SpawnIntent { Team = "blue-team", Point = new(-10, 12, -10) }],
         };
-        var check = XmlChecks.RegionsReadBack(new ComposedMap(Generated(intent), intent, Authored: true)).ToList();
+        var check = XmlChecks.RegionsReadBack(new ComposedMap(Generated(intent), Standing.Stated(intent), Authored: true)).ToList();
         await Assert.That(check.Count).IsEqualTo(0);
     }
 
@@ -96,7 +96,7 @@ public sealed class XmlChecksTests
         // The intent declares spawn protection, but the document has no regions → the categorizer can't
         // recover spawn/protection, so the inverse property is violated.
         var intent = FullIntent();
-        var check = XmlChecks.RegionsReadBack(new ComposedMap(BaseDoc(), intent, Authored: true)).ToList();
+        var check = XmlChecks.RegionsReadBack(new ComposedMap(BaseDoc(), Standing.Stated(intent), Authored: true)).ToList();
         await Assert.That(check.Single().Rule).IsEqualTo(ExportRules.RegionsReadBack);
         await Assert.That(check.Single().Message).Contains("spawn protection");
     }
@@ -105,7 +105,7 @@ public sealed class XmlChecksTests
     public async Task A_map_whose_wools_each_have_a_monument_per_capturer_raises_no_OB34()
     {
         var intent = FullIntent();
-        await Assert.That(XmlChecks.WoolMonuments(new ComposedMap(Generated(intent), intent, Authored: true))).IsEmpty();
+        await Assert.That(XmlChecks.WoolMonuments(new ComposedMap(Generated(intent), Standing.Stated(intent), Authored: true))).IsEmpty();
     }
 
     [Test]
@@ -115,7 +115,7 @@ public sealed class XmlChecksTests
         {
             Teams = [.. FullIntent().Teams!, new TeamDef { Id = "green-team", Name = "Green", Color = "green" }],
         };
-        var found = XmlChecks.WoolMonuments(new ComposedMap(Generated(intent), intent, Authored: true)).ToList();
+        var found = XmlChecks.WoolMonuments(new ComposedMap(Generated(intent), Standing.Stated(intent), Authored: true)).ToList();
 
         await Assert.That(found).IsNotEmpty();
         await Assert.That(found.All(finding => finding is { Rule: ObjectiveRules.WoolCapturers, Severity: Severity.Complaint })).IsTrue();
@@ -138,7 +138,7 @@ public sealed class XmlChecksTests
         var doc = Generated(FullIntent());
         var includes = MapXmlComposer.Includes(doc, isIntent: true);
         var asked = PgmStudio.Export.Checks.Each(CheckStation.Xml,
-            new ComposedMap(doc, FullIntent(), Authored: true, Includes: includes));
+            new ComposedMap(doc, Standing.Stated(FullIntent()), Authored: true, Includes: includes));
 
         await Assert.That(includes).IsNotEmpty();
         var findings = asked.Single(entry => entry.Gate == "unresolved include").Findings;
@@ -162,7 +162,7 @@ public sealed class XmlChecksTests
     public async Task A_map_whose_teams_each_have_a_spawn_raises_no_EX9()
     {
         var intent = FullIntent();
-        await Assert.That(XmlChecks.SpawnPerTeam(new ComposedMap(Generated(intent), intent, Authored: true))).IsEmpty();
+        await Assert.That(XmlChecks.SpawnPerTeam(new ComposedMap(Generated(intent), Standing.Stated(intent), Authored: true))).IsEmpty();
     }
 
     [Test]
@@ -170,7 +170,7 @@ public sealed class XmlChecksTests
     {
         var intent = FullIntent() with { Spawns = [FullIntent().Spawns[0]] };
         var asked = PgmStudio.Export.Checks.Each(CheckStation.Xml,
-            new ComposedMap(Generated(intent), intent, Authored: true));
+            new ComposedMap(Generated(intent), Standing.Stated(intent), Authored: true));
 
         var spawns = asked.Single(entry => entry.Gate == "a spawn per team").Findings;
         await Assert.That(spawns.Single().Rule).IsEqualTo(ExportRules.TeamWithoutSpawn);
@@ -184,8 +184,8 @@ public sealed class XmlChecksTests
         var intent = FullIntent() with { Spawns = [] };
         var doc = Generated(intent);
 
-        await Assert.That(XmlChecks.SpawnPerTeam(new ComposedMap(doc, intent, Authored: true))).IsEmpty();
-        await Assert.That(XmlChecks.IsAMap(new ComposedMap(doc, intent, Authored: true)).Select(finding => finding.Rule))
+        await Assert.That(XmlChecks.SpawnPerTeam(new ComposedMap(doc, Standing.Stated(intent), Authored: true))).IsEmpty();
+        await Assert.That(XmlChecks.IsAMap(new ComposedMap(doc, Standing.Stated(intent), Authored: true)).Select(finding => finding.Rule))
             .Contains(ExportRules.NoSpawn);
     }
 
@@ -204,7 +204,7 @@ public sealed class XmlChecksTests
     {
         var doc = BaseDoc();
         doc["gamemode"] = new List<object?> { "not-a-mode" };
-        var asked = PgmStudio.Export.Checks.Each(CheckStation.Xml, new ComposedMap(doc, FullIntent(), Authored: false));
+        var asked = PgmStudio.Export.Checks.Each(CheckStation.Xml, new ComposedMap(doc, Standing.Stated(FullIntent()), Authored: false));
 
         await Assert.That(asked.Where(entry => entry.Findings.Count > 0).Select(entry => entry.Gate)).IsEquivalentTo(new[] { "unknown gamemode" });
         await Assert.That(PgmStudio.Export.Checks.FirstRefusing(asked)?.Gate).IsEqualTo("unknown gamemode");

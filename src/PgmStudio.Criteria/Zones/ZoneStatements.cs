@@ -15,30 +15,32 @@ public sealed record ZoneStatements(
     IReadOnlySet<(int X, int Z)> Zone, IReadOnlyList<(double X, double Z)> First, IReadOnlyList<(double X, double Z)> Second,
     bool OverVoid, IReadOnlyList<Pt>? Spawns = null, int Floor = 0)
 {
-    /// <summary>The statements of <paramref name="intent"/>; a map without two teams states no team things.</summary>
-    public static ZoneStatements Of(MapIntent intent)
+    /// <summary>The statements of the intent <paramref name="standing"/> answers for; a map without two teams states no team things.</summary>
+    public static ZoneStatements Of(Standing standing)
     {
+        var intent = standing.Intent;
         var expanded = SymmetryExpander.Expand(intent);
         var holes = (expanded.Build?.Holes ?? []).SelectMany(hole => Columns.Of(RegionSpan.Blocks(hole)).Select(column => (column.X, column.Z))).ToHashSet();
         var zone = (expanded.Build?.Areas ?? []).SelectMany(area => area.Cells()).Where(cell => !holes.Contains(cell)).ToHashSet();
-        var (first, second) = Teams(expanded);
+        var (first, second) = Teams(standing);
         return new ZoneStatements(zone, first, second, (intent.Build ?? new BuildIntent()).ModeFor(intent) == BuildModes.Void,
-            [.. expanded.Spawns.Select(spawn => spawn.Point)],
+            [.. expanded.Spawns.Select(standing.PointOf)],
             Math.Max(0, intent.KillHeight ?? 0));
     }
 
-    /// <summary>Where each of the two teams of an expanded intent stands; both empty without exactly two teams.</summary>
-    public static (IReadOnlyList<(double X, double Z)> First, IReadOnlyList<(double X, double Z)> Second) Teams(MapIntent expanded)
+    /// <summary>Where each of the two teams stands, symmetry copies included; both empty without exactly two teams.</summary>
+    public static (IReadOnlyList<(double X, double Z)> First, IReadOnlyList<(double X, double Z)> Second) Teams(Standing standing)
     {
+        var expanded = SymmetryExpander.Expand(standing.Intent);
         var teams = (expanded.Teams ?? []).Select(team => team.Id).ToList();
         if (teams.Count != 2) return ([], []);
-        return (Things(expanded, teams[0]), Things(expanded, teams[1]));
+        return (Things(standing, expanded, teams[0]), Things(standing, expanded, teams[1]));
     }
 
-    private static List<(double X, double Z)> Things(MapIntent expanded, string team) =>
+    private static List<(double X, double Z)> Things(Standing standing, MapIntent expanded, string team) =>
     [
-        .. expanded.Spawns.Where(spawn => Same(spawn.Team, team)).Select(spawn => (spawn.Point.X, spawn.Point.Z)),
-        .. (expanded.Wools ?? []).Where(wool => Same(wool.Owner, team)).Select(wool => (wool.Spawn.X, wool.Spawn.Z)),
+        .. expanded.Spawns.Where(spawn => Same(spawn.Team, team)).Select(standing.PointOf).Select(point => (point.X, point.Z)),
+        .. (expanded.Wools ?? []).Where(wool => Same(wool.Owner, team)).Select(standing.PointOf).Select(point => (point.X, point.Z)),
         .. (expanded.Destroyables ?? []).Where(goal => Same(goal.Owner, team)).Select(goal => (goal.Anchor.X, goal.Anchor.Z)),
         .. (expanded.Cores ?? []).Where(goal => Same(goal.Owner, team)).Select(goal => (goal.Anchor.X, goal.Anchor.Z)),
     ];

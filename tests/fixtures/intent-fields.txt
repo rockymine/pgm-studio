@@ -26,14 +26,11 @@ ChestMarker.stamp
 ChestMarker.x
 ChestMarker.z
 ControlPointIntent.anchor
-ControlPointIntent.captureBox
 ControlPointIntent.captureMode
 ControlPointIntent.captureTime
 ControlPointIntent.id
 ControlPointIntent.layer
-ControlPointIntent.markerBox
 ControlPointIntent.name
-ControlPointIntent.padBox
 ControlPointIntent.points
 ControlPointIntent.shape
 ControlPointIntent.size
@@ -80,7 +77,6 @@ FlagIntent.posts
 FlagIntent.recoverTime
 FlagIntent.team
 FlagPostIntent.at
-FlagPostIntent.bannerBox
 FlagPostIntent.layer
 FlagPostIntent.name
 FlagPostIntent.stamp

@@ -38,7 +38,7 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
         var failing = Query<string?>("failing", isRequired: false) is "1" or "true";
         var limit = Query<int?>("limit", isRequired: false) is { } asked ? Math.Max(0, asked) : Listed;
         var onFoot = PgmStudio.Export.BuiltWalk.Ground(read.Built, read.Doc);
-        var (all, reading) = PgmStudio.Criteria.CriteriaCatalogue.Judge(read.Built.World, read.Built.Provenance, read.Built.ResolvedIntent,
+        var (all, reading) = PgmStudio.Criteria.CriteriaCatalogue.Judge(read.Built.World, read.Built.Provenance, read.Built.Standing,
             read.Built.Surface, onFoot, read.LaidTo, read.Built.Regions);
         var judged = all
             .Where(judgement => !failing || !judgement.Met)
