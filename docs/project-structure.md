@@ -152,8 +152,9 @@ enclosure and the places it lays, reading values only (a shape, a material, the 
 build options: room shapes, wool doors, the dressing, the themes and styles a layout states, the sketch checks and
 their measures.
 **`Builder/`** builds the world from what `Reading/` answers, stage by stage (`WorldBuilder`), and says
-which operation builds which piece (`OperationTable`). **`Place/`** holds those operations, the recipe catalogue and the
-criteria asked of a seat.
+which operation builds which piece (`OperationTable`). The operations stand in the folder of what they do:
+**`Lay/`**, **`Change/`**, **`Paint/`**, **`Overlay/`** and **`Place/`**, which holds the recipe catalogue and the
+criteria asked of a seat too.
 **`Composition/`** is the layout generator: the composer and its boxes, the shape families, the board rules, the
 scorer in `Evaluate/` and the board derivations in `Derive/`.
 **`Stamping/`** writes structures into a world (rooms, cubes, objectives, chests, signs, markers, the claim each
