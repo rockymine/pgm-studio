@@ -1,3 +1,4 @@
+using PgmStudio.Build.Builder;
 using PgmStudio.Geom;
 using System.Text.Json;
 using PgmStudio.Export;
@@ -38,7 +39,7 @@ public sealed class IsolatedSpawnStructuresWorldTests
 
     /// <summary>The first spawn-side renewable iron placement of the built intent (WX8).</summary>
     private static IronResolution SpawnIron(MapIntent resolved)
-        => resolved.Spawns.SelectMany(s => WorldBuilder.SpawnRoom(s, HouseStyle.Spawn).Iron).First(i => i.Placeable);
+        => resolved.Spawns.SelectMany(s => RoomFraming.SpawnRoom(s, HouseStyle.Spawn).Iron).First(i => i.Placeable);
 
     private static (VoxelWorld World, MapIntent Resolved, IReadOnlyDictionary<(int X, int Z), int> Surface) Build()
     {

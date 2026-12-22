@@ -1,3 +1,4 @@
+using PgmStudio.Build.Builder;
 using PgmStudio.Build;
 using PgmStudio.Minecraft.Movement;
 using System.Text;
@@ -203,7 +204,7 @@ public static class MapExportComposer
         if (stops.At(play.Findings is { Refuses: true } ? Refuse(play.Gate, [.. play.Findings.Refusals]) : null) is { } unplayable)
             return unplayable;
 
-        var renewCubes = WorldBuilder.RenewableCubeFootprints(built.Intent, built.Shells);
+        var renewCubes = RoomFraming.RenewableCubeFootprints(built.Intent, built.Shells);
         var sketchXml = MapXmlComposer.Compose(doc, isIntent: true, worldBlocks: null, resources: [], renewCubes);
         return new(null, sketchXml, built, doc, Carried([
             .. xmlChecks.SelectMany(asked => asked.Findings),
@@ -474,12 +475,12 @@ public static class MapExportComposer
         var keepOuts = new List<GoalKeepOut>();
         foreach (var spawn in standing.Intent.Spawns)
         {
-            var frame = WorldBuilder.SpawnRoom(spawn, shells.Spawn).Frame;
+            var frame = RoomFraming.SpawnRoom(spawn, shells.Spawn).Frame;
             keepOuts.Add(new GoalKeepOut("spawn", spawn.Team, new ColumnRect(frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ)));
         }
         foreach (var wool in standing.Intent.Wools ?? [])
         {
-            var frame = WorldBuilder.WoolFrame(wool, shells.Wool, standing.DoorsOf(wool));
+            var frame = RoomFraming.WoolFrame(wool, shells.Wool, standing.DoorsOf(wool));
             keepOuts.Add(new GoalKeepOut("wool room", wool.Owner, new ColumnRect(frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ)));
         }
         return keepOuts;

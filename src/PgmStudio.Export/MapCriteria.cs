@@ -1,3 +1,4 @@
+using PgmStudio.Build.Builder;
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Build.Sketch;
 using PgmStudio.Criteria;

@@ -3,7 +3,7 @@ using PgmStudio.Build.Painting;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Sketch;
 
-namespace PgmStudio.Export;
+namespace PgmStudio.Build.Reading;
 
 /// <summary>
 /// The biome each chunk of the exported world carries. A biome places nothing and costs nothing — it is one

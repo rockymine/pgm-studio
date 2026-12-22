@@ -86,6 +86,13 @@ public readonly record struct SpawnPad(int MinX, int MinZ, int Size, bool Shifte
             : (markerX - 0.5, markerZ);
     }
 
+    /// <summary>The pad marking <paramref name="at"/> on open ground, or null where the marker fits none.</summary>
+    public static SpawnPad? Marking(Pt at)
+    {
+        var (markerX, markerZ) = SameParity(at.X, at.Z);
+        return Fit(markerX, markerZ, allowed: null, PadUse.Marker);
+    }
+
     /// <summary>
     /// The pad a marker asks for, inside the ground it is allowed (<c>WX3</c>/<c>WX4</c>): the parity picks
     /// the size, then the square is clamped to keep both ends inside <paramref name="allowed"/> and flags

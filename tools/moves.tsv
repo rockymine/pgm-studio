@@ -76,6 +76,19 @@ ObserverSides.Of(int,int,double,Fold,IReadOnlyList<(stringTeam,doubleX,doubleZ)>
 ObjectiveFootprint.Capture(BlockCuboid)	PgmStudio.Build	PgmStudio.Intent	the capture volume is read from the laid pad where the document is written
 src/PgmStudio.Build/Brushes/	PgmStudio.Geom	PgmStudio.Build	a brush roughens a shape with noise, and Geom holds shapes alone
 src/PgmStudio.Measures/Space/ZoneStatements.cs	PgmStudio.Criteria	PgmStudio.Measures	the space holds the intent, and what it states about building is read from there
+src/PgmStudio.Build/Builder/WorldBuilder.cs	PgmStudio.Export	PgmStudio.Build	the builder lives in Build, above the reader and the operations it runs
+src/PgmStudio.Build/Builder/BuiltWorld.cs	PgmStudio.Export	PgmStudio.Build	the result of a build sits beside the builder that answers it
+src/PgmStudio.Build/Builder/BuildGround.cs	PgmStudio.Export	PgmStudio.Build	the ground a build stands on goes with the builder
+src/PgmStudio.Build/Builder/BuildOptions.cs	PgmStudio.Export	PgmStudio.Build	what the stages after the ground read goes with the builder
+src/PgmStudio.Build/Lay/GroundChecks.cs	PgmStudio.Export	PgmStudio.Build	the checks of a ground stage read types of Build alone, and the ground's reader asks them
+src/PgmStudio.Build/Reading/BiomeScope.cs	PgmStudio.Export	PgmStudio.Build	a read of the sketch belongs to the reader
+src/PgmStudio.Build/Reading/DressingScope.cs	PgmStudio.Export	PgmStudio.Build	a read of the sketch and the intent belongs to the reader
+src/PgmStudio.Build/Reading/MapDocuments.cs	PgmStudio.Export	PgmStudio.Build	the documents of a map are what the reader takes
+src/PgmStudio.Build/Reading/RoomFraming.cs	PgmStudio.Export	PgmStudio.Build	the frame of a room is read from the intent and the shell its map binds
+src/PgmStudio.Build/Reading/RoomHouses.cs	PgmStudio.Export	PgmStudio.Build	a read of the intent belongs to the reader
+src/PgmStudio.Build/Reading/RoomStyleScope.cs	PgmStudio.Export	PgmStudio.Build	a read of the sketch belongs to the reader
+src/PgmStudio.Build/Reading/TeamTerritory.cs	PgmStudio.Export	PgmStudio.Build	which team owns an island is read from the intent before the paint
+src/PgmStudio.Build/Reading/TerrainThemeScope.cs	PgmStudio.Export	PgmStudio.Build	a read of the sketch belongs to the reader
 Distance.Carries(RecordedBlock?)	PgmStudio.Criteria	PgmStudio.Measures	a measure answers what it found and whose it is, and the criterion only lists its rule
 Readings.Most(IEnumerable<string?>)	PgmStudio.Criteria	PgmStudio.Measures	a measure answers what it found and whose it is, and the criterion only lists its rule
 Readings.Most(IEnumerable<PieceId?>)	PgmStudio.Criteria	PgmStudio.Measures	a measure answers what it found and whose it is, and the criterion only lists its rule
