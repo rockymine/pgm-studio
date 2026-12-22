@@ -43,7 +43,7 @@ public sealed class SymmetryExpanderTests
         var intent = new MapIntent
         {
             Teams = FourTeams(),
-            Symmetry = new SymmetryFrame { Mode = "rot_90", CenterX = 0, CenterZ = 0 },
+            Symmetry = new Fold(FoldMode.Rot90),
             Spawns = [new SpawnIntent { Team = "red-team", Point = new(10, 12, 10), Protection = [new(0, 0, 20, 20)], Yaw = 0 }],
         };
         var outp = SymmetryExpander.Expand(intent);
@@ -68,7 +68,7 @@ public sealed class SymmetryExpanderTests
         var intent = new MapIntent
         {
             Teams = TwoTeams(),
-            Symmetry = new SymmetryFrame { Mode = "mirror_x", CenterX = 0, CenterZ = 0 },
+            Symmetry = new Fold(FoldMode.MirrorX),
             Spawns = [new SpawnIntent { Team = "red-team", Point = new(10, 8, 4), Yaw = 90 }],
         };
         var outp = SymmetryExpander.Expand(intent);
@@ -88,8 +88,8 @@ public sealed class SymmetryExpanderTests
         var house = new RoomHouse { Wings = [new AuthoredWing([[10, 4], [17, 11]], new WingSpec(Ridge: RidgeAxis.AlongX))] };
         var outp = SymmetryExpander.Expand(new MapIntent
         {
-            Teams = Symmetry.Order(mode) == 4 ? FourTeams() : TwoTeams(),
-            Symmetry = new SymmetryFrame { Mode = mode, CenterX = 0, CenterZ = 0 },
+            Teams = FoldModes.Asked(mode).Order() == 4 ? FourTeams() : TwoTeams(),
+            Symmetry = new Fold(FoldModes.Asked(mode)),
             Spawns = [new SpawnIntent { Team = "red-team", Point = new(14, 8, 8), House = house }],
             Wools = [new WoolIntent { Owner = "red-team", Spawn = new(14, 8, 8), House = house }],
         });
@@ -107,7 +107,7 @@ public sealed class SymmetryExpanderTests
         var intent = new MapIntent
         {
             Teams = TwoTeams(),
-            Symmetry = new SymmetryFrame { Mode = mode, CenterX = 0, CenterZ = 0 },
+            Symmetry = new Fold(FoldModes.Asked(mode)),
             Spawns = [new SpawnIntent { Team = "red-team", Point = new(10, 8, 4) }],
             Wools = [new WoolIntent { Owner = "red-team", Spawn = new(12, 8, 6) }],
         };
@@ -128,7 +128,7 @@ public sealed class SymmetryExpanderTests
         var intent = new MapIntent
         {
             Teams = TwoTeams(),
-            Symmetry = new SymmetryFrame { Mode = "mirror_x", CenterX = 0, CenterZ = 0 },
+            Symmetry = new Fold(FoldMode.MirrorX),
             Spawns = [new SpawnIntent { Team = "red-team", Point = new(10.5, 8, 4.5), Protection = [new(2, 5, 22, 55)] }],
         };
         var outp = SymmetryExpander.Expand(intent);
@@ -149,7 +149,7 @@ public sealed class SymmetryExpanderTests
         var intent = new MapIntent
         {
             Teams = TwoTeams(),
-            Symmetry = new SymmetryFrame { Mode = "mirror_x", CenterX = 0, CenterZ = 0 },
+            Symmetry = new Fold(FoldMode.MirrorX),
             Spawns = [new SpawnIntent { Team = "red-team", Point = new(10, 8, 4), Protection = [new(2, 0, 12, 10), new(12, 0, 18, 6)] }],
         };
         var outp = SymmetryExpander.Expand(intent);
@@ -167,7 +167,7 @@ public sealed class SymmetryExpanderTests
         var intent = new MapIntent
         {
             Teams = TwoTeams(),
-            Symmetry = new SymmetryFrame { Mode = "mirror_x", CenterX = 0, CenterZ = 0 },
+            Symmetry = new Fold(FoldMode.MirrorX),
             Wools =
             [
                 new WoolIntent { Owner = "red-team", Color = "red", Protection = [new(0, 0, 10, 10), new(10, 0, 16, 6)], Spawn = new(5, 5, 5),
@@ -188,7 +188,7 @@ public sealed class SymmetryExpanderTests
         var intent = new MapIntent
         {
             Teams = TwoTeams(),
-            Symmetry = new SymmetryFrame { Mode = "mirror_x" },
+            Symmetry = new Fold(FoldMode.MirrorX),
             Spawns =
             [
                 new SpawnIntent { Team = "red-team", Point = new(10, 8, 4) },
@@ -208,7 +208,7 @@ public sealed class SymmetryExpanderTests
         var intent = new MapIntent
         {
             Teams = TwoTeams(),
-            Symmetry = new SymmetryFrame { Mode = "mirror_x", CenterX = 0, CenterZ = 0 },
+            Symmetry = new Fold(FoldMode.MirrorX),
             Wools =
             [
                 new WoolIntent
@@ -246,7 +246,7 @@ public sealed class SymmetryExpanderTests
         var intent = new MapIntent
         {
             Teams = FourTeams(), MaxPlayers = 12,
-            Symmetry = new SymmetryFrame { Mode = "rot_90", CenterX = 0, CenterZ = 0 },
+            Symmetry = new Fold(FoldMode.Rot90),
             Spawns = [new SpawnIntent { Team = "red-team", Point = new(10, 12, 10), Protection = [new(0, 0, 20, 20)] }],
         };
         IntentGenerator.Apply(doc, intent);
@@ -266,7 +266,7 @@ public sealed class SymmetryExpanderTests
         // author states only symmetry + one spawn, no teams — rot_90 → 4 palette teams, anchored to "red"
         var intent = new MapIntent
         {
-            Symmetry = new SymmetryFrame { Mode = "rot_90", CenterX = 0, CenterZ = 0 },
+            Symmetry = new Fold(FoldMode.Rot90),
             Spawns = [new SpawnIntent { Team = "red", Point = new(10, 12, 10) }],
         };
         var outp = SymmetryExpander.Expand(intent);
@@ -283,7 +283,7 @@ public sealed class SymmetryExpanderTests
     {
         var intent = new MapIntent
         {
-            Symmetry = new SymmetryFrame { Mode = "mirror_x" },
+            Symmetry = new Fold(FoldMode.MirrorX),
             Spawns = [new SpawnIntent { Team = "red", Point = new(8, 9, 8) }],
         };
         var outp = SymmetryExpander.Expand(intent);
@@ -298,7 +298,7 @@ public sealed class SymmetryExpanderTests
         var intent = new MapIntent
         {
             Teams = TwoTeams(),
-            Symmetry = new SymmetryFrame { Mode = "mirror_x", CenterX = 0, CenterZ = 0 },
+            Symmetry = new Fold(FoldMode.MirrorX),
             Build = new BuildIntent { MaxHeight = 64, Areas = [new Rectangle(2, 0, 12, 10)] },
         };
         var outp = SymmetryExpander.Expand(intent);
@@ -313,7 +313,7 @@ public sealed class SymmetryExpanderTests
         var intent = new MapIntent
         {
             Teams = TwoTeams(),
-            Symmetry = new SymmetryFrame { Mode = "mirror_x", CenterX = 0, CenterZ = 0 },
+            Symmetry = new Fold(FoldMode.MirrorX),
             Build = new BuildIntent { Areas = [new Rectangle(2, 0, 12, 10)], Holes = [new Rectangle(4, 2, 6, 4)] },
         };
         var outp = SymmetryExpander.Expand(intent);
@@ -329,7 +329,7 @@ public sealed class SymmetryExpanderTests
         var intent = new MapIntent
         {
             Teams = TwoTeams(),
-            Symmetry = new SymmetryFrame { Mode = "mirror_x", CenterX = 0, CenterZ = 0 },
+            Symmetry = new Fold(FoldMode.MirrorX),
             Build = new BuildIntent { Areas = [new Rectangle(-10, 0, 10, 20)] },
         };
         var outp = SymmetryExpander.Expand(intent);

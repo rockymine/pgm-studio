@@ -26,7 +26,7 @@ public partial class WoolRoomStep
 
     private readonly List<Ctx.Team> teams = new();
     private List<W.Wool> wools = new();
-    private string? symMode; private double symCx, symCz;
+    private Fold fold = Fold.None;
     private string anchorTeam = "";
     private readonly List<RoomRect> authored = new();                 // authored wools' rects (stable ids, editable)
     private readonly Dictionary<string, List<Rectangle>> ghosts = new();
@@ -72,7 +72,7 @@ public partial class WoolRoomStep
     protected override void OnInitialized()
     {
         teams.AddRange(Ctx.LoadTeams(Wizard.Intent));
-        (symMode, symCx, symCz) = Ctx.Sym(Wizard.Intent);
+        fold = Ctx.FoldOf(Wizard.Intent) ?? Fold.None;
         anchorTeam = teams.FirstOrDefault()?.Id ?? "";
         wools = W.ParseWools(Wizard.Intent);
         authored.Clear(); ghosts.Clear(); nextId = 1; selectedRegionId = null;
@@ -145,7 +145,7 @@ public partial class WoolRoomStep
             var wool = wools.FirstOrDefault(w => w.Color == grp.Key);
             if (wool is null) continue;
             var primary = CoveringFirst(grp.ToList(), wool.SpawnX, wool.SpawnZ);
-            foreach (var set in OrbitAssignment.ByCoveredAnchorSet(primary, symMode, symCx, symCz, anchors))
+            foreach (var set in OrbitAssignment.ByCoveredAnchorSet(primary, fold, anchors))
                 if (set.Id != grp.Key)
                     ghosts[set.Id] = set.Rects.Select(z => new Rectangle(z.MinX, z.MinZ, z.MaxX, z.MaxZ)).ToList();
         }

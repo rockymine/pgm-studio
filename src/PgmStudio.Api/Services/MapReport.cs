@@ -442,7 +442,7 @@ internal sealed class MapReport(
                 return TraversabilityRender.Png(chunks, DeclaredBoxes.Markers(read.Map), bridgeable, read.Map?.MaxBuildHeight, Block);
             }),
             new("mirror", "render/mirror", () => MirrorReport.Png(
-                built.World, Block, read.LaidTo?.Mode, read.LaidTo?.CenterX ?? 0, read.LaidTo?.CenterZ ?? 0)),
+                built.World, Block, read.LaidTo ?? Fold.None)),
         ]);
         if (extent is { } box)
         {

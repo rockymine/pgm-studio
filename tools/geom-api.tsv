@@ -174,7 +174,7 @@ ColumnRect.Strip(Side,int)	A2	The depth rows just outside side, or just inside f
 ColumnRect.Width	A2		geom-manifest
 ColumnRect.X	A2	The run of columns it covers along x.	
 ColumnRect.Z	A2	The run of columns it covers along z.	
-Columns	A4	A set of block columns, and every question a footprint answers about itself: its parts, its holes, its rim, how far a column lies from it, what it becomes grown, shrunk, shifted or taken through a symmetry.	geom-direction
+Columns	A4	A set of block columns, and every question a footprint answers about itself: its parts, its holes, its rim, how far a column lies from it, what it becomes grown, shrunk, shifted or taken through a symmetry.	
 Columns.Bends()	A4	How many times the set's outline bends inward: the count of two by two windows holding exactly three of its columns.	
 Columns.Bounds	A4	The smallest rectangle holding every column; an empty rectangle at the origin when the set is empty.	
 Columns.Components(Neighbours,Func<Column,Column,bool>?)	A4	The set's connected parts, a part growing across neighbours steps to held columns, and only across those joins allows where it is given (equal height, a step a walker takes).	
@@ -189,8 +189,6 @@ Columns.GetEnumerator()	A4		geom-manifest
 Columns.Grown(int,Neighbours)	A4	The set grown by steps steps: a column joins when it is a neighbours step from a held one.	
 Columns.HasFold()	A4	Whether the set doubles back on itself: some row or column of its bounds meets it in two runs or more.	
 Columns.Holes(Neighbours)	A4	The set's holes: every part of the columns it does not hold that no path of neighbours steps through unheld columns joins to the outside.	
-Columns.Image(string?,double,double,int)	A4	The image-th image of the set under a map's symmetry mode about the centre centreX, centreZ, each column taken through Symmetry.Cell.	geom-word
-Columns.ImageUnder(string,double,double)	A4	The image of the set under one symmetry axis, each column taken through Symmetry.ApplyCell.	geom-word
 Columns.Intersect(Columns)	A4	The columns both sets hold.	
 Columns.IsEmpty	A4	Whether it holds no column.	
 Columns.Lanes(int,int)	A4	The lanes of the set: straight strips that keep one width, between minWidth and maxWidth, along their whole length, at least twice as long as wide, and joined to other held columns.	
@@ -314,14 +312,18 @@ EdgeStrips.LongStep	out	The fewest rows a step runs for along the edge for its r
 EdgeStrips.MostRows	out	The most rows of a step both columns drop over.	
 EdgeStrips.Trim(IReadOnlyDictionary<(intX,intZ),int>,Func<(intX,intZ),bool>)	out	The columns of tops that are lowered, each with the top it is given.	
 EllipseAxes	A7	An ellipse's centre, its two radii and the turn of its x radius from east toward south, in degrees.	
-Fold	O7	One board's symmetry: the one place the making of a map asks which orbit member stands for all, where images lie, how things turn.	geom-word
+Fold	O7	One board's symmetry: the one place the making of a map asks which orbit member stands for all, where images lie, how things turn.	
 Fold.AuthoredCell(int,int,int)	O7	The cell whose k-th image is this one.	
 Fold.Canonical(double,double)	O7	The point standing for the whole orbit of a point, by the cell rule, to a millionth of a block.	
 Fold.Canonical(int,int)	O7	The cell standing for the whole orbit of a cell: of its images, the least z, then the least x.	
 Fold.Copies	O7	The frame of every image beyond the drawn one, in image order.	
+Fold.Image(BlockCuboid,int)	O7	The k-th image of a block volume, at the same heights.	
 Fold.Image(ColumnRect,int)	O7	Where the k-th image carries a rectangle of columns, as many columns as it holds.	
+Fold.Image(Columns,int)	O7	The k-th image of a set of columns.	
+Fold.Image(Rectangle,int)	O7	The k-th image of a rectangle whose bounds are positions, unrounded.	
 Fold.ImageCell(int,int,int)	O7	The k-th image of a cell, as a cell.	
 Fold.ImageCellRect(int,int,int,int,int)	O7	The k-th image of an inclusive rectangle of cells.	
+Fold.ImageEdge(int[],int)	O7	The edge an edge lands on, each named by the vertex it leaves.	
 Fold.ImageRing(IReadOnlyList<double[]>,int)	O7	The k-th image of a drawn outline, point by point.	
 Fold.ImageTurn(int)	O7	The turn that carries the authored unit onto the k-th image.	
 Fold.Images(Frame)	O7	The frame each image of a frame is, in image order.	
@@ -329,9 +331,24 @@ Fold.KeepsBlocks	O7	Whether every image of a block is a whole block.
 Fold.None	O7	A board with no symmetry: every orbit is its one member.	
 Fold.Order	O7	How many images an orbit has, this one included.	
 Fold.Point(double,double,int)	O7	The k-th image of a point.	
-Fold.Rect(double,double,double,double,int)	O7	The k-th image of a rectangle whose bounds are positions, unrounded.	
 Fold.Reflects(int)	O7	Whether the k-th image is a reflection, whose left and right hands are swapped.	
 Fold.RunsBack(IReadOnlyList<double[]>)	O7	Whether some image lands an open path back on itself, reversed.	
+Fold.SelfImage(IReadOnlyList<double[]>)	O7	For a ring that is its own image, the vertex each vertex lands on under each further image; null for any other ring.	
+FoldMode	O7	How a board repeats about its centre.	
+FoldMode.MirrorD1	O7	The halves mirror each other across the main diagonal.	
+FoldMode.MirrorD2	O7	The halves mirror each other across the other diagonal.	
+FoldMode.MirrorX	O7	Left and right mirror each other.	
+FoldMode.MirrorZ	O7	Front and back mirror each other.	
+FoldMode.None	O7	Everything stands once.	
+FoldMode.Rot180	O7	Two halves turn into each other.	
+FoldMode.Rot90	O7	Four quarters turn into each other.	
+FoldModeConverter	O7	Reads and writes a FoldMode as its word.	
+FoldModes	out	The word a document states each FoldMode with, and the turns each one makes.	
+FoldModes.Asked(string?)	out	The mode a request's word names, refused where it names none.	
+FoldModes.OfWord(string?)	out	The mode a word names, or null where it names none.	
+FoldModes.Order(FoldMode)	O7	How many images the mode makes, the stated side included.	
+FoldModes.Turns(FoldMode)	O7	The turn that carries the stated side onto each further image, in image order.	
+FoldModes.Word(FoldMode)	out	The mode's word.	
 Footprint	A4	The ground a height field is read over: block cells held as a dense grid over their bounding box, so a neighbour read is array indexing rather than a dictionary probe.	
 Footprint..ctor(int,int,int,int)	A4		geom-manifest
 Footprint.Add(IEnumerable<(intX,intZ)>)	A4		geom-manifest
@@ -403,8 +420,8 @@ MaskArea.Drawn	out	The outline as the author drew it: this one, or the area this
 MaskArea.E(double,double)	out	How far out the point lies: 0 at the middle, 1 on the rim, over 1 outside.	
 MaskArea.Fanned(IEnumerable<MaskArea>,Fold)	out	The areas and each of their images under fold, in order, no outline twice.	
 MaskArea.Fix(double,double)	out	Where a point stands against a line mask, its hand as the image runs; only a line answers.	
-MaskArea.FromDrawn(double,double,string?)	out	Where a point of the drawn outline's frame stands here, carried by the axis ToDrawn answered.	
-MaskArea.Image(string,double,double)	out	This area as it stands under one concrete symmetry axis about a centre (Symmetry.Apply), measuring the same distances from the image's own middle.	
+MaskArea.FromDrawn(double,double,Turn)	out	Where a point of the drawn outline's frame stands here, carried by the turn ToDrawn answered.	
+MaskArea.Image(Turn,double,double)	out	This area as it stands after one turn about a centre, measuring the same distances from the image's own middle.	
 MaskArea.IsBoard	out	Whether the mask is all the ground there is.	
 MaskArea.Kind	out	What the mask is drawn as: a line, or an area (the board is the area of all the ground).	
 MaskArea.Length	out	A line's length in blocks, 0 for any other outline.	
@@ -632,6 +649,8 @@ RectilinearUnion	O8	Exact union of axis-aligned integer rectangles into its boun
 RectilinearUnion.Difference(IReadOnlyList<(intMinX,intMinZ,intMaxX,intMaxZ)>,IReadOnlyList<(intMinX,intMinZ,intMaxX,intMaxZ)>)	O8	The same outlines for the region the rects cover and the minus rectangles do not — one ring per connected patch of the difference, so a subtraction that splits a patch in two yields a ring each and one that erases it yields none.	
 RectilinearUnion.EnclosedVoids(IReadOnlyList<(intMinX,intMinZ,intMaxX,intMaxZ)>,IReadOnlyList<(intMinX,intMinZ,intMaxX,intMaxZ)>?)	O8	The ground the union of rects encircles but no rectangle covers — the enclosed voids an Outlines ring states as solid — as disjoint rectangles, in reading order.	
 RectilinearUnion.Outlines(IReadOnlyList<(intMinX,intMinZ,intMaxX,intMaxZ)>)	O8	Union the rects (each [minX, minZ, maxX, maxZ], integer, min < max) into its disjoint outer boundary rings — one per connected covered patch, each an open list of [x, z] corner vertices (no repeated close), wound CCW, ordered largest patch first.	
+Reflection	O7	The mirror image across an upright plane facing any way, as a PGM mirror region states one.	
+Reflection.Point(double,double,double,double,double,double)	O7	A point across the plane through (ox, oz) whose normal is (nx, nz); a zero normal leaves it.	
 RegionSpan	A3	The blocks a PGM region's bounds hold, on one axis or over a Rectangle.	
 RegionSpan.Around(IReadOnlyList<Rectangle>)	A3	The blocks round every rectangle of a region, max exclusive; the region must not be empty.	
 RegionSpan.Blocks(Rectangle)	A3	The blocks a rectangle holds, max exclusive.	
@@ -819,31 +838,6 @@ SurfaceGradient.Rise(Func<int,int,int>,int)	O10	Which way and how fast the surfa
 SurfaceGradient.Rise(IReadOnlyDictionary<(intX,intZ),int>,int,int,int)	O10	The same climb over a surface map.	
 SurfaceGradient.Steepest	O10	The steepest ground a reading answers, in degrees — the clamp Degrees(Func{int, int, int}, int) returns at.	
 SurfaceGradient.Window	O10	How far either side of a cell the gradient is read, in cells.	
-Symmetry	O7	The one canonical 2-D symmetry transform — reflect/rotate a point or an axis-aligned rectangle about a centre, plus the mode→orbit helpers the authoring phases use.	
-Symmetry.Apply(double,double,string,double,double)	O7	Transform a point by a single concrete axis about (cx,cz): the four mirrors and the three rotations (incl.	geom-word
-Symmetry.ApplyCell(int,int,string,double,double)	O7	The image of a cell under a single concrete axis, as Apply is a point's: the cell twin for a caller that holds an axis rather than a mode and an image index.	geom-word
-Symmetry.ApplyRect(double,double,double,double,string,double,double)	O7	The image of a rectangle whose bounds are positions under a single concrete axis, as Apply is a point's.	geom-word
-Symmetry.Cell(int,int,string?,double,double,int)	O7	The k-th orbit image of a cell — the transform every site that fans a footprint owes, and the one Point cannot give it.	geom-word
-Symmetry.Image(BlockCuboid,string?,double,double,int)	O7	The k-th orbit image of a block volume: its footprint's image at the same heights.	geom-word
-Symmetry.Image(ColumnRect,string?,double,double,int)	O7	The k-th orbit image of a rectangle of block columns, column by column as CellRect takes it, so the image holds as many columns as the source.	geom-word
-Symmetry.Image(Rectangle,string?,double,double,int)	O7	The k-th orbit image of a PGM rectangle's bounds, raw like Rect; a caller that stores the image rounds it with Rectangle.Rounded.	geom-word
-Symmetry.ImageEdge(int[],int)	O7	The edge an edge lands on under an image a ring carries onto itself, each named by the vertex it leaves: a turn keeps the ring's direction and the edge leaves the image of its own first vertex, a reflection reverses it and the edge leaves the image of its second.	
-Symmetry.InclusiveRect(int,int,int,int,string?,double,double,int)	O7	The k-th orbit image of an inclusive rectangle of cells, corner cells turned and re-bounded.	geom-word
-Symmetry.Inverse(string)	O7	The axis that undoes a given one.	geom-word
-Symmetry.Normal(string?)	O7	The reflection normal (nx,nz) for a mirror mode, or null for non-mirror modes (rotations / unknown).	geom-word
-Symmetry.OrbitAxes(string)	O7	The concrete axes that make up a mode's orbit (the C# twin of JS orbitAxes), one per image beyond the base (length = Order − 1): rot_90 fans out to rot_90/rot_180/rot_270; none/empty is order 1 so its orbit is empty (no fanning); every other mode is its own single axis.	geom-word
-Symmetry.Order(string?)	O7	Orbit order: rot_90 ⇒ 4, none/empty/unset ⇒ 1 (a single un-fanned unit — the freeform authoring mode), any other known mode ⇒ 2.	geom-word
-Symmetry.Point(double,double,string?,double,double,int)	O7	The k-th orbit image of a point under a named symmetry mode about (cx,cz).	geom-word
-Symmetry.Rect(double,double,double,double,string?,double,double,int)	O7	The k-th orbit image of an axis-aligned rectangle: transform the four corners and re-bound (a rotation becomes a new AABB).	geom-word
-Symmetry.ReflectPoint(double,double,double,double,double,double)	O7	Reflect a point across the plane through (ox,oz) with horizontal normal (nx,nz).	
-Symmetry.Reflects(string?,int)	O7	Whether the k-th orbit image under mode is a reflection of the authored unit rather than a rotation of it.	geom-word
-Symmetry.Reverses(IReadOnlyList<(doubleX,doubleZ)>,string,double,double)	O7	Whether axis carries an open path onto itself run the other way, each point landing on the one as far from the other end, to a hundredth of a block: what flows along such a path falls toward both of its ends at once in the path and its image.	geom-word
-Symmetry.RotatePoint(double,double,int,double,double)	O7	Rotate a point CCW about (ox,oz); exact for 90° multiples.	
-Symmetry.SelfImage(IReadOnlyList<double[]>,string?,double,double)	O7	For a ring every image of mode carries onto itself, the vertex each vertex lands on under image k, at index k − 1; null where some image carries the ring onto points it does not have — a shape on one side of the board, whose images are other shapes.	geom-word
-SymmetryFrame	O7	How a board folds: a Symmetry mode and the centre it folds about, in blocks.	
-SymmetryFrame.CenterX	O7	Where it folds, east to west.	
-SymmetryFrame.CenterZ	O7	Where it folds, north to south.	
-SymmetryFrame.Mode	O7	The fold: mirror_x, mirror_z, mirror_d1, mirror_d2, rot_180 or rot_90.	
 TextGrid	out	The parts every text grid draws the same way, so a reader learns one shape and reads every grid the studio answers in it: a ruler of two lines over the columns, each row opened with its own coordinate, and one alphabet for a value a cell prints as a single character.	
 TextGrid.Base36(int)	out	A value as one character: 0–9, then a–z for 10 to 35.	
 TextGrid.Frame(StringBuilder,int,int,int,int,int,Func<int,int,char>)	out	The ruler and the rows as one frame: a five-character margin over the ruler, then every row opened with its own z right-aligned in four characters and a space, and one character per column from glyphAt, called with the column then the row.	
@@ -863,13 +857,16 @@ Turn.None	A6	The shape as it is.
 Turn.Transpose	A6	Mirrored across the top-left diagonal: (x, z) → (z, x).	
 Turns	A6	What a Turn does to a direction, a point about a centre, a box and a rectangle in it.	
 Turns.About(Turn,double,double,double,double)	A6	A point after the turn about the centre (cx, cz).	
+Turns.CellAbout(Turn,int,int,double,double)	A6	The cell a cell lands on after the turn about the centre, its middle turned.	
 Turns.Direction(Turn,int,int)	A6	A direction after the turn.	
 Turns.Extent(Turn,int,int)	A6	The box's extent after the turn.	
 Turns.Inverse(Turn)	A6	The turn that undoes this one.	
 Turns.Linear(Turn,double,double)	A6	An offset after the turn, which no box or centre enters.	
+Turns.Normal(Turn)	A6	The normal of the plane a mirror turns across, or null for a turn that is no mirror.	
 Turns.Point(Turn,double,double,int,int)	A6	A box-local position after the turn, in the turned box.	
 Turns.Quarters(int)	A6	The turn of quarters quarter turns clockwise.	
 Turns.Rect(Turn,ColumnRect,int,int)	A6	A rectangle of cells after the turn: its two corners turned and re-bounded.	
+Turns.RectAbout(Turn,Rectangle,double,double)	A6	A rectangle after the turn about the centre, unrounded.	
 Turns.Reflects(Turn)	A6	Whether the turn swaps left and right hands.	
 Turns.Then(Turn,Turn)	A6	The single turn that equals making this turn first and next second.	
 Turns.Transposes(Turn)	A6	Whether the turn swaps the two axes.	

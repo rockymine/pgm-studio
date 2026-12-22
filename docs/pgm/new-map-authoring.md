@@ -65,7 +65,7 @@ author edits ─▶ intent blob (source of truth)
 
 ## 3. Where orbit happens, and why it happens in more than one place
 
-Every orbit in the studio computes the same transform through the same leaf (`PgmStudio.Geom.Symmetry`), but
+Every orbit in the studio computes the same transform through the same type (`PgmStudio.Geom.Fold`), but
 it is asked three different questions, and conflating them is what makes the code look scattered.
 
 **The plan fans.** A plan *is* one orbit unit by definition — the author draws half a board — so
@@ -87,7 +87,7 @@ authored or already-assigned team is left alone. On a plan-built or fully-config
 nothing at all.
 
 **A fanned room records whether its image is a reflection.** Both fans — the plan's and the expander's — set
-`reflected` on every spawn and wool they produce, from `Symmetry.Reflects(mode, image)`: true on the far image
+`reflected` on every spawn and wool they produce, from `Fold.Reflects(image)`: true on the far image
 of a `mirror_*` board, false under a rotation and on the authored unit. A room's stamp takes each choice its
 walls cannot centre from a hand, and a reflection swaps the hands, so the export reads the flag onto the room's
 frame and lays the image out as the mirror of the original (WX1). Configure's
@@ -99,10 +99,10 @@ Configure copies drawn as `ghost` author regions are previews. They store nothin
 **A position and a cell do not turn the same way, and the leaf answers both.** A board whose extent is even
 turns about a **cell boundary**, not about a block: the rot_180 image of the position `x` is `−x`, but the
 image of the *cell* `x` — the unit square from `x` to `x+1` — is the cell `−1−x`. Anything with a footprint
-therefore takes `Symmetry.Cell`/`Symmetry.InclusiveRect`, which reflect the cell's middle and floor, while
-`Symmetry.Point`/`Symmetry.Rect` stay for what is genuinely a position: a prop's offset from its own anchor, a
-drawn outline, a facing. A caller holding one axis rather than a mode and an image takes the same turns as
-`Symmetry.Apply`, `ApplyCell` and `ApplyRect`, and image 0 is the identity under every mode.
+therefore takes `Fold.ImageCell`/`Fold.Image` of a `ColumnRect`, which reflect the cell's middle and floor, while
+`Fold.Point`/`Fold.Image` of a `Rectangle` stay for what is genuinely a position: a prop's offset from its own anchor, a
+drawn outline, a facing. A caller holding one turn and no symmetry takes the same images from
+`Turn.About`, `Turn.CellAbout` and `Turn.RectAbout`, and image 0 is the identity under every mode.
 Reflecting a footprint as a position and flooring the result afterwards lands its
 image one block short of where the terrain puts it — the ground mirrors and the stamp does not, nothing fails,
 and the map is a block asymmetric in play. That is what a goal's anchor and a building's wing rectangle each
@@ -110,7 +110,7 @@ did until `B250`; both now convert to the cell first and turn the cell, and `Obj
 the one conversion the compiler's fan and the world's stamper share so the two cannot round apart.
 
 **The expander turns each field by what it names.** A position turns as a point: a spawn's point, a wool's spawn
-(the middle of its pad), a generator's drop point, a rectangle's edges. A block box turns cell by cell (`Symmetry.InclusiveRect`): a goal's
+(the middle of its pad), a generator's drop point, a rectangle's edges. A block box turns cell by cell (`Fold.ImageCellRect`): a goal's
 resolved box, a score box, a flag's net and banner, a capture point's pad. A goal's anchor turns by its
 footprint, `ObjectiveFootprint.ImageAnchor`, the plan compiler's own call, so an even-sided structure reverses
 its lean. A coordinate naming a block — a monument, a flag post — turns as that block when
@@ -160,7 +160,7 @@ the inline `<monument><block>` (`MapParser.ResolveMonument`).
 **A wool's `monument` is a region reference, and the region is not always a bare block.** The corpus points
 it at a `union` of the blocks a team may score at, at a `mirror` of another team's, and at a `translate`;
 `MapParser.BlockOf` walks all four to the position they name — the first block a composite holds, and the
-reflected or offset one for a transform, through `Geom.Symmetry` rather than a second copy of the math. A
+reflected or offset one for a transform, through `Geom.Reflection`, the one place that formula stands. A
 reference that names no block at all resolves to **nothing**, which the caller reports as a reference the
 document cannot answer; it must never become a monument at `0,0,0`, because the origin is a real block
 somewhere and every check downstream then measures it.

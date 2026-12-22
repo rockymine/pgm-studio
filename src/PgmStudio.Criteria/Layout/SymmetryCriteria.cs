@@ -21,18 +21,18 @@ public static class SymmetryCriteria
     public const int Patch = 9;
 
     /// <summary>Every patch of columns that breaks the fold, listing each column's lowest differing block.</summary>
-    public static IReadOnlyList<Judgement> Judge(VoxelWorld world, WorldProvenance record, SymmetryFrame? frame)
+    public static IReadOnlyList<Judgement> Judge(VoxelWorld world, WorldProvenance record, Fold? fold)
     {
-        if (frame is null || Symmetry.Order(frame.Mode) == 1) return [];
+        if (fold is not { Order: > 1 }) return [];
         var tops = new Dictionary<(int X, int Z), int>();
         foreach (var (cell, held) in record.Every) tops[cell] = Math.Max(tops.GetValueOrDefault(cell, -1), held.Courses.Highest);
         var broken = new Dictionary<(int X, int Z), int>();
         var seen = new HashSet<((int X, int Z), (int X, int Z))>();
         foreach (var start in tops.Keys)
         {
-            var image = Symmetry.Cell(start.X, start.Z, frame.Mode, frame.CenterX, frame.CenterZ, 1);
-            var cell = Symmetry.Order(frame.Mode) == 2 && !Before(start, image) ? image : start;
-            if (cell == start) image = Symmetry.Cell(cell.X, cell.Z, frame.Mode, frame.CenterX, frame.CenterZ, 1);
+            var image = fold.ImageCell(start.X, start.Z, 1);
+            var cell = fold.Order == 2 && !Before(start, image) ? image : start;
+            if (cell == start) image = fold.ImageCell(cell.X, cell.Z, 1);
             else image = start;
             if (image == cell || !seen.Add((cell, image))) continue;
             var highest = Math.Max(tops.GetValueOrDefault(cell, -1), tops.GetValueOrDefault(image, -1));

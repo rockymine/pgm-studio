@@ -32,6 +32,19 @@ public sealed class SpellingTests
     }
 
     [Test]
+    public async Task A_symmetry_mode_spelled_as_a_word_is_a_hit_and_one_in_its_list_is_not()
+    {
+        using var fixture = Fixture.Of(
+            ("src/PgmStudio.Vocabulary/Words/SymmetryModes.cs", "namespace PgmStudio.Vocabulary;\npublic static class SymmetryModes { public const string MirrorX = \"mirror_x\"; }\n"),
+            ("src/PgmStudio.Client/Pick.cs",
+             "namespace PgmStudio.Client;\npublic static class Pick\n{\n    public static bool Turns(string mode) => mode == \"rot_90\";\n"
+             + "    public static bool Mirrors(string mode) => mode == SymmetryModes.MirrorX;\n}\n"));
+        var hits = new Spelling().Find(fixture.Read()).Hits.Where(hit => hit.Rule == CodeShape.SymmetryWord).Select(hit => (hit.File, hit.Line));
+
+        await Assert.That(hits).IsEquivalentTo(new[] { ("src/PgmStudio.Client/Pick.cs", 4) });
+    }
+
+    [Test]
     public async Task Three_words_spelled_in_two_files_are_a_hit_and_in_one_file_or_as_two_words_are_not()
     {
         using var fixture = Fixture.Of(

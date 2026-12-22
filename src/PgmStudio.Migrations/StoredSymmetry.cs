@@ -29,7 +29,7 @@ internal static class StoredSymmetry
         try
         {
             var setup = JsonNode.Parse(layout)?["setup"];
-            return new Fold(setup?["mirror_mode"]?.GetValue<string>() ?? UnstatedMode,
+            return Of(setup?["mirror_mode"]?.GetValue<string>() ?? UnstatedMode,
                 setup?["center"]?["cx"]?.GetValue<double>() ?? 0, setup?["center"]?["cz"]?.GetValue<double>() ?? 0);
         }
         catch (JsonException) { return Fold.None; }
@@ -38,8 +38,10 @@ internal static class StoredSymmetry
     /// <summary>The symmetry an intent states for itself, or <paramref name="board"/> where it states none.</summary>
     public static Fold OfIntent(JsonSpan intent, Fold board) =>
         intent.Member("symmetry")?.Value is { IsObject: true } symmetry && symmetry.Member("mode")?.Value.Text is { } mode
-            ? new Fold(mode, symmetry.Member("centerX")?.Value.Number ?? 0, symmetry.Member("centerZ")?.Value.Number ?? 0)
+            ? Of(mode, symmetry.Member("centerX")?.Value.Number ?? 0, symmetry.Member("centerZ")?.Value.Number ?? 0)
             : board;
+
+    private static Fold Of(string mode, double centreX, double centreZ) => new(FoldModes.OfWord(mode) ?? FoldMode.None, centreX, centreZ);
 
     /// <summary>The unit and the image a stored piece's stamp names, or null where it has none.</summary>
     public static (string Unit, int Image)? Stamp(JsonSpan piece) =>

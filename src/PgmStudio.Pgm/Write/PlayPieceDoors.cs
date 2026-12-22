@@ -15,7 +15,7 @@ public static class PlayPieceDoors
     /// <summary>The intent with the doors of the room <paramref name="id"/> made <paramref name="doors"/>, or the
     /// findings that stopped it and a null intent.</summary>
     public static (MapIntent? Intent, Findings Refused) Apply(
-        MapIntent intent, string id, IReadOnlyList<StatedDoor> doors, bool alone = false, SymmetryFrame? board = null)
+        MapIntent intent, string id, IReadOnlyList<StatedDoor> doors, bool alone = false, Fold? board = null)
     {
         var symmetry = intent.Symmetry ?? board;
         if (intent.Spawns.FindIndex(spawn => spawn.Id == id) is var spawnAt and >= 0)
@@ -23,7 +23,7 @@ public static class PlayPieceDoors
             if (Refused(doors, intent.Spawns[spawnAt].Protection, id) is { } refused) return (null, refused);
             return (intent with
             {
-                Spawns = PlayPieceMove.Images(intent.Spawns, spawnAt, entry => entry.Stamp, symmetry?.Mode, alone,
+                Spawns = PlayPieceMove.Images(intent.Spawns, spawnAt, entry => entry.Stamp, symmetry, alone,
                     (entry, step) => entry with { Doors = Carried(doors, symmetry, step) }),
             }, Findings.None);
         }
@@ -33,7 +33,7 @@ public static class PlayPieceDoors
             if (Refused(doors, wools[woolAt].Protection, id) is { } refused) return (null, refused);
             return (intent with
             {
-                Wools = PlayPieceMove.Images(wools, woolAt, entry => entry.Stamp, symmetry?.Mode, alone,
+                Wools = PlayPieceMove.Images(wools, woolAt, entry => entry.Stamp, symmetry, alone,
                     (entry, step) => entry with { Doors = Carried(doors, symmetry, step) }),
             }, Findings.None);
         }
@@ -63,6 +63,6 @@ public static class PlayPieceDoors
         return null;
     }
 
-    private static List<StatedDoor> Carried(IReadOnlyList<StatedDoor> doors, SymmetryFrame? symmetry, int step) =>
-        step == 0 || symmetry is null ? [.. doors] : [.. doors.Select(door => door.Fanned(symmetry.Mode, symmetry.CenterX, symmetry.CenterZ, step))];
+    private static List<StatedDoor> Carried(IReadOnlyList<StatedDoor> doors, Fold? symmetry, int step) =>
+        step == 0 || symmetry is null ? [.. doors] : [.. doors.Select(door => door.Fanned(symmetry, step))];
 }

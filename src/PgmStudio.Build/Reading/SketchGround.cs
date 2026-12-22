@@ -99,21 +99,21 @@ public static class SketchGround
     }
 
     /// <summary>The build areas the author placed, in the intent's order; an area at an earlier one's image is its copy.</summary>
-    public static List<PieceArea> AuthoredAreas(MapIntent intent, SymmetryFrame? board = null) =>
+    public static List<PieceArea> AuthoredAreas(MapIntent intent, Fold? board = null) =>
         Authored(intent.Build?.Areas ?? [], intent.Symmetry ?? board);
 
     /// <summary>The water lanes the author placed, read as <see cref="AuthoredAreas"/> reads build areas.</summary>
-    public static List<PieceArea> AuthoredLanes(MapIntent intent, SymmetryFrame? board = null) =>
+    public static List<PieceArea> AuthoredLanes(MapIntent intent, Fold? board = null) =>
         Authored(intent.WaterLanes?.Rects ?? [], intent.Symmetry ?? board);
 
-    private static List<PieceArea> Authored(IEnumerable<PieceArea> areas, SymmetryFrame? symmetry)
+    private static List<PieceArea> Authored(IEnumerable<PieceArea> areas, Fold? symmetry)
     {
         var authored = new List<PieceArea>();
         foreach (var area in areas)
         {
-            var image = symmetry is not null && Enumerable.Range(1, Math.Max(0, Symmetry.Order(symmetry.Mode) - 1)).Any(step =>
+            var image = symmetry is not null && Enumerable.Range(1, symmetry.Order - 1).Any(step =>
                 authored.Any(earlier => earlier
-                    .Mapped((x, z) => Symmetry.Point(x, z, symmetry.Mode, symmetry.CenterX, symmetry.CenterZ, step))
+                    .Mapped((x, z) => symmetry.Point(x, z, step))
                     .SameGround(area)));
             if (!image) authored.Add(area);
         }

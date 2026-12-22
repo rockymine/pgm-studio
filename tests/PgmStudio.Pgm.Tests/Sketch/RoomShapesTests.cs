@@ -127,7 +127,7 @@ public sealed class RoomShapesTests
     {
         var intent = Intent() with
         {
-            Symmetry = new SymmetryFrame { Mode = "mirror_x", CenterX = 50, CenterZ = 0 },
+            Symmetry = new Fold(FoldMode.MirrorX, 50, 0),
             Wools = null,
         };
 

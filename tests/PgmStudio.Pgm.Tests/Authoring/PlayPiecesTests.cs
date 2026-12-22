@@ -69,7 +69,7 @@ public sealed class PlayPiecesTests
     {
         var mirrored = Board() with
         {
-            Symmetry = new SymmetryFrame { Mode = "mirror_x", CenterX = 100, CenterZ = 50 },
+            Symmetry = new Fold(FoldMode.MirrorX, 100, 50),
             Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
         };
 

@@ -13,13 +13,13 @@ public static class PlayPieceMove
     /// a room's building — stands at <paramref name="placed"/>, or the findings that stopped it and a null
     /// intent. Pure: the caller stores and projects.</summary>
     public static (MapIntent? Intent, Findings Refused) Apply(
-        MapIntent intent, string id, string? part, Rectangle placed, bool alone = false, SymmetryFrame? board = null,
+        MapIntent intent, string id, string? part, Rectangle placed, bool alone = false, Fold? board = null,
         int wing = 0)
     {
         var building = part == StructuralRoles.Building;
         var symmetry = intent.Symmetry ?? board;
         var mode = symmetry?.Mode;
-        if (PlayIds.RoomOfMarker(id) is { } room && Marker(intent, room, part, placed, mode, alone) is { } marked)
+        if (PlayIds.RoomOfMarker(id) is { } room && Marker(intent, room, part, placed, symmetry, alone) is { } marked)
             return marked;
         if (intent.Spawns.FindIndex(spawn => spawn.Id == id) is var spawnAt and >= 0)
         {
@@ -30,7 +30,7 @@ public static class PlayPieceMove
             if (!building && SpanOf(spawn.Protection[0]) != SpanOf(placed))
             {
                 if (RegionRefused(placed, id) is { } refused) return (null, refused);
-                var stretched = Images(intent.Spawns, spawnAt, entry => entry.Stamp, mode, alone, (entry, step) =>
+                var stretched = Images(intent.Spawns, spawnAt, entry => entry.Stamp, symmetry, alone, (entry, step) =>
                 {
                     var stretch = new Stretch(entry.Protection[0], ImageOf(placed, symmetry, step));
                     return entry with
@@ -46,7 +46,7 @@ public static class PlayPieceMove
                     .Select(entry => (entry.Id, entry.Protection, entry.House, entry.Point)));
             }
             var (dx, dz) = Shift(building ? WingOf(spawn.Raised(), wing)!.Value : spawn.Protection[0], placed);
-            var spawns = Orbit(intent.Spawns, spawnAt, entry => entry.Stamp, mode, alone, dx, dz,
+            var spawns = Orbit(intent.Spawns, spawnAt, entry => entry.Stamp, symmetry, alone, dx, dz,
                 (entry, x, z) => building ? entry with { House = Slide(entry.Raised(), x, z), Doors = Slide(entry.Doors, x, z) } : entry with
                 {
                     Protection = [.. entry.Protection.Select(r => Slide(r, x, z))],
@@ -69,7 +69,7 @@ public static class PlayPieceMove
             if (!building && SpanOf(wool.Protection[0]) != SpanOf(placed))
             {
                 if (RegionRefused(placed, id) is { } refused) return (null, refused);
-                var stretched = Images(wools, woolAt, entry => entry.Stamp, mode, alone, (entry, step) =>
+                var stretched = Images(wools, woolAt, entry => entry.Stamp, symmetry, alone, (entry, step) =>
                 {
                     var stretch = new Stretch(entry.Protection[0], ImageOf(placed, symmetry, step));
                     return entry with
@@ -84,7 +84,7 @@ public static class PlayPieceMove
                     .Select(entry => (entry.Id, entry.Protection, entry.House, entry.Spawn)));
             }
             var (dx, dz) = Shift(building ? WingOf(wool.Raised(), wing)!.Value : wool.Protection[0], placed);
-            var moved = Orbit(wools, woolAt, entry => entry.Stamp, mode, alone, dx, dz,
+            var moved = Orbit(wools, woolAt, entry => entry.Stamp, symmetry, alone, dx, dz,
                 (entry, x, z) => building ? entry with { House = Slide(entry.Raised(), x, z), Doors = Slide(entry.Doors, x, z) } : entry with
                 {
                     Protection = [.. entry.Protection.Select(r => Slide(r, x, z))],
@@ -102,7 +102,7 @@ public static class PlayPieceMove
             if (Unpartable(part, null) is { } unpartable) return (null, unpartable);
             if (BlockShift(PlayPieces.Destroyable(destroyables[goalAt]), placed, out var dx, out var dz) is { } stopped)
                 return (null, stopped);
-            var moved = Orbit(destroyables, goalAt, entry => entry.Stamp, mode, alone, dx, dz,
+            var moved = Orbit(destroyables, goalAt, entry => entry.Stamp, symmetry, alone, dx, dz,
                 (entry, x, z) => entry with { Anchor = Slide(entry.Anchor, x, z), Box = null });
             return (intent with { Destroyables = moved }, Findings.None);
         }
@@ -113,7 +113,7 @@ public static class PlayPieceMove
             if (Unpartable(part, null) is { } unpartable) return (null, unpartable);
             if (BlockShift(PlayPieces.Core(cores[coreAt]), placed, out var dx, out var dz) is { } stopped)
                 return (null, stopped);
-            var moved = Orbit(cores, coreAt, entry => entry.Stamp, mode, alone, dx, dz,
+            var moved = Orbit(cores, coreAt, entry => entry.Stamp, symmetry, alone, dx, dz,
                 (entry, x, z) => entry with { Anchor = Slide(entry.Anchor, x, z), Box = null });
             return (intent with { Cores = moved }, Findings.None);
         }
@@ -134,7 +134,7 @@ public static class PlayPieceMove
             }
             var (fromX, fromZ) = ObjectiveFootprint.AnchorCell(points[pointAt].Anchor.X, points[pointAt].Anchor.Z);
             var (toX, toZ) = (PadCell(placed.MinX, placed.MaxX, size), PadCell(placed.MinZ, placed.MaxZ, size));
-            var moved = Orbit(points, pointAt, entry => entry.Stamp, mode, alone, toX - fromX, toZ - fromZ,
+            var moved = Orbit(points, pointAt, entry => entry.Stamp, symmetry, alone, toX - fromX, toZ - fromZ,
                 (entry, x, z) => entry with
                 {
                     Anchor = Slide(entry.Anchor, x, z), Size = size, PadBox = null, CaptureBox = null, MarkerBox = null,
@@ -174,7 +174,7 @@ public static class PlayPieceMove
                 var cube = structures.IronCubes[cubeAt];
                 if (BlockShift(PlayPieces.Iron(cube.MinX, cube.MinZ), placed, out var dx, out var dz) is { } stopped)
                     return (null, stopped);
-                var moved = Orbit(structures.IronCubes, cubeAt, entry => entry.Stamp, mode, alone, dx, dz,
+                var moved = Orbit(structures.IronCubes, cubeAt, entry => entry.Stamp, symmetry, alone, dx, dz,
                     (entry, x, z) => entry with { MinX = entry.MinX + (int)x, MinZ = entry.MinZ + (int)z });
                 return (intent with { Structures = structures with { IronCubes = moved } }, Findings.None);
             }
@@ -184,7 +184,7 @@ public static class PlayPieceMove
                 if (Unpartable(part, null) is { } unpartable) return (null, unpartable);
                 if (BlockShift(PlayPieces.Wall(structures.Walls[wallAt]), placed, out var dx, out var dz) is { } stopped)
                     return (null, stopped);
-                var moved = Orbit(structures.Walls, wallAt, entry => entry.Stamp, mode, alone, dx, dz,
+                var moved = Orbit(structures.Walls, wallAt, entry => entry.Stamp, symmetry, alone, dx, dz,
                     (entry, x, z) => entry with { Points = [.. entry.Points.Select(point => new[] { point[0] + (int)x, point[1] + (int)z })] });
                 return (intent with { Structures = structures with { Walls = moved } }, Findings.None);
             }
@@ -194,7 +194,7 @@ public static class PlayPieceMove
                 if (Unpartable(part, null) is { } unpartable) return (null, unpartable);
                 if (BlockShift(PlayPieces.Chest(structures.Chests[chestAt]), placed, out var dx, out var dz) is { } stopped)
                     return (null, stopped);
-                var moved = Orbit(structures.Chests, chestAt, entry => entry.Stamp, mode, alone, dx, dz,
+                var moved = Orbit(structures.Chests, chestAt, entry => entry.Stamp, symmetry, alone, dx, dz,
                     (entry, x, z) => entry with { X = entry.X + (int)x, Z = entry.Z + (int)z });
                 return (intent with { Structures = structures with { Chests = moved } }, Findings.None);
             }
@@ -215,14 +215,14 @@ public static class PlayPieceMove
     /// to <paramref name="placed"/>, held inside the room's building where it states one and its region where
     /// not; the findings that stopped it; or null where no room has that id.</summary>
     private static (MapIntent? Intent, Findings Refused)? Marker(
-        MapIntent intent, string room, string? part, Rectangle placed, string? mode, bool alone)
+        MapIntent intent, string room, string? part, Rectangle placed, Fold? symmetry, bool alone)
     {
         if (intent.Spawns.FindIndex(spawn => spawn.Id == room) is var spawnAt and >= 0)
         {
             if (Unpartable(part, null) is { } unpartable) return (null, unpartable);
             if (BlockShift(PlayPieces.Marker(intent.Spawns[spawnAt].Point), placed, out var dx, out var dz) is { } stopped)
                 return (null, stopped);
-            var spawns = Orbit(intent.Spawns, spawnAt, entry => entry.Stamp, mode, alone, dx, dz,
+            var spawns = Orbit(intent.Spawns, spawnAt, entry => entry.Stamp, symmetry, alone, dx, dz,
                 (entry, x, z) => entry with { Point = Slide(entry.Point, x, z) });
             return Seated(intent with { Spawns = spawns }, Carried(intent.Spawns, spawns)
                 .Select(entry => (entry.Id, entry.Point, entry.Protection, entry.House?.Room)));
@@ -234,7 +234,7 @@ public static class PlayPieceMove
             if (Unpartable(part, null) is { } unpartable) return (null, unpartable);
             if (BlockShift(PlayPieces.Marker(wools[woolAt].Spawn), placed, out var dx, out var dz) is { } stopped)
                 return (null, stopped);
-            var moved = Orbit(wools, woolAt, entry => entry.Stamp, mode, alone, dx, dz,
+            var moved = Orbit(wools, woolAt, entry => entry.Stamp, symmetry, alone, dx, dz,
                 (entry, x, z) => entry with { Spawn = Slide(entry.Spawn, x, z) });
             return Seated(intent with { Wools = moved }, Carried(wools, moved)
                 .Select(entry => (entry.Id, entry.Spawn, entry.Protection, entry.House?.Room)));
@@ -262,7 +262,7 @@ public static class PlayPieceMove
     /// <c>building</c>, its building alone — turned <paramref name="quarters"/> quarter turns clockwise seen from
     /// above, and its orbit images with it, or the findings that stopped it and a null intent.</summary>
     public static (MapIntent? Intent, Findings Refused) Turn(
-        MapIntent intent, string id, string? part, int quarters, bool alone = false, SymmetryFrame? board = null)
+        MapIntent intent, string id, string? part, int quarters, bool alone = false, Fold? board = null)
     {
         var building = part == StructuralRoles.Building;
         var symmetry = intent.Symmetry ?? board;
@@ -271,8 +271,8 @@ public static class PlayPieceMove
         {
             if ((Unpartable(part, StructuralRoles.Spawn) ?? Unturnable(intent.Spawns[spawnAt].Protection,
                     intent.Spawns[spawnAt].Raised()?.Bounds, building)) is { } stopped) return (null, stopped);
-            var spawns = Images(intent.Spawns, spawnAt, entry => entry.Stamp, mode, alone,
-                (entry, step) => TurnSpawn(entry, building, Handed(quarters, mode, step)));
+            var spawns = Images(intent.Spawns, spawnAt, entry => entry.Stamp, symmetry, alone,
+                (entry, step) => TurnSpawn(entry, building, Handed(quarters, symmetry, step)));
             return Checked(intent with { Spawns = spawns }, Carried(intent.Spawns, spawns)
                 .Select(entry => (entry.Id, entry.Protection, entry.House?.Bounds)));
         }
@@ -282,8 +282,8 @@ public static class PlayPieceMove
         {
             if ((Unpartable(part, StructuralRoles.WoolRoom) ?? Unturnable(wools[woolAt].Protection,
                     wools[woolAt].Raised()?.Bounds, building)) is { } stopped) return (null, stopped);
-            var turned = Images(wools, woolAt, entry => entry.Stamp, mode, alone,
-                (entry, step) => TurnWool(entry, building, Handed(quarters, mode, step)));
+            var turned = Images(wools, woolAt, entry => entry.Stamp, symmetry, alone,
+                (entry, step) => TurnWool(entry, building, Handed(quarters, symmetry, step)));
             return Checked(intent with { Wools = turned }, Carried(wools, turned)
                 .Select(entry => (entry.Id, entry.Protection, entry.House?.Bounds)));
         }
@@ -312,8 +312,8 @@ public static class PlayPieceMove
             && chested.Chests.FindIndex(chest => chest.Id == id) is var chestAt and >= 0)
         {
             if (Unpartable(part, null) is { } unpartable) return (null, unpartable);
-            var chests = Images(chested.Chests, chestAt, entry => entry.Stamp, mode, alone, (entry, step) =>
-                entry with { Facing = TurnedEdge(entry.Facing, Handed(quarters, mode, step)) });
+            var chests = Images(chested.Chests, chestAt, entry => entry.Stamp, symmetry, alone, (entry, step) =>
+                entry with { Facing = TurnedEdge(entry.Facing, Handed(quarters, symmetry, step)) });
             return (intent with { Structures = chested with { Chests = chests } }, Findings.None);
         }
         if (intent.Structures is { } structures
@@ -328,12 +328,12 @@ public static class PlayPieceMove
     /// step between the two images. A resolved goal box is dropped by the caller's slide, since the world
     /// build resolves it again over the ground the goal now stands on.</summary>
     private static List<T> Orbit<T>(
-        List<T> pieces, int at, Func<T, PieceId> stampOf, string? mode, bool alone, double dx, double dz,
+        List<T> pieces, int at, Func<T, PieceId> stampOf, Fold? symmetry, bool alone, double dx, double dz,
         Func<T, double, double, T> slide) =>
-        Images(pieces, at, stampOf, mode, alone, (piece, step) =>
+        Images(pieces, at, stampOf, symmetry, alone, (piece, step) =>
         {
             if (step == 0) return slide(piece, dx, dz);
-            var (x, z) = Symmetry.Point(dx, dz, mode, 0, 0, step);
+            var (x, z) = symmetry!.ImageTurn(step).About(dx, dz, 0, 0);
             return slide(piece, Math.Round(x), Math.Round(z));
         });
 
@@ -341,13 +341,13 @@ public static class PlayPieceMove
     /// and, unless <paramref name="alone"/>, to every other image of its unit, given the symmetry step from the
     /// named image to it.</summary>
     internal static List<T> Images<T>(
-        List<T> pieces, int at, Func<T, PieceId> stampOf, string? mode, bool alone, Func<T, int, T> change)
+        List<T> pieces, int at, Func<T, PieceId> stampOf, Fold? symmetry, bool alone, Func<T, int, T> change)
     {
         var changed = new List<T>(pieces) { [at] = change(pieces[at], 0) };
         var stamp = stampOf(pieces[at]);
         if (alone || string.IsNullOrEmpty(stamp.Kind)) return changed;
 
-        var order = Symmetry.Order(mode);
+        var order = (symmetry ?? Fold.None).Order;
         for (var index = 0; index < pieces.Count; index++)
         {
             var image = stampOf(pieces[index]);
@@ -362,20 +362,20 @@ public static class PlayPieceMove
     /// <paramref name="dz"/>), and unless <paramref name="alone"/> each area standing where the symmetry carries
     /// it moved by that displacement turned through the same step.</summary>
     private static List<PieceArea> MoveAreas(
-        List<PieceArea> areas, int at, double dx, double dz, SymmetryFrame? symmetry, bool alone) =>
+        List<PieceArea> areas, int at, double dx, double dz, Fold? symmetry, bool alone) =>
         AreaImages(areas, at, symmetry, alone, (area, step) =>
         {
-            var (x, z) = step == 0 ? (dx, dz) : Symmetry.Point(dx, dz, symmetry!.Mode, 0, 0, step);
+            var (x, z) = step == 0 ? (dx, dz) : symmetry!.ImageTurn(step).About(dx, dz, 0, 0);
             return area.Mapped((cornerX, cornerZ) => (cornerX + x, cornerZ + z));
         });
 
     /// <summary>The areas with the one at <paramref name="at"/> turned a quarter at a time about its middle, and
     /// its images turned the same way under a rotation and the other way under a reflection.</summary>
     private static List<PieceArea> TurnAreas(
-        List<PieceArea> areas, int at, int quarters, SymmetryFrame? symmetry, bool alone) =>
+        List<PieceArea> areas, int at, int quarters, Fold? symmetry, bool alone) =>
         AreaImages(areas, at, symmetry, alone, (area, step) =>
         {
-            var pivot = Pivot.Of(area.Bounds, Handed(quarters, symmetry?.Mode, step));
+            var pivot = Pivot.Of(area.Bounds, Handed(quarters, symmetry, step));
             return area.Mapped(pivot.Turned);
         });
 
@@ -383,14 +383,14 @@ public static class PlayPieceMove
     /// and, unless <paramref name="alone"/>, to each area whose bounds are its image under a step of the
     /// symmetry, read before any of them changed.</summary>
     internal static List<PieceArea> AreaImages(
-        List<PieceArea> areas, int at, SymmetryFrame? symmetry, bool alone, Func<PieceArea, int, PieceArea> change)
+        List<PieceArea> areas, int at, Fold? symmetry, bool alone, Func<PieceArea, int, PieceArea> change)
     {
         var changed = new List<PieceArea>(areas) { [at] = change(areas[at], 0) };
         if (alone || symmetry is null) return changed;
         var named = areas[at];
-        for (var step = 1; step < Symmetry.Order(symmetry.Mode); step++)
+        for (var step = 1; step < symmetry.Order; step++)
         {
-            var carried = named.Mapped((x, z) => Symmetry.Point(x, z, symmetry.Mode, symmetry.CenterX, symmetry.CenterZ, step));
+            var carried = named.Mapped((x, z) => symmetry.Point(x, z, step));
             var image = areas.FindIndex(area => area.SameGround(carried));
             if (image >= 0 && image != at) changed[image] = change(areas[image], step);
         }
@@ -403,15 +403,15 @@ public static class PlayPieceMove
     /// left where it stands, and its images turned the same way under a rotation and the other way under a
     /// reflection; or the findings that stopped it and a null intent.</summary>
     public static (MapIntent? Intent, Findings Refused) Face(
-        MapIntent intent, string id, int quarters, bool alone = false, SymmetryFrame? board = null)
+        MapIntent intent, string id, int quarters, bool alone = false, Fold? board = null)
     {
-        var mode = (intent.Symmetry ?? board)?.Mode;
+        var symmetry = intent.Symmetry ?? board;
         if (intent.Spawns.FindIndex(spawn => spawn.Id == id) is not (var spawnAt and >= 0))
             return Refuse(RequestRules.NoSuchSubject, "id", $"the map has no spawn with the id '{id}'", id);
-        var spawns = Images(intent.Spawns, spawnAt, entry => entry.Stamp, mode, alone, (entry, step) =>
+        var spawns = Images(intent.Spawns, spawnAt, entry => entry.Stamp, symmetry, alone, (entry, step) =>
         {
             var pivot = Pivot.Of(entry.Protection.Count > 0 ? entry.Protection[0] : new Rectangle(0, 0, 1, 1),
-                                 Handed(quarters, mode, step));
+                                 Handed(quarters, symmetry, step));
             return entry with
             {
                 Doors = [.. entry.Doors.Select(pivot.Door)],
@@ -425,10 +425,8 @@ public static class PlayPieceMove
     private static string TurnedEdge(string word, int quarters) =>
         SideWords.OfWord(word) is { } edge ? new Pivot(0, 0, ((quarters % 4) + 4) % 4, 0, 0).Edge(edge).Word() : word;
 
-    /// <summary>The quarter turns an image takes for the named one's <paramref name="quarters"/>: the same where
-    /// the step between them is a rotation, the other way where it is a reflection.</summary>
-    private static int Handed(int quarters, string? mode, int step) =>
-        Symmetry.Reflects(mode, step) ? -quarters : quarters;
+    private static int Handed(int quarters, Fold? symmetry, int step) =>
+        symmetry?.Reflects(step) == true ? -quarters : quarters;
 
     private static SpawnIntent TurnSpawn(SpawnIntent spawn, bool building, int quarters)
     {
@@ -539,16 +537,16 @@ public static class PlayPieceMove
                 ? Findings.Of(new Finding(RequestRules.Unreadable, "the placed rectangle has no area", Field: "placed"))
                 : null;
 
-    private static Rectangle ImageOf(Rectangle placed, SymmetryFrame? symmetry, int step)
+    private static Rectangle ImageOf(Rectangle placed, Fold? symmetry, int step)
     {
         if (step == 0 || symmetry is null) return placed;
-        return Symmetry.Image(placed, symmetry.Mode, symmetry.CenterX, symmetry.CenterZ, step).Rounded();
+        return symmetry.Image(placed, step).Rounded();
     }
 
     /// <summary>The areas with the one at <paramref name="at"/> made <paramref name="placed"/>, and unless
     /// <paramref name="alone"/> each area standing where the symmetry carries it made the image of it.</summary>
     private static List<PieceArea> StretchAreas(
-        List<PieceArea> areas, int at, Rectangle placed, SymmetryFrame? symmetry, bool alone) =>
+        List<PieceArea> areas, int at, Rectangle placed, Fold? symmetry, bool alone) =>
         AreaImages(areas, at, symmetry, alone, (area, step) =>
         {
             var to = ImageOf(placed, symmetry, step);

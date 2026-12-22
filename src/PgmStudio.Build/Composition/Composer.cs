@@ -97,7 +97,7 @@ public static class Composer
         }
         throw new ComposeException(
             $"composition could not assemble an acceptable plan within {ComposeAttempts} attempts " +
-            $"(players {request.PlayersPerTeam}, teams {request.Teams}, symmetry '{request.Symmetry}', seed {request.Seed})");
+            $"(players {request.PlayersPerTeam}, teams {request.Teams}, symmetry '{request.Symmetry.Word()}', seed {request.Seed})");
     }
 
     /// <summary>The acceptance gate: the composer profile's hard terms on the sketch the plan compiles to, read

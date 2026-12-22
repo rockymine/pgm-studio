@@ -82,12 +82,10 @@ public static class AuthoringContext
         }
     }
 
-    public static (string? mode, double cx, double cz) Sym(JsonObject intent)
-    {
-        if (intent["symmetry"] is JsonObject s)
-            return (s["mode"]?.GetValue<string>(), D(s, "centerX"), D(s, "centerZ"));
-        return (null, 0, 0);
-    }
+    /// <summary>The symmetry an intent states, or null where it states none.</summary>
+    public static Fold? FoldOf(JsonObject intent) => intent["symmetry"] is JsonObject stated
+        ? new Fold(FoldModes.OfWord(S(stated, "mode")) ?? FoldMode.None, D(stated, "centerX"), D(stated, "centerZ"))
+        : null;
 
     public static Dictionary<string, string> LoadIslandTeams(JsonObject intent)
     {
@@ -145,11 +143,6 @@ public static class AuthoringContext
     /// <summary>An island's middle, north–south.</summary>
     public static double CentreZ(this IslandDto island)
         => island.Bounds.Count >= 4 ? (island.Bounds[1] + island.Bounds[3] + 1) / 2.0 : 0;
-
-    public static int OrbitOrder(string? mode) => Symmetry.Order(mode);
-
-    public static (double x, double z) Orbit(double x, double z, string? mode, double cx, double cz, int k)
-        => Symmetry.Point(x, z, mode, cx, cz, k);
 
     /// <summary>Block-centre snap (matches the spawn step): integer block + 0.5.</summary>
     public static double Snap(double v) => Math.Floor(v) + 0.5;

@@ -84,10 +84,10 @@ tuning stay parameters of a step, in the board script, keyed by the place's id. 
 studio's own `Place`, which sits in `Vocabulary` so that `Pgm`, `Api` and the client read one type.
 
 **No whole built world is ever turned.** The studio turns every element at its source — coordinates through
-`PgmStudio.Geom.Symmetry`, play pieces through `SymmetryExpander`, sketch shapes and ground columns through
+`PgmStudio.Geom.Fold`, play pieces through `SymmetryExpander`, sketch shapes and ground columns through
 `SketchRasterizer`, props and houses through `Fold`, single blocks through `BlockGeometry.Turned` — and
 `VoxelWorld` has no whole-world turn. The sketch copies ground columns to each image through
-`Symmetry.ApplyCell`; raw ground has no facing, and everything with a facing is placed after the seam by code that
+`Fold.ImageCell`; raw ground has no facing, and everything with a facing is placed after the seam by code that
 already turns it.
 
 **An uploaded world is never built on: it gets XML only.** A world uploaded with its `map.xml` has the `map.xml`
@@ -290,7 +290,7 @@ and `map-hybrid-r5` is restated the same way, its underground section six polygo
 | 2. One record | stage entries with courses per column in `provenance.json`; the overlap table as data in the claim book, claims per span | the stage list and the ground's history, stage views (`WE183`, `WE194`); a boulder's edge on a road (`WE184`); paint and route entries (`WE183`); path paint inside a house, `DR-INSIDE` (`WE184`); a road's end, and a carve held off the courses a stamp holds (`WE209`) | — | nothing |
 | 3. One check runner | `Checks.Run` and the five stations; every check answering `Findings`; the rules from code only | the runner with `Document`, `World`, `Xml` and `Walk` asked by the export and the pre-flight (`RP134`); `Findings` everywhere (`RP135`); `rules.md` frozen as history, families table generated (`RP136`); duplicates merged, the plan import retired (`RP137`); the `Ground` station asked per ground stage, `GS1` to `GS3` (`WE197`) | — | nothing |
 | 4. The walked faults as rules | the faults above, each a complaint | `OB34`, `EX9` and `ST6` on every export (`WE187`) | `WE185`–`WE188` | nothing |
-| 5. The lofted ground in the sketch | the lofted ground as sketch shapes (`D38` to `D44`): polylines and polygons for road, crest and flat, the loft and mesh shape types, the `enclose` operation; columns copied through `Symmetry.ApplyCell`; boards as stored sketch maps | this document (`RP138`); places with a kind and a height (`TS239`); the one way in, the hand-over and the stepwise C# deleted (`WE211`) | the shapes, the operation and the `Ground` station (`WE224`, `WE199` to `WE227`) | `ground/stepwise`, `ground/arceon`, both half-turns, the second objectives world, `build_marker`, the three box builders, the wall copy, the `studies/dtm-plot` scripts |
+| 5. The lofted ground in the sketch | the lofted ground as sketch shapes (`D38` to `D44`): polylines and polygons for road, crest and flat, the loft and mesh shape types, the `enclose` operation; columns copied through `Fold.ImageCell`; boards as stored sketch maps | this document (`RP138`); places with a kind and a height (`TS239`); the one way in, the hand-over and the stepwise C# deleted (`WE211`) | the shapes, the operation and the `Ground` station (`WE224`, `WE199` to `WE227`) | `ground/stepwise`, `ground/arceon`, both half-turns, the second objectives world, `build_marker`, the three box builders, the wall copy, the `studies/dtm-plot` scripts |
 | 6. The finish in C# | the port list's finish: the boulder brush, the jettied storey and the chimney | the boulder laid at the slope's angle (`WE191`); timber bays (`WE175`) | `WE177`, `WE178`, `WE180` | `scenery`, `surface`, `built`, `ground/landform.py` |
 | 7. Archive | nothing | — | — | the rest of pgmvox — `play`, `read`, `core/provenance.py`, `document` and the seven scripts in `data/` — tagged and frozen with `freeform/lib/boards` |
 

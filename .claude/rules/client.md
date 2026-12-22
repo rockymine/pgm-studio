@@ -11,7 +11,7 @@ paths:
 - `Pages/` holds standalone routable pages. `Features/<Tool>/` holds one tool's host with its phases, steps and
   inspectors. `Components/` is shared by every tool and is one flat namespace. A body used by two tools moves there.
 - `*Phase` names a whole phase and `*Step` one step of it.
-- `js/studio/geometry/symmetry.js` is the preview twin of `PgmStudio.Geom.Symmetry`. Change both together, and add no
+- `js/studio/geometry/symmetry.js` is the preview twin of `PgmStudio.Geom.Fold`. Change both together, and add no
   third copy.
 - Serve the client without `app.MapStaticAssets()`: it stops the hosted WebAssembly from booting. See
   `docs/client/routing-and-ia.md`.

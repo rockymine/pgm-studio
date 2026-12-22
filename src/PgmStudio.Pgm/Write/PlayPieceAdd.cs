@@ -30,10 +30,10 @@ public static class PlayPieceAdd
     /// an area's rectangle, or the block a point-placed piece stands in — and the id of its authored image, or
     /// the findings that stopped it and a null intent.</summary>
     public static (MapIntent? Intent, string Id, Findings Refused) Apply(
-        MapIntent intent, string kind, Rectangle placed, string? team = null, SymmetryFrame? board = null)
+        MapIntent intent, string kind, Rectangle placed, string? team = null, Fold? board = null)
     {
         var symmetry = intent.Symmetry ?? board;
-        var order = Symmetry.Order(symmetry?.Mode);
+        var order = (symmetry ?? Fold.None).Order;
         var teams = SymmetryExpander.TeamsOf(intent, order);
         var owner = team ?? teams.FirstOrDefault()?.Id ?? "";
         if (team is not null && teams.All(listed => listed.Id != team))
@@ -156,7 +156,7 @@ public static class PlayPieceAdd
                 stamp = Next(PieceKinds.Chest, structures.Chests.Select(chest => chest.Stamp));
                 var (x, z) = ((int)Math.Floor(cx), (int)Math.Floor(cz));
                 var authored = new ChestMarker(x, z, AwayFromWall(structures.Walls, x, z).Word(), stamp);
-                var fold = symmetry is null ? Fold.None : new Fold(symmetry.Mode, symmetry.CenterX, symmetry.CenterZ);
+                var fold = symmetry ?? Fold.None;
                 var chests = Enumerable.Range(0, fold.Order).Select(k => authored.Image(fold, k)).DistinctBy(chest => (chest.X, chest.Z));
                 added = intent with { Structures = structures with { Chests = [.. structures.Chests, .. chests] } };
                 break;
@@ -182,7 +182,7 @@ public static class PlayPieceAdd
     /// <summary>The intent with the piece <paramref name="id"/> taken out, and unless <paramref name="alone"/>
     /// every image of its unit with it, or the findings that stopped it and a null intent.</summary>
     public static (MapIntent? Intent, Findings Refused) Delete(
-        MapIntent intent, string id, bool alone = false, SymmetryFrame? board = null)
+        MapIntent intent, string id, bool alone = false, Fold? board = null)
     {
         var symmetry = intent.Symmetry ?? board;
         List<T> Without<T>(List<T> pieces, Func<T, string> idOf, Func<T, PieceId> stampOf)
@@ -195,8 +195,8 @@ public static class PlayPieceAdd
         List<PieceArea> WithoutArea(List<PieceArea> areas)
         {
             var named = areas.First(area => area.Id == id);
-            var images = alone || symmetry is null ? [] : Enumerable.Range(1, Symmetry.Order(symmetry.Mode) - 1)
-                .Select(step => named.Mapped((x, z) => Symmetry.Point(x, z, symmetry.Mode, symmetry.CenterX, symmetry.CenterZ, step)))
+            var images = alone || symmetry is null ? [] : Enumerable.Range(1, symmetry.Order - 1)
+                .Select(step => named.Mapped((x, z) => symmetry.Point(x, z, step)))
                 .ToList();
             return [.. areas.Where(area => area.Id != id && !images.Any(image => image.SameGround(area)))];
         }
@@ -242,7 +242,7 @@ public static class PlayPieceAdd
     /// and every image the symmetry draws of it, and the id of the authored image; or the findings that stopped it and
     /// a null intent.</summary>
     public static (MapIntent? Intent, string Id, Findings Refused) Wall(
-        MapIntent intent, int[][] points, SymmetryFrame? board = null)
+        MapIntent intent, int[][] points, Fold? board = null)
     {
         if (points.Length < 2 || points.All(point => point[0] == points[0][0] && point[1] == points[0][1]))
             return Refuse(RequestRules.Unreadable, "points", "the wall's corners are all one point");
@@ -253,7 +253,7 @@ public static class PlayPieceAdd
         // does, so it is the one the walls already standing state, or a wall's courses over the nominal ground.
         var top = structures.Walls.Count > 0 ? structures.Walls[0].TopY : RoomFrames.WallCourses - 1;
         var walls = new List<WallStructure> { new(points, top, stamp) };
-        for (var step = 1; symmetry is not null && step < Symmetry.Order(symmetry.Mode); step++)
+        for (var step = 1; symmetry is not null && step < symmetry.Order; step++)
         {
             var image = new WallStructure(ImageOf(points, symmetry, step), top, stamp.At(step));
             if (walls.All(standing => !standing.SameLine(image))) walls.Add(image);
@@ -264,11 +264,11 @@ public static class PlayPieceAdd
 
     /// <summary>The corners <paramref name="points"/> carried through the symmetry's step <paramref name="step"/>,
     /// each to the block corner it lands on.</summary>
-    internal static int[][] ImageOf(int[][] points, SymmetryFrame symmetry, int step) =>
+    internal static int[][] ImageOf(int[][] points, Fold symmetry, int step) =>
     [
         .. points.Select(point =>
         {
-            var (x, z) = Symmetry.Point(point[0], point[1], symmetry.Mode, symmetry.CenterX, symmetry.CenterZ, step);
+            var (x, z) = symmetry.Point(point[0], point[1], step);
             return new[] { (int)Math.Round(x), (int)Math.Round(z) };
         }),
     ];
@@ -281,19 +281,19 @@ public static class PlayPieceAdd
         return Side.South;
     }
 
-    private static List<Rectangle> Images(Rectangle rect, SymmetryFrame? symmetry)
+    private static List<Rectangle> Images(Rectangle rect, Fold? symmetry)
     {
         var images = new List<Rectangle> { rect };
         if (symmetry is null) return images;
-        for (var step = 1; step < Symmetry.Order(symmetry.Mode); step++)
+        for (var step = 1; step < symmetry.Order; step++)
         {
-            var image = Symmetry.Image(rect, symmetry.Mode, symmetry.CenterX, symmetry.CenterZ, step).Rounded();
+            var image = symmetry.Image(rect, step).Rounded();
             if (!images.Contains(image)) images.Add(image);
         }
         return images;
     }
 
-    private static IEnumerable<PieceArea> Areas(Rectangle placed, SymmetryFrame? symmetry) =>
+    private static IEnumerable<PieceArea> Areas(Rectangle placed, Fold? symmetry) =>
         Images(placed, symmetry).Select(image => (PieceArea)image);
 
     /// <summary>The wools with each image coloured: a team's first wool takes its own colour, every later one the
@@ -324,7 +324,7 @@ public static class PlayPieceAdd
     private static Pt Block(Rectangle placed) =>
         new(Math.Floor((placed.MinX + placed.MaxX) / 2) + 0.5, 0, Math.Floor((placed.MinZ + placed.MaxZ) / 2) + 0.5);
 
-    private static (int Dx, int Dz) Facing(double x, double z, SymmetryFrame? symmetry)
+    private static (int Dx, int Dz) Facing(double x, double z, Fold? symmetry)
     {
         double dx = (symmetry?.CenterX ?? 0) - x, dz = (symmetry?.CenterZ ?? 0) - z;
         if (Math.Abs(dx) < 1e-9 && Math.Abs(dz) < 1e-9) return (0, 1);

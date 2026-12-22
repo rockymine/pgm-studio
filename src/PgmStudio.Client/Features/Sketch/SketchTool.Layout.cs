@@ -49,7 +49,7 @@ public partial class SketchTool
     private DockItem[] MarkerItems =>
     [
         new(PieceKinds.IronCube, "Iron cube", Icon: SketchStructuralRow.IconFor(PieceKinds.IronCube)),
-        .. Symmetry.Order(mode) == 2
+        .. FoldModes.OfWord(mode)?.Order() == 2
             ? new DockItem[]
             {
                 new(PieceKinds.Destroyable, "Monument", Icon: SketchStructuralRow.IconFor(PieceKinds.Destroyable)),

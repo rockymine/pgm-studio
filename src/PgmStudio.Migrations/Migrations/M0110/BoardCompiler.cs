@@ -177,7 +177,7 @@ internal static class BoardCompiler
                 {
                     Team = teams[k].Id,
                     Stamp = Stamp("spawn", s.Id, spawnIndex, k),
-                    Reflected = Symmetry.Reflects(d.Mode, k),
+                    Reflected = d.Fold.Reflects(k),
                     // Y here is the plan's own flat nominal height, exactly as ResolveGoalAnchor's is:
                     // informational, carried for a caller with no built world to read yet, and never the
                     // spawn's real Y. WorldBuilder resolves that against the terrain the modifiers
@@ -233,7 +233,7 @@ internal static class BoardCompiler
                 {
                     Owner = teams[k].Id,
                     Stamp = Stamp("wool", w.Id, i, k),
-                    Reflected = Symmetry.Reflects(d.Mode, k),
+                    Reflected = d.Fold.Reflects(k),
                     Color = color,
                     // The whole wool-room piece: the room region, and the ground the cage is framed on.
                     Protection = [new Rectangle(room.MinX, room.MinZ, room.MaxX, room.MaxZ)],
@@ -271,7 +271,7 @@ internal static class BoardCompiler
                 var style = DestroyableStyles.TryParse(b.Style, out var parsed) ? parsed : ObjectiveDefaults.Style;
                 var (styleWidth, _, styleDepth) = ObjectiveFootprint.Destroyable(style, b.Size);
                 var (px, pz) = ObjectiveFootprint.ImageAnchor(
-                    anchor.X, anchor.Z, d.Mode, 0, 0, k, styleWidth, styleDepth);
+                    anchor.X, anchor.Z, d.Fold, k, styleWidth, styleDepth);
                 destroyables.Add(new DestroyableIntent
                 {
                     Owner = teams[k].Id,
@@ -300,7 +300,7 @@ internal static class BoardCompiler
                     c.OpenTop ?? false).Size;
                 var (coreWidth, coreDepth) = ObjectiveFootprint.Core(casing);
                 var (px, pz) = ObjectiveFootprint.ImageAnchor(
-                    anchor.X, anchor.Z, d.Mode, 0, 0, k, coreWidth, coreDepth);
+                    anchor.X, anchor.Z, d.Fold, k, coreWidth, coreDepth);
                 cores.Add(new CoreIntent
                 {
                     Owner = teams[k].Id,

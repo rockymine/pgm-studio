@@ -109,17 +109,6 @@ public sealed class Columns : IReadOnlyCollection<Column>, IEquatable<Columns>
     public Columns Shifted(int dx, int dz) =>
         IsEmpty ? this : new Columns(_frame.Shifted(dx, dz), _bits, Count);
 
-    /// <summary>The <paramref name="image"/>-th image of the set under a map's symmetry <paramref name="mode"/>
-    /// about the centre <paramref name="centreX"/>, <paramref name="centreZ"/>, each column taken through
-    /// <see cref="Symmetry.Cell"/>.</summary>
-    public Columns Image(string? mode, double centreX, double centreZ, int image) =>
-        Of(this.Select(column => (Column)Symmetry.Cell(column.X, column.Z, mode, centreX, centreZ, image)));
-
-    /// <summary>The image of the set under one symmetry <paramref name="axis"/>, each column taken through
-    /// <see cref="Symmetry.ApplyCell"/>.</summary>
-    public Columns ImageUnder(string axis, double centreX, double centreZ) =>
-        Of(this.Select(column => (Column)Symmetry.ApplyCell(column.X, column.Z, axis, centreX, centreZ)));
-
     /// <summary>The set's connected parts, a part growing across <paramref name="neighbours"/> steps to held
     /// columns, and only across those <paramref name="joins"/> allows where it is given (equal height, a step a
     /// walker takes). Parts come in the order of their first column.</summary>

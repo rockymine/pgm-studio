@@ -117,10 +117,10 @@ public sealed class SketchSolidsTests
         }
         await Assert.That(spans.Count).IsGreaterThan(100);
 
-        foreach (var axis in Symmetry.OrbitAxes(mode))
+        foreach (var axis in FoldModes.Asked(mode).Turns())
             foreach (var ((x, z), here) in spans)
             {
-                var image = Symmetry.ApplyCell(x, z, axis, 20, 20);
+                var image = axis.CellAbout(x, z, 20, 20);
                 await Assert.That(spans.TryGetValue(image, out var there)).IsTrue()
                     .Because($"({x}, {z}) has an image at {image} under {axis}");
                 await Assert.That(there!.Order().ToList()).IsEquivalentTo(here.Order().ToList())

@@ -68,7 +68,7 @@ public sealed class RegionCounterpartEndpoint(MapRepository repo, MapReader read
         }
 
         var applied = await MapEdit.RunAsync(repo, reader, writer, slug,
-            doc => SymmetryAuthoring.CreateCounterpart(doc, regionId, mode, cx.Value, cz.Value), Revisions.Expected(HttpContext), ct);
+            doc => SymmetryAuthoring.CreateCounterpart(doc, regionId, SymmetryAuthoring.Stated(mode, cx.Value, cz.Value)), Revisions.Expected(HttpContext), ct);
         await Send.ResponseAsync(applied.Body(HttpContext), applied.Status(), ct);
     }
 
@@ -100,16 +100,11 @@ public sealed class RegionOrbitEndpoint(MapRepository repo, MapReader reader, Ma
         var category = p.GetValueOrDefault("category") as string ?? "other";
 
         var symRow = await SymmetryStore.LoadAsync(db, map.Id, ct);
-        var mode = symRow?.PrimaryType;
-        var confirmed = symRow?.Status == "confirmed";
-        var cx = symRow?.CenterX;
-        var cz = symRow?.CenterZ;
-
-        if (!confirmed || mode is null || cx is null || cz is null)
+        if (symRow is not { Status: "confirmed", PrimaryType: { } mode, CenterX: { } cx, CenterZ: { } cz })
         { await Send.OkAsync(new Dict { ["created"] = new List<object?>() }, ct); return; }
 
         var applied = await MapEdit.RunAsync(repo, reader, writer, slug,
-            doc => SymmetryAuthoring.CreateOrbit(doc, regionId, mode, cx.Value, cz.Value, category), Revisions.Expected(HttpContext), ct);
+            doc => SymmetryAuthoring.CreateOrbit(doc, regionId, SymmetryAuthoring.Stated(mode, cx, cz), category), Revisions.Expected(HttpContext), ct);
 
         await Send.ResponseAsync(applied.Body(HttpContext), applied.Status(), ct);
     }

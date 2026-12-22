@@ -169,9 +169,7 @@ public sealed record Refinement
         var edited = Edit(refinement, finished.ToJsonString(), findings);
         if (findings.Any(finding => finding.Refuses)) return new(layoutJson, intentJson, new Findings(findings));
 
-        var (mode, centreX, centreZ) = SketchGeometryEdit.SymmetryOf(layout);
-        Play(refinement, intent,
-             Symmetry.Order(mode) > 1 ? new SymmetryFrame { Mode = mode, CenterX = centreX, CenterZ = centreZ } : null);
+        Play(refinement, intent, SketchGeometryEdit.FoldOf(layout));
         return new(RoomShapes.Fold(edited), intent.ToJsonString(), new Findings(findings));
     }
 
@@ -413,7 +411,7 @@ public sealed record Refinement
     // so every point edit comes first.
     private static string Edit(JsonObject refinement, string layoutJson, List<Finding> findings)
     {
-        var board = SketchGeometryEdit.SymmetryOf(JsonNode.Parse(layoutJson) as JsonObject ?? []);
+        var board = SketchGeometryEdit.FoldOf(JsonNode.Parse(layoutJson) as JsonObject ?? []);
         if (refinement["editShapes"] is JsonObject edits)
             foreach (var (shapeId, ops) in edits)
                 foreach (var (op, index) in (ops as JsonArray ?? []).OfType<JsonObject>().Select((op, index) => (op, index)))
@@ -443,7 +441,7 @@ public sealed record Refinement
                     var at = op[named[0]]!.GetValue<int>();
                     double? x = op["x"]?.GetValue<double>(), z = op["z"]?.GetValue<double>();
                     if (fans && SketchGeometryEdit.RingOf(layoutJson, shapeId) is { } ring
-                        && Symmetry.SelfImage(ring, board.Mode, board.CentreX, board.CentreZ) is { } images
+                        && board.SelfImage(ring) is { } images
                         && (named[0] != "index" || x is not null && z is not null))
                     {
                         layoutJson = AtEveryImage(named[0], at, x, z, ring, images, board, layoutJson, field, shapeId, findings);
@@ -505,7 +503,7 @@ public sealed record Refinement
     // point the symmetry holds in place moves alone, and the finding says the outline is no longer its image.
     private static string AtEveryImage(
         string kind, int at, double? x, double? z, List<double[]> ring, int[][] images,
-        (string Mode, double CentreX, double CentreZ) board, string layoutJson, string field, string shapeId,
+        Fold board, string layoutJson, string field, string shapeId,
         List<Finding> findings)
     {
         if (at < 0 || at >= ring.Count)
@@ -517,7 +515,7 @@ public sealed record Refinement
             }, layoutJson, field, shapeId, findings);
 
         (double X, double Z) Image((double X, double Z) point, int k) =>
-            Symmetry.Point(point.X, point.Z, board.Mode, board.CentreX, board.CentreZ, k);
+            board.Point(point.X, point.Z, k);
         bool Same((double X, double Z) one, (double X, double Z) other) =>
             Math.Abs(one.X - other.X) < 0.01 && Math.Abs(one.Z - other.Z) < 0.01;
 
@@ -555,7 +553,7 @@ public sealed record Refinement
                 var inserts = new List<(int Edge, (double X, double Z) Point)> { (at, point) };
                 for (var k = 1; k <= images.Length; k++)
                 {
-                    var (edge, landed) = (Symmetry.ImageEdge(images[k - 1], at), Image(point, k));
+                    var (edge, landed) = (Fold.ImageEdge(images[k - 1], at), Image(point, k));
                     if (!inserts.Any(insert => insert.Edge == edge && Same(insert.Point, landed)))
                         inserts.Add((edge, landed));
                 }
@@ -572,7 +570,7 @@ public sealed record Refinement
     // What the intent carries that a plan cannot state: the map's date, its credits, its capture points, how its
     // match ends and how the dead come back, its generators and its shops. The capture points and the generators are stated once
     // each and fanned across the board's symmetry, the way the intent's own orbit fill fans them.
-    private static void Play(JsonObject refinement, JsonObject intent, SymmetryFrame? board)
+    private static void Play(JsonObject refinement, JsonObject intent, Fold board)
     {
         if (refinement["created"] is { } created)
             (intent["meta"] as JsonObject ?? (JsonObject)(intent["meta"] = new JsonObject()))["created"] = created.DeepClone();
@@ -581,7 +579,7 @@ public sealed record Refinement
                 [.. authors.Select(person => person is JsonValue name ? new JsonObject { ["name"] = name.DeepClone() } : person?.DeepClone())]);
         foreach (var key in (string[])["controlPoints", "scoreLimit", "killPoints", "timeLimit", "respawn", "lives", "rage", "killHeight", "spawners", "shops"])
             if (refinement.ContainsKey(key)) intent[key] = refinement[key]?.DeepClone();
-        if (board is null) return;
+        if (board.Order == 1) return;
         if (refinement["controlPoints"] is JsonArray points)
             intent["controlPoints"] = JsonSerializer.SerializeToNode(
                 SymmetryExpander.FillControlPoints(points.Deserialize<List<ControlPointIntent>>(Json), board), Json);

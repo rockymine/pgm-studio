@@ -58,7 +58,7 @@ public sealed class DressingScopeTests
     public async Task The_maps_symmetry_is_what_the_pass_fans_props_through()
     {
         var symmetry = DressingScope.SymmetryOf(Layout(""));
-        await Assert.That(symmetry.Mode).IsEqualTo("rot_180");
+        await Assert.That(symmetry.Mode).IsEqualTo(FoldMode.Rot180);
         await Assert.That(symmetry.Order).IsEqualTo(2);
         await Assert.That(symmetry.ImageCell(3, 4, 1)).IsEqualTo((-4, -5));
     }

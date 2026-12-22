@@ -397,7 +397,6 @@ public static class MidCarver
         return runs.Count == 2 ? runs[0] : null;
     }
 
-    /// <summary>Whether the symmetry's opposing image flips the cross axis (the rotations do; the mirrors
-    /// preserve it — their images sit straight across).</summary>
-    public static bool LateralFlip(string symmetry) => symmetry is "rot_180" or "rot_90";
+    /// <summary>Whether the opposing image runs the other way across the axis.</summary>
+    public static bool LateralFlip(FoldMode symmetry) => symmetry is FoldMode.Rot180 or FoldMode.Rot90;
 }

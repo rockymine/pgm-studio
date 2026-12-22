@@ -27,8 +27,6 @@ public static class CodeShape
         "Measures and criteria read blocks, centres, regions and the void through one reader each.");
     public static readonly CheckRule ReadsSketch = new("writers-read-sketch",
         "Only the reader names the sketch document's types.");
-    public static readonly CheckRule MakesImage = new("writers-team-image",
-        "Only the reader asks the fold for a team image.");
     public static readonly CheckRule BuildsStamp = new("writers-build-stamp",
         "A stamp is built only by a recipe in Build's stamping.");
     public static readonly CheckRule AnswerShape = new("words-answer",
@@ -37,6 +35,8 @@ public static class CodeShape
         "A block is named through the Minecraft catalogue, never by its number.");
     public static readonly CheckRule WordsTwice = new("words-twice",
         "A set of three or more words is spelled out in one place.");
+    public static readonly CheckRule SymmetryWord = new("words-symmetry",
+        "A symmetry mode is spelled as a word only in the lists of modes.");
     public static readonly CheckRule ReadsScan = new("writers-read-scan",
         "A route reads the scan only through the feature data accessor.");
 
@@ -52,5 +52,5 @@ public static class CodeShape
 
     /// <summary>Every rule in the order a report lists them.</summary>
     public static readonly IReadOnlyList<CheckRule> Rules =
-        [HomeReference, HomeFolder, HomeNamespace, SetsBlock, AppendsStep, HouseScratch, FloorsPoint, SweepsClaims, SeatsPoint, ReadsBlocks, ReadsSketch, MakesImage, BuildsStamp, AnswerShape, BlockNumber, WordsTwice, ReadsScan, Twin, Copy, Move, DebtGrows];
+        [HomeReference, HomeFolder, HomeNamespace, SetsBlock, AppendsStep, HouseScratch, FloorsPoint, SweepsClaims, SeatsPoint, ReadsBlocks, ReadsSketch, BuildsStamp, AnswerShape, BlockNumber, WordsTwice, SymmetryWord, ReadsScan, Twin, Copy, Move, DebtGrows];
 }

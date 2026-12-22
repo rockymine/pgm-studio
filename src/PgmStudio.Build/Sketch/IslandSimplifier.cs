@@ -1,3 +1,4 @@
+using PgmStudio.Vocabulary;
 using PgmStudio.Geom;
 
 namespace PgmStudio.Build.Sketch;
@@ -20,7 +21,7 @@ public static class IslandSimplifier
         if (exterior.Count < 3)
             return new Result(new SketchLayout
             {
-                Setup = new SketchSetup { MirrorMode = "none", Center = new SketchCenter() },
+                Setup = new SketchSetup { MirrorMode = SymmetryModes.None, Center = new SketchCenter() },
                 Layers = [SketchLayer.Ground()],
             }, 0, 0);
 
@@ -34,7 +35,7 @@ public static class IslandSimplifier
 
         var layout = new SketchLayout
         {
-            Setup = new SketchSetup { MirrorMode = "none", Center = new SketchCenter { Cx = (minX + maxX) / 2, Cz = (minZ + maxZ) / 2 } },
+            Setup = new SketchSetup { MirrorMode = SymmetryModes.None, Center = new SketchCenter { Cx = (minX + maxX) / 2, Cz = (minZ + maxZ) / 2 } },
             Layers = [SketchLayer.Ground(shapes,
                 [new SketchGroup { Id = "island", Name = "Island", Mirrors = false, ShapeIds = [.. shapes.Select(s => s.Id)] }])],
         };
@@ -65,7 +66,7 @@ public static class IslandSimplifier
         var centre = vertices.Count > 0 ? Rectangle.Around(vertices) : default;
         return new SketchLayout
         {
-            Setup = new SketchSetup { MirrorMode = "none", Center = new SketchCenter { Cx = (centre.MinX + centre.MaxX) / 2, Cz = (centre.MinZ + centre.MaxZ) / 2 } },
+            Setup = new SketchSetup { MirrorMode = SymmetryModes.None, Center = new SketchCenter { Cx = (centre.MinX + centre.MaxX) / 2, Cz = (centre.MinZ + centre.MaxZ) / 2 } },
             Layers = [SketchLayer.Ground(shapes, groups)],
         };
     }

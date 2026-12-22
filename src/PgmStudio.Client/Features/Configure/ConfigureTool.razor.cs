@@ -211,7 +211,7 @@ public partial class ConfigureTool : IDisposable
         if (!read.IsSuccessStatusCode) return null;
         var setup = (JsonNode.Parse(await read.Content.ReadAsStringAsync()) as JsonObject)?["setup"] as JsonObject;
         var mode = setup?["mirror_mode"]?.GetValue<string>();
-        if (Symmetry.Order(mode) <= 1) return null;
+        if (FoldModes.OfWord(mode) is null or FoldMode.None) return null;
         var center = setup!["center"] as JsonObject;
         return new JsonObject
         {

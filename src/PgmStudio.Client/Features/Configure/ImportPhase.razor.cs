@@ -92,7 +92,7 @@ public partial class ImportPhase : IAsyncDisposable
                              : "Next";
 
     // Team count the symmetry implies — its orbit order (rot_90 → 4-fold; mirror/rot_180 → 2); no symmetry → null.
-    private int? SuggestedTeams => Symmetry.Order(symType) is var o && o > 1 ? o : null;
+    private int? SuggestedTeams => FoldModes.OfWord(symType)?.Order() is > 1 and var order ? order : null;
 
     // The symmetry the scan found, and the team count it suggests.
     private string SymmetryFound => symType is null

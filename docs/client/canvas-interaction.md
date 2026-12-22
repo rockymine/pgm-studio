@@ -105,7 +105,7 @@ canvas layer can then reuse or test it.
 | `geometry/outline-points.js` | the point edits every outline outside the shape editor takes — a modifier's mask, a dressing route or area, an approach wall: the edge a pointer is near, a point put at an edge's middle, a point taken out while a ring keeps three and a run two |
 | `geometry/boolean.js` | group booleans over `polygon-clipping` — the one sketch-domain geometry layer; falls back to `polysOverlap` where the clipper throws (§5.1) |
 | `geometry/decompose-cut.js` | lane decomposition: lasso enclosure, edge markers, splitting a piece at two seams |
-| `geometry/symmetry.js` | the JS twin of `PgmStudio.Geom.Symmetry` (`.claude/rules/client.md`) |
+| `geometry/symmetry.js` | the JS twin of `PgmStudio.Geom.Fold` (`.claude/rules/client.md`) |
 | `geometry/islands.js`, `region-convert.js` | GeoJSON coercion; PGM `+1`-rule bounds conversions |
 | `dressing/dressing-doc.js` | the dressing document: the flat list of placed props, in the wire shape `DressingDoc` deserializes, and `onLayer` (§6) |
 | `relief/modifier-doc.js` | the modifier stack, in the wire shape `SketchLayout.Modifiers` is: the operations and which of them trace a line, a new modifier from a traced outline or run, a patch, a move in the order, a mask moved or reshaped, the distance to a line, and every area a mask is drawn with under the symmetry |

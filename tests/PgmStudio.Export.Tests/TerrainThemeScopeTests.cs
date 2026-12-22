@@ -552,9 +552,9 @@ public sealed class TerrainThemeScopeTests
     {
         var world = Painted(Thing(mode, mirrors: true, Pointing()));
 
-        for (var image = 0; image < Symmetry.Order(mode); image++)
+        for (var image = 0; image < FoldModes.Asked(mode).Order(); image++)
         {
-            (int X, int Z) Image((int X, int Z) cell) => Symmetry.Cell(cell.X, cell.Z, mode, 0, 0, image);
+            (int X, int Z) Image((int X, int Z) cell) => new Fold(FoldModes.Asked(mode)).ImageCell(cell.X, cell.Z, image);
             var wall = Image(WallCell);
             var ladder = At(world, Image(LadderCell));
             var stair = At(world, Image(StairCell));
@@ -582,7 +582,7 @@ public sealed class TerrainThemeScopeTests
     public async Task A_thing_drawn_on_the_far_half_of_an_unmirrored_group_is_painted_as_drawn()
     {
         const int LadderLookingSouth = 3;
-        var wall = Symmetry.Cell(WallCell.X, WallCell.Z, "rot_180", 0, 0, 1);
+        var wall = new Fold(FoldMode.Rot180).ImageCell(WallCell.X, WallCell.Z, 1);
         var ladderCell = (wall.X, wall.Z + 1);
         var world = Painted(Thing("rot_180", mirrors: false,
             Block("wall", wall, Wall, 0),

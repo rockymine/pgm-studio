@@ -61,7 +61,7 @@ public sealed class ContactGraph
         IsLandInterface(kind) || (kind == ContactKind.Overlap && surfaceDelta == 0);
 
     public int Cell { get; }
-    public string Mode { get; }
+    public FoldMode Mode { get; }
     public IReadOnlyList<DerivedPiece> Pieces { get; }
     public IReadOnlyList<Contact> Contacts { get; }
     public IReadOnlyList<Contact> LandInterfaces { get; }

@@ -31,7 +31,7 @@ public partial class WoolSpawnStep
 
     private readonly List<Ctx.Team> teams = new();
     private List<W.Wool> wools = new();
-    private string? symMode; private double symCx, symCz;
+    private Fold fold = Fold.None;
     private string anchorTeam = "";
     private string? selectedColor;
     private WorldCanvas? canvas;
@@ -56,7 +56,7 @@ public partial class WoolSpawnStep
     protected override async Task OnInitializedAsync()
     {
         teams.AddRange(Ctx.LoadTeams(Wizard.Intent));
-        (symMode, symCx, symCz) = Ctx.Sym(Wizard.Intent);
+        fold = Ctx.FoldOf(Wizard.Intent) ?? Fold.None;
         anchorTeam = teams.FirstOrDefault()?.Id ?? "";
         wools = W.ParseWools(Wizard.Intent);
         selectedColor = wools.FirstOrDefault()?.Color;
@@ -203,10 +203,9 @@ public partial class WoolSpawnStep
     // mirrored point. Position-only — colour/owner are untouched (green's mirror stays yellow, never "blue").
     private IEnumerable<W.Wool> Partners(W.Wool authored)
     {
-        var order = Ctx.OrbitOrder(symMode);
-        for (var k = 1; k < order; k++)
+        for (var k = 1; k < fold.Order; k++)
         {
-            var (mx, mz) = Ctx.Orbit(authored.SpawnX, authored.SpawnZ, symMode, symCx, symCz, k);
+            var (mx, mz) = fold.Point(authored.SpawnX, authored.SpawnZ, k);
             var partner = wools.Where(o => o != authored && o.Owner != anchorTeam)
                 .OrderBy(o => (o.SpawnX - mx) * (o.SpawnX - mx) + (o.SpawnZ - mz) * (o.SpawnZ - mz))
                 .FirstOrDefault();
@@ -216,10 +215,9 @@ public partial class WoolSpawnStep
 
     private void ReDerivePartners(W.Wool authored)
     {
-        var order = Ctx.OrbitOrder(symMode);
-        for (var k = 1; k < order; k++)
+        for (var k = 1; k < fold.Order; k++)
         {
-            var (mx, mz) = Ctx.Orbit(authored.SpawnX, authored.SpawnZ, symMode, symCx, symCz, k);
+            var (mx, mz) = fold.Point(authored.SpawnX, authored.SpawnZ, k);
             var partner = wools.Where(o => o != authored && o.Owner != anchorTeam)
                 .OrderBy(o => (o.SpawnX - mx) * (o.SpawnX - mx) + (o.SpawnZ - mz) * (o.SpawnZ - mz))
                 .FirstOrDefault();

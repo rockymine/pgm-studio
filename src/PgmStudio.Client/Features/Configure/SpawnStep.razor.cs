@@ -33,7 +33,7 @@ public partial class SpawnStep
 
     private readonly List<Ctx.Team> teams = new();
     private readonly Dictionary<string, string> islandTeams = new();   // island id → team id
-    private string? symMode; private double symCx, symCz;
+    private Fold? stated;
     private List<IslandDto> islands = new();
     private readonly List<Spawn> spawns = new();
     private Spawn? observer;        // the <default> (observer/spectator) spawn — always present, editable like a team spawn
@@ -68,11 +68,7 @@ public partial class SpawnStep
         islandTeams.Clear();
         if (Wizard.Intent["islandTeams"] is JsonObject it)
             foreach (var kv in it) if (kv.Value?.GetValue<string>() is { Length: > 0 } v) islandTeams[kv.Key] = v;
-        if (Wizard.Intent["symmetry"] is JsonObject sym)
-        {
-            symMode = sym["mode"]?.GetValue<string>();
-            symCx = D(sym, "centerX"); symCz = D(sym, "centerZ");
-        }
+        stated = Ctx.FoldOf(Wizard.Intent);
         spawns.Clear();
         if (Wizard.Intent["spawns"] is JsonArray sp)
             foreach (var s in sp.OfType<JsonObject>())
@@ -153,9 +149,10 @@ public partial class SpawnStep
         spawns.Clear();
         spawns.Add(new Spawn { Team = team0, X = x, Y = y, Z = z, Authored = true });
         var i0 = teams.FindIndex(t => t.Id == team0);
-        for (var k = 1; k < Symmetry.Order(symMode) && i0 >= 0; k++)
+        var fold = stated ?? Fold.None;
+        for (var k = 1; k < fold.Order && i0 >= 0; k++)
         {
-            var (ox, oz) = Symmetry.Point(x, z, symMode, symCx, symCz, k);
+            var (ox, oz) = fold.Point(x, z, k);
             ox = Snap(ox); oz = Snap(oz);
             var tk = IslandTeamAt(ox, oz) ?? teams[(i0 + k) % teams.Count].Id;
             if (spawns.All(s => s.Team != tk)) spawns.Add(new Spawn { Team = tk, X = ox, Y = y, Z = oz });
@@ -169,7 +166,7 @@ public partial class SpawnStep
     // centre, else the spawn centroid, else the origin.
     private (double X, double Z) MapMiddle()
     {
-        if (symMode is not null) return (symCx, symCz);
+        if (stated is not null) return (stated.CenterX, stated.CenterZ);
         var corners = islands.SelectMany(isl => isl.Ring()).Select(p => (p[0], p[1])).ToList();
         if (corners.Count > 0)
         {

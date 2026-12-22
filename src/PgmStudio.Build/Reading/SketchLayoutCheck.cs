@@ -106,8 +106,6 @@ public static class SketchLayoutCheck
     /// empty, which is the same board as a shape that was never drawn.</summary>
     private static readonly string[] Kinds = ShapeKinds.All;
 
-    /// <summary>The symmetry modes <see cref="Symmetry"/> knows. An unknown one is not refused there — it
-    /// answers order 2 and the identity transform — so a board asking for one is built unmirrored.</summary>
     private static readonly string[] Modes = SymmetryModes.All;
 
     /// <summary>The world's own height, restated here because <c>Pgm</c> cannot see
@@ -265,16 +263,16 @@ public static class SketchLayoutCheck
                 $"prop '{subject}' names the recipe '{key}', which the sketch does not have",
                 Severity.Refusal, Field: "dressing", Subjects: [subject]));
 
-        var mode = SketchLayout.MirrorModeOf(layout);
-        double centerX = layout.Setup?.Center?.Cx ?? 0, centerZ = layout.Setup?.Center?.Cz ?? 0;
+        var mode = (layout.Setup ?? new SketchSetup()).MirrorMode;
+        var fold = layout.Fold();
 
         if (!Modes.Contains(mode))
             findings.Add(new Finding(SketchRules.NamesNothing,
                 $"the layout's `setup.mirror_mode` '{mode}' is not one of {string.Join(", ", Modes)}",
                 Severity.Complaint, Field: "setup.mirror_mode"));
-        else if (!layout.Fold().KeepsBlocks)
+        else if (!fold.KeepsBlocks)
             findings.Add(new Finding(SketchRules.CentreSplitsBlocks,
-                $"the centre ({centerX}, {centerZ}) under '{mode}' puts a copy off the block grid",
+                $"the centre ({fold.CenterX}, {fold.CenterZ}) under '{mode}' puts a copy off the block grid",
                 Severity.Refusal, Field: "setup.center"));
 
         var shapeIds = new HashSet<string>(StringComparer.Ordinal);
@@ -356,7 +354,7 @@ public static class SketchLayoutCheck
         // piece (never listed, by design). A shape drawing nothing is SK4's to report, and a subtract taking
         // nothing away is nobody's: having no image is a fault about what a shape does to the world, so a
         // shape that does nothing to it has no fault to have (CutsNothing).
-        if (Symmetry.OrbitAxes(mode).Length > 0)
+        if (fold.Order > 1)
             foreach (var (layer, index) in SketchLayout.Stack(layout).Select((layer, at) => (layer, at)))
             {
                 if (layer.Groups.Count == 0) continue;
@@ -378,7 +376,7 @@ public static class SketchLayoutCheck
         // symmetry centre, which is already its own image, so the footprint decides rather than the flag: a
         // group whose columns touch any of their images, along an edge or at a corner, straddles the centre and
         // is left alone, and one disjoint from every image cannot be its own and is built for one team only.
-        if (Symmetry.OrbitAxes(mode) is { Length: > 0 } orbit)
+        if (fold.Order > 1)
             foreach (var (layer, index) in SketchLayout.Stack(layout).Select((layer, at) => (layer, at)))
                 foreach (var (group, at) in layer.Groups.Select((group, at) => (group, at)))
                 {
@@ -388,12 +386,12 @@ public static class SketchLayoutCheck
                                            .Select(SketchRasterizer.CoveredBy)
                                            .Aggregate(Geom.Columns.Empty, (all, shape) => all.Union(shape));
                     if (body.IsEmpty) continue;
-                    if (orbit.Any(axis => ShapeRelation.Of(body, body.ImageUnder(axis, centerX, centerZ)).Touches))
+                    if (Enumerable.Range(1, fold.Order - 1).Any(k => ShapeRelation.Of(body, fold.Image(body, k)).Touches))
                         continue;
                     findings.Add(new Finding(SketchRules.BuiltOnOneImage,
                         $"group '{group.Id}' on layer '{layer.Id}' states "
                         + "`mirrors` false and touches none of its "
-                        + Wording.Count(orbit.Length, "symmetry copy", "symmetry copies"),
+                        + Wording.Count(fold.Order - 1, "symmetry copy", "symmetry copies"),
                         Severity.Complaint, Field: $"layers[{index}].layout.groups[{at}].mirrors",
                         Subjects: group.Id is { Length: > 0 } id ? [id] : null));
                 }
@@ -528,22 +526,13 @@ public static class SketchLayoutCheck
     /// where the board fits, and for a board with no bounded shape in it at all.</summary>
     private static Finding? TooLarge(SketchLayout layout)
     {
-        var mode = SketchLayout.MirrorModeOf(layout);
-        double centerX = layout.Setup?.Center?.Cx ?? 0, centerZ = layout.Setup?.Center?.Cz ?? 0;
+        var fold = layout.Fold();
         var covered = new List<Rectangle>();
 
         foreach (var (shape, _) in Shapes(layout))
         {
             if (Bounds(shape) is not { } box) continue;
-            // The shape as drawn, then one image per orbit axis. Read through OrbitAxes rather than through
-            // Symmetry.Point's k, whose image index only varies for rot_90 — a mirror's k=0 is already the
-            // mirrored copy, so counting images that way loses the half the author actually drew.
-            covered.Add(box);
-            foreach (var axis in Symmetry.OrbitAxes(mode))
-            {
-                var (minX, minZ, maxX, maxZ) = Symmetry.ApplyRect(box.MinX, box.MinZ, box.MaxX, box.MaxZ, axis, centerX, centerZ);
-                covered.Add(new Rectangle(minX, minZ, maxX, maxZ));
-            }
+            covered.AddRange(Enumerable.Range(0, fold.Order).Select(k => fold.Image(box, k)));
         }
 
         if (covered.Count == 0) return null;

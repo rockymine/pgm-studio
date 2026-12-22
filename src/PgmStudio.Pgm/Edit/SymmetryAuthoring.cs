@@ -15,82 +15,73 @@ public static class SymmetryAuthoring
 {
     private static readonly HashSet<string> Bakeable = ["rectangle", "cuboid", "cylinder", "circle", "sphere", "point", "block"];
 
-    /// <summary>Create the counterpart(s) of <paramref name="sourceId"/>; returns {counterpart, created:[ids]}.</summary>
-    public static Dict CreateCounterpart(Dict data, string sourceId, string mode, double cx, double cz, string category = "other")
+    /// <summary>The symmetry a request states, refused where its mode names none.</summary>
+    public static Fold Stated(string mode, double centerX, double centerZ) =>
+        new(FoldModes.OfWord(mode) ?? throw MakesNoCopy(mode), centerX, centerZ);
+
+    private static EditException MakesNoCopy(string word) => EditException.Unreadable(
+        $"symmetry '{word}' is not one of {string.Join(", ", Enum.GetValues<FoldMode>().Where(mode => mode.Order() > 1).Select(mode => mode.Word()))}",
+        "mode");
+
+    /// <summary>Creates one image of a region and answers the ids it made.</summary>
+    public static Dict CreateCounterpart(Dict data, string sourceId, Fold fold, string category = "other")
     {
         var regions = Regions(data);
         if (!regions.ContainsKey(sourceId)) throw EditException.NoSuchSubject($"source region '{sourceId}' does not exist");
 
-        if (Symmetry.Normal(mode) is not null)
+        switch (fold.Mode)
         {
-            var rid = MakeMirror(data, sourceId, mode, cx, cz, category);
-            return Result(rid, rid);
+            case FoldMode.None:
+                throw MakesNoCopy(FoldMode.None.Word());
+            case FoldMode.Rot180:
+                var m1 = MakeMirror(data, sourceId, fold with { Mode = FoldMode.MirrorX }, category);
+                var m2 = MakeMirror(data, m1, fold with { Mode = FoldMode.MirrorZ }, category);
+                return Result(m2, m1, m2);
+            case FoldMode.Rot90:
+                var baked = BakeRot90(data, sourceId, fold, category);
+                return Result(baked, baked);
+            default:
+                var mirrored = MakeMirror(data, sourceId, fold, category);
+                return Result(mirrored, mirrored);
         }
-        if (mode == "rot_180")
-        {
-            var m1 = MakeMirror(data, sourceId, "mirror_x", cx, cz, category);
-            var m2 = MakeMirror(data, m1, "mirror_z", cx, cz, category);   // ⟂ composition = 180° turn
-            return Result(m2, m1, m2);
-        }
-        if (mode == "rot_90")
-        {
-            var rid = BakeRot90(data, sourceId, cx, cz, category);
-            return Result(rid, rid);
-        }
-        throw EditException.Unreadable(
-            $"symmetry '{mode}' is not one of mirror_x, mirror_z, mirror_d1, mirror_d2, rot_180 and rot_90",
-            "mode");
     }
 
-    /// <summary>
-    /// Fill the symmetry orbit of <paramref name="sourceId"/>: create every counterpart implied by
-    /// the symmetry mode so an authored region appears in all symmetric positions at once. rot_90 chains
-    /// 3 quarter turns (1→4); mirrors and rot_180 add a single counterpart (1→2). Counterparts inherit
-    /// <paramref name="category"/> so they show in the step that drew the source. Returns {created:[ids]}.
-    /// </summary>
-    public static Dict CreateOrbit(Dict data, string sourceId, string mode, double cx, double cz, string category = "other")
+    /// <summary>Creates every image of a region and answers the ids it made.</summary>
+    public static Dict CreateOrbit(Dict data, string sourceId, Fold fold, string category = "other")
     {
         var regions = Regions(data);
         if (!regions.ContainsKey(sourceId)) throw EditException.NoSuchSubject($"source region '{sourceId}' does not exist");
 
         var created = new List<object?>();
-        if (mode == "rot_90")
+        var from = sourceId;
+        for (var made = 0; made < (fold.Mode == FoldMode.Rot90 ? 3 : 1); made++)
         {
-            var cur = sourceId;                                   // chain quarter turns: 90°, 180°, 270°
-            for (var i = 0; i < 3; i++)
-            {
-                var r = CreateCounterpart(data, cur, "rot_90", cx, cz, category);
-                cur = (string)r["counterpart"]!;
-                created.AddRange((List<object?>)r["created"]!);
-            }
-        }
-        else
-        {
-            var r = CreateCounterpart(data, sourceId, mode, cx, cz, category);
-            created.AddRange((List<object?>)r["created"]!);
+            var copy = CreateCounterpart(data, from, fold, category);
+            from = (string)copy["counterpart"]!;
+            created.AddRange((List<object?>)copy["created"]!);
         }
         return new Dict { ["created"] = created };
     }
 
-    private static string MakeMirror(Dict data, string sourceId, string mode, double cx, double cz, string category = "other")
+    private static string MakeMirror(Dict data, string sourceId, Fold fold, string category = "other")
     {
         var regions = Regions(data);
-        var (nx, nz) = Symmetry.Normal(mode)!.Value;
+        var (nx, nz) = fold.ImageTurn(1).Normal()!.Value;
         var src = (Dict)regions[sourceId]!;
         var newId = FreshId(regions, "mirror");
         var region = new Dict
         {
             ["id"] = newId, ["type"] = "mirror", ["source_id"] = sourceId,
-            ["origin"] = new Dict { ["x"] = cx, ["y"] = 0.0, ["z"] = cz },
+            ["origin"] = new Dict { ["x"] = fold.CenterX, ["y"] = 0.0, ["z"] = fold.CenterZ },
             ["normal"] = new Dict { ["x"] = nx, ["y"] = 0.0, ["z"] = nz },
         };
-        if (src.GetValueOrDefault("bounds_2d") is Dict b) region["bounds_2d"] = OrbitBounds2d(b, mode, cx, cz);
+        if (src.GetValueOrDefault("bounds_2d") is Dict b) region["bounds_2d"] = OrbitBounds2d(b, fold);
         regions[newId] = region;
         Track(data, newId, category);
         return newId;
     }
 
-    private static string BakeRot90(Dict data, string sourceId, double cx, double cz, string category = "other")
+    private static string BakeRot90(Dict data, string sourceId, Fold fold, string category = "other")
     {
         var regions = Regions(data);
         var src = (Dict)regions[sourceId]!;
@@ -105,7 +96,7 @@ public static class SymmetryAuthoring
 
         Dict Rot(Dict pt)
         {
-            var (rx, rz) = Symmetry.RotatePoint(Num(pt.GetValueOrDefault("x")), Num(pt.GetValueOrDefault("z")), 90, cx, cz);
+            var (rx, rz) = fold.Point(Num(pt.GetValueOrDefault("x")), Num(pt.GetValueOrDefault("z")), 1);
             var o = new Dict { ["x"] = rx, ["z"] = rz };
             if (pt.ContainsKey("y")) o["y"] = pt["y"];
             return o;
@@ -117,8 +108,8 @@ public static class SymmetryAuthoring
             case "cuboid":
             {
                 var mn = (Dict)src["min"]!; var mx = (Dict)src["max"]!;
-                var (rMinX, rMinZ, rMaxX, rMaxZ) = Symmetry.Rect(
-                    Num(mn["x"]), Num(mn["z"]), Num(mx["x"]), Num(mx["z"]), "rot_90", cx, cz, 1);
+                var (rMinX, rMinZ, rMaxX, rMaxZ) = fold.Image(
+                    new Rectangle(Num(mn["x"]), Num(mn["z"]), Num(mx["x"]), Num(mx["z"])), 1);
                 region["min"] = new Dict { ["x"] = rMinX, ["y"] = mn.GetValueOrDefault("y"), ["z"] = rMinZ };
                 region["max"] = new Dict { ["x"] = rMaxX, ["y"] = mx.GetValueOrDefault("y"), ["z"] = rMaxZ };
                 break;
@@ -136,8 +127,8 @@ public static class SymmetryAuthoring
             case "block":   // names a block, so its image is the block its middle turns into
             {
                 var position = (Dict)src["position"]!;
-                var (bx, bz) = Symmetry.RotatePoint(
-                    Num(position.GetValueOrDefault("x")) + 0.5, Num(position.GetValueOrDefault("z")) + 0.5, 90, cx, cz);
+                var (bx, bz) = fold.Point(
+                    Num(position.GetValueOrDefault("x")) + 0.5, Num(position.GetValueOrDefault("z")) + 0.5, 1);
                 var turned = new Dict { ["x"] = Math.Floor(bx), ["z"] = Math.Floor(bz) };
                 if (position.ContainsKey("y")) turned["y"] = position["y"];
                 region["position"] = turned;
@@ -148,22 +139,19 @@ public static class SymmetryAuthoring
                 break;
         }
 
-        if (src.GetValueOrDefault("bounds_2d") is Dict b) region["bounds_2d"] = OrbitBounds2d(b, "rot_90", cx, cz);
+        if (src.GetValueOrDefault("bounds_2d") is Dict b) region["bounds_2d"] = OrbitBounds2d(b, fold);
         regions[newId] = region;
         Track(data, newId, category);
         return newId;
     }
 
-    /// <summary>The orbit image of a <c>bounds_2d</c> doc dict (<c>{min:{x,z},max:{x,z}}</c>) under a
-    /// symmetry mode about the centre. The transform is the canonical <see cref="Symmetry.Rect"/> (pure
-    /// geometry in the <c>Geom</c> leaf); this only (un)packs the doc-tree shape around it.</summary>
-    private static Dict OrbitBounds2d(Dict bounds, string mode, double cx, double cz)
+    private static Dict OrbitBounds2d(Dict bounds, Fold fold)
     {
         var mn = bounds["min"] as Dict ?? new Dict();
         var mx = bounds["max"] as Dict ?? new Dict();
-        var (minX, minZ, maxX, maxZ) = Symmetry.Rect(
+        var (minX, minZ, maxX, maxZ) = fold.Image(new Rectangle(
             Num(mn.GetValueOrDefault("x")), Num(mn.GetValueOrDefault("z")),
-            Num(mx.GetValueOrDefault("x")), Num(mx.GetValueOrDefault("z")), mode, cx, cz, 1);
+            Num(mx.GetValueOrDefault("x")), Num(mx.GetValueOrDefault("z"))), 1);
         return new Dict
         {
             ["min"] = new Dict { ["x"] = minX, ["z"] = minZ },

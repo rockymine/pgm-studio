@@ -15,10 +15,10 @@ namespace PgmStudio.Intent.Tests;
 public sealed class ObjectiveFootprintTests
 {
     /// <summary>The mirror of a box, cell by cell — what the image's own footprint has to be.</summary>
-    private static ColumnRect Mirrored(ColumnRect box, string mode, int k)
+    private static ColumnRect Mirrored(ColumnRect box, FoldMode mode, int k)
     {
-        var a = PgmStudio.Geom.Symmetry.Cell(box.MinX, box.MinZ, mode, 0, 0, k);
-        var b = PgmStudio.Geom.Symmetry.Cell(box.LastX, box.LastZ, mode, 0, 0, k);
+        var a = new Fold(mode).ImageCell(box.MinX, box.MinZ, k);
+        var b = new Fold(mode).ImageCell(box.LastX, box.LastZ, k);
         return new ColumnRect(Math.Min(a.X, b.X), Math.Min(a.Z, b.Z), Math.Max(a.X, b.X) + 1, Math.Max(a.Z, b.Z) + 1);
     }
 
@@ -26,10 +26,10 @@ public sealed class ObjectiveFootprintTests
     /// footprint is the mirror of the source's. The even sizes are what this is for — an odd one passes
     /// under either rule, since (n−1)/2 is symmetric whenever n is odd.</summary>
     [Test]
-    [Arguments("rot_180")]
-    [Arguments("mirror_x")]
-    [Arguments("mirror_z")]
-    public async Task A_goals_image_covers_the_mirror_of_the_ground_it_covers(string mode)
+    [Arguments(FoldMode.Rot180)]
+    [Arguments(FoldMode.MirrorX)]
+    [Arguments(FoldMode.MirrorZ)]
+    public async Task A_goals_image_covers_the_mirror_of_the_ground_it_covers(FoldMode mode)
     {
         foreach (var style in Enum.GetValues<DestroyableStyle>())
         {
@@ -37,7 +37,7 @@ public sealed class ObjectiveFootprintTests
             foreach (var (ax, az) in new[] { (0, -43), (7, -21), (-4, 12), (0, 0), (13, 5) })
             {
                 var source = ObjectiveFootprint.Centred(ax, az, width, depth);
-                var (ix, iz) = ObjectiveFootprint.ImageAnchor(ax, az, mode, 0, 0, 1, width, depth);
+                var (ix, iz) = ObjectiveFootprint.ImageAnchor(ax, az, new Fold(mode), 1, width, depth);
                 var image = ObjectiveFootprint.Centred(ix, iz, width, depth);
 
                 await Assert.That(image).IsEqualTo(Mirrored(source, mode, 1))
@@ -55,7 +55,7 @@ public sealed class ObjectiveFootprintTests
         var (width, _, depth) = ObjectiveFootprint.Destroyable(DestroyableStyle.Cube4);
         await Assert.That(ObjectiveFootprint.Centred(0, -43, width, depth)).IsEqualTo(new ColumnRect(-1, -44, 3, -40));
 
-        var image = ObjectiveFootprint.ImageAnchor(0, -43, "rot_180", 0, 0, 1, width, depth);
+        var image = ObjectiveFootprint.ImageAnchor(0, -43, new Fold(FoldMode.Rot180), 1, width, depth);
         await Assert.That(image).IsEqualTo((-2, 41));
         await Assert.That(ObjectiveFootprint.Centred(image.X, image.Z, width, depth))
                     .IsEqualTo(new ColumnRect(-3, 40, 1, 44));
@@ -66,7 +66,7 @@ public sealed class ObjectiveFootprintTests
     public async Task An_odd_sided_goal_answers_as_it_always_did()
     {
         var (width, _, depth) = ObjectiveFootprint.Destroyable(DestroyableStyle.Cube3);
-        await Assert.That(ObjectiveFootprint.ImageAnchor(0, -43, "rot_180", 0, 0, 1, width, depth))
+        await Assert.That(ObjectiveFootprint.ImageAnchor(0, -43, new Fold(FoldMode.Rot180), 1, width, depth))
                     .IsEqualTo((-1, 42));
     }
 
@@ -75,7 +75,7 @@ public sealed class ObjectiveFootprintTests
     public async Task The_zeroth_image_is_the_anchor_itself()
     {
         foreach (var n in new[] { 1, 3, 4, 5 })
-            await Assert.That(ObjectiveFootprint.ImageAnchor(6.5, -2.5, "rot_180", 0, 0, 0, n, n))
+            await Assert.That(ObjectiveFootprint.ImageAnchor(6.5, -2.5, new Fold(FoldMode.Rot180), 0, n, n))
                         .IsEqualTo(ObjectiveFootprint.AnchorCell(6.5, -2.5));
     }
 

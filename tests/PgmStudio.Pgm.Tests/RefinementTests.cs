@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using System.Text.Json.Nodes;
 using PgmStudio.Build.Composition.Boards;
 using PgmStudio.Vocabulary;
@@ -369,7 +370,7 @@ public sealed class RefinementTests
         var ring = Shape(refined, "isle")["vertices"]!.AsArray()
             .Select(point => new[] { point![0]!.GetValue<double>(), point[1]!.GetValue<double>() }).ToList();
         await Assert.That(ring.Count).IsGreaterThan(4);
-        await Assert.That(PgmStudio.Geom.Symmetry.SelfImage(ring, "rot_180", 0, 0)).IsNotNull();
+        await Assert.That(new Fold(FoldMode.Rot180).SelfImage(ring)).IsNotNull();
     }
 
     [Test]

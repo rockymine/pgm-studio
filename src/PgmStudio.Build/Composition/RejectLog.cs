@@ -1,4 +1,5 @@
 using PgmStudio.Build.Composition.Evaluate;
+using PgmStudio.Geom;
 
 namespace PgmStudio.Build.Composition;
 
@@ -7,7 +8,7 @@ namespace PgmStudio.Build.Composition;
 /// reproduces the failed layout exactly, and the accumulated log doubles as a frequency report of which rule
 /// kills the most attempts.</summary>
 public sealed record RejectRecord(
-    ulong Seed, int Players, int Teams, string Symmetry, int Attempt, string Stage,
+    ulong Seed, int Players, int Teams, FoldMode Symmetry, int Attempt, string Stage,
     string TermId, string RuleId, IReadOnlyList<string> Subjects);
 
 /// <summary>An optional sink the composer appends a <see cref="RejectRecord"/> to whenever the acceptance gate

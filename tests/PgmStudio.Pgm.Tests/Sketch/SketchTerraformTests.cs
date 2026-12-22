@@ -111,19 +111,19 @@ public sealed class SketchTerraformTests
     public async Task A_mirrored_hill_raises_both_images_equally()
     {
         var tops = Tops(Layout(Hill(x: 8.5, z: 11.5, radius: 5, mirror: true), mode: "rot_180", fixes: false));
-        var image = Symmetry.ApplyCell(8, 11, "rot_180", 20, 20);
+        var image = new Fold(FoldMode.Rot180, 20, 20).ImageCell(8, 11, 1);
 
         await Assert.That(tops[(8, 11)]).IsEqualTo(14);
         await Assert.That(tops[image]).IsEqualTo(14);
         foreach (var (cell, top) in tops)
-            await Assert.That(tops[Symmetry.ApplyCell(cell.X, cell.Z, "rot_180", 20, 20)]).IsEqualTo(top);
+            await Assert.That(tops[new Fold(FoldMode.Rot180, 20, 20).ImageCell(cell.X, cell.Z, 1)]).IsEqualTo(top);
     }
 
     [Test]
     public async Task An_unmirrored_hill_works_only_where_it_is_drawn()
     {
         var layout = Layout(Hill(x: 8.5, z: 11.5, radius: 5, mirror: false), mode: "rot_180", fixes: false);
-        var (imageX, imageZ) = Symmetry.ApplyCell(8, 11, "rot_180", 20, 20);
+        var (imageX, imageZ) = new Fold(FoldMode.Rot180, 20, 20).ImageCell(8, 11, 1);
 
         await Assert.That(Top(layout, 8, 11)).IsEqualTo(14);
         await Assert.That(Top(layout, imageX, imageZ)).IsEqualTo(8);
@@ -284,12 +284,12 @@ public sealed class SketchTerraformTests
               "height": 8, "relief_scope": "hold" }
             """;
         var tops = Tops(Layout(Hill(x: 8.5, z: 11.5, radius: 5, mirror: true), mode: "rot_180", roomShapes: held, fixes: false));
-        var image = Symmetry.ApplyCell(8, 11, "rot_180", 20, 20);
+        var image = new Fold(FoldMode.Rot180, 20, 20).ImageCell(8, 11, 1);
 
         await Assert.That(tops[(8, 11)]).IsEqualTo(8);
         await Assert.That(tops[image]).IsEqualTo(8);
         await Assert.That(tops[(12, 11)]).IsGreaterThan(8);
-        await Assert.That(tops[Symmetry.ApplyCell(12, 11, "rot_180", 20, 20)]).IsGreaterThan(8);
+        await Assert.That(tops[new Fold(FoldMode.Rot180, 20, 20).ImageCell(12, 11, 1)]).IsGreaterThan(8);
     }
 
     private const string Wall = """
@@ -412,8 +412,8 @@ public sealed class SketchTerraformTests
               "height": 8, "relief_scope": "ride" }
             """;
         var tops = Tops(Layout(Hill(x: 8.5, z: 11.5, radius: 5, mirror: true), mode: "rot_180", roomShapes: rider));
-        var image = Symmetry.ApplyCell(8, 11, "rot_180", 20, 20);
-        var imageCells = Enumerable.Range(6, 5).SelectMany(x => Enumerable.Range(9, 5).Select(z => Symmetry.ApplyCell(x, z, "rot_180", 20, 20)));
+        var image = new Fold(FoldMode.Rot180, 20, 20).ImageCell(8, 11, 1);
+        var imageCells = Enumerable.Range(6, 5).SelectMany(x => Enumerable.Range(9, 5).Select(z => new Fold(FoldMode.Rot180, 20, 20).ImageCell(x, z, 1)));
 
         await Assert.That(imageCells.Select(cell => tops[cell]).Distinct().Count()).IsEqualTo(1);
         await Assert.That(tops[image]).IsEqualTo(tops[(8, 11)]);
@@ -449,7 +449,7 @@ public sealed class SketchTerraformTests
             """;
         var tops = Tops(Layout(Hill(x: 8.5, z: 11.5, radius: 5, mirror: true, leaves: ", \"leaves\": [\"pad\"]"),
                                mode: "rot_180", roomShapes: pad, fixes: false));
-        var image = Symmetry.ApplyCell(8, 11, "rot_180", 20, 20);
+        var image = new Fold(FoldMode.Rot180, 20, 20).ImageCell(8, 11, 1);
 
         await Assert.That(tops[(8, 11)]).IsEqualTo(8);
         await Assert.That(tops[image]).IsEqualTo(8);
@@ -543,12 +543,12 @@ public sealed class SketchTerraformTests
             """;
         var layout = Layout(bend, mode: "rot_180");
         var water = Surfaces(layout);
-        var image = Symmetry.ApplyCell(10, 8, "rot_180", 20, 20);
+        var image = new Fold(FoldMode.Rot180, 20, 20).ImageCell(10, 8, 1);
 
         await Assert.That(water.ContainsKey((10, 8))).IsTrue();
         await Assert.That(water.ContainsKey(image)).IsTrue();
         foreach (var (cell, surface) in water)
-            await Assert.That(water[Symmetry.ApplyCell(cell.X, cell.Z, "rot_180", 20, 20)]).IsEqualTo(surface);
+            await Assert.That(water[new Fold(FoldMode.Rot180, 20, 20).ImageCell(cell.X, cell.Z, 1)]).IsEqualTo(surface);
     }
 
     [Test]

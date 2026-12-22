@@ -8,7 +8,6 @@ using PgmStudio.Client.Models;
 using PgmStudio.Contracts;
 using PgmStudio.Client.Components;
 using PgmStudio.Vocabulary;
-using Sym = PgmStudio.Geom.Symmetry;
 using PgmStudio.Geom;
 
 namespace PgmStudio.Client.Features.Configure;
@@ -189,9 +188,6 @@ public partial class ReviewPreflightStep
         return result;
     }
 
-    // The buildable bridges the author drew (intent.build.areas), orbit-filled by the confirmed symmetry —
-    // the generator mirrors the authored areas onto the other teams, so the overview must too (the same
-    // canonical Geom.Symmetry transform the generator uses, since this is a static SVG, not the live canvas).
     private List<IReadOnlyList<(double X, double Z)>> LoadBridges()
     {
         var authored = new List<IReadOnlyList<(double X, double Z)>>();
@@ -200,22 +196,12 @@ public partial class ReviewPreflightStep
                 if (a["points"] is JsonArray ring)
                     authored.Add([.. ring.OfType<JsonArray>().Select(corner => (corner[0]!.GetValue<double>(), corner[1]!.GetValue<double>()))]);
 
-        var (mode, cx, cz) = Symmetry();
+        var fold = AuthoringContext.FoldOf(Wizard.Intent) ?? Fold.None;
         var rings = new List<IReadOnlyList<(double X, double Z)>>();
         foreach (var ring in authored)
-            for (var k = 0; k < Sym.Order(mode); k++)
-                rings.Add([.. ring.Select(corner => k == 0 ? corner : Sym.Point(corner.X, corner.Z, mode, cx, cz, k))]);
+            for (var k = 0; k < fold.Order; k++)
+                rings.Add([.. ring.Select(corner => fold.Point(corner.X, corner.Z, k))]);
         return rings;
-    }
-
-    private (string? Mode, double Cx, double Cz) Symmetry()
-    {
-        if (Wizard.Intent["symmetry"] is JsonObject s)
-        {
-            double N(string k) => s[k] is JsonValue v && v.TryGetValue(out double d) ? d : 0;
-            return (s["mode"]?.GetValue<string>(), N("centerX"), N("centerZ"));
-        }
-        return (null, 0, 0);
     }
 
     // A spawn and a score box take their team's colour, a wool its dye, a flag post its flag's banner, and a capture

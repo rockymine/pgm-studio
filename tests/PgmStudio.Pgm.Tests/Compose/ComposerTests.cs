@@ -122,7 +122,7 @@ public sealed class ComposerTests
     [Test]
     public async Task Compose_rejects_a_four_team_mirror_request()
     {
-        await Assert.That(() => new ComposeRequest(12, teams: 4, symmetry: "mirror_x"))
+        await Assert.That(() => new ComposeRequest(12, teams: 4, symmetry: FoldMode.MirrorX))
             .Throws<ArgumentException>();
     }
 
@@ -202,8 +202,8 @@ public sealed class ComposerTests
 
                 var plan = stages.Plan;
                 var sym = stages.Envelope.Symmetry;
-                var order = Symmetry.Order(sym);
-                var axes = Symmetry.OrbitAxes(sym);
+                var order = sym.Order();
+                var axes = sym.Turns();
                 var walk = new HashSet<(int, int)>();
                 foreach (var p in plan.Pieces.Where(p => !PieceRoles.Annotations.Contains(p.Role)))
                     for (var k = 0; k < order; k++) Rasterize(FanRect(p.Rect, axes, k), walk);
@@ -220,11 +220,11 @@ public sealed class ComposerTests
             }
     }
 
-    private static ColumnRect FanRect(ColumnRect r, string[] axes, int k)
+    private static ColumnRect FanRect(ColumnRect r, IReadOnlyList<Turn> axes, int k)
     {
         if (k == 0) return r;
         (double x, double z)[] corners = [(r.MinX, r.MinZ), (r.MinX, r.MinZ + r.Depth), (r.MinX + r.Width, r.MinZ), (r.MinX + r.Width, r.MinZ + r.Depth)];
-        var pts = corners.Select(c => Symmetry.Apply(c.x, c.z, axes[k - 1], 0, 0)).ToList();
+        var pts = corners.Select(c => axes[k - 1].About(c.x, c.z, 0, 0)).ToList();
         var x1 = (int)Math.Round(pts.Min(p => p.X));
         var z1 = (int)Math.Round(pts.Min(p => p.Z));
         return ColumnRect.FromSize(x1, z1, (int)Math.Round(pts.Max(p => p.X)) - x1, (int)Math.Round(pts.Max(p => p.Z)) - z1);
@@ -259,7 +259,7 @@ public sealed class ComposerTests
     {
         foreach (var players in new[] { 6, 16, 30 })
         {
-            var stages = ComposedBoards.Of(new ComposeRequest(players, 2, "rot_180", 3, 5));
+            var stages = ComposedBoards.Of(new ComposeRequest(players, 2, FoldMode.Rot180, 3, 5));
             await Assert.That(Composer.Gate(stages.Plan, stages.Unit, stages.Envelope.Cell)).IsNull();
         }
     }

@@ -84,7 +84,7 @@ declared style, the colour, the confidence and the ranking, none of which can be
 known. Rows cascade with the map and are rewritten delete-then-insert, so a re-gather is idempotent.
 
 **The other teams' monuments are images, not candidates.** The author confirms the monuments of one team; a
-second request carries each confirmed cell through `Geom.Symmetry` on XZ, one image per other team, reading no
+second request carries each confirmed cell through `Geom.Fold` on XZ, one image per other team, reading no
 candidate rows. The Wool monuments step in Configure (`docs/tools/configure.md`) is where both requests are
 made. `tools/PgmStudio.RoundTrip --suggest-monuments` and `--suggest-monuments-corpus` measure the combined
 behaviour against declared monuments.

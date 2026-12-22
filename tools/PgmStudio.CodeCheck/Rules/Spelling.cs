@@ -7,7 +7,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.CodeCheck.Rules;
 
-/// <summary>The rules on words three parties spell: one answer record, block names, and each word set once.</summary>
+/// <summary>The rules on words three parties spell: one answer record, block names, symmetry modes, and each word set once.</summary>
 public sealed partial class Spelling : IDebtFamily
 {
     /// <summary>The fewest words a set holds before it counts.</summary>
@@ -22,6 +22,8 @@ public sealed partial class Spelling : IDebtFamily
         new(CodeShape.BlockNumber, ["src"], [".cs", ".razor"],
             new(@"\b\w*[Bb]lock(Id)?\s*(==|!=)\s*[0-9]+\b|\b(blockId|id|Id|BlockId)\s+is\s+(not\s+)?\(?[0-9]+|\(\s*\w*[Ii]d\s*,\s*\w*([Dd]ata|[Dd]amage)\s*\)\s*(is|==)\s*\(\s*[0-9]+|\b(Solid|SolidMaterial)\(\s*[0-9]+|\bblock\s+is\s+(not\s+)?\(?[0-9]+\s*(or\b|\)|&|\|)|\b((Rail|Fill|Host)Block|(Roof)?(Stair|Slab))\s*[:=]\s+[1-9][0-9]*\b"), [],
             [Catalogue, "src/PgmStudio.Migrations"]),
+        new(CodeShape.SymmetryWord, ["src"], [".cs", ".razor"], new(@"""(mirror_(x|z|d1|d2)|rot_(90|180|270))"""),
+            ["src/PgmStudio.Geom/Frame/FoldMode.cs", "src/PgmStudio.Vocabulary/Words/SymmetryModes.cs"], ["src/PgmStudio.Migrations"]),
     ];
 
     /// <summary>The folder of the one block catalogue, the only place a block is a number.</summary>
@@ -31,7 +33,7 @@ public sealed partial class Spelling : IDebtFamily
     public string Name => "words";
 
     /// <inheritdoc/>
-    public IReadOnlyList<CheckRule> Rules { get; } = [CodeShape.AnswerShape, CodeShape.BlockNumber, CodeShape.WordsTwice];
+    public IReadOnlyList<CheckRule> Rules { get; } = [CodeShape.AnswerShape, CodeShape.BlockNumber, CodeShape.WordsTwice, CodeShape.SymmetryWord];
 
     /// <inheritdoc/>
     public IReadOnlySet<string> Gated => Rules.Select(rule => rule.Id).ToHashSet();

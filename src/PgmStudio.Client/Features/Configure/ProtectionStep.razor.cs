@@ -29,7 +29,7 @@ public partial class ProtectionStep
     private sealed record Row(string RegionId, string Team, bool Authored, double MinX, double MinZ, double MaxX, double MaxZ, string Name);
 
     private readonly List<Ctx.Team> teams = new();
-    private string? symMode; private double symCx, symCz;
+    private Fold fold = Fold.None;
     private readonly List<Spawn> spawns = new();
     private readonly List<ProtRect> authored = new();               // the authored spawn's rects (stable ids, editable)
     private readonly Dictionary<string, List<Rectangle>> ghosts = new();
@@ -87,11 +87,7 @@ public partial class ProtectionStep
     {
         teams.Clear();
         teams.AddRange(Ctx.LoadTeams(Wizard.Intent));
-        if (Wizard.Intent["symmetry"] is JsonObject sym)
-        {
-            symMode = sym["mode"]?.GetValue<string>();
-            symCx = D(sym, "centerX"); symCz = D(sym, "centerZ");
-        }
+        fold = Ctx.FoldOf(Wizard.Intent) ?? Fold.None;
         spawns.Clear(); authored.Clear(); ghosts.Clear(); stored.Clear(); authoredSpawn = null; nextId = 1; selectedRegionId = null;
         var entries = (Wizard.Intent["spawns"] as JsonArray)?.OfType<JsonObject>().ToList() ?? [];
         var stems = SpawnNames.Stems(entries.Select(entry => S(entry, "team")));
@@ -170,7 +166,7 @@ public partial class ProtectionStep
         {
             var primary = CoveringFirst(authoredSpawn);
             var anchors = spawns.Select(s => new OrbitAssignment.Anchor(s.Key, s.X, s.Z)).ToList();
-            foreach (var set in OrbitAssignment.ByCoveredAnchorSet(primary, symMode, symCx, symCz, anchors))
+            foreach (var set in OrbitAssignment.ByCoveredAnchorSet(primary, fold, anchors))
                 if (set.Id != authoredSpawn)
                     ghosts[set.Id] = set.Rects.Select(z => new Rectangle(z.MinX, z.MinZ, z.MaxX, z.MaxZ)).ToList();
         }

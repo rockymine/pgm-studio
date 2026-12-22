@@ -128,10 +128,6 @@ public sealed class SketchLayout
         return layers;
     }
 
-    /// <summary>The mode a document's mirroring groups are fanned by: its setup's, or the setup's own default
-    /// where it states no setup — so every reader of the orbit fans a setup-less document the same way.</summary>
-    public static string MirrorModeOf(SketchLayout? state) => state?.Setup?.MirrorMode ?? new SketchSetup().MirrorMode;
-
     /// <summary>Every group id a layout names, across all its layers.</summary>
     public static IEnumerable<string> GroupIds(SketchLayout? state)
     {
@@ -264,18 +260,14 @@ public sealed class SketchThing
 public static class SketchFold
 {
     /// <summary>The document's mirror mode about its centre, a missing setup read as the default one.</summary>
-    public static Fold Fold(this SketchLayout? state) =>
-        new(SketchLayout.MirrorModeOf(state), state?.Setup?.Center?.Cx ?? 0, state?.Setup?.Center?.Cz ?? 0);
+    public static Fold Fold(this SketchLayout? state) => (state?.Setup ?? new SketchSetup()).Fold;
 }
 
-/// <summary>The mirror mode + centre that fan a mirroring group's shapes onto their orbit images, plus the
-/// optional working bounds the editor frames the canvas to (hand-drawn sketches carry it; the rasterizer
-/// ignores it and reads only the centre + mode).</summary>
+/// <summary>The symmetry a drawing is folded by, and the bounds the editor frames it to.</summary>
 public sealed class SketchSetup
 {
-    /// <summary>How a mirroring group's shapes are fanned onto their orbit images — <c>rot_180</c>,
-    /// <c>rot_90</c>, <c>mirror_x</c>, <c>mirror_z</c>, or <c>none</c>.</summary>
-    [JsonPropertyName("mirror_mode")] public string MirrorMode { get; set; } = "rot_180";
+    /// <summary>One word of <see cref="SymmetryModes"/>.</summary>
+    [JsonPropertyName("mirror_mode")] public string MirrorMode { get; set; } = SymmetryModes.Rot180;
 
     /// <summary>The point they are fanned about.</summary>
     [JsonPropertyName("center")]      public SketchCenter? Center { get; set; }
@@ -283,12 +275,13 @@ public sealed class SketchSetup
     /// <summary>The editor's working bounds.</summary>
     [JsonPropertyName("bbox")]        public SketchBbox? Bbox { get; set; }
 
-    /// <summary>The symmetry the board is drawn through, as an intent states one, or null for a board with
-    /// none.</summary>
+    /// <summary>The symmetry the board is drawn through; a mode that names none draws no copy.</summary>
     [JsonIgnore]
-    public SymmetryFrame? Board => Symmetry.Order(MirrorMode) > 1
-        ? new SymmetryFrame { Mode = MirrorMode, CenterX = Center?.Cx ?? 0, CenterZ = Center?.Cz ?? 0 }
-        : null;
+    public Fold Fold => new(FoldModes.OfWord(MirrorMode) ?? FoldMode.None, Center?.Cx ?? 0, Center?.Cz ?? 0);
+
+    /// <summary>That symmetry as an intent states one, or null for a board with none.</summary>
+    [JsonIgnore]
+    public Fold? Board => Fold is { Order: > 1 } fold ? fold : null;
 }
 
 /// <summary>The point a drawing folds about. Half-integers are ordinary: a fold between two blocks sits on

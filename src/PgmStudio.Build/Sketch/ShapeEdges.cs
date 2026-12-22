@@ -20,16 +20,15 @@ public static class ShapeEdges
         var layer = SketchLayout.Stack(layout).FirstOrDefault(drawn => drawn.Shapes.Any(shape => shape.Id == shapeId));
         if (layer?.Shapes.First(shape => shape.Id == shapeId) is not { } shape) return null;
 
-        var mode = SketchLayout.MirrorModeOf(layout);
-        var (centreX, centreZ) = (layout?.Setup?.Center?.Cx ?? 0, layout?.Setup?.Center?.Cz ?? 0);
+        var fold = layout.Fold();
         var fanned = layer.Groups.Where(group => group.Mirrors).SelectMany(group => group.ShapeIds).ToHashSet();
         var group = layer.Groups.FirstOrDefault(listed => listed.ShapeIds.Contains(shapeId));
 
         var text = new StringBuilder();
         text.Append(CultureInfo.InvariantCulture, $"EDGES  {shapeId}  layer {layer.Id}");
         if (group is not null) text.Append(CultureInfo.InvariantCulture, $", group {group.Id}");
-        text.Append(group is { Mirrors: true } && Symmetry.Order(mode) > 1
-            ? FormattableString.Invariant($", drawn again by {mode} about ({Number(centreX)}, {Number(centreZ)})\n")
+        text.Append(group is { Mirrors: true } && fold.Order > 1
+            ? FormattableString.Invariant($", drawn again by {fold.Mode.Word()} about ({Number(fold.CenterX)}, {Number(fold.CenterZ)})\n")
             : "\n");
 
         if (shape.Vertices is not { Length: >= 3 } vertices || shape.Type is not (ShapeKinds.Polygon or ShapeKinds.Lasso))
@@ -48,12 +47,8 @@ public static class ShapeEdges
             if (ring.Count < 3) continue;
             if (other.Id != shapeId) covers.Add((other.Id, ring));
             if (!fanned.Contains(other.Id)) continue;
-            for (var k = 1; k < Symmetry.Order(mode); k++)
-                covers.Add(($"{other.Id} (image)", [.. ring.Select(point =>
-                {
-                    var (x, z) = Symmetry.Point(point[0], point[1], mode, centreX, centreZ, k);
-                    return new[] { x, z };
-                })]));
+            for (var k = 1; k < fold.Order; k++)
+                covers.Add(($"{other.Id} (image)", fold.ImageRing(ring, k)));
         }
 
         var own = vertices.Select(point => new[] { point[0], point[1] }).ToList();

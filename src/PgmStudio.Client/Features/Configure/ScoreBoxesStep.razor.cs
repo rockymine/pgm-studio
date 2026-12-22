@@ -43,7 +43,7 @@ public partial class ScoreBoxesStep
     private List<Ctx.Team> teams = new();
     private int? killPoints;
     private int? playLevel;
-    private string? symMode; private double symCx, symCz;
+    private Fold fold = Fold.None;
     private int nextId = 1;
     private int? selectedId;
     private WorldCanvas? canvas;
@@ -60,7 +60,7 @@ public partial class ScoreBoxesStep
     {
         var intent = Wizard.Intent;
         teams = Ctx.LoadTeams(intent);
-        (symMode, symCx, symCz) = Ctx.Sym(intent);
+        fold = Ctx.FoldOf(intent) ?? Fold.None;
         killPoints = intent["killPoints"] is null ? null : Ctx.I(intent, "killPoints");
         var spawnHeights = (intent["spawns"] as JsonArray ?? []).OfType<JsonObject>()
             .Select(spawn => Ctx.D(spawn["point"] as JsonObject, "y")).ToList();
@@ -86,19 +86,18 @@ public partial class ScoreBoxesStep
     private void Fan()
     {
         copies = new();
-        var order = Symmetry.Order(symMode);
-        if (order <= 1 || teams.Count <= 1) return;
+        if (fold.Order <= 1 || teams.Count <= 1) return;
         var have = new HashSet<string>(boxes.Select(box => box.Team));
         foreach (var source in boxes)
         {
             var index = teams.FindIndex(team => team.Id == source.Team);
             if (index < 0) continue;
-            for (var k = 1; k < order; k++)
+            for (var k = 1; k < fold.Order; k++)
             {
                 var team = teams[(index + k) % teams.Count].Id;
                 if (!have.Add(team)) continue;
                 var (minX, minZ, maxX, maxZ) =
-                    Symmetry.InclusiveRect(source.MinX, source.MinZ, source.MaxX, source.MaxZ, symMode, symCx, symCz, k);
+                    fold.ImageCellRect(source.MinX, source.MinZ, source.MaxX, source.MaxZ, k);
                 copies.Add(new Box
                 {
                     Id = -(copies.Count + 1), Team = team, Source = source,

@@ -13,7 +13,7 @@ public sealed class BoardVoidsTests
     // Four pieces in a square frame around a one-cell hole at cell (1,1).
     private static ComposedBoard Ring(params BoardPiece[] extra) => new()
     {
-        Cell = 5, Symmetry = "rot_180", Surface = 9,
+        Cell = 5, Symmetry = FoldMode.Rot180, Surface = 9,
         Pieces =
         [
             new("n", PieceRoles.Piece, ColumnRect.FromSize(0, 0, 3, 1)), new("s", PieceRoles.Piece, ColumnRect.FromSize(0, 2, 3, 1)),
@@ -51,7 +51,7 @@ public sealed class BoardVoidsTests
     {
         var board = new ComposedBoard
         {
-            Cell = 5, Symmetry = "rot_180", Surface = 9,
+            Cell = 5, Symmetry = FoldMode.Rot180, Surface = 9,
             Pieces = [new("a", PieceRoles.Piece, ColumnRect.FromSize(0, 0, 2, 4)), new("b", PieceRoles.Piece, ColumnRect.FromSize(0, 4, 2, 4))],
         };
         await Assert.That(BoardVoids.Declare(board)).IsSameReferenceAs(board);

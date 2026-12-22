@@ -26,7 +26,7 @@ internal sealed class TestBoard
     {
         this.mirror = mirror;
         center = new SketchCenter { Cx = centerX, Cz = centerZ };
-        var teams = Symmetry.Order(mirror) switch
+        var teams = FoldModes.Asked(mirror).Order() switch
         {
             4 => new[] { "red", "blue", "green", "yellow" },
             2 => ["red", "blue"],
@@ -35,7 +35,7 @@ internal sealed class TestBoard
         intent = new MapIntent
         {
             Teams = [.. teams.Select(team => new TeamDef { Id = team, Name = char.ToUpperInvariant(team[0]) + team[1..], Color = team })],
-            Symmetry = new SymmetryFrame { Mode = mirror, CenterX = centerX, CenterZ = centerZ },
+            Symmetry = new Fold(FoldModes.Asked(mirror), centerX, centerZ),
             Spawns = [],
             Wools = [],
             Observer = new ObserverIntent { Point = new Pt(0, observerY, 0), Yaw = 0 },

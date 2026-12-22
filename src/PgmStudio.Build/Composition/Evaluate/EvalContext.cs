@@ -72,7 +72,7 @@ public sealed class EvalContext
     /// check's measure read <paramref name="findings"/>.</summary>
     public static EvalContext OfBoard(
         BoardStructure board, CellNav nav, BoardWalks walks, GoalDistances.GoalGround? goalGround, int order,
-        string? mode, BoardGoals goals, int maxPlayers, Func<Findings> findings) =>
+        FoldMode mode, BoardGoals goals, int maxPlayers, Func<Findings> findings) =>
         new(new Lazy<Findings>(findings), order, goals, maxPlayers, new Lazy<BoardStructure>(() => board),
             new Lazy<BoardWalks>(() => walks), new Lazy<GoalDistances.GoalGround?>(() => goalGround),
             structure => MidBand.Of(structure, mode), nav);

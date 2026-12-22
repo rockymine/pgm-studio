@@ -19,7 +19,7 @@ public static class PlayPieceHouse
     /// <summary>The intent with the house of the room <paramref name="id"/> made <paramref name="house"/>, or
     /// the findings that stopped it and a null intent.</summary>
     public static (MapIntent? Intent, Findings Refused) Apply(
-        MapIntent intent, string id, RoomHouse house, bool alone = false, SymmetryFrame? board = null)
+        MapIntent intent, string id, RoomHouse house, bool alone = false, Fold? board = null)
     {
         var symmetry = intent.Symmetry ?? board;
         if (intent.Spawns.FindIndex(spawn => spawn.Id == id) is var spawnAt and >= 0)
@@ -28,7 +28,7 @@ public static class PlayPieceHouse
             if (Refused(house, spawn.Protection, spawn.Point, id, spawn: true) is { } refused) return (null, refused);
             return (intent with
             {
-                Spawns = PlayPieceMove.Images(intent.Spawns, spawnAt, entry => entry.Stamp, symmetry?.Mode, alone,
+                Spawns = PlayPieceMove.Images(intent.Spawns, spawnAt, entry => entry.Stamp, symmetry, alone,
                     (entry, step) => entry with { House = Carried(house, symmetry, step) }),
             }, Findings.None);
         }
@@ -39,7 +39,7 @@ public static class PlayPieceHouse
             if (Refused(house, wool.Protection, wool.Spawn, id, spawn: false) is { } refused) return (null, refused);
             return (intent with
             {
-                Wools = PlayPieceMove.Images(wools, woolAt, entry => entry.Stamp, symmetry?.Mode, alone,
+                Wools = PlayPieceMove.Images(wools, woolAt, entry => entry.Stamp, symmetry, alone,
                     (entry, step) => entry with { House = Carried(house, symmetry, step) }),
             }, Findings.None);
         }
@@ -95,10 +95,10 @@ public static class PlayPieceHouse
         return true;
     }
 
-    private static RoomHouse Carried(RoomHouse house, SymmetryFrame? symmetry, int step)
+    private static RoomHouse Carried(RoomHouse house, Fold? symmetry, int step)
     {
         if (step == 0 || symmetry is null) return house;
-        return house.Mapped(cells => Symmetry.Image(cells, symmetry.Mode, symmetry.CenterX, symmetry.CenterZ, step).Rounded(),
-            new Fold(symmetry.Mode).ImageTurn(step));
+        return house.Mapped(cells => symmetry.Image(cells, step).Rounded(),
+            symmetry.ImageTurn(step));
     }
 }

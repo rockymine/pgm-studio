@@ -107,12 +107,12 @@ public sealed class HeldRoomFootprintTests
         var board = Board(Rooms(""", "relief_scope": "hold" """), mode);
         var moved = MovedByStanding(board);
         var tops = Tops(board);
-        var axis = Symmetry.OrbitAxes(mode).Single();
+        var axis = FoldModes.Asked(mode).Turns().Single();
 
         foreach (var room in Footprints)
             foreach (var cell in Cells(room))
             {
-                var image = Symmetry.ApplyCell(cell.X, cell.Z, axis, 0, 0);
+                var image = axis.CellAbout(cell.X, cell.Z, 0, 0);
                 await Assert.That(moved.Contains(cell) || moved.Contains(image)).IsFalse();
                 await Assert.That(tops[image]).IsEqualTo(Plate);
             }

@@ -15,7 +15,7 @@ public sealed class PlayPieceHouseTests
     /// <summary>Red's spawn and its mirror across <c>x = 50</c>, both images of the unit <c>spawn:home</c>.</summary>
     private static MapIntent Mirrored() => new()
     {
-        Symmetry = new SymmetryFrame { Mode = "mirror_x", CenterX = 50, CenterZ = 50 },
+        Symmetry = new Fold(FoldMode.MirrorX, 50, 50),
         Spawns =
         [
             new SpawnIntent
@@ -56,7 +56,7 @@ public sealed class PlayPieceHouseTests
     [Test]
     public async Task A_ridge_turns_with_a_quarter_turn()
     {
-        var board = Mirrored() with { Symmetry = new SymmetryFrame { Mode = "rot_90", CenterX = 50, CenterZ = 50 } };
+        var board = Mirrored() with { Symmetry = new Fold(FoldMode.Rot90, 50, 50) };
         board = board with { Spawns = [board.Spawns[0]] };
         var house = RoomHouse.Over(new Rectangle(2, 2, 8, 8));
         house = house with { Wings = [house.Wings[0] with { Spec = new WingSpec(Ridge: RidgeAxis.AlongX) }] };

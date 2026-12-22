@@ -25,7 +25,7 @@ public partial class SketchTool
 
     private string tool = "move";
     private string op = "add";
-    private string mode = "rot_180";
+    private string mode = SymmetryModes.Rot180;
     private double centerX = 0;     // symmetry centre
     private double centerZ = 0;
     private bool mirrorOn = true;

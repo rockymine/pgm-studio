@@ -33,7 +33,7 @@ public partial class WorldSymmetryStep
 
     private string Slug => Wizard.Slug;
     // Teams the symmetry implies = its orbit order (rot_90 → 4, mirror/rot_180 → 2); no symmetry → null.
-    private double? SuggestedTeams => Symmetry.Order(selectedType) is var o && o > 1 ? o : null;
+    private double? SuggestedTeams => FoldModes.OfWord(selectedType)?.Order() is > 1 and var order ? order : null;
 
     protected override async Task OnInitializedAsync()
     {

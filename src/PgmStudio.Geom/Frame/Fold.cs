@@ -1,22 +1,30 @@
+using System.Text.Json.Serialization;
+
 namespace PgmStudio.Geom;
 
 /// <summary>One board's symmetry: the one place the making of a map asks which orbit member stands for all, where
 /// images lie, how things turn.</summary>
-/// <param name="Mode">The symmetry mode, such as <c>rot_180</c>; null for none.</param>
+/// <param name="Mode">How the board repeats.</param>
 /// <param name="CenterX">The x of the symmetry centre.</param>
 /// <param name="CenterZ">The z of the symmetry centre.</param>
-public sealed record Fold(string? Mode = null, double CenterX = 0, double CenterZ = 0)
+public sealed record Fold(
+    [property: JsonConverter(typeof(FoldModeConverter))] FoldMode Mode = FoldMode.None, double CenterX = 0, double CenterZ = 0)
 {
     /// <summary>A board with no symmetry: every orbit is its one member.</summary>
     public static Fold None { get; } = new();
 
+    private const double SamePoint = 0.01;
+
     /// <summary>How many images an orbit has, this one included.</summary>
-    public int Order => Symmetry.Order(Mode);
+    [JsonIgnore]
+    public int Order => Mode.Order();
 
     /// <summary>The frame of every image beyond the drawn one, in image order.</summary>
+    [JsonIgnore]
     public IReadOnlyList<Frame> Copies => [.. Images(default).Skip(1)];
 
     /// <summary>Whether every image of a block is a whole block.</summary>
+    [JsonIgnore]
     public bool KeepsBlocks => Enumerable.Range(0, Order).Select(k => Point(0, 0, k))
         .All(corner => double.IsInteger(corner.X) && double.IsInteger(corner.Z));
 
@@ -49,10 +57,10 @@ public sealed record Fold(string? Mode = null, double CenterX = 0, double Center
     public bool Reflects(int k) => ImageTurn(k).Reflects();
 
     /// <summary>The <paramref name="k"/>-th image of a point.</summary>
-    public (double X, double Z) Point(double x, double z, int k) => Symmetry.Point(x, z, Mode, CenterX, CenterZ, k);
+    public (double X, double Z) Point(double x, double z, int k) => ImageTurn(k).About(x, z, CenterX, CenterZ);
 
     /// <summary>The <paramref name="k"/>-th image of a cell, as a cell.</summary>
-    public (int X, int Z) ImageCell(int x, int z, int k) => Symmetry.Cell(x, z, Mode, CenterX, CenterZ, k);
+    public (int X, int Z) ImageCell(int x, int z, int k) => ImageTurn(k).CellAbout(x, z, CenterX, CenterZ);
 
     /// <summary>The cell whose <paramref name="k"/>-th image is this one.</summary>
     public (int X, int Z) AuthoredCell(int x, int z, int k) => Enumerable.Range(0, Order).Select(other => ImageCell(x, z, other))
@@ -60,28 +68,75 @@ public sealed record Fold(string? Mode = null, double CenterX = 0, double Center
 
     /// <summary>The <paramref name="k"/>-th image of an inclusive rectangle of cells.</summary>
     public (int MinX, int MinZ, int MaxX, int MaxZ) ImageCellRect(int minX, int minZ, int maxX, int maxZ, int k)
-        => Symmetry.InclusiveRect(minX, minZ, maxX, maxZ, Mode, CenterX, CenterZ, k);
+    {
+        var image = Image(new ColumnRect(minX, minZ, maxX + 1, maxZ + 1), k);
+        return (image.MinX, image.MinZ, image.LastX, image.LastZ);
+    }
 
     /// <summary>The <paramref name="k"/>-th image of a rectangle whose bounds are positions, unrounded.</summary>
-    public (double MinX, double MinZ, double MaxX, double MaxZ) Rect(double minX, double minZ, double maxX, double maxZ, int k)
-        => Symmetry.Rect(minX, minZ, maxX, maxZ, Mode, CenterX, CenterZ, k);
+    public Rectangle Image(Rectangle rect, int k) => ImageTurn(k).RectAbout(rect, CenterX, CenterZ);
 
     /// <summary>Where the <paramref name="k"/>-th image carries a rectangle of columns, as many columns as it holds.</summary>
-    public ColumnRect Image(ColumnRect rect, int k) => Symmetry.Image(rect, Mode, CenterX, CenterZ, k);
+    public ColumnRect Image(ColumnRect rect, int k) => ColumnRect.Around(
+    [
+        ImageCell(rect.MinX, rect.MinZ, k), ImageCell(rect.MinX, rect.LastZ, k),
+        ImageCell(rect.LastX, rect.MinZ, k), ImageCell(rect.LastX, rect.LastZ, k),
+    ]);
+
+    /// <summary>The <paramref name="k"/>-th image of a block volume, at the same heights.</summary>
+    public BlockCuboid Image(BlockCuboid box, int k)
+    {
+        var footprint = Image(box.Footprint, k);
+        return new BlockCuboid(footprint.MinX, box.MinY, footprint.MinZ, footprint.MaxX, box.MaxY, footprint.MaxZ);
+    }
+
+    /// <summary>The <paramref name="k"/>-th image of a set of columns.</summary>
+    public Columns Image(Columns columns, int k) =>
+        Columns.Of(columns.Select(column => (Column)ImageCell(column.X, column.Z, k)));
 
     /// <summary>The frame each image of a frame is, in image order.</summary>
     public IEnumerable<Frame> Images(Frame frame) => Enumerable.Range(0, Order)
         .Select(k => new Frame(ImageCell(frame.Origin.X, frame.Origin.Z, k), frame.Turn.Then(ImageTurn(k))));
 
     /// <summary>Whether some image lands an open path back on itself, reversed.</summary>
-    public bool RunsBack(IReadOnlyList<double[]> path)
+    public bool RunsBack(IReadOnlyList<double[]> path) =>
+        path.Count > 1 && Enumerable.Range(1, Order - 1).Any(k => Enumerable.Range(0, path.Count).All(at =>
+        {
+            var (x, z) = Point(path[at][0], path[at][1], k);
+            var back = path[path.Count - 1 - at];
+            return Math.Abs(x - back[0]) < SamePoint && Math.Abs(z - back[1]) < SamePoint;
+        }));
+
+    /// <summary>The vertex each vertex lands on under each further image, or null where the ring is not symmetric.</summary>
+    public int[][]? SelfImage(IReadOnlyList<double[]> ring)
     {
-        (double X, double Z)[] points = [.. path.Select(point => (point[0], point[1]))];
-        return Mode is { } mode && Symmetry.OrbitAxes(mode).Any(axis => Symmetry.Reverses(points, axis, CenterX, CenterZ));
+        if (Order == 1 || ring.Count < 3) return null;
+        var vertices = ring.ToList();
+        var images = new int[Order - 1][];
+        for (var k = 1; k < Order; k++)
+        {
+            images[k - 1] = [.. vertices.Select(vertex =>
+            {
+                var (x, z) = Point(vertex[0], vertex[1], k);
+                return vertices.FindIndex(other => Math.Abs(other[0] - x) < SamePoint && Math.Abs(other[1] - z) < SamePoint);
+            })];
+            if (images[k - 1].Contains(-1)) return null;
+        }
+        return images;
+    }
+
+    /// <summary>The edge an edge lands on, each named by the vertex it leaves.</summary>
+    /// <param name="lands">One image of <see cref="SelfImage"/>.</param>
+    /// <param name="edge">The edge, by the vertex it leaves.</param>
+    public static int ImageEdge(int[] lands, int edge)
+    {
+        var count = lands.Length;
+        var (from, to) = (lands[edge], lands[(edge + 1) % count]);
+        return to == (from + 1) % count ? from : to;
     }
 
     /// <summary>The turn that carries the authored unit onto the <paramref name="k"/>-th image.</summary>
-    public Turn ImageTurn(int k) => Symmetry.ImageTurn(Mode, k);
+    public Turn ImageTurn(int k) => k % Order == 0 ? Turn.None : Mode.Turns()[(k % Order + Order) % Order - 1];
 
     /// <summary>The <paramref name="k"/>-th image of a drawn outline, point by point.</summary>
     public List<double[]> ImageRing(IReadOnlyList<double[]> ring, int k)

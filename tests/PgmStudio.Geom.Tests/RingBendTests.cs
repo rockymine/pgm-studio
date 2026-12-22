@@ -129,9 +129,9 @@ public sealed class RingBendTests
     /// <summary>A ring that is its own image, bent with its wander read at each point's canonical image, is a
     /// coast that is its own image too; read at the points themselves, the same bend is lopsided.</summary>
     [Test]
-    [Arguments("rot_180")]
-    [Arguments("mirror_x")]
-    public async Task A_ring_that_is_its_own_image_bends_into_a_coast_that_is_too(string mode)
+    [Arguments(FoldMode.Rot180)]
+    [Arguments(FoldMode.MirrorX)]
+    public async Task A_ring_that_is_its_own_image_bends_into_a_coast_that_is_too(FoldMode mode)
     {
         double[][] ring = [[-30, -12], [30, -12], [30, 12], [-30, 12]];
         (double X, double Z) Canonical(double x, double z) => new Fold(mode).Canonical(x, z);
@@ -139,8 +139,8 @@ public sealed class RingBendTests
         var fanned = RingBend.Draw(ring, wander: 3, step: 4, seed: 9, side: BendSide.Both, sampleAt: Canonical)!.Value;
         var plain = RingBend.Draw(ring, wander: 3, step: 4, seed: 9, side: BendSide.Both)!.Value;
 
-        await Assert.That(Symmetry.SelfImage(fanned.Ring, mode, 0, 0)).IsNotNull();
-        await Assert.That(Symmetry.SelfImage(plain.Ring, mode, 0, 0)).IsNull();
+        await Assert.That(new Fold(mode).SelfImage(fanned.Ring)).IsNotNull();
+        await Assert.That(new Fold(mode).SelfImage(plain.Ring)).IsNull();
     }
 
     /// <summary>An outward bend leaves no point inside it, which is the same statement the other way up.</summary>

@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Pgm.Editing;
 
 namespace PgmStudio.Pgm.Tests;
@@ -27,7 +28,7 @@ public sealed class SymmetryAuthoringTests
     public async Task Block_rot90_bakes_rotated_position_and_bounds()
     {
         var doc = Doc();
-        var res = SymmetryAuthoring.CreateCounterpart(doc, "b", "rot_90", Cx, Cz);
+        var res = SymmetryAuthoring.CreateCounterpart(doc, "b", new Fold(FoldMode.Rot90, Cx, Cz));
         await Assert.That(res["counterpart"]).IsEqualTo("block_1");
         var reg = Region(doc, "block_1");
         await Assert.That(reg["type"]).IsEqualTo("block");
@@ -41,7 +42,7 @@ public sealed class SymmetryAuthoringTests
     public async Task Block_mirror_x_makes_native_mirror_region()
     {
         var doc = Doc();
-        var res = SymmetryAuthoring.CreateCounterpart(doc, "b", "mirror_x", Cx, Cz);
+        var res = SymmetryAuthoring.CreateCounterpart(doc, "b", new Fold(FoldMode.MirrorX, Cx, Cz));
         await Assert.That(res["counterpart"]).IsEqualTo("mirror_1");
         var reg = Region(doc, "mirror_1");
         await Assert.That(reg["type"]).IsEqualTo("mirror");
@@ -55,7 +56,7 @@ public sealed class SymmetryAuthoringTests
     public async Task Cuboid_rot90_rotates_xz_and_keeps_y()
     {
         var doc = Doc();
-        SymmetryAuthoring.CreateCounterpart(doc, "c", "rot_90", Cx, Cz);
+        SymmetryAuthoring.CreateCounterpart(doc, "c", new Fold(FoldMode.Rot90, Cx, Cz));
         var reg = Region(doc, "cuboid_1");
         var mn = (Dict)reg["min"]!; var mx = (Dict)reg["max"]!;
         await Assert.That((Num(mn["x"]), Num(mn["z"]))).IsEqualTo((106.0, 27.0));
@@ -68,7 +69,7 @@ public sealed class SymmetryAuthoringTests
     public async Task Rectangle_mirror_x_reflects_bounds_only()
     {
         var doc = Doc();
-        SymmetryAuthoring.CreateCounterpart(doc, "r", "mirror_x", Cx, Cz);
+        SymmetryAuthoring.CreateCounterpart(doc, "r", new Fold(FoldMode.MirrorX, Cx, Cz));
         var reg = Region(doc, "mirror_1");
         await Assert.That(reg["type"]).IsEqualTo("mirror");
         await Assert.That(Bd(reg)).IsEqualTo((11.0, -100.0, 39.0, -80.0));
@@ -78,7 +79,7 @@ public sealed class SymmetryAuthoringTests
     public async Task Cylinder_rot90_rotates_base_keeps_radius()
     {
         var doc = Doc();
-        SymmetryAuthoring.CreateCounterpart(doc, "y", "rot_90", Cx, Cz);
+        SymmetryAuthoring.CreateCounterpart(doc, "y", new Fold(FoldMode.Rot90, Cx, Cz));
         var reg = Region(doc, "cylinder_1");
         await Assert.That(Pos2(reg, "base", "x")).IsEqualTo(86.5); await Assert.That(Pos2(reg, "base", "z")).IsEqualTo(-24.5);
         await Assert.That(Num(reg["radius"])).IsEqualTo(1.0);
@@ -89,7 +90,7 @@ public sealed class SymmetryAuthoringTests
     public async Task Rot180_emits_two_chained_mirrors()
     {
         var doc = Doc();
-        var res = SymmetryAuthoring.CreateCounterpart(doc, "b", "rot_180", Cx, Cz);
+        var res = SymmetryAuthoring.CreateCounterpart(doc, "b", new Fold(FoldMode.Rot180, Cx, Cz));
         await Assert.That(res["counterpart"]).IsEqualTo("mirror_2");
         var created = (List<object?>)res["created"]!;
         await Assert.That(string.Join(",", created)).IsEqualTo("mirror_1,mirror_2");
@@ -104,7 +105,7 @@ public sealed class SymmetryAuthoringTests
     public async Task Orbit_rot90_chains_three_quarter_turns()
     {
         var doc = Doc();
-        var res = SymmetryAuthoring.CreateOrbit(doc, "b", "rot_90", Cx, Cz, "spawn");
+        var res = SymmetryAuthoring.CreateOrbit(doc, "b", new Fold(FoldMode.Rot90, Cx, Cz), "spawn");
         var created = (List<object?>)res["created"]!;
         // source + 3 counterparts = the full 4-fold orbit; baked blocks chained 90°/180°/270°.
         await Assert.That(string.Join(",", created)).IsEqualTo("block_1,block_2,block_3");
@@ -118,7 +119,7 @@ public sealed class SymmetryAuthoringTests
     public async Task Orbit_mirror_adds_single_counterpart_in_category()
     {
         var doc = Doc();
-        var res = SymmetryAuthoring.CreateOrbit(doc, "b", "mirror_x", Cx, Cz, "spawn");
+        var res = SymmetryAuthoring.CreateOrbit(doc, "b", new Fold(FoldMode.MirrorX, Cx, Cz), "spawn");
         var created = (List<object?>)res["created"]!;
         await Assert.That(string.Join(",", created)).IsEqualTo("mirror_1");
         // counterpart is tracked under the source's category so it shows in the drawing activity.

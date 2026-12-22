@@ -300,9 +300,10 @@ public sealed class ColumnsTests
     public async Task A_half_turned_about_a_block_edge_lands_on_its_mirror_columns()
     {
         var half = Columns.Of(new ColumnRect(-5, -2, 0, 2));
-        var image = half.Image("rot_180", 0, 0, 1);
+        var fold = new Fold(FoldMode.Rot180);
+        var image = fold.Image(half, 1);
         await Assert.That(image).IsEqualTo(Columns.Of(new ColumnRect(0, -2, 5, 2)));
-        await Assert.That(image.Image("rot_180", 0, 0, 1)).IsEqualTo(half);
+        await Assert.That(fold.Image(image, 1)).IsEqualTo(half);
     }
 
     [Test]

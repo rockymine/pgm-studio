@@ -12,7 +12,7 @@ namespace PgmStudio.Pgm.Tests.Authoring;
 /// </summary>
 public sealed class ControlPointPieceTests
 {
-    private static readonly SymmetryFrame Rotated = new() { Mode = "rot_180", CenterX = 0, CenterZ = 0 };
+    private static readonly Fold Rotated = new(FoldMode.Rot180);
 
     private static MapIntent Board() => new()
     {

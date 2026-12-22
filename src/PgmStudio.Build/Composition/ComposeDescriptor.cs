@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using PgmStudio.Geom;
 
 namespace PgmStudio.Build.Composition;
 
@@ -27,7 +28,7 @@ public sealed record ComposeDescriptor(
     string ComposerVersion,
     int PlayersPerTeam,
     int Teams,
-    string Symmetry,
+    FoldMode Symmetry,
     int Cell,
     ulong Seed)
 {

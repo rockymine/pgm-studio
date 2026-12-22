@@ -18,7 +18,7 @@ public sealed class PieceDoorsTests
     {
         var board = new ComposedBoard
         {
-            Cell = 1, Symmetry = "rot_180", Surface = 9,
+            Cell = 1, Symmetry = FoldMode.Rot180, Surface = 9,
             Pieces = [new BoardPiece("sp", PieceRoles.Spawn, spawn), .. around],
         };
         return PieceDoors.ForSpawn(ContactGraph.Build(board), "sp", facing);

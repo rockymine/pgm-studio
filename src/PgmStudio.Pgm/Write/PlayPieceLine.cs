@@ -16,7 +16,7 @@ public static class PlayPieceLine
     /// <summary>The intent with the wall <paramref name="id"/> run through <paramref name="points"/>, or the findings
     /// that stopped it and a null intent.</summary>
     public static (MapIntent? Intent, Findings Refused) Apply(
-        MapIntent intent, string id, int[][] points, bool alone = false, SymmetryFrame? board = null)
+        MapIntent intent, string id, int[][] points, bool alone = false, Fold? board = null)
     {
         var walls = intent.Structures?.Walls ?? [];
         if (walls.FindIndex(wall => wall.Id == id) is not (var at and >= 0))
@@ -31,7 +31,7 @@ public static class PlayPieceLine
                 return Refused(RequestRules.Unreadable, "points", $"corners {i} and {i + 1} of the wall are one point", id);
 
         var symmetry = intent.Symmetry ?? board;
-        var lined = PlayPieceMove.Images(walls, at, wall => wall.Stamp, symmetry?.Mode, alone, (wall, step) =>
+        var lined = PlayPieceMove.Images(walls, at, wall => wall.Stamp, symmetry, alone, (wall, step) =>
             wall with { Points = step == 0 || symmetry is null ? points : PlayPieceAdd.ImageOf(points, symmetry, step) });
         return (intent with { Structures = intent.Structures! with { Walls = lined } }, Findings.None);
     }

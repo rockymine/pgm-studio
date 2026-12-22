@@ -98,7 +98,7 @@ public sealed class GroundFixesTests
     public async Task On_a_mirrored_board_every_column_the_fixes_leave_stands_as_its_image_does()
     {
         var tops = Tops(Board(mirror: "rot_180"));
-        var differing = tops.Count(entry => tops.TryGetValue(Symmetry.ApplyCell(entry.Key.X, entry.Key.Z, "rot_180", 0, 0), out var image)
+        var differing = tops.Count(entry => tops.TryGetValue(new Fold(FoldMode.Rot180).ImageCell(entry.Key.X, entry.Key.Z, 1), out var image)
                                             && image != entry.Value);
         await Assert.That(differing).IsEqualTo(0);
         var moved = SketchRasterizer.GroundHistory(Board(mirror: "rot_180")).Single(made => made.Name == GroundFixes.Stages[0]).Courses;

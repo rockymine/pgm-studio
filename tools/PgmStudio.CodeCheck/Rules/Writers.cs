@@ -40,8 +40,6 @@ public sealed class Writers : IDebtFamily
             new(@"\bSketch(Layout|Setup|Layer|Thing|RoomStyles|PaintRuleJson|ModifierJson)\b|\bRoomGround\b"),
             ["src/PgmStudio.Build/Sketch/SketchLayout.cs", "src/PgmStudio.Build/Sketch/SketchPaint.cs",
              "src/PgmStudio.Build/Sketch/SketchModifiers.cs", "src/PgmStudio.Build/Sketch/RoomGround.cs"], ["src/PgmStudio.Migrations"]),
-        new(CodeShape.MakesImage, ["src"], [".cs", ".razor"], new(@"\b\w*[Ff]old\w*\.(Point|ImageCell|ImageCellRect|ImageRing|ImageTurn|Rect|Image)\("), [],
-            ["src/PgmStudio.Geom", "src/PgmStudio.Migrations"]),
         new(CodeShape.BuildsStamp, ["src"], [".cs"], new(@"\bnew\s+Stamp\(|\bStamp\s+\w+\s*=\s*new\s*\("), [], ["src/PgmStudio.Build/Stamping"]),
         new(CodeShape.ReadsScan, ["src/PgmStudio.Api"], [".cs"],
             new(@"db\.(Segments|FloorMarks|DoorRuns)\b|LoadAsync\([^;]*ArtifactKind\.(SurfaceParquet|IslandsJson|MapConfigJson)|ScanConfig\.LoadAsync|MapBounds\.ResolveAsync"),

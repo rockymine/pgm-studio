@@ -166,10 +166,10 @@ public sealed class EnclosureTests
         foreach (var cell in drawn.Roofed.Where(cell => !drawn.Floor.ContainsKey(cell) && !passage.Contains(cell)))
             await Assert.That(drawn.RoofYAt(cell)).IsEqualTo(drawn.RoofY);
 
-        var axes = Symmetry.OrbitAxes(mode);
-        for (var at = 0; at < axes.Length; at++)
+        var axes = FoldModes.Asked(mode).Turns();
+        for (var at = 0; at < axes.Count; at++)
             foreach (var cell in lane)
-                await Assert.That(enclosures[at + 1].RoofYAt(Symmetry.ApplyCell(cell.X, cell.Z, axes[at], 0, 0))).IsEqualTo(LaneTop + lower);
+                await Assert.That(enclosures[at + 1].RoofYAt(axes[at].CellAbout(cell.X, cell.Z, 0, 0))).IsEqualTo(LaneTop + lower);
     }
 
     [Test]
@@ -272,15 +272,15 @@ public sealed class EnclosureTests
     {
         var board = Board(mode, lane: Stated);
         var enclosures = SketchRasterizer.Enclosures(board);
-        var axes = Symmetry.OrbitAxes(mode);
+        var axes = FoldModes.Asked(mode).Turns();
         var columns = Columns(board);
 
-        await Assert.That(enclosures.Count).IsEqualTo(1 + axes.Length);
+        await Assert.That(enclosures.Count).IsEqualTo(1 + axes.Count);
         var drawn = enclosures[0];
-        for (var at = 0; at < axes.Length; at++)
+        for (var at = 0; at < axes.Count; at++)
         {
             var image = enclosures[at + 1];
-            (int X, int Z) Carry((int X, int Z) cell) => Symmetry.ApplyCell(cell.X, cell.Z, axes[at], 0, 0);
+            (int X, int Z) Carry((int X, int Z) cell) => axes[at].CellAbout(cell.X, cell.Z, 0, 0);
             await Assert.That(image.Void.SetEquals(drawn.Void.Select(Carry))).IsTrue();
             await Assert.That(image.Fill.SetEquals(drawn.Fill.Select(Carry))).IsTrue();
             await Assert.That(image.Bedrock.SetEquals(drawn.Bedrock.Select(Carry))).IsTrue();
@@ -577,7 +577,7 @@ public sealed class EnclosureTests
         {
             await Assert.That(carried.Count).IsEqualTo(part.Count);
             foreach (var (cell, top) in part)
-                await Assert.That(carried[Symmetry.ApplyCell(cell.X, cell.Z, "rot_180", 0, 0)]).IsEqualTo(top);
+                await Assert.That(carried[new Fold(FoldMode.Rot180).ImageCell(cell.X, cell.Z, 1)]).IsEqualTo(top);
         }
     }
 

@@ -24,7 +24,7 @@ public partial class GeneratorTool : IAsyncDisposable
 
     // ── filters ──────────────────────────────────────────────────────────────────
     private string band = SizeBands.Nano;
-    private string symmetry = "rot_180";
+    private string symmetry = SymmetryModes.Rot180;
     private readonly SortedSet<int> woolCounts = [];   // empty = any
 
     private const int PageSize = 9;
@@ -32,10 +32,10 @@ public partial class GeneratorTool : IAsyncDisposable
     /// <summary>The symmetries the feed is asked for, each named by <see cref="SymmetryInfo"/>.</summary>
     private static readonly (string Id, bool Supported)[] Symmetries =
     [
-        ("rot_180", true),
-        ("mirror_z", true),
-        ("rot_90", false),
-        ("mirror_x", false),
+        (SymmetryModes.Rot180, true),
+        (SymmetryModes.MirrorZ, true),
+        (SymmetryModes.Rot90, false),
+        (SymmetryModes.MirrorX, false),
     ];
 
     // Structural filter vocabularies. Wool families the composer emits are enabled; the classifier-only reads

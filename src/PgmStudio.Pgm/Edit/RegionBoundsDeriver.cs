@@ -63,10 +63,10 @@ public static class RegionBoundsDeriver
         }
         var c = new[]
         {
-            Symmetry.ReflectPoint(b.MinX, b.MinZ, nx, nz, ox, oz),
-            Symmetry.ReflectPoint(b.MinX, b.MaxZ, nx, nz, ox, oz),
-            Symmetry.ReflectPoint(b.MaxX, b.MinZ, nx, nz, ox, oz),
-            Symmetry.ReflectPoint(b.MaxX, b.MaxZ, nx, nz, ox, oz),
+            Reflection.Point(b.MinX, b.MinZ, nx, nz, ox, oz),
+            Reflection.Point(b.MinX, b.MaxZ, nx, nz, ox, oz),
+            Reflection.Point(b.MaxX, b.MinZ, nx, nz, ox, oz),
+            Reflection.Point(b.MaxX, b.MaxZ, nx, nz, ox, oz),
         };
         return Rectangle.Around(c);
     }

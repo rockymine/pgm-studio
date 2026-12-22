@@ -14,13 +14,8 @@ namespace PgmStudio.Export;
 public static class MapCriteria
 {
     /// <summary>The symmetry a layout was built to: its setup's mirror, else the intent's.</summary>
-    public static SymmetryFrame? LaidTo(string? layoutJson, MapIntent intent)
-    {
-        var setup = layoutJson is null ? null : SketchLayout.Stated(layoutJson)?.Setup;
-        return setup?.MirrorMode is { Length: > 0 } mode
-            ? new SymmetryFrame { Mode = mode, CenterX = setup.Center?.Cx ?? 0, CenterZ = setup.Center?.Cz ?? 0 }
-            : intent.Symmetry;
-    }
+    public static Fold? LaidTo(string? layoutJson, MapIntent intent) =>
+        (layoutJson is null ? null : SketchLayout.Stated(layoutJson)?.Setup)?.Fold ?? intent.Symmetry;
 
     /// <summary>Every failing judgement with a verdict that the build did not already report.</summary>
     [Check(CheckStation.Walk, Gate = "criteria", Order = 4)]

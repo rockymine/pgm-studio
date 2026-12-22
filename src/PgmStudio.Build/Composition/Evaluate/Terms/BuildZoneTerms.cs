@@ -76,16 +76,16 @@ internal sealed record MidBand(ColumnRect Rect, double Width, double Length, IRe
 {
 
     /// <summary>The rectangle round a board's front-to-front build cells: the region linking the two fronts.</summary>
-    public static MidBand? Of(BoardStructure board, string? mode)
+    public static MidBand? Of(BoardStructure board, FoldMode mode)
     {
         var band = board.BuildKindOf.Where(entry => entry.Value == "front-front").Select(entry => entry.Key).ToList();
         if (band.Count == 0) return null;
         int minX = band.Min(cell => cell.Item1), minZ = band.Min(cell => cell.Item2);
         var rect = ColumnRect.FromSize(minX, minZ, band.Max(cell => cell.Item1) - minX + 1, band.Max(cell => cell.Item2) - minZ + 1);
-        return Measured(rect, mode ?? "", board.Cell, []);
+        return Measured(rect, mode, board.Cell, []);
     }
 
-    private static MidBand? Measured(ColumnRect rect, string mode, int cell, IReadOnlyList<string> subjects)
+    private static MidBand? Measured(ColumnRect rect, FoldMode mode, int cell, IReadOnlyList<string> subjects)
     {
         var span = UnitPlacement.FrameOf(mode).ToLocal(rect);
         double width = span.Width * cell, length = span.Depth * cell;

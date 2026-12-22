@@ -68,7 +68,7 @@ public sealed class SketchSidesTests
         var tops = Tops(Board(grouped));
 
         foreach (var (cell, top) in tops)
-            await Assert.That(tops[Symmetry.ApplyCell(cell.X, cell.Z, "rot_180", 0, 0)]).IsEqualTo(top);
+            await Assert.That(tops[new Fold(FoldMode.Rot180).ImageCell(cell.X, cell.Z, 1)]).IsEqualTo(top);
     }
 
     [Test]

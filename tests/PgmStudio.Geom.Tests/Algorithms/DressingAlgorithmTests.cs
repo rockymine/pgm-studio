@@ -44,11 +44,11 @@ public sealed class DressingAlgorithmTests
     [Test]
     public async Task Every_image_of_an_orbit_resolves_to_the_same_representative()
     {
-        Func<int, int, (int X, int Z)> canonical = new Fold("rot_180").Canonical;
+        Func<int, int, (int X, int Z)> canonical = new Fold(FoldMode.Rot180).Canonical;
         for (var z = -20; z <= 20; z++)
         for (var x = -20; x <= 20; x++)
         {
-            var (mx, mz) = Symmetry.Point(x + 0.5, z + 0.5, "rot_180", 0, 0, 1);
+            var (mx, mz) = new Fold(FoldMode.Rot180).Point(x + 0.5, z + 0.5, 1);
             var mirror = ((int)Math.Floor(mx), (int)Math.Floor(mz));
             await Assert.That(canonical(x, z)).IsEqualTo(canonical(mirror.Item1, mirror.Item2));
         }
@@ -60,14 +60,14 @@ public sealed class DressingAlgorithmTests
         // A free scatter gives one team cover the other lacks. Count the sites
         // whose mirror image is bare — free scatter racks them up, the fanned pass is zero by construction.
         var cells = Enumerable.Range(-25, 50).SelectMany(z => Enumerable.Range(-25, 50).Select(x => (x, z))).ToList();
-        Func<int, int, (int X, int Z)> canonical = new Fold("rot_180").Canonical;
+        Func<int, int, (int X, int Z)> canonical = new Fold(FoldMode.Rot180).Canonical;
 
         int Unmirrored(Func<int, int, (int X, int Z)>? representative)
         {
             var sites = BlueNoise.Sites(cells, seed: 11, radius: 3, representative).ToHashSet();
             return sites.Count(site =>
             {
-                var (mx, mz) = Symmetry.Point(site.X + 0.5, site.Z + 0.5, "rot_180", 0, 0, 1);
+                var (mx, mz) = new Fold(FoldMode.Rot180).Point(site.X + 0.5, site.Z + 0.5, 1);
                 return !sites.Contains(((int)Math.Floor(mx), (int)Math.Floor(mz)));
             });
         }
@@ -79,7 +79,7 @@ public sealed class DressingAlgorithmTests
     [Test]
     public async Task Without_symmetry_a_cell_is_its_own_representative()
     {
-        Func<int, int, (int X, int Z)> canonical = new Fold("none").Canonical;
+        Func<int, int, (int X, int Z)> canonical = new Fold(FoldMode.None).Canonical;
         await Assert.That(canonical(4, -9)).IsEqualTo((4, -9));
     }
 

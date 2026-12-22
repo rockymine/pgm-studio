@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using PgmStudio.Contracts;
@@ -86,11 +87,11 @@ public sealed class EditAnswerShapeTests
     [Test]
     public async Task A_fanned_region_answers_what_it_created()
     {
-        var one = Answer<RegionOrbitDto>(SymmetryAuthoring.CreateCounterpart(Map(), "pad", "mirror_x", 0, 0));
+        var one = Answer<RegionOrbitDto>(SymmetryAuthoring.CreateCounterpart(Map(), "pad", new Fold(FoldMode.MirrorX)));
         await Assert.That(one.Counterpart).IsNotNull();
         await Assert.That(one.Created).IsNotEmpty();
 
-        var orbit = Answer<RegionOrbitDto>(SymmetryAuthoring.CreateOrbit(Map(), "pad", "rot_90", 0, 0));
+        var orbit = Answer<RegionOrbitDto>(SymmetryAuthoring.CreateOrbit(Map(), "pad", new Fold(FoldMode.Rot90)));
         await Assert.That(orbit.Counterpart).IsNull();
         await Assert.That(orbit.Created.Count).IsEqualTo(3);
     }

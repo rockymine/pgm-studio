@@ -20,7 +20,7 @@ public static class SketchSeamCheck
 
     /// <summary>What the intent's pieces break against the ground the layout builds; nothing where it builds
     /// no ground.</summary>
-    public static Findings Check(string layoutJson, MapIntent intent, SymmetryFrame? board = null)
+    public static Findings Check(string layoutJson, MapIntent intent, Fold? board = null)
     {
         intent = WoolDoors.Settled(intent, layoutJson);
         if (SketchGround.Of(layoutJson, intent) is not { } ground) return Findings.None;

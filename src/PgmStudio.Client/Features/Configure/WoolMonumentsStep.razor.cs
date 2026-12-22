@@ -28,7 +28,6 @@ public partial class WoolMonumentsStep
 
     private readonly List<Ctx.Team> teams = new();
     private List<W.Wool> wools = new();
-    private string? symMode; private double symCx, symCz;
     private List<IslandDto> islands = new();
     private readonly Dictionary<string, string> islandTeams = new();
     private string? selectedColor;
@@ -51,7 +50,6 @@ public partial class WoolMonumentsStep
     protected override async Task OnInitializedAsync()
     {
         teams.AddRange(Ctx.LoadTeams(Wizard.Intent));
-        (symMode, symCx, symCz) = Ctx.Sym(Wizard.Intent);
         foreach (var kv in Ctx.LoadIslandTeams(Wizard.Intent)) islandTeams[kv.Key] = kv.Value;
         wools = W.ParseWools(Wizard.Intent);
         selectedColor = wools.FirstOrDefault()?.Color;

@@ -62,12 +62,12 @@ public sealed class MaskAreaTests
     }
 
     [Test]
-    [Arguments("rot_180")]
-    [Arguments("mirror_x")]
-    [Arguments("mirror_z")]
-    [Arguments("mirror_d1")]
-    [Arguments("rot_90")]
-    public async Task An_image_measures_a_point_as_the_original_measures_the_point_it_came_from(string axis)
+    [Arguments(Turn.HalfTurn)]
+    [Arguments(Turn.FlipX)]
+    [Arguments(Turn.FlipZ)]
+    [Arguments(Turn.Transpose)]
+    [Arguments(Turn.Clockwise)]
+    public async Task An_image_measures_a_point_as_the_original_measures_the_point_it_came_from(Turn axis)
     {
         var ellipse = MaskArea.Of(Shape.Ellipse(14, 6, 9, 3, turnDegrees: 30));
         var polygon = MaskArea.Of(Shape.Polygon([[2, 3], [18, 5], [12, 17], [4, 11]]));
@@ -77,7 +77,7 @@ public sealed class MaskAreaTests
             var image = area.Image(axis, 10, 10);
             foreach (var (x, z) in new[] { (1.5, 2.5), (14.5, 6.5), (9.5, 8.5), (30.5, 12.5) })
             {
-                var (imageX, imageZ) = Symmetry.Apply(x, z, axis, 10, 10);
+                var (imageX, imageZ) = axis.About(x, z, 10, 10);
                 await Assert.That(image.E(imageX, imageZ)).IsEqualTo(area.E(x, z)).Within(1e-9);
             }
         }
@@ -86,7 +86,7 @@ public sealed class MaskAreaTests
     [Test]
     public async Task Fanning_adds_each_image_once()
     {
-        var fanned = MaskArea.Fanned([MaskArea.Of(Shape.Ellipse(4, 6, 3, 3))], new Fold("rot_180", 10, 10));
+        var fanned = MaskArea.Fanned([MaskArea.Of(Shape.Ellipse(4, 6, 3, 3))], new Fold(FoldMode.Rot180, 10, 10));
 
         await Assert.That(fanned.Count).IsEqualTo(2);
         await Assert.That(fanned[1].E(16, 14)).IsEqualTo(0).Within(1e-12);
@@ -99,10 +99,10 @@ public sealed class MaskAreaTests
         var square = MaskArea.Of(Shape.Polygon([[5, 5], [15, 5], [15, 15], [5, 15]]));
         var tilted = MaskArea.Of(Shape.Ellipse(10, 10, 8, 3, turnDegrees: 25));
 
-        await Assert.That(MaskArea.Fanned([circle], new Fold("rot_180", 10, 10)).Count).IsEqualTo(1);
-        await Assert.That(MaskArea.Fanned([square], new Fold("rot_180", 10, 10)).Count).IsEqualTo(1);
-        await Assert.That(MaskArea.Fanned([tilted], new Fold("rot_180", 10, 10)).Count).IsEqualTo(1);
-        await Assert.That(MaskArea.Fanned([circle], new Fold("rot_90", 10, 10)).Count).IsEqualTo(1);
+        await Assert.That(MaskArea.Fanned([circle], new Fold(FoldMode.Rot180, 10, 10)).Count).IsEqualTo(1);
+        await Assert.That(MaskArea.Fanned([square], new Fold(FoldMode.Rot180, 10, 10)).Count).IsEqualTo(1);
+        await Assert.That(MaskArea.Fanned([tilted], new Fold(FoldMode.Rot180, 10, 10)).Count).IsEqualTo(1);
+        await Assert.That(MaskArea.Fanned([circle], new Fold(FoldMode.Rot90, 10, 10)).Count).IsEqualTo(1);
     }
 
     [Test]
@@ -110,13 +110,13 @@ public sealed class MaskAreaTests
     {
         var drawn = new[] { MaskArea.Of(Shape.Ellipse(4, 6, 3, 3)), MaskArea.Of(Shape.Ellipse(16, 14, 3, 3)) };
 
-        await Assert.That(MaskArea.Fanned(drawn, new Fold("rot_180", 10, 10)).Count).IsEqualTo(2);
+        await Assert.That(MaskArea.Fanned(drawn, new Fold(FoldMode.Rot180, 10, 10)).Count).IsEqualTo(2);
     }
 
     [Test]
     public async Task A_board_has_no_image()
     {
-        await Assert.That(MaskArea.Fanned([MaskArea.Board], new Fold("rot_180", 10, 10)).Count).IsEqualTo(1);
+        await Assert.That(MaskArea.Fanned([MaskArea.Board], new Fold(FoldMode.Rot180, 10, 10)).Count).IsEqualTo(1);
     }
 
     private static readonly double[][] Track = [[0, 0], [10, 0], [10, 10]];
@@ -166,17 +166,17 @@ public sealed class MaskAreaTests
     }
 
     [Test]
-    [Arguments("rot_180")]
-    [Arguments("mirror_x")]
-    [Arguments("mirror_z")]
-    [Arguments("rot_90")]
-    public async Task A_lines_image_measures_a_point_as_the_line_measures_the_point_it_came_from(string axis)
+    [Arguments(Turn.HalfTurn)]
+    [Arguments(Turn.FlipX)]
+    [Arguments(Turn.FlipZ)]
+    [Arguments(Turn.Clockwise)]
+    public async Task A_lines_image_measures_a_point_as_the_line_measures_the_point_it_came_from(Turn axis)
     {
         var line = MaskArea.Of(Shape.Line(Track, 3));
         var image = line.Image(axis, 5, 5);
         foreach (var (x, z) in new[] { (4.5, 2.5), (3.5, -1.5), (12.5, 6.5) })
         {
-            var (imageX, imageZ) = Symmetry.Apply(x, z, axis, 5, 5);
+            var (imageX, imageZ) = axis.About(x, z, 5, 5);
             await Assert.That(image.E(imageX, imageZ)).IsEqualTo(line.E(x, z)).Within(1e-9);
             await Assert.That(image.Fix(imageX, imageZ).Arc).IsEqualTo(line.Fix(x, z).Arc).Within(1e-9);
         }
@@ -186,8 +186,8 @@ public sealed class MaskAreaTests
     public async Task A_reflected_line_keeps_the_hand_it_raised_on_the_image_of_that_side()
     {
         var line = MaskArea.Of(Shape.Line([[0, 0], [10, 0]], 3));
-        var mirrored = line.Image("mirror_z", 0, 5);
-        var turned = line.Image("rot_180", 5, 0);
+        var mirrored = line.Image(Turn.FlipZ, 0, 5);
+        var turned = line.Image(Turn.HalfTurn, 5, 0);
 
         // (5, 2) is on the right of the original; its reflection across z = 5 is (5, 8) and its half turn about (5, 0) is (5, -2).
         await Assert.That(line.Fix(5, 2).Side).IsEqualTo(1);
@@ -200,11 +200,11 @@ public sealed class MaskAreaTests
     {
         var through = MaskArea.Of(Shape.Line([[0, 10], [20, 10]], 2));
 
-        await Assert.That(MaskArea.Fanned([through], new Fold("mirror_x", 10, 10)).Count).IsEqualTo(1)
+        await Assert.That(MaskArea.Fanned([through], new Fold(FoldMode.MirrorX, 10, 10)).Count).IsEqualTo(1)
             .Because("the reflection across x = 10 swaps the line's ends and keeps its south hand south");
-        await Assert.That(MaskArea.Fanned([through], new Fold("mirror_z", 10, 10)).Count).IsEqualTo(2)
+        await Assert.That(MaskArea.Fanned([through], new Fold(FoldMode.MirrorZ, 10, 10)).Count).IsEqualTo(2)
             .Because("the reflection across z = 10 lies on the strip but puts its right hand on the north");
-        await Assert.That(MaskArea.Fanned([through], new Fold("rot_180", 10, 10)).Count).IsEqualTo(2)
+        await Assert.That(MaskArea.Fanned([through], new Fold(FoldMode.Rot180, 10, 10)).Count).IsEqualTo(2)
             .Because("the half turn lies on the strip and puts its right hand on the north");
     }
 

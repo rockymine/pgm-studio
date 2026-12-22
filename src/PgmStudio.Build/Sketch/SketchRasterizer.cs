@@ -1218,13 +1218,6 @@ public static class SketchRasterizer
         return laid with { Drawn = before, Stood = stood };
     }
 
-    /// <summary>Lays every mesh of a layer, in document order, over the halves as every other shape left them.
-    /// A mesh raises the columns of its own outline on the drawn half that hold ground no shape claimed, no
-    /// standing shape settled, no held room stands on (<paramref name="closed"/>) and nothing raised over the
-    /// mesh's own floor; all other ground stays. Its
-    /// columns are computed once and each image holds them copied through <see cref="Symmetry.ApplyCell"/>.
-    /// A mesh claims no column, so where the drawn columns and an image's lie over each other the taller
-    /// stands.</summary>
     private static void LayMeshes(IReadOnlyList<SketchShape> shapes, List<LayerHalf> halves,
                                   List<(int Order, int Half)> images, HashSet<(int, int)> closed,
                                   List<Settling> settled, bool copied, Fold fold)

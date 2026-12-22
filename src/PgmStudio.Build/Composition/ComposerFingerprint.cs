@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using PgmStudio.Build.Sketch;
+using PgmStudio.Geom;
 
 namespace PgmStudio.Build.Composition;
 
@@ -38,7 +39,7 @@ public static class ComposerFingerprint
     public static IEnumerable<ComposeRequest> Requests()
     {
         foreach (var players in new[] { 8, 12, 20, 24, 32 })
-            foreach (var symmetry in new[] { "rot_180", "mirror_z" })
+            foreach (var symmetry in new[] { FoldMode.Rot180, FoldMode.MirrorZ })
                 for (ulong seed = 1; seed <= SeedsPerCohort; seed++)
                     yield return new ComposeRequest(players, 2, symmetry, seed);
     }
@@ -48,7 +49,7 @@ public static class ComposerFingerprint
     public const int SeedsPerCohort = 12;
 
     /// <summary>The key a request is recorded under: <c>12p/rot_180/s3</c>.</summary>
-    public static string Key(ComposeRequest r) => $"{r.PlayersPerTeam}p/{r.Symmetry}/s{r.Seed}";
+    public static string Key(ComposeRequest r) => $"{r.PlayersPerTeam}p/{r.Symmetry.Word()}/s{r.Seed}";
 
     /// <summary>The digest of the sketch each of <see cref="Requests"/> composes to, or <c>refused</c> where the composer refuses.</summary>
     /// <param name="compose">Composes one request; the composer itself when null.</param>
