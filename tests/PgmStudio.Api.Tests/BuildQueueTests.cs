@@ -87,7 +87,7 @@ public sealed class BuildQueueTests
         using var client = factory.CreateClient();
         var slug = await SketchAsync(client);
 
-        using var render = await client.GetAsync($"/api/map/{slug}/render/topdown?subject=ground&scale=3");
+        using var render = await client.GetAsync($"/api/map/{slug}/render/isometric?scale=3");
         await Assert.That(render.StatusCode).IsEqualTo(HttpStatusCode.TooManyRequests);
         await Assert.That(render.Headers.RetryAfter?.Delta).IsEqualTo(TimeSpan.FromSeconds(BuildQueue.RetryAfterSeconds));
         var finding = JsonDocument.Parse(await render.Content.ReadAsStringAsync()).RootElement.GetProperty("findings")[0];
@@ -102,7 +102,7 @@ public sealed class BuildQueueTests
     {
         using var open = ApiTestFactory.Shared.CreateClient();
         var slug = await SketchAsync(open);
-        var route = $"/api/map/{slug}/render/topdown?subject=ground&scale=2";
+        var route = $"/api/map/{slug}/render/isometric?scale=2";
         using var drawn = await open.GetAsync(route);
 
         using var factory = new ClosedQueueFactory();

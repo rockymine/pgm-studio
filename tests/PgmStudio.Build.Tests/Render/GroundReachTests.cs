@@ -7,7 +7,7 @@ namespace PgmStudio.Build.Tests.Render;
 
 /// <summary>The traversability stage image: navigable columns (ground + two blocks headroom, or a void column
 /// the map's own buildable-region wiring makes bridgeable) split into connected components.</summary>
-public sealed class TraversabilityRenderTests
+public sealed class GroundReachTests
 {
     /// <summary><b>A building is not walked over.</b> A roof carries two clear blocks of headroom like any
     /// other surface, so before the rise bound the flood climbed the wall and the route ran across the
@@ -26,7 +26,7 @@ public sealed class TraversabilityRenderTests
             for (var x = 3; x <= 5; x++)
                 world.SetBlock(x, y, 0, Blocks.Stone);
 
-        var result = TraversabilityRender.Render(AnvilRegion.FromWorld(world), markers: []);
+        var result = GroundReach.Read(AnvilRegion.FromWorld(world), markers: []);
 
         await Assert.That(result).IsNotNull();
         await Assert.That(result!.ComponentCount).IsEqualTo(3)
@@ -42,7 +42,7 @@ public sealed class TraversabilityRenderTests
         for (var x = 0; x <= 3; x++) world.SetBlock(x, 5, 0, Blocks.Stone);
         for (var x = 4; x <= 8; x++) world.SetBlock(x, 10, 0, Blocks.Stone);   // a rise of five, at the bound
 
-        var result = TraversabilityRender.Render(AnvilRegion.FromWorld(world), markers: []);
+        var result = GroundReach.Read(AnvilRegion.FromWorld(world), markers: []);
 
         await Assert.That(result!.ComponentCount).IsEqualTo(1)
             .Because("five blocks is the tallest rise that is still ground");
@@ -60,11 +60,26 @@ public sealed class TraversabilityRenderTests
                 world.SetBlock(x, 5, z, Blocks.Stone);
         // x = 2..4 stays void: nothing joins the two platforms.
 
-        var result = TraversabilityRender.Render(AnvilRegion.FromWorld(world), markers: []);
+        var result = GroundReach.Read(AnvilRegion.FromWorld(world), markers: []);
 
         await Assert.That(result).IsNotNull();
         await Assert.That(result!.ComponentCount).IsEqualTo(2);
         await Assert.That(result.NavigableCount).IsEqualTo(8);
+    }
+
+    /// <summary>The columns are named by the stretch they stand on, and a goal off the largest stretch is cut off.</summary>
+    [Test]
+    public async Task A_goal_on_the_smaller_platform_is_cut_off()
+    {
+        var world = TwoPlatforms();
+        world.SetBlock(0, 5, 2, Blocks.Stone);                // the west platform is the larger one
+        GroundReach.Marker near = new(new BlockCuboid(0, 6, 0, 1, 7, 1), "spawn"), far = new(new BlockCuboid(6, 6, 1, 7, 7, 2), "goal");
+
+        var result = GroundReach.Read(AnvilRegion.FromWorld(world), [near, far])!;
+
+        await Assert.That(result.CutOff).IsEquivalentTo([far]);
+        await Assert.That(result.Stretches.Select(stretch => stretch.Count)).IsEquivalentTo([5, 4, 0]);
+        await Assert.That(result.Stretches[1]).Contains((6, 1));
     }
 
     [Test]
@@ -74,7 +89,7 @@ public sealed class TraversabilityRenderTests
         for (var x = 0; x <= 6; x++)
             world.SetBlock(x, 5, 0, Blocks.Stone);   // one continuous run
 
-        var result = TraversabilityRender.Render(AnvilRegion.FromWorld(world), markers: []);
+        var result = GroundReach.Read(AnvilRegion.FromWorld(world), markers: []);
 
         await Assert.That(result).IsNotNull();
         await Assert.That(result!.ComponentCount).IsEqualTo(1);
@@ -87,7 +102,7 @@ public sealed class TraversabilityRenderTests
         world.SetBlock(0, 5, 0, Blocks.Stone);
         world.SetBlock(0, 6, 0, Blocks.Log);   // a trunk stood right on the ground blocks the headroom above it
 
-        var result = TraversabilityRender.Render(AnvilRegion.FromWorld(world), markers: []);
+        var result = GroundReach.Read(AnvilRegion.FromWorld(world), markers: []);
 
         // Ground is found (the stone the trunk stands on), but the headroom check reads the trunk itself —
         // stepped past to find the ground, not stepped past again to clear the two cells above it — so the
@@ -120,16 +135,16 @@ public sealed class TraversabilityRenderTests
         return cells;
     }
 
-    /// <summary><b>The render draws exactly the void columns it is handed.</b> Which columns a board opens to
-    /// bridging is the caller's answer, so the picture bridges the handed gap and nothing past it, and a
+    /// <summary><b>Exactly the void columns handed in are bridged.</b> Which columns a board opens to
+    /// bridging is the caller's answer, so the read bridges the handed gap and nothing past it, and a
     /// handed column that already has ground keeps its own reading.</summary>
     [Test]
-    public async Task The_render_bridges_exactly_the_void_columns_it_is_handed()
+    public async Task The_read_bridges_exactly_the_void_columns_it_is_handed()
     {
         var handed = Gap();
         handed.Add((0, 0));                                   // ground: stays ground
 
-        var result = TraversabilityRender.Render(AnvilRegion.FromWorld(TwoPlatforms()), markers: [], handed);
+        var result = GroundReach.Read(AnvilRegion.FromWorld(TwoPlatforms()), markers: [], handed);
 
         await Assert.That(result).IsNotNull();
         await Assert.That(result!.BridgeableCount).IsEqualTo(6);
@@ -139,30 +154,13 @@ public sealed class TraversabilityRenderTests
     /// <summary>A handed set covering only one row of the gap still joins the platforms, and bridges only
     /// that row.</summary>
     [Test]
-    public async Task A_partial_bridge_is_drawn_as_the_part_handed()
+    public async Task A_partial_bridge_is_read_as_the_part_handed()
     {
-        var result = TraversabilityRender.Render(
+        var result = GroundReach.Read(
             AnvilRegion.FromWorld(TwoPlatforms()), markers: [], Gap(minZ: 0, maxZ: 0));
 
         await Assert.That(result).IsNotNull();
         await Assert.That(result!.BridgeableCount).IsEqualTo(3);
         await Assert.That(result.ComponentCount).IsEqualTo(1);
-    }
-
-    [Test]
-    public async Task Run_appends_a_scale_legend_that_grows_the_written_png()
-    {
-        var outPng = Path.Combine(Path.GetTempPath(), $"traversability-legend-{Guid.NewGuid():N}.png");
-        try
-        {
-            var exit = TraversabilityRender.Run(
-                [.. AnvilRegion.FromWorld(TwoPlatforms())], outPng, markers: [], bridgeable: null, maxBuildHeight: null, scale: 2);
-            await Assert.That(exit).IsEqualTo(0);
-
-            var (width, height) = PngTestUtil.Dimensions(File.ReadAllBytes(outPng));
-            await Assert.That(width).IsEqualTo(14);       // x=0..6 at scale 2
-            await Assert.That(height).IsGreaterThan(4);   // z=0..1 at scale 2, plus the legend strip
-        }
-        finally { File.Delete(outPng); }
     }
 }

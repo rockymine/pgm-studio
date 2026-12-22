@@ -23,6 +23,13 @@ public static class Heading
         return Wrap(Math.Atan2(-dx, dz) * 180.0 / Math.PI);
     }
 
+    /// <summary>The unit direction an eye at a yaw and a pitch looks in.</summary>
+    public static Vec3 Direction(double yaw, double pitch)
+    {
+        var level = Math.Cos(pitch * Math.PI / 180);
+        return new(-Math.Sin(yaw * Math.PI / 180) * level, -Math.Sin(pitch * Math.PI / 180), Math.Cos(yaw * Math.PI / 180) * level);
+    }
+
     /// <summary>The side a yaw looks toward most.</summary>
     public static Side SideOf(double yaw) => Sides.Toward((0, 0), (-Math.Sin(yaw * Math.PI / 180), Math.Cos(yaw * Math.PI / 180)));
 

@@ -6,17 +6,7 @@ using PgmStudio.World;
 
 namespace PgmStudio.Build.Render;
 
-/// <summary>
-/// The board's ground height as characters, one per <c>every</c>x<c>every</c> block cell sampled at its
-/// top-left block — the text twin of the tone <see cref="HeightProfileRender"/> draws, in the grid a reader
-/// with no eye on a picture can act on: a neighbour's height is a subtraction rather than an estimate.
-///
-/// <para>A cell's character is the height band it falls in, counted up from the board's lowest ground in
-/// <c>0-9a-z</c> — thirty-six bands, wide enough that any board's relief still resolves to a legible sweep of
-/// them. A house or a hall overprints its ground as <c>H</c>, a fluid as <c>~</c>, and the map's own spawns and
-/// goals overprint both as <c>@</c> and <c>!</c>, because a reader asking where a relief solved wrong is also
-/// asking whether it did so under something that matters.</para>
-/// </summary>
+/// <summary>The ground height as characters, one band per sampled cell, with houses, fluids, spawns and goals printed over it.</summary>
 public static class HeightmapText
 {
     /// <summary><c>0-9a-z</c> — the alphabet a height band is spelled in.</summary>

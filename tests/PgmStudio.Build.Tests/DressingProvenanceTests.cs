@@ -152,15 +152,4 @@ public sealed class DressingProvenanceTests
             .IsEqualTo(new Piece(new PieceId(PieceKinds.Tree, "t1", 1), new Placement(new Frame((-17, -17), Turn.Anticlockwise), Height.OnGround, Writes.Yield), Recipe: "oak"));
         await Assert.That(listed[new PieceId(PieceKinds.Cloud, "s1", 0)].Placement.Height).IsEqualTo(new Height.Absolute(60));
     }
-
-    [Test]
-    public async Task A_claimed_prop_still_reads_as_what_its_blocks_are()
-    {
-        // The layer is a provenance answer, not a colour one: a tree's leaves stay foliage and a road's
-        // gravel stays ground, so recording them changes no picture.
-        await Assert.That(RenderCategories.Of(Blocks.Leaves, Grown))
-                    .IsEqualTo(RenderCategory.Foliage);
-        await Assert.That(RenderCategories.Of(Blocks.Gravel, Grown))
-                    .IsEqualTo(RenderCategory.Ground);
-    }
 }

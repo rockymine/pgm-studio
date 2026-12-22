@@ -1,15 +1,16 @@
+using PgmStudio.Build.Painting;
 using PgmStudio.Build.Render;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 
 namespace PgmStudio.Build.Tests.Render;
 
-/// <summary>The paint/surface stage image: ground material read once decoration, liquid and built structure
+/// <summary>The surface read: ground material read once decoration, liquid and built structure
 /// are set aside.</summary>
 public sealed class SurfaceReportTests
 {
     [Test]
-    public async Task Render_reads_the_right_extent_over_mixed_ground_and_structure()
+    public async Task Read_keeps_open_ground_apart_over_mixed_ground_and_structure()
     {
         var world = new VoxelWorld();
         for (var x = 0; x < 3; x++)
@@ -17,11 +18,10 @@ public sealed class SurfaceReportTests
                 world.SetBlock(x, 5, z, Blocks.Stone);
         world.SetBlock(0, 6, 0, 5);   // a plank on top of one column — a built surface, not ground
 
-        var result = SurfaceReport.Render(AnvilRegion.FromWorld(world), topMaterials: 8);
+        var result = SurfaceReport.Read(AnvilRegion.FromWorld(world));
 
         await Assert.That(result).IsNotNull();
-        await Assert.That(result!.BlocksWide).IsEqualTo(3);
-        await Assert.That(result.BlocksHigh).IsEqualTo(2);
+        await Assert.That(result!.ColumnCount).IsEqualTo(6);
         // The planked column is built, so the ground-only material map holds the other five.
         await Assert.That(result.Ground.Count).IsEqualTo(5);
         await Assert.That(result.Ground.ContainsKey((0, 0))).IsFalse();
@@ -36,7 +36,7 @@ public sealed class SurfaceReportTests
                 world.SetBlock(x, 5, z, Blocks.Stone);   // named by the "grey stone" family
         world.SetBlock(0, 5, 0, Blocks.Bedrock);         // a full cube no family claims, by design
 
-        var result = SurfaceReport.Render(AnvilRegion.FromWorld(world), topMaterials: 8);
+        var result = SurfaceReport.Read(AnvilRegion.FromWorld(world));
 
         await Assert.That(result).IsNotNull();
         await Assert.That(result!.Unnamed.Count).IsEqualTo(1);
@@ -52,30 +52,27 @@ public sealed class SurfaceReportTests
             for (var z = 0; z < 2; z++)
                 world.SetBlock(x, 5, z, Blocks.Stone);
 
-        var result = SurfaceReport.Render(AnvilRegion.FromWorld(world), topMaterials: 8);
+        var result = SurfaceReport.Read(AnvilRegion.FromWorld(world));
 
         await Assert.That(result).IsNotNull();
         await Assert.That(result!.Unnamed).IsEmpty();
     }
 
+    /// <summary>Every column carries the family of its open ground, or the word for what covers it.</summary>
     [Test]
-    public async Task Run_appends_a_scale_legend_that_grows_the_written_png()
+    public async Task Parts_name_each_column_by_its_family_or_its_cover()
     {
         var world = new VoxelWorld();
-        for (var x = 0; x < 3; x++)
-            for (var z = 0; z < 2; z++)
-                world.SetBlock(x, 5, z, Blocks.Stone);
+        world.SetBlock(0, 5, 0, Blocks.Grass);
+        world.SetBlock(1, 5, 0, Blocks.StoneBricks);
+        world.SetBlock(1, 4, 0, Blocks.Stone);
+        world.SetBlock(2, 4, 0, Blocks.Stone);
+        world.SetBlock(2, 5, 0, Blocks.Water);
 
-        var outPng = Path.Combine(Path.GetTempPath(), $"surface-legend-{Guid.NewGuid():N}.png");
-        try
-        {
-            var exit = SurfaceReport.Run(world, outPng, scale: 2, topMaterials: 8);
-            await Assert.That(exit).IsEqualTo(0);
+        var parts = SurfaceReport.Parts(world);
 
-            var (width, height) = PngTestUtil.Dimensions(File.ReadAllBytes(outPng));
-            await Assert.That(width).IsEqualTo(6);      // 3 columns wide at scale 2
-            await Assert.That(height).IsGreaterThan(4); // 2 rows at scale 2, plus the legend strip
-        }
-        finally { File.Delete(outPng); }
+        await Assert.That(parts[(0, 0)]).IsEqualTo(TerrainPalette.FamilyOf(Blocks.Grass, 0)!);
+        await Assert.That(parts[(1, 0)]).IsEqualTo(SurfaceReport.Structure);
+        await Assert.That(parts[(2, 0)]).IsEqualTo(SurfaceReport.UnderFluid);
     }
 }
