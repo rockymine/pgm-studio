@@ -95,8 +95,6 @@ src/PgmStudio.Build/Reading/TerrainThemeScope.cs	TerrainThemeScope.MapThemeName	
 src/PgmStudio.Build/Reading/TerrainThemeScope.cs	TerrainThemeScope.RulesOf	1
 src/PgmStudio.Build/Reading/TerrainThemeScope.cs	TerrainThemeScope.ThemeAt	4
 src/PgmStudio.Build/Reading/TerrainThemeScope.cs	TerrainThemeScope.ThemesOf	1
-src/PgmStudio.Build/Render/LayoutPicture.cs	LayoutPicture.Of	1
-src/PgmStudio.Build/Render/LayoutPicture.cs	LayoutPicture.Svg	1
 src/PgmStudio.Build/Sketch/FootprintProbe.cs	Request	1
 src/PgmStudio.Build/Sketch/GroundFixes.cs	GroundFixes.Movable	1
 src/PgmStudio.Build/Sketch/GroundFixes.cs	GroundFixes.Run	1
@@ -164,6 +162,8 @@ src/PgmStudio.Data/Compose/ComposedBoardLibrary.cs	ComposedBoardLibrary.Compose	
 src/PgmStudio.Data/Compose/ComposedBoardLibrary.cs	ComposedBoardLibrary.RedrawAsync	1
 src/PgmStudio.Data/Compose/ComposedBoardLibrary.cs	ComposedBoardLibrary.SketchOf	1
 src/PgmStudio.Data/Compose/ComposedBoardLibrary.cs	ComposedBoardSketch	1
+src/PgmStudio.Data/Compose/LayoutPicture.cs	LayoutPicture.Of	1
+src/PgmStudio.Data/Compose/LayoutPicture.cs	LayoutPicture.Svg	1
 src/PgmStudio.Export/DocumentChecks.cs	DocumentChecks.Rooms	2
 src/PgmStudio.Export/RockTone.cs	RockTone.Check	2
 src/PgmStudio.Export/RockTone.cs	RockTone.Standing	1

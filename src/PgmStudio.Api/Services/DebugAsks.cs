@@ -1,7 +1,11 @@
 using PgmStudio.Api.Endpoints;
+using PgmStudio.Analysis.Playability;
+using PgmStudio.Build.Render;
 using PgmStudio.Export;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Render;
+using PgmStudio.Render.Debug;
+using PgmStudio.Minecraft.Movement;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
@@ -11,6 +15,8 @@ namespace PgmStudio.Api.Services;
 /// <summary>A debug board and its framing as one request's query words ask for them, over one built world.</summary>
 internal static class DebugAsks
 {
+    private static readonly string[] Tones = ["blocks", "top", .. DebugTones.ByOwner, .. DebugTones.ByWalk];
+
     /// <summary>The query words the debug board reads, as the schema publishes them.</summary>
     public static readonly QueryWord[] Words =
     [
@@ -32,8 +38,21 @@ internal static class DebugAsks
         new("path", "Draws a route through the blocks `x,z;x,z;…`, as the player would move."),
         new("shapes", "`1` outlines every shape the sketch is drawn from, each symmetry copy apart, "
             + "labelled with its id; a shape that takes ground away is dashed. Absent leaves them off."),
-        new("tone", "`blocks` draws each column in the colour of its top ground block, lit as the heights are, for a rule judged on blocks; in a `cut`, every block in its own colour. Absent draws height and light alone.", ["blocks"]),
+        new("rulers", "`0` leaves the coordinates round the picture off. Absent prints them."),
+        new("tone", "What the colour of a column says, lit as the heights are. `blocks` is its top ground block, `top` the "
+            + "highest block over it, trees and roofs included. `family`, `piece` and `stage` read the build record: the "
+            + "family of the piece on top, that piece alone, or the stage that laid it. `placed`, `distance` and `drops` "
+            + "are the walk from `from`: the blocks a player places, the blocks they walk, and the blocks they fall. In a `cut`, "
+            + "`blocks` draws every block in its own colour. Absent draws height and light alone.", Tones),
+        new("roofs", "`0` leaves the hatch over roofed blocks off, `1` draws it. Absent draws it unless `tone` colours the "
+            + "columns by what stands on them or by a walk, where it would hide the colours."),
+        new("only", "With a `tone` that has names, keeps the colour of the named ones and greys the rest: "
+            + "`only=tree;house`. The names are the ones `format=text` lists."),
+        new("contour", "Draws a line every so many blocks of height. Absent draws none.", Min: 1, Max: 64),
+        WorldRenderEndpoint.Stage,
+        WorldRenderEndpoint.LayerWord,
         new("cut", "Draws an upright cut instead of the plan: `z:N` runs along x at z N, `x:N` along z at x N, heights rising up the page. Every block is coloured by who owns it in the build record."),
+        new("depth", "In a `cut`, how many blocks behind it are drawn where the cut itself is empty, dimmed. Absent draws the cut alone.", Min: 0, Max: DebugBoards.MostDepth),
         new("thing", "In a `cut`, `x,y,z` names a block; the thing that owns it is drawn as the thing, and frames the cut where `box` is absent."),
         new("team", "Whose walk it is; ground an `enter` rule bars that team from is not walked."),
         new("aim", "Which walk to draw: `reach` (absent) places the fewest blocks, `travel` is the shortest, `careful` charges drops and sprint jumps."),
@@ -45,8 +64,10 @@ internal static class DebugAsks
     {
         board = new DebugBoard();
         view = DebugView.Full;
-        var blocks = word("tone") is { Length: > 0 } tone ? tone == "blocks" ? true : (bool?)null : false;
-        if (blocks is null) return Unreadable("`tone` is `blocks`", "tone");
+        var tone = word("tone") is { Length: > 0 } stated ? stated : null;
+        if (tone is not null && !Tones.Contains(tone)) return Unreadable($"`tone` is one of {string.Join(", ", Tones)}", "tone");
+        if (!Whole(word("contour"), out var contour) || contour is < 1) return Unreadable("`contour` is a whole number of blocks, 1 or more", "contour");
+        if (!Whole(word("depth"), out var depth) || depth is < 0) return Unreadable("`depth` is a whole number of blocks", "depth");
 
         ColumnRect? crop = null;
         if (word("box") is { Length: > 0 } asked && (crop = Rect(asked)) is null)
@@ -61,11 +82,22 @@ internal static class DebugAsks
                 if (Point3(thingWord) is not { } point) return Unreadable("`thing` is three whole numbers, `x,y,z`", "thing");
                 thing = point;
             }
-            board = DebugBoards.Cut(read, cut.Plane, cut.At, thing, blocks.Value, ref crop);
+            if (tone is not (null or "blocks")) return Unreadable("in a `cut`, `tone` is `blocks`", "tone");
+            board = DebugBoards.Cut(read, cut.Plane, cut.At, thing, tone is not null, depth ?? 0, ref crop);
         }
         else
         {
-            board = DebugBoards.Of(read, blocks.Value);
+            var roofs = word("roofs") is { Length: > 0 } hatch ? hatch is not ("0" or "false") : tone is null or "blocks";
+            board = DebugBoards.Of(read, tone, roofs);
+            if (contour is { } every) board.Contours(every);
+            if (Colored(read, word, tone) is { } tones)
+            {
+                var only = word("only")?.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToHashSet();
+                if (only is { Count: > 0 } && only.Except(tones.Select(named => named.Label)).ToList() is { Count: > 0 } unknown)
+                    return Unreadable($"`only` names {string.Join(", ", unknown)}, which is not one of {string.Join(", ", tones.Select(named => named.Label))}", "only");
+                DebugTones.Paint(board, tones, only is { Count: > 0 } ? only : null);
+            }
+            else if (DebugTones.ByWalk.Contains(tone)) return Unreadable($"`tone={tone}` measures from `from`, an `x,z` near ground", "from");
             DebugBoards.AddWalk(board, read, word("from"), word("to"), word("team"), word("aim"));
             if (word("shapes") is "1" or "true") DebugBoards.AddShapes(board, documents.LayoutJson);
             if (word("steps") is { Length: > 0 } measure)
@@ -87,8 +119,24 @@ internal static class DebugAsks
 
         bool On(string name) => word(name) is not ("0" or "false");
         var cell = int.TryParse(word("cell"), out var pixels) ? Math.Clamp(pixels, 2, 64) : 0;
-        view = new DebugView(crop, cell, On("numbers"), On("legend"), On("labels"), word("grid") is "1" or "true");
+        view = new DebugView(crop, cell, On("numbers"), On("legend"), On("labels"), word("grid") is "1" or "true", On("rulers"));
         return null;
+    }
+
+    private static IReadOnlyList<DebugTone>? Colored(BuiltRead read, Func<string, string?> word, string? tone)
+    {
+        if (DebugTones.ByOwner.Contains(tone)) return DebugTones.Of(read.Built, tone!);
+        if (!DebugTones.ByWalk.Contains(tone)) return null;
+        var shared = WalkReads.Ground(read);
+        if (WalkReads.Seat(word("from"), shared) is not { } start) return null;
+        var ground = WorldWalk.For(shared, read.Doc, WalkReads.Team(word("team"), read));
+        return DebugTones.Walked(ground, Walk.Field(start, ground, WalkReads.Fieldable(WalkReads.Aim(word("aim") ?? "reach"))), tone!);
+    }
+
+    private static bool Whole(string? word, out int? number)
+    {
+        number = int.TryParse(word, out var stated) ? stated : null;
+        return number is not null || string.IsNullOrEmpty(word);
     }
 
     private const string Highlight = "#ff8c00", OutlineColor = "#ff00ff";

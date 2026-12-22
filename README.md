@@ -135,6 +135,7 @@ PgmStudio.Vocabulary  the finding, the rule ids and the closed word sets
 PgmStudio.Intent      what a map is played for: teams, objectives, regions
 PgmStudio.Pgm         the map.xml model and its codec: XML ⇄ model ⇄ persisted JSON
 PgmStudio.Minecraft   what the game fixes: the Anvil format, blocks, textures
+PgmStudio.Render      the pictures of a board: the debug board as SVG, PNG and text
 PgmStudio.Build       what the studio builds in a world and reads back
 PgmStudio.Analysis    buildability / traversability / symmetry / categorization
 PgmStudio.Data        linq2db models + repositories

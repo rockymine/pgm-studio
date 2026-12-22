@@ -28,7 +28,7 @@ public sealed class PixelFontTests
     [Test]
     public async Task An_unknown_character_falls_back_to_a_blank_cell_rather_than_throwing()
     {
-        var glyph = PixelFont.Glyph('#');
+        var glyph = PixelFont.Glyph('~');
         await Assert.That(glyph).IsEquivalentTo(PixelFont.Glyph(' '));
     }
 

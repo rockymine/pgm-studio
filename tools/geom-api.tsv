@@ -175,67 +175,6 @@ CourseSet.Span(int,int)	A4	Every course from floor to top, both included.
 CourseSet.Union(CourseSet)	A4	Every course in this set or in other.	
 CourseSet.Up()	A4	This set moved one course up, the top course dropping off.	
 CourseSet.With(int)	A4	This set with course added.	
-DebugBoard	out	One debug picture as data, in blocks: ground heights or tones, in plan or cut, roofs, and the overlays a rule judges.	
-DebugBoard.ColumnSets	out		geom-manifest
-DebugBoard.Columns(IEnumerable<(intX,intZ)>,string,string,double)	out	Tints any set of block columns.	
-DebugBoard.Columns(Rectangle,string,string,double)	out	Tints the blocks a PGM rectangle covers.	
-DebugBoard.Covered	out	Columns with a roof over the ground: a block over the head of someone standing there.	
-DebugBoard.Distance((intX,intZ),(intX,intZ),string,string)	out	An arrow between two blocks labelled with a text the caller measured, such as a walk distance.	
-DebugBoard.Distances	out		geom-manifest
-DebugBoard.EdgeSets	out		geom-manifest
-DebugBoard.Edges(IEnumerable<BlockEdge>,string,string,bool,string)	out	Draws block edges as lines on the boundary they cross.	
-DebugBoard.Gap(ColumnRect,ColumnRect,string)	out	The clear blocks between two rectangles, drawn between the nearest pair of their blocks: the number of empty blocks a player crosses along x, along z, or both for a diagonal gap.	
-DebugBoard.Ground	out	The ground as rectangles, for a stage with no height.	
-DebugBoard.Heights	out	The ground top of every column that has ground, null where the stage has no height.	
-DebugBoard.Key(string,string)	out	A legend entry for something drawn without a label of its own, such as the colours a route's segments take.	
-DebugBoard.Keys	out		geom-manifest
-DebugBoard.Mark(int,int,string,string,DebugMarkShape)	out		geom-manifest
-DebugBoard.Marks	out		geom-manifest
-DebugBoard.Outline(Columns,string,string,bool,string)	out	Draws the outline of a set of columns: every edge from a column of it to a column it does not hold, round its outside and round every hole.	
-DebugBoard.Path(IReadOnlyList<(intX,intZ)>,string,string,bool,IReadOnlyList<bool>?,IReadOnlyList<string>?)	out	Draws a route through the middles of the blocks it visits.	
-DebugBoard.Paths	out		geom-manifest
-DebugBoard.Plane	out	The plane the board's cells lie in; in a cut every second coordinate is a height.	
-DebugBoard.Region(ColumnRect,string,string,bool,string?)	out	Outlines a block rectangle.	
-DebugBoard.Region(Rectangle,string,string,bool,string?)	out	Outlines a PGM rectangle, covering the blocks RegionSpan.Blocks(Rectangle) names.	
-DebugBoard.Regions	out		geom-manifest
-DebugBoard.Straight((intX,intZ),(intX,intZ),string)	out	The straight distance between two blocks' middles, in blocks, as a label.	
-DebugBoard.Title	out	The title line drawn above the picture.	
-DebugBoard.Tones	out	Each cell's own colour as packed RGB, drawn in place of the height tone and lit by any heights.	
-DebugBoardSvg	out	Draws a DebugBoard as an SVG.	geom-body-twin
-DebugBoardSvg.Draw(DebugBoard,DebugView,string)	out	Draws a board.	
-DebugBoardSvg.Render(DebugBoard,DebugView)	out		geom-manifest
-DebugColors	out	The overlay colours the debug picture uses, one per kind of thing, so a goal is the same colour in every picture a reader meets.	
-DebugColors.Attack	out		geom-manifest
-DebugColors.BuildZone	out		geom-manifest
-DebugColors.Defence	out		geom-manifest
-DebugColors.Measure	out		geom-manifest
-DebugColors.Monument	out		geom-manifest
-DebugColors.Piece	out		geom-manifest
-DebugColors.Room	out		geom-manifest
-DebugColors.Spawn	out		geom-manifest
-DebugColors.Wool	out		geom-manifest
-DebugColumns	out	A set of block columns tinted in one colour: the ground a rule found too steep, a hole, the columns a goal is seen from.	
-DebugDistance	out	A measured distance drawn as an arrow between two points on the ground, labelled in blocks.	
-DebugDrawing	out	A drawn board: the SVG, its size in pixels and the legend entries it names.	
-DebugEdges	out	Block edges drawn as lines on the boundary between the two columns of each: the outline of a shape, the seams where two shapes meet.	
-DebugMark	out	A single block marked with a shape and a label: a monument, a seat, a spawn point.	
-DebugMarkShape	out		geom-manifest
-DebugMarkShape.Dot	out		geom-manifest
-DebugMarkShape.Ring	out		geom-manifest
-DebugMarkShape.Square	out		geom-manifest
-DebugMosaic	out	Many debug boards in one SVG, each with a large red number on it and a caption below, so a reader can say "on 7 the gap is too wide".	geom-body-twin
-DebugMosaic.Render(IReadOnlyList<DebugTile>,int,int,string,string)	out		geom-manifest
-DebugMosaic.WrapCaption(string,int)	out	The caption broken into lines of at most maxChars characters, splitting inside a word only when it must.	
-DebugPath	out	A route drawn through the middles of its blocks: a walk, a sight line, a stroke.	
-DebugPlane	out	The plane a board is drawn in: the ground from above, or an upright cut whose second coordinate is the height.	
-DebugPlane.CutAlongX	out	A cut at one z: x across, y up the page.	
-DebugPlane.CutAlongZ	out	A cut at one x: z across, y up the page.	
-DebugPlane.Plan	out	Looking down: x across, z down the page.	
-DebugRegion	out	A rectangle of block columns drawn over the ground, outlined and tinted: a build zone, a wool room, a spawn, a landmass piece.	
-DebugTile	out	One numbered picture of a DebugMosaic: a board, how it is framed and the caption under it.	
-DebugView	out	How a DebugBoard is framed: the blocks to show and the pixels a block takes.	
-DebugView.Bare(int)	out	The ground alone, edge to edge: no numbers, legend, labels, grid or rulers, and no margin round the plot.	
-DebugView.Full	out	The whole board with everything drawn.	
 Delaunay	O10	The Delaunay triangulation of a set of [x, z] points, by Bowyer–Watson insertion: each point in turn removes the triangles whose circumcircle holds it and fans the hole it leaves to itself.	
 Delaunay.Triangulate(IReadOnlyList<double[]>)	O10	The triangles over points, covering their convex hull.	
 Disc	A7	Questions of a disc about the origin.	

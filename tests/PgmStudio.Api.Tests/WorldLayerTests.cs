@@ -61,6 +61,15 @@ public sealed class WorldLayerTests
         await Assert.That(Solid(deck)).IsEquivalentTo(new[] { 20, 21, 22, 23, 24, 25 });
     }
 
+    /// <summary>A storey's columns keep their biome, so its grass is drawn in the colour the whole world's is.</summary>
+    [Test]
+    public async Task A_storey_keeps_the_biome_of_its_columns()
+    {
+        var world = Board();
+        world.SetBiome(0, 0, 35);
+        await Assert.That(WorldLayer.Of(world, Spans(), "yard", new WorldProvenance())!.World.GetBiome(0, 0)).IsEqualTo((byte)35);
+    }
+
     /// <summary>Naming no layer is the whole world, which is what every read answered before and still does.
     /// </summary>
     [Test]

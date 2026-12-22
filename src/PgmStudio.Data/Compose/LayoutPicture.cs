@@ -1,11 +1,11 @@
-using PgmStudio.Geom.Render;
+using PgmStudio.Render.Debug;
 using PgmStudio.Intent;
 using PgmStudio.Build.Composition;
 using PgmStudio.Build.Reading;
 using PgmStudio.Vocabulary;
 using PgmStudio.Build.Sketch;
 
-namespace PgmStudio.Build.Render;
+namespace PgmStudio.Data.Compose;
 
 /// <summary>
 /// The picture of a layout and nothing else: the ground its sketch raises, lit by height, on the void, the edges of

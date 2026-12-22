@@ -235,6 +235,42 @@ public sealed class WorldReadEndpointTests
         await Assert.That(refusal.GetProperty("findings")[0].GetProperty("field").GetString()).IsEqualTo("tiles[0].box");
     }
 
+    /// <summary>The debug board answers a PNG and text beside its SVG, colours by the build record and by a walk, and
+    /// draws one stage; a name it does not know is refused by the word that holds it.</summary>
+    [Test]
+    public async Task The_debug_board_colours_by_piece_stage_and_walk_and_answers_png_and_text()
+    {
+        using var client = ApiTestFactory.Shared.CreateClient();
+        var slug = await FinishedAsync(client);
+        var route = $"/api/map/{slug}/render/debug";
+
+        foreach (var tone in (string[])["blocks", "top", "family", "piece", "stage", "placed&from=0,0", "distance&from=0,0", "drops&from=0,0"])
+        {
+            var drawn = await client.GetAsync($"{route}?tone={tone}&contour=4&format=png");
+            await Assert.That(drawn.StatusCode).IsEqualTo(HttpStatusCode.OK).Because(tone);
+            await Assert.That(drawn.Content.Headers.ContentType!.MediaType).IsEqualTo("image/png");
+        }
+
+        var text = await client.GetStringAsync($"{route}?tone=family&format=text");
+        await Assert.That(text).Contains("  ground  (");
+        await Assert.That((await client.GetAsync($"{route}?tone=family&only=ground")).StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That((await client.GetAsync($"{route}?tone=stage&stage=ground")).StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That((await client.GetAsync($"{route}?cut=z:0&depth=8&tone=blocks&format=png")).StatusCode).IsEqualTo(HttpStatusCode.OK);
+
+        foreach (var (query, field) in ((string, string)[])[("tone=nothing", "tone"), ("tone=family&only=nothing", "only"), ("tone=placed", "from"),
+                     ("contour=high", "contour"), ("cut=z:0&tone=family", "tone"), ("stage=nothing", "stage")])
+        {
+            var refused = await client.GetAsync($"{route}?{query}");
+            await Assert.That(refused.StatusCode).IsEqualTo(HttpStatusCode.BadRequest).Because(query);
+            var body = await refused.Content.ReadFromJsonAsync<JsonElement>();
+            await Assert.That(body.GetProperty("findings")[0].GetProperty("field").GetString()).IsEqualTo(field);
+        }
+
+        var sheet = await client.PostAsJsonAsync("/api/render/debug/mosaic",
+            new { tiles = new[] { new { map = slug, query = "tone=family", caption = "families" } }, format = "png" });
+        await Assert.That(sheet.Content.Headers.ContentType!.MediaType).IsEqualTo("image/png");
+    }
+
     [Test]
     public async Task The_heightmap_text_twin_and_the_slope_grid_answer_the_format_asked_for()
     {

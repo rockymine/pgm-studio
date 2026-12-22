@@ -115,6 +115,32 @@ internal static class WorldReads
         return new BuiltRead(built, projected, map.Slug, asRead);
     }
 
+    /// <summary>The refusal of a stage the build does not have, or null for one it has and for none.</summary>
+    public static Vocabulary.Refusal? NoSuchStage(WorldDocuments documents, string? stage) =>
+        stage is not { Length: > 0 } || StagedWorld.StagesOf(documents.LayoutJson).Contains(stage) ? null
+        : new(400, "no such stage", [new Vocabulary.Finding(RequestRules.Unreadable,
+            $"the stage '{stage}' is not one of {string.Join(", ", StagedWorld.StagesOf(documents.LayoutJson))}", Field: "stage")]);
+
+    /// <summary>The read narrowed to one sketch layer, or the refusal of a layer the layout does not have.</summary>
+    public static (BuiltRead Read, Vocabulary.Refusal? Refused) OnLayer(BuiltRead read, string? layer)
+    {
+        if (layer is not { Length: > 0 }) return (read, null);
+        if (WorldLayer.Of(read.Built.World, read.Built.Columns, layer, read.Built.Provenance) is { } view)
+            return (read with
+            {
+                Built = read.Built with
+                {
+                    World = view.World, Provenance = view.Provenance, Ground = view.Ground ?? read.Built.Ground,
+                },
+            }, null);
+
+        var names = WorldLayer.Names(read.Built.Columns);
+        return (read, new(422, "no such layer", [new Vocabulary.Finding(RequestRules.NoSuchSubject,
+            names.Count == 0
+                ? $"the request names layer '{layer}', which the layout does not have"
+                : $"the request names layer '{layer}', which is not one of {string.Join(", ", names)}")]));
+    }
+
     /// <summary>The world as chunks, with the columns its map document opens to bridging — what
     /// <c>reach</c> and <c>render/traversability</c> are both drawn from. A world whose document did not read
     /// has nothing bridged.</summary>
@@ -143,14 +169,13 @@ internal abstract class WorldRenderEndpoint(MapRepository repo, MapReader reader
 
     protected int? OptionalInt(string name) => Query<int?>(name, isRequired: false);
 
-    /// <summary>The `layer` word, for the reads that project a column to one cell. Declared here rather than
-    /// per endpoint so the four of them cannot describe the same word four ways.</summary>
-    protected static QueryWord Stage => new("stage",
+    /// <summary>The words that pick a stage and a layer, for every read that takes them.</summary>
+    internal static QueryWord Stage => new("stage",
         "Draw the world as it stood after a stage of the build (`ground`, `game pieces`, `paint`, `caves`, `fluids`, `populate`), "
         + "one carve (`carve:<id>`), or a move of its ground (`shapes`, `shape:<id>`, `modifier:<id>`, `fix:<name>`). "
         + "Absent draws the finished world. A name the map does not have is refused with the ones it has.");
 
-    protected static QueryWord LayerWord => new("layer",
+    internal static QueryWord LayerWord => new("layer",
         "Draw one layer of a stacked board: the named sketch layer's own ground and everything standing on "
         + "it, up to whatever the next layer starts at. Absent draws the whole world, which on a stacked "
         + "board is the topmost layer and whatever shows past it.");
@@ -202,12 +227,9 @@ internal abstract class WorldRenderEndpoint(MapRepository repo, MapReader reader
         }
 
         var stage = Query<string?>("stage", isRequired: false) is { Length: > 0 } stated ? stated : null;
-        if (stage is not null && !StagedWorld.StagesOf(documents.LayoutJson).Contains(stage))
+        if (WorldReads.NoSuchStage(documents, stage) is { } noStage)
         {
-            await Refusals.WriteAsync(HttpContext, 400, "no such stage",
-                [new Vocabulary.Finding(RequestRules.Unreadable,
-                    $"the stage '{stage}' is not one of {string.Join(", ", StagedWorld.StagesOf(documents.LayoutJson))}",
-                    Field: "stage")], ct);
+            await Refusals.WriteAsync(HttpContext, noStage, ct);
             return;
         }
 
@@ -233,28 +255,12 @@ internal abstract class WorldRenderEndpoint(MapRepository repo, MapReader reader
             return;
         }
         using var turn = await TurnAsync(ct);
-        var read = WorldReads.Build(map, documents, stage);
-
-        if (Layered && Query<string?>("layer", isRequired: false) is { Length: > 0 } asked)
+        var (read, noLayer) = WorldReads.OnLayer(WorldReads.Build(map, documents, stage),
+            Layered ? Query<string?>("layer", isRequired: false) : null);
+        if (noLayer is not null)
         {
-            var view = WorldLayer.Of(read.Built.World, read.Built.Columns, asked, read.Built.Provenance);
-            if (view is null)
-            {
-                var names = WorldLayer.Names(read.Built.Columns);
-                await Refusals.WriteAsync(HttpContext, 422, "no such layer",
-                    [new Vocabulary.Finding(RequestRules.NoSuchSubject,
-                        names.Count == 0
-                            ? $"the request names layer '{asked}', which the layout does not have"
-                            : $"the request names layer '{asked}', which is not one of {string.Join(", ", names)}")], ct);
-                return;
-            }
-            read = read with
-            {
-                Built = read.Built with
-                {
-                    World = view.World, Provenance = view.Provenance, Ground = view.Ground ?? read.Built.Ground,
-                },
-            };
+            await Refusals.WriteAsync(HttpContext, noLayer, ct);
+            return;
         }
 
         if (wantsText)
