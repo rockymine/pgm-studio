@@ -128,8 +128,15 @@ public sealed class WorldProvenance
     public IReadOnlyList<ColumnPiece> StackAt(int x, int z) => Reading((x, z))?.Held ?? [];
 
     /// <summary>What each step still owns in every column, oldest step first within a column.</summary>
-    public IEnumerable<((int X, int Z) Cell, ColumnPiece Held)> Every =>
-        Columns.SelectMany(column => column.Value.Held.Select(held => (column.Key, held)));
+    public IEnumerable<((int X, int Z) Cell, ColumnPiece Held)> Every
+    {
+        get
+        {
+            foreach (var (cell, column) in Columns)
+                foreach (var held in column.Held)
+                    yield return (cell, held);
+        }
+    }
 
     /// <summary>Whatever owns the highest course of a column, among those <paramref name="among"/> takes where given, or null.</summary>
     public ColumnPiece? TopAt(int x, int z, Func<ColumnPiece, bool>? among = null)
@@ -144,9 +151,18 @@ public sealed class WorldProvenance
     public IReadOnlyDictionary<(int X, int Z), CourseSet> BlocksOf(PieceId piece, string? part = null)
     {
         var blocks = new Dictionary<(int X, int Z), CourseSet>();
-        foreach (var (cell, held) in Every)
-            if (held.Piece == piece && (part is null || held.Part == part))
-                blocks[cell] = blocks.GetValueOrDefault(cell).Union(held.Courses);
+        foreach (var laid in _steps.Where(step => step.Piece == piece).SelectMany(step => step.Laid))
+        {
+            if (part is not null && laid.Name != part) continue;
+            foreach (var cell in laid.Columns.Keys)
+            {
+                if (blocks.ContainsKey(cell)) continue;
+                var owned = default(CourseSet);
+                foreach (var held in StackAt(cell.X, cell.Z))
+                    if (held.Piece == piece && (part is null || held.Part == part)) owned = owned.Union(held.Courses);
+                if (!owned.IsEmpty) blocks[cell] = owned;
+            }
+        }
         return blocks;
     }
 

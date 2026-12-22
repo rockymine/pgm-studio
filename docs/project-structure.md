@@ -121,7 +121,7 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 | `Minecraft` | 37 | 5,753 | `Palette/` 15 · `Anvil/` 8 · `Movement/` 7 · `Textures/` 6 · `Blocks/` 1 |
 | `Pgm` | 64 | 13,462 | `Write/` 35 · `Edit/` 14 · `Read/` 13 · `Check/` 2 |
 | `Vocabulary` | 81 | 6,188 | `Words/` 58 · `Answer/` 20 · `Writing/` 3 |
-| `World` | 9 | 651 | `Log/` 3 · `Piece/` 3 · `Commit/` 2 · `File/` 1 |
+| `World` | 9 | 667 | `Log/` 3 · `Piece/` 3 · `Commit/` 2 · `File/` 1 |
 <!-- /census -->
 
 **`Pgm` is the `map.xml` codec and its edits.** `Read/` parses a map into the model it holds, `Write/` writes one from the intent,
