@@ -168,7 +168,6 @@ src/PgmStudio.Export/TerrainThemeScope.cs	TerrainThemeScope.BedsOf	1
 src/PgmStudio.Export/TerrainThemeScope.cs	TerrainThemeScope.Check	2
 src/PgmStudio.Export/TerrainThemeScope.cs	TerrainThemeScope.HeldToNothing	2
 src/PgmStudio.Export/TerrainThemeScope.cs	TerrainThemeScope.MapThemeName	1
-src/PgmStudio.Export/TerrainThemeScope.cs	TerrainThemeScope.PaintEnclosures	2
 src/PgmStudio.Export/TerrainThemeScope.cs	TerrainThemeScope.RulesOf	1
 src/PgmStudio.Export/TerrainThemeScope.cs	TerrainThemeScope.ThemeAt	4
 src/PgmStudio.Export/TerrainThemeScope.cs	TerrainThemeScope.ThemesOf	1

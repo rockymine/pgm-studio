@@ -54,6 +54,10 @@ public sealed record Fold(string? Mode = null, double CenterX = 0, double Center
     /// <summary>The <paramref name="k"/>-th image of a cell, as a cell.</summary>
     public (int X, int Z) ImageCell(int x, int z, int k) => Symmetry.Cell(x, z, Mode, CenterX, CenterZ, k);
 
+    /// <summary>The cell whose <paramref name="k"/>-th image is this one.</summary>
+    public (int X, int Z) AuthoredCell(int x, int z, int k) => Enumerable.Range(0, Order).Select(other => ImageCell(x, z, other))
+        .First(cell => ImageCell(cell.X, cell.Z, k) == (x, z));
+
     /// <summary>The <paramref name="k"/>-th image of an inclusive rectangle of cells.</summary>
     public (int MinX, int MinZ, int MaxX, int MaxZ) ImageCellRect(int minX, int minZ, int maxX, int maxZ, int k)
         => Symmetry.InclusiveRect(minX, minZ, maxX, maxZ, Mode, CenterX, CenterZ, k);

@@ -424,6 +424,31 @@ public sealed class TerrainThemeScopeTests
         await Assert.That(FillId(at("ground", -6, -6).Theme)).IsEqualTo(42);
     }
 
+    [Test]
+    public async Task Ground_the_map_default_paints_is_turned_with_the_shape_it_covers()
+    {
+        var at = TerrainThemeScope.ThemeAt(Fanned(
+            new Dictionary<string, JsonElement> { ["map"] = Fill(100) }, "map", Rect("s0", 4, 4, 8, 8, null)));
+
+        await Assert.That((at("ground", 5, 5).Turn, at("ground", -6, -6).Turn)).IsEqualTo((Turn.None, Turn.HalfTurn));
+    }
+
+    /// <summary>A shape across the middle of the board and its own image share the cells they both cover.</summary>
+    [Test]
+    [Arguments(null)]
+    [Arguments("map")]
+    public async Task A_shape_across_the_middle_is_shared_evenly_with_its_image(string? theme)
+    {
+        var at = TerrainThemeScope.ThemeAt(Fanned(
+            new Dictionary<string, JsonElement> { ["map"] = Fill(100) }, "map", Rect("causeway", -6, -2, 6, 2, theme)));
+
+        var alike = new List<(int X, int Z)>();
+        for (var x = -6; x < 6; x++)
+        for (var z = -2; z < 2; z++)
+            if (at("ground", x, z).Turn == at("ground", -1 - x, -1 - z).Turn) alike.Add((x, z));
+        await Assert.That(alike).IsEmpty();
+    }
+
     // ── a thing fanned onto its images turns its blocks with it ─────────────────────────────
 
     private const int Wall = 98, Course = 10;

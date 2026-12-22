@@ -52,7 +52,7 @@ public static class GeometryLayer
         "src/PgmStudio.Geom/",
         "src/PgmStudio.Client/wwwroot/js/studio/geometry/",
         "src/PgmStudio.Migrations/",
-        "src/PgmStudio.Minecraft/Palette/BlockGeometry.cs",
+        "src/PgmStudio.Minecraft/Blocks/BlockGeometry.cs",
     ];
 
     /// <summary>Paths outside Geom that may still call the symmetry leaf: the screens that draw ghost images.</summary>

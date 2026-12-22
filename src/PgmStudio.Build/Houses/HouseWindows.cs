@@ -122,6 +122,11 @@ public sealed record WindowStyle
     /// <summary>How tall the opening is asked for, normalized the same way.</summary>
     public int Height { get; init; } = 2;
 
+    internal WindowStyle Turned(Turn turn) => this with
+    {
+        Data = BlockGeometry.Turned(Block, Data, turn), HostData = BlockGeometry.Turned(HostBlock, HostData, turn),
+    };
+
     /// <summary>Clear blocks of wall between one window and the next.</summary>
     public int Spacing { get; init; } = 3;
 
