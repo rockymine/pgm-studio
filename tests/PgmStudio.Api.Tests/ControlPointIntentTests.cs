@@ -114,7 +114,7 @@ public sealed class ControlPointIntentTests
         await Assert.That(map.ControlPoints.Count).IsEqualTo(3);
         await Assert.That(map.Gamemodes).Contains("koth");
         // Without a <score> element PGM builds no score module and every point pays nothing, all match.
-        await Assert.That(map.Score!.Limit).IsEqualTo(ObjectiveDefaults.ControlPointScoreLimit);
+        await Assert.That(map.Score!.Limit).IsEqualTo(3 * ObjectiveDefaults.ControlPointHoldSeconds);
 
         foreach (var point in map.ControlPoints)
         {

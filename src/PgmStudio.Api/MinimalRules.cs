@@ -25,7 +25,7 @@ public static class MinimalRules
     [
         // a map PGM loads, with teams, spawns and objectives that work
         "EX2", "EX4", "EX5", "EX6", "PL3", "SH1",
-        "OB14", "OB17", "OB24", "OB25", "OB26", "OB27", "OB28", "OB29", "OB30", "OB31", "OB32", "OB33", "DC3",
+        "OB14", "OB17", "OB24", "OB25", "OB26", "OB27", "OB28", "OB29", "OB30", "OB31", "OB32", "OB33", "OB52", "DC3",
         "ED2", "ED3", "ED4",
         // geometry that can be built at all
         "SK2", "SK4", "SK5", "SK7", "SK12", "SK21", "SK22", "SK23", "SK31", "PC-C", "PT3",
