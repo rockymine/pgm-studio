@@ -1,3 +1,4 @@
+using PgmStudio.Build.Paint;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using PgmStudio.Fields.Noise;
@@ -124,7 +125,23 @@ public sealed class BandAxisConverter() : JsonStringEnumConverter<BandAxis>(Json
 [JsonDerivedType(typeof(WallFrameMaterial), "wallFrame")]
 public abstract record TerrainMaterial
 {
-    public abstract (int Id, int Data) Resolve(in BucketContext ctx);
+    /// <summary>The block at a position: what the picked entry lays, or stone where none is picked.</summary>
+    public virtual (int Id, int Data) Resolve(in BucketContext ctx) => Pick(in ctx)?.Resolve(in ctx) ?? (Blocks.Stone, 0);
+
+    /// <summary>The pattern: which entry a position gets, or null where it names none.</summary>
+    public virtual TerrainMaterial? Pick(in BucketContext ctx) => null;
+
+    /// <summary>Every material the pattern picks from, in the order the document states them.</summary>
+    public virtual IReadOnlyList<MaterialEntry> Entries() => [];
+
+    /// <summary>The block a material without entries lays, or null.</summary>
+    public virtual (int Id, int Data)? Block() => null;
+
+    /// <summary>Whether the pattern draws fixtures on a wall, such as stripes, a frame or a laid log.</summary>
+    public virtual bool Draws() => false;
+
+    /// <summary>How the pattern samples its field, or null for one that samples none.</summary>
+    public virtual Sampling? Sampled() => null;
 }
 
 /// <summary>One block everywhere in the bucket.</summary>
@@ -132,6 +149,9 @@ public sealed record SolidMaterial(int Id, int Data = 0) : TerrainMaterial
 {
     public override (int Id, int Data) Resolve(in BucketContext ctx) =>
         (Id, BlockGeometry.Turned(Id, Data, ctx.Turn));
+
+    /// <inheritdoc/>
+    public override (int Id, int Data)? Block() => (Id, Data);
 }
 
 /// <summary>What a material can be asked <b>without a cell to ask it at</b>.</summary>
@@ -164,26 +184,10 @@ public static class Materials
     /// the wall whatever drew it there.</summary>
     public static IEnumerable<(int Id, int Data)> Laid(TerrainMaterial? material) => Walk(material, fixtures: true);
 
-    private static IEnumerable<(int Id, int Data)> Walk(TerrainMaterial? material, bool fixtures) => material switch
-    {
-        SolidMaterial solid => [(solid.Id, solid.Data)],
-        BandedMaterial banded => (banded.Stack?.Bands ?? []).SelectMany(band => Walk(band.Material, fixtures))
-                                                              .Concat(Walk(banded.Beyond, fixtures)),
-        TeamTintedMaterial tinted => Walk(tinted.Neutral, fixtures),
-        VoronoiMaterial voronoi => (voronoi.Bands ?? []).SelectMany(band => Walk(band.Material, fixtures)),
-        CellMaterial cell => (cell.Palette ?? []).SelectMany(stop => Walk(stop, fixtures)),
-        NoiseMaterial noise => (noise.Stops ?? []).SelectMany(stop => Walk(stop, fixtures)),
-        TurbulenceMaterial turbulence => (turbulence.Stops ?? []).SelectMany(stop => Walk(stop, fixtures)),
-        ElectricMaterial electric => (electric.Stops ?? []).SelectMany(stop => Walk(stop, fixtures)),
-        CheckerMaterial checker => Walk(checker.Even, fixtures).Concat(Walk(checker.Odd, fixtures)),
-        _ when !fixtures => [],
-        WallRunMaterial run => (run.Runs ?? []).SelectMany(stripe => Walk(stripe.Material, fixtures)),
-        WallDiagonalMaterial diagonal => (diagonal.Runs ?? []).SelectMany(stripe => Walk(stripe.Material, fixtures)),
-        WallFrameMaterial frame => Walk(frame.Edge, fixtures).Concat(Walk(frame.Fill, fixtures)),
-        LaidLogMaterial laid => [(laid.Id, laid.Data)],
-        LogCheckerMaterial logs => [(logs.Id, logs.Data)],
-        _ => [],
-    };
+    private static IEnumerable<(int Id, int Data)> Walk(TerrainMaterial? material, bool fixtures) =>
+        material is null || (material.Draws() && !fixtures) ? []
+        : material.Block() is { } block ? [block]
+        : material.Entries().SelectMany(entry => Walk(entry.Material, fixtures));
 
     /// <summary>Every block this material can resolve to <b>where something can rest on it</b> — the answer a
     /// column a prop may stand on gets.
@@ -261,22 +265,10 @@ public static class Materials
         return ending == BandEnding.Hold ? start : at;
     }
 
-    /// <summary>The outermost slope-axis stack in a material tree, or null where nothing grades by angle.</summary>
-    private static BandedMaterial? Graded(TerrainMaterial? material) => material switch
-    {
-        BandedMaterial { Axis: BandAxis.Slope } graded => graded,
-        BandedMaterial banded =>
-            (banded.Stack?.Bands ?? []).Select(band => Graded(band.Material)).FirstOrDefault(found => found is not null)
-            ?? Graded(banded.Beyond),
-        TeamTintedMaterial tinted => Graded(tinted.Neutral),
-        VoronoiMaterial voronoi => (voronoi.Bands ?? []).Select(band => Graded(band.Material)).FirstOrDefault(found => found is not null),
-        CellMaterial cell => (cell.Palette ?? []).Select(Graded).FirstOrDefault(found => found is not null),
-        NoiseMaterial noise => (noise.Stops ?? []).Select(Graded).FirstOrDefault(found => found is not null),
-        TurbulenceMaterial turbulence => (turbulence.Stops ?? []).Select(Graded).FirstOrDefault(found => found is not null),
-        ElectricMaterial electric => (electric.Stops ?? []).Select(Graded).FirstOrDefault(found => found is not null),
-        CheckerMaterial checker => Graded(checker.Even) ?? Graded(checker.Odd),
-        _ => null,
-    };
+    private static BandedMaterial? Graded(TerrainMaterial? material) =>
+        material is null || material.Draws() ? null
+        : material is BandedMaterial { Axis: BandAxis.Slope } graded ? graded
+        : material.Entries().Select(entry => Graded(entry.Material)).FirstOrDefault(found => found is not null);
 
     /// <summary>The material a column's ground conditions pick out of <paramref name="material"/> at
     /// <paramref name="ctx"/>: every stack read along the slope or the height followed to the band it lands in,
@@ -285,7 +277,7 @@ public static class Materials
     public static TerrainMaterial Decided(TerrainMaterial material, in BucketContext ctx)
     {
         while (material is BandedMaterial { Axis: BandAxis.Slope or BandAxis.Height } graded
-               && graded.Chosen(in ctx) is { } chosen)
+               && graded.Pick(in ctx) is { } chosen)
             material = chosen;
         return material;
     }
@@ -295,23 +287,10 @@ public static class Materials
     /// what they are read at.</summary>
     public const int DefaultCliffAngle = 30;
 
-    /// <summary>Whether this material paints the owning team's colour anywhere in it — a
-    /// <see cref="TeamTintedMaterial"/> at any depth of the tree, including inside the neutral a shallower one
-    /// names. What makes a theme's ground say whose land it is, and therefore what makes the ownership it
-    /// reads worth checking (<c>PT5</c>).</summary>
-    public static bool TintsByTeam(TerrainMaterial? material) => material switch
-    {
-        TeamTintedMaterial => true,
-        BandedMaterial banded => (banded.Stack?.Bands ?? []).Any(band => TintsByTeam(band.Material))
-                                   || TintsByTeam(banded.Beyond),
-        VoronoiMaterial voronoi => (voronoi.Bands ?? []).Any(band => TintsByTeam(band.Material)),
-        CellMaterial cell => (cell.Palette ?? []).Any(TintsByTeam),
-        NoiseMaterial noise => (noise.Stops ?? []).Any(TintsByTeam),
-        TurbulenceMaterial turbulence => (turbulence.Stops ?? []).Any(TintsByTeam),
-        ElectricMaterial electric => (electric.Stops ?? []).Any(TintsByTeam),
-        CheckerMaterial checker => TintsByTeam(checker.Even) || TintsByTeam(checker.Odd),
-        _ => false,
-    };
+    /// <summary>Whether this material paints the owning team's colour anywhere in it.</summary>
+    public static bool TintsByTeam(TerrainMaterial? material) =>
+        material is TeamTintedMaterial
+        || (material is not null && !material.Draws() && material.Entries().Any(entry => TintsByTeam(entry.Material)));
 
     /// <summary>Whether any bucket this theme actually paints tints by team. A bucket its own toggle turns
     /// off writes nothing, so it states no colour; the fill has no toggle and always claims what the rest
@@ -379,12 +358,15 @@ public sealed record BandedMaterial(
     private const int FoldOctaves = 3;
     private const int FoldSeed = 171;
 
-    public override (int Id, int Data) Resolve(in BucketContext ctx) =>
-        Chosen(in ctx)?.Resolve(in ctx) ?? (Blocks.Stone, 0);
+    /// <inheritdoc/>
+    public override IReadOnlyList<MaterialEntry> Entries()
+    {
+        var bands = MaterialEntry.Listed("stack", Stack?.Bands, band => band.Material);
+        return Beyond is null ? bands : [.. bands, new("beyond", Beyond, Fallback: true)];
+    }
 
-    /// <summary>The material this stack answers at <paramref name="ctx"/>: the band its axis lands in, else
-    /// <see cref="Beyond"/>; null where neither says anything and the block is stone.</summary>
-    public TerrainMaterial? Chosen(in BucketContext ctx)
+    /// <inheritdoc/>
+    public override TerrainMaterial? Pick(in BucketContext ctx)
     {
         // A stated banded carrying no stack is a document fault, not a crash: it falls through to the same
         // answer a voronoi with no bands gives, and the reader's unread walk is what names the field that was
@@ -450,6 +432,9 @@ public sealed record TeamTintedMaterial(int BlockId, TerrainMaterial Neutral) : 
         // fall-through a voronoi with no bands takes, and the reader's unread walk names the field that was
         // written instead. Painting runs per column, so a throw here is a 500 over a whole request.
         => ctx.HasTeam ? (BlockId, ctx.TeamData) : Neutral?.Resolve(in ctx) ?? (Blocks.Stone, 0);
+
+    /// <inheritdoc/>
+    public override IReadOnlyList<MaterialEntry> Entries() => [new("neutral", Neutral, Fallback: true)];
 }
 
 /// <summary>A top-claiming bucket's spec: the material its courses resolve through, how many

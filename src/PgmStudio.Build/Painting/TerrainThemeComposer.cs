@@ -1,3 +1,5 @@
+using System.Reflection;
+using System.Text.Json.Serialization;
 
 using PgmStudio.Vocabulary;
 
@@ -39,26 +41,11 @@ public static class TerrainThemeComposer
     public static readonly IReadOnlyList<TerrainBucket> ThemeableBuckets =
         [TerrainBucket.Rim, TerrainBucket.Surface, TerrainBucket.Wall, TerrainBucket.Fill];
 
-    /// <summary>The <c>kind</c> discriminator a material serializes under — the value a <c>style.kind</c> column
-    /// stores so a library can be queried by kind ("every voronoi").</summary>
-    public static string KindOf(TerrainMaterial material) => material switch
-    {
-        SolidMaterial => MaterialKind.Solid,
-        BandedMaterial => MaterialKind.Banded,
-        TeamTintedMaterial => MaterialKind.TeamTint,
-        VoronoiMaterial => MaterialKind.Voronoi,
-        CellMaterial => MaterialKind.Cell,
-        NoiseMaterial => MaterialKind.Noise,
-        TurbulenceMaterial => MaterialKind.Turbulence,
-        ElectricMaterial => MaterialKind.Electric,
-        WallRunMaterial => MaterialKind.WallRun,
-        WallDiagonalMaterial => MaterialKind.WallDiagonal,
-        CheckerMaterial => MaterialKind.Checker,
-        LogCheckerMaterial => MaterialKind.LogChecker,
-        LaidLogMaterial => MaterialKind.LaidLog,
-        WallFrameMaterial => MaterialKind.WallFrame,
-        _ => MaterialKind.Solid,
-    };
+    /// <summary>The <c>kind</c> word a material is stored under.</summary>
+    public static string KindOf(TerrainMaterial material) => Kinds[material.GetType()];
+
+    private static readonly IReadOnlyDictionary<Type, string> Kinds = typeof(TerrainMaterial)
+        .GetCustomAttributes<JsonDerivedTypeAttribute>().ToDictionary(kind => kind.DerivedType, kind => (string)kind.TypeDiscriminator!);
 
     /// <summary>Decompose a theme into its knobs + one style binding per themeable bucket.</summary>
     public static DecomposedTheme Decompose(TerrainTheme theme)
