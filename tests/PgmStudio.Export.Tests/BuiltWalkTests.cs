@@ -7,6 +7,8 @@ using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Intent;
+using PgmStudio.Measures;
+using PgmStudio.Vocabulary;
 using PgmStudio.Pgm.Authoring;
 
 namespace PgmStudio.Export.Tests;
@@ -99,7 +101,7 @@ public sealed class BuiltWalkTests
         await Assert.That(walked.Connected).IsFalse();
 
         var result = MapExportComposer.BuildAndCompose(Doc(), LavaAcross, intent, decorate: NoPlacingInTheMoat);
-        await Assert.That(result.Refusal?.Error).IsEqualTo("not traversable");
+        await Assert.That(result.Refusal?.Error).IsEqualTo("the map cannot be played");
     }
 
     /// <summary>A block placed into lava replaces it, and on ground at y=0 nothing forbids placing one, so the
@@ -214,6 +216,7 @@ public sealed class BuiltWalkTests
 
         await Assert.That(Traversability.Check(doc, BuiltWalk.Ground(built, doc)).Connected).IsTrue()
             .Because("breaking the monument opens the room");
+        await Assert.That(ToWool(built, doc).Cost?.Blocks).IsEqualTo(0);
 
         var closedIntent = Intent([vault with { Seal = false }]);
         var closedDoc = Doc();
@@ -221,6 +224,7 @@ public sealed class BuiltWalkTests
         var closedRoom = built with { Standing = Standing.Stated(closedIntent) };
         await Assert.That(Traversability.Check(closedDoc, BuiltWalk.Ground(closedRoom, closedDoc)).Connected).IsFalse()
             .Because("a monument that is no seal is a wall");
+        await Assert.That(ToWool(closedRoom, closedDoc).Cause).IsEqualTo(WalkCauses.NoGround);
 
         var sealedIntent = Intent([]);
         var sealedDoc = Doc();
@@ -229,6 +233,9 @@ public sealed class BuiltWalkTests
         await Assert.That(Traversability.Check(sealedDoc, BuiltWalk.Ground(sealedRoom, sealedDoc)).Connected).IsFalse()
             .Because("end stone that is no destroyable is a wall");
     }
+
+    private static TeamWay ToWool(BuiltWorld built, Dict doc) =>
+        TeamWays.All(MapWalk.Built(built, doc).Space!, PgmStudio.Minecraft.Movement.WalkAim.Reach).Single(way => way.Word == PieceKinds.WoolRoom);
 
     /// <summary>A rule over the blocks x0..x1, z0..z1 that forbids breaking anything in them.</summary>
     private static void NoBreakingIn(Dict doc, int x0, int z0, int x1, int z1)

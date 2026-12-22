@@ -1,3 +1,6 @@
+using PgmStudio.Pgm;
+using PgmStudio.Vocabulary;
+using PgmStudio.Analysis.Scan;
 using System.Text;
 using System.Text.Json;
 using PgmStudio.Api.Endpoints;
@@ -35,11 +38,14 @@ public static class MapExportLoader
         IReadOnlyList<int>? worldBlocks = null;
         IReadOnlyList<(string Type, int X, int Y, int Z)> resources = [];
         IReadOnlyList<(int X, int Y, int Z)> banners = [];
-        MapWalk? walk = null;
+        IReadOnlyList<(string Gate, Findings Findings)>? walkChecks = null;
         if (isIntent && layoutBytes is null)
         {
             banners = await feature.BannersAsync(mapId, ct);
-            walk = await feature.WalkAsync(mapId, doc, ct: ct);
+            var ground = (await feature.WalkAsync(mapId, doc, ct: ct)).Ground;
+            var (zones, segments) = await feature.ZonesAsync(mapId, doc, ct);
+            walkChecks = ImportedWalk.Checks(doc, ground, segments is null ? null : zones.SealedCells(),
+                segments is null ? Findings.None : GoalEdits.Check(doc, zones));
             if (await artifacts.LoadAsync(mapId, ArtifactKind.WorldBlocksJson, ct) is { } census)
                 worldBlocks = JsonSerializer.Deserialize<int[]>(census);
             resources = (await feature.ResourceBlocksAsync(mapId, ct)).Select(b => (b.Type, b.X, b.Y, b.Z)).ToList();
@@ -47,7 +53,7 @@ public static class MapExportLoader
 
         var accounts = layoutBytes is null ? null : await AccountsAsync(Encoding.UTF8.GetString(layoutBytes), players, ct);
         var places = layoutBytes is null ? null : await artifacts.LoadPlacesAsync(mapId, ct);
-        return MapExportComposer.Compose(doc, layoutBytes, isIntent, walk, intent, worldBlocks, resources, accounts, banners,
+        return MapExportComposer.Compose(doc, layoutBytes, isIntent, walkChecks, intent, worldBlocks, resources, accounts, banners,
                                          places, overrideRefusals);
     }
 

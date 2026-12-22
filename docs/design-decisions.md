@@ -126,6 +126,17 @@ log and by the piece's id, and `map.xml` and every check of a built world ask th
   no pieces of the log, so the build hands them to `Standing` itself.
 - *Enforced:* `StandingTests`, and `DestroyableWorldTests` compares a built intent with the stated one.
 
+### A board the studio builds is judged by the intent, an imported world by its map.xml
+`TeamWays` walks the ground open to one team on a built board: the walked ground without the enemy spawns, the team's
+own wool rooms and the zones the intent closes to it. The criterion *everything reached* refuses on it. *Kit pays*,
+*score box reached* and *ground editable* complain on it. The kit's blocks are stated once, in `SpawnKit`, which the
+writer of the kit reads too.
+
+- *Where nobody builds:* a way that needs a placed block is no way, and ground nobody may edit is no fault.
+- *An imported world has no record of its pieces,* so `ImportedWalk` keeps the older checks, which the next entries
+  describe.
+- *Enforced:* `TeamWaysTests`, `WalkCriteriaTests`.
+
 ### Protection regions gate traversability per team, and a defender is asked for the border
 One navigability map cannot see the one way a small floating goal genuinely becomes unreachable: an
 `enter` rule barring the attacking team from the ground its approach crosses — a goal tucked behind an

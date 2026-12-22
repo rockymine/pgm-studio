@@ -130,23 +130,14 @@ public sealed class FeatureData(PgmDb db, MapArtifactStore artifacts, PgmStudio.
 
     private const int WalkMargin = 16;
 
-    /// <summary>What the Walk station reads of a map (<see cref="PgmStudio.Export.MapWalk"/>), and the one place
-    /// the ground it walks is chosen. A board the studio builds from its stored layout walks that world
-    /// (<see cref="PgmStudio.Export.BuiltWalk"/>) — its houses, trees and lava where they stand — so a verdict here
-    /// is the one the export reaches, and its edit pass is the built world's. A map that ships its own world walks
-    /// its scan (<see cref="WorldWalk.Ground"/>) sized to <paramref name="grid"/>, or to its regions and terrain
-    /// without one, and its edit pass is read only when it was scanned. A connectivity read takes the
-    /// <see cref="PgmStudio.Export.MapWalk.Ground"/>. <paramref name="doc"/> states where building is granted
-    /// either way; <paramref name="declared"/> is goals the document cannot carry yet.</summary>
-    public async Task<PgmStudio.Export.MapWalk> WalkAsync(long mapId, Dict doc, IReadOnlyList<NavPoint>? declared = null,
-        ColumnRect? grid = null, CancellationToken ct = default)
+    /// <summary>What the walk reads of a map: the world the studio builds from its layout, else its scan.</summary>
+    public async Task<PgmStudio.Export.MapWalk> WalkAsync(long mapId, Dict doc, ColumnRect? grid = null, CancellationToken ct = default)
     {
-        if (await BuiltAsync(mapId, ct) is ({ } built, _)) return PgmStudio.Export.MapWalk.Built(built, doc, declared);
+        if (await BuiltAsync(mapId, ct) is ({ } built, _)) return PgmStudio.Export.MapWalk.Built(built, doc);
         var segments = await SegmentsAsync(mapId, ct);
-        var zones = segments is null ? null : (await ZonesAsync(mapId, doc, ct)).Zones;
         var over = grid ?? WorldWalk.Around(Editability.RegionBbox(doc, WalkMargin), segments, WalkMargin);
         var edit = Editability.Compute(doc, segments?.Y0Columns(), over, floorMarks: segments?.FloorMarks, occupied: segments?.OccupiedColumns());
-        return new PgmStudio.Export.MapWalk(doc, WorldWalk.Ground(segments, over, edit.BreakableAt, edit.BridgeableCells()), zones, declared);
+        return new PgmStudio.Export.MapWalk(doc, WorldWalk.Ground(segments, over, edit.BreakableAt, edit.BridgeableCells()));
     }
 
     /// <summary>The built world of a map and the layout it came from, or null for a map without a layout.</summary>

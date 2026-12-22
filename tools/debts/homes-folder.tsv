@@ -165,7 +165,6 @@ src/PgmStudio.Export/StageWool.cs	-	1
 src/PgmStudio.Export/StagedWorld.cs	-	1
 src/PgmStudio.Export/StrokeRead.cs	-	1
 src/PgmStudio.Export/ThemeCensus.cs	-	1
-src/PgmStudio.Export/WalkChecks.cs	-	1
 src/PgmStudio.Export/WalkProfile.cs	-	1
 src/PgmStudio.Export/WorldChecks.cs	-	1
 src/PgmStudio.Export/WorldDiff.cs	-	1

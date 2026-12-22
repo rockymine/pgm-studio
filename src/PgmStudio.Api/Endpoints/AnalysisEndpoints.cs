@@ -54,7 +54,7 @@ public sealed class EditabilityEndpoint(MapRepository repo, MapReader reader, Fe
         // an unscanned one has no ground in it and would report the whole board as fine.
         IReadOnlyList<Finding> findings = segments is null
             ? []
-            : [.. DeadGround.Check(zones.SealedCells(), zones.Over,
+            : [.. DeadGround.Check(zones.SealedCells(),
                   (await feature.WalkAsync(map.Id, doc, grid: zones.Over, ct: ct)).Ground, doc),
                .. GoalEdits.Check(doc, zones)];
 

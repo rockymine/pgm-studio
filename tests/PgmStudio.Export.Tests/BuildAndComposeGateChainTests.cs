@@ -82,7 +82,7 @@ public sealed class BuildAndComposeGateChainTests
         var result = MapExportComposer.BuildAndCompose(Doc(), TwoIslands, Intent());
 
         await Assert.That(result.Refusal).IsNotNull();
-        await Assert.That(result.Refusal!.Error).IsEqualTo("not traversable");
+        await Assert.That(result.Refusal!.Error).IsEqualTo("the map cannot be played");
         await Assert.That(result.Refusal!.Findings.Single().Rule).IsEqualTo("EX1");
     }
 
@@ -223,8 +223,8 @@ public sealed class BuildAndComposeGateChainTests
     {
         var cut = MapExportComposer.BuildAndCompose(Doc(), TwoIslands, FlagIntent());
 
-        await Assert.That(cut.Refusal?.Error).IsEqualTo("not traversable");
-        await Assert.That(cut.Refusal!.Findings.Single().Subjects!).Contains("flag Flag");
+        await Assert.That(cut.Refusal?.Error).IsEqualTo("the map cannot be played");
+        await Assert.That(cut.Refusal!.Findings.Single().Subjects!).Contains("flagPost:0-0#0");
 
         var joined = MapExportComposer.BuildAndCompose(Doc(), OneIsland, FlagIntent());
         await Assert.That(joined.Refusal).IsNull().Because($"it answered {joined.Refusal?.Message}");

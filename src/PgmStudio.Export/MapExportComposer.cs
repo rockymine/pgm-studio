@@ -41,7 +41,7 @@ public static class MapExportComposer
     /// <param name="doc">The map document.</param>
     /// <param name="layoutBytes">The sketch layout, or null for a map with its own world.</param>
     /// <param name="isIntent">Whether the map was authored in the studio.</param>
-    /// <param name="walk">The walk over the map's scan, or null without one.</param>
+    /// <param name="walkChecks">What the walk checks of the scanned world raised, or null.</param>
     /// <param name="intent">The stored intent, required with a layout.</param>
     /// <param name="worldBlocks">Every block id the scanned world holds.</param>
     /// <param name="resources">The scanned resource blocks the renewables are read from.</param>
@@ -50,7 +50,7 @@ public static class MapExportComposer
     /// <param name="placesJson">The map's places document.</param>
     /// <param name="overrideRefusals">Exports despite what the stations refuse.</param>
     public static ExportComposition Compose(
-        Dict doc, byte[]? layoutBytes, bool isIntent, MapWalk? walk, MapIntent? intent,
+        Dict doc, byte[]? layoutBytes, bool isIntent, IReadOnlyList<(string Gate, Findings Findings)>? walkChecks, MapIntent? intent,
         IReadOnlyCollection<int>? worldBlocks, IReadOnlyList<(string Type, int X, int Y, int Z)> resources,
         IReadOnlyDictionary<string, (string Uuid, string Name)>? accounts = null,
         IReadOnlyCollection<(int X, int Y, int Z)>? banners = null,
@@ -62,26 +62,21 @@ public static class MapExportComposer
                 return BuildAndCompose(doc, Encoding.UTF8.GetString(layoutBytes), intent!, accounts: accounts,
                                        placesJson: placesJson, overrideRefusals: overrideRefusals);
 
-            // Every check of the composed document (Checks, CheckStation.Xml), then, for an authored map, every
-            // check of the walk over the world scanned into the store (CheckStation.Walk). A map that ships its own
-            // world has no authored ground to be held to, so it is asked only what PGM refuses at load.
+            // An authored map is also walked; one that ships its own world answers only what PGM refuses at load.
             var stops = new Stops(overrideRefusals);
             var xmlChecks = Checks.Each(CheckStation.Xml,
                 new ComposedMap(doc, isIntent && intent is not null ? Standing.Stated(intent) : null, isIntent, isIntent ? banners ?? [] : null,
-                    MapXmlComposer.Includes(doc, isIntent)));
+                    MapXmlComposer.Includes(doc, isIntent, intent)));
             if (stops.At(Refused(xmlChecks)) is { } unloadable) return unloadable;
 
             try
             {
-                IReadOnlyList<(string Gate, Findings Findings)> walkChecks = isIntent
-                    ? Checks.Each(CheckStation.Walk, walk ?? MapWalk.Unscanned(doc))
-                    : [];
-                if (stops.At(Refused(walkChecks)) is { } cutOff) return cutOff;
+                if (stops.At(Refused(walkChecks ?? [])) is { } cutOff) return cutOff;
 
                 // Other maps get plain XML (they already ship a world). Intent maps additionally get the world's
                 // clutter + spawn-ore renewables, both read at scan — never triggering a world scan on export.
-                var xml = MapXmlComposer.Compose(doc, isIntent, worldBlocks, resources);
-                IReadOnlyList<Finding> asked = [.. xmlChecks.SelectMany(asked => asked.Findings), .. walkChecks.SelectMany(asked => asked.Findings)];
+                var xml = MapXmlComposer.Compose(doc, isIntent, intent, worldBlocks, resources);
+                IReadOnlyList<Finding> asked = [.. xmlChecks.SelectMany(asked => asked.Findings), .. (walkChecks ?? []).SelectMany(asked => asked.Findings)];
                 return new(null, xml, null, Remarks: isIntent || overrideRefusals ? Carried(asked) : null);
             }
             catch (Exception ex) when (stops.Overridden is { } overridden && ex is not DressingParseException)
@@ -172,7 +167,7 @@ public static class MapExportComposer
         // over the world this export writes, bridged where that document grants building (CheckStation.Walk). Both
         // read the spawns, wools and goals the slices emit, so neither can be asked before them.
         var xmlChecks = Checks.Each(CheckStation.Xml, new ComposedMap(doc, built.Standing, Authored: true,
-            Includes: MapXmlComposer.Includes(doc, isIntent: true)));
+            Includes: MapXmlComposer.Includes(doc, isIntent: true, built.Intent)));
         if (stops.At(Refused(xmlChecks)) is { } unloadable) return unloadable;
         var walkChecks = Checks.Each(CheckStation.Walk, MapWalk.Built(built, doc));
         if (stops.At(Refused(walkChecks)) is { } cutOff) return cutOff;
@@ -186,7 +181,7 @@ public static class MapExportComposer
             return unplayable;
 
         var renewCubes = RoomFraming.RenewableCubeFootprints(built.Intent, built.Shells);
-        var sketchXml = MapXmlComposer.Compose(doc, isIntent: true, worldBlocks: null, resources: [], renewCubes);
+        var sketchXml = MapXmlComposer.Compose(doc, isIntent: true, built.Intent, worldBlocks: null, resources: [], renewCubes);
         return new(null, sketchXml, built, doc, Carried([
             .. xmlChecks.SelectMany(asked => asked.Findings),
             .. walkChecks.SelectMany(asked => asked.Findings),

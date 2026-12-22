@@ -99,20 +99,21 @@ public static class TeamsGenerator
             case BuildModes.Never:
                 yield break;
             case BuildModes.Only:
-                foreach (var (material, i) in build!.Materials.Select((material, i) => (material, i)))
+                foreach (var (stack, i) in SpawnKit.Blocks(intent, build).Select((stack, i) => (stack, i)))
                 {
-                    var (name, damage) = Named(material);
+                    var (name, damage) = Named(stack.Material);
                     yield return Item(i < CoverSlots.Length ? CoverSlots[i] : 31 + i - CoverSlots.Length, name,
-                                      amount: CoverStack, damage: damage);
+                                      amount: stack.Amount, damage: damage);
                 }
                 yield break;
             default:
                 // The corpus norm is a substitution, not an addition: a destroy map's kit carries whatever
                 // pickaxe its own destroyables/cores need in place of the iron one, not both (MG18).
-                yield return Item(2, DestroyKitPairing.RequiredPickaxe(intent), unbreakable: true, enchantments: "efficiency:1");
+                yield return Item(2, DestroyKitPairing.RequiredPickaxe(intent), unbreakable: true,
+                    enchantments: intent.LongMatch == LongMatchEndings.EfficiencyVariables ? null : "efficiency:1");
                 yield return Item(3, "iron axe", unbreakable: true, enchantments: "efficiency:1");
-                yield return Item(4, "wood", amount: 64);
-                yield return Item(5, "stained clay", amount: 32, teamColor: true);
+                foreach (var (stack, i) in SpawnKit.Blocks(intent, build).Select((stack, i) => (stack, i)))
+                    yield return Item(4 + i, stack.Material, amount: stack.Amount, teamColor: stack.TeamColour);
                 yield return Item(7, "water bucket");
                 yield return Item(29, "shears", unbreakable: true);
                 yield return Item(30, "iron spade", unbreakable: true);
@@ -123,10 +124,6 @@ public static class TeamsGenerator
     /// <summary>The hotbar slots an <c>only</c> board's materials take, between the weapons and the golden apple;
     /// a seventh material onwards goes to the inventory row.</summary>
     private static readonly int[] CoverSlots = [2, 3, 4, 5, 6, 7];
-
-    /// <summary>How many of each material an <c>only</c> board hands out: a full stack, the corpus's commonest
-    /// amount for a kit's blocks.</summary>
-    public const int CoverStack = 64;
 
     // A material as PGM's filter names it — `leaves`, or `wool:14` with its data — split into an item's
     // material and damage.

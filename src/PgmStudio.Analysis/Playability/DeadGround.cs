@@ -30,11 +30,12 @@ public static class DeadGround
 
     /// <summary>Patches of standable ground that no player may edit, largest first.</summary>
     /// <param name="uneditable">Every column no player may edit.</param>
-    /// <param name="over">The columns that were read.</param>
     /// <param name="walk">The ground a player walks.</param>
     /// <param name="data">The map document, for the regions that restrict entry.</param>
-    public static Findings Check(Columns uneditable, ColumnRect over, WalkGround walk, Dict data)
+    public static Findings Check(Columns uneditable, WalkGround walk, Dict data)
     {
+        if (uneditable.IsEmpty) return Findings.None;
+        var over = uneditable.Bounds;
         var protectedCells = Protected(data, over);
 
         var dead = new HashSet<(int X, int Z)>();

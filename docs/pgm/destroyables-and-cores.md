@@ -554,7 +554,16 @@ Measured over the 314 DTM/DTC maps of `CommunityMaps` and `PublicMaps`: **173 de
 those have an objective opted in**. The modal ladder is two rungs — of the 118 maps whose first mode is a gold
 block, 63 fire it at 15m, and of the 57 whose first is `gold block @ 15m`, 18 follow with `glass @ 20m`. That
 pair is what the studio writes when a map states none (`ObjectiveModes.Default`), and `OB26` names a destroy
-map that has no ladder or whose ladder nothing takes.
+map that has neither a ladder its goals take nor the include below.
+
+**The include `efficiency-variables` does the same job from the other side.** The goals keep their material, and the
+attackers' pickaxe digs faster near them, one level more at each stated time. 22 destroy maps carry it, 3 of them beside a
+ladder; 193 have a ladder alone and 138 have neither. An intent asks for it with `longMatch: "efficiency-variables"`, and the
+default ladder is then left out.
+
+The include reads its two teams, each team's goals, the pickaxe and the times from constants, and does nothing without them.
+`EfficiencyInclude` writes them at export. It covers two teams with up to three goals each; a map past that goes without and
+`OB26` complains. The pickaxe leaves the kit without an enchantment, because the include sets the level itself.
 
 Modes are otherwise declarative — they change an objective's material at a match time — so there is no world
 or structure impact, and the read side is parse, store, write, and a feature-id registry alongside regions and
