@@ -38,8 +38,11 @@ public sealed record GroundMove(string Kind, PieceId? Maker = null, string? Part
     public IReadOnlyDictionary<(int X, int Z), IReadOnlyList<ColumnPiece>> Owned { get; init; } =
         new Dictionary<(int X, int Z), IReadOnlyList<ColumnPiece>>();
 
+    /// <summary>The flat shapes as drawn, before this move settles which of them holds a column.</summary>
+    public IReadOnlyList<DrawnShape> Drawn { get; init; } = [];
+
     /// <summary>Every piece it moved ground for.</summary>
-    public IEnumerable<PieceId> Pieces => Owned.Values.SelectMany(stack => stack).Select(run => run.Piece).Concat(Maker is { } maker ? [maker] : []).Distinct();
+    public IEnumerable<PieceId> Pieces => Drawn.Select(shape => shape.Piece).Concat(Owned.Values.SelectMany(stack => stack).Select(run => run.Piece)).Concat(Maker is { } maker ? [maker] : []).Distinct();
 
     /// <summary>What holds the ground it laid; the modifier stack moves only ground nothing holds.</summary>
     public GroundHold Hold { get; init; }
