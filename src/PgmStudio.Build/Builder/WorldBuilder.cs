@@ -132,12 +132,12 @@ public static class WorldBuilder
         provenance.Stage = BuildStages.Caves;
         var carveGround = terrain.Ground;
         var heldCourse = HeldBy(provenance, columns, thingLayers);
-        var protectedColumn = ProtectedColumns([.. wools.SelectMany(standing.ProtectionOf), .. intent.Spawns.SelectMany(standing.ProtectionOf)]);
+        var protectedColumn = wools.SelectMany(standing.ProtectionOf).Concat(intent.Spawns.SelectMany(standing.ProtectionOf)).Ground();
         foreach (var carve in options.Carves)
         {
             CaveCarver.Carve(world, provenance, carve.Piece, carve.Cut,
                              (x, z) => carveGround.TryGetValue((x, z), out var top) ? top : null,
-                             (x, y, z) => protectedColumn.Contains((x, z)) || heldCourse(x, y, z),
+                             (x, y, z) => protectedColumn.Contains(x, z) || heldCourse(x, y, z),
                              symmetry.Canonical);
             if (StopsAfter(carve.Name)) return Stopped();
         }
@@ -249,20 +249,8 @@ public static class WorldBuilder
         return spans.Any(span => span.Floor <= standingTop && ground < span.Top);
     }
 
-    private static IEnumerable<ColumnRect> BlockRects(IEnumerable<Rectangle> rects)
-        => rects.Select(RegionSpan.Blocks).Select(blocks => new ColumnRect(blocks.MinX, blocks.MinZ, blocks.MaxX, blocks.MaxZ));
-
     private static string? MaterialOf(DestroyableIntent goal) => DestroyableStyles.TryParse(goal.Style, out var style)
         ? DestroyableBlocks.Resolve(style, goal.Materials, goal.Size, goal.Core).Materials : goal.Materials;
-
-    private static HashSet<(int X, int Z)> ProtectedColumns(IEnumerable<Rectangle> grounds)
-    {
-        var columns = new HashSet<(int X, int Z)>();
-        foreach (var (minX, minZ, maxX, maxZ) in BlockRects(grounds))
-            for (var x = minX; x < maxX; x++)
-                for (var z = minZ; z < maxZ; z++) columns.Add((x, z));
-        return columns;
-    }
 
     private static IReadOnlyDictionary<(int X, int Z), int> SnowGround(
         BuiltTerrain terrain, IReadOnlyDictionary<(int X, int Z), int> groundTop, IReadOnlyList<Enclosure> enclosures)

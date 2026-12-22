@@ -66,10 +66,10 @@ public sealed class Standing
     public Pt PointOf(WoolIntent wool) => PadOf(wool.Stamp) is { } pad ? new Pt(pad.Footprint.CenterX, pad.MinY, pad.Footprint.CenterZ) : wool.Spawn;
 
     /// <summary>The ground a spawn is protected on: the stated one, or the default room it was built as.</summary>
-    public IReadOnlyList<Rectangle> ProtectionOf(SpawnIntent spawn) => ProtectionOf(spawn.Protection, spawn.Point, spawn.Stamp);
+    public IReadOnlyList<RegionRing> ProtectionOf(SpawnIntent spawn) => ProtectionOf(spawn.Protection, spawn.Point, spawn.Stamp);
 
     /// <summary>The ground of a wool room: the stated one, or the default room it was built as.</summary>
-    public IReadOnlyList<Rectangle> ProtectionOf(WoolIntent wool) => ProtectionOf(wool.Protection, wool.Spawn, wool.Stamp);
+    public IReadOnlyList<RegionRing> ProtectionOf(WoolIntent wool) => ProtectionOf(wool.Protection, wool.Spawn, wool.Stamp);
 
     /// <summary>Where each capturing team places a wool: on the built monuments, or on the stated ones.</summary>
     public IReadOnlyList<MonumentIntent> MonumentsOf(WoolIntent wool)
@@ -111,7 +111,7 @@ public sealed class Standing
 
     private BlockCuboid? PadOf(PieceId piece) => _log?.LaidBox(piece, StampParts.Pad);
 
-    private IReadOnlyList<Rectangle> ProtectionOf(IReadOnlyList<Rectangle> stated, Pt marker, PieceId piece)
+    private IReadOnlyList<RegionRing> ProtectionOf(IReadOnlyList<RegionRing> stated, Pt marker, PieceId piece)
     {
         if (stated.Count > 0 || PadOf(piece) is null) return stated;
         var room = RoomFrames.Default(marker.X, marker.Z);

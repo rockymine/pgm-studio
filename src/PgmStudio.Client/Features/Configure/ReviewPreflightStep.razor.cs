@@ -128,8 +128,8 @@ public partial class ReviewPreflightStep
             foreach (var s in spawns.OfType<JsonObject>())
             {
                 var team = s["team"]?.GetValue<string>() ?? "";
-                foreach (var r in RectsOf(s["protection"]))
-                    protections.Add(new Zone(r.X, r.Z, r.W, r.H, GameColors.ChatHex(teamColors.GetValueOrDefault(team, team)), $"{TeamNameOf(team)} protection"));
+                foreach (var r in AuthoringContext.BoundsOf(s["protection"]))
+                    protections.Add(ZoneOf(r, GameColors.ChatHex(teamColors.GetValueOrDefault(team, team)), $"{TeamNameOf(team)} protection"));
             }
 
         if (Wizard.Intent["wools"] is JsonArray wools)
@@ -140,7 +140,7 @@ public partial class ReviewPreflightStep
                 var color = WoolAuthoring.ColorOf(w, teams);
                 var dye = GameColors.DyeHex(color);
                 var label = color.Length == 0 ? "Wool" : WoolAuthoring.Name(color);
-                foreach (var rr in RectsOf(w["protection"])) rooms.Add(new Zone(rr.X, rr.Z, rr.W, rr.H, dye, $"{label} wool room"));
+                foreach (var rr in AuthoringContext.BoundsOf(w["protection"])) rooms.Add(ZoneOf(rr, dye, $"{label} wool room"));
                 if (w["monuments"] is JsonArray ms)
                     foreach (var mo in ms.OfType<JsonObject>())
                         if (mo["location"] is JsonObject loc)
@@ -151,21 +151,10 @@ public partial class ReviewPreflightStep
         return (protections, rooms, monuments);
     }
 
+    private static Zone ZoneOf(Rectangle rect, string color, string label) =>
+        new(rect.MinX, rect.MinZ, rect.MaxX - rect.MinX, rect.MaxZ - rect.MinZ, color, label);
+
     private static double Num(JsonObject o, string k) => o[k] is JsonValue v && v.TryGetValue(out double d) ? d : 0;
-
-    // A protection/room footprint is a JSON array of rects; tolerate a legacy single object too.
-    private static IEnumerable<(double X, double Z, double W, double H)> RectsOf(JsonNode? n) => n switch
-    {
-        JsonArray arr => arr.OfType<JsonObject>().Select(RectOf),
-        JsonObject obj => new[] { RectOf(obj) },
-        _ => Enumerable.Empty<(double, double, double, double)>(),
-    };
-
-    private static (double X, double Z, double W, double H) RectOf(JsonObject r)
-    {
-        double x0 = Num(r, "minX"), z0 = Num(r, "minZ"), x1 = Num(r, "maxX"), z1 = Num(r, "maxZ");
-        return (Math.Min(x0, x1), Math.Min(z0, z1), Math.Abs(x1 - x0), Math.Abs(z1 - z0));
-    }
 
     private async Task<List<(string Points, Rectangle Bounds)>> LoadIslandsAsync()
     {
@@ -190,15 +179,9 @@ public partial class ReviewPreflightStep
 
     private List<IReadOnlyList<(double X, double Z)>> LoadBridges()
     {
-        var authored = new List<IReadOnlyList<(double X, double Z)>>();
-        if (Wizard.Intent["build"] is JsonObject b && b["areas"] is JsonArray areas)
-            foreach (var a in areas.OfType<JsonObject>())
-                if (a["points"] is JsonArray ring)
-                    authored.Add([.. ring.OfType<JsonArray>().Select(corner => (corner[0]!.GetValue<double>(), corner[1]!.GetValue<double>()))]);
-
         var fold = AuthoringContext.FoldOf(Wizard.Intent) ?? Fold.None;
         var rings = new List<IReadOnlyList<(double X, double Z)>>();
-        foreach (var ring in authored)
+        foreach (var ring in AuthoringContext.RingsOf(Wizard.Intent["build"]?["areas"]))
             for (var k = 0; k < fold.Order; k++)
                 rings.Add([.. ring.Select(corner => fold.Point(corner.X, corner.Z, k))]);
         return rings;
