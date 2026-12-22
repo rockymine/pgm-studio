@@ -109,7 +109,7 @@ public static class Envelope
         }
 
         var symmetry = request.Symmetry;
-        var frame = UnitPlacement.FrameOf(symmetry);
+        var frame = Frame.OfFold(symmetry);
         var cell = request.Cell;
         var boardWidthCells = Math.Max(1, (int)Math.Round(boardWidthBlocks / (double)cell));
         var boardLengthCells = Math.Max(1, (int)Math.Round(boardLengthBlocks / (double)cell));

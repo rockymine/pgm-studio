@@ -203,7 +203,7 @@ public static class MidCarver
     /// (the caller retries the attempt).</summary>
     public static MidResult? TryCarve(ComposeEnvelope env, CrossingDesign design, TeamUnit unit)
     {
-        var frame = UnitPlacement.FrameOf(env.Symmetry);
+        var frame = Frame.OfFold(env.Symmetry);
         var h = design.HalfGapCells;
         var flip = LateralFlip(env.Symmetry);
 
@@ -284,7 +284,7 @@ public static class MidCarver
         IReadOnlyList<Span>? faces = null, int? deepCells = null)
     {
         if (form == MidForm.None) return [];
-        var frame = UnitPlacement.FrameOf(env.Symmetry);
+        var frame = Frame.OfFold(env.Symmetry);
         var deep = deepCells ?? StoneDeepCells(env, grain);
         var pair = form == MidForm.DoubleRank;
         if (grain == MidGrain.Fine && faces is { Count: >= 2 }

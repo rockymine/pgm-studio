@@ -1,0 +1,98 @@
+using PgmStudio.Build.Composition.Evaluate;
+using PgmStudio.Criteria;
+using PgmStudio.Geom;
+using PgmStudio.Intent;
+using PgmStudio.Pgm.Authoring;
+using PgmStudio.Tests;
+using PgmStudio.Vocabulary;
+using PgmStudio.World;
+
+namespace PgmStudio.Pgm.Tests.Evaluate;
+
+/// <summary>The criteria on the regions of the board, judged on the regions a sketch makes.</summary>
+public sealed class LayoutCriteriaTests
+{
+    private static List<Judgement> Asked(EvalContext board, Criterion criterion, double low, double high) =>
+        [.. Judge.Ask(board.Space, criterion with { Limits = [new Limit("test", low, high, "test")] })];
+
+    private static double? Measured(EvalContext board, Criterion criterion) =>
+        Asked(board, criterion, -2, -1) is [var judged, ..] ? judged.Measured : null;
+
+    private static TestBoard Ground() => new TestBoard("none").Land(0, 0, 30, 30, 9);
+
+    [Test]
+    public async Task Each_count_fires_past_its_limit_and_says_what_it_counted()
+    {
+        var shared = BoardTestSupport.SketchFixture("two-teams-one-wool");
+        await Assert.That(Asked(shared, LayoutCriteria.SharedSteppingStones, 0, 0).Single().Met).IsFalse();
+        await Assert.That(Measured(BoardTestSupport.SketchFixture("isolated-spawn"), LayoutCriteria.TeamSideCuts)).IsEqualTo(2);
+        await Assert.That(Measured(BoardTestSupport.SketchFixture("isolated-spawn"), LayoutCriteria.CrossingCount)).IsEqualTo(1);
+        await Assert.That(Measured(BoardTestSupport.SketchFixture("four-teams-quarter-turn"), LayoutCriteria.FrontLineCount)).IsEqualTo(2);
+
+        var holes = Asked(BoardTestSupport.SketchFixture("two-teams-two-wools"), LayoutCriteria.HoleCount, 0, 0).Single();
+        await Assert.That(holes.Measured).IsEqualTo(2);
+        await Assert.That(holes.Says).StartsWith("the map has 2 of the region hole");
+    }
+
+    [Test]
+    public async Task A_board_without_a_region_of_the_word_is_not_asked_how_many_it_has()
+    {
+        var board = BoardTestSupport.SketchContext(Ground(), 1);
+        foreach (var criterion in new[] { LayoutCriteria.CrossingCount, LayoutCriteria.TeamSideCuts, LayoutCriteria.HoleCount, LayoutCriteria.FrontLineCount, LayoutCriteria.FrontLineWidth, LayoutCriteria.MiddleZoneWidth, LayoutCriteria.MiddleZoneLength })
+            await Assert.That(CriteriaCatalogue.Judge(board.Space, criterion)).IsEmpty().Because(criterion.Name);
+    }
+
+    [Test]
+    public async Task The_widest_front_line_is_held_on_a_map_with_wools_and_not_on_one_with_monuments()
+    {
+        var wool = BoardTestSupport.SketchFixture("rotate-wide-frontline");
+        var destroy = BoardTestSupport.SketchFixture("rotate-wide-frontline", change: intent => intent with
+        {
+            Wools = [],
+            Destroyables = [new DestroyableIntent
+            {
+                Id = "d", Owner = intent.Teams![0].Id, Anchor = intent.Spawns[0].Point,
+                Stamp = new PieceId("destroyable", "d", 0),
+            }],
+        });
+
+        var judged = Asked(wool, LayoutCriteria.FrontLineWidth, 0, 1).Single();
+        await Assert.That(judged.Subject.Word).IsEqualTo(BoardRegions.FrontLine);
+        await Assert.That(judged.Measured).IsEqualTo(wool.Board.FrontlineRuns.Max(run => run.Width) * wool.Board.Cell);
+        await Assert.That(CriteriaCatalogue.Judge(destroy.Space, LayoutCriteria.FrontLineWidth)).IsEmpty();
+        await Assert.That(CriteriaCatalogue.Judge(destroy.Space, LayoutCriteria.FrontLineCount)).IsNotEmpty();
+    }
+
+    // Two sides of a map turned half round, joined by a zone of 4 by 20 or 16 by 8 cells of 4 blocks, for 30 players.
+    private static EvalContext Band(int x, int z, int width, int depth)
+    {
+        const int cell = 4;
+        var piece = new Rectangle(x * cell, (z + depth) * cell, (x + width) * cell, (z + depth + 4) * cell);
+        return BoardTestSupport.SketchContext(new TestBoard()
+            .With(intent => intent with { MaxPlayers = 30 })
+            .Land((int)piece.MinX, (int)piece.MinZ, (int)piece.MaxX, (int)piece.MaxZ, 9)
+            .Build(new Rectangle(x * cell, z * cell, (x + width) * cell, (z + depth) * cell))
+            .Spawn(piece, new Pt(piece.MinX + 8, 9, piece.MinZ + 8), 180, Side.North), cell);
+    }
+
+    [Test]
+    public async Task A_middle_zone_is_held_to_the_width_its_players_need_and_to_twice_its_width()
+    {
+        // 16 blocks wide where 30 players need 40, and 80 long
+        var thin = Band(-2, -10, 4, 20);
+        await Assert.That(CriteriaCatalogue.Judge(thin.Space, LayoutCriteria.MiddleZoneWidth).Single().Measured).IsEqualTo(0.4);
+        await Assert.That(CriteriaCatalogue.Judge(thin.Space, LayoutCriteria.MiddleZoneLength).Single().Measured).IsEqualTo(5);
+
+        var wide = Band(-8, -4, 16, 8);
+        await Assert.That(CriteriaCatalogue.Judge(wide.Space, LayoutCriteria.MiddleZoneWidth, LayoutCriteria.MiddleZoneLength).All(judged => judged.Met)).IsTrue();
+    }
+
+    [Test]
+    public async Task A_term_scores_the_judgement_farthest_outside_and_carries_its_finding()
+    {
+        var score = new CriterionTerm(LayoutCriteria.MiddleZoneLength).Measure(Band(-2, -10, 4, 20));
+        await Assert.That(score.Distance * EvaluationProfile.Composer.Weight(score.TermId)).IsEqualTo(3).Within(1e-9);
+        await Assert.That(score.Violation!.RuleId).IsEqualTo(LayoutRules.LongMiddle);
+        await Assert.That(new CriterionTerm(LayoutCriteria.MiddleZoneLength).Measure(Band(-8, -4, 16, 8)).Violation).IsNull();
+    }
+}
