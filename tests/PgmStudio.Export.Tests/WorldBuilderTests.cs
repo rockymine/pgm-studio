@@ -208,6 +208,32 @@ public sealed class WorldBuilderTests
     }
 
     [Test]
+    public async Task A_shape_lays_its_courses_before_a_taller_one_or_a_cut_takes_them()
+    {
+        const string drawn =
+            """
+            {"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
+              {"id":"high","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":0,"max_z":40,"height":10},
+              {"id":"low","type":"rectangle","operation":"add","min_x":-10,"min_z":-40,"max_x":40,"max_z":40,"height":4},
+              {"id":"pit","type":"rectangle","operation":"subtract","min_x":20,"min_z":-10,"max_x":30,"max_z":10},
+              {"id":"plug","type":"rectangle","operation":"add","override":true,"min_x":20,"min_z":-10,"max_x":30,"max_z":10,"height":2}],
+             "groups":[{"id":"all","mirrors":false,"shape_ids":["high","low","pit","plug"]}]} }]}
+            """;
+        var record = WorldBuilder.Build(drawn, SampleIntent(), BuildStages.Ground).Provenance;
+        CourseSet[] Of(string shape, (int X, int Z) cell) => [.. record.Steps
+            .Where(step => step.Piece == new PieceId(PieceKinds.Shape, shape, 0)).Select(step => step.CoursesAt(cell)).Where(courses => !courses.IsEmpty)];
+
+        await Assert.That(Of("low", (-5, 0)).Single()).IsEqualTo(CourseSet.Span(0, 3));
+        await Assert.That(record.StackAt(-5, 0).All(held => held.Piece.Unit == "high")).IsTrue();
+
+        await Assert.That(Of("low", (25, 0)).Single()).IsEqualTo(CourseSet.Span(0, 3));
+        var cut = record.Steps.Single(step => step.Piece.Unit == "pit");
+        await Assert.That(cut.Removed[(25, 0)]).IsEqualTo(CourseSet.Span(0, 3));
+        await Assert.That(cut.Laid).IsEmpty();
+        await Assert.That(Of("plug", (25, 0)).Single()).IsEqualTo(CourseSet.Span(0, 1));
+    }
+
+    [Test]
     public async Task Every_step_builds_a_listed_piece_or_a_part_of_one()
     {
         const string painted =

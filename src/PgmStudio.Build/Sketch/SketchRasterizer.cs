@@ -135,8 +135,8 @@ public static class SketchRasterizer
     private static BuiltColumns ColumnsOf(SketchLayout? state)
     {
         var fold = state.Fold();
-        var (output, drawn, first, stood, lofted, drawnBy) = LaidLayers(state, fold);
-        var history = new List<GroundMove> { new(GroundKinds.Shapes) { Courses = Courses(drawn), Owned = Stacked(drawn, drawnBy) } };
+        var (output, drawn, first, stood, lofted, drawnBy, shapes) = LaidLayers(state, fold);
+        var history = new List<GroundMove> { new(GroundKinds.Shapes) { Courses = Courses(drawn), Owned = Stacked(drawn, drawnBy), Drawn = shapes } };
         var moves = new List<(int At, string Id, List<((int X, int Z) Cell, CourseSet Before, CourseSet After)> Columns)>();
         var water = SketchTerraform.Run(state, output, fold, lofted, moves: moves);
         var cuts = new List<(int Stood, int Modifiers, int Fixed, int Entries, int Enclosed)> { (0, 0, 0, 0, 0) };
@@ -358,13 +358,20 @@ public static class SketchRasterizer
         LaidLayers(state, fold).Segments;
 
     private static (List<ColumnSegment> Segments, List<ColumnSegment> Drawn, List<GroundMove> First, List<GroundMove> Stood,
-                    HashSet<(int X, int Z)> Lofted, Dictionary<(string Layer, int X, int Z), PieceId> DrawnBy)
+                    HashSet<(int X, int Z)> Lofted, Dictionary<(string Layer, int X, int Z), PieceId> DrawnBy, List<DrawnShape> Shapes)
         LaidLayers(SketchLayout? state, Fold fold)
     {
         var layers = new List<(SketchLayer Layer, LayerGround Ground)>();
         var firstSteps = FirstSteps(state);
         var stack = ResolveLayers(state);
-        var rastered = stack.Select(layer => Rastered(layer.Layout, fold)).ToList();
+        var rastered = new List<Rastering?>();
+        var shapes = new List<DrawnShape>();
+        foreach (var layer in stack)
+        {
+            var read = new List<(SketchShape Shape, int Group, int Image, List<(int X, int Z, int Floor, int Top)> Runs)>();
+            rastered.Add(Rastered(layer.Layout, fold, read));
+            shapes.AddRange(Drawn(layer.Id!, (int)Math.Round(layer.BaseY), shapes.Select(shape => shape.Half).DefaultIfEmpty(-1).Max() + 1, read));
+        }
         var (firstOn, laidBy) = FirstOn(firstSteps, stack, rastered);
         for (var at = 0; at < stack.Count; at++)
             layers.Add((stack[at], RasterizeLayout(stack[at].Layout ?? new SketchShapes(), fold, firstOn[at], rastered[at])));
@@ -407,7 +414,7 @@ public static class SketchRasterizer
         foreach (var (name, shape, moves, sides) in stoodMoves)
             stood.Add(new GroundMove(ShapeMesh.Is(shape) ? GroundKinds.Mesh : GroundLaying.Of(shape), new PieceId(PieceKinds.Shape, shape.Id!, 0))
                       { Name = name, Hold = HoldOf(shape), Sides = sides }.Between(Columns(moves)));
-        return (output, drawn, [.. firstSteps.Select((first, at) => first.Step.Between(Columns(firstMoves[at])))], stood, lofted, drawnBy);
+        return (output, drawn, [.. firstSteps.Select((first, at) => first.Step.Between(Columns(firstMoves[at])))], stood, lofted, drawnBy, shapes);
     }
 
     private readonly record struct Move((int X, int Z) Cell, (int Floor, int Top) Was, (int Floor, int Top) Now);
@@ -1037,31 +1044,51 @@ public static class SketchRasterizer
         public IEnumerable<Dictionary<(int, int), (int Top, int Floor)>> Images { get; init; } = [];
     }
 
-    private static Rastering? Rastered(SketchShapes? layout, Fold fold)
+    private static IEnumerable<DrawnShape> Drawn(string layer, int by, int halves,
+        IEnumerable<(SketchShape Shape, int Group, int Image, List<(int X, int Z, int Floor, int Top)> Runs)> drawn) =>
+        drawn.Select(one => new DrawnShape(layer, halves + one.Group, new PieceId(PieceKinds.Shape, one.Shape.Id, one.Image),
+            one.Shape.Operation == ShapeOperations.Subtract,
+            Courses(one.Runs.Select(run => new ColumnSegment(run.X, run.Z, run.Floor + by, run.Top + by, layer)))));
+
+    private static Rastering? Rastered(SketchShapes? layout, Fold fold,
+        List<(SketchShape Shape, int Group, int Image, List<(int X, int Z, int Floor, int Top)> Runs)>? drawn = null)
     {
         if (layout?.Shapes is not { Count: > 0 } shapes) return null;
         var spare = new List<(int X, int Z, int Floor, int Top)>();
         var owners = new Dictionary<(int, int), string>();
+        void Keep(IEnumerable<SketchShape> group, int at, int image) =>
+            drawn?.AddRange(AsRead(group).Select(shape => (shape, at, image, RunsOf(shape))));
         var cells = RasterGroup(shapes, out var claimed, spare, owners);
+        Keep(shapes, 0, 0);
         var copies = new List<(Dictionary<(int, int), (int Top, int Floor)> Cells, HashSet<(int, int)> Claimed,
                                Dictionary<(int, int), string> Owners)>();
         var metas = layout.Groups ?? [];
         if (metas.Count == 0)
+        {
+            var own = drawn?.ToList() ?? [];
+            foreach (var (at, image) in fold.Copies.Index())
+                drawn?.AddRange(own.Select(one => (one.Shape, at + 1, at + 1, one.Runs.ConvertAll(run =>
+                {
+                    var (x, z) = image.ToMap(new Column(run.X, run.Z));
+                    return (x, z, run.Floor, run.Top);
+                }))));
             return new Rastering(cells, claimed, spare, copies, owners)
             {
                 Images = fold.Copies.Select(image => cells.ToDictionary(cell => ((int, int))image.ToMap(new Column(cell.Key.Item1, cell.Key.Item2)), cell => cell.Value))
                              .ToList(),
             };
+        }
         var orderOf = new Dictionary<string, int>();
         for (var order = shapes.Count - 1; order >= 0; order--) orderOf[shapes[order].Id] = order;
         foreach (var meta in metas.Where(m => m.Mirrors))
         {
             var groupShapes = meta.ShapeIds.Where(orderOf.ContainsKey).Select(id => orderOf[id]).ToList();
-            foreach (var image in fold.Copies)
+            foreach (var (at, image) in fold.Copies.Index())
             {
                 var mirroredOwners = new Dictionary<(int, int), string>();
-                copies.Add((RasterGroup(groupShapes.Select(order => MirrorShape(shapes[order], fold, image)), out var mirroredClaims, spare, mirroredOwners),
-                            mirroredClaims, mirroredOwners));
+                var mirrored = groupShapes.Select(order => MirrorShape(shapes[order], fold, image)).ToList();
+                copies.Add((RasterGroup(mirrored, out var mirroredClaims, spare, mirroredOwners), mirroredClaims, mirroredOwners));
+                Keep(mirrored, copies.Count, at + 1);
             }
         }
         return new Rastering(cells, claimed, spare, copies, owners) { Images = copies.Select(copy => copy.Cells).ToList() };
@@ -2274,6 +2301,15 @@ public static class SketchRasterizer
                 else if (addBy.TryGetValue(cell, out var under)) owners[cell] = under;
         return result;
     }
+
+    private static IEnumerable<SketchShape> AsRead(IEnumerable<SketchShape> shapes) =>
+        shapes.Where(shape => shape.Role is null)
+              .OrderBy(shape => (shape.Override, shape.Operation == ShapeOperations.Subtract, SketchSolids.Is(shape)));
+
+    private static List<(int X, int Z, int Floor, int Top)> RunsOf(SketchShape shape) =>
+        SketchSolids.Is(shape) && shape.Operation != ShapeOperations.Subtract
+            ? [.. SketchSolids.Runs(shape)]
+            : [.. RasterShape(shape).Select(cell => (cell.X, cell.Z, cell.Floor, cell.Top))];
 
     private static (HashSet<(int, int)> Plain, HashSet<(int, int)> Overriding) Subtractions(IEnumerable<SketchShape> shapes)
     {

@@ -104,6 +104,14 @@ and `With(candidate)` as it would stand with one more step.
 an enclosure, comparing the ground before and after (`docs/tools/sketch.md`, *What the rasterizer makes of it*).
 `GroundSteps` lays them through the commit, one step for each piece of each move.
 
+**The log keeps what a shape drew where another one wins.** The first move holds every flat shape as it was drawn
+(`GroundMove.Drawn`). Each lays its own courses as a step, and a subtract removes the courses of its half as a step.
+Then the shape that holds a column at the end takes it back.
+
+**Three things have no step of their own there.** A copy lays nothing its own shape already drew. A column that stays
+empty in the finished ground has no step. A shape on the layers of a thing is not logged as
+drawn, since the thing is still seated on the ground.
+
 **The paint is a step for each theme of a layer.** Its piece is `paint:<theme>`: a theme id the layout names, the map
 default's id or `default`, or `material:<shape>` for a shape stating what it is made of. Its parts are the bands and
 paint rules, such as `surface rule scree`. A course the paint left stone is coloured by it too.
