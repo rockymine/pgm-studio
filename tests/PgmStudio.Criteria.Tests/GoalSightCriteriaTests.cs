@@ -43,7 +43,7 @@ public sealed class GoalSightCriteriaTests
         record.Lay([(10, 10)], 14, 16, Monument, StampParts.Body);
         var ground = new WalkGround(places, new HashSet<WalkPlace>(), PgmStudio.Geom.ColumnRect.FromSize(0, 0, Side + 1, Side + 1), Clear: clear);
         var intent = new MapIntent { Destroyables = [new DestroyableIntent { Owner = "red", Stamp = Monument }] };
-        return [.. CriteriaCatalogue.Judge(new Space(record, new VoxelWorld(), ground, Standing: Standing.Stated(intent)), GoalSightCriteria.All).Select(fault => fault.Criterion)];
+        return [.. CriteriaCatalogue.Judge(new Space(record, new VoxelWorld(), ground, Standing: Standing.Stated(intent)), GoalSightCriteria.All).Where(judgement => !judgement.Met).Select(fault => fault.Criterion)];
     }
 
     [Test]
@@ -62,5 +62,94 @@ public sealed class GoalSightCriteriaTests
 
         await Assert.That(faults).DoesNotContain(GoalSightCriteria.GoalUnderNoThing);
         await Assert.That(faults).DoesNotContain(GoalSightCriteria.GoalNearOpenSky);
+    }
+
+    private const int Length = 60;
+
+    private static readonly PieceId Red = new(PieceKinds.Spawn, "red", 0);
+    private static readonly PieceId Room = new(PieceKinds.WoolRoom, "wool", 0);
+
+    private static Space Strip(PieceId goal, int half = 0, int rise = 0, bool walled = false, int roofedFrom = int.MaxValue, bool enclosed = false)
+    {
+        var (record, world, places) = (new WorldProvenance(), new VoxelWorld(), new HashSet<WalkPlace>());
+        for (var x = 0; x <= Length + half; x++)
+            for (var z = -half; z <= half; z++)
+            {
+                var top = 10 + (Math.Abs(x - Length) <= Platform && Math.Abs(z) <= Platform ? rise : 0);
+                record.LayRect(x, z, x, z, 0, top - 1);
+                places.Add(new WalkPlace(x, z, top));
+            }
+        var floor = 10 + rise;
+        record.Lay([(Length, 0)], floor + (goal == Room ? 0 : 2), floor + 3, goal, goal == Room ? StampParts.Pad : StampParts.Body);
+        if (walled)
+            for (var z = -half; z <= half; z++)
+                for (var y = 10; y < 40; y++) world.SetBlock(Length - 3, y, z, PgmStudio.Minecraft.Palette.Blocks.Stone);
+        var roof = places.Where(place => place.X >= roofedFrom).ToDictionary(place => place, _ => 8);
+        if (roof.Count > 0)
+        {
+            var hall = enclosed ? new PieceId(PieceKinds.Enclosure, "hall", 0) : House;
+            record.Lay([(roofedFrom, 0)], 10, 17, hall, StampParts.House);
+            record.Lay([.. roof.Keys.Select(place => place.Cell).Distinct()], 18, 18, hall, StampParts.House);
+        }
+        var intent = new MapIntent
+        {
+            Spawns = [new SpawnIntent { Team = "red", Point = new Pt(0.5, 10, 0.5), Stamp = Red }, new SpawnIntent { Team = "red", Point = new Pt(5.5, 10, 0.5), Stamp = Red.At(1) }],
+            Destroyables = goal == Monument ? [new DestroyableIntent { Owner = "blue", Stamp = goal }] : null,
+            Wools = goal == Room ? [new WoolIntent { Owner = "blue", Spawn = new Pt(Length + 0.5, 10, 0.5), Stamp = goal }] : null,
+        };
+        var ground = new WalkGround(places, new HashSet<WalkPlace>(), ColumnRect.Around(places.Select(place => place.Cell).ToHashSet()), Clear: roof);
+        return new Space(record, world, ground, Standing: Standing.Stated(intent));
+    }
+
+    private const int Platform = 2;
+
+    private static List<Judgement> Asked(Space space, bool room = false) =>
+        [.. (room ? GoalSightCriteria.OfRooms : GoalSightCriteria.All).SelectMany(criterion => Criteria.Judge.Ask(space, criterion))];
+
+    private static IEnumerable<string> Failed(IEnumerable<Judgement> judged) =>
+        judged.Where(judgement => !judgement.Met).Select(judgement => judgement.Criterion.Name);
+
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task A_goal_or_wool_room_walled_off_from_its_ground_is_hidden_and_found_late(bool room)
+    {
+        var judged = Asked(Strip(room ? Room : Monument, walled: true), room);
+        await Assert.That(Failed(judged)).Contains(GoalSightCriteria.GoalSeenAround.Name);
+        await Assert.That(Failed(judged)).Contains(GoalSightCriteria.GoalFoundEarly.Name);
+        await Assert.That(judged.Where(judgement => judgement.Criterion.Name == GoalSightCriteria.GoalFoundEarly.Name).Select(judgement => judgement.Against))
+            .IsEquivalentTo(new Subject?[] { new Subject(Red), new Subject(Red.At(1)) });
+    }
+
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task A_goal_or_wool_room_in_the_open_meets_every_criterion_once(bool room)
+    {
+        var judged = Asked(Strip(room ? Room : Monument), room);
+        await Assert.That(Failed(judged)).IsEmpty();
+        await Assert.That(judged.Select(judgement => judgement.Criterion)).IsEquivalentTo(room ? GoalSightCriteria.OfRooms : GoalSightCriteria.All);
+    }
+
+    [Test]
+    public async Task A_roof_30_blocks_deep_buries_a_wool_room_and_names_its_step_but_an_enclosure_does_not()
+    {
+        var buried = Asked(Strip(Room, roofedFrom: Length - 30), room: true).Single(judgement => !judgement.Met);
+        await Assert.That(buried.Criterion.Name).IsEqualTo(GoalSightCriteria.GoalNearOpenSky.Name);
+        await Assert.That(buried.Measured!.Value).IsGreaterThan(GoalSightCriteria.SkyWalkMost);
+        await Assert.That(buried.Step).IsNotNull();
+
+        var enclosed = Asked(Strip(Room, roofedFrom: Length - 30, enclosed: true), room: true);
+        await Assert.That(Failed(enclosed)).IsEmpty();
+    }
+
+    [Test]
+    [Arguments(12, false)]
+    [Arguments(6, true)]
+    public async Task A_goal_raised_high_needs_level_ground_beside_it(int rise, bool met)
+    {
+        var judged = Asked(Strip(Monument, half: 6, rise)).Single(judgement => judgement.Criterion == GoalSightCriteria.GoalStandsLow);
+        await Assert.That(judged.Met).IsEqualTo(met);
+        if (!met) await Assert.That(judged.Measured!.Value).IsLessThan(GoalSightCriteria.PlatformLeast);
     }
 }

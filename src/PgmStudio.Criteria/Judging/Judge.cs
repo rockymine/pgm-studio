@@ -12,9 +12,16 @@ public static class Judge
     /// <param name="only">The one piece judged, or null for every one.</param>
     public static IEnumerable<Judgement> Ask(Space space, Criterion criterion, PieceId? only = null) =>
         MeasureCatalogue.Taking(criterion.Reads) is not { } take ? []
-        : space.Named(criterion.Subject with { Piece = only }).SelectMany(subject =>
+        : space.Named(criterion.Subject with { Piece = only }).SelectMany(subject => Settled(
             take(space, subject, criterion.Against, criterion.Limits.FirstOrDefault()?.Broken ?? 0) is not { } readings ? []
-            : readings.Select(reading => Held(space, criterion, subject, reading)).DefaultIfEmpty(criterion.Judged(subject, true, [])));
+            : readings.Select(reading => Held(space, criterion, subject, reading)).DefaultIfEmpty(criterion.Judged(subject, true, []))));
+
+    private static IEnumerable<Judgement> Settled(IEnumerable<Judgement> judged)
+    {
+        var all = judged.ToList();
+        var failed = all.Where(judgement => !judgement.Met).ToList();
+        return failed.Count > 0 ? failed : all.DistinctBy(judgement => judgement.Subject);
+    }
 
     private static Judgement Held(Space space, Criterion criterion, Subject asked, Reading reading)
     {
