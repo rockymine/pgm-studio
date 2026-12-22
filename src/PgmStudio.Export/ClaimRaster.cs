@@ -3,24 +3,14 @@ using System.Text;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Geom.Render;
 using PgmStudio.Build.Dressing;
+using PgmStudio.Build.Reading;
 using PgmStudio.Build.Stamping;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
 namespace PgmStudio.Export;
 
-/// <summary>
-/// What the dressing pass would say about every cell of a board, read off its own claims rather than guessed
-/// at: a prop's footprint where one landed, the keep-out holding a cell nothing claims, or the ground both
-/// leave free — the same question <see cref="Decorator"/> asks one cell at a time while it places a prop,
-/// turned into a grid a preview can show whole. A placement is looked up on this raster rather than tried.
-///
-/// <para>A cell's class is decided in the order the pass itself asks it. A claim, once made, is final — the
-/// dressing pass never asks a keep-out or a clearance about ground it already covered — so a claimed cell
-/// always shows the claim. An unclaimed cell is read the way <see cref="Decorator"/>'s own seating asks it:
-/// a goal's clearance before the map's keep-out mask, which is what lets an author reading this raster find
-/// the rule a placement beside a goal would actually be refused under.</para>
-/// </summary>
+/// <summary>What holds each cell of a dressed board, or keeps props off it, as a grid of class digits.</summary>
 public static class ClaimRaster
 {
     public const int Free = 0, Fluid = 1, Route = 2, Structure = 3, Tree = 4, Boulder = 5, Flora = 6,
@@ -39,10 +29,7 @@ public static class ClaimRaster
     /// <paramref name="MinX"/> to its far edge.</summary>
     public sealed record Grid(int MinX, int MinZ, int Width, int Height, IReadOnlyList<string> Rows);
 
-    /// <summary>Classify every cell of <paramref name="surface"/>: the prop that claims it first, then a
-    /// goal's clearance, then the map's keep-out mask, then free — the order <see cref="Decorator"/> asks a
-    /// candidate site the same three questions in, so a reader finds the rule a placement would actually be
-    /// refused under.</summary>
+    /// <summary>The class of every cell of <paramref name="surface"/>: its claim, else a goal's clearance, else what keeps it clear.</summary>
     public static Grid Read(
         IReadOnlyList<(PieceId Piece, IReadOnlyList<(int X, int Z)> Cells)> placements, IReadOnlyDictionary<(int X, int Z), int> surface,
         Func<int, int, KeepOut?> keptClearAt, Func<int, int, bool> goalClearanceAt)
@@ -98,43 +85,21 @@ public static class ClaimRaster
     /// (<see cref="SiteLevel"/>).</summary>
     public sealed record Level(IReadOnlyDictionary<(int X, int Z), int> Ground, int Limit);
 
-    /// <summary>
-    /// The raster read forwards: every anchor a footprint of <paramref name="width"/>×<paramref name="depth"/>
-    /// blocks would seat at, with its minimum corner on that cell — the question <see cref="Decorator"/>
-    /// answers one placement at a time, asked of the whole board at once.
-    ///
-    /// <para>An anchor is refused by the first rule the footprint meets, scanned row by row, each cell asked
-    /// in the pass's own order: a goal's clearance, the map's keep-out, the ground another prop claims, the
-    /// standoff from a route, and last the ground itself. The cell order is the board's rather than the
-    /// prop's — a prop states its own cells and this states a box — so a footprint refused by two rules at
-    /// once may name either, and the count is what the tally is for.</para>
-    ///
-    /// <para><paramref name="standoff"/> is the kind's own <see cref="PlacedProp.RouteStandoff"/>, and it is
-    /// measured the way <see cref="GroundClaims.LayerClaims.NearerThan"/> measures it: a route cell strictly
-    /// nearer than the standoff in Chebyshev blocks refuses, so a cell exactly at the distance stands.</para>
-    ///
-    /// <para>For a <b>building</b> the way past it is asked too (<c>DR-PASS</c>): the footprint is the walls,
-    /// the passage is measured from the roof over them, and a candidate joins the group of any building
-    /// standing within a passage of it, exactly as the pass groups them. <c>DR-SLOPE</c> is asked where
-    /// <paramref name="level"/> states the ground and the style's limit, in the pass's order — after the
-    /// ground, before the way past. The two left to the pass walk the board's routes and waypoints with the
-    /// footprint taken out — <c>DR-CROSS</c> and <c>DR-WAY</c> — and are named in
-    /// <see cref="Seating.Unasked"/>.</para>
-    ///
-    /// <para>For a <b>tree</b>, another tree's cells are free ground and <c>DR-TOUCH</c> is named in
-    /// <see cref="Seating.Unasked"/>: the pass asks it of the blocks the tree would stamp.
-    /// <paramref name="roots"/> answers what the surface block at a cell is
-    /// (<c>DR-ROOT</c>): a caller holding the built world passes it and every cell of rock, gravel or paving
-    /// is refused, so the raster offers soil alone. A caller with no world passes null and the raster answers
-    /// the other rules only.</para>
-    /// </summary>
+    /// <summary>Every cell a footprint may stand on with its minimum corner, and the rules that refuse the others.</summary>
+    /// <param name="grid">The claims.</param>
+    /// <param name="kind">The kind of prop.</param>
+    /// <param name="standoff">How many blocks it keeps from a road.</param>
+    /// <param name="width">The footprint along x.</param>
+    /// <param name="depth">The footprint along z.</param>
+    /// <param name="level">The ground a building is judged on, or null.</param>
+    /// <param name="roots">Whether a tree roots at a cell, or null.</param>
     public static Seating Seat(Grid grid, string kind, int standoff, int width, int depth, Level? level = null,
                                Func<int, int, bool>? roots = null)
     {
         width = Math.Max(1, width);
         depth = Math.Max(1, depth);
         var near = NearRoute(grid, standoff);
-        var after = PlacedProp.PlacementOrderOf(kind) ?? int.MaxValue;
+        var after = ReaderTable.PlaceOfProp(kind) ?? int.MaxValue;
         // Only a building has a way past to leave; a tree is asked nothing about its flanks.
         var standing = kind == "house" ? Standing(grid) : null;
         // …and only a tree is asked what it is rooted in (DR-ROOT), at its trunk, which is the whole of its
@@ -255,13 +220,10 @@ public static class ClaimRaster
             (x, z) => x >= 0 && x < grid.Width && z >= 0 && z < grid.Height && At(grid.Rows[z][x]) == Structure);
     }
 
-    /// <summary>Where the kind that claimed a cell stands in the pass's order — the claim classes are the
-    /// prop kinds, so the answer is that kind's own <see cref="PlacedProp.PlacementOrder"/>. A class no prop
-    /// kind carries places before everything, since nothing the pass runs later can move it.</summary>
-    private static int Places(int claimedClass) => PlacedProp.PlacementOrderOf(claimedClass switch
+    private static int Places(int claimedClass) => ReaderTable.PlaceOfProp(claimedClass switch
     {
-        Fluid => "fluid", Route => "stroke", Structure => "house",
-        Tree => "tree", Boulder => "boulder", Flora => "flora", _ => "",
+        Fluid => PieceKinds.Fluid, Route => PieceKinds.Stroke, Structure => PieceKinds.House,
+        Tree => PieceKinds.Tree, Boulder => PieceKinds.Chest, Flora => PieceKinds.Flora, _ => "",
     }) ?? int.MinValue;
 
     /// <summary>Which cells stand nearer a route than the standoff allows: the route's columns grown by one

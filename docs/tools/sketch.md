@@ -1180,7 +1180,7 @@ naming one thing seat as a unit, and a ground layer stating a seat seats on its 
 **What it rests on is the columns whose own span starts at its lowest course.** A crane standing on a quay with
 its jib over the harbour covers water it never touches, so the feet are what the seat is measured from; the cut
 still runs over the whole footprint, so a hull driven into a bank clears the bank. This is the seat a placed prop
-takes (`Decorator.Seats` reads a prop's resting course).
+takes (`PropSeating` reads a prop's resting course).
 
 **The seat measures against terrain and any thing that states its own absolute height.** So a balloon over a
 ship does not settle onto the ship's deck unless it says it should: it states no `seat` and hangs where it was
@@ -2284,7 +2284,7 @@ Seven things can be placed, in three placement geometries.
 | Ground cover | `flora` | tracing a ring | coverage 0.45 at scale 12, with fern and flower shares |
 | Building | `house` | dragging a rectangle | no style of its own until one is picked from the room-style library |
 | Tree | `tree` | a click | the built-in recipe, an oak 12 tall, until a tree is picked |
-| Boulder | `boulder` | a click | the built-in recipe, a mossy erratic of size 4, until it is tuned |
+| Boulder | `boulder` | a click | the built-in recipe, a round boulder of size 4, until it is tuned |
 | Chest | `chest` | a click | on the ground, unturned so it fronts north, holding nothing until its stacks are listed |
 
 **A picked route or area is reshaped a point at a time, the way a mask is.** A stroke, a fluid or a ground cover
@@ -2377,8 +2377,8 @@ size, a stretch per axis and a lump amount, where no lumps is a clean ball, egg 
 
 A boulder takes a `form`:
 `round` (one lumpy erratic), `angular` (the same rock twice as lumpy), `outcrop` (two wide flat parts with their
-middle at the surface, a low shelf) or `cairn` (three shrinking stones stacked). It also takes a `size` from 2 to 10 blocks of reach, default 4, a `mossy` flag for whether moss specks a tenth of
-the sky-lit faces, and `rock`, a full terrain material like a stroke's paving. All of these are the recipe's.
+middle at the surface, a low shelf) or `cairn` (three shrinking stones stacked). It also takes a `size` from 2 to 10 blocks of reach, default 4, and `rock`, a full terrain
+material like a stroke's paving. All of these are the recipe's.
 
 **A boulder's width and height reshape its form.** `width`, from 0.25 to 1, narrows every part of the form
 against its own width, and `height`, from 0.25 to 3, raises or lowers every part and the height its centre
@@ -2562,7 +2562,7 @@ it the recipes a tree, a boulder or a building names by key. One of each:
   "styles": {
     "croft": { "kind": "house", "shell": { "roof": { "form": "gable", "pitch": 1 } } },
     "birch-12": { "kind": "tree", "form": "template", "species": "birch", "height": 12 },
-    "cairn-3": { "kind": "boulder", "form": "cairn", "size": 3, "mossy": true,
+    "cairn-3": { "kind": "boulder", "form": "cairn", "size": 3,
                  "rock": { "kind": "solid", "id": 1, "data": 0 } }
   } } }
 ```
@@ -3323,7 +3323,7 @@ a picked room, building, build area or water lane turns it with its two turn but
 The layout model carries one shape type the **Draw** dock cannot draw: a `circle`, which rasterizes as a 64-gon
 and arrives only in a document written outside the editor.
 
-A placed building's `wings` can state an L, a T or a U, and `Decorator` composes them into one house under one
+A placed building's `wings` can state an L, a T or a U, and the build composes them into one house under one
 style the way the stamper always could (`G177`). On the canvas each wing is drawn as its own rectangle and the
 rectangles are joined with `mod+g`; the joined building is filled as one silhouette with each wing outlined
 dashed inside it, the picked wing in the selection ink and wearing the transform box.

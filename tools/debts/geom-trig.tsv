@@ -6,7 +6,6 @@ src/PgmStudio.Build/Composition/BoardCompiler.cs	BoardCompiler.FanYaw	2
 src/PgmStudio.Build/Composition/Envelope.cs	Envelope.Derive	2
 src/PgmStudio.Build/Composition/UnitRequests.cs	UnitRequests.WoolRequest	1
 src/PgmStudio.Build/Composition/UnitTuning.cs	UnitTuning.HubBoxCells	1
-src/PgmStudio.Build/Dressing/Decorator.cs	Decorator.CanopyRadius	1
 src/PgmStudio.Build/Dressing/DressingModel.cs	BoulderShapes.Bearing	1
 src/PgmStudio.Build/Dressing/DressingModel.cs	BoulderShapes.Cos	1
 src/PgmStudio.Build/Dressing/DressingModel.cs	BoulderShapes.Sin	1

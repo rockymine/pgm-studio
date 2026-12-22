@@ -1,3 +1,4 @@
+using PgmStudio.Build.Builder;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Vocabulary;
@@ -382,7 +383,7 @@ public sealed class HousePropTests
             new Wing(0, 0, 4, 4, new WingSpec(StoreysHigh: 2, Form: RoofForm.Hip, Ridge: RidgeAxis.AlongZ, Projects: true)),
         ]);
 
-        var turned = Decorator.TurnedFootprint(plan, symmetry, 1).Wings[1];
+        var turned = plan.CarriedBy(symmetry.Copies[0]).Wings[1];
 
         await Assert.That(turned.Ridge).IsEqualTo(RidgeAxis.AlongX);
         await Assert.That((turned.StoreysHigh, turned.Form, turned.Projects))
@@ -391,11 +392,11 @@ public sealed class HousePropTests
         // Turned four times it is back where it started, ridge included — a quarter turn that only sometimes
         // swapped the axis would not close the orbit.
         var round = plan;
-        for (var k = 0; k < 4; k++) round = Decorator.TurnedFootprint(round, symmetry, 1);
+        for (var k = 0; k < 4; k++) round = round.CarriedBy(symmetry.Copies[0]);
         await Assert.That(round.Wings[1].Ridge).IsEqualTo(RidgeAxis.AlongZ);
 
         // A wing that left its ridge to its proportions has none to carry, and re-reads it from the turn.
-        var loose = Decorator.TurnedFootprint(new BuildingPlan([new Wing(0, 0, 9, 4)]), symmetry, 1).Wings[0];
+        var loose = new BuildingPlan([new Wing(0, 0, 9, 4)]).CarriedBy(symmetry.Copies[0]).Wings[0];
         await Assert.That(loose.Ridge).IsNull();
         await Assert.That(loose.RidgeAlongX).IsFalse();          // ten deep and five wide once turned
     }
@@ -412,7 +413,7 @@ public sealed class HousePropTests
         var symmetry = new Fold(FoldMode.Rot180);
         var wing = new Wing(25, 66, 34, 78);
 
-        var image = Decorator.TurnedFootprint(new BuildingPlan([wing]), symmetry, 1).Wings[0];
+        var image = new BuildingPlan([wing]).CarriedBy(symmetry.Copies[0]).Wings[0];
 
         await Assert.That(wing.MinX + image.MaxX).IsEqualTo(-1);
         await Assert.That(wing.MaxX + image.MinX).IsEqualTo(-1);

@@ -71,13 +71,6 @@ public abstract record PlacedProp
     public static bool RestsItsEdgeOnRoutesOf(string kind) =>
         Prototypes.TryGetValue(kind, out var prototype) && prototype.RestsItsEdgeOnRoutes;
 
-    /// <summary>Where this kind goes in the pass's order, low first — what <see cref="Decorator.Decorate"/>
-    /// runs its groups in, and the reason the order matters at all: a prop meets the claims of everything
-    /// placed <em>before</em> it and none of the claims of what comes after, so a tree may stand on ground a
-    /// bed of flora covers today and a bed of flora may not stand on a tree. <c>DecoratorTests</c> pins each
-    /// neighbouring pair against the pass itself, so a resequenced pass fails rather than drifts.</summary>
-    public virtual int PlacementOrder => 0;
-
     /// <summary>Every kind a dressing document names, in the order the codec declares them — read off the
     /// discriminator above rather than listed again, so a kind added there is a kind every caller can ask
     /// for.</summary>
@@ -94,11 +87,6 @@ public abstract record PlacedProp
     /// there is no second table of standoffs to disagree with the rule.</summary>
     public static int? PavingStandoffOf(string kind) =>
         Prototypes.TryGetValue(kind, out var prototype) ? prototype.RouteStandoff : null;
-
-    /// <summary>Where a named kind goes in the pass's order, or null where no such kind is named — read the
-    /// same way, off the kind's own <see cref="PlacementOrder"/>.</summary>
-    public static int? PlacementOrderOf(string kind) =>
-        Prototypes.TryGetValue(kind, out var prototype) ? prototype.PlacementOrder : null;
 
     private static readonly Dictionary<string, PlacedProp> Prototypes =
         typeof(PlacedProp).GetCustomAttributes<JsonDerivedTypeAttribute>()
@@ -152,9 +140,6 @@ public static class PointPlacements
 /// </summary>
 public sealed record StrokeProp : PlacedProp
 {
-    /// <summary>a stroke is paved over the ground a fluid left, and everything after it seats on the paving or clear of it (<see cref="PlacementOrder"/>).</summary>
-    public override int PlacementOrder => 1;
-
     /// <summary>The drawn centerline, as <c>[x, z]</c> pairs. Two points or more.</summary>
     public IReadOnlyList<double[]> Points { get; init; } = [];
 
@@ -202,9 +187,6 @@ public sealed record StrokeProp : PlacedProp
 /// existing terrain: the carve stops at the surface it crosses and never fills what was already air.</summary>
 public sealed record FluidProp : PlacedProp
 {
-    /// <summary>A fluid is carved first: it is the one prop that changes the ground, and everything after it seats on what it leaves (<see cref="PlacementOrder"/>).</summary>
-    public override int PlacementOrder => 0;
-
     /// <summary>The default bank: a cellular voronoi — gravel picking out the cell edges, coarse dirt just
     /// inside them, sand in the middle — so a bed reads like patterned ground the map is finished with rather
     /// than one flat block or a smear of patches.</summary>
@@ -308,9 +290,6 @@ public sealed record TreeProp : PlacedProp, IPointPlacement
     /// <inheritdoc cref="IPointPlacement.Course"/>
     [JsonIgnore] public int? Course => Height is Height.Absolute absolute ? absolute.Y : null;
 
-    /// <summary>a tree seats after the rock and before the cover (<see cref="PlacementOrder"/>).</summary>
-    public override int PlacementOrder => 4;
-
     /// <summary>The recipe's key in <see cref="DressingDoc.Styles"/>. What the document carries.</summary>
     [JsonPropertyName("style")] public string StyleKey { get; init; } = "";
 
@@ -341,9 +320,6 @@ public sealed record SchematicProp : PlacedProp, IPointPlacement
     /// <inheritdoc cref="IPointPlacement.Course"/>
     [JsonIgnore] public int? Course => Height is Height.Absolute absolute ? absolute.Y : null;
 
-    /// <summary>A schematic seats with the trees, after the rock and before the cover (<see cref="PlacementOrder"/>).</summary>
-    public override int PlacementOrder => 4;
-
     /// <summary>The recipe's key in <see cref="DressingDoc.Styles"/>. What the document carries.</summary>
     [JsonPropertyName("style")] public string StyleKey { get; init; } = "";
 
@@ -372,9 +348,6 @@ public sealed record ChestProp : PlacedProp, IPointPlacement
 
     /// <inheritdoc cref="IPointPlacement.Course"/>
     [JsonIgnore] public int? Course => Height is Height.Absolute absolute ? absolute.Y : null;
-
-    /// <summary>A chest goes down after the buildings and before the boulders and trees (<see cref="PlacementOrder"/>).</summary>
-    public override int PlacementOrder => 3;
 
     /// <summary>What is in it, at most <see cref="ChestItem.Slots"/> stacks. A stack stating a slot takes that
     /// slot; the rest fill the free slots in order.</summary>
@@ -433,9 +406,6 @@ public sealed record BoulderProp : PlacedProp, IPointPlacement
     /// <inheritdoc cref="IPointPlacement.Course"/>
     [JsonIgnore] public int? Course => Height is Height.Absolute absolute ? absolute.Y : null;
 
-    /// <summary>A boulder is placed before the trees (<see cref="PlacementOrder"/>).</summary>
-    public override int PlacementOrder => 3;
-
     /// <summary>The recipe's key in <see cref="DressingDoc.Styles"/>.</summary>
     [JsonPropertyName("style")] public string StyleKey { get; init; } = "";
 
@@ -467,9 +437,6 @@ public sealed record CloudProp : PlacedProp, IPointPlacement
     /// <inheritdoc cref="IPointPlacement.Course"/>
     [JsonIgnore] public int? Course => Height is Height.Absolute absolute ? absolute.Y : null;
 
-    /// <summary>a cloud goes last, so it is measured against everything the pass stood up under it (<see cref="PlacementOrder"/>).</summary>
-    public override int PlacementOrder => 6;
-
     public CloudForm Form { get; init; } = CloudForm.Heap;
 
     /// <summary>How far the main lobe spans from the cloud's middle, in blocks; every other lobe keeps its
@@ -485,15 +452,11 @@ public sealed record CloudProp : PlacedProp, IPointPlacement
 
 public sealed record FloraProp : PlacedProp
 {
-    /// <summary>cover goes last, into whatever ground is left (<see cref="PlacementOrder"/>).</summary>
-    public override int PlacementOrder => 5;
-
     /// <summary>The drawn outline, as <c>[x, z]</c> pairs. Three points or more.</summary>
     public IReadOnlyList<double[]> Points { get; init; } = [];
 
     public FloraSpec Spec { get; init; } = new();
 }
-
 
 /// <summary>The rule ids a placed building is refused by for its own shape, before the joint model
 /// (<see cref="WingJointRules"/>) is asked anything. Stable names, kept apart from any task-tracking id.</summary>
@@ -539,9 +502,6 @@ public static class HousePropRules
 /// </summary>
 public sealed record HouseProp : PlacedProp
 {
-    /// <summary>a building goes down after the roads it fronts and before the props that must stand clear of it (<see cref="PlacementOrder"/>).</summary>
-    public override int PlacementOrder => 2;
-
     /// <summary>The rectangles the building stands on, each with whatever it states about itself. They abut and
     /// never overlap, and where they touch they share the edge whole — <see cref="Check"/> holds them to it,
     /// since a wing standing clear of the rest is not part of the outline the walls are painted against and a

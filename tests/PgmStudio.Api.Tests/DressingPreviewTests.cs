@@ -180,7 +180,7 @@ public sealed class DressingPreviewTests
         using var client = ApiTestFactory.Shared.CreateClient();
         var example = """
             {"kind":"boulder","id":"slab-1","x":0,"z":0,"seed":7,"style":"angular-4",
-             "styles":{"angular-4":{"kind":"boulder","form":"angular","size":4,"mossy":true}}}
+             "styles":{"angular-4":{"kind":"boulder","form":"angular","size":4}}}
             """;
         var body = System.Text.Json.JsonSerializer.Serialize(new { propJson = example });
         var resp = await client.PostAsync("/api/terrain/prop-preview?format=png",

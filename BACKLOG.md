@@ -187,13 +187,13 @@ what is gathered here is the parked and dormant slices of the same surface.
 
 - [ ] **WE220 — `DR-CUT` reads a boulder on a slope as cut.** A boulder's stamp lists every block of its body,
   and on sloping ground the fan skips the cells below the uphill surface that are not flagged buried
-  (`Decorator.cs:2014`), so `WorldChecks.PropsStandWhole` counts the ground there as missing rock. The
+  (`PropSeating.Land`), so `WorldChecks.PropsStandWhole` counts the ground there as missing rock. The
   comparison takes the stamp's blocks that stand above the ground it was placed on. Evidence, reproduced on
   this branch: a size-6 boulder at (30, 30) on a grass-over-dirt plane rising toward +x stands whole on the
   level and has 16 to 349 blocks missing on 15° and 30°, for every form and seeds 3 to 5; every missing
   position holds grass or dirt, the first at (29, 36, 30) on 30°.
 - [~] **WE222 — A buried cell keeps off a road and off an earlier prop.** A boulder whose kind rests its edge
-  on routes seats its outer ring on paving (`src/PgmStudio.Build/Dressing/Decorator.cs`), and its buried cells
+  on routes seats its outer ring on paving (`src/PgmStudio.Build/Dressing/PropSeating.cs`), and its buried cells
   there write over the paved course, as they write over a block an earlier prop set. Each prop is a step of the
   build record, so `WorldProvenance.BlockAt` answers whose a block is. The pass asks it before it buries a cell,
   and a buried cell writes only into air or the ground's own. To decide first: whether a ring held off the paving

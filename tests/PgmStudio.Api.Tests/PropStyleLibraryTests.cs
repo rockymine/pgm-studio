@@ -29,9 +29,9 @@ public sealed class PropStyleLibraryTests
     [Test]
     public async Task Two_boulder_recipes_draw_two_cards()
     {
-        var round = PropStyleLibrary.CardOf(new BoulderStyleSaveRequest("a", BoulderForms.Round, 5, false, Stone), PictureSprites.Flat);
-        var angular = PropStyleLibrary.CardOf(new BoulderStyleSaveRequest("b", BoulderForms.Angular, 5, false, Stone), PictureSprites.Flat);
-        var cobble = PropStyleLibrary.CardOf(new BoulderStyleSaveRequest("c", BoulderForms.Round, 5, false, Cobblestone), PictureSprites.Flat);
+        var round = PropStyleLibrary.CardOf(new BoulderStyleSaveRequest("a", BoulderForms.Round, 5, Stone), PictureSprites.Flat);
+        var angular = PropStyleLibrary.CardOf(new BoulderStyleSaveRequest("b", BoulderForms.Angular, 5, Stone), PictureSprites.Flat);
+        var cobble = PropStyleLibrary.CardOf(new BoulderStyleSaveRequest("c", BoulderForms.Round, 5, Cobblestone), PictureSprites.Flat);
 
         await Assert.That(angular).IsNotEqualTo(round);
         await Assert.That(cobble).IsNotEqualTo(round);
@@ -49,7 +49,7 @@ public sealed class PropStyleLibraryTests
     public async Task A_studio_with_textures_draws_a_tree_and_a_boulder_as_a_picture_and_without_them_as_a_flat_card()
     {
         var tree = new TreeStyleSaveRequest("oak", TreeForms.Template, "oak", Height: 10);
-        var boulder = new BoulderStyleSaveRequest("a", BoulderForms.Round, 5, false, Stone);
+        var boulder = new BoulderStyleSaveRequest("a", BoulderForms.Round, 5, Stone);
 
         foreach (var card in new[]
                  {

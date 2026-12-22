@@ -1,3 +1,4 @@
+using PgmStudio.Build.Builder;
 using PgmStudio.Geom;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Stamping;

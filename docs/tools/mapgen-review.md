@@ -207,7 +207,7 @@ ground was chosen to suit it.
 ## The dressing
 
 **MG8's document-model half shipped: an L or a T house is authorable now, not merely buildable (`G177`).**
-`HouseProp.Wings` states one or more touching rectangles and `Decorator` composes them into one `BuildingPlan`
+`HouseProp.Wings` states one or more touching rectangles and the build composes them into one `BuildingPlan`
 before stamping, the same wing model `HouseStamper` has always walked as one landmass, roofing the junction
 with a march or — where the wing asks to project — a second gable on the hall's far wall (`G172`, `G186`). A generator authoring `dressing.props`
 directly can therefore write a joined building today — nothing in the document model still refuses it. What is
