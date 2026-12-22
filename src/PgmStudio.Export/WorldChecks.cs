@@ -105,7 +105,7 @@ public static class WorldChecks
             foreach (var (x, _, z) in route.Paved(provenance))
             {
                 if (HouseAt(provenance, x, z) is not { } house) continue;
-                if (Cells.N4((x, z)).Any(side => HouseAt(provenance, side.Item1, side.Item2) != house)) continue;
+                if (new Column(x, z).Beside().Any(side => HouseAt(provenance, side.X, side.Z) != house)) continue;
                 yield return new Finding(DressingRules.StrokeInBuilding,
                     $"stroke '{route.Owner.Unit}' lays its material at ({x}, {z}) inside building '{house.Unit}'",
                     Severity.Complaint, Field: "dressing.props", Subjects: [route.Owner.Unit, house.Unit]);
@@ -175,12 +175,12 @@ public static class WorldChecks
                 for (var z = chunkZ * 16; z < chunkZ * 16 + 16; z++)
                     if (world.GetBlock(x, 0, z).Id == Blocks.Bedrock && OnlyBedrock(world, x, z) && !walls.Contains((x, z)))
                         bare.Add((x, z));
-        foreach (var patch in GridComponents.Label(bare))
+        foreach (var patch in Columns.Of(bare.Select(cell => (Column)cell)).Components())
         {
-            var box = ColumnRect.Around(patch);
+            var box = patch.Bounds;
             yield return new Finding(EditZoneRules.BedrockUnderVoid,
                 $"{patch.Count} columns from ({box.MinX}, {box.MinZ}) to ({box.MaxX - 1}, {box.MaxZ - 1}) hold bedrock at y 0 "
-                + $"and nothing over it, first at ({patch[0].X}, 0, {patch[0].Z})",
+                + $"and nothing over it, first at ({patch.First().X}, 0, {patch.First().Z})",
                 Severity.Complaint);
         }
 

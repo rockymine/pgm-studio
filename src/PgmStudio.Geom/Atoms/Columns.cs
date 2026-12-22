@@ -135,6 +135,18 @@ public sealed class Columns : IReadOnlyCollection<Column>, IEquatable<Columns>
         return parts;
     }
 
+    /// <summary>The set's connected parts of at least <paramref name="floor"/> columns, largest first and then by middle, and how many were smaller.</summary>
+    public (IReadOnlyList<Columns> Named, int Unnamed) Stretches(int floor)
+    {
+        var parts = Components();
+        var named = parts.Where(part => part.Count >= floor).OrderByDescending(part => part.Count)
+            .ThenBy(part => part.Middle.X).ThenBy(part => part.Middle.Z).ToList();
+        return (named, parts.Count - named.Count);
+    }
+
+    /// <summary>The column holding the mean of the held columns' centres, itself held or not.</summary>
+    public Column Middle => Column.Holding(this.Average(column => column.X + 0.5), this.Average(column => column.Z + 0.5));
+
     /// <summary>The held columns a path of <paramref name="neighbours"/> steps through the set joins to one of
     /// <paramref name="seeds"/>; a seed the set does not hold starts nothing.</summary>
     public Columns Reached(IEnumerable<Column> seeds, Neighbours neighbours = Neighbours.Four) =>

@@ -107,7 +107,7 @@ public static class TraversabilityRender
     /// vocabularies is how a reader learns to believe neither.</para>
     /// </summary>
     private static List<Stranded> Unreached(
-        IReadOnlyList<List<(int X, int Z)>> components, int main,
+        IReadOnlyList<Columns> components, int main,
         Dictionary<(int X, int Z), int> labelOf, IReadOnlyList<Marker> markers,
         IReadOnlySet<(int X, int Z)> bridged, IReadOnlyDictionary<(int X, int Z), int> standing,
         int? maxBuildHeight)
@@ -126,16 +126,16 @@ public static class TraversabilityRender
         {
             if (index == main || marked.Contains(index)) continue;
             var cells = components[index];
-            var standingCells = cells.Where(standing.ContainsKey).ToList();
+            var standingCells = cells.Where(cell => standing.ContainsKey(cell)).ToList();
             if (standingCells.Count == 0) continue;      // a bridge over void stands on nothing to report
 
             var floor = standingCells.Min(cell => standing[cell]);
             var reason = maxBuildHeight is { } ceiling && floor > ceiling ? "above-ceiling"
-                : cells.Any(bridged.Contains) ? null
+                : cells.Any(cell => bridged.Contains(cell)) ? null
                 : "no-build-zone";
             if (reason is null) continue;
 
-            var patch = ColumnRect.Around(standingCells.Select(cell => (cell.X, cell.Z)));
+            var patch = Columns.Of(standingCells).Bounds;
             found.Add(new Stranded(standingCells.Count, patch.MinX, patch.MinZ, patch.LastX, patch.LastZ, floor, reason));
         }
         return [.. found.OrderByDescending(patch => patch.Cells)];
@@ -182,7 +182,7 @@ public static class TraversabilityRender
             !standing.TryGetValue(here, out var a) || !standing.TryGetValue(there, out var b)
             || Math.Abs(a - b) <= Step.MaxSlope;
 
-        var components = GridComponents.Label(navigable, connectivity: 4, canJoin: Joins);
+        var components = Columns.Of(navigable.Select(cell => (Column)cell)).Components(joins: (here, beside) => Joins(here, beside));
         var labelOf = new Dictionary<(int X, int Z), int>();
         for (var index = 0; index < components.Count; index++)
             foreach (var cell in components[index]) labelOf[cell] = index;
@@ -235,7 +235,7 @@ public static class TraversabilityRender
     /// answers which component it opens onto.</summary>
     private static int ComponentNear(IReadOnlySet<(int X, int Z)> navigableCells, Dictionary<(int X, int Z), int> labelOf,
         (int X, int Z) at, int snap = 6) =>
-        Cells.SnapToWalkable(at, navigableCells, snap) is { } cell ? labelOf[cell] : -1;
+        ((Column)at).NearestWithin(snap, near => navigableCells.Contains(near)) is { } cell ? labelOf[cell] : -1;
 
     private static void DrawMarker(byte[] pixels, int blocksWide, int blocksHigh, int minX, int minZ, BlockCuboid box, int rgb)
     {

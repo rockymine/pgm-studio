@@ -34,7 +34,7 @@ public static class BoardDeriver
         {
             bool hasSpawn = islands[i].Any(IsSpawn),
                  hasWool = islands[i].Any(IsWool),
-                 touchesBuild = islands[i].Any(c => Cells.N4(c).Any(build.Contains) || build.Contains(c));
+                 touchesBuild = islands[i].Any(c => ((Column)c).Beside().Any(near => build.Contains(near)) || build.Contains(c));
             roles[i] = hasSpawn ? "team" : hasWool ? "objective" : touchesBuild ? "neutral" : "decorative";
         }
 
@@ -46,7 +46,7 @@ public static class BoardDeriver
             if (room.Count == 0) continue;
             int isl = islandOf[room.First()];
             var arm = new HashSet<(int, int)>();
-            foreach (var c in room) foreach (var nb in Cells.N4(c)) if (filled.ContainsKey(nb) && !room.Contains(nb)) arm.Add(nb);
+            foreach (var c in room) foreach (var nb in ((Column)c).Beside()) if (filled.ContainsKey(nb) && !room.Contains(nb)) arm.Add(nb);
             approaches.Add((isl, wool.MarkerX, wool.MarkerZ, Columns.Of(arm.Select(column => (Column)column)).Components().Count));
         }
 
@@ -61,7 +61,7 @@ public static class BoardDeriver
         foreach (var c in filled.Keys)
         {
             int isl = islandOf[c];
-            foreach (var nb in Cells.N4(c))
+            foreach (var nb in ((Column)c).Beside())
             {
                 if (filled.ContainsKey(nb)) continue;
                 if (build.Contains(nb)) islBuild[isl]++;
@@ -83,7 +83,7 @@ public static class BoardDeriver
         for (var r = 0; r < regionCount; r++) foreach (var cell in regions[r]) regionOf[cell] = r;
         var regionIslands = Enumerable.Range(0, regionCount).Select(_ => new HashSet<int>()).ToArray();
         foreach (var (cell, r) in regionOf)
-            foreach (var nb in Cells.N4(cell)) if (filled.ContainsKey(nb)) regionIslands[r].Add(islandOf[nb]);
+            foreach (var nb in ((Column)cell).Beside()) if (filled.ContainsKey(nb)) regionIslands[r].Add(islandOf[nb]);
 
         var islandTeam = new int[islands.Count];       // orbit image k == team index
         var hasSpawnI = new bool[islands.Count];
@@ -205,7 +205,7 @@ public static class BoardDeriver
         }
         var contact = new Dictionary<(int r, int i), int>();   // shared cell-edges between a zone and an island
         foreach (var (cell, r) in regionOf)
-            foreach (var nb in Cells.N4(cell))
+            foreach (var nb in ((Column)cell).Beside())
                 if (filled.ContainsKey(nb)) { var key = (r, islandOf[nb]); contact[key] = contact.GetValueOrDefault(key) + 1; }
         var zoneIfaceMin = new int[regionCount];
         var zoneIfaceMax = new int[regionCount];
@@ -367,7 +367,7 @@ public static class BoardDeriver
             bool touchesBuild = false, touchesFrontline = false;
             var borderRegions = new HashSet<int>();   // distinct build zones ringing the hole
             foreach (var c in comp)
-                foreach (var nb in Cells.N4(c))
+                foreach (var nb in ((Column)c).Beside())
                 {
                     if (comp.Contains(nb)) continue;
                     if (filled.ContainsKey(nb))

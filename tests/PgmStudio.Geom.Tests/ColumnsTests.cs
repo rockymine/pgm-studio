@@ -113,6 +113,17 @@ public sealed class ColumnsTests
     }
 
     [Test]
+    public async Task Stretches_come_largest_first_then_by_middle_and_count_what_the_floor_leaves_out()
+    {
+        var cells = Columns.Of([new ColumnRect(20, 0, 22, 2), new ColumnRect(0, 0, 2, 2), new ColumnRect(0, 10, 3, 13), new ColumnRect(3, 13, 4, 14)]);
+
+        var (named, unnamed) = cells.Stretches(floor: 2);
+
+        await Assert.That(string.Join(" ", named.Select(part => $"{part.Count}@{part.Middle.X},{part.Middle.Z}"))).IsEqualTo("9@1,11 4@1,1 4@21,1");
+        await Assert.That(unnamed).IsEqualTo(1).Because("a column touching at a corner is a stretch of its own");
+    }
+
+    [Test]
     public async Task Reached_holds_the_part_of_each_seed_and_ignores_a_seed_outside()
     {
         var set = Drawn(

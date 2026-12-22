@@ -84,13 +84,7 @@ public static class WorldWalk
             1, null, clear, WalkGround.ByCell(segments?.Lifts)) { Jumps = true, Solid = segments?.Spans() };
     }
 
-    /// <summary>
-    /// Take back each floating mass a player walks onto from the standable ground: one with a place a free step
-    /// from a place on the standable cell beside it, as a beam or a balcony built out over the void is from the
-    /// stairs that reach it. A mass that joins can carry the next one; a mass reached from nowhere, such as a lobby
-    /// in the sky, stays out.
-    /// </summary>
-    private static void Attach(HashSet<(int X, int Z)> standable, List<List<(int X, int Z)>> floating,
+    private static void Attach(HashSet<(int X, int Z)> standable, List<Columns> floating,
         HashSet<WalkPlace> places)
     {
         var tops = places.GroupBy(place => place.Cell).ToDictionary(group => group.Key, group => group.Select(place => place.Y).ToList());
@@ -99,8 +93,8 @@ public static class WorldWalk
             joined = false;
             foreach (var mass in floating.ToList())
             {
-                if (!mass.Any(cell => Steps(cell).Any(next => standable.Contains(next) && Meet(cell, next)))) continue;
-                standable.UnionWith(mass.Where(tops.ContainsKey));
+                if (!mass.Any(cell => cell.Beside(Neighbours.Eight).Any(next => standable.Contains(next) && Meet(cell, next)))) continue;
+                standable.UnionWith(mass.Select(cell => (cell.X, cell.Z)).Where(tops.ContainsKey));
                 floating.Remove(mass);
                 joined = true;
             }
@@ -109,13 +103,6 @@ public static class WorldWalk
         bool Meet((int X, int Z) a, (int X, int Z) b) =>
             tops.TryGetValue(a, out var ats) && tops.TryGetValue(b, out var bts)
             && ats.Any(at => bts.Any(bt => Math.Abs(at - bt) <= Step.MaxWalk));
-
-        static IEnumerable<(int X, int Z)> Steps((int X, int Z) cell)
-        {
-            for (var dx = -1; dx <= 1; dx++)
-                for (var dz = -1; dz <= 1; dz++)
-                    if (dx != 0 || dz != 0) yield return (cell.X + dx, cell.Z + dz);
-        }
     }
 
     /// <summary>The box a walk is sized to: every declared region, unioned with the terrain's own extent.
@@ -168,14 +155,14 @@ public static class WorldWalk
     {
         var queue = new Queue<(int X, int Z)>();
         foreach (var cell in bridgeable)
-            foreach (var side in Cells.N4(cell))
+            foreach (var side in ((Column)cell).Beside())
                 if (floor.ContainsKey(side)) { queue.Enqueue(side); break; }
 
         while (queue.Count > 0)
         {
             var cell = queue.Dequeue();
             var height = floor[cell];
-            foreach (var side in Cells.N4(cell))
+            foreach (var side in ((Column)cell).Beside())
                 if (bridgeable.Contains(side) && floor.TryAdd(side, height)) queue.Enqueue(side);
         }
     }

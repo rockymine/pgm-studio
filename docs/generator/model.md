@@ -971,9 +971,9 @@ for a box to exceed the run it sits on, and it is one negation in one condition.
 Seating's entire job is to turn a request into a position, and the position is a single integer: the
 **seat**, the offset in the hub's edge-local coordinates at which the neighbour's along-extent begins.
 
-Once a seat is chosen the rectangle follows mechanically. `NeighbourRect` takes the hub, steps outward
-from the chosen edge by the request's depth, and runs its along parallel to that edge. That function is
-the only place a neighbour's rectangle is ever built, and it contains no branch beyond the four edges.
+Once a seat is chosen the rectangle follows mechanically. `RectLayout.Lay` takes the hub, the stretch
+of its edge and the request's depth, and stands the rectangle outward on that stretch. It is the only place a
+neighbour's rectangle is built, and `RectLayout.Read` gives the same joint back from the pair.
 
 A seat may be negative, or may run past the far end of the edge. This is not an edge case: it is how a
 box comes to hang past the hub's corner, over empty space. "The neighbour only grows outward" is true,
@@ -1604,7 +1604,7 @@ Where each concept lives (paths under `src/PgmStudio.Build/Composition/` unless 
 | `UnitTuning` | `UnitTuning.cs` | the size ladders, the shape mix, the seat clearances, and the placement plan (`UnitPlan`) they feed. |
 | `UnitRequests` · `NeighbourRequest` · `DockStyle` | `UnitRequests.cs` | what hangs off the hub, sized coordinate-free, and the dock style each request implies. |
 | `UnitSeating` · `FullMouthDock` | `UnitSeating.cs` | requests → seats, under the three dock rules (full mouth · overhang · contact patch). |
-| `SeatGeometry` | `SeatGeometry.cs` | `NeighbourRect` and the edge arithmetic around it: projection onto an edge, clearance, the hub joint each dock records. |
+| `SeatGeometry` | `SeatGeometry.cs` | The edge arithmetic a seat reads: projection onto an edge, clearance, the hub joint each dock records. |
 | `TeamUnitFiller` | `TeamUnitFiller.cs` | fills the `BoxLayout` hub-first (offer consumption), every box with a `Compound`, laid as the `TeamUnit`'s pieces; faces the spawn into the hub. |
 | `WallPlacer` · `ComposedWall` | `WallPlacer.cs` | one defence wall per wool approach and two round a donut's hole, cutting a straight lane where the seam needs it (§5.14). |
 | `TeamUnit` · `UnitPiece` | `TeamUnit.cs` | the composed unit records (pieces with `Part`/`Box` labels, the spawn and wool `Marker`s), and `UnitPieces.Lay`, which lays a filled compound onto the board. |

@@ -30,7 +30,7 @@ public static class ObserverCriteria
         {
             var holders = record.PartOf(stand, StampParts.Holders);
             var over = record.BlocksOf(stand).Keys.Any(cell => extent.Contains(cell.X, cell.Z));
-            var count = GridComponents.Label(holders.Keys).Count;
+            var count = Columns.Of(holders.Keys.Select(cell => (Column)cell)).Components().Count;
             if (over && count < OverMapHolders)
                 faults.Add(ObserverHoldersOverMap.Fails(stand.ToString(),
                     [.. holders.SelectMany(entry => entry.Value.Courses().Select(y => (entry.Key.X, y, entry.Key.Z)))]));

@@ -100,7 +100,7 @@ public static class CellRoutes
         int? walker = null, WalkGround? over = null, double slack = CorridorSlack)
     {
         var ground = over ?? (walker is { } team ? nav.For(team) : nav.Walkable());
-        var within = ground.Footprint;
+        var within = Columns.Of(ground.Footprint.Select(cell => (Column)cell));
         var seat = ground.Stand(from);
         var target = ground.Stand(to);
         var direct = seat is { } a && target is { } b ? Walk.Between(a, b, ground) : null;
@@ -126,8 +126,8 @@ public static class CellRoutes
             var horizontal = hole.RayAxis == "x";
             foreach (var (forward, side) in Sides(horizontal))
             {
-                var open = Without(within, Cells.RayCut(cells, nav.Bounds, horizontal, forward), from, to);
-                var walked = rounds[(hole.Index, forward)] = Walk.Between(start, goal, ground.Narrowed(open));
+                var open = within.Except(Cells.RayCut(cells, nav.Bounds, horizontal, forward).Except(Columns.Of([from, to])));
+                var walked = rounds[(hole.Index, forward)] = Walk.Between(start, goal, ground.Narrowed(place => open.Contains(place.Cell)));
                 if (walked is not { } path) continue;
                 var option = Option($"hole {hole.Index}: {side}", path, nav);
                 if (seen.Add(Signature(option))) options.Add(option);
@@ -188,7 +188,7 @@ public static class CellRoutes
     /// when the ribbon runs against its border — a route that never comes near a hole is not choosing a side
     /// of it, and a ray cast from a distant hole cuts ground this journey never sees.</summary>
     private static List<HoleRead> ReadHoles(CellNav nav, IReadOnlySet<(int X, int Z)> corridor,
-        (int X, int Z) from, (int X, int Z) to, IReadOnlySet<(int X, int Z)> within)
+        (int X, int Z) from, (int X, int Z) to, Columns within)
     {
         var reads = new List<HoleRead>();
         // A journey running mostly along x is offered a way over and a way under, and the cut that separates
@@ -200,10 +200,8 @@ public static class CellRoutes
             var hole = nav.Holes[index];
             if (hole.Count * nav.Cell * nav.Cell < HoleFloorBlocks) continue;
 
-            var centroidX = (int)Math.Round(hole.Average(c => (double)c.X));
-            var centroidZ = (int)Math.Round(hole.Average(c => (double)c.Z));
             var touching = corridor.Count > 0
-                && hole.Any(c => Cells.N4(c).Any(corridor.Contains));
+                && hole.Any(c => c.Beside().Any(near => corridor.Contains(near)));
 
             var ways = 0;
             var axis = alongX ? "z" : "x";
@@ -213,14 +211,14 @@ public static class CellRoutes
                 // only the other way, so the second orientation is asked before the answer is "one way".
                 foreach (var horizontal in (bool[])[!alongX, alongX])
                 {
-                    var count = Cells.WaysRound(from, to, [.. hole], within, horizontal);
+                    var count = Cells.WaysRound(from, to, hole, within, horizontal);
                     if (count <= ways) continue;
                     ways = count;
                     axis = horizontal ? "x" : "z";
                     if (ways == 2) break;
                 }
             }
-            reads.Add(new HoleRead(index, hole.Count, centroidX, centroidZ, touching, ways, axis));
+            reads.Add(new HoleRead(index, hole.Count, hole.Middle.X, hole.Middle.Z, touching, ways, axis));
         }
         return reads;
     }
@@ -229,14 +227,6 @@ public static class CellRoutes
         horizontal
             ? [(true, "west of it"), (false, "east of it")]
             : [(true, "north of it"), (false, "south of it")];
-
-    private static HashSet<(int X, int Z)> Without(IReadOnlySet<(int X, int Z)> within,
-        IReadOnlyCollection<(int X, int Z)> cut, (int X, int Z) from, (int X, int Z) to)
-    {
-        var open = new HashSet<(int X, int Z)>(within);
-        foreach (var cell in cut) if (cell != from && cell != to) open.Remove(cell);
-        return open;
-    }
 
     private static RouteOption Option(string label, WalkPath walked, CellNav nav)
     {

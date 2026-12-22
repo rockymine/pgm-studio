@@ -48,7 +48,7 @@ public static class SymmetryCriteria
         }
         return
         [
-            .. GridComponents.Label(broken.Keys).Where(patch => patch.Count >= Patch)
+            .. Columns.Of(broken.Keys.Select(cell => (Column)cell)).Components().Where(patch => patch.Count >= Patch)
                 .Select(patch => SymmetryHeld.Fails(Owner(record, patch, broken),
                     [.. patch.Select(cell => (cell.X, broken[cell], cell.Z))])),
         ];
@@ -59,7 +59,7 @@ public static class SymmetryCriteria
     private static bool Designed(WorldProvenance record, (int X, int Z) cell, int y) =>
         record.ClaimAt(cell.X, y, cell.Z)?.Owner?.Kind is ThingKinds.Observer or ThingKinds.Flora;
 
-    private static string Owner(WorldProvenance record, List<(int X, int Z)> patch, Dictionary<(int X, int Z), int> broken) =>
+    private static string Owner(WorldProvenance record, Columns patch, Dictionary<(int X, int Z), int> broken) =>
         patch.Select(cell => record.ClaimAt(cell.X, broken[cell], cell.Z)?.Owner?.ToString() ?? "air")
             .GroupBy(owner => owner).OrderByDescending(group => group.Count()).First().Key;
 

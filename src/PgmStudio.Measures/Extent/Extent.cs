@@ -63,42 +63,23 @@ public static class Extent
     }
 
     /// <summary>The columns a player may cross: ground, the build zone, and every void they enclose.</summary>
-    public static HashSet<(int X, int Z)> Land(VoxelWorld world, WorldProvenance record, IReadOnlySet<(int X, int Z)> zone, int floor = 0)
+    public static Columns Land(VoxelWorld world, WorldProvenance record, IReadOnlySet<(int X, int Z)> zone, int floor = 0)
     {
         var grid = GridOf(world, record, zone, floor);
-        var land = Matching(grid, index => !grid.Void[index] || grid.Zone[index]);
-        land.UnionWith(Enclosed(grid, land));
-        return land;
+        return Matching(grid, index => !grid.Void[index] || grid.Zone[index]).Filled();
     }
 
     /// <summary>Each piece of floor void that ground closes in on every side and that rings no ground.</summary>
-    public static IReadOnlyList<List<(int X, int Z)>> Pits(VoxelWorld world, WorldProvenance record, int floor = 0)
+    public static IReadOnlyList<Columns> Pits(VoxelWorld world, WorldProvenance record, int floor = 0)
     {
         var grid = GridOf(world, record, new HashSet<(int X, int Z)>(), floor);
-        return
-        [
-            .. GridComponents.Label(Enclosed(grid, Matching(grid, index => !grid.Void[index])))
-                .Where(pit => !Enclosed(grid, pit.ToHashSet()).Any()),
-        ];
+        return [.. Matching(grid, index => !grid.Void[index]).Holes().Where(pit => pit.Holes().Count == 0)];
     }
 
-    private static HashSet<(int X, int Z)> Matching(ZoneFront.Grid grid, Func<int, bool> counts)
+    private static Columns Matching(ZoneFront.Grid grid, Func<int, bool> counts)
     {
-        var cells = new HashSet<(int X, int Z)>();
-        for (var row = 0; row < grid.Height; row++)
-            for (var column = 0; column < grid.Width; column++)
-                if (counts(row * grid.Width + column)) cells.Add((grid.MinX + column, grid.MinZ + row));
-        return cells;
-    }
-
-    private static IEnumerable<(int X, int Z)> Enclosed(ZoneFront.Grid grid, IReadOnlySet<(int X, int Z)> walls)
-    {
-        var open = new HashSet<(int, int)>();
-        for (var x = grid.MinX - 1; x <= grid.MinX + grid.Width; x++)
-            for (var z = grid.MinZ - 1; z <= grid.MinZ + grid.Height; z++)
-                if (!walls.Contains((x, z))) open.Add((x, z));
-        var outside = Cells.Flood([(grid.MinX - 1, grid.MinZ - 1)], open);
-        return open.Where(cell => !outside.Contains(cell)).ToList();
+        var frame = ColumnRect.FromSize(grid.MinX, grid.MinZ, grid.Width, grid.Height);
+        return Columns.Where(frame, column => counts((column.Z - frame.MinZ) * frame.Width + column.X - frame.MinX));
     }
 
     /// <summary>Per thing of <paramref name="layers"/>, the blocks it laid where an earlier claim held by <paramref name="under"/> stood.</summary>
@@ -129,7 +110,7 @@ public static class Extent
     }
 
     /// <summary>At each station, the side of the largest square of land holding it, looked for within <paramref name="reach"/>.</summary>
-    public static IReadOnlyList<int> Breadth(IReadOnlySet<(int X, int Z)> land, IReadOnlyList<(int X, int Z)> line, int reach)
+    public static IReadOnlyList<int> Breadth(Columns land, IReadOnlyList<(int X, int Z)> line, int reach)
     {
         var inset = Inset(land);
         return
@@ -147,25 +128,21 @@ public static class Extent
         ];
     }
 
-    private static Dictionary<(int X, int Z), int> Inset(IReadOnlySet<(int X, int Z)> land)
+    private static Dictionary<(int X, int Z), int> Inset(Columns land)
     {
         var inset = new Dictionary<(int X, int Z), int>();
-        var queue = new Queue<(int X, int Z)>();
-        foreach (var cell in land.Where(cell => Ring(cell).Any(near => !land.Contains(near))))
+        var queue = new Queue<Column>();
+        foreach (var cell in land.Where(cell => cell.Beside(Neighbours.Eight).Any(near => !land.Contains(near))))
         {
             inset[cell] = 1;
             queue.Enqueue(cell);
         }
         while (queue.TryDequeue(out var cell))
-            foreach (var near in Ring(cell).Where(near => land.Contains(near) && !inset.ContainsKey(near)))
+            foreach (var near in cell.Beside(Neighbours.Eight).Where(near => land.Contains(near) && !inset.ContainsKey(near)))
             {
                 inset[near] = inset[cell] + 1;
                 queue.Enqueue(near);
             }
         return inset;
     }
-
-    private static IEnumerable<(int X, int Z)> Ring((int X, int Z) cell) =>
-        from acrossX in new[] { -1, 0, 1 } from acrossZ in new[] { -1, 0, 1 }
-        where acrossX != 0 || acrossZ != 0 select (cell.X + acrossX, cell.Z + acrossZ);
 }

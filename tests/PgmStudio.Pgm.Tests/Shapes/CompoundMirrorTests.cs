@@ -32,9 +32,9 @@ public sealed class CompoundMirrorTests
 
     private static async Task Wellformed(Compound compound)
     {
-        var cells = CellsOf(compound);
+        var cells = Columns.Of(compound.Pieces.Select(piece => piece.Rect).ToList());
         await Assert.That(Overlaps(compound)).IsEqualTo(0);                         // pieces tile without overlap
-        await Assert.That(Columns.Of(cells.Select(column => (Column)column)).Components().Count).IsEqualTo(1);                // one connected mass
+        await Assert.That(cells.Components().Count).IsEqualTo(1);
         await Assert.That(Cells.HasDiagonalPinch(cells)).IsFalse();            // edge-aligned joins only (§3)
     }
 

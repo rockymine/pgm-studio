@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Vocabulary;
 
@@ -106,13 +107,12 @@ public static class BuildZoneGap
         }
         if (runs.Count == 0) return [];
 
-        return [.. GridComponents.Label(runs.Keys, connectivity: 4)
+        return [.. Columns.Of(runs.Keys.Select(cell => (Column)cell)).Components()
             .Where(patch => !patch.All(cell => occupied(cell)))
-            .Select(patch => new Patch(patch))
             .Where(patch => !IsBay(grid.HoleOf(patch)))
-            .OrderByDescending(patch => patch.Cells.Count)
-            .Select(patch => new Gap(patch.MinX, patch.MinZ, patch.MaxX, patch.MaxZ, patch.Cells.Count,
-                patch.Cells.Max(cell => Width(patch, cell, runs[cell]))))];
+            .OrderByDescending(patch => patch.Count)
+            .Select(patch => new Gap(patch.Bounds.MinX, patch.Bounds.MinZ, patch.Bounds.LastX, patch.Bounds.LastZ, patch.Count,
+                patch.Max(cell => Width(patch, cell, runs[cell]))))];
     }
 
     /// <summary>Whether an enclosed hole reads as meant: a near-perfect rectangle at least
@@ -125,9 +125,7 @@ public static class BuildZoneGap
         return (enclosed.Fill >= BayRectangleFill && side >= BayRectangleSide) || side >= BaySide;
     }
 
-    /// <summary>The width a column measures: across each axis a run crosses it on, the shorter of the run and
-    /// the patch's thickness across that axis at the column; the narrowest of the axes.</summary>
-    private static int Width(Patch patch, (int X, int Z) cell, int[] shortest)
+    private static int Width(Columns patch, (int X, int Z) cell, int[] shortest)
     {
         var width = int.MaxValue;
         for (var axis = 0; axis < 2; axis++)
@@ -135,22 +133,11 @@ public static class BuildZoneGap
             if (shortest[axis] == int.MaxValue) continue;
             var across = axis == 0 ? (X: 0, Z: 1) : (X: 1, Z: 0);
             var thickness = 1;
-            for (var step = 1; patch.Set.Contains((cell.X + across.X * step, cell.Z + across.Z * step)); step++) thickness++;
-            for (var step = 1; patch.Set.Contains((cell.X - across.X * step, cell.Z - across.Z * step)); step++) thickness++;
+            for (var step = 1; patch.Contains(cell.X + across.X * step, cell.Z + across.Z * step); step++) thickness++;
+            for (var step = 1; patch.Contains(cell.X - across.X * step, cell.Z - across.Z * step); step++) thickness++;
             width = Math.Min(width, Math.Min(shortest[axis], thickness));
         }
         return width;
-    }
-
-    /// <summary>A patch of gap columns with its box.</summary>
-    private sealed class Patch(List<(int X, int Z)> cells)
-    {
-        public List<(int X, int Z)> Cells { get; } = cells;
-        public HashSet<(int X, int Z)> Set { get; } = [.. cells];
-        public int MinX { get; } = cells.Min(c => c.X);
-        public int MaxX { get; } = cells.Max(c => c.X);
-        public int MinZ { get; } = cells.Min(c => c.Z);
-        public int MaxZ { get; } = cells.Max(c => c.Z);
     }
 
     /// <summary>An enclosed hole: the void nobody may build across that a patch belongs to, closed by ground and
@@ -159,11 +146,10 @@ public static class BuildZoneGap
 
     private sealed class Grid(ZoneFront.Grid zones)
     {
-        private Dictionary<(int X, int Z), int>? holeIds;
-        private List<Hole?>? holes;
+        private readonly ColumnRect bounds = ColumnRect.FromSize(zones.MinX, zones.MinZ, zones.Width, zones.Height);
+        private IReadOnlyList<Columns>? holes;
 
-        public bool Inside((int X, int Z) cell) =>
-            cell.X >= zones.MinX && cell.Z >= zones.MinZ && cell.X < zones.MinX + zones.Width && cell.Z < zones.MinZ + zones.Height;
+        public bool Inside((int X, int Z) cell) => bounds.Contains(cell.X, cell.Z);
 
         private int Index((int X, int Z) cell) => (cell.Z - zones.MinZ) * zones.Width + cell.X - zones.MinX;
 
@@ -171,28 +157,13 @@ public static class BuildZoneGap
 
         public bool Bridgeable((int X, int Z) cell) => Inside(cell) && zones.Zone[Index(cell)];
 
-        private IEnumerable<(int X, int Z)> Cells() =>
-            Enumerable.Range(0, zones.Height).SelectMany(iz => Enumerable.Range(0, zones.Width)
-                .Select(ix => (zones.MinX + ix, zones.MinZ + iz)));
-
-        /// <summary>The enclosed hole a patch belongs to, or null where its void reaches the edge of the grid.
-        /// </summary>
-        public Hole? HoleOf(Patch patch)
+        /// <summary>The enclosed hole a patch belongs to, or null where its void reaches the edge of the grid.</summary>
+        public Hole? HoleOf(Columns patch)
         {
-            if (holeIds is null || holes is null)
-            {
-                holeIds = [];
-                holes = [];
-                foreach (var hole in GridComponents.Label(Cells().Where(cell => Void(cell) && !Bridgeable(cell))))
-                {
-                    var open = hole.Any(cell => Axes.Any(axis => !Inside((cell.X + axis.X, cell.Z + axis.Z))));
-                    var wide = hole.Max(c => c.X) - hole.Min(c => c.X) + 1;
-                    var deep = hole.Max(c => c.Z) - hole.Min(c => c.Z) + 1;
-                    foreach (var cell in hole) holeIds[cell] = holes.Count;
-                    holes.Add(open ? null : new Hole(wide, deep, (double)hole.Count / (wide * deep)));
-                }
-            }
-            return holes[holeIds[patch.Cells[0]]];
+            holes ??= Columns.Where(bounds, cell => Void(cell) && !Bridgeable(cell)).Components();
+            var hole = holes.First(part => part.Contains(patch.First()));
+            var box = hole.Bounds;
+            return box.Around(bounds.Grown(-1)) == bounds.Grown(-1) ? new Hole(box.Width, box.Depth, (double)hole.Count / box.Area) : null;
         }
     }
 }

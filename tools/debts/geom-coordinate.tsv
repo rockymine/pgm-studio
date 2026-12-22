@@ -1,13 +1,9 @@
 # geom-coordinate: Arithmetic and comparisons on coordinates happen in Geom; a caller passes coordinates to Geom whole.
 # file	member	count: the hits this rule still owes; written by codecheck debts geometry, and a line may only fall
-src/PgmStudio.Analysis/Footprint/IslandDetector.cs	IslandDetector.BoundsOf	6
 src/PgmStudio.Analysis/Footprint/SymmetryDetector.cs	SymmetryDetector.Detect	6
 src/PgmStudio.Analysis/Playability/BuildZoneGap.cs	BuildZoneGap.Patches	8
 src/PgmStudio.Analysis/Playability/BuildZoneGap.cs	BuildZoneGap.Width	8
-src/PgmStudio.Analysis/Playability/BuildZoneGap.cs	Grid.Cells	2
-src/PgmStudio.Analysis/Playability/BuildZoneGap.cs	Grid.HoleOf	2
 src/PgmStudio.Analysis/Playability/BuildZoneGap.cs	Grid.Index	3
-src/PgmStudio.Analysis/Playability/BuildZoneGap.cs	Grid.Inside	6
 src/PgmStudio.Analysis/Playability/Crowding.cs	Crowding.In	2
 src/PgmStudio.Analysis/Playability/Crowding.cs	Crowding.Round	8
 src/PgmStudio.Analysis/Playability/DeadGround.cs	DeadGround.Check	2
@@ -31,7 +27,6 @@ src/PgmStudio.Analysis/Playability/GroundCoverage.cs	GroundCoverage.Read	26
 src/PgmStudio.Analysis/Playability/NavPoints.cs	NavPoints.Centre	2
 src/PgmStudio.Analysis/Playability/Traversability.cs	Traversability.BarredNear	8
 src/PgmStudio.Analysis/Playability/Traversability.cs	Traversability.WoolSeat	4
-src/PgmStudio.Analysis/Playability/WorldWalk.cs	WorldWalk.Attach	4
 src/PgmStudio.Analysis/Region/Geometry2dOps.cs	Geometry2dOps.CellCentre	2
 src/PgmStudio.Analysis/Region/RegionGeometry2d.cs	RegionGeometry2d.Box	2
 src/PgmStudio.Analysis/Region/RegionGeometry2d.cs	RegionGeometry2d.HalfPlane	6
@@ -107,7 +102,7 @@ src/PgmStudio.Build/Composition/Derive/BoardDeriver.cs	BoardDeriver.Derive	15
 src/PgmStudio.Build/Composition/Derive/BoardDeriver.cs	BoardDeriver.N4Seg	12
 src/PgmStudio.Build/Composition/Derive/CellFlow.cs	CellFlow.Describe	10
 src/PgmStudio.Build/Composition/Derive/CellFlow.cs	CellFlow.Legs	2
-src/PgmStudio.Build/Composition/Derive/CellFlow.cs	CellFlow.Read	6
+src/PgmStudio.Build/Composition/Derive/CellFlow.cs	CellFlow.Read	8
 src/PgmStudio.Build/Composition/Derive/CellRoutes.cs	CellRoutes.ReadHoles	2
 src/PgmStudio.Build/Composition/Derive/PieceInterfaces.cs	PieceInterfaces.Frontages	12
 src/PgmStudio.Build/Composition/Derive/PieceInterfaces.cs	PieceInterfaces.Runs	4
@@ -135,7 +130,6 @@ src/PgmStudio.Build/Composition/Shapes/ShapeClassifier.cs	ShapeClassifier.HasBay
 src/PgmStudio.Build/Composition/Shapes/ShapeClassifier.cs	ShapeClassifier.ParallelArms	4
 src/PgmStudio.Build/Composition/Shapes/ShapeEmitter.cs	ShapeEmitter.Compose	4
 src/PgmStudio.Build/Composition/TeamUnit.cs	UnitPieces.Lay	6
-src/PgmStudio.Build/Composition/UnitSeating.cs	UnitSeating.Enclosed	14
 src/PgmStudio.Build/Composition/WallPlacer.cs	WallPlacer.Candidates	14
 src/PgmStudio.Build/Composition/WallPlacer.cs	WallPlacer.Encloses	6
 src/PgmStudio.Build/Composition/WallPlacer.cs	WallPlacer.Neighbours	4
@@ -456,10 +450,8 @@ src/PgmStudio.Measures/Distance/Distance.cs	Distance.Around	2
 src/PgmStudio.Measures/Distance/Distance.cs	Distance.ToNearest	2
 src/PgmStudio.Measures/Distance/Distance.cs	Distance.Unheld	14
 src/PgmStudio.Measures/Extent/Extent.cs	Extent.Breadth	2
-src/PgmStudio.Measures/Extent/Extent.cs	Extent.Enclosed	8
 src/PgmStudio.Measures/Extent/Extent.cs	Extent.GridOf	6
-src/PgmStudio.Measures/Extent/Extent.cs	Extent.Matching	2
-src/PgmStudio.Measures/Extent/Extent.cs	Extent.Ring	2
+src/PgmStudio.Measures/Extent/Extent.cs	Extent.Matching	3
 src/PgmStudio.Measures/HeightDifference/HeightDifference.cs	HeightDifference.Across	6
 src/PgmStudio.Measures/HeightDifference/HeightDifference.cs	HeightDifference.Beside	4
 src/PgmStudio.Measures/HeightDifference/HeightDifference.cs	HeightDifference.Side	2

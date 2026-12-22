@@ -156,15 +156,15 @@ public static class SpacingCriteria
             if (length == 0) continue;
             double Depth(double x, double z) => ((x - middleX) * (spawnX - middleX) + (z - middleZ) * (spawnZ - middleZ)) / length;
             var spawnCell = Column.Holding(spawnX, spawnZ);
-            double DepthOf((int X, int Z) cell) => Depth(Centre(cell.X, cell.Z)[0], Centre(cell.X, cell.Z)[1]);
-            var pieces = GridComponents.Label(land);
-            var shared = new HashSet<(int X, int Z)>();
-            var island = new List<(int X, int Z)>();
+            double DepthOf(Column cell) => Depth(cell.Centre[0], cell.Centre[1]);
+            var pieces = land.Components();
+            var shared = Columns.Empty;
+            var island = new List<Column>();
             foreach (var piece in pieces)
             {
                 var own = piece.Where(cell => DepthOf(cell) >= 0).ToList();
-                if (own.Count == piece.Count || piece.Contains((spawnCell.X, spawnCell.Z))) island.AddRange(own);
-                else if (own.Count > 0) shared.UnionWith(piece);
+                if (own.Count == piece.Count || piece.Contains(spawnCell)) island.AddRange(own);
+                else if (own.Count > 0) shared = shared.Union(piece);
             }
             if (island.Count == 0) continue;
             var depths = island.Select(DepthOf).ToList();
@@ -174,7 +174,7 @@ public static class SpacingCriteria
             {
                 var (goalX, goalZ) = (goal.Blocks.Average(block => Centre(block.X, block.Z)[0]), goal.Blocks.Average(block => Centre(block.X, block.Z)[1]));
                 var share = (Depth(goalX, goalZ) - front) / (back - front);
-                if (shared.Contains((Column.Holding(goalX, goalZ).X, Column.Holding(goalX, goalZ).Z)))
+                if (shared.Contains(Column.Holding(goalX, goalZ)))
                     yield return Fault(goal, GoalBehindFront, "on land both teams stand on, between the teams");
                 else if (share < FrontShare)
                     yield return Fault(goal, GoalBehindFront, share < 0

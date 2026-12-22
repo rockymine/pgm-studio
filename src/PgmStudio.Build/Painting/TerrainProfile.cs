@@ -231,8 +231,8 @@ public sealed class TerrainProfile
     private static Dictionary<(int, int), int> LabelPlateaus(IReadOnlyDictionary<(int X, int Z), int> surfaceTop)
     {
         var plateaus = new Dictionary<(int, int), int>(surfaceTop.Count);
-        var components = GridComponents.Label(surfaceTop.Keys, connectivity: 4,
-            canJoin: (a, b) => surfaceTop[a] == surfaceTop[b]);
+        var components = Geom.Columns.Of(surfaceTop.Keys.Select(cell => (Column)cell)).Components(
+            joins: (here, beside) => surfaceTop[here] == surfaceTop[beside]);
         for (var id = 0; id < components.Count; id++)
             foreach (var cell in components[id]) plateaus[cell] = id;
         return plateaus;
@@ -245,9 +245,9 @@ public sealed class TerrainProfile
     // face lower terrain, not void) are on no outer boundary and keep -1.
     private void LabelPerimeter(IEnumerable<(int X, int Z)> footprint)
     {
-        foreach (var landmass in GridComponents.Label(footprint, connectivity: 4))
+        foreach (var landmass in Geom.Columns.Of(footprint.Select(cell => (Column)cell)).Components())
         {
-            var ring = GridBoundary.TracePerimeter(landmass);
+            var ring = GridBoundary.TracePerimeter(landmass.Select(cell => (cell.X, cell.Z)));
             foreach (var (cell, arc) in ring) _perimeterArc[cell] = arc;
             foreach (var (cell, turn) in GridBoundary.Turns(ring, GridBoundary.CornerWindow))
                 _perimeterTurn[cell] = (int)Math.Round(turn);

@@ -134,7 +134,7 @@ public static class Traversability
     /// </summary>
     private static int ComponentOf(NavPoint point, WalkGround ground,
         IReadOnlyDictionary<WalkPlace, int> components)
-        => Cells.SnapToWalkable(point.Cell, ground.Footprint, SnapRadius) is { } cell
+        => ((Column)point.Cell).NearestWithin(SnapRadius, near => ground.Footprint.Contains(near)) is { } cell
             && (point with { X = cell.X, Z = cell.Z }).Seat(ground) is { } place
             ? components.GetValueOrDefault(place)
             : 0;
@@ -228,9 +228,9 @@ public static class Traversability
         EntryDenials.Barred barred, List<NavPoint> spawns, IReadOnlySet<(int X, int Z)> protection)
     {
         var denied = barred.Cells;
-        var patch = Cells.Flood([at], denied);
-        patch.UnionWith(protection.Where(denied.Contains));
-        if (patch.Count == 0) return false;
+        var patch = Columns.Of(denied.Select(cell => (Column)cell)).Reached([at])
+            .Union(Columns.Of(protection.Where(denied.Contains).Select(cell => (Column)cell)));
+        if (patch.IsEmpty) return false;
 
         var upTo = WorldWalk.Without(shared, place => !patch.Contains(place.Cell) && barred.Bars(place));
         var components = Walk.Components(upTo);

@@ -777,7 +777,7 @@ the shortest belongs to it, so a corridor carries both ways round a hole and exc
 there-and-back down a spur. Each waypoint also claims its own `PoiRadius` (10) ring. Ground a corridor or ring
 covers is **reached**, and `Traffic` counts how many journeys cover each cell. Ground within `PropRadius` (4)
 of a placed tree, boulder or building is **decorated**. Everything else is **dead**, clustered into
-4-connected patches by `Cells.Stretches`; a patch of at least `PatchFloor` (25) cells is named with its area,
+4-connected patches by `Columns.Stretches`; a patch of at least `PatchFloor` (25) cells is named with its area,
 centroid and the walk to the nearest reached ground.
 
 **It is a measurement, not a rule.** Nothing refuses or scores on it. The classes come from

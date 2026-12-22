@@ -111,7 +111,7 @@ public static class WoolRoomCriteria
         var onFloor = floors.Where(place => Step.IsWalked(place.Y - lowest)).ToLookup(place => (place.X, place.Z));
         return onFloor.SelectMany(group => group)
             .Where(place => blocks[(place.X, place.Z)].Highest > place.Y + Walk.Headroom)
-            .SelectMany(place => Geom.Cells.N4((place.X, place.Z)).Select(cell => (X: cell.Item1, Z: cell.Item2))
+            .SelectMany(place => new Column(place.X, place.Z).Beside().Select(cell => (cell.X, cell.Z))
                 .Where(cell => !onFloor.Contains(cell) && Open(record, cell, place.Y))
                 .Select(cell => (place, cell)));
     }

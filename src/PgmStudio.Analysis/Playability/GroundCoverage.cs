@@ -109,7 +109,7 @@ public static class GroundCoverage
         var markers = new List<Marker>();
         foreach (var point in points)
         {
-            if (Cells.SnapToWalkable(point.Cell, walked.Footprint, SnapRadius) is not { } cell) continue;
+            if (((Column)point.Cell).NearestWithin(SnapRadius, near => walked.Footprint.Contains(near)) is not { } cell) continue;
             if ((point with { X = cell.X, Z = cell.Z }).Seat(walked) is not { } seat) continue;
             markers.Add(new Marker(point.Kind, seat.X, seat.Z));
             origins.Add(seat);
@@ -188,15 +188,15 @@ public static class GroundCoverage
         // The dead patches, named with coordinates so each can be checked in-game — and measured against the
         // reached ground, so "how far off the match is this" is a number rather than an impression.
         var distances = DistanceToReached(cells, nx, nz);
-        var deadCells = new List<(int X, int Z)>();
+        var deadCells = new List<Column>();
         for (var i = 0; i < cells.Length; i++)
-            if (cells[i] == Dead) deadCells.Add((i % nx, i / nx));
-        var (stretches, unnamed) = Cells.Stretches(deadCells, PatchFloor);
+            if (cells[i] == Dead) deadCells.Add(new Column(i % nx, i / nx));
+        var (stretches, unnamed) = Columns.Of(deadCells).Stretches(PatchFloor);
         var patches = stretches.Select(stretch => new Patch(
-            stretch.Area,
-            minX + stretch.CentroidX,
-            minZ + stretch.CentroidZ,
-            stretch.Cells.Min(cell => distances[cell.Z * nx + cell.X]))).ToList();
+            stretch.Count,
+            minX + stretch.Middle.X,
+            minZ + stretch.Middle.Z,
+            stretch.Min(cell => distances[cell.Z * nx + cell.X]))).ToList();
 
         // The route, painted last so it reads over the fill, and only where the read already found ground: a
         // route runs over the navigable set, which carries bridgeable void the classification does not, and
@@ -247,7 +247,7 @@ public static class GroundCoverage
     {
         var seats = new List<WalkPlace>();
         foreach (var point in points)
-            if (Cells.SnapToWalkable(point.Cell, walked.Footprint, SnapRadius) is { } cell
+            if (((Column)point.Cell).NearestWithin(SnapRadius, near => walked.Footprint.Contains(near)) is { } cell
                 && (point with { X = cell.X, Z = cell.Z }).Seat(walked) is { } seat)
                 seats.Add(seat);
         return seats;

@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Intent;
@@ -89,7 +90,8 @@ public static class TeamTerritory
                     Dictionary<int, List<string>> SpawnTeams) Ownership(
         IEnumerable<(int X, int Z)> footprint, MapIntent intent)
     {
-        var islands = GridComponents.Label(footprint, connectivity: 8).OrderByDescending(cells => cells.Count).ToList();
+        var islands = Columns.Of(footprint.Select(cell => (Column)cell)).Components(Neighbours.Eight)
+            .OrderByDescending(island => island.Count).ThenBy(island => island.Min(cell => (cell.X, cell.Z))).ToList();
         var cellToId = new Dictionary<(int X, int Z), int>();
         for (var index = 0; index < islands.Count; index++)
             foreach (var cell in islands[index]) cellToId[cell] = index + 1;

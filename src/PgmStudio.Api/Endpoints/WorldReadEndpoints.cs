@@ -1091,7 +1091,7 @@ internal static class WalkReads
         var parts = (asked ?? "").Split(',');
         if (parts.Length is not (2 or 3)
             || !int.TryParse(parts[0], out var x) || !int.TryParse(parts[1], out var z)) return null;
-        if (Cells.SnapToWalkable((x, z), ground.Footprint, 24) is not { } cell) return null;
+        if (new Column(x, z).NearestWithin(24, near => ground.Footprint.Contains(near)) is not { } cell) return null;
         return parts.Length == 3 && int.TryParse(parts[2], out var y)
             ? ground.Nearest(cell, y)
             : ground.Stand(cell);

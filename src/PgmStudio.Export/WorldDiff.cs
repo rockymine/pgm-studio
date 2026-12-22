@@ -86,7 +86,7 @@ public sealed record WorldDiff(
     /// <summary>The changed columns of one kind as 4-connected runs, largest first, each with the box to find it
     /// in.</summary>
     public IReadOnlyList<(int Cells, ColumnRect Box)> Runs(Changes kind) =>
-        [.. Cells.Stretches(Of(kind), floor: 1).Named.Select(run => (run.Area, ColumnRect.Around(run.Cells)))];
+        [.. Columns.Of(Of(kind).Select(cell => (Column)cell)).Stretches(floor: 1).Named.Select(run => (run.Count, run.Bounds))];
 
     /// <summary>
     /// Both boards' ground, shaded lighter where it stands higher, with every changed column drawn over it in its

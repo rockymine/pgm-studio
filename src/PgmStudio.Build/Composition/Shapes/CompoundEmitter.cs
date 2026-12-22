@@ -77,9 +77,13 @@ public static class CompoundEmitter
             if (i > 0 && s < sorted[i - 1].Start + sorted[i - 1].Width + 1)
                 throw new ArgumentException("two arms touch — arms need a gap so each is a distinct run.");
         }
-        var pieces = new List<Piece> { new(ColumnRect.FromSize(0, 0, spineLen, barThickness), CompoundParts.Bar) };
-        foreach (var (s, w, len) in arms) pieces.Add(new(ColumnRect.FromSize(s, barThickness, w, len), CompoundParts.Leg));
-        return new Compound(pieces, []);
+        var bar = ColumnRect.FromSize(0, 0, spineLen, barThickness);
+        return new Compound(
+        [
+            new(bar, CompoundParts.Bar),
+            .. arms.Select(arm => new Piece(
+                RectLayout.Lay(bar, new EdgeSpan(Side.South, new Span(arm.Start, arm.Start + arm.Width)), arm.Length), CompoundParts.Leg)),
+        ], []);
     }
 
     /// <summary>A rectangular ring — four bars around one enclosed void (the donut compound, room-free). North and

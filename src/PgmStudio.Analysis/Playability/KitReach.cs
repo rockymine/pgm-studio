@@ -70,7 +70,7 @@ public static class KitReach
     {
         var box = RegionGeometry2d.Resolve(region, regions);
         var start = NavPoints.Centre(box, regions, bounds) is { } seat
-            ? Cells.SnapToWalkable(seat, ground.Footprint, SnapRadius)
+            ? ((Column)seat).NearestWithin(SnapRadius, near => ground.Footprint.Contains(near))
             : null;
         var storey = NavPoints.Height(box);
         var from = start is { } cell
@@ -116,7 +116,7 @@ public static class KitReach
                 // field. Snapping on the team's ground instead would slide a barred wool sideways until it
                 // found a cell the team may stand on, and report the walk to that cell as the walk to the
                 // wool.
-                var target = Cells.SnapToWalkable((wx, wz), shared.Footprint, SnapRadius);
+                var target = new Column(wx, wz).NearestWithin(SnapRadius, near => shared.Footprint.Contains(near));
                 var to = target is { } at ? wool.Y is { } woolY ? shared.Nearest(at, woolY) : shared.Stand(at) : null;
                 var cost = to is { } place
                     ? fields.Select(field => field.TryGetValue(place, out var reached) ? reached : (WalkCost?)null)

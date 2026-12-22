@@ -213,7 +213,8 @@ public class TeamUnitAllocatorTests
                 var spawn = a.Boxes.Single(b => b.Kind == BoxKind.Spawn).Rect;
                 if (spawn.MinX + spawn.Width != hub.MinX && spawn.MinX != hub.MinX + hub.Width) continue;
                 lateral++;
-                var hole = Enclosed(hub, filled.Pieces.Where(p => p.Box.Kind == BoxKind.Hub).Select(p => p.Rect));
+                var hubGround = Columns.Of(filled.Pieces.Where(p => p.Box.Kind == BoxKind.Hub).Select(p => p.Rect).ToList());
+                var hole = hubGround.Filled().Except(hubGround);
                 var target2 = hole.Count > 0 ? hole.Min(c => c.Z) + hole.Max(c => c.Z) + 1 : 2 * hub.MinZ + hub.Depth;
                 await Assert.That(Math.Abs(2 * spawn.MinZ + spawn.Depth - target2)).IsLessThanOrEqualTo(2)
                     .Because($"{players}p/{land:0} seed {seed}: spawn z {spawn.MinZ}+{spawn.Depth}, hub {hub}, hole cells {hole.Count}");
@@ -259,30 +260,6 @@ public class TeamUnitAllocatorTests
 
     private static EdgeSpan Run(int start, int length) => new(Side.North, new Span(start, start + length));
 
-    // the cells of a box no rect covers and no empty path reaches from the box's border
-    private static HashSet<(int X, int Z)> Enclosed(ColumnRect box, IEnumerable<ColumnRect> rects)
-    {
-        var land = new HashSet<(int, int)>();
-        foreach (var r in rects)
-            for (var x = r.MinX; x < r.MinX + r.Width; x++)
-                for (var z = r.MinZ; z < r.MinZ + r.Depth; z++) land.Add((x, z));
-        var empty = new HashSet<(int X, int Z)>();
-        for (var x = box.MinX; x < box.MinX + box.Width; x++)
-            for (var z = box.MinZ; z < box.MinZ + box.Depth; z++)
-                if (!land.Contains((x, z))) empty.Add((x, z));
-        var edge = empty.Where(c => c.X == box.MinX || c.Z == box.MinZ || c.X == box.MinX + box.Width - 1 || c.Z == box.MinZ + box.Depth - 1);
-        var reached = new HashSet<(int X, int Z)>(edge);
-        var queue = new Queue<(int X, int Z)>(reached);
-        while (queue.Count > 0)
-        {
-            var (x, z) = queue.Dequeue();
-            foreach (var n in new[] { (x + 1, z), (x - 1, z), (x, z + 1), (x, z - 1) })
-                if (empty.Contains(n) && reached.Add(n)) queue.Enqueue(n);
-        }
-        empty.ExceptWith(reached);
-        return empty;
-    }
-
     // two [x,z,w,h] rects keep at least `gap` cells between them on some axis — no touch, no corner-touch (the
     // negation of the allocator's TooClose: separated by >= gap on at least one axis)
     private static bool Separated(ColumnRect a, ColumnRect b, int gap) =>
@@ -290,15 +267,7 @@ public class TeamUnitAllocatorTests
           a.MinZ - gap < b.MinZ + b.Depth && b.MinZ < a.MinZ + a.Depth + gap);
 
     // the unit's composed cell mask — every piece rasterized into one set (the surface the corner law reads)
-    private static HashSet<(int, int)> Mask(IReadOnlyList<UnitPiece> pieces)
-    {
-        var cells = new HashSet<(int, int)>();
-        foreach (var p in pieces)
-            for (var x = p.Rect.MinX; x < p.Rect.MinX + p.Rect.Width; x++)
-                for (var z = p.Rect.MinZ; z < p.Rect.MinZ + p.Rect.Depth; z++)
-                    cells.Add((x, z));
-        return cells;
-    }
+    private static Columns Mask(IReadOnlyList<UnitPiece> pieces) => Columns.Of(pieces.Select(piece => piece.Rect).ToList());
 
     // two [x,z,w,h] cell rects overlap iff they intersect on both axes
     private static bool Overlap(ColumnRect a, ColumnRect b) =>

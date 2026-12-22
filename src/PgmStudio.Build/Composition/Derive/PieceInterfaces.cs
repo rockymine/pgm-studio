@@ -83,7 +83,7 @@ public static class PieceInterfaces
         // which islands each region touches
         var touching = new List<HashSet<int>>(Enumerable.Range(0, regionCount).Select(_ => new HashSet<int>()));
         foreach (var (cell, region) in regionOf)
-            foreach (var nb in Cells.N4(cell))
+            foreach (var nb in ((Column)cell).Beside())
                 if (board.IslandOf.TryGetValue(nb, out var island)) touching[region].Add(island);
 
         // pairs, and whether some shared region carries the pair alone (no third non-decorative landmass in

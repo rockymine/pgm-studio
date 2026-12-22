@@ -45,20 +45,19 @@ public static class DeadGround
         }
         if (dead.Count == 0) return Findings.None;
 
-        var patches = GridComponents.Label(dead, connectivity: 8)
+        var patches = Columns.Of(dead.Select(cell => (Column)cell)).Components(Neighbours.Eight)
             .OrderByDescending(patch => patch.Count)
             .ToList();
 
         var findings = new List<Finding>();
         foreach (var patch in patches.Take(MostReported))
         {
-            int minX = patch.Min(c => c.X), maxX = patch.Max(c => c.X);
-            int minZ = patch.Min(c => c.Z), maxZ = patch.Max(c => c.Z);
+            var box = patch.Bounds;
             findings.Add(new Finding(EditZoneRules.DeadGround,
-                $"the ground at x between {minX} and {maxX}, z between {minZ} and {maxZ}, "
+                $"the ground at x between {box.MinX} and {box.LastX}, z between {box.MinZ} and {box.LastZ}, "
                 + $"{Wording.Count(patch.Count, "column", "columns")}, has no build region over it and no block "
                 + "at height 0",
-                Severity.Complaint, Subjects: [$"{minX},{minZ}"]));
+                Severity.Complaint, Subjects: [$"{box.MinX},{box.MinZ}"]));
         }
         if (patches.Count > MostReported)
             findings.Add(new Finding(EditZoneRules.DeadGround,
