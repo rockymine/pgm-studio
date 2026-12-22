@@ -1700,9 +1700,9 @@ library seed's loadout (`docs/tools/library.md`, *A loadout is what a stamped ch
 in its refinement as a list of stacks or a library name, and a role outside the three refuses the source.
 
 Every cell is an `[dx, dz]` offset from the lowest corner of the house's first wing, and every other image of the
-room takes the images of the cells. The route refuses a cell off the floor or
-on the pad (`WX15`), two on one cell (`WX16`) and fewer seats than the team captures (`WX17`), and the drawing goes
-back. A spawn whose first seat stands in the north-west corner of a 12-block room:
+room takes the images of the cells. The route refuses two seats on one cell (`WX16`) and fewer
+seats than the team captures (`WX17`), and the drawing goes back. A cell off the floor or on the pad is complained of
+(`WX15`), and the derived cells stand in its place. A spawn whose first seat stands in the north-west corner of a 12-block room:
 
 ```json PUT /api/map/{slug}/intent/pieces/{id}/house
 { "house": { "wings": [ { "corners": [[-16, -16], [-5, -5]] } ], "monuments": [[1, 1], [10, 1], [1, 10]] } }
@@ -2211,7 +2211,7 @@ field to bind.
 **All three are one select per kind**: *Bedrock box*, *No building*, then every room style the
 library holds. The row's ✕ appears once a kind is off the bedrock box and returns it there, which is the state
 with no snapshot to store. A binding is a wish rather than a guarantee — a footprint too small to carry walls
-raises nothing whatever is bound (`WX2`), and the room's pad, chests and
+raises nothing whatever is bound, one under 5 blocks across is complained of (`WX2`), and the room's pad, chests and
 monuments are stamped either way.
 
 **The Blocks overlay is on when the phase opens**, so the phase shows the real paint: the live layout is
@@ -2431,7 +2431,8 @@ The two clicked kinds are **markers**, and a marker seats on the ground: it can 
 terrain, and dragging one across the void simply does not follow, so it stays on the last real cell it was
 over. The cursor shows in advance whether a spot will take it. A **building** is the only prop placed as a
 rectangle, because a stamper takes a box: it must be at least three by three to hold two walls and an inside,
-and no larger than 192 blocks of footprint, and a drag outside that range places nothing.
+and no larger than 192 blocks of footprint, and a drag outside that range places nothing. A side under 5 blocks is
+complained of (`HP2`).
 
 **Two buildings are joined into one with `mod+g`, and the same chord takes a joined one apart.** Shift-click
 picks a second building beside the first; joining keeps the earliest-placed one — its id, its style, its door
@@ -2452,10 +2453,10 @@ an answer; the server stays the authority, and claims what it stamps grown a blo
 ground, and two that do not touch at all, since a building is one shell under one roof and a corner is not an
 edge to build a joint on — and every
 other verdict comes back from `POST /api/terrain/prop-preview`, which answers `HP1`–`HP3` for the prop's own
-shape and `HJ1`–`HJ5` for how its wings meet. The inspector shows the refusal as an open row of rules, each
+shape and `HJ1`–`HJ5` for how its wings meet. The inspector shows the findings as an open row of rules, each
 with its own sentence, so an author who joins two ranges lying side by side is told they meet in a gutter and
 to turn one across the other. A join is
-one undo step, so a refused one is taken back with `mod+z` or by pressing the chord again.
+one undo step, so an unwanted one is taken back with `mod+z` or by pressing the chord again.
 
 **A building prop states one or more touching rectangles, and what each one is.** Its `wings` field is a list
 of entries — `corners`, the two opposite corners a drag always stored, and an optional `spec` holding
@@ -2466,19 +2467,19 @@ other: the outline is walked as a single landmass, so an L answers six runs of w
 wherever the building turns, and the cell where two wings meet is an inner corner carrying a post of its own.
 Each wing may stop short of the building's full height and may override the roof form, pitch, slab and ridge
 axis, and a storey is then its own plan over the wings still standing — which is how a one-storey hall with a two-storey
-cross wing gets the wall it needs against the hall's roof with no rule written for it. Each wing is still held
-to the four-block floor a single rectangle always needed, and the whole plan to `MaxFootprint` (192 blocks)
+cross wing gets the wall it needs against the hall's roof with no rule written for it. A wing under 3 blocks across has
+no inside and is refused, one under 5 is complained of, and so is a whole plan over `MaxFootprint` (192 blocks)
 measured over the ground the wings actually cover rather than the box drawn round them, so an L takes no more
 of the cap for reading larger on the corner it never stood on (`G177`).
 
 **Wings touch and never overlap**, and where they touch they share the edge whole — the shorter edge lying
 within the longer. A pair standing clear is two buildings; a pair sharing blocks, or meeting over part of an
-edge only, is neither, and the plan is refused. Which of the two is the **hall** follows from the ridges: the
+edge only, is neither, and the plan is built and complained of. Which of the two is the **hall** follows from the ridges: the
 hall's runs along the shared edge and the wing's runs into it, both along it is two ranges side by side and
 both into it is one longer range. A wing also reaches no further along that edge than the hall reaches across
-it, since a gable's height follows the span its slopes cross. `HouseProp.Fault()` names the rule a refused plan
+it, since a gable's height follows the span its slopes cross. `HouseProp.Check()` names the rule a plan
 broke — `HJ1` overlapping, `HJ2` a partial touch, `HJ3` a gutter, `HJ4` one longer range, `HJ5` a wing standing
-taller than its hall — and `Plan()` answers null for the same plans, so a build gets the plan or nothing.
+longer than its hall — each a complaint beside a building that is raised.
 
 **The roof over a junction is built and has two behaviours.** A building's roof is the union of its wings'
 roofs, and each wing is extruded as the whole building it would be alone; where their volumes meet, **only the
@@ -2617,7 +2618,7 @@ course, and a cloud with no course each refuse the document (`DR-DOC`).
 a block meeting terrain, a boulder or another prop is skipped. The dressing reports each skipped block with its
 prop, its image, its position, the block wanted and the block that stood there (`DressingPlacement.Clips`), and
 `GET /api/map/{slug}/record` lists them. Eight blocks or more cut off from the prop's footing, or half its blocks
-or more inside something standing, is a `DR-CUT` complaint. A building and a boulder are placed whole and held
+or more inside something standing, is a `DR-CUT` report. A building and a boulder are placed whole and held
 to their stamps instead.
 
 **A cloud and a goal marker stand clear of the ground.** A cloud floats at the course its `height` states, and a goal marker hangs
@@ -3305,8 +3306,9 @@ region, where the room states no building — is refused; its rail shows the poi
 and is deleted only with its room. A wall's **end**, dragged by its grip in Layout, moves alone and is the one
 drag that snaps, to the outline of a drawn shape (Layout, above). **A room's region, a build area and a water lane also resize**: a placed rectangle of another span is the
 piece's new size. A room keeps its marker, its building, its iron and its doors at the same fraction across the
-region — a point on the half-block it stood on, a wing on whole blocks — and is refused under 4 blocks across
-(`WX2`), over 20×30 (`ST10`), or where a wing would come out under 4 blocks or its marker outside its wing. A
+region — a point on the half-block it stood on, a wing on whole blocks — and is refused where a wing would come out
+under 3 blocks or its marker outside its wing. A room under 5 blocks across (`WX2`) or over 20×30 (`ST10`) is
+complained of. A
 goal is centred on its anchor and a building is reshaped whole through its house, so either refuses a span other
 than its own. **The whole orbit
 moves**: every image of the piece's authored unit — the pieces of one kind sharing its stamp — moves by the

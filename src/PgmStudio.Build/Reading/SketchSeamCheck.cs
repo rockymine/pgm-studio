@@ -299,10 +299,10 @@ public static class SketchSeamCheck
             }
         }
         foreach (var ((_, a, b), (steepest, edges)) in seams.OrderBy(seam => seam.Key))
-            yield return Complaint(LayoutRules.UnwalkableStep,
+            yield return new Finding(LayoutRules.UnwalkableStep,
                 $"shapes '{a}' and '{b}' step up to {Wording.Count(steepest, "block")} where they meet, more than "
                 + $"{Step.MaxWalk} block, along {Wording.Count(edges, "block edge")}",
-                new Measurement(steepest, High: Step.MaxWalk), a, b);
+                Severity: null, Subjects: [a, b], Measured: new Measurement(steepest, High: Step.MaxWalk));
     }
 
     private static Finding Complaint(string rule, string message, params string[] subjects) =>

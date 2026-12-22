@@ -143,7 +143,7 @@ public static class PropSeating
                 $"{copies.Id.Kind} '{copies.Prop.Id}' has {string.Join(" and ", broken)}"
                 + (worst.At is { } at ? $", first stopped at ({at.X}, {at.Y}, {at.Z})" : "")
                 + $", with {Wording.Count(worst.Landed, "block", "blocks")} in the world",
-                Severity.Complaint, Subjects: [copies.Prop.Id]));
+                Severity: null, Subjects: [copies.Prop.Id]));
         }
 
         return new PlacedCopies(seats.Count, covered, whole ? stamped : null, clipped);

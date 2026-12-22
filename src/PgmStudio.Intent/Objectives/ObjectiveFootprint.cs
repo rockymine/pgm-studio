@@ -60,7 +60,7 @@ public static class ObjectiveFootprint
     public static int BlockCount(DestroyableStyle style, BlockSize? size = null, BlockSize? core = null)
     {
         var outer = Destroyable(style, size);
-        var bedrock = BedrockCore(style, core) is { } inner && inner.StrictlyInside(outer) ? inner.Volume : 0;
+        var bedrock = BedrockCore(style, core) is { } inner && inner.Within(outer) ? inner.Volume : 0;
         return outer.Volume - bedrock;
     }
 

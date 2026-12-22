@@ -5,22 +5,10 @@ namespace PgmStudio.Analysis.Playability;
 
 using Dict = Dictionary<string, object?>;
 
-/// <summary>
-/// Whether the map's block rules let each goal be completed where it stands: a core's and a monument's block
-/// broken (<see cref="EditZoneRules.SealedGoal"/>), and a core's lava let flow out of it
-/// (<see cref="EditZoneRules.HeldLava"/>). A wool is not asked: PGM's wool module decides a block placed on a
-/// monument last and lets the right team's wool in whatever the rules said.
-///
-/// <para><b>The goal's own material is asked, not "somebody's".</b> The zone grid reads a material filter as a
-/// permission for somebody, which is right for a column and wrong for a goal: the void rule's break side lets
-/// leaves and logs through over the void and refuses obsidian, so a core floating over a column with nothing at
-/// y=0 reads breakable on the grid and cannot be broken in a match. Lava flowing is a block placed to PGM, so
-/// the same place rule that refuses a bridge over the void refuses the lava a core lets out.</para>
-/// </summary>
+/// <summary>Whether the block rules let each core and monument be broken, and each core leak, in the material it is made of.</summary>
 public static class GoalEdits
 {
-    /// <summary>Every goal the block rules keep from being completed, with the first column that refuses it.
-    /// Empty without a y=0 layer, where void cannot be told from ground.</summary>
+    /// <summary>Every goal the block rules keep from being completed; empty without a scan of the blocks at y 0.</summary>
     public static Findings Check(Dict data, Editability.Result zones)
     {
         if (!zones.HasY0) return Findings.None;
@@ -41,15 +29,15 @@ public static class GoalEdits
         bool Refused((int X, int Z) cell, bool place, string material) =>
             Editability.Lets(data, cell, Void(cell), place, material) == false;
 
-        void Sealed(string what, List<(int X, int Z)> cells, string material)
+        void Unbreakable(string what, List<(int X, int Z)> cells, string material, double needed)
         {
             var refused = cells.Where(cell => Refused(cell, false, material)).ToList();
             if (refused.Count == 0) return;
             var (x, z) = refused[0];
-            findings.Add(new Finding(EditZoneRules.SealedGoal,
+            findings.Add(new Finding(EditZoneRules.UnbreakableGoal,
                 $"{what}: the block rule refuses breaking {material} in "
                 + $"{Wording.Count(refused.Count, "column", "columns")} of {cells.Count}, first at x {x}, z {z}",
-                Severity.Complaint, Subjects: [$"{x},{z}"]));
+                cells.Count - refused.Count < needed ? Severity.Refusal : Severity.Complaint, Subjects: [$"{x},{z}"]));
         }
 
         foreach (var core in MapDoc.AsList(data.GetValueOrDefault("cores")).OfType<Dict>())
@@ -58,7 +46,7 @@ public static class GoalEdits
             var material = core.GetValueOrDefault("material") as string is { Length: > 0 } stated ? stated : "obsidian";
             var cells = Cells(core.GetValueOrDefault("region"));
             if (cells.Count == 0) continue;
-            Sealed($"core {id}", cells, material);
+            Unbreakable($"core {id}", cells, material, needed: 1);
 
             var around = cells.SelectMany(c => Ring(c)).Distinct().ToList();
             if (around.All(cell => Refused(cell, true, "lava")))
@@ -76,8 +64,10 @@ public static class GoalEdits
             var materials = (destroyable.GetValueOrDefault("materials") as string ?? "obsidian")
                 .Split([';', ','], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
             var cells = Cells(destroyable.GetValueOrDefault("region"));
+            var completion = destroyable.GetValueOrDefault("completion") as double? ?? 1.0;
             if (cells.Count > 0 && materials.Length > 0)
-                Sealed($"monument {destroyable.GetValueOrDefault("id") as string ?? ""}".TrimEnd(), cells, materials[0]);
+                Unbreakable($"monument {destroyable.GetValueOrDefault("id") as string ?? ""}".TrimEnd(), cells, materials[0],
+                    needed: completion * cells.Count);
         }
 
         return findings;

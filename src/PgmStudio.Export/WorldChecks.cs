@@ -56,13 +56,13 @@ public static class WorldChecks
                 yield return new Finding(LayoutRules.MonumentPlatform,
                     $"monument '{name}' has {bare.Count} of the {plate.Width * plate.Depth} blocks of its plate at y "
                     + $"{plate.MinY} without bedrock, first at ({bare[0].X}, {plate.MinY}, {bare[0].Z})",
-                    Severity.Complaint, Field: "destroyables", Subjects: [name],
+                    Severity: null, Field: "destroyables", Subjects: [name],
                     Measured: new Measurement(bare.Count, High: 0));
             if (hollow.Count > 0)
                 yield return new Finding(LayoutRules.MonumentPlatform,
                     $"monument '{name}' stands on ground thinner than {StructureStamper.PlatformDepth + 1} courses over its plate: "
                     + $"{Wording.Count(hollow.Count, "block")} of air or fluid under it, first at ({hollow[0].X}, {hollow[0].Y}, {hollow[0].Z})",
-                    Severity.Complaint, Field: "destroyables", Subjects: [name],
+                    Severity: null, Field: "destroyables", Subjects: [name],
                     Measured: new Measurement(hollow.Count, High: 0));
         }
     }
@@ -81,7 +81,7 @@ public static class WorldChecks
             yield return new Finding(DressingRules.PropCut,
                 $"{kind} '{stamp.Owner.Unit}' has {Wording.Count(missing.Count, "block", "blocks")} of its "
                 + $"{stamp.Blocks.Count} missing against its stamp, first at ({missing[0].X}, {missing[0].Y}, {missing[0].Z})",
-                Severity.Complaint, Field: "dressing.props", Subjects: [stamp.Owner.Unit]);
+                Severity: null, Field: "dressing.props", Subjects: [stamp.Owner.Unit]);
         }
     }
 
@@ -206,12 +206,9 @@ public static class WorldChecks
         }
     }
 
-    /// <summary><b><c>ST12</c> — an approach wall stands on an open-air approach</b>: no column of a wall holds a
-    /// run of ground or of a thing lying over air over the ground the wall stands on — the roof of an encased
-    /// lane or a deck over the approach. The wall stands on the top run of the layer it names, or with none named
-    /// on the highest run that is not a thing's, as it is stamped.</summary>
-    [Check(CheckStation.World, Gate = "an approach wall stands in the open", Order = 8)]
-    public static IEnumerable<Finding> ApproachWallsStandInTheOpen(BuiltWorld built)
+    /// <summary>An approach wall has <see cref="RoomFrames.WallHeadroom"/> blocks of air between its top and any roof.</summary>
+    [Check(CheckStation.World, Gate = "an approach wall has 15 blocks of air over it", Order = 8)]
+    public static IEnumerable<Finding> ApproachWallsHaveAirOverThem(BuiltWorld built)
     {
         if (built.Columns is not { Count: > 0 } columns) yield break;
         var runs = columns.ToLookup(run => run.Cell);
@@ -219,26 +216,33 @@ public static class WorldChecks
         foreach (var wall in built.Intent.Structures?.Walls ?? [])
         {
             var cells = wall.Cells().ToList();
-            var roofed = cells.Select(cell => (Cell: cell, Roof: Roof(runs[cell], wall.Layer, made)))
-                .Where(entry => entry.Roof is not null).ToList();
+            var stood = cells.Select(cell => (Cell: cell, Ground: Ground(runs[cell], wall.Layer, made)))
+                .Where(entry => entry.Ground is not null).ToList();
+            if (stood.Count == 0) continue;
+            var top = stood.Max(entry => entry.Ground!.Value.YTop) + RoomFrames.WallCourses;
+            var roofed = stood.Select(entry => (entry.Cell, Roof: Roof(runs[entry.Cell], entry.Ground!.Value)))
+                .Where(entry => entry.Roof is { } over && over.YFloor - top < RoomFrames.WallHeadroom).ToList();
             if (roofed.Count == 0) continue;
-            var (at, roof) = (roofed[0].Cell, roofed[0].Roof!.Value);
+            var (at, roof) = roofed.Select(entry => (entry.Cell, entry.Roof!.Value)).MinBy(entry => entry.Value.YFloor);
+            var air = Math.Max(0, roof.YFloor - top);
             yield return new Finding(LayoutRules.WallUnderRoof,
                 $"approach wall '{wall.Stamp.Unit}' from ({wall.Start.X}, {wall.Start.Z}) to ({wall.End.X}, {wall.End.Z}) "
-                + $"has layer '{roof.Layer}' over it at {roofed.Count} of its {cells.Count} columns, first at "
-                + $"({at.X}, {roof.YFloor}, {at.Z})",
-                Severity.Complaint, Field: "walls", Subjects: [wall.Stamp.Unit]);
+                + $"has layer '{roof.Layer}' over it at {roofed.Count} of its {cells.Count} columns, lowest at "
+                + $"({at.X}, {roof.YFloor}, {at.Z}) with {air} blocks of air, less than {RoomFrames.WallHeadroom} blocks",
+                Severity.Complaint, Field: "walls", Subjects: [wall.Stamp.Unit],
+                Measured: new Measurement(air, Low: RoomFrames.WallHeadroom));
         }
 
-        static ColumnSegment? Roof(IEnumerable<ColumnSegment> cell, string? layer, IReadOnlySet<string> made)
+        static ColumnSegment? Ground(IEnumerable<ColumnSegment> cell, string? layer, IReadOnlySet<string> made)
         {
             var stacked = cell.ToList();
-            var standing = Standing(stacked, run => run.Layer == layer && layer is { Length: > 0 })
-                           ?? Standing(stacked, run => !made.Contains(run.Layer));
-            if (standing is not { } ground) return null;
-            return stacked.Where(run => run.YFloor > ground.YTop).OrderBy(run => run.YFloor)
-                .Select(run => (ColumnSegment?)run).FirstOrDefault();
+            return Standing(stacked, run => run.Layer == layer && layer is { Length: > 0 })
+                   ?? Standing(stacked, run => !made.Contains(run.Layer));
         }
+
+        static ColumnSegment? Roof(IEnumerable<ColumnSegment> cell, ColumnSegment ground) =>
+            cell.Where(run => run.YFloor > ground.YTop).OrderBy(run => run.YFloor)
+                .Select(run => (ColumnSegment?)run).FirstOrDefault();
 
         static ColumnSegment? Standing(List<ColumnSegment> cell, Func<ColumnSegment, bool> of) =>
             cell.Where(of).OrderByDescending(run => run.YTop).Select(run => (ColumnSegment?)run).FirstOrDefault();

@@ -19,13 +19,13 @@ public static class ObjectiveRules
     /// <summary>A monument's form is not one of the six monument presets.</summary>
     /// <remarks>Change the <c>style</c> of the monument in <c>destroyables</c> to <c>pillar-1</c>,
     /// <c>pillar-2</c>, <c>pillar-3</c>, <c>cube-3</c>, <c>cube-4</c> or <c>block</c>.</remarks>
-    [Rule(RuleCategory.Unknown, RuleConcern.Intent, RuleConcern.Objective, RuleConcern.Style)]
+    [Rule(RuleCategory.Unknown, RuleConcern.Intent, RuleConcern.Objective, RuleConcern.Style, Stops = RuleStop.Read)]
     public const string UnknownStyle = "PL10";
 
     /// <summary>A wool's colour is not one of the sixteen dye names.</summary>
     /// <remarks>Either change the <c>color</c> of the wool in <c>wools</c> to one of the sixteen dye names, or set
     /// the <c>color</c> of the wool to <c>null</c>.</remarks>
-    [Rule(RuleCategory.Unknown, RuleConcern.Intent, RuleConcern.Objective)]
+    [Rule(RuleCategory.Unknown, RuleConcern.Intent, RuleConcern.Objective, Stops = RuleStop.Read)]
     public const string UnknownColor = "PL14";
 
     /// <summary>The lava footprint or the lava height of a core is not between 2 and 5 blocks.</summary>
@@ -50,30 +50,30 @@ public static class ObjectiveRules
     /// <summary>A map has a monument or core, and its symmetry gives a number of teams other than 2.</summary>
     /// <remarks>Either set the <c>symmetry.mode</c> of the game settings to <c>rot_180</c> or a mirror, or delete
     /// the monuments from <c>destroyables</c> and the cores from <c>cores</c>.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Objective, RuleConcern.Intent)]
+    [Rule(RuleCategory.Conflict, RuleConcern.Objective, RuleConcern.Intent, Stops = RuleStop.Read)]
     public const string TwoTeamOnly = "OB14";
 
-    /// <summary>A monument or core has a part of its footprint over void.</summary>
-    /// <remarks>Move the monument or core in <c>placements.destroyables</c> or <c>placements.cores</c> until its
-    /// footprint lies wholly on ground.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.Terrain)]
+    /// <summary>A monument or core has a part of its footprint over void outside every build region.</summary>
+    /// <remarks>Either move the monument or core in <c>placements.destroyables</c> or <c>placements.cores</c> until
+    /// its footprint lies on ground, or add a build region to <c>build.areas</c> under it.</remarks>
+    [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.Terrain, Stops = RuleStop.Finish)]
     public const string Placement = "OB17";
 
     /// <summary>A monument or core overlaps a spawn room or a wool room.</summary>
     /// <remarks>Move the monument or core in <c>placements.destroyables</c> or <c>placements.cores</c> until its
     /// footprint overlaps no spawn room or wool room.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.Structure)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.Structure, Stops = RuleStop.Finish)]
     public const string GoalInARoom = "OB30";
 
     /// <summary>A wool states more than one monument for one capturing team.</summary>
     /// <remarks>Delete every monument but one for each capturing team from <c>wools.monuments</c>.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Objective, RuleConcern.Intent)]
+    [Rule(RuleCategory.Conflict, RuleConcern.Objective, RuleConcern.Intent, Stops = RuleStop.Read)]
     public const string OneMonumentPerTeam = "OB32";
 
     /// <summary>A wool monument is a solid block in the scanned world, or no block touches it.</summary>
     /// <remarks>Move the monument in <c>wools.monuments</c> until its block is clear and a block touches
     /// it.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.World)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.World, Stops = RuleStop.Finish)]
     public const string MonumentNotSeated = "OB33";
 
     /// <summary>A wool does not have one monument for each team other than the team that defends it.</summary>
@@ -92,7 +92,7 @@ public static class ObjectiveRules
     /// <summary>A flag's starting post has no banner in the scanned world, so PGM will not load the map.</summary>
     /// <remarks>Move the first post in <c>flags.posts</c> until its block is a banner in the scanned
     /// world.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.World)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.World, Stops = RuleStop.Load)]
     public const string FlagWithoutBanner = "OB36";
 
     /// <summary>The air under a column of a monument or core is less than its float.</summary>
@@ -101,15 +101,15 @@ public static class ObjectiveRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.World)]
     public const string FloatShort = "OB37";
 
-    /// <summary>A column under a monument or core has no block at y 0.</summary>
-    /// <remarks>Either move the monument or core until every column under it has ground at y 0, or add
-    /// <c>floatCheck</c> to the <c>stampsOff</c> of the monument or core.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.Terrain)]
+    /// <summary>A column under a monument or core has no block at y 0 and lies outside every build region.</summary>
+    /// <remarks>Either move the monument or core until every column under it has ground at y 0, add a build region
+    /// to <c>build.areas</c> under it, or add <c>floatCheck</c> to the <c>stampsOff</c> of the monument or core.</remarks>
+    [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.Terrain, Stops = RuleStop.Finish)]
     public const string VoidUnderGoal = "OB38";
 
     /// <summary>A wool monument has no ground under it.</summary>
     /// <remarks>Move the room piece of the spawn in <c>pieces</c> until the monument stands on ground.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.Terrain)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.Terrain, Stops = RuleStop.Finish)]
     public const string WoolMonumentOverVoid = "OB31";
 
     /// <summary>A tree, boulder or building stands within 4 blocks of an objective's structure, or less than 10
@@ -134,13 +134,13 @@ public static class ObjectiveRules
     /// <summary>A map names a gamemode that PGM does not have.</summary>
     /// <remarks>Either change the unknown entry in <c>gamemode</c> to a gamemode that PGM has, or delete it from
     /// <c>gamemode</c>.</remarks>
-    [Rule(RuleCategory.Unknown, RuleConcern.Intent, RuleConcern.World)]
+    [Rule(RuleCategory.Unknown, RuleConcern.Intent, RuleConcern.World, Stops = RuleStop.Read)]
     public const string UnknownGamemode = "OB20";
 
     /// <summary>A monument or core overlaps another monument or core, or a symmetry copy of one.</summary>
     /// <remarks>Move the monument or core in <c>placements.destroyables</c> or <c>placements.cores</c> until it no
     /// longer overlaps the other or its symmetry copy.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.World)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.World, Stops = RuleStop.Finish)]
     public const string GoalsShareGround = "OB24";
 
     /// <summary>The game settings state a wool monument on one block, and the world builds it on another.</summary>
@@ -219,11 +219,11 @@ public static class ObjectiveRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.World)]
     public const string GoalUnderAThing = "OB51";
 
-    /// <summary>A monument's size has a side under 1 block, or a monument of the form <c>block</c> states no
-    /// size.</summary>
-    /// <remarks>Set the <c>size</c> of the monument in <c>destroyables</c> to at least 1 block on each of its
-    /// <c>width</c>, <c>height</c> and <c>depth</c>.</remarks>
-    [Rule(RuleCategory.Malformed, RuleConcern.Intent, RuleConcern.Objective, RuleConcern.Style)]
+    /// <summary>A monument's size or a core's lava has a side under 1 block, or a monument of the form
+    /// <c>block</c> states no size.</summary>
+    /// <remarks>Set each side of the monument's <c>size</c>, or the core's <c>lava</c> and <c>lavaHeight</c>, to at
+    /// least 1 block.</remarks>
+    [Rule(RuleCategory.Malformed, RuleConcern.Intent, RuleConcern.Objective, RuleConcern.Style, Stops = RuleStop.Read)]
     public const string SizeWithoutSide = "OB46";
 
     /// <summary>A monument is more than 4 blocks along a side, and is not a seal.</summary>
@@ -232,27 +232,28 @@ public static class ObjectiveRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Intent, RuleConcern.Objective, RuleConcern.Style)]
     public const string LargerThanThePresets = "OB48";
 
-    /// <summary>A monument's bedrock core touches a face of the monument.</summary>
+    /// <summary>A monument's bedrock core touches a face of the monument, or leaves no block of it to
+    /// break.</summary>
     /// <remarks>Either set the <c>core</c> of the monument in <c>destroyables</c> at least 2 blocks smaller than
     /// its <c>size</c> on every side, or set its <c>core</c> to 0 blocks on each side for a solid
     /// monument.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Intent, RuleConcern.Objective, RuleConcern.Style)]
+    [Rule(RuleCategory.Conflict, RuleConcern.Intent, RuleConcern.Objective, RuleConcern.Style, Stops = RuleStop.Finish)]
     public const string CoreOnTheFace = "OB49";
 
     /// <summary>A map has teams that score, and no score limit, time limit or objective that ends the match.</summary>
     /// <remarks>Either set the <c>scoreLimit</c> of the game settings to at least 1, or set the <c>duration</c> of its
     /// <c>timeLimit</c>.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Intent, RuleConcern.Objective)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Intent, RuleConcern.Objective, Stops = RuleStop.Finish)]
     public const string NothingEndsTheMatch = "OB52";
 
     /// <summary>A score box scores for a team the map does not have, so PGM will not load the map.</summary>
     /// <remarks>Set the <c>team</c> of the score box in <c>scoreBoxes</c> to the id of a team in <c>teams</c>.</remarks>
-    [Rule(RuleCategory.Unknown, RuleConcern.Intent, RuleConcern.Objective)]
+    [Rule(RuleCategory.Unknown, RuleConcern.Intent, RuleConcern.Objective, Stops = RuleStop.Load)]
     public const string ScoreBoxTeam = "OB53";
 
     /// <summary>A score box has a side under 1 block.</summary>
     /// <remarks>Set the <c>box</c> of the score box in <c>scoreBoxes</c> to at least 1 block on each side.</remarks>
-    [Rule(RuleCategory.Malformed, RuleConcern.Intent, RuleConcern.Objective)]
+    [Rule(RuleCategory.Malformed, RuleConcern.Intent, RuleConcern.Objective, Stops = RuleStop.Read)]
     public const string ScoreBoxWithoutBlocks = "OB54";
 
     /// <summary>A team holding every capture point reaches the score limit in less than 120 seconds.</summary>
