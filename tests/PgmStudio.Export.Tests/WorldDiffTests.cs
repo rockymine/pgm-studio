@@ -130,16 +130,4 @@ public sealed class WorldDiffTests
         var strip = runs[0];
         await Assert.That((strip.Box.MinX, strip.Box.MinZ, strip.Box.Width, strip.Box.Depth)).IsEqualTo((20, -20, 4, 40));
     }
-
-    [Test]
-    public async Task The_picture_draws_every_board_that_changed()
-    {
-        var wider = Edited(root => root["layers"]![0]!["layout"]!["shapes"]![0]!["max_x"] = 24);
-        var before = Build(Plate);
-        var after = Build(wider);
-
-        var png = WorldDiff.Between(before, after).Png(before, after, scale: 2);
-
-        await Assert.That(png!.Take(8).ToArray()).IsEquivalentTo(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 });
-    }
 }

@@ -507,7 +507,7 @@ public sealed class HousePropTests
     public async Task Each_orbit_image_of_a_building_carries_its_own_owner()
     {
         // Two images of one authored house are two buildings standing in two places, not one claim repeated —
-        // StructureFinder tells them apart by this owner alone.
+        // the record tells them apart by this owner alone.
         var (world, top) = Plateau(size: 96);
         var placed = Decorator.Decorate(
             world, Context(top, [House(10, 10, 14, 14)], symmetry: FoldMode.Rot180));

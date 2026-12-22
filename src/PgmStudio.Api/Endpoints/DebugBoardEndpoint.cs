@@ -113,7 +113,7 @@ internal sealed class DebugMosaicEndpoint(MapRepository repo, MapReader reader, 
             return (null, default, new Vocabulary.Refusal(422, "nothing to draw",
                 [new Vocabulary.Finding(RequestRules.NothingToRead, "the world has no ground column")]));
 
-        var refused = DebugAsks.Ask(read, documents, word, out var board, out var view);
+        var refused = DebugAsks.Ask(read, documents.LayoutJson, word, out var board, out var view);
         return refused is null ? (board, view, null) : (null, default, refused);
     }
 }

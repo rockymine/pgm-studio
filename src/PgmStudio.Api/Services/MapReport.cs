@@ -16,6 +16,7 @@ using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Houses;
 using PgmStudio.Build.Render;
+using PgmStudio.Render.Debug;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Build.Composition.Derive;
@@ -98,7 +99,7 @@ internal sealed class MapReport(
         reads.Add(Answered("coverage", "coverage",
             () => coverage is null ? null : CoverageText(coverage), unread ?? "this map's document does not read"));
 
-        reads.Add(Answered("heightmap", "render/heightmap?format=text", () =>
+        reads.Add(Answered("heightmap", "heightmap", () =>
             HeightmapText.Render(surface, built.Provenance, GridReads.Markers(read.Map),
                                  GridReads.DefaultEvery(surface))));
         var slopes = SlopeGrid.Build(surface, 1);
@@ -107,7 +108,7 @@ internal sealed class MapReport(
         reads.Add(Answered("reach", "reach", () =>
         {
             var (chunks, bridgeable) = WorldReads.Reach(read);
-            return TraversabilityRender.Render(chunks, DeclaredBoxes.Markers(read.Map), bridgeable, read.Map?.MaxBuildHeight) is { } walked
+            return GroundReach.Read(chunks, DeclaredBoxes.Markers(read.Map), bridgeable, read.Map?.MaxBuildHeight) is { } walked
                 ? ReachText.Render(walked, read.Map?.MaxBuildHeight) : null;
         }, NoGround));
 
@@ -156,7 +157,7 @@ internal sealed class MapReport(
         var headline = new MapReportHeadlineDto(walked, scrambled, barrier, placed, declined, worstStep, worstRoute,
             [.. Says(walked, scrambled, barrier, placed, declined, worstStep, worstRoute)]);
 
-        var named = Pictures(read, extent,
+        var named = Pictures(read, layoutJson, extent,
                              cavities.Any(cavity => cavity.Underground && cavity.Cells >= RoomWorthAnXRay), coverage,
                              await KeptViews.LoadAsync(artifacts, map.Id, ct));
         var drawn = pictures ? await DrawAsync(read, named, ct) : await UnaskedAsync(named, ct);
@@ -260,7 +261,7 @@ internal sealed class MapReport(
         var along = axis == SectionAxis.AlongX ? "x" : "z";
         var across = axis == SectionAxis.AlongX ? "z" : "x";
         return Answered($"section along {along} at {across} {at}",
-            Invariant($"render/section?axis={along}&from={from}&to={to}&at={at}&every={every}&format=text"),
+            Invariant($"section?axis={along}&from={from}&to={to}&at={at}&every={every}"),
             () => SectionText.Render(read.Built.World, read.Built.Provenance, read.Built.Surface, read.Built.Columns,
                 SketchLayer.GroundId, axis, from, to, at, null, null, 0, every));
     }
@@ -398,15 +399,12 @@ internal sealed class MapReport(
     /// which is drawn under the eye's own turn.</summary>
     private sealed record Picture(string Name, string Route, Func<byte[]?>? Draw, EyeAim? Eye = null);
 
-    /// <summary>Every picture the report names: the board's isometric from two opposite corners, and its x-ray
-    /// where the ground roofs a void worth seeing; the board from above, one question at a time; the two sections, the
-    /// coverage, and every view of it from a player's eye the board keeps or suggests.</summary>
-    private static List<Picture> Pictures(BuiltRead read, (int MinX, int MinZ, int MaxX, int MaxZ)? extent,
+    private static List<Picture> Pictures(BuiltRead read, string layoutJson, (int MinX, int MinZ, int MaxX, int MaxZ)? extent,
                                           bool roomWorthAnXRay, GroundCoverage.Result? coverage,
                                           List<WorldView> stored)
     {
         var built = read.Built;
-        const int Cube = 3, Block = 4;
+        const int Cube = 3;
         List<Picture> named =
         [
             new("isometric", "render/isometric", () => BoardIsometric.Isometric(built, 0, Cube, read.Name)),
@@ -420,45 +418,20 @@ internal sealed class MapReport(
                 new("xray north-west", "render/xray?corner=north-west",
                     () => BoardIsometric.XRay(built, 2, Cube, read.Name)?.Png),
             ]);
-        foreach (var (name, query, mode, subject) in new (string, string, TopDownColorMode, TopDownSubject)[]
+        foreach (var (name, words) in new (string, string)[]
                  {
-                     ("topdown", "", TopDownColorMode.Category, TopDownSubject.Combined),
-                     ("material", "?material=1", TopDownColorMode.Material, TopDownSubject.Combined),
-                     ("structure", "?subject=structure", TopDownColorMode.Category, TopDownSubject.Structure),
-                     ("prop", "?subject=prop", TopDownColorMode.Category, TopDownSubject.Prop),
-                     ("schematic", "?subject=schematic", TopDownColorMode.Category, TopDownSubject.Schematic),
-                     ("foliage", "?subject=foliage", TopDownColorMode.Category, TopDownSubject.Foliage),
-                     ("objectives", "?subject=objectives", TopDownColorMode.Category, TopDownSubject.Objectives),
+                     ("families", "tone=family"), ("stages", "tone=stage"), ("blocks", "tone=top"), ("heights", "contour=4&numbers=0"),
+                     ("paint", "tone=paint"), ("reach", "tone=reach"), ("mirror", "tone=mirror"),
                  })
-            named.Add(new(name, "render/topdown" + query, () => TopDownRender.Png(
-                built.World, DeclaredBoxes.Overlays(read.Map), Block, null, read.Name, mode, subject, built.Provenance)));
-        named.AddRange(
-        [
-            new("heightmap", "render/heightmap", () => HeightProfileRender.Png(
-                built.World, Block, 4, false, markFluid: true, drawContours: true, read.Name)),
-            new("surface", "render/surface", () => SurfaceReport.Png(built.World, Block)),
-            new("traversability", "render/traversability", () =>
-            {
-                var (chunks, bridgeable) = WorldReads.Reach(read);
-                return TraversabilityRender.Png(chunks, DeclaredBoxes.Markers(read.Map), bridgeable, read.Map?.MaxBuildHeight, Block);
-            }),
-            new("mirror", "render/mirror", () => MirrorReport.Png(
-                built.World, Block, read.LaidTo ?? Fold.None)),
-        ]);
+            named.Add(Board(name, words));
         if (extent is { } box)
         {
             var (middleX, middleZ) = ((box.MinX + box.MaxX) / 2, (box.MinZ + box.MaxZ) / 2);
-            named.Add(new($"section along x at z {middleZ}",
-                Invariant($"render/section?axis=x&from={box.MinX}&to={box.MaxX}&at={middleZ}"),
-                () => SectionRender.Png(built.World, SectionAxis.AlongX, box.MinX, box.MaxX, middleZ,
-                                        Block, null, null, depth: 0)));
-            named.Add(new($"section along z at x {middleX}",
-                Invariant($"render/section?axis=z&from={box.MinZ}&to={box.MaxZ}&at={middleX}"),
-                () => SectionRender.Png(built.World, SectionAxis.AlongZ, box.MinZ, box.MaxZ, middleX,
-                                        Block, null, null, depth: 0)));
+            named.Add(Board($"cut along x at z {middleZ}", Invariant($"cut=z:{middleZ}&tone=blocks")));
+            named.Add(Board($"cut along z at x {middleX}", Invariant($"cut=x:{middleX}&tone=blocks")));
         }
-        named.Add(new("coverage", "coverage?format=png",
-            () => coverage is null ? null : CoverageRender.Png(coverage, 1)));
+        named.Add(new("coverage", "coverage?format=png", () => coverage is null ? null
+            : DebugBoardPng.Render(MeasuredBoards.Coverage(coverage, read.Name), DebugView.Full with { CellPixels = 3 })));
         foreach (var view in KeptViews.Of(stored, built).Concat(WorldViews.Suggested(built)).DistinctBy(view => view.Id))
         {
             var words = QueryHelpers.ParseQuery(view.Query);
@@ -466,6 +439,14 @@ internal sealed class MapReport(
                 EyeAim.Read(word => words.TryGetValue(word, out var value) ? value.ToString() : null)));
         }
         return named;
+
+        Picture Board(string name, string query) => new(name, $"render/debug?format=png&{query}", () =>
+        {
+            var words = QueryHelpers.ParseQuery(query);
+            var refused = DebugAsks.Ask(read, layoutJson, word => words.TryGetValue(word, out var value) ? value.ToString() : null,
+                out var board, out var view);
+            return refused is null ? DebugBoardPng.Render(board, view) : null;
+        });
     }
 
     /// <summary>Every picture by its route alone — an eye view carrying why it cannot be drawn on a studio with

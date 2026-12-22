@@ -26,7 +26,7 @@ src/PgmStudio.Build/Reading/DressingScope.cs	DressingScope.TreeFootprints	1
 src/PgmStudio.Build/Reading/SketchGround.cs	SketchGround.Authored	1
 src/PgmStudio.Build/Reading/SketchLayoutCheck.cs	SketchLayoutCheck.Check	1
 src/PgmStudio.Build/Reading/SketchLayoutCheck.cs	SketchLayoutCheck.TooLarge	1
-src/PgmStudio.Build/Render/MirrorReport.cs	MirrorReport.Render	1
+src/PgmStudio.Build/Render/MirrorReport.cs	MirrorReport.Read	1
 src/PgmStudio.Build/Sketch/ShapeEdges.cs	ShapeEdges.Text	1
 src/PgmStudio.Criteria/Layout/SymmetryCriteria.cs	SymmetryCriteria.Judge	2
 src/PgmStudio.Intent/Match/MapIntent.cs	ChestMarker.Image	2

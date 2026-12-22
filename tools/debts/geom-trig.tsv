@@ -20,7 +20,6 @@ src/PgmStudio.Build/Render/EyeScene.cs	EyeScene.Blocked	1
 src/PgmStudio.Build/Render/EyeScene.cs	EyeScene.Frame	8
 src/PgmStudio.Build/Render/EyeScene.cs	Lens.Of	11
 src/PgmStudio.Build/Render/EyeScene.cs	Lens.Ray	1
-src/PgmStudio.Build/Render/HeightProfileRender.cs	HeightProfileRender.Hillshade	10
 src/PgmStudio.Build/Render/StructurePicture.cs	StructurePicture.Camera	12
 src/PgmStudio.Build/Sketch/ShapeEdges.cs	ShapeEdges.Text	1
 src/PgmStudio.Build/Sketch/ShapeMesh.cs	ShapeMesh.Courses	2
