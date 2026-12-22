@@ -51,7 +51,7 @@ public sealed class GoalFixtureTests
     {
         var (walk, built) = Walked(Lane(50), 35);
         var eyes = walk.Eyes!;
-        var spawns = NavPoints.Of(walk.Doc, (walk.Ground.Bounds.MinX, walk.Ground.Bounds.MinZ, walk.Ground.Bounds.MaxX,
+        var spawns = NavPoints.Of(walk.Doc!, (walk.Ground.Bounds.MinX, walk.Ground.Bounds.MinZ, walk.Ground.Bounds.MaxX,
             walk.Ground.Bounds.MaxZ)).Where(point => point.Kind == "spawn").ToList();
         var ground = walk.Ground.Uncovered(eyes.Cover);
         var monument = eyes.Goals.Single();
@@ -62,7 +62,7 @@ public sealed class GoalFixtureTests
         await Assert.That(read.SkyWalk).IsEqualTo(0);
         await Assert.That(read.Journeys.Select(journey => (journey.Team, journey.Attacks)))
             .IsEquivalentTo([("red-team", true), ("blue-team", false)]);
-        var judged = CriteriaCatalogue.Judge(MapCriteria.SpaceOf(built, walk.Ground), GoalSightCriteria.GoalNearOpenSky);
+        var judged = CriteriaCatalogue.Judge(walk.Space!, GoalSightCriteria.GoalNearOpenSky);
         await Assert.That(judged.Single().Met).IsTrue();
     }
 }

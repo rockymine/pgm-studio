@@ -173,6 +173,8 @@ public static partial class XmlWriter
         if (m.Created.Length > 0) root.Add(new XElement("created", m.Created));
         if (m.Phase.Length > 0) root.Add(new XElement("phase", m.Phase));
 
+        if (m.Includes.Count > 0 && m.Constants.Where(constant => constant.Value.Length > 0).ToList() is { Count: > 0 } constants)
+            root.Add(new XElement("constants", constants.Select(constant => new XElement("constant", new XAttribute("id", constant.Key), constant.Value))));
         foreach (var inc in m.Includes) root.Add(new XElement("include", new XAttribute("id", inc)));
 
         WriteAuthors(root, m.Authors);

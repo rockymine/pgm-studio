@@ -3,8 +3,6 @@ using PgmStudio.Build.Builder;
 using PgmStudio.Build;
 using PgmStudio.Minecraft.Movement;
 using System.Text;
-using PgmStudio.Analysis.Scan;
-using PgmStudio.Analysis.Playability;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Dressing;
@@ -36,44 +34,26 @@ using PgmStudio.World;
 public sealed record ExportComposition(
     Refusal? Refusal, string? Xml, BuiltWorld? World, Dict? Doc = null, IReadOnlyList<Finding>? Remarks = null);
 
-/// <summary>
-/// The shared pipeline behind <c>GET /map/{slug}/xml</c> and <c>GET /map/{slug}/export</c>: the check
-/// stations, sketch-intent resolution, and XML composition — so the two routes can't drift, and
-/// the reviewed XML is exactly what ships. For a sketch map it builds the world and re-projects the resolved
-/// intent (snapped spawns + auto-derived monument locations) so the XML agrees with the world; the build +
-/// compose run under one guard, surfacing any failure as a structured error.
-///
-/// <para>Pure — no DB, no IO. Everything the store would otherwise supply (whether the map is intent-authored,
-/// the traversability segments, the stored authoring intent for a sketch map, the cached surface palette and
-/// spawn-ore renewables for everything else) is loaded by the caller and handed in, which is what lets a
-/// headless driver reach this without reaching a database.</para>
-/// </summary>
+/// <summary>Checks a map and writes its <c>map.xml</c>, with the world of a sketch map built and the intent resolved against it.</summary>
 public static class MapExportComposer
 {
-    /// <summary><b>isIntent</b> is whether the map was authored through the declarative intent model — gates the
-    /// traversability check below (corpus maps have none and export unconditionally).
-    /// <para><b>segments</b> — The map's scanned layer segments, for the traversability check. Only read when
-    /// <paramref name="isIntent"/> is true; null when the map was never scanned.</para>
-    /// <para><b>intent</b> — The stored authoring intent. Required when <paramref name="layoutBytes"/> is not
-    /// null — a sketch-originated map resolves it against the world it builds; on any other intent map it is what
-    /// the document was composed from.</para>
-    /// <para><b>worldBlocks</b> — Every block id the scanned world holds, for a non-sketch intent map's
-    /// <c>itemremove</c>. Ignored for a sketch map, which has no scanned world.</para>
-    /// <para><b>resources</b> — The cached resource blocks, for a non-sketch intent map's renewables. Ignored for
-    /// a sketch map, which derives its own renewable cubes from the world it just built.</para>
-    /// <para><b>accounts</b> — The builders the layout names (<see cref="BuilderCredits.Named"/>) that the
-    /// caller resolved to accounts, so their credit is written by uuid. Null credits every one by name.</para>
-    /// <para><b>banners</b> — The block every banner the world scan found stands in, for a non-sketch intent map's
-    /// flags (<see cref="XmlChecks.BannerlessFlags"/>). Ignored for a sketch map, whose build stands its own.</para>
-    /// <para><b>zones</b> — The edit pass over a non-sketch intent map's scan, for the dead-ground check. Null
-    /// where the map was never scanned.</para>
-    /// <para><b>placesJson</b> — The map's places document, which a sketch map's paint rules may be held to.</para>
-    /// <para><b>overrideRefusals</b> — Export despite what the stations refuse (<see cref="ExportRules.RefusalsOverridden"/>).</para></summary>
+    /// <summary>The composed map, or what a check station refuses.</summary>
+    /// <param name="doc">The map document.</param>
+    /// <param name="layoutBytes">The sketch layout, or null for a map with its own world.</param>
+    /// <param name="isIntent">Whether the map was authored in the studio.</param>
+    /// <param name="walkChecks">What the walk checks of the scanned world raised, or null.</param>
+    /// <param name="intent">The stored intent, required with a layout.</param>
+    /// <param name="worldBlocks">Every block id the scanned world holds.</param>
+    /// <param name="resources">The scanned resource blocks the renewables are read from.</param>
+    /// <param name="accounts">The layout's builders resolved to accounts.</param>
+    /// <param name="banners">The block each scanned banner stands in.</param>
+    /// <param name="placesJson">The map's places document.</param>
+    /// <param name="overrideRefusals">Exports despite what the stations refuse.</param>
     public static ExportComposition Compose(
-        Dict doc, byte[]? layoutBytes, bool isIntent, SegmentIndex? segments, MapIntent? intent,
+        Dict doc, byte[]? layoutBytes, bool isIntent, IReadOnlyList<(string Gate, Findings Findings)>? walkChecks, MapIntent? intent,
         IReadOnlyCollection<int>? worldBlocks, IReadOnlyList<(string Type, int X, int Y, int Z)> resources,
         IReadOnlyDictionary<string, (string Uuid, string Name)>? accounts = null,
-        IReadOnlyCollection<(int X, int Y, int Z)>? banners = null, Editability.Result? zones = null,
+        IReadOnlyCollection<(int X, int Y, int Z)>? banners = null,
         string? placesJson = null, bool overrideRefusals = false)
     {
         try
@@ -82,26 +62,21 @@ public static class MapExportComposer
                 return BuildAndCompose(doc, Encoding.UTF8.GetString(layoutBytes), intent!, accounts: accounts,
                                        placesJson: placesJson, overrideRefusals: overrideRefusals);
 
-            // Every check of the composed document (Checks, CheckStation.Xml), then, for an authored map, every
-            // check of the walk over the world scanned into the store (CheckStation.Walk). A map that ships its own
-            // world has no authored ground to be held to, so it is asked only what PGM refuses at load.
+            // An authored map is also walked; one that ships its own world answers only what PGM refuses at load.
             var stops = new Stops(overrideRefusals);
             var xmlChecks = Checks.Each(CheckStation.Xml,
                 new ComposedMap(doc, isIntent && intent is not null ? Standing.Stated(intent) : null, isIntent, isIntent ? banners ?? [] : null,
-                    MapXmlComposer.Includes(doc, isIntent)));
+                    MapXmlComposer.Includes(doc, isIntent, intent)));
             if (stops.At(Refused(xmlChecks)) is { } unloadable) return unloadable;
 
             try
             {
-                IReadOnlyList<(string Gate, Findings Findings)> walkChecks = isIntent
-                    ? Checks.Each(CheckStation.Walk, new MapWalk(doc, WorldWalk.Ground(doc, segments), zones))
-                    : [];
-                if (stops.At(Refused(walkChecks)) is { } cutOff) return cutOff;
+                if (stops.At(Refused(walkChecks ?? [])) is { } cutOff) return cutOff;
 
                 // Other maps get plain XML (they already ship a world). Intent maps additionally get the world's
                 // clutter + spawn-ore renewables, both read at scan — never triggering a world scan on export.
-                var xml = MapXmlComposer.Compose(doc, isIntent, worldBlocks, resources);
-                IReadOnlyList<Finding> asked = [.. xmlChecks.SelectMany(asked => asked.Findings), .. walkChecks.SelectMany(asked => asked.Findings)];
+                var xml = MapXmlComposer.Compose(doc, isIntent, intent, worldBlocks, resources);
+                IReadOnlyList<Finding> asked = [.. xmlChecks.SelectMany(asked => asked.Findings), .. (walkChecks ?? []).SelectMany(asked => asked.Findings)];
                 return new(null, xml, null, Remarks: isIntent || overrideRefusals ? Carried(asked) : null);
             }
             catch (Exception ex) when (stops.Overridden is { } overridden && ex is not DressingParseException)
@@ -192,7 +167,7 @@ public static class MapExportComposer
         // over the world this export writes, bridged where that document grants building (CheckStation.Walk). Both
         // read the spawns, wools and goals the slices emit, so neither can be asked before them.
         var xmlChecks = Checks.Each(CheckStation.Xml, new ComposedMap(doc, built.Standing, Authored: true,
-            Includes: MapXmlComposer.Includes(doc, isIntent: true)));
+            Includes: MapXmlComposer.Includes(doc, isIntent: true, built.Intent)));
         if (stops.At(Refused(xmlChecks)) is { } unloadable) return unloadable;
         var walkChecks = Checks.Each(CheckStation.Walk, MapWalk.Built(built, doc));
         if (stops.At(Refused(walkChecks)) is { } cutOff) return cutOff;
@@ -206,7 +181,7 @@ public static class MapExportComposer
             return unplayable;
 
         var renewCubes = RoomFraming.RenewableCubeFootprints(built.Intent, built.Shells);
-        var sketchXml = MapXmlComposer.Compose(doc, isIntent: true, worldBlocks: null, resources: [], renewCubes);
+        var sketchXml = MapXmlComposer.Compose(doc, isIntent: true, built.Intent, worldBlocks: null, resources: [], renewCubes);
         return new(null, sketchXml, built, doc, Carried([
             .. xmlChecks.SelectMany(asked => asked.Findings),
             .. walkChecks.SelectMany(asked => asked.Findings),
@@ -252,32 +227,7 @@ public static class MapExportComposer
 
     // ── OB17 — objective placement, over the ground the rasterizer actually produced ──────────────────────
 
-    /// <summary> <b><c>WX11</c> — every stamped structure the ground beside it falls away from.</b> A
-    /// foundation seals the column under the whole footprint and levels it at the footprint's own highest, so
-    /// where the cell beside a building sits well below the floor it stands on, what the building shows the
-    /// world is a sheer face of bedrock: a wall nobody drew, at a height nobody chose.
-    /// <para><b>Ground the board drew, and only that.</b> A neighbour that is void is the edge of the map
-    /// rather than a face, and a structure at the rim is where the board stops — the same line <c>DR-DRY</c>
-    /// draws for water meeting the void. Measuring against it reported the floor's own height above y=0 as
-    /// though it were a step, so every structure at the rim raised one and the number it carried was its
-    /// altitude.</para>
-    /// <para><b>And only what lays a foundation is asked</b> (<see cref="StructureStamper.FoundationKinds"/>),
-    /// from the floor <see cref="StructureStamper.FoundationLevel"/> levels it to — the stamp's own reading,
-    /// which is the height of every cell in the footprint because the stamp levelled them to it. A placed
-    /// building lays none: it seats on its lowest column and digs the rest out. A bedrock wall, a redstone
-    /// line and a goal's buried plate level nothing either, so against a footprint that spans a step — a wall sitting on the seam between two pieces —
-    /// the maximum belongs to one row and the neighbour that wins is beside the other, and the drop reported
-    /// is between two cells that never meet.</para>
-    /// <para>Read off the provenance rather than the intent, so it covers every stamping of such a thing by
-    /// the identity each already recorded. A complaint: a building on a ledge is a real thing to draw, and
-    /// the world builds either way.</para>
-    /// <para>A room is measured on the ground it stands on: the layer its wool or spawn names
-    /// (<see cref="BuiltWorld.SurfaceFor"/>), so a room on a hall's floor meets the hall's floor and not the ground
-    /// over the roof, and otherwise the <b>terrain's</b> tops — <see cref="BuiltWorld.Surface"/>. Not the board's
-    /// highest: what stands over a cell is not what a building beside it steps down to, and a balloon flying over a
-    /// field would read as a fifty-block plinth under the room beside it.</para>
-    /// <para>Each finding states the edit that settles it: a Level modifier at the structure's own floor over
-    /// a ring two cells past its footprint on every side.</para></summary>
+    /// <summary>A complaint for each stamped structure whose foundation shows over the lower ground beside it.</summary>
     public static Findings CheckStructureSites(BuiltWorld world)
     {
         var layers = new Dictionary<string, IReadOnlyDictionary<(int X, int Z), int>>(StringComparer.Ordinal);

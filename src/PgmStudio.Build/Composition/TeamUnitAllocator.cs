@@ -42,7 +42,7 @@ public static class TeamUnitAllocator
     public static BoxLayout? Allocate(
         ComposeEnvelope env, ComposeRng rng, CrossingDesign? crossing = null)
     {
-        var frame = UnitPlacement.FrameOf(env.Symmetry);
+        var frame = Frame.OfFold(env.Symmetry);
         var laneWidth = env.LaneWidth;                          // the map-wide lane width, from the band
         // what a goal keeps clear of its neighbour. Held apart from the lane width because they are different
         // quantities — one is how wide a corridor is, the other how much ground a goal keeps around it — and

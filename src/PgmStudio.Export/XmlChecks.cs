@@ -50,7 +50,7 @@ public static class XmlChecks
     /// its intent stated</b> (<see cref="Playable"/>), asked of an authored map.</summary>
     [Check(CheckStation.Xml, Gate = "not a playable map", Order = 2)]
     public static IEnumerable<Finding> IsAMap(ComposedMap map) =>
-        map.Authored ? Playable(map.Intent, map.Doc) : Findings.None;
+        map.Authored ? Playable(map.Intent, map.Doc, map.Includes) : Findings.None;
 
     /// <summary><b><c>EX7</c> — the map file reads back as the document it was written from</b>, asked of an
     /// authored map: serialize to <c>map.xml</c>, re-parse it, and require the codec to be idempotent on that
@@ -134,14 +134,11 @@ public static class XmlChecks
         }
     }
 
-    /// <summary>Whether the document about to be written is a map at all, and whether it is the map the intent
-    /// stated: a spawn (<c>EX2</c>), a team where there is an objective (<c>EX4</c>), every kind of piece the
-    /// intent states carried into the document (<c>EX3</c>), and the document-only faults of its objectives and
-    /// shops (<c>OB26</c>–<c>OB28</c>, <c>SH1</c>). The three gamemodes the studio authors are played by teams,
-    /// which is the author's ruling <c>EX4</c> states.
-    /// <para><b>intent</b> — The intent the document was composed from, where one is in hand. Null leaves the
-    /// carried-through comparison unasked rather than guessed at.</para></summary>
-    public static Findings Playable(MapIntent? intent, Dict doc)
+    /// <summary>What is missing in a document about to be written: a spawn, a team, or a piece its intent states.</summary>
+    /// <param name="intent">The intent the document was composed from, or null.</param>
+    /// <param name="doc">The map document.</param>
+    /// <param name="includes">The include ids the map's XML names, or null for none.</param>
+    public static Findings Playable(MapIntent? intent, Dict doc, IReadOnlyList<string>? includes = null)
     {
         var findings = new List<Finding>();
 
@@ -177,7 +174,7 @@ public static class XmlChecks
                         Field: field));
             }
 
-        findings.AddRange(ModeLadder(doc));
+        findings.AddRange(ModeLadder(doc, includes ?? []));
         findings.AddRange(CapturePoints(doc));
         findings.AddRange(ShopReferences(doc));
         return findings;
@@ -275,29 +272,15 @@ public static class XmlChecks
         _ => 0,
     };
 
-    /// <summary><b><c>OB26</c> — a destroy map with no way to end.</b> A monument or a core is obsidian
-    /// because obsidian reads as a goal, and that same slowness is what lets the defending team hold one for
-    /// the whole match. The map's own answer is the mode ladder, and it takes two halves: a
-    /// <c>&lt;modes&gt;</c> block, and each objective saying it takes them. Either half alone is the same map
-    /// as neither, so both are asked here — off the finished document, which is the only reading that sees
-    /// what was actually written rather than what an intent meant.
-    ///
-    /// <para>Asked of destroyables and cores alone. A wool is <em>carried</em> rather than broken, so a mode
-    /// has nothing to do to it and a CTW map needs no ladder however long it runs.</para>
-    ///
-    /// <para>A <b>complaint</b>, on <c>PL3</c>'s precedent: the map compiles, builds and loads, and how long a
-    /// match may run is the author's. The generator writes the ladder on every destroy map it makes, so the
-    /// only way to reach this is to have said no on purpose or by hand — and a refusal there would block an
-    /// author who meant it.</para></summary>
-    private static IEnumerable<Finding> ModeLadder(Dict doc)
+    private static IEnumerable<Finding> ModeLadder(Dict doc, IReadOnlyList<string> includes)
     {
         var goals = Entries(doc, "destroyables").Concat(Entries(doc, "cores")).ToList();
-        if (goals.Count == 0) yield break;
+        if (goals.Count == 0 || includes.Contains(LongMatchEndings.EfficiencyVariables)) yield break;
 
         if (Entries(doc, "modes").Count == 0)
         {
             yield return new Finding(ObjectiveRules.NoModeLadder,
-                $"the map has {goals.Count} destroy objective{(goals.Count == 1 ? "" : "s")} and no `modes`",
+                $"the map has {goals.Count} destroy objective{(goals.Count == 1 ? "" : "s")} and neither `modes` nor the include `{LongMatchEndings.EfficiencyVariables}`",
                 Severity.Complaint, Field: "modes");
             yield break;
         }

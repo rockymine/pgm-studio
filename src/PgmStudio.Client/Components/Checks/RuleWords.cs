@@ -69,12 +69,13 @@ public static partial class RuleWords
 
     private static readonly Dictionary<string, string> TermLabels = new(StringComparer.Ordinal)
     {
-        ["dead-share"] = "Ground on no route", ["fill-ratio"] = "Ground share",
-        ["route-interference"] = "Routes that cross", ["enclosed-void-count"] = "Enclosed holes",
-        ["neutral-stepping-count"] = "Neutral stepping stones", ["team-stepping-count"] = "Team stepping stones",
-        ["band-count"] = "Bands across the mid", ["isolation-cut-count"] = "Cuts that isolate ground",
-        ["uncrossed-middle-void"] = "Mid gaps nobody crosses", ["frontline-count"] = "Front lines",
-        ["frontline-width"] = "Front line width", ["lane-length"] = "Longest lane",
+        ["dead-share"] = "Ground on no route",
+        ["route-interference"] = "Routes that cross", ["holeCount"] = "Holes",
+        ["sharedSteppingStones"] = "Shared stepping stones", ["teamSteppingStones"] = "Team stepping stones",
+        ["crossingCount"] = "Crossings", ["teamSideCuts"] = "Isolation cuts",
+        ["frontLineCount"] = "Front lines",
+        ["frontLineWidth"] = "Front line width", ["lane-length"] = "Longest lane",
+        ["middleZoneWidth"] = "Middle zone width", ["middleZoneLength"] = "Middle zone length",
         ["lane-width"] = "Lane width", ["wool-wool-distance"] = "Wool to wool",
         ["spawn-wool-distance"] = "Spawn to wool", ["spawn-wool-spread"] = "Spawn-to-wool spread",
         ["wool-front-distance"] = "Wool to front line", ["wool-front-balance"] = "Wool-to-front balance",
@@ -84,8 +85,7 @@ public static partial class RuleWords
         ["goal-spawn-distance"] = "Objective to spawn",
     };
 
-    /// <summary>The terms measured as a share of the canvas, which read as a percentage.</summary>
-    private static readonly HashSet<string> Shares = new(StringComparer.Ordinal) { "dead-share", "fill-ratio", "route-interference" };
+    private static readonly HashSet<string> Shares = new(StringComparer.Ordinal) { "dead-share", "route-interference" };
 
     /// <summary>A scored term as an author says it; the id where it has no words.</summary>
     public static string TermLabel(string term) => TermLabels.GetValueOrDefault(term, term);

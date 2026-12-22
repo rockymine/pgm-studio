@@ -22,7 +22,7 @@ Every arrow points at something the project is allowed to reach; read it bottom-
    ├── Client  ──> Contracts, Geom                       (Blazor WASM)
    ├── Import  ──> Data, Pgm, Contracts, Migrations      (rows ⇄ map document, and the ingest CLI)
    ├── Data    ──> Contracts, Build, Analysis
-   ├── Export  ──> Analysis, Build, Pgm                  (the export path — world build + map.xml, no DB)
+   ├── Export  ──> Build, Pgm, Criteria                   (the export path — world build + map.xml, no DB)
    ├── Pgm     ──> Geom, World, Intent, Vocabulary
    ├── Analysis──> Geom, Minecraft, Vocabulary
    ├── Criteria ──> Measures, Intent, World, Analysis    (what a built world is judged by: a subject, a named relation, a verdict)
@@ -66,7 +66,7 @@ that says so. A `BuildStep` names its stage, its operation and its piece, with t
 and the piece it belongs to. `Commit/`, `Log/`, `Piece/` and `File/` hold the four. `World` sits below every project that
 lays a block.
 
-**`Export` added no edge and inverted none.** Every project it reaches (`Analysis`, `Build`, `Pgm`) was already reachable from `Api` — directly, or through `Data` — so the cut is free in graph terms:
+**`Export` added no edge and inverted none.** Every project it reaches (`Build`, `Pgm`, `Criteria`) was already reachable from `Api` — directly, or through `Data` — so the cut is free in graph terms:
 `Api` reaches the same set of projects through one more hop, and the export path is reachable from a script
 that wants it without the web host it would never start.
 
@@ -109,12 +109,12 @@ every pull request. `tools/census.sh --sizes` prints files, lines and what each 
 |---|---|
 | `Analysis` | `Footprint/` · `Playability/` · `Region/` · `Scan/` · `Suggest/` |
 | `Api` | `Access/` · `Endpoints/` · `Http/` · `Services/` |
-| `Build` | `Brushes/` · `Builder/` · `Composition/` · `Dressing/` · `Houses/` · `Lay/` · `Library/` · `Overlay/` · `Paint/` · `Painting/` · `Place/` · `Reading/` · `Render/` · `Scan/` · `Sketch/` · `Stamping/` · `Suggest/` · `Views/` |
+| `Build` | `Brushes/` · `Builder/` · `Change/` · `Composition/` · `Dressing/` · `Houses/` · `Lay/` · `Library/` · `Overlay/` · `Paint/` · `Painting/` · `Place/` · `Reading/` · `Render/` · `Scan/` · `Sketch/` · `Stamping/` · `Suggest/` · `Views/` |
 | `Client` | `Components/` · `Features/` · `Layout/` · `Models/` · `Pages/` |
 | `Contracts` | flat |
 | `Criteria` | `Blocks/` · `Goals/` · `Ground/` · `Judging/` · `Layout/` · `Pieces/` · `Zones/` |
 | `Data` | `Access/` · `Compose/` · `Features/` · `Map/` · `Schema/` · `Theme/` |
-| `Export` | `Files/` |
+| `Export` | `Files/` · `Request/` |
 | `Fields` | `Cells/` · `Grids/` · `Noise/` · `Random/` |
 | `Geom` | `Algorithms/` · `Alignment/` · `Atoms/` · `Frame/` · `Raster/` · `Relation/` · `Relief/` · `Render/` · `Shapes/` |
 | `Import` | flat |

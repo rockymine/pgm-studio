@@ -17,10 +17,9 @@ Rectangles and cuboids treat `min` as inclusive and `max` as exclusive: a single
 - *Looks wrong:* a rect built as `anchor ± half` around a `Size`-wide structure appears one
   column too large on the +X/+Z sides (e.g. `WorldBuilder.CubeRect` returns `cx±4` for a
   cube whose blocks span `[cx-4, cx+3]` — exactly right under this convention).
-- *Enforced:* `Analysis/Region/RegionGeometry2d.cs` maps `rectangle` to `Box(min, max)` with no
-  `+1` and a single `block` to `Box(x, z, x+1, z+1)`; `RegionAuthoringEncoder` writes a block as
-  `max = min + 1`. The degenerate-box comment in `RegionGeometry2d` documents the cell-centre
-  convention.
+- *Enforced:* `Pgm/Read/RegionFootprint.cs` tests each column at its centre against the region as PGM
+  states it, and `Analysis/Region/RegionGeometry2d.cs` maps `rectangle` to `Box(min, max)` with no `+1`;
+  `RegionAuthoringEncoder` writes a block as `max = min + 1`.
 
 ### Wool `<location>` is floored; monument `<block>` is not
 The intent generator floors the wool location but passes monument block coords through raw —
@@ -127,6 +126,17 @@ log and by the piece's id, and `map.xml` and every check of a built world ask th
   no pieces of the log, so the build hands them to `Standing` itself.
 - *Enforced:* `StandingTests`, and `DestroyableWorldTests` compares a built intent with the stated one.
 
+### A board the studio builds is judged by the intent, an imported world by its map.xml
+`TeamWays` walks the ground open to one team on a built board: the walked ground without the enemy spawns, the team's
+own wool rooms and the zones the intent closes to it. The criterion *everything reached* refuses on it. *Kit pays*,
+*score box reached* and *ground editable* complain on it. The kit's blocks are stated once, in `SpawnKit`, which the
+writer of the kit reads too.
+
+- *Where nobody builds:* a way that needs a placed block is no way, and ground nobody may edit is no fault.
+- *An imported world has no record of its pieces,* so `ImportedWalk` keeps the older checks, which the next entries
+  describe.
+- *Enforced:* `TeamWaysTests`, `WalkCriteriaTests`.
+
 ### Protection regions gate traversability per team, and a defender is asked for the border
 One navigability map cannot see the one way a small floating goal genuinely becomes unreachable: an
 `enter` rule barring the attacking team from the ground its approach crosses — a goal tucked behind an
@@ -154,8 +164,8 @@ does, and the wiring every CTW map carries passes.
   compose, and anything unresolvable answers "allowed" — an exotic wiring can only under-refuse, never
   invent a barred region that is not there.
 - *Enforced:* `Traversability.TeamIsolations` + `Approaches` + `EntryDenials.Allows`; the entry-denial
-  rasterization is `Editability.RegionMask`, the same one the block rules read, so two rule readers cannot
-  disagree about which cells a region covers.
+  rasterization is `RegionGeometry2d.Mask`, which tests a column at its centre as the block rules' own
+  `RegionFootprint` does.
 
 ### A water lane is not a route; an open build zone over void is
 Before the lane timer fills it, a water lane is a void a player falls into — the water arrives

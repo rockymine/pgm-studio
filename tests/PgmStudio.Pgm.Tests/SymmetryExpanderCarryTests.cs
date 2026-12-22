@@ -100,6 +100,7 @@ public sealed class SymmetryExpanderCarryTests
         Rage = true,
         KillHeight = 40,
         Modes = [new ModeIntent("15m", "gold block")],
+        LongMatch = LongMatchEndings.EfficiencyVariables,
         IslandTeams = new Dictionary<string, string> { ["1"] = "red-team" },
         Structures = new StructureIntent { IronCubes = [new IronCube(4, 4, true)] },
     };

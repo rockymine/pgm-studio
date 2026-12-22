@@ -171,7 +171,20 @@ public sealed class MapExportComposerPlayabilityTests
 
         var findings = XmlChecks.Playable(Intent(spawns: 2, destroyables: 2), doc);
         var ladder = findings.Single(finding => finding.Rule == ObjectiveRules.NoModeLadder);
-        await Assert.That(ladder.Message).Contains("has 2 destroy objectives and no `modes`");
+        await Assert.That(ladder.Message).Contains("has 2 destroy objectives and neither `modes` nor the include");
+    }
+
+    /// <summary>The include that speeds up the pickaxe ends a long match as the modes do.</summary>
+    [Test]
+    public async Task A_destroy_map_that_carries_the_pickaxe_include_needs_no_modes()
+    {
+        var doc = Doc(("spawns", 2), ("destroyables", 2), ("teams", 2));
+        doc.Remove("modes");
+        bool Complains(params string[] includes) =>
+            XmlChecks.Playable(null, doc, includes).Any(finding => finding.Rule == ObjectiveRules.NoModeLadder);
+
+        await Assert.That(Complains(LongMatchEndings.EfficiencyVariables)).IsFalse();
+        await Assert.That(Complains("gapple-kill-reward")).IsTrue();
     }
 
     /// <summary>The other half, and the one a document can get wrong while looking right: PGM affects an

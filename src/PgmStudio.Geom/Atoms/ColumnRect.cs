@@ -41,6 +41,12 @@ public readonly record struct ColumnRect(int MinX, int MinZ, int MaxX, int MaxZ)
     /// <summary>Whether the column lies inside.</summary>
     public bool Contains(Column column) => Contains(column.X, column.Z);
 
+    /// <summary>The place of a column it holds, counted row by row from the low corner, x first.</summary>
+    public int IndexOf(Column column) => (column.Z - MinZ) * Width + (column.X - MinX);
+
+    /// <summary>The column at a place counted as <see cref="IndexOf"/> counts it.</summary>
+    public Column At(int index) => new(MinX + index % Width, MinZ + index / Width);
+
     /// <summary>Every column it holds, row by row.</summary>
     public IEnumerable<Column> Cells()
     {

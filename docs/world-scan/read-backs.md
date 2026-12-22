@@ -832,7 +832,7 @@ route over it — a road blocked by a building reads as one whole component. The
 more than five blocks of rise is a face a player goes round, not up, so a house, a cliff and a wall each stop
 the flood at their own foot while a bank, a ramp or a flight of steps still joins what it climbs between. A
 bridged cell carries no height of its own and joins whatever it touches, which is what a build zone means.
-Which void columns are bridged is not the picture's own reading: `Analysis.Playability.Editability` answers
+Which void columns are bridged is not the picture's own reading: `Pgm.Editability` answers
 it once, walking the apply rules first-answer-wins on the place scope — a bridge is placed, so a column only
 breaking is permitted on stays void. A column is bridged where placing is conditional, where the map grants
 it, or where a void rule passes it over a floor mark — a block-36 marker, a glass sheet or water at y=0, not

@@ -3,18 +3,6 @@
 src/PgmStudio.Analysis/Footprint/SymmetryDetector.cs	SymmetryDetector.Detect	6
 src/PgmStudio.Analysis/Playability/Crowding.cs	Crowding.In	2
 src/PgmStudio.Analysis/Playability/Crowding.cs	Crowding.Round	8
-src/PgmStudio.Analysis/Playability/DeadGround.cs	DeadGround.Check	2
-src/PgmStudio.Analysis/Playability/Editability.cs	Editability.Compute	8
-src/PgmStudio.Analysis/Playability/Editability.cs	Editability.Lets	4
-src/PgmStudio.Analysis/Playability/Editability.cs	Editability.RegionMask	2
-src/PgmStudio.Analysis/Playability/Editability.cs	Result.BreakableAt	2
-src/PgmStudio.Analysis/Playability/Editability.cs	Result.BridgeableCells	2
-src/PgmStudio.Analysis/Playability/Editability.cs	Result.PlaceableOverGroundAt	2
-src/PgmStudio.Analysis/Playability/Editability.cs	Result.VoidAt	2
-src/PgmStudio.Analysis/Playability/EntryDenials.cs	EntryDenials.For	4
-src/PgmStudio.Analysis/Playability/EntryDenials.cs	EntryDenials.Protection	12
-src/PgmStudio.Analysis/Playability/GoalEdits.cs	GoalEdits.Check	2
-src/PgmStudio.Analysis/Playability/GoalEdits.cs	GoalEdits.Ring	4
 src/PgmStudio.Analysis/Playability/GoalFooting.cs	GoalFooting.Breadth	4
 src/PgmStudio.Analysis/Playability/GoalWays.cs	GoalWays.Of	12
 src/PgmStudio.Analysis/Playability/GroundCoverage.cs	GroundCoverage.DistanceToReached	4
@@ -57,7 +45,6 @@ src/PgmStudio.Api/Services/DressingPreview.cs	DressingPreview.RecentreWings	6
 src/PgmStudio.Api/Services/DressingPreview.cs	DressingPreview.Standing	6
 src/PgmStudio.Api/Services/EyeAim.cs	EyeAim.Resolve	2
 src/PgmStudio.Api/Services/EyeAim.cs	EyeAim.Triple	2
-src/PgmStudio.Api/Services/IslandTeamLookup.cs	IslandTeamLookup.OfAsync	4
 src/PgmStudio.Api/Services/MapReport.cs	MapReport.Around	4
 src/PgmStudio.Api/Services/MapReport.cs	MapReport.OfAsync	10
 src/PgmStudio.Api/Services/MapReport.cs	MapReport.Pictures	2
@@ -92,7 +79,7 @@ src/PgmStudio.Build/Composition/ContactGraph.cs	ContactGraph.FacingEdges	8
 src/PgmStudio.Build/Composition/ContactGraph.cs	ContactGraph.RegionZoneFor	6
 src/PgmStudio.Build/Composition/ContactGraph.cs	ContactGraph.SegmentCrossesInterior	12
 src/PgmStudio.Build/Composition/ContactGraph.cs	ContactGraph.WallFootprint	4
-src/PgmStudio.Build/Composition/Derive/BoardDeriver.cs	BoardDeriver.Derive	15
+src/PgmStudio.Build/Composition/Derive/BoardDeriver.cs	BoardDeriver.Derive	13
 src/PgmStudio.Build/Composition/Derive/BoardDeriver.cs	BoardDeriver.N4Seg	12
 src/PgmStudio.Build/Composition/Derive/CellFlow.cs	CellFlow.Describe	10
 src/PgmStudio.Build/Composition/Derive/CellFlow.cs	CellFlow.Legs	2
@@ -101,8 +88,6 @@ src/PgmStudio.Build/Composition/Derive/CellRoutes.cs	CellRoutes.ReadHoles	2
 src/PgmStudio.Build/Composition/Derive/PieceInterfaces.cs	PieceInterfaces.Frontages	12
 src/PgmStudio.Build/Composition/Derive/PieceInterfaces.cs	PieceInterfaces.Runs	4
 src/PgmStudio.Build/Composition/Envelope.cs	Envelope.Derive	2
-src/PgmStudio.Build/Composition/Evaluate/Terms/BuildZoneTerms.cs	MidBand.Of	2
-src/PgmStudio.Build/Composition/Evaluate/Terms/FrontlineTerms.cs	FrontlineWidth.Reads	4
 src/PgmStudio.Build/Composition/MidCarver.cs	MidCarver.SplitRun	3
 src/PgmStudio.Build/Composition/PieceDoors.cs	PieceDoors.OpenSides	2
 src/PgmStudio.Build/Composition/ShapeCatalog.cs	ShapeCatalog.PatternKey	9
@@ -354,7 +339,6 @@ src/PgmStudio.Export/WorldViews.cs	WorldViews.Overview	8
 src/PgmStudio.Export/WorldViews.cs	WorldViews.StraightDown	4
 src/PgmStudio.Export/WorldViews.cs	WorldViews.Suggested	2
 src/PgmStudio.Intent/Match/IntentCheck.cs	IntentCheck.AtBack	4
-src/PgmStudio.Intent/Match/IntentCheck.cs	IntentCheck.Check	2
 src/PgmStudio.Intent/Match/IntentCheck.cs	IntentCheck.Spoken	2
 src/PgmStudio.Intent/Match/MapIntent.cs	RoomHouse.Mapped	8
 src/PgmStudio.Intent/Match/MapIntent.cs	RoomHouse.RectOf	2

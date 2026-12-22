@@ -82,13 +82,6 @@ public static class ObjectiveRules
     [Rule(RuleCategory.Conflict, RuleConcern.Objective, RuleConcern.Intent)]
     public const string WoolCapturers = "OB34";
 
-    /// <summary>A wool is not on the island of the team that defends it, or a monument is not on the island of the
-    /// team that places the wool there.</summary>
-    /// <remarks>Either move the wool or its monument onto the island of its team, or set the island's team in
-    /// <c>islandTeams</c>.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Objective, RuleConcern.Intent)]
-    public const string WoolOnAnotherIsland = "OB35";
-
     /// <summary>A flag's starting post has no banner in the scanned world, so PGM will not load the map.</summary>
     /// <remarks>Move the first post in <c>flags.posts</c> until its block is a banner in the scanned
     /// world.</remarks>
@@ -149,9 +142,9 @@ public static class ObjectiveRules
     [Rule(RuleCategory.Conflict, RuleConcern.Objective, RuleConcern.World)]
     public const string MonumentDerived = "OB25";
 
-    /// <summary>A map has a monument or core, and no mode ladder that changes it.</summary>
-    /// <remarks>Add an entry to <c>modes</c>, then set the <c>mode_changes</c> of each monument and core to
-    /// <c>true</c>.</remarks>
+    /// <summary>A map has a monument or core, and neither a mode ladder that changes it nor the pickaxe include.</summary>
+    /// <remarks>Either add an entry to <c>modes</c>, or set <c>longMatch</c> to <c>efficiency-variables</c>. Set the
+    /// <c>mode_changes</c> of each monument and core to <c>true</c> for <c>modes</c>.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.Intent)]
     public const string NoModeLadder = "OB26";
 

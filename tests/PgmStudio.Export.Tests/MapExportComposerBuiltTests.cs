@@ -2,7 +2,7 @@ using PgmStudio.Build.Builder;
 using PgmStudio.Geom;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Stamping;
-using PgmStudio.Build.Painting;
+using PgmStudio.Build.Paint;
 using PgmStudio.Pgm;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
@@ -43,14 +43,13 @@ public sealed class MapExportComposerBuiltTests
 
     private static BuildOptions Options() => new(
         RoomStyleScope.StylesOf((SketchLayout?)null),
-        (_, _, _) => new CellPaint(TerrainTheme.Default), [], [], [], null, null, ChestLoadouts.Seeded);
+        MapPaint.Plain, [], [], [], null, null, ChestLoadouts.Seeded);
 
     [Test]
     public async Task A_world_built_on_a_ground_composes_into_a_map_the_parser_reads()
     {
         var intent = Intent();
-        var built = WorldBuilder.BuildOn(
-            BuildGround.OfSketch(Plate), intent, Options());
+        var built = WorldBuilder.BuildOn(PieceReader.Read(intent, Options(), BuildGround.OfSketch(Plate)));
         var doc = new Dict { ["name"] = "boxed", ["version"] = "1.0.0" };
 
         var composed = MapExportComposer.ComposeBuilt(doc, built, intent);
@@ -65,8 +64,7 @@ public sealed class MapExportComposerBuiltTests
     public async Task A_gamemode_PGM_cannot_load_refuses_over_a_built_world_too()
     {
         var intent = Intent();
-        var built = WorldBuilder.BuildOn(
-            BuildGround.OfSketch(Plate), intent, Options());
+        var built = WorldBuilder.BuildOn(PieceReader.Read(intent, Options(), BuildGround.OfSketch(Plate)));
         var doc = new Dict { ["name"] = "boxed", ["version"] = "1.0.0", ["gamemode"] = new List<object?> { "not-a-mode" } };
 
         await Assert.That(MapExportComposer.ComposeBuilt(doc, built, intent).Refusal).IsNotNull();

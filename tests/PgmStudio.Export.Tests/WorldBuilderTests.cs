@@ -106,7 +106,7 @@ public sealed class WorldBuilderTests
     {
         var intent = SampleIntent();
         var sketch = WorldBuilder.Build(Layout, intent);
-        var onGround = WorldBuilder.BuildOn(BuildGround.OfSketch(Layout), intent, BuildOptions.OfSketch(Layout));
+        var onGround = WorldBuilder.BuildOn(PieceReader.Read(intent, BuildOptions.OfSketch(Layout), BuildGround.OfSketch(Layout)));
 
         await Assert.That(onGround.World.ColumnsDifferingFrom(sketch.World).Count()).IsEqualTo(0);
         await Assert.That((onGround.SpawnX, onGround.SpawnY, onGround.SpawnZ))
@@ -121,9 +121,7 @@ public sealed class WorldBuilderTests
         for (var x = -40; x <= 40; x++)
             for (var z = -40; z <= 40; z++)
                 columns.Add(new ColumnSegment(x, z, 0, 1, "ground"));
-        var ground = new BuildGround(TerrainBuilder.Build(columns), columns, []);
-
-        var built = WorldBuilder.BuildOn(ground, SampleIntent(), BuildOptions.OfSketch(Layout));
+        var built = WorldBuilder.BuildOn(PieceReader.Read(SampleIntent(), BuildOptions.OfSketch(Layout), BuildGround.Of(columns)));
 
         await Assert.That(built.World.GetBlock(-10, 1, 10)).IsEqualTo((Blocks.Wool, 14));
         await Assert.That(built.Standing.MonumentsOf(built.Intent.Wools![0]).Count).IsEqualTo(1);
@@ -210,6 +208,28 @@ public sealed class WorldBuilderTests
     }
 
     [Test]
+    public async Task Every_step_builds_a_listed_piece_or_a_part_of_one()
+    {
+        const string painted =
+            """
+            {"mapTheme":"snowy","themes":{"snowy":{"surface":{"material":{"kind":"solid","id":2},"depth":1},"snow":{"depth":3}},"rocky":{"surface":{"material":{"kind":"solid","id":4},"depth":1}}},
+             "modifiers":[{"id":"adit","op":"shaft","floor":4,"mask":{"areas":[{"kind":"ellipse","at":[-24.5,-20.5],"rx":2,"rz":2}],"mirror":false}}],
+             "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
+               {"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":12},
+               {"id":"b","type":"rectangle","operation":"add","min_x":-30,"min_z":-30,"max_x":-26,"max_z":-26,"height":12,"theme":"rocky"},
+               {"id":"c","type":"rectangle","operation":"add","min_x":26,"min_z":26,"max_x":30,"max_z":30,"height":12,"material":{"kind":"solid","id":24}}],"groups":[]}}]}
+            """;
+        var built = WorldBuilder.Build(painted, SampleIntent());
+        var steps = built.Provenance.Steps;
+        var parts = built.Provenance.Pieces.Where(piece => piece.Parent is not null).ToDictionary(piece => piece.Id, piece => piece.Parent!.Value);
+        var listed = PieceReader.Read(painted, SampleIntent()).Pieces.Select(piece => piece.Id).ToHashSet();
+
+        await Assert.That(steps.Select(step => step.Piece).Where(piece => !listed.Contains(piece) && !listed.Contains(parts.GetValueOrDefault(piece)))).IsEmpty();
+        await Assert.That(steps.Where(step => step.Piece.Kind is PieceKinds.Paint or PieceKinds.Carve or PieceKinds.Snow).Select(step => step.Piece.ToString()))
+            .IsEquivalentTo(new[] { "paint:snowy#0", "paint:rocky#0", "paint:material:c#0", "carve:adit#0", "snow:snowy#0" });
+    }
+
+    [Test]
     public async Task A_build_asked_to_stop_after_a_stage_stands_as_it_was_then()
     {
         var bare = WorldBuilder.Build(Layout, SampleIntent(), BuildStages.Ground);
@@ -217,7 +237,7 @@ public sealed class WorldBuilderTests
         await Assert.That(bare.World.GetBlock(-10, 1, 10)).IsNotEqualTo((Blocks.Wool, 14));
 
         var options = BuildOptions.OfSketch(Layout) with { StopAfter = BuildStages.GamePieces };
-        var built = WorldBuilder.BuildOn(BuildGround.OfSketch(Layout), SampleIntent(), options);
+        var built = WorldBuilder.BuildOn(PieceReader.Read(SampleIntent(), options, BuildGround.OfSketch(Layout)));
 
         await Assert.That(built.Provenance.Steps[^1].Stage).IsEqualTo(BuildStages.GamePieces);
         await Assert.That(built.World.GetBlock(-10, 1, 10)).IsEqualTo((Blocks.Wool, 14));
@@ -243,69 +263,6 @@ public sealed class WorldBuilderTests
 
         await Assert.That(capped.Select(finding => finding.Message.Split(' ')[1])).IsEquivalentTo(new[] { "spawn", "wool" })
             .Because("a wool room is a room, and the cap is asked of every room the world builds");
-    }
-
-    // ── the bedrock box ────────────────────────────────────────────────────────────────────────
-    private static string WithRoomStyles(string wool, string spawn) =>
-        Layout.TrimEnd()[..^1] + $",\"roomStyles\":{{\"wool\":{wool},\"spawn\":{spawn}}}}}";
-
-    private static List<Finding> ShellComplaints(BuiltWorld built) =>
-        [.. built.Declines.Where(finding => finding.Rule == RoomFrameRules.BedrockBox)];
-
-    [Test]
-    public async Task A_board_that_binds_no_room_style_is_told_so_once_for_each_kind_of_room()
-    {
-        var complaints = ShellComplaints(WorldBuilder.Build(Layout, SampleIntent()));
-
-        await Assert.That(complaints.Select(finding => finding.Field ?? ""))
-            .IsEquivalentTo(new[] { "roomStyles.wool", "roomStyles.spawn" });
-        await Assert.That(complaints.All(finding => finding.Severity == Severity.Complaint)).IsTrue();
-        await Assert.That(complaints.All(finding => finding.SubjectIds.Count == 2)).IsTrue()
-            .Because("both teams' rooms of a kind stand in the one shell the kind binds");
-    }
-
-    [Test]
-    public async Task The_complaint_counts_every_orbit_image_and_names_the_unit_once()
-    {
-        // Two images of one wool unit, the way a fanned plan carries a mirrored pair of rooms.
-        var intent = SampleIntent();
-        intent = intent with
-        {
-            Wools = [.. intent.Wools!.Select((wool, image) => wool with { Stamp = new PieceId(PieceKinds.WoolRoom, "0", image) })],
-        };
-
-        var wool = ShellComplaints(WorldBuilder.Build(Layout, intent)).Single(finding => finding.Field == "roomStyles.wool");
-
-        await Assert.That(wool.Message).StartsWith("2 wool rooms have");
-        await Assert.That(wool.SubjectIds).IsEquivalentTo(new[] { "0" });
-    }
-
-    [Test]
-    public async Task A_room_style_of_the_boards_own_or_no_building_raises_nothing()
-    {
-        var timber = HouseStyle.Wool with { Wall = RoomPart.Of(new SolidMaterial(Blocks.Planks), HouseStyle.Wool.Wall.Extent) };
-        var built = WorldBuilder.Build(WithRoomStyles(HouseStyleJson.Serialize(timber), "null"), SampleIntent());
-
-        await Assert.That(ShellComplaints(built)).IsEmpty();
-    }
-
-    [Test]
-    public async Task A_binding_that_copies_the_shell_is_still_the_shell()
-    {
-        var built = WorldBuilder.Build(
-            WithRoomStyles(HouseStyleJson.Serialize(HouseStyle.Wool), HouseStyleJson.Serialize(HouseStyle.Spawn)),
-            SampleIntent());
-
-        await Assert.That(ShellComplaints(built).Count).IsEqualTo(2);
-    }
-
-    [Test]
-    public async Task A_board_with_no_wool_rooms_is_not_told_about_their_shell()
-    {
-        var built = WorldBuilder.Build(Layout, SampleIntent() with { Wools = [] });
-
-        await Assert.That(ShellComplaints(built).Select(finding => finding.Field ?? ""))
-            .IsEquivalentTo(new[] { "roomStyles.spawn" });
     }
 
     [Test]

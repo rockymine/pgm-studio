@@ -12,18 +12,17 @@ public sealed class RuleBandDriftTests
 {
     /// <summary>How each banded term's rule states its band: a range where both ends can be broken, the upper
     /// end alone where the lower cannot (a count from zero, a ratio from its ideal of one). The unit and the
-    /// rounding are the term's own <see cref="SoftTerm.Unit"/>, written by <see cref="Measures"/>.</summary>
+    /// rounding are the term's own, written by <see cref="Measures"/>.</summary>
     private static readonly (string Term, string Rule, bool Range)[] Stated =
     [
-        ("band-count", "CT1", false),
-        ("neutral-stepping-count", "CT4", false),
-        ("team-stepping-count", "CT13", false),
-        ("isolation-cut-count", "CT5", false),
-        ("enclosed-void-count", "CT8", false),
+        ("crossingCount", "CT1", false),
+        ("sharedSteppingStones", "CT4", false),
+        ("teamSteppingStones", "CT13", false),
+        ("teamSideCuts", "CT5", false),
+        ("holeCount", "CT8", false),
         ("route-interference", "CT14", false),
-        ("frontline-count", "FR4", false),
-        ("frontline-width", "FR6", false),
-        ("fill-ratio", "G8", true),
+        ("frontLineCount", "FR4", false),
+        ("frontLineWidth", "FR6", false),
         ("dead-share", "LN5", false),
         ("lane-width", "LN1", true),
         ("lane-length", "LN2", true),
@@ -44,9 +43,8 @@ public sealed class RuleBandDriftTests
     [Test]
     public async Task Every_banded_term_is_stated()
     {
-        var banded = LayoutEvaluator.AllTerms.OfType<SoftTerm>()
-            .Select(term => term.Id)
-            .Where(id => id != "uncrossed-middle-void");
+        var banded = LayoutEvaluator.AllTerms.Where(term => term is SoftTerm || term.Limit is { Unit: not "times" })
+            .Select(term => term.Id);
 
         await Assert.That(banded.Except(Stated.Select(row => row.Term))).IsEmpty();
     }
@@ -55,29 +53,20 @@ public sealed class RuleBandDriftTests
     public async Task Every_rule_states_the_band_its_term_scores_against()
     {
         var means = RuleCatalog.Read([typeof(LayoutRules).Assembly]).ToDictionary(rule => rule.Rule, rule => rule.Means);
-        var terms = LayoutEvaluator.AllTerms.OfType<SoftTerm>().ToDictionary(term => term.Id);
+        var terms = LayoutEvaluator.AllTerms.ToDictionary(term => term.Id);
         var drifted = new List<string>();
 
         foreach (var (termId, rule, range) in Stated)
         {
             var term = terms[termId];
+            var unit = term is SoftTerm soft ? soft.Unit : term.Limit!.Unit == "blocks" ? MeasureUnit.Blocks : MeasureUnit.Count;
             var expected = range
-                ? PgmStudio.Build.Composition.Evaluate.Measures.Between(term.Limit.Low!.Value, term.Limit.High!.Value, term.Unit)
-                : $"more than {PgmStudio.Build.Composition.Evaluate.Measures.Bound(term.Limit.High!.Value, term.Unit)}";
+                ? PgmStudio.Build.Composition.Evaluate.Measures.Between(term.Limit!.Low!.Value, term.Limit.High!.Value, unit)
+                : $"more than {PgmStudio.Build.Composition.Evaluate.Measures.Bound(term.Limit!.High!.Value, unit)}";
             if (term.RuleId != rule || !means[rule].Contains(expected, StringComparison.Ordinal))
                 drifted.Add($"{rule} ({termId}) should say \"{expected}\": {means[rule]}");
         }
 
         await Assert.That(drifted).IsEmpty();
-    }
-
-    /// <summary>A hole in the mid with no crossing is scored against a band of exactly zero, which the rule
-    /// states as "has no" rather than as numbers.</summary>
-    [Test]
-    public async Task The_zero_band_is_stated_as_none()
-    {
-        var term = LayoutEvaluator.AllTerms.OfType<SoftTerm>().Single(term => term.Id == "uncrossed-middle-void");
-
-        await Assert.That((term.Limit.Low, term.Limit.High)).IsEqualTo((0, 0));
     }
 }

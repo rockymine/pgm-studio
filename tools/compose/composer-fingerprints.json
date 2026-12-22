@@ -1,5 +1,5 @@
 {
-  "composerVersion": "ringed-regions-1",
+  "composerVersion": "board-regions-1",
   "boards": {
     "12p/mirror_z/s1": "E524CA286B50665A",
     "12p/mirror_z/s10": "2EE33452EB5794AF",

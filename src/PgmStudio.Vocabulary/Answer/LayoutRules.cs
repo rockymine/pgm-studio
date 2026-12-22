@@ -21,13 +21,6 @@ public static class LayoutRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Board)]
     public const string VoidHop = "G5";
 
-    /// <summary>The share of the smallest rectangle around a layout's ground that the ground fills is not between
-    /// 20 and 54 percent.</summary>
-    /// <remarks>Either add a piece to <c>pieces</c> inside the rectangle, or shrink the <c>rect</c> of a piece in
-    /// <c>pieces</c>, until the share is between 20 and 54 percent.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board)]
-    public const string LayoutFill = "G8";
-
     /// <summary>The width of the narrowest lane leading to a wool room is not between 10 and 30 blocks.</summary>
     /// <remarks>Change the <c>rect</c> of the pieces in <c>pieces</c> that form the lane until its width is between
     /// 10 and 30 blocks.</remarks>
@@ -85,13 +78,6 @@ public static class LayoutRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective)]
     public const string RotationHoles = "CT8";
 
-    /// <summary>A hole in the mid has no build region on its edge that joins two team sides or two stepping
-    /// stones.</summary>
-    /// <remarks>Add a build region to <c>zones</c> along the hole's edge that joins two team sides or two stepping
-    /// stones.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board)]
-    public const string UncrossedMiddleHole = "CT9";
-
     /// <summary>The gap between the two team sides of a two-team wool layout is not between 15 and 40
     /// blocks.</summary>
     /// <remarks>Move the <c>rect</c> of a piece in <c>pieces</c>, or in a sketch the shape of an island, until the
@@ -124,13 +110,6 @@ public static class LayoutRules
     /// symmetry centre.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Spawn)]
     public const string SpawnAtBack = "SP2";
-
-    /// <summary>The approach to an objective a team plays for is not in sight from the team's spawn: the spawn faces
-    /// away from it, or the ground or a building stands between.</summary>
-    /// <remarks>Either move the spawn in the <c>spawns</c> of the game settings until the approach is in sight, or set
-    /// the <c>yaw</c> of the spawn toward the approach.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Spawn, RuleConcern.Objective, RuleConcern.World)]
-    public const string SpawnSeesApproach = "SP3";
 
     /// <summary>A spawn's room piece stands 2 or more blocks above or below the piece ahead of its door where they
     /// share an edge.</summary>
@@ -363,12 +342,6 @@ public static class LayoutRules
     /// blocks.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.Spawn)]
     public const string ObjectiveSpawnDistance = "GO4";
-
-    /// <summary>A 3 by 3 iron cube is not wholly inside a spawn's room piece.</summary>
-    /// <remarks>Either move the iron in <c>placements.iron</c> until its cube lies wholly inside a spawn's room
-    /// piece, or set the <c>role</c> of the piece it stands on to spawn.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Spawn, RuleConcern.Structure)]
-    public const string IronInSpawn = "ST2";
 
     /// <summary>An approach wall stands more than 4 blocks above the ground at its lowest column.</summary>
     /// <remarks>Either level the ground under the wall with terraform, or change the pair in <c>walls</c> to one

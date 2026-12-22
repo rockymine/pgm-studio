@@ -34,27 +34,6 @@ public sealed class SoftTermsTests
         .Wool(LaneRoom, new Pt(5, 9, 22.5), "red")
         .Wool(LaneRoom, new Pt(5, 9, 47.5), "orange");
 
-    /// <summary><b>The fill ratio is ground over the ground's own frame.</b> A build zone is buildable void
-    /// rather than land: it fills no cell, so counting it in the frame divided the same ground by a bigger
-    /// box and reported a sparser board than the one that exists. What the ratio measures is the land against
-    /// the margin and the voids around it, and nothing stamped on the terrain is either.</summary>
-    [Test]
-    public async Task Fill_ratio_frames_on_the_ground_and_not_on_a_build_zone_reaching_past_it()
-    {
-        // A 4x4 cell block of land with a wool on it, and a build zone stretching four cells clear of it.
-        var alone = new TestBoard("none").Land(0, 0, 20, 20, 9).Wool(new Rectangle(0, 0, 20, 20), new Pt(10, 9, 10));
-        var board = new TestBoard("none").Land(0, 0, 20, 20, 9).Wool(new Rectangle(0, 0, 20, 20), new Pt(10, 9, 10))
-            .Build(new Rectangle(20, 0, 40, 20));
-
-        var withZone = new FillRatio().Value(Ctx(board));
-        var without  = new FillRatio().Value(Ctx(alone));
-
-        await Assert.That(withZone).IsNotNull();
-        await Assert.That(withZone!.Value).IsEqualTo(1.0).Within(1e-9)
-            .Because("the land fills its own frame completely, whatever the zone beside it covers");
-        await Assert.That(withZone.Value).IsEqualTo(without!.Value).Within(1e-9);
-    }
-
     [Test]
     public async Task Spawn_wool_spread_measures_the_per_wool_distance_spread()
     {
@@ -138,58 +117,9 @@ public sealed class SoftTermsTests
     }
 
     [Test]
-    public async Task Uncrossed_middle_void_fires_on_the_overstretched_middle_and_cites_ct9()
-    {
-        // the double frontline leaves a long contested middle void with no crossing route — the rotation failure.
-        var ctx = BoardTestSupport.SketchFixture("overstretched-middle-void");
-        var score = new UncrossedMiddleVoid().Measure(ctx);
-        await Assert.That(score.Violation).IsNotNull();
-        await Assert.That(score.Violation!.RuleId).IsEqualTo("CT9");
-    }
-
-    [Test]
-    [Arguments("double-frontline-pocket-mid-internal-crossing")]
-    [Arguments("double-frontline-pocket-mid-rotation-stone")]
-    [Arguments("double-band-middle-void-no-steps")]
-    public async Task Uncrossed_middle_void_is_clean_once_the_middle_is_crossable(string seed)
-    {
-        // each resolution supplies a crossing (bridge zone / rotation stone / move-closer) → no uncrossed void.
-        var ctx = BoardTestSupport.SketchFixture(seed);
-        await Assert.That(new UncrossedMiddleVoid().Measure(ctx).Violation).IsNull();
-    }
-
-    [Test]
     public async Task Island_count_is_retired_from_the_catalogue()
     {
         await Assert.That(LayoutEvaluator.AllTerms.Any(t => t.Id == "island-count")).IsFalse();
-    }
-
-    [Test]
-    public async Task Neutral_stepping_count_fires_above_the_band_and_cites_ct4()
-    {
-        // two-teams-one-wool carries contested mid stones; scored against a no-stones band [0,0] → out of band.
-        var ctx = BoardTestSupport.SketchFixture("two-teams-one-wool");
-        var score = new NeutralSteppingCount().Measure(ctx, new Limit("neutral-stepping-count", 0, 0, "test"));
-        await Assert.That(score.Violation).IsNotNull();
-        await Assert.That(score.Violation!.RuleId).IsEqualTo("CT4");
-    }
-
-    [Test]
-    public async Task Isolation_cut_count_fires_above_the_band_and_cites_ct5()
-    {
-        // isolated-spawn cuts its team side twice; scored against a no-cuts band [0,0] → out of band.
-        var ctx = BoardTestSupport.SketchFixture("isolated-spawn");
-        var score = new IsolationCutCount().Measure(ctx, new Limit("isolation-cut-count", 0, 0, "test"));
-        await Assert.That(score.Violation).IsNotNull();
-        await Assert.That(score.Violation!.RuleId).IsEqualTo("CT5");
-    }
-
-    [Test]
-    public async Task Band_count_reads_the_front_front_crossings()
-    {
-        // isolated-spawn is one channelled crossing → a single team↔team band (a shared count, not per-team).
-        var ctx = BoardTestSupport.SketchFixture("isolated-spawn");
-        await Assert.That(new BandCount().Value(ctx)).IsEqualTo(1.0);
     }
 
     [Test]
@@ -203,96 +133,6 @@ public sealed class SoftTermsTests
 
         var island = BoardTestSupport.SketchFixture("two-teams-one-wool").Board.FrontlineRuns;
         await Assert.That(island.Any(r => r.Profile == "offset")).IsTrue();
-    }
-
-    [Test]
-    public async Task Frontline_count_fires_above_the_band_and_cites_fr4()
-    {
-        // four-teams-quarter-turn presents two faces per team; against a one-face band [0,1] → out of band.
-        var ctx = BoardTestSupport.SketchFixture("four-teams-quarter-turn");
-        var score = new FrontlineCount().Measure(ctx, new Limit("frontline-count", 0, 1, "test"));
-        await Assert.That(score.Violation).IsNotNull();
-        await Assert.That(score.Violation!.RuleId).IsEqualTo("FR4");
-    }
-
-    [Test]
-    public async Task Frontline_width_fires_above_the_band_and_cites_fr6()
-    {
-        // rotate-wide-frontline's broad face (12 cells) against a narrow band [1,2] → out of band.
-        var ctx = BoardTestSupport.SketchFixture("rotate-wide-frontline");
-        var score = new FrontlineWidth().Measure(ctx, new Limit("frontline-width", 1, 2, "test"));
-        await Assert.That(score.Violation).IsNotNull();
-        await Assert.That(score.Violation!.RuleId).IsEqualTo("FR6");
-    }
-
-    [Test]
-    public async Task Frontline_width_asks_nothing_of_a_board_played_for_destroy_goals()
-    {
-        // FR6's 6-8 cells is the wool board's figure. The same broad face on a board whose goals are
-        // destroyables answers null — a destroy board's front is bounded by the ground its zone docks
-        // (BZ9), not by a width — so it is neither scored nor banded.
-        var wool = BoardTestSupport.SketchFixture("rotate-wide-frontline");
-        await Assert.That(new FrontlineWidth().Value(wool)).IsNotNull();
-
-        var destroy = BoardTestSupport.SketchFixture("rotate-wide-frontline", change: intent => intent with
-        {
-            Wools = [],
-            Destroyables = [new DestroyableIntent
-            {
-                Id = "d", Owner = intent.Teams![0].Id, Anchor = intent.Spawns[0].Point,
-                Stamp = new PieceId("destroyable", "d", 0),
-            }],
-        });
-
-        await Assert.That(new FrontlineWidth().Value(destroy)).IsNull();
-        await Assert.That(new FrontlineCount().Value(destroy)).IsNotNull()
-            .Because("FR4 counts a team's faces on any board; only the width cap is the wool board's");
-    }
-
-    [Test]
-    public async Task Lane_width_fires_when_the_narrowest_lane_is_below_the_authored_band()
-    {
-        // a real seed's lane (10–20 blocks) scored against an absurd band [100,200] → far below → violation.
-        var ctx = BoardTestSupport.SketchFixture("isolated-spawn");
-        var score = new LaneWidth().Measure(ctx, new Limit("lane-width", 100, 200, "test"));
-        await Assert.That(score.Violation).IsNotNull();
-        await Assert.That(score.Violation!.RuleId).IsEqualTo("LN1");
-        await Assert.That(score.Distance).IsGreaterThan(0.0);
-    }
-
-    [Test]
-    public async Task Lane_width_does_not_apply_without_a_wool_lane()
-    {
-        // no wools → no lane shapes → the metric does not apply → clean, not a violation.
-        var ctx = Ctx(new TestBoard("none").Land(0, 0, 20, 20, 9));
-        await Assert.That(new LaneWidth().Value(ctx)).IsNull();
-        await Assert.That(new LaneWidth().Measure(ctx).Violation).IsNull();
-    }
-
-    [Test]
-    public async Task Lane_length_reads_the_strip_of_one_width_that_leaves_the_ground()
-    {
-        // a 30-block square with a 10-wide strip leaving it 70 blocks east, and a 10-wide islet that joins nothing
-        var ctx = Ctx(new TestBoard("none").Land(0, 0, 30, 30, 9).Land(30, 10, 100, 20, 9).Land(0, 60, 10, 150, 9), cell: 1);
-        var term = new LaneLength();
-        await Assert.That(term.Value(ctx)).IsEqualTo(70);
-        await Assert.That(term.Measure(ctx).Violation!.Finding.Rule).IsEqualTo("LN2");
-    }
-
-    [Test]
-    public async Task Lane_length_is_held_to_the_authors_band()
-    {
-        await Assert.That(new LaneLength().Limit).IsEqualTo(new Limit("lane-length", 20, 60, "blocks"));
-    }
-
-    [Test]
-    public async Task Enclosed_void_count_fires_when_the_board_holes_leave_the_band()
-    {
-        // two-teams-two-wools derives two enclosed voids; scored against a no-holes band [0,0] → out of band → violation.
-        var ctx = BoardTestSupport.SketchFixture("two-teams-two-wools");
-        var score = new EnclosedVoidCount().Measure(ctx, new Limit("enclosed-void-count", 0, 0, "test"));
-        await Assert.That(score.Violation).IsNotNull();
-        await Assert.That(score.Violation!.RuleId).IsEqualTo("CT8");
     }
 
     [Test]
@@ -341,7 +181,7 @@ public sealed class SoftTermsTests
     /// <summary><b>The dead share is ground no journey reaches, and a spur is what makes it move.</b> A board
     /// whose every piece is on somebody's way answers nothing; hang a spur off it that leads to no objective
     /// and the same board answers a share of itself. That is the measure the term scores — how much of a board
-    /// the match actually spends, which is <c>G8</c>'s land-per-player read from the other side.</summary>
+    /// the match actually spends.</summary>
     [Test]
     public async Task The_dead_share_moves_when_a_spur_leads_nowhere()
     {
@@ -386,40 +226,39 @@ public sealed class SoftTermsTests
         await Assert.That(new RouteInterference().Value(Ctx(oneSided))).IsNull();
     }
 
-    // ── ThinMiddle (MD7) and LongMiddle (MD8) ───────────────────────────────────────────────────────────────
-
-    // A rot_180 board whose zone joins the spawn's piece to its image, so the zone is the band between the fronts.
-    private static TestBoard Band(int x, int z, int w, int h)
+    [Test]
+    public async Task Lane_width_fires_when_the_narrowest_lane_is_below_the_authored_band()
     {
-        const int cell = 4;
-        var piece = new Rectangle(x * cell, (z + h) * cell, (x + w) * cell, (z + h + 4) * cell);
-        return new TestBoard()
-            .With(intent => intent with { MaxPlayers = 30 })
-            .Land((int)piece.MinX, (int)piece.MinZ, (int)piece.MaxX, (int)piece.MaxZ, 9)
-            .Build(new Rectangle(x * cell, z * cell, (x + w) * cell, (z + h) * cell))
-            .Spawn(piece, new Pt(piece.MinX + 8, 9, piece.MinZ + 8), 180, Side.North);
+        // a real seed's lane (10–20 blocks) scored against an absurd band [100,200] → far below → violation.
+        var ctx = BoardTestSupport.SketchFixture("isolated-spawn");
+        var score = new LaneWidth().Measure(ctx, new Limit("lane-width", 100, 200, "test"));
+        await Assert.That(score.Violation).IsNotNull();
+        await Assert.That(score.Violation!.RuleId).IsEqualTo("LN1");
+        await Assert.That(score.Distance).IsGreaterThan(0.0);
     }
 
     [Test]
-    public async Task A_band_thin_and_long_scores_each_shortfall_under_its_own_rule()
+    public async Task Lane_width_does_not_apply_without_a_wool_lane()
     {
-        // milli: 16 blocks wide against the 40 floor is 24 short over half the floor (1.2), and 80 long is five
-        // times its width against at most two (3)
-        var thin = new ThinMiddle().Measure(Ctx(Band(-2, -10, 4, 20), cell: 4));
-        var longScore = new LongMiddle().Measure(Ctx(Band(-2, -10, 4, 20), cell: 4));
-        await Assert.That(thin.Distance).IsEqualTo(1.2).Within(1e-9);
-        await Assert.That(thin.Violation!.RuleId).IsEqualTo("MD7");
-        await Assert.That(longScore.Distance).IsEqualTo(3).Within(1e-9);
-        await Assert.That(longScore.Violation!.RuleId).IsEqualTo("MD8");
+        // no wools → no lane shapes → the metric does not apply → clean, not a violation.
+        var ctx = Ctx(new TestBoard("none").Land(0, 0, 20, 20, 9));
+        await Assert.That(new LaneWidth().Value(ctx)).IsNull();
+        await Assert.That(new LaneWidth().Measure(ctx).Violation).IsNull();
     }
 
     [Test]
-    public async Task A_band_wide_and_short_is_clean_and_a_board_without_one_is_not_read()
+    public async Task Lane_length_reads_the_strip_of_one_width_that_leaves_the_ground()
     {
-        await Assert.That(new ThinMiddle().Measure(Ctx(Band(-8, -4, 16, 8), cell: 4)).Distance).IsEqualTo(0);
-        await Assert.That(new LongMiddle().Measure(Ctx(Band(-8, -4, 16, 8), cell: 4)).Distance).IsEqualTo(0);
-        var none = new TestBoard().With(intent => intent with { MaxPlayers = 30 }).Land(0, 80, 16, 96, 9);
-        await Assert.That(new ThinMiddle().Measure(Ctx(none, cell: 4)).Distance).IsEqualTo(0);
-        await Assert.That(new LongMiddle().Measure(Ctx(none, cell: 4)).Distance).IsEqualTo(0);
+        // a 30-block square with a 10-wide strip leaving it 70 blocks east, and a 10-wide islet that joins nothing
+        var ctx = Ctx(new TestBoard("none").Land(0, 0, 30, 30, 9).Land(30, 10, 100, 20, 9).Land(0, 60, 10, 150, 9), cell: 1);
+        var term = new LaneLength();
+        await Assert.That(term.Value(ctx)).IsEqualTo(70);
+        await Assert.That(term.Measure(ctx).Violation!.Finding.Rule).IsEqualTo("LN2");
+    }
+
+    [Test]
+    public async Task Lane_length_is_held_to_the_authors_band()
+    {
+        await Assert.That(new LaneLength().Limit).IsEqualTo(new Limit("lane-length", 20, 60, "blocks"));
     }
 }

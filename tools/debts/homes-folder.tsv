@@ -7,9 +7,7 @@ src/PgmStudio.Analysis/Playability/BuildZoneFit.cs	-	1
 src/PgmStudio.Analysis/Playability/BuildZoneGap.cs	-	1
 src/PgmStudio.Analysis/Playability/Crowding.cs	-	1
 src/PgmStudio.Analysis/Playability/DeadGround.cs	-	1
-src/PgmStudio.Analysis/Playability/Editability.cs	-	1
 src/PgmStudio.Analysis/Playability/EntryDenials.cs	-	1
-src/PgmStudio.Analysis/Playability/GoalEdits.cs	-	1
 src/PgmStudio.Analysis/Playability/GoalFooting.cs	-	1
 src/PgmStudio.Analysis/Playability/GoalSight.cs	-	1
 src/PgmStudio.Analysis/Playability/GoalWays.cs	-	1
@@ -120,7 +118,6 @@ src/PgmStudio.Build/Sketch/SketchRules.cs	-	1
 src/PgmStudio.Build/Sketch/SketchSolids.cs	-	1
 src/PgmStudio.Build/Sketch/SketchSteps.cs	-	1
 src/PgmStudio.Build/Sketch/SketchTerraform.cs	-	1
-src/PgmStudio.Build/Sketch/StagedCarve.cs	-	1
 src/PgmStudio.Build/Stamping/BuildMarkerStamper.cs	-	1
 src/PgmStudio.Build/Stamping/ChestBuilder.cs	-	1
 src/PgmStudio.Build/Stamping/ChestLoadouts.cs	-	1
@@ -167,7 +164,6 @@ src/PgmStudio.Export/StageWool.cs	-	1
 src/PgmStudio.Export/StagedWorld.cs	-	1
 src/PgmStudio.Export/StrokeRead.cs	-	1
 src/PgmStudio.Export/ThemeCensus.cs	-	1
-src/PgmStudio.Export/WalkChecks.cs	-	1
 src/PgmStudio.Export/WalkProfile.cs	-	1
 src/PgmStudio.Export/WorldChecks.cs	-	1
 src/PgmStudio.Export/WorldDiff.cs	-	1

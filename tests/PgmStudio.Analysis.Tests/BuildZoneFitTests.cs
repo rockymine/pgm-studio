@@ -25,7 +25,7 @@ public sealed class BuildZoneFitTests
         return BuildZoneFit.Read(grid, first, second);
     }
 
-    private static (Editability.Result Grid, (double, double)[] First, (double, double)[] Second) Board(string[] rows)
+    private static (ZoneFront.Grid Grid, (double, double)[] First, (double, double)[] Second) Board(string[] rows)
     {
         var floor = new HashSet<(int, int)>();
         var zones = new List<string>();
@@ -53,9 +53,9 @@ public sealed class BuildZoneFitTests
               </regions>
             </map>
             """));
-        var grid = Editability.Compute(doc, floor, (0, 0, rows[0].Length, rows.Length));
+        var grid = Editability.Compute(doc, floor, new(0, 0, rows[0].Length, rows.Length));
         var middle = rows.Length / 2.0;
-        return (grid, [(1, middle)], [(rows[0].Length - 2, middle)]);
+        return (grid.Front, [(1, middle)], [(rows[0].Length - 2, middle)]);
     }
 
     /// <summary>A board of <paramref name="height"/> rows: two coasts 14 blocks apart on rows 2 to

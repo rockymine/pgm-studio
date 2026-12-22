@@ -390,10 +390,9 @@ team takes the one team left, and anything else is left without a team for the W
 old teams, which is how a wool comes to be exported for the wrong team. The Teams step's *Island owners* and the
 Objectives step both say what no longer agrees — a wool defended by another team than the island it spawns on, a
 monument where another team than its own places the wool, a core or monument on another team's island — and
-*Reassign the objectives* brings them along (`ObjectiveTeams`). Every intent save carries the same reading as
-complaints (`WoolTeams.Check`): `OB34` for a wool without exactly one monument for each team but its defender, and
-`OB35` for a wool or monument on another team's island. Of the Export checks, *Wool monuments* asks `OB34` of the
-composed map and *Wool islands* asks `OB35`.
+*Reassign the objectives* brings them along (`ObjectiveTeams`). Every intent save asks the monuments of each wool
+(`WoolTeams.Monuments`): `OB34` for a wool without exactly one monument for each team but its defender. Of the
+Export checks, *Wool monuments* asks `OB34` of the composed map.
 
 **Spawn** confirms where each wool dispenses: the `<wool location>` and the spawner's point, seeded from the
 detected source centroid and seated on the floor the pile rests on, with the side-view setting Y. Moving one
@@ -560,13 +559,12 @@ refuses blocks the export, as it blocks the export itself; every other finding a
 | Regions | does the written map read back with the regions the phases set — spawn protection, wool rooms, build areas — `EX8` | no |
 | A spawn per team | does every team the map declares have a spawn naming it — `EX9` | no |
 | Reachability | can every spawn and objective — wool, monument, core, capture point, flag post, score box — be reached on foot, across terrain and, where players build, build geometry — `EX1` | yes |
-| Kit reach | does each team's kit pay for the bridge to every wool it captures — `OB39` | no |
-| Dead ground | is there ground a player stands on that nobody may edit — `EZ1` | no |
+| Kit reach | does each team's kit pay for the way to every wool it captures, and on a board the studio built to every goal — `OB39` | no |
+| Dead ground | on a map players build on, is there ground a player stands on that nobody may edit — `EZ1` | no |
 | Goals are found | on a board the studio built, is every wool room within a 20 block walk of open sky, a wool room whose roof an enclosure laid excepted (`OB40`), seen from at least 15 percent of the ground within a 48 block walk (`OB41`), seen by each attacking team, looking where it walks, within the first 60 percent of its walk from its spawn (`OB42`), and not raised 8 or more blocks over the ground round it with fewer than 40 columns within 4 blocks level with where a player stands at it (`OB50`); every walk these checks take is the one placing the fewest blocks; each finding names the build step whose blocks roof or hide the room. Monuments and cores are asked the same under *Criteria* | no |
-| Criteria | on a board the studio built, does every criterion of the catalogue hold (`GET /api/map/{slug}/criteria` lists them, with what each reads and its limits); a failing criterion cites the rule it stands for (`OB40`–`OB42`, `OB50`, `OB51` for monuments and cores, `WL14`, `WL21`, `WL23`, `PL13`, `PL17`) or `CR1`, and names the blocks it fails at | `PL13` |
+| Criteria | on a board the studio built, does every criterion of the catalogue hold (`GET /api/map/{slug}/criteria` lists them, with what each reads and its limits); a failing criterion cites the rule it stands for (`OB40`–`OB42`, `OB50`, `OB51` for monuments and cores, `WL14`, `WL21`, `WL23`, `PL13`, `PL17`) or `CR1`, and names the blocks it fails at. *Reachability*, *Kit reach* and *Dead ground* are criteria here | `PL13`, `EX1` |
 | Solid ground | on a map built on over the void, does every spawn, wool source and monument sit over solid ground — `EZ5` | no |
 | Build areas | does every coast reach the build zone beside it — `EZ2` per gap, with its box and width, read off the scan (on a drawn map, the layout as it stands now); does the mid build region close the front between the teams — `EZ8` per offered crossing, `EZ9` for a zone short of the front at both ends; *skip* on a map nobody builds over the void on, or one without a Y=0 layer | no |
-| Wool islands | do the wool and each monument stand on the islands of their teams — `OB35` (*Objectives follow the islands*, above) | no |
 
 They are drawn as check rows over a single static top-down picture of the map — real island geometry, the
 orbit-filled build bridges, and the spawn and objective nodes in their team and dye colours — which is the

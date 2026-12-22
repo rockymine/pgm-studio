@@ -61,12 +61,6 @@ public static class RoomFrameRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Structure, RuleConcern.Spawn, RuleConcern.Objective)]
     public const string RoomIsAField = "WX13";
 
-    /// <summary>A spawn room or wool room has no house of its own.</summary>
-    /// <remarks>Either set the <c>roomStyles.wool</c> or <c>roomStyles.spawn</c> of the sketch to a house, or set
-    /// it to <c>null</c> for open ground.</remarks>
-    [Rule(RuleCategory.Unfinished, RuleConcern.Style, RuleConcern.Structure, RuleConcern.Spawn, RuleConcern.Objective)]
-    public const string BedrockBox = "WX14";
-
     /// <summary>A spawn or wool marker sits on a grid line along one axis, and at a block centre along the
     /// other.</summary>
     /// <remarks>Move the spawn or wool in <c>placements.spawns</c> or <c>placements.wools</c> half a block along

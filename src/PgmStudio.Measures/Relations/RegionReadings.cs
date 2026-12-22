@@ -1,9 +1,12 @@
+using PgmStudio.Geom;
+using PgmStudio.Vocabulary;
+
 namespace PgmStudio.Measures;
 
 internal static class RegionReadings
 {
     internal static IEnumerable<Reading>? Count(Space space, Subject subject, string? against, int broken) =>
-        RegionCount.Of(space, against!) is { } regions ? [Counted(space, against!, regions, "the map has")] : null;
+        RegionCount.Of(space, against!) is { Count: > 0 } regions ? [Counted(space, against!, regions, "the map has")] : null;
 
     internal static IEnumerable<Reading>? Shared(Space space, Subject subject, string? against, int broken) =>
         RegionCount.Of(space, against!) is { } regions ? [Counted(space, against!, [.. regions.Where(region => region.Team is null)], "the teams share")] : null;
@@ -18,6 +21,27 @@ internal static class RegionReadings
 
     internal static IEnumerable<Reading>? Teams(Space space, Subject subject, string? against, int broken) =>
         space.Teams.Count > 0 ? [new(Value: space.Teams.Count, Says: $"{space.Teams.Count} teams")] : null;
+
+    internal static IEnumerable<Reading>? WidestFrontLine(Space space, Subject subject, string? against, int broken) =>
+        space.Stated is { Wools: null or { Count: 0 } } and ({ Destroyables.Count: > 0 } or { Cores.Count: > 0 }) ? null
+        : Found(space, RegionWidth.Widest(space, BoardRegions.FrontLine));
+
+    internal static IEnumerable<Reading>? MiddleAcross(Space space, Subject subject, string? against, int broken) =>
+        RegionWidth.MiddleZone(space) is { } middle ? [Middle(space, middle.Across, "wide")] : null;
+
+    internal static IEnumerable<Reading>? MiddleAlong(Space space, Subject subject, string? against, int broken) =>
+        RegionWidth.MiddleZone(space) is { } middle ? [Middle(space, middle.Along, "long from front to front")] : null;
+
+    internal static IEnumerable<Reading>? MiddleNeeded(Space space, Subject subject, string? against, int broken) =>
+        [new(Value: RegionWidth.Needed(space.Stated.MaxPlayers), Says: $"{RegionWidth.Needed(space.Stated.MaxPlayers)} blocks for {space.Stated.MaxPlayers} players a team")];
+
+    private static Reading Middle(Space space, int blocks, string way) =>
+        new(Value: blocks, Where: [.. RegionCount.Of(space, BoardRegions.MiddleZone)!.SelectMany(region => region.Columns).Select(space.TopOf)],
+            Says: $"the middle zone is {blocks} blocks {way}");
+
+    private static IEnumerable<Reading>? Found(Space space, (BoardRegion Region, int Blocks)? found) =>
+        found is not var (region, blocks) ? null
+        : [new(Value: blocks, Where: [.. region.Columns.Select(space.TopOf)], Says: $"{region.Subject} is {blocks} blocks wide", Subject: region.Subject)];
 
     private static Reading Counted(Space space, string word, IReadOnlyList<BoardRegion> regions, string whose) =>
         new(Value: RegionCount.Places(regions), Where: [.. regions.SelectMany(region => region.Columns).Distinct().Select(space.TopOf)],

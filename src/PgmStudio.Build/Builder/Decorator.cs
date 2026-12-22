@@ -1,5 +1,5 @@
 using PgmStudio.Build.Dressing;
-using PgmStudio.Build.Painting;
+using PgmStudio.Build.Paint;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Stamping;
 using PgmStudio.Intent;
@@ -15,9 +15,9 @@ public static class Decorator
     /// <summary>Places every prop of <paramref name="context"/> and says what landed.</summary>
     public static DressingPlacement Decorate(VoxelWorld world, DressingContext context, WorldProvenance? record = null)
     {
-        var options = new BuildOptions(RoomShells.BuiltIn, (_, _, _) => new CellPaint(TerrainTheme.Default), [], context.Props, [],
+        var options = new BuildOptions(RoomShells.BuiltIn, MapPaint.Plain, [], context.Props, [],
             context.StackWater, null, ChestLoadouts.Seeded);
-        var map = PieceReader.Read(new MapIntent { Symmetry = context.Symmetry }, options);
+        var map = PieceReader.Read(new MapIntent { Symmetry = context.Symmetry }, options, BuildGround.Of([]));
         var terrain = new BuiltTerrain(world, record ?? new WorldProvenance(), context.SurfaceTop, new Dictionary<string, IReadOnlyDictionary<(int X, int Z), int>>(),
             new Dictionary<string, IReadOnlyDictionary<(int X, int Z), int>>());
         var site = new BuildSite(map, terrain, new Standing(map.Intent, terrain.Record));
