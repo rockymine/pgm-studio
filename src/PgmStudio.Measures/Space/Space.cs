@@ -22,11 +22,12 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
     private MapIntent? stated;
     private ZoneStatements? zones;
     private IReadOnlyList<PieceId>? things;
+    private readonly Dictionary<string, object> taken = [];
     private IReadOnlyDictionary<WalkPlace, int>? reached;
 
     private Space(Space other) =>
-        (Record, World, Ground, Regions, Standing, Surface, Mirror) =
-        (other.Record, other.World, other.Ground, other.Regions, other.Standing, other.Surface, other.Mirror);
+        (Record, World, Ground, Regions, Standing, Surface, Mirror, taken) =
+        (other.Record, other.World, other.Ground, other.Regions, other.Standing, other.Surface, other.Mirror, []);
 
     /// <summary>The intent with every team's image of what one team states, or an empty intent where none is given.</summary>
     public MapIntent Stated => stated ??= SymmetryExpander.Expand(Standing?.Intent ?? new MapIntent());
@@ -55,6 +56,12 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
         asked.Kind != SubjectKind.Piece ? [asked]
         : (asked.Piece is { } one ? [one] : Things.Where(thing => asked.Word is { } kind ? thing.Kind == kind : !thing.OfTheGround))
             .Select(thing => new Subject(thing, asked.Part)).Where(subject => subject.BlocksIn(Record).Count > 0);
+
+    internal T Once<T>(string name, Func<T> take) where T : notnull
+    {
+        if (!taken.TryGetValue(name, out var known)) taken[name] = known = take();
+        return (T)known;
+    }
 
     private Dictionary<WalkPlace, int> ReachedFrom(IReadOnlyList<WalkPlace> seats)
     {

@@ -56,6 +56,9 @@ public static class HeightDifference
         return beside;
     }
 
+    /// <summary>How far to each side of a path the ground is read.</summary>
+    public const int SideReach = 3;
+
     /// <summary>At each station of a line, the ground <paramref name="reach"/> blocks to its left less the ground as far right.</summary>
     public static IReadOnlyList<int?> Across(WorldProvenance record, IReadOnlyList<(int X, int Z)> line, int reach)
     {

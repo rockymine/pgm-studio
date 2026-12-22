@@ -33,12 +33,14 @@ public static class MeasureCatalogue
         new("heightDifference", "local", "blocks", typeof(HeightDifference), nameof(HeightDifference.Local)),
         new("heightDifference", "area", "blocks", typeof(HeightDifference), nameof(HeightDifference.OfThings)),
         new("heightDifference", "beside", "blocks", typeof(HeightDifference), nameof(HeightDifference.Beside)),
-        new("heightDifference", "across", "blocks", typeof(HeightDifference), nameof(HeightDifference.Across)),
-        new("heightDifference", "along", "blocks", typeof(HeightDifference), nameof(HeightDifference.Along)),
-        new("heightDifference", "lip", "blocks", typeof(GroundJoins), nameof(GroundJoins.Lips)),
-        new("heightDifference", "flat face", "blocks", typeof(GroundJoins), nameof(GroundJoins.FlatFaces)),
+        new("heightDifference", "across", "blocks", typeof(HeightDifference), nameof(HeightDifference.Across), Readings.Tilt),
+        new("heightDifference", "along", "blocks", typeof(HeightDifference), nameof(HeightDifference.Along), Readings.Climb),
+        new("heightDifference", "lip", "blocks", typeof(GroundJoins), nameof(GroundJoins.Lips), Readings.Lips),
+        new("heightDifference", "flat face", "blocks", typeof(GroundJoins), nameof(GroundJoins.FlatFaces), Readings.FlatFaces),
         new("distance", "walked", "blocks", typeof(Distance), nameof(Distance.Walked)),
-        new("distance", "held", "blocks", typeof(Distance), nameof(Distance.Unheld)),
+        new("distance", "held", "blocks", typeof(Distance), nameof(Distance.Unheld), Readings.Unheld),
+        new("distance", "held at corner", "blocks", typeof(Distance), nameof(Distance.Unheld), Readings.HeldAtCorner),
+        new("distance", "unwalked", "places", typeof(Distance), nameof(Distance.Standing), Readings.Unwalked),
         new("distance", "across", "columns", typeof(Distance), nameof(Distance.Across), Readings.Across),
         new("distance", "touching", "blocks", typeof(Distance), nameof(Distance.Touching)),
         new("distance", "beside", "columns", typeof(Distance), nameof(Distance.Beside)),
@@ -48,9 +50,10 @@ public static class MeasureCatalogue
         new("extent", "pits", "columns", typeof(Extent), nameof(Extent.Pits)),
         new("extent", "void", "columns", typeof(Extent), nameof(Extent.Void)),
         new("extent", "faces", "share", typeof(Extent), nameof(Extent.Faces)),
-        new("extent", "laid over", "blocks", typeof(Extent), nameof(Extent.LaidOver)),
+        new("extent", "laid over", "blocks", typeof(Extent), nameof(Extent.LaidOver), Readings.LaidOver),
         new("cover", "up", "blocks", typeof(Cover), nameof(Cover.Over)),
         new("cover", "under", "blocks", typeof(Cover), nameof(Cover.Under)),
+        new("cover", "inside", "places", typeof(Cover), nameof(Cover.Inside)),
         new("cover", "faces", "faces", typeof(Cover), nameof(Cover.Faces)),
         new("sight", "line", "seen", typeof(Sightline), nameof(Sightline.Sees)),
     ];
@@ -68,9 +71,24 @@ public static class MeasureCatalogue
         new("openToTheSky", "cover", "up", Of: Relations.OpenToTheSky),
         new("rootsInSoil", "cover", "under", Of: Relations.RootsInSoil),
         new("sharesNoFace", "distance", "touching", Between: Relations.SharesNoFace),
+        new("standsApartFrom", "distance", "beside", Between: Relations.StandsApartFrom),
+        new("enteredOnFoot", "distance", "walked", Of: Relations.EnteredOnFoot),
+        new("floorHidden", "cover", "faces", Of: Relations.FloorHidden),
+        new("bedrockHidden", "cover", "faces", Of: Relations.BedrockHidden),
+        new("fluidHeld", "cover", "faces", Of: Relations.FluidHeld),
+        new("fluidJoined", "cover", "faces", Of: Relations.FluidJoined),
         new("walkableBetween", "distance", "walked", Between: Relations.WalkableBetween),
         new("inSightOf", "sight", "line", Between: Relations.InSightOf),
     ];
+
+    /// <summary>Takes the relation or measure kind called <paramref name="reads"/>, or null where no criterion is judged by it.</summary>
+    public static TakesReading? Taking(string? reads)
+    {
+        if (Named.FirstOrDefault(relation => relation.Name == reads) is not { } relation)
+            return All.FirstOrDefault(kind => $"{kind.Measure} {kind.Kind}" == reads)?.Read;
+        return (space, subject, against, _) =>
+            (relation.Of is { } of ? of(space, subject) : relation.Between!(space, subject, Subject.Each(against))) is { } reading ? [reading] : null;
+    }
 
     /// <summary>The named relation called <paramref name="name"/>.</summary>
     public static NamedRelation Relation(string name) => Named.Single(relation => relation.Name == name);

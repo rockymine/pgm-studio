@@ -11,25 +11,19 @@ public static class Judge
     /// <param name="criterion">The criterion asked.</param>
     /// <param name="only">The one piece judged, or null for every one.</param>
     public static IEnumerable<Judgement> Ask(Space space, Criterion criterion, PieceId? only = null) =>
-        space.Named(criterion.Subject with { Piece = only })
-            .Select(subject => Take(space, criterion, subject) is { } reading ? Held(space, criterion, subject, reading) : null)
-            .OfType<Judgement>();
+        MeasureCatalogue.Taking(criterion.Reads) is not { } take ? []
+        : space.Named(criterion.Subject with { Piece = only }).SelectMany(subject =>
+            take(space, subject, criterion.Against, criterion.Limits.FirstOrDefault()?.Broken ?? 0) is not { } readings ? []
+            : readings.Select(reading => Held(space, criterion, subject, reading)).DefaultIfEmpty(criterion.Judged(subject, true, [])));
 
-    private static Reading? Take(Space space, Criterion criterion, Subject subject)
+    private static Judgement Held(Space space, Criterion criterion, Subject asked, Reading reading)
     {
-        if (MeasureCatalogue.Named.FirstOrDefault(relation => relation.Name == criterion.Reads) is { } relation)
-            return relation.Of is { } of ? of(space, subject) : relation.Between!(space, subject, Subject.Each(criterion.Against));
-        var kind = MeasureCatalogue.All.First(kind => $"{kind.Measure} {kind.Kind}" == criterion.Reads);
-        return kind.Read!(space, subject, criterion.Against!, criterion.Limits[0].Reach);
-    }
-
-    private static Judgement Held(Space space, Criterion criterion, Subject subject, Reading reading)
-    {
+        var subject = reading.Subject ?? asked;
         var broken = reading.Value is { } value ? criterion.Limits.FirstOrDefault(limit => limit.Outside(value) > 0) : null;
         if (reading.Holds && broken is null) return criterion.Judged(subject, true, []);
         return criterion.Judged(subject, false, reading.Where ?? Own(space, subject), broken is null ? reading.Says : $"{reading.Says}, {broken.Words}") with
         {
-            Against = reading.Against, Measured = reading.Value, Edit = Clearing.Move(space, criterion, subject),
+            Against = reading.Against, Measured = reading.Value, Step = reading.Step, Edit = Clearing.Move(space, criterion, subject),
         };
     }
 

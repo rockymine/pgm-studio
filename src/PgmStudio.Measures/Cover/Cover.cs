@@ -1,5 +1,6 @@
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
+using PgmStudio.Minecraft.Movement;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
@@ -39,6 +40,18 @@ public static class Cover
         bool Stands(int course) => world.GetBlock(x, course, z).Id != Blocks.Air
             && before.BlockAt(x, course, z)?.Piece is var held && held != thing && held?.Kind != PieceKinds.Flora;
     }
+
+    /// <summary>The most blocks over a place a house's own roof may sit for the place to be inside it.</summary>
+    public const int RoofReach = 12;
+
+    /// <summary>The places each house floors and roofs.</summary>
+    public static IReadOnlyDictionary<PieceId, List<WalkPlace>> Inside(WorldProvenance record, WalkGround ground) =>
+        ground.Passable
+            .Select(place => (Place: place, Floor: record.BlockAt(place.X, place.Y - 1, place.Z)))
+            .Where(standing => standing.Floor is { Part: StampParts.House } floor
+                && Enumerable.Range(standing.Place.Y + Walk.Headroom, RoofReach)
+                    .Any(y => record.BlockAt(standing.Place.X, y, standing.Place.Z)?.Piece == floor.Piece))
+            .GroupBy(standing => standing.Floor!.Value.Piece, standing => standing.Place).ToDictionary(house => house.Key, house => house.ToList());
 
     /// <summary>The faces of block x, y, z whose neighbour inside the world's height is a block <paramref name="matches"/> takes.</summary>
     public static IReadOnlyList<(int X, int Y, int Z)> Faces(VoxelWorld world, int x, int y, int z, Func<int, bool> matches) =>

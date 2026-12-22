@@ -27,7 +27,7 @@ public sealed class GroundCriteriaTests
     {
         var (surface, record) = Board(15);
 
-        var faults = CriteriaCatalogue.Judge(new Space(record, Surface: surface), GroundCriteria.All);
+        var faults = Failing.Of(new Space(record, Surface: surface), GroundCriteria.All);
 
         await Assert.That(faults.Select(fault => fault.Criterion).Distinct())
             .IsEquivalentTo([GroundCriteria.GroundJoinsWithoutLip, GroundCriteria.FlatJoinsLand]);
@@ -40,6 +40,6 @@ public sealed class GroundCriteriaTests
     {
         var (surface, record) = Board(12);
 
-        await Assert.That(CriteriaCatalogue.Judge(new Space(record, Surface: surface), GroundCriteria.All)).IsEmpty();
+        await Assert.That(Failing.Of(new Space(record, Surface: surface), GroundCriteria.All)).IsEmpty();
     }
 }

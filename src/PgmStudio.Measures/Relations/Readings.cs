@@ -1,22 +1,119 @@
+using PgmStudio.Geom;
+using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
 namespace PgmStudio.Measures;
 
-/// <summary>Takes a measure of one subject as a reading, or null where the space lacks what it reads.</summary>
+/// <summary>Takes a measure of one subject; no reading means nothing breaks the limit, and null that the space lacks what it reads.</summary>
 /// <param name="space">What may be read.</param>
-/// <param name="subject">The one piece or part measured.</param>
-/// <param name="against">The word measured to.</param>
-/// <param name="reach">The farthest value looked for.</param>
-public delegate Reading? TakesReading(Space space, Subject subject, string against, int reach);
+/// <param name="subject">The one piece, part or map measured.</param>
+/// <param name="against">The word measured to, or null.</param>
+/// <param name="broken">The first whole value that breaks the limit.</param>
+public delegate IEnumerable<Reading>? TakesReading(Space space, Subject subject, string? against, int broken);
 
 internal static class Readings
 {
-    internal static Reading? Across(Space space, Subject subject, string against, int reach)
+    internal static IEnumerable<Reading>? Across(Space space, Subject subject, string? against, int broken)
     {
-        if (space.Regions is null && Array.IndexOf(Vocabulary.PlayRegions.All, against) >= 0) return null;
-        if (Distance.Across(space, subject, against, reach) is not { } near) return new Reading();
+        if (space.Regions is null && Array.IndexOf(PlayRegions.All, against) >= 0) return null;
+        if (Distance.Across(space, subject, against!, broken) is not { } near) return [];
         var blocks = subject.BlocksIn(space.Record).OrderBy(column => column.Key).Select(column => (column.Key.X, column.Value.Lowest, column.Key.Z));
-        return new Reading(Value: near.Columns, Where: [.. blocks], Against: near.Piece ?? Subject.Region(against),
-            Says: $"{near.Columns} columns from {near.Piece?.ToString() ?? against} at ({near.At.X}, {near.At.Z})");
+        return
+        [
+            new(Value: near.Columns, Where: [.. blocks], Against: near.Piece ?? Subject.Region(against!),
+                Says: $"{near.Columns} columns from {near.Piece?.ToString() ?? against} at ({near.At.X}, {near.At.Z})"),
+        ];
     }
+
+    internal static IEnumerable<Reading>? Tilt(Space space, Subject subject, string? against, int broken) =>
+        Line(space, subject) is { } line
+            ? Stations(space, subject, line, HeightDifference.Across(space.Record, line, HeightDifference.SideReach), broken, "blocks higher on one side")
+            : null;
+
+    internal static IEnumerable<Reading>? Climb(Space space, Subject subject, string? against, int broken) =>
+        Line(space, subject) is { } line
+            ? Stations(space, subject, line, HeightDifference.Along(space.Record, subject, line), broken, "blocks from one station to the next")
+            : null;
+
+    internal static IEnumerable<Reading>? LaidOver(Space space, Subject subject, string? against, int broken)
+    {
+        if (Line(space, subject) is null) return null;
+        var over = space.Once(nameof(Extent.LaidOver), () => Extent.LaidOver(space.Record, Paths(space), piece => piece.Built));
+        return over.TryGetValue(subject.Thing(), out var built)
+            ? [new(Value: built.Count, Where: built, Says: $"{built.Count} blocks laid over a built thing")] : [];
+    }
+
+    internal static IEnumerable<Reading>? Lips(Space space, Subject subject, string? against, int broken) =>
+        Ground(space) is { } ground ? Runs(space, GroundJoins.Lips(ground), broken) : null;
+
+    internal static IEnumerable<Reading>? FlatFaces(Space space, Subject subject, string? against, int broken) =>
+        Ground(space) is { } ground ? Runs(space, GroundJoins.FlatFaces(ground), broken) : null;
+
+    internal static IEnumerable<Reading>? Unheld(Space space, Subject subject, string? against, int broken) => Loose(space, touching: false);
+
+    internal static IEnumerable<Reading>? HeldAtCorner(Space space, Subject subject, string? against, int broken) => Loose(space, touching: true);
+
+    internal static IEnumerable<Reading>? Unwalked(Space space, Subject subject, string? against, int broken)
+    {
+        if (space.Ground is not { } ground) return null;
+        var standing = space.Once(nameof(Distance.Standing), () => Distance.Standing(space, ground));
+        if (!standing.TryGetValue(subject.Thing(), out var places)) return null;
+        if (places.Any(space.Walked.Contains)) return [];
+        return
+        [
+            new(Value: places.Count, Where: [.. places.Select(place => (place.X, place.Y - 1, place.Z))],
+                Says: $"no spawn walks to its {places.Count} places to stand on"),
+        ];
+    }
+
+    private static IReadOnlySet<PieceId> Paths(Space space) =>
+        space.Once(nameof(Paths), () => space.Record.PiecesLaying(StampParts.Paving).Select(path => path.Id).ToHashSet());
+
+    private static IReadOnlyList<(int X, int Z)>? Line(Space space, Subject subject) =>
+        Paths(space).Contains(subject.Thing()) ? space.Record.Listed(subject.Thing())?.Shape?.Centreline() : null;
+
+    private static IReadOnlyList<Reading> Stations(Space space, Subject subject, IReadOnlyList<(int X, int Z)> line,
+        IReadOnlyList<int?> heights, int broken, string unit)
+    {
+        var own = subject.BlocksIn(space.Record);
+        var off = Enumerable.Range(0, line.Count).Where(index => own.ContainsKey(line[index]) && Math.Abs(heights[index] ?? 0) >= broken).ToList();
+        if (off.Count == 0) return [];
+        var most = off.Max(index => Math.Abs(heights[index]!.Value));
+        return
+        [
+            new(Value: most, Where: [.. off.Select(index => line[index]).Distinct().Select(cell => (cell.X, own[cell].Highest, cell.Z))],
+                Says: $"{most} {unit}"),
+        ];
+    }
+
+    private static IReadOnlyDictionary<(int X, int Z), int>? Ground(Space space) =>
+        space.Surface is { } surface ? space.Once(nameof(GroundJoins), () => GroundJoins.Ground(surface, space.Record)) : null;
+
+    private static IEnumerable<Reading> Runs(Space space, IReadOnlyDictionary<(int X, int Z), int> joins, int broken)
+    {
+        var surface = space.Surface!;
+        var shapedBy = space.Once(nameof(WorldProvenance.ShapedBy), space.Record.ShapedBy);
+        return Columns.Of(joins.Keys.Select(cell => (Column)cell)).Components(Neighbours.Eight).Where(run => run.Count >= broken)
+            .OrderByDescending(run => run.Count)
+            .Select(run => new Reading(Value: run.Count, Where: [.. run.Select(cell => (cell.X, surface[cell] - 1, cell.Z))],
+                Says: $"{run.Count} columns in one run, up to {run.Max(cell => joins[cell])} blocks high",
+                Subject: Most(run.Select(cell => space.Record.BlockAt(cell.X, surface[cell] - 1, cell.Z)?.Piece)),
+                Step: Most(run.Select(cell => shapedBy(cell)?.Name))));
+    }
+
+    private static IEnumerable<Reading>? Loose(Space space, bool touching)
+    {
+        if (space is not { World: { } world, Record: var record }) return null;
+        return space.Once(nameof(Distance.Unheld), () => Distance.Unheld(world, record, Distance.Carries))
+            .Where(group => group.Touches == touching).OrderByDescending(group => group.Blocks.Count)
+            .Select(group => new Reading(false, Where: group.Blocks,
+                Subject: Most(group.Blocks.Select(block => record.BlockAt(block.X, block.Y, block.Z)?.Piece)),
+                Step: Most(group.Blocks.Select(block => record.BlockAt(block.X, block.Y, block.Z)?.Laid.Name))));
+    }
+
+    private static string? Most(IEnumerable<string?> names) =>
+        names.OfType<string>().GroupBy(name => name).OrderByDescending(group => group.Count()).FirstOrDefault()?.Key;
+
+    private static Subject? Most(IEnumerable<PieceId?> pieces) =>
+        pieces.OfType<PieceId>().GroupBy(piece => piece).OrderByDescending(group => group.Count()).FirstOrDefault() is { } most ? most.Key : null;
 }
