@@ -43,7 +43,7 @@ jobs:
           DOTNET_gcServer: "1"
         run: |
           failed=0
-          for project in Vocabulary Fields Geom Intent Pgm Analysis Minecraft Measures Build Criteria Export CodeCheck; do
+          for project in Vocabulary Fields Geom Intent Pgm Analysis Minecraft Measures Build Criteria Export Render CodeCheck; do
             echo "::group::PgmStudio.$project.Tests"
             dotnet run --no-build --project "tests/PgmStudio.$project.Tests" || failed=1
             echo "::endgroup::"

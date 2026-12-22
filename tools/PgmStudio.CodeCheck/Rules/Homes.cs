@@ -39,7 +39,7 @@ public sealed partial class Homes : IDebtFamily
         new("Client", ["Contracts", "Geom", "Vocabulary"], null),
         new("Api", ["*"], null),
         new("Import", ["Data", "Pgm", "Contracts", "Migrations", "Export", "Build", "Geom", "Vocabulary"], null),
-        new("Data", ["Contracts", "Build", "Analysis", "Intent", "Geom", "Minecraft", "Vocabulary"], null),
+        new("Data", ["Contracts", "Build", "Render", "Analysis", "Intent", "Geom", "Minecraft", "Vocabulary"], null),
         new("Migrations", ["Build", "Intent", "Geom", "Vocabulary", "World"], null),
     ];
 

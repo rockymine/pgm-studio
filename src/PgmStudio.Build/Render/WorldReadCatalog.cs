@@ -243,7 +243,9 @@ public static class WorldReadCatalog
             + "`from` and `to` the walk between two places drawn as a route with its length in blocks, thicker "
             + "where it runs under a roof. `steps` colours the way from each spawn to each goal station by station by one measurement (sight, roof, grade, breadth, crowded). `box` crops to the blocks of interest and `cell` sets the pixels a block takes. "
             + "`outline` marks block rectangles inside their blocks, `tone=blocks` draws each column's top ground block in its "
-            + "own colour for a rule judged on blocks, and `cut` draws an upright cut with every block coloured by who owns it "
+            + "own colour for a rule judged on blocks. The other tones colour a column by the family of the piece on top of it, by "
+            + "that piece, by the stage that laid it or by what walking there costs, and `only` keeps some of them. `contour` "
+            + "adds height lines. `format=png` answers an image, and `format=text` says what each colour is and where. `cut` draws an upright cut with every block coloured by who owns it "
             + "in the build record. `POST /render/debug/mosaic` sets many such pictures, from many maps, in one numbered sheet.",
             "Unasked, block colours are not drawn: tone is height and light, colour belongs to the overlays. Over a wide "
             + "crop the heights thin to absolute multiples of a step."),
