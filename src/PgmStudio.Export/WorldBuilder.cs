@@ -283,7 +283,7 @@ public static class WorldBuilder
         intent = intent with { Build = (intent.Build ?? new BuildIntent()) with { MaxHeight = maxBuildHeight } };
         var markerFloor = Math.Clamp(
             maxBuildHeight + BuildCeiling.MarkerOver, 0, VoxelWorld.MaxHeight - GoalMarkerStamper.Size);
-        var pendingMarkers = new List<(int X, int Z, int Data, PieceId Goal)>();
+        var pendingMarkers = new List<(Column At, int Data, PieceId Goal)>();
         var pendingCeiling = new List<(string Kind, string Name, PieceId Owner, BlockCuboid Box)>();
 
         // Where every room's plinth leaves the ground, cell by cell. A foundation levels a dip in stone so the
@@ -348,6 +348,7 @@ public static class WorldBuilder
             woolRooms[i] = new WoolStructure
             {
                 Frame = frame, FloorY = fy, WoolSlug = slug, Ground = woolGround, Under = terrain.Under(w.Layer), Shell = shell, Wings = wings,
+                Symmetry = options.Symmetry,
                 Chests = StampSwitches.On(w.StampsOff, StampSwitches.Loot) ? RoomHouse.Interior(w.House, frame, out _).Chests : [],
             };
             woolDoors.UnionWith(WoolStructureStamper.StampShell(world, woolRooms[i], provenance, w.Stamp));
@@ -360,8 +361,7 @@ public static class WorldBuilder
             // One marker per wool room — the room is already one entry per orbit image (BoardCompiler fans
             // team-outer), so no orbit math is needed here to keep a mirrored board's markers matching.
             if (StampSwitches.On(w.StampsOff, StampSwitches.Marker))
-                pendingMarkers.Add(((frame.MinX + frame.MaxX) / 2, (frame.MinZ + frame.MaxZ) / 2,
-                    WoolColors.DamageOf(slug), w.Stamp));
+                pendingMarkers.Add((Middle(frame.Footprint, w.Stamp, options.Symmetry), WoolColors.DamageOf(slug), w.Stamp));
             woolFrame[i] = frame;
             woolFloor[i] = fy;
             resolvedWools.Add(w);   // monuments filled in below, once spawn rooms place them
@@ -392,6 +392,7 @@ public static class WorldBuilder
             {
                 Frame = frame, FloorY = fy, TeamColor = WoolDataForTeam(s.Team, teams),
                 CapturedWools = [.. captured.Select(x => ColorSlug(x.w, teams))], Shell = shell, Wings = wings,
+                Symmetry = options.Symmetry,
                 Seats = RoomHouse.Interior(s.House, frame, out _).Monuments,
             };
             SpawnStructureStamper.StampShell(world, spawnRoom, provenance, s.Stamp);
@@ -509,10 +510,10 @@ public static class WorldBuilder
 
         var resolvedDestroyables = StampDestroyables(
             world, terrain, intent.Destroyables, teams, pendingMarkers, pendingCeiling, provenance,
-            built, defense);
+            built, defense, options.Symmetry);
         var resolvedCores = StampCores(
             world, terrain, intent.Cores, teams, pendingMarkers, pendingCeiling, provenance,
-            built, defense);
+            built, defense, options.Symmetry);
         // Before the terrain finish, like the two above it: the finish paints stone and the pad is clay, so a
         // pad already laid is a pad the finish leaves alone. Laid after it, the pad would be painted over.
         List<ControlPointIntent>? resolvedPoints =
@@ -529,10 +530,10 @@ public static class WorldBuilder
             intent.Teams, provenance);
 
         if (StageBegins(BuildStepKinds.Markers)) return Stopped();
-        foreach (var (mx, mz, data, goal) in pendingMarkers)
+        foreach (var (at, data, goal) in pendingMarkers)
             Placer.Place(world, provenance, GoalMarkerStamper.Marker(data),
-                new Placement(new Frame((mx, mz)), new Height.Absolute(markerFloor)), GoalMarkerStamper.OwnerOf(Goal(goal)), Goal(goal));
-        resolvedPoints = StampControlPointMarkers(world, resolvedPoints, markerFloor, provenance);
+                new Placement(new Frame(at), new Height.Absolute(markerFloor)), GoalMarkerStamper.OwnerOf(Goal(goal)), Goal(goal));
+        resolvedPoints = StampControlPointMarkers(world, resolvedPoints, markerFloor, provenance, symmetry);
         foreach (var (kind, name, owner, box) in pendingCeiling)
             OverCeiling(built, kind, name, owner, box, maxBuildHeight);
 
@@ -874,9 +875,9 @@ public static class WorldBuilder
     // same way (OB46), and so is a core touching the goal's face (OB49).
     private static List<DestroyableIntent>? StampDestroyables(
         VoxelWorld world, BuiltTerrain terrain, List<DestroyableIntent>? destroyables,
-        IReadOnlyList<TeamDef> teams, List<(int X, int Z, int Data, PieceId Goal)> markers,
+        IReadOnlyList<TeamDef> teams, List<(Column At, int Data, PieceId Goal)> markers,
         List<(string Kind, string Name, PieceId Owner, BlockCuboid Box)> ceiling, WorldProvenance provenance,
-        List<Finding> complaints, IReadOnlyList<ChestItem> defense)
+        List<Finding> complaints, IReadOnlyList<ChestItem> defense, Fold symmetry)
     {
         if (destroyables is null) return null;
         var resolved = new List<DestroyableIntent>(destroyables.Count);
@@ -908,6 +909,7 @@ public static class WorldBuilder
                 owner, below: terrain.Under(b.Layer));
             if (provenance.BoxOf(owner) is not { } box) continue;
             ceiling.Add(("monument", b.GoalName, owner, box));
+            var middle = Middle(box.Footprint, owner, symmetry);
 
             // A buried bedrock plate under the goal, so the monument cannot be undermined from below and the
             // ground under it cannot be mined away, and the defence chest set into the ground beside it.
@@ -921,16 +923,16 @@ public static class WorldBuilder
             // would stand inside its own box.
             if (!b.Grounded)
             {
-                var plate = StructureStamper.Platform(ax, az, box.MinY - b.Float);
+                var plate = StructureStamper.Platform(middle.X, middle.Z, box.MinY - b.Float);
                 Placer.Place(world, provenance, StructureStamper.PlatformStamp(),
-                    new Placement(new Frame((ax, az)), new Height.Absolute(plate.MinY)), owner);
+                    new Placement(new Frame(middle), new Height.Absolute(plate.MinY)), owner);
                 Placer.Place(world, provenance, DefenseChest.Chest(Side.South, defense),
                     new Placement(new Frame(plate.Footprint.Centre), Height.OnGround), owner, below: terrain.Under(b.Layer));
             }
 
             // One marker per destroyable — already one orbit image per entry (BoardCompiler fans team-outer).
             if (StampSwitches.On(b.StampsOff, StampSwitches.Marker))
-                markers.Add((ax, az, WoolDataForTeam(b.Owner, teams), owner));
+                markers.Add((middle, WoolDataForTeam(b.Owner, teams), owner));
 
             resolved.Add(b with { Materials = materials, Box = box, Float = b.Grounded ? 0 : b.Float });
         }
@@ -1112,7 +1114,7 @@ public static class WorldBuilder
     /// be in it. Every other block in the box is air, so the region PGM enumerates is exactly the marker.</para>
     /// </summary>
     private static List<ControlPointIntent>? StampControlPointMarkers(
-        VoxelWorld world, List<ControlPointIntent>? points, int markerFloor, WorldProvenance provenance)
+        VoxelWorld world, List<ControlPointIntent>? points, int markerFloor, WorldProvenance provenance, Fold symmetry)
     {
         if (points is null) return null;
         var neutral = WoolColors.DamageOf(ObjectiveDefaults.ControlPointColor);
@@ -1120,12 +1122,18 @@ public static class WorldBuilder
         foreach (var point in points)
         {
             if (!StampSwitches.On(point.StampsOff, StampSwitches.Marker)) { resolved.Add(point); continue; }
-            var (ax, az) = ObjectiveFootprint.AnchorCell(point.Anchor.X, point.Anchor.Z);
+            var middle = Middle(point.PadBox!.Value.Footprint, point.Stamp, symmetry);
             Placer.Place(world, provenance, GoalMarkerStamper.Marker(neutral),
-                new Placement(new Frame((ax, az)), new Height.Absolute(markerFloor)), GoalMarkerStamper.OwnerOf(Goal(point.Stamp)), Goal(point.Stamp));
-            resolved.Add(point with { MarkerBox = GoalMarkerStamper.Box(ax, az, markerFloor) });
+                new Placement(new Frame(middle), new Height.Absolute(markerFloor)), GoalMarkerStamper.OwnerOf(Goal(point.Stamp)), Goal(point.Stamp));
+            resolved.Add(point with { MarkerBox = GoalMarkerStamper.Box(middle.X, middle.Z, markerFloor) });
         }
         return resolved;
+    }
+
+    private static Column Middle(ColumnRect footprint, PieceId piece, Fold symmetry)
+    {
+        var image = symmetry.Images(default).ElementAt(piece.Image % symmetry.Order);
+        return image.ToMap((Column)image.ToLocal(footprint).Centre);
     }
 
     // Stamp each core's casing + lava and return the intent with every box resolved — the destroyable's
@@ -1133,9 +1141,9 @@ public static class WorldBuilder
     // corpus is effectively unanimous.
     private static List<CoreIntent>? StampCores(
         VoxelWorld world, BuiltTerrain terrain, List<CoreIntent>? cores,
-        IReadOnlyList<TeamDef> teams, List<(int X, int Z, int Data, PieceId Goal)> markers,
+        IReadOnlyList<TeamDef> teams, List<(Column At, int Data, PieceId Goal)> markers,
         List<(string Kind, string Name, PieceId Owner, BlockCuboid Box)> ceiling, WorldProvenance provenance,
-        List<Finding> complaints, IReadOnlyList<ChestItem> defense)
+        List<Finding> complaints, IReadOnlyList<ChestItem> defense, Fold symmetry)
     {
         if (cores is null) return null;
         var resolved = new List<CoreIntent>(cores.Count);
@@ -1148,17 +1156,17 @@ public static class WorldBuilder
                 new Placement(new Frame((ax, az)), new Height.Area(c.Float)), owner, below: terrain.Under(c.Layer));
             if (provenance.BoxOf(owner) is not { } box) continue;
             ceiling.Add(("core", c.GoalName, owner, box));
+            var middle = Middle(box.Footprint, owner, symmetry);
 
             // The defence chest a destroyable stands over, and no plate: a core is won by digging under it
             // until the lava leaks, so bedrock at a fixed depth is a floor across the objective's own rules
             // (the author's ruling). The dig is bounded by the terrain the board actually has.
-            var chest = new Frame(ObjectiveFootprint.Centred(ax, az, StructureStamper.PlatformSize, StructureStamper.PlatformSize).Centre);
             Placer.Place(world, provenance, DefenseChest.Chest(Side.South, defense),
-                new Placement(chest, Height.OnGround), owner, below: terrain.Under(c.Layer));
+                new Placement(new Frame(middle), Height.OnGround), owner, below: terrain.Under(c.Layer));
 
             // One marker per core — same already-fanned-per-orbit-image reasoning as the destroyable's.
             if (StampSwitches.On(c.StampsOff, StampSwitches.Marker))
-                markers.Add((ax, az, WoolDataForTeam(c.Owner, teams), c.Stamp));
+                markers.Add((middle, WoolDataForTeam(c.Owner, teams), c.Stamp));
 
             resolved.Add(c with { Box = box });
         }

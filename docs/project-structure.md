@@ -114,12 +114,12 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 | `Contracts` | 34 | 4,048 | flat |
 | `Criteria` | 24 | 1,765 | `Pieces/` 7 · `Zones/` 5 · `Goals/` 4 · `Judging/` 3 · `Ground/` 2 · `Layout/` 2 · `Blocks/` 1 |
 | `Data` | 24 | 3,749 | `Features/` 6 · `Theme/` 6 · `Map/` 5 · `Access/` 3 · `Compose/` 2 · `Schema/` 2 |
-| `Export` | 39 | 7,360 | `Files/` 3 · 36 at root |
-| `Geom` | 90 | 10,536 | `Algorithms/` 19 · `Shapes/` 19 (nested) · `Atoms/` 15 · `Relief/` 14 · `Render/` 9 · `Raster/` 5 · `Frame/` 4 · `Relation/` 3 · `Alignment/` 2 |
+| `Export` | 39 | 7,369 | `Files/` 3 · 36 at root |
+| `Geom` | 90 | 10,540 | `Algorithms/` 19 · `Shapes/` 19 (nested) · `Atoms/` 15 · `Relief/` 14 · `Render/` 9 · `Raster/` 5 · `Frame/` 4 · `Relation/` 3 · `Alignment/` 2 |
 | `Import` | 6 | 1,146 | flat |
 | `Intent` | 13 | 3,583 | `Regions/` 5 · `Match/` 4 · `Objectives/` 3 · `Symmetry/` 1 |
 | `Measures` | 10 | 647 | `Distance/` 2 · `Relations/` 2 · `Space/` 2 · `Cover/` 1 · `Extent/` 1 · `HeightDifference/` 1 · `Sight/` 1 |
-| `Migrations` | 126 | 10,263 | `Migrations/` 124 (nested) · 2 at root |
+| `Migrations` | 127 | 10,353 | `Migrations/` 125 (nested) · 2 at root |
 | `Minecraft` | 37 | 5,753 | `Palette/` 15 · `Anvil/` 8 · `Movement/` 7 · `Textures/` 6 · `Blocks/` 1 |
 | `Pgm` | 64 | 13,477 | `Write/` 35 · `Edit/` 14 · `Read/` 13 · `Check/` 2 |
 | `Vocabulary` | 79 | 6,170 | `Words/` 56 · `Answer/` 20 · `Writing/` 3 |

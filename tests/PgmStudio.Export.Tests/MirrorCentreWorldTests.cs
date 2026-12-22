@@ -1,8 +1,16 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using PgmStudio.Build.Dressing;
+using PgmStudio.Build.Houses;
+using PgmStudio.Build.Library;
+using PgmStudio.Build.Reading;
+using PgmStudio.Build.Sketch;
 using PgmStudio.Export;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
+using PgmStudio.Vocabulary;
 
 using PgmStudio.Tests;
 
@@ -81,5 +89,61 @@ public sealed class MirrorCentreWorldTests
         }
 
         await Assert.That(compared).IsGreaterThan(0);
+    }
+
+    /// <summary>A board with a wool room, an even sized monument and a core.</summary>
+    private static TestBoard Furnished(string mirror, double centerX, double centerZ) =>
+        new TestBoard(mirror, "Mirror Probe", centerX: centerX, centerZ: centerZ)
+            .Land(20, 4, 70, 40, 12)
+            .Wool(new Rectangle(24, 8, 40, 20), new Pt(32, 12, 14), Side.North)
+            .Monument(new DestroyableIntent { Name = "Monument", Style = "cube-4", Materials = "obsidian", Anchor = new Pt(48, 12, 14), Float = 4 })
+            .Core(new CoreIntent { Anchor = new Pt(60, 12, 30), Lava = 3, LavaHeight = 3, Float = 6, Leak = 9 });
+
+    [Test]
+    [Arguments("rot_180", 0, 0)]
+    [Arguments("rot_180", 0.5, 0.5)]
+    [Arguments("rot_180", 0, 0.5)]
+    [Arguments("mirror_x", 0, 0)]
+    [Arguments("mirror_x", 0, 0.5)]
+    [Arguments("mirror_z", 0.5, 0.5)]
+    [Arguments("mirror_z", 0, 0.5)]
+    [Arguments("mirror_d1", 0, 0)]
+    [Arguments("mirror_d1", 0.5, 0.5)]
+    [Arguments("mirror_d2", 0, 0)]
+    [Arguments("mirror_d2", 0.5, 0.5)]
+    [Arguments("rot_90", 0, 0)]
+    [Arguments("rot_90", 0.5, 0.5)]
+    public async Task Every_block_a_copy_stands_on_is_the_block_of_its_original(string mirror, double centerX, double centerZ)
+    {
+        var board = Furnished(mirror, centerX, centerZ);
+        var layout = board.Layout();
+        layout.RoomStyles = new SketchRoomStyles { Wool = JsonSerializer.SerializeToElement(JsonNode.Parse(HouseStyleJson.Serialize(SeedFolder.House("spruce-roofed-stone-cottage")))) };
+        layout.Dressing = JsonSerializer.SerializeToElement(JsonNode.Parse(DressingJson.Serialize(new DressingDoc
+        {
+            Props = [new HouseProp { Id = "hut", Seed = 5, Style = SeedFolder.House("spruce-roofed-stone-cottage"), Wings = [new AuthoredWing([[44, 26], [50, 35]])] }],
+        })));
+        var built = WorldBuilder.Build(layout.ToJson(), board.Intent());
+        await Assert.That(built.Provenance.Pieces.Count(piece => piece.Id.Kind == PieceKinds.House)).IsEqualTo(Symmetry.Order(mirror));
+        var world = built.World;
+        var fold = layout.Fold();
+
+        var laid = 0;
+        var strayed = new List<string>();
+        for (var x = 20; x < 70; x++)
+        for (var z = 4; z < 40; z++)
+        for (var y = 0; y < 64; y++)
+        {
+            var (id, _) = world.GetBlock(x, y, z);
+            if (id != 0) laid++;
+            for (var k = 1; k < fold.Order; k++)
+            {
+                var (imageX, imageZ) = fold.ImageCell(x, z, k);
+                var (image, _) = world.GetBlock(imageX, y, imageZ);
+                if (image != id) strayed.Add($"({x}, {y}, {z}) {id} against ({imageX}, {y}, {imageZ}) {image}");
+            }
+        }
+
+        await Assert.That(laid).IsGreaterThan(0);
+        await Assert.That(strayed).IsEmpty();
     }
 }

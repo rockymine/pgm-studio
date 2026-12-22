@@ -16,14 +16,16 @@ namespace PgmStudio.Tests;
 internal sealed class TestBoard
 {
     private readonly string mirror;
+    private readonly SketchCenter center;
     private readonly List<SketchShape> island = [];
     private readonly List<SketchShape> shared = [];
     private MapIntent intent;
 
-    /// <summary>A board turned or mirrored by <paramref name="mirror"/> about the origin.</summary>
-    public TestBoard(string mirror = "rot_180", string name = "Test Board", int observerY = 24)
+    /// <summary>A board turned or mirrored by <paramref name="mirror"/>, about the origin where no centre is stated.</summary>
+    public TestBoard(string mirror = "rot_180", string name = "Test Board", int observerY = 24, double centerX = 0, double centerZ = 0)
     {
         this.mirror = mirror;
+        center = new SketchCenter { Cx = centerX, Cz = centerZ };
         var teams = Symmetry.Order(mirror) switch
         {
             4 => new[] { "red", "blue", "green", "yellow" },
@@ -33,7 +35,7 @@ internal sealed class TestBoard
         intent = new MapIntent
         {
             Teams = [.. teams.Select(team => new TeamDef { Id = team, Name = char.ToUpperInvariant(team[0]) + team[1..], Color = team })],
-            Symmetry = new SymmetryFrame { Mode = mirror, CenterX = 0, CenterZ = 0 },
+            Symmetry = new SymmetryFrame { Mode = mirror, CenterX = centerX, CenterZ = centerZ },
             Spawns = [],
             Wools = [],
             Observer = new ObserverIntent { Point = new Pt(0, observerY, 0), Yaw = 0 },
@@ -136,7 +138,7 @@ internal sealed class TestBoard
             Setup = new SketchSetup
             {
                 MirrorMode = mirror,
-                Center = new SketchCenter { Cx = 0, Cz = 0 },
+                Center = center,
                 Bbox = new SketchBbox { MinX = -reach - 5, MaxX = reach + 5, MinZ = -reach - 5, MaxZ = reach + 5 },
             },
             Layers = [SketchLayer.Ground([.. island, .. shared], groups)],

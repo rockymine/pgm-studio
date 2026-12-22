@@ -272,6 +272,10 @@ public static class SketchLayoutCheck
             findings.Add(new Finding(SketchRules.NamesNothing,
                 $"the layout's `setup.mirror_mode` '{mode}' is not one of {string.Join(", ", Modes)}",
                 Severity.Complaint, Field: "setup.mirror_mode"));
+        else if (!layout.Fold().KeepsBlocks)
+            findings.Add(new Finding(SketchRules.CentreSplitsBlocks,
+                $"the centre ({centerX}, {centerZ}) under '{mode}' puts a copy off the block grid",
+                Severity.Refusal, Field: "setup.center"));
 
         var shapeIds = new HashSet<string>(StringComparer.Ordinal);
         foreach (var (shape, where) in Shapes(layout))

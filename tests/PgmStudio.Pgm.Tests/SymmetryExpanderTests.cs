@@ -207,8 +207,8 @@ public sealed class SymmetryExpanderTests
         var blueWool = outp.Wools!.First(w => w.Owner == "blue-team");
         // room reflected across the X-normal: x→-x
         await Assert.That(blueWool.Protection[0].MinX).IsEqualTo(-10.0); await Assert.That(blueWool.Protection[0].MaxX).IsEqualTo(0.0);
-        // the wool's location and its monument name blocks: block 5 lands on block -6, inside the reflected room
-        await Assert.That(blueWool.Spawn.X).IsEqualTo(-6.0);
+        // the wool's spawn is the middle of its pad, a point; its monument names a block, and block 5 lands on block -6
+        await Assert.That(blueWool.Spawn.X).IsEqualTo(-5.0);
         // the capturer shifts by the same orbit step: blue captured red's wool, so red captures blue's
         await Assert.That(blueWool.Monuments.Count).IsEqualTo(1);
         await Assert.That(blueWool.Monuments[0].Team).IsEqualTo("red-team");

@@ -1267,11 +1267,17 @@ public static class Decorator
             site.Lay(StampParts.House);
             if (dug.Blocks > 0 && (deepest is null || dug.Deepest > deepest.Value.Deepest)) deepest = dug;
             var before = Columns(world, extent);
+            var turn = context.Symmetry.ImageTurn(k);
+            var style = house.Style with
+            {
+                Front = (house.Style.Front ?? HouseStamper.DefaultFront(plan.Width, plan.Length)).Turned(turn),
+                Porch = house.Style.Porch is { Edge: { } edge } porch ? porch with { Edge = edge.Turned(turn) } : house.Style.Porch,
+            };
             var (building, _) = Stamp.Recorded(world, window, (0, 0, 0), StampParts.House,
                 scratch => HouseStamper.Stamp(
-                    scratch, image, floorY, house.Style,
+                    scratch, image, floorY, style,
                     doors: front is { } side ? Doorway(house.Style, image, side, context.Symmetry.Reflects(k)) : null,
-                    reflected: context.Symmetry.Reflects(k)));
+                    reflected: context.Symmetry.Reflects(k), symmetry: context.Symmetry));
             Placer.Place(world, null, building, InWorld);
             stamps.Add(new PropStamp(new PieceId(PieceKinds.House, house.Id, k), Written(world, extent, before)));
 

@@ -214,6 +214,12 @@ public static class SketchRules
     [Rule(RuleCategory.Conflict, RuleConcern.Terrain)]
     public const string OverrideMeasuresCleared = "SK38";
 
+    /// <summary>The centre of the symmetry puts a copy where it is not on whole blocks.</summary>
+    /// <remarks>Either set both <c>cx</c> and <c>cz</c> of <c>setup.center</c> to whole numbers or both to halves,
+    /// or set the <c>setup.mirror_mode</c> to rot_180, mirror_x or mirror_z.</remarks>
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board)]
+    public const string CentreSplitsBlocks = "SK39";
+
     /// <summary>A polygon, lasso or rectangle has no area.</summary>
     /// <remarks>Either change the shape until it encloses an area, or delete the shape from
     /// <c>shapes</c>.</remarks>

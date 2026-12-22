@@ -30,25 +30,7 @@ public static class HouseStamper
     /// <summary>The seed a roof's wear is hashed under.</summary>
     private const uint RoofWearSeed = 0x5EA7;
 
-    /// <summary>The full rectangle a house stamped over <paramref name="ground"/> in this <paramref name="style"/>
-    /// actually writes into — never <paramref name="ground"/> itself, which is only the walls. Three things
-    /// reach past it and this is their union: the roof's own <see cref="RoofStyle.Overhang"/>, the log ends a
-    /// <see cref="BeamStyle"/> runs past every corner, and the one-block sill that rings every footprint
-    /// regardless of either. A porch reaches no further than this — its own canopy overhangs the strip the walls
-    /// gave up by the same <see cref="RoofStyle.Overhang"/>, and that strip is already inside <paramref
-    /// name="ground"/>, so its reach never exceeds the main roof's.
-    ///
-    /// <para>This is the number a caller wanting to claim the ground a stamped house actually covers
-    /// (the dressing pass's <c>PlacementClaim</c>) reads, in place of the wall rectangle alone — the wall
-    /// rectangle is what a plan piece or a dragged rectangle hands the stamper, not what the stamper writes.
-    /// <c>HouseStamperTests</c> proves every block <see cref="Stamp(VoxelWorld,BuildingPlan,int,HouseStyle,int,
-    /// IReadOnlyList{RoomDoor},bool)"/> actually places lands inside it, so a caller answering from the style's own
-    /// fields never has to re-open the voxels to check.</para>
-    /// <para>This is a <b>bound</b> and not a claim. A beam runs out from a corner only, so a rectangle wide
-    /// enough to hold the longest one also spans the middle of every edge, where nothing is written — and one
-    /// such phantom course is enough to touch the next building and merge two findings into one. What a caller
-    /// recording provenance wants is <see cref="StampedCells"/>, the union this rectangle is merely the
-    /// envelope of.</para></summary>
+    /// <summary>The rectangle every block of a house over these walls lies in, its roof, beam ends and sill included.</summary>
     public static (int MinX, int MinZ, int MaxX, int MaxZ) StampedExtent(
         (int MinX, int MinZ, int MaxX, int MaxZ) ground, HouseStyle style)
     {
@@ -95,11 +77,11 @@ public static class HouseStamper
     /// filled with.</summary>
     public static IReadOnlyList<(int X, int Y, int Z)> Stamp(VoxelWorld world, RoomFrame frame, int floorY,
                                                              HouseStyle style, int color = -1,
-                                                             IReadOnlyList<Wing>? wings = null)
+                                                             IReadOnlyList<Wing>? wings = null, Fold? symmetry = null)
         => wings is { Count: > 0 }
-            ? Stamp(world, new BuildingPlan(wings), floorY, style, color, frame.Doors, frame.Reflected)
+            ? Stamp(world, new BuildingPlan(wings), floorY, style, color, frame.Doors, frame.Reflected, symmetry)
             : Stamp(world, frame.MinX, frame.MinZ, frame.Width, frame.Length, floorY, style, color, frame.Doors,
-                    frame.Reflected);
+                    frame.Reflected, symmetry);
 
     /// <summary>Stamp a house whose walls occupy <paramref name="width"/> x <paramref name="depth"/> blocks
     /// with their south-west corner at <paramref name="minX"/>/<paramref name="minZ"/>, standing on
@@ -110,35 +92,23 @@ public static class HouseStamper
     public static IReadOnlyList<(int X, int Y, int Z)> Stamp(VoxelWorld world, int minX, int minZ, int width,
                              int depth, int floorY,
                              HouseStyle style, int color = -1, IReadOnlyList<RoomDoor>? doors = null,
-                             bool reflected = false)
+                             bool reflected = false, Fold? symmetry = null)
         => Stamp(world, new BuildingPlan(minX, minZ, minX + width - 1, minZ + depth - 1), floorY, style, color,
-                 doors, reflected);
+                 doors, reflected, symmetry);
 
-    /// <summary>Stamp a house over a <paramref name="ground"/> plan of any shape, standing on
-    /// <paramref name="floorY"/> — the course a player walks on inside it. Everything below the eave reads the
-    /// plan itself, so a building of more than one wing gets its sill, its floor, its walls, its windows and its
-    /// doorways on its own outline.
-    ///
-    /// <para>The roof reads the plan too. <b>A building's roof is the union of its wings' roofs</b>: one
-    /// <see cref="RoofField"/> per wing, each extruded as the whole building it would be alone, and only the
-    /// highest of them written over any cell. Where a wing runs into another its gable end either marches its
-    /// courses on into that roof or projects its own across to the far wall, so a plan that turns a corner
-    /// comes out as one surface with a valley in it rather than as a lid over the bounding box.</para>
-    ///
-    /// <para><b>A porch is the one part that still wants a rectangle.</b> A deck is a strip the walls give up,
-    /// and giving one up on a shape that turns a corner is taking cells out of a shape rather than moving one
-    /// side of a rectangle in — so a plan of more than one wing is stamped without its porch.</para>
-    ///
-    /// <para><paramref name="reflected"/> says the building is a mirror image of the one authored: every
-    /// choice a run cannot centre is then taken from the other hand (<see cref="Sides.Handed"/>), which is
-    /// what makes the image the mirror of the original cell for cell.</para>
-    ///
-    /// <para>Answers the blocks its doorways were filled with — a pane, a web, a leaf — and not a door head or
-    /// an opening left as air.</para></summary>
+    /// <summary>Stamps a house over a plan of any shape and answers the blocks its doorways were filled with.</summary>
+    /// <param name="world">The world the blocks are set in.</param>
+    /// <param name="ground">The plan of the walls, one or more wings.</param>
+    /// <param name="floorY">The course a player walks on inside.</param>
+    /// <param name="style">The house's parts and materials.</param>
+    /// <param name="color">The dye a team tinted material takes, or -1 for none.</param>
+    /// <param name="doors">The doors to cut; null cuts one in the front.</param>
+    /// <param name="reflected">Whether the house is a mirror image of the authored one.</param>
+    /// <param name="symmetry">The board's symmetry, whose images are built of the same blocks.</param>
     public static IReadOnlyList<(int X, int Y, int Z)> Stamp(VoxelWorld world, BuildingPlan ground, int floorY,
                                                              HouseStyle style, int color = -1,
                                                              IReadOnlyList<RoomDoor>? doors = null,
-                                                             bool reflected = false)
+                                                             bool reflected = false, Fold? symmetry = null)
     {
         // No room for two walls and an inside: a plan whose every cell is wall is a plan with no room in it.
         // Asked of the ring rather than of a span, so it holds whatever shape the plan is.
@@ -174,15 +144,24 @@ public static class HouseStamper
         void Put(int x, int y, int z, TerrainMaterial material, BuildingPlan ring, int depth = 0, int? run = null)
         {
             if (y is < 1 or >= VoxelWorld.MaxHeight) return;
-            // A wall is a closed ring, so a pattern reads it exactly as it reads a plateau's outer edge: the
-            // arc carries a wall-run's stripes round every corner, and the turn tells a frame where a corner
-            // is. Without them every cell of the wall answers as arc 0 and a striped wall comes out flat.
-            var arc = ring.Arc(x, z);
-            var (id, data) = material.Resolve(new BucketContext(
-                x, y, z, TerrainBucket.Fill, depth, color, ring.HandedArc(arc, front, reflected), 0, ring.Turn(arc),
-                run ?? ring.Run(x, z)));
+            var (id, data) = material.Resolve(OnWall(x, y, z, ring, depth, run));
             if (id == Blocks.Air) return;
             world.SetBlock(x, y, z, id, data);
+        }
+
+        BucketContext At(int x, int y, int z, int depth = 0) =>
+            new(x, y, z, TerrainBucket.Fill, depth, color) { Sample = SampleOf(x, z) };
+
+        (int X, int Z) SampleOf(int x, int z) => symmetry?.Canonical(x, z) ?? (x, z);
+
+        BucketContext OnWall(int x, int y, int z, BuildingPlan ring, int depth, int? run = null)
+        {
+            var arc = ring.Arc(x, z);
+            return At(x, y, z, depth) with
+            {
+                PerimeterArc = ring.HandedArc(arc, front, reflected), PerimeterTurn = ring.Turn(arc),
+                PerimeterRun = run ?? ring.Run(x, z),
+            };
         }
 
         void PutPart(int x, int y, int z, RoomPart part, int step, BuildingPlan ring)
@@ -196,7 +175,7 @@ public static class HouseStamper
         /// slab, which leaves the body's — a laid log has none, and no slab is cut from a log.</summary>
         (int Id, int Data)? RimSlab(TerrainMaterial material, int x, int y, int z)
         {
-            var (id, data) = material.Resolve(new BucketContext(x, y, z, TerrainBucket.Fill, 0, color));
+            var (id, data) = material.Resolve(At(x, y, z));
             return BlockMaterials.SlabOf(id, data);
         }
 
@@ -383,10 +362,7 @@ public static class HouseStamper
             return (segment, along) =>
             {
                 var (x, z) = segment.Cell(along);
-                var arc = plan.Arc(x, z);
-                var (id, data) = material.Resolve(new BucketContext(
-                    x, floorY + storeyBase + course, z, TerrainBucket.Fill, depth, color,
-                    arc, 0, plan.Turn(arc), plan.Run(x, z)));
+                var (id, data) = material.Resolve(OnWall(x, floorY + storeyBase + course, z, plan, depth));
                 return id == windows.HostBlock && data == windows.HostData;
             };
         }
@@ -665,14 +641,17 @@ public static class HouseStamper
         int StairFor(TerrainMaterial material, bool isBody, int x, int y, int z)
         {
             if (isBody) return style.Roof.Stair;
-            var (id, data) = material.Resolve(new BucketContext(x, y, z, TerrainBucket.Fill, 0, color));
+            var (id, data) = material.Resolve(At(x, y, z));
             return BlockMaterials.StairOf(id, data) ?? style.Roof.Stair;
         }
 
         /// <summary>Whether the roof's wear takes the block at this cell: a hash of the cell against
         /// <see cref="RoofStyle.Wear"/>, so a house restamped wears the same way.</summary>
-        bool Worn(int x, int y, int z) =>
-            style.Roof.Wear > 0 && PatternNoise.Unit(x, y, z, RoofWearSeed) < style.Roof.Wear;
+        bool Worn(int x, int y, int z)
+        {
+            var (sampleX, sampleZ) = SampleOf(x, z);
+            return style.Roof.Wear > 0 && PatternNoise.Unit(sampleX, y, sampleZ, RoofWearSeed) < style.Roof.Wear;
+        }
 
         /// <summary>The rectangle a wing's roof draws over: its own walls, lengthened along its own ridge to the
         /// far wall of every hall it <see cref="Wing.Projects"/> into. A wing that marches roofs its own

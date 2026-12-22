@@ -970,6 +970,16 @@ area, a `height` of nothing) draws nothing (`SK4`, `SK31`); and a
 solid's own top, not its `height`, is what `SK5` holds against the world's height. The 3-D preview and the
 column reads see a solid as the segments it makes, so they show it as they show any ground.
 
+### The centre of the symmetry
+
+**The centre stands on a block corner or in the middle of a block.** `setup.center` on whole numbers is a centre of
+2×2 blocks, on halves in both a centre of one block. On a whole number along one axis and a half along the other it is
+a centre of 1×2 blocks. A half turn and the two straight mirrors carry blocks onto blocks about all three.
+
+**A quarter turn and a diagonal mirror refuse a centre of 1×2 blocks** (`SK39`). Both swap the axes, so every copy would
+stand half a block off the grid. `Fold.KeepsBlocks` asks the images of one block corner, and the sketch is not built
+where one of them is off the grid.
+
 ### Groups and layers
 
 A **group** drawn in the tool is computed, not authored. Every time the shapes change, the tool unions them

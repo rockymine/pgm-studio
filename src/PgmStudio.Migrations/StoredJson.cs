@@ -25,6 +25,9 @@ internal sealed class JsonSpan
     /// <summary>The value of a whole number; null for anything else.</summary>
     public long? Integer { get; init; }
 
+    /// <summary>The value of a number; null for anything else.</summary>
+    public double? Number { get; init; }
+
     public List<JsonMember> Members { get; } = [];
     public List<JsonSpan> Items { get; } = [];
 
@@ -135,36 +138,43 @@ internal static class StoredJson
                     Run(conn, tx, $"UPDATE {table} SET {column} = @text WHERE id = @id",
                         ("@text", Encoding.UTF8.GetString(updated)), ("@id", id));
         }
+        RewriteMaps(conn, tx, needle, _ => rule);
+    }
 
-        var documents = new List<(long Id, byte[] Data)>();
+    /// <summary>Run the rule <paramref name="ruleOf"/> gives a map's slug over every document the map keeps or a change recorded.</summary>
+    public static void RewriteMaps(IDbConnection conn, IDbTransaction tx, string needle, Func<string, Action<JsonSpan, JsonEdits>> ruleOf)
+    {
+        var documents = new List<(long Id, string Slug, byte[] Data)>();
         using (var sel = Command(conn, tx,
-                   "SELECT id, data FROM map_artifact WHERE kind LIKE '%\\_json' AND INSTR(data, @needle) > 0", [("@needle", needle)]))
+                   "SELECT a.id, COALESCE(m.slug, ''), a.data FROM map_artifact a LEFT JOIN map m ON m.id = a.map_id "
+                   + "WHERE a.kind LIKE '%\\_json' AND INSTR(a.data, @needle) > 0", [("@needle", needle)]))
         using (var reader = sel.ExecuteReader())
-            while (reader.Read()) documents.Add((reader.GetInt64(0), (byte[])reader.GetValue(1)));
-        foreach (var (id, data) in documents)
-            if (Carry(data, rule) is { } updated)
+            while (reader.Read()) documents.Add((reader.GetInt64(0), reader.GetString(1), (byte[])reader.GetValue(2)));
+        foreach (var (id, slug, data) in documents)
+            if (Carry(data, ruleOf(slug)) is { } updated)
                 Run(conn, tx, "UPDATE map_artifact SET data = @data WHERE id = @id", ("@data", updated), ("@id", id));
 
-        var recorded = new List<(long ChangeId, string Kind, string Hash, byte[] Packed)>();
+        var recorded = new List<(long ChangeId, string Slug, string Kind, string Hash, byte[] Packed)>();
         using (var sel = Command(conn, tx,
-                   "SELECT d.change_id, d.kind, d.blob_hash, b.data FROM map_change_document d JOIN document_blob b ON b.hash = d.blob_hash", []))
+                   "SELECT d.change_id, c.map_slug, d.kind, d.blob_hash, b.data FROM map_change_document d "
+                   + "JOIN map_change c ON c.id = d.change_id JOIN document_blob b ON b.hash = d.blob_hash", []))
         using (var reader = sel.ExecuteReader())
             while (reader.Read())
-                recorded.Add((reader.GetInt64(0), reader.GetString(1), reader.GetString(2), (byte[])reader.GetValue(3)));
-        var carried = new Dictionary<string, string?>(StringComparer.Ordinal);
-        foreach (var (changeId, kind, hash, packed) in recorded)
+                recorded.Add((reader.GetInt64(0), reader.GetString(1), reader.GetString(2), reader.GetString(3), (byte[])reader.GetValue(4)));
+        var carried = new Dictionary<(string Slug, string Hash), string?>();
+        foreach (var (changeId, slug, kind, hash, packed) in recorded)
         {
-            if (!carried.TryGetValue(hash, out var next))
+            if (!carried.TryGetValue((slug, hash), out var next))
             {
                 next = null;
-                if (Carry(Gunzip(packed), rule) is { } updated)
+                if (Carry(Gunzip(packed), ruleOf(slug)) is { } updated)
                 {
                     next = Convert.ToHexStringLower(SHA256.HashData(updated));
                     if (Count(conn, tx, "SELECT COUNT(*) FROM document_blob WHERE hash = @hash", ("@hash", next)) == 0)
                         Run(conn, tx, "INSERT INTO document_blob (hash, data, length) VALUES (@hash, @data, @length)",
                             ("@hash", next), ("@data", Gzip(updated)), ("@length", (long)updated.Length));
                 }
-                carried[hash] = next;
+                carried[(slug, hash)] = next;
             }
             if (next is null) continue;
             Run(conn, tx, "UPDATE map_change_document SET blob_hash = @next WHERE change_id = @change AND kind = @kind",
@@ -233,7 +243,7 @@ internal static class StoredJson
                 return new JsonSpan
                 {
                     Type = JsonTokenType.Number, Start = (int)reader.TokenStartIndex, Length = reader.ValueSpan.Length,
-                    Integer = reader.TryGetInt64(out var whole) ? whole : null,
+                    Integer = reader.TryGetInt64(out var whole) ? whole : null, Number = reader.GetDouble(),
                 };
             default:
                 return new JsonSpan

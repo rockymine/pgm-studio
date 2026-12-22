@@ -460,6 +460,18 @@ server's backups.
 
 ## The remainder: work no concept above has claimed
 
+- [ ] **WE243 — A square house keeps its ridge on a quarter turn.** `BuildingPlan.RidgeAlongX` lays the ridge along
+  the longer side and along x where the sides are equal, so the copies of a square house under `rot_90`, `mirror_d1`
+  and `mirror_d2` have a roof turned a quarter against the original's. The axis has to be decided on the authored plan
+  and turned with the image. Evidence: a wool room of 14 by 14 at (24, 8) under `rot_90`, whose roof blocks differ
+  from every copy's in `MirrorCentreWorldTests`. A room of 16 by 12 has no differing block.
+
+- [ ] **WE244 — The chests of an approach wall mirror with it.** `ApproachWalls.OverSeam` places chest *i* of *n* at
+  `(i + 1) * lane / (n + 1)` from the low end of the wall on every image, which rounds down, so the pair stands one
+  block off its image under a half turn. New walls take the authored positions turned by the board's `Fold`. The
+  stored chests need a migration. Evidence: 14 of 94 boards compared, such as
+  `opus55-clasp`, chests at (−35, −68) and (−35, −64), whose images are (34, 67) and (34, 63).
+
 - [ ] **WE231 — A layout write refuses a room style that does not read.** `PUT /map/{slug}/sketch/room-styles/{part}`
   and the intent write refuse an unreadable house (`not a house`, `RQ1`), but `PUT /map/{slug}/source` and
   `PUT /map/{slug}/sketch` store a `roomStyles.<kind>` that `HouseStyleJson.DeserializeOr` cannot read, and the
