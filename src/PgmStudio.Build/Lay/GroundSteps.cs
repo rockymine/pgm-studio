@@ -11,7 +11,8 @@ namespace PgmStudio.Build.Lay;
 /// <summary>Lays a ground through the commit: one step for each piece of each move, then whatever no move laid.</summary>
 public static class GroundSteps
 {
-    private static readonly PieceId Rest = new(PieceKinds.Ground, PieceKinds.Ground, 0);
+    /// <summary>The piece of the ground no move laid.</summary>
+    public static readonly PieceId Rest = new(PieceKinds.Ground, PieceKinds.Ground, 0);
 
     /// <summary>Lays <paramref name="moves"/> in order into <paramref name="terrain"/>, ending at the solid runs of <paramref name="columns"/>.</summary>
     /// <param name="terrain">The empty terrain laid into, its surfaces already read.</param>

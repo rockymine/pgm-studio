@@ -12,6 +12,9 @@ public static class PaintOperations
             TeamTerritory.DamageAt(site.Terrain.SurfaceTop.Keys, site.Map.Intent, site.Ground.ThingLayers, site.Ground.ThingImages),
             site.Map.Fold.Canonical, site.Terrain.FloorByLayer, site.Ground.ThingLayers);
 
+    /// <summary>Gives every column of every chunk its biome, the same on every side of the symmetry.</summary>
+    public static void Biome(BuildSite site, BiomeField field) => BiomeScope.Paint(site.World, field, site.Map.Fold.Canonical);
+
     private static IReadOnlyDictionary<string, IReadOnlyDictionary<(int X, int Z), int>> OverPlinths(
         IReadOnlyDictionary<string, IReadOnlyDictionary<(int X, int Z), int>> byLayer,
         Dictionary<(int X, int Z), int> plinths)

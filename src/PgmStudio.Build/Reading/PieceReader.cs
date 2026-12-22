@@ -6,10 +6,18 @@ namespace PgmStudio.Build.Reading;
 /// <summary>Reads a map's documents into the list of pieces the builder runs.</summary>
 public static class PieceReader
 {
-    /// <summary>The map with its team images made, its pieces named and listed in build order.</summary>
-    public static ReadMap Read(MapIntent intent, BuildOptions options)
+    /// <summary>The map a layout, an intent and the places its paint rules name state.</summary>
+    public static ReadMap Read(string layoutJson, MapIntent intent, string? placesJson = null)
     {
-        var map = new ReadMap(PieceNames.Assign(SymmetryExpander.Expand(intent with { ScoreBoxes = Faced(intent) })), options);
+        var woolStyle = RoomStyleScope.StylesOf(layoutJson).Wool;
+        layoutJson = ProjectedLayout.Of(layoutJson, intent, wool => RoomFraming.ShellClearance(wool, woolStyle));
+        return Read(intent, BuildOptions.OfSketch(layoutJson, placesJson) with { DoorsOf = WoolDoors.Over(layoutJson, intent) }, BuildGround.OfSketch(layoutJson));
+    }
+
+    /// <summary>The map with its team images made, its pieces named and listed in build order.</summary>
+    public static ReadMap Read(MapIntent intent, BuildOptions options, BuildGround ground)
+    {
+        var map = new ReadMap(PieceNames.Assign(SymmetryExpander.Expand(intent with { ScoreBoxes = Faced(intent) })), options, ground);
         return map with { Pieces = [.. ReaderTable.Rows.SelectMany(row => row.Pieces(map)).Select(RecipeCatalogue.Checked)] };
     }
 
