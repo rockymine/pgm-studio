@@ -181,7 +181,7 @@ public sealed class ControlPointGeneratorTests
         await Assert.That(point.Name).IsEqualTo("Middle");
         await Assert.That(map.Regions.ContainsKey(point.CaptureRegionId)).IsTrue();
         await Assert.That(map.Regions.ContainsKey(point.ProgressRegionId)).IsTrue();
-        await Assert.That(map.Score!.Limit).IsEqualTo(ObjectiveDefaults.ControlPointScoreLimit);
+        await Assert.That(map.Score!.Limit).IsEqualTo(ObjectiveDefaults.ControlPointHoldSeconds);
     }
 
     // ── a touch point ───────────────────────────────────────────────────────────────

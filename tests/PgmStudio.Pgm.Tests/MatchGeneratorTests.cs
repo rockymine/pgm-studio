@@ -99,11 +99,11 @@ public sealed class MatchGeneratorTests
     }
 
     [Test]
-    public async Task A_deathmatch_stating_no_limit_ends_on_the_corpus_clock_and_reads_as_one()
+    public async Task A_deathmatch_stating_no_limit_ends_on_the_default_clock_and_reads_as_one()
     {
         var map = Written(new MapIntent { Meta = new MetaIntent { Name = "Pit" }, KillPoints = 1 });
 
-        await Assert.That(map.TimeLimit!.Duration).IsEqualTo(ObjectiveDefaults.DeathmatchTimeLimit);
+        await Assert.That(map.TimeLimit!.Duration).IsEqualTo(ObjectiveDefaults.TimeLimit);
         await Assert.That(map.Score!.Kills).IsEqualTo(1);
         await Assert.That(map.DeclaredGamemode).IsEquivalentTo([Gamemodes.Tdm]);
         await Assert.That(map.Objective).IsEqualTo("Get the most kills!");

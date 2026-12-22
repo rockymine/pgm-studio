@@ -77,10 +77,11 @@ public static class ObjectiveDefaults
     /// is enough.</summary>
     public const string TouchCaptureTime = "0.1s";
 
-    /// <summary>The score that ends a capture match. 750 is the modal corpus limit (44 of the 95 KotH maps
-    /// that state one) and pairs with the rest of these: three points at 1/s is roughly eight minutes of a
-    /// team holding two of them.</summary>
-    public const int ControlPointScoreLimit = 750;
+    /// <summary>How long a team holds every hill to reach the score limit of a map that states none, in seconds.</summary>
+    public const int ControlPointHoldSeconds = 250;
+
+    /// <summary>The shortest a match held on every hill lasts without complaint, in seconds.</summary>
+    public const int ShortestControlPointHoldSeconds = 120;
 
     /// <summary>What holding a King of the Flag flag pays, per second (author; 47 of 55 corpus flags).</summary>
     public const double FlagPointsRate = 1;
@@ -100,9 +101,11 @@ public static class ObjectiveDefaults
     /// <summary>What a kill pays on a team deathmatch board (147 of the 167 corpus maps scoring kills).</summary>
     public const int KillPoints = 1;
 
-    /// <summary>How long a deathmatch runs where it states neither limit: the corpus's commonest (43 of the 167 maps
-    /// scoring kills, 139 of which state no score limit).</summary>
-    public const string DeathmatchTimeLimit = "10m";
+    /// <summary>How long a match runs that states no time limit and that nothing else ends.</summary>
+    public const string TimeLimit = "8m";
+
+    /// <summary>How many entries into a score box end a match played for score boxes alone.</summary>
+    public const int ScoreBoxEntriesToWin = 7;
 
     /// <summary>What capturing a flag in a net pays (122 of 140 corpus nets).</summary>
     public const int FlagNetPoints = 1;
