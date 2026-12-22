@@ -44,10 +44,9 @@ src/PgmStudio.Api/Services/SketchGeometryWrite.cs	SketchGeometryWrite.ReadAsync	
 src/PgmStudio.Api/Services/SketchPartWrite.cs	SketchPartWrite.StoreAsync	1
 src/PgmStudio.Api/Services/SketchPreviews.cs	SketchPreviews.Of	1
 src/PgmStudio.Build/Builder/BuildGround.cs	BuildGround.OfSketch	1
-src/PgmStudio.Build/Builder/BuildOptions.cs	BuildOptions.OfSketch	2
+src/PgmStudio.Build/Builder/StageAnswers.cs	StageAnswers.TintOverSharedGround	1
 src/PgmStudio.Build/Builder/WorldBuilder.cs	WorldBuilder.BuildOn	1
 src/PgmStudio.Build/Builder/WorldBuilder.cs	WorldBuilder.GroundLayer	1
-src/PgmStudio.Build/Builder/WorldBuilder.cs	WorldBuilder.TintOverSharedGround	1
 src/PgmStudio.Build/Composition/BoardCompiler.cs	BoardCompiler.AuthoredRoom	1
 src/PgmStudio.Build/Composition/BoardCompiler.cs	BoardCompiler.BuildIntent	3
 src/PgmStudio.Build/Composition/BoardCompiler.cs	BoardCompiler.BuildLayout	4
@@ -63,6 +62,7 @@ src/PgmStudio.Build/Composition/ComposedSketch.cs	ComposedSketch	1
 src/PgmStudio.Build/Composition/Composer.cs	Composer.Gate	1
 src/PgmStudio.Build/Composition/ComposerFingerprint.cs	ComposerFingerprint.SketchText	2
 src/PgmStudio.Build/Reading/BiomeScope.cs	BiomeScope.FieldOf	1
+src/PgmStudio.Build/Reading/BuildOptions.cs	BuildOptions.OfSketch	2
 src/PgmStudio.Build/Reading/DressingScope.cs	DressingScope.DocOf	1
 src/PgmStudio.Build/Reading/DressingScope.cs	DressingScope.StackWaterOf	1
 src/PgmStudio.Build/Reading/DressingScope.cs	DressingScope.SymmetryOf	1

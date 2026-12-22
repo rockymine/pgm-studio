@@ -311,15 +311,15 @@ public static class SymmetryExpander
     {
         if (authored is null || fold.Order == 1) return authored;
         var result = PieceNames.Assign(authored);
-        var placed = result.Select(p => Pad(p.Anchor, p.Size)).ToList();
+        var placed = result.Select(p => Pad(p.Anchor, p.PadSize)).ToList();
 
         foreach (var src in result.ToList())
             for (var k = 1; k < fold.Order; k++)
             {
-                var anchor = TransformAnchor(src.Anchor, fold, k, ObjectiveFootprint.ControlPoint(PadSize(src.Size)));
+                var anchor = TransformAnchor(src.Anchor, fold, k, ObjectiveFootprint.ControlPoint(src.PadSize));
                 // An image overlapping a pad already placed is that pad: its own image, which about a centre on a
                 // grid line is the middle pad one block over, or a point another authored one already holds.
-                var pad = Pad(anchor, src.Size);
+                var pad = Pad(anchor, src.PadSize);
                 if (placed.Any(seen => ShapeRelation.Of(seen, pad).Overlaps)) continue;
                 placed.Add(pad);
                 result.Add(src with
@@ -391,14 +391,11 @@ public static class SymmetryExpander
 
     private static (int X, int Z) Cell(Pt at) => Column.Holding(at.X, at.Z);
 
-    private static int PadSize(int size)
-        => Math.Clamp(size, ObjectiveDefaults.MinControlPointSize, ObjectiveDefaults.MaxControlPointSize);
-
     /// <summary>The cells a capture point's pad covers, as the stamper lays it.</summary>
     private static ColumnRect Pad(Pt anchor, int size)
     {
         var (x, z) = ObjectiveFootprint.AnchorCell(anchor.X, anchor.Z);
-        var (width, depth) = ObjectiveFootprint.ControlPoint(PadSize(size));
+        var (width, depth) = ObjectiveFootprint.ControlPoint(size);
         return ObjectiveFootprint.Centred(x, z, width, depth);
     }
 

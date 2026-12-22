@@ -46,7 +46,7 @@ public static class ScoringCheck
             if (hill.Points < 0) yield return Negative(Name(hill), hill.Points, [hill.Id]);
             if (hill.Size is < ObjectiveDefaults.MinControlPointSize or > ObjectiveDefaults.MaxControlPointSize)
                 yield return new Finding(ObjectiveRules.PointSize,
-                    $"{Name(hill)} is stated {hill.Size} blocks wide and built {Side(hill)} blocks wide",
+                    $"{Name(hill)} is stated {hill.Size} blocks wide and built {hill.PadSize} blocks wide",
                     Severity.Complaint, Subjects: [hill.Id],
                     Measured: new Measurement(hill.Size, ObjectiveDefaults.MinControlPointSize, ObjectiveDefaults.MaxControlPointSize));
             foreach (var other in hills.Skip(index + 1).Where(other => ShapeRelation.Of(Pad(other), Pad(hill)).Overlaps))
@@ -76,12 +76,9 @@ public static class ScoringCheck
     private static string Name(ControlPointIntent hill) =>
         hill.Name.Length > 0 ? $"capture point '{hill.Name}'" : $"the capture point at ({hill.Anchor.X:0.#}, {hill.Anchor.Z:0.#})";
 
-    private static int Side(ControlPointIntent hill) =>
-        Math.Clamp(hill.Size, ObjectiveDefaults.MinControlPointSize, ObjectiveDefaults.MaxControlPointSize);
-
     private static ColumnRect Pad(ControlPointIntent hill)
     {
-        var (width, depth) = ObjectiveFootprint.ControlPoint(Side(hill));
+        var (width, depth) = ObjectiveFootprint.ControlPoint(hill.PadSize);
         var (x, z) = ObjectiveFootprint.AnchorCell(hill.Anchor.X, hill.Anchor.Z);
         return ObjectiveFootprint.Centred(x, z, width, depth);
     }

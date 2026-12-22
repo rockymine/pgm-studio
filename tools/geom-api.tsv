@@ -274,6 +274,7 @@ Fold.ImageRing(IReadOnlyList<double[]>,int)	O7	The k-th image of a drawn outline
 Fold.ImageTurn(int)	O7	The turn that carries the authored unit onto the k-th image.	
 Fold.Images(Frame)	O7	The frame each image of a frame is, in image order.	
 Fold.KeepsBlocks	O7	Whether every image of a block is a whole block.	
+Fold.Middle(ColumnRect,int)	O7	The middle column of the k-th image's footprint, the same column of the piece on every image.	
 Fold.None	O7	A board with no symmetry: every orbit is its one member.	
 Fold.Order	O7	How many images an orbit has, this one included.	
 Fold.Point(double,double,int)	O7	The k-th image of a point.	

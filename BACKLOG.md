@@ -288,7 +288,7 @@ what is gathered here is the parked and dormant slices of the same surface.
   world build solved under it. A spawner cannot take that wholesale, because a generator on a built plinth is
   a real shape, so what it wants is a way to say *on the ground here* — an absent `Y` resolved against
   `terrain.SurfaceTop` at export, beside where the capture point's pad is cut
-  (`WorldBuilder.StampControlPoints`). Evidence: `SpawnerGenerator` runs in the document pass, before the
+  (`GoalOperations.ControlPoint`). Evidence: `SpawnerGenerator` runs in the document pass, before the
   terrain exists, and `docs/pgm/shops.md` §10's worked example has to state `"y": 12` from a `column` read.
 
 - [ ] **PG15 — A spawner's rate cannot climb as the match runs.** `SpawnerIntent` states one delay, so the

@@ -77,8 +77,7 @@ src/PgmStudio.Api/Services/StylePreview.cs	StylePreview.Geometry	2
 src/PgmStudio.Api/Services/StylePreview.cs	StylePreview.SectionGrid	1
 src/PgmStudio.Api/Services/StylePreview.cs	StylePreview.TeamOf	1
 src/PgmStudio.Api/Services/StylePreview.cs	StylePreview.ThemeGrid	1
-src/PgmStudio.Build/Builder/WorldBuilder.cs	WorldBuilder.BuildOn	8
-src/PgmStudio.Build/Builder/WorldBuilder.cs	WorldBuilder.ColourShows	2
+src/PgmStudio.Build/Builder/WorldBuilder.cs	WorldBuilder.BuildOn	2
 src/PgmStudio.Build/Builder/WorldBuilder.cs	WorldBuilder.ProtectedColumns	2
 src/PgmStudio.Build/Composition/BoardCompiler.cs	BoardCompiler.BoardFacing	2
 src/PgmStudio.Build/Composition/BoardCompiler.cs	BoardCompiler.BuildStructures	6

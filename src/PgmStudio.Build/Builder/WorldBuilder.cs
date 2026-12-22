@@ -18,20 +18,14 @@ using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Build.Builder;
 
-
-/// <summary>
-/// Assembles a playable Anvil world for a sketch-originated map from its sketch layout + authoring intent
-/// (docs/world-export/sketch-world-export.md): terrain from the rasterised columns, a wool room at each wool,
-/// a spawn room + auto-wired monuments at each team spawn, and the observer stand. Pure — no DB, no IO —
-/// so it unit-tests directly.
-/// </summary>
+/// <summary>Builds a map's world from its documents, stage by stage.</summary>
 public static class WorldBuilder
 {
-    /// <summary>The world a layout and an intent build. The layout is read with the intent's rooms drawn in
-    /// (<see cref="RoomShapes.Project"/>), whichever road it came by; its ground is laid
-    /// (<see cref="BuildGround.OfSketch"/>) and built on (<see cref="BuildOn"/>), to the end or to the stage
-    /// <paramref name="stopAfter"/> names (<see cref="BuildOptions.StopAfter"/>). <paramref name="placesJson"/> is
-    /// the map's places document, which a paint rule held to a place reads.</summary>
+    /// <summary>The world of a layout and an intent, whole or up to one stage.</summary>
+    /// <param name="layoutJson">The sketch layout.</param>
+    /// <param name="intent">The game settings.</param>
+    /// <param name="stopAfter">The stage or carve to end with, or null.</param>
+    /// <param name="placesJson">The places its paint rules name, or null.</param>
     public static BuiltWorld Build(string layoutJson, MapIntent intent, string? stopAfter = null,
                                    string? placesJson = null)
     {
@@ -46,7 +40,6 @@ public static class WorldBuilder
                      .GroupBy(entry => entry.layer, StringComparer.Ordinal)
                      .ToDictionary(group => group.Key, group => group.First().thing, StringComparer.Ordinal);
 
-    /// <summary>The layer whose surface is the ground's at a column, or the ground layer where none states it.</summary>
     private static string GroundLayer(IReadOnlyDictionary<string, IReadOnlyDictionary<(int X, int Z), int>> surfaceByLayer,
                                       IReadOnlyDictionary<(int X, int Z), int> ground, int x, int z)
     {
@@ -56,77 +49,61 @@ public static class WorldBuilder
         return SketchLayer.GroundId;
     }
 
-    /// <summary>The world an intent builds on a laid ground: the rooms, the structures, the goals, the paint,
-    /// the carves, the dressing, the markers, the biome and the observer stand, in that order, each reading
-    /// what the stages before it placed. Every map the studio builds in full passes through here, whatever
-    /// its ground was made by.</summary>
+    /// <summary>The world an intent builds on a laid ground.</summary>
     public static BuiltWorld BuildOn(BuildGround ground, MapIntent intent, BuildOptions options)
     {
-        intent = PieceNames.Assign(SymmetryExpander.Expand(intent));
-        var fold = intent.Symmetry ?? options.Symmetry;
-        intent = intent with
-        {
-            Flags = SymmetryExpander.FillFlags(intent.Flags, intent.Teams ?? [], fold),
-            ScoreBoxes = intent.Teams is { Count: > 1 } players ? SymmetryExpander.FillScoreBoxes(intent.ScoreBoxes, players, fold) : intent.ScoreBoxes,
-        };
+        var map = PieceReader.Read(intent, options);
+        intent = map.Intent;
         var columns = ground.Columns;
         var thingLayers = ground.ThingLayers;
         var terrain = ground.Terrain;
         var world = terrain.World;
         int Surface(int x, int z) => PositionSnap.SurfaceY((x, z), terrain.Ground, 1);
-
         var provenance = terrain.Record;
-
-        var teams = intent.Teams ?? [];
         var wools = intent.Wools ?? [];
-        // The shells this map is finished with — one for every cage, one for every spawn.
         var shells = options.Shells;
-        var (woolStyle, spawnStyle) = shells;
+        var symmetry = options.Symmetry;
 
         var maxBuildHeight = Math.Min(BuildCeiling.Of(BuildCeiling.Surface(terrain.Ground.Values)),
                                       VoxelWorld.MaxHeight - 1);
         var standing = new Standing(intent, provenance)
         {
-            Fold = fold, BuiltHeight = maxBuildHeight, DoorsOf = options.DoorsOf ?? (wool => wool.Doors), MaterialOf = MaterialOf,
+            Fold = map.Fold, BuiltHeight = maxBuildHeight, DoorsOf = options.DoorsOf ?? (wool => wool.Doors), MaterialOf = MaterialOf,
         };
-        var markerFloor = Math.Clamp(
-            maxBuildHeight + BuildCeiling.MarkerOver, 0, VoxelWorld.MaxHeight - GoalMarkerStamper.Size);
-        var pendingMarkers = new List<(Column At, int Data, PieceId Goal)>();
-        var pendingCeiling = new List<(string Kind, string Name, PieceId Owner, BlockCuboid Box)>();
+        var site = new BuildSite(map, terrain, standing)
+        {
+            Enclosures = ground.Enclosures ?? [],
+            MarkerFloor = Math.Clamp(maxBuildHeight + BuildCeiling.MarkerOver, 0, VoxelWorld.MaxHeight - GoalMarkerStamper.Size),
+        };
+        var built = site.Answers;
+        built.AddRange(ground.Raised ?? []);
 
-        // Where every room's plinth leaves the ground, cell by cell. A foundation levels a dip in stone so the
-        // floor over it spans no air, and the painter finishes stone — but it finishes it against a surface
-        // map, and the fill sits above the top that map states, so the plinth stays raw stone under a board
-        // that is quartz everywhere else. Collected as the rooms are stamped and folded into the map the
-        // painter reads, which is the whole of what makes a room's ground the board's ground.
-        var plinths = new Dictionary<(int X, int Z), int>();
-
-        // What the build could not raise as authored, in build order: what the ground's stages were complained
-        // of first, then the room loops below, since a region with no house stated IS the building it raises.
-        var built = new List<Finding>(ground.Raised ?? []);
-        var woolDoors = new HashSet<(int X, int Y, int Z)>();
-
-        // The world as it stands at a stage the build was asked to stop after: what every stage so far laid,
-        // with the intent as far as it was resolved, and the world spawn on the ground nearest the origin.
         BuiltWorld Stopped()
+        {
+            var (x, y, z) = SpawnOnGround();
+            return new BuiltWorld(world, x, y, z, standing, provenance, shells,
+                                  built.Count > 0 ? built : null, columns, default, terrain.Ground, thingLayers,
+                                  ground.Enclosures, site.WoolDoors, terrain.SurfaceByLayer, ground.Moves);
+        }
+
+        (int X, int Y, int Z) SpawnOnGround()
         {
             var (x, z) = terrain.Ground.Count > 0
                 ? terrain.Ground.Keys.OrderBy(k => (long)k.X * k.X + (long)k.Z * k.Z).ThenBy(k => k.X).ThenBy(k => k.Z).First()
                 : (0, 0);
-            return new BuiltWorld(world, x, Surface(x, z) + 1, z, standing, provenance, shells,
-                                  built.Count > 0 ? built : null, columns, default, terrain.Ground, thingLayers,
-                                  ground.Enclosures, woolDoors, terrain.SurfaceByLayer, ground.Moves);
+            return (x, Surface(x, z) + 1, z);
         }
 
         bool StopsAfter(string name) => options.StopAfter == name;
 
+        void Run(Func<Piece, bool> among)
+        {
+            foreach (var piece in map.Pieces.Where(among)) OperationTable.Of(piece.Id.Kind).Run(site, piece);
+        }
+
         if (StopsAfter(BuildStages.Ground)) return Stopped();
-        var lastLaid = provenance.Steps.LastOrDefault();
-        var laidGround = new Lazy<WorldProvenance>(() => lastLaid is null ? provenance : provenance.After(lastLaid));
         provenance.Stage = BuildStages.GamePieces;
 
-        // ── The bedrock of each underground section: its ring and its roof's slab, under the paint, which
-        // finishes stone only.
         foreach (var enclosure in ground.Enclosures ?? [])
         {
             var runs = enclosure.BedrockRuns(columns).ToList();
@@ -139,182 +116,19 @@ public static class WorldBuilder
                 new Placement(frame, new Height.Absolute(foot)), new PieceId(PieceKinds.Enclosure, enclosure.Id, 0));
         }
 
-        // ── Wool rooms (framed by their plan piece + entries, or the marker-anchored default) ────────
-        var woolRooms = new WoolStructure[wools.Count];
-        for (var i = 0; i < wools.Count; i++)
-        {
-            var w = wools[i];
-            var slug = ColorSlug(w, teams);
-            var shell = RoomStyleScope.StyleOf(w.House, woolStyle, HouseStyle.Wool);
-            var frame = RoomFraming.WoolFrame(w, woolStyle, standing.DoorsOf(w));
-            if (OversizedRoom("wool", w.Owner, frame) is { } oversized) built.Add(oversized);
-            // The storey this room was stated for, or the top one where it named none.
-            var woolGround = terrain.SurfaceFor(w.Layer);
-            var fy = RoomFraming.FrameFloor(frame, woolGround, shell);
-            var (wings, unjoined) = RoomHouses.Of(w.House, frame, w.Protection, w.Id, options.Symmetry.ImageTurn(w.Stamp.Image));
-            built.AddRange(unjoined);
-            // The house now; what is played in it with the gameplay stage below.
-            woolRooms[i] = new WoolStructure
-            {
-                Frame = frame, FloorY = fy, WoolSlug = slug, Ground = woolGround, Under = terrain.Under(w.Layer), Shell = shell, Wings = wings,
-                Symmetry = options.Symmetry,
-                Chests = StampSwitches.On(w.StampsOff, StampSwitches.Loot) ? RoomHouse.Interior(w.House, frame, out _).Chests : [],
-            };
-            woolDoors.UnionWith(WoolStructureStamper.StampShell(world, woolRooms[i], provenance, w.Stamp));
-            Raise(plinths, StructureStamper.FoundationTops(
-                woolGround, frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ));
-            foreach (var wing in wings.Skip(1))
-            {
-                Raise(plinths, StructureStamper.FoundationTops(woolGround, wing.MinX, wing.MinZ, wing.MaxX + 1, wing.MaxZ + 1));
-            }
-            // One marker per wool room — the room is already one entry per orbit image (BoardCompiler fans
-            // team-outer), so no orbit math is needed here to keep a mirrored board's markers matching.
-            if (StampSwitches.On(w.StampsOff, StampSwitches.Marker))
-                pendingMarkers.Add((Middle(frame.Footprint, w.Stamp, options.Symmetry), WoolColors.DamageOf(slug), w.Stamp));
-        }
+        Run(piece => OperationTable.Of(piece.Id.Kind).Stage == BuildStages.GamePieces);
 
-
-        // ── Spawn rooms — their houses; the pads and monuments come with the gameplay stage ────────────
-        var spawnRooms = new List<(SpawnStructure Room, PieceId Spawn)>();
-        for (var spawnIndex = 0; spawnIndex < intent.Spawns.Count; spawnIndex++)
-        {
-            var s = intent.Spawns[spawnIndex];
-            var shell = RoomStyleScope.StyleOf(s.House, spawnStyle, HouseStyle.Spawn);
-            var room = RoomFraming.SpawnRoom(s, spawnStyle);
-            var frame = room.Frame;
-            if (OversizedRoom("spawn", s.Team, frame) is { } field) built.Add(field);
-            var spawnGround = terrain.SurfaceFor(s.Layer);
-            var fy = RoomFraming.FrameFloor(frame, spawnGround, shell);
-            var (wings, unjoined) = RoomHouses.Of(s.House, frame, s.Protection, s.Id, options.Symmetry.ImageTurn(s.Stamp.Image));
-            built.AddRange(unjoined);
-
-            // The house now; the pad and the monuments with the gameplay stage below.
-            var spawnRoom = new SpawnStructure
-            {
-                Frame = frame, FloorY = fy, TeamColor = WoolDataForTeam(s.Team, teams),
-                CapturedWools = [.. standing.CapturedBy(s.Team).Select(wool => ColorSlug(wool, teams))], Shell = shell, Wings = wings,
-                Symmetry = options.Symmetry,
-                Seats = RoomHouse.Interior(s.House, frame, out _).Monuments,
-            };
-            SpawnStructureStamper.StampShell(world, spawnRoom, provenance, s.Stamp);
-            spawnRooms.Add((spawnRoom, s.Stamp));
-            Raise(plinths, StructureStamper.FoundationTops(
-                spawnGround, frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ));
-            foreach (var wing in wings.Skip(1))
-            {
-                Raise(plinths, StructureStamper.FoundationTops(spawnGround, wing.MinX, wing.MinZ, wing.MaxX + 1, wing.MaxZ + 1));
-            }
-
-            // The spawn's renewable iron: each placeable cube beside the room (WX8); an unplaceable
-            // marker stamps nothing — the validator already flagged it (WX9). Each cube is its own claim —
-            // it stands apart from the room rather than being part of its shell.
-            var ironIndex = 0;
-            foreach (var iron in room.Iron)
-                if (iron.Placeable)
-                {
-                    var cube = new Frame(ColumnRect.FromSize(iron.MinX, iron.MinZ, iron.Size, iron.Size).Centre);
-                    Placer.Place(world, provenance, StructureStamper.IronCube(iron.Size),
-                        new Placement(cube, Height.OnGround), new PieceId(PieceKinds.IronCube, $"{s.Stamp.Unit}:{ironIndex++}", s.Stamp.Image),
-                        s.Stamp, terrain.Under(s.Layer), laidGround.Value);
-                }
-        }
-
-        built.AddRange(BedrockBoxes(wools, woolStyle, intent.Spawns, spawnStyle));
-
-        // ── Plan-derived structures (iron cubes, approach walls) ──────────────────────────────────────
-        // Stamped after the cubes so an authoritative layout feature (an iron cube beside a spawn) wins any
-        // footprint overlap. The room floors are not among them — they are the ground the rooms stand on and
-        // were laid before them.
-        built.AddRange(StampStructures(world, provenance, terrain, intent.Structures, laidGround));
-
-        // ── Gameplay — what a match is played with, into the structures standing: each room's contents (the
-        // wool pad, its chests and entrance line; the team's spawn pad and its monuments), the defence chests and
-        // entrance lines, the build-region outline, the goals, the capture points, the flags and the sky markers.
-        for (var i = 0; i < wools.Count; i++)
-            WoolStructureStamper.StampContents(world, woolRooms[i], provenance, wools[i].Stamp, options.Loadouts);
-        foreach (var (room, spawn) in spawnRooms)
-            SpawnStructureStamper.StampContents(world, room, provenance, spawn);
-
-        var defense = options.Loadouts.Of(DefenseChest.Loadout);
-        StampMarkings(world, provenance, terrain, intent.Structures, defense);
-
-        // ── Build-region outline (ST5) — an unpowered redstone line in the void, one air block clear of the
-        // region and of the terrain. Derived here rather than in the compiler because the clearance rule reads
-        // the terrain the world actually placed; the areas arrive already fanned, so the marker is symmetric.
-        // An enclosure's void is air from the bottom to its roof, so it is void to the marker as the open void is.
-        if (intent.Build is { } build)
-        {
-            var outline = BuildMarkerStamper.MarkerCells(
-                Columns.Of(build.Areas.Where(area => StampSwitches.On(area.StampsOff, StampSwitches.Outline)).SelectMany(area => area.Cells()).Select(column => (Geom.Column)column)),
-                BlockRects(build.Holes), GroundOverTheBottom(terrain.Ground, ground.Enclosures ?? []));
-            if (outline.Count > 0)
-            {
-                var frame = new Frame(ColumnRect.Around(outline).Centre);
-                Placer.Place(world, provenance, BuildMarkerStamper.Outline(outline.Select(cell => ((int X, int Z))frame.ToLocal(cell))),
-                    new Placement(frame, new Height.Absolute(BuildMarkerStamper.MarkerY)), BuildMarkerStamper.Owner);
-            }
-        }
-
-        // A wool monument's world position is the air cell the capturing team's spawn stamp produced, so an
-        // authored one is replaced rather than honoured. The replacement is reported: a location three write
-        // paths take and every read answers is one an author has every reason to believe in.
-        foreach (var wool in wools)
-            foreach (var stated in wool.Monuments)
-                if (standing.MonumentsOf(wool).FirstOrDefault(monument => monument.Team == stated.Team) is { Location: var carried } && !SamePlace(stated.Location, carried))
-                    built.Add(new Finding(ObjectiveRules.MonumentDerived,
-                        $"wool monument of '{stated.Team}' on the wool of '{wool.Owner}' is authored at "
-                        + $"({Cell(stated.Location.X)}, {Cell(stated.Location.Y)}, {Cell(stated.Location.Z)})"
-                        + $" and built at ({carried.X}, {carried.Y}, {carried.Z})",
-                        Severity.Complaint, Subjects: [wool.Owner]));
-
-        StampDestroyables(
-            world, terrain, standing, teams, pendingMarkers, pendingCeiling, provenance,
-            built, defense, options.Symmetry);
-        StampCores(
-            world, terrain, standing, teams, pendingMarkers, pendingCeiling, provenance,
-            built, defense, options.Symmetry);
-        // Before the terrain finish, like the two above it: the finish paints stone and the pad is clay, so a
-        // pad already laid is a pad the finish leaves alone. Laid after it, the pad would be painted over.
-        StampControlPoints(world, terrain, standing, provenance);
-        var symmetry = options.Symmetry;
-        StampFlags(world, terrain, intent, provenance);
-
-        foreach (var (at, data, goal) in pendingMarkers)
-            Placer.Place(world, provenance, GoalMarkerStamper.Marker(data),
-                new Placement(new Frame(at), new Height.Absolute(markerFloor)), GoalMarkerStamper.OwnerOf(goal), goal);
-        StampControlPointMarkers(world, standing, markerFloor, provenance, symmetry);
-        foreach (var (kind, name, owner, box) in pendingCeiling)
-            OverCeiling(built, kind, name, owner, box, maxBuildHeight);
-
-        // ── Terrain finish — dress the raw stone: team-tinted clay walls, quartz rims, grass surface.
-        // Runs last so it reads the finished world; touches only stone, so bedrock and every stamp above stay
-        // untouched. One pass per layer, each storey against its own surface, so a gallery floor takes its own
-        // finish rather than whatever roofs it. The theme is resolved per layer and cell through
-        // TerrainThemeScope (a shape override, else the map default);
-        // team ownership is read through TeamTerritory — the canonical islands_json decomposition plus
-        // the stored/pre-filled IslandTeams — so the tint agrees with configure. A thing's layer on an island of
-        // no single team takes the team of the image that drew it.
-        // EVERY layer is painted over its own span, made or not. A pass resolves its bands between a floor
-        // and a top, and handing it the bedrock course for a storey standing at y20 gives that storey's fill
-        // band the twenty courses beneath it — a lower layer's finished ground included. Nothing but the
-        // stone-only invariant stood between the two, and that invariant is about what a block IS rather than
-        // about which layer may address it: a ground theme filling in plain stone hands its whole column to
-        // whatever is drawn above. A layer's limit is its own shapes, so that is what it is given.
         var themeAt = options.ThemeAt;
-        built.AddRange(TintOverSharedGround(terrain.SurfaceTop.Keys, intent, themeAt));
+        built.AddRange(StageAnswers.OfGamePieces(site));
         if (StopsAfter(BuildStages.GamePieces)) return Stopped();
         provenance.Stage = BuildStages.Paint;
-        TerrainPainter.Paint(world, provenance, PaintSurface(terrain.SurfaceByLayer, plinths),
+        TerrainPainter.Paint(world, provenance, PaintSurface(terrain.SurfaceByLayer, site.Plinths),
                              themeAt,
                              TeamTerritory.DamageAt(terrain.SurfaceTop.Keys, intent, thingLayers, ground.ThingImages),
                              symmetry.Canonical,
                              terrain.FloorByLayer, thingLayers);
         if (StopsAfter(BuildStages.Paint)) return Stopped();
 
-        // ── Carves — the stack's tunnels, chambers and shafts, cut into the finished ground so a cave's walls are
-        // the theme's fill and the relief over it stays. Before the dressing, which plants on what is left; never
-        // through a course a stamp or a thing holds, so a tunnel runs under a monument and a mouth opens beside a
-        // wall. A wool room's or a spawn's protection holds its whole column, as its region does in a match.
         provenance.Stage = BuildStages.Caves;
         var carveGround = terrain.Ground;
         var heldCourse = HeldBy(provenance, columns, thingLayers);
@@ -331,17 +145,8 @@ public static class WorldBuilder
 
         var toTheFluids = StopsAfter(BuildStages.Fluids);
         provenance.Stage = BuildStages.Populate;
-        if (!toTheFluids) StampSpawnerPads(world, provenance, intent);
+        if (!toTheFluids) Run(piece => piece.Id.Kind == PieceKinds.Spawner);
 
-        // ── Dressing — the terrain's life on top of its finish: flora over the soil, boulders bedded into
-        // it, trees standing on it. Runs after the painter because the one
-        // fact it needs is what the surface now *is* — soil takes flora, a plaza's quartz does not — and the
-        // painter has just decided that per cell. Everything here was placed by hand and every prop is fanned
-        // across the symmetry orbit, so two teams face the same rock from the same side.
-        // The surface the pass reads is the terrain's, not the board's highest: a thing is not ground.
-        // A balloon flying over a field is the top of every column under it, so reading the whole-board tops
-        // seats a tree at its envelope and marks the field it flies over as built — and the ground beneath a
-        // floating thing is exactly the ground an author decorates.
         var groundTop = terrain.Ground;
         var thingSpans = TerrainBuilder.SpansOf(columns, thingLayers);
         var thingOf = ThingOf(ground);
@@ -356,11 +161,8 @@ public static class WorldBuilder
             DressingScope.GoalClearanceAt(regions),
             terrain.SurfaceByLayer,
             DressingScope.WaypointsOf(intent),
-            // Where the ground a cell is painted from stops being a meadow and becomes a face (DR-STEEP). The
-            // paint is what states it, so the pass is handed the same resolver the painter just ran.
             (layer, x, z) => Materials.CliffAngle(
                 themeAt(layer is { Length: > 0 } named ? named : SketchLayer.GroundId, x, z).Theme.Surface.Material),
-            // The water the modifier stack made, filled before any prop is placed.
             options.StackWater,
             HeldBy(provenance, columns, thingLayers),
             thingOwners, regions), provenance);
@@ -391,68 +193,26 @@ public static class WorldBuilder
                       (x, z) => snowTop.TryGetValue((x, z), out var top) && provenance.BlockAt(x, top, z) is null
                                 && provenance.BlockAt(x, top - 1, z) is { Piece: { OfTheGround: true } or { Kind: PieceKinds.Enclosure } });
 
-        ClearScoreBoxes(world, provenance, intent);
+        Run(piece => piece.Id.Kind == PieceKinds.ScoreBox);
 
-        // ── The sky signs, now that every goal is placed ────────────────────────────────────────────
-        // The altitude was decided with the terrain; what waited was where each marker stands.
-        // ── Biome — the one colour that costs no block. Every chunk the world holds takes its byte from the
-        // map's field, folded through the same symmetry the painter uses so a mirrored board answers one
-        // biome on both halves. It runs after every pass that could add a chunk, because a chunk that arrives
-        // later would otherwise keep the plains it was created with; it writes no blocks, so nothing above
-        // cares that it ran at all.
         BiomeScope.Paint(world, options.Biome, symmetry.Canonical);
 
-        // ── Observer stand (floating at the authored Y) ──────────────────────────────────────────────
-        int spawnX, spawnY, spawnZ;
-        if (intent.Observer is { } obs)
-        {
-            var (ox, oz) = ObjectiveFootprint.AnchorCell(obs.Point.X, obs.Point.Z);
-            var (sides, _) = standing.ObserverFacing();
-            var statedFloor = RoomFraming.SafeFloor((int)Math.Round(obs.Point.Y, MidpointRounding.AwayFromZero));
-            var platformFloor = RoomFraming.SafeFloor(ObserverStandStamper.ClearFloorAt(
-                world, ObserverStandStamper.Footprint(ox, oz, sides), statedFloor));
-            if (platformFloor != statedFloor)
-                built.Add(new Finding(ExportRules.ObserverSeated,
-                    $"the observer stand at ({ox}, {oz}) is stated at y{statedFloor} "
-                    + $"and the layout builds up to y{platformFloor - 1} there",
-                    Severity.Complaint, Subjects: ["observer"]));
-            // The signs read what the map is: the same gamemode set the <gamemode> elements are written from,
-            // so the sign every player lands on and the document PGM parses cannot say different things.
-            var authorNames = intent.Meta?.Authors.Select(a => a.Name).Where(name => !string.IsNullOrWhiteSpace(name))
-                                    .ToList() ?? [];
-            if (authorNames.Count == 0)
-                built.Add(new Finding(ExportRules.NoAuthor,
-                    "the map has no author in `meta.authors`",
-                    Severity.Complaint, Field: "meta.authors", Subjects: ["observer"]));
-            Placer.Place(world, provenance, ObserverStandStamper.Stand(sides, intent.Meta?.Name ?? "", authorNames, intent.Gamemodes),
-                new Placement(new Frame((ox, oz)), new Height.Absolute(platformFloor)), ObserverStandStamper.Owner);
-            (spawnX, spawnY, spawnZ) = (ox, platformFloor + 1, oz);
-        }
-        else
-        {
-            // No observer authored: stand the world spawn on a real terrain column (the one nearest origin)
-            // rather than at (0, fallback, 0), which would float over the void when nothing is drawn there.
-            var (gx, gz) = terrain.Ground.Count > 0
-                ? terrain.Ground.Keys.OrderBy(k => (long)k.X * k.X + (long)k.Z * k.Z).ThenBy(k => k.X).ThenBy(k => k.Z).First()
-                : (0, 0);
-            (spawnX, spawnY, spawnZ) = (gx, Surface(gx, gz) + 1, gz);
-        }
+        Run(piece => piece.Id.Kind == PieceKinds.Observer);
+        var (spawnX, spawnY, spawnZ) = standing.Observer is { } observer
+            ? ((int)observer.Point.X, (int)observer.Point.Y, (int)observer.Point.Z)
+            : SpawnOnGround();
         foreach (var (piece, at) in provenance.OutsideTheWorld)
             built.Add(new Finding(ExportRules.OutsideTheWorld,
                 $"{piece.Kind} '{piece.Unit}' reaches y{at.Y} at ({at.X}, {at.Z}), outside the world, and none of it is built",
                 Severity.Complaint, Subjects: [piece.Unit]));
 
-        // One list, in build order: what the build could not raise as authored — a goal over the ceiling, a
-        // thing standing in something stamped — then what the dressing pass did not place. All of them
-        // are complaints on a world that exists, so a caller reads one channel.
-        var colourless = CapturePointsShowColour(world, standing).ToList();
+        var colourless = StageAnswers.CapturePointsShowColour(world, standing).ToList();
         List<Finding>? complaints = built.Count > 0 || dressed.Declines.Count > 0 || colourless.Count > 0
             ? [.. built, .. dressed.Declines, .. colourless]
             : null;
         return new BuiltWorld(world, spawnX, spawnY, spawnZ, standing, provenance, shells, complaints, columns,
-                              dressed, groundTop, thingLayers, ground.Enclosures, woolDoors, terrain.SurfaceByLayer, ground.Moves, regions);
+                              dressed, groundTop, thingLayers, ground.Enclosures, site.WoolDoors, terrain.SurfaceByLayer, ground.Moves, regions);
     }
-
 
     private static Func<int, int, int, bool> HeldBy(
         WorldProvenance provenance, IReadOnlyList<ColumnSegment> columns, IReadOnlySet<string> thingLayers)
@@ -476,11 +236,6 @@ public static class WorldBuilder
         provenance.StackAt(cell.X, cell.Z).Select(held => (PieceId?)held.Piece)
             .LastOrDefault(piece => piece is { Built: true } owner && !things.Contains(owner) && !clear.Contains(owner));
 
-    /// <summary>Whether the thing on <paramref name="layer"/> and whatever is standing at
-    /// <paramref name="cell"/> hold a course together (<c>SK18</c>). What is standing is the solid run rising
-    /// off the terrain: a stamp seats on the ground and writes upward, so the run's top is its top — and where
-    /// the thing rests on the stamp the run carries straight on into it, which is the two touching.
-    /// A thing drawn clear above what it passes over shares the column and no course, and says nothing.</summary>
     private static bool SharesACourse(
         VoxelWorld world, (int X, int Z) cell, string layer,
         IReadOnlyDictionary<(string Layer, int X, int Z), List<(int Floor, int Top)>> thingSpans,
@@ -493,309 +248,14 @@ public static class WorldBuilder
         while (standingTop < VoxelWorld.MaxHeight && world.GetBlock(cell.X, standingTop, cell.Z).Id != 0)
             standingTop++;
 
-        // The spans are half-open: a thing floored at the run's top rests on it, which is a shared course.
         return spans.Any(span => span.Floor <= standingTop && ground < span.Top);
     }
 
-    // Stamp the plan-compiled layout structures (already resolved + fanned to block coords) onto the world,
-    // each on the ground of the layer it names, and say where the ground made one of them taller than ST4 allows.
-    private static List<Finding> StampStructures(
-        VoxelWorld world, WorldProvenance provenance, BuiltTerrain terrain, StructureIntent? s, Lazy<WorldProvenance> laidGround)
-    {
-        var said = new List<Finding>();
-        if (s is null) return said;
-        foreach (var w in s.Walls.Where(wall => StampSwitches.On(wall.StampsOff, StampSwitches.Wall)))
-        {
-            var cells = w.Cells().ToList();
-            var surface = terrain.SurfaceFor(w.Layer);
-            var top = StructureStamper.WallTop(surface, cells, w.TopY);
-            if (cells.Count > 0)
-            {
-                var floor = terrain.FloorFor(w.Layer);
-                var foot = cells.Min(cell => floor?.GetValueOrDefault(cell) ?? 0);
-                var frame = new Frame(ColumnRect.Around(cells).Centre);
-                Placer.Place(world, provenance,
-                    StructureStamper.Wall(cells.Select(cell => (frame.ToLocal(cell), (floor?.GetValueOrDefault(cell) ?? 0) - foot)), top - foot),
-                    new Placement(frame, new Height.Absolute(foot)), w.Stamp);
-            }
-
-            // The wall's top is one level, taken from the highest ground it crosses, so ground that falls
-            // away along the seam leaves it taller at the low end. Said once per wall, at the column a
-            // player meets it tallest.
-            var proud = StructureStamper.WallCoursesProud(surface, cells, top);
-            if (proud > RoomFrames.WallCoursesMax)
-                said.Add(new Finding(LayoutRules.WallHeight,
-                    $"approach wall '{w.Stamp.Unit}' from ({w.Start.X}, {w.Start.Z}) to ({w.End.X}, {w.End.Z}) "
-                    + $"stands {proud} blocks above the ground at its lowest column, "
-                    + $"more than {RoomFrames.WallCoursesMax} blocks",
-                    Severity.Complaint, Subjects: [w.Stamp.Unit]));
-        }
-        foreach (var ic in s.IronCubes)
-        {
-            var frame = new Frame(ColumnRect.FromSize(ic.MinX, ic.MinZ, RoomFrames.IronSpan, RoomFrames.IronSpan).Centre);
-            Placer.Place(world, provenance, StructureStamper.IronCube(RoomFrames.IronSpan),
-                new Placement(frame, Height.OnGround), ic.Stamp, below: terrain.Under(ic.Layer), ground: laidGround.Value);
-        }
-        return said;
-    }
-
-    private static void StampMarkings(
-        VoxelWorld world, WorldProvenance provenance, BuiltTerrain terrain, StructureIntent? s, IReadOnlyList<ChestItem> defense)
-    {
-        if (s is null) return;
-        foreach (var chest in s.Chests)
-            Placer.Place(world, provenance, DefenseChest.Chest(SideWords.OfWord(chest.Facing) ?? Side.South, defense),
-                new Placement(new Frame((chest.X, chest.Z)), Height.OnGround), chest.Stamp, below: terrain.Under(chest.Layer));
-        foreach (var line in s.RedstoneLines)
-        {
-            var frame = new Frame(ColumnRect.Around([(line.X1, line.Z1), (line.X2, line.Z2)]).Centre);
-            Placer.Place(world, provenance, StructureStamper.RedstoneLine(frame.ToLocal((line.X1, line.Z1)), frame.ToLocal((line.X2, line.Z2))),
-                new Placement(frame, new Height.Local(0)), line.Stamp, below: terrain.Under(line.Layer));
-        }
-    }
-
-    // The blocks each intent footprint holds, max exclusive, which is what the stampers take.
     private static IEnumerable<ColumnRect> BlockRects(IEnumerable<Rectangle> rects)
         => rects.Select(RegionSpan.Blocks).Select(blocks => new ColumnRect(blocks.MinX, blocks.MinZ, blocks.MaxX, blocks.MaxZ));
 
-    private static void StampDestroyables(
-        VoxelWorld world, BuiltTerrain terrain, Standing standing,
-        IReadOnlyList<TeamDef> teams, List<(Column At, int Data, PieceId Goal)> markers,
-        List<(string Kind, string Name, PieceId Owner, BlockCuboid Box)> ceiling, WorldProvenance provenance,
-        List<Finding> complaints, IReadOnlyList<ChestItem> defense, Fold symmetry)
-    {
-        foreach (var b in standing.Intent.Destroyables ?? [])
-        {
-            if (!DestroyableStyles.TryParse(b.Style, out var style)) continue;
-            if (b.Size is { IsSolid: false } || (style == DestroyableStyle.Block && b.Size is null)) continue;
-            if (b.BedrockCore is { } core && !core.StrictlyInside(b.Extent)) continue;
-            var owner = b.Stamp;
-            // The same anchor→cell rule the compiler fanned this anchor with, so the stamp lands on the
-            // block the plan validator measured and on the mirror of its own orbit image.
-            var (ax, az) = ObjectiveFootprint.AnchorCell(b.Anchor.X, b.Anchor.Z);
-            // A grounded goal's floor is its anchor's own course, whatever the ground there is.
-            int? floor = b.Grounded ? Column.AxisHolding(b.Anchor.Y) : null;
-
-            var (materials, correction) = DestroyableBlocks.Resolve(style, b.Materials, b.Size, b.Core);
-            if (correction is not null)
-                complaints.Add(new Finding(ObjectiveRules.StyleMaterial,
-                    $"monument '{b.GoalName}' {correction}",
-                    Severity.Complaint, Subjects: [owner.Unit]));
-
-            Placer.Place(world, provenance, ObjectiveStamper.Destroyable(style, DestroyableBlocks.BlockId(materials), b.Size, b.Core),
-                new Placement(new Frame((ax, az)), floor is { } course ? new Height.Absolute(course) : new Height.Area(b.Float)),
-                owner, below: terrain.Under(b.Layer));
-            if (standing.BoxOf(b) is not { } box) continue;
-            ceiling.Add(("monument", b.GoalName, owner, box));
-            var middle = Middle(box.Footprint, owner, symmetry);
-
-            // A buried bedrock plate under the goal, so the monument cannot be undermined from below and the
-            // ground under it cannot be mined away, and the defence chest set into the ground beside it.
-            //
-            // The plate is buried under the ground THE GOAL resolved on — the box's own floor less the float
-            // that lifted it — and not under whatever is highest in the plate's own 5×5. The square is fixed
-            // and the goal did not choose it, so on a goal near a lip it overhangs ground that is not the
-            // goal's, and a plate reading that square takes its tallest column: one read per objective, used
-            // by both, is what stops the two from disagreeing about which ground this goal stands on.
-            // A grounded goal stands in the ground it was laid over, so it takes neither: the plate and the chest
-            // would stand inside its own box.
-            if (!b.Grounded)
-            {
-                var plate = StructureStamper.Platform(middle.X, middle.Z, box.MinY - b.Float);
-                Placer.Place(world, provenance, StructureStamper.PlatformStamp(),
-                    new Placement(new Frame(middle), new Height.Absolute(plate.MinY)), owner);
-                Placer.Place(world, provenance, DefenseChest.Chest(Side.South.Turned(symmetry.ImageTurn(owner.Image)), defense),
-                    new Placement(new Frame(plate.Footprint.Centre), Height.OnGround), owner, below: terrain.Under(b.Layer));
-            }
-
-            // One marker per destroyable — already one orbit image per entry (BoardCompiler fans team-outer).
-            if (StampSwitches.On(b.StampsOff, StampSwitches.Marker))
-                markers.Add((middle, WoolDataForTeam(b.Owner, teams), owner));
-        }
-    }
-
     private static string? MaterialOf(DestroyableIntent goal) => DestroyableStyles.TryParse(goal.Style, out var style)
         ? DestroyableBlocks.Resolve(style, goal.Materials, goal.Size, goal.Core).Materials : goal.Materials;
-
-    private static void StampControlPoints(
-        VoxelWorld world, BuiltTerrain terrain, Standing standing, WorldProvenance provenance)
-    {
-        foreach (var point in standing.Intent.ControlPoints ?? [])
-        {
-            var surface = terrain.SurfaceFor(point.Layer);
-            var (ax, az) = ObjectiveFootprint.AnchorCell(point.Anchor.X, point.Anchor.Z);
-            var size = Math.Clamp(point.Size, ObjectiveDefaults.MinControlPointSize, ObjectiveDefaults.MaxControlPointSize);
-
-            var round = point.Shape == ControlPointShapes.Disc;
-            var color = WoolColors.DamageOf(ObjectiveDefaults.ControlPointColor);
-            Placer.Place(world, provenance, ControlPointStamper.Pad(size, round, Blocks.StainedClay, color),
-                new Placement(new Frame((ax, az)), new Height.Area(-1)), point.Stamp, below: terrain.Under(point.Layer));
-            if (standing.PadOf(point) is not { } pad) continue;
-            Placer.Place(world, provenance,
-                ControlPointStamper.Skirt(provenance.BlocksOf(point.Stamp, StampParts.Pad).Keys, pad.MinY, (ax, az), surface, Blocks.StainedClay, color),
-                new Placement(new Frame((ax, az)), new Height.Absolute(pad.MinY)), point.Stamp);
-        }
-    }
-
-    private static void StampFlags(VoxelWorld world, BuiltTerrain terrain, MapIntent intent, WorldProvenance provenance)
-    {
-        foreach (var flag in intent.Flags ?? [])
-            foreach (var post in flag.Posts)
-                Placer.Place(world, provenance, FlagStamper.Banner(flag.BannerColor(intent.Teams), post.Yaw),
-                    new Placement(new Frame(Column.Holding(post.At.X, post.At.Z)), Height.OnGround),
-                    post.Stamp, below: terrain.Under(post.Layer));
-    }
-
-    private static void ClearScoreBoxes(VoxelWorld world, WorldProvenance provenance, MapIntent intent)
-    {
-        foreach (var (score, index) in (intent.ScoreBoxes ?? []).Select((score, index) => (score, index)))
-        {
-            var frame = new Frame(score.Box.Footprint.Centre);
-            Placer.Place(world, provenance, new Stamp([StampPart.Of("air",
-                    score.Box.Blocks().Select(block => (Local: frame.ToLocal((block.X, block.Z)), block.Y))
-                        .Select(block => (block.Local.X, block.Y - score.Box.MinY, block.Local.Z)), Blocks.Air)]),
-                new Placement(frame, new Height.Absolute(score.Box.MinY)),
-                new PieceId(PieceKinds.ScoreBox, $"{index}", 0));
-        }
-    }
-
-    /// <summary>The capture points whose pad or sky marker holds no block that takes a team's colour.</summary>
-    public static IEnumerable<Finding> CapturePointsShowColour(
-        VoxelWorld world, Standing standing)
-    {
-        foreach (var point in standing.Intent.ControlPoints ?? [])
-        {
-            foreach (var (region, box) in new[]
-                     {
-                         ("capture pad", standing.PadOf(point)),
-                         ("objective marker", standing.MarkerOf(point)),
-                     })
-            {
-                if (box is not { } display || ColourShows(world, display)) continue;
-                yield return new Finding(ObjectiveRules.PointNeverChangesColour,
-                    $"the {region} of the capture point from ({display.MinX}, {display.MinZ}) "
-                    + $"to ({display.LastX}, {display.LastZ}) has no block that takes the team colour",
-                    Severity.Complaint, Field: "control_points",
-                    Subjects: point.Name.Length > 0 ? [point.Name] : null);
-            }
-        }
-    }
-
-    /// <summary><b><c>PT5</c> — a team tint painted over land more than one team enters.</b> The tint is one
-    /// colour per canonical island, which is what makes it readable at all; an island two teams' spawns stand
-    /// on therefore wears one team's colour everywhere, and on a board whose land is a single island that is
-    /// the whole map.
-    ///
-    /// <para>Asked of the themes the painter <b>resolves</b>, on the shared island's own cells, rather than of
-    /// the registry: a theme nothing applies paints nothing, and the ground layer is the one the island
-    /// decomposition is of. The walk stops at the first tinting cell, and a board with no shared island never
-    /// takes it.</para></summary>
-    private static IEnumerable<Finding> TintOverSharedGround(
-        IEnumerable<(int X, int Z)> footprint, MapIntent intent,
-        Func<string, int, int, CellPaint> themeAt)
-    {
-        foreach (var island in TeamTerritory.Shared(footprint, intent))
-        {
-            if (!island.Cells.Any(cell => Materials.TintsByTeam(themeAt(SketchLayer.GroundId, cell.X, cell.Z).Theme)))
-                continue;
-            yield return new Finding(TerrainThemeRules.TintOverSharedGround,
-                $"island '{island.Island}' of {island.Cells.Count} cells has the spawns of "
-                + $"{string.Join(" and ", island.Teams.Select(team => $"'{team}'"))} "
-                + "and is painted with a team colour pattern",
-                Severity.Complaint, Field: $"islandTeams.{island.Island}", Subjects: [.. island.Teams]);
-        }
-    }
-
-    private static void StampSpawnerPads(VoxelWorld world, WorldProvenance provenance, MapIntent intent)
-    {
-        foreach (var (spawner, index) in (intent.Spawners ?? []).Select((spawner, index) => (spawner, index)))
-            if (Blocks.FromMaterial(spawner.Pad) is { } block && SpawnPad.Marking(spawner.At) is { } pad)
-            {
-                Placer.Place(world, provenance, PadStamp.Pad(pad.Size, block.Id, block.Data),
-                    new Placement(new Frame(PadStamp.Anchor(pad)), new Height.Absolute(Column.AxisHolding(spawner.At.Y) - 1)),
-                    new PieceId(PieceKinds.Spawner, spawner.Id is { Length: > 0 } id ? id : $"{index}", 0));
-            }
-    }
-
-    /// <summary>Whether a display region holds anything PGM will recolour. One block is enough: PGM filters
-    /// the region rather than requiring all of it, so a pad of stained clay with a stone kerb still draws its
-    /// pie over the clay.</summary>
-    private static bool ColourShows(VoxelWorld world, BlockCuboid box)
-    {
-        for (var y = box.MinY; y < box.MaxY; y++)
-        for (var z = box.MinZ; z < box.MaxZ; z++)
-        for (var x = box.MinX; x < box.MaxX; x++)
-            if (Blocks.Is(world.GetBlock(x, y, z).Id, BlockTag.Recoloured)) return true;
-        return false;
-    }
-
-    private static void StampControlPointMarkers(
-        VoxelWorld world, Standing standing, int markerFloor, WorldProvenance provenance, Fold symmetry)
-    {
-        var neutral = WoolColors.DamageOf(ObjectiveDefaults.ControlPointColor);
-        foreach (var point in standing.Intent.ControlPoints ?? [])
-        {
-            if (!StampSwitches.On(point.StampsOff, StampSwitches.Marker) || standing.PadOf(point) is not { } pad) continue;
-            var middle = Middle(pad.Footprint, point.Stamp, symmetry);
-            Placer.Place(world, provenance, GoalMarkerStamper.Marker(neutral),
-                new Placement(new Frame(middle), new Height.Absolute(markerFloor)), GoalMarkerStamper.OwnerOf(point.Stamp), point.Stamp);
-        }
-    }
-
-    private static Column Middle(ColumnRect footprint, PieceId piece, Fold symmetry)
-    {
-        var image = symmetry.Images(default).ElementAt(piece.Image % symmetry.Order);
-        return image.ToMap((Column)image.ToLocal(footprint).Centre);
-    }
-
-    private static void StampCores(
-        VoxelWorld world, BuiltTerrain terrain, Standing standing,
-        IReadOnlyList<TeamDef> teams, List<(Column At, int Data, PieceId Goal)> markers,
-        List<(string Kind, string Name, PieceId Owner, BlockCuboid Box)> ceiling, WorldProvenance provenance,
-        List<Finding> complaints, IReadOnlyList<ChestItem> defense, Fold symmetry)
-    {
-        foreach (var c in standing.Intent.Cores ?? [])
-        {
-            var owner = c.Stamp;
-            var (ax, az) = ObjectiveFootprint.AnchorCell(c.Anchor.X, c.Anchor.Z);
-            Placer.Place(world, provenance, ObjectiveStamper.Core(Blocks.Obsidian, c.Size, c.Height, c.Shell, c.OpenTop),
-                new Placement(new Frame((ax, az)), new Height.Area(c.Float)), owner, below: terrain.Under(c.Layer));
-            if (standing.BoxOf(c) is not { } box) continue;
-            ceiling.Add(("core", c.GoalName, owner, box));
-            var middle = Middle(box.Footprint, owner, symmetry);
-
-            // The defence chest a destroyable stands over, and no plate: a core is won by digging under it
-            // until the lava leaks, so bedrock at a fixed depth is a floor across the objective's own rules
-            // (the author's ruling). The dig is bounded by the terrain the board actually has.
-            Placer.Place(world, provenance, DefenseChest.Chest(Side.South.Turned(symmetry.ImageTurn(owner.Image)), defense),
-                new Placement(new Frame(middle), Height.OnGround), owner, below: terrain.Under(c.Layer));
-
-            // One marker per core — same already-fanned-per-orbit-image reasoning as the destroyable's.
-            if (StampSwitches.On(c.StampsOff, StampSwitches.Marker))
-                markers.Add((middle, WoolDataForTeam(c.Owner, teams), c.Stamp));
-        }
-    }
-
-    /// <summary>A goal standing over the height players may build to (OB23). The blocks above the line can
-    /// still be broken, so nothing is unwinnable; what is wrong is that a goal is contested from ground
-    /// nobody may build up to reach.</summary>
-    private static void OverCeiling(
-        List<Finding> complaints, string kind, string name, PieceId owner, BlockCuboid box, int maxBuildHeight)
-    {
-        if (box.LastY <= maxBuildHeight) return;
-        complaints.Add(new Finding(ObjectiveRules.OverBuildCeiling,
-            $"{kind} '{name}' tops out at y{box.LastY}, more than the build ceiling of y{maxBuildHeight}",
-            Severity.Complaint, Subjects: [owner.Unit]));
-    }
-
-    /// <summary>Record a room's plinth against the plinths already recorded, keeping the higher top where two
-    /// footprints overlap — which is the level the later fill actually left, since each one levels to its own
-    /// footprint's highest column and writes upward.</summary>
-    private static void Raise(Dictionary<(int X, int Z), int> plinths, Dictionary<(int X, int Z), int> tops)
-    {
-        foreach (var (cell, top) in tops)
-            if (!plinths.TryGetValue(cell, out var held) || top > held) plinths[cell] = top;
-    }
 
     private static HashSet<(int X, int Z)> ProtectedColumns(IEnumerable<Rectangle> grounds)
     {
@@ -806,18 +266,6 @@ public static class WorldBuilder
         return columns;
     }
 
-    /// <summary>The columns of <paramref name="groundTop"/> that stand on ground reaching down to the void's bottom:
-    /// every one but an enclosure's void, which is air from the bottom to the roof over it.</summary>
-    private static IReadOnlyDictionary<(int X, int Z), int> GroundOverTheBottom(
-        IReadOnlyDictionary<(int X, int Z), int> groundTop, IReadOnlyList<Enclosure> enclosures)
-    {
-        if (enclosures.Count == 0) return groundTop;
-        var hollow = enclosures.SelectMany(enclosure => enclosure.Void).ToHashSet();
-        return groundTop.Where(column => !hollow.Contains(column.Key)).ToDictionary(column => column.Key, column => column.Value);
-    }
-
-    /// <summary>The surface snow falls on: <paramref name="groundTop"/>, and every column an enclosure's thing tops,
-    /// at its top, since a structure open to the sky takes the snow its theme states.</summary>
     private static IReadOnlyDictionary<(int X, int Z), int> SnowGround(
         BuiltTerrain terrain, IReadOnlyDictionary<(int X, int Z), int> groundTop, IReadOnlyList<Enclosure> enclosures)
     {
@@ -846,67 +294,4 @@ public static class WorldBuilder
         }
         return painted;
     }
-
-    /// <summary>The complaint a resolved room raises when it is larger than a room (<c>WX13</c>), or null.
-    ///
-    /// <para>Asked here rather than of the plan, because here is where the frame exists. A region that states
-    /// no footprint of its own has one derived from it — the region inset a block on every side — so the
-    /// building does not overflow the region, it is the region, and an eighty-block spawn zone raises an
-    /// eighty-block hall with nothing anywhere saying so. The plan's own lint sees this only on a plan, and a
-    /// hand-authored intent never passes through one.</para></summary>
-    private static Finding? OversizedRoom(string kind, string owner, RoomFrame frame)
-    {
-        if (frame.Footprint.LongSide <= RoomFrames.FootprintCap) return null;
-        return new Finding(RoomFrameRules.RoomIsAField,
-            $"the {kind} room for '{owner}' is {frame.Width} by {frame.Length} blocks, "
-            + $"more than {RoomFrames.FootprintCap} by {RoomFrames.FootprintCap} blocks",
-            Severity.Complaint, Subjects: [owner]);
-    }
-
-    /// <summary>The complaint each kind of room raises when it stands in the studio's own shell (<c>WX14</c>):
-    /// one per kind, counting its rooms and naming their units. The shell is compared by what it builds, so a binding
-    /// that copies the shipped shell is the shipped shell; open ground (a null shell) raises none.</summary>
-    private static IEnumerable<Finding> BedrockBoxes(
-        IReadOnlyList<WoolIntent> wools, HouseStyle? woolStyle, IReadOnlyList<SpawnIntent> spawns, HouseStyle? spawnStyle)
-    {
-        var shippedWools = wools.Where(w => IsShipped(RoomStyleScope.StyleOf(w.House, woolStyle, HouseStyle.Wool), HouseStyle.Wool)).ToList();
-        if (shippedWools.Count > 0) yield return Shipped("wool", shippedWools.Count, [.. shippedWools.Select(w => w.Stamp.Unit)]);
-        var shippedSpawns = spawns.Where(s => IsShipped(RoomStyleScope.StyleOf(s.House, spawnStyle, HouseStyle.Spawn), HouseStyle.Spawn)).ToList();
-        if (shippedSpawns.Count > 0) yield return Shipped("spawn", shippedSpawns.Count, [.. shippedSpawns.Select(s => s.Stamp.Unit)]);
-
-        static bool IsShipped(HouseStyle? style, HouseStyle shipped) =>
-            style is not null
-            && (ReferenceEquals(style, shipped) || HouseStyleJson.Serialize(style) == HouseStyleJson.Serialize(shipped));
-
-        // Counted by room and named by unit: a room's orbit images are one unit, which is what the canvas
-        // highlights, and every image of it stands in the shell.
-        static Finding Shipped(string kind, int count, IReadOnlyList<string> stamps)
-        {
-            var units = stamps.Distinct().ToList();
-            var rooms = count == 1 ? $"1 {kind} room has no house of its own"
-                                   : $"{count} {kind} rooms have no house of their own";
-            return new Finding(RoomFrameRules.BedrockBox,
-                rooms,
-                Severity.Complaint, Field: $"roomStyles.{kind}", Subjects: units);
-        }
-    }
-
-    /// <summary>The wool colour slug: the wool's own colour, else its owner team's colour, else white.</summary>
-    private static string ColorSlug(WoolIntent w, IReadOnlyList<TeamDef> teams)
-    {
-        var raw = !string.IsNullOrWhiteSpace(w.Color)
-            ? w.Color
-            : teams.FirstOrDefault(t => t.Id == w.Owner)?.Color ?? "white";
-        return WoolColors.Nearest(raw);
-    }
-
-    private static int WoolDataForTeam(string teamId, IReadOnlyList<TeamDef> teams)
-        => WoolColors.DamageOf(teams.FirstOrDefault(t => t.Id == teamId)?.Color ?? "white");
-
-    /// <summary>Whether an authored monument stands on the block the build carries it on. Compared as block
-    /// cells, because a stated coordinate is a double and the built one is the air cell of a stamp.</summary>
-    private static bool SamePlace(Pt stated, Pt carried) =>
-        Cell(stated.X) == carried.X && Cell(stated.Y) == carried.Y && Cell(stated.Z) == carried.Z;
-
-    private static int Cell(double at) => (int)Math.Floor(at);
 }

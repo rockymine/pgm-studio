@@ -60,8 +60,8 @@ public class RecordShapeTests
     }
 
     [Test]
-    public async Task A_piece_is_its_id_placement_parent_recipe_and_shape() =>
-        await Assert.That(Declared(typeof(Piece))).IsEquivalentTo(new[] { "Id", "Parent", "Placement", "Recipe", "Shape" });
+    public async Task A_piece_is_its_id_placement_parent_recipe_shape_and_settings() =>
+        await Assert.That(Declared(typeof(Piece))).IsEquivalentTo(new[] { "Id", "Parent", "Placement", "Recipe", "Settings", "Shape" });
 
     [Test]
     public async Task The_piece_list_survives_the_file_in_its_order()

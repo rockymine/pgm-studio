@@ -76,7 +76,7 @@ public sealed class ControlPointWorldTests
         for (var z = pad.MinZ; z < pad.MaxZ; z++)
             built.World.SetBlock(x, pad.MinY, z, Blocks.HardenedClay);
 
-        var finding = WorldBuilder.CapturePointsShowColour(built.World, built.Standing).Single();
+        var finding = StageAnswers.CapturePointsShowColour(built.World, built.Standing).Single();
         await Assert.That(finding.Rule).IsEqualTo(ObjectiveRules.PointNeverChangesColour);
         await Assert.That(finding.Severity).IsEqualTo(Severity.Complaint);
         await Assert.That(finding.Message).Contains("has no block that takes the team colour");

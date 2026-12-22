@@ -102,6 +102,13 @@ public sealed record Fold(
     public IEnumerable<Frame> Images(Frame frame) => Enumerable.Range(0, Order)
         .Select(k => new Frame(ImageCell(frame.Origin.X, frame.Origin.Z, k), frame.Turn.Then(ImageTurn(k))));
 
+    /// <summary>The middle column of the <paramref name="k"/>-th image's footprint, the same column of the piece on every image.</summary>
+    public Column Middle(ColumnRect footprint, int k)
+    {
+        var image = Images(default).ElementAt(k % Order);
+        return image.ToMap((Column)image.ToLocal(footprint).Centre);
+    }
+
     /// <summary>Whether some image lands an open path back on itself, reversed.</summary>
     public bool RunsBack(IReadOnlyList<double[]> path) =>
         path.Count > 1 && Enumerable.Range(1, Order - 1).Any(k => Enumerable.Range(0, path.Count).All(at =>

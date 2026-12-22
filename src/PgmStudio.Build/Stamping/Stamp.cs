@@ -107,11 +107,16 @@ public static class Placer
 
     /// <summary>Lays <paramref name="stamp"/> for <paramref name="piece"/> on the ground of <paramref name="ground"/>, else of <paramref name="record"/>, and lists it.</summary>
     public static void Place(VoxelWorld world, WorldProvenance record, Stamp stamp, Placement placement,
-        PieceId piece, PieceId? parent = null, IReadOnlyDictionary<(int X, int Z), int>? below = null, WorldProvenance? ground = null)
+        PieceId piece, PieceId? parent = null, IReadOnlyDictionary<(int X, int Z), int>? below = null, WorldProvenance? ground = null) =>
+        Place(world, record, stamp, new Piece(piece, placement, parent), below, ground);
+
+    /// <summary>Lays <paramref name="stamp"/> where <paramref name="piece"/> stands, and lists the piece with those set into it.</summary>
+    public static void Place(VoxelWorld world, WorldProvenance record, Stamp stamp, Piece piece,
+        IReadOnlyDictionary<(int X, int Z), int>? below = null, WorldProvenance? ground = null)
     {
-        if (Lay(world, record, stamp, placement, piece, below, ground) is not { } floor) return;
-        record.List(new Piece(piece, placement, parent));
-        foreach (var child in stamp.Children(piece, placement.Frame, floor)) record.List(child);
+        if (Lay(world, record, stamp, piece.Placement, piece.Id, below, ground) is not { } floor) return;
+        record.List(piece);
+        foreach (var child in stamp.Children(piece.Id, piece.Placement.Frame, floor)) record.List(child);
     }
 
     /// <summary>Lays <paramref name="stamp"/> for <paramref name="piece"/> and answers the course each column's y 0 lands on, null where nothing was laid.</summary>

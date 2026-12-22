@@ -1,0 +1,130 @@
+using System.Text.Json;
+using PgmStudio.Build.Builder;
+using PgmStudio.Build.Dressing;
+using PgmStudio.Build.Painting;
+using PgmStudio.Build.Reading;
+using PgmStudio.Build.Stamping;
+using PgmStudio.Geom;
+using PgmStudio.Intent;
+using PgmStudio.Vocabulary;
+using PgmStudio.World;
+
+namespace PgmStudio.Build.Tests;
+
+/// <summary>The reader table, the operation table and the recipes against each other and against the documents.</summary>
+public sealed class PieceListTests
+{
+    /// <summary>The words the builder still calls by hand; a line may only leave.</summary>
+    private static readonly string[] ByHand =
+    [
+        PieceKinds.Stroke, PieceKinds.Fluid, PieceKinds.Flora, PieceKinds.Tree, PieceKinds.Boulder, PieceKinds.House, PieceKinds.Cloud,
+        PieceKinds.Schematic, PieceKinds.Snow, PieceKinds.Paint, PieceKinds.Carve,
+        PieceKinds.Enclosure, PieceKinds.Shape, PieceKinds.Modifier, PieceKinds.Fix, PieceKinds.Room, PieceKinds.Ground,
+    ];
+
+    /// <summary>The words that name a part or an area and lay nothing of their own.</summary>
+    private static readonly string[] NeverBuilt = [PieceKinds.WoolMonument, PieceKinds.BuildArea, PieceKinds.WaterLane];
+
+    private static readonly Fold HalfTurn = new(FoldMode.Rot180, 0, 0);
+
+    [Test]
+    public async Task Every_piece_word_has_one_operation_and_one_recipe()
+    {
+        var words = PieceKinds.All.Except(ByHand).Except(NeverBuilt).Order().ToList();
+        await Assert.That(OperationTable.Rows.Select(row => row.Word).Order()).IsEquivalentTo(words);
+        await Assert.That(RecipeCatalogue.All.Select(recipe => recipe.Word).Order()).IsEquivalentTo(words);
+        await Assert.That(ReaderTable.Rows.SelectMany(row => row.Words).Distinct().Order()).IsEquivalentTo(words);
+    }
+
+    [Test]
+    public async Task Every_operation_row_names_a_stage_and_an_operation()
+    {
+        await Assert.That(OperationTable.Rows.Select(row => row.Stage).Except(BuildStages.All)).IsEmpty();
+        await Assert.That(OperationTable.Rows.Select(row => row.Operation).Except(BuildOperations.All)).IsEmpty();
+    }
+
+    [Test]
+    public async Task The_reader_lists_its_pieces_stage_by_stage()
+    {
+        var stages = ReaderTable.Rows.SelectMany(row => row.Words).Select(word => Array.IndexOf(BuildStages.All, OperationTable.Of(word).Stage)).ToList();
+        await Assert.That(stages.SequenceEqual(stages.Order())).IsTrue();
+    }
+
+    [Test]
+    public async Task Every_reader_row_names_a_field_of_its_document()
+    {
+        foreach (var row in ReaderTable.Rows)
+        {
+            var at = typeof(MapIntent);
+            foreach (var name in row.Field.Split('.'))
+            {
+                var member = at.GetProperties().Single(property => JsonNamingPolicy.CamelCase.ConvertName(property.Name) == name).PropertyType;
+                at = member.IsGenericType ? member.GetGenericArguments()[0] : member;
+            }
+        }
+        await Assert.That(ReaderTable.Rows.Select(row => row.Document).Distinct()).IsEquivalentTo(new[] { MapDocumentNames.Intent });
+    }
+
+    [Test]
+    public async Task A_folded_row_lists_one_piece_a_team_and_every_other_row_one()
+    {
+        var map = PieceReader.Read(Board(HalfTurn), Options(HalfTurn));
+        foreach (var row in ReaderTable.Rows)
+        {
+            var pieces = row.Pieces(map).ToList();
+            await Assert.That(pieces.Select(piece => piece.Id.Kind).Except(row.Words)).IsEmpty();
+            var once = !row.Folded || row.Words.Contains(PieceKinds.Outline);
+            foreach (var word in row.Words)
+                await Assert.That(pieces.Count(piece => piece.Id.Kind == word)).IsEqualTo(once ? 1 : 2).Because($"{row.Field} becomes {word}");
+        }
+    }
+
+    [Test]
+    public async Task Every_piece_read_has_an_id_of_its_own()
+    {
+        var pieces = PieceReader.Read(Board(HalfTurn), Options(HalfTurn)).Pieces;
+        await Assert.That(pieces.Select(piece => piece.Id).Distinct().Count()).IsEqualTo(pieces.Count);
+    }
+
+    [Test]
+    public async Task What_is_played_in_a_room_is_a_piece_of_the_room()
+    {
+        var pieces = PieceReader.Read(Board(Fold.None), Options(Fold.None)).Pieces;
+        var pad = pieces.Single(piece => piece.Id.Kind == PieceKinds.WoolSpawn);
+        await Assert.That(pad.Parent).IsEqualTo(pieces.Single(piece => piece.Id.Kind == PieceKinds.WoolRoom).Id);
+    }
+
+    [Test]
+    public async Task A_piece_with_the_settings_of_another_recipe_is_refused()
+    {
+        var chest = new Piece(new PieceId(PieceKinds.Chest, "1", 0), new Placement(new Frame((0, 0)), Height.OnGround), Settings: new CubeSettings(3));
+        await Assert.That(() => RecipeCatalogue.Checked(chest)).Throws<ArgumentException>();
+        await Assert.That(() => RecipeCatalogue.Checked(chest with { Settings = null })).Throws<ArgumentException>();
+    }
+
+    private static BuildOptions Options(Fold fold) => new(
+        RoomShells.BuiltIn, fold, (_, _, _) => new CellPaint(TerrainTheme.Default), [], [], [], null, null, ChestLoadouts.Seeded);
+
+    private static MapIntent Board(Fold fold) => new()
+    {
+        Symmetry = fold.Order > 1 ? fold : null,
+        Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
+        Spawns = [new SpawnIntent { Team = "red", Point = new Pt(30.5, 9, 30.5), Protection = [new Rectangle(20, 20, 41, 41)], House = RoomHouse.Over(new Rectangle(28, 28, 37, 37)), Iron = [new Pt(22.5, 9, 22.5)] }],
+        Wools = [new WoolIntent { Owner = "red", Spawn = new Pt(60.5, 9, 60.5) }],
+        Destroyables = [new DestroyableIntent { Owner = "red", Anchor = new Pt(80, 9, 10) }],
+        Cores = [new CoreIntent { Owner = "red", Anchor = new Pt(80, 9, 30) }],
+        ControlPoints = [new ControlPointIntent { Anchor = new Pt(80, 9, 50) }],
+        Flags = [new FlagIntent { Team = "red", Posts = [new FlagPostIntent { At = new Pt(80, 9, 70) }] }],
+        Build = new BuildIntent { Areas = [new Rectangle(5, 5, 15, 15)] },
+        Structures = new StructureIntent
+        {
+            Walls = [new WallStructure([[10, 90], [16, 90]], 12)],
+            IronCubes = [new IronCube(20, 90, true)],
+            Chests = [new ChestMarker(30, 90, "south")],
+            RedstoneLines = [new RedstoneLine(40, 90, 46, 90)],
+        },
+        Spawners = [new SpawnerIntent { At = new Pt(50.5, 9, 90.5), Pad = "iron block" }],
+        ScoreBoxes = [new ScoreBoxIntent { Team = "red", Box = new BlockCuboid(70, 9, 90, 73, 12, 93) }],
+        Observer = new ObserverIntent { Point = new Pt(0, 40, 0) },
+    };
+}
