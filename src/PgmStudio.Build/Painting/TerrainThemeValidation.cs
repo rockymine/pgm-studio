@@ -18,7 +18,7 @@ public static class TerrainThemeRules
     /// <summary>A band, stop or side of a pattern has no material.</summary>
     /// <remarks>Add a <c>material</c> to the <c>bands</c> entry or the <c>stack</c> entry the finding names. Set
     /// the <c>stops</c> entry the finding names to a block or a pattern.</remarks>
-    [Rule(RuleCategory.Malformed, RuleConcern.Theme, RuleConcern.Terrain)]
+    [Rule(RuleCategory.Malformed, RuleConcern.Theme, RuleConcern.Terrain, Stops = RuleStop.Read)]
     public const string MaterialMissing = "PT2";
 
     /// <summary>A sampled pattern's period is less than 2 blocks.</summary>
@@ -129,7 +129,7 @@ public static class TerrainThemeValidation
 
         if (Rise(material) is { Blocks: <= 0 } field)
             findings.Add(new Finding(TerrainThemeRules.FlatFieldOnAFace,
-                $"the pattern at `{bucket}` has a rise of {field.Blocks} blocks, less than 1 block",
+                $"the pattern at `{bucket}` has a rise of {field.Blocks} blocks, less than 1 block", Severity.Complaint,
                 Field: $"{bucket}.{field.Field}"));
 
         foreach (var (child, childPath) in Children(material, bucket))
@@ -164,7 +164,7 @@ public static class TerrainThemeValidation
             if (Brush(node) is not { } brush || brush.Period >= TerrainThemeRules.BrushFloor) continue;
             findings.Add(new Finding(TerrainThemeRules.BrushTooFine,
                 $"the pattern at `{path}` has a period of {Wording.Count(brush.Period, "block")}, "
-                + $"less than {TerrainThemeRules.BrushFloor} blocks",
+                + $"less than {TerrainThemeRules.BrushFloor} blocks", Severity.Complaint,
                 Field: $"{path}.{brush.Field}"));
         }
     }
@@ -301,7 +301,7 @@ public static class TerrainThemeValidation
 
     private static Finding Buried(string bucket, (int Id, int Data) block, string how) =>
         new(TerrainThemeRules.SurfaceBlockBuried,
-            $"surfacing block {Blocks.Name(block.Id, block.Data)} {how}",
+            $"surfacing block {Blocks.Name(block.Id, block.Data)} {how}", Severity.Complaint,
             Field: bucket);
 
     /// <summary>Every surfacing block a material can resolve to, patterns walked to their leaves by

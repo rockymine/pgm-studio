@@ -32,6 +32,25 @@ public sealed class SpellingTests
     }
 
     [Test]
+    public async Task A_refusal_under_a_rule_naming_no_ground_is_a_hit_and_a_complaint_or_a_named_ground_is_not()
+    {
+        using var fixture = Fixture.Of(
+            ("src/PgmStudio.Vocabulary/HouseRules.cs",
+             "namespace PgmStudio.Vocabulary;\npublic static class HouseRules\n{\n    [Rule(RuleCategory.Conflict)]\n    public const string Low = \"H1\";\n"
+             + "    [Rule(RuleCategory.Conflict, Stops = RuleStop.Read)]\n    public const string Unread = \"H2\";\n}\n"),
+            ("src/PgmStudio.Build/Check.cs",
+             "namespace PgmStudio.Build;\npublic static class Check\n{\n"
+             + "    public static Finding Silent() => new(HouseRules.Low, \"low\", Field: \"height\");\n"
+             + "    public static Finding Stated() => new Finding(HouseRules.Low, \"low\", Severity.Refusal);\n"
+             + "    public static Finding Complained() => new(HouseRules.Low, \"low\", Severity.Complaint);\n"
+             + "    public static Finding Reported() => new(HouseRules.Low, \"low\", Severity: null);\n"
+             + "    public static Finding Grounded() => new(HouseRules.Unread, \"unread\");\n}\n"));
+        var hits = new Spelling().Find(fixture.Read()).Hits.Where(hit => hit.Rule == CodeShape.RefusalGround).Select(hit => hit.Line);
+
+        await Assert.That(hits).IsEquivalentTo(new[] { 4, 5 });
+    }
+
+    [Test]
     public async Task A_symmetry_mode_spelled_as_a_word_is_a_hit_and_one_in_its_list_is_not()
     {
         using var fixture = Fixture.Of(

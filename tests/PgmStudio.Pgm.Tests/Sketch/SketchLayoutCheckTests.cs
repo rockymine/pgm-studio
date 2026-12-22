@@ -412,7 +412,7 @@ public sealed class SketchLayoutCheckTests
         var findings = SketchLayoutCheck.Check(Layout(string.Join(",", Pit, Sunk)))
             .Where(finding => finding.Rule == SketchRules.OverrideMeasuresCleared).ToList();
 
-        await Assert.That(findings.Select(finding => (finding.SubjectIds![0], finding.Severity))).IsEquivalentTo([("pond", Severity.Refusal)]);
+        await Assert.That(findings.Select(finding => (finding.SubjectIds![0], finding.Severity))).IsEquivalentTo([("pond", (Severity?)Severity.Refusal)]);
     }
 
     // ── the two readings ─────────────────────────────────────────────────────────────────────────────────
@@ -680,11 +680,11 @@ public sealed class SketchLayoutCheckTests
     }
 
     [Test]
-    public async Task A_layer_drawn_after_one_whose_ground_starts_higher_is_a_complaint()
+    public async Task A_layer_drawn_after_one_whose_ground_starts_higher_is_a_report()
     {
         var findings = SketchLayoutCheck.Check(Stack(("ground", 0, null), ("terrace", 20, null), ("span", 14, null)));
         var reported = findings.Single(finding => finding.Rule == SketchRules.StackOutOfOrder);
-        await Assert.That(reported.Severity).IsEqualTo(Severity.Complaint);
+        await Assert.That(reported.Severity).IsNull();
         await Assert.That(reported.Subjects).IsEquivalentTo(new[] { "terrace", "span" });
     }
 
@@ -792,7 +792,7 @@ public sealed class SketchRecipeGateTests
             Plateau("bench-e-12", 12, "yard") + "," + Plateau("bench-e-26", 26, "crag")));
 
         var finding = findings.Single(f => f.Rule == SketchRules.PlateausPaintedApart);
-        await Assert.That(finding.Severity).IsEqualTo(Severity.Complaint);
+        await Assert.That(finding.Severity).IsNull();
         await Assert.That(finding.Message).Contains("island 'bench-e'");
         await Assert.That(finding.Message).Contains("from surface 12 to 26");
         await Assert.That(finding.SubjectIds).IsEquivalentTo(new[] { "bench-e-12", "bench-e-26" });

@@ -29,7 +29,7 @@ public static class PlayPieceMove
             if (stopped is not null) return (null, stopped);
             if (!building && SpanOf(spawn.Protection[0]) != SpanOf(placed))
             {
-                if (RegionRefused(placed, id) is { } refused) return (null, refused);
+                if (OffGrid(placed) is { } refused) return (null, refused);
                 var stretched = Images(intent.Spawns, spawnAt, entry => entry.Stamp, symmetry, alone, (entry, step) =>
                 {
                     var stretch = new Stretch(entry.Protection[0], ImageOf(placed, symmetry, step));
@@ -68,7 +68,7 @@ public static class PlayPieceMove
             if (stopped is not null) return (null, stopped);
             if (!building && SpanOf(wool.Protection[0]) != SpanOf(placed))
             {
-                if (RegionRefused(placed, id) is { } refused) return (null, refused);
+                if (OffGrid(placed) is { } refused) return (null, refused);
                 var stretched = Images(wools, woolAt, entry => entry.Stamp, symmetry, alone, (entry, step) =>
                 {
                     var stretch = new Stretch(entry.Protection[0], ImageOf(placed, symmetry, step));
@@ -510,21 +510,6 @@ public static class PlayPieceMove
     private static IEnumerable<T> Carried<T>(List<T> was, List<T> moved) where T : class =>
         moved.Where((entry, index) => !ReferenceEquals(entry, was[index]));
 
-    private static Findings? RegionRefused(Rectangle placed, string id)
-    {
-        if (OffGrid(placed) is { } offGrid) return offGrid;
-        var blocks = RegionSpan.Blocks(placed);
-        if (blocks.ShortSide < RoomFrames.MinFootprintSpan)
-            return Findings.Of(new Finding(RoomFrameRules.FootprintTooSmall,
-                $"the region of '{id}' would be {IntentCheck.Spoken(placed)} blocks, less than {RoomFrames.MinFootprintSpan} blocks "
-                + "across its shorter side", Field: "placed", Subjects: [id]));
-        if (blocks.ShortSide > RoomFrames.RegionCapAcross || blocks.LongSide > RoomFrames.RegionCapAlong)
-            return Findings.Of(new Finding(LayoutRules.RoomRegionSize,
-                $"the region of '{id}' would be {IntentCheck.Spoken(placed)} blocks, more than {RoomFrames.RegionCapAcross} by "
-                + $"{RoomFrames.RegionCapAlong} blocks", Field: "placed", Subjects: [id]));
-        return null;
-    }
-
     private static Findings? OffGrid(Rectangle placed) =>
         placed.MinX != Math.Floor(placed.MinX) || placed.MinZ != Math.Floor(placed.MinZ)
         || placed.MaxX != Math.Floor(placed.MaxX) || placed.MaxZ != Math.Floor(placed.MaxZ)
@@ -577,18 +562,15 @@ public static class PlayPieceMove
         public StatedDoor Door(StatedDoor door) => door.Mapped(Stretched, edge => edge);
     }
 
-    /// <summary>The resized intent, unless a room it carried now has a wing too small to hold a room
-    /// (<c>WX2</c>) or its marker outside its room's wing — on the image the request named or on one its orbit
-    /// resized.</summary>
     private static (MapIntent? Intent, Findings Refused) Checked(
         MapIntent intent, IEnumerable<(string Id, List<Rectangle> Protection, RoomHouse? House, Pt Marker)> rooms)
     {
         foreach (var (id, _, house, marker) in rooms)
         {
             if (house is null) continue;
-            if (house.Rects().Any(wing => RegionSpan.Blocks(wing).ShortSide < RoomFrames.MinFootprintSpan))
-                return (null, Findings.Of(new Finding(RoomFrameRules.FootprintTooSmall,
-                    $"a wing of the house of '{id}' would be less than {RoomFrames.MinFootprintSpan} blocks across",
+            if (house.Rects().Any(wing => RegionSpan.Blocks(wing).ShortSide < RoomFrames.LeastWing))
+                return (null, Findings.Of(new Finding(RequestRules.Unreadable,
+                    $"a wing of the house of '{id}' would be less than {RoomFrames.LeastWing} blocks across and have no inside",
                     Field: "placed", Subjects: [id])));
             if (house.Room is { } room && Column.Holding(marker.X, marker.Z) is var standing
                 && !RegionSpan.HoldsBlock(room, standing.X, standing.Z))

@@ -56,7 +56,7 @@ public sealed class ChecksTests
                                                 "a monument has its platform", "a stroke stays out of a building",
                                                 "snow lies on the ground",
                                                 "bedrock lies under ground", "ground over the void is marked",
-                                                "an approach wall stands in the open", "a building or a boulder stands whole",
+                                                "an approach wall has 15 blocks of air over it", "a building or a boulder stands whole",
                                                 "a road ends at a place", "an underground section is enclosed in bedrock",
                                                 "the bedrock of an underground section is lined and covered",
                                                 "a lane under the ground has void beside it",

@@ -78,7 +78,7 @@ public sealed class TraversabilityTests
 
         var only = With(new Dict { ["boxes"] = new List<object?> { BoxAt(60) } });
         await Assert.That(only.Findings.Select(finding => (finding.Rule, finding.Severity)))
-            .IsEquivalentTo([(ExportRules.NotTraversable, Severity.Refusal)]);
+            .IsEquivalentTo([(ExportRules.NotTraversable, (Severity?)Severity.Refusal)]);
 
         foreach (var score in new[]
                  {
@@ -89,7 +89,7 @@ public sealed class TraversabilityTests
             var other = With(score);
             await Assert.That(other.Connected).IsTrue();
             await Assert.That(other.Findings.Select(finding => (finding.Rule, finding.Severity)))
-                .IsEquivalentTo([(ObjectiveRules.ScoreBoxOutOfReach, Severity.Complaint)]);
+                .IsEquivalentTo([(ObjectiveRules.ScoreBoxOutOfReach, (Severity?)Severity.Complaint)]);
         }
 
         await Assert.That(With(new Dict { ["boxes"] = new List<object?> { BoxAt(6) } }).Findings).IsEmpty();

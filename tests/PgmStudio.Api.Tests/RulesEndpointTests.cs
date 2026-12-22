@@ -33,7 +33,7 @@ public sealed class RulesEndpointTests
 
     private sealed record Row(
         string Rule, string Family, string Owner, string Means, string? Fix,
-        string? Category, List<string>? Concerns, string? Level = null, string? LevelSource = null);
+        string? Category, List<string>? Concerns, string? Level = null, string? LevelSource = null, RuleStop? Stops = null);
 
     /// <summary>The gate rules that carry no category, named rather than counted. Each states how a room
     /// frame is derived and no finding cites one, so there is no caller to branch and nothing to do about it
@@ -107,10 +107,19 @@ public sealed class RulesEndpointTests
     public async Task HP2_states_the_span_the_room_frame_checks()
     {
         var hp2 = (await RulesAsync("?rule=HP2")).Single();
-        var span = PgmStudio.Intent.RoomFrames.MinFootprintSpan;
+        var span = PgmStudio.Intent.RoomFrames.LeastSpan;
 
         await Assert.That(hp2.Means).Contains($"less than {span} blocks across its shorter side");
         await Assert.That(hp2.Fix).Contains($"at least {span} blocks across its shorter side");
+    }
+
+    [Test]
+    public async Task A_rule_that_may_refuse_answers_what_the_refusal_stops_and_one_that_never_does_answers_nothing()
+    {
+        await Assert.That((await RulesAsync("?rule=EX2")).Single().Stops).IsEqualTo(RuleStop.Load);
+        await Assert.That((await RulesAsync("?rule=EZ3")).Single().Stops).IsEqualTo(RuleStop.Finish);
+        await Assert.That((await RulesAsync("?rule=DR-DOC")).Single().Stops).IsEqualTo(RuleStop.Read);
+        await Assert.That((await RulesAsync("?rule=HP3")).Single().Stops).IsNull();
     }
 
     /// <summary>An id nobody has is an empty list, not a 404 — a caller asking "is there a rule called that"

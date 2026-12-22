@@ -87,16 +87,21 @@ public sealed class HousePropTests
         => footprint is null ? null : (footprint.MinX, footprint.MinZ, footprint.Width, footprint.Length);
 
     [Test]
-    public async Task A_rectangle_under_the_least_span_any_footprint_takes_is_no_footprint_at_all()
+    [Arguments(2, 8, true)]          // two walls and no inside
+    [Arguments(3, 8, false)]
+    [Arguments(4, 4, false)]
+    public async Task A_wing_under_5_blocks_across_is_a_complaint_and_one_with_no_inside_a_refusal(int across, int along, bool refuses)
     {
-        // One law for a wing and for a room, since a room's footprint is the single-wing case of a
-        // building's: whatever RoomFrames.MinFootprintSpan is, a wing is held to it.
-        var least = RoomFrames.MinFootprintSpan;
-        await Assert.That(least).IsEqualTo(4);                                   // the author's number
-        await Assert.That(House(0, 0, 1, 8).Plan()).IsNull();                    // two blocks across
-        await Assert.That(House(0, 0, 2, 8).Plan()).IsNull();                    // three, one short
-        await Assert.That(House(0, 0, least - 2, 8).Plan()).IsNull();            // one short, whatever it is
-        await Assert.That(House(0, 0, least - 1, least - 1).Plan()).IsNotNull(); // the smallest house there is
+        var house = House(0, 0, across - 1, along - 1);
+
+        await Assert.That(house.Plan() is null).IsEqualTo(refuses);
+        await Assert.That(house.Check().Select(finding => (finding.Rule, finding.Refuses))).IsEquivalentTo([(HousePropRules.WingShape, refuses)]);
+    }
+
+    [Test]
+    public async Task A_wing_of_5_blocks_across_raises_nothing_and_a_house_of_no_corners_is_no_plan()
+    {
+        await Assert.That(House(0, 0, 4, 4).Check()).IsEmpty();
         await Assert.That(new HouseProp { Wings = [new AuthoredWing([[0, 0]])] }.Plan()).IsNull();
         await Assert.That(new HouseProp { Wings = [] }.Plan()).IsNull();
     }
@@ -122,24 +127,32 @@ public sealed class HousePropTests
         await Assert.That(House("h", null, (0, 0, 8, 8), (2, 9, 6, 16)).Plan()).IsNotNull();
     }
 
-    /// <summary>
-    /// <b>A plan the joint model refuses is refused here, and says which rule it broke.</b> Two rectangles an
-    /// author dragged into each other, or half onto each other, or side by side with their ridges parallel are
-    /// each a shape no building is made of — and a prop that merely declined to stamp would leave the author
-    /// looking at bare ground with nothing said. The rule id is what carries across to a canvas or an agent.
-    /// </summary>
+    /// <summary>A joint that is no junction is a complaint with its rule, and the building is raised.</summary>
     [Test]
     [Arguments("overlapping", 6, 5, 10, 12, "HJ1")]
     [Arguments("half on", 6, 7, 14, 12, "HJ2")]
     [Arguments("side by side, ridges parallel", 0, 7, 10, 11, "HJ3")]
-    public async Task A_plan_whose_wings_make_no_building_is_refused_by_rule(
+    public async Task A_joint_that_is_no_junction_is_a_complaint_and_the_house_stands(
         string shape, int minX, int minZ, int maxX, int maxZ, string rule)
     {
         var prop = House("h", null, (0, 0, 10, 6), (minX, minZ, maxX, maxZ));
+        var (world, top) = Plateau();
+        var tally = Decorator.Decorate(world, Context(top, [prop]));
 
-        await Assert.That((shape, prop.Plan())).IsEqualTo((shape, (BuildingPlan?)null));
-        await Assert.That((shape, prop.Check().SingleOrDefault()?.Rule)).IsEqualTo((shape, rule));
-        await Assert.That(prop.Check().Single().Message).IsNotEmpty();
+        await Assert.That((shape, prop.Plan() is null)).IsEqualTo((shape, false));
+        await Assert.That(prop.Check().Select(finding => (finding.Rule, finding.Refuses))).IsEquivalentTo([(rule, false)]);
+        await Assert.That((shape, tally.Houses)).IsEqualTo((shape, 1));
+        await Assert.That(tally.Declines.Where(finding => finding.Rule == rule).Select(finding => finding.Severity))
+            .IsEquivalentTo([(Severity?)Severity.Complaint]);
+    }
+
+    [Test]
+    public async Task Every_complaint_of_a_house_is_raised_together()
+    {
+        var prop = House("h", null, (0, 0, 19, 14), (0, 15, 19, 18));
+
+        await Assert.That(prop.Check().Select(finding => finding.Rule).Distinct())
+            .IsEquivalentTo([HousePropRules.WingShape, HousePropRules.PastCap, WingJointRules.SideBySide]);
     }
 
     /// <summary>A plan that <em>is</em> a building says so by having nothing to say — the same L every other
@@ -152,17 +165,17 @@ public sealed class HousePropTests
     }
 
     [Test]
-    public async Task A_rectangle_larger_than_a_small_house_is_no_footprint_either()
+    public async Task A_house_past_the_cap_is_a_complaint()
     {
         // The prop is for small houses, so it carries a ceiling as well as a floor: three times the 8x8 shell a
         // wool cage is stamped in, because scenery covering much more than a few of those competes with the
         // objectives for the ground. Area rather than a side length, so a long low building is as buildable as
         // a square one — height is the roof's business and is bounded over the shorter side.
-        await Assert.That(House(0, 0, 11, 15).Plan()).IsNotNull();   // 12x16 = 192, the largest there is
-        await Assert.That(House(0, 0, 15, 11).Plan()).IsNotNull();   // the same rectangle turned
-        await Assert.That(House(0, 0, 13, 12).Plan()).IsNotNull();   // 14x13 = 182, a different shape of it
-        await Assert.That(House(0, 0, 11, 16).Plan()).IsNull();      // 12x17 = 204
-        await Assert.That(House(0, 0, 19, 29).Plan()).IsNull();      // 20x30 = 600, a building, not scenery
+        await Assert.That(House(0, 0, 11, 15).Check()).IsEmpty();   // 12x16 = 192, the largest there is
+        await Assert.That(House(0, 0, 15, 11).Check()).IsEmpty();   // the same rectangle turned
+        await Assert.That(House(0, 0, 13, 12).Check()).IsEmpty();   // 14x13 = 182, a different shape of it
+        await Assert.That(House(0, 0, 11, 16).Check().Single().Severity).IsEqualTo(Severity.Complaint); // 12x17 = 204
+        await Assert.That(House(0, 0, 19, 29).Check().Single().Severity).IsEqualTo(Severity.Complaint); // 20x30 = 600, a building, not scenery
     }
 
     [Test]
@@ -180,12 +193,13 @@ public sealed class HousePropTests
     }
 
     [Test]
-    public async Task A_building_past_the_cap_raises_nothing_rather_than_raising_part_of_one()
+    public async Task A_building_past_the_cap_is_raised_whole()
     {
         var (world, top) = Plateau(size: 96);
         var tally = Decorator.Decorate(world, Context(top, [House(-20, -20, 10, 20)]));   // 31x41
-        await Assert.That(tally.Houses).IsEqualTo(0);
-        await Assert.That(Height(world, 0, 0)).IsEqualTo(0);
+        await Assert.That(tally.Houses).IsEqualTo(1);
+        await Assert.That(tally.Declines.Select(finding => (finding.Rule, finding.Refuses))).IsEquivalentTo([(HousePropRules.PastCap, false)]);
+        await Assert.That(Height(world, -20, 0)).IsGreaterThan(8);
     }
 
     [Test]

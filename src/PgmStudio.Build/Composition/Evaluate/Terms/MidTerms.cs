@@ -12,6 +12,7 @@ public sealed class NeutralSteppingCount : SoftTerm
 {
     public override string Id => "neutral-stepping-count";
     public override string RuleId => LayoutRules.SharedSteppingStones;
+    public override Severity? Verdict => null;
     public override Limit Limit => Held(0, 4.5);
 
     public override double? Value(EvalContext ctx) =>
@@ -30,6 +31,7 @@ public sealed class TeamSteppingCount : SoftTerm
 {
     public override string Id => "team-stepping-count";
     public override string RuleId => LayoutRules.TeamSteppingStones;
+    public override Severity? Verdict => null;
     public override Limit Limit => Held(0, 2);
 
     public override double? Value(EvalContext ctx) =>
@@ -49,6 +51,7 @@ public sealed class BandCount : SoftTerm
 {
     public override string Id => "band-count";
     public override string RuleId => LayoutRules.CrossingCount;
+    public override Severity? Verdict => null;
     public override Limit Limit => Held(0, 3);
 
     public override double? Value(EvalContext ctx) => ctx.Board.Zones.Count(z => z.Kind == "front-front");
@@ -66,6 +69,7 @@ public sealed class IsolationCutCount : SoftTerm
 {
     public override string Id => "isolation-cut-count";
     public override string RuleId => LayoutRules.TeamSideCuts;
+    public override Severity? Verdict => null;
     public override Limit Limit => Held(0, 6);
 
     public override double? Value(EvalContext ctx) =>

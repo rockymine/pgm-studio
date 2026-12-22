@@ -57,15 +57,16 @@ public static class IntentCheck
                 findings.Add(new Finding(ObjectiveRules.LargerThanThePresets,
                     $"monument '{goal.Id}' is {Spoken(extent)}, more than "
                     + $"{ObjectiveFootprint.LargestStampedSide} blocks along a side, and is not a seal",
-                    Subjects: [goal.Id], Measured: new Measurement(extent.Longest, High: ObjectiveFootprint.LargestStampedSide)));
+                    Severity.Complaint, Subjects: [goal.Id], Measured: new Measurement(extent.Longest, High: ObjectiveFootprint.LargestStampedSide)));
             if (goal.BedrockCore is { } core && !core.StrictlyInside(extent))
                 findings.Add(new Finding(ObjectiveRules.CoreOnTheFace,
                     $"monument '{goal.Id}' is {Spoken(extent)} around a bedrock core of {core.Width} by {core.Height} by "
-                    + $"{core.Depth}, which touches its face", Subjects: [goal.Id]));
+                    + $"{core.Depth}, which " + (core.Within(extent) ? "touches its face" : "leaves none of it to break"),
+                    core.Within(extent) ? Severity.Complaint : Severity.Refusal, Subjects: [goal.Id]));
             if (goal.Float > ObjectiveDefaults.MaxFloat)
                 findings.Add(new Finding(ObjectiveRules.FloatCap,
                     $"monument '{goal.Id}' has a float of {goal.Float} blocks, more than {ObjectiveDefaults.MaxFloat} blocks",
-                    Subjects: [goal.Id]));
+                    Severity.Complaint, Subjects: [goal.Id]));
         }
 
         foreach (var core in cores.Where(core => Authored(core.Stamp)))
@@ -73,16 +74,21 @@ public static class IntentCheck
             if (core.Float > ObjectiveDefaults.MaxFloat)
                 findings.Add(new Finding(ObjectiveRules.FloatCap,
                     $"core '{core.Id}' has a float of {core.Float} blocks, more than {ObjectiveDefaults.MaxFloat} blocks",
+                    Severity.Complaint, Subjects: [core.Id]));
+            if (core.Lava < 1 || core.LavaHeight < 1)
+                findings.Add(new Finding(ObjectiveRules.SizeWithoutSide,
+                    $"core '{core.Id}' has a lava footprint of {core.Lava} and a lava height of {core.LavaHeight} blocks, one under 1 block",
                     Subjects: [core.Id]));
             if (core.Lava < ObjectiveDefaults.MinCoreLava || core.Lava > ObjectiveDefaults.MaxCoreLava)
                 findings.Add(new Finding(ObjectiveRules.Casing,
                     $"core '{core.Id}' has a lava footprint of {core.Lava} blocks, not between "
-                    + $"{ObjectiveDefaults.MinCoreLava} and {ObjectiveDefaults.MaxCoreLava} blocks", Subjects: [core.Id]));
+                    + $"{ObjectiveDefaults.MinCoreLava} and {ObjectiveDefaults.MaxCoreLava} blocks",
+                    Severity.Complaint, Subjects: [core.Id]));
             if (core.LavaHeight < ObjectiveDefaults.MinCoreLavaHeight || core.LavaHeight > ObjectiveDefaults.MaxCoreLavaHeight)
                 findings.Add(new Finding(ObjectiveRules.Casing,
                     $"core '{core.Id}' has a lava height of {core.LavaHeight} blocks, not between "
                     + $"{ObjectiveDefaults.MinCoreLavaHeight} and {ObjectiveDefaults.MaxCoreLavaHeight} blocks",
-                    Subjects: [core.Id]));
+                    Severity.Complaint, Subjects: [core.Id]));
         }
 
         var teams = Teams(intent, board);
@@ -105,7 +111,7 @@ public static class IntentCheck
         if (wools.Count == 0)
             foreach (var wall in (intent.Structures?.Walls ?? []).Where(wall => Authored(wall.Stamp)))
                 findings.Add(new Finding(LayoutRules.WallWithoutWool,
-                    $"approach wall '{wall.Id}' stands on a map with no wool", Severity.Refusal, Subjects: [wall.Id]));
+                    $"approach wall '{wall.Id}' stands on a map with no wool", Severity.Complaint, Subjects: [wall.Id]));
 
         foreach (var spawn in intent.Spawns.Where(spawn => Authored(spawn.Stamp) && spawn.Protection.Count > 0))
             if (symmetry is not null && !AtBack(spawn.Point, spawn.Protection[0], symmetry))

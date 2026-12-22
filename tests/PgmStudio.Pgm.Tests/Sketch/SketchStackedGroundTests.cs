@@ -146,7 +146,7 @@ public sealed class SketchStackedGroundTests
     /// <summary>Both findings ride out of the gate as complaints: the board built, and what they describe may
     /// be what the author drew.</summary>
     [Test]
-    public async Task Both_findings_are_complaints_and_name_their_layers()
+    public async Task An_overlap_is_a_complaint_a_mass_off_the_ground_a_report_and_both_name_their_layers()
     {
         var json = Board(Layer("yard", 0, Slab("a", 0, 0, 20, 20, 8)),
                          Layer("deck", 4, Slab("b", 0, 0, 20, 20, 4)),
@@ -158,7 +158,7 @@ public sealed class SketchStackedGroundTests
         await Assert.That(overlap.SubjectIds).IsEquivalentTo(new[] { "yard", "deck" });
 
         var detached = findings.Single(finding => finding.Rule == SketchRules.MassUnreached);
-        await Assert.That(detached.Severity).IsEqualTo(Severity.Complaint);
+        await Assert.That(detached.Severity).IsNull();
         await Assert.That(detached.Message).Contains("at (4, 65, 4)");
     }
 }

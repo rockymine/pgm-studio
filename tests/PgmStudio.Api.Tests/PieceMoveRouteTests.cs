@@ -89,7 +89,7 @@ public sealed class PieceMoveRouteTests
                                                  new { corners = new[] { new[] { 2, 8 }, new[] { 7, 9 } } } } },
         });
         await Assert.That(grown.StatusCode).IsEqualTo(HttpStatusCode.BadRequest).Because("a wing 2 blocks deep is no wing");
-        await Assert.That(await grown.Content.ReadAsStringAsync()).Contains("WX2");
+        await Assert.That(await grown.Content.ReadAsStringAsync()).Contains("less than 3 blocks across");
 
         var set = await client.PutAsJsonAsync($"/api/map/{slug}/intent/pieces/spawn-red/house", new
         {
@@ -120,9 +120,10 @@ public sealed class PieceMoveRouteTests
             house = new { wings = new object[] { new { corners = new[] { new[] { 2, 2 }, new[] { 7, 7 } } } }, monuments = seats },
         };
         var padded = await client.PutAsJsonAsync($"{route}/house", House([1, 1], [2, 2]));
-        await Assert.That(padded.StatusCode).IsEqualTo(HttpStatusCode.BadRequest).Because("seat 1 stands on the pad");
+        await Assert.That(padded.IsSuccessStatusCode).IsTrue().Because("seat 1 stands on the pad, and the derived seats stand in");
         await Assert.That(await padded.Content.ReadAsStringAsync()).Contains("WX15");
         var shared = await client.PutAsJsonAsync($"{route}/house", House([1, 1], [1, 1]));
+        await Assert.That(shared.StatusCode).IsEqualTo(HttpStatusCode.BadRequest).Because("two seats on one cell");
         await Assert.That(await shared.Content.ReadAsStringAsync()).Contains("WX16");
 
         var set = await client.PutAsJsonAsync($"{route}/house", House([4, 1], [1, 1]));
@@ -203,7 +204,7 @@ public sealed class PieceMoveRouteTests
     }
 
     [Test]
-    public async Task A_resize_is_stored_and_one_over_a_rooms_region_answers_400_and_stores_nothing()
+    public async Task A_resize_is_stored_and_one_that_leaves_the_house_no_inside_answers_400_and_stores_nothing()
     {
         var (client, slug) = await BoardAsync();
         using var _ = client;
@@ -212,10 +213,10 @@ public sealed class PieceMoveRouteTests
         await Assert.That(resized.IsSuccessStatusCode).IsTrue().Because(await resized.Content.ReadAsStringAsync());
 
         var refused = await MoveAsync(client, slug, "spawn-red",
-            new { minX = 0, minZ = 0, maxX = 40, maxZ = 10 });
+            new { minX = 0, minZ = 0, maxX = 3, maxZ = 10 });
 
         await Assert.That(refused.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
-        await Assert.That(await refused.Content.ReadAsStringAsync()).Contains("ST10");
+        await Assert.That(await refused.Content.ReadAsStringAsync()).Contains("no inside");
 
         // And the board is as the resize left it — a refused move is not a partial one.
         var region = (await SpawnAsync(client, slug)).GetProperty("protection").EnumerateArray().Single();

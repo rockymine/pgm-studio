@@ -97,7 +97,7 @@ public static class ReaderTable
     private static IEnumerable<DestroyableIntent> Raised(ReadMap map) => (map.Intent.Destroyables ?? []).Where(goal =>
         DestroyableStyles.TryParse(goal.Style, out var style)
         && goal.Size is not { IsSolid: false } && (style != DestroyableStyle.Block || goal.Size is not null)
-        && (goal.BedrockCore is not { } core || core.StrictlyInside(goal.Extent)));
+        && (goal.BedrockCore is not { } core || core.Within(goal.Extent)));
 
     private static IEnumerable<Piece> Cores(ReadMap map) => (map.Intent.Cores ?? []).Select(core =>
         new Piece(core.Stamp, new Placement(new Frame(ObjectiveFootprint.AnchorCell(core.Anchor.X, core.Anchor.Z)), new Height.Area(core.Float)), Settings: core));

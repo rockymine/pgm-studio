@@ -177,7 +177,7 @@ public static class SketchLayoutCheck
             foreach (var (layerId, shape, x, z) in SketchRasterizer.StrokesLappingThemselves(layout))
                 findings.Add(new Finding(SketchRules.StrokeLapsItself,
                     $"the band of shape '{shape}' on layer '{layerId}' overlaps itself near ({x}, {z})",
-                    Severity.Complaint, Subjects: [shape]));
+                    Severity: null, Subjects: [shape]));
 
             // SK26 — nothing says a shape is a flight, so the tilt is what is read: a climb whose end has
             // nowhere to arrive is walkable at every tread and is not a way up anything.
@@ -185,7 +185,7 @@ public static class SketchLayoutCheck
                 findings.Add(new Finding(SketchRules.FlightEndsAtADrop,
                     $"shape '{shape}' on layer '{layerId}' ends its {end} end at ({x}, {z}) at course {top} "
                     + $"with ground {drop} blocks below its last tread, more than {Step.MaxWalk} block",
-                    Severity.Complaint, Subjects: [shape]));
+                    Severity: null, Subjects: [shape]));
 
             // SK33 — a flat entry plate is levelled whatever stands there, so a shape laid in its way is cut down to it.
             foreach (var (shape, edge, cut, columns, removed, x, z) in SketchRasterizer.PlacesCuttingShapes(layout))
@@ -199,7 +199,7 @@ public static class SketchLayoutCheck
                 findings.Add(new Finding(SketchRules.PlateAtADrop,
                     $"the flat entry plate of shape '{shape}' at its edge {edge} meets ground {Wording.Count(step, "block")} above or "
                     + $"below it at ({x}, {z}), more than {Step.MaxWalk} block, along {Wording.Count(edges, "block edge")}",
-                    Severity.Complaint, Measured: new Measurement(step, High: Step.MaxWalk), Subjects: [shape]));
+                    Severity: null, Measured: new Measurement(step, High: Step.MaxWalk), Subjects: [shape]));
 
             // SK10 — the stack is what puts air between two slabs, so a pair whose spans meet builds as one mass.
             foreach (var (lower, upper, courses, x, z, cells) in SketchRasterizer.OverlappingLayerSpans(layout))
@@ -220,7 +220,7 @@ public static class SketchLayoutCheck
                 findings.Add(new Finding(SketchRules.MassUnreached,
                     $"island of {places} places at ({x}, {y}, {z}) has open sky over it and no route onto it "
                     + "from the largest island",
-                    Severity.Complaint));
+                    Severity: null));
 
             // SK15 — the taller add wins the column and the paint follows what forms the surface, so where the
             // smaller shape is also the shorter its theme lands on none of the ground the two share.
@@ -252,7 +252,7 @@ public static class SketchLayoutCheck
         foreach (var (lower, upper) in OutOfOrder(layout))
             findings.Add(new Finding(SketchRules.StackOutOfOrder,
                 $"layer '{upper}' is listed after layer '{lower}' and has a lower `base_y`",
-                Severity.Complaint, Subjects: [lower, upper]));
+                Severity: null, Subjects: [lower, upper]));
 
         // SK19 — a placement naming a recipe the document does not state. A refusal rather than a complaint:
         // every read of the dressing refuses it anyway, so a document carrying one is one no world can be
@@ -367,7 +367,7 @@ public static class SketchLayoutCheck
                     findings.Add(new Finding(SketchRules.ShapeInNoGroup,
                         $"shape '{shape.Id}' on layer '{layer.Id}' is listed in none of the layer's "
                         + Wording.Count(layer.Groups.Count, "group"),
-                        Severity.Complaint, Field: $"layers[{index}].layout.shapes[{at}]", Subjects: [shape.Id]));
+                        Severity: null, Field: $"layers[{index}].layout.shapes[{at}]", Subjects: [shape.Id]));
                 }
             }
 
@@ -392,7 +392,7 @@ public static class SketchLayoutCheck
                         $"group '{group.Id}' on layer '{layer.Id}' states "
                         + "`mirrors` false and touches none of its "
                         + Wording.Count(fold.Order - 1, "symmetry copy", "symmetry copies"),
-                        Severity.Complaint, Field: $"layers[{index}].layout.groups[{at}].mirrors",
+                        Severity: null, Field: $"layers[{index}].layout.groups[{at}].mirrors",
                         Subjects: group.Id is { Length: > 0 } id ? [id] : null));
                 }
 
@@ -473,7 +473,7 @@ public static class SketchLayoutCheck
                     $"island '{anchor}' on layer '{layer.Id}' has {steps.Count} plateaus from "
                     + $"surface {climb[0].Surface} to {climb[^1].Surface} with "
                     + $"{painted.Count} different paints, more than 1",
-                    Severity.Complaint, Field: $"layers[{index}].layout.shapes",
+                    Severity: null, Field: $"layers[{index}].layout.shapes",
                     Subjects: [.. climb.Select(step => step.Shape).Where(id => id.Length > 0)]);
             }
         }

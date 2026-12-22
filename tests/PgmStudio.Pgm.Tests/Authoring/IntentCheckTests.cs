@@ -149,14 +149,16 @@ public sealed class IntentCheckTests
     }
 
     [Test]
-    public async Task A_core_touching_the_monuments_face_is_refused()
+    public async Task A_core_touching_the_monuments_face_is_complained_of_and_one_filling_it_refused()
     {
         var refused = OneGoal(new DestroyableIntent { Style = "cube-4", Materials = "end stone", Core = new BlockSize(3, 2, 2) }).Single();
-        await Assert.That(refused.Rule).IsEqualTo(ObjectiveRules.CoreOnTheFace);
+        await Assert.That((refused.Rule, refused.Refuses)).IsEqualTo((ObjectiveRules.CoreOnTheFace, false));
         await Assert.That(refused.Message).IsEqualTo(
             "monument 'seal-1' is 4 by 4 by 4 around a bedrock core of 3 by 2 by 2, which touches its face");
         await Assert.That(Rules(OneGoal(new DestroyableIntent { Style = "cube-3", Size = new BlockSize(2, 2, 2) })))
             .IsEquivalentTo(new[] { ObjectiveRules.CoreOnTheFace });
+        await Assert.That(OneGoal(new DestroyableIntent { Style = "cube-3", Size = new BlockSize(1, 1, 1) })
+            .Single(finding => finding.Rule == ObjectiveRules.CoreOnTheFace).Refuses).IsTrue();
         await Assert.That(OneGoal(new DestroyableIntent { Style = "cube-3", Size = new BlockSize(2, 2, 2), Core = new BlockSize(0, 0, 0) }))
             .IsEmpty();
     }
@@ -226,13 +228,13 @@ public sealed class IntentCheckTests
     }
 
     [Test]
-    public async Task An_approach_wall_on_a_map_with_no_wool_is_refused()
+    public async Task An_approach_wall_on_a_map_with_no_wool_is_complained_of()
     {
         var walled = Clean() with { Structures = new StructureIntent { Walls = [new WallStructure([[14, 20], [22, 20]], 17, Stamp(PieceKinds.Wall, 0), "wall-1")] } };
 
         await Assert.That(Rules(IntentCheck.Check(walled))).DoesNotContain(LayoutRules.WallWithoutWool);
         var found = IntentCheck.Check(walled with { Wools = [] }).Single(finding => finding.Rule == LayoutRules.WallWithoutWool);
-        await Assert.That(found.Severity).IsEqualTo(Severity.Refusal);
+        await Assert.That(found.Severity).IsEqualTo(Severity.Complaint);
     }
 
     [Test]

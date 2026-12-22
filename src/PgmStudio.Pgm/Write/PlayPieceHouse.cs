@@ -4,16 +4,7 @@ using PgmStudio.Intent;
 
 namespace PgmStudio.Pgm.Authoring;
 
-/// <summary>
-/// Set a room's house whole, by the room's id: its wings and the style it states. The named image takes the
-/// house as posted, and unless <c>alone</c> every other image of its unit takes it carried through the symmetry
-/// step between them, a wing's ridge turning with a quarter turn and every chest and seat it states carried with
-/// its wings. Refused where the house has no wing, a wing is under <see cref="RoomFrames.MinFootprintSpan"/> blocks
-/// across, a wing reaches outside the room's region, the room's wing no longer holds the room's point, a stated
-/// cell is not an <c>[x, z]</c>, or the house states chests for a spawn or seats for a wool. Where the cells stand
-/// in the room is the room's own check (<c>RoomCheck.Interior</c>), since it needs the frame the map's style
-/// raises.
-/// </summary>
+/// <summary>Sets a room's house whole, by the room's id, on every image of it unless <c>alone</c>.</summary>
 public static class PlayPieceHouse
 {
     /// <summary>The intent with the house of the room <paramref name="id"/> made <paramref name="house"/>, or
@@ -67,10 +58,10 @@ public static class PlayPieceHouse
                 return Findings.Of(new Finding(RequestRules.Unreadable,
                     $"wing {at} is not two corners with an x and a z each", Field: $"house.wings[{at}]"));
             var cells = RoomHouse.RectOf(house.Wings[at]);
-            if (RegionSpan.Blocks(cells).ShortSide < RoomFrames.MinFootprintSpan)
-                return Findings.Of(new Finding(RoomFrameRules.FootprintTooSmall,
+            if (RegionSpan.Blocks(cells).ShortSide < RoomFrames.LeastWing)
+                return Findings.Of(new Finding(RequestRules.Unreadable,
                     $"wing {at} is {cells.MaxX - cells.MinX:0} by {cells.MaxZ - cells.MinZ:0} blocks, less than "
-                    + $"{RoomFrames.MinFootprintSpan} blocks across its shorter side", Field: $"house.wings[{at}]", Subjects: [id]));
+                    + $"{RoomFrames.LeastWing} blocks across its shorter side, and has no inside", Field: $"house.wings[{at}]", Subjects: [id]));
             if (region.Count > 0 && !Inside(cells, region))
                 return Findings.Of(new Finding(RoomFrameRules.FootprintOffPiece,
                     $"wing {at} of the house of '{id}' would reach outside the region of its room",

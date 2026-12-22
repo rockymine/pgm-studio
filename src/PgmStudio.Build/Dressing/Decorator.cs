@@ -1093,6 +1093,11 @@ public static class Decorator
             return [];
         }
 
+        declined.AddRange(house.Check().Select(finding => finding with
+        {
+            Message = $"building '{house.Id}': {finding.Message}", Subjects = [house.Id],
+        }));
+
         var images = new List<(BuildingPlan Plan, Side? Front, int FloorY)>(context.Symmetry.Order);
         var cramped = false;
         for (var k = 0; k < context.Symmetry.Order; k++)
@@ -1851,7 +1856,7 @@ public static class Decorator
                 $"{kind} '{id}' has {string.Join(" and ", broken)}"
                 + (worst.At is { } at ? $", first stopped at ({at.X}, {at.Y}, {at.Z})" : "")
                 + $", with {Wording.Count(worst.Landed, "block", "blocks")} in the world",
-                Severity.Complaint, Subjects: [id]));
+                Severity: null, Subjects: [id]));
         }
 
         return new Placed(images.Count, covered, Stamps: whole ? stamped : null,

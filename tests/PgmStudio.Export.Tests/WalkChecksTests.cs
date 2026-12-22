@@ -42,7 +42,7 @@ public sealed class WalkChecksTests
         await Assert.That(Checks.At(CheckStation.Walk)).IsEquivalentTo(new[]
         {
             "WalkChecks.Traversable", "WalkChecks.KitPaysForTheBridge", "WalkChecks.NoDeadGround",
-            "WalkChecks.GoalsAreFound", "MapCriteria.Failing",
+            "WalkChecks.GoalsAreFound", "MapCriteria.Failing", "WalkChecks.GoalsBreak",
         }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
     }
 

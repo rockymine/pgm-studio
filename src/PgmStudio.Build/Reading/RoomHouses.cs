@@ -5,21 +5,16 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Reading;
 
-/// <summary>
-/// The wings a room's house is stamped from: the room's resolved frame as the first, wearing what the house's
-/// first wing states, then the house's other wings. A joined wing reaching outside the room's region, or meeting
-/// the rest in a joint a building cannot be made at (<see cref="WingJoints"/>), leaves the room standing alone
-/// and says why.
-/// </summary>
+/// <summary>The wings a room's house is stamped from: the room's frame, then the joined wings that stay inside its region.</summary>
 public static class RoomHouses
 {
-    /// <summary>The wings raised over a room's frame, and the findings that left the joined ones out.</summary>
+    /// <summary>The wings raised over a room's frame, and what is wrong with the joined ones.</summary>
     /// <param name="house">The house on its image; one wing answers none.</param>
     /// <param name="frame">The room's walls; a frame with none raises no building.</param>
     /// <param name="region">The rectangles the wings have to stay inside.</param>
     /// <param name="owner">The room the findings name.</param>
     /// <param name="turn">How the house is turned from the authored one.</param>
-    public static (IReadOnlyList<Wing> Wings, IReadOnlyList<Finding> Refused) Of(
+    public static (IReadOnlyList<Wing> Wings, IReadOnlyList<Finding> Raised) Of(
         RoomHouse? house, RoomFrame frame, IReadOnlyList<Rectangle> region, string owner, Turn turn = Turn.None)
     {
         if (house is not { Wings.Count: > 1 } || frame.Wall == 0) return ([], []);
@@ -39,9 +34,7 @@ public static class RoomHouses
 
         var plan = new BuildingPlan(wings).Settled(turn);
         var joints = WingJoints.Check(plan);
-        return joints.Refuses
-            ? ([], [.. joints.Refusals.Select(finding => finding with { Severity = Severity.Complaint, Subjects = [owner] })])
-            : (plan.Wings, []);
+        return (plan.Wings, [.. joints.Select(finding => finding with { Subjects = [owner] })]);
     }
 
     private static bool Inside(Wing wing, IReadOnlyList<Rectangle> region)

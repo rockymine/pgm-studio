@@ -20,31 +20,27 @@ namespace PgmStudio.Api.Tests;
 [NotInParallel("api-db")]
 public sealed class SketchMaterialGateTests
 {
-    /// <summary>A board whose wool room wears a log verge — which <c>HS3</c> refuses, since a log is never a
-    /// roof or a verge material.</summary>
-    private const string LogVerge = """
+    /// <summary>A board whose wool room has a door head of planks — which <c>HS1</c> refuses, since a door head is
+    /// a stair.</summary>
+    private const string PlankHead = """
         {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},
          "layers":[{"base_y":0,"layout":{
            "shapes":[{"id":"s1","type":"rectangle","operation":"add",
                       "min_x":-20,"max_x":20,"min_z":-20,"max_z":20,"floor":8,"height":12}],
            "groups":[{"id":"i","name":"I","shapeIds":["s1"]}]}}],
-         "roomStyles":{"wool":{"roof":{"form":"gable","pitch":1,"slab":-1,
-                                       "body":{"kind":"solid","id":5,"data":1},
-                                       "verge":{"kind":"solid","id":17,"data":1}}}}}
+         "roomStyles":{"wool":{"doorway":{"head":{"form":"arched","block":5}}}}}
         """;
 
     /// <summary>The same fault on a placed building instead of a bound shell. A prop carries its shell as a
     /// snapshot, so this style is the one the export would stamp.</summary>
-    private const string LogVergeProp = """
+    private const string PlankHeadProp = """
         {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},
          "layers":[{"base_y":0,"layout":{
            "shapes":[{"id":"s1","type":"rectangle","operation":"add",
                       "min_x":-20,"max_x":20,"min_z":-20,"max_z":20,"floor":8,"height":12}],
            "groups":[{"id":"i","name":"I","shapeIds":["s1"]}]}}],
          "dressing":{"props":[{"kind":"house","id":"byre","wings":[{"corners":[[0,0],[6,6]]}],
-                               "style":{"roof":{"form":"gable","pitch":1,"slab":-1,
-                                                "body":{"kind":"solid","id":5,"data":1},
-                                                "verge":{"kind":"solid","id":17,"data":1}}}}]}}
+                               "style":{"doorway":{"head":{"form":"arched","block":5}}}}]}}
         """;
 
     private const string Clean = """
@@ -74,16 +70,16 @@ public sealed class SketchMaterialGateTests
 
         // 1 · the plain PUT — the road a person takes
         await Assert.That(await RefusedAsync(
-            await client.PutAsync("/api/map/gate/sketch", Body(LogVerge)))).IsEqualTo("HS3");
+            await client.PutAsync("/api/map/gate/sketch", Body(PlankHead)))).IsEqualTo("HS1");
 
         // 2 · the source — the road a headless author stores a whole map through
         var loaded = await client.PutAsJsonAsync("/api/map/gate-two/source", new
         {
-            layout = JsonDocument.Parse(LogVerge).RootElement,
+            layout = JsonDocument.Parse(PlankHead).RootElement,
             intent = JsonDocument.Parse("""{"meta":{"name":"Gate Two"}}""").RootElement,
             name = "Gate Two",
         });
-        await Assert.That(await RefusedAsync(loaded)).IsEqualTo("HS3");
+        await Assert.That(await RefusedAsync(loaded)).IsEqualTo("HS1");
 
         // and the map it would have made is not there
         var maps = await client.GetFromJsonAsync<JsonElement>("/api/maps");
@@ -99,13 +95,13 @@ public sealed class SketchMaterialGateTests
         using var client = ApiTestFactory.Shared.CreateClient();
         await client.PostAsJsonAsync("/api/sketch", new { name = "Dressed", slug = "dressed" });
 
-        var resp = await client.PutAsync("/api/map/dressed/sketch", Body(LogVergeProp));
-        await Assert.That(await RefusedAsync(resp)).IsEqualTo("HS3");
+        var resp = await client.PutAsync("/api/map/dressed/sketch", Body(PlankHeadProp));
+        await Assert.That(await RefusedAsync(resp)).IsEqualTo("HS1");
 
-        var refusal = await (await client.PutAsync("/api/map/dressed/sketch", Body(LogVergeProp)))
+        var refusal = await (await client.PutAsync("/api/map/dressed/sketch", Body(PlankHeadProp)))
             .Content.ReadFromJsonAsync<JsonElement>();
         var finding = refusal.GetProperty("findings")[0];
-        // the prop is named, since a board carries many and "verge" alone does not say which
+        // the prop is named, since a board carries many and "doorway" alone does not say which
         await Assert.That(finding.GetProperty("field").GetString()).Contains("dressing.props[0].style");
         await Assert.That(finding.GetProperty("subjects")[0].GetString()).IsEqualTo("byre");
     }

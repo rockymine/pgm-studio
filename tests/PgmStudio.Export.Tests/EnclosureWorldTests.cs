@@ -130,7 +130,7 @@ public sealed class EnclosureWorldTests
         var over = built.Surface[(0, 30)];
         await Assert.That(world.GetBlock(0, over + RoomFrames.WallCourses - 1, 30).Id).IsEqualTo(Blocks.Bedrock);
         await Assert.That(world.GetBlock(0, over + RoomFrames.WallCourses, 30).Id).IsEqualTo(Blocks.Air);
-        await Assert.That(WorldChecks.ApproachWallsStandInTheOpen(built)).IsEmpty();
+        await Assert.That(WorldChecks.ApproachWallsHaveAirOverThem(built)).IsEmpty();
     }
 
     // A red wool room at the lane's +z end, x -8..9 and z 50..60, its door on the lane, on the hall's floor.

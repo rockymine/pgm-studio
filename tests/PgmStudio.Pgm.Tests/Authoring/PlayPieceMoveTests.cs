@@ -237,15 +237,24 @@ public sealed class PlayPieceMoveTests
     }
 
     [Test]
-    [Arguments(0, 0, 3, 10, RoomFrameRules.FootprintTooSmall)]       // under the least room
-    [Arguments(0, 0, 31, 10, LayoutRules.RoomRegionSize)]            // over a room region's 20×30
-    [Arguments(0, 0, 21, 21, LayoutRules.RoomRegionSize)]
-    public async Task A_region_resized_out_of_a_rooms_bounds_is_refused(int minX, int minZ, int maxX, int maxZ, string rule)
+    public async Task A_region_that_leaves_its_house_no_inside_is_refused()
+    {
+        var (resized, refused) = PlayPieceMove.Apply(Board(), "spawn-red", null, new Rectangle(0, 0, 3, 10));
+
+        await Assert.That(resized).IsNull();
+        await Assert.That(refused.Single().Rule).IsEqualTo(RequestRules.Unreadable);
+    }
+
+    [Test]
+    [Arguments(0, 0, 31, 10)]            // over a room region's 20×30
+    [Arguments(0, 0, 21, 21)]
+    public async Task A_region_resized_past_a_rooms_bounds_is_resized_and_the_map_check_complains(int minX, int minZ, int maxX, int maxZ)
     {
         var (resized, refused) = PlayPieceMove.Apply(Board(), "spawn-red", null, new Rectangle(minX, minZ, maxX, maxZ));
 
-        await Assert.That(resized).IsNull();
-        await Assert.That(refused.Single().Rule).IsEqualTo(rule);
+        await Assert.That(refused).IsEmpty();
+        await Assert.That(IntentCheck.Check(resized!).Where(finding => finding.Rule == LayoutRules.RoomRegionSize)
+            .Select(finding => finding.Severity)).IsEquivalentTo([(Severity?)Severity.Complaint]);
     }
 
     /// <summary>A build area resized takes the new rectangle, and its image across the axis the image of it.</summary>

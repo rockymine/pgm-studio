@@ -29,7 +29,7 @@
 .problem-sev svg { width: 14px; height: 14px; }
 .problem-sev--problem { color: var(--color-error); }
 .problem-sev--left, .problem-sev--range { color: var(--color-warning); }
-.problem-sev--warning { color: var(--text-secondary); }
+.problem-sev--warning, .problem-sev--report { color: var(--text-secondary); }
 .problem-id {
   display: inline-flex; align-items: center; gap: 2px; padding: 0 5px; border-radius: var(--radius-sm);
   background: var(--bg-selected); color: var(--accent-lighter); font-size: var(--font-xs); font-weight: 600;
