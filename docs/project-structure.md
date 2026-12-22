@@ -111,19 +111,19 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 | Project | Files | Lines | Internal shape |
 |---|---|---|---|
 | `Analysis` | 29 | 5,088 | `Playability/` 18 · `Region/` 3 · `Suggest/` 3 · `Footprint/` 2 · `Scan/` 2 · 1 at root |
-| `Api` | 181 | 25,180 | `Endpoints/` 88 · `Services/` 72 · `Access/` 14 · `Http/` 3 · 4 at root |
-| `Build` | 267 | 43,717 | `Composition/` 86 (nested) · `Sketch/` 26 · `Reading/` 23 · `Stamping/` 21 · `Painting/` 19 · `Dressing/` 17 · `Render/` 17 · `Place/` 12 · `Houses/` 11 · `Brushes/` 9 · `Builder/` 5 · `Scan/` 5 · `Views/` 4 · `Lay/` 3 · `Paint/` 2 · `Library/` 1 (nested) · `Overlay/` 1 · `Suggest/` 1 · 4 at root |
-| `Client` | 292 | 32,864 | `Features/` 153 (nested) · `Components/` 108 (nested) · `Pages/` 17 · `Models/` 6 · `Layout/` 5 · 3 at root |
-| `Contracts` | 34 | 4,021 | flat |
+| `Api` | 181 | 25,179 | `Endpoints/` 88 · `Services/` 72 · `Access/` 14 · `Http/` 3 · 4 at root |
+| `Build` | 283 | 43,401 | `Composition/` 86 (nested) · `Sketch/` 26 · `Reading/` 24 · `Place/` 23 · `Stamping/` 21 · `Painting/` 19 · `Render/` 17 · `Dressing/` 16 · `Houses/` 11 · `Brushes/` 9 · `Builder/` 7 · `Scan/` 5 · `Lay/` 4 · `Views/` 4 · `Overlay/` 3 · `Paint/` 2 · `Library/` 1 (nested) · `Suggest/` 1 · 4 at root |
+| `Client` | 292 | 32,849 | `Features/` 153 (nested) · `Components/` 108 (nested) · `Pages/` 17 · `Models/` 6 · `Layout/` 5 · 3 at root |
+| `Contracts` | 34 | 4,014 | flat |
 | `Criteria` | 26 | 943 | `Pieces/` 8 · `Judging/` 5 · `Goals/` 4 · `Zones/` 4 · `Ground/` 2 · `Layout/` 2 · `Blocks/` 1 |
-| `Data` | 25 | 3,809 | `Features/` 6 · `Theme/` 6 · `Map/` 5 · `Access/` 3 · `Compose/` 3 · `Schema/` 2 |
-| `Export` | 28 | 4,211 | `Files/` 3 · 25 at root |
+| `Data` | 25 | 3,807 | `Features/` 6 · `Theme/` 6 · `Map/` 5 · `Access/` 3 · `Compose/` 3 · `Schema/` 2 |
+| `Export` | 28 | 4,173 | `Files/` 3 · 25 at root |
 | `Fields` | 8 | 380 | `Noise/` 3 · `Grids/` 2 · `Random/` 2 · `Cells/` 1 |
 | `Geom` | 85 | 8,879 | `Shapes/` 24 (nested) · `Atoms/` 15 · `Algorithms/` 12 · `Relief/` 12 · `Raster/` 7 · `Render/` 6 · `Frame/` 4 · `Relation/` 3 · `Alignment/` 2 |
 | `Import` | 6 | 1,146 | flat |
 | `Intent` | 18 | 3,804 | `Match/` 7 · `Objectives/` 5 · `Regions/` 5 · `Symmetry/` 1 |
 | `Measures` | 29 | 2,290 | `Relations/` 8 · `Extent/` 7 · `Distance/` 5 · `Space/` 4 · `HeightDifference/` 2 · `Sight/` 2 · `Cover/` 1 |
-| `Migrations` | 131 | 10,627 | `Migrations/` 128 (nested) · 3 at root |
+| `Migrations` | 132 | 10,649 | `Migrations/` 129 (nested) · 3 at root |
 | `Minecraft` | 36 | 5,216 | `Blocks/` 12 · `Movement/` 10 · `Anvil/` 8 · `Textures/` 6 |
 | `Pgm` | 64 | 13,296 | `Write/` 35 · `Edit/` 14 · `Read/` 13 · `Check/` 2 |
 | `Render` | 10 | 1,251 | `Debug/` 10 |

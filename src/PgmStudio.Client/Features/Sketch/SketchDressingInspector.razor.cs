@@ -254,14 +254,13 @@ public partial class SketchDressingInspector
 
     private JsonObject BoulderRecipe => WornRecipe is { } held && held["kind"]?.GetValue<string>() == PieceKinds.Boulder
         ? (JsonObject)held.DeepClone()
-        : new JsonObject { ["kind"] = PieceKinds.Boulder, [BoulderFields.Form] = "round", [BoulderFields.Size] = 4, [BoulderFields.Mossy] = true };
+        : new JsonObject { ["kind"] = PieceKinds.Boulder, [BoulderFields.Form] = "round", [BoulderFields.Size] = 4 };
 
     private string BoulderForm => BoulderRecipe[BoulderFields.Form]?.GetValue<string>() ?? "round";
     private double BoulderSize => BoulderRecipe[BoulderFields.Size] is { } size && double.TryParse(size.ToString(), out var value) ? value : 4;
     private double BoulderWidth => Share(BoulderFields.Width);
     private double BoulderHeight => Share(BoulderFields.Height);
     private double Share(string field) => BoulderRecipe[field] is { } share && double.TryParse(share.ToString(), out var value) ? value : 1;
-    private bool BoulderMossy => BoulderRecipe[BoulderFields.Mossy]?.GetValue<bool>() ?? true;
     private JsonObject? Rock => BoulderRecipe[BoulderFields.Rock] as JsonObject;
     private string? RockSpec => Rock?.ToJsonString();
     private SlotFill RockSlot => SlotOfMaterial(Rock);
@@ -595,7 +594,6 @@ public static class BoulderFields
     public const string Size = "size";
     public const string Width = "width";
     public const string Height = "height";
-    public const string Mossy = "mossy";
     public const string Rock = "rock";
 }
 
@@ -642,7 +640,6 @@ public static class PropFields
     public const string Size = "size";
     /// <summary>What a boulder is cut from — a full terrain material, resolved in the rock's own frame.</summary>
     public const string Rock = "rock";
-    public const string Mossy = "mossy";
     public const string Seed = "seed";
     /// <summary>The storey a prop rests on, by layer id — absent on a flat board, which resolves the top
     /// surface.</summary>

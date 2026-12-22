@@ -74,12 +74,6 @@
       <Field Label="Height" Note="Against the shape's own. Lower makes a slab, higher a standing stone."><LabelEnd><strong>@($"{boulder.Height:0%}")</strong></LabelEnd>
         <ChildContent><RangeField Min="25" Max="300" Step="5" Value="@(Math.Round(boulder.Height * 100))"
                ValueChanged="value => Boulder(b => b with { Height = value / 100 })" /></ChildContent></Field>
-      <Field Label="Moss" Note="@(boulder.Mossy ? "Moss grows on the faces open to the sky." : null)">
-        <div class="chip-row">
-          <Chip Active="@(!boulder.Mossy)" OnClick="() => Boulder(b => b with { Mossy = false })">Bare</Chip>
-          <Chip Active="boulder.Mossy" OnClick="() => Boulder(b => b with { Mossy = true })">Mossy</Chip>
-        </div>
-      </Field>
       <Section Title="Material" Term="material">
         <MaterialEditor Blocks="blocks" Styles="styles" Node="rock" OnChanged="RockChanged" />
       </Section>

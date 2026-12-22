@@ -144,7 +144,6 @@ public sealed class PropStyleLibrary(PropStyleStore store)
         Size = row.Size,
         Width = row.Width,
         Height = row.Height,
-        Mossy = row.Mossy,
         Rock = Material(row.Rock),
     };
 
@@ -155,7 +154,6 @@ public sealed class PropStyleLibrary(PropStyleStore store)
         Size = Math.Clamp(req.Size, 2, 10),
         Width = Math.Clamp(req.Width, BoulderStyle.MinWidth, BoulderStyle.MaxWidth),
         Height = Math.Clamp(req.Height, BoulderStyle.MinHeight, BoulderStyle.MaxHeight),
-        Mossy = req.Mossy,
         // Kept as the material's own JSON rather than re-serialized from a parse: a rock states any of the
         // fourteen kinds, and round-tripping one through a narrower type is how a kind goes missing.
         Rock = Readable(req.Rock),
@@ -175,12 +173,11 @@ public sealed class PropStyleLibrary(PropStyleStore store)
         Size = boulder.Size,
         Width = boulder.Width,
         Height = boulder.Height,
-        Mossy = boulder.Mossy,
         Rock = TerrainThemeJson.Serialize(boulder.Rock),
     };
 
     public static BoulderStyleDetail ToDetail(BoulderStyleRow row) => new(
-        row.Id, row.Name, BoulderForms.Canonical(row.Form), row.Size, row.Mossy, row.Rock, row.Width, row.Height,
+        row.Id, row.Name, BoulderForms.Canonical(row.Form), row.Size, row.Rock, row.Width, row.Height,
         row.SeedKey is not null);
 
     public static string CardOf(BoulderStyleSaveRequest draft, PictureSprites sprites)

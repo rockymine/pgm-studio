@@ -1,3 +1,5 @@
+using PgmStudio.Build.Reading;
+using PgmStudio.Build.Builder;
 using PgmStudio.Build.Brushes;
 using PgmStudio.Intent;
 using PgmStudio.Geom;
@@ -300,8 +302,8 @@ public sealed class DecoratorTests
         var rocks = Decorator.Decorate(rocky, Context(rockyTop,
         [
             Road(),
-            new BoulderProp { Id = "b-edge", X = 10, Z = 23, Seed = 3, Style = new BoulderStyle { Size = 1, Mossy = false } },
-            new BoulderProp { Id = "b-middle", X = 28, Z = 20, Seed = 3, Style = new BoulderStyle { Size = 3, Mossy = false } },
+            new BoulderProp { Id = "b-edge", X = 10, Z = 23, Seed = 3, Style = new BoulderStyle { Size = 1 } },
+            new BoulderProp { Id = "b-middle", X = 28, Z = 20, Seed = 3, Style = new BoulderStyle { Size = 3 } },
         ]));
         await Assert.That(rocks.Boulders).IsEqualTo(1);
         var refusedRock = rocks.Declines.Single();
@@ -469,14 +471,14 @@ public sealed class DecoratorTests
     public async Task Canopy_radius_never_falls_short_of_the_crown_the_tree_actually_builds(
         string species, double height)
     {
-        // Decorator.CanopyRadius is read before any world exists — a caller placing the point-and-radius render
+        // TreeBodies.CanopyRadius is read before any world exists — a caller placing the point-and-radius render
         // has no build to measure. This is the check that the number it answers with is honest: no real leaf
         // block, in the tree the same prop actually stamps, stands further from the trunk than it claims.
         var tree = new TreeProp { Id = "t", X = 20, Z = 20, Seed = 7, Style = new TreeStyle { Species = species, Height = height } };
         var (world, top) = Plateau();
         Decorator.Decorate(world, Context(top, [tree]));
 
-        var radius = Decorator.CanopyRadius(tree);
+        var radius = TreeBodies.CanopyRadius(tree);
         var leaves = Placed(world, top.Keys, 8, 40).Where(b => b.Id is Blocks.Leaves or Blocks.Leaves2).ToList();
 
         await Assert.That(leaves).IsNotEmpty();
@@ -494,7 +496,7 @@ public sealed class DecoratorTests
         // The other arm of the same switch: a copied tree's reach is read off the blocks it carries rather
         // than off a species' proportions, and the render placing a point and a radius has only this number.
         var tree = new TreeProp { Id = "cut", X = 20, Z = 20, Seed = 5, Style = Copied() };
-        var radius = Decorator.CanopyRadius(tree);
+        var radius = TreeBodies.CanopyRadius(tree);
 
         var leaves = tree.Style.BodyCells.Where(cell => cell.Id is Blocks.Leaves or Blocks.Leaves2).ToList();
         await Assert.That(leaves).IsNotEmpty();
@@ -511,7 +513,7 @@ public sealed class DecoratorTests
         var small = new TreeProp { Id = "t", X = 0, Z = 0, Seed = 3, Style = new TreeStyle { Species = "oak", Height = 8 } };
         var large = new TreeProp { Id = "t", X = 0, Z = 0, Seed = 3, Style = new TreeStyle { Species = "oak", Height = 30 } };
 
-        await Assert.That(Decorator.CanopyRadius(large)).IsGreaterThan(Decorator.CanopyRadius(small));
+        await Assert.That(TreeBodies.CanopyRadius(large)).IsGreaterThan(TreeBodies.CanopyRadius(small));
     }
 
     [Test]
@@ -630,7 +632,7 @@ public sealed class DecoratorTests
         await Assert.That(report.Declines.Any(finding => finding.Rule == DressingRules.PropCut)).IsFalse();
 
         static BoulderProp Erratic() => new() { Id = "rock", X = 0, Z = 0, Seed = 7,
-            Style = new BoulderStyle { Size = 7, Mossy = false, Rock = new SolidMaterial(Blocks.Cobblestone) } };
+            Style = new BoulderStyle { Size = 7, Rock = new SolidMaterial(Blocks.Cobblestone) } };
     }
 
     /// <summary>A building's stamp is every block it set, and a block taken from it afterwards is missing.</summary>
@@ -764,7 +766,7 @@ public sealed class DecoratorTests
     {
         var (world, top) = Plateau();
         var tally = Decorator.Decorate(world, Context(top,
-            [new BoulderProp { Id = "b", X = 20, Z = 20, Seed = 3, Style = new BoulderStyle { Size = 5, Mossy = false } }]));
+            [new BoulderProp { Id = "b", X = 20, Z = 20, Seed = 3, Style = new BoulderStyle { Size = 5 } }]));
 
         await Assert.That(tally.Boulders).IsEqualTo(1);
         // The blocks the rock is cut from, whatever its recipe says — the seating is what is being measured,
@@ -1531,8 +1533,8 @@ public sealed class DecoratorTests
         var tally = Decorator.Decorate(world, Context(top,
         [
             Channel(),
-            new BoulderProp { Id = "b1", X = 20, Z = 20, Seed = 3, Style = new BoulderStyle { Size = 2, Mossy = false } },
-            new BoulderProp { Id = "b2", X = 20, Z = 20, Seed = 4, Style = new BoulderStyle { Size = 1, Mossy = false } },
+            new BoulderProp { Id = "b1", X = 20, Z = 20, Seed = 3, Style = new BoulderStyle { Size = 2 } },
+            new BoulderProp { Id = "b2", X = 20, Z = 20, Seed = 4, Style = new BoulderStyle { Size = 1 } },
             new TreeProp { Id = "t", X = 12, Z = 20, Seed = 5, Style = new TreeStyle { Species = "oak", Height = 8 } },
         ]));
 
@@ -2537,8 +2539,8 @@ public sealed class DecoratorTests
         // The first boulder claims its footprint; the second, anchored at the same spot, has nowhere of its
         // own to rest and is refused rather than merging into (or overwriting) the first rock.
         var (world, top) = Plateau();
-        var first = new BoulderProp { Id = "b1", X = 20, Z = 20, Seed = 3, Style = new BoulderStyle { Size = 3, Mossy = false } };
-        var second = new BoulderProp { Id = "b2", X = 20, Z = 20, Seed = 11, Style = new BoulderStyle { Size = 3, Mossy = false } };
+        var first = new BoulderProp { Id = "b1", X = 20, Z = 20, Seed = 3, Style = new BoulderStyle { Size = 3 } };
+        var second = new BoulderProp { Id = "b2", X = 20, Z = 20, Seed = 11, Style = new BoulderStyle { Size = 3 } };
 
         var tally = Decorator.Decorate(world, Context(top, [first, second]));
 
@@ -2575,7 +2577,7 @@ public sealed class DecoratorTests
         // east must point west on the mirrored half, or the cover each team gets differs cell by cell.
         var (world, top) = Plateau(80, from: -40);
         var tally = Decorator.Decorate(world, Context(top,
-            [new BoulderProp { Id = "b", X = 12, Z = 9, Seed = 3, Style = new BoulderStyle { Form = BoulderForm.Cairn, Size = 3, Mossy = false } }],
+            [new BoulderProp { Id = "b", X = 12, Z = 9, Seed = 3, Style = new BoulderStyle { Form = BoulderForm.Cairn, Size = 3 } }],
             symmetry: FoldMode.Rot180));
 
         await Assert.That(tally.Boulders).IsEqualTo(2);
@@ -2764,7 +2766,7 @@ public sealed class DecoratorTests
         var rock = new CellMaterial(9, 3, 100, 0,
             [new SolidMaterial(Blocks.Gravel), new SolidMaterial(Blocks.Cobblestone), new SolidMaterial(Blocks.Sand)]);
         var tally = Decorator.Decorate(world, Context(top,
-            [new BoulderProp { Id = "b", X = 12, Z = 9, Seed = 3, Style = new BoulderStyle { Size = 3, Mossy = false, Rock = rock } }],
+            [new BoulderProp { Id = "b", X = 12, Z = 9, Seed = 3, Style = new BoulderStyle { Size = 3, Rock = rock } }],
             symmetry: FoldMode.Rot180));
 
         await Assert.That(tally.Boulders).IsEqualTo(2);
@@ -2782,7 +2784,7 @@ public sealed class DecoratorTests
     public async Task A_banded_rock_weathers_its_crust_and_not_the_ground_it_sits_in()
     {
         var (world, top) = Plateau();
-        Decorator.Decorate(world, Context(top, [new BoulderProp { Id = "b", X = 20, Z = 20, Seed = 3, Style = new BoulderStyle { Size = 3, Mossy = false, Rock = new BandedMaterial(new BandStack([
+        Decorator.Decorate(world, Context(top, [new BoulderProp { Id = "b", X = 20, Z = 20, Seed = 3, Style = new BoulderStyle { Size = 3, Rock = new BandedMaterial(new BandStack([
                 new Band(new SolidMaterial(Blocks.Cobblestone), 1),
                 new Band(new SolidMaterial(Blocks.Stone), 1)])) } }]));
 
@@ -2986,7 +2988,7 @@ public sealed class DecoratorTests
 
     /// <summary><b>The pass's order is the numbers the kinds declare.</b> A claim is recorded as it is placed,
     /// so the order this list comes back in <em>is</em> the order the groups ran in — and
-    /// <see cref="PlacedProp.PlacementOrder"/> is what a reader of the finished board looks that order up in,
+    /// <see cref="ReaderTable.PlaceOfProp"/> is what a reader of the finished board looks that order up in,
     /// to know that a tree may take ground a bed of flora covers and a bed of flora may not take a tree's.
     /// Resequence the pass without moving the numbers and this fails.</summary>
     [Test]
@@ -2997,7 +2999,7 @@ public sealed class DecoratorTests
         [
             new FloraProp { Id = "f", Points = AreaOver(60), Spec = new FloraSpec(Coverage: 1.0), Seed = 7 },
             new TreeProp { Id = "t", X = 44, Z = 34, Seed = 5, Style = new TreeStyle { Species = "oak", Height = 14 } },
-            new BoulderProp { Id = "b", X = 30, Z = 20, Seed = 3, Style = new BoulderStyle { Size = 1, Mossy = false } },
+            new BoulderProp { Id = "b", X = 30, Z = 20, Seed = 3, Style = new BoulderStyle { Size = 1 } },
             new HouseProp
             {
                 Id = "h", Wings = [new AuthoredWing([[12, 12], [20, 20]])],
@@ -3017,7 +3019,7 @@ public sealed class DecoratorTests
 
         await Assert.That(tally.Declines).IsEmpty();
         var orders = tally.Placements
-            .Select(claim => PlacedProp.PlacementOrderOf(claim.Piece.Kind)!.Value).ToList();
+            .Select(claim => ReaderTable.PlaceOfProp(claim.Piece.Kind)!.Value).ToList();
 
         await Assert.That(orders.Distinct().Count()).IsEqualTo(6)
             .Because("every kind has to land for the order between them to be pinned at all");
