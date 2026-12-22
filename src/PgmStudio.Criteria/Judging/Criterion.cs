@@ -68,7 +68,7 @@ public sealed record Judgement(
         var where = Where.Count == 0 ? ""
             : $", {Where.Count} blocks from ({Where.Min(block => block.X)}, {Where.Min(block => block.Y)}, {Where.Min(block => block.Z)})"
               + $" to ({Where.Max(block => block.X)}, {Where.Max(block => block.Y)}, {Where.Max(block => block.Z)})";
-        var verdict = Criterion.Verdict ?? Severity.Complaint;
+        var verdict = Criterion.Verdict;
         return new Finding(Criterion.Alias ?? CriteriaRules.Unmet,
             $"{Criterion.Name} fails {Subject}{where}" + (Step is { } step ? $", laid by {step}" : "") + (Says is { } says ? $": {says}" : ""),
             stands && verdict == Severity.Decline ? Severity.Complaint : verdict,

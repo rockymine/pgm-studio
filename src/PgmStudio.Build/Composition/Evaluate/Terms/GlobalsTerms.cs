@@ -49,6 +49,7 @@ public sealed class EnclosedVoidCount : SoftTerm
 {
     public override string Id => "enclosed-void-count";
     public override string RuleId => LayoutRules.RotationHoles;
+    public override Severity? Verdict => null;
     public override Limit Limit => Held(0, 15);
 
     public override double? Value(EvalContext ctx) => ctx.Board.Voids.Count;

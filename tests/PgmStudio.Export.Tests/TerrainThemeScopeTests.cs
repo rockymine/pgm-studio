@@ -1,3 +1,4 @@
+using PgmStudio.Build.Paint;
 using System.Text.Json;
 using PgmStudio.Export;
 using PgmStudio.Geom;
@@ -624,9 +625,9 @@ public sealed class TerrainThemeScopeTests
         var rules = TerrainThemeScope.RulesOf(layout)!;
 
         await Assert.That(rules.Count).IsEqualTo(3);
-        await Assert.That((rules[0].SlopeAbove, rules[0].SlopeUpTo, rules[0].YFrom)).IsEqualTo(((int?)40, (int?)null, (int?)70));
-        await Assert.That((rules[1].Depth, rules[1].Cells is not null)).IsEqualTo((2, true));
-        await Assert.That(rules[2].Noise).IsEqualTo(new PaintNoise(8, 0.6, 2));
+        await Assert.That(rules[0].Masks).IsEquivalentTo(new Mask[] { new DepthMask(1), new SlopeMask(Above: 40), new HeightMask(From: 70) });
+        await Assert.That((rules[1].Depth, rules[1].Held)).IsEqualTo((2, true));
+        await Assert.That(rules[2].Masks).Contains(new NoiseMask(8, 0.6, 2));
     }
 
     private const string HeldLayout = """
@@ -646,7 +647,8 @@ public sealed class TerrainThemeScopeTests
     [Test]
     public async Task A_rule_held_to_a_place_lays_inside_its_area()
     {
-        var cells = TerrainThemeScope.RulesOf(SketchLayout.Parse(HeldLayout), PgmStudio.Build.Sketch.PlaceAreas.Of(HeldPlaces))![0].Cells!;
+        var cells = TerrainThemeScope.RulesOf(SketchLayout.Parse(HeldLayout), PgmStudio.Build.Sketch.PlaceAreas.Of(HeldPlaces))![0]
+            .Masks.OfType<CellsMask>().Single().Cells;
 
         await Assert.That(cells.Contains((4, 4))).IsTrue();
         await Assert.That(cells.Contains((2, 2))).IsTrue();

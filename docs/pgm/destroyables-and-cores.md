@@ -514,8 +514,9 @@ break into to get past is wanted that large.
 **A monument may state a bedrock `core`, centred on the block its box is centred on.** Absent is its preset's: a
 cube's DT2 core, and solid for a pillar or a `block`. A core with a side of 0 says solid, so a `cube-3` stating
 `"core": { "width": 0, "height": 0, "depth": 0 }` is 27 blocks of its material. A core must leave at least one
-block of the monument on both sides along every axis, or it is refused (`OB49`); a cube preset stated smaller
-than 3 on a side is refused the same way unless it states a core of 0.
+block of the monument on both sides along every axis, or it is complained of and built as stated (`OB49`); a cube
+preset stated smaller than 3 on a side is complained of the same way unless it states a core of 0. A core that leaves
+no block of the monument to break is refused.
 
 **The stamper fills the box with the material and then the core with bedrock.** `materials` names the outer
 block only, so the bedrock is neither counted in the goal's health nor breakable, and the material correction of
@@ -636,11 +637,14 @@ none of its declared material), so it catches real breakage.
 contains mostly air — a 3×3×3 region holding a 1×3×1 pillar is correct and common. Anything stricter would
 reject most of the corpus.
 
-**A goal over the void has to stand on marked columns (`EZ3`, `EZ4`).** Under a void rule the column decides:
+**A goal over the void has to stand on marked columns or in a build region (`EZ3`, `EZ4`).** Under a void rule the column decides:
 over a column with nothing at y=0 the break side lets only vegetation through, so obsidian cannot be broken, and
 the place side refuses the lava a breached core lets out, so it cannot leak. The read asks each goal's own
 material and each core's lava against the map's rules, as PGM does (`filter-region-wiring.md`, *How PGM decides
-one block change*); the fix is block 36 at y=0 under the goal or a build region over it.
+one block change*); the fix is block 36 at y=0 under the goal or a build region over it. `EZ3`, *Unbreakable goal*, refuses
+the export where no column of a core may be broken, or fewer of a monument than its completion asks, since the match
+cannot be finished. Where only some columns refuse, it complains. A seal standing on ground is broken as any block of
+the ground is, so it is not named.
 
 **OB23 — a goal standing over the height players may build to.** The build ceiling is twenty blocks over the
 *mean* top of the terrain the map builds — the ground alone, and deliberately nothing standing on it, the
@@ -662,11 +666,12 @@ still be wrong, and why the check needs the same footprint the stamper builds (`
 the plan layer and the stamper for exactly that reason).
 
 The export-time gate judges every goal over the ground the rasterizer actually produced, an absolutely placed
-goal included, and refuses a void placement.
+goal included, and refuses a void placement outside every build region.
 
 *Over the void* (`OB17`). The build slice applies `block_place=deny(void)` to the complement of the build areas, so
 blocks hanging off the land cannot be broken and the objective can never be completed. A one-block pillar at
-the very edge of an island is fine; the 4×4 cube centred on the same block is not.
+the very edge of an island is fine; the 4×4 cube centred on the same block is not. Inside a build area the rule is not
+applied, so a goal may stand over the void there.
 
 *Inside a spawn* (`OB30`). Spawn protection emits `block="never"` over the shared `spawns` union — not "enemies may not
 break" but **nobody** may, the attacking team included. Where the spawn holds ore the rule is restated as

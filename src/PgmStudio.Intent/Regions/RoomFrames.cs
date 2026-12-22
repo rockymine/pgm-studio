@@ -42,9 +42,9 @@ public static class RoomFrameRules
     [Rule(RuleConcern.Board, RuleConcern.Structure)]
     public const string ShellFootprint = "WX1";
 
-    /// <summary>A room's footprint is less than 4 blocks across its shorter side.</summary>
+    /// <summary>A room's footprint, or a wing of its house, is less than 5 blocks across its shorter side.</summary>
     /// <remarks>Change the <c>footprint</c> of the spawn or wool in <c>placements.spawns</c> or
-    /// <c>placements.wools</c> until its shorter side is at least 4 blocks.</remarks>
+    /// <c>placements.wools</c> until its shorter side is at least 5 blocks.</remarks>
     [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, RuleConcern.Structure)]
     public const string FootprintTooSmall = "WX2";
 
@@ -52,7 +52,7 @@ public static class RoomFrameRules
     /// <remarks>Either set the <c>footprint</c> of the spawn or wool in <c>placements.spawns</c> or
     /// <c>placements.wools</c> to a rectangle inside its piece, or widen the <c>rect</c> of the piece in
     /// <c>pieces</c>.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, RuleConcern.Structure)]
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, RuleConcern.Structure, Stops = RuleStop.Read)]
     public const string FootprintOffPiece = "WX12";
 
     /// <summary>A spawn room or wool room the world builds is more than 20 blocks across.</summary>
@@ -77,7 +77,7 @@ public static class RoomFrameRules
     /// <summary>A pad is less than 1 block from a wall of its room, or does not fit between the walls.</summary>
     /// <remarks>Either move the spawn or wool in <c>placements.spawns</c> or <c>placements.wools</c> until its pad
     /// is at least 1 block from every wall, or set its <c>footprint</c> to a larger room.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, RuleConcern.Structure, RuleConcern.Spawn)]
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, RuleConcern.Structure, RuleConcern.Spawn, Stops = RuleStop.Read)]
     public const string PadClearance = "WX4";
 
     /// <summary>The exported location of a spawn or wool is the centre of its pad, and not the position of its
@@ -90,7 +90,7 @@ public static class RoomFrameRules
     /// <summary>A wool's room piece has no shared edge with another piece or a build region.</summary>
     /// <remarks>Either move the <c>rect</c> of the wool's room piece in <c>pieces</c> until it has a shared edge
     /// with another piece, or add a build region to <c>zones</c> along its edge.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Structure, RuleConcern.Objective)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Structure, RuleConcern.Objective, Stops = RuleStop.Finish)]
     public const string RoomUnreachable = "WX6";
 
     /// <summary>A door is the width its room's house states, kept 1 block from each corner and centred, or 3
@@ -137,7 +137,7 @@ public static class RoomFrameRules
     /// <summary>Two chests, or two monument seats, a room's house states stand on the same cell.</summary>
     /// <remarks>Move one of the two in <c>house.chests</c> or <c>house.monuments</c> onto a cell of its
     /// own.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Structure, RuleConcern.Objective)]
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Structure, RuleConcern.Objective, Stops = RuleStop.Finish)]
     public const string InteriorCellShared = "WX16";
 
     /// <summary>The wool monument seats of a spawn room are fewer than the wools its team captures, whether its
@@ -145,7 +145,7 @@ public static class RoomFrameRules
     /// <remarks>Either add a seat to <c>house.monuments</c> for each wool the team captures, or change the
     /// <c>footprint</c> of the spawn until its room holds them, or delete a wool from
     /// <c>placements.wools</c>.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Structure, RuleConcern.Spawn, RuleConcern.Objective)]
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Structure, RuleConcern.Spawn, RuleConcern.Objective, Stops = RuleStop.Finish)]
     public const string MonumentSeatsStated = "WX17";
 }
 
@@ -205,15 +205,14 @@ public static class RoomFrames
     /// measured out from.</summary>
     public const int PadSpan = 2;
 
-    /// <summary>The least span <b>any</b> building footprint may be, in blocks (the author's number, WX2/HP2):
-    /// two blocks of something with a block on each side of it. For a room that is a <see cref="PadSpan"/>
-    /// pad and the clear floor it keeps, which is also the ring its four chest corners seat in; for a dressed
-    /// wing it is two walls and an inside. One number rather than two, because a room's footprint is the
-    /// single-wing case of a building's and being played through does not make it want more floor.
-    ///
-    /// <para>It is what a room needs whether or not a building stands over it — the contents are the same
-    /// either way and the walls are the whole difference. Spans are in blocks, never cells.</para></summary>
+    /// <summary>The span a room's shell and its default footprint are sized from, in blocks.</summary>
     public const int MinFootprintSpan = 4;
+
+    /// <summary>The span a room, a house and a wing are held to across the shorter side, in blocks.</summary>
+    public const int LeastSpan = 5;
+
+    /// <summary>The narrowest wing that has an inside: two walls and one block between them.</summary>
+    public const int LeastWing = 3;
 
     /// <summary>The largest building a role piece may raise, in blocks square (the author's number). It is a
     /// hall a player crosses; past it the room is a field with a roof. The other end of
@@ -240,7 +239,7 @@ public static class RoomFrames
     /// seats four corner monuments, the chest stacks and a pad.</summary>
     public static int MinSpan(bool walled) => MinFootprintSpan + (walled ? WallCost : 0);
 
-    /// <summary>Whether a footprint is too small to hold a room (WX2).</summary>
+    /// <summary>Whether a footprint is too small to hold a room, or its shell where <paramref name="walled"/>.</summary>
     public static bool FootprintTooSmall(ColumnRect footprint, bool walled) => footprint.ShortSide < MinSpan(walled);
 
     /// <summary>The clean floor a piece keeps between its edge and the room it carries, on every side but
@@ -319,8 +318,8 @@ public static class RoomFrames
     public static RoomFrame? Resolve(
         ColumnRect piece, ColumnRect? footprint, bool shellBound,
         double markerX, double markerZ, IReadOnlyList<AskedDoor> doors, bool spawn,
-        out Finding? refusal, int? doorWidth = null)
-        => ResolveRoom(piece, footprint, shellBound, markerX, markerZ, doors, spawn, [], out refusal, doorWidth)?.Frame;
+        out Findings raised, int? doorWidth = null)
+        => ResolveRoom(piece, footprint, shellBound, markerX, markerZ, doors, spawn, [], out raised, doorWidth)?.Frame;
 
     /// <summary>The doors a set of entry segments asks for: one per degenerate rect lying on an edge of
     /// <paramref name="piece"/>, centred on the segment; a segment on no edge asks for none.</summary>
@@ -334,44 +333,25 @@ public static class RoomFrames
         return doors;
     }
 
-    /// <summary>
-    /// Resolve a room from its piece rect, its marker, the doors asked of it, and the piece's iron markers
-    /// (WX1–WX9). Each door is cut in the wall it names, centred where it asks or on the wall, clamped onto
-    /// the run between the wall's corners.
-    /// <paramref name="ironMarkers"/> resolve to cubes standing clear of the shell in the ring around it
-    /// (WX8), or to unplaceable markers (WX9). Null with a <paramref name="refusal"/> naming the
-    /// <see cref="RoomFrameRules"/> id that refused — the same finding the validator reports.
-    ///
-    /// <para>This answers a room <em>or</em> a refusal rather than a <see cref="Findings"/> list, and that is
-    /// the difference between a resolve and a gate: a gate reads a document and collects everything wrong with
-    /// it, while a resolve is producing a value and stops at the first thing that makes producing it
-    /// impossible. There is no second WX fault to report once the footprint is too small to hold a room.</para>
-    /// </summary>
-    /// <param name="piece">The ground the room stands on: what bounds every marker, and what the footprint
-    /// must lie inside.</param>
-    /// <param name="footprint">The room itself, or null for <see cref="DefaultFootprint"/> — the piece inset
-    /// a block, and further in front of the door so the iron has ground to stand on (WX1).</param>
-    /// <param name="shellBound">Whether a room style is bound, so a shell stands on the footprint's perimeter
-    /// where one fits. A wall is what the interior is inset by, so a room on open ground has none and takes
-    /// the whole footprint; a bound shell that will not fit leaves the same open room, and the resolved
-    /// frame's <see cref="RoomFrame.Wall"/> is what says which happened.</param>
-    /// <param name="markerX">The spawn or wool point's x, in absolute blocks — where the pad centres (WX3–WX5).</param>
+    /// <summary>A room resolved from its piece, its marker, its doors and its iron, or null where a finding refuses.</summary>
+    /// <param name="piece">The ground the room stands on, which holds its footprint.</param>
+    /// <param name="footprint">The room itself, or null for <see cref="DefaultFootprint"/>.</param>
+    /// <param name="shellBound">Whether walls stand on the footprint where they fit.</param>
+    /// <param name="markerX">The spawn or wool point's x, in blocks.</param>
     /// <param name="markerZ">The same point's z.</param>
-    /// <param name="doors">The doors asked of the room, in the order they are cut. A wool room asking none is
-    /// unreachable (WX6).</param>
-    /// <param name="spawn">Whether the room is a spawn's, whose default footprint keeps ground in front of each
-    /// of its doors (WX1).</param>
-    /// <param name="ironMarkers">The piece's iron markers, resolved in input order (WX8/WX9).</param>
-    /// <param name="refusal">The <see cref="RoomFrameRules"/> finding that refused, where the result is null.</param>
-    /// <param name="doorWidth">The door width the room's house states, or null for the wall's own (WX7).</param>
+    /// <param name="doors">The doors asked of the room, in the order they are cut.</param>
+    /// <param name="spawn">Whether the default footprint keeps ground before each door.</param>
+    /// <param name="ironMarkers">The piece's iron markers, resolved in input order.</param>
+    /// <param name="raised">Every finding the room raised, complaints beside a room included.</param>
+    /// <param name="doorWidth">The door width the house states, or null.</param>
     public static ResolvedRoom? ResolveRoom(
         ColumnRect piece, ColumnRect? footprint, bool shellBound,
         double markerX, double markerZ,
         IReadOnlyList<AskedDoor> doors, bool spawn,
         IReadOnlyList<(double X, double Z)> ironMarkers,
-        out Finding? refusal, int? doorWidth = null)
+        out Findings raised, int? doorWidth = null)
     {
-        refusal = null;
+        List<Finding> findings = [];
         int pieceMinX = piece.MinX, pieceMinZ = piece.MinZ, pieceMaxX = piece.MaxX, pieceMaxZ = piece.MaxZ;
         var room = footprint ?? DefaultFootprint(
             piece, spawn ? [.. doors.Select(door => door.Edge).Distinct()] : [], markerX, markerZ, shellBound);
@@ -382,26 +362,24 @@ public static class RoomFrames
         // room's own, and a bound shell that could not stand is the caller's to report (it reads Wall).
         var wall = shellBound && !FootprintTooSmall(room, walled: true) ? 1 : 0;
 
-        if (FootprintTooSmall(room, walled: false))
-        {
-            refusal = new Finding(RoomFrameRules.FootprintTooSmall,
-                $"has a footprint {room.ShortSide} blocks across its shorter side, "
-                + $"less than {MinFootprintSpan} blocks");
-            return null;
-        }
+        if (room.ShortSide < LeastSpan)
+            findings.Add(new Finding(RoomFrameRules.FootprintTooSmall,
+                $"has a footprint {room.ShortSide} blocks across its shorter side, less than {LeastSpan} blocks",
+                Severity.Complaint));
         if (minX < pieceMinX || minZ < pieceMinZ || maxX > pieceMaxX || maxZ > pieceMaxZ)
         {
-            refusal = new Finding(RoomFrameRules.FootprintOffPiece,
+            findings.Add(new Finding(RoomFrameRules.FootprintOffPiece,
                 $"has a footprint from ({minX}, {minZ}) to ({maxX}, {maxZ}) that reaches outside its piece, "
-                + $"which runs from ({pieceMinX}, {pieceMinZ}) to ({pieceMaxX}, {pieceMaxZ})");
+                + $"which runs from ({pieceMinX}, {pieceMinZ}) to ({pieceMaxX}, {pieceMaxZ})"));
+            raised = findings;
             return null;
         }
         if (SpawnPad.MixedParity(markerX, markerZ))
         {
-            refusal = new Finding(RoomFrameRules.MarkerParity,
+            findings.Add(new Finding(RoomFrameRules.MarkerParity,
                 $"has a marker at ({markerX}, {markerZ}) on a block grid line along one axis "
-                + "and at a block centre along the other");
-            return null;
+                + "and at a block centre along the other", Severity.Complaint));
+            (markerX, markerZ) = SpawnPad.SameParity(markerX, markerZ);
         }
 
         // WX8 — each iron marker in turn: the cube stands in the ring between the footprint and the piece
@@ -417,8 +395,9 @@ public static class RoomFrames
         var pad = SpawnPad.Fit(markerX, markerZ, room.Grown(-padInset), PadUse.Standing);
         if (pad is null)
         {
-            refusal = new Finding(RoomFrameRules.PadClearance,
-                "has a pad that does not fit between the walls of its interior");
+            findings.Add(new Finding(RoomFrameRules.PadClearance,
+                "has a pad that does not fit between the walls of its interior"));
+            raised = findings;
             return null;
         }
 
@@ -440,11 +419,13 @@ public static class RoomFrames
         }
         if (cut.Count == 0 && !spawn)
         {
-            refusal = new Finding(RoomFrameRules.RoomUnreachable,
-                "has no shared edge with another piece or a build region");
+            findings.Add(new Finding(RoomFrameRules.RoomUnreachable,
+                "has no shared edge with another piece or a build region"));
+            raised = findings;
             return null;
         }
 
+        raised = findings;
         return new ResolvedRoom(new RoomFrame(minX, minZ, maxX, maxZ, pad.Value, cut, wall), iron);
     }
 
@@ -467,6 +448,9 @@ public static class RoomFrames
     /// solved, measure from it — and a second <c>const</c> aliasing one that exists is two rules.</para>
     /// </summary>
     public const int WallCourses = 3;
+
+    /// <summary>The air an approach wall needs between its top and whatever lies over it, in blocks (ST12).</summary>
+    public const int WallHeadroom = 15;
 
     /// <summary>The tallest an approach wall may stand over the ground at any column of its run before the
     /// export complains (ST4). A wall is <see cref="WallCourses"/> proud of the highest ground it crosses and
@@ -507,34 +491,22 @@ public static class RoomFrames
             : new IronResolution(ironX, ironZ, 0, 0, 0, Placeable: false);
     }
 
-    /// <summary>
-    /// What a room holds inside its walls: the chest stacks and the monument seats, each where the room's house
-    /// states it, else where the room derives it. A stated cell is an <c>(dx, dz)</c> offset from the footprint's
-    /// lowest corner — the first wing's — and a list stated with a cell outside the interior or on the pad
-    /// (<c>WX15</c>), or two on one cell (<c>WX16</c>), is the refusal and the derived list stands in its place.
-    ///
-    /// <para>Derived, the chests stand in the four interior corners, door-wall corners first, and the seats run
-    /// in <see cref="MonumentSlots"/> order. Every chest opens along the door's axis, away from whichever wall on
-    /// that axis is nearer — toward the door where the two are equally far; every stated seat hugs its nearest
-    /// wall, the back wall then the door wall then the left-hand side wall on a tie, so a room and its orbit
-    /// image seat alike.</para>
-    /// </summary>
+    /// <summary>The chests and seats inside a room's walls, each where the house states it, else where the room derives it.</summary>
     /// <param name="frame">The room.</param>
     /// <param name="chests">The chest cells the house states, or null for the corners.</param>
-    /// <param name="monuments">The seat cells the house states, in seat order, or null for the derived
-    /// seats.</param>
-    /// <param name="refusal">The <see cref="RoomFrameRules"/> finding a stated list raised, or null.</param>
+    /// <param name="monuments">The seat cells the house states, in seat order, or null.</param>
+    /// <param name="refusal">The finding a stated list raised, or null.</param>
     public static RoomInterior Interior(
         RoomFrame frame, IReadOnlyList<(int Dx, int Dz)>? chests, IReadOnlyList<(int Dx, int Dz)>? monuments,
         out Finding? refusal)
     {
         var doorEdge = frame.Doors.Count > 0 ? frame.Doors[0].Edge : Side.North;
-        var chestRefusal = Unseatable(frame, chests, "chest");
-        var seatRefusal = Unseatable(frame, monuments, "monument seat");
-        refusal = chestRefusal ?? seatRefusal;
+        var chestRefusal = Unseatable(frame, chests, "chest", Severity.Complaint);
+        var seatRefusal = Unseatable(frame, monuments, "monument seat", Severity.Refusal);
+        refusal = seatRefusal ?? chestRefusal;
 
-        IReadOnlyList<(int X, int Z)> chestCells = chests is not null && chestRefusal is null
-            ? Absolute(frame, chests)
+        IReadOnlyList<(int X, int Z)> chestCells = chests is not null && chestRefusal?.Rule != RoomFrameRules.InteriorCellOutside
+            ? [.. Absolute(frame, chests).Distinct()]
             : InteriorCorners(frame);
         IReadOnlyList<MonumentSlot> seats = monuments is not null && seatRefusal is null
             ? [.. Absolute(frame, monuments).Select(cell => new MonumentSlot(cell.X, cell.Z, NearestWall(frame, doorEdge, cell)))]
@@ -547,9 +519,7 @@ public static class RoomFrames
     private static List<(int X, int Z)> Absolute(RoomFrame frame, IReadOnlyList<(int Dx, int Dz)> cells) =>
         [.. cells.Select(cell => ((int X, int Z))new Frame(new Column(frame.MinX, frame.MinZ)).ToMap(new Column(cell.Dx, cell.Dz)))];
 
-    /// <summary>The refusal a stated list raises — a cell off the interior or on the pad, or two on one cell —
-    /// or null where every cell can be seated.</summary>
-    private static Finding? Unseatable(RoomFrame frame, IReadOnlyList<(int Dx, int Dz)>? cells, string what)
+    private static Finding? Unseatable(RoomFrame frame, IReadOnlyList<(int Dx, int Dz)>? cells, string what, Severity shared)
     {
         if (cells is null) return null;
         var taken = new HashSet<(int X, int Z)>();
@@ -559,10 +529,10 @@ public static class RoomFrames
             if (!frame.Interior.Contains(cell) || onPad)
                 return new Finding(RoomFrameRules.InteriorCellOutside,
                     $"states {what} {at} at ({cells[at].Dx}, {cells[at].Dz}) from its corner, "
-                    + (onPad ? "on its pad" : "outside the floor inside its walls"));
+                    + (onPad ? "on its pad" : "outside the floor inside its walls"), Severity.Complaint);
             if (!taken.Add(cell))
                 return new Finding(RoomFrameRules.InteriorCellShared,
-                    $"states {what} {at} at ({cells[at].Dx}, {cells[at].Dz}) from its corner, on the cell of another");
+                    $"states {what} {at} at ({cells[at].Dx}, {cells[at].Dz}) from its corner, on the cell of another", shared);
         }
         return null;
     }

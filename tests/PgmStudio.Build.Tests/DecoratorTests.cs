@@ -581,7 +581,7 @@ public sealed class DecoratorTests
 
         var cut = report.Declines.SingleOrDefault(finding => finding.Rule == DressingRules.PropCut);
         await Assert.That(cut).IsNotNull();
-        await Assert.That(cut!.Severity).IsEqualTo(Severity.Complaint);   // the tree is in the world, as it fell
+        await Assert.That(cut!.Severity).IsNull();   // the tree is in the world, as it fell
         await Assert.That(cut.Message).Contains("acacia");
         await Assert.That(report.Trees).IsEqualTo(1);                     // and it is not declined
     }
@@ -683,7 +683,7 @@ public sealed class DecoratorTests
 
         var cut = report.Declines.SingleOrDefault(finding => finding.Rule == DressingRules.PropCut);
         await Assert.That(cut).IsNotNull();
-        await Assert.That(cut!.Severity).IsEqualTo(Severity.Complaint);
+        await Assert.That(cut!.Severity).IsNull();
         await Assert.That(cut.Message).Contains("oak");
         await Assert.That(cut.Message).Contains("inside something already standing");
         await Assert.That(report.Trees).IsEqualTo(1);                     // it is in the world, as it fell

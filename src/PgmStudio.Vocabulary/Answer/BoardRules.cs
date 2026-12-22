@@ -9,7 +9,7 @@ public static class BoardRules
     /// <summary>A wool has no route from a capturing team's spawn.</summary>
     /// <remarks>Either add a shape to <c>shapes</c> with a shared edge with the ground on each side, or add a build
     /// region to <c>build.areas</c> or <c>zones</c> that touches both.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, RuleConcern.Spawn)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, RuleConcern.Spawn, Stops = RuleStop.Finish)]
     public const string WoolUnreachable = "PL9";
 
     /// <summary>Ground runs past either end of an approach wall by 1 block or more.</summary>

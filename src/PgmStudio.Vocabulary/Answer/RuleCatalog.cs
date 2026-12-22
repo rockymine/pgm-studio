@@ -6,17 +6,11 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Vocabulary;
 
-/// <summary> One rule, as a reader meets it. <see cref="Rule"/> is the stable id a finding carries and a client
-/// keys on; <see cref="Family"/> groups it by what it is about rather than by which gate asks; <see
-/// cref="Owner"/> is the constant that declares it. <see cref="Means"/> and <see cref="Fix"/> are the rule's own
-/// two texts: what is wrong, and what to do about it.
-/// <para><b>Category</b> — What a caller does about a finding citing this rule, from the <c>[Rule]</c> attribute
-/// beside the constant. Null for a rule nothing raises.</para>
-/// <para><b>Concerns</b> — What the rule is about — one word or several, since a rule concerns a combination a
-/// family prefix cannot carry.</para></summary>
+/// <summary>One rule, as its constant, its docstring and its <c>[Rule]</c> attribute state it.</summary>
 public sealed record RuleDoc(
     string Rule, string Family, string Owner, string Means, string? Fix = null,
-    RuleCategory? Category = null, IReadOnlyList<RuleConcern>? Concerns = null)
+    RuleCategory? Category = null, IReadOnlyList<RuleConcern>? Concerns = null,
+    RuleStop Stops = RuleStop.None)
 {
     /// <summary>What the rule is about, never null.</summary>
     public IReadOnlyList<RuleConcern> About => Concerns ?? [];
@@ -77,7 +71,8 @@ public static class RuleCatalog
                 yield return new RuleDoc(
                     id, FamilyOf(id), $"{type.FullName!.Replace('+', '.')}.{field.Name}",
                     summary ?? "", remarks,
-                    Category: classification?.Category, Concerns: classification?.Concerns);
+                    Category: classification?.Category, Concerns: classification?.Concerns,
+                    Stops: classification?.Stops ?? RuleStop.None);
             }
     }
 

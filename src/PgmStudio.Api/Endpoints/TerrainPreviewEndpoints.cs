@@ -265,13 +265,15 @@ public sealed class PropPreviewEndpoint : Endpoint<PropPreviewRequest, DressingP
             return;
         }
 
-        // A building whose wings make no building is refused here with the same HJ/HP findings the build
-        // acts on — a preview that draws what the dressing pass then silently drops would certify exactly
-        // the prop most in need of the warning.
-        if (prop is HouseProp house && house.Check() is { Refuses: true } faults)
+        if (prop is HouseProp house)
         {
-            await Refusals.WriteAsync(HttpContext, 400, "prop is no building", faults.Refusals, ct);
-            return;
+            var faults = house.Check();
+            if (faults.Refuses)
+            {
+                await Refusals.WriteAsync(HttpContext, 400, "prop is no building", faults.Refusals, ct);
+                return;
+            }
+            Complaints.Add(HttpContext, faults);
         }
 
         if (await PngAnswer.AnsweredAsync(HttpContext, DressingPreview.PngViews,
