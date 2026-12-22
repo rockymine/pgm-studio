@@ -3,7 +3,6 @@
 src/PgmStudio.Api/Endpoints/AuthoringIntentEndpoints.cs	IntentPieceMoveEndpoint.BoardAsync	1
 src/PgmStudio.Api/Endpoints/CarriedShapes.cs	CarriedShapes.All	20
 src/PgmStudio.Api/Endpoints/MapSourceEndpoint.cs	MapSourceRequest	1
-src/PgmStudio.Api/Endpoints/SketchEndpoints.cs	DressedBoard.Claims	1
 src/PgmStudio.Api/Endpoints/SketchEndpoints.cs	SketchColumnsEndpoint.Configure	1
 src/PgmStudio.Api/Endpoints/SketchEndpoints.cs	SketchColumnsEndpoint.HandleAsync	2
 src/PgmStudio.Api/Endpoints/SketchEndpoints.cs	SketchCreateEndpoint.Seed	3

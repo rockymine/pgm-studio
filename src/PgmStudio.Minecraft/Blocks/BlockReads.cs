@@ -90,6 +90,9 @@ public static partial class Blocks
     public static bool IsNaturalGround(int id) =>
         id != Air && !Is(id, BlockTag.OnGround | BlockTag.Built | BlockTag.Liquid);
 
+    /// <summary>Whether a tree roots in the block: grass or one of the three dirts.</summary>
+    public static bool RootsATree(int id) => id is Grass or Dirt;
+
     /// <summary>The material a block is cut from; a block that comes in one shape is its own.</summary>
     public static string CutFrom(int id, int data) => At(id, Math.Max(data, 0))?.CutFrom ?? $"{id}:{KindOf(id, data)}";
 

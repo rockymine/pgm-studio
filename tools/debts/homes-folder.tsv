@@ -40,7 +40,6 @@ src/PgmStudio.Build/Dressing/PropStamp.cs	-	1
 src/PgmStudio.Build/Dressing/RouteCrossing.cs	-	1
 src/PgmStudio.Build/Dressing/SiteLevel.cs	-	1
 src/PgmStudio.Build/Dressing/StackedWater.cs	-	1
-src/PgmStudio.Build/Dressing/TreeClaims.cs	-	1
 src/PgmStudio.Build/Dressing/TreeTemplate.cs	-	1
 src/PgmStudio.Build/Dressing/WayThrough.cs	-	1
 src/PgmStudio.Build/Houses/BuildingPlan.cs	-	1

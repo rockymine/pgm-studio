@@ -1,3 +1,4 @@
+using PgmStudio.Criteria;
 using PgmStudio.Geom;
 using System.Reflection;
 using System.Text.Json.Serialization;
@@ -321,10 +322,8 @@ public sealed record TreeProp : PlacedProp, IPointPlacement
     /// because the document states it once under its key.</summary>
     [JsonIgnore] public TreeStyle Style { get; init; } = new();
 
-    /// <summary>A trunk stands off the road by three blocks (the author's ruling): nearer and the canopy closes
-    /// over the route, which stops reading as a road through trees and starts reading as trees in the
-    /// road.</summary>
-    public override int RouteStandoff => 3;
+    /// <summary>What <see cref="TreeCriteria.TreeBackFromRoad"/> asks.</summary>
+    public override int RouteStandoff => TreeCriteria.RoadLeast;
 }
 
 /// <summary>One hand-built body at its placement: a <see cref="SchematicStyle"/>'s body stamped as it is.</summary>

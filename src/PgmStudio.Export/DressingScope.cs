@@ -1,3 +1,5 @@
+using PgmStudio.Build;
+using PgmStudio.Criteria;
 using PgmStudio.Minecraft;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Intent;
@@ -53,44 +55,44 @@ public static class DressingScope
     /// <summary>Whether a step stamps a built piece, whose blocks no prop writes over.</summary>
     public static bool Stamps(BuildStep step) => step.Stage == BuildStages.GamePieces || step.Piece.Kind == PieceKinds.Spawner;
 
-    /// <summary>What the dressing leaves bare and why, read from the intent's play pieces and the build record.</summary>
+    /// <summary>The columns of each <see cref="PlayRegions"/> word on a map.</summary>
+    /// <param name="intent">The resolved intent, whose goals carry the boxes they were stamped in.</param>
+    /// <param name="shells">The rooms the doors are read from.</param>
+    /// <param name="keepClear">The columns of the shapes marked as kept clear.</param>
+    public static IReadOnlyDictionary<string, Columns> Regions(MapIntent intent, RoomShells shells, IEnumerable<(int X, int Z)>? keepClear = null)
+    {
+        var wools = intent.Wools ?? [];
+        return new Dictionary<string, Columns>
+        {
+            [PlayRegions.SpawnGround] = Ground(intent.Spawns.SelectMany(spawn => spawn.Protection), intent.Spawns.Select(spawn => spawn.Point)),
+            [PlayRegions.WoolGround] = Ground(wools.SelectMany(wool => wool.Protection),
+                wools.SelectMany(wool => wool.Monuments.Select(monument => monument.Location).Prepend(wool.Spawn))),
+            [PlayRegions.DoorApproach] = Approaches(intent, shells),
+            [PlayRegions.KeptClear] = Columns.Of((keepClear ?? []).Select(cell => (Column)cell)),
+            [PlayRegions.Goal] = GoalStructures(intent),
+            [PlayRegions.GoalMarker] = Ground([], (intent.Destroyables ?? []).Select(goal => goal.Anchor)
+                .Concat((intent.Cores ?? []).Select(goal => goal.Anchor)).Concat((intent.ControlPoints ?? []).Select(goal => goal.Anchor))
+                .Concat(FlagPosts(intent).Select(post => post.At))),
+        };
+
+        static Columns Ground(IEnumerable<Rectangle> areas, IEnumerable<Pt> points) =>
+            Columns.Of([.. areas.Select(area => RegionSpan.Blocks(area))]).Union(Columns.Of(points.Select(point => Column.Holding(point.X, point.Z))));
+    }
+
+    /// <summary>What the dressing leaves bare and why, read from the map's regions and the build record.</summary>
     public static Func<int, int, KeepOut?> KeptClearAt(
         WorldProvenance record, IReadOnlyDictionary<(int X, int Z), int> surfaceTop, MapIntent intent,
-        RoomShells shells, IEnumerable<(int X, int Z)>? keepClear = null, int margin = DressingRules.KeptClearDistance)
+        IReadOnlyDictionary<string, Columns> regions, int margin = DressingLimits.KeptClearDistance)
     {
         var blocked = new Dictionary<(int X, int Z), KeepOut>();
 
-        void Keep(int x, int z, KeepOut why)
+        void Keep(Columns columns, KeepOut why)
         {
-            for (var dz = -margin; dz <= margin; dz++)
-            for (var dx = -margin; dx <= margin; dx++)
-                blocked[(x + dx, z + dz)] = why;
+            foreach (var (x, z) in columns.Grown(margin, Neighbours.Eight)) blocked[(x, z)] = why;
         }
 
-        void KeepRect(int minX, int minZ, int maxX, int maxZ, KeepOut why)
-        {
-            for (var z = minZ - margin; z <= maxZ + margin; z++)
-            for (var x = minX - margin; x <= maxX + margin; x++)
-                blocked[(x, z)] = why;
-        }
-
-        void KeepArea(Rectangle rect, KeepOut why)
-        {
-            var blocks = RegionSpan.Blocks(rect);
-            KeepRect(blocks.MinX, blocks.MinZ, blocks.MaxX - 1, blocks.MaxZ - 1, why);
-        }
-
-        foreach (var spawn in intent.Spawns)
-        {
-            Keep((int)spawn.Point.X, (int)spawn.Point.Z, KeepOut.Spawn);
-            foreach (var area in spawn.Protection) KeepArea(area, KeepOut.Spawn);
-        }
-        foreach (var wool in intent.Wools ?? [])
-        {
-            Keep((int)wool.Spawn.X, (int)wool.Spawn.Z, KeepOut.WoolRoom);
-            foreach (var area in wool.Protection) KeepArea(area, KeepOut.WoolRoom);
-            foreach (var monument in wool.Monuments) Keep((int)monument.Location.X, (int)monument.Location.Z, KeepOut.WoolRoom);
-        }
+        Keep(regions[PlayRegions.SpawnGround], KeepOut.Spawn);
+        Keep(regions[PlayRegions.WoolGround], KeepOut.WoolRoom);
         // A destroyable and a core are deliberately absent from this mask. They are not ground the pass must
         // avoid — grass and flowers belong under a floating monument as much as anywhere — and what they do
         // ask for is a different and wider thing: see GoalGroundAt.
@@ -100,12 +102,11 @@ public static class DressingScope
                 .Concat(structures.IronCubes.Select(cube => cube.Stamp)).Concat(structures.RedstoneLines.Select(line => line.Stamp))
                 .ToHashSet()
             : [];
-        foreach (var placed in record.ColumnsOf(stated))
-            foreach (var cell in placed.Cells) Keep(cell.X, cell.Z, KeepOut.Structure);
+        foreach (var placed in record.ColumnsOf(stated)) Keep(Columns.Of(placed.Cells.Select(cell => (Column)cell)), KeepOut.Structure);
 
         // A shape that says it is not ground to dress, marked exactly and with no margin: the wall a road runs
         // through a gate of has to keep its own columns and not a two-block verge either side of them.
-        foreach (var cell in keepClear ?? [])
+        foreach (var cell in regions[PlayRegions.KeptClear])
             blocked[cell] = KeepOut.Structure;
 
         var built = new HashSet<(int X, int Z)>();
@@ -115,19 +116,13 @@ public static class DressingScope
         var things = surfaceTop.Where(column => record.StackAt(column.Key.X, column.Key.Z).Any(held =>
                 held.Piece.Kind is PieceKinds.Schematic or PieceKinds.Enclosure && held.Courses.Highest >= column.Value - 1))
             .Select(column => column.Key).ToList();
-        foreach (var (x, z) in built.Concat(things))
-            for (var dz = -margin; dz <= margin; dz++)
-            for (var dx = -margin; dx <= margin; dx++)
-                blocked[(x + dx, z + dz)] = KeepOut.Beside;
+        Keep(Columns.Of(built.Concat(things).Select(cell => (Column)cell)), KeepOut.Beside);
         foreach (var cell in things) blocked[cell] = KeepOut.Thing;
         foreach (var cell in built) blocked[cell] = KeepOut.Built;
 
-        // The doors' approaches, held as rects rather than expanded: a board has a handful of doored faces and
-        // each covers hundreds of cells, so the question is asked per candidate cell rather than per lane block.
-        var approach = ApproachAt(intent, shells);
-
+        var approach = regions[PlayRegions.DoorApproach];
         return (x, z) => blocked.TryGetValue((x, z), out var why) ? why
-            : approach(x, z) ? KeepOut.Approach
+            : approach.Contains(x, z) ? KeepOut.Approach
             : null;
     }
 
@@ -154,24 +149,14 @@ public static class DressingScope
         return [.. cells.Distinct()];
     }
 
-    /// <summary>How far cover must stay off a goal, beyond the ground the structure itself covers. An
-    /// objective is the one thing on a map that wants its approach legible — a defender needs to see what is
-    /// coming and an attacker needs to pay something visible for arriving — so the clearance is what makes the
-    /// goal a place rather than a thing hidden in a wood.</summary>
-    public const int GoalClearance = 4;
+    /// <summary>How many blocks round a goal's structure stay free of cover.</summary>
+    public const int GoalClearance = TreeCriteria.GoalLeast - 1;
 
-    /// <summary>The ground read against a destroyable, a core, a capture point or a flag post: every block its
-    /// structure covers, grown by <see cref="GoalClearance"/>.
-    ///
-    /// <para>Every rect comes from the box the stamper wrote where there is one, for the same reason the
-    /// emitted region does (OB8) — the ground kept open is then the ground the structure occupies, by
-    /// construction rather than by two derivations agreeing. <see cref="ObjectiveFootprint"/> answers for an
-    /// intent that has not been through the world build, which is the plan-side and preview case.</para>
-    ///
-    /// <para>Separate from <see cref="KeptClearAt"/> because it answers a different question. That mask says
-    /// what may not be <em>placed</em>; this says what may not be <em>hidden behind</em>, so ground cover
-    /// crosses it freely and only cover is turned away.</para></summary>
-    public static Func<int, int, bool> GoalGroundAt(MapIntent intent, int clearance = GoalClearance)
+    /// <summary>The columns of every goal's structure and the <see cref="GoalClearance"/> round it, where no cover hides a player.</summary>
+    public static Func<int, int, bool> GoalGroundAt(IReadOnlyDictionary<string, Columns> regions) =>
+        regions[PlayRegions.Goal].Grown(GoalClearance, Neighbours.Eight).Contains;
+
+    private static Columns GoalStructures(MapIntent intent)
     {
         var rects = new List<ColumnRect>();
 
@@ -193,22 +178,14 @@ public static class DressingScope
         foreach (var post in FlagPosts(intent))
             rects.Add(Ground(post.BannerBox, post.At, 1, 1));
 
-        return Columns.Of(rects).Contains;
+        return Columns.Of(rects);
 
-        ColumnRect Ground(BlockCuboid? stamped, Pt anchor, int width, int depth)
-        {
-            var footprint = stamped is { } box ? box.Footprint : ObjectiveFootprint.Centred(anchor.X, anchor.Z, width, depth);
-            return footprint.Grown(clearance);
-        }
+        static ColumnRect Ground(BlockCuboid? stamped, Pt anchor, int width, int depth)
+            => stamped is { } box ? box.Footprint : ObjectiveFootprint.Centred(anchor.X, anchor.Z, width, depth);
     }
 
-    /// <summary>How far a tree, boulder or building keeps from a goal's <b>marker</b>, beyond the
-    /// footprint-grown <see cref="GoalClearance"/> that turns cover away: ten blocks (the author's number).
-    /// The ring a fight happens on is the same ring whatever the goal is built of, so it is measured from the
-    /// marker rather than from however wide the structure under it happens to be; a goal wider than the ring
-    /// — a capture point's pad — keeps its own margin through <see cref="GoalGroundAt"/>, the other half of
-    /// <see cref="GoalClearanceAt"/>.</summary>
-    public const int GoalStandoff = 10;
+    /// <summary>How many blocks from a goal's marker a tree, boulder or building stands at least.</summary>
+    public const int GoalStandoff = TreeCriteria.GoalMarkerLeast;
 
     /// <summary>How far the ground in front of a spawn room's door stays clear of props: twenty blocks out
     /// from the stamped building's own face (the author's number) — the building, deliberately not the
@@ -221,15 +198,7 @@ public static class DressingScope
     /// kept is legibility rather than a safe walk.</summary>
     public const int WoolApproach = 10;
 
-    /// <summary>The ground no prop may take in front of a door: one rectangle per doored face, the face's own
-    /// width, reaching <see cref="SpawnApproach"/> out from a spawn room and <see cref="WoolApproach"/> from
-    /// each wool entry. Read from the same room resolution the stamper builds
-    /// (<see cref="WorldBuilder.SpawnRoom"/>/<see cref="WorldBuilder.WoolFrame"/>), so the approach
-    /// is measured from the building that actually stands, not from a second derivation.
-    /// <para>Part of <see cref="KeptClearAt"/>, which is what makes it a keep-out rather than a refusal: a prop
-    /// authored into a lane does not land, and the pass says so. Every kind is turned away, boulders included —
-    /// a boulder is tall enough that the low-cover sightline argument does not hold for it.</para></summary>
-    public static Func<int, int, bool> ApproachAt(MapIntent intent, RoomShells shells)
+    private static Columns Approaches(MapIntent intent, RoomShells shells)
     {
         var rects = new List<ColumnRect>();
 
@@ -238,7 +207,7 @@ public static class DressingScope
         foreach (var wool in intent.Wools ?? [])
             AddFrontages(rects, WorldBuilder.WoolFrame(wool, shells.Wool), WoolApproach);
 
-        return Columns.Of(rects).Contains;
+        return Columns.Of(rects);
     }
 
     // One frontage rect per doored face: the face's full width, `reach` blocks outward. Per face rather than
@@ -256,42 +225,14 @@ public static class DressingScope
             });
     }
 
-    /// <summary>The ground a placed prop may not rest on: a goal's own ground (<see cref="GoalGroundAt"/>)
-    /// plus the marker's <see cref="GoalStandoff"/> square. Wider than the cover mask and asked of different
-    /// things — a tree, a boulder or a building standing here is <c>OB19</c> and is declined by the pass, so
-    /// the finding names the prop that dropped and the map still exports. Ground cover crosses this ground
-    /// freely: only the tall kind turns away, and only at the narrower <see cref="GoalClearance"/>.</summary>
-    public static Func<int, int, bool> GoalClearanceAt(MapIntent goals)
-        => EitherOf(GoalGroundAt(goals), GoalDiscsAt(goals));
-
-    // The marker-centred half of a goal's prop keep-out: every cell nearer than GoalStandoff to an anchor, so a
-    // prop exactly GoalStandoff away stands.
-    private static Func<int, int, bool> GoalDiscsAt(MapIntent intent)
-    {
-        var rects = new List<ColumnRect>();
-        foreach (var destroyable in intent.Destroyables ?? [])
-            rects.Add(Disc(destroyable.Anchor));
-        foreach (var core in intent.Cores ?? [])
-            rects.Add(Disc(core.Anchor));
-        foreach (var point in intent.ControlPoints ?? [])
-            rects.Add(Disc(point.Anchor));
-        foreach (var post in FlagPosts(intent))
-            rects.Add(Disc(post.At));
-        return Columns.Of(rects).Contains;
-
-        static ColumnRect Disc(Pt anchor)
-        {
-            int anchorX = Column.AxisHolding(anchor.X), anchorZ = Column.AxisHolding(anchor.Z);
-            return new ColumnRect(anchorX, anchorZ, anchorX + 1, anchorZ + 1).Grown(GoalStandoff - 1);
-        }
-    }
+    /// <summary>The columns no tree, boulder or building rests on: a goal's own ground and its marker's <see cref="GoalStandoff"/> square.</summary>
+    public static Func<int, int, bool> GoalClearanceAt(IReadOnlyDictionary<string, Columns> regions) =>
+        regions[PlayRegions.Goal].Grown(GoalClearance, Neighbours.Eight)
+            .Union(regions[PlayRegions.GoalMarker].Grown(GoalStandoff - 1, Neighbours.Eight)).Contains;
 
     // Every place a flag stands: a post is a goal as a capture point is, held by whoever stands at it.
     private static IEnumerable<FlagPostIntent> FlagPosts(MapIntent intent)
         => (intent.Flags ?? []).SelectMany(flag => flag.Posts);
-
-    private static Func<int, int, bool> EitherOf(Func<int, int, bool> first, Func<int, int, bool> second)
-        => (x, z) => first(x, z) || second(x, z);
 
     // The prop kinds a clearance turns away; everything else (a path, a channel, a flower field) is
     // generated rather than authored the same way, and flora's own clearance rule lives in Decorator.

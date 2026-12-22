@@ -41,9 +41,10 @@ public sealed class DecoratorTests
     private static DressingContext Context(
         Dictionary<(int X, int Z), int> top, IReadOnlyList<PlacedProp> props,
         Func<int, int, KeepOut?>? keptClear = null, string? symmetry = null, double centerX = 0, double centerZ = 0,
-        Func<int, int, bool>? goalClearance = null)
+        Func<int, int, bool>? goalClearance = null, (string Word, Columns Ground)? region = null)
         => new(top, props, keptClear ?? ((_, _) => null), new Fold(symmetry, centerX, centerZ),
-               IsGoalClearance: goalClearance);
+               IsGoalClearance: goalClearance,
+               Regions: region is { } drawn ? new Dictionary<string, Columns> { [drawn.Word] = drawn.Ground } : null);
 
     /// <summary><b>A stroke is turned away by ground somebody drew, and by nothing else.</b> The keep-out mask
     /// is about things that <em>stand</em> on ground; a stroke stands on nothing, replaces one course of
@@ -91,6 +92,14 @@ public sealed class DecoratorTests
     /// derives from a goal at (20, 20), stated here as the literal it is so these tests read the pass rather
     /// than the derivation.</summary>
     private static bool ClearanceAt20(int x, int z) => x is >= 16 and <= 24 && z is >= 16 and <= 24;
+
+    private static (string Word, Columns Ground) GoalAt20 => (PlayRegions.Goal, Columns.Of([new Column(20, 20)]));
+
+    private static (string Word, Columns Ground) Kept(Func<int, int, bool> holds) =>
+        (PlayRegions.KeptClear, Columns.Of(AreaCells(40).Where(cell => holds(cell.X, cell.Z)).Select(cell => (Column)cell)));
+
+    private static IEnumerable<(int X, int Z)> AreaCells(int size) =>
+        Enumerable.Range(0, size).SelectMany(x => Enumerable.Range(0, size).Select(z => (x, z)));
 
     private static IEnumerable<(int X, int Y, int Z, int Id, int Data)> Placed(
         VoxelWorld world, IEnumerable<(int X, int Z)> cells, int fromY, int toY)
@@ -149,10 +158,8 @@ public sealed class DecoratorTests
         // Neither a refusal nor a remark: the world is built and this tree is not in it, which is the one
         // thing a caller reading the 2xx cannot learn any other way.
         await Assert.That(drop.Severity).IsEqualTo(Severity.Decline);
-        await Assert.That(drop.Message).Contains("tree 't' rests on (");
-        // The road got there first and keeps the cell, so that is what the decline names — the record says
-        // who holds the ground, not merely that something does.
-        await Assert.That(drop.Message).Contains("a cell road 'p' claims");
+        await Assert.That(drop.Message).Contains("treeOffPaving fails tree:t#0");
+        await Assert.That(drop.Message).Contains("0 columns from stroke:p#0 at (30, 20), at least 1");
         // The road survives up to the wall and the house's floor owns the ground inside it.
         await Assert.That(world.GetBlock(25, 7, 20).Id).IsEqualTo(Blocks.Gravel);
         await Assert.That(world.GetBlock(6, 7, 20).Id).IsNotEqualTo(Blocks.Gravel);
@@ -271,7 +278,7 @@ public sealed class DecoratorTests
         await Assert.That(refused.Trees).IsEqualTo(0);
         var drop = refused.Declines.Single(d => d.SubjectIds.Contains("t"));
         await Assert.That(drop.Rule).IsEqualTo(DressingRules.RoadStandoff);
-        await Assert.That(drop.Message).Contains("less than 3 blocks from the road at (");
+        await Assert.That(drop.Message).Contains("2 columns from stroke:p#0 at (");
         // The decline states the move that clears the standoff: the tree's own anchor carried away from the
         // road, on the layout's props by the tree's id, to a cell three or more off the pavement's z 18–21.
         var edit = drop.Edit;
@@ -1636,7 +1643,7 @@ public sealed class DecoratorTests
         await Assert.That(second.Message).Contains("'b1'");
         var tree = tally.Declines.Single(finding => finding.SubjectIds.Contains("t"));
         await Assert.That(tree.Rule).IsEqualTo(DressingRules.GroundTaken);
-        await Assert.That(tree.Message).Contains("fluid 'w'");
+        await Assert.That(tree.Message).Contains("treeOffFluid fails tree:t#0");
     }
 
     [Test]
@@ -2211,7 +2218,8 @@ public sealed class DecoratorTests
             new TreeProp { Id = "t", X = 20, Z = 20, Seed = 5 },
             new BoulderProp { Id = "b", X = 20, Z = 20, Seed = 3, Style = new BoulderStyle { Size = 3 } },
             new FloraProp { Id = "f", Points = AreaOver(40), Spec = new FloraSpec(Coverage: 1.0), Seed = 7 },
-        ], keptClear: (x, z) => Math.Abs(x - 20) < 8 && Math.Abs(z - 20) < 8 ? KeepOut.Structure : null));
+        ], keptClear: (x, z) => Math.Abs(x - 20) < 8 && Math.Abs(z - 20) < 8 ? KeepOut.Structure : null,
+           region: Kept((x, z) => Math.Abs(x - 20) < 8 && Math.Abs(z - 20) < 8)));
 
         await Assert.That(tally.Trees).IsEqualTo(0);
         await Assert.That(tally.Boulders).IsEqualTo(0);
@@ -2246,13 +2254,13 @@ public sealed class DecoratorTests
         // and the tree still stands, because its trunk never leaves the unprotected core.
         var (overhung, overhungTop) = Plateau(20);
         var overhanging = Decorator.Decorate(overhung, Context(overhungTop, [stand],
-            keptClear: (x, z) => x is < 9 or > 11 || z is < 9 or > 11 ? KeepOut.Spawn : null));
+            region: Kept((x, z) => x is < 9 or > 11 || z is < 9 or > 11)));
         await Assert.That(overhanging.Trees).IsEqualTo(1);
 
         // But a trunk asked to root on the protected column itself is still refused.
         var (rooted, rootedTop) = Plateau(20);
         var onProtection = Decorator.Decorate(rooted, Context(rootedTop, [stand],
-            keptClear: (x, z) => x == 10 && z == 10 ? KeepOut.Spawn : null));
+            region: Kept((x, z) => x == 10 && z == 10)));
         await Assert.That(onProtection.Trees).IsEqualTo(0);
     }
 
@@ -2347,11 +2355,11 @@ public sealed class DecoratorTests
     /// <summary><b>A house dug into a pit says how deep it dug, past the depth a house settles by.</b> It
     /// seats one course under the lowest column of its footprint and clears every other column down to that
     /// floor, so one low cell takes its depth out of the whole plan — too shallow for <c>DR-SLOPE</c> to
-    /// refuse. A carve of <see cref="DressingRules.SettleDepth"/> is silent and one block more is the
+    /// refuse. A carve of <see cref="DressingLimits.SettleDepth"/> is silent and one block more is the
     /// complaint carrying it.</summary>
     [Test]
-    [Arguments(DressingRules.SettleDepth, false)]
-    [Arguments(DressingRules.SettleDepth + 1, true)]
+    [Arguments(DressingLimits.SettleDepth, false)]
+    [Arguments(DressingLimits.SettleDepth + 1, true)]
     public async Task A_house_seated_in_a_pit_reports_the_ground_it_dug_out_past_the_settle_depth(int pitDepth, bool reported)
     {
         var (world, top) = Plateau();
@@ -3035,14 +3043,14 @@ public sealed class DecoratorTests
         var (world, top) = Plateau(60);
         var dropped = Decorator.Decorate(world, Context(top,
             [new TreeProp { Id = "t-goal", X = 20, Z = 20, Seed = 5, Style = new TreeStyle { Species = "oak", Height = 14 } }],
-            goalClearance: ClearanceAt20));
+            region: GoalAt20));
 
         await Assert.That(dropped.Trees).IsEqualTo(0);
         var decline = dropped.Declines.Single();
         await Assert.That(decline.Rule).IsEqualTo(ObjectiveRules.PropInClearance);
         await Assert.That(decline.Severity).IsEqualTo(Severity.Decline);
         await Assert.That(decline.SubjectIds).IsEquivalentTo(new[] { "t-goal" });
-        await Assert.That(decline.Message).Contains("inside the clearance of an objective");
+        await Assert.That(decline.Message).Contains("treeOffGoal fails tree:t-goal#0");
     }
 
     /// <summary>A building is judged on the whole floor it stamps, so a footprint whose corner reaches the
@@ -3071,7 +3079,7 @@ public sealed class DecoratorTests
         var (world, top) = Plateau(60, from: -30);
         var dropped = Decorator.Decorate(world, Context(top,
             [new TreeProp { Id = "t-mirror", X = -20, Z = -20, Seed = 5, Style = new TreeStyle { Species = "oak", Height = 14 } }],
-            symmetry: "rot_180", goalClearance: ClearanceAt20));
+            symmetry: "rot_180", region: GoalAt20));
 
         await Assert.That(dropped.Trees).IsEqualTo(0);
         await Assert.That(dropped.Declines.Single().SubjectIds).IsEquivalentTo(new[] { "t-mirror" });

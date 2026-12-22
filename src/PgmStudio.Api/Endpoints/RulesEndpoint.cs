@@ -1,3 +1,4 @@
+using PgmStudio.Build.Houses;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Intent;
 using System.Reflection;
@@ -61,7 +62,7 @@ public sealed class RulesEndpoint : EndpointWithoutRequest<List<RuleDto>>
         typeof(ObjectiveRules).Assembly,
         typeof(RoomFrameRules).Assembly,
         typeof(EditRules).Assembly,
-        typeof(DressingRules).Assembly,
+        typeof(WingJointRules).Assembly,
         typeof(MapExportComposer).Assembly,
         typeof(RulesEndpoint).Assembly,
     ];

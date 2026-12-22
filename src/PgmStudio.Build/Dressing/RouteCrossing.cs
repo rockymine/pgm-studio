@@ -1,20 +1,6 @@
 namespace PgmStudio.Build.Dressing;
 
-/// <summary>
-/// Whether a building stands <b>across</b> a road or merely at the end of one (DR-CROSS).
-///
-/// <para>A road is meant to run to a porch, so a building taking the ground a road covers is ordinary and the
-/// road simply ends at its wall. A building the road carries on <em>past</em> is the other thing entirely:
-/// what was one way through the board becomes two dead ends facing a building, and every gate on the board
-/// answers 200 because the ground beside it is wide and the objectives still connect by some other way.</para>
-///
-/// <para>The two are told apart by what is left of the paving once the footprint is out of it. One run of
-/// road is an end; two or more is a crossing. The count is taken <b>before and after</b> rather than against
-/// one, because a stroke's own coverage leaves cells out — a worn road is holes by design, and a stepping-stone
-/// crossing is nothing but holes — so what fires is the building <em>adding</em> a break, not the road having
-/// one. For the same reason two paved cells within <see cref="DressingRules.RouteRunGap"/> blocks of each
-/// other count as one run.</para>
-/// </summary>
+/// <summary>Whether a building cuts a road in two or stands at its end: a crossing leaves more runs of paving than before.</summary>
 public static class RouteCrossing
 {
     /// <summary>Whether <paramref name="footprint"/> breaks <paramref name="paving"/> into more runs than it
@@ -30,11 +16,9 @@ public static class RouteCrossing
         return Runs(rest) > Runs(road);
     }
 
-    /// <summary>How many separate runs of paving a set of cells falls into, joining any two within
-    /// <see cref="DressingRules.RouteRunGap"/> blocks.</summary>
     private static int Runs(HashSet<(int X, int Z)> cells)
     {
-        var gap = Math.Max(1, DressingRules.RouteRunGap);
+        var gap = Math.Max(1, DressingLimits.RouteRunGap);
         var seen = new HashSet<(int X, int Z)>();
         var runs = 0;
         var frontier = new Queue<(int X, int Z)>();

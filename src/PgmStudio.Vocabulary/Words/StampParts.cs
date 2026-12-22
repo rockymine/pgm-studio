@@ -6,6 +6,9 @@ public static class StampParts
     /// <summary>The course of a stroke that claims its ground, which makes it a road.</summary>
     public const string Paving = "paving";
 
+    /// <summary>The lowest blocks of a tree, which it stands on.</summary>
+    public const string Foot = "foot";
+
     /// <summary>A chest, or a stack of chests in a wool room.</summary>
     public const string Chest = "chest";
 

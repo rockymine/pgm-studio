@@ -28,7 +28,7 @@ public sealed class DressingRulesTests
         var passAround = RuleCatalog.Read([typeof(DressingRules).Assembly])
             .Single(rule => rule.Rule == DressingRules.PassAround);
 
-        await Assert.That(passAround.Means).Contains($"less than {DressingRules.PassAroundWidth} blocks wide");
+        await Assert.That(passAround.Means).Contains($"less than {DressingLimits.PassAroundWidth} blocks wide");
         await Assert.That(passAround.Fix).IsNotNull();
     }
 

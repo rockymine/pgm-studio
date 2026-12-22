@@ -1,3 +1,4 @@
+using PgmStudio.Measures;
 using System.Globalization;
 using PgmStudio.Intent;
 using PgmStudio.Geom;
@@ -29,6 +30,7 @@ namespace PgmStudio.Build.Dressing;
 /// <param name="StackWater">The modifier stack's water, laid ahead of every prop.</param>
 /// <param name="Held">Whether a block at a course is one no prop writes over.</param>
 /// <param name="Things">The sketch's things, whose claims hold no ground for spacing.</param>
+/// <param name="Regions">The columns of each <see cref="PlayRegions"/> word, read by the criteria.</param>
 public sealed record DressingContext(
     IReadOnlyDictionary<(int X, int Z), int> SurfaceTop,
     IReadOnlyList<PlacedProp> Props,
@@ -41,7 +43,8 @@ public sealed record DressingContext(
     Func<string?, int, int, int>? CliffAngleAt = null,
     StackedWater? StackWater = null,
     Func<int, int, int, bool>? Held = null,
-    IReadOnlySet<PieceId>? Things = null)
+    IReadOnlySet<PieceId>? Things = null,
+    IReadOnlyDictionary<string, Columns>? Regions = null)
 {
     public DressingContext(IReadOnlyDictionary<(int X, int Z), int> surfaceTop, IReadOnlyList<PlacedProp> props)
         : this(surfaceTop, props, (_, _) => null, Fold.None) { }
@@ -116,7 +119,12 @@ public readonly record struct DressingPlacement(
     public IReadOnlyList<PropStamp> WholeStamps => Stamped ?? [];
 
     /// <summary>Every tree the pass placed with the blocks it owns, read off the build record.</summary>
-    public IReadOnlyList<TreeOutline> TreeOutlines => Record is { } record && Owners is { } owners ? TreeClaims.Outlines(record, owners) : [];
+    public IReadOnlyList<TreeOutline> TreeOutlines =>
+        Record is not { } record || Owners is not { } owners ? []
+        : [.. owners.Where(owner => owner.Kind == PieceKinds.Tree).Select(tree => new TreeOutline(tree,
+            [.. record.BlocksOf(tree).OrderBy(column => column.Key.X).ThenBy(column => column.Key.Z)
+                .SelectMany(column => column.Value.Courses().Select(y => (column.Key.X, y, column.Key.Z)))]))
+            .Where(tree => tree.Blocks.Count > 0)];
 
     /// <summary>Who built the copied trees standing in the world. Never null.</summary>
     public IReadOnlyList<string> TreeBuilders => Builders ?? [];
@@ -154,7 +162,7 @@ public static class Decorator
         // ones and each keeping its own stated standoff from the road, and cover last, into whatever is left.
         record ??= new WorldProvenance();
         var claims = new GroundClaims(record, layer => layer.Length > 0 ? context.SurfaceByLayer?.GetValueOrDefault(layer) : context.SurfaceTop,
-            RulePolicy.Minimal ? 0 : DressingRules.StructureClearance, context.Things);
+            RulePolicy.Minimal ? 0 : DressingLimits.StructureClearance, context.Things);
         var placed = new DressingPlacement();
         var owners = new List<PieceId>();
         var declined = new List<Finding>();
@@ -231,11 +239,11 @@ public static class Decorator
         var groups = Passage.Grouped(footings).DistinctBy(pair => pair.Own)
             .ToDictionary(pair => pair.Own, pair => pair.Group);
 
-        void Placing(Placed result, PieceId piece, IPointPlacement point, string? recipe = null)
+        void Placing(Placed result, PieceId piece, IPointPlacement point, Writes writes, string? recipe = null)
         {
             foreach (var ((cells, frame), image) in result.Images.Zip(context.Symmetry.Images(point.ToFrame())).Select((laid, image) => (laid, image)))
                 if (cells.Count > 0)
-                    record.List(new Piece(piece.At(image), new Placement(frame, point.Height ?? Height.OnGround),
+                    record.List(new Piece(piece.At(image), new Placement(frame, point.Height ?? Height.OnGround, writes),
                         Recipe: recipe is { Length: > 0 } ? recipe : null));
         }
         foreach (var prop in houses)
@@ -253,7 +261,7 @@ public static class Decorator
             var held = claims.On(prop.Layer, PieceKinds.Chest, IdOf(prop.Id, propIndex));
             var result = PlaceChest(world, context, prop, held, declined);
             Cover(result, held.Piece);
-            Placing(result, held.Piece, prop);
+            Placing(result, held.Piece, prop, Writes.Yield);
             placed = placed with { Chests = placed.Chests + result.Count };
             propIndex++;
         }
@@ -262,7 +270,7 @@ public static class Decorator
             var held = claims.On(prop.Layer, PieceKinds.Boulder, IdOf(prop.Id, propIndex));
             var result = PlaceBoulder(world, context, prop, held, declined);
             Cover(result, held.Piece);
-            Placing(result, held.Piece, prop, prop.StyleKey);
+            Placing(result, held.Piece, prop, Writes.Replace, prop.StyleKey);
             for (var image = 0; image < (result.Stamps?.Count ?? 0); image++)
                 stamps.Add(new PropStamp(held.Piece.At(image), result.Stamps![image]));
             placed = placed with { Boulders = placed.Boulders + result.Count };
@@ -274,7 +282,7 @@ public static class Decorator
             var held = claims.On(prop.Layer, PieceKinds.Tree, IdOf(prop.Id, propIndex));
             var result = PlaceTree(world, context, prop, held, declined);
             Cover(result, held.Piece);
-            Placing(result, held.Piece, prop, prop.StyleKey);
+            Placing(result, held.Piece, prop, Writes.Yield, prop.StyleKey);
             placed = placed with { Trees = placed.Trees + result.Count };
             if (result.Count > 0 && prop.Style.Form == TreeForm.Copied) Credit(builders, prop.Style.Builder);
             propIndex++;
@@ -286,7 +294,7 @@ public static class Decorator
             var result = Fan(world, context, context.GroundFor(prop), prop.ToFrame(), Stamped(prop.Style.BodyCells), held,
                 prop.RouteStandoff, prop.Id, declined);
             Cover(result, held.Piece);
-            Placing(result, held.Piece, prop, prop.StyleKey);
+            Placing(result, held.Piece, prop, Writes.Yield, prop.StyleKey);
             placed = placed with { Schematics = placed.Schematics + result.Count };
             if (result.Count > 0) Credit(makers, prop.Style.Builder);
             propIndex++;
@@ -304,7 +312,7 @@ public static class Decorator
             var cloud = new PieceId(PieceKinds.Cloud, IdOf(prop.Id, propIndex), 0);
             var result = PlaceCloud(world, record, context, prop, cloud, declined);
             Cover(result, cloud);
-            Placing(result, cloud, prop);
+            Placing(result, cloud, prop, Writes.Yield);
             placed = placed with { Clouds = placed.Clouds + result.Count };
             propIndex++;
         }
@@ -1075,11 +1083,11 @@ public static class Decorator
         // A footprint below the floor is a wall with a roof, not a building — declined before any ground
         // is asked about, because no seat makes a 4-deep box a house.
         var planned = ColumnRect.Around([(plan.MinX, plan.MinZ), (plan.MaxX, plan.MaxZ)]);
-        if (planned.ShortSide < DressingRules.FootprintMin)
+        if (planned.ShortSide < DressingLimits.FootprintMin)
         {
             declined.Add(new Finding(DressingRules.FootprintFloor,
                 $"building '{house.Id}' has a footprint of {planned.Width} by {planned.Depth} blocks, less than "
-                + $"{DressingRules.FootprintMin} blocks across its shorter side",
+                + $"{DressingLimits.FootprintMin} blocks across its shorter side",
                 Severity.Decline, Subjects: [house.Id]));
             return [];
         }
@@ -1173,7 +1181,7 @@ public static class Decorator
                     blocked == DressingRules.SpansTheLand
                         ? $"building '{house.Id}' stands against the coast on two facing sides{together}"
                         : $"building '{house.Id}' has a side with a passage less than "
-                          + $"{DressingRules.PassAroundWidth} blocks wide{together}",
+                          + $"{DressingLimits.PassAroundWidth} blocks wide{together}",
                     Severity.Complaint, Subjects: [house.Id]));
             }
 
@@ -1242,10 +1250,10 @@ public static class Decorator
 
         // What the seat cost the ground, reported once for the orbit at the image that dug deepest, and only
         // past the depth a house settles into a slope by.
-        if (deepest is { } carve && carve.Deepest > DressingRules.SettleDepth)
+        if (deepest is { } carve && carve.Deepest > DressingLimits.SettleDepth)
             declined.Add(new Finding(DressingRules.SiteDug,
                 $"building '{house.Id}' digs its site {Wording.Count(carve.Deepest, "block", "blocks")} deep at "
-                + $"({carve.At.X}, {carve.At.Z}), more than {DressingRules.SettleDepth} blocks, with its floor "
+                + $"({carve.At.X}, {carve.At.Z}), more than {DressingLimits.SettleDepth} blocks, with its floor "
                 + $"at y{carve.FloorY}, {Wording.Count(carve.Columns, "column", "columns")} carved and "
                 + $"{Wording.Count(carve.Blocks, "block", "blocks")} of ground removed",
                 Severity.Complaint, Subjects: [house.Id]));
@@ -1622,28 +1630,47 @@ public static class Decorator
     private static Placed PlaceTree(
         VoxelWorld world, DressingContext context, TreeProp tree, GroundClaims.LayerClaims claims, List<Finding> declined)
     {
+        var (record, site, prop) = (claims.Book.Record, tree.ToFrame(), TreeCells(tree));
+        if (prop.Count == 0) return Placed.None;
         var ground = context.GroundFor(tree);
-        var placed = Fan(world, context, ground, tree.ToFrame(), TreeCells(tree), claims, tree.RouteStandoff, tree.Id, declined,
-                         apartByBlock: true);
-
-        // DR-ROOT — a trunk out of stone, gravel or clay, asked of a tree that landed: one the pass turned
-        // away is not standing anywhere and has nothing to be rooted in. The block is the one under the
-        // trunk's own standing level, which the trunk written over it does not change, and it is read at the
-        // placement rather than at every image of its orbit — the orbit is the same ground turned, and the
-        // cell an author moves is the one they wrote.
-        if (placed.Count > 0 && ground.TryGetValue((tree.X, tree.Z), out var standing) && standing > 0)
+        var restsAt = prop.Min(cell => cell.Y);
+        var images = new List<Seat>();
+        foreach (var (anchor, turned) in Images(context, site, prop))
         {
-            var (id, data) = world.GetBlock(tree.X, standing - 1, tree.Z);
-            if (!DressingPalette.RootsInto(id))
+            var baseY = int.MaxValue;
+            foreach (var cell in turned.Where(cell => cell.Y == restsAt))
             {
-                var named = tree.Id.Length > 0 ? tree.Id : $"tree@{tree.X},{tree.Z}";
-                declined.Add(new Finding(DressingRules.TreeOnBareGround,
-                    $"tree '{named}' stands at ({tree.X}, {tree.Z}) on {Blocks.Name(id, data)}, "
-                    + "which is not soil", Severity.Complaint, Field: "dressing.props", Subjects: [named]));
+                var under = anchor.Shifted(cell.X, cell.Z);
+                if (!ground.TryGetValue(under, out var top))
+                {
+                    declined.Add(Declined(DressingRules.NoGround, tree.Id, PieceKinds.Tree, $"has no ground at ({under.X}, {under.Z})"));
+                    return Placed.None;
+                }
+                baseY = Math.Min(baseY, top);
             }
+            images.Add(new Seat(anchor, turned, baseY));
         }
 
-        return placed;
+        var owning = images.Select(image => images.FindIndex(earlier => earlier.Anchor == image.Anchor)).ToList();
+        var frames = context.Symmetry.Images(site).ToList();
+        var asked = images.Select((image, index) => (Image: image, Owner: owning[index])).GroupBy(image => image.Owner, image => image.Image)
+            .Select(own =>
+            {
+                var piece = new Piece(claims.Piece.At(own.Key), new Placement(frames[own.Key], tree.Height ?? Height.OnGround, Writes.Yield),
+                                      Recipe: tree.StyleKey is { Length: > 0 } ? tree.StyleKey : null);
+                var parts = own.SelectMany(image => image.Turned.Select(cell => (cell, Block: image.At(cell))))
+                    .Where(cell => cell.Block.Y is >= 1 and < VoxelWorld.MaxHeight
+                                   && (cell.cell.Y == restsAt || world.GetBlock(cell.Block.X, cell.Block.Y, cell.Block.Z).Id == Blocks.Air))
+                    .GroupBy(cell => cell.cell.Y == restsAt ? StampParts.Foot : null)
+                    .Select(part => (part.Key, (IReadOnlyList<LaidBlock>)[.. part.Select(cell => cell.Block)])).ToList();
+                return (piece, Commit.Step(record, BuildOperations.Place, piece.Id, parts));
+            }).ToList();
+        if (Asking.Stops(new Space(record, world, Regions: context.Regions), asked, declined) is { } stopped)
+        {
+            declined.Add(stopped);
+            return Placed.None;
+        }
+        return Land(world, context, claims, images, owning, tree.Id, declined, foot: restsAt);
     }
 
     /// <summary>How far this tree's crown actually reaches from its own trunk — the farthest a leaf cell of
@@ -1746,43 +1773,48 @@ public static class Decorator
     /// as rare specks beside the stone it grows on; more than that and its veins are all the boulder is.</summary>
     private const double MossShare = 0.1;
 
+    private readonly record struct Seat(Column Anchor, List<PropCell> Turned, int BaseY)
+    {
+        public LaidBlock At(PropCell cell)
+        {
+            var (x, z) = Anchor.Shifted(cell.X, cell.Z);
+            return new LaidBlock(x, BaseY + cell.Y, z, cell.Id, cell.Data);
+        }
+    }
+
     private static Placed Fan(VoxelWorld world, DressingContext context, IReadOnlyDictionary<(int X, int Z), int> ground, Frame site,
         List<PropCell> prop, GroundClaims.LayerClaims claims, int routeStandoff, string id, List<Finding> declined,
-        bool wades = false, bool edgeOnRoutes = false, bool apartByBlock = false, bool whole = false)
+        bool wades = false, bool edgeOnRoutes = false, bool whole = false)
     {
-        var (record, kind) = (claims.Book.Record, claims.Kind);
         if (prop.Count == 0) return Placed.None;
-
-        var images = new List<((int X, int Z) Anchor, List<PropCell> Turned, int BaseY)>(context.Symmetry.Order);
+        var images = new List<Seat>(context.Symmetry.Order);
         foreach (var (anchor, turned) in Images(context, site, prop))
         {
             // Decided once for the whole orbit, so the report is too: whichever image seats first refuses the
             // whole prop, and that is the one image and cell named — a second orbit image failing the same
             // way is not a second entry.
-            if (!Seats(world, context, ground, anchor, turned, claims, routeStandoff, id, kind, wades, edgeOnRoutes,
-                       apartByBlock, declined, out var baseY, out var decline))
+            if (!Seats(world, context, ground, anchor, turned, claims, routeStandoff, id, claims.Kind, wades, edgeOnRoutes,
+                       declined, out var baseY, out var decline))
             {
                 declined.Add(decline!);
                 return Placed.None;
             }
-            images.Add((anchor, turned, baseY));
+            images.Add(new Seat(anchor, turned, baseY));
         }
+        return Land(world, context, claims, images, [.. Enumerable.Range(0, images.Count)], id, declined, wades, whole);
+    }
 
-        if (apartByBlock && Touches(world, record, images, id, kind, declined, out var touching))
-        {
-            declined.Add(touching!);
-            return Placed.None;
-        }
-
-        var owning = images.Select((image, index) => !apartByBlock ? index
-            : images.FindIndex(earlier => earlier.Anchor == image.Anchor)).ToList();
+    private static Placed Land(VoxelWorld world, DressingContext context, GroundClaims.LayerClaims claims, List<Seat> images,
+        IReadOnlyList<int> owning, string id, List<Finding> declined, bool wades = false, bool whole = false, int? foot = null)
+    {
+        var (record, kind) = (claims.Book.Record, claims.Kind);
         var covered = new List<List<(int X, int Z)>>();
         var stamped = new List<List<LaidBlock>>();
         var worst = (Severed: 0, Blocked: 0, Landed: 0, Wanted: 0, At: default((int X, int Y, int Z)?));
         var clipped = new List<Clip>();
         for (var image = 0; image < images.Count; image++)
         {
-            var (anchor, turned, baseY) = images[image];
+            var turned = images[image].Turned;
             var cells = new HashSet<(int X, int Z)>();
             var wanted = new HashSet<(int X, int Y, int Z)>(turned.Count);
             var landed = new HashSet<(int X, int Y, int Z)>(turned.Count);
@@ -1791,10 +1823,11 @@ public static class Decorator
             var laying = new Laying(world);
             foreach (var cell in turned)
             {
-                var (wx, wy, wz) = (anchor.X + cell.X, baseY + cell.Y, anchor.Z + cell.Z);
+                var block = images[image].At(cell);
+                var (wx, wy, wz) = (block.X, block.Y, block.Z);
                 if (wy is < 1 or >= VoxelWorld.MaxHeight) continue;
                 wanted.Add((wx, wy, wz));
-                if (whole) stamp.Add(new LaidBlock(wx, wy, wz, cell.Id, cell.Data));
+                if (whole) stamp.Add(block);
                 var there = laying.GetBlock(wx, wy, wz).Id;
                 // A buried cell takes the ground's own blocks and never a block something built set.
                 if (there != Blocks.Air && !(wades && IsWater(there))
@@ -1804,7 +1837,7 @@ public static class Decorator
                     if (!whole) clipped.Add(new Clip(owning[image], wx, wy, wz, cell.Id, there));
                     continue;
                 }
-                laying.Set(claims.Piece.At(owning[image]), wx, wy, wz, cell.Id, cell.Data);
+                laying.Set(claims.Piece.At(owning[image]), wx, wy, wz, cell.Id, cell.Data, cell.Y == foot ? StampParts.Foot : null);
                 if (wades) claims.ClaimThroughFluid(wx, wz);
                 else claims.Claim(wx, wz);
                 cells.Add((wx, wz));        // a column, once, however many of the prop's blocks stand in it
@@ -1826,16 +1859,16 @@ public static class Decorator
                 worst = (severed, blocked, landed.Count, wanted.Count, stoppedAt);
         }
 
-        var buried = worst.Wanted > 0 && worst.Blocked >= worst.Wanted * DressingRules.ClipBlockedShare;
-        if (!whole && (worst.Severed >= DressingRules.ClipSevered || buried))
+        var buried = worst.Wanted > 0 && worst.Blocked >= worst.Wanted * DressingLimits.ClipBlockedShare;
+        if (!whole && (worst.Severed >= DressingLimits.ClipSevered || buried))
         {
             var broken = new List<string>();
-            if (worst.Severed >= DressingRules.ClipSevered)
+            if (worst.Severed >= DressingLimits.ClipSevered)
                 broken.Add($"{Wording.Count(worst.Severed, "block", "blocks")} cut off from its feet, "
-                           + $"at least {DressingRules.ClipSevered}");
+                           + $"at least {DressingLimits.ClipSevered}");
             if (buried)
                 broken.Add($"{worst.Blocked} of its {worst.Wanted} blocks inside something already standing, "
-                           + $"at least {(int)Math.Round(DressingRules.ClipBlockedShare * 100)} percent");
+                           + $"at least {(int)Math.Round(DressingLimits.ClipBlockedShare * 100)} percent");
             declined.Add(new Finding(DressingRules.PropCut,
                 $"{kind} '{id}' has {string.Join(" and ", broken)}"
                 + (worst.At is { } at ? $", first stopped at ({at.X}, {at.Y}, {at.Z})" : "")
@@ -1845,40 +1878,6 @@ public static class Decorator
 
         return new Placed(images.Count, covered, Stamps: whole ? stamped : null,
                           Clipped: clipped.Count > 0 ? clipped : null);
-    }
-
-    /// <summary>Whether a tree seated at every image of its orbit would put a block on or beside, by a face, a
-    /// block of a standing tree or of another image of its own orbit — and the finding naming the first such
-    /// block where it would and <see cref="RulePolicy"/> enforces <see cref="DressingRules.TreesTouch"/>. The
-    /// blocks asked are the ones the stamp would write: each cell that finds air. Two images on one trunk column
-    /// are one tree on the axis and are not asked against each other.</summary>
-    private static bool Touches(
-        VoxelWorld world, WorldProvenance standing, List<((int X, int Z) Anchor, List<PropCell> Turned, int BaseY)> images,
-        string id, string kind, List<Finding> remarks, out Finding? decline)
-    {
-        decline = null;
-        var orbit = new TreeClaims();
-        var anchors = new HashSet<(int X, int Z)>();
-        foreach (var (anchor, turned, baseY) in images)
-        {
-            var writes = new List<(int X, int Y, int Z)>(turned.Count);
-            foreach (var cell in turned)
-            {
-                var (wx, wy, wz) = (anchor.X + cell.X, baseY + cell.Y, anchor.Z + cell.Z);
-                if (wy is < 1 or >= VoxelWorld.MaxHeight) continue;
-                if (cell.Buried || world.GetBlock(wx, wy, wz).Id == Blocks.Air) writes.Add((wx, wy, wz));
-            }
-            var met = TreeClaims.Meets(standing, writes);
-            var ownImage = anchors.Contains(anchor) ? null : orbit.Meets(writes);
-            if ((met?.At ?? ownImage?.At) is { } at
-                && TurnsAway(Declined(DressingRules.TreesTouch, id, kind,
-                    $"would stand a block on or beside ({at.X}, {at.Y}, {at.Z}), a block of "
-                    + (met is { } standingTree ? $"tree '{standingTree.Tree.Unit}'" : "its own image")), remarks, out decline))
-                return true;
-            anchors.Add(anchor);
-            orbit.Add(new TreeOutline(new PieceId(PieceKinds.Tree, id, orbit.Trees.Count), writes));
-        }
-        return false;
     }
 
     private static IEnumerable<(Column Anchor, List<PropCell> Turned)> Images(
@@ -1938,7 +1937,6 @@ public static class Decorator
     /// floating over its low side. A resting cell that is already claimed by whatever stood here first — a
     /// building, an earlier boulder — refuses the whole image, which is what stops a
     /// trunk growing through a wall rather than merely losing the handful of blocks the wall happens to cover.
-    /// Where <paramref name="apartByBlock"/>, ground another tree claims is passed over: its blocks decide.
     /// The road reaches one step further than occupancy: a prop whose kind states a
     /// <see cref="PlacedProp.RouteStandoff"/> also refuses when a resting cell stands nearer than that many
     /// blocks to the nearest paved cell, so a trunk keeps off the kerb and not merely off the pavement.
@@ -1956,7 +1954,7 @@ public static class Decorator
     private static bool Seats(
         VoxelWorld world, DressingContext context, IReadOnlyDictionary<(int X, int Z), int> tops, (int X, int Z) anchor, List<PropCell> prop,
         GroundClaims.LayerClaims claims, int routeStandoff, string id, string kind, bool wades, bool edgeOnRoutes,
-        bool apartByBlock, List<Finding> remarks, out int baseY, out Finding? decline)
+        List<Finding> remarks, out int baseY, out Finding? decline)
     {
         baseY = int.MaxValue;
         decline = null;
@@ -1989,7 +1987,7 @@ public static class Decorator
                     remarks, out decline))
                 return false;
             if (claims.At(ground.X, ground.Z) is { } held
-                && Overlaps.Of(new Claimant(kind, wades, edgeOnRoutes, apartByBlock), held.Kind) is var overlap
+                && Overlaps.Of(new Claimant(kind, wades, edgeOnRoutes), held.Kind) is var overlap
                 && overlap != Overlap.Shares
                 && (overlap == Overlap.Refused
                     || TurnsAway(Declined(DressingRules.GroundTaken, id, kind,

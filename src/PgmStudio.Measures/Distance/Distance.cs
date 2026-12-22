@@ -42,6 +42,39 @@ public static class Distance
     public static IReadOnlyList<(int X, int Z)> Beside(WorldProvenance record, Subject subject, IReadOnlySet<(int X, int Z)> others) =>
         [.. subject.BlocksIn(record).Keys.Where(cell => ((Column)cell).Beside().Any(near => others.Contains(near))).Order()];
 
+    /// <summary>The nearest column holding <paramref name="against"/> across the plan, or null beyond <paramref name="within"/>.</summary>
+    public static Nearest? Across(Space space, Subject subject, string against, int within) =>
+        Extent.Box(space.Record, subject) is { } own && Extent.Box(space.Record, subject.Thing) is { } whole
+            ? Across([.. subject.BlocksIn(space.Record).Keys.Order().Select(cell => (Column)cell)],
+                space.Holding(against, CourseSet.Span(own.MinY, whole.LastY)), within)
+            : null;
+
+    /// <summary>The nearest column to any of <paramref name="from"/> that <paramref name="holding"/> counts, or null beyond <paramref name="within"/>.</summary>
+    public static Nearest? Across(IReadOnlyList<Column> from, Func<Column, (bool Holds, PieceId? Piece)> holding, int within)
+    {
+        Nearest? nearest = null;
+        foreach (var column in from)
+            if (column.NearestWithin(nearest is { } known ? known.Columns - 1 : within, near => holding(near).Holds) is { } found)
+                nearest = new Nearest(column.StepsTo(found), found, holding(found).Piece);
+        return nearest;
+    }
+
+    /// <summary>The first piece of <paramref name="kind"/> that <paramref name="thing"/> shares a block or a face with, and where, or null.</summary>
+    public static (PieceId Piece, (int X, int Y, int Z) At)? Touching(Space space, PieceId thing, string kind)
+    {
+        var (record, before) = (space.Record, space.Record.Before);
+        foreach (var (cell, own) in record.BlocksOf(thing).OrderBy(column => column.Key))
+            foreach (var near in ((Column)cell).Beside().Prepend(cell))
+            {
+                var reach = near == (Column)cell ? own.Union(own.Up()).Union(own.Down()) : own;
+                var standing = record.StackAt(near.X, near.Z).Concat(before == record ? [] : before.StackAt(near.X, near.Z));
+                foreach (var held in standing)
+                    if (held.Piece.Kind == kind && held.Piece != thing && held.Courses.Intersect(reach) is { IsEmpty: false } met)
+                        return (held.Piece, (near.X, met.Lowest, near.Z));
+            }
+        return null;
+    }
+
     /// <summary>Every face-joined group of carrying blocks with no face path to the floor through carrying blocks.</summary>
     public static IReadOnlyList<Unheld> Unheld(VoxelWorld world, WorldProvenance record, Func<RecordedBlock?, bool> carries)
     {

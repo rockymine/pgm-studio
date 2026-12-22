@@ -25,7 +25,6 @@ src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.Travel	2
 src/PgmStudio.Build/Sketch/SketchTerraform.cs	SketchTerraform.FadeIn	2
 src/PgmStudio.Build/Sketch/SketchTerraform.cs	SketchTerraform.HoldWater	2
 src/PgmStudio.Build/Stamping/ObserverStandStamper.cs	ObserverStandStamper.Pad	2
-src/PgmStudio.Export/DressingScope.cs	DressingScope.KeptClearAt	4
 src/PgmStudio.Export/TerrainThemeScope.cs	TerrainThemeScope.Interior	2
 src/PgmStudio.Export/WorldChecks.cs	WorldChecks.EnclosuresAreLinedAndCovered	2
 src/PgmStudio.Minecraft/Movement/Walk.cs	Walk.Offsets	2

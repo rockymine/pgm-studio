@@ -58,7 +58,7 @@ public sealed class GoalFootingTests
         IEnumerable<string> Rules(WalkGround ground, GoalTarget target) =>
             GoalSightCriteria.Faults(GoalSight.Read(target, ground, (_, _, _) => false, (_, _, _) => false, [red]), ground,
                     target.Name, [.. target.Box.Blocks()], causeAt: Pillar)
-                .Where(fault => fault.Criterion.Rule == ObjectiveRules.GoalRaised).Select(fault => $"{fault.Says}, laid by {fault.Step}");
+                .Where(fault => fault.Criterion.Alias == ObjectiveRules.GoalRaised).Select(fault => $"{fault.Says}, laid by {fault.Step}");
 
         var pillar = Hill(2);
         var raised = Rules(pillar, goal).ToList();
