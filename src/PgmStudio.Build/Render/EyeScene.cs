@@ -294,6 +294,35 @@ public sealed class EyeScene
         return Toward((found.X + _minX, found.Y, found.Z + _minZ), (atX + 0.5, middle, atZ + 0.5), fov);
     }
 
+    /// <summary>A camera outside a box that holds all of it, an angle left out being one that sees the box.</summary>
+    public EyeCamera Around(BlockCuboid box, double? yaw, double? pitch, double fov, int pixelsWide, int pixelsHigh)
+    {
+        var corner = new Vec3(_minX, 0, _minZ);
+        var half = new Vec3(box.Width, box.Height, box.Depth) * 0.5;
+        var middle = new Vec3(box.CentreX, box.MinY + half.Y, box.CentreZ) - corner;
+        Vec3[] sights = [middle, .. BoxTop.Select(toward => middle + half.Scaled(toward))];
+
+        (int Seen, EyeCamera Camera)? best = null;
+        foreach (var down in pitch is { } tipped ? [tipped] : BoxPitches)
+            foreach (var facing in yaw is { } turned ? [turned] : BoxYaws)
+            {
+                var camera = new EyeCamera(0, 0, 0, facing, down, fov);
+                var back = Lens.Of(camera, pixelsWide, pixelsHigh).DistanceToHold(half.Length) * BoxFill;
+                var eye = middle - Heading.Direction(facing, down) * back;
+                var seen = sights.Count(sight => !Blocked((eye.X, eye.Y, eye.Z), (sight.X, sight.Y, sight.Z), half.Length));
+                if (seen <= (best?.Seen ?? -1)) continue;
+                var (x, y, z) = eye + corner;
+                best = (seen, camera with { X = x, Y = y, Z = z });
+            }
+        return best!.Value.Camera;
+    }
+
+    private const double BoxFill = 0.85;
+
+    private static readonly double[] BoxPitches = [38, 52, 66], BoxYaws = [135, -135, -45, 45];
+
+    private static readonly Vec3[] BoxTop = [new(1, 1, 1), new(-1, 1, 1), new(1, 1, -1), new(-1, 1, -1)];
+
     private static EyeCamera Toward((double X, double Y, double Z) eye, (double X, double Y, double Z) at, double fov)
     {
         var yaw = Heading.YawTo(eye.X, eye.Z, at.X, at.Z);
@@ -568,14 +597,20 @@ public sealed class EyeScene
         public static Lens Of(EyeCamera camera, int pixelsWide, int pixelsHigh)
         {
             var yaw = camera.Yaw * Math.PI / 180;
-            var pitch = camera.Pitch * Math.PI / 180;
-            var forward = (X: -Math.Sin(yaw) * Math.Cos(pitch), Y: -Math.Sin(pitch), Z: Math.Cos(yaw) * Math.Cos(pitch));
+            var forward = Heading.Direction(camera.Yaw, camera.Pitch);
             var right = (X: -Math.Cos(yaw), Y: 0.0, Z: -Math.Sin(yaw));
             var up = (X: right.Y * forward.Z - right.Z * forward.Y,
                       Y: right.Z * forward.X - right.X * forward.Z,
                       Z: right.X * forward.Y - right.Y * forward.X);
             if (up.Y < 0) up = (-up.X, -up.Y, -up.Z);
-            return new Lens(forward, right, up, Math.Tan(camera.Fov * Math.PI / 360), pixelsWide, pixelsHigh);
+            return new Lens((forward.X, forward.Y, forward.Z), right, up, Math.Tan(camera.Fov * Math.PI / 360), pixelsWide, pixelsHigh);
+        }
+
+        /// <summary>How far back a ball fits the frame from top to bottom.</summary>
+        public double DistanceToHold(double radius)
+        {
+            var slope = Half * High / Wide;
+            return radius * new Vec3(1, slope, 0).Length / slope;
         }
 
         /// <summary>The unit ray through the point <paramref name="across"/>, <paramref name="down"/> pixels

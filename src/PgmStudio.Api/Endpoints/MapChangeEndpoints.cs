@@ -1,3 +1,4 @@
+using PgmStudio.Render.Debug;
 using PgmStudio.Build.Builder;
 using PgmStudio.Import;
 using System.Globalization;
@@ -146,14 +147,14 @@ public sealed class MapDiffEndpoint(MapRepository repo, MapChangeLog log) : Endp
         if (picture)
         {
             var scale = Query<int?>("scale", isRequired: false) is { } asked ? Math.Clamp(asked, 1, 16) : 4;
-            if (world.Png(wasBuilt, nowBuilt, scale) is not { } png)
+            if (wasBuilt.Surface.Count + nowBuilt.Surface.Count == 0)
             {
                 await Refusals.WriteAsync(HttpContext, 422, "nothing to draw",
                     [new Finding(RequestRules.NothingToRead, "neither of the two layouts has any ground")], ct);
                 return;
             }
-            HttpContext.Response.ContentType = "image/png";
-            await HttpContext.Response.Body.WriteAsync(png, ct);
+            await Send.BytesAsync(DebugBoardPng.Render(MeasuredBoards.Changed(world, wasBuilt.Surface, nowBuilt.Surface, map.Slug),
+                DebugView.Full with { CellPixels = scale, Numbers = false }), contentType: "image/png", cancellation: ct);
             return;
         }
         await Answer(new MapDiffDto(from, to, edits, MapChangeRead.Dto(world, wasBuilt, nowBuilt)), map.Slug, ct);

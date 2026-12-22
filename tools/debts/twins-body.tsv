@@ -11,8 +11,6 @@ src/PgmStudio.Api/Endpoints/PropStyleLibraryEndpoints.cs	BoulderStyleDraftPrevie
 src/PgmStudio.Api/Endpoints/PropStyleLibraryEndpoints.cs	TreeStyleDraftPreviewEndpoint.HandleAsync(TreeStyleSaveRequest,CancellationToken)	1
 src/PgmStudio.Api/Endpoints/RegionEndpoints.cs	RegionCounterpartEndpoint.Num(object?)	1
 src/PgmStudio.Api/Endpoints/RequiredFields.cs	RequiredFields.OnTheWire(PropertyInfo)	1
-src/PgmStudio.Api/Services/DebugAsks.cs	DebugAsks.Cells(ColumnRect)	1
-src/PgmStudio.Api/Services/DebugBoards.cs	DebugBoards.Cells(ColumnRect)	1
 src/PgmStudio.Api/Services/HousePartLibrary.cs	HousePartLibrary.BandsOf(IEnumerable<RoofStyleBandRow>,CancellationToken)	1
 src/PgmStudio.Api/Services/HousePartLibrary.cs	HousePartLibrary.BandsOf(IEnumerable<StoreyStyleBandRow>,CancellationToken)	1
 src/PgmStudio.Api/Services/LibraryCards.cs	LibraryCards.IsName(string?)	1

@@ -1,14 +1,8 @@
 namespace PgmStudio.Contracts;
 
-/// <summary>
-/// A board's ground cells counted by the theme that paints them (<c>GET /map/{slug}/themes/census</c>): how
-/// many cells each theme owns, what it is made of, and which theme borders which. <c>render/surface</c> reads
-/// a board against its tone families too, but only as a legend baked into a picture; this is the count a
-/// board that mashes its themes has no gate for.
-/// </summary>
+/// <summary>What each theme of a board covers, is made of and borders.</summary>
 /// <param name="Themes">How many distinct themes the board's ground carries.</param>
-/// <param name="Palette">How many distinct <c>id:data</c> surface blocks the whole board carries, over every
-/// theme.</param>
+/// <param name="Palette">The count of distinct <c>id:data</c> surface blocks over every theme.</param>
 /// <param name="ByTheme">One row per theme, largest first.</param>
 /// <param name="Adjacency">Every pair of themes that share a border, largest first.</param>
 public sealed record ThemeCensusResultDto(

@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Render;
 using PgmStudio.Minecraft.Textures;
@@ -236,6 +237,41 @@ public sealed class EyeSceneTests
     public async Task A_thing_walled_in_higher_than_the_eye_rises_cannot_be_framed()
     {
         await Assert.That(EyeScene.Of(Pit(deep: 80), Sprites()).Frame(24, 24)).IsNull();
+    }
+
+    [Test]
+    public async Task A_box_is_framed_whole_from_the_side_asked_for()
+    {
+        var box = new BlockCuboid(22, Floor + 1, 22, 26, Floor + 5, 26);
+        var world = FloorWorld();
+        foreach (var (x, y, z) in box.Blocks()) world.SetBlock(x, y, z, GoldBlock);
+        var scene = EyeScene.Of(world, Sprites());
+
+        var fromNorth = scene.Around(box, yaw: 0, pitch: null, fov: 50, pixelsWide: 160, pixelsHigh: 90);
+
+        await Assert.That(fromNorth.Z).IsLessThan(box.MinZ);
+        await Assert.That(fromNorth.X).IsEqualTo(box.CentreX).Within(1e-9);
+        var picture = scene.Draw(fromNorth, 160, 90, supersample: 1);
+        var gold = picture.Seen.First(seen => seen.Id == GoldBlock);
+        await Assert.That(gold.Share).IsBetween(0.05, 0.6);
+    }
+
+    [Test]
+    public async Task A_box_behind_a_wall_is_looked_at_from_a_side_the_wall_leaves_open()
+    {
+        var box = new BlockCuboid(23, Floor + 1, 23, 26, Floor + 3, 26);
+        var world = FloorWorld();
+        foreach (var (x, y, z) in box.Blocks()) world.SetBlock(x, y, z, GoldBlock);
+        for (var at = 21; at <= 27; at++)
+            for (var y = Floor + 1; y <= Floor + 14; y++)
+            {
+                world.SetBlock(27, y, at, Cobblestone);
+                world.SetBlock(at, y, 27, Cobblestone);
+            }
+
+        var camera = EyeScene.Of(world, Sprites()).Around(box, yaw: null, pitch: null, fov: 50, pixelsWide: 160, pixelsHigh: 90);
+
+        await Assert.That(camera.X < box.CentreX && camera.Z < box.CentreZ).IsTrue();
     }
 
     [Test]
