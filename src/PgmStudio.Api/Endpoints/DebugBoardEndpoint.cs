@@ -29,7 +29,7 @@ internal sealed class DebugBoardEndpoint(MapRepository repo, MapReader reader, M
     public override async Task HandleAsync(CancellationToken ct)
     {
         if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
-        var drawn = await DebugMosaicEndpoint.DrawAsync(map, reader, artifacts, word => Query<string?>(word, isRequired: false), ct);
+        var drawn = await DebugMosaicEndpoint.DrawAsync(HttpContext, map, reader, artifacts, word => Query<string?>(word, isRequired: false), ct);
         if (drawn.Refused is { } refusal)
         {
             await Refusals.WriteAsync(HttpContext, refusal, ct);
@@ -119,7 +119,7 @@ internal sealed class DebugMosaicEndpoint(MapRepository repo, MapReader reader, 
     private async Task<(DebugTile? Tile, Vocabulary.Refusal? Refused)> BoardAsync(
         MapRow map, string caption, Func<string, string?> word, CancellationToken ct)
     {
-        var drawn = await DrawAsync(map, reader, artifacts, word, ct);
+        var drawn = await DrawAsync(HttpContext, map, reader, artifacts, word, ct);
         return drawn.Refused is { } refused ? (null, refused) : (new DebugBoardTile(drawn.Board!, drawn.View, caption), null);
     }
 
@@ -130,7 +130,7 @@ internal sealed class DebugMosaicEndpoint(MapRepository repo, MapReader reader, 
         if (set is null)
             return (null, new Vocabulary.Refusal(503, "no block textures",
                 [new Vocabulary.Finding(RequestRules.TexturesUnavailable, reason ?? "the studio has no block textures", Field: "picture")]));
-        var (read, _, refused) = await ReadAsync(map, reader, artifacts, word, ct);
+        var (read, _, refused) = await ReadAsync(HttpContext, map, reader, artifacts, word, ct);
         if (refused is not null) return (null, refused);
 
         try
@@ -156,16 +156,16 @@ internal sealed class DebugMosaicEndpoint(MapRepository repo, MapReader reader, 
 
     /// <summary>One map's debug board as the words ask for it, or the refusal that stops it.</summary>
     internal static async Task<(DebugBoard? Board, DebugView View, Vocabulary.Refusal? Refused)> DrawAsync(
-        MapRow map, MapReader reader, MapArtifactStore artifacts, Func<string, string?> word, CancellationToken ct)
+        HttpContext http, MapRow map, MapReader reader, MapArtifactStore artifacts, Func<string, string?> word, CancellationToken ct)
     {
-        var (read, layoutJson, unread) = await ReadAsync(map, reader, artifacts, word, ct);
+        var (read, layoutJson, unread) = await ReadAsync(http, map, reader, artifacts, word, ct);
         if (unread is not null) return (null, default, unread);
         var refused = DebugAsks.Ask(read!, layoutJson, word, out var board, out var view);
         return refused is null ? (board, view, null) : (null, default, refused);
     }
 
     private static async Task<(BuiltRead? Read, string LayoutJson, Vocabulary.Refusal? Refused)> ReadAsync(
-        MapRow map, MapReader reader, MapArtifactStore artifacts, Func<string, string?> word, CancellationToken ct)
+        HttpContext http, MapRow map, MapReader reader, MapArtifactStore artifacts, Func<string, string?> word, CancellationToken ct)
     {
         if (await WorldReads.DocumentsAsync(map, reader, artifacts, ct) is not { } documents)
             return (null, "", new Vocabulary.Refusal(404, "no world to draw",
@@ -173,7 +173,7 @@ internal sealed class DebugMosaicEndpoint(MapRepository repo, MapReader reader, 
 
         var stage = word("stage");
         if (WorldReads.NoSuchStage(documents, stage) is { } noStage) return (null, "", noStage);
-        var (read, noLayer) = WorldReads.OnLayer(WorldReads.Build(map, documents, stage is { Length: > 0 } ? stage : null), word("layer"));
+        var (read, noLayer) = WorldReads.OnLayer(WorldReads.Build(http, map, documents, stage is { Length: > 0 } ? stage : null), word("layer"));
         if (noLayer is not null) return (null, "", noLayer);
         if (read.Built.Surface.Count == 0)
             return (null, "", new Vocabulary.Refusal(422, "nothing to draw",

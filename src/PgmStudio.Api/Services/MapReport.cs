@@ -60,11 +60,14 @@ internal sealed class MapReport(
 
     private const string NoGround = "this world has no ground column";
 
-    /// <summary>The report of <paramref name="map"/>, or null where it holds no sketch layout and so no world
-    /// to read. <paramref name="pictures"/> draws every picture as well as naming it.</summary>
-    public async Task<MapReportDto?> OfAsync(MapRow map, bool pictures, CancellationToken ct)
+    /// <summary>The report of a map, or null where it holds no sketch layout.</summary>
+    /// <param name="http">The request answered with why a build ended.</param>
+    /// <param name="map">The map reported on.</param>
+    /// <param name="pictures">Whether every picture is drawn as well as named.</param>
+    /// <param name="ct">Cancels the read.</param>
+    public async Task<MapReportDto?> OfAsync(HttpContext http, MapRow map, bool pictures, CancellationToken ct)
     {
-        if (await WorldReads.LoadAsync(map, reader, artifacts, ct) is not { } read) return null;
+        if (await WorldReads.LoadAsync(http, map, reader, artifacts, ct) is not { } read) return null;
         var layoutJson = Encoding.UTF8.GetString(
             await artifacts.LoadLayoutAsync(map.Id, ct) ?? []);
         var layout = SketchLayout.Stated(layoutJson);

@@ -38,10 +38,10 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
 
         var listsMet = Query<string?>("met", isRequired: false) is "1" or "true";
         var limit = Query<int?>("limit", isRequired: false) is { } asked ? Math.Max(0, asked) : Listed;
-        var read = WorldReads.Build(map, documents);
+        var read = WorldReads.Build(HttpContext, map, documents);
         var space = PgmStudio.Export.MapWalk.Built(read.Built, read.Doc).Space! with { Board = BoardReading.Of(documents.LayoutJson, documents.Intent) };
         var reading = PgmStudio.Measures.BuildZones.Front(space);
-        var judged = CriteriaCatalogue.Judge(space);
+        var judged = read.Built.Ended?.Judgements ?? CriteriaCatalogue.Judge(space);
         var met = judged.Where(judgement => judgement.Met).CountBy(judgement => judgement.Criterion).ToDictionary();
         var front = reading is null ? null
             : $"front {reading.Words(reading.Front)}, zone {reading.Words(reading.Zone)} "

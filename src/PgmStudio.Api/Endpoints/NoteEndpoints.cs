@@ -476,7 +476,7 @@ public sealed class NoteReplyEndpoint(
     {
         if (anchor.Camera is not { } camera) return null;
         var (set, _) = await textures.GetAsync(ct);
-        if (set is null || await WorldReads.LoadAsync(map, reader, artifacts, ct) is not { } read) return null;
+        if (set is null || await WorldReads.LoadAsync(HttpContext, map, reader, artifacts, ct) is not { } read) return null;
         var words = new Dictionary<string, string>
         {
             ["eye"] = string.Create(CultureInfo.InvariantCulture, $"{camera.X},{camera.Y},{camera.Z}"),

@@ -14,14 +14,18 @@ namespace PgmStudio.Export;
 /// <summary>Every criterion of the catalogue judged on one built map, and the walk checks that raise each failing one as a finding.</summary>
 public static class MapCriteria
 {
-    /// <summary>Every failing judgement that refuses the map.</summary>
-    [Check(CheckStation.Walk, Gate = "the map cannot be played", Order = 0)]
-    public static IEnumerable<Finding> Refusing(MapWalk walk) => Failing(walk, verdict => verdict == Severity.Refusal);
+    /// <summary>The gate every refusing criterion answers under.</summary>
+    public const string CannotBePlayed = "the map cannot be played";
+
+    /// <summary>Every failing judgement that refuses the map, or the refusal that ended its build.</summary>
+    [Check(CheckStation.Walk, Gate = CannotBePlayed, Order = 0)]
+    public static IEnumerable<Finding> Refusing(MapWalk walk) =>
+        walk.BuiltWorld?.Ended is { } ended ? ended.Findings : Failing(walk, verdict => verdict == Severity.Refusal);
 
     /// <summary>Every wool room is found and stood at, its walk to open sky asked where no enclosure laid its roof.</summary>
     [Check(CheckStation.Walk, Gate = "goals are found", Order = 1)]
     public static IEnumerable<Finding> GoalsAreFound(MapWalk walk) =>
-        walk is not { Space: { } space, BuiltWorld.Intent.Wools: { Count: > 0 } wools } ? Findings.None
+        walk is not { Space: { } space, BuiltWorld: { Ended: null, Intent.Wools: { Count: > 0 } wools } } ? Findings.None
         :
         [
             .. from wool in wools
@@ -40,12 +44,12 @@ public static class MapCriteria
     public static IEnumerable<Finding> GoalsBreak(MapWalk walk) => walk.Unbreakable ?? Findings.None;
 
     /// <summary>What the built map breaks of the criteria on where a goal stands and what it keeps.</summary>
-    public static IEnumerable<Finding> OfGoals(BuiltWorld built) =>
-        CriteriaCatalogue.Judge(new Space(built.Provenance, built.World, Standing: built.Standing), [.. GoalPlaceCriteria.All, .. GoalBlockCriteria.All])
+    public static IEnumerable<Finding> OfGoals(BuiltWorld built) => built.Ended is not null ? []
+        : CriteriaCatalogue.Judge(new Space(built.Provenance, built.World, Standing: built.Standing), [.. GoalPlaceCriteria.All, .. GoalBlockCriteria.All])
             .Where(judgement => !judgement.Met).Select(judgement => judgement.Raised());
 
     private static IEnumerable<Finding> Failing(MapWalk walk, Func<Severity?, bool> asked) =>
-        walk is not { Space: { } space, BuiltWorld: { } built } ? Findings.None
+        walk is not { Space: { } space, BuiltWorld: { Ended: null } built } ? Findings.None
         : CriteriaCatalogue.Judge(space, [.. CriteriaCatalogue.All.Where(criterion => asked(criterion.Verdict))])
             .Where(judgement => !judgement.Met)
             .Select(judgement => judgement.Raised())

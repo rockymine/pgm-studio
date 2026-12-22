@@ -118,7 +118,10 @@ public static class MapExportComposer
         if (SketchLayoutCheck.Check(layoutJson) is { Refuses: true } oversized)
             return Refuse("the board cannot be built as drawn", [.. oversized.Refusals], 422);
 
-        return ComposeBuilt(doc, BuiltWorlds.Of(layoutJson, intent, placesJson: placesJson), intent, layoutJson, decorate, accounts,
+        var built = BuiltWorlds.Of(layoutJson, intent, placesJson: placesJson);
+        if (overrideRefusals && built.Ended is not null)
+            built = BuiltWorlds.Of(layoutJson, intent, placesJson: placesJson, pastRefusals: true);
+        return ComposeBuilt(doc, built, intent, layoutJson, decorate, accounts,
                             placesJson, overrideRefusals);
     }
 
@@ -136,6 +139,8 @@ public static class MapExportComposer
         IReadOnlyDictionary<string, (string Uuid, string Name)>? accounts = null, string? placesJson = null,
         bool overrideRefusals = false)
     {
+        if (built.Ended is { } ended) return Refuse(MapCriteria.CannotBePlayed, ended.Findings);
+
         // Every check of the built world (Checks, CheckStation.World), in their order: the goals over the ground the
         // build stood on (OB17), floating over the world just built (OB37, OB38), and the rest. The first gate
         // that refuses names the refusal; a complaint rides on the composition.

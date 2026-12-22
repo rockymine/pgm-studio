@@ -31,7 +31,7 @@ internal sealed class MapReportEndpoint(MapRepository repo, MapReport report) : 
 
         var asText = TextAnswer.Wanted(HttpContext);
         var pictures = !asText && Query<bool?>("pictures", isRequired: false) == true;
-        if (await report.OfAsync(map, pictures, ct) is not { } answer)
+        if (await report.OfAsync(HttpContext, map, pictures, ct) is not { } answer)
         {
             await Refusals.WriteAsync(HttpContext, 404, "no world to read",
                 [new Vocabulary.Finding(PgmStudio.Build.Sketch.SketchRules.NothingStored,
