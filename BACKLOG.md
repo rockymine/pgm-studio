@@ -416,19 +416,16 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   `XmlWriter`, and hand them to the check. Evidence: `grep -rn "\.Includes" src` finds `MapParser`, `XmlWriter`,
   `MapStandards` and the water-lane pair, and nothing under `Data`. `docs/pgm/include-resolution.md` §5 states
   what holds.
-- [ ] **RP129 — A read of a world in memory does not encode it as NBT first.** Seven renderers take
+- [ ] **RP129 — A read of a world in memory does not encode it as NBT first.** Several reads take
   `IEnumerable<AnvilRegion.Chunk>` so one path reads both a `.mca` file and a built world, and the built one
   arrives through `AnvilRegion.FromWorld`, which runs `AnvilRegionWriter.BuildLevel` over every chunk on every
-  call: `TopDownRender:130`, `SectionRender:81`, `SectionText:64`, `SurfaceReport:80` and `:98`,
-  `StructureFinder:124`, `HeightProfileRender:65`, `MirrorReport:51`, and `WorldReads.Reach`
-  (`WorldReadEndpoints:123`). Give the renderers one section reader both sources answer — the file's decoded
+  call: `SectionText`, `SurfaceReport`, `MirrorReport` and `GroundReach`. Give the reads one section reader both sources answer — the file's decoded
   sections, or `VoxelWorld`'s own — so a built world is read where it stands; measure a board's `report` before
   and after. `docs/world-scan/read-backs.md`.
 
-- [ ] **RP130 — A scale word is read once.** Outside `WorldRenderEndpoint.ScaleRange`, three routes clamp their
-  own `scale` by hand: `render/walk` 1–8 default 2 (`WorldReadEndpoints:1134`), the change diff 1–16 default 4
-  (`MapChangeEndpoints:144`) and the terrain preview (`TerrainPreviewEndpoints:124`). Give them the same range
-  reader, so the word is declared and clamped in one place. `docs/world-scan/read-backs.md`.
+- [ ] **RP130 — A scale word is read once.** The isometric reads
+  (`BoardIsometricEndpoint`) and the terrain preview (`TerrainPreviewEndpoints`) each clamp `scale` by hand. Give them one
+  reader that takes the least, the most and the absent value. `docs/world-scan/read-backs.md`.
 
 - [ ] **G143 — the board deriver calls segments "edges", which is the one word the model reserves.**
   `model.md` fixes the vocabulary: an **edge** is one full side end to end, a **run** is a contiguous

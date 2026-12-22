@@ -36,7 +36,8 @@ internal sealed class EyeReadEndpoint(MapRepository repo, MapReader reader, MapA
             new QueryWord("look", "A thing to see, as `x,z` — a boulder, a spawn, a wall, a house. Alone, the eye "
                 + "finds a place on ground within about ten blocks that sees its middle, both flanks and its top "
                 + "with nothing in the way, and hovers over it where no ground does; with `from`, the eye stands "
-                + "at `from` and faces it."),
+                + "at `from` and faces it. As `x0,y0,z0,x1,y1,z1`, the far corner one past the last block, a box to hold in the "
+                + "frame; as `x,y,z`, a block whose whole piece is that box."),
             new QueryWord("from", "Where the eye stands, as `x,z`: a player's eye height over the ground there. "
                 + "Facing a `look` from a column with no ground, the eye hovers level with the thing's middle."),
             new QueryWord("eye", "Exactly where the eye stands, as `x,y,z`, facing `yaw` and `pitch` — the camera "
@@ -44,11 +45,13 @@ internal sealed class EyeReadEndpoint(MapRepository repo, MapReader reader, MapA
                 + "`look` nor `from`."),
             new QueryWord("y", "The eye's height, overriding the one `from` stands at. Ignored with `look` alone."),
             new QueryWord("yaw", "Which way the eye faces with `from` or `eye` alone, in the game's own degrees: 0 "
-                + "south (+z), 90 west, 180 north, −90 east, from −180 to 180. Absent is 0. Ignored with `look`."),
+                + "south (+z), 90 west, 180 north, −90 east, from −180 to 180. Absent is 0. With a box or a block as `look`, the side it is "
+                + "seen from, and absent takes a corner that sees it. Ignored with `look` as `x,z`."),
             new QueryWord("pitch", "Degrees below the horizon, negative looking up; 90 looks straight down. Absent "
                 + "is 10 with `from` or `eye` alone; with `look` and `from`, absent tips the eye to the thing's "
-                + "middle. Ignored with `look` alone."),
-            new QueryWord("fov", "Horizontal field of view, 30 to 110 degrees. Absent is 70.", Min: 30, Max: 110),
+                + "middle, and with a box or a block, absent is 38 or steeper where something is in the way. "
+                + "Ignored with `look` alone as `x,z`."),
+            new QueryWord("fov", "Horizontal field of view, 30 to 110 degrees. Absent is 70, and 50 with a box or a block as `look`.", Min: 30, Max: 110),
             new QueryWord("width", "Pixels across, 160 to 1920. Absent is 960.", Min: 160, Max: 1920),
             new QueryWord("height", "Pixels down, 90 to 1080. Absent is 540.", Min: 90, Max: 1080),
             new QueryWord("flat", "`1` draws every sprite as its own mean colour — the picture the other reads "
@@ -91,16 +94,17 @@ internal sealed class EyeReadEndpoint(MapRepository repo, MapReader reader, MapA
         return Shot(read.Built, _textures!, aim);
     }
 
-    /// <summary>The picture <paramref name="aim"/> asks of <paramref name="built"/> and its text twin, kept with
-    /// the world — the one draw this read and the report both take, so a view drawn by either is the other's.
-    /// Null where the aim finds no place to stand. The caller holds a turn (<see cref="EyeRenders.TurnAsync"/>).</summary>
-    internal static EyeShot? Shot(BuiltWorld built, BlockTextureSet textures, EyeAim aim) =>
-        EyeRenders.Of(built, textures, aim.Flat, aim.Key, scene =>
+    /// <summary>The kept or new picture an aim asks for, null without a place to stand; hold <see cref="EyeRenders.TurnAsync"/>.</summary>
+    internal static EyeShot? Shot(BuiltWorld built, BlockTextureSet textures, EyeAim asked)
+    {
+        var aim = asked.On(built);
+        return EyeRenders.Of(built, textures, aim.Flat, aim.Key, scene =>
         {
             if (aim.Resolve(scene) is not ({ } camera, var how)) return null;
             var picture = scene.Draw(camera, aim.Width, aim.Height);
             return new EyeShot(picture.Png(), Describe(picture, camera, how));
         });
+    }
 
     /// <summary>Which way a pitch looks, since the number alone leaves it to the reader: the game counts
     /// degrees below the horizon, so a positive pitch looks down.</summary>

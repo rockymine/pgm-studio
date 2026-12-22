@@ -8,6 +8,8 @@ internal readonly record struct DebugKey(string Color, string Text, bool Hatch);
 /// <summary>Draws a <see cref="DebugBoard"/> on a canvas, the ground first and the marks last.</summary>
 internal sealed class DebugPainter
 {
+    internal const int LegendRowHeight = 18;
+    internal const double LegendTextSize = 12;
     private const int Margin = 34;
     private const string VoidColor = "#1d2030";
     private const string FlatColor = "#b4b4b4";
@@ -24,7 +26,7 @@ internal sealed class DebugPainter
         if (board.Plane != DebugPlane.Plan)
         {
             board = board.Upright();
-            if (view.Crop is { } asked) view = view with { Crop = new ColumnRect(asked.MinX, 1 - asked.MaxZ, asked.MaxX, 1 - asked.MinZ) };
+            if (view.Crop is { } asked) view = view with { Crop = DebugBoard.HeightsUp.ToMap(asked) };
         }
         (this.board, this.view) = (board, view);
         crop = CropOf(board, view);
@@ -37,7 +39,7 @@ internal sealed class DebugPainter
         var bare = !view.Rulers && shownLegend.Count == 0 && head == 0;
         var offset = view.Rulers ? 0 : bare ? Margin : Margin - 4;
         var tail = bare ? 0 : 10;
-        var legendHeight = shownLegend.Count == 0 ? 0 : 10 + shownLegend.Count * 18;
+        var legendHeight = shownLegend.Count == 0 ? 0 : 10 + shownLegend.Count * LegendRowHeight;
         Frame = new DebugFrame(offset, offset, crop.Width * cell + Margin + tail - offset,
             Margin + head + crop.Depth * cell + tail + legendHeight - offset);
     }
@@ -51,10 +53,10 @@ internal sealed class DebugPainter
     /// <summary>The largest cell whose plot stays within a number of pixels, at least one.</summary>
     public int CellWithin(int pixels) => Math.Max(1, (pixels - Margin * 2) / Math.Max(crop.Width, crop.Depth));
 
-    private int Left(int x) => Margin + (x - crop.MinX) * cell;
-    private int Top(int z) => Margin + (z - crop.MinZ) * cell;
-    private double MiddleX(int x) => Margin + (x - crop.MinX + 0.5) * cell;
-    private double MiddleZ(int z) => Margin + (z - crop.MinZ + 0.5) * cell;
+    private int Left(int x) => Margin + crop.X.Offset(x) * cell;
+    private int Top(int z) => Margin + crop.Z.Offset(z) * cell;
+    private double MiddleX(int x) => Margin + (crop.X.Offset(x) + 0.5) * cell;
+    private double MiddleZ(int z) => Margin + (crop.Z.Offset(z) + 0.5) * cell;
 
     public void Paint(DebugCanvas canvas)
     {
@@ -97,7 +99,7 @@ internal sealed class DebugPainter
         bounds.AddRange(board.Regions.Select(region => region.Blocks));
         foreach (var path in board.Paths.Where(path => path.Blocks.Count > 0))
             bounds.Add(ColumnRect.Around(path.Blocks));
-        foreach (var mark in board.Marks) bounds.Add(new ColumnRect(mark.X, mark.Z, mark.X + 1, mark.Z + 1));
+        foreach (var mark in board.Marks) bounds.Add(ColumnRect.FromLast(mark.X, mark.Z, mark.X, mark.Z));
         foreach (var edges in board.EdgeSets.Where(set => set.Edges.Count > 0))
             bounds.Add(ColumnRect.Around(edges.Edges.Select(edge => (edge.Inside.X, edge.Inside.Z))));
         return bounds.Count == 0 ? default : bounds.Aggregate((all, next) => all.Around(next));
@@ -116,14 +118,14 @@ internal sealed class DebugPainter
 
     private void DrawGround(DebugCanvas canvas)
     {
-        canvas.Fill(Left(crop.MinX), Top(crop.MinZ), crop.Width * cell, crop.Depth * cell, board.Plane == DebugPlane.Plan ? VoidColor : AirColor);
+        FillBlocks(canvas, crop, board.Plane == DebugPlane.Plan ? VoidColor : AirColor);
 
         var tones = GroundTones();
         if (board.Heights is null && tones is null)
         {
             foreach (var rect in board.Ground)
                 if (rect.Intersect(crop) is { } shown)
-                    canvas.Fill(Left(shown.MinX), Top(shown.MinZ), shown.Width * cell, shown.Depth * cell, FlatColor);
+                    FillBlocks(canvas, shown, FlatColor);
             return;
         }
 
@@ -131,17 +133,17 @@ internal sealed class DebugPainter
         int low = heights.Count > 0 ? heights.Values.Min() : 0, high = heights.Count > 0 ? heights.Values.Max() : 0;
         var span = Math.Max(1, high - low);
 
-        string? ColorAt(int x, int z)
+        string? ColorAt(Column column)
         {
-            var hasHeight = heights.TryGetValue((x, z), out var height);
+            var hasHeight = heights.TryGetValue(column, out var height);
             var lit = 1.0;
             if (hasHeight)
             {
-                var east = At(heights, x + 1, z, height) - At(heights, x - 1, z, height);
-                var south = At(heights, x, z + 1, height) - At(heights, x, z - 1, height);
+                var east = At(heights, column.Shifted(1, 0), height) - At(heights, column.Shifted(-1, 0), height);
+                var south = At(heights, column.Shifted(0, 1), height) - At(heights, column.Shifted(0, -1), height);
                 lit = Math.Clamp(1 + 0.09 * (east + south), 0.45, 1.45);
             }
-            if (tones is not null && tones.TryGetValue((x, z), out var rgb))
+            if (tones is not null && tones.TryGetValue(column, out var rgb))
             {
                 var shade = 1 + (lit - 1) * 0.5;
                 int Channel(int shift) => Math.Clamp((int)Math.Round(((rgb >> shift) & 0xff) * shade), 0, 255);
@@ -153,20 +155,11 @@ internal sealed class DebugPainter
             return $"#{grey:x2}{grey:x2}{grey:x2}";
         }
 
-        for (var z = crop.MinZ; z < crop.MaxZ; z++)
-        {
-            var runStart = crop.MinX;
-            string? runColor = null;
-            for (var x = crop.MinX; x <= crop.MaxX; x++)
-            {
-                var color = x < crop.MaxX ? ColorAt(x, z) : null;
-                if (x < crop.MaxX && color == runColor) continue;
-                if (runColor is not null) canvas.Fill(Left(runStart), Top(z), (x - runStart) * cell, cell, runColor);
-                runStart = x;
-                runColor = color;
-            }
-        }
+        foreach (var (row, color) in crop.Stretches(ColorAt)) FillBlocks(canvas, row, color);
     }
+
+    private void FillBlocks(DebugCanvas canvas, ColumnRect blocks, string color, double opacity = 1) =>
+        canvas.Fill(Left(blocks.MinX), Top(blocks.MinZ), blocks.Width * cell, blocks.Depth * cell, color, opacity);
 
     private IReadOnlyDictionary<(int X, int Z), int>? GroundTones()
     {
@@ -179,46 +172,31 @@ internal sealed class DebugPainter
         return tones;
     }
 
-    private static int At(IReadOnlyDictionary<(int X, int Z), int> heights, int x, int z, int fallback) =>
-        heights.TryGetValue((x, z), out var height) ? height : fallback;
+    private static int At(IReadOnlyDictionary<(int X, int Z), int> heights, Column column, int fallback) =>
+        heights.TryGetValue(column, out var height) ? height : fallback;
 
     private void DrawColumns(DebugCanvas canvas, DebugColumns set)
     {
         var blocks = set.Blocks as ISet<(int X, int Z)> ?? new HashSet<(int X, int Z)>(set.Blocks);
-        foreach (var (x, z, length) in RowsOf(blocks.Contains)) canvas.Fill(Left(x), Top(z), length * cell, cell, set.Color, set.Opacity);
+        foreach (var row in RowsOf(blocks.Contains)) FillBlocks(canvas, row, set.Color, set.Opacity);
     }
 
     private void DrawCovered(DebugCanvas canvas)
     {
-        foreach (var (x, z, length) in RowsOf(board.Covered.Contains)) canvas.Roof(Left(x), Top(z), length * cell, cell);
+        foreach (var row in RowsOf(board.Covered.Contains)) canvas.Roof(Left(row.MinX), Top(row.MinZ), row.Width * cell, cell);
     }
 
-    private IEnumerable<(int X, int Z, int Length)> RowsOf(Func<(int X, int Z), bool> holds)
-    {
-        for (var z = crop.MinZ; z < crop.MaxZ; z++)
-        {
-            int? start = null;
-            for (var x = crop.MinX; x <= crop.MaxX; x++)
-            {
-                var inside = x < crop.MaxX && holds((x, z));
-                if (inside) start ??= x;
-                else if (start is { } from)
-                {
-                    yield return (from, z, x - from);
-                    start = null;
-                }
-            }
-        }
-    }
+    private IEnumerable<ColumnRect> RowsOf(Func<(int X, int Z), bool> holds) =>
+        crop.Stretches(column => holds(column) ? "held" : null).Select(row => row.Stretch);
 
     private void DrawGrid(DebugCanvas canvas)
     {
         var every = cell >= 12 ? 1 : 8;
         static DebugPen Pen(int at) => at % 16 == 0 ? new DebugPen("#000", 1.2, 0.35) : new DebugPen("#000", 0.6, 0.13);
-        for (var x = crop.MinX; x <= crop.MaxX; x++)
-            if (x % every == 0) canvas.Line(Left(x), Top(crop.MinZ), Left(x), Top(crop.MaxZ), Pen(x));
-        for (var z = crop.MinZ; z <= crop.MaxZ; z++)
-            if (z % every == 0) canvas.Line(Left(crop.MinX), Top(z), Left(crop.MaxX), Top(z), Pen(z));
+        foreach (var x in Span.FromLast(crop.MinX, crop.MaxX).Multiples(every))
+            canvas.Line(Left(x), Top(crop.MinZ), Left(x), Top(crop.MaxZ), Pen(x));
+        foreach (var z in Span.FromLast(crop.MinZ, crop.MaxZ).Multiples(every))
+            canvas.Line(Left(crop.MinX), Top(z), Left(crop.MaxX), Top(z), Pen(z));
     }
 
     private void DrawNumbers(DebugCanvas canvas, IReadOnlyDictionary<(int X, int Z), int> heights)
@@ -226,13 +204,10 @@ internal sealed class DebugPainter
         var every = NumberEvery(cell);
         var size = every == 1 ? Math.Clamp(cell * 0.52, 9, 18) : 10;
         var ink = new DebugInk("#fff", size, DebugAnchor.Middle, Halo: "#000", HaloWidth: size * 0.22, HaloOpacity: 0.8);
-        for (var z = crop.MinZ; z < crop.MaxZ; z++)
-        {
-            if (z % every != 0) continue;
-            for (var x = crop.MinX; x < crop.MaxX; x++)
-                if (x % every == 0 && heights.TryGetValue((x, z), out var height))
+        foreach (var z in crop.Z.Multiples(every))
+            foreach (var x in crop.X.Multiples(every))
+                if (heights.TryGetValue((x, z), out var height))
                     canvas.Text(MiddleX(x), MiddleZ(z) + size * 0.35, $"{height}", ink);
-        }
     }
 
     private const double RegionStroke = 2.5;
@@ -254,7 +229,7 @@ internal sealed class DebugPainter
         var width = Math.Max(1.5, cell * 0.1);
         var inset = width / 2;
         var strokes = new List<(double, double, double, double)>();
-        foreach (var line in Lines(set.Edges))
+        foreach (var line in EdgeRun.Of(set.Edges))
         {
             var before = line.ReachesBefore ? inset : 0;
             var after = line.ReachesAfter ? inset : 0;
@@ -275,48 +250,9 @@ internal sealed class DebugPainter
         canvas.Text(Left(corner.X) + 3, Top(corner.Z) + 11, set.Tag, new DebugInk(set.Color, 10, Bold: false, Halo: "#fff"));
     }
 
-    private static IEnumerable<EdgeLine> Lines(IEnumerable<BlockEdge> edges)
-    {
-        var upright = new SortedSet<(int X, int Inward, int Z)>();
-        var across = new SortedSet<(int Z, int Inward, int X)>();
-        foreach (var edge in edges)
-        {
-            if (edge.Inside.Z == edge.Outside.Z)
-                upright.Add((Math.Max(edge.Inside.X, edge.Outside.X), edge.Inside.X > edge.Outside.X ? 1 : -1, edge.Inside.Z));
-            else
-                across.Add((Math.Max(edge.Inside.Z, edge.Outside.Z), edge.Inside.Z > edge.Outside.Z ? 1 : -1, edge.Inside.X));
-        }
-        var uprightAt = upright.Select(edge => (edge.X, edge.Z)).ToHashSet();
-        var acrossAt = across.Select(edge => (edge.Z, edge.X)).ToHashSet();
-        foreach (var ((x, inward), fromZ, toZ) in Runs(upright.Select(edge => ((edge.X, edge.Inward), edge.Z))))
-        {
-            var outsideX = inward > 0 ? x - 1 : x;
-            yield return new EdgeLine(x, fromZ, x, toZ, inward, acrossAt.Contains((fromZ, outsideX)), acrossAt.Contains((toZ, outsideX)));
-        }
-        foreach (var ((z, inward), fromX, toX) in Runs(across.Select(edge => ((edge.Z, edge.Inward), edge.X))))
-        {
-            var outsideZ = inward > 0 ? z - 1 : z;
-            yield return new EdgeLine(fromX, z, toX, z, inward, uprightAt.Contains((fromX, outsideZ)), uprightAt.Contains((toX, outsideZ)));
-        }
-    }
-
-    private readonly record struct EdgeLine(int FromX, int FromZ, int ToX, int ToZ, int Inward, bool ReachesBefore, bool ReachesAfter);
-
-    private static IEnumerable<((int At, int Inward) Line, int From, int To)> Runs(IEnumerable<((int At, int Inward) Line, int At)> unit)
-    {
-        ((int At, int Inward) Line, int From, int To)? run = null;
-        foreach (var (line, at) in unit)
-        {
-            if (run is { } open && open.Line == line && open.To == at) { run = (line, open.From, at + 1); continue; }
-            if (run is { } done) yield return done;
-            run = (line, at, at + 1);
-        }
-        if (run is { } last) yield return last;
-    }
-
     private void DrawPath(DebugCanvas canvas, DebugPath path)
     {
-        var thin = Math.Max(1.5, cell * 0.12);
+        var thin = Math.Max(2, cell * 0.25);
 
         for (var index = 1; index < path.Blocks.Count; index++)
         {
@@ -343,16 +279,16 @@ internal sealed class DebugPainter
 
     private void DrawMark(DebugCanvas canvas, DebugMark mark)
     {
-        double x = MiddleX(mark.X), y = MiddleZ(mark.Z);
+        double across = MiddleX(mark.X), down = MiddleZ(mark.Z);
         var radius = Math.Max(5, cell * 0.45);
         switch (mark.Shape)
         {
-            case DebugMarkShape.Square: canvas.Box(x - radius, y - radius, radius * 2, radius * 2, mark.Color, 0.55, "#000", 2); break;
-            case DebugMarkShape.Ring: canvas.Dot(x, y, radius, null, mark.Color, 3); break;
-            default: canvas.Dot(x, y, radius * 0.7, mark.Color, "#000", 1.5); break;
+            case DebugMarkShape.Square: canvas.Box(across - radius, down - radius, radius * 2, radius * 2, mark.Color, 0.55, "#000", 2); break;
+            case DebugMarkShape.Ring: canvas.Dot(across, down, radius, null, mark.Color, 3); break;
+            default: canvas.Dot(across, down, radius * 0.7, mark.Color, "#000", 1.5); break;
         }
         if (view.Labels && mark.Label.Length > 0)
-            canvas.Text(x + radius + 3, y + 4, mark.Label, new DebugInk("#000", 12, Halo: "#fff"));
+            canvas.Text(across + radius + 3, down + 4, mark.Label, new DebugInk("#000", 12, Halo: "#fff"));
     }
 
     private void DrawRulers(DebugCanvas canvas)
@@ -364,12 +300,13 @@ internal sealed class DebugPainter
             _ => ("x", "z", 1),
         };
         canvas.Text(4, 14, $"{across} → {down} {(sign < 0 ? "↑" : "↓")}", new DebugInk("#333", 11));
+        int Shown(int row) => sign * row;
         var step = Math.Max(1, (int)Math.Ceiling(46.0 / cell));
         step = step <= 1 ? 1 : step <= 2 ? 2 : step <= 5 ? 5 : step <= 10 ? 10 : step <= 16 ? 16 : step <= 32 ? 32 : 64;
-        for (var x = crop.MinX; x < crop.MaxX; x++)
-            if (x % step == 0) canvas.Text(MiddleX(x), Margin - 8, $"{x}", new DebugInk("#333", 11, DebugAnchor.Middle, Bold: false));
-        for (var z = crop.MinZ; z < crop.MaxZ; z++)
-            if (z % step == 0) canvas.Text(Margin - 5, MiddleZ(z) + 4, $"{sign * z}", new DebugInk("#333", 11, DebugAnchor.End, Bold: false));
+        foreach (var x in crop.X.Multiples(step))
+            canvas.Text(MiddleX(x), Margin - 8, $"{x}", new DebugInk("#333", 11, DebugAnchor.Middle, Bold: false));
+        foreach (var z in crop.Z.Multiples(step))
+            canvas.Text(Margin - 5, MiddleZ(z) + 4, $"{Shown(z)}", new DebugInk("#333", 11, DebugAnchor.End, Bold: false));
     }
 
     private static List<DebugKey> LegendOf(DebugBoard board)
@@ -397,8 +334,8 @@ internal sealed class DebugPainter
         {
             if (hatch) canvas.Roof(left, top - 10, 14, 12);
             canvas.Box(left, top - 10, 14, 12, hatch ? null : color, 1, color, 1.5);
-            canvas.Text(left + 22, top, text, new DebugInk("#111", 12, Bold: false));
-            top += 18;
+            canvas.Text(left + 22, top, text, new DebugInk("#111", LegendTextSize, Bold: false));
+            top += LegendRowHeight;
         }
     }
 }

@@ -1,5 +1,6 @@
 using System.Globalization;
 using PgmStudio.Geom;
+using PgmStudio.Geom.Algorithms;
 using PgmStudio.Geom.Render;
 
 namespace PgmStudio.Render.Debug;
@@ -13,74 +14,82 @@ internal sealed class DebugPixels : DebugCanvas
 
     private readonly int width, height;
     private readonly byte[] pixels;
-    private int moveX, moveY;
-    private (int MinX, int MinY, int MaxX, int MaxY) clip;
+    private int moveRight, moveDown;
+    private (int Left, int Top, int Right, int Bottom) clip;
 
     public DebugPixels(DebugFrame frame, string paper = "#ffffff")
     {
         (width, height) = (frame.Width, frame.Height);
         pixels = new byte[width * height * 3];
-        (moveX, moveY) = (-frame.Left, -frame.Top);
+        (moveRight, moveDown) = (-frame.Left, -frame.Top);
         clip = (0, 0, width, height);
         Fill(frame.Left, frame.Top, frame.Width, frame.Height, paper);
+    }
+
+    private DebugPixels(PngImage image)
+    {
+        (width, height) = (image.Width, image.Height);
+        pixels = new byte[width * height * 3];
+        for (var pixel = 0; pixel < width * height; pixel++)
+            image.Rgba.AsSpan(pixel * 4, 3).CopyTo(pixels.AsSpan(pixel * 3));
     }
 
     public byte[] Finish() => PngWriter.Encode(width, height, pixels);
 
     public override void Shifted(int down, Action draw)
     {
-        moveY += down;
+        moveDown += down;
         draw();
-        moveY -= down;
+        moveDown -= down;
     }
 
-    public override void Clipped(int x, int y, int width, int height, Action draw)
+    public override void Clipped(int left, int top, int width, int height, Action draw)
     {
         var before = clip;
-        clip = (Math.Max(clip.MinX, x + moveX), Math.Max(clip.MinY, y + moveY),
-            Math.Min(clip.MaxX, x + moveX + width), Math.Min(clip.MaxY, y + moveY + height));
+        clip = (Math.Max(clip.Left, left + moveRight), Math.Max(clip.Top, top + moveDown),
+            Math.Min(clip.Right, left + moveRight + width), Math.Min(clip.Bottom, top + moveDown + height));
         draw();
         clip = before;
     }
 
     public override void Crisp(Action draw) => draw();
 
-    public override void Fill(double x, double y, double width, double height, string color, double opacity = 1) =>
-        Cover(x + moveX, y + moveY, x + moveX + width, y + moveY + height, Packed(color), opacity);
+    public override void Fill(double left, double top, double width, double height, string color, double opacity = 1) =>
+        Cover(left + moveRight, top + moveDown, left + moveRight + width, top + moveDown + height, Packed(color), opacity);
 
-    private void Cover(double minX, double minY, double maxX, double maxY, int rgb, double opacity)
+    private void Cover(double left, double top, double right, double bottom, int rgb, double opacity)
     {
-        for (var row = Math.Max(clip.MinY, (int)Math.Floor(minY)); row < Math.Min(clip.MaxY, maxY); row++)
+        for (var row = Math.Max(clip.Top, (int)Math.Floor(top)); row < Math.Min(clip.Bottom, bottom); row++)
         {
-            var down = Math.Min(row + 1, maxY) - Math.Max(row, minY);
-            for (var column = Math.Max(clip.MinX, (int)Math.Floor(minX)); column < Math.Min(clip.MaxX, maxX); column++)
-                Mix(column, row, rgb, opacity * down * (Math.Min(column + 1, maxX) - Math.Max(column, minX)));
+            var down = Math.Min(row + 1, bottom) - Math.Max(row, top);
+            for (var column = Math.Max(clip.Left, (int)Math.Floor(left)); column < Math.Min(clip.Right, right); column++)
+                Mix(column, row, rgb, opacity * down * (Math.Min(column + 1, right) - Math.Max(column, left)));
         }
     }
 
     private void Mix(int column, int row, int rgb, double weight)
     {
-        if (column < clip.MinX || column >= clip.MaxX || row < clip.MinY || row >= clip.MaxY || weight <= 0) return;
+        if (column < clip.Left || column >= clip.Right || row < clip.Top || row >= clip.Bottom || weight <= 0) return;
         if (weight >= 0.999) Raster.Set(pixels, width, column, row, rgb);
         else Raster.Over(pixels, width, column, row, rgb, weight);
     }
 
-    public override void Roof(double x, double y, double width, double height)
+    public override void Roof(double left, double top, double width, double height)
     {
-        int left = (int)x + moveX, top = (int)y + moveY;
-        for (var row = top; row < top + (int)height; row++)
-            for (var column = left; column < left + (int)width; column++)
+        int firstColumn = (int)left + moveRight, firstRow = (int)top + moveDown;
+        for (var row = firstRow; row < firstRow + (int)height; row++)
+            for (var column = firstColumn; column < firstColumn + (int)width; column++)
                 Mix(column, row, RoofColor, ((column + row) & 7) < 3 ? 0.75 : 0.22);
     }
 
-    public override void Box(double x, double y, double width, double height, string? fill, double fillOpacity, string stroke, double strokeWidth)
+    public override void Box(double left, double top, double width, double height, string? fill, double fillOpacity, string stroke, double strokeWidth)
     {
-        if (fill is not null) Fill(x, y, width, height, fill, fillOpacity);
+        if (fill is not null) Fill(left, top, width, height, fill, fillOpacity);
         var half = strokeWidth / 2;
-        Fill(x - half, y - half, width + strokeWidth, strokeWidth, stroke);
-        Fill(x - half, y + height - half, width + strokeWidth, strokeWidth, stroke);
-        Fill(x - half, y + half, strokeWidth, height - strokeWidth, stroke);
-        Fill(x + width - half, y + half, strokeWidth, height - strokeWidth, stroke);
+        Fill(left - half, top - half, width + strokeWidth, strokeWidth, stroke);
+        Fill(left - half, top + height - half, width + strokeWidth, strokeWidth, stroke);
+        Fill(left - half, top + half, strokeWidth, height - strokeWidth, stroke);
+        Fill(left + width - half, top + half, strokeWidth, height - strokeWidth, stroke);
     }
 
     public override void Lines(IReadOnlyList<(double FromX, double FromY, double ToX, double ToY)> lines, DebugPen pen)
@@ -90,8 +99,8 @@ internal sealed class DebugPixels : DebugCanvas
 
     public override void Line(double fromX, double fromY, double toX, double toY, DebugPen pen)
     {
-        (fromX, fromY, toX, toY) = (fromX + moveX, fromY + moveY, toX + moveX, toY + moveY);
-        double acrossX = toX - fromX, acrossY = toY - fromY, length = Distance(acrossX, acrossY);
+        (fromX, fromY, toX, toY) = (fromX + moveRight, fromY + moveDown, toX + moveRight, toY + moveDown);
+        double acrossX = toX - fromX, acrossY = toY - fromY, length = new Vec3(acrossX, acrossY, 0).Length;
         if (length == 0) return;
         var rgb = Packed(pen.Color);
         var (on, off) = pen.Dash ?? (length, 0);
@@ -119,38 +128,35 @@ internal sealed class DebugPixels : DebugCanvas
             Cover(fromX - half, Math.Min(fromY, toY), fromX + half, Math.Max(fromY, toY), rgb, pen.Opacity);
             return;
         }
-        double acrossX = toX - fromX, acrossY = toY - fromY, squared = acrossX * acrossX + acrossY * acrossY;
-        Around(Math.Min(fromX, toX), Math.Min(fromY, toY), Math.Max(fromX, toX), Math.Max(fromY, toY), half, rgb, pen.Opacity, (x, y) =>
+        double[][] line = [[fromX, fromY], [toX, toY]];
+        Around(Math.Min(fromX, toX), Math.Min(fromY, toY), Math.Max(fromX, toX), Math.Max(fromY, toY), half, rgb, pen.Opacity,
+            point => Polyline.Nearest(line, point.X, point.Y).Distance - half);
+    }
+
+    private void Arrow(double tipX, double tipY, double alongX, double alongY, double length, int rgb)
+    {
+        Vec3 tip = new(tipX, tipY, 0), back = new(-alongX, -alongY, 0), beside = new(alongY, -alongX, 0);
+        Around(tipX, tipY, tipX, tipY, length, rgb, 1, point =>
         {
-            var along = squared == 0 ? 0 : Math.Clamp(((x - fromX) * acrossX + (y - fromY) * acrossY) / squared, 0, 1);
-            return Distance(x - fromX - along * acrossX, y - fromY - along * acrossY) - half;
+            var behind = (point - tip).Dot(back);
+            return Math.Max(behind - length, Math.Abs((point - tip).Dot(beside)) - behind / 2);
         });
     }
 
-    private void Arrow(double tipX, double tipY, double alongX, double alongY, double length, int rgb) =>
-        Around(tipX, tipY, tipX, tipY, length, rgb, 1, (x, y) =>
-        {
-            var behind = (tipX - x) * alongX + (tipY - y) * alongY;
-            var beside = Math.Abs((x - tipX) * alongY - (y - tipY) * alongX);
-            return Math.Max(behind - length, beside - behind / 2);
-        });
-
-    private void Around(double minX, double minY, double maxX, double maxY, double reach, int rgb, double opacity, Func<double, double, double> outside)
+    private void Around(double left, double top, double right, double bottom, double reach, int rgb, double opacity, Func<Vec3, double> outside)
     {
-        for (var row = (int)Math.Floor(minY - reach - 1); row <= maxY + reach + 1; row++)
-            for (var column = (int)Math.Floor(minX - reach - 1); column <= maxX + reach + 1; column++)
-                Mix(column, row, rgb, opacity * Math.Clamp(0.5 - outside(column + 0.5, row + 0.5), 0, 1));
+        for (var row = (int)Math.Floor(top - reach - 1); row <= bottom + reach + 1; row++)
+            for (var column = (int)Math.Floor(left - reach - 1); column <= right + reach + 1; column++)
+                Mix(column, row, rgb, opacity * Math.Clamp(0.5 - outside(new Vec3(column + 0.5, row + 0.5, 0)), 0, 1));
     }
 
-    private static double Distance(double x, double y) => new Vec3(x, y, 0).Length;
-
-    public override void Dot(double x, double y, double radius, string? fill, string stroke, double strokeWidth)
+    public override void Dot(double across, double down, double radius, string? fill, string stroke, double strokeWidth)
     {
-        double centreX = x + moveX, centreY = y + moveY;
+        var centre = new Vec3(across + moveRight, down + moveDown, 0);
         if (fill is not null)
-            Around(centreX, centreY, centreX, centreY, radius, Packed(fill), 1, (px, py) => Distance(px - centreX, py - centreY) - radius);
-        Around(centreX, centreY, centreX, centreY, radius + strokeWidth, Packed(stroke), 1,
-            (px, py) => Math.Abs(Distance(px - centreX, py - centreY) - radius) - strokeWidth / 2);
+            Around(centre.X, centre.Y, centre.X, centre.Y, radius, Packed(fill), 1, point => (point - centre).Length - radius);
+        Around(centre.X, centre.Y, centre.X, centre.Y, radius + strokeWidth, Packed(stroke), 1,
+            point => Math.Abs((point - centre).Length - radius) - strokeWidth / 2);
     }
 
     private static int CellOf(double size) => Math.Max(1, (int)Math.Round(size / SizePerCell));
@@ -159,14 +165,14 @@ internal sealed class DebugPixels : DebugCanvas
 
     internal static double WidthAt(double size) => (PixelFont.GlyphSize + 1) * CellOf(size);
 
-    public override void Text(double x, double y, string text, DebugInk ink)
+    public override void Text(double left, double baseline, string text, DebugInk ink)
     {
         var cell = CellOf(ink.Size);
         var length = text.Length * CharacterWidth(ink.Size) - cell;
-        var left = (int)Math.Round(x + moveX - ink.Anchor switch { DebugAnchor.Middle => length / 2, DebugAnchor.End => length, _ => 0 });
-        var top = (int)Math.Round(y + moveY) - PixelFont.GlyphSize * cell;
-        if (ink.Halo is { } halo) Letters(text, left, top, cell, 1, Packed(halo), ink.HaloOpacity);
-        Letters(text, left, top, cell, 0, Packed(ink.Color), 1);
+        var start = (int)Math.Round(left + moveRight - ink.Anchor switch { DebugAnchor.Middle => length / 2, DebugAnchor.End => length, _ => 0 });
+        var top = (int)Math.Round(baseline + moveDown) - PixelFont.GlyphSize * cell;
+        if (ink.Halo is { } halo) Letters(text, start, top, cell, 1, Packed(halo), ink.HaloOpacity);
+        Letters(text, start, top, cell, 0, Packed(ink.Color), 1);
     }
 
     private void Letters(string text, int left, int top, int cell, int border, int rgb, double opacity)
@@ -182,16 +188,24 @@ internal sealed class DebugPixels : DebugCanvas
         }
     }
 
-    public override void Nested(int x, int y, int width, int height, DebugFrame frame, Action<DebugCanvas> draw)
+    public override void Nested(int left, int top, int width, int height, DebugFrame frame, Action<DebugCanvas> draw)
     {
         var inner = new DebugPixels(frame);
         draw(inner);
-        var shrink = Math.Max(1, Math.Max(frame.Width / (double)width, frame.Height / (double)height));
-        int across = Math.Min(width, (int)Math.Round(frame.Width / shrink)), down = Math.Min(height, (int)Math.Round(frame.Height / shrink));
-        int left = x + moveX + (width - across) / 2, top = y + moveY + (height - down) / 2;
+        Paste(inner, left, top, width, height);
+    }
+
+    public override void Image(int left, int top, int width, int height, byte[] png) =>
+        Paste(new DebugPixels(PngReader.Decode(png)), left, top, width, height);
+
+    private void Paste(DebugPixels inner, int left, int top, int width, int height)
+    {
+        var shrink = Math.Max(1, Math.Max(inner.width / (double)width, inner.height / (double)height));
+        int across = Math.Min(width, (int)Math.Round(inner.width / shrink)), down = Math.Min(height, (int)Math.Round(inner.height / shrink));
+        int firstColumn = left + moveRight + (width - across) / 2, firstRow = top + moveDown + (height - down) / 2;
         for (var row = 0; row < down; row++)
             for (var column = 0; column < across; column++)
-                Mix(left + column, top + row, inner.Mean(column * shrink, row * shrink, shrink), 1);
+                Mix(firstColumn + column, firstRow + row, inner.Mean(column * shrink, row * shrink, shrink), 1);
     }
 
     private int Mean(double left, double top, double side)

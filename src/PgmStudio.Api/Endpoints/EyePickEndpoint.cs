@@ -78,6 +78,12 @@ public sealed class EyePickEndpoint(MapRepository repo, MapReader reader, MapArt
                     "the map has no stored sketch layout")], ct);
             return;
         }
+        try { aim = aim.On(read.Built); }
+        catch (ArgumentException fault)
+        {
+            await Refusals.UnreadableAsync(HttpContext, "cannot pick that", fault, ct);
+            return;
+        }
         // Read after the world: a change landing between the two then reads as one the pick has seen, which asks
         // for a redraw rather than letting a stale picture through.
         var change = await log.LatestAsync(map.Slug, ct);

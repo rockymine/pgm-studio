@@ -76,4 +76,16 @@ public sealed class HeadingTests
     [Arguments(300, Side.East)]
     public async Task A_yaw_looks_toward_one_side_most(double yaw, Side side)
         => await Assert.That(Heading.SideOf(yaw)).IsEqualTo(side);
+
+    [Test]
+    [Arguments(0.0, 0.0)]
+    [Arguments(90.0, 30.0)]
+    [Arguments(-135.0, -20.0)]
+    public async Task A_direction_turns_back_into_the_yaw_and_pitch_it_came_from(double yaw, double pitch)
+    {
+        var (x, y, z) = Heading.Direction(yaw, pitch);
+
+        await Assert.That(Heading.YawTo(0, 0, x, z)).IsEqualTo(yaw).Within(1e-9);
+        await Assert.That(Heading.PitchTo(0, 0, 0, x, y, z)).IsEqualTo(pitch).Within(1e-9);
+    }
 }
