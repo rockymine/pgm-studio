@@ -61,6 +61,19 @@ public sealed class LossesTests
     }
 
     [Test]
+    public async Task The_losses_of_one_piece_read_the_same_alone_as_among_all()
+    {
+        var record = Standing();
+        record.Lay(1, 0, 10, 10, House);
+        record.Lay(1, 0, 10, 11, Road);
+
+        var alone = Losses.Of(record, new HashSet<PieceId> { Boulder });
+
+        await Assert.That(alone.All(loss => loss.Piece == Boulder)).IsTrue();
+        await Assert.That(alone.SelectMany(loss => loss.Blocks.Select(at => (at.X, at.Y, at.Z, loss.By.Piece, loss.How)))).IsEquivalentTo(Of(record, Boulder));
+    }
+
+    [Test]
     public async Task The_share_counts_the_blocks_gone_out_of_those_laid_and_leaves_colours_out()
     {
         var record = Standing();

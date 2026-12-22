@@ -71,7 +71,7 @@ public sealed class EyePickEndpoint(MapRepository repo, MapReader reader, MapArt
             return;
         }
 
-        if (await WorldReads.LoadAsync(map, reader, artifacts, ct) is not { } read)
+        if (await WorldReads.LoadAsync(HttpContext, map, reader, artifacts, ct) is not { } read)
         {
             await Refusals.WriteAsync(HttpContext, 404, "no world to read",
                 [new Vocabulary.Finding(PgmStudio.Build.Sketch.SketchRules.NothingStored,

@@ -2,6 +2,7 @@ using PgmStudio.World;
 using PgmStudio.Intent;
 using PgmStudio.Build.Reading;
 using PgmStudio.Geom;
+using PgmStudio.Measures;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Stamping;
 using PgmStudio.Build.Painting;
@@ -25,7 +26,7 @@ public static class WorldBuilder
         return BuildOn(map with { Options = map.Options with { StopAfter = stopAfter } });
     }
 
-    /// <summary>The world of a read map, up to the stage its options end with.</summary>
+    /// <summary>The world of a read map, up to its last stage or the first one refused.</summary>
     public static BuiltWorld BuildOn(ReadMap map)
     {
         var (intent, options, ground) = (map.Intent, map.Options, map.Ground);
@@ -45,12 +46,12 @@ public static class WorldBuilder
         var built = site.Answers;
         built.AddRange(ground.Raised);
 
-        BuiltWorld Stopped()
+        BuiltWorld Stopped(StageEnd? ended)
         {
             var (x, y, z) = SpawnOnGround();
             return new BuiltWorld(world, x, y, z, standing, provenance, options.Shells,
                                   built.Count > 0 ? built : null, ground.Columns, default, terrain.Ground, ground.ThingLayers,
-                                  ground.Enclosures, site.WoolDoors, terrain.SurfaceByLayer, ground.Moves);
+                                  ground.Enclosures, site.WoolDoors, terrain.SurfaceByLayer, ground.Moves, Ended: ended);
         }
 
         (int X, int Y, int Z) SpawnOnGround()
@@ -61,12 +62,18 @@ public static class WorldBuilder
             return (x, PositionSnap.SurfaceY((x, z), terrain.Ground, 1) + 1, z);
         }
 
-        if (!BuildLoop.Run(site, BuildStages.Ground)) return Stopped();
-        var goesOn = BuildLoop.Run(site, BuildStages.GamePieces);
-        built.AddRange(StageAnswers.OfGamePieces(site));
-        if (!goesOn || !BuildLoop.Run(site, BuildStages.Paint) || !BuildLoop.Run(site, BuildStages.Caves) || !BuildLoop.Run(site, BuildStages.Fluids)) return Stopped();
+        var judged = 0;
+        foreach (var stage in BuildStages.All)
+        {
+            var goesOn = BuildLoop.Run(site, stage);
+            if (stage == BuildStages.GamePieces) built.AddRange(StageAnswers.OfGamePieces(site));
+            if (stage == BuildStages.Populate) break;
+            var ended = options.PastRefusals || provenance.Steps.Count == judged ? null
+                : StageEnd.At(new Space(provenance, world, Standing: standing, Surface: terrain.Ground, Mirror: map.Fold), stage);
+            if (ended is not null || !goesOn) return Stopped(ended);
+            judged = provenance.Steps.Count;
+        }
 
-        BuildLoop.Run(site, BuildStages.Populate);
         built.AddRange(StageAnswers.ThingsInStamps(site));
         var dressed = site.Dressing.Placement;
         var (spawnX, spawnY, spawnZ) = standing.Observer is { } observer

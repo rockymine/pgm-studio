@@ -1,4 +1,5 @@
 using PgmStudio.Build.Builder;
+using PgmStudio.Build.Reading;
 using System.Buffers;
 using System.Text;
 using System.Text.Json;
@@ -24,11 +25,13 @@ public static class BuiltWorlds
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    /// <summary>The world these documents build — the one already built where they have been asked before. Given
-    /// <paramref name="stage"/>, the world as it stood at that stage of the build (<see cref="StagedWorld.BuildAt(string, MapIntent, string, string?, bool)"/>),
-    /// which throws <see cref="ArgumentException"/> for a stage the map does not have. <paramref name="placesJson"/>
-    /// is the map's places document, part of the key because a paint rule held to a place reads it.</summary>
-    public static BuiltWorld Of(string layoutJson, MapIntent intent, string? stage = null, string? placesJson = null)
+    /// <summary>The world the documents build, kept for whoever asks for it next.</summary>
+    /// <param name="layoutJson">The sketch layout.</param>
+    /// <param name="intent">The game settings.</param>
+    /// <param name="stage">The stage it is built to, or null; an unknown one throws.</param>
+    /// <param name="placesJson">The map's places document, or null.</param>
+    /// <param name="pastRefusals">Whether the build goes on past a refusal.</param>
+    public static BuiltWorld Of(string layoutJson, MapIntent intent, string? stage = null, string? placesJson = null, bool pastRefusals = false)
     {
         var key = new ArrayBufferWriter<byte>(layoutJson.Length + 2048);
         Compact(layoutJson, key);
@@ -38,8 +41,10 @@ public static class BuiltWorlds
         if (stage is not null) key.Write(Encoding.UTF8.GetBytes(stage));
         key.Write<byte>([0]);
         if (placesJson is not null) Compact(placesJson, key);
+        key.Write<byte>([0, (byte)(pastRefusals ? 1 : 0)]);
         return Worlds.Of(key.WrittenSpan, () => stage is null
-            ? WorldBuilder.Build(layoutJson, intent, placesJson: placesJson)
+            ? WorldBuilder.BuildOn(PieceReader.Read(layoutJson, intent, placesJson) is var map && pastRefusals
+                ? map with { Options = map.Options with { PastRefusals = true } } : map)
             : StagedWorld.BuildAt(layoutJson, intent, stage, placesJson));
     }
 

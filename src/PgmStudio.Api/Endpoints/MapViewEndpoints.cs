@@ -109,7 +109,7 @@ public sealed class MapViewListEndpoint(
         // Read before the world: a change landing between the two then reads as one the pictures have not seen,
         // which asks for a redraw rather than letting a stale picture through.
         var change = await log.LatestAsync(map.Slug, ct);
-        var read = await WorldReads.LoadAsync(map, reader, artifacts, ct);
+        var read = await WorldReads.LoadAsync(HttpContext, map, reader, artifacts, ct);
         var kept = KeptViews.Of(await KeptViews.LoadAsync(artifacts, map.Id, ct), read?.Built);
         var suggested = read is null ? [] : WorldViews.Suggested(read.Built);
         var (set, reason) = await textures.GetAsync(ct);

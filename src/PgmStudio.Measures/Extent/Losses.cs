@@ -39,24 +39,30 @@ public static class Losses
     }
 
     /// <summary>Every loss of the record, each block under the last step that took it, in no set order.</summary>
-    public static IReadOnlyList<Loss> Of(WorldProvenance record)
+    /// <param name="record">The build record.</param>
+    /// <param name="only">The pieces whose losses are read, or null for all.</param>
+    public static IReadOnlyList<Loss> Of(WorldProvenance record, IReadOnlySet<PieceId>? only = null)
     {
         var stacks = new Dictionary<(int X, int Z), Stack>();
-        Stack At((int X, int Z) cell) => stacks.TryGetValue(cell, out var stack) ? stack : stacks[cell] = new Stack();
+        void TakeAt((int X, int Z) cell, BuildStep step, Taken how, CourseSet courses)
+        {
+            if (stacks.TryGetValue(cell, out var stack)) Take(stack, step, how, cell, courses);
+        }
         foreach (var step in record.Steps)
         {
-            foreach (var (cell, courses) in step.Removed) Take(At(cell), step, Taken.Removed, cell, courses);
+            foreach (var (cell, courses) in step.Removed) TakeAt(cell, step, Taken.Removed, courses);
             foreach (var (part, columns) in step.Laid)
                 foreach (var (cell, courses) in columns)
                 {
                     if (courses.IsEmpty) continue;
-                    var stack = At(cell);
-                    Take(stack, step, Taken.Replaced, cell, courses);
+                    TakeAt(cell, step, Taken.Replaced, courses);
+                    if (only?.Contains(step.Piece) == false) continue;
+                    if (!stacks.TryGetValue(cell, out var stack)) stacks[cell] = stack = new Stack();
                     Without(stack.Lost, loss => loss.Piece == step.Piece, courses);
                     stack.Held.Add((step.Piece, part, courses));
                 }
             foreach (var (_, columns) in step.Coloured)
-                foreach (var (cell, courses) in columns) Take(At(cell), step, Taken.Coloured, cell, courses);
+                foreach (var (cell, courses) in columns) TakeAt(cell, step, Taken.Coloured, courses);
         }
         return [.. stacks.Values.SelectMany(stack => stack.Lost)];
     }

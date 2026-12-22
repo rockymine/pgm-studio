@@ -25,13 +25,17 @@ internal static class GoalReadings
     private static IEnumerable<Reading>? Lost(Space space, bool toGoal)
     {
         if (space.Standing is null) return null;
-        var goals = (space.Stated.Destroyables ?? []).Select(goal => goal.Stamp).Concat((space.Stated.Cores ?? []).Select(core => core.Stamp)).ToHashSet();
+        var goals = Goals(space);
         return goals.SelectMany(goal => Taken(space, goal).Where(loss => goals.Contains(loss.By.Piece) == toGoal)
             .GroupBy(loss => toGoal ? loss.By.Piece : goal)
             .Select(group => Readings.Of([.. group], group.Sum(loss => loss.Courses.Count), "taken by", loss => loss.By.Piece) with { Subject = goal }));
     }
 
-    private static IReadOnlyList<Loss> Taken(Space space, PieceId goal) => space.Lost.GetValueOrDefault(goal, []);
+    private static IReadOnlyList<Loss> Taken(Space space, PieceId goal) =>
+        space.Once(nameof(GoalReadings), () => Losses.Of(space.Record, Goals(space)).ToLookup(loss => loss.Piece))[goal].ToList();
+
+    private static IReadOnlySet<PieceId> Goals(Space space) =>
+        (space.Stated.Destroyables ?? []).Select(goal => goal.Stamp).Concat((space.Stated.Cores ?? []).Select(core => core.Stamp)).ToHashSet();
 
     private static IEnumerable<(PieceId Piece, BlockCuboid Box, string Materials)> Monuments(MapIntent stated, Standing standing) =>
         from goal in stated.Destroyables ?? []
