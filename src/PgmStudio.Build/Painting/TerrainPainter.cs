@@ -1,3 +1,4 @@
+using PgmStudio.Build.Paint;
 using PgmStudio.Build.Stamping;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
@@ -81,7 +82,9 @@ public static class TerrainPainter
                 // by granite, diorite, andesite and their polished forms, so a course a lower layer has
                 // already finished in one of those is still unpainted ground to an id-only test and the next
                 // layer's pass writes straight through it.
-                if (world.GetBlock(cell.X, y, cell.Z) != (Blocks.Stone, 0)) continue;
+                var top = decided.Column.SurfaceTop - 1;
+                if (!OnBareStone.Holds(new MaskPosition(cell, decided.Sample, top, top - y, decided.Column.Slope,
+                        There: world.GetBlock(cell.X, y, cell.Z)))) continue;
                 var part = PartAt(bands, y, decided.Rule);
                 if (!parts.TryGetValue(part, out var blocks)) parts[part] = blocks = [];
                 blocks.Add(new LaidBlock(cell.X, y, cell.Z, id, data));
@@ -104,7 +107,7 @@ public static class TerrainPainter
     /// over its top courses (<see cref="ColumnBlocks"/> draws the same line).</summary>
     public static IReadOnlyList<PaintedCourses> Courses(IReadOnlyList<BucketSpan> spans, ColumnProfile column, PaintRule? rule)
     {
-        var ruled = rule is null ? int.MaxValue : column.SurfaceTop - Math.Max(1, rule.Depth);
+        var ruled = rule is null ? int.MaxValue : column.SurfaceTop - rule.Depth;
         var courses = new List<PaintedCourses>();
         foreach (var span in spans)
         {
@@ -134,7 +137,7 @@ public static class TerrainPainter
             if (!column.Structure
                 && Choice(cell.X, cell.Z, column, paint.Theme, teamDamageAt(cell.X, cell.Z), sample, profile.Ground,
                           paint.Turn, rule) is { } choice)
-                patchColumns[cell] = new PatchColumn(choice, paint.Theme, sample, rule?.Cells is not null);
+                patchColumns[cell] = new PatchColumn(choice, paint.Theme, sample, rule?.Held ?? false);
         }
         var settled = SurfacePatches.Settle(patchColumns);
         if (settled.Count == 0) return decided;
@@ -166,7 +169,7 @@ public static class TerrainPainter
         PaintRule? rule = null, TerrainMaterial? top = null)
     {
         var spans = Resolve(column, theme);
-        var ruled = rule is null ? int.MaxValue : column.SurfaceTop - Math.Max(1, rule.Depth);
+        var ruled = rule is null ? int.MaxValue : column.SurfaceTop - rule.Depth;
         for (var i = spans.Count - 1; i >= 0; i--)   // top band first — the preview wants only its top cell
         {
             var span = spans[i];
@@ -214,6 +217,7 @@ public static class TerrainPainter
         return null;
     }
 
+    private static readonly BlockMask OnBareStone = new([(Blocks.Stone, 0)]);
     private static readonly TerrainMaterial Bedrock = new SolidMaterial(Blocks.Bedrock);
 
     /// <summary>The pure band resolver: split one column into bedrock / fill / wall / (rim|surface) by the

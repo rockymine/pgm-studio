@@ -1,3 +1,4 @@
+using PgmStudio.Build.Paint;
 using PgmStudio.Build.Stamping;
 using PgmStudio.Vocabulary;
 using PgmStudio.Minecraft.Anvil;
@@ -21,6 +22,9 @@ public sealed record SnowFall
     /// <summary>How many columns either side the ground is averaged over before the snow is laid on it; 0 lays it on
     /// the ground as it stands.</summary>
     public int Reach { get; init; } = 6;
+
+    /// <summary>The masks of the columns the snow falls on.</summary>
+    public IReadOnlyList<Mask> Masks() => Above is { } line ? [new HeightMask(From: line)] : [];
 }
 
 /// <summary>
@@ -86,7 +90,7 @@ public static class SnowCover
         var depths = new Dictionary<(int X, int Z), int>();
         foreach (var (cell, top) in ground)
         {
-            if (snowAt(cell.X, cell.Z) is not { } fall || (fall.Above is { } line && top - 1 < line)) continue;
+            if (snowAt(cell.X, cell.Z) is not { } fall || !Mask.AllHold(fall.Masks(), new MaskPosition(cell, cell, top - 1))) continue;
             var level = smoothed.Level(cell.X, cell.Z, fall.Reach) ?? top;
             var drift = (int)Math.Round((level - top) * 8, MidpointRounding.AwayFromZero);
             depths[cell] = Math.Clamp(drift + Math.Clamp(fall.Depth, 1, Deepest), 1, Deepest);
