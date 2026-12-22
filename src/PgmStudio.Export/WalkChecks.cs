@@ -101,7 +101,7 @@ public static class WalkChecks
     public static IEnumerable<Finding> GoalsAreFound(MapWalk walk)
     {
         if (walk.BuiltWorld is not { Intent.Wools: { Count: > 0 } wools } built) return Findings.None;
-        var space = MapCriteria.SpaceOf(built, walk.Ground, walk.LaidTo);
+        var space = MapCriteria.SpaceOf(built, walk.Ground);
         return
         [
             .. from wool in wools
