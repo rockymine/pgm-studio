@@ -185,7 +185,8 @@ try {
     JSON.stringify(seated.slice(-2)));
 
     checks.section("Escape steps a picked wing back to its room, then lets the room go");
-  const pickedTitle = () => page.locator(".workspace-inspector .detail-header").first().innerText().catch(() => "");
+  // Read as it stands: with nothing picked there is no header, and a locator would wait out its timeout for one.
+  const pickedTitle = () => page.evaluate(() => document.querySelector(".workspace-inspector .detail-header")?.innerText ?? "");
   await page.mouse.click(wingMiddle.x, wingMiddle.y);
   await page.waitForTimeout(300);
   checks.add("a press inside the picked room's building picks the wing", /building/i.test(await pickedTitle()),

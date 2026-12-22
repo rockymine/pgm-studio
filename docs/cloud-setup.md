@@ -116,6 +116,18 @@ connection to `pgm_studio_test` (a module initializer forces `ConnectionStrings_
 an ambient dev-server value can't redirect the tests at the live DB) and shares one `[NotInParallel("api-db")]`
 group so no per-test schema reset overlaps another test.
 
+**`./tools/db-tests.sh` runs the three database projects side by side**, over an already-built solution. `Data`,
+`Import` and two halves of `Api` each get a database and a temporary folder of their own, made through the same
+`sudo -n mariadb` as the browser sweep. Run by hand without it, the three share `pgm_studio_test`, so they go one
+at a time.
+
+**Every build is optimized, Debug included** (`Directory.Build.props`), because the tests and the browser sweep run the
+Debug output. `dotnet build -p:Optimize=false` gives code a debugger can step through.
+
+**The generator tests share their boards.** `ComposedBoards.Of` in `PgmStudio.Pgm.Tests` composes a request once for
+the whole run, so a new sweep over boards another test already reads costs nothing. A test of the composing itself
+calls `Composer` directly.
+
 The Data suite's migration tests roll the schema back and apply it again, and the test database is kept between
 runs. MariaDB drops a column instantly, leaving it in the table's row format, so `SchemaMigrator.MigrateDown`
 rebuilds every table after a rollback; without that, a wide table such as `room_style` passes the 8126-byte row
@@ -144,9 +156,12 @@ and no revision needs pinning; `PW_CHROMIUM=<path>` still overrides, for a brows
 
 The only prerequisite is the database section above, since the script resets its own schema through `sudo -n
 mariadb` (its default admin path, which works once `sudo service mariadb start` has run). It uses its own port
-(7895) and database (`pgm_studio_e2e`), so a run cannot touch dev data. A full sweep takes about three
-minutes here over an already-built solution, every spec under `tests/e2e`; a cold tree adds the WASM build
-in front of it.
+(7895) and database (`pgm_studio_e2e`), so a run cannot touch dev data. A cold tree adds the WASM build in front of
+the sweep.
+
+**`E2E_LANES=3 ./tools/e2e.sh all` runs three specs at a time**, as CI does on four cores, in about four minutes over
+an already-built solution. Each lane has its own server, database and seed, so a spec never sees another lane's maps.
+Without the variable the sweep runs one spec after another.
 
 **Run it with `Textures__AcceptMojangEula=true`, as CI does.** The Review phase draws with block textures
 (above), and without them `sketch-notes` can check only that the phase says why; with them it writes, answers

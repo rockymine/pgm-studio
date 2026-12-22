@@ -88,7 +88,11 @@ public sealed class SketchImageTests
         [Matrix(true, false)] bool sides, [Matrix(true, false)] bool mesh)
     {
         var tops = Tops(mode, sides, mesh);
-        if (mesh) await Assert.That(tops.Count(column => column.Value != Tops(mode, sides)[column.Key])).IsGreaterThan(100);
+        if (mesh)
+        {
+            var plain = Tops(mode, sides);
+            await Assert.That(tops.Count(column => column.Value != plain[column.Key])).IsGreaterThan(100);
+        }
 
         var unlike = new List<string>();
         foreach (var axis in Symmetry.OrbitAxes(mode))

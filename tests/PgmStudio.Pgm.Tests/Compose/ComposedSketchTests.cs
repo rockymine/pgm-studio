@@ -18,7 +18,7 @@ public sealed class ComposedSketchTests
     {
         foreach (var (players, seed) in Sweep())
         {
-            var stages = Composer.ComposeStages(new ComposeRequest(players, seed: seed));
+            var stages = ComposedBoards.Of(new ComposeRequest(players, seed: seed));
             var sketch = ComposedSketch.Of(stages);
             var ground = SketchLayout.Stack(sketch.Layout)[0];
             var added = ground.Shapes.Where(shape => shape.Operation == "add").Select(shape => shape.Id).ToList();
@@ -39,7 +39,7 @@ public sealed class ComposedSketchTests
     [Test]
     public async Task A_label_names_the_board_for_the_players_asked()
     {
-        var sketch = ComposedSketch.Of(Composer.ComposeStages(new ComposeRequest(8, seed: 4)));
+        var sketch = ComposedSketch.Of(ComposedBoards.Of(new ComposeRequest(8, seed: 4)));
         var labelled = Composer.Label(sketch.Intent, 11, 2, 4);
         await Assert.That(labelled.MaxPlayers).IsEqualTo(11);
         await Assert.That(labelled.Meta!.Name).IsEqualTo("Composed p11 t2 #4");
