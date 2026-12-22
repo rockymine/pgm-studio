@@ -30,6 +30,15 @@ public static class Extent
         world.GetBlock(x, floor, z).Id == Blocks.Air
         && !record.StackAt(x, z).Any(held => held.Piece.OfTheGround && held.Courses.Highest >= floor);
 
+    /// <summary>How far out from a face the void starts for the face to be on it, in blocks.</summary>
+    public const int FaceReach = 3;
+
+    /// <summary>The least percent of a face's columns meeting the void for the face to be on it.</summary>
+    public const int FacePercent = 50;
+
+    /// <summary>Whether a face whose columns meet the void at this share is on the void.</summary>
+    public static bool OnTheVoid(double share) => share * 100 >= FacePercent;
+
     /// <summary>Each face of a room, north, east, south, west, with the share of its columns meeting the void within reach.</summary>
     /// <param name="isVoid">Whether a column holds nothing a player stands on.</param>
     public static IReadOnlyList<(Side Side, double Share)> Faces(ColumnRect room, int reach, Func<int, int, bool> isVoid) =>

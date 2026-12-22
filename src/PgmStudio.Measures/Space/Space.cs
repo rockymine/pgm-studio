@@ -53,9 +53,30 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
 
     /// <summary>Each single subject that <paramref name="asked"/> names here, without pieces that hold no block of it.</summary>
     public IEnumerable<Subject> Named(Subject asked) =>
-        asked.Kind != SubjectKind.Piece ? [asked]
+        asked is { Kind: SubjectKind.Region, Word: PlayRegions.Goal } ? Goals.Select(goal => goal.Goal)
+        : asked.Kind != SubjectKind.Piece ? [asked]
         : (asked.Piece is { } one ? [one] : Things.Where(thing => asked.Word is { } kind ? thing.Kind == kind : !thing.OfTheGround))
-            .Select(thing => new Subject(thing, asked.Part)).Where(subject => subject.BlocksIn(Record).Count > 0);
+            .Select(thing => new Subject(thing, asked.Part)).Where(subject => subject.BlocksIn(Record).Count > 0 && !(asked.Outdoors && Cover.Enclosed(Record, subject)));
+
+    /// <summary>Every monument and core laid, by the part a player breaks, and the team it belongs to.</summary>
+    public IReadOnlyList<(Subject Goal, string Team)> Goals => Once(nameof(Goals), () => (IReadOnlyList<(Subject, string)>)
+    [
+        .. (Stated.Destroyables ?? []).Select(goal => (Goal: new Subject(goal.Stamp, StampParts.Body), goal.Owner))
+            .Concat((Stated.Cores ?? []).Select(goal => (Goal: new Subject(goal.Stamp, StampParts.Casing), goal.Owner)))
+            .Where(goal => goal.Goal.BlocksIn(Record).Count > 0),
+    ]);
+
+    /// <summary>Every goal, spawn and wool a player can stand at.</summary>
+    public IReadOnlyList<Placed> Placed => Once(nameof(Placed), () => (IReadOnlyList<Placed>)
+    [
+        .. Goals.Select(goal => Seated(goal.Goal, PlayRegions.Goal, goal.Team, SeatOf(goal.Goal), [.. Extent.Box(Record, goal.Goal)!.Value.Blocks()]))
+            .Concat(Stated.Spawns.Select(spawn => Seated(spawn.Stamp, PieceKinds.Spawn, spawn.Team, SeatAt(Standing!.PointOf(spawn)))))
+            .Concat((Stated.Wools ?? []).Select(wool => Seated(wool.Stamp, PieceKinds.WoolRoom, wool.Owner, SeatAt(Standing!.PointOf(wool)))))
+            .OfType<Placed>(),
+    ]);
+
+    private static Placed? Seated(Subject subject, string word, string team, WalkPlace? seat, IReadOnlyList<(int X, int Y, int Z)>? blocks = null) =>
+        seat is { } at ? new Placed(subject, word, team, at, blocks ?? [(at.X, at.Y, at.Z)]) : null;
 
     internal T Once<T>(string name, Func<T> take) where T : notnull
     {
