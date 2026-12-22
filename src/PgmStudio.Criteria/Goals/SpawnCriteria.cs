@@ -38,7 +38,7 @@ public static class SpawnCriteria
         {
             var (x, y, z) = OnFoot.Block(spawn.Point);
             var built = Enumerable.Range(y, Walk.Headroom)
-                .Where(course => record.ClaimAt(x, course, z) is { Owner: not null })
+                .Where(course => record.BlockAt(x, course, z) is not null)
                 .Select(course => (x, course, z)).ToList();
             if (built.Count > 0) faults.Add(SpawnPointClear.Fails(spawn.Stamp.ToString(), built));
             if (OnFoot.Seat(spawn.Point, ground) is not { } seat) continue;

@@ -15,8 +15,8 @@ public sealed class HouseCriteriaTests
 
     private static void House(VoxelWorld world, WorldProvenance record, int minX, int floor, PieceId owner)
     {
-        record.ClaimRect(minX, 0, minX + 2, 2, floor, floor, owner);
-        record.ClaimRect(minX, 0, minX + 2, 2, floor + 4, floor + 4, owner);
+        record.LayRect(minX, 0, minX + 2, 2, floor, floor, owner);
+        record.LayRect(minX, 0, minX + 2, 2, floor + 4, floor + 4, owner);
         for (var x = minX; x <= minX + 2; x++)
             for (var z = 0; z <= 2; z++)
             {
@@ -32,7 +32,7 @@ public sealed class HouseCriteriaTests
         for (var x = -4; x <= 14; x++)
             for (var z = -2; z <= 4; z++)
                 for (var y = 0; y <= 9; y++) world.SetBlock(x, y, z, Blocks.Stone);
-        record.ClaimRect(-4, -2, 14, 4, 0, 9);
+        record.LayRect(-4, -2, 14, 4, 0, 9);
         House(world, record, 0, 10, Raised);
         for (var x = 8; x <= 14; x++)
             for (var z = -2; z <= 4; z++) world.SetBlock(x, 10, z, Blocks.Stone);

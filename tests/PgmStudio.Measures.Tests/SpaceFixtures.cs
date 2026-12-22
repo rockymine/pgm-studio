@@ -13,7 +13,7 @@ internal static class SpaceFixtures
     public static WorldProvenance Record()
     {
         var record = new WorldProvenance();
-        record.ClaimRect(-10, -10, 10, 10, 0, 9);
+        record.LayRect(-10, -10, 10, 10, 0, 9);
         return record;
     }
 

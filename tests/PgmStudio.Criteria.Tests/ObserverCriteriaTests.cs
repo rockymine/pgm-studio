@@ -10,17 +10,15 @@ public sealed class ObserverCriteriaTests
 {
     private static void Stand(WorldProvenance record, PieceId stand, int x, params (int X, int Z)[] holders)
     {
-        record.Claim([(x, 0), (x + 1, 0)], new Dictionary<(int X, int Z), CourseSet>
-            { [(x, 0)] = CourseSet.Span(30, 30), [(x + 1, 0)] = CourseSet.Span(30, 30) }, stand, StampParts.Floor);
-        var courses = holders.ToDictionary(cell => cell, _ => CourseSet.Span(31, 31));
-        record.Claim(courses.Keys, courses, stand, StampParts.Holders);
+        record.Lay([(x, 0), (x + 1, 0)], 30, 30, stand, StampParts.Floor);
+        record.Lay(holders, 31, 31, stand, StampParts.Holders);
     }
 
     [Test]
     public async Task A_stand_over_the_map_with_one_holder_fails_and_one_beside_it_or_with_two_passes()
     {
         var record = new WorldProvenance();
-        record.ClaimRect(-20, -20, 20, 20, 0, 9);
+        record.LayRect(-20, -20, 20, 20, 0, 9);
         var lone = new PieceId(PieceKinds.Observer, "lone", 0);
         var paired = new PieceId(PieceKinds.Observer, "paired", 0);
         var beside = new PieceId(PieceKinds.Observer, "beside", 0);

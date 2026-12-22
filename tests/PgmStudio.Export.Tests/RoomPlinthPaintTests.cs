@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Vocabulary;
 using System.Text.Json.Nodes;
 using PgmStudio.Geom;
@@ -68,9 +69,10 @@ public sealed class RoomPlinthPaintTests
     public async Task Painted_against_the_terrains_own_map_the_plinth_stays_raw_stone()
     {
         var (world, tops) = Stepped(0, 0, 10, 10);
-        StructureStamper.StampFoundation(world, tops, 0, 0, 10, 10);
+        var record = new WorldProvenance();
+        StructureStamper.StampFoundation(world, tops, 0, 0, 10, 10, record, new PieceId(PieceKinds.Spawn, "red", 0));
 
-        TerrainPainter.Paint(world, tops, Crest());
+        TerrainPainter.Paint(world, record, tops, Crest());
 
         // Half the footprint stood at the level already and was painted; the half the fill raised is stone.
         await Assert.That(RawStoneIn(world, 15, 0, 0, 10, 10)).IsEqualTo(50);
@@ -84,12 +86,13 @@ public sealed class RoomPlinthPaintTests
     public async Task Folding_the_plinth_into_the_surface_map_finishes_it()
     {
         var (world, tops) = Stepped(0, 0, 10, 10);
+        var record = new WorldProvenance();
         var plinth = StructureStamper.FoundationTops(tops, 0, 0, 10, 10);
-        StructureStamper.StampFoundation(world, tops, 0, 0, 10, 10);
+        StructureStamper.StampFoundation(world, tops, 0, 0, 10, 10, record, new PieceId(PieceKinds.Spawn, "red", 0));
 
         var surface = new Dictionary<(int X, int Z), int>(tops);
         foreach (var (cell, top) in plinth) surface[cell] = top;
-        TerrainPainter.Paint(world, surface, Crest());
+        TerrainPainter.Paint(world, record, surface, Crest());
 
         await Assert.That(RawStoneIn(world, 15, 0, 0, 10, 10)).IsEqualTo(0);
         await Assert.That(world.GetBlock(2, 15, 5)).IsEqualTo((Quartz, 0));   // the levelled half

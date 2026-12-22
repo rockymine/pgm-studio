@@ -18,7 +18,7 @@ public sealed class PieceCriteriaTests
     private static (VoxelWorld World, WorldProvenance Record) Ground()
     {
         var (world, record) = (new VoxelWorld(), new WorldProvenance());
-        record.ClaimRect(-5, 0, 5, 0, 0, 3);
+        record.LayRect(-5, 0, 5, 0, 0, 3);
         for (var x = -5; x <= 5; x++)
             for (var y = 0; y <= 3; y++) world.SetBlock(x, y, 0, Blocks.Stone);
         return (world, record);
@@ -26,7 +26,7 @@ public sealed class PieceCriteriaTests
 
     private static void Lay(VoxelWorld world, WorldProvenance record, int x, int y, PieceId owner)
     {
-        record.ClaimRect(x, 0, x, 0, y, y, owner);
+        record.LayRect(x, 0, x, 0, y, y, owner);
         world.SetBlock(x, y, 0, Blocks.Stone);
     }
 
@@ -56,9 +56,9 @@ public sealed class PieceTopReachedTests
     public async Task A_ledge_only_pillaring_reaches_fails_and_the_plateau_and_an_island_across_the_void_do_not()
     {
         var record = new WorldProvenance();
-        record.ClaimRect(-5, -5, 5, 5, 0, 9, Plateau);
-        record.ClaimRect(6, 0, 8, 2, 0, 19, Ledge);
-        record.ClaimRect(20, 0, 22, 2, 0, 19, Isle);
+        record.LayRect(-5, -5, 5, 5, 0, 9, Plateau);
+        record.LayRect(6, 0, 8, 2, 0, 19, Ledge);
+        record.LayRect(20, 0, 22, 2, 0, 19, Isle);
         var places = new HashSet<WalkPlace>();
         for (var x = -5; x <= 5; x++)
             for (var z = -5; z <= 5; z++) places.Add(new WalkPlace(x, z, 10));

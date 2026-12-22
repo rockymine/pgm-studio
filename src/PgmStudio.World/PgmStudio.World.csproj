@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\PgmStudio.Geom\PgmStudio.Geom.csproj" />
+    <ProjectReference Include="..\PgmStudio.Minecraft\PgmStudio.Minecraft.csproj" />
     <ProjectReference Include="..\PgmStudio.Vocabulary\PgmStudio.Vocabulary.csproj" />
   </ItemGroup>
 

@@ -1,3 +1,4 @@
+using PgmStudio.Build.Lay;
 using PgmStudio.World;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Reading;
@@ -6,28 +7,25 @@ using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Export;
 
-/// <summary>A built world's ground repainted in one wool per kind of stage that laid it: each column of the laid
-/// ground takes the wool of the kind of the last step of the ground's history the build record files it under
-/// (<see cref="BuildStep.Kind"/>), over every solid block of its run but bedrock. A column the drawn
-/// shapes laid under an override shape takes the override's wool.</summary>
+/// <summary>Repaints a built ground in one wool per kind of the move that laid each column last.</summary>
 public static class StageWool
 {
     /// <summary>The wool colour each kind of stage paints in.</summary>
     public static readonly IReadOnlyDictionary<string, int> Colours = new Dictionary<string, int>(StringComparer.Ordinal)
     {
-        [BuildStepKinds.Shapes] = 0,      // white
-        [BuildStepKinds.Mesh] = 5,        // lime
-        [BuildStepKinds.Loft] = 1,        // orange
-        [BuildStepKinds.Crest] = 14,      // red
-        [BuildStepKinds.Road] = 8,        // light grey
-        [BuildStepKinds.Cliff] = 15,      // black
-        [BuildStepKinds.Place] = 4,       // yellow
-        [BuildStepKinds.Override] = 2,    // magenta
-        [BuildStepKinds.Modifier] = 10,   // purple
-        [BuildStepKinds.Fix] = 6,         // pink
-        [BuildStepKinds.Seat] = 11,       // Minecraft wool: blue
-        [BuildStepKinds.Room] = 9,        // cyan
-        [BuildStepKinds.Enclosure] = 12,  // brown
+        [GroundKinds.Shapes] = 0,      // Minecraft wool: white
+        [GroundKinds.Mesh] = 5,        // Minecraft wool: lime
+        [GroundKinds.Loft] = 1,        // Minecraft wool: orange
+        [GroundKinds.Crest] = 14,      // Minecraft wool: red
+        [GroundKinds.Road] = 8,        // Minecraft wool: light grey
+        [GroundKinds.Cliff] = 15,      // Minecraft wool: black
+        [GroundKinds.Place] = 4,       // Minecraft wool: yellow
+        [GroundKinds.Override] = 2,    // Minecraft wool: magenta
+        [GroundKinds.Modifier] = 10,   // Minecraft wool: purple
+        [GroundKinds.Fix] = 6,         // Minecraft wool: pink
+        [GroundKinds.Seat] = 11,       // Minecraft wool: blue
+        [GroundKinds.Room] = 9,        // Minecraft wool: cyan
+        [GroundKinds.Enclosure] = 12,  // Minecraft wool: brown
     };
 
     /// <summary>Repaint <paramref name="built"/>'s ground, laid from <paramref name="layoutJson"/>, by the stage
@@ -37,14 +35,14 @@ public static class StageWool
         var overridden = SketchRasterizer.ShapeScopeOwners(layoutJson, shape => shape.Role is null && shape.Override)
             .Keys.Select(cell => (cell.X, cell.Z)).ToHashSet();
         var lastBy = new Dictionary<(int X, int Z), string>();
-        foreach (var step in built.Provenance.Steps.TakeWhile(step => step.Kind != BuildStepKinds.Ground).Where(step => step.OfTheGround))
-            foreach (var cell in step.Columns) lastBy[cell] = step.Kind;
+        foreach (var move in built.Moves ?? [])
+            foreach (var cell in move.Columns) lastBy[cell] = move.Kind;
 
         var painted = new Dictionary<(int X, int Z), string>();
         foreach (var (cell, laid) in SketchRasterizer.Courses(built.Columns ?? []))
         {
             if (!lastBy.TryGetValue(cell, out var kind)) continue;
-            if (kind == BuildStepKinds.Shapes && overridden.Contains(cell)) kind = BuildStepKinds.Override;
+            if (kind == GroundKinds.Shapes && overridden.Contains(cell)) kind = GroundKinds.Override;
             var colour = Colours[kind];
             for (var y = laid.Highest; y >= laid.Lowest; y--)
             {

@@ -14,11 +14,11 @@ public sealed class PathCriteriaTests
     public async Task A_path_along_a_hillside_tilts_and_one_stepping_down_a_ledge_is_not_walked()
     {
         var record = new WorldProvenance();
-        for (var z = -6; z <= 6; z++) record.ClaimRect(0, z, 19, z, 0, 9 + Math.Max(0, z) * 2);
-        record.ClaimRect(0, -6, 9, -6, 10, 11);
-        record.ClaimRect(0, -6, 9, -6, 12, 12, Level);
-        record.ClaimRect(10, -6, 19, -6, 10, 10, Level);
-        record.ClaimRect(0, 0, 19, 0, 10, 10, Hillside);
+        for (var z = -6; z <= 6; z++) record.LayRect(0, z, 19, z, 0, 9 + Math.Max(0, z) * 2);
+        record.LayRect(0, -6, 9, -6, 10, 11);
+        record.LayRect(0, -6, 9, -6, 12, 12, Level);
+        record.LayRect(10, -6, 19, -6, 10, 10, Level);
+        record.LayRect(0, 0, 19, 0, 10, 10, Hillside);
         var level = new StrokeRoute(Level, true, [.. Enumerable.Range(0, 20).Select(x => (x, -6))]);
         var hillside = new StrokeRoute(Hillside, true, [.. Enumerable.Range(0, 20).Select(x => (x, 0))]);
 
@@ -35,13 +35,10 @@ public sealed class PathCriteriaTests
         var over = new PieceId(PieceKinds.Stroke, "over", 0);
         var house = new PieceId(PieceKinds.House, "mill", 0);
         var record = new WorldProvenance();
-        record.ClaimRect(0, 0, 29, 29, 0, 9);
-        Step(record, BuildStepKinds.Shapes);
-        record.ClaimRect(10, 10, 19, 19, 10, 14, house);
-        Step(record, BuildStepKinds.Props);
-        record.ClaimRect(0, 9, 9, 9, 10, 10, beside);
-        record.ClaimRect(8, 12, 13, 12, 10, 10, over);
-        Step(record, BuildStepKinds.Props);
+        record.LayRect(0, 0, 29, 29, 0, 9);
+        record.LayRect(10, 10, 19, 19, 10, 14, house);
+        record.LayRect(0, 9, 9, 9, 10, 10, beside);
+        record.LayRect(8, 12, 13, 12, 10, 10, over);
         var routes = new[]
         {
             new StrokeRoute(beside, true, [.. Enumerable.Range(0, 10).Select(x => (x, 9))]),
@@ -53,7 +50,4 @@ public sealed class PathCriteriaTests
         await Assert.That(faults.Select(fault => fault.Subject)).IsEquivalentTo([over.ToString()]);
         await Assert.That(faults[0].Blocks).IsEquivalentTo([(10, 10, 12), (11, 10, 12), (12, 10, 12), (13, 10, 12)]);
     }
-
-    private static void Step(WorldProvenance record, string kind) =>
-        record.AddStep(new BuildStep(kind, kind, new Dictionary<(int X, int Z), PgmStudio.Geom.CourseSet>()));
 }

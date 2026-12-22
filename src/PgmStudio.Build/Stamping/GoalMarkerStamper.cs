@@ -23,9 +23,8 @@ public static class GoalMarkerStamper
                             centerX + half, floorY + Size - 1, centerZ + half);
     }
 
-    /// <summary>The thing the marker of <paramref name="goal"/> is owned as, or null for no goal.</summary>
-    public static PieceId? OwnerOf(PieceId? goal) =>
-        goal is { } owner ? new PieceId(Kind, $"{owner.Kind}:{owner.Unit}", owner.Image) : null;
+    /// <summary>The thing the marker of <paramref name="goal"/> is owned as.</summary>
+    public static PieceId OwnerOf(PieceId goal) => new(Kind, $"{goal.Kind}:{goal.Unit}", goal.Image);
 
     /// <summary>The marker, a wool cube in <paramref name="woolDamage"/> centred on its frame's origin.</summary>
     public static Stamp Marker(int woolDamage) => new([StampPart.Of(StampParts.Marker, Box(0, 0, 0).Blocks(), Blocks.Wool, woolDamage)]);

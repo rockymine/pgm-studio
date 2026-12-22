@@ -63,4 +63,9 @@ public static class ExportRules
     /// <c>override</c>.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.World, RuleConcern.Studio)]
     public const string RefusalsOverridden = "EX10";
+
+    /// <summary>A piece reaches above y255 or below y0, and none of it is built.</summary>
+    /// <remarks>Move the piece the finding names until all of it lies between y0 and y255.</remarks>
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.World, RuleConcern.Terrain)]
+    public const string OutsideTheWorld = "EX11";
 }

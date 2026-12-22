@@ -104,14 +104,14 @@ public static class RenderCategories
         : BlockRoles.IsBuilt(blockId) ? RenderCategory.Structure
         : RenderCategory.Ground;
 
-    /// <summary>What a column reads as by its recorded claim: a schematic, a structure, or ground and foliage by material.</summary>
-    public static RenderCategory Of(int blockId, ColumnClaim? claim) =>
+    /// <summary>What a column reads as by the piece owning its top, or by its material on ground and plants.</summary>
+    public static RenderCategory Of(int blockId, PieceId? owner) =>
         blockId == 0 ? RenderCategory.Void
         : BlockRoles.IsLiquid(blockId) ? RenderCategory.Water
-        : claim switch
+        : owner switch
         {
             null => Of(blockId),
-            { Owner.Kind: PieceKinds.Schematic } => RenderCategory.Schematic,
+            { Kind: PieceKinds.Schematic } => RenderCategory.Schematic,
             { Built: true } => RenderCategory.Structure,
             _ => Grown(blockId) ? RenderCategory.Foliage : RenderCategory.Ground,
         };

@@ -59,7 +59,7 @@ internal static class DebugBoards
         var world = read.Built.World;
         var record = read.Built.Provenance;
         (int X, int Z) Place(int across) => plane == DebugPlane.CutAlongX ? (across, at) : (at, across);
-        var owner = thing is { } named ? record.ClaimAt(named.X, named.Y, named.Z)?.Owner : null;
+        var owner = thing is { } named ? record.BlockAt(named.X, named.Y, named.Z)?.Piece : null;
 
         if (crop is null)
         {
@@ -91,11 +91,11 @@ internal static class DebugBoards
                 var (x, z) = Place(across);
                 var (id, data) = world.GetBlock(x, y, z);
                 if (id == 0) continue;
-                var claim = record.ClaimAt(x, y, z);
-                var label = owner is not null && claim?.Owner == owner ? TheThing
+                var piece = record.BlockAt(x, y, z)?.Piece;
+                var label = owner is not null && piece == owner ? TheThing
                     : BlockRoles.IsLiquid(id) ? "fluid"
-                    : claim is null ? "unowned block"
-                    : claim.Value.OfTheGround ? "ground"
+                    : piece is null ? "unowned block"
+                    : piece.Value.OfTheGround ? "ground"
                     : "another thing";
                 if (label == TheThing) owned.Add(new Column(across, y));
                 if (tones is not null) tones[(across, y)] = BlockPalette.PackedRgb(id, data);

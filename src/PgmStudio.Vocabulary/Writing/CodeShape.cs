@@ -12,13 +12,15 @@ public static class CodeShape
         "A file declares its own project's namespace.");
 
     public static readonly CheckRule SetsBlock = new("writers-set-block",
-        "A block is set only by the code that writes the world.");
+        "A block is set only by the commit.");
+    public static readonly CheckRule AppendsStep = new("writers-append-step",
+        "A step is appended to the build record only by the commit.");
     public static readonly CheckRule HouseScratch = new("writers-house-scratch",
         "The house builders write only into a recorded scratch world.");
     public static readonly CheckRule FloorsPoint = new("writers-floor-point",
         "A point coordinate becomes a block through Geom, never by a floor in place.");
     public static readonly CheckRule SweepsClaims = new("writers-sweep-claims",
-        "Only the sweeping criteria read every claim.");
+        "Only the sweeping criteria read every owned block.");
     public static readonly CheckRule SeatsPoint = new("writers-seat-point",
         "Only on foot seats a stated point on the nearest ground.");
     public static readonly CheckRule ReadsBlocks = new("writers-read-blocks",
@@ -50,5 +52,5 @@ public static class CodeShape
 
     /// <summary>Every rule in the order a report lists them.</summary>
     public static readonly IReadOnlyList<CheckRule> Rules =
-        [HomeReference, HomeFolder, HomeNamespace, SetsBlock, HouseScratch, FloorsPoint, SweepsClaims, SeatsPoint, ReadsBlocks, ReadsSketch, MakesImage, BuildsStamp, AnswerShape, BlockNumber, WordsTwice, ReadsScan, Twin, Copy, Move, DebtGrows];
+        [HomeReference, HomeFolder, HomeNamespace, SetsBlock, AppendsStep, HouseScratch, FloorsPoint, SweepsClaims, SeatsPoint, ReadsBlocks, ReadsSketch, MakesImage, BuildsStamp, AnswerShape, BlockNumber, WordsTwice, ReadsScan, Twin, Copy, Move, DebtGrows];
 }

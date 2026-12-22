@@ -305,9 +305,9 @@ public sealed class EnclosureTests
     {
         var board = rise == 0 ? Board() : Flighted(rise, "rot_180");
         var history = SketchRasterizer.GroundHistory(board);
-        var stages = history.Where(stage => Enclosure.Parts.Contains(stage.Part)).Select(stage => stage.Stage).ToList();
+        var stages = history.Where(stage => Enclosure.Parts.Contains(stage.Part)).Select(stage => stage.Name).ToList();
 
-        await Assert.That(stages).IsEquivalentTo(parts.Split(' ').Select(part => $"enclose lane {part}"));
+        await Assert.That(stages).IsEquivalentTo(parts.Split(' ').Select(part => $"shape:lane {part}"));
 
         // Before the first part the shapes are the add they are laid as, with no run of the enclosure's own.
         var before = SketchRasterizer.RasterizeColumns(SketchSteps.Through(board, "shapes"));
@@ -317,13 +317,13 @@ public sealed class EnclosureTests
         foreach (var stage in stages)
         {
             var cut = SketchSteps.Through(board, stage);
-            await Assert.That(SketchRasterizer.GroundHistory(cut)[^1].Stage).IsEqualTo(stage);
+            await Assert.That(SketchRasterizer.GroundHistory(cut)[^1].Name).IsEqualTo(stage);
 
             // The columns that differ from the stage before are the ones the stage's record names.
             var after = SketchRasterizer.RasterizeColumns(cut).ToLookup(run => run.Cell, run => (run.YFloor, run.YTop));
             var moved = standing.Select(column => column.Key).Union(after.Select(column => column.Key))
                 .Where(cell => !Solid(standing[cell]).SetEquals(Solid(after[cell]))).ToHashSet();
-            var step = history.Single(entry => entry.Stage == stage);
+            var step = history.Single(entry => entry.Name == stage);
             await Assert.That(moved.SetEquals(step.Columns)).IsTrue();
             await Assert.That(moved.All(cell => Solid(after[cell]).Except(Solid(standing[cell])).ToHashSet()
                 .SetEquals(step.Courses.GetValueOrDefault(cell).Courses()))).IsTrue();
@@ -344,7 +344,7 @@ public sealed class EnclosureTests
         var last = SketchRasterizer.GroundStages(Board())[^1];
         var built = SketchRasterizer.Courses(last.Columns!);
 
-        await Assert.That(last.Step.Kind).IsEqualTo(BuildStepKinds.Enclosure);
+        await Assert.That(last.Step.Kind).IsEqualTo(GroundKinds.Enclosure);
         foreach (var (cell, span) in last.Record!)
             await Assert.That(built[cell].Highest).IsEqualTo(span.Highest);
     }

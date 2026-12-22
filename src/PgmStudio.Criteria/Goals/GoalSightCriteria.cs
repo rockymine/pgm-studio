@@ -76,7 +76,7 @@ public static class GoalSightCriteria
             var blocks = box.Blocks().ToList();
 
             faults.AddRange(Faults(read, sky, stamp.ToString(), blocks));
-            if (read.Roof(sky) is { } roof && record.ClaimAt(roof.X, roof.Y, roof.Z)?.Owner is { } owner && Roofing.Contains(owner.Kind))
+            if (read.Roof(sky) is { } roof && record.BlockAt(roof.X, roof.Y, roof.Z)?.Piece is { } owner && Roofing.Contains(owner.Kind))
                 faults.Add(GoalUnderNoThing.Fails(stamp.ToString(), blocks, $"roofed at {roof.X},{roof.Y},{roof.Z} by {owner}"));
         }
         return faults;

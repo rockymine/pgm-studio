@@ -28,7 +28,7 @@ public static class Extent
     /// <param name="floor">The floor course, or a stated kill height.</param>
     public static bool Void(VoxelWorld world, WorldProvenance record, int x, int z, int floor = 0) =>
         world.GetBlock(x, floor, z).Id == Blocks.Air
-        && !record.StackAt(x, z).Any(claim => claim.OfTheGround && claim.Courses is { IsEmpty: false } held && held.Highest >= floor);
+        && !record.StackAt(x, z).Any(held => held.Piece.OfTheGround && held.Courses.Highest >= floor);
 
     /// <summary>Each face of a room, north, east, south, west, with the share of its columns meeting the void within reach.</summary>
     /// <param name="isVoid">Whether a column holds nothing a player stands on.</param>
@@ -82,29 +82,27 @@ public static class Extent
         return Columns.Where(frame, column => counts((column.Z - frame.MinZ) * frame.Width + column.X - frame.MinX));
     }
 
-    /// <summary>Per thing of <paramref name="layers"/>, the blocks it laid where an earlier claim held by <paramref name="under"/> stood.</summary>
+    /// <summary>Per thing of <paramref name="layers"/>, the blocks it laid where a piece <paramref name="under"/> counts stood before.</summary>
     public static IReadOnlyDictionary<PieceId, List<(int X, int Y, int Z)>> LaidOver(WorldProvenance record,
         IReadOnlySet<PieceId> layers, Func<PieceId, bool> under)
     {
-        var holder = new Dictionary<(int X, int Y, int Z), PieceId?>();
+        var holder = new Dictionary<(int X, int Y, int Z), PieceId>();
         var over = new Dictionary<PieceId, List<(int X, int Y, int Z)>>();
         foreach (var step in record.Steps)
         {
             foreach (var (cell, removed) in step.Removed)
                 foreach (var course in removed.Courses()) holder.Remove((cell.X, course, cell.Z));
-            foreach (var (cell, stack) in step.Stacks)
-                foreach (var claim in stack.Where(claim => claim.Courses is { IsEmpty: false }))
-                    foreach (var course in claim.Courses!.Value.Courses())
+            foreach (var (cell, courses) in step.Laid.SelectMany(part => part.Columns))
+                foreach (var course in courses.Courses())
+                {
+                    var block = (cell.X, course, cell.Z);
+                    if (layers.Contains(step.Piece) && holder.TryGetValue(block, out var before) && before != step.Piece && under(before))
                     {
-                        var block = (cell.X, course, cell.Z);
-                        if (claim.Owner is { } owner && layers.Contains(owner)
-                            && holder.GetValueOrDefault(block) is { } before && before != owner && under(before))
-                        {
-                            if (!over.TryGetValue(owner, out var laid)) over[owner] = laid = [];
-                            laid.Add(block);
-                        }
-                        holder[block] = claim.Owner;
+                        if (!over.TryGetValue(step.Piece, out var laid)) over[step.Piece] = laid = [];
+                        laid.Add(block);
                     }
+                    holder[block] = step.Piece;
+                }
         }
         return over;
     }

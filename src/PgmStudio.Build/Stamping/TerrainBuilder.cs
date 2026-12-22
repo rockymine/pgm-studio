@@ -1,26 +1,20 @@
+using PgmStudio.Build.Lay;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Minecraft.Palette;
+using PgmStudio.World;
 using PgmStudio.Build.Sketch;
 namespace PgmStudio.Build.Stamping;
 
-/// <summary>The synthesised terrain plus, per footprint cell, its surface top (the first air Y above the solid
-/// column) — the reference structures rest on and spawns snap to. </summary>
-/// <param name="World">The synthesised terrain itself — the blocks every later pass stamps into.</param>
-/// <param name="SurfaceTop">The first air Y above each column, over the whole board — where a thing placed at a
-/// cell stands when it names no layer, and what every stamper snaps to.</param>
-/// <param name="SurfaceByLayer">The same read taken one layer at a time, layer id → its own cells' tops. A
-/// stacked board has a surface per storey and the whole-board answer only ever names the highest, so this is what
-/// a pass addressing a particular storey — painting it, seating something on it — reads instead.</param>
-/// <param name="FloorByLayer">Where each layer's own span starts, cell by cell — the other end of the pair above.
-/// Every layer's bands are resolved over it, a thing's or not: a layer's limit is its own shapes, and a storey handed
-/// the bedrock course instead gives its fill band every course beneath it. The bottom of a board states floor
-/// nought wherever it holds ground, so the bedrock band and a fill reaching down to it are what that layer
-/// reads here.</param>
-/// <param name="ThingLayers">Which of those layers belong to a thing rather than being ground, so
-/// <see cref="Ground"/> can leave them out. A board that names none reads the same as one that has none.</param>
+/// <summary>The terrain as it was laid, with the surface a thing stands on.</summary>
+/// <param name="World">The world holding it, which every later stage writes into.</param>
+/// <param name="Record">The record holding the steps it was laid by.</param>
+/// <param name="SurfaceTop">The first air course over each column.</param>
+/// <param name="SurfaceByLayer">The first air course over each layer's own span, by layer id.</param>
+/// <param name="FloorByLayer">The lowest course of each layer's own span, by layer id.</param>
+/// <param name="ThingLayers">The layers that belong to a thing, which are no ground.</param>
 public sealed record BuiltTerrain(
     VoxelWorld World,
+    WorldProvenance Record,
     IReadOnlyDictionary<(int X, int Z), int> SurfaceTop,
     IReadOnlyDictionary<string, IReadOnlyDictionary<(int X, int Z), int>> SurfaceByLayer,
     IReadOnlyDictionary<string, IReadOnlyDictionary<(int X, int Z), int>> FloorByLayer,
@@ -99,44 +93,42 @@ public sealed record BuiltTerrain(
     public bool Knows(string? layer) => layer is not { Length: > 0 } || SurfaceByLayer.ContainsKey(layer);
 }
 
-/// <summary>
-/// Turns <c>SketchRasterizer.RasterizeColumns</c> output — <see cref="ColumnSegment"/> solid runs — into
-/// a voxel world: a bedrock floor at y=0 under every column whose ground reaches it, stone filling each segment's
-/// <c>[YFloor, YTop)</c> span above it. Materials are deliberately flat (bedrock + stone) for now. Stacked
-/// disjoint segments per cell (e.g. ground + a sky bridge) each fill independently; the surface top is the
-/// tallest segment's <c>YTop</c>.
-/// </summary>
+/// <summary>Lays solid runs as terrain: stone over a bedrock floor, each piece by its own step (<see cref="GroundSteps"/>).</summary>
 public static class TerrainBuilder
 {
+    /// <summary>The terrain <paramref name="columns"/> state, the layers of <paramref name="propLayers"/> kept out of its ground.</summary>
     public static BuiltTerrain Build(IEnumerable<ColumnSegment> columns, IReadOnlySet<string>? propLayers = null)
     {
-        var world = new VoxelWorld();
         var runs = columns as IReadOnlyCollection<ColumnSegment> ?? [.. columns];
-        var grounded = new HashSet<(int X, int Z)>();
-
-        foreach (var (x, z, yFloor, yTop, _) in runs)
-        {
-            var lo = Math.Max(1, yFloor);                          // y=0 is reserved for the bedrock floor
-            var hi = Math.Min(VoxelWorld.MaxHeight, yTop);
-            for (var y = lo; y < hi; y++) GroundWriter.Set(world, x, y, z, Blocks.Stone);
-
-            // The floor goes under a column that rests on it — one whose own floor is the bedrock course or
-            // the first block over it — and nowhere else. A slab across open void, a bridge over a strait or
-            // a deck overhanging a court stands on nothing, so plating it would put a floor under the fall
-            // and add the column to the Y0 set a void filter reads. A one-thick slab at floor 0 writes no
-            // stone at all and the bedrock is its whole ground, which is why this reads the floor rather
-            // than what the fill wrote.
-            if (yFloor <= 1) grounded.Add((x, z));
-        }
-
-        foreach (var (x, z) in grounded) GroundWriter.Set(world, x, 0, z, Blocks.Bedrock);
-        return Over(world, runs, propLayers);
+        var terrain = Read(runs, propLayers);
+        GroundSteps.Lay(terrain, runs, [], []);
+        return terrain;
     }
 
-    /// <summary>The terrain <paramref name="world"/> already holds, read as <paramref name="columns"/> state it:
-    /// the surface and floor maps <see cref="Build"/> answers, with no block written. For a ground whose blocks
-    /// arrive laid, so its bedrock and its unbreakable courses stand as they were made.</summary>
-    public static BuiltTerrain Over(VoxelWorld world, IEnumerable<ColumnSegment> columns, IReadOnlySet<string>? propLayers = null)
+    /// <summary>The terrain <paramref name="columns"/> state, laid move by move, the layers of <paramref name="things"/> kept out of its ground.</summary>
+    public static BuiltTerrain Build(IReadOnlyCollection<ColumnSegment> columns, IReadOnlyList<GroundMove> moves, IReadOnlyList<BoardThing> things)
+    {
+        var terrain = Read(columns, things.SelectMany(thing => thing.Layers).ToHashSet(StringComparer.Ordinal));
+        GroundSteps.Lay(terrain, columns, moves, things);
+        return terrain;
+    }
+
+    /// <summary>Per layer of <paramref name="layers"/> and cell, the floor and exclusive top of every run it drew there.</summary>
+    public static Dictionary<(string Layer, int X, int Z), List<(int Floor, int Top)>> SpansOf(
+        IEnumerable<ColumnSegment> columns, IReadOnlySet<string> layers)
+    {
+        var spans = new Dictionary<(string Layer, int X, int Z), List<(int Floor, int Top)>>();
+        foreach (var segment in columns)
+        {
+            if (!layers.Contains(segment.Layer)) continue;
+            var key = (segment.Layer, segment.X, segment.Z);
+            if (!spans.TryGetValue(key, out var at)) spans[key] = at = [];
+            at.Add((segment.YFloor, segment.YTop));
+        }
+        return spans;
+    }
+
+    private static BuiltTerrain Read(IEnumerable<ColumnSegment> columns, IReadOnlySet<string>? propLayers)
     {
         var surface = new Dictionary<(int X, int Z), int>();
         var byLayer = new Dictionary<string, Dictionary<(int X, int Z), int>>();
@@ -154,7 +146,7 @@ public static class TerrainBuilder
             if (!floors.TryGetValue((x, z), out var known) || start < known) floors[(x, z)] = start;
         }
 
-        return new BuiltTerrain(world, surface,
+        return new BuiltTerrain(new VoxelWorld(), new WorldProvenance(), surface,
             byLayer.ToDictionary(entry => entry.Key,
                                  entry => (IReadOnlyDictionary<(int X, int Z), int>)entry.Value),
             floorOf.ToDictionary(entry => entry.Key,
@@ -162,9 +154,7 @@ public static class TerrainBuilder
             propLayers);
     }
 
-    /// <summary>Just the per-cell surface tops of <paramref name="columns"/> — the same map <see cref="Build"/>
-    /// produces, without filling a world. For callers that only need to know where the terrain's surface is
-    /// (structure floors), for which the voxel fill is pure cost.</summary>
+    /// <summary>The first air course over each column of <paramref name="columns"/>, with no world laid.</summary>
     public static IReadOnlyDictionary<(int X, int Z), int> SurfaceTops(IEnumerable<ColumnSegment> columns)
     {
         var surface = new Dictionary<(int X, int Z), int>();

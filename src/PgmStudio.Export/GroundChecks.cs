@@ -1,3 +1,4 @@
+using PgmStudio.Build.Lay;
 using PgmStudio.Geom;
 using PgmStudio.Build.Reading;
 using PgmStudio.World;
@@ -18,15 +19,15 @@ public static class GroundChecks
     {
         var unread = stage.Cut
             .SelectMany(cut => cut.Value.Where(laidBy => !stage.Reads(laidBy, cut.Key)).Select(laidBy => (Cell: cut.Key, LaidBy: laidBy)))
-            .GroupBy(cut => cut.LaidBy.Stage, StringComparer.Ordinal);
+            .GroupBy(cut => cut.LaidBy.Name, StringComparer.Ordinal);
         foreach (var group in unread.OrderBy(group => group.Key, StringComparer.Ordinal))
         {
             var cells = group.Select(cut => cut.Cell).OrderBy(cell => cell.Z).ThenBy(cell => cell.X).ToList();
             var removed = stage.Step.Removed[cells[0]];
             yield return new Finding(GroundRules.CutsUnread,
-                $"stage '{stage.Step.Stage}' cuts {cells.Count} {Columns(cells.Count)} of the ground stage '{group.Key}' laid, "
+                $"stage '{stage.Step.Name}' cuts {cells.Count} {Columns(cells.Count)} of the ground stage '{group.Key}' laid, "
                 + $"which it does not read, first at ({cells[0].X}, {cells[0].Z}) over courses {removed.Lowest} to {removed.Highest}",
-                Severity.Complaint, Field: FieldOf(stage), Subjects: [StageNames.IdOf(stage.Step.Stage), StageNames.IdOf(group.Key)],
+                Severity.Complaint, Field: FieldOf(stage), Subjects: [UnitOf(stage.Step), UnitOf(group.First().LaidBy)],
                 Measured: new Measurement(cells.Count, High: 0));
         }
     }
@@ -65,15 +66,15 @@ public static class GroundChecks
         if (off.Count == 0) yield break;
         var moved = stage.Step.Courses.GetValueOrDefault(off[0]).Union(stage.Step.Removed.GetValueOrDefault(off[0]));
         yield return new Finding(GroundRules.OffTheLand,
-            $"stage '{stage.Step.Stage}' moves {off.Count} {Columns(off.Count)} the drawn shapes do not cover, first at "
+            $"stage '{stage.Step.Name}' moves {off.Count} {Columns(off.Count)} the drawn shapes do not cover, first at "
             + $"({off[0].X}, {off[0].Z}) over courses {moved.Lowest} to {moved.Highest}",
-            Severity.Complaint, Field: FieldOf(stage), Subjects: [StageNames.IdOf(stage.Step.Stage)],
+            Severity.Complaint, Field: FieldOf(stage), Subjects: [UnitOf(stage.Step)],
             Measured: new Measurement(off.Count, High: 0));
     }
 
     private static string Columns(int count) => count == 1 ? "column" : "columns";
 
-    /// <summary>The document field a stage is stated in.</summary>
-    private static string FieldOf(GroundStage stage) => stage.Step.Kind == BuildStepKinds.Modifier ? "modifiers" : "shapes";
+    private static string FieldOf(GroundStage stage) => stage.Step.Kind == GroundKinds.Modifier ? "modifiers" : "shapes";
 
+    private static string UnitOf(GroundMove move) => move.Maker?.Unit ?? move.Name;
 }

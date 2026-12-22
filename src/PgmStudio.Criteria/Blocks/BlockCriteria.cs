@@ -72,15 +72,17 @@ public static class BlockCriteria
             {
                 var (id, data) = world.GetBlock(x, y, z);
                 if (id == Blocks.Air) continue;
-                var claim = record.ClaimAt(x, y, z);
-                if (!topSeen && y > 0 && claim is { OfTheGround: true } && record.LaidAt(x, y, z) is not { Kind: BuildStepKinds.Paint, Thing: not CellPaint.DefaultName })
+                var block = record.BlockAt(x, y, z);
+                var kind = block?.Piece.Kind;
+                if (!topSeen && y > 0 && block is { Piece.OfTheGround: true, Laid.Stage: BuildStages.Ground }
+                    && block.Value.Coloured?.Piece is not { Kind: PieceKinds.Paint, Unit: not CellPaint.DefaultName })
                     faults[GroundPainted].Add((x, y, z));
                 topSeen = true;
-                if (id == Blocks.Bedrock && !(y == 0 && claim is null or { OfTheGround: true })
-                    && !BedrockAllowed.Any(allowed => claim?.Owner?.Kind == allowed.Kind && (allowed.Part is null || claim?.Part == allowed.Part)))
+                if (id == Blocks.Bedrock && !(y == 0 && block is null or { Piece.OfTheGround: true })
+                    && !BedrockAllowed.Any(allowed => kind == allowed.Kind && (allowed.Part is null || block?.Part == allowed.Part)))
                     faults[BedrockWhereAllowed].Add((x, y, z));
-                if (id == Blocks.Bedrock && Shows(world, x, y, z, below: claim?.Owner?.Kind != PieceKinds.Enclosure)
-                    && !BedrockShown.Any(shown => claim?.Owner?.Kind == shown.Kind && (shown.Part is null || claim?.Part == shown.Part)))
+                if (id == Blocks.Bedrock && Shows(world, x, y, z, below: kind != PieceKinds.Enclosure)
+                    && !BedrockShown.Any(shown => kind == shown.Kind && (shown.Part is null || block?.Part == shown.Part)))
                     faults[BedrockHidden].Add((x, y, z));
                 if (y > 0 && BlockRoles.IsLiquid(id))
                 {

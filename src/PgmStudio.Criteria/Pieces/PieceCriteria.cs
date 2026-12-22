@@ -31,9 +31,9 @@ public static class PieceCriteria
     /// <summary>Every piece criterion.</summary>
     public static readonly IReadOnlyList<Criterion> All = [PieceHeld, PieceMeetsByFace, PieceTopReached];
 
-    /// <summary>Whether a block of this claim carries what lies on it: ground, a schematic or an enclosure.</summary>
-    public static bool Carries(ColumnClaim? claim) =>
-        claim is { OfTheGround: true } || claim?.Owner?.Kind is PieceKinds.Schematic or PieceKinds.Enclosure;
+    /// <summary>Whether this block carries what lies on it: ground, a schematic or an enclosure.</summary>
+    public static bool Carries(RecordedBlock? block) =>
+        block is { Piece.OfTheGround: true } or { Piece.Kind: PieceKinds.Schematic or PieceKinds.Enclosure };
 
     /// <summary>Every piece at fault in the built world, largest first.</summary>
     public static IReadOnlyList<Judgement> Judge(VoxelWorld world, WorldProvenance record) =>
@@ -41,10 +41,9 @@ public static class PieceCriteria
         .. Distance.Unheld(world, record, Carries)
             .OrderByDescending(piece => piece.Blocks.Count)
             .Select(piece => (piece.Touches ? PieceMeetsByFace : PieceHeld).Fails(
-                Most(piece.Blocks.Select(block => record.ClaimAt(block.X, block.Y, block.Z)?.Owner?.ToString())) ?? "unowned",
+                Most(piece.Blocks.Select(block => record.BlockAt(block.X, block.Y, block.Z)?.Piece.ToString())) ?? "unowned",
                 piece.Blocks,
-                step: Most(piece.Blocks.Select(block => record.LaidAt(block.X, block.Y, block.Z, pastPaint: true) is { } step
-                    ? step.Thing is { } thing ? $"{step.Kind} {thing}" : step.Kind : null)))),
+                step: Most(piece.Blocks.Select(block => record.BlockAt(block.X, block.Y, block.Z)?.Laid.Name)))),
     ];
 
     /// <summary>Every drawn shape with <see cref="StandingPlaces"/> or more places, on walked land, that no walk reaches.</summary>
@@ -55,7 +54,7 @@ public static class PieceCriteria
         return
         [
             .. ground.Ground
-                .Select(place => (Place: place, Owner: record.ClaimAt(place.X, place.Y - 1, place.Z)?.Owner))
+                .Select(place => (Place: place, Owner: record.BlockAt(place.X, place.Y - 1, place.Z)?.Piece))
                 .Where(standing => standing.Owner is { Kind: PieceKinds.Shape } && land.Contains(standing.Place.Cell))
                 .GroupBy(standing => standing.Owner!.Value)
                 .Where(shape => shape.Count() >= StandingPlaces && !shape.Any(standing => walked.Contains(standing.Place)))

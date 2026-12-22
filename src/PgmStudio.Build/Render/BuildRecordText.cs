@@ -12,21 +12,17 @@ public static class BuildRecordText
     {
         var written = new System.Text.StringBuilder();
         written.AppendLine($"=== build record of {name}: {provenance.Steps.Count} steps ===");
-        written.AppendLine($"{"#",3}  {"stage",-40} {"columns",8}  {"courses",-9}  {"x",-11}  {"z",-11}");
-        for (var index = 0; index < provenance.Steps.Count; index++)
+        written.AppendLine($"{"#",3}  {"stage",-11}  {"does",-7}  {"piece",-40} {"laid",7} {"painted",7} {"removed",7}  {"courses",-9}  {"x",-11}  {"z",-11}");
+        foreach (var step in provenance.Steps)
         {
-            var step = provenance.Steps[index];
-            if (step.Courses.Count == 0)
-            {
-                written.AppendLine($"{index + 1,3}  {step.Named,-40} {0,8}  {"-",-9}  {"-",-11}  {"-",-11}");
-                continue;
-            }
-            var cells = step.Courses.Keys;
-            var courses = $"{step.Courses.Values.Min(set => set.Lowest)}..{step.Courses.Values.Max(set => set.Highest)}";
-            var laid = ColumnRect.Around(cells.Select(cell => (cell.X, cell.Z)));
-            var xs = $"{laid.MinX}..{laid.LastX}";
-            var zs = $"{laid.MinZ}..{laid.LastZ}";
-            written.AppendLine($"{index + 1,3}  {step.Named,-40} {step.Courses.Count,8}  {courses,-9}  {xs,-11}  {zs,-11}");
+            var (laid, coloured, removed) = (step.Laid.SelectMany(part => part.Columns).ToList(),
+                step.Coloured.SelectMany(part => part.Columns).ToList(), step.Removed.ToList());
+            var all = laid.Concat(coloured).Concat(removed).ToList();
+            var over = ColumnRect.Around(all.Select(column => column.Key));
+            written.AppendLine($"{step.Index + 1,3}  {step.Stage,-11}  {step.Operation,-7}  {step.Name,-40} "
+                + $"{Blocks(laid),7} {Blocks(coloured),7} {Blocks(removed),7}  "
+                + $"{$"{all.Min(column => column.Value.Lowest)}..{all.Max(column => column.Value.Highest)}",-9}  "
+                + $"{$"{over.MinX}..{over.LastX}",-11}  {$"{over.MinZ}..{over.LastZ}",-11}");
         }
         written.AppendLine($"=== routes: {dressing.Routes.Count} ===");
         written.AppendLine($"     {"stroke",-16} {"image",5}  {"road",-4}  {"from",-12}  {"to",-12}  {"line",5}  {"paved",6}");
@@ -43,4 +39,6 @@ public static class BuildRecordText
                 + $"{BlockPalette.Name(clip.Wanted, 0),-20}  {BlockPalette.Name(clip.Stood, 0),-20}");
         return written.ToString();
     }
+
+    private static int Blocks(IEnumerable<KeyValuePair<(int X, int Z), CourseSet>> columns) => columns.Sum(column => column.Value.Count);
 }

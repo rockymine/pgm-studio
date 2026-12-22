@@ -50,19 +50,14 @@ public sealed record WorldDiff(
         _ => Structure,
     };
 
-    /// <summary>
-    /// The steps of the build record that laid what changed in the columns of one kind, each with how many columns
-    /// it holds, most first. A column is the step's whose courses hold the highest block the two builds disagree
-    /// on, read off <paramref name="after"/>'s record (<see cref="WorldProvenance.LaidAt"/>), and off
-    /// <paramref name="before"/>'s where the later build laid nothing there, which is a block taken away.
-    /// </summary>
+    /// <summary>What touched the changed columns of one kind last, each with its number of columns, most first.</summary>
     public IReadOnlyList<(string Step, int Columns)> Steps(Changes kind, BuiltWorld before, BuiltWorld after)
     {
         var tally = new Dictionary<string, int>(StringComparer.Ordinal);
         foreach (var cell in Of(kind))
         {
             var named = HighestDiffering(cell, before, after) is { } y
-                ? (after.Provenance.LaidAt(cell.X, y, cell.Z) ?? before.Provenance.LaidAt(cell.X, y, cell.Z))?.Named
+                ? (after.Provenance.BlockAt(cell.X, y, cell.Z) ?? before.Provenance.BlockAt(cell.X, y, cell.Z))?.LastTouched
                 : null;
             named ??= Unrecorded;
             tally[named] = tally.GetValueOrDefault(named) + 1;

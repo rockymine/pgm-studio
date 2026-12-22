@@ -17,12 +17,7 @@ public sealed record LaidArtefact(GroundArtefact Artefact, string Kind, string L
     public int Y => Artefact.Top - 1;
 }
 
-/// <summary>
-/// The small-scale artefacts of a built board's ground (<see cref="GroundArtefacts"/>), each named by the build
-/// step that last laid the ground at its middle cell: a <c>shape</c>, a <c>modifier</c>, a <c>fix</c>, an <c>enclose</c> part,
-/// or <c>shapes</c> for ground no single shape took. A seam is named by the step on each side of it. A column a
-/// structure or a prop claims is not ground to it.
-/// </summary>
+/// <summary>The artefacts of a built ground (<see cref="GroundArtefacts"/>), each named by the step that last laid its cell.</summary>
 public sealed record GroundArtefactRead(int Columns, IReadOnlyList<LaidArtefact> Found)
 {
     /// <summary>What each kind is, in a phrase, keyed by its word.</summary>
@@ -64,17 +59,19 @@ public sealed record GroundArtefactRead(int Columns, IReadOnlyList<LaidArtefact>
     /// <summary>The artefacts of <paramref name="surface"/>, each attributed through <paramref name="provenance"/>.</summary>
     public static GroundArtefactRead Of(IReadOnlyDictionary<(int X, int Z), int> surface, WorldProvenance provenance)
     {
-        var laying = provenance.Steps.Where(step => step.OfTheGround).ToList();
+        var laying = provenance.Steps
+            .Where(step => step.Stage == BuildStages.Ground && step.Piece.Kind != PieceKinds.Ground)
+            .Select(step => (step.Name, Columns: step.Columns.ToHashSet())).ToList();
         string LaidBy((int X, int Z) cell)
         {
             for (var index = laying.Count - 1; index >= 0; index--)
-                if (laying[index].Courses.ContainsKey(cell) || laying[index].Removed.ContainsKey(cell)) return laying[index].Stage;
+                if (laying[index].Columns.Contains(cell)) return laying[index].Name;
             return "-";
         }
         var topOnGround = HeightDifference.TopOnGround(provenance);
         var found = GroundArtefacts.Find(surface,
-            (x, z) => topOnGround(x, z)?.OfTheGround is not false,
-            (x, z) => LaidBy((x, z)) is var stage and not "-" ? stage : null);
+            (x, z) => topOnGround(x, z)?.Piece.OfTheGround is not false,
+            (x, z) => LaidBy((x, z)) is var step and not "-" ? step : null);
         return new GroundArtefactRead(surface.Count,
             [.. found.Select(artefact => new LaidArtefact(artefact, Word(artefact.Kind), LaidBy(artefact.At)))]);
     }

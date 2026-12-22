@@ -8,17 +8,7 @@ using PgmStudio.World;
 
 namespace PgmStudio.Build.Render;
 
-/// <summary>
-/// The vertical cut as characters instead of pixels — <see cref="SectionRender"/>'s text twin, drawn off the
-/// same <see cref="SectionRender.Gather"/> pass so a picture and its text answer the same cut. A shade is
-/// estimated; a character is subtracted from the one beside it, which is the whole reason this exists beside
-/// the picture rather than instead of it.
-///
-/// <para>Every block classes first by what it is — liquid, a log, a leaf or a plant, bedrock — then by where
-/// it stands: below the recorded terrain surface it is ground, above it and inside a stacked layer's own
-/// span it is that layer's storey, and failing both it classes by which pass claimed the column, so a wall, a
-/// wool room, a spawn platform and a thing each read as themselves.</para>
-/// </summary>
+/// <summary>The cut of <see cref="SectionRender.Gather"/> as characters: each block by what it is, else by where it stands or who owns it.</summary>
 public static class SectionText
 {
     public const char Air = '.';
@@ -94,13 +84,12 @@ public static class SectionText
                 foreach (var segment in segments)
                     if (segment.Layer != groundLayer && y >= segment.YFloor && y < segment.YTop) return Storey;
 
-            var claim = provenance.ClaimAt(cell.X, y, cell.Z) ?? topOnGround(cell.X, cell.Z);
-            var owner = claim?.Owner;
+            var owner = provenance.BlockAt(cell.X, y, cell.Z)?.Piece ?? topOnGround(cell.X, cell.Z)?.Piece;
             if (owner?.Kind == PieceKinds.Spawn) return Spawn;
             if (owner?.Kind is PieceKinds.Destroyable or PieceKinds.Core or Stamping.GoalMarkerStamper.Kind) return GoalMarker;
             if (owner?.Kind == PieceKinds.WoolRoom) return Wool;
             if (owner?.Kind == PieceKinds.Schematic) return Schematic;
-            if (claim?.Built == true) return House;
+            if (owner?.Built == true) return House;
             return Prop;
         }
 

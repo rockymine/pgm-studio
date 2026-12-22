@@ -1,19 +1,19 @@
 using fNbt;
-using PgmStudio.Build.Dressing;
 using PgmStudio.Measures;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
+using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
 namespace PgmStudio.Build.Stamping;
 
 /// <summary>One named piece of a stamp: blocks of its own, or another recipe set into it.</summary>
-/// <param name="Name">The piece's name, which its claims carry.</param>
+/// <param name="Name">The piece's name, which the build record carries.</param>
 public abstract record StampPiece(string Name);
 
 /// <summary>One named part of a stamp: its blocks and their tile entities, in the thing's own frame.</summary>
-/// <param name="Name">The part's name, which its claims carry.</param>
+/// <param name="Name">The part's name, which the build record carries.</param>
 /// <param name="Blocks">Every block the part lays, air included.</param>
 /// <param name="Tiles">Its blocks' tile entities, each naming its own x, y, z.</param>
 public sealed record StampPart(string Name, IReadOnlyList<LaidBlock> Blocks, IReadOnlyList<NbtCompound>? Tiles = null) : StampPiece(Name)
@@ -41,7 +41,7 @@ public sealed record StampPart(string Name, IReadOnlyList<LaidBlock> Blocks, IRe
 /// <param name="Inner">The recipe's stamp.</param>
 /// <param name="Frame">Its frame, in the outer recipe's.</param>
 /// <param name="Y">The course its origin lands on.</param>
-/// <param name="Piece">The piece its parts are claimed for, null for the outer one.</param>
+/// <param name="Piece">The piece its parts belong to, null for the outer one.</param>
 public sealed record StampInStamp(string Name, Stamp Inner, Frame Frame, int Y, PieceId? Piece = null)
     : StampPiece(Name);
 
@@ -49,8 +49,8 @@ public sealed record StampInStamp(string Name, Stamp Inner, Frame Frame, int Y, 
 /// <param name="Parts">Its pieces, laid first to last.</param>
 public sealed record Stamp(IReadOnlyList<StampPiece> Parts)
 {
-    /// <summary>Every part with the piece it is claimed for, recipes set into it walked into this frame.</summary>
-    public IEnumerable<(PieceId? Piece, StampPart Part)> Walk(PieceId? owner) =>
+    /// <summary>Every part with the piece it belongs to, recipes set into it walked into this frame.</summary>
+    public IEnumerable<(PieceId Piece, StampPart Part)> Walk(PieceId owner) =>
         Parts.SelectMany(piece => piece switch
         {
             StampPart part => [(owner, part)],
@@ -61,7 +61,7 @@ public sealed record Stamp(IReadOnlyList<StampPiece> Parts)
         });
 
     /// <summary>The pieces set into it, each with its parent, once its frame lands as <paramref name="outer"/> over <paramref name="floor"/>.</summary>
-    public IEnumerable<Piece> Children(PieceId? parent, Frame outer, Func<Column, int> floor) =>
+    public IEnumerable<Piece> Children(PieceId parent, Frame outer, Func<Column, int> floor) =>
         Parts.OfType<StampInStamp>().SelectMany(nested =>
         {
             var frame = nested.Frame.Then(outer);
@@ -72,7 +72,7 @@ public sealed record Stamp(IReadOnlyList<StampPiece> Parts)
 
     /// <summary>The columns its blocks stand in, in its own frame.</summary>
     public IEnumerable<(int X, int Z)> Footprint =>
-        Walk(null).SelectMany(owned => owned.Part.Blocks).Select(block => (block.X, block.Z)).Distinct();
+        Walk(default).SelectMany(owned => owned.Part.Blocks).Select(block => (block.X, block.Z)).Distinct();
 
     /// <summary>The recipe <paramref name="lay"/> makes: every block it sets in a copy of a window, framed at <paramref name="origin"/>.</summary>
     /// <param name="world">The world it reads.</param>
@@ -99,48 +99,42 @@ public sealed record Stamp(IReadOnlyList<StampPiece> Parts)
     }
 }
 
-/// <summary>Lays a stamp into a world at its placement and claims it in the build record.</summary>
+/// <summary>Lays a stamp into a world at its placement, through the commit.</summary>
 public static class Placer
 {
     /// <summary>The first course of air over ground where the ground map names no column.</summary>
     public const int NoGround = 1;
 
-    /// <summary>Lay <paramref name="stamp"/> at <paramref name="placement"/>, claim each part for <paramref name="piece"/>, null for unowned blocks, and list the pieces.</summary>
-    public static void Place(VoxelWorld world, WorldProvenance? record, Stamp stamp, Placement placement,
-        PieceId? piece = null, PieceId? parent = null, IReadOnlyDictionary<(int X, int Z), int>? below = null)
+    /// <summary>Lays <paramref name="stamp"/> for <paramref name="piece"/> on the ground of <paramref name="ground"/>, else of <paramref name="record"/>, and lists it.</summary>
+    public static void Place(VoxelWorld world, WorldProvenance record, Stamp stamp, Placement placement,
+        PieceId piece, PieceId? parent = null, IReadOnlyDictionary<(int X, int Z), int>? below = null, WorldProvenance? ground = null)
     {
-        if (Lay(world, record, stamp, placement, piece, below) is not { } floor || record is null) return;
-        if (piece is { } id) record.List(new Piece(id, placement, parent));
+        if (Lay(world, record, stamp, placement, piece, below, ground) is not { } floor) return;
+        record.List(new Piece(piece, placement, parent));
         foreach (var child in stamp.Children(piece, placement.Frame, floor)) record.List(child);
     }
 
-    private static Func<Column, int>? Lay(VoxelWorld world, WorldProvenance? record, Stamp stamp, Placement placement, PieceId? piece,
-        IReadOnlyDictionary<(int X, int Z), int>? below)
+    /// <summary>Lays <paramref name="stamp"/> for <paramref name="piece"/> and answers the course each column's y 0 lands on, null where nothing was laid.</summary>
+    public static Func<Column, int>? Lay(VoxelWorld world, WorldProvenance record, Stamp stamp, Placement placement, PieceId piece,
+        IReadOnlyDictionary<(int X, int Z), int>? below = null, WorldProvenance? ground = null)
     {
         var parts = stamp.Walk(piece).ToList();
-        var floor = FloorOf(parts, placement, column => record is null ? null
-            : HeightDifference.GroundAt(record, column.X, column.Z, below?.GetValueOrDefault(column, int.MaxValue) ?? int.MaxValue));
-        var laid = parts.Select(owned => owned.Part.At(placement.Frame, floor)).ToList();
-        if (laid.Any(part => part.Blocks.Any(block => block.Y is < 0 or >= VoxelWorld.MaxHeight))) return null;
+        var floor = FloorOf(parts, placement, column =>
+            HeightDifference.GroundAt(ground ?? record, column.X, column.Z, below?.GetValueOrDefault(column, int.MaxValue) ?? int.MaxValue));
+        var laid = parts.Select(owned => owned with { Part = owned.Part.At(placement.Frame, floor) }).ToList();
+        if (!Commit.Fits(record, piece, laid.SelectMany(owned => owned.Part.Blocks))) return null;
 
-        foreach (var ((id, _), part) in parts.Zip(laid))
+        for (var at = 0; at < laid.Count;)
         {
-            var courses = new Dictionary<(int X, int Z), CourseSet>();
-            foreach (var block in part.Blocks)
-            {
-                world.SetBlock(block.X, block.Y, block.Z, block.Id, block.Data);
-                courses[(block.X, block.Z)] = courses.TryGetValue((block.X, block.Z), out var held)
-                    ? held.With(block.Y) : default(CourseSet).With(block.Y);
-            }
-            foreach (var tile in part.Tiles ?? [])
-                world.AddTileEntity(tile.Get<NbtInt>("x")!.Value, tile.Get<NbtInt>("z")!.Value, tile);
-            if (record is not null && id is { } owner && world.Holding(courses) is { Count: > 0 } owned)
-                record.Claim(owned.Keys, owned, owner, part.Name);
+            var of = laid.Skip(at).TakeWhile(owned => owned.Piece == laid[at].Piece).Select(owned => owned.Part).ToList();
+            Commit.Write(world, record, BuildOperations.Place, laid[at].Piece, [.. of.Select(part => ((string?)part.Name, part.Blocks))],
+                tiles: of.SelectMany(part => part.Tiles ?? []));
+            at += of.Count;
         }
         return floor;
     }
 
-    private static Func<Column, int> FloorOf(IReadOnlyList<(PieceId? Piece, StampPart Part)> parts, Placement placement,
+    private static Func<Column, int> FloorOf(IReadOnlyList<(PieceId Piece, StampPart Part)> parts, Placement placement,
         Func<Column, int?> ground)
     {
         switch (placement.Height)

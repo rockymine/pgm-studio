@@ -43,7 +43,7 @@ public static class Distance
         [.. subject.BlocksIn(record).Keys.Where(cell => ((Column)cell).Beside().Any(near => others.Contains(near))).Order()];
 
     /// <summary>Every face-joined group of carrying blocks with no face path to the floor through carrying blocks.</summary>
-    public static IReadOnlyList<Unheld> Unheld(VoxelWorld world, WorldProvenance record, Func<ColumnClaim?, bool> carries)
+    public static IReadOnlyList<Unheld> Unheld(VoxelWorld world, WorldProvenance record, Func<RecordedBlock?, bool> carries)
     {
         if (world.ChunkBounds is not { } bounds) return [];
         int width = bounds.MaxX - bounds.MinX + 1, depth = bounds.MaxZ - bounds.MinZ + 1;
@@ -59,7 +59,7 @@ public static class Distance
                 for (var y = 0; y < height; y++)
                 {
                     var (id, _) = world.GetBlock(x, y, z);
-                    if (id == Blocks.Air || BlockRoles.IsLiquid(id) || (y > 0 && !carries(record.ClaimAt(x, y, z)))) continue;
+                    if (id == Blocks.Air || BlockRoles.IsLiquid(id) || (y > 0 && !carries(record.BlockAt(x, y, z)))) continue;
                     state[At(x, y, z)] = y == 0 ? held : carrying;
                     if (y == 0) floor.Enqueue((x, y, z));
                 }

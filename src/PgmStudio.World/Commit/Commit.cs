@@ -1,0 +1,84 @@
+using System.Runtime.InteropServices;
+using fNbt;
+using PgmStudio.Geom;
+using PgmStudio.Minecraft.Anvil;
+using PgmStudio.Minecraft.Palette;
+
+namespace PgmStudio.World;
+
+/// <summary>The one writer of blocks: it sets a piece's blocks in the world and appends the step that says so.</summary>
+public static class Commit
+{
+    /// <summary>Writes <paramref name="laid"/> and <paramref name="coloured"/> for <paramref name="piece"/>, or nothing where one block lies outside the world.</summary>
+    /// <param name="world">The world written.</param>
+    /// <param name="record">The record the step is appended to, whose stage it takes.</param>
+    /// <param name="operation">What the step does, a <see cref="Vocabulary.BuildOperations"/> word.</param>
+    /// <param name="piece">The piece the blocks belong to.</param>
+    /// <param name="laid">Its parts, a later part's block replacing an earlier one's.</param>
+    /// <param name="coloured">The standing blocks it gives another material, by part.</param>
+    /// <param name="tiles">The tile entities of the blocks laid.</param>
+    /// <returns>Whether the blocks were written.</returns>
+    public static bool Write(VoxelWorld world, WorldProvenance record, string operation, PieceId piece,
+        IReadOnlyList<(string? Part, IReadOnlyList<LaidBlock> Blocks)> laid,
+        IReadOnlyList<(string? Part, IReadOnlyList<LaidBlock> Blocks)>? coloured = null,
+        IEnumerable<NbtCompound>? tiles = null)
+    {
+        coloured ??= [];
+        if (!Fits(record, piece, laid.Concat(coloured).SelectMany(part => part.Blocks))) return false;
+
+        var removed = new Dictionary<(int X, int Z), CourseSet>();
+        var parts = Set(world, laid, removed);
+        var colours = Set(world, coloured, removed);
+        foreach (var tile in tiles ?? [])
+            world.AddTileEntity(tile.Get<NbtInt>("x")!.Value, tile.Get<NbtInt>("z")!.Value, tile);
+        if (parts.Count > 0 || colours.Count > 0 || removed.Count > 0)
+            record.AddStep(new BuildStep(record.Stage, operation, piece) { Laid = parts, Coloured = colours, Removed = removed });
+        return true;
+    }
+
+    /// <summary>Whether <paramref name="blocks"/> all lie inside the world; the record notes a <paramref name="piece"/> that reaches out of it.</summary>
+    public static bool Fits(WorldProvenance record, PieceId piece, IEnumerable<LaidBlock> blocks)
+    {
+        foreach (var block in blocks)
+            if (block.Y is < 0 or >= VoxelWorld.MaxHeight)
+            {
+                record.TurnAway(piece, (block.X, block.Y, block.Z));
+                return false;
+            }
+        return true;
+    }
+
+    private static List<StepPart> Set(VoxelWorld world, IReadOnlyList<(string? Part, IReadOnlyList<LaidBlock> Blocks)> parts,
+        Dictionary<(int X, int Z), CourseSet> removed)
+    {
+        var written = parts.Select(part =>
+        {
+            var columns = new Dictionary<(int X, int Z), (CourseSet Solid, CourseSet Air)>();
+            foreach (var (x, y, z, id, data) in part.Blocks)
+            {
+                world.SetBlock(x, y, z, id, data);
+                ref var column = ref CollectionsMarshal.GetValueRefOrAddDefault(columns, (x, z), out _);
+                var block = default(CourseSet).With(y);
+                column = id == Blocks.Air ? (column.Solid.Except(block), column.Air.Union(block))
+                                          : (column.Solid.Union(block), column.Air.Except(block));
+            }
+            return columns;
+        }).ToList();
+
+        var solid = new List<StepPart>();
+        var taken = new Dictionary<(int X, int Z), CourseSet>();
+        for (var at = parts.Count - 1; at >= 0; at--)
+        {
+            var kept = new Dictionary<(int X, int Z), CourseSet>();
+            foreach (var (cell, column) in written[at])
+            {
+                var later = taken.GetValueOrDefault(cell);
+                if (column.Solid.Except(later) is { IsEmpty: false } stands) kept[cell] = stands;
+                if (column.Air.Except(later) is { IsEmpty: false } opened) removed[cell] = removed.GetValueOrDefault(cell).Union(opened);
+                if (at > 0) taken[cell] = later.Union(column.Solid).Union(column.Air);
+            }
+            if (kept.Count > 0) solid.Insert(0, new StepPart(parts[at].Part, kept));
+        }
+        return solid;
+    }
+}

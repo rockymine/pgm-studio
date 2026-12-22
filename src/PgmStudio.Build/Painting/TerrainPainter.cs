@@ -38,36 +38,25 @@ public readonly record struct ColumnDecision(ColumnProfile Column, (int X, int Z
 /// </summary>
 public static class TerrainPainter
 {
-    /// <summary>Paint the whole footprint with one map-wide theme. Runs last in the world build,
-    /// after every stamp, so the profile reads the finished world. <paramref name="teamDamageAt"/> gives a
-    /// cell's owning team as a 0–15 wool/clay damage nibble (-1 = neutral) — what a team-tinted material reads,
-    /// on any bucket; the default is neutral everywhere.</summary>
-    public static void Paint(VoxelWorld world, IReadOnlyDictionary<(int X, int Z), int> surfaceTop, TerrainTheme theme,
+    /// <summary>Paints the whole footprint with one theme.</summary>
+    public static void Paint(VoxelWorld world, WorldProvenance record, IReadOnlyDictionary<(int X, int Z), int> surfaceTop, TerrainTheme theme,
         Func<int, int, int>? teamDamageAt = null, Func<int, int, (int X, int Z)>? foldAt = null)
-        => Paint(world, surfaceTop, (_, _) => new CellPaint(theme), teamDamageAt, foldAt);
+        => Paint(world, record, surfaceTop, (_, _) => new CellPaint(theme), teamDamageAt, foldAt);
 
-    /// <summary>Paint each layer against its own surface and theme, filing one paint step per theme, band and rule.</summary>
-    public static void Paint(VoxelWorld world,
+    /// <summary>Paint each layer against its own surface and theme, lowest layer first and things' layers ahead of the ground's.</summary>
+    public static void Paint(VoxelWorld world, WorldProvenance record,
         IReadOnlyDictionary<string, IReadOnlyDictionary<(int X, int Z), int>> surfaceByLayer,
         Func<string, int, int, CellPaint> paintAt, Func<string, int, int, int>? teamDamageAt = null,
         Func<int, int, (int X, int Z)>? foldAt = null,
         IReadOnlyDictionary<string, IReadOnlyDictionary<(int X, int Z), int>>? floorByLayer = null,
-        IReadOnlySet<string>? thingLayers = null, WorldProvenance? record = null)
+        IReadOnlySet<string>? thingLayers = null)
     {
-        var steps = new Dictionary<(string Theme, string Part), Dictionary<(int X, int Z), CourseSet>>();
         foreach (var (layer, tops) in surfaceByLayer
                      .OrderBy(entry => thingLayers?.Contains(entry.Key) == true ? 0 : 1)
                      .ThenBy(entry => Lowest(entry.Value)))
-            Paint(world, tops, (x, z) => paintAt(layer, x, z),
+            Paint(world, record, tops, (x, z) => paintAt(layer, x, z),
                   teamDamageAt is null ? null : (x, z) => teamDamageAt(layer, x, z), foldAt,
-                  floorByLayer?.GetValueOrDefault(layer),
-                  record is null ? null : (theme, part, x, y, z) =>
-                  {
-                      if (!steps.TryGetValue((theme, part), out var courses)) steps[(theme, part)] = courses = [];
-                      courses[(x, z)] = courses.GetValueOrDefault((x, z)).With(y);
-                  });
-        foreach (var ((theme, part), courses) in steps)
-            record!.AddStep(new BuildStep(BuildStepKinds.Paint, BuildStepKinds.Paint, courses) { Thing = theme, Part = part });
+                  floorByLayer?.GetValueOrDefault(layer));
     }
 
     /// <summary>Where a layer's stack position is read from: the lowest surface it carries. A layer with no
@@ -75,18 +64,19 @@ public static class TerrainPainter
     private static int Lowest(IReadOnlyDictionary<(int X, int Z), int> tops) =>
         tops.Count == 0 ? int.MinValue : tops.Values.Min();
 
-    /// <summary>Paint every stone block of a layer with its cell's theme, telling <paramref name="noted"/> each block it paints, stone included.</summary>
-    public static void Paint(VoxelWorld world, IReadOnlyDictionary<(int X, int Z), int> surfaceTop,
+    /// <summary>Paint every stone block of a layer with its cell's theme, one step a theme, coloured by band and rule.</summary>
+    public static void Paint(VoxelWorld world, WorldProvenance record, IReadOnlyDictionary<(int X, int Z), int> surfaceTop,
         Func<int, int, CellPaint> paintAt, Func<int, int, int>? teamDamageAt = null,
         Func<int, int, (int X, int Z)>? foldAt = null,
-        IReadOnlyDictionary<(int X, int Z), int>? floorAt = null,
-        Action<string, string, int, int, int>? noted = null)
+        IReadOnlyDictionary<(int X, int Z), int>? floorAt = null)
     {
         var team = teamDamageAt ?? ((_, _) => -1);
         var profile = new TerrainProfile(world, surfaceTop, floorAt);
+        var painted = new OrderedDictionary<string, OrderedDictionary<string, List<LaidBlock>>>();
         foreach (var (cell, decided) in Decide(profile, paintAt, team, foldAt))
         {
-            IReadOnlyList<PaintedCourses> laid = noted is null ? [] : Courses(Resolve(decided.Column, decided.Paint.Theme), decided.Column, decided.Rule);
+            var bands = Courses(Resolve(decided.Column, decided.Paint.Theme), decided.Column, decided.Rule);
+            if (!painted.TryGetValue(decided.Paint.Name, out var parts)) painted[decided.Paint.Name] = parts = [];
             foreach (var (y, id, data) in ColumnBlocks(cell.X, cell.Z, decided.Column, decided.Paint.Theme,
                          team(cell.X, cell.Z), decided.Sample, profile.Ground, decided.Paint.Turn, decided.Rule,
                          decided.Top))
@@ -96,11 +86,14 @@ public static class TerrainPainter
                 // already finished in one of those is still unpainted ground to an id-only test and the next
                 // layer's pass writes straight through it.
                 if (world.GetBlock(cell.X, y, cell.Z) != (Blocks.Stone, 0)) continue;
-                if (noted is not null) noted(decided.Paint.Name, PartAt(laid, y, decided.Rule), cell.X, y, cell.Z);
-                if (id == Blocks.Stone && data == 0) continue;
-                GroundWriter.Set(world, cell.X, y, cell.Z, id, data);
+                var part = PartAt(bands, y, decided.Rule);
+                if (!parts.TryGetValue(part, out var blocks)) parts[part] = blocks = [];
+                blocks.Add(new LaidBlock(cell.X, y, cell.Z, id, data));
             }
         }
+        foreach (var (theme, parts) in painted)
+            Commit.Write(world, record, BuildOperations.Paint, new PieceId(PieceKinds.Paint, theme, 0), [],
+                [.. parts.Select(part => ((string?)part.Key, (IReadOnlyList<LaidBlock>)part.Value))]);
     }
 
     private static string PartAt(IReadOnlyList<PaintedCourses> runs, int y, PaintRule? rule)

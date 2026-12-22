@@ -112,16 +112,13 @@ public static class StructureFinder
         var topOnGround = provenance is null ? null : HeightDifference.TopOnGround(provenance);
         var builtCells = topOnGround is null
             ? new HashSet<(int X, int Z)>(topId.Where(entry => BlockRoles.IsBuilt(entry.Value)).Select(entry => entry.Key))
-            : new HashSet<(int X, int Z)>(topId.Keys.Where(cell => topOnGround(cell.X, cell.Z)?.Built == true));
+            : new HashSet<(int X, int Z)>(topId.Keys.Where(cell => topOnGround(cell.X, cell.Z)?.Piece.Built == true));
         var structures = new List<Structure>();
         var claimed = new Dictionary<(int X, int Z), int>();
 
-        // Provenance answers "whose claim is this" directly, so the candidates are partitioned by owner
-        // rather than flooded for adjacency; absent provenance, adjacency plus the step test is still the
-        // only signal there is.
         var components = topOnGround is null
             ? Flood(builtCells, topY, maximumStep).Select(cells => (Owner: (PieceId?)null, Cells: cells))
-            : builtCells.GroupBy(cell => topOnGround(cell.X, cell.Z)?.Owner)
+            : builtCells.GroupBy(cell => topOnGround(cell.X, cell.Z)?.Piece)
                 .Select(group => (Owner: group.Key, Cells: (IReadOnlyList<(int X, int Z)>)[.. group]));
 
         // What each finding is, as opposed to which image of it this one is — the key the accent is chosen

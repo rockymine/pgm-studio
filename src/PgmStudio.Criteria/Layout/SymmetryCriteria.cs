@@ -25,9 +25,7 @@ public static class SymmetryCriteria
     {
         if (frame is null || Symmetry.Order(frame.Mode) == 1) return [];
         var tops = new Dictionary<(int X, int Z), int>();
-        foreach (var (cell, claim) in record.Every)
-            if (claim.Courses is { IsEmpty: false } courses)
-                tops[cell] = Math.Max(tops.GetValueOrDefault(cell, -1), courses.Highest);
+        foreach (var (cell, held) in record.Every) tops[cell] = Math.Max(tops.GetValueOrDefault(cell, -1), held.Courses.Highest);
         var broken = new Dictionary<(int X, int Z), int>();
         var seen = new HashSet<((int X, int Z), (int X, int Z))>();
         foreach (var start in tops.Keys)
@@ -57,10 +55,10 @@ public static class SymmetryCriteria
     private static int Form(int id) => id == Blocks.Air ? 0 : BlockRoles.IsLiquid(id) ? 1 : 2;
 
     private static bool Designed(WorldProvenance record, (int X, int Z) cell, int y) =>
-        record.ClaimAt(cell.X, y, cell.Z)?.Owner?.Kind is PieceKinds.Observer or PieceKinds.Flora;
+        record.BlockAt(cell.X, y, cell.Z)?.Piece.Kind is PieceKinds.Observer or PieceKinds.Flora;
 
     private static string Owner(WorldProvenance record, Columns patch, Dictionary<(int X, int Z), int> broken) =>
-        patch.Select(cell => record.ClaimAt(cell.X, broken[cell], cell.Z)?.Owner?.ToString() ?? "air")
+        patch.Select(cell => record.BlockAt(cell.X, broken[cell], cell.Z)?.Piece.ToString() ?? "air")
             .GroupBy(owner => owner).OrderByDescending(group => group.Count()).First().Key;
 
     private static bool Before((int X, int Z) cell, (int X, int Z) image) => cell.X < image.X || cell.X == image.X && cell.Z < image.Z;

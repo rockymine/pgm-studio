@@ -54,25 +54,25 @@ public sealed class BuildRecordTests
     }
 
     // Every fixture board and a board with a flag, built once.
-    private static readonly Lazy<List<(string Name, WorldProvenance Record)>> Built = new(() =>
+    private static readonly Lazy<List<(string Name, VoxelWorld World, WorldProvenance Record)>> Built = new(() =>
     {
         var web = new JsonSerializerOptions(JsonSerializerDefaults.Web);
         var flag = new FlagIntent { Name = "Flag", Color = "yellow", Posts = [new FlagPostIntent { Name = "Hill", At = new Pt(-20.5, 0, 25.5) }] };
         var boards = Boards().Select(layout => (Name: Path.GetFileName(layout), Layout: File.ReadAllText(layout),
                 Intent: JsonSerializer.Deserialize<MapIntent>(File.ReadAllText(layout.Replace(".layout.json", ".intent.json")), web)!))
             .Append((Name: "flag", Layout, Intent: Intent() with { Flags = [flag] }));
-        return [.. boards.Select(board => (board.Name, WorldBuilder.Build(board.Layout, board.Intent).Provenance))];
+        return [.. boards.Select(board => (board.Name, Built: WorldBuilder.Build(board.Layout, board.Intent))).Select(board => (board.Name, board.Built.World, board.Built.Provenance))];
     });
 
     [Test]
     public async Task Every_thing_a_fixture_board_places_is_listed_and_every_listed_piece_owns_blocks()
     {
-        foreach (var (name, record) in Built.Value)
+        foreach (var (name, _, record) in Built.Value)
         {
-            var owners = record.Every.Select(entry => entry.Claim.Owner!.Value).ToHashSet();
+            var owners = record.Every.Select(entry => entry.Held.Piece).ToHashSet();
             var listed = record.Pieces.Select(piece => piece.Id).ToHashSet();
 
-            await Assert.That(owners.Where(ColumnClaim.BuiltBy).Except(listed)).IsEmpty().Because(name);
+            await Assert.That(owners.Where(owner => owner.Built).Except(listed)).IsEmpty().Because(name);
             await Assert.That(listed.Except(owners)).IsEmpty().Because(name);
             await Assert.That(record.Pieces.Select(piece => piece.Parent).OfType<PieceId>().Except(listed)).IsEmpty().Because(name);
         }
@@ -92,7 +92,7 @@ public sealed class BuildRecordTests
     public async Task Every_thing_placed_on_the_ground_of_a_fixture_board_measures_no_height_difference()
     {
         var standing = new Dictionary<PieceId, int>();
-        foreach (var (name, record) in Built.Value)
+        foreach (var (name, _, record) in Built.Value)
             foreach (var (thing, height) in HeightDifference.OfThings(record)
                          .Where(entry => Standing.Contains(entry.Key.Kind)))
                 standing[thing with { Unit = $"{name}:{thing.Unit}" }] = height;
@@ -112,18 +112,74 @@ public sealed class BuildRecordTests
             foreach (var run in runs)
                 for (var y = run.YBottom; y <= run.YTopCourse; y++)
                 {
-                    var owners = record.StackAt(x, z).Count(claim => claim.Courses is { } courses && courses.Contains(y));
+                    var owners = record.StackAt(x, z).Count(held => held.Courses.Contains(y));
                     if (owners == 0) unowned.Add((x, y, z));
                     else if (owners > 1) shared.Add((x, y, z));
                 }
         var ownedAir = record.Every
-            .SelectMany(entry => entry.Claim.Courses?.Courses().Select(y => (entry.Cell.X, Y: y, entry.Cell.Z)) ?? [])
+            .SelectMany(entry => entry.Held.Courses.Courses().Select(y => (entry.Cell.X, Y: y, entry.Cell.Z)))
             .Where(block => built.World.GetBlock(block.X, block.Y, block.Z).Id == 0).ToList();
 
         await Assert.That(unowned).IsEmpty();
         await Assert.That(shared).IsEmpty();
         await Assert.That(ownedAir).IsEmpty();
-        await Assert.That(record.Every.Where(entry => entry.Claim.Owner is null)).IsEmpty();
+    }
+
+    [Test]
+    public async Task Every_solid_block_of_a_fixture_board_is_owned()
+    {
+        foreach (var (name, world, record) in Built.Value)
+        {
+            var unowned = WorldColumns.Of(world).SelectMany(column => column.Runs
+                .SelectMany(run => Enumerable.Range(run.YBottom, run.YTopCourse - run.YBottom + 1))
+                .Where(y => record.BlockAt(column.X, y, column.Z) is null).Select(y => (column.X, y, column.Z)));
+            await Assert.That(unowned).IsEmpty().Because(name);
+        }
+    }
+
+    [Test]
+    public async Task Every_step_that_places_a_piece_names_a_listed_one()
+    {
+        foreach (var (name, _, record) in Built.Value)
+        {
+            var listed = record.Pieces.Select(piece => piece.Id).ToHashSet();
+            await Assert.That(record.Steps.Where(step => step.Operation == BuildOperations.Place && !listed.Contains(step.Piece)).Select(step => step.Name))
+                .IsEmpty().Because(name);
+        }
+    }
+
+    [Test]
+    public async Task Every_step_states_a_stage_and_an_operation_of_the_build_and_paint_only_colours()
+    {
+        var steps = Built.Value.SelectMany(board => board.Record.Steps).ToList();
+
+        await Assert.That(steps.Select(step => step.Stage).Except(BuildStages.All)).IsEmpty();
+        await Assert.That(steps.Select(step => step.Operation).Except(BuildOperations.All)).IsEmpty();
+        await Assert.That(steps.Where(step => step.Operation == BuildOperations.Paint && step.Laid.Count + step.Removed.Count > 0)).IsEmpty();
+        await Assert.That(steps.Any(step => step.Coloured.Count > 0)).IsTrue();
+    }
+
+    [Test]
+    public async Task An_iron_cube_in_a_spawn_house_stands_on_the_ground_as_it_was_laid()
+    {
+        var cube = new IronCube(-24, 0, false, new PieceId(PieceKinds.IronCube, "added", 0));
+        var bare = WorldBuilder.Build(Layout, Intent() with { Spawns = [], Structures = new StructureIntent { IronCubes = [cube] } });
+        var housed = WorldBuilder.Build(Layout, Intent() with { Structures = new StructureIntent { IronCubes = [cube] } });
+
+        await Assert.That(housed.Provenance.StackAt(-24, 0).Any(held => held.Piece.Kind == PieceKinds.Spawn)).IsTrue();
+        await Assert.That(housed.Provenance.BoxOf(cube.Stamp)).IsEqualTo(bare.Provenance.BoxOf(cube.Stamp));
+    }
+
+    [Test]
+    public async Task A_piece_reaching_out_of_the_world_is_reported_and_not_built()
+    {
+        var cube = new IronCube(-26, 24, false, new PieceId(PieceKinds.IronCube, "high", 0));
+        var built = WorldBuilder.Build(Layout.Replace("\"height\":9", "\"height\":255"), Intent() with { Structures = new StructureIntent { IronCubes = [cube] } });
+
+        var said = built.Declines.Single(finding => finding.Rule == ExportRules.OutsideTheWorld);
+        await Assert.That((said.Severity, said.Subjects!.Single())).IsEqualTo((Severity.Complaint, "high"));
+        await Assert.That(built.Provenance.BlocksOf(cube.Stamp)).IsEmpty();
+        await Assert.That(built.World.GetBlock(-26, 255, 24).Id).IsEqualTo(0);
     }
 
     [Test]
@@ -131,15 +187,15 @@ public sealed class BuildRecordTests
     {
         var built = WorldBuilder.Build(Layout, Intent());
 
-        await Assert.That(built.Provenance.ClaimAt(35, 2, -35)?.Owner).IsEqualTo(new PieceId(StageNames.Shape, "field", 0));
-        await Assert.That(built.Provenance.ClaimAt(-25, 7, 25)?.Owner).IsEqualTo(new PieceId(StageNames.Shape, "hill", 0));
-        await Assert.That(built.Provenance.ClaimAt(25, 7, -25)?.Owner).IsEqualTo(new PieceId(StageNames.Shape, "hill", 1));
+        await Assert.That(built.Provenance.BlockAt(35, 2, -35)?.Piece).IsEqualTo(new PieceId(PieceKinds.Shape, "field", 0));
+        await Assert.That(built.Provenance.BlockAt(-25, 7, 25)?.Piece).IsEqualTo(new PieceId(PieceKinds.Shape, "hill", 0));
+        await Assert.That(built.Provenance.BlockAt(25, 7, -25)?.Piece).IsEqualTo(new PieceId(PieceKinds.Shape, "hill", 1));
     }
 
     [Test]
     [Arguments(Layout)]
     [Arguments(Dug)]
-    public async Task Every_block_was_laid_by_the_step_whose_claim_owns_it(string layout)
+    public async Task Every_block_was_laid_by_a_step_of_the_piece_that_owns_it(string layout)
     {
         var built = WorldBuilder.Build(layout, Intent());
         var record = built.Provenance;
@@ -148,10 +204,8 @@ public sealed class BuildRecordTests
             foreach (var run in runs)
                 for (var y = run.YBottom; y <= run.YTopCourse; y++)
                 {
-                    var owner = record.ClaimAt(x, y, z)?.Owner;
-                    var laid = record.LaidAt(x, y, z, pastPaint: true);
-                    var agrees = laid is not null && laid.Stacks.TryGetValue((x, z), out var claims)
-                        && claims.Any(claim => claim.Owner == owner && claim.Courses is { } courses && courses.Contains(y));
+                    var agrees = record.BlockAt(x, y, z) is { } block && block.Laid.Piece == block.Piece
+                        && block.Laid.Laid.Any(part => part.Name == block.Part && part.Columns.GetValueOrDefault((x, z)).Contains(y));
                     if (!agrees) disagree.Add((x, y, z));
                 }
 
@@ -162,11 +216,10 @@ public sealed class BuildRecordTests
     public async Task A_dug_block_is_a_removed_block_of_the_step_that_dug_it()
     {
         var built = WorldBuilder.Build(Dug, Intent());
-        var pit = built.Provenance.Steps.Single(step => step.Stage == "modifier pit");
+        var pit = built.Provenance.Steps.Single(step => step.Piece == new PieceId(PieceKinds.Modifier, "pit", 0));
 
         await Assert.That(pit.Removed[(0, 0)].Contains(7)).IsTrue();
         await Assert.That(built.World.GetBlock(0, 7, 0).Id).IsEqualTo(0);
-        await Assert.That(built.Provenance.LaidAt(0, 7, 0)).IsNull();
-        await Assert.That(built.Provenance.ClaimAt(0, 7, 0)).IsNull();
+        await Assert.That(built.Provenance.BlockAt(0, 7, 0)).IsNull();
     }
 }

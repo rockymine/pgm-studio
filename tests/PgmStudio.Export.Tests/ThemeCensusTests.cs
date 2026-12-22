@@ -46,9 +46,8 @@ public sealed class ThemeCensusTests
     {
         var columns = SketchRasterizer.RasterizeColumns(layoutJson);
         var terrain = TerrainBuilder.Build(columns);
-        var record = new WorldProvenance();
-        TerrainPainter.Paint(terrain.World, terrain.SurfaceByLayer, TerrainThemeScope.ThemeAt(layoutJson), record: record);
-        return new BuiltWorld(terrain.World, 0, 1, 0, new MapIntent(), record,
+        TerrainPainter.Paint(terrain.World, terrain.Record, terrain.SurfaceByLayer, TerrainThemeScope.ThemeAt(layoutJson));
+        return new BuiltWorld(terrain.World, 0, 1, 0, new MapIntent(), terrain.Record,
             RoomShells.BuiltIn, null, columns, default, terrain.Ground);
     }
 
@@ -72,17 +71,17 @@ public sealed class ThemeCensusTests
     }
 
     [Test]
-    public async Task A_theme_that_lays_stone_is_the_step_that_laid_its_top_blocks()
+    public async Task A_theme_of_stone_is_the_step_that_coloured_its_top_blocks()
     {
         var themes = new Dictionary<string, JsonElement> { ["map"] = Surfaced(1) };
         var built = Built(Layout(themes, "map", Rect("r", 0, 0, 10, 10, null)));
 
-        var laidBy = built.Surface
-            .Select(entry => built.Provenance.LaidAt(entry.Key.X, entry.Value - 1, entry.Key.Z)?.Kind)
+        var colouredBy = built.Surface
+            .Select(entry => built.Provenance.BlockAt(entry.Key.X, entry.Value - 1, entry.Key.Z)?.Coloured?.Piece.ToString())
             .Distinct().ToList();
 
         await Assert.That(built.Surface.Count).IsGreaterThan(0);
-        await Assert.That(string.Join(",", laidBy.Select(kind => kind ?? "none"))).IsEqualTo(BuildStepKinds.Paint);
+        await Assert.That(string.Join(",", colouredBy.Select(paint => paint ?? "none"))).IsEqualTo("paint:map#0");
     }
 
     [Test]

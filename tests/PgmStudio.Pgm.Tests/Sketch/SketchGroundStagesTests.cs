@@ -40,7 +40,7 @@ public sealed class SketchGroundStagesTests
     }
     """;
 
-    private static readonly string[] StandingStages = ["shape mesa", "shape plinth", "shape wall", "shape fence"];
+    private static readonly string[] StandingStages = ["shape:mesa", "shape:plinth", "shape:wall", "shape:fence"];
 
     private static Dictionary<(int X, int Z), int> Tops(string layoutJson)
     {
@@ -55,11 +55,11 @@ public sealed class SketchGroundStagesTests
     [Arguments(false)]
     public async Task Every_standing_shape_is_a_stage_between_the_drawn_shapes_and_the_modifiers(bool grouped)
     {
-        var stages = SketchRasterizer.GroundHistory(Board(grouped)).Select(made => made.Stage).ToList();
+        var stages = SketchRasterizer.GroundHistory(Board(grouped)).Select(made => made.Name).ToList();
 
         await Assert.That(stages[0]).IsEqualTo("shapes");
         await Assert.That(stages.Skip(1).Take(4).ToList()).IsEquivalentTo(StandingStages);
-        await Assert.That(stages.Skip(5).Take(2).All(stage => StageNames.Is(stage, StageNames.Modifier))).IsTrue();
+        await Assert.That(stages.Skip(5).Take(2).All(stage => stage.StartsWith("modifier:", StringComparison.Ordinal))).IsTrue();
         await Assert.That(stages.Skip(7).ToList()).IsEquivalentTo(GroundFixes.Stages);
         await Assert.That(stages.Count).IsEqualTo(7 + GroundFixes.Count);
         await Assert.That(stages.Distinct().Count()).IsEqualTo(7 + GroundFixes.Count);
@@ -80,7 +80,7 @@ public sealed class SketchGroundStagesTests
 
         foreach (var step in history.Skip(1))
         {
-            var stage = step.Stage;
+            var stage = step.Name;
             var after = Tops(SketchSteps.Through(board, stage));
             var moved = after.Where(column => stood[column.Key] != column.Value)
                              .ToDictionary(column => column.Key,
@@ -92,7 +92,7 @@ public sealed class SketchGroundStagesTests
                                          == CourseSet.Span(column.Value.Floor, column.Value.Top)))
                 .IsTrue().Because(stage);
             // A fix finds nothing on a board without its artefact; every other stage moves ground.
-            if (!StageNames.Is(stage, StageNames.Fix)) await Assert.That(moved.Count > 0).IsTrue().Because(stage);
+            if (!stage.StartsWith("fix:", StringComparison.Ordinal)) await Assert.That(moved.Count > 0).IsTrue().Because(stage);
             stood = after;
         }
 
@@ -105,12 +105,13 @@ public sealed class SketchGroundStagesTests
     [Arguments(false)]
     public async Task A_stage_holds_the_same_courses_on_both_halves_of_a_mirrored_board(bool grouped)
     {
-        foreach (var (stage, _, courses) in SketchRasterizer.GroundHistory(Board(grouped)))
+        foreach (var move in SketchRasterizer.GroundHistory(Board(grouped)))
         {
+            var courses = move.Courses;
             var unmatched = courses.Count(column =>
                 !courses.TryGetValue(Symmetry.ApplyCell(column.Key.X, column.Key.Z, "rot_180", 0, 0), out var image)
                 || image != column.Value);
-            await Assert.That(unmatched).IsEqualTo(0).Because(stage);
+            await Assert.That(unmatched).IsEqualTo(0).Because(move.Name);
         }
     }
 
@@ -131,7 +132,7 @@ public sealed class SketchGroundStagesTests
         """;
         var history = SketchRasterizer.GroundHistory(board);
 
-        await Assert.That(history.Select(made => made.Stage).ToList()).IsEquivalentTo([.. new[] { "shapes", "shape gone" }, .. GroundFixes.Stages]);
+        await Assert.That(history.Select(made => made.Name).ToList()).IsEquivalentTo([.. new[] { "shapes", "shape:gone" }, .. GroundFixes.Stages]);
         await Assert.That(history[1].Courses.Count).IsEqualTo(0);
     }
 
@@ -153,8 +154,8 @@ public sealed class SketchGroundStagesTests
         """;
         var history = SketchRasterizer.GroundHistory(board);
 
-        await Assert.That(history.Select(made => made.Stage).ToList())
-            .IsEquivalentTo([.. new[] { "shapes", "shape post", "shape post #2" }, .. GroundFixes.Stages]);
+        await Assert.That(history.Select(made => made.Name).ToList())
+            .IsEquivalentTo([.. new[] { "shapes", "shape:post", "shape:post #2" }, .. GroundFixes.Stages]);
         await Assert.That(history[1].Courses.Keys.All(cell => cell.X < 5)).IsTrue();
         await Assert.That(history[2].Courses.Keys.All(cell => cell.X > 11)).IsTrue();
     }
@@ -162,6 +163,6 @@ public sealed class SketchGroundStagesTests
     [Test]
     public async Task A_stage_the_history_does_not_hold_is_refused()
     {
-        await Assert.That(() => SketchSteps.Through(Board(true), "shape nowhere")).Throws<ArgumentException>();
+        await Assert.That(() => SketchSteps.Through(Board(true), "shape:nowhere")).Throws<ArgumentException>();
     }
 }

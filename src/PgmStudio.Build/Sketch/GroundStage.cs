@@ -1,3 +1,4 @@
+using PgmStudio.Build.Lay;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
@@ -28,13 +29,13 @@ public static class GroundRules
 }
 
 /// <summary>One step of a sketch ground's history as the <see cref="CheckStation.Ground"/> station reads it, with what it cut and the land.</summary>
-public sealed record GroundStage(BuildStep Step)
+public sealed record GroundStage(GroundMove Step)
 {
-    private static readonly IReadOnlyDictionary<(int X, int Z), IReadOnlyList<BuildStep>> NoCut =
-        new Dictionary<(int X, int Z), IReadOnlyList<BuildStep>>();
+    private static readonly IReadOnlyDictionary<(int X, int Z), IReadOnlyList<GroundMove>> NoCut =
+        new Dictionary<(int X, int Z), IReadOnlyList<GroundMove>>();
 
     /// <summary>Per column this step cut, the steps whose courses it took away.</summary>
-    public IReadOnlyDictionary<(int X, int Z), IReadOnlyList<BuildStep>> Cut { get; init; } = NoCut;
+    public IReadOnlyDictionary<(int X, int Z), IReadOnlyList<GroundMove>> Cut { get; init; } = NoCut;
 
     /// <summary>The columns the first step laid.</summary>
     public IReadOnlySet<(int X, int Z)> Land { get; init; } = new HashSet<(int X, int Z)>();
@@ -45,27 +46,23 @@ public sealed record GroundStage(BuildStep Step)
     /// <summary>On the last step only, the solid runs the ground was built as.</summary>
     public IReadOnlyList<ColumnSegment>? Columns { get; init; }
 
-    /// <summary>Whether this step may cut ground <paramref name="laidBy"/> laid at <paramref name="cell"/>. A
-    /// mesh cuts none. Any other step cuts its own ground and the drawn shapes'; a standing shape's outline
-    /// cuts whatever it is stated over and its lofted sides no other standing shape's ground; a modifier cuts
-    /// every ground nothing holds, a fix the ground its reach moves and the lofted sides of a held shape, and the
-    /// rooms and an enclosure whatever they stand on.</summary>
-    public bool Reads(BuildStep laidBy, (int X, int Z) cell) => Step.Kind switch
+    /// <summary>Whether this step may cut the ground <paramref name="laidBy"/> laid at <paramref name="cell"/>.</summary>
+    public bool Reads(GroundMove laidBy, (int X, int Z) cell) => Step.Kind switch
     {
-        BuildStepKinds.Mesh => false,
-        _ when ReferenceEquals(laidBy, Step) || laidBy.Kind == BuildStepKinds.Shapes => true,
-        var kind when BuildStepKinds.Standing.Contains(kind) => !Step.Sides.Contains(cell),
-        BuildStepKinds.Modifier => laidBy.Hold == GroundHold.None,
-        BuildStepKinds.Fix => BuildStep.Moves(Step.Reach, laidBy.Hold) || laidBy.Sides.Contains(cell),
-        BuildStepKinds.Room or BuildStepKinds.Enclosure => true,
+        GroundKinds.Mesh => false,
+        _ when ReferenceEquals(laidBy, Step) || laidBy.Kind == GroundKinds.Shapes => true,
+        var kind when GroundKinds.Standing.Contains(kind) => !Step.Sides.Contains(cell),
+        GroundKinds.Modifier => laidBy.Hold == GroundHold.None,
+        GroundKinds.Fix => GroundMove.Moves(Step.Reach, laidBy.Hold) || laidBy.Sides.Contains(cell),
+        GroundKinds.Room or GroundKinds.Enclosure => true,
         _ => false,
     };
 
     /// <summary>The history replayed by column, a removed block being a cut, skipping columns of several runs or held layers.</summary>
-    public static IReadOnlyList<GroundStage> Replayed(IReadOnlyList<BuildStep> history, IReadOnlyList<ColumnSegment> columns,
+    public static IReadOnlyList<GroundStage> Replayed(IReadOnlyList<GroundMove> history, IReadOnlyList<ColumnSegment> columns,
                                                       IReadOnlySet<string>? held = null)
     {
-        var runs = new Dictionary<(int X, int Z), List<(CourseSet Courses, BuildStep By)>>();
+        var runs = new Dictionary<(int X, int Z), List<(CourseSet Courses, GroundMove By)>>();
         var land = history.Count > 0 ? history[0].Columns.ToHashSet() : [];
         var stacked = columns.GroupBy(run => (run.X, run.Z))
             .Where(runs => runs.Skip(1).Any() || held?.Contains(runs.First().Layer) == true)
@@ -74,7 +71,7 @@ public sealed record GroundStage(BuildStep Step)
         for (var at = 0; at < history.Count; at++)
         {
             var step = history[at];
-            var cut = new Dictionary<(int X, int Z), IReadOnlyList<BuildStep>>();
+            var cut = new Dictionary<(int X, int Z), IReadOnlyList<GroundMove>>();
             foreach (var cell in step.Columns)
             {
                 if (stacked.Contains(cell)) continue;

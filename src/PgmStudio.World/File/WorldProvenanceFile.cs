@@ -1,21 +1,18 @@
 using PgmStudio.Geom;
-using PgmStudio.Vocabulary;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace PgmStudio.World;
 
-/// <summary>Writes a <see cref="WorldProvenance"/> beside a built world's region files and reads it back, claims as runs along a Z row.</summary>
+/// <summary>Writes a <see cref="WorldProvenance"/> beside a built world's region files and reads it back, blocks as runs along a Z row.</summary>
 public static class WorldProvenanceFile
 {
     private const string FileName = "provenance.json";
 
     private sealed record Run(int Z, int MinX, int MaxX,
-        [property: JsonPropertyName("owner"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int OwnerId,
-        [property: JsonPropertyName("floor"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Floor = null,
-        [property: JsonPropertyName("top"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? TopCourse = null,
-        [property: JsonPropertyName("courses"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<int>? Courses = null,
-        [property: JsonPropertyName("part"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Part = null);
+        [property: JsonPropertyName("floor")] int Floor,
+        [property: JsonPropertyName("top")] int TopCourse,
+        [property: JsonPropertyName("courses"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<int>? Courses = null);
 
     private sealed record PieceEntry(
         [property: JsonPropertyName("kind")] string Kind,
@@ -31,14 +28,16 @@ public static class WorldProvenanceFile
 
     private sealed class TurnConverter() : JsonStringEnumConverter<Turn>(JsonNamingPolicy.CamelCase, allowIntegerValues: false);
 
+    private sealed record PartEntry(
+        [property: JsonPropertyName("part"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Part,
+        [property: JsonPropertyName("blocks")] List<Run> Blocks);
+
     private sealed record StepEntry(
         [property: JsonPropertyName("stage")] string Stage,
-        [property: JsonPropertyName("kind")] string Kind,
-        [property: JsonPropertyName("set")] List<Run> Set,
-        [property: JsonPropertyName("hold"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] GroundHold Hold = GroundHold.None,
-        [property: JsonPropertyName("thing"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Thing = null,
-        [property: JsonPropertyName("part"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Part = null,
-        [property: JsonPropertyName("claims"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<Run>? Claims = null,
+        [property: JsonPropertyName("operation")] string Operation,
+        [property: JsonPropertyName("piece")] int PieceSlot,
+        [property: JsonPropertyName("laid"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<PartEntry>? Laid = null,
+        [property: JsonPropertyName("coloured"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<PartEntry>? Coloured = null,
         [property: JsonPropertyName("removed"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<Run>? Removed = null);
 
     private sealed record Sidecar(
@@ -61,118 +60,81 @@ public static class WorldProvenanceFile
         Sidecar? sidecar;
         try { sidecar = JsonSerializer.Deserialize<Sidecar>(File.ReadAllText(path)); }
         catch (JsonException) { return null; }
-        if (sidecar is not { Pieces: { } pieces, Steps: { } steps }) return null;
+        if (sidecar is not { Pieces: { } pieces, Steps: { } steps }
+            || steps.Any(step => step.Operation is null || step.PieceSlot < 1 || step.PieceSlot > pieces.Count)) return null;
 
-        PieceId? IdOf(int slot) => slot > 0 && slot <= pieces.Count
-            ? new PieceId(pieces[slot - 1].Kind, pieces[slot - 1].Unit, pieces[slot - 1].Image)
-            : null;
+        PieceId IdOf(int slot) => new(pieces[slot - 1].Kind, pieces[slot - 1].Unit, pieces[slot - 1].Image);
         var provenance = new WorldProvenance();
-        foreach (var entry in pieces)
+        foreach (var (entry, slot) in pieces.Select((entry, at) => (entry, at + 1)))
             if (entry is { X: { } x, Z: { } z, Height: { } height })
-                provenance.List(new Piece(new PieceId(entry.Kind, entry.Unit, entry.Image),
-                    new Placement(new Frame((x, z), entry.Turn), height), IdOf(entry.ParentId), entry.Recipe));
+                provenance.List(new Piece(IdOf(slot), new Placement(new Frame((x, z), entry.Turn), height),
+                    entry.ParentId > 0 ? IdOf(entry.ParentId) : null, entry.Recipe));
         foreach (var step in steps)
-        {
-            var stacks = new Dictionary<(int X, int Z), List<ColumnClaim>>();
-            foreach (var run in step.Claims ?? [])
-                for (var x = run.MinX; x <= run.MaxX; x++)
-                {
-                    if (!stacks.TryGetValue((x, run.Z), out var stack)) stacks[(x, run.Z)] = stack = [];
-                    stack.Add(new ColumnClaim(IdOf(run.OwnerId),
-                        CoursesOf(run), run.Part));
-                }
-            provenance.AddStep(new BuildStep(step.Stage, step.Kind, Columns(step.Set))
-                               {
-                                   Hold = step.Hold, Thing = step.Thing, Part = step.Part,
-                                   Stacks = stacks.ToDictionary(stack => stack.Key, stack => (IReadOnlyList<ColumnClaim>)stack.Value),
-                                   Removed = Columns(step.Removed ?? []),
-                               });
-        }
+            provenance.AddStep(new BuildStep(step.Stage, step.Operation, IdOf(step.PieceSlot))
+                { Laid = Parts(step.Laid), Coloured = Parts(step.Coloured), Removed = Columns(step.Removed ?? []) });
         return provenance;
     }
 
+    private static List<StepPart> Parts(List<PartEntry>? parts) =>
+        [.. (parts ?? []).Select(part => new StepPart(part.Part, Columns(part.Blocks)))];
+
     private static Dictionary<(int X, int Z), CourseSet> Columns(IEnumerable<Run> runs) =>
         runs.SelectMany(run => Enumerable.Range(run.MinX, run.MaxX - run.MinX + 1).Select(x => (Cell: (x, run.Z), Courses: CoursesOf(run))))
-            .Where(entry => entry.Courses is { IsEmpty: false })
-            .ToDictionary(entry => entry.Cell, entry => entry.Courses!.Value);
+            .ToDictionary(entry => entry.Cell, entry => entry.Courses);
 
     private static Sidecar Encode(WorldProvenance provenance)
     {
-        var ownerIds = new Dictionary<PieceId, int>();
-        int OwnerId(PieceId? owner)
+        var slots = new OrderedDictionary<PieceId, int>();
+        int SlotOf(PieceId piece)
         {
-            if (owner is not { } stamp) return 0;
-            if (ownerIds.TryGetValue(stamp, out var id)) return id;
-            id = ownerIds.Count + 1;
-            ownerIds[stamp] = id;
-            return id;
+            slots.TryAdd(piece, slots.Count + 1);
+            return slots[piece];
         }
 
-        foreach (var piece in provenance.Pieces) OwnerId(piece.Id);
-        foreach (var piece in provenance.Pieces) OwnerId(piece.Parent);
-        var steps = provenance.Steps.Select(step => new StepEntry(step.Stage, step.Kind, EncodeCourses(step.Courses, OwnerId),
-            step.Hold, step.Thing, step.Part, step.Stacks.Count > 0 ? EncodeStacks(step.Stacks, OwnerId) : null,
-            step.Removed.Count > 0 ? EncodeCourses(step.Removed, OwnerId) : null)).ToList();
-        var pieces = new PieceEntry[ownerIds.Count];
-        foreach (var (owner, slot) in ownerIds) pieces[slot - 1] = new PieceEntry(owner.Kind, owner.Unit, owner.Image);
-        foreach (var piece in provenance.Pieces)
-            pieces[ownerIds[piece.Id] - 1] = pieces[ownerIds[piece.Id] - 1] with
+        foreach (var piece in provenance.Pieces) SlotOf(piece.Id);
+        foreach (var piece in provenance.Pieces) if (piece.Parent is { } parent) SlotOf(parent);
+        var steps = provenance.Steps.Select(step => new StepEntry(step.Stage, step.Operation, SlotOf(step.Piece),
+            Encode(step.Laid), Encode(step.Coloured), step.Removed.Count > 0 ? Runs(step.Removed) : null)).ToList();
+        var placed = provenance.Pieces.ToDictionary(piece => piece.Id);
+        var pieces = slots.Keys.Select(id =>
+        {
+            var entry = new PieceEntry(id.Kind, id.Unit, id.Image);
+            return !placed.TryGetValue(id, out var piece) ? entry : entry with
             {
-                ParentId = OwnerId(piece.Parent), X = piece.Placement.Frame.Origin.X, Z = piece.Placement.Frame.Origin.Z,
+                ParentId = piece.Parent is { } parent ? slots[parent] : 0,
+                X = piece.Placement.Frame.Origin.X, Z = piece.Placement.Frame.Origin.Z,
                 Turn = piece.Placement.Frame.Turn, Height = piece.Placement.Height, Recipe = piece.Recipe,
             };
+        });
         return new Sidecar([.. pieces], steps);
     }
 
-    private static List<Run> EncodeStacks(
-        IReadOnlyDictionary<(int X, int Z), IReadOnlyList<ColumnClaim>> stacks, Func<PieceId?, int> ownerId)
+    private static List<PartEntry>? Encode(IReadOnlyList<StepPart> parts) =>
+        parts.Count == 0 ? null : [.. parts.Select(part => new PartEntry(part.Name, Runs(part.Columns)))];
+
+    private static List<Run> Runs(IReadOnlyDictionary<(int X, int Z), CourseSet> columns)
     {
         var runs = new List<Run>();
-        for (var depth = 0; ; depth++)
+        foreach (var row in columns.Where(column => !column.Value.IsEmpty).GroupBy(column => column.Key.Z).OrderBy(row => row.Key))
         {
-            var level = stacks.Where(stack => stack.Value.Count > depth).ToDictionary(stack => stack.Key, stack => stack.Value[depth]);
-            if (level.Count == 0) return runs;
-            runs.AddRange(EncodeClaims(level, ownerId));
-        }
-    }
-
-    private static List<Run> EncodeClaims(IReadOnlyDictionary<(int X, int Z), ColumnClaim> claims, Func<PieceId?, int> ownerId)
-    {
-        var runs = new List<Run>();
-        foreach (var row in claims.GroupBy(claim => claim.Key.Z).OrderBy(group => group.Key))
-        {
-            var sorted = row.OrderBy(claim => claim.Key.X).ToList();
-            var runStartX = sorted[0].Key.X;
-            var runClaim = sorted[0].Value;
-            var previousX = runStartX;
-
-            for (var i = 1; i < sorted.Count; i++)
+            (int From, int To, CourseSet Courses)? open = null;
+            foreach (var ((x, _), courses) in row.OrderBy(column => column.Key.X))
             {
-                var (cell, claim) = sorted[i];
-                if (cell.X == previousX + 1 && claim == runClaim) { previousX = cell.X; continue; }
-                runs.Add(RunOf(row.Key, runStartX, previousX, runClaim, ownerId));
-                runStartX = cell.X;
-                runClaim = claim;
-                previousX = cell.X;
+                if (open is { } run && x == run.To + 1 && courses == run.Courses) { open = run with { To = x }; continue; }
+                if (open is { } ended) runs.Add(RunOf(row.Key, ended.From, ended.To, ended.Courses));
+                open = (x, x, courses);
             }
-            runs.Add(RunOf(row.Key, runStartX, previousX, runClaim, ownerId));
+            if (open is { } last) runs.Add(RunOf(row.Key, last.From, last.To, last.Courses));
         }
         return runs;
     }
 
-    private static List<Run> EncodeCourses(IReadOnlyDictionary<(int X, int Z), CourseSet> courses, Func<PieceId?, int> ownerId) =>
-        EncodeClaims(courses.ToDictionary(column => column.Key, column => new ColumnClaim(null, column.Value)), ownerId);
+    private static Run RunOf(int z, int minX, int maxX, CourseSet courses) =>
+        new(z, minX, maxX, courses.Lowest, courses.Highest,
+            courses.IsRun ? null : [.. courses.Runs().SelectMany(run => new[] { run.Floor, run.TopCourse })]);
 
-    private static Run RunOf(int z, int minX, int maxX, ColumnClaim claim, Func<PieceId?, int> ownerId) =>
-        new(z, minX, maxX, ownerId(claim.Owner), claim.Span?.Floor, claim.Span?.TopCourse,
-            claim.Courses is { IsRun: false, IsEmpty: false } broken
-                ? [.. broken.Runs().SelectMany(run => new[] { run.Floor, run.TopCourse })] : null, claim.Part);
-
-    private static CourseSet? CoursesOf(Run run)
-    {
-        if (run.Courses is { } broken)
-            return broken.Chunk(2).Where(pair => pair.Length == 2)
-                .Aggregate(default(CourseSet), (set, pair) => set.Union(CourseSet.Span(pair[0], pair[1])));
-        return run.Floor is { } floor && run.TopCourse is { } top ? CourseSet.Span(floor, top) : null;
-    }
+    private static CourseSet CoursesOf(Run run) => run.Courses is { } broken
+        ? broken.Chunk(2).Where(pair => pair.Length == 2)
+            .Aggregate(default(CourseSet), (set, pair) => set.Union(CourseSet.Span(pair[0], pair[1])))
+        : CourseSet.Span(run.Floor, run.TopCourse);
 }

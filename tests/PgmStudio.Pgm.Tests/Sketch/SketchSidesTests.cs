@@ -114,13 +114,13 @@ public sealed class SketchSidesTests
     {
         var board = Board(grouped: true);
         var history = SketchRasterizer.GroundHistory(board);
-        var road = history.Single(made => made.Stage == "shape road").Courses;
+        var road = history.Single(made => made.Name == "shape:road").Courses;
         var plain = Tops(Board(grouped: true, sides: false));
         var raised = Tops(board).Where(column => column.Value != plain[column.Key]).Select(column => column.Key).ToList();
 
         await Assert.That(raised.All(road.ContainsKey)).IsTrue();
         // Stopped before the road settles, the ground holds none of them.
-        var before = Tops(SketchSteps.Through(board, "shape pad"));
+        var before = Tops(SketchSteps.Through(board, "shape:pad"));
         await Assert.That(raised.All(cell => before[cell] == Plate)).IsTrue();
     }
 
@@ -298,8 +298,8 @@ public sealed class SketchSidesTests
         var tops = Tops(cliff);
         var raised = tops.Where(column => column.Value != Plate).ToList();
 
-        await Assert.That(SketchRasterizer.GroundHistory(cliff).Select(made => made.Stage).ToList())
-            .IsEquivalentTo([.. new[] { "shapes", "shape cliff" }, .. GroundFixes.Stages]);
+        await Assert.That(SketchRasterizer.GroundHistory(cliff).Select(made => made.Name).ToList())
+            .IsEquivalentTo([.. new[] { "shapes", "shape:cliff" }, .. GroundFixes.Stages]);
         await Assert.That(raised.Count).IsGreaterThan(150);
         // Walked from north to south the right side is the west: nothing east of the line is raised, and the
         // face climbs to between 9 and 13 over the ground under the line.

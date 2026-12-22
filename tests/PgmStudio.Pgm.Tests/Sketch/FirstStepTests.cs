@@ -1,3 +1,4 @@
+using PgmStudio.Build.Lay;
 using PgmStudio.Build.Reading;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
@@ -35,7 +36,7 @@ public sealed class FirstStepTests
         var history = SketchRasterizer.GroundHistory(board).ToList();
         var plates = history.FindIndex(step => step.Part == StampParts.Plates);
         var treads = history.FindIndex(step => step.Part == StampParts.Treads);
-        var mesh = history.FindIndex(step => step.Kind == BuildStepKinds.Mesh);
+        var mesh = history.FindIndex(step => step.Kind == GroundKinds.Mesh);
 
         await Assert.That(entry.Place.Count).IsGreaterThan(0);
         await Assert.That(history[plates].Hold).IsEqualTo(GroundHold.Place);
@@ -60,7 +61,7 @@ public sealed class FirstStepTests
         var board = Board();
         var entry = SketchRasterizer.Enclosures(board)[0].Entries.Single();
         var held = entry.Place.Keys.Concat(entry.Flight.Keys.Where(cell => !entry.Passage.ContainsKey(cell))).Concat(entry.Cheeks.Keys).ToHashSet();
-        var mesh = SketchRasterizer.GroundStages(board).Single(stage => stage.Step.Kind == BuildStepKinds.Mesh).Step;
+        var mesh = SketchRasterizer.GroundStages(board).Single(stage => stage.Step.Kind == GroundKinds.Mesh).Step;
 
         await Assert.That(mesh.Courses.Keys.Where(held.Contains).ToList()).IsEmpty();
     }

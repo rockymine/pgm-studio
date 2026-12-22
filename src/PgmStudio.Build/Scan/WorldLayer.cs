@@ -81,28 +81,24 @@ public static class WorldLayer
         IReadOnlyDictionary<(int X, int Z), (int Floor, int Ceiling, int Drawn)> window)
     {
         var whole = WorldColumns.Tops(world);
-        var narrowed = new WorldProvenance();
         var clear = HeightDifference.AtLeast(provenance, 1);
         var topOnGround = HeightDifference.TopOnGround(provenance);
+        var kept = new Dictionary<(int X, int Z), CourseSet>();
+        void Keep((int X, int Z) cell, CourseSet courses) => kept[cell] = kept.GetValueOrDefault(cell).Union(courses);
         foreach (var (x, z, runs) in WorldColumns.Of(cut))
         {
             var top = runs[0].YTopCourse;
             if (whole.TryGetValue((x, z), out var over) && top == over)
             {
-                if (topOnGround(x, z) is { Owner: { } owner, Courses: { } courses } claim)
-                    narrowed.Claim([(x, z)], new Dictionary<(int X, int Z), CourseSet> { [(x, z)] = courses }, owner, claim.Part);
+                if (topOnGround(x, z) is { } standing) Keep((x, z), standing.Courses);
             }
-            else if (window.TryGetValue((x, z), out var keep) && top <= keep.Drawn
-                     && provenance.ClaimAt(x, top, z) is { Owner: { } owner } laid)
-            {
-                narrowed.Claim([(x, z)], new Dictionary<(int X, int Z), CourseSet> { [(x, z)] = CourseSet.Span(top, top) }, owner, laid.Part);
-            }
+            else if (window.TryGetValue((x, z), out var keep) && top <= keep.Drawn) Keep((x, z), CourseSet.Span(top, top));
         }
-        foreach (var (cell, claim) in provenance.Every)
-            if (claim is { Owner: { } owner, Courses: { } courses, Span: { } span } && clear.Contains(owner)
-                && window.TryGetValue(cell, out var keep) && span.Floor <= keep.Ceiling && span.TopCourse >= keep.Floor)
-                narrowed.Claim([cell], new Dictionary<(int X, int Z), CourseSet> { [cell] = courses }, owner, claim.Part);
-        return narrowed;
+        foreach (var (cell, (piece, courses, _)) in provenance.Every)
+            if (clear.Contains(piece) && window.TryGetValue(cell, out var keep)
+                && courses.Lowest <= keep.Ceiling && courses.Highest >= keep.Floor)
+                Keep(cell, courses);
+        return provenance.Keeping(kept);
     }
 
     /// <summary>The layer ids a board's spans carry, in the order the stack holds them — for the refusal that

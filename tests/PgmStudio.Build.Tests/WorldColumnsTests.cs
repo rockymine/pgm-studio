@@ -334,13 +334,9 @@ public sealed class WorldColumnsTests
         for (var y = 11; y <= 14; y++) world.SetBlock(2, y, 0, Blocks.Planks);
 
         var provenance = new WorldProvenance();
-        provenance.Claim(2, 0, 11, 14, new PieceId("house", "h1", 0));
-        provenance.AddStep(new BuildStep("structures", BuildStepKinds.Structures,
-            (new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(2, 0)] = (11, 14) }).Sets()));
-        provenance.Claim(0, 0, 11, 18, new PieceId("tree", "oak", 0));
-        provenance.Claim(1, 0, 16, 18, new PieceId("tree", "oak", 0));
-        provenance.AddStep(new BuildStep("props", BuildStepKinds.Props,
-            (new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(0, 0)] = (11, 18), [(1, 0)] = (16, 18) }).Sets()));
+        provenance.Lay(2, 0, 11, 14, new PieceId("house", "h1", 0));
+        provenance.Lay(0, 0, 11, 18, new PieceId("tree", "oak", 0));
+        provenance.Lay(1, 0, 16, 18, new PieceId("tree", "oak", 0));
         ColumnSegment[] terrain =
             [new(0, 0, 1, 11, "ground"), new(2, 0, 1, 11, "ground"), new(3, 0, 1, 11, "ground")];
 

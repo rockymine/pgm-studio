@@ -39,7 +39,7 @@ public static class PathCriteria
     {
         var faults = new List<Judgement>();
         var laying = routes.Where(route => route.ClaimsGround).ToList();
-        var over = Extent.LaidOver(record, laying.Select(route => route.Owner).ToHashSet(), ColumnClaim.BuiltBy);
+        var over = Extent.LaidOver(record, laying.Select(route => route.Owner).ToHashSet(), piece => piece.Built);
         foreach (var route in laying)
         {
             var own = record.BlocksOf(route.Owner);

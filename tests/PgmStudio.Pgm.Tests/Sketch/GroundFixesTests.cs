@@ -1,3 +1,4 @@
+using PgmStudio.Build.Lay;
 using PgmStudio.Build.Render;
 using System.Text.Json.Nodes;
 using PgmStudio.Geom;
@@ -49,10 +50,10 @@ public sealed class GroundFixesTests
     [Test]
     public async Task Every_fix_is_a_stage_of_the_history_after_the_modifiers()
     {
-        var stages = SketchRasterizer.GroundHistory(Board()).Select(made => made.Stage).ToList();
+        var stages = SketchRasterizer.GroundHistory(Board()).Select(made => made.Name).ToList();
         await Assert.That(stages[^GroundFixes.Count..]).IsEquivalentTo(GroundFixes.Stages);
-        await Assert.That(stages.IndexOf("modifier rough")).IsLessThan(stages.IndexOf(GroundFixes.Stages[0]));
-        await Assert.That(SketchRasterizer.GroundStages(Board()).Where(stage => stage.Step.Kind == BuildStepKinds.Fix).Count())
+        await Assert.That(stages.IndexOf("modifier:rough")).IsLessThan(stages.IndexOf(GroundFixes.Stages[0]));
+        await Assert.That(SketchRasterizer.GroundStages(Board()).Where(stage => stage.Step.Kind == GroundKinds.Fix).Count())
             .IsEqualTo(GroundFixes.Count);
     }
 
@@ -63,14 +64,14 @@ public sealed class GroundFixesTests
         var after = SingleBlocksOf(Tops(Board()));
         await Assert.That(before).IsGreaterThan(10);
         await Assert.That(after).IsLessThan(before / 2);
-        var moved = SketchRasterizer.GroundHistory(Board()).Single(made => made.Stage == GroundFixes.Stages[0]).Courses;
+        var moved = SketchRasterizer.GroundHistory(Board()).Single(made => made.Name == GroundFixes.Stages[0]).Courses;
         await Assert.That(moved.Count).IsGreaterThan(0);
     }
 
     [Test]
     public async Task A_fix_never_moves_a_held_shape()
     {
-        var moved = SketchRasterizer.GroundHistory(Board()).Single(made => made.Stage == GroundFixes.Stages[0]).Courses;
+        var moved = SketchRasterizer.GroundHistory(Board()).Single(made => made.Name == GroundFixes.Stages[0]).Courses;
         var pad = moved.Keys.Where(cell => cell.X is >= 60 and <= 64 && cell.Z is >= -40 and <= -36);
         await Assert.That(pad).IsEmpty();
 
@@ -83,13 +84,13 @@ public sealed class GroundFixesTests
     [Test]
     public async Task A_stage_cut_before_the_fixes_states_how_many_run()
     {
-        var atModifier = JsonNode.Parse(SketchSteps.Through(Board(), "modifier rough"))!.AsObject();
+        var atModifier = JsonNode.Parse(SketchSteps.Through(Board(), "modifier:rough"))!.AsObject();
         await Assert.That(atModifier["fixes"]!.GetValue<int>()).IsEqualTo(0);
 
         var atLastFix = JsonNode.Parse(SketchSteps.Through(Board(), GroundFixes.Stages[^1]))!.AsObject();
         await Assert.That(atLastFix.ContainsKey("fixes")).IsFalse();
 
-        var stopped = Tops(SketchSteps.Through(Board(), "modifier rough"));
+        var stopped = Tops(SketchSteps.Through(Board(), "modifier:rough"));
         await Assert.That(stopped).IsEquivalentTo(Tops(Board(""", "fixes": 0""")));
     }
 
@@ -100,7 +101,7 @@ public sealed class GroundFixesTests
         var differing = tops.Count(entry => tops.TryGetValue(Symmetry.ApplyCell(entry.Key.X, entry.Key.Z, "rot_180", 0, 0), out var image)
                                             && image != entry.Value);
         await Assert.That(differing).IsEqualTo(0);
-        var moved = SketchRasterizer.GroundHistory(Board(mirror: "rot_180")).Single(made => made.Stage == GroundFixes.Stages[0]).Courses;
+        var moved = SketchRasterizer.GroundHistory(Board(mirror: "rot_180")).Single(made => made.Name == GroundFixes.Stages[0]).Courses;
         await Assert.That(moved.Count).IsGreaterThan(0);
     }
 
@@ -108,18 +109,18 @@ public sealed class GroundFixesTests
     public async Task A_standing_line_holds_as_a_line_and_a_level_pad_as_a_place()
     {
         var history = SketchRasterizer.GroundStages(Board()).Select(stage => stage.Step).ToList();
-        await Assert.That(history.Single(stage => stage.Stage == "shape road").Hold).IsEqualTo(GroundHold.Line);
-        await Assert.That(history.Single(stage => stage.Stage == "shape pad").Hold).IsEqualTo(GroundHold.Place);
+        await Assert.That(history.Single(stage => stage.Name == "shape:road").Hold).IsEqualTo(GroundHold.Line);
+        await Assert.That(history.Single(stage => stage.Name == "shape:pad").Hold).IsEqualTo(GroundHold.Place);
     }
 
     [Test]
     public async Task No_fix_moves_a_held_place_and_only_the_last_reaches_a_held_line()
     {
         var history = SketchRasterizer.GroundStages(Board()).Select(stage => stage.Step).ToList();
-        var pad = history.Single(stage => stage.Stage == "shape pad").Courses.Keys.ToHashSet();
-        var road = history.Single(stage => stage.Stage == "shape road");
+        var pad = history.Single(stage => stage.Name == "shape:pad").Courses.Keys.ToHashSet();
+        var road = history.Single(stage => stage.Name == "shape:road");
         var band = road.Courses.Keys.Where(cell => !road.Sides.Contains(cell)).ToHashSet();
-        var fixes = history.Where(stage => stage.Kind == BuildStepKinds.Fix).ToList();
+        var fixes = history.Where(stage => stage.Kind == GroundKinds.Fix).ToList();
         foreach (var fix in fixes)
         {
             await Assert.That(fix.Courses.Keys.Any(pad.Contains)).IsFalse();

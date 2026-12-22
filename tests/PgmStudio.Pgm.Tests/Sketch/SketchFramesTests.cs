@@ -71,9 +71,9 @@ public sealed class SketchFramesTests
     public async Task A_shape_standing_by_its_frames_is_a_stage_and_the_cut_before_it_lays_its_outline()
     {
         var board = Mound(grouped: true);
-        var stages = SketchRasterizer.GroundHistory(board).Select(made => made.Stage).ToList();
+        var stages = SketchRasterizer.GroundHistory(board).Select(made => made.Name).ToList();
 
-        await Assert.That(stages).IsEquivalentTo([.. new[] { "shapes", "shape mound" }, .. GroundFixes.Stages]);
+        await Assert.That(stages).IsEquivalentTo([.. new[] { "shapes", "shape:mound" }, .. GroundFixes.Stages]);
         var before = Tops(SketchSteps.Through(board, "shapes"));
         await Assert.That(before.Keys.ToHashSet().SetEquals(Tops(board).Keys)).IsTrue();
         await Assert.That(before.Values.Distinct().ToList()).IsEquivalentTo(new[] { Floor + 1 });

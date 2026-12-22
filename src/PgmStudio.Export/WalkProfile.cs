@@ -58,7 +58,7 @@ public static class WalkProfile
         if (word == "walk") return word;
         return IsWall(here) || IsWall(before) ? WallWord : word;
 
-        bool IsWall(WalkPlace place) => provenance.ClaimAt(place.X, place.Y - 1, place.Z)?.Owner?.Kind == PieceKinds.Wall;
+        bool IsWall(WalkPlace place) => provenance.BlockAt(place.X, place.Y - 1, place.Z)?.Piece.Kind == PieceKinds.Wall;
     }
 
     /// <summary>One owner met near a route: the first cell it was met at and its distance to the route.</summary>
@@ -90,9 +90,8 @@ public static class WalkProfile
         foreach (var (cell, near) in distance.OrderBy(entry => entry.Value)
                                               .ThenBy(entry => entry.Key.X).ThenBy(entry => entry.Key.Z))
         {
-            foreach (var claim in provenance.StackAt(cell.X, cell.Z))
-                if (claim.Owner is { } owner && StandingKinds.Contains(owner.Kind) && !found.ContainsKey(owner))
-                    found[owner] = new Neighbour(owner, cell.X, cell.Z, near);
+            foreach (var (piece, _, _) in provenance.StackAt(cell.X, cell.Z))
+                if (StandingKinds.Contains(piece.Kind)) found.TryAdd(piece, new Neighbour(piece, cell.X, cell.Z, near));
         }
         return [.. found.Values.OrderBy(n => n.Distance).ThenBy(n => n.Owner.Kind).ThenBy(n => n.Owner.Unit)];
     }

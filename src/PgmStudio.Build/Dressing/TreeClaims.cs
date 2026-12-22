@@ -50,10 +50,10 @@ public sealed class TreeClaims
 
     /// <summary>Every tree among <paramref name="owners"/> standing in <paramref name="record"/>, with every block it owns, in their order.</summary>
     public static IReadOnlyList<TreeOutline> Outlines(WorldProvenance record, IEnumerable<PieceId> owners) =>
-        [.. record.Placed(owners.Where(owner => owner.Kind == PieceKinds.Tree)).Select(placed => new TreeOutline(placed.Owner,
-            [.. placed.Cells.OrderBy(cell => cell.X).ThenBy(cell => cell.Z).SelectMany(cell => record.StackAt(cell.X, cell.Z)
-                .Where(claim => claim.Owner == placed.Owner && claim.Courses is not null)
-                .SelectMany(claim => claim.Courses!.Value.Courses()).Distinct().Select(y => (cell.X, y, cell.Z)))]))];
+        [.. owners.Where(owner => owner.Kind == PieceKinds.Tree).Select(tree => new TreeOutline(tree,
+            [.. record.BlocksOf(tree).OrderBy(column => column.Key.X).ThenBy(column => column.Key.Z)
+                .SelectMany(column => column.Value.Courses().Select(y => (column.Key.X, y, column.Key.Z)))]))
+            .Where(tree => tree.Blocks.Count > 0)];
 
     /// <summary>Every pair of trees where a block of the later touches the earlier's claim, once per pair.</summary>
     public static IEnumerable<(TreeOutline First, TreeOutline Second, (int X, int Y, int Z) At)> Meetings(
@@ -74,8 +74,8 @@ public sealed class TreeClaims
         spans.TryGetValue(cell, out var held) ? held : [];
 
     private static IEnumerable<(int Floor, int TopCourse, PieceId Tree)> StandingIn(WorldProvenance record, (int X, int Z) cell) =>
-        record.StackAt(cell.X, cell.Z).Where(claim => claim is { Owner.Kind: PieceKinds.Tree, Span: not null })
-            .Select(claim => (claim.Span!.Value.Floor, claim.Span!.Value.TopCourse, claim.Owner!.Value));
+        record.StackAt(cell.X, cell.Z).Where(held => held.Piece.Kind == PieceKinds.Tree)
+            .Select(held => (held.Courses.Lowest, held.Courses.Highest, held.Piece));
 
     private static IEnumerable<(T Tree, (int X, int Y, int Z) At)> Touching<T>(
         (int X, int Y, int Z) block, Func<(int X, int Z), IEnumerable<(int Floor, int TopCourse, T Tree)>> spansAt)

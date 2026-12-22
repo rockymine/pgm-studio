@@ -1,3 +1,4 @@
+using PgmStudio.Tests;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
@@ -21,7 +22,7 @@ public sealed class GroundClaimsTests
 
     // A thing's blocks landing in the record, from course `from` to course `to` of each cell.
     private static void Lay(GroundClaims book, string kind, string unit, int from, int to, string? part, params (int X, int Z)[] cells) =>
-        book.Record.Claim(cells, cells.ToDictionary(cell => cell, _ => CourseSet.Span(from, to)), new PieceId(kind, unit, 0), part);
+        book.Record.Lay(cells, from, to, new PieceId(kind, unit, 0), part);
 
     [Test]
     public async Task A_cell_is_held_by_the_newest_thing_on_its_ground_and_a_building_takes_paving()

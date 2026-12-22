@@ -136,7 +136,6 @@ src/PgmStudio.Build/Stamping/ControlPointStamper.cs	-	1
 src/PgmStudio.Build/Stamping/DefenseChest.cs	-	1
 src/PgmStudio.Build/Stamping/FlagStamper.cs	-	1
 src/PgmStudio.Build/Stamping/GoalMarkerStamper.cs	-	1
-src/PgmStudio.Build/Stamping/GroundWriter.cs	-	1
 src/PgmStudio.Build/Stamping/HouseRecipe.cs	-	1
 src/PgmStudio.Build/Stamping/Laying.cs	-	1
 src/PgmStudio.Build/Stamping/MonumentStamper.cs	-	1

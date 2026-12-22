@@ -46,9 +46,8 @@ public static class HeightmapText
                 glyph[col, row] = surface.TryGetValue((x, z), out var elevation)
                     ? TextGrid.Base36(Math.Min(Bands - 1, (elevation - low) / band)) : ' ';
 
-                var standing = topOnGround(x, z);
-                var owner = standing?.Owner;
-                if (owner?.Kind == PieceKinds.House || standing?.Built == true)
+                var owner = topOnGround(x, z)?.Piece;
+                if (owner?.Built == true)
                     glyph[col, row] = 'H';
                 else if (owner?.Kind == PieceKinds.Fluid)
                     glyph[col, row] = '~';

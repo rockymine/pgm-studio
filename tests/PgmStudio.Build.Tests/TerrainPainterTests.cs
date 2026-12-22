@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Geom;
 using PgmStudio.Build.Painting;
 using PgmStudio.Build.Stamping;
@@ -311,7 +312,7 @@ public sealed class TerrainPainterTests
         for (var z = 0; z < 5; z++)
             columns.Add(Seg(x, z, 1, 9));
         var terrain = TerrainBuilder.Build(columns);
-        TerrainPainter.Paint(terrain.World, terrain.SurfaceTop, Themed);
+        TerrainPainter.Paint(terrain.World, terrain.Record, terrain.SurfaceTop, Themed);
 
         var w = terrain.World;
         // interior column (2,2): grass over two dirt (the themed surface stack), stone fill, bedrock floor.
@@ -337,30 +338,29 @@ public sealed class TerrainPainterTests
         var terrain = TerrainBuilder.Build(columns);
         var rule = new PaintRule(new SolidMaterial(Blocks.Sand),
             Cells: new HashSet<(int X, int Z)>([(0, 2), (1, 2)]), Id: "beach");
-        var record = new PgmStudio.World.WorldProvenance();
-        TerrainPainter.Paint(terrain.World,
+        var record = terrain.Record;
+        TerrainPainter.Paint(terrain.World, record,
             new Dictionary<string, IReadOnlyDictionary<(int X, int Z), int>> { ["ground"] = terrain.SurfaceTop },
-            (_, _, _) => new CellPaint(Themed, Rules: [rule], Name: "plateau"), record: record);
+            (_, _, _) => new CellPaint(Themed, Rules: [rule], Name: "plateau"));
 
-        var steps = record.Steps;
-        await Assert.That(steps.All(step => step.Kind == BuildStepKinds.Paint && step.Thing == "plateau")).IsTrue();
-        await Assert.That(steps.Select(step => step.Part).Distinct().Count()).IsEqualTo(steps.Count);
-        await Assert.That(record.LaidAt(2, 8, 2)!.Part).IsEqualTo("surface");
-        await Assert.That(record.LaidAt(2, 4, 2)!.Part).IsEqualTo("fill");
-        await Assert.That(record.LaidAt(0, 8, 0)!.Part).IsEqualTo("rim");
-        // The rule lays the one top course over the surface band, so that course is its own step.
-        await Assert.That(record.LaidAt(1, 8, 2)!.Part).IsEqualTo("surface rule beach");
-        await Assert.That(record.LaidAt(1, 7, 2)!.Part).IsEqualTo("surface");
+        var paint = record.Steps.Single(step => step.Piece == new PieceId(PieceKinds.Paint, "plateau", 0));
+        await Assert.That(paint.Coloured.Select(part => part.Name).Distinct().Count()).IsEqualTo(paint.Coloured.Count);
+        await Assert.That(record.BlockAt(2, 8, 2)?.Colour).IsEqualTo("surface");
+        await Assert.That(record.BlockAt(2, 4, 2)?.Colour).IsEqualTo("fill");
+        await Assert.That(record.BlockAt(0, 8, 0)?.Colour).IsEqualTo("rim");
+        // The rule lays the one top course over the surface band, so that course is a part of its own.
+        await Assert.That(record.BlockAt(1, 8, 2)?.Colour).IsEqualTo("surface rule beach");
+        await Assert.That(record.BlockAt(1, 7, 2)?.Colour).IsEqualTo("surface");
         await Assert.That(terrain.World.GetBlock(1, 8, 2)).IsEqualTo((Blocks.Sand, 0));
         var painted = 0;
         for (var x = 0; x < 5; x++)
             for (var z = 0; z < 5; z++)
                 for (var y = 0; y < 10; y++)
                 {
-                    await Assert.That(steps.Count(step => step.Courses.TryGetValue((x, z), out var set) && set.Contains(y))).IsLessThanOrEqualTo(1);
+                    await Assert.That(paint.Coloured.Count(part => part.Columns.GetValueOrDefault((x, z)).Contains(y))).IsLessThanOrEqualTo(1);
                     if (terrain.World.GetBlock(x, y, z) is not ((Blocks.Bedrock, 0) or (0, 0))) painted++;
                 }
-        await Assert.That(steps.Sum(step => step.Courses.Values.Sum(set => set.Count))).IsEqualTo(painted);
+        await Assert.That(paint.Coloured.Sum(part => part.Columns.Values.Sum(set => set.Count))).IsEqualTo(painted);
     }
 
     // ── team tint (a material, on any bucket) ────────────────────────────────────────────────────────
@@ -393,11 +393,11 @@ public sealed class TerrainPainterTests
             columns.Add(Seg(x, z, 1, 9));
 
         var red = Build(columns);
-        TerrainPainter.Paint(red.World, red.SurfaceTop, SeedFolder.Meadow, teamDamageAt: (_, _) => 14);
+        TerrainPainter.Paint(red.World, red.Record, red.SurfaceTop, SeedFolder.Meadow, teamDamageAt: (_, _) => 14);
         await Assert.That(red.World.GetBlock(0, 5, 2)).IsEqualTo((Blocks.StainedClay, 14));   // wall = red clay
 
         var neutral = Build(columns);
-        TerrainPainter.Paint(neutral.World, neutral.SurfaceTop, SeedFolder.Meadow);            // no team map
+        TerrainPainter.Paint(neutral.World, neutral.Record, neutral.SurfaceTop, SeedFolder.Meadow);            // no team map
         await Assert.That(neutral.World.GetBlock(0, 5, 2)).IsEqualTo((Blocks.StainedClay, 8));  // wall = neutral grey
     }
 
@@ -411,7 +411,7 @@ public sealed class TerrainPainterTests
         for (var z = 0; z < 5; z++)
             columns.Add(Seg(x, z, 1, 9));
         var built = Build(columns);
-        TerrainPainter.Paint(built.World, built.SurfaceTop, theme, teamDamageAt: (_, _) => 5);
+        TerrainPainter.Paint(built.World, built.Record, built.SurfaceTop, theme, teamDamageAt: (_, _) => 5);
         await Assert.That(built.World.GetBlock(0, 8, 2)).IsEqualTo((Blocks.Wool, 5));   // rim = team wool
     }
 
@@ -429,7 +429,7 @@ public sealed class TerrainPainterTests
         // a "structure": bedrock all the way up the (2,2) column, taller than the terrain.
         for (var y = 0; y <= 12; y++) terrain.World.SetBlock(2, y, 2, Blocks.Bedrock);
 
-        TerrainPainter.Paint(terrain.World, terrain.SurfaceTop, Themed);
+        TerrainPainter.Paint(terrain.World, terrain.Record, terrain.SurfaceTop, Themed);
 
         var w = terrain.World;
         // the structure column is untouched — still bedrock at its surface, not grass/rim.
@@ -457,7 +457,7 @@ public sealed class TerrainPainterTests
         terrain.World.SetBlock(2, 8, 2, Blocks.Bedrock);
         terrain.World.SetBlock(0, 8, 2, Blocks.Bedrock);
 
-        TerrainPainter.Paint(terrain.World, terrain.SurfaceTop, Themed);
+        TerrainPainter.Paint(terrain.World, terrain.Record, terrain.SurfaceTop, Themed);
 
         var w = terrain.World;
         // the plate stays exactly as it was stamped, on both.
@@ -495,7 +495,7 @@ public sealed class TerrainPainterTests
             c => c.Cell,
             c => TerrainPainter.TopBlock(c.Cell.X, c.Cell.Z, c.Profile, TerrainTheme.Default, TeamAt(c.Cell.X, c.Cell.Z)));
 
-        TerrainPainter.Paint(terrain.World, terrain.SurfaceTop, TerrainTheme.Default, TeamAt);
+        TerrainPainter.Paint(terrain.World, terrain.Record, terrain.SurfaceTop, TerrainTheme.Default, TeamAt);
 
         await Assert.That(tops.Count).IsGreaterThan(100);   // the whole board, not a corner of it
         foreach (var (cell, top) in tops)
@@ -668,7 +668,7 @@ public sealed class TerrainPainterTests
             Wall = new SolidMaterial(Blocks.Cobblestone),
             Fill = new SolidMaterial(Blocks.Cobblestone),
         };
-        TerrainPainter.Paint(terrain.World, terrain.SurfaceByLayer,
+        TerrainPainter.Paint(terrain.World, terrain.Record, terrain.SurfaceByLayer,
                              (layer, _, _) => new CellPaint(layer == "ground" ? ground : rock), floorByLayer: terrain.FloorByLayer);
 
         await Assert.That(terrain.World.GetBlock(3, 4, 3).Id).IsEqualTo(Blocks.Dirt);
@@ -699,7 +699,7 @@ public sealed class TerrainPainterTests
             Surface = new BucketSetting(new SolidMaterial(Blocks.Grass)),
             Fill = new SolidMaterial(Blocks.Dirt),
         };
-        TerrainPainter.Paint(terrain.World, terrain.SurfaceByLayer,
+        TerrainPainter.Paint(terrain.World, terrain.Record, terrain.SurfaceByLayer,
                              (layer, _, _) => new CellPaint(layer == "ground" ? meadow : TerrainTheme.OfMaterial(new SolidMaterial(made), meadow)),
                              floorByLayer: terrain.FloorByLayer, thingLayers: new HashSet<string> { "thing" });
 
@@ -727,7 +727,7 @@ public sealed class TerrainPainterTests
             Surface = new BucketSetting(new SolidMaterial(Blocks.Sandstone)),
             Fill = new SolidMaterial(Blocks.Sandstone),
         };
-        TerrainPainter.Paint(terrain.World, terrain.SurfaceByLayer,
+        TerrainPainter.Paint(terrain.World, terrain.Record, terrain.SurfaceByLayer,
                              (layer, _, _) => new CellPaint(layer == "ground" ? desert : TerrainTheme.OfMaterial(new SolidMaterial(Blocks.Sand), desert)),
                              floorByLayer: terrain.FloorByLayer, thingLayers: new HashSet<string> { "bed" });
 
@@ -759,7 +759,7 @@ public sealed class TerrainPainterTests
             Wall = new SolidMaterial(Blocks.Stone),
             Fill = new SolidMaterial(Blocks.Stone),
         };
-        TerrainPainter.Paint(terrain.World, terrain.SurfaceByLayer,
+        TerrainPainter.Paint(terrain.World, terrain.Record, terrain.SurfaceByLayer,
                              (layer, _, _) => new CellPaint(layer == "ground" ? meadow : TerrainTheme.Default), floorByLayer: terrain.FloorByLayer);
 
         foreach (var y in (int[])[3, 4, 5])
@@ -804,7 +804,7 @@ public sealed class TerrainPainterTests
             Wall = new SolidMaterial(Blocks.Wool, 14),
             Fill = new SolidMaterial(Blocks.Wool, 14),
         };
-        TerrainPainter.Paint(terrain.World, terrain.SurfaceByLayer,
+        TerrainPainter.Paint(terrain.World, terrain.Record, terrain.SurfaceByLayer,
                              (layer, _, _) => new CellPaint(layer == "plinth" ? diorite : wool));
 
         // The plinth keeps its own courses; the block rests on its top one, so that course is fill.
@@ -850,7 +850,7 @@ public sealed class TerrainPainterTests
             Wall = new SolidMaterial(Blocks.Wool, 14),
             Fill = new SolidMaterial(Blocks.Wool, 14),
         };
-        TerrainPainter.Paint(terrain.World, terrain.SurfaceByLayer,
+        TerrainPainter.Paint(terrain.World, terrain.Record, terrain.SurfaceByLayer,
                              (layer, _, _) => new CellPaint(layer == "undercroft" ? below : above));
 
         // The undercroft's own courses are its own — not the deck's paint run down through them.
@@ -930,7 +930,7 @@ public sealed class TerrainPainterTests
     private static List<(int Id, int Data)> AtDepth(BandedMaterial beds, int depth)
     {
         var (terrain, top) = Ramp();
-        TerrainPainter.Paint(terrain.World, terrain.SurfaceTop, TerrainTheme.OfMaterial(beds, TerrainTheme.Default));
+        TerrainPainter.Paint(terrain.World, terrain.Record, terrain.SurfaceTop, TerrainTheme.OfMaterial(beds, TerrainTheme.Default));
         return [.. Enumerable.Range(4, 32).Select(x => terrain.World.GetBlock(x, top(x) - 1 - depth, 7))];
     }
 
@@ -1176,7 +1176,7 @@ public sealed class TerrainPainterTests
             BandAxis.Slope);
         var theme = TerrainTheme.Default with { Surface = new BucketSetting(mask), Rim = new BucketSetting(mask) };
 
-        TerrainPainter.Paint(terrain.World, terrain.SurfaceTop, theme);
+        TerrainPainter.Paint(terrain.World, terrain.Record, terrain.SurfaceTop, theme);
 
         // Field and shelf: meadow. Ramp: bare rock.
         await Assert.That(terrain.World.GetBlock(3, 9, 7).Id).IsEqualTo(Blocks.Grass);

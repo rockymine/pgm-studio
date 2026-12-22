@@ -50,20 +50,20 @@ public sealed class PieceIdTests
     {
         var provenance = new WorldProvenance();
         var stamp = new PieceId("spawn", "s1", 1);
-        provenance.ClaimRect(0, 0, 2, 2, 0, 5, stamp);
+        provenance.LayRect(0, 0, 2, 2, 0, 5, stamp);
 
-        await Assert.That(provenance.StackAt(1, 1).LastOrDefault().Owner).IsEqualTo(stamp);
-        await Assert.That(provenance.StackAt(1, 1).LastOrDefault().Owner!.Value.Image).IsEqualTo(1);
+        await Assert.That(provenance.StackAt(1, 1).LastOrDefault().Piece).IsEqualTo(stamp);
+        await Assert.That(provenance.StackAt(1, 1).LastOrDefault().Piece.Image).IsEqualTo(1);
     }
 
     [Test]
     public async Task A_ground_claim_names_the_shape_that_laid_it()
     {
         var provenance = new WorldProvenance();
-        provenance.Claim(0, 0, 0, 5);
+        provenance.Lay(0, 0, 0, 5);
 
-        await Assert.That(provenance.StackAt(0, 0).LastOrDefault().Owner).IsEqualTo(RecordFixtures.Ground);
-        await Assert.That(provenance.StackAt(0, 0).LastOrDefault().OfTheGround).IsTrue();
+        await Assert.That(provenance.StackAt(0, 0).LastOrDefault().Piece).IsEqualTo(RecordFixtures.Ground);
+        await Assert.That(provenance.StackAt(0, 0).LastOrDefault().Piece.OfTheGround).IsTrue();
         await Assert.That(provenance.StackAt(9, 9)).IsEmpty();          // never claimed at all
     }
 
@@ -73,11 +73,11 @@ public sealed class PieceIdTests
         // The distinction the Prop layer exists for: a reader asking for buildings must not be handed a tree,
         // however the tree's blocks happen to read.
         var provenance = new WorldProvenance();
-        provenance.Claim(0, 0, 0, 5, new PieceId("tree", "t1", 0));
-        provenance.Claim(1, 0, 0, 5, new PieceId("house", "h1", 0));
+        provenance.Lay(0, 0, 0, 5, new PieceId("tree", "t1", 0));
+        provenance.Lay(1, 0, 0, 5, new PieceId("house", "h1", 0));
 
-        await Assert.That(provenance.StackAt(0, 0).LastOrDefault().Built).IsFalse();
-        await Assert.That(provenance.StackAt(1, 0).LastOrDefault().Built).IsTrue();
+        await Assert.That(provenance.StackAt(0, 0).LastOrDefault().Piece.Built).IsFalse();
+        await Assert.That(provenance.StackAt(1, 0).LastOrDefault().Piece.Built).IsTrue();
     }
 
     [Test]
@@ -87,28 +87,21 @@ public sealed class PieceIdTests
         try
         {
             var written = new WorldProvenance();
-            written.Claim(0, 0, 0, 5, new PieceId("tree", "t1", 0));
-            written.Claim(1, 0, 0, 5, new PieceId("tree", "t1", 1));
-            written.Claim(2, 0, 0, 5, new PieceId("house", "h1", 0));
-            written.AddStep(Stamps());
+            written.Lay(0, 0, 0, 5, new PieceId("tree", "t1", 0));
+            written.Lay(1, 0, 0, 5, new PieceId("tree", "t1", 1));
+            written.Lay(2, 0, 0, 5, new PieceId("house", "h1", 0));
             WorldProvenanceFile.Write(written, dir);
 
             var read = WorldProvenanceFile.TryRead(dir)!;
 
             // Three fields, three layers, both images — all of it back, or the record proves nothing to a
             // reader that comes to it off disk rather than in memory.
-            await Assert.That(read.StackAt(0, 0).LastOrDefault().Owner).IsEqualTo(new PieceId("tree", "t1", 0));
-            await Assert.That(read.StackAt(1, 0).LastOrDefault().Owner).IsEqualTo(new PieceId("tree", "t1", 1));
-            await Assert.That(read.StackAt(1, 0).LastOrDefault().Built).IsFalse();
-            await Assert.That(read.StackAt(2, 0).LastOrDefault().Built).IsTrue();
-            await Assert.That(read.StackAt(0, 0).LastOrDefault().Owner!.Value.Identity).IsEqualTo(read.StackAt(1, 0).LastOrDefault().Owner!.Value.Identity);
+            await Assert.That(read.StackAt(0, 0).LastOrDefault().Piece).IsEqualTo(new PieceId("tree", "t1", 0));
+            await Assert.That(read.StackAt(1, 0).LastOrDefault().Piece).IsEqualTo(new PieceId("tree", "t1", 1));
+            await Assert.That(read.StackAt(1, 0).LastOrDefault().Piece.Built).IsFalse();
+            await Assert.That(read.StackAt(2, 0).LastOrDefault().Piece.Built).IsTrue();
+            await Assert.That(read.StackAt(0, 0).LastOrDefault().Piece.Identity).IsEqualTo(read.StackAt(1, 0).LastOrDefault().Piece.Identity);
         }
         finally { Directory.Delete(dir, recursive: true); }
     }
-
-    private static BuildStep Stamps() => new("structures", BuildStepKinds.Structures,
-        Wide().Sets());
-
-    private static Dictionary<(int X, int Z), (int Floor, int TopCourse)> Wide() =>
-        Enumerable.Range(-20, 41).SelectMany(x => Enumerable.Range(-20, 41).Select(z => (x, z))).ToDictionary(cell => cell, _ => (0, 5));
 }

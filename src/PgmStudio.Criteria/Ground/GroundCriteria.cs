@@ -43,5 +43,5 @@ public static class GroundCriteria
     ];
 
     private static string? Owner(WorldProvenance record, (int X, int Z) cell, IReadOnlyDictionary<(int X, int Z), int> surface)
-        => record.ClaimAt(cell.X, surface[cell] - 1, cell.Z)?.Owner?.ToString();
+        => record.BlockAt(cell.X, surface[cell] - 1, cell.Z)?.Piece.ToString();
 }

@@ -22,13 +22,13 @@ public static class ObserverCriteria
     /// <summary>Every observer stand at fault, listing its holders' blocks.</summary>
     public static IReadOnlyList<Judgement> Judge(WorldProvenance record)
     {
-        var ground = record.Every.Where(entry => entry.Claim.OfTheGround).Select(entry => entry.Cell).ToList();
+        var ground = record.Every.Where(entry => entry.Held.Piece.OfTheGround).Select(entry => entry.Cell).ToList();
         if (ground.Count == 0) return [];
         var extent = ColumnRect.Around(ground);
         var faults = new List<Judgement>();
         foreach (var stand in Subject.Things(record, PieceKinds.Observer))
         {
-            var holders = record.PartOf(stand, StampParts.Holders);
+            var holders = record.BlocksOf(stand, StampParts.Holders);
             var over = record.BlocksOf(stand).Keys.Any(cell => extent.Contains(cell.X, cell.Z));
             var count = Columns.Of(holders.Keys.Select(cell => (Column)cell)).Components().Count;
             if (over && count < OverMapHolders)

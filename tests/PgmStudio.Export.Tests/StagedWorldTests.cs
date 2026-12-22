@@ -49,11 +49,11 @@ public sealed class StagedWorldTests
     [Test]
     public async Task The_stages_of_a_map_are_its_ground_history_then_the_build()
     {
-        var history = SketchRasterizer.GroundHistory(Stood).Select(made => made.Stage).ToList();
+        var history = SketchRasterizer.GroundHistory(Stood).Select(made => made.Name).ToList();
         var stages = StagedWorld.StagesOf(Stood);
 
         await Assert.That(history.Count).IsEqualTo(4 + GroundFixes.Count);
-        await Assert.That(history[1]).IsEqualTo("shape mesa");
+        await Assert.That(history[1]).IsEqualTo("shape:mesa");
         await Assert.That(stages.ToList()).IsEquivalentTo(history.Concat(StagedWorld.BuildStagesOf(Stood)).ToList());
     }
 
@@ -61,7 +61,7 @@ public sealed class StagedWorldTests
     public async Task A_map_is_built_to_every_stage_its_history_names()
     {
         var tops = SketchRasterizer.GroundHistory(Stood)
-            .Select(made => StagedWorld.BuildAt(Stood, Intent(), made.Stage).World)
+            .Select(made => StagedWorld.BuildAt(Stood, Intent(), made.Name).World)
             .Select(world => (Mesa: Top(world, 25, 25), Hill: Top(world, 0, 0), Flat: Top(world, -25, -25))).ToList();
 
         await Assert.That(tops[0]).IsEqualTo((9, 9, 9));
@@ -76,9 +76,9 @@ public sealed class StagedWorldTests
         var built = StagedWorld.BuildAt(Stood, Intent(), "ground", wool: true);
 
         // The mesa is a standing place, the hill a modifier and the plate round them the drawn shapes.
-        await Assert.That(built.World.GetBlock(25, 17, 25)).IsEqualTo((Blocks.Wool, StageWool.Colours[Vocabulary.BuildStepKinds.Place]));
-        await Assert.That(built.World.GetBlock(0, 29, 0)).IsEqualTo((Blocks.Wool, StageWool.Colours[Vocabulary.BuildStepKinds.Modifier]));
-        await Assert.That(built.World.GetBlock(35, 9, -35)).IsEqualTo((Blocks.Wool, StageWool.Colours[Vocabulary.BuildStepKinds.Shapes]));
+        await Assert.That(built.World.GetBlock(25, 17, 25)).IsEqualTo((Blocks.Wool, StageWool.Colours[Vocabulary.GroundKinds.Place]));
+        await Assert.That(built.World.GetBlock(0, 29, 0)).IsEqualTo((Blocks.Wool, StageWool.Colours[Vocabulary.GroundKinds.Modifier]));
+        await Assert.That(built.World.GetBlock(35, 9, -35)).IsEqualTo((Blocks.Wool, StageWool.Colours[Vocabulary.GroundKinds.Shapes]));
         await Assert.That(built.World.GetBlock(35, 0, -35).Id).IsNotEqualTo(Blocks.Wool)
             .Because("bedrock under the ground is kept");
     }
@@ -94,10 +94,10 @@ public sealed class StagedWorldTests
     [Test]
     public async Task Each_stage_stands_beside_the_last_as_the_build_stood_then()
     {
-        var staged = StagedWorld.SideBySide(Hill, Intent(), ["shapes", "modifier hill", "gameplay"]);
+        var staged = StagedWorld.SideBySide(Hill, Intent(), ["shapes", "modifier:hill", "game pieces"]);
 
         await Assert.That(staged.Copies.Select(copy => copy.Stage).ToList())
-            .IsEquivalentTo(new[] { "shapes", "modifier hill", "gameplay" });
+            .IsEquivalentTo(new[] { "shapes", "modifier:hill", "game pieces" });
         await Assert.That(staged.Copies[1].OffsetX).IsGreaterThan(staged.Copies[0].OffsetX + 80);
         await Assert.That(staged.Copies[2].OffsetX).IsGreaterThan(staged.Copies[1].OffsetX + 80);
 
@@ -115,7 +115,7 @@ public sealed class StagedWorldTests
     [Test]
     public async Task A_stage_the_map_does_not_have_is_refused()
     {
-        await Assert.That(() => StagedWorld.BuildAt(Hill, Intent(), "modifier river")).Throws<ArgumentException>();
+        await Assert.That(() => StagedWorld.BuildAt(Hill, Intent(), "modifier:river")).Throws<ArgumentException>();
         await Assert.That(() => StagedWorld.BuildAt(Hill, Intent(), "lofts")).Throws<ArgumentException>();
     }
 

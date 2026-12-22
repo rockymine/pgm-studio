@@ -1,3 +1,4 @@
+using PgmStudio.Tests;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft;
 using PgmStudio.Minecraft.Anvil;
@@ -274,8 +275,8 @@ public sealed class BuildMarkerStamperTests
     {
         var world = new VoxelWorld();
         var cells = BuildMarkerStamper.MarkerCells(Columns.Of(new ColumnRect(0, 0, 8, 8)), NoHoles, Terrain());
-        Placer.Place(world, null, BuildMarkerStamper.Outline(cells),
-            new Placement(new Frame((0, 0)), new Height.Absolute(BuildMarkerStamper.MarkerY)));
+        Placer.Place(world, new WorldProvenance(), BuildMarkerStamper.Outline(cells),
+            new Placement(new Frame((0, 0)), new Height.Absolute(BuildMarkerStamper.MarkerY)), RecordFixtures.Built);
 
         var wire = world.GetBlock(-2, 1, 0);
         await Assert.That(wire.Id).IsEqualTo(Blocks.RedstoneWire);

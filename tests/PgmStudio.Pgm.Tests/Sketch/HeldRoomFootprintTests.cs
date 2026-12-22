@@ -54,7 +54,7 @@ public sealed class HeldRoomFootprintTests
             select (x, z)];
 
     private static HashSet<(int X, int Z)> MovedByStanding(string board) =>
-        [.. SketchRasterizer.GroundHistory(board).Where(stage => StageNames.Is(stage.Stage, StageNames.Shape))
+        [.. SketchRasterizer.GroundHistory(board).Where(stage => stage.Name.StartsWith("shape:", StringComparison.Ordinal))
             .SelectMany(stage => stage.Courses.Keys)];
 
     private static Dictionary<(int X, int Z), int> Tops(string board) =>

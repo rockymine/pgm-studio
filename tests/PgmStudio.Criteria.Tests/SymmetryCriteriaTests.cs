@@ -15,12 +15,12 @@ public sealed class SymmetryCriteriaTests
         for (var x = -10; x < 10; x++)
             for (var z = -10; z < 10; z++)
                 world.SetBlock(x, 0, z, Blocks.Stone);
-        record.ClaimRect(-10, -10, 9, 9, 0, 0);
+        record.LayRect(-10, -10, 9, 9, 0, 0);
         foreach (var x in new[] { -8, -7, -6, 5, 6, 7 })
             for (var z = 0; z < 3; z++) world.SetBlock(x, 1, z, Blocks.Stone);
         for (var x = -4; x < -1; x++)
             for (var z = 4; z < 8; z++) world.SetBlock(x, 1, z, Blocks.Stone);
-        record.ClaimRect(-8, 0, 7, 7, 1, 1);
+        record.LayRect(-8, 0, 7, 7, 1, 1);
         var frame = new SymmetryFrame { Mode = "mirror_x" };
 
         var faults = SymmetryCriteria.Judge(world, record, frame);

@@ -40,7 +40,7 @@ public static class RecordCriteria
         {
             var reads = MeasureCatalogue.Relation(criterion.Reads!).Of
                 ?? throw new InvalidOperationException($"{criterion.Name} names a relation between two subjects.");
-            foreach (var thing in things.Where(thing => criterion.Kind is { } kind ? thing.Kind == kind : !PieceKinds.OfTheGround.Contains(thing.Kind)))
+            foreach (var thing in things.Where(thing => criterion.Kind is { } kind ? thing.Kind == kind : !thing.OfTheGround))
             {
                 var subject = new Subject(thing, criterion.Part);
                 var blocks = subject.BlocksIn(record);

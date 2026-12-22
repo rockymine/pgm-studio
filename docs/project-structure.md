@@ -55,13 +55,11 @@ The map's places document is the same case: `Pgm` reads it to find the ground a 
 to the client, so `Place` and `PlacesDocument` live in `Vocabulary` and are deserialized by both, with no
 record in `Pgm` mirroring the DTO.
 
-**`World` holds the build record, the one account of which step laid which columns.** A `BuildStep` names its
-stage, its kind (a `BuildStepKinds` word), the courses it laid, the thing and part it belongs to and the ground it
-holds. The sketch's ground history in `Build` and the world's provenance (`WorldProvenance`, with its sidecar file)
-are both lists of it, so the build hands the sketch's steps to the world as they are. The provenance also records
-which piece claimed each column (`PieceId`), and lists every piece that was placed with its placement and the piece it
-belongs to (`Piece`). `Piece/`, `Log/` and `File/` hold the three. `World` references
-`Vocabulary` alone, for the kind and bucket words, and sits below both projects that write a step.
+**`World` holds the build record and the one writer of blocks.** `Commit.Write` sets a piece's blocks and appends the step
+that says so. A `BuildStep` names its stage, its operation and its piece, with the blocks it laid, coloured and removed;
+`WorldProvenance` is the list of them, answers who owns a block, and lists every piece that was placed with its placement
+and the piece it belongs to. `Commit/`, `Log/`, `Piece/` and `File/` hold the four. `World` sits below every project that
+lays a block.
 
 **`Export` added no edge and inverted none.** Every project it reaches (`Analysis`, `Build`, `Pgm`) was already reachable from `Api` — directly, or through `Data` — so the cut is free in graph terms:
 `Api` reaches the same set of projects through one more hop, and the export path is reachable from a script
@@ -108,22 +106,22 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 | Project | Files | Lines | Internal shape |
 |---|---|---|---|
 | `Analysis` | 29 | 5,334 | `Playability/` 18 · `Region/` 3 · `Suggest/` 3 · `Footprint/` 2 · `Scan/` 2 · 1 at root |
-| `Api` | 178 | 25,049 | `Endpoints/` 87 · `Services/` 70 · `Access/` 14 · `Http/` 3 · 4 at root |
-| `Build` | 231 | 43,350 | `Composition/` 87 (nested) · `Sketch/` 26 · `Render/` 23 · `Stamping/` 22 · `Painting/` 19 · `Dressing/` 18 · `Houses/` 11 · `Reading/` 8 · `Scan/` 5 · `Views/` 4 · `Builder/` 1 · `Library/` 1 (nested) · `Place/` 1 · `Suggest/` 1 · 4 at root |
+| `Api` | 179 | 25,033 | `Endpoints/` 87 · `Services/` 71 · `Access/` 14 · `Http/` 3 · 4 at root |
+| `Build` | 232 | 43,441 | `Composition/` 87 (nested) · `Sketch/` 26 · `Render/` 23 · `Stamping/` 21 · `Painting/` 19 · `Dressing/` 18 · `Houses/` 11 · `Reading/` 8 · `Scan/` 5 · `Views/` 4 · `Lay/` 2 · `Builder/` 1 · `Library/` 1 (nested) · `Place/` 1 · `Suggest/` 1 · 4 at root |
 | `Client` | 291 | 32,956 | `Features/` 153 (nested) · `Components/` 107 (nested) · `Pages/` 17 · `Models/` 6 · `Layout/` 5 · 3 at root |
 | `Contracts` | 34 | 4,048 | flat |
-| `Criteria` | 24 | 1,765 | `Pieces/` 7 · `Zones/` 5 · `Goals/` 4 · `Judging/` 3 · `Ground/` 2 · `Layout/` 2 · `Blocks/` 1 |
+| `Criteria` | 24 | 1,764 | `Pieces/` 7 · `Zones/` 5 · `Goals/` 4 · `Judging/` 3 · `Ground/` 2 · `Layout/` 2 · `Blocks/` 1 |
 | `Data` | 24 | 3,749 | `Features/` 6 · `Theme/` 6 · `Map/` 5 · `Access/` 3 · `Compose/` 2 · `Schema/` 2 |
-| `Export` | 39 | 7,373 | `Files/` 3 · 36 at root |
+| `Export` | 39 | 7,204 | `Files/` 3 · 36 at root |
 | `Geom` | 90 | 10,540 | `Algorithms/` 19 · `Shapes/` 19 (nested) · `Atoms/` 15 · `Relief/` 14 · `Render/` 9 · `Raster/` 5 · `Frame/` 4 · `Relation/` 3 · `Alignment/` 2 |
 | `Import` | 6 | 1,146 | flat |
 | `Intent` | 13 | 3,614 | `Regions/` 5 · `Match/` 4 · `Objectives/` 3 · `Symmetry/` 1 |
-| `Measures` | 10 | 647 | `Distance/` 2 · `Relations/` 2 · `Space/` 2 · `Cover/` 1 · `Extent/` 1 · `HeightDifference/` 1 · `Sight/` 1 |
+| `Measures` | 10 | 634 | `Distance/` 2 · `Relations/` 2 · `Space/` 2 · `Cover/` 1 · `Extent/` 1 · `HeightDifference/` 1 · `Sight/` 1 |
 | `Migrations` | 129 | 10,453 | `Migrations/` 126 (nested) · 3 at root |
 | `Minecraft` | 37 | 5,753 | `Palette/` 15 · `Anvil/` 8 · `Movement/` 7 · `Textures/` 6 · `Blocks/` 1 |
 | `Pgm` | 64 | 13,462 | `Write/` 35 · `Edit/` 14 · `Read/` 13 · `Check/` 2 |
-| `Vocabulary` | 79 | 6,170 | `Words/` 56 · `Answer/` 20 · `Writing/` 3 |
-| `World` | 8 | 659 | `Log/` 4 · `Piece/` 3 · `File/` 1 |
+| `Vocabulary` | 81 | 6,188 | `Words/` 58 · `Answer/` 20 · `Writing/` 3 |
+| `World` | 9 | 651 | `Log/` 3 · `Piece/` 3 · `Commit/` 2 · `File/` 1 |
 <!-- /census -->
 
 **`Pgm` is the `map.xml` codec and its edits.** `Read/` parses a map into the model it holds, `Write/` writes one from the intent,
