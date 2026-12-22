@@ -31,7 +31,7 @@ public static class GroundChecks
             yield return new Finding(GroundRules.CutsUnread,
                 $"stage '{stage.Step.Name}' cuts {cells.Count} {Columns(cells.Count)} of the ground stage '{group.Key}' laid, "
                 + $"which it does not read, first at ({cells[0].X}, {cells[0].Z}) over courses {removed.Lowest} to {removed.Highest}",
-                Severity.Complaint, Field: FieldOf(stage), Subjects: [UnitOf(stage.Step), UnitOf(group.First().LaidBy)],
+                Severity: null, Field: FieldOf(stage), Subjects: [UnitOf(stage.Step), UnitOf(group.First().LaidBy)],
                 Measured: new Measurement(cells.Count, High: 0));
         }
     }

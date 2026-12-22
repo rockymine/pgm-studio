@@ -20,5 +20,6 @@ public static class ImportedWalk
         ("not traversable", Traversability.Check(doc, ground, declared).Findings),
         ("kit reach", new Findings([.. KitReach.Check(doc, ground, declared).Findings.Where(finding => finding.Rule == ObjectiveRules.WoolBeyondTheKit)])),
         ("dead ground", zones is not null && ground.Ground.Count > 0 ? DeadGround.Check(zones, ground, doc) : Findings.None),
+        ("a goal cannot be broken", zones is null ? Findings.None : GoalEdits.Check(doc, zones)),
     ];
 }

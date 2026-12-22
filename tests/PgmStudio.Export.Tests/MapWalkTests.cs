@@ -40,7 +40,7 @@ public sealed class MapWalkTests
     {
         await Assert.That(Checks.At(CheckStation.Walk)).IsEquivalentTo(new[]
         {
-            "MapCriteria.Refusing", "MapCriteria.GoalsAreFound", "MapCriteria.Failing",
+            "MapCriteria.Refusing", "MapCriteria.GoalsAreFound", "MapCriteria.Failing", "MapCriteria.GoalsBreak",
         }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
     }
 

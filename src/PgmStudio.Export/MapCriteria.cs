@@ -35,6 +35,10 @@ public static class MapCriteria
     [Check(CheckStation.Walk, Gate = "criteria", Order = 2)]
     public static IEnumerable<Finding> Failing(MapWalk walk) => Failing(walk, verdict => verdict is not (null or Severity.Refusal));
 
+    /// <summary>The block rules let every goal be broken where it stands.</summary>
+    [Check(CheckStation.Walk, Gate = "a goal cannot be broken", Order = 3)]
+    public static IEnumerable<Finding> GoalsBreak(MapWalk walk) => walk.Unbreakable ?? Findings.None;
+
     private static IEnumerable<Finding> Failing(MapWalk walk, Func<Severity?, bool> asked) =>
         walk is not { Space: { } space, BuiltWorld: { } built } ? Findings.None
         : CriteriaCatalogue.Judge(space, [.. CriteriaCatalogue.All.Where(criterion => asked(criterion.Verdict))])

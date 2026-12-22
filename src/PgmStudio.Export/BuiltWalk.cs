@@ -5,6 +5,7 @@ using PgmStudio.Build.Reading;
 using PgmStudio.Intent;
 using PgmStudio.Measures;
 using PgmStudio.Pgm.Authoring;
+using PgmStudio.Vocabulary;
 using PgmStudio.World;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Analysis.Playability;
@@ -20,10 +21,10 @@ using PgmStudio.Build.Scan;
 public static class BuiltWalk
 {
     /// <summary>The ground of a built board, bridged where <paramref name="doc"/> grants building.</summary>
-    public static WalkGround Ground(BuiltWorld built, Dict? doc) => GroundAndUneditable(built, doc).Ground;
+    public static WalkGround Ground(BuiltWorld built, Dict? doc) => Edited(built, doc).Ground;
 
-    /// <summary>The walk's ground on a built board, and the columns nobody may edit, null without a document.</summary>
-    public static (WalkGround Ground, Columns? Uneditable) GroundAndUneditable(BuiltWorld built, Dict? doc)
+    /// <summary>The walk's ground on a built board, and what the block rules of its document keep players from editing.</summary>
+    public static (WalkGround Ground, Columns? Uneditable, Findings Unbreakable) Edited(BuiltWorld built, Dict? doc)
     {
         var zones = doc is null ? null : BridgeableColumns.Zones(built.World, doc);
         var doors = zones is null
@@ -33,13 +34,14 @@ public static class BuiltWalk
         var (ground, props, swum, lifts) =
             LaidColumns.ForWalk(built.World, built.Provenance, built.Columns ?? [], doors);
         var water = swum.Count == 0 ? null : swum;
-        if (zones is null) return (WorldWalk.OfBuilt(ground, props, [], water, lifts), null);
+        if (zones is null) return (WorldWalk.OfBuilt(ground, props, [], water, lifts), null, Findings.None);
 
         var granted = zones.BridgeableCells().ToHashSet();
         foreach (var (x, z, _, top) in props)
             if (IsLava(built.World.GetBlock(x, top, z).Id) && zones.PlaceableOverGroundAt((x, z)))
                 granted.Add((x, z));
-        return (WorldWalk.OfBuilt(ground, props, granted, water, lifts), Columns.Of(zones.SealedCells().Select(cell => (Column)cell)));
+        return (WorldWalk.OfBuilt(ground, props, granted, water, lifts), Columns.Of(zones.SealedCells().Select(cell => (Column)cell)),
+            GoalEdits.Check(doc!, zones));
     }
 
     private static IEnumerable<(int X, int Y, int Z)> Monuments(BuiltWorld built)

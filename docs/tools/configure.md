@@ -294,7 +294,7 @@ a break rule could let anyone take, so outside every build zone it is `sealed` r
 **A goal's own block is asked, not the column's.** `EZ3` names a core or a monument whose material the block
 rule refuses to break in one of its columns, and `EZ4` a core whose lava no column under or beside it lets in —
 a floating goal over columns with nothing at y=0, under a void rule, is both. The fix is the columns marked at
-y=0 or a build region over them; how PGM reaches the answer is `../pgm/filter-region-wiring.md`.
+y=0 or a build region over them. A goal that cannot be completed that way refuses the export. How PGM reaches the answer is `../pgm/filter-region-wiring.md`.
 
 **A coast has to reach the build zone beside it, and `EZ2` says where one does not.** A bridge is placed
 against a block, so the first column out from a coast has to take one. A strip of void between a coast and a

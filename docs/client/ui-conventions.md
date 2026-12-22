@@ -113,7 +113,7 @@ offering nothing, *A single block* or the patterns grouped by kind, the block pi
 chosen, and the bound pattern's own picture beside the control) and `HouseViews`.
 
 **Checks** — how a finding is shown wherever a tool lists them. `ProblemList` takes `Problem`s — a `Finding` with
-what it is to the author (`Problem`, `OutOfRange`, `LeftOut`, `Warning`) — and draws one collapsible row per rule,
+what it is to the author (`Problem`, `OutOfRange`, `LeftOut`, `Warning`, `Report`) — and draws one collapsible row per rule,
 grouped worst first: a severity glyph, the rule id as a link to `/rules?rule=ID` in a new tab, and the rule's
 first sentence, wrapped in full rather than cut to one line, since a rule is read by its whole title. An open row says what to do (the rule's `fix`, read through the shared `RuleBook`) and lists
 every place it fired; a term out of range shows its value against its band. Opening a row lights all its places

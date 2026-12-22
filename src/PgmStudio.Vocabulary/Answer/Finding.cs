@@ -7,10 +7,7 @@ namespace PgmStudio.Vocabulary;
 /// wire spell it once.</summary>
 public sealed class SeverityConverter() : JsonStringEnumConverter<Severity>(JsonNamingPolicy.CamelCase);
 
-/// <summary>
-/// What became of the thing a <see cref="Finding"/> was raised about, in descending order of how much it
-/// took: the work did not happen, one piece of it did not, or all of it did and something is worth saying.
-/// </summary>
+/// <summary>The verdict of a <see cref="Finding"/>, worst first; a finding with none is a report.</summary>
 [JsonConverter(typeof(SeverityConverter))]
 public enum Severity
 {
@@ -32,74 +29,41 @@ public enum Severity
     Complaint,
 }
 
-/// <summary>
-/// One thing wrong with something an author wrote, in the one shape every gate in the studio answers in —
-/// and the one shape it crosses the API in, because this record is what is serialized.
-///
-/// <para><b>A finding is a rule id, a sentence, and what it is about.</b> The id is the machine-legible half
-/// and is stable forever — an agent or a canvas reads it back and acts on it, so it outlives the task that
-/// added it and never doubles as a task-tracking id. The sentence is the human half and carries the measured
-/// numbers, because "invalid" tells an author nothing they can fix. What it is about is a
-/// <see cref="Field"/> where a document field is nameable and <see cref="Subjects"/> where the fault indicts
-/// pieces, props or ids the editor can highlight; a finding may carry either, both or neither.</para>
-///
-/// <para><b>Why one type rather than one per gate.</b> Each gate's own record — a plan finding, a house-style
-/// finding, a producibility finding, a joint fault — differed only in field names, so a client rendering a
-/// refusal had to know which gate it came from before it could read the fault. What is genuinely not a
-/// finding stays out: a <c>TermScore</c> is a distance that <em>carries</em> one, and a distance is not a
-/// fault.</para>
-///
-/// <para><b>Why it lives in a leaf that references nothing.</b> Three parties have to spell a finding
-/// identically — the gates below <c>Api</c> that raise one, the HTTP surface that answers it, and the WASM
-/// client that renders it — and no project above this one is reachable from all three. The three optional
-/// fields are written only when they have a value, and the two computed properties are not written at all,
-/// so what a caller reads does not depend on which layer serialized it.</para>
-/// </summary>
-/// <param name="Rule">The stable id: <c>HS1</c>, <c>HJ2</c>, <c>PL7</c>, <c>OB20</c>, <c>WX4</c>, <c>DR-DOC</c>.
-/// Every gate names one, so a refusal is never a sentence an author has to parse to act on.</param>
-/// <param name="Message">What is wrong, in the terms the author wrote it in, with the numbers in it.</param>
-/// <param name="Severity">What became of what it is about: the work stopped, this piece of it was dropped,
-/// or nothing was lost and there is a remark. Refusal unless stated.</param>
-/// <param name="Field">The document field at fault, where one is nameable — <c>doorway.head.block</c>, <c>wings</c>.</param>
-/// <param name="Subjects">The ids the fault indicts, for an editor to highlight on click.</param>
-/// <param name="Cites">The <b>open task</b> that would resolve this finding, where one owns its gap. Kept apart
-/// from <paramref name="Rule"/> because a rule is stable forever and a task id is a debt with a due date.</param>
-/// <param name="Edit">The change that would settle this finding, where the gate can state one in the
-/// document's own vocabulary — a ramp mark for a seam that steps, a bench under a house on falling ground, a
-/// prop moved out of a road's standoff. Absent where the fix is a decision rather than a mechanical
-/// change. A reader applies it rather than re-deriving it from the sentence.</param>
-/// <param name="Measured">The number the finding measured and the range it is held to, where it measured one.</param>
+/// <summary>One thing wrong with something an author wrote, in the one shape every gate answers in and the wire carries.</summary>
+/// <param name="Rule">The stable id of the rule it cites.</param>
+/// <param name="Message">What is wrong, in the author's terms, with the measured numbers.</param>
+/// <param name="Severity">The verdict, or null for a report; a refusal unless stated.</param>
+/// <param name="Field">The document field at fault, where one is nameable.</param>
+/// <param name="Subjects">The ids the fault is about, for an editor to highlight.</param>
+/// <param name="Cites">The open task that resolves it, where there is one.</param>
+/// <param name="Edit">The change that settles it, where the gate can state one.</param>
+/// <param name="Measured">The number measured and the range it is held to.</param>
 public sealed record Finding(
     string Rule,
     string Message,
-    Severity Severity = Severity.Refusal,
+    Severity? Severity = Severity.Refusal,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Field = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<string>? Subjects = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Cites = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DocumentEdit? Edit = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Measurement? Measured = null)
 {
-    /// <summary>What became of what it is about, as <see cref="RulePolicy"/> answers it: a refusal under a rule
-    /// the policy does not enforce is a complaint.</summary>
-    public Severity Severity { get; init; } = RulePolicy.Apply(Rule, Severity);
+    /// <summary>The verdict as <see cref="RulePolicy"/> answers it, absent on the wire for a report.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Severity? Severity { get; init; } = RulePolicy.Apply(Rule, Severity);
 
     /// <summary>The implicated ids, never null. A reader of the wire takes <see cref="Subjects"/>, which is
     /// absent rather than empty when the gate indicted nothing.</summary>
     [JsonIgnore]
     public IReadOnlyList<string> SubjectIds => Subjects ?? [];
 
-    /// <summary>Whether this one stops the work. A reader of the wire compares <see cref="Severity"/>, so
-    /// there is one answer to the question rather than a second field that could disagree with it — and it
-    /// stays the refusal test with three severities, since a decline is a success that took something
-    /// away.</summary>
+    /// <summary>Whether this finding stops the work.</summary>
     [JsonIgnore]
-    public bool Refuses => Severity == Severity.Refusal;
+    public bool Refuses => Severity == Vocabulary.Severity.Refusal;
 
-    /// <summary>A complaint rather than a refusal — the same finding, not stopping anything. A
-    /// <see cref="Severity.Decline"/> is returned as it is: it already does not stop the work, and rewriting
-    /// it as a complaint would lose the one thing it says, which is that the input did not survive.</summary>
+    /// <summary>The same finding, a refusal turned into a complaint.</summary>
     public Finding AsComplaint() =>
-        Severity == Severity.Refusal ? this with { Severity = Severity.Complaint } : this;
+        Refuses ? this with { Severity = Vocabulary.Severity.Complaint } : this;
 
     /// <summary>One sentence for a whole list, for the <c>message</c> beside the findings on the wire. A caller
     /// with nothing to say gets an empty string rather than a sentence about having nothing to say.</summary>

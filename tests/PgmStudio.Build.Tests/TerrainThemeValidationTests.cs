@@ -33,14 +33,14 @@ public sealed class TerrainThemeValidationTests
     /// and `tallow-weirgate`'s `weir-silt` — probed at `(−55, −5)` on Corvid and `(30, −35)` on Weirgate, grass
     /// at all three courses in each.</summary>
     [Test]
-    public async Task A_cell_holding_grass_over_a_three_course_surface_is_refused()
+    public async Task A_cell_holding_grass_over_a_three_course_surface_is_a_complaint()
     {
         var cell = new CellMaterial(1, 6, 40, 2,
             [new SolidMaterial(Blocks.Grass), new SolidMaterial(Blocks.Dirt)]);
         var findings = TerrainThemeValidation.Check(Surfaced(cell));
         await Assert.That(findings.Single().Rule).IsEqualTo(TerrainThemeRules.SurfaceBlockBuried);
         await Assert.That(findings.Single().Field).IsEqualTo("surface");
-        await Assert.That(findings.Single().Refuses).IsTrue();
+        await Assert.That(findings.Single().Severity).IsEqualTo(Severity.Complaint);
     }
 
     /// <summary>Podzol is dirt at data 2, so nothing that reads ids alone can tell it from the dirt under it.

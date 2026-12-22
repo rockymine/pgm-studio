@@ -14,8 +14,9 @@ using Dict = Dictionary<string, object?>;
 /// <param name="Uneditable">The columns no player may edit, or null where not read.</param>
 /// <param name="Eyes">The world's blocks as an eye meets them, or null.</param>
 /// <param name="BuiltWorld">The world the studio built, or null.</param>
+/// <param name="Unbreakable">The goals the block rules keep from being broken, or null.</param>
 public sealed record MapWalk(Dict? Doc, WalkGround Ground, Columns? Uneditable = null,
-    GoalEyes? Eyes = null, BuiltWorld? BuiltWorld = null)
+    GoalEyes? Eyes = null, BuiltWorld? BuiltWorld = null, Findings? Unbreakable = null)
 {
     private Space? space;
 
@@ -26,7 +27,7 @@ public sealed record MapWalk(Dict? Doc, WalkGround Ground, Columns? Uneditable =
     /// <summary>The walk over a board the studio has built, with its edit read, its blocks and the built world.</summary>
     public static MapWalk Built(BuiltWorld built, Dict? doc)
     {
-        var (ground, uneditable) = BuiltWalk.GroundAndUneditable(built, doc);
-        return new MapWalk(doc, ground, uneditable, GoalEyes.Of(built), built);
+        var (ground, uneditable, unbreakable) = BuiltWalk.Edited(built, doc);
+        return new MapWalk(doc, ground, uneditable, GoalEyes.Of(built), built, unbreakable);
     }
 }
