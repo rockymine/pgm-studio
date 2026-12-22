@@ -40,6 +40,15 @@ public sealed class MaterialEntryTests
         await Assert.That(EveryKind.Select(material => material.GetType())).IsEquivalentTo(stored);
     }
 
+    /// <summary>The published schema names every type of the family by its stored kind.</summary>
+    [Test]
+    public async Task Every_type_of_the_family_is_a_stored_kind()
+    {
+        var stored = typeof(TerrainMaterial).GetCustomAttributes<JsonDerivedTypeAttribute>().Select(kind => kind.DerivedType);
+        var family = typeof(TerrainMaterial).Assembly.GetTypes().Where(type => type.IsSubclassOf(typeof(TerrainMaterial)));
+        await Assert.That(family).IsEquivalentTo(stored);
+    }
+
     [Test]
     public async Task A_pattern_picks_only_from_its_entries_and_reaches_each_of_them()
     {

@@ -170,67 +170,118 @@ public sealed record CellMaterial(uint Seed, int CellSize, int Jitter, int Warp,
         => HashCode.Combine(Seed, CellSize, Jitter, Warp, Rise, MaterialHash.Of(Palette));
 }
 
-/// <summary>A pattern that cuts a fractal field into as many bands as it has stops, in order.</summary>
-/// <param name="Seed">The field's seed.</param>
-/// <param name="Scale">The width of one patch in blocks.</param>
-/// <param name="Octaves">How many layers of finer detail are added.</param>
-/// <param name="Stops">The materials from the lowest value to the highest.</param>
-/// <param name="Rise">The courses a patch climbs, or zero.</param>
-public abstract record FieldMaterial(uint Seed, int Scale, int Octaves, IReadOnlyList<TerrainMaterial> Stops, int Rise)
-    : TerrainMaterial
+/// <summary>What the patterns of a fractal field state, each cutting it into as many bands as it has stops.</summary>
+internal interface IFieldPattern
 {
-    /// <summary>How each octave is bent.</summary>
-    protected abstract PatternNoise.NoiseShape Shape();
+    /// <summary>The field's seed.</summary>
+    uint Seed { get; }
 
-    /// <inheritdoc/>
-    public override IReadOnlyList<MaterialEntry> Entries() => MaterialEntry.Listed("stops", Stops, stop => stop);
+    /// <summary>The width of one patch in blocks.</summary>
+    int Scale { get; }
 
-    /// <inheritdoc/>
-    public override Sampling? Sampled() => new("scale", Scale, Rise);
+    /// <summary>How many layers of finer detail are added.</summary>
+    int Octaves { get; }
 
-    /// <inheritdoc/>
-    public override TerrainMaterial? Pick(in BucketContext ctx)
+    /// <summary>The materials from the lowest value to the highest.</summary>
+    IReadOnlyList<TerrainMaterial> Stops { get; }
+
+    /// <summary>The courses a patch climbs, or zero.</summary>
+    int Rise { get; }
+}
+
+/// <summary>What the three fractal patterns share.</summary>
+internal static class FieldPattern
+{
+    /// <summary>The stop whose band the field reads in, each octave bent by <paramref name="shape"/>.</summary>
+    public static TerrainMaterial? Pick(IFieldPattern pattern, in BucketContext ctx, PatternNoise.NoiseShape shape)
     {
-        if (Stops is not { Count: > 0 }) return null;
+        if (pattern.Stops is not { Count: > 0 } stops) return null;
         var (x, z) = ctx.Sample;
-        var value = PatternNoise.Field(x, ctx.Y, z, Seed, Scale, Rise, Octaves, Shape());
-        return Stops[Math.Clamp((int)(value * Stops.Count), 0, Stops.Count - 1)];
+        var value = PatternNoise.Field(x, ctx.Y, z, pattern.Seed, pattern.Scale, pattern.Rise, pattern.Octaves, shape);
+        return stops[Math.Clamp((int)(value * stops.Count), 0, stops.Count - 1)];
     }
 
-    /// <inheritdoc/>
-    public virtual bool Equals(FieldMaterial? other) =>
-        other is not null && EqualityContract == other.EqualityContract
-        && (Seed, Scale, Octaves, Rise) == (other.Seed, other.Scale, other.Octaves, other.Rise) && Stops.SequenceEqual(other.Stops);
+    /// <summary>The entries of a fractal pattern.</summary>
+    public static IReadOnlyList<MaterialEntry> Entries(IFieldPattern pattern) =>
+        MaterialEntry.Listed("stops", pattern.Stops, stop => stop);
 
-    /// <inheritdoc/>
-    public override int GetHashCode() => HashCode.Combine(EqualityContract, Seed, Scale, Octaves, Rise, MaterialHash.Of(Stops));
+    /// <summary>How a fractal pattern samples.</summary>
+    public static Sampling Sampled(IFieldPattern pattern) => new("scale", pattern.Scale, pattern.Rise);
+
+    /// <summary>Whether two patterns of one kind state the same, their stops by value.</summary>
+    public static bool Same(IFieldPattern one, IFieldPattern? other) =>
+        other is not null && (one.Seed, one.Scale, one.Octaves, one.Rise) == (other.Seed, other.Scale, other.Octaves, other.Rise)
+        && one.Stops.SequenceEqual(other.Stops);
+
+    /// <summary>The hash that goes with <see cref="Same"/>.</summary>
+    public static int Hash(IFieldPattern pattern) =>
+        HashCode.Combine(pattern.Seed, pattern.Scale, pattern.Octaves, pattern.Rise, MaterialHash.Of(pattern.Stops));
 }
 
 /// <summary>The plain fractal field: cloudy, rounded regions that fade into one another. The base every other
 /// field pattern is a bend of.</summary>
 public sealed record NoiseMaterial(uint Seed, int Scale, int Octaves, IReadOnlyList<TerrainMaterial> Stops, int Rise = 0)
-    : FieldMaterial(Seed, Scale, Octaves, Stops, Rise)
+    : TerrainMaterial, IFieldPattern
 {
     /// <inheritdoc/>
-    protected override PatternNoise.NoiseShape Shape() => PatternNoise.NoiseShape.Plain;
+    public override IReadOnlyList<MaterialEntry> Entries() => FieldPattern.Entries(this);
+
+    /// <inheritdoc/>
+    public override Sampling? Sampled() => FieldPattern.Sampled(this);
+
+    /// <inheritdoc/>
+    public override TerrainMaterial? Pick(in BucketContext ctx) =>
+        FieldPattern.Pick(this, in ctx, PatternNoise.NoiseShape.Plain);
+
+    /// <inheritdoc/>
+    public bool Equals(NoiseMaterial? other) => FieldPattern.Same(this, other);
+
+    /// <inheritdoc/>
+    public override int GetHashCode() => FieldPattern.Hash(this);
 }
 
 /// <summary>The field folded at every zero crossing, so it creases instead of fading: billowed, marbled bands
 /// that swirl round one another. The same stops as a noise ramp, laid out like smoke rather than cloud.</summary>
 public sealed record TurbulenceMaterial(uint Seed, int Scale, int Octaves, IReadOnlyList<TerrainMaterial> Stops, int Rise = 0)
-    : FieldMaterial(Seed, Scale, Octaves, Stops, Rise)
+    : TerrainMaterial, IFieldPattern
 {
     /// <inheritdoc/>
-    protected override PatternNoise.NoiseShape Shape() => PatternNoise.NoiseShape.Billow;
+    public override IReadOnlyList<MaterialEntry> Entries() => FieldPattern.Entries(this);
+
+    /// <inheritdoc/>
+    public override Sampling? Sampled() => FieldPattern.Sampled(this);
+
+    /// <inheritdoc/>
+    public override TerrainMaterial? Pick(in BucketContext ctx) =>
+        FieldPattern.Pick(this, in ctx, PatternNoise.NoiseShape.Billow);
+
+    /// <inheritdoc/>
+    public bool Equals(TurbulenceMaterial? other) => FieldPattern.Same(this, other);
+
+    /// <inheritdoc/>
+    public override int GetHashCode() => FieldPattern.Hash(this);
 }
 
 /// <summary>The fold inverted and sharpened, so the crossings become thin branching filaments and everything
 /// else falls away from them — veins through a body rather than bands across one.</summary>
 public sealed record ElectricMaterial(uint Seed, int Scale, int Octaves, IReadOnlyList<TerrainMaterial> Stops, int Rise = 0)
-    : FieldMaterial(Seed, Scale, Octaves, Stops, Rise)
+    : TerrainMaterial, IFieldPattern
 {
     /// <inheritdoc/>
-    protected override PatternNoise.NoiseShape Shape() => PatternNoise.NoiseShape.Ridge;
+    public override IReadOnlyList<MaterialEntry> Entries() => FieldPattern.Entries(this);
+
+    /// <inheritdoc/>
+    public override Sampling? Sampled() => FieldPattern.Sampled(this);
+
+    /// <inheritdoc/>
+    public override TerrainMaterial? Pick(in BucketContext ctx) =>
+        FieldPattern.Pick(this, in ctx, PatternNoise.NoiseShape.Ridge);
+
+    /// <inheritdoc/>
+    public bool Equals(ElectricMaterial? other) => FieldPattern.Same(this, other);
+
+    /// <inheritdoc/>
+    public override int GetHashCode() => FieldPattern.Hash(this);
 }
 
 /// <summary>
