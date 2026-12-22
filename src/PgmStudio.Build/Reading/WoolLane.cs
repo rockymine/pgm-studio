@@ -17,6 +17,12 @@ public static class WoolLane
     /// <summary>How near the room no lane begins, as a share of the length of the cut.</summary>
     public const double DoorShare = 0.7;
 
+    /// <summary>How many times its length the land behind a neck spreads for the lane to begin there.</summary>
+    public const double Opens = 1.2;
+
+    /// <summary>The longest such a neck is, as a share of the two cuts of the clamp together.</summary>
+    public const double Strong = 0.75;
+
     /// <summary>How much longer than the shortest a cut may be and still count as the narrow place.</summary>
     public const double Same = 1.1;
 
@@ -46,6 +52,8 @@ public static class WoolLane
         if (Begin(way, filled, room, elsewhere, cell) is { } cut)
             return [Behind(filled, room, cut).Intersect(island)];
         if (Clamp(island, filled, room, elsewhere, cell) is not var (one, two)) return [];
+        if (Neck(way, filled, room, elsewhere, cell) is { } neck && neck.Length <= Strong * (one.Length + two.Length))
+            return [Behind(filled, room, neck).Intersect(island)];
         var both = Behind(island, room, one, two);
         Columns[] arms = [Nearer(both, one, two), Nearer(both, two, one)];
         return arms.All(arm => arm.Overlaps(room.Grown(1))) ? arms : [both];
@@ -53,7 +61,8 @@ public static class WoolLane
 
     private static StraightCut? Begin(IReadOnlyList<Column> way, Columns filled, Columns room, Columns elsewhere, int cell)
     {
-        var cuts = way.Select((column, place) => StraightCut.Through(column, filled, (Widest + 10.0) / cell).FirstOrDefault(cut => Closes(cut.Columns, filled, room, elsewhere)) is { } cut
+        bool Holds(StraightCut cut) => Closes(cut.Columns, filled, room, elsewhere);
+        var cuts = way.Select((column, place) => StraightCut.Through(column, filled, (Widest + 10.0) / cell).FirstOrDefault(Holds) is { } cut
             && way.Count - place >= Math.Max((double)Door / cell, DoorShare * cut.Length) ? cut : null).ToList();
         if (cuts.Min(cut => cut?.Length) is not { } shortest) return null;
         for (var place = 0; place < cuts.Count; place++)
@@ -61,9 +70,17 @@ public static class WoolLane
             if (cuts[place] is not { } cut || cut.Length > Math.Min((double)Widest / cell, Wider * shortest)) continue;
             var next = cuts.Skip(place).Take(Math.Max(1, Ahead / cell)).OfType<StraightCut>().ToList();
             var least = next.Min(other => other.Length);
-            if (cut.Length <= Same * least) return next.First(other => other.Length <= least + Close);
+            if (cut.Length <= Same * least) return next.First(other => other.Length <= least + Close).Squared(filled, Holds);
         }
         return null;
+    }
+
+    private static StraightCut? Neck(IReadOnlyList<Column> way, Columns filled, Columns room, Columns elsewhere, int cell)
+    {
+        bool Holds(StraightCut cut) => Closes(cut.Columns, filled, room, elsewhere);
+        return way.SkipLast(Math.Max(1, Door / cell)).Select(column => StraightCut.Through(column, filled, (double)Widest / cell).FirstOrDefault(Holds))
+            .OfType<StraightCut>().MinBy(cut => cut.Length)?.Squared(filled, Holds) is { } neck
+            && neck.Along(Behind(filled, room, neck).Union(room)) >= Opens * neck.Length ? neck : null;
     }
 
     private static (StraightCut One, StraightCut Two)? Clamp(Columns island, Columns filled, Columns room, Columns elsewhere, int cell)
@@ -90,7 +107,11 @@ public static class WoolLane
             if (Behind(island, room, pair.One, pair.Two).Count is var land && land <= most) continue;
             (chosen, most) = ((pair.One, pair.Two), land);
         }
-        return chosen;
+        if (chosen is not var (first, second)) return null;
+        bool Rounds(StraightCut cut, StraightCut other) =>
+            hole.Contains(cut.From) != hole.Contains(cut.To) && Closes(cut.Columns.Union(other.Columns), island, room, elsewhere);
+        first = first.Squared(island, cut => Rounds(cut, second));
+        return (first, second.Squared(island, cut => Rounds(cut, first)));
     }
 
     private static bool Closes(Columns cut, Columns land, Columns room, Columns elsewhere) =>

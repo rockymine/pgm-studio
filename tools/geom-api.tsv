@@ -706,7 +706,10 @@ StepEdges.LongestPiece	out	The longest piece of an edge that moves.
 StepEdges.LongestRun	out	The fewest blocks a step's edge runs straight for, for it to be broken.	
 StepEdges.ShortestPiece	out	The shortest piece of an edge that moves.	
 StraightCut	O4	One straight line across a column set.	
+StraightCut.Along(Columns)	O4	How far land reaches in the direction of the cut.	
 StraightCut.Directions	O4	How many directions a cut is tried in, evenly over a half turn.	
+StraightCut.Squared(Columns,Func<StraightCut,bool>)	O4	The nearest of the shortest cuts along an axis close by that holds allows, or this one.	
+StraightCut.Straighter	O4	How many times its length a cut along an axis may be and still stand in for it.	
 StraightCut.Through(Column,Columns,double)	O4	The cuts through the middle of at up to longest long, one a direction, shortest first.	
 StrokeOutline	O9	The closed outline of a line's band, its ends square or round, and the half-width the band reaches along it.	
 StrokeOutline.Ring(IReadOnlyList<double[]>,double,LineWidths?,LineEnds)	O9	The closed outline radius blocks to each side of the line; empty for a bare line.	

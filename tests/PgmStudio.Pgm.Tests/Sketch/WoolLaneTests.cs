@@ -84,4 +84,25 @@ public sealed class WoolLaneTests
         await Assert.That(lane.Bounds.MinX).IsBetween(10, 11);
         await Assert.That(lane.Bounds.MaxX).IsEqualTo(22);
     }
+
+    [Test]
+    public async Task A_lane_ends_straight_where_it_meets_the_hub()
+    {
+        // the hub's edge runs back two blocks beside the lane, so a slanted cut fits just inside it
+        var hub = All(Rect(0, 0, 50, 50), Rect(48, 30, 4, 20)).Except(Rect(48, 0, 2, 20));
+        var (leg, room) = (Rect(48, 20, 32, 10), Rect(80, 20, 10, 10));
+        var lane = WoolLane.Of(All(hub, leg, room), room, Front, Spawn).Single();
+        await Assert.That(lane).IsEqualTo(Rect(lane.Bounds.MinX, 20, 80 - lane.Bounds.MinX, 10));
+        await Assert.That(lane.Bounds.MinX).IsBetween(48, 52);
+    }
+
+    [Test]
+    public async Task A_room_in_ground_of_its_own_behind_a_neck_keeps_only_that_ground_and_not_the_hole_before_it()
+    {
+        var hole = Rect(56, 18, 10, 8);
+        var (ring, neck, pocket, room) = (Rect(50, 4, 26, 36).Except(hole), Rect(76, 16, 2, 12), Rect(78, 8, 26, 28), Rect(84, 17, 10, 10));
+        var lane = WoolLane.Of(All(Hub, ring, neck, pocket, room), room, Front, Spawn).Single();
+        await Assert.That(lane.Overlaps(ring)).IsFalse();
+        await Assert.That(pocket.Except(room).Except(lane)).IsEmpty();
+    }
 }

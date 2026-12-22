@@ -58,4 +58,22 @@ public sealed class StraightCutTests
         await Assert.That(way).Contains(new Column(2, 4)).And.Contains(new Column(3, 4)).And.Contains(new Column(4, 4));
         await Assert.That(Cells.ShortestWay(Columns.Of([new Column(0, 0)]), Columns.Of([new Column(6, 0)]), land.Except(Rect(3, 4, 1, 1)))).IsEmpty();
     }
+
+    [Test]
+    public async Task A_slanted_cut_gives_way_to_the_shortest_one_along_an_axis_nearby_that_holds_and_is_little_longer()
+    {
+        var land = Rect(0, 0, 40, 10).Union(Rect(40, 0, 20, 30));
+        var slanted = StraightCut.Through(new Column(39, 5), land, 12).First(cut => cut.Columns.Bounds.Width > 1);
+        await Assert.That(slanted.Squared(land, _ => true).Columns.Bounds.Width).IsEqualTo(1);
+        await Assert.That(slanted.Squared(land, _ => true).Length).IsEqualTo(10).Within(1e-6);
+        await Assert.That(slanted.Squared(land, _ => false)).IsEqualTo(slanted);
+        await Assert.That(slanted.Squared(land, cut => cut.Columns.Bounds.MinX == 38).Columns).IsEqualTo(Rect(38, 0, 1, 10));
+    }
+
+    [Test]
+    public async Task Land_reaches_as_far_along_a_cut_as_its_blocks_lie_apart_in_its_direction()
+    {
+        var cut = StraightCut.Through(new Column(5, 5), Rect(0, 0, 40, 10), 40).First();
+        await Assert.That(cut.Along(Rect(100, -10, 3, 30))).IsEqualTo(30).Within(1e-6);
+    }
 }
