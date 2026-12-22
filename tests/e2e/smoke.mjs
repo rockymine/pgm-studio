@@ -36,7 +36,7 @@ const ROUTES = [
   { path: `/maps/${seed.mapSlug}/configure`,      name: "configure tool", expect: "body" },
   { path: "/maps/new",                            name: "new map",        expect: "body" },
   // an open studio says a caller needs no token; an invited one lists them — either is the page alive
-  { path: "/rules?rule=PL9",                      name: "rules",          expect: '.rules-row[aria-selected="true"]' },
+  { path: "/rules?rule=EX1",                      name: "rules",          expect: '.rules-row[aria-selected="true"]' },
   { path: "/glossary#hub",                        name: "glossary",       expect: ".glossary-term--target" },
   { path: "/tokens",                              name: "tokens",         expect: ".callout, .panel-list" },
   { path: "/not-found",                           name: "not found",      expect: "body" },

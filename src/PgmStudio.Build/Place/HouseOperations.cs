@@ -30,7 +30,6 @@ public static class HouseOperations
         site.Answers.AddRange(house.Check().Select(finding => finding with { Message = $"{Word} '{house.Id}': {finding.Message}", Subjects = [house.Id] }));
         var claims = site.Claims(copies);
         var seats = new List<SeatedHouse>(copies.Pieces.Count);
-        var cramped = false;
         foreach (var (piece, carry) in copies.Pieces.Zip(copies.Carries))
         {
             var image = plan.CarriedBy(carry);
@@ -39,11 +38,6 @@ public static class HouseOperations
             {
                 site.Answers.Add(decline);
                 return;
-            }
-            if (!cramped && Cramps(site, house, claims, FootingOf(image, covered)) is { } complaint)
-            {
-                cramped = true;
-                site.Answers.Add(complaint);
             }
             seats.Add(new SeatedHouse(piece, carry.Turn, image, covered, floorY));
         }
@@ -61,14 +55,6 @@ public static class HouseOperations
                 + $"({deepest.At.X}, {deepest.At.Z}), more than {DressingLimits.SettleDepth} blocks, with its floor "
                 + $"at y{deepest.FloorY}, {Wording.Count(deepest.Columns, "column", "columns")} carved and "
                 + $"{Wording.Count(deepest.Blocks, "block", "blocks")} of ground removed"));
-    }
-
-    /// <summary>For each building copy among <paramref name="pieces"/>, the footing of the group it stands in.</summary>
-    public static IReadOnlyDictionary<Footing, Footing> Groups(IReadOnlyList<Piece> pieces)
-    {
-        var footings = PropCopies.Among<HouseProp>(pieces).SelectMany(copies => copies.Prop.Plan() is { } plan
-            ? copies.Carries.Select(carry => plan.CarriedBy(carry)).Select(image => FootingOf(image, Covered(image, copies.Prop.Style))) : []);
-        return Passage.Grouped([.. footings]).DistinctBy(pair => pair.Own).ToDictionary(pair => pair.Own, pair => pair.Group);
     }
 
     private static Finding Said(string rule, HouseProp house, string what) =>
@@ -119,21 +105,6 @@ public static class HouseOperations
     private static (int X, int Z)? First(IEnumerable<(int X, int Z)> cells, Func<(int X, int Z), bool> among) =>
         cells.Where(among).Select(cell => ((int X, int Z)?)cell).FirstOrDefault();
 
-    private static Finding? Cramps(DressingSite site, HouseProp house, GroundClaims.LayerClaims claims, Footing own)
-    {
-        var ground = site.Context.GroundFor(house);
-        var group = site.Groups.GetValueOrDefault(own, own);
-        if (Passage.Blocks(group, (x, z) => ground.ContainsKey((x, z)), (x, z) => claims.HoldsKind(x, z, ClaimKind.Structure)) is not { } blocked)
-            return null;
-        var together = group.Holds(own)
-            ? ", along the group of buildings at "
-              + $"x between {group.StampMinX} and {group.StampMaxX}, z between {group.StampMinZ} and {group.StampMaxZ}"
-            : "";
-        return Said(blocked, house, (blocked == DressingRules.SpansTheLand
-            ? "stands against the coast on two facing sides"
-            : $"has a side with a passage less than {DressingLimits.PassAroundWidth} blocks wide") + together);
-    }
-
     private static Finding? Closes(DressingSite site, HouseProp house, List<SeatedHouse> seats)
     {
         foreach (var footprint in seats.Select(seat => seat.Covered.ToHashSet()))
@@ -170,12 +141,6 @@ public static class HouseOperations
             .Select(y => (Y: y, Block: world.GetBlock(column.X, y, column.Z)))
             .Where(at => at.Block.Id != Blocks.Air)
             .Select(at => new LaidBlock(column.X, at.Y, column.Z, at.Block.Id, at.Block.Data)))];
-
-    private static Footing FootingOf(BuildingPlan plan, IReadOnlyList<(int X, int Z)> covered)
-    {
-        var stamped = ColumnRect.Around(covered);
-        return new(stamped.MinX, stamped.MinZ, stamped.LastX, stamped.LastZ, plan.MinX, plan.MinZ, plan.MaxX, plan.MaxZ);
-    }
 
     private static IReadOnlyList<(int X, int Z)> Covered(BuildingPlan plan, HouseStyle style) =>
         [.. plan.Wings.SelectMany(wing => HouseStamper.StampedCells((wing.MinX, wing.MinZ, wing.MaxX, wing.MaxZ), style)).Distinct()];

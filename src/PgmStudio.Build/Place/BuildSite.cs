@@ -68,10 +68,10 @@ public sealed class BuildSite
     public Dictionary<(int X, int Z), int> Plinths { get; } = [];
 
     /// <summary>Where the props go, read when the first of them is placed.</summary>
-    public DressingSite Dressing => dressing ??= new DressingSite(World, Log, DressingContext.Of(this), Map.Pieces);
+    public DressingSite Dressing => dressing ??= new DressingSite(World, Log, DressingContext.Of(this));
 
     /// <summary>Opens the ground <paramref name="context"/> reads to the props.</summary>
-    public void Dress(DressingContext context) => dressing = new DressingSite(World, Log, context, Map.Pieces);
+    public void Dress(DressingContext context) => dressing = new DressingSite(World, Log, context);
 
     /// <summary>Whether a game piece or a thing holds a course, read once the game pieces stand.</summary>
     public bool Held(int x, int y, int z) => held.Value(x, y, z);

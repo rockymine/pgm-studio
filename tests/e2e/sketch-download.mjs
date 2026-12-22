@@ -48,14 +48,14 @@ checks.add("a missing spawn is answered on the drawing and not sent to Configure
   await problems.locator("a", { hasText: "Open Configure" }).count() === 0);
 clearFaults(page);   // the export's 409 is the refusal this section asked for
 
-checks.section("a board whose sides no walk joins says so before Download, and the export refuses it");
-// Two plates two blocks apart with nothing drawn or buildable between them: a jump clears the gap, a walk does not.
+checks.section("a board whose sides no walk joins is refused when it is built");
+// Two plates sixteen blocks apart with nothing drawn or buildable between them.
 const cut = await api("/sketch", { method: "POST", body: { name: "E2E cut board", mode: "none" } });
 await api(`/map/${cut.slug}/sketch`, { method: "PUT", body: {
   layers: [{ id: "ground", name: "Ground", base_y: 0, layout: {
     shapes: [
-      { id: "west", type: "rectangle", operation: "add", min_x: -40, min_z: -20, max_x: -1, max_z: 20, floor: 0, height: 1 },
-      { id: "east", type: "rectangle", operation: "add", min_x: 1, min_z: -20, max_x: 40, max_z: 20, floor: 0, height: 1 }],
+      { id: "west", type: "rectangle", operation: "add", min_x: -40, min_z: -20, max_x: -8, max_z: 20, floor: 0, height: 1 },
+      { id: "east", type: "rectangle", operation: "add", min_x: 8, min_z: -20, max_x: 40, max_z: 20, floor: 0, height: 1 }],
     groups: [{ id: "west-g", name: "West", mirrors: false, shapeIds: ["west"] },
              { id: "east-g", name: "East", mirrors: false, shapeIds: ["east"] }] } }] } });
 await api(`/map/${cut.slug}/intent`, { method: "PUT", body: {
@@ -68,21 +68,13 @@ await api(`/map/${cut.slug}/intent`, { method: "PUT", body: {
     { owner: "red-team", color: "red", spawn: { x: -15.5, y: 2, z: 0.5 }, protection: [{ points: [[-20, -4], [-11, -4], [-11, 5], [-20, 5]] }] },
     { owner: "blue-team", color: "blue", spawn: { x: 15.5, y: 2, z: 0.5 }, protection: [{ points: [[11, -4], [20, -4], [20, 5], [11, 5]] }] }],
 } });
-const findings = await api(`/map/${cut.slug}/findings`);
-checks.add("the studio's rules find no route to either wool",
-  findings.findings.filter((finding) => finding.rule === "PL9").length === 2,
-  findings.findings.map((finding) => finding.rule).join(", "));
 unexpected = null;
 await page.goto(`${BASE}/maps/${cut.slug}/sketch`, { waitUntil: "networkidle" });
-const blocked = page.locator(".problems-btn", { hasText: "Download blocked" });
-await blocked.waitFor({ timeout: 60000 });
-checks.add("the problems button says so before Download is pressed", true);
-await blocked.click();
-const listed = (await page.locator(".problems-pop").textContent()) ?? "";
-checks.add("and the list carries the rule", listed.includes("PL9"), listed.trim().slice(0, 200));
-await page.locator(".problems-pop button[title='Close']").click();
+await download.waitFor({ timeout: 60000 });
 await download.click();
 await page.locator(".problems-pop").waitFor({ timeout: 180000 });
+const listed = (await page.locator(".problems-pop").textContent()) ?? "";
+checks.add("the refusal is that a team does not reach its goals", listed.includes("EX1"), listed.trim().slice(0, 200));
 checks.add("Download is refused and nothing is saved", unexpected === null, unexpected ?? "");
 checks.add("a play rule is not sent to Configure",
   await page.locator(".problems-pop a", { hasText: "Open Configure" }).count() === 0);

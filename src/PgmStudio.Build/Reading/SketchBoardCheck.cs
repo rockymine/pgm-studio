@@ -7,17 +7,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Reading;
 
-/// <summary>
-/// The rules a board's structure answers, read off the ground the sketch builds rather than the plan's
-/// rectangles (<see cref="SketchGround"/>): a face's front line (<c>FR8</c>, <c>FR9</c>), the narrowest run of
-/// each gap beside a goal, beside a team's own ground and in a plain hole (<c>WL12</c>, <c>WL20</c>,
-/// <c>LN6</c>), the strait between the two teams of a wool board (<c>CT12</c>), a build area running past the
-/// last ground it docks (<c>BZ9</c>), two parts of the ground meeting only at a corner (<c>PC-C</c>), a wool's
-/// room against its own team's spawn room (<c>WL14</c>) or near the build band between the fronts (<c>BZ6</c>),
-/// a board with no build area (<c>SP11</c>), a wool no capturing team's spawn can walk to (<c>PL9</c>) and one the front
-/// line reaches only through a spawn's room (<c>SP1</c>). Each is the
-/// rule the plan is asked under the same id, measured in blocks, and an owner it names is a group or a room.
-/// </summary>
+/// <summary>The rules on the gaps, corners, rooms and build areas of the ground a sketch builds.</summary>
 public static class SketchBoardCheck
 {
     /// <summary>What the board the layout and the intent build breaks; nothing where it builds no ground.</summary>
@@ -36,51 +26,12 @@ public static class SketchBoardCheck
                 zoneOf.TryAdd(cell, area.Id);
         return new Findings([
             .. BoardEdges.Check(structure, rooms, strait), .. ZoneReach.Check(structure, zoneOf), .. Hops(structure),
-            .. Corners(ground), .. RoomsAtSpawn(intent), .. BandNearWool(structure, intent), .. Routes(ground, intent),
+            .. Corners(ground), .. RoomsAtSpawn(intent), .. BandNearWool(structure, intent), .. Zoneless(ground),
         ]);
     }
 
-    // SP11, PL9 and SP1: the walks a match needs to a wool, over the ground and the build cells together. Every team but
-    // the wool's owner captures it, so each of their spawns has to reach its room; and the front line — the ground
-    // a build area meets, and the build cells themselves — has to reach it without passing through a spawn's room.
-    private static IEnumerable<Finding> Routes(BoardGround ground, MapIntent intent)
-    {
-        var spawns = intent.Spawns.Where(spawn => spawn.Protection.Count > 0).ToList();
-        var wools = (intent.Wools ?? []).Where(wool => wool.Protection.Count > 0).ToList();
-        if (ground.Build.Count == 0)
-            yield return new Finding(LayoutRules.NoBuildRegion, "the map has no build area", Severity.Complaint);
-        if (spawns.Count == 0 || wools.Count == 0) yield break;
-
-        var closure = ground.Filled.Keys.Concat(ground.Build).ToHashSet();
-        var standable = Columns.Of(closure.Select(cell => (Column)cell));
-        var reached = new Dictionary<string, Columns>(StringComparer.Ordinal);
-        foreach (var spawn in spawns)
-        {
-            var seat = Column.Holding(spawn.Point.X, spawn.Point.Z).NearestWithin(2, standable.Contains);
-            var walked = seat is { } from ? standable.Reached([from]) : Columns.Empty;
-            reached[spawn.Team] = reached.GetValueOrDefault(spawn.Team, Columns.Empty).Union(walked);
-        }
-
-        // A wool's own room is where the walk ends, so it is open even where a spawn's room overlaps it.
-        var spawnRooms = spawns.SelectMany(spawn => spawn.Protection.Ground()).ToHashSet();
-        var front = ground.Build.Concat(ground.Filled.Keys.Where(cell => ((Column)cell).Beside().Any(near => ground.Build.Contains(near))))
-            .Where(cell => !spawnRooms.Contains(cell)).Select(cell => (Column)cell).ToList();
-
-        foreach (var wool in wools)
-        {
-            var room = wool.Protection.Ground().Where(cell => closure.Contains(cell)).ToHashSet();
-            foreach (var (team, walked) in reached.Where(entry => entry.Key != wool.Owner))
-                if (!room.Any(cell => walked.Contains(cell)))
-                    yield return new Finding(BoardRules.WoolUnreachable,
-                        $"wool '{wool.Id}' of team '{wool.Owner}' has no route from the spawn of team '{team}'",
-                        Subjects: [wool.Id]);
-            if (ground.Build.Count == 0) continue;
-            var walkable = Columns.Of(closure.Where(cell => !spawnRooms.Contains(cell) || room.Contains(cell)).Select(cell => (Column)cell)).Reached(front);
-            if (!room.Any(cell => walkable.Contains(cell)))
-                yield return new Finding(LayoutRules.SpawnOnWoolRoute,
-                    $"wool '{wool.Id}' has no route from the front line that avoids the room of a spawn", Subjects: [wool.Id]);
-        }
-    }
+    private static IEnumerable<Finding> Zoneless(BoardGround ground) =>
+        ground.Build.Count > 0 ? [] : [new Finding(LayoutRules.NoBuildRegion, "the map has no build area", Severity.Complaint)];
 
     // PC-C on the footprint: two parts of the ground, each four-connected, that meet where a column of one stands
     // diagonally beside a column of the other. Parts that met along an edge would be one part, so a diagonal

@@ -1,28 +1,12 @@
+using PgmStudio.Criteria;
+using PgmStudio.Measures;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Dressing;
 
-/// <summary>
-/// Whether the board still joins up with a prop standing on it (DR-WAY).
-///
-/// <para>A prop's standoff is measured to a <b>declared</b> route, so a building dropped across a corridor
-/// nobody drew a stroke on passes every local test there is: the ground beside it is wide enough, no claim
-/// collides, and the objectives still connect by some long way round. What that misses is the way the board
-/// was drawn to have. This asks it directly — walk the ground between every pair of waypoints, then walk it
-/// again with the prop's footprint taken out, and compare.</para>
-///
-/// <para><b>Two verdicts, and both are the prop's fault rather than the board's.</b> A pair that had a route
-/// and now has none is a way closed. A pair whose route survives but goes further round than
-/// <see cref="Walk.Detour"/> is the same fault at a lesser degree — the allowance is how far out of their way
-/// a player will go, so a prop spending more than that has moved the route rather than been walked past.</para>
-///
-/// <para>The board is the <b>terrain surface</b>, one place a column, which is the ground a prop is planted
-/// on and the ground a route between objectives runs over. Props accumulate: each admitted footprint stays
-/// out of the ground the next candidate is judged on, so two buildings that each leave a way and together
-/// leave none are caught at the second.</para>
-/// </summary>
+/// <summary>The ways between the waypoints of the bare board, each walked again without the ground a building takes.</summary>
 public sealed class WayThrough
 {
     /// <summary>How far a waypoint may be moved to find ground to stand on, in blocks. A goal floats over its
@@ -98,25 +82,15 @@ public sealed class WayThrough
             return null;
         }
 
-        var narrowed = board.Narrowed(
-            board.Footprint.Where(cell => !standing.Contains(cell) && !covered.Contains(cell)).ToHashSet());
-
+        var left = WaysPast.Without(board, Columns.Of(standing.Concat(covered).Select(cell => (Column)cell)));
         var walked = new List<(Route Route, WalkPath Path)>(crossed.Count);
         foreach (var route in crossed)
         {
-            if (Walk.Between(route.From, route.To, narrowed) is not { } again)
-                return new Finding(DressingRules.WayThrough,
-                    $"building '{propId}' closes the only way between ({route.From.X}, {route.From.Z}) and "
-                    + $"({route.To.X}, {route.To.Z})",
-                    Severity.Decline, Subjects: [propId]);
-
-            var further = again.Cost.Distance - route.Bare;
-            if (further > Walk.Detour)
-                return new Finding(DressingRules.WayThrough,
-                    $"building '{propId}' makes the way between ({route.From.X}, {route.From.Z}) and "
-                    + $"({route.To.X}, {route.To.Z}) {further} blocks longer, more than {Walk.Detour} blocks",
-                    Severity.Decline, Subjects: [propId]);
-
+            var way = $"between ({route.From.X}, {route.From.Z}) and ({route.To.X}, {route.To.Z})";
+            if (Walk.Between(route.From, route.To, left) is not { } again)
+                return Closes(propId, $"closes the only way {way}");
+            if (again.Cost.Distance - route.Bare is var longer and > PastCriteria.LongerMost)
+                return Closes(propId, $"makes the way {way} {longer} blocks longer, more than {PastCriteria.LongerMost} blocks");
             walked.Add((route, again));
         }
 
@@ -124,4 +98,7 @@ public sealed class WayThrough
         foreach (var (route, path) in walked) route.Cells = [.. path.Cells];
         return null;
     }
+
+    private static Finding Closes(string propId, string how) =>
+        new(PastCriteria.WayStaysOpen.Alias!, $"building '{propId}' {how}", PastCriteria.WayStaysOpen.Verdict, Subjects: [propId]);
 }
