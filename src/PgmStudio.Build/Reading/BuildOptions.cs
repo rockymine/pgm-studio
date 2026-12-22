@@ -6,6 +6,7 @@ using PgmStudio.Geom;
 using PgmStudio.Geom.Relief;
 using PgmStudio.Minecraft;
 using PgmStudio.Build.Dressing;
+using PgmStudio.Build.Paint;
 using PgmStudio.Build.Painting;
 using PgmStudio.Build.Stamping;
 using PgmStudio.Vocabulary;
@@ -15,19 +16,19 @@ namespace PgmStudio.Build.Reading;
 
 /// <summary>What the stages after the ground read from a map besides its intent.</summary>
 /// <param name="Shells">The building every wool room and spawn room is finished with.</param>
-/// <param name="ThemeAt">The paint a cell of a layer takes.</param>
+/// <param name="Paint">What the ground is painted with.</param>
 /// <param name="Carves">What is carved out of the ground once it is painted.</param>
 /// <param name="Props">Everything placed on the ground by hand.</param>
 /// <param name="KeepClear">Cells drawn as not ground to dress, kept clear exactly.</param>
 /// <param name="StackWater">The water the modifier stack made; null where there is none.</param>
 /// <param name="Biome">The biome field every chunk takes its byte from; null leaves plains.</param>
 /// <param name="Loadouts">The loadouts the stamped chests hold.</param>
-/// <param name="StopAfter">The stage or <see cref="StagedCarve.Name"/> the build ends with, or null.</param>
+/// <param name="StopAfter">The stage or carve the build ends with, or null.</param>
 /// <param name="DoorsOf">The doors a wool room is cut with, or null when stated.</param>
 public sealed record BuildOptions(
     RoomShells Shells,
-    Func<string, int, int, CellPaint> ThemeAt,
-    IReadOnlyList<StagedCarve> Carves,
+    MapPaint Paint,
+    IReadOnlyList<Piece> Carves,
     IReadOnlyList<PlacedProp> Props,
     IReadOnlyCollection<(int X, int Z)> KeepClear,
     StackedWater? StackWater,
@@ -42,7 +43,7 @@ public sealed record BuildOptions(
         var stated = SketchLayout.Stated(layoutJson);
         return new BuildOptions(
             RoomStyleScope.StylesOf(layoutJson),
-            TerrainThemeScope.ThemeAt(layoutJson, placesJson),
+            TerrainThemeScope.PaintOf(layoutJson, placesJson),
             SketchRasterizer.CarvesOf(stated),
             DressingScope.PropsOf(layoutJson),
             SketchRasterizer.KeepClearCells(SketchLayout.Parse(layoutJson)),

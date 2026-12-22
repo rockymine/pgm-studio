@@ -7,15 +7,19 @@ namespace PgmStudio.Build.Builder;
 /// <summary>Runs the piece list through the operation table.</summary>
 public static class BuildLoop
 {
-    /// <summary>Opens a stage in the log and builds its pieces in the order they are listed.</summary>
+    /// <summary>Builds the pieces of a stage in the order they are listed; false where the build ends in it.</summary>
     /// <param name="site">The site they are built on.</param>
     /// <param name="stage">The stage, a <see cref="BuildStages"/> word.</param>
-    /// <param name="among">Which of its pieces, or null for all.</param>
-    public static void Run(BuildSite site, string stage, Func<Piece, bool>? among = null)
+    public static bool Run(BuildSite site, string stage)
     {
+        var last = site.Map.Options.StopAfter;
         site.Log.Stage = stage;
         if (stage == BuildStages.Fluids) FluidOperations.StackWater(site.Dressing);
-        foreach (var copies in PropCopies.Runs(site.Map.Pieces.Where(piece => OperationTable.Of(piece).Stage == stage && among?.Invoke(piece) != false)))
+        foreach (var copies in PropCopies.Runs(site.Map.Pieces.Where(piece => OperationTable.Of(piece).Stage == stage)))
+        {
             OperationTable.Of(copies[0]).Run(site, copies);
+            if (last == GroundMove.NameOf(copies[0].Id.Kind, copies[0].Id.Unit)) return false;
+        }
+        return last != stage;
     }
 }

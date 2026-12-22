@@ -45,6 +45,12 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
     /// <summary>Every piece the record holds a block of, in id order.</summary>
     public IReadOnlyList<PieceId> Things => things ??= Subject.Things(Record);
 
+    /// <summary>The blocks each piece laid and lost to another.</summary>
+    public IReadOnlyDictionary<PieceId, IReadOnlyList<Loss>> Lost => Once(nameof(Lost), () => By(loss => loss.Piece));
+
+    /// <summary>The blocks each piece took from another.</summary>
+    public IReadOnlyDictionary<PieceId, IReadOnlyList<Loss>> Taking => Once(nameof(Taking), () => By(loss => loss.By.Piece));
+
     /// <summary>What the intent states about building.</summary>
     public ZoneStatements Zones => zones ??= ZoneStatements.Of(Standing ?? Standing.Stated(new MapIntent()));
 
@@ -86,6 +92,9 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
             .Concat((Stated.Wools ?? []).Select(wool => Seated(wool.Stamp, PieceKinds.WoolRoom, wool.Owner, SeatAt(Standing!.PointOf(wool)))))
             .OfType<Placed>(),
     ]);
+
+    private IReadOnlyDictionary<PieceId, IReadOnlyList<Loss>> By(Func<Loss, PieceId> piece) =>
+        Once(nameof(Losses), () => Losses.Of(Record)).GroupBy(piece).ToDictionary(group => group.Key, group => (IReadOnlyList<Loss>)[.. group]);
 
     private static Placed? Seated(Subject subject, string word, string team, WalkPlace? seat, IReadOnlyList<(int X, int Y, int Z)>? blocks = null) =>
         seat is { } at ? new Placed(subject, word, team, at, blocks ?? [(at.X, at.Y, at.Z)]) : null;
