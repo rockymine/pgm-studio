@@ -58,8 +58,8 @@ internal static class WorldReads
     /// when the map has no stored sketch layout — which is every map that ships its own region files, and is
     /// a 404 rather than a fault: there is no world here to build.</summary>
     public static async Task<BuiltRead?> LoadAsync(
-        MapRow map, MapReader reader, MapArtifactStore artifacts, CancellationToken ct) =>
-        await DocumentsAsync(map, reader, artifacts, ct) is { } documents ? Build(map, documents) : null;
+        HttpContext http, MapRow map, MapReader reader, MapArtifactStore artifacts, CancellationToken ct) =>
+        await DocumentsAsync(map, reader, artifacts, ct) is { } documents ? Build(http, map, documents) : null;
 
     /// <summary>The stored documents a map's world is built from, read and not yet built, or null when the map
     /// has no stored sketch layout. Their <see cref="WorldDocuments.Identity"/> names every picture drawn of the
@@ -90,11 +90,15 @@ internal static class WorldReads
         return new WorldDocuments(documents, doc, identity);
     }
 
-    /// <summary>The world <paramref name="documents"/> build, with the map document projected onto it; given
-    /// <paramref name="stage"/>, the world as it stood at that stage of the build.</summary>
-    public static BuiltRead Build(MapRow map, WorldDocuments documents, string? stage = null)
+    /// <summary>The world the stored documents build, with the map document projected onto it.</summary>
+    /// <param name="http">The request, which carries what ended the build.</param>
+    /// <param name="map">The map read.</param>
+    /// <param name="documents">Its stored documents.</param>
+    /// <param name="stage">The stage it is built to, or null.</param>
+    public static BuiltRead Build(HttpContext http, MapRow map, WorldDocuments documents, string? stage = null)
     {
         var built = BuiltWorlds.Of(documents.LayoutJson, documents.Intent, stage, documents.PlacesJson);
+        if (built.Ended is { } ended) Complaints.Add(http, ended.Findings.Select(finding => finding.AsComplaint()));
 
         MapXml? projected = null;
         Dictionary<string, object?>? asRead = null;
@@ -245,7 +249,7 @@ internal abstract class WorldRenderEndpoint(MapRepository repo, MapReader reader
             return;
         }
         using var turn = await TurnAsync(ct);
-        var (read, noLayer) = WorldReads.OnLayer(WorldReads.Build(map, documents, stage),
+        var (read, noLayer) = WorldReads.OnLayer(WorldReads.Build(HttpContext, map, documents, stage),
             Layered ? Query<string?>("layer", isRequired: false) : null);
         if (noLayer is not null)
         {
@@ -438,7 +442,7 @@ internal sealed class ReachReadEndpoint(MapRepository repo, MapReader reader, Ma
     {
         if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
 
-        var read = await WorldReads.LoadAsync(map, reader, artifacts, ct);
+        var read = await WorldReads.LoadAsync(HttpContext, map, reader, artifacts, ct);
         if (read is null)
         {
             await Refusals.WriteAsync(HttpContext, 404, "no world to read",
@@ -485,7 +489,7 @@ internal sealed class InclineReadEndpoint(MapRepository repo, MapReader reader, 
     {
         if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
 
-        var read = await WorldReads.LoadAsync(map, reader, artifacts, ct);
+        var read = await WorldReads.LoadAsync(HttpContext, map, reader, artifacts, ct);
         if (read is null)
         {
             await Refusals.WriteAsync(HttpContext, 404, "no world to read",
@@ -536,7 +540,7 @@ internal sealed class ArtefactsReadEndpoint(MapRepository repo, MapReader reader
     {
         if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
 
-        var read = await WorldReads.LoadAsync(map, reader, artifacts, ct);
+        var read = await WorldReads.LoadAsync(HttpContext, map, reader, artifacts, ct);
         if (read is null)
         {
             await Refusals.WriteAsync(HttpContext, 404, "no world to read",
@@ -620,7 +624,7 @@ internal sealed class SlopesReadEndpoint(MapRepository repo, MapReader reader, M
     {
         if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
 
-        var read = await WorldReads.LoadAsync(map, reader, artifacts, ct);
+        var read = await WorldReads.LoadAsync(HttpContext, map, reader, artifacts, ct);
         if (read is null)
         {
             await Refusals.WriteAsync(HttpContext, 404, "no world to read",
@@ -789,7 +793,7 @@ internal sealed class ColumnReadEndpoint(MapRepository repo, MapReader reader, M
             return;
         }
 
-        var read = await WorldReads.LoadAsync(map, reader, artifacts, ct);
+        var read = await WorldReads.LoadAsync(HttpContext, map, reader, artifacts, ct);
         if (read is null)
         {
             await Refusals.WriteAsync(HttpContext, 404, "no world to read",
@@ -921,7 +925,7 @@ internal sealed class WalkReadEndpoint(MapRepository repo, MapReader reader, Map
     public override async Task HandleAsync(CancellationToken ct)
     {
         if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
-        if (await WorldReads.LoadAsync(map, reader, artifacts, ct) is not { } read)
+        if (await WorldReads.LoadAsync(HttpContext, map, reader, artifacts, ct) is not { } read)
         {
             await Refusals.WriteAsync(HttpContext, 404, "no world to walk",
                 [new Vocabulary.Finding(PgmStudio.Build.Sketch.SketchRules.NothingStored,
@@ -1004,7 +1008,7 @@ internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, Ma
     public override async Task HandleAsync(CancellationToken ct)
     {
         if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
-        if (await WorldReads.LoadAsync(map, reader, artifacts, ct) is not { Doc: { } doc } read)
+        if (await WorldReads.LoadAsync(HttpContext, map, reader, artifacts, ct) is not { Doc: { } doc } read)
         {
             await Refusals.WriteAsync(HttpContext, 404, "no world to read",
                 [new Vocabulary.Finding(PgmStudio.Build.Sketch.SketchRules.NothingStored,
@@ -1113,7 +1117,7 @@ internal sealed class TransectReadEndpoint(MapRepository repo, MapReader reader,
     public override async Task HandleAsync(CancellationToken ct)
     {
         if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
-        var read = await WorldReads.LoadAsync(map, reader, artifacts, ct);
+        var read = await WorldReads.LoadAsync(HttpContext, map, reader, artifacts, ct);
         if (read is null)
         {
             await Refusals.WriteAsync(HttpContext, 404, "no world to read",
@@ -1203,7 +1207,7 @@ internal sealed class RouteReadEndpoint(MapRepository repo, MapReader reader, Ma
     public override async Task HandleAsync(CancellationToken ct)
     {
         if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
-        var read = await WorldReads.LoadAsync(map, reader, artifacts, ct);
+        var read = await WorldReads.LoadAsync(HttpContext, map, reader, artifacts, ct);
         if (read is null)
         {
             await Refusals.WriteAsync(HttpContext, 404, "no world to read",
@@ -1257,7 +1261,7 @@ internal sealed class ThemeCensusReadEndpoint(MapRepository repo, MapReader read
     public override async Task HandleAsync(CancellationToken ct)
     {
         if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
-        var read = await WorldReads.LoadAsync(map, reader, artifacts, ct);
+        var read = await WorldReads.LoadAsync(HttpContext, map, reader, artifacts, ct);
         if (read is null)
         {
             await Refusals.WriteAsync(HttpContext, 404, "no world to read",
@@ -1294,7 +1298,7 @@ internal sealed class RecordReadEndpoint(MapRepository repo, MapReader reader, M
     public override async Task HandleAsync(CancellationToken ct)
     {
         if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
-        var read = await WorldReads.LoadAsync(map, reader, artifacts, ct);
+        var read = await WorldReads.LoadAsync(HttpContext, map, reader, artifacts, ct);
         if (read is null)
         {
             await Refusals.WriteAsync(HttpContext, 404, "no world to read",

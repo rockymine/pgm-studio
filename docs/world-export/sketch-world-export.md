@@ -79,6 +79,14 @@ not at all; what they read and write of the dressed ground is the `DressingSite`
 because a column's theme is found for the whole map at once, and so is their snow. The ground is laid together too, since
 each of its moves reads the ones before it. A new kind of piece is a row in each table and its function.
 
+**A refusal ends the build at the close of its stage.** When the last piece of a stage is built, every criterion that
+refuses a map is judged on the build so far (`StageEnd.At`). A criterion whose measure needs something not built yet
+is judged later. The walk is one, and it is judged on the finished map.
+
+**The author is told why the build ended.** `BuiltWorld.Ended` holds the stage and each failed judgement. The export
+answers it as its refusal, `GET /api/map/{slug}/criteria` answers those judgements alone, and every other read of the
+world carries it under `warnings` and in `Pgm-Warnings`. An export that overrides refusals builds to the last stage.
+
 **One function sets a block, and it appends one step to the log.** `Commit.Write` takes a piece and its blocks per
 part, writes them into the world and appends a `BuildStep` to the `WorldProvenance`. Nothing else sets a block of the
 map or appends a step; the checker's `writers-set-block` and `writers-append-step` rules hold that. A piece with one

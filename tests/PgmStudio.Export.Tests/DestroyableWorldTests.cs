@@ -98,10 +98,35 @@ public sealed class DestroyableWorldTests
             .Monument(Marker with { Anchor = new Pt(x, 24, -25) });
         var built = WorldBuilder.Build(board.Layout().ToJson(), board.Intent());
 
-        var findings = MapCriteria.OfGoals(built).ToList();
+        var findings = built.Ended?.Findings ?? [];
 
         await Assert.That(findings.Count(finding => finding is { Refuses: true, Rule: ObjectiveRules.GoalInARoom })).IsEqualTo(refused * 2);
         await Assert.That(findings.Count).IsEqualTo(refused * 2);
+    }
+
+    [Test]
+    public async Task A_refusal_ends_the_build_at_the_close_of_its_stage_and_the_agent_is_told()
+    {
+        var board = new TestBoard().Land(-30, -40, 30, -5, 12).Spawn(new Rectangle(10, -30, 20, -20), new Pt(15, 12, -25), 0, Side.South)
+            .Monument(Marker with { Anchor = new Pt(15, 24, -25) });
+        var layout = board.Layout().ToJson();
+
+        var ended = WorldBuilder.Build(layout, board.Intent());
+        var whole = BuiltWorlds.Of(layout, board.Intent(), pastRefusals: true);
+
+        await Assert.That(ended.Ended?.Stage).IsEqualTo(BuildStages.GamePieces);
+        await Assert.That(ended.Provenance.Steps.Any(step => step.Stage is BuildStages.Paint or BuildStages.Populate)).IsFalse();
+        await Assert.That(ended.Declines[0].Message).IsEqualTo(ended.Ended!.Findings[0].Message);
+        await Assert.That(ended.Declines[0].Refuses).IsFalse();
+        await Assert.That(ended.Ended.Findings[0].Message).Contains($"ended after {BuildStages.GamePieces}");
+        await Assert.That(whole.Ended).IsNull();
+        await Assert.That(whole.Provenance.Steps.Any(step => step.Stage == BuildStages.Paint)).IsTrue();
+
+        var refused = MapExportComposer.BuildAndCompose(new Dict(), layout, board.Intent());
+        await Assert.That(refused.Refusal?.Findings.Select(finding => finding.Rule)).Contains(ObjectiveRules.GoalInARoom);
+        var forced = MapExportComposer.BuildAndCompose(new Dict(), layout, board.Intent(), overrideRefusals: true);
+        await Assert.That(forced.World!.Provenance.Steps.Any(step => step.Stage == BuildStages.Paint)).IsTrue();
+        await Assert.That(forced.Remarks!.Select(finding => finding.Rule)).Contains(ObjectiveRules.GoalInARoom);
     }
 
     [Test]

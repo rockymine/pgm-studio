@@ -29,6 +29,7 @@ namespace PgmStudio.Build.Builder;
 /// <param name="SurfaceByLayer">The first air course over each layer's own span.</param>
 /// <param name="Moves">Every move that made the ground, in order.</param>
 /// <param name="Regions">The columns of each <see cref="PlayRegions"/> word, or null without dressing.</param>
+/// <param name="Ended">What ended the build early, or null.</param>
 public sealed record BuiltWorld(
     VoxelWorld World, int SpawnX, int SpawnY, int SpawnZ, Standing Standing, WorldProvenance Provenance,
     RoomShells Shells,
@@ -41,7 +42,8 @@ public sealed record BuiltWorld(
     IReadOnlySet<(int X, int Y, int Z)>? WoolDoors = null,
     IReadOnlyDictionary<string, IReadOnlyDictionary<(int X, int Z), int>>? SurfaceByLayer = null,
     IReadOnlyList<GroundMove>? Moves = null,
-    IReadOnlyDictionary<string, Columns>? Regions = null)
+    IReadOnlyDictionary<string, Columns>? Regions = null,
+    StageEnd? Ended = null)
 {
     /// <summary>The intent it was built from, as its author stated it.</summary>
     public MapIntent Intent => Standing.Intent;
@@ -56,6 +58,6 @@ public sealed record BuiltWorld(
     private static readonly IReadOnlyDictionary<(int X, int Z), int> Empty =
         new Dictionary<(int X, int Z), int>();
 
-    /// <summary>Everything the build said, never null.</summary>
-    public IReadOnlyList<Finding> Declines => Declined ?? [];
+    /// <summary>Everything the build said, the refusal that ended it first and as a complaint.</summary>
+    public IReadOnlyList<Finding> Declines => [.. Ended?.Findings.Select(finding => finding.AsComplaint()) ?? [], .. Declined ?? []];
 }
