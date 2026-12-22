@@ -45,27 +45,22 @@ public readonly record struct LiftRunFeature(int WorldX, int WorldZ, int WorldYS
 /// </summary>
 public static class FeatureExtractors
 {
-    public const int WoolId = 35;
-
     /// <summary>Resource block id → label (iron/gold/diamond).</summary>
     public static readonly IReadOnlyDictionary<int, string> DefaultResourceBlocks = new Dictionary<int, string>
     {
-        [41] = "gold_block", [42] = "iron_block", [57] = "diamond_block",
+        [Blocks.GoldBlock] = "gold_block", [Blocks.IronBlock] = "iron_block", [Blocks.DiamondBlock] = "diamond_block",
     };
 
     private static readonly HashSet<string> ChestTileIds = new(StringComparer.Ordinal) { "Chest", "TrappedChest" };
 
-    // Blocks segment extraction skips: what a player walks through (BlockRoles.WalkedThrough), and the two
-    // invisible blocks a map lays that are no ground — the PISTON_MOVING_PIECE marker (36) many CTW maps use as
-    // a build boundary, and the barrier (166).
-    private static bool SegmentExclude(int id) => BlockRoles.WalkedThrough(id) || id is 36 or 166;
+    private static bool SegmentExclude(int id) => Blocks.Is(id, BlockTag.Passed) || id is Blocks.PistonMoving or Blocks.Barrier;
 
     /// <summary>Wool blocks (id 35) with colour from the data nibble (→ wools.parquet).</summary>
     public static IEnumerable<WoolFeature> Wools(IEnumerable<AnvilRegion.Chunk> chunks)
     {
         foreach (var chunk in chunks)
             foreach (var b in AnvilRegion.Blocks(chunk))
-                if (b.Id == WoolId)
+                if (b.Id == Blocks.Wool)
                     yield return new WoolFeature(b.X, b.Z, b.Y, WoolColors.AtDamage(b.Data) ?? "white");
     }
 
@@ -178,7 +173,7 @@ public static class FeatureExtractors
 
     /// <summary>The blocks a map closes a doorway with for players to break (<see cref="DoorMaterials"/>).</summary>
     public static readonly IReadOnlySet<int> DoorIds = new HashSet<int>(
-        DoorMaterials.Breakable.Select(choice => MaterialIds.IdOf(choice.Block)).Where(id => !SegmentExclude(id)))
+        DoorMaterials.Breakable.Select(choice => Blocks.IdOf(choice.Block)).Where(id => !SegmentExclude(id)))
     {
         20, 102,                            // glass, glass pane
         113,                                // nether brick fence
@@ -237,21 +232,19 @@ public static class FeatureExtractors
                 if (!sections.TryGetValue(y >> 4, out var section)) continue;
                 var index = ((y & 15) << 8) | ((z & 15) << 4) | (x & 15);
                 var block = section.Ids[index];
-                if (block is not (176 or 177)) continue;
+                if (block is not (Blocks.StandingBanner or Blocks.WallBanner)) continue;
 
                 var patterns = new List<string>();
                 if (te.Get<NbtList>("Patterns") is { } laid)
                     foreach (var patternObj in laid)
                         if (patternObj is NbtCompound pattern && Str(pattern.Get("Pattern")) is { } code)
                             patterns.Add($"{code}:{WoolColors.AtDyeDamage(Int(pattern.Get("Color")) ?? 0) ?? "white"}");
-                yield return new BannerFeature(x, y, z, block == 177, section.Data[index], WoolColors.AtDyeDamage(Int(te.Get("Base")) ?? 0) ?? "white", patterns);
+                yield return new BannerFeature(x, y, z, block == Blocks.WallBanner, section.Data[index], WoolColors.AtDyeDamage(Int(te.Get("Base")) ?? 0) ?? "white", patterns);
             }
         }
     }
 
-    /// <summary>Every run a player climbs or swims (→ lift_runs.parquet), as the feet heights it carries them
-    /// through: a ladder or a vine (<see cref="BlockRoles.Climbable"/>) over its own blocks, and a run of water
-    /// over its blocks and the surface on top of it.</summary>
+    /// <summary>Every ladder, vine and run of water, with the feet heights it carries a player through.</summary>
     public static IEnumerable<LiftRunFeature> LiftRuns(IEnumerable<AnvilRegion.Chunk> chunks)
     {
         foreach (var chunk in chunks)
@@ -278,8 +271,8 @@ public static class FeatureExtractors
         }
 
         static LiftKind KindOf(int id) =>
-            BlockRoles.Climbable.Contains(id) ? LiftKind.Climbed
-            : id is 8 or 9 ? LiftKind.Swum
+            Blocks.Is(id, BlockTag.Climbable) ? LiftKind.Climbed
+            : id is Blocks.Water or Blocks.StationaryWater ? LiftKind.Swum
             : LiftKind.None;
     }
 

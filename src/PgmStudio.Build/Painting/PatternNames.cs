@@ -27,7 +27,7 @@ public static class PatternNames
             // A neutral of the tint's own block is named by its colour alone: the block is already said.
             words.AddRange(blocks.Take(NamedBlocks).Select(block =>
             {
-                var name = Slug(BlockPalette.Name(block.Id, block.Data));
+                var name = Slug(Blocks.Name(block.Id, block.Data));
                 return block.Id == tinted.BlockId && name.EndsWith("-" + family, StringComparison.Ordinal)
                     ? name[..^(family.Length + 1)]
                     : name;
@@ -35,7 +35,7 @@ public static class PatternNames
             words.Add("neutral");
             return string.Join('-', words);
         }
-        words.AddRange(blocks.Take(NamedBlocks).Select(block => Slug(BlockPalette.Name(block.Id, block.Data))));
+        words.AddRange(blocks.Take(NamedBlocks).Select(block => Slug(Blocks.Name(block.Id, block.Data))));
         if (blocks.Count > NamedBlocks) words.Add("mix");
         words.Add(KindWord(material));
         return string.Join('-', words.Where(word => word.Length > 0));
@@ -43,10 +43,10 @@ public static class PatternNames
 
     /// <summary>The blocks a material lays, as the words a name lists them by, in the order it first lays them.</summary>
     public static IEnumerable<string> BlockWords(TerrainMaterial material)
-        => Materials.Laid(material).Distinct().Select(block => Slug(BlockPalette.Name(block.Id, block.Data)));
+        => Materials.Laid(material).Distinct().Select(block => Slug(Blocks.Name(block.Id, block.Data)));
 
     /// <summary>One block as the word a name lists it by.</summary>
-    public static string BlockWord(int id, int data) => Slug(BlockPalette.Name(id, data));
+    public static string BlockWord(int id, int data) => Slug(Blocks.Name(id, data));
 
     /// <summary>A name not yet in <paramref name="taken"/>: the description itself, else the description with
     /// the first free count after it.</summary>
@@ -84,7 +84,7 @@ public static class PatternNames
         Blocks.Wool => "wool",
         Blocks.StainedGlass => "stained glass",
         Blocks.StainedGlassPane => "stained glass pane",
-        _ => BlockPalette.Name(blockId, 0),
+        _ => Blocks.Name(blockId, 0),
     };
 
     private static string Slug(string name)

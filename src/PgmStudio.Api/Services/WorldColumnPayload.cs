@@ -46,9 +46,9 @@ public static class WorldColumnPayload
             foreach (var (run, drawnOn) in runs)
             {
                 int slot;
-                if (BlockTints.IsTinted(run.BlockId, run.BlockData))
+                if (Blocks.TintOf(run.BlockId, run.BlockData) != TintChannel.None)
                 {
-                    var hex = BlockPalette.Hex(run.BlockId, run.BlockData, biome, x, z);
+                    var hex = Blocks.Hex(run.BlockId, run.BlockData, biome, x, z);
                     if (!tinted.TryGetValue(hex, out slot))
                     {
                         tinted[hex] = slot = palette.Count;
@@ -58,7 +58,7 @@ public static class WorldColumnPayload
                 else if (!index.TryGetValue((run.BlockId, run.BlockData), out slot))
                 {
                     index[(run.BlockId, run.BlockData)] = slot = palette.Count;
-                    palette.Add(BlockPalette.Hex(run.BlockId, run.BlockData));
+                    palette.Add(Blocks.Hex(run.BlockId, run.BlockData));
                 }
                 cols.Add(run.YTopCourse); cols.Add(run.YBottom); cols.Add(slot);
                 cols.Add(drawnOn is null ? -1 : layerOf[drawnOn]);

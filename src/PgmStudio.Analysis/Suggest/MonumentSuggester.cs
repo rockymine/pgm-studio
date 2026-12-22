@@ -1,3 +1,4 @@
+using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Geom;
@@ -75,8 +76,6 @@ public static class MonumentSuggester
         [2] = (0, 1), [3] = (0, -1), [4] = (1, 0), [5] = (-1, 0),
     };
 
-    private const int WallSignId = 68, SignPostId = 63, WoolId = 35, StainedClayId = 159, BarrierId = 166;
-
     // Pedestal neighbour offsets for the geometry terrain-reject rules (§4.1).
     private static readonly (int dx, int dz)[] Faces = [(1, 0), (-1, 0), (0, 1), (0, -1)];
     private static readonly (int dx, int dz)[] Neighbours8 =
@@ -93,15 +92,18 @@ public static class MonumentSuggester
     /// id↔kind table; <c>PedestalMatches</c> and the authoring/auto-style tooling both go through it).</summary>
     public static PedestalKind ClassifyPedestal(int belowId) => belowId switch
     {
-        7 => PedestalKind.Bedrock, 159 => PedestalKind.StainedClay, 95 => PedestalKind.StainedGlass,
-        35 => PedestalKind.Wool, 0 => PedestalKind.Floating, _ => PedestalKind.Any,
+        Blocks.Bedrock => PedestalKind.Bedrock, Blocks.StainedClay => PedestalKind.StainedClay,
+        Blocks.StainedGlass => PedestalKind.StainedGlass, Blocks.Wool => PedestalKind.Wool,
+        Blocks.Air => PedestalKind.Floating, _ => PedestalKind.Any,
     };
 
     /// <summary>Block id directly above the monument → its <see cref="CapKind"/>.</summary>
     public static CapKind ClassifyCap(int aboveId) => aboveId switch
     {
-        95 => CapKind.StainedGlass, 159 => CapKind.StainedClay, 7 => CapKind.Bedrock, 166 => CapKind.Barrier,
-        35 => CapKind.Wool, 44 or 126 => CapKind.Slab, 63 or 68 => CapKind.Sign, 0 => CapKind.Open, _ => CapKind.Any,
+        Blocks.StainedGlass => CapKind.StainedGlass, Blocks.StainedClay => CapKind.StainedClay,
+        Blocks.Bedrock => CapKind.Bedrock, Blocks.Barrier => CapKind.Barrier, Blocks.Wool => CapKind.Wool,
+        Blocks.StoneSlab or Blocks.WoodenSlab => CapKind.Slab, Blocks.StandingSign or Blocks.WallSign => CapKind.Sign,
+        Blocks.Air => CapKind.Open, _ => CapKind.Any,
     };
 
     /// <summary>Suggest monument blocks inside <paramref name="box"/> for the declared
@@ -147,7 +149,7 @@ public static class MonumentSuggester
         {
             var text = sign.Text;
             if (!IsMonumentLabel(text)) continue;
-            if (!blocks.TryGetValue((sign.X, sign.Y, sign.Z), out var sb) || sb.Id != WallSignId) continue;   // wall sign only
+            if (!blocks.TryGetValue((sign.X, sign.Y, sign.Z), out var sb) || sb.Id != Blocks.WallSign) continue;
             if (!WallSignFacing.TryGetValue(sb.Data, out var f)) continue;
             var color = ColorFromText(text);
             // Beside placements — the wall sign faces the monument (sign + facing); always tried.
@@ -222,7 +224,7 @@ public static class MonumentSuggester
         // bedrock+glass monuments.
         var anchored = frameAnchor
             || signs.Any(s => IsMonumentLabel(s.Text)
-                && blocks.TryGetValue((s.X, s.Y, s.Z), out var sb) && sb.Id == WallSignId)
+                && blocks.TryGetValue((s.X, s.Y, s.Z), out var sb) && sb.Id == Blocks.WallSign)
             || stands.Any(s => s.HeadWool is not null || IsMonumentLabel(s.CustomName));
         if (!anchored)
             foreach (var ((x, y, z), _) in blocks)
@@ -243,7 +245,7 @@ public static class MonumentSuggester
                 // accessibility, which is a narrower question than whether the pedestal is buried or the sky open.
                 if (Faces.All(f => blocks.ContainsKey((x + f.dx, y + 1, z + f.dz)))) continue;
                 // A clay FLOOR with a cap (≥3 same-clay neighbours) is terrain, not an isolated clay pedestal.
-                if (below.Id == StainedClayId && SameMassNeighbours(x, y, z, StainedClayId) >= 3) continue;
+                if (below.Id == Blocks.StainedClay && SameMassNeighbours(x, y, z, Blocks.StainedClay) >= 3) continue;
                 candidates.Add(new MonumentCandidate(x, y + 1, z, "geometry", below.Id, below.Data, above.Id, above.Data,
                     null, null, null, null, null, null, null, null, null));
             }
@@ -259,7 +261,7 @@ public static class MonumentSuggester
         //  • a BARRIER (166) is never a *real* pedestal (0/593 corpus — it's only ever a cap, 78×), so an air
         //    cell above one is a deliberately-blocked, unreachable spot (pigland's barrier-cap phantom) → 8 → 4.
         return candidates
-            .Where(c => c.PedestalId != WallSignId && c.PedestalId != SignPostId && c.PedestalId != BarrierId)
+            .Where(c => c.PedestalId != Blocks.WallSign && c.PedestalId != Blocks.StandingSign && c.PedestalId != Blocks.Barrier)
             .GroupBy(c => (c.X, c.Y, c.Z))
             .Select(g => g.OrderBy(c => c.Source switch { "armorstand" => 0, "itemframe" => 1, "sign" => 2, _ => 3 }).First())
             .ToList();
@@ -327,7 +329,7 @@ public static class MonumentSuggester
         kind == CapKind.Any || ClassifyCap(aboveId) == kind;
 
     private static bool PedestalMatches(PedestalKind kind, int belowId) => kind == PedestalKind.Any
-        ? belowId != 0 && belowId != SignPostId && belowId != WallSignId   // any solid, non-sign
+        ? belowId != 0 && belowId != Blocks.StandingSign && belowId != Blocks.WallSign
         : ClassifyPedestal(belowId) == kind;                               // Bedrock/Clay/Glass/Wool/Floating
 
     private static double Confidence(string source, string? color, MonumentStyle style)
@@ -405,6 +407,6 @@ public static class MonumentSuggester
     }
 
     private static string? ColorFromStain((int Id, int Data) b) =>
-        b.Id is 35 or 95 or 159 && b.Data is >= 0 and < 16 ? WoolColors.AtDamage(b.Data) : null;
+        b.Id is Blocks.Wool or Blocks.StainedGlass or Blocks.StainedClay && b.Data is >= 0 and < 16 ? WoolColors.AtDamage(b.Data) : null;
 
 }

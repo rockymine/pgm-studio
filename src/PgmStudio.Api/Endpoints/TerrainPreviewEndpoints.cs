@@ -1,3 +1,4 @@
+using System.Numerics;
 using System.Text.Json;
 using FastEndpoints;
 using PgmStudio.Api.Services;
@@ -10,6 +11,24 @@ using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Composition.Boards;
 
 namespace PgmStudio.Api.Endpoints;
+
+/// <summary>GET /api/blocks: every block of the game's version, with its numbers, both names, colour, groupings and what its data means.</summary>
+[Operation(Area.Library, "List every block of the game's version")]
+public sealed class BlockListEndpoint : EndpointWithoutRequest<List<BlockDto>>
+{
+    public override void Configure() { Get("/blocks"); }
+
+    public override Task HandleAsync(CancellationToken ct) => Send.OkAsync(Listed, ct);
+
+    private static readonly List<BlockDto> Listed =
+    [
+        .. Blocks.All.Select(block => new BlockDto(block.Id, block.Data, block.Name, block.Material, block.Hex,
+            [.. Enum.GetValues<BlockTag>().Where(tag => BitOperations.IsPow2((int)tag) && block.Tags.HasFlag(tag)).Select(Word)],
+            Word(block.Meaning))),
+    ];
+
+    private static string Word<T>(T value) where T : struct, Enum => JsonNamingPolicy.CamelCase.ConvertName(value.ToString());
+}
 
 /// <summary>GET /api/terrain/blocks — the blocks a terrain-paint material may be built from
 /// (<see cref="TerrainPalette"/>), each with its id/data pair, display name, picker group and swatch colour.

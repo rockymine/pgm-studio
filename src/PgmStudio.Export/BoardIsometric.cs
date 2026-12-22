@@ -152,7 +152,7 @@ public static class BoardIsometric
             var biome = built.World.GetBiome(x, z);
             foreach (var (run, layer) in runs)
             {
-                var rgb = BlockPalette.PackedRgbIn(run.BlockId, run.BlockData, biome, x, z);
+                var rgb = PgmStudio.Minecraft.Palette.Blocks.PackedRgbIn(run.BlockId, run.BlockData, biome, x, z);
                 var laid = ground is not null && layer is not null && !made.Contains(layer);
                 for (var y = run.YBottom; y <= run.YTopCourse; y++)
                 {

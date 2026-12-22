@@ -26,8 +26,6 @@ public static class SectionText
     public const char Wool = 'W';
     public const char Prop = 'o';
 
-    private const int BedrockId = 7;
-
     private static readonly (char Glyph, string Name)[] Legend =
     [
         (Air, "air"), (Void, "void"), (Liquid, "liquid"), (Log, "log"), (LeafOrPlant, "leaf/plant"),
@@ -72,10 +70,10 @@ public static class SectionText
             if (!gathered.TryGetValue(cut, out var stack) || !stack.TryGetValue(y, out var block))
                 return loadedChunks.Contains(SectionRender.ChunkOf(axis, cut, at)) ? Air : Void;
 
-            if (BlockRoles.IsLiquid(block.Id)) return Liquid;
-            if (BlockFamilies.IsLog(block.Id)) return Log;
-            if (BlockFamilies.IsLeaf(block.Id) || BlockRoles.IsFlora(block.Id)) return LeafOrPlant;
-            if (block.Id == BedrockId) return Bedrock;
+            if (Blocks.Is(block.Id, BlockTag.Liquid)) return Liquid;
+            if (Blocks.Is(block.Id, BlockTag.Log)) return Log;
+            if (Blocks.Is(block.Id, BlockTag.Leaves | BlockTag.Growing)) return LeafOrPlant;
+            if (block.Id == Blocks.Bedrock) return Bedrock;
 
             (int X, int Z) cell = axis == SectionAxis.AlongX ? (cut, at + block.Behind) : (at + block.Behind, cut);
             if (surface.TryGetValue(cell, out var top) && y < top) return Ground;

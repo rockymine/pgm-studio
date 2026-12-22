@@ -36,9 +36,7 @@ public partial class PropRecipeEditor
     private TreeStyleSaveRequest? tree;
     private BoulderStyleSaveRequest? boulder;
 
-    /// <summary>A boulder's rock is a full terrain material, edited as its own node the way every other
-    /// material in the library is — so an erratic may be cut from any of the fourteen kinds.</summary>
-    private JsonObject rock = ThemeFields.Solid(1);
+    private JsonObject rock = ThemeFields.Solid("Stone");
 
     private IReadOnlyList<PaintBlockDto> blocks = [];
     private IReadOnlyList<StyleDto> styles = [];
@@ -73,7 +71,7 @@ public partial class PropRecipeEditor
         editingId = null;
         seeded = false;
         draftName = "";
-        rock = ThemeFields.Solid(1);
+        rock = ThemeFields.Solid("Stone");
         if (IsTree) tree = new TreeStyleSaveRequest("", TreeForms.Template, "oak", Height: 12);
         else boulder = new BoulderStyleSaveRequest("", BoulderForms.Round, 4, Mossy: true, rock.ToJsonString());
     }
@@ -101,7 +99,7 @@ public partial class PropRecipeEditor
         }
         (editingId, draftName) = (rockDetail.Id, rockDetail.Name);
         seeded = rockDetail.Seeded;
-        rock = JsonNode.Parse(rockDetail.Rock) as JsonObject ?? ThemeFields.Solid(1);
+        rock = JsonNode.Parse(rockDetail.Rock) as JsonObject ?? ThemeFields.Solid("Stone");
         boulder = new BoulderStyleSaveRequest(
             rockDetail.Name, rockDetail.Form, rockDetail.Size, rockDetail.Mossy, rockDetail.Rock, rockDetail.Width, rockDetail.Height);
     }

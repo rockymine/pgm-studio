@@ -10,6 +10,6 @@ public static class Sightline
     public static bool? Sees(Space space, WalkPlace seat, Subject subject) =>
         space.World is { } world && Extent.Box(space.Record, subject) is { } box
             ? Sight.Sees(Sight.EyeAt(seat.X, seat.Y, seat.Z), box,
-                (x, y, z) => BlockRoles.StopsSight(world.GetBlock(x, y, z).Id))
+                (x, y, z) => Blocks.Is(world.GetBlock(x, y, z).Id, BlockTag.StopsSight))
             : null;
 }

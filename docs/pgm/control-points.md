@@ -417,7 +417,7 @@ that. *66 points across 20 corpus maps leave it off, against 2,441 of 2,527 show
 `OB28` names a point that pays into no score module. *20 points across 11 corpus maps do it.*
 
 `OB29` names a point whose display regions hold no block PGM recolours — `ColorUtils`'s closed set, which is
-`BlockRoles.ColorAffected`: wool, carpet, stained clay, stained glass and its pane, a banner. Hardened clay is
+every block tagged `BlockTag.Recoloured`: wool, carpet, stained clay, stained glass and its pane, a banner. Hardened clay is
 the trap, being stained clay's plain sibling and outside the set, so a pad built from it parses, exports,
 loads and shows nothing. Asked **last**, over the finished world, because the pad is a course of ground like
 any other and the finish, a road or a thing can write over it after the stamp; and asked of the pad and

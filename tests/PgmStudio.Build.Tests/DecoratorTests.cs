@@ -973,7 +973,7 @@ public sealed class DecoratorTests
         var grown = Enumerable.Range(0, 40).SelectMany(x => Enumerable.Range(0, 40).Select(z => world.GetBlock(x, 8, z).Id))
             .Where(id => id != Blocks.Air).ToList();
         await Assert.That(grown.Count).IsGreaterThan(20);
-        await Assert.That(grown.All(id => id == DressingPalette.DeadBushBlock)).IsTrue();
+        await Assert.That(grown.All(id => id == Blocks.DeadBush)).IsTrue();
     }
 
     /// <summary><b>A plant does not ask how steep the ground is</b> (the author's ruling): one block, held up by
@@ -1011,7 +1011,7 @@ public sealed class DecoratorTests
     }
 
     private static bool IsMushroom(int blockId) =>
-        blockId is DressingPalette.BrownMushroomBlock or DressingPalette.RedMushroomBlock;
+        blockId is Blocks.BrownMushroom or Blocks.RedMushroom;
 
     /// <summary>What stands on each strip's surface, column by column.</summary>
     private static List<(int X, int Id)> Grown(VoxelWorld world, Dictionary<(int X, int Z), int> top) =>
@@ -1034,12 +1034,12 @@ public sealed class DecoratorTests
         await Assert.That(grass.Count).IsGreaterThan(200);
         await Assert.That(grass.Any(cell => IsMushroom(cell.Id))).IsFalse();
         await Assert.That(podzol.Count(cell => IsMushroom(cell.Id))).IsGreaterThan(40);
-        await Assert.That(podzol.Count(cell => cell.Id == DressingPalette.TallGrassBlock)).IsGreaterThan(40);
+        await Assert.That(podzol.Count(cell => cell.Id == Blocks.TallGrass)).IsGreaterThan(40);
         await Assert.That(mycelium.Count).IsGreaterThan(40);
         await Assert.That(mycelium.All(cell => IsMushroom(cell.Id))).IsTrue();
-        var red = grown.Count(cell => cell.Id == DressingPalette.RedMushroomBlock);
+        var red = grown.Count(cell => cell.Id == Blocks.RedMushroom);
         await Assert.That(red).IsGreaterThan(0);
-        await Assert.That(grown.Count(cell => cell.Id == DressingPalette.BrownMushroomBlock)).IsGreaterThan(red);
+        await Assert.That(grown.Count(cell => cell.Id == Blocks.BrownMushroom)).IsGreaterThan(red);
     }
 
     /// <summary><b>Without a mushroom share nothing grows one</b>: podzol carries grass and fern as any dirt
@@ -1073,7 +1073,7 @@ public sealed class DecoratorTests
         top.Keys.Where(cell => cell.X is >= 13 and < 39 && cell.Z < 39);
 
     private static bool IsCrop(int blockId) =>
-        blockId is DressingPalette.WheatBlock or DressingPalette.CarrotsBlock or DressingPalette.PotatoesBlock;
+        blockId is Blocks.Wheat or Blocks.Carrots or Blocks.Potatoes;
 
     /// <summary><b>Farmland grows a crop and nothing else, and grass never grows one.</b> A field is sown rather
     /// than grown wild, so a thin <c>Coverage</c> does not thin it: at a crop share of 1 every farmland cell
@@ -1093,9 +1093,9 @@ public sealed class DecoratorTests
         await Assert.That(Sown(top).All(cell => IsCrop(world.GetBlock(cell.X, 8, cell.Z).Id))).IsTrue();
         await Assert.That(grown.Any(cell => cell.X < 13 && IsCrop(cell.Id))).IsFalse();
         await Assert.That(grown.Any(cell => cell.X >= 13 && !IsCrop(cell.Id))).IsFalse();
-        await Assert.That(grown.Any(cell => cell.Id == DressingPalette.WheatBlock)).IsTrue();
-        await Assert.That(grown.Any(cell => cell.Id == DressingPalette.PotatoesBlock)).IsTrue();
-        await Assert.That(grown.Any(cell => cell.Id == DressingPalette.CarrotsBlock)).IsFalse();
+        await Assert.That(grown.Any(cell => cell.Id == Blocks.Wheat)).IsTrue();
+        await Assert.That(grown.Any(cell => cell.Id == Blocks.Potatoes)).IsTrue();
+        await Assert.That(grown.Any(cell => cell.Id == Blocks.Carrots)).IsFalse();
     }
 
     /// <summary><b>One crop to a plot, at one ripeness give or take a stage.</b> Every plot of
@@ -1195,7 +1195,7 @@ public sealed class DecoratorTests
         int Tall(int x, int z)
         {
             var courses = 0;
-            while (world.GetBlock(x, 8 + courses, z).Id == DressingPalette.CactusBlock) courses++;
+            while (world.GetBlock(x, 8 + courses, z).Id == Blocks.Cactus) courses++;
             return courses;
         }
         var cacti = new List<(int X, int Z, int Tall)>();
@@ -1224,9 +1224,9 @@ public sealed class DecoratorTests
         Decorator.Decorate(world, Context(top,
             [new FloraProp { Id = "f", Points = [[20, 0], [21, 0], [21, 40], [20, 40]], Spec = new FloraSpec(Coverage: 1.0, CactusShare: 1.0), Seed = 3 }]));
 
-        var standing = Enumerable.Range(0, 40).Where(z => world.GetBlock(20, 8, z).Id == DressingPalette.CactusBlock).ToList();
+        var standing = Enumerable.Range(0, 40).Where(z => world.GetBlock(20, 8, z).Id == Blocks.Cactus).ToList();
         await Assert.That(standing.Count).IsGreaterThan(0);
-        await Assert.That(standing.All(z => world.GetBlock(20, 9, z).Id != DressingPalette.CactusBlock)).IsTrue();
+        await Assert.That(standing.All(z => world.GetBlock(20, 9, z).Id != Blocks.Cactus)).IsTrue();
     }
 
     /// <summary>The chest tile entities a world carries, by where they stand.</summary>
@@ -1527,8 +1527,8 @@ public sealed class DecoratorTests
     /// <summary>The columns whose top course is open still water, and the ones a lily pad floats over.</summary>
     private static (List<(int X, int Z)> Open, List<(int X, int Z)> Pads) Water(VoxelWorld world, Dictionary<(int X, int Z), int> top) =>
         (top.Keys.Where(cell => world.GetBlock(cell.X, 7, cell.Z).Id == Blocks.StationaryWater
-                                && world.GetBlock(cell.X, 8, cell.Z).Id is Blocks.Air or DressingPalette.LilyPad).ToList(),
-         top.Keys.Where(cell => world.GetBlock(cell.X, 8, cell.Z).Id == DressingPalette.LilyPad).ToList());
+                                && world.GetBlock(cell.X, 8, cell.Z).Id is Blocks.Air or Blocks.LilyPad).ToList(),
+         top.Keys.Where(cell => world.GetBlock(cell.X, 8, cell.Z).Id == Blocks.LilyPad).ToList());
 
     /// <summary><b>A flora area grows lily pads on the open still water inside it, and nothing else there.</b>
     /// A pad floats one course over the water's own surface wherever the cover's density field grows anything
@@ -2194,11 +2194,11 @@ public sealed class DecoratorTests
         Decorator.Decorate(world, Context(top,
             [new FloraProp { Id = "f", Points = AreaOver(40), Spec = new FloraSpec(Coverage: 1.0, TallShare: 1.0, FlowerShare: 0), Seed = 7 }]));
 
-        var tall = Placed(world, top.Keys, 8, 8).Where(b => b.Id == DressingPalette.DoublePlant).ToList();
+        var tall = Placed(world, top.Keys, 8, 8).Where(b => b.Id == Blocks.DoublePlant).ToList();
         await Assert.That(tall).IsNotEmpty();
         foreach (var stem in tall.Take(20))
             await Assert.That(world.GetBlock(stem.X, stem.Y + 1, stem.Z))
-                .IsEqualTo((DressingPalette.DoublePlant, DressingPalette.DoublePlantUpper));
+                .IsEqualTo((Blocks.DoublePlant, DressingPalette.DoublePlantUpper));
     }
 
     // ── what must be left bare ─────────────────────────────────────────────────────────────────────

@@ -30,4 +30,6 @@ builder.Services.AddScoped<PgmStudio.Client.Components.MaterialSchema>();
 builder.Services.AddScoped<PgmStudio.Client.Components.RuleBook>();
 builder.Services.AddScoped<PgmStudio.Client.Components.StudioSearch>();
 
-await builder.Build().RunAsync();
+var host = builder.Build();
+await PgmStudio.Client.Components.BlockNames.LoadAsync(host.Services.GetRequiredService<HttpClient>());
+await host.RunAsync();

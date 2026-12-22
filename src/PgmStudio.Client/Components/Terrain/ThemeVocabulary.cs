@@ -96,6 +96,9 @@ public static class ThemeFields
     public const string Depth = "depth";
     public const string Enabled = "enabled";
 
+    /// <summary>The block's name, stated in place of its numbers.</summary>
+    public const string Name = "name";
+
     /// <summary>
     /// What a fresh field starts at, where the schema cannot say.
     ///
@@ -112,9 +115,9 @@ public static class ThemeFields
     /// </summary>
     private static readonly Dictionary<string, Func<JsonNode>> Starters = new(StringComparer.Ordinal)
     {
-        [Id] = () => JsonValue.Create(1),
+        [Id] = () => JsonValue.Create(BlockNames.IdOf("Stone")),
         [Data] = () => JsonValue.Create(0),
-        [BlockId] = () => JsonValue.Create(159),
+        [BlockId] = () => JsonValue.Create(BlockNames.IdOf("White Stained Clay")),
         [Seed] = () => JsonValue.Create(1),
         [CellSize] = () => JsonValue.Create(10),
         [Scale] = () => JsonValue.Create(16),
@@ -128,20 +131,20 @@ public static class ThemeFields
         [Rise] = () => JsonValue.Create(0),
 
         // The nested materials, each started at what shows the part it plays.
-        [Neutral] = () => Solid(159, 8),
-        [Even] = () => Solid(155),
-        [Odd] = () => Solid(159, 15),
-        [Edge] = () => Solid(159, 15),
-        [Fill] = () => Solid(155),
+        [Neutral] = () => Solid("Light Gray Stained Clay"),
+        [Even] = () => Solid("Quartz Block"),
+        [Odd] = () => Solid("Black Stained Clay"),
+        [Edge] = () => Solid("Black Stained Clay"),
+        [Fill] = () => Solid("Quartz Block"),
 
         // The lists. A grid line, a thin course just inside it, then the body — the shape a voronoi has to
         // arrive in to read as cells at all; four stops because the point of a ramp is that the ends are
         // accents, which one boundary cannot show; grass over two dirt for a stack, read down the column.
-        [Stack] = () => NewStack(Layer(Solid(2), 1), Layer(Solid(3), 2)),
-        [Bands] = () => new JsonArray(Band(Solid(155), 1), Band(Solid(3), 2), Band(Solid(1), 1)),
-        [Palette] = () => new JsonArray(Solid(1), Solid(24), Solid(3, 1)),
-        [Stops] = () => new JsonArray(Solid(1), Solid(2), Solid(3), Solid(24)),
-        [Runs] = () => new JsonArray(Stripe(Solid(155), 3), Stripe(Solid(159, 8), 2)),
+        [Stack] = () => NewStack(Layer(Solid("Grass Block"), 1), Layer(Solid("Dirt"), 2)),
+        [Bands] = () => new JsonArray(Band(Solid("Quartz Block"), 1), Band(Solid("Dirt"), 2), Band(Solid("Stone"), 1)),
+        [Palette] = () => new JsonArray(Solid("Stone"), Solid("Sandstone"), Solid("Coarse Dirt")),
+        [Stops] = () => new JsonArray(Solid("Stone"), Solid("Grass Block"), Solid("Dirt"), Solid("Sandstone")),
+        [Runs] = () => new JsonArray(Stripe(Solid("Quartz Block"), 3), Stripe(Solid("Light Gray Stained Clay"), 2)),
     };
 
     /// <summary>Where a field name alone is not enough. Acacia laid upright against acacia on its side is the
@@ -149,8 +152,8 @@ public static class ThemeFields
     /// however the field is named the same as a solid's.</summary>
     private static readonly Dictionary<(string Kind, string Field), Func<JsonNode>> PerKind = new()
     {
-        [(MaterialKind.LogChecker, Id)] = () => JsonValue.Create(162),
-        [(MaterialKind.LaidLog, Id)] = () => JsonValue.Create(17),
+        [(MaterialKind.LogChecker, Id)] = () => JsonValue.Create(BlockNames.IdOf("Acacia Log")),
+        [(MaterialKind.LaidLog, Id)] = () => JsonValue.Create(BlockNames.IdOf("Oak Log")),
     };
 
     /// <summary>What this field starts at on this kind, or null to take whatever the schema states.</summary>
@@ -163,9 +166,8 @@ public static class ThemeFields
         return type.EndsWith("[]", StringComparison.Ordinal) ? new JsonArray() : null;
     }
 
-    /// <summary>A fresh entry for one of a material's child lists — a bare material for a pattern's palette or
-    /// stops, a material plus its extent for a layer stack, a wall run or a voronoi band.</summary>
-    public static JsonNode NewEntry(string field) => Entry(field, Solid(1));
+    /// <summary>A fresh stone entry for one of a material's child lists, with its extent where the list has one.</summary>
+    public static JsonNode NewEntry(string field) => Entry(field, Solid("Stone"));
 
     /// <summary>The same entry around a material already chosen — what filling a list from a family builds, one
     /// entry per block. The extent is the list's own default, since a family names the blocks and not how far
@@ -187,13 +189,19 @@ public static class ThemeFields
         [Seed] = 1,
         [Scale] = 16,
         [Octaves] = 3,
-        [Stops] = new JsonArray(Solid(1), Solid(2), Solid(3), Solid(24)),
+        [Stops] = new JsonArray(Solid("Stone"), Solid("Grass Block"), Solid("Dirt"), Solid("Sandstone")),
         [Rise] = 0,
     };
 
-    /// <summary>A solid-block material node — the leaf every other kind bottoms out in.</summary>
-    public static JsonObject Solid(int id, int data = 0)
-        => new() { [Kind] = MaterialKind.Solid, [Id] = id, [Data] = data };
+    /// <summary>A material of one block.</summary>
+    /// <param name="name">The block's name in <see cref="BlockNames"/>.</param>
+    public static JsonObject Solid(string name) => BlockNames.Of(name) is { } block
+        ? new() { [Kind] = MaterialKind.Solid, [Id] = block.Id, [Data] = block.Data }
+        : new() { [Kind] = MaterialKind.Solid, [Name] = name };
+
+    /// <summary>A solid of an offered block.</summary>
+    public static JsonObject Solid(PaintBlockDto block) =>
+        new() { [Kind] = MaterialKind.Solid, [Id] = block.Id, [Data] = block.Data };
 
     /// <summary>A stack of the given bands, claiming everything past the last of them.</summary>
     public static JsonObject NewStack(params JsonNode[] bands) =>

@@ -1,3 +1,4 @@
+using PgmStudio.Minecraft.Palette;
 using PgmStudio.Minecraft.Anvil;
 
 namespace PgmStudio.Build.Scan;
@@ -10,13 +11,7 @@ public readonly record struct SurfaceBlock(int WorldX, int WorldZ, int WorldY, i
 /// </summary>
 public static class SurfaceExtractors
 {
-    /// <summary>
-    /// Highest non-excluded, non-air block per column (top-down). <c>maxBuildHeight</c>
-    /// caps the scan (inclusive) to ignore structures above the playable ceiling.
-    /// </summary>
-    // Default exclude for the Base extractor — the PISTON_MOVING_PIECE build-boundary marker
-    // (reference _DEFAULT_BASE_EXCLUDE). Surface/Y0/Bedrock have no default exclusion.
-    private static readonly HashSet<int> DefaultBaseExclude = [36];
+    private static readonly HashSet<int> DefaultBaseExclude = [Blocks.PistonMoving];
 
     /// <summary>
     /// The "cleaned base" exclude set for island detection. The bottom-up base scan "looks up" into anything
@@ -39,18 +34,8 @@ public static class SurfaceExtractors
         30,                                 // cobweb
     };
 
-    /// <summary>
-    /// Blocks that are a <b>build-region marker</b> rather than ground, and only where a marker can do its job:
-    /// the world floor. PGM's void filter reads <c>(x, 0, z)</c> and nothing else, so a sheet laid there makes
-    /// the whole column buildable — which is why authors lay one, and why it is not terrain. The same sheet at
-    /// y=58 is a glass roof over the sea.
-    /// <para>The invisible block-36 marker needs no height rule (it is noise anywhere and lives in
-    /// <see cref="CleanBaseExclude"/>); stained glass does, because it is also a building material. Measured on
-    /// the corpus: every map whose glass floor bridges its islands lays it at y=0 — newgen, outlyne and
-    /// rushers_vs_defenders at 100% — while the maps the blanket rule damaged carry theirs at y≥4. Water laid
-    /// at the floor is the same statement: agrostid's 3,264 water blocks all sit at y=0, its lakes at y 7–8.</para>
-    /// </summary>
-    public static readonly IReadOnlySet<int> FloorMarkerIds = new HashSet<int> { 95, 8, 9 };
+    /// <summary>Blocks that mark a build region where they lie on the world floor, and are ground anywhere higher.</summary>
+    public static readonly IReadOnlySet<int> FloorMarkerIds = new HashSet<int> { Blocks.StainedGlass, Blocks.Water, Blocks.StationaryWater };
 
     /// <summary>The highest Y a <see cref="FloorMarkerIds"/> block counts as a marker. A marker sheet spans the
     /// single floor layer, which maps write as a cuboid <c>y = 0..1</c>.</summary>

@@ -14,13 +14,7 @@ using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Api.Services;
 
-/// <summary>
-/// Whole-map terrain previews: what a sketch actually looks like
-/// once its terrain is painted. It goes through the real painter and <see cref="BlockPalette"/> (the
-/// block-id → colour table), so a preview shows the blocks the export would place rather than a second guess at
-/// them. The library's per-material and per-theme pictures are <see cref="StylePreview"/>'s — sampling one
-/// material over a sample grid is a different question from painting a map.
-/// </summary>
+/// <summary>Draws a whole map as the export paints it.</summary>
 public static class TerrainPreview
 {
     /// <summary>A sketch's painted surface: the block every footprint cell shows from above, and the biome

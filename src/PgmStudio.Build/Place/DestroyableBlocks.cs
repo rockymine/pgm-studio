@@ -11,15 +11,15 @@ public static class DestroyableBlocks
     /// <summary>The block a material match names, or obsidian where it names none the studio builds.</summary>
     public static int BlockId(string? materials)
     {
-        if (string.IsNullOrWhiteSpace(materials)) return Obsidian;
-        foreach (var id in MaterialIds.Resolve(materials))
+        if (string.IsNullOrWhiteSpace(materials)) return Blocks.Obsidian;
+        foreach (var id in Blocks.Matching(materials))
             if (Buildable.Contains(id)) return id;
-        return Obsidian;
+        return Blocks.Obsidian;
     }
 
     /// <summary>Whether a match names a material the studio builds; an empty one takes the default.</summary>
     public static bool IsBuildable(string? materials) =>
-        string.IsNullOrWhiteSpace(materials) || MaterialIds.Resolve(materials).Any(Buildable.Contains);
+        string.IsNullOrWhiteSpace(materials) || Blocks.Matching(materials).Any(Buildable.Contains);
 
     /// <summary>The most blocks a goal built in obsidian may be.</summary>
     public const int ObsidianLimit = 3;
@@ -36,7 +36,7 @@ public static class DestroyableBlocks
         var built = unknown ? DestroyableMaterials.All[0] : asked;
 
         var blocks = ObjectiveFootprint.BlockCount(style, size, core);
-        var overweight = blocks > ObsidianLimit && BlockId(built) == Obsidian;
+        var overweight = blocks > ObsidianLimit && BlockId(built) == Blocks.Obsidian;
         if (overweight) built = Bulk;
 
         return (built, (unknown, overweight) switch
@@ -54,6 +54,5 @@ public static class DestroyableBlocks
         });
     }
 
-    private const int Obsidian = 49;
-    private static readonly HashSet<int> Buildable = [.. DestroyableMaterials.All.SelectMany(MaterialIds.Resolve)];
+    private static readonly HashSet<int> Buildable = [.. DestroyableMaterials.All.SelectMany(Blocks.Matching)];
 }

@@ -52,8 +52,6 @@ public sealed record CellRaster(int Columns, int Rows, int Cell, Func<int, int, 
 
     private static (byte R, byte G, byte B) Rgb(string hex)
     {
-        // "#rrggbb", the one form BlockPalette.Hex emits; anything shorter or malformed falls back to the
-        // background's own black rather than throwing mid-picture.
         if (hex.Length != 7 || hex[0] != '#') return (0, 0, 0);
         return (Byte(hex, 1), Byte(hex, 3), Byte(hex, 5));
 

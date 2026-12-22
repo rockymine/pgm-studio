@@ -447,26 +447,26 @@ public sealed class HouseStyleValidationTests
             await Assert.That((name, style.Foundation.Footing)).IsEqualTo((name, (TerrainMaterial?)null));
     }
 
-    // ── BlockFamilies ──────────────────────────────────────────────────────────────────────────────────────
+    // ── Block families ─────────────────────────────────────────────────────────────────────────────────────
 
     [Test]
     public async Task Cobblestone_is_neither_a_stair_nor_a_slab()
     {
-        await Assert.That(BlockFamilies.IsStair(Blocks.Cobblestone)).IsFalse();
-        await Assert.That(BlockFamilies.IsSlab(Blocks.Cobblestone)).IsFalse();
+        await Assert.That(Blocks.Is(Blocks.Cobblestone, BlockTag.Stair)).IsFalse();
+        await Assert.That(Blocks.Is(Blocks.Cobblestone, BlockTag.Slab)).IsFalse();
     }
 
     [Test]
     public async Task Stone_brick_is_not_its_own_stair_id()
         // corvid-hollow's fault exactly: 98 is Stone Brick, 109 is Stone Brick Stairs.
-        => await Assert.That(BlockFamilies.IsStair(98)).IsFalse();
+        => await Assert.That(Blocks.Is(98, BlockTag.Stair)).IsFalse();
 
     [Test]
     [Arguments(44)]
     [Arguments(126)]
     [Arguments(182)]
     public async Task Single_slabs_are_slabs(int blockId)
-        => await Assert.That(BlockFamilies.IsSlab(blockId)).IsTrue();
+        => await Assert.That(Blocks.Is(blockId, BlockTag.Slab)).IsTrue();
 
     [Test]
     [Arguments(43)]
@@ -474,18 +474,18 @@ public sealed class HouseStyleValidationTests
     [Arguments(181)]
     public async Task Double_slabs_are_not_slabs(int blockId)
     {
-        await Assert.That(BlockFamilies.IsSlab(blockId)).IsFalse();
-        await Assert.That(BlockFamilies.IsDoubleSlab(blockId)).IsTrue();
+        await Assert.That(Blocks.Is(blockId, BlockTag.Slab)).IsFalse();
+        await Assert.That(Blocks.Is(blockId, BlockTag.DoubleSlab)).IsTrue();
     }
 
     [Test]
     public async Task Logs_and_ground_are_named()
     {
-        await Assert.That(BlockFamilies.IsLog(Blocks.Log)).IsTrue();
-        await Assert.That(BlockFamilies.IsLog(Blocks.Log2)).IsTrue();
-        await Assert.That(BlockFamilies.IsSoil(2)).IsTrue();     // Grass Block
-        await Assert.That(BlockFamilies.IsSoil(3)).IsTrue();     // Dirt / Podzol
-        await Assert.That(BlockFamilies.IsSoil(Blocks.Cobblestone)).IsFalse();
+        await Assert.That(Blocks.Is(Blocks.Log, BlockTag.Log)).IsTrue();
+        await Assert.That(Blocks.Is(Blocks.Log2, BlockTag.Log)).IsTrue();
+        await Assert.That(Blocks.Is(2, BlockTag.Soil)).IsTrue();     // Grass Block
+        await Assert.That(Blocks.Is(3, BlockTag.Soil)).IsTrue();     // Dirt / Podzol
+        await Assert.That(Blocks.Is(Blocks.Cobblestone, BlockTag.Soil)).IsFalse();
     }
 
     // ── a porch the wall it is attached to cannot carry (HS8) ─────────────────────────────────────────

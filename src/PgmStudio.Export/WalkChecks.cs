@@ -87,10 +87,10 @@ public sealed record GoalEyes(IReadOnlyList<GoalTarget> Goals, Func<int, int, in
         var runs = (built.Columns ?? []).ToLookup(run => run.Cell);
         var enclosureLayers = (built.Enclosures ?? []).SelectMany(enclosure => enclosure.Layers).ToHashSet(StringComparer.Ordinal);
         var enclosed = (built.Enclosures ?? []).SelectMany(enclosure => enclosure.Roofed).Concat(enclosures).ToHashSet();
-        return new GoalEyes(goals, (x, y, z) => BlockRoles.StopsSight(world.GetBlock(x, y, z).Id),
+        return new GoalEyes(goals, (x, y, z) => Blocks.Is(world.GetBlock(x, y, z).Id, BlockTag.StopsSight),
             (x, y, z) => built.Provenance.BlockAt(x, y, z)?.Laid.Name, rooms,
             HeightDifference.Spans(built.Provenance, blocks: 1),
-            (x, y, z) => BlockRoles.InTheWay(world.GetBlock(x, y, z).Id),
+            (x, y, z) => Blocks.InTheWay(world.GetBlock(x, y, z).Id),
             (x, y, z) => EnclosureOf(built, runs, enclosureLayers, enclosed, x, y, z));
     }
 }

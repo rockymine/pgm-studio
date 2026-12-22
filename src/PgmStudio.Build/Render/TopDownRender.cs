@@ -9,12 +9,7 @@ using PgmStudio.World;
 
 namespace PgmStudio.Build.Render;
 
-/// <summary>Which colours a top-down reads by. <see cref="Category"/> — the default — sorts every column into
-/// <see cref="RenderCategory"/> and paints the five-hue false-colour scheme; <see cref="Material"/> keeps the
-/// old per-block <see cref="BlockPalette"/> reading, for the rarer question of exactly which material was
-/// placed rather than what kind of thing is standing there. Legibility beats realism as the default
-/// (<c>docs/tools/capabilities.md</c>'s renderer section); a caller checking a theme's actual paint reaches
-/// for <see cref="Material"/> deliberately rather than getting it by default.</summary>
+/// <summary>What a top-down colours a column by: its <see cref="RenderCategory"/>, or the block that shows.</summary>
 public enum TopDownColorMode { Category, Material }
 
 /// <summary>Which slice of the map a top-down draws. <see cref="Combined"/> is the whole finished map, every
@@ -222,18 +217,11 @@ public static class TopDownRender
             pointMode ? treePoints!.Count : 0, claimed);
     }
 
-    /// <summary>Drop the columns whose whole content is a marker sheet lying on the world floor: a block that
-    /// only ever stands on ground (<see cref="BlockRoles.StandsOnGround"/>) at or below
-    /// <see cref="SurfaceExtractors.FloorMarkerMaxY"/>, with nothing under it. Such a column is a map's own
-    /// bookkeeping rather than a piece of board, and the frame is derived from what is left — so the margin
-    /// beside a narrow board stops being painted as void, and the surface span stops reaching down to the
-    /// marker's own Y. A world that is nothing but markers keeps them, since a frame is better than no
-    /// picture.</summary>
     private static void DropFloorMarkers(Dictionary<(int X, int Z), Column> columns)
     {
         var markers = columns
             .Where(entry => entry.Value.SurfaceY <= SurfaceExtractors.FloorMarkerMaxY
-                            && BlockRoles.StandsOnGround(entry.Value.BlockId))
+                            && Blocks.Is(entry.Value.BlockId, BlockTag.OnGround))
             .Select(entry => entry.Key).ToList();
         if (markers.Count == 0 || markers.Count == columns.Count) return;
         foreach (var cell in markers) columns.Remove(cell);
@@ -316,7 +304,7 @@ public static class TopDownRender
             {
                 var cell = (block.X, block.Z);
                 if (!waterTops.TryGetValue(cell, out var top) || block.Y > top) continue;
-                if (block.Id is 0 or Blocks.Water or Blocks.StationaryWater) continue;
+                if (block.Id is Blocks.Air or Blocks.Water or Blocks.StationaryWater) continue;
                 // Blocks arrive in no guaranteed vertical order, so keep the highest candidate seen.
                 if (found.TryGetValue(cell, out var best) && best.Y >= block.Y) continue;
                 found[cell] = (block.Y, block.Id, block.Data);
@@ -375,8 +363,8 @@ public static class TopDownRender
         // seen from above.
         if (colorMode == TopDownColorMode.Material)
             return column.Category == RenderCategory.Water
-                ? Deepened(BlockPalette.PackedRgb(Blocks.StationaryWater, 0), column.WaterDepth)
-                : BlockPalette.PackedRgb(column.BlockId, column.BlockData);
+                ? Deepened(Blocks.PackedRgb(Blocks.StationaryWater, 0), column.WaterDepth)
+                : Blocks.PackedRgb(column.BlockId, column.BlockData);
 
         var categoryRgb = column.Category == RenderCategory.Water
             ? Deepened(RenderCategories.WaterRgb, column.WaterDepth)

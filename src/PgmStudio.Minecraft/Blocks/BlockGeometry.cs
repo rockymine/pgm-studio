@@ -2,24 +2,7 @@ using PgmStudio.Geom;
 
 namespace PgmStudio.Minecraft.Palette;
 
-/// <summary>
-/// How a block is <b>turned</b>: which way a stair climbs, which half of its cube a slab fills, and which way
-/// round a log is laid. In the legacy format a block's metadata <em>is</em> its geometry, so turning one is
-/// arithmetic on a data nibble — and arithmetic written out at the call site is arithmetic that is written
-/// out again at the next one.
-///
-/// <para><b>This is the writing half of block geometry, and <see cref="Views.BlockShapes"/> is the reading
-/// half.</b> The reader has always been one place: given an id and a data value it answers what fraction of
-/// its cube the block fills, which is how a stair lattice draws as light rather than as a solid patch. The
-/// writer was five places — three of them the same corner-stair expression inside one file, twice with the
-/// same explanatory comment beside it.</para>
-///
-/// <para><b>Nothing here is named for what it is used on.</b> A turned stair is a turned stair whether it
-/// rounds off a window, carries a doorway's head, or bands a wall a theme painted: the terrain painter has as
-/// much business asking for an upper slab as an opening does, and a helper called <c>WindowStair</c> would
-/// have to be reinvented the moment anything else wanted one. It sits beside <see cref="Blocks"/>, whose
-/// constants it composes, so it is reachable from everything that writes a block at all.</para>
-/// </summary>
+/// <summary>Which way a block is turned, as its data states it, and the data of its image under a turn.</summary>
 public static class BlockGeometry
 {
     /// <summary>The two bits naming the side of its cube a stair's raised half sits on — the direction it
@@ -72,15 +55,16 @@ public static class BlockGeometry
     /// <summary>A block's data with its direction turned; a block that states none of the known directions keeps its data.</summary>
     public static int Turned(int id, int data, Turn turn)
     {
-        if (turn == Turn.None) return data;
-        if (id is Blocks.Log or Blocks.Log2)
+        if (turn == Turn.None || KeepsData.Contains(id)) return data;
+        var meaning = Blocks.MeaningOf(id);
+        if (meaning == DataMeaning.Axis)
         {
             var axis = data & 12;
             if (axis is 0 or 12) return data;
             var (tx, tz) = turn.Direction(axis == 4 ? 1 : 0, axis == 8 ? 1 : 0);
             return (data & 3) | (Math.Abs(tx) >= Math.Abs(tz) ? 4 : 8);
         }
-        if (BlockFamilies.IsStair(id))
+        if (meaning == DataMeaning.Stair)
         {
             var (dx, dz) = (data & 3) switch
             {
@@ -95,7 +79,7 @@ public static class BlockGeometry
                 : tz < 0 ? Blocks.StairNorth : Blocks.StairSouth;
             return (data & ~3) | facing;
         }
-        if (BlockFamilies.IsFronted(id))
+        if (meaning == DataMeaning.Front)
         {
             // Only the four horizontal faces turn. Up, down and the floor-mounted skull keep their value:
             // a vertical front is its own image under every orbit, and a floor skull's rotation is in its
@@ -108,16 +92,16 @@ public static class BlockGeometry
                 ? tx < 0 ? Side.West : Side.East
                 : tz < 0 ? Side.North : Side.South);
         }
-        if (BlockFamilies.IsTorch(id))
+        if (meaning == DataMeaning.Mount && !Blocks.Is(id, BlockTag.Button))
         {
             // A torch standing on the block below points up, which every orbit leaves alone.
             var point = data & 7;
             if (point is < 1 or > 4) return data;
             return (data & ~7) | (1 + TurnedIndex(point - 1, TorchPoints, turn));
         }
-        if (BlockFamilies.IsFenceGate(id))
+        if (Blocks.Is(id, BlockTag.FenceGate))
             return (data & ~3) | TurnedIndex(data & 3, GateFacings, turn);
-        if (id == Blocks.Vine)
+        if (meaning == DataMeaning.Vine)
         {
             // A vine states every side it clings to at once, so each set bit is turned on its own and the
             // mask is rebuilt from the results. A vine hanging from the block above states no side and turns
@@ -135,6 +119,9 @@ public static class BlockGeometry
         }
         return data;
     }
+
+    private static readonly HashSet<int> KeepsData =
+        [Blocks.HayBale, Blocks.Piston, Blocks.StickyPiston, Blocks.PistonHead, Blocks.PistonMoving, Blocks.WallBanner];
 
     /// <summary>The way a fronted block's data says it looks — the reading of <see cref="Fronting"/> — or
     /// null for a front facing up or down.</summary>

@@ -37,8 +37,8 @@ public sealed class StylePreviewTests
 
         // Cut open, the courses are the stack: grass over dirt, both present.
         var section = Fills(StylePreview.SectionSvg(GrassOverDirt));
-        await Assert.That(section).Contains(BlockPalette.Hex(Blocks.Grass, 0));
-        await Assert.That(section).Contains(BlockPalette.Hex(Blocks.Dirt, 0));
+        await Assert.That(section).Contains(Blocks.Hex(Blocks.Grass, 0));
+        await Assert.That(section).Contains(Blocks.Hex(Blocks.Dirt, 0));
     }
 
     /// <summary>A height stack that follows the ground states its bands from the ground, so the section
@@ -54,9 +54,9 @@ public sealed class StylePreviewTests
             BandAxis.Height, new SolidMaterial(Blocks.HardenedClay), From: -3, Follow: 100);
 
         var section = Fills(StylePreview.SectionSvg(belt));
-        await Assert.That(section).Contains(BlockPalette.Hex(Blocks.Wool, 14));
-        await Assert.That(section).Contains(BlockPalette.Hex(Blocks.Wool, 11));
-        await Assert.That(section).Contains(BlockPalette.Hex(Blocks.HardenedClay, 0));
+        await Assert.That(section).Contains(Blocks.Hex(Blocks.Wool, 14));
+        await Assert.That(section).Contains(Blocks.Hex(Blocks.Wool, 11));
+        await Assert.That(section).Contains(Blocks.Hex(Blocks.HardenedClay, 0));
     }
 
     [Test]
@@ -75,8 +75,8 @@ public sealed class StylePreviewTests
     {
         var tint = new TeamTintedMaterial(Blocks.StainedClay, new SolidMaterial(Blocks.StainedClay, 8));
         var fills = Fills(StylePreview.PlanSvg(tint));
-        await Assert.That(fills).Contains(BlockPalette.Hex(Blocks.StainedClay, 8));    // neutral half
-        await Assert.That(fills).Contains(BlockPalette.Hex(Blocks.StainedClay, 14));   // team half
+        await Assert.That(fills).Contains(Blocks.Hex(Blocks.StainedClay, 8));    // neutral half
+        await Assert.That(fills).Contains(Blocks.Hex(Blocks.StainedClay, 14));   // team half
     }
 
     [Test]
@@ -93,11 +93,11 @@ public sealed class StylePreviewTests
         };
 
         var fills = Fills(StylePreview.ThemeCard(theme, null));
-        await Assert.That(fills).Contains(BlockPalette.Hex(Blocks.GoldBlock, 0));
-        await Assert.That(fills).Contains(BlockPalette.Hex(Blocks.Grass, 0));
-        await Assert.That(fills).Contains(BlockPalette.Hex(Blocks.Obsidian, 0));
-        await Assert.That(fills).Contains(BlockPalette.Hex(Blocks.EndStone, 0));
-        await Assert.That(fills).Contains(BlockPalette.Hex(Blocks.Bedrock, 0));
+        await Assert.That(fills).Contains(Blocks.Hex(Blocks.GoldBlock, 0));
+        await Assert.That(fills).Contains(Blocks.Hex(Blocks.Grass, 0));
+        await Assert.That(fills).Contains(Blocks.Hex(Blocks.Obsidian, 0));
+        await Assert.That(fills).Contains(Blocks.Hex(Blocks.EndStone, 0));
+        await Assert.That(fills).Contains(Blocks.Hex(Blocks.Bedrock, 0));
     }
 
     [Test]
@@ -106,8 +106,8 @@ public sealed class StylePreviewTests
         var painting = new TerrainTheme { Wall = new SolidMaterial(Blocks.Obsidian) };
         var off = painting with { WallEnabled = false };
 
-        await Assert.That(Fills(StylePreview.ThemeCard(painting, null))).Contains(BlockPalette.Hex(Blocks.Obsidian, 0));
-        await Assert.That(Fills(StylePreview.ThemeCard(off, null))).DoesNotContain(BlockPalette.Hex(Blocks.Obsidian, 0));
+        await Assert.That(Fills(StylePreview.ThemeCard(painting, null))).Contains(Blocks.Hex(Blocks.Obsidian, 0));
+        await Assert.That(Fills(StylePreview.ThemeCard(off, null))).DoesNotContain(Blocks.Hex(Blocks.Obsidian, 0));
     }
 
     [Test]

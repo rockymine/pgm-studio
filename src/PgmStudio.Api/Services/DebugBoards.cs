@@ -47,7 +47,7 @@ internal static class DebugBoards
             var y = top;
             while (y > 0 && built.World.GetBlock(x, y, z).Id == 0) y--;
             var (id, data) = built.World.GetBlock(x, y, z);
-            tones[(x, z)] = BlockPalette.PackedRgbIn(id, data, built.World.GetBiome(x, z), x, z);
+            tones[(x, z)] = Blocks.PackedRgbIn(id, data, built.World.GetBiome(x, z), x, z);
         }
         return tones;
     }
@@ -93,12 +93,12 @@ internal static class DebugBoards
                 if (id == 0) continue;
                 var piece = record.BlockAt(x, y, z)?.Piece;
                 var label = owner is not null && piece == owner ? TheThing
-                    : BlockRoles.IsLiquid(id) ? "fluid"
+                    : Blocks.Is(id, BlockTag.Liquid) ? "fluid"
                     : piece is null ? "unowned block"
                     : piece.Value.OfTheGround ? "ground"
                     : "another thing";
                 if (label == TheThing) owned.Add(new Column(across, y));
-                if (tones is not null) tones[(across, y)] = BlockPalette.PackedRgb(id, data);
+                if (tones is not null) tones[(across, y)] = Blocks.PackedRgb(id, data);
                 else classes[label].Add((across, y));
             }
 

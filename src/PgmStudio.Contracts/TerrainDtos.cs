@@ -66,6 +66,17 @@ public sealed record HouseBlockKindsDto(
 /// <param name="Buildings">What the last word may be: the kind of building it is.</param>
 public sealed record HouseNameWordsDto(IReadOnlyList<string> Describing, IReadOnlyList<string> Buildings);
 
+/// <summary>One block of the game's version (<c>GET /api/blocks</c>).</summary>
+/// <param name="Id">The block id.</param>
+/// <param name="Data">The data value that picks this kind of it.</param>
+/// <param name="Name">The game's name, which a document may state.</param>
+/// <param name="Material">The Bukkit name <c>map.xml</c> uses.</param>
+/// <param name="Hex">Its colour from above.</param>
+/// <param name="Tags">The groupings it belongs to, such as <c>stair</c>.</param>
+/// <param name="Meaning">What the rest of its data states, such as <c>axis</c>.</param>
+public sealed record BlockDto(int Id, int Data, string Name, string Material, string Hex, IReadOnlyList<string> Tags,
+    string Meaning);
+
 /// <summary>One block a terrain-paint material may resolve to, as the block picker receives it
 /// (<c>GET /api/terrain/blocks</c>). <see cref="Hex"/> is the colour the export actually places, so a swatch
 /// cannot promise a block a different colour.

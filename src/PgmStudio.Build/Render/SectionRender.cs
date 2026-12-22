@@ -9,38 +9,7 @@ namespace PgmStudio.Build.Render;
 /// world format needs, since every piece an author places is drawn on the grid.</summary>
 public enum SectionAxis { AlongX, AlongZ }
 
-/// <summary>
-/// A vertical slice through a built world — the image half of the section read-back (<see cref="ColumnReport"/>
-/// is the textual half). Every other renderer in this suite looks straight down; none of them can show a riser,
-/// a ramp's step heights, a wall's courses, a building's storeys or a goal's clearance above the ground, because
-/// all of those are differences <em>in Y</em> and a plan view has already thrown Y away by the time it draws a
-/// pixel. This is the one renderer that keeps it.
-///
-/// <para><b>Material carries the reading, the same way it does in every other block render here.</b> A section
-/// exists to check a <c>banded</c> material — the whole reason that material kind exists is to vary a colour
-/// down a riser — so the diagnostic signal is which block sits at which height, not a category standing in for
-/// it; <see cref="BlockPalette"/> already gives every material its own distinguishable colour, which is what
-/// every plan-view render in the studio already leans on. What this render adds on top, in the spirit a stage
-/// image should keep (a diagram, not a photograph): a background that never wears a real block's colour, so
-/// "nothing recorded" is never mistaken for a block, and a horizontal scale ruled onto the image so a reader
-/// can count blocks instead of guessing them from the picture's height.</para>
-///
-/// <para><b>Two modes, one picture.</b> At <c>depth</c> 0 the render samples a single one-block-thick slice,
-/// which is right for checking a material and useless for looking at a map: a cut through solid ground is a
-/// solid slab, because a solid slab is genuinely what sits on that plane. Above 0 it projects — each column
-/// takes the nearest block at or behind the plane, up to <see cref="MaxDepth"/>, so a cut that misses a
-/// house's walls still shows them. <b>Hue stays the material and depth is carried in the value</b>: the block
-/// at the plane reads exactly as the slice draws it and everything behind reads as the same material further
-/// away, which is what makes a building behind the cut read as a building rather than as a lighter smudge.
-/// Hue could as easily have carried a category and does not, for the reason above — a depth mode that swapped
-/// the material out would answer a different question than the mode it is a mode of.</para>
-///
-/// <para><b>Two different kinds of "nothing" are drawn two different ways.</b> A column inside a loaded chunk
-/// with no block at some height is ordinary air, drawn as a pale neutral; a column whose chunk was never
-/// written at all — outside the map, or a genuine hole nothing covers — is void, drawn as the same near-black
-/// every other renderer here already uses for "no data". The distinction is what makes the Ashen Quarry mouth's
-/// 102-column gap and an author's empty attic read as two different findings instead of one.</para>
-/// </summary>
+/// <summary>Draws a vertical slice through a built world, each block in its own colour, beside a scale in blocks.</summary>
 public static class SectionRender
 {
     /// <summary>Loaded chunk, nothing recorded at this height — ordinary air.</summary>
@@ -199,7 +168,7 @@ public static class SectionRender
             {
                 var y = highest - row;
                 var packed = hasAnyBlock && stack!.TryGetValue(y, out var block)
-                    ? Recede(BlockPalette.PackedRgb(block.Id, block.Data), block.Behind, depth)
+                    ? Recede(Blocks.PackedRgb(block.Id, block.Data), block.Behind, depth)
                     : loaded ? AirRgb : VoidRgb;
                 Raster.Set(pixels, width, col, row, packed);
             }

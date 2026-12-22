@@ -457,6 +457,8 @@ src/PgmStudio.Measures/Relations/Relations.cs	Relations.TouchesOnlyAtCorners	2
 src/PgmStudio.Minecraft/Anvil/VoxelWorld.cs	VoxelWorld.CopyInto	6
 src/PgmStudio.Minecraft/Anvil/VoxelWorld.cs	VoxelWorld.Window	2
 src/PgmStudio.Minecraft/Anvil/WorldColumns.cs	WorldColumns.Of	4
+src/PgmStudio.Minecraft/Blocks/BlockSideView.cs	BlockSideView.Project	4
+src/PgmStudio.Minecraft/Blocks/BlockSideView.cs	SideViewProjection.At	1
 src/PgmStudio.Minecraft/Movement/Sight.cs	Sight.EyeAt	2
 src/PgmStudio.Minecraft/Movement/Sight.cs	Sight.FirstBlocker	2
 src/PgmStudio.Minecraft/Movement/Sight.cs	Sight.Middle	2
@@ -467,8 +469,6 @@ src/PgmStudio.Minecraft/Movement/Walk.cs	Walk.SeatBy	10
 src/PgmStudio.Minecraft/Movement/Walk.cs	Walk.Solve	6
 src/PgmStudio.Minecraft/Movement/Walk.cs	Walk.StepOf	2
 src/PgmStudio.Minecraft/Movement/Walk.cs	WalkGround.Rims	2
-src/PgmStudio.Minecraft/Palette/BlockSideView.cs	BlockSideView.Project	4
-src/PgmStudio.Minecraft/Palette/BlockSideView.cs	SideViewProjection.At	1
 src/PgmStudio.Minecraft/Textures/BlockShape.cs	BlockShape.Sheet	2
 src/PgmStudio.Minecraft/Textures/BlockShape.cs	BlockShape.Sixteenths	4
 src/PgmStudio.Minecraft/Textures/BlockTextureSet.cs	BlockSprite.At	2

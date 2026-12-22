@@ -5,31 +5,13 @@ namespace PgmStudio.Minecraft.Textures;
 /// <see cref="SeeThrough"/> marks glass, which is drawn but not drawn over.</summary>
 public readonly record struct BlockPiece(double Left, double Top, double Wide, double Tall, bool SeeThrough);
 
-/// <summary>
-/// What fraction of its cube a block actually fills — a slab one half, a stair a half plus a quarter on the
-/// side it climbs toward, a ladder two rails and a rung, everything else the whole thing.
-///
-/// <para>This is block knowledge rather than drawing knowledge, which is why it sits beside
-/// <see cref="BlockVariants"/> rather than inside a renderer: in the legacy format a block's metadata
-/// <em>is</em> its geometry — which way a stair climbs, which half a slab occupies — and reading that is the
-/// same act whatever the reader means to do with it.</para>
-///
-/// <para>It exists because a renderer that draws every block as a cube draws a stair lattice as a solid 2×2
-/// patch of wall, which is exactly the picture that window is designed not to be.</para>
-/// </summary>
+/// <summary>The boxes a block fills of its cube.</summary>
 public static class BlockShapes
 {
-    private const int OakStairs = 53, CobblestoneStairs = 67;
-
-    private static readonly int[] Stairs =
-        [OakStairs, CobblestoneStairs, 108, 109, 114, 128, 134, 135, 136, 163, 164, 180];
-
-    private static readonly int[] Slabs = [44, 126, 182];
-
     /// <summary>The pieces a block draws as, in paint order.</summary>
     public static IEnumerable<BlockPiece> Of(int id, int data)
     {
-        if (Stairs.Contains(id))
+        if (Blocks.Is(id, BlockTag.Stair))
         {
             var upsideDown = (data & Blocks.StairUpsideDown) != 0;
             // The raised half is on the side the stair climbs toward: east is +x, and x runs rightward in
@@ -39,12 +21,12 @@ public static class BlockShapes
             yield return new BlockPiece(rightward ? 0.5 : 0, upsideDown ? 0.5 : 0, 0.5, 0.5, false);
             yield break;
         }
-        if (Slabs.Contains(id))
+        if (Blocks.Is(id, BlockTag.Slab))
         {
             yield return new BlockPiece(0, (data & Blocks.SlabUpperHalf) != 0 ? 0 : 0.5, 1, 0.5, false);
             yield break;
         }
-        if (id is Blocks.GlassPane or Blocks.StainedGlassPane or Blocks.Glass or Blocks.StainedGlass)
+        if (Blocks.Is(id, BlockTag.Glass | BlockTag.Pane))
         {
             yield return new BlockPiece(0, 0, 1, 1, true);
             yield break;

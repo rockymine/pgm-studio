@@ -37,7 +37,7 @@ public sealed class HouseBlockKindsTests
     public async Task No_double_slab_is_offered_as_a_slab()
     {
         foreach (var block in HouseBlockKinds.BlocksOf(BlockKinds.Slab))
-            await Assert.That(BlockFamilies.IsDoubleSlab(block.Id)).IsFalse();
+            await Assert.That(Blocks.Is(block.Id, BlockTag.DoubleSlab)).IsFalse();
     }
 
     /// <summary>Every offered block reads back as a material, which is what <c>HS4</c> pairs two fields of one
@@ -47,7 +47,7 @@ public sealed class HouseBlockKindsTests
     {
         foreach (var kind in BlockKinds.All)
             foreach (var block in HouseBlockKinds.BlocksOf(kind))
-                await Assert.That(block.Material).IsEqualTo(BlockMaterials.Of(block.Id, block.Data));
+                await Assert.That(block.Material).IsEqualTo(Blocks.CutFrom(block.Id, block.Data));
     }
 
     /// <summary>The refusal is the catalogue's own row: the field it names and the sentence it carries are the

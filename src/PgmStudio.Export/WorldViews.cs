@@ -1,3 +1,4 @@
+using PgmStudio.Minecraft.Palette;
 using System.Globalization;
 using System.Text.Json.Serialization;
 using PgmStudio.Geom;
@@ -196,13 +197,16 @@ public static class WorldViews
             if (x >= room.MinX - RoofReach && x < room.MaxX + RoofReach
                 && z >= room.MinZ - RoofReach && z < room.MaxZ + RoofReach) return true;
             var block = world.GetBlock((int)Math.Floor(x), (int)Math.Floor(y), (int)Math.Floor(z)).Id;
-            if (block != 0 && !SeenThrough.Contains(block)) return false;
+            if (block != Blocks.Air && !SeenThrough.Contains(block)) return false;
         }
         return true;
     }
 
-    /// <summary>What a sight passes through: grass, ferns, flowers, dead bushes, vines and snow cover.</summary>
-    private static readonly HashSet<int> SeenThrough = [31, 32, 37, 38, 39, 40, 78, 106, 175];
+    private static readonly HashSet<int> SeenThrough =
+    [
+        Blocks.TallGrass, Blocks.DeadBush, Blocks.Dandelion, Blocks.Flower, Blocks.BrownMushroom, Blocks.RedMushroom,
+        Blocks.SnowLayer, Blocks.Vine, Blocks.DoublePlant,
+    ];
 
     /// <summary>The board from above the middle of its long side, far enough back and high enough up that
     /// the whole of it is in the frame. Null for a board with no ground.</summary>

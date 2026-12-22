@@ -61,7 +61,7 @@ public partial class MaterialEditor
     private int Int(string field, int fallback) => JsonEdit.Int(Node, field, fallback);
     private Task Changed() => OnChanged.InvokeAsync();
 
-    private JsonObject Neutral => JsonEdit.Child(Node, ThemeFields.Neutral, () => ThemeFields.Solid(159, 8));
+    private JsonObject Neutral => JsonEdit.Child(Node, ThemeFields.Neutral, () => ThemeFields.Solid("Light Gray Stained Clay"));
 
     // ── the band stack ─────────────────────────────────────────────────────────────────────────────
     /// <summary>The stack's own node — its bands and what it does where they run out. The bands are reached
@@ -75,7 +75,7 @@ public partial class MaterialEditor
 
     private string Ending => BandEndings.Canonical(JsonEdit.Text(Stack, ThemeFields.Ending, BandEndings.Hold));
 
-    private JsonObject Beyond => JsonEdit.Child(Node, ThemeFields.Beyond, () => ThemeFields.Solid(2, 0));
+    private JsonObject Beyond => JsonEdit.Child(Node, ThemeFields.Beyond, () => ThemeFields.Solid("Grass Block"));
 
     /// <summary>Whether anything the author states could ever show. Under <c>handOver</c> the stack leaves
     /// everything past its last band; on the inward axis it also answers off the footprint, where there is no
@@ -147,7 +147,7 @@ public partial class MaterialEditor
 
     private Task ToggleBeyond()
     {
-        JsonEdit.Toggle(Node, ThemeFields.Beyond, () => ThemeFields.Solid(2, 0));
+        JsonEdit.Toggle(Node, ThemeFields.Beyond, () => ThemeFields.Solid("Grass Block"));
         return Changed();
     }
 
@@ -156,15 +156,11 @@ public partial class MaterialEditor
     private Task SetBeyond(bool own)
         => own == JsonEdit.Has(Node, ThemeFields.Beyond) ? Task.CompletedTask : ToggleBeyond();
 
-    /// <summary>A checkerboard's two squares. They default apart rather than both to stone, since a board of
-    /// one material is not a board and an author would have to change one before seeing anything.</summary>
-    private JsonObject Even => JsonEdit.Child(Node, ThemeFields.Even, () => ThemeFields.Solid(1, 0));
-    private JsonObject Odd => JsonEdit.Child(Node, ThemeFields.Odd, () => ThemeFields.Solid(159, 15));
+    private JsonObject Even => JsonEdit.Child(Node, ThemeFields.Even, () => ThemeFields.Solid("Stone"));
+    private JsonObject Odd => JsonEdit.Child(Node, ThemeFields.Odd, () => ThemeFields.Solid("Black Stained Clay"));
 
-    /// <summary>A wall frame's ink and the panel it encloses. "Panel" rather than "fill" in the editor because
-    /// fill is already the name of a whole terrain bucket, and a material inside one is not that.</summary>
-    private JsonObject Edge => JsonEdit.Child(Node, ThemeFields.Edge, () => ThemeFields.Solid(159, 15));
-    private JsonObject Panel => JsonEdit.Child(Node, ThemeFields.Fill, () => ThemeFields.Solid(155, 0));
+    private JsonObject Edge => JsonEdit.Child(Node, ThemeFields.Edge, () => ThemeFields.Solid("Black Stained Clay"));
+    private JsonObject Panel => JsonEdit.Child(Node, ThemeFields.Fill, () => ThemeFields.Solid("Quartz Block"));
 
     /// <summary>What the three field patterns are, in one sentence each — the rest of their blurb is shared,
     /// because everything except the bend is.</summary>
@@ -200,7 +196,7 @@ public partial class MaterialEditor
             var wrapper = JsonEdit.AsObject(node);
             var material = extentField is null
                 ? wrapper
-                : JsonEdit.Child(wrapper, ThemeFields.Material, () => ThemeFields.Solid(1));
+                : JsonEdit.Child(wrapper, ThemeFields.Material, () => ThemeFields.Solid("Stone"));
             var index = i;
             yield return new Entry(
                 node, index, material,
@@ -356,7 +352,7 @@ public partial class MaterialEditor
         var array = JsonEdit.ArrayAt(Node, field);
         array.Clear();
         foreach (var block in family)
-            array.Add(ThemeFields.Entry(field, ThemeFields.Solid(block.Id, block.Data)));
+            array.Add(ThemeFields.Entry(field, ThemeFields.Solid(block)));
         return Changed();
     }
 

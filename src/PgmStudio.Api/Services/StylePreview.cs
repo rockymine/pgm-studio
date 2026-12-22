@@ -11,23 +11,7 @@ using PgmStudio.Minecraft.Textures;
 
 namespace PgmStudio.Api.Services;
 
-/// <summary>
-/// The library's pictures: what one style paints, and what a whole theme finishes terrain into. Everything here
-/// resolves through the real <see cref="TerrainMaterial"/> / <see cref="TerrainPainter"/> and the export's own
-/// <see cref="BlockPalette"/>, so a card cannot promise a block the export would not place.
-///
-/// <para>Two views, because a material varies along two different axes and neither view shows both. The
-/// <b>plan</b> view samples one course from above — the axes a voronoi, a noise field and a wall run vary along,
-/// which is why those read at a glance and a layer stack renders as one flat colour there. The <b>section</b>
-/// view samples one row of columns downward, which is the axis a stack varies along, so grass-over-two-dirt is
-/// three bands rather than a green square. <see cref="CardGrid"/> picks the view that shows a given kind
-/// something.</para>
-///
-/// <para>A theme is neither: it is the geometry decision (which bucket claims which course) as much as the
-/// materials, so <see cref="ThemeGrid"/> paints a sample plateau through the real painter and cuts it
-/// open. The sample is the smallest terrain that exercises every bucket at once — see
-/// <see cref="SampleTerrain"/>.</para>
-/// </summary>
+/// <summary>Draws the library's pictures with the export's own painter: one style over a sample grid, or a whole theme over sample terrain.</summary>
 public static class StylePreview
 {
     /// <summary>The team a preview samples: red, on the same 0–15 damage scale a wool/clay tint reads.</summary>

@@ -4,29 +4,10 @@ using PgmStudio.Minecraft.Palette;
 
 namespace PgmStudio.Build.Render;
 
-/// <summary>The coarse kind a stage image sorts a column's visible block into when the render's job is
-/// legibility rather than material identification — not <em>which</em> block, but <em>what kind of thing</em>
-/// it is. <see cref="Void"/> is a column with no block recorded at all (unloaded, or a hole nothing covers);
-/// every loaded column resolves to exactly one of the other four, via <see cref="BlockRoles"/>, the one
-/// classification every render in this suite already shares.</summary>
+/// <summary>The coarse kind of a column's visible block; <see cref="Void"/> is a column with no block at all.</summary>
 public enum RenderCategory { Void, Water, Foliage, Structure, Schematic, Ground }
 
-/// <summary>
-/// One false-colour palette for <see cref="RenderCategory"/>, shared by every top-down world read-back that
-/// draws a legible diagram rather than a photograph (<c>docs/tools/capabilities.md</c>'s renderer section).
-///
-/// <para><b>Realism is the wrong goal for an image meant to be reasoned from.</b> A world's own materials do
-/// not separate at a glance — stone, stone brick, cobblestone, andesite and gravel are all some shade of grey
-/// because that is what those blocks look like in the game, so a render that paints them their own colour
-/// paints a grey field and calls it done. A stage image exists to answer "where is the foliage, the built
-/// structure, the open water, the bare ground" in one look, and the five hues below are chosen for maximum
-/// pairwise separation on the colour wheel rather than for any resemblance to the material — verified in
-/// <c>RenderCategoriesTests</c> so a future palette edit cannot quietly collapse two categories back into one
-/// shade. <see cref="BlockPalette"/> keeps every block's real colour for the renders that are checking a
-/// material choice rather than reading the map's shape (the terrain-paint picker, a theme preview, the
-/// monument slice dump) — those two jobs want different colours and this table only ever answers the
-/// legibility one.</para>
-/// </summary>
+/// <summary>The five colours a top-down paints <see cref="RenderCategory"/> in, and the category of each block.</summary>
 public static class RenderCategories
 {
     /// <summary>No block recorded at all — the same near-black every renderer in this suite already uses for
@@ -98,16 +79,16 @@ public static class RenderCategories
 
     /// <summary>What a column's top block reads as by its material alone: liquid, then foliage, then built, else ground.</summary>
     public static RenderCategory Of(int blockId) =>
-        blockId == 0 ? RenderCategory.Void
-        : BlockRoles.IsLiquid(blockId) ? RenderCategory.Water
-        : BlockRoles.IsTree(blockId) || BlockRoles.IsFlora(blockId) ? RenderCategory.Foliage
-        : BlockRoles.IsBuilt(blockId) ? RenderCategory.Structure
+        blockId == Blocks.Air ? RenderCategory.Void
+        : Blocks.Is(blockId, BlockTag.Liquid) ? RenderCategory.Water
+        : Blocks.Is(blockId, BlockTag.Tree | BlockTag.Growing) ? RenderCategory.Foliage
+        : Blocks.Is(blockId, BlockTag.Built) ? RenderCategory.Structure
         : RenderCategory.Ground;
 
     /// <summary>What a column reads as by the piece owning its top, or by its material on ground and plants.</summary>
     public static RenderCategory Of(int blockId, PieceId? owner) =>
-        blockId == 0 ? RenderCategory.Void
-        : BlockRoles.IsLiquid(blockId) ? RenderCategory.Water
+        blockId == Blocks.Air ? RenderCategory.Void
+        : Blocks.Is(blockId, BlockTag.Liquid) ? RenderCategory.Water
         : owner switch
         {
             null => Of(blockId),
@@ -116,5 +97,5 @@ public static class RenderCategories
             _ => Grown(blockId) ? RenderCategory.Foliage : RenderCategory.Ground,
         };
 
-    private static bool Grown(int blockId) => BlockRoles.IsTree(blockId) || BlockRoles.IsFlora(blockId);
+    private static bool Grown(int blockId) => Blocks.Is(blockId, BlockTag.Tree | BlockTag.Growing);
 }

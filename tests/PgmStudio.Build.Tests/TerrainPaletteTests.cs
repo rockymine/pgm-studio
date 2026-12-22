@@ -20,11 +20,11 @@ public sealed class TerrainPaletteTests
     {
         foreach (var block in TerrainPalette.Paintable)
         {
-            // BlockPalette answers "Block <id>" for a block it has no name for — an entry reaching that is a
+            // The catalogue answers "Block <id>" for a block it has no name for — an entry reaching that is a
             // typo in the offer list, not a block.
             await Assert.That(block.Name).IsNotEqualTo($"Block {block.Id}");
-            await Assert.That(block.Name).IsEqualTo(BlockPalette.Name(block.Id, block.Data));
-            await Assert.That(block.Hex).IsEqualTo(BlockPalette.Hex(block.Id, block.Data));
+            await Assert.That(block.Name).IsEqualTo(Blocks.Name(block.Id, block.Data));
+            await Assert.That(block.Hex).IsEqualTo(Blocks.Hex(block.Id, block.Data));
             await Assert.That(block.Group).IsNotEmpty();
         }
     }
@@ -53,7 +53,7 @@ public sealed class TerrainPaletteTests
         // hand-writing the pair. It is a different block from stone, so it carries its own name and colour.
         var andesite = TerrainPalette.Paintable.Single(block => block is { Id: Blocks.Stone, Data: 5 });
         await Assert.That(andesite.Name).IsEqualTo("Andesite");
-        await Assert.That(andesite.Hex).IsNotEqualTo(BlockPalette.Hex(Blocks.Stone, 0));
+        await Assert.That(andesite.Hex).IsNotEqualTo(Blocks.Hex(Blocks.Stone, 0));
     }
 
     [Test]
@@ -193,7 +193,7 @@ public sealed class TerrainPaletteTests
         // the picker does not offer it. It is a full cube, so a column whose surface is bedrock still reports
         // as unnamed material.
         await Assert.That(TerrainPalette.FamilyOf(Blocks.Bedrock, 0)).IsNull();
-        await Assert.That(BlockRoles.IsFullCube(Blocks.Bedrock)).IsTrue();
+        await Assert.That(Blocks.Is(Blocks.Bedrock, BlockTag.Full)).IsTrue();
     }
 
     [Test]
@@ -241,7 +241,7 @@ public sealed class TerrainPaletteTests
         // hand-picking ids; this is the check that the two never drift, in either direction.
         foreach (var family in TerrainPalette.Families)
             foreach (var block in family.Blocks)
-                await Assert.That(BlockRoles.IsFullCube(block.Id)).IsTrue();
+                await Assert.That(Blocks.Is(block.Id, BlockTag.Full)).IsTrue();
     }
 
     [Test]
@@ -249,7 +249,7 @@ public sealed class TerrainPaletteTests
     {
         foreach (var family in TerrainPalette.Families)
             foreach (var block in family.Blocks)
-                await Assert.That(BlockRoles.WalkedThrough(block.Id)).IsFalse();
+                await Assert.That(Blocks.Is(block.Id, BlockTag.Passed)).IsFalse();
     }
 
     [Test]
@@ -259,6 +259,6 @@ public sealed class TerrainPaletteTests
         // would have the surface report claiming a column twice over.
         foreach (var family in TerrainPalette.Families)
             foreach (var block in family.Blocks)
-                await Assert.That(BlockRoles.StandsOnGround(block.Id)).IsFalse();
+                await Assert.That(Blocks.Is(block.Id, BlockTag.OnGround)).IsFalse();
     }
 }

@@ -38,11 +38,9 @@ public static class MapStandards
     /// <inheritdoc cref="Apply(MapXml, IReadOnlyCollection{string}?)"/>
     public static void Apply(MapXml m) => Apply(m, null);
 
-    /// <summary>Add the standard item/tool rules + kill-reward include + hunger-off to a generated map.
-    /// Replaces the lists, so re-applying is safe. <paramref name="clutter"/> is what the map's world breaks
-    /// into that has no use in an inventory (the world's blocks read through <c>BlockDrops</c>); it
-    /// <b>extends</b> <c>itemremove</c>, less anything the spawn kit hands out, which <c>itemkeep</c> keeps.
-    /// </summary>
+    /// <summary>Sets the standard item and tool rules, the kill reward include and hunger off, replacing the lists.</summary>
+    /// <param name="m">The map, changed in place.</param>
+    /// <param name="clutter">Drops no kit hands out, added to <c>itemremove</c>.</param>
     public static void Apply(MapXml m, IReadOnlyCollection<string>? clutter)
     {
         if (m.Kits.FirstOrDefault() is { } kit)

@@ -75,7 +75,7 @@ public sealed class BlockGridTests
         var grid = new BlockGrid(2, 1, (x, _) => x == 0 ? new GridBlock(Gold, 0) : null);
         var rgb = grid.SpritePixels(Sprites(), top: true, Cell);
 
-        var gold = BlockPalette.PackedRgb(Gold, 0);
+        var gold = Blocks.PackedRgb(Gold, 0);
         await Assert.That(Pixel(rgb, 2 * Cell, 0, 0))
             .IsEqualTo(((byte)(gold >> 16), (byte)(gold >> 8), (byte)gold));
         await Assert.That(Alpha(rgb, 2 * Cell, 0, 0)).IsEqualTo((byte)255);
@@ -88,7 +88,7 @@ public sealed class BlockGridTests
         var grid = new BlockGrid(2, 1, (x, _) => new GridBlock(x == 0 ? Stone : Dirt, 0));
         var raster = grid.Colours(Cell);
 
-        await Assert.That(raster.ColorAt(0, 0)).IsEqualTo(BlockPalette.Hex(Stone, 0));
-        await Assert.That(raster.ColorAt(1, 0)).IsEqualTo(BlockPalette.Hex(Dirt, 0));
+        await Assert.That(raster.ColorAt(0, 0)).IsEqualTo(Blocks.Hex(Stone, 0));
+        await Assert.That(raster.ColorAt(1, 0)).IsEqualTo(Blocks.Hex(Dirt, 0));
     }
 }

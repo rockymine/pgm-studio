@@ -126,11 +126,11 @@
     @switch (Kind)
     {
       case MaterialKind.Solid:
-        <BlockPicker Blocks="Blocks" Id="@Int(ThemeFields.Id, 1)" Data="@Int(ThemeFields.Data, 0)" OnPick="PickSolid" />
+        <BlockPicker Blocks="Blocks" Id='@Int(ThemeFields.Id, BlockNames.IdOf("Stone"))' Data="@Int(ThemeFields.Data, 0)" OnPick="PickSolid" />
         break;
 
       case MaterialKind.TeamTint:
-        <BlockPicker Blocks="Blocks" Id="@Int(ThemeFields.BlockId, 159)" Data="0" ShowColors="false" OnPick="PickTintBlock" />
+        <BlockPicker Blocks="Blocks" Id='@Int(ThemeFields.BlockId, BlockNames.IdOf("White Stained Clay"))' Data="0" ShowColors="false" OnPick="PickTintBlock" />
         <MaterialEditor Nested Flat="Flat" Label="@ChildLabel(ThemeFields.Neutral)" Blocks="Blocks" Styles="Styles" Node="Neutral" OnChanged="Changed" />
         break;
 
@@ -343,7 +343,7 @@
         </div>
         @* The block is picked whole and only its species is kept: the two bits above it are the axis, and
            the axis is what this pattern is turning. *@
-        <BlockPicker Blocks="Blocks" Id="@Int(ThemeFields.Id, 162)" Data="@Int(ThemeFields.Data, 0)" OnPick="PickSolid" />
+        <BlockPicker Blocks="Blocks" Id='@Int(ThemeFields.Id, BlockNames.IdOf("Acacia Log"))' Data="@Int(ThemeFields.Data, 0)" OnPick="PickSolid" />
         break;
 
       case MaterialKind.WallFrame:

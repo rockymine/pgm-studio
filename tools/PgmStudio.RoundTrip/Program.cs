@@ -144,7 +144,7 @@ if (cbrIdx >= 0 && cbrIdx + 2 < args.Length)
 // --topdown <regionDir> <outPng> [--map <map.xml>] [--scale N] [--ymax Y] [--subject ground|structure|foliage|objectives]
 // [--material] [--dressing <layout.json>]: the world's surface as a top-down PNG. The default reading sorts
 // every column into RenderCategory and false-colours it for legibility (foliage/structure/ground/water/void,
-// each a legend entry baked onto the image); --material switches to per-block BlockPalette
+// each a legend entry baked onto the image); --material switches to per-block colours of the block catalogue
 // colouring, for checking a theme's actual paint rather than the map's shape. --subject isolates one category
 // (or the map.xml overlay alone, for "objectives") instead of drawing the combined view. --map overlays what
 // the XML declares (objectives, spawns, apply-rule boxes) so the geometry can be read against the terrain.

@@ -141,7 +141,7 @@ run at ingest, inside the one world pass (`WorldFeatureWriter.WriteAsync` → `S
   terrain. Only a corpus scan has the XML this needs; a zip or folder import passes `PhantomErasure.None`.
 
 **The walk's segments apply the same floor rule and add what a player passes through.** `FeatureExtractors.Segments`
-leaves out floor markers and `BlockRoles.WalkedThrough`: plants, torches, redstone, signs, plates, rails,
+leaves out floor markers and every block tagged `BlockTag.Passed`: plants, torches, redstone, signs, plates, rails,
 carpet, banners, ladders, vines, cobwebs, doors and fence gates. Glass, panes and nether brick fence stay
 solid, and a run of them that closes a doorway (two tall or held under something solid, open on both sides in
 a line) is kept as a door run (`door_runs.parquet`). The walk opens a door run where the map lets players
@@ -603,7 +603,7 @@ what a refusal found answers the first refusal it overrode.
 **The XML carries rules no step authors** (`MapStandards`), written at export and never stored: `itemkeep` is
 the spawn kit's loadout, `toolrepair` its tools, hunger is off, and `itemremove` is the kit's armour plus the
 **clutter the world breaks into**. The world scan records every block id the world holds
-(`world_blocks_json`), and the export reads each through `BlockDrops`: a block that does not fill its cube — a
+(`world_blocks_json`), and the export reads each through `Blocks.NonBuildingDrops`: a block that does not fill its cube — a
 flower, a button, a torch, a fence, a stair — drops itself and is removed, and so is every item that is not a
 block (seeds from tall grass, saplings and apples from leaves, flint from gravel, string from a cobweb). A full
 block dropping itself is building material and stays, and nothing the kit hands out is removed. A world scanned

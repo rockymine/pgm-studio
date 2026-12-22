@@ -1,3 +1,4 @@
+using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Painting;
@@ -21,16 +22,8 @@ namespace PgmStudio.Build.Painting;
 /// </summary>
 public static class MaterialRecipes
 {
-    /// <summary>
-    /// Grass, podzol and mycelium carry a distinct top over dirt sides, so they read only where exactly one
-    /// course of them is seen from above. Stacked in a layer or turned side-on down a riser they repeat as
-    /// banded dirt — and they sit inside the verdant, loam and mauve families, so a pattern filled from a whole
-    /// family would scatter them down a wall.
-    ///
-    /// <para>They come out of every family read below, once, for every caller. <see cref="Grass"/> is the one
-    /// place a top-faced block is laid, as the single course it reads at.</para>
-    /// </summary>
-    public static bool IsTopFaced(int id, int data) => (id, data) is (2, 0) or (3, 2) or (110, 0);
+    /// <summary>Whether a block has a top of its own over dirt sides, as grass, podzol and mycelium do.</summary>
+    public static bool IsTopFaced(int id, int data) => Blocks.Is(id, data, BlockTag.Surfacing) && id != Blocks.Farmland;
 
     /// <summary>Every block of a named tone family as a material, minus the ones that only read from above.
     /// <paramref name="take"/> caps how many are kept, which is what a pattern wanting two or three stops out
@@ -69,8 +62,8 @@ public static class MaterialRecipes
     /// Dirt below is what keeps it a single course; a surface that repeats grass down every course is the
     /// most-repeated authoring mistake in this repository.</summary>
     public static readonly TerrainMaterial Grass = new BandedMaterial(new BandStack([
-        new Band(new SolidMaterial(2, 0), 1),
-        new Band(new SolidMaterial(3, 0), 2)]));
+        new Band(new SolidMaterial(Blocks.Grass), 1),
+        new Band(new SolidMaterial(Blocks.Dirt), 2)]));
 
     /// <summary>The five area patterns a name can ask for, each filled from a tone family. Every one carries a
     /// <c>Rise</c>, so a wall wears the same fabric its surface does rather than streaking vertically where the

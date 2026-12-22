@@ -51,7 +51,7 @@ public static class WorldChecks
             for (var x = box.MinX; x < box.MaxX; x++)
             for (var z = box.MinZ; z < box.MaxZ; z++)
             for (var y = Math.Max(0, plate.MinY + 1); y < box.MinY - goal.Float; y++)
-                if (built.World.GetBlock(x, y, z).Id is var id && (id == Blocks.Air || BlockRoles.IsLiquid(id))) hollow.Add((x, y, z));
+                if (built.World.GetBlock(x, y, z).Id is var id && (id == Blocks.Air || Blocks.Is(id, BlockTag.Liquid))) hollow.Add((x, y, z));
 
             var name = goal.GoalName;
             if (bare.Count > 0)

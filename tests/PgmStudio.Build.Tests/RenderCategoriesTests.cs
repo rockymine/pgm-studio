@@ -47,8 +47,8 @@ public sealed class RenderCategoriesTests
         // near-identical greys under the real block palette, so a section through a
         // town renders as one undifferentiated slab. Proving the material colours fail this bar is what
         // shows the category scheme is doing real work rather than restating an already-legible picture.
-        var stone = BlockPalette.PackedRgb(1, 0);
-        var andesite = BlockPalette.PackedRgb(1, 5);
+        var stone = Blocks.PackedRgb(1, 0);
+        var andesite = Blocks.PackedRgb(1, 5);
         await Assert.That(Distance(stone, andesite)).IsLessThan(MinDistinctDistance);
     }
 

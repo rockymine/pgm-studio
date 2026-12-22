@@ -1,3 +1,4 @@
+using PgmStudio.Minecraft.Palette;
 using PgmStudio.Geom;
 
 namespace PgmStudio.Analysis.Suggest;
@@ -49,10 +50,6 @@ public sealed record CoreSuggestion(BlockCuboid Casing, int LavaBlocks, int Shel
 /// </summary>
 public static class CoreSuggester
 {
-    private const int Obsidian = 49;
-    private const int Lava = 10;
-    private const int StationaryLava = 11;
-
     /// <summary>The largest enclosed lava volume still proposed as a core. A casing is a small container: the
     /// corpus mode is 3×3×3 = 27 and a 7×7×7 casing holds 125, so this admits every real form with margin
     /// while rejecting a cased lake. Raising it buys no recall and costs precision.</summary>
@@ -64,7 +61,7 @@ public static class CoreSuggester
     /// <summary>Propose every core in a decoded world (block position → id, air absent).</summary>
     public static List<CoreSuggestion> Gather(IReadOnlyDictionary<(int X, int Y, int Z), int> world)
     {
-        var lava = world.Where(entry => entry.Value is Lava or StationaryLava).Select(entry => entry.Key).ToHashSet();
+        var lava = world.Where(entry => entry.Value is Blocks.Lava or Blocks.StationaryLava).Select(entry => entry.Key).ToHashSet();
         var visited = new HashSet<(int X, int Y, int Z)>();
         var found = new List<CoreSuggestion>();
 
@@ -90,9 +87,9 @@ public static class CoreSuggester
                     if (face.Y == 1 && cell.Y == lavaTop) rim.Add(next); else walls.Add(next);
                 }
             if (walls.Count == 0) continue;
-            if (!walls.All(cell => world.GetValueOrDefault(cell) == Obsidian)) continue;
+            if (!walls.All(cell => world.GetValueOrDefault(cell) == Blocks.Obsidian)) continue;
 
-            var cappedRim = rim.All(cell => world.GetValueOrDefault(cell) == Obsidian);
+            var cappedRim = rim.All(cell => world.GetValueOrDefault(cell) == Blocks.Obsidian);
             var openRim = rim.All(cell => !world.ContainsKey(cell));
             if (!cappedRim && !openRim) continue;
 
@@ -140,7 +137,7 @@ public static class CoreSuggester
                 foreach (var face in Faces)
                 {
                     var neighbour = (cell.X + face.X, cell.Y + face.Y, cell.Z + face.Z);
-                    if (world.GetValueOrDefault(neighbour) == Obsidian && !casing.Contains(neighbour))
+                    if (world.GetValueOrDefault(neighbour) == Blocks.Obsidian && !casing.Contains(neighbour))
                         next.Add(neighbour);
                 }
             // Only a layer that wraps the whole structure is casing; a few blocks touching it are decoration.

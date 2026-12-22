@@ -25,12 +25,8 @@ public partial class HousePartEditor
     private const string KnobsPart = "knobs";
     private const string WindowsPart = "windows";
 
-    // The few block ids the editor names. Literals because the client references Contracts only — Blocks lives
-    // in Minecraft, which is the export's layer and not the browser's.
-    private const int OakStairs = 53, GlassPane = 102, WoodenSlab = 126, OakFence = 85;
-
     private static readonly RoomWindowDto NoWindows =
-        new(WindowForms.None, Block: GlassPane, Data: 0, Sill: 2, Width: 2, Height: 2, Spacing: 3);
+        new(WindowForms.None, Block: BlockNames.IdOf("Glass Pane"), Data: 0, Sill: 2, Width: 2, Height: 2, Spacing: 3);
 
     private IReadOnlyList<StyleDto> styles = [];
     private IReadOnlyList<PaintBlockDto> blocks = [];
@@ -118,7 +114,7 @@ public partial class HousePartEditor
                 storey = new StoreyStyleSaveRequest("", 3, 1, 2, NoWindows, []);
                 break;
             default:
-                porch = new PorchStyleSaveRequest("", 2, 0, PorchEdges.Front, RoofForms.Gable, OakFence);
+                porch = new PorchStyleSaveRequest("", 2, 0, PorchEdges.Front, RoofForms.Gable, BlockNames.IdOf("Oak Fence"));
                 break;
         }
     }
@@ -274,9 +270,9 @@ public partial class HousePartEditor
     private Task StepInBlocks() => Roof(r => r with { RoofSlab = -1, RoofSlabData = 0, RoofStair = -1 });
 
     private Task StepInSlabs()
-        => Roof(r => r with { RoofSlab = 126, RoofSlabData = 0, RoofStair = -1 });   // wooden slab
+        => Roof(r => r with { RoofSlab = BlockNames.IdOf("Oak Wood Slab"), RoofSlabData = 0, RoofStair = -1 });
 
-    private Task StepInStairs() => Roof(r => r with { RoofSlab = -1, RoofSlabData = 0, RoofStair = 53 });   // oak stairs
+    private Task StepInStairs() => Roof(r => r with { RoofSlab = -1, RoofSlabData = 0, RoofStair = BlockNames.IdOf("Oak Stairs") });
 
     private Task PickRoofStair(PaintBlockDto block) => Roof(r => r with { RoofStair = block.Id });
 
@@ -311,7 +307,7 @@ public partial class HousePartEditor
 
     private Task SetPorchRoof(string form) => Porch(porch => porch with { Roof = RoofForms.Canonical(form) });
 
-    private Task SetRail(bool railed) => Porch(p => p with { RailBlock = railed ? (p.RailBlock > 0 ? p.RailBlock : OakFence) : 0 });
+    private Task SetRail(bool railed) => Porch(p => p with { RailBlock = railed ? (p.RailBlock > 0 ? p.RailBlock : BlockNames.IdOf("Oak Fence")) : 0 });
 
     private Task PickRailBlock(PaintBlockDto block) => Porch(p => p with { RailBlock = block.Id });
 

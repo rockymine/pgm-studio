@@ -192,7 +192,7 @@ pad, tall grass and water. Biomes are a second paint layer that costs one byte p
 spent on nothing. Painting them over the map's whole bounding box with the patterns the terrain painter
 already has — voronoi for patches, noise for drift — gives grass that varies from cold-dry to swamp-dark and
 water that runs from blue to green, under and independent of the block palette. Note the renderer follows
-separately: `BlockPalette` multiplies biome-tinted blocks by a fixed temperate tint precisely because a
+separately: `Blocks.Hex` multiplies biome-tinted blocks by a fixed temperate tint precisely because a
 static render has no biome to read, so a top-down would need to read the array to show the result.
 
 ## The ground

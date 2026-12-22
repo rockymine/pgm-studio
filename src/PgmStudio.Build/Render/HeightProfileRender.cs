@@ -27,11 +27,8 @@ namespace PgmStudio.Build.Render;
 /// </summary>
 public static class HeightProfileRender
 {
-    /// <summary>Not the ground: nothing, a fluid, and everything standing on the ground rather than being it.
-    /// The roles are <see cref="BlockRoles"/>, so a block this render must step past is decided once for the
-    /// whole suite instead of here.</summary>
     private static bool NotGround(int id) =>
-        id == 0 || BlockRoles.IsLiquid(id) || BlockRoles.StandsOnGround(id);
+        id == 0 || Blocks.Is(id, BlockTag.Liquid | BlockTag.OnGround);
 
     /// <summary>Hypsometric stops, low to high — the convention a topographic map reads by.</summary>
     private static readonly (double At, int Rgb)[] Ramp =
@@ -169,7 +166,7 @@ public static class HeightProfileRender
                 for (var y = 255; y >= 0; y--)
                 {
                     var id = ids[(y << 8) | col];
-                    if (fluidLine == int.MinValue && BlockRoles.IsLiquid(id)) fluidLine = y;
+                    if (fluidLine == int.MinValue && Blocks.Is(id, BlockTag.Liquid)) fluidLine = y;
                     if (NotGround(id)) continue;
                     var cell = (chunk.ChunkX * 16 + lx, chunk.ChunkZ * 16 + lz);
                     ground[cell] = y;

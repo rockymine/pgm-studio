@@ -51,38 +51,38 @@ public static class BlockShape
     /// <paramref name="joins"/>, or null for a block that fills its whole cell.</summary>
     public static CellBox[]? Of(int id, int data, Joins joins = Joins.None) => id switch
     {
-        44 or 126 or 182 => (data & 8) != 0 ? [new(0, 0.5, 0, 1, 1, 1)] : [new(0, 0, 0, 1, 0.5, 1)],
-        53 or 67 or 108 or 109 or 114 or 128 or 134 or 135 or 136 or 156 or 163 or 164 or 180 => Stair(data),
-        Blocks.RedstoneWire or 111 or 171 => [new(0, 0, 0, 1, SheetThickness, 1)],
+        _ when Blocks.Is(id, BlockTag.Slab) => (data & 8) != 0 ? [new(0, 0.5, 0, 1, 1, 1)] : [new(0, 0, 0, 1, 0.5, 1)],
+        _ when Blocks.Is(id, BlockTag.Stair) => Stair(data),
+        Blocks.RedstoneWire or Blocks.LilyPad or Blocks.Carpet => [new(0, 0, 0, 1, SheetThickness, 1)],
         Blocks.Ladder => [Against((BlockGeometry.Front(data) ?? Side.North).Opposite())],
         Blocks.Vine => Vine(data),
-        Blocks.Chest or 130 or 146 =>
+        Blocks.Chest or Blocks.EnderChest or Blocks.TrappedChest =>
             [new(ChestInset, 0, ChestInset, 1 - ChestInset, ChestTop, 1 - ChestInset)],
-        63 => StandingSign(data),
-        68 => [Flat(WallSignSide(data), 2.0 / 16, 0.25, 0.75)],
-        69 => [Lever(data)],
-        77 or 143 => [OnFace(data & 7, 6.0 / 16, 4.0 / 16, (data & 8) != 0 ? SheetThickness : 2.0 / 16)],
-        70 or 72 or 147 or 148 => [Plate(data != 0)],
-        27 or 28 or 66 or 157 => [new(0, 0, 0, 1, SheetThickness, 1)],
-        96 or 167 => Trapdoor(data),
-        _ when IsDoor(id) => [Door(data)],
-        140 => [Sixteenths(5, 0, 5, 11, 6, 11)],
-        118 => Cauldron(),
-        154 => Hopper(data),
-        151 or 178 => [Sixteenths(0, 0, 0, 16, 6, 16)],
-        145 => Anvil(data),
-        116 => [Sixteenths(0, 0, 0, 16, 12, 16)],
-        120 => [Sixteenths(0, 0, 0, 16, 13, 16)],
-        92 => [Sixteenths(1 + 2 * Math.Min(data & 7, 6), 0, 1, 15, 8, 15)],
-        26 => [Sixteenths(0, 0, 0, 16, 9, 16)],
-        78 when (data & 7) != 7 => [new(0, 0, 0, 1, ((data & 7) + 1) / 8.0, 1)],
-        144 => [Skull(data)],
+        Blocks.StandingSign => StandingSign(data),
+        Blocks.WallSign => [Flat(WallSignSide(data), 2.0 / 16, 0.25, 0.75)],
+        Blocks.Lever => [Lever(data)],
+        _ when Blocks.Is(id, BlockTag.Button) => [OnFace(data & 7, 6.0 / 16, 4.0 / 16, (data & 8) != 0 ? SheetThickness : 2.0 / 16)],
+        _ when Blocks.Is(id, BlockTag.Plate) => [Plate(data != 0)],
+        _ when Blocks.Is(id, BlockTag.Rail) => [new(0, 0, 0, 1, SheetThickness, 1)],
+        _ when Blocks.Is(id, BlockTag.Trapdoor) => Trapdoor(data),
+        _ when Blocks.Is(id, BlockTag.Door) => [Door(data)],
+        Blocks.FlowerPot => [Sixteenths(5, 0, 5, 11, 6, 11)],
+        Blocks.Cauldron => Cauldron(),
+        Blocks.Hopper => Hopper(data),
+        Blocks.DaylightSensor or Blocks.DaylightSensorInverted => [Sixteenths(0, 0, 0, 16, 6, 16)],
+        Blocks.Anvil => Anvil(data),
+        Blocks.EnchantingTable => [Sixteenths(0, 0, 0, 16, 12, 16)],
+        Blocks.EndPortalFrame => [Sixteenths(0, 0, 0, 16, 13, 16)],
+        Blocks.Cake => [Sixteenths(1 + 2 * Math.Min(data & 7, 6), 0, 1, 15, 8, 15)],
+        Blocks.Bed => [Sixteenths(0, 0, 0, 16, 9, 16)],
+        Blocks.SnowLayer when (data & 7) != 7 => [new(0, 0, 0, 1, ((data & 7) + 1) / 8.0, 1)],
+        Blocks.MobHead => [Skull(data)],
         _ => Joining(id) switch
         {
             JoinKind.Fence => Fence(joins),
             JoinKind.Pane => Pane(joins),
             JoinKind.Wall => Wall(joins),
-            _ => id is 107 or (>= 183 and <= 187) ? Gate(data) : null,
+            _ => Blocks.Is(id, BlockTag.FenceGate) ? Gate(data) : null,
         },
     };
 
@@ -92,16 +92,9 @@ public static class BlockShape
         boxes is { Length: > 0 } && boxes.All(box => Math.Min(box.MaxX - box.MinX,
             Math.Min(box.MaxY - box.MinY, box.MaxZ - box.MinZ)) <= SheetThickness + 1e-9);
 
-    /// <summary>Whether <paramref name="id"/> is a block a player walks through or stands beside rather than on —
-    /// a door, a trapdoor, a sign, a button, a lever, a plate, a rail or a flower pot: drawn, but neither
-    /// ground nor in the way of a line of sight.</summary>
-    public static bool Detail(int id) =>
-        id is 63 or 66 or 68 or 69 or 70 or 72 or 77 or 96 or 140 or 143 or 147 or 148 or 157 or 167 or 27 or 28
-        || IsDoor(id);
-
-    /// <summary>Whether <paramref name="id"/> is a wooden or iron door, whose two halves each name only part of
-    /// what it looks like.</summary>
-    public static bool IsDoor(int id) => id is 64 or 71 or (>= 193 and <= 197);
+    /// <summary>Whether a block is drawn and is neither ground nor in the way of sight.</summary>
+    public static bool Detail(int id) => id is Blocks.StandingSign or Blocks.WallSign or Blocks.Lever or Blocks.FlowerPot
+        || Blocks.Is(id, BlockTag.Rail | BlockTag.Plate | BlockTag.Button | BlockTag.Trapdoor | BlockTag.Door);
 
     /// <summary>
     /// A door half's data with what the other half holds folded in: the facing and open bits of the lower
@@ -118,28 +111,23 @@ public static class BlockShape
     }
 
     /// <summary>Which neighbours <paramref name="id"/> reaches out to, if its shape depends on them.</summary>
-    public static JoinKind Joining(int id) => id switch
-    {
-        85 or 113 or (>= 188 and <= 192) => JoinKind.Fence,
-        101 or 102 or 160 => JoinKind.Pane,
-        139 => JoinKind.Wall,
-        _ => JoinKind.None,
-    };
+    public static JoinKind Joining(int id) =>
+        id == Blocks.CobblestoneWall ? JoinKind.Wall
+        : Blocks.Is(id, BlockTag.Fence) ? JoinKind.Fence
+        : id == Blocks.IronBars || Blocks.Is(id, BlockTag.Pane) ? JoinKind.Pane
+        : JoinKind.None;
 
-    /// <summary>Whether a block of <paramref name="kind"/> reaches out to a neighbour of
-    /// <paramref name="neighbourId"/>: one of its own kind, a gate for a fence or a wall, glass for a pane, or
-    /// any block that fills its whole cell and is not leaves or glass.</summary>
+    /// <summary>Whether a block reaches out to its own kind, a full cell, or a gate or glass it joins.</summary>
     public static bool Meets(JoinKind kind, int neighbourId, bool neighbourFillsCell)
     {
         if (Joining(neighbourId) == kind) return true;
-        var gate = neighbourId is 107 or (>= 183 and <= 187);
-        var glass = neighbourId is 20 or 95;
+        var glass = Blocks.Is(neighbourId, BlockTag.Glass);
         return kind switch
         {
-            JoinKind.Fence or JoinKind.Wall when gate => true,
+            JoinKind.Fence or JoinKind.Wall when Blocks.Is(neighbourId, BlockTag.FenceGate) => true,
             JoinKind.Pane when glass => true,
             JoinKind.None => false,
-            _ => neighbourFillsCell && !glass && neighbourId is not (18 or 161),
+            _ => neighbourFillsCell && !glass && !Blocks.Is(neighbourId, BlockTag.Leaves),
         };
     }
 

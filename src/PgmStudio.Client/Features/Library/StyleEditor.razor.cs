@@ -29,7 +29,7 @@ public partial class StyleEditor
 
     private IReadOnlyList<PaintBlockDto> blocks = [];
     private IReadOnlyList<StyleDto> styles = [];
-    private JsonObject draft = ThemeFields.Solid(1);
+    private JsonObject draft = ThemeFields.Solid("Stone");
     private long? editingId;
     /// <summary>Whether the seed folder states the open row, which the studio refuses to change or delete.</summary>
     private bool seeded;
@@ -91,14 +91,14 @@ public partial class StyleEditor
             editingId = row.Id;
             seeded = row.Seeded;
             draftName = row.Name;
-            draft = JsonNode.Parse(row.Params) as JsonObject ?? ThemeFields.Solid(1);
+            draft = JsonNode.Parse(row.Params) as JsonObject ?? ThemeFields.Solid("Stone");
         }
         else
         {
             editingId = null;
             seeded = false;
             draftName = "";
-            draft = ThemeFields.Solid(1);
+            draft = ThemeFields.Solid("Stone");
         }
         await OnName.InvokeAsync(draftName);
         await Preview();

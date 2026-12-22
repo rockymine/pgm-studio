@@ -25,20 +25,7 @@ public sealed record HouseBlockField(
 /// picker shows it as.</summary>
 public sealed record HouseBlockOption(int Id, int Data, string Name, string Material, string Hex);
 
-/// <summary>
-/// Which kind of block each house-style field takes, and the blocks of each kind.
-///
-/// <para><b>A field naming a block for a geometric role gets nothing it can use from a block of another
-/// role.</b> A door head turns two corners by a stair's own facing, a slab band raises half a cube for a
-/// sill, a beam is the end of a floor timber — so a stair id under <c>roofSlab</c> or a slab under
-/// <c>doorway.head.block</c> builds something the form is not named for, which is what <c>HS1</c> refuses. This
-/// is the catalogue an author reads instead of finding out by being refused: the fields, the kind each takes,
-/// and every id of that kind with the material it is cut from.</para>
-///
-/// <para>The kinds are <see cref="BlockFamilies"/>' membership and the materials are
-/// <see cref="BlockMaterials"/>' table, so a block offered here is a block the gate accepts and the material
-/// shown is the one <c>HS4</c> pairs by.</para>
-/// </summary>
+/// <summary>The kind of block each house style field takes, and every block of that kind with the material it is cut from.</summary>
 public static class HouseBlockKinds
 {
     /// <summary>The head's corner stair. Present whenever the head states a form other than none.</summary>
@@ -98,9 +85,9 @@ public static class HouseBlockKinds
     /// check.</summary>
     public static bool Accepts(string kind, int blockId) => kind switch
     {
-        BlockKinds.Stair => BlockFamilies.IsStair(blockId),
-        BlockKinds.Slab => BlockFamilies.IsSlab(blockId),
-        BlockKinds.Log => BlockFamilies.IsLog(blockId),
+        BlockKinds.Stair => Blocks.Is(blockId, BlockTag.Stair),
+        BlockKinds.Slab => Blocks.Is(blockId, BlockTag.Slab),
+        BlockKinds.Log => Blocks.Is(blockId, BlockTag.Log),
         _ => false,
     };
 
@@ -124,10 +111,10 @@ public static class HouseBlockKinds
 
     private static IReadOnlyList<HouseBlockOption> Build(string kind) =>
     [
-        .. BlockMaterials.Catalogue
-            .Where(block => Accepts(kind, block.Id))
+        .. Blocks.All
+            .Where(block => block.CutFrom is not null && Accepts(kind, block.Id))
             .Select(block => new HouseBlockOption(
-                block.Id, block.Data, BlockPalette.Name(block.Id, block.Data), block.Material,
-                BlockPalette.Hex(block.Id, block.Data))),
+                block.Id, block.Data, block.Name, block.CutFrom!,
+                block.Hex)),
     ];
 }
