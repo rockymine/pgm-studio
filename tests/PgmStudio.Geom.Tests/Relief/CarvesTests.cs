@@ -16,6 +16,8 @@ public sealed class CarvesTests
 
     private static MaskArea Through => MaskArea.Of(Shape.Line([[0.5, 20.5], [40.5, 20.5]], 2.5));
 
+    private static MaskArea Floored(double first, double last) => MaskArea.Of(Shape.Line([[0.5, 20.5, first], [40.5, 20.5, last]], 2.5));
+
     [Test]
     public async Task A_tunnel_runs_through_a_hill_on_a_level_floor_from_mouths_at_the_ground()
     {
@@ -31,7 +33,7 @@ public sealed class CarvesTests
     [Test]
     public async Task Where_its_roof_would_be_thinner_than_its_cover_a_tunnel_is_cut_open_to_the_sky()
     {
-        var shallow = Carves.Cut(Tunnel(Through) with { Mouth = 0, PointFloors = [[10.0, 10.0]] }, (x, z) => 13).Air.ToHashSet();
+        var shallow = Carves.Cut(Tunnel(Floored(10, 10)) with { Mouth = 0 }, (x, z) => 13).Air.ToHashSet();
 
         await Assert.That(shallow.Contains((20, 10, 20)) && shallow.Contains((20, 12, 20))).IsTrue()
             .Because("ground three over the floor is too thin to roof it, so the run is a trench to the surface");
@@ -54,7 +56,7 @@ public sealed class CarvesTests
     [Test]
     public async Task A_tunnel_point_may_state_its_floor_and_the_rest_runs_straight_between()
     {
-        var spec = Tunnel(Through) with { PointFloors = [[4.0, 16.0]], Mouth = 0 };
+        var spec = Tunnel(Floored(4.0, 16.0)) with { Mouth = 0 };
         var air = Carves.Cut(spec, (x, z) => 60).Air.ToHashSet();
 
         await Assert.That(air.Where(cell => cell.X == 0).Min(cell => cell.Y)).IsEqualTo(4);
@@ -88,9 +90,8 @@ public sealed class CarvesTests
     [Test]
     public async Task A_tunnel_fanned_by_a_half_turn_cuts_the_same_space_at_its_image()
     {
-        var bent = MaskArea.Of(Shape.Line([[2.5, 8.5], [14.5, 12.5], [26.5, 9.5]], 2.5));
-        var spec = new CarveSpec { Op = CarveOp.Tunnel, Areas = MaskArea.Fanned([bent], new Fold("rot_180", 20, 20)), Mouth = 0,
-                                   PointFloors = [[10.0, 10.0, 10.0], [10.0, 10.0, 10.0]] };
+        var bent = MaskArea.Of(Shape.Line([[2.5, 8.5, 10], [14.5, 12.5, 10], [26.5, 9.5, 10]], 2.5));
+        var spec = new CarveSpec { Op = CarveOp.Tunnel, Areas = MaskArea.Fanned([bent], new Fold("rot_180", 20, 20)), Mouth = 0 };
         var air = Carves.Cut(spec, (x, z) => 40).Air.ToHashSet();
 
         await Assert.That(air.Count).IsGreaterThan(100);
@@ -102,7 +103,7 @@ public sealed class CarvesTests
     [Test]
     public async Task A_tunnel_floor_climbs_no_more_than_its_max_climb()
     {
-        var spec = Tunnel(Through) with { PointFloors = [[4.0, 34.0]], Mouth = 0, MaxClimb = 0.45 };
+        var spec = Tunnel(Floored(4.0, 34.0)) with { Mouth = 0, MaxClimb = 0.45 };
         var air = Carves.Cut(spec, (x, z) => 80).Air.ToHashSet();
 
         for (var x = 0; x + 10 <= 40; x += 10)
@@ -113,7 +114,7 @@ public sealed class CarvesTests
     [Test]
     public async Task Level_mouths_hold_each_end_at_its_own_floor()
     {
-        var spec = Tunnel(Through) with { PointFloors = [[4.0, 16.0]], Mouth = 6, LevelMouths = true };
+        var spec = Tunnel(Floored(4.0, 16.0)) with { Mouth = 6, LevelMouths = true };
         var air = Carves.Cut(spec, (x, z) => 60).Air.ToHashSet();
 
         for (var x = 0; x < 6; x++) await Assert.That((x, FloorAt(air, x))).IsEqualTo((x, 4));
@@ -124,7 +125,7 @@ public sealed class CarvesTests
     [Test]
     public async Task A_woven_tunnel_leaves_the_drawn_line_in_its_middle_and_keeps_its_ends()
     {
-        var spec = Tunnel(Through) with { PointFloors = [[10.0, 10.0]], Weave = 3.5, WeaveWaves = [13, 21, 34], Mouth = 0 };
+        var spec = Tunnel(Floored(10.0, 10.0)) with { Weave = 3.5, WeaveWaves = [13, 21, 34], Mouth = 0 };
         var air = Carves.Cut(spec, (x, z) => 60).Air.ToHashSet();
         double Middle(int x) => air.Where(cell => cell.X == x).Average(cell => cell.Z + 0.5);
 
@@ -136,7 +137,7 @@ public sealed class CarvesTests
     [Test]
     public async Task An_undulating_floor_rises_and_falls_between_level_ends()
     {
-        var spec = Tunnel(Through) with { PointFloors = [[10.0, 10.0]], Mouth = 0, Undulation = 1.5 };
+        var spec = Tunnel(Floored(10.0, 10.0)) with { Mouth = 0, Undulation = 1.5 };
         var air = Carves.Cut(spec, (x, z) => 60).Air.ToHashSet();
         var floors = Enumerable.Range(12, 17).Select(x => FloorAt(air, x)).ToList();
 

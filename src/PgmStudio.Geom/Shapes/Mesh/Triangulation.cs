@@ -53,16 +53,14 @@ public static class Triangulation
         return tris;
     }
 
-    /// <summary>Interpolate a height at <c>(px,pz)</c> over the TIN: barycentric blend in the containing
-    /// triangle, falling back to the nearest vertex's height for points just outside (e.g. a Bézier fringe).</summary>
-    public static double Interpolate(IReadOnlyList<double[]> poly, IReadOnlyList<double> heights,
-                                     IReadOnlyList<(int A, int B, int C)> tris, double px, double pz)
+    /// <summary>The height at a place, blended over its triangle; past them all, the nearest point's.</summary>
+    public static double Interpolate(IReadOnlyList<double[]> poly, IReadOnlyList<(int A, int B, int C)> tris, double px, double pz)
     {
         foreach (var (a, b, c) in tris)
         {
             var w = Bary(px, pz, poly[a], poly[b], poly[c]);
             if (w is { } bw && bw.U >= -Eps && bw.V >= -Eps && bw.W >= -Eps)
-                return bw.U * heights[a] + bw.V * heights[b] + bw.W * heights[c];
+                return bw.U * poly[a][2] + bw.V * poly[b][2] + bw.W * poly[c][2];
         }
         int best = -1; double bd = double.MaxValue;
         for (int i = 0; i < poly.Count; i++)
@@ -70,37 +68,35 @@ public static class Triangulation
             double dx = poly[i][0] - px, dz = poly[i][1] - pz, d = dx * dx + dz * dz;
             if (d < bd) { bd = d; best = i; }
         }
-        return best >= 0 ? heights[best] : 0;
+        return best >= 0 ? poly[best][2] : 0;
     }
 
-    /// <summary><see cref="Interpolate"/> at every cell of a <paramref name="width"/> by
-    /// <paramref name="depth"/> grid, the cell at <c>(x, z)</c> read at that point, row-major with x along a
-    /// row. Each triangle is visited once over the cells its box covers, so the cost is the cells and not
-    /// cells times triangles.</summary>
-    public static double[] Raster(IReadOnlyList<double[]> poly, IReadOnlyList<double> heights,
-                                  IReadOnlyList<(int A, int B, int C)> tris, int width, int depth)
+    /// <summary><see cref="Interpolate"/> at the centre of every column of the grid, row by row along x.</summary>
+    public static double[] Raster(IReadOnlyList<double[]> poly, IReadOnlyList<(int A, int B, int C)> tris, ColumnRect grid)
     {
+        var (width, depth) = (grid.Width, grid.Depth);
+        double midX = grid.MinX + 0.5, midZ = grid.MinZ + 0.5;
         var field = new double[width * depth];
         var laid = new bool[width * depth];
         foreach (var (a, b, c) in tris)
         {
             double[] pa = poly[a], pb = poly[b], pc = poly[c];
-            var fromX = Math.Max(0, (int)Math.Ceiling(Math.Min(pa[0], Math.Min(pb[0], pc[0])) - Eps));
-            var toX = Math.Min(width - 1, (int)Math.Floor(Math.Max(pa[0], Math.Max(pb[0], pc[0])) + Eps));
-            var fromZ = Math.Max(0, (int)Math.Ceiling(Math.Min(pa[1], Math.Min(pb[1], pc[1])) - Eps));
-            var toZ = Math.Min(depth - 1, (int)Math.Floor(Math.Max(pa[1], Math.Max(pb[1], pc[1])) + Eps));
+            var fromX = Math.Max(0, (int)Math.Ceiling(Math.Min(pa[0], Math.Min(pb[0], pc[0])) - midX - Eps));
+            var toX = Math.Min(width - 1, (int)Math.Floor(Math.Max(pa[0], Math.Max(pb[0], pc[0])) - midX + Eps));
+            var fromZ = Math.Max(0, (int)Math.Ceiling(Math.Min(pa[1], Math.Min(pb[1], pc[1])) - midZ - Eps));
+            var toZ = Math.Min(depth - 1, (int)Math.Floor(Math.Max(pa[1], Math.Max(pb[1], pc[1])) - midZ + Eps));
             for (var z = fromZ; z <= toZ; z++)
             for (var x = fromX; x <= toX; x++)
             {
                 var cell = z * width + x;
                 if (laid[cell]) continue;
-                if (Bary(x, z, pa, pb, pc) is not { } bw || bw.U < -Eps || bw.V < -Eps || bw.W < -Eps) continue;
-                field[cell] = bw.U * heights[a] + bw.V * heights[b] + bw.W * heights[c];
+                if (Bary(midX + x, midZ + z, pa, pb, pc) is not { } bw || bw.U < -Eps || bw.V < -Eps || bw.W < -Eps) continue;
+                field[cell] = bw.U * pa[2] + bw.V * pb[2] + bw.W * pc[2];
                 laid[cell] = true;
             }
         }
         for (var cell = 0; cell < field.Length; cell++)
-            if (!laid[cell]) field[cell] = Interpolate(poly, heights, [], cell % width, cell / width);
+            if (!laid[cell]) field[cell] = Interpolate(poly, [], midX + cell % width, midZ + cell / width);
         return field;
     }
 

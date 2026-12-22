@@ -430,7 +430,6 @@ public static class Decorator
         List<double[]> centerline = pool ? [] : Centerline.Of(fluid.Points);
         var stationOf = bed.Select(cell => pool ? 0
                                : (int)Math.Round(Polyline.Nearest(centerline, cell.X + 0.5, cell.Z + 0.5).Arc)).ToArray();
-        double[] arc = [.. Enumerable.Range(0, stationOf.Max() + 1).Select(station => (double)station)];
         var bothWays = !pool && context.Symmetry.RunsBack(fluid.Points);
         var shore = (pool
             ? FluidBed.PoolShoreCells(fluid.Points, fluid.Shore, fluid.Edge, fluid.ShoreWander, fluid.Seed)
@@ -461,7 +460,7 @@ public static class Decorator
             var covered = new List<(int X, int Z)>();
             images.Add(covered);
             var cells = new List<(int X, int Z, int SurfaceSolid, int Depth, bool FillOnly, int Station)>(bed.Count);
-            var lowest = new double[arc.Length];
+            var lowest = new double[stationOf.Max() + 1];
             Array.Fill(lowest, double.PositiveInfinity);
             for (var at = 0; at < bed.Count; at++)
             {
@@ -485,7 +484,7 @@ public static class Decorator
             // The line the fluid stands at: the author's where they stated one, else this image's own reaches over
             // the surfaces it crosses. A stated line is the same Y at every image, a level plane being level in all
             // of them.
-            var lines = Reaches.Floors(arc, Reaches.Low(lowest, null), below: 0, water: 0, bothWays);
+            var lines = Reaches.Floors([.. Reaches.Low(lowest, null).Select((low, station) => ((double)station, low))], below: 0, water: 0, bothWays);
 
             foreach (var (x, z, surfaceSolid, depth, fillOnly, station) in cells)
             {

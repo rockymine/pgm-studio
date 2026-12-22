@@ -2,7 +2,7 @@ using PgmStudio.Geom.Algorithms;
 
 namespace PgmStudio.Geom;
 
-/// <summary>What a <see cref="Shape"/> is: a point, a line with a width, an area inside a ring, or a solid body.</summary>
+/// <summary>What a <see cref="Shape"/> is.</summary>
 public enum ShapeKind
 {
     /// <summary>One spot on the plan.</summary>
@@ -11,6 +11,10 @@ public enum ShapeKind
     Line,
     /// <summary>The inside of a closed ring.</summary>
     Area,
+    /// <summary>The surface drawn through lines with heights, each joined to the one before it.</summary>
+    Loft,
+    /// <summary>The surface over points with heights, joined into triangles.</summary>
+    Mesh,
     /// <summary>A body standing in the block grid.</summary>
     Solid,
 }
@@ -29,22 +33,29 @@ public sealed class Shape
 
     private static readonly IReadOnlyList<double[]> NoRing = [];
 
-    private readonly Func<IReadOnlyList<double[]>> _drawOutline;
+    private readonly IReadOnlyList<(double[]? In, double[]? Out)> _handles;
     private readonly StrokeEdge _edge;
     private readonly uint _seed;
     private readonly LineEnds _ends;
+    private readonly int _samples;
     private IReadOnlyList<double[]>? _outline;
+    private double[]? _arcs;
+    private (double At, double Height)[]? _heights;
+    private List<(int A, int B, int C)>? _triangles;
+    private Dictionary<(int X, int Z), int>? _tops;
 
-    private Shape(ShapeKind kind, IReadOnlyList<double[]> points, Func<IReadOnlyList<double[]>> outline, Solid? body = null,
-                  double halfWidth = 0, EllipseAxes? axes = null, StrokeEdge edge = StrokeEdge.Solid, uint seed = 0,
-                  LineEnds ends = LineEnds.Square)
+    private Shape(ShapeKind kind, IReadOnlyList<double[]> points, Solid? body = null, double halfWidth = 0, EllipseAxes? axes = null,
+                  StrokeEdge edge = StrokeEdge.Solid, uint seed = 0, LineEnds ends = LineEnds.Square,
+                  IReadOnlyList<Shape>? lines = null, int samples = 0, IReadOnlyList<(double[]? In, double[]? Out)>? handles = null)
     {
+        _handles = handles ?? [];
+        Lines = lines ?? [];
+        _samples = samples;
         _ends = ends;
         _edge = edge;
         _seed = seed;
         Kind = kind;
         Points = points;
-        _drawOutline = outline;
         Body = body;
         HalfWidth = halfWidth;
         Axes = axes;
@@ -53,11 +64,20 @@ public sealed class Shape
     /// <summary>What the shape is.</summary>
     public ShapeKind Kind { get; }
 
-    /// <summary>The points it was drawn through: a point's one, a line's centreline, an area's corners, an ellipse's centre.</summary>
+    /// <summary>The points it was drawn through, each <c>[x, z]</c> or, where it states a height, <c>[x, z, height]</c>.</summary>
     public IReadOnlyList<double[]> Points { get; }
 
-    /// <summary>The closed ring the shape covers; empty for a point and for a shape with nothing inside.</summary>
-    public IReadOnlyList<double[]> Outline => _outline ??= _drawOutline();
+    /// <summary>The lines a loft is drawn through, in order; empty for every other kind.</summary>
+    public IReadOnlyList<Shape> Lines { get; }
+
+    /// <summary>The closed ring the shape covers; empty for a point, a loft, a mesh and a shape with nothing inside.</summary>
+    public IReadOnlyList<double[]> Outline => _outline ??= Kind switch
+    {
+        ShapeKind.Line => StrokeOutline.Ring(Points, HalfWidth, _edge, _seed, _ends),
+        ShapeKind.Solid => Body!.IsEmpty ? NoRing : Ring(Body.PlanBounds()),
+        ShapeKind.Area => Axes is { } axes ? EllipseRing(axes) : Points.Count >= 3 ? CornerRing() : NoRing,
+        _ => NoRing,
+    };
 
     /// <summary>How far a line reaches to each side of its centreline; 0 for every other kind.</summary>
     public double HalfWidth { get; }
@@ -69,33 +89,42 @@ public sealed class Shape
     public Solid? Body { get; }
 
     /// <summary>One spot.</summary>
-    public static Shape Point(double x, double z) => new(ShapeKind.Point, [[x, z]], () => NoRing);
+    public static Shape Point(double x, double z) => new(ShapeKind.Point, [[x, z]]);
 
     /// <summary>The band <paramref name="halfWidth"/> to each side of a centreline of straight legs; a closed one has no ends.</summary>
     public static Shape Line(IReadOnlyList<double[]> centreline, double halfWidth, StrokeEdge edge = StrokeEdge.Solid, uint seed = 0,
                              LineEnds ends = LineEnds.Square)
-        => new(ShapeKind.Line, centreline, () => StrokeOutline.Ring(centreline, halfWidth, edge, seed, ends), halfWidth: halfWidth,
-               edge: edge, seed: seed, ends: ends);
+        => new(ShapeKind.Line, centreline, halfWidth: halfWidth, edge: edge, seed: seed, ends: ends);
 
     /// <summary>The band <paramref name="halfWidth"/> to each side of the line through the centres of
     /// <paramref name="columns"/>.</summary>
     public static Shape Line(IReadOnlyList<Column> columns, double halfWidth)
         => Line([.. columns.Select(column => column.Centre)], halfWidth);
 
+    /// <summary>The surface through lines in order, every point of theirs stating the course it stands at.</summary>
+    public static Shape Loft(IReadOnlyList<Shape> lines, int samplesPerBlock = 3)
+        => new(ShapeKind.Loft, [.. lines.SelectMany(line => line.Points)], lines: lines, samples: samplesPerBlock);
+
+    /// <summary>The surface over points in any order, each with its height, joined by <see cref="Delaunay"/>.</summary>
+    public static Shape Mesh(IReadOnlyList<double[]> points) => new(ShapeKind.Mesh, points);
+
     /// <summary>The inside of <paramref name="ring"/>, as given.</summary>
-    public static Shape Area(IReadOnlyList<double[]> ring) => new(ShapeKind.Area, ring, () => ring.Count >= 3 ? ring : NoRing);
+    public static Shape Area(IReadOnlyList<double[]> ring) => new(ShapeKind.Area, ring);
 
     /// <summary>The rectangle between two corners, its ring from the low corner round.</summary>
     public static Shape Rectangle(double minX, double minZ, double maxX, double maxZ)
-        => Area([[minX, minZ], [maxX, minZ], [maxX, maxZ], [minX, maxZ]]);
+        => Area(Ring(new(minX, minZ, maxX, maxZ)));
+
+    private static IReadOnlyList<double[]> Ring(Rectangle box)
+        => [[box.MinX, box.MinZ], [box.MaxX, box.MinZ], [box.MaxX, box.MaxZ], [box.MinX, box.MaxZ]];
 
     /// <summary>The ellipse about a centre, its x radius turned <paramref name="turnDegrees"/> from east toward south, its ring points on whole blocks.</summary>
     public static Shape Ellipse(double centreX, double centreZ, double radiusX, double radiusZ, double turnDegrees = 0)
-        => new(ShapeKind.Area, [[centreX, centreZ]], () => EllipseRing(centreX, centreZ, radiusX, radiusZ, turnDegrees),
-               axes: new EllipseAxes(centreX, centreZ, radiusX, radiusZ, turnDegrees));
+        => new(ShapeKind.Area, [[centreX, centreZ]], axes: new EllipseAxes(centreX, centreZ, radiusX, radiusZ, turnDegrees));
 
-    private static List<double[]> EllipseRing(double centreX, double centreZ, double radiusX, double radiusZ, double turnDegrees)
+    private static List<double[]> EllipseRing(EllipseAxes axes)
     {
+        var (centreX, centreZ, radiusX, radiusZ, turnDegrees) = axes;
         double turn = turnDegrees * Math.PI / 180, cosTurn = Math.Cos(turn), sinTurn = Math.Sin(turn);
         var ring = new List<double[]>(EllipsePoints);
         for (var at = 0; at < EllipsePoints; at++)
@@ -113,29 +142,25 @@ public sealed class Shape
 
     /// <summary>The polygon through <paramref name="corners"/>, each edge curved where <paramref name="handles"/> gives it a handle.</summary>
     public static Shape Polygon(IReadOnlyList<double[]> corners, Func<int, (double[]? In, double[]? Out)>? handles = null)
+        => new(ShapeKind.Area, corners, handles: handles is null ? null : [.. Enumerable.Range(0, corners.Count).Select(handles)]);
+
+    private IReadOnlyList<double[]> CornerRing()
     {
-        if (corners.Count < 3) return new(ShapeKind.Area, corners, () => NoRing);
-        if (handles is null) return new(ShapeKind.Area, corners, () => [.. corners.Select(corner => new[] { corner[0], corner[1] })]);
+        if (_handles.Count == 0) return Points.All(corner => corner.Length == 2) ? Points : [.. Points.Select(corner => corner[..2])];
         var ring = new List<double[]>();
-        for (var at = 0; at < corners.Count; at++)
+        for (var at = 0; at < Points.Count; at++)
         {
-            var next = (at + 1) % corners.Count;
-            double[] from = corners[at], to = corners[next];
-            var leaving = handles(at).Out;
-            var arriving = handles(next).In;
+            var next = (at + 1) % Points.Count;
+            double[] from = Points[at], to = Points[next];
+            var (leaving, arriving) = (_handles[at].Out, _handles[next].In);
             if (leaving is not null || arriving is not null) ring.AddRange(Bezier(from, leaving ?? from, arriving ?? to, to));
-            else ring.Add([from[0], from[1]]);
+            else ring.Add(from[..2]);
         }
-        return new(ShapeKind.Area, corners, () => ring);
+        return ring;
     }
 
     /// <summary>A solid body, its outline the plan box it fits in.</summary>
-    public static Shape Of(Solid body)
-    {
-        if (body.IsEmpty) return new(ShapeKind.Solid, [], () => NoRing, body);
-        var (minX, minZ, maxX, maxZ) = body.PlanBounds();
-        return new(ShapeKind.Solid, [], () => [[minX, minZ], [maxX, minZ], [maxX, maxZ], [minX, maxZ]], body);
-    }
+    public static Shape Of(Solid body) => new(ShapeKind.Solid, [], body);
 
     /// <summary>The columns the shape covers, each tested at its centre; a line's are its <see cref="Hits"/>.</summary>
     public IEnumerable<(int X, int Z)> Cells() => Kind switch
@@ -143,6 +168,8 @@ public sealed class Shape
         ShapeKind.Point => [((int)Math.Floor(Points[0][0]), (int)Math.Floor(Points[0][1]))],
         ShapeKind.Solid => SolidCells(),
         ShapeKind.Line => Hits().Select(hit => (hit.X, hit.Z)),
+        ShapeKind.Loft => Tops.Keys,
+        ShapeKind.Mesh => Triangles.SelectMany(corners => Inside([Points[corners.A], Points[corners.B], Points[corners.C]])).Distinct(),
         _ => Inside(Outline),
     };
 
@@ -165,6 +192,88 @@ public sealed class Shape
         return found.OrderBy(cell => cell.Hit.Arc).ThenBy(cell => cell.X).ThenBy(cell => cell.Z);
     }
 
+    /// <summary>How far along a line each of its points lies, in blocks.</summary>
+    public IReadOnlyList<double> Arcs => _arcs ??= Lengths();
+
+    private double[] Lengths()
+    {
+        var arcs = new double[Points.Count];
+        for (var at = 1; at < arcs.Length; at++)
+            arcs[at] = arcs[at - 1] + double.Hypot(Points[at][0] - Points[at - 1][0], Points[at][1] - Points[at - 1][1]);
+        return arcs;
+    }
+
+    /// <summary>The place <paramref name="arc"/> blocks along a line, held to its ends.</summary>
+    public (double X, double Z) PointAlong(double arc)
+    {
+        var to = 1;
+        while (to < Points.Count - 1 && Arcs[to] < arc) to++;
+        double[] before = Points[to - 1], after = Points[to];
+        var span = Arcs[to] - Arcs[to - 1];
+        var share = span > 0 ? Math.Clamp((arc - Arcs[to - 1]) / span, 0, 1) : 0;
+        return (before[0] + (after[0] - before[0]) * share, before[1] + (after[1] - before[1]) * share);
+    }
+
+    /// <summary>The height <paramref name="arc"/> blocks along a line, straight between stated points; null where none is stated.</summary>
+    public double? HeightAlong(double arc)
+    {
+        _heights ??= [.. Points.Zip(Arcs).Where(point => point.First.Length > 2).Select(point => (point.Second, point.First[2]))];
+        if (_heights.Length == 0) return null;
+        if (arc <= _heights[0].At) return _heights[0].Height;
+        if (arc >= _heights[^1].At) return _heights[^1].Height;
+        int before = 0, after = _heights.Length - 1;
+        while (after - before > 1)
+        {
+            var middle = (before + after) / 2;
+            if (_heights[middle].At < arc) before = middle;
+            else after = middle;
+        }
+        var ((from, low), (to, high)) = (_heights[before], _heights[after]);
+        return low + (high - low) * ((arc - from) / (to - from));
+    }
+
+    /// <summary>The height at a place, from a line's nearest point or the surface there; null where none is stated.</summary>
+    public double? HeightAt(double x, double z)
+    {
+        if (Kind == ShapeKind.Line) return HeightAlong(Polyline.Nearest(Points, x, z).Arc);
+        if (Kind == ShapeKind.Loft) return Tops.TryGetValue(Column.Holding(x, z), out var top) ? top : null;
+        return HasSurface ? Triangulation.Interpolate(Points, Triangles, x, z) : null;
+    }
+
+    /// <summary>A mesh's height at the centre of every column of <paramref name="grid"/>, row by row along x.</summary>
+    public double[] Heights(ColumnRect grid) => Kind == ShapeKind.Mesh
+        ? Triangulation.Raster(Points, Triangles, grid) : throw new InvalidOperationException("Only a mesh has a grid of heights.");
+
+    private bool HasSurface => Kind is ShapeKind.Area or ShapeKind.Mesh && Points.Count > 0 && Points.All(corner => corner.Length > 2);
+
+    private List<(int A, int B, int C)> Triangles
+        => _triangles ??= Kind == ShapeKind.Mesh ? Delaunay.Triangulate(Points) : Triangulation.EarClip(Points);
+
+    /// <summary>The line with the heights stated at distances along it, a point put in where none stands.</summary>
+    public Shape Graded(IEnumerable<(double Arc, double Height)> stated)
+    {
+        var graded = stated.DistinctBy(height => height.Arc).ToDictionary(height => height.Arc, height =>
+        {
+            var (x, z) = PointAlong(height.Arc);
+            return new[] { x, z, height.Height };
+        });
+        foreach (var (point, arc) in Points.Zip(Arcs)) graded.TryAdd(arc, [point[0], point[1]]);
+        return Line([.. graded.OrderBy(point => point.Key).Select(point => point.Value)], HalfWidth, _edge, _seed, _ends);
+    }
+
+    /// <summary>The highest course a loft's surface reaches in each column it covers.</summary>
+    public IReadOnlyDictionary<(int X, int Z), int> Tops
+    {
+        get
+        {
+            if (_tops is not null) return _tops;
+            _tops = [];
+            foreach (var (x, y, z) in Algorithms.Loft.Blocks(Lines, _samples))
+                if (!_tops.TryGetValue((x, z), out var top) || y > top) _tops[(x, z)] = y;
+            return _tops;
+        }
+    }
+
     /// <summary>The columns a line's centreline runs through, from its first end to its last.</summary>
     public IReadOnlyList<(int X, int Z)> Centreline() => Kind == ShapeKind.Line
         ? [.. Line(Points, 0.5).Cells()] : throw new InvalidOperationException("Only a line has a centreline.");
@@ -185,6 +294,8 @@ public sealed class Shape
     public bool Holds(double x, double z) => Kind switch
     {
         ShapeKind.Point => Math.Floor(x) == Math.Floor(Points[0][0]) && Math.Floor(z) == Math.Floor(Points[0][1]),
+        ShapeKind.Loft => Tops.ContainsKey(Column.Holding(x, z)),
+        ShapeKind.Mesh => Triangles.Any(corners => PgmStudio.Geom.Polygon.PointInRing(x, z, [Points[corners.A], Points[corners.B], Points[corners.C]])),
         ShapeKind.Line => Points.Count >= 2 && HalfWidth > 0 && Polyline.Length(Points) > 0 && OnLine(x, z, null) is not null,
         _ => Outline.Count >= 3 && PgmStudio.Geom.Polygon.PointInRing(x, z, Outline),
     };

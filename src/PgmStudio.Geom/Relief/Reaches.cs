@@ -23,16 +23,15 @@ public static class Reaches
         return low;
     }
 
-    /// <summary>The floor at each station of a course: <paramref name="below"/> blocks under the lowest ground
-    /// beside it (<paramref name="low"/>, where a station with none constrains nothing), floored to a block, with
-    /// <paramref name="water"/> blocks of water over it never standing above that ground. <paramref name="arc"/>
-    /// is each station's distance along the course. A course that <paramref name="bothWays"/> holds one floor the
-    /// whole way, under the lowest ground anywhere along it. NaN throughout where no station has ground.</summary>
-    public static double[] Floors(IReadOnlyList<double> arc, IReadOnlyList<double> low, double below, double water,
-                                  bool bothWays)
+    /// <summary>The level floor at each station of a course that never climbs; NaN where none has ground.</summary>
+    /// <param name="stations">The lowest ground at each distance along it, infinite where none is.</param>
+    /// <param name="below">Blocks the floor lies under that ground.</param>
+    /// <param name="water">Blocks of water over the floor, which never stand above that ground.</param>
+    /// <param name="bothWays">Whether one floor is held the whole way.</param>
+    public static double[] Floors(IReadOnlyList<(double Arc, double Low)> stations, double below, double water, bool bothWays)
     {
-        var floors = new double[low.Count];
-        var grounded = low.Where(double.IsFinite).ToList();
+        var floors = new double[stations.Count];
+        var grounded = stations.Select(station => station.Low).Where(double.IsFinite).ToList();
         if (grounded.Count == 0)
         {
             Array.Fill(floors, double.NaN);
@@ -46,17 +45,18 @@ public static class Reaches
 
         var level = grounded[0] - below;
         double running = level, since = 0;
-        for (var j = 0; j < low.Count; j++)
+        for (var j = 0; j < floors.Length; j++)
         {
-            running = Math.Min(running, low[j] - below);
+            var (arc, low) = stations[j];
+            running = Math.Min(running, low - below);
             var falls = running <= level - ModifierDefaults.RiverFall && since >= ModifierDefaults.RiverReach;
-            if (j > 0 && (falls || Math.Floor(level) + water > low[j]))
+            if (j > 0 && (falls || Math.Floor(level) + water > low))
             {
                 level = running;
                 since = 0;
             }
             floors[j] = Math.Floor(level);
-            if (j > 0) since += arc[j] - arc[j - 1];
+            if (j > 0) since += arc - stations[j - 1].Arc;
         }
         return floors;
     }

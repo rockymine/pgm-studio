@@ -1463,19 +1463,15 @@ public static class SketchRasterizer
         var rng = new Rng(shape.StrokeSeed ?? 0);
         int? Top(int x, int z) => cells.TryGetValue((x, z), out var column) ? column.Top - 1 : null;
 
-        var lofted = new Dictionary<(int X, int Z), int>();
+        var sides = new List<List<Shape>>();
         foreach (var (side, left) in new[] { (shape.Sides!.Left, true), (shape.Sides.Right, false) })
         {
             if (side is null) continue;
-            var frames = SideLoft.Frames(centerline, Math.Abs(shape.Radius ?? 0), left, side, rng, Top,
-                                         (x, z) => claimed.Contains((x, z)), (x, z) => band.Contains((x, z)));
-            foreach (var (cell, course) in SideLoft.Columns(frames))
-                if (!lofted.TryGetValue(cell, out var held) || course > held) lofted[cell] = course;
+            sides.Add(SideLoft.Rungs(centerline, Math.Abs(shape.Radius ?? 0), left, side, rng, Top,
+                                     (x, z) => claimed.Contains((x, z)), (x, z) => band.Contains((x, z))));
         }
+        var lofted = SideLoft.Columns(sides);
 
-        // A loft runs straight between two frames where the band's edge and the far points' line curve. A
-        // column between the band and the loft stands at its lowest lofted neighbour, and so, one after
-        // another, does a column closed in on three sides by the loft and the band.
         int? Lowest((int X, int Z) gap, int closed)
         {
             if (band.Contains(gap) || lofted.ContainsKey(gap) || claimed.Contains(gap) || !cells.ContainsKey(gap)) return null;
@@ -2395,25 +2391,9 @@ public static class SketchRasterizer
     {
         if (s.Image is { } image) return image.Thickness;
         if (ShapeLoft.Is(s)) return ShapeLoft.Thickness(s, fold);
-        if ((s.Type == ShapeKinds.Polygon || s.Type == ShapeKinds.Lasso) && s.Vertices is { Length: >= 3 } verts
-            && s.AnchorHeights is { } ah && ah.Length == verts.Length)
-        {
-            var poly = verts.Select(v => new[] { v[0], v[1] }).ToList();
-            var tris = Triangulation.EarClip(poly);
-            return (x, z) => Triangulation.Interpolate(poly, ah, tris, x, z);
-        }
-
-        if (s.Type == ShapeKinds.Polyline && s.Vertices is { Length: >= 2 } line
-            && s.AnchorHeights is { } graded && graded.Length == line.Length)
-        {
-            // The same curve the band was offset from, so the arc a cell is read at is the arc it stands on.
-            var centerline = Centerline.Of([.. line.Select(v => new[] { v[0], v[1] })]);
-            if (ArcProfile.Of(centerline, graded) is { } profile)
-                return (x, z) => profile.At(Geom.Algorithms.Polyline.Nearest(centerline, x, z).Arc);
-        }
-
-        double bh = s.Height ?? 1;
-        return (_, _) => bh;
+        var shape = ShapeOf(s);
+        var uniform = s.Height ?? 1;
+        return (x, z) => shape.HeightAt(x, z) ?? uniform;
     }
 
     /// <summary>The plan shape a sketch shape is drawn as: its outline, its columns and a solid's body.</summary>
@@ -2421,11 +2401,19 @@ public static class SketchRasterizer
     {
         ShapeKinds.Rectangle => Shape.Rectangle(s.MinX ?? 0, s.MinZ ?? 0, s.MaxX ?? 0, s.MaxZ ?? 0),
         ShapeKinds.Circle    => Shape.Circle(s.CenterX ?? 0, s.CenterZ ?? 0, s.Radius ?? 0),
-        ShapeKinds.Polygon or ShapeKinds.Lasso => Shape.Polygon(s.Vertices ?? [], HandlesOf(s.Controls)),
-        ShapeKinds.Polyline => Shape.Line(Centerline.Of(s.Vertices ?? []), s.Radius ?? 0, ParseStrokeEdge(s.StrokeEdge), s.StrokeSeed ?? 0,
+        ShapeKinds.Polygon or ShapeKinds.Lasso => Shape.Polygon(PointsOf(s), HandlesOf(s.Controls)),
+        ShapeKinds.Polyline => Shape.Line(Centerline.Of(PointsOf(s)), s.Radius ?? 0, ParseStrokeEdge(s.StrokeEdge), s.StrokeSeed ?? 0,
                                                   s.StrokeEnds == "round" ? LineEnds.Round : LineEnds.Square),
         _ => SketchSolids.BodyOf(s) is { } body ? Shape.Of(body) : Shape.Area([]),
     };
+
+    private static double[][] PointsOf(SketchShape s)
+    {
+        var vertices = s.Vertices ?? [];
+        return s.AnchorHeights is { } heights && heights.Length == vertices.Length
+            ? [.. vertices.Zip(heights, (vertex, height) => new[] { vertex[0], vertex[1], height })]
+            : [.. vertices.Select(vertex => new[] { vertex[0], vertex[1] })];
+    }
 
     private static Func<int, (double[]? In, double[]? Out)>? HandlesOf(Dictionary<string, SketchControl>? controls)
         => controls is null || controls.Count == 0 ? null

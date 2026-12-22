@@ -87,25 +87,25 @@ public sealed class SketchSidesTests
 
     // A straight line along x whose left side, towards -z, has a flat hugging it out to z -10 and land out to
     // z -landTo, every column of it at course 8; the band stands at course 10.
-    private static List<SideLoft.Frame> Hugged(int landTo)
+    private static List<Shape> Hugged(int landTo)
     {
         var centerline = Enumerable.Range(0, 81).Select(step => new[] { step * 0.5, 0.0 }).ToList();
         int? Top(int x, int z) => x is >= -5 and <= 45 && z >= -landTo && z <= 1 ? (z >= -2 ? 10 : 8) : null;
-        return SideLoft.Frames(centerline, 1.5, left: true, new SketchSide { Setback = [4, 6], Rise = [2, 2] },
+        return SideLoft.Rungs(centerline, 1.5, left: true, new SketchSide { Setback = [4, 6], Rise = [2, 2] },
             new Rng(5), Top, laid: (_, z) => z is >= -10 and <= -3, own: (_, z) => z is >= -2 and <= 1);
     }
 
     [Test]
-    public async Task A_frame_aims_across_laid_ground_hugging_the_line_to_the_end_of_the_land()
+    public async Task A_rung_aims_across_laid_ground_hugging_the_line_to_the_end_of_the_land()
     {
         var reached = Hugged(landTo: 14);
         var beyond = Hugged(landTo: 20);
 
-        Console.WriteLine(string.Join(" ", reached.Select(frame => $"({frame.Far.X},{frame.Far.Z},{frame.Far.Y})")));
+        Console.WriteLine(string.Join(" ", reached.Select(rung => string.Join(",", rung.Points[^1]))));
         await Assert.That(reached).IsNotEmpty();
         // Each lands past the land's end, at the line's course and the side's rise.
-        await Assert.That(reached.All(frame => frame.Far.Z < -14 && frame.Far.Y == 12 && !frame.OnRim)).IsTrue();
-        // Land reaching further than a frame may aim leaves the side with none.
+        await Assert.That(reached.All(rung => rung.Points[^1] is [_, < -14, 12])).IsTrue();
+        // Land reaching further than a rung may aim leaves the side with none.
         await Assert.That(beyond).IsEmpty();
     }
 
@@ -127,22 +127,22 @@ public sealed class SketchSidesTests
     [Test]
     [Arguments(false)]
     [Arguments(true)]
-    public async Task Neighbouring_frames_neither_crowd_nor_cross_nor_climb_past_the_sides_limit(bool dramatic)
+    public async Task Neighbouring_rungs_neither_crowd_nor_cross_nor_climb_past_the_sides_limit(bool dramatic)
     {
         var line = Centerline.Of([[0.5, 0.5], [20.5, 14.5], [30.5, 40.5], [10.5, 60.5]]);
         var side = new SketchSide { Setback = [4, 9], Rise = [-6, 14], Dramatic = dramatic };
         var limit = dramatic ? SideLoft.DramaticClimb : SideLoft.Climb;
 
-        var frames = SideLoft.Frames(line, 1.5, left: true, side, new Rng(3), (_, _) => 10, (_, _) => false, (_, _) => false);
+        var rungs = SideLoft.Rungs(line, 1.5, left: true, side, new Rng(3), (_, _) => 10, (_, _) => false, (_, _) => false);
 
-        await Assert.That(frames.Count).IsGreaterThan(8);
-        for (var at = 1; at < frames.Count; at++)
+        await Assert.That(rungs.Count).IsGreaterThan(8);
+        for (var at = 1; at < rungs.Count; at++)
         {
-            var (before, frame) = (frames[at - 1], frames[at]);
-            double Apart(Vec3 one, Vec3 other) => Math.Sqrt((one.X - other.X) * (one.X - other.X) + (one.Z - other.Z) * (one.Z - other.Z));
-            await Assert.That(Apart(frame.Edge, before.Edge)).IsGreaterThanOrEqualTo(SideLoft.EdgeApart);
-            await Assert.That(Apart(frame.Far, before.Far)).IsGreaterThanOrEqualTo(SideLoft.FarApart / 2);
-            await Assert.That(Math.Abs(frame.Far.Y - before.Far.Y)).IsLessThanOrEqualTo(limit * Apart(frame.Far, before.Far) + 1e-9);
+            var (before, rung) = (rungs[at - 1].Points, rungs[at].Points);
+            double Apart(double[] one, double[] other) => Math.Sqrt((one[0] - other[0]) * (one[0] - other[0]) + (one[1] - other[1]) * (one[1] - other[1]));
+            await Assert.That(Apart(rung[0], before[0])).IsGreaterThanOrEqualTo(SideLoft.EdgeApart);
+            await Assert.That(Apart(rung[^1], before[^1])).IsGreaterThanOrEqualTo(SideLoft.FarApart / 2);
+            await Assert.That(Math.Abs(rung[^1][2] - before[^1][2])).IsLessThanOrEqualTo(limit * Apart(rung[^1], before[^1]) + 1e-9);
         }
     }
 
@@ -192,7 +192,7 @@ public sealed class SketchSidesTests
                 var distance = Math.Sqrt(Math.Pow(line[at][0] - cell.X - 0.5, 2) + Math.Pow(line[at][1] - cell.Z - 0.5, 2));
                 if (distance < least) (nearest, least) = (at, distance);
             }
-            // The far points' line runs straight between two frames a least setback out, so it is held to a block less.
+            // The far points' line runs straight between two rungs a least setback out, so it is held to a block less.
             if (least > BendRadius + BendLeast - 1) continue;
             // A column past an end of the line lies beyond the road, not beside it.
             var (end, inner) = nearest == 0 ? (0, 1) : (line.Count - 1, line.Count - 2);
@@ -261,18 +261,17 @@ public sealed class SketchSidesTests
         var line = Centerline.Of([[0.5, 0.5], [20.5, 14.5], [30.5, 40.5], [10.5, 60.5]]);
         var side = new SketchSide { Setback = [3, 6], Rise = [9, 13], Dramatic = true, Shelf = true };
 
-        var frames = SideLoft.Frames(line, 0, left: false, side, new Rng(7), (_, _) => 4, (_, _) => false, (_, _) => false);
+        var rungs = SideLoft.Rungs(line, 0, left: false, side, new Rng(7), (_, _) => 4, (_, _) => false, (_, _) => false);
 
-        await Assert.That(frames.All(frame => frame.Points.Length is 2 or 3)).IsTrue();
-        await Assert.That(frames.Count(frame => frame.Shelf is not null)).IsGreaterThan(1);
-        await Assert.That(frames.Count(frame => frame.Shelf is null)).IsGreaterThan(1);
-        await Assert.That(frames.Select(frame => frame.Far.Y).Distinct().Count()).IsGreaterThan(2);
-        foreach (var frame in frames.Where(frame => frame.Shelf is not null))
+        await Assert.That(rungs.All(rung => rung.Points.Count is 2 or 3)).IsTrue();
+        await Assert.That(rungs.Count(rung => rung.Points.Count == 3)).IsGreaterThan(1);
+        await Assert.That(rungs.Count(rung => rung.Points.Count == 2)).IsGreaterThan(1);
+        await Assert.That(rungs.Select(rung => rung.Points[^1][2]).Distinct().Count()).IsGreaterThan(2);
+        foreach (var rung in rungs.Where(rung => rung.Points.Count == 3))
         {
-            var shelf = frame.Shelf!.Value;
-            double Out(Vec3 point) => Math.Sqrt((point.X - frame.Edge.X) * (point.X - frame.Edge.X) + (point.Z - frame.Edge.Z) * (point.Z - frame.Edge.Z));
-            await Assert.That(shelf.Y).IsBetween(frame.Edge.Y, frame.Far.Y);
-            await Assert.That(Out(shelf)).IsLessThan(Out(frame.Far));
+            var (edge, shelf, far) = (rung.Points[0], rung.Points[1], rung.Points[2]);
+            await Assert.That(shelf[2]).IsBetween(edge[2], far[2]);
+            await Assert.That(Shape.Line([edge, shelf], 0).Arcs[^1]).IsLessThan(Shape.Line([edge, far], 0).Arcs[^1]);
         }
     }
 

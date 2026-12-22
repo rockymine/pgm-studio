@@ -106,9 +106,9 @@ public sealed class SketchFramesTests
         var chain = ShapeLoft.Chain(shape, new Fold(axis));
 
         await Assert.That(chain.Count).IsEqualTo(3);
-        await Assert.That(chain[0].Select(point => point[1]).Distinct().ToList()).IsEquivalentTo(new[] { -6.0 });
+        await Assert.That(chain[0].Points.Select(point => point[1]).Distinct().ToList()).IsEquivalentTo(new[] { -6.0 });
         // The image runs the way the centre line does, so no rail crosses another.
-        await Assert.That(chain[0][0][0]).IsEqualTo(chain[1][0][0]);
+        await Assert.That(chain[0].Points[0][0]).IsEqualTo(chain[1].Points[0][0]);
 
         // One curve through seven, five and seven is level where it crosses the centre line. Two lofts meeting
         // there would each have climbed a course by the second block out.
