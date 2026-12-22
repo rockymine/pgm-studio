@@ -23,8 +23,8 @@ namespace PgmStudio.Export.Tests;
 public sealed class DressingScopeTests
 {
     private static string Layout(string body) => $$$"""
-        {"setup":{"bbox":{"min_x":-40,"max_x":40,"min_z":-40,"max_z":40},
-                  "center":{"cx":0,"cz":0},"mirror_mode":"rot_180"},
+        {"setup":{"bbox":{"min_x":-40,"max_x":40,"min_z":-40,"max_z":40}},
+         "symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},
          "layers":[{"base_y":0,"layout":{"shapes":[]}}]{{{body}}}}
         """;
 

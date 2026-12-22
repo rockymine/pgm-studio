@@ -308,6 +308,12 @@ public sealed record PieceAddRequest(
     string? Team = null,
     int[][]? Points = null);
 
+/// <summary>The map's symmetry, the body of <c>PUT /map/{slug}/intent/symmetry</c>.</summary>
+/// <param name="Mode">How the drawn side is copied; <c>none</c> copies nothing.</param>
+/// <param name="CenterX">The centre it is copied about, east to west.</param>
+/// <param name="CenterZ">The centre, north to south.</param>
+public sealed record SymmetryRequest([property: WordSet(typeof(SymmetryModes))] string Mode, double CenterX = 0, double CenterZ = 0);
+
 /// <summary>A room's house, whole — the body of <c>PUT /map/{slug}/intent/pieces/{id}/house</c>.</summary>
 /// <param name="House">The house: its wings, the room first, and the style it states, absent for the map's.</param>
 /// <param name="Alone">Set it on the named image only, rather than on every image of its unit.</param>

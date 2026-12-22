@@ -106,7 +106,7 @@ public static class Composer
     {
         var (layout, intent) = ComposedSketch.Of(plan, unit);
         var layoutJson = JsonSerializer.Serialize(layout, SketchLayout.Json);
-        var sketch = SketchMeasures.Context(layoutJson, intent, layout.Setup?.Board, cell)
+        var sketch = SketchMeasures.Context(layoutJson, intent, cell)
             ?? throw new InvalidOperationException("a composed plan compiled to a sketch that builds nothing");
         return LayoutEvaluator.Gate(sketch, EvaluationProfile.Composer);
     }

@@ -744,7 +744,6 @@ static int RunIslandSketch(string mapDir, string outJson)
 
     var layout = new PgmStudio.Build.Sketch.SketchLayout
     {
-        Setup = new PgmStudio.Build.Sketch.SketchSetup { MirrorMode = "none", Center = new PgmStudio.Build.Sketch.SketchCenter { Cx = shapes.Count > 0 ? (minX + maxX) / 2 : 0, Cz = shapes.Count > 0 ? (minZ + maxZ) / 2 : 0 } },
         Layers = [PgmStudio.Build.Sketch.SketchLayer.Ground(shapes, islandGroups)],
     };
     File.WriteAllText(outJson, layout.ToJson());

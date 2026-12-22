@@ -17,8 +17,7 @@ namespace PgmStudio.Api.Tests;
 public sealed class MapChangeEndpointsTests
 {
     private const string Layout = """
-        {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},
-         "layers":[{"id":"ground","base_y":0,"layout":{
+        {"layers":[{"id":"ground","base_y":0,"layout":{
            "shapes":[{"id":"s1","type":"rectangle","operation":"add",
                       "min_x":-20,"max_x":20,"min_z":-20,"max_z":20,"floor":0,"height":12}],
            "groups":[{"id":"i","name":"I","shapeIds":["s1"]}]}}]}
@@ -29,7 +28,7 @@ public sealed class MapChangeEndpointsTests
     private static object Body() => new
     {
         layout = JsonDocument.Parse(Layout).RootElement,
-        intent = JsonDocument.Parse("""{"meta":{"name":"Weirgate","authors":[],"contributors":[]}}""").RootElement,
+        intent = JsonDocument.Parse("""{"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},"meta":{"name":"Weirgate","authors":[],"contributors":[]}}""").RootElement,
         name = "Weirgate",
         origin = new { repo = "rockymine/pgm-studio-mapgen", commit = "5daa56f", path = "specs/weirgate", dirty = false },
         note = "pass 1",

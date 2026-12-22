@@ -31,10 +31,10 @@ test("an undo pressed while a piece write is open takes back that write, not the
   await handle.endPieceStep();
   await undoing;
 
-  assert.equal(held.intent, '{"pieces":"spawn"}', "the wool room is taken back and the spawn stays");
+  assert.equal(JSON.parse(held.intent).pieces, "spawn", "the wool room is taken back and the spawn stays");
 
   await handle.redo();
-  assert.equal(held.intent, '{"pieces":"spawn and wool room"}', "and redo puts the wool room back");
+  assert.equal(JSON.parse(held.intent).pieces, "spawn and wool room", "and redo puts the wool room back");
 });
 
 test("two piece writes made close together are two steps, and one undo takes back only the second", async () => {
@@ -50,7 +50,7 @@ test("two piece writes made close together are two steps, and one undo takes bac
   await handle.endPieceStep();
 
   await handle.undo();
-  assert.equal(held.intent, '{"pieces":"spawn"}', "the wool room alone is taken back");
+  assert.equal(JSON.parse(held.intent).pieces, "spawn", "the wool room alone is taken back");
   await handle.undo();
-  assert.equal(held.intent, '{"pieces":"none"}', "and a second undo takes the spawn");
+  assert.equal(JSON.parse(held.intent).pieces, "none", "and a second undo takes the spawn");
 });

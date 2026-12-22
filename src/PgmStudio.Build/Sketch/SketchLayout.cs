@@ -16,9 +16,12 @@ namespace PgmStudio.Build.Sketch;
 /// </summary>
 public sealed class SketchLayout
 {
-    /// <summary>The board-wide settings the shapes are drawn against: the symmetry the author draws through,
-    /// its centre, and the chunk grid.</summary>
+    /// <summary>The frame the editor opens the drawing in.</summary>
     [JsonPropertyName("setup")]  public SketchSetup? Setup { get; set; }
+
+    /// <summary>The map's symmetry, drawn in from its intent for a reader and never stored.</summary>
+    [JsonPropertyName("symmetry"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Fold? Symmetry { get; set; }
 
     /// <summary>The drawing, as ordered layers of shapes. Later layers are drawn over earlier ones, and a
     /// shape's operation says whether it adds ground or takes it away. A flat board is a stack of one — the
@@ -256,43 +259,18 @@ public sealed class SketchThing
     public string? Name { get; set; }
 }
 
-/// <summary>The fold a sketch document states.</summary>
+/// <summary>The fold a drawing is copied by.</summary>
 public static class SketchFold
 {
-    /// <summary>The document's mirror mode about its centre, a missing setup read as the default one.</summary>
-    public static Fold Fold(this SketchLayout? state) => (state?.Setup ?? new SketchSetup()).Fold;
+    /// <summary>The symmetry drawn into the layout; none where it holds none.</summary>
+    public static Fold Fold(this SketchLayout? state) => state?.Symmetry ?? Geom.Fold.None;
 }
 
-/// <summary>The symmetry a drawing is folded by, and the bounds the editor frames it to.</summary>
+/// <summary>The frame the editor opens a drawing in.</summary>
 public sealed class SketchSetup
 {
-    /// <summary>One word of <see cref="SymmetryModes"/>.</summary>
-    [JsonPropertyName("mirror_mode")] public string MirrorMode { get; set; } = SymmetryModes.Rot180;
-
-    /// <summary>The point they are fanned about.</summary>
-    [JsonPropertyName("center")]      public SketchCenter? Center { get; set; }
-
     /// <summary>The editor's working bounds.</summary>
-    [JsonPropertyName("bbox")]        public SketchBbox? Bbox { get; set; }
-
-    /// <summary>The symmetry the board is drawn through; a mode that names none draws no copy.</summary>
-    [JsonIgnore]
-    public Fold Fold => new(FoldModes.OfWord(MirrorMode) ?? FoldMode.None, Center?.Cx ?? 0, Center?.Cz ?? 0);
-
-    /// <summary>That symmetry as an intent states one, or null for a board with none.</summary>
-    [JsonIgnore]
-    public Fold? Board => Fold is { Order: > 1 } fold ? fold : null;
-}
-
-/// <summary>The point a drawing folds about. Half-integers are ordinary: a fold between two blocks sits on
-/// the seam rather than on either.</summary>
-public sealed class SketchCenter
-{
-    /// <summary>Where it folds, east–west.</summary>
-    [JsonPropertyName("cx")] public double Cx { get; set; }
-
-    /// <summary>Where it folds, north–south.</summary>
-    [JsonPropertyName("cz")] public double Cz { get; set; }
+    [JsonPropertyName("bbox")] public SketchBbox? Bbox { get; set; }
 }
 
 /// <summary>The editor's working bounds — the square the canvas fits to on open.</summary>

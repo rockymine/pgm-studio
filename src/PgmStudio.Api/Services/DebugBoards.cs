@@ -213,7 +213,7 @@ internal static class DebugBoards
     /// <summary>The symmetry a board is compared by: the one asked for, or the one it was laid to.</summary>
     public static Fold Compared(BuiltRead read, string? mode)
     {
-        var laidTo = read.LaidTo ?? Fold.None;
+        var laidTo = read.Built.Intent.Symmetry ?? Fold.None;
         return mode is { Length: > 0 } asked ? laidTo with { Mode = FoldModes.Asked(asked) } : laidTo;
     }
 

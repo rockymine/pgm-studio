@@ -16,8 +16,7 @@ namespace PgmStudio.Api.Tests;
 public sealed class EyeReadEndpointTests
 {
     private const string Board = """
-        {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},
-         "layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
+        {"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
             {"id":"a","type":"rectangle","operation":"add","min_x":-30,"max_x":30,"min_z":-30,"max_z":30,"height":6},
             {"id":"b","type":"rectangle","operation":"add","min_x":-4,"max_x":4,"min_z":-4,"max_z":4,"height":10}],
           "groups":[{"id":"i1","name":"Island","mirrors":false,"shapeIds":["a","b"]}]} }]}
@@ -25,7 +24,7 @@ public sealed class EyeReadEndpointTests
 
     private static async Task<string> FinishedAsync(HttpClient client)
     {
-        var create = await client.PostAsJsonAsync("/api/sketch", new { name = $"WS76 {Guid.NewGuid():N}" });
+        var create = await client.PostAsJsonAsync("/api/sketch", new { name = $"WS76 {Guid.NewGuid():N}", mode = "none" });
         var slug = (await create.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("slug").GetString()!;
         var put = await client.PutAsync($"/api/map/{slug}/sketch", new StringContent(Board, Encoding.UTF8, "application/json"));
         await Assert.That(put.IsSuccessStatusCode).IsTrue();

@@ -32,9 +32,8 @@ namespace PgmStudio.Api.Endpoints;
 /// <param name="Map">The projected map document, or null where it does not read.</param>
 /// <param name="Name">What the map is called.</param>
 /// <param name="Doc">The projected document as the walk reads it, or null.</param>
-/// <param name="LaidTo">The symmetry the world was built to, or null.</param>
 internal sealed record BuiltRead(BuiltWorld Built, MapXml? Map, string Name,
-    Dictionary<string, object?>? Doc = null, Fold? LaidTo = null);
+    Dictionary<string, object?>? Doc = null);
 
 /// <summary>The stored documents a world is built from, with the map document projected from them.
 /// <paramref name="Documents"/> holds a layout, since a map without one has no world; <paramref name="Doc"/> is null
@@ -113,7 +112,7 @@ internal static class WorldReads
                 // was asked for; the markers on top of it are the part that needs a readable document.
             }
 
-        return new BuiltRead(built, projected, map.Slug, asRead, PgmStudio.Export.MapCriteria.LaidTo(documents.LayoutJson, built.Intent));
+        return new BuiltRead(built, projected, map.Slug, asRead);
     }
 
     /// <summary>The refusal of a stage the build does not have, or null for one it has and for none.</summary>

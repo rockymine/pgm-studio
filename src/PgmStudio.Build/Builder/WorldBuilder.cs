@@ -30,7 +30,7 @@ public static class WorldBuilder
                                    string? placesJson = null)
     {
         var woolStyle = BuildOptions.OfSketch(layoutJson, placesJson).Shells.Wool;
-        layoutJson = RoomShapes.Project(layoutJson, intent, wool => RoomFraming.ShellClearance(wool, woolStyle));
+        layoutJson = ProjectedLayout.Of(layoutJson, intent, wool => RoomFraming.ShellClearance(wool, woolStyle));
         return BuildOn(BuildGround.OfSketch(layoutJson), intent,
                        BuildOptions.OfSketch(layoutJson, placesJson) with { StopAfter = stopAfter, DoorsOf = WoolDoors.Over(layoutJson, intent) });
     }
@@ -62,7 +62,7 @@ public static class WorldBuilder
         var provenance = terrain.Record;
         var wools = intent.Wools ?? [];
         var shells = options.Shells;
-        var symmetry = options.Symmetry;
+        var symmetry = map.Fold;
 
         var maxBuildHeight = Math.Min(BuildCeiling.Of(BuildCeiling.Surface(terrain.Ground.Values)),
                                       VoxelWorld.MaxHeight - 1);

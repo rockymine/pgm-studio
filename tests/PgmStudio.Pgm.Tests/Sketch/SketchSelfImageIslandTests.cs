@@ -15,7 +15,7 @@ public sealed class SketchSelfImageIslandTests
     // one course at its foot to the island's full thickness at its head.
     private static string Board(bool mirrors) => $$"""
     {
-      "setup": { "mirror_mode": "rot_180", "center": { "cx": 0, "cz": 0 } },
+      "symmetry": { "mode": "rot_180", "centerX": 0, "centerZ": 0 },
       "layers": [{ "id": "ground", "base_y": 0, "layout": {
         "shapes": [
           { "id": "land", "type": "rectangle", "operation": "add",
@@ -65,7 +65,7 @@ public sealed class SketchSelfImageIslandTests
         // override add's is.
         const string board = """
         {
-          "setup": { "mirror_mode": "rot_180", "center": { "cx": 0, "cz": 0 } },
+          "symmetry": { "mode": "rot_180", "centerX": 0, "centerZ": 0 },
           "layers": [{ "id": "ground", "base_y": 0, "layout": {
             "shapes": [
               { "id": "land", "type": "rectangle", "operation": "add",
@@ -90,7 +90,7 @@ public sealed class SketchSelfImageIslandTests
         // a fan is for. Without it the far half is bare.
         const string half = """
         {
-          "setup": { "mirror_mode": "rot_180", "center": { "cx": 0, "cz": 0 } },
+          "symmetry": { "mode": "rot_180", "centerX": 0, "centerZ": 0 },
           "layers": [{ "id": "ground", "base_y": 0, "layout": {
             "shapes": [
               { "id": "land", "type": "rectangle", "operation": "add",

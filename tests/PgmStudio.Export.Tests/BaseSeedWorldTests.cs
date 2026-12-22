@@ -32,7 +32,7 @@ public sealed class BaseSeedWorldTests
         var seeds = Path.Combine(dir.FullName, "tests", "fixtures", "boards");
         var layout = File.ReadAllText(Path.Combine(seeds, $"{name}.layout.json"));
         var intent = JsonSerializer.Deserialize<MapIntent>(File.ReadAllText(Path.Combine(seeds, $"{name}.intent.json")), Web)!;
-        return (layout, intent);
+        return (ProjectedLayout.Of(layout, intent), intent);
     }
 
     private static int Snap(double v) => (int)Math.Round(v, MidpointRounding.AwayFromZero);

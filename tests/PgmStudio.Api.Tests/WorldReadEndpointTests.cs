@@ -17,8 +17,7 @@ public sealed class WorldReadEndpointTests
 {
     // A 60x60 island with a plateau on it, so there is ground to look at, height to profile and a cut to take.
     private const string Board = """
-        {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},
-         "layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
+        {"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
             {"id":"a","type":"rectangle","operation":"add","min_x":-30,"max_x":30,"min_z":-30,"max_z":30,"height":6},
             {"id":"b","type":"rectangle","operation":"add","min_x":-10,"max_x":10,"min_z":-10,"max_z":10,"height":14}],
           "groups":[{"id":"i1","name":"Island","mirrors":false,"shapeIds":["a","b"]}]} }]}
@@ -27,16 +26,15 @@ public sealed class WorldReadEndpointTests
     // The same island under a stated rot_180, with the plateau in one quadrant only — a board that says it
     // folds and does not. Its intent states no symmetry, which is where a plan-compiled board leaves it.
     private const string Lopsided = """
-        {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},
-         "layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
+        {"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
             {"id":"a","type":"rectangle","operation":"add","min_x":-30,"max_x":30,"min_z":-30,"max_z":30,"height":6},
             {"id":"b","type":"rectangle","operation":"add","min_x":5,"max_x":25,"min_z":5,"max_z":25,"height":14}],
           "groups":[{"id":"i1","name":"Island","mirrors":false,"shapeIds":["a","b"]}]} }]}
         """;
 
-    private static async Task<string> FinishedAsync(HttpClient client, string? board = null)
+    private static async Task<string> FinishedAsync(HttpClient client, string? board = null, string mode = "none")
     {
-        var create = await client.PostAsJsonAsync("/api/sketch", new { name = $"WS6 {Guid.NewGuid():N}" });
+        var create = await client.PostAsJsonAsync("/api/sketch", new { name = $"WS6 {Guid.NewGuid():N}", mode });
         var slug = (await create.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("slug").GetString()!;
         var put = await client.PutAsync($"/api/map/{slug}/sketch",
             new StringContent(board ?? Board, Encoding.UTF8, "application/json"));
@@ -80,19 +78,12 @@ public sealed class WorldReadEndpointTests
         }
     }
 
-    /// <summary>
-    /// <b>The mirror read compares against the symmetry the board was laid to.</b> A board authored through
-    /// the plan states its fold in the <em>layout</em> — the compile writes <c>globals.symmetry</c> into
-    /// <c>setup.mirror_mode</c> — and leaves the intent's own symmetry unset, since that one fans intent
-    /// objects rather than terrain. Answered from the intent alone the read falls through to no symmetry at
-    /// all, compares every column with itself, and reports a board that does not fold as perfectly folded:
-    /// the one read built to catch an asymmetry, silent on every board it was meant for.
-    /// </summary>
+    /// <summary>The mirror read compares a board with itself through the symmetry the map states.</summary>
     [Test]
-    public async Task The_mirror_read_folds_a_board_the_way_its_layout_says_it_folds()
+    public async Task The_mirror_read_folds_a_board_by_the_maps_symmetry()
     {
         using var client = ApiTestFactory.Shared.CreateClient();
-        var slug = await FinishedAsync(client, Lopsided);
+        var slug = await FinishedAsync(client, Lopsided, "rot_180");
 
         async Task<string> Read(string query) =>
             await client.GetStringAsync($"/api/map/{slug}/render/debug?tone=mirror&format=text{query}");

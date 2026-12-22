@@ -80,9 +80,8 @@ checks.add("the page raised no fault", (page.faults ?? []).length === 0, (page.f
 checks.section("a polyline is clicked point by point, ends on Enter, and is stored open");
 
 // A sketch with ground on it opens on Draw; a blank one opens on Info.
-const draft = await api("/sketch", { method: "POST", body: { name: "E2E polyline" } });
+const draft = await api("/sketch", { method: "POST", body: { name: "E2E polyline", mode: "none" } });
 await api(`/map/${draft.slug}/sketch`, { method: "PUT", body: {
-  setup: { mirror_mode: "none", center: { cx: 0, cz: 0 } },
   layers: [{ id: "ground", name: "Ground", base_y: 0, layout: {
     shapes: [{ id: "land", type: "rectangle", operation: "add", min_x: -40, max_x: 40, min_z: -30, max_z: 30,
                floor: 0, height: 8 }],

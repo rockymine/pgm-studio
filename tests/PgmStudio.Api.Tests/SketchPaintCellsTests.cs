@@ -41,7 +41,6 @@ public sealed class SketchPaintCellsTests
     private static string Layout(Dictionary<string, JsonElement>? themes, string? mapTheme, params SketchShape[] shapes)
         => new SketchLayout
         {
-            Setup = new SketchSetup { MirrorMode = "rot_180", Center = new SketchCenter { Cx = 0, Cz = 0 } },
             Themes = themes,
             MapTheme = mapTheme,
             Layers = [SketchLayer.Ground([.. shapes],
@@ -55,8 +54,7 @@ public sealed class SketchPaintCellsTests
     public async Task Each_paint_rule_says_the_columns_it_lays_and_the_columns_an_earlier_rule_takes_from_it()
     {
         const string layout = """
-            {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},
-             "layers":[{"id":"ground","base_y":0,"layout":{
+            {"layers":[{"id":"ground","base_y":0,"layout":{
                "shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":0,"min_z":0,"max_x":10,"max_z":10,
                           "floor":0,"height":8}],"groups":[]}}],
              "paint":[{"id":"sand","material":{"kind":"solid","id":12}},

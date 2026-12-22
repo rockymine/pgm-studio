@@ -28,7 +28,7 @@ public sealed class HeldRoomFootprintTests
     // stated after them.
     private static string Board(string rooms, string mode = "none") => $$"""
     {
-      "setup": { "mirror_mode": "{{mode}}", "center": { "cx": 0, "cz": 0 } },
+      "symmetry": { "mode": "{{mode}}", "centerX": 0, "centerZ": 0 },
       "layers": [{ "id": "ground", "base_y": 0, "layout": {
         "shapes": [
           { "id": "plate", "type": "polygon", "operation": "add", "floor": 0, "height": {{Plate}},

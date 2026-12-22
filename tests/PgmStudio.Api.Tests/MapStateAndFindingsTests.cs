@@ -80,7 +80,8 @@ public sealed class MapStateAndFindingsTests
     }
 
     /// <summary>A move is offered because the documents it reads are stored, not because the stage is right —
-    /// so a fresh sketch, holding a drawing, is offered the write that replaces it and the finish.</summary>
+    /// so a fresh sketch, holding a drawing and an intent, is offered the write that replaces it, the finish and
+    /// the export, and the drawing comes first.</summary>
     [Test]
     public async Task A_move_is_offered_on_what_is_stored_rather_than_on_the_stage()
     {
@@ -91,8 +92,8 @@ public sealed class MapStateAndFindingsTests
         var routes = state!.Moves.Select(move => move.Route).ToList();
 
         await Assert.That(routes).Contains("PUT /api/map/{slug}/sketch");
-        await Assert.That(routes).DoesNotContain("GET /api/map/{slug}/export")
-            .Because("a map holding no world and no intent has nothing to export");
+        await Assert.That(routes).Contains("GET /api/map/{slug}/export");
+        await Assert.That(state.Moves.Single(move => move.Route.EndsWith("/export")).Next).IsFalse();
     }
 
     private static async Task<HashSet<string>> ServedAsync(HttpClient client)

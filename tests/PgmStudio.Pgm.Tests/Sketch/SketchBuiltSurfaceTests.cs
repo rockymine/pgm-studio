@@ -14,7 +14,7 @@ public sealed class SketchBuiltSurfaceTests
     // 2-wide wall draped 1 over the ground running across it — on the ground layer, or on a layer of its own.
     private static string Layout(bool wallOnItsOwnLayer) => $$"""
     {
-      "setup": { "mirror_mode": "none", "center": { "cx": 0, "cz": 0 } },
+      "symmetry": { "mode": "none", "centerX": 0, "centerZ": 0 },
       "layers": [
         { "id": "ground", "base_y": 0, "layout": {
           "shapes": [
@@ -39,7 +39,7 @@ public sealed class SketchBuiltSurfaceTests
     // A 40-wide flat island with a Hill of eight blocks over its middle.
     private const string Hilled = """
     {
-      "setup": { "mirror_mode": "none", "center": { "cx": 0, "cz": 0 } },
+      "symmetry": { "mode": "none", "centerX": 0, "centerZ": 0 },
       "layers": [{ "id": "ground", "base_y": 0, "layout": {
         "shapes": [
           { "id": "land", "type": "rectangle", "operation": "add", "min_x": 0, "max_x": 40, "min_z": 0, "max_z": 40,

@@ -1,10 +1,5 @@
 {
   "setup": {
-    "mirror_mode": "rot_180",
-    "center": {
-      "cx": 0,
-      "cz": 0
-    },
     "bbox": {
       "min_x": -65,
       "max_x": 65,

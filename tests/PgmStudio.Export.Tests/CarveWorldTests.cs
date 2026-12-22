@@ -16,7 +16,7 @@ public sealed class CarveWorldTests
     /// <summary>A plate ten thick with a hill raised twenty over x −10 to 10, and the carves given.</summary>
     private static string Board(string carves) =>
         $$$"""
-        {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
+        {"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
           {"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":10}],
          "groups":[]} }],
          "modifiers": [
