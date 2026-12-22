@@ -239,7 +239,7 @@ public static class ClaimRaster
         for (var column = 0; column < grid.Width; column++)
             if (At(grid.Rows[row][column]) == Structure) built.Add((column, row));
 
-        var footings = GridComponents.Label(built).Select(component => ColumnRect.Around(component))
+        var footings = Columns.Of(built.Select(cell => (Column)cell)).Components().Select(stamp => stamp.Bounds)
             .Select(stamp => Footing.OfStamp(stamp.MinX, stamp.MinZ, stamp.LastX, stamp.LastZ, Eave)).ToList();
         return [.. Passage.Grouped(footings).Select(pair => pair.Group).Distinct()];
     }

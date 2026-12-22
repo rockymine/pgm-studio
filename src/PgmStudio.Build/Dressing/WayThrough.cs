@@ -66,7 +66,7 @@ public sealed class WayThrough
         var seats = new List<WalkPlace>();
         foreach (var waypoint in waypoints)
         {
-            if (Cells.SnapToWalkable(waypoint, board.Footprint, SnapRadius) is not { } cell) continue;
+            if (((Column)waypoint).NearestWithin(SnapRadius, near => board.Footprint.Contains(near)) is not { } cell) continue;
             if (board.Stand(cell) is { } seat && !seats.Contains(seat)) seats.Add(seat);
         }
 

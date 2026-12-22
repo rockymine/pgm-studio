@@ -144,11 +144,9 @@ public static class ZoneFront
 
         public Reading? Read()
         {
-            var cells = Enumerable.Range(0, Across).SelectMany(across => Enumerable.Range(0, Along).Select(along => (along, across)));
-
-            var pieces = GridComponents.Label(cells.Where(cell => Bridge(cell.along, cell.across))
-                .Select(cell => (X: cell.along, Z: cell.across)));
-            int Distance(List<(int X, int Z)> piece) =>
+            var frame = ColumnRect.FromSize(0, 0, Along, Across);
+            var pieces = Columns.Where(frame, cell => Bridge(cell.X, cell.Z)).Components();
+            int Distance(Columns piece) =>
                 piece.Any(cell => cell.X == centre) ? 0 : piece.Min(cell => Math.Abs(cell.X - centre));
             if (pieces.Count == 0) return null;
             var nearest = pieces.Min(Distance);
@@ -160,8 +158,7 @@ public static class ZoneFront
             var covered = new bool[Across];
             foreach (var cell in middle) covered[cell.Z] = true;
 
-            var groundPieces = GridComponents.Label(cells.Where(cell => Ground(cell.along, cell.across))
-                .Select(cell => (X: cell.along, Z: cell.across)));
+            var groundPieces = Columns.Where(frame, cell => Ground(cell.X, cell.Z)).Components();
             var stone = new HashSet<(int X, int Z)>();
             var stones = new List<(int Low, int High)>();
             foreach (var piece in groundPieces.Where(piece => piece.Min(cell => cell.X) >= reachLow && piece.Max(cell => cell.X) <= reachHigh))

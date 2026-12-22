@@ -1,6 +1,5 @@
 # geom-inside: Whether a point lies in a rectangle is asked of the rectangle.
 # file	member	count: the hits this rule still owes; written by codecheck debts geometry, and a line may only fall
-src/PgmStudio.Analysis/Playability/BuildZoneGap.cs	Grid.Inside	1
 src/PgmStudio.Analysis/Playability/EntryDenials.cs	EntryDenials.Protection	1
 src/PgmStudio.Analysis/Playability/GoalWays.cs	GoalWays.Of	1
 src/PgmStudio.Analysis/Playability/GroundCoverage.cs	GroundCoverage.Read	1

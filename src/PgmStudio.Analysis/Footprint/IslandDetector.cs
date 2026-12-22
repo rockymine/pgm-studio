@@ -1,17 +1,14 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using NetTopologySuite.Geometries;
+using Polygon = NetTopologySuite.Geometries.Polygon;
 using NetTopologySuite.Geometries.Utilities;
 using NetTopologySuite.Operation.Union;
-using PgmStudio.Geom.Algorithms;
+using PgmStudio.Geom;
 
 namespace PgmStudio.Analysis.Footprint;
 
-/// <summary>
-/// Detects "islands" — connected landmasses — from a layer scan's (x,z) footprint, with an exact
-/// block-outline polygon per island: connected components (<see cref="GridComponents"/>) → unit-square union →
-/// sort by block count. Geometry via NetTopologySuite (GEOS).
-/// </summary>
+/// <summary>The islands of a scanned footprint: its connected landmasses, each with its size and its exact block outline.</summary>
 public static class IslandDetector
 {
     private static readonly GeometryFactory Gf = new();
@@ -20,11 +17,11 @@ public static class IslandDetector
     public sealed record Island(int Id, int BlockCount, (int MinX, int MinZ, int MaxX, int MaxZ) Bounds, Geometry Polygon);
 
     /// <summary>The islands of a footprint, numbered from 1 with the largest first.</summary>
-    public static List<Island> Detect(IEnumerable<(int X, int Z)> coords, int minIslandSize = 10, int connectivity = 8)
-        => [.. GridComponents.Label(coords, connectivity)
+    public static List<Island> Detect(IEnumerable<(int X, int Z)> coords, int minIslandSize = 10, Neighbours neighbours = Neighbours.Eight)
+        => [.. Parts(coords, neighbours)
             .Where(cells => cells.Count >= minIslandSize)
             .OrderByDescending(cells => cells.Count)
-            .Select((cells, index) => new Island(index + 1, cells.Count, BoundsOf(cells), BlocksToPolygon(cells)))];
+            .Select((cells, index) => new Island(index + 1, cells.Count, Corners(cells.Bounds), BlocksToPolygon(cells)))];
 
     /// <summary>
     /// Height-aware island detection. Like <see cref="Detect"/>, but two adjacent base
@@ -36,7 +33,7 @@ public static class IslandDetector
     /// </summary>
     public static List<Island> DetectHeightAware(
         IEnumerable<(int X, int Z, int Y)> cells,
-        int minIslandSize = 10, int connectivity = 8, int heightTolerance = 3, int heightOutlierMargin = 12)
+        int minIslandSize = 10, Neighbours neighbours = Neighbours.Eight, int heightTolerance = 3, int heightOutlierMargin = 12)
     {
         var yByCell = new Dictionary<(int, int), int>();
         foreach (var (x, z, y) in cells) yByCell[(x, z)] = y;   // one cell per column; last wins
@@ -47,12 +44,12 @@ public static class IslandDetector
         var terrainY = allYs[allYs.Count / 2];
 
         var islands = new List<Island>();
-        foreach (var comp in HeightAwareComponents(yByCell, connectivity, heightTolerance))
+        foreach (var comp in HeightAwareComponents(yByCell, neighbours, heightTolerance))
         {
             if (comp.Count < minIslandSize) continue;
             var ys = comp.Select(c => yByCell[c]).OrderBy(v => v).ToList();
             if (ys[ys.Count / 2] > terrainY + heightOutlierMargin) continue;   // floating build over void
-            islands.Add(new Island(0, comp.Count, BoundsOf(comp), BlocksToPolygon(comp)));
+            islands.Add(new Island(0, comp.Count, Corners(comp.Bounds), BlocksToPolygon(comp)));
         }
 
         var ordered = islands.OrderByDescending(i => i.BlockCount).ToList();
@@ -70,7 +67,7 @@ public static class IslandDetector
     /// </summary>
     public static List<Island> DetectStairAware(
         IEnumerable<(int X, int Z, int BaseY, IReadOnlyList<int> Surfaces)> columns,
-        int minIslandSize = 10, int connectivity = 8, int stepTolerance = 3, int heightOutlierMargin = 12)
+        int minIslandSize = 10, Neighbours neighbours = Neighbours.Eight, int stepTolerance = 3, int heightOutlierMargin = 12)
     {
         var baseByCell = new Dictionary<(int, int), int>();
         var surfacesByCell = new Dictionary<(int, int), int[]>();
@@ -90,12 +87,12 @@ public static class IslandDetector
         var terrainY = allYs[allYs.Count / 2];
 
         var islands = new List<Island>();
-        foreach (var comp in StairAwareComponents(baseByCell, surfacesByCell, connectivity, stepTolerance))
+        foreach (var comp in StairAwareComponents(baseByCell, surfacesByCell, neighbours, stepTolerance))
         {
             if (comp.Count < minIslandSize) continue;
             var ys = comp.Select(c => baseByCell[c]).OrderBy(v => v).ToList();
             if (ys[ys.Count / 2] > terrainY + heightOutlierMargin) continue;   // floating build over void
-            islands.Add(new Island(0, comp.Count, BoundsOf(comp), BlocksToPolygon(comp)));
+            islands.Add(new Island(0, comp.Count, Corners(comp.Bounds), BlocksToPolygon(comp)));
         }
         var ordered = islands.OrderByDescending(i => i.BlockCount).ToList();
         for (var i = 0; i < ordered.Count; i++) ordered[i] = ordered[i] with { Id = i + 1 };
@@ -113,12 +110,12 @@ public static class IslandDetector
         IEnumerable<IEnumerable<(int X, int Z, int Y)>>? fallbackLayers = null,
         int minIslandSize = 10, int stepTolerance = 3, int heightOutlierMargin = 12)
     {
-        var best = DetectStairAware(columns, minIslandSize, 8, stepTolerance, heightOutlierMargin);
+        var best = DetectStairAware(columns, minIslandSize, Neighbours.Eight, stepTolerance, heightOutlierMargin);
         if (best.Count >= 2 || fallbackLayers is null) return best;
         foreach (var layer in fallbackLayers)
         {
             var cols = layer.Select(c => (c.X, c.Z, c.Y, (IReadOnlyList<int>)[c.Y])).ToList();
-            var alt = DetectStairAware(cols, minIslandSize, 8, stepTolerance, heightOutlierMargin);
+            var alt = DetectStairAware(cols, minIslandSize, Neighbours.Eight, stepTolerance, heightOutlierMargin);
             if (alt.Count > best.Count) best = alt;
             if (best.Count >= 2) break;
         }
@@ -127,10 +124,10 @@ public static class IslandDetector
 
     // Join across a walkable surface: two adjacent columns share a component when any pair of their standable
     // heights is within one step, so a staircase keeps a raised structure attached to the terrace it climbs from.
-    private static List<List<(int X, int Z)>> StairAwareComponents(
+    private static IEnumerable<Columns> StairAwareComponents(
         Dictionary<(int, int), int> baseByCell, Dictionary<(int, int), int[]> surfacesByCell,
-        int connectivity, int stepTolerance)
-        => GridComponents.Label(baseByCell.Keys, connectivity,
+        Neighbours neighbours, int stepTolerance)
+        => Parts(baseByCell.Keys, neighbours,
             (a, b) => SurfacesWithin(surfacesByCell[a], surfacesByCell[b], stepTolerance));
 
     /// <summary>True when sorted surface lists <paramref name="a"/>/<paramref name="b"/> have a pair within
@@ -159,11 +156,11 @@ public static class IslandDetector
         IEnumerable<IEnumerable<(int X, int Z, int Y)>>? fallbackLayers = null,
         int minIslandSize = 10, int heightTolerance = 3, int heightOutlierMargin = 12)
     {
-        var best = DetectHeightAware(baseCells, minIslandSize, 8, heightTolerance, heightOutlierMargin);
+        var best = DetectHeightAware(baseCells, minIslandSize, Neighbours.Eight, heightTolerance, heightOutlierMargin);
         if (best.Count >= 2 || fallbackLayers is null) return best;
         foreach (var layer in fallbackLayers)
         {
-            var alt = DetectHeightAware(layer, minIslandSize, 8, heightTolerance, heightOutlierMargin);
+            var alt = DetectHeightAware(layer, minIslandSize, Neighbours.Eight, heightTolerance, heightOutlierMargin);
             if (alt.Count > best.Count) best = alt;
             if (best.Count >= 2) break;
         }
@@ -184,7 +181,7 @@ public static class IslandDetector
 
     /// <summary>The cleaned base footprint (<see cref="CleanedBaseFootprint"/>) beside the floating masses it
     /// leaves out, each as its cells, so a reader that can tell which of them are walked onto may take them back.</summary>
-    public static (HashSet<(int, int)> Grounded, List<List<(int X, int Z)>> Floating) SplitBase(
+    public static (HashSet<(int, int)> Grounded, List<Columns> Floating) SplitBase(
         IEnumerable<(int X, int Z, int Y)> baseCells, int heightTolerance = 3, int heightOutlierMargin = 12)
     {
         var yByCell = new Dictionary<(int, int), int>();
@@ -195,8 +192,8 @@ public static class IslandDetector
         var terrainY = allYs[allYs.Count / 2];
 
         var kept = new HashSet<(int, int)>();
-        var floating = new List<List<(int X, int Z)>>();
-        foreach (var comp in HeightAwareComponents(yByCell, 8, heightTolerance))
+        var floating = new List<Columns>();
+        foreach (var comp in HeightAwareComponents(yByCell, Neighbours.Eight, heightTolerance))
         {
             var ys = comp.Select(c => yByCell[c]).OrderBy(v => v).ToList();
             if (ys[ys.Count / 2] > terrainY + heightOutlierMargin) floating.Add(comp);   // floating build over void
@@ -207,9 +204,9 @@ public static class IslandDetector
 
     // Join only across continuous terrain: two adjacent columns share a component when their Y is within
     // tolerance, so a stark Y step (a build floating over void) breaks the link and splits off.
-    private static List<List<(int X, int Z)>> HeightAwareComponents(
-        Dictionary<(int, int), int> yByCell, int connectivity, int heightTolerance)
-        => GridComponents.Label(yByCell.Keys, connectivity,
+    private static IEnumerable<Columns> HeightAwareComponents(
+        Dictionary<(int, int), int> yByCell, Neighbours neighbours, int heightTolerance)
+        => Parts(yByCell.Keys, neighbours,
             (a, b) => Math.Abs(yByCell[a] - yByCell[b]) <= heightTolerance);
 
     /// <summary>Serialise islands to the <c>islands.json</c> format (GeoJSON polygons, matching Shapely's <c>mapping()</c>).</summary>
@@ -229,20 +226,12 @@ public static class IslandDetector
         return arr.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
     }
 
-    private static (int, int, int, int) BoundsOf(List<(int X, int Z)> comp)
-    {
-        int minX = int.MaxValue, minZ = int.MaxValue, maxX = int.MinValue, maxZ = int.MinValue;
-        foreach (var (x, z) in comp)
-        {
-            if (x < minX) minX = x;
-            if (z < minZ) minZ = z;
-            if (x > maxX) maxX = x;
-            if (z > maxZ) maxZ = z;
-        }
-        return (minX, minZ, maxX + 1, maxZ + 1);
-    }
+    private static (int, int, int, int) Corners(ColumnRect box) => (box.MinX, box.MinZ, box.MaxX, box.MaxZ);
 
-    private static Geometry BlocksToPolygon(List<(int X, int Z)> comp)
+    private static IEnumerable<Columns> Parts(IEnumerable<(int X, int Z)> cells, Neighbours neighbours, Func<Column, Column, bool>? joins = null) =>
+        Columns.Of(cells.Select(cell => (Column)cell)).Components(neighbours, joins).OrderBy(part => part.Min(cell => (cell.X, cell.Z)));
+
+    private static Geometry BlocksToPolygon(Columns comp)
     {
         // Union one rectangle per maximal horizontal run rather than one square per cell: the covered area
         // (and therefore the union polygon) is identical, but GEOS gets ~rows-many inputs instead of cells-many

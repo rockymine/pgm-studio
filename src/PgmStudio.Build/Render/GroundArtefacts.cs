@@ -168,7 +168,7 @@ public static class GroundArtefacts
                 continue;
             }
             if (!marks.TryGetValue(kind, out var cells)) continue;
-            var pieces = GridComponents.Label(cells.Keys, connectivity: 8)
+            var pieces = Columns.Of(cells.Keys.Select(cell => (Column)cell)).Components(Neighbours.Eight)
                 .Select(piece => Artefact(kind, piece, cells, surface))
                 .OrderByDescending(artefact => artefact.Cells.Count).ThenByDescending(artefact => artefact.Measure)
                 .ThenBy(artefact => artefact.At.X).ThenBy(artefact => artefact.At.Z);
@@ -201,19 +201,19 @@ public static class GroundArtefacts
                 }
             }
         return runs
-            .SelectMany(run => GridComponents.Label(run.Value.Keys, connectivity: 8)
+            .SelectMany(run => Columns.Of(run.Value.Keys.Select(cell => (Column)cell)).Components(Neighbours.Eight)
                 .Select(piece => Artefact(GroundArtefactKind.Seam, piece, run.Value, surface) with { Beside = run.Key.Lower }))
             .OrderByDescending(artefact => artefact.Cells.Count).ThenByDescending(artefact => artefact.Measure)
             .ThenBy(artefact => artefact.At.X).ThenBy(artefact => artefact.At.Z);
     }
 
-    private static GroundArtefact Artefact(GroundArtefactKind kind, List<(int X, int Z)> piece,
+    private static GroundArtefact Artefact(GroundArtefactKind kind, Columns part,
         Dictionary<(int X, int Z), int> measures, IReadOnlyDictionary<(int X, int Z), int> surface)
     {
-        piece.Sort();
+        List<(int X, int Z)> piece = [.. part.Select(cell => (cell.X, cell.Z)).Order()];
         double meanX = piece.Average(cell => cell.X), meanZ = piece.Average(cell => cell.Z);
         var at = piece.MinBy(cell => (cell.X - meanX) * (cell.X - meanX) + (cell.Z - meanZ) * (cell.Z - meanZ));
-        var bounds = ColumnRect.Around(piece);
+        var bounds = part.Bounds;
         return new GroundArtefact(kind, piece, at, surface[at], bounds.MinX, bounds.MinZ, bounds.LastX, bounds.LastZ,
             piece.Max(cell => measures[cell]));
     }
@@ -422,7 +422,7 @@ public static class GroundArtefacts
                     && Diagonal(grid, x, z).All(next => next == here))
                     level.Add((x, z));
         var flatOf = new Dictionary<(int X, int Z), int>();
-        var flats = GridComponents.Label(level, connectivity: 4).Where(piece => piece.Count >= FlatLeast).ToList();
+        var flats = Columns.Of(level.Select(cell => (Column)cell)).Components().Where(piece => piece.Count >= FlatLeast).ToList();
         for (var index = 0; index < flats.Count; index++)
             foreach (var cell in flats[index]) flatOf[cell] = index;
         foreach (var ((x, z), flat) in flatOf)

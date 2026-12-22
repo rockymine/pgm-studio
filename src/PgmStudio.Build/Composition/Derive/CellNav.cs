@@ -33,9 +33,8 @@ public sealed class CellNav
     /// reader can group by what a piece <em>is</em> before reading which one it is.</summary>
     public IReadOnlyDictionary<string, string> RoleOf { get; }
 
-    /// <summary>The enclosed voids of <see cref="Navigable"/>, largest first — the holes a route may have a
-    /// way round. Every one is a pocket the outside flood cannot reach, so an open bay is not one.</summary>
-    public IReadOnlyList<HashSet<(int X, int Z)>> Holes { get; }
+    /// <summary>The enclosed voids of <see cref="Navigable"/>, largest first, an open bay left out.</summary>
+    public IReadOnlyList<Columns> Holes { get; }
 
     /// <summary>Every marker the intent states, at every image.</summary>
     public IReadOnlyList<CellPoi> Pois { get; }
@@ -48,7 +47,7 @@ public sealed class CellNav
 
     private CellNav(HashSet<(int X, int Z)> ground, HashSet<(int X, int Z)> bridge,
         Dictionary<(int X, int Z), string> pieceAt, Dictionary<string, string> roleOf,
-        List<HashSet<(int X, int Z)>> holes, List<CellPoi> pois, ColumnRect bounds, int cell)
+        List<Columns> holes, List<CellPoi> pois, ColumnRect bounds, int cell)
     {
         Ground = ground;
         Bridge = bridge;
@@ -130,7 +129,7 @@ public sealed class CellNav
     /// <summary>Snap a cell onto the navigable set: a place an author names need not stand on ground, and a walk from a cell that is not walkable
     /// answers nothing rather than answering about the nearest place that is.</summary>
     public (int X, int Z)? Snap((int X, int Z) cell, int radius) =>
-        Cells.SnapToWalkable(cell, Navigable, radius);
+        ((Column)cell).NearestWithin(radius, near => Navigable.Contains(near));
 
     /// <summary>A fanned owner name back to the id the sketch states (<c>piece-7#1</c> → <c>piece-7</c>) — what
     /// a cell of <see cref="PieceAt"/> is called in the document, as opposed to which orbit image it is.</summary>
@@ -148,8 +147,7 @@ public sealed class CellNav
 
     // The enclosed void components of a cell set, read over the navigable mask rather than over the solid one,
     // because a build zone is a crossing and closes a hole. They come in the order of their lowest cell.
-    private static List<HashSet<(int X, int Z)>> Pockets(IReadOnlySet<(int X, int Z)> filled) =>
+    private static List<Columns> Pockets(IReadOnlySet<(int X, int Z)> filled) =>
         [.. Columns.Of(filled.Select(column => (Column)column)).Holes()
-            .Select(hole => hole.Select(column => (column.X, column.Z)).ToHashSet())
-            .OrderBy(hole => hole.Min())];
+            .OrderBy(hole => hole.Min(column => (column.X, column.Z)))];
 }

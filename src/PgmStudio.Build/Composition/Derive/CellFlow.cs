@@ -166,13 +166,13 @@ public static class CellFlow
         // The floor is stated in blocks and the stretches are found in cells, so it crosses over by the area
         // one cell covers; the ceiling keeps exactly the stretches worth PlaceFloor blocks.
         var perCell = cell * cell;
-        var (stretches, unnamed) = Cells.Stretches(dead, (PlaceFloor + perCell - 1) / perCell);
+        var (stretches, unnamed) = Columns.Of(dead.Select(cell => (Column)cell)).Stretches((PlaceFloor + perCell - 1) / perCell);
         var places = stretches.Select(stretch => new DeadPlace(
-            stretch.Area * perCell,
-            stretch.CentroidX * cell,
-            stretch.CentroidZ * cell,
+            stretch.Count * perCell,
+            stretch.Middle.X * cell,
+            stretch.Middle.Z * cell,
             // named by how much of the stretch each piece is, so the first one read is the one to act on
-            [.. stretch.Cells.Select(c => CellNav.BaseId(nav.PieceAt.GetValueOrDefault(c, "—")))
+            [.. stretch.Select(c => CellNav.BaseId(nav.PieceAt.GetValueOrDefault(c, "—")))
                 .Where(n => n != "—")
                 .GroupBy(n => n).OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal)
                 .Select(g => $"{g.Key} ({g.Count() * perCell})")])).ToList();
@@ -207,7 +207,7 @@ public static class CellFlow
 
         var room = nav.PieceAt.GetValueOrDefault(to, "");
         var nearest = Walk.Field(start, theirs)
-            .Where(place => Cells.N4(place.Key.Cell)
+            .Where(place => ((Column)place.Key.Cell).Beside()
                 .Any(side => nav.PieceAt.GetValueOrDefault(side, "") == room))
             .OrderBy(place => place.Value.Distance)
             .Select(place => (place.Key.Cell.X, place.Key.Cell.Z))
@@ -277,7 +277,7 @@ public static class CellFlow
             // The seat itself is the crossing, which is not ground a rotation walks — so the chase starts at
             // the nearest cell of their own the player would already be standing on.
             var chase = crossings
-                .Select(seat => Cells.SnapToWalkable(seat.Cell, homeward.Footprint, CellsFor(SnapToOwnBlocks, cell)))
+                .Select(seat => ((Column)seat.Cell).NearestWithin(CellsFor(SnapToOwnBlocks, cell), near => homeward.Footprint.Contains(near)))
                 .Where(seat => seat is not null)
                 .Select(seat => Doorstep(nav, homeward, seat!.Value, to) is { } stop
                     ? CellRoutes.Read(nav, seat.Value, stop, defender.K, homeward) : null)

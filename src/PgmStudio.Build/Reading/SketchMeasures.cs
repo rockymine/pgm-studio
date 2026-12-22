@@ -78,7 +78,7 @@ public static class SketchMeasures
         var own = ground.UnitFilled.Concat(AuthoredBuild(intent, board, ground)).ToHashSet();
         var ownGround = WalkGround.Over(own, ground.Cell);
         (int, int)? Seat(Pt point, IReadOnlySet<(int, int)> walkable) =>
-            Cells.SnapToWalkable(Coarse(point, ground.Cell), walkable, radius: CellFlow.CellsFor(MarkerSnapBlocks, ground.Cell));
+            ((Column)Coarse(point, ground.Cell)).NearestWithin(CellFlow.CellsFor(MarkerSnapBlocks, ground.Cell), near => walkable.Contains(near));
         var walks = new BoardWalks(ownGround,
             [.. spawns.Select(spawn => new BoardMarker(spawn.Id, spawn.Id, Seat(spawn.Point, own)))],
             [.. wools.Select(wool => new BoardMarker(wool.Id, wool.Id, Seat(wool.Spawn, own)))]);

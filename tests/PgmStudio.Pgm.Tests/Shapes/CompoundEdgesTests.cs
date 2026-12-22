@@ -294,7 +294,7 @@ public sealed class CompoundEdgesTests
         foreach (var r in emit.Pieces.Select(p => p.Rect))
             for (var x = r.MinX; x < r.MinX + r.Width; x++)
                 for (var z = r.MinZ; z < r.MinZ + r.Depth; z++) cells.Add((x, z));
-        var perimeter = cells.Sum(c => PgmStudio.Geom.Cells.N4(c).Count(n => !cells.Contains(n)));
+        var perimeter = cells.Sum(c => ((PgmStudio.Geom.Column)c).Beside().Count(n => !cells.Contains(n)));
 
         var read = CompoundEdges.Classify(emit);
         await Assert.That(read.Edges.Sum(e => e.Length)).IsEqualTo(perimeter);

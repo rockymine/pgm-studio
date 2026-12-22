@@ -208,7 +208,6 @@ src/PgmStudio.Geom/Algorithms/DouglasPeucker.cs	-	1
 src/PgmStudio.Geom/Algorithms/EdgeStrips.cs	-	1
 src/PgmStudio.Geom/Algorithms/Gaussian.cs	-	1
 src/PgmStudio.Geom/Algorithms/GridBoundary.cs	-	1
-src/PgmStudio.Geom/Algorithms/GridComponents.cs	-	1
 src/PgmStudio.Geom/Algorithms/LobedOutline.cs	-	1
 src/PgmStudio.Geom/Algorithms/Loft.cs	-	1
 src/PgmStudio.Geom/Algorithms/PatternNoise.cs	-	1

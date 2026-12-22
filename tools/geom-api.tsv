@@ -126,14 +126,10 @@ Carves.Cut(CarveSpec,Func<int,int,int?>)	out		geom-manifest
 CatmullRom	O9	Centripetal Catmull-Rom spline: interpolate a sparse control polyline into a dense curve that passes through every control point.	
 CatmullRom.Spline(IReadOnlyList<double[]>,int)	O9	A dense polyline through points (samplesPerEdge samples per segment; endpoints duplicated so the curve passes through the first and last point).	
 Cells	O4	Cell-set primitives over (x, z) pairs: neighbours, flood fill, stretches, the ways round a hole, the bounding box.	
-Cells.Flood(IEnumerable<(int,int)>,IReadOnlySet<(int,int)>)	O4	The 4-connected component of within reachable from seeds (seeds not in within are ignored): Columns.Reached over cell pairs.	
-Cells.HasDiagonalPinch(IReadOnlySet<(int,int)>)	O4	True when the cell set has a diagonal pinch: some 2×2 window holds exactly the two diagonal cells filled and the other two empty, so the filled pair meets only at a point — there is no 4-connected step between them and the two opposite diagonals are void.	
-Cells.MinVertexCut(IReadOnlyCollection<(intX,intZ)>,IReadOnlyCollection<(intX,intZ)>,IReadOnlySet<(intX,intZ)>)	O4	The cheapest set of cells that, held, keeps from and to apart — the minimum vertex cut.	
-Cells.N4((int,int))	O4	The four orthogonal neighbours of c (4-connectivity).	
-Cells.RayCut(IReadOnlyCollection<(intX,intZ)>,ColumnRect,bool,bool)	O4	The cells of the ray WaysRound cuts with — from the hole's far edge along its median line out to bounds.	
-Cells.SnapToWalkable((intX,intZ),IReadOnlySet<(intX,intZ)>,int)	O4	Snaps cell onto within: the cell itself when it is already a member, otherwise the nearest member found by searching outward ring by ring, up to radius rings, using the square (Chebyshev) ring — every cell at max(|dx|, |dz|) == ring — rather than the diamond (Manhattan) ring, so a reachable diagonal neighbour is found at the same ring a cardinal one is.	
-Cells.Stretches(IEnumerable<(intX,intZ)>,int)	O4	The stretches of cells worth naming — every 4-connected component holding at least floor cells, largest first and then by position — and, beside them, how many fell under the floor.	
-Cells.WaysRound((intX,intZ),(intX,intZ),IReadOnlyCollection<(intX,intZ)>,IReadOnlySet<(intX,intZ)>,bool)	O4	Whether a route from from to to may pass on either side of hole, or must commit to one — the topological test, not a cut count.	
+Cells.HasDiagonalPinch(Columns)	O4	Whether two held columns anywhere meet at a corner alone, the two beside that corner both unheld.	
+Cells.MinVertexCut(Columns,Columns,Columns)	O4	The fewest columns that keep the two ends apart, empty where they already are, null where they touch.	
+Cells.RayCut(Columns,ColumnRect,bool,bool)	O4	The columns from the edge of hole along its median line out to bounds.	
+Cells.WaysRound(Column,Column,Columns,Columns,bool)	O4	On how many sides of hole, 0 to 2, a route passes, cut along x where horizontal.	
 Centerline	O8	The dense curve a drawn open chain of points is read as.	
 Centerline.Anchors(IReadOnlyList<double[]>,int)	O8	The arc length along centerline at each of the drawn points it was built from.	
 Centerline.DefaultWanderLength	O8	How many blocks of line one bend of a wandering line takes when none is stated.	
@@ -203,6 +199,7 @@ Columns.ImageUnder(string,double,double)	A4	The image of the set under one symme
 Columns.Intersect(Columns)	A4	The columns both sets hold.	
 Columns.IsEmpty	A4	Whether it holds no column.	
 Columns.Lanes(int,int)	A4	The lanes of the set: straight strips that keep one width, between minWidth and maxWidth, along their whole length, at least twice as long as wide, and joined to other held columns.	
+Columns.Middle	A4	The column holding the mean of the held columns' centres, itself held or not.	
 Columns.Of(ColumnRect)	A4	Every column of rect.	
 Columns.Of(IEnumerable<Column>)	A4	The set of columns; a column named twice is held once.	
 Columns.Of(IReadOnlyCollection<ColumnRect>)	A4	Every column of any of rects.	
@@ -215,6 +212,7 @@ Columns.Shifted(int,int)	A4	Every column moved by dx and dz.
 Columns.Shrunk(int,Neighbours)	A4	The set shrunk by steps steps: a column stays while every neighbours step from it is held.	
 Columns.Squares(int)	A4	The columns of the set that a size by size square lying wholly inside it covers: where the set is at least that wide both ways at once.	
 Columns.StepsIn(Neighbours,ColumnRect?,int?)	A4	How many edge steps each held column lies in from the set's rim, the rim answering 0.	
+Columns.Stretches(int)	A4	The set's connected parts of at least floor columns, largest first and then by middle, and how many were smaller.	
 Columns.Union(Columns)	A4	The columns either set holds.	
 Columns.Where(ColumnRect,Func<Column,bool>)	A4	The columns of frame for which holds answers true.	
 Columns.WidthAt(Column)	A4	How wide the set is across column: the shorter of the unbroken runs of held columns through it along x and along z, the column itself counted, so a one-column corridor is 1 wide.	
@@ -372,8 +370,6 @@ GridBoundary.RunsBothWays	O8	The loop turns here, so the cell has an exposed fac
 GridBoundary.TracePerimeter(IEnumerable<(intX,intZ)>)	O8	Clockwise Moore-neighbour boundary trace of one landmass, returning each outer boundary cell mapped to its 0-based arc index.	
 GridBoundary.TurnAt(IReadOnlyList<(intX,intZ)>,int,int)	O8	How sharply the loop bends at index, in degrees from 0 (straight on) to 180 (doubling back), measured over a window of window cells either side.	
 GridBoundary.Turns(IReadOnlyDictionary<(intX,intZ),int>,int)	O8	Every boundary cell mapped to its TurnAt, for a caller that wants the whole ring measured once rather than a cell at a time.	
-GridComponents	O4	The connected parts of a set of grid cells as lists, the form a reader that keeps cells in lists takes.	
-GridComponents.Label(IEnumerable<(intX,intZ)>,int,Func<(intX,intZ),(intX,intZ),bool>?)	O4	The cells partitioned into connected components.	
 HalfPlane	out	A PGM half region seen from above: every point on the side its normal points to, the plane included.	
 HalfPlane.HoldsBlock(int,int)	out	Whether PGM holds the block column at x, z, tested at its centre.	
 HalfPlane.HoldsPoint(double,double)	out	Whether PGM holds the point, by its own arithmetic: unit normal, then n · p ≥ n · origin.	
@@ -622,6 +618,7 @@ Reaches.Low(IReadOnlyList<double>,IReadOnlyList<double>?)	out	The lowest ground 
 RectJoint	O12	Where two rectangles of a layout abut: their indices and the stretch of the first one's side they share.	
 RectLayout	O12	Rectangles laid beside each other and the joints where they abut, read off the rectangles alone.	
 RectLayout.JointsOf(int)	O12	The joints that touch the rectangle at index.	
+RectLayout.Lay(ColumnRect,EdgeSpan,int)	O12	The rectangle standing depth deep on a stretch of host's side, counted from the side's low end.	
 RectLayout.Read(IReadOnlyList<ColumnRect>)	O12	The layout of rects, one joint per pair that abuts along an edge.	
 RectLayout.Whole(RectJoint)	O12	Whether the joint's stretch is the whole side of one of its two rectangles.	
 Rectangle	A3	An axis-aligned footprint in world XZ with the bounds a PGM rectangle states: fractional, because a spawn, a protection region and a wool room are placed on the half-block lattice a marker snaps to, and written out as the region's min and max unchanged.	
@@ -786,7 +783,6 @@ StepEdges.Break(IReadOnlyDictionary<(intX,intZ),int>,Func<(intX,intZ),bool>,int)
 StepEdges.LongestPiece	out	The longest piece of an edge that moves.	
 StepEdges.LongestRun	out	The fewest blocks a step's edge runs straight for, for it to be broken.	
 StepEdges.ShortestPiece	out	The shortest piece of an edge that moves.	
-Stretch	O4	One contiguous stretch of a cell set — the cells it holds, how many that is, and the cell its centre falls in.	
 StrokeCell	O10	One cell a stroke claims.	
 StrokeEdge	O9	How a stroke's two long edges are drawn — the only thing that separates the variants of a stroke that are still one closed band.	
 StrokeEdge.Rough	O9		geom-manifest

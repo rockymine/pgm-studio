@@ -52,31 +52,31 @@ public static class SketchBoardCheck
         if (spawns.Count == 0 || wools.Count == 0) yield break;
 
         var closure = ground.Filled.Keys.Concat(ground.Build).ToHashSet();
-        var reached = new Dictionary<string, HashSet<(int, int)>>(StringComparer.Ordinal);
+        var standable = Columns.Of(closure.Select(cell => (Column)cell));
+        var reached = new Dictionary<string, Columns>(StringComparer.Ordinal);
         foreach (var spawn in spawns)
         {
-            var seat = Geom.Cells.SnapToWalkable(Column.Holding(spawn.Point.X, spawn.Point.Z), closure, radius: 2);
-            var walked = seat is { } from ? Geom.Cells.Flood([from], closure) : [];
-            if (reached.TryGetValue(spawn.Team, out var team)) team.UnionWith(walked);
-            else reached[spawn.Team] = walked;
+            var seat = Column.Holding(spawn.Point.X, spawn.Point.Z).NearestWithin(2, standable.Contains);
+            var walked = seat is { } from ? standable.Reached([from]) : Columns.Empty;
+            reached[spawn.Team] = reached.GetValueOrDefault(spawn.Team, Columns.Empty).Union(walked);
         }
 
         // A wool's own room is where the walk ends, so it is open even where a spawn's room overlaps it.
         var spawnRooms = spawns.SelectMany(spawn => Region(spawn.Protection)).ToHashSet();
-        var front = ground.Build.Concat(ground.Filled.Keys.Where(cell => Geom.Cells.N4(cell).Any(ground.Build.Contains)))
-            .Where(cell => !spawnRooms.Contains(cell)).ToList();
+        var front = ground.Build.Concat(ground.Filled.Keys.Where(cell => ((Column)cell).Beside().Any(near => ground.Build.Contains(near))))
+            .Where(cell => !spawnRooms.Contains(cell)).Select(cell => (Column)cell).ToList();
 
         foreach (var wool in wools)
         {
             var room = Region(wool.Protection).Where(closure.Contains).ToHashSet();
             foreach (var (team, walked) in reached.Where(entry => entry.Key != wool.Owner))
-                if (!room.Any(walked.Contains))
+                if (!room.Any(cell => walked.Contains(cell)))
                     yield return new Finding(BoardRules.WoolUnreachable,
                         $"wool '{wool.Id}' of team '{wool.Owner}' has no route from the spawn of team '{team}'",
                         Subjects: [wool.Id]);
             if (ground.Build.Count == 0) continue;
-            var open = closure.Where(cell => !spawnRooms.Contains(cell) || room.Contains(cell)).ToHashSet();
-            if (!room.Any(Geom.Cells.Flood(front, open).Contains))
+            var walkable = Columns.Of(closure.Where(cell => !spawnRooms.Contains(cell) || room.Contains(cell)).Select(cell => (Column)cell)).Reached(front);
+            if (!room.Any(cell => walkable.Contains(cell)))
                 yield return new Finding(LayoutRules.SpawnOnWoolRoute,
                     $"wool '{wool.Id}' has no route from the front line that avoids the room of a spawn", Subjects: [wool.Id]);
         }
@@ -163,7 +163,7 @@ public static class SketchBoardCheck
         {
             var touching = new Dictionary<int, List<(int X, int Z)>>();
             foreach (var cell in region)
-                foreach (var near in Geom.Cells.N4(cell).Append(cell))
+                foreach (var near in ((Column)cell).Beside().Append(cell))
                     if (board.IslandOf.TryGetValue(near, out var island) && board.Roles[island] != "decorative")
                         (touching.TryGetValue(island, out var edge) ? edge : touching[island] = []).Add(near);
             var islands = touching.Keys.Order().ToList();

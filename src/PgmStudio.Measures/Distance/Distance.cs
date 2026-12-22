@@ -40,7 +40,7 @@ public static class Distance
 
     /// <summary>The columns of <paramref name="subject"/> that share a side with a column of <paramref name="others"/>.</summary>
     public static IReadOnlyList<(int X, int Z)> Beside(WorldProvenance record, Subject subject, IReadOnlySet<(int X, int Z)> others) =>
-        [.. subject.BlocksIn(record).Keys.Where(cell => Cells.N4(cell).Any(others.Contains)).Order()];
+        [.. subject.BlocksIn(record).Keys.Where(cell => ((Column)cell).Beside().Any(near => others.Contains(near))).Order()];
 
     /// <summary>Every face-joined group of carrying blocks with no face path to the floor through carrying blocks.</summary>
     public static IReadOnlyList<Unheld> Unheld(VoxelWorld world, WorldProvenance record, Func<ColumnClaim?, bool> carries)

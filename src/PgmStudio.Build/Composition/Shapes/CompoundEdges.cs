@@ -234,7 +234,7 @@ public static class CompoundEdges
         if (owners is null) return [];
         var walls = new List<string>();
         foreach (var c in comp.OrderBy(c => c.Item1).ThenBy(c => c.Item2))
-            foreach (var n in Cells.N4(c))
+            foreach (var n in ((Column)c).Beside())
                 if (cells.Contains(n) && owners.TryGetValue(n, out var s) && !walls.Contains(s)) walls.Add(s);
         return walls;
     }

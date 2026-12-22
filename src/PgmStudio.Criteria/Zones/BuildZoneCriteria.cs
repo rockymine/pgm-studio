@@ -65,18 +65,18 @@ public static class BuildZoneCriteria
     {
         var judgements = new List<Judgement>();
         if (!statements.OverVoid) return (judgements, null);
-        var pieces = GridComponents.Label(statements.Zone);
+        var pieces = Columns.Of(statements.Zone.Select(cell => (Column)cell)).Components();
         foreach (var piece in pieces)
         {
             var overVoid = piece.Count(cell => Extent.Void(world, record, cell.X, cell.Z, statements.Floor));
-            judgements.Add(Zone(ZoneOverVoid, piece[0], overVoid > 0,
+            judgements.Add(Zone(ZoneOverVoid, piece.First(), overVoid > 0,
                 $"{overVoid} of {piece.Count} columns over void"));
         }
         for (var first = 0; first < pieces.Count; first++)
             for (var second = first + 1; second < pieces.Count; second++)
-                if (ShapeRelation.Of(Columns.Of(pieces[first].Select(column => (Column)column)), Columns.Of(pieces[second].Select(column => (Column)column))).Contact == ShapeContact.Corner)
-                    judgements.Add(Zone(ZonesShareAFace, pieces[first][0], false,
-                        $"meets the piece at {pieces[second][0].X},{pieces[second][0].Z} at a corner only"));
+                if (ShapeRelation.Of(pieces[first], pieces[second]).Contact == ShapeContact.Corner)
+                    judgements.Add(Zone(ZonesShareAFace, pieces[first].First(), false,
+                        $"meets the piece at {pieces[second].First().X},{pieces[second].First().Z} at a corner only"));
 
         if (onFoot is not null) judgements.AddRange(Reachable(pieces, statements, onFoot));
         judgements.AddRange(OffObjectives(pieces, statements, record));
@@ -99,14 +99,14 @@ public static class BuildZoneCriteria
     }
 
     private static IEnumerable<Judgement> Reachable(
-        IReadOnlyList<List<(int X, int Z)>> pieces, ZoneStatements statements, WalkGround onFoot)
+        IReadOnlyList<Columns> pieces, ZoneStatements statements, WalkGround onFoot)
     {
         var walked = OnFoot.FromSpawns(statements.Spawns ?? [], onFoot);
         var reached = new HashSet<(int X, int Z)>(walked.Select(place => place.Cell));
         foreach (var piece in pieces)
         {
-            var beside = piece.Where(cell => reached.Contains(cell) || Cells.N4(cell).Any(reached.Contains)).Take(1).ToList();
-            yield return Zone(ZoneReachable, piece[0], beside.Count > 0, beside.Count > 0
+            var beside = piece.Where(cell => reached.Contains(cell) || cell.Beside().Any(near => reached.Contains(near))).Take(1).ToList();
+            yield return Zone(ZoneReachable, piece.First(), beside.Count > 0, beside.Count > 0
                 ? $"a player walks from a spawn to beside it at {beside[0].X},{beside[0].Z}"
                 : walked.Count == 0 ? "no spawn has ground to stand on" : "no spawn reaches it on foot without placing a block");
         }
@@ -116,8 +116,8 @@ public static class BuildZoneCriteria
     {
         foreach (var pit in Extent.Pits(world, record, statements.Floor))
         {
-            var zoned = pit.Count(statements.Zone.Contains);
-            yield return Zone(PitWhollyZoned, pit[0], zoned == 0 || zoned == pit.Count,
+            var zoned = pit.Count(cell => statements.Zone.Contains(cell));
+            yield return Zone(PitWhollyZoned, pit.First(), zoned == 0 || zoned == pit.Count,
                 $"{zoned} of the pit's {pit.Count} columns in the build zone");
         }
     }
@@ -131,22 +131,21 @@ public static class BuildZoneCriteria
             $"void up to {gap.Width} blocks wide at x {gap.MinX} to {gap.MaxX}, z {gap.MinZ} to {gap.MaxZ}")));
     }
 
-    private static IEnumerable<Judgement> OffObjectives(IReadOnlyList<List<(int X, int Z)>> pieces, ZoneStatements statements, WorldProvenance record)
+    private static IEnumerable<Judgement> OffObjectives(IReadOnlyList<Columns> pieces, ZoneStatements statements, WorldProvenance record)
     {
         var spawnRooms = Rooms(record, ThingKinds.Spawn);
         var woolRooms = Rooms(record, ThingKinds.WoolRoom);
         foreach (var piece in pieces)
         {
-            var columns = Columns.Of(piece.Select(column => (Column)column));
-            var touching = spawnRooms.Where(room => ShapeRelation.Of(columns, room).Gap == 0).ToList();
+            var touching = spawnRooms.Where(room => ShapeRelation.Of(piece, room).Gap == 0).ToList();
             var middle = Straddles(piece, statements);
             var near = middle
-                ? woolRooms.Select(room => ShapeRelation.Of(columns, room)).Where(relation => relation.NearerThan(WoolClearance)).ToList()
+                ? woolRooms.Select(room => ShapeRelation.Of(piece, room)).Where(relation => relation.NearerThan(WoolClearance)).ToList()
                 : [];
             var says = new List<string>();
             if (touching.Count > 0) says.Add($"touches {touching.Count} spawn room{(touching.Count == 1 ? "" : "s")} with no void between");
             if (near.Count > 0) says.Add($"comes {near.Min(relation => relation.Gap)} blocks from a wool room, less than {WoolClearance}");
-            yield return Zone(ZoneOffObjectives, piece[0], says.Count == 0,
+            yield return Zone(ZoneOffObjectives, piece.First(), says.Count == 0,
                 says.Count == 0 ? middle ? "clear of every spawn room and wool room" : "clear of every spawn room" : string.Join("; ", says));
         }
     }
@@ -154,11 +153,11 @@ public static class BuildZoneCriteria
     private static List<Columns> Rooms(WorldProvenance record, string kind) =>
         [.. Subject.Things(record, kind).Select(room => Columns.Of(record.BlocksOf(room).Keys.Select(column => (Column)column)))];
 
-    private static bool Straddles(IReadOnlyList<(int X, int Z)> piece, ZoneStatements statements)
+    private static bool Straddles(Columns piece, ZoneStatements statements)
     {
         if (statements.First.Count == 0 || statements.Second.Count == 0) return false;
-        double Nearest(IReadOnlyList<(double X, double Z)> things, (int X, int Z) cell) =>
-            new Column(cell.X, cell.Z).Centre is var centre ? things.Min(thing => Math.Pow(centre[0] - thing.X, 2) + Math.Pow(centre[1] - thing.Z, 2)) : 0;
+        double Nearest(IReadOnlyList<(double X, double Z)> things, Column cell) =>
+            cell.Centre is var centre ? things.Min(thing => Math.Pow(centre[0] - thing.X, 2) + Math.Pow(centre[1] - thing.Z, 2)) : 0;
         var sides = piece.Select(cell => Math.Sign(Nearest(statements.First, cell) - Nearest(statements.Second, cell))).ToHashSet();
         return sides.Contains(-1) && sides.Contains(1);
     }
