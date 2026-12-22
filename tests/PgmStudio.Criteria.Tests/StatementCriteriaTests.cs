@@ -1,3 +1,5 @@
+using PgmStudio.World;
+using PgmStudio.Measures;
 using PgmStudio.Intent;
 
 namespace PgmStudio.Criteria.Tests;
@@ -19,9 +21,9 @@ public sealed class StatementCriteriaTests
             ],
         };
 
-        var faults = StatementCriteria.Judge(intent);
+        var faults = CriteriaCatalogue.Judge(new Space(new WorldProvenance(), Intent: intent), StatementCriteria.All);
 
-        await Assert.That(faults.Select(fault => (fault.Criterion, fault.Subject))).IsEquivalentTo(
+        await Assert.That(faults.Select(fault => (fault.Criterion, fault.Subject.ToString()))).IsEquivalentTo(
             [(StatementCriteria.ObserverStated, "map"), (StatementCriteria.PointNamed, "point-1"), (StatementCriteria.PointNamed, "point-4")]);
     }
 }

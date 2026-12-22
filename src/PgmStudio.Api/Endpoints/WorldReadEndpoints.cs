@@ -1223,7 +1223,7 @@ internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, Ma
         var aim = Query<string?>("aim", isRequired: false) is { } asked ? WalkReads.Aim(asked) : GoalSight.Judged;
         var reads = eyes.Goals.Concat(eyes.Rooms)
             .Select(goal => GoalSight.Read(goal, ground, eyes.StopsSight, eyes.Stands, spawns, aim)).ToList();
-        var voidFrom = PgmStudio.Criteria.ZoneStatements.Of(read.Built.ResolvedIntent).Floor;
+        var voidFrom = PgmStudio.Measures.ZoneStatements.Of(read.Built.ResolvedIntent).Floor;
         IReadOnlyList<(Side Side, double Share)>? FacesOf(GoalRead goalRead) => goalRead.Goal.Kind == "wool room"
             ? PgmStudio.Measures.Extent.Faces(goalRead.Goal.Box.Footprint, PgmStudio.Criteria.WoolRoomCriteria.Reach,
                 (x, z) => PgmStudio.Measures.Extent.Void(read.Built.World, read.Built.Provenance, x, z, voidFrom))

@@ -48,7 +48,7 @@ public sealed class TreeCriteriaTests
         {
             var (world, record) = Meadow();
             var space = With(world, record, (region, new Column(columns, 0)), Tree(Oak, 0, 0));
-            await Assert.That(TreeCriteria.Failing(space, Tree(Oak, 0, 0)).Select(judgement => judgement.Criterion.Name)).IsEquivalentTo(failing);
+            await Assert.That(CriteriaCatalogue.AtPlacement(space, Tree(Oak, 0, 0)).Select(judgement => judgement.Criterion.Name)).IsEquivalentTo(failing);
         }
     }
 
@@ -70,7 +70,7 @@ public sealed class TreeCriteriaTests
         record.Lay(columns, 0, 9, 9, new PieceId(kind, "it", 0));
         var space = With(world, record, null, Tree(Oak, 0, 0));
 
-        await Assert.That(TreeCriteria.Failing(space, Tree(Oak, 0, 0)).Select(judgement => judgement.Criterion.Name)).IsEquivalentTo(failing);
+        await Assert.That(CriteriaCatalogue.AtPlacement(space, Tree(Oak, 0, 0)).Select(judgement => judgement.Criterion.Name)).IsEquivalentTo(failing);
     }
 
     [Test]
@@ -80,9 +80,9 @@ public sealed class TreeCriteriaTests
         record.Road(new PieceId(PieceKinds.Stroke, "lane", 0), [.. Enumerable.Range(-20, 41).Select(x => (x, 0))], 9);
         var space = With(world, record, null, Tree(Oak, 4, 2));
 
-        var fault = TreeCriteria.Failing(space, Tree(Oak, 4, 2)).Single();
+        var fault = CriteriaCatalogue.AtPlacement(space, Tree(Oak, 4, 2)).Single();
 
-        await Assert.That((fault.Criterion.Name, fault.Measured, fault.Piece)).IsEqualTo(("treeBackFromRoad", 2, (PieceId?)Oak));
+        await Assert.That((fault.Criterion.Name, fault.Measured, fault.Subject)).IsEqualTo(("treeBackFromRoad", 2, new Subject(Oak)));
         await Assert.That(fault.Edit!.Path).IsEqualTo("dressing.props[oak]");
         await Assert.That(fault.Edit.Says).Contains("1 block south to (4, 3)");
     }
@@ -94,9 +94,9 @@ public sealed class TreeCriteriaTests
         var (ash, elm) = (new PieceId(PieceKinds.Tree, "ash", 0), new PieceId(PieceKinds.Tree, "elm", 0));
         var space = With(world, record, null, Tree(Oak, 0, 0), Tree(ash, 1, 0), Tree(elm, 2, 1));
 
-        var faults = TreeCriteria.Judge(space);
+        var faults = CriteriaCatalogue.Judge(space, TreeCriteria.All);
 
-        await Assert.That(faults.Select(fault => (fault.Criterion.Name, fault.Piece!.Value.Unit, fault.Blocks[0])))
+        await Assert.That(faults.Select(fault => (fault.Criterion.Name, fault.Subject.Thing().Unit, fault.Where[0])))
             .IsEquivalentTo([("treesApart", "oak", (1, 10, 0)), ("treesApart", "ash", (0, 10, 0))]);
     }
 
@@ -110,7 +110,7 @@ public sealed class TreeCriteriaTests
         record.Lay(0, 0, 13, 15, Oak);
         record.Lay(1, 0, 10, 15, Oak, StampParts.Foot);
 
-        await Assert.That(TreeCriteria.Judge(new Space(record, world)).Select(fault => fault.Criterion.Name)).IsEquivalentTo(failing);
+        await Assert.That(CriteriaCatalogue.Judge(new Space(record, world), TreeCriteria.All).Select(fault => fault.Criterion.Name)).IsEquivalentTo(failing);
     }
 
     [Test]
@@ -119,6 +119,6 @@ public sealed class TreeCriteriaTests
         var (world, record) = Meadow(Blocks.Stone);
         var space = With(world, record, null, Tree(Oak, 5, 5), Tree(Oak.At(1), -6, -6));
 
-        await Assert.That(TreeCriteria.Judge(space).Select(fault => fault.Criterion.Name)).IsEquivalentTo(["treeOnSoil"]);
+        await Assert.That(CriteriaCatalogue.Judge(space, TreeCriteria.All).Select(fault => fault.Criterion.Name)).IsEquivalentTo(["treeOnSoil"]);
     }
 }

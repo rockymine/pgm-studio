@@ -57,7 +57,7 @@ public sealed class GoalFootingTests
         var red = new NavPoint("spawn", "red", "red", -20, 0, Floor);
         IEnumerable<string> Rules(WalkGround ground, GoalTarget target) =>
             GoalSightCriteria.Faults(GoalSight.Read(target, ground, (_, _, _) => false, (_, _, _) => false, [red]), ground,
-                    target.Name, [.. target.Box.Blocks()], causeAt: Pillar)
+                    PgmStudio.Measures.Subject.Region(target.Name), [.. target.Box.Blocks()], causeAt: Pillar)
                 .Where(fault => fault.Criterion.Alias == ObjectiveRules.GoalRaised).Select(fault => $"{fault.Says}, laid by {fault.Step}");
 
         var pillar = Hill(2);

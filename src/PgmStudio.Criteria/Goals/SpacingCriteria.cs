@@ -39,55 +39,55 @@ public static class SpacingCriteria
     public const double FrontShare = 0.25;
 
     /// <summary>The walk from a goal to its own team's nearest spawn.</summary>
-    public static readonly Spacing GoalNearOwnSpawn = new(Criterion.Complaint("goalNearOwnSpawn",
-        "A goal is walked to from its own team's nearest spawn within the limit.", null, Walked, new Limit("walk to own spawn", 40, 90, "blocks")),
+    public static readonly Spacing GoalNearOwnSpawn = new(Criterion.Complaint("goalNearOwnSpawn", CriteriaGroups.Goals,
+        "A goal is walked to from its own team's nearest spawn within the limit.", Subject.Region(PlayRegions.Goal), Walked, new Limit("walk to own spawn", 40, 90, "blocks")),
         LayoutRules.ObjectiveSpawnDistance, Goal, Spawn, Opposing: false);
 
     /// <summary>The walk from a goal to its own team's nearest other goal.</summary>
-    public static readonly Spacing OwnGoalsApart = new(Criterion.Complaint("ownGoalsApart",
-        "A goal is walked to from its own team's nearest other goal within the limit.", null, Walked, new Limit("walk to own goal", 35, 65, "blocks")),
+    public static readonly Spacing OwnGoalsApart = new(Criterion.Complaint("ownGoalsApart", CriteriaGroups.Goals,
+        "A goal is walked to from its own team's nearest other goal within the limit.", Subject.Region(PlayRegions.Goal), Walked, new Limit("walk to own goal", 35, 65, "blocks")),
         LayoutRules.OwnObjectiveSpacing, Goal, Goal, Opposing: false);
 
     /// <summary>The walk from a goal to the other team's nearest goal.</summary>
-    public static readonly Spacing OpposingGoalsApart = new(Criterion.Complaint("opposingGoalsApart",
-        "A goal is walked to from the other team's nearest goal within the limit.", null, Walked, new Limit("walk to enemy goal", 85, 150, "blocks")),
+    public static readonly Spacing OpposingGoalsApart = new(Criterion.Complaint("opposingGoalsApart", CriteriaGroups.Goals,
+        "A goal is walked to from the other team's nearest goal within the limit.", Subject.Region(PlayRegions.Goal), Walked, new Limit("walk to enemy goal", 85, 150, "blocks")),
         LayoutRules.OpposingObjectiveSpacing, Goal, Goal, Opposing: true);
 
     /// <summary>The walk from a wool to its own team's nearest other wool.</summary>
-    public static readonly Spacing WoolsApart = new(Criterion.Complaint("woolsApart",
-        "A wool is walked to from its own team's nearest other wool within the limit.", null, Walked, new Limit("walk to own wool", 50, 227, "blocks")),
+    public static readonly Spacing WoolsApart = new(Criterion.Complaint("woolsApart", CriteriaGroups.Goals,
+        "A wool is walked to from its own team's nearest other wool within the limit.", Subject.Each(PieceKinds.WoolRoom), Walked, new Limit("walk to own wool", 50, 227, "blocks")),
         LayoutRules.WoolWoolDistance, Wool, Wool, Opposing: false);
 
     /// <summary>The walk from a wool to its own team's nearest spawn.</summary>
-    public static readonly Spacing WoolFromSpawn = new(Criterion.Complaint("woolFromSpawn",
-        "A wool is walked to from its own team's nearest spawn within the limit.", null, Walked, new Limit("walk to own spawn", 29, 176, "blocks")),
+    public static readonly Spacing WoolFromSpawn = new(Criterion.Complaint("woolFromSpawn", CriteriaGroups.Goals,
+        "A wool is walked to from its own team's nearest spawn within the limit.", Subject.Each(PieceKinds.WoolRoom), Walked, new Limit("walk to own spawn", 29, 176, "blocks")),
         LayoutRules.WoolSpawnDistance, Wool, Spawn, Opposing: false);
 
     /// <summary>Every spacing row.</summary>
     public static readonly IReadOnlyList<Spacing> Rows = [GoalNearOwnSpawn, OwnGoalsApart, OpposingGoalsApart, WoolsApart, WoolFromSpawn];
 
     /// <summary>The walk to the nearest enemy spawn over that to its own nearest spawn lies in its limit.</summary>
-    public static readonly Criterion GoalSpawnRatio = Criterion.Complaint("goalSpawnRatio",
-        "The walk from a goal to the nearest enemy spawn over that to its own nearest spawn lies within the limit.", null, Walked,
+    public static readonly Criterion GoalSpawnRatio = Criterion.Complaint("goalSpawnRatio", CriteriaGroups.Goals,
+        "The walk from a goal to the nearest enemy spawn over that to its own nearest spawn lies within the limit.", Subject.Region(PlayRegions.Goal), Walked,
         new Limit("enemy walk over own walk", 3, 4, "times"));
 
     /// <summary>Each team walks from a spawn to beside the goal, and its own team places no block.</summary>
-    public static readonly Criterion GoalWalkedTo = Criterion.Complaint("goalWalkedTo",
-        "Every team walks from a spawn to beside a goal, and the goal's own team places no block on the way.", null, Walked);
+    public static readonly Criterion GoalWalkedTo = Criterion.Complaint("goalWalkedTo", CriteriaGroups.Goals,
+        "Every team walks from a spawn to beside a goal, and the goal's own team places no block on the way.", Subject.Region(PlayRegions.Goal), Walked);
 
     /// <summary>The careful walk from the goal's own team's nearest spawn climbs no stretch steeper than <see cref="SteepestClimb"/>.</summary>
-    public static readonly Criterion GoalClimbedGently = Criterion.Complaint("goalClimbedGently",
-        "The careful walk from a goal's own team's nearest spawn climbs no stretch as steep as the limit.", null, Walked,
+    public static readonly Criterion GoalClimbedGently = Criterion.Complaint("goalClimbedGently", CriteriaGroups.Goals,
+        "The careful walk from a goal's own team's nearest spawn climbs no stretch as steep as the limit.", Subject.Region(PlayRegions.Goal), Walked,
         Limit.Most(nameof(SteepestClimb), SteepestClimb - 1, "degrees"));
 
     /// <summary>A goal stands behind the front <see cref="FrontShare"/> of its own team's land, counted from the front toward the back.</summary>
-    public static readonly Criterion GoalBehindFront = Criterion.Complaint("goalBehindFront",
-        "A goal stands behind the front share of its own team's land, counted from the front toward the back.", null, "extent void",
+    public static readonly Criterion GoalBehindFront = Criterion.Complaint("goalBehindFront", CriteriaGroups.Goals,
+        "A goal stands behind the front share of its own team's land, counted from the front toward the back.", Subject.Region(PlayRegions.Goal), "extent void",
         Limit.Least(nameof(FrontShare), FrontShare, "share"));
 
     /// <summary>On a map that lays paths, a laid path's line comes within <see cref="PathReach"/> blocks of a column the goal owns.</summary>
-    public static readonly Criterion GoalOnAPath = Criterion.Complaint("goalOnAPath",
-        "On a map that lays paths, a laid path comes within the limit of a column the goal owns.", null, null,
+    public static readonly Criterion GoalOnAPath = Criterion.Complaint("goalOnAPath", CriteriaGroups.Goals,
+        "On a map that lays paths, a laid path comes within the limit of a column the goal owns.", Subject.Region(PlayRegions.Goal), null,
         Limit.Most(nameof(PathReach), PathReach, "blocks"));
 
     /// <summary>Every spacing criterion, each a complaint.</summary>
@@ -97,10 +97,11 @@ public static class SpacingCriteria
     private sealed record Spaced(PieceId Stamp, string Kind, string Team, WalkPlace Seat, IReadOnlyList<(int X, int Y, int Z)> Blocks);
 
     /// <summary>Every thing at fault, with its blocks and what was walked.</summary>
-    public static IReadOnlyList<Judgement> Judge(VoxelWorld world, WorldProvenance record, MapIntent intent, WalkGround ground)
+    internal static IReadOnlyList<Judgement> Judge(Space space)
     {
-        var things = Things(record, SymmetryExpander.Expand(intent), ground);
-        var faults = new List<Judgement>(Behind(world, record, intent, things));
+        if (space is not { World: { } world, Ground: { } ground, Record: var record }) return [];
+        var things = Things(space, ground);
+        var faults = new List<Judgement>(Behind(world, record, space.Zones.Floor, things));
         var paths = record.PiecesLaying(StampParts.Paving).SelectMany(path => path.Shape!.Centreline()).ToHashSet();
         if (paths.Count > 0)
             foreach (var goal in things.Where(thing => thing.Kind == Goal))
@@ -138,13 +139,13 @@ public static class SpacingCriteria
         return faults;
     }
 
-    private static IEnumerable<Judgement> Behind(VoxelWorld world, WorldProvenance record, MapIntent intent, IReadOnlyList<Spaced> things)
+    private static IEnumerable<Judgement> Behind(VoxelWorld world, WorldProvenance record, int floor, IReadOnlyList<Spaced> things)
     {
         var teams = things.Where(thing => thing.Kind == Spawn).GroupBy(thing => thing.Team.ToLowerInvariant())
             .Select(team => (Team: team.Key, X: team.Average(spawn => Centre(spawn.Seat.X, spawn.Seat.Z)[0]),
                 Z: team.Average(spawn => Centre(spawn.Seat.X, spawn.Seat.Z)[1]))).ToList();
         if (teams.Count != 2) yield break;
-        var land = Extent.Land(world, record, new HashSet<(int X, int Z)>(), Math.Max(0, intent.KillHeight ?? 0));
+        var land = Extent.Land(world, record, new HashSet<(int X, int Z)>(), floor);
         var (middleX, middleZ) = ((teams[0].X + teams[1].X) / 2, (teams[0].Z + teams[1].Z) / 2);
         foreach (var (team, spawnX, spawnZ) in teams)
         {
@@ -180,21 +181,20 @@ public static class SpacingCriteria
         }
     }
 
-    private static List<Spaced> Things(WorldProvenance record, MapIntent expanded, WalkGround ground)
+    private static List<Spaced> Things(Space space, WalkGround ground)
     {
+        var (record, expanded) = (space.Record, space.Stated);
         var things = new List<Spaced>();
         foreach (var (stamp, team, part) in (expanded.Destroyables ?? []).Select(goal => (goal.Stamp, goal.Owner, StampParts.Body))
                      .Concat((expanded.Cores ?? []).Select(goal => (goal.Stamp, goal.Owner, StampParts.Casing))))
             if (Extent.Box(record, new Subject(stamp, part)) is { } box && Walk.SeatBy(box, ground) is { } seat)
                 things.Add(new Spaced(stamp, Goal, team, seat, [.. box.Blocks()]));
         foreach (var spawn in expanded.Spawns)
-            if (SeatAt(spawn.Point, ground) is { } seat) things.Add(new Spaced(spawn.Stamp, Spawn, spawn.Team, seat, [(seat.X, seat.Y, seat.Z)]));
+            if (space.SeatAt(spawn.Point) is { } seat) things.Add(new Spaced(spawn.Stamp, Spawn, spawn.Team, seat, [(seat.X, seat.Y, seat.Z)]));
         foreach (var wool in expanded.Wools ?? [])
-            if (SeatAt(wool.Spawn, ground) is { } seat) things.Add(new Spaced(wool.Stamp, Wool, wool.Owner, seat, [(seat.X, seat.Y, seat.Z)]));
+            if (space.SeatAt(wool.Spawn) is { } seat) things.Add(new Spaced(wool.Stamp, Wool, wool.Owner, seat, [(seat.X, seat.Y, seat.Z)]));
         return things;
     }
-
-    private static WalkPlace? SeatAt(Pt point, WalkGround ground) => OnFoot.Seat(point, ground);
 
     private static double[] Centre(int x, int z) => new Column(x, z).Centre;
 
@@ -205,7 +205,7 @@ public static class SpacingCriteria
             .Select(thing => (thing, field[thing.Seat])).OrderBy(pair => pair.Item2.Distance)
             .Cast<(Spaced, WalkCost)?>().FirstOrDefault();
 
-    private static Judgement Fault(Spaced thing, Criterion criterion, string says) => criterion.Fails(thing.Stamp.ToString(), thing.Blocks, says);
+    private static Judgement Fault(Spaced thing, Criterion criterion, string says) => criterion.Fails(thing.Stamp, thing.Blocks, says);
 
     private static bool Same(string left, string right) => string.Equals(left, right, StringComparison.OrdinalIgnoreCase);
 }

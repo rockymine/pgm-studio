@@ -14,39 +14,39 @@ namespace PgmStudio.Criteria;
 public static class BuildZoneCriteria
 {
     /// <summary>A zone piece lies over void somewhere: a zone wholly over ground lets nothing be built.</summary>
-    public static readonly Criterion ZoneOverVoid = Criterion.Complaint("zoneOverVoid",
-        "A zone piece lies over void somewhere: a zone wholly over ground lets nothing be built.", PieceKinds.BuildArea, "extent void");
+    public static readonly Criterion ZoneOverVoid = Criterion.Complaint("zoneOverVoid", CriteriaGroups.Zones,
+        "A zone piece lies over void somewhere: a zone wholly over ground lets nothing be built.", Subject.Region(PieceKinds.BuildArea), "extent void");
 
     /// <summary>Two zone pieces never meet at a corner alone, which leaves no face to place a block against.</summary>
-    public static readonly Criterion ZonesShareAFace = Criterion.Complaint("zonesShareAFace",
-        "Two zone pieces never meet at a corner alone, which leaves no face to place a block against.", PieceKinds.BuildArea, null);
+    public static readonly Criterion ZonesShareAFace = Criterion.Complaint("zonesShareAFace", CriteriaGroups.Zones,
+        "Two zone pieces never meet at a corner alone, which leaves no face to place a block against.", Subject.Region(PieceKinds.BuildArea), null);
 
     /// <summary>Each end of the middle zone reaches the front's end, or lines up with a mid island's edge.</summary>
-    public static readonly Criterion ZoneClosesFront = Criterion.Complaint("zoneClosesFront",
-        "Each end of the middle zone reaches the front's end, or lines up with a mid island's edge.", PieceKinds.BuildArea, "extent front",
+    public static readonly Criterion ZoneClosesFront = Criterion.Complaint("zoneClosesFront", CriteriaGroups.Zones,
+        "Each end of the middle zone reaches the front's end, or lines up with a mid island's edge.", Subject.Region(PieceKinds.BuildArea), "extent front",
         Limit.Most(nameof(BuildZoneFit.IslandSlack), BuildZoneFit.IslandSlack, "blocks"));
 
     /// <summary>Coasts facing each other over the front's rows have a zone across the void between them.</summary>
-    public static readonly Criterion CrossingHasZone = Criterion.Complaint("crossingHasZone",
-        "Coasts facing each other over the front's rows have a zone across the void between them.", PieceKinds.BuildArea, "extent front",
+    public static readonly Criterion CrossingHasZone = Criterion.Complaint("crossingHasZone", CriteriaGroups.Zones,
+        "Coasts facing each other over the front's rows have a zone across the void between them.", Subject.Region(PieceKinds.BuildArea), "extent front",
         Limit.Most(nameof(BuildZoneFit.CrossingRows), BuildZoneFit.CrossingRows - 1, "rows"));
 
     /// <summary>A player walks from some spawn to beside a zone piece without placing a block.</summary>
-    public static readonly Criterion ZoneReachable = Criterion.Complaint("zoneReachable",
-        "A player walks from some spawn to beside a zone piece without placing a block.", PieceKinds.BuildArea, "distance walked");
+    public static readonly Criterion ZoneReachable = Criterion.Complaint("zoneReachable", CriteriaGroups.Zones,
+        "A player walks from some spawn to beside a zone piece without placing a block.", Subject.Region(PieceKinds.BuildArea), "distance walked");
 
     /// <summary>A zone piece keeps void between itself and every spawn room, and a middle piece keeps clear of wool rooms.</summary>
-    public static readonly Criterion ZoneOffObjectives = Criterion.Complaint("zoneOffObjectives",
-        "A zone piece keeps void between itself and every spawn room, and a middle piece keeps clear of wool rooms.", PieceKinds.BuildArea, null, Limit.Least(nameof(WoolClearance), WoolClearance, "blocks"));
+    public static readonly Criterion ZoneOffObjectives = Criterion.Complaint("zoneOffObjectives", CriteriaGroups.Zones,
+        "A zone piece keeps void between itself and every spawn room, and a middle piece keeps clear of wool rooms.", Subject.Region(PieceKinds.BuildArea), null, Limit.Least(nameof(WoolClearance), WoolClearance, "blocks"));
 
     /// <summary>No strip of void narrower than <see cref="BuildZoneGap.Reach"/> lies between a coast and a zone where nobody may build.</summary>
-    public static readonly Criterion NoVoidSlit = Criterion.Complaint("noVoidSlit",
-        "No strip of void narrower than the gap reach lies between a coast and a zone where nobody may build.", PieceKinds.BuildArea, "extent void",
+    public static readonly Criterion NoVoidSlit = Criterion.Complaint("noVoidSlit", CriteriaGroups.Zones,
+        "No strip of void narrower than the gap reach lies between a coast and a zone where nobody may build.", Subject.Region(PieceKinds.BuildArea), "extent void",
         Limit.Least(nameof(BuildZoneGap.Reach), BuildZoneGap.Reach, "blocks"));
 
     /// <summary>A pit of void closed in by ground lies wholly inside the build zone or wholly outside it.</summary>
-    public static readonly Criterion PitWhollyZoned = Criterion.Complaint("pitWhollyZoned",
-        "A pit of void closed in by ground lies wholly inside the build zone or wholly outside it.", PieceKinds.BuildArea, "extent pits");
+    public static readonly Criterion PitWhollyZoned = Criterion.Complaint("pitWhollyZoned", CriteriaGroups.Zones,
+        "A pit of void closed in by ground lies wholly inside the build zone or wholly outside it.", Subject.Region(PieceKinds.BuildArea), "extent pits");
 
     /// <summary>How near a middle zone piece may come to a wool's room, in blocks.</summary>
     public const int WoolClearance = 10;
@@ -55,16 +55,11 @@ public static class BuildZoneCriteria
     public static readonly IReadOnlyList<Criterion> All =
         [ZoneOverVoid, ZonesShareAFace, ZoneClosesFront, CrossingHasZone, ZoneReachable, ZoneOffObjectives, NoVoidSlit, PitWhollyZoned];
 
-    /// <summary>Every build zone criterion judged on <paramref name="world"/>, with the front they read; nothing unless players build over void.</summary>
-    /// <param name="world">The built blocks.</param>
-    /// <param name="record">What laid each block.</param>
-    /// <param name="statements">What the intent states.</param>
-    /// <param name="onFoot">The ground walked placing no block, or null to leave zoneReachable unjudged.</param>
-    public static (IReadOnlyList<Judgement> Judgements, ZoneFront.Reading? Front) Judge(
-        VoxelWorld world, WorldProvenance record, ZoneStatements statements, WalkGround? onFoot = null)
+    /// <summary>Every build zone criterion judged where players build over void.</summary>
+    internal static IReadOnlyList<Judgement> Judge(Space space)
     {
+        if (space is not { World: { } world, Record: var record, Zones: { OverVoid: true } statements }) return [];
         var judgements = new List<Judgement>();
-        if (!statements.OverVoid) return (judgements, null);
         var pieces = Columns.Of(statements.Zone.Select(cell => (Column)cell)).Components();
         foreach (var piece in pieces)
         {
@@ -78,12 +73,12 @@ public static class BuildZoneCriteria
                     judgements.Add(Zone(ZonesShareAFace, pieces[first].First(), false,
                         $"meets the piece at {pieces[second].First().X},{pieces[second].First().Z} at a corner only"));
 
-        if (onFoot is not null) judgements.AddRange(Reachable(pieces, statements, onFoot));
+        if (space.Ground is not null) judgements.AddRange(Reachable(pieces, space.Walked));
         judgements.AddRange(OffObjectives(pieces, statements, record));
         if (statements.Zone.Count > 0) judgements.Add(Slits(world, record, statements));
         judgements.AddRange(Pits(world, record, statements));
 
-        var front = Extent.Front(world, record, statements.Zone, statements.First, statements.Second, statements.Floor);
+        var front = Front(space);
         if (front is { Joined: true })
             judgements.Add(Zone(ZoneClosesFront, front.At(front.Zone.Min), true, "the halves are joined by ground"));
         if (front is { Joined: false })
@@ -95,13 +90,16 @@ public static class BuildZoneCriteria
                 : Zone(CrossingHasZone, front.At(offered[0].Rows.Min), false, string.Join("; ", offered.Select(crossing =>
                     $"{crossing.Rows.Max - crossing.Rows.Min} rows {BuildZoneFit.Where(front, crossing.Rows)} face across {crossing.Gap} blocks"))));
         }
-        return (judgements, front);
+        return judgements;
     }
 
-    private static IEnumerable<Judgement> Reachable(
-        IReadOnlyList<Columns> pieces, ZoneStatements statements, WalkGround onFoot)
+    /// <summary>The middle zone against the front, or null where it is not read or players build anywhere.</summary>
+    public static ZoneFront.Reading? Front(Space space) =>
+        space is { World: { } world, Zones: { OverVoid: true } statements }
+            ? Extent.Front(world, space.Record, statements.Zone, statements.First, statements.Second, statements.Floor) : null;
+
+    private static IEnumerable<Judgement> Reachable(IReadOnlyList<Columns> pieces, IReadOnlySet<WalkPlace> walked)
     {
-        var walked = OnFoot.FromSpawns(statements.Spawns ?? [], onFoot);
         var reached = new HashSet<(int X, int Z)>(walked.Select(place => place.Cell));
         foreach (var piece in pieces)
         {
@@ -176,5 +174,5 @@ public static class BuildZoneCriteria
     }
 
     private static Judgement Zone(Criterion criterion, (int X, int Z) at, bool met, string says) =>
-        criterion.Judged("map", met, [(at.X, 0, at.Z)], says);
+        criterion.Judged(Subject.Map, met, [(at.X, 0, at.Z)], says);
 }

@@ -360,15 +360,17 @@ public sealed record CriteriaReadDto(IReadOnlyList<CriterionDto> Criteria, IRead
 
 /// <summary>One criterion of the catalogue, as the criteria route lists it.</summary>
 /// <param name="Name">The criterion's name.</param>
+/// <param name="Group">What it is about, one word.</param>
 /// <param name="Asks">The sentence stating it.</param>
-/// <param name="Kind">The kind judged, or null for every thing.</param>
+/// <param name="Kind">The piece kind or region judged, or null.</param>
 /// <param name="Part">The part judged, or null for the whole thing.</param>
+/// <param name="Against">The kind, part, stage or region measured to, or null.</param>
 /// <param name="Reads">The relation or measure kind read, or null.</param>
 /// <param name="Measure">The catalogued measure kind behind it, or null.</param>
 /// <param name="Limits">The numbers it holds the reading to.</param>
 /// <param name="Verdict">The verdict where it is not met, or null for a report.</param>
-public sealed record CriterionDto(string Name, string Asks, string? Kind, string? Part, string? Reads, string? Measure,
-    IReadOnlyList<LimitDto> Limits, Severity? Verdict);
+public sealed record CriterionDto(string Name, string Group, string Asks, string? Kind, string? Part, string? Against, string? Reads,
+    string? Measure, IReadOnlyList<LimitDto> Limits, Severity? Verdict);
 
 /// <summary>One of a criterion's or a term's limits.</summary>
 /// <param name="Name">The limit's name.</param>

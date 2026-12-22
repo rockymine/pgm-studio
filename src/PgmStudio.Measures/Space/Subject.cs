@@ -3,16 +3,49 @@ using PgmStudio.World;
 
 namespace PgmStudio.Measures;
 
-/// <summary>What a measure is taken of: every block a thing owns, or only the blocks of one of its parts.</summary>
-/// <param name="Thing">The thing measured.</param>
-/// <param name="Part">The part measured, or null for the whole thing.</param>
-public readonly record struct Subject(PieceId Thing, string? Part = null)
+/// <summary>What a subject is.</summary>
+public enum SubjectKind
 {
+    /// <summary>The whole map.</summary>
+    Map,
+
+    /// <summary>A piece of the build, or one of its parts.</summary>
+    Piece,
+
+    /// <summary>A named place of the map that is no piece of the build.</summary>
+    Region,
+}
+
+/// <summary>What a measure is taken of: a piece or one of its parts, a region, or the map.</summary>
+/// <param name="Kind">What the subject is.</param>
+/// <param name="Word">The piece kind or region name, or null for any.</param>
+/// <param name="Part">The part measured, or null for the whole piece.</param>
+/// <param name="Piece">The one piece measured, or null where the word names many.</param>
+public readonly record struct Subject(SubjectKind Kind, string? Word = null, string? Part = null, PieceId? Piece = null)
+{
+    /// <summary>One piece, or one part of it.</summary>
+    public Subject(PieceId thing, string? part = null) : this(SubjectKind.Piece, thing.Kind, part, thing) { }
+
+    /// <summary>The whole map.</summary>
+    public static Subject Map => default;
+
+    /// <summary>Every piece of <paramref name="kind"/>, or every one but the ground where null.</summary>
+    public static Subject Each(string? kind, string? part = null) => new(SubjectKind.Piece, kind, part);
+
+    /// <summary>The region called <paramref name="name"/>.</summary>
+    public static Subject Region(string name) => new(SubjectKind.Region, name);
+
     /// <summary>The whole of <paramref name="thing"/> as a subject.</summary>
     public static implicit operator Subject(PieceId thing) => new(thing);
 
+    /// <summary>The one piece measured; throws where the subject is none.</summary>
+    public PieceId Thing() => Piece ?? throw new InvalidOperationException($"'{this}' is not one piece.");
+
+    /// <summary>The piece's id, else the word, else "map".</summary>
+    public override string ToString() => Piece?.ToString() ?? Word ?? "map";
+
     /// <summary>The blocks the subject owns, column by column.</summary>
-    public IReadOnlyDictionary<(int X, int Z), CourseSet> BlocksIn(WorldProvenance record) => record.BlocksOf(Thing, Part);
+    public IReadOnlyDictionary<(int X, int Z), CourseSet> BlocksIn(WorldProvenance record) => record.BlocksOf(Thing(), Part);
 
     /// <summary>The blocks of a column owned by anything outside the subject, given the subject's own blocks.</summary>
     public static CourseSet Others(WorldProvenance record, (int X, int Z) cell, IReadOnlyDictionary<(int X, int Z), CourseSet> own)

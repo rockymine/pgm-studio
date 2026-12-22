@@ -1,3 +1,4 @@
+using PgmStudio.Measures;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
@@ -19,8 +20,8 @@ public sealed class PlacementCriteriaTests
     [Test]
     public async Task Four_copies_at_one_turn_fail_both_and_four_turns_pass_both()
     {
-        var same = PlacementCriteria.Judge(Placed(Tree("a", 0, 0), Tree("b", 10, 0), Tree("c", 20, 0), Tree("d", 30, 0)));
-        var turned = PlacementCriteria.Judge(Placed(Tree("a", 0, 0), Tree("b", 10, 90), Tree("c", 20, 180), Tree("d", 30, 270)));
+        var same = CriteriaCatalogue.Judge(new Space(Placed(Tree("a", 0, 0), Tree("b", 10, 0), Tree("c", 20, 0), Tree("d", 30, 0))), PlacementCriteria.All);
+        var turned = CriteriaCatalogue.Judge(new Space(Placed(Tree("a", 0, 0), Tree("b", 10, 90), Tree("c", 20, 180), Tree("d", 30, 270))), PlacementCriteria.All);
 
         foreach (var criterion in PlacementCriteria.All)
             await Assert.That(same.Count(judgement => judgement.Criterion == criterion)).IsEqualTo(4);
@@ -30,7 +31,7 @@ public sealed class PlacementCriteriaTests
     [Test]
     public async Task A_symmetry_image_at_the_same_turn_is_not_a_second_copy()
     {
-        var judged = PlacementCriteria.Judge(Placed(Tree("a", 0, 0), Tree("a", 50, 0, image: 1)));
+        var judged = CriteriaCatalogue.Judge(new Space(Placed(Tree("a", 0, 0), Tree("a", 50, 0, image: 1))), PlacementCriteria.All);
 
         await Assert.That(judged).IsEmpty();
     }

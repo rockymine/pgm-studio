@@ -1,10 +1,4 @@
-using PgmStudio.Analysis.Playability;
-using PgmStudio.Geom;
-using PgmStudio.Geom.Algorithms;
-using PgmStudio.Intent;
 using PgmStudio.Measures;
-using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Minecraft.Movement;
 using PgmStudio.World;
 
 namespace PgmStudio.Criteria;
@@ -12,54 +6,29 @@ namespace PgmStudio.Criteria;
 /// <summary>Every criterion the studio judges a built map by, each stated once with what it reads and the limits it holds.</summary>
 public static class CriteriaCatalogue
 {
-    /// <summary>Every criterion, grouped as their classes list them.</summary>
-    public static readonly IReadOnlyList<Criterion> All =
+    private static readonly IReadOnlyList<(IReadOnlyList<Criterion> Asks, Func<Space, IReadOnlyList<Judgement>> Judge)> Classes =
     [
-        .. RecordCriteria.All, .. BlockCriteria.All, .. PieceCriteria.All, .. HouseCriteria.All, .. ObserverCriteria.All,
-        .. EnclosureCriteria.All, .. ChestCriteria.All, .. SymmetryCriteria.All, .. PathCriteria.All, .. WoolRoomCriteria.All,
-        .. SpawnCriteria.All, .. WallCriteria.All, .. NeckCriteria.All, .. GroundCriteria.All, .. PlacementCriteria.All, .. TreeCriteria.All,
-        .. StatementCriteria.All, .. BuildZoneCriteria.All, .. SpacingCriteria.All, .. AlignmentCriteria.All, .. GoalSightCriteria.All,
+        (RecordCriteria.All, RecordCriteria.Judge), (BlockCriteria.All, BlockCriteria.Judge), (PieceCriteria.All, PieceCriteria.Judge),
+        (HouseCriteria.All, HouseCriteria.Judge), (ObserverCriteria.All, ObserverCriteria.Judge),
+        (EnclosureCriteria.All, EnclosureCriteria.Judge), (ChestCriteria.All, ChestCriteria.Judge),
+        (SymmetryCriteria.All, SymmetryCriteria.Judge), (PathCriteria.All, PathCriteria.Judge), (WoolRoomCriteria.All, WoolRoomCriteria.Judge),
+        (SpawnCriteria.All, SpawnCriteria.Judge), (WallCriteria.All, WallCriteria.Judge), (NeckCriteria.All, NeckCriteria.Judge),
+        (GroundCriteria.All, GroundCriteria.Judge), (PlacementCriteria.All, PlacementCriteria.Judge), (TreeCriteria.All, TreeCriteria.Judge),
+        (BuildZoneCriteria.All, BuildZoneCriteria.Judge), (StatementCriteria.All, StatementCriteria.Judge),
+        (SpacingCriteria.All, SpacingCriteria.Judge), (AlignmentCriteria.All, AlignmentCriteria.Judge), (GoalSightCriteria.All, GoalSightCriteria.Judge),
     ];
 
-    /// <summary>Every judgement of the catalogue on one built map, with the middle front read.</summary>
-    /// <param name="surface">The course each column's ground tops at.</param>
-    /// <param name="onFoot">The ground walked.</param>
-    /// <param name="laidTo">The symmetry the world was built to, or null.</param>
-    /// <param name="regions">The columns of each <see cref="Vocabulary.PlayRegions"/> word, or null.</param>
-    public static (IReadOnlyList<Judgement> Judgements, ZoneFront.Reading? Front) Judge(VoxelWorld world, WorldProvenance record, MapIntent intent,
-        IReadOnlyDictionary<(int X, int Z), int> surface, WalkGround onFoot, Fold? laidTo,
-        IReadOnlyDictionary<string, Columns>? regions = null)
+    /// <summary>Every criterion, grouped as their classes list them.</summary>
+    public static readonly IReadOnlyList<Criterion> All = [.. Classes.SelectMany(asked => asked.Asks)];
+
+    /// <summary>Every judgement of the catalogue on <paramref name="space"/>.</summary>
+    public static IReadOnlyList<Judgement> Judge(Space space) => Judge(space, All);
+
+    /// <summary>The judgements of <paramref name="criteria"/>; one whose measure needs what the space lacks gives none.</summary>
+    public static IReadOnlyList<Judgement> Judge(Space space, params IReadOnlyList<Criterion> criteria)
     {
-        var statements = ZoneStatements.Of(intent);
-        var reached = OnFoot.Reached(statements.Spawns ?? [], onFoot);
-        var walked = reached.Where(place => place.Value == 0).Select(place => place.Key).ToHashSet();
-        var places = reached.Keys.ToHashSet();
-        var (zones, front) = BuildZoneCriteria.Judge(world, record, statements, onFoot);
-        return (
-        [
-            .. RecordCriteria.Judge(record),
-            .. BlockCriteria.Judge(world, record),
-            .. PieceCriteria.Judge(world, record),
-            .. HouseCriteria.Judge(world, record, onFoot, places),
-            .. ObserverCriteria.Judge(record),
-            .. EnclosureCriteria.Judge(record),
-            .. ChestCriteria.Judge(world),
-            .. SymmetryCriteria.Judge(world, record, laidTo),
-            .. PathCriteria.Judge(record),
-            .. WoolRoomCriteria.Judge(world, record, statements.Floor, places, onFoot),
-            .. SpawnCriteria.Judge(record, intent, onFoot),
-            .. WallCriteria.Judge(record, onFoot),
-            .. NeckCriteria.Judge(world, record, intent, statements.Zone, onFoot),
-            .. GroundCriteria.Judge(surface, record),
-            .. PlacementCriteria.Judge(record),
-            .. TreeCriteria.Judge(new Space(record, world, Regions: regions)),
-            .. PieceCriteria.Unreached(record, onFoot, walked),
-            .. zones,
-            .. StatementCriteria.Judge(intent),
-            .. SpacingCriteria.Judge(world, record, intent, onFoot),
-            .. AlignmentCriteria.Judge(record, intent),
-            .. GoalSightCriteria.Judge(world, record, intent, onFoot),
-        ], front);
+        var asked = criteria.ToHashSet();
+        return [.. Classes.Where(held => held.Asks.Any(asked.Contains)).SelectMany(held => held.Judge(space)).Where(judgement => asked.Contains(judgement.Criterion))];
     }
 
     /// <summary>Every criterion <paramref name="piece"/> fails on a build that holds it, in the order they are asked.</summary>

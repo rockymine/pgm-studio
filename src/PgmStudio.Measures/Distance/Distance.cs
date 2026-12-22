@@ -44,7 +44,7 @@ public static class Distance
 
     /// <summary>The nearest column holding <paramref name="against"/> across the plan, or null beyond <paramref name="within"/>.</summary>
     public static Nearest? Across(Space space, Subject subject, string against, int within) =>
-        Extent.Box(space.Record, subject) is { } own && Extent.Box(space.Record, subject.Thing) is { } whole
+        Extent.Box(space.Record, subject) is { } own && Extent.Box(space.Record, subject.Thing()) is { } whole
             ? Across([.. subject.BlocksIn(space.Record).Keys.Order().Select(cell => (Column)cell)],
                 space.Holding(against, CourseSet.Span(own.MinY, whole.LastY)), within)
             : null;

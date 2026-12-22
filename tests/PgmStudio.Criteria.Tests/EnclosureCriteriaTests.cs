@@ -1,3 +1,4 @@
+using PgmStudio.Measures;
 using PgmStudio.Tests;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
@@ -16,8 +17,8 @@ public sealed class EnclosureCriteriaTests
         record.LayRect(20, 0, 29, 9, 20, 20, housing);
         record.LayRect(23, 3, 26, 6, 1, 5, new PieceId(PieceKinds.WoolRoom, "room", 0));
 
-        var faults = EnclosureCriteria.Judge(record);
+        var faults = CriteriaCatalogue.Judge(new Space(record), EnclosureCriteria.All);
 
-        await Assert.That(faults.Select(fault => fault.Subject)).IsEquivalentTo([empty.ToString()]);
+        await Assert.That(faults.Select(fault => fault.Subject)).IsEquivalentTo([new Subject(empty)]);
     }
 }
