@@ -142,19 +142,71 @@ public static class Relations
         Blockwise(space, id => Blocks.Is(id, BlockTag.Liquid), (world, x, y, z) => y == 0
             || Cover.Faces(world, x, y, z, id => Blocks.Is(id, BlockTag.Liquid)).Count > 0);
 
-    private static Reading? Blockwise(Space space, Func<int, bool> asked, Func<VoxelWorld, int, int, int, bool> holds)
+    /// <summary>Whether a stated theme painted the top block of each ground column.</summary>
+    public static Reading? GroundPainted(Space space, Subject map) => Sweep(space, block => block.Top && block.Y > 0, (_, x, y, z) =>
+        space.Record.BlockAt(x, y, z) is not { Piece.OfTheGround: true, Laid.Stage: BuildStages.Ground } held
+        || held.Coloured?.Piece is { Kind: PieceKinds.Paint, Unit: not PieceDefaults.Theme });
+
+    /// <summary>The kinds and parts bedrock may be laid in; a null part allows every part of the kind.</summary>
+    public static readonly IReadOnlyList<(string Kind, string? Part)> BedrockAllowed =
+    [
+        (PieceKinds.Enclosure, null),
+        (PieceKinds.Wall, StampParts.Wall),
+        (PieceKinds.WoolMonument, StampParts.Pedestal),
+        (PieceKinds.WoolMonument, StampParts.Plate),
+        (PieceKinds.Destroyable, StampParts.Plate),
+        (PieceKinds.Destroyable, StampParts.Core),
+        (PieceKinds.Core, StampParts.Plate),
+        (PieceKinds.Observer, StampParts.Floor),
+        (PieceKinds.Observer, StampParts.Holders),
+    ];
+
+    /// <summary>Whether bedrock stands only in a part of <see cref="BedrockAllowed"/> or as the world's floor.</summary>
+    public static Reading? BedrockWhereAllowed(Space space, Subject map) => Blockwise(space, id => id == Blocks.Bedrock, (_, x, y, z) =>
+    {
+        var held = space.Record.BlockAt(x, y, z);
+        return (y == 0 && held is null or { Piece.OfTheGround: true })
+            || BedrockAllowed.Any(allowed => held?.Piece.Kind == allowed.Kind && (allowed.Part is null || held?.Part == allowed.Part));
+    });
+
+    /// <summary>Whether no surfacing block lies on another; the lower one is named.</summary>
+    public static Reading? SurfaceOneCourse(Space space, Subject map)
     {
         if (space.World is not { } world) return null;
-        var blocks = space.Once(nameof(Blockwise), () => (IReadOnlyList<(int X, int Y, int Z, int Id)>)
-        [
-            .. space.Record.Every.Select(entry => entry.Cell).Distinct().OrderBy(cell => cell.Z).ThenBy(cell => cell.X)
-                .SelectMany(cell => Enumerable.Range(0, VoxelWorld.MaxHeight).Reverse()
-                    .Select(y => (cell.X, Y: y, cell.Z, world.GetBlock(cell.X, y, cell.Z).Id)))
-                .Where(block => block.Id == Blocks.Bedrock || Blocks.Is(block.Id, BlockTag.Liquid)),
-        ]);
-        var broken = blocks.Where(block => asked(block.Id) && !holds(world, block.X, block.Y, block.Z)).Select(block => (block.X, block.Y, block.Z)).ToList();
+        var buried = Swept(space, world).Where(block => block.Y > 0 && Blocks.Is(block.Id, block.Data, BlockTag.Surfacing)
+                && world.GetBlock(block.X, block.Y - 1, block.Z) is var (below, data) && Blocks.Is(below, data, BlockTag.Surfacing))
+            .Select(block => (block.X, block.Y - 1, block.Z)).ToList();
+        return new Reading(buried.Count == 0, Where: buried);
+    }
+
+    private static Reading? Blockwise(Space space, Func<int, bool> asked, Func<VoxelWorld, int, int, int, bool> holds) =>
+        Sweep(space, block => asked(block.Id), holds);
+
+    private static Reading? Sweep(Space space, Func<SweptBlock, bool> asked, Func<VoxelWorld, int, int, int, bool> holds)
+    {
+        if (space.World is not { } world) return null;
+        var broken = Swept(space, world).Where(block => asked(block) && !holds(world, block.X, block.Y, block.Z)).Select(block => (block.X, block.Y, block.Z)).ToList();
         return new Reading(broken.Count == 0, Where: broken);
     }
+
+    private static IReadOnlyList<SweptBlock> Swept(Space space, VoxelWorld world) => space.Once(nameof(Swept), () =>
+    {
+        var swept = new List<SweptBlock>();
+        foreach (var (x, z) in space.Record.Every.Select(entry => entry.Cell).Distinct().OrderBy(cell => cell.Z).ThenBy(cell => cell.X))
+        {
+            var top = true;
+            for (var y = VoxelWorld.MaxHeight - 1; y >= 0; y--)
+            {
+                var (id, data) = world.GetBlock(x, y, z);
+                if (id == Blocks.Air) continue;
+                if (top || id == Blocks.Bedrock || Blocks.Is(id, BlockTag.Liquid) || Blocks.Is(id, data, BlockTag.Surfacing)) swept.Add(new(x, y, z, id, data, top));
+                top = false;
+            }
+        }
+        return swept;
+    });
+
+    private readonly record struct SweptBlock(int X, int Y, int Z, int Id, int Data, bool Top);
 
     private static IReadOnlyList<WalkPlace>? Inside(Space space, Subject subject) =>
         space.Ground is { } ground ? space.Once(nameof(Cover.Inside), () => Cover.Inside(space.Record, ground)).GetValueOrDefault(subject.Thing()) : null;
@@ -213,6 +265,39 @@ public static class Relations
             Says: $"{box.Width} by {box.Depth} over a floor {floor.Width} by {floor.Depth} at {floor.MinX},{floor.MinZ}..{floor.LastX},{floor.LastZ}, "
                 + $"off its middle by {alongX / 2.0:0.#} along x and {alongZ / 2.0:0.#} along z"));
     }
+
+    /// <summary>The kinds an enclosure is built to hold.</summary>
+    public static readonly IReadOnlySet<string> Objectives = new HashSet<string>
+    {
+        PieceKinds.Spawn, PieceKinds.WoolRoom, PieceKinds.WoolMonument, PieceKinds.Destroyable, PieceKinds.Core,
+        PieceKinds.ControlPoint, PieceKinds.FlagPost,
+    };
+
+    /// <summary>Whether a column of the subject holds a block of one of the <see cref="Objectives"/>; its corners are named.</summary>
+    public static Reading? HoldsAnObjective(Space space, Subject subject) =>
+        Extent.Box(space.Record, subject) is { } box
+            ? new Reading(subject.BlocksIn(space.Record).Keys.Any(cell => space.Record.StackAt(cell.X, cell.Z).Any(held => Objectives.Contains(held.Piece.Kind))),
+                Where: [(box.MinX, box.MinY, box.MinZ), (box.LastX, box.LastY, box.LastZ)])
+            : null;
+
+    /// <summary>Whether a wall closes its way, with no place to stand past its ends.</summary>
+    public static Reading? NotRounded(Space space, Subject wall)
+    {
+        if (space.Ground is not { } ground || Extent.Box(space.Record, wall) is not { } box) return null;
+        var run = Columns.Of(wall.BlocksIn(space.Record).Keys.Select(cell => (Column)cell));
+        Side[] outward = box.Width >= box.Depth ? [Side.West, Side.East] : [Side.North, Side.South];
+        var past = outward.SelectMany(side => side.Outward() is var (dx, dz) ? run.Shifted(dx, dz).Except(Columns.Of(run.Bounds)) : Columns.Empty)
+            .Where(cell => ground.Stacks.ContainsKey(cell)).SelectMany(cell => ground.Stacks[cell])
+            .Where(place => place.Y >= box.MinY && place.Y <= box.LastY + 1)
+            .Select(place => (place.X, place.Y - 1, place.Z)).ToList();
+        return new Reading(past.Count == 0, Where: past);
+    }
+
+    /// <summary>Whether the nearest other copy of a drawn piece's recipe stands at another turn, or null without one.</summary>
+    public static Reading? NearestCopyTurned(Space space, Subject subject) =>
+        Copies.Closest(space, subject.Thing()) is var (piece, other)
+            ? new Reading(other.Placement.Frame.Turn != piece.Placement.Frame.Turn, Where: Copies.At(space, piece), Says: Copies.Words(piece), Against: other.Id)
+            : null;
 
     /// <summary>The kinds that count as a thing over a goal.</summary>
     public static readonly IReadOnlyList<string> Roofing =
