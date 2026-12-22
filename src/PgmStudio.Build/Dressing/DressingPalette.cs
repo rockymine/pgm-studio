@@ -97,12 +97,6 @@ public static class DressingPalette
         _ => Soil.None,
     };
 
-    /// <summary>Whether a mushroom stays on this block by day: podzol and mycelium. 1.8 drops a mushroom
-    /// wherever the light reaches 13 unless the block under it is one of the two, and an open meadow is lit
-    /// past that every day.</summary>
-    public static bool KeepsMushroom(int blockId, int blockData) =>
-        blockId == Blocks.Mycelium || (blockId == Blocks.Dirt && blockData == PodzolData);
-
     /// <summary>Whether a block on top of a column was <em>stamped</em> there — a room floor, an approach wall,
     /// a monument, an objective — rather than left by the painter. The painter only ever writes terrain
     /// materials, so anything else standing on a surface belongs to something the map is played through, and
