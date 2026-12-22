@@ -169,7 +169,8 @@ public static class WorldReadCatalog
         new("render/eye", null,
             "The board seen from a player's eye, drawn with the game's own block sprites: `look=x,z` names a "
             + "thing and the eye finds a place on ground that sees it whole, `from=x,z` stands the eye there, "
-            + "and both together face the one from the other; `eye=x,y,z` with `yaw` and `pitch` stands it "
+            + "and both together face the one from the other; `look=x0,y0,z0,x1,y1,z1` holds a box in the frame, and "
+            + "`look=x,y,z` the whole piece that laid that block, seen from the side `yaw` names; `eye=x,y,z` with `yaw` and `pitch` stands it "
             + "exactly, which is how a picture is drawn again. The read for how a finish looks where a player "
             + "stands — whether two blocks merge into one ground or into static — which every other read "
             + "answers in one colour a block. `flat=1` draws the same frame in those colours. `?format=text` "

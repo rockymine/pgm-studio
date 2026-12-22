@@ -26,6 +26,14 @@ internal sealed class DebugPixels : DebugCanvas
         Fill(frame.Left, frame.Top, frame.Width, frame.Height, paper);
     }
 
+    private DebugPixels(PngImage image)
+    {
+        (width, height) = (image.Width, image.Height);
+        pixels = new byte[width * height * 3];
+        for (var pixel = 0; pixel < width * height; pixel++)
+            image.Rgba.AsSpan(pixel * 4, 3).CopyTo(pixels.AsSpan(pixel * 3));
+    }
+
     public byte[] Finish() => PngWriter.Encode(width, height, pixels);
 
     public override void Shifted(int down, Action draw)
@@ -184,8 +192,16 @@ internal sealed class DebugPixels : DebugCanvas
     {
         var inner = new DebugPixels(frame);
         draw(inner);
-        var shrink = Math.Max(1, Math.Max(frame.Width / (double)width, frame.Height / (double)height));
-        int across = Math.Min(width, (int)Math.Round(frame.Width / shrink)), down = Math.Min(height, (int)Math.Round(frame.Height / shrink));
+        Paste(inner, left, top, width, height);
+    }
+
+    public override void Image(int left, int top, int width, int height, byte[] png) =>
+        Paste(new DebugPixels(PngReader.Decode(png)), left, top, width, height);
+
+    private void Paste(DebugPixels inner, int left, int top, int width, int height)
+    {
+        var shrink = Math.Max(1, Math.Max(inner.width / (double)width, inner.height / (double)height));
+        int across = Math.Min(width, (int)Math.Round(inner.width / shrink)), down = Math.Min(height, (int)Math.Round(inner.height / shrink));
         int firstColumn = left + moveRight + (width - across) / 2, firstRow = top + moveDown + (height - down) / 2;
         for (var row = 0; row < down; row++)
             for (var column = 0; column < across; column++)

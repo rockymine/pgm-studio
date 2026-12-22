@@ -80,6 +80,9 @@ internal sealed class DebugSvg : DebugCanvas
 
     internal static double WidthAt(double size) => size * 0.6;
 
+    public override void Image(int left, int top, int width, int height, byte[] png) =>
+        Add($"<image x='{left}' y='{top}' width='{width}' height='{height}' href='data:image/png;base64,{Convert.ToBase64String(png)}'/>");
+
     public override void Nested(int left, int top, int width, int height, DebugFrame frame, Action<DebugCanvas> draw)
     {
         var inner = new DebugSvg(svg, $"{prefix}t{nested++}-");

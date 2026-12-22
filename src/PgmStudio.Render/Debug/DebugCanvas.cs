@@ -47,6 +47,9 @@ internal abstract class DebugCanvas
     /// <summary>The pixels a character takes on average at a text size.</summary>
     public abstract double CharacterWidth(double size);
 
+    /// <summary>A PNG, scaled down where it is larger than the rectangle it is given.</summary>
+    public abstract void Image(int left, int top, int width, int height, byte[] png);
+
     /// <summary>A picture inside this one, scaled to the width it is given.</summary>
     public abstract void Nested(int left, int top, int width, int height, DebugFrame frame, Action<DebugCanvas> draw);
 }

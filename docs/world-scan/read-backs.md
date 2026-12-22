@@ -54,7 +54,7 @@ Every route is `GET /api/map/{slug}/…`. The two pictures drawn in the round, `
 | `transect` | — | a polyline walked block by block, as JSON: `{stations, rises, falls, worstStep, barriers, scrambles, drops, events, beside}`. `?points=x,z;x,z[;x,z…]`, `every` thins the stations, `beside` lists every claim within that many cells of the line; `?format=text` answers the same walk as a table |
 | `stroke` | — | a drawn stroke walked end to end down its own centreline: per block the ground, whether the paving reaches it, what it is made of and the step from the block before, then the worst step, the materials and every stretch the paving misses. `?id=` names the stroke, `image` which of the orbit's roads; `?format=text` answers the station table |
 | `themes/census` | — | every ground cell counted by the theme that paints it: cells and share per theme, its distinct surface materials, which theme borders which, and the board's whole palette count |
-| `render/eye` | — | the board seen from a player's eye, drawn with Minecraft's own block sprites. `look=x,z` names a thing and the eye finds a place to see it from, `from=x,z` stands the eye there (`yaw`, `pitch`, `y`), both together face the one from the other (`y` and `pitch` still apply), and `eye=x,y,z` stands it exactly, facing `yaw` and `pitch` — 90 is straight down; `fov`, `width`, `height`; `flat=1` draws the same frame in one colour a block. `?format=text` answers where the eye ended up and what fills the frame, by share. 503 (`RQ10`) on a studio with no textures. The Sketch tool's **Review** phase is a gallery of these, and `GET /map/{slug}/views` lists the views it draws (`docs/tools/sketch.md`) |
+| `render/eye` | — | the board seen from a player's eye, drawn with Minecraft's own block sprites. `look=x,z` names a thing and the eye finds a place to see it from, `from=x,z` stands the eye there (`yaw`, `pitch`, `y`), both together face the one from the other (`y` and `pitch` still apply), `look=x0,y0,z0,x1,y1,z1` holds a box in the frame and `look=x,y,z` the whole piece that laid that block, seen from the side `yaw` names, and `eye=x,y,z` stands it exactly, facing `yaw` and `pitch` — 90 is straight down; `fov`, `width`, `height`; `flat=1` draws the same frame in one colour a block. `?format=text` answers where the eye ended up and what fills the frame, by share. 503 (`RQ10`) on a studio with no textures. The Sketch tool's **Review** phase is a gallery of these, and `GET /map/{slug}/views` lists the views it draws (`docs/tools/sketch.md`) |
 | `render/picture` | — | the picture a PGM server shows the map by, in the game's own block sprites: the view the map keeps as its picture, else the whole board from above the middle of its long side. `width`/`height` size it (default 960x540). The picture a map card on the landing is headed with, and the one an export's `map.png` is drawn from. 422 where the board has no ground to frame, 503 (`RQ10`) on a studio with no textures |
 | `render/eye/pick` | — | what a mark on a `render/eye` picture is on the ground, as JSON: the picture's own query words, and `at=x,y` (one pixel: the block its ray hits and the ground under it), `box=x,y,x,y` or `lasso=x,y;x,y;…` (every ground column the rays through its pixels hit, each `[x, y, z]`, and under `overVoid` every empty column a ray that hits nothing and looks down crosses at the level of that ground). Ground no ray reached is not in it. `query` answers the camera exactly as `eye=…&yaw=&pitch=&fov=`, which is how a note's picture is drawn again, and `change` the map's change the pick read (`docs/tools/sketch.md`, *Notes*) |
 | `report` | — | everything a drive reads back, off one build: the three numbers a board is wrong or right by, then every reading below with the route that answers it alone, then the pictures by route; `?pictures=true` draws them too, `?format=text` answers one document. *One read answers everything a drive reads back*, below |
@@ -165,15 +165,17 @@ board, so a caller never converts one.
 `DebugMosaic` puts many boards in one SVG or PNG. Each tile carries a large red number and a caption, and one legend
 under the whole sheet names every colour used, so a reader can say "on 7 the gap is too wide".
 
-`POST /api/render/debug/mosaic` serves it. Each tile names a map, the query words `render/debug` takes and a
+`POST /api/render/debug/mosaic` serves it. Each tile names a map, the query words of its picture and a
 caption, so one request draws the same scene on many maps, and a refusal names the tile it came from. `"format": "png"` answers
-an image.
+an image. A tile is a debug board, or with `"picture": "eye"` an eye scene that takes the words of `render/eye`; at most 12
+of the 48 tiles are eye scenes, each as wide as its tile and 16:9 unless its words state a size.
 
 ```
 POST /api/render/debug/mosaic
 {"tiles": [{"map": "<slug>", "query": "box=-54,15,-30,39&tone=blocks&numbers=0&outline=-43,26,-41,28", "caption": "window"},
-           {"map": "<slug>", "query": "cut=z:10&thing=-62,30,10", "caption": "core"}],
- "columns": 2, "tileWidth": 380, "title": "two scenes"}
+           {"map": "<slug>", "query": "cut=z:10&thing=-62,30,10", "caption": "core"},
+           {"map": "<slug>", "picture": "eye", "query": "look=-62,30,10&yaw=90", "caption": "core, facing west"}],
+ "columns": 3, "tileWidth": 380, "title": "three scenes"}
 ```
 
 ```

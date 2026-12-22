@@ -1,9 +1,17 @@
+using PgmStudio.Geom.Render;
+
 namespace PgmStudio.Render.Debug;
 
-/// <summary>One numbered picture of a <see cref="DebugMosaic"/>: a board, how it is framed and the caption under it.</summary>
-public sealed record DebugTile(DebugBoard Board, DebugView View, string Caption);
+/// <summary>One numbered picture of a <see cref="DebugMosaic"/> and its caption.</summary>
+public abstract record DebugTile(string Caption);
 
-/// <summary>Many numbered debug boards in one picture, with a caption below each and one legend below all.</summary>
+/// <summary>A debug board as a tile, and how it is framed.</summary>
+public sealed record DebugBoardTile(DebugBoard Board, DebugView View, string Caption) : DebugTile(Caption);
+
+/// <summary>A picture drawn elsewhere as a tile, such as an eye scene.</summary>
+public sealed record DebugImageTile(byte[] Png, string Caption) : DebugTile(Caption);
+
+/// <summary>Many numbered debug boards and images in one picture, with a caption below each and one legend below all.</summary>
 public static class DebugMosaic
 {
     private const int Gutter = 12;
@@ -41,10 +49,30 @@ public static class DebugMosaic
 
     private static int Longest(Layout layout) => Math.Max(layout.Frame.Width, layout.Frame.Height);
 
+    private readonly record struct Drawing(DebugFrame Frame, IReadOnlyList<DebugKey> Legend, Action<DebugCanvas, int, int, int, int> Paint)
+    {
+        public static Drawing Of(DebugTile tile, int tileWidth)
+        {
+            if (tile is DebugImageTile { Png: var png })
+            {
+                var image = PngReader.Decode(png);
+                return new Drawing(new DebugFrame(0, 0, image.Width, image.Height), [],
+                    (canvas, left, top, width, height) => canvas.Image(left, top, width, height, png));
+            }
+            var (board, stated, _) = (DebugBoardTile)tile;
+            var view = stated with { Legend = false, Rulers = false };
+            if (view.CellPixels == 0 && DebugPainter.CropOf(board, view) is { IsEmpty: false } crop)
+                view = view with { CellPixels = Math.Clamp((tileWidth - 14) / crop.Width, 2, 40) };
+            var painter = new DebugPainter(board, view);
+            return new Drawing(painter.Frame, painter.Legend,
+                (canvas, left, top, width, height) => canvas.Nested(left, top, width, height, painter.Frame, painter.Paint));
+        }
+    }
+
     private sealed class Layout
     {
         private readonly IReadOnlyList<DebugTile> tiles;
-        private readonly List<DebugPainter> painters;
+        private readonly List<Drawing> drawings;
         private readonly int columns, tileWidth, legendTop, captionLeft, legendRows, legendColumnWidth;
         private readonly string title, footnote;
         private readonly List<List<string>> captions;
@@ -55,28 +83,22 @@ public static class DebugMosaic
         {
             (this.tiles, this.tileWidth, this.title, this.footnote) = (tiles, tileWidth, title, footnote);
             this.columns = columns = Math.Clamp(columns, 1, 12);
-            painters = [.. tiles.Select(tile =>
-            {
-                var view = tile.View with { Legend = false, Rulers = false };
-                if (view.CellPixels == 0 && DebugPainter.CropOf(tile.Board, view) is { IsEmpty: false } crop)
-                    view = view with { CellPixels = Math.Clamp((tileWidth - 14) / crop.Width, 2, 40) };
-                return new DebugPainter(tile.Board, view);
-            })];
+            drawings = [.. tiles.Select(tile => Drawing.Of(tile, tileWidth))];
 
             captionLeft = 28 + $"{tiles.Count}".Length * NumberDigitWidth;
             var captionCharsPerLine = Math.Max(8, (int)((tileWidth - captionLeft - 8) / characterWidth(CaptionSize)));
             captions = [.. tiles.Select(tile => WrapCaption(tile.Caption, captionCharsPerLine))];
             var top = (title.Length > 0 ? 34 : 0) + Gutter;
-            for (var first = 0; first < painters.Count; first += columns)
+            for (var first = 0; first < drawings.Count; first += columns)
             {
                 var captionHeight = Math.Max(CaptionMinHeight,
                     captions.Skip(first).Take(columns).Max(lines => lines.Count) * CaptionLineHeight + 12);
-                var height = painters.Skip(first).Take(columns).Max(HeightOf) + captionHeight;
+                var height = drawings.Skip(first).Take(columns).Max(HeightOf) + captionHeight;
                 rows.Add((top, height, captionHeight));
                 top += height + Gutter;
             }
 
-            legend = [.. painters.SelectMany(painter => painter.Legend).GroupBy(entry => entry.Text).Select(group => group.First())];
+            legend = [.. drawings.SelectMany(drawing => drawing.Legend).GroupBy(entry => entry.Text).Select(group => group.First())];
             legendTop = top + 4;
             var sheetWidth = Gutter + columns * (tileWidth + Gutter);
             var longestText = legend.Count == 0 ? 0 : legend.Max(entry => entry.Text.Length);
@@ -89,7 +111,7 @@ public static class DebugMosaic
 
         public DebugFrame Frame { get; }
 
-        private int HeightOf(DebugPainter painter) => (int)Math.Ceiling(painter.Frame.Height * (double)tileWidth / painter.Frame.Width);
+        private int HeightOf(Drawing drawing) => (int)Math.Ceiling(drawing.Frame.Height * (double)tileWidth / drawing.Frame.Width);
 
         public void Paint(DebugCanvas canvas)
         {
@@ -99,7 +121,7 @@ public static class DebugMosaic
                 var left = Gutter + index % columns * (tileWidth + Gutter);
                 var (top, height, captionHeight) = rows[index / columns];
                 canvas.Fill(left, top, tileWidth, height, "#fff");
-                canvas.Nested(left, top + captionHeight, tileWidth, HeightOf(painters[index]), painters[index].Frame, painters[index].Paint);
+                drawings[index].Paint(canvas, left, top + captionHeight, tileWidth, HeightOf(drawings[index]));
                 canvas.Text(left + 8, top + 28, $"{index + 1}", new DebugInk("#c0392b", 30));
                 for (var line = 0; line < captions[index].Count; line++)
                     canvas.Text(left + captionLeft, top + 20 + line * CaptionLineHeight, captions[index][line], new DebugInk("#111", CaptionSize));
