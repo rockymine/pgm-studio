@@ -1,3 +1,4 @@
+using PgmStudio.Build.Brushes;
 using PgmStudio.World;
 using PgmStudio.Geom;
 using PgmStudio.Intent;

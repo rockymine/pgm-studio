@@ -30,7 +30,7 @@ Every arrow points at something the project is allowed to reach; read it bottom-
    ├── Measures ──> Geom, Vocabulary, World, Minecraft   (atomic measures over geometry and the build record)
    ├── Intent  ──> Geom, World, Vocabulary               (what a map is played for: teams, objectives, regions, symmetry)
    ├── Minecraft ──> Geom, Fields                        (what the game fixes: the Anvil format, the blocks)
-   ├── Geom    ──> Fields                                (geometry; the noise in its relief and strokes)
+   ├── Geom    ──> Fields                                (geometry; the noise in its relief)
    ├── World   ──> Vocabulary                            (the build record: which step and thing laid each column)
    ├── Migrations ──> Build                              (the DB schema, and what carries stored rows forward)
    └── Contracts ──> Vocabulary                          (the words the DTOs are written in)
@@ -111,15 +111,15 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 | Project | Files | Lines | Internal shape |
 |---|---|---|---|
 | `Analysis` | 29 | 5,325 | `Playability/` 18 · `Region/` 3 · `Suggest/` 3 · `Footprint/` 2 · `Scan/` 2 · 1 at root |
-| `Api` | 180 | 25,033 | `Endpoints/` 88 · `Services/` 71 · `Access/` 14 · `Http/` 3 · 4 at root |
-| `Build` | 235 | 42,584 | `Composition/` 86 (nested) · `Sketch/` 26 · `Render/` 23 · `Stamping/` 21 · `Painting/` 19 · `Dressing/` 17 · `Houses/` 11 · `Reading/` 10 · `Scan/` 5 · `Place/` 4 · `Views/` 4 · `Lay/` 2 · `Builder/` 1 · `Library/` 1 (nested) · `Suggest/` 1 · 4 at root |
+| `Api` | 180 | 25,035 | `Endpoints/` 88 · `Services/` 71 · `Access/` 14 · `Http/` 3 · 4 at root |
+| `Build` | 244 | 43,184 | `Composition/` 86 (nested) · `Sketch/` 26 · `Render/` 23 · `Stamping/` 21 · `Painting/` 19 · `Dressing/` 17 · `Houses/` 11 · `Reading/` 10 · `Brushes/` 9 · `Scan/` 5 · `Place/` 4 · `Views/` 4 · `Lay/` 2 · `Builder/` 1 · `Library/` 1 (nested) · `Suggest/` 1 · 4 at root |
 | `Client` | 292 | 32,922 | `Features/` 153 (nested) · `Components/` 108 (nested) · `Pages/` 17 · `Models/` 6 · `Layout/` 5 · 3 at root |
 | `Contracts` | 34 | 4,044 | flat |
 | `Criteria` | 26 | 2,012 | `Pieces/` 8 · `Zones/` 5 · `Goals/` 4 · `Judging/` 4 · `Ground/` 2 · `Layout/` 2 · `Blocks/` 1 |
 | `Data` | 24 | 3,748 | `Features/` 6 · `Theme/` 6 · `Map/` 5 · `Access/` 3 · `Compose/` 2 · `Schema/` 2 |
 | `Export` | 39 | 7,105 | `Files/` 3 · 36 at root |
-| `Fields` | 7 | 357 | `Grids/` 2 · `Noise/` 2 · `Random/` 2 · `Cells/` 1 |
-| `Geom` | 85 | 10,020 | `Shapes/` 19 (nested) · `Algorithms/` 15 · `Atoms/` 15 · `Relief/` 13 · `Render/` 9 · `Raster/` 5 · `Frame/` 4 · `Relation/` 3 · `Alignment/` 2 |
+| `Fields` | 8 | 380 | `Noise/` 3 · `Grids/` 2 · `Random/` 2 · `Cells/` 1 |
+| `Geom` | 86 | 9,476 | `Shapes/` 24 (nested) · `Atoms/` 15 · `Algorithms/` 12 · `Relief/` 12 · `Render/` 9 · `Raster/` 5 · `Frame/` 4 · `Relation/` 3 · `Alignment/` 2 |
 | `Import` | 6 | 1,146 | flat |
 | `Intent` | 13 | 3,533 | `Regions/` 5 · `Match/` 4 · `Objectives/` 3 · `Symmetry/` 1 |
 | `Measures` | 12 | 790 | `Distance/` 3 · `HeightDifference/` 2 · `Relations/` 2 · `Space/` 2 · `Cover/` 1 · `Extent/` 1 · `Sight/` 1 |
@@ -154,6 +154,7 @@ scorer in `Evaluate/` and the board derivations in `Derive/`.
 one records); **`Houses/`** is the building family (the plan, the style, the presets, the stamper, windows,
 roofs, wing joints); **`Painting/`** is the terrain painter and its profile, theme, recipe and material-word
 family; **`Dressing/`** places trees, boulders and strokes and writes the dressing report beside a built world;
+**`Brushes/`** roughens a `Geom` shape with noise (boulder, blob, stroke, tunnel) for every feature that lays or cuts one;
 **`Library/`** is the seed folder.
 
 Its reading folders follow. **`Scan/`** reads a built world back against what the studio
@@ -243,7 +244,7 @@ and the harness; its `FromJson` is the production codec.
 
 | Project | Verdict | What it needs |
 |---|---|---|
-| `Geom` | **Exemplary.** `Fields` is its one project reference and every consumer can take it — the model the others are measured against. Its growth is the right kind: `Algorithms/`, `Relief/`, `Render/` are all pure. | the noise leaves with the brushes and the relief |
+| `Geom` | **Exemplary.** `Fields` is its one project reference and every consumer can take it — the model the others are measured against. Its growth is the right kind: `Algorithms/`, `Relief/`, `Render/` are all pure. | the noise leaves with the relief |
 | `Contracts` | **Earns its place** — the only model project `Client` can see. | none |
 | `World` | **New and small.** The build record both `Pgm` and `Build` write, below both. | none |
 | `Vocabulary` | **Earns its place** — the only leaf a gate below `Api`, the HTTP surface and the client all reach, which is what one finding shape and one spelling of each word require. | none |

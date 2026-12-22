@@ -1,6 +1,8 @@
+using PgmStudio.Build.Brushes;
 using PgmStudio.Geom.Algorithms;
+using PgmStudio.Geom;
 
-namespace PgmStudio.Geom.Tests.Algorithms;
+namespace PgmStudio.Build.Tests.Brushes;
 
 /// <summary>
 /// The boulder brush: one piece, the same rock for the same seed and another for another, about as big as its

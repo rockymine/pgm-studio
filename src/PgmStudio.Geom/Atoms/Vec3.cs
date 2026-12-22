@@ -12,6 +12,17 @@ public readonly record struct Vec3(double X, double Y, double Z)
     public static Vec3 operator -(Vec3 a, Vec3 b) => new(a.X - b.X, a.Y - b.Y, a.Z - b.Z);
     public static Vec3 operator *(Vec3 v, double k) => new(v.X * k, v.Y * k, v.Z * k);
 
+    /// <summary>Each part multiplied by the same part of <paramref name="shares"/>.</summary>
+    public Vec3 Scaled(Vec3 shares) => new(X * shares.X, Y * shares.Y, Z * shares.Z);
+
+    /// <summary>Turned about the vertical by a share of a full turn, x toward z.</summary>
+    public Vec3 Turned(double share)
+    {
+        var turn = share * 2 * Math.PI;
+        var (cosTurn, sinTurn) = (Math.Cos(turn), Math.Sin(turn));
+        return new(X * cosTurn - Z * sinTurn, Y, Z * cosTurn + X * sinTurn);
+    }
+
     public double Length => Math.Sqrt(X * X + Y * Y + Z * Z);
 
     /// <summary>The same direction at unit length; a zero vector answers straight up, so a caller that has lost

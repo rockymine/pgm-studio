@@ -3,7 +3,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using PgmStudio.Api.Services;
-using PgmStudio.Geom.Algorithms;
+using PgmStudio.Build.Brushes;
 using PgmStudio.Minecraft;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Painting;

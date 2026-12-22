@@ -1,3 +1,4 @@
+using PgmStudio.Build.Brushes;
 using PgmStudio.Fields.Noise;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;

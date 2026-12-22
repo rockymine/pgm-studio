@@ -1,5 +1,4 @@
 using PgmStudio.Geom;
-using PgmStudio.Geom.Algorithms;
 using PgmStudio.Build.Dressing;
 
 namespace PgmStudio.Build.Tests;
@@ -8,17 +7,8 @@ namespace PgmStudio.Build.Tests;
 /// puffs, each lying one of eight ways by its seed.</summary>
 public sealed class CloudShapesTests
 {
-    private static HashSet<(int X, int Y, int Z)> Cells(CloudForm form, double size, uint seed)
-    {
-        var lobes = CloudShapes.Of(form, size, seed);
-        var (min, max) = Blob.Bounds(lobes);
-        var cells = new HashSet<(int X, int Y, int Z)>();
-        for (var y = 0; y <= (int)Math.Ceiling(max.Y); y++)
-        for (var z = (int)Math.Floor(min.Z); z <= (int)Math.Ceiling(max.Z); z++)
-        for (var x = (int)Math.Floor(min.X); x <= (int)Math.Ceiling(max.X); x++)
-            if (Blob.Contains(lobes, new Vec3(x, y, z))) cells.Add((x, y, z));
-        return cells;
-    }
+    private static HashSet<(int X, int Y, int Z)> Cells(CloudForm form, double size, uint seed) =>
+        [.. Ellipsoid.Blocks(CloudShapes.Of(form, size, seed)).Select(block => (block.X, block.Y, block.Z))];
 
     [Test]
     public async Task One_seed_builds_one_cloud()
