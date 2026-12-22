@@ -25,7 +25,7 @@ public sealed class SpellingTests
             ("src/PgmStudio.Build/Paint/Tops.cs",
              "namespace PgmStudio.Build;\npublic static class Tops\n{\n    public static bool Grass(int id, int data) => (id, data) is (2, 0);\n"
              + "    public static bool Wool(int blockId) => blockId == Blocks.Wool;\n}\n"),
-            ("src/PgmStudio.Minecraft/Palette/Blocks.cs", "namespace PgmStudio.Minecraft;\npublic static class Blocks { public static bool Air(int blockId) => blockId == 0; }\n"));
+            ("src/PgmStudio.Minecraft/Blocks/Blocks.cs", "namespace PgmStudio.Minecraft;\npublic static class Blocks { public static bool Air(int blockId) => blockId == 0; }\n"));
         var hits = new Spelling().Find(fixture.Read()).Hits.Where(hit => hit.Rule == CodeShape.BlockNumber).Select(hit => (hit.File, hit.Line));
 
         await Assert.That(hits).IsEquivalentTo(new[] { ("src/PgmStudio.Build/Paint/Tops.cs", 4) });
@@ -54,5 +54,29 @@ public sealed class SpellingTests
         var hits = new Spelling().Find(fixture.Read()).Hits.Where(hit => hit.Rule == CodeShape.BlockNumber).Select(hit => hit.Line);
 
         await Assert.That(hits).IsEquivalentTo(new[] { 4, 6 });
+    }
+
+    [Test]
+    public async Task Only_the_block_list_writes_a_number_and_the_rest_of_its_project_does_not()
+    {
+        const string stated = "namespace PgmStudio.Minecraft;\npublic static class Reads { public static bool Air(int blockId) => blockId == 0; }\n";
+        using var fixture = Fixture.Of(
+            ("src/PgmStudio.Minecraft/Blocks/Reads.cs", stated),
+            ("src/PgmStudio.Minecraft/Anvil/Reads.cs", stated));
+        var hits = new Spelling().Find(fixture.Read()).Hits.Where(hit => hit.Rule == CodeShape.BlockNumber).Select(hit => hit.File);
+
+        await Assert.That(hits).IsEquivalentTo(new[] { "src/PgmStudio.Minecraft/Anvil/Reads.cs" });
+    }
+
+    [Test]
+    public async Task A_named_part_set_to_a_number_is_a_hit_and_one_set_from_the_catalogue_is_not()
+    {
+        using var fixture = Fixture.Of(
+            ("src/PgmStudio.Build/Houses/Parts.cs",
+             "namespace PgmStudio.Build;\npublic static class Parts\n{\n    public static object Low() => new Roof(Slab: 44);\n"
+             + "    public static object High() => new Roof { Stair = 53 };\n    public static object Named() => new Roof(Slab: Blocks.StoneSlab);\n}\n"));
+        var hits = new Spelling().Find(fixture.Read()).Hits.Where(hit => hit.Rule == CodeShape.BlockNumber).Select(hit => hit.Line);
+
+        await Assert.That(hits).IsEquivalentTo(new[] { 4, 5 });
     }
 }

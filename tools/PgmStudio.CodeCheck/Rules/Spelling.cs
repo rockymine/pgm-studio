@@ -20,8 +20,12 @@ public sealed partial class Spelling : IDebtFamily
             new(@"^(?![^\n]*\bstatic\b)[^\n]*\b(record|class|struct)\s+\w*(Finding|Refusal|Violation|Complaint|Fault)\b", RegexOptions.Multiline), [],
             ["src/PgmStudio.Vocabulary", "src/PgmStudio.Migrations"]),
         new(CodeShape.BlockNumber, ["src"], [".cs", ".razor"],
-            new(@"\b\w*[Bb]lock(Id)?\s*(==|!=)\s*[0-9]+\b|\b(blockId|id|Id|BlockId)\s+is\s+(not\s+)?\(?[0-9]+|\(\s*\w*[Ii]d\s*,\s*\w*([Dd]ata|[Dd]amage)\s*\)\s*(is|==)\s*\(\s*[0-9]+|\b(Solid|SolidMaterial)\(\s*[0-9]+"), [],
-            ["src/PgmStudio.Minecraft", "src/PgmStudio.Migrations"]),    ];
+            new(@"\b\w*[Bb]lock(Id)?\s*(==|!=)\s*[0-9]+\b|\b(blockId|id|Id|BlockId)\s+is\s+(not\s+)?\(?[0-9]+|\(\s*\w*[Ii]d\s*,\s*\w*([Dd]ata|[Dd]amage)\s*\)\s*(is|==)\s*\(\s*[0-9]+|\b(Solid|SolidMaterial)\(\s*[0-9]+|\bblock\s+is\s+(not\s+)?\(?[0-9]+\s*(or\b|\)|&|\|)|\b((Rail|Fill|Host)Block|(Roof)?(Stair|Slab))\s*[:=]\s+[1-9][0-9]*\b"), [],
+            [Catalogue, "src/PgmStudio.Migrations"]),
+    ];
+
+    /// <summary>The folder of the one block catalogue, the only place a block is a number.</summary>
+    private const string Catalogue = "src/PgmStudio.Minecraft/Blocks";
 
     /// <inheritdoc/>
     public string Name => "words";
@@ -45,7 +49,7 @@ public sealed partial class Spelling : IDebtFamily
         static bool Pair(ExpressionSyntax element) => element is TupleExpressionSyntax { Arguments.Count: 2 } tuple
             && tuple.Arguments[0].Expression is LiteralExpressionSyntax { Token.Value: int id } && id is > 0 and < 256
             && tuple.Arguments[1].Expression is LiteralExpressionSyntax { Token.Value: int data } && data is >= 0 and < 16;
-        foreach (var file in repository.FilesUnder("src", ".cs").Where(file => !file.StartsWith("src/PgmStudio.Minecraft/", StringComparison.Ordinal)
+        foreach (var file in repository.FilesUnder("src", ".cs").Where(file => !file.StartsWith(Catalogue + "/", StringComparison.Ordinal)
                      && !file.StartsWith("src/PgmStudio.Migrations/", StringComparison.Ordinal)))
             foreach (var list in repository.Syntax(file).DescendantNodes().Where(node => node is InitializerExpressionSyntax or CollectionExpressionSyntax))
             {
