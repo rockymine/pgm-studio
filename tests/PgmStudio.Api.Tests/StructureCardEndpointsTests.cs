@@ -29,7 +29,7 @@ public sealed class StructureCardEndpointsTests
         var tree = await CardAsync(client, "/api/tree-styles/preview",
             new TreeStyleSaveRequest("oak", TreeForms.Template, "oak", Height: 10));
         var boulder = await CardAsync(client, "/api/boulder-styles/preview",
-            new BoulderStyleSaveRequest("rock", BoulderForms.Round, 5, false, Stone));
+            new BoulderStyleSaveRequest("rock", BoulderForms.Round, 5, Stone));
 
         await Assert.That(tree).StartsWith("<img class=\"block-render\"");
         await Assert.That(boulder).StartsWith("<img class=\"block-render\"");
@@ -43,7 +43,7 @@ public sealed class StructureCardEndpointsTests
         var tree = await CardAsync(client, "/api/tree-styles/preview",
             new TreeStyleSaveRequest("oak", TreeForms.Template, "oak", Height: 10));
         var boulder = await CardAsync(client, "/api/boulder-styles/preview",
-            new BoulderStyleSaveRequest("rock", BoulderForms.Round, 5, false, Stone));
+            new BoulderStyleSaveRequest("rock", BoulderForms.Round, 5, Stone));
 
         await Assert.That(tree).StartsWith("<svg");
         await Assert.That(boulder).StartsWith("<svg");

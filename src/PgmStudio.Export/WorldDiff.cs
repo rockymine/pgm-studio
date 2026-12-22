@@ -1,8 +1,6 @@
 using PgmStudio.Build.Builder;
 using PgmStudio.Geom;
-using PgmStudio.Geom.Render;
 using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Build.Render;
 using PgmStudio.World;
 
 namespace PgmStudio.Export;
@@ -18,9 +16,6 @@ public sealed record WorldDiff(
 {
     /// <summary>The three things a changed column can have changed in.</summary>
     public enum Changes { Ground, Surface, Structure }
-
-    private const int GroundRgb = 0xE8A33D, SurfaceRgb = 0x3DB8E8, StructureRgb = 0xD04DD0;
-    private const int LowRgb = 0x3A3D45, HighRgb = 0xB8BCC6;
 
     /// <summary>How many columns changed at all.</summary>
     public int Count => Ground.Count + Surface.Count + Structure.Count;
@@ -83,47 +78,4 @@ public sealed record WorldDiff(
     /// in.</summary>
     public IReadOnlyList<(int Cells, ColumnRect Box)> Runs(Changes kind) =>
         [.. Columns.Of(Of(kind).Select(cell => (Column)cell)).Stretches(floor: 1).Named.Select(run => (run.Count, run.Bounds))];
-
-    /// <summary>
-    /// Both boards' ground, shaded lighter where it stands higher, with every changed column drawn over it in its
-    /// kind's colour. The frame holds every column either build stands on, so ground taken away is drawn where
-    /// it was. Null where neither build stands on anything.
-    /// </summary>
-    public byte[]? Png(BuiltWorld before, BuiltWorld after, int scale)
-    {
-        var columns = before.Surface.Keys.Concat(after.Surface.Keys).Concat(Ground).Concat(Surface).Concat(Structure)
-            .ToHashSet();
-        if (columns.Count == 0) return null;
-
-        var bounds = ColumnRect.Around(columns.Select(cell => (cell.X, cell.Z)));
-        int minX = bounds.MinX, minZ = bounds.MinZ, maxX = bounds.LastX, maxZ = bounds.LastZ;
-        int wide = bounds.Width, high = bounds.Depth;
-        var pixels = new byte[wide * high * 3];
-        Raster.FillRect(pixels, wide, high, 0, 0, wide, high, RenderCategories.VoidRgb);
-
-        var tops = new Dictionary<(int X, int Z), int>(before.Surface);
-        foreach (var (cell, top) in after.Surface) tops[cell] = top;
-        if (tops.Count > 0)
-        {
-            int lowest = tops.Values.Min(), highest = tops.Values.Max();
-            foreach (var (cell, top) in tops)
-                Raster.Set(pixels, wide, cell.X - minX, cell.Z - minZ,
-                    Raster.Lerp(LowRgb, HighRgb, highest == lowest ? 0.5 : (top - lowest) / (double)(highest - lowest)));
-        }
-
-        foreach (var (kind, rgb) in (ReadOnlySpan<(Changes, int)>)[
-                     (Changes.Structure, StructureRgb), (Changes.Surface, SurfaceRgb), (Changes.Ground, GroundRgb)])
-            foreach (var cell in Of(kind)) Raster.Over(pixels, wide, cell.X - minX, cell.Z - minZ, rgb, 0.85);
-
-        var scaled = Raster.Upscale(pixels, wide, high, scale);
-        var keyed = Legend.AppendBelow(scaled, wide * scale, high * scale,
-        [
-            new Legend.Entry($"GROUND CHANGED - {Ground.Count}", GroundRgb),
-            new Legend.Entry($"SURFACE BLOCK CHANGED - {Surface.Count}", SurfaceRgb),
-            new Legend.Entry($"STRUCTURE CHANGED - {Structure.Count}", StructureRgb),
-            new Legend.Entry("UNCHANGED - LIGHTER IS HIGHER", HighRgb),
-            new Legend.Entry("VOID", RenderCategories.VoidRgb),
-        ], out var height, scaleLabel: $"SCALE: 1 BLOCK = {scale} PX - X {minX}..{maxX} Z {minZ}..{maxZ}");
-        return PngWriter.Encode(wide * scale, height, keyed);
-    }
 }

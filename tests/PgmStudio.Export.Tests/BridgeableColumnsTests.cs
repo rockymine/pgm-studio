@@ -49,7 +49,7 @@ public sealed class BridgeableColumnsTests
         var doc = TemplateBuildArea(new Rectangle(2, -1, 5, 3));
 
         var bridgeable = BridgeableColumns.Of(chunks, doc);
-        var reach = TraversabilityRender.Render(chunks, markers: [], bridgeable);
+        var reach = GroundReach.Read(chunks, markers: [], bridgeable);
 
         await Assert.That(reach).IsNotNull();
         await Assert.That(reach!.ComponentCount).IsEqualTo(1);
@@ -66,7 +66,7 @@ public sealed class BridgeableColumnsTests
         var doc = TemplateBuildArea(new Rectangle(2, -1, 5, 3));
 
         var zones = Editability.Compute(doc, [], (-16, -16, 24, 24));
-        var reach = TraversabilityRender.Render(chunks, markers: [], BridgeableColumns.Of(chunks, doc));
+        var reach = GroundReach.Read(chunks, markers: [], BridgeableColumns.Of(chunks, doc));
 
         var ground = new HashSet<(int, int)> { (0, 0), (0, 1), (1, 0), (1, 1), (5, 0), (5, 1), (6, 0), (6, 1) };
         await Assert.That(reach!.BridgeableCount)
@@ -77,7 +77,7 @@ public sealed class BridgeableColumnsTests
     public async Task A_build_area_that_misses_the_gap_leaves_the_platforms_separate()
     {
         var chunks = TwoPlatforms();
-        var reach = TraversabilityRender.Render(
+        var reach = GroundReach.Read(
             chunks, markers: [], BridgeableColumns.Of(chunks, TemplateBuildArea(new Rectangle(50, 50, 55, 55))));
 
         // The far-off area is its own small component; the two platforms stay apart.

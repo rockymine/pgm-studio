@@ -1,3 +1,6 @@
+using PgmStudio.Build.Dressing;
+using PgmStudio.Build.Lay;
+using PgmStudio.Build.Overlay;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
@@ -7,10 +10,11 @@ namespace PgmStudio.Build.Builder;
 /// <param name="Word">The kind, a <see cref="PieceKinds"/> word.</param>
 /// <param name="Stage">The stage it is built in, a <see cref="BuildStages"/> word.</param>
 /// <param name="Operation">What building it does, a <see cref="BuildOperations"/> word.</param>
-/// <param name="Run">Builds one piece on the site.</param>
-public sealed record OperationRow(string Word, string Stage, string Operation, Action<BuildSite, Piece> Run);
+/// <param name="Settings">The type of statement it builds.</param>
+/// <param name="Run">Builds one statement with its copies on the site.</param>
+public sealed record OperationRow(string Word, string Stage, string Operation, Type Settings, Action<BuildSite, IReadOnlyList<Piece>> Run);
 
-/// <summary>Which operation builds which piece, one row a piece word.</summary>
+/// <summary>Which operation builds which piece, one row a piece word and type of statement.</summary>
 public static class OperationTable
 {
     /// <summary>The rows of every word the piece list holds.</summary>
@@ -30,17 +34,33 @@ public static class OperationTable
         Placed<Intent.ControlPointIntent>(PieceKinds.ControlPoint, BuildStages.GamePieces, GoalOperations.ControlPoint),
         Placed<BannerSettings>(PieceKinds.FlagPost, BuildStages.GamePieces, StructureOperations.Banner),
         Placed<MarkerSettings>(PieceKinds.Marker, BuildStages.GamePieces, GoalOperations.Marker),
-        Placed<Intent.SpawnerIntent>(PieceKinds.Spawner, BuildStages.Populate, StructureOperations.SpawnerPad),
+        Placed<Intent.SpawnerIntent>(PieceKinds.Spawner, BuildStages.GamePieces, StructureOperations.SpawnerPad),
         Placed<Intent.ScoreBoxIntent>(PieceKinds.ScoreBox, BuildStages.GamePieces, StructureOperations.ScoreBox),
+        Dressed<FluidProp>(PieceKinds.Fluid, BuildStages.Fluids, BuildOperations.Lay, FluidOperations.Fluid),
+        Dressed<StrokeProp>(PieceKinds.Stroke, BuildStages.Populate, BuildOperations.Overlay, StrokeOperations.Stroke),
+        Dressed<HouseProp>(PieceKinds.House, BuildStages.Populate, BuildOperations.Place, HouseOperations.House),
+        Dressed<ChestProp>(PieceKinds.Chest, BuildStages.Populate, BuildOperations.Place, PropOperations.Chest),
+        Dressed<BoulderProp>(PieceKinds.Boulder, BuildStages.Populate, BuildOperations.Place, PropOperations.Boulder),
+        Dressed<TreeProp>(PieceKinds.Tree, BuildStages.Populate, BuildOperations.Place, TreeOperations.Tree),
+        Dressed<SchematicProp>(PieceKinds.Schematic, BuildStages.Populate, BuildOperations.Place, PropOperations.Schematic),
+        Dressed<FloraProp>(PieceKinds.Flora, BuildStages.Populate, BuildOperations.Overlay, FloraOperations.Flora),
+        Dressed<CloudProp>(PieceKinds.Cloud, BuildStages.Populate, BuildOperations.Place, PropOperations.Cloud),
         Placed<Intent.ObserverIntent>(PieceKinds.Observer, BuildStages.Populate, StructureOperations.Observer),
     ];
 
-    private static readonly IReadOnlyDictionary<string, OperationRow> ByWord = Rows.ToDictionary(row => row.Word, StringComparer.Ordinal);
+    private static readonly IReadOnlyDictionary<(string Word, Type Settings), OperationRow> ByStatement =
+        Rows.ToDictionary(row => (row.Word, row.Settings));
 
-    /// <summary>The row of a piece word; a word without one throws.</summary>
-    public static OperationRow Of(string word) => ByWord.TryGetValue(word, out var row)
-        ? row : throw new ArgumentException($"no operation builds a '{word}'", nameof(word));
+    /// <summary>The row that builds a piece; a piece without one throws.</summary>
+    public static OperationRow Of(Piece piece) => piece.Settings is { } settings && ByStatement.TryGetValue((piece.Id.Kind, settings.GetType()), out var row)
+        ? row : throw new ArgumentException($"no operation builds {piece.Id} from {piece.Settings?.GetType().Name ?? "no settings"}", nameof(piece));
 
     private static OperationRow Placed<T>(string word, string stage, Action<BuildSite, Piece, T> run) =>
-        new(word, stage, BuildOperations.Place, (site, piece) => run(site, piece, (T)piece.Settings!));
+        new(word, stage, BuildOperations.Place, typeof(T), (site, pieces) =>
+        {
+            foreach (var piece in pieces) run(site, piece, (T)piece.Settings!);
+        });
+
+    private static OperationRow Dressed<T>(string word, string stage, string operation, Action<DressingSite, PropCopies<T>> run) where T : PlacedProp =>
+        new(word, stage, operation, typeof(T), (site, pieces) => run(site.Dressing, new PropCopies<T>((T)pieces[0].Settings!, pieces)));
 }

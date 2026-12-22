@@ -144,16 +144,13 @@ public sealed class GroundClaims
         /// <summary>Hold this cell for the asking thing where nothing holds it.</summary>
         public void Claim(int x, int z)
         {
-            if (At(x, z) is null) Take(x, z);
+            if (At(x, z) is null) Own.Add((x, z));
         }
-
-        /// <summary>Hold this cell for the asking thing whatever held it, as a building takes the paving it stands on.</summary>
-        public void Take(int x, int z) => Own.Add((x, z));
 
         /// <summary>Hold a cell nothing or a fluid holds, as a rock standing in the water does.</summary>
         public void ClaimThroughFluid(int x, int z)
         {
-            if (At(x, z) is null or { Kind: ClaimKind.Fluid }) Take(x, z);
+            if (At(x, z) is null or { Kind: ClaimKind.Fluid }) Own.Add((x, z));
         }
 
         /// <summary>What holds the cell: its holder, else a building within the clearance, else null.</summary>

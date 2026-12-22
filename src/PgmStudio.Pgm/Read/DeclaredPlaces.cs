@@ -24,7 +24,9 @@ public static class DeclaredPlaces
         [
             .. map.Destroyables.Where(goal => goal.IsObjective).SelectMany(goal => In(PieceKinds.Destroyable, goal.Name, goal.Owner, RegionBoxes.Of(map.Regions, goal.RegionId))),
             .. map.Cores.SelectMany(core => In(PieceKinds.Core, core.Name, core.Owner, RegionBoxes.Of(map.Regions, core.RegionId))),
-            .. map.Spawns.SelectMany(spawn => spawn.Regions.SelectMany(place => In(PieceKinds.Spawn, spawn.Team, spawn.Team, RegionBoxes.Of(map.Regions, place.Region)))),
+            .. map.Spawns.SelectMany(spawn => spawn.Regions.SelectMany(place => place.Region is { Type: "point", PosX: { } x, PosY: { } y, PosZ: { } z }
+                ? [new DeclaredPlace(PieceKinds.Spawn, spawn.Team, spawn.Team, At(new Vec3(x, y, z)), IsPoint: true)]
+                : In(PieceKinds.Spawn, spawn.Team, spawn.Team, RegionBoxes.Of(map.Regions, place.Region)))),
             .. map.Wools.SelectMany(wool => wool.WoolRoomRegion is { Length: > 0 } room
                 ? In(PieceKinds.WoolRoom, wool.Color, "", RegionBoxes.Of(map.Regions, room))
                 : [new DeclaredPlace(PieceKinds.WoolRoom, wool.Color, "", At(wool.Location), IsPoint: true)]),

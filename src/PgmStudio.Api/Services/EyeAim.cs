@@ -1,44 +1,44 @@
 using System.Globalization;
+using PgmStudio.Build.Builder;
 using PgmStudio.Geom;
 using PgmStudio.Build.Render;
 
 namespace PgmStudio.Api.Services;
 
-/// <summary>
-/// Where an eye is asked to stand and look, as <c>render/eye</c>'s query words state it, and the camera that
-/// makes of a scene. Drawing a picture and picking a block in one resolve the same words the same way, so the
-/// pixel a mark was drawn on is the pixel the pick re-casts.
-///
-/// <para>Four ways to aim, by which words are given: <c>look</c> alone lets the eye find its own place;
-/// <c>from</c> and <c>look</c> stand at one and face the other; <c>from</c> alone stands there facing
-/// <c>yaw</c>; <c>eye=x,y,z</c> stands exactly there facing <c>yaw</c> and <c>pitch</c>, which is how a camera
-/// any of the others resolved to is drawn again. A yaw is wrapped into the game's (−180, 180].</para>
-/// </summary>
+/// <summary>Where <c>render/eye</c>'s words place an eye, for a picture and for a pick in it.</summary>
 internal sealed record EyeAim(
     (int X, int Z)? Look, (int X, int Z)? From, (double X, double Y, double Z)? Eye,
-    double? Y, double Yaw, double? Pitch, double Fov, int Width, int Height, bool Flat)
+    double? Y, double? Yaw, double? Pitch, double Fov, int Width, int Height, bool Flat,
+    BlockCuboid? Box = null, (int X, int Y, int Z)? Block = null)
 {
+    private const double BoxFov = 50, StandingFov = 70;
+
     /// <summary>The query words, read through <paramref name="word"/>. Throws <see cref="ArgumentException"/>
     /// naming the word that is wrong.</summary>
     public static EyeAim Read(Func<string, string?> word)
     {
-        var look = Pair(word, "look");
+        BlockCuboid? box = BlockCuboid.TryParse(word("look"), out var framed) ? framed : null;
+        var block = word("look")?.Split(',').Length == 3 ? Triple(word, "look") : null;
+        var look = box is null && block is null ? Pair(word, "look") : null;
         var from = Pair(word, "from");
+        if ((box is not null || block is not null) && (from is not null || word("eye") is { Length: > 0 }))
+            throw new ArgumentException("the request states a box or a block as `look` together with `from` or `eye`");
         var eye = Triple(word, "eye");
         if (eye is not null && (look is not null || from is not null))
             throw new ArgumentException("the request states `eye` together with `look` or `from`");
-        if (look is null && from is null && eye is null)
+        if (look is null && from is null && eye is null && box is null && block is null)
             throw new ArgumentException("the request states no `look`, `from` or `eye`");
-        return new EyeAim(look, from, eye, Number(word, "y"), Heading.Wrap(Number(word, "yaw") ?? 0), Number(word, "pitch"),
-            Math.Clamp(Number(word, "fov") ?? 70, 30, 110),
+        return new EyeAim(look, from, eye, Number(word, "y"), Number(word, "yaw") is { } yaw ? Heading.Wrap(yaw) : null, Number(word, "pitch"),
+            Math.Clamp(Number(word, "fov") ?? (box is null && block is null ? StandingFov : BoxFov), 30, 110),
             Math.Clamp(Whole(word, "width") ?? 960, 160, 1920),
             Math.Clamp(Whole(word, "height") ?? 540, 90, 1080),
-            word("flat") is "1" or "true");
+            word("flat") is "1" or "true", box,
+            block is { } at ? (Column.AxisHolding(at.X), Column.AxisHolding(at.Y), Column.AxisHolding(at.Z)) : null);
     }
 
     /// <summary>What names this picture among the ones drawn of one world.</summary>
     public string Key => string.Create(CultureInfo.InvariantCulture,
-        $"{Look}|{From}|{Eye}|{Y}|{Yaw}|{Pitch}|{Fov}|{Width}|{Height}|{Flat}");
+        $"{Look}|{From}|{Eye}|{Y}|{Yaw}|{Pitch}|{Fov}|{Width}|{Height}|{Flat}|{Box}|{Block}");
 
     /// <summary>Why this aim can find no camera, for the 422 that says so.</summary>
     public string Empty => (Look, From) switch
@@ -48,12 +48,25 @@ internal sealed record EyeAim(
         _ => "the aim places no camera",
     };
 
+    /// <summary>This aim with the piece that laid its block as the box; throws where no piece laid it.</summary>
+    public EyeAim On(BuiltWorld built)
+    {
+        if (Block is not { } at) return this;
+        var record = built.Provenance;
+        return record.BlockAt(at.X, at.Y, at.Z) is { } laid && record.BoxOf(laid.Piece) is { } whole
+            ? this with { Box = whole }
+            : throw new ArgumentException($"`look` names the block {at.X},{at.Y},{at.Z}, which no piece laid");
+    }
+
     /// <summary>The camera this aim makes of <paramref name="scene"/>, and a line saying how it was aimed; null
     /// where no camera can be placed.</summary>
     public (EyeCamera Camera, string Aim)? Resolve(EyeScene scene)
     {
+        if (Box is { } box)
+            return (scene.Around(box, Yaw, Pitch, Fov, Width, Height),
+                    $"framing the box {box.MinX},{box.MinY},{box.MinZ},{box.MaxX},{box.MaxY},{box.MaxZ}");
         if (Eye is { } exact)
-            return (new EyeCamera(exact.X, exact.Y, exact.Z, Yaw, Pitch ?? 10, Fov),
+            return (new EyeCamera(exact.X, exact.Y, exact.Z, Yaw ?? 0, Pitch ?? 10, Fov),
                     string.Create(CultureInfo.InvariantCulture, $"standing at {exact.X:0.##},{exact.Y:0.##},{exact.Z:0.##}"));
         if (Look is { } seen && From is { } stand)
             return (scene.Facing(stand.X, stand.Z, seen.X, seen.Z, Fov, Y, Pitch),
@@ -64,7 +77,7 @@ internal sealed record EyeAim(
                 : null;
         var (x, z) = From!.Value;
         return (Y ?? scene.EyeAt(x, z)) is { } height
-            ? (new EyeCamera(x + 0.5, height, z + 0.5, Yaw, Pitch ?? 10, Fov), $"standing at {x},{z}")
+            ? (new EyeCamera(x + 0.5, height, z + 0.5, Yaw ?? 0, Pitch ?? 10, Fov), $"standing at {x},{z}")
             : null;
     }
 

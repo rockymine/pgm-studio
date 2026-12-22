@@ -207,7 +207,7 @@ ground was chosen to suit it.
 ## The dressing
 
 **MG8's document-model half shipped: an L or a T house is authorable now, not merely buildable (`G177`).**
-`HouseProp.Wings` states one or more touching rectangles and `Decorator` composes them into one `BuildingPlan`
+`HouseProp.Wings` states one or more touching rectangles and the build composes them into one `BuildingPlan`
 before stamping, the same wing model `HouseStamper` has always walked as one landmass, roofing the junction
 with a march or — where the wing asks to project — a second gable on the hall's far wall (`G172`, `G186`). A generator authoring `dressing.props`
 directly can therefore write a joined building today — nothing in the document model still refuses it. What is
@@ -308,11 +308,11 @@ standing there (MG5).
 
 ## Reading it back
 
-**MG13 — The maps were judged from one view.** Every map was checked with `--topdown` at three pixels to the
+**MG13 — The maps were judged from one view.** Every map was checked from above at three pixels to the
 block, which shows the plan and hides everything about the third dimension: whether a drop is walkable,
 whether a room's floor sits where the relief left it, whether a goal has ground under it. The other readings
-exist and were not used — `--heightmap`, `--contour`, `--surface`, `--traversability-map`, `--buildings`
-and `--structures` in `tools/PgmStudio.RoundTrip`. Several of the faults above would have been visible in
+exist and were not used: heights, contour lines, paint, reach and upright cuts, which `render/debug` draws today
+(`docs/world-scan/read-backs.md`). Several of the faults above would have been visible in
 the first one of those that was run.
 
 ## A second run, from the outside

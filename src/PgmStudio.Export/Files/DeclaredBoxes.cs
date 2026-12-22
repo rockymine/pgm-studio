@@ -1,4 +1,5 @@
 using PgmStudio.Build.Render;
+using PgmStudio.Geom;
 using PgmStudio.Pgm;
 using PgmStudio.Vocabulary;
 
@@ -7,8 +8,14 @@ namespace PgmStudio.Export;
 /// <summary>What a map declares, as the coloured boxes the renders of a built world draw.</summary>
 public static class DeclaredBoxes
 {
-    /// <summary>The goals and spawns filled in their own colours, and every apply rule's region outlined.</summary>
-    public static IReadOnlyList<TopDownRender.Overlay> Overlays(MapXml? map)
+    /// <summary>The kind of an <see cref="Overlay"/> that is the region of an apply rule.</summary>
+    public const string Rule = "rule region";
+
+    /// <summary>One declared place or rule region seen from above, with the colour and the label it is drawn in.</summary>
+    public sealed record Overlay(ColumnRect Blocks, int PackedRgb, string Kind, string Label);
+
+    /// <summary>The goals and spawns in their own colours, then every apply rule's region once.</summary>
+    public static IReadOnlyList<Overlay> Overlays(MapXml? map)
     {
         if (map is null) return [];
         var teamColors = map.Teams.ToDictionary(team => team.Id, team => TeamRgb(team.Color));
@@ -17,25 +24,24 @@ public static class DeclaredBoxes
 
         return
         [
-            .. DeclaredPlaces.Of(map).Select(place => new TopDownRender.Overlay(
-                place.IsPoint || place.Kind == PieceKinds.Spawn ? place.Box.Expand(1) : place.Box,
-                ColorOf(place), true, Label(place))),
-            .. map.ApplyRules.SelectMany(rule => RegionBoxes.Of(map.Regions, rule.RegionId)
-                .Select(box => new TopDownRender.Overlay(box, 0xF0F0F0, false, $"apply {rule.RegionId}"))),
+            .. DeclaredPlaces.Of(map).Select(place => new Overlay(
+                (place.IsPoint || place.Kind == PieceKinds.Spawn ? place.Box.Expand(1) : place.Box).Footprint,
+                ColorOf(place), place.Kind, Label(place))),
+            .. map.ApplyRules.SelectMany(rule => RegionBoxes.FootprintXZ(map.Regions, rule.RegionId)
+                .Select(box => new Overlay(box.Footprint, 0xF0F0F0, Rule, RuleLabel(map, rule.RegionId))))
+                .DistinctBy(overlay => overlay.Blocks),
         ];
     }
 
+    private static string RuleLabel(MapXml map, string regionId) =>
+        map.Regions.GetValueOrDefault(regionId) is { Type: "negative", Children: [var inside, ..] } ? inside : regionId;
+
     /// <summary>The goals and spawns a walk has to join, spawns and wools first.</summary>
-    public static IReadOnlyList<TraversabilityRender.Marker> Markers(MapXml? map) => map is null ? [] :
+    public static IReadOnlyList<GroundReach.Marker> Markers(MapXml? map) => map is null ? [] :
     [
         .. DeclaredPlaces.Of(map)
             .OrderBy(place => place.Kind switch { PieceKinds.Spawn => 0, PieceKinds.WoolRoom => 1, _ => 2 })
-            .Select(place => new TraversabilityRender.Marker(place.Box, Label(place), place.Kind switch
-            {
-                PieceKinds.Spawn => 0x34d399,
-                PieceKinds.WoolRoom => 0xfbbf24,
-                _ => 0xfb923c,
-            })),
+            .Select(place => new GroundReach.Marker(place.Box, Label(place))),
     ];
 
     private static string Label(DeclaredPlace place) => place.Kind switch

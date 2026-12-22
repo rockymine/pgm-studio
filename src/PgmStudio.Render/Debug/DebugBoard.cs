@@ -118,10 +118,13 @@ public sealed class DebugBoard
         if (Heights is not { } heights) return this;
         int Band(int height) => (int)Math.Floor(height / (double)every);
         var lines = new List<BlockEdge>();
-        foreach (var ((x, z), height) in heights)
-            foreach (var (dx, dz) in Column.Steps(Neighbours.Four))
-                if (heights.TryGetValue((x + dx, z + dz), out var beside) && Band(beside) < Band(height))
-                    lines.Add(new BlockEdge(new Column(x, z), new Column(x + dx, z + dz)));
+        foreach (var (at, height) in heights)
+        {
+            Column column = at;
+            foreach (var beside in column.Beside())
+                if (heights.TryGetValue(beside, out var top) && Band(top) < Band(height))
+                    lines.Add(new BlockEdge(column, beside));
+        }
         return Edges(lines, $"contour, every {every} blocks up", DebugColors.Contour);
     }
 
@@ -195,40 +198,22 @@ public sealed class DebugBoard
     /// overlapping rectangles draw nothing.</summary>
     public DebugBoard Gap(ColumnRect first, ColumnRect second, string color = DebugColors.Measure)
     {
-        var clearX = Math.Max(Math.Max(first.MinX - second.MaxX, second.MinX - first.MaxX), 0);
-        var clearZ = Math.Max(Math.Max(first.MinZ - second.MaxZ, second.MinZ - first.MaxZ), 0);
-        if (clearX == 0 && clearZ == 0) return this;
-
-        (int X, int Z) Nearest(ColumnRect source, ColumnRect target) => (
-            Math.Clamp(target.Centre.X, source.MinX, source.LastX),
-            Math.Clamp(target.Centre.Z, source.MinZ, source.LastZ));
-
-        // The arrow runs over the clear blocks: from the first of them to the last.
-        var start = Nearest(first, second);
-        var end = Nearest(second, first);
-        if (clearX > 0)
-        {
-            var firstIsWest = first.MaxX <= second.MinX;
-            start.X = firstIsWest ? first.MaxX : first.MinX - 1;
-            end.X = firstIsWest ? second.MinX - 1 : second.MaxX;
-        }
-        if (clearZ > 0)
-        {
-            var firstIsNorth = first.MaxZ <= second.MinZ;
-            start.Z = firstIsNorth ? first.MaxZ : first.MinZ - 1;
-            end.Z = firstIsNorth ? second.MinZ - 1 : second.MaxZ;
-        }
-
+        if (first.ClearTo(second) is not { } clear) return this;
+        var clearX = Math.Max(0, -first.X.Shared(second.X));
+        var clearZ = Math.Max(0, -first.Z.Shared(second.Z));
         var label = clearX > 0 && clearZ > 0 ? $"{clearX} × {clearZ} blocks" : $"{Math.Max(clearX, clearZ)} blocks";
-        return Distance(start, end, label, color);
+        return Distance(clear.First, clear.Last, label, color);
     }
+
+    /// <summary>The frame a cut is drawn in, its heights rising up the page.</summary>
+    internal static readonly Frame HeightsUp = new(new Column(0, 0), Turn.FlipZ);
 
     /// <summary>The same board with every second coordinate negated, so a cut draws with its heights rising up the page.</summary>
     internal DebugBoard Upright()
     {
-        static (int X, int Z) Flip((int X, int Z) cell) => (cell.X, -cell.Z);
-        static ColumnRect FlipRect(ColumnRect rect) => new(rect.MinX, 1 - rect.MaxZ, rect.MaxX, 1 - rect.MinZ);
-        static Column FlipColumn(Column column) => new(column.X, -column.Z);
+        static (int X, int Z) Flip((int X, int Z) cell) => HeightsUp.ToMap(cell);
+        static ColumnRect FlipRect(ColumnRect rect) => HeightsUp.ToMap(rect);
+        static Column FlipColumn(Column column) => HeightsUp.ToMap(column);
 
         var upright = new DebugBoard
         {

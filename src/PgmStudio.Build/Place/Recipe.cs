@@ -25,8 +25,8 @@ public enum RecipeForm
 
 /// <summary>The word, the settings and the make of one kind of piece.</summary>
 /// <param name="Word">The kind it builds, a <see cref="Vocabulary.PieceKinds"/> word.</param>
-/// <param name="Settings">The type of its settings, a member each.</param>
+/// <param name="Settings">The types its statement may have, one a document.</param>
 /// <param name="Size">Whether it takes a size.</param>
 /// <param name="Built">What its blocks come from.</param>
 /// <param name="Seeded">Whether a seed changes it.</param>
-public sealed record Recipe(string Word, Type Settings, RecipeSize Size, RecipeForm Built, bool Seeded = false);
+public sealed record Recipe(string Word, IReadOnlyList<Type> Settings, RecipeSize Size, RecipeForm Built, bool Seeded = false);
