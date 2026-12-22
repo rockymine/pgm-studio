@@ -31,16 +31,16 @@ public sealed class IntentXmlExportTests
         MaxPlayers = 12,
         Spawns =
         [
-            new SpawnIntent { Team = "red-team", Point = new(100, 12, 50), Protection = [new(90, 40, 110, 60)] },
-            new SpawnIntent { Team = "blue-team", Point = new(-100, 12, -50), Protection = [new(-110, -60, -90, -40)] },
+            new SpawnIntent { Team = "red-team", Point = new(100, 12, 50), Protection = [new Rectangle(90, 40, 110, 60)] },
+            new SpawnIntent { Team = "blue-team", Point = new(-100, 12, -50), Protection = [new Rectangle(-110, -60, -90, -40)] },
         ],
         Observer = new ObserverIntent { Point = new(0, 60, 0), Yaw = 180 },
         Build = new BuildIntent { MaxHeight = 30, Areas = [new Rectangle(0, 0, 50, 50), new Rectangle(-50, -50, 0, 0)] },
         Wools =
         [
-            new WoolIntent { Owner = "red-team", Protection = [new(95, 45, 105, 55)], Spawn = new(100.5, 13, 50.5),
+            new WoolIntent { Owner = "red-team", Protection = [new Rectangle(95, 45, 105, 55)], Spawn = new(100.5, 13, 50.5),
                 Monuments = [new MonumentIntent { Team = "blue-team", Location = new(-100, 13, -50) }] },
-            new WoolIntent { Owner = "blue-team", Protection = [new(-105, -55, -95, -45)], Spawn = new(-100.5, 13, -50.5),
+            new WoolIntent { Owner = "blue-team", Protection = [new Rectangle(-105, -55, -95, -45)], Spawn = new(-100.5, 13, -50.5),
                 Monuments = [new MonumentIntent { Team = "red-team", Location = new(100, 13, 50) }] },
         ],
     };
@@ -131,8 +131,8 @@ public sealed class IntentXmlExportTests
     {
         Meta = new MetaIntent { Name = "One" },
         Teams = [new TeamDef { Id = "red", Name = "Red", Color = "red" }, new TeamDef { Id = "blue", Name = "Blue", Color = "blue" }],
-        Spawns = [new SpawnIntent { Team = "red", Point = new(10, 12, 10), Protection = [new(0, 0, 20, 20)] }],
-        Wools = [new WoolIntent { Owner = "red", Protection = [new(5, 5, 15, 15)], Spawn = new(10.5, 13, 10.5),
+        Spawns = [new SpawnIntent { Team = "red", Point = new(10, 12, 10), Protection = [new Rectangle(0, 0, 20, 20)] }],
+        Wools = [new WoolIntent { Owner = "red", Protection = [new Rectangle(5, 5, 15, 15)], Spawn = new(10.5, 13, 10.5),
             Monuments = [new MonumentIntent { Team = "blue", Location = new(10, 13, 2) }] }],
     };
 
@@ -146,12 +146,12 @@ public sealed class IntentXmlExportTests
             Teams = [new TeamDef { Id = "red-team", Name = "Red", Color = "red" }, new TeamDef { Id = "blue-team", Name = "Blue", Color = "blue" }],
             Spawns =
             [
-                new SpawnIntent { Team = "red-team", Point = new(100, 12, 50), Protection = [new(90, 40, 110, 60), new(110, 45, 120, 55)] },
-                new SpawnIntent { Team = "blue-team", Point = new(-100, 12, -50), Protection = [new(-110, -60, -90, -40), new(-120, -55, -110, -45)] },
+                new SpawnIntent { Team = "red-team", Point = new(100, 12, 50), Protection = [new Rectangle(90, 40, 110, 60), new Rectangle(110, 45, 120, 55)] },
+                new SpawnIntent { Team = "blue-team", Point = new(-100, 12, -50), Protection = [new Rectangle(-110, -60, -90, -40), new Rectangle(-120, -55, -110, -45)] },
             ],
             Wools =
             [
-                new WoolIntent { Owner = "red-team", Color = "red", Protection = [new(95, 45, 105, 55), new(105, 47, 112, 53)], Spawn = new(100.5, 13, 50.5),
+                new WoolIntent { Owner = "red-team", Color = "red", Protection = [new Rectangle(95, 45, 105, 55), new Rectangle(105, 47, 112, 53)], Spawn = new(100.5, 13, 50.5),
                     Monuments = [new MonumentIntent { Team = "blue-team", Location = new(-100, 13, -50) }] },
             ],
         };
@@ -237,8 +237,8 @@ public sealed class IntentXmlExportTests
         {
             Meta = new MetaIntent { Name = "Bare" },
             Teams = [new TeamDef { Id = "red", Name = "Red", Color = "red" }, new TeamDef { Id = "blue", Name = "Blue", Color = "blue" }],
-            Spawns = [new SpawnIntent { Team = "red", Point = new(10, 12, 10), Protection = [new(0, 0, 20, 20)] }],
-            Wools = [new WoolIntent { Owner = "red", Protection = [new(5, 5, 15, 15)], Spawn = new(10.5, 13, 10.5),
+            Spawns = [new SpawnIntent { Team = "red", Point = new(10, 12, 10), Protection = [new Rectangle(0, 0, 20, 20)] }],
+            Wools = [new WoolIntent { Owner = "red", Protection = [new Rectangle(5, 5, 15, 15)], Spawn = new(10.5, 13, 10.5),
                 Monuments = [new MonumentIntent { Team = "blue", Location = new(-10, 13, -10) }] }],
         });
 

@@ -29,14 +29,6 @@ public static class RegionSpan
         return new ColumnRect(firstX, firstZ, lastX + 1, lastZ + 1);
     }
 
-    /// <summary>The blocks round every rectangle of a region, max exclusive; the region must not be empty.</summary>
-    public static ColumnRect Around(IReadOnlyList<Rectangle> region)
-    {
-        var blocks = region.Select(Blocks).ToList();
-        return new ColumnRect(blocks.Min(rect => rect.MinX), blocks.Min(rect => rect.MinZ),
-                             blocks.Max(rect => rect.MaxX), blocks.Max(rect => rect.MaxZ));
-    }
-
     /// <summary>Every block column a rectangle holds.</summary>
     public static IEnumerable<(int X, int Z)> Cells(Rectangle rect)
     {
@@ -45,9 +37,6 @@ public static class RegionSpan
             for (var z = blocks.MinZ; z < blocks.MaxZ; z++)
                 yield return (x, z);
     }
-
-    /// <summary>Every block column the rectangles of a PGM region hold, as one set.</summary>
-    public static Columns Columns(IEnumerable<Rectangle> region) => Geom.Columns.Of(region.Select(Blocks).ToList());
 
     /// <summary>Whether the block column at <paramref name="x"/>, <paramref name="z"/> is inside a rectangle.</summary>
     public static bool HoldsBlock(Rectangle rect, int x, int z) =>

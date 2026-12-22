@@ -15,7 +15,7 @@ namespace PgmStudio.Build.Tests;
 /// </summary>
 public sealed class BuildMarkerStamperTests
 {
-    private static readonly IReadOnlyList<ColumnRect> NoHoles = [];
+    private static readonly Columns NoHoles = Columns.Empty;
 
     // A terrain footprint over a rectangle of columns (min inclusive, max exclusive), surface height unused.
     private static Dictionary<(int X, int Z), int> Terrain(params (int MinX, int MinZ, int MaxX, int MaxZ)[] rects)
@@ -131,7 +131,7 @@ public sealed class BuildMarkerStamperTests
     {
         // A hole big enough to hold its own clearance gets an inner ring; the outer ring is unaffected.
         var areas = new[] { new ColumnRect(0, 0, 20, 20) };
-        var holes = new[] { new ColumnRect(6, 6, 14, 14) };
+        var holes = Columns.Of(new ColumnRect(6, 6, 14, 14));
 
         var cells = BuildMarkerStamper.MarkerCells(Columns.Of(areas), holes, Terrain());
 
@@ -240,7 +240,7 @@ public sealed class BuildMarkerStamperTests
         // Below six blocks across, the four sides of a pocket's outline land on top of each other and the ring
         // collapses. The pocket is still marked, which is the point of marking it — it just reads as a patch.
         var areas = new[] { new ColumnRect(0, 0, 20, 20) };
-        var holes = new[] { new ColumnRect(8, 8, 12, 12) };   // a 4×4 pocket
+        var holes = Columns.Of(new ColumnRect(8, 8, 12, 12));   // a 4×4 pocket
 
         var cells = BuildMarkerStamper.MarkerCells(Columns.Of(areas), holes, Terrain());
 

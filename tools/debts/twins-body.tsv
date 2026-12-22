@@ -35,9 +35,6 @@ src/PgmStudio.Build/Painting/BiomeField.cs	BiomeHash.Of(IEnumerable<byte>)	1
 src/PgmStudio.Build/Painting/PatternNames.cs	PatternNames.Unique(string,ISet<string>)	1
 src/PgmStudio.Build/Painting/SnowCover.cs	SnowCover.Neighbours((intX,intZ))	1
 src/PgmStudio.Build/Painting/SurfacePatches.cs	SurfacePatches.Neighbours((intX,intZ))	1
-src/PgmStudio.Build/Painting/TerrainPatterns.cs	ElectricMaterial.Equals(ElectricMaterial?)	1
-src/PgmStudio.Build/Painting/TerrainPatterns.cs	NoiseMaterial.Equals(NoiseMaterial?)	1
-src/PgmStudio.Build/Painting/TerrainPatterns.cs	TurbulenceMaterial.Equals(TurbulenceMaterial?)	1
 src/PgmStudio.Build/Painting/TerrainTheme.cs	MaterialHash.Of(IEnumerable<T>)	1
 src/PgmStudio.Build/Sketch/SketchGeometryEdit.cs	SketchGeometryEdit.IndexOfGroup(JsonArray,string)	1
 src/PgmStudio.Build/Sketch/SketchGeometryEdit.cs	SketchGeometryEdit.IndexOfShape(JsonArray,string)	1
@@ -45,8 +42,6 @@ src/PgmStudio.Build/Sketch/SketchGeometryEdit.cs	SketchGeometryEdit.Root(string?
 src/PgmStudio.Client/Components/Editor/ObjectiveFields.razor.cs	ObjectiveFields.Word(string)	1
 src/PgmStudio.Client/Components/Forms/AuthorsEditor.razor.cs	AuthorsEditor.LooksLikeUuid(string)	1
 src/PgmStudio.Client/Features/Configure/AuthoringContext.cs	AuthoringContext.D(JsonObject?,string)	1
-src/PgmStudio.Client/Features/Configure/BuildLayerStep.razor.cs	BuildLayerStep.D(JsonObject?,string)	1
-src/PgmStudio.Client/Features/Configure/BuildLayerStep.razor.cs	BuildLayerStep.RectNode(Box)	1
 src/PgmStudio.Client/Features/Configure/CoreAuthoring.cs	CoreAuthoring.Identity(JsonObject)	1
 src/PgmStudio.Client/Features/Configure/CoreAuthoring.cs	CoreAuthoring.Key(string,double,double)	1
 src/PgmStudio.Client/Features/Configure/CoreAuthoring.cs	CoreAuthoring.ParseBox(JsonObject?)	1
@@ -67,14 +62,10 @@ src/PgmStudio.Client/Features/Configure/DestroyableObjectivesStep.razor.cs	Destr
 src/PgmStudio.Client/Features/Configure/FlagPostsStep.razor.cs	FlagPostsStep.TeamName(string)	1
 src/PgmStudio.Client/Features/Configure/ProtectionStep.razor.cs	ProtectionStep.D(JsonObject?,string)	1
 src/PgmStudio.Client/Features/Configure/ProtectionStep.razor.cs	ProtectionStep.OnCanvasSelect(string?)	1
-src/PgmStudio.Client/Features/Configure/ProtectionStep.razor.cs	ProtectionStep.ParseRects(JsonNode?)	1
-src/PgmStudio.Client/Features/Configure/ProtectionStep.razor.cs	ProtectionStep.RectNode(Rectangle)	1
 src/PgmStudio.Client/Features/Configure/ProtectionStep.razor.cs	ProtectionStep.SelectOnCanvas(string)	1
 src/PgmStudio.Client/Features/Configure/ScoreBoxesStep.razor.cs	ScoreBoxesStep.TeamName(string)	1
 src/PgmStudio.Client/Features/Configure/SpawnStep.razor.cs	SpawnStep.D(JsonObject?,string)	1
 src/PgmStudio.Client/Features/Configure/TeamAssignStep.razor.cs	TeamAssignStep.LoadIslands()	1
-src/PgmStudio.Client/Features/Configure/WoolAuthoring.cs	WoolAuthoring.ParseRects(JsonNode?)	1
-src/PgmStudio.Client/Features/Configure/WoolAuthoring.cs	WoolAuthoring.RectNode(Rectangle)	1
 src/PgmStudio.Client/Features/Configure/WoolRoomStep.razor.cs	WoolRoomStep.OnCanvasSelect(string?)	1
 src/PgmStudio.Client/Features/Configure/WoolRoomStep.razor.cs	WoolRoomStep.SelectOnCanvas(string)	1
 src/PgmStudio.Client/Features/Configure/WorldCanvas.razor.cs	WorldCanvas.SetTool(string)	1

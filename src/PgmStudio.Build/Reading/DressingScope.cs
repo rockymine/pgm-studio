@@ -75,8 +75,8 @@ public static class DressingScope
                 .Concat(FlagPosts(intent).Select(post => post.At))),
         };
 
-        static Columns Ground(IEnumerable<Rectangle> areas, IEnumerable<Pt> points) =>
-            Columns.Of([.. areas.Select(area => RegionSpan.Blocks(area))]).Union(Columns.Of(points.Select(point => Column.Holding(point.X, point.Z))));
+        static Columns Ground(IEnumerable<RegionRing> areas, IEnumerable<Pt> points) =>
+            areas.Ground().Union(Columns.Of(points.Select(point => Column.Holding(point.X, point.Z))));
     }
 
     /// <summary>What the dressing leaves bare and why, read from the map's regions and the build record.</summary>

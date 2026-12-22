@@ -46,7 +46,7 @@ public partial class WoolObjectivesStep
     private readonly List<Ctx.Team> teams = new();
     private List<IslandDto> islands = new();
     private readonly Dictionary<string, string> islandTeams = new();
-    private readonly Dictionary<string, Rectangle> protection = new();
+    private readonly Dictionary<string, List<Rectangle>> protection = new();
     private readonly List<Candidate> candidates = new();
     private string? selectedColor;
     private bool loading = true;
@@ -77,8 +77,7 @@ public partial class WoolObjectivesStep
         protection.Clear();
         if (Wizard.Intent["spawns"] is JsonArray sp)
             foreach (var s in sp.OfType<JsonObject>())
-                if (s["protection"] is JsonObject pr)
-                    protection[Ctx.S(s, "team")] = new Rectangle(Ctx.D(pr, "minX"), Ctx.D(pr, "minZ"), Ctx.D(pr, "maxX"), Ctx.D(pr, "maxZ"));
+                protection[Ctx.S(s, "team")] = [.. protection.GetValueOrDefault(Ctx.S(s, "team"), []), .. Ctx.BoundsOf(s["protection"])];
     }
 
     // ── detection + combine (monuments authoritative, terrain wool = source/dedupe) ───────
@@ -167,7 +166,7 @@ public partial class WoolObjectivesStep
             if (mons.Count > 0) cand.Included = true;
             else { cand.Included = false; cand.ExcludeReason = "No wool monument names this wool."; }
             // a wool sitting in its owner's own spawn can't be captured → decorative
-            if (cand.Owner.Length > 0 && protection.TryGetValue(cand.Owner, out var pz) && pz.Covers(cand.X, cand.Z))
+            if (cand.Owner.Length > 0 && protection.TryGetValue(cand.Owner, out var zones) && zones.Any(zone => zone.Covers(cand.X, cand.Z)))
             { cand.Included = false; cand.ExcludeReason = "It sits inside its owner's spawn."; }
 
             candidates.Add(cand);

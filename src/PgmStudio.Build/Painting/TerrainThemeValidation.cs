@@ -118,41 +118,14 @@ public static class TerrainThemeValidation
     {
         if (material is null) return;
 
-        if (material is BandedMaterial banded)
-        {
-            var bands = banded.Stack?.Bands ?? [];
-            for (var at = 0; at < bands.Count; at++)
-                CheckRise($"{bucket}.stack[{at}]", bands[at].Material, findings);
-            if (banded.Beyond is { } beyond) CheckRise($"{bucket}.beyond", beyond, findings);
-            return;
-        }
-
-        if (Rise(material) is { Blocks: <= 0 } field)
+        if (material.Sampled() is { Rise: <= 0 } field)
             findings.Add(new Finding(TerrainThemeRules.FlatFieldOnAFace,
-                $"the pattern at `{bucket}` has a rise of {field.Blocks} blocks, less than 1 block",
-                Field: $"{bucket}.{field.Field}"));
+                $"the pattern at `{bucket}` has a rise of {field.Rise} blocks, less than 1 block",
+                Field: $"{bucket}.rise"));
 
-        foreach (var (child, childPath) in Children(material, bucket))
-            CheckRise(childPath, child, findings);
+        foreach (var entry in material.Entries().Where(entry => !entry.Fallback || material is BandedMaterial))
+            CheckRise($"{bucket}.{entry.Field}", entry.Material, findings);
     }
-
-    /// <summary>The vertical period a sampled field varies over and the field that states it, or null for a
-    /// material that is not a sampled field.
-    ///
-    /// <para>The five here are the five that <em>have</em> a rise, so the question is unaskable of anything
-    /// else by construction. A checker's square, a log checker's, a wall run's stripe, a diagonal's, a frame's
-    /// edge and a laid log's axis are all <b>drawn</b> — geometry placed where the author placed it, each
-    /// already stating what it does with height — and a solid, a stack and a team tint vary with something
-    /// that is not position at all.</para></summary>
-    private static (int Blocks, string Field)? Rise(TerrainMaterial? material) => material switch
-    {
-        VoronoiMaterial voronoi => (voronoi.Rise, "rise"),
-        CellMaterial cell => (cell.Rise, "rise"),
-        NoiseMaterial noise => (noise.Rise, "rise"),
-        TurbulenceMaterial turbulence => (turbulence.Rise, "rise"),
-        ElectricMaterial electric => (electric.Rise, "rise"),
-        _ => null,
-    };
 
     /// <summary>Every sampled pattern in a bucket whose period is under
     /// <see cref="TerrainThemeRules.BrushFloor"/>, nested ones included — a field inside a voronoi's band
@@ -161,27 +134,13 @@ public static class TerrainThemeValidation
     {
         foreach (var (node, path) in Nodes(material, bucket))
         {
-            if (Brush(node) is not { } brush || brush.Period >= TerrainThemeRules.BrushFloor) continue;
+            if (node?.Sampled() is not { } brush || brush.Period >= TerrainThemeRules.BrushFloor) continue;
             findings.Add(new Finding(TerrainThemeRules.BrushTooFine,
                 $"the pattern at `{path}` has a period of {Wording.Count(brush.Period, "block")}, "
                 + $"less than {TerrainThemeRules.BrushFloor} blocks",
-                Field: $"{path}.{brush.Field}"));
+                Field: $"{path}.{brush.PeriodField}"));
         }
     }
-
-    /// <summary>The period a pattern samples over and the field that states it, or null for a pattern that is
-    /// drawn rather than sampled. A checker's square and a wall run's stripe are geometry an author placed at
-    /// the width they meant, so neither is asked: what this measures is a <em>sampling</em> period, the one
-    /// number below which a field stops having features at all.</summary>
-    private static (int Period, string Field)? Brush(TerrainMaterial? material) => material switch
-    {
-        VoronoiMaterial voronoi => (voronoi.CellSize, "cellSize"),
-        CellMaterial cell => (cell.CellSize, "cellSize"),
-        NoiseMaterial noise => (noise.Scale, "scale"),
-        TurbulenceMaterial turbulence => (turbulence.Scale, "scale"),
-        ElectricMaterial electric => (electric.Scale, "scale"),
-        _ => null,
-    };
 
     /// <summary>Every material in a tree with the path it sits at, the root included. The walk both the
     /// empty-member read and the brush read run over, so a pattern reachable by one is reachable by
@@ -220,43 +179,8 @@ public static class TerrainThemeValidation
                 yield return gap;
     }
 
-    /// <summary>One material's own members, each with the path it sits at. Every list is read through
-    /// <see cref="Members{T}"/>, which answers a single empty member for a pattern that states no list at
-    /// all: a document naming a member set under a name the model does not have — a cell's <c>materials</c>
-    /// where it wants <c>palette</c> — deserializes the pattern with a null list, which is the very fault
-    /// the empty-member walk exists to name, and walking it directly threw instead.</summary>
-    private static IEnumerable<(TerrainMaterial? Material, string Path)> Children(
-        TerrainMaterial material, string path)
-        => material switch
-        {
-            BandedMaterial banded => Members(banded.Stack?.Bands, $"{path}.stack",
-                                               band => (TerrainMaterial?)band.Material),
-            VoronoiMaterial voronoi => Members(voronoi.Bands, $"{path}.bands",
-                                               band => (TerrainMaterial?)band.Material),
-            CellMaterial cell => Members(cell.Palette, $"{path}.palette", entry => (TerrainMaterial?)entry),
-            NoiseMaterial noise => Members(noise.Stops, $"{path}.stops", stop => (TerrainMaterial?)stop),
-            TurbulenceMaterial turbulence => Members(turbulence.Stops, $"{path}.stops",
-                                                     stop => (TerrainMaterial?)stop),
-            ElectricMaterial electric => Members(electric.Stops, $"{path}.stops",
-                                                 stop => (TerrainMaterial?)stop),
-            WallRunMaterial run => Members(run.Runs, $"{path}.runs",
-                                           stripe => (TerrainMaterial?)stripe.Material),
-            WallDiagonalMaterial diagonal => Members(diagonal.Runs, $"{path}.runs",
-                                                     stripe => (TerrainMaterial?)stripe.Material),
-            WallFrameMaterial frame => [(frame.Edge, $"{path}.edge"), (frame.Fill, $"{path}.fill")],
-            CheckerMaterial checker => [(checker.Even, $"{path}.even"), (checker.Odd, $"{path}.odd")],
-            _ => [],
-        };
-
-    /// <summary>A pattern's members with their paths, or the pattern's own path once where it states no
-    /// member list at all — a pattern that picks from nothing paints nothing, which is the same finding one
-    /// naming an empty member is.</summary>
-    private static IEnumerable<(TerrainMaterial? Material, string Path)> Members<T>(
-        IReadOnlyList<T>? list, string path, Func<T, TerrainMaterial?> of)
-    {
-        if (list is null) return [(null, path)];
-        return list.Select((entry, at) => (of(entry), $"{path}[{at}]"));
-    }
+    private static IEnumerable<(TerrainMaterial? Material, string Path)> Children(TerrainMaterial material, string path) =>
+        material.Entries().Where(entry => !entry.Fallback).Select(entry => (entry.Material, $"{path}.{entry.Field}"));
 
     /// <summary>Whether <paramref name="material"/> may fill <paramref name="depth"/> courses. A stack is read
     /// band by band, since a stack is what a depth is <em>for</em>; anything else is a pick, and a pick over
