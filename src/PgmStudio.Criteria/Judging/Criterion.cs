@@ -25,10 +25,9 @@ public enum Grain
 /// <param name="Against">The kind, part, stage or region word measured to, or null.</param>
 /// <param name="Grain">What a failed judgement keeps out.</param>
 /// <param name="Alias">The older rule id a failing judgement cites, or null.</param>
-/// <param name="WhenBuilt">Whether only the finished build is asked, never a piece being placed.</param>
 public sealed record Criterion(
     string Name, string Group, string Asks, Subject Subject, string? Reads, Severity? Verdict,
-    IReadOnlyList<Limit> Limits, string? Against = null, Grain Grain = Grain.Piece, string? Alias = null, bool WhenBuilt = false)
+    IReadOnlyList<Limit> Limits, string? Against = null, Grain Grain = Grain.Piece, string? Alias = null)
 {
     /// <summary>A complaint over <paramref name="subject"/> reading <paramref name="reads"/>.</summary>
     public static Criterion Complaint(string name, string group, string asks, Subject subject, string? reads, params Limit[] limits) =>

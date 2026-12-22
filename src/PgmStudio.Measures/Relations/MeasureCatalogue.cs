@@ -7,7 +7,8 @@ namespace PgmStudio.Measures;
 /// <param name="Kernel">The type holding the method.</param>
 /// <param name="Method">The method that takes it.</param>
 /// <param name="Read">Takes it for a criterion, or null where none asks.</param>
-public sealed record MeasureKind(string Measure, string Kind, string Unit, Type Kernel, string Method, TakesReading? Read = null);
+/// <param name="EveryPiece">Whether it needs every piece of the map laid.</param>
+public sealed record MeasureKind(string Measure, string Kind, string Unit, Type Kernel, string Method, TakesReading? Read = null, bool EveryPiece = false);
 
 /// <summary>A relation named once over a measure kind, which a criterion names with no value to set.</summary>
 /// <param name="Name">The relation's name.</param>
@@ -47,7 +48,7 @@ public static class MeasureCatalogue
         new("distance", "to line", "blocks", typeof(Ways), nameof(Ways.ToLine), PlacedReadings.ToLine),
         new("distance", "from doors", "columns", typeof(RoomFloor), nameof(RoomFloor.Doors), PlacedReadings.FromDoors),
         new("distance", "to open sky", "blocks", typeof(Lookout), nameof(Lookout.Of), SightReadings.ToOpenSky),
-        new("distance", "to nearest copy", "blocks", typeof(Copies), nameof(Copies.Closest)),
+        new("distance", "to nearest copy", "blocks", typeof(Copies), nameof(Copies.Closest), EveryPiece: true),
         new("distance", "held", "blocks", typeof(Distance), nameof(Distance.Unheld), Readings.Unheld),
         new("distance", "held at corner", "blocks", typeof(Distance), nameof(Distance.Unheld), Readings.HeldAtCorner),
         new("distance", "unwalked", "places", typeof(Distance), nameof(Distance.Standing), Readings.Unwalked),
@@ -74,7 +75,7 @@ public static class MeasureCatalogue
         new("extent", "unlike its image", "columns", typeof(Images), nameof(Images.Unlike), Readings.UnlikeItsImage),
         new("extent", "stacks", "stacks", typeof(Contents), nameof(Contents.Chests), Readings.Stacks),
         new("extent", "parts over the ground", "parts", typeof(Contents), nameof(Contents.Parts), Readings.Parts),
-        new("extent", "turns unused", "turns", typeof(Copies), nameof(Copies.Unused), Readings.TurnsUnused),
+        new("extent", "turns unused", "turns", typeof(Copies), nameof(Copies.Unused), Readings.TurnsUnused, EveryPiece: true),
         new("cover", "up", "blocks", typeof(Cover), nameof(Cover.Over)),
         new("cover", "under", "blocks", typeof(Cover), nameof(Cover.Under)),
         new("cover", "inside", "places", typeof(Cover), nameof(Cover.Inside)),
@@ -129,6 +130,13 @@ public static class MeasureCatalogue
             return All.FirstOrDefault(kind => $"{kind.Measure} {kind.Kind}" == reads)?.Read;
         return (space, subject, against, _) =>
             (relation.Of is { } of ? of(space, subject) : relation.Between!(space, subject, Subject.Each(against))) is { } reading ? [reading] : null;
+    }
+
+    /// <summary>Whether what <paramref name="reads"/> names can be read only once every piece is laid.</summary>
+    public static bool OverEveryPiece(string? reads)
+    {
+        var relation = Named.FirstOrDefault(named => named.Name == reads);
+        return All.Any(kind => kind.EveryPiece && (relation is null ? $"{kind.Measure} {kind.Kind}" == reads : (kind.Measure, kind.Kind) == (relation.Measure, relation.Kind)));
     }
 
     /// <summary>The named relation called <paramref name="name"/>.</summary>
