@@ -13,7 +13,7 @@ public partial class Rules
     [Inject] private IJSRuntime JS { get; set; } = default!;
     [Inject] private StudioAccess Access { get; set; } = default!;
 
-    /// <summary>The rule the address opens on: <c>/rules?rule=PL9</c>.</summary>
+    /// <summary>The rule the address opens on: <c>/rules?rule=EX1</c>.</summary>
     [SupplyParameterFromQuery(Name = "rule")] public string? Asked { get; set; }
 
     private enum Kind { All, Checks, Layout }
