@@ -31,7 +31,6 @@ src/PgmStudio.Build/Dressing/DressingPalette.cs	-	1
 src/PgmStudio.Build/Dressing/DressingReportFile.cs	-	1
 src/PgmStudio.Build/Dressing/FluidBed.cs	-	1
 src/PgmStudio.Build/Dressing/GroundClaims.cs	-	1
-src/PgmStudio.Build/Dressing/Passage.cs	-	1
 src/PgmStudio.Build/Dressing/PlacedProp.cs	-	1
 src/PgmStudio.Build/Dressing/PropStamp.cs	-	1
 src/PgmStudio.Build/Dressing/RouteCrossing.cs	-	1

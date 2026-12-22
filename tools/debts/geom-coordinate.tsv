@@ -120,9 +120,6 @@ src/PgmStudio.Build/Dressing/DressingModel.cs	CloudShapes.Of	2
 src/PgmStudio.Build/Dressing/FluidBed.cs	FluidBed.BasinShoreCells	12
 src/PgmStudio.Build/Dressing/FluidBed.cs	FluidBed.PoolShoreCells	2
 src/PgmStudio.Build/Dressing/FluidBed.cs	FluidBed.RingCells	10
-src/PgmStudio.Build/Dressing/Passage.cs	Footing.OfStamp	4
-src/PgmStudio.Build/Dressing/Passage.cs	Footing.OfWalls	4
-src/PgmStudio.Build/Dressing/Passage.cs	Passage.Blocks	26
 src/PgmStudio.Build/Dressing/RouteCrossing.cs	RouteCrossing.Runs	4
 src/PgmStudio.Build/Dressing/TreeTemplate.cs	TreeTemplate.Build	6
 src/PgmStudio.Build/Dressing/TreeTemplate.cs	TreeTemplate.Trunk	2
@@ -309,7 +306,6 @@ src/PgmStudio.Export/BoardIsometric.cs	BoardIsometric.Paint	8
 src/PgmStudio.Export/BoardIsometric.cs	BoardIsometric.Shows	2
 src/PgmStudio.Export/BoardIsometric.cs	BoardIsometric.Voids	2
 src/PgmStudio.Export/BuiltWalk.cs	BuiltWalk.Monuments	2
-src/PgmStudio.Export/ClaimRaster.cs	ClaimRaster.Blocked	8
 src/PgmStudio.Export/ClaimRaster.cs	ClaimRaster.Box	4
 src/PgmStudio.Export/ClaimRaster.cs	ClaimRaster.Levels	2
 src/PgmStudio.Export/ClaimRaster.cs	ClaimRaster.NearRoute	6
