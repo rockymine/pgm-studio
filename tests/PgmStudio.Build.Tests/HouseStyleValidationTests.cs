@@ -93,12 +93,9 @@ public sealed class HouseStyleValidationTests
         // sable-marsh's spawn room, block for block: doorHead.block and fillBlock both Cobblestone (4).
         var style = Headed(SeededHouses.Desert,
             head => head with { Block = Blocks.Cobblestone, FillBlock = Blocks.Cobblestone });
-        // Wrecking both fields at once also drops the door's clear height below the line (HS2) — the same
-        // fault a spawn room with such a head carries, not a second problem this fixture introduces.
         var findings = HouseStyleValidation.Check(style);
         await Assert.That(findings.Single(f => f.Field == "doorway.head.block").Rule).IsEqualTo(HouseStyleRules.BlockKind);
         await Assert.That(findings.Single(f => f.Field == "doorway.head.fillBlock").Rule).IsEqualTo(HouseStyleRules.BlockKind);
-        await Assert.That(findings.Select(f => f.Rule)).Contains(HouseStyleRules.DoorClearance);
     }
 
     [Test]
@@ -195,7 +192,16 @@ public sealed class HouseStyleValidationTests
         // reported clearance from 2.5 to a flat 2.0.
         var style = Headed(SeededHouses.Desert, head => head with { FillBlock = Blocks.Cobblestone });
         await Assert.That(style.Doorway.Clearance).IsEqualTo(2.0m);
-        await Assert.That(HouseStyleValidation.Check(style).Select(f => f.Rule)).Contains(HouseStyleRules.DoorClearance);
+        await Assert.That(HouseStyleValidation.Check(style).Select(f => f.Rule)).DoesNotContain(HouseStyleRules.DoorClearance);
+    }
+
+    [Test]
+    public async Task A_door_that_clears_less_than_two_blocks_is_a_complaint()
+    {
+        var style = Pyramid with { Doorway = Pyramid.Doorway with { Height = 1 } };
+        await Assert.That(style.Doorway.Clearance).IsLessThan(2m);
+        await Assert.That(HouseStyleValidation.Check(style).Single(f => f.Rule == HouseStyleRules.DoorClearance).Severity)
+            .IsEqualTo(Severity.Complaint);
     }
 
     [Test]
@@ -206,11 +212,10 @@ public sealed class HouseStyleValidationTests
     }
 
     [Test]
-    public async Task A_door_head_solid_fill_by_design_still_has_to_clear_two_point_five()
+    public async Task A_door_head_solid_fill_by_design_gives_back_no_half_block()
     {
         // Fill = Solid never gives back the half-block, whatever the block is, so a three-course door with a
-        // solid-filled head cannot clear the line — this is not a defect in Solid, it is a door too short for
-        // the head it wears.
+        // solid-filled head clears two blocks.
         var style = Headed(SeededHouses.Desert, head => head with { Fill = DoorHeadFill.Solid });
         await Assert.That(style.Doorway.Clearance).IsEqualTo(2.0m);
     }

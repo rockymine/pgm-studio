@@ -35,9 +35,6 @@ src/PgmStudio.Build/Painting/BiomeField.cs	BiomeHash.Of(IEnumerable<byte>)	1
 src/PgmStudio.Build/Painting/PatternNames.cs	PatternNames.Unique(string,ISet<string>)	1
 src/PgmStudio.Build/Painting/SnowCover.cs	SnowCover.Neighbours((intX,intZ))	1
 src/PgmStudio.Build/Painting/SurfacePatches.cs	SurfacePatches.Neighbours((intX,intZ))	1
-src/PgmStudio.Build/Painting/TerrainPatterns.cs	ElectricMaterial.Equals(ElectricMaterial?)	1
-src/PgmStudio.Build/Painting/TerrainPatterns.cs	NoiseMaterial.Equals(NoiseMaterial?)	1
-src/PgmStudio.Build/Painting/TerrainPatterns.cs	TurbulenceMaterial.Equals(TurbulenceMaterial?)	1
 src/PgmStudio.Build/Painting/TerrainTheme.cs	MaterialHash.Of(IEnumerable<T>)	1
 src/PgmStudio.Build/Sketch/SketchGeometryEdit.cs	SketchGeometryEdit.IndexOfGroup(JsonArray,string)	1
 src/PgmStudio.Build/Sketch/SketchGeometryEdit.cs	SketchGeometryEdit.IndexOfShape(JsonArray,string)	1

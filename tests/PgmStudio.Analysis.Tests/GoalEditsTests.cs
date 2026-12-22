@@ -53,7 +53,7 @@ public sealed class GoalEditsTests
         var doc = Doc(CoreAndMonument);
         var findings = GoalEdits.Check(doc, Zones(doc, []));
 
-        await Assert.That(findings.Count(f => f.Rule == EditZoneRules.SealedGoal)).IsEqualTo(2)
+        await Assert.That(findings.Count(f => f.Rule == EditZoneRules.UnbreakableGoal && f.Refuses)).IsEqualTo(2)
             .Because("obsidian is not a material the break side lets through over the void, for the core or the monument");
         await Assert.That(findings.Count(f => f.Rule == EditZoneRules.HeldLava)).IsEqualTo(1)
             .Because("lava flowing is a block placed, and the place side refuses every void column round the core");
@@ -66,6 +66,28 @@ public sealed class GoalEditsTests
         var findings = GoalEdits.Check(doc, Zones(doc, Square(-2, -2, 14, 14)));
 
         await Assert.That(findings).IsEmpty();
+    }
+
+    [Test]
+    public async Task A_core_with_one_column_that_may_be_broken_is_a_complaint()
+    {
+        var doc = Doc(CoreAndMonument);
+        var findings = GoalEdits.Check(doc, Zones(doc, [(0, 0), .. Square(9, 9, 13, 13)]));
+
+        await Assert.That(findings.Select(f => (f.Rule, f.Refuses))).IsEquivalentTo([(EditZoneRules.UnbreakableGoal, false)]);
+    }
+
+    [Test]
+    [Arguments("50%", false)]
+    [Arguments("100%", true)]
+    public async Task A_monument_refuses_where_fewer_columns_break_than_its_completion_asks(string completion, bool refuses)
+    {
+        var doc = Doc($"""
+            <destroyables><destroyable id="seal" name="S" owner="blue" materials="obsidian" completion="{completion}"><region><cuboid min="0,40,0" max="2,44,2"/></region></destroyable></destroyables>
+            """);
+        var findings = GoalEdits.Check(doc, Zones(doc, Square(0, 0, 2, 1)));
+
+        await Assert.That(findings.Select(f => (f.Rule, f.Refuses))).IsEquivalentTo([(EditZoneRules.UnbreakableGoal, refuses)]);
     }
 
     [Test]

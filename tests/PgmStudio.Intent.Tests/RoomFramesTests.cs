@@ -16,8 +16,8 @@ public sealed class RoomFramesTests
     [Test]
     public async Task Baseline_10x10_piece_yields_the_shipped_8x8_shell()
     {
-        var frame = RoomFrames.Resolve(new ColumnRect(0, 0, 10, 10), footprint: null, shellBound: true, 5, 5, RoomFrames.EntryDoors([FullTopEntry], new ColumnRect(0, 0, 10, 10)), spawn: false, out var refusal)!;
-        await Assert.That(refusal).IsNull();
+        var frame = RoomFrames.Resolve(new ColumnRect(0, 0, 10, 10), footprint: null, shellBound: true, 5, 5, RoomFrames.EntryDoors([FullTopEntry], new ColumnRect(0, 0, 10, 10)), spawn: false, out var raised)!;
+        await Assert.That(raised).IsEmpty();
         await Assert.That((frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ)).IsEqualTo((1, 1, 9, 9));
         await Assert.That((frame.Pad.MinX, frame.Pad.MinZ, frame.Pad.Size)).IsEqualTo((4, 4, 2));
         await Assert.That(frame.Pad.Shifted).IsFalse();
@@ -37,14 +37,13 @@ public sealed class RoomFramesTests
     }
 
     [Test]
-    public async Task A_piece_too_small_for_a_room_refuses_with_WX2()
+    public async Task A_room_under_5_blocks_across_is_resolved_with_a_complaint()
     {
-        // WX2 refuses one span, the room's own — the pad and the clear floor it keeps. A 5×5 piece insets to
-        // 3×3 and cannot hold that, whatever is or is not bound over it.
+        // A 5×5 piece insets to 3×3.
         var frame = RoomFrames.Resolve(new ColumnRect(0, 0, 5, 5), footprint: null, shellBound: true, 2.5, 2.5,
-            RoomFrames.EntryDoors([(0, 0, 5, 0)], new ColumnRect(0, 0, 5, 5)), spawn: false, out var refusal);
-        await Assert.That(frame).IsNull();
-        await Assert.That(refusal!.Rule).IsEqualTo("WX2");
+            RoomFrames.EntryDoors([(0, 0, 5, 0)], new ColumnRect(0, 0, 5, 5)), spawn: false, out var raised);
+        await Assert.That(frame).IsNotNull();
+        await Assert.That(raised.Select(finding => (finding.Rule, finding.Refuses))).IsEquivalentTo([("WX2", false)]);
     }
 
     [Test]
@@ -57,8 +56,8 @@ public sealed class RoomFramesTests
         var footprint = new ColumnRect(0, 0, 5, 5);
         foreach (var bound in new[] { false, true })
         {
-            var room = RoomFrames.Resolve(piece, footprint, bound, 2, 2, RoomFrames.EntryDoors([(0, 0, 5, 0)], piece), spawn: false, out var refusal);
-            await Assert.That(refusal).IsNull();
+            var room = RoomFrames.Resolve(piece, footprint, bound, 2, 2, RoomFrames.EntryDoors([(0, 0, 5, 0)], piece), spawn: false, out var raised);
+            await Assert.That(raised).IsEmpty();
             await Assert.That((room!.MinX, room.MinZ, room.MaxX, room.MaxZ)).IsEqualTo((0, 0, 5, 5));
             await Assert.That(room.Pad.Size).IsEqualTo(2);
             await Assert.That(room.Wall).IsEqualTo(0);                    // no walls stand at this span
@@ -75,9 +74,10 @@ public sealed class RoomFramesTests
     public async Task A_footprint_reaching_past_its_piece_refuses_with_WX12()
     {
         var frame = RoomFrames.Resolve(new ColumnRect(0, 0, 10, 10), new ColumnRect(1, 1, 12, 9), shellBound: true,
-            5, 5, RoomFrames.EntryDoors([(0, 0, 10, 0)], new ColumnRect(0, 0, 10, 10)), spawn: false, out var refusal);
+            5, 5, RoomFrames.EntryDoors([(0, 0, 10, 0)], new ColumnRect(0, 0, 10, 10)), spawn: false, out var raised);
         await Assert.That(frame).IsNull();
-        await Assert.That(refusal!.Rule).IsEqualTo("WX12");
+        await Assert.That(raised.Refuses).IsTrue();
+        await Assert.That(raised.Single().Rule).IsEqualTo("WX12");
     }
 
     [Test]
@@ -86,8 +86,8 @@ public sealed class RoomFramesTests
         // The piece is the ground and the region; the footprint is the building raised on it. A 7×14 hall
         // set toward the back of a 20×20 piece is what the two being one rectangle could not say.
         var frame = RoomFrames.Resolve(new ColumnRect(0, 0, 20, 20), new ColumnRect(6, 5, 13, 19), shellBound: true,
-            10, 16, [new AskedDoor(Side.North)], spawn: true, out var refusal)!;
-        await Assert.That(refusal).IsNull();
+            10, 16, [new AskedDoor(Side.North)], spawn: true, out var raised)!;
+        await Assert.That(raised).IsEmpty();
         await Assert.That((frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ)).IsEqualTo((6, 5, 13, 19));
         // The door is cut into the footprint's own wall, not the piece's edge.
         await Assert.That(frame.Doors[0].Edge).IsEqualTo(Side.North);
@@ -128,11 +128,11 @@ public sealed class RoomFramesTests
     }
 
     [Test]
-    public async Task Mixed_parity_marker_refuses_with_WX3()
+    public async Task Mixed_parity_marker_is_moved_onto_one_parity_with_a_complaint()
     {
-        var frame = RoomFrames.Resolve(new ColumnRect(0, 0, 10, 10), footprint: null, shellBound: true, 5, 2.5, RoomFrames.EntryDoors([FullTopEntry], new ColumnRect(0, 0, 10, 10)), spawn: false, out var refusal);
-        await Assert.That(frame).IsNull();
-        await Assert.That(refusal!.Rule).IsEqualTo("WX3");
+        var frame = RoomFrames.Resolve(new ColumnRect(0, 0, 10, 10), footprint: null, shellBound: true, 5, 2.5, RoomFrames.EntryDoors([FullTopEntry], new ColumnRect(0, 0, 10, 10)), spawn: false, out var raised)!;
+        await Assert.That(raised.Select(finding => (finding.Rule, finding.Refuses))).IsEquivalentTo([("WX3", false)]);
+        await Assert.That(frame.Pad.CenterX % 1).IsEqualTo(frame.Pad.CenterZ % 1);
     }
 
     // ── WX6/WX7 — entries and door widths ───────────────────────────────────────────────────────────────
@@ -140,9 +140,10 @@ public sealed class RoomFramesTests
     [Test]
     public async Task No_entry_interface_refuses_with_WX6()
     {
-        var frame = RoomFrames.Resolve(new ColumnRect(0, 0, 10, 10), footprint: null, shellBound: true, 5, 5, [], spawn: false, out var refusal);
+        var frame = RoomFrames.Resolve(new ColumnRect(0, 0, 10, 10), footprint: null, shellBound: true, 5, 5, [], spawn: false, out var raised);
         await Assert.That(frame).IsNull();
-        await Assert.That(refusal!.Rule).IsEqualTo("WX6");
+        await Assert.That(raised.Refuses).IsTrue();
+        await Assert.That(raised.Single().Rule).IsEqualTo("WX6");
     }
 
     [Test]
@@ -380,8 +381,8 @@ public sealed class RoomFramesTests
         // the door, so a 20×20 piece facing −z opens as an 18×14 room with five blocks of ground ahead of it.
         // The cube stands in that ground, and the room gives up nothing to make space.
         var room = RoomFrames.ResolveRoom(new ColumnRect(0, 0, 20, 20), footprint: null, shellBound: true,
-            10, 16, [new AskedDoor(Side.North)], spawn: true, [(10, 1.5)], out var refusal)!;
-        await Assert.That(refusal).IsNull();
+            10, 16, [new AskedDoor(Side.North)], spawn: true, [(10, 1.5)], out var raised)!;
+        await Assert.That(raised).IsEmpty();
         await Assert.That((room.Frame.MinX, room.Frame.MinZ, room.Frame.MaxX, room.Frame.MaxZ))
             .IsEqualTo((1, 5, 19, 19));
 
@@ -436,8 +437,8 @@ public sealed class RoomFramesTests
         // WX9 — an unplaceable marker is not an error: it stamps nothing, the room takes its full footprint,
         // and the marker stays on the board for validation to flag.
         var room = RoomFrames.ResolveRoom(new ColumnRect(0, 0, 20, 20), footprint: null, shellBound: true,
-            10, 16, [new AskedDoor(Side.North)], spawn: true, [(10, 4.5)], out var refusal)!;
-        await Assert.That(refusal).IsNull();
+            10, 16, [new AskedDoor(Side.North)], spawn: true, [(10, 4.5)], out var raised)!;
+        await Assert.That(raised).IsEmpty();
         await Assert.That(room.Iron[0].Placeable).IsFalse();
         await Assert.That((room.Frame.MinX, room.Frame.MinZ, room.Frame.MaxX, room.Frame.MaxZ))
             .IsEqualTo((1, 5, 19, 19));

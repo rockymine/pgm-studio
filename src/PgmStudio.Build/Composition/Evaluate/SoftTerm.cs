@@ -9,6 +9,9 @@ public abstract class SoftTerm : ILayoutTerm
     public abstract string RuleId { get; }
     public TermKind Kind => TermKind.Soft;
 
+    /// <inheritdoc cref="ILayoutTerm.Verdict"/>
+    public virtual Severity? Verdict => Severity.Complaint;
+
     /// <summary>The range the value is held to.</summary>
     public abstract Limit Limit { get; }
 

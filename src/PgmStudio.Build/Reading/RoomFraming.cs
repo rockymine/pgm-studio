@@ -58,15 +58,15 @@ public static class RoomFraming
     private static RoomFrame UnreflectedWoolFrame(WoolIntent w, HouseStyle? style, IReadOnlyList<StatedDoor> doors) =>
         ResolvedWool(w, style, doors, out _) ?? DefaultFrame(w.Spawn.X, w.Spawn.Z, [], style);
 
-    /// <summary>The frame of a wool on its region, or null with the refusal that stopped it.</summary>
-    public static RoomFrame? ResolvedWool(WoolIntent w, HouseStyle? style, IReadOnlyList<StatedDoor> doors, out Finding? refusal)
+    /// <summary>The frame of a wool on its region, or null where one of <paramref name="raised"/> refuses.</summary>
+    public static RoomFrame? ResolvedWool(WoolIntent w, HouseStyle? style, IReadOnlyList<StatedDoor> doors, out Findings raised)
     {
-        refusal = null;
+        raised = Findings.None;
         if (Ground(w.Protection) is not { } ground) return null;
         var (markerX, markerZ) = PositionSnap.SnapHalfXZ(w.Spawn.X, w.Spawn.Z);
         return RoomFrames.Resolve(
             ground, StatedFootprint(w.House?.Room), style is not null, markerX, markerZ, CageDoors(w, doors), spawn: false,
-            out refusal, style?.Doorway.Width);
+            out raised, style?.Doorway.Width);
     }
 
     private static List<AskedDoor> CageDoors(WoolIntent w, IReadOnlyList<StatedDoor> doors) =>
@@ -86,15 +86,15 @@ public static class RoomFraming
         ResolvedSpawn(s, style, out _)
         ?? new ResolvedRoom(DefaultFrame(s.Point.X, s.Point.Z, s.AskedDoors(), style), []);
 
-    /// <summary>The room of a spawn on its region, or null with the refusal that stopped it, if one did.</summary>
-    public static ResolvedRoom? ResolvedSpawn(SpawnIntent s, HouseStyle? style, out Finding? refusal)
+    /// <summary>The room of a spawn on its region, or null where one of <paramref name="raised"/> refuses.</summary>
+    public static ResolvedRoom? ResolvedSpawn(SpawnIntent s, HouseStyle? style, out Findings raised)
     {
-        refusal = null;
+        raised = Findings.None;
         if (Ground(s.Protection) is not { } ground) return null;
         var (markerX, markerZ) = PositionSnap.SnapHalfXZ(s.Point.X, s.Point.Z);
         return RoomFrames.ResolveRoom(
             ground, StatedFootprint(s.House?.Room), style is not null, markerX, markerZ, s.AskedDoors(), spawn: true,
-            [.. s.Iron.Select(iron => PositionSnap.SnapHalfXZ(iron.X, iron.Z))], out refusal, style?.Doorway.Width);
+            [.. s.Iron.Select(iron => PositionSnap.SnapHalfXZ(iron.X, iron.Z))], out raised, style?.Doorway.Width);
     }
 
     private static ColumnRect? Ground(IReadOnlyList<RegionRing> region) =>

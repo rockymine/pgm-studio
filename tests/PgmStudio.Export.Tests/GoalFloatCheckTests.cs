@@ -1,3 +1,5 @@
+using PgmStudio.Build.Builder;
+using PgmStudio.Build.Reading;
 using PgmStudio.Geom;
 using PgmStudio.Export;
 using PgmStudio.Minecraft.Anvil;
@@ -67,6 +69,21 @@ public sealed class GoalFloatCheckTests
         var findings = MapExportComposer.CheckGoalsFloat(world, Standing.Stated(Monument(3)));
 
         await Assert.That(findings.Single().Rule).IsEqualTo(ObjectiveRules.VoidUnderGoal);
+        await Assert.That(findings.Refuses).IsTrue();
+    }
+
+    [Test]
+    public async Task A_goal_over_the_void_inside_a_build_region_raises_nothing()
+    {
+        var world = Floating();
+        world.SetBlock(2, 0, 2, Blocks.Air);
+        var zoned = Monument(3) with { Build = new BuildIntent { Areas = [PieceArea.Rectangle(2, 2, 8, 8, "build-1")] } };
+
+        await Assert.That(MapExportComposer.CheckGoalsFloat(world, Standing.Stated(zoned))).IsEmpty();
+        await Assert.That(MapExportComposer.CheckGoalPlacement([], Standing.Stated(zoned), RoomShells.BuiltIn).Refuses).IsTrue()
+            .Because("eight of its nine columns are outside the region");
+        var whole = zoned with { Build = new BuildIntent { Areas = [PieceArea.Rectangle(0, 0, 8, 8, "build-1")] } };
+        await Assert.That(MapExportComposer.CheckGoalPlacement([], Standing.Stated(whole), RoomShells.BuiltIn)).IsEmpty();
     }
 
     [Test]

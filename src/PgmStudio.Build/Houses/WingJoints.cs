@@ -34,9 +34,7 @@ public enum JointFault
     WingOvertops,
 }
 
-/// <summary>The wing-joint rule ids a refusal cites.
-/// Stable names for what a refusal is about, the way <c>HS*</c> names a house-style rule and <c>WX*</c> a
-/// room-frame one, and kept apart from any task-tracking id.</summary>
+/// <summary>The rule ids a complaint about a wing joint cites.</summary>
 public static class WingJointRules
 {
     /// <summary>A wing overlaps another wing of the same house.</summary>
@@ -102,10 +100,8 @@ public readonly record struct WingJoint(
 /// </summary>
 public static class WingJoints
 {
-    /// <summary>Why a pair is no building, as a <see cref="Finding"/> — or null where it is one. The rule id
-    /// is what an author or an agent acts on; the sentence is in the terms the rectangles were drawn in, and
-    /// the subjects are the two wings' own indices, so an editor highlights the pair it is about.</summary>
-    public static Finding? Refusal(WingJoint joint)
+    /// <summary>What is wrong with how two wings meet, or null where it is a junction.</summary>
+    public static Finding? Complaint(WingJoint joint)
     {
         var (rule, said) = joint.Fault switch
         {
@@ -123,18 +119,14 @@ public static class WingJoints
                 + "than the hall is across it"),
             _ => ("", ""),
         };
-        return rule.Length == 0 ? null : new Finding(rule, said, Field: "wings",
+        return rule.Length == 0 ? null : new Finding(rule, said, Severity.Complaint, Field: "wings",
             Subjects: [joint.A.ToString(), joint.B.ToString()]);
     }
 
-    /// <summary>Every way a plan's wings fail to make a building, in the order the wings were given. Empty
-    /// where the plan is one — which is what a caller gates on.</summary>
+    /// <summary>A complaint for every joint of a plan's wings that is no junction.</summary>
     public static Findings Check(BuildingPlan plan)
     {
-        var refusals = new List<Finding>();
-        foreach (var joint in Of(plan))
-            if (Refusal(joint) is { } refusal) refusals.Add(refusal);
-        return refusals;
+        return new Findings(Of(plan).Select(Complaint).OfType<Finding>());
     }
 
     /// <summary>Every pair of a plan's wings that touches or overlaps, in the order the wings were given. Pairs
