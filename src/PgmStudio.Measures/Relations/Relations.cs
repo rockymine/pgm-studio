@@ -159,6 +159,61 @@ public static class Relations
     private static IReadOnlyList<WalkPlace>? Inside(Space space, Subject subject) =>
         space.Ground is { } ground ? space.Once(nameof(Cover.Inside), () => Cover.Inside(space.Record, ground)).GetValueOrDefault(subject.Thing()) : null;
 
+    /// <summary>Whether no strip a player walks lies between a room's wall and the void.</summary>
+    public static Reading? VoidAtWalls(Space space, Subject room)
+    {
+        if (space.Ground is null || PlacedReadings.Faces(space, room) is not { } faces) return null;
+        var rect = Extent.Box(space.Record, room)!.Value.Footprint;
+        var reached = space.Once("reached cells", () => space.Reached.Keys.ToLookup(place => place.Cell));
+        var strip = faces.Where(face => face.OnVoid).SelectMany(face => Columns.Of(rect.Strip(face.Side, Extent.FaceReach)))
+            .SelectMany(cell => reached[cell]).Distinct().Select(place => (place.X, place.Y - 1, place.Z)).ToList();
+        return new Reading(strip.Count == 0, Where: strip);
+    }
+
+    /// <summary>Whether each door of a room opens onto a place one step from its sill.</summary>
+    public static Reading? DoorsMeetGround(Space space, Subject room)
+    {
+        if (space.Ground is not { } ground) return null;
+        var sills = RoomFloor.Doors(space.Record, ground, room).GroupBy(entry => entry.Door)
+            .Where(door => !door.Any(entry => ground.Stacks.TryGetValue(entry.Out, out var stack)
+                && stack.Any(place => Step.IsWalked(place.Y - door.Key.Y))))
+            .Select(door => (door.Key.X, door.Key.Y - 1, door.Key.Z)).ToList();
+        return new Reading(sills.Count == 0, Where: sills);
+    }
+
+    /// <summary>Whether a player who spawns there walks past every spawn room without placing a block.</summary>
+    public static Reading? WalksOut(Space space, Subject spawn) =>
+        PlacedReadings.At(space, spawn) is { Seat: var seat }
+            ? new Reading(Ways.Out(space, seat).Count > 0, Where: [(seat.X, seat.Y - 1, seat.Z)]) : null;
+
+    /// <summary>Whether nothing is built into the courses a player spawns in.</summary>
+    public static Reading? PointClear(Space space, Subject spawn)
+    {
+        if (space.Stated.Spawns.FirstOrDefault(stated => stated.Stamp == spawn.Piece) is not { } stated) return null;
+        var (x, y, z) = Space.BlockHolding(space.Standing!.PointOf(stated));
+        var built = Enumerable.Range(y, Walk.Headroom).Where(course => space.Record.BlockAt(x, course, z) is not null)
+            .Select(course => (x, course, z)).ToList();
+        return new Reading(built.Count == 0, Where: built);
+    }
+
+    /// <summary>Whether the subject shares the odd or even width of the floor under it, or null over no rectangle.</summary>
+    public static Reading? SharesFloorWidth(Space space, Subject subject) =>
+        OffCentre(space, subject) is var (alongX, alongZ, reading) ? reading with { Holds = alongX % 2 == 0 && alongZ % 2 == 0 } : null;
+
+    /// <summary>Whether the subject stands on the middle of the floor under it, or null where the widths rule that out.</summary>
+    public static Reading? CentredOnFloor(Space space, Subject subject) =>
+        OffCentre(space, subject) is var (alongX, alongZ, reading) && alongX % 2 == 0 && alongZ % 2 == 0 ? reading with { Holds = alongX == 0 && alongZ == 0 } : null;
+
+    private static (int X, int Z, Reading Reading)? OffCentre(Space space, Subject subject)
+    {
+        if (Extent.Box(space.Record, subject) is not { Footprint: var own } box
+            || RoomFloor.Under(space.Record, Column.Holding(own.CenterX, own.CenterZ)) is not { } floor) return null;
+        var (alongX, alongZ) = (Alignment.Of(floor.X, own.X).OffCentre, Alignment.Of(floor.Z, own.Z).OffCentre);
+        return (alongX, alongZ, new Reading(Where: [.. box.Blocks()],
+            Says: $"{box.Width} by {box.Depth} over a floor {floor.Width} by {floor.Depth} at {floor.MinX},{floor.MinZ}..{floor.LastX},{floor.LastZ}, "
+                + $"off its middle by {alongX / 2.0:0.#} along x and {alongZ / 2.0:0.#} along z"));
+    }
+
     /// <summary>Whether a player can walk from where one stands at the first subject to where one stands at the second.</summary>
     public static Reading WalkableBetween(Space space, Subject first, Subject second) => Distance.Walked(space, first, second) is not null;
 

@@ -1208,7 +1208,7 @@ internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, Ma
             .Select(goal => GoalSight.Read(goal, ground, eyes.StopsSight, eyes.Stands, spawns, aim)).ToList();
         var voidFrom = PgmStudio.Measures.ZoneStatements.Of(read.Built.Standing).Floor;
         IReadOnlyList<(Side Side, double Share)>? FacesOf(GoalRead goalRead) => goalRead.Goal.Kind == "wool room"
-            ? PgmStudio.Measures.Extent.Faces(goalRead.Goal.Box.Footprint, PgmStudio.Criteria.WoolRoomCriteria.Reach,
+            ? PgmStudio.Measures.Extent.Faces(goalRead.Goal.Box.Footprint, PgmStudio.Measures.Extent.FaceReach,
                 (x, z) => PgmStudio.Measures.Extent.Void(read.Built.World, read.Built.Provenance, x, z, voidFrom))
             : null;
 
@@ -1222,7 +1222,7 @@ internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, Ma
                 lines.AddRange(Crowding.Describe(goalRead, eyes.CauseAt));
                 lines.AddRange(GoalFooting.Describe(goalRead));
                 if (FacesOf(goalRead) is { } faces)
-                    lines.Add($"  faces on the void within {PgmStudio.Criteria.WoolRoomCriteria.Reach} blocks: "
+                    lines.Add($"  faces on the void within {PgmStudio.Measures.Extent.FaceReach} blocks: "
                               + string.Join(", ", faces.Select(face => $"{face.Side.Word()} {Math.Round(face.Share * 100)}%")));
             }
             await TextAnswer.WriteAsync(HttpContext, string.Join('\n', lines) + "\n", ct);
@@ -1256,7 +1256,7 @@ internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, Ma
                     ? new WalkNarrowDto(narrow.Breadth, WalkReads.Spot(narrow.From), WalkReads.Spot(narrow.To)) : null,
                 stations ? StationsOf(journey.Stations) : null))],
             [.. read.Ways.Select(way => new GoalWayDto(way.Width, WalkReads.Spot(way.Middle), way.Bridged))],
-            faces?.Select(face => new RoomFaceDto(face.Side.Word(), face.Share, PgmStudio.Criteria.WoolRoomCriteria.OnTheVoid(face.Share))).ToList(),
+            faces?.Select(face => new RoomFaceDto(face.Side.Word(), face.Share, PgmStudio.Measures.Extent.OnTheVoid(face.Share))).ToList(),
             stations ? StationsOf(read.SkyWay ?? []) : null,
             read.Crowd is { } crowd ? Math.Round(crowd.Share, 3) : null,
             read.Crowd is { } crowded ? GoalSight.MostlyBy(causeAt, crowded.Blocks)?.Step : null,

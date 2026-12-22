@@ -79,3 +79,6 @@ src/PgmStudio.Measures/Space/ZoneStatements.cs	PgmStudio.Criteria	PgmStudio.Meas
 Distance.Carries(RecordedBlock?)	PgmStudio.Criteria	PgmStudio.Measures	a measure answers what it found and whose it is, and the criterion only lists its rule
 Readings.Most(IEnumerable<string?>)	PgmStudio.Criteria	PgmStudio.Measures	a measure answers what it found and whose it is, and the criterion only lists its rule
 Readings.Most(IEnumerable<PieceId?>)	PgmStudio.Criteria	PgmStudio.Measures	a measure answers what it found and whose it is, and the criterion only lists its rule
+Necks.Find(IReadOnlyList<int>)	PgmStudio.Criteria	PgmStudio.Measures	a measure answers what it found and whose it is, and the criterion only lists its rule
+RoomFloor.Open(WorldProvenance,Column,int)	PgmStudio.Criteria	PgmStudio.Measures	a measure answers what it found and whose it is, and the criterion only lists its rule
+RoomFloor.Top(WorldProvenance,Column)	PgmStudio.Criteria	PgmStudio.Measures	a measure answers what it found and whose it is, and the criterion only lists its rule

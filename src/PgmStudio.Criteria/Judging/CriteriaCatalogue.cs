@@ -11,11 +11,11 @@ public static class CriteriaCatalogue
         (RecordCriteria.All, null), (BlockCriteria.All, BlockCriteria.Judge), (PieceCriteria.All, null),
         (HouseCriteria.All, null), (ObserverCriteria.All, ObserverCriteria.Judge),
         (EnclosureCriteria.All, EnclosureCriteria.Judge), (ChestCriteria.All, ChestCriteria.Judge),
-        (SymmetryCriteria.All, SymmetryCriteria.Judge), (PathCriteria.All, null), (WoolRoomCriteria.All, WoolRoomCriteria.Judge),
-        (SpawnCriteria.All, SpawnCriteria.Judge), (WallCriteria.All, WallCriteria.Judge), (NeckCriteria.All, NeckCriteria.Judge),
+        (SymmetryCriteria.All, SymmetryCriteria.Judge), (PathCriteria.All, null), (WoolRoomCriteria.All, null),
+        (SpawnCriteria.All, null), (WallCriteria.All, WallCriteria.Judge), (NeckCriteria.All, null),
         (GroundCriteria.All, null), (PlacementCriteria.All, PlacementCriteria.Judge), (TreeCriteria.All, null),
         (BuildZoneCriteria.All, BuildZoneCriteria.Judge), (StatementCriteria.All, StatementCriteria.Judge),
-        (SpacingCriteria.All, SpacingCriteria.Judge), (AlignmentCriteria.All, AlignmentCriteria.Judge), (GoalSightCriteria.All, GoalSightCriteria.Judge),
+        (SpacingCriteria.All, null), (AlignmentCriteria.All, null), (GoalSightCriteria.All, GoalSightCriteria.Judge),
     ];
 
     /// <summary>Every criterion, grouped as their classes list them.</summary>

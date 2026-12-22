@@ -23,6 +23,9 @@ public readonly record struct Vec3(double X, double Y, double Z)
         return new(X * cosTurn - Z * sinTurn, Y, Z * cosTurn + X * sinTurn);
     }
 
+    /// <summary>How far this reaches along a direction of unit length.</summary>
+    public double Dot(Vec3 along) => X * along.X + Y * along.Y + Z * along.Z;
+
     public double Length => Math.Sqrt(X * X + Y * Y + Z * Z);
 
     /// <summary>The same direction at unit length; a zero vector answers straight up, so a caller that has lost
