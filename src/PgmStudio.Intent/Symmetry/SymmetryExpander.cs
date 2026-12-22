@@ -261,7 +261,11 @@ public static class SymmetryExpander
             {
                 var team = teams[(index + k) % teams.Count];
                 if (!have.Add(team.Id)) continue;
-                result.Add(src with { Team = team.Id, Box = TransformBox(src.Box, fold, k)!.Value });
+                result.Add(src with
+                {
+                    Team = team.Id, Box = TransformBox(src.Box, fold, k)!.Value,
+                    Door = SideWords.OfWord(src.Door)?.Turned(fold.ImageTurn(k)).Word(),
+                });
             }
         }
         return result;

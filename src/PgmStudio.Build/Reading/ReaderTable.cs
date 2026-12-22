@@ -41,12 +41,12 @@ public static class ReaderTable
         Stated("cores", true, [PieceKinds.Core], Cores),
         Stated("controlPoints", true, [PieceKinds.ControlPoint], ControlPoints),
         Stated("flags.posts", true, [PieceKinds.FlagPost], FlagPosts),
+        Stated("scoreBoxes", true, [PieceKinds.ScoreBox], ScoreBoxes),
         Stated("wools", true, [PieceKinds.Marker], WoolMarkers),
         Stated("destroyables", true, [PieceKinds.Marker], DestroyableMarkers),
         Stated("cores", true, [PieceKinds.Marker], CoreMarkers),
         Stated("controlPoints", true, [PieceKinds.Marker], ControlPointMarkers),
         Stated("spawners", false, [PieceKinds.Spawner], Spawners),
-        Stated("scoreBoxes", true, [PieceKinds.ScoreBox], ScoreBoxes),
         Stated("observer", false, [PieceKinds.Observer], Observer),
     ];
 
@@ -132,7 +132,7 @@ public static class ReaderTable
 
     private static IEnumerable<Piece> ScoreBoxes(ReadMap map) => (map.Intent.ScoreBoxes ?? []).Select((score, index) =>
         new Piece(new PieceId(PieceKinds.ScoreBox, $"{index}", 0),
-            new Placement(new Frame(score.Box.Footprint.Centre), new Height.Absolute(score.Box.MinY)), Settings: score));
+            new Placement(Frame.OfSide(score.Box.Footprint, SideWords.OfWord(score.Door) ?? Side.South), new Height.Absolute(score.Box.MinY)), Settings: score));
 
     private static IEnumerable<Piece> Observer(ReadMap map) => map.Intent.Observer is { } observer
         ? [new Piece(ObserverStandStamper.Owner, new Placement(new Frame(ObjectiveFootprint.AnchorCell(observer.Point.X, observer.Point.Z)),

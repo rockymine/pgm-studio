@@ -154,6 +154,7 @@ RespawnIntent.delay
 RespawnIntent.spectate
 RoomHouse.wings
 ScoreBoxIntent.box
+ScoreBoxIntent.door
 ScoreBoxIntent.home
 ScoreBoxIntent.points
 ScoreBoxIntent.team

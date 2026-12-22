@@ -114,14 +114,6 @@ public static class StructureStamper
     }
 
 
-    /// <summary>The air of a box, centred on its frame's origin with its lowest course at y 0.</summary>
-    public static Stamp Cleared(BlockCuboid box)
-    {
-        var frame = new Frame(box.Footprint.Centre);
-        return new Stamp([StampPart.Of(StampParts.Air, box.Blocks().Select(block => (Local: frame.ToLocal((block.X, block.Z)), block.Y))
-            .Select(block => (block.Local.X, block.Y - box.MinY, block.Local.Z)), Blocks.Air)]);
-    }
-
     /// <summary>The platform's XZ span in blocks — a fixed 5×5, independent of the destroyable's own
     /// footprint, because its job is stopping a shaft dug up from below rather than matching what stands
     /// on it.</summary>
