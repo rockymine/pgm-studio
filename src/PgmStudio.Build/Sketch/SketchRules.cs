@@ -9,7 +9,7 @@ public static class SketchRules
     /// <summary>The extent of a layout across its symmetry copies is more than 4,000,000 columns.</summary>
     /// <remarks>Either delete a shape from <c>shapes</c>, or move the shape closer to the symmetry centre until the
     /// layout covers fewer columns.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, RuleConcern.Studio)]
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, RuleConcern.Studio, Stops = RuleStop.Read)]
     public const string BoardTooLarge = "SK2";
 
     /// <summary>The extent, in columns, that <see cref="BoardTooLarge"/> refuses past.</summary>
@@ -39,13 +39,13 @@ public static class SketchRules
     /// <summary>A map has no stored sketch.</summary>
     /// <remarks>Either send a sketch for the map, or send a plan for the map to compile, then send the request
     /// again.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Request, RuleConcern.Board)]
+    [Rule(RuleCategory.Conflict, RuleConcern.Request, RuleConcern.Board, Stops = RuleStop.Read)]
     public const string NothingStored = "SK6";
 
     /// <summary>A stored sketch has no shape that draws ground.</summary>
     /// <remarks>Either add a shape to <c>shapes</c> that encloses ground, or change a shape the finding names until
     /// it encloses ground.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, RuleConcern.Terrain)]
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, RuleConcern.Terrain, Stops = RuleStop.Read)]
     public const string NothingDrawn = "SK7";
 
     /// <summary>A sketch has no palettes, no terraform and no props.</summary>
@@ -129,7 +129,7 @@ public static class SketchRules
     /// <summary>A prop names a recipe that the sketch does not have.</summary>
     /// <remarks>Either add the recipe to <c>dressing.styles</c> under the name the prop gives, or change the
     /// <c>style</c> of the prop to a name in <c>dressing.styles</c>.</remarks>
-    [Rule(RuleCategory.Unknown, RuleConcern.Feature)]
+    [Rule(RuleCategory.Unknown, RuleConcern.Feature, Stops = RuleStop.Read)]
     public const string RecipeNotStated = "SK19";
 
     /// <summary>The height a layer's ground starts at is less than that of the layer listed before it.</summary>
@@ -161,7 +161,7 @@ public static class SketchRules
     /// <summary>A shape states a palette, and it also states a material.</summary>
     /// <remarks>Either set the <c>theme</c> of the shape to <c>null</c>, or set the <c>material</c> of the shape to
     /// <c>null</c>.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Terrain)]
+    [Rule(RuleCategory.Conflict, RuleConcern.Terrain, Stops = RuleStop.Read)]
     public const string PaintStatedTwice = "SK24";
 
     /// <summary>An island that stands at several surfaces has more than 1 palette or material across its
@@ -194,30 +194,30 @@ public static class SketchRules
     /// <summary>A layer names a thing that <c>things</c> does not have.</summary>
     /// <remarks>Either add the thing to <c>things</c> with the id the layer names, or set the <c>thing</c> of the
     /// layer to <c>null</c>.</remarks>
-    [Rule(RuleCategory.Unknown, RuleConcern.Structure)]
+    [Rule(RuleCategory.Unknown, RuleConcern.Structure, Stops = RuleStop.Read)]
     public const string ThingNotStated = "SK35";
 
     /// <summary>A layout states more than 1 thing with the same id, or a thing with no id.</summary>
     /// <remarks>Change the <c>id</c> of each duplicate thing in <c>things</c> to one that no other thing
     /// has.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Structure)]
+    [Rule(RuleCategory.Conflict, RuleConcern.Structure, Stops = RuleStop.Read)]
     public const string ThingIdTwice = "SK36";
 
     /// <summary>A thing states a kind that is not structure, prop or schematic.</summary>
     /// <remarks>Set the <c>kind</c> of the thing in <c>things</c> to structure, prop or schematic.</remarks>
-    [Rule(RuleCategory.Unknown, RuleConcern.Structure)]
+    [Rule(RuleCategory.Unknown, RuleConcern.Structure, Stops = RuleStop.Read)]
     public const string ThingKindUnknown = "SK37";
 
     /// <summary>A shape states both <c>override</c> and a <c>height_mode</c> of raise, sink or drape.</summary>
     /// <remarks>Either set the <c>override</c> of the shape to <c>false</c>, or set its <c>height_mode</c> to
     /// level with a <c>height</c> counted from the world's floor.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Terrain)]
+    [Rule(RuleCategory.Conflict, RuleConcern.Terrain, Stops = RuleStop.Read)]
     public const string OverrideMeasuresCleared = "SK38";
 
     /// <summary>The centre of the symmetry puts a copy where it is not on whole blocks.</summary>
     /// <remarks>Either set both <c>centerX</c> and <c>centerZ</c> of the game settings' <c>symmetry</c> to whole
     /// numbers or both to halves, or set its <c>mode</c> to rot_180, mirror_x or mirror_z.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board)]
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, Stops = RuleStop.Read)]
     public const string CentreSplitsBlocks = "SK39";
 
     /// <summary>A polygon, lasso or rectangle has no area.</summary>

@@ -93,6 +93,9 @@ public interface ILayoutTerm
 
     TermKind Kind { get; }
 
+    /// <summary>The verdict where the board lies outside the limit, or null for a report.</summary>
+    Severity? Verdict => Severity.Complaint;
+
     /// <summary>Score this term against the derived context: a distance (0 inside band; always 0 for hard) and,
     /// when the term fires, a <see cref="Violation"/>.</summary>
     TermScore Measure(EvalContext ctx);

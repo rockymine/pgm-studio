@@ -51,6 +51,6 @@ public sealed class AskingTests
 
         await Assert.That(Asking.Stops(space, images, remarks)).IsNull();
         await Assert.That(remarks.Select(remark => (remark.Rule, remark.Severity)))
-            .IsEquivalentTo([(DressingRules.TreeOnBareGround, Severity.Complaint)]);
+            .IsEquivalentTo([(DressingRules.TreeOnBareGround, (Severity?)Severity.Complaint)]);
     }
 }

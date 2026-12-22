@@ -12,6 +12,7 @@ public sealed class FrontlineCount : SoftTerm
 {
     public override string Id => "frontline-count";
     public override string RuleId => LayoutRules.FrontlineFaceCount;
+    public override Severity? Verdict => null;
     public override Limit Limit => Held(1, 8);
 
     public override double? Value(EvalContext ctx)

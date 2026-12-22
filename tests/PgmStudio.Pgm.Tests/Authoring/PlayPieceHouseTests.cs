@@ -68,7 +68,7 @@ public sealed class PlayPieceHouseTests
     }
 
     [Test]
-    [Arguments(2, 2, 8, 8, 8, 2, 11, 8, "WX2")]
+    [Arguments(2, 2, 8, 8, 8, 2, 10, 8, "RQ1")]
     [Arguments(2, 2, 8, 8, 8, 2, 24, 8, "WX12")]
     [Arguments(6, 2, 12, 8, 1, 2, 6, 8, "RQ1")]
     public async Task A_house_the_room_cannot_stand_is_refused(

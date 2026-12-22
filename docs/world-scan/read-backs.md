@@ -638,7 +638,7 @@ REPORT  fable-mossgill  change 1
 
 == findings   (findings)
 progress configure
-EL1 complaint: shapes 'apron' and 'brow' step up to 2 blocks where they meet, more than 1 block, …
+EL1 report: shapes 'apron' and 'brow' step up to 2 blocks where they meet, more than 1 block, …
 ```
 
 ## One of them misleads, and it has cost a reader a conclusion

@@ -1,3 +1,4 @@
+using PgmStudio.Vocabulary;
 using PgmStudio.Intent;
 using PgmStudio.Minecraft;
 using PgmStudio.Build.Houses;
@@ -74,20 +75,20 @@ public class WingJointsTests
     }
 
     /// <summary>
-    /// <b>The refusal names which rectangle it derived as which.</b> The roles follow from the ridges — the
+    /// <b>The complaint names which rectangle it derived as which.</b> The roles follow from the ridges — the
     /// wing's runs into the shared edge — so a stated ridge can swap them from what the drawing suggests, and
     /// an author checking the clauses against the rectangle they <em>drew</em> as the wing reads a firing HJ5
-    /// as satisfied. Naming the derived roles in the sentence is what makes the refusal diagnosable.
+    /// as satisfied. Naming the derived roles in the sentence is what makes the complaint diagnosable.
     /// </summary>
     [Test]
     public async Task An_overtopping_wing_is_named_by_the_role_the_ridges_derived()
     {
         var hall = new Wing(0, 5, 19, 9);
         var wing = new Wing(0, -1, 6, 4, new WingSpec(Ridge: RidgeAxis.AlongZ));
-        var refusal = WingJoints.Refusal(WingJoints.Between(hall, wing))!;
+        var complaint = WingJoints.Complaint(WingJoints.Between(hall, wing))!;
 
-        await Assert.That(refusal.Rule).IsEqualTo(WingJointRules.WingOvertops);
-        await Assert.That(refusal.Message).Contains("wing 1 is longer along the edge it shares with the hall, wing 0");
+        await Assert.That(complaint.Rule).IsEqualTo(WingJointRules.WingOvertops);
+        await Assert.That(complaint.Message).Contains("wing 1 is longer along the edge it shares with the hall, wing 0");
     }
 
     /// <summary>
@@ -96,13 +97,13 @@ public class WingJointsTests
     /// made at is the edge between them, which an overlap does not have.
     /// </summary>
     [Test]
-    public async Task Rectangles_that_share_a_cell_are_refused()
+    public async Task Rectangles_that_share_a_cell_are_a_complaint()
     {
         var wing = new Wing(2, 0, 6, 5, new WingSpec(Ridge: RidgeAxis.AlongZ));   // z 0..5 against a hall at z 5..9
         var joint = WingJoints.Between(Hall, wing);
 
         await Assert.That(joint.Fault).IsEqualTo(JointFault.Overlapping);
-        await Assert.That(WingJoints.Refusal(joint)!.Rule).IsEqualTo(WingJointRules.Overlapping);
+        await Assert.That(WingJoints.Complaint(joint)!.Rule).IsEqualTo(WingJointRules.Overlapping);
     }
 
     /// <summary>
@@ -111,7 +112,7 @@ public class WingJointsTests
     /// which is not caught by asking whether the neighbour is there, because a partial touch answers yes.
     /// </summary>
     [Test]
-    public async Task A_partial_touch_is_refused()
+    public async Task A_partial_touch_is_a_complaint()
     {
         var hall = new Wing(0, 5, 4, 9);
         var wing = new Wing(2, 0, 6, 4, new WingSpec(Ridge: RidgeAxis.AlongZ));   // shares x 2..4 of its own x 2..6
@@ -119,7 +120,7 @@ public class WingJointsTests
         var joint = WingJoints.Between(hall, wing);
         await Assert.That(joint.Fault).IsEqualTo(JointFault.PartialEdge);
         await Assert.That(joint.Shared).IsEqualTo(3);
-        await Assert.That(WingJoints.Refusal(joint)!.Rule).IsEqualTo(WingJointRules.PartialEdge);
+        await Assert.That(WingJoints.Complaint(joint)!.Rule).IsEqualTo(WingJointRules.PartialEdge);
     }
 
     /// <summary>
@@ -134,13 +135,13 @@ public class WingJointsTests
             new Wing(0, 5, 9, 9, new WingSpec(Ridge: RidgeAxis.AlongX)),
             new Wing(0, 0, 9, 4, new WingSpec(Ridge: RidgeAxis.AlongX)));
         await Assert.That(sideBySide.Fault).IsEqualTo(JointFault.SideBySide);
-        await Assert.That(WingJoints.Refusal(sideBySide)!.Rule).IsEqualTo(WingJointRules.SideBySide);
+        await Assert.That(WingJoints.Complaint(sideBySide)!.Rule).IsEqualTo(WingJointRules.SideBySide);
 
         var endToEnd = WingJoints.Between(
             new Wing(0, 5, 4, 9, new WingSpec(Ridge: RidgeAxis.AlongZ)),
             new Wing(0, 0, 4, 4, new WingSpec(Ridge: RidgeAxis.AlongZ)));
         await Assert.That(endToEnd.Fault).IsEqualTo(JointFault.EndToEnd);
-        await Assert.That(WingJoints.Refusal(endToEnd)!.Rule).IsEqualTo(WingJointRules.EndToEnd);
+        await Assert.That(WingJoints.Complaint(endToEnd)!.Rule).IsEqualTo(WingJointRules.EndToEnd);
     }
 
     /// <summary>
@@ -162,22 +163,22 @@ public class WingJointsTests
         await Assert.That(WingJoints.Of(plan).Count).IsEqualTo(0);
     }
 
-    /// <summary>Every fault a plan can be refused for is a finding with a rule, a sentence and the two wings it
+    /// <summary>Every fault a plan can have is a finding with a rule, a sentence and the two wings it
     /// is about; a joint that stands is no finding at all. The gate reads <see cref="WingJoints.Check"/>
-    /// rather than the enum, so a fault added without a rule would refuse a plan and say nothing.</summary>
+    /// rather than the enum, so a fault added without a rule would pass in silence.</summary>
     [Test]
     public async Task Every_fault_is_a_finding_and_a_standing_joint_is_none()
     {
         foreach (var fault in Enum.GetValues<JointFault>())
         {
-            var refusal = WingJoints.Refusal(new WingJoint(0, 1, fault, -1, -1, true, 0, 4));
+            var complaint = WingJoints.Complaint(new WingJoint(0, 1, fault, -1, -1, true, 0, 4));
             var stands = fault is JointFault.None or JointFault.Apart;
-            await Assert.That((fault, refusal is null)).IsEqualTo((fault, stands));
+            await Assert.That((fault, complaint is null)).IsEqualTo((fault, stands));
             if (stands) continue;
-            await Assert.That((fault, refusal!.Rule.Length > 0, refusal.Message.Length > 0))
+            await Assert.That((fault, complaint!.Rule.Length > 0, complaint.Message.Length > 0))
                 .IsEqualTo((fault, true, true));
-            await Assert.That(refusal.SubjectIds).IsEquivalentTo(new[] { "0", "1" });
-            await Assert.That(refusal.Refuses).IsTrue();
+            await Assert.That(complaint.SubjectIds).IsEquivalentTo(new[] { "0", "1" });
+            await Assert.That(complaint.Severity).IsEqualTo(Severity.Complaint);
         }
     }
 }

@@ -64,7 +64,8 @@ columns marked at y=0 — block 36 if nothing should show — or a build region 
 **`Editability` reads the same pass at two grains.** The zone grid answers for a column — whether anybody may
 place or break there, a material filter counting as a permission for somebody — and an empty void column, one no
 segment of the scan stands in, holds nothing a break rule could let anyone take. `GoalEdits` asks the pass for a
-goal's own material: a core's or a monument's block broken in each of its columns (`EZ3`), and lava placed in any
+goal's own material: a core's or a monument's block broken in each of its columns (`EZ3`, a refusal where the goal
+cannot be completed), and lava placed in any
 column under or beside a core (`EZ4`).
 
 ## What attaches where

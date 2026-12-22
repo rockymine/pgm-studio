@@ -7,7 +7,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.CodeCheck.Rules;
 
-/// <summary>The rules on words three parties spell: one answer record, block names, symmetry modes, and each word set once.</summary>
+/// <summary>The rules on words three parties spell: one answer record, the ground of a refusal, block names, symmetry modes, and each word set once.</summary>
 public sealed partial class Spelling : IDebtFamily
 {
     /// <summary>The fewest words a set holds before it counts.</summary>
@@ -33,7 +33,7 @@ public sealed partial class Spelling : IDebtFamily
     public string Name => "words";
 
     /// <inheritdoc/>
-    public IReadOnlyList<CheckRule> Rules { get; } = [CodeShape.AnswerShape, CodeShape.BlockNumber, CodeShape.WordsTwice, CodeShape.SymmetryWord];
+    public IReadOnlyList<CheckRule> Rules { get; } = [CodeShape.AnswerShape, CodeShape.BlockNumber, CodeShape.WordsTwice, CodeShape.SymmetryWord, CodeShape.RefusalGround];
 
     /// <inheritdoc/>
     public IReadOnlySet<string> Gated => Rules.Select(rule => rule.Id).ToHashSet();
@@ -42,7 +42,7 @@ public sealed partial class Spelling : IDebtFamily
     public Run Find(Repository repository)
     {
         var run = Writers.Scan(repository, Patterns);
-        return run with { Hits = [.. run.Hits, .. BlockLists(repository), .. Twice(repository)] };
+        return run with { Hits = [.. run.Hits, .. BlockLists(repository), .. Twice(repository), .. Groundless(repository)] };
     }
 
     /// <summary>Every list of two or more block and data pairs written as numbers outside Minecraft.</summary>
@@ -59,6 +59,28 @@ public sealed partial class Spelling : IDebtFamily
                     : ((CollectionExpressionSyntax)list).Elements.OfType<ExpressionElementSyntax>().Select(element => element.Expression).ToList();
                 if (elements.Count < 2 || !elements.All(Pair)) continue;
                 yield return new Hit(CodeShape.BlockNumber, file, Code.LineOf(list), Code.MemberOf(list), Code.Excerpt(list.ToString()));
+            }
+    }
+
+    /// <summary>Every finding built to refuse under a rule whose <c>[Rule]</c> attribute names no <c>Stops</c>. A
+    /// finding whose rule or severity is a variable is not read.</summary>
+    public static IEnumerable<Hit> Groundless(Repository repository)
+    {
+        var files = repository.FilesUnder("src", ".cs").ToList();
+        var bare = files.Where(file => file.EndsWith(".cs", StringComparison.Ordinal))
+            .SelectMany(file => repository.Syntax(file).DescendantNodes().OfType<FieldDeclarationSyntax>())
+            .Where(field => field.AttributeLists.SelectMany(list => list.Attributes).Any(attribute =>
+                attribute.Name.ToString() == "Rule" && attribute.ArgumentList?.Arguments.Any(argument => argument.NameEquals?.Name.ToString() == "Stops") != true))
+            .SelectMany(field => field.Declaration.Variables.Select(rule => $"{(field.Parent as TypeDeclarationSyntax)?.Identifier.Text}.{rule.Identifier.Text}"))
+            .ToHashSet(StringComparer.Ordinal);
+        foreach (var file in files)
+            foreach (var made in repository.Syntax(file).DescendantNodes().OfType<BaseObjectCreationExpressionSyntax>())
+            {
+                if (made.ArgumentList?.Arguments is not { Count: >= 2 } arguments || !bare.Contains(arguments[0].Expression.ToString())) continue;
+                var severity = arguments.FirstOrDefault(argument => argument.NameColon?.Name.ToString() == "Severity")
+                    ?? (arguments.Count > 2 && arguments[2].NameColon is null ? arguments[2] : null);
+                if (severity is null || severity.ToString().Contains("Severity.Refusal", StringComparison.Ordinal))
+                    yield return new Hit(CodeShape.RefusalGround, file, Code.LineOf(made), Code.MemberOf(made), arguments[0].Expression.ToString());
             }
     }
 
