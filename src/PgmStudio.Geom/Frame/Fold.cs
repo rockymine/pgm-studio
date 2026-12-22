@@ -13,6 +13,9 @@ public sealed record Fold(string? Mode = null, double CenterX = 0, double Center
     /// <summary>How many images an orbit has, this one included.</summary>
     public int Order => Symmetry.Order(Mode);
 
+    /// <summary>The frame of every image beyond the drawn one, in image order.</summary>
+    public IReadOnlyList<Frame> Copies => [.. Images(default).Skip(1)];
+
     /// <summary>The cell standing for the whole orbit of a cell: of its images, the least z, then the least x.</summary>
     public (int X, int Z) Canonical(int x, int z)
     {

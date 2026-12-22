@@ -29,7 +29,7 @@ public static class PadStamp
     }
 
     /// <summary>Where the pad's frame origin lands: the centre column of its square.</summary>
-    public static (int X, int Z) Anchor(SpawnPad pad) => ColumnRect.FromSize(pad.MinX, pad.MinZ, pad.Size, pad.Size).Centre;
+    public static (int X, int Z) Anchor(SpawnPad pad) => pad.Footprint.Centre;
 
     /// <summary>Lays the pad unclaimed into the floor course <paramref name="floorY"/> and answers the point it resolves to.</summary>
     public static PlacedPad Lay(VoxelWorld world, SpawnPad pad, int floorY, int blockId, int data)

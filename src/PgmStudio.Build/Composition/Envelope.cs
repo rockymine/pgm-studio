@@ -117,7 +117,7 @@ public static class Envelope
         }
 
         var symmetry = request.Symmetry;
-        var frame = Frame.For(symmetry);
+        var frame = UnitPlacement.FrameOf(symmetry);
         var cell = request.Cell;
         var boardWidthCells = Math.Max(1, (int)Math.Round(boardWidthBlocks / (double)cell));
         var boardLengthCells = Math.Max(1, (int)Math.Round(boardLengthBlocks / (double)cell));
@@ -128,7 +128,7 @@ public static class Envelope
         // is really a generous bounding box for the wedge — the grower's fan-overlap check is the real limit.
         var uMax = Math.Max(AxisMarginCells + 1, boardLengthCells / 2);
         var vHalf = Math.Max(1, boardWidthCells / 2);
-        var bounds = frame.ToRect(AxisMarginCells, uMax - AxisMarginCells, -vHalf, 2 * vHalf);
+        var bounds = frame.ToMap(new ColumnRect(-vHalf, AxisMarginCells, vHalf, uMax));
 
         return new ComposeEnvelope(
             symmetry, request.Teams, request.PlayersPerTeam, band, cell, Surface: 9,

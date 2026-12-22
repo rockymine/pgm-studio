@@ -262,7 +262,7 @@ that also carries a floor or a roof. What it is instead is one polygon that trac
 inward along a radius, traces its inner ring the other way round and returns along the slit: the fill rule is
 **even-odd**, so the doubly-wound interior is outside the shape and the annulus stands. Nothing special reads
 it — it is a vertex list like any other, draggable in Draw, and the same construction makes an elliptical
-wall, a drum, a crenellated parapet and every hollow tower in `pgm-studio-mapgen/sculpture/forms`.
+wall, a drum, a crenellated parapet and every hollow tower.
 
 **An override add lays a floor inside a wall whatever their heights are.** A layer keeps one span per column
 and the taller add wins it floor and all, so a low deck drawn inside a tall ring on one layer is simply not in

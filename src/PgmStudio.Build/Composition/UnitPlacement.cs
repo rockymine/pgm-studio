@@ -24,16 +24,17 @@ namespace PgmStudio.Build.Composition;
 /// </summary>
 public static class UnitPlacement
 {
-    /// <summary>The face's lateral extent in frame coordinates: the <c>v</c> hull of the front-most row of
-    /// terrain. Read off the emitted pieces rather than the frontline's box, because a branch front's face is
-    /// its arm tips — the box can be wider than what actually fronts the mid.</summary>
-    internal static (int Lo, int Hi)? FaceExtent(TeamUnit unit, Frame frame)
+    /// <summary>The frame a symmetry grows its unit in: local x runs across the axis, local z away from it.</summary>
+    internal static Frame FrameOf(string symmetry) =>
+        Frame.OfSide(default, symmetry == "mirror_x" ? Side.West : Side.South);
+
+    /// <summary>The run across the axis of the unit's front-most row of terrain, or null where it has none.</summary>
+    internal static Span? FaceExtent(TeamUnit unit, Frame frame)
     {
         if (unit.Pieces.Count == 0) return null;
-        var uv = unit.Pieces.Select(p => frame.FromRect(p.Rect)).ToList();
-        var minU = uv.Min(r => r.UMin);
-        var front = uv.Where(r => r.UMin == minU).ToList();
-        return (front.Min(r => r.VMin), front.Max(r => r.VMin + r.VSpan));
+        var local = unit.Pieces.Select(piece => frame.ToLocal(piece.Rect)).ToList();
+        var front = local.Min(rect => rect.MinZ);
+        return local.Where(rect => rect.MinZ == front).Select(rect => rect.X).Aggregate((all, run) => all.Around(run));
     }
 
     /// <summary>Translate <paramref name="unit"/> across the axis so its face is centred on the axis point,
@@ -46,25 +47,13 @@ public static class UnitPlacement
     public static TeamUnit CentreFaceOnAxis(TeamUnit unit, string symmetry)
     {
         if (!MidCarver.LateralFlip(symmetry)) return unit;
-        var frame = Frame.For(symmetry);
+        var frame = FrameOf(symmetry);
         if (FaceExtent(unit, frame) is not { } face) return unit;
 
-        // the shift that puts the face's midpoint on the axis point; (lo + hi) is even exactly when the hull is
-        // even, so this is a whole cell whenever the parity law held
-        var shift = -(int)Math.Round((face.Lo + face.Hi) / 2.0, MidpointRounding.AwayFromZero);
+        var shift = -(int)Math.Round((face.Min + face.Max) / 2.0, MidpointRounding.AwayFromZero);
         if (shift == 0) return unit;
 
-        // map the frame-space shift onto the board axes without restating which axis v is
-        var (ox, oz) = frame.ToPoint(0, 0);
-        var (px, pz) = frame.ToPoint(0, shift);
-        int dx = (int)Math.Round(px - ox), dz = (int)Math.Round(pz - oz);
-
-        // markers are piece-relative offsets, so moving the pieces moves the objectives with them
-        return unit with
-        {
-            Pieces = unit.Pieces
-                .Select(p => p with { Rect = ColumnRect.FromSize(p.Rect.MinX + dx, p.Rect.MinZ + dz, p.Rect.Width, p.Rect.Depth) })
-                .ToList(),
-        };
+        var (dx, dz) = frame.Turn.Direction(shift, 0);
+        return unit with { Pieces = [.. unit.Pieces.Select(piece => piece with { Rect = piece.Rect.Shifted(dx, dz) })] };
     }
 }

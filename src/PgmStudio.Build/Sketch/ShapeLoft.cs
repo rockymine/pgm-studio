@@ -38,16 +38,12 @@ public static class ShapeLoft
         return null;
     }
 
-    /// <summary>The thickness the loft gives at a point of the plan, over the shape's floor. A column of the
-    /// shape's footprint no sample fell in reads the nearest column one did.
-    /// <para>A polyline whose own points are their own image under one of <paramref name="axes"/> lies on the
-    /// board's centre line: its further frames' images are joined ahead of it, last frame first, so the loft
-    /// is one surface across the line.</para></summary>
-    public static Func<double, double, double> Thickness(SketchShape shape, IReadOnlyList<string> axes, double cx, double cz)
+    /// <summary>The thickness the loft gives at a point of the plan, over the shape's floor.</summary>
+    public static Func<double, double, double> Thickness(SketchShape shape, Fold fold)
     {
         var floor = Math.Max(0, (int)Math.Round(shape.Floor ?? 0));
         var closed = shape.Type != ShapeKinds.Polyline;
-        var frames = Chain(shape, axes, cx, cz)
+        var frames = Chain(shape, fold)
             .Select(frame => (IReadOnlyList<Vec3>)[.. (closed ? frame.Append(frame[0]) : frame)
                 .Select(point => new Vec3(point[0] - 0.5, floor + point[2] - 1, point[1] - 0.5))])
             .ToList();
@@ -71,26 +67,24 @@ public static class ShapeLoft
         };
     }
 
-    /// <summary>The frames in the order they are lofted, each a list of <c>[x, z, height]</c>: the shape's own
-    /// points first, or, for a polyline lying on the centre line, the images of its further frames ahead of
-    /// them.</summary>
-    public static List<double[][]> Chain(SketchShape shape, IReadOnlyList<string> axes, double cx, double cz)
+    /// <summary>The frames in the order they are lofted, each a list of <c>[x, z, height]</c>.</summary>
+    public static List<double[][]> Chain(SketchShape shape, Fold fold)
     {
         var own = shape.Vertices!.Select((vertex, at) => new[] { vertex[0], vertex[1], shape.AnchorHeights![at] }).ToArray();
         var chain = new List<double[][]> { own };
         chain.AddRange(shape.Frames!);
         if (shape.Type != ShapeKinds.Polyline) return chain;
 
-        foreach (var axis in axes)
+        foreach (var image in fold.Copies)
         {
             double[] Image(double[] point)
             {
-                var (x, z) = Symmetry.Apply(point[0], point[1], axis, cx, cz);
+                var (x, z) = image.ToMap(point[0], point[1]);
                 return [x, z, point[2]];
             }
-            bool Lands(int at, int on) => Image(own[at]) is var image
-                && Math.Abs(image[0] - own[on][0]) < Same && Math.Abs(image[1] - own[on][1]) < Same
-                && Math.Abs(image[2] - own[on][2]) < Same;
+            bool Lands(int at, int on) => Image(own[at]) is var landed
+                && Math.Abs(landed[0] - own[on][0]) < Same && Math.Abs(landed[1] - own[on][1]) < Same
+                && Math.Abs(landed[2] - own[on][2]) < Same;
 
             var inPlace = Enumerable.Range(0, own.Length).All(at => Lands(at, at));
             var turned = !inPlace && Enumerable.Range(0, own.Length).All(at => Lands(at, own.Length - 1 - at));

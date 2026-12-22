@@ -34,14 +34,11 @@ public static class ApproachWalls
             (false, true) => Side.North,
             _ => Side.South,
         };
-        var outside = thinAlongX ? (chestOnMinFace ? box.MinX - 1 : box.MaxX) : (chestOnMinFace ? box.MinZ - 1 : box.MaxZ);
         var chests = new List<ChestMarker>();
         for (var i = 0; i < count; i++)
         {
-            var along = (thinAlongX ? box.MinZ : box.MinX) + (int)((long)(i + 1) * lane / (count + 1));
-            chests.Add(thinAlongX
-                ? new ChestMarker(outside, along, facing.Word(), chestStamp(i))
-                : new ChestMarker(along, outside, facing.Word(), chestStamp(i)));
+            var (x, z) = Frame.OfSide(box, facing).ToMap(new Column((i + 1) * lane / (count + 1), 0));
+            chests.Add(new ChestMarker(x, z, facing.Word(), chestStamp(i)));
         }
         return (wall, chests);
     }

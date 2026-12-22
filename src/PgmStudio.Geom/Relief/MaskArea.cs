@@ -283,10 +283,8 @@ public sealed class MaskArea
     public (double X, double Z) FromDrawn(double x, double z, string? axis) =>
         axis is null ? (x, z) : Symmetry.Apply(x, z, axis, _aboutX, _aboutZ);
 
-    /// <summary>The board folded by a symmetry's axes about a centre: it measures as the board does, and reads
-    /// its noise at one member of each orbit (<see cref="ToDrawn"/>).</summary>
-    public static MaskArea FoldedBoard(IReadOnlyList<string> axes, double centreX, double centreZ) =>
-        new(Field.Board, 1) { _folding = [.. axes], _aboutX = centreX, _aboutZ = centreZ };
+    private static MaskArea FoldedBoard(Fold fold) =>
+        new(Field.Board, 1) { _folding = Symmetry.OrbitAxes(fold.Mode ?? ""), _aboutX = fold.CenterX, _aboutZ = fold.CenterZ };
 
     /// <summary>The bounds of the outline in blocks, a line's and an ellipse's widened by its scale; null for a board.</summary>
     public Rectangle? Bounds => _field switch
@@ -297,27 +295,25 @@ public sealed class MaskArea
         _ => null,
     };
 
-    /// <summary>The areas and each of their images under every axis, in order, without any outline twice: an
-    /// area standing on the symmetry, or an image the author also drew, would otherwise count double wherever
-    /// areas add or melt. A line some axis carries onto itself run backwards stands, with its images, as
-    /// <see cref="RunsBothWays"/>.</summary>
-    public static List<MaskArea> Fanned(IEnumerable<MaskArea> areas, IReadOnlyList<string> axes, double centreX, double centreZ)
+    /// <summary>The areas and each of their images under <paramref name="fold"/>, in order, no outline twice.</summary>
+    public static List<MaskArea> Fanned(IEnumerable<MaskArea> areas, Fold fold)
     {
+        var axes = Symmetry.OrbitAxes(fold.Mode ?? "");
         var fanned = new List<MaskArea>();
         foreach (var area in areas)
         {
             if (area.IsBoard)
             {
-                if (!fanned.Any(area.SameOutline)) fanned.Add(axes.Count > 0 ? FoldedBoard(axes, centreX, centreZ) : area);
+                if (!fanned.Any(area.SameOutline)) fanned.Add(axes.Length > 0 ? FoldedBoard(fold) : area);
                 continue;
             }
             var bothWays = area._field == Field.Line
-                           && axes.Any(axis => Symmetry.Reverses(area._points, axis, centreX, centreZ));
+                           && axes.Any(axis => Symmetry.Reverses(area._points, axis, fold.CenterX, fold.CenterZ));
             var drawn = bothWays ? area.BothWays() : area;
             if (!fanned.Any(drawn.SameOutline)) fanned.Add(drawn);
             foreach (var axis in axes)
             {
-                var image = area.Image(axis, centreX, centreZ);
+                var image = area.Image(axis, fold.CenterX, fold.CenterZ);
                 if (bothWays) image = image.BothWays();
                 if (!fanned.Any(image.SameOutline)) fanned.Add(image);
             }

@@ -4,29 +4,30 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Sketch;
 
-/// <summary>One entry of an <see cref="Enclosure"/> as the build derives it: the floor cells it opens from, the
-/// step out of the enclosure, and the passage through the surround.</summary>
+/// <summary>One entry of an <see cref="Enclosure"/>: where it opens, its passage, its flight and its cheek walls.</summary>
 /// <param name="Shape">The id of the shape that states the entry.</param>
 /// <param name="Edge">The edge of that shape's outline it opens on.</param>
-/// <param name="Face">The floor cells along the edge the entry opens from, across its width.</param>
-/// <param name="Out">The step from a face cell out of the enclosure.</param>
-/// <param name="Passage">The cells of the way through the surround, each with the top of its floor.</param>
-/// <param name="LipFloorY">The y the lip over the passage hangs down to, from the roof's floor.</param>
-/// <param name="Rise">How many blocks the entry's flight bridges going out, under 0 where it descends; 0 where
-/// the entry has no flight.</param>
-/// <param name="Flight">The treads of the flight, each cell with its top, from the first cell past the face,
-/// which lies level with the floor: a tread is <see cref="Enclosure.TreadLength"/> long and one block from the
-/// last, and the last tread's first cell is the flight's outer end.</param>
-/// <param name="Place">The flat entry plate past the flight's outer end, each cell with its top, the last tread's.</param>
-/// <param name="Cheeks">The cheek walls beside the treads past the surround, each cell with its top.</param>
-/// <param name="Lip">The cells the lip hangs over: the passage, and the void beside it in the passage's rows from
-/// wall to wall.</param>
+/// <param name="Frame">Local x runs across the opening, local z out of the enclosure.</param>
+/// <param name="Width">How many cells wide it opens.</param>
+/// <param name="Passage">The way through the surround, each cell with its floor's top.</param>
+/// <param name="LipFloorY">The y the lip over the passage hangs down to.</param>
+/// <param name="Rise">The blocks its flight climbs going out, negative down, 0 for none.</param>
+/// <param name="Flight">The flight's treads from the opening out, each cell with its top.</param>
+/// <param name="Place">The flat plate past the flight, each cell with its top.</param>
+/// <param name="Cheeks">The walls beside the treads, each cell with its top.</param>
+/// <param name="Lip">The cells the lip hangs over, from wall to wall.</param>
 public sealed record EnclosureEntry(
-    string Shape, int Edge, IReadOnlyList<(int X, int Z)> Face, (int X, int Z) Out,
+    string Shape, int Edge, Frame Frame, int Width,
     IReadOnlyDictionary<(int X, int Z), int> Passage, int LipFloorY, int Rise,
     IReadOnlyDictionary<(int X, int Z), int> Flight, IReadOnlyDictionary<(int X, int Z), int> Place,
     IReadOnlyDictionary<(int X, int Z), int> Cheeks, IReadOnlySet<(int X, int Z)> Lip)
 {
+    /// <summary>The floor cells the entry opens from, across its width.</summary>
+    public IReadOnlyList<(int X, int Z)> Face => [.. Enumerable.Range(0, Width).Select(along => Frame.ToMap(new Column(along, -1)))];
+
+    /// <summary>The step out of the enclosure.</summary>
+    public (int X, int Z) Out => Frame.Turn.Direction(0, 1);
+
     /// <summary>The treads at the flight's outer end: those with no tread past them.</summary>
     public IEnumerable<(int X, int Z)> Head => Flight.Keys.Where(cell => !Flight.ContainsKey((cell.X + Out.X, cell.Z + Out.Z)));
 }
@@ -244,12 +245,9 @@ public sealed record Enclosure(
     private static HashSet<(int X, int Z)> Outlined(IEnumerable<SketchShape> shapes, Func<SketchShape, double[][][]?> field) =>
         [.. shapes.SelectMany(shape => field(shape) ?? []).SelectMany(outline => Shape.Inside(outline))];
 
-    /// <summary>Where an entry opens: the floor cells along its edge across its width and the step out, or why
-    /// it cannot be read. <paramref name="cells"/> are the cells of the shape's own outline.</summary>
-    private static (List<(int X, int Z)> Face, (int X, int Z) Out, (int First, int Last) Along, string? Why)
-        Opening(SketchShape shape, SketchEntry? entry, IReadOnlySet<(int X, int Z)> cells)
+    private static (Frame Frame, Span Edge, string? Why) Opening(SketchShape shape, SketchEntry? entry, IReadOnlySet<(int X, int Z)> cells)
     {
-        (List<(int X, int Z)>, (int X, int Z), (int, int), string?) Not(string why) => ([], (0, 0), (0, 0), why);
+        (Frame, Span, string?) Not(string why) => (default, default, why);
         var ring = shape.Vertices!;
         if (entry is null) return Not("that is not an object");
         if (entry.Edge < 0 || entry.Edge >= ring.Length)
@@ -275,24 +273,29 @@ public sealed record Enclosure(
         if (!alongX && Math.Abs(from[0] - to[0]) >= 1e-9)
             return Not($"on edge {entry.Edge}, which runs along neither x nor z");
 
-        // Along the edge the cells are those whose centres lie between its ends; across it, the two rows
-        // either side of its line, of which the one holding the shape's floor is the face.
-        var (low, high) = alongX ? (Math.Min(from[0], to[0]), Math.Max(from[0], to[0])) : (Math.Min(from[1], to[1]), Math.Max(from[1], to[1]));
-        var (first, last) = ((int)Math.Ceiling(low - 0.5), (int)Math.Ceiling(high - 0.5) - 1);
-        var line = alongX ? from[1] : from[0];
-        var before = (int)Math.Ceiling(line - 0.5) - 1;
-        (int X, int Z) At(int along, int across) => alongX ? (along, across) : (across, along);
-        var span = Enumerable.Range(first, Math.Max(0, last - first + 1)).ToList();
-        var (inBefore, inAfter) = (span.Count(along => cells.Contains(At(along, before))), span.Count(along => cells.Contains(At(along, before + 1))));
+        var (firstX, firstZ, pastX, pastZ) = (First(Math.Min(from[0], to[0])), First(Math.Min(from[1], to[1])),
+            First(Math.Max(from[0], to[0])), First(Math.Max(from[1], to[1])));
+        var before = alongX ? new ColumnRect(firstX, firstZ - 1, pastX, firstZ) : new ColumnRect(firstX - 1, firstZ, firstX, pastZ);
+        var after = alongX ? before.Shifted(0, 1) : before.Shifted(1, 0);
+        var (inBefore, inAfter) = (Columns.Of(before).Count(cell => cells.Contains(cell)), Columns.Of(after).Count(cell => cells.Contains(cell)));
         if (inBefore == inAfter) return Not($"on edge {entry.Edge}, which has no floor on one side of it alone");
-        if (entry.Width < 1 || entry.Width > span.Count)
-            return Not($"with a `width` of {entry.Width}, and edge {entry.Edge} is {span.Count} blocks long");
-        var inside = inBefore > inAfter ? before : before + 1;
-        var step = inBefore > inAfter ? 1 : -1;
-        var start = first + (span.Count - entry.Width) / 2;
-        var face = Enumerable.Range(start, entry.Width).Select(along => At(along, inside)).ToList();
-        if (face.Any(cell => !cells.Contains(cell))) return Not($"on edge {entry.Edge}, whose floor does not reach it across the entry's width");
-        return (face, alongX ? (0, step) : (step, 0), (first, last), null);
+        if (entry.Width < 1 || entry.Width > before.Area)
+            return Not($"with a `width` of {entry.Width}, and edge {entry.Edge} is {before.Area} blocks long");
+        var side = (alongX, inBefore > inAfter) switch
+        {
+            (true, true) => Side.South,
+            (true, false) => Side.North,
+            (false, true) => Side.East,
+            (false, false) => Side.West,
+        };
+        var start = (before.Area - entry.Width) / 2;
+        var frame = new Frame(new Column(start, 0)).Then(Frame.OfSide(inBefore > inAfter ? before : after, side));
+        if (Enumerable.Range(0, entry.Width).Any(along => !cells.Contains(frame.ToMap(new Column(along, -1)))))
+            return Not($"on edge {entry.Edge}, whose floor does not reach it across the entry's width");
+        return (frame, new Span(-start, before.Area - start), null);
+
+        // PGM reads a block by its centre.
+        static int First(double line) => (int)Math.Ceiling(line - 0.5);
     }
 
     /// <summary>The enclosures the shapes of one layer state, in document order of their first shape.
@@ -342,18 +345,16 @@ public sealed record Enclosure(
             // No void lies past the line of an edge an entry opens on, along that edge and the void's width
             // to either end of it, nor where a shape holds it back; an added void and an opening are void all
             // the same.
-            var entries = new List<(SketchShape Shape, SketchEntry Entry, List<(int X, int Z)> Face, (int X, int Z) Out)>();
+            var entries = new List<(SketchShape Shape, SketchEntry Entry, Frame Frame)>();
             var kept = new HashSet<(int X, int Z)>();
             foreach (var (shape, tops) in own)
                 foreach (var entry in shape.Entries ?? [])
                 {
                     // A hole the layer cuts across an entry's face leaves it opening on no floor, and it is not laid.
-                    var (face, step, along, why) = Opening(shape, entry, tops.Keys.ToHashSet());
+                    var (frame, edge, why) = Opening(shape, entry, tops.Keys.ToHashSet());
                     if (why is not null) continue;
-                    entries.Add((shape, entry, face, step));
-                    for (var past = 1; past <= VoidWidth; past++)
-                        for (var at = along.First - VoidWidth; at <= along.Last + VoidWidth; at++)
-                            kept.Add(step.X == 0 ? (at, face[0].Z + past * step.Z) : (face[0].X + past * step.X, at));
+                    entries.Add((shape, entry, frame));
+                    foreach (var cell in Columns.Of(frame.ToMap(new ColumnRect(edge.Min - VoidWidth, 0, edge.Max + VoidWidth, VoidWidth)))) kept.Add(cell);
                 }
             var stating = own.Select(member => member.Shape).ToList();
             var openings = stating.SelectMany(shape => shape.Openings ?? [])
@@ -394,69 +395,66 @@ public sealed record Enclosure(
             var derived = new List<EnclosureEntry>();
             var beyond = new HashSet<(int X, int Z)>();
             var open = new HashSet<(int X, int Z)>();
-            foreach (var (shape, entry, face, step) in entries)
+            foreach (var (shape, entry, frame) in entries)
             {
-                (int X, int Z) At(int along, int past) => step.X == 0 ? (along, face[0].Z + past * step.Z) : (face[0].X + past * step.X, along);
-                int Along((int X, int Z) cell) => step.X == 0 ? cell.X : cell.Z;
-                int Past((int X, int Z) cell) => step.X == 0 ? (cell.Z - face[0].Z) * step.Z : (cell.X - face[0].X) * step.X;
+                var width = entry.Width;
+                (int X, int Z) At(int along, int past) => frame.ToMap(new Column(along, past));
+                bool Hollow(int along, int past) => hollow.Contains(At(along, past));
 
                 var passage = new Dictionary<(int X, int Z), int>();
-                foreach (var from in face)
-                    for (var past = 1; past <= wall; past++)
-                    {
-                        var cell = (from.X + past * step.X, from.Z + past * step.Z);
-                        if (floor.ContainsKey(cell) || hollow.Contains(cell)) break;
-                        passage[cell] = floor[from];
-                    }
-                var (first, last) = (face.Min(Along), face.Max(Along));
+                for (var along = 0; along < width; along++)
+                    for (var past = 0; past < wall && !floor.ContainsKey(At(along, past)) && !Hollow(along, past); past++)
+                        passage[At(along, past)] = floor[At(along, -1)];
 
                 // The lip spans the passage's rows from wall to wall: the passage and the void either side of it.
                 // The surround ends past it, and the void past its rows is open to the sky.
                 var lip = new HashSet<(int X, int Z)>(passage.Keys);
-                for (var past = 1; past <= wall; past++)
+                var across = new Span(0, width);
+                for (var past = 0; past < wall; past++)
                 {
-                    for (var at = first; at <= last; at++)
-                        if (hollow.Contains(At(at, past))) lip.Add(At(at, past));
-                    for (var at = first - 1; hollow.Contains(At(at, past)); at--) lip.Add(At(at, past));
-                    for (var at = last + 1; hollow.Contains(At(at, past)); at++) lip.Add(At(at, past));
+                    for (var along = 0; along < width; along++)
+                        if (Hollow(along, past)) lip.Add(At(along, past));
+                    var (low, high) = (0, width);
+                    while (Hollow(low - 1, past)) lip.Add(At(--low, past));
+                    for (; Hollow(high, past); high++) lip.Add(At(high, past));
+                    across = across.Around(new Span(low, high));
                 }
-                var (low, high) = (lip.Concat(face).Min(Along) - wall, lip.Concat(face).Max(Along) + wall);
-                for (var past = wall + 1; past <= 2 * wall; past++)
-                    for (var at = low; at <= high; at++) beyond.Add(At(at, past));
-                open.UnionWith(hollow.Where(cell => Past(cell) > wall && Along(cell) >= low && Along(cell) <= high));
+                across = new Span(across.Min - wall, across.Max + wall);
+                foreach (var cell in Columns.Of(frame.ToMap(new ColumnRect(across.Min, wall, across.Max, 2 * wall)))) beyond.Add(cell);
+                open.UnionWith(hollow.Where(cell => frame.ToLocal(cell) is var local && local.Z >= wall && across.Contains(local.X)));
 
                 // The flight's treads run out from the face, each a block from the last; the flat entry plate lies
                 // past the last at its height; a cheek wall stands either side of the treads past the surround,
                 // on the far side of any void beside them, in the form the entry states.
                 var rise = entry.Rise ?? 0;
                 var length = TreadLength * Math.Abs(rise);
+                var foot = Math.Max(length, wall);
                 var (flight, place, cheeks) = (new Dictionary<(int X, int Z), int>(), new Dictionary<(int X, int Z), int>(), new Dictionary<(int X, int Z), int>());
-                foreach (var from in face)
-                    for (var past = 1; rise != 0 && past <= Math.Max(length, wall) + (entry.Place ?? LeastPlaceLength); past++)
-                    {
-                        var cell = (from.X + past * step.X, from.Z + past * step.Z);
-                        var tread = Math.Min(Math.Abs(rise), past / TreadLength);
-                        if (past > Math.Max(length, wall)) place[cell] = floor[from] + rise;
-                        else flight[cell] = floor[from] + Math.Sign(rise) * tread;
-                    }
+                for (var along = 0; rise != 0 && along < width; along++)
+                {
+                    var level = floor[At(along, -1)];
+                    for (var past = 0; past < foot; past++)
+                        flight[At(along, past)] = level + Math.Sign(rise) * Math.Min(Math.Abs(rise), (past + 1) / TreadLength);
+                    for (var past = foot; past < foot + (entry.Place ?? LeastPlaceLength); past++) place[At(along, past)] = level + rise;
+                }
                 var form = entry.Cheeks ?? AngledCheeks;
                 if (rise > 0 && length > wall && form != NoCheeks)
                 {
                     var over = shapeRoof[shape.Id] + 1 + own.Max(member => member.Shape.Cover ?? CoverDepth);
-                    foreach (var (edge, from, side) in new[] { (face[0], first, -1), (face[^1], last, 1) })
+                    foreach (var (beside, away) in new[] { (0, -1), (width - 1, 1) })
                     {
-                        var head = floor[edge] + rise - 1;
-                        var anchor = Math.Max(over + wall, head + length);
-                        for (var past = wall + 1; form == LevelCheeks ? past <= length : anchor - past >= head; past++)
+                        var head = floor[At(beside, -1)] + rise - 1;
+                        var anchor = Math.Max(over + wall, head + length) - 1;
+                        for (var past = wall; form == LevelCheeks ? past < length : anchor - past >= head; past++)
                         {
                             var course = form == LevelCheeks ? (entry.CheekHeight is { } height ? head + height : over - 1) : anchor - past;
-                            var across = 1;
-                            while (hollow.Contains(At(from + side * across, past))) across++;
-                            for (var width = 0; width < CheekWidth; width++) cheeks[At(from + side * (across + width), past)] = course + 1;
+                            var clear = beside + away;
+                            while (Hollow(clear, past)) clear += away;
+                            for (var thick = 0; thick < CheekWidth; thick++) cheeks[At(clear + away * thick, past)] = course + 1;
                         }
                     }
                 }
-                derived.Add(new EnclosureEntry(shape.Id, entry.Edge, face, step, passage, shapeRoof[shape.Id] - (entry.Lip ?? LipHeight),
+                derived.Add(new EnclosureEntry(shape.Id, entry.Edge, frame, width, passage, shapeRoof[shape.Id] - (entry.Lip ?? LipHeight),
                                                rise, flight, place, cheeks, lip));
             }
 
@@ -490,26 +488,20 @@ public sealed record Enclosure(
         return enclosures;
     }
 
-    /// <summary>This enclosure with every cell carried by <paramref name="carry"/>: an image of it under one of
-    /// the board's axes, holding the drawn enclosure's own cells.</summary>
-    internal Enclosure Image(Func<(int X, int Z), (int X, int Z)> carry)
+    /// <summary>This enclosure set into <paramref name="image"/>, one of the frames the board's fold copies it to.</summary>
+    internal Enclosure Image(Frame image)
     {
-        HashSet<(int X, int Z)> Carried(IEnumerable<(int X, int Z)> cells) => [.. cells.Select(carry)];
+        HashSet<(int X, int Z)> Carried(IEnumerable<(int X, int Z)> cells) => [.. cells.Select(cell => image.ToMap(cell))];
         Dictionary<(int X, int Z), int> Topped(IReadOnlyDictionary<(int X, int Z), int> tops) =>
-            tops.ToDictionary(top => carry(top.Key), top => top.Value);
+            tops.ToDictionary(top => ((int X, int Z))image.ToMap(top.Key), top => top.Value);
         return this with
         {
             Floor = Topped(Floor), LowerRoofs = LowerRoofs is null ? null : Topped(LowerRoofs), Void = Carried(Void), Open = Carried(Open), Fill = Carried(Fill), Bedrock = Carried(Bedrock),
-            Entries = [.. Entries.Select(entry =>
+            Entries = [.. Entries.Select(entry => entry with
             {
-                var from = entry.Face[0];
-                var (at, beyond) = (carry(from), carry((from.X + entry.Out.X, from.Z + entry.Out.Z)));
-                return entry with
-                {
-                    Face = [.. entry.Face.Select(carry)], Out = (beyond.X - at.X, beyond.Z - at.Z),
-                    Passage = Topped(entry.Passage), Flight = Topped(entry.Flight), Place = Topped(entry.Place),
-                    Cheeks = Topped(entry.Cheeks), Lip = Carried(entry.Lip),
-                };
+                Frame = entry.Frame.Then(image),
+                Passage = Topped(entry.Passage), Flight = Topped(entry.Flight), Place = Topped(entry.Place),
+                Cheeks = Topped(entry.Cheeks), Lip = Carried(entry.Lip),
             })],
         };
     }
@@ -539,7 +531,7 @@ public sealed record Enclosure(
             {
                 var moved = new List<((int X, int Z) Cell, CourseSet Before, CourseSet After)>();
                 foreach (var copy in copies)
-                    foreach (var (cell, runs) in copy.Columns(part, above, under, bottoms))
+                    foreach (var (cell, runs) in copy.LaidBy(part, above, under, bottoms))
                     {
                         var others = standing.GetValueOrDefault(cell);
                         var before = Solid([above.GetValueOrDefault(cell), under.GetValueOrDefault(cell), faces.GetValueOrDefault(cell)]).Union(others);
@@ -569,12 +561,7 @@ public sealed record Enclosure(
     internal IEnumerable<(int X, int Z)> Touched =>
         Roofed.Concat(Void).Concat(Entries.SelectMany(entry => entry.Flight.Keys.Concat(entry.Place.Keys).Concat(entry.Cheeks.Keys)));
 
-    /// <summary>The columns <paramref name="part"/> lays: per cell, the run of the enclosure's layer over the
-    /// roof's floor, the run of its <see cref="Thing"/> under it, and the run of the thing over a lower roof's slab
-    /// up to the hall's roof, the face the hall sees, each null where none stands. <paramref name="above"/> and
-    /// <paramref name="under"/> are the first two as they stand, and <paramref name="bottoms"/> the y each column's
-    /// ground stood from before any part was laid.</summary>
-    private IEnumerable<((int X, int Z) Cell, ((int Floor, int Top)? Above, (int Floor, int Top)? Under, (int Floor, int Top)? Face) Runs)> Columns(
+    private IEnumerable<((int X, int Z) Cell, ((int Floor, int Top)? Above, (int Floor, int Top)? Under, (int Floor, int Top)? Face) Runs)> LaidBy(
         string part, IReadOnlyDictionary<(int X, int Z), (int Floor, int Top)> above,
         IReadOnlyDictionary<(int X, int Z), (int Floor, int Top)> under, IReadOnlyDictionary<(int X, int Z), int> bottoms)
     {

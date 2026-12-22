@@ -219,6 +219,9 @@ public sealed class BuildingPlan
     /// <inheritdoc cref="MinX"/>
     public int MaxZ { get; }
 
+    /// <summary>The rectangle round every cell the plan holds.</summary>
+    public ColumnRect Bounds => ColumnRect.FromLast(MinX, MinZ, MaxX, MaxZ);
+
     public int Width => MaxX - MinX + 1;
     public int Length => MaxZ - MinZ + 1;
 
@@ -328,19 +331,15 @@ public sealed class BuildingPlan
     // The arc of the front wall's left end, and which way the ring's own count runs from it toward the right.
     private (int Origin, int Direction) HandedOrigin(Side front, bool reflected)
     {
-        var line = front switch
-        {
-            Side.North => MinZ, Side.South => MaxZ, Side.West => MinX, _ => MaxX,
-        };
-        (int X, int Z) Cell(int along) => front.AlongX() ? (along, line) : (line, along);
-        var walled = (front.AlongX() ? Enumerable.Range(MinX, MaxX - MinX + 1) : Enumerable.Range(MinZ, MaxZ - MinZ + 1))
-            .Where(along => Arc(Cell(along).X, Cell(along).Z) >= 0).ToList();
+        var wall = Frame.OfSide(Bounds, front);
+        int ArcAt(int along) => wall.ToMap(new Column(along, -1)) is var cell ? Arc(cell.X, cell.Z) : -1;
+        var walled = Enumerable.Range(0, Bounds.Along(front).Length).Where(along => ArcAt(along) >= 0).ToList();
         if (walled.Count < 2) return (0, 1);
         var rightward = front.AlongRunsRight(reflected);
         var left = rightward ? walled[0] : walled[^1];
         var next = rightward ? left + 1 : left - 1;
-        var origin = Arc(Cell(left).X, Cell(left).Z);
-        var step = Arc(Cell(next).X, Cell(next).Z);
+        var origin = ArcAt(left);
+        var step = ArcAt(next);
         return (origin, step == (origin + 1) % Perimeter.Turn.Length ? 1 : -1);
     }
 
