@@ -40,6 +40,17 @@ public static class Turns
         _ => turn,
     };
 
+    /// <summary>The single turn that equals making this turn first and <paramref name="next"/> second.</summary>
+    public static Turn Then(this Turn turn, Turn next)
+    {
+        var (eastX, eastZ) = turn.Direction(1, 0);
+        var (southX, southZ) = turn.Direction(0, 1);
+        var (east, south) = (next.Direction(eastX, eastZ), next.Direction(southX, southZ));
+        return Array.Find(All, one => one.Direction(1, 0) == east && one.Direction(0, 1) == south);
+    }
+
+    private static readonly Turn[] All = Enum.GetValues<Turn>();
+
     /// <summary>The turn of <paramref name="quarters"/> quarter turns clockwise.</summary>
     public static Turn Quarters(int quarters) => (((quarters % 4) + 4) % 4) switch
     {

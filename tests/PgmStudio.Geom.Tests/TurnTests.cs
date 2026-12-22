@@ -78,4 +78,15 @@ public sealed class TurnTests
         await Assert.That(Turns.Quarters(-1)).IsEqualTo(Turn.Anticlockwise);
         await Assert.That(Turns.Quarters(4)).IsEqualTo(Turn.None);
     }
+
+    [Test]
+    public async Task One_turn_then_another_is_the_turn_that_does_both()
+    {
+        foreach (var first in All)
+            foreach (var next in All)
+            {
+                var (dx, dz) = first.Direction(3, 5);
+                await Assert.That(first.Then(next).Direction(3, 5)).IsEqualTo(next.Direction(dx, dz)).Because($"{first} then {next}");
+            }
+    }
 }

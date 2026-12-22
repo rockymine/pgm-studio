@@ -1,4 +1,5 @@
 using PgmStudio.World;
+using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Vocabulary;
 using PgmStudio.Minecraft.Palette;
@@ -80,7 +81,7 @@ public static class SpawnStructureStamper
     public static PlacedSpawn StampContents(VoxelWorld world, SpawnStructure room, WorldProvenance record, StampId spawn)
     {
         var frame = room.Frame;
-        var (ax, az) = PadStamp.Anchor(frame.Pad);
+        var pad = new Frame(PadStamp.Anchor(frame.Pad));
         var pieces = new List<StampPiece>(PadStamp.Pad(frame.Pad.Size, Blocks.Wool, room.TeamColor).Parts);
         var slots = room.Seats ?? RoomFrames.Interior(frame, null, null, out _).Monuments;
         var monuments = new List<StampId>();
@@ -89,11 +90,11 @@ public static class SpawnStructureStamper
             var slot = slots[i];
             var owner = MonumentStamper.OwnerOf(spawn, i);
             pieces.Add(new StampInStamp(MonumentStamper.Kind, MonumentStamper.Monument(room.CapturedWools[i], slot.Wall),
-                slot.X - ax, 1, slot.Z - az, Thing: owner));
+                new Frame(pad.ToLocal((slot.X, slot.Z))), 1, owner));
             monuments.Add(owner);
         }
         Placer.Place(world, record, new Stamp(pieces),
-            new Placement(spawn, ax, az, new Height.Absolute(room.FloorY)));
+            new Placement(spawn, pad, new Height.Absolute(room.FloorY)));
         var point = new PlacedPad(frame.Pad.CenterX, room.FloorY + 1, frame.Pad.CenterZ);
         return new PlacedSpawn(point, monuments);
     }

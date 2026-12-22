@@ -747,17 +747,16 @@ public sealed class TerrainPatternsTests
     [Test]
     public async Task A_laid_log_follows_the_run_of_the_image_it_is_painted_on_and_turns_only_its_floor()
     {
-        Func<int, int, (int X, int Z)> quarterTurn = (dx, dz) => (-dz, dx);
         var beam = new LaidLogMaterial(Blocks.Log, 0);
         foreach (var (run, axis) in new[] { (GridBoundary.RunAlongX, AlongX), (GridBoundary.RunAlongZ, AlongZ) })
         {
-            var wall = new BucketContext(0, 0, 0, TerrainBucket.Wall, 0, PerimeterRun: run) { Turn = quarterTurn };
+            var wall = new BucketContext(0, 0, 0, TerrainBucket.Wall, 0, PerimeterRun: run) { Turn = Turn.Clockwise };
             await Assert.That((run, beam.Resolve(wall))).IsEqualTo((run, (Blocks.Log, axis)));
         }
 
         var floor = new BucketContext(0, 0, 0, TerrainBucket.Surface, 0);
         await Assert.That(beam.Resolve(floor)).IsEqualTo((Blocks.Log, AlongX));
-        await Assert.That(beam.Resolve(floor with { Turn = quarterTurn })).IsEqualTo((Blocks.Log, AlongZ));
+        await Assert.That(beam.Resolve(floor with { Turn = Turn.Clockwise })).IsEqualTo((Blocks.Log, AlongZ));
     }
 
     /// <summary>A freestanding column is a face with no run to follow, and a log laid on it shows a sawn end

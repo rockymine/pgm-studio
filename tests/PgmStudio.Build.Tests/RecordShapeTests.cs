@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using System.Reflection;
 using PgmStudio.World;
 
@@ -21,7 +22,7 @@ public class RecordShapeTests
     {
         var provenance = new WorldProvenance();
         provenance.AddStep(new BuildStep(PgmStudio.Vocabulary.BuildStepKinds.Paint, PgmStudio.Vocabulary.BuildStepKinds.Paint,
-            new Dictionary<(int X, int Z), PgmStudio.Geom.CourseSet> { [(0, 0)] = PgmStudio.Geom.CourseSet.Span(4, 4) }) { Thing = "meadow", Part = "surface" });
+            new Dictionary<(int X, int Z), CourseSet> { [(0, 0)] = CourseSet.Span(4, 4) }) { Thing = "meadow", Part = "surface" });
         var dir = Path.Combine(Path.GetTempPath(), "record-shape-" + Guid.NewGuid().ToString("N"));
         try
         {
@@ -52,24 +53,24 @@ public class RecordShapeTests
     }
 
     [Test]
-    public async Task A_placement_is_its_thing_recipe_anchor_and_turn_and_survives_the_file()
+    public async Task A_placement_is_its_thing_recipe_and_frame_and_survives_the_file()
     {
         var fields = typeof(ThingPlacement).GetProperties(BindingFlags.Instance | BindingFlags.Public)
             .Select(property => property.Name).Order(StringComparer.Ordinal).ToList();
-        await Assert.That(fields).IsEquivalentTo(new[] { "Recipe", "Thing", "Turn", "X", "Z" });
+        await Assert.That(fields).IsEquivalentTo(new[] { "Frame", "Recipe", "Thing" });
 
         var tree = new StampId(PgmStudio.Vocabulary.ThingKinds.Tree, "oak-1", 0);
         var provenance = new WorldProvenance();
-        provenance.Claim([(0, 0)], new Dictionary<(int X, int Z), PgmStudio.Geom.CourseSet> { [(0, 0)] = PgmStudio.Geom.CourseSet.Span(5, 9) }, tree);
-        provenance.Place(new ThingPlacement(tree, "oak-great-3", 0, 0, 90));
+        provenance.Claim([(0, 0)], new Dictionary<(int X, int Z), CourseSet> { [(0, 0)] = CourseSet.Span(5, 9) }, tree);
+        provenance.Place(new ThingPlacement(tree, "oak-great-3", new Frame((0, 0), Turn.Clockwise)));
         provenance.AddStep(new BuildStep(PgmStudio.Vocabulary.BuildStepKinds.Props, PgmStudio.Vocabulary.BuildStepKinds.Props,
-            new Dictionary<(int X, int Z), PgmStudio.Geom.CourseSet> { [(0, 0)] = PgmStudio.Geom.CourseSet.Span(5, 9) }));
+            new Dictionary<(int X, int Z), CourseSet> { [(0, 0)] = CourseSet.Span(5, 9) }));
         var dir = Path.Combine(Path.GetTempPath(), "record-placed-" + Guid.NewGuid().ToString("N"));
         try
         {
             WorldProvenanceFile.Write(provenance, dir);
             var read = WorldProvenanceFile.TryRead(dir)!;
-            await Assert.That(read.Placements.ToList()).IsEquivalentTo(new[] { new ThingPlacement(tree, "oak-great-3", 0, 0, 90) });
+            await Assert.That(read.Placements.ToList()).IsEquivalentTo(new[] { new ThingPlacement(tree, "oak-great-3", new Frame((0, 0), Turn.Clockwise)) });
         }
         finally { Directory.Delete(dir, recursive: true); }
     }
@@ -84,6 +85,7 @@ public class RecordShapeTests
         await Assert.That(Declared(typeof(PgmStudio.Build.Stamping.Stamp))).IsEquivalentTo(new[] { "Parts" });
         await Assert.That(Declared(typeof(PgmStudio.Build.Stamping.StampPiece))).IsEquivalentTo(new[] { "Name" });
         await Assert.That(Declared(typeof(PgmStudio.Build.Stamping.StampPart))).IsEquivalentTo(new[] { "Blocks", "Tiles" });
-        await Assert.That(Declared(typeof(PgmStudio.Build.Stamping.StampInStamp))).IsEquivalentTo(new[] { "Inner", "Thing", "Turn", "X", "Y", "Z" });
+        await Assert.That(Declared(typeof(PgmStudio.Build.Stamping.Placement))).IsEquivalentTo(new[] { "Frame", "Height", "Thing" });
+        await Assert.That(Declared(typeof(PgmStudio.Build.Stamping.StampInStamp))).IsEquivalentTo(new[] { "Frame", "Inner", "Thing", "Y" });
     }
 }

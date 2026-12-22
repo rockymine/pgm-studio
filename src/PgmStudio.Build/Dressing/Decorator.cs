@@ -289,13 +289,12 @@ public static class Decorator
         void Placing(Placed result, string kind, string unit, IPointPlacement point, string recipe)
         {
             if (result.Count == 0) return;
-            var anchors = new List<(int X, int Z)>();
-            for (var image = 0; image < context.Symmetry.Order; image++)
+            var anchors = new List<Column>();
+            foreach (var (image, frame) in context.Symmetry.Images(point.ToFrame()).Index())
             {
-                var anchor = context.Symmetry.ImageCell(point.X, point.Z, image);
-                if (anchors.Contains(anchor)) continue;
-                anchors.Add(anchor);
-                record?.Place(new ThingPlacement(new StampId(kind, unit, image), recipe.Length > 0 ? recipe : null, anchor.X, anchor.Z, point.Turn));
+                if (anchors.Contains(frame.Origin)) continue;
+                anchors.Add(frame.Origin);
+                record?.Place(new ThingPlacement(new StampId(kind, unit, image), recipe.Length > 0 ? recipe : null, frame));
             }
         }
         foreach (var prop in context.Props.OfType<BoulderProp>())
@@ -321,7 +320,7 @@ public static class Decorator
         var makers = new List<string>();
         foreach (var prop in context.Props.OfType<SchematicProp>())
         {
-            var result = Writes(() => Fan(world, context, context.GroundFor(prop), (prop.X, prop.Z), TurnedBy(Stamped(prop.Style.BodyCells), prop.Turn),
+            var result = Writes(() => Fan(world, context, context.GroundFor(prop), prop.ToFrame(), Stamped(prop.Style.BodyCells),
                 claims.On(prop.Layer, ThingKinds.Schematic, IdOf(prop.Id, propIndex)), prop.RouteStandoff, prop.Id, ThingKinds.Schematic, declined));
             Cover(result, ThingKinds.Schematic, prop.Id);
             Placing(result, ThingKinds.Schematic, IdOf(prop.Id, propIndex), prop, prop.StyleKey);
@@ -1328,7 +1327,7 @@ public static class Decorator
         return raised;
     }
 
-    private static readonly Placement InWorld = new(null, 0, 0, new Height.Absolute(0));
+    private static readonly Placement InWorld = new(null, default, new Height.Absolute(0));
 
     /// <summary>Every block of the columns <paramref name="extent"/> names, bottom to top.</summary>
     private static (int Id, int Data)[] Columns(VoxelWorld world, IReadOnlyList<(int X, int Z)> extent)
@@ -1515,8 +1514,8 @@ public static class Decorator
         // A rock is the one prop that stands in water: it seats on the bed and writes through what floods it,
         // while the fluid keeps its cells against everything else.
         var body = BoulderShapes.Body(boulder.Style, boulder.Seed, SurfaceGradient.Rise(ground, boulder.X, boulder.Z));
-        var cells = Laid(world, ground, boulder, TurnedBy(BoulderCells(body, boulder), boulder.Turn));
-        return Fan(world, context, ground, (boulder.X, boulder.Z), cells, claims, boulder.RouteStandoff, boulder.Id, "boulder", declined, wades: true,
+        var cells = Laid(world, ground, boulder.ToFrame(), BoulderCells(body, boulder));
+        return Fan(world, context, ground, boulder.ToFrame(), cells, claims, boulder.RouteStandoff, boulder.Id, "boulder", declined, wades: true,
             edgeOnRoutes: boulder.RestsItsEdgeOnRoutes, whole: true);
     }
 
@@ -1524,19 +1523,19 @@ public static class Decorator
     /// <c>y = 0</c> lands: <see cref="Fan"/> seats a prop on the lowest column under its lowest cells, and a body
     /// laid on a slope rests lowest on its downhill side, where the ground is lower by the slope.</summary>
     private static List<PropCell> Laid(VoxelWorld world, IReadOnlyDictionary<(int X, int Z), int> ground,
-                                         BoulderProp boulder, List<PropCell> cells)
+                                         Frame boulder, List<PropCell> cells)
     {
-        if (cells.Count == 0 || !ground.TryGetValue((boulder.X, boulder.Z), out var anchorTop)) return cells;
+        if (cells.Count == 0 || !ground.TryGetValue(boulder.Origin, out var anchorTop)) return cells;
         var restsAt = cells.Min(cell => cell.Y);
         var seat = int.MaxValue;
         foreach (var cell in cells)
         {
-            var column = (X: boulder.X + cell.X, Z: boulder.Z + cell.Z);
+            var column = boulder.ToMap((cell.X, cell.Z));
             if (cell.Y == restsAt && ground.TryGetValue(column, out var top))
                 seat = Math.Min(seat, BedUnder(world, column.X, top, column.Z));
         }
         if (seat == int.MaxValue) return cells;
-        var shift = BedUnder(world, boulder.X, anchorTop, boulder.Z) - seat;
+        var shift = BedUnder(world, boulder.Origin.X, anchorTop, boulder.Origin.Z) - seat;
         return shift == 0 ? cells : [.. cells.Select(cell => cell with { Y = cell.Y + shift })];
     }
 
@@ -1574,25 +1573,24 @@ public static class Decorator
     private static Placed PlaceChest(
         VoxelWorld world, DressingContext context, ChestProp chest, GroundClaims.LayerClaims claims, List<Finding> declined)
     {
-        var block = TurnedBy([new(0, 0, 0, Blocks.Chest, BlockGeometry.Fronting(Side.North), Buried: false)], chest.Turn);
+        List<PropCell> block = [new(0, 0, 0, Blocks.Chest, BlockGeometry.Fronting(Side.North), Buried: false)];
 
         if (chest.Course is not { } stated)
         {
             var ground = context.GroundFor(chest);
-            var fanned = Fan(world, context, ground, (chest.X, chest.Z), block, claims, chest.RouteStandoff,
+            var fanned = Fan(world, context, ground, chest.ToFrame(), block, claims, chest.RouteStandoff,
                 chest.Id, ThingKinds.Chest, declined);
             if (fanned.Count == 0) return fanned;
-            for (var image = 0; image < context.Symmetry.Order; image++)
+            foreach (var ((x, z), _) in context.Symmetry.Images(chest.ToFrame()))
             {
-                var (x, z) = context.Symmetry.ImageCell(chest.X, chest.Z, image);
                 if (ground.TryGetValue((x, z), out var top) && world.GetBlock(x, top, z).Id == Blocks.Chest)
                     Placer.Place(world, null, ChestBuilder.Recipe(world.GetBlock(x, top, z).Data, chest.Items),
-                        new Placement(null, x, z, new Height.Absolute(top)));
+                        new Placement(null, new Frame((x, z)), new Height.Absolute(top)));
             }
             return fanned;
         }
 
-        var sites = Images(context, (chest.X, chest.Z), block).ToList();
+        var sites = Images(context, chest.ToFrame(), block).ToList();
         foreach (var ((x, z), _) in sites)
         {
             if (world.GetBlock(x, stated, z).Id != Blocks.Air)
@@ -1616,7 +1614,7 @@ public static class Decorator
         foreach (var ((x, z), turned) in sites)
         {
             Placer.Place(world, null, ChestBuilder.Recipe(turned[0].Data, chest.Items),
-                new Placement(null, x, z, new Height.Absolute(stated)));
+                new Placement(null, new Frame((x, z)), new Height.Absolute(stated)));
             claims.Claim(x, z);
             covered.Add([(x, z)]);
         }
@@ -1633,7 +1631,7 @@ public static class Decorator
     {
         var floor = cloud.Course ?? 0;
         var lobes = CloudShapes.Of(cloud.Form, cloud.Reach, cloud.Seed);
-        var images = Images(context, (cloud.X, cloud.Z), TurnedBy(CloudCells(lobes, cloud.Seed), cloud.Turn)).ToList();
+        var images = Images(context, cloud.ToFrame(), CloudCells(lobes, cloud.Seed)).ToList();
         var own = new HashSet<(int X, int Y, int Z)>();
         foreach (var (anchor, turned) in images)
             foreach (var cell in turned)
@@ -1718,7 +1716,7 @@ public static class Decorator
         List<Finding> declined)
     {
         var ground = context.GroundFor(tree);
-        var placed = Fan(world, context, ground, (tree.X, tree.Z), TurnedBy(TreeCells(tree), tree.Turn), claims, tree.RouteStandoff, tree.Id, "tree", declined,
+        var placed = Fan(world, context, ground, tree.ToFrame(), TreeCells(tree), claims, tree.RouteStandoff, tree.Id, "tree", declined,
                          apart: trees);
 
         // DR-ROOT — a trunk out of stone, gravel or clay, asked of a tree that landed: one the pass turned
@@ -1810,24 +1808,6 @@ public static class Decorator
     /// crown stands however the source world happened to save it; every other block is written with the data it
     /// was cut with, and the orbit turns a log's axis and a stair's facing with the body
     /// (<see cref="BlockGeometry.Turned"/>).</summary>
-    /// <summary>A body turned clockwise about its anchor by <paramref name="degrees"/>, as the canvas draws it, each
-    /// block with a direction turned with it. The prop's own turn, applied before an orbit image's.</summary>
-    private static List<PropCell> TurnedBy(List<PropCell> cells, int degrees)
-    {
-        var quarters = (degrees / 90 % 4 + 4) % 4;
-        if (quarters == 0) return cells;
-        (int X, int Z) Turn(int dx, int dz)
-        {
-            for (var quarter = 0; quarter < quarters; quarter++) (dx, dz) = (-dz, dx);
-            return (dx, dz);
-        }
-        return [.. cells.Select(cell =>
-        {
-            var (x, z) = Turn(cell.X, cell.Z);
-            return cell with { X = x, Z = z, Data = BlockGeometry.Turned(cell.Id, cell.Data, Turn) };
-        })];
-    }
-
     private static List<PropCell> Stamped(IEnumerable<(int X, int Y, int Z, int Id, int Data)> body)
     {
         var cells = new List<PropCell>();
@@ -1843,10 +1823,14 @@ public static class Decorator
     }
 
     // ── the shared prop pipeline ────────────────────────────────────────────────
-    /// <summary>One block of a prop, in the prop's own frame: an offset from its anchor, the block it places,
-    /// and whether it sits below the surface. <see cref="Buried"/> cells may replace ground — that is what
-    /// makes a boulder emerge from the earth rather than rest on it — while the rest must find air.</summary>
-    private readonly record struct PropCell(int X, int Y, int Z, int Id, int Data, bool Buried);
+    private readonly record struct PropCell(int X, int Y, int Z, int Id, int Data, bool Buried)
+    {
+        public PropCell Turned(Turn turn)
+        {
+            var block = new LaidBlock(X, Y, Z, Id, Data).At(new Frame(default, turn), _ => 0);
+            return new PropCell(block.X, block.Y, block.Z, block.Id, block.Data, Buried);
+        }
+    }
 
     /// <summary>One block of one orbit image of a prop that did not land, and what stood there.</summary>
     private readonly record struct Clip(int Image, int X, int Y, int Z, int Wanted, int Stood);
@@ -1857,19 +1841,7 @@ public static class Decorator
     /// as rare specks beside the stone it grows on; more than that and its veins are all the boulder is.</summary>
     private const double MossShare = 0.1;
 
-    /// <summary>Stamp a prop at every image of its orbit, each turned by that image's own transform, and return
-    /// how many landed. <b>Decided once for the whole orbit</b>, not once per image: every image has to seat
-    /// before any of them is written, so the prop stands at all of them or none. A rock whose mirror lands a
-    /// block nearer a protected column, or on ground the relief left slightly steeper, does not get to stand on
-    /// one side of a mirrored board and vanish from the other — the difference a player would actually notice
-    /// is not "the edges are a little thinner", it is "the two halves disagree". A prop that
-    /// <paramref name="wades"/> writes through water as it does through air, and takes the cells it stands on
-    /// from the fluid that held them. A prop held <paramref name="apart"/> is a tree: it passes over the ground
-    /// another tree claims, is refused where a block of any image would be on or beside another tree's block by a
-    /// face (<see cref="DressingRules.TreesTouch"/>), and answers the blocks each image landed. A prop placed
-    /// <paramref name="whole"/> answers every block each image's stamp sets, landed or not, and is held to it by the
-    /// World check of <see cref="DressingRules.PropCut"/> rather than by the clip's allowance here.</summary>
-    private static Placed Fan(VoxelWorld world, DressingContext context, IReadOnlyDictionary<(int X, int Z), int> ground, (int X, int Z) site,
+    private static Placed Fan(VoxelWorld world, DressingContext context, IReadOnlyDictionary<(int X, int Z), int> ground, Frame site,
         List<PropCell> prop, GroundClaims.LayerClaims claims, int routeStandoff, string id, string kind, List<Finding> declined,
         bool wades = false, bool edgeOnRoutes = false, WorldProvenance? apart = null, bool whole = false)
     {
@@ -2003,26 +1975,9 @@ public static class Decorator
         return false;
     }
 
-    /// <summary>A prop at every image of its orbit: where each image's anchor lands, and the prop's cells
-    /// turned by that image's own transform. A block with a direction in its data turns with the body it
-    /// belongs to: a log laid along x on the original lies along z on a quarter-turned image, a stair keeps
-    /// climbing toward the same side of the tree it was cut from, and a chest keeps fronting away from what it
-    /// was set against.</summary>
-    private static IEnumerable<((int X, int Z) Anchor, List<PropCell> Turned)> Images(
-        DressingContext context, (int X, int Z) site, List<PropCell> prop)
-    {
-        for (var image = 0; image < context.Symmetry.Order; image++)
-        {
-            var k = image;
-            yield return (context.Symmetry.ImageCell(site.X, site.Z, k), prop.Select(cell =>
-            {
-                var turn = context.Symmetry.ImageTurn(k);
-                var (tx, tz) = turn.Direction(cell.X, cell.Z);
-                var data = turn != Turn.None ? BlockGeometry.Turned(cell.Id, cell.Data, (dx, dz) => turn.Direction(dx, dz)) : cell.Data;
-                return cell with { X = tx, Z = tz, Data = data };
-            }).ToList());
-        }
-    }
+    private static IEnumerable<(Column Anchor, List<PropCell> Turned)> Images(
+        DressingContext context, Frame site, List<PropCell> prop) =>
+        context.Symmetry.Images(site).Select(frame => (frame.Origin, prop.ConvertAll(cell => cell.Turned(frame.Turn))));
 
     /// <summary>What the clip cost this prop: the blocks it could not write, plus the blocks it did write that
     /// the clip cut off from its own feet.

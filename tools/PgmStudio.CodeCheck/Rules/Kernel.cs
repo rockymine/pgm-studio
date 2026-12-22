@@ -54,7 +54,7 @@ public static class Kernel
         var present = members.Select(member => member.Key).ToHashSet();
         foreach (var line in lines.Where(line => !present.Contains(line.Key)))
             failures.Add($"tools/geom-api.tsv: {line.Key} names no member of Geom; delete the line ({GeometryLayer.Manifest.Id})");
-        foreach (var line in lines.Where(line => line.Home == "?" || !Regex.IsMatch(line.Home, @"^(A[1-9]|O([1-9]|1[0-2])|out)$")))
+        foreach (var line in lines.Where(line => line.Home == "?" || !Regex.IsMatch(line.Home, @"^(A[1-9]|O([1-9]|1[0-3])|out)$")))
             failures.Add($"tools/geom-api.tsv: {line.Key} has home '{line.Home}', not an atom, an operation or out ({GeometryLayer.Manifest.Id})");
         foreach (var line in lines.Where(line => line.Purpose.Length == 0 && !line.Debt.Contains(GeometryLayer.Manifest.Id)))
             failures.Add($"tools/geom-api.tsv: {line.Key} states no purpose ({GeometryLayer.Manifest.Id})");
@@ -85,7 +85,7 @@ public static class Kernel
         .ToList();
 
     static void Write(string path, IEnumerable<Line> lines) => File.WriteAllLines(path,
-        new[] { "# member\thome\tpurpose\tdebt: home is an atom A1-A9, an operation O1-O12 or out; debt lists the rules a member may still break (docs: architecture doc, tab Geometry kernel)" }
+        new[] { "# member\thome\tpurpose\tdebt: home is an atom A1-A9, an operation O1-O13 or out; debt lists the rules a member may still break (docs: architecture doc, tab Geometry kernel)" }
             .Concat(lines.OrderBy(line => line.Key, StringComparer.Ordinal)
                 .Select(line => $"{line.Key}\t{line.Home}\t{line.Purpose}\t{string.Join(',', line.Debt.Order(StringComparer.Ordinal))}")));
 

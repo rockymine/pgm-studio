@@ -39,17 +39,17 @@ public static class StructureStamper
         VoxelWorld world, IReadOnlyDictionary<(int X, int Z), int> surfaceTop,
         int minX, int minZ, int maxX, int maxZ, WorldProvenance? record = null, StampId? thing = null)
     {
-        var (x, z) = new ColumnRect(minX, minZ, maxX, maxZ).Centre;
-        Placer.Place(world, record, Foundation(surfaceTop, minX, minZ, maxX, maxZ, x, z),
-            new Placement(thing, x, z, new Height.Absolute(0)));
+        var frame = new Frame(new ColumnRect(minX, minZ, maxX, maxZ).Centre);
+        Placer.Place(world, record, Foundation(surfaceTop, minX, minZ, maxX, maxZ, frame),
+            new Placement(thing, frame, new Height.Absolute(0)));
     }
 
-    /// <summary>The stone raising a footprint's ground to its level, framed at column <paramref name="originX"/>, <paramref name="originZ"/>, y 0.</summary>
+    /// <summary>The stone that raises every column to the footprint's highest ground, in <paramref name="frame"/>.</summary>
     public static Stamp Foundation(IReadOnlyDictionary<(int X, int Z), int> surfaceTop,
-        int minX, int minZ, int maxX, int maxZ, int originX, int originZ) =>
+        int minX, int minZ, int maxX, int maxZ, Frame frame) =>
         new([StampPart.Of(StampParts.Foundation, FoundationTops(surfaceTop, minX, minZ, maxX, maxZ)
             .SelectMany(top => Enumerable.Range(surfaceTop[top.Key], Math.Max(0, top.Value - surfaceTop[top.Key]))
-                .Select(y => (top.Key.X - originX, y, top.Key.Z - originZ))), Blocks.Stone)]);
+                .Select(y => (Local: frame.ToLocal(top.Key), Y: y))).Select(block => (block.Local.X, block.Y, block.Local.Z)), Blocks.Stone)]);
 
 
     /// <summary>The surface <see cref="StampFoundation"/> leaves behind: every footprint cell with ground under
@@ -96,9 +96,9 @@ public static class StructureStamper
     }
 
     /// <summary>An entrance line between two columns of its own frame: full-strength redstone wire, a torch at each end (ST1).</summary>
-    public static Stamp RedstoneLine(int x1, int z1, int x2, int z2)
+    public static Stamp RedstoneLine(Column from, Column to)
     {
-        var cells = Shape.Line([new Column(x1, z1), new Column(x2, z2)], 0.5).Cells().ToList();
+        var cells = Shape.Line([from, to], 0.5).Cells().ToList();
         var blocks = cells.Select((cell, at) => new LaidBlock(cell.X, 0, cell.Z,
             at == 0 || at == cells.Count - 1 ? Blocks.RedstoneTorch : Blocks.RedstoneWire,
             at == 0 || at == cells.Count - 1 ? 0 : 15));
@@ -144,9 +144,9 @@ public static class StructureStamper
 
 
     /// <summary>A defense wall: bedrock in each column of its own frame from that column's floor course up to <paramref name="top"/> (ST4).</summary>
-    public static Stamp Wall(IEnumerable<(int X, int Z, int Floor)> columns, int top) =>
+    public static Stamp Wall(IEnumerable<(Column At, int Floor)> columns, int top) =>
         new([StampPart.Of(StampParts.Wall, columns.SelectMany(column =>
-            Enumerable.Range(column.Floor, Math.Max(0, top + 1 - column.Floor)).Select(y => (column.X, y, column.Z))), Blocks.Bedrock)]);
+            Enumerable.Range(column.Floor, Math.Max(0, top + 1 - column.Floor)).Select(y => (column.At.X, y, column.At.Z))), Blocks.Bedrock)]);
 
 
     /// <summary>The course an approach wall's bedrock tops out at: <see cref="RoomFrames.WallCourses"/> over

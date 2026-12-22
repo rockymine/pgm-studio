@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
@@ -30,19 +31,21 @@ public static class PlacementCriteria
         var nearest = new List<ThingPlacement>();
         foreach (var trees in copies)
         {
-            var turns = trees.Select(tree => tree.Turn).Distinct().Count();
+            var turns = trees.Select(tree => tree.Frame.Turn).Distinct().Count();
             if (turns < Math.Min(trees.Count, Turns)) unused.AddRange(trees);
             foreach (var tree in trees)
                 if (trees.Where(other => other.Thing != tree.Thing)
-                        .OrderBy(other => (long)(other.X - tree.X) * (other.X - tree.X) + (long)(other.Z - tree.Z) * (other.Z - tree.Z))
+                        .OrderBy(other => other.Frame.Origin.DistanceTo(tree.Frame.Origin))
                         .Select(other => (ThingPlacement?)other).FirstOrDefault()
-                    is { } closest && closest.Turn == tree.Turn)
+                    is { } closest && closest.Frame.Turn == tree.Frame.Turn)
                     nearest.Add(tree);
         }
         return [.. unused.Select(tree => Fault(record, TreeTurnsUsed, tree)), .. nearest.Select(tree => Fault(record, NearestTreeTurned, tree))];
     }
 
     private static Judgement Fault(WorldProvenance record, Criterion criterion, ThingPlacement tree) =>
-        criterion.Fails(tree.Thing.ToString(), [(tree.X, record.BoxOf(tree.Thing)?.MinY ?? 0, tree.Z)],
-            $"{tree.Recipe} turned {tree.Turn} degrees");
+        criterion.Fails(tree.Thing.ToString(), [(tree.Frame.Origin.X, record.BoxOf(tree.Thing)?.MinY ?? 0, tree.Frame.Origin.Z)],
+            $"{tree.Recipe} turned {Degrees(tree.Frame.Turn)} degrees");
+
+    private static int Degrees(Turn turn) => 360 / Turns * Enumerable.Range(0, Turns).First(quarters => Geom.Turns.Quarters(quarters) == turn);
 }

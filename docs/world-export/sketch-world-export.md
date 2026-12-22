@@ -74,7 +74,8 @@ stages `BuildOn` runs — `structures`, `gameplay`, `markers`, `paint`, a `carve
 modifier that states it or its place among the carves where it states none, `spawner pads`, `props`, `snow`,
 `score boxes`, `observer` — noted by the world as each writes (`VoxelWorld.BeginRecording` /
 `EndRecording`). The record is written into `region/provenance.json`, each step with the courses it set (`set`), the courses it
-removed (`removed`) and its claims as runs along each row, and read back with them. A claim names the part of its thing laid there (`part`), so the plate under
+removed (`removed`), its claims as runs along each row and the frame of each thing it placed from a recipe (`placed`), and
+read back with them. A claim names the part of its thing laid there (`part`), so the plate under
 a destroyable and its chest are two lookups of one owner (`WorldProvenance.PartOf`). A read names a place in
 space: `ClaimAt(x, y, z)` answers the newest claim owning that block, so the dressing keeps off a thing only where
 the thing reaches the surface, and snow lands only where the ground owns the surface block and nothing owns the
@@ -424,10 +425,11 @@ Each switch is a setting of its piece, written by the rail's *Stamps* section or
 
 **A recipe builds a `Stamp` in the thing's own frame and lays nothing itself.** The frame runs x east and z south
 from the middle column of the thing's footprint, with y 0 its lowest block; a `StampPart` is a name, its blocks and
-their tile entities in that frame. A `Placement` says where the thing goes: the thing it builds, the pass it is
-claimed as, the column its origin lands on, its height and a quarter turn. `Placer.Place` is the one writer: it turns
-and moves every block and tile into the world, sets them, and claims each part's courses for the thing under the
-part's name in the step that is open. A placement with no thing is laid and claimed by nothing, and a stamp that
+their tile entities in that frame. A `Placement` says where the thing goes: the thing it builds, its frame on the map
+and its height. A `Frame` (`PgmStudio.Geom`) is the column the origin lands on and one of the eight turns, so a turned
+thing and a mirrored one are stated alike. `Placer.Place` is the one writer: it carries every block and tile through the
+frame (`StampPart.At`), sets them, and claims each part's courses for the thing under the part's name in the step that
+is open. A placement with no thing is laid and claimed by nothing, and a stamp that
 would reach out of the world is not laid at all.
 
 **A block enters a built world through one of two writers.** `GroundWriter.Set` writes the ground: the laid
@@ -475,8 +477,8 @@ core floats its float, a flag's banner stands on the ground, and a control point
 | `FlagStamper.Banner` | `banner` | the intent's post stamp |
 | `MonumentStamper.Monument` | `pedestal`, `cap`, `sign` | `woolMonument` of the spawn and its seat |
 
-**A recipe may hold another recipe.** A `StampInStamp` piece sets a recipe into the outer frame at an offset and a
-turn, and `Stamp.Walk` walks every piece into the outer frame, the one recursion the placer lays from. A set-in recipe
+**A recipe may hold another recipe.** A `StampInStamp` piece sets a recipe into the outer one by a frame and
+the course its origin lands on, and `Stamp.Walk` walks every piece into the outer frame, the one recursion the placer lays from. A set-in recipe
 with a thing of its own is claimed for that thing; one without is claimed for the outer thing, its part names
 prefixed by the piece's name. A spawn room's contents are one recipe: the spawn's `pad`, with a `woolMonument` thing
 set in at each seat one course over the floor. A wool room's contents are one too: its `pad`, with a chest stack set in

@@ -58,6 +58,10 @@ public sealed record Fold(string? Mode = null, double CenterX = 0, double Center
     /// <summary>Where the <paramref name="k"/>-th image carries a rectangle of columns, as many columns as it holds.</summary>
     public ColumnRect Image(ColumnRect rect, int k) => Symmetry.Image(rect, Mode, CenterX, CenterZ, k);
 
+    /// <summary>The frame each image of a frame is, in image order.</summary>
+    public IEnumerable<Frame> Images(Frame frame) => Enumerable.Range(0, Order)
+        .Select(k => new Frame(ImageCell(frame.Origin.X, frame.Origin.Z, k), frame.Turn.Then(ImageTurn(k))));
+
     /// <summary>Whether some image lands an open path back on itself, reversed.</summary>
     public bool RunsBack(IReadOnlyList<double[]> path)
     {

@@ -12,11 +12,8 @@ public readonly record struct BucketSpan(int YFloor, int YTop, TerrainBucket Buc
 /// <summary>One run of courses a column's paint decided: the lowest and highest course, its band, and whether the paint rule took it.</summary>
 public readonly record struct PaintedCourses(int Floor, int TopCourse, TerrainBucket Band, bool Ruled);
 
-/// <summary>What paints one cell: the theme its scope resolves to, and <see cref="BucketContext.Turn"/> — how
-/// the orbit image of that scope the cell lies on turns a direction, null on the authored image. The turn is
-/// the fan's, read from which image of a shape claimed the cell, so ground the author drew on the far half
-/// is painted exactly as drawn. <see cref="Name"/> is what the build record calls the theme.</summary>
-public readonly record struct CellPaint(TerrainTheme Theme, Func<int, int, (int X, int Z)>? Turn = null,
+/// <summary>What paints one cell: its theme, the turn of the symmetry image it lies on, its paint rules and the theme's name.</summary>
+public readonly record struct CellPaint(TerrainTheme Theme, Turn Turn = Turn.None,
                                         IReadOnlyList<PaintRule>? Rules = null, string Name = CellPaint.DefaultName)
 {
     /// <summary>The name of a theme nothing named: the map default where the map states none.</summary>
@@ -176,7 +173,7 @@ public static class TerrainPainter
     /// </summary>
     public static IEnumerable<(int Y, int Id, int Data)> ColumnBlocks(
         int x, int z, ColumnProfile column, TerrainTheme theme, int teamDamage = -1,
-        (int X, int Z)? sample = null, SmoothedGround? ground = null, Func<int, int, (int X, int Z)>? turn = null,
+        (int X, int Z)? sample = null, SmoothedGround? ground = null, Turn turn = Turn.None,
         PaintRule? rule = null, TerrainMaterial? top = null)
     {
         var spans = Resolve(column, theme);
@@ -203,7 +200,7 @@ public static class TerrainPainter
     /// for a column with no top of its own — one something rests on, or one that is bedrock to the top.</summary>
     public static SurfaceChoice? Choice(
         int x, int z, ColumnProfile column, TerrainTheme theme, int teamDamage = -1,
-        (int X, int Z)? sample = null, SmoothedGround? ground = null, Func<int, int, (int X, int Z)>? turn = null,
+        (int X, int Z)? sample = null, SmoothedGround? ground = null, Turn turn = Turn.None,
         PaintRule? rule = null)
     {
         if (column.Covered) return null;
@@ -221,7 +218,7 @@ public static class TerrainPainter
     /// is the top cell of the topmost band. Null only for a column that paints nothing at all.</summary>
     public static (int Y, int Id, int Data)? TopBlock(
         int x, int z, ColumnProfile column, TerrainTheme theme, int teamDamage = -1,
-        (int X, int Z)? sample = null, SmoothedGround? ground = null, Func<int, int, (int X, int Z)>? turn = null,
+        (int X, int Z)? sample = null, SmoothedGround? ground = null, Turn turn = Turn.None,
         PaintRule? rule = null, TerrainMaterial? top = null)
     {
         foreach (var block in ColumnBlocks(x, z, column, theme, teamDamage, sample, ground, turn, rule, top)) return block;

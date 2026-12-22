@@ -1,10 +1,20 @@
+using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
+using PgmStudio.Minecraft.Palette;
 using PgmStudio.World;
 
 namespace PgmStudio.Build.Dressing;
 
 /// <summary>One block a pass laid: where, and what it set there.</summary>
-public readonly record struct LaidBlock(int X, int Y, int Z, int Id, int Data);
+public readonly record struct LaidBlock(int X, int Y, int Z, int Id, int Data)
+{
+    /// <summary>The block as <paramref name="frame"/> sets it down, raised by <paramref name="floor"/> of its map column.</summary>
+    public LaidBlock At(Frame frame, Func<Column, int> floor)
+    {
+        var column = frame.ToMap((X, Z));
+        return new LaidBlock(column.X, floor(column) + Y, column.Z, Id, BlockGeometry.Turned(Id, Data, frame.Turn));
+    }
+}
 
 /// <summary>A prop placed whole, a building or a boulder, as its stamp states it: every block it sets, at one image
 /// of its orbit. A boulder's stamp holds the blocks it covers whether or not they landed.</summary>
