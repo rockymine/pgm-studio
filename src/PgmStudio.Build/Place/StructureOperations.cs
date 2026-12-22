@@ -84,7 +84,8 @@ public static class StructureOperations
             var (x, z) = frame.ToMap((at.X, at.Z));
             return site.World.GetBlock(x, score.Box.MinY + at.Y, z).Id != Blocks.Air;
         }
-        site.Place(ScoreBoxStamper.Box(size, ScoreBoxStamper.Passage(size, Stands), TeamColours.DamageOf(score.Team, site.Map.Intent.Teams), Stands), piece);
+        var color = TeamColours.DamageOf(score.Team, site.Map.Intent.Teams);
+        site.Place(StructureStamper.ScoreBox(size, StructureStamper.ScoreBoxPassage(size, Stands), color, Stands), piece);
     }
 
     /// <summary>Stands the observer stand at its stated height, or over what is built there.</summary>
