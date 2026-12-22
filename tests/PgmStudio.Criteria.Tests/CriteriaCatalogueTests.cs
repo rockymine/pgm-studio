@@ -18,10 +18,26 @@ public sealed class CriteriaCatalogueTests
         "bedrockWhereAllowed", "chestFilled", "enclosureHoldsObjective", "goalOnAPath",
         "groundPainted", "nearestTreeTurned",
         "observerHoldersOverMap", "observerStated", "pointNamed", "spawnFacesWayOut", "spawnPointClear",
-        "surfaceOneCourse", "symmetryHeld", "treeOnSoil", "treeTurnsUsed", "wallNotRounded", "woolDoorMarked",
+        "surfaceOneCourse", "symmetryHeld", "treeTurnsUsed", "wallNotRounded", "woolDoorMarked",
         "woolDoorMeetsGround", "woolRoomNotWalkedRound", "zoneOffObjectives",
         "zonesShareAFace",
     ];
+
+    private static readonly string[] JudgingThemselves =
+    [
+        "AlignmentCriteria", "BlockCriteria", "BuildZoneCriteria", "ChestCriteria", "EnclosureCriteria", "GoalSightCriteria",
+        "GroundCriteria", "HouseCriteria", "NeckCriteria", "ObserverCriteria", "PathCriteria", "PieceCriteria", "PlacementCriteria",
+        "SpacingCriteria", "SpawnCriteria", "StatementCriteria", "SymmetryCriteria", "WallCriteria", "WoolRoomCriteria",
+    ];
+
+    [Test]
+    public async Task Every_criteria_class_is_judged_by_the_one_judge_save_the_pinned_ones()
+    {
+        var own = Criteria.GetTypes().Where(type => type != typeof(CriteriaCatalogue) && type.Name.EndsWith("Criteria", StringComparison.Ordinal)
+                && type.GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Any(method => method.Name == "Judge"))
+            .Select(type => type.Name).Order(StringComparer.Ordinal).ToList();
+        await Assert.That(own).IsEquivalentTo(JudgingThemselves);
+    }
 
     [Test]
     public async Task Every_criterion_is_named_once_in_lower_camel_case()

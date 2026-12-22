@@ -6,7 +6,8 @@ namespace PgmStudio.Measures;
 /// <param name="Unit">What the answer counts.</param>
 /// <param name="Kernel">The type holding the method.</param>
 /// <param name="Method">The method that takes it.</param>
-public sealed record MeasureKind(string Measure, string Kind, string Unit, Type Kernel, string Method);
+/// <param name="Read">Takes it for a criterion, or null where none asks.</param>
+public sealed record MeasureKind(string Measure, string Kind, string Unit, Type Kernel, string Method, TakesReading? Read = null);
 
 /// <summary>A relation named once over a measure kind, which a criterion names with no value to set.</summary>
 /// <param name="Name">The relation's name.</param>
@@ -16,7 +17,7 @@ public sealed record MeasureKind(string Measure, string Kind, string Unit, Type 
 /// <param name="Between">The method answering it between two subjects, or null.</param>
 public sealed record NamedRelation(
     string Name, string Measure, string Kind,
-    Func<Space, Subject, bool>? Of = null, Func<Space, Subject, Subject, bool>? Between = null);
+    Func<Space, Subject, Reading?>? Of = null, Func<Space, Subject, Subject, Reading?>? Between = null);
 
 /// <summary>Every measure the studio takes over the build record, each kind once, with the one method that takes it.</summary>
 public static class MeasureCatalogue
@@ -38,7 +39,7 @@ public static class MeasureCatalogue
         new("heightDifference", "flat face", "blocks", typeof(GroundJoins), nameof(GroundJoins.FlatFaces)),
         new("distance", "walked", "blocks", typeof(Distance), nameof(Distance.Walked)),
         new("distance", "held", "blocks", typeof(Distance), nameof(Distance.Unheld)),
-        new("distance", "across", "columns", typeof(Distance), nameof(Distance.Across)),
+        new("distance", "across", "columns", typeof(Distance), nameof(Distance.Across), Readings.Across),
         new("distance", "touching", "blocks", typeof(Distance), nameof(Distance.Touching)),
         new("distance", "beside", "columns", typeof(Distance), nameof(Distance.Beside)),
         new("extent", "box", "blocks", typeof(Extent), nameof(Extent.Box)),
@@ -49,6 +50,7 @@ public static class MeasureCatalogue
         new("extent", "faces", "share", typeof(Extent), nameof(Extent.Faces)),
         new("extent", "laid over", "blocks", typeof(Extent), nameof(Extent.LaidOver)),
         new("cover", "up", "blocks", typeof(Cover), nameof(Cover.Over)),
+        new("cover", "under", "blocks", typeof(Cover), nameof(Cover.Under)),
         new("cover", "faces", "faces", typeof(Cover), nameof(Cover.Faces)),
         new("sight", "line", "seen", typeof(Sightline), nameof(Sightline.Sees)),
     ];
@@ -64,6 +66,8 @@ public static class MeasureCatalogue
         new("absent", "extent", "box", Of: Relations.Absent),
         new("reachableOnFoot", "distance", "walked", Of: Relations.ReachableOnFoot),
         new("openToTheSky", "cover", "up", Of: Relations.OpenToTheSky),
+        new("rootsInSoil", "cover", "under", Of: Relations.RootsInSoil),
+        new("sharesNoFace", "distance", "touching", Between: Relations.SharesNoFace),
         new("walkableBetween", "distance", "walked", Between: Relations.WalkableBetween),
         new("inSightOf", "sight", "line", Between: Relations.InSightOf),
     ];

@@ -105,7 +105,7 @@ public sealed class ChecksTests
 
         await Assert.That(built.Dressing.Trees).IsGreaterThan(10);
         var asked = CriteriaCatalogue.Judge(new Measures.Space(built.Provenance, built.World, Regions: built.Regions), TreeCriteria.All);
-        await Assert.That(asked.Where(fault => fault.Criterion.Verdict == Severity.Decline)).IsEmpty();
+        await Assert.That(asked.Where(fault => !fault.Met && fault.Criterion.Verdict == Severity.Decline)).IsEmpty();
     }
 
     /// <summary>The Xml station over the document a built board's resolved intent composes, as the export asks it.</summary>

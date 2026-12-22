@@ -35,6 +35,9 @@ public sealed class TreeCriteriaTests
             ? new Dictionary<string, Columns> { [drawn.Word] = Columns.Of([drawn.At]) } : null);
     }
 
+    private static IReadOnlyList<Judgement> Failing(Space space) =>
+        [.. CriteriaCatalogue.Judge(space, TreeCriteria.All).Where(judgement => !judgement.Met)];
+
     [Test]
     [Arguments("treeOffGoal", PlayRegions.Goal, 5)]
     [Arguments("treeOffGoalMarker", PlayRegions.GoalMarker, 10)]
@@ -82,7 +85,7 @@ public sealed class TreeCriteriaTests
 
         var fault = CriteriaCatalogue.AtPlacement(space, Tree(Oak, 4, 2)).Single();
 
-        await Assert.That((fault.Criterion.Name, fault.Measured, fault.Subject)).IsEqualTo(("treeBackFromRoad", 2, new Subject(Oak)));
+        await Assert.That((fault.Criterion.Name, fault.Measured, fault.Subject)).IsEqualTo(("treeBackFromRoad", 2, new Subject(Oak, StampParts.Foot)));
         await Assert.That(fault.Edit!.Path).IsEqualTo("dressing.props[oak]");
         await Assert.That(fault.Edit.Says).Contains("1 block south to (4, 3)");
     }
@@ -94,7 +97,7 @@ public sealed class TreeCriteriaTests
         var (ash, elm) = (new PieceId(PieceKinds.Tree, "ash", 0), new PieceId(PieceKinds.Tree, "elm", 0));
         var space = With(world, record, null, Tree(Oak, 0, 0), Tree(ash, 1, 0), Tree(elm, 2, 1));
 
-        var faults = CriteriaCatalogue.Judge(space, TreeCriteria.All);
+        var faults = Failing(space);
 
         await Assert.That(faults.Select(fault => (fault.Criterion.Name, fault.Subject.Thing().Unit, fault.Where[0])))
             .IsEquivalentTo([("treesApart", "oak", (1, 10, 0)), ("treesApart", "ash", (0, 10, 0))]);
@@ -110,7 +113,7 @@ public sealed class TreeCriteriaTests
         record.Lay(0, 0, 13, 15, Oak);
         record.Lay(1, 0, 10, 15, Oak, StampParts.Foot);
 
-        await Assert.That(CriteriaCatalogue.Judge(new Space(record, world), TreeCriteria.All).Select(fault => fault.Criterion.Name)).IsEquivalentTo(failing);
+        await Assert.That(Failing(new Space(record, world)).Select(fault => fault.Criterion.Name)).IsEquivalentTo(failing);
     }
 
     [Test]
@@ -119,6 +122,20 @@ public sealed class TreeCriteriaTests
         var (world, record) = Meadow(Blocks.Stone);
         var space = With(world, record, null, Tree(Oak, 5, 5), Tree(Oak.At(1), -6, -6));
 
-        await Assert.That(CriteriaCatalogue.Judge(space, TreeCriteria.All).Select(fault => fault.Criterion.Name)).IsEquivalentTo(["treeOnSoil"]);
+        await Assert.That(Failing(space).Select(fault => fault.Criterion.Name)).IsEquivalentTo(["treeOnSoil"]);
+    }
+
+    [Test]
+    public async Task A_tree_clear_of_everything_meets_each_criterion_once_and_none_whose_regions_are_not_drawn()
+    {
+        var (world, record) = Meadow();
+        var bare = With(world, record, null, Tree(Oak, 5, 5), Tree(Oak.At(1), -6, -6));
+
+        var judged = CriteriaCatalogue.Judge(bare, TreeCriteria.All);
+        await Assert.That(judged.Select(judgement => judgement.Criterion)).IsEquivalentTo(
+            TreeCriteria.All.Where(criterion => Array.IndexOf(PlayRegions.All, criterion.Against) < 0));
+
+        var drawn = CriteriaCatalogue.Judge(bare with { Regions = new Dictionary<string, Columns>() }, TreeCriteria.All);
+        await Assert.That(drawn.Where(judgement => judgement.Met).Select(judgement => judgement.Criterion)).IsEquivalentTo(TreeCriteria.All);
     }
 }

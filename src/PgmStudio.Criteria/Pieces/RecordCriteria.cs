@@ -1,6 +1,5 @@
 using PgmStudio.Measures;
 using PgmStudio.Vocabulary;
-using PgmStudio.World;
 
 namespace PgmStudio.Criteria;
 
@@ -29,27 +28,4 @@ public static class RecordCriteria
 
     private static Criterion Of(string name, string asks, Subject subject, string relation) =>
         Criterion.Complaint(name, CriteriaGroups.Pieces, asks, subject, relation);
-
-    /// <summary>Every criterion judged on every thing it names, or on that thing's part where it names one.</summary>
-    internal static IReadOnlyList<Judgement> Judge(Space space)
-    {
-        var record = space.Record;
-        var things = Subject.Things(record);
-        var judgements = new List<Judgement>();
-        foreach (var criterion in All)
-        {
-            var reads = MeasureCatalogue.Relation(criterion.Reads!).Of
-                ?? throw new InvalidOperationException($"{criterion.Name} names a relation between two subjects.");
-            foreach (var thing in things.Where(thing => criterion.Subject.Word is { } kind ? thing.Kind == kind : !thing.OfTheGround))
-            {
-                var subject = new Subject(thing, criterion.Subject.Part);
-                var blocks = subject.BlocksIn(record);
-                if (blocks.Count == 0) continue;
-                var met = reads(space, subject);
-                judgements.Add(criterion.Judged(subject, met,
-                    met ? [] : [.. blocks.SelectMany(entry => entry.Value.Courses().Select(y => (entry.Key.X, y, entry.Key.Z)))]));
-            }
-        }
-        return judgements;
-    }
 }

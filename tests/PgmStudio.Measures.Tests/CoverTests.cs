@@ -19,9 +19,9 @@ public sealed class CoverTests
 
         await Assert.That(over[(0, 0)]).IsEqualTo(3);
         await Assert.That(over[(1, 0)]).IsNull();
-        await Assert.That(Relations.OpenToTheSky(new Space(record), Chest)).IsTrue();
+        await Assert.That(Relations.OpenToTheSky(new Space(record), Chest).Holds).IsTrue();
         record.LayRect(1, 0, 1, 0, 11, 11, Roof);
-        await Assert.That(Relations.OpenToTheSky(new Space(record), Chest)).IsFalse();
+        await Assert.That(Relations.OpenToTheSky(new Space(record), Chest).Holds).IsFalse();
     }
 
     [Test]

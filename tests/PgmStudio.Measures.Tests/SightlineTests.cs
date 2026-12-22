@@ -21,14 +21,14 @@ public sealed class SightlineTests
         var seat = new WalkPlace(-5, 0, 9);
 
         await Assert.That(Sightline.Sees(space, seat, Far)).IsTrue();
-        await Assert.That(Relations.InSightOf(space, Near, Far)).IsTrue();
+        await Assert.That(Relations.InSightOf(space, Near, Far).Holds).IsTrue();
 
         for (var z = -10; z <= 10; z++)
             for (var y = 10; y <= 20; y++)
                 world.SetBlock(0, y, z, Blocks.Stone);
 
         await Assert.That(Sightline.Sees(space, seat, Far)).IsFalse();
-        await Assert.That(Relations.InSightOf(space, Near, Far)).IsFalse();
+        await Assert.That(Relations.InSightOf(space, Near, Far).Holds).IsFalse();
         await Assert.That(Sightline.Sees(new Space(record), seat, Far)).IsNull();
     }
 }
