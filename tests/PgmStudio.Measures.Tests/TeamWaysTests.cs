@@ -96,6 +96,21 @@ public sealed class TeamWaysTests
     }
 
     [Test]
+    [Arguments(2, null)]
+    [Arguments(16, null)]
+    [Arguments(25, WalkCauses.NoGround)]
+    [Arguments(39, WalkCauses.Closed)]
+    public async Task A_team_walks_to_the_place_it_brings_a_wool_to(int x, string? cause)
+    {
+        var intent = Intent();
+        var wool = intent.Wools![0] with { Monuments = [new MonumentIntent { Team = "red", Location = new Pt(x, 9, 2) }] };
+        var space = Over(intent with { Wools = [wool] }, ground: column => cause != WalkCauses.NoGround || column is < 12 or (> 18 and < 32) or > 35);
+
+        await Assert.That(Way(space, "red", PieceKinds.WoolMonument).Cause).IsEqualTo(cause);
+        await Assert.That(TeamWays.All(space, WalkAim.Reach).Any(way => way.Team == "blue" && way.Word == PieceKinds.WoolMonument)).IsFalse();
+    }
+
+    [Test]
     public async Task A_spawn_dropped_into_a_pit_too_deep_to_climb_out_of_has_no_ground_to_walk()
     {
         var space = Over(Intent(), height: x => x < 6 ? 9 : 20);
