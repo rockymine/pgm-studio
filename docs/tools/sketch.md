@@ -636,7 +636,7 @@ there is no shape to state it on; a role shape naming no theme says nothing and 
 The plinth the build levels under a room's footprint is finished by whatever theme resolves there.
 
 **A room is drawn from the intent, and the layout stores only what it says about the ground under it.** Every
-spawn and wool whose `protection` is one rectangle is drawn into the first layer as it is read
+spawn and wool whose `protection` is one ring is drawn into the first layer, as the rectangle round it, when it is read
 (`ProjectedLayout.Of`) — by `GET /sketch`, by every partial write, by the world build — and no stored layout
 holds one. What the layout states about a room lives in its **`rooms`** record, keyed by the id the room is
 drawn under: `floor`, `height`, `anchor_heights`, `relief_scope`, `height_authored`, `doors`, `theme` and

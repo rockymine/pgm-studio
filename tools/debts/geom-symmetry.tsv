@@ -34,11 +34,11 @@ src/PgmStudio.Intent/Match/MapIntent.cs	WallStructure.Image	1
 src/PgmStudio.Intent/Objectives/ObjectiveFootprint.cs	ObjectiveFootprint.ImageAnchor	1
 src/PgmStudio.Intent/Symmetry/SymmetryExpander.cs	SymmetryExpander.FillSpawns	1
 src/PgmStudio.Intent/Symmetry/SymmetryExpander.cs	SymmetryExpander.FillWools	1
-src/PgmStudio.Intent/Symmetry/SymmetryExpander.cs	SymmetryExpander.OrbitAreas	1
 src/PgmStudio.Intent/Symmetry/SymmetryExpander.cs	SymmetryExpander.TransformBlock	2
 src/PgmStudio.Intent/Symmetry/SymmetryExpander.cs	SymmetryExpander.TransformBox	1
 src/PgmStudio.Intent/Symmetry/SymmetryExpander.cs	SymmetryExpander.TransformPt	1
 src/PgmStudio.Intent/Symmetry/SymmetryExpander.cs	SymmetryExpander.TransformRect	1
+src/PgmStudio.Intent/Symmetry/SymmetryExpander.cs	SymmetryExpander.TransformRing	1
 src/PgmStudio.Intent/Symmetry/SymmetryExpander.cs	SymmetryExpander.TransformSize	1
 src/PgmStudio.Intent/Symmetry/SymmetryExpander.cs	SymmetryExpander.TransformYaw	1
 src/PgmStudio.Pgm/Edit/SymmetryAuthoring.cs	SymmetryAuthoring.BakeRot90	3

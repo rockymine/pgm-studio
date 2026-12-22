@@ -32,7 +32,7 @@ public sealed class RefinementTests
         {"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},
          "meta":{"name":"Weirgate","authors":[],"contributors":[]},
          "teams":[{"id":"red","name":"Red","color":"red"}],
-         "spawns":[{"id":"spawn-red","team":"red","protection":[{"minX":2,"minZ":2,"maxX":8,"maxZ":8}]}]}
+         "spawns":[{"id":"spawn-red","team":"red","protection":[{"points":[[2,2],[8,2],[8,8],[2,8]]}]}]}
         """;
 
     private static Refined Apply(string refinement) => Refinement.Apply(refinement, Layout, Intent);

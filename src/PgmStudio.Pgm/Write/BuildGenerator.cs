@@ -123,13 +123,7 @@ public static class BuildGenerator
 
     private static void ApplyBuildAreas(Dict doc, BuildIntent b)
     {
-        var areaIds = new List<object?>();
-        foreach (var (area, at) in b.Areas.Select((area, at) => (area, at)))
-        {
-            var id = $"build-area-{at + 1}";
-            RegionEditor.CreatePolygon(doc, id, area.Corners, "build");
-            areaIds.Add(id);
-        }
+        List<object?> areaIds = [.. ZoneWriter.Rings(doc, "build-area", "build", b.Areas)];
 
         // ≥2 rects → union them into build-area; a lone rectangle is the area region itself.
         string buildAreaId;
@@ -144,9 +138,7 @@ public static class BuildGenerator
         string buildableId = buildAreaId;
         if (b.Holes.Count > 0)
         {
-            var holeIds = CreateRects(doc, b.Holes, "build-hole", "build");
-            var children = new List<object?> { buildAreaId };
-            children.AddRange(holeIds);
+            List<object?> children = [buildAreaId, .. ZoneWriter.Rings(doc, "build-hole", "build", b.Holes)];
             RegionEditor.GroupRegions(doc, new Dict { ["type"] = "complement", ["id"] = "buildable", ["child_ids"] = children });
             buildableId = "buildable";
         }
@@ -194,23 +186,6 @@ public static class BuildGenerator
             ["id"] = BreakVoidFilter, ["type"] = "any",
             ["children"] = new List<object?> { "__ovb-over-void", PlaceVoidFilter },
         });
-    }
-
-    private static List<object?> CreateRects(Dict doc, List<Rectangle> rects, string prefix, string category)
-    {
-        var ids = new List<object?>();
-        var n = 1;
-        foreach (var r in rects)
-        {
-            var id = $"{prefix}-{n++}";
-            RegionEditor.CreateRegion(doc, new Dict
-            {
-                ["type"] = "rectangle", ["id"] = id, ["category"] = category,
-                ["coords"] = new Dict { ["min_x"] = r.MinX, ["min_z"] = r.MinZ, ["max_x"] = r.MaxX, ["max_z"] = r.MaxZ },
-            });
-            ids.Add(id);
-        }
-        return ids;
     }
 
     private static void Clear(Dict doc)

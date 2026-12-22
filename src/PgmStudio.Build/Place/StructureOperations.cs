@@ -53,8 +53,8 @@ public static class StructureOperations
     public static void Outline(BuildSite site, Piece piece, BuildIntent build)
     {
         var outline = BuildMarkerStamper.MarkerCells(
-            Columns.Of(build.Areas.Where(area => StampSwitches.On(area.StampsOff, StampSwitches.Outline)).SelectMany(area => area.Cells()).Select(column => (Column)column)),
-            build.Holes.Select(RegionSpan.Blocks), GroundOverTheBottom(site));
+            build.Areas.Where(area => StampSwitches.On(area.StampsOff, StampSwitches.Outline)).Ground(),
+            build.Holes.Ground(), GroundOverTheBottom(site));
         if (outline.Count == 0) return;
         var frame = new Frame(ColumnRect.Around(outline).Centre);
         site.Place(BuildMarkerStamper.Outline(outline.Select(cell => ((int X, int Z))frame.ToLocal(cell))),
