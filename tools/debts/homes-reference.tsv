@@ -3,10 +3,8 @@
 src/PgmStudio.Export/BridgeableColumns.cs	PgmStudio.Analysis	1
 src/PgmStudio.Export/BuiltWalk.cs	PgmStudio.Analysis	1
 src/PgmStudio.Export/CoverageRender.cs	PgmStudio.Analysis	1
-src/PgmStudio.Export/MapCriteria.cs	PgmStudio.Analysis	1
 src/PgmStudio.Export/MapExportComposer.cs	PgmStudio.Analysis	2
 src/PgmStudio.Export/PgmStudio.Export.csproj	PgmStudio.Analysis	1
-src/PgmStudio.Export/WalkChecks.cs	PgmStudio.Analysis	1
 src/PgmStudio.Geom/PgmStudio.Geom.csproj	PgmStudio.Fields	1
 src/PgmStudio.Geom/Relief/Landforms.cs	PgmStudio.Fields	1
 src/PgmStudio.Geom/Relief/Modifiers.cs	PgmStudio.Fields	1

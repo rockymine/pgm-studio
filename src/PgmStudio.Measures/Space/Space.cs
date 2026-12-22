@@ -15,9 +15,10 @@ namespace PgmStudio.Measures;
 /// <param name="Standing">The intent, and where its goals, spawns and wools stand.</param>
 /// <param name="Surface">The course each column's ground tops at.</param>
 /// <param name="Mirror">The symmetry the world was built to.</param>
+/// <param name="Uneditable">The columns no player may place or break a block in.</param>
 public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, WalkGround? Ground = null,
     IReadOnlyDictionary<string, Columns>? Regions = null, Standing? Standing = null,
-    IReadOnlyDictionary<(int X, int Z), int>? Surface = null, Fold? Mirror = null)
+    IReadOnlyDictionary<(int X, int Z), int>? Surface = null, Fold? Mirror = null, Columns? Uneditable = null)
 {
     private MapIntent? stated;
     private ZoneStatements? zones;
@@ -26,8 +27,8 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
     private IReadOnlyDictionary<WalkPlace, int>? reached;
 
     private Space(Space other) =>
-        (Record, World, Ground, Regions, Standing, Surface, Mirror, taken) =
-        (other.Record, other.World, other.Ground, other.Regions, other.Standing, other.Surface, other.Mirror, []);
+        (Record, World, Ground, Regions, Standing, Surface, Mirror, Uneditable, taken) =
+        (other.Record, other.World, other.Ground, other.Regions, other.Standing, other.Surface, other.Mirror, other.Uneditable, []);
 
     /// <summary>The intent with every team's image of what one team states, or an empty intent where none is given.</summary>
     public MapIntent Stated => stated ??= SymmetryExpander.Expand(Standing?.Intent ?? new MapIntent());
@@ -66,17 +67,34 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
             .Where(goal => goal.Goal.BlocksIn(Record).Count > 0),
     ]);
 
-    /// <summary>Every goal, spawn and wool a player can stand at.</summary>
+    /// <summary>Every goal, spawn, wool and score box a player can stand at.</summary>
     public IReadOnlyList<Placed> Placed => Once(nameof(Placed), () => (IReadOnlyList<Placed>)
-    [
-        .. Goals.Select(goal => Seated(goal.Goal, PlayRegions.Goal, goal.Team, SeatOf(goal.Goal), [.. Extent.Box(Record, goal.Goal)!.Value.Blocks()]))
-            .Concat(Stated.Spawns.Select(spawn => Seated(spawn.Stamp, PieceKinds.Spawn, spawn.Team, SeatAt(Standing!.PointOf(spawn)))))
-            .Concat((Stated.Wools ?? []).Select(wool => Seated(wool.Stamp, PieceKinds.WoolRoom, wool.Owner, SeatAt(Standing!.PointOf(wool)))))
-            .OfType<Placed>(),
-    ]);
+        [.. Stood.Where(thing => thing.Seat is not null).Select(thing => new Placed(thing.Subject, thing.Word, thing.Team, thing.Seat!.Value, thing.Blocks))]);
 
-    private static Placed? Seated(Subject subject, string word, string team, WalkPlace? seat, IReadOnlyList<(int X, int Y, int Z)>? blocks = null) =>
-        seat is { } at ? new Placed(subject, word, team, at, blocks ?? [(at.X, at.Y, at.Z)]) : null;
+    /// <summary>Every goal, spawn, wool and score box, with the place a player stands at it or null.</summary>
+    public IReadOnlyList<(Subject Subject, string Word, string Team, WalkPlace? Seat, IReadOnlyList<(int X, int Y, int Z)> Blocks)> Stood => Once(nameof(Stood), () =>
+        (IReadOnlyList<(Subject, string, string, WalkPlace?, IReadOnlyList<(int X, int Y, int Z)>)>)
+        [
+            .. Goals.Select(goal => (goal.Goal, PlayRegions.Goal, goal.Team, SeatOf(goal.Goal),
+                (IReadOnlyList<(int X, int Y, int Z)>)[.. Extent.Box(Record, goal.Goal)!.Value.Blocks()])),
+            .. Stated.Spawns.Select(spawn => At(spawn.Stamp, PieceKinds.Spawn, spawn.Team, Standing!.PointOf(spawn))),
+            .. (Stated.Wools ?? []).Select(wool => At(wool.Stamp, PieceKinds.WoolRoom, wool.Owner, Standing!.PointOf(wool))),
+            .. (Stated.ControlPoints ?? []).Select(point => At(point.Stamp, PieceKinds.ControlPoint, "",
+                Standing!.PadOf(point) is { } pad ? new Pt(pad.Footprint.CenterX, pad.MaxY, pad.Footprint.CenterZ) : point.Anchor)),
+            .. (Stated.Flags ?? []).SelectMany(flag => flag.Posts.Select(post => At(post.Stamp, PieceKinds.FlagPost, flag.Team, post.At))),
+            .. (Stated.ScoreBoxes ?? []).Select((score, index) => At(new PieceId(PieceKinds.ScoreBox, $"{index}", 0), PieceKinds.ScoreBox, score.Team,
+                new Pt(score.Box.Footprint.CenterX, score.Box.MinY, score.Box.Footprint.CenterZ))),
+        ]);
+
+    private (Subject, string, string, WalkPlace?, IReadOnlyList<(int X, int Y, int Z)>) At(PieceId piece, string word, string team, Pt point)
+    {
+        var (x, y, z) = BlockHolding(point);
+        var seat = SeatAt(point) ?? (new Column(x, z).NearestWithin(SeatReach, near => Ground?.Footprint.Contains(near) == true) is { } near ? Ground!.Nearest(near, y) : null);
+        return (piece, word, team, seat, [seat is { } at ? (at.X, at.Y, at.Z) : (x, y, z)]);
+    }
+
+    /// <summary>How many columns from its own point a player may stand at a spawn, wool, pad, post or score box.</summary>
+    public const int SeatReach = 3;
 
     internal T Once<T>(string name, Func<T> take) where T : notnull
     {

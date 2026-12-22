@@ -71,6 +71,22 @@ public sealed class Standing
     /// <summary>The ground of a wool room: the stated one, or the default room it was built as.</summary>
     public IReadOnlyList<Rectangle> ProtectionOf(WoolIntent wool) => ProtectionOf(wool.Protection, wool.Spawn, wool.Stamp);
 
+    /// <summary>The areas closed to <paramref name="team"/>, or to any team where null: enemy spawns, own wool rooms and closed zones.</summary>
+    public IReadOnlyList<Columns> ClosedTo(string? team)
+    {
+        var expanded = SymmetryExpander.Expand(Intent);
+        bool Same(string other) => team is not null && string.Equals(other, team, StringComparison.OrdinalIgnoreCase);
+        return
+        [
+            .. expanded.Spawns.Where(spawn => !Same(spawn.Team)).Select(spawn => Area(ProtectionOf(spawn))),
+            .. (expanded.Wools ?? []).Where(wool => team is null || Same(wool.Owner)).Select(wool => Area(ProtectionOf(wool))),
+            .. (expanded.Zones ?? []).Where(zone => zone.Enter == ZoneEntries.Nobody
+                || (zone.Enter == ZoneEntries.Team && zone.Team.Length > 0 && !Same(zone.Team))).Select(zone => Area(zone.Area)),
+        ];
+
+        static Columns Area(IReadOnlyList<Rectangle> rects) => Columns.Of(rects.SelectMany(rect => Columns.Of(RegionSpan.Blocks(rect))));
+    }
+
     /// <summary>Where each capturing team places a wool: on the built monuments, or on the stated ones.</summary>
     public IReadOnlyList<MonumentIntent> MonumentsOf(WoolIntent wool)
     {

@@ -317,7 +317,7 @@ public sealed class TeamsGeneratorTests
 
         var stacks = map.Kits.Single().Items.Where(item => item.Item.Amount > 1).Select(item => item.Item).ToList();
         await Assert.That(stacks.Select(item => (item.Material, item.Damage, item.Amount)))
-            .IsEquivalentTo(new[] { ("leaves", 0, TeamsGenerator.CoverStack), ("wool", 14, TeamsGenerator.CoverStack) });
+            .IsEquivalentTo(new[] { ("leaves", 0, SpawnKit.Stack), ("wool", 14, SpawnKit.Stack) });
         await Assert.That(map.Kits.Single().Items.Select(item => item.Item.Material)).DoesNotContain("wood");
 
         MapStandards.Apply(map);

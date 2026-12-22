@@ -17,19 +17,18 @@ public sealed class SpacingCriteriaTests
     private static readonly PieceId Red = new(PieceKinds.Destroyable, "middle", 0);
     private static readonly PieceId Blue = new(PieceKinds.Destroyable, "middle", 1);
 
-    private static IReadOnlyList<Judgement> Judge(int redX, IReadOnlyList<(int X, int Z)>? path = null, int moatX = int.MinValue)
+    private static IReadOnlyList<Judgement> Judge(int redX, IReadOnlyList<(int X, int Z)>? path = null, int step = int.MaxValue)
     {
         var (world, record) = (new VoxelWorld(), new WorldProvenance());
         var places = new HashSet<WalkPlace>();
         for (var x = 0; x <= Length; x++)
             for (var z = 0; z <= 4; z++)
             {
-                if (x >= moatX && x < moatX + 4) continue;
-                places.Add(new WalkPlace(x, z, 10));
+                places.Add(new WalkPlace(x, z, x < step ? 10 : 13));
                 world.SetBlock(x, 0, z, Blocks.Bedrock);
             }
         var ground = new WalkGround(places, new HashSet<WalkPlace>(), PgmStudio.Geom.ColumnRect.FromSize(0, 0, Length + 1, 5),
-            Clear: places.ToDictionary(place => place, _ => 3));
+            Clear: places.ToDictionary(place => place, _ => 8));
         record.Lay([(redX, 2)], 14, 16, Red, StampParts.Body);
         record.Lay([(Length - redX, 2)], 14, 16, Blue, StampParts.Body);
         var intent = new MapIntent
@@ -76,10 +75,10 @@ public sealed class SpacingCriteriaTests
     }
 
     [Test]
-    public async Task A_goal_its_own_team_cannot_walk_to_is_not_walked_to()
+    public async Task A_goal_its_own_team_climbs_to_on_placed_blocks_is_not_walked_to()
     {
-        var faults = Judge(redX: 15, moatX: 108).Where(fault => fault.Criterion == SpacingCriteria.GoalWalkedTo).Select(fault => fault.Subject.ToString()).ToList();
+        var faults = Judge(redX: 15, step: 12).Where(fault => fault.Criterion == SpacingCriteria.GoalWalkedTo).Select(fault => fault.Subject.ToString()).ToList();
 
-        await Assert.That(faults).IsEquivalentTo([Blue.ToString(), Red.ToString()]);
+        await Assert.That(faults).IsEquivalentTo([Red.ToString()]);
     }
 }

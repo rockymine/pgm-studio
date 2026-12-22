@@ -8,9 +8,8 @@ namespace PgmStudio.Export.Tests;
 
 using Dict = Dictionary<string, object?>;
 
-/// <summary>The checks of the walk over a built world (<see cref="WalkChecks"/>): asked in order, the first gate that
-/// refuses is traversability, and kit reach leaves an unwalkable wool to it.</summary>
-public sealed class WalkChecksTests
+/// <summary>The checks of the walk over a built world: asked in order, and a wool nobody walks to refuses at the first gate alone.</summary>
+public sealed class MapWalkTests
 {
     /// <summary>Two plates with forty blocks of void between them, and nothing bridging.</summary>
     private const string TwoIslands =
@@ -41,18 +40,17 @@ public sealed class WalkChecksTests
     {
         await Assert.That(Checks.At(CheckStation.Walk)).IsEquivalentTo(new[]
         {
-            "WalkChecks.Traversable", "WalkChecks.KitPaysForTheBridge", "WalkChecks.NoDeadGround",
-            "WalkChecks.GoalsAreFound", "MapCriteria.Failing",
+            "MapCriteria.Refusing", "MapCriteria.GoalsAreFound", "MapCriteria.Failing",
         }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
     }
 
     [Test]
-    public async Task A_board_cut_in_two_is_refused_by_traversability_alone()
+    public async Task A_board_cut_in_two_is_refused_by_the_first_gate_alone()
     {
         var asked = Checks.Each(CheckStation.Walk, Walked(TwoIslands));
 
-        await Assert.That(Checks.FirstRefusing(asked)?.Gate).IsEqualTo("not traversable");
-        await Assert.That(asked.Where(entry => entry.Gate != "not traversable")
+        await Assert.That(Checks.FirstRefusing(asked)?.Gate).IsEqualTo("the map cannot be played");
+        await Assert.That(asked.Where(entry => entry.Gate != "the map cannot be played")
             .SelectMany(entry => entry.Findings).Any(finding => finding.Rule == ExportRules.NotTraversable)).IsFalse();
     }
 

@@ -1,3 +1,5 @@
+using PgmStudio.Minecraft.Movement;
+
 namespace PgmStudio.Measures;
 
 /// <summary>One kind of a measure: its name, its kind, the unit it answers in and the method on the build record that takes it.</summary>
@@ -44,7 +46,10 @@ public static class MeasureCatalogue
         new("distance", "walked to own", "blocks", typeof(Ways), nameof(Ways.Shortest), PlacedReadings.ToOwn),
         new("distance", "walked to enemy", "blocks", typeof(Ways), nameof(Ways.Shortest), PlacedReadings.ToEnemy),
         new("distance", "walked to enemy over own", "times", typeof(Ways), nameof(Ways.Shortest), PlacedReadings.EnemyOverOwn),
-        new("distance", "walked by every team", "blocks", typeof(Ways), nameof(Ways.From), PlacedReadings.ByTeams),
+        new("distance", "placed by own team", "blocks", typeof(TeamWays), nameof(TeamWays.All), TeamReadings.PlacedByOwn(WalkAim.Reach)),
+        new("distance", "unreached", "things", typeof(TeamWays), nameof(TeamWays.All), TeamReadings.Unreached(WalkAim.Reach)),
+        new("distance", "unreached spare", "things", typeof(TeamWays), nameof(TeamWays.All), TeamReadings.SpareUnreached(WalkAim.Reach)),
+        new("distance", "beyond the kit", "things", typeof(TeamWays), nameof(TeamWays.All), TeamReadings.BeyondTheKit(WalkAim.Reach)),
         new("distance", "to line", "blocks", typeof(Ways), nameof(Ways.ToLine), PlacedReadings.ToLine),
         new("distance", "from doors", "columns", typeof(RoomFloor), nameof(RoomFloor.Doors), PlacedReadings.FromDoors),
         new("distance", "to open sky", "blocks", typeof(Lookout), nameof(Lookout.Of), SightReadings.ToOpenSky),
@@ -76,6 +81,7 @@ public static class MeasureCatalogue
         new("extent", "stacks", "stacks", typeof(Contents), nameof(Contents.Chests), Readings.Stacks),
         new("extent", "parts over the ground", "parts", typeof(Contents), nameof(Contents.Parts), Readings.Parts),
         new("extent", "turns unused", "turns", typeof(Copies), nameof(Copies.Unused), Readings.TurnsUnused, EveryPiece: true),
+        new("extent", "uneditable", "columns", typeof(Uneditable), nameof(Uneditable.Patches), TeamReadings.Uneditable),
         new("cover", "up", "blocks", typeof(Cover), nameof(Cover.Over)),
         new("cover", "under", "blocks", typeof(Cover), nameof(Cover.Under)),
         new("cover", "inside", "places", typeof(Cover), nameof(Cover.Inside)),
