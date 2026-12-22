@@ -1,3 +1,4 @@
+using PgmStudio.Build.Paint;
 using PgmStudio.World;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
@@ -18,7 +19,7 @@ public sealed class SurfacePatchesTests
         RimEdges = RimEdges.Void,
     };
 
-    private static readonly PaintRule Sand = new(new SolidMaterial(Blocks.Sand), YFrom: 6);
+    private static readonly PaintRule Sand = new(new SolidMaterial(Blocks.Sand), [new HeightMask(From: 6), new DepthMask(1)]);
 
     /// <summary>A 20 by 20 field topping out at y 5 with <paramref name="raised"/> columns a course higher, painted
     /// with a rule laying sand on every top course at y 6 or over.</summary>
@@ -70,7 +71,7 @@ public sealed class SurfacePatchesTests
     [Test]
     public async Task A_rule_held_to_a_place_keeps_its_small_patch()
     {
-        var held = Sand with { Cells = Square(8, 8, 2).ToHashSet() };
+        var held = Sand with { Masks = [.. Sand.Masks, new CellsMask(Square(8, 8, 2).ToHashSet())] };
         var world = Painted(Square(8, 8, 2), Theme, held);
         foreach (var (x, z) in Square(8, 8, 2))
             await Assert.That(world.GetBlock(x, 6, z).Id).IsEqualTo(Blocks.Sand);

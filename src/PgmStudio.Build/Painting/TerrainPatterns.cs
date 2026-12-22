@@ -452,6 +452,13 @@ internal static class LogAxis
     /// <summary>The two bits of a log's data that carry its axis, above the two that carry its species.</summary>
     public const int Upright = 0, AlongX = 4, AlongZ = 8;
 
+    private const int PillarUpright = 2;
+
+    /// <summary>The data of a log or a quartz pillar on one of the axes above.</summary>
+    public static int Turned(int id, int data, int axis) => Blocks.MeaningOf(id) == DataMeaning.PillarAxis
+        ? PillarUpright + axis / AlongX
+        : (data & 3) | axis;
+
     /// <summary>The axis a log lies on here, or <see cref="Upright"/> where none of its faces may be sawn.</summary>
     public static int Laid(in BucketContext ctx) => ctx.PerimeterRun switch
     {
@@ -493,7 +500,7 @@ public sealed record LaidLogMaterial(int Id, int Data = 0) : TerrainMaterial
     /// <inheritdoc/>
     public override bool Draws() => true;
 
-    public override (int Id, int Data) Resolve(in BucketContext ctx) => (Id, (Data & 3) | LogAxis.Laid(in ctx));
+    public override (int Id, int Data) Resolve(in BucketContext ctx) => (Id, LogAxis.Turned(Id, Data, LogAxis.Laid(in ctx)));
 }
 
 /// <summary>
@@ -523,11 +530,9 @@ public sealed record LogCheckerMaterial(int Size, int Id, int Data = 0) : Terrai
 
     public override (int Id, int Data) Resolve(in BucketContext ctx)
     {
-        // The data a log carries is its species in the low two bits and its axis in the two above, so the
-        // author names the wood and the pattern supplies the turn — the rule a window's block already follows.
-        var wood = Data & 3;
         // One square of the two stands whatever the geometry says; the other takes the turn the geometry
         // allows, which on a face with no run to follow is upright as well (LogAxis).
-        return (Id, wood | (CheckerMaterial.Parity(in ctx, Size) == 0 ? LogAxis.Upright : LogAxis.Laid(in ctx)));
+        var axis = CheckerMaterial.Parity(in ctx, Size) == 0 ? LogAxis.Upright : LogAxis.Laid(in ctx);
+        return (Id, LogAxis.Turned(Id, Data, axis));
     }
 }

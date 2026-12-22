@@ -1,3 +1,4 @@
+using PgmStudio.Build.Paint;
 using PgmStudio.World;
 using PgmStudio.Geom;
 using PgmStudio.Build.Painting;
@@ -337,7 +338,7 @@ public sealed class TerrainPainterTests
             columns.Add(Seg(x, z, 1, 9));
         var terrain = TerrainBuilder.Build(columns);
         var rule = new PaintRule(new SolidMaterial(Blocks.Sand),
-            Cells: new HashSet<(int X, int Z)>([(0, 2), (1, 2)]), Id: "beach");
+            [new CellsMask(new HashSet<(int X, int Z)>([(0, 2), (1, 2)])), new DepthMask(1)], Id: "beach");
         var record = terrain.Record;
         TerrainPainter.Paint(terrain.World, record,
             new Dictionary<string, IReadOnlyDictionary<(int X, int Z), int>> { ["ground"] = terrain.SurfaceTop },
