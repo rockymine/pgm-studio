@@ -3,14 +3,9 @@ using PgmStudio.Build.Composition.Shapes;
 
 namespace PgmStudio.Build.Composition;
 
-/// <summary>The rect and edge arithmetic the seat step reads: building a neighbour's rect from a seat,
-/// projecting seated boxes onto an edge, clearance tests, and the hub joint each dock records.</summary>
+/// <summary>The rect and edge arithmetic the seat step reads: projecting seated boxes onto an edge, clearance tests, and the hub joint each dock records.</summary>
 public static class SeatGeometry
 {
-    /// <summary>The rect of a box seated at <paramref name="seat"/> on the hub edge, reaching outward from it.</summary>
-    internal static ColumnRect NeighbourRect(Side edge, int seat, int depth, int along, ColumnRect hub) =>
-        Frame.OfSide(hub, edge).ToMap(ColumnRect.FromSize(seat, 0, along, depth));
-
     /// <summary>The along stretch of <paramref name="edge"/> a seated box keeps clear, or null where it lies too far out.</summary>
     internal static EdgeSpan? ProjectOntoEdge(Side edge, ColumnRect hub, int depth, ColumnRect seated, int separationCells)
     {

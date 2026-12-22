@@ -13,7 +13,7 @@ public static class UnitSeating
 {
     /// <summary>The hub's compound built once: its box, free runs per edge, the front edge and its enclosed holes.</summary>
     internal static (Box? Box, IReadOnlyDictionary<Side, IReadOnlyList<EdgeSpan>> Runs, Side Front,
-        IReadOnlySet<(int X, int Z)> Holes)
+        Columns Holes)
         Emit(CompoundForm form, ColumnRect hubRect, Frame frame, int laneWidth,
              RingWalls? walls, IReadOnlyList<(int Start, int Width)>? arms)
     {
@@ -28,38 +28,16 @@ public static class UnitSeating
             HubWalls: walls, HubArms: arms, HubLaneWidth: laneWidth);
         if (HubBoxEmitter.Fill(hubBox, form, hubBox.HubLaneWidth, flipV: flipV, ringWalls: walls,
                 armLayout: arms) is not { } hub)
-            return (null, empty, frontEdge, new HashSet<(int X, int Z)>());
+            return (null, empty, frontEdge, Columns.Empty);
 
         var runs = HubBoxEmitter.Offers(hubBox, hub).GroupBy(o => o.Edge).ToDictionary(
             g => g.Key,
             g => (IReadOnlyList<EdgeSpan>)g.Select(o => o.Interval).ToList());
-        return (hubBox, runs, frontEdge, Enclosed(hubRect, UnitPieces.Lay(hub, hubBox).Pieces));
+        var land = Columns.Of(UnitPieces.Lay(hub, hubBox).Pieces.Select(piece => piece.Rect).ToList());
+        return (hubBox, runs, frontEdge, land.Filled().Except(land));
     }
 
-    private static HashSet<(int X, int Z)> Enclosed(ColumnRect box, IReadOnlyList<UnitPiece> pieces)
-    {
-        var land = new HashSet<(int X, int Z)>();
-        foreach (var piece in pieces)
-            for (var x = piece.Rect.MinX; x < piece.Rect.MinX + piece.Rect.Width; x++)
-                for (var z = piece.Rect.MinZ; z < piece.Rect.MinZ + piece.Rect.Depth; z++)
-                    land.Add((x, z));
-        var empty = new HashSet<(int X, int Z)>();
-        for (var x = box.MinX; x < box.MinX + box.Width; x++)
-            for (var z = box.MinZ; z < box.MinZ + box.Depth; z++)
-                if (!land.Contains((x, z))) empty.Add((x, z));
-        var reached = new HashSet<(int X, int Z)>();
-        var queue = new Queue<(int X, int Z)>(empty.Where(c => c.X == box.MinX || c.Z == box.MinZ
-            || c.X == box.MinX + box.Width - 1 || c.Z == box.MinZ + box.Depth - 1));
-        foreach (var c in queue) reached.Add(c);
-        while (queue.Count > 0)
-        {
-            var (x, z) = queue.Dequeue();
-            foreach (var n in new[] { (x + 1, z), (x - 1, z), (x, z + 1), (x, z - 1) })
-                if (empty.Contains(n) && reached.Add(n)) queue.Enqueue(n);
-        }
-        empty.ExceptWith(reached);
-        return empty;
-    }
+    private static EdgeSpan Stretch(Side edge, int seat, NeighbourRequest request) => new(edge, new Span(seat, seat + request.Along));
 
     /// <summary>The free runs on the hub edge a front neighbour meets, empty where the form does not fit.</summary>
     internal static IReadOnlyList<EdgeSpan> FrontRuns(
@@ -195,7 +173,7 @@ public static class UnitSeating
         }
         if (seat is not { } s) return null;
         return new FullMouthDock(
-            SeatGeometry.NeighbourRect(edge, s, request.Depth, request.Along, hubRect), new EdgeSpan(edge, new Span(s, s + request.Along)), request);
+            RectLayout.Lay(hubRect, Stretch(edge, s, request), request.Depth), Stretch(edge, s, request), request);
     }
 
     /// <summary>An edge's free runs cut to the seats whose centre stands within slack cells of the given centre.</summary>
@@ -217,7 +195,7 @@ public static class UnitSeating
     /// with a <see cref="NeighbourRequest.Toward"/> side stands at the end of the back edge that side meets.</summary>
     private static double? SpawnCentre(
         NeighbourRequest spawn, Side edge, int edgeLen, Frame frame, ColumnRect hub, Side frontEdge,
-        IReadOnlySet<(int X, int Z)> holes)
+        Columns holes)
     {
         if (spawn.Toward is { } toward)
             return SeatGeometry.SideEdge(frame, toward) is Side.North or Side.West
@@ -227,7 +205,7 @@ public static class UnitSeating
         return lateral ? HoleCentre(edge, hub, holes) ?? edgeLen / 2.0 : null;
     }
 
-    private static double? HoleCentre(Side edge, ColumnRect hub, IReadOnlySet<(int X, int Z)> holes)
+    private static double? HoleCentre(Side edge, ColumnRect hub, Columns holes)
     {
         if (holes.Count == 0) return null;
         var onEdge = Frame.OfSide(hub, edge);
@@ -285,7 +263,7 @@ public static class UnitSeating
             if (Math.Max(0, -lo) + Math.Max(0, hi - edgeLen) > overhangBudget) continue;
             if (!Docks(runs, lo, hi, laneWidth)) continue;
             if (PinchesAtEnd(runs, seat, seat + request.Along)) continue;
-            var box = SeatGeometry.NeighbourRect(edge, seat, request.Depth, request.Along, hubRect);
+            var box = RectLayout.Lay(hubRect, Stretch(edge, seat, request), request.Depth);
             var overhangs = seat < 0 || seat + request.Along > edgeLen;
             if (seated.Any(b => b.Kind is BoxKind.Spawn or BoxKind.Wool
                     && (overhangs ? SeatGeometry.TooClose(b.Rect, box, seatGapCells) : SeatGeometry.Overlap(b.Rect, box)))) continue;
@@ -361,7 +339,7 @@ public static class UnitSeating
             foreach (var run in runs)
                 for (var seat = run.Span.Min - e.Span.Min; seat <= run.Span.Max - e.Span.Min - e.Span.Length; seat++)
                 {
-                    var box = SeatGeometry.NeighbourRect(edge, seat, request.Depth, request.Along, hubRect);
+                    var box = RectLayout.Lay(hubRect, Stretch(edge, seat, request), request.Depth);
                     if (ShapeRelation.SharedEdge(hubRect, box)?.LocalTo(hubRect) is not null
                         && !seated.Any(b => SeatGeometry.Overlap(b.Rect, box))
                         && !seated.Any(b => b.Kind is BoxKind.Spawn or BoxKind.Wool && SeatGeometry.TooClose(b.Rect, box, separationCells)))

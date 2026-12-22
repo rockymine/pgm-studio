@@ -26,6 +26,19 @@ public sealed class RectLayoutTests
     }
 
     [Test]
+    public async Task A_rectangle_laid_on_a_stretch_reads_back_as_a_joint_on_that_stretch()
+    {
+        var host = ColumnRect.FromSize(-3, 5, 9, 7);
+        foreach (var side in Sides.All)
+        {
+            var stretch = new EdgeSpan(side, new Span(2, 6));
+            var laid = RectLayout.Lay(host, stretch, 4);
+            await Assert.That(RectLayout.Read([host, laid]).Joints.Single().Shared.LocalTo(host)).IsEqualTo(stretch);
+            await Assert.That(laid.Across(side).Length).IsEqualTo(4);
+        }
+    }
+
+    [Test]
     public async Task A_joint_is_whole_where_it_covers_one_rects_side()
     {
         var within = RectLayout.Read([ColumnRect.FromSize(0, 0, 4, 6), ColumnRect.FromSize(4, 1, 3, 2)]);
