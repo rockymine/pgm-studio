@@ -21,7 +21,7 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
     {
         Get("/map/{slug}/criteria");
         Description(b => b.Refuses(404).AlsoText().Reads(
-            new QueryWord("failing", "`1` answers only the judgements that are not met. Absent answers every one.", ["0", "1"]),
+            new QueryWord("met", "`1` lists the judgements that are met too. Absent lists those that fail.", ["0", "1"]),
             new QueryWord("limit", $"The most blocks listed for one block criterion. Absent lists {Listed}.", Min: 0, Max: 1_000_000)));
     }
 
@@ -35,15 +35,13 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
             return;
         }
 
-        var failing = Query<string?>("failing", isRequired: false) is "1" or "true";
+        var listsMet = Query<string?>("met", isRequired: false) is "1" or "true";
         var limit = Query<int?>("limit", isRequired: false) is { } asked ? Math.Max(0, asked) : Listed;
         var onFoot = PgmStudio.Export.BuiltWalk.Ground(read.Built, read.Doc);
         var space = PgmStudio.Export.MapCriteria.SpaceOf(read.Built, onFoot, read.LaidTo);
         var reading = BuildZoneCriteria.Front(space);
-        var judged = CriteriaCatalogue.Judge(space)
-            .Where(judgement => !failing || !judgement.Met)
-            .Select(judgement => Dto(judgement, limit))
-            .ToList();
+        var judged = CriteriaCatalogue.Judge(space);
+        var met = judged.Where(judgement => judgement.Met).CountBy(judgement => judgement.Criterion).ToDictionary();
         var front = reading is null ? null
             : $"front {BuildZoneFit.Where(reading, reading.Front)}, zone {BuildZoneFit.Where(reading, reading.Zone)} "
               + $"in {reading.Pieces} pieces covering {reading.Share:P0}, ends inset {reading.Ends.Low} and {reading.Ends.High}"
@@ -52,15 +50,15 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
         var criteria = CriteriaCatalogue.All
             .Select(criterion => new CriterionDto(criterion.Name, criterion.Group, criterion.Asks, criterion.Subject.Word, criterion.Subject.Part, criterion.Against, criterion.Reads,
                 CriteriaCatalogue.Measure(criterion), [.. criterion.Limits.Select(held => new LimitDto(held.Name, held.Low, held.High, held.Unit))],
-                criterion.Verdict))
+                criterion.Verdict, met.GetValueOrDefault(criterion)))
             .ToList();
 
         if (TextAnswer.Wanted(HttpContext))
         {
-            await TextAnswer.WriteAsync(HttpContext, Text(CriteriaCatalogue.All, judged, front), ct);
+            await TextAnswer.WriteAsync(HttpContext, Text(CriteriaCatalogue.All, [.. judged.Select(judgement => Dto(judgement, limit))], front), ct);
             return;
         }
-        await Send.OkAsync(new CriteriaReadDto(criteria, judged, front), ct);
+        await Send.OkAsync(new CriteriaReadDto(criteria, [.. judged.Where(judgement => listsMet || !judgement.Met).Select(judgement => Dto(judgement, limit))], front), ct);
     }
 
     private static JudgementDto Dto(Judgement judgement, int limit) =>

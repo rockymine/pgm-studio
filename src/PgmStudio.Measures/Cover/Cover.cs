@@ -1,9 +1,12 @@
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
+using PgmStudio.Minecraft.Palette;
+using PgmStudio.Vocabulary;
+using PgmStudio.World;
 
 namespace PgmStudio.Measures;
 
-/// <summary>What stands over a subject: for each column of its footprint, the air between its top and the next block above.</summary>
+/// <summary>What stands over, under and beside the blocks of a subject.</summary>
 public static class Cover
 {
     /// <summary>Each column's courses of air up to the block over the subject's top, null where the sky is open.</summary>
@@ -17,6 +20,24 @@ public static class Cover
             over[cell] = above.IsEmpty ? null : above.Lowest - courses.Highest - 1;
         }
         return over;
+    }
+
+    /// <summary>The block a piece stands on in the column it was placed at, plants passed over, or null.</summary>
+    public static (int Id, int Data, (int X, int Y, int Z) At)? Under(Space space, PieceId thing)
+    {
+        if (space.World is not { } world || space.Record.Listed(thing) is not { } piece) return null;
+        var (x, z) = piece.Placement.Frame.Origin;
+        if (!space.Record.BlocksOf(thing).TryGetValue((x, z), out var own)) return null;
+        var before = space.Record.Before;
+        var y = own.Lowest;
+        while (y < CourseSet.Height && Stands(y)) y++;
+        while (y >= 0 && !Stands(y)) y--;
+        if (y < 0) return null;
+        var (id, data) = world.GetBlock(x, y, z);
+        return (id, data, (x, y, z));
+
+        bool Stands(int course) => world.GetBlock(x, course, z).Id != Blocks.Air
+            && before.BlockAt(x, course, z)?.Piece is var held && held != thing && held?.Kind != PieceKinds.Flora;
     }
 
     /// <summary>The faces of block x, y, z whose neighbour inside the world's height is a block <paramref name="matches"/> takes.</summary>

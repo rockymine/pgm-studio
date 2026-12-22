@@ -87,6 +87,9 @@ public sealed class WorldProvenance
         return [.. Pieces.Where(piece => laying.Contains(piece.Id))];
     }
 
+    /// <summary>The piece called <paramref name="id"/> as it was listed, or null.</summary>
+    public Piece? Listed(PieceId id) => _pieces.GetValueOrDefault(id);
+
     /// <summary>List <paramref name="piece"/>, keeping the first placement of a piece laid in several goes.</summary>
     public void List(Piece piece) => _pieces.TryAdd(piece.Id, piece);
 

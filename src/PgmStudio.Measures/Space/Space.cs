@@ -21,6 +21,7 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
 {
     private MapIntent? stated;
     private ZoneStatements? zones;
+    private IReadOnlyList<PieceId>? things;
     private IReadOnlyDictionary<WalkPlace, int>? reached;
 
     private Space(Space other) =>
@@ -29,6 +30,9 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
 
     /// <summary>The intent with every team's image of what one team states, or an empty intent where none is given.</summary>
     public MapIntent Stated => stated ??= SymmetryExpander.Expand(Standing?.Intent ?? new MapIntent());
+
+    /// <summary>Every piece the record holds a block of, in id order.</summary>
+    public IReadOnlyList<PieceId> Things => things ??= Subject.Things(Record);
 
     /// <summary>What the intent states about building.</summary>
     public ZoneStatements Zones => zones ??= ZoneStatements.Of(Standing ?? Standing.Stated(new MapIntent()));
@@ -45,6 +49,12 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
 
     /// <summary>The block holding a stated point: its column, and the course its height stands in.</summary>
     public static (int X, int Y, int Z) BlockHolding(Pt point) => Column.BlockHolding(point.X, point.Y, point.Z);
+
+    /// <summary>Each single subject that <paramref name="asked"/> names here, without pieces that hold no block of it.</summary>
+    public IEnumerable<Subject> Named(Subject asked) =>
+        asked.Kind != SubjectKind.Piece ? [asked]
+        : (asked.Piece is { } one ? [one] : Things.Where(thing => asked.Word is { } kind ? thing.Kind == kind : !thing.OfTheGround))
+            .Select(thing => new Subject(thing, asked.Part)).Where(subject => subject.BlocksIn(Record).Count > 0);
 
     private Dictionary<WalkPlace, int> ReachedFrom(IReadOnlyList<WalkPlace> seats)
     {
