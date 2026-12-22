@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Houses;
 using PgmStudio.Build.Library;
 using PgmStudio.Build.Reading;
@@ -9,6 +10,7 @@ using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
+using PgmStudio.Vocabulary;
 
 using PgmStudio.Tests;
 
@@ -89,7 +91,7 @@ public sealed class MirrorCentreWorldTests
         await Assert.That(compared).IsGreaterThan(0);
     }
 
-    /// <summary>A board with a wool room in a house of mixed walls, an even sized monument and a core.</summary>
+    /// <summary>A board with a wool room, an even sized monument and a core.</summary>
     private static TestBoard Furnished(string mirror, double centerX, double centerZ) =>
         new TestBoard(mirror, "Mirror Probe", centerX: centerX, centerZ: centerZ)
             .Land(20, 4, 70, 40, 12)
@@ -116,7 +118,13 @@ public sealed class MirrorCentreWorldTests
         var board = Furnished(mirror, centerX, centerZ);
         var layout = board.Layout();
         layout.RoomStyles = new SketchRoomStyles { Wool = JsonSerializer.SerializeToElement(JsonNode.Parse(HouseStyleJson.Serialize(SeedFolder.House("spruce-roofed-stone-cottage")))) };
-        var world = WorldBuilder.Build(layout.ToJson(), board.Intent()).World;
+        layout.Dressing = JsonSerializer.SerializeToElement(JsonNode.Parse(DressingJson.Serialize(new DressingDoc
+        {
+            Props = [new HouseProp { Id = "hut", Seed = 5, Style = SeedFolder.House("spruce-roofed-stone-cottage"), Wings = [new AuthoredWing([[44, 26], [50, 35]])] }],
+        })));
+        var built = WorldBuilder.Build(layout.ToJson(), board.Intent());
+        await Assert.That(built.Provenance.Pieces.Count(piece => piece.Id.Kind == PieceKinds.House)).IsEqualTo(Symmetry.Order(mirror));
+        var world = built.World;
         var fold = layout.Fold();
 
         var laid = 0;
