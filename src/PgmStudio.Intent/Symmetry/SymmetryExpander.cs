@@ -78,7 +78,7 @@ public static class SymmetryExpander
         if (b.Areas.Count == 0 && b.Holes.Count == 0) return build;
         // `with`, not a named rebuild — see the MapIntent-level comment above: a field this method does not
         // name keeps its value instead of being dropped on every symmetric map.
-        return b with { Areas = OrbitAreas(b.Areas, fold), Holes = OrbitRects(b.Holes, fold) };
+        return b with { Areas = OrbitAreas(b.Areas, fold), Holes = OrbitRings(b.Holes, fold) };
     }
 
     // Lanes orbit exactly as build areas do — same rects, same dedup — so a lane drawn on one side opens on
@@ -89,31 +89,19 @@ public static class SymmetryExpander
         return new WaterLaneIntent { Rects = OrbitAreas(l.Rects, fold) };
     }
 
-    // An area keeps its id and each image it adds states none, the way a filled spawn does.
-    private static List<PieceArea> OrbitAreas(List<PieceArea> areas, Fold fold)
-    {
-        var outp = new List<PieceArea>();
-        void Add(PieceArea area) { if (!outp.Any(kept => kept.SameGround(area))) outp.Add(area); }
-        foreach (var area in areas)
-        {
-            Add(area);
-            for (var k = 1; k < fold.Order; k++)
-                Add(area.Mapped((x, z) => fold.Point(x, z, k)) with { Id = "", StampsOff = null });
-        }
-        return outp;
-    }
+    private static List<PieceArea> OrbitAreas(List<PieceArea> areas, Fold fold) =>
+        OrbitRings(areas, fold, image => image with { Id = "", StampsOff = null });
 
-    private static List<Rectangle> OrbitRects(List<Rectangle> rects, Fold fold)
+    private static List<T> OrbitRings<T>(List<T> rings, Fold fold, Func<T, T>? unnamed = null) where T : RegionRing
     {
-        var seen = new HashSet<(double, double, double, double)>();
-        var outp = new List<Rectangle>();
-        void Add(Rectangle r) { if (seen.Add((r.MinX, r.MinZ, r.MaxX, r.MaxZ))) outp.Add(r); }
-        foreach (var r in rects)
-        {
-            Add(r);
-            for (var k = 1; k < fold.Order; k++) Add(TransformRect(r, fold, k));
-        }
-        return outp;
+        var held = new List<T>();
+        foreach (var ring in rings)
+            for (var k = 0; k < fold.Order; k++)
+            {
+                var image = k == 0 ? ring : (T)TransformRing(ring, fold, k);
+                if (!held.Any(kept => kept.SameGround(image))) held.Add(k == 0 || unnamed is null ? image : unnamed(image));
+            }
+        return held;
     }
 
     // ── spawns ──────────────────────────────────────────────────────────────────────────
@@ -136,7 +124,7 @@ public static class SymmetryExpander
                     Id = "", Stamp = src.Stamp.At(k),
                     Reflected = src.Reflected != fold.Reflects(k),
                     Point = TransformPt(src.Point, fold, k),
-                    Protection = src.Protection.Select(r => TransformRect(r, fold, k)).ToList(),
+                    Protection = [.. src.Protection.Select(ring => TransformRing(ring, fold, k))],
                     Yaw = TransformYaw(src.Yaw, fold, k),
                     House = src.House?.Mapped(rect => TransformRect(rect, fold, k), fold.ImageTurn(k)),
                     Iron = [.. src.Iron.Select(iron => TransformPt(iron, fold, k))],
@@ -167,7 +155,7 @@ public static class SymmetryExpander
                     Id = "", Stamp = src.Stamp.At(k),
                     Reflected = src.Reflected != fold.Reflects(k),
                     Color = "",   // orbit copies default to the new owner team's colour (WoolGenerator.ColorSlug)
-                    Protection = src.Protection.Select(r => TransformRect(r, fold, k)).ToList(),
+                    Protection = [.. src.Protection.Select(ring => TransformRing(ring, fold, k))],
                     House = src.House?.Mapped(rect => TransformRect(rect, fold, k), fold.ImageTurn(k)),
                     Doors = TransformDoors(src.Doors, fold, k),
                     Spawn = TransformPt(src.Spawn, fold, k),
@@ -283,7 +271,7 @@ public static class SymmetryExpander
         var have = new HashSet<(string Id, string Team)>(owned.Select(zone => (zone.Id, zone.Team)));
         foreach (var zone in authored)
         {
-            if (zone.Team.Length == 0) { result.Add(zone with { Area = OrbitRects(zone.Area, fold) }); continue; }
+            if (zone.Team.Length == 0) { result.Add(zone with { Area = OrbitRings(zone.Area, fold) }); continue; }
             result.Add(zone);
             var index = IndexOfTeam(teams, zone.Team);
             if (index < 0) continue;
@@ -291,7 +279,7 @@ public static class SymmetryExpander
             {
                 var team = teams[(index + k) % teams.Count];
                 if (!have.Add((zone.Id, team.Id))) continue;
-                List<Rectangle> area = [.. zone.Area.Select(rect => TransformRect(rect, fold, k))];
+                List<RegionRing> area = [.. zone.Area.Select(ring => TransformRing(ring, fold, k))];
                 if (!owned.Any(kept => kept.Team == team.Id && kept.Area.SequenceEqual(area)))
                     result.Add(zone with { Team = team.Id, Area = area });
             }
@@ -443,6 +431,9 @@ public static class SymmetryExpander
         var (x, z) = fold.Point(p.X, p.Z, k);
         return new Pt(x, p.Y, z);
     }
+
+    private static RegionRing TransformRing(RegionRing ring, Fold fold, int k) =>
+        ring.Mapped((x, z) => fold.Point(x, z, k));
 
     private static Rectangle TransformRect(Rectangle r, Fold fold, int k) =>
         fold.Image(r, k).Rounded();

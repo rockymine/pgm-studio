@@ -5,7 +5,7 @@ using PgmStudio.Intent;
 
 namespace PgmStudio.Pgm.Authoring;
 
-/// <summary>One play piece where the sketch draws it: its id, kind, colour, rectangle, and whether it moves only with another.</summary>
+/// <summary>One play piece where the sketch draws it: its id, kind, colour and ground.</summary>
 /// <param name="Id">The piece's id, which the piece route moves it by.</param>
 /// <param name="Kind">What it is, a <see cref="PieceKinds"/> word.</param>
 /// <param name="Color">The colour it is drawn in, or empty.</param>
@@ -13,7 +13,7 @@ namespace PgmStudio.Pgm.Authoring;
 /// <param name="Carried">Whether it moves only with another, as an image or seated cube.</param>
 /// <param name="Line">A wall's corners in order, on block corners; null for any other.</param>
 /// <param name="Shape">A control point's pad (<see cref="ControlPointShapes"/>); null for every other piece.</param>
-/// <param name="Ring">An area's or lane's corners in ring order; null for any other.</param>
+/// <param name="Ring">The corners of an area, lane or room, or null.</param>
 public readonly record struct PlayPiece(
     string Id, string Kind, string Color, Rectangle Rect, bool Carried, int[][]? Line = null, string? Shape = null,
     int[][]? Ring = null);
@@ -38,7 +38,7 @@ public static class PlayPieces
         {
             if (spawn.Protection.Count > 0)
             {
-                yield return Piece(spawn.Id, PieceKinds.Spawn, TeamColor(spawn.Team), spawn.Protection[0], spawn.Stamp);
+                yield return Piece(spawn.Id, PieceKinds.Spawn, TeamColor(spawn.Team), spawn.Protection[0].Bounds, spawn.Stamp) with { Ring = spawn.Protection[0].Points };
                 yield return new PlayPiece(PlayIds.Marker(spawn.Id), PieceKinds.SpawnPoint, TeamColor(spawn.Team),
                                            Marker(spawn.Point), Carried(spawn.Id, spawn.Stamp));
             }
@@ -51,7 +51,7 @@ public static class PlayPieces
             if (wool.Protection.Count > 0)
             {
                 var color = wool.Color.Length > 0 ? wool.Color : TeamColor(wool.Owner);
-                yield return Piece(wool.Id, PieceKinds.WoolRoom, color, wool.Protection[0], wool.Stamp);
+                yield return Piece(wool.Id, PieceKinds.WoolRoom, color, wool.Protection[0].Bounds, wool.Stamp) with { Ring = wool.Protection[0].Points };
                 yield return new PlayPiece(PlayIds.Marker(wool.Id), PieceKinds.WoolSpawn, color, Marker(wool.Spawn),
                                            Carried(wool.Id, wool.Stamp));
             }

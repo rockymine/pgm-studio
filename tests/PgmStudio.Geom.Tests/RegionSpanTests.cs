@@ -68,15 +68,5 @@ public sealed class RegionSpanTests
         await Assert.That(RegionSpan.Cells(rect).Count()).IsEqualTo(25 * 20);
         await Assert.That(RegionSpan.HoldsBlock(rect, 14, 9)).IsTrue();
         await Assert.That(RegionSpan.HoldsBlock(rect, 15, 9)).IsFalse();
-        await Assert.That(RegionSpan.Around([rect, new Rectangle(20, 0, 22, 30)])).IsEqualTo(new ColumnRect(-10, -10, 22, 30));
-    }
-
-    [Test]
-    public async Task A_region_of_two_rectangles_holds_their_columns_once_and_stops_one_short_of_each_max()
-    {
-        var columns = RegionSpan.Columns([new Rectangle(0, 0, 4, 2), new Rectangle(2, 0, 6, 2)]);
-        await Assert.That(columns.Count).IsEqualTo(12);
-        await Assert.That(columns.Bounds).IsEqualTo(new ColumnRect(0, 0, 6, 2));
-        await Assert.That(columns.Contains(6, 0)).IsFalse();
     }
 }

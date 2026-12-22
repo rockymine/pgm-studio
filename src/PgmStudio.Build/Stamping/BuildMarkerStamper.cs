@@ -41,9 +41,9 @@ public static class BuildMarkerStamper
 
     /// <summary>The columns the outline runs through, ordered by z then x.</summary>
     public static IReadOnlyList<(int X, int Z)> MarkerCells(
-        Columns areas, IEnumerable<ColumnRect> holes, IReadOnlyDictionary<(int X, int Z), int> surfaceTop)
+        Columns areas, Columns holes, IReadOnlyDictionary<(int X, int Z), int> surfaceTop)
     {
-        var build = areas.Except(Columns.Of(holes.ToList()));
+        var build = areas.Except(holes);
         if (build.IsEmpty) return [];
         var taken = build.Union(Columns.Of(surfaceTop.Keys.Select(column => (Column)column)));
         var facesVoid = Sides.Select(side => build.Except(taken.Shifted(-side.X, -side.Z))).ToArray();

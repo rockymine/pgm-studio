@@ -535,11 +535,9 @@ RectilinearUnion.Outlines(IReadOnlyList<(intMinX,intMinZ,intMaxX,intMaxZ)>)	O8	U
 Reflection	O7	The mirror image across an upright plane facing any way, as a PGM mirror region states one.	
 Reflection.Point(double,double,double,double,double,double)	O7	A point across the plane through (ox, oz) whose normal is (nx, nz); a zero normal leaves it.	
 RegionSpan	A3	The blocks a PGM region's bounds hold, on one axis or over a Rectangle.	
-RegionSpan.Around(IReadOnlyList<Rectangle>)	A3	The blocks round every rectangle of a region, max exclusive; the region must not be empty.	
 RegionSpan.Blocks(Rectangle)	A3	The blocks a rectangle holds, max exclusive.	
 RegionSpan.Blocks(double,double)	A3	The first and last block between two bounds, in either order; empty when Last < First.	
 RegionSpan.Cells(Rectangle)	A3	Every block column a rectangle holds.	
-RegionSpan.Columns(IEnumerable<Rectangle>)	A3	Every block column the rectangles of a region hold, as one set: the way a PGM region becomes Geom.Columns.	
 RegionSpan.HoldsBlock(Rectangle,int,int)	A3	Whether the block column at x, z is inside a rectangle.	
 RegionSpan.HoldsBlock(double,double,int)	A3	Whether the block at block is inside the bounds, tested at its centre.	
 RegionSpan.HoldsPoint(double,double,double)	A3	Whether a point lies inside the bounds: on or between the two, both edges included.	

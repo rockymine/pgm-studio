@@ -28,7 +28,7 @@ public sealed class PieceMoveRouteTests
         {"meta":{"name":"Weirgate"},
          "teams":[{"id":"red","name":"Red","color":"red","size":8}],
          "spawns":[{"team":"red","point":{"x":5,"y":12,"z":5},
-                    "protection":[{"minX":0,"minZ":0,"maxX":10,"maxZ":10}],
+                    "protection":[{"points":[[0,0],[10,0],[10,10],[0,10]]}],
                     "house":{"wings":[{"corners":[[2,2],[7,7]]}]}}]}
         """;
 
@@ -180,8 +180,8 @@ public sealed class PieceMoveRouteTests
 
         var spawn = await SpawnAsync(client, slug);
         var region = spawn.GetProperty("protection").EnumerateArray().Single();
-        await Assert.That(region.GetProperty("minX").GetDouble()).IsEqualTo(100);
-        await Assert.That(region.GetProperty("minZ").GetDouble()).IsEqualTo(50);
+        await Assert.That(region.GetProperty("points")[0][0].GetInt32()).IsEqualTo(100);
+        await Assert.That(region.GetProperty("points")[0][1].GetInt32()).IsEqualTo(50);
         // The marker and the building travelled the same hundred and fifty blocks.
         await Assert.That(spawn.GetProperty("point").GetProperty("x").GetDouble()).IsEqualTo(105);
         await Assert.That(spawn.GetProperty("point").GetProperty("z").GetDouble()).IsEqualTo(55);
@@ -220,7 +220,7 @@ public sealed class PieceMoveRouteTests
 
         // And the board is as the resize left it — a refused move is not a partial one.
         var region = (await SpawnAsync(client, slug)).GetProperty("protection").EnumerateArray().Single();
-        await Assert.That(region.GetProperty("maxX").GetDouble()).IsEqualTo(14);
+        await Assert.That(region.GetProperty("points")[2][0].GetInt32()).IsEqualTo(14);
     }
 
     /// <summary>The building is the house on the region's ground, so one carried off it stands over whatever
@@ -270,7 +270,7 @@ public sealed class PieceMoveRouteTests
         await Assert.That(turned.IsSuccessStatusCode).IsTrue().Because(await turned.Content.ReadAsStringAsync());
 
         var spawn = await SpawnAsync(client, slug);
-        await Assert.That(spawn.GetProperty("protection").EnumerateArray().Single().GetProperty("minX").GetDouble())
+        await Assert.That(spawn.GetProperty("protection").EnumerateArray().Single().GetProperty("points")[0][0].GetInt32())
             .IsEqualTo(0);
         await Assert.That(spawn.GetProperty("point").GetProperty("z").GetDouble()).IsEqualTo(5);
     }

@@ -16,14 +16,16 @@ rule for it; it writes a `<deny>` of the region into the `<damage>` module (`dam
 
 ## 2. One writer
 
-`ZoneWriter` is the one writer every zone goes through. `ZoneWriter.Region` writes a footprint of rects as one
-region — the rect itself, or `id-1…id-n` unioned into `id` — and `ZoneWriter.Rules` writes a `ZoneRules` over a
+`ZoneWriter` is the one writer every zone goes through. `ZoneWriter.Region` writes a footprint of rings as one
+region — the ring itself, or `id-1…id-n` unioned into `id` — and `ZoneWriter.Rules` writes a `ZoneRules` over a
 region in one order: who may enter, then what may be placed and broken, then what may be used, then the kit,
-then a harmless zone's deny. A rule left null is not written, so a zone says only what it states.
+then a harmless zone's deny. A rule left null is not written, so a zone says only what it states. A ring that is a
+rectangle is written as a `<rectangle>`; any other ring is written as the rectangles and half planes that hold its
+blocks (`region-authoring.md`).
 
 The slices that write zones of their own each go through it, and their intent shapes are unchanged. A spawn's
-protection (`TeamsGenerator`) is its rects as one region with an `enter` rule naming the team, and every spawn's
-protection gathered into `spawns` carries one `block="never"`. A wool room (`WoolGenerator`) is its rects with an
+protection (`TeamsGenerator`) is its rings as one region with an `enter` rule naming the team, and every spawn's
+protection gathered into `spawns` carries one `block="never"`. A wool room (`WoolGenerator`) is its rings with an
 `enter` rule turning the defenders away, a `block` rule letting attackers edit only the room's materials, and a
 `use` rule keeping the defenders' hands off their own chest. The build region (`BuildGenerator`) keeps its own
 region ids — `build-area`, `buildable`, `not-build-area` — and writes its void rule through the writer, as a
@@ -32,7 +34,7 @@ board that is not built on writes its one rule over `everywhere`. A water lane i
 
 ## 3. A zone an author states
 
-`MapIntent.Zones` states the rest. A `ZoneIntent` is an `id`, the `area` it covers as rects, an optional `team`,
+`MapIntent.Zones` states the rest. A `ZoneIntent` is an `id`, the `area` it covers as rings of block corners, an optional `team`,
 and what it says: `enter` — `anyone`, `team` or `nobody` (`ZoneEntries`) — with the message a player turned away
 reads, whether a block may be `place`d or `break`-broken there with the message a refused edit reads, whether a
 player inside may come to `harm`, and the `kit` given inside, by id. Everything defaults to saying nothing, so a
@@ -45,8 +47,8 @@ turned with it; a zone with no team orbits by position, as a build region does.
 
 ```json
 "zones": [
-  { "id": "lobby", "area": [{ "minX": -6, "minZ": -6, "maxX": 6, "maxZ": 6 }], "harm": false, "place": false, "break": false },
-  { "id": "vault", "team": "red-team", "enter": "team", "area": [{ "minX": 30, "minZ": -4, "maxX": 38, "maxZ": 4 }] }
+  { "id": "lobby", "area": [{ "points": [[-6, -6], [6, -6], [6, 6], [-6, 6]] }], "harm": false, "place": false, "break": false },
+  { "id": "vault", "team": "red-team", "enter": "team", "area": [{ "points": [[30, -4], [38, -4], [38, 4], [30, 4]] }] }
 ]
 ```
 
