@@ -21,7 +21,7 @@ public sealed record GoalWay(int Width, WalkPlace Middle, bool Bridged);
 public static class GoalWays
 {
     /// <summary>How far round a monument or core its own ground reaches, in blocks.</summary>
-    public const int Margin = 4;
+    public const int Margin = SeatRise.Margin;
 
     private static readonly (int X, int Z)[] Sides = [(1, 0), (-1, 0), (0, 1), (0, -1)];
 

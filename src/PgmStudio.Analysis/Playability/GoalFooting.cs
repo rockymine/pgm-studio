@@ -3,17 +3,6 @@ using PgmStudio.Geom;
 
 namespace PgmStudio.Analysis.Playability;
 
-/// <summary>How high a goal's seat stands over the ground round it.</summary>
-/// <param name="Rise">The median of how far each column round the goal lies under the seat, in blocks, over the
-/// columns that hold ground.</param>
-/// <param name="FallenShare">The share of the columns round the goal whose ground lies more than a scramble
-/// (<see cref="Step.MaxClimb"/>) under the seat, the void among them.</param>
-/// <param name="VoidShare">The share of those columns with no ground at all.</param>
-/// <param name="Columns">How many columns round the goal were read.</param>
-/// <param name="Platform">How many of them hold ground within a step (<see cref="Step.MaxWalk"/>) of the seat:
-/// the ground a player stands on beside the goal.</param>
-public sealed record GoalRise(int Rise, double FallenShare, double VoidShare, int Columns, int Platform);
-
 /// <summary>
 /// The ground a player stands on round a goal and across a way to it. Round a goal it is every column within
 /// <see cref="GoalWays.Margin"/> of its box, read against the seat; across a way it is the ground beside each
@@ -21,37 +10,6 @@ public sealed record GoalRise(int Rise, double FallenShare, double VoidShare, in
 /// </summary>
 public static class GoalFooting
 {
-    /// <summary>How high the goal in <paramref name="box"/>, reached at <paramref name="seat"/>, stands over the
-    /// ground round it: every column within <see cref="GoalWays.Margin"/> of the box outside the box itself, its
-    /// highest ground no higher than a step over the seat measured against the seat. A column whose ground all
-    /// stands higher is level with it.</summary>
-    public static GoalRise Rise(BlockCuboid box, WalkPlace seat, WalkGround ground)
-    {
-        var drops = new List<int>();
-        int columns = 0, fallen = 0, empty = 0, platform = 0;
-        for (var x = box.MinX - GoalWays.Margin; x <= box.LastX + GoalWays.Margin; x++)
-        for (var z = box.MinZ - GoalWays.Margin; z <= box.LastZ + GoalWays.Margin; z++)
-        {
-            if (box.Contains(x, box.MinY, z)) continue;
-            columns++;
-            if (!ground.Floors.TryGetValue((x, z), out var floors) || floors.Length == 0)
-            {
-                empty++;
-                fallen++;
-                continue;
-            }
-            if (floors.Any(place => Math.Abs(place.Y - seat.Y) <= Step.MaxWalk)) platform++;
-            var under = floors.Where(place => place.Y <= seat.Y + Step.MaxWalk).Select(place => place.Y)
-                .DefaultIfEmpty(seat.Y).Max();
-            var drop = Math.Max(0, seat.Y - under);
-            drops.Add(drop);
-            if (drop > Step.MaxClimb) fallen++;
-        }
-        drops.Sort();
-        return new GoalRise(drops.Count == 0 ? 0 : drops[drops.Count / 2], columns == 0 ? 0 : (double)fallen / columns,
-            columns == 0 ? 0 : (double)empty / columns, columns, platform);
-    }
-
     /// <summary>How much ground stands across a way at its <paramref name="index"/>th station, in blocks: the
     /// station itself and every column beside it square to the way's heading, out to <see cref="Crowding.Radius"/>
     /// blocks of distance on either side, while each holds ground within a step (<see cref="Step.MaxWalk"/>) of
