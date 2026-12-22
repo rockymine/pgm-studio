@@ -641,7 +641,7 @@ REPORT  fable-mossgill  change 1
 
 == findings   (findings)
 progress configure
-EL1 report: shapes 'apron' and 'brow' step up to 2 blocks where they meet, more than 1 block, …
+SK25 report: the band of shape 'brow' on layer 'ground' overlaps itself near (14, 22)
 ```
 
 ## One of them misleads, and it has cost a reader a conclusion

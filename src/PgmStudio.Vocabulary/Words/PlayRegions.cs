@@ -21,6 +21,9 @@ public static class PlayRegions
     /// <summary>The columns the goals' anchors stand in.</summary>
     public const string GoalMarker = "goal marker";
 
+    /// <summary>The flat ground where the flights of an enclosure come out.</summary>
+    public const string EntryPlate = "entry plate";
+
     /// <summary>Every region word.</summary>
-    public static readonly string[] All = [SpawnGround, WoolGround, DoorApproach, KeptClear, Goal, GoalMarker];
+    public static readonly string[] All = [SpawnGround, WoolGround, DoorApproach, KeptClear, Goal, GoalMarker, EntryPlate];
 }

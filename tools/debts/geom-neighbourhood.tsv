@@ -18,7 +18,6 @@ src/PgmStudio.Build/Sketch/Enclosure.cs	Enclosure.Grown	2
 src/PgmStudio.Build/Sketch/GroundFixes.cs	GroundFixes.Movable	2
 src/PgmStudio.Build/Sketch/ShapeMesh.cs	ShapeMesh.Courses	2
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.LoftSides	2
-src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.Travel	2
 src/PgmStudio.Build/Sketch/SketchTerraform.cs	SketchTerraform.FadeIn	2
 src/PgmStudio.Build/Sketch/SketchTerraform.cs	SketchTerraform.HoldWater	2
 src/PgmStudio.Build/Stamping/ObserverStandStamper.cs	ObserverStandStamper.Pad	2

@@ -1,0 +1,35 @@
+using PgmStudio.Measures;
+using PgmStudio.Minecraft.Movement;
+using PgmStudio.Vocabulary;
+
+namespace PgmStudio.Criteria;
+
+/// <summary>The criteria that players walk without a jump or a fall.</summary>
+public static class StepCriteria
+{
+    /// <summary>The most blocks a step may climb or fall.</summary>
+    public const int StepMost = Step.MaxWalk;
+
+    /// <summary>The careful walk of a team holds no step past the limit.</summary>
+    public static readonly Criterion WayStepsWalked = Report("wayStepsWalked", CriteriaGroups.Goals,
+        "The careful walk of a team to each spawn and goal climbs and falls within the limit at every step.", Subject.Map, "heightDifference stepped");
+
+    /// <summary>A shape that climbs is stepped off at both ends.</summary>
+    public static readonly Criterion FlightArrives = Report("flightArrives", CriteriaGroups.Pieces,
+        "A drawn shape that climbs meets other ground within the limit at its low and its high end.", Subject.Each(PieceKinds.Shape), "heightDifference stepped off its end");
+
+    /// <summary>The ground beside an entry plate is within a step of it.</summary>
+    public static readonly Criterion EntryPlateLevel = Report("entryPlateLevel", CriteriaGroups.Pieces,
+        "The flat entry plate of an enclosure lies on ground, and the ground beside it is within the limit of its height.", Subject.Region(PlayRegions.EntryPlate), "heightDifference stepped off");
+
+    /// <summary>A player leaves a spawn's room by steps within the limit.</summary>
+    public static readonly Criterion SpawnExitWalked = Report("spawnExitWalked", CriteriaGroups.Goals,
+        "A way out of the room of each spawn climbs and falls within the limit at every step.", Subject.Each(PieceKinds.Spawn), "heightDifference stepped on the way out")
+        with { Verdict = Severity.Complaint, Alias = LayoutRules.SpawnExitStep };
+
+    /// <summary>Every criterion of a single step.</summary>
+    public static readonly IReadOnlyList<Criterion> All = [WayStepsWalked, FlightArrives, EntryPlateLevel, SpawnExitWalked];
+
+    private static Criterion Report(string name, string group, string asks, Subject subject, string reads) =>
+        new(name, group, asks, subject, reads, null, [Limit.Most(nameof(StepMost), StepMost, "blocks")]);
+}

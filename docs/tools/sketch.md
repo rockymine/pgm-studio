@@ -568,11 +568,10 @@ with a flat cell between each pair. `slopes` reads a one-block rise as `. walked
 
 **And a flight has to arrive somewhere.** Nothing in the document says a shape is a flight, so nothing used to
 say where one ends: a quad that tops out level with the ground beside it for a single cell and then falls
-twenty-four is walkable at every tread and is not a way up anything. `SK26` reads the tilt and walks off both
-ends in the shape's own direction — a stroke's by its centreline's tangent, a polygon's by the steepest climb
-into each lip tread — and complains where the first cell off is not within one course. Give the end a landing:
-a few cells of ground at the last tread's own height, **in front of** the flight rather than beside it, since
-ground reachable only by turning at the lip is the plateau the flight was cut into.
+twenty-four is walkable at every tread and is not a way up anything. The report `flightArrives` (`GET
+/api/map/{slug}/criteria`) reads it on the built map: where a shape climbs two blocks or more, a step off its lowest and
+off its highest places onto other ground is one block at most. Give the end a landing: a few cells of ground at the last
+tread's own height, **in front of** the flight rather than beside it.
 
 Four further fields decide how a shape meets the ground under it and the modifiers over it. `height_mode` —
 `level`, `raise`, `sink` or `drape` — makes a shape stand at its own statement over the ground rather than be
@@ -794,15 +793,10 @@ entry's `cheeks` states its form:
 A flight that descends, and one of `rise` 1, has none, and stating `cheeks` on such an entry, a form not one of
 the three, or a `cheek_height` without `level` or under 1, leaves the shape unread.
 
-**`SK34` asks the ground beside every flat entry plate.** The plate is where the teams arrive, so ground beside it
-is walked onto. Every block edge between a plate cell and ground no part of the enclosure writes is asked for a top
-within one block of the plate (`Step`, the same step `SK26` and `SP8` take). The complaint names the
-entry's shape and edge, the largest step and the cell beyond it, and how many edges of the rim step further. A mesh
-meets the plate at its height, so the step comes from a drawn shape or a mesh too steep to ease into the plate.
-
-**`SK26` walks every flight.** From the treads at a flight's outer end the walk steps out onto the ground as
-built and asks for a top within one block of the tread. Where land lies past the end the flat entry plate is that
-ground; where none does, the flight ends at a drop and `SK26` names the shape that states the entry.
+**The report `entryPlateLevel` asks the ground beside every flat entry plate.** The plate is where the teams arrive, so
+ground beside it is walked onto. It names the largest step off each plate on the built map, past one block, and a plate
+with no ground under it, where the flight comes out over the void. A mesh meets the plate at its height, so the step
+comes from a drawn shape or a mesh too steep to ease into the plate.
 
 **Four lists state what the floor cannot.** Each is a list of outlines, every outline a ring of `[x, z]` points
 as a polygon's `vertices` are, covering the blocks whose centres lie inside it. They are read in this order:

@@ -132,10 +132,9 @@ public static class LayoutRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Spawn, RuleConcern.Objective, RuleConcern.World)]
     public const string SpawnSeesApproach = "SP3";
 
-    /// <summary>A spawn's room piece stands 2 or more blocks above or below the piece ahead of its door where they
-    /// share an edge.</summary>
-    /// <remarks>Set the <c>surface</c> of the spawn's room piece and of the piece ahead of its door within 1 block
-    /// of each other.</remarks>
+    /// <summary>Every way out of a spawn's room has a step of 2 or more blocks up or down.</summary>
+    /// <remarks>Either set the <c>surface</c> of the ground ahead of the spawn's door within 1 block of the spawn's
+    /// floor, or draw a ramp or a stair ahead of the door.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Spawn, RuleConcern.Terrain)]
     public const string SpawnExitStep = "SP8";
 
@@ -296,12 +295,6 @@ public static class LayoutRules
     /// <c>rect</c> from front line to front line, until it is at most 2 times as long as it is wide.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board)]
     public const string LongMiddle = "MD8";
-
-    /// <summary>Two shapes that touch along an edge differ by more than 1 block in height there.</summary>
-    /// <remarks>Either set the <c>height</c> of the two shapes in <c>shapes</c> within 1 block of each other, or move
-    /// one of the two until they no longer touch.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Terrain)]
-    public const string UnwalkableStep = "EL1";
 
     /// <summary>A build region or water lane touches a spawn's room piece.</summary>
     /// <remarks>Either shrink the <c>rect</c> of the build region or water lane in <c>zones</c>, or move it, until
