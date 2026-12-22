@@ -243,8 +243,6 @@ public sealed class IntentCheckTests
         await Assert.That(Rules(IntentCheck.Check(forward))).IsEquivalentTo(new[] { LayoutRules.SpawnAtBack });
         await Assert.That(Rules(IntentCheck.Check(forward with { Symmetry = null }))).DoesNotContain(LayoutRules.SpawnAtBack)
             .Because("a board with no symmetry has no centre for a spawn to stand behind");
-        await Assert.That(Rules(IntentCheck.Check(forward with { Symmetry = null }, MirrorX))).Contains(LayoutRules.SpawnAtBack)
-            .Because("the sketch's symmetry stands in for one the intent does not state");
     }
 
     [Test]

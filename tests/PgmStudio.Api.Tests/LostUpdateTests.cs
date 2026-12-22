@@ -23,8 +23,8 @@ namespace PgmStudio.Api.Tests;
 [NotInParallel("api-db")]
 public sealed class LostUpdateTests
 {
-    private const string First = """{"setup":{"mirror_mode":"rot_180"},"mapTheme":"first"}""";
-    private const string Second = """{"setup":{"mirror_mode":"rot_180"},"mapTheme":"second"}""";
+    private const string First = """{"mapTheme":"first"}""";
+    private const string Second = """{"mapTheme":"second"}""";
 
     /// <summary>The case the whole thing exists for: two callers read the same layout, both write, and the
     /// second is told rather than winning in silence.</summary>

@@ -1,6 +1,7 @@
 using System.Data;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using FluentMigrator;
 using PgmStudio.Migrations.Migrations.M0110;
 using PgmStudio.Build.Reading;
@@ -104,7 +105,10 @@ public sealed class M0110_PlansBecomeSketches : Migration
         var plan = BoardModel.Parse(planJson)
             ?? throw new InvalidOperationException($"the stored plan '{name}' does not read as a plan");
         var (layout, intent) = BoardCompiler.Compile(plan);
-        return (JsonSerializer.Serialize(layout, SketchLayout.Json), JsonSerializer.Serialize(intent, Web));
+        var drawn = JsonSerializer.SerializeToNode(layout, SketchLayout.Json)!;
+        drawn["setup"]!["mirror_mode"] = plan.Globals.Symmetry;
+        drawn["setup"]!["center"] = new JsonObject { ["cx"] = 0, ["cz"] = 0 };
+        return (drawn.ToJsonString(SketchLayout.Json), JsonSerializer.Serialize(intent, Web));
     }
 
     private static IDbCommand Command(IDbConnection conn, IDbTransaction tx, string sql, params (string Name, object Value)[] values)

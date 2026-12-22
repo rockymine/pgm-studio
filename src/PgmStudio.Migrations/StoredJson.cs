@@ -69,15 +69,22 @@ internal sealed class JsonEdits
     /// <summary>Write <paramref name="json"/> at <paramref name="offset"/>, ahead of what stands there.</summary>
     public void Insert(int offset, string json) => edits.Add((offset, 0, Encoding.UTF8.GetBytes(json)));
 
-    /// <summary>Take <paramref name="member"/> out of <paramref name="holder"/>, with the comma that joined it to
-    /// a neighbour.</summary>
-    public void Remove(JsonSpan holder, JsonMember member)
+    /// <summary>Take one member out, with its comma.</summary>
+    public void Remove(JsonSpan holder, JsonMember member) => Remove(holder, [member.Name]);
+
+    /// <summary>Take every member named in <paramref name="names"/> out of <paramref name="holder"/>.</summary>
+    public void Remove(JsonSpan holder, IReadOnlyCollection<string> names)
     {
-        var at = holder.Members.IndexOf(member);
-        var (start, end) = at + 1 < holder.Members.Count ? (member.Start, holder.Members[at + 1].Start)
-            : at > 0 ? (Past(holder.Members[at - 1].Value), Past(member.Value))
-            : (member.Start, Past(member.Value));
-        edits.Add((start, end - start, []));
+        var members = holder.Members;
+        for (var first = 0; first < members.Count; first++)
+        {
+            if (!names.Contains(members[first].Name)) continue;
+            var next = first + 1;
+            while (next < members.Count && names.Contains(members[next].Name)) next++;
+            if (next < members.Count) Cut(members[first].Start, members[next].Start);
+            else Cut(first > 0 ? Past(members[first - 1].Value) : members[first].Start, Past(members[^1].Value));
+            first = next;
+        }
     }
 
     /// <summary>Take out the bytes from <paramref name="start"/> up to <paramref name="end"/>.</summary>
@@ -266,14 +273,14 @@ internal static class StoredJson
         }
     }
 
-    private static byte[] Gzip(byte[] data)
+    internal static byte[] Gzip(byte[] data)
     {
         using var packed = new MemoryStream();
         using (var gzip = new GZipStream(packed, CompressionLevel.Optimal, leaveOpen: true)) gzip.Write(data);
         return packed.ToArray();
     }
 
-    private static byte[] Gunzip(byte[] data)
+    internal static byte[] Gunzip(byte[] data)
     {
         using var gzip = new GZipStream(new MemoryStream(data), CompressionMode.Decompress);
         using var unpacked = new MemoryStream();
@@ -281,19 +288,19 @@ internal static class StoredJson
         return unpacked.ToArray();
     }
 
-    private static void Run(IDbConnection conn, IDbTransaction tx, string sql, params (string Name, object Value)[] values)
+    internal static void Run(IDbConnection conn, IDbTransaction tx, string sql, params (string Name, object Value)[] values)
     {
         using var cmd = Command(conn, tx, sql, values);
         cmd.ExecuteNonQuery();
     }
 
-    private static long Count(IDbConnection conn, IDbTransaction tx, string sql, params (string Name, object Value)[] values)
+    internal static long Count(IDbConnection conn, IDbTransaction tx, string sql, params (string Name, object Value)[] values)
     {
         using var cmd = Command(conn, tx, sql, values);
         return Convert.ToInt64(cmd.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture);
     }
 
-    private static IDbCommand Command(IDbConnection conn, IDbTransaction tx, string sql, (string Name, object Value)[] values)
+    internal static IDbCommand Command(IDbConnection conn, IDbTransaction tx, string sql, (string Name, object Value)[] values)
     {
         var cmd = conn.CreateCommand();
         cmd.Transaction = tx;

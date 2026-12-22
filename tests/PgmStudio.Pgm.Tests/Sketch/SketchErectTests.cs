@@ -15,7 +15,7 @@ public sealed class SketchErectTests
     // that may declare a mode, under a Hill over the shape when asked for.
     private static string Layout(string? mode, double amount = 4, double floor = 0, bool hill = false) => $$"""
     {
-      "setup": { "mirror_mode": "rot_180", "center": { "cx": 100, "cz": 100 } },
+      "symmetry": { "mode": "rot_180", "centerX": 100, "centerZ": 100 },
       "layers": [{ "id": "ground", "base_y": 0, "layout": {
         "shapes": [
           { "id": "s1", "type": "polygon", "operation": "add",
@@ -319,7 +319,7 @@ public sealed class SketchErectTests
     public async Task A_quad_tilted_one_course_a_cell_builds_single_course_steps()
     {
         var cells = SketchRasterizer.RasterizeColumns("""
-        { "setup": { "mirror_mode": "rot_180", "center": { "cx": 1000, "cz": 0 } },
+        { "symmetry": { "mode": "rot_180", "centerX": 1000, "centerZ": 0 },
           "layers": [{ "id": "ground", "base_y": 0, "layout": {
             "shapes": [
               { "id": "g", "type": "rectangle", "operation": "add",
@@ -344,7 +344,7 @@ public sealed class SketchErectTests
     public async Task A_gentler_quad_climbs_a_course_at_a_time_too()
     {
         var cells = SketchRasterizer.RasterizeColumns("""
-        { "setup": { "mirror_mode": "rot_180", "center": { "cx": 1000, "cz": 0 } },
+        { "symmetry": { "mode": "rot_180", "centerX": 1000, "centerZ": 0 },
           "layers": [{ "id": "ground", "base_y": 0, "layout": {
             "shapes": [
               { "id": "g", "type": "rectangle", "operation": "add",

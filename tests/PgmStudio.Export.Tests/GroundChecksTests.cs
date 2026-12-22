@@ -41,7 +41,7 @@ public sealed class GroundChecksTests
     // A hill, a pad, a road with lofted sides cut through the hill, a mesh for the land, a pit and noise over all.
     private const string Lofted = """
         {
-          "setup": { "mirror_mode": "rot_180", "center": { "cx": 0, "cz": 0 } },
+          "symmetry": { "mode": "rot_180", "centerX": 0, "centerZ": 0 },
           "layers": [{ "id": "ground", "base_y": 0, "layout": {
             "shapes": [
               { "id": "hill", "type": "rectangle", "operation": "add", "min_x": 26, "min_z": -14, "max_x": 44, "max_z": 10, "height": 22, "floor": 0 },

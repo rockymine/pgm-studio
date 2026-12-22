@@ -24,7 +24,6 @@ public sealed class SpawnerPadWorldTests
 
     private static string Ground() => new SketchLayout
     {
-        Setup = new SketchSetup { MirrorMode = "rot_180", Center = new SketchCenter { Cx = 0, Cz = 0 } },
         Layers = [SketchLayer.Ground([new SketchShape
         {
             Id = "a", Type = "rectangle", Operation = "add",
@@ -34,6 +33,7 @@ public sealed class SpawnerPadWorldTests
 
     private static MapIntent Board(params SpawnerIntent[] spawners) => new()
     {
+        Symmetry = new Fold(FoldMode.Rot180),
         Teams = [new TeamDef { Id = "red", Color = "red" }],
         Spawns = [new SpawnIntent { Team = "red", Point = new Pt(-30, Floor, -30), Yaw = 0 }],
         Wools = [],

@@ -309,7 +309,7 @@ public sealed class SchemaCompletenessTests
     /// a body that leaves the field out is read as.</summary>
     [Test]
     [Arguments("ControlPointIntent", "size", "7")]
-    [Arguments("SketchSetup", "mirror_mode", "\"rot_180\"")]
+    [Arguments("SymmetryRequest", "centerX", "0")]
     [Arguments("Finding", "severity", "\"refusal\"")]
     public async Task A_stated_default_is_published(string record, string field, string published)
     {

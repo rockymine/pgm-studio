@@ -13,8 +13,7 @@ namespace PgmStudio.Pgm.Tests;
 public sealed class HandoverTests
 {
     private const string Layout = """
-        {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},
-         "layers":[
+        {"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},"layers":[
            {"id":"ground","name":"Ground","base_y":0,"layout":{
              "shapes":[
                {"id":"moor-12","type":"polygon","operation":"add","height":12,"vertices":[[0,0],[40,0],[40,40],[0,40]]},

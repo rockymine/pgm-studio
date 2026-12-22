@@ -16,7 +16,7 @@ public static class WoolDoors
     public static Func<WoolIntent, IReadOnlyList<StatedDoor>> Over(string layoutJson, MapIntent intent)
     {
         var ground = new Lazy<Func<(int X, int Z), bool>>(() => Ground(layoutJson, intent));
-        var symmetry = intent.Symmetry ?? SketchLayout.Parse(layoutJson)?.Setup?.Board;
+        var symmetry = intent.Symmetry;
         var centre = (symmetry?.CenterX ?? 0, symmetry?.CenterZ ?? 0);
         return wool => wool.Doors.Count > 0 || wool.Protection.Count == 0
             ? wool.Doors

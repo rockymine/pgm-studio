@@ -22,8 +22,7 @@ namespace PgmStudio.Api.Tests;
 public sealed class MapSourceTests
 {
     private const string Layout = """
-        {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},
-         "layers":[{"base_y":0,"layout":{
+        {"layers":[{"base_y":0,"layout":{
            "shapes":[{"id":"s1","type":"rectangle","operation":"add",
                       "min_x":-20,"max_x":20,"min_z":-20,"max_z":20,"floor":8,"height":12}],
            "groups":[{"id":"i","name":"I","shapeIds":["s1"]}]}}]}
@@ -34,7 +33,7 @@ public sealed class MapSourceTests
     private static object Body(object? authors = null, string? name = "Weirgate") => new
     {
         layout = JsonDocument.Parse(Layout).RootElement,
-        intent = JsonDocument.Parse("""{"meta":{"name":"Weirgate","authors":[],"contributors":[]}}""").RootElement,
+        intent = JsonDocument.Parse("""{"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},"meta":{"name":"Weirgate","authors":[],"contributors":[]}}""").RootElement,
         refinement = authors is null ? (object?)null : new { authors },
         name,
     };
@@ -183,7 +182,7 @@ public sealed class MapSourceTests
         var nothingDrawn = await client.PutAsJsonAsync(Source, new
         {
             layout = JsonDocument.Parse("""{"layers":[{"base_y":0,"layout":{"shapes":[],"groups":[]}}]}""").RootElement,
-            intent = JsonDocument.Parse("""{"meta":{"name":"Weirgate"}}""").RootElement,
+            intent = JsonDocument.Parse("""{"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},"meta":{"name":"Weirgate"}}""").RootElement,
             name = "Weirgate",
         });
         await Assert.That((int)nothingDrawn.StatusCode).IsEqualTo(422);
@@ -191,7 +190,7 @@ public sealed class MapSourceTests
         var unnamable = await client.PutAsJsonAsync(Source, new
         {
             layout = JsonDocument.Parse(Layout).RootElement,
-            intent = JsonDocument.Parse("""{"meta":{"name":"Weirgate","authors":[{"name":" not<a>name "}]}}""").RootElement,
+            intent = JsonDocument.Parse("""{"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},"meta":{"name":"Weirgate","authors":[{"name":" not<a>name "}]}}""").RootElement,
             name = "Weirgate",
         });
         await Assert.That((int)unnamable.StatusCode).IsEqualTo(400);
@@ -234,7 +233,7 @@ public sealed class MapSourceTests
         var resp = await client.PutAsJsonAsync("/api/map/empty/source", new
         {
             layout = JsonDocument.Parse("""{"layers":[{"base_y":0,"layout":{"shapes":[],"groups":[]}}]}""").RootElement,
-            intent = JsonDocument.Parse("""{"meta":{"name":"Empty"}}""").RootElement,
+            intent = JsonDocument.Parse("""{"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},"meta":{"name":"Empty"}}""").RootElement,
         });
 
         await Assert.That((int)resp.StatusCode).IsEqualTo(422);
@@ -256,8 +255,8 @@ public sealed class MapSourceTests
 
         var resp = await client.PutAsJsonAsync(Source, new
         {
-            layout = JsonDocument.Parse(Layout.Replace("\"setup\"", "\"setupp\":{},\"setup\"")).RootElement,
-            intent = JsonDocument.Parse("""{"meta":{"name":"Weirgate"},"teamz":[]}""").RootElement,
+            layout = JsonDocument.Parse(Layout.Replace("{\"layers\"", "{\"setupp\":{},\"layers\"")).RootElement,
+            intent = JsonDocument.Parse("""{"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},"meta":{"name":"Weirgate"},"teamz":[]}""").RootElement,
             refinement = JsonDocument.Parse("""{"themeByHeigth":{"12":"heath"}}""").RootElement,
             refinment = JsonDocument.Parse("{}").RootElement,
             name = "Weirgate",
@@ -280,7 +279,7 @@ public sealed class MapSourceTests
     /// no base at all, is refused as the request's own fault, naming the member that is missing — and nothing is
     /// stored.</summary>
     [Test]
-    [Arguments("layout", """{"name":"nodoc","intent":{"meta":{"name":"nodoc"}}}""")]
+    [Arguments("layout", """{"name":"nodoc","intent":{"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},"meta":{"name":"nodoc"}}}""")]
     [Arguments("intent", """{"name":"nodoc","layout":{"layers":[]}}""")]
     [Arguments("layout", """{"name":"nodoc","refinement":{"created":"2026-09-30"}}""")]
     public async Task A_source_stating_no_whole_base_names_what_it_lacks(string field, string body)
@@ -328,7 +327,7 @@ public sealed class MapSourceTests
         var resp = await client.PutAsJsonAsync(Source, new
         {
             layout = JsonDocument.Parse(Layout).RootElement,
-            intent = JsonDocument.Parse("""{"meta":{"name":"Weirgate"},"modes":["dtm"]}""").RootElement,
+            intent = JsonDocument.Parse("""{"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},"meta":{"name":"Weirgate"},"modes":["dtm"]}""").RootElement,
             name = "Weirgate",
         });
         var text = await resp.Content.ReadAsStringAsync();
@@ -352,7 +351,7 @@ public sealed class MapSourceTests
         await Assert.That(loaded.IsSuccessStatusCode).IsTrue().Because(await loaded.Content.ReadAsStringAsync());
 
         var resp = await client.PutAsync("/api/map/weirgate/intent", new StringContent(
-            """{"meta":{"name":"Weirgate"},"modes":["dtm"]}""", Encoding.UTF8, "application/json"));
+            """{"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},"meta":{"name":"Weirgate"},"modes":["dtm"]}""", Encoding.UTF8, "application/json"));
         var text = await resp.Content.ReadAsStringAsync();
         await Assert.That(resp.StatusCode).IsEqualTo(HttpStatusCode.BadRequest).Because(text);
         var finding = JsonDocument.Parse(text).RootElement.GetProperty("findings")[0];
@@ -390,14 +389,14 @@ public sealed class MapSourceTests
         var loaded = await client.PutAsJsonAsync(Source, new
         {
             layout = JsonDocument.Parse(raised).RootElement,
-            intent = JsonDocument.Parse("""{"meta":{"name":"Weirgate","authors":[],"contributors":[]}}""").RootElement,
+            intent = JsonDocument.Parse("""{"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},"meta":{"name":"Weirgate","authors":[],"contributors":[]}}""").RootElement,
             name = "Weirgate",
         });
         await Assert.That(loaded.IsSuccessStatusCode).IsTrue().Because(await loaded.Content.ReadAsStringAsync());
         var before = await client.GetStringAsync("/api/map/weirgate/column-floor?x=5&z=5");
 
         var intent = await client.PutAsync("/api/map/weirgate/intent", new StringContent("""
-            {"meta":{"name":"Weirgate","authors":[],"contributors":[]},
+            {"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},"meta":{"name":"Weirgate","authors":[],"contributors":[]},
              "teams":[{"id":"red","name":"Red","color":"red","size":8}],
              "spawns":[{"team":"red","point":{"x":5,"y":12,"z":5},
                         "protection":[{"minX":0,"minZ":0,"maxX":10,"maxZ":10}]}]}
@@ -454,8 +453,7 @@ public sealed class MapSourceTests
     public async Task The_findings_list_names_a_coast_pulled_back_after_the_finish()
     {
         const string halves = """
-            {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},
-             "layers":[{"base_y":0,"layout":{
+            {"layers":[{"base_y":0,"layout":{
                "shapes":[{"id":"s1","type":"rectangle","operation":"add",
                           "min_x":-40,"max_x":-5,"min_z":-20,"max_z":20,"floor":0,"height":12}],
                "groups":[{"id":"i","name":"I","shapeIds":["s1"]}]}}]}
@@ -465,7 +463,7 @@ public sealed class MapSourceTests
         {
             layout = JsonDocument.Parse(halves).RootElement,
             intent = JsonDocument.Parse("""
-                {"meta":{"name":"Weirgate","authors":[],"contributors":[]},
+                {"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},"meta":{"name":"Weirgate","authors":[],"contributors":[]},
                  "build":{"mode":"void","areas":[{"points": [[-5, -20], [5, -20], [5, 20], [-5, 20]]}],"holes":[]}}
                 """).RootElement,
             name = "Weirgate",
@@ -557,7 +555,7 @@ public sealed class MapSourceTests
         var dry = await client.PutAsJsonAsync($"{Source}?dry=true", new
         {
             layout = JsonDocument.Parse(smaller).RootElement,
-            intent = JsonDocument.Parse("""{"meta":{"name":"Weirgate","authors":[],"contributors":[]}}""").RootElement,
+            intent = JsonDocument.Parse("""{"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},"meta":{"name":"Weirgate","authors":[],"contributors":[]}}""").RootElement,
         });
         var answer = await dry.Content.ReadFromJsonAsync<JsonElement>();
 
@@ -588,7 +586,7 @@ public sealed class MapSourceTests
         var refused = await client.PutAsJsonAsync(Source, new
         {
             layout = JsonDocument.Parse(Layout).RootElement,
-            intent = JsonDocument.Parse("""{"meta":{"name":"Weirgate"}}""").RootElement,
+            intent = JsonDocument.Parse("""{"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},"meta":{"name":"Weirgate"}}""").RootElement,
             refinement = JsonDocument.Parse("""{"editShapes":{"s1":[{"x":1,"z":1}]}}""").RootElement,
         });
         var text = await refused.Content.ReadAsStringAsync();
@@ -601,7 +599,7 @@ public sealed class MapSourceTests
         var said = await client.PutAsJsonAsync(Source, new
         {
             layout = JsonDocument.Parse(Layout).RootElement,
-            intent = JsonDocument.Parse("""{"meta":{"name":"Weirgate"}}""").RootElement,
+            intent = JsonDocument.Parse("""{"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},"meta":{"name":"Weirgate"}}""").RootElement,
             refinement = JsonDocument.Parse("""{"themeById":{"s9":"heath","s1":"heath"}}""").RootElement,
         });
         var answer = await said.Content.ReadFromJsonAsync<JsonElement>();
@@ -667,7 +665,7 @@ public sealed class MapSourceTests
         var seen = await client.PutAsJsonAsync(Source, new
         {
             layout = JsonDocument.Parse(Layout).RootElement,
-            intent = JsonDocument.Parse("""{"meta":{"name":"Weirgate","authors":[],"contributors":[]}}""").RootElement,
+            intent = JsonDocument.Parse("""{"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},"meta":{"name":"Weirgate","authors":[],"contributors":[]}}""").RootElement,
             refinement = new { authors = new object[] { "Opus 5" } },
             after = 2,
         });
@@ -708,7 +706,7 @@ public sealed class MapSourceTests
         var future = await client.PutAsJsonAsync(Source, new
         {
             layout = JsonDocument.Parse(Layout).RootElement,
-            intent = JsonDocument.Parse("""{"meta":{"name":"Weirgate"}}""").RootElement,
+            intent = JsonDocument.Parse("""{"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},"meta":{"name":"Weirgate"}}""").RootElement,
             after = 9,
         });
         var stray = await client.PutAsJsonAsync($"{Source}?discard=1", Body(authors: new object[] { "Opus 5" }));

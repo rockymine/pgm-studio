@@ -49,8 +49,7 @@ public sealed class NumberBindingCultureTests
     /// <summary>A board carrying one Hill on it — the layout the contour preview reads,
     /// posted whole because the overlay tracks unsaved edits rather than the stored document.</summary>
     private const string Hilled = """
-        {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},
-         "layers":[{"base_y":0,"layout":{
+        {"layers":[{"base_y":0,"layout":{
            "shapes":[{"id":"s1","type":"rectangle","operation":"add",
                       "min_x":-20,"max_x":20,"min_z":-20,"max_z":20,"floor":8,"height":12}],
            "groups":[{"id":"i","name":"I","shapeIds":["s1"]}]}}],

@@ -21,7 +21,7 @@ namespace PgmStudio.Build.Reading;
 public static class SketchBoardCheck
 {
     /// <summary>What the board the layout and the intent build breaks; nothing where it builds no ground.</summary>
-    public static Findings Check(string layoutJson, MapIntent intent, Fold? board = null)
+    public static Findings Check(string layoutJson, MapIntent intent)
     {
         if (SketchGround.Of(layoutJson, intent) is not { } ground) return Findings.None;
         BoardStructure structure;
@@ -29,9 +29,9 @@ public static class SketchBoardCheck
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or KeyNotFoundException)
         { return Findings.None; }
         var rooms = ground.SpawnOwners.Concat(ground.WoolOwners).ToHashSet(StringComparer.Ordinal);
-        var strait = (intent.Wools ?? []).Count > 0 && IntentCheck.Teams(intent, board) == 2;
+        var strait = (intent.Wools ?? []).Count > 0 && IntentCheck.Teams(intent) == 2;
         var zoneOf = new Dictionary<(int X, int Z), string>();
-        foreach (var area in SketchGround.AuthoredAreas(intent, board))
+        foreach (var area in SketchGround.AuthoredAreas(intent))
             foreach (var cell in area.Cells())
                 zoneOf.TryAdd(cell, area.Id);
         return new Findings([

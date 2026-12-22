@@ -23,8 +23,7 @@ public sealed class UnreadFieldTests
     /// (<c>min_x</c>), a raw-JSON dressing and a theme registry whose entries are the author's own words.
     /// None of those is a name the layout record carries, and none of them is unread.</summary>
     private const string Layout = """
-        {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0},
-                  "bbox":{"min_x":-60,"max_x":60,"min_z":-40,"max_z":40}},
+        {"setup":{"bbox":{"min_x":-60,"max_x":60,"min_z":-40,"max_z":40}},
          "themes":{"meadow":{"buckets":{"surface":{"kind":"solid","block":"grass_block"}}}},
          "mapTheme":"meadow",
          "dressing":{"props":[{"kind":"tree","at":[3,4]}]},

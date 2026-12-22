@@ -40,7 +40,7 @@ public sealed class TerrainThemeScopeTests
     {
         var layout = new SketchLayout
         {
-            Setup = new SketchSetup { MirrorMode = "rot_180", Center = new SketchCenter { Cx = 0, Cz = 0 } },
+            Symmetry = new Fold(FoldMode.Rot180, 0, 0),
             Themes = themes,
             MapTheme = mapTheme,
             Layers = [SketchLayer.Ground(shapes.ToList(),
@@ -113,7 +113,7 @@ public sealed class TerrainThemeScopeTests
                                   SketchShape lower, SketchShape upper) =>
         new SketchLayout
         {
-            Setup = new SketchSetup { MirrorMode = "rot_180", Center = new SketchCenter { Cx = 0, Cz = 0 } },
+            Symmetry = new Fold(FoldMode.Rot180, 0, 0),
             Themes = themes,
             MapTheme = mapTheme,
             Layers =
@@ -391,7 +391,7 @@ public sealed class TerrainThemeScopeTests
                                  params SketchShape[] shapes) =>
         new SketchLayout
         {
-            Setup = new SketchSetup { MirrorMode = "rot_180", Center = new SketchCenter { Cx = 0, Cz = 0 } },
+            Symmetry = new Fold(FoldMode.Rot180, 0, 0),
             Themes = themes,
             MapTheme = mapTheme,
             Layers = [SketchLayer.Ground(shapes.ToList(),
@@ -467,7 +467,7 @@ public sealed class TerrainThemeScopeTests
     /// <paramref name="mode"/> about the origin where <paramref name="mirrors"/> says so.</summary>
     private static string Thing(string mode, bool mirrors, params SketchShape[] shapes) => new SketchLayout
     {
-        Setup = new SketchSetup { MirrorMode = mode, Center = new SketchCenter { Cx = 0, Cz = 0 } },
+        Symmetry = new Fold(FoldModes.Asked(mode), 0, 0),
         Things = [new SketchThing { Id = "thing", Kind = PieceKinds.Schematic }],
         Layers =
         [
@@ -630,7 +630,7 @@ public sealed class TerrainThemeScopeTests
     }
 
     private const string HeldLayout = """
-        { "setup": { "mirror_mode": "rot_180", "center": { "cx": 0, "cz": 0 } },
+        { "symmetry": { "mode": "rot_180", "centerX": 0, "centerZ": 0 },
           "layers": [ { "id": "ground", "base_y": 0, "layout": { "shapes": [
             { "id": "a", "type": "rectangle", "operation": "add", "min_x": -20, "min_z": -20, "max_x": 20, "max_z": 20, "height": 4 } ],
             "groups": [] } } ],
