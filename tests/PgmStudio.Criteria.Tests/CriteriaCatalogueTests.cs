@@ -12,8 +12,8 @@ public sealed class CriteriaCatalogueTests
 
     private static readonly string[] Uncatalogued =
     [
-        "bedrockWhereAllowed", "chestFilled", "enclosureHoldsObjective", "flatJoinsLand", "goalOnAPath",
-        "groundJoinsWithoutLip", "groundPainted", "nearestTreeTurned",
+        "bedrockWhereAllowed", "chestFilled", "enclosureHoldsObjective", "goalOnAPath",
+        "groundPainted", "nearestTreeTurned",
         "observerHoldersOverMap", "observerStated", "pointNamed", "spawnFacesWayOut", "spawnPointClear",
         "surfaceOneCourse", "symmetryHeld", "treeTurnsUsed", "wallNotRounded", "woolDoorMarked",
         "woolDoorMeetsGround", "woolRoomNotWalkedRound", "zoneOffObjectives",
@@ -82,18 +82,21 @@ public sealed class CriteriaCatalogueTests
         await Assert.That(named).IsEmpty();
     }
 
+    // What a constant may be to its limit: an edge that meets it, or the first whole number past the high one.
+    private static double?[] Bounds(Limit limit) => [limit.Low, limit.High, limit.High + 1];
+
     [Test]
     public async Task Every_number_a_criterion_class_states_is_a_limit_of_one_of_its_criteria()
     {
         foreach (var type in Criteria.GetTypes().Where(type => type is { IsPublic: true, IsAbstract: true, IsSealed: true }))
         {
             var limits = type.GetFields(BindingFlags.Public | BindingFlags.Static).Where(field => field.FieldType == typeof(Criterion))
-                .SelectMany(field => ((Criterion)field.GetValue(null)!).Holds).Select(limit => (limit.Name, limit.Value)).ToHashSet();
+                .SelectMany(field => ((Criterion)field.GetValue(null)!).Limits).ToList();
             var numbers = type.GetFields(BindingFlags.Public | BindingFlags.Static)
                 .Where(field => field.IsLiteral && (field.FieldType == typeof(int) || field.FieldType == typeof(double)))
                 .Select(field => (field.Name, Value: Convert.ToDouble(field.GetRawConstantValue(), System.Globalization.CultureInfo.InvariantCulture)))
                 .ToList();
-            await Assert.That(numbers.Where(number => !limits.Contains(number)).Select(number => $"{type.Name}.{number.Name}")).IsEmpty();
+            await Assert.That(numbers.Where(number => !limits.Any(limit => limit.Name == number.Name && Bounds(limit).Contains(number.Value))).Select(number => $"{type.Name}.{number.Name}")).IsEmpty();
         }
     }
 

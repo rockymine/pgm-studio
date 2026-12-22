@@ -165,6 +165,10 @@ public sealed class Shape
         return found.OrderBy(cell => cell.Hit.Arc).ThenBy(cell => cell.X).ThenBy(cell => cell.Z);
     }
 
+    /// <summary>The columns a line's centreline runs through, from its first end to its last.</summary>
+    public IReadOnlyList<(int X, int Z)> Centreline() => Kind == ShapeKind.Line
+        ? [.. Line(Points, 0.5).Cells()] : throw new InvalidOperationException("Only a line has a centreline.");
+
     // A centre on the band's edge is on the band, as PGM holds a point on a region's edge (RegionSpan).
     private const double EdgeTolerance = 1e-9;
 

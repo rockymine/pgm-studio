@@ -369,24 +369,24 @@ approach count ≥2" — once the measurables are computed, the property checks 
 
 ## 6. The evaluator — the cost function
 
-Form: `score = Σ hard-penalty(violated well-formedness) + Σ w · envelope-distance(metric)`. Hard rules are
-large penalties (a valid layout has none); soft "feel" is each metric's distance outside the authored-set
-range from `seed-stats.md`. "Feels right" = "lands in the authored distribution." The evaluator returns the
+Form: `score = Σ hard-penalty(violated well-formedness) + Σ w · distance outside the limit(metric)`. Hard rules are
+large penalties (a valid layout has none); soft "feel" is each metric's distance outside the
+limit its term states. "Feels right" = "lands inside every limit." The evaluator returns the
 score **and the list of violated terms** (each citing a `rules-history.md` id) so a failure is legible and a
 generator can act on it.
 
 The terms themselves are served. `GET /api/rules/terms` lists every term with the rule it cites, whether it is
-hard or soft, and the band a soft one scores against, and `GET /api/rules?rule=<id>` says what each rule means
-and how to fix it. A hard threshold lives in the rule's constant and a soft band in `Evaluate/seed-envelopes.json`, served by `GET /api/rules/terms`.
+hard or soft, and the limit a soft one scores against, and `GET /api/rules?rule=<id>` says what each rule means
+and how to fix it. A hard threshold lives in the rule's constant. A soft limit is a least and a greatest value with a unit, stated on
+the term, and the terms that measure a spacing read the limit of the spacing criterion.
 
 **Fill ratio measures capture-the-wool geometry and answers for no other kind** (the author's ruling). The
-band *is* that geometry stated as one number: a closure with lanes through it, technical voids between them,
+limit *is* that geometry stated as one number: a closure with lanes through it, technical voids between them,
 and a strait a raider crosses. A destroy board is not built that way — it is squarer, it carries no technical
 voids, and the land it does not fill is the map's edge rather than a device — so the ratio reads dense on
 every one of them and always will, which is a fact about the mode and not a judgement about the board. A plan
 with no wool in it therefore measures nothing here, the same silence a wool-spacing term keeps on a
-single-wool plan. The band stays honest for the same reason: the envelope generator learns it from the boards
-it applies to and from no others.
+single-wool plan.
 
 ## 7. The evaluation set — the real deliverable
 

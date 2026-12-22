@@ -170,16 +170,17 @@ public sealed class WorldBuilderTests
         await Assert.That(block.Name).IsEqualTo("shape:a#0, paint:default#0 surface rule sand");
         await Assert.That(built.Surface.Keys.All(cell => built.Provenance.Steps.Any(step => step.Stage == BuildStages.Paint && !step.CoursesAt(cell).IsEmpty))).IsTrue();
 
-        var routes = built.Dressing.Routes;
-        var paved = routes[0].Paved(built.Provenance)[0];
-        await Assert.That(built.Provenance.BlockAt(paved.X, paved.Y, paved.Z)?.Laid.Piece).IsEqualTo(routes[0].Owner);
+        var roads = built.Provenance.PiecesLaying(StampParts.Paving);
+        await Assert.That(roads.Select(road => road.Id.Image)).IsEquivalentTo(new[] { 0, 1 });
+        await Assert.That(roads.Select(road => road.Shape!.Centreline()[0])).IsEquivalentTo(new[] { (-30, -30), (30, 30) });
         await Assert.That(built.Provenance.BlockAt(-35, 250, -35)).IsNull();
-        await Assert.That(routes.Select(route => route.Owner.Image)).IsEquivalentTo(new[] { 0, 1 });
-        await Assert.That(routes[0].From).IsEqualTo((-30, -30));
-        await Assert.That(routes[1].From).IsEqualTo((30, 30));
-        await Assert.That(routes.All(route => route.Paved(built.Provenance).Count > 0)).IsTrue();
-        foreach (var route in routes)
-            await Assert.That(route.Paved(built.Provenance).All(course => built.World.GetBlock(course.X, course.Y, course.Z).Id == 13)).IsTrue();
+        foreach (var road in roads)
+        {
+            var paved = built.Provenance.BlocksOf(road.Id);
+            await Assert.That(paved).IsNotEmpty();
+            await Assert.That(paved.All(column => built.World.GetBlock(column.Key.X, column.Value.Highest, column.Key.Z).Id == 13
+                && built.Provenance.BlockAt(column.Key.X, column.Value.Highest, column.Key.Z)?.Laid.Piece == road.Id)).IsTrue();
+        }
     }
 
     [Test]

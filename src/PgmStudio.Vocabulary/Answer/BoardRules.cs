@@ -1,6 +1,4 @@
-using PgmStudio.Vocabulary;
-
-namespace PgmStudio.Build.Composition.Boards;
+namespace PgmStudio.Vocabulary;
 
 /// <summary>
 /// The board rule ids the sketch's board checks cite for the ground's own structure: a wool no route reaches, an

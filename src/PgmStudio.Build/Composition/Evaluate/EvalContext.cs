@@ -6,12 +6,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Composition.Evaluate;
 
-/// <summary>
-/// The derived-once context every term reads: the board's own check findings, the raster-layer
-/// <see cref="BoardStructure"/> (islands, zone kinds, holes, lanes), its walks and flow, and the authored metric
-/// bands. A term never re-derives any of these — it reads them here. Each is computed lazily, so a term that
-/// reads none of them never pays for it.
-/// </summary>
+/// <summary>What every term reads of a board, each part worked out once and only when a term reads it: findings, structure, walks and flow.</summary>
 public sealed class EvalContext
 {
     private readonly Lazy<Findings> _findings;
@@ -19,7 +14,6 @@ public sealed class EvalContext
     /// <summary>What the board's own checks found, the sketch's play check. A term whose measure a check already
     /// takes reads its finding here.</summary>
     public Findings Findings => _findings.Value;
-    public SeedEnvelopes Envelopes { get; }
 
     /// <summary>How many images the board's symmetry has, which is how many teams share it.</summary>
     public int Order { get; }
@@ -58,7 +52,7 @@ public sealed class EvalContext
     public CellNav Nav { get; }
 
     private EvalContext(
-        Lazy<Findings> findings, SeedEnvelopes envelopes, int order, BoardGoals goals,
+        Lazy<Findings> findings, int order, BoardGoals goals,
         int maxPlayers, Lazy<BoardStructure> board, Lazy<BoardWalks> walks, Lazy<GoalDistances.GoalGround?> goalGround,
         Func<BoardStructure, MidBand?> mid, CellNav nav)
     {
@@ -69,7 +63,6 @@ public sealed class EvalContext
         _walks = walks;
         _goalGround = goalGround;
         _findings = findings;
-        Envelopes = envelopes;
         Order = order;
         Goals = goals;
         _board = board;
@@ -79,8 +72,8 @@ public sealed class EvalContext
     /// check's measure read <paramref name="findings"/>.</summary>
     public static EvalContext OfBoard(
         BoardStructure board, CellNav nav, BoardWalks walks, GoalDistances.GoalGround? goalGround, int order,
-        string? mode, BoardGoals goals, int maxPlayers, SeedEnvelopes envelopes, Func<Findings> findings) =>
-        new(new Lazy<Findings>(findings), envelopes, order, goals, maxPlayers, new Lazy<BoardStructure>(() => board),
+        string? mode, BoardGoals goals, int maxPlayers, Func<Findings> findings) =>
+        new(new Lazy<Findings>(findings), order, goals, maxPlayers, new Lazy<BoardStructure>(() => board),
             new Lazy<BoardWalks>(() => walks), new Lazy<GoalDistances.GoalGround?>(() => goalGround),
             structure => MidBand.Of(structure, mode), nav);
 }

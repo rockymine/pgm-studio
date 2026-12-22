@@ -1,3 +1,4 @@
+using PgmStudio.Criteria;
 using PgmStudio.Build.Composition.Evaluate;
 using PgmStudio.Build.Composition.Evaluate.Terms;
 using PgmStudio.Geom;
@@ -9,13 +10,12 @@ using PgmStudio.World;
 namespace PgmStudio.Pgm.Tests.Evaluate;
 
 /// <summary>
-/// The soft "feel" terms and the envelopes they score against. Each term is dormant without a band (no false
-/// positives before the stats are generated), scores distance outside its authored band, and draws its metric.
+/// The soft "feel" terms and the limits they state. Each term scores distance outside its limit and draws its metric.
 /// </summary>
 public sealed class SoftTermsTests
 {
-    private static EvalContext Ctx(TestBoard board, SeedEnvelopes envelopes, int cell = 5) =>
-        BoardTestSupport.SketchContext(board, envelopes, cell);
+    private static EvalContext Ctx(TestBoard board, int cell = 5) =>
+        BoardTestSupport.SketchContext(board, cell);
 
     private static readonly Rectangle LaneRoom = new(0, 0, 10, 50);
 
@@ -46,8 +46,8 @@ public sealed class SoftTermsTests
         var board = new TestBoard("none").Land(0, 0, 20, 20, 9).Wool(new Rectangle(0, 0, 20, 20), new Pt(10, 9, 10))
             .Build(new Rectangle(20, 0, 40, 20));
 
-        var withZone = new FillRatio().Value(Ctx(board, SeedEnvelopes.Default));
-        var without  = new FillRatio().Value(Ctx(alone, SeedEnvelopes.Default));
+        var withZone = new FillRatio().Value(Ctx(board));
+        var without  = new FillRatio().Value(Ctx(alone));
 
         await Assert.That(withZone).IsNotNull();
         await Assert.That(withZone!.Value).IsEqualTo(1.0).Within(1e-9)
@@ -58,7 +58,7 @@ public sealed class SoftTermsTests
     [Test]
     public async Task Spawn_wool_spread_measures_the_per_wool_distance_spread()
     {
-        var ctx = Ctx(UnbalancedWools, SeedEnvelopes.Default);
+        var ctx = Ctx(UnbalancedWools);
         var spread = new SpawnWoolSpread().Value(ctx);
         await Assert.That(spread).IsNotNull();
         await Assert.That(spread!.Value).IsEqualTo(25.0).Within(1e-9);
@@ -74,8 +74,7 @@ public sealed class SoftTermsTests
     }
 
     /// <summary><b>A band never calls the ideal a fault.</b> Both wool ratios are max ÷ min, so 1 is two
-    /// wools the same walk apart — the balance the rules ask for — while the band's lower edge is wherever
-    /// the closest seed happened to land (1.031 for the spawn ratio). A board mirrored down its own team's
+    /// wools the same walk apart — the balance the rules ask for — and their limit starts there. A board mirrored down its own team's
     /// middle measures exactly 1, and that is ordinary practice rather than a complaint.</summary>
     [Test]
     public async Task A_board_balanced_exactly_is_inside_the_band_its_seeds_never_reached()
@@ -86,15 +85,12 @@ public sealed class SoftTermsTests
             .Spawn(LaneRoom, new Pt(5, 9, 25), 180, Side.North)
             .Wool(LaneRoom, new Pt(5, 9, 5), "red")
             .Wool(LaneRoom, new Pt(5, 9, 45), "orange");
-        var ctx = Ctx(mirrored, SeedEnvelopes.Default);
+        var ctx = Ctx(mirrored);
 
         var ratio = new SpawnWoolRatio();
         await Assert.That(ratio.Value(ctx)).IsNotNull();
         await Assert.That(ratio.Value(ctx)!.Value).IsEqualTo(1.0).Within(1e-9);
 
-        // The learned band starts above 1, and the term's own ideal is what brings its floor down.
-        await Assert.That(SeedEnvelopes.Default["spawn-wool-ratio"]!.Value.Lo).IsGreaterThan(1.0);
-        await Assert.That(ratio.Ideal).IsEqualTo(1.0);
         await Assert.That(ratio.Measure(ctx).Distance).IsEqualTo(0.0).Within(1e-9);
         await Assert.That(ratio.Measure(ctx).Violation).IsNull();
     }
@@ -104,7 +100,7 @@ public sealed class SoftTermsTests
     [Test]
     public async Task An_imbalanced_pair_still_violates_above_the_band()
     {
-        var score = new SpawnWoolRatio().Measure(Ctx(UnbalancedWools, SeedEnvelopes.Default));
+        var score = new SpawnWoolRatio().Measure(Ctx(UnbalancedWools));
 
         await Assert.That(score.Violation).IsNotNull();
         await Assert.That(score.Distance).IsGreaterThan(0.0);
@@ -115,8 +111,8 @@ public sealed class SoftTermsTests
     [Test]
     public async Task A_soft_finding_names_what_it_measured_and_the_edge_it_broke()
     {
-        var ratio = new SpawnWoolRatio().Measure(Ctx(UnbalancedWools, SeedEnvelopes.Default)).Violation!;
-        var pair = new WoolWoolDistance().Measure(Ctx(CloseWools, SeedEnvelopes.Default)).Violation!;
+        var ratio = new SpawnWoolRatio().Measure(Ctx(UnbalancedWools)).Violation!;
+        var pair = new WoolWoolDistance().Measure(Ctx(CloseWools)).Violation!;
 
         await Assert.That(ratio.Message).Matches(
             @"^wool '[\w-]+' has \d+(\.\d+)? times the walking distance from the spawn that wool '[\w-]+' has, more than \d+(\.\d+)? times$");
@@ -129,7 +125,7 @@ public sealed class SoftTermsTests
     {
         // the isolated-spawn seed carries a real band + spawn, so all three triangle terms measure; and a
         // teaching map sits inside the bands it taught, so each scores distance 0
-        var ctx = BoardTestSupport.SketchFixture("isolated-spawn", SeedEnvelopes.Default);
+        var ctx = BoardTestSupport.SketchFixture("isolated-spawn");
         foreach (SoftTerm term in new SoftTerm[]
                  {
                      new SpawnWoolSpread(), new WoolFrontDistance(), new WoolFrontBalance(),
@@ -142,27 +138,10 @@ public sealed class SoftTermsTests
     }
 
     [Test]
-    public async Task The_embedded_default_envelopes_load_the_generated_bands()
-    {
-        await Assert.That(SeedEnvelopes.Default.Bands).IsNotEmpty();
-        await Assert.That(SeedEnvelopes.Default["fill-ratio"]).IsNotNull();
-        await Assert.That(SeedEnvelopes.Default["wool-wool-distance"]).IsNotNull();
-        await Assert.That(SeedEnvelopes.Default["spawn-wool-distance"]).IsNotNull();
-        await Assert.That(SeedEnvelopes.Default["lane-width"]).IsNotNull();
-        await Assert.That(SeedEnvelopes.Default["enclosed-void-count"]).IsNotNull();
-        await Assert.That(SeedEnvelopes.Default["neutral-stepping-count"]).IsNotNull();
-        await Assert.That(SeedEnvelopes.Default["band-count"]).IsNotNull();
-        await Assert.That(SeedEnvelopes.Default["isolation-cut-count"]).IsNotNull();
-        await Assert.That(SeedEnvelopes.Default["frontline-count"]).IsNotNull();
-        await Assert.That(SeedEnvelopes.Default["frontline-width"]).IsNotNull();
-        await Assert.That(SeedEnvelopes.Default["uncrossed-middle-void"]).IsNotNull();
-    }
-
-    [Test]
     public async Task Uncrossed_middle_void_fires_on_the_overstretched_middle_and_cites_ct9()
     {
         // the double frontline leaves a long contested middle void with no crossing route — the rotation failure.
-        var ctx = BoardTestSupport.SketchFixture("overstretched-middle-void", SeedEnvelopes.Default);
+        var ctx = BoardTestSupport.SketchFixture("overstretched-middle-void");
         var score = new UncrossedMiddleVoid().Measure(ctx);
         await Assert.That(score.Violation).IsNotNull();
         await Assert.That(score.Violation!.RuleId).IsEqualTo("CT9");
@@ -175,14 +154,13 @@ public sealed class SoftTermsTests
     public async Task Uncrossed_middle_void_is_clean_once_the_middle_is_crossable(string seed)
     {
         // each resolution supplies a crossing (bridge zone / rotation stone / move-closer) → no uncrossed void.
-        var ctx = BoardTestSupport.SketchFixture(seed, SeedEnvelopes.Default);
+        var ctx = BoardTestSupport.SketchFixture(seed);
         await Assert.That(new UncrossedMiddleVoid().Measure(ctx).Violation).IsNull();
     }
 
     [Test]
     public async Task Island_count_is_retired_from_the_catalogue()
     {
-        await Assert.That(SeedEnvelopes.Default["island-count"]).IsNull();
         await Assert.That(LayoutEvaluator.AllTerms.Any(t => t.Id == "island-count")).IsFalse();
     }
 
@@ -190,9 +168,8 @@ public sealed class SoftTermsTests
     public async Task Neutral_stepping_count_fires_above_the_band_and_cites_ct4()
     {
         // two-teams-one-wool carries contested mid stones; scored against a no-stones band [0,0] → out of band.
-        var env = SeedEnvelopes.Load("""{"neutral-stepping-count":[0,0]}""");
-        var ctx = BoardTestSupport.SketchFixture("two-teams-one-wool", env);
-        var score = new NeutralSteppingCount().Measure(ctx);
+        var ctx = BoardTestSupport.SketchFixture("two-teams-one-wool");
+        var score = new NeutralSteppingCount().Measure(ctx, new Limit("neutral-stepping-count", 0, 0, "test"));
         await Assert.That(score.Violation).IsNotNull();
         await Assert.That(score.Violation!.RuleId).IsEqualTo("CT4");
     }
@@ -201,9 +178,8 @@ public sealed class SoftTermsTests
     public async Task Isolation_cut_count_fires_above_the_band_and_cites_ct5()
     {
         // isolated-spawn cuts its team side twice; scored against a no-cuts band [0,0] → out of band.
-        var env = SeedEnvelopes.Load("""{"isolation-cut-count":[0,0]}""");
-        var ctx = BoardTestSupport.SketchFixture("isolated-spawn", env);
-        var score = new IsolationCutCount().Measure(ctx);
+        var ctx = BoardTestSupport.SketchFixture("isolated-spawn");
+        var score = new IsolationCutCount().Measure(ctx, new Limit("isolation-cut-count", 0, 0, "test"));
         await Assert.That(score.Violation).IsNotNull();
         await Assert.That(score.Violation!.RuleId).IsEqualTo("CT5");
     }
@@ -212,7 +188,7 @@ public sealed class SoftTermsTests
     public async Task Band_count_reads_the_front_front_crossings()
     {
         // isolated-spawn is one channelled crossing → a single team↔team band (a shared count, not per-team).
-        var ctx = BoardTestSupport.SketchFixture("isolated-spawn", SeedEnvelopes.Default);
+        var ctx = BoardTestSupport.SketchFixture("isolated-spawn");
         await Assert.That(new BandCount().Value(ctx)).IsEqualTo(1.0);
     }
 
@@ -233,9 +209,8 @@ public sealed class SoftTermsTests
     public async Task Frontline_count_fires_above_the_band_and_cites_fr4()
     {
         // four-teams-quarter-turn presents two faces per team; against a one-face band [0,1] → out of band.
-        var env = SeedEnvelopes.Load("""{"frontline-count":[0,1]}""");
-        var ctx = BoardTestSupport.SketchFixture("four-teams-quarter-turn", env);
-        var score = new FrontlineCount().Measure(ctx);
+        var ctx = BoardTestSupport.SketchFixture("four-teams-quarter-turn");
+        var score = new FrontlineCount().Measure(ctx, new Limit("frontline-count", 0, 1, "test"));
         await Assert.That(score.Violation).IsNotNull();
         await Assert.That(score.Violation!.RuleId).IsEqualTo("FR4");
     }
@@ -244,9 +219,8 @@ public sealed class SoftTermsTests
     public async Task Frontline_width_fires_above_the_band_and_cites_fr6()
     {
         // rotate-wide-frontline's broad face (12 cells) against a narrow band [1,2] → out of band.
-        var env = SeedEnvelopes.Load("""{"frontline-width":[1,2]}""");
-        var ctx = BoardTestSupport.SketchFixture("rotate-wide-frontline", env);
-        var score = new FrontlineWidth().Measure(ctx);
+        var ctx = BoardTestSupport.SketchFixture("rotate-wide-frontline");
+        var score = new FrontlineWidth().Measure(ctx, new Limit("frontline-width", 1, 2, "test"));
         await Assert.That(score.Violation).IsNotNull();
         await Assert.That(score.Violation!.RuleId).IsEqualTo("FR6");
     }
@@ -279,9 +253,8 @@ public sealed class SoftTermsTests
     public async Task Lane_width_fires_when_the_narrowest_lane_is_below_the_authored_band()
     {
         // a real seed's lane (10–20 blocks) scored against an absurd band [100,200] → far below → violation.
-        var env = SeedEnvelopes.Load("""{"lane-width":[100,200]}""");
-        var ctx = BoardTestSupport.SketchFixture("isolated-spawn", env);
-        var score = new LaneWidth().Measure(ctx);
+        var ctx = BoardTestSupport.SketchFixture("isolated-spawn");
+        var score = new LaneWidth().Measure(ctx, new Limit("lane-width", 100, 200, "test"));
         await Assert.That(score.Violation).IsNotNull();
         await Assert.That(score.Violation!.RuleId).IsEqualTo("LN1");
         await Assert.That(score.Distance).IsGreaterThan(0.0);
@@ -291,7 +264,7 @@ public sealed class SoftTermsTests
     public async Task Lane_width_does_not_apply_without_a_wool_lane()
     {
         // no wools → no lane shapes → the metric does not apply → clean, not a violation.
-        var ctx = Ctx(new TestBoard("none").Land(0, 0, 20, 20, 9), SeedEnvelopes.Default);
+        var ctx = Ctx(new TestBoard("none").Land(0, 0, 20, 20, 9));
         await Assert.That(new LaneWidth().Value(ctx)).IsNull();
         await Assert.That(new LaneWidth().Measure(ctx).Violation).IsNull();
     }
@@ -300,8 +273,7 @@ public sealed class SoftTermsTests
     public async Task Lane_length_reads_the_strip_of_one_width_that_leaves_the_ground()
     {
         // a 30-block square with a 10-wide strip leaving it 70 blocks east, and a 10-wide islet that joins nothing
-        var ctx = Ctx(new TestBoard("none").Land(0, 0, 30, 30, 9).Land(30, 10, 100, 20, 9).Land(0, 60, 10, 150, 9),
-            SeedEnvelopes.Empty, cell: 1);
+        var ctx = Ctx(new TestBoard("none").Land(0, 0, 30, 30, 9).Land(30, 10, 100, 20, 9).Land(0, 60, 10, 150, 9), cell: 1);
         var term = new LaneLength();
         await Assert.That(term.Value(ctx)).IsEqualTo(70);
         await Assert.That(term.Measure(ctx).Violation!.Finding.Rule).IsEqualTo("LN2");
@@ -310,17 +282,15 @@ public sealed class SoftTermsTests
     [Test]
     public async Task Lane_length_is_held_to_the_authors_band()
     {
-        await Assert.That(new LaneLength().AuthoredBand).IsEqualTo(new Band(20, 60));
-        await Assert.That(new LaneLength().LearnsFromTraced).IsFalse();
+        await Assert.That(new LaneLength().Limit).IsEqualTo(new Limit("lane-length", 20, 60, "blocks"));
     }
 
     [Test]
     public async Task Enclosed_void_count_fires_when_the_board_holes_leave_the_band()
     {
         // two-teams-two-wools derives two enclosed voids; scored against a no-holes band [0,0] → out of band → violation.
-        var env = SeedEnvelopes.Load("""{"enclosed-void-count":[0,0]}""");
-        var ctx = BoardTestSupport.SketchFixture("two-teams-two-wools", env);
-        var score = new EnclosedVoidCount().Measure(ctx);
+        var ctx = BoardTestSupport.SketchFixture("two-teams-two-wools");
+        var score = new EnclosedVoidCount().Measure(ctx, new Limit("enclosed-void-count", 0, 0, "test"));
         await Assert.That(score.Violation).IsNotNull();
         await Assert.That(score.Violation!.RuleId).IsEqualTo("CT8");
     }
@@ -331,7 +301,7 @@ public sealed class SoftTermsTests
         // spawn and wool on one lane piece, ~10 blocks apart by surface path — below WL2's band low.
         var score = new SpawnWoolDistance().Measure(Ctx(new TestBoard("none").Land(0, 0, 10, 20, 9)
             .Spawn(new Rectangle(0, 0, 10, 20), new Pt(5, 9, 0), 180, Side.North)
-            .Wool(new Rectangle(0, 0, 10, 20), new Pt(5, 9, 10)), SeedEnvelopes.Default));
+            .Wool(new Rectangle(0, 0, 10, 20), new Pt(5, 9, 10))));
         await Assert.That(score.Violation).IsNotNull();
         await Assert.That(score.Violation!.RuleId).IsEqualTo("WL13");
         await Assert.That(score.Violation!.Evidence!.OfType<EvidenceMeasure>().Any()).IsTrue();
@@ -340,7 +310,7 @@ public sealed class SoftTermsTests
     [Test]
     public async Task Wool_wool_distance_fires_on_crammed_wools_and_draws_the_pair()
     {
-        var score = new WoolWoolDistance().Measure(Ctx(CloseWools, SeedEnvelopes.Default));
+        var score = new WoolWoolDistance().Measure(Ctx(CloseWools));
         await Assert.That(score.Violation).IsNotNull();
         await Assert.That(score.Distance).IsGreaterThan(0.0);
         await Assert.That(score.Violation!.Evidence!.OfType<EvidenceMarker>().Count()).IsEqualTo(2);
@@ -348,18 +318,10 @@ public sealed class SoftTermsTests
     }
 
     [Test]
-    public async Task A_soft_term_is_dormant_without_a_band()
-    {
-        // same crammed wools, but no envelopes → the term has no band to judge against → clean, not a violation.
-        var score = new WoolWoolDistance().Measure(Ctx(CloseWools, SeedEnvelopes.Empty));
-        await Assert.That(score.Violation).IsNull();
-    }
-
-    [Test]
     public async Task Wool_wool_distance_does_not_apply_to_a_single_wool()
     {
-        var score = new WoolWoolDistance().Measure(Ctx(new TestBoard("none").Land(0, 0, 10, 10, 9).Wool(new Rectangle(0, 0, 10, 10), new Pt(5, 9, 5)), SeedEnvelopes.Default));
-        await Assert.That(new WoolWoolDistance().Value(Ctx(new TestBoard("none").Land(0, 0, 10, 10, 9).Wool(new Rectangle(0, 0, 10, 10), new Pt(5, 9, 5)), SeedEnvelopes.Default))).IsNull();
+        var score = new WoolWoolDistance().Measure(Ctx(new TestBoard("none").Land(0, 0, 10, 10, 9).Wool(new Rectangle(0, 0, 10, 10), new Pt(5, 9, 5))));
+        await Assert.That(new WoolWoolDistance().Value(Ctx(new TestBoard("none").Land(0, 0, 10, 10, 9).Wool(new Rectangle(0, 0, 10, 10), new Pt(5, 9, 5))))).IsNull();
         await Assert.That(score.Violation).IsNull();
     }
 
@@ -371,7 +333,7 @@ public sealed class SoftTermsTests
     [Arguments("rotate-wide-frontline")]
     public async Task A_seed_lands_in_band_on_every_soft_term(string seed)
     {
-        var ctx = BoardTestSupport.SketchFixture(seed, SeedEnvelopes.Default);
+        var ctx = BoardTestSupport.SketchFixture(seed);
         foreach (var term in LayoutEvaluator.AllTerms.OfType<SoftTerm>())
             await Assert.That(term.Measure(ctx).Violation).IsNull();
     }
@@ -393,8 +355,8 @@ public sealed class SoftTermsTests
             .Wool(LaneRoom, new Pt(5, 9, 47.5));
         var term = new DeadShare();
 
-        var tight = term.Value(Ctx(spent, SeedEnvelopes.Empty));
-        var loose = term.Value(Ctx(wasted, SeedEnvelopes.Empty));
+        var tight = term.Value(Ctx(spent));
+        var loose = term.Value(Ctx(wasted));
 
         await Assert.That(tight).IsNotNull();
         await Assert.That(loose).IsNotNull();
@@ -409,7 +371,7 @@ public sealed class SoftTermsTests
     {
         var aimless = Lane();
 
-        await Assert.That(new DeadShare().Value(Ctx(aimless, SeedEnvelopes.Empty))).IsNull();
+        await Assert.That(new DeadShare().Value(Ctx(aimless))).IsNull();
     }
 
     /// <summary>Two routes are needed before either can be laid over the other, so a board with no leg to
@@ -421,7 +383,7 @@ public sealed class SoftTermsTests
             .Spawn(LaneRoom, new Pt(5, 9, 2.5), 180, Side.North)
             .Wool(LaneRoom, new Pt(5, 9, 47.5));
 
-        await Assert.That(new RouteInterference().Value(Ctx(oneSided, SeedEnvelopes.Empty))).IsNull();
+        await Assert.That(new RouteInterference().Value(Ctx(oneSided))).IsNull();
     }
 
     // ── ThinMiddle (MD7) and LongMiddle (MD8) ───────────────────────────────────────────────────────────────
@@ -443,8 +405,8 @@ public sealed class SoftTermsTests
     {
         // milli: 16 blocks wide against the 40 floor is 24 short over half the floor (1.2), and 80 long is five
         // times its width against at most two (3)
-        var thin = new ThinMiddle().Measure(Ctx(Band(-2, -10, 4, 20), SeedEnvelopes.Empty, cell: 4));
-        var longScore = new LongMiddle().Measure(Ctx(Band(-2, -10, 4, 20), SeedEnvelopes.Empty, cell: 4));
+        var thin = new ThinMiddle().Measure(Ctx(Band(-2, -10, 4, 20), cell: 4));
+        var longScore = new LongMiddle().Measure(Ctx(Band(-2, -10, 4, 20), cell: 4));
         await Assert.That(thin.Distance).IsEqualTo(1.2).Within(1e-9);
         await Assert.That(thin.Violation!.RuleId).IsEqualTo("MD7");
         await Assert.That(longScore.Distance).IsEqualTo(3).Within(1e-9);
@@ -454,10 +416,10 @@ public sealed class SoftTermsTests
     [Test]
     public async Task A_band_wide_and_short_is_clean_and_a_board_without_one_is_not_read()
     {
-        await Assert.That(new ThinMiddle().Measure(Ctx(Band(-8, -4, 16, 8), SeedEnvelopes.Empty, cell: 4)).Distance).IsEqualTo(0);
-        await Assert.That(new LongMiddle().Measure(Ctx(Band(-8, -4, 16, 8), SeedEnvelopes.Empty, cell: 4)).Distance).IsEqualTo(0);
+        await Assert.That(new ThinMiddle().Measure(Ctx(Band(-8, -4, 16, 8), cell: 4)).Distance).IsEqualTo(0);
+        await Assert.That(new LongMiddle().Measure(Ctx(Band(-8, -4, 16, 8), cell: 4)).Distance).IsEqualTo(0);
         var none = new TestBoard().With(intent => intent with { MaxPlayers = 30 }).Land(0, 80, 16, 96, 9);
-        await Assert.That(new ThinMiddle().Measure(Ctx(none, SeedEnvelopes.Empty, cell: 4)).Distance).IsEqualTo(0);
-        await Assert.That(new LongMiddle().Measure(Ctx(none, SeedEnvelopes.Empty, cell: 4)).Distance).IsEqualTo(0);
+        await Assert.That(new ThinMiddle().Measure(Ctx(none, cell: 4)).Distance).IsEqualTo(0);
+        await Assert.That(new LongMiddle().Measure(Ctx(none, cell: 4)).Distance).IsEqualTo(0);
     }
 }

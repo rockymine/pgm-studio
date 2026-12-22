@@ -87,9 +87,9 @@ piece nothing placed, such as a drawn shape or a road, is in the list by its nam
 stage, its operation, its piece by its place in the list, and the blocks it laid, coloured and removed as runs along each
 row.
 
-A stroke's centreline is the dressing's
-(`DressingPlacement.Routes`), and the courses a stroke still paves are the ones the record says its image owns, so
-two strokes crossing on one block give it to the later. A block a clipped prop did not land is the dressing's too
+A stroke's piece also holds the line it was drawn as, a list of points and half its width in map coordinates (`line`). A
+road is a stroke that laid paving, and the courses it still paves are the ones the record says its image owns, so two
+strokes crossing on one block give it to the later. A block a clipped prop did not land is the dressing's too
 (`DressingPlacement.Clips`).
 
 **A build can be replayed to any of its stages.** `BuildOptions.StopAfter` names a stage, or one carve as `carve:<id>`,

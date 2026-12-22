@@ -308,9 +308,6 @@ public sealed class GroundClaims
                         int clearance = DressingRules.StructureClearance, IReadOnlySet<PieceId>? things = null) =>
         (Record, Surface, Clearance, Things) = (record, surface, Math.Max(0, clearance), things ?? new HashSet<PieceId>());
 
-    /// <summary>The part name of a stroke's blocks where the stroke claims its ground.</summary>
-    public const string Paving = "paving";
-
     /// <summary>The build record the claims are read from.</summary>
     public WorldProvenance Record { get; }
 
@@ -331,7 +328,7 @@ public sealed class GroundClaims
     public static ClaimKind? KindOf(string kind, string? part) => kind switch
     {
         PieceKinds.Fluid => ClaimKind.Fluid,
-        PieceKinds.Stroke => part == Paving ? ClaimKind.Paving : null,
+        PieceKinds.Stroke => part == StampParts.Paving ? ClaimKind.Paving : null,
         PieceKinds.House => ClaimKind.Structure,
         PieceKinds.Tree => ClaimKind.Tree,
         PieceKinds.Boulder or PieceKinds.Chest or PieceKinds.Schematic => ClaimKind.Scatter,

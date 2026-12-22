@@ -172,7 +172,7 @@
                   <div class="rules-terms">
                     @foreach (var term in measured)
                     {
-                      <span><b>@RuleWords.TermLabel(term.Term)</b> @RuleWords.BandText(term), @RuleWords.BandSource(term)</span>
+                      <span><b>@RuleWords.TermLabel(term.Term)</b> @RuleWords.LimitText(term)</span>
                     }
                   </div>
                 </div>

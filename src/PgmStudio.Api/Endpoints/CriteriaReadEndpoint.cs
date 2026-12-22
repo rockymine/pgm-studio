@@ -39,7 +39,7 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
         var limit = Query<int?>("limit", isRequired: false) is { } asked ? Math.Max(0, asked) : Listed;
         var onFoot = PgmStudio.Export.BuiltWalk.Ground(read.Built, read.Doc);
         var (all, reading) = PgmStudio.Criteria.CriteriaCatalogue.Judge(read.Built.World, read.Built.Provenance, read.Built.ResolvedIntent,
-            read.Built.Surface, read.Built.Dressing.Routes, onFoot, read.LaidTo);
+            read.Built.Surface, onFoot, read.LaidTo);
         var judged = all
             .Where(judgement => !failing || !judgement.Met)
             .Select(judgement => Dto(judgement, limit))
@@ -51,13 +51,13 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
               + (reading.Diagonal ? ", read across the slanted line between the teams" : "") + (reading.Joined ? ", halves joined by ground" : "");
         var criteria = CriteriaCatalogue.All
             .Select(criterion => new CriterionDto(criterion.Name, criterion.Asks, criterion.Kind, criterion.Part, criterion.Reads,
-                CriteriaCatalogue.Measure(criterion), [.. criterion.Holds.Select(held => new LimitDto(held.Name, held.Value, held.Unit))],
+                CriteriaCatalogue.Measure(criterion), [.. criterion.Limits.Select(held => new LimitDto(held.Name, held.Low, held.High, held.Unit))],
                 criterion.Verdict))
             .ToList();
 
         if (TextAnswer.Wanted(HttpContext))
         {
-            await TextAnswer.WriteAsync(HttpContext, Text(criteria, judged, front), ct);
+            await TextAnswer.WriteAsync(HttpContext, Text(CriteriaCatalogue.All, judged, front), ct);
             return;
         }
         await Send.OkAsync(new CriteriaReadDto(criteria, judged, front), ct);
@@ -71,7 +71,7 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
                 : [judgement.Blocks.Max(block => block.X), judgement.Blocks.Max(block => block.Y), judgement.Blocks.Max(block => block.Z)],
             [.. judgement.Blocks.Take(limit).Select(block => new[] { block.X, block.Y, block.Z })], judgement.Says, judgement.Step);
 
-    private static string Text(IReadOnlyList<CriterionDto> criteria, IReadOnlyList<JudgementDto> judged, string? front)
+    private static string Text(IReadOnlyList<Criterion> criteria, IReadOnlyList<JudgementDto> judged, string? front)
     {
         var lines = new List<string>
         {
@@ -82,7 +82,7 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
         {
             var own = byName[criterion.Name].ToList();
             if (own.Count == 0) continue;
-            var limits = criterion.Limits.Count == 0 ? "" : ", " + string.Join(", ", criterion.Limits.Select(held => $"{held.Name} {held.Value} {held.Unit}"));
+            var limits = criterion.Limits.Count == 0 ? "" : ", " + string.Join(", ", criterion.Limits.Select(held => $"{held.Name} {held.Words} {held.Unit}"));
             lines.Add($"{criterion.Name} ({criterion.Reads ?? "statement"}{limits}): {own.Count(judgement => judgement.Met)} met, "
                       + $"{own.Count(judgement => !judgement.Met)} {(criterion.Verdict is null ? "reported" : "fail")}");
             lines.AddRange(own.Where(judgement => !judgement.Met).Select(judgement =>

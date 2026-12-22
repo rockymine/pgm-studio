@@ -128,9 +128,9 @@ public static class TerrainThemeScope
     }
 
     /// <summary>What the build record calls the map default: the theme id the layout names, or
-    /// <see cref="CellPaint.DefaultName"/> where it names none.</summary>
+    /// <see cref="PieceDefaults.Theme"/> where it names none.</summary>
     public static string MapThemeName(SketchLayout? layout) =>
-        layout?.MapTheme is { Length: > 0 } named ? named : CellPaint.DefaultName;
+        layout?.MapTheme is { Length: > 0 } named ? named : PieceDefaults.Theme;
 
     /// <summary>What the build record calls the paint of a shape stating what it is made of.</summary>
     public static string MaterialName(string shapeId) => $"material:{shapeId}";

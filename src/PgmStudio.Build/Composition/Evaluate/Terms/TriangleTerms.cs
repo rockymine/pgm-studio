@@ -1,3 +1,4 @@
+using PgmStudio.Criteria;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Vocabulary;
 using PgmStudio.Geom;
@@ -12,6 +13,7 @@ public sealed class SpawnWoolSpread : SoftTerm
 {
     public override string Id => "spawn-wool-spread";
     public override string RuleId => LayoutRules.WoolSpawnSpread;
+    public override Limit Limit => Held(0, 73);
 
     public override double? Value(EvalContext ctx)
     {
@@ -39,6 +41,7 @@ public sealed class WoolFrontDistance : SoftTerm
 {
     public override string Id => "wool-front-distance";
     public override string RuleId => LayoutRules.WoolFrontDistance;
+    public override Limit Limit => Held(22, 147);
 
     public override double? Value(EvalContext ctx)
     {
@@ -65,6 +68,7 @@ public sealed class WoolFrontBalance : SoftTerm
 {
     public override string Id => "wool-front-balance";
     public override string RuleId => LayoutRules.WoolFrontBalance;
+    public override Limit Limit => Held(0, 116);
 
     public override double? Value(EvalContext ctx)
     {
@@ -89,21 +93,12 @@ public sealed class WoolFrontBalance : SoftTerm
         ctx.Walks.Spawns.Select(s => s.Owner).Concat(ctx.Walks.Wools.Select(w => w.Owner)).Distinct().ToList();
 }
 
-/// <summary>WL9 (factor half): the <b>size-independent</b> spawn↔wool imbalance — the ratio (max ÷ min) of the
-/// per-wool spawn distances. A 40-vs-105 pair on a big board and a 20-vs-52 pair on a small one read the same
-/// 2.6× factor. An authored cap (<see cref="SoftTerm.LearnsFromTraced"/> false): the intent seeds teach the
-/// tolerable factor; the traced real maps do not get to widen it. Applies with two or more reachable
-/// wools.</summary>
+/// <summary>The longest walk from a spawn to a wool over the shortest one, on a board with two or more wools.</summary>
 public sealed class SpawnWoolRatio : SoftTerm
 {
     public override string Id => "spawn-wool-ratio";
     public override string RuleId => LayoutRules.WoolSpawnRatio;
-    public override bool LearnsFromTraced => false;
-
-    /// <summary>Two wools the same walk from their spawn read 1, which is the balance this rule asks for and
-    /// what a board mirrored down its own team's middle measures. A 100% double-symmetric map — across the
-    /// middle and across the middle of one team — is ordinary practice (author).</summary>
-    public override double? Ideal => 1.0;
+    public override Limit Limit => Held(1, 1.220339);
 
     public override double? Value(EvalContext ctx)
     {
@@ -123,19 +118,12 @@ public sealed class SpawnWoolRatio : SoftTerm
         ctx.Walks.Spawns.Select(s => s.Owner).Concat(ctx.Walks.Wools.Select(w => w.Owner)).Distinct().ToList();
 }
 
-/// <summary>WL10 (factor half): the <b>size-independent</b> wool↔frontline imbalance — the ratio (max ÷ min)
-/// of the per-wool frontline distances. Catches the equal-spawn-but-unequal-front boards (one wool hugging the
-/// front while its sibling hides at the back) at any board size. An authored cap
-/// (<see cref="SoftTerm.LearnsFromTraced"/> false). Applies with two or more wools carrying a front
-/// distance.</summary>
+/// <summary>The longest walk from a wool to the frontline over the shortest one, on a board with two or more wools.</summary>
 public sealed class WoolFrontRatio : SoftTerm
 {
     public override string Id => "wool-front-ratio";
     public override string RuleId => LayoutRules.WoolFrontRatio;
-    public override bool LearnsFromTraced => false;
-
-    /// <summary>Two wools the same walk from the frontline read 1, which is what this rule asks for.</summary>
-    public override double? Ideal => 1.0;
+    public override Limit Limit => Held(1, 1.439025);
 
     public override double? Value(EvalContext ctx)
     {
@@ -155,16 +143,12 @@ public sealed class WoolFrontRatio : SoftTerm
         ctx.Walks.Wools.Select(w => w.Owner).ToList();
 }
 
-/// <summary>WL10 (remoteness half): how far the <b>most remote wool</b> sits from the frontline edge — the
-/// stalemate signature the balance terms are blind to: a wool far from the front <i>and</i> far from
-/// everything (its deficits can read perfectly balanced) forces the attacker to run the whole board into a
-/// defended chokepoint. Measured as the largest per-wool front distance, in blocks; an authored cap
-/// (<see cref="SoftTerm.LearnsFromTraced"/> false). Applies to any wool count.</summary>
+/// <summary>The walk from the wool farthest from the frontline to it.</summary>
 public sealed class WoolFrontRemoteness : SoftTerm
 {
     public override string Id => "wool-front-remoteness";
     public override string RuleId => LayoutRules.WoolRemoteness;
-    public override bool LearnsFromTraced => false;
+    public override Limit Limit => Held(25, 130);
 
     public override double? Value(EvalContext ctx)
     {

@@ -8,19 +8,18 @@ namespace PgmStudio.Build.Composition.Evaluate.Terms;
 /// in blocks along the ground a player travels.</summary>
 internal static class SurfaceNav
 {
-    /// <summary>Evidence for a distance violation between two markers: the two endpoints, a labelled measure, and
-    /// the walked route itself (collinear runs merged into segments — the path the number came from).</summary>
+    /// <summary>Draws a walk shorter than <paramref name="least"/>: its ends, its distance and its route.</summary>
     public static IReadOnlyList<Evidence> RouteEvidence(
-        WalkGround ground, (int, int) a, (int, int) b, string label)
+        WalkGround ground, (int, int)? first, (int, int)? second, double walkedBlocks, double? least)
     {
-        if (ground.Stand(a) is not { } from || ground.Stand(b) is not { } to) return [];
+        if (first is not { } a || second is not { } b || ground.Stand(a) is not { } from || ground.Stand(b) is not { } to) return [];
         if (Walk.Between(from, to, ground) is not { } walked) return [];
         var path = walked.Cells.Select(cell => (cell.X, cell.Z)).ToList();
         var evidence = new List<Evidence>
         {
             Ev.Marker(EvidenceTags.Offender, a.Item1 + 0.5, a.Item2 + 0.5),
             Ev.Marker(EvidenceTags.Offender, b.Item1 + 0.5, b.Item2 + 0.5),
-            Ev.Measure(a.Item1 + 0.5, a.Item2 + 0.5, b.Item1 + 0.5, b.Item2 + 0.5, label),
+            Ev.Measure(a.Item1 + 0.5, a.Item2 + 0.5, b.Item1 + 0.5, b.Item2 + 0.5, $"{walkedBlocks:0} < {least:0}"),
         };
         foreach (var (s, e) in Runs(path))
             evidence.Add(Ev.Segment(EvidenceTags.Measure, s.Item1 + 0.5, s.Item2 + 0.5, e.Item1 + 0.5, e.Item2 + 0.5));

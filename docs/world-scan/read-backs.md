@@ -490,7 +490,7 @@ spawn door, the wool room entry, a flight's end and a flat entry plate's rim are
 equal step between the same two steps, `size` is the step, and `beside` names the step that laid the lower side.
 
 **Two kinds find shaped ground that does not join the land around it.** A `lip` is the upper column of a block
-edge that drops 3 blocks or more (`GroundArtefacts.LipDrop`, one more than `Step.MaxClimb`) where the drop passes the
+edge that drops 3 blocks or more (`GroundJoins.LipDrop`, one more than `Step.MaxClimb`) where the drop passes the
 steeper of the two inclines beside it by 3 or more (`LipExcess`). Each incline is the mean fall over the 2 blocks
 past the edge on its own side (`LipReach`). A hillside falling 3 a block has no lip, and a pad raised 5 over level
 ground has one round its whole rim. `size` is the drop.

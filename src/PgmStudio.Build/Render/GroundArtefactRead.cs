@@ -34,8 +34,8 @@ public sealed record GroundArtefactRead(int Columns, IReadOnlyList<LaidArtefact>
         [ArtefactKinds.StraightEdge] = $"a terrace edge keeping one line for {GroundArtefacts.StraightRun} blocks or more",
         [ArtefactKinds.EvenStairs] = $"{GroundArtefacts.StairTreads}+ equal treads, {GroundArtefacts.StairShortestTread}+ long",
         [ArtefactKinds.Seam] = $"a step over {Step.MaxWalk} where two build steps' ground meets",
-        [ArtefactKinds.Lip] = $"a drop of {GroundArtefacts.LipDrop}+ the ground on both sides does not lead into",
-        [ArtefactKinds.FlatFace] = $"a flat's rim with ground {GroundArtefacts.FaceRise}+ above or below it",
+        [ArtefactKinds.Lip] = $"a drop of {GroundJoins.LipDrop}+ the ground on both sides does not lead into",
+        [ArtefactKinds.FlatFace] = $"a flat's rim with ground {GroundJoins.FaceRise}+ above or below it",
     };
 
     /// <summary>The word a kind is served under.</summary>
@@ -59,15 +59,8 @@ public sealed record GroundArtefactRead(int Columns, IReadOnlyList<LaidArtefact>
     /// <summary>The artefacts of <paramref name="surface"/>, each attributed through <paramref name="provenance"/>.</summary>
     public static GroundArtefactRead Of(IReadOnlyDictionary<(int X, int Z), int> surface, WorldProvenance provenance)
     {
-        var laying = provenance.Steps
-            .Where(step => step.Stage == BuildStages.Ground && step.Piece.Kind != PieceKinds.Ground)
-            .Select(step => (step.Name, Columns: step.Columns.ToHashSet())).ToList();
-        string LaidBy((int X, int Z) cell)
-        {
-            for (var index = laying.Count - 1; index >= 0; index--)
-                if (laying[index].Columns.Contains(cell)) return laying[index].Name;
-            return "-";
-        }
+        var shapedBy = provenance.ShapedBy();
+        string LaidBy((int X, int Z) cell) => shapedBy(cell)?.Name ?? "-";
         var topOnGround = HeightDifference.TopOnGround(provenance);
         var found = GroundArtefacts.Find(surface,
             (x, z) => topOnGround(x, z)?.Piece.OfTheGround is not false,

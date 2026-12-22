@@ -90,24 +90,6 @@ public sealed record DressingContext(
     }
 }
 
-/// <summary>One image of a stroke as the props stage laid it: the cells its centreline runs through from one end to the other.</summary>
-/// <param name="Owner">The stroke image.</param>
-/// <param name="ClaimsGround">Whether the stroke paves ground a road holds.</param>
-/// <param name="Line">The centreline's cells, end to end.</param>
-public sealed record StrokeRoute(PieceId Owner, bool ClaimsGround, IReadOnlyList<(int X, int Z)> Line)
-{
-    /// <summary>Where the stroke starts: the first cell of its line.</summary>
-    public (int X, int Z) From => Line[0];
-
-    /// <summary>Where the stroke ends: the last cell of its line.</summary>
-    public (int X, int Z) To => Line[^1];
-
-    /// <summary>Every block the build record says the stroke image owns, ordered by x, z and course.</summary>
-    public IReadOnlyList<(int X, int Y, int Z)> Paved(WorldProvenance record) =>
-        [.. record.BlocksOf(Owner).OrderBy(entry => entry.Key.X).ThenBy(entry => entry.Key.Z)
-                  .SelectMany(entry => entry.Value.Courses().Select(y => (entry.Key.X, y, entry.Key.Z)))];
-}
-
 /// <summary>One block of a prop that did not land, with the block the prop wanted and the block that stood there.</summary>
 /// <param name="Owner">The prop image that wanted the block.</param>
 /// <param name="X">The block's x.</param>
@@ -124,11 +106,8 @@ public readonly record struct DressingPlacement(
     IReadOnlyList<PieceId>? Owners = null, IReadOnlyList<Finding>? Declined = null,
     IReadOnlyList<string>? Builders = null,
     IReadOnlyList<string>? Makers = null, IReadOnlyList<PropStamp>? Stamped = null, WorldProvenance? Record = null,
-    IReadOnlyList<StrokeRoute>? Laid = null, IReadOnlyList<PropClip>? Clipped = null)
+    IReadOnlyList<PropClip>? Clipped = null)
 {
-    /// <summary>Every stroke image the pass laid, in the order it laid them, never null.</summary>
-    public IReadOnlyList<StrokeRoute> Routes => Laid ?? [];
-
     /// <summary>Every block a clipped prop did not land, in the order the pass met them, never null.</summary>
     public IReadOnlyList<PropClip> Clips => Clipped ?? [];
 
@@ -225,15 +204,11 @@ public static class Decorator
         // board and a building may end one but not cross it (DR-CROSS). Paint is not a way, so only a stroke
         // that claims its ground is here.
         var roads = new List<(string Id, IReadOnlyList<(int X, int Z)> Cells)>();
-        var strokes = new List<StrokeRoute>();
         foreach (var prop in context.Props.OfType<StrokeProp>())
         {
-            var held = claims.On(prop.Layer, PieceKinds.Stroke, IdOf(prop.Id, propIndex), prop.ClaimsGround ? GroundClaims.Paving : null);
-            var result = PlaceStroke(world, context, prop, held, out var laid);
+            var held = claims.On(prop.Layer, PieceKinds.Stroke, IdOf(prop.Id, propIndex), prop.ClaimsGround ? StampParts.Paving : null);
+            var result = PlaceStroke(world, context, prop, held);
             Cover(result, held.Piece);
-            for (var image = 0; image < laid.Count; image++)
-                if (laid[image].Count > 0)
-                    strokes.Add(new StrokeRoute(held.Piece.At(image), prop.ClaimsGround, laid[image]));
             if (prop.ClaimsGround)
                 foreach (var image in result.Images.Where(cells => cells.Count > 0))
                     roads.Add((prop.Id, image));
@@ -345,7 +320,6 @@ public static class Decorator
             Builders = builders.Count > 0 ? builders : null,
             Makers = makers.Count > 0 ? makers : null,
             Stamped = stamps.Count > 0 ? stamps : null,
-            Laid = strokes.Count > 0 ? strokes : null,
             Clipped = clips.Count > 0 ? clips : null,
         };
     }
@@ -365,15 +339,14 @@ public static class Decorator
     }
 
     // ── strokes (DR-PA) ─────────────────────────────────────────────────────────
-    private static Placed PlaceStroke(VoxelWorld world, DressingContext context, StrokeProp path, GroundClaims.LayerClaims claims,
-        out List<IReadOnlyList<(int X, int Z)>> laid)
+    private static Placed PlaceStroke(VoxelWorld world, DressingContext context, StrokeProp path, GroundClaims.LayerClaims claims)
     {
-        laid = [];
         var ground = context.GroundFor(path);
         if (path.Points.Count < 2) return Placed.None;
         var images = new List<List<(int X, int Z)>>();
         var laying = new Laying(world);
         var centerline = path.Line();
+        var frames = context.Symmetry.Images(new Frame(Column.Holding(centerline[0][0], centerline[0][1]), Turn.None)).ToList();
         var stroke = StrokeFill.Cells(path.Points, path.Radius, path.Style, path.Coverage, path.Seed,
                 path.Wander, path.WanderLength, path.Ends).ToList();
 
@@ -412,8 +385,9 @@ public static class Decorator
             cells.Add((x, z));
         }
         images.Add(cells);
-        laid.Add(Shape.Line([.. context.Symmetry.ImageRing(centerline, k).Select(point => Column.Holding(point[0], point[1]))],
-            0.5).Cells().ToList());
+        var line = Shape.Line([.. context.Symmetry.ImageRing(centerline, k).Select(point => Column.Holding(point[0], point[1]))], path.Radius);
+        if (line.Centreline().Count > 0)
+            claims.Book.Record.List(new Piece(claims.Piece.At(k), new Placement(frames[k], Height.OnGround), Shape: line));
         }
         laying.Lay(claims.Book.Record, BuildOperations.Overlay);
         return new Placed(images.Sum(cells => cells.Count), images);

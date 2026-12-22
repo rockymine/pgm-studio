@@ -29,9 +29,9 @@ public sealed class WorldChecksTests
         provenance.LayRect(-10, -10, 10, 10, 0, 7);
         provenance.LayRect(0, 0, 4, 4, 8, 10, House);
         var lane = new PieceId(PieceKinds.Stroke, "lane", 0);
-        foreach (var (x, z) in paved) provenance.Lay(x, z, 7, 7, lane);
-        return new BuiltWorld(new VoxelWorld(), 0, 8, 0, new MapIntent(), provenance, RoomShells.BuiltIn,
-            Dressing: new DressingPlacement(Laid: [new StrokeRoute(lane, true, [(-6, 2), (6, 2)])]));
+        provenance.Stroke(lane, [(-6, 2), (6, 2)]);
+        foreach (var (x, z) in paved) provenance.Lay(x, z, 7, 7, lane, StampParts.Paving);
+        return new BuiltWorld(new VoxelWorld(), 0, 8, 0, new MapIntent(), provenance, RoomShells.BuiltIn);
     }
 
     [Test]
@@ -354,19 +354,12 @@ public sealed class WorldChecksTests
         provenance.Lay(-20, 0, 8, 10, new PieceId("wall", "w", 0));
         Cut(provenance, "mouth", (0, 20), 4, 7);
         Cut(provenance, "tunnel", (10, 20), 2, 4);
-        var routes = new List<StrokeRoute>();
-        for (var at = 0; at < lines.Length; at++)
-        {
-            var road = new PieceId(PieceKinds.Stroke, $"road{at}", 0);
-            routes.Add(new StrokeRoute(road, true, lines[at]));
-            provenance.Lay(lines[at], 7, 7, road);
-        }
-        routes.Add(new StrokeRoute(new PieceId(PieceKinds.Stroke, "paint", 0), false, [(-9, -9), (-9, 9)]));
+        for (var at = 0; at < lines.Length; at++) provenance.Road(new PieceId(PieceKinds.Stroke, $"road{at}", 0), lines[at], 7);
+        provenance.Stroke(new PieceId(PieceKinds.Stroke, "paint", 0), [(-9, -9), (-9, 9)]);
         var ground = new Dictionary<(int X, int Z), int>();
         for (var x = -30; x <= 30; x++)
             for (var z = -30; z <= 30; z++) ground[(x, z)] = 8;
-        return new BuiltWorld(new VoxelWorld(), 0, 8, 0, new MapIntent(), provenance, RoomShells.BuiltIn,
-            Dressing: new DressingPlacement(Laid: routes), Ground: ground);
+        return new BuiltWorld(new VoxelWorld(), 0, 8, 0, new MapIntent(), provenance, RoomShells.BuiltIn, Ground: ground);
     }
 
     [Test]

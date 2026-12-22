@@ -1,3 +1,4 @@
+using PgmStudio.Build.Dressing;
 using PgmStudio.Intent;
 using System.Reflection;
 using FastEndpoints;
@@ -5,7 +6,6 @@ using PgmStudio.Contracts;
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Export;
 using PgmStudio.Minecraft;
-using PgmStudio.Build.Composition.Boards;
 using PgmStudio.Vocabulary;
 using PgmStudio.Api.Access;
 using PgmStudio.Data.Access;
@@ -61,7 +61,7 @@ public sealed class RulesEndpoint : EndpointWithoutRequest<List<RuleDto>>
         typeof(ObjectiveRules).Assembly,
         typeof(RoomFrameRules).Assembly,
         typeof(EditRules).Assembly,
-        typeof(BoardRules).Assembly,
+        typeof(DressingRules).Assembly,
         typeof(MapExportComposer).Assembly,
         typeof(RulesEndpoint).Assembly,
     ];

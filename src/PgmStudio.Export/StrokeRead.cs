@@ -37,18 +37,17 @@ public static class StrokeRead
     /// route of that id — the caller's cue to name the ones it does (<see cref="Ids"/>).</summary>
     public static Walked? Of(BuiltWorld built, string id, int image)
     {
-        var routes = built.Dressing.Routes
-            .Where(route => route.Owner.Kind == PieceKinds.Stroke && route.Owner.Unit == id)
-            .OrderBy(route => route.Owner.Image).ToList();
+        var routes = built.Provenance.Pieces.Where(piece => piece.Id.Kind == PieceKinds.Stroke && piece.Id.Unit == id)
+            .OrderBy(piece => piece.Id.Image).ToList();
         if (routes.Count == 0) return null;
-        var route = routes.FirstOrDefault(each => each.Owner.Image == image)
-                    ?? (image > routes[^1].Owner.Image ? routes[^1] : routes[0]);
-        image = route.Owner.Image;
+        var route = routes.FirstOrDefault(each => each.Id.Image == image)
+                    ?? (image > routes[^1].Id.Image ? routes[^1] : routes[0]);
+        image = route.Id.Image;
 
-        var paved = route.Paved(built.Provenance).Select(course => (course.X, course.Z)).ToHashSet();
+        var paved = built.Provenance.BlocksOf(route.Id).Keys.ToHashSet();
         var stations = new List<Station>();
         int? before = null;
-        foreach (var cell in route.Line)
+        foreach (var cell in route.Shape!.Centreline())
         {
             var ground = built.Surface.TryGetValue(cell, out var top) ? top : (int?)null;
             int? step = before is { } prior && ground is { } here ? here - prior : null;
@@ -62,7 +61,7 @@ public static class StrokeRead
             .Select(station => $"{Word(station.Word)} {Signed(station.Step!.Value)} at ({station.X}, {station.Z})")
             .ToList();
 
-        return new Walked(id, image, routes.Count, route.ClaimsGround, stations,
+        return new Walked(id, image, routes.Count, built.Provenance.PiecesLaying(StampParts.Paving).Contains(route), stations,
             stations.Count(station => station.Paved),
             stations.Count(station => station.Step is > 0), stations.Count(station => station.Step is < 0),
             stations.Where(station => station.Step is not null)
@@ -72,8 +71,7 @@ public static class StrokeRead
 
     /// <summary>The stroke ids the build record holds routes for, each once, in the order they were laid.</summary>
     public static IReadOnlyList<string> Ids(BuiltWorld built) =>
-        [.. built.Dressing.Routes.Where(route => route.Owner.Kind == PieceKinds.Stroke)
-                                   .Select(route => route.Owner.Unit).Distinct()];
+        [.. built.Provenance.Pieces.Where(piece => piece.Id.Kind == PieceKinds.Stroke).Select(piece => piece.Id.Unit).Distinct()];
 
     /// <summary>What the road is made of at a station: the first solid block under the recorded surface,
     /// which is the course a stroke's paving replaced.</summary>

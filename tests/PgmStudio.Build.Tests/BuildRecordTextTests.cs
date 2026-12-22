@@ -48,10 +48,10 @@ public sealed class BuildRecordTextTests
         var provenance = new WorldProvenance();
         provenance.Paint([(0, 0)], 7, 7, "meadow", "surface rule scree");
         var lane = new PieceId(PieceKinds.Stroke, "lane", 0);
-        provenance.Lay([(0, 0), (1, 0)], 7, 7, lane);
-        var dressing = new DressingPlacement(Laid: [new StrokeRoute(lane, true, [(0, 0), (1, 0), (2, 0)])]);
+        provenance.Stroke(lane, [(0, 0), (1, 0), (2, 0)]);
+        provenance.Lay([(0, 0), (1, 0)], 7, 7, lane, StampParts.Paving);
 
-        var text = BuildRecordText.Of("board", provenance, dressing);
+        var text = BuildRecordText.Of("board", provenance, new DressingPlacement());
 
         await Assert.That(text.Split('\n').Single(line => line.Contains("meadow"))).Contains("paint:meadow#0 surface rule scree");
         await Assert.That(text).Contains("=== routes: 1 ===");

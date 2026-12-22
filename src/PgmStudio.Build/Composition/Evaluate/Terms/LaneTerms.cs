@@ -1,3 +1,4 @@
+using PgmStudio.Criteria;
 using PgmStudio.Vocabulary;
 using PgmStudio.Geom;
 
@@ -18,11 +19,8 @@ public sealed class LaneLength : SoftTerm
 
     public override string Id => "lane-length";
     public override string RuleId => LayoutRules.LaneLength;
+    public override Limit Limit => Held(20, 60);
 
-    /// <summary>The author's band: 20 to 60 blocks.</summary>
-    public override Band? AuthoredBand => new Band(20, 60);
-
-    public override bool LearnsFromTraced => false;
 
     public override double? Value(EvalContext ctx)
     {
@@ -46,6 +44,7 @@ public sealed class LaneWidth : SoftTerm
 {
     public override string Id => "lane-width";
     public override string RuleId => LayoutRules.LaneWidth;
+    public override Limit Limit => Held(10, 30);
 
     public override double? Value(EvalContext ctx)
     {

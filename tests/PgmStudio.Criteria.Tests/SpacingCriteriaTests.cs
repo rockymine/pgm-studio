@@ -1,5 +1,3 @@
-using PgmStudio.Build.Dressing;
-using PgmStudio.Build.Stamping;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Movement;
@@ -18,7 +16,7 @@ public sealed class SpacingCriteriaTests
     private static readonly PieceId Red = new(PieceKinds.Destroyable, "middle", 0);
     private static readonly PieceId Blue = new(PieceKinds.Destroyable, "middle", 1);
 
-    private static IReadOnlyList<Judgement> Judge(int redX, IReadOnlyList<StrokeRoute>? routes = null, int moatX = int.MinValue)
+    private static IReadOnlyList<Judgement> Judge(int redX, IReadOnlyList<(int X, int Z)>? path = null, int moatX = int.MinValue)
     {
         var (world, record) = (new VoxelWorld(), new WorldProvenance());
         var places = new HashSet<WalkPlace>();
@@ -46,7 +44,8 @@ public sealed class SpacingCriteriaTests
                 new DestroyableIntent { Owner = "blue", Stamp = Blue },
             ],
         };
-        return SpacingCriteria.Judge(world, record, intent, ground, routes ?? []);
+        if (path is not null) record.Road(new PieceId(PieceKinds.Stroke, "lane", 0), path, 0);
+        return SpacingCriteria.Judge(world, record, intent, ground);
     }
 
     [Test]
@@ -70,9 +69,7 @@ public sealed class SpacingCriteriaTests
     [Test]
     public async Task A_goal_no_laid_path_comes_near_is_off_the_paths()
     {
-        var path = new StrokeRoute(new PieceId(PieceKinds.Stroke, "lane", 0), ClaimsGround: true, [.. Enumerable.Range(0, 20).Select(x => (x, 2))]);
-
-        var faults = Judge(redX: 15, [path]).Where(fault => fault.Criterion == SpacingCriteria.GoalOnAPath).Select(fault => fault.Subject).ToList();
+        var faults = Judge(redX: 15, [.. Enumerable.Range(0, 20).Select(x => (x, 2))]).Where(fault => fault.Criterion == SpacingCriteria.GoalOnAPath).Select(fault => fault.Subject).ToList();
 
         await Assert.That(faults).IsEquivalentTo([Blue.ToString()]);
     }

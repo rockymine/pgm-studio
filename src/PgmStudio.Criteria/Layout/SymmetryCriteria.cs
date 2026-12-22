@@ -12,7 +12,7 @@ public static class SymmetryCriteria
 {
     /// <summary>No patch of columns differs from its symmetry image in air, fluid or solid block, flora and observers aside.</summary>
     public static readonly Criterion SymmetryHeld = Criterion.Complaint("symmetryHeld",
-        "No patch of columns differs from its symmetry image in air, fluid or solid block, flora and observers aside.", null, null, new Limit(nameof(Patch), Patch, "columns"));
+        "No patch of columns differs from its symmetry image in air, fluid or solid block, flora and observers aside.", null, null, Limit.Most(nameof(Patch), Patch - 1, "columns"));
 
     /// <summary>Every symmetry criterion, each a complaint.</summary>
     public static readonly IReadOnlyList<Criterion> All = [SymmetryHeld];

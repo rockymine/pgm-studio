@@ -1,5 +1,4 @@
 using PgmStudio.Measures;
-using PgmStudio.Build.Painting;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
@@ -75,7 +74,7 @@ public static class BlockCriteria
                 var block = record.BlockAt(x, y, z);
                 var kind = block?.Piece.Kind;
                 if (!topSeen && y > 0 && block is { Piece.OfTheGround: true, Laid.Stage: BuildStages.Ground }
-                    && block.Value.Coloured?.Piece is not { Kind: PieceKinds.Paint, Unit: not CellPaint.DefaultName })
+                    && block.Value.Coloured?.Piece is not { Kind: PieceKinds.Paint, Unit: not PieceDefaults.Theme })
                     faults[GroundPainted].Add((x, y, z));
                 topSeen = true;
                 if (id == Blocks.Bedrock && !(y == 0 && block is null or { Piece.OfTheGround: true })

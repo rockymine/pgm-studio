@@ -60,7 +60,7 @@ public static class SketchMeasures
     /// own ground and the build cells with the authored spawns and wools seated on them, and on a two-team board
     /// the fanned closure with each goal and the other team's copy of it. Null where the layout builds nothing.</summary>
     public static EvalContext? Context(
-        string layoutJson, MapIntent intent, SymmetryFrame? board = null, int cell = MeasureCell, SeedEnvelopes? envelopes = null)
+        string layoutJson, MapIntent intent, SymmetryFrame? board = null, int cell = MeasureCell)
     {
         if (SketchGround.Of(layoutJson, intent, cell) is not { } ground) return null;
         BoardStructure structure;
@@ -112,7 +112,7 @@ public static class SketchMeasures
 
         return EvalContext.OfBoard(structure, CellNav.Of(ground, pois), walks, goalGround, teams, (intent.Symmetry ?? board)?.Mode,
             new BoardGoals(wools.Count, goals.Count(goal => goal.Kind == "destroyable"), goals.Count(goal => goal.Kind == "core")),
-            intent.MaxPlayers, envelopes ?? SeedEnvelopes.Default, () => SketchPlayCheck.Check(layoutJson, intent));
+            intent.MaxPlayers, () => SketchPlayCheck.Check(layoutJson, intent));
     }
 
     private static IEnumerable<(int, int)> AuthoredBuild(MapIntent intent, SymmetryFrame? board, BoardGround ground)

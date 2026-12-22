@@ -1,3 +1,4 @@
+using PgmStudio.Vocabulary;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Palette;
@@ -24,12 +25,14 @@ public static class BuildRecordText
                 + $"{$"{all.Min(column => column.Value.Lowest)}..{all.Max(column => column.Value.Highest)}",-9}  "
                 + $"{$"{over.MinX}..{over.LastX}",-11}  {$"{over.MinZ}..{over.LastZ}",-11}");
         }
-        written.AppendLine($"=== routes: {dressing.Routes.Count} ===");
+        var strokes = provenance.Pieces.Where(piece => piece.Id.Kind == PieceKinds.Stroke).ToList();
+        var roads = provenance.PiecesLaying(StampParts.Paving).Select(road => road.Id).ToHashSet();
+        written.AppendLine($"=== routes: {strokes.Count} ===");
         written.AppendLine($"     {"stroke",-16} {"image",5}  {"road",-4}  {"from",-12}  {"to",-12}  {"line",5}  {"paved",6}");
-        foreach (var route in dressing.Routes)
-            written.AppendLine($"     {route.Owner.Unit,-16} {route.Owner.Image,5}  {(route.ClaimsGround ? "yes" : "no"),-4}  "
-                + $"{$"({route.From.X}, {route.From.Z})",-12}  {$"({route.To.X}, {route.To.Z})",-12}  "
-                + $"{route.Line.Count,5}  {route.Paved(provenance).Count,6}");
+        foreach (var (id, line) in strokes.Select(stroke => (stroke.Id, stroke.Shape!.Centreline())))
+            written.AppendLine($"     {id.Unit,-16} {id.Image,5}  {(roads.Contains(id) ? "yes" : "no"),-4}  "
+                + $"{$"({line[0].X}, {line[0].Z})",-12}  {$"({line[^1].X}, {line[^1].Z})",-12}  "
+                + $"{line.Count,5}  {provenance.BlocksOf(id).Sum(column => column.Value.Count),6}");
 
         var clipped = dressing.Clips.Select(clip => clip.Owner).Distinct().Count();
         written.AppendLine($"=== clips: {dressing.Clips.Count} blocks of {clipped} prop images did not land ===");

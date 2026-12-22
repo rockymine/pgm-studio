@@ -9,6 +9,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\PgmStudio.Build\PgmStudio.Build.csproj" />
     <ProjectReference Include="..\..\src\PgmStudio.Criteria\PgmStudio.Criteria.csproj" />
   </ItemGroup>
 

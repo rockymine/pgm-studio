@@ -12,7 +12,7 @@ public static class HouseCriteria
 {
     /// <summary>A house a player can stand in is walked into from a spawn, bridging only where building is granted.</summary>
     public static readonly Criterion HouseEntered = Criterion.Complaint("houseEntered",
-        "A house a player can stand in is walked into from a spawn, bridging only where building is granted.", PieceKinds.House, "distance walked", new Limit(nameof(RoofReach), RoofReach, "blocks"));
+        "A house a player can stand in is walked into from a spawn, bridging only where building is granted.", PieceKinds.House, "distance walked", Limit.Most(nameof(RoofReach), RoofReach, "blocks"));
 
     /// <summary>No block of a house's floor shows a side to the air.</summary>
     public static readonly Criterion HouseFloorHidden = Criterion.Complaint("houseFloorHidden",

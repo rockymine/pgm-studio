@@ -3,6 +3,9 @@ namespace PgmStudio.Vocabulary;
 /// <summary>The part names a stamp lays its blocks under, which the builder writes and the criteria read back.</summary>
 public static class StampParts
 {
+    /// <summary>The course of a stroke that claims its ground, which makes it a road.</summary>
+    public const string Paving = "paving";
+
     /// <summary>A chest, or a stack of chests in a wool room.</summary>
     public const string Chest = "chest";
 

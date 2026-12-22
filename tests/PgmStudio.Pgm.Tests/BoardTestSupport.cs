@@ -38,32 +38,29 @@ internal static class BoardTestSupport
 
     /// <summary>The context the terms read a checked-in sketch fixture in: <c>&lt;name&gt;.layout.json</c> and
     /// <c>&lt;name&gt;.intent.json</c>, block by block, with <paramref name="change"/> made to its intent.</summary>
-    public static PgmStudio.Build.Composition.Evaluate.EvalContext SketchFixture(string name, PgmStudio.Build.Composition.Evaluate.SeedEnvelopes? envelopes = null,
+    public static PgmStudio.Build.Composition.Evaluate.EvalContext SketchFixture(string name,
         Func<MapIntent, MapIntent>? change = null)
     {
         var layoutJson = ReadFixture($"{name}.layout.json");
         var intent = LoadIntent($"{name}.intent.json");
-        return SketchMeasures.Context(layoutJson, change is null ? intent : change(intent), SketchLayout.Parse(layoutJson)?.Setup?.Board,
-                SketchMeasures.MeasureCell, envelopes)
+        return SketchMeasures.Context(layoutJson, change is null ? intent : change(intent), SketchLayout.Parse(layoutJson)?.Setup?.Board)
             ?? throw new InvalidOperationException($"{name} builds no ground");
     }
 
     /// <summary>The context the terms read a test board in, at <paramref name="cell"/> blocks a cell.</summary>
-    public static PgmStudio.Build.Composition.Evaluate.EvalContext SketchContext(PgmStudio.Tests.TestBoard board,
-        PgmStudio.Build.Composition.Evaluate.SeedEnvelopes? envelopes = null, int cell = 5)
+    public static PgmStudio.Build.Composition.Evaluate.EvalContext SketchContext(PgmStudio.Tests.TestBoard board, int cell = 5)
     {
         var layout = board.Layout();
-        return SketchMeasures.Context(layout.ToJson(), board.Intent(), layout.Setup?.Board, cell, envelopes)
+        return SketchMeasures.Context(layout.ToJson(), board.Intent(), layout.Setup?.Board, cell)
             ?? throw new InvalidOperationException("the board builds no ground");
     }
 
     /// <summary>The context the terms read a composed board's sketch in, at the board's own cell.</summary>
-    public static PgmStudio.Build.Composition.Evaluate.EvalContext SketchContext(PgmStudio.Build.Composition.ComposedStages stages,
-        PgmStudio.Build.Composition.Evaluate.SeedEnvelopes? envelopes = null)
+    public static PgmStudio.Build.Composition.Evaluate.EvalContext SketchContext(PgmStudio.Build.Composition.ComposedStages stages)
     {
         var sketch = PgmStudio.Build.Composition.ComposedSketch.Of(stages);
         var layoutJson = JsonSerializer.Serialize(sketch.Layout, SketchLayout.Json);
-        return SketchMeasures.Context(layoutJson, sketch.Intent, sketch.Layout.Setup?.Board, stages.Plan.Cell, envelopes)
+        return SketchMeasures.Context(layoutJson, sketch.Intent, sketch.Layout.Setup?.Board, stages.Plan.Cell)
             ?? throw new InvalidOperationException("the composed board builds no ground");
     }
 

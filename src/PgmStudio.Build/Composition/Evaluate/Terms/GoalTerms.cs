@@ -1,3 +1,4 @@
+using PgmStudio.Criteria;
 using PgmStudio.Vocabulary;
 using PgmStudio.Build.Composition.Derive;
 
@@ -14,8 +15,7 @@ public sealed class GoalSpawnRatio : SoftTerm
 {
     public override string Id => "goal-spawn-ratio";
     public override string RuleId => LayoutRules.ObjectiveSpawnRatio;
-    public override bool LearnsFromTraced => false;
-    public override Band? AuthoredBand => new Band(3.0, 4.0);
+    public override Limit Limit => SpacingCriteria.GoalSpawnRatio.Limits[0];
 
     public override double? Value(EvalContext ctx)
     {
@@ -26,17 +26,15 @@ public sealed class GoalSpawnRatio : SoftTerm
         if (ratios.Count == 0) return null;
 
         // Every in-band ratio scores zero, so the term's one value is the goal the band judges hardest.
-        var band = AuthoredBand!.Value;
-        return ratios.OrderByDescending(band.Distance).First();
+        return ratios.OrderByDescending(Limit.Outside).First();
     }
 
     public override MeasureUnit Unit => MeasureUnit.Times;
 
     protected override string Reads(EvalContext ctx, string value)
     {
-        var band = AuthoredBand!.Value;
         var goal = GoalDistances.Read(ctx.GoalGround).Where(walk => walk.Ratio is not null)
-            .OrderByDescending(walk => band.Distance(walk.Ratio!.Value)).First();
+            .OrderByDescending(walk => Limit.Outside(walk.Ratio!.Value)).First();
         return $"{GoalWords.Kind(goal.Kind)} '{goal.Id}' has {value} the walking distance from the nearest enemy spawn "
             + "that it has from its team's nearest spawn";
     }
@@ -57,8 +55,7 @@ public sealed class GoalSpawnDistance : SoftTerm
 {
     public override string Id => "goal-spawn-distance";
     public override string RuleId => LayoutRules.ObjectiveSpawnDistance;
-    public override bool LearnsFromTraced => false;
-    public override Band? AuthoredBand => new Band(40, 90);
+    public override Limit Limit => SpacingCriteria.GoalNearOwnSpawn.Limit;
 
     public override double? Value(EvalContext ctx)
     {
@@ -69,17 +66,15 @@ public sealed class GoalSpawnDistance : SoftTerm
         if (distances.Count == 0) return null;
 
         // Every in-band distance scores zero, so the term's one value is the goal the band judges hardest.
-        var band = AuthoredBand!.Value;
-        return distances.OrderByDescending(band.Distance).First();
+        return distances.OrderByDescending(Limit.Outside).First();
     }
 
     public override MeasureUnit Unit => MeasureUnit.Blocks;
 
     protected override string Reads(EvalContext ctx, string value)
     {
-        var band = AuthoredBand!.Value;
         var goal = GoalDistances.Read(ctx.GoalGround).Where(walk => walk.OwnSpawnBlocks is not null)
-            .OrderByDescending(walk => band.Distance(walk.OwnSpawnBlocks!.Value)).First();
+            .OrderByDescending(walk => Limit.Outside(walk.OwnSpawnBlocks!.Value)).First();
         return $"{GoalWords.Kind(goal.Kind)} '{goal.Id}' has a walking distance of {value} from its team's nearest spawn";
     }
 
@@ -99,7 +94,7 @@ public sealed class OwnGoalDistance : GoalPairTerm
 {
     public override string Id => "own-goal-distance";
     public override string RuleId => LayoutRules.OwnObjectiveSpacing;
-    public override Band? AuthoredBand => new Band(35, 65);
+    public override Limit Limit => SpacingCriteria.OwnGoalsApart.Limit;
     protected override bool Opposing => false;
 }
 
@@ -111,7 +106,7 @@ public sealed class OpposingGoalDistance : GoalPairTerm
 {
     public override string Id => "opposing-goal-distance";
     public override string RuleId => LayoutRules.OpposingObjectiveSpacing;
-    public override Band? AuthoredBand => new Band(85, 150);
+    public override Limit Limit => SpacingCriteria.OpposingGoalsApart.Limit;
     protected override bool Opposing => true;
 }
 
@@ -120,8 +115,6 @@ public sealed class OpposingGoalDistance : GoalPairTerm
 /// the whole difference, so it is what the subclass states and nothing else is.</summary>
 public abstract class GoalPairTerm : SoftTerm
 {
-    public override bool LearnsFromTraced => false;
-
     /// <summary>Which pairs this term is about: the goals one team defends, or a goal against one the other
     /// team defends.</summary>
     protected abstract bool Opposing { get; }
@@ -135,17 +128,15 @@ public abstract class GoalPairTerm : SoftTerm
         if (walks.Count == 0) return null;
 
         // Every in-band walk scores zero, so the term's one value is the pair the band judges hardest.
-        var band = AuthoredBand!.Value;
-        return walks.OrderByDescending(band.Distance).First();
+        return walks.OrderByDescending(Limit.Outside).First();
     }
 
     public override MeasureUnit Unit => MeasureUnit.Blocks;
 
     protected override string Reads(EvalContext ctx, string value)
     {
-        var band = AuthoredBand!.Value;
         var pair = GoalDistances.Pairs(ctx.GoalGround).Where(walk => walk.Opposing == Opposing && walk.Blocks is not null)
-            .OrderByDescending(walk => band.Distance(walk.Blocks!.Value)).First();
+            .OrderByDescending(walk => Limit.Outside(walk.Blocks!.Value)).First();
         return $"objectives '{pair.From}' and '{pair.To}' have a walking distance of {value} between them";
     }
 

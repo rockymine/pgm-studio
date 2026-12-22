@@ -122,7 +122,7 @@ public partial class Rules
     private int Count(Func<RuleDto, bool> keep) => (rules?.Values ?? []).Count(keep);
 
     private List<TermDto> MeasuredAs(RuleDto rule) =>
-        terms.Where(term => term.Rule == rule.Rule && term.Band is not null).ToList();
+        terms.Where(term => term.Rule == rule.Rule && term.Limit is not null).ToList();
 
     private void PickKind(Kind value)
     {

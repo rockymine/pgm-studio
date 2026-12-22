@@ -344,13 +344,11 @@ layout as the board that shows the over-warning is gone. They build on
 
 - **G138 — The composer accepts, it never chooses: a soft score has nowhere to act.** `Composer` takes the
   **first** plan that clears `LayoutEvaluator.Gate` and returns — no ranking, no best-of-K — and `Gate` runs hard
-  terms only. The compose path builds its context off the compiled sketch with no envelopes, which defaults
-  to `SeedEnvelopes.Empty`, so every soft term looks its band up, gets null, and stays dormant by design. **The
-  authored envelopes have no causal influence on generated output**; they score boards after the fact, the
+  terms only. **The soft limits have no causal influence on generated output**; they score boards after the fact, the
   library's card score among them. So any soft rule derived from `G118`'s verdicts is inert until this lands:
-  generate K candidates, score all K, return the best. It moves every fingerprint. **Sequence it after the bands
+  generate K candidates, score all K, return the best. It moves every fingerprint. **Sequence it after the limits
   are calibrated**: over 560 composed plans a ranking would be almost entirely a `spawn-wool-ratio` contest
-  (outside its band on 44% of applicable plans at median distance 1.64) while four terms score nothing at all —
+  (outside its limit on 44% of applicable plans at median distance 1.64) while four terms score nothing at all —
   the `LEARNING.md` debt entry. Order: `G118` collect → calibrate or gate the vacuous terms → this → soft rules
   become causal.
 

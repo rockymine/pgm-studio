@@ -370,11 +370,12 @@ public sealed record CriteriaReadDto(IReadOnlyList<CriterionDto> Criteria, IRead
 public sealed record CriterionDto(string Name, string Asks, string? Kind, string? Part, string? Reads, string? Measure,
     IReadOnlyList<LimitDto> Limits, Severity? Verdict);
 
-/// <summary>One number a criterion holds a measure to.</summary>
+/// <summary>One of a criterion's or a term's limits.</summary>
 /// <param name="Name">The limit's name.</param>
-/// <param name="Value">The number.</param>
-/// <param name="Unit">What it counts.</param>
-public sealed record LimitDto(string Name, double Value, string Unit);
+/// <param name="Low">The least value that meets it, or null.</param>
+/// <param name="High">The greatest value that meets it, or null.</param>
+/// <param name="Unit">What the numbers count.</param>
+public sealed record LimitDto(string Name, double? Low, double? High, string Unit);
 
 /// <summary>One criterion judged on one subject.</summary>
 /// <param name="Criterion">The criterion's name.</param>
