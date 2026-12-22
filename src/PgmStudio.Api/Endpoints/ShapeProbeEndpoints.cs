@@ -1,3 +1,4 @@
+using PgmStudio.Data.Compose;
 using FastEndpoints;
 using PgmStudio.Contracts;
 using PgmStudio.Geom;

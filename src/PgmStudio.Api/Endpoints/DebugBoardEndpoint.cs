@@ -8,11 +8,12 @@ using PgmStudio.Data.Map;
 using PgmStudio.Data.Schema;
 using PgmStudio.Vocabulary;
 using PgmStudio.Geom.Render;
+using PgmStudio.Render.Debug;
 using PgmStudio.Build.Render;
 
 namespace PgmStudio.Api.Endpoints;
 
-/// <summary>GET /api/map/{slug}/render/debug: the one picture rules and findings are judged on, as an SVG that scales.</summary>
+/// <summary>GET /api/map/{slug}/render/debug: the one picture rules and findings are judged on, as an SVG that scales, a PNG or text.</summary>
 [Queued]
 [Operation(Area.World, "Draw the debug board: heights, roofs, goals, regions, shapes, cuts and a walk")]
 internal sealed class DebugBoardEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)
@@ -22,7 +23,7 @@ internal sealed class DebugBoardEndpoint(MapRepository repo, MapReader reader, M
     {
         Get("/map/{slug}/render/debug");
         Summary(s => s.Summary = WorldReadCatalog.Sentence("render/debug"));
-        Description(b => b.Svg().Refuses(404, 422).Reads(DebugAsks.Words));
+        Description(b => b.Svg().AlsoPicture().AlsoText().Refuses(404, 422).Reads(DebugAsks.Words));
     }
 
     public override async Task HandleAsync(CancellationToken ct)
@@ -34,12 +35,16 @@ internal sealed class DebugBoardEndpoint(MapRepository repo, MapReader reader, M
             await Refusals.WriteAsync(HttpContext, refusal, ct);
             return;
         }
-        await Send.StringAsync(DebugBoardSvg.Render(drawn.Board!, drawn.View),
+        if (TextAnswer.Wanted(HttpContext))
+            await TextAnswer.WriteAsync(HttpContext, DebugBoardText.Render(drawn.Board!, drawn.View), ct);
+        else if (PngAnswer.Wanted(HttpContext))
+            await Send.BytesAsync(DebugBoardPng.Render(drawn.Board!, drawn.View), contentType: "image/png", cancellation: ct);
+        else await Send.StringAsync(DebugBoardSvg.Render(drawn.Board!, drawn.View),
             contentType: "image/svg+xml; charset=utf-8", cancellation: ct);
     }
 }
 
-/// <summary>POST /api/render/debug/mosaic: many maps' debug boards in one numbered SVG with one legend.</summary>
+/// <summary>POST /api/render/debug/mosaic: many maps' debug boards in one numbered picture with one legend.</summary>
 [Queued]
 [CostlyRead]
 [Operation(Area.World, "Draw several debug boards as one numbered mosaic")]
@@ -51,7 +56,7 @@ internal sealed class DebugMosaicEndpoint(MapRepository repo, MapReader reader, 
     public override void Configure()
     {
         Post("/render/debug/mosaic");
-        Description(b => b.Svg().Refuses(400, 404, 422));
+        Description(b => b.SvgOrPng().Refuses(400, 404, 422));
     }
 
     public override async Task HandleAsync(DebugMosaicRequest request, CancellationToken ct)
@@ -84,8 +89,11 @@ internal sealed class DebugMosaicEndpoint(MapRepository repo, MapReader reader, 
             tiles.Add(new DebugTile(drawn.Board!, drawn.View, tile.Caption));
         }
 
-        await Send.StringAsync(DebugMosaic.Render(tiles, Math.Clamp(request.Columns, 1, 12), Math.Clamp(request.TileWidth, 120, 1200),
-                request.Title, request.Footnote),
+        int columns = Math.Clamp(request.Columns, 1, 12), tileWidth = Math.Clamp(request.TileWidth, 120, 1200);
+        if (request.Format == DebugMosaicFormats.Png)
+            await Send.BytesAsync(DebugMosaic.Png(tiles, columns, tileWidth, request.Title, request.Footnote),
+                contentType: "image/png", cancellation: ct);
+        else await Send.StringAsync(DebugMosaic.Render(tiles, columns, tileWidth, request.Title, request.Footnote),
             contentType: "image/svg+xml; charset=utf-8", cancellation: ct);
     }
 
@@ -97,7 +105,10 @@ internal sealed class DebugMosaicEndpoint(MapRepository repo, MapReader reader, 
             return (null, default, new Vocabulary.Refusal(404, "no world to draw",
                 [new Vocabulary.Finding(PgmStudio.Build.Sketch.SketchRules.NothingStored, "the map has no stored sketch layout")]));
 
-        var read = WorldReads.Build(map, documents);
+        var stage = word("stage");
+        if (WorldReads.NoSuchStage(documents, stage) is { } noStage) return (null, default, noStage);
+        var (read, noLayer) = WorldReads.OnLayer(WorldReads.Build(map, documents, stage is { Length: > 0 } ? stage : null), word("layer"));
+        if (noLayer is not null) return (null, default, noLayer);
         if (read.Built.Surface.Count == 0)
             return (null, default, new Vocabulary.Refusal(422, "nothing to draw",
                 [new Vocabulary.Finding(RequestRules.NothingToRead, "the world has no ground column")]));

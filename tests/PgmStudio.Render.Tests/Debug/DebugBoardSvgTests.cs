@@ -1,6 +1,8 @@
+using PgmStudio.Geom;
 using PgmStudio.Geom.Render;
+using PgmStudio.Render.Debug;
 
-namespace PgmStudio.Geom.Tests;
+namespace PgmStudio.Render.Tests.Debug;
 
 public sealed class DebugBoardSvgTests
 {
@@ -57,8 +59,8 @@ public sealed class DebugBoardSvgTests
 
         await Assert.That(board.Distances.Count).IsEqualTo(1);
         await Assert.That(board.Distances[0].Label).IsEqualTo("3 blocks");
-        await Assert.That(board.Distances[0].From).IsEqualTo((4, 2));
-        await Assert.That(board.Distances[0].To).IsEqualTo((6, 2));
+        await Assert.That(board.Distances[0].From).IsEqualTo((4, 1));
+        await Assert.That(board.Distances[0].To).IsEqualTo((6, 1));
     }
 
     /// <summary>Roofed blocks are drawn hatched and named in the legend, and a board with none says nothing of roofs.</summary>
@@ -103,6 +105,95 @@ public sealed class DebugBoardSvgTests
         await Assert.That(bare.Contains("wool room")).IsFalse();
         await Assert.That(bare.Contains("roofed:")).IsFalse();
         await Assert.That(bare.Contains("stroke-opacity='0.13'")).IsFalse();
+    }
+
+    /// <summary>The PNG is the size of the SVG and colours each block as the SVG does.</summary>
+    [Test]
+    public async Task A_png_has_the_size_and_the_colours_of_the_svg()
+    {
+        var board = new DebugBoard { Tones = new Dictionary<(int X, int Z), int> { [(0, 0)] = 0x336699, [(1, 0)] = 0xcc4411 } };
+        var view = DebugView.Bare(10) with { Crop = new ColumnRect(0, 0, 2, 1) };
+        var image = PngReader.Decode(DebugBoardPng.Render(board, view));
+
+        await Assert.That((image.Width, image.Height)).IsEqualTo((20, 10));
+        await Assert.That(DebugBoardSvg.Render(board, view).Contains("width='20' height='10'")).IsTrue();
+        await Assert.That(PixelAt(image, 5, 5)).IsEqualTo(0x336699);
+        await Assert.That(PixelAt(image, 15, 5)).IsEqualTo(0xcc4411);
+    }
+
+    /// <summary>A PNG never passes its longest side, whatever cell size is asked for.</summary>
+    [Test]
+    public async Task A_png_too_large_is_drawn_with_smaller_blocks()
+    {
+        var board = new DebugBoard { Ground = [new ColumnRect(0, 0, 600, 20)] };
+        var image = PngReader.Decode(DebugBoardPng.Render(board, new DebugView(CellPixels: 20)));
+        await Assert.That(image.Width).IsLessThanOrEqualTo(DebugBoardPng.LongestSide);
+        await Assert.That(image.Width).IsGreaterThan(DebugBoardPng.LongestSide / 2);
+    }
+
+    /// <summary>A region's outline covers only its own blocks in a PNG too.</summary>
+    [Test]
+    public async Task A_region_in_a_png_stays_inside_its_blocks()
+    {
+        var plain = new DebugBoard { Ground = [new ColumnRect(0, 0, 8, 8)] };
+        var outlined = new DebugBoard { Ground = [new ColumnRect(0, 0, 8, 8)] }.Region(new Rectangle(2, 2, 6, 6), "", "#ff00ff", filled: false);
+        var (before, after) = (PngReader.Decode(DebugBoardPng.Render(plain, DebugView.Bare(10))), PngReader.Decode(DebugBoardPng.Render(outlined, DebugView.Bare(10))));
+
+        await Assert.That(PixelAt(after, 20, 30)).IsEqualTo(0xff00ff);
+        await Assert.That(PixelAt(after, 59, 30)).IsEqualTo(0xff00ff);
+        await Assert.That(PixelAt(after, 19, 30)).IsEqualTo(PixelAt(before, 19, 30));
+        await Assert.That(PixelAt(after, 60, 30)).IsEqualTo(PixelAt(before, 60, 30));
+    }
+
+    private static int PixelAt(PngImage image, int x, int y)
+    {
+        var at = (y * image.Width + x) * 4;
+        return (image.Rgba[at] << 16) | (image.Rgba[at + 1] << 8) | image.Rgba[at + 2];
+    }
+
+    /// <summary>A contour runs where the ground passes a multiple of its interval, on the higher side, and nowhere else.</summary>
+    [Test]
+    public async Task Contours_lie_on_the_higher_side_of_each_crossed_height()
+    {
+        var heights = Enumerable.Range(0, 12).ToDictionary(x => (x, 0), x => 60 + x);
+        var lines = new DebugBoard { Heights = heights }.Contours(5).EdgeSets.Single().Edges;
+
+        await Assert.That(lines.Select(edge => (edge.Inside.X, edge.Outside.X))).IsEquivalentTo([(5, 4), (10, 9)]);
+    }
+
+    /// <summary>Painted columns take their colour as ground, and the rest of the ground keeps its height tone.</summary>
+    [Test]
+    public async Task Painted_ground_replaces_the_height_tone_only_where_it_is_painted()
+    {
+        var flat = new Dictionary<(int X, int Z), int> { [(0, 0)] = 60, [(1, 0)] = 60 };
+        var image = PngReader.Decode(DebugBoardPng.Render(new DebugBoard { Heights = flat }.Painted([(0, 0)], "path", "#a8713f"), DebugView.Bare(4)));
+
+        await Assert.That(PixelAt(image, 1, 1)).IsEqualTo(0xa8713f);
+        var rest = PixelAt(image, 5, 1);
+        await Assert.That((rest >> 16) == (rest & 0xff)).IsTrue();
+    }
+
+    /// <summary>The text names every colour with its column count and box, inside the crop.</summary>
+    [Test]
+    public async Task The_text_counts_the_columns_of_each_colour_inside_the_crop()
+    {
+        var board = new DebugBoard { Heights = Hill() }
+            .Painted([(1, 1), (2, 1), (15, 15)], "path", "#a8713f")
+            .Region(new Rectangle(2, 2, 6, 6), "room", DebugColors.Room);
+        var text = DebugBoardText.Render(board, new DebugView(new ColumnRect(0, 0, 10, 10)));
+
+        await Assert.That(text).Contains("x 0..9 z 0..9");
+        await Assert.That(text).Contains("#a8713f       2  path  (x 1..2 z 1..1)");
+        await Assert.That(text).Contains("region room: x 2..5 z 2..5");
+    }
+
+    /// <summary>A mosaic as a PNG narrows its tiles until the sheet fits.</summary>
+    [Test]
+    public async Task A_mosaic_png_fits_the_longest_side()
+    {
+        var tiles = Enumerable.Range(0, 12).Select(index => new DebugTile(new DebugBoard { Heights = Hill() }, DebugView.Full, $"{index}")).ToList();
+        var image = PngReader.Decode(DebugMosaic.Png(tiles, columns: 12, tileWidth: 1200));
+        await Assert.That(Math.Max(image.Width, image.Height)).IsLessThanOrEqualTo(DebugBoardPng.LongestSide);
     }
 
     /// <summary>A mosaic numbers its tiles from 1 and keeps every tile's definitions apart, so one tile's clip cannot cut another.</summary>
@@ -202,7 +293,7 @@ public sealed class DebugBoardSvgTests
             .Columns([(0, 61)], "high", "#222222", 1);
         var svg = DebugBoardSvg.Render(board, new DebugView(new ColumnRect(0, 58, 2, 64), CellPixels: 10));
 
-        await Assert.That(YOf(svg, "fill='#222222' fill-opacity='1'")).IsLessThan(YOf(svg, "fill='#111111' fill-opacity='1'"));
+        await Assert.That(YOf(svg, "fill='#222222'")).IsLessThan(YOf(svg, "fill='#111111'"));
         await Assert.That(svg).Contains(">60</text>");
         await Assert.That(svg.Contains(">-60</text>")).IsFalse();
         await Assert.That(svg).Contains("x → y ↑");

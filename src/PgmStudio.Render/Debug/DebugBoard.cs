@@ -1,4 +1,6 @@
-namespace PgmStudio.Geom.Render;
+using PgmStudio.Geom;
+
+namespace PgmStudio.Render.Debug;
 
 /// <summary>A rectangle of block columns, outlined and tinted.</summary>
 /// <param name="Blocks">The blocks it covers.</param>
@@ -20,9 +22,13 @@ public sealed record DebugRegion(ColumnRect Blocks, string Label, string Color, 
 public sealed record DebugPath(IReadOnlyList<(int X, int Z)> Blocks, string Label, string Color, bool Dashed,
     IReadOnlyList<bool>? Roofed, IReadOnlyList<string>? SegmentColors = null);
 
-/// <summary>A set of block columns tinted in one colour: the ground a rule found too steep, a hole, the columns a
-/// goal is seen from. Any set of columns, not only a rectangle.</summary>
-public sealed record DebugColumns(IReadOnlyCollection<(int X, int Z)> Blocks, string Label, string Color, double Opacity);
+/// <summary>A set of block columns in one colour.</summary>
+/// <param name="Blocks">The columns.</param>
+/// <param name="Label">What they are, for the legend.</param>
+/// <param name="Color">Their colour.</param>
+/// <param name="Opacity">How strongly the colour covers what is under it.</param>
+/// <param name="Ground">Whether it colours the ground itself.</param>
+public sealed record DebugColumns(IReadOnlyCollection<(int X, int Z)> Blocks, string Label, string Color, double Opacity, bool Ground = false);
 
 /// <summary>A single block marked with a shape and a label: a monument, a seat, a spawn point.</summary>
 public sealed record DebugMark(int X, int Z, string Label, string Color, DebugMarkShape Shape);
@@ -98,6 +104,27 @@ public sealed class DebugBoard
         return this;
     }
 
+    /// <summary>Colours the ground of a set of columns, lit by the heights.</summary>
+    public DebugBoard Painted(IEnumerable<(int X, int Z)> blocks, string label, string color)
+    {
+        columnSets.Add(new DebugColumns([.. blocks], label, color, 1, Ground: true));
+        return this;
+    }
+
+    /// <summary>Draws a line wherever the ground crosses a multiple of <paramref name="every"/> blocks of height, on
+    /// the higher side.</summary>
+    public DebugBoard Contours(int every)
+    {
+        if (Heights is not { } heights) return this;
+        int Band(int height) => (int)Math.Floor(height / (double)every);
+        var lines = new List<BlockEdge>();
+        foreach (var ((x, z), height) in heights)
+            foreach (var (dx, dz) in Column.Steps(Neighbours.Four))
+                if (heights.TryGetValue((x + dx, z + dz), out var beside) && Band(beside) < Band(height))
+                    lines.Add(new BlockEdge(new Column(x, z), new Column(x + dx, z + dz)));
+        return Edges(lines, $"contour, every {every} blocks up", DebugColors.Contour);
+    }
+
     /// <summary>Tints the blocks a PGM rectangle covers.</summary>
     public DebugBoard Columns(Rectangle rectangle, string label, string color, double opacity = 0.5) =>
         Columns(RegionSpan.Cells(rectangle), label, color, opacity);
@@ -159,7 +186,7 @@ public sealed class DebugBoard
     /// <summary>The straight distance between two blocks' middles, in blocks, as a label.</summary>
     public DebugBoard Straight((int X, int Z) from, (int X, int Z) to, string color = DebugColors.Measure)
     {
-        var length = Math.Sqrt(Math.Pow(to.X - from.X, 2) + Math.Pow(to.Z - from.Z, 2));
+        var length = new Column(from.X, from.Z).DistanceTo(new Column(to.X, to.Z));
         return Distance(from, to, $"{length.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)} blocks", color);
     }
 
@@ -173,8 +200,8 @@ public sealed class DebugBoard
         if (clearX == 0 && clearZ == 0) return this;
 
         (int X, int Z) Nearest(ColumnRect source, ColumnRect target) => (
-            Math.Clamp((int)Math.Round(target.CenterX - 0.5), source.MinX, source.LastX),
-            Math.Clamp((int)Math.Round(target.CenterZ - 0.5), source.MinZ, source.LastZ));
+            Math.Clamp(target.Centre.X, source.MinX, source.LastX),
+            Math.Clamp(target.Centre.Z, source.MinZ, source.LastZ));
 
         // The arrow runs over the clear blocks: from the first of them to the last.
         var start = Nearest(first, second);
@@ -239,4 +266,5 @@ public static class DebugColors
     public const string Attack = "#e53935";
     public const string Defence = "#1e5bd8";
     public const string Measure = "#111111";
+    public const string Contour = "#4a3424";
 }

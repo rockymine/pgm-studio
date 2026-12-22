@@ -3,6 +3,7 @@
   <ItemGroup>
     <ProjectReference Include="..\PgmStudio.Data\PgmStudio.Data.csproj" />
     <ProjectReference Include="..\PgmStudio.Pgm\PgmStudio.Pgm.csproj" />
+    <ProjectReference Include="..\PgmStudio.Render\PgmStudio.Render.csproj" />
     <ProjectReference Include="..\PgmStudio.Analysis\PgmStudio.Analysis.csproj" />
     <ProjectReference Include="..\PgmStudio.Build\PgmStudio.Build.csproj" />
     <ProjectReference Include="..\PgmStudio.Contracts\PgmStudio.Contracts.csproj" />
