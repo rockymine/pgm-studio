@@ -17,7 +17,7 @@ public static class CriteriaCatalogue
     [
         .. RecordCriteria.All, .. BlockCriteria.All, .. PieceCriteria.All, .. HouseCriteria.All, .. ObserverCriteria.All,
         .. EnclosureCriteria.All, .. ChestCriteria.All, .. SymmetryCriteria.All, .. PathCriteria.All, .. WoolRoomCriteria.All,
-        .. SpawnCriteria.All, .. WallCriteria.All, .. NeckCriteria.All, .. GroundCriteria.All, .. PlacementCriteria.All,
+        .. SpawnCriteria.All, .. WallCriteria.All, .. NeckCriteria.All, .. GroundCriteria.All, .. PlacementCriteria.All, .. TreeCriteria.All,
         .. StatementCriteria.All, .. BuildZoneCriteria.All, .. SpacingCriteria.All, .. AlignmentCriteria.All, .. GoalSightCriteria.All,
     ];
 
@@ -25,8 +25,10 @@ public static class CriteriaCatalogue
     /// <param name="surface">The course each column's ground tops at.</param>
     /// <param name="onFoot">The ground walked.</param>
     /// <param name="laidTo">The symmetry the world was built to, or null.</param>
+    /// <param name="regions">The columns of each <see cref="Vocabulary.PlayRegions"/> word, or null.</param>
     public static (IReadOnlyList<Judgement> Judgements, ZoneFront.Reading? Front) Judge(VoxelWorld world, WorldProvenance record, MapIntent intent,
-        IReadOnlyDictionary<(int X, int Z), int> surface, WalkGround onFoot, SymmetryFrame? laidTo)
+        IReadOnlyDictionary<(int X, int Z), int> surface, WalkGround onFoot, SymmetryFrame? laidTo,
+        IReadOnlyDictionary<string, Columns>? regions = null)
     {
         var statements = ZoneStatements.Of(intent);
         var reached = OnFoot.Reached(statements.Spawns ?? [], onFoot);
@@ -50,6 +52,7 @@ public static class CriteriaCatalogue
             .. NeckCriteria.Judge(world, record, intent, statements.Zone, onFoot),
             .. GroundCriteria.Judge(surface, record),
             .. PlacementCriteria.Judge(record),
+            .. TreeCriteria.Judge(new Space(record, world, Regions: regions)),
             .. PieceCriteria.Unreached(record, onFoot, walked),
             .. zones,
             .. StatementCriteria.Judge(intent),
@@ -58,6 +61,10 @@ public static class CriteriaCatalogue
             .. GoalSightCriteria.Judge(world, record, intent, onFoot),
         ], front);
     }
+
+    /// <summary>Every criterion <paramref name="piece"/> fails on a build that holds it, in the order they are asked.</summary>
+    public static IEnumerable<Judgement> AtPlacement(Space space, Piece piece) =>
+        piece.Id.Kind == Vocabulary.PieceKinds.Tree ? TreeCriteria.Failing(space, piece) : [];
 
     /// <summary>The measure kind or named relation a criterion reads, or null where the catalogue holds no such name.</summary>
     public static string? Measure(Criterion criterion) =>

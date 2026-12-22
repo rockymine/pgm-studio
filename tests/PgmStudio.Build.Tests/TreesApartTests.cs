@@ -1,3 +1,4 @@
+using PgmStudio.Vocabulary;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Dressing;
@@ -10,7 +11,7 @@ namespace PgmStudio.Build.Tests;
 /// Trees are held apart by their blocks: no block of one tree on or beside, by a face, a block of another, while
 /// blocks meeting at an edge or a corner pass — <c>DR-TOUCH</c>, asked of what each tree stamps.
 /// </summary>
-public sealed class TreeClaimsTests
+public sealed class TreesApartTests
 {
     private static (VoxelWorld World, Dictionary<(int X, int Z), int> Top) Meadow()
     {
@@ -133,34 +134,5 @@ public sealed class TreeClaimsTests
         await Assert.That(placed.Trees).IsEqualTo(2);
         await Assert.That(placed.TreeOutlines.Count).IsEqualTo(1);
         await Assert.That(placed.Declines.Any(finding => finding.Rule == DressingRules.TreesTouch)).IsFalse();
-    }
-
-    [Test]
-    public async Task Meets_answers_a_face_and_passes_an_edge()
-    {
-        var book = new TreeClaims();
-        book.Add(new TreeOutline(new PieceId("tree", "a", 0), [(0, 0, 0)]));
-
-        await Assert.That(book.Meets([(1, 0, 0)])).IsNotNull();
-        await Assert.That(book.Meets([(0, 0, 0)])).IsNotNull();
-        await Assert.That(book.Meets([(1, 1, 0)])).IsNull();
-        await Assert.That(book.Meets([(1, 1, 1)])).IsNull();
-    }
-
-    [Test]
-    public async Task Meetings_names_each_touching_pair_once()
-    {
-        TreeOutline[] trees =
-        [
-            new(new PieceId("tree", "a", 0), [(0, 0, 0), (0, 1, 0)]),
-            new(new PieceId("tree", "b", 0), [(1, 0, 0), (1, 1, 0)]),
-            new(new PieceId("tree", "c", 0), [(5, 0, 5)]),
-        ];
-
-        var meetings = TreeClaims.Meetings(trees).ToList();
-
-        await Assert.That(meetings.Count).IsEqualTo(1);
-        await Assert.That(meetings[0].First.Owner.Unit).IsEqualTo("a");
-        await Assert.That(meetings[0].Second.Owner.Unit).IsEqualTo("b");
     }
 }

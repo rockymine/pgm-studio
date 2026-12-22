@@ -392,17 +392,16 @@ internal static class DressedBoard
                                           or OverflowException or KeyNotFoundException)
         { await Refusals.UnreadableAsync(http, "could not build layout", fault, ct); return null; }
 
-        return (built, layoutJson, Claims(built, layoutJson));
+        return (built, layoutJson, Claims(built));
     }
 
-    /// <summary>What the dressing pass says about every cell of <paramref name="built"/>: each placement's claim
-    /// and what the pass keeps clear, by the same two functions the pass itself asks a candidate site, read off
-    /// the resolved intent — the goals' boxes as the build actually stamped them.</summary>
-    public static ClaimRaster.Grid Claims(BuiltWorld built, string layoutJson) =>
-        ClaimRaster.Read(OnGround(built), built.Surface,
-            DressingScope.KeptClearAt(built.Provenance, built.Surface, built.ResolvedIntent, built.Shells,
-                SketchRasterizer.KeepClearCells(SketchLayout.Parse(layoutJson))),
-            DressingScope.GoalClearanceAt(built.ResolvedIntent));
+    /// <summary>What the dressing pass answers for every cell of <paramref name="built"/>: what holds it and what keeps it clear.</summary>
+    public static ClaimRaster.Grid Claims(BuiltWorld built)
+    {
+        var regions = built.Regions ?? DressingScope.Regions(built.ResolvedIntent, built.Shells);
+        return ClaimRaster.Read(OnGround(built), built.Surface,
+            DressingScope.KeptClearAt(built.Provenance, built.Surface, built.ResolvedIntent, regions), DressingScope.GoalClearanceAt(regions));
+    }
 
     private static List<(World.PieceId Piece, IReadOnlyList<(int X, int Z)> Cells)> OnGround(BuiltWorld built)
     {
@@ -518,7 +517,7 @@ internal static class SurfaceSoil
 {
     public static Func<int, int, bool> Of(BuiltWorld built) => (x, z) =>
         built.Surface.TryGetValue((x, z), out var standing) && standing > 0
-        && DressingPalette.RootsInto(built.World.GetBlock(x, standing - 1, z).Id);
+        && BlockRoles.RootsATree(built.World.GetBlock(x, standing - 1, z).Id);
 }
 
 /// <summary>POST /api/map/{slug}/sketch/probe-footprint — whether a ring stands on ground, asked of the

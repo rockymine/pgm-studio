@@ -169,7 +169,7 @@ public class RecordShapeTests
         await Assert.That(Declared(typeof(PgmStudio.Build.Stamping.Stamp))).IsEquivalentTo(new[] { "Parts" });
         await Assert.That(Declared(typeof(PgmStudio.Build.Stamping.StampPiece))).IsEquivalentTo(new[] { "Name" });
         await Assert.That(Declared(typeof(PgmStudio.Build.Stamping.StampPart))).IsEquivalentTo(new[] { "Blocks", "Tiles" });
-        await Assert.That(Declared(typeof(Placement))).IsEquivalentTo(new[] { "Frame", "Height" });
+        await Assert.That(Declared(typeof(Placement))).IsEquivalentTo(new[] { "Frame", "Height", "Writes" });
         await Assert.That(Declared(typeof(PgmStudio.Build.Stamping.StampInStamp))).IsEquivalentTo(new[] { "Frame", "Inner", "Piece", "Y" });
     }
 }

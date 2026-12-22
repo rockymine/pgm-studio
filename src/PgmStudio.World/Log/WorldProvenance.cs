@@ -212,13 +212,20 @@ public sealed class WorldProvenance
         return record;
     }
 
-    /// <summary>This record with <paramref name="candidate"/> committed over it, good until the next commit here.</summary>
-    public WorldProvenance With(BuildStep candidate)
+    /// <summary>This record with <paramref name="candidates"/> listed and committed over it, good until the next commit here.</summary>
+    public WorldProvenance With(IEnumerable<(Piece Piece, BuildStep Step)> candidates)
     {
         var record = new WorldProvenance(this);
-        record.AddStep(candidate);
+        foreach (var (piece, step) in candidates)
+        {
+            record.List(piece);
+            record.AddStep(step);
+        }
         return record;
     }
+
+    /// <summary>The record without its candidates, or this one where it holds none.</summary>
+    public WorldProvenance Before => _before ?? this;
 
     /// <summary>The record of the blocks of <paramref name="kept"/> alone, each still owned as here, with nothing removed.</summary>
     public WorldProvenance Keeping(IReadOnlyDictionary<(int X, int Z), CourseSet> kept)

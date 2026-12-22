@@ -132,7 +132,7 @@ public sealed class GoalSightTests
         var ground = Board(Strip(60), place => place.X >= 30);
         var read = GoalSight.Read(Monument, ground, Nothing, Nothing, [Red]);
         var buried = GoalSightCriteria.Faults(read, ground, read.Goal.Name, [.. read.Goal.Box.Blocks()], causeAt: Hall)
-            .Single(fault => fault.Criterion.Rule == ObjectiveRules.GoalBuried);
+            .Single(fault => fault.Criterion.Alias == ObjectiveRules.GoalBuried);
         await Assert.That(buried.Step).IsEqualTo("enclose hall (hall roof)");
         await Assert.That(buried.Says).Contains("30 blocks walked");
     }
@@ -167,7 +167,7 @@ public sealed class GoalSightTests
     }
 
     private static List<string?> Rules(GoalRead read, WalkGround ground) =>
-        [.. GoalSightCriteria.Faults(read, ground, read.Goal.Name, [.. read.Goal.Box.Blocks()], causeAt: Hall).Select(fault => fault.Criterion.Rule)];
+        [.. GoalSightCriteria.Faults(read, ground, read.Goal.Name, [.. read.Goal.Box.Blocks()], causeAt: Hall).Select(fault => fault.Criterion.Alias)];
 
     [Test]
     public async Task The_text_names_every_number_and_the_step_that_roofs_the_goal()

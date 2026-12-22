@@ -141,7 +141,6 @@ src/PgmStudio.Build/Dressing/Decorator.cs	Decorator.CanopyRadius	2
 src/PgmStudio.Build/Dressing/Decorator.cs	Decorator.CloudCells	2
 src/PgmStudio.Build/Dressing/Decorator.cs	Decorator.Doorway	2
 src/PgmStudio.Build/Dressing/Decorator.cs	Decorator.DryEdge	2
-src/PgmStudio.Build/Dressing/Decorator.cs	Decorator.Fan	2
 src/PgmStudio.Build/Dressing/Decorator.cs	Decorator.Inside	4
 src/PgmStudio.Build/Dressing/Decorator.cs	Decorator.MovedOffRoad	6
 src/PgmStudio.Build/Dressing/Decorator.cs	Decorator.PlaceCloud	4
@@ -150,7 +149,6 @@ src/PgmStudio.Build/Dressing/Decorator.cs	Decorator.PourOffEdges	2
 src/PgmStudio.Build/Dressing/Decorator.cs	Decorator.Reaching	4
 src/PgmStudio.Build/Dressing/Decorator.cs	Decorator.Seats	6
 src/PgmStudio.Build/Dressing/Decorator.cs	Decorator.Stood	2
-src/PgmStudio.Build/Dressing/Decorator.cs	Decorator.Touches	2
 src/PgmStudio.Build/Dressing/Decorator.cs	Decorator.UnheldFaces	2
 src/PgmStudio.Build/Dressing/DressingModel.cs	BoulderShapes.Proportioned	1
 src/PgmStudio.Build/Dressing/DressingModel.cs	CloudShapes.Of	2
@@ -161,7 +159,6 @@ src/PgmStudio.Build/Dressing/Passage.cs	Footing.OfStamp	4
 src/PgmStudio.Build/Dressing/Passage.cs	Footing.OfWalls	4
 src/PgmStudio.Build/Dressing/Passage.cs	Passage.Blocks	26
 src/PgmStudio.Build/Dressing/RouteCrossing.cs	RouteCrossing.Runs	4
-src/PgmStudio.Build/Dressing/TreeClaims.cs	TreeClaims.Touching	4
 src/PgmStudio.Build/Dressing/TreeTemplate.cs	TreeTemplate.Build	6
 src/PgmStudio.Build/Dressing/TreeTemplate.cs	TreeTemplate.Trunk	2
 src/PgmStudio.Build/Dressing/TreeTemplate.cs	TreeTemplate.Weep	4
@@ -392,7 +389,6 @@ src/PgmStudio.Export/ClaimRaster.cs	ClaimRaster.Stops	8
 src/PgmStudio.Export/CoverageRender.cs	CoverageRender.DrawMarker	2
 src/PgmStudio.Export/CoverageRender.cs	CoverageRender.Png	2
 src/PgmStudio.Export/DressingScope.cs	DressingScope.AddFrontages	4
-src/PgmStudio.Export/DressingScope.cs	DressingScope.KeptClearAt	16
 src/PgmStudio.Export/MapExportComposer.cs	MapExportComposer.CheckGoalsFloat	2
 src/PgmStudio.Export/RoomHouses.cs	RoomHouses.Inside	2
 src/PgmStudio.Export/RoomHouses.cs	RoomHouses.Of	2

@@ -212,6 +212,9 @@ public static class BlockRoles
     public static bool IsFlora(int blockId) => Growing.Contains(blockId);
     public static bool IsDecoration(int blockId) => Placed.Contains(blockId);
 
+    /// <summary>Whether a tree roots in the block: grass or one of the three dirts.</summary>
+    public static bool RootsATree(int blockId) => blockId is Blocks.Grass or Blocks.Dirt;
+
     /// <summary>Whether the block stands on the ground rather than being it — a tree, something grown, or
     /// something placed. The composite five of the seven old lists were reaching for; air and liquid are asked
     /// separately, because a pass that steps past a fern does not always step past water.</summary>

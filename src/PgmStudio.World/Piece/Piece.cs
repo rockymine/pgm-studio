@@ -5,7 +5,18 @@ namespace PgmStudio.World;
 /// <summary>Where a piece goes: its frame on the map and its height.</summary>
 /// <param name="Frame">The recipe's frame on the map.</param>
 /// <param name="Height">How high it stands.</param>
-public sealed record Placement(Frame Frame, Height Height);
+/// <param name="Writes">What it does where another block stands.</param>
+public sealed record Placement(Frame Frame, Height Height, Writes Writes = Writes.Replace);
+
+/// <summary>What a piece does with a block that already stands where it lays one.</summary>
+public enum Writes
+{
+    /// <summary>Lays its own block over it.</summary>
+    Replace,
+
+    /// <summary>Leaves it and lays only into air.</summary>
+    Yield,
+}
 
 /// <summary>One entry of the build list: a thing that was built, whose id its blocks name as their owner.</summary>
 /// <param name="Id">The piece's own id.</param>

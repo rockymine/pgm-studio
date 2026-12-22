@@ -1,3 +1,5 @@
+using PgmStudio.Build;
+using PgmStudio.Criteria;
 using PgmStudio.Geom;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Intent;
@@ -49,7 +51,7 @@ public sealed class ChecksTests
     {
         var gates = Checks.Each(CheckStation.World, WorldBuilder.Build(Layout, Intent(blueSpawns: true))).Select(asked => asked.Gate);
         await Assert.That(gates).IsEquivalentTo(new[] { "objective placement", "objectives do not float",
-                                                "a monument has its platform", "trees stand apart", "a stroke stays out of a building",
+                                                "a monument has its platform", "a stroke stays out of a building",
                                                 "snow lies on the ground",
                                                 "bedrock lies under ground", "ground over the void is marked",
                                                 "an approach wall stands in the open", "a building or a boulder stands whole",
@@ -93,20 +95,7 @@ public sealed class ChecksTests
     }
 
     [Test]
-    public async Task Two_trees_beside_each_other_by_a_face_are_each_named_with_where_they_meet()
-    {
-        var built = Dressed(WorldBuilder.Build(Layout, Intent(blueSpawns: true)), Tree("a", 5, 5, 4), Tree("b", 6, 5, 4), Tree("c", 7, 6, 4));
-
-        var touching = Checks.Run(CheckStation.World, built).Where(finding => finding.Rule == DressingRules.TreesTouch).ToList();
-
-        await Assert.That(touching.Count).IsEqualTo(1);
-        await Assert.That(touching[0].Severity).IsEqualTo(Severity.Complaint);
-        await Assert.That(touching[0].SubjectIds).IsEquivalentTo(new[] { "a", "b" });
-        await Assert.That(touching[0].Message).Contains("meet at (5, 1, 5)");
-    }
-
-    [Test]
-    public async Task A_dressed_build_raises_no_trees_touching()
+    public async Task Every_tree_a_build_lays_keeps_every_tree_limit_on_the_finished_map()
     {
         var layout = Layout.Replace("\"height\":1", "\"height\":8").TrimEnd()[..^1] + ",\"dressing\":{\"props\":["
             + string.Join(",", Enumerable.Range(0, 10).SelectMany(i => Enumerable.Range(0, 10).Select(j =>
@@ -115,7 +104,8 @@ public sealed class ChecksTests
         var built = WorldBuilder.Build(layout, Intent(blueSpawns: true));
 
         await Assert.That(built.Dressing.Trees).IsGreaterThan(10);
-        await Assert.That(Checks.Run(CheckStation.World, built).Any(finding => finding.Rule == DressingRules.TreesTouch)).IsFalse();
+        var asked = TreeCriteria.Judge(new Measures.Space(built.Provenance, built.World, Regions: built.Regions));
+        await Assert.That(asked.Where(fault => fault.Criterion.Verdict == Severity.Decline)).IsEmpty();
     }
 
     /// <summary>The Xml station over the document a built board's resolved intent composes, as the export asks it.</summary>

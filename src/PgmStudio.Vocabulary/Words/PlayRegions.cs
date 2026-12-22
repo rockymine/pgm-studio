@@ -1,0 +1,26 @@
+namespace PgmStudio.Vocabulary;
+
+/// <summary>The regions a map's intent draws that props keep away from, one word each.</summary>
+public static class PlayRegions
+{
+    /// <summary>Each spawn point and the protection drawn round it.</summary>
+    public const string SpawnGround = "spawn ground";
+
+    /// <summary>Each wool's spawn, its protection and its monuments.</summary>
+    public const string WoolGround = "wool ground";
+
+    /// <summary>The lane in front of each spawn room and wool room door.</summary>
+    public const string DoorApproach = "door approach";
+
+    /// <summary>The shapes a sketch marks as kept clear.</summary>
+    public const string KeptClear = "kept clear";
+
+    /// <summary>The columns the goals' structures cover.</summary>
+    public const string Goal = "goal";
+
+    /// <summary>The columns the goals' anchors stand in.</summary>
+    public const string GoalMarker = "goal marker";
+
+    /// <summary>Every region word.</summary>
+    public static readonly string[] All = [SpawnGround, WoolGround, DoorApproach, KeptClear, Goal, GoalMarker];
+}

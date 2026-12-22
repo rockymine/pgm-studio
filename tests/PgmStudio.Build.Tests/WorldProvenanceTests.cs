@@ -158,7 +158,13 @@ public sealed class WorldProvenanceTests
         var candidate = new BuildStep(BuildStages.Populate, BuildOperations.Place, Wall)
             { Laid = [new StepPart(null, RecordFixtures.Courses([(5, 5)], 9, 12))] };
 
-        var with = record.With(candidate);
+        var placed = new Piece(Wall, new Placement(new Frame((5, 5)), Height.OnGround));
+        var with = record.With([(placed, candidate)]);
+
+        await Assert.That(with.Pieces.Single()).IsEqualTo(placed);
+        await Assert.That(with.Before).IsEqualTo(record);
+        await Assert.That(record.Before).IsEqualTo(record);
+        await Assert.That(record.Pieces).IsEmpty();
 
         await Assert.That(with.BlockAt(5, 9, 5)?.Piece).IsEqualTo(Wall);
         await Assert.That(with.BlockAt(6, 9, 5)?.Piece).IsEqualTo(RecordFixtures.Ground);

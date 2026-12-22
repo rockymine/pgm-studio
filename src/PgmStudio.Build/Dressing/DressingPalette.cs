@@ -112,18 +112,6 @@ public static class DressingPalette
         _ => Soil.None,
     };
 
-    /// <summary>Whether a tree's foot may stand on this block: grass and the three dirts, and nothing else.
-    /// A tree is a thing that grew where it stands, so the block under its trunk is the one that says so —
-    /// gravel, clay, stone and a path's paving are ground a tree was never rooted in, whatever else grows on
-    /// them.
-    ///
-    /// <para>Stricter than <see cref="SoilShare"/>, which admits sand and clay at a third because a dead bush
-    /// or a cactus in them is ordinary and a trunk out of them is not. Two questions, two answers: what will
-    /// <em>grow</em> on a surface, and what a tree may be <em>rooted</em> in. The three dirts share one id, so
-    /// the data is not read.</para>
-    /// </summary>
-    public static bool RootsInto(int blockId) => blockId is Blocks.Grass or Blocks.Dirt;
-
     /// <summary>Whether a mushroom stays on this block by day: podzol and mycelium. 1.8 drops a mushroom
     /// wherever the light reaches 13 unless the block under it is one of the two, and an open meadow is lit
     /// past that every day.</summary>

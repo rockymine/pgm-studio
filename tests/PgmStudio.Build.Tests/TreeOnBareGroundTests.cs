@@ -9,7 +9,7 @@ namespace PgmStudio.Build.Tests;
 
 /// <summary>
 /// DR-ROOT: a tree standing on ground nothing grows out of. The block read is the one under the trunk's
-/// standing level, asked before the trunk is written, and the answer is <c>DressingPalette.RootsInto</c> —
+/// standing level, asked before the trunk is written, and the answer is <c>BlockRoles.RootsATree</c> —
 /// grass and the three dirts, where the flora pass's own <c>SoilShare</c> also takes sand and gravel.
 /// </summary>
 public sealed class TreeOnBareGroundTests
@@ -48,7 +48,7 @@ public sealed class TreeOnBareGroundTests
         var finding = Root(placed);
         await Assert.That(finding).IsNotNull();
         await Assert.That(finding!.Severity).IsEqualTo(Severity.Complaint);
-        await Assert.That(finding.Message).Contains("tree 'rowan' stands at (20, 20)");
+        await Assert.That(finding.Message).Contains("(20, 7, 20)");
         await Assert.That(finding.Message).Contains("Stone");
         await Assert.That(finding.SubjectIds).IsEquivalentTo(new[] { "rowan" });
     }
@@ -124,9 +124,9 @@ public sealed class TreeOnBareGroundTests
         await Assert.That(DressingPalette.SoilShare(Blocks.HardenedClay, 0)).IsGreaterThan(0);
         await Assert.That(DressingPalette.SoilShare(Blocks.Gravel, 0)).IsEqualTo(0);
 
-        await Assert.That(DressingPalette.RootsInto(Blocks.Sand)).IsFalse();
-        await Assert.That(DressingPalette.RootsInto(Blocks.Gravel)).IsFalse();
-        await Assert.That(DressingPalette.RootsInto(Blocks.Grass)).IsTrue();
-        await Assert.That(DressingPalette.RootsInto(Blocks.Dirt)).IsTrue();
+        await Assert.That(BlockRoles.RootsATree(Blocks.Sand)).IsFalse();
+        await Assert.That(BlockRoles.RootsATree(Blocks.Gravel)).IsFalse();
+        await Assert.That(BlockRoles.RootsATree(Blocks.Grass)).IsTrue();
+        await Assert.That(BlockRoles.RootsATree(Blocks.Dirt)).IsTrue();
     }
 }

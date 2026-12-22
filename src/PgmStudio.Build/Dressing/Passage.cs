@@ -1,8 +1,7 @@
+using PgmStudio.Vocabulary;
 namespace PgmStudio.Build.Dressing;
 
-/// <summary>What one side of a building has beside it: a passage
-/// <see cref="DressingRules.PassAroundWidth"/> blocks deep along the building's whole run, the map's own
-/// edge, or too little of either.</summary>
+/// <summary>What lies beside one side of a building: a way past, the map's edge, or too little of either.</summary>
 public enum Flank
 {
     /// <summary>The full band is passable — terrain with nothing <em>built</em> on it, so a road or a
@@ -51,7 +50,7 @@ public readonly record struct Footing(
         && Near(StampMinZ, other.StampMaxZ) && Near(other.StampMinZ, StampMaxZ);
 
     private static bool Near(int from, int to) =>
-        from - to <= DressingRules.PassAroundWidth + DressingRules.StructureClearance;
+        from - to <= DressingLimits.PassAroundWidth + DressingLimits.StructureClearance;
 
     /// <summary>Whether this extent is a group around <paramref name="one"/> rather than <paramref name="one"/>
     /// itself — what tells a building standing alone from one standing in a village.</summary>
@@ -70,24 +69,14 @@ public readonly record struct Footing(
 /// </summary>
 public static class Passage
 {
-    /// <summary>The rule <paramref name="group"/> breaks by leaving no way past itself, or null where it leaves
-    /// one: <b>every</b> side carries a band of
-    /// passable ground <see cref="DressingRules.PassAroundWidth"/> blocks deep along the run of its walls, and
-    /// a side the ground stops flush against is a coast it may stand on — but not two facing each other, which
-    /// is a building spanning the land it stands on rather than one seated at its edge. A side short of the band is
-    /// <see cref="DressingRules.PassAround"/>; two facing coasts are <see cref="DressingRules.SpansTheLand"/>.
-    ///
-    /// <para>Over the bounding run: the notch of an L is the building's own ground, not a public route through
-    /// it, and the same holds of the yard inside a ring of houses.</para></summary>
-    /// <param name="group">What the buildings standing together take up, measured as one block of buildings.</param>
+    /// <summary>The rule <paramref name="group"/> breaks by leaving no way past itself, or null where it leaves one.</summary>
+    /// <param name="group">The extent of the buildings standing together.</param>
     /// <param name="isGround">Whether a cell is terrain a player stands on.</param>
-    /// <param name="isBuilt">Whether a building holds that cell. The ring a group holds past its own stamp is
-    /// a way past it — a ring is held so that nothing <em>seats</em> under an eave, not so that nobody passes
-    /// — so this is asked only outside the group's own ring.</param>
+    /// <param name="isBuilt">Whether a building holds a cell outside the group's own ring.</param>
     public static string? Blocks(Footing group, Func<int, int, bool> isGround, Func<int, int, bool> isBuilt)
     {
-        var depth = DressingRules.PassAroundWidth;
-        var ring = DressingRules.StructureClearance;
+        var depth = DressingLimits.PassAroundWidth;
+        var ring = DressingLimits.StructureClearance;
         var (sx0, sz0, sx1, sz1) = (group.StampMinX, group.StampMinZ, group.StampMaxX, group.StampMaxZ);
         var (wx0, wz0, wx1, wz1) = (group.WallMinX, group.WallMinZ, group.WallMaxX, group.WallMaxZ);
 

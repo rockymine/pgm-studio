@@ -26,14 +26,22 @@ public static class Commit
         coloured ??= [];
         if (!Fits(record, piece, laid.Concat(coloured).SelectMany(part => part.Blocks))) return false;
 
-        var removed = new Dictionary<(int X, int Z), CourseSet>();
-        var parts = Set(world, laid, removed);
-        var colours = Set(world, coloured, removed);
+        var step = Step(record, operation, piece, laid, coloured);
+        foreach (var block in laid.Concat(coloured).SelectMany(part => part.Blocks)) world.SetBlock(block.X, block.Y, block.Z, block.Id, block.Data);
         foreach (var tile in tiles ?? [])
             world.AddTileEntity(tile.Get<NbtInt>("x")!.Value, tile.Get<NbtInt>("z")!.Value, tile);
-        if (parts.Count > 0 || colours.Count > 0 || removed.Count > 0)
-            record.AddStep(new BuildStep(record.Stage, operation, piece) { Laid = parts, Coloured = colours, Removed = removed });
+        if (step.Laid.Count > 0 || step.Coloured.Count > 0 || step.Removed.Count > 0) record.AddStep(step);
         return true;
+    }
+
+    /// <summary>The step that writing these blocks appends, with no block written.</summary>
+    public static BuildStep Step(WorldProvenance record, string operation, PieceId piece,
+        IReadOnlyList<(string? Part, IReadOnlyList<LaidBlock> Blocks)> laid,
+        IReadOnlyList<(string? Part, IReadOnlyList<LaidBlock> Blocks)>? coloured = null)
+    {
+        var removed = new Dictionary<(int X, int Z), CourseSet>();
+        var parts = Parts(laid, removed);
+        return new BuildStep(record.Stage, operation, piece) { Laid = parts, Coloured = Parts(coloured ?? [], removed), Removed = removed };
     }
 
     /// <summary>Whether <paramref name="blocks"/> all lie inside the world; the record notes a <paramref name="piece"/> that reaches out of it.</summary>
@@ -48,15 +56,14 @@ public static class Commit
         return true;
     }
 
-    private static List<StepPart> Set(VoxelWorld world, IReadOnlyList<(string? Part, IReadOnlyList<LaidBlock> Blocks)> parts,
+    private static List<StepPart> Parts(IReadOnlyList<(string? Part, IReadOnlyList<LaidBlock> Blocks)> parts,
         Dictionary<(int X, int Z), CourseSet> removed)
     {
         var written = parts.Select(part =>
         {
             var columns = new Dictionary<(int X, int Z), (CourseSet Solid, CourseSet Air)>();
-            foreach (var (x, y, z, id, data) in part.Blocks)
+            foreach (var (x, y, z, id, _) in part.Blocks)
             {
-                world.SetBlock(x, y, z, id, data);
                 ref var column = ref CollectionsMarshal.GetValueRefOrAddDefault(columns, (x, z), out _);
                 var block = default(CourseSet).With(y);
                 column = id == Blocks.Air ? (column.Solid.Except(block), column.Air.Union(block))

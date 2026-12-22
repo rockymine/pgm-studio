@@ -14,7 +14,7 @@ public static class WoolRoomCriteria
     /// <summary>A wool room no enclosure roofs has at least two faces on the void.</summary>
     public static readonly Criterion WoolRoomInCorner = Criterion.Complaint("woolRoomInCorner",
         "A wool room no enclosure roofs has at least two faces on the void.", PieceKinds.WoolRoom, "extent void",
-        Limit.Least(nameof(FacesOnVoidLeast), FacesOnVoidLeast, "faces"), Limit.Least(nameof(FacePercent), FacePercent, "percent")) with { Rule = LayoutRules.WoolRoomOnGround };
+        Limit.Least(nameof(FacesOnVoidLeast), FacesOnVoidLeast, "faces"), Limit.Least(nameof(FacePercent), FacePercent, "percent")) with { Alias = LayoutRules.WoolRoomOnGround };
 
     /// <summary>No face of a wool room on the void has a strip players walk along before the void.</summary>
     public static readonly Criterion WoolRoomNotWalkedRound = Criterion.Complaint("woolRoomNotWalkedRound",
@@ -23,11 +23,11 @@ public static class WoolRoomCriteria
 
     /// <summary>Every wool room door opens onto a place one step from its sill.</summary>
     public static readonly Criterion WoolDoorMeetsGround = Criterion.Complaint("woolDoorMeetsGround",
-        "Every wool room door opens onto a place one step from its sill.", PieceKinds.WoolRoom, null) with { Rule = LayoutRules.WoolDoorGround };
+        "Every wool room door opens onto a place one step from its sill.", PieceKinds.WoolRoom, null) with { Alias = LayoutRules.WoolDoorGround };
 
     /// <summary>A wool room shares no face with a spawn's room.</summary>
     public static readonly Criterion WoolRoomApartFromSpawn = Criterion.Complaint("woolRoomApartFromSpawn",
-        "A wool room shares no face with a spawn's room.", PieceKinds.WoolRoom, "distance beside") with { Rule = LayoutRules.WoolRoomTouchesSpawn };
+        "A wool room shares no face with a spawn's room.", PieceKinds.WoolRoom, "distance beside") with { Alias = LayoutRules.WoolRoomTouchesSpawn };
 
     /// <summary>A redstone line lies within <see cref="MarkReach"/> columns of every wool room door, .</summary>
     public static readonly Criterion WoolDoorMarked = Criterion.Complaint("woolDoorMarked",

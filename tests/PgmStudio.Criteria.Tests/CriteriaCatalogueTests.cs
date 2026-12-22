@@ -15,7 +15,7 @@ public sealed class CriteriaCatalogueTests
         "bedrockWhereAllowed", "chestFilled", "enclosureHoldsObjective", "goalOnAPath",
         "groundPainted", "nearestTreeTurned",
         "observerHoldersOverMap", "observerStated", "pointNamed", "spawnFacesWayOut", "spawnPointClear",
-        "surfaceOneCourse", "symmetryHeld", "treeTurnsUsed", "wallNotRounded", "woolDoorMarked",
+        "surfaceOneCourse", "symmetryHeld", "treeOnSoil", "treeTurnsUsed", "wallNotRounded", "woolDoorMarked",
         "woolDoorMeetsGround", "woolRoomNotWalkedRound", "zoneOffObjectives",
         "zonesShareAFace",
     ];

@@ -36,6 +36,7 @@ namespace PgmStudio.Export;
 /// <param name="WoolDoors">The blocks filling wool room doorways, which a player breaks.</param>
 /// <param name="SurfaceByLayer">The first air course over each layer's own span.</param>
 /// <param name="Moves">Every move that made the ground, in order.</param>
+/// <param name="Regions">The columns of each <see cref="PlayRegions"/> word, or null without dressing.</param>
 public sealed record BuiltWorld(
     VoxelWorld World, int SpawnX, int SpawnY, int SpawnZ, MapIntent ResolvedIntent, WorldProvenance Provenance,
     RoomShells Shells,
@@ -47,7 +48,8 @@ public sealed record BuiltWorld(
     IReadOnlyList<Enclosure>? Enclosures = null,
     IReadOnlySet<(int X, int Y, int Z)>? WoolDoors = null,
     IReadOnlyDictionary<string, IReadOnlyDictionary<(int X, int Z), int>>? SurfaceByLayer = null,
-    IReadOnlyList<GroundMove>? Moves = null)
+    IReadOnlyList<GroundMove>? Moves = null,
+    IReadOnlyDictionary<string, Columns>? Regions = null)
 {
     /// <summary>The ground a thing placed on <paramref name="layer"/> stands on, as it was stamped
     /// (<see cref="BuiltTerrain.SurfaceFor"/>): that layer's own tops, or <see cref="Surface"/> for no layer and for
@@ -491,13 +493,14 @@ public static class WorldBuilder
         var thingSpans = TerrainBuilder.SpansOf(columns, thingLayers);
         var thingOf = ThingOf(ground);
         var thingOwners = ground.Things.Select(thing => new PieceId(thing.Kind, thing.Id, 0)).ToHashSet();
+        var regions = DressingScope.Regions(goals, shells, options.KeepClear);
         var dressed = Decorator.Decorate(world, new DressingContext(
             groundTop,
             toTheFluids ? [.. options.Props.OfType<FluidProp>()] : options.Props,
-            DressingScope.KeptClearAt(provenance, groundTop, goals, shells, options.KeepClear),
+            DressingScope.KeptClearAt(provenance, groundTop, goals, regions),
             symmetry,
-            DressingScope.GoalGroundAt(goals),
-            DressingScope.GoalClearanceAt(goals),
+            DressingScope.GoalGroundAt(regions),
+            DressingScope.GoalClearanceAt(regions),
             terrain.SurfaceByLayer,
             DressingScope.WaypointsOf(goals),
             // Where the ground a cell is painted from stops being a meadow and becomes a face (DR-STEEP). The
@@ -507,7 +510,7 @@ public static class WorldBuilder
             // The water the modifier stack made, filled before any prop is placed.
             options.StackWater,
             HeldBy(provenance, columns, thingLayers),
-            thingOwners), provenance);
+            thingOwners, regions), provenance);
         if (toTheFluids) return Stopped();
 
         var shared = new Dictionary<(string Thing, string Built, string Unit), (int Cells, int X, int Z)>();
@@ -616,7 +619,7 @@ public static class WorldBuilder
             ? [.. built, .. dressed.Declines, .. colourless]
             : null;
         return new BuiltWorld(world, spawnX, spawnY, spawnZ, resolved, provenance, shells, complaints, columns,
-                              dressed, groundTop, thingLayers, ground.Enclosures, woolDoors, terrain.SurfaceByLayer, ground.Moves);
+                              dressed, groundTop, thingLayers, ground.Enclosures, woolDoors, terrain.SurfaceByLayer, ground.Moves, regions);
     }
 
 
