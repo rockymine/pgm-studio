@@ -14,6 +14,7 @@ public static class CriteriaCatalogue
         .. SpawnCriteria.All, .. ScoreBoxCriteria.All, .. WallCriteria.All, .. NeckCriteria.All, .. GroundCriteria.All, .. PlacementCriteria.All,
         .. TreeCriteria.All, .. BuildZoneCriteria.All, .. StatementCriteria.All, .. SpacingCriteria.All, .. AlignmentCriteria.All,
         .. GoalSightCriteria.All, .. GoalPlaceCriteria.All, .. LossCriteria.All, .. WalkCriteria.All, .. StepCriteria.All,
+        .. LayoutCriteria.All,
     ];
 
     /// <summary>Every judgement of the catalogue on <paramref name="space"/>.</summary>

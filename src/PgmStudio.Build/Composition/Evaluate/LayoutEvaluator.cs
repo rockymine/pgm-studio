@@ -32,17 +32,6 @@ public static class LayoutEvaluator
         new WoolFrontFloor(),      // WL10 as a floor — a composer floor, off in the default profile
         new DeadShare(),
         new RouteInterference(),
-        new EnclosedVoidCount(),
-        new NeutralSteppingCount(),
-        new TeamSteppingCount(),
-        new BandCount(),
-        new IsolationCutCount(),
-        new FrontlineCount(),
-        new FrontlineWidth(),
-        new ThinMiddle(),
-        new LongMiddle(),
-        new LaneLength(),
-        new LaneWidth(),
         new WoolWoolDistance(),
         new SpawnWoolDistance(),
         new SpawnWoolSpread(),
@@ -55,6 +44,9 @@ public static class LayoutEvaluator
         new OwnGoalDistance(),
         new OpposingGoalDistance(),
         new GoalSpawnDistance(),
+        new LaneLength(),
+        new LaneWidth(),
+        .. CriterionTerm.All,
     ];
 
     /// <summary>Full scored evaluation: run every enabled term, sum hard penalties + weighted soft distances.</summary>

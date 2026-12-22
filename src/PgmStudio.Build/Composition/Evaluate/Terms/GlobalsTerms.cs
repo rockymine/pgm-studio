@@ -3,25 +3,6 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Composition.Evaluate.Terms;
 
-/// <summary>CT8: the closure encloses internal void pockets — holes — as the player-rotation device, ~1 per team
-/// side by default (2–13 across the fanned seeds). A board with far more or fewer enclosed voids than the
-/// authored distribution reads wrong: none is the flat-arena exception, a great many is Swiss cheese. Counts the
-/// enclosed voids the deriver classifies; a global scalar, so no single hole to point at.</summary>
-public sealed class EnclosedVoidCount : SoftTerm
-{
-    public override string Id => "enclosed-void-count";
-    public override string RuleId => LayoutRules.RotationHoles;
-    public override Severity? Verdict => null;
-    public override Limit Limit => Held(0, 15);
-
-    public override double? Value(EvalContext ctx) => ctx.Board.Voids.Count;
-
-    public override MeasureUnit Unit => MeasureUnit.Count;
-
-    protected override string Reads(EvalContext ctx, string value) =>
-        $"the layout has {value} holes";
-}
-
 /// <summary>G5: every void gap a build area bridges between two landmasses is a 10..20-block hop, measured
 /// between their nearest columns. Reads the hop the sketch's board check measures.</summary>
 public sealed class GapHopBand : ILayoutTerm

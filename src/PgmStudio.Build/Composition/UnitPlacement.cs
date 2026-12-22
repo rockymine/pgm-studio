@@ -24,10 +24,6 @@ namespace PgmStudio.Build.Composition;
 /// </summary>
 public static class UnitPlacement
 {
-    /// <summary>The frame a symmetry grows its unit in: local x runs across the axis, local z away from it.</summary>
-    internal static Frame FrameOf(FoldMode symmetry) =>
-        Frame.OfSide(default, symmetry == FoldMode.MirrorX ? Side.West : Side.South);
-
     /// <summary>The run across the axis of the unit's front-most row of terrain, or null where it has none.</summary>
     internal static Span? FaceExtent(TeamUnit unit, Frame frame)
     {
@@ -41,7 +37,7 @@ public static class UnitPlacement
     public static TeamUnit CentreFaceOnAxis(TeamUnit unit, FoldMode symmetry)
     {
         if (!MidCarver.LateralFlip(symmetry)) return unit;
-        var frame = FrameOf(symmetry);
+        var frame = Frame.OfFold(symmetry);
         if (FaceExtent(unit, frame) is not { } face) return unit;
 
         var shift = -(int)Math.Round((face.Min + face.Max) / 2.0, MidpointRounding.AwayFromZero);

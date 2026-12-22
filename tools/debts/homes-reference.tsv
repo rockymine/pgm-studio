@@ -1,9 +1,5 @@
 # homes-reference: A project references only the homes the architecture contract allows it.
 # file	member	count: the hits this rule still owes; written by codecheck debts homes, and a line may only fall
-src/PgmStudio.Export/BridgeableColumns.cs	PgmStudio.Analysis	1
-src/PgmStudio.Export/BuiltWalk.cs	PgmStudio.Analysis	1
-src/PgmStudio.Export/MapExportComposer.cs	PgmStudio.Analysis	2
-src/PgmStudio.Export/PgmStudio.Export.csproj	PgmStudio.Analysis	1
 src/PgmStudio.Geom/PgmStudio.Geom.csproj	PgmStudio.Fields	1
 src/PgmStudio.Geom/Relief/Landforms.cs	PgmStudio.Fields	1
 src/PgmStudio.Geom/Relief/Modifiers.cs	PgmStudio.Fields	1

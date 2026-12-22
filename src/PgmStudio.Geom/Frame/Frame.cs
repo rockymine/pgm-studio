@@ -14,6 +14,9 @@ public readonly record struct Frame(Column Origin, Turn Turn = Turn.None)
         _ => new(new Column(rect.MaxX, rect.MinZ), Turn.Transpose),
     };
 
+    /// <summary>The frame of a symmetry about column 0, 0: local x runs across its axis, local z away from it.</summary>
+    public static Frame OfFold(FoldMode mode) => OfSide(default, mode == FoldMode.MirrorX ? Side.West : Side.South);
+
     /// <summary>Where a local column lands on the map.</summary>
     public Column ToMap(Column local)
     {

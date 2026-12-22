@@ -21,20 +21,17 @@ public static class ResourceSources
     /// computes the renewable regions from the doc so the caller only supplies the optional bounds.</summary>
     public static List<TypeSummary> ResourcesInRegion(
         Dict data, IEnumerable<Block> blocks, (double minX, double minZ, double maxX, double maxZ)? bounds,
-        (double, double, double, double)? mapBbox = null) =>
+        (double, double, double, double) mapBbox) =>
         Summarize(blocks, bounds is { } b ? Gf.ToGeometry(new Envelope(b.minX, b.maxX, b.minZ, b.maxZ)) : null,
             RenewableRegions(data, mapBbox));
 
-    public static List<(Geometry geom, string renewFilter)> RenewableRegions(Dict data, (double, double, double, double)? mapBbox = null)
+    public static List<(Geometry geom, string renewFilter)> RenewableRegions(Dict data, (double, double, double, double) mapBbox)
     {
         var regions = MapDoc.AsDict(data.GetValueOrDefault("regions"));
-        (double, double, double, double) bbox;
-        if (mapBbox is { } mb) bbox = mb;
-        else { var b = Editability.RegionBbox(data, 8); bbox = (b.minX, b.minZ, b.maxX, b.maxZ); }
         var outp = new List<(Geometry, string)>();
         foreach (var rn in MapDoc.AsList(data.GetValueOrDefault("renewables")).OfType<Dict>())
             if (rn.GetValueOrDefault("region_id") is string rid && RegionGeometry2d.Resolve(rid, regions) is Dict reg
-                && RegionGeometry2d.ToGeometry(reg, bbox, regions) is { IsEmpty: false } g)
+                && RegionGeometry2d.ToGeometry(reg, mapBbox, regions) is { IsEmpty: false } g)
                 outp.Add((g, rn.GetValueOrDefault("renew_filter") as string ?? ""));
         return outp;
     }

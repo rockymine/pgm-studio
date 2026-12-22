@@ -378,7 +378,8 @@ generator can act on it.
 The terms themselves are served. `GET /api/rules/terms` lists every term with the rule it cites, whether it is
 hard or soft, and the limit a soft one scores against, and `GET /api/rules?rule=<id>` says what each rule means
 and how to fix it. A hard threshold lives in the rule's constant. A soft limit is a least and a greatest value with a unit, stated on
-the term, and the terms that measure a spacing read the limit of the spacing criterion.
+the term, and the terms that measure a spacing read the limit of the spacing criterion. A term on the regions of the
+board is a criterion of `LayoutCriteria`, scored by its judgement farthest outside the limit and named as the criterion.
 
 **Fill ratio measures capture-the-wool geometry and answers for no other kind** (the author's ruling). The
 limit *is* that geometry stated as one number: a closure with lanes through it, technical voids between them,

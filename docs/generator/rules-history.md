@@ -307,7 +307,7 @@ and a fall counted but not charged, routing around voids — never the straight 
   2026-09-02): 6–8 cells is the wool board's figure, where a wide front feeds a wool lane and the
   strait it crosses is `CT12`'s 15–40. A destroy board's front may be as broad as the ground it docks
   — Weirbank's is 60 blocks — and what bounds it is `BZ9`'s geometry rather than a number: the zone
-  abuts its pieces and does not carry on past them. `frontline-width` answers nothing on such a
+  abuts its pieces and does not carry on past them. `frontLineWidth` answers nothing on such a
   board, so it is neither scored nor banded there.
 - **FR7 [author]** **Variable-length parallel bands are a rot_180 device, not mirror.** Dual
   frontlines with parallel bands may run **different lengths** (mirror-mid `ex-5`: `band-5a` z0–3 vs
@@ -349,7 +349,7 @@ and a fall counted but not charged, routing around voids — never the straight 
   least 24 blocks wide at nano, 32 at micro, 40 at milli and 48 at centi, and no longer front to front
   than twice its width. A band under either reads as a stretch to walk rather than ground to fight over,
   and with nowhere to pass each other the two sides simply push through it. Scored, not refused: the
-  `thin-middle` term adds each shortfall over half its band, so such a board ranks badly.
+  `middleZoneWidth` criterion adds each shortfall over half the width needed, so such a board ranks badly.
 
 ## CT — The mid interface & fragmentation (read from the closure) [expert]
 
@@ -1029,7 +1029,7 @@ between its two exits rather than at one of them.
     Author's call. A board played for cores or destroyables may carry a front as wide as the ground
     it docks — the original Weirbank crossed 60 blocks — and the 6–8 cells `FR6` stated was read by
     an agent as law and narrowed a board that was right. Nothing measured had complained: the plan
-    tier scored that board 0. So the cap goes on those boards, `frontline-width` answers null there,
+    tier scored that board 0. So the cap goes on those boards, `frontLineWidth` answers null there,
     and what carries the weight moves to `BZ9`, which now names the fault it always meant — a stretch
     of zone beyond the last ground it meets — and says outright that partial face coverage, a zone
     wider than one face docking the mirrored corners, and the untouched span between two docked ends

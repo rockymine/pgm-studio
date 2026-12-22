@@ -64,19 +64,18 @@ public static class EntryDenials
         var regions = MapDoc.AsDict(data.GetValueOrDefault("regions"));
         var filters = MapDoc.AsDict(data.GetValueOrDefault("filters"));
         var teams = DeclaredTeams(data);
-        var bounds = ((double)over.MinX, (double)over.MinZ, (double)(over.MinX + over.Width), (double)(over.MinZ + over.Depth));
         Barred? barred = null;
 
         foreach (var rule in MapDoc.AsList(data.GetValueOrDefault("apply_rules")).OfType<Dict>())
         {
             if (rule.GetValueOrDefault("enter") is not string enter || enter.Length == 0) continue;
             if (rule.GetValueOrDefault("region") is not { } regionRef || Allows(enter, filters, teams, team)) continue;
-            if (Editability.RegionMask(regionRef, regions, bounds, over.MinX, over.MinZ, over.Width, over.Depth) is not { } mask) continue;
+            if (RegionGeometry2d.Mask(regionRef, regions, over) is not { } mask) continue;
 
             var heights = RegionGeometry2d.Heights(regionRef, regions);
             barred ??= new Barred();
             for (var i = 0; i < mask.Length; i++)
-                if (mask[i]) barred.Add((over.MinX + i % over.Width, over.MinZ + i / over.Width), heights);
+                if (mask[i]) barred.Add(over.At(i), heights);
         }
         return barred is { Cells.Count: > 0 } ? barred : null;
     }
@@ -87,10 +86,9 @@ public static class EntryDenials
         var regions = MapDoc.AsDict(data.GetValueOrDefault("regions"));
         var filters = MapDoc.AsDict(data.GetValueOrDefault("filters"));
         var teams = DeclaredTeams(data);
-        var bounds = ((double)over.MinX, (double)over.MinZ, (double)(over.MinX + over.Width), (double)(over.MinZ + over.Depth));
-        bool[]? Mask(object reference) => Editability.RegionMask(reference, regions, bounds, over.MinX, over.MinZ, over.Width, over.Depth);
-        var at = (goal.Z - over.MinZ) * over.Width + (goal.X - over.MinX);
-        if (goal.X < over.MinX || goal.Z < over.MinZ || goal.X >= over.MinX + over.Width || goal.Z >= over.MinZ + over.Depth) return [];
+        bool[]? Mask(object reference) => RegionGeometry2d.Mask(reference, regions, over);
+        if (!over.Contains(goal)) return [];
+        var at = over.IndexOf(goal);
 
         foreach (var rule in MapDoc.AsList(data.GetValueOrDefault("apply_rules")).OfType<Dict>())
         {
@@ -112,7 +110,7 @@ public static class EntryDenials
             }
             var cells = new HashSet<(int X, int Z)>();
             for (var i = 0; i < mask.Length; i++)
-                if (mask[i]) cells.Add((over.MinX + i % over.Width, over.MinZ + i / over.Width));
+                if (mask[i]) cells.Add(over.At(i));
             return cells;
         }
         return [];

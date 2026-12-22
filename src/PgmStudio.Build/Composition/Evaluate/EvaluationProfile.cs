@@ -1,4 +1,5 @@
 using PgmStudio.Build.Composition.Evaluate.Terms;
+using PgmStudio.Criteria;
 
 namespace PgmStudio.Build.Composition.Evaluate;
 
@@ -33,14 +34,19 @@ public sealed class EvaluationProfile
     /// author's judgement of where it should be.</summary>
     public static IReadOnlyList<string> ComposerFloors { get; } = [new SpawnFrontFloor().Id, new WoolFrontFloor().Id];
 
+    private static Dictionary<string, Setting> MiddleZone { get; } = new()
+    {
+        [LayoutCriteria.MiddleZoneWidth.Name] = new(true, 0.2), [LayoutCriteria.MiddleZoneLength.Name] = new(true, 0.2),
+    };
+
     /// <summary>Every term on at weight 1.0 — the composer's gate and the browse feed that scores its boards.</summary>
     public static EvaluationProfile Composer { get; } =
-        new(defaultEnabled: true, defaultWeight: 1.0, new Dictionary<string, Setting>());
+        new(defaultEnabled: true, defaultWeight: 1.0, MiddleZone);
 
     /// <summary><see cref="Composer"/> less <see cref="ComposerFloors"/> — the editor lint and the harness.</summary>
     public static EvaluationProfile Default { get; } =
         new(defaultEnabled: true, defaultWeight: 1.0,
-            ComposerFloors.ToDictionary(id => id, _ => new Setting(false, 1.0)));
+            ComposerFloors.ToDictionary(id => id, _ => new Setting(false, 1.0)).Concat(MiddleZone).ToDictionary());
 
     /// <summary>A copy with one term's enabled/weight overridden.</summary>
     public EvaluationProfile With(string termId, bool enabled, double weight = 1.0)

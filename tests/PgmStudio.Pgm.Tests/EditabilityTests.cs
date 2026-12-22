@@ -1,9 +1,7 @@
-using PgmStudio.Analysis.Playability;
-using PgmStudio.Analysis.Region;
-using PgmStudio.Pgm;
+using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Analysis.Tests;
+namespace PgmStudio.Pgm.Tests;
 
 /// <summary>
 /// What the editability pass says about a column, on synthetic maps. The corpus-wide net — the zone grid of
@@ -28,9 +26,7 @@ public sealed class EditabilityTests
     {
         var bbox = Editability.RegionBbox(doc, 16);
         var y0 = new HashSet<(int, int)>();
-        for (var x = bbox.minX; x < bbox.maxX; x++)
-            for (var z = bbox.minZ; z < bbox.maxZ; z++)
-                y0.Add((x, z));
+        foreach (var column in Columns.Of(bbox)) y0.Add((column.X, column.Z));
         return y0;
     }
 
@@ -74,7 +70,7 @@ public sealed class EditabilityTests
         var y0 = new HashSet<(int, int)>();
         for (var x = 0; x < 8; x++) for (var z = 0; z < 8; z++) y0.Add((x, z));
 
-        var res = Editability.Compute(doc, y0, (-4, -4, 12, 12));
+        var res = Editability.Compute(doc, y0, new(-4, -4, 12, 12));
         string ZoneAt(int x, int z) => res.ZoneAt((z - res.MinZ) * res.Width + (x - res.MinX));
 
         await Assert.That(ZoneAt(2, 2)).IsEqualTo(EditZone.BuildZone).Because("inside the drawn rectangle");
@@ -98,7 +94,7 @@ public sealed class EditabilityTests
               <apply block="never"/>
             </regions>
             """);
-        var res = Editability.Compute(doc, AllSolid(Doc("<regions><rectangle id=\"r\" min=\"0,0\" max=\"4,4\"/></regions>")), (-4, -4, 12, 12));
+        var res = Editability.Compute(doc, AllSolid(Doc("<regions><rectangle id=\"r\" min=\"0,0\" max=\"4,4\"/></regions>")), new(-4, -4, 12, 12));
         string ZoneAt(int x, int z) => res.ZoneAt((z - res.MinZ) * res.Width + (x - res.MinX));
 
         await Assert.That(ZoneAt(2, 2)).IsEqualTo(EditZone.Filtered)
@@ -132,10 +128,10 @@ public sealed class EditabilityTests
 
         var without = Editability.Compute(
             Doc($"{filters}{regions}<apply region=\"not-build-area\" block=\"no-void\"/></regions>"),
-            [], (-4, -4, 12, 12));
+            [], new(-4, -4, 12, 12));
         var with = Editability.Compute(
             Doc($"{filters}{regions}<apply region=\"not-build-area\" block-place=\"no-void\" block-break=\"over-void-breakable\"/></regions>"),
-            [], (-4, -4, 12, 12));
+            [], new(-4, -4, 12, 12));
 
         string ZoneAt(Editability.Result res, int x, int z) => res.ZoneAt((z - res.MinZ) * res.Width + (x - res.MinX));
 
@@ -147,8 +143,8 @@ public sealed class EditabilityTests
         // What the column holds decides it: with nothing in it there is nothing to break, so the break
         // exception cannot make it editable; with a canopy in it, it does.
         var applied = Doc($"{filters}{regions}<apply region=\"not-build-area\" block-place=\"no-void\" block-break=\"over-void-breakable\"/></regions>");
-        var empty = Editability.Compute(applied, [], (-4, -4, 12, 12), occupied: new HashSet<(int, int)>());
-        var canopy = Editability.Compute(applied, [], (-4, -4, 12, 12), occupied: new HashSet<(int, int)> { (8, 8) });
+        var empty = Editability.Compute(applied, [], new(-4, -4, 12, 12), occupied: new HashSet<(int, int)>());
+        var canopy = Editability.Compute(applied, [], new(-4, -4, 12, 12), occupied: new HashSet<(int, int)> { (8, 8) });
         await Assert.That(ZoneAt(empty, 8, 8)).IsEqualTo(EditZone.Sealed)
             .Because("an empty void column outside every build zone holds nothing to break and takes no block");
         await Assert.That(ZoneAt(canopy, 8, 8)).IsEqualTo(EditZone.Filtered);
@@ -193,19 +189,6 @@ public sealed class EditabilityTests
         await Assert.That(res.Counts[EditZone.Sealed]).IsEqualTo(100).Because("a never rule needs no terrain");
     }
 
-    [Test]
-    public async Task Region_geometry_contains_matches_footprint()
-    {
-        var doc = Doc(NeverArena);
-        var regions = (Dictionary<string, object?>)doc["regions"]!;
-        var arena = (Dictionary<string, object?>)regions["arena"]!;
-        var geom = RegionGeometry2d.ToGeometry(arena, (-100, -100, 100, 100), regions);
-
-        await Assert.That(geom).IsNotNull();
-        await Assert.That(geom!.Contains(new NetTopologySuite.Geometries.Point(5, 5))).IsTrue();
-        await Assert.That(geom.Contains(new NetTopologySuite.Geometries.Point(50, 50))).IsFalse();
-    }
-
     private static bool BridgesAt(Editability.Result res, int x, int z) => res.Bridgeable((z - res.MinZ) * res.Width + (x - res.MinX));
     private static string ZoneOf(Editability.Result res, int x, int z) => res.ZoneAt((z - res.MinZ) * res.Width + (x - res.MinX));
 
@@ -220,7 +203,7 @@ public sealed class EditabilityTests
               <apply block="deny(void)" region="void-area"/>
             </regions>
             """);
-        var res = Editability.Compute(doc, [], (-8, -8, 12, 12));
+        var res = Editability.Compute(doc, [], new(-8, -8, 12, 12));
         await Assert.That(ZoneOf(res, 2, 2)).IsEqualTo(EditZone.BuildZone).Because("the rectangle the complement leaves out");
         await Assert.That(ZoneOf(res, 8, 8)).IsEqualTo(EditZone.Sealed).Because("void the rule covers");
         await Assert.That(BridgesAt(res, 2, 2)).IsTrue();
@@ -242,7 +225,7 @@ public sealed class EditabilityTests
             """);
         var marked = new HashSet<(int, int)> { (2, 2) };
         var y0 = new HashSet<(int, int)> { (2, 2), (3, 3) };
-        var res = Editability.Compute(doc, y0, (-4, -4, 12, 12), floorMarks: marked);
+        var res = Editability.Compute(doc, y0, new(-4, -4, 12, 12), floorMarks: marked);
         await Assert.That(BridgesAt(res, 2, 2)).IsTrue().Because("a y=0 marker makes the column not void");
         await Assert.That(BridgesAt(res, 3, 3)).IsFalse().Because("ground is stood on, not bridged");
         await Assert.That(BridgesAt(res, 5, 5)).IsFalse().Because("an empty column is void");
@@ -263,7 +246,7 @@ public sealed class EditabilityTests
               <apply block="never"><region><below y="7"/></region></apply>
             </regions>
             """);
-        var res = Editability.Compute(doc, [], (-8, -8, 12, 12));
+        var res = Editability.Compute(doc, [], new(-8, -8, 12, 12));
         await Assert.That(ZoneOf(res, 2, 2)).IsEqualTo(EditZone.BuildZone);
         await Assert.That(BridgesAt(res, 2, 2)).IsTrue();
     }
@@ -279,7 +262,7 @@ public sealed class EditabilityTests
               <apply block="never" region="east"/>
             </regions>
             """);
-        var res = Editability.Compute(doc, AllSolid(Doc("""<regions><rectangle id="r" min="-8,-8" max="8,8"/></regions>""")), (-8, -8, 8, 8));
+        var res = Editability.Compute(doc, AllSolid(Doc("""<regions><rectangle id="r" min="-8,-8" max="8,8"/></regions>""")), new(-8, -8, 8, 8));
         await Assert.That(ZoneOf(res, 4, 0)).IsEqualTo(EditZone.Sealed).Because("east of x=0");
         await Assert.That(ZoneOf(res, -4, 0)).IsNotEqualTo(EditZone.Sealed).Because("west of x=0");
     }
@@ -302,7 +285,7 @@ public sealed class EditabilityTests
               <apply block-place="deny(void)" region="void-area"/>
             </regions>
             """);
-        var res = Editability.Compute(doc, [], (-8, -8, 12, 12));
+        var res = Editability.Compute(doc, [], new(-8, -8, 12, 12));
         await Assert.That(BridgesAt(res, 8, 8)).IsFalse().Because("the void rule refuses the void outside the lane");
         await Assert.That(BridgesAt(res, 2, 2)).IsTrue().Because("the lane the void rule leaves out");
     }
@@ -320,7 +303,7 @@ public sealed class EditabilityTests
               <apply block="no-players"/>
             </regions>
             """);
-        var res = Editability.Compute(doc, [], (-8, -8, 12, 12));
+        var res = Editability.Compute(doc, [], new(-8, -8, 12, 12));
         await Assert.That(BridgesAt(res, 2, 2)).IsFalse();
         await Assert.That(ZoneOf(res, 2, 2)).IsEqualTo(EditZone.Sealed);
     }
@@ -338,7 +321,7 @@ public sealed class EditabilityTests
               <apply block="never" region="not-build-area"/>
             </regions>
             """);
-        var res = Editability.Compute(doc, [], (-8, -8, 12, 12));
+        var res = Editability.Compute(doc, [], new(-8, -8, 12, 12));
         await Assert.That(ZoneOf(res, 2, 2)).IsEqualTo(EditZone.BuildZone);
         await Assert.That(BridgesAt(res, 2, 2)).IsTrue().Because("the build area, void or not");
         await Assert.That(BridgesAt(res, 8, 8)).IsFalse().Because("the rule refuses everything else");
@@ -359,7 +342,7 @@ public sealed class EditabilityTests
             </regions>
             """);
         var marked = new HashSet<(int, int)> { (2, 2) };
-        var res = Editability.Compute(doc, marked, (-4, -4, 12, 12), floorMarks: marked);
+        var res = Editability.Compute(doc, marked, new(-4, -4, 12, 12), floorMarks: marked);
         await Assert.That(BridgesAt(res, 2, 2)).IsTrue().Because("the void rule passes a floor mark and it may be built across");
         await Assert.That(BridgesAt(res, 6, 6)).IsFalse().Because("the void rule refuses an empty column");
     }
