@@ -1,8 +1,9 @@
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
+using PgmStudio.Build.Stamping;
 
-namespace PgmStudio.Build.Stamping;
+namespace PgmStudio.Build.Place;
 
 /// <summary>The score box: a recess with a coloured floor and a cobweb door, closed by a wall where nothing stands.</summary>
 public static class ScoreBoxStamper

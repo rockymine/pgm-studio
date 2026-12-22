@@ -264,7 +264,7 @@ public static class SymmetryExpander
                 result.Add(src with
                 {
                     Team = team.Id, Box = TransformBox(src.Box, fold, k)!.Value,
-                    Door = SideWords.OfWord(src.Door)?.Turned(fold.ImageTurn(k)).Word(),
+                    Door = src.Door is { } edge ? new StatedDoor(edge).Fanned(fold, k).Edge : null,
                 });
             }
         }
