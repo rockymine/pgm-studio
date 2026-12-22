@@ -33,6 +33,20 @@ everything I posted survive*.
 whose fix is a decision carries no edit. `GET /map/{slug}/diff` answers changes in the same record, each with
 `before` beside its `value`.
 
+**A finding about one field states its `fault`.** The `fault` names the document, the value and what the field takes,
+under one of five kinds:
+
+| `kind` | Means |
+|---|---|
+| `required` | the field has to be stated and is not |
+| `unknown` | the word, text or block is outside what the field takes |
+| `outOfRange` | the number is outside its limits, or a list has too few or too many entries |
+| `duplicate` | the id is stated more than once |
+| `unresolved` | the field names an id that nothing in the document states |
+
+Such a rule is a `FieldRow`: the document, the field, what it takes, whether it has to be stated, the rule and its
+verdict. `FieldCheck` walks the rows of a document.
+
 **`cites` names what to read next** where the rule id is not enough: the layout rule the fault falls under, or
 the open task that would resolve it.
 

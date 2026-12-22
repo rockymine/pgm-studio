@@ -38,6 +38,7 @@ public enum Severity
 /// <param name="Cites">The open task that resolves it, where there is one.</param>
 /// <param name="Edit">The change that settles it, where the gate can state one.</param>
 /// <param name="Measured">The number measured and the range it is held to.</param>
+/// <param name="Fault">What is wrong with the field, where one is at fault.</param>
 public sealed record Finding(
     string Rule,
     string Message,
@@ -46,7 +47,8 @@ public sealed record Finding(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<string>? Subjects = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Cites = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DocumentEdit? Edit = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Measurement? Measured = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Measurement? Measured = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] FieldFault? Fault = null)
 {
     /// <summary>The verdict as <see cref="RulePolicy"/> answers it, absent on the wire for a report.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
