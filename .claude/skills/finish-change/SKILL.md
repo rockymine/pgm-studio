@@ -1,14 +1,14 @@
 ---
 name: finish-change
-description: Finish a change to pgm-studio before its pull request. Updates the project census, runs the checks CI runs on what changed, updates the document of the feature, and writes the pull request. Use before opening or updating a pull request, or when the census or a code gate fails.
+description: Finish a change to pgm-studio before its pull request. Updates the project's folder table, runs the checks CI runs on what changed, updates the document of the feature, and writes the pull request. Use before opening or updating a pull request, or when the census or a code gate fails.
 ---
 
 # Finish a change
 
 ## 1. Update what is generated
 
-- `./tools/census.sh` rewrites the size table in `docs/project-structure.md`. Run it after files are added, moved or
-  deleted under `src/`.
+- `./tools/census.sh` rewrites the folder table in `docs/project-structure.md`. Run it after a top-level folder of a project
+  is added, renamed or removed under `src/`.
 - A public member added to Geom needs a line in `tools/geom-api.tsv`. `debts kernel` adds it with home `?`; replace the
   `?` with the atom or operation it belongs to.
 - A member moved between projects needs a line in `tools/moves.tsv`: the member, file or folder, both projects, and why.
