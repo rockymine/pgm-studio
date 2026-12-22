@@ -790,7 +790,7 @@ centroid and the walk to the nearest reached ground.
 
 **It is a measurement, not a rule.** Nothing refuses or scores on it. The classes come from
 `Analysis/Playability/GroundCoverage.Read` over `Traversability.Ground`'s navigable set, which includes the
-granted build zone, and the picture from `Export/CoverageRender`. The JSON carries the class grid, the traffic
+granted build zone, and the debug board draws the picture. The JSON carries the class grid, the traffic
 grid as one base-36 digit per cell with `journeys` and `busiest`, the dead patches, and `markers` for every
 waypoint; `?format=png` draws the same grid. The read is kept with the built world and keyed on the map
 document (`Api/Services/CoverageReads`), so the JSON and the picture walk the board once.

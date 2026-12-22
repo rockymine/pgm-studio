@@ -78,7 +78,7 @@ public sealed class BuildZoneCriteriaTests
     {
         var space = new Space(new WorldProvenance(), Coasts(), Standing: Standing.Stated(Zone(Box(0, 0, 3, 3), BuildModes.Never)));
         await Assert.That(CriteriaCatalogue.Judge(space, BuildZoneCriteria.All)).IsEmpty();
-        await Assert.That(BuildZoneCriteria.Front(space)).IsNull();
+        await Assert.That(BuildZones.Front(space)).IsNull();
     }
 
     private static VoxelWorld Strait()
@@ -100,7 +100,7 @@ public sealed class BuildZoneCriteriaTests
         var whole = Zone(StraitZone(60), redX: -20, redZ: -20, blueX: 20, blueZ: 20);
         var shortZone = Failing(Strait(), Zone(StraitZone(30), redX: -20, redZ: -20, blueX: 20, blueZ: 20));
 
-        await Assert.That(BuildZoneCriteria.Front(new Space(new WorldProvenance(), Strait(), Standing: Standing.Stated(whole)))!.Axis).IsEqualTo("slant");
+        await Assert.That(BuildZones.Front(new Space(new WorldProvenance(), Strait(), Standing: Standing.Stated(whole)))!.Axis).IsEqualTo("slant");
         await Assert.That(Failing(Strait(), whole)).IsEmpty();
         await Assert.That(shortZone.Select(judgement => judgement.Criterion))
             .Contains(BuildZoneCriteria.ZoneClosesFront);

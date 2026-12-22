@@ -770,6 +770,9 @@ ZhangSuen.Thin(IEnumerable<(intX,intZ)>)	O8	Thin the set of solid cells to a 1-c
 ZoneFront	out	The middle build zone read against the front two teams' coasts offer, row by row across the line between the teams.	
 ZoneFront.Crossing	out	A run of rows where the coasts face each other and no zone spans half the void.	
 ZoneFront.CrossingGap	out	The widest gap, in blocks, across which two coasts still offer a crossing.	
+ZoneFront.CrossingRows	out	The fewest rows of facing coasts that make a crossing.	
+ZoneFront.EndShare	out	The share of the front, inside its end, that counts as the end.	
+ZoneFront.EndSlack	out	How far, in blocks, a zone end may stand off the front's end or a mid island's edge.	
 ZoneFront.FacingSlack	out	The least slack, in blocks, a facing row's gap may exceed the zone's median gap by.	
 ZoneFront.Grid	out	The columns a front is read over, row by row from MinZ, x first.	
 ZoneFront.HalfSlack	out	How far, in blocks, a half's coast may stray from its coast under the zone and stay its front.	
@@ -778,3 +781,8 @@ ZoneFront.JoinedColumns	out	The narrowest joined run, in rows, that joins the ha
 ZoneFront.Read(Grid,IReadOnlyList<(doubleX,doubleZ)>,IReadOnlyList<(doubleX,doubleZ)>)	out	The middle zone against the front between two teams' things, or null.	
 ZoneFront.Reading	out	The middle zone against the front, in world blocks, every span half-open.	
 ZoneFront.Reading.At(int)	out	The world column at across on the centre line.	
+ZoneFront.Reading.Words(Span,string)	out	Where a span of rows lies, in words.	
+ZoneGaps	out	Finds the void a build zone stops short of a coast by.	
+ZoneGaps.Gap	out	One gap: its box in blocks, the columns it covers and its widest run across.	
+ZoneGaps.Of(ZoneFront.Grid,Func<(intX,intZ),bool>)	out	Every gap between a coast and a build zone, largest first.	
+ZoneGaps.Reach	out	How far out from a coast a zone still counts as meant to reach it, in columns.	

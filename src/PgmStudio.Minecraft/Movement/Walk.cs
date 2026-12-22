@@ -113,6 +113,14 @@ public sealed record WalkGround(
     /// <summary>The height of the first solid block over a place, or null where the place is under open sky.</summary>
     public int? RoofOver(WalkPlace place) => ClearAbove(place) is var clear and not int.MaxValue ? place.Y + clear : null;
 
+    /// <summary>The same ground with each place whose only cover is a span in <paramref name="spans"/> under open sky.</summary>
+    public WalkGround Uncovered(IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> spans) =>
+        Clear is null || spans.Count == 0 ? this : this with
+        {
+            Clear = Clear.Where(entry => !spans.TryGetValue(entry.Key.Cell, out var span) || entry.Key.Y + entry.Value != span.Floor)
+                .ToDictionary(entry => entry.Key, entry => entry.Value),
+        };
+
     /// <summary>Whether nothing solid stands over a place.</summary>
     public bool UnderSky(WalkPlace place) => RoofOver(place) is null;
 
