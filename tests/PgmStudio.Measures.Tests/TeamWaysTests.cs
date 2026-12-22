@@ -126,6 +126,18 @@ public sealed class TeamWaysTests
     }
 
     [Test]
+    [Arguments(9, WalkCauses.Closed)]
+    [Arguments(12, WalkCauses.NoGround)]
+    public async Task On_a_map_nobody_builds_on_a_closed_zone_is_the_cause_only_where_players_could_walk_through_it(int step, string cause)
+    {
+        var flag = new FlagIntent { Name = "middle", Posts = [new FlagPostIntent { Stamp = new PieceId(PieceKinds.FlagPost, "0", 0), At = new Pt(25.5, step, 2.5) }] };
+        var zone = new ZoneIntent { Id = "bar", Area = [new Rectangle(12, 0, 14, 5)], Enter = ZoneEntries.Nobody };
+        var intent = new MapIntent { Spawns = [RedSpawn, BlueSpawn], Flags = [flag], Zones = [zone], Build = new BuildIntent() };
+
+        await Assert.That(Way(Over(intent, height: x => x is < 18 or > 32 ? 9 : step), "red", PieceKinds.FlagPost).Cause).IsEqualTo(cause);
+    }
+
+    [Test]
     public async Task A_score_box_is_asked_of_its_own_team_and_is_spare_where_kills_score()
     {
         var box = new ScoreBoxIntent { Team = "red", Box = new BlockCuboid(12, 9, 1, 14, 11, 3) };

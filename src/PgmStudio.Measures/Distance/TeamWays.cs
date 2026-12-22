@@ -89,7 +89,7 @@ public static class TeamWays
         }
 
         string Cause(WalkPlace? seat) => seat is { } at && spawns.Any(spawn => spawn.Seat is { } from
-            && space.Once($"{nameof(Cause)} {from}", () => Walk.Field(from, space.Ground!, WalkAim.Reach)).ContainsKey(at))
+            && space.Once($"{nameof(Cause)} {from}", () => Walk.Field(from, space.Ground!, WalkAim.Reach)).TryGetValue(at, out var cost) && Walked(cost))
                 ? WalkCauses.Closed : WalkCauses.NoGround;
     }
 
