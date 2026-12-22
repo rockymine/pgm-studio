@@ -497,6 +497,14 @@ window around the house and takes every block it set, as it left it, as the part
 the room's floor. The foundation is the stone that raises the footprint to its level, the part `foundation`. Both are
 claimed for the room, block by block.
 
+**Every image of a house is built of the same blocks.** The house stamper takes the board's `Fold` and reads each
+wall's, roof's and window's material at the cell that stands for all images (`Fold.Canonical`), the cell the terrain
+paint reads its patterns at. A house on a board with no symmetry reads its own cells.
+
+**A marker, a monument's plate and its defence chest stand over the image of the authored middle.** An even side has no
+middle block, so the authored piece takes the lower of the two and every copy takes that block's image (`Middle` in
+`WorldBuilder`).
+
 **A goal's region is read from the record.** A destroyable's and a core's box, a control point's capture box, and a
 flag's banner box are the smallest box holding every course the thing claims (`WorldProvenance.BoxOf`), and a wool
 monument's location is the cell over its `pedestal`. The pad box is the capture box's lowest course, and a control

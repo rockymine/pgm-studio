@@ -193,7 +193,7 @@ public static class SymmetryExpander
                     Protection = src.Protection.Select(r => TransformRect(r, sym, k)).ToList(),
                     House = src.House?.Mapped(rect => TransformRect(rect, sym, k)),
                     Doors = TransformDoors(src.Doors, sym, k),
-                    Spawn = TransformBlock(src.Spawn, sym, k),
+                    Spawn = TransformPt(src.Spawn, sym, k),
                     Monuments = [.. src.Monuments.Select(m => m with
                     {
                         // shift the capturing team by the same orbit step; transform its capture block

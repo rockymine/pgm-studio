@@ -40,8 +40,9 @@ public static class WorldChecks
         foreach (var goal in built.ResolvedIntent.Destroyables ?? [])
         {
             if (goal.Grounded || goal.Box is not { } box) continue;
-            var (anchorX, anchorZ) = ObjectiveFootprint.AnchorCell(goal.Anchor.X, goal.Anchor.Z);
-            var plate = StructureStamper.Platform(anchorX, anchorZ, box.MinY - goal.Float);
+            var laid = built.Provenance.PartOf(goal.Stamp, StampParts.Plate).Keys.ToList();
+            var (middleX, middleZ) = (laid.Count > 0 ? ColumnRect.Around(laid) : box.Footprint).Centre;
+            var plate = StructureStamper.Platform(middleX, middleZ, box.MinY - goal.Float);
             var bare = new List<(int X, int Z)>();
             for (var x = plate.MinX; x < plate.MaxX; x++)
             for (var z = plate.MinZ; z < plate.MaxZ; z++)

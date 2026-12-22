@@ -1271,7 +1271,7 @@ public static class Decorator
                 scratch => HouseStamper.Stamp(
                     scratch, image, floorY, house.Style,
                     doors: front is { } side ? Doorway(house.Style, image, side, context.Symmetry.Reflects(k)) : null,
-                    reflected: context.Symmetry.Reflects(k)));
+                    reflected: context.Symmetry.Reflects(k), symmetry: context.Symmetry));
             Placer.Place(world, null, building, InWorld);
             stamps.Add(new PropStamp(new PieceId(PieceKinds.House, house.Id, k), Written(world, extent, before)));
 

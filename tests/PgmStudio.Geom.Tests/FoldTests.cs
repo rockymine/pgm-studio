@@ -60,4 +60,21 @@ public sealed class FoldTests
             await Assert.That(fold.ImageTurn(k).Reflects()).IsEqualTo(fold.Reflects(k));
         }
     }
+
+    [Test]
+    [Arguments("none", 0.5, 0, true)]
+    [Arguments("rot_180", 0, 0.5, true)]
+    [Arguments("mirror_x", 0.5, 0, true)]
+    [Arguments("mirror_z", 0, 0.5, true)]
+    [Arguments("rot_180", 0.25, 0, false)]
+    [Arguments("rot_90", 0, 0, true)]
+    [Arguments("rot_90", 0.5, 0.5, true)]
+    [Arguments("rot_90", 0, 0.5, false)]
+    [Arguments("rot_90", 0.5, 0, false)]
+    [Arguments("mirror_d1", 3, -2, true)]
+    [Arguments("mirror_d1", 0, 0.5, false)]
+    [Arguments("mirror_d2", 0.5, 0.5, true)]
+    [Arguments("mirror_d2", 0.5, 0, false)]
+    public async Task A_centre_keeps_blocks_where_every_image_of_a_block_is_one(string mode, double centerX, double centerZ, bool keeps) =>
+        await Assert.That(new Fold(mode, centerX, centerZ).KeepsBlocks).IsEqualTo(keeps);
 }

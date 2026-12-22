@@ -125,15 +125,14 @@ public static class StructureStamper
     /// defence chest stands.</summary>
     public const int PlatformDepth = 3;
 
-    /// <summary>The plate under a goal anchored on column <paramref name="anchorX"/>, <paramref name="anchorZ"/>:
-    /// the <see cref="PlatformSize"/> square centred on it, one course thick, <see cref="PlatformDepth"/> courses
-    /// beneath the top block of the ground the goal stands on, whose first course of air is
-    /// <paramref name="groundTop"/>. Its <c>MinY</c> is below 0 where that ground is too shallow to bury it under.
-    /// The stamper lays this box and the world check reads it back.</summary>
-    public static BlockCuboid Platform(int anchorX, int anchorZ, int groundTop)
+    /// <summary>The plate buried under a goal: one course, centred on a column, below the ground top the goal stands on.</summary>
+    /// <param name="centreX">The x of the column.</param>
+    /// <param name="centreZ">The z of the column.</param>
+    /// <param name="groundTop">The first course of air over the ground.</param>
+    public static BlockCuboid Platform(int centreX, int centreZ, int groundTop)
     {
         var plateY = groundTop - 1 - PlatformDepth;
-        return ObjectiveFootprint.Centred(anchorX, anchorZ, PlatformSize, PlatformSize).Box(plateY, plateY);
+        return ObjectiveFootprint.Centred(centreX, centreZ, PlatformSize, PlatformSize).Box(plateY, plateY);
     }
 
     /// <summary>The bedrock plate buried under a goal, <see cref="PlatformSize"/> square and one course, centred on its frame's origin.</summary>

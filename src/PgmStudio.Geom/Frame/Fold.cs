@@ -16,6 +16,10 @@ public sealed record Fold(string? Mode = null, double CenterX = 0, double Center
     /// <summary>The frame of every image beyond the drawn one, in image order.</summary>
     public IReadOnlyList<Frame> Copies => [.. Images(default).Skip(1)];
 
+    /// <summary>Whether every image of a block is a whole block.</summary>
+    public bool KeepsBlocks => Enumerable.Range(0, Order).Select(k => Point(0, 0, k))
+        .All(corner => double.IsInteger(corner.X) && double.IsInteger(corner.Z));
+
     /// <summary>The cell standing for the whole orbit of a cell: of its images, the least z, then the least x.</summary>
     public (int X, int Z) Canonical(int x, int z)
     {
