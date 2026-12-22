@@ -133,7 +133,7 @@ internal sealed class MapReport(
 
         reads.Add(Answered("themes", "themes/census?format=text",
             () => ThemeCensus.Render(ThemeCensus.Compute(built))));
-        var claims = DressedBoard.Claims(built, layoutJson);
+        var claims = DressedBoard.Claims(built);
         reads.Add(Answered("claims", "POST sketch/dressing?format=text",
             () => ClaimRaster.Render(claims, built.Dressing.Placements.Count, built.Dressing.Declines)));
         foreach (var (kind, width, depth) in new[] { (PieceKinds.Tree, 1, 1), (PieceKinds.Boulder, 1, 1), (PieceKinds.House, HouseWidth, HouseDepth) })

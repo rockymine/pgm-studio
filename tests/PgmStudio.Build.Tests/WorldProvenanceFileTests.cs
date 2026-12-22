@@ -285,4 +285,21 @@ public sealed class WorldProvenanceFileTests
         static string Parts(IReadOnlyList<StepPart> parts) => string.Join("; ", parts.Select(part => $"{part.Name}: {Columns(part.Columns)}"));
         return $"{step.Index} {step.Stage} {step.Operation} {step.Piece} laid {Parts(step.Laid)} coloured {Parts(step.Coloured)} removed {Columns(step.Removed)}";
     }
+
+    [Test]
+    public async Task What_a_piece_does_where_blocks_stand_reads_back()
+    {
+        var dir = TempDir();
+        try
+        {
+            var written = new WorldProvenance();
+            foreach (var (unit, writes) in new[] { ("oak", Writes.Yield), ("ash", Writes.Replace) })
+                written.List(new Piece(new PieceId(PieceKinds.Tree, unit, 0), new Placement(new Frame((0, 0)), Height.OnGround, writes)));
+            written.Lay(0, 0, 0, 5);
+            WorldProvenanceFile.Write(written, dir);
+
+            await Assert.That(WorldProvenanceFile.TryRead(dir)!.Pieces).IsEquivalentTo(written.Pieces);
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
 }

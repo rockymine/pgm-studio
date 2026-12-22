@@ -64,7 +64,7 @@ public sealed class GoalFixtureTests
         await Assert.That(read.Journeys.Select(journey => (journey.Team, journey.Attacks)))
             .IsEquivalentTo([("red-team", true), ("blue-team", false)]);
         await Assert.That(GoalSightCriteria.Faults(read, ground, read.Goal.Name, [.. read.Goal.Box.Blocks()], causeAt: eyes.CauseAt)
-                .Select(fault => fault.Criterion.Rule))
+                .Select(fault => fault.Criterion.Alias))
             .DoesNotContain(ObjectiveRules.GoalBuried);
     }
     /// <summary>The roof over an enclosure's lane is the enclosure's, and the land beside it is not.</summary>

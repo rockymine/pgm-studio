@@ -64,3 +64,7 @@ Height	PgmStudio.Build	PgmStudio.World	a piece of the build list holds its heigh
 LaidBlock	PgmStudio.Build	PgmStudio.World	the commit writes blocks, so the block it writes sits beside it
 LaidBlock.At(Frame,Func<Column,int>)	PgmStudio.Build	PgmStudio.World	goes with the block it places
 BoardRules	PgmStudio.Build	PgmStudio.Vocabulary	the wall criteria cite the board rule ids, and the build reads the criteria
+DressingRules	PgmStudio.Build	PgmStudio.Vocabulary	the tree criteria name the older rule ids as aliases, and the build reads the criteria
+DressingPalette.RootsInto	PgmStudio.Build	PgmStudio.Minecraft	which blocks a tree roots in is a fact of the block, and the soil criterion reads it
+MapCriteria.Finding	PgmStudio.Export	PgmStudio.Criteria	a failed judgement raises its own finding, at a placement and on the finished map
+MapCriteria.Unmet	PgmStudio.Export	PgmStudio.Vocabulary	the rule id a judgement without an alias cites, beside the other rule ids

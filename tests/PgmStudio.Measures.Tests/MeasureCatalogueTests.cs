@@ -15,7 +15,7 @@ public sealed class MeasureCatalogueTests
 
         await Assert.That(MeasureCatalogue.All.Select(kind => kind.Kernel).ToHashSet().SetEquals(measures)).IsTrue();
         foreach (var kind in MeasureCatalogue.All)
-            await Assert.That(kind.Kernel.GetMethod(kind.Method, BindingFlags.Public | BindingFlags.Static)).IsNotNull();
+            await Assert.That(kind.Kernel.GetMethods(BindingFlags.Public | BindingFlags.Static).Any(method => method.Name == kind.Method)).IsTrue();
     }
 
     [Test]

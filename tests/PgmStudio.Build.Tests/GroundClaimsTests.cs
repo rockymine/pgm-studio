@@ -17,7 +17,7 @@ public sealed class GroundClaimsTests
     private static readonly IReadOnlyDictionary<(int X, int Z), int> High =
         Flat.ToDictionary(cell => cell.Key, _ => Top + 20);
 
-    private static GroundClaims Book(int clearance = DressingRules.StructureClearance) =>
+    private static GroundClaims Book(int clearance = DressingLimits.StructureClearance) =>
         new(new WorldProvenance(), layer => layer switch { "" or "ground" => Flat, "sky" => High, _ => null }, clearance);
 
     // A thing's blocks landing in the record, from course `from` to course `to` of each cell.
@@ -141,8 +141,7 @@ public sealed class GroundClaimsTests
         await Assert.That(Overlaps.Of(new Claimant(PieceKinds.Boulder), ClaimKind.Fluid)).IsEqualTo(Overlap.Refused);
         await Assert.That(Overlaps.Of(new Claimant(PieceKinds.House), ClaimKind.Paving)).IsEqualTo(Overlap.Shares);
         await Assert.That(Overlaps.Of(new Claimant(PieceKinds.House), ClaimKind.Structure)).IsEqualTo(Overlap.Refused);
-        await Assert.That(Overlaps.Of(new Claimant(PieceKinds.Tree), ClaimKind.Paving)).IsEqualTo(Overlap.Taken);
-        await Assert.That(Overlaps.Of(new Claimant(PieceKinds.Tree, ApartByBlock: true), ClaimKind.Tree)).IsEqualTo(Overlap.Shares);
+        await Assert.That(Overlaps.Of(new Claimant(PieceKinds.Schematic), ClaimKind.Paving)).IsEqualTo(Overlap.Taken);
         await Assert.That(Overlaps.Of(new Claimant(PieceKinds.Flora), ClaimKind.Fluid)).IsEqualTo(Overlap.Shares);
     }
 }

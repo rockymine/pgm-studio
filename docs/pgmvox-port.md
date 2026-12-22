@@ -118,7 +118,7 @@ whatever layer name each states.
 
 **What the dressing keeps bare is read from the record too.** A column whose top a stamp step laid is `KeepOut.Built`,
 a column a board thing owns is `KeepOut.Thing`, and the two blocks round either are `KeepOut.Beside`. `Beside` is a
-spacing for trees, rocks, houses and props; ground cover grows there, and a fluid carves, fills and shores there. A
+spacing for rocks, houses and props; ground cover grows there, and a fluid carves, fills and shores there. A
 fluid also fills under and round a thing's own blocks, so a bridge keeps its river, and the thing keeps its blocks.
 
 **A column can be owned by several things at once.** The record keeps every course a piece owns there
@@ -126,9 +126,11 @@ fluid also fills under and round a thing's own blocks, so a bridge keeps its riv
 `WorldProvenance.StackAt` answers both. A course belongs to one piece only, the one that laid it last. The report of what each prop placed is read off
 the record (`WorldProvenance.ColumnsOf`).
 
-**A tree is held apart from the trees the record already holds.** A new tree asks the claims of every standing tree
-in and beside its columns (`TreeClaims.Meets`), and the outline of each standing tree is its claimed courses
-(`TreeClaims.Outlines`). Two orbit images on one trunk column are one tree and claim as one.
+**A tree is asked its criteria before a block of it is laid.** `TreeCriteria` holds 19 of them: how many columns the
+tree's foot keeps from each goal, room, door lane, house, road, fluid, rock and chest, whether it shares a block or a
+face with another tree, and whether soil lies under it. `Asking.Stops` puts the tree into a copy of the build record
+and asks them there, and the finished map answers the same criteria again. Two orbit images on one trunk column are one
+tree.
 
 **A path stops short of a cave mouth because pgmvox's claim is blind to kind.** `pgmvox/scenery/finish.py`
 `path_network` closes a column to paths when anything at all holds it, widens that by one block and by two round

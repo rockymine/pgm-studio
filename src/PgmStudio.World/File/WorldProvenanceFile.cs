@@ -24,6 +24,8 @@ public static class WorldProvenanceFile
         [property: JsonPropertyName("turn"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault),
             JsonConverter(typeof(TurnConverter))] Turn Turn = Turn.None,
         [property: JsonPropertyName("height"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Height? Height = null,
+        [property: JsonPropertyName("writes"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault),
+            JsonConverter(typeof(WritesConverter))] Writes Writes = Writes.Replace,
         [property: JsonPropertyName("recipe"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Recipe = null,
         [property: JsonPropertyName("line"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] LineEntry? Line = null);
 
@@ -39,6 +41,8 @@ public static class WorldProvenanceFile
     };
 
     private sealed class TurnConverter() : JsonStringEnumConverter<Turn>(JsonNamingPolicy.CamelCase, allowIntegerValues: false);
+
+    private sealed class WritesConverter() : JsonStringEnumConverter<Writes>(JsonNamingPolicy.CamelCase, allowIntegerValues: false);
 
     private sealed record PartEntry(
         [property: JsonPropertyName("part"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Part,
@@ -79,7 +83,7 @@ public static class WorldProvenanceFile
         var provenance = new WorldProvenance();
         foreach (var (entry, slot) in pieces.Select((entry, at) => (entry, at + 1)))
             if (entry is { X: { } x, Z: { } z, Height: { } height })
-                provenance.List(new Piece(IdOf(slot), new Placement(new Frame((x, z), entry.Turn), height),
+                provenance.List(new Piece(IdOf(slot), new Placement(new Frame((x, z), entry.Turn), height, entry.Writes),
                     entry.ParentId > 0 ? IdOf(entry.ParentId) : null, entry.Recipe,
                     entry.Line is { } line ? Shape.Line(line.Points, line.HalfWidth) : null));
         foreach (var step in steps)
@@ -116,7 +120,8 @@ public static class WorldProvenanceFile
             {
                 ParentId = piece.Parent is { } parent ? slots[parent] : 0,
                 X = piece.Placement.Frame.Origin.X, Z = piece.Placement.Frame.Origin.Z,
-                Turn = piece.Placement.Frame.Turn, Height = piece.Placement.Height, Recipe = piece.Recipe, Line = Encode(piece.Shape),
+                Turn = piece.Placement.Frame.Turn, Height = piece.Placement.Height,
+                Writes = piece.Placement.Writes, Recipe = piece.Recipe, Line = Encode(piece.Shape),
             };
         });
         return new Sidecar([.. pieces], steps);

@@ -316,7 +316,7 @@ public sealed class MapExportComposerTests
         var declined = (await columns.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("warnings");
         var ob19 = declined.EnumerateArray().Single(f => f.GetProperty("rule").GetString() == "OB19");
         await Assert.That(ob19.GetProperty("severity").GetString()).IsEqualTo("decline");
-        await Assert.That(ob19.GetProperty("message").GetString()).Contains("tree 't1'");
+        await Assert.That(ob19.GetProperty("message").GetString()).Contains("treeOffGoal fails tree:t1#0");
         await Assert.That(ob19.GetProperty("subjects").EnumerateArray().Select(s => s.GetString())).Contains("t1");
     }
 

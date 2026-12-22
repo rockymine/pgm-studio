@@ -133,7 +133,7 @@ public static class WalkChecks
                               && eyes.EnclosureAt?.Invoke(roof.X, roof.Y, roof.Z) == true;
             return GoalSightCriteria.Faults(read, ground, room.Name, [.. room.Box.Blocks()], skyAsked: !inEnclosure, eyes.CauseAt);
         });
-        return [.. rooms.Select(MapCriteria.Finding)];
+        return [.. rooms.Select(room => room.Raised())];
     }
 
     private static (double, double, double, double) Bounds(WalkGround ground) =>

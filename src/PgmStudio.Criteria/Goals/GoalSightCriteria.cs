@@ -14,23 +14,23 @@ public static class GoalSightCriteria
 {
     /// <summary>A player walks from the goal to open sky within <see cref="SkyWalkMost"/> blocks (OB40).</summary>
     public static readonly Criterion GoalNearOpenSky = Criterion.Complaint("goalNearOpenSky",
-        "A player walks from the goal to open sky within the limit.", null, "cover up", Limit.Most(nameof(SkyWalkMost), SkyWalkMost, "blocks")) with { Rule = ObjectiveRules.GoalBuried };
+        "A player walks from the goal to open sky within the limit.", null, "cover up", Limit.Most(nameof(SkyWalkMost), SkyWalkMost, "blocks")) with { Alias = ObjectiveRules.GoalBuried };
 
     /// <summary>At least <see cref="SeenFromLeast"/> of the ground within its reach sees the goal (OB41).</summary>
     public static readonly Criterion GoalSeenAround = Criterion.Complaint("goalSeenAround",
-        "At least the limit share of the ground within reach of the goal sees it.", null, "sight line", Limit.Least(nameof(SeenFromLeast), SeenFromLeast, "share"), Limit.Most(nameof(GoalSight.Reach), GoalSight.Reach, "blocks")) with { Rule = ObjectiveRules.GoalHidden };
+        "At least the limit share of the ground within reach of the goal sees it.", null, "sight line", Limit.Least(nameof(SeenFromLeast), SeenFromLeast, "share"), Limit.Most(nameof(GoalSight.Reach), GoalSight.Reach, "blocks")) with { Alias = ObjectiveRules.GoalHidden };
 
     /// <summary>Every attacking team sees the goal ahead within <see cref="SeenAheadBy"/> of its walk (OB42).</summary>
     public static readonly Criterion GoalFoundEarly = Criterion.Complaint("goalFoundEarly",
-        "Every attacking team sees the goal ahead within the limit share of its walk.", null, "sight line", Limit.Most(nameof(SeenAheadBy), SeenAheadBy, "share")) with { Rule = ObjectiveRules.GoalFoundLate };
+        "Every attacking team sees the goal ahead within the limit share of its walk.", null, "sight line", Limit.Most(nameof(SeenAheadBy), SeenAheadBy, "share")) with { Alias = ObjectiveRules.GoalFoundLate };
 
     /// <summary>A goal raised <see cref="RaisedFrom"/> blocks or more has <see cref="PlatformLeast"/> level columns round it (OB50).</summary>
     public static readonly Criterion GoalStandsLow = Criterion.Complaint("goalStandsLow",
-        "A goal raised the limit or more over the ground has as many level columns round it as the platform limit.", null, "heightDifference local", Limit.Most(nameof(RaisedFrom), RaisedFrom - 1, "blocks"), Limit.Least(nameof(PlatformLeast), PlatformLeast, "columns")) with { Rule = ObjectiveRules.GoalRaised };
+        "A goal raised the limit or more over the ground has as many level columns round it as the platform limit.", null, "heightDifference local", Limit.Most(nameof(RaisedFrom), RaisedFrom - 1, "blocks"), Limit.Least(nameof(PlatformLeast), PlatformLeast, "columns")) with { Alias = ObjectiveRules.GoalRaised };
 
     /// <summary>No house, schematic, tree, boulder, cloud, wall or room shell roofs the goal (OB51).</summary>
     public static readonly Criterion GoalUnderNoThing = Criterion.Complaint("goalUnderNoThing",
-        "No house, schematic, tree, boulder, cloud, wall or room shell roofs the goal.", null, "cover up") with { Rule = ObjectiveRules.GoalUnderAThing };
+        "No house, schematic, tree, boulder, cloud, wall or room shell roofs the goal.", null, "cover up") with { Alias = ObjectiveRules.GoalUnderAThing };
 
     /// <summary>The longest walk from a goal to open sky, in blocks.</summary>
     public const int SkyWalkMost = 20;

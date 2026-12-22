@@ -1,3 +1,4 @@
+using PgmStudio.Vocabulary;
 using PgmStudio.Geom;
 using PgmStudio.Build;
 using PgmStudio.Export;
@@ -176,7 +177,7 @@ public sealed class RoomStyleScopeTests
         foreach (var shells in (RoomShells[])[RoomShells.BuiltIn, new RoomShells(HouseStyle.Wool, null)])
         {
             var frame = WorldBuilder.SpawnRoom(intent.Spawns[0], shells.Spawn).Frame;
-            var approach = DressingScope.ApproachAt(intent, shells);
+            var approach = (Func<int, int, bool>)DressingScope.Regions(intent, shells)[PlayRegions.DoorApproach].Contains;
 
             await Assert.That(approach(5, frame.MaxZ - 1)).IsFalse();
             await Assert.That(approach(5, frame.MaxZ)).IsTrue();
@@ -205,7 +206,7 @@ public sealed class RoomStyleScopeTests
         };
         var frame = WorldBuilder.SpawnRoom(intent.Spawns[0], HouseStyle.Spawn).Frame;
         await Assert.That(frame.Doors.Select(door => door.Edge).Distinct().ToList()).IsEquivalentTo([face]);
-        var approach = DressingScope.ApproachAt(intent, RoomShells.BuiltIn);
+        var approach = (Func<int, int, bool>)DressingScope.Regions(intent, RoomShells.BuiltIn)[PlayRegions.DoorApproach].Contains;
         var reach = DressingScope.SpawnApproach;
 
         // (outward, along) → world cell: `outward` counts columns from the wall's own (0) outward, `along` runs the face.

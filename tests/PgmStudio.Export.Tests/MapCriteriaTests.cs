@@ -13,7 +13,11 @@ public sealed class MapCriteriaTests
         "PgmStudio.Build/Composition/Evaluate/Terms/SpawnTerms.cs",
     ];
 
-    private static readonly string[] Pinned = ["PgmStudio.Build/Reading/SketchBoardCheck.cs"];
+    private static readonly string[] Pinned = 
+    [
+        "PgmStudio.Build/Reading/SketchBoardCheck.cs", "PgmStudio.Build/Dressing/Decorator.cs", "PgmStudio.Build/Dressing/GroundClaims.cs",
+        "PgmStudio.Export/ClaimRaster.cs",
+    ];
 
     [Test]
     public async Task The_criteria_are_asked_at_the_walk_station()
@@ -24,25 +28,26 @@ public sealed class MapCriteriaTests
     [Test]
     public async Task A_failing_criterion_cites_the_rule_it_stands_for_or_the_criteria_rule()
     {
-        var cited = MapCriteria.Finding(WoolRoomCriteria.WoolRoomInCorner.Fails("red", [(1, 2, 3), (4, 5, 6)], "1 face on the void"));
-        var uncited = MapCriteria.Finding(SpawnCriteria.SpawnFacesWayOut.Fails("red", []));
+        var cited = WoolRoomCriteria.WoolRoomInCorner.Fails("red", [(1, 2, 3), (4, 5, 6)], "1 face on the void").Raised();
+        var uncited = SpawnCriteria.SpawnFacesWayOut.Fails("red", []).Raised();
 
         await Assert.That(cited.Rule).IsEqualTo(LayoutRules.WoolRoomOnGround);
         await Assert.That(cited.Message).Contains("woolRoomInCorner fails red, 2 blocks from (1, 2, 3) to (4, 5, 6): 1 face on the void");
         await Assert.That(cited.Severity).IsEqualTo(Severity.Complaint);
-        await Assert.That(uncited.Rule).IsEqualTo(MapCriteria.Unmet);
+        await Assert.That(uncited.Rule).IsEqualTo(CriteriaRules.Unmet);
     }
 
     [Test]
     public async Task A_rule_a_criterion_cites_is_raised_by_no_other_check()
     {
         var src = Src();
-        var cited = CriteriaCatalogue.All.Select(criterion => criterion.Rule).OfType<string>().ToHashSet();
+        var cited = CriteriaCatalogue.All.Select(criterion => criterion.Alias).OfType<string>().ToHashSet();
         var constants = Directory.EnumerateFiles(src, "*.cs", SearchOption.AllDirectories)
             .Where(file => !Ignored(file))
-            .SelectMany(file => Regex.Matches(File.ReadAllText(file), @"const string (\w+) = ""([A-Z]{1,3}[0-9]+)"";").Cast<Match>())
-            .Where(match => cited.Contains(match.Groups[2].Value))
-            .Select(match => match.Groups[1].Value)
+            .SelectMany(file => Regex.Matches(File.ReadAllText(file), @"const string (\w+) = ""([A-Z]{1,3}[0-9]+|DR-[A-Z]+)"";")
+                .Select(match => (Name: $"{Path.GetFileNameWithoutExtension(file)}.{match.Groups[1].Value}", Rule: match.Groups[2].Value)))
+            .Where(constant => cited.Contains(constant.Rule))
+            .Select(constant => constant.Name)
             .ToHashSet();
 
         var raised = Directory.EnumerateFiles(src, "*.cs", SearchOption.AllDirectories)
@@ -50,7 +55,7 @@ public sealed class MapCriteriaTests
                            && !Naming.Concat(Pinned).Any(named => file.EndsWith(named.Replace('/', Path.DirectorySeparatorChar), StringComparison.Ordinal)))
             .SelectMany(file => File.ReadLines(file).Select((line, index) => (file, line, index)))
             .Where(entry => !entry.line.TrimStart().StartsWith("//", StringComparison.Ordinal)
-                            && constants.Any(constant => Regex.IsMatch(entry.line, $@"\.{constant}\b")))
+                            && constants.Any(constant => Regex.IsMatch(entry.line, $@"\b{Regex.Escape(constant)}\b")))
             .Select(entry => $"{Path.GetRelativePath(src, entry.file)}:{entry.index + 1}")
             .ToList();
 
