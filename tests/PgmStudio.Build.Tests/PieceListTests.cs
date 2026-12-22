@@ -3,6 +3,7 @@ using PgmStudio.Build.Builder;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Painting;
 using PgmStudio.Build.Reading;
+using PgmStudio.Build.Sketch;
 using PgmStudio.Build.Stamping;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
@@ -17,8 +18,7 @@ public sealed class PieceListTests
     /// <summary>The words the builder still calls by hand; a line may only leave.</summary>
     private static readonly string[] ByHand =
     [
-        PieceKinds.Stroke, PieceKinds.Fluid, PieceKinds.Flora, PieceKinds.Tree, PieceKinds.Boulder, PieceKinds.House, PieceKinds.Cloud,
-        PieceKinds.Schematic, PieceKinds.Snow, PieceKinds.Paint, PieceKinds.Carve,
+        PieceKinds.Snow, PieceKinds.Paint, PieceKinds.Carve,
         PieceKinds.Enclosure, PieceKinds.Shape, PieceKinds.Modifier, PieceKinds.Fix, PieceKinds.Room, PieceKinds.Ground,
     ];
 
@@ -28,11 +28,12 @@ public sealed class PieceListTests
     private static readonly Fold HalfTurn = new(FoldMode.Rot180, 0, 0);
 
     [Test]
-    public async Task Every_piece_word_has_one_operation_and_one_recipe()
+    public async Task Every_piece_word_has_one_recipe_and_an_operation_for_each_statement_of_it()
     {
         var words = PieceKinds.All.Except(ByHand).Except(NeverBuilt).Order().ToList();
-        await Assert.That(OperationTable.Rows.Select(row => row.Word).Order()).IsEquivalentTo(words);
         await Assert.That(RecipeCatalogue.All.Select(recipe => recipe.Word).Order()).IsEquivalentTo(words);
+        await Assert.That(OperationTable.Rows.Select(row => (row.Word, row.Settings)))
+            .IsEquivalentTo(RecipeCatalogue.All.SelectMany(recipe => recipe.Settings.Select(settings => (recipe.Word, settings))));
         await Assert.That(ReaderTable.Rows.SelectMany(row => row.Words).Distinct().Order()).IsEquivalentTo(words);
     }
 
@@ -46,7 +47,8 @@ public sealed class PieceListTests
     [Test]
     public async Task The_reader_lists_its_pieces_stage_by_stage()
     {
-        var stages = ReaderTable.Rows.SelectMany(row => row.Words).Select(word => Array.IndexOf(BuildStages.All, OperationTable.Of(word).Stage)).ToList();
+        var pieces = PieceReader.Read(Board(HalfTurn), Options(HalfTurn)).Pieces;
+        var stages = pieces.Select(piece => Array.IndexOf(BuildStages.All, OperationTable.Of(piece).Stage)).ToList();
         await Assert.That(stages.SequenceEqual(stages.Order())).IsTrue();
     }
 
@@ -55,14 +57,15 @@ public sealed class PieceListTests
     {
         foreach (var row in ReaderTable.Rows)
         {
-            var at = typeof(MapIntent);
+            var at = row.Document == MapDocumentNames.Intent ? typeof(MapIntent) : typeof(SketchLayout);
             foreach (var name in row.Field.Split('.'))
             {
                 var member = at.GetProperties().Single(property => JsonNamingPolicy.CamelCase.ConvertName(property.Name) == name).PropertyType;
                 at = member.IsGenericType ? member.GetGenericArguments()[0] : member;
+                if (at == typeof(JsonElement)) at = typeof(DressingDoc);
             }
         }
-        await Assert.That(ReaderTable.Rows.Select(row => row.Document).Distinct()).IsEquivalentTo(new[] { MapDocumentNames.Intent });
+        await Assert.That(ReaderTable.Rows.Select(row => row.Document).Distinct()).IsEquivalentTo(new[] { MapDocumentNames.Intent, MapDocumentNames.Layout });
     }
 
     [Test]
@@ -103,7 +106,15 @@ public sealed class PieceListTests
     }
 
     private static BuildOptions Options(Fold fold) => new(
-        RoomShells.BuiltIn, (_, _, _) => new CellPaint(TerrainTheme.Default), [], [], [], null, null, ChestLoadouts.Seeded);
+        RoomShells.BuiltIn, (_, _, _) => new CellPaint(TerrainTheme.Default), [], Props, [], null, null, ChestLoadouts.Seeded);
+
+    private static readonly PlacedProp[] Props =
+    [
+        new CloudProp { X = 100, Z = 10 }, new FloraProp { Points = [[100, 20], [104, 20], [104, 24]] }, new SchematicProp { X = 100, Z = 30 },
+        new TreeProp { X = 100, Z = 40 }, new BoulderProp { X = 100, Z = 50 }, new ChestProp { X = 100, Z = 60 },
+        new HouseProp { Wings = [new AuthoredWing([[100, 70], [108, 78]])] }, new StrokeProp { Points = [[100, 90], [110, 90]] },
+        new FluidProp { Points = [[100, 100], [110, 100]] },
+    ];
 
     private static MapIntent Board(Fold fold) => new()
     {
