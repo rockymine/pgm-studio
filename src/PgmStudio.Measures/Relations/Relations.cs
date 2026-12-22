@@ -1,5 +1,8 @@
 using PgmStudio.Geom;
+using PgmStudio.Minecraft.Anvil;
+using PgmStudio.Minecraft.Movement;
 using PgmStudio.Minecraft.Palette;
+using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
 namespace PgmStudio.Measures;
@@ -81,6 +84,80 @@ public static class Relations
         Distance.Touching(space, first.Thing(), second.Word!) is { } met
             ? new Reading(false, Where: [met.At], Says: $"it meets {met.Piece} there", Against: met.Piece)
             : true;
+
+    /// <summary>Whether no column of the first subject shares a side with a piece of the second's kind.</summary>
+    public static Reading StandsApartFrom(Space space, Subject first, Subject second)
+    {
+        var own = first.BlocksIn(space.Record);
+        var touching = Distance.Beside(space.Record, first, Subject.Columns(space.Record, second.Word!));
+        return new Reading(touching.Count == 0, Where: [.. touching.Select(cell => (cell.X, own[cell].Lowest, cell.Z))]);
+    }
+
+    /// <summary>Whether a spawn reaches a place inside the house, or null where nobody can stand in it.</summary>
+    public static Reading? EnteredOnFoot(Space space, Subject subject) =>
+        Inside(space, subject) is { } inside
+            ? new Reading(inside.Any(space.Reached.ContainsKey), Where: [.. inside.Select(place => (place.X, place.Y - 1, place.Z))]) : null;
+
+    /// <summary>Whether the house's floor shows no side, or null where nobody can stand in it.</summary>
+    public static Reading? FloorHidden(Space space, Subject subject)
+    {
+        if (space.World is not { } world || Inside(space, subject) is not { } inside) return null;
+        var level = inside.Min(place => place.Y) - 1;
+        var shown = subject.BlocksIn(space.Record).Where(column => column.Value.Contains(level)).Select(column => column.Key)
+            .Where(cell => Cover.Faces(world, cell.X, level, cell.Z, id => id == Blocks.Air).Any(face => face.Y == 0)).ToList();
+        return new Reading(shown.Count == 0, Where: [.. shown.Select(cell => (cell.X, level, cell.Z))]);
+    }
+
+    /// <summary>The kinds and parts whose bedrock may face the air.</summary>
+    public static readonly IReadOnlyList<(string Kind, string Part)> BedrockShown =
+    [
+        (PieceKinds.Wall, StampParts.Wall),
+        (PieceKinds.WoolMonument, StampParts.Pedestal),
+        (PieceKinds.Observer, StampParts.Floor),
+        (PieceKinds.Observer, StampParts.Holders),
+    ];
+
+    /// <summary>Whether no bedrock is seen from the air outside <see cref="BedrockShown"/>.</summary>
+    public static Reading? BedrockHidden(Space space, Subject map) =>
+        Blockwise(space, id => id == Blocks.Bedrock, (world, x, y, z) =>
+        {
+            var held = space.Record.BlockAt(x, y, z);
+            var below = held?.Piece.Kind != PieceKinds.Enclosure;
+            return !Cover.Faces(world, x, y, z, id => id == Blocks.Air).Any(face => face.Y > 0 || (y > 0 && (face.Y == 0 || below)))
+                || BedrockShown.Any(shown => held?.Piece.Kind == shown.Kind && held?.Part == shown.Part);
+        });
+
+    /// <summary>Whether every fluid block is walled in, open only to the void or to a fall into fluid.</summary>
+    public static Reading? FluidHeld(Space space, Subject map) =>
+        Blockwise(space, id => Blocks.Is(id, BlockTag.Liquid), (world, x, y, z) => y == 0
+            || !Cover.Faces(world, x, y, z, id => id == Blocks.Air).Where(face => face.Y <= 0).Any(face =>
+            {
+                var beside = new Column(x, z).Shifted(face.X, face.Z);
+                return !Extent.Void(world, space.Record, beside.X, beside.Z)
+                    && (face.Y < 0 || !Blocks.Is(world.GetBlock(beside.X, y - 1, beside.Z).Id, BlockTag.Liquid));
+            }));
+
+    /// <summary>Whether every fluid block meets another fluid block along a face.</summary>
+    public static Reading? FluidJoined(Space space, Subject map) =>
+        Blockwise(space, id => Blocks.Is(id, BlockTag.Liquid), (world, x, y, z) => y == 0
+            || Cover.Faces(world, x, y, z, id => Blocks.Is(id, BlockTag.Liquid)).Count > 0);
+
+    private static Reading? Blockwise(Space space, Func<int, bool> asked, Func<VoxelWorld, int, int, int, bool> holds)
+    {
+        if (space.World is not { } world) return null;
+        var blocks = space.Once(nameof(Blockwise), () => (IReadOnlyList<(int X, int Y, int Z, int Id)>)
+        [
+            .. space.Record.Every.Select(entry => entry.Cell).Distinct().OrderBy(cell => cell.Z).ThenBy(cell => cell.X)
+                .SelectMany(cell => Enumerable.Range(0, VoxelWorld.MaxHeight).Reverse()
+                    .Select(y => (cell.X, Y: y, cell.Z, world.GetBlock(cell.X, y, cell.Z).Id)))
+                .Where(block => block.Id == Blocks.Bedrock || Blocks.Is(block.Id, BlockTag.Liquid)),
+        ]);
+        var broken = blocks.Where(block => asked(block.Id) && !holds(world, block.X, block.Y, block.Z)).Select(block => (block.X, block.Y, block.Z)).ToList();
+        return new Reading(broken.Count == 0, Where: broken);
+    }
+
+    private static IReadOnlyList<WalkPlace>? Inside(Space space, Subject subject) =>
+        space.Ground is { } ground ? space.Once(nameof(Cover.Inside), () => Cover.Inside(space.Record, ground)).GetValueOrDefault(subject.Thing()) : null;
 
     /// <summary>Whether a player can walk from where one stands at the first subject to where one stands at the second.</summary>
     public static Reading WalkableBetween(Space space, Subject first, Subject second) => Distance.Walked(space, first, second) is not null;

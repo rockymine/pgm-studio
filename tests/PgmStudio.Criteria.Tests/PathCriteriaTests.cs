@@ -21,7 +21,7 @@ public sealed class PathCriteriaTests
         record.Lay(Enumerable.Range(10, 10).Select(x => (x, -6)), 10, 10, Level, StampParts.Paving);
         record.Road(Hillside, [.. Enumerable.Range(0, 20).Select(x => (x, 0))], 10);
 
-        var faults = CriteriaCatalogue.Judge(new Space(record), PathCriteria.All);
+        var faults = Failing.Of(new Space(record), PathCriteria.All);
 
         await Assert.That(faults.Select(fault => (fault.Criterion, fault.Subject.ToString())).Distinct()).IsEquivalentTo(
             [(PathCriteria.PathLevelAcross, Hillside.ToString()), (PathCriteria.PathWalkedAlong, Level.ToString())]);
@@ -39,7 +39,7 @@ public sealed class PathCriteriaTests
         record.Road(beside, [.. Enumerable.Range(0, 10).Select(x => (x, 9))], 10);
         record.Road(over, [.. Enumerable.Range(8, 6).Select(x => (x, 12))], 10);
 
-        var faults = CriteriaCatalogue.Judge(new Space(record), PathCriteria.PathOverNothingBuilt);
+        var faults = Failing.Of(new Space(record), PathCriteria.PathOverNothingBuilt);
 
         await Assert.That(faults.Select(fault => fault.Subject.ToString())).IsEquivalentTo([over.ToString()]);
         await Assert.That(faults[0].Where).IsEquivalentTo([(10, 10, 12), (11, 10, 12), (12, 10, 12), (13, 10, 12)]);

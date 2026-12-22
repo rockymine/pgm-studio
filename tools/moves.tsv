@@ -76,3 +76,6 @@ ObserverSides.Of(int,int,double,Fold,IReadOnlyList<(stringTeam,doubleX,doubleZ)>
 ObjectiveFootprint.Capture(BlockCuboid)	PgmStudio.Build	PgmStudio.Intent	the capture volume is read from the laid pad where the document is written
 src/PgmStudio.Build/Brushes/	PgmStudio.Geom	PgmStudio.Build	a brush roughens a shape with noise, and Geom holds shapes alone
 src/PgmStudio.Measures/Space/ZoneStatements.cs	PgmStudio.Criteria	PgmStudio.Measures	the space holds the intent, and what it states about building is read from there
+Distance.Carries(RecordedBlock?)	PgmStudio.Criteria	PgmStudio.Measures	a measure answers what it found and whose it is, and the criterion only lists its rule
+Readings.Most(IEnumerable<string?>)	PgmStudio.Criteria	PgmStudio.Measures	a measure answers what it found and whose it is, and the criterion only lists its rule
+Readings.Most(IEnumerable<PieceId?>)	PgmStudio.Criteria	PgmStudio.Measures	a measure answers what it found and whose it is, and the criterion only lists its rule
