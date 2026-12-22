@@ -62,7 +62,7 @@ type. `OperationTable` states the stage a word is built in, the operation the lo
 `Build/Place` that builds it. A test holds both tables to the same words and the list to the stage order.
 
 **One loop builds the list.** It runs the operation of each piece on the `BuildSite`: every piece of the game pieces
-stage in one go, then the spawner pads, the score boxes and the observer platform between the steps of populate that
+stage in one go, then the spawner pads and the observer platform between the steps of populate that
 `BuildOn` still calls by hand. A new kind of piece is a row in each table and its function.
 
 **One function sets a block, and it appends one step to the log.** `Commit.Write` takes a piece and its blocks per

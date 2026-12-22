@@ -33,6 +33,7 @@ public partial class ScoreBoxesStep
         public int MinX, MinY, MinZ, MaxX, MaxY, MaxZ;
         public int Points = 1;
         public bool Home = true;
+        public string? Door;
         public Box? Source;   // the drawn box a symmetry copy is made from; null for a drawn box
 
         public bool Authored => Source is null;
@@ -75,6 +76,7 @@ public partial class ScoreBoxesStep
                 MaxX = Ctx.I(b, "maxX"), MaxY = Ctx.I(b, "maxY"), MaxZ = Ctx.I(b, "maxZ"),
                 Points = Ctx.I(o, "points", 1),
                 Home = o["home"]?.GetValue<bool>() ?? true,
+                Door = o["door"]?.GetValue<string>(),
             });
         }
         if (boxes.Count > 0) selectedId = boxes[0].Id;
@@ -185,6 +187,7 @@ public partial class ScoreBoxesStep
             },
             ["points"] = box.Points,
             ["home"] = box.Home,
+            ["door"] = box.Door,
         }).ToArray());
         Wizard.MarkDirty();
     }
