@@ -89,13 +89,11 @@ public sealed record BuildStep(
     public string Named => Thing is null ? Stage : Part is null ? $"{Stage} ({Thing})" : $"{Stage} ({Thing} {Part})";
 }
 
-/// <summary>Where a thing was put from a recipe: its anchor column and its turn in the drawn image of the map.</summary>
+/// <summary>Where a thing was put from a recipe.</summary>
 /// <param name="Thing">The thing placed.</param>
 /// <param name="Recipe">The library recipe it was built from, or null.</param>
-/// <param name="X">The anchor column's x.</param>
-/// <param name="Z">The anchor column's z.</param>
-/// <param name="Turn">Degrees clockwise as drawn; a symmetry image carries the same turn.</param>
-public readonly record struct ThingPlacement(StampId Thing, string? Recipe, int X, int Z, int Turn);
+/// <param name="Frame">The recipe's frame on the map, one per symmetry image.</param>
+public readonly record struct ThingPlacement(StampId Thing, string? Recipe, Frame Frame);
 
 /// <summary>One claim of a column: the thing that claimed it, its part, and the courses it owns there where known.</summary>
 /// <param name="Owner">The thing that claimed it, or null for the terrain.</param>

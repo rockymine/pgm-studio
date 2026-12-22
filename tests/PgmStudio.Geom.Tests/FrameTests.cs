@@ -1,0 +1,70 @@
+namespace PgmStudio.Geom.Tests;
+
+/// <summary>A <see cref="Frame"/> carries columns, points and rectangles to the map alike, back again, and into another frame.</summary>
+public sealed class FrameTests
+{
+    private static readonly Frame[] All =
+        [.. Enum.GetValues<Turn>().SelectMany(turn => new[] { new Frame((0, 0), turn), new Frame((7, -4), turn) })];
+
+    private static readonly ColumnRect Local = new(-2, 1, 3, 9);
+
+    [Test]
+    public async Task Its_origin_column_is_where_local_nothing_lands()
+    {
+        foreach (var frame in All) await Assert.That(frame.ToMap(new Column(0, 0))).IsEqualTo(frame.Origin);
+    }
+
+    [Test]
+    public async Task A_column_a_point_and_a_rectangle_land_together()
+    {
+        foreach (var frame in All)
+        {
+            var rect = frame.ToMap(Local);
+            await Assert.That(Columns.Of(rect))
+                .IsEquivalentTo(Columns.Of(Local).Select(frame.ToMap)).Because(frame.ToString());
+
+            var middle = frame.ToMap(new Column(3, 5));
+            await Assert.That(frame.ToMap(3.5, 5.5)).IsEqualTo((middle.X + 0.5, middle.Z + 0.5)).Because(frame.ToString());
+        }
+    }
+
+    [Test]
+    public async Task To_local_undoes_to_map()
+    {
+        foreach (var frame in All)
+        {
+            await Assert.That(frame.ToLocal(frame.ToMap(new Column(3, 5)))).IsEqualTo(new Column(3, 5));
+            await Assert.That(frame.ToLocal(frame.ToMap(Local))).IsEqualTo(Local);
+            var (x, z) = frame.ToMap(1.25, -2.5);
+            await Assert.That(frame.ToLocal(x, z)).IsEqualTo((1.25, -2.5));
+            await Assert.That(frame.Then(frame.Inverse())).IsEqualTo(default(Frame));
+        }
+    }
+
+    [Test]
+    public async Task A_frame_in_a_frame_lands_where_the_two_land_in_turn()
+    {
+        foreach (var inner in All)
+            foreach (var outer in All)
+                foreach (var column in new Column[] { (0, 0), (1, 0), (0, 1), (3, 5) })
+                    await Assert.That(inner.Then(outer).ToMap(column)).IsEqualTo(outer.ToMap(inner.ToMap(column)));
+    }
+
+    [Test]
+    [Arguments("rot_90", 0.0, 0.0)]
+    [Arguments("rot_90", 0.5, 0.5)]
+    [Arguments("rot_180", 0.0, 0.5)]
+    [Arguments("mirror_x", 0.5, 0.0)]
+    [Arguments("mirror_d1", 0.0, 0.0)]
+    [Arguments("mirror_d2", 3.5, -2.5)]
+    public async Task A_symmetry_image_of_a_frame_lands_each_column_on_its_own_image(string mode, double centerX, double centerZ)
+    {
+        var fold = new Fold(mode, centerX, centerZ);
+        foreach (var frame in All)
+            foreach (var (image, turned) in fold.Images(frame).Index())
+            {
+                var on = frame.ToMap(new Column(3, 5));
+                await Assert.That(turned.ToMap(new Column(3, 5))).IsEqualTo((Column)fold.ImageCell(on.X, on.Z, image));
+            }
+    }
+}

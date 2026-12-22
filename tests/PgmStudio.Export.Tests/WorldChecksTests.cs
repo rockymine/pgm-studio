@@ -200,7 +200,7 @@ public sealed class WorldChecksTests
         };
         var world = new VoxelWorld();
         var plate = StructureStamper.Platform(0, 0, groundTop: 20);
-        if (plated) Placer.Place(world, null, StructureStamper.PlatformStamp(), new Placement(null, 0, 0, new Height.Absolute(plate.MinY)));
+        if (plated) Placer.Place(world, null, StructureStamper.PlatformStamp(), new Placement(null, new Frame((0, 0)), new Height.Absolute(plate.MinY)));
         for (var x = -2; x <= 2; x++)
             for (var z = -2; z <= 2; z++)
                 for (var y = plate.MinY + 1; y < 20; y++) world.SetBlock(x, y, z, PgmStudio.Minecraft.Palette.Blocks.Stone);
@@ -271,7 +271,7 @@ public sealed class WorldChecksTests
         var puff = new StampId(ThingKinds.Cloud, "puff", 0);
         provenance.Claim(cloud.Keys, cloud, puff);
         Placer.Place(new VoxelWorld(), provenance, GoalMarkerStamper.Marker(0),
-            new Placement(GoalMarkerStamper.OwnerOf(new StampId(ThingKinds.WoolRoom, "w", 0)), 20, 20, new Height.Absolute(markerFloor)));
+            new Placement(GoalMarkerStamper.OwnerOf(new StampId(ThingKinds.WoolRoom, "w", 0)), new Frame((20, 20)), new Height.Absolute(markerFloor)));
         var dressing = new DressingPlacement(Owners: [puff], Record: provenance);
         var intent = new MapIntent { Build = new BuildIntent { MaxHeight = 40 } };
         return new BuiltWorld(new VoxelWorld(), 0, 8, 0, intent, provenance, RoomShells.BuiltIn, Dressing: dressing);

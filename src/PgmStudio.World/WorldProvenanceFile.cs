@@ -29,8 +29,11 @@ public static class WorldProvenanceFile
         [property: JsonPropertyName("owner")] int OwnerId,
         [property: JsonPropertyName("x")] int X,
         [property: JsonPropertyName("z")] int Z,
-        [property: JsonPropertyName("turn"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int Turn = 0,
+        [property: JsonPropertyName("turn"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault),
+            JsonConverter(typeof(TurnConverter))] Turn Turn = Turn.None,
         [property: JsonPropertyName("recipe"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Recipe = null);
+
+    private sealed class TurnConverter() : JsonStringEnumConverter<Turn>(JsonNamingPolicy.CamelCase, allowIntegerValues: false);
 
     private sealed record StepEntry(
         [property: JsonPropertyName("stage")] string Stage,
@@ -95,7 +98,7 @@ public static class WorldProvenanceFile
                                    Stacks = stacks.ToDictionary(stack => stack.Key, stack => (IReadOnlyList<ColumnClaim>)stack.Value),
                                    Removed = Columns(step.Removed ?? []),
                                    Placements = [.. (step.Placed ?? []).Where(placed => OwnerOf(placed.OwnerId) is not null)
-                                       .Select(placed => new ThingPlacement(OwnerOf(placed.OwnerId)!.Value, placed.Recipe, placed.X, placed.Z, placed.Turn))],
+                                       .Select(placed => new ThingPlacement(OwnerOf(placed.OwnerId)!.Value, placed.Recipe, new Frame((placed.X, placed.Z), placed.Turn)))],
                                });
         }
         return provenance;
@@ -122,7 +125,7 @@ public static class WorldProvenanceFile
             step.Hold, step.Thing, step.Part, step.Stacks.Count > 0 ? EncodeStacks(step.Stacks, OwnerId) : null,
             step.Removed.Count > 0 ? EncodeCourses(step.Removed, OwnerId) : null,
             step.Placements.Count > 0
-                ? [.. step.Placements.Select(placed => new PlacedEntry(OwnerId(placed.Thing), placed.X, placed.Z, placed.Turn, placed.Recipe))]
+                ? [.. step.Placements.Select(placed => new PlacedEntry(OwnerId(placed.Thing), placed.Frame.Origin.X, placed.Frame.Origin.Z, placed.Frame.Turn, placed.Recipe))]
                 : null)).ToList();
         var owners = new OwnerEntry[ownerIds.Count];
         foreach (var (owner, id) in ownerIds) owners[id - 1] = new OwnerEntry(owner.Kind, owner.Unit, owner.Image);

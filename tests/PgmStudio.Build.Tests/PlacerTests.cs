@@ -14,7 +14,7 @@ public sealed class PlacerTests
 {
     private static readonly StampId Goal = new("destroyable", "d1", 0);
 
-    private static readonly Placement AtOrigin = new(Goal, 0, 0, new Height.Absolute(0));
+    private static readonly Placement AtOrigin = new(Goal, new Frame((0, 0)), new Height.Absolute(0));
 
     private static Stamp TwoParts() => new(
     [
@@ -97,7 +97,7 @@ public sealed class PlacerTests
         var world = new VoxelWorld();
         var ground = new Dictionary<(int X, int Z), int> { [(10, 10)] = 5, [(11, 10)] = 7, [(10, 11)] = 6, [(11, 11)] = 5 };
         Placer.Place(world, new WorldProvenance().Grounded(ground), new Stamp([StampPart.Of("cube", new ColumnRect(0, 0, 2, 2).Box(0, 0).Blocks(), Blocks.IronBlock)]),
-            new Placement(null, 10, 10, Height.OnGround));
+            new Placement(null, new Frame((10, 10)), Height.OnGround));
 
         foreach (var cell in ground.Keys)
             await Assert.That(world.GetBlock(cell.X, 7, cell.Z).Id).IsEqualTo(Blocks.IronBlock);
@@ -110,7 +110,7 @@ public sealed class PlacerTests
         var world = new VoxelWorld();
         var ground = new Dictionary<(int X, int Z), int> { [(0, 0)] = 5, [(1, 0)] = 9 };
         Placer.Place(world, new WorldProvenance().Grounded(ground), new Stamp([StampPart.Of("line", [(0, 0, 0), (1, 0, 0)], Blocks.RedstoneWire)]),
-            new Placement(null, 0, 0, new Height.Local(0)));
+            new Placement(null, new Frame((0, 0)), new Height.Local(0)));
 
         await Assert.That(world.GetBlock(0, 5, 0).Id).IsEqualTo(Blocks.RedstoneWire);
         await Assert.That(world.GetBlock(1, 9, 0).Id).IsEqualTo(Blocks.RedstoneWire);
@@ -124,7 +124,7 @@ public sealed class PlacerTests
         var ground = new Dictionary<(int X, int Z), int> { [(10, 10)] = 5, [(11, 10)] = 7, [(10, 11)] = 6, [(11, 11)] = 5 };
         var record = new WorldProvenance().Grounded(ground);
         Placer.Place(new VoxelWorld(), record, new Stamp([StampPart.Of("cube", new ColumnRect(0, 0, 2, 2).Box(0, 1).Blocks(), Blocks.IronBlock)]),
-            new Placement(Goal, 10, 10, new Height.Area(difference)));
+            new Placement(Goal, new Frame((10, 10)), new Height.Area(difference)));
 
         await Assert.That(HeightDifference.OfThings(record)[Goal]).IsEqualTo(difference);
     }
@@ -137,7 +137,7 @@ public sealed class PlacerTests
         record.Claim(0, 0, 0, 4);
         record.Claim(0, 0, 10, 12);
         Placer.Place(world, record, new Stamp([StampPart.Of("chest", [(0, 0, 0)], Blocks.Chest)]),
-            new Placement(null, 0, 0, Height.OnGround), new Dictionary<(int X, int Z), int> { [(0, 0)] = 5 });
+            new Placement(null, new Frame((0, 0)), Height.OnGround), new Dictionary<(int X, int Z), int> { [(0, 0)] = 5 });
 
         await Assert.That(world.GetBlock(0, 5, 0).Id).IsEqualTo(Blocks.Chest);
     }
@@ -147,7 +147,7 @@ public sealed class PlacerTests
     {
         var world = new VoxelWorld();
         Placer.Place(world, null, new Stamp([new StampPart("chest", [new(0, 0, -1, Blocks.Chest, BlockGeometry.Fronting(Side.North))])]),
-            new Placement(null, 5, 5, new Height.Absolute(3), Turn.Clockwise));
+            new Placement(null, new Frame((5, 5), Turn.Clockwise), new Height.Absolute(3)));
 
         await Assert.That(world.GetBlock(6, 3, 5)).IsEqualTo((Blocks.Chest, BlockGeometry.Fronting(Side.East)));
     }
@@ -166,8 +166,8 @@ public sealed class PlacerTests
     {
         var record = new WorldProvenance();
         var world = new VoxelWorld();
-        var outer = new Stamp([new StampInStamp("arm", new Stamp([StampPart.Of("tip", [(2, 0, 0)], Blocks.Stone)]), 0, 3, 0, Turn.Clockwise)]);
-        Placer.Place(world, record, outer, new Placement(Goal, 10, 10, new Height.Absolute(0)));
+        var outer = new Stamp([new StampInStamp("arm", new Stamp([StampPart.Of("tip", [(2, 0, 0)], Blocks.Stone)]), new Frame((0, 0), Turn.Clockwise), 3)]);
+        Placer.Place(world, record, outer, new Placement(Goal, new Frame((10, 10)), new Height.Absolute(0)));
 
         var (dx, dz) = Turn.Clockwise.Direction(2, 0);
         await Assert.That(world.GetBlock(10 + dx, 3, 10 + dz).Id).IsEqualTo(Blocks.Stone);
@@ -181,7 +181,7 @@ public sealed class PlacerTests
         var inner = new StampId(ThingKinds.WoolMonument, "spawn:0", 0);
         var outer = new Stamp([
             StampPart.Of("pad", [(0, 0, 0)], Blocks.Wool),
-            new StampInStamp(ThingKinds.WoolMonument, new Stamp([StampPart.Of("pedestal", [(0, 0, 0)], Blocks.Bedrock)]), 2, 1, 0, Thing: inner),
+            new StampInStamp(ThingKinds.WoolMonument, new Stamp([StampPart.Of("pedestal", [(0, 0, 0)], Blocks.Bedrock)]), new Frame((2, 0)), 1, inner),
         ]);
         Placer.Place(new VoxelWorld(), record, outer, AtOrigin);
 

@@ -2587,8 +2587,8 @@ and is not would read as one.
 **Every thing placed at a point states one placement.** A tree, a boulder, a schematic, a chest and a cloud each
 store `x` and `z` for the anchor column, `turn`, and `height` (`IPointPlacement`). `turn` is 0, 90, 180 or 270 degrees
 clockwise as the canvas draws it, absent 0, and any other value refuses the document (`DR-DOC`). The body's cells
-swing about the anchor and every block with a direction turns with them (`BlockGeometry.Turned`) before an orbit
-image's own turn is applied, so each image keeps the same turn against its own half of the board. A chest fronts
+swing about the anchor and every block with a direction turns with them (`BlockGeometry.Turned`). A symmetry image
+stands in the image of that frame (`Fold.Images`), so each image keeps the same turn against its own half of the board. A chest fronts
 north before its turn. The inspector offers the four turns as chips.
 
 **A missing height stands the thing on the ground.** `height` is `{"over": n}`, a height difference over the

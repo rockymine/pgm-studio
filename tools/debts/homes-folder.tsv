@@ -238,7 +238,6 @@ src/PgmStudio.Geom/ColumnRect.cs	-	1
 src/PgmStudio.Geom/Columns.cs	-	1
 src/PgmStudio.Geom/CourseSet.cs	-	1
 src/PgmStudio.Geom/EdgeSpan.cs	-	1
-src/PgmStudio.Geom/Fold.cs	-	1
 src/PgmStudio.Geom/HalfPlane.cs	-	1
 src/PgmStudio.Geom/Heading.cs	-	1
 src/PgmStudio.Geom/Polygon.cs	-	1

@@ -22,7 +22,7 @@ public static class HouseRecipe
         var (x, z) = new ColumnRect(frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ).Centre;
         var (stamp, doors) = Stamp.Recorded(world, window, (x, floorY, z), StampParts.House,
             scratch => HouseStamper.Stamp(scratch, frame, floorY, style, color, wings));
-        Placer.Place(world, record, stamp, new Placement(thing, x, z, new Height.Absolute(floorY)));
+        Placer.Place(world, record, stamp, new Placement(thing, new Frame((x, z)), new Height.Absolute(floorY)));
         return doors;
     }
 }
