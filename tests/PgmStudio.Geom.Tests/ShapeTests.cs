@@ -1,3 +1,4 @@
+using System.Reflection;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
 
@@ -48,6 +49,15 @@ public sealed class ShapeTests
 
         await Assert.That(two.Outline).IsEmpty();
         await Assert.That(two.Cells()).IsEmpty();
+    }
+
+    [Test]
+    public async Task A_shape_is_data_and_holds_no_function()
+    {
+        var functions = typeof(Shape).GetFields(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)
+            .Where(field => typeof(Delegate).IsAssignableFrom(field.FieldType)).Select(field => field.Name);
+
+        await Assert.That(functions).IsEmpty();
     }
 
     [Test]

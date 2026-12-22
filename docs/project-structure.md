@@ -113,7 +113,7 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 | `Criteria` | 26 | 2,012 | `Pieces/` 8 · `Zones/` 5 · `Goals/` 4 · `Judging/` 4 · `Ground/` 2 · `Layout/` 2 · `Blocks/` 1 |
 | `Data` | 24 | 3,747 | `Features/` 6 · `Theme/` 6 · `Map/` 5 · `Access/` 3 · `Compose/` 2 · `Schema/` 2 |
 | `Export` | 39 | 7,118 | `Files/` 3 · 36 at root |
-| `Geom` | 90 | 10,495 | `Algorithms/` 19 · `Shapes/` 19 (nested) · `Atoms/` 15 · `Relief/` 14 · `Render/` 9 · `Raster/` 5 · `Frame/` 4 · `Relation/` 3 · `Alignment/` 2 |
+| `Geom` | 90 | 10,499 | `Algorithms/` 19 · `Shapes/` 19 (nested) · `Atoms/` 15 · `Relief/` 14 · `Render/` 9 · `Raster/` 5 · `Frame/` 4 · `Relation/` 3 · `Alignment/` 2 |
 | `Import` | 6 | 1,146 | flat |
 | `Intent` | 13 | 3,614 | `Regions/` 5 · `Match/` 4 · `Objectives/` 3 · `Symmetry/` 1 |
 | `Measures` | 12 | 790 | `Distance/` 3 · `HeightDifference/` 2 · `Relations/` 2 · `Space/` 2 · `Cover/` 1 · `Extent/` 1 · `Sight/` 1 |
