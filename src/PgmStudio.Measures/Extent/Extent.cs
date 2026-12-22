@@ -91,31 +91,6 @@ public static class Extent
         return Columns.Where(frame, column => counts((column.Z - frame.MinZ) * frame.Width + column.X - frame.MinX));
     }
 
-    /// <summary>Per thing of <paramref name="layers"/>, the blocks it laid where a piece <paramref name="under"/> counts stood before.</summary>
-    public static IReadOnlyDictionary<PieceId, List<(int X, int Y, int Z)>> LaidOver(WorldProvenance record,
-        IReadOnlySet<PieceId> layers, Func<PieceId, bool> under)
-    {
-        var holder = new Dictionary<(int X, int Y, int Z), PieceId>();
-        var over = new Dictionary<PieceId, List<(int X, int Y, int Z)>>();
-        foreach (var step in record.Steps)
-        {
-            foreach (var (cell, removed) in step.Removed)
-                foreach (var course in removed.Courses()) holder.Remove((cell.X, course, cell.Z));
-            foreach (var (cell, courses) in step.Laid.SelectMany(part => part.Columns))
-                foreach (var course in courses.Courses())
-                {
-                    var block = (cell.X, course, cell.Z);
-                    if (layers.Contains(step.Piece) && holder.TryGetValue(block, out var before) && before != step.Piece && under(before))
-                    {
-                        if (!over.TryGetValue(step.Piece, out var laid)) over[step.Piece] = laid = [];
-                        laid.Add(block);
-                    }
-                    holder[block] = step.Piece;
-                }
-        }
-        return over;
-    }
-
     /// <summary>At each station, the side of the largest square of land holding it, looked for within <paramref name="reach"/>.</summary>
     public static IReadOnlyList<int> Breadth(Columns land, IReadOnlyList<(int X, int Z)> line, int reach)
     {

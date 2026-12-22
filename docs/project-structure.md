@@ -122,7 +122,7 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 | `Geom` | 84 | 8,774 | `Shapes/` 24 (nested) · `Atoms/` 15 · `Algorithms/` 12 · `Relief/` 12 · `Raster/` 6 · `Render/` 6 · `Frame/` 4 · `Relation/` 3 · `Alignment/` 2 |
 | `Import` | 6 | 1,146 | flat |
 | `Intent` | 18 | 3,820 | `Match/` 7 · `Objectives/` 5 · `Regions/` 5 · `Symmetry/` 1 |
-| `Measures` | 29 | 2,290 | `Relations/` 8 · `Extent/` 7 · `Distance/` 5 · `Space/` 4 · `HeightDifference/` 2 · `Sight/` 2 · `Cover/` 1 |
+| `Measures` | 30 | 2,388 | `Extent/` 8 · `Relations/` 8 · `Distance/` 5 · `Space/` 4 · `HeightDifference/` 2 · `Sight/` 2 · `Cover/` 1 |
 | `Migrations` | 131 | 10,627 | `Migrations/` 128 (nested) · 3 at root |
 | `Minecraft` | 36 | 5,216 | `Blocks/` 12 · `Movement/` 10 · `Anvil/` 8 · `Textures/` 6 |
 | `Pgm` | 64 | 13,323 | `Write/` 35 · `Edit/` 14 · `Read/` 13 · `Check/` 2 |
