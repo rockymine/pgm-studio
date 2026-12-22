@@ -106,7 +106,7 @@ test("SMOOTH_SAMPLES matches the C# parity constant", () => {
   assert.equal(SMOOTH_SAMPLES, 8);
 });
 
-// ── wander (twin of Centerline.Of(vertices, wander, length, seed)) ─────────────────
+// ── wander (twin of WanderingLine.Of(vertices, wander, length, seed)) ─────────────────
 test("the wander constants are the C# ones", () => {
   assert.equal(DEFAULT_WANDER_LENGTH, 16);
   assert.equal(MAX_WANDER, 8);
@@ -123,7 +123,7 @@ test("a wandering path starts and ends where it was drawn", () => {
 });
 
 test("a wandering path is the line the map paves", () => {
-  // The same numbers CenterlineTests.A_wandering_line_is_the_one_the_canvas_draws asserts on the C# side.
+  // The same numbers WanderingLineTests.A_wandering_line_is_the_one_the_canvas_draws asserts on the C# side.
   const near = (point, x, z) => assert.ok(Math.abs(point[0] - x) < 1e-9 && Math.abs(point[1] - z) < 1e-9, `${point} vs ${[x, z]}`);
   const straight = strokePath({ points: [[0, 0], [40, 0]], wander: 4, wanderLength: 16, seed: 7 });
   assert.equal(straight.length, 41);

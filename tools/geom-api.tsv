@@ -17,12 +17,6 @@ BezierSpline.Length	O9	The curve's length, summed over 200 even steps of the par
 BezierSpline.Point(double)	O9	The point at parameter at.	
 BezierSpline.Sample(int)	O9	count points at even steps of the parameter from the first knot to the last, both included.	
 BezierSpline.Segments	O9	The number of segments, the parameter's last value.	
-Blob	O9	The soft volume behind a cloud: one or more ellipsoids, tested point by point.	
-Blob.Bounds(IReadOnlyList<BlobLobe>)	O9	The block range a blob can touch, so a caller loops that instead of a guess.	
-Blob.Contains(BlobLobe,Vec3)	O9	Whether a point is inside a lobe.	
-Blob.Contains(IReadOnlyList<BlobLobe>,Vec3)	O9	Whether a point is inside any lobe of a blob.	
-Blob.Quadric(BlobLobe,Vec3)	O9	How far out a point stands in a lobe's own unit: 0 at the centre, 1 on the surface, more outside it.	
-BlobLobe	O9	One lobe of a blob: an axis-aligned ellipsoid centred on Center with the three semi-axes Radii.	
 BlockCuboid	A2	An axis-aligned block volume in world coordinates, as a PGM cuboid is: min inclusive and max exclusive, so its blocks are MinX ≤ x < MaxX on each axis and at whole-block bounds its six numbers are the ones a map.xml states.	
 BlockCuboid..ctor(int,int,int,int,int,int)	A2	A volume from its first block on each axis to one past its last.	
 BlockCuboid.Blocks()	A2	Every block inside the box, x fastest, then z, then y.	
@@ -66,56 +60,6 @@ BlockSize.IsSolid	A2	True when every side is at least one block.
 BlockSize.Longest	A2	Its longest side.	
 BlockSize.StrictlyInside(BlockSize)	A2	True when a volume of this size, centred in outer, leaves at least one block of outer on both sides along every axis, so it touches none of its faces.	
 BlockSize.Volume	A2	How many blocks it holds.	
-Boulder	out	The boulder brush as pure geometry: an icosphere, scaled to a size and a stretch, roughened by a lump amount, laid at the ground's angle, and filled from its surface to its centre.	
-Boulder.Bed	out	How many courses of a laid boulder stand under the ground plane.	
-Boulder.Body(BoulderPart,uint,(doubleX,doubleZ))	out	The blocks of one part, laid on ground rising rise the way Body(double, uint, ValueTuple{double, double}) lays a rock, its centre at the part's offset.	
-Boulder.Body(double,uint,(doubleX,doubleZ))	out	The blocks of one boulder size blocks across, centred on the origin block and laid on ground rising rise blocks per block along x and z: tilted so its up axis stands square to that ground, at most SteepestLie degrees.	
-Boulder.IcoSphere(int,Rng,double)	out	The brush's icosphere of the given iterations, at a radius of about one, roughened by lumps: its points and its triangles.	
-Boulder.Laid(IReadOnlyList<BoulderPart>,uint,(doubleX,doubleZ))	out	A rock of several parts joined, laid the way Laid(double, uint, ValueTuple{double, double}) lays one body.	
-Boulder.Laid(double,uint,(doubleX,doubleZ))	out	A boulder of Body(double, uint, ValueTuple{double, double}) laid on ground rising rise blocks per block, its centre on the ground course at the origin column.	
-Boulder.Smoothness	out	How many times each triangle of the icosahedron is split.	
-Boulder.SteepestLie	out	The steepest ground a body is laid on, in degrees.	
-BoulderPart	out	One body of a Boulder: Size blocks across, stretched per axis by Stretch (width, height, length; one on every axis where null), as lumpy as Lumps says, and set Offset blocks from the rock's anchor.	
-CarveBrush	out	What a Tunnel's passage is cut with.	
-CarveBrush.Boulder	out	Boulders of air, one every block along the run, each the passage's width with its bottom on the floor (Algorithms.Boulder), so the walls and the roof are lumpy.	
-CarveBrush.Tube	out	A smooth tube round an axis over the floor.	
-CarveCut	out	The cells one carve empties and the ladder it hangs.	
-CarveDefaults	out	What a carve reads where its document states nothing.	
-CarveDefaults.ChamberHeight	out		geom-manifest
-CarveDefaults.ChamberJag	out		geom-manifest
-CarveDefaults.Cover	out		geom-manifest
-CarveDefaults.FadeFrom	out	Where a Tunnel's weave and undulation start to fade in from an end, and where they are whole, in blocks of run.	
-CarveDefaults.Mouth	out		geom-manifest
-CarveDefaults.RunStep	out	The step along a Tunnel's run its weave and floor are sampled at, in blocks.	
-CarveDefaults.ShaftDepth	out	How far under the lowest ground of its area a Shaft with no floor stated reaches.	
-CarveDefaults.TunnelLift	out	How far over a Tunnel's floor its tube's axis runs, as a share of its radius.	
-CarveDefaults.TunnelWander	out		geom-manifest
-CarveDefaults.UndulationWave	out	The length of a Tunnel's floor undulation, in blocks.	
-CarveOp	out	Which carve a CarveSpec cuts.	
-CarveOp.Chamber	out	A hall under an area, domed.	
-CarveOp.Shaft	out	A well from a floor up to the sky, with a ladder.	
-CarveOp.Tunnel	out	A passage along a line, its floor level between its mouths.	
-CarveSpec	out	One carve: empty space cut into the built ground, which keeps the relief over it.	
-CarveSpec.Areas	out	Where it cuts, every area already standing where it applies.	
-CarveSpec.Brush	out	What a Tunnel's passage is cut with.	
-CarveSpec.Cover	out	The fewest blocks of ground a Tunnel keeps as its roof, or else it is cut open to the sky there; the fewest a Chamber keeps over it.	
-CarveSpec.Dress	out	Whether the cave is dressed: floors of gravel and clay, stalactites, ore in the faces.	
-CarveSpec.Floor	out	A Chamber's or a Shaft's floor, as a world y.	
-CarveSpec.Height	out	How high a Chamber's dome stands over its floor at its middle.	
-CarveSpec.Jag	out	How roughened a Chamber's wall is, as a share of its radius.	
-CarveSpec.Ladder	out	Whether a Shaft carries a ladder up one wall.	
-CarveSpec.LevelMouths	out	Whether a Tunnel's floor lies level over the Mouth blocks at each end, at that end's floor, so a mouth opens onto a flat.	
-CarveSpec.MaxClimb	out	The most a Tunnel's floor climbs or falls over one block of its run.	
-CarveSpec.Mouth	out	How far in from each end a Tunnel is cut open to the sky whatever its roof.	
-CarveSpec.Op	out		geom-manifest
-CarveSpec.Sag	out	How far a Tunnel's floor dips under the straight run between its ends, at the middle.	
-CarveSpec.Seed	out		geom-manifest
-CarveSpec.Undulation	out	How far a Tunnel's floor rises and falls about its straight run, in blocks, on one wave CarveDefaults.UndulationWave blocks long, fading in from each end as the weave does.	
-CarveSpec.Wander	out	How much a Tunnel's width breathes along its run, as a share of it.	
-CarveSpec.Weave	out	How far a Tunnel's line weaves to either side of the drawn one, in blocks: a sum of sine waves of WeaveWaves, fading in over the first and last blocks of the run so each end stays where it was drawn.	
-CarveSpec.WeaveWaves	out	The wavelengths along the run, in blocks, a Tunnel's weave is summed from.	
-Carves	out	Where a carve cuts, over a ground it reads the surface of.	
-Carves.Cut(CarveSpec,Func<int,int,int?>)	out		geom-manifest
 CatmullRom	O9	Centripetal Catmull-Rom spline: interpolate a sparse control polyline into a dense curve that passes through every control point.	
 CatmullRom.Spline(IReadOnlyList<double[]>,int)	O9	A dense polyline through points (samplesPerEdge samples per segment; endpoints duplicated so the curve passes through the first and last point).	
 Cells	O4	Cell-set primitives over (x, z) pairs: neighbours, flood fill, stretches, the ways round a hole, the bounding box.	
@@ -124,11 +68,9 @@ Cells.MinVertexCut(Columns,Columns,Columns)	O4	The fewest columns that keep the 
 Cells.RayCut(Columns,ColumnRect,bool,bool)	O4	The columns from the edge of hole along its median line out to bounds.	
 Cells.WaysRound(Column,Column,Columns,Columns,bool)	O4	On how many sides of hole, 0 to 2, a route passes, cut along x where horizontal.	
 Centerline	O8	The dense curve a drawn open chain of points is read as.	
-Centerline.DefaultWanderLength	O8	How many blocks of line one bend of a wandering line takes when none is stated.	
-Centerline.MaxWander	O8	The farthest a wandering line strays from the drawn one, in blocks.	
-Centerline.MinWanderLength	O8	The shortest and longest bend a wandering line may state, in blocks of line.	
+Centerline.Aside(IReadOnlyList<double[]>,IReadOnlyList<double>)	O8	Every point moved to its left by its own distance, square to the points beside it.	
+Centerline.Even(IReadOnlyList<double[]>,int)	O8	The line as steps parts of equal length, its two ends kept.	
 Centerline.Of(IReadOnlyList<double[]>)	O8	The drawn points as the dense curve.	
-Centerline.Of(IReadOnlyList<double[]>,double,int?,uint)	O8	The drawn points as the dense curve, drawn aside by a smooth drift so a line stated by a few points meanders between them rather than running straight — a stroke's wander.	
 Centerline.SmoothSamples	O8	Curve samples per drawn segment.	
 Column	A4	One block column of the world: every block at X, Z whatever its height.	
 Column.AxisHolding(double)	A4	The block on one axis whose span from its corner to one past it holds at.	
@@ -296,6 +238,9 @@ DebugView.Bare(int)	out	The ground alone, edge to edge: no numbers, legend, labe
 DebugView.Full	out	The whole board with everything drawn.	
 Delaunay	O10	The Delaunay triangulation of a set of [x, z] points, by Bowyer–Watson insertion: each point in turn removes the triangles whose circumcircle holds it and fans the hole it leaves to itself.	
 Delaunay.Triangulate(IReadOnlyList<double[]>)	O10	The triangles over points, covering their convex hull.	
+Disc	A7	Questions of a disc about the origin.	
+Disc.HalfChord(double,double)	A7	Half the length of the chord across from the centre.	
+Disc.Holds(double,double,double)	A7	Whether the disc holds the point, its edge included.	
 DistanceTransform	O6	The exact Euclidean distance from every cell of a dense grid to the nearest source cell, by the separable parabola-envelope sweep (Felzenszwalb–Huttenlocher): one pass along each row, one down each column, linear in the grid.	
 DistanceTransform.Nearest(bool[],int,int)	O6	The index of the source cell nearest each cell of the grid, in the layout ToNearest takes; a source cell answers itself, and a grid with no source answers -1 everywhere.	
 DistanceTransform.ToNearest(bool[],int,int)	O6	The distance, in cells, from each cell of the width by depth grid to the nearest cell of source (row-major, x along a row).	
@@ -309,6 +254,9 @@ EdgeStrips.LongStep	out	The fewest rows a step runs for along the edge for its r
 EdgeStrips.MostRows	out	The most rows of a step both columns drop over.	
 EdgeStrips.Trim(IReadOnlyDictionary<(intX,intZ),int>,Func<(intX,intZ),bool>)	out	The columns of tops that are lowered, each with the top it is given.	
 EllipseAxes	A7	An ellipse's centre, its two radii and the turn of its x radius from east toward south, in degrees.	
+Ellipsoid	A7	An ellipsoid with a centre and three radii along the axes.	
+Ellipsoid.Blocks(IReadOnlyList<Ellipsoid>)	A7	The blocks the ellipsoids reach from course 0 up, a block standing about each whole coordinate, with the smallest Quadric of each.	
+Ellipsoid.Quadric(Vec3)	A7	How far out a point stands, squared: 0 at the centre and 1 on the surface.	
 Fold	O7	One board's symmetry: the one place the making of a map asks which orbit member stands for all, where images lie, how things turn.	
 Fold.AuthoredCell(int,int,int)	O7	The cell whose k-th image is this one.	
 Fold.Canonical(double,double)	O7	The point standing for the whole orbit of a point, by the cell rule, to a millionth of a block.	
@@ -399,12 +347,21 @@ HeightField.Footprint	A4		geom-manifest
 HeightField.Has(int,int)	A4		geom-manifest
 HeightField.Max	A4		geom-manifest
 HeightField.Min	A4		geom-manifest
+Icosphere	A7	A ball of triangles about the origin, grown from an icosahedron.	
+Icosphere.Blocks(Vec3)	A7	The blocks from every triangle in to centre, a block standing about each whole coordinate.	
+Icosphere.MiddleCourse(double,double)	A7	The course the middle block of a ball stands at with its foot on floor.	
+Icosphere.Moved(Func<Vec3,Vec3>)	A7	The ball with every point moved.	
+Icosphere.Of(int,Func<Vec3,int,Vec3>)	A7	The ball with every triangle split in four splits times.	
 Legend	out	A key, drawn onto the picture rather than left to a caption an image reader never sees: a strip appended below a render's own pixels, naming every colour the render used.	
 Legend.AppendBelow(byte[],int,int,IReadOnlyList<Entry>,int,string?)	out	Appends a legend strip below pixels — every entry wrapped to fit width, plus one more line stating scaleLabel when given (the "how many blocks is one pixel" reading every world read-back needs beside its key).	
 Legend.Entry	out		geom-manifest
 LineEnds	O9	How a line stops at its first and last point: cut square there, or rounded by a half circle of its half-width.	
 LineEnds.Round	O9		geom-manifest
 LineEnds.Square	O9		geom-manifest
+LineWidths	A7	The share of its half-width a line reaches at each of its points.	
+LineWidths.Of(IReadOnlyList<(doubleLeft,doubleRight)>)	A7	A share for each point and side, Left where Algorithms.PolylineHit.Side is positive.	
+LineWidths.ShareAt(double,int,int)	A7	The share position points along a line, straight between two points.	
+LineWidths.Tapered	A7	Whole at the middle of the line and 0.35 at both ends.	
 LobedOutline	O9	An ellipse pulled in and out as it goes round: lobes bulges spaced evenly about its centre, each reaching wobble of the radius past the ellipse and drawing in as far between them, the whole turned by turn degrees.	
 LobedOutline.Of(double,double,double,double,int,int,double,double,double)	O9	The outline's points points, evenly round from the ellipse's +x side, each rounded to a tenth of a block.	
 Loft	O9	Arceon's loft: a surface drawn through a run of frames, each frame a line of clicked blocks.	
@@ -412,6 +369,7 @@ Loft.Blocks(IReadOnlyList<Shape>,int)	O9	The block under every sample, one per s
 MaskArea	out	One outline of a modifier's mask, measured as E: 0 at its middle or deepest point, 1 on its rim and over 1 outside it.	
 MaskArea.Board	out	All the ground there is, at full strength everywhere.	
 MaskArea.Bounds	out	The bounds of the outline in blocks, a line's and an ellipse's widened by its scale; null for a board.	
+MaskArea.Cells()	out	The columns whose centre lies inside the outline, x by x, with E there; none for a board.	
 MaskArea.Centre	out	The middle of the outline: an ellipse's centre, a polygon's centroid, the midpoint of a line's length; the origin for a board.	
 MaskArea.Drawn	out	The outline as the author drew it: this one, or the area this one is an image of.	
 MaskArea.E(double,double)	out	How far out the point lies: 0 at the middle, 1 on the rim, over 1 outside.	
@@ -682,7 +640,7 @@ Shape.Holds(double,double)	A7	Whether the point is on a line's band, inside an a
 Shape.Inside(IReadOnlyList<double[]>)	A7	The columns whose centre is inside ring, x by x.	
 Shape.Kind	A7	What the shape is.	
 Shape.Line(IReadOnlyList<Column>,double)	A7	The band halfWidth to each side of the line through the centres of columns.	
-Shape.Line(IReadOnlyList<double[]>,double,StrokeEdge,uint,LineEnds)	A7	The band halfWidth to each side of a centreline of straight legs; a closed one has no ends.	
+Shape.Line(IReadOnlyList<double[]>,double,LineEnds,LineWidths?)	A7	The band halfWidth to each side of a centreline of straight legs; a closed one has no ends.	
 Shape.Lines	A7	The lines a loft is drawn through, in order; empty for every other kind.	
 Shape.Loft(IReadOnlyList<Shape>,int)	A7	The surface through lines whose every point states the course it stands at.	
 Shape.Mesh(IReadOnlyList<double[]>)	A7	The surface over points in any order, each with its height, joined by Delaunay.	
@@ -690,6 +648,7 @@ Shape.Of(Solid)	A7	A solid body, its outline the plan box it fits in.
 Shape.Outline	A7	The closed ring the shape covers; empty for a point and for a shape with nothing inside.	
 Shape.Point(double,double)	A7	One spot.	
 Shape.PointAlong(double)	A7	The place arc blocks along a line, held to its ends.	
+Shape.PointBeside(double,double,double)	A7	The place aside blocks to the left of a line, arc blocks along it.	
 Shape.Points	A7	The points it was drawn through: a point's one, a line's centreline, an area's corners, an ellipse's centre.	
 Shape.Polygon(IReadOnlyList<double[]>,Func<int,(double[]?In,double[]?Out)>?)	A7	The polygon through corners, each edge curved where handles gives it a handle.	
 Shape.Rectangle(double,double,double,double)	A7	The rectangle between two corners, its ring from the low corner round.	
@@ -745,6 +704,9 @@ Skeleton.Graph	O8		geom-manifest
 Skeleton.Prune(Graph,double)	O8	Prune the lane graph: drop leaf edges (a branch ending in a dead-end) shorter than minBranchLen, re-tracing after each pass so dissolved junctions merge their through-lanes.	
 Skeleton.Prune(Graph,double,IReadOnlySet<(intX,intZ)>,double)	O8	Anchor-aware prune: as Prune(Graph,double), but a leaf branch is kept regardless of length when its dead-end is within anchorRadius of an anchor cell.	
 Skeleton.Trace(HashSet<(intX,intZ)>)	O8	Trace a 1-cell skeleton into endpoints, junctions, and the edge polylines between them.	
+SlopeLie	A7	How a body lies on ground that rises evenly, its rise stated in blocks per block along x and z.	
+SlopeLie.Course((doubleX,doubleZ),int,int)	A7	The course the ground stands at in a column, course 0 at the origin.	
+SlopeLie.Laid(Vec3,(doubleX,doubleZ),double)	A7	The point swung to face uphill and tipped by the ground's angle.	
 Solid	A7	A convex body in the block grid, turned about the vertical, tilted about its width axis and set on a floor.	
 Solid.Columns()	A7	Every run of solid blocks, as the blocks [Floor, Top) at (X, Z), column by column and lowest run first within a column.	
 Solid.Highest	A7	The highest y the body reaches.	
@@ -789,23 +751,8 @@ StepEdges.Break(IReadOnlyDictionary<(intX,intZ),int>,Func<(intX,intZ),bool>,int)
 StepEdges.LongestPiece	out	The longest piece of an edge that moves.	
 StepEdges.LongestRun	out	The fewest blocks a step's edge runs straight for, for it to be broken.	
 StepEdges.ShortestPiece	out	The shortest piece of an edge that moves.	
-StrokeCell	O10	One cell a stroke claims.	
-StrokeEdge	O9	How a stroke's two long edges are drawn — the only thing that separates the variants of a stroke that are still one closed band.	
-StrokeEdge.Rough	O9		geom-manifest
-StrokeEdge.Solid	O9		geom-manifest
-StrokeEdge.Tapered	O9		geom-manifest
-StrokeFill	O10	The cells a stroke paves: the cells of its line (Shape.Hits), less those its style's gate leaves bare.	
-StrokeFill.Cells(IReadOnlyList<double[]>,double,StrokeStyle,double,uint,double,int?,LineEnds)	O10	The cells the stroke through points paves; a worn one keeps coverage of its band.	
-StrokeFill.EdgeOf(StrokeStyle)	O10	The edge a stroke's line is drawn with.	
 StrokeOutline	O9	The closed outline of a line's band, its ends square or round, and the half-width the band reaches along it.	
-StrokeOutline.HalfWidth(double,StrokeEdge,uint,double,int,int)	O9	The half-width at position points along a centreline of count points, on the side side names (PolylineHit.Side).	
-StrokeOutline.Ring(IReadOnlyList<double[]>,double,StrokeEdge,uint,LineEnds)	O9	The closed outline radius blocks to each side of the line; empty for a bare line.	
-StrokeStyle	O10	How a stroke fills the ground under it.	
-StrokeStyle.Rough	O10	The band with its width wandered by a noise field, so the outline is organic, not ruled.	
-StrokeStyle.Solid	O10	The whole band, one width the whole way — a clean utility road.	
-StrokeStyle.Stones	O10	Discs at intervals along the stroke's arc, with gaps between them — stones across a void.	
-StrokeStyle.Tapered	O10	The band with its width varied along the arc: fat in the middle, thin at the ends.	
-StrokeStyle.Worn	O10	The band, thinned by a per-cell dice — gravel scattered along a trail rather than a road.	
+StrokeOutline.Ring(IReadOnlyList<double[]>,double,LineWidths?,LineEnds)	O9	The closed outline radius blocks to each side of the line; empty for a bare line.	
 SurfaceGradient	O10	How steeply a surface of whole-block heights is inclined at a cell — the one formula, so a paint that picks a material by angle, a read-back that prints one, and a rule that measures how much of a board is level cannot answer differently about the same ground.	
 SurfaceGradient.Angle(double)	O10	The angle of a climb of rise blocks per block of run, in whole degrees from level, negative where it falls, and no steeper than Steepest either way.	
 SurfaceGradient.Degrees(Func<int,int,int>,int)	O10	The inclination at one cell, in whole degrees from level, 0..89.	
@@ -862,6 +809,8 @@ UndersideSpec.Taper	out	Blocks of extra depth per block inward from the rim.
 Vec3	A9	A point or direction in continuous world space.	
 Vec3.Length	A9		geom-manifest
 Vec3.Normalized	A9		geom-manifest
+Vec3.Scaled(Vec3)	A9	Each part multiplied by the same part of shares.	
+Vec3.Turned(double)	A9	Turned about the vertical by a share of a full turn, x toward z.	
 Vec3.operator*(Vec3,double)	A9		geom-manifest
 Vec3.operator+(Vec3,Vec3)	A9		geom-manifest
 Vec3.operator-(Vec3,Vec3)	A9		geom-manifest

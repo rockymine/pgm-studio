@@ -1,3 +1,4 @@
+using PgmStudio.Build.Brushes;
 using PgmStudio.Build.Dressing;
 using System.Text.Json.Serialization;
 using PgmStudio.Fields.Noise;
@@ -233,23 +234,20 @@ public static class CloudShapes
         [(0, 0, 12, 5), (-8, -4, 6, 7), (6, 5, 7, 8), (-14, 3, 5, 4), (11, -5, 4, 4)],
     ];
 
-    /// <summary>The lobes of a cloud of <paramref name="form"/> whose main lobe spans <paramref name="size"/>
-    /// blocks, in the cloud's own frame with its base at <c>y = 0</c>. <paramref name="seed"/> picks one of the
-    /// eight ways the puff can lie — four quarter turns, mirrored or not — so two clouds of one form near each
-    /// other are not one cloud stamped twice.</summary>
-    public static IReadOnlyList<BlobLobe> Of(CloudForm form, double size, uint seed)
+    /// <summary>The lobes of a cloud whose main lobe spans <paramref name="size"/> blocks, lying one of eight ways by its seed.</summary>
+    public static IReadOnlyList<Geom.Ellipsoid> Of(CloudForm form, double size, uint seed)
     {
         var puff = Puffs[Math.Clamp((int)form, 0, Puffs.Length - 1)];
         var scale = size / puff[0].Span;
         var turn = (int)(seed % 4);
         var mirrored = seed / 4 % 2 == 1;
-        var lobes = new List<BlobLobe>(puff.Length);
+        var lobes = new List<Geom.Ellipsoid>(puff.Length);
         foreach (var (lobeX, lobeZ, span, rise) in puff)
         {
             var (x, z) = (mirrored ? -lobeX : lobeX, lobeZ);
             for (var quarter = 0; quarter < turn; quarter++) (x, z) = (-z, x);
             var (alongX, alongZ) = turn % 2 == 0 ? (span, span * Depth) : (span * Depth, span);
-            lobes.Add(new BlobLobe(new Geom.Vec3(x * scale, 0, z * scale),
+            lobes.Add(new Geom.Ellipsoid(new Geom.Vec3(x * scale, 0, z * scale),
                                    new Geom.Vec3(alongX * scale, rise * scale, alongZ * scale)));
         }
         return lobes;

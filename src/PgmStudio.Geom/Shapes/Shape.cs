@@ -34,8 +34,7 @@ public sealed class Shape
     private static readonly IReadOnlyList<double[]> NoRing = [];
 
     private readonly IReadOnlyList<(double[]? In, double[]? Out)> _handles;
-    private readonly StrokeEdge _edge;
-    private readonly uint _seed;
+    private readonly LineWidths? _widths;
     private readonly LineEnds _ends;
     private readonly int _samples;
     private IReadOnlyList<double[]>? _outline;
@@ -45,15 +44,14 @@ public sealed class Shape
     private Dictionary<(int X, int Z), int>? _tops;
 
     private Shape(ShapeKind kind, IReadOnlyList<double[]> points, Solid? body = null, double halfWidth = 0, EllipseAxes? axes = null,
-                  StrokeEdge edge = StrokeEdge.Solid, uint seed = 0, LineEnds ends = LineEnds.Square,
+                  LineWidths? widths = null, LineEnds ends = LineEnds.Square,
                   IReadOnlyList<Shape>? lines = null, int samples = 0, IReadOnlyList<(double[]? In, double[]? Out)>? handles = null)
     {
         _handles = handles ?? [];
         Lines = lines ?? [];
         _samples = samples;
         _ends = ends;
-        _edge = edge;
-        _seed = seed;
+        _widths = widths;
         Kind = kind;
         Points = points;
         Body = body;
@@ -73,7 +71,7 @@ public sealed class Shape
     /// <summary>The closed ring the shape covers; empty for a point, a loft, a mesh and a shape with nothing inside.</summary>
     public IReadOnlyList<double[]> Outline => _outline ??= Kind switch
     {
-        ShapeKind.Line => StrokeOutline.Ring(Points, HalfWidth, _edge, _seed, _ends),
+        ShapeKind.Line => StrokeOutline.Ring(Points, HalfWidth, _widths, _ends),
         ShapeKind.Solid => Body!.IsEmpty ? NoRing : Ring(Body.PlanBounds()),
         ShapeKind.Area => Axes is { } axes ? EllipseRing(axes) : Points.Count >= 3 ? CornerRing() : NoRing,
         _ => NoRing,
@@ -92,9 +90,9 @@ public sealed class Shape
     public static Shape Point(double x, double z) => new(ShapeKind.Point, [[x, z]]);
 
     /// <summary>The band <paramref name="halfWidth"/> to each side of a centreline of straight legs; a closed one has no ends.</summary>
-    public static Shape Line(IReadOnlyList<double[]> centreline, double halfWidth, StrokeEdge edge = StrokeEdge.Solid, uint seed = 0,
-                             LineEnds ends = LineEnds.Square)
-        => new(ShapeKind.Line, centreline, halfWidth: halfWidth, edge: edge, seed: seed, ends: ends);
+    public static Shape Line(IReadOnlyList<double[]> centreline, double halfWidth, LineEnds ends = LineEnds.Square,
+                             LineWidths? widths = null)
+        => new(ShapeKind.Line, centreline, halfWidth: halfWidth, widths: widths, ends: ends);
 
     /// <summary>The band <paramref name="halfWidth"/> to each side of the line through the centres of
     /// <paramref name="columns"/>.</summary>
@@ -214,6 +212,20 @@ public sealed class Shape
         return (before[0] + (after[0] - before[0]) * share, before[1] + (after[1] - before[1]) * share);
     }
 
+    /// <summary>The place <paramref name="aside"/> blocks to the left of a line, <paramref name="arc"/> blocks along it.</summary>
+    /// <param name="arc">How many blocks along the line.</param>
+    /// <param name="aside">How far beside it, negative to the right.</param>
+    /// <param name="reach">How far before and behind the line's direction is read.</param>
+    public (double X, double Z) PointBeside(double arc, double aside, double reach)
+    {
+        var (x, z) = PointAlong(arc);
+        var ahead = PointAlong(Math.Min(arc + reach, Arcs[^1]));
+        var behind = PointAlong(Math.Max(arc - reach, 0));
+        double alongX = ahead.X - behind.X, alongZ = ahead.Z - behind.Z;
+        var length = Math.Max(double.Hypot(alongX, alongZ), 1e-9);
+        return (x - alongZ / length * aside, z + alongX / length * aside);
+    }
+
     /// <summary>The height <paramref name="arc"/> blocks along a line, straight between stated points; null where none is stated.</summary>
     public double? HeightAlong(double arc)
     {
@@ -252,13 +264,14 @@ public sealed class Shape
     /// <summary>The line with the heights stated at distances along it, a point put in where none stands.</summary>
     public Shape Graded(IEnumerable<(double Arc, double Height)> stated)
     {
+        if (_widths is not null) throw new InvalidOperationException("Only a line of one width is graded.");
         var graded = stated.DistinctBy(height => height.Arc).ToDictionary(height => height.Arc, height =>
         {
             var (x, z) = PointAlong(height.Arc);
             return new[] { x, z, height.Height };
         });
         foreach (var (point, arc) in Points.Zip(Arcs)) graded.TryAdd(arc, [point[0], point[1]]);
-        return Line([.. graded.OrderBy(point => point.Key).Select(point => point.Value)], HalfWidth, _edge, _seed, _ends);
+        return Line([.. graded.OrderBy(point => point.Key).Select(point => point.Value)], HalfWidth, _ends);
     }
 
     /// <summary>The highest course a loft's surface reaches in each column it covers.</summary>
@@ -286,7 +299,7 @@ public sealed class Shape
         var hit = Polyline.Locate(Points, x, z, out var pastEnd);
         if (pastEnd && _ends == LineEnds.Square) return null;
         var here = halfWidthAt?.Invoke(hit)
-                   ?? StrokeOutline.HalfWidth(HalfWidth, _edge, _seed, hit.Along * (Points.Count - 1), Points.Count, hit.Side);
+                   ?? HalfWidth * (_widths?.ShareAt(hit.Along * (Points.Count - 1), Points.Count, hit.Side) ?? 1);
         return hit.Distance <= here + EdgeTolerance ? hit : null;
     }
 

@@ -14,7 +14,6 @@
  * needs somewhere dense enough to vary along.
  */
 
-// Parity constants — must match C# Geom.Algorithms.StrokeOutline.
 export const SMOOTH_SAMPLES = 8;    // curve samples per drawn segment
 const ROUGH_PERIOD = 8;             // curve samples per wander of a rough edge
 const ROUGH_SWING  = 0.45;          // how much of the width a rough edge may gain or lose
@@ -22,7 +21,6 @@ const ROUGH_SIDE   = 512;           // the noise row the right edge reads, so th
 const TAPER_ENDS   = 0.35;          // what is left of the width where a tapered stroke runs out
 const CAP_STEPS    = 8;
 
-// Parity constants — must match C# Geom.Algorithms.Centerline's wander.
 export const DEFAULT_WANDER_LENGTH = 16;   // blocks of line one bend takes when none is stated
 export const MAX_WANDER = 8;               // the farthest a wandering line strays, in blocks
 const MIN_WANDER_LENGTH = 4, MAX_WANDER_LENGTH = 64;
@@ -41,12 +39,7 @@ export function strokeCenterline(vertices) {
   return catmullRom(vertices, SMOOTH_SAMPLES);
 }
 
-/**
- * The line a stroke prop is laid along: its drawn points as the dense curve, drawn aside by the prop's
- * `wander` — resampled at one block of arc and each sample pushed along its normal, swinging side to side
- * every `wanderLength` blocks with a finer octave of noise over it, and easing to nothing over the first and
- * last half bend so the ends stay where they were drawn. The twin of C# `Centerline.Of(vertices, wander, length, seed)`; a wander of nought is the curve itself.
- */
+/** The line a stroke is laid along, equal to C# `WanderingLine.Of`. */
 export function strokePath(prop) {
   const line = strokeCenterline(prop.points);
   const reach = Math.min(Math.max(prop.wander ?? 0, 0), MAX_WANDER);
@@ -132,14 +125,7 @@ function subdivide(from, to) {
   return points;
 }
 
-/**
- * The **closed** outline of the band `radius` blocks to each side of a stroke's centreline (closed to the
- * `toRing` convention — last point repeats the first). `[]` for a route of fewer than two points.
- *
- * The outline is what a canvas strokes to show where a route runs; what the export actually paves is
- * `Geom.StrokeFill`, and the two deliberately differ. An outline cannot draw a gap, so a stepping-stone stroke
- * shows here as the corridor its stones fall along — which is the right thing to see while placing it.
- */
+/** The closed ring round a stroke, empty for a route of one point. */
 export function strokeRing(prop) {
   const centerline = strokePath(prop);
   const radius = prop.radius ?? 2;

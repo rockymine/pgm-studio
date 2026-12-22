@@ -73,7 +73,7 @@ public sealed class CloudPropTests
                     .Because($"({x}, {y}, {z}) has air under it, so it is the underside");
                 continue;
             }
-            var quadric = lobes.Min(lobe => Blob.Quadric(lobe, new Vec3(x - cloud.X, y - cloud.Course!.Value, z - cloud.Z)));
+            var quadric = lobes.Min(lobe => lobe.Quadric(new Vec3(x - cloud.X, y - cloud.Course!.Value, z - cloud.Z)));
             if (quadric <= 0.72)
             {
                 heart++;

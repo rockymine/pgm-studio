@@ -276,6 +276,15 @@ public sealed class MaskArea
         _ => null,
     };
 
+    /// <summary>The columns whose centre lies inside the outline, x by x, with <see cref="E"/> there; none for a board.</summary>
+    public IEnumerable<(Column Column, double E)> Cells()
+    {
+        if (Bounds is not { } bounds) yield break;
+        for (var x = (int)Math.Floor(bounds.MinX); x <= (int)Math.Ceiling(bounds.MaxX); x++)
+            for (var z = (int)Math.Floor(bounds.MinZ); z <= (int)Math.Ceiling(bounds.MaxZ); z++)
+                if (E(x + 0.5, z + 0.5) is var e and < 1) yield return (new Column(x, z), e);
+    }
+
     /// <summary>The areas and each of their images under <paramref name="fold"/>, in order, no outline twice.</summary>
     public static List<MaskArea> Fanned(IEnumerable<MaskArea> areas, Fold fold)
     {
