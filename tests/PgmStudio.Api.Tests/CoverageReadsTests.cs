@@ -16,8 +16,7 @@ using Dict = Dictionary<string, object?>;
 public sealed class CoverageReadsTests
 {
     private const string Plate = """
-        {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},
-         "layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
+        {"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
             {"id":"a","type":"rectangle","operation":"add","min_x":-20,"max_x":20,"min_z":-20,"max_z":20,"height":6}],
           "groups":[{"id":"i1","name":"Plate","mirrors":false,"shapeIds":["a"]}]} }]}
         """;

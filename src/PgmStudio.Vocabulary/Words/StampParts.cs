@@ -110,4 +110,7 @@ public static class StampParts
 
     /// <summary>An observer stand's signs.</summary>
     public const string Signs = "signs";
+
+    /// <summary>The blocks across an opening a player walks through.</summary>
+    public const string Door = "door";
 }

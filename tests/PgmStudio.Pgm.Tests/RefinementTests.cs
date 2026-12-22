@@ -1,3 +1,6 @@
+using PgmStudio.Build.Sketch;
+using PgmStudio.Intent;
+using System.Text.Json;
 using PgmStudio.Geom;
 using System.Text.Json.Nodes;
 using PgmStudio.Build.Composition.Boards;
@@ -15,8 +18,7 @@ namespace PgmStudio.Pgm.Tests;
 public sealed class RefinementTests
 {
     private const string Layout = """
-        {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},
-         "layers":[{"id":"ground","name":"Ground","base_y":0,"layout":{
+        {"layers":[{"id":"ground","name":"Ground","base_y":0,"layout":{
            "shapes":[
              {"id":"moor-12","type":"polygon","operation":"add","height":12,
               "vertices":[[0,0],[40,0],[40,40],[0,40]]},
@@ -27,7 +29,8 @@ public sealed class RefinementTests
         """;
 
     private const string Intent = """
-        {"meta":{"name":"Weirgate","authors":[],"contributors":[]},
+        {"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},
+         "meta":{"name":"Weirgate","authors":[],"contributors":[]},
          "teams":[{"id":"red","name":"Red","color":"red"}],
          "spawns":[{"id":"spawn-red","team":"red","protection":[{"minX":2,"minZ":2,"maxX":8,"maxZ":8}]}]}
         """;
@@ -249,9 +252,8 @@ public sealed class RefinementTests
 
     /// <summary>A board whose one island stands on the axis: a rectangle about the centre, and a diamond whose
     /// two points on the x axis are their own images under <c>mirror_z</c>.</summary>
-    private static string Axis(string mode) => $$$"""
-        {"setup":{"mirror_mode":"{{{mode}}}","center":{"cx":0,"cz":0}},
-         "layers":[{"id":"ground","name":"Ground","base_y":0,"layout":{
+    private const string Axis = """
+        {"layers":[{"id":"ground","name":"Ground","base_y":0,"layout":{
            "shapes":[
              {"id":"isle","type":"polygon","operation":"add","height":18,
               "vertices":[[-10,-6],[10,-6],[10,6],[-10,6]]},
@@ -266,8 +268,8 @@ public sealed class RefinementTests
     [Test]
     public async Task A_point_edit_to_a_shape_on_the_axis_is_made_at_every_image()
     {
-        var turned = Refinement.Apply("""{"editShapes":{"isle":[{"after":0,"x":0,"z":-9}]}}""", Axis("rot_180"), Intent);
-        var mirrored = Refinement.Apply("""{"editShapes":{"isle":[{"after":0,"x":-4,"z":-8}]}}""", Axis("mirror_x"), Intent);
+        var turned = Refinement.Apply("""{"editShapes":{"isle":[{"after":0,"x":0,"z":-9}]}}""", Axis, Intent);
+        var mirrored = Refinement.Apply("""{"editShapes":{"isle":[{"after":0,"x":-4,"z":-8}]}}""", Axis, Intent.Replace("rot_180", "mirror_x"));
 
         await Assert.That(turned.Findings.Count).IsEqualTo(0);
         await Assert.That(Ring(turned, "isle"))
@@ -281,7 +283,7 @@ public sealed class RefinementTests
     public async Task A_point_edit_stating_fan_false_is_made_alone()
     {
         var refined = Refinement.Apply(
-            """{"editShapes":{"isle":[{"after":0,"x":0,"z":-9,"fan":false}]}}""", Axis("rot_180"), Intent);
+            """{"editShapes":{"isle":[{"after":0,"x":0,"z":-9,"fan":false}]}}""", Axis, Intent);
 
         await Assert.That(Ring(refined, "isle")).IsEquivalentTo(["[-10,-6]", "[0,-9]", "[10,-6]", "[10,6]", "[-10,6]"]);
     }
@@ -289,7 +291,7 @@ public sealed class RefinementTests
     [Test]
     public async Task Moving_a_point_the_symmetry_holds_off_its_line_is_a_complaint_and_the_point_moves()
     {
-        var refined = Refinement.Apply("""{"editShapes":{"tor":[{"index":0,"x":-9,"z":2}]}}""", Axis("mirror_z"), Intent);
+        var refined = Refinement.Apply("""{"editShapes":{"tor":[{"index":0,"x":-9,"z":2}]}}""", Axis, Intent.Replace("rot_180", "mirror_z"));
 
         var finding = refined.Findings.Single();
         await Assert.That(finding.Rule).IsEqualTo(SourceRules.EditOffItsAxis);
@@ -322,9 +324,9 @@ public sealed class RefinementTests
     [Test]
     public async Task A_pull_on_a_shape_on_the_axis_is_made_at_every_image()
     {
-        var turned = Refinement.Apply("""{"editShapes":{"isle":[{"pulls":{"0":[[0.25,2]]}}]}}""", Axis("rot_180"), Intent);
-        var mirrored = Refinement.Apply("""{"editShapes":{"isle":[{"pulls":{"0":[[0.25,2]]}}]}}""", Axis("mirror_x"), Intent);
-        var alone = Refinement.Apply("""{"editShapes":{"isle":[{"pulls":{"0":[[0.25,2]]},"fan":false}]}}""", Axis("rot_180"), Intent);
+        var turned = Refinement.Apply("""{"editShapes":{"isle":[{"pulls":{"0":[[0.25,2]]}}]}}""", Axis, Intent);
+        var mirrored = Refinement.Apply("""{"editShapes":{"isle":[{"pulls":{"0":[[0.25,2]]}}]}}""", Axis, Intent.Replace("rot_180", "mirror_x"));
+        var alone = Refinement.Apply("""{"editShapes":{"isle":[{"pulls":{"0":[[0.25,2]]},"fan":false}]}}""", Axis, Intent);
 
         await Assert.That(turned.Findings.Count).IsEqualTo(0);
         await Assert.That(Ring(turned, "isle"))
@@ -365,7 +367,7 @@ public sealed class RefinementTests
     public async Task A_bend_on_a_shape_on_the_axis_draws_a_coast_that_is_its_own_image()
     {
         var refined = Refinement.Apply(
-            """{"bendShapes":{"isle":{"wander":2,"step":3,"seed":7,"side":"both"}}}""", Axis("rot_180"), Intent);
+            """{"bendShapes":{"isle":{"wander":2,"step":3,"seed":7,"side":"both"}}}""", Axis, Intent);
 
         var ring = Shape(refined, "isle")["vertices"]!.AsArray()
             .Select(point => new[] { point![0]!.GetValue<double>(), point[1]!.GetValue<double>() }).ToList();
@@ -385,8 +387,10 @@ public sealed class RefinementTests
             """);
 
         var intent = JsonNode.Parse(refined.IntentJson)!;
-        var points = intent["controlPoints"]!.AsArray()
-            .Select(point => $"{point!["name"]} ({point["anchor"]!["x"]}, {point["anchor"]!["z"]})").ToList();
+        var stated = JsonSerializer.Deserialize<MapIntent>(refined.IntentJson, SketchLayout.Json)!;
+        var points = SymmetryExpander.Expand(stated).ControlPoints!
+            .Select(point => $"{point.Name} ({point.Anchor.X}, {point.Anchor.Z})").ToList();
+        await Assert.That(stated.ControlPoints!.Count).IsEqualTo(2);
         await Assert.That(points).IsEquivalentTo(["Bench (-42, 0)", "Crusher (0, 0)", "Bench 2 (41, -1)"])
             .Because("block -42's image about the grid line is block 41, and the centre's pad overlaps its own image");
         var spawners = intent["spawners"]!.AsArray()

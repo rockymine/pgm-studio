@@ -14,8 +14,7 @@ namespace PgmStudio.Export.Tests;
 public sealed class WorldDiffTests
 {
     private const string Plate = """
-        {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},
-         "layers":[{"id":"ground","base_y":0,"layout":{
+        {"layers":[{"id":"ground","base_y":0,"layout":{
            "shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":-20,"min_z":-20,"max_x":20,"max_z":20,
                       "floor":0,"height":8}],
            "groups":[]}}]}

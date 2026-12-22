@@ -118,8 +118,6 @@ internal static class BoardCompiler
         {
             Setup = new SketchSetup
             {
-                MirrorMode = d.Mode,
-                Center = new SketchCenter { Cx = 0, Cz = 0 },
                 Bbox = FannedBbox(shapes, d),
             },
             Layers = [SketchLayer.Ground(shapes, islands)],

@@ -180,8 +180,8 @@ every later statement — a point edit, a bend — works on it. An id that reach
 own (a room's rectangle, a tree) is a complaint, as is one reaching nothing.
 
 **A statement about a symmetric board is made once, and the board's symmetry fans it.** The symmetry is the
-layout's own — `setup.mirror_mode` and its `center`. A capture point and a generator are each stated once and
-every image added: a capture point's pad turned cell by cell, a generator at the image of its drop point. An
+one the intent states. A capture point and a generator are each stated once and every image is added: a capture
+point's pad turned cell by cell when the intent is read, a generator at the image of its drop point. An
 image of a capture point takes its name numbered on (`Bench`, `Bench 2`), and an image of a generator its id
 (`iron`, `iron-2`), since the regions a generator mints are named for it. A capture point whose pad overlaps an
 image's, or a generator within half a block of one, is that image, so a point at the centre of symmetry stays
@@ -288,7 +288,6 @@ A drawing, what it is played for, its refinement, and where all three came from,
 ```json PUT /api/map/{slug}/source
 {
   "layout": {
-    "setup": {"mirror_mode": "rot_180", "center": {"cx": 0, "cz": 0}},
     "layers": [{"id": "ground", "name": "Ground", "base_y": 0, "layout": {
       "shapes": [
         {"id": "dale", "type": "polygon", "operation": "add",
@@ -300,7 +299,8 @@ A drawing, what it is played for, its refinement, and where all three came from,
       "groups": [{"id": "team", "name": "Team", "mirrors": true, "shapeIds": ["dale", "tor"]},
                  {"id": "mid", "name": "Middle", "shapeIds": ["ford"]}]}}]
   },
-  "intent": {"meta": {"name": "Weirgate", "authors": [], "contributors": []}},
+  "intent": {"symmetry": {"mode": "rot_180", "centerX": 0, "centerZ": 0},
+             "meta": {"name": "Weirgate", "authors": [], "contributors": []}},
   "refinement": {
     "themes": {
       "heath": {"rim": {"material": {"kind": "solid", "id": 3}, "depth": 1},

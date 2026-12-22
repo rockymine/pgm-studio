@@ -12,8 +12,11 @@ namespace PgmStudio.Pgm.Tests.Sketch;
 /// </summary>
 public sealed class SketchMeasuresTests
 {
-    private static (string Layout, PgmStudio.Intent.MapIntent Intent) Sketch(string name) =>
-        (BoardTestSupport.ReadFixture($"{name}.layout.json"), BoardTestSupport.LoadIntent($"{name}.intent.json"));
+    private static (string Layout, PgmStudio.Intent.MapIntent Intent) Sketch(string name)
+    {
+        var intent = BoardTestSupport.LoadIntent($"{name}.intent.json");
+        return (ProjectedLayout.Of(BoardTestSupport.ReadFixture($"{name}.layout.json"), intent), intent);
+    }
 
     [Test]
     public async Task Every_hard_term_answers_a_board_read_off_no_plan()
@@ -21,7 +24,7 @@ public sealed class SketchMeasuresTests
         foreach (var seed in Directory.GetFiles(BoardTestSupport.FixtureDir(), "*.layout.json").Select(Path.GetFileName).Order())
         {
             var (layout, intent) = Sketch(seed!.Replace(".layout.json", ""));
-            if (SketchMeasures.Context(layout, intent, SketchLayout.Parse(layout)?.Setup?.Board) is not { } sketched) continue;
+            if (SketchMeasures.Context(layout, intent) is not { } sketched) continue;
             foreach (var term in LayoutEvaluator.AllTerms.Where(term => term.Kind == TermKind.Hard))
                 await Assert.That(() => term.Measure(sketched)).ThrowsNothing().Because($"{term.Id} on {seed}");
         }

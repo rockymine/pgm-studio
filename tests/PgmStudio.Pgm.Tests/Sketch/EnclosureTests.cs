@@ -20,7 +20,7 @@ public sealed class EnclosureTests
     // board's centre. The lane's edge 0 lies along z 60 and carries an entry 5 wide.
     private static string Board(string mode = "rot_180", string lane = "", string? operation = null, string land = "") => $$"""
     {
-      "setup": { "mirror_mode": "{{mode}}", "center": { "cx": 0, "cz": 0 } },
+      "symmetry": { "mode": "{{mode}}", "centerX": 0, "centerZ": 0 },
       "layers": [{ "id": "ground", "base_y": 0, "layout": {
         "shapes": [
           { "id": "land", "type": "polygon", "operation": "add", "floor": 0, "height": {{Land}},
@@ -189,7 +189,7 @@ public sealed class EnclosureTests
     // A mesh over the whole board with a peak over the lane, with the lane stated or not.
     private static string Meshed(bool lane) => $$"""
     {
-      "setup": { "mirror_mode": "none", "center": { "cx": 0, "cz": 0 } },
+      "symmetry": { "mode": "none", "centerX": 0, "centerZ": 0 },
       "layers": [{ "id": "ground", "base_y": 0, "layout": {
         "shapes": [
           { "id": "land", "type": "polygon", "operation": "add", "floor": 0,
@@ -598,7 +598,7 @@ public sealed class EnclosureTests
     // A square enclosure with a hole 12 across cut by a subtract that follows it, as a composed donut is drawn.
     private static string Holed(string hall = "") => $$"""
     {
-      "setup": { "mirror_mode": "none", "center": { "cx": 0, "cz": 0 } },
+      "symmetry": { "mode": "none", "centerX": 0, "centerZ": 0 },
       "layers": [{ "id": "ground", "base_y": 0, "layout": {
         "shapes": [
           { "id": "hall", "type": "polygon", "operation": "enclose", "floor": 0, "height": {{LaneTop}},

@@ -30,9 +30,9 @@ public static class PlayPieceAdd
     /// an area's rectangle, or the block a point-placed piece stands in — and the id of its authored image, or
     /// the findings that stopped it and a null intent.</summary>
     public static (MapIntent? Intent, string Id, Findings Refused) Apply(
-        MapIntent intent, string kind, Rectangle placed, string? team = null, Fold? board = null)
+        MapIntent intent, string kind, Rectangle placed, string? team = null)
     {
-        var symmetry = intent.Symmetry ?? board;
+        var symmetry = intent.Symmetry;
         var order = (symmetry ?? Fold.None).Order;
         var teams = SymmetryExpander.TeamsOf(intent, order);
         var owner = team ?? teams.FirstOrDefault()?.Id ?? "";
@@ -182,9 +182,9 @@ public static class PlayPieceAdd
     /// <summary>The intent with the piece <paramref name="id"/> taken out, and unless <paramref name="alone"/>
     /// every image of its unit with it, or the findings that stopped it and a null intent.</summary>
     public static (MapIntent? Intent, Findings Refused) Delete(
-        MapIntent intent, string id, bool alone = false, Fold? board = null)
+        MapIntent intent, string id, bool alone = false)
     {
-        var symmetry = intent.Symmetry ?? board;
+        var symmetry = intent.Symmetry;
         List<T> Without<T>(List<T> pieces, Func<T, string> idOf, Func<T, PieceId> stampOf)
         {
             var named = pieces.First(piece => idOf(piece) == id);
@@ -242,11 +242,11 @@ public static class PlayPieceAdd
     /// and every image the symmetry draws of it, and the id of the authored image; or the findings that stopped it and
     /// a null intent.</summary>
     public static (MapIntent? Intent, string Id, Findings Refused) Wall(
-        MapIntent intent, int[][] points, Fold? board = null)
+        MapIntent intent, int[][] points)
     {
         if (points.Length < 2 || points.All(point => point[0] == points[0][0] && point[1] == points[0][1]))
             return Refuse(RequestRules.Unreadable, "points", "the wall's corners are all one point");
-        var symmetry = intent.Symmetry ?? board;
+        var symmetry = intent.Symmetry;
         var structures = intent.Structures ?? new StructureIntent();
         var stamp = Next(PieceKinds.Wall, structures.Walls.Select(wall => wall.Stamp));
         // The stamper levels a wall on the highest ground it crosses; the stated top answers only where no ground

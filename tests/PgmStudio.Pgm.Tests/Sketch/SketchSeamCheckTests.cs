@@ -44,7 +44,7 @@ public sealed class SketchSeamCheckTests
     private static List<Finding> Check(Func<MapIntent, MapIntent> change, params string[] shapes)
     {
         var (layout, intent) = Compiled(shapes);
-        return [.. SketchSeamCheck.Check(layout, change(intent), SketchLayout.Parse(layout)?.Setup?.Board)];
+        return [.. SketchSeamCheck.Check(layout, change(intent))];
     }
 
     private static MapIntent WithArea(MapIntent intent, params PieceArea[] areas) =>

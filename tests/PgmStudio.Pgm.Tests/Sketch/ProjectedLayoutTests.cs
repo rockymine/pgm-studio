@@ -9,13 +9,13 @@ using PgmStudio.Build.Sketch;
 namespace PgmStudio.Pgm.Tests.Sketch;
 
 /// <summary>
-/// The rooms a layout is read with are the intent's: <see cref="RoomShapes.Project"/> draws a region and a
+/// The rooms a layout is read with are the intent's: <see cref="ProjectedLayout.Of"/> draws a region and a
 /// building for each spawn and wool, carrying what the layout's record says about the ground under it, and
-/// <see cref="RoomShapes.Fold"/> takes them back out for a store. What must hold is that a layout read, left
+/// <see cref="ProjectedLayout.Stored"/> takes them back out for a store. What must hold is that a layout read, left
 /// alone and stored is the layout it was, and that what an edit states about a room's ground survives the
 /// trip while its rectangle does not.
 /// </summary>
-public sealed class RoomShapesTests
+public sealed class ProjectedLayoutTests
 {
     private const string Stored = """
         {"layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
@@ -44,7 +44,7 @@ public sealed class RoomShapesTests
     [Test]
     public async Task Each_room_is_drawn_from_the_intent_with_its_record()
     {
-        var rooms = Rooms(RoomShapes.Project(Stored, Intent()));
+        var rooms = Rooms(ProjectedLayout.Of(Stored, Intent()));
 
         await Assert.That(rooms.Select(room => room.Id))
             .IsEquivalentTo(new[] { "spawn-red", "spawn-red-building", "wool-red-lime", "wool-red-lime-building" });
@@ -62,15 +62,26 @@ public sealed class RoomShapesTests
     [Test]
     public async Task A_layout_read_and_stored_unchanged_is_the_layout_it_was()
     {
-        var stored = RoomShapes.Fold(RoomShapes.Project(Stored, Intent()));
+        var stored = ProjectedLayout.Stored(ProjectedLayout.Of(Stored, Intent()));
 
         await Assert.That(JsonNode.DeepEquals(JsonNode.Parse(stored), JsonNode.Parse(Stored))).IsTrue();
     }
 
     [Test]
+    public async Task The_symmetry_is_drawn_in_from_the_intent_and_stays_out_of_the_store()
+    {
+        var symmetry = new Fold(FoldMode.Rot90, 3, -2);
+        var read = ProjectedLayout.Of(Stored, Intent() with { Symmetry = symmetry });
+
+        await Assert.That(SketchLayout.Parse(read)!.Fold()).IsEqualTo(symmetry);
+        await Assert.That(JsonNode.DeepEquals(JsonNode.Parse(ProjectedLayout.Stored(read)), JsonNode.Parse(Stored))).IsTrue();
+        await Assert.That(SketchLayout.Parse(ProjectedLayout.Of(read, Intent()))!.Fold()).IsEqualTo(Fold.None);
+    }
+
+    [Test]
     public async Task A_layout_holding_no_room_is_stored_byte_for_byte()
     {
-        await Assert.That(RoomShapes.Fold(Stored)).IsEqualTo(Stored);
+        await Assert.That(ProjectedLayout.Stored(Stored)).IsEqualTo(Stored);
     }
 
     /// <summary>The height an author corrects on a drawn room is a statement about its ground, so it lands in
@@ -79,19 +90,19 @@ public sealed class RoomShapesTests
     [Test]
     public async Task What_an_edit_states_about_a_rooms_ground_is_kept_and_its_rectangle_is_not()
     {
-        var read = JsonNode.Parse(RoomShapes.Project(Stored, Intent()))!;
+        var read = JsonNode.Parse(ProjectedLayout.Of(Stored, Intent()))!;
         var spawn = ((JsonArray)read["layers"]![0]!["layout"]!["shapes"]!).OfType<JsonObject>()
             .Single(shape => shape["id"]!.GetValue<string>() == "spawn-red");
         spawn["height"] = 14;
         spawn["height_authored"] = true;
         spawn["min_x"] = 500;
 
-        var stored = SketchLayout.Parse(RoomShapes.Fold(read.ToJsonString()))!;
+        var stored = SketchLayout.Parse(ProjectedLayout.Stored(read.ToJsonString()))!;
 
         await Assert.That(stored.Rooms!["spawn-red"].Height).IsEqualTo(14);
         await Assert.That(stored.Rooms["spawn-red"].HeightAuthored).IsTrue();
         await Assert.That(SketchLayout.Stack(stored)[0].Shapes.Any(shape => shape.Role is not null)).IsFalse();
-        await Assert.That(Rooms(RoomShapes.Project(stored.ToJson(), Intent())).Single(room => room.Id == "spawn-red").MinX)
+        await Assert.That(Rooms(ProjectedLayout.Of(stored.ToJson(), Intent())).Single(room => room.Id == "spawn-red").MinX)
             .IsEqualTo(10);
     }
 
@@ -105,7 +116,7 @@ public sealed class RoomShapesTests
             Spawns = [intent.Spawns[0] with { Protection = [new Rectangle(10, 10, 20, 20), new Rectangle(20, 10, 30, 20)] }],
         };
 
-        await Assert.That(Rooms(RoomShapes.Project(Stored, intent)).Select(room => room.Id))
+        await Assert.That(Rooms(ProjectedLayout.Of(Stored, intent)).Select(room => room.Id))
             .IsEquivalentTo(new[] { "wool-red-lime", "wool-red-lime-building" });
     }
 
@@ -114,7 +125,7 @@ public sealed class RoomShapesTests
     [Test]
     public async Task A_room_stating_no_house_is_drawn_with_the_building_it_is_raised_as()
     {
-        var building = Rooms(RoomShapes.Project(Stored, Intent())).Single(room => room.Id == "wool-red-lime-building");
+        var building = Rooms(ProjectedLayout.Of(Stored, Intent())).Single(room => room.Id == "wool-red-lime-building");
 
         await Assert.That(building.Role).IsEqualTo(StructuralRoles.Building);
         await Assert.That((building.MinX, building.MinZ, building.MaxX, building.MaxZ)).IsEqualTo((31.0, 11.0, 39.0, 19.0));
@@ -131,7 +142,7 @@ public sealed class RoomShapesTests
             Wools = null,
         };
 
-        var rooms = Rooms(RoomShapes.Project(Stored, intent));
+        var rooms = Rooms(ProjectedLayout.Of(Stored, intent));
 
         var blue = rooms.Single(room => room.Id == "spawn-blue");
         await Assert.That((blue.MinX, blue.MaxX)).IsEqualTo((80.0, 90.0));

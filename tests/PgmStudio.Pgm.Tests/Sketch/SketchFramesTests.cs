@@ -15,7 +15,7 @@ public sealed class SketchFramesTests
     // and a ring twelve thick inside that, every stated point at the centre of a block.
     private static string Mound(bool grouped, bool frames = true) => $$"""
     {
-      "setup": { "mirror_mode": "rot_180", "center": { "cx": 0, "cz": 0 } },
+      "symmetry": { "mode": "rot_180", "centerX": 0, "centerZ": 0 },
       "layers": [{ "id": "ground", "base_y": 0, "layout": {
         "shapes": [
           { "id": "mound", "type": "polygon", "operation": "add", "floor": {{Floor}},
@@ -84,7 +84,7 @@ public sealed class SketchFramesTests
     // half-turn), or each its own image (a mirror).
     private static string Middle(bool turn) => $$"""
     {
-      "setup": { "mirror_mode": "{{(turn ? "rot_180" : "mirror_z")}}", "center": { "cx": 0, "cz": 0 } },
+      "symmetry": { "mode": "{{(turn ? "rot_180" : "mirror_z")}}", "centerX": 0, "centerZ": 0 },
       "layers": [{ "id": "ground", "base_y": 0, "layout": {
         "shapes": [
           { "id": "middle", "type": "polyline", "operation": "add", "floor": {{Floor}}, "radius": 6,
@@ -125,7 +125,7 @@ public sealed class SketchFramesTests
     [Arguments("""{"id":"s1","type":"polygon","vertices":[[0,0],[9,0],[9,9]],"anchor_heights":[2,2,2],"frames":[[[1,1]]]}""", "not a list of `[x, z, height]`")]
     public async Task Frames_the_build_cannot_read_are_named(string shape, string says)
     {
-        var layout = "{\"setup\":{\"mirror_mode\":\"rot_180\",\"center\":{\"cx\":0,\"cz\":0}},"
+        var layout = "{\"symmetry\":{\"mode\":\"rot_180\",\"centerX\":0,\"centerZ\":0},"
             + "\"layers\":[{\"base_y\":0,\"layout\":{\"shapes\":[" + shape + "],"
             + "\"groups\":[{\"id\":\"i\",\"name\":\"I\",\"shapeIds\":[\"s1\"]}]}}]}";
 

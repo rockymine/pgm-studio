@@ -48,14 +48,12 @@ public sealed class MapArtifactStore(PgmDb db)
         where T : new()
         => await LoadJsonAsync<T>(mapId, kind, ct) ?? new T();
 
-    /// <summary>The map's sketch layout as a reader sees it — its play rooms drawn in from the intent
-    /// (<see cref="RoomShapes.Project"/>) — or null when it holds none. A write that stores the layout back
-    /// reads <see cref="LoadAsync"/> instead, since a stored layout holds no room shape.</summary>
+    /// <summary>The layout with what the intent states drawn in, or null when the map holds none.</summary>
     public async Task<byte[]?> LoadLayoutAsync(long mapId, CancellationToken ct = default)
     {
         if (await LoadAsync(mapId, ArtifactKind.SketchLayoutJson, ct) is not { } layout) return null;
         var intent = await LoadJsonOrEmptyAsync<MapIntent>(mapId, ArtifactKind.MapIntentJson, ct);
-        return Encoding.UTF8.GetBytes(RoomShapes.Project(Encoding.UTF8.GetString(layout), intent));
+        return Encoding.UTF8.GetBytes(ProjectedLayout.Of(Encoding.UTF8.GetString(layout), intent));
     }
 
     /// <summary>The map's places document as stored text, or null when it holds none — what a build reads for a

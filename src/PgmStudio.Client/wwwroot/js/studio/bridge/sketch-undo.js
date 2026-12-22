@@ -21,8 +21,7 @@ export function ownerOf(key) {
   return OWNERS[key] ?? SHAPE_FIELDS[field] ?? null;
 }
 
-/** The parts of a layout document (the value `getState()` answers), each as its JSON text; an absent part has
- *  no key. The setup is in none of them, so no step restores it. */
+/** The parts of a layout as JSON texts, without the setup and the symmetry; an absent part has no key. */
 export function documentParts(state) {
   const parts = {};
   const layers = (state.layers ?? []).map(layer => ({
@@ -82,8 +81,7 @@ export function stepBack(now, step) {
   return { restore, forward };
 }
 
-/** The document `state` with its parts replaced by `parts` (each as `documentParts` writes it, `null` or
- *  missing for absent). The setup is the one `state` holds. */
+/** The document `state` with its parts replaced by `parts`; its setup and symmetry stay. */
 export function composeParts(state, parts) {
   const next = JSON.parse(JSON.stringify(state));
   const finish = JSON.parse(parts.finish ?? "{}");

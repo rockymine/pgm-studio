@@ -33,7 +33,7 @@ public sealed class SketchMeshTests
         if (scope.Length > 0) land = land[..^1] + $", \"relief_scope\": \"{scope}\" }}";
         return $$"""
         {
-          "setup": { "mirror_mode": "none", "center": { "cx": 0, "cz": 0 } },
+          "symmetry": { "mode": "none", "centerX": 0, "centerZ": 0 },
           "layers": [{ "id": "ground", "base_y": 0, "layout": {
             "shapes": [ {{(first ? $"{land},{Road}" : $"{Road},{land}")}} ], "groups": [] } }],
           "modifiers": [ {{modifiers}} ], "fixes": 0
@@ -66,7 +66,7 @@ public sealed class SketchMeshTests
     // The drawn half of a half-turn board, its land reaching the centre line.
     private static string Half(bool grouped, bool mesh = true) => $$"""
     {
-      "setup": { "mirror_mode": "rot_180", "center": { "cx": 0, "cz": 0 } },
+      "symmetry": { "mode": "rot_180", "centerX": 0, "centerZ": 0 },
       "layers": [{ "id": "ground", "base_y": 0, "layout": {
         "shapes": [ {{Road}}, {{Land(mesh, "[[0, -40], [80, -40], [80, 40], [0, 40]]", "[[60.5, -20.5, 14], [0.5, 10.5, 9]]")}} ],
         "groups": [ {{(grouped ? """{ "id": "half", "mirrors": true, "shapeIds": ["pad", "road", "land"] }""" : "")}} ]
@@ -256,7 +256,7 @@ public sealed class SketchMeshTests
     [Test]
     public async Task Points_the_build_cannot_read_are_named()
     {
-        var layout = "{\"setup\":{\"mirror_mode\":\"rot_180\",\"center\":{\"cx\":0,\"cz\":0}},"
+        var layout = "{\"symmetry\":{\"mode\":\"rot_180\",\"centerX\":0,\"centerZ\":0},"
             + "\"layers\":[{\"base_y\":0,\"layout\":{\"shapes\":["
             + """{"id":"s1","type":"rectangle","min_x":0,"max_x":9,"min_z":0,"max_z":9,"points":[[4,4,6]]},"""
             + """{"id":"s2","type":"polygon","vertices":[[20,0],[29,0],[29,9]],"points":[[24,4]]}"""

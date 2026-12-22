@@ -15,7 +15,12 @@ public static class SymmetryExpander
         // Teams the author listed win; otherwise derive count from the symmetry and synthesize them (§4),
         // so "symmetry + one spawn" is a complete map. Orbit positions map onto this team list in order.
         var teams = TeamsOf(intent, fold.Order);
-        if (teams.Count <= 1) return intent;
+        if (teams.Count <= 1)
+            return intent with
+            {
+                ControlPoints = FillControlPoints(intent.ControlPoints, fold),
+                Flags = FillFlags(intent.Flags, teams, fold),
+            };
         intent = PieceNames.Assign(intent);
 
         // `with`, never a fresh MapIntent: a rebuild that names its fields drops every slice added after it
@@ -247,8 +252,7 @@ public static class SymmetryExpander
         return result;
     }
 
-    /// <summary>Score boxes fanned onto every other team's image as a core is; a team holding a box keeps it.</summary>
-    public static List<ScoreBoxIntent>? FillScoreBoxes(List<ScoreBoxIntent>? authored, List<TeamDef> teams, Fold fold)
+    private static List<ScoreBoxIntent>? FillScoreBoxes(List<ScoreBoxIntent>? authored, List<TeamDef> teams, Fold fold)
     {
         if (authored is null || fold.Order == 1) return authored;
         var result = new List<ScoreBoxIntent>(authored);
@@ -261,7 +265,11 @@ public static class SymmetryExpander
             {
                 var team = teams[(index + k) % teams.Count];
                 if (!have.Add(team.Id)) continue;
-                result.Add(src with { Team = team.Id, Box = TransformBox(src.Box, fold, k)!.Value });
+                result.Add(src with
+                {
+                    Team = team.Id, Box = TransformBox(src.Box, fold, k)!.Value,
+                    Door = src.Door is { } edge ? new StatedDoor(edge).Fanned(fold, k).Edge : null,
+                });
             }
         }
         return result;
@@ -283,13 +291,15 @@ public static class SymmetryExpander
             {
                 var team = teams[(index + k) % teams.Count];
                 if (!have.Add((zone.Id, team.Id))) continue;
-                result.Add(zone with { Team = team.Id, Area = [.. zone.Area.Select(rect => TransformRect(rect, fold, k))] });
+                List<Rectangle> area = [.. zone.Area.Select(rect => TransformRect(rect, fold, k))];
+                if (!owned.Any(kept => kept.Team == team.Id && kept.Area.SequenceEqual(area)))
+                    result.Add(zone with { Team = team.Id, Area = area });
             }
         }
         return result;
     }
 
-    /// <summary>Generators fanned across <paramref name="fold"/> as capture points are, each image numbered on.</summary>
+    /// <summary>Generators copied by <paramref name="fold"/>, each image numbered on.</summary>
     public static List<SpawnerIntent>? FillSpawners(List<SpawnerIntent>? authored, Fold fold)
     {
         if (authored is null || fold.Order == 1) return authored;
@@ -306,7 +316,7 @@ public static class SymmetryExpander
         return result;
     }
 
-    /// <summary>Capture points fanned across <paramref name="fold"/>, each image named and numbered on.</summary>
+    /// <summary>Capture points copied by <paramref name="fold"/>, each image named and numbered on.</summary>
     public static List<ControlPointIntent>? FillControlPoints(List<ControlPointIntent>? authored, Fold fold)
     {
         if (authored is null || fold.Order == 1) return authored;
@@ -333,8 +343,7 @@ public static class SymmetryExpander
         return result;
     }
 
-    /// <summary>Flags fanned across <paramref name="fold"/>: an unowned flag by position, a team's flag by team.</summary>
-    public static List<FlagIntent>? FillFlags(List<FlagIntent>? authored, List<TeamDef> teams, Fold fold)
+    private static List<FlagIntent>? FillFlags(List<FlagIntent>? authored, List<TeamDef> teams, Fold fold)
     {
         if (authored is null || fold.Order == 1) return authored;
         var result = authored.Select(flag => flag.Owned ? flag : flag with { Posts = FillPosts(flag.Posts) }).ToList();

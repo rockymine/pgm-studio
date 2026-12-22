@@ -28,7 +28,7 @@ public sealed class SketchImageTests
 
     private static string Board(string mode, bool sides, bool mesh = false) => $$"""
     {
-      "setup": { "mirror_mode": "{{mode}}", "center": { "cx": 0, "cz": 0 } },
+      "symmetry": { "mode": "{{mode}}", "centerX": 0, "centerZ": 0 },
       "layers": [{ "id": "ground", "base_y": 0, "layout": {
         "shapes": [
           { "id": "plate", "type": "rectangle", "operation": "add",

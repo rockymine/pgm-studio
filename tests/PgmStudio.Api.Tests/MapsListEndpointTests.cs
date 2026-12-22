@@ -53,11 +53,10 @@ public sealed class MapsListEndpointTests
         var slugs = new List<string>();
         foreach (var name in new[] { "Mine", "By token", "Theirs" })
         {
-            var slug = (await (await client.PostAsJsonAsync("/api/sketch", new { name }))
+            var slug = (await (await client.PostAsJsonAsync("/api/sketch", new { name, mode = "mirror_x" }))
                 .Content.ReadFromJsonAsync<JsonElement>()).GetProperty("slug").GetString()!;
             var put = await client.PutAsJsonAsync($"/api/map/{slug}/sketch", new
             {
-                setup = new { mirror_mode = "mirror_x", center = new { cx = 0, cz = 0 } },
                 layers = new object[] { new { id = "ground", base_y = 0, layout = new
                 {
                     shapes = new object[] { new { id = "s1", type = "rectangle", operation = "add", @override = false, min_x = 10, max_x = 40, min_z = -20, max_z = 20 } },
@@ -86,14 +85,13 @@ public sealed class MapsListEndpointTests
         await ApiTestFactory.ResetSchemaAsync();
         using var client = ApiTestFactory.Shared.CreateClient();
 
-        var slug = (await (await client.PostAsJsonAsync("/api/sketch", new { name = "Two Sides" }))
+        var slug = (await (await client.PostAsJsonAsync("/api/sketch", new { name = "Two Sides", mode = "mirror_x" }))
             .Content.ReadFromJsonAsync<JsonElement>()).GetProperty("slug").GetString()!;
 
         // A shape fully on one side of the mirror axis → it plus its mirror are two disjoint islands,
         // which is the minimum a CTW map needs for finish to succeed.
         var put = await client.PutAsJsonAsync($"/api/map/{slug}/sketch", new
         {
-            setup = new { mirror_mode = "mirror_x", center = new { cx = 0, cz = 0 } },
             layers = new object[] { new { id = "ground", base_y = 0, layout = new
             {
                 shapes = new object[] { new { id = "s1", type = "rectangle", operation = "add", @override = false, min_x = 10, max_x = 40, min_z = -20, max_z = 20 } },

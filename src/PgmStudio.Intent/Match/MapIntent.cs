@@ -1172,6 +1172,10 @@ public sealed record ScoreBoxIntent
     /// <summary>The blocks the box covers, inclusive.</summary>
     public BlockCuboid Box { get; init; }
 
+    /// <summary>The side the box opens to (<see cref="EdgeWords"/>), or null for the side toward its team's spawn.</summary>
+    [WordSet(typeof(EdgeWords))]
+    public string? Door { get; init; }
+
     /// <summary>What entering the box pays the team.</summary>
     public int Points { get; init; } = ObjectiveDefaults.ScoreBoxPoints;
 

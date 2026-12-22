@@ -10,22 +10,7 @@ using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Api.Services;
 
-/// <summary>
-/// Storing a layout one part of it was edited in — the step every addressable piece of the sketch shares.
-///
-/// <para><b>A partial write answers for the whole document.</b> What reaches the store is what the export
-/// will read, so it runs the gate and the check <c>PUT /sketch</c> runs and in the same two registers: a
-/// style or theme its own materials cannot honour <b>refuses</b> at 400, and everything the document says
-/// that the build cannot is a <b>complaint</b> riding back on the 200. Anything less would make the small
-/// route the way to get past the big route's gate.</para>
-///
-/// <para><b>A part is read in the layout as a reader sees it</b>, with the play rooms drawn in, and the layout
-/// is stored folded (<see cref="RoomShapes.Fold"/>) — so a room's ground is edited through its shape's id
-/// and lands in the record the store keeps.</para>
-///
-/// <para>The <c>If-Match</c> guards the layout, which is the document the edited part lives in and the one a
-/// concurrent edit would lose — not the part, which has no revision of its own.</para>
-/// </summary>
+/// <summary>Stores a layout one part of which was edited, under the checks of a write of the whole layout.</summary>
 public static class SketchPartWrite
 {
     public static async Task<PartWritten> StoreAsync(
@@ -46,7 +31,7 @@ public static class SketchPartWrite
         Complaints.Unwalked(http, SketchMaterialGate.GroundRules);
 
         var written = await DocumentWrite.StoreAsync(artifacts, mapId, ArtifactKind.SketchLayoutJson,
-            "sketch layout", Encoding.UTF8.GetBytes(RoomShapes.Fold(layoutJson)), Revisions.Expected(http), ct);
+            "sketch layout", Encoding.UTF8.GetBytes(ProjectedLayout.Stored(layoutJson)), Revisions.Expected(http), ct);
 
         return written.Refusal is { } refusal
             ? new(null, id, Findings.None, refusal)

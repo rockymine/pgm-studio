@@ -14,8 +14,7 @@ public sealed class PreflightsTests
 {
     /// <summary>Two islands, x -30..-8 and 8..30, with a build zone at x -4..4 between them.</summary>
     private const string Layout = """
-        {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},
-         "layers":[{"base_y":0,"layout":{
+        {"layers":[{"base_y":0,"layout":{
            "shapes":[{"id":"west","type":"rectangle","operation":"add",
                       "min_x":-30,"max_x":-8,"min_z":-12,"max_z":12,"floor":0,"height":12},
                      {"id":"east","type":"rectangle","operation":"add",
@@ -32,7 +31,7 @@ public sealed class PreflightsTests
         {
             layout = JsonDocument.Parse(Layout).RootElement,
             intent = JsonDocument.Parse("""
-                {"meta":{"name":"Short Coast","authors":[],"contributors":[]},
+                {"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},"meta":{"name":"Short Coast","authors":[],"contributors":[]},
                  "build":{"mode":"void","areas":[{"points": [[-4, -12], [4, -12], [4, 12], [-4, 12]]}]}}
                 """).RootElement,
             name = "Short Coast",

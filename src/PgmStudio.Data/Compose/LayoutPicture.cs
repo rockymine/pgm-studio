@@ -31,7 +31,7 @@ public static class LayoutPicture
             board.Outline(columns, "", ShapeEdge);
         if (intent is null) return board;
 
-        foreach (var room in RoomShapes.Of(intent, layout.Rooms))
+        foreach (var room in ProjectedLayout.RoomsOf(intent, layout.Rooms))
         {
             var color = room.Role switch
             {
