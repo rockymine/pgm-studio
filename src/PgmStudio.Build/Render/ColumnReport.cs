@@ -2,17 +2,7 @@ using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 namespace PgmStudio.Build.Render;
 
-/// <summary>
-/// One or more vertical columns, bedrock to sky, named block by block — the textual half of the section
-/// read-back (<see cref="SectionRender"/> is the image half). Every plan-view renderer in this suite answers
-/// what a place looks like from above; neither answers what stands over one exact point, which is the
-/// question a layer stack, a wall's courses, a stamped room's floor or a void column actually needs.
-///
-/// <para>A column is read straight off the decoded blocks with no filtering and no aggregation — every solid
-/// block from the highest down, in id:data and the same <see cref="BlockPalette"/> name every other render
-/// uses, so a probe here and a colour anywhere else in the studio can never disagree about what a block
-/// is.</para>
-/// </summary>
+/// <summary>Names every solid block of a column, from the highest down.</summary>
 public static class ColumnReport
 {
     public sealed record ColumnBlock(int Y, int Id, int Data, string Name);
@@ -49,7 +39,7 @@ public static class ColumnReport
         foreach (var chunk in chunks)
             foreach (var block in AnvilRegion.Blocks(chunk))
                 if (result.TryGetValue((block.X, block.Z), out var stack))
-                    stack.Add(new ColumnBlock(block.Y, block.Id, block.Data, BlockPalette.Name(block.Id, block.Data)));
+                    stack.Add(new ColumnBlock(block.Y, block.Id, block.Data, Blocks.Name(block.Id, block.Data)));
 
         foreach (var stack in result.Values) stack.Sort((left, right) => right.Y.CompareTo(left.Y));
         return result;

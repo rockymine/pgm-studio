@@ -855,7 +855,7 @@ public static class Decorator
             if (StillWaterAt(laying, x, top, z) is { } water)
             {
                 if (!Lily(area.Spec, area.Seed, x, z, context.Symmetry)) continue;
-                laying.Set(piece, x, water + 1, z, DressingPalette.LilyPad);
+                laying.Set(piece, x, water + 1, z, Blocks.LilyPad);
                 cells.Add((x, z));
                 continue;
             }
@@ -872,8 +872,8 @@ public static class Decorator
             // ground turns away — the field simply grows its short cover there instead of skipping the cell,
             // which keeps the meadow continuous across a monument instead of ringing it with bare dirt. A
             // cactus is kept off it too, since it hurts whoever stands against it.
-            if ((plant.Tall || plant.Id == DressingPalette.CactusBlock) && !context.AllowsCover(x, z)) continue;
-            if (plant.Id == DressingPalette.CactusBlock)
+            if ((plant.Tall || plant.Id == Blocks.Cactus) && !context.AllowsCover(x, z)) continue;
+            if (plant.Id == Blocks.Cactus)
             {
                 if (!Stood(area.Spec, area.Seed, x, z, context.Symmetry)) continue;
                 var courses = CactusCourses(laying, area.Seed, x, top, z, context.Symmetry);
@@ -1056,7 +1056,7 @@ public static class Decorator
         }
         return courses;
 
-        static bool Open(int blockId) => blockId == Blocks.Air || BlockRoles.IsFlora(blockId) || BlockRoles.IsLiquid(blockId);
+        static bool Open(int blockId) => blockId == Blocks.Air || Blocks.Is(blockId, BlockTag.Growing | BlockTag.Liquid);
     }
 
     // ── boulders (DR-SC) ────────────────────────────────────────────────────────
@@ -1479,7 +1479,7 @@ public static class Decorator
             var depth = 0;
             while (solid.Contains((x, y + depth + 1, z))) depth++;
             var (id, data) = mossy
-                ? (MossyCobblestone, 0)
+                ? (Blocks.MossyCobblestone, 0)
                 : boulder.Style.Rock.Resolve(new BucketContext(x, y, z, TerrainBucket.Surface, depth));
             // A buried cell may replace ground; one above the ground must find air.
             cells.Add(new PropCell(x, y, z, id, data, buried));
@@ -1768,8 +1768,6 @@ public static class Decorator
 
     /// <summary>One block of one orbit image of a prop that did not land, and what stood there.</summary>
     private readonly record struct Clip(int Image, int X, int Y, int Z, int Wanted, int Stood);
-
-    private const int MossyCobblestone = 48;
 
     /// <summary>How much of a mossy boulder's sky-lit faces the moss takes. Mossy cobblestone reads as a rock only
     /// as rare specks beside the stone it grows on; more than that and its veins are all the boulder is.</summary>

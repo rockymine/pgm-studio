@@ -6,6 +6,7 @@ using PgmStudio.Build.Houses;
 using PgmStudio.Build.Painting;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
+using PgmStudio.Build.Reading;
 
 namespace PgmStudio.Build.Dressing;
 
@@ -410,7 +411,7 @@ public static class DressingJson
         var made = new HashSet<string>(StringComparer.Ordinal);
         foreach (var (key, node) in styles.ToList())
         {
-            if (node is not JsonObject recipe || Word(recipe["kind"]) != "tree" || Word(recipe["form"]) != "copied"
+            if (node is not JsonObject recipe || recipe["kind"].Word() != "tree" || recipe["form"].Word() != "copied"
                 || recipe["cut"] is not null) continue;
             var schematic = new JsonObject { ["kind"] = Vocabulary.PieceKinds.Schematic };
             if (recipe["body"] is { } body) schematic["body"] = body.DeepClone();
@@ -423,12 +424,9 @@ public static class DressingJson
         IEnumerable<JsonObject> props = document["props"] is JsonArray list ? list.OfType<JsonObject>()
             : document["kind"] is not null ? [document] : [];
         foreach (var prop in props)
-            if (Word(prop["kind"]) == "tree" && Word(prop["style"]) is { } key && made.Contains(key))
+            if (prop["kind"].Word() == "tree" && prop["style"].Word() is { } key && made.Contains(key))
                 prop["kind"] = Vocabulary.PieceKinds.Schematic;
     }
-
-    private static string? Word(JsonNode? node)
-        => node is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
 
     /// <summary>
     /// Lift every placement's inline recipe into the document's registry, under a key one recipe owns.

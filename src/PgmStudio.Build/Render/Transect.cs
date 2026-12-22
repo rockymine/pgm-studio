@@ -181,7 +181,7 @@ public static class Transect
             var (id, _) = world.GetBlock(x, y, z);
             if (id == 0) continue;
             top ??= y + 1;
-            if (fluid is null && BlockRoles.IsLiquid(id)) fluid = y + 1;
+            if (fluid is null && Blocks.Is(id, BlockTag.Liquid)) fluid = y + 1;
             if (top is not null && fluid is not null) break;
         }
         return (top, fluid);

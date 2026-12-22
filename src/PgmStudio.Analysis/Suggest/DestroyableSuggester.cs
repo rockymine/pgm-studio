@@ -96,7 +96,7 @@ public static class DestroyableSuggester
 
         foreach (var material in DestroyableMaterials.All)
         {
-            var id = MaterialIds.IdOf(material);
+            var id = Blocks.IdOf(material);
             var cells = world.Where(entry => entry.Value == id).Select(entry => entry.Key).ToHashSet();
             if (cells.Count == 0) continue;
 

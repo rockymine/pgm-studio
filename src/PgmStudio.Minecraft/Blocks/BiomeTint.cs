@@ -20,25 +20,7 @@ public enum TintChannel
     Water,
 }
 
-/// <summary>
-/// What a biome does to a block's colour — the multiplier a client applies to grass, foliage and water, so a
-/// studio render can show the ground the colour the game will.
-///
-/// <para><b>It is a rescale of what the palette already holds rather than a second table of colours.</b>
-/// <see cref="BlockPaletteData"/> bakes the temperate (forest) tint into every tinted block's stored mean, so
-/// the biome's own colour is applied by dividing that reference out and multiplying the biome's in. A block
-/// whose texture is nearly white — the grass block — therefore comes out as the biome's colour itself, and one
-/// with a colour of its own keeps it and shifts.</para>
-///
-/// <para><b>Swampland is the one biome that paints itself</b>.
-/// Vanilla chooses between a brown and a dark green over a noise field of its own, so its ground reads
-/// splotchy whatever a field says about it. The two colours and the scale of the mottling are vanilla's; the
-/// field that places them is the studio's own <see cref="PatternNoise"/>, so the picture shows that swamp is
-/// two-tone at about the right size without claiming to be the same splotches the client will draw.</para>
-///
-/// <para>A biome no row names answers <see cref="Biome.Plains"/>'s colours, which is what the format's own default
-/// is and what an unpainted chunk carries.</para>
-/// </summary>
+/// <summary>Gives a block the colour a biome shows it in, by rescaling the forest tint its listed colour carries.</summary>
 public static class BiomeTint
 {
     /// <summary>The tint the palette's stored colours already carry — the temperate grass and foliage a

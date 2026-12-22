@@ -83,10 +83,10 @@ public sealed class BlockSideViewTests
     {
         // The whole point of keeping the block: a leaf at the back is a darker green, not grey. Same hue,
         // less of it.
-        var front = BlockPalette.Hex(Blocks.Grass, 0, 0);
-        var back = BlockPalette.Hex(Blocks.Grass, 0, 1);
+        var front = Blocks.Hex(Blocks.Grass, 0, 0);
+        var back = Blocks.Hex(Blocks.Grass, 0, 1);
 
-        await Assert.That(front).IsEqualTo(BlockPalette.Hex(Blocks.Grass, 0));
+        await Assert.That(front).IsEqualTo(Blocks.Hex(Blocks.Grass, 0));
         await Assert.That(back).IsNotEqualTo(front);
 
         var (fr, fg, fb) = Channels(front);

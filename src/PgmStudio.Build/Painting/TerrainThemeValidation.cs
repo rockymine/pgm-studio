@@ -301,11 +301,11 @@ public static class TerrainThemeValidation
 
     private static Finding Buried(string bucket, (int Id, int Data) block, string how) =>
         new(TerrainThemeRules.SurfaceBlockBuried,
-            $"surfacing block {BlockPalette.Name(block.Id, block.Data)} {how}",
+            $"surfacing block {Blocks.Name(block.Id, block.Data)} {how}",
             Field: bucket);
 
     /// <summary>Every surfacing block a material can resolve to, patterns walked to their leaves by
     /// <see cref="Materials.BlocksOf"/>.</summary>
     private static IEnumerable<(int Id, int Data)> Surfacing(TerrainMaterial material) =>
-        Materials.BlocksOf(material).Where(block => BlockRoles.IsSurfacing(block.Id, block.Data));
+        Materials.BlocksOf(material).Where(block => Blocks.Is(block.Id, block.Data, BlockTag.Surfacing));
 }

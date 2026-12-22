@@ -22,7 +22,7 @@ public static class PhantomErasure
                 : map.Modes.Where(m => destroyable.Modes?.Contains(m.Id) == true);
             if (!modes.Any(m => ErasesToAir(m))) continue;
 
-            var ids = MaterialIds.Resolve(destroyable.Materials);
+            var ids = Blocks.Matching(destroyable.Materials);
             if (ids.Count == 0) continue;
 
             if (!map.Regions.TryGetValue(destroyable.RegionId, out var region)) continue;

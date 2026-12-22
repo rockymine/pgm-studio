@@ -38,7 +38,7 @@ public static class WorldViews
             for (var y = box.LastY; y >= box.MinY; y--)
             {
                 var (id, data) = world.GetBlock(box.MinX + column, y, box.MinZ + row);
-                if (id != Blocks.Air) return BlockPalette.Hex(id, data);
+                if (id != Blocks.Air) return Blocks.Hex(id, data);
             }
             return null;
         });
@@ -49,7 +49,7 @@ public static class WorldViews
         => SvgRaster.Raster(box.Width, box.Depth, cell, (column, row) =>
         {
             var (id, data) = world.GetBlock(box.MinX + column, y, box.MinZ + row);
-            return id == Blocks.Air ? null : BlockPalette.Hex(id, data);
+            return id == Blocks.Air ? null : Blocks.Hex(id, data);
         });
 
     /// <summary>The building projected onto its front, nearest block first and shaded by how far back it
@@ -64,7 +64,7 @@ public static class WorldViews
         var view = BlockSideView.Project(world, box.MinX, box.LastX, box.MinZ, box.LastZ, box.MinY, box.LastY);
         return new CellRaster(view.Columns, box.Height, cell, (column, row) =>
             view.At(view.FromX + column, box.LastY - row) is { } block
-                ? BlockPalette.Hex(block.Id, block.Data, block.Depth)
+                ? Blocks.Hex(block.Id, block.Data, block.Depth)
                 : null);
     }
 
@@ -91,7 +91,7 @@ public static class WorldViews
                 var (id, data) = world.GetBlock(x, y, z);
                 if (id == Blocks.Air) continue;
                 int column = x - box.MinX, row = box.LastY - y;
-                var fill = BlockPalette.Hex(id, data);
+                var fill = Blocks.Hex(id, data);
                 foreach (var piece in BlockShapes.Of(id, data))
                     svg.Append(string.Create(CultureInfo.InvariantCulture,
                         $"<rect x='{(column + piece.Left) * cell:0.##}' y='{(row + piece.Top) * cell:0.##}' " +

@@ -68,7 +68,7 @@ public static class LaidColumns
         {
             foreach (var run in read)
                 if (Lift(run) is { } lift) lifts.Add((x, z, lift));
-            var runs = read.Where(run => !BlockRoles.WalkedThrough(run.BlockId)).ToList();
+            var runs = read.Where(run => !Blocks.Is(run.BlockId, BlockTag.Passed)).ToList();
             if (passedAt.TryGetValue((x, z), out var through)) runs = Without(runs, through);
             if (over.TryGetValue((x, z), out var raised)) runs = OutOfTheSky(runs, raised, x, z, props);
             if (runs.Count == 0) continue;
@@ -97,7 +97,7 @@ public static class LaidColumns
         return (ground, props, water, lifts);
 
         static WalkLift? Lift(ColumnRun run) =>
-            BlockRoles.Climbable.Contains(run.BlockId) ? WalkLift.Climbed(run.YBottom, run.YTopCourse)
+            Blocks.Is(run.BlockId, BlockTag.Climbable) ? WalkLift.Climbed(run.YBottom, run.YTopCourse)
             : run.BlockId is Blocks.Water or Blocks.StationaryWater ? WalkLift.Swum(run.YBottom, run.YTopCourse)
             : null;
 

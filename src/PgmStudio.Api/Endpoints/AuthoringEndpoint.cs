@@ -88,7 +88,7 @@ public sealed class ScanSummaryEndpoint(MapRepository repo, PgmDb db) : Endpoint
             .Select(g =>
             {
                 var slug = WoolColors.Nearest(g.Color);
-                var hex = WoolColors.IsColor(slug) ? BlockPalette.Hex(35, WoolColors.DamageOf(slug)) : "#888888";
+                var hex = WoolColors.IsColor(slug) ? Blocks.Hex(Blocks.Wool, WoolColors.DamageOf(slug)) : "#888888";
                 return new WoolColorCountDto(slug, TitleCase(slug), hex, g.Count);
             }).ToList();
 

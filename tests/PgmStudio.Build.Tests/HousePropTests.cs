@@ -305,7 +305,7 @@ public sealed class HousePropTests
         // The course a plant would stand in, inside the building's footprint, holds the building and not a fern.
         for (var x = 3; x <= 9; x++)
             for (var z = 4; z <= 8; z++)
-                await Assert.That(BlockRoles.IsFlora(world.GetBlock(x, 8, z).Id)).IsFalse();
+                await Assert.That(Blocks.Is(world.GetBlock(x, 8, z).Id, BlockTag.Growing)).IsFalse();
     }
 
     [Test]

@@ -195,8 +195,7 @@ public sealed class PropStyleLibrary(PropStyleStore store)
     {
         try
         {
-            return JsonSerializer.Deserialize<TerrainMaterial>(json, TerrainThemeJson.Options)
-                   ?? new SolidMaterial(Minecraft.Palette.Blocks.Stone);
+            return TerrainThemeJson.DeserializeMaterial(json);
         }
         catch (JsonException) { return new SolidMaterial(Minecraft.Palette.Blocks.Stone); }
     }
@@ -208,7 +207,7 @@ public sealed class PropStyleLibrary(PropStyleStore store)
             using var read = JsonDocument.Parse(json);
             return json;
         }
-        catch (JsonException) { return """{"kind":"solid","id":1,"data":0}"""; }
+        catch (JsonException) { return TerrainThemeJson.Serialize(new SolidMaterial(Minecraft.Palette.Blocks.Stone)); }
     }
 
     /// <summary>A draft recipe on the editor's stage, the larger picture a recipe is tuned against: the sample

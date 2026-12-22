@@ -167,12 +167,12 @@ public static class HouseStamper
         }
 
         /// <summary>The slab a rim column's half course is cut from: the block that column's own material
-        /// resolves to, read back through <see cref="BlockMaterials.SlabOf"/>. Null where that material has no
+        /// resolves to, read back through <see cref="Blocks"/>. Null where that material has no
         /// slab, which leaves the body's — a laid log has none, and no slab is cut from a log.</summary>
         (int Id, int Data)? RimSlab(TerrainMaterial material, int x, int y, int z)
         {
             var (id, data) = material.Resolve(At(x, y, z));
-            return BlockMaterials.SlabOf(id, data);
+            return Blocks.SlabOf(id, data);
         }
 
         // ── the foundation ────────────────────────────────────────────────────────────────────────────
@@ -638,7 +638,7 @@ public static class HouseStamper
         {
             if (isBody) return style.Roof.Stair;
             var (id, data) = material.Resolve(At(x, y, z));
-            return BlockMaterials.StairOf(id, data) ?? style.Roof.Stair;
+            return Blocks.StairOf(id, data) ?? style.Roof.Stair;
         }
 
         /// <summary>Whether the roof's wear takes the block at this cell: a hash of the cell against
@@ -846,7 +846,7 @@ public static class HouseStamper
             foreach (var door in openings)
             {
                 var fill = door.Width == 1 && !choice.Opens ? DoorMaterials.Of(DoorMaterial.OakDoor) : choice;
-                var block = MaterialIds.IdOf(fill.Block);
+                var block = Blocks.IdOf(fill.Block);
                 var height = fill.Opens ? Math.Max(2, doorHeight) : doorHeight;
                 // The head takes the opening's <em>top</em> course where the style names one and the opening
                 // is big enough to spare it, so a three-course door becomes two of clear under a beam.

@@ -14,7 +14,7 @@ without hand-labelling anything.
 
 A declared objective resolves to a region, and the region is **not** the structure: OB12 makes it a loose human
 box that routinely encloses decoration, terrain and air. The truth is the blocks *inside* that region matching
-the objective's declared material — `RegionBoxes.Of` for the geometry, `MaterialIds.Resolve` for the material,
+the objective's declared material — `RegionBoxes.Of` for the geometry, `Blocks.Matching` for the material,
 the intersection for the structure.
 
 Getting this wrong is not a detail. Labelling by the region box instead reported 1,107 "true" clusters against

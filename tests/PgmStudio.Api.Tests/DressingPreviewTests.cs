@@ -43,8 +43,8 @@ public sealed class DressingPreviewTests
         await Assert.That(views.Counts.Trees).IsEqualTo(0);
         // Flowers are the point of a flower field, so the picture has to carry their colours and not one
         // generic plant green.
-        await Assert.That(Fills(views.Plan)).Contains(BlockPalette.Hex(DressingPalette.RedFlower, 0));
-        await Assert.That(Fills(views.Plan)).Contains(BlockPalette.Hex(DressingPalette.YellowFlower, 0));
+        await Assert.That(Fills(views.Plan)).Contains(Blocks.Hex(Blocks.Flower, 0));
+        await Assert.That(Fills(views.Plan)).Contains(Blocks.Hex(Blocks.Dandelion, 0));
     }
 
     [Test]
@@ -253,9 +253,9 @@ public sealed class DressingPreviewTests
         // test. Guessing instead — "green-dominant, same channels at zero" — reads the ground as crown the
         // moment grass and oak leaves are near hues, which is what a colour table sharpened against the real
         // textures made them.
-        var front = BlockPalette.Hex(Blocks.Leaves, DressingPalette.LeafNoDecay, 0);
+        var front = Blocks.Hex(Blocks.Leaves, DressingPalette.LeafNoDecay, 0);
         var leafShades = Enumerable.Range(0, 1001)
-            .Select(step => BlockPalette.Hex(Blocks.Leaves, DressingPalette.LeafNoDecay, step / 1000.0))
+            .Select(step => Blocks.Hex(Blocks.Leaves, DressingPalette.LeafNoDecay, step / 1000.0))
             .ToHashSet();
 
         var crown = Fills(tree.Section).Where(leafShades.Contains).ToList();
@@ -263,7 +263,7 @@ public sealed class DressingPreviewTests
         // And every one of them is still that leaf, darkened: no shade is brighter than the block's own.
         await Assert.That(crown.All(hex => Green(hex) <= Green(front))).IsTrue();
         // The ground is not the crown: grass shares the leaf's hue but no shade of a leaf is ever that bright.
-        await Assert.That(crown).DoesNotContain(BlockPalette.Hex(Blocks.Grass, 0));
+        await Assert.That(crown).DoesNotContain(Blocks.Hex(Blocks.Grass, 0));
 
         static int Green(string hex) => Convert.ToInt32(hex[3..5], 16);
     }
@@ -277,7 +277,7 @@ public sealed class DressingPreviewTests
         // the plan view plainly draws under it. Both views carry the same ground.
         var tree = DressingPreview.Views(new TreeProp { Seed = 5, Style = new TreeStyle { Species = "oak", Height = 20 } }, Grassed);
 
-        var ground = BlockPalette.Hex(Blocks.Grass, 0);
+        var ground = Blocks.Hex(Blocks.Grass, 0);
         await Assert.That(Fills(tree.Plan)).Contains(ground);
         await Assert.That(Fills(tree.Section)).Contains(ground);
     }

@@ -113,7 +113,7 @@ internal static class FloraRender
         // Plant cover, the tree itself and what an author stood on the ground are stepped past; liquids are
         // not, since a paved ford is still under water and reporting the bed as the surface would invent a
         // path through a river.
-        bool Cover(int id) => id == 0 || BlockRoles.StandsOnGround(id);
+        bool Cover(int id) => id == 0 || Blocks.Is(id, BlockTag.OnGround);
         for (var lz = 0; lz < 16; lz++)
             for (var lx = 0; lx < 16; lx++)
             {
@@ -164,8 +164,8 @@ internal static class FloraRender
                                    Dictionary<(int X, int Z), int> ground)
     {
         static string Names(IReadOnlyList<(int Id, int Data)> spec) => string.Join(", ", spec.Select(entry =>
-            entry.Data < 0 ? $"{entry.Id}:* {BlockPalette.Name(entry.Id, -1)}"
-                           : $"{entry.Id}:{entry.Data} {BlockPalette.Name(entry.Id, entry.Data)}"));
+            entry.Data < 0 ? $"{entry.Id}:* {Blocks.Name(entry.Id, -1)}"
+                           : $"{entry.Id}:{entry.Data} {Blocks.Name(entry.Id, entry.Data)}"));
 
         Console.WriteLine($"=== paved surface ({Names(spec)}) ===");
         if (bridgeSpec.Count > 0)

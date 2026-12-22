@@ -113,7 +113,7 @@ public sealed class EyeScene
                     if (id == 0) continue;
                     int x = cx * 16 + (i & 15), z = cz * 16 + ((i >> 4) & 15), y = sy * 16 + (i >> 8);
                     int nibble = data?[i] ?? 0;
-                    if (BlockShape.IsDoor(id))
+                    if (Blocks.Is(id, BlockTag.Door))
                     {
                         var (otherId, otherData) = world.GetBlock(x, y + ((nibble & 8) != 0 ? -1 : 1), z);
                         nibble = BlockShape.DoorData(nibble, otherId == id ? otherData : 0);
@@ -191,7 +191,7 @@ public sealed class EyeScene
                                 Solid: known.Form == FaceForm.Cube && !detail, ground, boxes, known.Grain, front,
                                 known.Facing);
         }
-        var colour = sprites.Solid((uint)BlockPalette.PackedRgb(id, data));
+        var colour = sprites.Solid((uint)Blocks.PackedRgb(id, data));
         return new Material(id, data, FaceForm.Cube, colour, colour, Untextured: true, Solid: !detail, ground, boxes,
                             Grain.Up);
     }

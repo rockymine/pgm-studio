@@ -65,8 +65,8 @@ public sealed class ControlPointWorldTests
     public async Task A_display_region_PGM_leaves_alone_is_OB29()
     {
         // Hardened clay is the trap the rule is named for: stained clay's plain sibling, outside the set.
-        await Assert.That(BlockRoles.IsColorAffected(Blocks.HardenedClay)).IsFalse();
-        await Assert.That(BlockRoles.IsColorAffected(Blocks.StainedClay)).IsTrue();
+        await Assert.That(Blocks.Is(Blocks.HardenedClay, BlockTag.Recoloured)).IsFalse();
+        await Assert.That(Blocks.Is(Blocks.StainedClay, BlockTag.Recoloured)).IsTrue();
 
         var built = Build(At(0, 0));
         var point = built.ResolvedIntent.ControlPoints!.Single();

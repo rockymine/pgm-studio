@@ -1,26 +1,12 @@
 namespace PgmStudio.Minecraft.Palette;
 
-/// <summary>
-/// What a block <b>looks like</b> beyond the one colour it averages to — the measured table behind
-/// <see cref="BlockLook"/>.
-///
-/// <para><b>Where it comes from.</b> Each row is measured off that block's own 1.8 texture, on the face it
-/// shows: <c>contrast</c> is the standard deviation of luma over the opaque pixels, <c>colours</c> the count
-/// of distinct RGB values in the sprite's 256, and the flags name how the sprite is constructed. A block
-/// whose top and sides are one sprite answers the same on both; one whose faces differ answers differently,
-/// which is the whole reason both are here: a surface shows a block's top face and a wall its side, so two
-/// blocks can be interchangeable on one and distinct on the other.</para>
-///
-/// <para><b>Why it is a table and not a computation.</b> The textures are Mojang's and are not in this
-/// repository, so nothing here can re-derive these numbers — which is exactly what makes them a result worth
-/// committing, the same division <see cref="BlockPaletteData"/>'s mean colours already sit under.</para>
-/// </summary>
+/// <summary>The measured table behind <see cref="BlockLook"/>: each block's sprite, contrast and colours, for its top and its side.</summary>
 internal static class BlockLookData
 {
     /// <summary>A block's look on one face: the sprite it shows there and what that sprite reads as.</summary>
     internal readonly record struct Face(string Texture, double Contrast, int Colours, string[] Construction);
 
-    /// <summary>Keyed <c>(id &lt;&lt; 4) | data</c>, the same key <see cref="BlockPalette"/> uses.</summary>
+    /// <summary>Keyed <c>(id &lt;&lt; 4) | data</c>, the same key <see cref="Blocks"/> uses.</summary>
     internal static readonly Dictionary<int, (Face Top, Face Side)> ByBlock = new()
     {
         [(1 << 4) | 0] = (new("stone", 11.8, 5, ["ramped"]),

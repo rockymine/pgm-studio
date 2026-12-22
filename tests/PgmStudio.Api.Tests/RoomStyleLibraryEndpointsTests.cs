@@ -303,8 +303,8 @@ public sealed class RoomStyleLibraryEndpointsTests
         await ApiTestFactory.ResetSchemaAsync();
         using var client = ApiTestFactory.Shared.CreateClient();
 
-        var bedrock = BlockPalette.Hex(Blocks.Bedrock, 0);
-        var clay = BlockPalette.Hex(Blocks.StainedClay, 0);
+        var bedrock = Blocks.Hex(Blocks.Bedrock, 0);
+        var clay = Blocks.Hex(Blocks.StainedClay, 0);
 
         var bare = await Preview(client, Draft("bare"));
         var roofed = await Preview(client, Draft("roofed",

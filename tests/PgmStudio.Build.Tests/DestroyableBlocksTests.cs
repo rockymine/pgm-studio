@@ -55,10 +55,10 @@ public sealed class DestroyableBlocksTests
     [Test]
     public async Task Every_offered_material_is_one_the_id_table_can_name()
     {
-        // The guard on the list itself: adding a row here that MaterialIds cannot resolve would offer a
+        // The guard on the list itself: adding a row here that the catalogue cannot resolve would offer a
         // material that silently builds obsidian, which is the failure this vocabulary exists to prevent.
         foreach (var material in DestroyableMaterials.All)
-            await Assert.That(MaterialIds.ResolvesFully(material)).IsTrue();
+            await Assert.That(Blocks.MatchesFully(material)).IsTrue();
     }
 
     [Test]

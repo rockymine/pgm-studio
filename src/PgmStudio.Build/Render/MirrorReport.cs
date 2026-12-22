@@ -5,32 +5,7 @@ using PgmStudio.Minecraft.Palette;
 
 namespace PgmStudio.Build.Render;
 
-/// <summary>
-/// Whether a board is actually the shape its symmetry says it is, read off the blocks.
-///
-/// <para><b>Nothing else here can answer that.</b> Every other stage image draws what is standing and leaves
-/// the comparison to the eye, and an eye cannot hold two halves of a board against each other a block at a
-/// time — a stamp one block from its own image looks exactly like a stamp on it. Worse, the pictures that
-/// carry a structure's extent draw it from the provenance record, so a claim that is wrong about where its
-/// blocks are draws a building where no building stands: a board can look asymmetric and be fine, or look
-/// fine and be a block out. This reads neither the record nor the intent. It takes each column's own solid
-/// spans, takes the column its orbit lands on, and asks whether the two are the same column.</para>
-///
-/// <para><b>The transform is the build's own.</b> Images come from <see cref="Symmetry.Cell"/> about the map's
-/// stated centre, so what is measured is the same turn the stampers took — a picture computing its own
-/// mirror could only ever agree with itself. A mode of order four asks all three images, so a column counts
-/// as paired only when the whole orbit closes on it.</para>
-///
-/// <para><b>Shape and material are two questions and both are asked.</b> The first is the one a player can be
-/// disadvantaged by: a column is solid where its image is solid, at the same heights. The second is the rest
-/// of what a mirrored board claims — that the two halves are made of the same thing — and it is asked only of
-/// the columns that already pair by shape, since a column standing somewhere its image does not has no
-/// material to compare. A block's <b>data is skipped where it carries a team's colour</b>
-/// (<see cref="BlockRoles.IsTeamColoured"/>): a red wool and a blue wool are the same block on the two sides
-/// of a board, which is what a team tint is for. Everything else is compared as id and data both, because a
-/// pattern resolves at the cell folded into the primary image and therefore
-/// answers alike on both sides.</para>
-/// </summary>
+/// <summary>Compares a built board with the images its symmetry gives it, column by column, for shape and then for material.</summary>
 public static class MirrorReport
 {
     /// <summary>What the read found: the picture, and the count behind it. <see cref="Unpaired"/> is the number a
@@ -185,15 +160,9 @@ public static class MirrorReport
         return new Result(pixels, blocksWide, blocksHigh, spans.Count, unpaired, repainted);
     }
 
-    /// <summary>What one block contributes to its column's material fingerprint: its height and what it is
-    /// made of, mixed so that two columns holding the same blocks at the same heights agree and nothing else
-    /// does. A block whose data is a team's colour contributes its id alone
-    /// (<see cref="BlockRoles.IsTeamColoured"/>), which is what lets two sides keep their own colour under one
-    /// comparison. Combined by XOR, so the sections may arrive in any order — every block carries its own
-    /// height, so no two contributions of a column can cancel.</summary>
     private static ulong Fingerprint(int y, int blockId, int blockData)
     {
-        var material = BlockRoles.IsTeamColoured(blockId) ? blockId : (blockId << 4) | (blockData & 15);
+        var material = Blocks.Is(blockId, BlockTag.Dyed) ? blockId : (blockId << 4) | (blockData & 15);
         var mixed = ((ulong)(uint)y << 32) ^ (uint)material;
         mixed = (mixed ^ (mixed >> 33)) * 0xFF51AFD7ED558CCDUL;
         mixed = (mixed ^ (mixed >> 33)) * 0xC4CEB9FE1A85EC53UL;

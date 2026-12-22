@@ -80,7 +80,7 @@ public static class StrokeRead
         for (var y = ground - 1; y >= 0; y--)
         {
             var (id, data) = built.World.GetBlock(cell.X, y, cell.Z);
-            if (id != 0) return $"{id}:{data} {BlockPalette.Name(id, data)}";
+            if (id != 0) return $"{id}:{data} {Blocks.Name(id, data)}";
         }
         return null;
     }

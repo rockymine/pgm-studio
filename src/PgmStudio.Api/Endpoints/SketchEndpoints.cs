@@ -218,7 +218,7 @@ public sealed class SketchPaintEndpoint(MapRepository repo, MapArtifactStore art
         // and the column's biome together — which is what makes a painted biome visible in the studio at all.
         await Send.OkAsync(new SketchPaintDto(painted.Cells.Count == 0
             ? BlockPixels.EmptyPixels()
-            : BlockPixels.PalettePixels(painted.Cells, cell => BlockPalette.Hex(
+            : BlockPixels.PalettePixels(painted.Cells, cell => Blocks.Hex(
                   cell.BlockId, cell.BlockData, painted.BiomeAt(cell.X, cell.Z), cell.X, cell.Z)),
             [.. painted.Rules.Select(claim => new PaintRuleClaimDto(claim.Rule, claim.Columns, claim.Shadowed, claim.Runs))]), ct);
     }
@@ -517,7 +517,7 @@ internal static class SurfaceSoil
 {
     public static Func<int, int, bool> Of(BuiltWorld built) => (x, z) =>
         built.Surface.TryGetValue((x, z), out var standing) && standing > 0
-        && BlockRoles.RootsATree(built.World.GetBlock(x, standing - 1, z).Id);
+        && Blocks.RootsATree(built.World.GetBlock(x, standing - 1, z).Id);
 }
 
 /// <summary>POST /api/map/{slug}/sketch/probe-footprint — whether a ring stands on ground, asked of the

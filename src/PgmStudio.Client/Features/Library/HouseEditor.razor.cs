@@ -186,12 +186,12 @@ public partial class HouseEditor
         RoofStyleId: null, PorchStyleId: null, Storeys: [], Bands: []);
 
     private static readonly RoomWindowDto NoWindows =
-        new(WindowForms.None, Block: 102, Data: 0, Sill: 2, Width: 2, Height: 2, Spacing: 3);
+        new(WindowForms.None, Block: BlockNames.IdOf("Glass Pane"), Data: 0, Sill: 2, Width: 2, Height: 2, Spacing: 3);
 
     /// <summary>The porch a style gets the moment one is switched on: two blocks of the front wall's strip,
     /// running its full width, under a lean-to with a fence along its open edges.</summary>
     private static readonly RoomPorchDto DefaultPorch =
-        new(Depth: 2, Inset: 0, Edge: PorchEdges.Front, Roof: RoofForms.Gable, RailBlock: 85);
+        new(Depth: 2, Inset: 0, Edge: PorchEdges.Front, Roof: RoofForms.Gable, RailBlock: BlockNames.IdOf("Oak Fence"));
 
     private void StartNew()
     {
@@ -408,9 +408,9 @@ public partial class HouseEditor
 
     private static int DefaultWindowBlock(string form) => form switch
     {
-        WindowForms.StairLattice => 53,      // oak stairs
-        WindowForms.SlabBanded => 126,       // wooden slab
-        _ => 102,                            // glass pane
+        WindowForms.StairLattice => BlockNames.IdOf("Oak Stairs"),
+        WindowForms.SlabBanded => BlockNames.IdOf("Oak Wood Slab"),
+        _ => BlockNames.IdOf("Glass Pane"),
     };
 
     private Task PickWindowBlock(PaintBlockDto block)
@@ -448,7 +448,7 @@ public partial class HouseEditor
 
     private Task ToggleBeams() => Knob(d => d with
     {
-        Beams = d.Beams is null ? new RoomBeamDto(Block: 17, Data: 0, Reach: 3) : null,
+        Beams = d.Beams is null ? new RoomBeamDto(Block: BlockNames.IdOf("Oak Log"), Data: 0, Reach: 3) : null,
     });
 
     private Task PickBeamBlock(PaintBlockDto block)
@@ -471,9 +471,9 @@ public partial class HouseEditor
     private Task StepInBlocks() => Knob(d => d with { RoofSlab = -1, RoofSlabData = 0, RoofStair = -1 });
 
     private Task StepInSlabs()
-        => Knob(d => d with { RoofSlab = 126, RoofSlabData = 0, RoofStair = -1 });     // wooden slab
+        => Knob(d => d with { RoofSlab = BlockNames.IdOf("Oak Wood Slab"), RoofSlabData = 0, RoofStair = -1 });
 
-    private Task StepInStairs() => Knob(d => d with { RoofSlab = -1, RoofSlabData = 0, RoofStair = 53 });   // oak stairs
+    private Task StepInStairs() => Knob(d => d with { RoofSlab = -1, RoofSlabData = 0, RoofStair = BlockNames.IdOf("Oak Stairs") });
 
     private Task PickRoofStair(PaintBlockDto block) => Knob(d => d with { RoofStair = block.Id });
 
@@ -512,7 +512,7 @@ public partial class HouseEditor
     {
         // Oak stairs over an upside-down oak slab: one material, which is what HS4 asks of the pair.
         DoorHead = d.DoorHead is null
-            ? new RoomDoorHeadDto(DoorHeadForms.Arched, Block: 53, DoorHeadFills.UpperSlab, FillBlock: 126, FillData: 0)
+            ? new RoomDoorHeadDto(DoorHeadForms.Arched, Block: BlockNames.IdOf("Oak Stairs"), DoorHeadFills.UpperSlab, FillBlock: BlockNames.IdOf("Oak Wood Slab"), FillData: 0)
             : null,
     });
 

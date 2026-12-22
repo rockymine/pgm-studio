@@ -116,7 +116,7 @@ internal sealed class EyeReadEndpoint(MapRepository repo, MapReader reader, MapA
         text.Append("share   block\n");
         foreach (var seen in picture.Seen.Take(12))
             text.Append(CultureInfo.InvariantCulture,
-                $"{seen.Share,6:P1}  {BlockPalette.Name(seen.Id, seen.Data)} ({seen.Id}:{seen.Data})\n");
+                $"{seen.Share,6:P1}  {Blocks.Name(seen.Id, seen.Data)} ({seen.Id}:{seen.Data})\n");
         var rest = picture.Seen.Skip(12).Sum(seen => seen.Share);
         if (rest > 0) text.Append(CultureInfo.InvariantCulture, $"{rest,6:P1}  {picture.Seen.Count - 12} others\n");
         return text.ToString();

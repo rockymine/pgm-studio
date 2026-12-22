@@ -283,7 +283,7 @@ public static class HouseStyleValidation
                 : style.Head is not null ? "head"
                 : $"storeys[{at}].wall";
             findings.Add(new Finding(HouseStyleRules.BeamsWithoutTimber,
-                $"storey {at} of the house has beam ends of {BlockMaterials.Of(style.Beams.Block, style.Beams.Data)} "
+                $"storey {at} of the house has beam ends of {Blocks.CutFrom(style.Beams.Block, style.Beams.Data)} "
                 + $"on a top course that is {Describe(course)}, not a laid log",
                 Severity.Complaint, Field: field));
         }
@@ -296,10 +296,10 @@ public static class HouseStyleValidation
         var levels = style.ResolvedStoreys;
         for (var at = 0; at < levels.Count - 1; at++)
         {
-            if (levels[at].Post is SolidMaterial post && BlockFamilies.IsLog(post.Id)) continue;
+            if (levels[at].Post is SolidMaterial post && Blocks.Is(post.Id, BlockTag.Log)) continue;
 
             findings.Add(new Finding(HouseStyleRules.BeamsWithoutPosts,
-                $"storey {at} of the house has beam ends of {BlockMaterials.Of(style.Beams.Block, style.Beams.Data)} "
+                $"storey {at} of the house has beam ends of {Blocks.CutFrom(style.Beams.Block, style.Beams.Data)} "
                 + $"on corners that are {Describe(levels[at].Post)}, not log posts",
                 Severity.Complaint, Field: $"storeys[{at}].post"));
         }
@@ -318,7 +318,7 @@ public static class HouseStyleValidation
     private static string Describe(TerrainMaterial? material) => material switch
     {
         null => "the wall itself",
-        _ when SingleBlock(material) is { } block => BlockMaterials.Of(block.Id, block.Data),
+        _ when SingleBlock(material) is { } block => Blocks.CutFrom(block.Id, block.Data),
         _ => $"a {material.GetType().Name.Replace("Material", "").ToLowerInvariant()} pattern",
     };
 
@@ -327,12 +327,12 @@ public static class HouseStyleValidation
     private static void CheckFrameTimber(HouseStyle style, List<Finding> findings)
     {
         if (!style.Beams.Any || style.ResolvedStoreys.Count < 2) return;
-        var beam = BlockMaterials.Of(style.Beams.Block, style.Beams.Data);
+        var beam = Blocks.CutFrom(style.Beams.Block, style.Beams.Data);
 
         foreach (var (where, id, data) in Timbers(style))
-            if (BlockMaterials.Of(id, data) != beam)
+            if (Blocks.CutFrom(id, data) != beam)
                 findings.Add(new Finding(HouseStyleRules.PartMaterial,
-                    $"the beams of the house are {beam} and {where} is {BlockMaterials.Of(id, data)}, "
+                    $"the beams of the house are {beam} and {where} is {Blocks.CutFrom(id, data)}, "
                     + "a different material",
                     Field: where));
     }
@@ -349,7 +349,7 @@ public static class HouseStyleValidation
         if (gable != verge) return;
 
         findings.Add(new Finding(HouseStyleRules.GableAsVerge,
-            $"the gable of the house is {BlockMaterials.Of(gable.Id, gable.Data)}, the same block as its verge",
+            $"the gable of the house is {Blocks.CutFrom(gable.Id, gable.Data)}, the same block as its verge",
             Severity.Complaint, Field: named ? "roof.gable" : "roof.verge"));
     }
 
@@ -360,7 +360,7 @@ public static class HouseStyleValidation
         if (ground.At(0).Material is not LaidLogMaterial laid) return;
 
         findings.Add(new Finding(HouseStyleRules.LogAtTheFoot,
-            $"the ground storey of the house has a laid log of {BlockMaterials.Of(laid.Id, laid.Data)} "
+            $"the ground storey of the house has a laid log of {Blocks.CutFrom(laid.Id, laid.Data)} "
             + "as its first course",
             Severity.Complaint, Field: style.Storeys.Count > 0 ? "storeys[0].wall" : "wall"));
     }
@@ -379,10 +379,10 @@ public static class HouseStyleValidation
     /// question of what a frame is cut from does not arise.</summary>
     private static IEnumerable<(string Where, int Id, int Data)> Timbers(HouseStyle style)
     {
-        if (style.Post is SolidMaterial post && BlockFamilies.IsLog(post.Id))
+        if (style.Post is SolidMaterial post && Blocks.Is(post.Id, BlockTag.Log))
             yield return ("post", post.Id, post.Data);
         for (var at = 0; at < style.Storeys.Count; at++)
-            if (style.Storeys[at].Post is SolidMaterial storeyPost && BlockFamilies.IsLog(storeyPost.Id))
+            if (style.Storeys[at].Post is SolidMaterial storeyPost && Blocks.Is(storeyPost.Id, BlockTag.Log))
                 yield return ($"storeys[{at}].post", storeyPost.Id, storeyPost.Data);
         foreach (var part in WallParts(style))
             foreach (var band in part.Stack.Bands)
@@ -400,19 +400,19 @@ public static class HouseStyleValidation
     {
         var head = style.Doorway.Head;
         if (head.Form != DoorHeadForm.None && head.Fill == DoorHeadFill.UpperSlab
-            && !BlockMaterials.Same(head.Block, 0, head.FillBlock, head.FillData))
+            && !Blocks.SameMaterial(head.Block, 0, head.FillBlock, head.FillData))
             findings.Add(new Finding(HouseStyleRules.PartMaterial,
-                $"the `doorway.head.block` of the house is {BlockMaterials.Of(head.Block, 0)} and its fill is "
-                + $"{BlockMaterials.Of(head.FillBlock, head.FillData)}, a different material",
+                $"the `doorway.head.block` of the house is {Blocks.CutFrom(head.Block, 0)} and its fill is "
+                + $"{Blocks.CutFrom(head.FillBlock, head.FillData)}, a different material",
                 Field: "doorway.head.fillBlock"));
 
         void Window(string where, WindowStyle? window)
         {
             if (window is not { } win || win.Form == WindowForm.None || win.HostBlock < 0) return;
-            if (!BlockMaterials.Same(win.Block, win.Data, win.HostBlock, win.HostData))
+            if (!Blocks.SameMaterial(win.Block, win.Data, win.HostBlock, win.HostData))
                 findings.Add(new Finding(HouseStyleRules.PartMaterial,
-                    $"the `{where}.block` of the house is {BlockMaterials.Of(win.Block, win.Data)} and its host "
-                    + $"block is {BlockMaterials.Of(win.HostBlock, win.HostData)}, a different material",
+                    $"the `{where}.block` of the house is {Blocks.CutFrom(win.Block, win.Data)} and its host "
+                    + $"block is {Blocks.CutFrom(win.HostBlock, win.HostData)}, a different material",
                     Field: $"{where}.hostBlock"));
         }
         Window("windows", style.Windows);
@@ -428,9 +428,9 @@ public static class HouseStyleValidation
     {
         foreach (var named in NamedMaterials(style).GroupBy(entry => entry.Field))
             if (named.SelectMany(entry => Materials.Laid(entry.Material))
-                    .FirstOrDefault(block => BlockFamilies.IsOre(block.Id)) is { Id: > 0 } ore)
+                    .FirstOrDefault(block => Blocks.Is(block.Id, BlockTag.Ore)) is { Id: > 0 } ore)
                 findings.Add(new Finding(HouseStyleRules.OreMaterial,
-                    $"the `{named.Key}` of the house is built of {BlockPalette.Name(ore.Id, 0)}, which is an ore",
+                    $"the `{named.Key}` of the house is built of {Blocks.Name(ore.Id, 0)}, which is an ore",
                     Field: named.Key));
     }
 
@@ -501,12 +501,12 @@ public static class HouseStyleValidation
         var levels = style.ResolvedStoreys;
         for (var at = 0; at < levels.Count; at++)
         {
-            if (levels[at].Post is not SolidMaterial post || !BlockFamilies.IsLog(post.Id)) continue;
+            if (levels[at].Post is not SolidMaterial post || !Blocks.Is(post.Id, BlockTag.Log)) continue;
             var wall = levels[at].Wall ?? style.Wall;
             if (!wall.Stack.Bands.Any(band => CheckersIn(band.Material, post))) continue;
 
             findings.Add(new Finding(HouseStyleRules.CheckerInPostWood,
-                $"storey {at} of the house has a wall checkered in {BlockMaterials.Of(post.Id, post.Data)} log, "
+                $"storey {at} of the house has a wall checkered in {Blocks.CutFrom(post.Id, post.Data)} log, "
                 + "the same log as its corner posts",
                 Severity.Complaint, Field: style.Storeys.Count > 0 ? $"storeys[{at}].wall" : "wall"));
         }
@@ -518,7 +518,7 @@ public static class HouseStyleValidation
     private static bool CheckersIn(TerrainMaterial material, SolidMaterial post)
     {
         bool IsPostLog(TerrainMaterial square) => SingleBlock(square) is { } block
-            && block.Id == post.Id && BlockVariants.Normalize(block.Id, block.Data) == BlockVariants.Normalize(post.Id, post.Data);
+            && block.Id == post.Id && Blocks.KindOf(block.Id, block.Data) == Blocks.KindOf(post.Id, post.Data);
 
         return material switch
         {
@@ -542,15 +542,15 @@ public static class HouseStyleValidation
             var field = face.Key;
             var blocks = face.SelectMany(entry => Materials.Laid(entry.Material)).ToList();
             var roof = field is "roof.body" or "roof.verge" or "porch.canopy";
-            if (!roof && blocks.FirstOrDefault(block => BlockRoles.IsSurfacing(block.Id, block.Data)) is
+            if (!roof && blocks.FirstOrDefault(block => Blocks.Is(block.Id, block.Data, BlockTag.Surfacing)) is
                 { Id: > 0 } turf)
                 findings.Add(new Finding(HouseStyleRules.SurfacingWall,
-                    $"the `{field}` of the house is built of {BlockPalette.Name(turf.Id, turf.Data)}, "
+                    $"the `{field}` of the house is built of {Blocks.Name(turf.Id, turf.Data)}, "
                     + "a surfacing block",
                     Severity.Complaint, Field: field));
-            if (blocks.FirstOrDefault(block => BlockFamilies.IsFrozen(block.Id)) is { Id: > 0 } frozen)
+            if (blocks.FirstOrDefault(block => Blocks.Is(block.Id, BlockTag.Frozen)) is { Id: > 0 } frozen)
                 findings.Add(new Finding(HouseStyleRules.SnowAndIce,
-                    $"the `{field}` of the house is built of {BlockPalette.Name(frozen.Id, frozen.Data)}, "
+                    $"the `{field}` of the house is built of {Blocks.Name(frozen.Id, frozen.Data)}, "
                     + "a block of snow or ice",
                     Severity.Complaint, Field: field));
         }
@@ -570,13 +570,11 @@ public static class HouseStyleValidation
         }
     }
 
-    private const int Glowstone = 89;
-
     /// <summary>HS23 — glowstone anywhere a style names a material, its floors included. One finding per field.</summary>
     private static void CheckGlowstone(HouseStyle style, List<Finding> findings)
     {
         foreach (var named in NamedMaterials(style).Concat(FloorMaterials(style)).GroupBy(entry => entry.Field))
-            if (named.SelectMany(entry => Materials.Laid(entry.Material)).Any(block => block.Id == Glowstone))
+            if (named.SelectMany(entry => Materials.Laid(entry.Material)).Any(block => block.Id == Blocks.Glowstone))
                 findings.Add(new Finding(HouseStyleRules.GlowstoneLight,
                     $"the `{named.Key}` of the house is built of glowstone",
                     Severity.Complaint, Field: named.Key));
@@ -587,8 +585,8 @@ public static class HouseStyleValidation
     private static void CheckFloorChecker(HouseStyle style, List<Finding> findings)
     {
         static bool Dirt(TerrainMaterial square) => SingleBlock(square) is { } block
-            && (block.Id == Blocks.Dirt || BlockRoles.IsSurfacing(block.Id));
-        static bool Cobble(TerrainMaterial square) => SingleBlock(square) is { Id: Blocks.Cobblestone or MossyCobblestone };
+            && (block.Id == Blocks.Dirt || Blocks.Is(block.Id, BlockTag.Surfacing));
+        static bool Cobble(TerrainMaterial square) => SingleBlock(square) is { Id: Blocks.Cobblestone or Blocks.MossyCobblestone };
         static bool DirtAndCobble(TerrainMaterial material) => material switch
         {
             CheckerMaterial checker => (Dirt(checker.Even) && Cobble(checker.Odd)) || (Cobble(checker.Even) && Dirt(checker.Odd)),
@@ -602,8 +600,6 @@ public static class HouseStyleValidation
                 $"the `{floor}` of the house is a checker of a dirt block and cobblestone",
                 Severity.Complaint, Field: floor));
     }
-
-    private const int MossyCobblestone = 48;
 
     /// <summary>Every material a floor is laid in, with the field it was named in: the plate's top course, each
     /// storey's deck, and the field, border and inlay of every floor surface.</summary>
@@ -703,7 +699,7 @@ public static class HouseStyleValidation
         // A slab belongs in a roof only on a half-course rise (RoofSlab set). Naming one in Roof itself while
         // RoofSlab is unset asks for a whole block of rise in a material that only fills half its cube, which
         // is the see-through roof HouseStyle.Roof's own docstring warns about.
-        if (roof.Slab < 0 && SolidId(roof.Body) is { } roofId && BlockFamilies.IsSlab(roofId))
+        if (roof.Slab < 0 && SolidId(roof.Body) is { } roofId && Blocks.Is(roofId, BlockTag.Slab))
             findings.Add(new Finding(HouseStyleRules.RoofOfSlabs,
                 $"the `roof.body` is block {roofId}, a slab, and the `roof.slab` is -1",
                 Field: "roof.body"));
@@ -721,10 +717,10 @@ public static class HouseStyleValidation
         // The half-course slab is the body continuing by halves, so it is the body's own material. A slab of
         // something else makes the roof two materials in alternating courses, which reads as neither.
         if (roof.Slab >= 0 && roof.Body is SolidMaterial body
-            && !BlockMaterials.Same(body.Id, body.Data, roof.Slab, roof.SlabData))
+            && !Blocks.SameMaterial(body.Id, body.Data, roof.Slab, roof.SlabData))
             findings.Add(new Finding(HouseStyleRules.RoofCut,
-                $"the `roof.slab` is {BlockMaterials.Of(roof.Slab, roof.SlabData)} and the `roof.body` is " +
-                $"{BlockMaterials.Of(body.Id, body.Data)}, a different material",
+                $"the `roof.slab` is {Blocks.CutFrom(roof.Slab, roof.SlabData)} and the `roof.body` is " +
+                $"{Blocks.CutFrom(body.Id, body.Data)}, a different material",
                 Field: "roof.slab"));
 
         // The stair is the body climbing in steps, so it is the body's own material, it is never cut from a
@@ -738,10 +734,10 @@ public static class HouseStyleValidation
             if (roof.Body is LaidLogMaterial)
                 findings.Add(new Finding(HouseStyleRules.RoofCut,
                     "the `roof.body` is laid in logs and the `roof.stair` is set", Field: "roof.stair"));
-            if (roof.Body is SolidMaterial solid && !BlockMaterials.Same(solid.Id, solid.Data, roof.Stair, 0))
+            if (roof.Body is SolidMaterial solid && !Blocks.SameMaterial(solid.Id, solid.Data, roof.Stair, 0))
                 findings.Add(new Finding(HouseStyleRules.RoofCut,
-                    $"the `roof.stair` is {BlockMaterials.Of(roof.Stair, 0)} and the `roof.body` is " +
-                    $"{BlockMaterials.Of(solid.Id, solid.Data)}, a different material", Field: "roof.stair"));
+                    $"the `roof.stair` is {Blocks.CutFrom(roof.Stair, 0)} and the `roof.body` is " +
+                    $"{Blocks.CutFrom(solid.Id, solid.Data)}, a different material", Field: "roof.stair"));
         }
         return findings;
     }
@@ -755,7 +751,7 @@ public static class HouseStyleValidation
         // that axis is the ridge, so the logs lie along the slope and show bark rather than sawn ends.
         if (material is LaidLogMaterial laid)
         {
-            if (!BlockFamilies.IsLog(laid.Id))
+            if (!Blocks.Is(laid.Id, BlockTag.Log))
                 findings.Add(new Finding(HouseStyleRules.RoofMaterial,
                     $"`{field}` is laid as a log and is block {laid.Id}, which is not a log", Field: field));
             return;
@@ -770,10 +766,10 @@ public static class HouseStyleValidation
             return;
         }
         var id = solid.Id;
-        if (BlockFamilies.IsLog(id))
+        if (Blocks.Is(id, BlockTag.Log))
             findings.Add(new Finding(HouseStyleRules.RoofMaterial,
                 $"`{field}` is block {id}, a log that is not laid", Field: field));
-        else if (BlockFamilies.IsSoil(id))
+        else if (Blocks.Is(id, BlockTag.Soil))
             findings.Add(new Finding(HouseStyleRules.RoofMaterial,
                 $"`{field}` is block {id}, a ground material", Field: field));
     }

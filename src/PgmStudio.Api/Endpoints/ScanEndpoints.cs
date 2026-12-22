@@ -29,9 +29,7 @@ internal static class BlockPixels
         {
             var c = cells[i];
             xs[i] = c.X; zs[i] = c.Z;
-            // BlockPalette.Hex is an array read returning a shared string, so a per-call cache would cost
-            // more than it saves.
-            colors[i] = BlockPalette.Hex(c.BlockId, c.BlockData);
+            colors[i] = Blocks.Hex(c.BlockId, c.BlockData);
         }
         return new BlockPixelsDto(minX, minZ, maxX, maxZ, Xs: xs, Zs: zs, Colors: colors);
     }
@@ -66,7 +64,7 @@ internal static class BlockPixels
     public static BlockPixelsDto PalettePixels(
         IReadOnlyList<SurfaceCell> cells, Func<SurfaceCell, string>? colourOf = null)
     {
-        colourOf ??= static cell => BlockPalette.Hex(cell.BlockId, cell.BlockData);
+        colourOf ??= static cell => Blocks.Hex(cell.BlockId, cell.BlockData);
         var asRuns = RunPixels(cells, colourOf);
         return asRuns is not null && asRuns.Runs!.Count < 3 * cells.Count
             ? asRuns

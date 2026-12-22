@@ -38,7 +38,7 @@ internal static class UndergroundRender
     /// rail sits inside the space being measured, so counting it as terrain would hide that space.</summary>
     /// <summary>Not terrain: nothing, and everything standing on the ground rather than being it. Liquid is
     /// terrain here — a flooded cave is a shape this render draws — so it is not excluded.</summary>
-    private static bool NotTerrain(int id) => id == 0 || BlockRoles.SeenThrough(id);
+    private static bool NotTerrain(int id) => id == 0 || Blocks.Is(id, BlockTag.SeenThrough);
 
     /// <summary>What is worth drawing over the depth shade, most telling first — a spawner names the structure
     /// it sits in, whereas planks appear in every corridor.</summary>

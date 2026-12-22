@@ -84,7 +84,7 @@ public static class ThemeCensus
         var named = materials
             .OrderByDescending(entry => entry.Value)
             .Take(12)
-            .Select(entry => $"{entry.Key.Id}:{entry.Key.Data} {BlockPalette.Name(entry.Key.Id, entry.Key.Data)}")
+            .Select(entry => $"{entry.Key.Id}:{entry.Key.Data} {Blocks.Name(entry.Key.Id, entry.Key.Data)}")
             .ToList();
         return new Row(themeId, cells.Count, total == 0 ? 0 : (double)cells.Count / total,
             named, materials.Count);

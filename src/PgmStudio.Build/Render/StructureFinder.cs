@@ -15,13 +15,9 @@ public static class StructureFinder
     /// standing over a painted plaza breaks the flood; a caller reading a taller building can widen it.</summary>
     public const int DefaultMaximumStep = 4;
 
-    /// <summary>What a structure's outline may be read through: nothing, and everything standing on the
-    /// ground rather than being it.</summary>
-    private static bool Skin(int id) => id == 0 || BlockRoles.SeenThrough(id);
+    private static bool Skin(int id) => id == 0 || Blocks.Is(id, BlockTag.SeenThrough);
 
-    /// <summary>Natural ground: everything the terrain itself is made of, so a built column's own blocks and
-    /// the liquids over them are stepped past to reach it.</summary>
-    private static bool IsNaturalGround(int id) => BlockRoles.IsNaturalGround(id);
+    private static bool IsNaturalGround(int id) => Blocks.IsNaturalGround(id);
 
     public sealed record Structure(int MinX, int MaxX, int MinZ, int MaxZ, int Area, int RoofLow, int RoofHigh,
                                     int GroundAround, int GroundSpread, int BaseOffset, string Materials);
@@ -111,7 +107,7 @@ public static class StructureFinder
 
         var topOnGround = provenance is null ? null : HeightDifference.TopOnGround(provenance);
         var builtCells = topOnGround is null
-            ? new HashSet<(int X, int Z)>(topId.Where(entry => BlockRoles.IsBuilt(entry.Value)).Select(entry => entry.Key))
+            ? new HashSet<(int X, int Z)>(topId.Where(entry => Blocks.Is(entry.Value, BlockTag.Built)).Select(entry => entry.Key))
             : new HashSet<(int X, int Z)>(topId.Keys.Where(cell => topOnGround(cell.X, cell.Z)?.Piece.Built == true));
         var structures = new List<Structure>();
         var claimed = new Dictionary<(int X, int Z), int>();
@@ -136,7 +132,7 @@ public static class StructureFinder
             var roofs = component.Select(cell => topY[cell]).OrderBy(y => y).ToList();
             var bases = component.Select(cell => baseY[cell]).OrderBy(y => y).ToList();
             var ring = Ring(component).Where(naturalY.ContainsKey).Select(cell => naturalY[cell]).OrderBy(y => y).ToList();
-            var materials = component.GroupBy(cell => BlockPalette.Name(topId[cell], topData[cell]))
+            var materials = component.GroupBy(cell => Blocks.Name(topId[cell], topData[cell]))
                 .OrderByDescending(group => group.Count()).Take(3)
                 .Select(group => $"{group.Key} {group.Count() * 100 / component.Count}%");
 
@@ -188,7 +184,7 @@ public static class StructureFinder
                         // The base is where the unbroken run of built blocks under the top ends, which is
                         // the level the structure was actually seated at.
                         baseY[cell] = y;
-                        for (var below = y; below >= 0 && (BlockRoles.IsBuilt(ids[(below << 8) | col]) || Skin(ids[(below << 8) | col])); below--)
+                        for (var below = y; below >= 0 && (Blocks.Is(ids[(below << 8) | col], BlockTag.Built) || Skin(ids[(below << 8) | col])); below--)
                             baseY[cell] = below;
                         haveTop = true;
                     }

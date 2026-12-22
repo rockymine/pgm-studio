@@ -247,7 +247,7 @@ internal static class ResourceReport
             if (!shallowest.TryGetValue((cell.X, cell.Z), out var held) || cell.Y > held.Y)
                 shallowest[(cell.X, cell.Z)] = cell;
         foreach (var (key, cell) in shallowest)
-            Raster.Set(pixels, blocksWide, key.X - minX, key.Z - minZ, BlockPalette.PackedRgb(cell.Id, 0));
+            Raster.Set(pixels, blocksWide, key.X - minX, key.Z - minZ, Blocks.PackedRgb(cell.Id, 0));
 
         var scaled = Raster.Upscale(pixels, blocksWide, blocksHigh, scale);
         PngWriter.Write(outPng, blocksWide * scale, blocksHigh * scale, scaled);

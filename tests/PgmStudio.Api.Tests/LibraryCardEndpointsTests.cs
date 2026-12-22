@@ -37,7 +37,7 @@ public sealed class LibraryCardEndpointsTests
         await Assert.That(picture.StatusCode).IsEqualTo(HttpStatusCode.OK);
         await Assert.That(picture.Content.Headers.ContentType?.MediaType).IsEqualTo("image/svg+xml");
         await Assert.That(picture.Headers.CacheControl?.ToString()).IsEqualTo("public, max-age=31536000, immutable");
-        await Assert.That(await picture.Content.ReadAsStringAsync()).Contains(BlockPalette.Hex(Blocks.Stone, 0));
+        await Assert.That(await picture.Content.ReadAsStringAsync()).Contains(Blocks.Hex(Blocks.Stone, 0));
     }
 
     [Test]

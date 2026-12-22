@@ -52,7 +52,7 @@ public static class SnowCover
             if (!isGround(cell.X, cell.Z)) continue;
             var y = ground[cell];
             if (y <= 0 || y >= VoxelWorld.MaxHeight || world.GetBlock(cell.X, y - 1, cell.Z).Id is Blocks.Air
-                    || BlockRoles.IsLiquid(world.GetBlock(cell.X, y - 1, cell.Z).Id))
+                    || Blocks.Is(world.GetBlock(cell.X, y - 1, cell.Z).Id, BlockTag.Liquid))
                 continue;
             var laid = false;
             var piece = new PieceId(PieceKinds.Snow, paintAt(cell.X, cell.Z).Name, 0);

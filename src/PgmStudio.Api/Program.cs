@@ -91,6 +91,7 @@ builder.Services.SwaggerDocument(o =>
     // And a field's default, where the code states one, is published as the wire writes it.
     // PgmStudio.Api.Endpoints.StatedDefaults says how.
     o.DocumentSettings += doc => doc.SchemaSettings.SchemaProcessors.Add(new StatedDefaults());
+    o.DocumentSettings += doc => doc.SchemaSettings.SchemaProcessors.Add(new BlockNameFields());
     // An operation is named after its route rather than the class serving it, since the name is what a
     // generated client calls the method. PgmStudio.Api.Endpoints.OperationNames says how.
     o.DocumentSettings += doc => doc.OperationProcessors.Add(new OperationNames());

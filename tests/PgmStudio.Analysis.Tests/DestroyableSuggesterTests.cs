@@ -70,7 +70,7 @@ public class DestroyableSuggesterTests
         var at = -30;
         foreach (var material in DestroyableMaterials.All)
         {
-            var id = PgmStudio.Minecraft.Palette.MaterialIds.IdOf(material);
+            var id = PgmStudio.Minecraft.Palette.Blocks.IdOf(material);
             for (var y = 15; y <= 17; y++) world[(at, y, 0)] = id;
             at += 20;   // far enough apart that neither isolation nor the ring sees the next one
         }

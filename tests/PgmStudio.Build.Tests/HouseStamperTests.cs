@@ -254,7 +254,7 @@ public sealed class HouseStamperTests
                     var id = world.GetBlock(x, y, z).Id;
                     if (id == Blocks.Air) continue;
                     if (y <= FloorY + new HouseStyle().Wall.Extent) continue;      // walls and gable, not roof
-                    await Assert.That(BlockRoles.IsFullCube(id)).IsTrue();
+                    await Assert.That(Blocks.Is(id, BlockTag.Full)).IsTrue();
                 }
     }
 
@@ -431,8 +431,8 @@ public sealed class HouseStamperTests
 
         await Assert.That(rake.Count).IsGreaterThan(2).Because("the rake has cubes and half courses in it");
         foreach (var (id, data) in rake)
-            await Assert.That(BlockMaterials.Of(id, data)).IsEqualTo("dark oak");
-        await Assert.That(rake.Any(block => BlockFamilies.IsSlab(block.Id))).IsTrue()
+            await Assert.That(Blocks.CutFrom(id, data)).IsEqualTo("dark oak");
+        await Assert.That(rake.Any(block => Blocks.Is(block.Id, BlockTag.Slab))).IsTrue()
             .Because("a stepped roof puts a half course in every rake column");
     }
 
@@ -451,7 +451,7 @@ public sealed class HouseStamperTests
             },
         });
 
-        var slabs = Rake(world).Where(block => BlockFamilies.IsSlab(block.Id)).ToList();
+        var slabs = Rake(world).Where(block => Blocks.Is(block.Id, BlockTag.Slab)).ToList();
 
         await Assert.That(slabs.Count).IsGreaterThan(0);
         foreach (var (id, data) in slabs)
@@ -495,7 +495,7 @@ public sealed class HouseStamperTests
                 await Assert.That(Top(world, x, z)).IsEqualTo((Top(world, x, z).Y, Blocks.OakStairs, Blocks.StairSouth));
             for (var z = 5; z <= 8; z++)
                 await Assert.That(Top(world, x, z)).IsEqualTo((Top(world, x, z).Y, Blocks.OakStairs, Blocks.StairNorth));
-            await Assert.That(BlockFamilies.IsStair(Top(world, x, 4).Id)).IsFalse();
+            await Assert.That(Blocks.Is(Top(world, x, 4).Id, BlockTag.Stair)).IsFalse();
         }
         await Assert.That(Top(world, 6, -1).Id).IsEqualTo(DarkOakStairs);
         await Assert.That(Top(world, -1, 2).Id).IsEqualTo(DarkOakStairs);
@@ -514,7 +514,7 @@ public sealed class HouseStamperTests
         await Assert.That(ridge.Id).IsEqualTo(Blocks.WoodenSlab);
         await Assert.That(ridge.Data).IsEqualTo(0);
         var west = Top(single, -1, 4);
-        await Assert.That(BlockFamilies.IsSlab(west.Id)).IsTrue();
+        await Assert.That(Blocks.Is(west.Id, BlockTag.Slab)).IsTrue();
         await Assert.That(single.GetBlock(-1, west.Y - 1, 4))
             .IsEqualTo((DarkOakStairs, Blocks.StairEast | Blocks.StairUpsideDown));
         var east = Top(single, 13, 4);
@@ -569,7 +569,7 @@ public sealed class HouseStamperTests
 
         var halves = Enumerable.Range(-1, 12)
             .Select(z => (Z: z, Top: Top(world, -1, z)))
-            .Where(column => BlockFamilies.IsSlab(column.Top.Id))
+            .Where(column => Blocks.Is(column.Top.Id, BlockTag.Slab))
             .ToList();
         await Assert.That(halves.Count).IsGreaterThan(2);
         var lowest = halves.MinBy(column => column.Top.Y);
@@ -590,7 +590,7 @@ public sealed class HouseStamperTests
         var slope = (from x in Enumerable.Range(1, 11) from z in Enumerable.Range(0, 9) where z != 4 select (x, z)).ToList();
         var rim = Enumerable.Range(-1, 15).Select(x => (X: x, Z: -1)).ToList();
         int Cubes(VoxelWorld world) => slope.Count(cell => Top(world, cell.x, cell.z).Id == Blocks.Planks);
-        int Slabs(VoxelWorld world) => rim.Count(cell => BlockFamilies.IsSlab(Top(world, cell.X, cell.Z).Id));
+        int Slabs(VoxelWorld world) => rim.Count(cell => Blocks.Is(Top(world, cell.X, cell.Z).Id, BlockTag.Slab));
 
         await Assert.That(Cubes(worn)).IsGreaterThan(slope.Count / 10);
         await Assert.That(Cubes(worn)).IsLessThan(slope.Count / 2);

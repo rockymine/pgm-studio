@@ -52,7 +52,7 @@ public sealed class HousePartLibraryEndpointsTests
     /// block's scaled by one factor, so the test is that factor existing.</summary>
     private static bool AnyShadeOf(IEnumerable<string> fills, int blockId, int blockData = 0)
     {
-        var full = Channels(BlockPalette.Hex(blockId, blockData));
+        var full = Channels(Blocks.Hex(blockId, blockData));
         var brightest = full.Max();
         return brightest > 0 && fills.Any(fill =>
         {
@@ -122,7 +122,7 @@ public sealed class HousePartLibraryEndpointsTests
         await Assert.That(AnyShadeOf(Fills(card), Blocks.Planks)).IsTrue();
         // The ground the sample stands on is stone laid to the front plane of the box, so it is the one thing
         // in the picture drawn unshaded. Cut to the roof, it is out of frame.
-        await Assert.That(Fills(card)).DoesNotContain(BlockPalette.Hex(Blocks.Stone, 0));
+        await Assert.That(Fills(card)).DoesNotContain(Blocks.Hex(Blocks.Stone, 0));
     }
 
     /// <summary>A roof part carries its own half-course slab, which is what lets the slab/pitch pairing run
@@ -224,8 +224,8 @@ public sealed class HousePartLibraryEndpointsTests
         // The cutaway is asked rather than the section: a section is a projection of the outside, and a slab
         // laid across the interior is behind the near wall in one. The cutaway is taken on the plane the
         // ladder stands in, which is the plane the slab and the clear under it are both on.
-        await Assert.That(Fills(with.Cutaway)).Contains(BlockPalette.Hex(Blocks.Bedrock, 0));
-        await Assert.That(Fills(without.Cutaway)).DoesNotContain(BlockPalette.Hex(Blocks.Bedrock, 0));
+        await Assert.That(Fills(with.Cutaway)).Contains(Blocks.Hex(Blocks.Bedrock, 0));
+        await Assert.That(Fills(without.Cutaway)).DoesNotContain(Blocks.Hex(Blocks.Bedrock, 0));
         // And the building is taller than the one-storey version, because a slab is what the second is on.
         await Assert.That(Height(with.Section)).IsGreaterThan(Height(without.Section));
     }
@@ -328,7 +328,7 @@ public sealed class HousePartLibraryEndpointsTests
         // A gable is a different building, not a different lid — it stands taller than the flat one it
         // replaced, and it is laid in the roof style's material rather than the built-in.
         await Assert.That(Height(gabled.Section)).IsGreaterThan(Height(flat.Section));
-        await Assert.That(Fills(gabled.Plan)).Contains(BlockPalette.Hex(Blocks.StainedClay, 0));
+        await Assert.That(Fills(gabled.Plan)).Contains(Blocks.Hex(Blocks.StainedClay, 0));
 
         // And binding nothing leaves the house exactly as it draws with no parts in the library at all.
         await Assert.That((await HousePreview(client, House("plain"))).Section).IsEqualTo(flat.Section);
@@ -353,8 +353,8 @@ public sealed class HousePartLibraryEndpointsTests
         await Assert.That(Height(three.Section)).IsGreaterThan(Height(one.Section));
         // The ladder is the thing a stack has and a single storey does not: three storeys have a way up, one
         // has nowhere to go. The cutaway is the view that shows it, being the plane the ladder stands in.
-        await Assert.That(Fills(three.Cutaway)).Contains(BlockPalette.Hex(Blocks.Ladder, 3));
-        await Assert.That(Fills(one.Cutaway)).DoesNotContain(BlockPalette.Hex(Blocks.Ladder, 3));
+        await Assert.That(Fills(three.Cutaway)).Contains(Blocks.Hex(Blocks.Ladder, 3));
+        await Assert.That(Fills(one.Cutaway)).DoesNotContain(Blocks.Hex(Blocks.Ladder, 3));
     }
 
     /// <summary>One preset, two heights: the house's own clear for a position overrides the storey style's, so

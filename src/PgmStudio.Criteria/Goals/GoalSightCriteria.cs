@@ -70,8 +70,8 @@ public static class GoalSightCriteria
         {
             if (Extent.Box(record, new Subject(stamp, part)) is not { } box) continue;
             var read = GoalSight.Read(new GoalTarget(kind, stamp.ToString(), team, box), sky,
-                (x, y, z) => BlockRoles.StopsSight(world.GetBlock(x, y, z).Id),
-                (x, y, z) => BlockRoles.InTheWay(world.GetBlock(x, y, z).Id), spawns);
+                (x, y, z) => Blocks.Is(world.GetBlock(x, y, z).Id, BlockTag.StopsSight),
+                (x, y, z) => Blocks.InTheWay(world.GetBlock(x, y, z).Id), spawns);
             if (read.Seat is null) continue;
             var blocks = box.Blocks().ToList();
 

@@ -269,7 +269,7 @@ static bool IsTreeBlock(int id, bool withWool) =>
     id is Blocks.Log or Blocks.Log2 or Blocks.Leaves or Blocks.Leaves2
     || id is 125 or 126                       // wooden double slab, wooden slab
     || id is 85 or 106                        // fence, vine
-    || BlockFamilies.IsStair(id) && id is 53 or 134 or 135 or 136 or 163 or 164
+    || Blocks.Is(id, BlockTag.Stair) && id is 53 or 134 or 135 or 136 or 163 or 164
     || withWool && id == Blocks.Wool;
 
 /// <summary>What each row of a world's trees is, and the trees their row does not describe — the author's

@@ -21,19 +21,6 @@ public readonly record struct Plant(int Id, int Data, bool Tall);
 public static class DressingPalette
 {
     // ── plants ──────────────────────────────────────────────────────────────────
-    public const int TallGrassBlock = 31;      // data 1 = grass, 2 = fern
-    public const int YellowFlower = 37;        // dandelion
-    public const int RedFlower = 38;           // data selects poppy / orchid / allium / tulips / daisy
-    public const int DoublePlant = 175;        // two blocks; upper half is data 8
-    public const int LilyPad = 111;
-    public const int DeadBushBlock = 32;
-    public const int CactusBlock = 81;
-    public const int BrownMushroomBlock = 39;
-    public const int RedMushroomBlock = 40;
-    public const int WheatBlock = 59;
-    public const int CarrotsBlock = 141;
-    public const int PotatoesBlock = 142;
-
     /// <summary>A crop's last growth stage: data 0 is just sown and this is ready. Wheat, carrots and potatoes
     /// all count eight.</summary>
     public const int CropRipe = 7;
@@ -49,30 +36,28 @@ public static class DressingPalette
     /// plant, which is what stops it dropping on the next block update.</summary>
     public const int DoublePlantUpper = 8;
 
-    public static readonly Plant Grass = new(TallGrassBlock, 1, Tall: false);
-    public static readonly Plant Fern = new(TallGrassBlock, 2, Tall: false);
-    public static readonly Plant Dandelion = new(YellowFlower, 0, Tall: false);
-    public static readonly Plant Poppy = new(RedFlower, 0, Tall: false);
-    public static readonly Plant BlueOrchid = new(RedFlower, 1, Tall: false);
-    public static readonly Plant OxeyeDaisy = new(RedFlower, 8, Tall: false);
+    public static readonly Plant Grass = new(Blocks.TallGrass, 1, Tall: false);
+    public static readonly Plant Fern = new(Blocks.TallGrass, 2, Tall: false);
+    public static readonly Plant Dandelion = new(Blocks.Dandelion, 0, Tall: false);
+    public static readonly Plant Poppy = new(Blocks.Flower, 0, Tall: false);
+    public static readonly Plant BlueOrchid = new(Blocks.Flower, 1, Tall: false);
+    public static readonly Plant OxeyeDaisy = new(Blocks.Flower, 8, Tall: false);
 
-    /// <summary>Two-block grass. It hides a crouching player, which is why a goal's own ground refuses
-    /// it.</summary>
-    public static readonly Plant TallGrass = new(DoublePlant, 2, Tall: true);
-    /// <summary>Two-block fern — cover for the same reason as tall grass.</summary>
-    public static readonly Plant LargeFern = new(DoublePlant, 3, Tall: true);
+    /// <summary>Two-block grass, which hides a crouching player.</summary>
+    public static readonly Plant TallGrass = new(Blocks.DoublePlant, 2, Tall: true);
+    /// <summary>Two-block fern, which hides a crouching player.</summary>
+    public static readonly Plant LargeFern = new(Blocks.DoublePlant, 3, Tall: true);
 
     /// <summary>The flowers a flower field draws from, in the order a share noise picks between them.</summary>
     public static readonly Plant[] Flowers = [Poppy, Dandelion, BlueOrchid, OxeyeDaisy];
 
-    /// <summary>A dead bush — dry ground's cover, on sand, clay and dirt.</summary>
-    public static readonly Plant DeadBush = new(DeadBushBlock, 0, Tall: false);
-    /// <summary>A cactus: one to <see cref="CactusTallest"/> blocks stacked, on sand only, with nothing solid
-    /// beside any of them.</summary>
-    public static readonly Plant Cactus = new(CactusBlock, 0, Tall: false);
+    /// <summary>A dead bush, which grows on sand, clay and dirt.</summary>
+    public static readonly Plant DeadBush = new(Blocks.DeadBush, 0, Tall: false);
+    /// <summary>A cactus, stacked up to <see cref="CactusTallest"/> on sand with nothing solid beside it.</summary>
+    public static readonly Plant Cactus = new(Blocks.Cactus, 0, Tall: false);
 
-    public static readonly Plant BrownMushroom = new(BrownMushroomBlock, 0, Tall: false);
-    public static readonly Plant RedMushroom = new(RedMushroomBlock, 0, Tall: false);
+    public static readonly Plant BrownMushroom = new(Blocks.BrownMushroom, 0, Tall: false);
+    public static readonly Plant RedMushroom = new(Blocks.RedMushroom, 0, Tall: false);
 
     /// <summary>The mushrooms a cover draws from, brown two in three.</summary>
     public static readonly Plant[] Mushrooms = [BrownMushroom, BrownMushroom, RedMushroom];
@@ -80,9 +65,9 @@ public static class DressingPalette
     /// <summary>The block a crop word sows, or null for a word that is not a crop.</summary>
     public static int? CropBlock(string crop) => crop switch
     {
-        CropKinds.Wheat => WheatBlock,
-        CropKinds.Carrots => CarrotsBlock,
-        CropKinds.Potatoes => PotatoesBlock,
+        CropKinds.Wheat => Blocks.Wheat,
+        CropKinds.Carrots => Blocks.Carrots,
+        CropKinds.Potatoes => Blocks.Potatoes,
         _ => null,
     };
 

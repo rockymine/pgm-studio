@@ -78,7 +78,7 @@ public sealed class MaterialSchema(HttpClient http)
     /// one node every other kind bottoms out in.</summary>
     public JsonObject Seed(string kind)
     {
-        if (Of(kind) is not { } info) return ThemeFields.Solid(1);
+        if (Of(kind) is not { } info) return ThemeFields.Solid("Stone");
 
         var node = new JsonObject { [ThemeFields.Kind] = kind };
         foreach (var field in info.Fields)

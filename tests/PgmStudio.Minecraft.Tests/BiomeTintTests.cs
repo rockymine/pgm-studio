@@ -17,9 +17,9 @@ public sealed class BiomeTintTests
     [Test]
     public async Task A_block_the_biome_does_not_touch_is_itself_everywhere()
     {
-        await Assert.That(BlockTints.Of(Cobblestone, 0)).IsEqualTo(TintChannel.None);
-        await Assert.That(BlockPalette.PackedRgbIn(Cobblestone, 0, Biome.Desert, 0, 0))
-            .IsEqualTo(BlockPalette.PackedRgb(Cobblestone, 0));
+        await Assert.That(Blocks.TintOf(Cobblestone, 0)).IsEqualTo(TintChannel.None);
+        await Assert.That(Blocks.PackedRgbIn(Cobblestone, 0, Biome.Desert, 0, 0))
+            .IsEqualTo(Blocks.PackedRgb(Cobblestone, 0));
     }
 
     /// <summary>The forest tint is what the palette baked in, so a forest column is the stored colour and the
@@ -27,8 +27,8 @@ public sealed class BiomeTintTests
     [Test]
     public async Task The_biome_the_palette_was_baked_at_moves_nothing()
     {
-        await Assert.That(BlockPalette.PackedRgbIn(GrassBlock, 0, Biome.Forest, 0, 0))
-            .IsEqualTo(BlockPalette.PackedRgb(GrassBlock, 0));
+        await Assert.That(Blocks.PackedRgbIn(GrassBlock, 0, Biome.Forest, 0, 0))
+            .IsEqualTo(Blocks.PackedRgb(GrassBlock, 0));
     }
 
     /// <summary>A grass block's texture is nearly white, so its colour in a biome is that biome's own grass
@@ -36,9 +36,9 @@ public sealed class BiomeTintTests
     [Test]
     public async Task Grass_takes_the_biomes_own_colour()
     {
-        var desert = BlockPalette.PackedRgbIn(GrassBlock, 0, Biome.Desert, 0, 0);
+        var desert = Blocks.PackedRgbIn(GrassBlock, 0, Biome.Desert, 0, 0);
 
-        await Assert.That(desert).IsNotEqualTo(BlockPalette.PackedRgb(GrassBlock, 0));
+        await Assert.That(desert).IsNotEqualTo(Blocks.PackedRgb(GrassBlock, 0));
         await Assert.That((uint)desert).IsEqualTo(BiomeTint.Of(Biome.Desert, TintChannel.Grass, 0, 0));
     }
 
@@ -47,12 +47,12 @@ public sealed class BiomeTintTests
     [Test]
     public async Task Only_the_biome_tinted_woods_leaves_move()
     {
-        await Assert.That(BlockTints.Of(OakLeaves, 0)).IsEqualTo(TintChannel.Foliage);
-        await Assert.That(BlockTints.Of(SpruceLeaves, 1)).IsEqualTo(TintChannel.None);
-        await Assert.That(BlockPalette.PackedRgbIn(SpruceLeaves, 1, Biome.Desert, 0, 0))
-            .IsEqualTo(BlockPalette.PackedRgb(SpruceLeaves, 1));
-        await Assert.That(BlockPalette.PackedRgbIn(OakLeaves, 0, Biome.Desert, 0, 0))
-            .IsNotEqualTo(BlockPalette.PackedRgb(OakLeaves, 0));
+        await Assert.That(Blocks.TintOf(OakLeaves, 0)).IsEqualTo(TintChannel.Foliage);
+        await Assert.That(Blocks.TintOf(SpruceLeaves, 1)).IsEqualTo(TintChannel.None);
+        await Assert.That(Blocks.PackedRgbIn(SpruceLeaves, 1, Biome.Desert, 0, 0))
+            .IsEqualTo(Blocks.PackedRgb(SpruceLeaves, 1));
+        await Assert.That(Blocks.PackedRgbIn(OakLeaves, 0, Biome.Desert, 0, 0))
+            .IsNotEqualTo(Blocks.PackedRgb(OakLeaves, 0));
     }
 
     /// <summary>Every biome but swampland answers one grass colour over the whole board; swampland answers

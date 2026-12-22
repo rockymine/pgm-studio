@@ -130,8 +130,8 @@ public static class TreeCriteria
         }
         if (Distance.Touching(space, tree.Id, TreesApart.Against!) is { } met)
             yield return Fails(TreesApart, [met.At], $"it meets {met.Piece} there");
-        if (Under(space, tree) is { } ground && !BlockRoles.RootsATree(ground.Id))
-            yield return Fails(TreeOnSoil, [ground.At], $"it stands on {BlockPalette.Name(ground.Id, ground.Data)}");
+        if (Under(space, tree) is { } ground && !Blocks.RootsATree(ground.Id))
+            yield return Fails(TreeOnSoil, [ground.At], $"it stands on {Blocks.Name(ground.Id, ground.Data)}");
 
         Judgement Fails(Criterion criterion, IReadOnlyList<(int X, int Y, int Z)> at, string says) =>
             criterion.Fails(tree.Id.ToString(), at, says) with { Piece = tree.Id };

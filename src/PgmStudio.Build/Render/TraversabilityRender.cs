@@ -249,17 +249,11 @@ public static class TraversabilityRender
             }
     }
 
-    /// <summary>Whether the <see cref="Walk.Headroom"/> blocks from <paramref name="from"/> up leave a player
-    /// room to stand — air, or something their body passes through. A flower, a torch and a carpet are
-    /// stepped past when the ground is found and must be stepped past here too, or a column reads as ground a
-    /// player cannot stand on for the sake of the daisy on it; a fence is decoration as well and does stop
-    /// them, which is why <see cref="BlockRoles.InTheWay"/> and not
-    /// <see cref="BlockRoles.StandsOnGround"/> is the predicate.</summary>
     private static bool Clear(ushort[] ids, int col, int from)
     {
         for (var y = from; y < from + Walk.Headroom; y++)
         {
-            if (BlockRoles.InTheWay(ids[(y << 8) | col])) return false;
+            if (Blocks.InTheWay(ids[(y << 8) | col])) return false;
         }
         return true;
     }
@@ -295,7 +289,7 @@ public static class TraversabilityRender
                 for (var y = 0; y + Walk.Headroom < Walk.WorldHeight; y++)
                 {
                     var id = ids[(y << 8) | col];
-                    if (id == 0 || BlockRoles.IsLiquid(id) || BlockRoles.StandsOnGround(id)) continue;
+                    if (id == 0 || Blocks.Is(id, BlockTag.Liquid | BlockTag.OnGround)) continue;
                     solid = true;
                     if (!Clear(ids, col, y + 1)) continue;
                     ground[cell] = y + 1;

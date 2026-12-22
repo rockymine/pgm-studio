@@ -106,9 +106,7 @@ public partial class SlotSelect
 
     private const string BlockKey = "block";
 
-    /// <summary>The block a slot takes the moment a block is chosen: stone, which is what unpainted ground
-    /// already is.</summary>
-    private static readonly SlotBlockDto Stone = new(1, 0, Laid: false);
+    private static readonly SlotBlockDto Stone = new(BlockNames.IdOf("Stone"), 0, Laid: false);
 
     private IReadOnlyList<SelectOption> Rows =>
     [
@@ -121,8 +119,7 @@ public partial class SlotSelect
 
     private StyleDto? Bound => Block is null ? Styles.FirstOrDefault(style => style.Id == Value) : null;
 
-    /// <summary>Whether a block has an axis to lay: the two log blocks.</summary>
-    private static bool Lays(int id) => id is 17 or 162;
+    private static bool Lays(int id) => BlockNames.Is(id, "log");
 
     private Task Picked(string value) => value == BlockKey
         ? ValueChanged.InvokeAsync(new SlotFill(0, Block ?? Stone))

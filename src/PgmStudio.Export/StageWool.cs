@@ -47,7 +47,7 @@ public static class StageWool
             for (var y = laid.Highest; y >= laid.Lowest; y--)
             {
                 var id = built.World.GetBlock(cell.X, y, cell.Z).Id;
-                if (id is 0 or Blocks.Bedrock) continue;
+                if (id is Blocks.Air or Blocks.Bedrock) continue;
                 built.World.SetBlock(cell.X, y, cell.Z, Blocks.Wool, colour);
             }
             painted[cell] = kind;

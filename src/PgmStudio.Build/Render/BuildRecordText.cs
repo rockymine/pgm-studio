@@ -39,7 +39,7 @@ public static class BuildRecordText
         written.AppendLine($"     {"prop",-16} {"image",5}  {"block",-16}  {"wanted",-20}  {"stood",-20}");
         foreach (var clip in dressing.Clips)
             written.AppendLine($"     {clip.Owner.Unit,-16} {clip.Owner.Image,5}  {$"({clip.X}, {clip.Y}, {clip.Z})",-16}  "
-                + $"{BlockPalette.Name(clip.Wanted, 0),-20}  {BlockPalette.Name(clip.Stood, 0),-20}");
+                + $"{PgmStudio.Minecraft.Palette.Blocks.Name(clip.Wanted, 0),-20}  {PgmStudio.Minecraft.Palette.Blocks.Name(clip.Stood, 0),-20}");
         return written.ToString();
     }
 

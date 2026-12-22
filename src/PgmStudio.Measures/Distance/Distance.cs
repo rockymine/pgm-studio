@@ -92,7 +92,7 @@ public static class Distance
                 for (var y = 0; y < height; y++)
                 {
                     var (id, _) = world.GetBlock(x, y, z);
-                    if (id == Blocks.Air || BlockRoles.IsLiquid(id) || (y > 0 && !carries(record.BlockAt(x, y, z)))) continue;
+                    if (id == Blocks.Air || Blocks.Is(id, BlockTag.Liquid) || (y > 0 && !carries(record.BlockAt(x, y, z)))) continue;
                     state[At(x, y, z)] = y == 0 ? held : carrying;
                     if (y == 0) floor.Enqueue((x, y, z));
                 }

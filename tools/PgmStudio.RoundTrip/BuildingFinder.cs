@@ -48,7 +48,7 @@ internal static class BuildingFinder
     /// <summary>What a roof may be seen through from above: nothing, everything standing on the ground, and
     /// the glass a greenhouse or a skylight is glazed with — a pane over a room is not the room's cover.</summary>
     private static bool Cover(int id) =>
-        id == 0 || BlockRoles.SeenThrough(id) || id is 20 or 95 or 102 or 160;
+        id == 0 || Blocks.Is(id, BlockTag.SeenThrough) || id is 20 or 95 or 102 or 160;
 
     /// <summary>A slab's high data bit says which half of its block it fills, not what it is made of, so a
     /// roof laid in upside-down slabs is the same roof as one laid in upright ones. Matching without masking
@@ -151,7 +151,7 @@ internal static class BuildingFinder
             // tail is exactly those columns; the bulk is the surface.
             var below = component.Where(terrain.ContainsKey).Select(cell => terrain[cell]).OrderBy(y => y).ToList();
             var groundLevel = below.Count > 0 ? below[(int)(below.Count * 0.9)] : roofs[0];
-            var materials = component.GroupBy(cell => BlockPalette.Name(columns[cell].RoofId, columns[cell].RoofData))
+            var materials = component.GroupBy(cell => Blocks.Name(columns[cell].RoofId, columns[cell].RoofData))
                 .OrderByDescending(group => group.Count()).Take(2)
                 .Select(group => $"{group.Key} {group.Count() * 100 / component.Count}%");
 

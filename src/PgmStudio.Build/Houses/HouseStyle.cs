@@ -448,7 +448,7 @@ public sealed record Doorway
         {
             if (DoorMaterials.Of(Door).Opens) return Math.Min(2, Height);
             if (!Head.Fits(CutWidth, Height)) return Height;
-            var genuineSlab = Head.Fill == DoorHeadFill.UpperSlab && BlockFamilies.IsSlab(Head.FillBlock);
+            var genuineSlab = Head.Fill == DoorHeadFill.UpperSlab && Blocks.Is(Head.FillBlock, BlockTag.Slab);
             return (Height - 1) + (genuineSlab ? 0.5m : 0m);
         }
     }

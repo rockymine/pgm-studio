@@ -15,7 +15,7 @@ public sealed class BlockSprites(BlockTextureSet textures, bool flat = false)
     public static uint Tint(BlockFaces? faces, int id, int data, byte biome, int x, int z)
     {
         if (faces?.Tint is { } fixedTint) return fixedTint;
-        var channel = BlockTints.Of(id, data);
+        var channel = Blocks.TintOf(id, data);
         return channel == TintChannel.None ? 0xFFFFFF : BiomeTint.Of(biome, channel, x, z);
     }
 

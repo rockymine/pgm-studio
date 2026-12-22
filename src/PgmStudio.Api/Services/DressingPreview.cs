@@ -220,7 +220,7 @@ public static class DressingPreview
         for (var y = GroundTop + SkyCourses; y >= 1; y--)
         {
             var (id, data) = world.GetBlock(x, y, z);
-            if (id != Blocks.Air) return BlockPalette.Hex(id, data);
+            if (id != Blocks.Air) return Blocks.Hex(id, data);
         }
         return null;
     }
@@ -269,7 +269,7 @@ public static class DressingPreview
     private static CellRaster SectionRaster(SideViewProjection view, int top, int cell)
         => new(view.Columns, top - GroundFrom + 1, cell, (column, screenRow) =>
             view.At(view.FromX + column, top - screenRow) is { } block
-                ? BlockPalette.Hex(block.Id, block.Data, block.Depth)
+                ? Blocks.Hex(block.Id, block.Data, block.Depth)
                 : null);
 
     /// <summary>The course a view is cropped at: a little clear air above the tallest thing it carries.</summary>

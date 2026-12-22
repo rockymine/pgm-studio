@@ -57,6 +57,12 @@ its run — or by a `style` row bound by id, never both. A single block is not a
 id and variant, which the block catalogue (`GET /terrain/blocks`) already answers, so it takes no row and no name.
 What the library lists as patterns is therefore only what mixes blocks, or tints one by team.
 
+**A document states a block by its numbers, by its name, or by both.** `GET /api/blocks` lists every Java 1.8 block
+with its id, data, game name, the Bukkit name `map.xml` uses, its groupings and what its data value means. A name
+stands in `name` beside a material's `id`, and in `slabName`, `stairName`, `railBlockName` and the like beside the
+field it names. It is the game name, read without regard to case, and the studio stores the numbers. A name no block has, or one
+that is not the block its numbers state, is refused at that field.
+
 **A name is letters, digits, spaces, dashes and underscores, and names one row of its kind.** A source names a
 row by it, so it is one a person types — no space at either end, none doubled — and two rows of a kind never
 carry it, compared without case; every table holds a unique index over its names. A save naming a row otherwise
@@ -751,6 +757,11 @@ Each request below is posted by a test and served as its route's example in the 
 { "kind": "banded", "axis": "height", "stack": { "ending": "cycle", "bands": [
   { "material": { "kind": "solid", "id": 24, "data": 0 }, "thickness": 3 },
   { "material": { "kind": "solid", "id": 24, "data": 2 }, "thickness": 6 } ] } }
+```
+
+```json POST /api/terrain/material-preview
+{ "kind": "checker", "size": 2, "even": { "kind": "solid", "name": "Andesite" },
+  "odd": { "kind": "solid", "id": 1, "data": 3, "name": "Diorite" } }
 ```
 
 ```json POST /api/terrain/material-preview

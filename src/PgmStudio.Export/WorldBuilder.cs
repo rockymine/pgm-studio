@@ -939,7 +939,7 @@ public static class WorldBuilder
     private static void StampSpawnerPads(VoxelWorld world, WorldProvenance provenance, MapIntent intent)
     {
         foreach (var (spawner, index) in (intent.Spawners ?? []).Select((spawner, index) => (spawner, index)))
-            if (MaterialIds.Block(spawner.Pad) is { } block && SpawnerGenerator.Ground(spawner) is { } pad)
+            if (Blocks.FromMaterial(spawner.Pad) is { } block && SpawnerGenerator.Ground(spawner) is { } pad)
             {
                 Placer.Place(world, provenance, PadStamp.Pad(pad.Size, block.Id, block.Data),
                     new Placement(new Frame(PadStamp.Anchor(pad)), new Height.Absolute(Column.AxisHolding(spawner.At.Y) - 1)),
@@ -955,7 +955,7 @@ public static class WorldBuilder
         for (var y = box.MinY; y < box.MaxY; y++)
         for (var z = box.MinZ; z < box.MaxZ; z++)
         for (var x = box.MinX; x < box.MaxX; x++)
-            if (BlockRoles.IsColorAffected(world.GetBlock(x, y, z).Id)) return true;
+            if (Blocks.Is(world.GetBlock(x, y, z).Id, BlockTag.Recoloured)) return true;
         return false;
     }
 

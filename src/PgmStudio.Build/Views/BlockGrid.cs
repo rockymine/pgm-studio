@@ -17,7 +17,7 @@ public sealed record BlockGrid(int Columns, int Rows, Func<int, int, GridBlock?>
 {
     /// <summary>The grid in palette colours, <paramref name="cell"/> pixels a block.</summary>
     public CellRaster Colours(int cell) => new(Columns, Rows, cell, (x, y) => BlockAt(x, y) is { } block
-        ? block.Biome is { } biome ? BlockPalette.Hex(block.Id, block.Data, biome, x, y) : BlockPalette.Hex(block.Id, block.Data)
+        ? block.Biome is { } biome ? Blocks.Hex(block.Id, block.Data, biome, x, y) : Blocks.Hex(block.Id, block.Data)
         : null);
 
     /// <summary>
@@ -46,7 +46,7 @@ public sealed record BlockGrid(int Columns, int Rows, Func<int, int, GridBlock?>
                 ? sprites.Face(shown.Id, shown.Data, top, shown.Biome ?? Biome.Plains, column, row)
                 : null;
             var flat = block is { } painted && sprite is null
-                ? Unpack((uint)BlockPalette.PackedRgb(painted.Id, painted.Data))
+                ? Unpack((uint)Blocks.PackedRgb(painted.Id, painted.Data))
                 : back;
 
             for (var py = 0; py < cell; py++)

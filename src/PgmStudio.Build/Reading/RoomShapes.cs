@@ -35,17 +35,14 @@ public static class RoomShapes
         var rooms = root["rooms"]?.Deserialize<Dictionary<string, RoomGround>>(SketchLayout.Json);
         var halls = layers.OfType<JsonObject>()
             .SelectMany(layer => layer["layout"]?["shapes"] as JsonArray ?? [])
-            .Where(shape => Word(shape?["operation"]) == ShapeOperations.Enclose)
-            .Select(shape => Word(shape?["id"])).OfType<string>()
+            .Where(shape => shape?["operation"].Word() == ShapeOperations.Enclose)
+            .Select(shape => shape?["id"].Word()).OfType<string>()
             .Select(Enclosure.PartsLayerOf).ToHashSet(StringComparer.Ordinal);
         var drawn = Of(intent, rooms, shellClearance, halls).ToList();
         if (drawn.Count == 0) return folded;
         foreach (var shape in drawn) shapes.Add(JsonSerializer.SerializeToNode(shape, Sparse));
         return root.ToJsonString(SketchLayout.Json);
     }
-
-    private static string? Word(JsonNode? node) =>
-        node is JsonValue value && value.TryGetValue<string>(out var word) ? word : null;
 
     /// <summary>The layout as it is stored: every room shape taken out of every layer, and what each stated
     /// about its ground written into <see cref="SketchLayout.Rooms"/> under its id. A layout carrying no room

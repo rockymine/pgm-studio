@@ -9,7 +9,7 @@ namespace PgmStudio.Build.Tests;
 
 /// <summary>
 /// DR-ROOT: a tree standing on ground nothing grows out of. The block read is the one under the trunk's
-/// standing level, asked before the trunk is written, and the answer is <c>BlockRoles.RootsATree</c> —
+/// standing level, asked before the trunk is written, and the answer is <c>Blocks.RootsATree</c> —
 /// grass and the three dirts, where the flora pass's own <c>SoilShare</c> also takes sand and gravel.
 /// </summary>
 public sealed class TreeOnBareGroundTests
@@ -124,9 +124,9 @@ public sealed class TreeOnBareGroundTests
         await Assert.That(DressingPalette.SoilShare(Blocks.HardenedClay, 0)).IsGreaterThan(0);
         await Assert.That(DressingPalette.SoilShare(Blocks.Gravel, 0)).IsEqualTo(0);
 
-        await Assert.That(BlockRoles.RootsATree(Blocks.Sand)).IsFalse();
-        await Assert.That(BlockRoles.RootsATree(Blocks.Gravel)).IsFalse();
-        await Assert.That(BlockRoles.RootsATree(Blocks.Grass)).IsTrue();
-        await Assert.That(BlockRoles.RootsATree(Blocks.Dirt)).IsTrue();
+        await Assert.That(Blocks.RootsATree(Blocks.Sand)).IsFalse();
+        await Assert.That(Blocks.RootsATree(Blocks.Gravel)).IsFalse();
+        await Assert.That(Blocks.RootsATree(Blocks.Grass)).IsTrue();
+        await Assert.That(Blocks.RootsATree(Blocks.Dirt)).IsTrue();
     }
 }

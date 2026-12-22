@@ -35,26 +35,16 @@ public static class SurfaceReport
     /// no family covers, which is a gap worth looking at.</para>
     /// </summary>
     private static string ToneName(int id, int data) =>
-        TerrainPalette.FamilyOf(id, data) ?? (BlockRoles.IsFullCube(id) ? "unnamed" : "partial block");
+        TerrainPalette.FamilyOf(id, data) ?? (Blocks.Is(id, BlockTag.Full) ? "unnamed" : "partial block");
 
-    /// <summary>Standing on the ground rather than being it — what grows and what an author placed. Kept, but
-    /// reported as a layer over its own soil.</summary>
-    private static bool IsDecoration(int id) => BlockRoles.IsFlora(id) || BlockRoles.IsDecoration(id);
+    private static bool IsDecoration(int id) => Blocks.Is(id, BlockTag.Growing | BlockTag.Placed);
 
-    /// <summary>A tree standing over the ground. Stepped past like decoration and <b>not</b> counted as
-    /// structure: the ground beneath a canopy is ground, and excluding it would drop a quarter of the map from
-    /// the sample and cut every material into fragments wherever a wood stands over it — which would then be
-    /// read as speckle rather than as the shade it is.</summary>
-    private static bool IsCanopy(int id) => BlockRoles.IsTree(id);
+    private static bool IsCanopy(int id) => Blocks.Is(id, BlockTag.Tree);
 
-    /// <summary>Neither ground nor decoration: the wood, glass and stone a structure is built from. Stepped
-    /// past so a roof does not report as terrain, and counted so the share it covers stays visible. Only full
-    /// blocks are here — a fence, a door, a rail and a carpet are decoration, and are read as a layer over the
-    /// ground they stand on rather than as a structure covering it.</summary>
-    private static bool IsBuilt(int id) => id is 5 or 20 or 35 or 43 or 44 or 47 or 53
-        or 58 or 61 or 62 or 95 or 98 or 102 or 108 or 109
-        or 114 or 125 or 126 or 128 or 134 or 135 or 136 or 156 or 160 or 163 or 164
-        or 180;
+    private static bool IsBuilt(int id) =>
+        Blocks.Is(id, BlockTag.Stair | BlockTag.Slab | BlockTag.Glass | BlockTag.Pane)
+        || id is Blocks.DoubleStoneSlab or Blocks.DoubleWoodenSlab or Blocks.Planks or Blocks.Wool or Blocks.StoneBricks
+            or Blocks.Bookshelf or Blocks.CraftingTable or Blocks.Furnace or Blocks.FurnaceLit;
 
     private readonly record struct Cell(int Ground, int GroundData, int GroundY, int Decor, int DecorData,
                                         int Depth, int Bed, int BedData, bool Built, bool Shaded);
@@ -160,7 +150,7 @@ public static class SurfaceReport
     /// or a slab belongs under its own legend colour, not under this one.</summary>
     private static IReadOnlyList<(string Name, int Count)> UnnamedMaterials(Dictionary<(int X, int Z), (int Id, int Data)> ground) =>
         [.. ground.Values
-            .Where(entry => TerrainPalette.FamilyOf(entry.Id, entry.Data) is null && BlockRoles.IsFullCube(entry.Id))
+            .Where(entry => TerrainPalette.FamilyOf(entry.Id, entry.Data) is null && Blocks.Is(entry.Id, BlockTag.Full))
             .GroupBy(entry => Material(entry.Id, entry.Data))
             .Select(group => (Name: group.Key, Count: group.Count()))
             .OrderByDescending(entry => entry.Count)];
@@ -231,7 +221,7 @@ public static class SurfaceReport
                     if (id == 0) continue;
                     if (IsCanopy(id)) { shaded = true; continue; }
                     if (IsDecoration(id)) { if (decor == 0) { decor = id; decorData = data[(y << 8) | col]; } continue; }
-                    if (BlockRoles.IsLiquid(id)) { depth++; continue; }
+                    if (Blocks.Is(id, BlockTag.Liquid)) { depth++; continue; }
                     if (IsBuilt(id)) { built = true; continue; }
 
                     if (depth > 0) { bed = id; bedData = data[(y << 8) | col]; }
@@ -242,14 +232,7 @@ public static class SurfaceReport
             }
     }
 
-    /// <summary>The identity a row is counted under, which must be the one it is printed under.
-    ///
-    /// <para>Block data carries a stair's facing and a wire's charge alongside a material's variant, and the
-    /// palette already resolves all of them to one name. Counting the raw pair therefore splits one material
-    /// across rows that read identically, divides its share between them, and — where the grouping also feeds
-    /// a measurement — divides the measurement too: two stairs laid side by side in different facings are not
-    /// each other's neighbours, so a staircase reports as random scatter.</para></summary>
-    private static string Material(int id, int data) => BlockPalette.Name(id, data);
+    private static string Material(int id, int data) => Blocks.Name(id, data);
 
     private static void ReportMaterials(Dictionary<(int X, int Z), Cell> columns,
                                         Dictionary<(int X, int Z), (int Id, int Data)> ground, int top)

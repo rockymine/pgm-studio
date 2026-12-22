@@ -83,14 +83,14 @@ public static class BlockCriteria
                 if (id == Blocks.Bedrock && Shows(world, x, y, z, below: kind != PieceKinds.Enclosure)
                     && !BedrockShown.Any(shown => kind == shown.Kind && (shown.Part is null || block?.Part == shown.Part)))
                     faults[BedrockHidden].Add((x, y, z));
-                if (y > 0 && BlockRoles.IsLiquid(id))
+                if (y > 0 && Blocks.Is(id, BlockTag.Liquid))
                 {
                     if (Open(world, record, x, y, z)) faults[FluidHeld].Add((x, y, z));
-                    if (Cover.Faces(world, x, y, z, BlockRoles.IsLiquid).Count == 0)
+                    if (Cover.Faces(world, x, y, z, id => Blocks.Is(id, BlockTag.Liquid)).Count == 0)
                         faults[FluidNotAlone].Add((x, y, z));
                 }
-                if (y > 0 && BlockRoles.IsSurfacing(id, data) && world.GetBlock(x, y - 1, z) is var (below, belowData)
-                    && BlockRoles.IsSurfacing(below, belowData))
+                if (y > 0 && Blocks.Is(id, data, BlockTag.Surfacing) && world.GetBlock(x, y - 1, z) is var (below, belowData)
+                    && Blocks.Is(below, belowData, BlockTag.Surfacing))
                     faults[SurfaceOneCourse].Add((x, y - 1, z));
             }
         }
@@ -102,7 +102,7 @@ public static class BlockCriteria
         {
             var (besideX, besideY, besideZ) = (x + face.X, y + face.Y, z + face.Z);
             return !Extent.Void(world, record, besideX, besideZ)
-                && (face.Y < 0 || besideY == 0 || !BlockRoles.IsLiquid(world.GetBlock(besideX, besideY - 1, besideZ).Id));
+                && (face.Y < 0 || besideY == 0 || !Blocks.Is(world.GetBlock(besideX, besideY - 1, besideZ).Id, BlockTag.Liquid));
         });
 
     private static bool Shows(VoxelWorld world, int x, int y, int z, bool below) =>

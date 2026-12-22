@@ -20,8 +20,6 @@ public static class CaveCarver
     /// <summary>The headroom a stalactite always leaves under it, so a passage stays one a player walks.</summary>
     private const int StandingRoom = 2;
 
-    private const int CobblestoneWall = 139, BrownMushroom = 39, RedMushroom = 40, CoalOre = 16, IronOre = 15;
-
     private static readonly (int Id, int Data)[] Floors =
         [(Blocks.Gravel, 0), (Blocks.Gravel, 0), (Blocks.Stone, 5), (Blocks.Clay, 0), (Blocks.Cobblestone, 0)];
 
@@ -74,7 +72,7 @@ public static class CaveCarver
             {
                 var floor = Floors[(int)(Draw(x, y, z, 0) * Floors.Length)];
                 laying.Colour(piece, x, y - 1, z, floor.Id, floor.Data);
-                if (Draw(x, y, z, 1) < 0.015) laying.Set(piece, x, y, z, Draw(x, y, z, 2) < 0.6 ? BrownMushroom : RedMushroom);
+                if (Draw(x, y, z, 1) < 0.015) laying.Set(piece, x, y, z, Draw(x, y, z, 2) < 0.6 ? Blocks.BrownMushroom : Blocks.RedMushroom);
                 continue;
             }
             if (Solid(x, y + 1, z) && below == Blocks.Air && Draw(x, y, z, 3) < 0.05)
@@ -83,7 +81,7 @@ public static class CaveCarver
                 while (headroom < 8 && laying.GetBlock(x, y - headroom, z).Id == Blocks.Air) headroom++;
                 var drip = Math.Min(1 + (int)(Draw(x, y, z, 4) * 2.5), headroom - StandingRoom);
                 for (var k = 0; k < drip; k++)
-                    laying.Set(piece, x, y - k, z, k < drip - 1 ? Blocks.Stone : CobblestoneWall);
+                    laying.Set(piece, x, y - k, z, k < drip - 1 ? Blocks.Stone : Blocks.CobblestoneWall);
             }
         }
 
@@ -92,7 +90,7 @@ public static class CaveCarver
             {
                 var (wallX, wallY, wallZ) = (x + dx, y + dy, z + dz);
                 if (laying.GetBlock(wallX, wallY, wallZ) != (Blocks.Stone, 0) || Draw(wallX, wallY, wallZ, 5) >= 0.02) continue;
-                laying.Colour(piece, wallX, wallY, wallZ, Draw(wallX, wallY, wallZ, 6) < 0.6 ? CoalOre : IronOre);
+                laying.Colour(piece, wallX, wallY, wallZ, Draw(wallX, wallY, wallZ, 6) < 0.6 ? Blocks.CoalOre : Blocks.IronOre);
             }
     }
 

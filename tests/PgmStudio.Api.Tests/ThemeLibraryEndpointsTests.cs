@@ -106,8 +106,8 @@ public sealed class ThemeLibraryEndpointsTests
         var styles = await client.GetFromJsonAsync<List<StyleDto>>("/api/styles");
         // A stack is browsed by its section view, which is where its layers are — both blocks have to be in it.
         var card = await CardPictures.SvgAsync(client, styles![0].Preview);
-        await Assert.That(card).Contains(BlockPalette.Hex(Blocks.Grass, 0));
-        await Assert.That(card).Contains(BlockPalette.Hex(Blocks.Dirt, 0));
+        await Assert.That(card).Contains(Blocks.Hex(Blocks.Grass, 0));
+        await Assert.That(card).Contains(Blocks.Hex(Blocks.Dirt, 0));
     }
 
     [Test]
@@ -175,9 +175,9 @@ public sealed class ThemeLibraryEndpointsTests
             "draft", false, 1, RimEdgeModes.Drop, true, [new ThemeBucketDto(ThemeBuckets.Fill, 0, gold, 0, true)])))
             .Content.ReadFromJsonAsync<ThemePreviewDto>();
 
-        await Assert.That(preview!.Section).Contains(BlockPalette.Hex(Blocks.GoldBlock, 0));
-        await Assert.That(preview.Buckets[ThemeBuckets.Fill]).Contains(BlockPalette.Hex(Blocks.GoldBlock, 0));
-        await Assert.That(preview.Buckets[ThemeBuckets.Rim]).Contains(BlockPalette.Hex(Blocks.Stone, 0));
+        await Assert.That(preview!.Section).Contains(Blocks.Hex(Blocks.GoldBlock, 0));
+        await Assert.That(preview.Buckets[ThemeBuckets.Fill]).Contains(Blocks.Hex(Blocks.GoldBlock, 0));
+        await Assert.That(preview.Buckets[ThemeBuckets.Rim]).Contains(Blocks.Hex(Blocks.Stone, 0));
 
         await Assert.That((await client.GetFromJsonAsync<List<ThemeSummary>>("/api/themes"))!.Count).IsEqualTo(0);
     }
@@ -217,7 +217,7 @@ public sealed class ThemeLibraryEndpointsTests
         // The sample plateau shows it: with no rim and no wall the edge column is body all the way up.
         var preview = await (await client.PostAsJsonAsync("/api/themes/preview", save))
             .Content.ReadFromJsonAsync<ThemePreviewDto>();
-        await Assert.That(preview!.Section).DoesNotContain(BlockPalette.Hex(Blocks.QuartzBlock, 0));
+        await Assert.That(preview!.Section).DoesNotContain(Blocks.Hex(Blocks.QuartzBlock, 0));
     }
 
     [Test]

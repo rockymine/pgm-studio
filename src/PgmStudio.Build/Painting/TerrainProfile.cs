@@ -140,9 +140,7 @@ public sealed class TerrainProfile
             _columns[cell] = Classify(cell.Item1, cell.Item2, facts);
     }
 
-    /// <summary>Whether a block over a column's top takes the column's top course from it: a whole block does,
-    /// and so does a liquid, which stands on a bed rather than on open ground.</summary>
-    private static bool Covers(int blockId) => BlockRoles.IsFullCube(blockId) || BlockRoles.IsLiquid(blockId);
+    private static bool Covers(int blockId) => Blocks.Is(blockId, BlockTag.Full | BlockTag.Liquid);
 
     /// <summary>Every column of the footprint with its facts — what the band resolver consumes. A column
     /// carrying a stamp is among them: its bands are resolved like any other and the stone-only rule decides,
