@@ -31,7 +31,7 @@ public static class OperationTable
         Placed<BannerSettings>(PieceKinds.FlagPost, BuildStages.GamePieces, StructureOperations.Banner),
         Placed<MarkerSettings>(PieceKinds.Marker, BuildStages.GamePieces, GoalOperations.Marker),
         Placed<Intent.SpawnerIntent>(PieceKinds.Spawner, BuildStages.Populate, StructureOperations.SpawnerPad),
-        Placed<Intent.ScoreBoxIntent>(PieceKinds.ScoreBox, BuildStages.Populate, StructureOperations.ScoreBox),
+        Placed<Intent.ScoreBoxIntent>(PieceKinds.ScoreBox, BuildStages.GamePieces, StructureOperations.ScoreBox),
         Placed<Intent.ObserverIntent>(PieceKinds.Observer, BuildStages.Populate, StructureOperations.Observer),
     ];
 

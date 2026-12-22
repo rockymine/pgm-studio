@@ -111,7 +111,7 @@ public static class PieceKinds
     /// <summary>The snow one theme lays on the ground.</summary>
     public const string Snow = "snow";
 
-    /// <summary>The air of a box a score is counted in.</summary>
+    /// <summary>A box a score is counted in, with its floor, door and wall.</summary>
     public const string ScoreBox = "scoreBox";
 
     /// <summary>The kinds a room lays a foundation for.</summary>

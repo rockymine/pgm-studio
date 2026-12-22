@@ -72,9 +72,21 @@ public static class StructureOperations
             site.Place(PadStamp.Pad(pad.Size, block.Id, block.Data), piece);
     }
 
-    /// <summary>Clears the box a score is counted in.</summary>
-    public static void ScoreBox(BuildSite site, Piece piece, ScoreBoxIntent score) =>
-        site.Place(StructureStamper.Cleared(score.Box), piece);
+    /// <summary>Sets a score box into the wall that stands round it, and closes it where none does.</summary>
+    public static void ScoreBox(BuildSite site, Piece piece, ScoreBoxIntent score)
+    {
+        if (!score.Box.Size.IsSolid) return;
+        var frame = piece.Placement.Frame;
+        var along = frame.ToLocal(score.Box.Footprint);
+        var size = new BlockSize(along.Width, score.Box.Height, along.Depth);
+        bool Stands((int X, int Y, int Z) at)
+        {
+            var (x, z) = frame.ToMap((at.X, at.Z));
+            return site.World.GetBlock(x, score.Box.MinY + at.Y, z).Id != Blocks.Air;
+        }
+        var color = TeamColours.DamageOf(score.Team, site.Map.Intent.Teams);
+        site.Place(StructureStamper.ScoreBox(size, StructureStamper.ScoreBoxPassage(size, Stands), color, Stands), piece);
+    }
 
     /// <summary>Stands the observer stand at its stated height, or over what is built there.</summary>
     public static void Observer(BuildSite site, Piece piece, ObserverIntent observer)
