@@ -100,6 +100,7 @@ public sealed class StandingTests
 
         await Assert.That(built.Build).IsNotNull();
         await Assert.That(built.MaxHeight).IsEqualTo(40);
-        await Assert.That(Standing.Stated(Board()).Build).IsNull();
+        await Assert.That(Standing.Stated(new MapIntent()).Build).IsNull();
+        await Assert.That(Standing.Stated(Board()).Build).IsNotNull().Because("the board is played for a score");
     }
 }

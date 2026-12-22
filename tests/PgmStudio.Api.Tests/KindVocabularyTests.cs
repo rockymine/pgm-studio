@@ -39,7 +39,7 @@ public sealed class KindVocabularyTests
     public async Task Every_prop_kind_has_a_prototype_the_pass_can_ask()
     {
         foreach (var kind in PieceKinds.Props)
-            await Assert.That(PlacedProp.PlacementOrderOf(kind)).IsNotNull()
+            await Assert.That(ReaderTable.PlaceOfProp(kind)).IsNotNull()
                 .Because($"'{kind}' is a prop kind and the pass has no order for it");
     }
 

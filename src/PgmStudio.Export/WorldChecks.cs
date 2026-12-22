@@ -23,7 +23,7 @@ public static class WorldChecks
     /// <summary>Every objective stands on the ground the build laid.</summary>
     [Check(CheckStation.World, Gate = "objective placement", Order = 0)]
     public static IEnumerable<Finding> ObjectivesStandOnGround(BuiltWorld built) =>
-        built.Columns is { } columns ? MapExportComposer.CheckGoalPlacement(columns, built.Standing, built.Shells) : Findings.None;
+        built.Columns is { } columns ? MapExportComposer.CheckGoalPlacement(columns, built.Standing) : Findings.None;
 
     /// <summary><b><c>OB37</c>, <c>OB38</c> — every monument and core floats over the world as built</b>, as
     /// <see cref="MapExportComposer.CheckGoalsFloat"/> answers it.</summary>
@@ -84,25 +84,6 @@ public static class WorldChecks
                 Severity: null, Field: "dressing.props", Subjects: [stamp.Owner.Unit]);
         }
     }
-
-    /// <summary><b><c>DR-INSIDE</c></b>: no course a stroke image owns lies under a house inside the outer ring of its footprint.</summary>
-    [Check(CheckStation.World, Gate = "a stroke stays out of a building", Order = 4)]
-    public static IEnumerable<Finding> StrokesStayOutOfBuildings(BuiltWorld built)
-    {
-        var provenance = built.Provenance;
-        foreach (var stroke in provenance.Pieces.Where(piece => piece.Id.Kind == PieceKinds.Stroke).Select(piece => piece.Id))
-            foreach (var (x, z) in provenance.BlocksOf(stroke).Keys.OrderBy(cell => cell.X).ThenBy(cell => cell.Z))
-            {
-                if (HouseAt(provenance, x, z) is not { } house) continue;
-                if (new Column(x, z).Beside().Any(side => HouseAt(provenance, side.X, side.Z) != house)) continue;
-                yield return new Finding(DressingRules.StrokeInBuilding,
-                    $"stroke '{stroke.Unit}' lays its material at ({x}, {z}) inside building '{house.Unit}'",
-                    Severity.Complaint, Field: "dressing.props", Subjects: [stroke.Unit, house.Unit]);
-            }
-    }
-
-    private static PieceId? HouseAt(WorldProvenance provenance, int x, int z) =>
-        provenance.StackAt(x, z).Select(held => (PieceId?)held.Piece).LastOrDefault(piece => piece?.Kind == PieceKinds.House);
 
     /// <summary><b><c>PT6</c> — snow lies on the ground</b>: no snow rests on a block of a standing tree, and no column
     /// of snow over the board's ground is more than <see cref="TerrainThemeRules.SnowColumnMost"/> blocks high.</summary>

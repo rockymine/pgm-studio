@@ -19,10 +19,11 @@ public enum SubjectKind
 /// <summary>What a measure is taken of: a piece or one of its parts, a region, or the map.</summary>
 /// <param name="Kind">What the subject is.</param>
 /// <param name="Word">The piece kind or region name, or null for any.</param>
-/// <param name="Part">The part measured, or null for the whole piece.</param>
+/// <param name="Part">The part measured, or the team of a region, or null.</param>
 /// <param name="Piece">The one piece measured, or null where the word names many.</param>
 /// <param name="Outdoors">Whether pieces under an enclosure are left out.</param>
-public readonly record struct Subject(SubjectKind Kind, string? Word = null, string? Part = null, PieceId? Piece = null, bool Outdoors = false)
+/// <param name="Number">Which region of the word, or null for each of them.</param>
+public readonly record struct Subject(SubjectKind Kind, string? Word = null, string? Part = null, PieceId? Piece = null, bool Outdoors = false, int? Number = null)
 {
     /// <summary>One piece, or one part of it.</summary>
     public Subject(PieceId thing, string? part = null) : this(SubjectKind.Piece, thing.Kind, part, thing) { }
@@ -42,8 +43,9 @@ public readonly record struct Subject(SubjectKind Kind, string? Word = null, str
     /// <summary>The one piece measured; throws where the subject is none.</summary>
     public PieceId Thing() => Piece ?? throw new InvalidOperationException($"'{this}' is not one piece.");
 
-    /// <summary>The piece's id, else the word, else "map".</summary>
-    public override string ToString() => Piece?.ToString() ?? Word ?? "map";
+    /// <summary>The piece's id, else the word with a region's number and team, else "map".</summary>
+    public override string ToString() => Piece?.ToString()
+        ?? (Kind == SubjectKind.Region ? Word + (Number is { } number ? $" {number}" : "") + (Part is { } team ? $" of {team}" : "") : Word ?? "map");
 
     /// <summary>The blocks the subject owns, column by column.</summary>
     public IReadOnlyDictionary<(int X, int Z), CourseSet> BlocksIn(WorldProvenance record) => record.BlocksOf(Thing(), Part);
