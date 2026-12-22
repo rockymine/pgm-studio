@@ -1,10 +1,9 @@
 using PgmStudio.Geom;
 using PgmStudio.Build.Houses;
 using PgmStudio.Intent;
-using PgmStudio.Pgm.Authoring;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Export;
+namespace PgmStudio.Build.Reading;
 
 /// <summary>
 /// The wings a room's house is stamped from: the room's resolved frame as the first, wearing what the house's

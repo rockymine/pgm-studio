@@ -1,3 +1,4 @@
+using PgmStudio.Build.Builder;
 using System.Text.Json;
 using PgmStudio.Build;
 using PgmStudio.Minecraft;
@@ -7,7 +8,7 @@ using PgmStudio.Vocabulary;
 using PgmStudio.Build.Sketch;
 using PgmStudio.Intent;
 
-namespace PgmStudio.Export;
+namespace PgmStudio.Build.Reading;
 
 /// <summary>
 /// The room styles a map's shells are stamped with: the snapshots on the

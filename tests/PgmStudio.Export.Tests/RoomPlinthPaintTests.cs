@@ -1,3 +1,5 @@
+using PgmStudio.Build.Reading;
+using PgmStudio.Build.Builder;
 using PgmStudio.World;
 using PgmStudio.Vocabulary;
 using System.Text.Json.Nodes;
@@ -124,8 +126,8 @@ public sealed class RoomPlinthPaintTests
                 ? w with { House = RoomHouse.Over(new Rectangle(23, 50, 28, 55)) } : w)],
         };
         var built = WorldBuilder.Build(doc.ToJsonString(), framed);
-        var frame = WorldBuilder.WoolFrame(framed.Wools![0], HouseStyle.Wool);
-        var floor = WorldBuilder.FrameFloor(frame, built.Surface);
+        var frame = RoomFraming.WoolFrame(framed.Wools![0], HouseStyle.Wool);
+        var floor = RoomFraming.FrameFloor(frame, built.Surface);
 
         // A footprint this small carries no walls, so the plinth is the floor rather than something under it.
         await Assert.That(frame.Wall).IsEqualTo(0);

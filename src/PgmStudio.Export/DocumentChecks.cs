@@ -6,14 +6,6 @@ using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Export;
 
-/// <summary>What the <see cref="CheckStation.Document"/> station reads: a map's stored documents before anything is
-/// built. Either may be missing: a map authored in Configure has an intent and no layout, and a board still being
-/// drawn has a layout and no intent.</summary>
-/// <param name="Intent">The game settings, or null where the map has none.</param>
-/// <param name="LayoutJson">The sketch layout as stored, or null where the map has none.</param>
-/// <param name="PlacesJson">The places document as stored, or null where the map has none.</param>
-public sealed record MapDocuments(MapIntent? Intent, string? LayoutJson, string? PlacesJson = null);
-
 /// <summary>The checks of a map's stored documents, asked by the findings read and by the export, in the order the
 /// findings read has always listed them: the pieces, the board's play rules, the rooms, the measures, the materials
 /// and the finish.</summary>

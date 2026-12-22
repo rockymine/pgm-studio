@@ -1,3 +1,4 @@
+using PgmStudio.Build.Reading;
 using PgmStudio.Geom;
 using System.Globalization;
 using PgmStudio.Pgm;
@@ -172,7 +173,7 @@ if (topIdx >= 0 && topIdx + 2 < args.Length)
         var other => throw new ArgumentException($"no top-down layer '{other}' — have: ground, structure, foliage, objectives, combined"),
     } : TopDownSubject.Combined;
     var treePoints = dressingIdx >= 0 && dressingIdx + 1 < args.Length
-        ? PgmStudio.Export.DressingScope.TreeFootprints(File.ReadAllText(args[dressingIdx + 1]))
+        ? DressingScope.TreeFootprints(File.ReadAllText(args[dressingIdx + 1]))
         : null;
     return TopDownRender.Run(
         args[topIdx + 1], args[topIdx + 2], PgmStudio.Export.DeclaredBoxes.Overlays(overlayMap),

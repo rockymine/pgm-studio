@@ -6,7 +6,6 @@ using System.Globalization;
 using PgmStudio.Minecraft;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Intent;
-using PgmStudio.Pgm.Authoring;
 using PgmStudio.Build.Reading;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
@@ -17,62 +16,8 @@ using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 using PgmStudio.Build.Sketch;
 
-namespace PgmStudio.Export;
+namespace PgmStudio.Build.Builder;
 
-/// <summary>A built world, with the intent it was built from and everything a check reads of the build.</summary>
-/// <param name="World">The world.</param>
-/// <param name="SpawnX">The world spawn's x.</param>
-/// <param name="SpawnY">The world spawn's y.</param>
-/// <param name="SpawnZ">The world spawn's z.</param>
-/// <param name="Standing">Where every piece of the intent stands in it.</param>
-/// <param name="Provenance">The build record.</param>
-/// <param name="Shells">The building each kind of room was finished with.</param>
-/// <param name="Declined">What the build said, or null; read <see cref="Declines"/>.</param>
-/// <param name="Columns">The solid runs the ground was laid from.</param>
-/// <param name="Dressing">What the dressing placed and what it declined.</param>
-/// <param name="Ground">The first air course over each ground column.</param>
-/// <param name="ThingLayers">The layers of <paramref name="Columns"/> that belong to a thing.</param>
-/// <param name="Enclosures">The underground sections, each image apart.</param>
-/// <param name="WoolDoors">The blocks filling wool room doorways, which a player breaks.</param>
-/// <param name="SurfaceByLayer">The first air course over each layer's own span.</param>
-/// <param name="Moves">Every move that made the ground, in order.</param>
-/// <param name="Regions">The columns of each <see cref="PlayRegions"/> word, or null without dressing.</param>
-public sealed record BuiltWorld(
-    VoxelWorld World, int SpawnX, int SpawnY, int SpawnZ, Standing Standing, WorldProvenance Provenance,
-    RoomShells Shells,
-    IReadOnlyList<Finding>? Declined = null,
-    IReadOnlyList<ColumnSegment>? Columns = null,
-    DressingPlacement Dressing = default,
-    IReadOnlyDictionary<(int X, int Z), int>? Ground = null,
-    IReadOnlySet<string>? ThingLayers = null,
-    IReadOnlyList<Enclosure>? Enclosures = null,
-    IReadOnlySet<(int X, int Y, int Z)>? WoolDoors = null,
-    IReadOnlyDictionary<string, IReadOnlyDictionary<(int X, int Z), int>>? SurfaceByLayer = null,
-    IReadOnlyList<GroundMove>? Moves = null,
-    IReadOnlyDictionary<string, Columns>? Regions = null)
-{
-    /// <summary>The intent it was built from, as its author stated it.</summary>
-    public MapIntent Intent => Standing.Intent;
-
-    /// <summary>The ground a thing placed on <paramref name="layer"/> stands on, as it was stamped
-    /// (<see cref="BuiltTerrain.SurfaceFor"/>): that layer's own tops, or <see cref="Surface"/> for no layer and for
-    /// one the board has no ground on.</summary>
-    public IReadOnlyDictionary<(int X, int Z), int> SurfaceFor(string? layer) =>
-        layer is { Length: > 0 } named && SurfaceByLayer?.TryGetValue(named, out var tops) == true ? tops! : Surface;
-
-    /// <summary>The <b>terrain's</b> surface, cell by cell — the tops of everything on the board that is not
-    /// a thing. What a pass reading "where does the ground reach here" takes: deriving it from
-    /// <see cref="Columns"/> answers with whatever flies over a cell, so a field a balloon stands off reads
-    /// as ground thirty blocks up.</summary>
-    public IReadOnlyDictionary<(int X, int Z), int> Surface => Ground ?? Empty;
-
-    private static readonly IReadOnlyDictionary<(int X, int Z), int> Empty =
-        new Dictionary<(int X, int Z), int>();
-
-    /// <summary>Every prop that did not land, and why. Never null — a caller spreading this into a list of
-    /// warnings must not have to tell an absent list from an empty one.</summary>
-    public IReadOnlyList<Finding> Declines => Declined ?? [];
-}
 
 /// <summary>
 /// Assembles a playable Anvil world for a sketch-originated map from its sketch layout + authoring intent
@@ -91,7 +36,7 @@ public static class WorldBuilder
                                    string? placesJson = null)
     {
         var woolStyle = BuildOptions.OfSketch(layoutJson, placesJson).Shells.Wool;
-        layoutJson = RoomShapes.Project(layoutJson, intent, wool => ShellClearance(wool, woolStyle));
+        layoutJson = RoomShapes.Project(layoutJson, intent, wool => RoomFraming.ShellClearance(wool, woolStyle));
         return BuildOn(BuildGround.OfSketch(layoutJson), intent,
                        BuildOptions.OfSketch(layoutJson, placesJson) with { StopAfter = stopAfter, DoorsOf = WoolDoors.Over(layoutJson, intent) });
     }
@@ -201,11 +146,11 @@ public static class WorldBuilder
             var w = wools[i];
             var slug = ColorSlug(w, teams);
             var shell = RoomStyleScope.StyleOf(w.House, woolStyle, HouseStyle.Wool);
-            var frame = WoolFrame(w, woolStyle, standing.DoorsOf(w));
+            var frame = RoomFraming.WoolFrame(w, woolStyle, standing.DoorsOf(w));
             if (OversizedRoom("wool", w.Owner, frame) is { } oversized) built.Add(oversized);
             // The storey this room was stated for, or the top one where it named none.
             var woolGround = terrain.SurfaceFor(w.Layer);
-            var fy = FrameFloor(frame, woolGround, shell);
+            var fy = RoomFraming.FrameFloor(frame, woolGround, shell);
             var (wings, unjoined) = RoomHouses.Of(w.House, frame, w.Protection, w.Id, options.Symmetry.ImageTurn(w.Stamp.Image));
             built.AddRange(unjoined);
             // The house now; what is played in it with the gameplay stage below.
@@ -235,11 +180,11 @@ public static class WorldBuilder
         {
             var s = intent.Spawns[spawnIndex];
             var shell = RoomStyleScope.StyleOf(s.House, spawnStyle, HouseStyle.Spawn);
-            var room = SpawnRoom(s, spawnStyle);
+            var room = RoomFraming.SpawnRoom(s, spawnStyle);
             var frame = room.Frame;
             if (OversizedRoom("spawn", s.Team, frame) is { } field) built.Add(field);
             var spawnGround = terrain.SurfaceFor(s.Layer);
-            var fy = FrameFloor(frame, spawnGround, shell);
+            var fy = RoomFraming.FrameFloor(frame, spawnGround, shell);
             var (wings, unjoined) = RoomHouses.Of(s.House, frame, s.Protection, s.Id, options.Symmetry.ImageTurn(s.Stamp.Image));
             built.AddRange(unjoined);
 
@@ -463,8 +408,8 @@ public static class WorldBuilder
         {
             var (ox, oz) = ObjectiveFootprint.AnchorCell(obs.Point.X, obs.Point.Z);
             var (sides, _) = standing.ObserverFacing();
-            var statedFloor = SafeFloor((int)Math.Round(obs.Point.Y, MidpointRounding.AwayFromZero));
-            var platformFloor = SafeFloor(ObserverStandStamper.ClearFloorAt(
+            var statedFloor = RoomFraming.SafeFloor((int)Math.Round(obs.Point.Y, MidpointRounding.AwayFromZero));
+            var platformFloor = RoomFraming.SafeFloor(ObserverStandStamper.ClearFloorAt(
                 world, ObserverStandStamper.Footprint(ox, oz, sides), statedFloor));
             if (platformFloor != statedFloor)
                 built.Add(new Finding(ExportRules.ObserverSeated,
@@ -764,7 +709,7 @@ public static class WorldBuilder
     private static void StampSpawnerPads(VoxelWorld world, WorldProvenance provenance, MapIntent intent)
     {
         foreach (var (spawner, index) in (intent.Spawners ?? []).Select((spawner, index) => (spawner, index)))
-            if (Blocks.FromMaterial(spawner.Pad) is { } block && SpawnerGenerator.Ground(spawner) is { } pad)
+            if (Blocks.FromMaterial(spawner.Pad) is { } block && SpawnPad.Marking(spawner.At) is { } pad)
             {
                 Placer.Place(world, provenance, PadStamp.Pad(pad.Size, block.Id, block.Data),
                     new Placement(new Frame(PadStamp.Anchor(pad)), new Height.Absolute(Column.AxisHolding(spawner.At.Y) - 1)),
@@ -843,36 +788,6 @@ public static class WorldBuilder
             Severity.Complaint, Subjects: [owner.Unit]));
     }
 
-    /// <summary>The XZ footprints (min/max inclusive) of the renewable iron cubes — the regions the map.xml
-    /// renewables wiring covers so the mined ore regrows (ST2): every placeable spawn-side cube (WX8) plus
-    /// any legacy <see cref="IronCube.Renew"/> directives an older stored intent still carries. Empty when
-    /// there are none.</summary>
-    public static IReadOnlyList<(int MinX, int MinZ, int MaxX, int MaxZ)> RenewableCubeFootprints(
-        MapIntent intent, RoomShells shells)
-    {
-        var footprints = new List<(int MinX, int MinZ, int MaxX, int MaxZ)>();
-        foreach (var s in intent.Spawns)
-            foreach (var iron in SpawnRoom(s, shells.Spawn).Iron)
-                if (iron.Placeable)
-                    footprints.Add((iron.MinX, iron.MinZ, iron.MinX + iron.Size - 1, iron.MinZ + iron.Size - 1));
-        if (intent.Structures is { } structures)
-            footprints.AddRange(structures.IronCubes.Where(c => c.Renew).Select(c =>
-                (c.MinX, c.MinZ, c.MinX + RoomFrames.IronSpan - 1, c.MinZ + RoomFrames.IronSpan - 1)));
-        return footprints;
-    }
-
-    // A shell's roof sits at floorY + its style's top layer, so the floor must leave that much headroom below
-    // the world ceiling — clamp every structure floor here so an author-elevated island can't push a stamp
-    // past 255. A taller shell clamps lower, which is why the style is read rather than assumed.
-    /// <summary>A floor low enough that the shell over it cannot run past the world ceiling. A gable's ridge
-    /// climbs with the footprint it spans, so the headroom is reserved against that rather than against the
-    /// flat answer — otherwise a tall roof near the top of the world is clipped instead of lowered.</summary>
-    internal static int SafeFloor(
-        int y, HouseStyle? style = null, int width = 0, int depth = 0, Side? front = null)
-        => Math.Clamp(y, 1, VoxelWorld.MaxHeight - 1 - (style is null
-            ? HouseStyle.MaxTopCourse
-            : style.TopCourseOver(width, depth, front)));
-
     /// <summary>Record a room's plinth against the plinths already recorded, keeping the higher top where two
     /// footprints overlap — which is the level the later fill actually left, since each one levels to its own
     /// footprint's highest column and writes upward.</summary>
@@ -932,91 +847,6 @@ public static class WorldBuilder
         return painted;
     }
 
-    /// <summary>The floor a room shell rests on: the highest surface over the columns its footprint spans —
-    /// not the one at its marker, which is a grid line whose side does not survive the symmetry orbit.
-    ///
-    /// <para><b>The floor course replaces the ground's top block rather than sitting on it.</b> A surface top is
-    /// the first <em>air</em> cell over a column, so laying the floor there puts it a block proud of the terrain
-    /// and a player steps up on the way in and drops on the way out. One block down is the ground's own top
-    /// course, so the room's floor sinks into the platform and comes out flush — and a floor deeper than one
-    /// course digs further in, which is what a stack claimed downward is for. It overwrites what it lands on,
-    /// the bedrock foundation included, because the foundation is what the building stands on and the floor is
-    /// what stands on the foundation.</para></summary>
-    public static int FrameFloor(
-        RoomFrame frame, IReadOnlyDictionary<(int X, int Z), int> surfaceTop, HouseStyle? style = null)
-        => SafeFloor(
-            PositionSnap.SurfaceYOver(surfaceTop, Columns.Of(new ColumnRect(frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ)), 1) - 1,
-            style, frame.Width, frame.Length,
-            // The frame's own door, because a shed and a saltbox climb with the span perpendicular to it: a
-            // room whose entry contract puts the door on the long wall reserves more headroom than the same
-            // room fronting the short one.
-            frame.Doors.Count > 0 ? frame.Doors[0].Edge : null);
-
-    /// <summary>How far over its floor the roof of a wool room standing on a hall's floor lies: its shell's top
-    /// course over the frame it is stamped on, so the slab lies on the shell, and the hall's own roof where it
-    /// stands on open ground.</summary>
-    public static int ShellClearance(WoolIntent wool, HouseStyle? woolStyle)
-    {
-        if (RoomStyleScope.StyleOf(wool.House, woolStyle, HouseStyle.Wool) is not { } shell)
-            return PgmStudio.Build.Sketch.Enclosure.LeastClearance;
-        var frame = WoolFrame(wool, woolStyle);
-        return shell.TopCourseOver(frame.Width, frame.Length, frame.Doors.Count > 0 ? frame.Doors[0].Edge : null);
-    }
-
-    /// <summary>The frame a wool's room is stamped on: its region's, or the default one round its marker.</summary>
-    public static RoomFrame WoolFrame(WoolIntent w, HouseStyle? mapStyle, IReadOnlyList<StatedDoor>? doors = null) =>
-        UnreflectedWoolFrame(w, RoomStyleScope.StyleOf(w.House, mapStyle, HouseStyle.Wool), doors ?? w.Doors)
-            with { Reflected = w.Reflected };
-
-    private static RoomFrame UnreflectedWoolFrame(WoolIntent w, HouseStyle? style, IReadOnlyList<StatedDoor> doors) =>
-        ResolvedWool(w, style, doors, out _) ?? DefaultFrame(w.Spawn.X, w.Spawn.Z, [], style);
-
-    /// <summary>The frame of a wool on its region, or null with the refusal that stopped it.</summary>
-    internal static RoomFrame? ResolvedWool(WoolIntent w, HouseStyle? style, IReadOnlyList<StatedDoor> doors, out Finding? refusal)
-    {
-        refusal = null;
-        if (Ground(w.Protection) is not { } ground) return null;
-        var (markerX, markerZ) = PositionSnap.SnapHalfXZ(w.Spawn.X, w.Spawn.Z);
-        return RoomFrames.Resolve(
-            ground, StatedFootprint(w.House?.Room), style is not null, markerX, markerZ, CageDoors(w, doors), spawn: false,
-            out refusal, style?.Doorway.Width);
-    }
-
-    private static List<AskedDoor> CageDoors(WoolIntent w, IReadOnlyList<StatedDoor> doors) =>
-        doors.Count > 0 ? StatedDoor.Asked(doors) : [new AskedDoor(Toward(w.Protection))];
-
-    // The side of a region facing the board's centre, with no ground to read.
-    private static Side Toward(IReadOnlyList<Rectangle> regions) =>
-        PgmStudio.Build.Reading.WoolDoors.Side(regions, _ => false, (0, 0));
-
-    /// <inheritdoc cref="WoolFrame"/>
-    /// <remarks>A spawn resolves its room together with the region's iron markers: each cube stands clear of
-    /// the shell in the ring around it, and an unfittable marker comes back unplaceable (WX8/WX9) — nothing
-    /// stamps for it. A reflected spawn (<see cref="SpawnIntent.Reflected"/>) resolves a reflected frame, so
-    /// its hall and its monument seats are laid out as the mirror of the ones it is an image of.</remarks>
-    public static ResolvedRoom SpawnRoom(SpawnIntent s, HouseStyle? mapStyle)
-    {
-        var room = UnreflectedSpawnRoom(s, RoomStyleScope.StyleOf(s.House, mapStyle, HouseStyle.Spawn));
-        return room with { Frame = room.Frame with { Reflected = s.Reflected } };
-    }
-
-    private static ResolvedRoom UnreflectedSpawnRoom(SpawnIntent s, HouseStyle? style) =>
-        ResolvedSpawn(s, style, out _)
-        ?? new ResolvedRoom(DefaultFrame(s.Point.X, s.Point.Z, s.AskedDoors(), style), []);
-
-    /// <summary>The room a spawn resolves on its region under the shell <paramref name="style"/> stands it in,
-    /// its iron with it, or null with the refusal that stopped it — null and no refusal where it stands on no
-    /// region.</summary>
-    internal static ResolvedRoom? ResolvedSpawn(SpawnIntent s, HouseStyle? style, out Finding? refusal)
-    {
-        refusal = null;
-        if (Ground(s.Protection) is not { } ground) return null;
-        var (markerX, markerZ) = PositionSnap.SnapHalfXZ(s.Point.X, s.Point.Z);
-        return RoomFrames.ResolveRoom(
-            ground, StatedFootprint(s.House?.Room), style is not null, markerX, markerZ, s.AskedDoors(), spawn: true,
-            [.. s.Iron.Select(iron => PositionSnap.SnapHalfXZ(iron.X, iron.Z))], out refusal, style?.Doorway.Width);
-    }
-
     /// <summary>The complaint a resolved room raises when it is larger than a room (<c>WX13</c>), or null.
     ///
     /// <para>Asked here rather than of the plan, because here is where the frame exists. A region that states
@@ -1059,30 +889,6 @@ public static class WorldBuilder
                 rooms,
                 Severity.Complaint, Field: $"roomStyles.{kind}", Subjects: units);
         }
-    }
-
-    private static ColumnRect? Ground(IReadOnlyList<Rectangle> region) =>
-        region.Count == 0 ? null : RegionSpan.Around(region);
-
-    private static ColumnRect? StatedFootprint(Rectangle? rect) => rect is { } r
-        ? RegionSpan.Blocks(r)
-        : null;
-
-    // The legacy default: the room a 10×10 piece centred on the integer-snapped marker resolves to — the
-    // original 8×8 shell, with the single yaw door for a spawn and for a wool room one facing the board's
-    // centre. Also the fallback when an authored piece refuses to frame (the validator gates plan exports, so
-    // reaching that fallback means a hand-edited intent — stamping the default beats failing the export).
-    private static RoomFrame DefaultFrame(
-        double x, double z, IReadOnlyList<AskedDoor> spawnDoors, HouseStyle? style)
-    {
-        var (anchorX, anchorZ) = ObjectiveFootprint.AnchorCell(x, z);
-        var room = RoomFrames.Default(x, z);
-        var piece = room.Grown(1);
-        IReadOnlyList<AskedDoor> doors = spawnDoors.Count > 0 ? spawnDoors : [new AskedDoor(Toward([new Rectangle(piece.MinX, piece.MinZ, piece.MaxX, piece.MaxZ)]))];
-        // The footprint is stated rather than defaulted: this synthetic rect is the room a piece-less marker
-        // has always resolved to, so the shell is its own one-block inset and no door gap is taken out of it.
-        return RoomFrames.Resolve(piece, room, style is not null,
-            anchorX, anchorZ, doors, spawn: spawnDoors.Count > 0, out _, style?.Doorway.Width)!;
     }
 
     /// <summary>The wool colour slug: the wool's own colour, else its owner team's colour, else white.</summary>

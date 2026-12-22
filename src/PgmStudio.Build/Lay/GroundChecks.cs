@@ -5,13 +5,17 @@ using PgmStudio.World;
 using PgmStudio.Vocabulary;
 using PgmStudio.Build.Sketch;
 
-namespace PgmStudio.Export;
+namespace PgmStudio.Build.Lay;
 
 /// <summary>Checks of a ground stage (<see cref="CheckStation.Ground"/>): what one stage of a sketch ground's
 /// history did, asked once per stage of the stage and the record as it left it. Every one is a complaint, since
 /// the ground is built whatever a stage did.</summary>
 public static class GroundChecks
 {
+    /// <summary>What every check of the station raises of <paramref name="stage"/>, in their order.</summary>
+    public static IEnumerable<Finding> Of(GroundStage stage) =>
+        [.. CutsOnlyWhatItReads(stage), .. RecordAgreesWithColumns(stage), .. StaysOnTheLand(stage)];
+
     /// <summary><b><c>GS1</c> — a stage cuts only ground of a stage it reads</b> (<see cref="GroundStage.Reads"/>):
     /// one finding per stage whose ground was cut, with how many columns and the first.</summary>
     [Check(CheckStation.Ground, Gate = "a stage cuts only ground it reads", Order = 0)]

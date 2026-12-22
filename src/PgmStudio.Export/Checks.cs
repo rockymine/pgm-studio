@@ -1,5 +1,6 @@
 using System.Reflection;
 using PgmStudio.Minecraft.Anvil;
+using PgmStudio.Build.Reading;
 using PgmStudio.Intent;
 using PgmStudio.Pgm;
 using PgmStudio.Pgm.Authoring;
@@ -13,12 +14,10 @@ namespace PgmStudio.Export;
 /// run — the export, the findings read, a board script — with nothing to wire at the caller.</summary>
 public static class Checks
 {
-    /// <summary>The assemblies a check may be written in: the vocabulary, the domain, the codec and generator,
-    /// the world, and the export.</summary>
     private static readonly Assembly[] Holders =
     [
         typeof(Finding).Assembly, typeof(ObjectiveRules).Assembly, typeof(MapIntent).Assembly, typeof(MapParser).Assembly,
-        typeof(VoxelWorld).Assembly, typeof(Checks).Assembly,
+        typeof(VoxelWorld).Assembly, typeof(MapDocuments).Assembly, typeof(Checks).Assembly,
     ];
 
     private static readonly Lazy<IReadOnlyList<(CheckStation Station, string Gate, MethodInfo Method, Type Reads)>> Registered = new(() =>

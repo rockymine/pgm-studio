@@ -1,3 +1,4 @@
+using PgmStudio.Build.Builder;
 using PgmStudio.Vocabulary;
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Geom;
@@ -154,7 +155,7 @@ public sealed class EnclosureWorldTests
     {
         var built = WorldBuilder.Build(Board, HallEnd);
         var lane = built.Enclosures!.First(enclosure => enclosure.Floor.ContainsKey((0, 30)));
-        var clearance = WorldBuilder.ShellClearance(HallEndWool, RoomShells.BuiltIn.Wool);
+        var clearance = RoomFraming.ShellClearance(HallEndWool, RoomShells.BuiltIn.Wool);
         var near = RoomCells.SelectMany(cell => Enumerable.Range(-3, 7).SelectMany(dx => Enumerable.Range(-3, 7)
             .Select(dz => (cell.X + dx, cell.Z + dz)))).ToHashSet();
 

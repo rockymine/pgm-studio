@@ -1,3 +1,4 @@
+using PgmStudio.Build.Builder;
 using PgmStudio.Vocabulary;
 using LinqToDB;
 using LinqToDB.Async;
@@ -143,10 +144,8 @@ public sealed class FeatureData(PgmDb db, MapArtifactStore artifacts, PgmStudio.
         return new PgmStudio.Export.MapWalk(doc, WorldWalk.Ground(doc, segments, bbox: grid), zones, declared);
     }
 
-    /// <summary>The world a board the studio builds is, from its stored layout and intent, with the layout it
-    /// was built from; null for a map that ships its own world. The same instance for as long as the documents
-    /// are unchanged and the world is kept (<see cref="PgmStudio.Export.BuiltWorlds"/>).</summary>
-    public async Task<(PgmStudio.Export.BuiltWorld World, string LayoutJson)?> BuiltAsync(long mapId, CancellationToken ct)
+    /// <summary>The built world of a map and the layout it came from, or null for a map without a layout.</summary>
+    public async Task<(PgmStudio.Build.Builder.BuiltWorld World, string LayoutJson)?> BuiltAsync(long mapId, CancellationToken ct)
     {
         if (await artifacts.LoadLayoutAsync(mapId, ct) is not { } layout) return null;
         var layoutJson = System.Text.Encoding.UTF8.GetString(layout);

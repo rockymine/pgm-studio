@@ -154,15 +154,7 @@ public static class SpawnerGenerator
     /// by — a pad is square and there is no pad for a mixed one.</summary>
     public static (double X, double Z) Drop(Pt at)
     {
-        var (markerX, markerZ) = SpawnPad.SameParity(at.X, at.Z);
-        var pad = SpawnPad.Fit(markerX, markerZ, allowed: null, PadUse.Marker)!.Value;
+        var pad = SpawnPad.Marking(at)!.Value;
         return (pad.CenterX, pad.CenterZ);
-    }
-
-    /// <summary>The square of the pad a spawner's stack lands on, or null where its marker fits none.</summary>
-    public static SpawnPad? Ground(SpawnerIntent spawner)
-    {
-        var (markerX, markerZ) = SpawnPad.SameParity(spawner.At.X, spawner.At.Z);
-        return SpawnPad.Fit(markerX, markerZ, allowed: null, PadUse.Marker);
     }
 }
