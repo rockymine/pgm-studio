@@ -1,3 +1,4 @@
+using PgmStudio.Pgm;
 using PgmStudio.Import;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Vocabulary;
@@ -68,7 +69,8 @@ public static class Preflights
             .. Checks.Each(CheckStation.Xml,
                 new ComposedMap(doc, composedFrom, Authored: true, drawn ? null : await feature.BannersAsync(map.Id, ct),
                     MapXmlComposer.Includes(doc, isIntent: true, intent))),
-            .. walk.BuiltWorld is null ? ImportedWalk.Checks(doc, walk.Ground, segments is null ? null : zones, declared) : Checks.Each(CheckStation.Walk, walk)]);
+            .. walk.BuiltWorld is null ? ImportedWalk.Checks(doc, walk.Ground, segments is null ? null : zones.SealedCells(),
+                segments is null ? Findings.None : GoalEdits.Check(doc, zones), declared) : Checks.Each(CheckStation.Walk, walk)]);
         if (asked.Where(entry => entry.Findings.Count == 0).Select(entry => entry.Gate).ToList() is { Count: > 0 } passed)
             log.Add($"Nothing found by: {string.Join(", ", passed)}.");
 
@@ -143,7 +145,7 @@ public static class Preflights
             log.Add("Build areas: can't be checked, the world has no scan of its lowest layer.");
             return ([], null);
         }
-        var gaps = BuildZoneGap.Check(zones, occupied);
+        var gaps = BuildZoneGap.Check(zones.Front, occupied);
         if (gaps.Count == 0) log.Add("Build areas: every build area reaches the coast beside it.");
         var (fit, reading) = BuildZoneFitOf(zones, intent);
         if (fit.Count == 0) log.Add("Build areas: the middle build area closes the front between the teams.");
@@ -186,7 +188,7 @@ public static class Preflights
     private static (Findings Findings, ZoneFront.Reading? Reading) BuildZoneFitOf(Editability.Result zones, MapIntent intent)
     {
         var (first, second) = ZoneStatements.Teams(Standing.Stated(intent));
-        return (BuildZoneFit.Check(zones, first, second), BuildZoneFit.Read(zones, first, second));
+        return (BuildZoneFit.Check(zones.Front, first, second), BuildZoneFit.Read(zones.Front, first, second));
     }
 
     private static int ListCount(Dict doc, string key) => (doc.GetValueOrDefault(key) as List<object?>)?.Count ?? 0;

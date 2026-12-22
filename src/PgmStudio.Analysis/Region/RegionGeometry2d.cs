@@ -1,5 +1,6 @@
 using PgmStudio.Vocabulary;
 using NetTopologySuite.Geometries;
+using NetTopologySuite.Geometries.Prepared;
 using NetTopologySuite.Geometries.Utilities;
 
 namespace PgmStudio.Analysis.Region;
@@ -97,6 +98,21 @@ public static class RegionGeometry2d
             }
             default: return null;
         }
+    }
+
+    /// <summary>Whether a region covers each column, by <see cref="Geom.ColumnRect.IndexOf"/>; null where it has no footprint.</summary>
+    public static bool[]? Mask(object? reference, Dict regions, Geom.ColumnRect over)
+    {
+        var geometry = ToGeometry(Resolve(reference, regions), (over.MinX, over.MinZ, over.MaxX, over.MaxZ), regions);
+        if (geometry is null || geometry.IsEmpty) return null;
+        var prepared = PreparedGeometryFactory.Prepare(geometry);
+        var mask = new bool[over.Area];
+        for (var i = 0; i < mask.Length; i++)
+        {
+            var column = over.At(i);
+            mask[i] = prepared.CoversCell(column.X, column.Z);
+        }
+        return mask;
     }
 
     private static Geometry? Disc(Dict center, Dict region)

@@ -1,4 +1,5 @@
-using PgmStudio.Analysis.Playability;
+using PgmStudio.Geom;
+using PgmStudio.Pgm;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Scan;
 
@@ -54,14 +55,9 @@ public static class BridgeableColumns
     private static Editability.Result Open(Dictionary<string, object?> doc,
         IEnumerable<(int ChunkX, int ChunkZ)> chunks, HashSet<(int, int)> y0, HashSet<(int, int)> marks, int margin)
     {
-        var (minX, minZ, maxX, maxZ) = Editability.RegionBbox(doc, margin);
+        var over = Editability.RegionBbox(doc, margin);
         foreach (var (chunkX, chunkZ) in chunks)
-        {
-            minX = Math.Min(minX, chunkX * 16 - margin);
-            minZ = Math.Min(minZ, chunkZ * 16 - margin);
-            maxX = Math.Max(maxX, chunkX * 16 + 16 + margin);
-            maxZ = Math.Max(maxZ, chunkZ * 16 + 16 + margin);
-        }
-        return Editability.Compute(doc, y0, (minX, minZ, maxX, maxZ), floorMarks: marks);
+            over = over.Around(ColumnRect.FromSize(chunkX * 16, chunkZ * 16, 16, 16).Grown(margin));
+        return Editability.Compute(doc, y0, over, floorMarks: marks);
     }
 }

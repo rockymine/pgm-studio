@@ -7,9 +7,7 @@ src/PgmStudio.Analysis/Playability/BuildZoneFit.cs	-	1
 src/PgmStudio.Analysis/Playability/BuildZoneGap.cs	-	1
 src/PgmStudio.Analysis/Playability/Crowding.cs	-	1
 src/PgmStudio.Analysis/Playability/DeadGround.cs	-	1
-src/PgmStudio.Analysis/Playability/Editability.cs	-	1
 src/PgmStudio.Analysis/Playability/EntryDenials.cs	-	1
-src/PgmStudio.Analysis/Playability/GoalEdits.cs	-	1
 src/PgmStudio.Analysis/Playability/GoalFooting.cs	-	1
 src/PgmStudio.Analysis/Playability/GoalSight.cs	-	1
 src/PgmStudio.Analysis/Playability/GoalWays.cs	-	1

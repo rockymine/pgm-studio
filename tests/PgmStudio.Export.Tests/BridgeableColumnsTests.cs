@@ -1,3 +1,4 @@
+using PgmStudio.Pgm;
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
@@ -65,7 +66,7 @@ public sealed class BridgeableColumnsTests
         var chunks = TwoPlatforms();
         var doc = TemplateBuildArea(new Rectangle(2, -1, 5, 3));
 
-        var zones = Editability.Compute(doc, [], (-16, -16, 24, 24));
+        var zones = Editability.Compute(doc, [], new(-16, -16, 24, 24));
         var reach = GroundReach.Read(chunks, markers: [], BridgeableColumns.Of(chunks, doc));
 
         var ground = new HashSet<(int, int)> { (0, 0), (0, 1), (1, 0), (1, 1), (5, 0), (5, 1), (6, 0), (6, 1) };

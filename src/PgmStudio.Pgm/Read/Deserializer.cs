@@ -1,3 +1,4 @@
+using PgmStudio.Pgm.Editing;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm;
@@ -10,46 +11,46 @@ public static class Deserializer
 {
     public static MapXml FromDict(Dict d)
     {
-        var regions = DictOf(d, "regions").ToDictionary(kv => kv.Key, kv => DecodeRegion(AsDict(kv.Value)));
-        var filters = DictOf(d, "filters").ToDictionary(kv => kv.Key, kv => DecodeFilter(AsDict(kv.Value)));
+        var regions = DocAccess.DictOf(d, "regions").ToDictionary(kv => kv.Key, kv => DecodeRegion(AsDict(kv.Value)));
+        var filters = DocAccess.DictOf(d, "filters").ToDictionary(kv => kv.Key, kv => DecodeFilter(AsDict(kv.Value)));
 
         var wools = new List<Wool>();
-        foreach (var w in ListOf(d, "wools")) wools.AddRange(DecodeWoolsEntry(AsDict(w)));
+        foreach (var w in DocAccess.ListOf(d, "wools")) wools.AddRange(DecodeWoolsEntry(AsDict(w)));
 
         var obs = Val(d, "observer_spawn");
         var map = new MapXml
         {
             Name = Str(d, "name"),
             Version = Str(d, "version"),
-            DeclaredGamemode = ListOf(d, "gamemode").Select(g => g as string ?? "").Where(g => g.Length > 0).ToList(),
+            DeclaredGamemode = DocAccess.ListOf(d, "gamemode").Select(g => g as string ?? "").Where(g => g.Length > 0).ToList(),
             Objective = Str(d, "objective"),
             Created = Str(d, "created"),
             Phase = Str(d, "phase"),
             MaxBuildHeight = AsIntN(Val(d, "max_build_height")),
-            Authors = ListOf(d, "authors").Select(a => DecodeAuthor(AsDict(a))).ToList(),
-            Kits = ListOf(d, "kits").Select(k => DecodeKit(AsDict(k))).ToList(),
-            Teams = ListOf(d, "teams").Select(t => DecodeTeam(AsDict(t))).ToList(),
-            Spawns = ListOf(d, "spawns").Select(s => DecodeSpawn(AsDict(s), regions)).ToList(),
+            Authors = DocAccess.ListOf(d, "authors").Select(a => DecodeAuthor(AsDict(a))).ToList(),
+            Kits = DocAccess.ListOf(d, "kits").Select(k => DecodeKit(AsDict(k))).ToList(),
+            Teams = DocAccess.ListOf(d, "teams").Select(t => DecodeTeam(AsDict(t))).ToList(),
+            Spawns = DocAccess.ListOf(d, "spawns").Select(s => DecodeSpawn(AsDict(s), regions)).ToList(),
             ObserverSpawn = obs is null ? null : DecodeSpawn(AsDict(obs), regions),
             Wools = wools,
-            Destroyables = ListOf(d, "destroyables").Select(x => DecodeDestroyable(AsDict(x))).ToList(),
-            Cores = ListOf(d, "cores").Select(x => DecodeCore(AsDict(x))).ToList(),
-            ControlPoints = ListOf(d, "control_points").Select(x => DecodeControlPoint(AsDict(x))).ToList(),
-            Flags = ListOf(d, "flags").Select(x => DecodeFlag(AsDict(x))).ToList(),
-            FlagPosts = ListOf(d, "flag_posts").Select(x => DecodeFlagPost(AsDict(x))).ToList(),
-            FlagNets = ListOf(d, "flag_nets").Select(x => DecodeFlagNet(AsDict(x))).ToList(),
-            Portals = ListOf(d, "portals").Select(x => DecodePortal(AsDict(x))).ToList(),
+            Destroyables = DocAccess.ListOf(d, "destroyables").Select(x => DecodeDestroyable(AsDict(x))).ToList(),
+            Cores = DocAccess.ListOf(d, "cores").Select(x => DecodeCore(AsDict(x))).ToList(),
+            ControlPoints = DocAccess.ListOf(d, "control_points").Select(x => DecodeControlPoint(AsDict(x))).ToList(),
+            Flags = DocAccess.ListOf(d, "flags").Select(x => DecodeFlag(AsDict(x))).ToList(),
+            FlagPosts = DocAccess.ListOf(d, "flag_posts").Select(x => DecodeFlagPost(AsDict(x))).ToList(),
+            FlagNets = DocAccess.ListOf(d, "flag_nets").Select(x => DecodeFlagNet(AsDict(x))).ToList(),
+            Portals = DocAccess.ListOf(d, "portals").Select(x => DecodePortal(AsDict(x))).ToList(),
             Damage = d.GetValueOrDefault("damage") is Dict damage ? DecodeDamage(damage) : null,
-            Shops = ListOf(d, "shops").Select(x => DecodeShop(AsDict(x))).ToList(),
-            Shopkeepers = ListOf(d, "shopkeepers").Select(x => DecodeShopkeeper(AsDict(x))).ToList(),
+            Shops = DocAccess.ListOf(d, "shops").Select(x => DecodeShop(AsDict(x))).ToList(),
+            Shopkeepers = DocAccess.ListOf(d, "shopkeepers").Select(x => DecodeShopkeeper(AsDict(x))).ToList(),
             Score = Val(d, "score") is Dict score ? DecodeScore(score) : null,
-            Modes = ListOf(d, "modes").Select(x => DecodeMode(AsDict(x))).ToList(),
-            Spawners = ListOf(d, "spawners").Select(s => DecodeSpawner(AsDict(s))).ToList(),
-            Renewables = ListOf(d, "renewables").Select(r => DecodeRenewable(AsDict(r))).ToList(),
-            BlockDropRules = ListOf(d, "block_drop_rules").Select(r => DecodeBlockDropRule(AsDict(r))).ToList(),
+            Modes = DocAccess.ListOf(d, "modes").Select(x => DecodeMode(AsDict(x))).ToList(),
+            Spawners = DocAccess.ListOf(d, "spawners").Select(s => DecodeSpawner(AsDict(s))).ToList(),
+            Renewables = DocAccess.ListOf(d, "renewables").Select(r => DecodeRenewable(AsDict(r))).ToList(),
+            BlockDropRules = DocAccess.ListOf(d, "block_drop_rules").Select(r => DecodeBlockDropRule(AsDict(r))).ToList(),
             Filters = filters,
             Regions = regions,
-            ApplyRules = ListOf(d, "apply_rules").Select(r => DecodeApplyRule(AsDict(r))).ToList(),
+            ApplyRules = DocAccess.ListOf(d, "apply_rules").Select(r => DecodeApplyRule(AsDict(r))).ToList(),
         };
         DecodeMatchRules(d, map);
         return map;
@@ -71,7 +72,7 @@ public static class Deserializer
                 Show = AsBoolN(Val(time, "show")),
             };
         if (Val(d, "respawn") is Dict own) map.Respawn = DecodeRespawn(own);
-        map.Respawns = ListOf(d, "respawns").Select(x => DecodeRespawn(AsDict(x))).ToList();
+        map.Respawns = DocAccess.ListOf(d, "respawns").Select(x => DecodeRespawn(AsDict(x))).ToList();
         if (Val(d, "blitz") is Dict blitz)
             map.Blitz = new BlitzConfig
             {
@@ -83,9 +84,9 @@ public static class Deserializer
                 JoinFilterId = Str(blitz, "join_filter"),
             };
         map.Rage = AsBool(Val(d, "rage"), false);
-        map.KillRewards = ListOf(d, "kill_rewards").Select(x => AsDict(x)).Select(reward => new KillReward
+        map.KillRewards = DocAccess.ListOf(d, "kill_rewards").Select(x => AsDict(x)).Select(reward => new KillReward
         {
-            Items = ListOf(reward, "items").Select(item => DecodeItemSpec(AsDict(item))).ToList(),
+            Items = DocAccess.ListOf(reward, "items").Select(item => DecodeItemSpec(AsDict(item))).ToList(),
             FilterId = Str(reward, "filter"),
             KitId = Str(reward, "kit"),
             Action = Str(reward, "action"),
@@ -114,8 +115,6 @@ public static class Deserializer
     private static object? Val(Dict d, string k) => d.GetValueOrDefault(k);
     private static object? Req(Dict d, string k) => d.TryGetValue(k, out var v) ? v : throw new KeyNotFoundException(k);
     private static Dict AsDict(object? v) => (Dict)v!;
-    private static Dict DictOf(Dict d, string k) => d.GetValueOrDefault(k) as Dict ?? new Dict();
-    private static List<object?> ListOf(Dict d, string k) => d.GetValueOrDefault(k) as List<object?> ?? [];
     private static string Str(Dict d, string k, string def = "") => d.GetValueOrDefault(k) as string ?? def;
     private static int AsInt(object? v, int def) => v is null ? def : Convert.ToInt32(v);
     private static int? AsIntN(object? v) => v is null ? null : Convert.ToInt32(v);
@@ -175,7 +174,7 @@ public static class Deserializer
                     : Rectangle.Spanning(Or0(r.PosX) - 0.5, Or0(r.PosZ) - 0.5, Or0(r.PosX) + 0.5, Or0(r.PosZ) + 0.5);
                 break;
             case "union" or "negative" or "complement" or "intersect":
-                r.Children = ListOf(d, "children").Select(x => (string)x!).ToList();
+                r.Children = DocAccess.ListOf(d, "children").Select(x => (string)x!).ToList();
                 break;
             case "mirror":
                 var moo = AsDict(Req(d, "origin")); var mno = AsDict(Req(d, "normal"));
@@ -220,7 +219,7 @@ public static class Deserializer
         switch (type)
         {
             case "all" or "any" or "one":
-                f.Children = ListOf(d, "children").Select(x => (string)x!).ToList(); break;
+                f.Children = DocAccess.ListOf(d, "children").Select(x => (string)x!).ToList(); break;
             case "not" or "deny" or "allow":
                 f.Child = Str(d, "child"); break;
             case "team": f.Team = Str(d, "team"); break;
@@ -265,14 +264,14 @@ public static class Deserializer
         Id = Str(d, "id"),
         Force = AsBool(Val(d, "force"), false),
         Clear = AsBool(Val(d, "clear"), false),
-        Items = ListOf(d, "items").Select(i => DecodeKitItem(AsDict(i))).ToList(),
-        Armor = ListOf(d, "armor").Select(a => DecodeKitArmor(AsDict(a))).ToList(),
-        Effects = ListOf(d, "effects").Select(e => DecodeEffect(AsDict(e))).ToList(),
+        Items = DocAccess.ListOf(d, "items").Select(i => DecodeKitItem(AsDict(i))).ToList(),
+        Armor = DocAccess.ListOf(d, "armor").Select(a => DecodeKitArmor(AsDict(a))).ToList(),
+        Effects = DocAccess.ListOf(d, "effects").Select(e => DecodeEffect(AsDict(e))).ToList(),
         MaxHealth = AsDoubleN(Val(d, "max_health")),
         CarriedAttributes = Val(d, "carried_attributes") is Dict carried
             ? carried.ToDictionary(pair => pair.Key, pair => pair.Value?.ToString() ?? "")
             : [],
-        CarriedElements = ListOf(d, "carried_elements").Select(element => element?.ToString() ?? "").ToList(),
+        CarriedElements = DocAccess.ListOf(d, "carried_elements").Select(element => element?.ToString() ?? "").ToList(),
     };
 
     private static PotionEffect DecodeEffect(Dict d) => new()
@@ -301,8 +300,8 @@ public static class Deserializer
         Projectile = Str(d, "projectile"),
         Consumable = Str(d, "consumable"),
         Hidden = Words(d, "hidden"),
-        Effects = ListOf(d, "effects").Select(e => DecodeEffect(AsDict(e))).ToList(),
-        Attributes = ListOf(d, "attributes").Select(a => AsDict(a)).Select(a => new ItemAttribute
+        Effects = DocAccess.ListOf(d, "effects").Select(e => DecodeEffect(AsDict(e))).ToList(),
+        Attributes = DocAccess.ListOf(d, "attributes").Select(a => AsDict(a)).Select(a => new ItemAttribute
         {
             Attribute = Str(a, "attribute"), Operation = Str(a, "operation"), Amount = AsDouble(Val(a, "amount"), 0),
         }).ToList(),
@@ -310,7 +309,7 @@ public static class Deserializer
         CanDestroy = Words(d, "can_destroy"),
     };
 
-    private static List<string> Words(Dict d, string key) => ListOf(d, key).Select(w => w as string ?? "").ToList();
+    private static List<string> Words(Dict d, string key) => DocAccess.ListOf(d, key).Select(w => w as string ?? "").ToList();
 
     private static KitItem DecodeKitItem(Dict d) => new() { Slot = AsInt(Val(d, "slot"), 0), Item = DecodeItemSpec(d) };
 
@@ -319,17 +318,17 @@ public static class Deserializer
     public static Shop DecodeShop(Dict d) => new()
     {
         Id = Str(d, "id"), Name = Str(d, "name"),
-        Categories = ListOf(d, "categories").Select(c => AsDict(c)).Select(c => new ShopCategory
+        Categories = DocAccess.ListOf(d, "categories").Select(c => AsDict(c)).Select(c => new ShopCategory
         {
             Id = Str(c, "id"),
             Icon = DecodeItemSpec(Val(c, "icon") is Dict icon ? icon : new Dict()),
             FilterId = Str(c, "filter"),
-            Icons = ListOf(c, "icons").Select(i => AsDict(i)).Select(i => new ShopIcon
+            Icons = DocAccess.ListOf(c, "icons").Select(i => AsDict(i)).Select(i => new ShopIcon
             {
                 Item = DecodeItemSpec(Val(i, "item") is Dict item ? item : new Dict()),
                 FilterId = Str(i, "filter"),
                 ActionId = Str(i, "action"),
-                Payments = ListOf(i, "payments").Select(pay => AsDict(pay)).Select(pay => new ShopPayment
+                Payments = DocAccess.ListOf(i, "payments").Select(pay => AsDict(pay)).Select(pay => new ShopPayment
                 {
                     Price = AsInt(Val(pay, "price"), 0), Currency = Str(pay, "currency"), Color = Str(pay, "color"),
                 }).ToList(),
@@ -360,7 +359,7 @@ public static class Deserializer
     {
         Team = Str(d, "team"),
         Kit = Str(d, "kit"),
-        Regions = ListOf(d, "regions").Select(entry => DecodeSpawnRegion(AsDict(entry), regions)).OfType<SpawnRegion>().ToList(),
+        Regions = DocAccess.ListOf(d, "regions").Select(entry => DecodeSpawnRegion(AsDict(entry), regions)).OfType<SpawnRegion>().ToList(),
     };
 
     /// <summary>One <c>{region, yaw}</c> of a spawn; null where it names a region the document does not hold.</summary>
@@ -382,7 +381,7 @@ public static class Deserializer
             var color = Str(d, "color");
             var (lx, ly, lz) = Xyz(Val(d, "location"));
             var room = Val(d, "wool_room_region") as string;
-            return ListOf(d, "monuments").Select(mObj =>
+            return DocAccess.ListOf(d, "monuments").Select(mObj =>
             {
                 var mon = AsDict(mObj);
                 var (mxx, myy, mzz) = Xyz(Val(mon, "location"));
@@ -417,7 +416,7 @@ public static class Deserializer
         Show = Val(d, "show") is not false,
         Repairable = Val(d, "repairable") is not false,
         ModeChanges = Val(d, "mode_changes") is true,
-        Modes = d.ContainsKey("modes") ? ListOf(d, "modes").Select(m => m as string ?? "").ToList() : null,
+        Modes = d.ContainsKey("modes") ? DocAccess.ListOf(d, "modes").Select(m => m as string ?? "").ToList() : null,
     };
 
     private static Core DecodeCore(Dict d) => new()
@@ -429,7 +428,7 @@ public static class Deserializer
         Material = Str(d, "material"),
         Leak = AsIntN(Val(d, "leak")),
         ModeChanges = Val(d, "mode_changes") is true,
-        Modes = d.ContainsKey("modes") ? ListOf(d, "modes").Select(m => m as string ?? "").ToList() : null,
+        Modes = d.ContainsKey("modes") ? DocAccess.ListOf(d, "modes").Select(m => m as string ?? "").ToList() : null,
     };
 
     private static ControlPoint DecodeControlPoint(Dict d) => new()
@@ -493,7 +492,7 @@ public static class Deserializer
         NetProximityHorizontal = AsBoolN(Val(d, "net_proximity_horizontal")),
         PostId = Str(d, "post_id"),
         Post = Val(d, "post") is Dict post ? DecodeFlagPost(post) : null,
-        Nets = ListOf(d, "nets").Select(x => DecodeFlagNet(AsDict(x))).ToList(),
+        Nets = DocAccess.ListOf(d, "nets").Select(x => DecodeFlagNet(AsDict(x))).ToList(),
     };
 
     public static FlagPost DecodeFlagPost(Dict d) => new()
@@ -516,7 +515,7 @@ public static class Deserializer
             : null,
         RegionIds = Words(d, "regions"),
         Fallback = Str(d, "fallback"),
-        Posts = ListOf(d, "posts").Select(x => DecodeFlagPost(AsDict(x))).ToList(),
+        Posts = DocAccess.ListOf(d, "posts").Select(x => DecodeFlagPost(AsDict(x))).ToList(),
     };
 
     public static FlagNet DecodeFlagNet(Dict d) => new()
@@ -574,7 +573,7 @@ public static class Deserializer
         Display = Str(d, "display"),
         ScoreboardFilterId = Str(d, "scoreboard_filter"),
         King = Val(d, "king") is true,
-        Boxes = ListOf(d, "boxes").Select(x => DecodeScoreBox(AsDict(x))).ToList(),
+        Boxes = DocAccess.ListOf(d, "boxes").Select(x => DecodeScoreBox(AsDict(x))).ToList(),
     };
 
     public static ScoreBox DecodeScoreBox(Dict d) => new()
@@ -600,7 +599,7 @@ public static class Deserializer
     {
         SpawnRegion = Str(d, "spawn_region"), PlayerRegion = Str(d, "player_region"),
         Delay = Str(d, "delay"), MaxEntities = AsIntN(Val(d, "max_entities")),
-        Items = ListOf(d, "items").Select(i => DecodeSpawnerItem(AsDict(i))).ToList(),
+        Items = DocAccess.ListOf(d, "items").Select(i => DecodeSpawnerItem(AsDict(i))).ToList(),
     };
 
     private static SpawnerItem DecodeSpawnerItem(Dict d) => new() { Material = Str(d, "material"), Damage = AsInt(Val(d, "damage"), 0), Amount = AsInt(Val(d, "amount"), 1) };
@@ -615,7 +614,7 @@ public static class Deserializer
     {
         RegionId = Str(d, "region_id"), FilterId = Str(d, "filter_id"), Replacement = Str(d, "replacement"),
         WrongTool = AsBool(Val(d, "wrong_tool"), false),
-        Items = ListOf(d, "items").Select(i => DecodeBlockDropItem(AsDict(i))).ToList(),
+        Items = DocAccess.ListOf(d, "items").Select(i => DecodeBlockDropItem(AsDict(i))).ToList(),
     };
 
     private static BlockDropItem DecodeBlockDropItem(Dict d) => new()

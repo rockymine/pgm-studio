@@ -238,6 +238,51 @@ public sealed record WalkGround(
         };
     }
 
+    /// <summary>The ground of a board the studio built, with the void a player may build across.</summary>
+    /// <param name="columns">Every solid span a player may stand on.</param>
+    /// <param name="props">Every span a prop stamped, solid and never a place to stand.</param>
+    /// <param name="granted">Every column a player may build across.</param>
+    /// <param name="water">Cells a player swims, or null on a board with none.</param>
+    /// <param name="lifts">Every ladder, vine and water column, by cell.</param>
+    public static WalkGround OfBuilt(
+        IEnumerable<(int X, int Z, int YFloor, int YTopCourse)> columns,
+        IEnumerable<(int X, int Z, int YFloor, int YTopCourse)> props,
+        IEnumerable<(int X, int Z)> granted,
+        IReadOnlySet<(int X, int Z)>? water = null,
+        IEnumerable<(int X, int Z, WalkLift Lift)>? lifts = null)
+    {
+        var solid = OfSpans(columns, props, lifts);
+        var floor = new Dictionary<(int X, int Z), int>();
+        foreach (var place in solid.Ground)
+            if (!floor.TryGetValue(place.Cell, out var lowest) || place.Y < lowest) floor[place.Cell] = place.Y;
+
+        var open = granted.Where(cell => !floor.ContainsKey(cell)).ToHashSet();
+        var bridgeable = Levelled(open, floor);
+        var all = floor.Keys.Concat(open).ToHashSet();
+        return new WalkGround(solid.Ground, bridgeable,
+            all.Count == 0 ? ColumnRect.FromSize(0, 0, 0, 0) : ColumnRect.Around(all), 1, water, solid.Clear, solid.Lifts)
+        { Jumps = true, Solid = solid.Solid };
+    }
+
+    /// <summary>Every open cell a bridge can reach, at the height of the ground nearest it.</summary>
+    /// <param name="open">The cells a player may build across.</param>
+    /// <param name="floor">Each cell's lowest standing height; gains every cell reached.</param>
+    public static HashSet<WalkPlace> Levelled(IReadOnlySet<(int X, int Z)> open, Dictionary<(int X, int Z), int> floor)
+    {
+        var queue = new Queue<(int X, int Z)>();
+        foreach (var cell in open)
+            foreach (var side in ((Column)cell).Beside())
+                if (floor.ContainsKey(side)) { queue.Enqueue(side); break; }
+
+        while (queue.Count > 0)
+        {
+            var cell = queue.Dequeue();
+            foreach (var side in ((Column)cell).Beside())
+                if (open.Contains(side) && floor.TryAdd(side, floor[cell])) queue.Enqueue(side);
+        }
+        return [.. open.Where(floor.ContainsKey).Select(cell => new WalkPlace(cell.X, cell.Z, floor[cell]))];
+    }
+
     /// <summary>Lifts gathered by cell, or null where there are none.</summary>
     public static IReadOnlyDictionary<(int X, int Z), WalkLift[]>? ByCell(IEnumerable<(int X, int Z, WalkLift Lift)>? lifts)
     {

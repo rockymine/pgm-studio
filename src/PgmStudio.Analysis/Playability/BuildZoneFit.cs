@@ -9,20 +9,16 @@ namespace PgmStudio.Analysis.Playability;
 /// <see cref="EditZoneRules.ZoneShortOfFront"/>).</summary>
 public static class BuildZoneFit
 {
-    /// <summary>The columns of <paramref name="zones"/> as the front reads them.</summary>
-    public static ZoneFront.Grid GridOf(Editability.Result zones) =>
-        new(zones.MinX, zones.MinZ, zones.Width, zones.Height, zones.IsVoid, zones.Bridges);
-
     /// <summary>Where the middle zone fails the front between two teams' things, as complaints.</summary>
-    public static Findings Check(Editability.Result zones, IReadOnlyList<(double X, double Z)> first,
+    public static Findings Check(ZoneFront.Grid zones, IReadOnlyList<(double X, double Z)> first,
                                  IReadOnlyList<(double X, double Z)> second) =>
         Read(zones, first, second) is { } reading ? Judge(reading) : Findings.None;
 
     /// <summary>The middle zone's measures against the front, or null where <see cref="Check"/> has nothing to
     /// read.</summary>
-    public static ZoneFront.Reading? Read(Editability.Result zones, IReadOnlyList<(double X, double Z)> first,
+    public static ZoneFront.Reading? Read(ZoneFront.Grid zones, IReadOnlyList<(double X, double Z)> first,
                                           IReadOnlyList<(double X, double Z)> second) =>
-        zones.HasY0 ? ZoneFront.Read(GridOf(zones), first, second) : null;
+        ZoneFront.Read(zones, first, second);
 
     /// <summary>The allowance a zone end may stand inside the front's end, in blocks.</summary>
     public static double EndAllowance(ZoneFront.Reading reading) =>

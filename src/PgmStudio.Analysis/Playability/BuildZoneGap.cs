@@ -10,13 +10,12 @@ public static class BuildZoneGap
     /// <summary>The most patches reported before the rest are summarised.</summary>
     private const int MostReported = 8;
 
-    /// <summary>Patches of void between a coast and a build zone that nobody may build across, largest first,
-    /// over the zone grid's own y=0 layer. <paramref name="occupied"/> is every column a block stands in at any
-    /// height. Empty without a Y=0 layer, where void cannot be told from ground.</summary>
-    public static Findings Check(Editability.Result zones, IReadOnlySet<(int X, int Z)> occupied)
+    /// <summary>The patches of void between a coast and a build zone that nobody may build across, largest first.</summary>
+    /// <param name="zones">The grid, its y=0 layer read.</param>
+    /// <param name="occupied">Every column a block stands in at any height.</param>
+    public static Findings Check(ZoneFront.Grid zones, IReadOnlySet<(int X, int Z)> occupied)
     {
-        if (!zones.HasY0) return Findings.None;
-        var patches = ZoneGaps.Of(BuildZoneFit.GridOf(zones), occupied.Contains);
+        var patches = ZoneGaps.Of(zones, occupied.Contains);
         var findings = new List<Finding>();
         foreach (var patch in patches.Take(MostReported))
             findings.Add(new Finding(EditZoneRules.BuildZoneGap,
