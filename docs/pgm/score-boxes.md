@@ -58,8 +58,8 @@ the team spawns.
 A box belongs to the team it scores for, so under a symmetry it fans by team the way a core does: each other
 team gains its image of the box, with its own way home, and a team already holding a box keeps its own. The
 board states `<gamemode>scorebox</gamemode>`, which PGM would not derive, and its objective reads "Reach your
-score box!". No score limit is written unless the author states `ScoreLimit`: the corpus states none on 33 of
-its 78 box maps and ends the rest anywhere from 1 to 750. A box board plays for control, so nothing is built
+score box!". A map scored by its boxes alone ends after 7 entries where the author states no `ScoreLimit`, and one
+whose kills pay too ends on the clock (`match.md` §7). A box board plays for control, so nothing is built
 on it unless the author says otherwise (`new-map-authoring.md` §5c).
 
 A box is entered on foot, so a plan-built board's world build clears every box to air after the dressing pass
@@ -67,5 +67,10 @@ and every stamp, fanned by team across the board's symmetry first, since boxes a
 the map then names every box the world cleared (`WorldBuilder.ClearScoreBoxes`).
 
 A box is a goal the reads walk to: `NavPoints` seats each box on its region as kind `scorebox`, owned by nobody,
-and the export's `EX1` refuses a board whose box no spawn can walk into (`world-scan/read-backs.md`). On a map
+and the export's `EX1` refuses a board where a team's only place to score is a box no spawn can walk into
+(`world-scan/read-backs.md`). Where the team can score elsewhere, on a kill, at another goal or in another box, the
+box out of reach is a complaint (`OB56`).
+
+`ScoringCheck` refuses a box scoring for a team the map does not have (`OB53`), which PGM will not load, and a box that
+holds no block (`OB54`). It complains of a box on a capture point (`OB57`) and of one paying less than 0 (`OB59`). On a map
 read from a world, the Configure tool's Score phase draws the boxes (`tools/configure.md`).

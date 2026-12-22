@@ -27,10 +27,11 @@ public static class IntentCheck
         if (intent.Spawns.Count == 0)
             findings.Add(new Finding(ExportRules.NoSpawn, "the map has no spawn"));
         if (wools.Count == 0 && goals.Count == 0 && cores.Count == 0 && (intent.ControlPoints ?? []).Count == 0
-            && (intent.Flags ?? []).Count == 0 && (intent.ScoreBoxes ?? []).Count == 0)
+            && (intent.Flags ?? []).Count == 0 && (intent.ScoreBoxes ?? []).Count == 0 && !(intent.KillPoints > 0))
             findings.Add(new Finding(ObjectiveRules.NoObjective,
-                "the map has no wool, monument, core, capture point, flag or score box",
+                "the map has no wool, monument, core, capture point, flag or score box, and its kills pay nothing",
                 Severity.Complaint));
+        findings.AddRange(ScoringCheck.Check(intent));
 
         foreach (var wool in wools.Where(wool => Authored(wool.Stamp)))
             if (!string.IsNullOrEmpty(wool.Color) && !WoolColors.IsColor(wool.Color))

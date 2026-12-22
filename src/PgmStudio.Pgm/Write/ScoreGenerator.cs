@@ -20,7 +20,7 @@ public static class ScoreGenerator
         standing ??= Standing.Stated(intent);
         Clear(doc);
         var boxes = intent.ScoreBoxes ?? [];
-        var limit = Limit(intent, standing);
+        var limit = MatchEnd.Of(intent, Laid(intent, standing)).ScoreLimit;
         var kills = intent.KillPoints is > 0 ? intent.KillPoints : null;
         if (limit is null && boxes.Count == 0 && kills is null) return;
 
@@ -31,17 +31,9 @@ public static class ScoreGenerator
         doc["score"] = score;
     }
 
-    private static int? Limit(MapIntent intent, Standing standing)
-    {
-        if (intent.ScoreLimit is { } stated) return stated > 0 ? stated : null;
-        if (intent.ControlPoints?.Any(p => standing.PadOf(p) is not null && p.Points > 0) ?? false)
-            return ObjectiveDefaults.ControlPointScoreLimit;
-        if (intent.Flags?.Any(flag => flag.Posts.Count > 0 && flag.Owned) ?? false)
-            return ObjectiveDefaults.CtfScoreLimit;
-        if (intent.Flags?.Any(flag => flag.Posts.Count > 0 && flag.PaysPerSecond > 0) ?? false)
-            return ObjectiveDefaults.FlagScoreLimit;
-        return null;
-    }
+    /// <summary>The control points of <paramref name="intent"/> whose pad <paramref name="standing"/> holds.</summary>
+    public static IEnumerable<ControlPointIntent> Laid(MapIntent intent, Standing standing) =>
+        (intent.ControlPoints ?? []).Where(point => standing.PadOf(point) is not null);
 
     // Each box is a cuboid region filtered to its team — a team id is itself the filter matching its members —
     // and, sending its scorer home, a portal on the same region landing on the team's first spawn at its yaw.

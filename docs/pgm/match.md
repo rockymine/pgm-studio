@@ -96,9 +96,21 @@ through the XML and the JSON codec.
 | `killHeight` | the height a player falls into the void below | a `kill-height` region below it and a portal on it to `@-64` |
 
 `KillPoints` beside them states what a kill pays, and `ScoreGenerator` writes it as the score's `<kills>`: a
-board whose kills pay is a team deathmatch, stated `tdm`, reading "Get the most kills!", and played to a clock —
-147 of the 167 corpus maps scoring kills pay 1 a kill, 139 state no score limit, and ten minutes is their
-commonest time — so one stating neither limit ends after ten minutes.
+board whose kills pay is a team deathmatch, stated `tdm`, reading "Get the most kills!", and played to a clock:
+147 of the 167 corpus maps scoring kills pay 1 a kill and 139 state no score limit.
+
+Every match ends. `MatchEnd` answers how: the limits the intent states, else the default of what the map scores by.
+
+| what teams score by | ends at |
+|---|---|
+| capture points that pay | 250 seconds of holding all of them |
+| teams' flags | 3 captures |
+| flags nobody owns | 200 points |
+| score boxes alone | 7 entries, at the points of the dearest box |
+| kills, with or without score boxes | a clock of 8 minutes |
+
+A map with a wool, a monument, a core or `lives` ends by those, and takes the clock only where its kills pay. A map
+that states an empty `duration` and has nothing else to end it is refused (`OB52`).
 
 A member the intent leaves null is left as the map has it, so a board built from an imported map keeps the
 rules it came with; the kill height is the generator's own, rebuilt on every write and removed when the intent

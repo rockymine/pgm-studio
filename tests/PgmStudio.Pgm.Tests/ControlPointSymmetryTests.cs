@@ -59,6 +59,14 @@ public sealed class ControlPointSymmetryTests
     public async Task A_mirror_fans_the_same_way_a_rotation_does()
         => await Assert.That(Fan(Board("mirror_z", (0, 0), (0, 30))).Count).IsEqualTo(3);
 
+    [Test]
+    public async Task A_point_on_the_mirror_line_stays_one_point_and_one_off_it_is_copied()
+    {
+        await Assert.That(Fan(Board("mirror_z", (25, 0))).Count).IsEqualTo(1);
+        await Assert.That(Fan(Board("mirror_x", (0, -40))).Count).IsEqualTo(1);
+        await Assert.That(Fan(Board("mirror_z", (25, 9))).Count).IsEqualTo(2);
+    }
+
     // ── four teams ──────────────────────────────────────────────────────────────────
     // rot_90 is the four-team board: a centre plus a ring of four, which is what every four-team corpus map
     // with a usable spawn frame carries.

@@ -32,10 +32,14 @@ public sealed class ScoreGeneratorTests
     }
 
     [Test]
-    public async Task A_board_with_a_scoring_point_gets_the_corpus_score_limit()
+    public async Task The_limit_of_a_board_of_points_is_the_same_time_of_holding_all_of_them()
     {
-        var score = (Dict)Generate(new MapIntent { ControlPoints = [Point] })["score"]!;
-        await Assert.That(score["limit"]).IsEqualTo((long)ObjectiveDefaults.ControlPointScoreLimit);
+        foreach (var points in new[] { new[] { 1d }, [1, 1, 1], [0.5, 2, 1, 1, 1] })
+        {
+            var hills = points.Select((paid, i) => Point with { Stamp = new PieceId(PieceKinds.ControlPoint, $"{i}", 0), Points = paid });
+            var score = (Dict)Generate(new MapIntent { ControlPoints = [.. hills] })["score"]!;
+            await Assert.That((long)score["limit"]!).IsEqualTo((long)Math.Ceiling(points.Sum() * ObjectiveDefaults.ControlPointHoldSeconds));
+        }
     }
 
     [Test]
@@ -133,14 +137,28 @@ public sealed class ScoreGeneratorTests
     }
 
     [Test]
-    public async Task A_box_board_is_a_scorebox_board_with_no_limit_it_did_not_state()
+    public async Task A_box_board_is_a_scorebox_board_that_ends_after_a_stated_number_of_entries()
     {
         var map = Written(BoxBoard());
 
         await Assert.That(map.DeclaredGamemode).Contains(Gamemodes.Scorebox);
-        await Assert.That(map.Score!.Limit).IsNull();
+        await Assert.That(map.Score!.Limit).IsEqualTo(ObjectiveDefaults.ScoreBoxEntriesToWin);
+        await Assert.That(map.TimeLimit).IsNull();
+        var dear = BoxBoard() with { ScoreBoxes = [BoxBoard().ScoreBoxes![0] with { Points = 3 }] };
+        await Assert.That(Written(dear).Score!.Limit).IsEqualTo(3 * ObjectiveDefaults.ScoreBoxEntriesToWin);
         await Assert.That(map.Objective).IsEqualTo("Reach your score box!");
         await Assert.That(Written(BoxBoard() with { ScoreLimit = 5 }).Score!.Limit).IsEqualTo(5);
+    }
+
+    [Test]
+    public async Task Boxes_beside_kills_that_pay_end_on_the_clock_and_beside_a_wool_with_the_wool()
+    {
+        var kills = Written(BoxBoard() with { KillPoints = 1 });
+        await Assert.That(kills.Score!.Limit).IsNull();
+        await Assert.That(kills.TimeLimit!.Duration).IsEqualTo(ObjectiveDefaults.TimeLimit);
+
+        var end = MatchEnd.Of(BoxBoard() with { Wools = [new WoolIntent { Owner = "red-team", Color = "red" }] }, []);
+        await Assert.That(end).IsEqualTo(new MatchEnd(null, null, ByGoal: true));
     }
 
     [Test]

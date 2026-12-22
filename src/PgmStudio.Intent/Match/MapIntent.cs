@@ -88,21 +88,13 @@ public sealed record MapIntent
     /// economy. They do not fan: a board's mints differ in place, rate and tier, so each is stated.</summary>
     public List<SpawnerIntent>? Spawners { get; init; }
 
-    /// <summary>The score that ends the match. Null takes
-    /// <see cref="ObjectiveDefaults.ControlPointScoreLimit"/> on a board that carries a scoring capture
-    /// point, which is the corpus's own answer, and nothing at all on a board that does not — and that
-    /// difference is load-bearing rather than cosmetic: with no <c>&lt;score&gt;</c> element PGM builds no
-    /// score module, and a point's <c>points</c> rate then pays nothing for the whole match. Zero is an
-    /// author saying they want no limit, and is left alone.</summary>
+    /// <summary>The score that ends the match, null for the default of <see cref="MatchEnd"/> and zero for none.</summary>
     public int? ScoreLimit { get; init; }
 
-    /// <summary>What a kill pays the killer's team. A board whose kills pay is a team deathmatch, played to a score
-    /// or, with neither limit stated, to <see cref="ObjectiveDefaults.DeathmatchTimeLimit"/>. Null or zero pays
-    /// nothing.</summary>
+    /// <summary>What a kill pays the killer's team, null or zero for nothing.</summary>
     public int? KillPoints { get; init; }
 
-    /// <summary>How long the match runs and what decides it when the time runs out (<c>docs/pgm/match.md</c>).
-    /// Null leaves the map's time limit untouched; an empty duration states none.</summary>
+    /// <summary>How long the match runs, null for the map's own clock or the default of <see cref="MatchEnd"/>.</summary>
     public TimeLimitIntent? TimeLimit { get; init; }
 
     /// <summary>How the dead come back. Null leaves the map's own respawn untouched.</summary>

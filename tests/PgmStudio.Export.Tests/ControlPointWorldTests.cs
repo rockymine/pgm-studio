@@ -225,7 +225,7 @@ public sealed class ControlPointWorldTests
 
         await Assert.That(map.ControlPoints.Count).IsEqualTo(3);
         await Assert.That(map.Gamemodes).IsEquivalentTo(new[] { "koth" });
-        await Assert.That(map.Score!.Limit).IsEqualTo(ObjectiveDefaults.ControlPointScoreLimit);
+        await Assert.That(map.Score!.Limit).IsEqualTo(3 * ObjectiveDefaults.ControlPointHoldSeconds);
         // Every one of them, or the board ends on the first capture.
         foreach (var point in map.ControlPoints)
         {
