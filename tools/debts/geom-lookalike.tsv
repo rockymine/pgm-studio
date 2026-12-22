@@ -5,8 +5,8 @@ src/PgmStudio.Build/Houses/HouseStamper.cs	HouseStamper.DefaultFront	1
 src/PgmStudio.Build/Houses/RoofField.cs	RoofField.AlongRidgeOutward	1
 src/PgmStudio.Build/Houses/RoofField.cs	RoofField.RidgePartner	1
 src/PgmStudio.Build/Houses/RoofField.cs	RoofField.Upslope	1
-src/PgmStudio.Export/WorldBuilder.cs	WorldBuilder.Ground	1
-src/PgmStudio.Export/WorldBuilder.cs	WorldBuilder.StatedFootprint	1
+src/PgmStudio.Build/Reading/RoomFraming.cs	RoomFraming.Ground	1
+src/PgmStudio.Build/Reading/RoomFraming.cs	RoomFraming.StatedFootprint	1
 src/PgmStudio.Pgm/Edit/RegionBoundsDeriver.cs	RegionBoundsDeriver.Union	1
 src/PgmStudio.Pgm/Write/PlayPieceMove.cs	Pivot.Edge	1
 src/PgmStudio.Pgm/Write/PlayPieceMove.cs	Pivot.Rect	1

@@ -727,7 +727,7 @@ room's roof. A wool room at the end of a lane is the case: its floor at the lane
 **A wool room on a hall's floor is a part of the hall without being drawn as one.** A wool whose `layer` names
 an enclosure's own layer (`enclosure <id>`) and whose region meets that enclosure's floor makes the region floor
 of it, level with the highest floor it meets, under a lower roof whose slab lies on the room's shell: its
-clearance is the shell's top course over the frame it is stamped on (`WorldBuilder.ShellClearance`, 8 for the
+clearance is the shell's top course over the frame it is stamped on (`RoomFraming.ShellClearance`, 8 for the
 shipped wool shell, `Enclosure.ShellClearance`, and the hall's own roof for a room on open ground). No void lies
 within 3 of the region, so the fill and the bedrock stand flush behind and beside the room, and an `added_void`
 on the enclosure's shapes brings the void back where it covers. The room is drawn in from the intent

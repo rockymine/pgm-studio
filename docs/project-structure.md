@@ -90,7 +90,7 @@ Both are checked by the `.csproj` files rather than by convention: `Analysis` ha
 | **Pure leaves** | `Fields`, `Geom` (over `Fields` alone), `Vocabulary` (and `Contracts`, over `Vocabulary` alone) | number fields over coordinates · geometry algorithms and the shapes measured in them · the finding shape, the rule ids and the closed word sets · wire DTOs |
 | **Format and domain logic** | `Pgm`, `Intent`, `Analysis`, `Minecraft`, `Measures`, `Build`, `Criteria` | the `map.xml` model, codec and edits · what a map is played for · NTS-backed derivations · what the game fixes (the Anvil format, the blocks, their textures) · atomic measures over geometry and the build record, each kind once in one catalogue · what the studio builds and reads in a world · the criteria a built world is judged by, each naming one relation of the catalogue |
 | **Persistence and ingest** | `Data`, `Migrations`, `Import` | rows, repositories and stores · the DB schema · the map document read from and written to rows, and the parquet→relational CLI |
-| **The export path** | `Export` | sketch layout + intent → voxel world + `map.xml`, DB-free — what every driver needs and nothing else |
+| **The export path** | `Export` | a built world → `map.xml`, its checks, its files and its pictures, DB-free — what every driver needs and nothing else |
 | **Presentation** | `Client`, `Api` | the Blazor UI · the FastEndpoints composition root |
 
 **What a map *is* has no project of its own.** The parsed `map.xml` (`MapModel`, `Region`, `Filter`) is `Pgm/Read/`,
@@ -111,21 +111,21 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 | Project | Files | Lines | Internal shape |
 |---|---|---|---|
 | `Analysis` | 29 | 5,325 | `Playability/` 18 · `Region/` 3 · `Suggest/` 3 · `Footprint/` 2 · `Scan/` 2 · 1 at root |
-| `Api` | 180 | 25,014 | `Endpoints/` 88 · `Services/` 71 · `Access/` 14 · `Http/` 3 · 4 at root |
-| `Build` | 244 | 43,126 | `Composition/` 86 (nested) · `Sketch/` 26 · `Render/` 23 · `Stamping/` 21 · `Painting/` 19 · `Dressing/` 17 · `Houses/` 11 · `Reading/` 10 · `Brushes/` 9 · `Scan/` 5 · `Place/` 4 · `Views/` 4 · `Lay/` 2 · `Builder/` 1 · `Library/` 1 (nested) · `Suggest/` 1 · 4 at root |
+| `Api` | 180 | 25,028 | `Endpoints/` 88 · `Services/` 71 · `Access/` 14 · `Http/` 3 · 4 at root |
+| `Build` | 257 | 45,421 | `Composition/` 86 (nested) · `Sketch/` 26 · `Render/` 23 · `Stamping/` 21 · `Painting/` 19 · `Reading/` 18 · `Dressing/` 17 · `Houses/` 11 · `Brushes/` 9 · `Builder/` 5 · `Scan/` 5 · `Place/` 4 · `Views/` 4 · `Lay/` 3 · `Library/` 1 (nested) · `Suggest/` 1 · 4 at root |
 | `Client` | 292 | 32,922 | `Features/` 153 (nested) · `Components/` 108 (nested) · `Pages/` 17 · `Models/` 6 · `Layout/` 5 · 3 at root |
 | `Contracts` | 34 | 4,046 | flat |
 | `Criteria` | 24 | 1,928 | `Pieces/` 8 · `Goals/` 4 · `Zones/` 4 · `Judging/` 3 · `Ground/` 2 · `Layout/` 2 · `Blocks/` 1 |
 | `Data` | 24 | 3,748 | `Features/` 6 · `Theme/` 6 · `Map/` 5 · `Access/` 3 · `Compose/` 2 · `Schema/` 2 |
-| `Export` | 39 | 6,852 | `Files/` 3 · 36 at root |
+| `Export` | 30 | 4,575 | `Files/` 3 · 27 at root |
 | `Fields` | 8 | 380 | `Noise/` 3 · `Grids/` 2 · `Random/` 2 · `Cells/` 1 |
 | `Geom` | 86 | 9,490 | `Shapes/` 24 (nested) · `Atoms/` 15 · `Algorithms/` 12 · `Relief/` 12 · `Render/` 9 · `Raster/` 5 · `Frame/` 4 · `Relation/` 3 · `Alignment/` 2 |
 | `Import` | 6 | 1,146 | flat |
-| `Intent` | 16 | 3,724 | `Match/` 5 · `Objectives/` 5 · `Regions/` 5 · `Symmetry/` 1 |
+| `Intent` | 16 | 3,731 | `Match/` 5 · `Objectives/` 5 · `Regions/` 5 · `Symmetry/` 1 |
 | `Measures` | 13 | 914 | `Distance/` 3 · `Space/` 3 · `HeightDifference/` 2 · `Relations/` 2 · `Cover/` 1 · `Extent/` 1 · `Sight/` 1 |
 | `Migrations` | 129 | 10,453 | `Migrations/` 126 (nested) · 3 at root |
 | `Minecraft` | 33 | 5,100 | `Blocks/` 12 · `Anvil/` 8 · `Movement/` 7 · `Textures/` 6 |
-| `Pgm` | 64 | 13,413 | `Write/` 35 · `Edit/` 14 · `Read/` 13 · `Check/` 2 |
+| `Pgm` | 64 | 13,405 | `Write/` 35 · `Edit/` 14 · `Read/` 13 · `Check/` 2 |
 | `Vocabulary` | 86 | 6,460 | `Words/` 60 · `Answer/` 23 · `Writing/` 3 |
 | `World` | 9 | 729 | `Log/` 3 · `Piece/` 3 · `Commit/` 2 · `File/` 1 |
 <!-- /census -->
@@ -147,7 +147,9 @@ reuse it as it is.
 building folders come first.
 **`Sketch/`** builds the ground a sketch states: the rasterizer, the build steps, solids, lofts, modifiers, the
 enclosure and the places it lays, reading values only (a shape, a material, the symmetry as a `Geom.Fold`).
-**`Reading/`** joins the sketch to the intent: room shapes, wool doors, the sketch checks and their measures.
+**`Reading/`** joins the sketch to the intent: room shapes, wool doors, the dressing, the themes and styles a layout
+states, the sketch checks and their measures.
+**`Builder/`** builds the world from what `Reading/` answers, stage by stage (`WorldBuilder`).
 **`Composition/`** is the layout generator: the composer and its boxes, the shape families, the board rules, the
 scorer in `Evaluate/` and the board derivations in `Derive/`.
 **`Stamping/`** writes structures into a world (rooms, cubes, objectives, chests, signs, markers, the claim each
@@ -255,7 +257,7 @@ and the harness; its `FromJson` is the production codec.
 | `Pgm` | **One charter** (§3): the `map.xml` model, its reading, writing, editing and checking. | none |
 | `Analysis` | **Right internal shape** — `Region/`, `Layer/`, `Playability/`, `Footprint/`, `Suggest/`. | none |
 | `Data` | **Right internal shape** — `Schema/`, `Map/`, `Features/`, and since then `Theme/` and `Plan/` for the library and plan stores. | none |
-| `Export` | **New (`B119`), flat and small.** Seven files — the world builder, the destroy/core/wool scope readers, and the `map.xml` composer — with no DB reference, so `Api` and a headless CLI reach it identically. | none yet; a fold if it grows the way `Minecraft` did |
+| `Export` | **New (`B119`), flat and small.** The `map.xml` composer, the checks of a finished map, the built walk, and the files and pictures of a world, with no DB reference, so `Api` and a headless CLI reach it identically. The world builder is `Build/Builder`. | none yet; a fold if it grows the way `Minecraft` did |
 | `Api` | **Acceptable for a composition root**, though 41 endpoint files and 21 services is where feature folders start to pay. | optional grouping |
 | `Client` | **Well organized** — `Pages/` for routable pages, `Features/<Tool>/` for a tool's own bodies, `Components/` for the shared vocabulary, and 11 JS layers under `wwwroot/js/studio/`. | none |
 
@@ -275,7 +277,8 @@ file-based scripts `dotnet run` builds on demand, and three folders hold no code
 
 **`Export` exists so the export path is reachable without the web host.** `WorldBuilder` and
 `MapXmlComposer` sat inside `Api` until `B119`, which meant a script wanting to build a world carried
-ASP.NET Core, FastEndpoints, the DB layer and the Blazor host to reach them. Cutting `Export` out is what
+ASP.NET Core, FastEndpoints, the DB layer and the Blazor host to reach them. The builder has since moved on to
+`Build/Builder`, so a script that needs no `map.xml` references `Build` alone. Cutting `Export` out is what
 lets a file-based script link the real composition instead of growing a second copy of it — which is what
 `tools/` had done, and what `B118` deleted.
 

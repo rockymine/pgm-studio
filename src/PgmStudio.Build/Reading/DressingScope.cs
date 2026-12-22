@@ -3,7 +3,6 @@ using PgmStudio.Criteria;
 using PgmStudio.Minecraft;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Intent;
-using PgmStudio.Pgm.Authoring;
 using PgmStudio.Build.Reading;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
@@ -12,7 +11,7 @@ using PgmStudio.Build.Sketch;
 
 using PgmStudio.World;
 
-namespace PgmStudio.Export;
+namespace PgmStudio.Build.Reading;
 
 /// <summary>
 /// What the dressing pass needs from a map rather than from a world: what the author placed, how the map is
@@ -206,9 +205,9 @@ public static class DressingScope
         var rects = new List<ColumnRect>();
 
         foreach (var spawn in intent.Spawns)
-            AddFrontages(rects, WorldBuilder.SpawnRoom(spawn, shells.Spawn).Frame, SpawnApproach);
+            AddFrontages(rects, RoomFraming.SpawnRoom(spawn, shells.Spawn).Frame, SpawnApproach);
         foreach (var wool in intent.Wools ?? [])
-            AddFrontages(rects, WorldBuilder.WoolFrame(wool, shells.Wool, standing.DoorsOf(wool)), WoolApproach);
+            AddFrontages(rects, RoomFraming.WoolFrame(wool, shells.Wool, standing.DoorsOf(wool)), WoolApproach);
 
         return Columns.Of(rects);
     }

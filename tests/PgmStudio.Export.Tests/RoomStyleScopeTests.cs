@@ -1,3 +1,5 @@
+using PgmStudio.Build.Reading;
+using PgmStudio.Build.Builder;
 using PgmStudio.Vocabulary;
 using PgmStudio.Geom;
 using PgmStudio.Build;
@@ -170,13 +172,13 @@ public sealed class RoomStyleScopeTests
             ],
         };
 
-        var walled = WorldBuilder.SpawnRoom(intent.Spawns[0], HouseStyle.Spawn).Frame;
-        var open = WorldBuilder.SpawnRoom(intent.Spawns[0], null).Frame;
+        var walled = RoomFraming.SpawnRoom(intent.Spawns[0], HouseStyle.Spawn).Frame;
+        var open = RoomFraming.SpawnRoom(intent.Spawns[0], null).Frame;
         await Assert.That(open.MaxZ).IsNotEqualTo(walled.MaxZ);      // the premise a gate has to read
 
         foreach (var shells in (RoomShells[])[RoomShells.BuiltIn, new RoomShells(HouseStyle.Wool, null)])
         {
-            var frame = WorldBuilder.SpawnRoom(intent.Spawns[0], shells.Spawn).Frame;
+            var frame = RoomFraming.SpawnRoom(intent.Spawns[0], shells.Spawn).Frame;
             var approach = (Func<int, int, bool>)DressingScope.Regions(Standing.Stated(intent), shells)[PlayRegions.DoorApproach].Contains;
 
             await Assert.That(approach(5, frame.MaxZ - 1)).IsFalse();
@@ -204,7 +206,7 @@ public sealed class RoomStyleScopeTests
                 },
             ],
         };
-        var frame = WorldBuilder.SpawnRoom(intent.Spawns[0], HouseStyle.Spawn).Frame;
+        var frame = RoomFraming.SpawnRoom(intent.Spawns[0], HouseStyle.Spawn).Frame;
         await Assert.That(frame.Doors.Select(door => door.Edge).Distinct().ToList()).IsEquivalentTo([face]);
         var approach = (Func<int, int, bool>)DressingScope.Regions(Standing.Stated(intent), RoomShells.BuiltIn)[PlayRegions.DoorApproach].Contains;
         var reach = DressingScope.SpawnApproach;

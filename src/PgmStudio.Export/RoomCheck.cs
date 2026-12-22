@@ -1,3 +1,4 @@
+using PgmStudio.Build.Reading;
 using PgmStudio.Build.Houses;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
@@ -30,7 +31,7 @@ public static class RoomCheck
         foreach (var wool in wools.Where(wool => Authored(wool.Stamp)))
         {
             var style = RoomStyleScope.StyleOf(wool.House, shells.Wool, HouseStyle.Wool);
-            var frame = WorldBuilder.ResolvedWool(wool, style, doorsOf?.Invoke(wool) ?? wool.Doors, out var refusal);
+            var frame = RoomFraming.ResolvedWool(wool, style, doorsOf?.Invoke(wool) ?? wool.Doors, out var refusal);
             if (refusal is not null) findings.Add(Refused(refusal, "wool", wool.Id));
             if (frame is null) continue;
             if (frame.Pad.Shifted)
@@ -41,7 +42,7 @@ public static class RoomCheck
         foreach (var spawn in intent.Spawns.Where(spawn => Authored(spawn.Stamp)))
         {
             var style = RoomStyleScope.StyleOf(spawn.House, shells.Spawn, HouseStyle.Spawn);
-            var room = WorldBuilder.ResolvedSpawn(spawn, style, out var refusal);
+            var room = RoomFraming.ResolvedSpawn(spawn, style, out var refusal);
             if (refusal is not null) findings.Add(Refused(refusal, "spawn", spawn.Id));
             if (room is null) continue;
             if (room.Frame.Pad.Shifted)
@@ -72,10 +73,10 @@ public static class RoomCheck
     {
         var wools = intent.Wools ?? [];
         if (intent.Spawns.FirstOrDefault(spawn => spawn.Id == id) is { } spawn)
-            return Built("spawn", spawn.Id, spawn.House, WorldBuilder.SpawnRoom(spawn, shells.Spawn).Frame,
+            return Built("spawn", spawn.Id, spawn.House, RoomFraming.SpawnRoom(spawn, shells.Spawn).Frame,
                          Captured(wools, spawn.Team));
         if (wools.FirstOrDefault(wool => wool.Id == id) is { } wool)
-            return Built("wool", wool.Id, wool.House, WorldBuilder.WoolFrame(wool, shells.Wool, doorsOf?.Invoke(wool)), 0);
+            return Built("wool", wool.Id, wool.House, RoomFraming.WoolFrame(wool, shells.Wool, doorsOf?.Invoke(wool)), 0);
         return null;
     }
 

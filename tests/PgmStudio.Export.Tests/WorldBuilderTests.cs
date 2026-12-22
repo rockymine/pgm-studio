@@ -1,3 +1,4 @@
+using PgmStudio.Build.Builder;
 using PgmStudio.Build;
 using System.Text.Json;
 using PgmStudio.Export;
@@ -317,7 +318,7 @@ public sealed class WorldBuilderTests
             House = RoomHouse.Over(new Rectangle(-27, -6, -13, 8)),
         };
 
-        var frame = WorldBuilder.WoolFrame(wool, HouseStyle.Wool);
+        var frame = RoomFraming.WoolFrame(wool, HouseStyle.Wool);
 
         await Assert.That((frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ)).IsEqualTo((-27, -6, -13, 8));
         await Assert.That(frame.Doors.Select(door => door.Edge)).IsEquivalentTo(new[] { Side.East });
@@ -341,11 +342,11 @@ public sealed class WorldBuilderTests
         var narrow = HouseStyle.Wool with { Doorway = HouseStyle.Wool.Doorway with { Width = 2 } };
         var narrowSpawn = HouseStyle.Spawn with { Doorway = HouseStyle.Spawn.Doorway with { Width = 2 } };
 
-        await Assert.That(WorldBuilder.WoolFrame(wool, HouseStyle.Wool).Doors[0].Width).IsEqualTo(4);
-        await Assert.That(WorldBuilder.WoolFrame(wool, narrow).Doors[0].Width).IsEqualTo(2);
-        await Assert.That(WorldBuilder.SpawnRoom(spawn, HouseStyle.Spawn).Frame.Doors[0].Width).IsEqualTo(4);
-        await Assert.That(WorldBuilder.SpawnRoom(spawn, narrowSpawn).Frame.Doors[0].Width).IsEqualTo(2);
-        await Assert.That(WorldBuilder.SpawnRoom(bare, narrowSpawn).Frame.Doors[0].Width).IsEqualTo(2);
+        await Assert.That(RoomFraming.WoolFrame(wool, HouseStyle.Wool).Doors[0].Width).IsEqualTo(4);
+        await Assert.That(RoomFraming.WoolFrame(wool, narrow).Doors[0].Width).IsEqualTo(2);
+        await Assert.That(RoomFraming.SpawnRoom(spawn, HouseStyle.Spawn).Frame.Doors[0].Width).IsEqualTo(4);
+        await Assert.That(RoomFraming.SpawnRoom(spawn, narrowSpawn).Frame.Doors[0].Width).IsEqualTo(2);
+        await Assert.That(RoomFraming.SpawnRoom(bare, narrowSpawn).Frame.Doors[0].Width).IsEqualTo(2);
     }
 
     [Test]
@@ -366,9 +367,9 @@ public sealed class WorldBuilderTests
             Owner = "red", Spawn = new Pt(-20, 1, 0), Protection = [new Rectangle(-30, -10, -10, 10)], Reflected = reflected,
         };
 
-        await Assert.That(WorldBuilder.SpawnRoom(region, HouseStyle.Spawn).Frame.Reflected).IsEqualTo(reflected);
-        await Assert.That(WorldBuilder.SpawnRoom(bare, HouseStyle.Spawn).Frame.Reflected).IsEqualTo(reflected);
-        await Assert.That(WorldBuilder.WoolFrame(wool, HouseStyle.Wool).Reflected).IsEqualTo(reflected);
+        await Assert.That(RoomFraming.SpawnRoom(region, HouseStyle.Spawn).Frame.Reflected).IsEqualTo(reflected);
+        await Assert.That(RoomFraming.SpawnRoom(bare, HouseStyle.Spawn).Frame.Reflected).IsEqualTo(reflected);
+        await Assert.That(RoomFraming.WoolFrame(wool, HouseStyle.Wool).Reflected).IsEqualTo(reflected);
     }
 
     /// <summary>A sky marker is a piece of its own, so a room's blocks stop under it.</summary>

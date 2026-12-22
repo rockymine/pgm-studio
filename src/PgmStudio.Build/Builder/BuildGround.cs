@@ -12,7 +12,7 @@ using PgmStudio.Build.Reading;
 using PgmStudio.Vocabulary;
 using PgmStudio.Build.Sketch;
 
-namespace PgmStudio.Export;
+namespace PgmStudio.Build.Builder;
 
 /// <summary>The ground a build stands on, whatever drew it.</summary>
 /// <param name="Terrain">The laid terrain.</param>
@@ -43,7 +43,7 @@ public sealed record BuildGround(
         var things = SketchRasterizer.Things(SketchLayout.Stated(layoutJson));
         var raised = new List<Finding>();
         foreach (var stage in SketchRasterizer.GroundStages(layoutJson))
-            raised.AddRange(Checks.Run(CheckStation.Ground, stage));
+            raised.AddRange(GroundChecks.Of(stage));
         var moves = SketchRasterizer.GroundHistory(layoutJson);
         var thingLayers = things.SelectMany(thing => thing.Layers).ToHashSet(StringComparer.Ordinal);
         var enclosures = SketchRasterizer.Enclosures(layoutJson);
@@ -65,48 +65,5 @@ public sealed record BuildGround(
                 foreach (var (layer, (x, z)) in copy.ThingCells)
                     images.TryAdd((layer, x, z), image);
         return images;
-    }
-}
-
-/// <summary>What the stages after the ground read from a map besides its intent.</summary>
-/// <param name="Shells">The building every wool room and spawn room is finished with.</param>
-/// <param name="Symmetry">The frame every prop is fanned through and paint cell folded into.</param>
-/// <param name="ThemeAt">The paint a cell of a layer takes.</param>
-/// <param name="Carves">What is carved out of the ground once it is painted.</param>
-/// <param name="Props">Everything placed on the ground by hand.</param>
-/// <param name="KeepClear">Cells drawn as not ground to dress, kept clear exactly.</param>
-/// <param name="StackWater">The water the modifier stack made; null where there is none.</param>
-/// <param name="Biome">The biome field every chunk takes its byte from; null leaves plains.</param>
-/// <param name="Loadouts">The loadouts the stamped chests hold.</param>
-/// <param name="StopAfter">The stage or <see cref="StagedCarve.Name"/> the build ends with, or null.</param>
-/// <param name="DoorsOf">The doors a wool room is cut with, or null when stated.</param>
-public sealed record BuildOptions(
-    RoomShells Shells,
-    Fold Symmetry,
-    Func<string, int, int, CellPaint> ThemeAt,
-    IReadOnlyList<StagedCarve> Carves,
-    IReadOnlyList<PlacedProp> Props,
-    IReadOnlyCollection<(int X, int Z)> KeepClear,
-    StackedWater? StackWater,
-    BiomeField? Biome,
-    ChestLoadouts Loadouts,
-    string? StopAfter = null,
-    Func<WoolIntent, IReadOnlyList<StatedDoor>>? DoorsOf = null)
-{
-    /// <summary>Everything a sketch layout states for the stages after its ground, with the map's places a paint
-    /// rule may be held to.</summary>
-    public static BuildOptions OfSketch(string layoutJson, string? placesJson = null)
-    {
-        var stated = SketchLayout.Stated(layoutJson);
-        return new BuildOptions(
-            RoomStyleScope.StylesOf(layoutJson),
-            DressingScope.SymmetryOf(layoutJson),
-            TerrainThemeScope.ThemeAt(layoutJson, placesJson),
-            SketchRasterizer.CarvesOf(stated),
-            DressingScope.PropsOf(layoutJson),
-            SketchRasterizer.KeepClearCells(SketchLayout.Parse(layoutJson)),
-            DressingScope.StackWaterOf(layoutJson),
-            BiomeScope.FieldOf(layoutJson),
-            ChestLoadouts.OfSketch(layoutJson));
     }
 }

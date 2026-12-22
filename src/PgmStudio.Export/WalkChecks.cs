@@ -1,3 +1,5 @@
+using PgmStudio.Build.Reading;
+using PgmStudio.Build.Builder;
 using PgmStudio.Build;
 using PgmStudio.Measures;
 using PgmStudio.Minecraft.Movement;
@@ -77,7 +79,7 @@ public sealed record GoalEyes(IReadOnlyList<GoalTarget> Goals, Func<int, int, in
         var rooms = new List<GoalTarget>();
         foreach (var wool in built.Intent.Wools ?? [])
         {
-            var frame = WorldBuilder.WoolFrame(wool, built.Shells.Wool, built.Standing.DoorsOf(wool));
+            var frame = RoomFraming.WoolFrame(wool, built.Shells.Wool, built.Standing.DoorsOf(wool));
             var floor = Column.AxisHolding(built.Standing.PointOf(wool).Y);
             rooms.Add(new GoalTarget("wool room", wool.Id, IntentNaming.TeamId(wool.Owner),
                 new ColumnRect(frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ).Box(floor, floor + 2)));

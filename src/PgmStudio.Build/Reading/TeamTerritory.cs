@@ -2,9 +2,8 @@ using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Intent;
-using PgmStudio.Pgm.Authoring;
 
-namespace PgmStudio.Export;
+namespace PgmStudio.Build.Reading;
 
 /// <summary>The islands of a footprint, numbered as the map's stored islands are, and the team that owns each.</summary>
 public static class TeamTerritory

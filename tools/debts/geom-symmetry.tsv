@@ -1,5 +1,9 @@
 # geom-symmetry: Only the reader asks the fold for a team image.
 # file	member	count: the hits this rule still owes; written by codecheck debts geometry, and a line may only fall
+src/PgmStudio.Build/Builder/WorldBuilder.cs	WorldBuilder.BuildOn	2
+src/PgmStudio.Build/Builder/WorldBuilder.cs	WorldBuilder.Middle	1
+src/PgmStudio.Build/Builder/WorldBuilder.cs	WorldBuilder.StampCores	1
+src/PgmStudio.Build/Builder/WorldBuilder.cs	WorldBuilder.StampDestroyables	1
 src/PgmStudio.Build/Composition/BoardCompiler.cs	BoardCompiler.BuildIntent	4
 src/PgmStudio.Build/Composition/BoardCompiler.cs	BoardCompiler.BuildStructures	2
 src/PgmStudio.Build/Composition/BoardCompiler.cs	BoardCompiler.EntryDoor	1
@@ -19,18 +23,14 @@ src/PgmStudio.Build/Dressing/Decorator.cs	Decorator.PlaceHouse	3
 src/PgmStudio.Build/Dressing/Decorator.cs	Decorator.PlaceStroke	4
 src/PgmStudio.Build/Dressing/Decorator.cs	Decorator.PlaceTree	1
 src/PgmStudio.Build/Dressing/Decorator.cs	Decorator.TurnedFootprint	2
+src/PgmStudio.Build/Reading/DressingScope.cs	DressingScope.ClearanceFootprint	3
+src/PgmStudio.Build/Reading/DressingScope.cs	DressingScope.TreeFootprints	1
 src/PgmStudio.Build/Reading/SketchGround.cs	SketchGround.Authored	1
 src/PgmStudio.Build/Reading/SketchLayoutCheck.cs	SketchLayoutCheck.Check	1
 src/PgmStudio.Build/Reading/SketchLayoutCheck.cs	SketchLayoutCheck.TooLarge	1
 src/PgmStudio.Build/Render/MirrorReport.cs	MirrorReport.Render	1
 src/PgmStudio.Build/Sketch/ShapeEdges.cs	ShapeEdges.Text	1
 src/PgmStudio.Criteria/Layout/SymmetryCriteria.cs	SymmetryCriteria.Judge	2
-src/PgmStudio.Export/DressingScope.cs	DressingScope.ClearanceFootprint	3
-src/PgmStudio.Export/DressingScope.cs	DressingScope.TreeFootprints	1
-src/PgmStudio.Export/WorldBuilder.cs	WorldBuilder.BuildOn	2
-src/PgmStudio.Export/WorldBuilder.cs	WorldBuilder.Middle	1
-src/PgmStudio.Export/WorldBuilder.cs	WorldBuilder.StampCores	1
-src/PgmStudio.Export/WorldBuilder.cs	WorldBuilder.StampDestroyables	1
 src/PgmStudio.Intent/Match/MapIntent.cs	ChestMarker.Image	2
 src/PgmStudio.Intent/Match/MapIntent.cs	StatedDoor.Fanned	2
 src/PgmStudio.Intent/Match/MapIntent.cs	WallStructure.Image	1
