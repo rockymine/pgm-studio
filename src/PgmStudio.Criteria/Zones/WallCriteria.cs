@@ -10,19 +10,21 @@ namespace PgmStudio.Criteria;
 public static class WallCriteria
 {
     /// <summary>No ground a player stands on runs past either end of an approach wall.</summary>
-    public static readonly Criterion WallNotRounded = Criterion.Complaint("wallNotRounded",
-        "No ground a player stands on runs past either end of an approach wall.", PieceKinds.Wall, null) with { Alias = BoardRules.WallAtJunction };
+    public static readonly Criterion WallNotRounded = Criterion.Complaint("wallNotRounded", CriteriaGroups.Zones,
+        "No ground a player stands on runs past either end of an approach wall.", Subject.Each(PieceKinds.Wall), null) with { Alias = BoardRules.WallAtJunction };
 
     /// <summary>An approach wall shares no face with a wool room.</summary>
-    public static readonly Criterion WallApartFromWoolRoom = new("wallApartFromWoolRoom",
-        "An approach wall shares no face with a wool room.", PieceKinds.Wall, "distance beside", Severity.Refusal, [], Alias: BoardRules.WallOnWoolRoom);
+    public static readonly Criterion WallApartFromWoolRoom = new("wallApartFromWoolRoom", CriteriaGroups.Zones,
+        "An approach wall shares no face with a wool room.", Subject.Each(PieceKinds.Wall), "distance beside", Severity.Refusal, [],
+        Against: PieceKinds.WoolRoom, Alias: BoardRules.WallOnWoolRoom);
 
     /// <summary>Every wall criterion: a wall rounded is a complaint, a wall against a wool room a refusal.</summary>
     public static readonly IReadOnlyList<Criterion> All = [WallNotRounded, WallApartFromWoolRoom];
 
     /// <summary>Every approach wall at fault, with the ground past its ends or its blocks beside a wool room.</summary>
-    public static IReadOnlyList<Judgement> Judge(WorldProvenance record, WalkGround ground)
+    internal static IReadOnlyList<Judgement> Judge(Space space)
     {
+        if (space is not { Ground: { } ground, Record: var record }) return [];
         var faults = new List<Judgement>();
         var rooms = Subject.Columns(record, PieceKinds.WoolRoom);
         var walls = Subject.Things(record, PieceKinds.Wall);
@@ -38,9 +40,9 @@ public static class WallCriteria
                 .SelectMany(cell => ground.Stacks[cell])
                 .Where(place => place.Y >= low && place.Y <= high + 1)
                 .Select(place => (place.X, place.Y - 1, place.Z)).ToList();
-            if (past.Count > 0) faults.Add(WallNotRounded.Fails(wall.ToString(), past));
+            if (past.Count > 0) faults.Add(WallNotRounded.Fails(wall, past));
             var touching = Distance.Beside(record, wall, rooms).Select(cell => (cell.X, blocks[cell].Lowest, cell.Z)).ToList();
-            if (touching.Count > 0) faults.Add(WallApartFromWoolRoom.Fails(wall.ToString(), touching));
+            if (touching.Count > 0) faults.Add(WallApartFromWoolRoom.Fails(wall, touching));
         }
         return faults;
     }

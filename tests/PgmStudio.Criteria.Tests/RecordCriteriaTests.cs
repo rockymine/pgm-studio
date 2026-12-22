@@ -23,8 +23,8 @@ public sealed class RecordCriteriaTests
         record.Lay([(0, 0)], floor, top, owner, part);
 
     private static bool Met(WorldProvenance record, string criterion, PieceId? thing = null) =>
-        RecordCriteria.Judge(record).Single(judgement => judgement.Criterion.Name == criterion
-            && (thing is null || judgement.Subject == thing.ToString())).Met;
+        CriteriaCatalogue.Judge(new Space(record), RecordCriteria.All).Single(judgement => judgement.Criterion.Name == criterion
+            && (thing is null || judgement.Subject.Piece == thing)).Met;
 
     [Test]
     public async Task Every_criterion_names_a_catalogued_relation_and_a_thing_kind_once()
@@ -32,7 +32,7 @@ public sealed class RecordCriteriaTests
         foreach (var criterion in RecordCriteria.All)
         {
             await Assert.That(MeasureCatalogue.Named.Any(relation => relation.Name == criterion.Reads)).IsTrue();
-            if (criterion.Kind is { } kind) await Assert.That(PieceKinds.All).Contains(kind);
+            if (criterion.Subject.Word is { } kind) await Assert.That(PieceKinds.All).Contains(kind);
         }
         await Assert.That(RecordCriteria.All.Select(criterion => criterion.Name).Distinct().Count()).IsEqualTo(RecordCriteria.All.Count);
     }
@@ -83,7 +83,7 @@ public sealed class RecordCriteriaTests
         record.Lay(1, 1, 13, 13, pad);
 
         await Assert.That(Met(record, "noCornerTouch", pad)).IsFalse();
-        await Assert.That(RecordCriteria.Judge(record).Count(judgement => judgement.Criterion.Name == "noCornerTouch")).IsEqualTo(1);
+        await Assert.That(CriteriaCatalogue.Judge(new Space(record), RecordCriteria.All).Count(judgement => judgement.Criterion.Name == "noCornerTouch")).IsEqualTo(1);
     }
 
     [Test]

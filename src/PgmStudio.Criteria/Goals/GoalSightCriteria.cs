@@ -13,24 +13,24 @@ namespace PgmStudio.Criteria;
 public static class GoalSightCriteria
 {
     /// <summary>A player walks from the goal to open sky within <see cref="SkyWalkMost"/> blocks (OB40).</summary>
-    public static readonly Criterion GoalNearOpenSky = Criterion.Complaint("goalNearOpenSky",
-        "A player walks from the goal to open sky within the limit.", null, "cover up", Limit.Most(nameof(SkyWalkMost), SkyWalkMost, "blocks")) with { Alias = ObjectiveRules.GoalBuried };
+    public static readonly Criterion GoalNearOpenSky = Criterion.Complaint("goalNearOpenSky", CriteriaGroups.Goals,
+        "A player walks from the goal to open sky within the limit.", Subject.Region(PlayRegions.Goal), "cover up", Limit.Most(nameof(SkyWalkMost), SkyWalkMost, "blocks")) with { Alias = ObjectiveRules.GoalBuried };
 
     /// <summary>At least <see cref="SeenFromLeast"/> of the ground within its reach sees the goal (OB41).</summary>
-    public static readonly Criterion GoalSeenAround = Criterion.Complaint("goalSeenAround",
-        "At least the limit share of the ground within reach of the goal sees it.", null, "sight line", Limit.Least(nameof(SeenFromLeast), SeenFromLeast, "share"), Limit.Most(nameof(GoalSight.Reach), GoalSight.Reach, "blocks")) with { Alias = ObjectiveRules.GoalHidden };
+    public static readonly Criterion GoalSeenAround = Criterion.Complaint("goalSeenAround", CriteriaGroups.Goals,
+        "At least the limit share of the ground within reach of the goal sees it.", Subject.Region(PlayRegions.Goal), "sight line", Limit.Least(nameof(SeenFromLeast), SeenFromLeast, "share"), Limit.Most(nameof(GoalSight.Reach), GoalSight.Reach, "blocks")) with { Alias = ObjectiveRules.GoalHidden };
 
     /// <summary>Every attacking team sees the goal ahead within <see cref="SeenAheadBy"/> of its walk (OB42).</summary>
-    public static readonly Criterion GoalFoundEarly = Criterion.Complaint("goalFoundEarly",
-        "Every attacking team sees the goal ahead within the limit share of its walk.", null, "sight line", Limit.Most(nameof(SeenAheadBy), SeenAheadBy, "share")) with { Alias = ObjectiveRules.GoalFoundLate };
+    public static readonly Criterion GoalFoundEarly = Criterion.Complaint("goalFoundEarly", CriteriaGroups.Goals,
+        "Every attacking team sees the goal ahead within the limit share of its walk.", Subject.Region(PlayRegions.Goal), "sight line", Limit.Most(nameof(SeenAheadBy), SeenAheadBy, "share")) with { Alias = ObjectiveRules.GoalFoundLate };
 
     /// <summary>A goal raised <see cref="RaisedFrom"/> blocks or more has <see cref="PlatformLeast"/> level columns round it (OB50).</summary>
-    public static readonly Criterion GoalStandsLow = Criterion.Complaint("goalStandsLow",
-        "A goal raised the limit or more over the ground has as many level columns round it as the platform limit.", null, "heightDifference local", Limit.Most(nameof(RaisedFrom), RaisedFrom - 1, "blocks"), Limit.Least(nameof(PlatformLeast), PlatformLeast, "columns")) with { Alias = ObjectiveRules.GoalRaised };
+    public static readonly Criterion GoalStandsLow = Criterion.Complaint("goalStandsLow", CriteriaGroups.Goals,
+        "A goal raised the limit or more over the ground has as many level columns round it as the platform limit.", Subject.Region(PlayRegions.Goal), "heightDifference local", Limit.Most(nameof(RaisedFrom), RaisedFrom - 1, "blocks"), Limit.Least(nameof(PlatformLeast), PlatformLeast, "columns")) with { Alias = ObjectiveRules.GoalRaised };
 
     /// <summary>No house, schematic, tree, boulder, cloud, wall or room shell roofs the goal (OB51).</summary>
-    public static readonly Criterion GoalUnderNoThing = Criterion.Complaint("goalUnderNoThing",
-        "No house, schematic, tree, boulder, cloud, wall or room shell roofs the goal.", null, "cover up") with { Alias = ObjectiveRules.GoalUnderAThing };
+    public static readonly Criterion GoalUnderNoThing = Criterion.Complaint("goalUnderNoThing", CriteriaGroups.Goals,
+        "No house, schematic, tree, boulder, cloud, wall or room shell roofs the goal.", Subject.Region(PlayRegions.Goal), "cover up") with { Alias = ObjectiveRules.GoalUnderAThing };
 
     /// <summary>The longest walk from a goal to open sky, in blocks.</summary>
     public const int SkyWalkMost = 20;
@@ -56,11 +56,11 @@ public static class GoalSightCriteria
     public static readonly IReadOnlyList<Criterion> All = [GoalNearOpenSky, GoalSeenAround, GoalFoundEarly, GoalStandsLow, GoalUnderNoThing];
 
     /// <summary>Every monument and core at fault, with its blocks and what was read.</summary>
-    public static IReadOnlyList<Judgement> Judge(VoxelWorld world, WorldProvenance record, MapIntent intent, WalkGround ground)
+    internal static IReadOnlyList<Judgement> Judge(Space space)
     {
-        var expanded = SymmetryExpander.Expand(intent);
+        if (space is not { World: { } world, Ground: { } ground, Record: var record, Stated: var expanded }) return [];
         var spawns = expanded.Spawns
-            .Select(spawn => (spawn, Block: OnFoot.Block(spawn.Point)))
+            .Select(spawn => (spawn, Block: Space.BlockHolding(spawn.Point)))
             .Select(held => new NavPoint("spawn", held.spawn.Stamp.ToString(), held.spawn.Team, held.Block.X, held.Block.Z, held.Block.Y))
             .ToList();
         var sky = GoalSight.UnderSky(ground, HeightDifference.Spans(record, blocks: 1));
@@ -75,9 +75,9 @@ public static class GoalSightCriteria
             if (read.Seat is null) continue;
             var blocks = box.Blocks().ToList();
 
-            faults.AddRange(Faults(read, sky, stamp.ToString(), blocks));
+            faults.AddRange(Faults(read, sky, stamp, blocks));
             if (read.Roof(sky) is { } roof && record.BlockAt(roof.X, roof.Y, roof.Z)?.Piece is { } owner && Roofing.Contains(owner.Kind))
-                faults.Add(GoalUnderNoThing.Fails(stamp.ToString(), blocks, $"roofed at {roof.X},{roof.Y},{roof.Z} by {owner}"));
+                faults.Add(GoalUnderNoThing.Fails(stamp, blocks, $"roofed at {roof.X},{roof.Y},{roof.Z} by {owner}"));
         }
         return faults;
     }
@@ -85,7 +85,7 @@ public static class GoalSightCriteria
     /// <summary>The faults one goal's read shows, each naming the step that laid most of what roofs or hides it.</summary>
     /// <param name="skyAsked">Whether the walk to open sky is judged.</param>
     /// <param name="causeAt">The build step that laid a block, or null.</param>
-    public static IEnumerable<Judgement> Faults(GoalRead read, WalkGround sky, string subject, IReadOnlyList<(int X, int Y, int Z)> blocks,
+    public static IEnumerable<Judgement> Faults(GoalRead read, WalkGround sky, Subject subject, IReadOnlyList<(int X, int Y, int Z)> blocks,
         bool skyAsked = true, Func<int, int, int, string?>? causeAt = null)
     {
         if (read.Seat is not { } seat) yield break;

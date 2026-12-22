@@ -10,16 +10,16 @@ namespace PgmStudio.Criteria;
 public static class PathCriteria
 {
     /// <summary>The ground on either side of a path's line lies within <see cref="Tilt"/> blocks of each other.</summary>
-    public static readonly Criterion PathLevelAcross = Criterion.Complaint("pathLevelAcross",
-        "The ground on either side of a path's line lies within Tilt blocks of each other.", PieceKinds.Stroke, "heightDifference across", Limit.Most(nameof(Reach), Reach, "blocks"), Limit.Most(nameof(Tilt), Tilt - 1, "blocks"));
+    public static readonly Criterion PathLevelAcross = Criterion.Complaint("pathLevelAcross", CriteriaGroups.Ground,
+        "The ground on either side of a path's line lies within Tilt blocks of each other.", Subject.Each(PieceKinds.Stroke), "heightDifference across", Limit.Most(nameof(Reach), Reach, "blocks"), Limit.Most(nameof(Tilt), Tilt - 1, "blocks"));
 
     /// <summary>Each block of a path is at most one step up or down from the one before.</summary>
-    public static readonly Criterion PathWalkedAlong = Criterion.Complaint("pathWalkedAlong",
-        "Each block of a path is at most one step up or down from the one before.", PieceKinds.Stroke, "heightDifference along");
+    public static readonly Criterion PathWalkedAlong = Criterion.Complaint("pathWalkedAlong", CriteriaGroups.Ground,
+        "Each block of a path is at most one step up or down from the one before.", Subject.Each(PieceKinds.Stroke), "heightDifference along");
 
     /// <summary>A path lays at most <see cref="Overlaid"/> blocks over blocks a built thing laid.</summary>
-    public static readonly Criterion PathOverNothingBuilt = Criterion.Complaint("pathOverNothingBuilt",
-        "A path lays at most Overlaid blocks over blocks a built thing laid.", PieceKinds.Stroke, "extent laid over", Limit.Most(nameof(Overlaid), Overlaid, "blocks"));
+    public static readonly Criterion PathOverNothingBuilt = Criterion.Complaint("pathOverNothingBuilt", CriteriaGroups.Ground,
+        "A path lays at most Overlaid blocks over blocks a built thing laid.", Subject.Each(PieceKinds.Stroke), "extent laid over", Limit.Most(nameof(Overlaid), Overlaid, "blocks"));
 
     /// <summary>How far to each side of the line the ground is read.</summary>
     public const int Reach = 3;
@@ -34,8 +34,9 @@ public static class PathCriteria
     public static readonly IReadOnlyList<Criterion> All = [PathLevelAcross, PathWalkedAlong, PathOverNothingBuilt];
 
     /// <summary>Every path that fails a criterion, with the path blocks at its failing stations.</summary>
-    public static IReadOnlyList<Judgement> Judge(WorldProvenance record)
+    internal static IReadOnlyList<Judgement> Judge(Space space)
     {
+        var record = space.Record;
         var faults = new List<Judgement>();
         var laying = record.PiecesLaying(StampParts.Paving).Select(path => (path.Id, Line: path.Shape!.Centreline())).ToList();
         var over = Extent.LaidOver(record, laying.Select(path => path.Id).ToHashSet(), piece => piece.Built);
@@ -47,7 +48,7 @@ public static class PathCriteria
             Add(faults, PathLevelAcross, path, line, own, index => across[index] is { } tilt && Math.Abs(tilt) >= Tilt);
             Add(faults, PathWalkedAlong, path, line, own, index => along[index] is { } step && !Step.IsWalked(step));
             if (over.TryGetValue(path, out var built) && built.Count > Overlaid)
-                faults.Add(PathOverNothingBuilt.Fails(path.ToString(), built));
+                faults.Add(PathOverNothingBuilt.Fails(path, built));
         }
         return faults;
     }
@@ -59,6 +60,6 @@ public static class PathCriteria
             .Select(index => line[index])
             .Where(own.ContainsKey).Distinct()
             .Select(cell => (cell.X, own[cell].Highest, cell.Z)).ToList();
-        if (blocks.Count > 0) faults.Add(criterion.Fails(path.ToString(), blocks));
+        if (blocks.Count > 0) faults.Add(criterion.Fails(path, blocks));
     }
 }

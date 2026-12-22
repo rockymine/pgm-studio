@@ -4,7 +4,7 @@ using PgmStudio.Vocabulary;
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Geom;
 using PgmStudio.Contracts;
-using PgmStudio.Criteria;
+using PgmStudio.Measures;
 using PgmStudio.Data.Map;
 using PgmStudio.Data.Schema;
 using PgmStudio.Intent;

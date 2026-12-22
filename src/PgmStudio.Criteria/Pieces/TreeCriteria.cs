@@ -97,11 +97,11 @@ public static class TreeCriteria
         PieceKinds.House, nameof(HouseLeast), HouseLeast, DressingRules.KeptClear);
 
     /// <summary>A tree shares no block and no block face with another tree.</summary>
-    public static readonly Criterion TreesApart = new("treesApart", "A tree shares no block and no block face with another tree.",
-        PieceKinds.Tree, "distance touching", Severity.Decline, [], Alias: DressingRules.TreesTouch, Against: PieceKinds.Tree);
+    public static readonly Criterion TreesApart = new("treesApart", CriteriaGroups.Pieces, "A tree shares no block and no block face with another tree.",
+        Subject.Each(PieceKinds.Tree), "distance touching", Severity.Decline, [], Against: PieceKinds.Tree, Alias: DressingRules.TreesTouch);
 
     /// <summary>The ground under a tree's trunk is soil.</summary>
-    public static readonly Criterion TreeOnSoil = Criterion.Complaint("treeOnSoil", "The ground under a tree's trunk is soil.", PieceKinds.Tree, null)
+    public static readonly Criterion TreeOnSoil = Criterion.Complaint("treeOnSoil", CriteriaGroups.Pieces, "The ground under a tree's trunk is soil.", Subject.Each(PieceKinds.Tree), null)
         with { Alias = DressingRules.TreeOnBareGround };
 
     private static readonly IReadOnlyList<Criterion> Distances =
@@ -115,7 +115,7 @@ public static class TreeCriteria
     public static readonly IReadOnlyList<Criterion> All = [.. Distances, TreesApart, TreeOnSoil];
 
     /// <summary>Every tree criterion <paramref name="tree"/> fails, in the order they are asked.</summary>
-    public static IEnumerable<Judgement> Failing(Space space, Piece tree)
+    internal static IEnumerable<Judgement> Failing(Space space, Piece tree)
     {
         var foot = new Subject(tree.Id, StampParts.Foot);
         IReadOnlyList<(int X, int Y, int Z)> blocks =
@@ -126,27 +126,27 @@ public static class TreeCriteria
             var limit = criterion.Limits[0];
             if (Distance.Across(space, foot, criterion.Against!, (int)limit.Low!.Value - 1) is not { } near) continue;
             yield return Fails(criterion, blocks, $"{near.Columns} {limit.Unit} from {near.Piece?.ToString() ?? criterion.Against} "
-                + $"at ({near.At.X}, {near.At.Z}), {limit.Words}") with { Measured = near.Columns, Edit = Moved(space, criterion, tree) };
+                + $"at ({near.At.X}, {near.At.Z}), {limit.Words}") with { Against = near.Piece ?? Subject.Region(criterion.Against!), Measured = near.Columns, Edit = Moved(space, criterion, tree) };
         }
         if (Distance.Touching(space, tree.Id, TreesApart.Against!) is { } met)
-            yield return Fails(TreesApart, [met.At], $"it meets {met.Piece} there");
+            yield return Fails(TreesApart, [met.At], $"it meets {met.Piece} there") with { Against = met.Piece };
         if (Under(space, tree) is { } ground && !Blocks.RootsATree(ground.Id))
             yield return Fails(TreeOnSoil, [ground.At], $"it stands on {Blocks.Name(ground.Id, ground.Data)}");
 
         Judgement Fails(Criterion criterion, IReadOnlyList<(int X, int Y, int Z)> at, string says) =>
-            criterion.Fails(tree.Id.ToString(), at, says) with { Piece = tree.Id };
+            criterion.Fails(tree.Id, at, says);
     }
 
     /// <summary>Every tree criterion failed on the finished map, once a tree however many of its images fail it.</summary>
-    public static IReadOnlyList<Judgement> Judge(Space space) =>
+    internal static IReadOnlyList<Judgement> Judge(Space space) =>
     [
         .. space.Record.Pieces.Where(piece => piece.Id.Kind == PieceKinds.Tree).SelectMany(tree => Failing(space, tree))
-            .DistinctBy(judgement => (judgement.Criterion, judgement.Piece!.Value.Unit)),
+            .DistinctBy(judgement => (judgement.Criterion, judgement.Subject.Thing().Unit)),
     ];
 
     private static Criterion Off(string name, string asks, string against, string limit, int least, string alias) =>
-        new(name, asks, PieceKinds.Tree, "distance across", Severity.Decline, [Limit.Least(limit, least, "columns")],
-            Part: StampParts.Foot, Alias: alias, Against: against);
+        new(name, CriteriaGroups.Pieces, asks, Subject.Each(PieceKinds.Tree, StampParts.Foot), "distance across", Severity.Decline,
+            [Limit.Least(limit, least, "columns")], Against: against, Alias: alias);
 
     private static (int Id, int Data, (int X, int Y, int Z) At)? Under(Space space, Piece tree)
     {

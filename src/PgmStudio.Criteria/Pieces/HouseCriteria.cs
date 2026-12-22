@@ -11,12 +11,12 @@ namespace PgmStudio.Criteria;
 public static class HouseCriteria
 {
     /// <summary>A house a player can stand in is walked into from a spawn, bridging only where building is granted.</summary>
-    public static readonly Criterion HouseEntered = Criterion.Complaint("houseEntered",
-        "A house a player can stand in is walked into from a spawn, bridging only where building is granted.", PieceKinds.House, "distance walked", Limit.Most(nameof(RoofReach), RoofReach, "blocks"));
+    public static readonly Criterion HouseEntered = Criterion.Complaint("houseEntered", CriteriaGroups.Pieces,
+        "A house a player can stand in is walked into from a spawn, bridging only where building is granted.", Subject.Each(PieceKinds.House), "distance walked", Limit.Most(nameof(RoofReach), RoofReach, "blocks"));
 
     /// <summary>No block of a house's floor shows a side to the air.</summary>
-    public static readonly Criterion HouseFloorHidden = Criterion.Complaint("houseFloorHidden",
-        "No block of a house's floor shows a side to the air.", PieceKinds.House, "cover faces");
+    public static readonly Criterion HouseFloorHidden = Criterion.Complaint("houseFloorHidden", CriteriaGroups.Pieces,
+        "No block of a house's floor shows a side to the air.", Subject.Each(PieceKinds.House), "cover faces");
 
     /// <summary>The most blocks over a place a house's own roof may sit for the place to be inside it.</summary>
     public const int RoofReach = 12;
@@ -25,19 +25,18 @@ public static class HouseCriteria
     public static readonly IReadOnlyList<Criterion> All = [HouseEntered, HouseFloorHidden];
 
     /// <summary>Every house at fault in the built world.</summary>
-    /// <param name="reached">The places reached from a spawn.</param>
-    public static IReadOnlyList<Judgement> Judge(VoxelWorld world, WorldProvenance record, WalkGround ground,
-        IReadOnlySet<WalkPlace> reached)
+    internal static IReadOnlyList<Judgement> Judge(Space space)
     {
+        if (space is not { World: { } world, Ground: { } ground, Record: var record, Reached: var reached }) return [];
         var faults = new List<Judgement>();
         foreach (var house in Inside(record, ground).OrderBy(house => house.Key.ToString()))
         {
             var floor = house.Select(place => (place.X, place.Y - 1, place.Z)).ToList();
-            if (!house.Any(reached.Contains))
-                faults.Add(HouseEntered.Fails(house.Key.ToString(), floor));
+            if (!house.Any(reached.ContainsKey))
+                faults.Add(HouseEntered.Fails(house.Key, floor));
             var level = floor.Min(block => block.Item2);
             var shown = FloorShown(world, record, house.Key, level);
-            if (shown.Count > 0) faults.Add(HouseFloorHidden.Fails(house.Key.ToString(), shown));
+            if (shown.Count > 0) faults.Add(HouseFloorHidden.Fails(house.Key, shown));
         }
         return faults;
     }

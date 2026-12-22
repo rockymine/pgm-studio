@@ -5,6 +5,7 @@ using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Intent;
+using PgmStudio.Measures;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Vocabulary;
 
@@ -17,11 +18,15 @@ public static class MapCriteria
     public static Fold? LaidTo(string? layoutJson, MapIntent intent) =>
         (layoutJson is null ? null : SketchLayout.Stated(layoutJson)?.Setup)?.Fold ?? intent.Symmetry;
 
+    /// <summary>What the criteria read of a built world, walked over <paramref name="ground"/>.</summary>
+    public static Space SpaceOf(BuiltWorld built, WalkGround ground, Fold? laidTo) =>
+        new(built.Provenance, built.World, ground, built.Regions, built.ResolvedIntent, built.Surface, laidTo);
+
     /// <summary>Every failing judgement with a verdict that the build did not already report.</summary>
     [Check(CheckStation.Walk, Gate = "criteria", Order = 4)]
     public static IEnumerable<Finding> Failing(MapWalk walk) =>
         walk.BuiltWorld is not { } built ? Findings.None
-        : CriteriaCatalogue.Judge(built.World, built.Provenance, built.ResolvedIntent, built.Surface, walk.Ground, walk.LaidTo, built.Regions).Judgements
+        : CriteriaCatalogue.Judge(SpaceOf(built, walk.Ground, walk.LaidTo))
             .Where(judgement => !judgement.Met && judgement.Criterion.Verdict is not null)
             .Select(judgement => judgement.Raised())
             .Where(finding => !built.Dressing.Declines.Any(said => said.Rule == finding.Rule && said.SubjectIds.SequenceEqual(finding.SubjectIds)));

@@ -1,3 +1,4 @@
+using PgmStudio.Measures;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
@@ -22,7 +23,7 @@ public sealed class BlockCriteriaTests
     }
 
     private static int Faults(VoxelWorld world, WorldProvenance record, Criterion criterion) =>
-        BlockCriteria.Judge(world, record).Single(judgement => judgement.Criterion == criterion).Blocks.Count;
+        CriteriaCatalogue.Judge(new Space(record, world), criterion).Single().Where.Count;
 
     [Test]
     public async Task Ground_stone_no_stated_theme_painted_is_unpainted_and_painted_stone_is_not()
@@ -47,7 +48,7 @@ public sealed class BlockCriteriaTests
         record.Lay([(1, 0)], 6, 6, new PieceId(PieceKinds.Spawn, "spawn-1", 0), StampParts.House);
         record.Lay([(2, 0)], 6, 6, new PieceId(PieceKinds.Wall, "0", 0), StampParts.Wall);
 
-        var faults = BlockCriteria.Judge(world, record).Single(judgement => judgement.Criterion == BlockCriteria.BedrockWhereAllowed).Blocks;
+        var faults = CriteriaCatalogue.Judge(new Space(record, world), BlockCriteria.BedrockWhereAllowed).Single().Where;
         await Assert.That(faults).IsEquivalentTo([(1, 6, 0)]);
     }
 
@@ -83,7 +84,7 @@ public sealed class BlockCriteriaTests
         world.SetBlock(5, 9, -1, Blocks.Stone);
         record.Lay([(5, 0)], 9, 9, new PieceId(PieceKinds.Enclosure, "hall", 0));
 
-        var faults = BlockCriteria.Judge(world, record).Single(judgement => judgement.Criterion == BlockCriteria.BedrockHidden).Blocks;
+        var faults = CriteriaCatalogue.Judge(new Space(record, world), BlockCriteria.BedrockHidden).Single().Where;
         await Assert.That(faults).IsEquivalentTo([(3, 0, 0), (1, 6, 0)]);
     }
 

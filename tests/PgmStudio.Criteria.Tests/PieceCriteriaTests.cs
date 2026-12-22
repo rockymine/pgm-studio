@@ -1,3 +1,4 @@
+using PgmStudio.Measures;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Movement;
@@ -39,9 +40,9 @@ public sealed class PieceCriteriaTests
         Lay(world, record, 6, 4, Stair);
         Lay(world, record, -1, 4, Stair);
 
-        var faults = PieceCriteria.Judge(world, record);
+        var faults = CriteriaCatalogue.Judge(new Space(record, world), PieceCriteria.All);
 
-        await Assert.That(faults.Select(fault => (fault.Criterion, fault.Subject)))
+        await Assert.That(faults.Select(fault => (fault.Criterion, fault.Subject.ToString())))
             .IsEquivalentTo([(PieceCriteria.PieceHeld, Lintel.ToString()), (PieceCriteria.PieceMeetsByFace, Stair.ToString())]);
     }
 }
@@ -66,9 +67,10 @@ public sealed class PieceTopReachedTests
             for (var x = minX; x <= minX + 2; x++)
                 for (var z = 0; z <= 2; z++) places.Add(new WalkPlace(x, z, 20));
         var ground = new WalkGround(places, new HashSet<WalkPlace>(), PgmStudio.Geom.ColumnRect.FromSize(-5, -5, 28, 11));
+        var intent = new MapIntent { Spawns = [new SpawnIntent { Team = "red", Point = new Pt(0.5, 10, 0.5) }] };
 
-        var faults = PieceCriteria.Unreached(record, ground, OnFoot.FromSpawns([new Pt(0.5, 10, 0.5)], ground));
+        var faults = CriteriaCatalogue.Judge(new Space(record, Ground: ground, Intent: intent), PieceCriteria.PieceTopReached);
 
-        await Assert.That(faults.Select(fault => fault.Subject)).IsEquivalentTo([Ledge.ToString()]);
+        await Assert.That(faults.Select(fault => fault.Subject.ToString())).IsEquivalentTo([Ledge.ToString()]);
     }
 }

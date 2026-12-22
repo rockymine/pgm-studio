@@ -1,7 +1,10 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
 using PgmStudio.Measures;
+using PgmStudio.Minecraft.Anvil;
+using PgmStudio.Tests;
 using PgmStudio.Vocabulary;
+using PgmStudio.World;
 
 namespace PgmStudio.Criteria.Tests;
 
@@ -33,7 +36,10 @@ public sealed class CriteriaCatalogueTests
     {
         foreach (var criterion in CriteriaCatalogue.All)
         {
-            if (criterion.Kind is { } kind) await Assert.That(PieceKinds.All).Contains(kind);
+            await Assert.That(CriteriaGroups.All).Contains(criterion.Group);
+            await Assert.That(criterion.Subject.Piece).IsNull();
+            if (criterion.Subject.Word is { } word)
+                await Assert.That(criterion.Subject.Kind == SubjectKind.Piece ? PieceKinds.All : [.. PlayRegions.All, .. PieceKinds.All]).Contains(word);
             await Assert.That(criterion.Asks.EndsWith('.') && criterion.Asks.Count(letter => letter == '.') == 1).IsTrue();
         }
     }
@@ -80,6 +86,18 @@ public sealed class CriteriaCatalogueTests
         var named = CriteriaCatalogue.All.Where(criterion => criterion.Reads is { } reads && CriteriaCatalogue.Measure(criterion) is null)
             .Select(criterion => criterion.Name).ToList();
         await Assert.That(named).IsEmpty();
+    }
+
+    [Test]
+    public async Task Judging_some_criteria_answers_those_alone_and_none_whose_measure_lacks_its_reading()
+    {
+        var record = new WorldProvenance();
+        record.LayRect(0, 0, 4, 4, 0, 9);
+        var bare = new Space(record, Surface: record.Every.Select(entry => entry.Cell).Distinct().ToDictionary(cell => cell, _ => 10));
+
+        await Assert.That(CriteriaCatalogue.Judge(bare, BlockCriteria.All)).IsEmpty();
+        var judged = CriteriaCatalogue.Judge(bare with { World = new VoxelWorld() }, BlockCriteria.FluidHeld);
+        await Assert.That(judged.Select(judgement => judgement.Criterion)).IsEquivalentTo([BlockCriteria.FluidHeld]);
     }
 
     // What a constant may be to its limit: an edge that meets it, or the first whole number past the high one.

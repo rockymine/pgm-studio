@@ -73,3 +73,4 @@ src/PgmStudio.Fields/Cells/	PgmStudio.Geom	PgmStudio.Fields	a Voronoi cell is an
 src/PgmStudio.Fields/Random/	PgmStudio.Geom	PgmStudio.Fields	seeded numbers and blue noise know no shape
 src/PgmStudio.Fields/Grids/	PgmStudio.Build	PgmStudio.Fields	the checker and the stripes are numbers over coordinates, and the material keeps its blocks
 src/PgmStudio.Build/Brushes/	PgmStudio.Geom	PgmStudio.Build	a brush roughens a shape with noise, and Geom holds shapes alone
+src/PgmStudio.Measures/Space/ZoneStatements.cs	PgmStudio.Criteria	PgmStudio.Measures	the space holds the intent, and what it states about building is read from there

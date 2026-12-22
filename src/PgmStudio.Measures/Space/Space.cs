@@ -1,4 +1,5 @@
 using PgmStudio.Geom;
+using PgmStudio.Intent;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Vocabulary;
@@ -6,14 +7,55 @@ using PgmStudio.World;
 
 namespace PgmStudio.Measures;
 
-/// <summary>What a measure reads: the build record, and where a measure needs them, the built blocks and the ground a player walks.</summary>
-/// <param name="Record">Who laid each block.</param>
-/// <param name="World">The built blocks, or null where no measure reads them.</param>
-/// <param name="Ground">The ground a walk runs over, or null where no measure walks.</param>
-/// <param name="Regions">The columns of each <see cref="PlayRegions"/> word, or null where none is read.</param>
+/// <summary>Everything a measure may read at one moment of a build; a part that does not exist yet is null.</summary>
+/// <param name="Record">The pieces, and who laid each block.</param>
+/// <param name="World">The built blocks.</param>
+/// <param name="Ground">The ground a walk runs over.</param>
+/// <param name="Regions">The columns of each <see cref="PlayRegions"/> word.</param>
+/// <param name="Intent">Where goals, spawns and zones are, and whose.</param>
+/// <param name="Surface">The course each column's ground tops at.</param>
+/// <param name="Mirror">The symmetry the world was built to.</param>
 public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, WalkGround? Ground = null,
-    IReadOnlyDictionary<string, Columns>? Regions = null)
+    IReadOnlyDictionary<string, Columns>? Regions = null, MapIntent? Intent = null,
+    IReadOnlyDictionary<(int X, int Z), int>? Surface = null, Fold? Mirror = null)
 {
+    private MapIntent? stated;
+    private ZoneStatements? zones;
+    private IReadOnlyDictionary<WalkPlace, int>? reached;
+
+    private Space(Space other) =>
+        (Record, World, Ground, Regions, Intent, Surface, Mirror) =
+        (other.Record, other.World, other.Ground, other.Regions, other.Intent, other.Surface, other.Mirror);
+
+    /// <summary>The intent with every team's image of what one team states, or an empty intent where none is given.</summary>
+    public MapIntent Stated => stated ??= SymmetryExpander.Expand(Intent ?? new MapIntent());
+
+    /// <summary>What the intent states about building.</summary>
+    public ZoneStatements Zones => zones ??= ZoneStatements.Of(Intent ?? new MapIntent());
+
+    /// <summary>Every place reached from a spawn, with the fewest blocks placed to reach it.</summary>
+    public IReadOnlyDictionary<WalkPlace, int> Reached =>
+        reached ??= ReachedFrom([.. (Zones.Spawns ?? []).Select(SeatAt).OfType<WalkPlace>().Distinct()]);
+
+    /// <summary>Every place walked to from a spawn without placing a block.</summary>
+    public IReadOnlySet<WalkPlace> Walked => Reached.Where(place => place.Value == 0).Select(place => place.Key).ToHashSet();
+
+    /// <summary>The place a player stands at a stated point: the walked place nearest the block holding it, or null.</summary>
+    public WalkPlace? SeatAt(Pt point) => BlockHolding(point) is var (x, y, z) ? Ground?.Nearest((x, z), y) : null;
+
+    /// <summary>The block holding a stated point: its column, and the course its height stands in.</summary>
+    public static (int X, int Y, int Z) BlockHolding(Pt point) => Column.BlockHolding(point.X, point.Y, point.Z);
+
+    private Dictionary<WalkPlace, int> ReachedFrom(IReadOnlyList<WalkPlace> seats)
+    {
+        var fewest = new Dictionary<WalkPlace, int>();
+        if (Ground is not { } ground) return fewest;
+        foreach (var seat in seats)
+            foreach (var (place, cost) in Walk.Field(seat, ground, WalkAim.Reach))
+                fewest[place] = Math.Min(cost.Blocks, fewest.GetValueOrDefault(place, int.MaxValue));
+        return fewest;
+    }
+
     /// <summary>Where a player stands to reach the subject, or null where no ground stands near it.</summary>
     public WalkPlace? SeatOf(Subject subject) =>
         Ground is { } ground && Extent.Box(Record, subject) is { } box ? Walk.SeatBy(box, ground) : null;

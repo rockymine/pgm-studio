@@ -13,22 +13,22 @@ public static class AlignmentCriteria
     public const int WidestFloor = 32;
 
     /// <summary>A goal over a rectangular floor shares the floor's odd or even width along both axes.</summary>
-    public static readonly Criterion GoalCentres = Criterion.Complaint("goalCentres",
-        "A goal over a rectangular floor shares the floor's odd or even width along both axes.", null, "extent box",
+    public static readonly Criterion GoalCentres = Criterion.Complaint("goalCentres", CriteriaGroups.Layout,
+        "A goal over a rectangular floor shares the floor's odd or even width along both axes.", Subject.Region(PlayRegions.Goal), "extent box",
         Limit.Most(nameof(WidestFloor), WidestFloor, "blocks"));
 
     /// <summary>A goal over a rectangular floor sits at the floor's middle along both axes.</summary>
-    public static readonly Criterion GoalCentred = Criterion.Complaint("goalCentred",
-        "A goal over a rectangular floor sits at the floor's middle along both axes.", null, "extent box",
+    public static readonly Criterion GoalCentred = Criterion.Complaint("goalCentred", CriteriaGroups.Layout,
+        "A goal over a rectangular floor sits at the floor's middle along both axes.", Subject.Region(PlayRegions.Goal), "extent box",
         Limit.Most(nameof(WidestFloor), WidestFloor, "blocks"));
 
     /// <summary>Every alignment criterion, each a complaint.</summary>
     public static readonly IReadOnlyList<Criterion> All = [GoalCentres, GoalCentred];
 
     /// <summary>Every goal at fault, with its blocks and the floor it stands over.</summary>
-    public static IReadOnlyList<Judgement> Judge(WorldProvenance record, MapIntent intent)
+    internal static IReadOnlyList<Judgement> Judge(Space space)
     {
-        var expanded = SymmetryExpander.Expand(intent);
+        var (record, expanded) = (space.Record, space.Stated);
         var faults = new List<Judgement>();
         foreach (var (stamp, part) in (expanded.Destroyables ?? []).Select(goal => (goal.Stamp, StampParts.Body))
                      .Concat((expanded.Cores ?? []).Select(goal => (goal.Stamp, StampParts.Casing))))
@@ -40,9 +40,9 @@ public static class AlignmentCriteria
             var says = $"{box.Width} by {box.Depth} over a floor {floor.Width} by {floor.Depth} "
                        + $"at {floor.MinX},{floor.MinZ}..{floor.LastX},{floor.LastZ}, off its middle by {alongX / 2.0:0.#} along x and {alongZ / 2.0:0.#} along z";
             if (alongX % 2 != 0 || alongZ % 2 != 0)
-                faults.Add(GoalCentres.Fails(stamp.ToString(), [.. box.Blocks()], says));
+                faults.Add(GoalCentres.Fails(stamp, [.. box.Blocks()], says));
             else if (alongX != 0 || alongZ != 0)
-                faults.Add(GoalCentred.Fails(stamp.ToString(), [.. box.Blocks()], says));
+                faults.Add(GoalCentred.Fails(stamp, [.. box.Blocks()], says));
         }
         return faults;
     }

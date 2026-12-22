@@ -1,3 +1,5 @@
+using PgmStudio.World;
+using PgmStudio.Measures;
 using PgmStudio.Build.Stamping;
 using PgmStudio.Minecraft.Anvil;
 
@@ -12,8 +14,8 @@ public sealed class ChestCriteriaTests
         world.AddTileEntity(0, 0, ChestBuilder.Chest(0, 5, 0, []));
         world.AddTileEntity(4, 0, ChestBuilder.Chest(4, 5, 0, [(0, ChestBuilder.Item("minecraft:planks", 16))]));
 
-        var faults = ChestCriteria.Judge(world);
+        var faults = CriteriaCatalogue.Judge(new Space(new WorldProvenance(), world), ChestCriteria.All);
 
-        await Assert.That(faults.Select(fault => fault.Blocks[0])).IsEquivalentTo([(0, 5, 0)]);
+        await Assert.That(faults.Select(fault => fault.Where[0])).IsEquivalentTo([(0, 5, 0)]);
     }
 }

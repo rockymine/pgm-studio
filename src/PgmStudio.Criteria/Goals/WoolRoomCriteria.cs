@@ -12,26 +12,26 @@ namespace PgmStudio.Criteria;
 public static class WoolRoomCriteria
 {
     /// <summary>A wool room no enclosure roofs has at least two faces on the void.</summary>
-    public static readonly Criterion WoolRoomInCorner = Criterion.Complaint("woolRoomInCorner",
-        "A wool room no enclosure roofs has at least two faces on the void.", PieceKinds.WoolRoom, "extent void",
+    public static readonly Criterion WoolRoomInCorner = Criterion.Complaint("woolRoomInCorner", CriteriaGroups.Goals,
+        "A wool room no enclosure roofs has at least two faces on the void.", Subject.Each(PieceKinds.WoolRoom), "extent void",
         Limit.Least(nameof(FacesOnVoidLeast), FacesOnVoidLeast, "faces"), Limit.Least(nameof(FacePercent), FacePercent, "percent")) with { Alias = LayoutRules.WoolRoomOnGround };
 
     /// <summary>No face of a wool room on the void has a strip players walk along before the void.</summary>
-    public static readonly Criterion WoolRoomNotWalkedRound = Criterion.Complaint("woolRoomNotWalkedRound",
-        "No face of a wool room on the void has a strip players walk along before the void.", PieceKinds.WoolRoom, null,
+    public static readonly Criterion WoolRoomNotWalkedRound = Criterion.Complaint("woolRoomNotWalkedRound", CriteriaGroups.Goals,
+        "No face of a wool room on the void has a strip players walk along before the void.", Subject.Each(PieceKinds.WoolRoom), null,
         Limit.Most(nameof(Reach), Reach, "blocks"));
 
     /// <summary>Every wool room door opens onto a place one step from its sill.</summary>
-    public static readonly Criterion WoolDoorMeetsGround = Criterion.Complaint("woolDoorMeetsGround",
-        "Every wool room door opens onto a place one step from its sill.", PieceKinds.WoolRoom, null) with { Alias = LayoutRules.WoolDoorGround };
+    public static readonly Criterion WoolDoorMeetsGround = Criterion.Complaint("woolDoorMeetsGround", CriteriaGroups.Goals,
+        "Every wool room door opens onto a place one step from its sill.", Subject.Each(PieceKinds.WoolRoom), null) with { Alias = LayoutRules.WoolDoorGround };
 
     /// <summary>A wool room shares no face with a spawn's room.</summary>
-    public static readonly Criterion WoolRoomApartFromSpawn = Criterion.Complaint("woolRoomApartFromSpawn",
-        "A wool room shares no face with a spawn's room.", PieceKinds.WoolRoom, "distance beside") with { Alias = LayoutRules.WoolRoomTouchesSpawn };
+    public static readonly Criterion WoolRoomApartFromSpawn = Criterion.Complaint("woolRoomApartFromSpawn", CriteriaGroups.Goals,
+        "A wool room shares no face with a spawn's room.", Subject.Each(PieceKinds.WoolRoom), "distance beside") with { Alias = LayoutRules.WoolRoomTouchesSpawn };
 
     /// <summary>A redstone line lies within <see cref="MarkReach"/> columns of every wool room door, .</summary>
-    public static readonly Criterion WoolDoorMarked = Criterion.Complaint("woolDoorMarked",
-        "A redstone line lies within MarkReach columns of every wool room door.", PieceKinds.WoolRoom, null, Limit.Most(nameof(MarkReach), MarkReach, "columns"));
+    public static readonly Criterion WoolDoorMarked = Criterion.Complaint("woolDoorMarked", CriteriaGroups.Goals,
+        "A redstone line lies within MarkReach columns of every wool room door.", Subject.Each(PieceKinds.WoolRoom), null, Limit.Most(nameof(MarkReach), MarkReach, "columns"));
 
     /// <summary>How far out from a face the void starts for the face to be on it, in blocks.</summary>
     public const int Reach = 3;
@@ -53,15 +53,13 @@ public static class WoolRoomCriteria
         [WoolRoomInCorner, WoolRoomNotWalkedRound, WoolDoorMeetsGround, WoolRoomApartFromSpawn, WoolDoorMarked];
 
     /// <summary>Every wool room at fault, with the blocks each criterion names.</summary>
-    /// <param name="voidFrom">The course void is read from.</param>
-    /// <param name="reached">The places reached from a spawn.</param>
-    /// <param name="ground">The ground walked, wool room doors open.</param>
-    public static IReadOnlyList<Judgement> Judge(VoxelWorld world, WorldProvenance record, int voidFrom, IReadOnlySet<WalkPlace> reached, WalkGround ground)
+    internal static IReadOnlyList<Judgement> Judge(Space space)
     {
+        if (space is not { World: { } world, Ground: { } ground, Record: var record }) return [];
         var faults = new List<Judgement>();
         var spawns = Subject.Columns(record, PieceKinds.Spawn);
         var marked = Subject.Columns(record, PieceKinds.RedstoneLine, StampParts.Line);
-        var standing = reached.ToLookup(place => (place.X, place.Z));
+        var standing = space.Reached.Keys.ToLookup(place => (place.X, place.Z));
         var rooms = Subject.Things(record, PieceKinds.WoolRoom);
         foreach (var room in rooms)
         {
@@ -72,28 +70,28 @@ public static class WoolRoomCriteria
             if (blocks.Keys.Any(cell => record.StackAt(cell.X, cell.Z)
                     .Any(held => held.Piece.Kind == PieceKinds.Enclosure && held.Courses.Highest > floor)))
                 continue;
-            var faces = Extent.Faces(bounds, Reach, (x, z) => Extent.Void(world, record, x, z, voidFrom));
+            var faces = Extent.Faces(bounds, Reach, (x, z) => Extent.Void(world, record, x, z, space.Zones.Floor));
             if (faces.Count(face => OnTheVoid(face.Share)) < FacesOnVoidLeast)
-                faults.Add(WoolRoomInCorner.Fails(room.ToString(),
+                faults.Add(WoolRoomInCorner.Fails(room,
                     [.. faces.Where(face => !OnTheVoid(face.Share)).SelectMany(face => Columns.Of(bounds.Strip(face.Side, -1)))
                              .Select(cell => (cell.X, floor, cell.Z))]));
             var round = faces.Where(face => OnTheVoid(face.Share))
                 .SelectMany(face => Columns.Of(bounds.Strip(face.Side, Reach)))
                 .SelectMany(cell => standing[cell]).Distinct()
                 .Select(place => (place.X, place.Y - 1, place.Z)).ToList();
-            if (round.Count > 0) faults.Add(WoolRoomNotWalkedRound.Fails(room.ToString(), round));
+            if (round.Count > 0) faults.Add(WoolRoomNotWalkedRound.Fails(room, round));
             var doors = Doors(record, ground, room, blocks).ToList();
             var unmarked = doors.Select(entry => entry.Door).Distinct()
                 .Where(door => !Near(marked, (door.X, door.Z))).Select(door => (door.X, door.Y - 1, door.Z)).ToList();
-            if (unmarked.Count > 0) faults.Add(WoolDoorMarked.Fails(room.ToString(), unmarked));
+            if (unmarked.Count > 0) faults.Add(WoolDoorMarked.Fails(room, unmarked));
             var sills = doors
                 .GroupBy(entry => entry.Door)
                 .Where(group => !group.Any(entry => ground.Stacks.TryGetValue(entry.Out, out var stack)
                     && stack.Any(place => Step.IsWalked(place.Y - entry.Door.Y))))
                 .Select(group => (group.Key.X, group.Key.Y - 1, group.Key.Z)).ToList();
-            if (sills.Count > 0) faults.Add(WoolDoorMeetsGround.Fails(room.ToString(), sills));
+            if (sills.Count > 0) faults.Add(WoolDoorMeetsGround.Fails(room, sills));
             var touching = Distance.Beside(record, room, spawns).Select(cell => (cell.X, floor, cell.Z)).ToList();
-            if (touching.Count > 0) faults.Add(WoolRoomApartFromSpawn.Fails(room.ToString(), touching));
+            if (touching.Count > 0) faults.Add(WoolRoomApartFromSpawn.Fails(room, touching));
         }
         return faults;
     }
