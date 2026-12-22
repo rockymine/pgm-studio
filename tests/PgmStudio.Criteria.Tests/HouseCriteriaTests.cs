@@ -1,3 +1,5 @@
+using PgmStudio.Intent;
+using PgmStudio.Measures;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Movement;
@@ -43,11 +45,11 @@ public sealed class HouseCriteriaTests
                 for (var z = 0; z <= 2; z++) places.Add(new WalkPlace(x, z, 11));
         var ground = new WalkGround(places, new HashSet<WalkPlace>(), PgmStudio.Geom.ColumnRect.FromSize(-4, -2, 19, 7),
             Clear: places.ToDictionary(place => place, _ => 3));
-        var walked = places.Where(place => place.X >= 10).ToHashSet();
+        var intent = new MapIntent { Spawns = [new SpawnIntent { Team = "red", Point = new Pt(11.5, 11, 1.5) }] };
 
-        var faults = HouseCriteria.Judge(world, record, ground, walked);
+        var faults = CriteriaCatalogue.Judge(new Space(record, world, ground, Standing: Standing.Stated(intent)), HouseCriteria.All);
 
-        await Assert.That(faults.Select(fault => (fault.Criterion, fault.Subject))).IsEquivalentTo(
+        await Assert.That(faults.Select(fault => (fault.Criterion, fault.Subject.ToString()))).IsEquivalentTo(
             [(HouseCriteria.HouseEntered, Raised.ToString()), (HouseCriteria.HouseFloorHidden, Raised.ToString())]);
     }
 }

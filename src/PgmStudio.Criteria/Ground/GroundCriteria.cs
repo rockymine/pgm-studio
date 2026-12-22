@@ -9,12 +9,12 @@ namespace PgmStudio.Criteria;
 public static class GroundCriteria
 {
     /// <summary>No lip runs along <see cref="LongestLip"/> columns or more.</summary>
-    public static readonly Criterion GroundJoinsWithoutLip = Criterion.Complaint("groundJoinsWithoutLip",
-        "No lip runs along LongestLip columns or more.", PieceKinds.Ground, "heightDifference lip", Limit.Most(nameof(LongestLip), LongestLip, "columns"));
+    public static readonly Criterion GroundJoinsWithoutLip = Criterion.Complaint("groundJoinsWithoutLip", CriteriaGroups.Ground,
+        "No lip runs along LongestLip columns or more.", Subject.Each(PieceKinds.Ground), "heightDifference lip", Limit.Most(nameof(LongestLip), LongestLip, "columns"));
 
     /// <summary>No flat face runs along <see cref="LongestFlatFace"/> columns or more.</summary>
-    public static readonly Criterion FlatJoinsLand = Criterion.Complaint("flatJoinsLand",
-        "No flat face runs along LongestFlatFace columns or more.", PieceKinds.Ground, "heightDifference flat face", Limit.Most(nameof(LongestFlatFace), LongestFlatFace, "columns"));
+    public static readonly Criterion FlatJoinsLand = Criterion.Complaint("flatJoinsLand", CriteriaGroups.Ground,
+        "No flat face runs along LongestFlatFace columns or more.", Subject.Each(PieceKinds.Ground), "heightDifference flat face", Limit.Most(nameof(LongestFlatFace), LongestFlatFace, "columns"));
 
     /// <summary>The most columns a lip may run along.</summary>
     public const int LongestLip = 5;
@@ -26,9 +26,9 @@ public static class GroundCriteria
     public static readonly IReadOnlyList<Criterion> All = [GroundJoinsWithoutLip, FlatJoinsLand];
 
     /// <summary>Every lip and flat face longer than its criterion allows, largest first, named by its owner and step.</summary>
-    /// <param name="surface">The course each column's ground tops at.</param>
-    public static IReadOnlyList<Judgement> Judge(IReadOnlyDictionary<(int X, int Z), int> surface, WorldProvenance record)
+    internal static IReadOnlyList<Judgement> Judge(Space space)
     {
+        if (space is not { Surface: { } surface, Record: var record }) return [];
         var ground = GroundJoins.Ground(surface, record);
         var shapedBy = record.ShapedBy();
         return
@@ -37,7 +37,7 @@ public static class GroundCriteria
                 .Concat(Runs(FlatJoinsLand, GroundJoins.FlatFaces(ground), LongestFlatFace))
                 .OrderByDescending(run => run.Cells.Count)
                 .Select(run => run.Criterion.Fails(
-                    PieceCriteria.Most(run.Cells.Select(cell => record.BlockAt(cell.X, surface[cell] - 1, cell.Z)?.Piece.ToString())) ?? "ground",
+                    PieceCriteria.Most(run.Cells.Select(cell => record.BlockAt(cell.X, surface[cell] - 1, cell.Z)?.Piece)) ?? Subject.Each(PieceKinds.Ground),
                     [.. run.Cells.Select(cell => (cell.X, surface[cell] - 1, cell.Z))],
                     step: PieceCriteria.Most(run.Cells.Select(cell => shapedBy(cell)?.Name)))),
         ];

@@ -28,8 +28,8 @@ public sealed class WoolRoomsTests
         var ground = Land(place => true);
         var read = GoalSight.Read(Middle, ground, (_, _, _) => false, (_, _, _) => false, []);
         var blocks = read.Goal.Box.Blocks().ToList();
-        var underHill = GoalSightCriteria.Faults(read, ground, read.Goal.Name, blocks, causeAt: (_, _, _) => "shape hill").ToList();
-        var enclosed = GoalSightCriteria.Faults(read, ground, read.Goal.Name, blocks, skyAsked: false, (_, _, _) => "enclose hall").ToList();
+        var underHill = GoalSightCriteria.Faults(read, ground, PgmStudio.Measures.Subject.Region(read.Goal.Name), blocks, causeAt: (_, _, _) => "shape hill").ToList();
+        var enclosed = GoalSightCriteria.Faults(read, ground, PgmStudio.Measures.Subject.Region(read.Goal.Name), blocks, skyAsked: false, (_, _, _) => "enclose hall").ToList();
         await Assert.That(underHill.Select(fault => fault.Criterion.Alias)).Contains(ObjectiveRules.GoalBuried);
         await Assert.That(underHill.Single(fault => fault.Criterion.Alias == ObjectiveRules.GoalBuried).Step).IsEqualTo("shape hill");
         await Assert.That(enclosed.Select(fault => fault.Criterion.Alias)).DoesNotContain(ObjectiveRules.GoalBuried);

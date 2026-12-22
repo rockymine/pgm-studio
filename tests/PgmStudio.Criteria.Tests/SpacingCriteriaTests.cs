@@ -1,3 +1,4 @@
+using PgmStudio.Measures;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Movement;
@@ -45,13 +46,13 @@ public sealed class SpacingCriteriaTests
             ],
         };
         if (path is not null) record.Road(new PieceId(PieceKinds.Stroke, "lane", 0), path, 0);
-        return SpacingCriteria.Judge(world, record, Standing.Stated(intent), ground);
+        return CriteriaCatalogue.Judge(new Space(record, world, ground, Standing: Standing.Stated(intent)), SpacingCriteria.All);
     }
 
     [Test]
     public async Task Monuments_by_the_middle_stand_too_near_each_other_and_in_front_of_their_land()
     {
-        var faults = Judge(redX: 55).Where(fault => fault.Subject == Red.ToString()).Select(fault => fault.Criterion.Name).ToList();
+        var faults = Judge(redX: 55).Where(fault => fault.Subject.ToString() == Red.ToString()).Select(fault => fault.Criterion.Name).ToList();
 
         await Assert.That(faults).Contains("opposingGoalsApart");
         await Assert.That(faults).Contains(SpacingCriteria.GoalBehindFront.Name);
@@ -69,7 +70,7 @@ public sealed class SpacingCriteriaTests
     [Test]
     public async Task A_goal_no_laid_path_comes_near_is_off_the_paths()
     {
-        var faults = Judge(redX: 15, [.. Enumerable.Range(0, 20).Select(x => (x, 2))]).Where(fault => fault.Criterion == SpacingCriteria.GoalOnAPath).Select(fault => fault.Subject).ToList();
+        var faults = Judge(redX: 15, [.. Enumerable.Range(0, 20).Select(x => (x, 2))]).Where(fault => fault.Criterion == SpacingCriteria.GoalOnAPath).Select(fault => fault.Subject.ToString()).ToList();
 
         await Assert.That(faults).IsEquivalentTo([Blue.ToString()]);
     }
@@ -77,7 +78,7 @@ public sealed class SpacingCriteriaTests
     [Test]
     public async Task A_goal_its_own_team_cannot_walk_to_is_not_walked_to()
     {
-        var faults = Judge(redX: 15, moatX: 108).Where(fault => fault.Criterion == SpacingCriteria.GoalWalkedTo).Select(fault => fault.Subject).ToList();
+        var faults = Judge(redX: 15, moatX: 108).Where(fault => fault.Criterion == SpacingCriteria.GoalWalkedTo).Select(fault => fault.Subject.ToString()).ToList();
 
         await Assert.That(faults).IsEquivalentTo([Blue.ToString(), Red.ToString()]);
     }

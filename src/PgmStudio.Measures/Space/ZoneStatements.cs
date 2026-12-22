@@ -2,7 +2,7 @@ using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Criteria;
+namespace PgmStudio.Measures;
 
 /// <summary>What the intent states about building: the columns players may build in and where each of two teams stands.</summary>
 /// <param name="Zone">Every column of the build areas, symmetry copies included, less the holes.</param>

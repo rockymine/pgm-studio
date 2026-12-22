@@ -1,3 +1,4 @@
+using PgmStudio.Measures;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Minecraft.Anvil;
@@ -11,8 +12,8 @@ namespace PgmStudio.Criteria;
 public static class SymmetryCriteria
 {
     /// <summary>No patch of columns differs from its symmetry image in air, fluid or solid block, flora and observers aside.</summary>
-    public static readonly Criterion SymmetryHeld = Criterion.Complaint("symmetryHeld",
-        "No patch of columns differs from its symmetry image in air, fluid or solid block, flora and observers aside.", null, null, Limit.Most(nameof(Patch), Patch - 1, "columns"));
+    public static readonly Criterion SymmetryHeld = Criterion.Complaint("symmetryHeld", CriteriaGroups.Layout,
+        "No patch of columns differs from its symmetry image in air, fluid or solid block, flora and observers aside.", Subject.Map, null, Limit.Most(nameof(Patch), Patch - 1, "columns"));
 
     /// <summary>Every symmetry criterion, each a complaint.</summary>
     public static readonly IReadOnlyList<Criterion> All = [SymmetryHeld];
@@ -21,9 +22,9 @@ public static class SymmetryCriteria
     public const int Patch = 9;
 
     /// <summary>Every patch of columns that breaks the fold, listing each column's lowest differing block.</summary>
-    public static IReadOnlyList<Judgement> Judge(VoxelWorld world, WorldProvenance record, Fold? fold)
+    internal static IReadOnlyList<Judgement> Judge(Space space)
     {
-        if (fold is not { Order: > 1 }) return [];
+        if (space is not { World: { } world, Mirror: { Order: > 1 } fold, Record: var record }) return [];
         var tops = new Dictionary<(int X, int Z), int>();
         foreach (var (cell, held) in record.Every) tops[cell] = Math.Max(tops.GetValueOrDefault(cell, -1), held.Courses.Highest);
         var broken = new Dictionary<(int X, int Z), int>();
@@ -57,9 +58,9 @@ public static class SymmetryCriteria
     private static bool Designed(WorldProvenance record, (int X, int Z) cell, int y) =>
         record.BlockAt(cell.X, y, cell.Z)?.Piece.Kind is PieceKinds.Observer or PieceKinds.Flora;
 
-    private static string Owner(WorldProvenance record, Columns patch, Dictionary<(int X, int Z), int> broken) =>
-        patch.Select(cell => record.BlockAt(cell.X, broken[cell], cell.Z)?.Piece.ToString() ?? "air")
-            .GroupBy(owner => owner).OrderByDescending(group => group.Count()).First().Key;
+    private static Subject Owner(WorldProvenance record, Columns patch, Dictionary<(int X, int Z), int> broken) =>
+        patch.Select(cell => record.BlockAt(cell.X, broken[cell], cell.Z)?.Piece)
+            .GroupBy(owner => owner).OrderByDescending(group => group.Count()).First().Key is { } owner ? owner : Subject.Region("air");
 
     private static bool Before((int X, int Z) cell, (int X, int Z) image) => cell.X < image.X || cell.X == image.X && cell.Z < image.Z;
 }

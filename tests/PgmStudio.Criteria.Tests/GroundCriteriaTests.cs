@@ -1,3 +1,4 @@
+using PgmStudio.Measures;
 using PgmStudio.Geom;
 using PgmStudio.Tests;
 using PgmStudio.Vocabulary;
@@ -26,11 +27,11 @@ public sealed class GroundCriteriaTests
     {
         var (surface, record) = Board(15);
 
-        var faults = GroundCriteria.Judge(surface, record);
+        var faults = CriteriaCatalogue.Judge(new Space(record, Surface: surface), GroundCriteria.All);
 
         await Assert.That(faults.Select(fault => fault.Criterion).Distinct())
             .IsEquivalentTo([GroundCriteria.GroundJoinsWithoutLip, GroundCriteria.FlatJoinsLand]);
-        await Assert.That(faults.Single(fault => fault.Criterion == GroundCriteria.GroundJoinsWithoutLip).Subject)
+        await Assert.That(faults.Single(fault => fault.Criterion == GroundCriteria.GroundJoinsWithoutLip).Subject.ToString())
             .IsEqualTo(Pad.ToString());
     }
 
@@ -39,6 +40,6 @@ public sealed class GroundCriteriaTests
     {
         var (surface, record) = Board(12);
 
-        await Assert.That(GroundCriteria.Judge(surface, record)).IsEmpty();
+        await Assert.That(CriteriaCatalogue.Judge(new Space(record, Surface: surface), GroundCriteria.All)).IsEmpty();
     }
 }

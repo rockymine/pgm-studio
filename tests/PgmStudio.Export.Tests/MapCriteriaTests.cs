@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using PgmStudio.Criteria;
+using PgmStudio.Measures;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Export.Tests;
@@ -28,8 +29,8 @@ public sealed class MapCriteriaTests
     [Test]
     public async Task A_failing_criterion_cites_the_rule_it_stands_for_or_the_criteria_rule()
     {
-        var cited = WoolRoomCriteria.WoolRoomInCorner.Fails("red", [(1, 2, 3), (4, 5, 6)], "1 face on the void").Raised();
-        var uncited = SpawnCriteria.SpawnFacesWayOut.Fails("red", []).Raised();
+        var cited = WoolRoomCriteria.WoolRoomInCorner.Fails(Subject.Region("red"), [(1, 2, 3), (4, 5, 6)], "1 face on the void").Raised();
+        var uncited = SpawnCriteria.SpawnFacesWayOut.Fails(Subject.Region("red"), []).Raised();
 
         await Assert.That(cited.Rule).IsEqualTo(LayoutRules.WoolRoomOnGround);
         await Assert.That(cited.Message).Contains("woolRoomInCorner fails red, 2 blocks from (1, 2, 3) to (4, 5, 6): 1 face on the void");

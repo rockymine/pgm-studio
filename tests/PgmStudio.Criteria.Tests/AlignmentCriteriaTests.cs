@@ -1,3 +1,4 @@
+using PgmStudio.Measures;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Tests;
@@ -17,7 +18,7 @@ public sealed class AlignmentCriteriaTests
         record.LayRect(-10, -10, 20, -1, 0, 4);
         record.Lay([(monumentX, monumentX)], 14, 16, Monument, StampParts.Body);
         var intent = new MapIntent { Destroyables = [new DestroyableIntent { Owner = "red", Stamp = Monument }] };
-        return AlignmentCriteria.Judge(record, intent);
+        return CriteriaCatalogue.Judge(new Space(record, Standing: Standing.Stated(intent)), AlignmentCriteria.All);
     }
 
     [Test]

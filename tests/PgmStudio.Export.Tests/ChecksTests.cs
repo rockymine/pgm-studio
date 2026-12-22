@@ -104,7 +104,7 @@ public sealed class ChecksTests
         var built = WorldBuilder.Build(layout, Intent(blueSpawns: true));
 
         await Assert.That(built.Dressing.Trees).IsGreaterThan(10);
-        var asked = TreeCriteria.Judge(new Measures.Space(built.Provenance, built.World, Regions: built.Regions));
+        var asked = CriteriaCatalogue.Judge(new Measures.Space(built.Provenance, built.World, Regions: built.Regions), TreeCriteria.All);
         await Assert.That(asked.Where(fault => fault.Criterion.Verdict == Severity.Decline)).IsEmpty();
     }
 

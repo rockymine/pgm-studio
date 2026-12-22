@@ -13,8 +13,8 @@ public static class Relations
     public static bool StandsOnGround(Space space, Subject subject) =>
         HeightDifference.Local(space.Record, subject).Values.DefaultIfEmpty(-1).Min() == 0;
 
-    /// <summary>Whether the subject meets other blocks at edges or corners alone, with no face against any.</summary>
-    public static bool TouchesOnlyAtCorners(Space space, Subject subject)
+    /// <summary>Whether the subject shares a face with some other block, or meets none at all.</summary>
+    public static bool MeetsNothingAtCornersAlone(Space space, Subject subject)
     {
         var record = space.Record;
         var own = subject.BlocksIn(record);
@@ -27,7 +27,7 @@ public static class Relations
                     if (!around.ContainsKey(cell) && Subject.Others(record, cell, own) is { IsEmpty: false } others)
                         around[cell] = others;
                 }
-        return BlockRelation.Of(own, around).TouchesOnlyAtCorners;
+        return !BlockRelation.Of(own, around).TouchesOnlyAtCorners;
     }
 
     /// <summary>Whether every column beside the subject holds another block level with the subject's top.</summary>
@@ -38,7 +38,7 @@ public static class Relations
     public static bool FloatsWithWhatItTouches(Space space, Subject subject)
     {
         var record = space.Record;
-        var joined = new HashSet<PieceId> { subject.Thing };
+        var joined = new HashSet<PieceId> { subject.Thing() };
         var group = new Dictionary<(int X, int Z), CourseSet>(subject.BlocksIn(record));
         var reached = true;
         while (reached)
@@ -61,8 +61,8 @@ public static class Relations
         return true;
     }
 
-    /// <summary>Whether the record holds any block of the subject.</summary>
-    public static bool Present(Space space, Subject subject) => Extent.Box(space.Record, subject) is not null;
+    /// <summary>Whether the record holds no block of the subject.</summary>
+    public static bool Absent(Space space, Subject subject) => Extent.Box(space.Record, subject) is null;
 
     /// <summary>Whether a player can stand beside the subject on the walked ground.</summary>
     public static bool ReachableOnFoot(Space space, Subject subject) => space.SeatOf(subject) is not null;

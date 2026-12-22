@@ -38,9 +38,9 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
         var failing = Query<string?>("failing", isRequired: false) is "1" or "true";
         var limit = Query<int?>("limit", isRequired: false) is { } asked ? Math.Max(0, asked) : Listed;
         var onFoot = PgmStudio.Export.BuiltWalk.Ground(read.Built, read.Doc);
-        var (all, reading) = PgmStudio.Criteria.CriteriaCatalogue.Judge(read.Built.World, read.Built.Provenance, read.Built.Standing,
-            read.Built.Surface, onFoot, read.LaidTo, read.Built.Regions);
-        var judged = all
+        var space = PgmStudio.Export.MapCriteria.SpaceOf(read.Built, onFoot, read.LaidTo);
+        var reading = BuildZoneCriteria.Front(space);
+        var judged = CriteriaCatalogue.Judge(space)
             .Where(judgement => !failing || !judgement.Met)
             .Select(judgement => Dto(judgement, limit))
             .ToList();
@@ -50,7 +50,7 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
               + (reading.Halves is { } halves ? $", halves shifted {halves.Low} and {halves.High}" : "")
               + (reading.Diagonal ? ", read across the slanted line between the teams" : "") + (reading.Joined ? ", halves joined by ground" : "");
         var criteria = CriteriaCatalogue.All
-            .Select(criterion => new CriterionDto(criterion.Name, criterion.Asks, criterion.Kind, criterion.Part, criterion.Reads,
+            .Select(criterion => new CriterionDto(criterion.Name, criterion.Group, criterion.Asks, criterion.Subject.Word, criterion.Subject.Part, criterion.Against, criterion.Reads,
                 CriteriaCatalogue.Measure(criterion), [.. criterion.Limits.Select(held => new LimitDto(held.Name, held.Low, held.High, held.Unit))],
                 criterion.Verdict))
             .ToList();
@@ -64,12 +64,12 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
     }
 
     private static JudgementDto Dto(Judgement judgement, int limit) =>
-        new(judgement.Criterion.Name, judgement.Subject, judgement.Met, judgement.Blocks.Count,
-            judgement.Blocks.Count == 0 ? null
-                : [judgement.Blocks.Min(block => block.X), judgement.Blocks.Min(block => block.Y), judgement.Blocks.Min(block => block.Z)],
-            judgement.Blocks.Count == 0 ? null
-                : [judgement.Blocks.Max(block => block.X), judgement.Blocks.Max(block => block.Y), judgement.Blocks.Max(block => block.Z)],
-            [.. judgement.Blocks.Take(limit).Select(block => new[] { block.X, block.Y, block.Z })], judgement.Says, judgement.Step);
+        new(judgement.Criterion.Name, judgement.Subject.ToString(), judgement.Met, judgement.Where.Count,
+            judgement.Where.Count == 0 ? null
+                : [judgement.Where.Min(block => block.X), judgement.Where.Min(block => block.Y), judgement.Where.Min(block => block.Z)],
+            judgement.Where.Count == 0 ? null
+                : [judgement.Where.Max(block => block.X), judgement.Where.Max(block => block.Y), judgement.Where.Max(block => block.Z)],
+            [.. judgement.Where.Take(limit).Select(block => new[] { block.X, block.Y, block.Z })], judgement.Says, judgement.Step);
 
     private static string Text(IReadOnlyList<Criterion> criteria, IReadOnlyList<JudgementDto> judged, string? front)
     {

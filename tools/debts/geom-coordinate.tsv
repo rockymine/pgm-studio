@@ -441,7 +441,7 @@ src/PgmStudio.Measures/HeightDifference/HeightDifference.cs	HeightDifference.Acr
 src/PgmStudio.Measures/HeightDifference/HeightDifference.cs	HeightDifference.Beside	4
 src/PgmStudio.Measures/HeightDifference/HeightDifference.cs	HeightDifference.Side	2
 src/PgmStudio.Measures/Relations/Relations.cs	Relations.FloatsWithWhatItTouches	4
-src/PgmStudio.Measures/Relations/Relations.cs	Relations.TouchesOnlyAtCorners	2
+src/PgmStudio.Measures/Relations/Relations.cs	Relations.MeetsNothingAtCornersAlone	2
 src/PgmStudio.Minecraft/Anvil/VoxelWorld.cs	VoxelWorld.CopyInto	6
 src/PgmStudio.Minecraft/Anvil/VoxelWorld.cs	VoxelWorld.Window	2
 src/PgmStudio.Minecraft/Anvil/WorldColumns.cs	WorldColumns.Of	4

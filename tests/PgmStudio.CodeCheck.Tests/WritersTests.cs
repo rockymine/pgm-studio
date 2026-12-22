@@ -34,12 +34,12 @@ public sealed class WritersTests
     public async Task A_file_allowed_by_design_that_no_longer_holds_its_text_fails()
     {
         using var fixture = Fixture.Of(
-            ("src/PgmStudio.Criteria/Judging/OnFoot.cs", "namespace PgmStudio.Criteria;\npublic static class OnFoot { }\n"),
+            ("src/PgmStudio.Measures/Space/Space.cs", "namespace PgmStudio.Measures;\npublic static class Space { }\n"),
             ("src/PgmStudio.Criteria/Spawns.cs", "namespace PgmStudio.Criteria;\npublic static class Spawns { public static object Seat(dynamic ground) => ground.Nearest(1); }\n"));
         var run = new Writers().Find(fixture.Read());
 
         await Assert.That(run.Hits.Where(hit => hit.Rule == CodeShape.SeatsPoint).Select(hit => hit.File)).IsEquivalentTo(new[] { "src/PgmStudio.Criteria/Spawns.cs" });
-        await Assert.That(run.Failures).Contains(failure => failure.StartsWith("src/PgmStudio.Criteria/Judging/OnFoot.cs: allowed to break writers-seat-point", StringComparison.Ordinal));
+        await Assert.That(run.Failures).Contains(failure => failure.StartsWith("src/PgmStudio.Measures/Space/Space.cs: allowed to break writers-seat-point", StringComparison.Ordinal));
     }
 
     [Test]

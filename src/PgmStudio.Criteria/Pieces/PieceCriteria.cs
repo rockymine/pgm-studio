@@ -15,18 +15,17 @@ public static class PieceCriteria
     public const int StandingPlaces = 9;
 
     /// <summary>A piece reaches the floor along faces through ground, schematics or an enclosure, or touches what does.</summary>
-    public static readonly Criterion PieceHeld = Criterion.Complaint("pieceHeld",
-        "A piece of ground or schematic reaches the floor along faces through ground, schematics or an enclosure, or touches what does.",
-        null, "distance held");
+    public static readonly Criterion PieceHeld = Criterion.Complaint("pieceHeld", CriteriaGroups.Pieces,
+        "A piece of ground or schematic reaches the floor along faces through ground, schematics or an enclosure, or touches what does.", Subject.Map, "distance held");
 
     /// <summary>A piece meets what holds it along a face, never only along an edge or at a corner.</summary>
-    public static readonly Criterion PieceMeetsByFace = Criterion.Complaint("pieceMeetsByFace",
-        "A piece meets what holds it along a face, never only along an edge or at a corner.", null, "distance held");
+    public static readonly Criterion PieceMeetsByFace = Criterion.Complaint("pieceMeetsByFace", CriteriaGroups.Pieces,
+        "A piece meets what holds it along a face, never only along an edge or at a corner.", Subject.Map, "distance held");
 
     /// <summary>A drawn shape a player stands on is walked onto from a spawn placing no block; a report only.</summary>
-    public static readonly Criterion PieceTopReached = new("pieceTopReached",
+    public static readonly Criterion PieceTopReached = new("pieceTopReached", CriteriaGroups.Pieces,
         "A drawn shape with places to stand on, on land a spawn walks on, is walked onto from a spawn placing no block.",
-        PieceKinds.Shape, "distance walked", null, [Limit.Most(nameof(StandingPlaces), StandingPlaces - 1, "places")]);
+        Subject.Each(PieceKinds.Shape), "distance walked", null, [Limit.Most(nameof(StandingPlaces), StandingPlaces - 1, "places")]);
 
     /// <summary>Every piece criterion.</summary>
     public static readonly IReadOnlyList<Criterion> All = [PieceHeld, PieceMeetsByFace, PieceTopReached];
@@ -36,20 +35,20 @@ public static class PieceCriteria
         block is { Piece.OfTheGround: true } or { Piece.Kind: PieceKinds.Schematic or PieceKinds.Enclosure };
 
     /// <summary>Every piece at fault in the built world, largest first.</summary>
-    public static IReadOnlyList<Judgement> Judge(VoxelWorld world, WorldProvenance record) =>
-    [
-        .. Distance.Unheld(world, record, Carries)
+    internal static IReadOnlyList<Judgement> Judge(Space space) => [.. Held(space), .. Unreached(space)];
+
+    private static IEnumerable<Judgement> Held(Space space) =>
+        space is not { World: { } world, Record: var record } ? []
+            : Distance.Unheld(world, record, Carries)
             .OrderByDescending(piece => piece.Blocks.Count)
             .Select(piece => (piece.Touches ? PieceMeetsByFace : PieceHeld).Fails(
-                Most(piece.Blocks.Select(block => record.BlockAt(block.X, block.Y, block.Z)?.Piece.ToString())) ?? "unowned",
+                Most(piece.Blocks.Select(block => record.BlockAt(block.X, block.Y, block.Z)?.Piece)) ?? Subject.Map,
                 piece.Blocks,
-                step: Most(piece.Blocks.Select(block => record.BlockAt(block.X, block.Y, block.Z)?.Laid.Name)))),
-    ];
+                step: Most(piece.Blocks.Select(block => record.BlockAt(block.X, block.Y, block.Z)?.Laid.Name))));
 
-    /// <summary>Every drawn shape with <see cref="StandingPlaces"/> or more places, on walked land, that no walk reaches.</summary>
-    /// <param name="walked">The places walked to from a spawn.</param>
-    public static IReadOnlyList<Judgement> Unreached(WorldProvenance record, WalkGround ground, IReadOnlySet<WalkPlace> walked)
+    private static IReadOnlyList<Judgement> Unreached(Space space)
     {
+        if (space is not { Ground: { } ground, Record: var record, Walked: var walked }) return [];
         var land = Land(ground.Ground.Select(place => place.Cell).ToHashSet(), [.. walked.Select(place => place.Cell)]);
         return
         [
@@ -59,7 +58,7 @@ public static class PieceCriteria
                 .GroupBy(standing => standing.Owner!.Value)
                 .Where(shape => shape.Count() >= StandingPlaces && !shape.Any(standing => walked.Contains(standing.Place)))
                 .OrderBy(shape => shape.Key.ToString())
-                .Select(shape => PieceTopReached.Fails(shape.Key.ToString(),
+                .Select(shape => PieceTopReached.Fails(shape.Key,
                     [.. shape.Select(standing => (standing.Place.X, standing.Place.Y - 1, standing.Place.Z))])),
         ];
     }
@@ -67,7 +66,11 @@ public static class PieceCriteria
     private static Columns Land(IReadOnlySet<(int X, int Z)> footprint, IReadOnlyList<(int X, int Z)> from) =>
         Columns.Of(footprint.Select(column => (Column)column)).Reached(from.Select(cell => (Column)cell));
 
-    /// <summary>The name given most often, nulls left out.</summary>
+    /// <summary>The value given most often, nulls left out.</summary>
     internal static string? Most(IEnumerable<string?> names) =>
-        names.Where(name => name is not null).GroupBy(name => name).OrderByDescending(group => group.Count()).FirstOrDefault()?.Key;
+        names.OfType<string>().GroupBy(name => name).OrderByDescending(group => group.Count()).FirstOrDefault()?.Key;
+
+    /// <summary>The piece given most often as a subject, nulls left out.</summary>
+    internal static Subject? Most(IEnumerable<PieceId?> pieces) =>
+        pieces.OfType<PieceId>().GroupBy(piece => piece).OrderByDescending(group => group.Count()).FirstOrDefault() is { } most ? most.Key : null;
 }
