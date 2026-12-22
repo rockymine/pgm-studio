@@ -264,11 +264,13 @@ export function shapeAimPoints(shape, limit = 8) {
 }
 
 /** Up to `count` world points that stand deepest inside the given polygons, each at least `spacing` blocks
- *  from the others: where a placement that needs room around it is surest to land. A shape is read from its
+ *  from the others: where a placement that needs room around it is surest to land, never inside a cut. A shape is read from its
  *  `vertices`, or from its box where it has none. */
 export function deepestPoints(shapes, count, spacing) {
-  const rings = shapes.map(shape => shape.vertices?.length >= 3 ? shape.vertices
-    : [[shape.min_x, shape.min_z], [shape.max_x, shape.min_z], [shape.max_x, shape.max_z], [shape.min_x, shape.max_z]]);
+  const ringOf = shape => shape.vertices?.length >= 3 ? shape.vertices
+    : [[shape.min_x, shape.min_z], [shape.max_x, shape.min_z], [shape.max_x, shape.max_z], [shape.min_x, shape.max_z]];
+  const cut = shape => shape.operation === "subtract";
+  const rings = shapes.filter(shape => !cut(shape)).map(ringOf), holes = shapes.filter(cut).map(ringOf);
   const inside = (ring, x, z) => {
     let hit = false;
     for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
@@ -288,7 +290,8 @@ export function deepestPoints(shapes, count, spacing) {
     const xs = ring.map(([x]) => x), zs = ring.map(([, z]) => z);
     for (let x = Math.min(...xs); x <= Math.max(...xs); x += 2)
       for (let z = Math.min(...zs); z <= Math.max(...zs); z += 2)
-        if (inside(ring, x, z)) candidates.push({ x, z, depth: edgeDistance(ring, x, z) });
+        if (inside(ring, x, z) && !holes.some(hole => inside(hole, x, z)))
+          candidates.push({ x, z, depth: Math.min(...[ring, ...holes].map(edge => edgeDistance(edge, x, z))) });
   }
   candidates.sort((a, b) => b.depth - a.depth);
   const picked = [];
