@@ -4,16 +4,7 @@ using PgmStudio.Build.Scan;
 
 namespace PgmStudio.Export;
 
-/// <summary>
-/// The columns a world's map document opens to bridging, as <see cref="Editability"/> answers it — the set
-/// <c>TraversabilityRender</c> draws as bridged. The render sits in <c>Minecraft</c>, which cannot see
-/// <c>Analysis</c>, so the answer is taken here and handed in; the walk, coverage and dead-ground reads take
-/// the same <see cref="Editability.Result.BridgeableCells"/>.
-///
-/// <para>Two readers of one world, because a world reaches the studio as region files or as the build in
-/// hand. Both read the y=0 course — the layer PGM's <c>&lt;void/&gt;</c> filter reads — and the floor marks
-/// on it (<see cref="FeatureExtractors.IsFloorMark"/>), and hand them to the one pass.</para>
-/// </summary>
+/// <summary>The columns a world's map document opens to bridging, as <see cref="Editability"/> answers them.</summary>
 public static class BridgeableColumns
 {
     /// <summary>The bridgeable columns of a world read from its chunks. The grid is the document's regions

@@ -141,9 +141,7 @@ internal static class WorldReads
                 : $"the request names layer '{layer}', which is not one of {string.Join(", ", names)}")]));
     }
 
-    /// <summary>The world as chunks, with the columns its map document opens to bridging — what
-    /// <c>reach</c> and <c>render/traversability</c> are both drawn from. A world whose document did not read
-    /// has nothing bridged.</summary>
+    /// <summary>The world as chunks, with the columns its map document opens to bridging, null where it has none.</summary>
     public static (IReadOnlyList<AnvilRegion.Chunk> Chunks, HashSet<(int X, int Z)>? Bridgeable) Reach(BuiltRead read)
     {
         List<AnvilRegion.Chunk> chunks = [.. AnvilRegion.FromWorld(read.Built.World)];
@@ -158,15 +156,6 @@ internal static class WorldReads
 internal abstract class WorldRenderEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)
     : EndpointWithoutRequest
 {
-    /// <summary>How many pixels a block takes, clamped to <see cref="ScaleRange"/>.</summary>
-    protected int Scale => Query<int?>("scale", isRequired: false) is { } asked
-        ? Math.Clamp(asked, ScaleRange.Least, ScaleRange.Most) : ScaleRange.Absent;
-
-    /// <summary>The scale a read takes: 1–16, default 4, for a read drawing a block as a flat square. Bigger
-    /// than a preview's scale because these draw a whole board rather than a swatch, and a board at one pixel a
-    /// block is a thumbnail.</summary>
-    protected virtual (int Least, int Most, int Absent) ScaleRange => (1, 16, 4);
-
     protected int? OptionalInt(string name) => Query<int?>(name, isRequired: false);
 
     /// <summary>The words that pick a stage and a layer, for every read that takes them.</summary>
@@ -180,12 +169,13 @@ internal abstract class WorldRenderEndpoint(MapRepository repo, MapReader reader
         + "it, up to whatever the next layer starts at. Absent draws the whole world, which on a stacked "
         + "board is the topmost layer and whatever shows past it.");
 
-    /// <summary>Whether this read narrows to a layer. The reads that keep Y — `section`, `column` — and the
-    /// two that walk the ground rather than draw it — `traversability`, `walk` — do not: the first two show
-    /// every layer already and the last two answer per layer without being asked.</summary>
+    /// <summary>Whether this read narrows to a layer.</summary>
     protected virtual bool Layered => false;
 
-    protected abstract byte[]? Draw(BuiltRead read);
+    protected virtual byte[]? Draw(BuiltRead read) => null;
+
+    /// <summary>Whether the read answers as text whatever format is asked for.</summary>
+    protected virtual bool TextOnly => false;
 
     /// <summary>What this read cannot draw, for the 422 that says so.</summary>
     protected virtual string Empty => "the world has no column to draw";
@@ -233,7 +223,7 @@ internal abstract class WorldRenderEndpoint(MapRepository repo, MapReader reader
             return;
         }
 
-        var wantsText = TextAnswer.Wanted(HttpContext);
+        var wantsText = TextOnly || TextAnswer.Wanted(HttpContext);
         var name = wantsText ? null : PictureName(documents);
         if (name is not null)
         {
@@ -321,89 +311,33 @@ internal abstract class WorldRenderEndpoint(MapRepository repo, MapReader reader
     }
 }
 
-/// <summary>GET /api/map/{slug}/render/topdown — the board from above, one question per image.
-/// <c>subject</c> picks what is drawn: <c>ground</c> the terrain alone, <c>structure</c>, <c>prop</c> and
-/// <c>schematic</c> each one kind of thing the build recorded itself placing (the provenance sidecar, so it draws
-/// what was authored rather than the blocks that look like it), <c>foliage</c> the planting, <c>objectives</c> the goals and spawns, <c>combined</c>
-/// all of it. <c>material</c> switches the colouring from category to the real palette. The one read for
-/// "what did I build and where"; it keeps no Y, so a riser, a ramp's steps and a room's floor are invisible
-/// in it — <c>section</c> and <c>column</c> are the two that do.</summary>
-[Operation(Area.World, "Draw the board from above")]
-internal sealed class TopDownReadEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)
-    : WorldRenderEndpoint(repo, reader, artifacts)
-{
-    public override void Configure()
-    {
-        Get("/map/{slug}/render/topdown");
-        Summary(s => s.Summary = WorldReadCatalog.Sentence("render/topdown"));
-        Description(b => b.Png().Refuses(404, 422).Reads(Stage, 
-            new QueryWord("subject", "What to draw. Absent draws them all together. `structure`, `prop` and "
-                + "`schematic` are each one kind of thing: what the build stamped or derived, what the dressing "
-                + "grew from its variables, and the fixed bodies, a ship, a balloon, a statue, over the terrain "
-                + "they stand on or fly above.",
-                ["ground", "structure", "prop", "schematic", "foliage", "objectives", "combined"]),
-            new QueryWord("material",
-                "Present colours by the real block palette instead of by category. The category reading is "
-                + "what answers \"what kind of thing is here\"; the material reading answers \"what is it "
-                + "made of\"."),
-            new QueryWord("ymax", "Ignore everything above this height, for looking under a roof or a canopy."),
-            LayerWord,
-            new QueryWord("scale", "Pixels a block takes, 1 to 16. Absent draws at 4, and out of range clamps.", Min: 1, Max: 16)));
-    }
-
-    protected override bool Layered => true;
-
-    protected override string Empty => "the world has no column that is not air";
-
-    protected override byte[]? Draw(BuiltRead read) => TopDownRender.Png(
-        read.Built.World, DeclaredBoxes.Overlays(read.Map), Scale, OptionalInt("ymax"), read.Name,
-        Query<string?>("material", isRequired: false) is not null
-            ? TopDownColorMode.Material : TopDownColorMode.Category,
-        Enum.TryParse<TopDownSubject>(Query<string?>("subject", isRequired: false), ignoreCase: true, out var subject)
-            ? subject : TopDownSubject.Combined,
-        read.Built.Provenance);
-}
-
-/// <summary>GET /api/map/{slug}/render/section — a vertical cut with a Y scale, and one of only two reads
-/// that keep Y at all. <c>axis</c> is <c>x</c> or <c>z</c> (which way the cut runs), <c>from</c>/<c>to</c> its
-/// extent along that axis and <c>at</c> the other coordinate it is taken at. Without <c>depth</c> it samples
-/// <b>one plane</b>, so anything a few blocks either side is not in the picture — a cut through a house that
-/// misses its walls reads as floor, air, roof, which is a correct reading of that plane rather than a broken
-/// building. With <c>depth</c> it projects that many blocks behind the cut, each column taking the nearest
-/// block there, drawn in its own material dimmed by how far back it stands.</summary>
-[Operation(Area.World, "Draw a vertical cut with a height scale")]
+/// <summary>GET /api/map/{slug}/section: an upright cut as characters, one per block, every claim named.</summary>
+[Operation(Area.World, "Read a vertical cut block by block")]
 internal sealed class SectionReadEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)
     : WorldRenderEndpoint(repo, reader, artifacts)
 {
     public override void Configure()
     {
-        Get("/map/{slug}/render/section");
-        Summary(s => s.Summary = WorldReadCatalog.Sentence("render/section"));
-        Description(b => b.Png().Refuses(404, 422).Reads(Stage, 
+        Get("/map/{slug}/section");
+        Summary(s => s.Summary = WorldReadCatalog.Sentence("section"));
+        Description(b => b.PlainText().Refuses(404, 422).Reads(Stage, 
             new QueryWord("axis", "Which way the cut runs. Absent runs along x.", ["x", "z"]),
             new QueryWord("from", "Where the cut starts along that axis. Absent is -64."),
             new QueryWord("to", "Where it ends. Absent is 64."),
             new QueryWord("at", "The other coordinate the plane is taken at. Absent is 0."),
             new QueryWord("ymin", "The lowest course drawn. Absent draws from the lowest block in the cut."),
             new QueryWord("ymax", "The highest. Absent draws to the highest block in the cut."),
-            new QueryWord("scale", "Pixels a block takes, 1 to 16. Absent draws at 4, and out of range clamps.", Min: 1, Max: 16),
             new QueryWord("depth", "How many blocks behind the plane to project, 0 to 16. Absent samples the "
-                + "one-block slice; above 0 each column takes the nearest block at or behind the cut, drawn "
-                + "in its own material dimmed by how far back it stands.", Min: 0, Max: 16),
-            new QueryWord("every", "For the text answer, one character per this many blocks across. Absent is "
-                + "1. Ignored for the picture.", Min: 1, Max: 8))
-            .AlsoText());
+                + "one-block slice; above 0 each column takes the nearest block at or behind the cut.", Min: 0, Max: 16),
+            new QueryWord("every", "One character per this many blocks across. Absent is 1.", Min: 1, Max: 8)));
     }
 
-    /// <summary>Set while drawing when <c>at</c> falls outside the world, so the refusal names the range a
-    /// cut can be taken at. A coordinate outside the world is a fault rather than a picture, and a blank
-    /// image is the slowest possible way to be told so.</summary>
+    protected override bool TextOnly => true;
+
     private string? _offWorld;
 
     protected override string Empty => _offWorld ?? "the cut has no block along it";
 
-    /// <summary>The axis and the coordinate the cut is taken at, shared by the picture and the text — both
-    /// refuse the same way when <c>at</c> falls outside the world.</summary>
     private (SectionAxis Axis, int At)? Plane(BuiltRead read)
     {
         var axis = string.Equals(Query<string?>("axis", isRequired: false), "z", StringComparison.OrdinalIgnoreCase)
@@ -412,7 +346,7 @@ internal sealed class SectionReadEndpoint(MapRepository repo, MapReader reader, 
 
         // A cut along x is taken at a z and a cut along z at an x, which is the thing about this route
         // easiest to have backwards — so the refusal names the axis as well as the range.
-        if (SectionRender.Span(read.Built.World, axis) is { } span
+        if (SectionText.Span(read.Built.World, axis) is { } span
             && (at < span.Min || at > span.Max))
         {
             var named = axis == SectionAxis.AlongX ? "z" : "x";
@@ -420,14 +354,6 @@ internal sealed class SectionReadEndpoint(MapRepository repo, MapReader reader, 
             return null;
         }
         return (axis, at);
-    }
-
-    protected override byte[]? Draw(BuiltRead read)
-    {
-        if (Plane(read) is not { } plane) return null;
-        return SectionRender.Png(read.Built.World, plane.Axis,
-            OptionalInt("from") ?? -64, OptionalInt("to") ?? 64, plane.At,
-            Scale, OptionalInt("ymin"), OptionalInt("ymax"), depth: OptionalInt("depth") ?? 0);
     }
 
     protected override string? Text(BuiltRead read)
@@ -440,24 +366,19 @@ internal sealed class SectionReadEndpoint(MapRepository repo, MapReader reader, 
     }
 }
 
-/// <summary>GET /api/map/{slug}/render/heightmap — elevation as tone, with contour lines every
-/// <c>contour</c> blocks (default 4). The read for whether the ground came out in the shape it was drawn as,
-/// and the one that shows a flat pad butted against a hill as the ruled edge it is.</summary>
-[Operation(Area.World, "Draw the elevation with contour lines")]
+/// <summary>GET /api/map/{slug}/heightmap: the ground's heights as a banded grid of characters, with spawns, goals, houses
+/// and fluids printed over it.</summary>
+[Operation(Area.World, "Read the ground heights as a grid")]
 internal sealed class HeightmapReadEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)
     : WorldRenderEndpoint(repo, reader, artifacts)
 {
     public override void Configure()
     {
-        Get("/map/{slug}/render/heightmap");
-        Summary(s => s.Summary = WorldReadCatalog.Sentence("render/heightmap"));
-        Description(b => b.Png().AlsoText().Refuses(404, 422).Reads(Stage, 
-            new QueryWord("contour", "Blocks between contour lines. Absent draws one every 4."),
-            new QueryWord("grey", "Present draws elevation in grey rather than in tone, for a board whose own "
-                + "palette fights the height reading."),
+        Get("/map/{slug}/heightmap");
+        Summary(s => s.Summary = WorldReadCatalog.Sentence("heightmap"));
+        Description(b => b.PlainText().Refuses(404, 422).Reads(Stage, 
             LayerWord,
-            new QueryWord("scale", "Pixels a block takes, 1 to 16. Absent draws at 4, and out of range clamps.", Min: 1, Max: 16),
-            new QueryWord("every", "For `?format=text`: sample every Nth block, 1 to 8. Absent takes the "
+            new QueryWord("every", "Sample every Nth block, 1 to 8. Absent takes the "
                 + "smallest that keeps the grid at most 100 characters wide.", Min: 1, Max: 8)));
     }
 
@@ -465,10 +386,7 @@ internal sealed class HeightmapReadEndpoint(MapRepository repo, MapReader reader
 
     protected override string Empty => "the world has no ground column";
 
-    protected override byte[]? Draw(BuiltRead read) => HeightProfileRender.Png(
-        read.Built.World, Scale, OptionalInt("contour") ?? 4,
-        Query<string?>("grey", isRequired: false) is not null,
-        markFluid: true, drawContours: true, read.Name);
+    protected override bool TextOnly => true;
 
     protected override string? Text(BuiltRead read)
     {
@@ -477,7 +395,6 @@ internal sealed class HeightmapReadEndpoint(MapRepository repo, MapReader reader
         return HeightmapText.Render(read.Built.Surface, read.Built.Provenance,
                                     GridReads.Markers(read.Map), every);
     }
-
 }
 
 /// <summary>What the two grid reads — the heightmap and the incline — share: the points they overprint and
@@ -504,14 +421,7 @@ internal static class GridReads
     }
 }
 
-/// <summary>GET /api/map/{slug}/reach — which standing ground no player can get to, and why, as
-/// <c>text/plain</c>. The text twin of <c>render/traversability</c>: the picture colours the navigable
-/// components and this says which of them nobody can arrive on, so the two are the same partition read two
-/// ways and cannot disagree.
-///
-/// <para>It states nothing as wrong. A board is free to carry ground no player reaches — scenery, a side
-/// observer island, a shelf above the build ceiling — and the reading exists because a shape stranded by
-/// accident looks exactly the same, and only the author knows which they drew.</para></summary>
+/// <summary>GET /api/map/{slug}/reach: the standing ground no player can get to, and why for each patch.</summary>
 [Queued]
 [Operation(Area.World, "Find standing ground no player can reach")]
 internal sealed class ReachReadEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)
@@ -538,7 +448,7 @@ internal sealed class ReachReadEndpoint(MapRepository repo, MapReader reader, Ma
         }
 
         var (chunks, bridgeable) = WorldReads.Reach(read);
-        var walked = TraversabilityRender.Render(chunks, DeclaredBoxes.Markers(read.Map), bridgeable, read.Map?.MaxBuildHeight);
+        var walked = GroundReach.Read(chunks, DeclaredBoxes.Markers(read.Map), bridgeable, read.Map?.MaxBuildHeight);
         if (walked is null)
         {
             await Refusals.WriteAsync(HttpContext, 422, "nothing to walk",
@@ -552,10 +462,7 @@ internal sealed class ReachReadEndpoint(MapRepository repo, MapReader reader, Ma
     }
 }
 
-/// <summary>GET /api/map/{slug}/incline — how steeply the ground is inclined, cell by cell, as characters:
-/// the angle a slope band is picked by, in the grid the heightmap already reads elevation in.
-/// <c>text/plain</c> always, because the picture that would answer the same question is
-/// <c>render/surface</c> — what a mask <em>did</em> — and this is the number it did it on.</summary>
+/// <summary>GET /api/map/{slug}/incline: the slope of the ground as characters, tens of degrees per sampled cell.</summary>
 [Queued]
 [Operation(Area.World, "Read how steep the ground is, cell by cell")]
 internal sealed class InclineReadEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)
@@ -747,108 +654,6 @@ internal sealed class SlopesReadEndpoint(MapRepository repo, MapReader reader, M
     }
 }
 
-/// <summary>GET /api/map/{slug}/render/surface — the paint, read as the tone families
-/// <c>TerrainPalette.Families</c> names, so a board can be checked against the palette it was authored from.
-/// Magenta is the honest answer for a block no family claims, and the legend says how many.</summary>
-[Operation(Area.World, "Draw the paint by tone family")]
-internal sealed class SurfaceReadEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)
-    : WorldRenderEndpoint(repo, reader, artifacts)
-{
-    public override void Configure()
-    {
-        Get("/map/{slug}/render/surface");
-        Summary(s => s.Summary = WorldReadCatalog.Sentence("render/surface"));
-        Description(b => b.Png().Refuses(404, 422).Reads(Stage, 
-            LayerWord,
-            new QueryWord("scale", "Pixels a block takes, 1 to 16. Absent draws at 4, and out of range clamps.", Min: 1, Max: 16)));
-    }
-
-    protected override bool Layered => true;
-
-    protected override string Empty => "the world has no column";
-
-    protected override byte[]? Draw(BuiltRead read) => SurfaceReport.Png(read.Built.World, Scale);
-}
-
-/// <summary>GET /api/map/{slug}/render/traversability — the navigable components, with the spawns and goals
-/// drawn on them. Headroom is what a player's body passes through rather than air, so a flower, a torch, a
-/// carpet and a cobweb leave a column navigable while a fence, a wall and a chest
-/// stop it.</summary>
-[Operation(Area.World, "Draw the walkable components with spawns and goals")]
-internal sealed class TraversabilityReadEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)
-    : WorldRenderEndpoint(repo, reader, artifacts)
-{
-    public override void Configure()
-    {
-        Get("/map/{slug}/render/traversability");
-        Summary(s => s.Summary = WorldReadCatalog.Sentence("render/traversability"));
-        Description(b => b.Png().Refuses(404, 422).Reads(Stage, new QueryWord("scale", "Pixels a block takes, 1 to 16. Absent draws at 4, and out of range clamps.", Min: 1, Max: 16)));
-    }
-
-    protected override string Empty => "the world has no ground column";
-
-    protected override byte[]? Draw(BuiltRead read)
-    {
-        var (chunks, bridgeable) = WorldReads.Reach(read);
-        return TraversabilityRender.Png(chunks, DeclaredBoxes.Markers(read.Map), bridgeable, read.Map?.MaxBuildHeight, Scale);
-    }
-}
-
-/// <summary>GET /api/map/{slug}/render/structures — the building census by block material, for a world the
-/// studio did <b>not</b> build. On one it did, <c>render/topdown?subject=structure</c> is the read to take:
-/// this one finds roofs by material and cannot see a town in stone and quartz, while the structure
-/// layer draws what the build recorded itself placing.</summary>
-[Operation(Area.World, "Count the buildings of a scanned world by material")]
-internal sealed class StructuresReadEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)
-    : WorldRenderEndpoint(repo, reader, artifacts)
-{
-    public override void Configure()
-    {
-        Get("/map/{slug}/render/structures");
-        Summary(s => s.Summary = WorldReadCatalog.Sentence("render/structures"));
-        Description(b => b.Png().Refuses(404, 422).Reads(Stage, 
-            new QueryWord("minarea", "The smallest footprint counted as a structure, in blocks. Absent is 16."),
-            LayerWord,
-            new QueryWord("scale", "Pixels a block takes, 1 to 16. Absent draws at 4, and out of range clamps.", Min: 1, Max: 16)));
-    }
-
-    protected override bool Layered => true;
-
-    protected override string Empty => "the world has no column";
-
-    protected override byte[]? Draw(BuiltRead read) => StructureFinder.Png(
-        read.Built.World, Scale, OptionalInt("minarea") ?? 16, provenance: read.Built.Provenance);
-}
-
-/// <summary>GET /api/map/{slug}/render/mirror — what the board looks like against its own symmetry: the
-/// columns that agree with their image, and the ones that do not. The read for whether a board a caller
-/// believes is symmetric actually is.</summary>
-[Operation(Area.World, "Draw where the board breaks its own symmetry")]
-internal sealed class MirrorReadEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)
-    : WorldRenderEndpoint(repo, reader, artifacts)
-{
-    public override void Configure()
-    {
-        Get("/map/{slug}/render/mirror");
-        Summary(s => s.Summary = WorldReadCatalog.Sentence("render/mirror"));
-        Description(b => b.Png().Refuses(404, 422).Reads(Stage, 
-            new QueryWord("mode", "Which symmetry to compare against. Absent uses the one the board was laid "
-                                + "to — its layout's, or its intent's where the layout states none.",
-                SymmetryModes.All),
-            new QueryWord("scale", "Pixels a block takes, 1 to 16. Absent draws at 4, and out of range clamps.", Min: 1, Max: 16)));
-    }
-
-    protected override string Empty => "the world has no column";
-
-    protected override byte[]? Draw(BuiltRead read)
-    {
-        var laidTo = read.Built.Intent.Symmetry ?? Fold.None;
-        return MirrorReport.Png(read.Built.World, Scale,
-            Query<string?>("mode", isRequired: false) is not { } asked ? laidTo
-            : laidTo with { Mode = FoldModes.Asked(asked) });
-    }
-}
-
 /// <summary>The two reads <see cref="BoardIsometric"/> draws, the isometric and the x-ray, and the words they
 /// share: the corner the camera stands at, how big a cube is drawn, and the box the picture is framed to.
 /// Declared once, so the two cannot describe the same words two ways.</summary>
@@ -867,7 +672,7 @@ internal abstract class BoardIsometricEndpoint(MapRepository repo, MapReader rea
         "Draw only the blocks inside this volume, as `x0,y0,z0,x1,y1,z1` in either corner order, the far corner "
         + "one past the last block as in a PGM cuboid. Absent draws the whole board.");
 
-    protected override (int Least, int Most, int Absent) ScaleRange => (1, 8, 3);
+    protected int Scale => Math.Clamp(OptionalInt("scale") ?? 3, 1, 8);
 
     protected override string Empty => Box is { } box
         ? $"the box {box.MinX},{box.MinY},{box.MinZ},{box.MaxX},{box.MaxY},{box.MaxZ} holds nothing to draw"
@@ -1066,6 +871,9 @@ internal static class WalkReads
             : ground.Stand(cell);
     }
 
+    /// <summary>The words <see cref="Aim"/> reads.</summary>
+    public static readonly string[] Aims = ["reach", "travel", "careful", "comfort"];
+
     public static WalkAim Aim(string? asked) => asked?.ToLowerInvariant() switch
     {
         "reach" => WalkAim.Reach,
@@ -1100,7 +908,7 @@ internal sealed class WalkReadEndpoint(MapRepository repo, MapReader reader, Map
                                + "the fewest placed blocks, `comfort` the least edge-hugging of the routes "
                                + $"within {Walk.Detour} blocks of the shortest, `careful` the shortest once drops past a block and "
                                + "sprint jumps are charged as walking. They differ, and the difference is the point.",
-                ["travel", "reach", "comfort", "careful"]),
+                WalkReads.Aims),
             new QueryWord("team", "Whose walk this is. Ground an `enter` rule bars that team from is taken "
                                + "out of it, so a route through an enemy protection is not offered. Absent "
                                + "walks the ground every team shares."),
@@ -1136,7 +944,7 @@ internal sealed class WalkReadEndpoint(MapRepository repo, MapReader reader, Map
         }
 
         var path = Walk.Between(from.Value, to.Value, ground, aim);
-        var name = aim switch { WalkAim.Reach => "reach", WalkAim.Comfort => "comfort", WalkAim.Careful => "careful", _ => "travel" };
+        var name = $"{aim}".ToLowerInvariant();
         var besideRadius = Query<int?>("beside", isRequired: false) is { } askedBeside
             ? Math.Clamp(askedBeside, 0, 6) : 0;
 
@@ -1190,7 +998,7 @@ internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, Ma
             new QueryWord("aim", "Which way each spawn walks. `reach` places the fewest blocks, taking stairs "
                 + "and ways round, and is the way the goal checks judge; `travel` is the shortest, building up "
                 + $"where that is shorter; `comfort` keeps furthest off an edge within {Walk.Detour} blocks of "
-                + "the shortest; `careful` takes stairs over drops and jumps. Absent is `reach`.", ["reach", "travel", "comfort", "careful"])));
+                + "the shortest; `careful` takes stairs over drops and jumps. Absent is `reach`.", WalkReads.Aims)));
     }
 
     public override async Task HandleAsync(CancellationToken ct)
@@ -1276,72 +1084,6 @@ internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, Ma
             station.Roofed, Math.Round(station.Crowded, 3), station.Grade, station.Breadth))];
 }
 
-/// <summary>GET /api/map/{slug}/render/walk — the same walk, drawn. Every passable cell shaded by what
-/// reaching it costs from `from`, with the route to `to` over the top. `field` picks which of the walk's
-/// answers is shaded, because a picture ramps one number at a time.</summary>
-[Queued]
-[Operation(Area.World, "Draw what reaching each cell costs from a start")]
-internal sealed class WalkRenderEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)
-    : EndpointWithoutRequest
-{
-    public override void Configure()
-    {
-        Get("/map/{slug}/render/walk");
-        Summary(s => s.Summary = WorldReadCatalog.Sentence("render/walk"));
-        Description(b => b.Png().Refuses(404, 422).Reads(
-            new QueryWord("from", "Where the field is measured from, as `x,z`, or `x,z,y` to pick which "
-                               + "storey of a stacked column is meant."),
-            new QueryWord("to", "Where the drawn route ends, as `x,z` or `x,z,y`. Absent draws the field "
-                               + "alone."),
-            new QueryWord("field", "Which answer to shade by. Absent shades the blocks a player must place.",
-                WalkRender.Fields),
-            new QueryWord("aim", "Which route to draw, and which cost the field prices. `comfort` has no "
-                               + "field of its own — the field shades the travel cost and the comfort route "
-                               + "is drawn on it, which is the pairing that shows what the standoff bought.",
-                ["travel", "reach", "comfort", "careful"]),
-            new QueryWord("scale", "Pixels a block takes, 1 to 8.", Min: 1, Max: 8),
-            new QueryWord("team", "Whose walk this is. Ground an `enter` rule bars that team from is taken "
-                               + "out of it, so a route through an enemy protection is not offered. Absent "
-                               + "walks the ground every team shares.")));
-    }
-
-    public override async Task HandleAsync(CancellationToken ct)
-    {
-        if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
-        if (await WorldReads.LoadAsync(map, reader, artifacts, ct) is not { } read)
-        {
-            await Refusals.WriteAsync(HttpContext, 404, "no world to walk",
-                [new Vocabulary.Finding(PgmStudio.Build.Sketch.SketchRules.NothingStored,
-                    "the map has no stored sketch layout")], ct);
-            return;
-        }
-
-        var shared = WalkReads.Ground(read);
-        var team = WalkReads.Team(Query<string?>("team", isRequired: false), read);
-        var ground = WorldWalk.For(shared, read.Doc, team);
-        var aim = WalkReads.Aim(Query<string?>("aim", isRequired: false));
-        var from = WalkReads.Seat(Query<string?>("from", isRequired: false), shared);
-        if (from is null)
-        {
-            await Refusals.WriteAsync(HttpContext, 422, "nowhere to walk from",
-                [new Vocabulary.Finding(RequestRules.NothingToRead,
-                    "the request states no `from` within 24 blocks of ground")], ct);
-            return;
-        }
-
-        var to = WalkReads.Seat(Query<string?>("to", isRequired: false), shared);
-        var field = Walk.Field(from.Value, ground, WalkReads.Fieldable(aim));
-        var route = to is { } target ? Walk.Between(from.Value, target, ground, aim) : null;
-        var what = Query<string?>("field", isRequired: false) is { } asked
-                   && WalkRender.Fields.Contains(asked) ? asked : "blocks";
-        var scale = Query<int?>("scale", isRequired: false) is { } size ? Math.Clamp(size, 1, 8) : 2;
-
-        var picture = WalkRender.Png(ground, field, what, from, to, route, scale);
-        HttpContext.Response.ContentType = "image/png";
-        await HttpContext.Response.Body.WriteAsync(picture.Pixels, ct);
-    }
-}
-
 /// <summary>GET /api/map/{slug}/transect — a polyline walked block by block, answered as numbers. A column
 /// says what is at a coordinate; this says whether a player can walk between two of them, since a claim about
 /// a shape — a bank, a wall, a stair, a basin — is a profile and never a point. <c>points</c> is the line as
@@ -1402,10 +1144,8 @@ internal sealed class TransectReadEndpoint(MapRepository repo, MapReader reader,
             return;
         }
 
-        // The world's own chunk-aligned extent on each axis — a cut along z is taken at an x, so the span
-        // along x is what `SectionRender.Span` answers for a cut Along z, and the same the other way round.
-        var xSpan = SectionRender.Span(read.Built.World, SectionAxis.AlongZ);
-        var zSpan = SectionRender.Span(read.Built.World, SectionAxis.AlongX);
+        var xSpan = SectionText.Span(read.Built.World, SectionAxis.AlongZ);
+        var zSpan = SectionText.Span(read.Built.World, SectionAxis.AlongX);
         foreach (var point in points)
             if (xSpan is not { } xRange || zSpan is not { } zRange
                 || point.X < xRange.Min || point.X > xRange.Max || point.Z < zRange.Min || point.Z > zRange.Max)
@@ -1501,9 +1241,7 @@ internal sealed class RouteReadEndpoint(MapRepository repo, MapReader reader, Ma
     }
 }
 
-/// <summary>GET /api/map/{slug}/themes/census — the board's ground cells counted by the theme that paints
-/// them: how many cells each theme owns, what it is made of, and which theme borders which. The number for a
-/// board that mashes its themes, which `render/surface`'s tone-family legend has no count for.</summary>
+/// <summary>GET /api/map/{slug}/themes/census: what each theme of a board covers and borders.</summary>
 [Queued]
 [Operation(Area.World, "Count the ground cells by the theme that paints them")]
 internal sealed class ThemeCensusReadEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)

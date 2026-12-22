@@ -44,19 +44,20 @@ internal sealed class DebugBoardEndpoint(MapRepository repo, MapReader reader, M
     }
 }
 
-/// <summary>POST /api/render/debug/mosaic: many maps' debug boards in one numbered picture with one legend.</summary>
+/// <summary>POST /api/render/debug/mosaic: many maps' debug boards and eye scenes in one numbered picture with one legend.</summary>
 [Queued]
 [CostlyRead]
-[Operation(Area.World, "Draw several debug boards as one numbered mosaic")]
-internal sealed class DebugMosaicEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)
+[Operation(Area.World, "Draw several debug boards and eye scenes as one numbered mosaic")]
+internal sealed class DebugMosaicEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts,
+                                          BlockTextureStore textures)
     : Endpoint<DebugMosaicRequest>
 {
-    private const int MostTiles = 48;
+    private const int MostTiles = 48, MostEyeScenes = 12;
 
     public override void Configure()
     {
         Post("/render/debug/mosaic");
-        Description(b => b.SvgOrPng().Refuses(400, 404, 422));
+        Description(b => b.SvgOrPng().Refuses(400, 404, 422, 503));
     }
 
     public override async Task HandleAsync(DebugMosaicRequest request, CancellationToken ct)
@@ -68,6 +69,22 @@ internal sealed class DebugMosaicEndpoint(MapRepository repo, MapReader reader, 
             return;
         }
 
+        foreach (var (index, tile) in asked.Index())
+            if (tile.Picture is not (DebugTilePictures.Debug or DebugTilePictures.Eye))
+            {
+                await Refusals.WriteAsync(HttpContext, 400, "unreadable tiles",
+                    [new Vocabulary.Finding(RequestRules.Unreadable, $"`picture` is {DebugTilePictures.Debug} or {DebugTilePictures.Eye}",
+                        Field: $"tiles[{index}].picture")], ct);
+                return;
+            }
+        if (asked.Count(tile => tile.Picture == DebugTilePictures.Eye) is > MostEyeScenes and var scenes)
+        {
+            await Refusals.WriteAsync(HttpContext, 400, "unreadable tiles",
+                [new Vocabulary.Finding(RequestRules.Unreadable, $"`tiles` holds {scenes} eye scenes, and at most {MostEyeScenes} are drawn in one mosaic", Field: "tiles")], ct);
+            return;
+        }
+
+        int columns = Math.Clamp(request.Columns, 1, 12), tileWidth = Math.Clamp(request.TileWidth, 120, 1200);
         var tiles = new List<DebugTile>();
         for (var index = 0; index < asked.Count; index++)
         {
@@ -79,17 +96,19 @@ internal sealed class DebugMosaicEndpoint(MapRepository repo, MapReader reader, 
                 return;
             }
             var words = QueryHelpers.ParseQuery(tile.Query.StartsWith('?') ? tile.Query : "?" + tile.Query);
-            var drawn = await DrawAsync(map, reader, artifacts, word => words.TryGetValue(word, out var value) ? value.ToString() : null, ct);
-            if (drawn.Refused is { } refusal)
+            string? Word(string word) => words.TryGetValue(word, out var value) ? value.ToString() : null;
+            var (drawn, refused) = tile.Picture == DebugTilePictures.Eye
+                ? await SceneAsync(map, tile.Caption, tileWidth, Word, ct)
+                : await BoardAsync(map, tile.Caption, Word, ct);
+            if (refused is { } refusal)
             {
                 await Refusals.WriteAsync(HttpContext, refusal.Status, refusal.Error,
                     refusal.Findings.Select(finding => finding with { Field = $"tiles[{index}].{finding.Field}" }), ct);
                 return;
             }
-            tiles.Add(new DebugTile(drawn.Board!, drawn.View, tile.Caption));
+            tiles.Add(drawn!);
         }
 
-        int columns = Math.Clamp(request.Columns, 1, 12), tileWidth = Math.Clamp(request.TileWidth, 120, 1200);
         if (request.Format == DebugMosaicFormats.Png)
             await Send.BytesAsync(DebugMosaic.Png(tiles, columns, tileWidth, request.Title, request.Footnote),
                 contentType: "image/png", cancellation: ct);
@@ -97,23 +116,68 @@ internal sealed class DebugMosaicEndpoint(MapRepository repo, MapReader reader, 
             contentType: "image/svg+xml; charset=utf-8", cancellation: ct);
     }
 
+    private async Task<(DebugTile? Tile, Vocabulary.Refusal? Refused)> BoardAsync(
+        MapRow map, string caption, Func<string, string?> word, CancellationToken ct)
+    {
+        var drawn = await DrawAsync(map, reader, artifacts, word, ct);
+        return drawn.Refused is { } refused ? (null, refused) : (new DebugBoardTile(drawn.Board!, drawn.View, caption), null);
+    }
+
+    private async Task<(DebugTile? Tile, Vocabulary.Refusal? Refused)> SceneAsync(
+        MapRow map, string caption, int tileWidth, Func<string, string?> word, CancellationToken ct)
+    {
+        var (set, reason) = await textures.GetAsync(ct);
+        if (set is null)
+            return (null, new Vocabulary.Refusal(503, "no block textures",
+                [new Vocabulary.Finding(RequestRules.TexturesUnavailable, reason ?? "the studio has no block textures", Field: "picture")]));
+        var (read, _, refused) = await ReadAsync(map, reader, artifacts, word, ct);
+        if (refused is not null) return (null, refused);
+
+        try
+        {
+            var aim = EyeAim.Read(name => word(name) ?? name switch
+            {
+                "width" => $"{tileWidth}",
+                "height" => $"{tileWidth * 9 / 16}",
+                _ => null,
+            });
+            using var turn = await EyeRenders.TurnAsync(ct);
+            return EyeReadEndpoint.Shot(read!.Built, set, aim) is { } shot
+                ? (new DebugImageTile(shot.Png, caption), null)
+                : (null, new Vocabulary.Refusal(422, "nothing to draw",
+                    [new Vocabulary.Finding(RequestRules.NothingToRead, aim.Empty, Field: "query")]));
+        }
+        catch (ArgumentException fault)
+        {
+            return (null, new Vocabulary.Refusal(400, "unreadable query",
+                [new Vocabulary.Finding(RequestRules.Unreadable, fault.Message, Field: "query")]));
+        }
+    }
+
     /// <summary>One map's debug board as the words ask for it, or the refusal that stops it.</summary>
     internal static async Task<(DebugBoard? Board, DebugView View, Vocabulary.Refusal? Refused)> DrawAsync(
         MapRow map, MapReader reader, MapArtifactStore artifacts, Func<string, string?> word, CancellationToken ct)
     {
+        var (read, layoutJson, unread) = await ReadAsync(map, reader, artifacts, word, ct);
+        if (unread is not null) return (null, default, unread);
+        var refused = DebugAsks.Ask(read!, layoutJson, word, out var board, out var view);
+        return refused is null ? (board, view, null) : (null, default, refused);
+    }
+
+    private static async Task<(BuiltRead? Read, string LayoutJson, Vocabulary.Refusal? Refused)> ReadAsync(
+        MapRow map, MapReader reader, MapArtifactStore artifacts, Func<string, string?> word, CancellationToken ct)
+    {
         if (await WorldReads.DocumentsAsync(map, reader, artifacts, ct) is not { } documents)
-            return (null, default, new Vocabulary.Refusal(404, "no world to draw",
+            return (null, "", new Vocabulary.Refusal(404, "no world to draw",
                 [new Vocabulary.Finding(PgmStudio.Build.Sketch.SketchRules.NothingStored, "the map has no stored sketch layout")]));
 
         var stage = word("stage");
-        if (WorldReads.NoSuchStage(documents, stage) is { } noStage) return (null, default, noStage);
+        if (WorldReads.NoSuchStage(documents, stage) is { } noStage) return (null, "", noStage);
         var (read, noLayer) = WorldReads.OnLayer(WorldReads.Build(map, documents, stage is { Length: > 0 } ? stage : null), word("layer"));
-        if (noLayer is not null) return (null, default, noLayer);
+        if (noLayer is not null) return (null, "", noLayer);
         if (read.Built.Surface.Count == 0)
-            return (null, default, new Vocabulary.Refusal(422, "nothing to draw",
+            return (null, "", new Vocabulary.Refusal(422, "nothing to draw",
                 [new Vocabulary.Finding(RequestRules.NothingToRead, "the world has no ground column")]));
-
-        var refused = DebugAsks.Ask(read, documents, word, out var board, out var view);
-        return refused is null ? (board, view, null) : (null, default, refused);
+        return (read, documents.LayoutJson, null);
     }
 }
