@@ -1,7 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
-    <ProjectReference Include="..\PgmStudio.Analysis\PgmStudio.Analysis.csproj" />
     <ProjectReference Include="..\PgmStudio.Intent\PgmStudio.Intent.csproj" />
     <ProjectReference Include="..\PgmStudio.Measures\PgmStudio.Measures.csproj" />
   </ItemGroup>

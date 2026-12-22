@@ -69,7 +69,7 @@ public sealed class GoalSightCriteriaTests
     private static readonly PieceId Red = new(PieceKinds.Spawn, "red", 0);
     private static readonly PieceId Room = new(PieceKinds.WoolRoom, "wool", 0);
 
-    private static Space Strip(PieceId goal, int half = 0, int rise = 0, bool walled = false, int roofedFrom = int.MaxValue, bool enclosed = false)
+    private static Space Strip(PieceId goal, int half = 0, int rise = 0, bool walled = false, int roofedFrom = int.MaxValue, bool enclosed = false, int secondFrom = 5)
     {
         var (record, world, places) = (new WorldProvenance(), new VoxelWorld(), new HashSet<WalkPlace>());
         for (var x = 0; x <= Length + half; x++)
@@ -93,7 +93,7 @@ public sealed class GoalSightCriteriaTests
         }
         var intent = new MapIntent
         {
-            Spawns = [new SpawnIntent { Team = "red", Point = new Pt(0.5, 10, 0.5), Stamp = Red }, new SpawnIntent { Team = "red", Point = new Pt(5.5, 10, 0.5), Stamp = Red.At(1) }],
+            Spawns = [new SpawnIntent { Team = "red", Point = new Pt(0.5, 10, 0.5), Stamp = Red }, new SpawnIntent { Team = "red", Point = new Pt(secondFrom + 0.5, 10, 0.5), Stamp = Red.At(1) }],
             Destroyables = goal == Monument ? [new DestroyableIntent { Owner = "blue", Stamp = goal }] : null,
             Wools = goal == Room ? [new WoolIntent { Owner = "blue", Spawn = new Pt(Length + 0.5, 10, 0.5), Stamp = goal }] : null,
         };
@@ -119,6 +119,13 @@ public sealed class GoalSightCriteriaTests
         await Assert.That(Failed(judged)).Contains(GoalSightCriteria.GoalFoundEarly.Name);
         await Assert.That(judged.Where(judgement => judgement.Criterion.Name == GoalSightCriteria.GoalFoundEarly.Name).Select(judgement => judgement.Against))
             .IsEquivalentTo(new Subject?[] { new Subject(Red), new Subject(Red.At(1)) });
+    }
+
+    [Test]
+    public async Task A_goal_found_late_by_one_walk_alone_fails_for_that_walk_and_is_not_met_beside_it()
+    {
+        var judged = Asked(Strip(Monument, walled: true, secondFrom: Length - 2)).Where(judgement => judgement.Criterion == GoalSightCriteria.GoalFoundEarly).ToList();
+        await Assert.That(judged.Select(judgement => (judgement.Met, judgement.Against))).IsEquivalentTo(new (bool, Subject?)[] { (false, new Subject(Red)) });
     }
 
     [Test]

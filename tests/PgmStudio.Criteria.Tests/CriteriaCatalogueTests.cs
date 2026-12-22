@@ -19,13 +19,11 @@ public sealed class CriteriaCatalogueTests
         "groundPainted", "nearestTreeTurned",
         "observerHoldersOverMap", "observerStated", "pointNamed", 
         "surfaceOneCourse", "symmetryHeld", "treeTurnsUsed", "wallNotRounded",
-        "zoneOffObjectives",
-        "zonesShareAFace",
     ];
 
     private static readonly string[] JudgingThemselves =
     [
-        "BlockCriteria", "BuildZoneCriteria", "ChestCriteria", "EnclosureCriteria",
+        "BlockCriteria", "ChestCriteria", "EnclosureCriteria",
         "ObserverCriteria", "PlacementCriteria",
         "StatementCriteria", "SymmetryCriteria", "WallCriteria",
     ];

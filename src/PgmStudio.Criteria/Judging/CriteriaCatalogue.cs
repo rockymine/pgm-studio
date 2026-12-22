@@ -14,7 +14,7 @@ public static class CriteriaCatalogue
         (SymmetryCriteria.All, SymmetryCriteria.Judge), (PathCriteria.All, null), (WoolRoomCriteria.All, null),
         (SpawnCriteria.All, null), (WallCriteria.All, WallCriteria.Judge), (NeckCriteria.All, null),
         (GroundCriteria.All, null), (PlacementCriteria.All, PlacementCriteria.Judge), (TreeCriteria.All, null),
-        (BuildZoneCriteria.All, BuildZoneCriteria.Judge), (StatementCriteria.All, StatementCriteria.Judge),
+        (BuildZoneCriteria.All, null), (StatementCriteria.All, StatementCriteria.Judge),
         (SpacingCriteria.All, null), (AlignmentCriteria.All, null), (GoalSightCriteria.All, null),
     ];
 
