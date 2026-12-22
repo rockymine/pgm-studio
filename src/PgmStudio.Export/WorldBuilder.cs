@@ -786,7 +786,7 @@ public static class WorldBuilder
                 var plate = StructureStamper.Platform(middle.X, middle.Z, box.MinY - b.Float);
                 Placer.Place(world, provenance, StructureStamper.PlatformStamp(),
                     new Placement(new Frame(middle), new Height.Absolute(plate.MinY)), owner);
-                Placer.Place(world, provenance, DefenseChest.Chest(Side.South, defense),
+                Placer.Place(world, provenance, DefenseChest.Chest(Side.South.Turned(symmetry.ImageTurn(owner.Image)), defense),
                     new Placement(new Frame(plate.Footprint.Centre), Height.OnGround), owner, below: terrain.Under(b.Layer));
             }
 
@@ -1023,7 +1023,7 @@ public static class WorldBuilder
             // The defence chest a destroyable stands over, and no plate: a core is won by digging under it
             // until the lava leaks, so bedrock at a fixed depth is a floor across the objective's own rules
             // (the author's ruling). The dig is bounded by the terrain the board actually has.
-            Placer.Place(world, provenance, DefenseChest.Chest(Side.South, defense),
+            Placer.Place(world, provenance, DefenseChest.Chest(Side.South.Turned(symmetry.ImageTurn(owner.Image)), defense),
                 new Placement(new Frame(middle), Height.OnGround), owner, below: terrain.Under(c.Layer));
 
             // One marker per core — same already-fanned-per-orbit-image reasoning as the destroyable's.

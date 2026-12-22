@@ -3,10 +3,12 @@ using System.Text.Json.Nodes;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Houses;
 using PgmStudio.Build.Library;
+using PgmStudio.Build.Painting;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Sketch;
 using PgmStudio.Export;
 using PgmStudio.Minecraft.Anvil;
+using PgmStudio.Minecraft.Palette;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
@@ -131,7 +133,70 @@ public sealed class MirrorCentreWorldTests
         await CopiesMatch(Furnished(mirror, 0, 0, new Rectangle(24, 8, 38, 22)), mirror, style, new AuthoredWing([[44, 26], [50, 32]]));
     }
 
-    private static async Task CopiesMatch(TestBoard board, string mirror, HouseStyle house, AuthoredWing wing)
+    private const string HayFloor = """
+        { "surface": { "material": { "kind": "solid", "id": 170, "data": 4 } } }
+        """;
+
+    /// <summary>A copied body holding a door with its hinge right, a vine on one side, a lever, a rail and a bed's head.</summary>
+    private const string Furniture = """
+        { "id": "furniture", "kind": "schematic", "x": 30, "z": 26, "style": "furniture" }
+        """;
+
+    private const string FurnitureStyle = """
+        { "kind": "schematic", "body": [
+            [-4, 0, 0, 1, 0], [-4, 1, 0, 64, 1], [-4, 2, 0, 64, 9],
+            [-2, 0, 0, 1, 0], [-2, 1, 0, 1, 0], [-1, 1, 0, 106, 2],
+            [1, 0, 0, 1, 0], [1, 1, 0, 69, 5], [3, 0, 0, 1, 0], [3, 1, 0, 66, 6], [5, 0, 0, 1, 0], [5, 1, 0, 26, 9] ] }
+        """;
+
+    private const string QuartzRoad = """
+        { "id": "road", "kind": "stroke", "seed": 3, "points": [[44, 38], [66, 38]], "radius": 1, "style": "solid",
+          "claimsGround": true, "pave": { "kind": "solid", "id": 155, "data": 3 } }
+        """;
+
+    private const string PumpkinPond = """
+        { "id": "pond", "kind": "fluid", "shape": "pool", "form": "canal", "points": [[56, 8], [62, 8], [62, 13], [56, 13]],
+          "radius": 3, "depth": 2, "shore": 2, "edge": 1, "bank": { "kind": "solid", "id": 86, "data": 0 } }
+        """;
+
+    [Test]
+    [Arguments("rot_90")]
+    [Arguments("rot_180")]
+    [Arguments("mirror_x")]
+    [Arguments("mirror_z")]
+    [Arguments("mirror_d1")]
+    [Arguments("mirror_d2")]
+    public async Task Every_block_with_a_direction_is_turned_on_the_copy(string mirror)
+    {
+        var cottage = SeedFolder.House("spruce-roofed-stone-cottage");
+        var wall = RoomPart.Of(new SolidMaterial(Blocks.Pumpkin, 1));
+        var windows = new WindowStyle { Form = WindowForm.Pane, Block = 96, Data = 5, Sill = 1, Width = 1, Height = 1, Spacing = 1 };
+        var house = cottage with
+        {
+            Wall = wall, Windows = windows,
+            Storeys = [.. cottage.Storeys.Select(storey => storey with { Wall = wall, Windows = windows })],
+        };
+        var world = await CopiesMatch(Furnished(mirror, 0, 0, new Rectangle(24, 8, 40, 20)), mirror, house, new AuthoredWing([[44, 26], [50, 35]]),
+            layout =>
+            {
+                layout.Themes = new() { ["hay"] = JsonSerializer.Deserialize<JsonElement>(HayFloor) };
+                layout.MapTheme = "hay";
+                var dressing = JsonNode.Parse(layout.Dressing!.Value.GetRawText())!;
+                foreach (var prop in new[] { Furniture, QuartzRoad, PumpkinPond }) dressing["props"]!.AsArray().Add(JsonNode.Parse(prop));
+                dressing["styles"]!["furniture"] = JsonNode.Parse(FurnitureStyle);
+                layout.Dressing = JsonSerializer.SerializeToElement(dressing);
+            });
+
+        var found = new HashSet<int>();
+        for (var x = 20; x < 70; x++)
+        for (var z = 4; z < 40; z++)
+        for (var y = 0; y < 64; y++)
+            found.Add(world.GetBlock(x, y, z).Id);
+        await Assert.That(new[] { 26, 64, 66, 69, 86, 96, 106, 155, 170 }.Except(found)).IsEmpty();
+    }
+
+    private static async Task<VoxelWorld> CopiesMatch(
+        TestBoard board, string mirror, HouseStyle house, AuthoredWing wing, Action<SketchLayout>? furnish = null)
     {
         var layout = board.Layout();
         layout.RoomStyles = new SketchRoomStyles { Wool = JsonSerializer.SerializeToElement(JsonNode.Parse(HouseStyleJson.Serialize(house))) };
@@ -139,6 +204,7 @@ public sealed class MirrorCentreWorldTests
         {
             Props = [new HouseProp { Id = "hut", Seed = 5, Style = house, Wings = [wing] }],
         })));
+        furnish?.Invoke(layout);
         var built = WorldBuilder.Build(layout.ToJson(), board.Intent());
         await Assert.That(built.Provenance.Pieces.Count(piece => piece.Id.Kind == PieceKinds.House)).IsEqualTo(Symmetry.Order(mirror));
         var world = built.World;
@@ -150,17 +216,21 @@ public sealed class MirrorCentreWorldTests
         for (var z = 4; z < 40; z++)
         for (var y = 0; y < 64; y++)
         {
-            var (id, _) = world.GetBlock(x, y, z);
+            var (id, data) = world.GetBlock(x, y, z);
             if (id != 0) laid++;
             for (var k = 1; k < fold.Order; k++)
             {
                 var (imageX, imageZ) = fold.ImageCell(x, z, k);
-                var (image, _) = world.GetBlock(imageX, y, imageZ);
-                if (image != id) strayed.Add($"({x}, {y}, {z}) {id} against ({imageX}, {y}, {imageZ}) {image}");
+                var (image, imageData) = world.GetBlock(imageX, y, imageZ);
+                if ((imageX, imageZ) == (x, z)) continue;
+                var turned = BlockGeometry.Turned(id, data, fold.ImageTurn(k));
+                if (image != id || turned != data && turned != imageData)
+                    strayed.Add($"({x}, {y}, {z}) {id}:{data} against ({imageX}, {y}, {imageZ}) {image}:{imageData}");
             }
         }
 
         await Assert.That(laid).IsGreaterThan(0);
         await Assert.That(strayed).IsEmpty();
+        return world;
     }
 }

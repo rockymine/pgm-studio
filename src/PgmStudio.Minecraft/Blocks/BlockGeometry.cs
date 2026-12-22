@@ -52,76 +52,64 @@ public static class BlockGeometry
     public static int Stair(Side toward, bool upsideDown = false) =>
         StairFacing(toward) | (upsideDown ? Blocks.StairUpsideDown : 0);
 
-    /// <summary>A block's data with its direction turned; a block that states none of the known directions keeps its data.</summary>
-    public static int Turned(int id, int data, Turn turn)
+    /// <summary>A block's data with every direction it states turned; other bits and other blocks keep theirs.</summary>
+    /// <param name="id">The block's id.</param>
+    /// <param name="data">The data as authored.</param>
+    /// <param name="turn">The turn of the image the block is laid in.</param>
+    public static int Turned(int id, int data, Turn turn) => turn == Turn.None ? data : Blocks.MeaningOf(id) switch
     {
-        if (turn == Turn.None || KeepsData.Contains(id)) return data;
-        var meaning = Blocks.MeaningOf(id);
-        if (meaning == DataMeaning.Axis)
-        {
-            var axis = data & 12;
-            if (axis is 0 or 12) return data;
-            var (tx, tz) = turn.Direction(axis == 4 ? 1 : 0, axis == 8 ? 1 : 0);
-            return (data & 3) | (Math.Abs(tx) >= Math.Abs(tz) ? 4 : 8);
-        }
-        if (meaning == DataMeaning.Stair)
-        {
-            var (dx, dz) = (data & 3) switch
-            {
-                Blocks.StairEast => (1, 0),
-                Blocks.StairWest => (-1, 0),
-                Blocks.StairSouth => (0, 1),
-                _ => (0, -1),
-            };
-            var (tx, tz) = turn.Direction(dx, dz);
-            var facing = Math.Abs(tx) >= Math.Abs(tz)
-                ? tx < 0 ? Blocks.StairWest : Blocks.StairEast
-                : tz < 0 ? Blocks.StairNorth : Blocks.StairSouth;
-            return (data & ~3) | facing;
-        }
-        if (meaning == DataMeaning.Front)
-        {
-            // Only the four horizontal faces turn. Up, down and the floor-mounted skull keep their value:
-            // a vertical front is its own image under every orbit, and a floor skull's rotation is in its
-            // tile entity rather than in the nibble. The bits above the front — a dropper's triggered flag,
-            // a hopper's enabled one — are not geometry and are carried through.
-            if (Front(data) is not { } front) return data;
-            var (dx, dz) = front.Outward();
-            var (tx, tz) = turn.Direction(dx, dz);
-            return (data & ~7) | Fronting(Math.Abs(tx) >= Math.Abs(tz)
-                ? tx < 0 ? Side.West : Side.East
-                : tz < 0 ? Side.North : Side.South);
-        }
-        if (meaning == DataMeaning.Mount && !Blocks.Is(id, BlockTag.Button))
-        {
-            // A torch standing on the block below points up, which every orbit leaves alone.
-            var point = data & 7;
-            if (point is < 1 or > 4) return data;
-            return (data & ~7) | (1 + TurnedIndex(point - 1, TorchPoints, turn));
-        }
-        if (Blocks.Is(id, BlockTag.FenceGate))
-            return (data & ~3) | TurnedIndex(data & 3, GateFacings, turn);
-        if (meaning == DataMeaning.Vine)
-        {
-            // A vine states every side it clings to at once, so each set bit is turned on its own and the
-            // mask is rebuilt from the results. A vine hanging from the block above states no side and turns
-            // to itself.
-            var sides = 0;
-            foreach (var side in ClingsTo(data))
-            {
-                var (dx, dz) = side.Outward();
-                var (tx, tz) = turn.Direction(dx, dz);
-                sides |= Math.Abs(tx) >= Math.Abs(tz)
-                    ? tx < 0 ? VineWest : VineEast
-                    : tz < 0 ? VineNorth : VineSouth;
-            }
-            return sides;
-        }
-        return data;
+        DataMeaning.Axis when turn.Transposes() && (data & 12) is 4 or 8 => data ^ 12,
+        DataMeaning.PillarAxis when turn.Transposes() && data is 3 or 4 => 7 - data,
+        DataMeaning.PortalAxis when turn.Transposes() && data is 1 or 2 => 3 - data,
+        DataMeaning.Stair => Turned(data, 3, 0, StairSides, turn),
+        DataMeaning.Front => Turned(data, 7, 2, FrontSides, turn),
+        DataMeaning.Facing => Turned(data, 3, 0, Quarters, turn),
+        DataMeaning.Mount => Turned(data, 7, 1, StairSides, turn),
+        DataMeaning.Lever => turn.Transposes() && (data & 7) is 0 or 5 or 6 or 7
+            ? (data & 8) | LeverAcross[data & 7]
+            : Turned(data, 7, 1, StairSides, turn),
+        DataMeaning.Door when (data & Blocks.DoorUpperHalf) != 0 => turn.Reflects() ? data ^ Blocks.DoorHingeRight : data,
+        DataMeaning.Door => Turned(data, 3, 0, DoorSides, turn),
+        DataMeaning.Trapdoor => Turned(data, 3, 0, TrapdoorSides, turn),
+        DataMeaning.Rail => TurnedRail(data, 15, turn),
+        DataMeaning.PoweredRail when (data & 7) <= 5 => TurnedRail(data, 7, turn),
+        DataMeaning.Rotation => TurnedStep(data, turn),
+        DataMeaning.Vine => ClingsTo(data).Sum(side => VineSides.First(one => one.Edge == side.Turned(turn)).Bit),
+        DataMeaning.CapFaces => Turned(data, 15, 1, CapParts, turn),
+        _ => data,
+    };
+
+    private static readonly (int X, int Z)[]
+        StairSides = [(1, 0), (-1, 0), (0, 1), (0, -1)],
+        FrontSides = [(0, -1), (0, 1), (-1, 0), (1, 0)],
+        Quarters = [(0, 1), (-1, 0), (0, -1), (1, 0)],
+        DoorSides = [(1, 0), (0, 1), (-1, 0), (0, -1)],
+        TrapdoorSides = [(0, 1), (0, -1), (1, 0), (-1, 0)],
+        RailRises = [(1, 0), (-1, 0), (0, -1), (0, 1)],
+        RailBends = [(1, 1), (-1, 1), (-1, -1), (1, -1)],
+        CapParts = [(-1, -1), (0, -1), (1, -1), (-1, 0), (0, 0), (1, 0), (-1, 1), (0, 1), (1, 1)];
+
+    private static readonly Dictionary<int, int> LeverAcross = new() { [0] = 7, [7] = 0, [5] = 6, [6] = 5 };
+
+    private static int Turned(int data, int bits, int first, (int X, int Z)[] directions, Turn turn)
+    {
+        var stated = (data & bits) - first;
+        if (stated < 0 || stated >= directions.Length) return data;
+        return (data & ~bits) | (first + Array.IndexOf(directions, turn.Direction(directions[stated].X, directions[stated].Z)));
     }
 
-    private static readonly HashSet<int> KeepsData =
-        [Blocks.HayBale, Blocks.Piston, Blocks.StickyPiston, Blocks.PistonHead, Blocks.PistonMoving, Blocks.WallBanner];
+    private static int TurnedRail(int data, int bits, Turn turn) => (data & bits) switch
+    {
+        0 or 1 => turn.Transposes() ? data ^ 1 : data,
+        <= 5 => Turned(data, bits, 2, RailRises, turn),
+        _ => Turned(data, bits, 6, RailBends, turn),
+    };
+
+    private static int TurnedStep(int data, Turn turn)
+    {
+        var south = 4 * Array.IndexOf(Quarters, turn.Direction(0, 1));
+        return (south + (turn.Reflects() ? -data : data)) & 15;
+    }
 
     /// <summary>The way a fronted block's data says it looks — the reading of <see cref="Fronting"/> — or
     /// null for a front facing up or down.</summary>
@@ -132,23 +120,6 @@ public static class BlockGeometry
     /// up stands on. A vine hanging from the block above clings to none of them.</summary>
     public static IEnumerable<Side> ClingsTo(int vineData) =>
         VineSides.Where(side => (vineData & side.Bit) != 0).Select(side => side.Edge);
-
-    /// <summary>The way a wall torch points for data 1 to 4, in that order.</summary>
-    private static readonly (int X, int Z)[] TorchPoints = [(1, 0), (-1, 0), (0, 1), (0, -1)];
-
-    /// <summary>The way a fence gate faces for data 0 to 3, in that order.</summary>
-    private static readonly (int X, int Z)[] GateFacings = [(0, 1), (-1, 0), (0, -1), (1, 0)];
-
-    private static int TurnedIndex(int index, (int X, int Z)[] directions, Turn turn)
-    {
-        var (tx, tz) = turn.Direction(directions[index].X, directions[index].Z);
-        var nearest = 0;
-        for (var candidate = 1; candidate < directions.Length; candidate++)
-            if (tx * directions[candidate].X + tz * directions[candidate].Z
-                > tx * directions[nearest].X + tz * directions[nearest].Z)
-                nearest = candidate;
-        return nearest;
-    }
 
     /// <summary>Which side of its own block a vine clings to, as the bit and the offset to the block holding
     /// it up.</summary>

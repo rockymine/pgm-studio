@@ -223,8 +223,11 @@ public static class SketchRasterizer
 
     /// <summary>Every enclosure the layout's ground holds, the drawn ones and their images alike, in the order
     /// they are laid.</summary>
-    public static IReadOnlyList<Enclosure> Enclosures(string layoutJson) =>
-        [.. Built(SketchLayout.Parse(layoutJson)).Enclosures.SelectMany(copies => copies)];
+    public static IReadOnlyList<Enclosure> Enclosures(string layoutJson)
+    {
+        var state = SketchLayout.Parse(layoutJson);
+        return ResolveLayers(state).Any(layer => layer.Shapes.Any(Enclosure.Is)) ? [.. Built(state).Enclosures.SelectMany(copies => copies)] : [];
+    }
 
     /// <summary>Each shape a flight's flat entry plate cuts on the drawn half: the enclosing shape and the edge of its
     /// entry, the shape the cut ground belonged to, how many of its columns are cut, and the most blocks one of them
@@ -888,11 +891,20 @@ public static class SketchRasterizer
         return groupOfShape;
     }
 
-    /// <summary>The terrain shape forming each column's surface on each layer. Only terrain answers: a
-    /// role-tagged shape belongs to no group — an annotation is never added to an island's own ShapeIds — so
-    /// letting one own a cell would drop that cell's group rather than report it.</summary>
     private static Dictionary<(string Layer, int X, int Z), (string Shape, int Image)> TerrainOwners(string layoutJson)
-        => ShapeScopeOwners(layoutJson, shape => shape.Role is null);
+        => ShapeScopeOwners(layoutJson, shape => shape.Role is null, sharesCrossings: true);
+
+    /// <summary>The image that lays the ground of each cell on each layer, the cells of enclosures among them.</summary>
+    /// <param name="layoutJson">The layout document.</param>
+    public static Dictionary<(string Layer, int X, int Z), int> GroundImages(string layoutJson)
+    {
+        var images = TerrainOwners(layoutJson).ToDictionary(owned => owned.Key, owned => owned.Value.Image);
+        foreach (var copies in Enclosures(layoutJson).GroupBy(enclosure => enclosure.PartsLayer))
+            foreach (var (image, copy) in copies.Index())
+                foreach (var (layer, (x, z)) in copy.ThingCells)
+                    images.TryAdd((layer, x, z), image);
+        return images;
+    }
 
     /// <summary>Maps every cell a <em>painted</em> shape covers, on the layer that covers it, to that shape's
     /// id and the image of it that covers the cell — the scope <c>TerrainThemeScope</c> resolves a cell's
@@ -900,42 +912,14 @@ public static class SketchRasterizer
     /// covers this cell — answered at two grains, so they resolve an overlap through one traversal and by one
     /// rule.</summary>
     public static Dictionary<(string Layer, int X, int Z), (string Shape, int Image)> ShapeThemeOwners(string layoutJson)
-        => ShapeScopeOwners(layoutJson, shape => shape.Theme is not null || shape.Material is not null);
+        => ShapeScopeOwners(layoutJson, shape => shape.Theme is not null || shape.Material is not null, sharesCrossings: true);
 
-    /// <summary>Maps every cell a scoped shape covers, keyed by the layer it covers it on, to that shape's
-    /// id and the orbit image that claimed the cell. The primary footprint is image 0; each mirroring group's
-    /// copies keep the shape id and are image <c>k</c> for the <c>k</c>-th axis of
-    /// <see cref="Symmetry.OrbitAxes"/>, counted from 1 — the same <c>k</c> <see cref="Symmetry.Point"/> takes.
-    /// The image is read off the fan, so a shape drawn on the far half of an unmirrored group is image 0 there.
-    ///
-    /// <para><b>Paint follows the shape that forms the surface.</b> Among the shapes covering a column, only
-    /// those reaching its visible top may own the paint on it, and among <em>those</em> the smallest area
-    /// wins — the most specific scope. Height first is what stops a shape running <em>under</em> another from
-    /// painting a surface it does not form, which is what a tier given an organic edge by the tier below
-    /// does; area second is what keeps a patch a scope, since two shapes at one height are a theme scoped to
-    /// a patch and the smaller one is the scope. It is the across-layer rule read within one layer: each
-    /// surface shows its own paint. A shape stating a <c>height_mode</c> is outside the height test both ways
-    /// — it stands in the terrain rather than being it, and the top it settles at is read against the ground under
-    /// its own footprint when this runs.</para>
-    ///
-    /// <para><b>A role-tagged shape is a scope over ground it did not place.</b> It is the plan's own piece —
-    /// a spawn, a wool room, the building footprint inside one — drawn over terrain the fused island already
-    /// holds, so it says what paints its cells without ever being the surface another shape is measured
-    /// against. That is the erected reading exactly, and it is what lets a room's ground be stated: the plinth
-    /// the build levels under a footprint is finished by the theme scoped there, and without this there is no
-    /// shape to scope one to. Area still decides between it and the island under it, so the room's own
-    /// rectangle wins on its own footprint.</para>
-    ///
-    /// <para><paramref name="isScope"/> says which annotation makes a shape a scope, so paint and planting
-    /// resolve through one traversal rather than two that could disagree about which shape owns a contested
-    /// cell — and each caller keeps its own rule for what counts, since what makes a shape a paint scope and
-    /// what makes it a planting one are not the same question. It is also where a caller reading terrain
-    /// rather than paint excludes the annotations. Only add shapes the predicate answers for can own a cell;
-    /// subtracts and enclosures are skipped entirely, since an enclosure forms no surface on the layer it is
-    /// drawn on: the ground over its roof is that layer's, and its own thing layer is scoped apart. Void cells
-    /// that no surface stands on are harmless: a consumer only reads owners where a column is solid.</para></summary>
+    /// <summary>The shape that owns each cell and its image there: the smallest scope at the surface.</summary>
+    /// <param name="layoutJson">The layout document.</param>
+    /// <param name="isScope">Whether a shape can own a cell.</param>
+    /// <param name="sharesCrossings">True splits the cells a shape shares with its own image evenly.</param>
     public static Dictionary<(string Layer, int X, int Z), (string Shape, int Image)> ShapeScopeOwners(
-        string layoutJson, Func<SketchShape, bool> isScope)
+        string layoutJson, Func<SketchShape, bool> isScope, bool sharesCrossings = false)
     {
         var state = SketchLayout.Parse(layoutJson);
         var fold = state.Fold();
@@ -943,6 +927,7 @@ public static class SketchRasterizer
         var claimed = new Dictionary<(string Layer, int X, int Z),
                                      (int Ground, string? Owner, int Image, long Area, bool Standing, int Top)>();
         var layerId = "";
+        bool ComesFirst(int x, int z, int image, int held) => image != held && fold.AuthoredCell(x, z, image).CompareTo(fold.AuthoredCell(x, z, held)) < 0;
 
         void Claim(SketchShape shape, int image)
         {
@@ -973,7 +958,8 @@ public static class SketchRasterizer
 
                 // Among the shapes that do reach it, the smallest area still wins — two at one height are a
                 // theme scoped to a patch, and the smaller one is the scope.
-                if (scopes && (standing || top == held.Ground) && (held.Owner is null || area < held.Area))
+                if (scopes && (standing || top == held.Ground) && (held.Owner is null || area < held.Area
+                        || sharesCrossings && held.Owner == shape.Id && ComesFirst(x, z, image, held.Image)))
                 {
                     held.Owner = shape.Id;
                     held.Image = image;

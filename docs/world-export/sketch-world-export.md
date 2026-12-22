@@ -226,7 +226,7 @@ is a core's all the same.
 
 **A defence chest stands on the ground under the goal**, at the footprint's centre, in the air the goal
 floats over, with the block over it left air so the lid opens (`DefenseChest.Chest`, placed on the ground); a defender
-reaches it from any side of the monument. It is the loadout `defense`, the map's own copy or else the seed's, the same 27 slots an approach wall carries
+reaches it from any side of the monument. It fronts south on the authored goal and turns with each copy. It is the loadout `defense`, the map's own copy or else the seed's, the same 27 slots an approach wall carries
 (`DefenseChest`, `docs/generator/rules-history.md` ST4): dark-oak and spruce planks and crafting tables to build with,
 end stone and a redstone block to reinforce, and two Efficiency II iron pickaxes. Both places are ground a
 team holds, which is why it is one chest rather than two designs.

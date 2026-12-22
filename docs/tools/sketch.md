@@ -1151,12 +1151,16 @@ one team owns tints every thing on it in that team's colour.
 kind and id, one image apart from the other (`WorldProvenance.ColumnsOf`). A block of an enclosure belongs to the shape
 that states it, and its part says whether it is floor, fill, surround or roof.
 
-**A thing fanned onto its images turns its blocks with it.** A block whose data is a direction (a ladder, a
-stair, a log's axis, a torch, a fence gate, a chest) is stated once, on the authored half, and on every other
-image of a mirroring group it is written turned by that image's transform. So a ladder with its back to a wall
-has its back to the image of that wall on a `mirror_x`, `mirror_z` or `rot_180` board and on all four images of
-a `rot_90` one. A reflection swaps the facings across its own axis and keeps the rest; a quarter turn swaps the
-axes.
+**Every block with a direction is turned on every copy.** The direction is stated once, on the authored half: a
+door, a stair, a ladder, a log's axis, a rail, a sign, a vine, a chest and every other entry of `GET /api/blocks`
+whose `meaning` is a direction. Each other image writes it through that image's turn (`BlockGeometry.Turned`). So a
+ladder with its back to a wall has its back to the image of that wall in every mode. A mirror moves a door's hinge to
+the other hand.
+
+**Paint, roads, banks and house walls turn as copied pieces do.** A theme laying a hay bale along x on the authored
+half lays it along z on a quarter turn. The map default takes the turn of the shape whose ground it paints. Where a
+shape crosses the middle of the board and meets its own image, the two share the cells evenly. A block that lies on a
+diagonal mirror line is its own image and keeps the direction it was given.
 
 **The turn is read from the fan, never from the fold.** What decides it is which image of a shape's orbit claimed
 the cell, so a thing the author drew a second time on the far half of a group that does not mirror is image 0

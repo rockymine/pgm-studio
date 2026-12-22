@@ -387,7 +387,7 @@ public static class Decorator
             // so a cobbled road is a cell pattern at a small patch size rather than a mode of the stroke —
             // sampled at the orbit's representative, so the images of one stroke are paved alike.
             var (id, data) = path.Pave.Resolve(new BucketContext(x, top - 1, z, TerrainBucket.Surface, 0)
-                { Sample = context.Symmetry.Canonical(x, z) });
+                { Sample = context.Symmetry.Canonical(x, z), Turn = context.Symmetry.ImageTurn(k) });
             laying.Set(claims.Piece.At(k), x, top - 1, z, id, data, claims.Part);
             if (path.ClaimsGround) claims.Claim(x, z);
             cells.Add((x, z));
@@ -439,8 +439,8 @@ public static class Decorator
 
         // The bank is a full terrain material, so the bed floor and the beach are a voronoi patchwork or any
         // pattern the painter offers, resolved cell by cell exactly as the painter resolves a surface.
-        (int Id, int Data) Bank(int x, int y, int z) => fluid.Bank.Resolve(
-            new BucketContext(x, y, z, TerrainBucket.Surface, 0) { Sample = context.Symmetry.Canonical(x, z) });
+        (int Id, int Data) Bank(int x, int y, int z, int image) => fluid.Bank.Resolve(
+            new BucketContext(x, y, z, TerrainBucket.Surface, 0) { Sample = context.Symmetry.Canonical(x, z), Turn = context.Symmetry.ImageTurn(image) });
 
         // The fluid first, every image: carve each bed and fill it to that image's own level line. The columns
         // it wets are remembered so the beach, which comes after, never lays sand over the open fluid where the two
@@ -515,7 +515,7 @@ public static class Decorator
                 // The bank floor the shallows show through, laid only where terrain already stood — a bed floor
                 // above the ground the column actually has would be a shelf hanging in the basin.
                 if (!fillOnly && bedFloor >= 1 && bedFloor <= surfaceSolid)
-                { var (id, data) = Bank(x, bedFloor, z); laying.Set(piece, x, bedFloor, z, id, data); }
+                { var (id, data) = Bank(x, bedFloor, z, image); laying.Set(piece, x, bedFloor, z, id, data); }
                 if (!fillOnly && context.KeptClearAt(x, z) != KeepOut.Thing) claims.Claim(x, z);
                 covered.Add((x, z));
                 if (line >= 1 && laying.GetBlock(x, line, z).Id == fluid.FluidBlock) wet.Add((x, z, line));
@@ -535,7 +535,7 @@ public static class Decorator
                 var surfaceSolid = top - 1;
                 if (DressingPalette.IsStamp(laying.GetBlock(x, surfaceSolid, z).Id)) continue;
 
-                var (id, data) = Bank(x, surfaceSolid, z);
+                var (id, data) = Bank(x, surfaceSolid, z, image);
                 laying.Set(claims.Piece.At(image), x, surfaceSolid, z, id, data);
                 claims.Claim(x, z);
                 if (image < images.Count) images[image].Add((x, z));   // the bank is the channel's, too
@@ -628,8 +628,8 @@ public static class Decorator
     {
         var ground = context.GroundFor(fluid);
 
-        (int Id, int Data) Bank(int x, int y, int z) => fluid.Bank.Resolve(
-            new BucketContext(x, y, z, TerrainBucket.Surface, 0) { Sample = symmetry.Canonical(x, z) });
+        (int Id, int Data) Bank(int x, int y, int z, int image) => fluid.Bank.Resolve(
+            new BucketContext(x, y, z, TerrainBucket.Surface, 0) { Sample = symmetry.Canonical(x, z), Turn = symmetry.ImageTurn(image) });
 
         // Every image is filled before any beach is laid, so a beach never covers fluid another image put there.
         var images = new List<List<(int X, int Z)>>();
@@ -662,7 +662,7 @@ public static class Decorator
                 // A kept column is filled round what keeps it and nothing else: no floor laid, no claim.
                 if (context.OpenToFluid(x, z))
                 {
-                    var (id, data) = Bank(x, surfaceSolid, z);
+                    var (id, data) = Bank(x, surfaceSolid, z, image);
                     laying.Set(piece, x, surfaceSolid, z, id, data);
                     claims.Claim(x, z);
                 }
@@ -684,7 +684,7 @@ public static class Decorator
                 if (DressingPalette.IsStamp(laying.GetBlock(x, surfaceSolid, z).Id)) continue;
                 if (laying.GetBlock(x, surfaceSolid + 1, z).Id == fluid.FluidBlock) continue;
 
-                var (id, data) = Bank(x, surfaceSolid, z);
+                var (id, data) = Bank(x, surfaceSolid, z, image);
                 laying.Set(claims.Piece.At(image), x, surfaceSolid, z, id, data);
                 claims.Claim(x, z);
                 images[image].Add((x, z));
