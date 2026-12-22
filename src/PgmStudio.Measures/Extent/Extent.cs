@@ -111,6 +111,13 @@ public static class Extent
         return Columns.Where(frame, column => counts((column.Z - frame.MinZ) * frame.Width + column.X - frame.MinX));
     }
 
+    /// <summary>How many blocks of the box the <c>;</c> separated match <paramref name="materials"/> selects.</summary>
+    public static int Selected(VoxelWorld world, BlockCuboid box, string materials)
+    {
+        var match = Blocks.Matching(materials);
+        return box.Blocks().Count(block => world.GetBlock(block.X, block.Y, block.Z) is var (id, data) && match.Selects(id, data));
+    }
+
     /// <summary>At each station, the side of the largest square of land holding it, looked for within <paramref name="reach"/>.</summary>
     public static IReadOnlyList<int> Breadth(Columns land, IReadOnlyList<(int X, int Z)> line, int reach)
     {

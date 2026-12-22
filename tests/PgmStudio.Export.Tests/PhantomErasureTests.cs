@@ -33,9 +33,9 @@ public sealed class PhantomErasureTests
         var erasure = PhantomErasure.From(map);
 
         await Assert.That(erasure.IsEmpty).IsFalse();
-        await Assert.That(erasure.Erases(15, 0, 15, 95)).IsTrue();      // glass inside the region, at load
-        await Assert.That(erasure.Erases(15, 0, 15, 1)).IsFalse();      // stone there is not what the mode names
-        await Assert.That(erasure.Erases(50, 0, 50, 95)).IsFalse();     // glass outside the region survives
+        await Assert.That(erasure.Erases(15, 0, 15, 95, 0)).IsTrue();      // glass inside the region, at load
+        await Assert.That(erasure.Erases(15, 0, 15, 1, 0)).IsFalse();      // stone there is not what the mode names
+        await Assert.That(erasure.Erases(50, 0, 50, 95, 0)).IsFalse();     // glass outside the region survives
     }
 
     [Test]
@@ -122,9 +122,9 @@ public sealed class PhantomErasureTests
         var erasure = PhantomErasure.From(map);
 
         await Assert.That(erasure.Boxes.Count).IsEqualTo(2);
-        await Assert.That(erasure.Erases(5, 0, 5, 95)).IsTrue();
-        await Assert.That(erasure.Erases(105, 0, 5, 95)).IsTrue();
-        await Assert.That(erasure.Erases(50, 0, 5, 95)).IsFalse();
+        await Assert.That(erasure.Erases(5, 0, 5, 95, 0)).IsTrue();
+        await Assert.That(erasure.Erases(105, 0, 5, 95, 0)).IsTrue();
+        await Assert.That(erasure.Erases(50, 0, 5, 95, 0)).IsFalse();
     }
 
     [Test]
@@ -136,10 +136,10 @@ public sealed class PhantomErasureTests
                           Cuboid("floor-region", 0, 0, 0, 10, 2, 10));
         var erasure = PhantomErasure.From(map);
 
-        await Assert.That(erasure.Erases(0, 0, 0, 95)).IsTrue();
-        await Assert.That(erasure.Erases(9, 1, 9, 95)).IsTrue();
-        await Assert.That(erasure.Erases(9, 2, 9, 95)).IsFalse();     // one past the last block
-        await Assert.That(erasure.Erases(10, 0, 10, 95)).IsFalse();
+        await Assert.That(erasure.Erases(0, 0, 0, 95, 0)).IsTrue();
+        await Assert.That(erasure.Erases(9, 1, 9, 95, 0)).IsTrue();
+        await Assert.That(erasure.Erases(9, 2, 9, 95, 0)).IsFalse();     // one past the last block
+        await Assert.That(erasure.Erases(10, 0, 10, 95, 0)).IsFalse();
     }
 
     [Test]
