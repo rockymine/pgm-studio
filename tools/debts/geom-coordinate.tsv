@@ -177,13 +177,11 @@ src/PgmStudio.Build/Houses/RoofField.cs	RoofField.Upslope	4
 src/PgmStudio.Build/Houses/WingJoints.cs	WingJoints.Between	2
 src/PgmStudio.Build/Painting/BedDip.cs	BedDip.LiftAt	2
 src/PgmStudio.Build/Painting/BiomeField.cs	NoiseBiome.At	1
-src/PgmStudio.Build/Painting/PaintRule.cs	PaintRule.Meets	2
 src/PgmStudio.Build/Painting/SmoothedGround.cs	Table.Mean	4
 src/PgmStudio.Build/Painting/SmoothedGround.cs	Table.Of	2
 src/PgmStudio.Build/Painting/SnowCover.cs	SnowCover.Neighbours	4
 src/PgmStudio.Build/Painting/SurfacePatches.cs	SurfacePatches.Least	2
 src/PgmStudio.Build/Painting/SurfacePatches.cs	SurfacePatches.Neighbours	4
-src/PgmStudio.Build/Painting/TerrainPatterns.cs	FieldPattern.Resolve	1
 src/PgmStudio.Build/Painting/TerrainProfile.cs	TerrainProfile.Classify	4
 src/PgmStudio.Build/Painting/TerrainProfile.cs	TerrainProfile.Slope	2
 src/PgmStudio.Build/Reading/BiomeScope.cs	BiomeScope.Paint	4

@@ -113,8 +113,9 @@ public static class MaterialVocabulary
           + "perimeter on a face — one pattern, two frames.",
             [CellFact.Position, CellFact.Arc, CellFact.Height]),
         ("logChecker", "Log checkerboard",
-            "A checkerboard of one log, turning it upright on one square and on its side on the next, so the "
-          + "board reads as grain rather than as colour. Laid in the face it paints, like any checkerboard.",
+            "A checkerboard of one log or quartz pillar, turning it upright on one square and on its side on the "
+          + "next, so the board reads as grain rather than as colour. Laid in the face it paints, like any "
+          + "checkerboard.",
             [CellFact.Position, CellFact.Arc, CellFact.Height]),
         ("laidLog", "Laid log",
             "One log laid along the face it is painting — across a wall rather than up it, so a beam reads as "
