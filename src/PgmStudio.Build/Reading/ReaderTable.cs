@@ -1,3 +1,4 @@
+using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Stamping;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
@@ -20,6 +21,9 @@ public static class MapDocumentNames
 {
     /// <summary>The game settings.</summary>
     public const string Intent = "intent";
+
+    /// <summary>The sketch layout.</summary>
+    public const string Layout = "layout";
 }
 
 /// <summary>Which statement becomes which piece, one row a kind of statement, in build order.</summary>
@@ -47,11 +51,27 @@ public static class ReaderTable
         Stated("cores", true, [PieceKinds.Marker], CoreMarkers),
         Stated("controlPoints", true, [PieceKinds.Marker], ControlPointMarkers),
         Stated("spawners", false, [PieceKinds.Spawner], Spawners),
+        Prop<FluidProp>(PieceKinds.Fluid),
+        Prop<StrokeProp>(PieceKinds.Stroke),
+        Prop<HouseProp>(PieceKinds.House),
+        Prop<ChestProp>(PieceKinds.Chest),
+        Prop<BoulderProp>(PieceKinds.Boulder),
+        Prop<TreeProp>(PieceKinds.Tree),
+        Prop<SchematicProp>(PieceKinds.Schematic),
+        Prop<FloraProp>(PieceKinds.Flora),
+        Prop<CloudProp>(PieceKinds.Cloud),
         Stated("observer", false, [PieceKinds.Observer], Observer),
     ];
 
+    /// <summary>When a kind of prop is placed among the others, low first, or null for a word no prop has.</summary>
+    public static int? PlaceOfProp(string kind) =>
+        Rows.Index().Where(row => row.Item.Document == MapDocumentNames.Layout && row.Item.Words.Contains(kind)).Select(row => (int?)row.Index).FirstOrDefault();
+
     private static ReaderRow Stated(string field, bool folded, IReadOnlyList<string> words, Func<ReadMap, IEnumerable<Piece>> pieces) =>
         new(MapDocumentNames.Intent, field, words, folded, pieces);
+
+    private static ReaderRow Prop<T>(string word) where T : PlacedProp =>
+        new(MapDocumentNames.Layout, "dressing.props", [word], true, map => PropPieces.Of<T>(map, word));
 
     private static IEnumerable<Piece> Wools(ReadMap map) => (map.Intent.Wools ?? []).Select(wool =>
         new Piece(wool.Stamp, new Placement(new Frame(FrameOf(map, wool).Footprint.Centre), Flush), Settings: wool));
@@ -130,8 +150,8 @@ public static class ReaderTable
             }
             : []);
 
-    private static IEnumerable<Piece> ScoreBoxes(ReadMap map) => (map.Intent.ScoreBoxes ?? []).Select((score, index) =>
-        new Piece(new PieceId(PieceKinds.ScoreBox, $"{index}", 0),
+    private static IEnumerable<Piece> ScoreBoxes(ReadMap map) => (map.Intent.ScoreBoxes ?? []).Select(score =>
+        new Piece(score.Stamp,
             new Placement(Frame.OfSide(score.Box.Footprint, SideWords.OfWord(score.Door) ?? Side.South), new Height.Absolute(score.Box.MinY)), Settings: score));
 
     private static IEnumerable<Piece> Observer(ReadMap map) => map.Intent.Observer is { } observer

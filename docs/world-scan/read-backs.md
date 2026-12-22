@@ -31,37 +31,30 @@ first gate that fired. A document that will not project costs the overlays and n
 
 ## The reads
 
-Every route is `GET /api/map/{slug}/…`, every picture is `image/png`, and every one takes `scale` — pixels a
-block, 1 to 16, default 4, clamped rather than refused — except the two drawn in the round, whose `scale` is
-half a cube's width, 1 to 8, default 3.
+Every route is `GET /api/map/{slug}/…`. The two pictures drawn in the round, `render/isometric` and `render/xray`, take
+`scale`, half a cube's width in pixels, 1 to 8, default 3, clamped where it is out of range.
 
 | Route | Also | Answers |
 |---|---|---|
-| `render/topdown` | `--topdown --subject …` | the board from above, one question per image. `subject` = `ground` · `structure` · `prop` · `schematic` · `foliage` · `objectives` · `combined`; `material` colours by the real palette rather than by category, a flooded column in water's own colour darkened by its depth rather than in its bed's; `ymax` looks under a roof or a canopy; `layer` draws one storey of a stacked board |
-| `render/section` | `--section` | a vertical cut with a Y scale. `axis` = `x`\|`z`, `from`/`to` its extent, `at` the other coordinate, `ymin`/`ymax` the courses drawn, `depth` how far behind the plane to project; `?format=text` answers the same cut as characters, `every` blocks a char |
-| `render/heightmap` | `--heightmap` | elevation as tone, contour lines every `contour` blocks (default 4); `grey` drops the tone where a board's own palette fights the height reading; `layer` draws one storey. `?format=text` answers the same reading as a height-banded grid, `every` blocks a character, with the spawns, goals, houses and fluids overprinted |
-| `render/debug` | — | the one picture a rule or a finding is judged on, as an SVG, a PNG or text: see *The debug board*, below |
-| `render/surface` | `--surface` | the paint, as the tone families `TerrainPalette.Families` names; `layer` draws one storey |
-| `render/traversability` | `--traversability-map` | the navigable components, with the spawns and goals on them |
+| `section` | — | a vertical cut as characters, with a Y scale. `axis` = `x`\|`z`, `from`/`to` its extent, `at` the other coordinate, `ymin`/`ymax` the courses drawn, `depth` how far behind the plane to project, `every` blocks a character. `render/debug?cut=` draws the same cut |
+| `heightmap` | — | the ground's heights as a height-banded grid, `every` blocks a character, with the spawns, goals, houses and fluids overprinted. `render/debug?contour=4` draws the heights with contour lines |
+| `render/debug` | — | every flat picture of a board, and the one a rule or a finding is judged on, as an SVG, a PNG or text: heights, walks, distances, roofs, angles, paint, reach, symmetry, upright cuts and any place marked on them. See *The debug board*, below |
 | `slopes` | — | the worst step to a neighbour per sampled cell, as JSON digit rows or, on `?format=text`, `.`/`:`/`#` — the tiers a walk is priced in. `faces` names the barrier runs worth checking, largest first |
 | `incline` | — | how steeply the ground is inclined per sampled cell, as `text/plain`: the glyph is the **tens of degrees**, so `0` is under ten from level, `4` is forty to fifty, `8` is a face. Below the grid, how much ground stands in each ten degrees. The angle a slope band is picked by (`TP24`), read through the painter's own formula. `window` widens the gradient from the 2 cells either side the painter reads at |
 | `artefacts` | — | the small-scale artefacts of the built ground, each with the build step that laid it: a `hole`, a `lone-block`, a `spur-tip`, an `indent`, a one-wide `ridge` or `trench`, a `finger` or `gully` one or two blocks wide, a `straight-edge` of eight blocks or more, `even-stairs` of three equal treads or more, a `seam` where two build steps meet at a step no walk takes, a `lip` the land does not lead into and a `flat-face` where a large flat meets ground far above or below it. Counts by kind and by step, then one line per artefact with its middle cell and box. `kind`, `box` and `limit` narrow it; `?format=text` answers a table (*What the artefacts read finds*, below) |
-| `reach` | — | which standing ground **no player can get to**, and why, as `text/plain`: the patches, their column counts, their lowest standing course and the box to stand in. The traversability picture's own partition read as numbers — the navigable components, less the one the board is played on, less every component a spawn or an objective sits on, less every component the map opens to bridging (the columns `Editability` finds a block may be placed on by the map's grant — the template's `not-build-area` idiom reads as the build area it negates) — plus ground above the map's `maxbuildheight`, which cannot be built up to. **It names nothing as wrong**: scenery, a side observer island and a shelf over the ceiling read exactly like a shape stranded by accident, and only the author can tell them apart |
+| `reach` | — | which standing ground **no player can get to**, and why, as `text/plain`: the patches, their column counts, their lowest standing course and the box to stand in. The partition `render/debug?tone=reach` draws, read as numbers — the navigable components, less the one the board is played on, less every component a spawn or an objective sits on, less every component the map opens to bridging (the columns `Editability` finds a block may be placed on by the map's grant — the template's `not-build-area` idiom reads as the build area it negates) — plus ground above the map's `maxbuildheight`, which cannot be built up to. **It names nothing as wrong**: scenery, a side observer island and a shelf over the ceiling read exactly like a shape stranded by accident, and only the author can tell them apart |
 | `editability` | — | which columns a player may edit and **what makes each one editable**, as JSON: digit rows over a bounding box, the four `EditZone` words, a colour each, the counts, and `findings`. The zones are `build_zone` · `ground` · `filtered` · `sealed`, read by following PGM's own resolution — the first region-filter application that does not abstain settles the column, and place and break are the separate scopes PGM makes them |
-| `render/structures` | `--structures` | the building census by block material, `minarea` the smallest counted (default 16); `layer` draws one storey |
-| `render/mirror` | `--mirror` | the board against its own symmetry; `mode` overrides the one it was laid to |
 | `render/isometric` | — | the board from above at 2:1, a cube a block in the 3-D preview's colours; `corner` = `south-east` · `north-east` · `north-west` · `south-west` stands the camera, `box` = `x0,y0,z0,x1,y1,z1` frames it to one place |
 | `render/xray` | — | the underground: only what lines a void the ground roofs, ceilings lifted off; takes `corner` and `box` as the isometric does; `?format=text` answers the void scan — every roofed void, its size, its bounds and whether anything can walk into it |
-| `render/walk` | — | what reaching each cell costs from `from`, with the route to `to` over the top. `field` = `blocks` · `distance` · `drops`, `aim` = `travel`\|`reach`\|`comfort`\|`careful`, `team` whose walk it is |
 | `walk` | — | the same journey as numbers rather than as a picture, as JSON: `{reachable, distance, blocks, drops, worstDrop, aim, cells, places, steps, rises, falls, worstStep, beside, climb}`, `cells` as `[x, z]` and `places` as `[x, y, z]`, the block the feet are in, and `climb` the steepest climb over 8 blocks of run as `{degrees, from, to}`, null where the route never climbs. `?from=x,z&to=x,z`, `aim` and `team` as above; `?beside=N` (0–6) adds every distinct thing recorded within `N` cells of the route |
-| `goals` | — | how each monument, core and wool room of a built board is found, as JSON: per goal its `box`, the `seat` its way ends at, `skyWalk` blocks to open sky with the `roof` block and the build step that made it, the paint over it left aside, as every step a goal read names is, `seenFrom` the share of the `locations` within 48 blocks of walking distance whose eye sees it with the step hiding it most, `ways` into the ground within 4 blocks of its box with their widths, each the columns its doorway holds along the edge of that ground, and per spawn its way in with `seenAhead` and `seenTurningRound` as shares of the way, `roofed` and `skySwitches`, and with `stations=1` every station of the way, and of `skyWay` from the goal out to open sky, each `at` its `[x, y, z]` as the walk read's `places` are, with the yaw its eye faces and whether it sees the goal ahead, turning round, and under a roof; `crowded` gives the crowded share of the space within 4 blocks of the box, a liquid counted as a block in the way, with `crowdedBy` the step that laid most of it, each way its `crowded` average and `mostCrowded` station, its `climb` as the walk read answers one and its `narrowest` stretch of 8 blocks of run as `{breadth, from, to}`, and each station its `grade`, the degrees the way ahead rise or fall, its `breadth`, the blocks of ground across the way square to its heading within 4 blocks either side, and its own share of the space 4 blocks out and 3 up from its feet; `rise` gives how far the ground within 4 blocks of the box lies under the seat (the median), `fallenShare` the share of those columns more than a scramble under it, `voidShare` the share with no ground, and `platform` how many hold ground within a step of the seat; `aim` picks each spawn's way as `render/walk` does, `reach` (the default, and the way the checks judge) placing the fewest blocks and `travel` building up wherever that is shorter; a wool room adds its four `faces` with the share of each that meets the void within 3 blocks. `?format=text` answers the same as one block of lines per goal. These are the numbers the goal checks judge |
+| `goals` | — | how each monument, core and wool room of a built board is found, as JSON: per goal its `box`, the `seat` its way ends at, `skyWalk` blocks to open sky with the `roof` block and the build step that made it, the paint over it left aside, as every step a goal read names is, `seenFrom` the share of the `locations` within 48 blocks of walking distance whose eye sees it with the step hiding it most, `ways` into the ground within 4 blocks of its box with their widths, each the columns its doorway holds along the edge of that ground, and per spawn its way in with `seenAhead` and `seenTurningRound` as shares of the way, `roofed` and `skySwitches`, and with `stations=1` every station of the way, and of `skyWay` from the goal out to open sky, each `at` its `[x, y, z]` as the walk read's `places` are, with the yaw its eye faces and whether it sees the goal ahead, turning round, and under a roof; `crowded` gives the crowded share of the space within 4 blocks of the box, a liquid counted as a block in the way, with `crowdedBy` the step that laid most of it, each way its `crowded` average and `mostCrowded` station, its `climb` as the walk read answers one and its `narrowest` stretch of 8 blocks of run as `{breadth, from, to}`, and each station its `grade`, the degrees the way ahead rise or fall, its `breadth`, the blocks of ground across the way square to its heading within 4 blocks either side, and its own share of the space 4 blocks out and 3 up from its feet; `rise` gives how far the ground within 4 blocks of the box lies under the seat (the median), `fallenShare` the share of those columns more than a scramble under it, `voidShare` the share with no ground, and `platform` how many hold ground within a step of the seat; `aim` picks each spawn's way as `walk` does, `reach` (the default, and the way the checks judge) placing the fewest blocks and `travel` building up wherever that is shorter; a wool room adds its four `faces` with the share of each that meets the void within 3 blocks. `?format=text` answers the same as one block of lines per goal. These are the numbers the goal checks judge |
 | `criteria` | — | every criterion of the catalogue judged on the built map, as JSON. `criteria` lists each criterion once with the sentence it `asks`, the thing `kind` and `part` it judges, the named relation or measure kind it `reads`, the catalogued `measure` behind that, the `limits` it holds the reading to, each with its name, value and unit, its `verdict`, a null verdict marking a report the author judges and never a fault, and how many subjects `met` it. A criterion that found nothing to judge counts none met and lists none failing. `judgements` gives each `subject` that fails a criterion, the map where it names no thing, and with `met=1` each that meets one: whether it is `met`, the `count` of blocks it names with their corners and the first `limit` of them (100 by default) as `[x, y, z]`, what it `says` it read and the build `step` that laid most of the blocks. Record, block, tree and build zone criteria count what is met; the others answer what fails alone. Void is one measure, `extent void`: a column with no block at the floor course and no ground block from it up, the floor being the stated kill height where the intent states one. A build zone is judged only where players build over void, and its block is the column it read at the world's floor; whether a zone or a top is reached is walked from every spawn along the route placing the fewest blocks, and counts only where that route places none; the front between teams standing on a slant is read across the line between them. `front` gives the middle build zone against the front in words. `?format=text` answers one line per criterion with its limits and one per subject that fails. Nothing here gates an export |
 | `record` | — | the build record as `text/plain`: every step of the build in order, with its stage (`ground`, `game pieces`, `paint`, `caves`, `fluids` or `populate`), what it does to the blocks (`lay`, `change`, `solve`, `paint`, `overlay` or `place`), its piece, how many blocks it laid, painted and removed, the lowest and highest course it touched and the x and z it reached; then every route the props stage laid, with its ends, the length of its line and the courses its stroke image still owns; then every block a clipped tree, schematic or chest did not land, with its prop and image, its position, the block wanted and the block that stood there. The renders draw the world after any stage, carve or move of the ground (`?stage=`); `GET …/stages` stands chosen stages side by side as a world to walk |
 | `column` | `--column` | one or more columns bedrock-to-sky, every block named, as `text/plain`. `?at=x,z`, repeated. Beside each block stands the piece and part owning it, off the build record, and for a painted block the theme, band and rule that coloured it last. The header also carries the terrain's inclination at the cell, so a slope band can be checked against the angle that chose it |
 | `transect` | — | a polyline walked block by block, as JSON: `{stations, rises, falls, worstStep, barriers, scrambles, drops, events, beside}`. `?points=x,z;x,z[;x,z…]`, `every` thins the stations, `beside` lists every claim within that many cells of the line; `?format=text` answers the same walk as a table |
 | `stroke` | — | a drawn stroke walked end to end down its own centreline: per block the ground, whether the paving reaches it, what it is made of and the step from the block before, then the worst step, the materials and every stretch the paving misses. `?id=` names the stroke, `image` which of the orbit's roads; `?format=text` answers the station table |
 | `themes/census` | — | every ground cell counted by the theme that paints it: cells and share per theme, its distinct surface materials, which theme borders which, and the board's whole palette count |
-| `render/eye` | — | the board seen from a player's eye, drawn with Minecraft's own block sprites. `look=x,z` names a thing and the eye finds a place to see it from, `from=x,z` stands the eye there (`yaw`, `pitch`, `y`), both together face the one from the other (`y` and `pitch` still apply), and `eye=x,y,z` stands it exactly, facing `yaw` and `pitch` — 90 is straight down; `fov`, `width`, `height`; `flat=1` draws the same frame in one colour a block. `?format=text` answers where the eye ended up and what fills the frame, by share. 503 (`RQ10`) on a studio with no textures. The Sketch tool's **Review** phase is a gallery of these, and `GET /map/{slug}/views` lists the views it draws (`docs/tools/sketch.md`) |
+| `render/eye` | — | the board seen from a player's eye, drawn with Minecraft's own block sprites. `look=x,z` names a thing and the eye finds a place to see it from, `from=x,z` stands the eye there (`yaw`, `pitch`, `y`), both together face the one from the other (`y` and `pitch` still apply), `look=x0,y0,z0,x1,y1,z1` holds a box in the frame and `look=x,y,z` the whole piece that laid that block, seen from the side `yaw` names, and `eye=x,y,z` stands it exactly, facing `yaw` and `pitch` — 90 is straight down; `fov`, `width`, `height`; `flat=1` draws the same frame in one colour a block. `?format=text` answers where the eye ended up and what fills the frame, by share. 503 (`RQ10`) on a studio with no textures. The Sketch tool's **Review** phase is a gallery of these, and `GET /map/{slug}/views` lists the views it draws (`docs/tools/sketch.md`) |
 | `render/picture` | — | the picture a PGM server shows the map by, in the game's own block sprites: the view the map keeps as its picture, else the whole board from above the middle of its long side. `width`/`height` size it (default 960x540). The picture a map card on the landing is headed with, and the one an export's `map.png` is drawn from. 422 where the board has no ground to frame, 503 (`RQ10`) on a studio with no textures |
 | `render/eye/pick` | — | what a mark on a `render/eye` picture is on the ground, as JSON: the picture's own query words, and `at=x,y` (one pixel: the block its ray hits and the ground under it), `box=x,y,x,y` or `lasso=x,y;x,y;…` (every ground column the rays through its pixels hit, each `[x, y, z]`, and under `overVoid` every empty column a ray that hits nothing and looks down crosses at the level of that ground). Ground no ray reached is not in it. `query` answers the camera exactly as `eye=…&yaw=&pitch=&fov=`, which is how a note's picture is drawn again, and `change` the map's change the pick read (`docs/tools/sketch.md`, *Notes*) |
 | `report` | — | everything a drive reads back, off one build: the three numbers a board is wrong or right by, then every reading below with the route that answers it alone, then the pictures by route; `?pictures=true` draws them too, `?format=text` answers one document. *One read answers everything a drive reads back*, below |
@@ -93,8 +86,9 @@ Every block with a solid block over
 a standing player's head is hatched as roofed. A ruler along the top and left edge names x and z at multiples of a
 step, and a heavier grid line marks every sixteenth block.
 
-The overlays are the map's own spawns, destroyables, cores, wool rooms and apply regions, each a rectangle of
-the blocks `RegionBoxes` gives, and with `from` and `to` the walk between two places, labelled with its length in
+The overlays are the map's own spawns, destroyables, cores and wool rooms, filled, and the region of every apply rule,
+outlined and named. Each is a rectangle of the columns `RegionBoxes` gives, whether or not the region states a height.
+A rule on everything outside a region names the region. With `from` and `to` the walk between two places, labelled with its length in
 blocks and drawn thicker where it runs under a roof. `box=x0,z0,x1,z1` crops (both corners included) and `cell`
 sets the pixels a block takes; unasked, a crop up to 48 blocks across is drawn at 28 pixels a block.
 
@@ -105,6 +99,12 @@ hatch; the block grid is off unless `grid=1`. A tile of a mosaic never draws a l
 station, the same stations the goal checks read: `sight`, `roof`, `grade`, `breadth` or `crowded`. `highlight` tints block
 rectangles and `path` draws a route through stated blocks, so a caller can point at any set of columns or any line
 without a new route.
+
+`aim=reach;travel;careful;comfort` draws several walks between the same two places, each in its own colour.
+`distance=x0,z0,x1,z1` measures in a straight line, an arrow labelled with its length.
+
+`artefacts=lip;flat-face` colours the small faults of the ground by kind. The kinds are the ones the `artefacts` read
+finds.
 
 `shapes=1` outlines every shape the sketch is drawn from, each symmetry copy apart and labelled with its id, on
 the boundaries of the blocks it covers. A shape that takes ground away is dashed.
@@ -118,6 +118,10 @@ blocks, so a window a measure read is shown without covering the blocks around i
 `tone=blocks` draws each column in the colour of its top ground block, with its biome's tint, and keeps the light,
 so a slope still reads. It is asked for a rule judged on blocks, such as ground painted in too many blocks; unasked,
 no block colour is drawn. `tone=top` takes the highest block instead, trees and roofs included.
+
+`tone=angle` colours the ground by how steep it is, in steps of ten degrees. `tone=paint` colours it by the tone family
+of its block, `tone=reach` by whether it joins up on foot with the rest of the board, with every spawn and goal that is cut
+off marked, and `tone=mirror` by whether a column matches its images under the board's symmetry, or under `mode`.
 
 `tone=family`, `tone=piece` and `tone=stage` colour each column by what the build record says is on top of it: the
 family of pieces, the one piece, or the stage that laid it. All ground is one family, whatever drew it, and so is
@@ -164,15 +168,17 @@ board, so a caller never converts one.
 `DebugMosaic` puts many boards in one SVG or PNG. Each tile carries a large red number and a caption, and one legend
 under the whole sheet names every colour used, so a reader can say "on 7 the gap is too wide".
 
-`POST /api/render/debug/mosaic` serves it. Each tile names a map, the query words `render/debug` takes and a
+`POST /api/render/debug/mosaic` serves it. Each tile names a map, the query words of its picture and a
 caption, so one request draws the same scene on many maps, and a refusal names the tile it came from. `"format": "png"` answers
-an image.
+an image. A tile is a debug board, or with `"picture": "eye"` an eye scene that takes the words of `render/eye`; at most 12
+of the 48 tiles are eye scenes, each as wide as its tile and 16:9 unless its words state a size.
 
 ```
 POST /api/render/debug/mosaic
 {"tiles": [{"map": "<slug>", "query": "box=-54,15,-30,39&tone=blocks&numbers=0&outline=-43,26,-41,28", "caption": "window"},
-           {"map": "<slug>", "query": "cut=z:10&thing=-62,30,10", "caption": "core"}],
- "columns": 2, "tileWidth": 380, "title": "two scenes"}
+           {"map": "<slug>", "query": "cut=z:10&thing=-62,30,10", "caption": "core"},
+           {"map": "<slug>", "picture": "eye", "query": "look=-62,30,10&yaw=90", "caption": "core, facing west"}],
+ "columns": 3, "tileWidth": 380, "title": "three scenes"}
 ```
 
 ```
@@ -395,7 +401,7 @@ The bound is what keeps it honest in both directions. Unbounded, a standoff rout
 distance, it never moves. And the exposure term is the route's **worst** shortfall rather than its total,
 because a sum charges a longer route for its own length and would rank a safe detour below the edge it
 avoids. `comfort` has no field of its own — the bound is the journey's own length, so it is answered between
-two cells; `render/walk?aim=comfort` shades the travel field and draws the comfort route on it, which is the
+two cells; `render/debug?from=x,z&to=x,z&aim=travel;comfort` draws the two routes side by side, which is the
 pairing that shows what the standoff bought.
 
 **`walk` goes through carved space.** It reads the built world's own spans, so a carve's floor is a place to
@@ -419,7 +425,7 @@ the signed step where it left a walk, the totals, and what stands beside it.
 
 ## A stacked board is drawn one storey at a time
 
-Four reads project a column to one cell — `topdown`, `heightmap`, `surface`, `structures` — so on a stacked
+Two reads project a column to one cell — `render/debug` and `heightmap` — so on a stacked
 board they draw the topmost storey and whatever shows past it. **`layer` names one instead**: the sketch layer
 by its id, drawn as its own ground and everything standing on it, up to whatever the next layer starts at.
 A layer the board does not carry is a **422** naming the ones it does, rather than an empty picture; a board
@@ -435,20 +441,10 @@ ends at its own last course and not at the world's.
 
 **The provenance record is narrowed with the world.** A storey read keeps the piece owning the course the
 storey shows: at or below the layer's own top that is the ground owning the block, and above it something
-standing on the storey, kept only where this storey shows the column's own top. A course that is neither is owned by nobody, and the picture's own
-legend says which reading it used — `RECORDED PROVENANCE` where any column took its category from its owner,
-`MATERIAL ESTIMATE` where none did.
+standing on the storey, kept only where this storey shows the column's own top. A course that is neither is owned by nobody.
 
-`ymax` keeps the whole record, because a cut taken to look under a roof is still inside the claimed building
-and the room under it belongs to the same claim.
-
-`ymax` is the older cut and stays, but it is a single height and separates two storeys only where the upper one
-happens to be flat. On `opus5-mineshaft` the deck roofs all 6,400 cells and `ymax=19` does reach the gallery —
-because that deck is level, which is a property of that board and not of stacking.
-
-`section` and `column` take no `layer` word: they keep Y and show every storey already. Neither do
-`traversability` and `walk`, which run over the ground rather than draw it and answer per storey without being
-asked.
+`section` and `column` take no `layer` word: they keep Y and show every storey already. Neither does `walk`,
+which runs over the ground and answers per storey without being asked.
 
 ## A drawn stroke is read as the paving it is, not the way a walker would go
 
@@ -475,9 +471,8 @@ surface and none of the three can be reasoned about from the document. An id the
 `themes/census` counts every ground cell of the built board by the theme that painted it, read off the build
 record's paint step that set the column's highest painted block under its surface: a shape's own theme where one
 claims the cell, `material:<shape>` where the shape states what it is made of, the map default everywhere else,
-and `unpainted` where the paint set no block of the column, a ground its bands leave stone or bedrock. `render/surface` already reads a board against the tone families it was authored
-from, but only as a legend baked into a picture; this is the number a board that mashes its themes has no
-gate for.
+and `unpainted` where the paint set no block of the column, a ground its bands leave stone or bedrock. `render/debug?tone=paint` draws a board by the tone
+families it was authored from; this is the number a board that mashes its themes has no gate for.
 
 Per theme it answers `cells` and `share` — that count over the board's whole ground — and `materials`, the
 distinct surface blocks its cells carry in the finished world, as `id:data name`, most frequent first and cut
@@ -485,8 +480,7 @@ at twelve, with `materialCount` holding the true count whether or not the list w
 pair of themes that shares a border: for every 4-neighbour pair of cells painted in different themes, one
 count per unordered pair, largest first — the number that says a hillside painted in three unrelated themes
 is three themes mashed together rather than one graded slope. `palette` is the board's own distinct
-`id:data` count, over every theme, the same reading `render/surface`'s legend gives a single board without
-naming which theme spent which block.
+`id:data` count, over every theme, whichever theme spent which block.
 
 `?format=text` answers `THEMES  n themes over c ground cells, p distinct surface blocks`, one row per theme
 with its cells, share and materials, then `borders:` and one row per bordering pair with the cells that cross
@@ -655,22 +649,16 @@ EL1 report: shapes 'apron' and 'brow' step up to 2 blocks where they meet, more 
 A caveat met *after* a conclusion has already cost the conclusion, so each rides in its own route's summary
 rather than in a document somebody may not have open.
 
-**`structures` cannot see a town this studio built** (`B149`). It finds roofs by material, and its terrain
-list swallows stone, cobble, sandstone, stone brick, quartz and stained clay — so a cottage roofed in any of
-them reads as ground. On a studio-built world take `render/topdown?subject=structure`, which reads the
-provenance sidecar and draws what the build recorded itself placing.
-
-**Each thing is pictured under its kind.** A ship, a balloon, a crane and a car are things laid on layers of
+**Each thing is pictured under its own family.** A ship, a balloon, a crane and a car are things laid on layers of
 their own, so a render keyed on the surface alone would draw a balloon flying thirty blocks over a field as that
 field's surface. Every claim is owned by a thing id, and its kind says what the picture draws. So
-`subject=structure` carries buildings, chests, stamps and enclosures, `subject=schematic` the fixed bodies and
-`subject=prop` the grown dressing (water, strokes, flora, trees, boulders, clouds), each over the terrain it
-stands on or flies above. A cloud and a goal
+`render/debug?tone=family` colours a column by the family of the piece on top of it, and `tone=piece` by the piece
+itself. A cloud and a goal
 marker have a height difference to the ground (`HeightDifference`, a measure over the record), and every picture reads the
 column under them.
 
-And one that is not a fault: **`surface`'s magenta is not a material.** It is the honest answer for a block no
-tone family claims, and the legend says how many there were.
+One that is not a fault: with `tone=paint`, **`no family` is not a material.** It is the honest answer for a block no
+tone family claims, and the text form says how many there are.
 
 ## Seen from a player's eye
 
@@ -807,7 +795,7 @@ centroid and the walk to the nearest reached ground.
 
 **It is a measurement, not a rule.** Nothing refuses or scores on it. The classes come from
 `Analysis/Playability/GroundCoverage.Read` over `Traversability.Ground`'s navigable set, which includes the
-granted build zone, and the picture from `Export/CoverageRender`. The JSON carries the class grid, the traffic
+granted build zone, and the debug board draws the picture. The JSON carries the class grid, the traffic
 grid as one base-36 digit per cell with `journeys` and `busiest`, the dead patches, and `markers` for every
 waypoint; `?format=png` draws the same grid. The read is kept with the built world and keyed on the map
 document (`Api/Services/CoverageReads`), so the JSON and the picture walk the board once.
@@ -861,24 +849,17 @@ set a scanned board's walk, coverage and dead-ground reads take, so `reach` and 
 The export's reachability gate is deliberately not bounded this way: there the question is whether anyone
 *can* get somewhere, and a player carrying blocks pays for the climb.
 
-`walk` and `render/walk` are the two that answer *at what price*, which is the half `traversability` cannot
-reach: that picture says whether a board joins up, and every distance under it was a flat step count. The
-picture is the one to take first — the field shades every cell at once, so a pad four blocks over its own
-approach reads as a colour step exactly on the room's footprint, and a pond reads as the blue it is.
-
-Its key is two-dimensional, because the picture is: **reading across a ramp is how dear a cell is, reading
-down the three ramps is what a player is standing on to be there** — ground for nothing, void at a block a
-cell, water at twice the walk; lava is not stood in, so a lava bed is no footing at all. One number line serves all three, since the value axis is the same for every
-footing. A flat list of swatches cannot say that, and a reader given one reads the hue as a class and the
-class as a hue.
+`walk` answers *at what price*, which is the half `reach` cannot reach: `reach` says whether a board joins up and
+prices nothing. `render/debug` with `tone=placed`, `tone=distance` or `tone=drops` and a `from` shades every cell at
+once, so a pad four blocks over its own approach reads as a colour step exactly on the room's footprint.
 
 `heightmap` answers whether the ground came out in the shape it was drawn as, and shows a flat pad butted
 against a hill as the ruled edge it is. Its text twin answers the same question as characters rather than
 tone: a neighbour's height is a subtraction rather than an estimate, and the houses, halls, fluids, spawns
 and goals overprinted on it say what the ground carries rather than leaving a reader to guess from shape
-alone. `surface` answers whether a board's paint is the palette it was authored from — a whole tone family
-taken where two members were meant reads as the noise it is. `mirror` answers whether a board somebody
-believes is symmetric actually is, comparing the world with itself through the symmetry the intent states.
+alone. `render/debug?tone=paint` answers whether a board's paint is the palette it was authored from — a whole tone
+family taken where two members were meant reads as the noise it is. `render/debug?tone=mirror` answers whether a board
+somebody believes is symmetric actually is, comparing the world with itself through the symmetry the intent states.
 
 `slopes` answers where the ground is too steep to be crossed for free, the way `heightmap` answers its overall
 shape: a cliff reads as a line of `#`, a ramp as a band of `.` running through it, and ground graded past

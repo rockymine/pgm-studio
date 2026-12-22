@@ -128,4 +128,46 @@ public sealed class EyeReadEndpointTests
         await Assert.That(straightDown.GetProperty("id").GetString()).IsEqualTo("above");
         await Assert.That(straightDown.GetProperty("eye").GetProperty("pitch").GetDouble()).IsEqualTo(90.0);
     }
+
+    [Test]
+    public async Task A_box_or_a_piece_is_framed_as_the_thing_to_see()
+    {
+        using var client = TexturedFactory.Shared.CreateClient();
+        var slug = await FinishedAsync(client);
+
+        var box = await client.GetStringAsync($"/api/map/{slug}/render/eye?look=-4,0,-4,4,12,4&yaw=90&format=text");
+        await Assert.That(box).Contains("framing the box -4,0,-4,4,12,4");
+        await Assert.That(box).Contains("yaw 90");
+        await Assert.That(box).Contains("fov 50");
+
+        var record = await client.GetStringAsync($"/api/map/{slug}/render/eye?look=0,2,0&format=text");
+        await Assert.That(record).Contains("framing the box");
+        var air = await client.GetAsync($"/api/map/{slug}/render/eye?look=0,200,0");
+        await Assert.That(air.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+        var both = await client.GetAsync($"/api/map/{slug}/render/eye?look=-4,0,-4,4,12,4&from=0,20");
+        await Assert.That(both.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+    }
+
+    [Test]
+    public async Task A_mosaic_draws_eye_scenes_beside_debug_boards_and_at_most_twelve()
+    {
+        using var client = TexturedFactory.Shared.CreateClient();
+        var slug = await FinishedAsync(client);
+        object Scene(string query = "look=-4,0,-4,4,12,4") => new { map = slug, query, caption = "scene", picture = "eye" };
+        Task<HttpResponseMessage> Ask(params object[] tiles) =>
+            client.PostAsJsonAsync("/api/render/debug/mosaic", new { tiles, columns = 2, tileWidth = 200, format = "png" });
+
+        var sheet = await Ask(new { map = slug, query = "tone=family", caption = "families" }, Scene());
+        await Assert.That(sheet.StatusCode).IsEqualTo(HttpStatusCode.OK).Because(await sheet.Content.ReadAsStringAsync());
+        await Assert.That(sheet.Content.Headers.ContentType!.MediaType).IsEqualTo("image/png");
+
+        async Task<string> FieldOf(HttpResponseMessage refused)
+        {
+            await Assert.That(refused.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+            return (await refused.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("findings")[0].GetProperty("field").GetString()!;
+        }
+        await Assert.That(await FieldOf(await Ask([.. Enumerable.Repeat(Scene(), 13)]))).IsEqualTo("tiles");
+        await Assert.That(await FieldOf(await Ask(Scene(), Scene("look=nowhere")))).IsEqualTo("tiles[1].query");
+        await Assert.That(await FieldOf(await Ask(new { map = slug, picture = "photo" }))).IsEqualTo("tiles[0].picture");
+    }
 }

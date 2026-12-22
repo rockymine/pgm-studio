@@ -1,0 +1,42 @@
+using PgmStudio.Build.Dressing;
+using PgmStudio.Geom;
+using PgmStudio.World;
+
+namespace PgmStudio.Build;
+
+/// <summary>One placed prop with its copies, which stand together or not at all.</summary>
+/// <param name="Prop">The prop as its document states it.</param>
+/// <param name="Pieces">The authored piece, then its copies in the order of the symmetry.</param>
+public sealed record PropCopies<T>(T Prop, IReadOnlyList<Piece> Pieces) where T : PlacedProp
+{
+    /// <summary>The id of the authored piece.</summary>
+    public PieceId Id => Pieces[0].Id;
+
+    /// <summary>For each piece, the frame that carries the map as its author drew it onto that copy.</summary>
+    public IReadOnlyList<Frame> Carries { get; } =
+        [.. Pieces.Select(piece => Pieces[0].Placement.Frame.Inverse().Then(piece.Placement.Frame))];
+}
+
+/// <summary>Finds the copies of a statement in the piece list.</summary>
+public static class PropCopies
+{
+    /// <summary>The pieces in runs that share one word and one statement, in their order.</summary>
+    public static IEnumerable<IReadOnlyList<Piece>> Runs(IEnumerable<Piece> pieces)
+    {
+        List<Piece> run = [];
+        foreach (var piece in pieces)
+        {
+            if (run.Count > 0 && (run[0].Id.Kind != piece.Id.Kind || !ReferenceEquals(run[0].Settings, piece.Settings)))
+            {
+                yield return run;
+                run = [];
+            }
+            run.Add(piece);
+        }
+        if (run.Count > 0) yield return run;
+    }
+
+    /// <summary>The props of one kind among <paramref name="pieces"/>, each with its copies.</summary>
+    public static IEnumerable<PropCopies<T>> Among<T>(IEnumerable<Piece> pieces) where T : PlacedProp =>
+        Runs(pieces).Where(run => run[0].Settings is T).Select(run => new PropCopies<T>((T)run[0].Settings!, run));
+}

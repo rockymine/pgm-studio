@@ -24,31 +24,16 @@ public static class WorldReadCatalog
 {
     public static readonly IReadOnlyList<WorldRead> All =
     [
-        new("render/topdown", "--topdown --subject …",
-            "The board from above, one question per image: `subject` draws the terrain alone (`ground`), what "
-            + "the build recorded itself placing (`structure`), the planting (`foliage`), the goals and "
-            + "spawns (`objectives`), or all of it (`combined`); `layer` draws one storey of a stacked board; "
-            + "`material` colours by the real palette instead of by category. The read for what was built and "
-            + "where.",
-            "It keeps no Y at all, so a riser, a ramp's step heights, a stamped room's floor and a goal's "
-            + "clearance are none of them in it — `section` and `column` are the two reads that keep Y."),
+        new("section", null,
+            "A vertical cut as characters: one per block, with ground, storey and every claim named. `axis` is the way "
+            + "it runs, `from` and `to` its extent, `at` the other coordinate, `depth` how far behind it to project. "
+            + "The read for a height to subtract. `render/debug?cut=` draws the same cut.",
+            "Without `depth` it samples one plane, so a cut through a house that misses its walls reads as floor, "
+            + "air, roof."),
 
-        new("render/section", "--section",
-            "A vertical cut with a Y scale: `axis` which way it runs, `from`/`to` its extent, `at` the other "
-            + "coordinate, `depth` how far behind it to project. One of only two reads that keep Y, and the "
-            + "one that shows a layer stack, a roof idiom and a riser's courses. `?format=text` answers the "
-            + "same cut as characters — one per block, ground and storey and every claim named — for a "
-            + "caller that subtracts a height rather than estimating one from a shade.",
-            "Without `depth` it samples ONE plane, so a cut through a house that misses its walls reads as "
-            + "floor, air, roof — a correct reading of that plane rather than a broken building. With it, "
-            + "each column takes the nearest block up to that many behind the cut, in its own material "
-            + "dimmed by how far back it stands."),
-
-        new("render/heightmap", "--heightmap",
-            "Elevation as tone, with contour lines every `contour` blocks. The read for whether the ground "
-            + "came out in the shape it was drawn as, and the one that shows a flat pad butted against a hill "
-            + "as the ruled edge it is. `?format=text` answers the same reading as a height-banded grid, "
-            + "`every` blocks a character, with the spawns, goals, houses and fluids overprinted."),
+        new("heightmap", null,
+            "The ground's heights as a banded grid, `every` blocks a character, with the spawns, goals, houses and "
+            + "fluids printed over it. `render/debug?contour=4` draws the heights with contour lines."),
 
         new("slopes", null,
             "The worst step to a neighbour per sampled cell, classed `.` walked, `:` scrambled with a block, "
@@ -82,7 +67,7 @@ public static class WorldReadCatalog
 
         new("reach", null,
             "Which standing ground no player can get to, and why — the patches, their sizes, their lowest "
-            + "course and the box to stand in. It is the traversability picture's own partition read as "
+            + "course and the box to stand in. It is what `render/debug?tone=reach` draws, read as "
             + "numbers: the navigable components, minus the one the board is played on, minus every component "
             + "a spawn or an objective sits on, minus every component the map opens to bridging. What is left "
             + "is ground outside all three, plus ground above the map's `maxbuildheight`, which cannot be "
@@ -90,31 +75,6 @@ public static class WorldReadCatalog
             "It names nothing as wrong. Scenery, a side observer island and a shelf over the ceiling all read "
             + "exactly like a shape stranded by accident, and only the author can tell them apart — a spawn "
             + "or a goal actually cut off from the board is the connectivity rule's to report, not this."),
-
-        new("render/surface", "--surface",
-            "The paint, read as the tone families `TerrainPalette.Families` names — so a board can be checked "
-            + "against the palette it was authored from, and a whole family taken where two members were "
-            + "meant reads as the noise it is.",
-            "Magenta is not a material: it is the honest answer for a block no family claims, and the legend "
-            + "says how many there were."),
-
-        new("render/traversability", "--traversability-map",
-            "The navigable components, with the spawns and goals drawn on them. The read for whether a board "
-            + "hangs together as one place a player can walk.",
-            "Headroom is what a player's body passes through, not air: a flower, a torch, a carpet and a "
-            + "cobweb leave a column navigable, while a fence, a wall and a chest stop "
-            + "it. A door and a ladder read as blocking, since a block id does not say whether one is open."),
-
-        new("render/structures", "--structures",
-            "The building census by block material, for a world the studio did NOT build — a scanned map, or "
-            + "a corpus one.",
-            "It finds roofs by material and cannot see a town this studio built (`B149`): a cottage roofed in "
-            + "stained clay reads as ground. On a studio-built world take `render/topdown?subject=structure`, "
-            + "which draws what the build recorded itself placing."),
-
-        new("render/mirror", "--mirror",
-            "The board against its own symmetry: the columns that agree with their image, and the ones that "
-            + "do not. The read for whether a board somebody believes is symmetric actually is."),
 
         new("render/isometric", null,
             "The board from above at 2:1, every block a cube in the colour the 3-D preview gives it, the faces "
@@ -152,16 +112,6 @@ public static class WorldReadCatalog
             + "the read to reach for when a picture and a document disagree.",
             "A column through the middle of a house reads floor, air, roof. The walls are at the perimeter; "
             + "that is a correct building, not a broken one."),
-
-        new("render/walk", null,
-            "What crossing this board charges, drawn: every passable cell shaded by what reaching it from "
-            + "`from` costs, with the route to `to` over the top. `field` picks which of the walk's answers "
-            + "is shaded — `blocks` a player must place, `distance` walked, or `drops` taken — and `aim` "
-            + "picks the route: the shortest way, the cheapest one, or the one keeping off an edge. The read "
-            + "for why a route goes where it goes, which traversability cannot say because it answers only "
-            + "whether one exists.",
-            "It is one field from one start, so a cell shaded cheap is cheap FROM THERE. Two teams do not "
-            + "share a picture, and a board that is fair reads differently from each spawn."),
 
         new("walk", null,
             "The same journey as numbers rather than as a picture: whether the place can be reached, how far "
@@ -214,12 +164,13 @@ public static class WorldReadCatalog
             "Every ground cell counted by the theme that paints it: cells per theme and their share, the "
             + "distinct surface materials each carries, which theme borders which and over how many cells, "
             + "and the board's whole palette count. The number for a board that mashes its themes, which "
-            + "`render/surface`'s tone-family legend has no count for."),
+            + "`render/debug?tone=paint`'s tone-family legend has no count for."),
 
         new("render/eye", null,
             "The board seen from a player's eye, drawn with the game's own block sprites: `look=x,z` names a "
             + "thing and the eye finds a place on ground that sees it whole, `from=x,z` stands the eye there, "
-            + "and both together face the one from the other; `eye=x,y,z` with `yaw` and `pitch` stands it "
+            + "and both together face the one from the other; `look=x0,y0,z0,x1,y1,z1` holds a box in the frame, and "
+            + "`look=x,y,z` the whole piece that laid that block, seen from the side `yaw` names; `eye=x,y,z` with `yaw` and `pitch` stands it "
             + "exactly, which is how a picture is drawn again. The read for how a finish looks where a player "
             + "stands — whether two blocks merge into one ground or into static — which every other read "
             + "answers in one colour a block. `flat=1` draws the same frame in those colours. `?format=text` "
@@ -244,8 +195,10 @@ public static class WorldReadCatalog
             + "where it runs under a roof. `steps` colours the way from each spawn to each goal station by station by one measurement (sight, roof, grade, breadth, crowded). `box` crops to the blocks of interest and `cell` sets the pixels a block takes. "
             + "`outline` marks block rectangles inside their blocks, `tone=blocks` draws each column's top ground block in its "
             + "own colour for a rule judged on blocks. The other tones colour a column by the family of the piece on top of it, by "
-            + "that piece, by the stage that laid it or by what walking there costs, and `only` keeps some of them. `contour` "
-            + "adds height lines. `format=png` answers an image, and `format=text` says what each colour is and where. `cut` draws an upright cut with every block coloured by who owns it "
+            + "that piece, by the stage that laid it, by the paint family of its ground, by how steep it is, by whether it joins up on foot, by whether it "
+            + "matches its mirror image or by what walking there costs, and `only` keeps some of them. `contour` "
+            + "adds height lines, `distance` measures in a straight line, `artefacts` marks lips, ridges and other small faults of the ground, "
+            + "and several `aim`s draw several walks at once. `format=png` answers an image, and `format=text` says what each colour is and where. `cut` draws an upright cut with every block coloured by who owns it "
             + "in the build record. `POST /render/debug/mosaic` sets many such pictures, from many maps, in one numbered sheet.",
             "Unasked, block colours are not drawn: tone is height and light, colour belongs to the overlays. Over a wide "
             + "crop the heights thin to absolute multiples of a step."),

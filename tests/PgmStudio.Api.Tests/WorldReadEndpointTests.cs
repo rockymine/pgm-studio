@@ -6,8 +6,7 @@ using System.Text.Json;
 namespace PgmStudio.Api.Tests;
 
 /// <summary>
-/// The world read-backs over HTTP: the eight pictures and one text read that <c>PgmStudio.RoundTrip</c>'s
-/// flags also reach.
+/// The world read-backs over HTTP: the pictures and the text reads of a built board.
 ///
 /// <para>Asserted on what comes back rather than on what is drawn — a PNG signature and a real size for a
 /// picture, the named blocks for a column — because the renderers' own tests already cover what each one
@@ -57,15 +56,10 @@ public sealed class WorldReadEndpointTests
         var slug = await FinishedAsync(client);
 
         foreach (var read in (string[])[
-            "render/topdown",
-            "render/topdown?subject=ground",
-            "render/topdown?subject=structure&material=1",
-            "render/heightmap",
-            "render/surface",
-            "render/traversability",
-            "render/structures",
-            "render/mirror",
-            "render/section?axis=x&from=-30&to=30&at=0",
+            "render/debug?tone=paint&format=png",
+            "render/debug?tone=reach&format=png",
+            "render/debug?tone=mirror&format=png",
+            "coverage?format=png",
             "render/isometric",
             "render/isometric?corner=north-west&scale=2",
             "render/isometric?box=-8,0,-8,8,255,8",
@@ -91,39 +85,32 @@ public sealed class WorldReadEndpointTests
         using var client = ApiTestFactory.Shared.CreateClient();
         var slug = await FinishedAsync(client, Lopsided, "rot_180");
 
-        async Task<byte[]> Read(string query)
-        {
-            var resp = await client.GetAsync($"/api/map/{slug}/render/mirror{query}");
-            await Assert.That(resp.StatusCode).IsEqualTo(HttpStatusCode.OK);
-            return await resp.Content.ReadAsByteArrayAsync();
-        }
+        async Task<string> Read(string query) =>
+            await client.GetStringAsync($"/api/map/{slug}/render/debug?tone=mirror&format=text{query}");
 
         var stated = await Read("");
-        await Assert.That(stated).IsEquivalentTo(await Read("?mode=rot_180"));
-        await Assert.That(stated).IsNotEquivalentTo(await Read("?mode=none"));
+        await Assert.That(stated).IsEqualTo(await Read("&mode=rot_180"));
+        await Assert.That(stated).Contains("another shape");
+        await Assert.That(await Read("&mode=none")).DoesNotContain("another shape");
     }
 
     [Test]
     public async Task A_scale_draws_the_same_board_at_more_pixels()
     {
-        // Every board read takes it, and it is the difference between a thumbnail and something a roof idiom
-        // or a seam can be read off. Out of range clamps rather than refusing: how the answer is looked at is
-        // not part of the question.
         using var client = ApiTestFactory.Shared.CreateClient();
         var slug = await FinishedAsync(client);
 
         async Task<(int Width, int Height)> AtAsync(string query)
         {
-            var resp = await client.GetAsync($"/api/map/{slug}/render/surface{query}");
+            var resp = await client.GetAsync($"/api/map/{slug}/render/isometric{query}");
             await Assert.That(resp.StatusCode).IsEqualTo(HttpStatusCode.OK);
             return Size(await resp.Content.ReadAsByteArrayAsync());
         }
 
-        var one = await AtAsync("?scale=1");
-        var four = await AtAsync("");                       // the default
-        await Assert.That((await AtAsync("?scale=2")).Width).IsEqualTo(one.Width * 2);
-        await Assert.That(four.Width).IsEqualTo(one.Width * 4);
-        await Assert.That((await AtAsync("?scale=999")).Width).IsEqualTo(one.Width * 16);
+        var (three, four, eight) = (await AtAsync("?scale=3"), await AtAsync("?scale=4"), await AtAsync("?scale=8"));
+        await Assert.That(eight.Width - four.Width).IsEqualTo((four.Width - three.Width) * 4);
+        await Assert.That(await AtAsync("")).IsEqualTo(three);
+        await Assert.That(await AtAsync("?scale=999")).IsEqualTo(eight);
     }
 
     [Test]
@@ -250,7 +237,8 @@ public sealed class WorldReadEndpointTests
         var slug = await FinishedAsync(client);
         var route = $"/api/map/{slug}/render/debug";
 
-        foreach (var tone in (string[])["blocks", "top", "family", "piece", "stage", "placed&from=0,0", "distance&from=0,0", "drops&from=0,0"])
+        foreach (var tone in (string[])["blocks", "top", "family", "piece", "stage", "placed&from=0,0", "distance&from=0,0", "drops&from=0,0", "angle",
+                     "blocks&distance=0,0,9,9", "blocks&artefacts=lip;ridge", "blocks&from=-20,0&to=20,0&aim=reach;comfort"])
         {
             var drawn = await client.GetAsync($"{route}?tone={tone}&contour=4&format=png");
             await Assert.That(drawn.StatusCode).IsEqualTo(HttpStatusCode.OK).Because(tone);
@@ -259,12 +247,16 @@ public sealed class WorldReadEndpointTests
 
         var text = await client.GetStringAsync($"{route}?tone=family&format=text");
         await Assert.That(text).Contains("  ground  (");
+        await Assert.That(await client.GetStringAsync($"{route}?distance=0,0,3,4")).Contains("5 blocks");
+        var walks = await client.GetStringAsync($"{route}?from=-20,0&to=20,0&aim=reach;comfort");
+        await Assert.That(walks.Contains("reach walk") && walks.Contains("comfort walk")).IsTrue();
         await Assert.That((await client.GetAsync($"{route}?tone=family&only=ground")).StatusCode).IsEqualTo(HttpStatusCode.OK);
         await Assert.That((await client.GetAsync($"{route}?tone=stage&stage=ground")).StatusCode).IsEqualTo(HttpStatusCode.OK);
         await Assert.That((await client.GetAsync($"{route}?cut=z:0&depth=8&tone=blocks&format=png")).StatusCode).IsEqualTo(HttpStatusCode.OK);
 
         foreach (var (query, field) in ((string, string)[])[("tone=nothing", "tone"), ("tone=family&only=nothing", "only"), ("tone=placed", "from"),
-                     ("contour=high", "contour"), ("cut=z:0&tone=family", "tone"), ("stage=nothing", "stage")])
+                     ("contour=high", "contour"), ("cut=z:0&tone=family", "tone"), ("stage=nothing", "stage"),
+                     ("distance=0,0,9", "distance"), ("artefacts=dent", "artefacts"), ("from=0,0&to=9,9&aim=reach;nothing", "aim")])
         {
             var refused = await client.GetAsync($"{route}?{query}");
             await Assert.That(refused.StatusCode).IsEqualTo(HttpStatusCode.BadRequest).Because(query);
@@ -283,10 +275,10 @@ public sealed class WorldReadEndpointTests
         using var client = ApiTestFactory.Shared.CreateClient();
         var slug = await FinishedAsync(client);
 
-        var heightmapPng = await client.GetAsync($"/api/map/{slug}/render/heightmap?format=text");
-        await Assert.That(heightmapPng.StatusCode).IsEqualTo(HttpStatusCode.OK);
-        await Assert.That(heightmapPng.Content.Headers.ContentType!.MediaType).IsEqualTo("text/plain");
-        var heightmapText = await heightmapPng.Content.ReadAsStringAsync();
+        var heightmapRead = await client.GetAsync($"/api/map/{slug}/heightmap");
+        await Assert.That(heightmapRead.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(heightmapRead.Content.Headers.ContentType!.MediaType).IsEqualTo("text/plain");
+        var heightmapText = await heightmapRead.Content.ReadAsStringAsync();
         await Assert.That(heightmapText).Contains("HEIGHTMAP");
         await Assert.That(heightmapText).Contains("KEY");
 
@@ -372,7 +364,7 @@ public sealed class WorldReadEndpointTests
         var slug = (await create.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("slug").GetString()!;
 
         // A fresh sketch seeds an empty layout, so the read that has genuinely nothing is one never drawn on.
-        var resp = await client.GetAsync("/api/map/not-a-map-at-all/render/topdown");
+        var resp = await client.GetAsync("/api/map/not-a-map-at-all/render/isometric");
         await Assert.That(resp.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
         _ = slug;
     }
@@ -384,7 +376,7 @@ public sealed class WorldReadEndpointTests
         var slug = await FinishedAsync(client);
 
         var sectionText = await client.GetAsync(
-            $"/api/map/{slug}/render/section?axis=x&from=-30&to=30&at=0&format=text");
+            $"/api/map/{slug}/section?axis=x&from=-30&to=30&at=0");
         await Assert.That(sectionText.StatusCode).IsEqualTo(HttpStatusCode.OK)
             .Because(await sectionText.Content.ReadAsStringAsync());
         await Assert.That(sectionText.Content.Headers.ContentType!.MediaType).IsEqualTo("text/plain");

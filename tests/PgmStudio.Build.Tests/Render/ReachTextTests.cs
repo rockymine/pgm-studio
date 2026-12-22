@@ -25,9 +25,9 @@ public sealed class ReachTextTests
         return world;
     }
 
-    private static TraversabilityRender.Result Read(VoxelWorld world, int? ceiling = null,
-                                                    IReadOnlyList<TraversabilityRender.Marker>? markers = null)
-        => TraversabilityRender.Render(AnvilRegion.FromWorld(world), markers ?? [], null, ceiling)!;
+    private static GroundReach.Result Read(VoxelWorld world, int? ceiling = null,
+                                                    IReadOnlyList<GroundReach.Marker>? markers = null)
+        => GroundReach.Read(AnvilRegion.FromWorld(world), markers ?? [], null, ceiling)!;
 
     [Test]
     public async Task A_second_island_nothing_reaches_is_reported_with_its_box()
@@ -56,13 +56,13 @@ public sealed class ReachTextTests
     [Test]
     public async Task A_patch_carrying_a_marker_is_left_to_the_connectivity_rule()
     {
-        var marker = new TraversabilityRender.Marker(
-            BlockCuboid.FromLast(40, 5, 0, 44, 6, 2), "spawn-red", 0xff0000);
+        var marker = new GroundReach.Marker(
+            BlockCuboid.FromLast(40, 5, 0, 44, 6, 2), "spawn-red");
 
         var read = Read(TwoIslands(), markers: [marker]);
 
         await Assert.That(read.OutOfReach).IsEmpty();
-        await Assert.That(read.IsolatedCount).IsEqualTo(1).Because("the marker is still cut off, and says so");
+        await Assert.That(read.CutOff.Count).IsEqualTo(1).Because("the marker is still cut off, and says so");
     }
 
     /// <summary>Ground over the ceiling cannot be built up to, whatever else is true of it.</summary>

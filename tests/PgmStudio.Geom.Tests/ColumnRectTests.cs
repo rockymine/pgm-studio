@@ -48,4 +48,28 @@ public sealed class ColumnRectTests
         await Assert.That(room.Along(Side.North)).IsEqualTo(new Span(0, 5));
         await Assert.That(room.Across(Side.East)).IsEqualTo(new Span(0, 5));
     }
+
+    [Test]
+    public async Task Stretches_join_equal_neighbours_in_a_row_and_leave_out_columns_with_no_value()
+    {
+        var found = new ColumnRect(0, 0, 5, 2).Stretches(column => column switch
+        {
+            { Z: 0, X: < 2 } => "a",
+            { Z: 0, X: 3 } => "b",
+            { Z: 1 } => "a",
+            _ => null,
+        }).ToList();
+
+        await Assert.That(found).IsEquivalentTo(
+            [(new ColumnRect(0, 0, 2, 1), "a"), (new ColumnRect(3, 0, 4, 1), "b"), (new ColumnRect(0, 1, 5, 2), "a")]);
+    }
+
+    [Test]
+    public async Task The_clear_columns_between_two_rectangles_run_from_the_first_empty_one_to_the_last()
+    {
+        var room = new ColumnRect(0, 0, 4, 4);
+        await Assert.That(room.ClearTo(new ColumnRect(7, 0, 10, 4))).IsEqualTo((new Column(4, 1), new Column(6, 1)));
+        await Assert.That(room.ClearTo(new ColumnRect(-5, 6, -2, 9))).IsEqualTo((new Column(-1, 4), new Column(-2, 5)));
+        await Assert.That(room.ClearTo(new ColumnRect(4, 0, 8, 4))).IsNull();
+    }
 }

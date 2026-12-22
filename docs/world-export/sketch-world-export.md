@@ -37,33 +37,39 @@ by the presence of the `sketch_layout_json` artifact (durable signal — `MapPro
 The writer is the mirror of the reader.
 
 **The build is two halves joined at the ground.** `WorldBuilder.Build(layout, intent)` lays the sketch's ground
-(`BuildGround.OfSketch`: the rasterized columns, the terrain laid from them, and the things its layers draw)
-and hands it to `WorldBuilder.BuildOn(ground, intent, options)`, which runs the stages after the ground in this order.
-The **game pieces** are the houses the spawn and wool rooms are, with their foundations and contents, the walls, the iron
-cubes, the defence chests and entrance lines, the build-region outline, the goals with their sky markers, the capture
-points and the flags. Then come the **paint**, the **caves**, one step to a carve, the **fluids**, and **populate**: the
-trees, boulders, flora, paths and houses the dressing places, and the snow a theme states. The spawner pads, the score
-boxes and the observer platform are filed under populate too, because they are laid into the painted surface.
-`BuildOn` reads the map besides its intent only through `BuildOptions`: the room
-shells, the symmetry, the paint resolver, the carves, the props, the cells kept clear, the stack's water and the
-biome field, which `BuildOptions.OfSketch` reads off the layout. `BuildGround.OfSketch` is the one ground
-source.
+(`BuildGround.OfSketch`: the rasterized columns, the terrain laid from them, and the things its layers draw) and hands
+it to `WorldBuilder.BuildOn(ground, intent, options)`, which runs the stages after the ground in this order.
+
+The **game pieces** are the houses the spawn and wool rooms are, with their foundations and contents, the walls, the
+iron cubes, the defence chests and entrance lines, the build-region outline, the goals with their sky markers, the
+capture points, the flags, the score boxes and the spawner pads. Then come the **paint**, the **caves**, one step to a
+carve, the **fluids**, and **populate**: the roads, houses, chests, boulders, trees, schematics, flora and clouds the
+dressing places, the snow a theme states and the observer platform.
+
+`BuildOn` reads the map besides its intent only through `BuildOptions`: the room shells, the symmetry, the paint
+resolver, the carves, the props, the cells kept clear, the stack's water and the biome field, which
+`BuildOptions.OfSketch` reads off the layout. `BuildGround.OfSketch` is the one ground source.
 
 **A map's documents become one piece list before the first block of a game piece is laid.** `PieceReader.Read` copies
-the intent's statements onto every team's side and runs `ReaderTable`, one row for each field a piece is stated in: the
-field, the piece words it becomes, whether the symmetry copies it, and the function that lists its pieces. A `Piece`
-holds its id, where it stands, its parent, its library recipe and its settings, which the record file leaves out. The
-rows stand in build order, so the list does too. The ground, the paint, the carves and the dressing are not in the list
-yet; `BuildOn` calls them between its pieces.
+the intent's statements onto every team's side and runs `ReaderTable`, one row for each field a piece is stated in:
+the document, the field, the piece words it becomes, whether the symmetry copies it, and the function that lists its
+pieces. The intent states the game pieces, the layout states the props.
 
-**A piece word names a recipe and an operation.** `RecipeCatalogue` states each word's settings type, its size or how
-the size is found, and whether it takes its colour from a team. The reader refuses a piece whose settings are of another
-type. `OperationTable` states the stage a word is built in, the operation the log records, and the function in
-`Build/Place` that builds it. A test holds both tables to the same words and the list to the stage order.
+A `Piece` holds its id, where it stands, its parent, its library recipe and its settings, which the record file leaves
+out. The rows stand in build order, so the list does too. The ground, the paint, the carves and the snow are not in
+the list yet; `BuildOn` calls them between its pieces.
 
-**One loop builds the list.** It runs the operation of each piece on the `BuildSite`: every piece of the game pieces
-stage in one go, then the spawner pads and the observer platform between the steps of populate that
-`BuildOn` still calls by hand. A new kind of piece is a row in each table and its function.
+**A piece word names a recipe and an operation.** `RecipeCatalogue` states the settings types of each word, its size
+or how the size is found, and whether it takes its colour from a team. The reader refuses a piece whose settings are
+of another type. `OperationTable` states the stage a word is built in, the operation the log records, and the function
+that builds it. A test holds both tables to the same words and the list to the stage order.
+
+A chest has a row for each document that states one: the wall chest of the intent and the placed chest of the layout.
+
+**One loop builds the list.** `BuildLoop.Run` opens a stage in the log and runs the operation of each of its pieces on
+the `BuildSite`. A prop and its copies reach their operation together as `PropCopies`, since they stand together or
+not at all; what they read and write of the dressed ground is the `DressingSite`. The observer platform is built after
+the snow, which `BuildOn` still calls by hand. A new kind of piece is a row in each table and its function.
 
 **One function sets a block, and it appends one step to the log.** `Commit.Write` takes a piece and its blocks per
 part, writes them into the world and appends a `BuildStep` to the `WorldProvenance`. Nothing else sets a block of the
@@ -142,8 +148,8 @@ the document and the `Walk` station of the world, asks the `Document` station an
 the sketch's way in: it refuses a board past `SK2`, builds the layout and hands the world to `ComposeBuilt`; a board script
 that built its own world with `BuildOn` calls `ComposeBuilt` directly, with no layout.
 
-**Every render draws any stage, and the record reads as text.** The renders built on the world read (`topdown`,
-`section`, `heightmap`, `surface`, `traversability`, `structures`, `mirror`, `isometric`, `xray`) take
+**Every render draws any stage, and the record reads as text.** The reads built on the world (`render/debug`,
+`section`, `heightmap`, `render/isometric`, `render/xray`) take
 `?stage=<name>` and draw the world as it stood after that stage; a name the map does not have is 400 (`RQ1`) naming
 the ones it has. `GET /api/map/{slug}/record` answers the build record as a table, one row a step with its stage, its
 operation, its piece, the blocks it laid, painted and removed and where, then one row per route with its ends, the length

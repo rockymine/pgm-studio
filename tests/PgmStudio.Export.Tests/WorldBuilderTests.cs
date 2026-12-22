@@ -645,8 +645,7 @@ public sealed class WorldBuilderTests
     [Test]
     public async Task Plain_terrain_the_painter_finishes_in_a_built_looking_material_stays_ground()
     {
-        // A map-wide theme whose surface is stone brick (98) — exactly the material RenderCategories reads
-        // as Structure by default (RenderCategoriesTests), and exactly what a town terrace or a mesa hull is
+        // A map-wide theme whose surface is stone brick (98) — a block of the built tag, and exactly what a town terrace or a mesa hull is
         // painted in on Ashen Quarry. Nothing stamps anything here: the whole board is one flat plaza.
         var themedLayout = new SketchLayout
         {
@@ -679,7 +678,7 @@ public sealed class WorldBuilderTests
         // course — the one this theme names stone brick — is the topmost solid block, y=3.
         var (blockId, _) = built.World.GetBlock(-20, 3, 20);
         await Assert.That(blockId).IsEqualTo(98);
-        await Assert.That(RenderCategories.Of(blockId)).IsEqualTo(RenderCategory.Structure);
+        await Assert.That(Blocks.Is(blockId, BlockTag.Built)).IsTrue();
 
         // The recorded provenance disagrees, correctly: nothing stamped this column, so it is Ground.
         await Assert.That(built.Provenance.TopAt(-20, 20)?.Piece.OfTheGround).IsTrue();
