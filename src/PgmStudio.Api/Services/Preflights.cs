@@ -67,7 +67,7 @@ public static class Preflights
         var asked = new List<(string Gate, Findings Findings)>([
             .. Checks.Each(CheckStation.Xml,
                 new ComposedMap(doc, composedFrom, Authored: true, drawn ? null : await feature.BannersAsync(map.Id, ct),
-                    MapXmlComposer.Includes(doc, isIntent: true))),
+                    MapXmlComposer.Includes(doc, isIntent: true, intent))),
             .. walk.BuiltWorld is null ? ImportedWalk.Checks(doc, walk.Ground, segments is null ? null : zones, declared) : Checks.Each(CheckStation.Walk, walk)]);
         if (asked.Where(entry => entry.Findings.Count == 0).Select(entry => entry.Gate).ToList() is { Count: > 0 } passed)
             log.Add($"Nothing found by: {string.Join(", ", passed)}.");
