@@ -1,3 +1,4 @@
+using System.Globalization;
 using PgmStudio.Measures;
 using PgmStudio.World;
 
@@ -11,10 +12,28 @@ public static class Judge
     /// <param name="criterion">The criterion asked.</param>
     /// <param name="only">The one piece judged, or null for every one.</param>
     public static IEnumerable<Judgement> Ask(Space space, Criterion criterion, PieceId? only = null) =>
-        MeasureCatalogue.Taking(criterion.Reads) is not { } take ? []
+        Taking(criterion) is not { } take ? []
         : space.Named(criterion.Subject with { Piece = only }).SelectMany(subject => Settled(
             take(space, subject, criterion.Against, criterion.Limits.FirstOrDefault()?.Broken ?? 0) is not { } readings ? []
             : readings.Select(reading => Held(space, criterion, subject, reading)).DefaultIfEmpty(criterion.Judged(subject, true, []))));
+
+    private static TakesReading? Taking(Criterion criterion)
+    {
+        var first = MeasureCatalogue.Taking(criterion.Reads);
+        if (first is null || criterion.Over is null) return first;
+        return MeasureCatalogue.Taking(criterion.Over) is not { } second ? null : (space, subject, against, broken) =>
+            first(space, subject, against, broken) is { } readings && second(space, subject, against, broken) is { } divisors
+            && readings.Zip(divisors, Ratio).OfType<Reading>().ToList() is { Count: > 0 } ratios ? ratios : null;
+    }
+
+    private static Reading? Ratio(Reading reading, Reading over) =>
+        reading.Value is { } value && over.Value is { } divisor and not 0
+            ? reading with
+            {
+                Value = value / divisor,
+                Says = string.Create(CultureInfo.InvariantCulture, $"{value / divisor:0.##} times: {reading.Says}, over {over.Says}"),
+            }
+            : null;
 
     private static IEnumerable<Judgement> Settled(IEnumerable<Judgement> judged)
     {

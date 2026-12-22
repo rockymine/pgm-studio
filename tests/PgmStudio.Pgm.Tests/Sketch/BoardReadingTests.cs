@@ -1,0 +1,98 @@
+using PgmStudio.Build.Reading;
+using PgmStudio.Geom;
+using PgmStudio.Intent;
+using PgmStudio.Measures;
+using PgmStudio.Tests;
+using PgmStudio.Vocabulary;
+using PgmStudio.World;
+
+namespace PgmStudio.Pgm.Tests.Sketch;
+
+/// <summary>A board of two teams, half turned: each has a main island round a hole, a lane to a wool room, a second wool room
+/// over an isolation cut, and its side of the one crossing, with a stepping stone in the middle.</summary>
+public sealed class BoardReadingTests
+{
+    private static readonly TestBoard Board = new TestBoard()
+        .Land(-20, 10, 20, 20, 12).Land(-20, 20, -10, 30, 12).Land(0, 20, 20, 30, 12).Land(-20, 30, 20, 40, 12)
+        .Land(-20, 40, -10, 80, 12).Land(30, 20, 50, 30, 12).Land(-2, -2, 2, 2, 12, mirrored: false)
+        .Spawn(new Rectangle(10, 32, 18, 38), new Pt(14, 12, 35), 180, Side.North)
+        .Wool(new Rectangle(-20, 70, -10, 80), new Pt(-15, 12, 75), "red", Side.North)
+        .Wool(new Rectangle(40, 20, 50, 30), new Pt(45, 12, 25), "pink", Side.West)
+        .With(intent => intent with
+        {
+            Wools =
+            [
+                .. intent.Wools!, .. intent.Wools!.Select(wool => wool with
+                {
+                    Owner = "blue", Color = "", Stamp = wool.Stamp.At(1), Spawn = new Pt(-wool.Spawn.X, 12, -wool.Spawn.Z), Doors = [],
+                    Protection = [.. wool.Protection.Select(room => new Rectangle(-room.MaxX, -room.MaxZ, -room.MinX, -room.MinZ))],
+                }),
+            ],
+        })
+        .Build(new Rectangle(-5, -10, 5, 10)).Build(new Rectangle(20, 20, 30, 30));
+
+    private static IReadOnlyList<BoardRegion> Regions()
+    {
+        var intent = PlayIds.Assign(Board.Intent());
+        return BoardReading.Of(Board.Layout().ToJson(), intent)!;
+    }
+
+    private static Space Space(IReadOnlyList<BoardRegion>? regions) =>
+        new(new WorldProvenance(), Standing: Standing.Stated(Board.Intent()), Board: regions);
+
+    [Test]
+    public async Task The_reading_answers_every_word_with_its_columns_and_its_team()
+    {
+        var regions = Regions();
+        BoardRegion Of(string word, string? team, int index = 0) => regions.Where(region => region.Word == word && region.Team == team).ElementAt(index);
+
+        await Assert.That(regions.Select(region => region.Word).Distinct()).IsEquivalentTo(BoardRegions.All);
+        await Assert.That(regions.Where(region => region.Word == BoardRegions.Island).Select(region => region.Team)).IsEquivalentTo(["red", "red", "blue", "blue", null]);
+        await Assert.That(Of(BoardRegions.SteppingStone, null).Columns).IsEqualTo(Columns.Of(new ColumnRect(-2, -2, 2, 2)));
+        await Assert.That(Of(BoardRegions.Hole, null).Columns.Count).IsEqualTo(100);
+        await Assert.That(Of(BoardRegions.IsolationCut, "red").Columns).IsEqualTo(Columns.Of(new ColumnRect(20, 20, 30, 30)));
+        await Assert.That(Of(BoardRegions.MiddleZone, null).Columns).IsEqualTo(Columns.Of(new ColumnRect(-5, -10, 5, 10)).Except(Columns.Of(new ColumnRect(-2, -2, 2, 2))));
+        await Assert.That(regions.Where(region => region.Word == BoardRegions.Lane && region.Team == "red").Select(region => region.Columns.Bounds))
+            .IsEquivalentTo([new ColumnRect(-20, 10, -10, 70), new ColumnRect(30, 20, 40, 30)]);
+    }
+
+    [Test]
+    public async Task A_front_line_and_a_crossing_are_land_beside_the_zone_and_the_teams_share_the_crossing_number()
+    {
+        var regions = Regions();
+        foreach (var word in new[] { BoardRegions.FrontLine, BoardRegions.Crossing })
+        {
+            var red = regions.Single(region => region.Word == word && region.Team == "red");
+            await Assert.That(red.Columns).IsEqualTo(Columns.Of(new ColumnRect(-5, 10, 5, 11)));
+            await Assert.That(red.Edges).IsEquivalentTo(Enumerable.Range(-5, 10).Select(x => new BlockEdge(new Column(x, 10), new Column(x, 9))));
+        }
+        await Assert.That(regions.Where(region => region.Word == BoardRegions.Crossing).Select(region => region.Number)).IsEquivalentTo([1, 1]);
+        await Assert.That(regions.Where(region => region.Word == BoardRegions.FrontLine).Select(region => region.Number)).IsEquivalentTo([1, 2]);
+    }
+
+    [Test]
+    public async Task A_board_read_in_cells_answers_the_same_blocks()
+    {
+        var intent = PlayIds.Assign(Board.Intent());
+        var coarse = BoardReading.Regions(PgmStudio.Build.Composition.Derive.BoardDeriver.Derive(SketchGround.Of(Board.Layout().ToJson(), intent, 2)!), intent);
+        var red = coarse.Single(region => region is { Word: BoardRegions.Lane, Team: "red" } && region.Columns.Bounds.MinX > 0);
+
+        await Assert.That(red.Columns).IsEqualTo(Columns.Of(new ColumnRect(30, 20, 40, 30)));
+        await Assert.That(red.Edges).IsEquivalentTo(Enumerable.Range(20, 10).Select(z => new BlockEdge(new Column(39, z), new Column(40, z))));
+    }
+
+    [Test]
+    public async Task A_region_word_names_each_region_as_a_subject_and_the_count_is_read_on_the_map_or_for_each_team()
+    {
+        var space = Space(Regions());
+        IReadOnlyList<Reading>? Read(string kind, string word) => MeasureCatalogue.Taking($"extent {kind}")!(space, Subject.Map, word, 0)?.ToList();
+
+        await Assert.That(space.Named(Subject.Region(BoardRegions.FrontLine)).Select(subject => subject.ToString())).IsEquivalentTo(["front line 1 of red", "front line 2 of blue"]);
+        await Assert.That(Read("count", BoardRegions.Crossing)!.Single().Value).IsEqualTo(1);
+        await Assert.That(Read("count shared", BoardRegions.SteppingStone)!.Single().Value).IsEqualTo(1);
+        await Assert.That(Read("count of each team", BoardRegions.Lane)!.Select(reading => $"{reading.Subject} {reading.Value}"))
+            .IsEquivalentTo(["lane of red 2", "lane of blue 2"]);
+        await Assert.That(Read("teams", BoardRegions.Lane)!.Single().Value).IsEqualTo(2);
+        await Assert.That(MeasureCatalogue.Taking("extent count")!(Space(null), Subject.Map, BoardRegions.Hole, 0)).IsNull();
+    }
+}

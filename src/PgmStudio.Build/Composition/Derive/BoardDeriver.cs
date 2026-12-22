@@ -223,15 +223,8 @@ public static class BoardDeriver
         int ffZones = zoneKind.Count(k => k == "front-front");
         string midForm = nnZones > 0 ? "hash" : ffZones >= 2 ? "parallel" : ffZones == 1 ? "channelled" : "—";
 
-        // wool lanes — the wool room's approach, read off the terrain shape. The room INTERFACES with terrain along
-        // an edge (where the generator stamps the objective's redstone line); STACK that interface straight outward,
-        // a fixed-width band, cell by cell, until void, build, or a T — a crossbar (terrain reaching beyond the band
-        // on BOTH sides; a one-sided jut is just a side branch and does not stop it). A two-sided room stacks both
-        // ways. If the forward stack immediately dead-ends into void (the room is docked against the SIDE of a lane,
-        // an L not an I), stack instead along that lane's own axis (perpendicular) until void/build/T — so the whole
-        // I the room docks against becomes the lane. ONLY wools stack a lane — never spawns.
-        var laneCells = new HashSet<(int, int)>();
-        var redstoneEdges = new List<(int X1, int Z1, int X2, int Z2)>();
+        // A room docked against the side of a lane takes that lane along its own axis.
+        var lanes = new List<(BoardWoolRoom Room, HashSet<(int, int)> Cells, List<BlockEdge> Mouth)>();
         bool LaneTerr((int, int) c, HashSet<(int, int)> room) => filled.ContainsKey(c) && !room.Contains(c);
         // stack a band (a line of cells perpendicular to dir) outward; return the terrain cells added, the stop
         // reason, and how many rows advanced. Stops at void/build or a crossbar (terrain beyond both band ends).
@@ -260,25 +253,18 @@ public static class BoardDeriver
             int rminx = room.Min(c => c.Item1), rmaxx = room.Max(c => c.Item1);
             int rminz = room.Min(c => c.Item2), rmaxz = room.Max(c => c.Item2);
             var lane = new HashSet<(int, int)>();
+            var mouth = new List<BlockEdge>();
             foreach (var (dx, dz) in new[] { (0, 1), (0, -1), (1, 0), (-1, 0) })
             {
-                List<(int, int)> band; (int, int) edge;
-                if (dz != 0)
-                {
-                    int z0 = dz > 0 ? rmaxz + 1 : rminz - 1, zEdge = dz > 0 ? rmaxz + 1 : rminz;
-                    band = Enumerable.Range(rminx, rmaxx - rminx + 1).Select(x => (x, z0)).ToList();
-                    edge = (0, zEdge);
-                }
-                else
-                {
-                    int x0 = dx > 0 ? rmaxx + 1 : rminx - 1, xEdge = dx > 0 ? rmaxx + 1 : rminx;
-                    band = Enumerable.Range(rminz, rmaxz - rminz + 1).Select(z => (x0, z)).ToList();
-                    edge = (xEdge, 0);
-                }
+                var band = dz != 0
+                    ? Enumerable.Range(rminx, rmaxx - rminx + 1).Select(x => (x, dz > 0 ? rmaxz + 1 : rminz - 1)).ToList()
+                    : Enumerable.Range(rminz, rmaxz - rminz + 1).Select(z => (dx > 0 ? rmaxx + 1 : rminx - 1, z)).ToList();
                 if (!band.Any(c => LaneTerr(c, room))) continue;   // this side faces no terrain
                 foreach (var c in band.Where(c => LaneTerr(c, room)))
-                    redstoneEdges.Add(dz != 0 ? (c.Item1, edge.Item2, c.Item1 + 1, edge.Item2)
-                                              : (edge.Item1, c.Item2, edge.Item1, c.Item2 + 1));
+                {
+                    lane.Add(c);
+                    mouth.Add(new BlockEdge(c, ((Column)c).Shifted(-dx, -dz)));
+                }
                 var (fwd, reason, len) = StackBand(band, (dx, dz), room);
                 foreach (var c in fwd) lane.Add(c);
                 // side-dock (L): the forward stack dead-ended into void after ~a bar's thickness — the room is
@@ -293,7 +279,7 @@ public static class BoardDeriver
                     foreach (var c in StackBand(hiFace, (cross.cx, cross.cz), room).Cells) lane.Add(c);
                 }
             }
-            laneCells.UnionWith(lane);
+            if (lane.Count > 0) lanes.Add((wool, lane, mouth));
         }
 
         // per-wool LANE SHAPE — the corridor's topology, read independent of the objective-lane tiles above. A
@@ -315,6 +301,7 @@ public static class BoardDeriver
         // built a deliberate internal gap — a piece chopped off the main mass and bridged back across a slow-down
         // void (the CT5 isolation cut). A learnable pattern for the builder, not just an exclusion.
         var frontEdges = new List<(int X1, int Z1, int X2, int Z2)>();
+        var frontFaces = new List<BlockEdge>();
         var frontEdgeIsland = new List<int>();   // owning island per frontline segment — grouped into runs below
         var intraEdges = new List<(int X1, int Z1, int X2, int Z2)>();
         var selfEdges = new List<(int X1, int Z1, int X2, int Z2)>();
@@ -330,14 +317,14 @@ public static class BoardDeriver
                 // edges are still gated to void-dominant islands (exposed territory facing a shared void). A
                 // self-bridge (region touching only this island) is split off as its own signal: a notch, not a gap.
                 if (regionOf.TryGetValue(nb, out var r) && intraTeam[r]) (selfBridge[r] ? selfEdges : intraEdges).Add(seg);
-                else if (voidDom) { frontEdges.Add(seg); frontEdgeIsland.Add(isl); }
+                else if (voidDom) { frontEdges.Add(seg); frontFaces.Add(new BlockEdge(c, nb)); frontEdgeIsland.Add(isl); }
             }
         }
         // frontline RUNS — group the segments into contiguous same-island faces (segments sharing an endpoint on
         // one island). Each run carries its owning team (orbit image), the face width (its longer extent in
         // cells), and the profile: STRAIGHT (one colinear face, e.g. isolated-spawn) or OFFSET (the face steps,
         // e.g. two-teams-one-wool). A team's number of runs, face widths, and profiles are the frontline measurables.
-        var frontlineRuns = GroupFrontlineRuns(frontEdges, frontEdgeIsland, islandTeam);
+        var frontlineRuns = GroupFrontlineRuns(frontEdges, frontFaces, frontEdgeIsland, islandTeam);
 
         // enclosed voids — a hole is TRUE void (empty terrain, non-buildable) that the border can't reach without
         // crossing terrain OR a build region: both terrain and build are walls for this flood. That is what lets a
@@ -400,7 +387,8 @@ public static class BoardDeriver
         }
 
         var zones = Enumerable.Range(0, regionCount)
-            .Select(r => (Kind: zoneKind[r], Neutrals: zoneNeutral[r], Width: zoneWidth[r], IfaceMin: zoneIfaceMin[r], IfaceMax: zoneIfaceMax[r]))
+            .Select(r => (Kind: zoneKind[r], Neutrals: zoneNeutral[r], Width: zoneWidth[r], IfaceMin: zoneIfaceMin[r], IfaceMax: zoneIfaceMax[r],
+                Cells: regions[r], Owned: regionIslands[r].Where(TeamOwned).ToHashSet()))
             .ToList();
         // the negative spaces the pieces leave between them, classed and measured by the one reader that does
         // it — the same classification a composed compound publishes a vacancy from, run over the board's own
@@ -409,7 +397,7 @@ public static class BoardDeriver
             (IReadOnlySet<(int, int)>)filled.Keys.ToHashSet(),
             filled.ToDictionary(entry => entry.Key, entry => entry.Value.Owner)).Spaces;
 
-        return new BoardStructure(ground.Cell, filled, build, buildKindOf, zones, midForm, islands, islandOf, roles, steppingKind, approaches, woolShapes, frontEdges, intraEdges, selfEdges, laneCells, redstoneEdges, voids, frontlineRuns, spaces);
+        return new BoardStructure(ground.Cell, filled, build, buildKindOf, zones, midForm, islands, islandOf, roles, steppingKind, approaches, woolShapes, frontEdges, intraEdges, selfEdges, lanes, voids, frontlineRuns, spaces);
     }
 
     /// <summary>The edge-connected parts of <paramref name="cells"/>, in the order it first names a cell of each, every
@@ -432,8 +420,8 @@ public static class BoardDeriver
     // (the longer extent of its bounding box, in cells), whether it is straight (all segments colinear on one
     // line) or offset (the face steps in and out), and the bounding box itself (cells) so a finding over a run
     // can say where it is.
-    private static List<(int Team, int Width, string Profile, int X1, int Z1, int X2, int Z2)> GroupFrontlineRuns(
-        List<(int X1, int Z1, int X2, int Z2)> edges, List<int> islandOfEdge, int[] islandTeam)
+    private static List<(int Team, int Width, string Profile, int X1, int Z1, int X2, int Z2, List<BlockEdge> Edges)> GroupFrontlineRuns(
+        List<(int X1, int Z1, int X2, int Z2)> edges, List<BlockEdge> faces, List<int> islandOfEdge, int[] islandTeam)
     {
         int n = edges.Count;
         var uf = Enumerable.Range(0, n).ToArray();
@@ -447,7 +435,7 @@ public static class BoardDeriver
         var comp = new Dictionary<int, List<int>>();
         for (var i = 0; i < n; i++) (comp.TryGetValue(Find(i), out var l) ? l : comp[Find(i)] = new()).Add(i);
 
-        var runs = new List<(int Team, int Width, string Profile, int X1, int Z1, int X2, int Z2)>();
+        var runs = new List<(int Team, int Width, string Profile, int X1, int Z1, int X2, int Z2, List<BlockEdge> Edges)>();
         foreach (var segs in comp.Values)
         {
             bool colinV = segs.All(i => edges[i].X1 == edges[i].X2) && segs.Select(i => edges[i].X1).Distinct().Count() == 1;
@@ -456,7 +444,7 @@ public static class BoardDeriver
             var zs = segs.SelectMany(i => new[] { edges[i].Z1, edges[i].Z2 }).ToList();
             int width = Math.Max(xs.Max() - xs.Min(), zs.Max() - zs.Min());
             runs.Add((islandTeam[islandOfEdge[segs[0]]], width, colinV || colinH ? "straight" : "offset",
-                xs.Min(), zs.Min(), xs.Max(), zs.Max()));
+                xs.Min(), zs.Min(), xs.Max(), zs.Max(), [.. segs.Select(i => faces[i])]));
         }
         return runs;
     }
