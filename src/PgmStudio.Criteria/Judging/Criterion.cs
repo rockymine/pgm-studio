@@ -56,6 +56,10 @@ public sealed record Judgement(
     Criterion Criterion, Subject Subject, bool Met, IReadOnlyList<(int X, int Y, int Z)> Where, string? Says, string? Step,
     Subject? Against = null, double? Measured = null, DocumentEdit? Edit = null)
 {
+    /// <summary>The unit of the prop judged where the criterion cites an older rule, or null.</summary>
+    public string? Prop =>
+        Criterion.Alias is not null && Subject.Piece is { } piece && Array.IndexOf(PieceKinds.Props, piece.Kind) >= 0 ? piece.Unit : null;
+
     /// <summary>The finding a failed judgement raises, citing its criterion's alias or <see cref="CriteriaRules.Unmet"/>.</summary>
     /// <param name="stands">Whether the subject stands, which makes a decline a complaint.</param>
     public Finding Raised(bool stands = true)
@@ -64,12 +68,11 @@ public sealed record Judgement(
             : $", {Where.Count} blocks from ({Where.Min(block => block.X)}, {Where.Min(block => block.Y)}, {Where.Min(block => block.Z)})"
               + $" to ({Where.Max(block => block.X)}, {Where.Max(block => block.Y)}, {Where.Max(block => block.Z)})";
         var verdict = Criterion.Verdict ?? Severity.Complaint;
-        var prop = Criterion.Alias is not null && Subject.Piece is { } piece && Array.IndexOf(PieceKinds.Props, piece.Kind) >= 0 ? piece.Unit : null;
         return new Finding(Criterion.Alias ?? CriteriaRules.Unmet,
             $"{Criterion.Name} fails {Subject}{where}" + (Step is { } step ? $", laid by {step}" : "") + (Says is { } says ? $": {says}" : ""),
             stands && verdict == Severity.Decline ? Severity.Complaint : verdict,
-            Field: prop is null ? null : "dressing.props",
-            Subjects: [prop ?? Subject.ToString()], Edit: Edit,
+            Field: Prop is null ? null : "dressing.props",
+            Subjects: [Prop ?? Subject.ToString()], Edit: Edit,
             Measured: Measured is { } value && Criterion.Limits is [var limit, ..] ? new Measurement(value, limit.Low, limit.High) : null);
     }
 }

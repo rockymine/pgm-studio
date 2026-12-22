@@ -22,9 +22,9 @@ public sealed class RelationsTests
         var record = Board();
         record.LayRect(0, 0, 2, 2, 30, 32, Marker);
 
-        await Assert.That(Relations.Floats(new Space(record), Marker)).IsTrue();
-        await Assert.That(Relations.StandsOnGround(new Space(record), Marker)).IsFalse();
-        await Assert.That(Relations.MeetsNothingAtCornersAlone(new Space(record), Marker)).IsTrue();
+        await Assert.That(Relations.Floats(new Space(record), Marker).Holds).IsTrue();
+        await Assert.That(Relations.StandsOnGround(new Space(record), Marker).Holds).IsFalse();
+        await Assert.That(Relations.MeetsNothingAtCornersAlone(new Space(record), Marker).Holds).IsTrue();
     }
 
     [Test]
@@ -33,9 +33,9 @@ public sealed class RelationsTests
         var record = Board();
         record.LayRect(0, 0, 2, 2, 10, 12, Marker);
 
-        await Assert.That(Relations.StandsOnGround(new Space(record), Marker)).IsTrue();
-        await Assert.That(Relations.Floats(new Space(record), Marker)).IsFalse();
-        await Assert.That(Relations.MeetsNothingAtCornersAlone(new Space(record), Marker)).IsTrue();
+        await Assert.That(Relations.StandsOnGround(new Space(record), Marker).Holds).IsTrue();
+        await Assert.That(Relations.Floats(new Space(record), Marker).Holds).IsFalse();
+        await Assert.That(Relations.MeetsNothingAtCornersAlone(new Space(record), Marker).Holds).IsTrue();
     }
 
     [Test]
@@ -45,8 +45,8 @@ public sealed class RelationsTests
         record.Lay(0, 0, 0, 12);
         record.Lay(1, 1, 13, 13, Pad);
 
-        await Assert.That(Relations.MeetsNothingAtCornersAlone(new Space(record), Pad)).IsFalse();
-        await Assert.That(Relations.Floats(new Space(record), Pad)).IsFalse();
+        await Assert.That(Relations.MeetsNothingAtCornersAlone(new Space(record), Pad).Holds).IsFalse();
+        await Assert.That(Relations.Floats(new Space(record), Pad).Holds).IsFalse();
     }
 
     [Test]
@@ -57,9 +57,9 @@ public sealed class RelationsTests
         record.LayRect(-3, -3, 3, 3, 30, 32, island);
         record.LayRect(0, 0, 1, 1, 32, 32, Marker);
 
-        await Assert.That(Relations.LiesLevel(new Space(record), Marker)).IsTrue();
-        await Assert.That(Relations.FloatsWithWhatItTouches(new Space(record), Marker)).IsTrue();
-        await Assert.That(Relations.Floats(new Space(record), Marker)).IsFalse();
+        await Assert.That(Relations.LiesLevel(new Space(record), Marker).Holds).IsTrue();
+        await Assert.That(Relations.FloatsWithWhatItTouches(new Space(record), Marker).Holds).IsTrue();
+        await Assert.That(Relations.Floats(new Space(record), Marker).Holds).IsFalse();
     }
 
     [Test]
@@ -68,8 +68,8 @@ public sealed class RelationsTests
         var record = Board();
         record.LayRect(0, 0, 1, 1, 32, 32, Marker);
 
-        await Assert.That(Relations.LiesLevel(new Space(record), Marker)).IsFalse();
-        await Assert.That(Relations.FloatsWithWhatItTouches(new Space(record), Marker)).IsTrue();
+        await Assert.That(Relations.LiesLevel(new Space(record), Marker).Holds).IsFalse();
+        await Assert.That(Relations.FloatsWithWhatItTouches(new Space(record), Marker).Holds).IsTrue();
     }
 
     [Test]
@@ -80,7 +80,7 @@ public sealed class RelationsTests
         record.LayRect(-3, -3, 3, 3, 10, 12, island);
         record.LayRect(0, 0, 1, 1, 12, 12, Marker);
 
-        await Assert.That(Relations.LiesLevel(new Space(record), Marker)).IsTrue();
-        await Assert.That(Relations.FloatsWithWhatItTouches(new Space(record), Marker)).IsFalse();
+        await Assert.That(Relations.LiesLevel(new Space(record), Marker).Holds).IsTrue();
+        await Assert.That(Relations.FloatsWithWhatItTouches(new Space(record), Marker).Holds).IsFalse();
     }
 }

@@ -354,7 +354,7 @@ public sealed record MapReportDto(string Slug, long Change, MapReportHeadlineDto
 
 /// <summary>Every criterion the map is judged by, and every judgement of it on the built map.</summary>
 /// <param name="Criteria">Each criterion of the catalogue.</param>
-/// <param name="Judgements">Each criterion judged on each subject it names.</param>
+/// <param name="Judgements">Each failed judgement, and each met one where asked for.</param>
 /// <param name="Front">The middle zone against the front, in words, or null.</param>
 public sealed record CriteriaReadDto(IReadOnlyList<CriterionDto> Criteria, IReadOnlyList<JudgementDto> Judgements, string? Front);
 
@@ -369,8 +369,9 @@ public sealed record CriteriaReadDto(IReadOnlyList<CriterionDto> Criteria, IRead
 /// <param name="Measure">The catalogued measure kind behind it, or null.</param>
 /// <param name="Limits">The numbers it holds the reading to.</param>
 /// <param name="Verdict">The verdict where it is not met, or null for a report.</param>
+/// <param name="Met">How many subjects meet it.</param>
 public sealed record CriterionDto(string Name, string Group, string Asks, string? Kind, string? Part, string? Against, string? Reads,
-    string? Measure, IReadOnlyList<LimitDto> Limits, Severity? Verdict);
+    string? Measure, IReadOnlyList<LimitDto> Limits, Severity? Verdict, int Met);
 
 /// <summary>One of a criterion's or a term's limits.</summary>
 /// <param name="Name">The limit's name.</param>

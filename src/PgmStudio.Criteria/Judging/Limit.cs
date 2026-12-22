@@ -24,6 +24,9 @@ public sealed record Limit(string Name, double? Low, double? High, string Unit)
         _ => "any",
     };
 
+    /// <summary>The farthest whole value that can decide the limit.</summary>
+    public int Reach => (int)(High + 1 ?? Low - 1 ?? 0);
+
     /// <summary>How far <paramref name="value"/> lies outside, counted in half the range's width, or a tenth of the edge without one.</summary>
     public double Outside(double value) =>
         value < Low ? (Low.Value - value) / HalfWidth
