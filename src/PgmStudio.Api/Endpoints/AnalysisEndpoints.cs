@@ -54,8 +54,8 @@ public sealed class EditabilityEndpoint(MapRepository repo, MapReader reader, Fe
         // an unscanned one has no ground in it and would report the whole board as fine.
         IReadOnlyList<Finding> findings = segments is null
             ? []
-            : [.. DeadGround.Check(zones,
-                  (await feature.WalkAsync(map.Id, doc, grid: (zones.MinX, zones.MinZ, zones.MaxX, zones.MaxZ), ct: ct)).Ground, doc),
+            : [.. DeadGround.Check(zones.SealedCells(),
+                  (await feature.WalkAsync(map.Id, doc, grid: zones.Over, ct: ct)).Ground, doc),
                .. GoalEdits.Check(doc, zones)];
 
         var rows = Enumerable.Range(0, zones.Height)
@@ -248,7 +248,9 @@ public sealed class ResourcesInRegionEndpoint(MapRepository repo, MapReader read
 
         var have = await feature.HasScanAsync(map.Id, ct);
         var blocks = await feature.ResourceBlocksAsync(map.Id, ct);
-        var resources = ResourceSources.ResourcesInRegion(doc, blocks, bounds, (await feature.MapBboxAsync(map.Id, ct))?.bounds)
+        var over = Editability.RegionBbox(doc, 8);
+        var resources = ResourceSources.ResourcesInRegion(doc, blocks, bounds,
+                (await feature.MapBboxAsync(map.Id, ct))?.bounds ?? (over.MinX, over.MinZ, over.MaxX, over.MaxZ))
             .Select(r => new ResourceTypeSummaryDto(r.Type, r.Total, r.Renewable, r.AllRenewable,
                 r.Sources.Select(s => new ResourceBlockDto(s.Type, s.X, s.Y, s.Z)).ToList())).ToList();
         await Send.OkAsync(new ResourceSourcesResponseDto(resources, have), ct);

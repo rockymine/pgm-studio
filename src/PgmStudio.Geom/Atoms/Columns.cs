@@ -420,7 +420,7 @@ public sealed class Columns : IReadOnlyCollection<Column>, IEquatable<Columns>
 
     private static int Words(ColumnRect frame) => (frame.Width * frame.Depth + 63) / 64;
 
-    private static int Index(ColumnRect frame, int x, int z) => (z - frame.MinZ) * frame.Width + (x - frame.MinX);
+    private static int Index(ColumnRect frame, int x, int z) => frame.IndexOf(new Column(x, z));
 
     private static bool Get(ulong[] bits, int index) => (bits[index >> 6] & (1UL << (index & 63))) != 0;
 

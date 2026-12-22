@@ -5,6 +5,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using PgmStudio.Analysis.Scan;
+using PgmStudio.Minecraft.Movement;
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Pgm;
 using PgmStudio.Intent;
@@ -106,7 +107,7 @@ public static class CorpusGoldens
                     occupied: index.OccupiedColumns()));
                 var woolSources = await FeatureData.WoolSourceRows(dir!);
                 woolSources.AddRange(WoolSources.PgmSpawnerSources(doc));
-                trav = DescribeTraversability(Traversability.Check(doc, WorldWalk.Ground(doc, index), woolSources: woolSources));
+                trav = DescribeTraversability(Traversability.Check(doc, Ground(doc, index), woolSources: woolSources));
             }
             if (dir is not null && Directory.Exists(dir)) wool = await DescribeWool(doc, dir);
 
@@ -137,6 +138,13 @@ public static class CorpusGoldens
             $"{r.Width}x{r.Height} · {string.Join(" ", counts)}");
     }
 
+    private static WalkGround Ground(Dict doc, SegmentIndex index)
+    {
+        var over = WorldWalk.Around(Editability.RegionBbox(doc, 16), index, 16);
+        var edit = Editability.Compute(doc, index.Y0Columns(), over, floorMarks: index.FloorMarks, occupied: index.OccupiedColumns());
+        return WorldWalk.Ground(index, over, edit.BreakableAt, edit.BridgeableCells());
+    }
+
     private static string DescribeTraversability(Traversability.Result r)
     {
         var detail = r.Points.Select(p => $"{p.Point.Kind}\t{p.Point.Name}\t{p.Point.X},{p.Point.Z}\tc{p.Component}")
@@ -153,8 +161,9 @@ public static class CorpusGoldens
         var sources = await FeatureData.WoolSourceRows(dir);
         sources.AddRange(WoolSources.PgmSpawnerSources(doc));
         var availability = WoolSources.CheckAvailability(doc, sources);
+        var over = Editability.RegionBbox(doc, 8);
         var resources = ResourceSources.Summarize(
-            await FeatureData.ResourceBlocks(dir), null, ResourceSources.RenewableRegions(doc));
+            await FeatureData.ResourceBlocks(dir), null, ResourceSources.RenewableRegions(doc, (over.MinX, over.MinZ, over.MaxX, over.MaxZ)));
 
         var detail = availability
             .Select(a => $"{a.Color}\t{a.Obtainable}/{a.Repeatable}/{a.OneTime}\t{a.Severity}\t{string.Join(",", a.SourceTypes)}")

@@ -4,14 +4,6 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Analysis.Playability;
 
-/// <summary>A goal as an eye looks for it: what it is, who defends it, and the box of blocks a player has to
-/// see. For a destroyable or a core that is the box it was stamped into.</summary>
-/// <param name="Kind">What it is, as a player meets it: <c>monument</c> or <c>core</c>.</param>
-/// <param name="Name">The goal's own name.</param>
-/// <param name="Owner">The team that defends it.</param>
-/// <param name="Box">The blocks an eye has to reach.</param>
-public sealed record GoalTarget(string Kind, string Name, string Owner, BlockCuboid Box);
-
 /// <summary>One team's walk from a spawn to a goal and what the eye meets on it.</summary>
 /// <param name="Team">The team whose spawn the walk starts at.</param>
 /// <param name="Attacks">Whether the team attacks the goal; false where it defends it.</param>

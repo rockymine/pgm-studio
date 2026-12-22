@@ -30,7 +30,7 @@ public static class TeamEditor
 
     public static Dict UpdateTeam(Dict data, string teamId, Dict payload)
     {
-        var teams = ListOf(data, "teams");
+        var teams = DocAccess.ListOf(data, "teams");
         var team = teams.OfType<Dict>().FirstOrDefault(t => t.GetValueOrDefault("id") as string == teamId)
                    ?? throw EditException.NoSuchSubject($"team '{teamId}' does not exist");
 
@@ -39,7 +39,7 @@ public static class TeamEditor
         {
             if (teams.OfType<Dict>().Any(t => !ReferenceEquals(t, team) && t.GetValueOrDefault("id") as string == newId))
                 throw EditException.Conflict($"team id '{newId}' is already taken", [newId]);
-            foreach (var spawn in ListOf(data, "spawns").OfType<Dict>())
+            foreach (var spawn in DocAccess.ListOf(data, "spawns").OfType<Dict>())
                 if (spawn.GetValueOrDefault("team") as string == teamId) spawn["team"] = newId;
             if (data.GetValueOrDefault("observer_spawn") is Dict obs && obs.GetValueOrDefault("team") as string == teamId)
                 obs["team"] = newId;
@@ -56,16 +56,15 @@ public static class TeamEditor
 
     public static Dict DeleteTeam(Dict data, string teamId)
     {
-        var teams = ListOf(data, "teams");
+        var teams = DocAccess.ListOf(data, "teams");
         if (!teams.OfType<Dict>().Any(t => t.GetValueOrDefault("id") as string == teamId))
             throw EditException.NoSuchSubject($"team '{teamId}' does not exist");
 
         data["teams"] = teams.Where(t => (t as Dict)?.GetValueOrDefault("id") as string != teamId).ToList();
-        data["spawns"] = ListOf(data, "spawns").Where(s => (s as Dict)?.GetValueOrDefault("team") as string != teamId).ToList();
+        data["spawns"] = DocAccess.ListOf(data, "spawns").Where(s => (s as Dict)?.GetValueOrDefault("team") as string != teamId).ToList();
         return new Dict();
     }
 
-    private static List<object?> ListOf(Dict d, string k) => d.GetValueOrDefault(k) as List<object?> ?? [];
 
     private static List<object?> EnsureList(Dict d, string k)
     {

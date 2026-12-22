@@ -3,8 +3,6 @@ using PgmStudio.Build.Builder;
 using PgmStudio.Build;
 using PgmStudio.Minecraft.Movement;
 using System.Text;
-using PgmStudio.Analysis.Scan;
-using PgmStudio.Analysis.Playability;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Dressing;
@@ -36,44 +34,26 @@ using PgmStudio.World;
 public sealed record ExportComposition(
     Refusal? Refusal, string? Xml, BuiltWorld? World, Dict? Doc = null, IReadOnlyList<Finding>? Remarks = null);
 
-/// <summary>
-/// The shared pipeline behind <c>GET /map/{slug}/xml</c> and <c>GET /map/{slug}/export</c>: the check
-/// stations, sketch-intent resolution, and XML composition — so the two routes can't drift, and
-/// the reviewed XML is exactly what ships. For a sketch map it builds the world and re-projects the resolved
-/// intent (snapped spawns + auto-derived monument locations) so the XML agrees with the world; the build +
-/// compose run under one guard, surfacing any failure as a structured error.
-///
-/// <para>Pure — no DB, no IO. Everything the store would otherwise supply (whether the map is intent-authored,
-/// the traversability segments, the stored authoring intent for a sketch map, the cached surface palette and
-/// spawn-ore renewables for everything else) is loaded by the caller and handed in, which is what lets a
-/// headless driver reach this without reaching a database.</para>
-/// </summary>
+/// <summary>Checks a map and writes its <c>map.xml</c>, with the world of a sketch map built and the intent resolved against it.</summary>
 public static class MapExportComposer
 {
-    /// <summary><b>isIntent</b> is whether the map was authored through the declarative intent model — gates the
-    /// traversability check below (corpus maps have none and export unconditionally).
-    /// <para><b>segments</b> — The map's scanned layer segments, for the traversability check. Only read when
-    /// <paramref name="isIntent"/> is true; null when the map was never scanned.</para>
-    /// <para><b>intent</b> — The stored authoring intent. Required when <paramref name="layoutBytes"/> is not
-    /// null — a sketch-originated map resolves it against the world it builds; on any other intent map it is what
-    /// the document was composed from.</para>
-    /// <para><b>worldBlocks</b> — Every block id the scanned world holds, for a non-sketch intent map's
-    /// <c>itemremove</c>. Ignored for a sketch map, which has no scanned world.</para>
-    /// <para><b>resources</b> — The cached resource blocks, for a non-sketch intent map's renewables. Ignored for
-    /// a sketch map, which derives its own renewable cubes from the world it just built.</para>
-    /// <para><b>accounts</b> — The builders the layout names (<see cref="BuilderCredits.Named"/>) that the
-    /// caller resolved to accounts, so their credit is written by uuid. Null credits every one by name.</para>
-    /// <para><b>banners</b> — The block every banner the world scan found stands in, for a non-sketch intent map's
-    /// flags (<see cref="XmlChecks.BannerlessFlags"/>). Ignored for a sketch map, whose build stands its own.</para>
-    /// <para><b>zones</b> — The edit pass over a non-sketch intent map's scan, for the dead-ground check. Null
-    /// where the map was never scanned.</para>
-    /// <para><b>placesJson</b> — The map's places document, which a sketch map's paint rules may be held to.</para>
-    /// <para><b>overrideRefusals</b> — Export despite what the stations refuse (<see cref="ExportRules.RefusalsOverridden"/>).</para></summary>
+    /// <summary>The composed map, or what a check station refuses.</summary>
+    /// <param name="doc">The map document.</param>
+    /// <param name="layoutBytes">The sketch layout, or null for a map with its own world.</param>
+    /// <param name="isIntent">Whether the map was authored in the studio.</param>
+    /// <param name="walkChecks">What the walk checks of the scanned world raised, or null.</param>
+    /// <param name="intent">The stored intent, required with a layout.</param>
+    /// <param name="worldBlocks">Every block id the scanned world holds.</param>
+    /// <param name="resources">The scanned resource blocks the renewables are read from.</param>
+    /// <param name="accounts">The layout's builders resolved to accounts.</param>
+    /// <param name="banners">The block each scanned banner stands in.</param>
+    /// <param name="placesJson">The map's places document.</param>
+    /// <param name="overrideRefusals">Exports despite what the stations refuse.</param>
     public static ExportComposition Compose(
-        Dict doc, byte[]? layoutBytes, bool isIntent, SegmentIndex? segments, MapIntent? intent,
+        Dict doc, byte[]? layoutBytes, bool isIntent, IReadOnlyList<(string Gate, Findings Findings)>? walkChecks, MapIntent? intent,
         IReadOnlyCollection<int>? worldBlocks, IReadOnlyList<(string Type, int X, int Y, int Z)> resources,
         IReadOnlyDictionary<string, (string Uuid, string Name)>? accounts = null,
-        IReadOnlyCollection<(int X, int Y, int Z)>? banners = null, Editability.Result? zones = null,
+        IReadOnlyCollection<(int X, int Y, int Z)>? banners = null,
         string? placesJson = null, bool overrideRefusals = false)
     {
         try
@@ -91,15 +71,12 @@ public static class MapExportComposer
 
             try
             {
-                IReadOnlyList<(string Gate, Findings Findings)> walkChecks = isIntent
-                    ? ImportedWalk.Checks(doc, WorldWalk.Ground(doc, segments), zones)
-                    : [];
-                if (stops.At(Refused(walkChecks)) is { } cutOff) return cutOff;
+                if (stops.At(Refused(walkChecks ?? [])) is { } cutOff) return cutOff;
 
                 // Other maps get plain XML (they already ship a world). Intent maps additionally get the world's
                 // clutter + spawn-ore renewables, both read at scan — never triggering a world scan on export.
                 var xml = MapXmlComposer.Compose(doc, isIntent, intent, worldBlocks, resources);
-                IReadOnlyList<Finding> asked = [.. xmlChecks.SelectMany(asked => asked.Findings), .. walkChecks.SelectMany(asked => asked.Findings)];
+                IReadOnlyList<Finding> asked = [.. xmlChecks.SelectMany(asked => asked.Findings), .. (walkChecks ?? []).SelectMany(asked => asked.Findings)];
                 return new(null, xml, null, Remarks: isIntent || overrideRefusals ? Carried(asked) : null);
             }
             catch (Exception ex) when (stops.Overridden is { } overridden && ex is not DressingParseException)

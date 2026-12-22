@@ -495,7 +495,7 @@ server's backups.
 `ResizedRegion`) moves a block-bounded static child's bounds out to `oldMin − min` and `oldMax + max` — `min` and
 `max` read as fractions of the old size when `relative` — and stretches the child onto that box axis by axis, so a
 circle becomes an ellipse rather than a ring around it. The parser does not read it, and `MapParser.EnsureSupported`
-refuses the five corpus maps using it. Read it with that stretch in `RegionParser` and `RegionGeometry2d`, and take
+refuses the five corpus maps using it. Read it with that stretch in `RegionParser`, `RegionFootprint` and `RegionGeometry2d`, and take
 it off the refused list. `docs/pgm/supported-maps.md`.
 
 - [ ] **RP155 — The plan migration writes a kind of piece that no longer exists.** `M0110/BoardCompiler.cs` builds each

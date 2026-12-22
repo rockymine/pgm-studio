@@ -30,7 +30,7 @@ public static class SpawnEditor
 
     public static Dict UpdateSpawnLink(Dict data, string regionId, Dict payload)
     {
-        var spawn = ListOf(data, "spawns").OfType<Dict>().FirstOrDefault(s => DocAccess.SpawnRegionIds(s).Contains(regionId))
+        var spawn = DocAccess.ListOf(data, "spawns").OfType<Dict>().FirstOrDefault(s => DocAccess.SpawnRegionIds(s).Contains(regionId))
                     ?? throw EditException.NoSuchSubject($"region '{regionId}' has no spawn");
         if (payload.ContainsKey("team")) spawn["team"] = payload["team"]?.ToString() ?? "";
         if (payload.ContainsKey("kit")) spawn["kit"] = payload["kit"]?.ToString() ?? "";
@@ -42,7 +42,7 @@ public static class SpawnEditor
 
     public static Dict DeleteSpawnLink(Dict data, string regionId)
     {
-        var spawns = ListOf(data, "spawns");
+        var spawns = DocAccess.ListOf(data, "spawns");
         if (!spawns.OfType<Dict>().Any(s => DocAccess.SpawnRegionIds(s).Contains(regionId)))
             throw EditException.NoSuchSubject($"region '{regionId}' has no spawn");
         foreach (var spawn in spawns.OfType<Dict>())
@@ -81,7 +81,6 @@ public static class SpawnEditor
     };
 
     private static Dict RegionsDict(Dict data) => data.GetValueOrDefault("regions") as Dict ?? new Dict();
-    private static List<object?> ListOf(Dict d, string k) => d.GetValueOrDefault(k) as List<object?> ?? [];
 
     private static List<object?> EnsureList(Dict d, string k)
     {

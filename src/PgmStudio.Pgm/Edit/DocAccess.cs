@@ -40,6 +40,12 @@ internal static class DocAccess
     public static IEnumerable<string> SpawnRegionIds(Dict? spawn) =>
         SpawnRegions(spawn).Select(SpawnRegionId).Where(id => id.Length > 0);
 
+    /// <summary>The list an entry holds under a key, empty where it holds none; the entry is left as it is.</summary>
+    public static List<object?> ListOf(Dict entry, string key) => entry.GetValueOrDefault(key) as List<object?> ?? [];
+
+    /// <summary>The entry another holds under a key, empty where it holds none; the outer entry is left as it is.</summary>
+    public static Dict DictOf(Dict entry, string key) => entry.GetValueOrDefault(key) as Dict ?? [];
+
     /// <summary>A top-level list (e.g. <c>kits</c>, <c>spawners</c>), created if missing or not a list.</summary>
     public static List<object?> EnsureList(Dict doc, string key) =>
         doc.TryGetValue(key, out var v) && v is List<object?> l ? l : (List<object?>)(doc[key] = new List<object?>());

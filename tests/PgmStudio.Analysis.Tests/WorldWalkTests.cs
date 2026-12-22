@@ -23,11 +23,11 @@ public sealed class WorldWalkTests
             if (x is < 3 or > 5) ground.Add((x, 0, 0, 10));
             else crown.Add((x, 0, 7, 10));
 
-        var closed = WorldWalk.OfBuilt(ground, crown, []);
+        var closed = WalkGround.OfBuilt(ground, crown, []);
         await Assert.That(closed.Ground.Any(place => place.X is >= 3 and <= 5)).IsFalse();
         await Assert.That(Walk.Between(closed.Stand((0, 0))!.Value, closed.Stand((8, 0))!.Value, closed)).IsNull();
 
-        var zoned = WorldWalk.OfBuilt(ground, crown, [(3, 0), (4, 0), (5, 0)]);
+        var zoned = WalkGround.OfBuilt(ground, crown, [(3, 0), (4, 0), (5, 0)]);
         var path = Walk.Between(zoned.Stand((0, 0))!.Value, zoned.Stand((8, 0))!.Value, zoned);
         await Assert.That(path).IsNotNull();
         await Assert.That(path!.Cost.Blocks).IsEqualTo(3);
@@ -40,7 +40,7 @@ public sealed class WorldWalkTests
         var segments = new SegmentIndex([(0, 0, 0, 0), (1, 0, 0, 10)], liftRuns: [(0, 0, 1, 10)]);
         var doc = new Dictionary<string, object?>();
 
-        var walk = WorldWalk.Ground(doc, segments);
+        var walk = ScannedGround.Of(doc, segments);
         var path = Walk.Between(walk.Stand((0, 0))!.Value, walk.Stand((1, 0))!.Value, walk);
 
         await Assert.That(path).IsNotNull();
@@ -63,7 +63,7 @@ public sealed class WorldWalkTests
         for (var x = 30; x <= 34; x++)
             for (var z = 20; z <= 24; z++) rows.Add((x, z, 60, 62));
 
-        var walk = WorldWalk.Ground(new Dictionary<string, object?>(), new SegmentIndex(rows));
+        var walk = ScannedGround.Of(new Dictionary<string, object?>(), new SegmentIndex(rows));
 
         var path = Walk.Between(walk.Stand((0, 0))!.Value, walk.Stand((40, 5))!.Value, walk);
         await Assert.That(path).IsNotNull().Because("the beam is ground once its stairs reach it");
