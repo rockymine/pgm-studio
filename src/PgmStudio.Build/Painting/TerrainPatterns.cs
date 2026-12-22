@@ -1,3 +1,4 @@
+using PgmStudio.Build.Paint;
 using PgmStudio.Fields.Cells;
 using PgmStudio.Fields.Grids;
 using PgmStudio.Fields.Noise;
@@ -55,16 +56,23 @@ public readonly record struct VoronoiBand(TerrainMaterial Material, int Depth);
 public sealed record VoronoiMaterial(uint Seed, int CellSize, IReadOnlyList<VoronoiBand> Bands, int Rise = 0)
     : TerrainMaterial
 {
-    public override (int Id, int Data) Resolve(in BucketContext ctx)
+    /// <inheritdoc/>
+    public override IReadOnlyList<MaterialEntry> Entries() => MaterialEntry.Listed("bands", Bands, band => band.Material);
+
+    /// <inheritdoc/>
+    public override Sampling? Sampled() => new("cellSize", CellSize, Rise);
+
+    /// <inheritdoc/>
+    public override TerrainMaterial? Pick(in BucketContext ctx)
     {
-        if (Bands is not { Count: > 0 }) return (Blocks.Stone, 0);
+        if (Bands is not { Count: > 0 }) return null;
         double depth = Gap(in ctx), edge = 0;
         for (var i = 0; i < Bands.Count - 1; i++)
         {
             edge += Math.Max(1, Bands[i].Depth);
-            if (depth < edge) return Bands[i].Material.Resolve(in ctx);
+            if (depth < edge) return Bands[i].Material;
         }
-        return Bands[^1].Material.Resolve(in ctx);
+        return Bands[^1].Material;
     }
 
     // How far the cell reaches past this block: the Worley F2 − F1 gap, over the plane or over the volume.
@@ -107,11 +115,18 @@ public sealed record CellMaterial(uint Seed, int CellSize, int Jitter, int Warp,
     private const uint WarpZ = 0x02E5BE93u;
     private const uint WarpY = 0x1B56C4E9u;
 
-    public override (int Id, int Data) Resolve(in BucketContext ctx)
+    /// <inheritdoc/>
+    public override IReadOnlyList<MaterialEntry> Entries() => MaterialEntry.Listed("palette", Palette, stated => stated);
+
+    /// <inheritdoc/>
+    public override Sampling? Sampled() => new("cellSize", CellSize, Rise);
+
+    /// <inheritdoc/>
+    public override TerrainMaterial? Pick(in BucketContext ctx)
     {
-        if (Palette is not { Count: > 0 }) return (Blocks.Stone, 0);
+        if (Palette is not { Count: > 0 }) return null;
         var region = Rise > 0 ? VolumeRegion(in ctx) : PlaneRegion(in ctx);
-        return Palette[(int)(region % (uint)Palette.Count)].Resolve(in ctx);
+        return Palette[(int)(region % (uint)Palette.Count)];
     }
 
     private uint PlaneRegion(in BucketContext ctx)
@@ -155,90 +170,67 @@ public sealed record CellMaterial(uint Seed, int CellSize, int Jitter, int Warp,
         => HashCode.Combine(Seed, CellSize, Jitter, Warp, Rise, MaterialHash.Of(Palette));
 }
 
-/// <summary>
-/// Cutting a fractal field into bands, which is the whole of the three <b>field</b> patterns: the field
-/// value in [0,1) selects a band, so <c>n</c> stops give <c>n</c> materials in order. Only neighbouring bands
-/// can share a boundary, which is what makes a stop list read as a ramp from one material to the next rather
-/// than as a set of patches; and the band areas fall off towards the ends, so the first and last stop are
-/// accents and the middle ones are the body. <c>Octaves</c> adds finer detail without narrowing the field — see
-/// <c>PatternNoise.Field</c> — so raising it does not starve the outer stops.
-///
-/// <para>Shared so that noise, turbulence and electric differ only in the <see cref="PatternNoise.NoiseShape"/>
-/// each octave takes, which is the whole of the difference between them — the same way a wall run and a wall
-/// diagonal share <see cref="WallStripes"/> and differ only in the position they ask about. Each of the three
-/// stands directly under <see cref="TerrainMaterial"/>, so every material in the theme JSON is a leaf its
-/// <c>kind</c> discriminator names.</para>
-/// </summary>
-internal static class FieldPattern
+/// <summary>A pattern that cuts a fractal field into as many bands as it has stops, in order.</summary>
+/// <param name="Seed">The field's seed.</param>
+/// <param name="Scale">The width of one patch in blocks.</param>
+/// <param name="Octaves">How many layers of finer detail are added.</param>
+/// <param name="Stops">The materials from the lowest value to the highest.</param>
+/// <param name="Rise">The courses a patch climbs, or zero.</param>
+public abstract record FieldMaterial(uint Seed, int Scale, int Octaves, IReadOnlyList<TerrainMaterial> Stops, int Rise)
+    : TerrainMaterial
 {
-    public static (int Id, int Data) Resolve(uint seed, int scale, int octaves, int rise,
-        PatternNoise.NoiseShape shape, IReadOnlyList<TerrainMaterial> stops, in BucketContext ctx)
+    /// <summary>How each octave is bent.</summary>
+    protected abstract PatternNoise.NoiseShape Shape();
+
+    /// <inheritdoc/>
+    public override IReadOnlyList<MaterialEntry> Entries() => MaterialEntry.Listed("stops", Stops, stop => stop);
+
+    /// <inheritdoc/>
+    public override Sampling? Sampled() => new("scale", Scale, Rise);
+
+    /// <inheritdoc/>
+    public override TerrainMaterial? Pick(in BucketContext ctx)
     {
-        if (stops is not { Count: > 0 }) return (Blocks.Stone, 0);
-        var (sx, sz) = ctx.Sample;
-        double v = PatternNoise.Field(sx, ctx.Y, sz, seed, scale, rise, octaves, shape);
-        int idx = Math.Clamp((int)(v * stops.Count), 0, stops.Count - 1);
-        return stops[idx].Resolve(in ctx);
+        if (Stops is not { Count: > 0 }) return null;
+        var (x, z) = ctx.Sample;
+        var value = PatternNoise.Field(x, ctx.Y, z, Seed, Scale, Rise, Octaves, Shape());
+        return Stops[Math.Clamp((int)(value * Stops.Count), 0, Stops.Count - 1)];
     }
 
-    /// <summary>Value equality over the five shared fields, including the stop list. The caller has already
-    /// narrowed to its own pattern, so a turbulence and an electric with identical numbers never reach here.
-    /// </summary>
-    public static bool Same(uint seed, int scale, int octaves, int rise, IReadOnlyList<TerrainMaterial> stops,
-        uint otherSeed, int otherScale, int otherOctaves, int otherRise, IReadOnlyList<TerrainMaterial> otherStops)
-        => seed == otherSeed && scale == otherScale && octaves == otherOctaves && rise == otherRise
-        && stops.SequenceEqual(otherStops);
+    /// <inheritdoc/>
+    public virtual bool Equals(FieldMaterial? other) =>
+        other is not null && EqualityContract == other.EqualityContract
+        && (Seed, Scale, Octaves, Rise) == (other.Seed, other.Scale, other.Octaves, other.Rise) && Stops.SequenceEqual(other.Stops);
 
-    public static int Hash(Type pattern, uint seed, int scale, int octaves, int rise,
-        IReadOnlyList<TerrainMaterial> stops)
-        => HashCode.Combine(pattern, seed, scale, octaves, rise, MaterialHash.Of(stops));
+    /// <inheritdoc/>
+    public override int GetHashCode() => HashCode.Combine(EqualityContract, Seed, Scale, Octaves, Rise, MaterialHash.Of(Stops));
 }
 
 /// <summary>The plain fractal field: cloudy, rounded regions that fade into one another. The base every other
 /// field pattern is a bend of.</summary>
 public sealed record NoiseMaterial(uint Seed, int Scale, int Octaves, IReadOnlyList<TerrainMaterial> Stops, int Rise = 0)
-    : TerrainMaterial
+    : FieldMaterial(Seed, Scale, Octaves, Stops, Rise)
 {
-    public override (int Id, int Data) Resolve(in BucketContext ctx) =>
-        FieldPattern.Resolve(Seed, Scale, Octaves, Rise, PatternNoise.NoiseShape.Plain, Stops, in ctx);
-
-    public bool Equals(NoiseMaterial? other) => other is not null
-        && FieldPattern.Same(Seed, Scale, Octaves, Rise, Stops,
-            other.Seed, other.Scale, other.Octaves, other.Rise, other.Stops);
-
-    public override int GetHashCode() => FieldPattern.Hash(typeof(NoiseMaterial), Seed, Scale, Octaves, Rise, Stops);
+    /// <inheritdoc/>
+    protected override PatternNoise.NoiseShape Shape() => PatternNoise.NoiseShape.Plain;
 }
 
 /// <summary>The field folded at every zero crossing, so it creases instead of fading: billowed, marbled bands
 /// that swirl round one another. The same stops as a noise ramp, laid out like smoke rather than cloud.</summary>
 public sealed record TurbulenceMaterial(uint Seed, int Scale, int Octaves, IReadOnlyList<TerrainMaterial> Stops, int Rise = 0)
-    : TerrainMaterial
+    : FieldMaterial(Seed, Scale, Octaves, Stops, Rise)
 {
-    public override (int Id, int Data) Resolve(in BucketContext ctx) =>
-        FieldPattern.Resolve(Seed, Scale, Octaves, Rise, PatternNoise.NoiseShape.Billow, Stops, in ctx);
-
-    public bool Equals(TurbulenceMaterial? other) => other is not null
-        && FieldPattern.Same(Seed, Scale, Octaves, Rise, Stops,
-            other.Seed, other.Scale, other.Octaves, other.Rise, other.Stops);
-
-    public override int GetHashCode() =>
-        FieldPattern.Hash(typeof(TurbulenceMaterial), Seed, Scale, Octaves, Rise, Stops);
+    /// <inheritdoc/>
+    protected override PatternNoise.NoiseShape Shape() => PatternNoise.NoiseShape.Billow;
 }
 
 /// <summary>The fold inverted and sharpened, so the crossings become thin branching filaments and everything
 /// else falls away from them — veins through a body rather than bands across one.</summary>
 public sealed record ElectricMaterial(uint Seed, int Scale, int Octaves, IReadOnlyList<TerrainMaterial> Stops, int Rise = 0)
-    : TerrainMaterial
+    : FieldMaterial(Seed, Scale, Octaves, Stops, Rise)
 {
-    public override (int Id, int Data) Resolve(in BucketContext ctx) =>
-        FieldPattern.Resolve(Seed, Scale, Octaves, Rise, PatternNoise.NoiseShape.Ridge, Stops, in ctx);
-
-    public bool Equals(ElectricMaterial? other) => other is not null
-        && FieldPattern.Same(Seed, Scale, Octaves, Rise, Stops,
-            other.Seed, other.Scale, other.Octaves, other.Rise, other.Stops);
-
-    public override int GetHashCode() =>
-        FieldPattern.Hash(typeof(ElectricMaterial), Seed, Scale, Octaves, Rise, Stops);
+    /// <inheritdoc/>
+    protected override PatternNoise.NoiseShape Shape() => PatternNoise.NoiseShape.Ridge;
 }
 
 /// <summary>
@@ -250,8 +242,15 @@ public sealed record ElectricMaterial(uint Seed, int Scale, int Octaves, IReadOn
 /// </summary>
 public sealed record WallRunMaterial(IReadOnlyList<WallStripe> Runs) : TerrainMaterial
 {
-    public override (int Id, int Data) Resolve(in BucketContext ctx) =>
-        WallStripes.Resolve(Runs, WallStripes.Arc(in ctx), in ctx);
+    /// <inheritdoc/>
+    public override IReadOnlyList<MaterialEntry> Entries() => MaterialEntry.Listed("runs", Runs, stripe => stripe.Material);
+
+    /// <inheritdoc/>
+    public override bool Draws() => true;
+
+    /// <inheritdoc/>
+    public override TerrainMaterial? Pick(in BucketContext ctx) =>
+        WallStripes.Pick(Runs, WallStripes.Arc(in ctx));
 
     public bool Equals(WallRunMaterial? other) => other is not null && Runs.SequenceEqual(other.Runs);
 
@@ -266,11 +265,11 @@ internal static class WallStripes
     /// arc, and reads as the start of the loop rather than wrapping to the end of it.</summary>
     public static int Arc(in BucketContext ctx) => ctx.PerimeterArc < 0 ? 0 : ctx.PerimeterArc;
 
-    public static (int Id, int Data) Resolve(IReadOnlyList<WallStripe> runs, int at, in BucketContext ctx)
+    public static TerrainMaterial? Pick(IReadOnlyList<WallStripe> runs, int at)
     {
-        if (runs is not { Count: > 0 }) return (Blocks.Stone, 0);
+        if (runs is not { Count: > 0 }) return null;
         int[] lengths = [.. runs.Select(run => run.Length)];
-        return runs[Stripes.At(lengths, at)].Material.Resolve(in ctx);
+        return runs[Stripes.At(lengths, at)].Material;
     }
 }
 
@@ -289,8 +288,15 @@ internal static class WallStripes
 /// </summary>
 public sealed record WallDiagonalMaterial(IReadOnlyList<WallStripe> Runs, int Slope = 1) : TerrainMaterial
 {
-    public override (int Id, int Data) Resolve(in BucketContext ctx) =>
-        WallStripes.Resolve(Runs, Stripes.Leaning(WallStripes.Arc(in ctx), ctx.Y, Slope), in ctx);
+    /// <inheritdoc/>
+    public override IReadOnlyList<MaterialEntry> Entries() => MaterialEntry.Listed("runs", Runs, stripe => stripe.Material);
+
+    /// <inheritdoc/>
+    public override bool Draws() => true;
+
+    /// <inheritdoc/>
+    public override TerrainMaterial? Pick(in BucketContext ctx) =>
+        WallStripes.Pick(Runs, Stripes.Leaning(WallStripes.Arc(in ctx), ctx.Y, Slope));
 
     public bool Equals(WallDiagonalMaterial? other) =>
         other is not null && Slope == other.Slope && Runs.SequenceEqual(other.Runs);
@@ -324,13 +330,20 @@ public sealed record WallDiagonalMaterial(IReadOnlyList<WallStripe> Runs, int Sl
 public sealed record WallFrameMaterial(TerrainMaterial Edge, TerrainMaterial Fill, int Angle = 45,
                                        int Thickness = 1) : TerrainMaterial
 {
-    public override (int Id, int Data) Resolve(in BucketContext ctx)
+    /// <inheritdoc/>
+    public override IReadOnlyList<MaterialEntry> Entries() => [new("edge", Edge), new("fill", Fill)];
+
+    /// <inheritdoc/>
+    public override bool Draws() => true;
+
+    /// <inheritdoc/>
+    public override TerrainMaterial? Pick(in BucketContext ctx)
     {
         var courses = Math.Max(1, Thickness);
         var framed = ctx.DepthFromTop < courses
             || ctx.HeightFromBottom < courses
             || ctx.PerimeterTurn >= Math.Max(1, Angle);
-        return (framed ? Edge : Fill).Resolve(in ctx);
+        return framed ? Edge : Fill;
     }
 }
 
@@ -348,13 +361,11 @@ public sealed record WallFrameMaterial(TerrainMaterial Edge, TerrainMaterial Fil
 /// </summary>
 public sealed record CheckerMaterial(int Size, TerrainMaterial Even, TerrainMaterial Odd) : TerrainMaterial
 {
-    public override (int Id, int Data) Resolve(in BucketContext ctx)
-    {
-        // Either square left unstated is a document fault rather than a crash — the same fall-through a
-        // voronoi with no bands takes, with the reader's unread walk naming whatever field was written instead.
-        var square = Parity(in ctx, Size) == 0 ? Even : Odd;
-        return square?.Resolve(in ctx) ?? (Blocks.Stone, 0);
-    }
+    /// <inheritdoc/>
+    public override IReadOnlyList<MaterialEntry> Entries() => [new("even", Even), new("odd", Odd)];
+
+    /// <inheritdoc/>
+    public override TerrainMaterial? Pick(in BucketContext ctx) => Parity(in ctx, Size) == 0 ? Even : Odd;
 
     /// <summary>Which of the two squares a cell falls on, in the face the board is laid in. Shared with
     /// <see cref="LogCheckerMaterial"/>, which lays the same board and varies a log's axis over it rather than
@@ -425,6 +436,12 @@ internal static class LogAxis
 /// </summary>
 public sealed record LaidLogMaterial(int Id, int Data = 0) : TerrainMaterial
 {
+    /// <inheritdoc/>
+    public override (int Id, int Data)? Block() => (Id, Data);
+
+    /// <inheritdoc/>
+    public override bool Draws() => true;
+
     public override (int Id, int Data) Resolve(in BucketContext ctx) => (Id, (Data & 3) | LogAxis.Laid(in ctx));
 }
 
@@ -447,6 +464,12 @@ public sealed record LaidLogMaterial(int Id, int Data = 0) : TerrainMaterial
 /// </summary>
 public sealed record LogCheckerMaterial(int Size, int Id, int Data = 0) : TerrainMaterial
 {
+    /// <inheritdoc/>
+    public override (int Id, int Data)? Block() => (Id, Data);
+
+    /// <inheritdoc/>
+    public override bool Draws() => true;
+
     public override (int Id, int Data) Resolve(in BucketContext ctx)
     {
         // The data a log carries is its species in the low two bits and its axis in the two above, so the
