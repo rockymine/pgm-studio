@@ -160,7 +160,7 @@ public static class SymmetryExpander
                     Point = TransformPt(src.Point, sym, k),
                     Protection = src.Protection.Select(r => TransformRect(r, sym, k)).ToList(),
                     Yaw = TransformYaw(src.Yaw, sym, k),
-                    House = src.House?.Mapped(rect => TransformRect(rect, sym, k)),
+                    House = src.House?.Mapped(rect => TransformRect(rect, sym, k), new Fold(sym.Mode).ImageTurn(k)),
                     Iron = [.. src.Iron.Select(iron => TransformPt(iron, sym, k))],
                     Doors = TransformDoors(src.Doors, sym, k),
                 });
@@ -191,7 +191,7 @@ public static class SymmetryExpander
                     Reflected = src.Reflected != Symmetry.Reflects(sym.Mode, k),
                     Color = "",   // orbit copies default to the new owner team's colour (WoolGenerator.ColorSlug)
                     Protection = src.Protection.Select(r => TransformRect(r, sym, k)).ToList(),
-                    House = src.House?.Mapped(rect => TransformRect(rect, sym, k)),
+                    House = src.House?.Mapped(rect => TransformRect(rect, sym, k), new Fold(sym.Mode).ImageTurn(k)),
                     Doors = TransformDoors(src.Doors, sym, k),
                     Spawn = TransformPt(src.Spawn, sym, k),
                     Monuments = [.. src.Monuments.Select(m => m with

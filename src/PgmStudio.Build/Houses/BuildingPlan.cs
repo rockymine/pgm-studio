@@ -125,6 +125,9 @@ public readonly record struct Wing(int MinX, int MinZ, int MaxX, int MaxZ, WingS
     /// the ±x walls and one running along z at the ±z walls, so these are the faces a gable is drawn on.</summary>
     public (int Low, int High) GableEnds => RidgeAlongX ? (MinX, MaxX) : (MinZ, MaxZ);
 
+    /// <summary>The wing on an image turned by <paramref name="turn"/>, where a square one states its ridge.</summary>
+    public Wing Settled(Turn turn) => Ridge is null && Width == Length
+        ? this with { Spec = Spec with { Ridge = RidgeAxis.AlongX.Turned(turn) } } : this;
 }
 
 /// <summary>
@@ -178,6 +181,9 @@ public sealed class BuildingPlan
 
     /// <summary>The rectangles the plan is made of, in the order they were given.</summary>
     public IReadOnlyList<Wing> Wings => wings;
+
+    /// <summary>The plan with every wing's ridge settled for an image turned by <paramref name="turn"/>.</summary>
+    public BuildingPlan Settled(Turn turn) => new([.. wings.Select(wing => wing.Settled(turn))]);
 
     /// <summary>
     /// The plan at one storey — the wings still standing there, as a footprint of their own.

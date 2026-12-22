@@ -92,10 +92,10 @@ public sealed class MirrorCentreWorldTests
     }
 
     /// <summary>A board with a wool room, an even sized monument and a core.</summary>
-    private static TestBoard Furnished(string mirror, double centerX, double centerZ) =>
+    private static TestBoard Furnished(string mirror, double centerX, double centerZ, Rectangle room) =>
         new TestBoard(mirror, "Mirror Probe", centerX: centerX, centerZ: centerZ)
             .Land(20, 4, 70, 40, 12)
-            .Wool(new Rectangle(24, 8, 40, 20), new Pt(32, 12, 14), Side.North)
+            .Wool(room, new Pt((room.MinX + room.MaxX) / 2, 12, (room.MinZ + room.MaxZ) / 2), Side.North)
             .Monument(new DestroyableIntent { Name = "Monument", Style = "cube-4", Materials = "obsidian", Anchor = new Pt(48, 12, 14), Float = 4 })
             .Core(new CoreIntent { Anchor = new Pt(60, 12, 30), Lava = 3, LavaHeight = 3, Float = 6, Leak = 9 });
 
@@ -113,14 +113,31 @@ public sealed class MirrorCentreWorldTests
     [Arguments("mirror_d2", 0.5, 0.5)]
     [Arguments("rot_90", 0, 0)]
     [Arguments("rot_90", 0.5, 0.5)]
-    public async Task Every_block_a_copy_stands_on_is_the_block_of_its_original(string mirror, double centerX, double centerZ)
+    public async Task Every_block_a_copy_stands_on_is_the_block_of_its_original(string mirror, double centerX, double centerZ) =>
+        await CopiesMatch(Furnished(mirror, centerX, centerZ, new Rectangle(24, 8, 40, 20)), mirror,
+            SeedFolder.House("spruce-roofed-stone-cottage"), new AuthoredWing([[44, 26], [50, 35]]));
+
+    [Test]
+    [Arguments("rot_90", null)]
+    [Arguments("rot_90", Side.West)]
+    [Arguments("mirror_d1", null)]
+    [Arguments("mirror_d1", Side.West)]
+    [Arguments("mirror_d2", null)]
+    [Arguments("mirror_d2", Side.West)]
+    public async Task A_square_house_turns_its_roof_and_its_porch_with_its_copy(string mirror, Side? porch)
     {
-        var board = Furnished(mirror, centerX, centerZ);
+        var cottage = SeedFolder.House("spruce-roofed-stone-cottage");
+        var style = porch is null ? cottage : cottage with { Porch = new PorchStyle { Edge = porch } };
+        await CopiesMatch(Furnished(mirror, 0, 0, new Rectangle(24, 8, 38, 22)), mirror, style, new AuthoredWing([[44, 26], [50, 32]]));
+    }
+
+    private static async Task CopiesMatch(TestBoard board, string mirror, HouseStyle house, AuthoredWing wing)
+    {
         var layout = board.Layout();
-        layout.RoomStyles = new SketchRoomStyles { Wool = JsonSerializer.SerializeToElement(JsonNode.Parse(HouseStyleJson.Serialize(SeedFolder.House("spruce-roofed-stone-cottage")))) };
+        layout.RoomStyles = new SketchRoomStyles { Wool = JsonSerializer.SerializeToElement(JsonNode.Parse(HouseStyleJson.Serialize(house))) };
         layout.Dressing = JsonSerializer.SerializeToElement(JsonNode.Parse(DressingJson.Serialize(new DressingDoc
         {
-            Props = [new HouseProp { Id = "hut", Seed = 5, Style = SeedFolder.House("spruce-roofed-stone-cottage"), Wings = [new AuthoredWing([[44, 26], [50, 35]])] }],
+            Props = [new HouseProp { Id = "hut", Seed = 5, Style = house, Wings = [wing] }],
         })));
         var built = WorldBuilder.Build(layout.ToJson(), board.Intent());
         await Assert.That(built.Provenance.Pieces.Count(piece => piece.Id.Kind == PieceKinds.House)).IsEqualTo(Symmetry.Order(mirror));

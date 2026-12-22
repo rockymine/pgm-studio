@@ -1267,17 +1267,11 @@ public static class Decorator
             site.Lay(StampParts.House);
             if (dug.Blocks > 0 && (deepest is null || dug.Deepest > deepest.Value.Deepest)) deepest = dug;
             var before = Columns(world, extent);
-            var turn = context.Symmetry.ImageTurn(k);
-            var style = house.Style with
-            {
-                Front = (house.Style.Front ?? HouseStamper.DefaultFront(plan.Width, plan.Length)).Turned(turn),
-                Porch = house.Style.Porch is { Edge: { } edge } porch ? porch with { Edge = edge.Turned(turn) } : house.Style.Porch,
-            };
             var (building, _) = Stamp.Recorded(world, window, (0, 0, 0), StampParts.House,
                 scratch => HouseStamper.Stamp(
-                    scratch, image, floorY, style,
+                    scratch, image, floorY, house.Style,
                     doors: front is { } side ? Doorway(house.Style, image, side, context.Symmetry.Reflects(k)) : null,
-                    reflected: context.Symmetry.Reflects(k), symmetry: context.Symmetry));
+                    turn: context.Symmetry.ImageTurn(k), symmetry: context.Symmetry));
             Placer.Place(world, null, building, InWorld);
             stamps.Add(new PropStamp(new PieceId(PieceKinds.House, house.Id, k), Written(world, extent, before)));
 
@@ -1365,17 +1359,10 @@ public static class Decorator
             wings.Add(wing with
             {
                 MinX = minX, MinZ = minZ, MaxX = maxX, MaxZ = maxZ,
-                Spec = wing.Spec with { Ridge = TurnedRidge(wing.Ridge, symmetry, image) },
+                Spec = wing.Spec with { Ridge = wing.Ridge?.Turned(symmetry.ImageTurn(image)) },
             });
         }
         return new BuildingPlan(wings);
-    }
-
-    private static RidgeAxis? TurnedRidge(RidgeAxis? ridge, Fold symmetry, int image)
-    {
-        if (ridge is not { } axis) return null;
-        var along = (axis == RidgeAxis.AlongX ? Side.East : Side.South).Turned(symmetry.ImageTurn(image));
-        return along is Side.East or Side.West ? RidgeAxis.AlongX : RidgeAxis.AlongZ;
     }
 
     private static (int X, int Z)? FirstOverlap(IEnumerable<(int X, int Z)> cells, GroundClaims.LayerClaims claims)

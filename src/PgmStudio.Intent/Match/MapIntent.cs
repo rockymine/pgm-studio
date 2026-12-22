@@ -265,6 +265,17 @@ public readonly record struct WallStructure(
         return cells.Count == 0 ? new ColumnRect(Start.X, Start.Z, Start.X, Start.Z) : ColumnRect.Around(cells);
     }
 
+    /// <summary>The wall on image <paramref name="k"/> of <paramref name="board"/>.</summary>
+    public WallStructure Image(Fold board, int k) => this with
+    {
+        Points = [.. Points.Select(point =>
+        {
+            var (x, z) = board.Point(point[0], point[1], k);
+            return new[] { (int)x, (int)z };
+        })],
+        Stamp = Stamp.At(k),
+    };
+
     /// <summary>Whether <paramref name="other"/> runs through the same corners, either way along.</summary>
     public bool SameLine(WallStructure other) =>
         Corners().SequenceEqual(other.Corners()) || Corners().SequenceEqual(other.Corners().Reverse());
@@ -281,7 +292,15 @@ public readonly record struct WallStructure(
 /// <param name="Layer">The layer whose ground it stands on, or null for the board's ground. A hall's floor is the
 /// layer <c>enclosure &lt;id&gt;</c>; with no layer named, a thing over a hall stands on the ground over its roof.</param>
 [method: JsonConstructor]
-public readonly record struct ChestMarker(int X, int Z, string Facing, PieceId Stamp = default, string Id = "", string? Layer = null);
+public readonly record struct ChestMarker(int X, int Z, string Facing, PieceId Stamp = default, string Id = "", string? Layer = null)
+{
+    /// <summary>The chest on image <paramref name="k"/> of <paramref name="board"/>.</summary>
+    public ChestMarker Image(Fold board, int k)
+    {
+        var (x, z) = board.ImageCell(X, Z, k);
+        return this with { X = x, Z = z, Facing = SideWords.OfWord(Facing)?.Turned(board.ImageTurn(k)).Word() ?? Facing, Stamp = Stamp.At(k) };
+    }
+}
 
 /// <summary>An authored author/contributor: a Minecraft <b>username</b> plus an optional contribution
 /// note; the endpoint resolves the username to a uuid via <c>MojangClient</c> before saving.
@@ -760,10 +779,13 @@ public sealed record RoomHouse
     /// <summary>The cells each wing covers, max-exclusive, the room first.</summary>
     public IEnumerable<Rectangle> Rects() => Wings.Select(RectOf);
 
-    /// <summary>The same house with every wing, chest and seat mapped by the given rectangle map.</summary>
-    public RoomHouse Mapped(Func<Rectangle, Rectangle> map)
+    /// <summary>The same house carried by <paramref name="map"/>, which turns it by <paramref name="turn"/>.</summary>
+    public RoomHouse Mapped(Func<Rectangle, Rectangle> map, Turn turn = Turn.None)
     {
-        var moved = this with { Wings = [.. Wings.Select(wing => Wing(map(RectOf(wing))) with { Spec = wing.Spec })] };
+        var moved = this with
+        {
+            Wings = [.. Wings.Select(wing => Wing(map(RectOf(wing))) with { Spec = wing.Spec with { Ridge = wing.Spec.Ridge?.Turned(turn) } })],
+        };
         if (Room is not { } room || moved.Room is not { } image) return moved;
         List<int[]>? Carried(List<int[]>? cells) => cells is null ? null : [.. cells.Select(cell =>
         {

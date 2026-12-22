@@ -332,7 +332,7 @@ internal static class BoardCompiler
         }
 
         // ST4 approach walls — a bedrock barrier over each marked wool-lane interface, on the attack side.
-        var wallSeen = new HashSet<(int, int, int, int)>();
+        var wallSeen = new HashSet<ColumnRect>();
         var wallInterfaces = d.WallInterfaces.ToList();
         for (var wallIndex = 0; wallIndex < wallInterfaces.Count; wallIndex++)
         {
@@ -346,23 +346,16 @@ internal static class BoardCompiler
             // about a column; the built wall takes its height from the ground as built instead,
             // because a piece's stated surface does not move when a modifier lifts the seam.
             var topY = approach.Surface + RoomFrames.WallCourses - 1;
-            // The chest opens on the approach — the same side the wall takes its height from, and the side
-            // both teams reach the line across. Carried as a piece rather than a face so it survives the
-            // orbit: a reflection swaps which of the two faces has the smaller coordinate.
-            var chestRect = approach.Rect;
             var unit = wallIndex.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            var box = new ColumnRect(minX, minZ, maxX, maxZ);
+            var onMinFace = box.Width <= box.Depth ? approach.Rect.MaxX <= box.MinX + 1 : approach.Rect.MaxZ <= box.MinZ + 1;
+            var (wall, chests) = ApproachWalls.OverSeam(box, topY, onMinFace,
+                new PieceId(PieceKinds.Wall, unit, 0), chest => new PieceId(PieceKinds.Chest, $"{unit}-{chest}", 0));
             for (var k = 0; k < d.Fold.Order; k++)
             {
-                var r = d.Fold.Image(new ColumnRect(minX, minZ, maxX, maxZ), k);
-                if (!wallSeen.Add((r.MinX, r.MinZ, r.MaxX, r.MaxZ))) continue;
-                var face = d.Fold.Image(chestRect, k);
-                var thinAlongX = r.MaxX - r.MinX <= r.MaxZ - r.MinZ;
-                var onMinFace = thinAlongX ? face.MaxX <= r.MinX + 1 : face.MaxZ <= r.MinZ + 1;
-                var image = k;
-                var (wall, chests) = ApproachWalls.OverSeam(new ColumnRect(r.MinX, r.MinZ, r.MaxX, r.MaxZ), topY, onMinFace,
-                    new PieceId(PieceKinds.Wall, unit, k), chest => new PieceId(PieceKinds.Chest, $"{unit}-{chest}", image));
-                s.Walls.Add(wall);
-                s.Chests.AddRange(chests);
+                if (!wallSeen.Add(d.Fold.Image(box, k))) continue;
+                s.Walls.Add(wall.Image(d.Fold, k));
+                s.Chests.AddRange(chests.Select(chest => chest.Image(d.Fold, k)));
             }
         }
 

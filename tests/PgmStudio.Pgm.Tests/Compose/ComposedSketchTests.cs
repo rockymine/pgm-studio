@@ -37,6 +37,28 @@ public sealed class ComposedSketchTests
     }
 
     [Test]
+    public async Task The_copies_of_a_wall_and_its_chests_are_the_images_of_the_drawn_ones()
+    {
+        var copies = 0;
+        foreach (var (players, seed) in Sweep())
+        {
+            var sketch = ComposedSketch.Of(ComposedBoards.Of(new ComposeRequest(players, seed: seed)));
+            if (sketch.Intent.Structures is not { } structures) continue;
+            var fold = sketch.Layout.Fold();
+            foreach (var chest in structures.Chests.Where(chest => chest.Stamp.Image > 0))
+            {
+                var drawn = structures.Chests.Single(one => one.Stamp == chest.Stamp.At(0));
+                await Assert.That((chest.X, chest.Z)).IsEqualTo(fold.ImageCell(drawn.X, drawn.Z, chest.Stamp.Image))
+                    .Because($"chest {chest.Stamp.Unit} @ {players}p seed {seed}");
+                await Assert.That(structures.Walls.Any(wall => wall.Stamp.Image == chest.Stamp.Image
+                    && wall.Cells().Any(cell => Math.Abs(cell.X - chest.X) + Math.Abs(cell.Z - chest.Z) == 1))).IsTrue();
+                copies++;
+            }
+        }
+        await Assert.That(copies).IsGreaterThan(0);
+    }
+
+    [Test]
     public async Task A_label_names_the_board_for_the_players_asked()
     {
         var sketch = ComposedSketch.Of(ComposedBoards.Of(new ComposeRequest(8, seed: 4)));

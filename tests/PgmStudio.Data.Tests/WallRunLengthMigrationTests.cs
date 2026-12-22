@@ -101,12 +101,12 @@ internal static class StoredDocumentRows
         return db.Execute<long>("SELECT LAST_INSERT_ID()");
     }
 
-    public static long Board(DataConnection db, string layout)
+    public static long Board(DataConnection db, string layout, string intent = "{}")
     {
         db.Execute("INSERT INTO composed_board (composer_version, band, symmetry, cell, seed, score, wool_count, wools, "
                    + "hub, frontline, card_json, layout_json, intent_json, svg, created_at) VALUES ('v', 'b', 'rot_180', 5, "
-                   + "1, 0, 2, ',i,l,', 'i', 'u', '{}', @layout, '{}', '', NOW())",
-            new DataParameter("layout", layout));
+                   + "1, 0, 2, ',i,l,', 'i', 'u', '{}', @layout, @intent, '', NOW())",
+            new DataParameter("layout", layout), new DataParameter("intent", intent));
         return db.Execute<long>("SELECT LAST_INSERT_ID()");
     }
 

@@ -78,7 +78,7 @@ src/PgmStudio.Api/Services/StylePreview.cs	StylePreview.SectionGrid	1
 src/PgmStudio.Api/Services/StylePreview.cs	StylePreview.TeamOf	1
 src/PgmStudio.Api/Services/StylePreview.cs	StylePreview.ThemeGrid	1
 src/PgmStudio.Build/Composition/BoardCompiler.cs	BoardCompiler.BoardFacing	2
-src/PgmStudio.Build/Composition/BoardCompiler.cs	BoardCompiler.BuildStructures	8
+src/PgmStudio.Build/Composition/BoardCompiler.cs	BoardCompiler.BuildStructures	6
 src/PgmStudio.Build/Composition/BoardCompiler.cs	BoardCompiler.EntryDoor	2
 src/PgmStudio.Build/Composition/BoardCompiler.cs	BoardCompiler.FanDoors	4
 src/PgmStudio.Build/Composition/BoardCompiler.cs	BoardCompiler.FanYaw	4
@@ -405,7 +405,7 @@ src/PgmStudio.Export/TerrainThemeScope.cs	TerrainThemeScope.Interior	4
 src/PgmStudio.Export/ThemeCensus.cs	ThemeCensus.Compute	2
 src/PgmStudio.Export/WalkRender.cs	WalkRender.Paint	1
 src/PgmStudio.Export/WalkRender.cs	WalkRender.Png	2
-src/PgmStudio.Export/WorldBuilder.cs	WorldBuilder.BuildOn	10
+src/PgmStudio.Export/WorldBuilder.cs	WorldBuilder.BuildOn	8
 src/PgmStudio.Export/WorldBuilder.cs	WorldBuilder.ColourShows	2
 src/PgmStudio.Export/WorldBuilder.cs	WorldBuilder.DefaultFrame	4
 src/PgmStudio.Export/WorldBuilder.cs	WorldBuilder.ProtectedColumns	2
@@ -486,7 +486,7 @@ src/PgmStudio.Pgm/Read/MapParser.cs	MapParser.ParsePercent	1
 src/PgmStudio.Pgm/Write/FlagGenerator.cs	FlagGenerator.NetRound	4
 src/PgmStudio.Pgm/Write/FlagGenerator.cs	FlagGenerator.Place	2
 src/PgmStudio.Pgm/Write/ObjectiveRegion.cs	ObjectiveRegion.EmitCylinder	2
-src/PgmStudio.Pgm/Write/PlayPieceAdd.cs	PlayPieceAdd.Apply	6
+src/PgmStudio.Pgm/Write/PlayPieceAdd.cs	PlayPieceAdd.Apply	4
 src/PgmStudio.Pgm/Write/PlayPieceAdd.cs	PlayPieceAdd.AwayFromWall	4
 src/PgmStudio.Pgm/Write/PlayPieceAdd.cs	PlayPieceAdd.Block	2
 src/PgmStudio.Pgm/Write/PlayPieceAdd.cs	PlayPieceAdd.Facing	2

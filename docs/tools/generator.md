@@ -66,13 +66,13 @@ page starts and `count` how many boards it returns (clamped 1–48; the page ask
 deterministic one chosen for that reason rather than the platform's, and no clock or identifier enters it.
 Sampling *order* is part of the promise: draws come off in one fixed sequence, so inserting a draw anywhere
 re-rolls every seed downstream of it. That is why any change to composition geometry bumps
-`ComposerVersion.Current` — `sketch-gated-1` today — and why the version rides on every library board.
+`ComposerVersion.Current` — `mirrored-chests-1` today — and why the version rides on every library board.
 
 The descriptor is the card's identity and the whole of what making a map needs:
 
 ```json ComposeRequestDto
 { "players": 12, "teams": 2, "symmetry": "rot_180", "cell": 4, "seed": 0,
-  "composerVersion": "sketch-gated-1", "schema": 1 }
+  "composerVersion": "mirrored-chests-1", "schema": 1 }
 ```
 
 `schema` is the descriptor's own shape version, bumped if these fields change, so an old stored descriptor

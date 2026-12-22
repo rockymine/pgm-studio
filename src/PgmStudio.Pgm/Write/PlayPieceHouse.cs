@@ -98,16 +98,7 @@ public static class PlayPieceHouse
     private static RoomHouse Carried(RoomHouse house, SymmetryFrame? symmetry, int step)
     {
         if (step == 0 || symmetry is null) return house;
-        var (ax, az) = Symmetry.Point(1, 0, symmetry.Mode, 0, 0, step);
-        var swaps = Math.Abs(az) > Math.Abs(ax);
-        var carried = house.Mapped(cells =>
-            Symmetry.Image(cells, symmetry.Mode, symmetry.CenterX, symmetry.CenterZ, step).Rounded());
-        if (!swaps) return carried;
-        return carried with
-        {
-            Wings = [.. carried.Wings.Select(wing => wing.Spec.Ridge is { } axis
-                ? wing with { Spec = wing.Spec with { Ridge = axis == RidgeAxis.AlongX ? RidgeAxis.AlongZ : RidgeAxis.AlongX } }
-                : wing)],
-        };
+        return house.Mapped(cells => Symmetry.Image(cells, symmetry.Mode, symmetry.CenterX, symmetry.CenterZ, step).Rounded(),
+            new Fold(symmetry.Mode).ImageTurn(step));
     }
 }

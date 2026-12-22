@@ -342,7 +342,7 @@ public static class WorldBuilder
             // The storey this room was stated for, or the top one where it named none.
             var woolGround = terrain.SurfaceFor(w.Layer);
             var fy = FrameFloor(frame, woolGround, shell);
-            var (wings, unjoined) = RoomHouses.Of(w.House, frame, w.Protection, w.Id);
+            var (wings, unjoined) = RoomHouses.Of(w.House, frame, w.Protection, w.Id, options.Symmetry.ImageTurn(w.Stamp.Image));
             built.AddRange(unjoined);
             // The house now; what is played in it with the gameplay stage below.
             woolRooms[i] = new WoolStructure
@@ -382,7 +382,7 @@ public static class WorldBuilder
             if (OversizedRoom("spawn", s.Team, frame) is { } field) built.Add(field);
             var spawnGround = terrain.SurfaceFor(s.Layer);
             var fy = FrameFloor(frame, spawnGround, shell);
-            var (wings, unjoined) = RoomHouses.Of(s.House, frame, s.Protection, s.Id);
+            var (wings, unjoined) = RoomHouses.Of(s.House, frame, s.Protection, s.Id, options.Symmetry.ImageTurn(s.Stamp.Image));
             built.AddRange(unjoined);
 
             var captured = wools.Select((w, i) => (w, i))
