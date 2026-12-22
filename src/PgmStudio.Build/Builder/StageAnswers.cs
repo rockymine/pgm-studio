@@ -57,7 +57,7 @@ public static class StageAnswers
 
     private static PieceId? StampAt(BuildSite site, IReadOnlySet<PieceId> clear, (int X, int Z) cell) =>
         site.Log.StackAt(cell.X, cell.Z).Select(held => (PieceId?)held.Piece)
-            .LastOrDefault(piece => piece is { Built: true } owner && !site.Ground.ThingPieces.Contains(owner) && !clear.Contains(owner));
+            .LastOrDefault(piece => piece is { Built: true, Kind: not PieceKinds.Observer } owner && !site.Ground.ThingPieces.Contains(owner) && !clear.Contains(owner));
 
     private static bool SharesACourse(BuildSite site, (int X, int Z) cell, IReadOnlyList<(int Floor, int Top)> spans)
     {
