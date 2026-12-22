@@ -2,6 +2,8 @@ using PgmStudio.Geom;
 using PgmStudio.Build.Composition.Derive;
 using PgmStudio.Build.Composition.Evaluate.Terms;
 using PgmStudio.Build.Composition.Boards;
+using PgmStudio.Criteria;
+using PgmStudio.Measures;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Composition.Evaluate;
@@ -15,20 +17,13 @@ public sealed class EvalContext
     /// takes reads its finding here.</summary>
     public Findings Findings => _findings.Value;
 
-    /// <summary>How many images the board's symmetry has, which is how many teams share it.</summary>
-    public int Order { get; }
-
     /// <summary>What the board is played for.</summary>
     public BoardGoals Goals { get; }
 
-    /// <summary>How many players the board is laid out for, which sizes its middle.</summary>
-    public int MaxPlayers { get; }
+    private readonly Lazy<Space> _space;
 
-    private readonly Lazy<MidBand?> _mid;
-
-    /// <summary>The build band between the fronts, measured across them and front to front; null where the board
-    /// has none.</summary>
-    internal MidBand? Mid => _mid.Value;
+    /// <summary>What the criteria on the board's regions read.</summary>
+    public Space Space => _space.Value;
 
     private readonly Lazy<BoardStructure> _board;
     public BoardStructure Board => _board.Value;
@@ -52,18 +47,15 @@ public sealed class EvalContext
     public CellNav Nav { get; }
 
     private EvalContext(
-        Lazy<Findings> findings, int order, BoardGoals goals,
-        int maxPlayers, Lazy<BoardStructure> board, Lazy<BoardWalks> walks, Lazy<GoalDistances.GoalGround?> goalGround,
-        Func<BoardStructure, MidBand?> mid, CellNav nav)
+        Lazy<Findings> findings, BoardGoals goals, Lazy<BoardStructure> board, Lazy<BoardWalks> walks, Lazy<GoalDistances.GoalGround?> goalGround,
+        Lazy<Space> space, CellNav nav)
     {
         Nav = nav;
         _flow = new Lazy<CellFlow.Result>(() => CellFlow.Read(nav, () => board.Value));
-        MaxPlayers = maxPlayers;
-        _mid = new Lazy<MidBand?>(() => mid(board.Value));
+        _space = space;
         _walks = walks;
         _goalGround = goalGround;
         _findings = findings;
-        Order = order;
         Goals = goals;
         _board = board;
     }
@@ -71,11 +63,10 @@ public sealed class EvalContext
     /// <summary>The context for a board: the terms read its structure, its walks and its flow, and those taking a
     /// check's measure read <paramref name="findings"/>.</summary>
     public static EvalContext OfBoard(
-        BoardStructure board, CellNav nav, BoardWalks walks, GoalDistances.GoalGround? goalGround, int order,
-        FoldMode mode, BoardGoals goals, int maxPlayers, Func<Findings> findings) =>
-        new(new Lazy<Findings>(findings), order, goals, maxPlayers, new Lazy<BoardStructure>(() => board),
-            new Lazy<BoardWalks>(() => walks), new Lazy<GoalDistances.GoalGround?>(() => goalGround),
-            structure => MidBand.Of(structure, mode), nav);
+        BoardStructure board, CellNav nav, BoardWalks walks, GoalDistances.GoalGround? goalGround,
+        BoardGoals goals, Func<Findings> findings, Func<Space> space) =>
+        new(new Lazy<Findings>(findings), goals, new Lazy<BoardStructure>(() => board),
+            new Lazy<BoardWalks>(() => walks), new Lazy<GoalDistances.GoalGround?>(() => goalGround), new Lazy<Space>(space), nav);
 }
 
 /// <summary>What a board is played for: how many wools, destroyables and cores it carries.</summary>
@@ -92,6 +83,9 @@ public interface ILayoutTerm
     string RuleId { get; }
 
     TermKind Kind { get; }
+
+    /// <summary>The range the measured value is held to, or null for a term that states none.</summary>
+    Limit? Limit => null;
 
     /// <summary>The verdict where the board lies outside the limit, or null for a report.</summary>
     Severity? Verdict => Severity.Complaint;

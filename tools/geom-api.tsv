@@ -255,6 +255,7 @@ Footprint.Land()	A4		geom-manifest
 Footprint.MinX	A4		geom-manifest
 Frame	O13	A local coordinate system on the map: the column its origin lands on, and how it is turned about that column.	
 Frame.Inverse()	O13	The frame that undoes this one.	
+Frame.OfFold(FoldMode)	O13	The frame of a symmetry about column 0, 0: local x runs across its axis, local z away from it.	
 Frame.OfSide(ColumnRect,Side)	O13	The frame of a side: local x runs along it from its low end, local z out of the rectangle.	
 Frame.Then(Frame)	O13	The single frame that equals going through this frame first and outer second.	
 Frame.ToLocal(Column)	O13	The local column a map column is.	

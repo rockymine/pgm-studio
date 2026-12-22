@@ -37,12 +37,12 @@ public static class SketchMeasures
     /// <see cref="EvaluationProfile.Default"/> holds an authored board to.</summary>
     public static readonly IReadOnlyList<ILayoutTerm> Terms =
     [
-        new SpawnWoolFloor(), new SpawnFrontFloor(), new WoolFrontFloor(), new FillRatio(), new FrontlineCount(), new FrontlineWidth(), new BandCount(), new NeutralSteppingCount(), new TeamSteppingCount(),
-        new IsolationCutCount(), new EnclosedVoidCount(), new UncrossedMiddleVoid(), new LaneWidth(), new LaneLength(),
+        new SpawnWoolFloor(), new SpawnFrontFloor(), new WoolFrontFloor(), new FillRatio(), new UncrossedMiddleVoid(),
         new WoolWoolDistance(), new SpawnWoolDistance(), new SpawnWoolSpread(), new WoolFrontDistance(),
         new WoolFrontBalance(), new SpawnWoolRatio(), new WoolFrontRatio(), new WoolFrontRemoteness(),
         new GoalSpawnRatio(), new OwnGoalDistance(), new OpposingGoalDistance(), new GoalSpawnDistance(),
-        new ThinMiddle(), new LongMiddle(), new DeadShare(), new RouteInterference(),
+        new DeadShare(), new RouteInterference(), new LaneWidth(), new LaneLength(),
+        .. CriterionTerm.All,
     ];
 
     /// <summary>The complaints where the board built from layout and intent measures outside its bands or floors.</summary>
@@ -110,9 +110,9 @@ public static class SketchMeasures
         foreach (var goal in intent.Destroyables ?? []) Poi(goal.Id, "destroyable", goal.Stamp, goal.Anchor);
         foreach (var core in intent.Cores ?? []) Poi(core.Id, "core", core.Stamp, core.Anchor);
 
-        return EvalContext.OfBoard(structure, CellNav.Of(ground, pois), walks, goalGround, teams, (intent.Symmetry ?? Fold.None).Mode,
+        return EvalContext.OfBoard(structure, CellNav.Of(ground, pois), walks, goalGround,
             new BoardGoals(wools.Count, goals.Count(goal => goal.Kind == "destroyable"), goals.Count(goal => goal.Kind == "core")),
-            intent.MaxPlayers, () => SketchPlayCheck.Check(layoutJson, intent));
+            () => SketchPlayCheck.Check(layoutJson, intent), () => BoardReading.Space(structure, intent));
     }
 
     private static IEnumerable<(int, int)> AuthoredBuild(MapIntent intent, BoardGround ground)

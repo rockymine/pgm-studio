@@ -70,11 +70,12 @@ public static partial class RuleWords
     private static readonly Dictionary<string, string> TermLabels = new(StringComparer.Ordinal)
     {
         ["dead-share"] = "Ground on no route", ["fill-ratio"] = "Ground share",
-        ["route-interference"] = "Routes that cross", ["enclosed-void-count"] = "Enclosed holes",
-        ["neutral-stepping-count"] = "Neutral stepping stones", ["team-stepping-count"] = "Team stepping stones",
-        ["band-count"] = "Bands across the mid", ["isolation-cut-count"] = "Cuts that isolate ground",
-        ["uncrossed-middle-void"] = "Mid gaps nobody crosses", ["frontline-count"] = "Front lines",
-        ["frontline-width"] = "Front line width", ["lane-length"] = "Longest lane",
+        ["route-interference"] = "Routes that cross", ["holeCount"] = "Holes",
+        ["sharedSteppingStones"] = "Shared stepping stones", ["teamSteppingStones"] = "Team stepping stones",
+        ["crossingCount"] = "Crossings", ["teamSideCuts"] = "Isolation cuts",
+        ["uncrossed-middle-void"] = "Mid gaps nobody crosses", ["frontLineCount"] = "Front lines",
+        ["frontLineWidth"] = "Front line width", ["lane-length"] = "Longest lane",
+        ["middleZoneWidth"] = "Middle zone width", ["middleZoneLength"] = "Middle zone length",
         ["lane-width"] = "Lane width", ["wool-wool-distance"] = "Wool to wool",
         ["spawn-wool-distance"] = "Spawn to wool", ["spawn-wool-spread"] = "Spawn-to-wool spread",
         ["wool-front-distance"] = "Wool to front line", ["wool-front-balance"] = "Wool-to-front balance",

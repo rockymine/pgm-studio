@@ -1,0 +1,57 @@
+using PgmStudio.Measures;
+using PgmStudio.Vocabulary;
+
+namespace PgmStudio.Criteria;
+
+/// <summary>The criteria on how many regions the board has, how wide they are and how long.</summary>
+public static class LayoutCriteria
+{
+    /// <summary>The map has 0 to 3 crossings between the teams.</summary>
+    public static readonly Criterion CrossingCount = Report("crossingCount", "The map has 0 to 3 crossings between the teams.",
+        "extent count", BoardRegions.Crossing, new Limit("crossings", 0, 3, "regions"), LayoutRules.CrossingCount);
+
+    /// <summary>The map has a limited number of stepping stones a team that both teams reach.</summary>
+    public static readonly Criterion SharedSteppingStones = Report("sharedSteppingStones", "The map has a limited number of stepping stones a team that both teams reach.",
+        "extent count shared", BoardRegions.SteppingStone, new Limit("shared stepping stones", 0, 4.5, "regions a team"), LayoutRules.SharedSteppingStones, "extent teams");
+
+    /// <summary>Each team has 0 to 2 stepping stones that only it reaches.</summary>
+    public static readonly Criterion TeamSteppingStones = Report("teamSteppingStones", "Each team has 0 to 2 stepping stones that only it reaches.",
+        "extent count of each team", BoardRegions.SteppingStone, new Limit("team stepping stones", 0, 2, "regions"), LayoutRules.TeamSteppingStones);
+
+    /// <summary>The map has 0 to 6 isolation cuts a team.</summary>
+    public static readonly Criterion TeamSideCuts = Report("teamSideCuts", "The map has 0 to 6 isolation cuts a team.",
+        "extent count", BoardRegions.IsolationCut, new Limit("isolation cuts", 0, 6, "regions a team"), LayoutRules.TeamSideCuts, "extent teams");
+
+    /// <summary>The map has 0 to 15 holes.</summary>
+    public static readonly Criterion HoleCount = Report("holeCount", "The map has 0 to 15 holes.",
+        "extent count", BoardRegions.Hole, new Limit("holes", 0, 15, "regions"), LayoutRules.RotationHoles);
+
+    /// <summary>A map with front lines has 1 to 8 of them a team.</summary>
+    public static readonly Criterion FrontLineCount = Report("frontLineCount", "A map with front lines has 1 to 8 of them a team.",
+        "extent count", BoardRegions.FrontLine, new Limit("front lines", 1, 8, "regions a team"), LayoutRules.FrontlineFaceCount, "extent teams");
+
+    /// <summary>The widest front line of a map with wools is 5 to 80 blocks wide.</summary>
+    public static readonly Criterion FrontLineWidth = Complaint("frontLineWidth", "The widest front line of a map with wools is 5 to 80 blocks wide.",
+        "extent widest front line", new Limit("front line width", 5, 80, "blocks"), LayoutRules.FrontlineFaceWidth);
+
+    /// <summary>The middle zone is at least as wide as the players of the map need.</summary>
+    public static readonly Criterion MiddleZoneWidth = Complaint("middleZoneWidth", "The middle zone is at least as wide as the players of the map need.",
+        "extent middle zone across", Limit.Least("middle zone over needed width", 1, "times"), LayoutRules.ThinMiddle, "extent middle zone needed");
+
+    /// <summary>The middle zone is at most 2 times as long as it is wide.</summary>
+    public static readonly Criterion MiddleZoneLength = Complaint("middleZoneLength", "The middle zone is at most 2 times as long as it is wide.",
+        "extent middle zone along", Limit.Most("middle zone length over width", 2, "times"), LayoutRules.LongMiddle, "extent middle zone across");
+
+    /// <summary>Every criterion on the regions of the board.</summary>
+    public static readonly IReadOnlyList<Criterion> All =
+    [
+        CrossingCount, SharedSteppingStones, TeamSteppingStones, TeamSideCuts, HoleCount, FrontLineCount,
+        FrontLineWidth, MiddleZoneWidth, MiddleZoneLength,
+    ];
+
+    private static Criterion Report(string name, string asks, string reads, string word, Limit limit, string alias, string? over = null) =>
+        new(name, CriteriaGroups.Layout, asks, Subject.Map, reads, null, [limit], word, Alias: alias, Over: over);
+
+    private static Criterion Complaint(string name, string asks, string reads, Limit limit, string alias, string? over = null) =>
+        new(name, CriteriaGroups.Layout, asks, Subject.Map, reads, Severity.Complaint, [limit], Alias: alias, Over: over);
+}
