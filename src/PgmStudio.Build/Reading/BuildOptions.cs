@@ -8,11 +8,10 @@ using PgmStudio.Minecraft;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Painting;
 using PgmStudio.Build.Stamping;
-using PgmStudio.Build.Reading;
 using PgmStudio.Vocabulary;
 using PgmStudio.Build.Sketch;
 
-namespace PgmStudio.Build.Builder;
+namespace PgmStudio.Build.Reading;
 
 /// <summary>What the stages after the ground read from a map besides its intent.</summary>
 /// <param name="Shells">The building every wool room and spawn room is finished with.</param>

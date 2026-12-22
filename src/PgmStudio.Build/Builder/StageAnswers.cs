@@ -1,0 +1,88 @@
+using PgmStudio.Build.Houses;
+using PgmStudio.Build.Painting;
+using PgmStudio.Build.Reading;
+using PgmStudio.Build.Sketch;
+using PgmStudio.Geom;
+using PgmStudio.Intent;
+using PgmStudio.Minecraft.Anvil;
+using PgmStudio.Minecraft.Palette;
+using PgmStudio.Vocabulary;
+using PgmStudio.World;
+
+namespace PgmStudio.Build.Builder;
+
+/// <summary>What is said of a whole stage once its last piece is built.</summary>
+public static class StageAnswers
+{
+    /// <summary>What is said of the game pieces: rooms in the studio's own shell, moved monuments, high goals, shared tint.</summary>
+    public static IEnumerable<Finding> OfGamePieces(BuildSite site) =>
+        [.. OwnShells(site), .. MovedMonuments(site), .. OverTheBuildHeight(site), .. TintOverSharedGround(site)];
+
+    /// <summary>The capture points whose pad or sky marker holds no block that takes a team's colour.</summary>
+    public static IEnumerable<Finding> CapturePointsShowColour(VoxelWorld world, Standing standing)
+    {
+        foreach (var point in standing.Intent.ControlPoints ?? [])
+            foreach (var (region, box) in new[] { ("capture pad", standing.PadOf(point)), ("objective marker", standing.MarkerOf(point)) })
+            {
+                if (box is not { } display || display.Blocks().Any(at => Blocks.Is(world.GetBlock(at.X, at.Y, at.Z).Id, BlockTag.Recoloured))) continue;
+                yield return new Finding(ObjectiveRules.PointNeverChangesColour,
+                    $"the {region} of the capture point from ({display.MinX}, {display.MinZ}) "
+                    + $"to ({display.LastX}, {display.LastZ}) has no block that takes the team colour",
+                    Severity.Complaint, Field: "control_points",
+                    Subjects: point.Name.Length > 0 ? [point.Name] : null);
+            }
+    }
+
+    private static IEnumerable<Finding> OwnShells(BuildSite site)
+    {
+        var (wool, spawn) = site.Map.Options.Shells;
+        var wools = (site.Map.Intent.Wools ?? []).Select(room => (room.Stamp, room.House));
+        var spawns = site.Map.Intent.Spawns.Select(room => (room.Stamp, room.House));
+        return [.. OwnShell("wool", wools, wool, HouseStyle.Wool), .. OwnShell("spawn", spawns, spawn, HouseStyle.Spawn)];
+    }
+
+    private static IEnumerable<Finding> OwnShell(string kind, IEnumerable<(PieceId Piece, RoomHouse? House)> rooms, HouseStyle? stated, HouseStyle shipped)
+    {
+        var plain = rooms.Where(room => RoomStyleScope.StyleOf(room.House, stated, shipped) is { } style
+            && (ReferenceEquals(style, shipped) || HouseStyleJson.Serialize(style) == HouseStyleJson.Serialize(shipped))).ToList();
+        if (plain.Count == 0) yield break;
+        yield return new Finding(RoomFrameRules.BedrockBox,
+            plain.Count == 1 ? $"1 {kind} room has no house of its own" : $"{plain.Count} {kind} rooms have no house of their own",
+            Severity.Complaint, Field: $"roomStyles.{kind}", Subjects: [.. plain.Select(room => room.Piece.Unit).Distinct()]);
+    }
+
+    private static IEnumerable<Finding> MovedMonuments(BuildSite site)
+    {
+        foreach (var wool in site.Map.Intent.Wools ?? [])
+            foreach (var stated in wool.Monuments)
+                if (site.Standing.MonumentsOf(wool).FirstOrDefault(monument => monument.Team == stated.Team) is { Location: var carried }
+                    && Cell(stated.Location) != Cell(carried))
+                    yield return new Finding(ObjectiveRules.MonumentDerived,
+                        $"wool monument of '{stated.Team}' on the wool of '{wool.Owner}' is authored at "
+                        + $"{Cell(stated.Location)} and built at ({carried.X}, {carried.Y}, {carried.Z})",
+                        Severity.Complaint, Subjects: [wool.Owner]);
+
+        static (int X, int Y, int Z) Cell(Pt at) => (Column.AxisHolding(at.X), Column.AxisHolding(at.Y), Column.AxisHolding(at.Z));
+    }
+
+    private static IEnumerable<Finding> OverTheBuildHeight(BuildSite site)
+    {
+        var (standing, limit) = (site.Standing, site.Standing.BuiltHeight);
+        var goals = (site.Map.Intent.Destroyables ?? []).Select(goal => ("monument", goal.GoalName, goal.Stamp, Box: standing.BoxOf(goal)))
+            .Concat((site.Map.Intent.Cores ?? []).Select(core => ("core", core.GoalName, core.Stamp, Box: standing.BoxOf(core))));
+        foreach (var (kind, name, piece, box) in goals)
+            if (box is { } stands && stands.LastY > limit)
+                yield return new Finding(ObjectiveRules.OverBuildCeiling,
+                    $"{kind} '{name}' tops out at y{stands.LastY}, more than the build ceiling of y{limit}",
+                    Severity.Complaint, Subjects: [piece.Unit]);
+    }
+
+    private static IEnumerable<Finding> TintOverSharedGround(BuildSite site) =>
+        TeamTerritory.Shared(site.Terrain.SurfaceTop.Keys, site.Map.Intent)
+            .Where(island => island.Cells.Any(cell => Materials.TintsByTeam(site.Map.Options.ThemeAt(SketchLayer.GroundId, cell.X, cell.Z).Theme)))
+            .Select(island => new Finding(TerrainThemeRules.TintOverSharedGround,
+                $"island '{island.Island}' of {island.Cells.Count} cells has the spawns of "
+                + $"{string.Join(" and ", island.Teams.Select(team => $"'{team}'"))} "
+                + "and is painted with a team colour pattern",
+                Severity.Complaint, Field: $"islandTeams.{island.Island}", Subjects: [.. island.Teams]));
+}
