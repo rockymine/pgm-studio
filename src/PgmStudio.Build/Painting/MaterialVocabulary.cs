@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Text.Json.Serialization;
+using PgmStudio.Build.Reading;
 
 namespace PgmStudio.Build.Painting;
 
@@ -78,7 +79,7 @@ public static class MaterialVocabulary
     // present on TerrainMaterial and absent here is a build error rather than a silent omission (see Build).
     private static readonly (string Kind, string Name, string Summary, CellFact[] Reads)[] Described =
     [
-        ("solid", "Solid block", "One block everywhere in the bucket.", []),
+        ("solid", "Solid block", "One block everywhere in the bucket, stated by `id` and `data`, by `name`, or by both.", []),
         ("banded", "Band stack",
             "An ordered run of materials, each claiming a thickness, read along a stated axis: down from the "
           + "top of the bucket, in from the landmass's edge, up from a stated world height, or by how steeply "
@@ -158,7 +159,7 @@ public static class MaterialVocabulary
             if (!derived.TryGetValue(kind, out var type))
                 throw new InvalidOperationException(
                     $"the vocabulary describes '{kind}', which TerrainMaterial does not declare");
-            all.Add(new MaterialKindInfo(kind, name, summary, reads, FieldsOf(type)));
+            all.Add(new MaterialKindInfo(kind, name, summary, reads, [.. FieldsOf(type), .. NameOf(kind)]));
         }
 
         // The other direction: a kind the painter accepts and nobody described would be undiscoverable, which
@@ -186,6 +187,9 @@ public static class MaterialVocabulary
             p.HasDefaultValue ? Wire(p.DefaultValue) : null,
             p.ParameterType.IsEnum ? Enum.GetNames(p.ParameterType).Select(Camel).ToList() : null))];
     }
+
+    private static IEnumerable<MaterialField> NameOf(string kind) =>
+        BlockNaming.NameField(kind) is { } field ? [new MaterialField(field, "string", false)] : [];
 
     private static string Camel(string name) => char.ToLowerInvariant(name[0]) + name[1..];
 

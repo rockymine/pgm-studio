@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Vocabulary;
+using PgmStudio.Build.Reading;
 
 namespace PgmStudio.Build.Sketch;
 
@@ -200,7 +201,7 @@ public static class SketchGeometryEdit
         var layers = Layers(root);
         if (ShapeAt(layers, shapeId) is not { } shape) return GeometryEdit.Missing;
 
-        if (Text(shape["role"]) is { Length: > 0 } role)
+        if (shape["role"].Word() is { Length: > 0 } role)
             return GeometryEdit.Refused(new Finding(RequestRules.Unreadable,
                 $"shape '{shapeId}' has the `role` '{role}', which a bend does not take",
                 Field: "role", Subjects: [shapeId]));
@@ -415,17 +416,17 @@ public static class SketchGeometryEdit
         }
 
         var prop = (root["dressing"]?["props"] as JsonArray ?? []).OfType<JsonObject>()
-            .FirstOrDefault(placed => Text(placed["id"]) == id);
+            .FirstOrDefault(placed => placed["id"].Word() == id);
         if (prop is null) return GeometryEdit.Missing;
 
-        var kind = Text(prop["kind"]);
+        var kind = prop["kind"].Word();
         if (kind is not (PieceKinds.Stroke or PieceKinds.Fluid or PieceKinds.Flora))
             return GeometryEdit.Refused(new Finding(RequestRules.Unreadable,
                 $"prop '{id}' is a {kind ?? "prop"}, which has no outline a point edit takes",
                 Field: "kind", Subjects: [id]));
 
         var closed = kind == PieceKinds.Flora
-            || kind == PieceKinds.Fluid && Enum.TryParse<FluidShape>(Text(prop["shape"]), ignoreCase: true, out var form)
+            || kind == PieceKinds.Fluid && Enum.TryParse<FluidShape>(prop["shape"].Word(), ignoreCase: true, out var form)
                && form is FluidShape.Pool or FluidShape.Basin;
         var least = closed ? 3 : 2;
         if (prop["points"] is not JsonArray points || points.Count < least)
@@ -454,7 +455,7 @@ public static class SketchGeometryEdit
         if (ShapeAt(layers, shapeId) is not { } found) return GeometryEdit.Missing;
         shape = found;
 
-        if (Text(found["role"]) is { Length: > 0 } role)
+        if (found["role"].Word() is { Length: > 0 } role)
             return GeometryEdit.Refused(new Finding(RequestRules.Unreadable,
                 $"shape '{shapeId}' has the `role` '{role}', which a point edit does not take",
                 Field: "role", Subjects: [shapeId]));
@@ -496,7 +497,7 @@ public static class SketchGeometryEdit
     {
         if (shape["anchor_heights"] is not JsonArray stated || stated.Count != before.Count) return;
         var heights = stated.Select(Number).ToArray();
-        var closed = Text(shape["type"]) != "polyline";
+        var closed = shape["type"].Word() != "polyline";
         var unclaimed = Enumerable.Range(0, before.Count).ToList();
         var carried = new JsonArray();
         foreach (var point in after)
@@ -581,7 +582,7 @@ public static class SketchGeometryEdit
             foreach (var group in Groups(layer).OfType<JsonObject>())
                 if (group["shapeIds"] is JsonArray listed)
                     for (var i = listed.Count - 1; i >= 0; i--)
-                        if (Text(listed[i]) == shapeId) listed.RemoveAt(i);
+                        if (listed[i].Word() == shapeId) listed.RemoveAt(i);
         }
         return found ? new(root.ToJsonString(), shapeId) : GeometryEdit.Missing;
     }
@@ -595,7 +596,7 @@ public static class SketchGeometryEdit
     public static (string Mode, double CentreX, double CentreZ) SymmetryOf(JsonObject root)
     {
         var setup = root["setup"] as JsonObject;
-        var mode = Text(setup?["mirror_mode"]) ?? new SketchSetup().MirrorMode;
+        var mode = setup?["mirror_mode"].Word() ?? new SketchSetup().MirrorMode;
         return (mode, Number(setup?["center"]?["cx"]), Number(setup?["center"]?["cz"]));
     }
 
@@ -628,16 +629,13 @@ public static class SketchGeometryEdit
         return groups;
     }
 
-    private static string? Text(JsonNode? node) =>
-        node is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
-
     private static bool Is(JsonNode? node, string key, string id) =>
-        node is JsonObject entry && Text(entry[key]) == id;
+        node is JsonObject entry && entry[key].Word() == id;
 
     private static int IndexOfLayer(JsonArray layers, string id)
     {
         for (var i = 0; i < layers.Count; i++)
-            if (Is(layers[i], "id", id) || (Text((layers[i] as JsonObject)?["id"]) is null && $"layer{i}" == id))
+            if (Is(layers[i], "id", id) || ((layers[i] as JsonObject)?["id"].Word() is null && $"layer{i}" == id))
                 return i;
         return -1;
     }
@@ -676,13 +674,13 @@ public static class SketchGeometryEdit
     {
         var taken = layers.OfType<JsonObject>()
                           .SelectMany(layer => Shapes(layer).OfType<JsonObject>())
-                          .Select(drawn => Text(drawn["id"]))
+                          .Select(drawn => drawn["id"].Word())
                           .OfType<string>()
                           .ToHashSet(StringComparer.Ordinal);
 
-        if (Text(shape["id"]) is { Length: > 0 } stated && !taken.Contains(stated)) return stated;
+        if (shape["id"].Word() is { Length: > 0 } stated && !taken.Contains(stated)) return stated;
 
-        var type = Text(shape["type"]) is { Length: > 0 } named ? named : "shape";
+        var type = shape["type"].Word() is { Length: > 0 } named ? named : "shape";
         var next = 1;
         while (taken.Contains($"{type}-{next}")) next++;
         return $"{type}-{next}";

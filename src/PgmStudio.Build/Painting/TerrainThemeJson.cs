@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using PgmStudio.Vocabulary;
+using PgmStudio.Build.Reading;
 
 namespace PgmStudio.Build.Painting;
 
@@ -73,28 +74,12 @@ public static class TerrainThemeJson
         return node;
     }
 
-    /// <summary>
-    /// Carry a stored theme forward onto the current model, in place. Two stored shapes are read forward, and a map
-    /// that stored either must keep painting what it painted — a silent repaint on the next export is worse than
-    /// a refusal, because nothing says it happened.
-    ///
-    /// <para><b><c>closed</c> → <c>rimEdges</c>.</b> The rim's two-value flag became a three-value word once
-    /// "cap only the void" became sayable. <c>closed: true</c> is <c>boundary</c>; anything else is the default
-    /// <c>drop</c>. Only consulted when the theme names no <c>rimEdges</c> of its own.</para>
-    ///
-    /// <para><b>A voronoi's <c>palette</c>/<c>rim</c>/<c>rimWidth</c> → <c>bands</c>.</b> A stored voronoi
-    /// picks one fill per region at random and traces the boundary with a separate rim; the pattern is a ramp inward
-    /// from that boundary. The rim becomes band 0 at its stored width and the first palette entry becomes the fill,
-    /// which is what such a theme already looked like wherever it read as cells at all. The rest of the palette
-    /// is dropped rather than guessed at: a random per-region fill is what the <c>cell</c> pattern is now for,
-    /// and inventing depths for materials that never had any would be a different picture presented as the same
-    /// one. Applied at every depth, since a voronoi nests inside stacks and other patterns.</para>
-    /// </summary>
-    internal static void Upgrade(JsonNode? node)
+    /// <summary>Rewrites a stored theme onto the current model, in place, painting what it painted before.</summary>
+    internal static void Upgrade(JsonNode? node, string path = "")
     {
         if (node is JsonArray array)
         {
-            foreach (var item in array) Upgrade(item);
+            for (var at = 0; at < array.Count; at++) Upgrade(array[at], $"{path}[{at}]");
             return;
         }
         if (node is not JsonObject obj) return;
@@ -112,7 +97,8 @@ public static class TerrainThemeJson
             obj.Remove("palette"); obj.Remove("rim"); obj.Remove("rimWidth");
         }
 
-        foreach (var (_, child) in obj.ToList()) Upgrade(child);
+        BlockNaming.Resolve(obj, path);
+        foreach (var (name, child) in obj.ToList()) Upgrade(child, path.Length == 0 ? name : $"{path}.{name}");
     }
 
     /// <summary>A stored list of bands as the stack it is now, reading each band's thickness from the key

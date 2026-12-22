@@ -379,18 +379,18 @@ public sealed record Refinement
 
             var reached = 0;
             var unread = new List<string>();
-            foreach (var shape in shapes.Where(shape => Text(shape["id"]) == id))
+            foreach (var shape in shapes.Where(shape => shape["id"].Word() == id))
             {
-                if (Text(shape["role"]) is { Length: > 0 } role) { unread.Add($"the plan's own {role} rectangle"); continue; }
+                if (shape["role"].Word() is { Length: > 0 } role) { unread.Add($"the plan's own {role} rectangle"); continue; }
                 shape["type"] = ShapeKinds.Polygon;
                 foreach (var bound in (string[])["min_x", "min_z", "max_x", "max_z", "center_x", "center_z", "radius", "controls"])
                     shape.Remove(bound);
                 shape["vertices"] = Points(ring);
                 reached++;
             }
-            foreach (var prop in props.Where(prop => Text(prop["id"]) == id))
+            foreach (var prop in props.Where(prop => prop["id"].Word() == id))
             {
-                if (Text(prop["kind"]) is var kind && kind is not (PieceKinds.Stroke or PieceKinds.Fluid or PieceKinds.Flora))
+                if (prop["kind"].Word() is var kind && kind is not (PieceKinds.Stroke or PieceKinds.Fluid or PieceKinds.Flora))
                 { unread.Add($"a {kind} prop"); continue; }
                 prop["points"] = Points(ring);
                 reached++;
@@ -402,15 +402,12 @@ public sealed record Refinement
                     Severity.Complaint, Field: field, Subjects: [id]));
             else if (reached == 0)
                 findings.Add(NamesNothing("outlines", id,
-                    shapes.Concat(props).Select(thing => Text(thing["id"])).OfType<string>().Distinct()));
+                    shapes.Concat(props).Select(thing => thing["id"].Word()).OfType<string>().Distinct()));
         }
 
         static JsonArray Points(double[][] ring) => new([.. ring.Select(point =>
             (JsonNode)new JsonArray(JsonValue.Create(point[0]), JsonValue.Create(point[1])))]);
     }
-
-    private static string? Text(JsonNode? node) =>
-        node is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
 
     // The outlines reshaped a point at a time, in order, and then bent: a bend resamples whatever ring it is given,
     // so every point edit comes first.
