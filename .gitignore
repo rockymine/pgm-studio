@@ -2,6 +2,10 @@
 bin/
 obj/
 [Dd]ebug/
+
+# The debug board is source, not build output.
+!src/PgmStudio.Render/Debug/
+!tests/PgmStudio.Render.Tests/Debug/
 [Rr]elease/
 *.user
 *.suo
