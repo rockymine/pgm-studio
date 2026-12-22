@@ -225,40 +225,4 @@ public sealed class SoftTermsTests
 
         await Assert.That(new RouteInterference().Value(Ctx(oneSided))).IsNull();
     }
-
-    [Test]
-    public async Task Lane_width_fires_when_the_narrowest_lane_is_below_the_authored_band()
-    {
-        // a real seed's lane (10–20 blocks) scored against an absurd band [100,200] → far below → violation.
-        var ctx = BoardTestSupport.SketchFixture("isolated-spawn");
-        var score = new LaneWidth().Measure(ctx, new Limit("lane-width", 100, 200, "test"));
-        await Assert.That(score.Violation).IsNotNull();
-        await Assert.That(score.Violation!.RuleId).IsEqualTo("LN1");
-        await Assert.That(score.Distance).IsGreaterThan(0.0);
-    }
-
-    [Test]
-    public async Task Lane_width_does_not_apply_without_a_wool_lane()
-    {
-        // no wools → no lane shapes → the metric does not apply → clean, not a violation.
-        var ctx = Ctx(new TestBoard("none").Land(0, 0, 20, 20, 9));
-        await Assert.That(new LaneWidth().Value(ctx)).IsNull();
-        await Assert.That(new LaneWidth().Measure(ctx).Violation).IsNull();
-    }
-
-    [Test]
-    public async Task Lane_length_reads_the_strip_of_one_width_that_leaves_the_ground()
-    {
-        // a 30-block square with a 10-wide strip leaving it 70 blocks east, and a 10-wide islet that joins nothing
-        var ctx = Ctx(new TestBoard("none").Land(0, 0, 30, 30, 9).Land(30, 10, 100, 20, 9).Land(0, 60, 10, 150, 9), cell: 1);
-        var term = new LaneLength();
-        await Assert.That(term.Value(ctx)).IsEqualTo(70);
-        await Assert.That(term.Measure(ctx).Violation!.Finding.Rule).IsEqualTo("LN2");
-    }
-
-    [Test]
-    public async Task Lane_length_is_held_to_the_authors_band()
-    {
-        await Assert.That(new LaneLength().Limit).IsEqualTo(new Limit("lane-length", 20, 60, "blocks"));
-    }
 }

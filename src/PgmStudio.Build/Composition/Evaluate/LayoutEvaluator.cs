@@ -44,8 +44,6 @@ public static class LayoutEvaluator
         new OwnGoalDistance(),
         new OpposingGoalDistance(),
         new GoalSpawnDistance(),
-        new LaneLength(),
-        new LaneWidth(),
         .. CriterionTerm.All,
     ];
 

@@ -79,7 +79,7 @@ src/PgmStudio.Build/Composition/ContactGraph.cs	ContactGraph.FacingEdges	8
 src/PgmStudio.Build/Composition/ContactGraph.cs	ContactGraph.RegionZoneFor	6
 src/PgmStudio.Build/Composition/ContactGraph.cs	ContactGraph.SegmentCrossesInterior	12
 src/PgmStudio.Build/Composition/ContactGraph.cs	ContactGraph.WallFootprint	4
-src/PgmStudio.Build/Composition/Derive/BoardDeriver.cs	BoardDeriver.Derive	13
+src/PgmStudio.Build/Composition/Derive/BoardDeriver.cs	BoardDeriver.Derive	1
 src/PgmStudio.Build/Composition/Derive/BoardDeriver.cs	BoardDeriver.N4Seg	12
 src/PgmStudio.Build/Composition/Derive/CellFlow.cs	CellFlow.Describe	10
 src/PgmStudio.Build/Composition/Derive/CellFlow.cs	CellFlow.Legs	2

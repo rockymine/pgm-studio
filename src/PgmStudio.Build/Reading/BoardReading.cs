@@ -48,8 +48,12 @@ public static class BoardReading
                 Add(BoardRegions.Crossing, team.Key, team.Select(edge => ((int, int))edge.Inside), team, number);
         }
 
-        foreach (var (room, cells, mouth) in board.Lanes)
-            Add(BoardRegions.Lane, owners.GetValueOrDefault(board.Filled[room.Cells.First()].Owner), cells, mouth);
+        foreach (var room in board.WoolRooms.Where(room => room.Cells.Any(board.Filled.ContainsKey)))
+        {
+            var owner = owners.GetValueOrDefault(board.Filled[room.Cells.First(board.Filled.ContainsKey)].Owner);
+            foreach (var (lane, door) in Lanes(board, intent, room, owner))
+                Add(BoardRegions.Lane, owner, lane.Select(cell => ((int, int))cell), door);
+        }
         foreach (var zone in board.Zones.Where(zone => zone.Kind is "intra" or "self"))
             Add(BoardRegions.IsolationCut, TeamOf(LandBeside(board, zone.Cells, zone.Owned).Select(edge => ((int, int))edge.Inside)), zone.Cells);
         foreach (var hole in board.Voids)
@@ -57,6 +61,23 @@ public static class BoardReading
         if (joining.Count > 0)
             Add(BoardRegions.MiddleZone, null, joining.SelectMany(zone => zone.Cells));
         return regions;
+    }
+
+    private static IEnumerable<(Columns Lane, IEnumerable<BlockEdge> Door)> Lanes(BoardStructure board, MapIntent intent, BoardWoolRoom room, string? owner)
+    {
+        var cells = Set(room.Cells.Where(board.Filled.ContainsKey));
+        var island = Set(board.Islands[board.IslandOf[cells.First()]]);
+        Columns Spawns(Func<SpawnIntent, bool> of) =>
+            Columns.Of(intent.Spawns.Where(of).Select(spawn => Column.Holding(spawn.Point.X / board.Cell, spawn.Point.Z / board.Cell)));
+        var fronts = new[]
+        {
+            Set(board.FrontlineRuns.SelectMany(run => run.Edges).Select(edge => ((int, int))edge.Inside)).Intersect(island),
+            Columns.Where(island.Bounds, cell => island.Contains(cell) && cell.Beside().Any(beside => board.Build.Contains(beside))),
+            Spawns(spawn => spawn.Team != owner).Intersect(island),
+        }.FirstOrDefault(found => !found.IsEmpty) ?? Columns.Empty;
+        var others = Spawns(_ => true).Union(Set(board.WoolRooms.Where(other => other != room).SelectMany(other => other.Cells))).Except(cells);
+        return WoolLane.Of(island, cells, fronts, others, board.Cell)
+            .Select(lane => (lane, BlockEdge.Leaving(lane, beside => !cells.Contains(beside))));
     }
 
     private static List<BlockEdge> LandBeside(BoardStructure board, IEnumerable<(int, int)> zone, IReadOnlySet<int> islands) =>
@@ -77,6 +98,8 @@ public static class BoardReading
         foreach (var wool in intent.Wools ?? []) owners.TryAdd(wool.Id, wool.Owner);
         return owners;
     }
+
+    private static Columns Set(IEnumerable<(int X, int Z)> cells) => Columns.Of(cells.Select(cell => (Column)cell));
 
     private static Columns Blocks(IEnumerable<(int X, int Z)> cells, int size) =>
         Columns.Of(cells.SelectMany(cell => Columns.Of(ColumnRect.FromSize(cell.X, cell.Z, 1, 1).Scaled(size))));

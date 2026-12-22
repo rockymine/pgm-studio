@@ -53,7 +53,7 @@ public sealed class BoardReadingTests
         await Assert.That(Of(BoardRegions.IsolationCut, "red").Columns).IsEqualTo(Columns.Of(new ColumnRect(20, 20, 30, 30)));
         await Assert.That(Of(BoardRegions.MiddleZone, null).Columns).IsEqualTo(Columns.Of(new ColumnRect(-5, -10, 5, 10)).Except(Columns.Of(new ColumnRect(-2, -2, 2, 2))));
         await Assert.That(regions.Where(region => region.Word == BoardRegions.Lane && region.Team == "red").Select(region => region.Columns.Bounds))
-            .IsEquivalentTo([new ColumnRect(-20, 10, -10, 70), new ColumnRect(30, 20, 40, 30)]);
+            .IsEquivalentTo([new ColumnRect(-20, 40, -10, 70), new ColumnRect(30, 20, 40, 30)]);
     }
 
     [Test]

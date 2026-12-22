@@ -67,6 +67,7 @@ Cells	O4	Cell-set primitives over (x, z) pairs: neighbours, flood fill, stretche
 Cells.HasDiagonalPinch(Columns)	O4	Whether two held columns anywhere meet at a corner alone, the two beside that corner both unheld.	
 Cells.MinVertexCut(Columns,Columns,Columns)	O4	The fewest columns that keep the two ends apart, empty where they already are, null where they touch.	
 Cells.RayCut(Columns,ColumnRect,bool,bool)	O4	The columns from the edge of hole along its median line out to bounds.	
+Cells.ShortestWay(Columns,Columns,Columns)	O4	The shortest walk through within that joins two places and cuts no corner, or empty.	
 Cells.WaysRound(Column,Column,Columns,Columns,bool)	O4	On how many sides of hole, 0 to 2, a route passes, cut along x where horizontal.	
 Centerline	O8	The dense curve a drawn open chain of points is read as.	
 Centerline.Aside(IReadOnlyList<double[]>,IReadOnlyList<double>)	O8	Every point moved to its left by its own distance, square to the points beside it.	
@@ -136,7 +137,7 @@ Columns.HasFold()	A4	Whether the set doubles back on itself: some row or column 
 Columns.Holes(Neighbours)	A4	The set's holes: every part of the columns it does not hold that no path of neighbours steps through unheld columns joins to the outside.	
 Columns.Intersect(Columns)	A4	The columns both sets hold.	
 Columns.IsEmpty	A4	Whether it holds no column.	
-Columns.Lanes(int,int)	A4	The lanes of the set: straight strips that keep one width, between minWidth and maxWidth, along their whole length, at least twice as long as wide, and joined to other held columns.	
+Columns.Joins(IEnumerable<Column>,Columns,Columns)	A4	Whether edge steps through the set, clear of without, join from to to.	
 Columns.Middle	A4	The column holding the mean of the held columns' centres, itself held or not.	
 Columns.Of(ColumnRect)	A4	Every column of rect.	
 Columns.Of(IEnumerable<Column>)	A4	The set of columns; a column named twice is held once.	
@@ -704,6 +705,9 @@ StepEdges.Break(IReadOnlyDictionary<(intX,intZ),int>,Func<(intX,intZ),bool>,int)
 StepEdges.LongestPiece	out	The longest piece of an edge that moves.	
 StepEdges.LongestRun	out	The fewest blocks a step's edge runs straight for, for it to be broken.	
 StepEdges.ShortestPiece	out	The shortest piece of an edge that moves.	
+StraightCut	O4	One straight line across a column set.	
+StraightCut.Directions	O4	How many directions a cut is tried in, evenly over a half turn.	
+StraightCut.Through(Column,Columns,double)	O4	The cuts through the middle of at up to longest long, one a direction, shortest first.	
 StrokeOutline	O9	The closed outline of a line's band, its ends square or round, and the half-width the band reaches along it.	
 StrokeOutline.Ring(IReadOnlyList<double[]>,double,LineWidths?,LineEnds)	O9	The closed outline radius blocks to each side of the line; empty for a bare line.	
 SurfaceGradient	O10	How steeply a surface of whole-block heights is inclined at a cell — the one formula, so a paint that picks a material by angle, a read-back that prints one, and a rule that measures how much of a board is level cannot answer differently about the same ground.	

@@ -87,6 +87,8 @@ public static class MeasureCatalogue
         new("extent", "count of each team", "regions", typeof(RegionCount), nameof(RegionCount.ByTeam), RegionReadings.OfEachTeam),
         new("extent", "teams", "teams", typeof(RegionCount), nameof(RegionCount.ByTeam), RegionReadings.Teams),
         new("extent", "widest front line", "blocks", typeof(RegionWidth), nameof(RegionWidth.Widest), RegionReadings.WidestFrontLine),
+        new("extent", "narrowest lane", "blocks", typeof(LaneSizes), nameof(LaneSizes.Of), RegionReadings.NarrowestLane),
+        new("extent", "longest lane", "blocks", typeof(LaneSizes), nameof(LaneSizes.Of), RegionReadings.LongestLane),
         new("extent", "middle zone across", "blocks", typeof(RegionWidth), nameof(RegionWidth.MiddleZone), RegionReadings.MiddleAcross),
         new("extent", "middle zone along", "blocks", typeof(RegionWidth), nameof(RegionWidth.MiddleZone), RegionReadings.MiddleAlong),
         new("extent", "middle zone needed", "blocks", typeof(RegionWidth), nameof(RegionWidth.Needed), RegionReadings.MiddleNeeded),
