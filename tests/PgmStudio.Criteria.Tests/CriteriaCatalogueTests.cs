@@ -26,7 +26,7 @@ public sealed class CriteriaCatalogueTests
     private static readonly string[] JudgingThemselves =
     [
         "AlignmentCriteria", "BlockCriteria", "BuildZoneCriteria", "ChestCriteria", "EnclosureCriteria", "GoalSightCriteria",
-        "GroundCriteria", "HouseCriteria", "NeckCriteria", "ObserverCriteria", "PathCriteria", "PieceCriteria", "PlacementCriteria",
+        "NeckCriteria", "ObserverCriteria", "PlacementCriteria",
         "SpacingCriteria", "SpawnCriteria", "StatementCriteria", "SymmetryCriteria", "WallCriteria", "WoolRoomCriteria",
     ];
 

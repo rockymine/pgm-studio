@@ -2,6 +2,7 @@ using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Minecraft.Movement;
+using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
 namespace PgmStudio.Measures;
@@ -73,6 +74,20 @@ public static class Distance
                         return (held.Piece, (near.X, met.Lowest, near.Z));
             }
         return null;
+    }
+
+    /// <summary>Whether a block carries what lies on it: ground, a schematic or an enclosure.</summary>
+    public static bool Carries(RecordedBlock? block) =>
+        block is { Piece.OfTheGround: true } or { Piece.Kind: PieceKinds.Schematic or PieceKinds.Enclosure };
+
+    /// <summary>The places to stand on each drawn shape, on land that holds a place walked to from a spawn.</summary>
+    public static IReadOnlyDictionary<PieceId, List<WalkPlace>> Standing(Space space, WalkGround ground)
+    {
+        var land = Columns.Of(ground.Ground.Select(place => (Column)place.Cell).Distinct()).Reached(space.Walked.Select(place => (Column)place.Cell));
+        return ground.Ground
+            .Select(place => (Place: place, Owner: space.Record.BlockAt(place.X, place.Y - 1, place.Z)?.Piece))
+            .Where(standing => standing.Owner is { Kind: PieceKinds.Shape } && land.Contains(standing.Place.Cell))
+            .GroupBy(standing => standing.Owner!.Value, standing => standing.Place).ToDictionary(shape => shape.Key, shape => shape.ToList());
     }
 
     /// <summary>Every face-joined group of carrying blocks with no face path to the floor through carrying blocks.</summary>

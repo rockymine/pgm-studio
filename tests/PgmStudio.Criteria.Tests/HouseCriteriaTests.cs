@@ -17,8 +17,8 @@ public sealed class HouseCriteriaTests
 
     private static void House(VoxelWorld world, WorldProvenance record, int minX, int floor, PieceId owner)
     {
-        record.LayRect(minX, 0, minX + 2, 2, floor, floor, owner);
-        record.LayRect(minX, 0, minX + 2, 2, floor + 4, floor + 4, owner);
+        record.LayRect(minX, 0, minX + 2, 2, floor, floor, owner, StampParts.House);
+        record.LayRect(minX, 0, minX + 2, 2, floor + 4, floor + 4, owner, StampParts.House);
         for (var x = minX; x <= minX + 2; x++)
             for (var z = 0; z <= 2; z++)
             {
@@ -47,7 +47,7 @@ public sealed class HouseCriteriaTests
             Clear: places.ToDictionary(place => place, _ => 3));
         var intent = new MapIntent { Spawns = [new SpawnIntent { Team = "red", Point = new Pt(11.5, 11, 1.5) }] };
 
-        var faults = CriteriaCatalogue.Judge(new Space(record, world, ground, Standing: Standing.Stated(intent)), HouseCriteria.All);
+        var faults = Failing.Of(new Space(record, world, ground, Standing: Standing.Stated(intent)), HouseCriteria.All);
 
         await Assert.That(faults.Select(fault => (fault.Criterion, fault.Subject.ToString()))).IsEquivalentTo(
             [(HouseCriteria.HouseEntered, Raised.ToString()), (HouseCriteria.HouseFloorHidden, Raised.ToString())]);

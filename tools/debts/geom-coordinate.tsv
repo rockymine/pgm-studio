@@ -366,7 +366,6 @@ src/PgmStudio.Client/Features/Sketch/SketchNotesStep.razor.cs	SketchNotesStep.Pi
 src/PgmStudio.Client/Features/Sketch/SketchNotesStep.razor.cs	SketchNotesStep.PointerMove	1
 src/PgmStudio.Client/Features/Sketch/SketchTool.RoomHouse.cs	SketchTool.LoadRoomHouseAsync	2
 src/PgmStudio.Client/Models/OrbitAssignment.cs	OrbitAssignment.ByCoveredAnchorSet	4
-src/PgmStudio.Criteria/Blocks/BlockCriteria.cs	BlockCriteria.Open	2
 src/PgmStudio.Criteria/Goals/SpacingCriteria.cs	SpacingCriteria.Behind	2
 src/PgmStudio.Criteria/Goals/SpacingCriteria.cs	SpacingCriteria.Judge	4
 src/PgmStudio.Criteria/Goals/WoolRoomCriteria.cs	WoolRoomCriteria.Near	2
