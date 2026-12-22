@@ -150,8 +150,8 @@ public static class ReaderTable
             }
             : []);
 
-    private static IEnumerable<Piece> ScoreBoxes(ReadMap map) => (map.Intent.ScoreBoxes ?? []).Select((score, index) =>
-        new Piece(new PieceId(PieceKinds.ScoreBox, $"{index}", 0),
+    private static IEnumerable<Piece> ScoreBoxes(ReadMap map) => (map.Intent.ScoreBoxes ?? []).Select(score =>
+        new Piece(score.Stamp,
             new Placement(Frame.OfSide(score.Box.Footprint, SideWords.OfWord(score.Door) ?? Side.South), new Height.Absolute(score.Box.MinY)), Settings: score));
 
     private static IEnumerable<Piece> Observer(ReadMap map) => map.Intent.Observer is { } observer

@@ -280,7 +280,13 @@ So `BuildIntent.Mode` is one of `BuildModes` — `void`, `never`, `only` — and
 rule. `never` is one apply rule over `everywhere`, `block-place="never"` with `block-break="never"`, which
 leaves using a block — a door, a button — alone. `only` is the same rule deciding by an `any` of the named
 materials. The two are the board's whole block rule rather than a second rule beside the void's, so §5b's
-caution about a wider rule does not apply to them; they still come last, after the spawn protections.
+caution about a wider rule does not apply to them; they still come last, after the spawn protections. A map that pays a
+score and states no `BuildIntent` is played under the same default.
+
+**Where a map does hand out blocks, its goals still cannot be broken.** On a `void` or `only` board `GoalGuardGenerator`
+writes `block="never"` over the region `unbreakable`: the pad of each hill, the block of each flag's banner with the one
+under and the one over it, and each score box with its cobweb, its floor and one block of the wall round it. The rule stands
+before the board's own, so it decides first.
 
 **The spawn kit hands out the blocks the mode lets a player place, and the tools that work them.** The fighting
 half of the Standard kit — sword, infinity bow, arrow, golden apple, armour, the spawn's resistance — is on
