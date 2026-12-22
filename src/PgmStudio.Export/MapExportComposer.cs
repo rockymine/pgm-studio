@@ -82,9 +82,7 @@ public static class MapExportComposer
                 return BuildAndCompose(doc, Encoding.UTF8.GetString(layoutBytes), intent!, accounts: accounts,
                                        placesJson: placesJson, overrideRefusals: overrideRefusals);
 
-            // Every check of the composed document (Checks, CheckStation.Xml), then, for an authored map, every
-            // check of the walk over the world scanned into the store (CheckStation.Walk). A map that ships its own
-            // world has no authored ground to be held to, so it is asked only what PGM refuses at load.
+            // An authored map is also walked; one that ships its own world answers only what PGM refuses at load.
             var stops = new Stops(overrideRefusals);
             var xmlChecks = Checks.Each(CheckStation.Xml,
                 new ComposedMap(doc, isIntent && intent is not null ? Standing.Stated(intent) : null, isIntent, isIntent ? banners ?? [] : null,
@@ -94,7 +92,7 @@ public static class MapExportComposer
             try
             {
                 IReadOnlyList<(string Gate, Findings Findings)> walkChecks = isIntent
-                    ? Checks.Each(CheckStation.Walk, new MapWalk(doc, WorldWalk.Ground(doc, segments), zones))
+                    ? ImportedWalk.Checks(doc, WorldWalk.Ground(doc, segments), zones)
                     : [];
                 if (stops.At(Refused(walkChecks)) is { } cutOff) return cutOff;
 
