@@ -499,6 +499,10 @@ is blurred with a Gaussian of 1 block. A column takes the blur by a share that i
 ground that stays and grows to 0.6 at 5 blocks from it, so the mesh meets laid ground at its rim and the
 triangles' edges do not show in the open.
 
+**Points on one circle are joined by one rule.** Any diagonal of a square lattice makes Delaunay triangles, so
+`Delaunay` takes the diagonal whose ends are nearest in height, then the higher one, then the shorter one. The surface
+is the same wherever the lattice starts, in any order of the points, and on every side of a symmetric map.
+
 **A mesh is laid last in its layer, whatever its place in the document.** Every other standing shape of the layer
 settles first, so the mesh reads a road's sides and a flat that are stated after it, and its stage,
 `shape:<id>`, follows theirs. It closes the sheer outer wall a lofted side leaves where it ends over the floor:

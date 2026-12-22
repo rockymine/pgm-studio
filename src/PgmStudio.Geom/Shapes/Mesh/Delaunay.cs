@@ -1,13 +1,6 @@
 namespace PgmStudio.Geom.Algorithms;
 
-/// <summary>
-/// The Delaunay triangulation of a set of <c>[x, z]</c> points, by Bowyer–Watson insertion: each point in turn
-/// removes the triangles whose circumcircle holds it and fans the hole it leaves to itself. The triangles are
-/// index triples into the points, counter-clockwise, in the shape <see cref="Triangulation.Interpolate"/> and
-/// <see cref="Triangulation.Raster"/> read heights over. A point equal to an earlier one is left out; fewer than
-/// three points, or all of them on one line, answer no triangle. Points on one circle, such as the corners of a square,
-/// are joined by the diagonal whose ends are nearest in height, then by the higher, then by the shorter one.
-/// </summary>
+/// <summary>The Delaunay triangles over a set of points, where points on one circle are joined by the diagonal nearest to level.</summary>
 public static class Delaunay
 {
     private const double Reach = 1000;
