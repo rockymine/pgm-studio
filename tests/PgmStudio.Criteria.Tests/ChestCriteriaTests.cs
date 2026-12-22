@@ -14,7 +14,7 @@ public sealed class ChestCriteriaTests
         world.AddTileEntity(0, 0, ChestBuilder.Chest(0, 5, 0, []));
         world.AddTileEntity(4, 0, ChestBuilder.Chest(4, 5, 0, [(0, ChestBuilder.Item("minecraft:planks", 16))]));
 
-        var faults = CriteriaCatalogue.Judge(new Space(new WorldProvenance(), world), ChestCriteria.All);
+        var faults = Failing.Of(new Space(new WorldProvenance(), world), ChestCriteria.All);
 
         await Assert.That(faults.Select(fault => fault.Where[0])).IsEquivalentTo([(0, 5, 0)]);
     }

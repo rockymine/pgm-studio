@@ -19,15 +19,17 @@ public static class Judge
     private static IEnumerable<Judgement> Settled(IEnumerable<Judgement> judged)
     {
         var all = judged.ToList();
-        var failed = all.Where(judgement => !judgement.Met).ToList();
-        return failed.Count > 0 ? failed : all.DistinctBy(judgement => judgement.Subject);
+        return all.Where((judgement, index) => !judgement.Met || !all.Where((other, at) => (at < index || !other.Met) && Covers(other, judgement)).Any());
     }
+
+    private static bool Covers(Judgement other, Judgement met) =>
+        other.Subject == met.Subject && (met.Where.Count == 0 || (other.Where.Count > 0 && other.Where[0] == met.Where[0]));
 
     private static Judgement Held(Space space, Criterion criterion, Subject asked, Reading reading)
     {
         var subject = reading.Subject ?? asked;
         var broken = reading.Value is { } value ? criterion.Limits.FirstOrDefault(limit => limit.Outside(value) > 0) : null;
-        if (reading.Holds && broken is null) return criterion.Judged(subject, true, []);
+        if (reading.Holds && broken is null) return reading.Subject is null ? criterion.Judged(subject, true, []) : criterion.Judged(subject, true, reading.Where ?? [], reading.Says);
         return criterion.Judged(subject, false, reading.Where ?? Own(space, subject), broken is null ? reading.Says : $"{reading.Says}, {broken.Words}") with
         {
             Against = reading.Against, Measured = reading.Value, Step = reading.Step, Edit = Clearing.Move(space, criterion, subject),

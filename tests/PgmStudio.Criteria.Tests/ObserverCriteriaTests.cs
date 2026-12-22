@@ -26,7 +26,7 @@ public sealed class ObserverCriteriaTests
         Stand(record, paired, 10, (10, 1), (11, 1), (10, -1), (11, -1));
         Stand(record, beside, 40, (40, 1), (41, 1));
 
-        var faults = CriteriaCatalogue.Judge(new Space(record), ObserverCriteria.All);
+        var faults = Failing.Of(new Space(record), ObserverCriteria.All);
 
         await Assert.That(faults.Select(fault => fault.Subject)).IsEquivalentTo([new Subject(lone)]);
     }
