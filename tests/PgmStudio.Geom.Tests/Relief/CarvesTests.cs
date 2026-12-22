@@ -89,7 +89,7 @@ public sealed class CarvesTests
     public async Task A_tunnel_fanned_by_a_half_turn_cuts_the_same_space_at_its_image()
     {
         var bent = MaskArea.Of(Shape.Line([[2.5, 8.5], [14.5, 12.5], [26.5, 9.5]], 2.5));
-        var spec = new CarveSpec { Op = CarveOp.Tunnel, Areas = MaskArea.Fanned([bent], ["rot_180"], 20, 20), Mouth = 0,
+        var spec = new CarveSpec { Op = CarveOp.Tunnel, Areas = MaskArea.Fanned([bent], new Fold("rot_180", 20, 20)), Mouth = 0,
                                    PointFloors = [[10.0, 10.0, 10.0], [10.0, 10.0, 10.0]] };
         var air = Carves.Cut(spec, (x, z) => 40).Air.ToHashSet();
 

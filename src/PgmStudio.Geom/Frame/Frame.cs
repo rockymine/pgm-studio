@@ -5,6 +5,15 @@ namespace PgmStudio.Geom;
 /// <param name="Turn">How the local axes are turned about the origin column's centre.</param>
 public readonly record struct Frame(Column Origin, Turn Turn = Turn.None)
 {
+    /// <summary>The frame of a side: local x runs along it from its low end, local z out of the rectangle.</summary>
+    public static Frame OfSide(ColumnRect rect, Side side) => side switch
+    {
+        Side.North => new(new Column(rect.MinX, rect.MinZ - 1), Turn.FlipZ),
+        Side.South => new(new Column(rect.MinX, rect.MaxZ)),
+        Side.West => new(new Column(rect.MinX - 1, rect.MinZ), Turn.Clockwise),
+        _ => new(new Column(rect.MaxX, rect.MinZ), Turn.Transpose),
+    };
+
     /// <summary>Where a local column lands on the map.</summary>
     public Column ToMap(Column local)
     {

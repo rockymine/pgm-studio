@@ -995,9 +995,8 @@ public static class HouseStamper
         if (doors.Any(door => door.Wall == wall && along >= door.Lo - 1 && along < door.Lo + door.Width + 1))
             along = wall.Facing.Handed(reflected, lo, hi, Math.Max(hi - 1, lo));
 
-        var (wallX, wallZ) = wall.Cell(along);
         var (inX, inZ) = wall.Inward;
-        return (wallX + inX, wallZ + inZ);
+        return ((Column)wall.Cell(along)).Shifted(inX, inZ);
     }
 
     /// <summary>The wall cells of <paramref name="plan"/> a bay post of <paramref name="storey"/> stands in: every
@@ -1139,20 +1138,16 @@ public static class HouseStamper
     /// runs more than five blocks unsupported.</summary>
     private static List<(int X, int Z)> PorchPosts(BuildingPlan porch, Side outer, bool reflected)
     {
-        var alongX = outer.AlongX();
-        var (lo, hi) = alongX ? (porch.MinX, porch.MaxX) : (porch.MinZ, porch.MaxZ);
-        // The line the open edge stands on: the deck's own low or high side of the axis the edge faces along.
-        var (sideLo, sideHi) = alongX ? (porch.MinZ, porch.MaxZ) : (porch.MinX, porch.MaxX);
-        var fixedAt = outer.Positive() ? sideHi : sideLo;
+        var openSide = Frame.OfSide(porch.Bounds, outer);
 
         const int longestSpan = 5;
-        var run = hi - lo;
+        var run = porch.Bounds.Along(outer).Length - 1;
         var spans = Math.Max(1, (run + longestSpan - 1) / longestSpan);
         var posts = new List<(int X, int Z)>();
         for (var index = 0; index <= spans; index++)
         {
-            var along = outer.Handed(reflected, lo, hi, lo + (int)Math.Round((double)index * run / spans));
-            posts.Add(alongX ? (along, fixedAt) : (fixedAt, along));
+            var along = outer.Handed(reflected, 0, run, (int)Math.Round((double)index * run / spans));
+            posts.Add(openSide.ToMap(new Column(along, -1)));
         }
         return posts;
     }
@@ -1161,19 +1156,8 @@ public static class HouseStamper
     /// it. The edge against the wall is not one of them; the wall is already there.</summary>
     private static IEnumerable<(int X, int Z)> PorchRail(BuildingPlan porch, Side outer)
     {
-        // The side against the house is the one across the deck from the open edge, and the line it stands on
-        // is that side's own end of the axis it faces along.
-        var wallSide = outer.Opposite();
-        var alongX = wallSide.AlongX();
-        var (sideLo, sideHi) = alongX ? (porch.MinZ, porch.MaxZ) : (porch.MinX, porch.MaxX);
-        var wallLine = wallSide.Positive() ? sideHi : sideLo;
-
-        for (var x = porch.MinX; x <= porch.MaxX; x++)
-            for (var z = porch.MinZ; z <= porch.MaxZ; z++)
-            {
-                if (!porch.OnPerimeter(x, z)) continue;
-                if ((alongX ? z : x) != wallLine) yield return (x, z);
-            }
+        var againstHouse = porch.Bounds.Strip(outer.Opposite(), -1);
+        return porch.Cells().Where(cell => porch.OnPerimeter(cell.X, cell.Z) && !againstHouse.Contains(cell));
     }
 
     /// <summary>The gap a flat lid carries, or null for a roof that has none. Sloped forms never take one:

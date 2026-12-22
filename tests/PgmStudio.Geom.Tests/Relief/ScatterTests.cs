@@ -53,7 +53,7 @@ public sealed class ScatterTests
     public async Task Lumps_fanned_by_a_half_turn_lay_the_same_lumps_at_the_image()
     {
         var field = Flat(50);
-        var areas = MaskArea.Fanned([MaskArea.Of(Shape.Ellipse(10.5, 12.5, 7, 5))], ["rot_180"], 20, 20);
+        var areas = MaskArea.Fanned([MaskArea.Of(Shape.Ellipse(10.5, 12.5, 7, 5))], new Fold("rot_180", 20, 20));
         field.Run(new ModifierSpec { Op = ModifierOp.Lumps, Areas = areas, Count = 10, Seed = 7 });
 
         await Assert.That(field.Heights.Max()).IsGreaterThan(50);
@@ -94,7 +94,7 @@ public sealed class ScatterTests
     public async Task A_shatter_over_a_folded_board_is_the_same_at_every_image()
     {
         var field = Flat(50);
-        var board = MaskArea.Fanned([MaskArea.Board], ["rot_180"], 20, 20);
+        var board = MaskArea.Fanned([MaskArea.Board], new Fold("rot_180", 20, 20));
         field.Run(new ModifierSpec { Op = ModifierOp.Shatter, Areas = board, Cell = 8 });
 
         await Assert.That(HalfTurnSymmetric(field)).IsTrue();

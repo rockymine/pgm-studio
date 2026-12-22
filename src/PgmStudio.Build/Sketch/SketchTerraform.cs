@@ -34,11 +34,11 @@ internal static class SketchTerraform
 {
     /// <summary>Apply every enabled modifier, in list order, to the segments, filling the moved columns and courses, and answer the water.</summary>
     public static Dictionary<(int X, int Z), WetColumn> Run(SketchLayout? state, List<ColumnSegment> segments,
-                                                      IReadOnlyList<string> axes, double centreX, double centreZ,
+                                                      Fold fold,
                                                       IReadOnlySet<(int X, int Z)> lofted,
                                                       List<int>? changed = null,
                                                       List<(int At, string Id, List<((int X, int Z) Cell, CourseSet Before, CourseSet After)> Columns)>? moves = null) =>
-        RunStack(state, segments, axes, centreX, centreZ, lofted, changed, moves);
+        RunStack(state, segments, fold, lofted, changed, moves);
 
     /// <summary>The index of each column's ground: its highest segment among the layers that are terrain.</summary>
     internal static Dictionary<(int X, int Z), int> TopsOf(SketchLayout? state, List<ColumnSegment> segments)
@@ -56,7 +56,7 @@ internal static class SketchTerraform
     }
 
     private static Dictionary<(int X, int Z), WetColumn> RunStack(SketchLayout? state, List<ColumnSegment> segments,
-                                                                  IReadOnlyList<string> axes, double centreX, double centreZ,
+                                                                  Fold fold,
                                                                   IReadOnlySet<(int X, int Z)> lofted,
                                                                   List<int>? changed,
                                                                   List<(int At, string Id, List<((int X, int Z) Cell, CourseSet Before, CourseSet After)> Columns)>? moves)
@@ -68,7 +68,7 @@ internal static class SketchTerraform
         if (state?.Modifiers is not { Count: > 0 } modifiers) return wet;
         var steps = new List<(int At, SketchModifierJson Modifier, ModifierSpec Spec)>();
         for (var at = 0; at < modifiers.Count; at++)
-            if (!modifiers[at].Off && SpecOf(modifiers[at], axes, centreX, centreZ) is { } spec)
+            if (!modifiers[at].Off && SpecOf(modifiers[at], fold) is { } spec)
                 steps.Add((at, modifiers[at], spec));
         if (steps.Count == 0) return wet;
 
@@ -307,9 +307,8 @@ internal static class SketchTerraform
 
     /// <summary>A modifier's mask outlines, fanned as the modifier is; none for a modifier that states too little
     /// to draw.</summary>
-    internal static IReadOnlyList<MaskArea> AreasOf(SketchModifierJson modifier, IReadOnlyList<string> axes,
-                                                    double centreX, double centreZ) =>
-        SpecOf(modifier, axes, centreX, centreZ) is { Areas: { Count: > 0 } areas } ? areas : [];
+    internal static IReadOnlyList<MaskArea> AreasOf(SketchModifierJson modifier, Fold fold) =>
+        SpecOf(modifier, fold) is { Areas: { Count: > 0 } areas } ? areas : [];
 
     /// <summary>The <paramref name="cells"/> within <paramref name="width"/> blocks of any of
     /// <paramref name="areas"/>: inside one, or that far past its rim; a board mask is near every cell.</summary>
@@ -326,10 +325,8 @@ internal static class SketchTerraform
         return near;
     }
 
-    /// <summary>A carving modifier as the world build cuts it, with its areas fanned as the stack fans them and each
-    /// area's stated point floors carried onto its images; null for a modifier that does not carve, is off, or
-    /// states too little to draw.</summary>
-    internal static CarveSpec? CarveOf(SketchModifierJson modifier, IReadOnlyList<string> axes, double centreX, double centreZ)
+    /// <summary>A carving modifier as the world build cuts it, or null where it carves nothing.</summary>
+    internal static CarveSpec? CarveOf(SketchModifierJson modifier, Fold fold)
     {
         if (modifier.Off) return null;
         CarveOp? op = modifier.Op switch
@@ -346,7 +343,7 @@ internal static class SketchTerraform
         {
             if (AreaOf(stated) is not { } area) continue;
             IReadOnlyList<double?> pointFloors = [.. (stated.Points ?? []).Select(point => point is { Length: >= 3 } && double.IsFinite(point[2]) ? point[2] : (double?)null)];
-            foreach (var image in modifier.Mask?.Mirror == true ? MaskArea.Fanned([area], axes, centreX, centreZ) : [area])
+            foreach (var image in modifier.Mask?.Mirror == true ? MaskArea.Fanned([area], fold) : [area])
             {
                 areas.Add(image);
                 floors.Add(pointFloors);
@@ -364,7 +361,7 @@ internal static class SketchTerraform
         };
     }
 
-    private static ModifierSpec? SpecOf(SketchModifierJson modifier, IReadOnlyList<string> axes, double centreX, double centreZ)
+    private static ModifierSpec? SpecOf(SketchModifierJson modifier, Fold fold)
     {
         ModifierOp? op = modifier.Op switch
         {
@@ -391,7 +388,7 @@ internal static class SketchTerraform
         if (op is null) return null;
 
         var areas = (modifier.Mask?.Areas ?? []).Select(AreaOf).OfType<MaskArea>().ToList();
-        if (modifier.Mask?.Mirror == true) areas = MaskArea.Fanned(areas, axes, centreX, centreZ);
+        if (modifier.Mask?.Mirror == true) areas = MaskArea.Fanned(areas, fold);
 
         return new ModifierSpec
         {

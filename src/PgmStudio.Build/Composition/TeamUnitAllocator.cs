@@ -42,7 +42,7 @@ public static class TeamUnitAllocator
     public static BoxLayout? Allocate(
         ComposeEnvelope env, ComposeRng rng, CrossingDesign? crossing = null)
     {
-        var frame = Frame.For(env.Symmetry);
+        var frame = UnitPlacement.FrameOf(env.Symmetry);
         var laneWidth = env.LaneWidth;                          // the map-wide lane width, from the band
         // what a goal keeps clear of its neighbour. Held apart from the lane width because they are different
         // quantities — one is how wide a corridor is, the other how much ground a goal keeps around it — and
@@ -78,7 +78,7 @@ public static class TeamUnitAllocator
         // mid box arithmetic decides how far the unit's front sits from the axis); the plain default otherwise
         var hubUMin = (crossing?.HalfGapCells ?? Envelope.AxisMarginCells) + frontReach;
         var hubVMin = -(hubV / 2);
-        var hubRect = frame.ToRect(hubUMin, hubU, hubVMin, hubV);
+        var hubRect = frame.ToMap(ColumnRect.FromSize(hubVMin, hubUMin, hubV, hubU));
 
         // The compound comes first, because a neighbour docks onto what the hub OFFERS rather than onto its
         // bounding box. Pick the form from the box's real dims (frame-mapped — the wide axis affords the wide

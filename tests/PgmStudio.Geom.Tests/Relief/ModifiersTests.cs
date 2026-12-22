@@ -348,7 +348,7 @@ public sealed class ModifiersTests
     public async Task Fanned_areas_raise_a_pair_of_images_equally()
     {
         var field = Flat(50);
-        var areas = MaskArea.Fanned([MaskArea.Of(Shape.Ellipse(8.5, 11.5, 6, 4, turnDegrees: 30))], ["rot_180"], 20, 20);
+        var areas = MaskArea.Fanned([MaskArea.Of(Shape.Ellipse(8.5, 11.5, 6, 4, turnDegrees: 30))], new Fold("rot_180", 20, 20));
         field.Run(Hill(areas.ToArray()));
 
         for (var x = 0; x < Size; x++)
@@ -403,8 +403,8 @@ public sealed class ModifiersTests
         var board = ReliefField.Flat(40, 40, 50);
         var area = ReliefField.Flat(40, 40, 50);
         var warped = new ReliefField(40, 40, (x, z) => 50 + 0.3 * x + 0.1 * z * z % 7);
-        board.Run(new ModifierSpec { Op = ModifierOp.Noise, Areas = MaskArea.Fanned([MaskArea.Board], ["rot_180"], 20, 20), Sizes = [new(9, 3, 3)] });
-        area.Run(new ModifierSpec { Op = ModifierOp.Noise, Areas = MaskArea.Fanned([MaskArea.Of(Shape.Ellipse(9.5, 11.5, 8, 6))], ["rot_180"], 20, 20), Sizes = [new(5, 2, 2)] });
+        board.Run(new ModifierSpec { Op = ModifierOp.Noise, Areas = MaskArea.Fanned([MaskArea.Board], new Fold("rot_180", 20, 20)), Sizes = [new(9, 3, 3)] });
+        area.Run(new ModifierSpec { Op = ModifierOp.Noise, Areas = MaskArea.Fanned([MaskArea.Of(Shape.Ellipse(9.5, 11.5, 8, 6))], new Fold("rot_180", 20, 20)), Sizes = [new(5, 2, 2)] });
 
         await Assert.That(board.Heights.Distinct().Count()).IsGreaterThan(100);
         await Assert.That(Symmetric(board)).IsTrue();

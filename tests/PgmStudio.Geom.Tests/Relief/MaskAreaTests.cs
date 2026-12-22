@@ -86,7 +86,7 @@ public sealed class MaskAreaTests
     [Test]
     public async Task Fanning_adds_each_image_once()
     {
-        var fanned = MaskArea.Fanned([MaskArea.Of(Shape.Ellipse(4, 6, 3, 3))], ["rot_180"], 10, 10);
+        var fanned = MaskArea.Fanned([MaskArea.Of(Shape.Ellipse(4, 6, 3, 3))], new Fold("rot_180", 10, 10));
 
         await Assert.That(fanned.Count).IsEqualTo(2);
         await Assert.That(fanned[1].E(16, 14)).IsEqualTo(0).Within(1e-12);
@@ -99,10 +99,10 @@ public sealed class MaskAreaTests
         var square = MaskArea.Of(Shape.Polygon([[5, 5], [15, 5], [15, 15], [5, 15]]));
         var tilted = MaskArea.Of(Shape.Ellipse(10, 10, 8, 3, turnDegrees: 25));
 
-        await Assert.That(MaskArea.Fanned([circle], ["rot_180"], 10, 10).Count).IsEqualTo(1);
-        await Assert.That(MaskArea.Fanned([square], ["rot_180"], 10, 10).Count).IsEqualTo(1);
-        await Assert.That(MaskArea.Fanned([tilted], ["rot_180"], 10, 10).Count).IsEqualTo(1);
-        await Assert.That(MaskArea.Fanned([circle], ["rot_90", "rot_180", "rot_270"], 10, 10).Count).IsEqualTo(1);
+        await Assert.That(MaskArea.Fanned([circle], new Fold("rot_180", 10, 10)).Count).IsEqualTo(1);
+        await Assert.That(MaskArea.Fanned([square], new Fold("rot_180", 10, 10)).Count).IsEqualTo(1);
+        await Assert.That(MaskArea.Fanned([tilted], new Fold("rot_180", 10, 10)).Count).IsEqualTo(1);
+        await Assert.That(MaskArea.Fanned([circle], new Fold("rot_90", 10, 10)).Count).IsEqualTo(1);
     }
 
     [Test]
@@ -110,13 +110,13 @@ public sealed class MaskAreaTests
     {
         var drawn = new[] { MaskArea.Of(Shape.Ellipse(4, 6, 3, 3)), MaskArea.Of(Shape.Ellipse(16, 14, 3, 3)) };
 
-        await Assert.That(MaskArea.Fanned(drawn, ["rot_180"], 10, 10).Count).IsEqualTo(2);
+        await Assert.That(MaskArea.Fanned(drawn, new Fold("rot_180", 10, 10)).Count).IsEqualTo(2);
     }
 
     [Test]
     public async Task A_board_has_no_image()
     {
-        await Assert.That(MaskArea.Fanned([MaskArea.Board], ["rot_180"], 10, 10).Count).IsEqualTo(1);
+        await Assert.That(MaskArea.Fanned([MaskArea.Board], new Fold("rot_180", 10, 10)).Count).IsEqualTo(1);
     }
 
     private static readonly double[][] Track = [[0, 0], [10, 0], [10, 10]];
@@ -200,11 +200,11 @@ public sealed class MaskAreaTests
     {
         var through = MaskArea.Of(Shape.Line([[0, 10], [20, 10]], 2));
 
-        await Assert.That(MaskArea.Fanned([through], ["mirror_x"], 10, 10).Count).IsEqualTo(1)
+        await Assert.That(MaskArea.Fanned([through], new Fold("mirror_x", 10, 10)).Count).IsEqualTo(1)
             .Because("the reflection across x = 10 swaps the line's ends and keeps its south hand south");
-        await Assert.That(MaskArea.Fanned([through], ["mirror_z"], 10, 10).Count).IsEqualTo(2)
+        await Assert.That(MaskArea.Fanned([through], new Fold("mirror_z", 10, 10)).Count).IsEqualTo(2)
             .Because("the reflection across z = 10 lies on the strip but puts its right hand on the north");
-        await Assert.That(MaskArea.Fanned([through], ["rot_180"], 10, 10).Count).IsEqualTo(2)
+        await Assert.That(MaskArea.Fanned([through], new Fold("rot_180", 10, 10)).Count).IsEqualTo(2)
             .Because("the half turn lies on the strip and puts its right hand on the north");
     }
 

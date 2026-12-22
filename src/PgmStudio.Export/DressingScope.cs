@@ -48,11 +48,7 @@ public static class DressingScope
     }
 
     /// <summary>The map's symmetry, as the dressing pass reads it: the fold every prop is turned through.</summary>
-    public static Fold SymmetryOf(string layoutJson)
-    {
-        var setup = SketchLayout.Parse(layoutJson)?.Setup;
-        return new Fold(setup?.MirrorMode, setup?.Center?.Cx ?? 0, setup?.Center?.Cz ?? 0);
-    }
+    public static Fold SymmetryOf(string layoutJson) => SketchLayout.Parse(layoutJson).Fold();
 
     /// <summary>What the dressing leaves bare and why, read from the intent's play pieces and the build record.</summary>
     public static Func<int, int, KeepOut?> KeptClearAt(

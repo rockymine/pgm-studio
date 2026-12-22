@@ -197,7 +197,7 @@ public sealed class RoomFramesTests
         await Assert.That(stated.Doors[0]).IsEqualTo(new RoomDoor(Side.North, 4, 2));
 
         var seats = RoomFrames.Interior(stated, null, null, out _).Monuments;
-        var inFront = seats.Where(seat => seat.Z == stated.InteriorMinZ && seat.X >= 4 && seat.X < 6).ToList();
+        var inFront = seats.Where(seat => seat.Z == stated.Interior.MinZ && seat.X >= 4 && seat.X < 6).ToList();
         await Assert.That(inFront).IsEmpty().Because("the cells just inside the opening are the way in");
         var byWall = RoomFrames.Interior(
             RoomFrames.Resolve(piece, footprint: null, shellBound: true, 5, 5, [new AskedDoor(Side.North)], spawn: true, out _)!,

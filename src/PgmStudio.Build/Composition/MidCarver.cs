@@ -188,19 +188,12 @@ public static class MidCarver
     /// whose stone is centred.</summary>
     public static int StoneLandCells(ComposeEnvelope env, IReadOnlyList<MidStone> stones)
     {
-        var order = env.Fold.Order;
-        var cells = new HashSet<(int X, int Z)>();
-        foreach (var stone in stones)
-            for (var image = 0; image < order; image++)
-            {
-                var (x1, z1, x2, z2) = env.Fold.Rect(stone.Rect.MinX, stone.Rect.MinZ,
-                    stone.Rect.MinX + stone.Rect.Width, stone.Rect.MinZ + stone.Rect.Depth, image);
-                for (var x = (int)x1; x < (int)x2; x++)
-                    for (var z = (int)z1; z < (int)z2; z++)
-                        cells.Add((x, z));
-            }
-        return cells.Count;
+        var images = Enumerable.Range(0, env.Fold.Order).ToList();
+        return Columns.Of([.. stones.SelectMany(stone => images.Select(image => env.Fold.Image(stone.Rect, image)))]).Count;
     }
+
+    /// <summary>How many cells the band keeps clear of every piece that carries a wool, across all images.</summary>
+    public const int WoolClearCells = 2;
 
     /// <summary>Of boards whose symmetry could carry one, how often the crossing <b>asks</b> for a split band.
     /// Most faces cannot host one, so the realised rate is far lower — this is the appetite, not the outcome.</summary>
@@ -210,40 +203,39 @@ public static class MidCarver
     /// (the caller retries the attempt).</summary>
     public static MidResult? TryCarve(ComposeEnvelope env, CrossingDesign design, TeamUnit unit)
     {
-        var frame = Frame.For(env.Symmetry);
+        var frame = UnitPlacement.FrameOf(env.Symmetry);
         var h = design.HalfGapCells;
         var flip = LateralFlip(env.Symmetry);
 
-        var uvRects = unit.Pieces.Select(p => (p.Id, UV: frame.FromRect(p.Rect))).ToList();
-        var minU = uvRects.Min(r => r.UV.UMin);
-        var frontPieces = uvRects.Where(r => r.UV.UMin == minU).ToList();
-        var frontIds = frontPieces.Select(f => f.Id).ToHashSet();
+        var local = unit.Pieces.Select(piece => (piece.Id, Rect: frame.ToLocal(piece.Rect))).ToList();
+        var front = local.Min(piece => piece.Rect.MinZ);
+        var frontPieces = local.Where(piece => piece.Rect.MinZ == front).ToList();
+        var frontIds = frontPieces.Select(piece => piece.Id).ToHashSet();
 
         // the opposing faces the band connects: the unit's frontline faces and their orbit counterparts
         // across the axis — the band spans exactly their hull (BZ9, no slack)
-        var faces = frontPieces.Select(f => (Lo: f.UV.VMin, Hi: f.UV.VMin + f.UV.VSpan)).ToList();
-        var allFaces = faces.Concat(faces.Select(f => flip ? (Lo: -f.Hi, Hi: -f.Lo) : f)).Distinct().ToList();
-        var bandL = allFaces.Min(f => f.Lo);
-        var bandR = allFaces.Max(f => f.Hi);
+        var faces = frontPieces.Select(piece => piece.Rect.X).ToList();
+        var across = faces.Concat(faces.Select(face => flip ? new Span(-face.Max, -face.Min) : face))
+            .Aggregate((all, face) => all.Around(face));
 
         // ...unless the face offers a split and the crossing asked for one, in which case the band spans a single
         // leg and the symmetry supplies its partner — two parallel crossings with the bay between them left as an
         // island. The mid reads the face here; it never asks the frontline to be shaped a particular way.
-        var split = design.SplitBand ? SplitRun(frontPieces, flip) : null;
-        if (split is { } run) (bandL, bandR) = run;
+        var split = design.SplitBand ? SplitRun(faces, flip) : null;
+        if (split is { } run) across = run;
         // A split the face refused leaves one band across the stoneless gap, and that band carries the single
         // rank at the depth the gap leaves a hop either side of.
         var refusedDeep = design.SplitBand && split is null ? RefusedSplitDeepCells(env) : 0;
         var form = refusedDeep > 0 ? MidForm.SingleRank : design.Form;
 
-        var band = frame.ToRect(-h, 2 * h, bandL, bandR - bandL);
+        var band = frame.ToMap(new ColumnRect(across.Min, -h, across.Max, h));
         if (!BandContactsOk(env, unit, band, frontIds)) return null;
         // the faces a keyed row lines up with are this unit's own, merged where two pieces abut, since two
         // touching pieces present one face to the mid rather than two
-        var merged = new List<(int Lo, int Hi)>();
-        foreach (var face in faces.OrderBy(f => f.Lo))
-            if (merged.Count > 0 && face.Lo <= merged[^1].Hi)
-                merged[^1] = (merged[^1].Lo, Math.Max(merged[^1].Hi, face.Hi));
+        var merged = new List<Span>();
+        foreach (var face in faces.OrderBy(face => face.Min))
+            if (merged.Count > 0 && face.Min <= merged[^1].Max)
+                merged[^1] = merged[^1].Around(face);
             else merged.Add(face);
         var stones = Stones(env, band, form, design.Grain, merged, refusedDeep > 0 ? refusedDeep : null);
         var landed = design.Grain == MidGrain.Fine && Keyed(env, frame, merged,
@@ -289,18 +281,18 @@ public static class MidCarver
     /// </summary>
     public static IReadOnlyList<MidStone> Stones(
         ComposeEnvelope env, ColumnRect band, MidForm form, MidGrain grain = MidGrain.Broad,
-        IReadOnlyList<(int Lo, int Hi)>? faces = null, int? deepCells = null)
+        IReadOnlyList<Span>? faces = null, int? deepCells = null)
     {
         if (form == MidForm.None) return [];
-        var frame = Frame.For(env.Symmetry);
+        var frame = UnitPlacement.FrameOf(env.Symmetry);
         var deep = deepCells ?? StoneDeepCells(env, grain);
         var pair = form == MidForm.DoubleRank;
         if (grain == MidGrain.Fine && faces is { Count: >= 2 }
             && Keyed(env, frame, faces, deep, pair) is { Count: > 0 } keyed) return keyed;
         var uMin = pair ? RankOffsetCells(env.Cell) : -deep / 2;
-        var uv = frame.FromRect(band);
-        var lo = uv.VMin + StoneInsetCells;
-        var hi = uv.VMin + uv.VSpan - StoneInsetCells;
+        var across = frame.ToLocal(band).X;
+        var lo = across.Min + StoneInsetCells;
+        var hi = across.Max - StoneInsetCells;
         var flip = LateralFlip(env.Symmetry);
 
         for (var count = StoneMaxCount; count >= 1; count--)
@@ -329,7 +321,7 @@ public static class MidCarver
                     // has the opposite rank for its image, so every stone in it is authored
                     if (!pair && flip && 2 * vMin < -wide) continue;
                     stones.Add(new MidStone($"{StoneIdPrefix}{stones.Count}",
-                                            frame.ToRect(uMin, deep, vMin, wide), env.Surface));
+                                            frame.ToMap(ColumnRect.FromSize(vMin, uMin, wide, deep)), env.Surface));
                 }
                 return stones;
             }
@@ -343,27 +335,27 @@ public static class MidCarver
     /// a row keyed to a leg too narrow for it would be the line down the middle the aspect rule exists to
     /// refuse, and half a keyed row is neither form. Empty means the caller lays the centred row instead.</summary>
     private static List<MidStone> Keyed(ComposeEnvelope env, Frame frame,
-                                        IReadOnlyList<(int Lo, int Hi)> faces, int deep, bool pair)
+                                        IReadOnlyList<Span> faces, int deep, bool pair)
     {
-        var chosen = faces.OrderByDescending(face => face.Hi - face.Lo).Take(StoneMaxCount)
-                          .OrderBy(face => face.Lo).ToList();
+        var chosen = faces.OrderByDescending(face => face.Length).Take(StoneMaxCount)
+                          .OrderBy(face => face.Min).ToList();
         if (chosen.Count < 2) return [];
         // the faces have to clear each other by a hop, because the stones on them inherit that gap: two legs
         // closer together than one carry a row a player crosses without leaving the ground it stands on
         for (var index = 1; index < chosen.Count; index++)
-            if (chosen[index].Lo - chosen[index - 1].Hi < HopCells(env.Cell)) return [];
+            if (chosen[index].Min - chosen[index - 1].Max < HopCells(env.Cell)) return [];
 
         // what one stone may be at its widest, so the row fits the crossing's share. A stone spans its whole
         // face where that is affordable and sits centred on it where it is not: the face is what a stone is
         // keyed to, and keying is about where the stone stands rather than how far it reaches.
         var cap = (int)(env.MidLandCells / (chosen.Count * (double)deep * (pair ? 2 : 1)));
-        var widths = chosen.Select(face => Math.Min(face.Hi - face.Lo, cap)).ToList();
+        var widths = chosen.Select(face => Math.Min(face.Length, cap)).ToList();
         if (widths.Any(wide => wide < deep)) return [];
 
         var uMin = pair ? RankOffsetCells(env.Cell) : -deep / 2;
         return [.. chosen.Select((face, index) => new MidStone(
             $"{StoneIdPrefix}{index}",
-            frame.ToRect(uMin, deep, face.Lo + (face.Hi - face.Lo - widths[index]) / 2, widths[index]),
+            frame.ToMap(ColumnRect.FromSize(face.Min + (face.Length - widths[index]) / 2, uMin, widths[index], deep)),
             env.Surface))];
     }
 
@@ -375,61 +367,33 @@ public static class MidCarver
     {
         foreach (var piece in unit.Pieces)
         {
-            var ix = Math.Min(piece.Rect.MinX + piece.Rect.Width, band.MinX + band.Width) - Math.Max(piece.Rect.MinX, band.MinX);
-            var iz = Math.Min(piece.Rect.MinZ + piece.Rect.Depth, band.MinZ + band.Depth) - Math.Max(piece.Rect.MinZ, band.MinZ);
-            var overlaps = ix > 0 && iz > 0;
-            var borders = !overlaps && ix >= 0 && iz >= 0 && !(ix == 0 && iz == 0);
-            if (!overlaps && !borders) continue;
-            if (overlaps) return false;                                  // flush means zero overlap, ever
-            if (!frontIds.Contains(piece.Id)) return false;              // the band touches only its fronts
+            var contact = ShapeRelation.Of(piece.Rect, band).Contact;
+            if (contact == ShapeContact.Overlap) return false;
+            if (contact == ShapeContact.Edge && !frontIds.Contains(piece.Id)) return false;
         }
 
         // BZ6, across images: any hole the mid opens toward a wool would bridge straight to the point
-        var order = env.Fold.Order;
-        var woolPieces = unit.Wools.Select(w => w.Piece).ToHashSet();
-        var bandImages = Enumerable.Range(0, order)
-            .Select(k => env.Fold.Rect(band.MinX, band.MinZ, band.MinX + band.Width, band.MinZ + band.Depth, k))
-            .ToList();
-        foreach (var piece in unit.Pieces.Where(p => woolPieces.Contains(p.Id)))
-            for (var k = 0; k < order; k++)
-            {
-                var (px1, pz1, px2, pz2) = env.Fold.Rect(piece.Rect.MinX, piece.Rect.MinZ, piece.Rect.MinX + piece.Rect.Width, piece.Rect.MinZ + piece.Rect.Depth, k);
-                foreach (var b in bandImages)
-                {
-                    var ix = Math.Min(px2, b.MaxX) - Math.Max(px1, b.MinX);
-                    var iz = Math.Min(pz2, b.MaxZ) - Math.Max(pz1, b.MinZ);
-                    if (ix > -2 + 1e-9 && iz > -2 + 1e-9) return false;
-                }
-            }
-        return true;
+        var images = Enumerable.Range(0, env.Fold.Order).ToList();
+        var bandImages = images.Select(image => env.Fold.Image(band, image)).ToList();
+        var woolPieces = unit.Wools.Select(wool => wool.Piece).ToHashSet();
+        return !unit.Pieces.Where(piece => woolPieces.Contains(piece.Id))
+            .SelectMany(piece => images.Select(image => env.Fold.Image(piece.Rect, image)))
+            .Any(piece => bandImages.Any(crossing => ShapeRelation.Of(piece, crossing).NearerThan(WoolClearCells)));
     }
 
-    /// <summary>
-    /// The lateral run one band of a <b>split</b> spans, or <c>null</c> when this face cannot host one.
-    ///
-    /// <para>A split works by carrying a band narrower than the face and letting the symmetry produce its
-    /// partner, so it needs three things of the face and asks nothing of it: the image must land <b>across</b>
-    /// the cross axis (only the rotations flip it — under a mirror the partner would fall back on top of the
-    /// original, leaving the far leg uncrossed); the face must <b>coincide with its own image</b>, so that the
-    /// leg one band lands on has terrain facing it on both sides; and it must be <b>two runs with the axis in
-    /// the gap</b> between them, which is the island the two bands leave. Legs may differ in width and a bay may
-    /// be any size — such a face simply does not offer a split, and is crossed by one band as before.</para>
-    /// </summary>
-    private static (int Lo, int Hi)? SplitRun(
-        IReadOnlyList<(string Id, (int UMin, int USpan, int VMin, int VSpan) UV)> frontPieces, bool flip)
+    private static Span? SplitRun(IReadOnlyList<Span> faces, bool flip)
     {
         if (!flip) return null;
         var occupied = new HashSet<int>();
-        foreach (var f in frontPieces)
-            for (var v = f.UV.VMin; v < f.UV.VMin + f.UV.VSpan; v++) occupied.Add(v);
+        foreach (var face in faces) occupied.UnionWith(Enumerable.Range(face.Min, face.Length));
         // cell v reflects onto cell −1−v, the axis lying on the boundary between cells −1 and 0
         if (!occupied.SetEquals(occupied.Select(v => -1 - v))) return null;
         if (occupied.Contains(0) || occupied.Contains(-1)) return null;   // no gap over the axis to island
 
-        var runs = new List<(int Lo, int Hi)>();
+        var runs = new List<Span>();
         foreach (var v in occupied.OrderBy(v => v))
-            if (runs.Count > 0 && runs[^1].Hi == v) runs[^1] = (runs[^1].Lo, v + 1);
-            else runs.Add((v, v + 1));
+            if (runs.Count > 0 && runs[^1].Max == v) runs[^1] = runs[^1] with { Max = v + 1 };
+            else runs.Add(new Span(v, v + 1));
         return runs.Count == 2 ? runs[0] : null;
     }
 

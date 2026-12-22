@@ -230,8 +230,8 @@ public static class UnitSeating
     private static double? HoleCentre(Side edge, ColumnRect hub, IReadOnlySet<(int X, int Z)> holes)
     {
         if (holes.Count == 0) return null;
-        var alongX = edge is Side.North or Side.South;
-        var span = holes.Select(c => alongX ? c.X - hub.MinX : c.Z - hub.MinZ).ToList();
+        var onEdge = Frame.OfSide(hub, edge);
+        var span = holes.Select(hole => onEdge.ToLocal(hole).X).ToList();
         return (span.Min() + span.Max() + 1) / 2.0;
     }
 

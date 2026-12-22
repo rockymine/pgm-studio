@@ -261,6 +261,14 @@ public sealed class SketchThing
     public string? Name { get; set; }
 }
 
+/// <summary>The fold a sketch document states.</summary>
+public static class SketchFold
+{
+    /// <summary>The document's mirror mode about its centre, a missing setup read as the default one.</summary>
+    public static Fold Fold(this SketchLayout? state) =>
+        new(SketchLayout.MirrorModeOf(state), state?.Setup?.Center?.Cx ?? 0, state?.Setup?.Center?.Cz ?? 0);
+}
+
 /// <summary>The mirror mode + centre that fan a mirroring group's shapes onto their orbit images, plus the
 /// optional working bounds the editor frames the canvas to (hand-drawn sketches carry it; the rasterizer
 /// ignores it and reads only the centre + mode).</summary>
