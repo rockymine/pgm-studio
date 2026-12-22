@@ -486,6 +486,8 @@ public static class SketchGeometryEdit
     private static JsonNode Point(double x, double z) =>
         new JsonArray(JsonValue.Create(x), JsonValue.Create(z));
 
+    private const int ExactDigits = 9;
+
     /// <summary>
     /// The shape's stated heights carried from the outline <paramref name="before"/> an edit onto the one
     /// <paramref name="after"/> it: a point that was a vertex keeps its height, and a point the edit added takes
@@ -498,6 +500,8 @@ public static class SketchGeometryEdit
         if (shape["anchor_heights"] is not JsonArray stated || stated.Count != before.Count) return;
         var heights = stated.Select(Number).ToArray();
         var closed = shape["type"].Word() != "polyline";
+        var corners = before.Zip(heights, (point, height) => new[] { point[0], point[1], height }).ToList();
+        var outline = Shape.Line(closed ? [.. corners, corners[0]] : corners, 0);
         var unclaimed = Enumerable.Range(0, before.Count).ToList();
         var carried = new JsonArray();
         foreach (var point in after)
@@ -509,34 +513,11 @@ public static class SketchGeometryEdit
                 height = heights[unclaimed[same]];
                 unclaimed.RemoveAt(same);
             }
-            else height = Math.Max(1, Math.Round(HeightAlong(before, heights, closed, point[0], point[1]),
+            else height = Math.Max(1, Math.Round(Math.Round(outline.HeightAt(point[0], point[1])!.Value, ExactDigits),
                 MidpointRounding.AwayFromZero));
             carried.Add(JsonValue.Create(height));
         }
         shape["anchor_heights"] = carried;
-    }
-
-    /// <summary>The height an outline with per-vertex <paramref name="heights"/> has at the point of its nearest
-    /// edge to <c>(x, z)</c>, interpolated between that edge's two ends.</summary>
-    private static double HeightAlong(IReadOnlyList<double[]> ring, double[] heights, bool closed, double x, double z)
-    {
-        var nearest = double.MaxValue;
-        var height = heights[0];
-        var edges = closed ? ring.Count : ring.Count - 1;
-        for (var edge = 0; edge < edges; edge++)
-        {
-            int start = edge, end = (edge + 1) % ring.Count;
-            double runX = ring[end][0] - ring[start][0], runZ = ring[end][1] - ring[start][1];
-            var length = runX * runX + runZ * runZ;
-            var along = length == 0 ? 0
-                : Math.Clamp(((x - ring[start][0]) * runX + (z - ring[start][1]) * runZ) / length, 0, 1);
-            double offX = ring[start][0] + along * runX - x, offZ = ring[start][1] + along * runZ - z;
-            var distance = offX * offX + offZ * offZ;
-            if (distance >= nearest) continue;
-            nearest = distance;
-            height = heights[start] + along * (heights[end] - heights[start]);
-        }
-        return height;
     }
 
     /// <summary>The shape's handle map re-keyed by <paramref name="shift"/> — an index it answers null for

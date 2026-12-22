@@ -4,44 +4,36 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Sketch;
 
-/// <summary>
-/// The ground lofted out from a polyline's edge on the sides it states: frames of two points square to the line,
-/// one on its edge at the line's own height and one a setback out and a rise up, with at most one shelf between
-/// them, lofted in runs along the line. Where a side is the inside of a bend its frames draw together, and the
-/// deepest point of the bend takes a frame of its own that the frames before it give way to.
-/// A frame that meets ground an earlier standing shape laid ends on that ground's rim at its height. The loft
-/// is where the ground stands afterwards, whether that is over what was there or under it.
-/// </summary>
+/// <summary>The ground lofted out from a polyline's edge on the sides it states, over rungs square to the line.</summary>
 public static class SideLoft
 {
     /// <summary>The least and the most between two stations along the edge, in blocks.</summary>
     public const double StationLeast = 3, StationMost = 5;
 
-    /// <summary>How close two neighbouring frames' far points, and their edge points, may lie.</summary>
+    /// <summary>How close two neighbouring rungs' far points, and their edge points, may lie.</summary>
     public const double FarApart = 3, EdgeApart = 2.5;
 
     /// <summary>The most a far point climbs or falls from its neighbour's, a block of the distance between
     /// them: on an ordinary side and on one stating <c>dramatic</c>.</summary>
     public const double Climb = 0.8, DramaticClimb = 1.6;
 
-    /// <summary>The shortest frame laid, edge to far point.</summary>
+    /// <summary>The shortest rung laid, edge to far point.</summary>
     public const double Shortest = 3;
 
-    /// <summary>How far past its setback a frame runs on to reach laid ground, and to reach the land's
-    /// edge.</summary>
+    /// <summary>How far past its setback a rung reaches for laid ground, and for the land's edge.</summary>
     public const double RimReach = 5, EdgeReach = 4;
 
-    /// <summary>How far past the land's edge a frame that reaches it is aimed.</summary>
+    /// <summary>How far past the land's edge a rung that reaches it is aimed.</summary>
     public const double Overshoot = 4;
 
-    /// <summary>How far a frame may aim across laid ground that hugs the line to reach the end of the land.</summary>
+    /// <summary>How far a rung may aim across laid ground that hugs the line to reach the end of the land.</summary>
     public const double AimEdge = 15;
 
     /// <summary>How far from laid ground the lofted columns are graded to its rim.</summary>
     public const int SeatReach = 3;
 
-    /// <summary>The frames in one loft; each loft starts on the last frame of the one before.</summary>
-    public const int LoftFrames = 7;
+    /// <summary>The rungs in one loft; each loft starts on the last rung of the one before.</summary>
+    public const int LoftRungs = 7;
 
     /// <summary>How far out from the edge a side is measured for a bay, the share of the edge's own spacing
     /// the spacing out there falls under in one, and how far apart two bays lie along the line.</summary>
@@ -71,40 +63,36 @@ public static class SideLoft
         static bool Range(double[]? stated) => stated is { Length: 2 } && stated[0] <= stated[1];
     }
 
-    /// <summary>One frame: its point on the line's edge, its far point, whether the far point stands on the rim
-    /// of laid ground, and the shelf between the two where the side states one and the station drew one.</summary>
-    public sealed record Frame(Vec3 Edge, Vec3 Far, bool OnRim, Vec3? Shelf = null)
+    private sealed record Rung(Shape Line, bool OnRim, bool Held)
     {
-        /// <summary>The frame's points from the edge out: two, or three with a shelf.</summary>
-        public Vec3[] Points => Shelf is { } shelf ? [Edge, shelf, Far] : [Edge, Far];
+        public double[] Edge => Line.Points[0];
+        public double[] Far => Line.Points[^1];
+
+        public Rung To(params double[][] beyondEdge) => this with { Line = Shape.Line([Edge, .. beyondEdge], 0) };
     }
 
     /// <summary>The share of a shelved side's stations that draw a shelf.</summary>
     public const double ShelfChance = 0.5;
 
-    /// <summary>How far along a frame, and how far up it, a shelf lies: the least and the most, as shares of
-    /// the frame's run and of its climb.</summary>
+    /// <summary>The least and the most share of a rung's run and climb a shelf lies at.</summary>
     public const double ShelfLeast = 0.3, ShelfMost = 0.7;
 
-    /// <summary>The frames of one side of <paramref name="centerline"/>, in order along it. A point's
-    /// <c>Y</c> is the course its column tops at.</summary>
+    /// <summary>The rungs of one side in order along the line, each from its edge out, with a shelf or without.</summary>
     /// <param name="centerline">The line's dense curve, each point <c>[x, z]</c>.</param>
-    /// <param name="halfWidth">The line's half-width, which is where its edge lies.</param>
-    /// <param name="left">Whether the side is on the left of the line as it is drawn, or on the right.</param>
+    /// <param name="halfWidth">Blocks from the line to its edge.</param>
+    /// <param name="left">Whether the side is on the left of the line as drawn.</param>
     /// <param name="side">The setback and the rise the far points are drawn from.</param>
     /// <param name="rng">The row the stations, setbacks and rises are drawn from.</param>
-    /// <param name="top">The course the ground tops at in a column, or null where there is none.</param>
+    /// <param name="top">The course a column's ground tops at, null where none is.</param>
     /// <param name="laid">Whether a column is ground an earlier standing shape laid.</param>
     /// <param name="own">Whether a column is the line's own band.</param>
-    public static List<Frame> Frames(IReadOnlyList<double[]> centerline, double halfWidth, bool left, SketchSide side,
+    public static List<Shape> Rungs(IReadOnlyList<double[]> centerline, double halfWidth, bool left, SketchSide side,
         Rng rng, Func<int, int, int?> top, Func<int, int, bool> laid, Func<int, int, bool> own)
     {
-        var frames = new List<Frame>();
+        var rungs = new List<Rung>();
         var length = Polyline.Length(centerline);
-        if (length <= 0) return frames;
+        if (length <= 0) return [];
         var climb = side.Dramatic ? DramaticClimb : Climb;
-        // Whether each frame kept has the right of way: a bay's frame, which no later frame removes.
-        var held = new List<bool>();
         var bays = Bays(centerline, halfWidth, left, length);
 
         foreach (var (station, forced) in Stations(length, rng, bays))
@@ -119,7 +107,6 @@ public static class SideLoft
             var read = at;
             for (var back = WalkStep; halfWidth > 0 && !own(Cell(read.X), Cell(read.Z)) && back <= 1; back += WalkStep)
                 read = (at.X + along.X * back * inward, at.Z + along.Z * back * inward);
-            // A shelved side draws for every station, laid or not, so leaving a frame out moves no other.
             var shelved = side.Shelf && rng.Chance(ShelfChance);
             var (shelfOut, shelfUp) = side.Shelf ? (rng.Range(ShelfLeast, ShelfMost), rng.Range(ShelfLeast, ShelfMost)) : (0, 0);
             if (top(Cell(read.X), Cell(read.Z)) is not { } course) continue;
@@ -142,8 +129,6 @@ public static class SideLoft
             var onRim = false;
             if (rim is { } hugging && hugging.Distance < Shortest)
             {
-                // Laid ground hugging the line: the frame aims across it to the end of the land, or is not laid.
-                // A frame square on an end of the line is not laid.
                 if (station <= 0 || station >= length) continue;
                 var across = hugging.Distance;
                 while (across <= AimEdge + WalkStep && top(Cell(Out(across).X), Cell(Out(across).Z)) is not null) across += WalkStep;
@@ -159,72 +144,53 @@ public static class SideLoft
 
             var far = Out(reach);
             if (own(Cell(far.X), Cell(far.Z)) || reach < Shortest) continue;
-            var frame = new Frame(Click(edge, course), Click(far, height), onRim);
+            var rung = new Rung(Shape.Line([[edge.X, edge.Z, course], [far.X, far.Z, height]], 0), onRim, forced);
 
-            if (frames.Count > 0)
-            {
-                bool Crowded() => frames.Count > 0
-                    && (Apart(frame.Far, frames[^1].Far) < FarApart || Apart(frame.Edge, frames[^1].Edge) < EdgeApart);
-                bool Blocked() => frames.Count > 0 && (Crowded() || Behind(frames[^1], frame));
-                if (Blocked() && !forced) continue;
-                while (Blocked() && !held[^1])
-                {
-                    frames.RemoveAt(frames.Count - 1);
-                    held.RemoveAt(held.Count - 1);
-                }
-            }
+            bool Crowded(Rung before) => Apart(rung.Far, before.Far) < FarApart || Apart(rung.Edge, before.Edge) < EdgeApart;
+            bool Blocked() => rungs.Count > 0 && (Crowded(rungs[^1]) || Behind(rungs[^1], rung));
+            if (Blocked() && !forced) continue;
+            while (Blocked() && !rungs[^1].Held) rungs.RemoveAt(rungs.Count - 1);
 
-            if (frames.Count > 0)
+            if (rungs.Count > 0)
             {
-                var before = frames[^1];
-                var limit = climb * Apart(frame.Far, before.Far);
-                var step = frame.Far.Y - before.Far.Y;
+                var before = rungs[^1];
+                var limit = climb * Apart(rung.Far, before.Far);
+                var step = rung.Far[2] - before.Far[2];
                 if (Math.Abs(step) > limit && !onRim)
-                    frame = frame with { Far = frame.Far with { Y = before.Far.Y + Math.Sign(step) * Math.Floor(limit) } };
+                    rung = rung.To([.. rung.Far[..2], before.Far[2] + Math.Sign(step) * Math.Floor(limit)]);
 
-                // Inside a bend the frames draw together: the far point is pulled in until the frame clears
-                // the one before it.
                 var pulled = reach;
-                while (pulled > 2 && (Cross(before, frame) || Apart(frame.Far, before.Far) < FarApart / 2))
+                while (pulled > 2 && (Cross(before, rung) || Apart(rung.Far, before.Far) < FarApart / 2))
                 {
                     pulled -= WalkStep;
-                    frame = frame with { Far = Click(Out(pulled), frame.Far.Y), OnRim = false };
+                    rung = rung.To([Out(pulled).X, Out(pulled).Z, rung.Far[2]]) with { OnRim = false };
                 }
-                if (Cross(before, frame) && !forced) continue;
+                if (Cross(before, rung) && !forced) continue;
             }
 
             if (shelved)
-            {
-                var (farX, farZ) = (frame.Far.X + 0.5, frame.Far.Z + 0.5);
-                var shelf = (edge.X + (farX - edge.X) * shelfOut, edge.Z + (farZ - edge.Z) * shelfOut);
-                frame = frame with { Shelf = Click(shelf, Math.Round(course + (frame.Far.Y - course) * shelfUp, MidpointRounding.AwayFromZero)) };
-            }
+                rung = rung.To([edge.X + (rung.Far[0] - edge.X) * shelfOut, edge.Z + (rung.Far[1] - edge.Z) * shelfOut,
+                                Math.Round(course + (rung.Far[2] - course) * shelfUp, MidpointRounding.AwayFromZero)], rung.Far);
 
-            frames.Add(frame);
-            held.Add(forced);
+            rungs.Add(rung);
         }
 
-        // Laid ground is joined by a run of frames or by none.
-        return [.. frames.Where((frame, at) => !frame.OnRim
-            || at > 0 && frames[at - 1].OnRim || at + 1 < frames.Count && frames[at + 1].OnRim)];
+        return [.. rungs.Where((rung, at) => !rung.OnRim || at > 0 && rungs[at - 1].OnRim || at + 1 < rungs.Count && rungs[at + 1].OnRim)
+            .Select(rung => rung.Line)];
     }
 
-    /// <summary>The course each column tops at under the frames lofted in runs of <see cref="LoftFrames"/>.</summary>
-    public static Dictionary<(int X, int Z), int> Columns(IReadOnlyList<Frame> frames)
+    /// <summary>The course each column tops at under the sides' rungs, lofted in runs of <see cref="LoftRungs"/>.</summary>
+    public static Dictionary<(int X, int Z), int> Columns(IEnumerable<IReadOnlyList<Shape>> sides)
+        => sides.SelectMany(Lofts).SelectMany(loft => loft.Tops)
+            .GroupBy(column => column.Key, column => column.Value)
+            .ToDictionary(column => column.Key, column => column.Max());
+
+    private static IEnumerable<Shape> Lofts(IReadOnlyList<Shape> rungs)
     {
-        var columns = new Dictionary<(int X, int Z), int>();
-        for (var first = 0; first < frames.Count - 1; first += LoftFrames - 1)
-        {
-            var run = frames.Skip(first).Take(LoftFrames).Select(frame => (IReadOnlyList<Vec3>)frame.Points).ToList();
-            if (run.Count < 2) break;
-            foreach (var (x, y, z) in Loft.Blocks(run))
-                if (!columns.TryGetValue((x, z), out var held) || y > held) columns[(x, z)] = y;
-        }
-        return columns;
+        for (var first = 0; first < rungs.Count - 1; first += LoftRungs - 1)
+            yield return Shape.Loft([.. rungs.Skip(first).Take(LoftRungs)]);
     }
 
-    /// <summary>The stations along the line in order, each with whether its frame has the right of way: the
-    /// drawn ones, between them the bays, and the line's last point, which has it as a bay does.</summary>
     private static IEnumerable<(double Station, bool Forced)> Stations(double length, Rng rng, IReadOnlyList<double> bays)
     {
         var bay = 0;
@@ -306,24 +272,18 @@ public static class SideLoft
 
     private static int Cell(double at) => (int)Math.Floor(at);
 
-    /// <summary>A plan point at a course as the block a loft is clicked on, whose centre the curve runs
-    /// through.</summary>
-    private static Vec3 Click((double X, double Z) at, double course) => new(at.X - 0.5, course, at.Z - 0.5);
+    private static double Apart(double[] one, double[] other) => Math.Sqrt((one[0] - other[0]) * (one[0] - other[0]) + (one[1] - other[1]) * (one[1] - other[1]));
 
-    private static double Apart(Vec3 one, Vec3 other) => Math.Sqrt((one.X - other.X) * (one.X - other.X) + (one.Z - other.Z) * (one.Z - other.Z));
-
-    /// <summary>Whether <paramref name="next"/>'s far point lands behind <paramref name="before"/>'s, seen
-    /// along the line between their edge points.</summary>
-    private static bool Behind(Frame before, Frame next)
+    private static bool Behind(Rung before, Rung next)
     {
-        double dx = next.Edge.X - before.Edge.X, dz = next.Edge.Z - before.Edge.Z;
+        double dx = next.Edge[0] - before.Edge[0], dz = next.Edge[1] - before.Edge[1];
         var norm = Math.Sqrt(dx * dx + dz * dz) + 1e-9;
-        return ((next.Far.X - before.Far.X) * dx + (next.Far.Z - before.Far.Z) * dz) / norm < 1.0;
+        return ((next.Far[0] - before.Far[0]) * dx + (next.Far[1] - before.Far[1]) * dz) / norm < 1.0;
     }
 
-    private static bool Cross(Frame one, Frame other)
+    private static bool Cross(Rung one, Rung other)
     {
-        static double Turn(Vec3 a, Vec3 b, Vec3 c) => (b.X - a.X) * (c.Z - a.Z) - (b.Z - a.Z) * (c.X - a.X);
+        static double Turn(double[] a, double[] b, double[] c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
         return Turn(one.Edge, one.Far, other.Edge) * Turn(one.Edge, one.Far, other.Far) < 0
             && Turn(other.Edge, other.Far, one.Edge) * Turn(other.Edge, other.Far, one.Far) < 0;
     }

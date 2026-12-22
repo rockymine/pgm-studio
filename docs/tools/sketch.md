@@ -321,7 +321,7 @@ its own `floor`.
 **A shape stating `frames` is lofted through them.** A polygon, a lasso or a polyline with a height at each of
 its own points is one frame, and `frames` lists further ones in order, each a list of `[x, z, height]` points
 with the height a thickness over the shape's `floor`, as `anchor_heights` is. The build lays one surface from
-the first frame to the last (`Loft.Blocks`, through `ShapeLoft`): a spline along every frame, the frames brought
+the first frame to the last (`Shape.Loft`, through `ShapeLoft`): a spline along every frame, the frames brought
 to one point count, and a spline from frame to frame through each point in turn. A point is the middle of the
 top course of its column, so the surface runs through every point stated. A polygon's and a lasso's frames are
 closed rings, which makes a mound of an outline with a ring inside it; a polyline's are open lines, which makes
@@ -366,50 +366,50 @@ pgmvox's flats step raises on its drawn part but one stands at the same course i
 (-11, 6), lies outside the band of radius 10. The band holds 80 further columns on that part the loft does not
 reach, which stand at the nearest lofted column's height.
 
-**A polyline states which of its sides are lofted, and the build derives the frames.** `sides` holds a `left`
+**A polyline states which of its sides are lofted, and the build derives the rungs.** `sides` holds a `left`
 and a `right`, named as the line is drawn from its first point to its last, each with a `setback` and a `rise`
 as `[least, most]`: how far out from the line's edge the ground reaches, in blocks, and how far it stands over
-the line there, in courses. `SideLoft.Frames` walks the edge and lays a frame of two points square to it at
+the line there, in courses. `SideLoft.Rungs` walks the edge and lays a rung, a line of two points, square to it at
 stations 3 to 5 blocks apart, one point on the edge at the line's own height and one a drawn setback out and a
-drawn rise up, the draws read from the row `stroke_seed` names. The frames are lofted in runs of seven, each
-run starting on the last frame of the one before.
+drawn rise up, the draws read from the row `stroke_seed` names. The rungs are lofted in runs of seven, each
+run starting on the last rung of the one before.
 
-**Neighbouring frames neither crowd nor cross, and their far points climb gently.** A frame whose far point
+**Neighbouring rungs neither crowd nor cross, and their far points climb gently.** A rung whose far point
 lies within 3 blocks of the one before it, or whose edge point within 2.5, is left out, as is one whose far
 point falls behind the last along the line. A far point stands at most 0.8 of a course higher or lower than
 its neighbour for each block between them, and 1.6 on a side stating `dramatic`. Inside a bend the far point is
-pulled in half a block at a time until the frame clears the one before it, and a frame shorter than 3 blocks is
+pulled in half a block at a time until the rung clears the one before it, and a rung shorter than 3 blocks is
 not laid.
 
-**The inside of a bend takes a frame of its own, which has the right of way.** `SideLoft.Bays` walks the edge
+**The inside of a bend takes a rung of its own, which has the right of way.** `SideLoft.Bays` walks the edge
 and compares how far apart two points 8 blocks out from it lie with how far apart the edge points under them
 lie, 2 blocks either way along the line. Where that share falls under 0.7 the side is the inside of a bend, and
-the place it is least is a station of its own; two such places within 6 blocks are the deeper one. The frame
-laid there is kept whatever it crowds or falls behind: the frames before it are taken out, last first, until it
-stands clear of the one before, and no frame after it removes it. Only another bay's frame is never taken out.
+the place it is least is a station of its own; two such places within 6 blocks are the deeper one. The rung
+laid there is kept whatever it crowds or falls behind: the rungs before it are taken out, last first, until it
+stands clear of the one before, and no rung after it removes it. Only another bay's rung is never taken out.
 
-**A side reaches the line's last point.** The frame at the end of the line has the right of way a bay's frame
-has, so the frames before it give way and the loft ends square on the line's end as it starts square on its
+**A side reaches the line's last point.** The rung at the end of the line has the right of way a bay's rung
+has, so the rungs before it give way and the loft ends square on the line's end as it starts square on its
 first point.
 
-**A column the loft passes by beside the band stands with the loft.** A loft runs straight between two frames
+**A column the loft passes by beside the band stands with the loft.** A loft runs straight between two rungs
 where the band's edge and the line of the far points curve. A column that touches the band and that no loft
 reached takes the lowest course of the lofted columns touching it, and so, one after another, does a column
 with the loft or the band on three of its four sides.
 
-**A side meets ground that was laid before it at that ground's rim.** A frame that reaches a column an earlier
+**A side meets ground that was laid before it at that ground's rim.** A rung that reaches a column an earlier
 standing shape claimed, within 5 blocks past its setback, ends there at that column's height, and one such
-frame alone is left out: laid ground is joined by a run of frames or by none. A frame that reaches the end of
+rung alone is left out: laid ground is joined by a run of rungs or by none. A rung that reaches the end of
 the land within 4 blocks past its setback is aimed 4 blocks beyond it. The lofts move only columns that hold
 ground, never one a standing shape claimed nor the line's own band. A lofted column within 3 blocks of claimed
 ground is graded toward that ground's rim, by its distance. A flat a road's side is to meet is therefore stated
 before the road.
 
 **Laid ground hugging the line is aimed across.** Where the claimed column lies within 3 blocks of the band's
-edge — a flat or a place laid against the road — the frame walks on across it to the end of the land and, if
+edge — a flat or a place laid against the road — the rung walks on across it to the end of the land and, if
 that lies within 15 blocks of the edge, is aimed 4 blocks beyond it at the side's rise. Land reaching further
-leaves the station without a frame, as does a station square on an end of the line. The flat stands as it was
-laid, and what the frame lofts is the ground past it.
+leaves the station without a rung, as does a station square on an end of the line. The flat stands as it was
+laid, and what the rung lofts is the ground past it.
 
 **A side cuts ground that stands over it as it raises ground that stands under it.** A lofted column stands at
 the loft's course whatever ordinary ground held it before, so a road stated through a hill has the hill cut
@@ -493,8 +493,8 @@ an enclosure's flat entry plate. A structure is ground held and kept that nobody
 treads past the surround and its cheek walls.
 
 **The surface is the Delaunay triangles over the points, eased toward a blur of itself.** `ShapeMesh.Courses`
-triangulates the points (`Delaunay.Triangulate`), reads each column at its centre (`Triangulation.Raster`) and
-takes the nearest point's height past the triangles. Ground that stays is read at its own course, and the whole
+hands the points over as one mesh (`Shape.Mesh`), which joins them into triangles, answers each column at its centre
+and takes the nearest point's height past the triangles. Ground that stays is read at its own course, and the whole
 is blurred with a Gaussian of 1 block. A column takes the blur by a share that is nought within 1 block of
 ground that stays and grows to 0.6 at 5 blocks from it, so the mesh meets laid ground at its rim and the
 triangles' edges do not show in the open.

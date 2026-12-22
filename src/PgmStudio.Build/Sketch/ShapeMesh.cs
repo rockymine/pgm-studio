@@ -106,17 +106,9 @@ public static class ShapeMesh
         var grid = ColumnRect.Around(columns.Select(cell => (cell.X, cell.Z))).Grown(BlurReach);
         int minX = grid.MinX, minZ = grid.MinZ, width = grid.Width, depth = grid.Depth;
 
-        // A column is read at its centre, which the grid's own corner is moved to.
-        var seen = new HashSet<(long, long)>();
-        var plan = new List<double[]>();
-        var heights = new List<double>();
-        foreach (var point in points)
-        {
-            if (!seen.Add(((long)Math.Round(point.X * 1e6), (long)Math.Round(point.Z * 1e6)))) continue;
-            plan.Add([point.X - 0.5 - minX, point.Z - 0.5 - minZ]);
-            heights.Add(point.Course);
-        }
-        var surface = Triangulation.Raster(plan, heights, Delaunay.Triangulate(plan), width, depth);
+        var mesh = Shape.Mesh([.. points.DistinctBy(point => (Math.Round(point.X * 1e6), Math.Round(point.Z * 1e6)))
+            .Select(point => new[] { point.X - minX, point.Z - minZ, point.Course })]);
+        var surface = mesh.Heights(new ColumnRect(0, 0, width, depth));
         var stays = new bool[width * depth];
         for (var z = 0; z < depth; z++)
             for (var x = 0; x < width; x++)

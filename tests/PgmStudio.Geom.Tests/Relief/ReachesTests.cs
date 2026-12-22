@@ -7,13 +7,14 @@ namespace PgmStudio.Geom.Tests.Relief;
 /// them, and a course that runs both ways holds one level.</summary>
 public sealed class ReachesTests
 {
-    private static double[] Arc(int stations) => [.. Enumerable.Range(0, stations).Select(station => (double)station)];
+    // One station a block, with the low stated at each.
+    private static List<(double Arc, double Low)> Course(params double[] low) => [.. low.Select((height, station) => ((double)station, height))];
 
     [Test]
     public async Task Floors_never_climb_and_fall_only_after_a_reach_or_where_the_water_would_top_its_ground()
     {
         double[] low = [.. Enumerable.Range(0, 60).Select(station => 70 - 0.15 * station + (station == 30 ? 6 : 0))];
-        var floors = Reaches.Floors(Arc(60), low, below: 2, water: 1, bothWays: false);
+        var floors = Reaches.Floors(Course(low), below: 2, water: 1, bothWays: false);
 
         var since = 0;
         for (var j = 1; j < floors.Length; j++)
@@ -31,7 +32,7 @@ public sealed class ReachesTests
     public async Task A_course_that_runs_both_ways_holds_one_floor_under_its_lowest_ground()
     {
         double[] low = [.. Enumerable.Range(0, 40).Select(station => 50 + 0.4 * Math.Abs(station - 20))];
-        var floors = Reaches.Floors(Arc(40), low, below: 2, water: 1, bothWays: true);
+        var floors = Reaches.Floors(Course(low), below: 2, water: 1, bothWays: true);
 
         await Assert.That(floors.Distinct().Single()).IsEqualTo(48);
     }
@@ -40,10 +41,10 @@ public sealed class ReachesTests
     public async Task A_station_with_no_ground_constrains_nothing()
     {
         double[] low = [double.PositiveInfinity, 60, double.PositiveInfinity, 60];
-        var floors = Reaches.Floors(Arc(4), low, below: 0, water: 0, bothWays: false);
+        var floors = Reaches.Floors(Course(low), below: 0, water: 0, bothWays: false);
 
         await Assert.That(floors.All(floor => floor == 60)).IsTrue();
-        await Assert.That(Reaches.Floors(Arc(2), [double.PositiveInfinity, double.PositiveInfinity], 0, 0, false)
+        await Assert.That(Reaches.Floors(Course(double.PositiveInfinity, double.PositiveInfinity), 0, 0, false)
                                  .All(double.IsNaN)).IsTrue();
     }
 

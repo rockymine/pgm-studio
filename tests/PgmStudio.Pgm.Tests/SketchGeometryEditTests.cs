@@ -219,6 +219,24 @@ public sealed class SketchGeometryEditTests
     }
 
     [Test]
+    [MatrixDataSource]
+    public async Task A_height_halfway_between_two_courses_rounds_up_on_every_edge([Matrix(0, 1, 2, 3, 4, 5, 6, 7)] int edge)
+    {
+        const string leaning = """
+            {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},
+             "layers":[{"id":"ground","base_y":0,"layout":{
+               "shapes":[{"id":"hill","type":"polygon","operation":"add","floor":0,
+                          "vertices":[[3,1],[17,4],[30,2],[41,13],[38,29],[23,34],[9,31],[1,17]],
+                          "anchor_heights":[4,7,4,7,4,7,4,7]}],
+               "groups":[{"id":"i","name":"I","mirrors":false,"shapeIds":["hill"]}]}}]}
+            """;
+
+        var added = SketchGeometryEdit.InsertVertex(leaning, "hill", after: edge, x: null, z: null, out _);
+
+        await Assert.That(Heights(added.Layout!)[edge + 1]).IsEqualTo(6);
+    }
+
+    [Test]
     public async Task An_added_point_on_an_edge_leaves_the_ground_where_it_was()
     {
         var inserted = SketchGeometryEdit.InsertVertex(Sloped, "hill", after: 2, x: null, z: null, out _);

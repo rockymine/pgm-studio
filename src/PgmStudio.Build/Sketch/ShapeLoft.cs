@@ -41,38 +41,32 @@ public static class ShapeLoft
     /// <summary>The thickness the loft gives at a point of the plan, over the shape's floor.</summary>
     public static Func<double, double, double> Thickness(SketchShape shape, Fold fold)
     {
-        var floor = Math.Max(0, (int)Math.Round(shape.Floor ?? 0));
-        var closed = shape.Type != ShapeKinds.Polyline;
-        var frames = Chain(shape, fold)
-            .Select(frame => (IReadOnlyList<Vec3>)[.. (closed ? frame.Append(frame[0]) : frame)
-                .Select(point => new Vec3(point[0] - 0.5, floor + point[2] - 1, point[1] - 0.5))])
-            .ToList();
-
-        var lofted = new Dictionary<(int X, int Z), int>();
-        foreach (var (x, y, z) in Loft.Blocks(frames, SamplesPerBlock))
-            if (!lofted.TryGetValue((x, z), out var top) || y + 1 - floor > top) lofted[(x, z)] = y + 1 - floor;
-
-        var columns = lofted.OrderBy(column => column.Key.X).ThenBy(column => column.Key.Z).ToList();
+        var under = Math.Max(0, (int)Math.Round(shape.Floor ?? 0)) - 1;
+        IEnumerable<double[]> Drawn(Shape line) => shape.Type == ShapeKinds.Polyline ? line.Points : line.Points.Append(line.Points[0]);
+        var loft = Shape.Loft([.. Chain(shape, fold).Select(line =>
+            Shape.Line([.. Drawn(line).Select(point => new[] { point[0], point[1], under + point[2] })], 0))], SamplesPerBlock);
+        var columns = loft.Tops.OrderBy(column => column.Key.X).ThenBy(column => column.Key.Z).ToList();
+        var filled = new Dictionary<(int X, int Z), int>();
         return (x, z) =>
         {
-            var cell = ((int)Math.Floor(x), (int)Math.Floor(z));
-            if (lofted.TryGetValue(cell, out var thickness)) return thickness;
+            if (loft.HeightAt(x, z) is { } course) return course - under;
+            var cell = Column.Holding(x, z);
+            if (filled.TryGetValue(cell, out var held)) return held;
             var (nearest, least) = (1, long.MaxValue);
             foreach (var (at, value) in columns)
             {
-                long dx = at.X - cell.Item1, dz = at.Z - cell.Item2;
-                if (dx * dx + dz * dz < least) (nearest, least) = (value, dx * dx + dz * dz);
+                long dx = at.X - cell.X, dz = at.Z - cell.Z;
+                if (dx * dx + dz * dz < least) (nearest, least) = (value - under, dx * dx + dz * dz);
             }
-            return lofted[cell] = nearest;
+            return filled[cell] = nearest;
         };
     }
 
-    /// <summary>The frames in the order they are lofted, each a list of <c>[x, z, height]</c>.</summary>
-    public static List<double[][]> Chain(SketchShape shape, Fold fold)
+    /// <summary>The lines in the order they are lofted: the shape's own points, then each of its <c>frames</c>.</summary>
+    public static List<Shape> Chain(SketchShape shape, Fold fold)
     {
         var own = shape.Vertices!.Select((vertex, at) => new[] { vertex[0], vertex[1], shape.AnchorHeights![at] }).ToArray();
-        var chain = new List<double[][]> { own };
-        chain.AddRange(shape.Frames!);
+        List<Shape> chain = [Shape.Line(own, 0), .. shape.Frames!.Select(frame => Shape.Line(frame, 0))];
         if (shape.Type != ShapeKinds.Polyline) return chain;
 
         foreach (var image in fold.Copies)
@@ -91,7 +85,7 @@ public static class ShapeLoft
             if (!inPlace && !turned) continue;
 
             var images = shape.Frames!.Reverse()
-                .Select(frame => (turned ? frame.Reverse() : frame).Select(Image).ToArray());
+                .Select(frame => Shape.Line([.. (turned ? frame.Reverse() : frame).Select(Image)], 0));
             return [.. images, .. chain];
         }
         return chain;

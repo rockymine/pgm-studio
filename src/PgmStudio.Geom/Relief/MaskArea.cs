@@ -16,8 +16,6 @@ public sealed class MaskArea
     private readonly double _centreX, _centreZ, _radiusX, _radiusZ;
     private readonly double _alongXx, _alongXz, _alongZx, _alongZz;
     private readonly (double X, double Z)[] _points = [];
-    private readonly double[] _arc = [];
-    private readonly double[][] _line = [];
     private readonly bool _flipped;
     private string? _axis;
     private string[] _folding = [];
@@ -35,6 +33,9 @@ public sealed class MaskArea
 
     /// <summary>The outline as the author drew it: this one, or the area this one is an image of.</summary>
     public MaskArea Drawn { get; private set; }
+
+    /// <summary>The line of a line mask, with the heights its points state; null for any other outline.</summary>
+    public Shape? Line { get; }
 
     /// <summary>How many blocks one unit of <see cref="E"/> spans, for an operation that measures in blocks: the
     /// longer radius of an ellipse, the deepest interior distance of a polygon (at least one), half the width of a
@@ -66,17 +67,14 @@ public sealed class MaskArea
         Scale = scale;
     }
 
-    private MaskArea((double X, double Z)[] points, double halfWidth, bool flipped)
+    private MaskArea(Shape line, bool flipped)
     {
         _field = Field.Line;
         Drawn = this;
-        _points = points;
+        Line = line;
+        _points = [.. line.Points.Select(point => (point[0], point[1]))];
         _flipped = flipped;
-        Scale = halfWidth;
-        _line = [.. points.Select(point => new[] { point.X, point.Z })];
-        _arc = new double[points.Length];
-        for (var i = 1; i < points.Length; i++)
-            _arc[i] = _arc[i - 1] + double.Hypot(points[i].X - points[i - 1].X, points[i].Z - points[i - 1].Z);
+        Scale = line.HalfWidth;
     }
 
     /// <summary>All the ground there is, at full strength everywhere.</summary>
@@ -85,7 +83,7 @@ public sealed class MaskArea
     /// <summary>The mask of a shape: an ellipse measured in radii, a line from its centreline, an area from its rim.</summary>
     public static MaskArea Of(Shape shape) => shape switch
     {
-        { Kind: ShapeKind.Line } => LineOf(shape.Points.Select(point => (point[0], point[1])), 2 * shape.HalfWidth),
+        { Kind: ShapeKind.Line } => LineOf(shape),
         { Kind: ShapeKind.Area, Axes: { } axes } =>
             EllipseOf(axes.CentreX, axes.CentreZ, axes.RadiusX, axes.RadiusZ, axes.TurnDegrees),
         { Kind: ShapeKind.Area } => PolygonOf(shape.Outline.Select(point => (point[0], point[1]))),
@@ -116,19 +114,18 @@ public sealed class MaskArea
         return new MaskArea(outline, deepest);
     }
 
-    private static MaskArea LineOf(IEnumerable<(double X, double Z)> points, double width)
+    private static MaskArea LineOf(Shape line)
     {
-        var path = points.ToArray();
-        if (path.Length < 2) throw new ArgumentException("A line needs two points.", nameof(points));
-        if (!(width > 0)) throw new ArgumentOutOfRangeException(nameof(width), "A line needs a positive width.");
-        return new MaskArea(path, width / 2, false);
+        if (line.Points.Count < 2) throw new ArgumentException("A line needs two points.", nameof(line));
+        if (!(line.HalfWidth > 0)) throw new ArgumentOutOfRangeException(nameof(line), "A line needs a positive width.");
+        return new MaskArea(line, false);
     }
 
     /// <summary>The points of a line or a polygon, in the order they were drawn; empty for any other outline.</summary>
     public IReadOnlyList<(double X, double Z)> Points => _field is Field.Line or Field.Polygon ? _points : [];
 
     /// <summary>A line's length in blocks, 0 for any other outline.</summary>
-    public double Length => _field == Field.Line ? _arc[^1] : 0;
+    public double Length => Line?.Arcs[^1] ?? 0;
 
     /// <summary>The middle of the outline: an ellipse's centre, a polygon's centroid, the midpoint of a line's
     /// length; the origin for a board.</summary>
@@ -153,29 +150,18 @@ public sealed class MaskArea
                         ? (_points.Average(p => p.X), _points.Average(p => p.Z))
                         : (sumX / (3 * twiceArea), sumZ / (3 * twiceArea));
                 case Field.Line:
-                    return PointAt(_arc[^1] / 2);
+                    return Line!.PointAlong(Length / 2);
                 default:
                     return (0, 0);
             }
         }
     }
 
-    /// <summary>The point on a line at an arc length from its first point, clamped to its ends.</summary>
-    public (double X, double Z) PointAt(double arc)
-    {
-        var segment = 1;
-        while (segment < _points.Length - 1 && _arc[segment] < arc) segment++;
-        var span = _arc[segment] - _arc[segment - 1];
-        var blend = span > 0 ? Math.Clamp((arc - _arc[segment - 1]) / span, 0, 1) : 0;
-        return (_points[segment - 1].X + (_points[segment].X - _points[segment - 1].X) * blend,
-                _points[segment - 1].Z + (_points[segment].Z - _points[segment - 1].Z) * blend);
-    }
-
     /// <summary>Where a point stands against a line mask, its hand as the image runs; only a line answers.</summary>
     public PolylineHit Fix(double x, double z)
     {
         if (_field != Field.Line) throw new InvalidOperationException("Only a line has a side and a run.");
-        var hit = Polyline.Nearest(_line, x, z);
+        var hit = Polyline.Nearest(Line!.Points, x, z);
         return _flipped ? hit with { Side = -hit.Side } : hit;
     }
 
@@ -187,7 +173,7 @@ public sealed class MaskArea
         var padded = new List<(double X, double Z)> { _points[0] };
         padded.AddRange(_points);
         padded.Add(_points[^1]);
-        var curve = new List<(double X, double Z)>();
+        var curve = new List<double[]>();
         for (var i = 1; i < padded.Count - 2; i++)
         {
             var (p0, p1, p2, p3) = (padded[i - 1], padded[i], padded[i + 1], padded[i + 2]);
@@ -197,11 +183,11 @@ public sealed class MaskArea
                 double t = (double)k / samples, t2 = t * t, t3 = t2 * t;
                 double Spline(double a, double b, double c, double d) =>
                     0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
-                curve.Add((Spline(p0.X, p1.X, p2.X, p3.X), Spline(p0.Z, p1.Z, p2.Z, p3.Z)));
+                curve.Add([Spline(p0.X, p1.X, p2.X, p3.X), Spline(p0.Z, p1.Z, p2.Z, p3.Z)]);
             }
         }
-        curve.Add(_points[^1]);
-        var smoothed = new MaskArea([.. curve], Scale, _flipped) { RunsBothWays = RunsBothWays };
+        curve.Add([_points[^1].X, _points[^1].Z]);
+        var smoothed = new MaskArea(Shape.Line(curve, Scale), _flipped) { RunsBothWays = RunsBothWays };
         return _axis is null ? smoothed : smoothed.ImageOf(Drawn, _axis, _aboutX, _aboutZ);
     }
 
@@ -244,8 +230,12 @@ public sealed class MaskArea
             case Field.Polygon:
                 return new MaskArea([.. _points.Select(p => Symmetry.Apply(p.X, p.Z, axis, centreX, centreZ))], Scale);
             case Field.Line:
-                return new MaskArea([.. _points.Select(p => Symmetry.Apply(p.X, p.Z, axis, centreX, centreZ))], Scale,
-                                    _flipped ^ (Symmetry.Normal(axis) is not null));
+                double[] Imaged(double[] point)
+                {
+                    var (x, z) = Symmetry.Apply(point[0], point[1], axis, centreX, centreZ);
+                    return [x, z, .. point[2..]];
+                }
+                return new MaskArea(Shape.Line([.. Line!.Points.Select(Imaged)], Scale), _flipped ^ (Symmetry.Normal(axis) is not null));
             default:
                 return this;
         }
@@ -324,7 +314,7 @@ public sealed class MaskArea
     // This line marked as running both ways, standing where it stands and an image of what this one is an image of.
     private MaskArea BothWays()
     {
-        var copy = new MaskArea(_points, Scale, _flipped) { RunsBothWays = true };
+        var copy = new MaskArea(Line!, _flipped) { RunsBothWays = true };
         return _axis is null ? copy : copy.ImageOf(Drawn, _axis, _aboutX, _aboutZ);
     }
 

@@ -111,18 +111,16 @@ internal static class Landforms
     public static double[] Canyon(ModifierSpec spec, AreaView view, Ground ground)
     {
         var change = None(view);
-        if (view.Along is not { } along || ground.Along(view.Area.Points, 1) is not { } profile) return change;
-        var (arc, height) = profile;
+        if (view.Along is not { } along || ground.Under(view.Area.Line!) is not { } rim) return change;
         double depth = spec.Depth ?? ModifierDefaults.CanyonDepth, wall = spec.Wall ?? ModifierDefaults.CanyonWall;
         double bed = spec.Bed ?? ModifierDefaults.CanyonBed, ledges = spec.Ledges ?? ModifierDefaults.CanyonLedges;
-        var floorAlong = height.Select(value => value - depth).ToArray();
         var half = view.Area.Scale;
         var flat = bed * half;
         for (var i = 0; i < change.Length; i++)
         {
             var distance = view.Blocks(i);
             if (distance > half) continue;
-            var floor = Ground.Interpolate(arc, floorAlong, along[i]);
+            var floor = rim.HeightAlong(along[i])!.Value - depth;
             var across = Math.Clamp((distance - flat) / Math.Max(half - flat, 1e-6), 0, 1);
             var target = floor + (ground.Heights[i] - floor) * Math.Pow(across, wall);
             if (ledges > 0) target = floor + Math.Floor((target - floor) / ledges) * ledges;
@@ -195,7 +193,7 @@ internal static class Landforms
         var steps = spec.Steps is { Count: > 0 } stated
             ? stated.OrderBy(step => step.Start).ToArray()
             : ModifierDefaults.ProfileSteps.Select(step => new ProfileStep(step.Start * half, step.End * half, step.Rise)).ToArray();
-        var nominal = spec.Floor ?? (ground.Along(view.Area.Points, 1) is { } profile ? Median(profile.Height) : double.NaN);
+        var nominal = spec.Floor ?? (ground.Under(view.Area.Line!) is { } stood ? Median(stood.Points.Select(point => point[2])) : double.NaN);
         if (double.IsNaN(nominal)) return change;
         double jag = spec.Jag ?? ModifierDefaults.ProfileJag, talus = spec.Talus ?? ModifierDefaults.ProfileTalus;
         var apron = spec.Apron ?? ModifierDefaults.Apron;
@@ -224,7 +222,7 @@ internal static class Landforms
         return change;
     }
 
-    private static double Median(double[] values)
+    private static double Median(IEnumerable<double> values)
     {
         var sorted = values.Order().ToArray();
         return sorted.Length == 0 ? double.NaN

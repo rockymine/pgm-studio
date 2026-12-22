@@ -101,11 +101,10 @@ public sealed class DelaunayTests
     public async Task Heights_over_the_triangles_match_scipys_linear_interpolator()
     {
         // scipy.interpolate.LinearNDInterpolator over these five points answers 2.5, 2.25 and 4.0.
-        var points = new List<double[]> { new[] { 0.0, 0 }, new[] { 4.0, 0 }, new[] { 0.0, 4 }, new[] { 4.0, 4 }, new[] { 2.0, 1 } };
-        double[] heights = [0, 4, 8, 1, 3];
+        var points = new List<double[]> { new[] { 0.0, 0, 0 }, new[] { 4.0, 0, 4 }, new[] { 0.0, 4, 8 }, new[] { 4.0, 4, 1 }, new[] { 2.0, 1, 3 } };
         var triangles = Delaunay.Triangulate(points);
-        await Assert.That(Triangulation.Interpolate(points, heights, triangles, 1, 1)).IsEqualTo(2.5).Within(1e-12);
-        await Assert.That(Triangulation.Interpolate(points, heights, triangles, 3, 3)).IsEqualTo(2.25).Within(1e-12);
-        await Assert.That(Triangulation.Interpolate(points, heights, triangles, 2, 3)).IsEqualTo(4.0).Within(1e-12);
+        await Assert.That(Triangulation.Interpolate(points, triangles, 1, 1)).IsEqualTo(2.5).Within(1e-12);
+        await Assert.That(Triangulation.Interpolate(points, triangles, 3, 3)).IsEqualTo(2.25).Within(1e-12);
+        await Assert.That(Triangulation.Interpolate(points, triangles, 2, 3)).IsEqualTo(4.0).Within(1e-12);
     }
 }

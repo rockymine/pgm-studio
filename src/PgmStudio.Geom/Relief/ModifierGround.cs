@@ -76,42 +76,24 @@ internal sealed class Ground
         return at < 0 ? null : Heights[at];
     }
 
-    /// <summary>The ground along a path, one sample about every <paramref name="step"/> blocks: the arc length
-    /// of each and the height of the column it falls in. A sample over no ground takes its nearest neighbour's
-    /// height; a path over none at all answers null.</summary>
-    public (double[] Arc, double[] Height)? Along(IReadOnlyList<(double X, double Z)> path, double step)
+    /// <summary>The line with the ground's height about every block; null where it crosses no ground.</summary>
+    public Shape? Under(Shape line)
     {
-        var arc = new List<double>();
-        var height = new List<double?>();
-        var run = 0.0;
-        for (var i = 1; i < path.Count; i++)
+        var places = new List<double[]>();
+        foreach (var (from, to) in line.Points.Zip(line.Points.Skip(1)))
         {
-            var (ax, az) = path[i - 1];
-            var (bx, bz) = path[i];
-            var length = double.Hypot(bx - ax, bz - az);
-            var samples = Math.Max(1, (int)(length / step));
+            var samples = Math.Max(1, (int)double.Hypot(to[0] - from[0], to[1] - from[1]));
             for (var k = 0; k < samples; k++)
             {
                 var along = (double)k / samples;
-                arc.Add(run + along * length);
-                height.Add(HeightAt(ax + (bx - ax) * along, az + (bz - az) * along));
+                places.Add([from[0] + (to[0] - from[0]) * along, from[1] + (to[1] - from[1]) * along]);
             }
-            run += length;
         }
-        arc.Add(run);
-        height.Add(HeightAt(path[^1].X, path[^1].Z));
+        places.Add(line.Points[^1]);
 
-        var last = height.FindIndex(sample => sample is not null);
-        if (last < 0) return null;
-        var filled = new double[height.Count];
-        double held = height[last]!.Value;
-        for (var i = 0; i < filled.Length; i++)
-        {
-            held = height[i] ?? held;
-            filled[i] = held;
-        }
-        for (var i = last - 1; i >= 0; i--) filled[i] = filled[last];
-        return ([.. arc], filled);
+        var heights = places.Select(place => HeightAt(place[0], place[1])).ToArray();
+        if (heights.FirstOrDefault(height => height is not null) is not { } held) return null;
+        return Shape.Line([.. places.Zip(heights, (place, height) => new[] { place[0], place[1], held = height ?? held })], line.HalfWidth);
     }
 
     /// <summary>The ground bilinearly interpolated between column centres at a point; a corner over no ground
@@ -129,19 +111,5 @@ internal sealed class Ground
         var near = Corner(0, 0) * (1 - blendX) + Corner(1, 0) * blendX;
         var far = Corner(0, 1) * (1 - blendX) + Corner(1, 1) * blendX;
         return near * (1 - blendZ) + far * blendZ;
-    }
-
-    /// <summary>The value of a profile given at <paramref name="arc"/> stations, read at one arc length and held
-    /// at its ends.</summary>
-    public static double Interpolate(double[] arc, double[] values, double at)
-    {
-        if (at <= arc[0]) return values[0];
-        if (at >= arc[^1]) return values[^1];
-        var upper = Array.BinarySearch(arc, at);
-        if (upper >= 0) return values[upper];
-        upper = ~upper;
-        var span = arc[upper] - arc[upper - 1];
-        return span > 0 ? values[upper - 1] + (values[upper] - values[upper - 1]) * (at - arc[upper - 1]) / span
-                        : values[upper];
     }
 }

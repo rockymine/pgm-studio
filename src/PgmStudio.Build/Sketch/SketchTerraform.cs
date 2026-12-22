@@ -338,21 +338,15 @@ internal static class SketchTerraform
         };
         if (op is null) return null;
         var areas = new List<MaskArea>();
-        var floors = new List<IReadOnlyList<double?>>();
         foreach (var stated in modifier.Mask?.Areas ?? [])
         {
             if (AreaOf(stated) is not { } area) continue;
-            IReadOnlyList<double?> pointFloors = [.. (stated.Points ?? []).Select(point => point is { Length: >= 3 } && double.IsFinite(point[2]) ? point[2] : (double?)null)];
-            foreach (var image in modifier.Mask?.Mirror == true ? MaskArea.Fanned([area], fold) : [area])
-            {
-                areas.Add(image);
-                floors.Add(pointFloors);
-            }
+            areas.AddRange(modifier.Mask?.Mirror == true ? MaskArea.Fanned([area], fold) : [area]);
         }
         if (areas.Count == 0) return null;
         return new CarveSpec
         {
-            Op = op.Value, Areas = areas, PointFloors = floors, Floor = modifier.Floor, Height = modifier.Height,
+            Op = op.Value, Areas = areas, Floor = modifier.Floor, Height = modifier.Height,
             Cover = modifier.Cover, Mouth = modifier.Mouth, Sag = modifier.Sag, Wander = modifier.Wander, Jag = modifier.Jag,
             Weave = modifier.Weave, WeaveWaves = modifier.WeaveWaves, Undulation = modifier.Undulation,
             MaxClimb = modifier.MaxClimb, LevelMouths = modifier.LevelMouths ?? false,

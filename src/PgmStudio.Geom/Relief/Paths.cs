@@ -22,8 +22,8 @@ internal static class Paths
     public static double[] River(ModifierSpec spec, AreaView view, Ground ground, double[] waters)
     {
         var change = None(view);
-        if (view.Along is not { } along || ground.Along(view.Area.Points, 1) is not { } profile) return change;
-        var (arc, height) = profile;
+        if (view.Along is not { } along || ground.Under(view.Area.Line!) is not { } stood) return change;
+        double[] arc = [.. stood.Arcs], height = [.. stood.Points.Select(point => point[2])];
         double depth = spec.Depth ?? ModifierDefaults.RiverDepth, water = spec.Water ?? ModifierDefaults.RiverWater;
         double bank = spec.Bank ?? ModifierDefaults.RiverBank, half = view.Area.Scale;
 
@@ -37,7 +37,7 @@ internal static class Paths
             var standing = ground.Standing?[i] is { } still && still > ground.Heights[i] ? still : ground.Heights[i];
             lowest[stations[i]] = Math.Min(lowest[stations[i]], standing);
         }
-        var bed = Reaches.Floors(arc, Reaches.Low(lowest, height), depth, water, view.Area.RunsBothWays);
+        var bed = Reaches.Floors([.. arc.Zip(Reaches.Low(lowest, height))], depth, water, view.Area.RunsBothWays);
 
         var shelving = Math.Min(ModifierDefaults.WaterBankSlope, Math.Max(depth - water, 1) / Math.Max(bank, 1));
         var count = change.Length;
@@ -202,12 +202,13 @@ internal static class Paths
     public static double[] Road(ModifierSpec spec, AreaView view, Ground ground)
     {
         var change = None(view);
-        if (view.Along is not { } along || ground.Along(view.Area.Points, 1) is not { } profile) return change;
-        var (arc, height) = profile;
+        if (view.Along is not { } along || ground.Under(view.Area.Line!) is not { } stood) return change;
         double grade = spec.Grade ?? ModifierDefaults.RoadGrade, shoulder = spec.Shoulder ?? ModifierDefaults.RoadShoulder;
         var half = view.Area.Scale;
 
-        var graded = (double[])height.Clone();
+        var arc = stood.Arcs;
+        var graded = stood.Points.Select(point => point[2]).ToArray();
+        var (first, last) = (graded[0], graded[^1]);
         for (var j = 1; j < graded.Length; j++)
         {
             var step = grade * (arc[j] - arc[j - 1]);
@@ -218,14 +219,15 @@ internal static class Paths
             var step = grade * (arc[j + 1] - arc[j]);
             graded[j] = Math.Clamp(graded[j], graded[j + 1] - step, graded[j + 1] + step);
         }
-        HoldEnd(graded, arc, height[0], grade, fromStart: true);
-        HoldEnd(graded, arc, height[^1], grade, fromStart: false);
+        HoldEnd(graded, arc, first, grade, fromStart: true);
+        HoldEnd(graded, arc, last, grade, fromStart: false);
+        var road = stood.Graded(arc.Zip(graded));
 
         for (var i = 0; i < change.Length; i++)
         {
             var distance = view.Blocks(i);
             if (distance > half + shoulder) continue;
-            var deck = Math.Round(Ground.Interpolate(arc, graded, along[i]));
+            var deck = Math.Round(road.HeightAlong(along[i])!.Value);
             var before = ground.Heights[i];
             var laid = distance <= half ? deck : deck + Modifiers.SmoothStep(half, half + shoulder, distance) * (before - deck);
             change[i] = laid - before;
@@ -234,7 +236,7 @@ internal static class Paths
     }
 
     // The profile held to `value` at one end, the change eased back along it no steeper than the grade.
-    private static void HoldEnd(double[] profile, double[] arc, double value, double grade, bool fromStart)
+    private static void HoldEnd(double[] profile, IReadOnlyList<double> arc, double value, double grade, bool fromStart)
     {
         var origin = fromStart ? arc[0] : arc[^1];
         for (var step = 0; step < profile.Length; step++)
