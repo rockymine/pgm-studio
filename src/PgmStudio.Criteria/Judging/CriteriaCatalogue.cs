@@ -15,7 +15,7 @@ public static class CriteriaCatalogue
         (SpawnCriteria.All, null), (WallCriteria.All, WallCriteria.Judge), (NeckCriteria.All, null),
         (GroundCriteria.All, null), (PlacementCriteria.All, PlacementCriteria.Judge), (TreeCriteria.All, null),
         (BuildZoneCriteria.All, BuildZoneCriteria.Judge), (StatementCriteria.All, StatementCriteria.Judge),
-        (SpacingCriteria.All, null), (AlignmentCriteria.All, null), (GoalSightCriteria.All, GoalSightCriteria.Judge),
+        (SpacingCriteria.All, null), (AlignmentCriteria.All, null), (GoalSightCriteria.All, null),
     ];
 
     /// <summary>Every criterion, grouped as their classes list them.</summary>

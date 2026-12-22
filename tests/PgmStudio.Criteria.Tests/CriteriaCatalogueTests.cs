@@ -25,7 +25,7 @@ public sealed class CriteriaCatalogueTests
 
     private static readonly string[] JudgingThemselves =
     [
-        "BlockCriteria", "BuildZoneCriteria", "ChestCriteria", "EnclosureCriteria", "GoalSightCriteria",
+        "BlockCriteria", "BuildZoneCriteria", "ChestCriteria", "EnclosureCriteria",
         "ObserverCriteria", "PlacementCriteria",
         "StatementCriteria", "SymmetryCriteria", "WallCriteria",
     ];

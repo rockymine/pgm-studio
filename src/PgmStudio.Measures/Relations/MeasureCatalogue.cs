@@ -36,6 +36,7 @@ public static class MeasureCatalogue
         new("heightDifference", "across", "blocks", typeof(HeightDifference), nameof(HeightDifference.Across), Readings.Tilt),
         new("heightDifference", "along", "blocks", typeof(HeightDifference), nameof(HeightDifference.Along), Readings.Climb),
         new("heightDifference", "walked", "degrees", typeof(Ways), nameof(Ways.Steepest), PlacedReadings.Steepness),
+        new("heightDifference", "level round it", "columns", typeof(Lookout), nameof(Lookout.Rise), SightReadings.Platform),
         new("heightDifference", "lip", "blocks", typeof(GroundJoins), nameof(GroundJoins.Lips), Readings.Lips),
         new("heightDifference", "flat face", "blocks", typeof(GroundJoins), nameof(GroundJoins.FlatFaces), Readings.FlatFaces),
         new("distance", "walked", "blocks", typeof(Distance), nameof(Distance.Walked)),
@@ -45,6 +46,7 @@ public static class MeasureCatalogue
         new("distance", "walked by every team", "blocks", typeof(Ways), nameof(Ways.From), PlacedReadings.ByTeams),
         new("distance", "to line", "blocks", typeof(Ways), nameof(Ways.ToLine), PlacedReadings.ToLine),
         new("distance", "from doors", "columns", typeof(RoomFloor), nameof(RoomFloor.Doors), PlacedReadings.FromDoors),
+        new("distance", "to open sky", "blocks", typeof(Lookout), nameof(Lookout.Of), SightReadings.ToOpenSky),
         new("distance", "held", "blocks", typeof(Distance), nameof(Distance.Unheld), Readings.Unheld),
         new("distance", "held at corner", "blocks", typeof(Distance), nameof(Distance.Unheld), Readings.HeldAtCorner),
         new("distance", "unwalked", "places", typeof(Distance), nameof(Distance.Standing), Readings.Unwalked),
@@ -66,6 +68,8 @@ public static class MeasureCatalogue
         new("cover", "inside", "places", typeof(Cover), nameof(Cover.Inside)),
         new("cover", "faces", "faces", typeof(Cover), nameof(Cover.Faces)),
         new("sight", "turned", "degrees", typeof(Ways), nameof(Ways.Out), PlacedReadings.Turned),
+        new("sight", "around", "share", typeof(Lookout), nameof(Lookout.Of), SightReadings.Around),
+        new("sight", "ahead", "share", typeof(Lookout), nameof(Lookout.Approaches), SightReadings.Ahead),
         new("sight", "line", "seen", typeof(Sightline), nameof(Sightline.Sees)),
     ];
 
@@ -80,6 +84,7 @@ public static class MeasureCatalogue
         new("absent", "extent", "box", Of: Relations.Absent),
         new("reachableOnFoot", "distance", "walked", Of: Relations.ReachableOnFoot),
         new("openToTheSky", "cover", "up", Of: Relations.OpenToTheSky),
+        new("underNoThing", "cover", "up", Of: Relations.UnderNoThing),
         new("rootsInSoil", "cover", "under", Of: Relations.RootsInSoil),
         new("sharesNoFace", "distance", "touching", Between: Relations.SharesNoFace),
         new("standsApartFrom", "distance", "beside", Between: Relations.StandsApartFrom),
