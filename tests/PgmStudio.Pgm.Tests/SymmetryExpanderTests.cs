@@ -81,6 +81,24 @@ public sealed class SymmetryExpanderTests
     }
 
     [Test]
+    [Arguments("rot_90", RidgeAxis.AlongZ)]
+    [Arguments("rot_180", RidgeAxis.AlongX)]
+    public async Task A_ridge_a_room_states_turns_with_its_copy(string mode, RidgeAxis copied)
+    {
+        var house = new RoomHouse { Wings = [new AuthoredWing([[10, 4], [17, 11]], new WingSpec(Ridge: RidgeAxis.AlongX))] };
+        var outp = SymmetryExpander.Expand(new MapIntent
+        {
+            Teams = Symmetry.Order(mode) == 4 ? FourTeams() : TwoTeams(),
+            Symmetry = new SymmetryFrame { Mode = mode, CenterX = 0, CenterZ = 0 },
+            Spawns = [new SpawnIntent { Team = "red-team", Point = new(14, 8, 8), House = house }],
+            Wools = [new WoolIntent { Owner = "red-team", Spawn = new(14, 8, 8), House = house }],
+        });
+
+        await Assert.That(outp.Spawns.Single(s => s.Team == "blue-team").House!.Wings[0].Spec.Ridge).IsEqualTo(copied);
+        await Assert.That(outp.Wools!.Single(w => w.Owner == "blue-team").House!.Wings[0].Spec.Ridge).IsEqualTo(copied);
+    }
+
+    [Test]
     [Arguments("mirror_x", true)]
     [Arguments("mirror_z", true)]
     [Arguments("rot_180", false)]

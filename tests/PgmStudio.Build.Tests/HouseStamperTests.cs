@@ -2164,7 +2164,7 @@ public sealed class HouseStamperTests
                         with { Reflected = true };
                     var (world, mirrored) = (new VoxelWorld(), new VoxelWorld());
                     HouseStamper.Stamp(world, room, FloorY, named.Style);
-                    HouseStamper.Stamp(mirrored, image, FloorY, named.Style);
+                    HouseStamper.Stamp(mirrored, image, FloorY, named.Style, turn: acrossX ? Turn.FlipX : Turn.FlipZ);
 
                     for (var x = piece.MinX - 4; x < piece.MaxX + 4; x++)
                         for (var z = piece.MinZ - 4; z < piece.MaxZ + 4; z++)

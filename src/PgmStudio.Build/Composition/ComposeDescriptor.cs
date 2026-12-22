@@ -13,7 +13,7 @@ namespace PgmStudio.Build.Composition;
 /// 2 rather than as cell offsets under version 1.</summary>
 public static class ComposerVersion
 {
-    public const string Current = "sketch-gated-1";
+    public const string Current = "mirrored-chests-1";
 }
 
 /// <summary>

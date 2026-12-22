@@ -2490,9 +2490,11 @@ reads as one house (`G172`, `G186`).
 Whether two wings make a junction at all is whether their **ridges cross**, and a wing's proportions cannot
 know that: a roof pitches across the shorter side, so a 10 × 5 hall and a 7 × 6 wing both ridge along x and
 meet in a gutter, and a **square** wing ties toward x and can never cross anything. `ridge` states the axis
-where the proportions should not decide it. Every image of a building carries the same statements — a
-projecting wing still projects, a hipped wing is still hipped — and the ridge is the one of them a quarter turn
-changes, so it is turned with the rectangle rather than dropped.
+where the proportions should not decide it.
+
+Every image of a building carries the statements of the authored one. A quarter turn and a diagonal mirror turn the
+ridge, the porch's edge and the front with the rectangle. The tie of a square wing is settled on the authored
+building, so its copies have their roofs turned with them.
 
 **A wing's `spec` is the six things it can say about itself**, every one optional, and a wing that says nothing
 is a rectangle wearing the building's own everything — which is what every wing meant before there was

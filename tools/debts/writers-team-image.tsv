@@ -1,7 +1,7 @@
 # writers-team-image: Only the reader asks the fold for a team image.
 # file	member	count: the hits this rule still owes; written by codecheck debts writers, and a line may only fall
 src/PgmStudio.Build/Composition/BoardCompiler.cs	BoardCompiler.BuildIntent	4
-src/PgmStudio.Build/Composition/BoardCompiler.cs	BoardCompiler.BuildStructures	3
+src/PgmStudio.Build/Composition/BoardCompiler.cs	BoardCompiler.BuildStructures	2
 src/PgmStudio.Build/Composition/BoardCompiler.cs	BoardCompiler.EntryDoor	1
 src/PgmStudio.Build/Composition/BoardCompiler.cs	BoardCompiler.FanDoors	2
 src/PgmStudio.Build/Composition/BoardCompiler.cs	BoardCompiler.FanRects	1

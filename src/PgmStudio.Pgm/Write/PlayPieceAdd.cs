@@ -155,13 +155,9 @@ public static class PlayPieceAdd
                 var structures = intent.Structures ?? new StructureIntent();
                 stamp = Next(PieceKinds.Chest, structures.Chests.Select(chest => chest.Stamp));
                 var (x, z) = ((int)Math.Floor(cx), (int)Math.Floor(cz));
-                var (fx, fz) = AwayFromWall(structures.Walls, x, z);
-                var chests = Images(new Rectangle(x, z, x + 1, z + 1), symmetry).Select((image, k) =>
-                {
-                    var (ix, iz) = k == 0 || symmetry is null ? (fx, fz) : Symmetry.Point(fx, fz, symmetry.Mode, 0, 0, k);
-                    var facing = Sides.Nearest(((int)Math.Round(ix), (int)Math.Round(iz)), Sides.All)!.Value.Word();
-                    return new ChestMarker((int)image.MinX, (int)image.MinZ, facing, stamp.At(k));
-                });
+                var authored = new ChestMarker(x, z, AwayFromWall(structures.Walls, x, z).Word(), stamp);
+                var fold = symmetry is null ? Fold.None : new Fold(symmetry.Mode, symmetry.CenterX, symmetry.CenterZ);
+                var chests = Enumerable.Range(0, fold.Order).Select(k => authored.Image(fold, k)).DistinctBy(chest => (chest.X, chest.Z));
                 added = intent with { Structures = structures with { Chests = [.. structures.Chests, .. chests] } };
                 break;
             }
@@ -277,14 +273,12 @@ public static class PlayPieceAdd
         }),
     ];
 
-    /// <summary>The way a chest placed at (<paramref name="x"/>, <paramref name="z"/>) fronts: away from the wall
-    /// whose columns lie next to it, or south where none does.</summary>
-    private static (double X, double Z) AwayFromWall(IEnumerable<WallStructure> walls, int x, int z)
+    private static Side AwayFromWall(IEnumerable<WallStructure> walls, int x, int z)
     {
         foreach (var wall in walls)
             foreach (var (wx, wz) in wall.Cells())
-                if (Math.Abs(wx - x) + Math.Abs(wz - z) == 1) return (x - wx, z - wz);
-        return (0, 1);
+                if (Math.Abs(wx - x) + Math.Abs(wz - z) == 1) return Sides.OfStep(x - wx, z - wz)!.Value;
+        return Side.South;
     }
 
     private static List<Rectangle> Images(Rectangle rect, SymmetryFrame? symmetry)

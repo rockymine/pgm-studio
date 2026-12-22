@@ -14,11 +14,14 @@ namespace PgmStudio.Export;
 /// </summary>
 public static class RoomHouses
 {
-    /// <summary>The wings of <paramref name="house"/> raised over <paramref name="frame"/>, max-inclusive, and
-    /// the findings that left the joined ones out. Empty where the frame raises no building or the house has
-    /// one wing, which stamps the frame alone.</summary>
+    /// <summary>The wings raised over a room's frame, and the findings that left the joined ones out.</summary>
+    /// <param name="house">The house on its image; one wing answers none.</param>
+    /// <param name="frame">The room's walls; a frame with none raises no building.</param>
+    /// <param name="region">The rectangles the wings have to stay inside.</param>
+    /// <param name="owner">The room the findings name.</param>
+    /// <param name="turn">How the house is turned from the authored one.</param>
     public static (IReadOnlyList<Wing> Wings, IReadOnlyList<Finding> Refused) Of(
-        RoomHouse? house, RoomFrame frame, IReadOnlyList<Rectangle> region, string owner)
+        RoomHouse? house, RoomFrame frame, IReadOnlyList<Rectangle> region, string owner, Turn turn = Turn.None)
     {
         if (house is not { Wings.Count: > 1 } || frame.Wall == 0) return ([], []);
         var wings = new List<Wing> { new(frame.MinX, frame.MinZ, frame.MaxX - 1, frame.MaxZ - 1, house.Wings[0].Spec) };
@@ -35,10 +38,11 @@ public static class RoomHouses
                 $"wing {outside.index} of the house of '{owner}' reaches outside the region of its room, and the "
                 + "room stands alone", Severity.Complaint, Field: "house.wings", Subjects: [owner])]);
 
-        var joints = WingJoints.Check(new BuildingPlan(wings));
+        var plan = new BuildingPlan(wings).Settled(turn);
+        var joints = WingJoints.Check(plan);
         return joints.Refuses
             ? ([], [.. joints.Refusals.Select(finding => finding with { Severity = Severity.Complaint, Subjects = [owner] })])
-            : (wings, []);
+            : (plan.Wings, []);
     }
 
     private static bool Inside(Wing wing, IReadOnlyList<Rectangle> region)

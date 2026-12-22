@@ -141,6 +141,19 @@ internal static class StoredJson
         RewriteMaps(conn, tx, needle, _ => rule);
     }
 
+    /// <summary>Run the rule <paramref name="ruleOf"/> gives a composed board's layout over that board's intent.</summary>
+    public static void RewriteComposed(IDbConnection conn, IDbTransaction tx, string needle, Func<string, Action<JsonSpan, JsonEdits>> ruleOf)
+    {
+        var boards = new List<(long Id, string Layout, string Intent)>();
+        using (var sel = Command(conn, tx,
+                   "SELECT id, layout_json, intent_json FROM composed_board WHERE INSTR(intent_json, @needle) > 0", [("@needle", needle)]))
+        using (var reader = sel.ExecuteReader())
+            while (reader.Read()) boards.Add((reader.GetInt64(0), reader.GetString(1), reader.GetString(2)));
+        foreach (var (id, layout, intent) in boards)
+            if (Carry(intent, ruleOf(layout)) is { } updated)
+                Run(conn, tx, "UPDATE composed_board SET intent_json = @text WHERE id = @id", ("@text", updated), ("@id", id));
+    }
+
     /// <summary>Run the rule <paramref name="ruleOf"/> gives a map's slug over every document the map keeps or a change recorded.</summary>
     public static void RewriteMaps(IDbConnection conn, IDbTransaction tx, string needle, Func<string, Action<JsonSpan, JsonEdits>> ruleOf)
     {

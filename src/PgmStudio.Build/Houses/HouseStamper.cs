@@ -67,21 +67,15 @@ public static class HouseStamper
                 yield return (x, z);
     }
 
-    /// <summary>Stamp a house over a resolved <see cref="RoomFrame"/> — its footprint, and its doors on the
-    /// edges the frame carries. A spawn's door sits on the yaw-derived edge, which is the way players face
-    /// walking out, and a wool structure takes one per entry interface; neither is something a building can
-    /// work out from its own proportions, so where a frame says, the frame wins. A
-    /// <see cref="RoomFrame.Reflected"/> frame is laid out from the other hand, so a mirror image of a room is
-    /// stamped as the mirror of it. <paramref name="wings"/> is the room's house where it has more than the
-    /// frame: the frame's own wing first, then the wings joined to it. Answers the blocks its doorways were
-    /// filled with.</summary>
+    /// <summary>Stamps the house of a room turned by <paramref name="turn"/> and answers the blocks its doorways were filled with.</summary>
     public static IReadOnlyList<(int X, int Y, int Z)> Stamp(VoxelWorld world, RoomFrame frame, int floorY,
                                                              HouseStyle style, int color = -1,
-                                                             IReadOnlyList<Wing>? wings = null, Fold? symmetry = null)
+                                                             IReadOnlyList<Wing>? wings = null, Turn turn = Turn.None,
+                                                             Fold? symmetry = null)
         => wings is { Count: > 0 }
-            ? Stamp(world, new BuildingPlan(wings), floorY, style, color, frame.Doors, frame.Reflected, symmetry)
+            ? Stamp(world, new BuildingPlan(wings), floorY, style, color, frame.Doors, turn, symmetry)
             : Stamp(world, frame.MinX, frame.MinZ, frame.Width, frame.Length, floorY, style, color, frame.Doors,
-                    frame.Reflected, symmetry);
+                    turn, symmetry);
 
     /// <summary>Stamp a house whose walls occupy <paramref name="width"/> x <paramref name="depth"/> blocks
     /// with their south-west corner at <paramref name="minX"/>/<paramref name="minZ"/>, standing on
@@ -92,9 +86,9 @@ public static class HouseStamper
     public static IReadOnlyList<(int X, int Y, int Z)> Stamp(VoxelWorld world, int minX, int minZ, int width,
                              int depth, int floorY,
                              HouseStyle style, int color = -1, IReadOnlyList<RoomDoor>? doors = null,
-                             bool reflected = false, Fold? symmetry = null)
+                             Turn turn = Turn.None, Fold? symmetry = null)
         => Stamp(world, new BuildingPlan(minX, minZ, minX + width - 1, minZ + depth - 1), floorY, style, color,
-                 doors, reflected, symmetry);
+                 doors, turn, symmetry);
 
     /// <summary>Stamps a house over a plan of any shape and answers the blocks its doorways were filled with.</summary>
     /// <param name="world">The world the blocks are set in.</param>
@@ -103,20 +97,22 @@ public static class HouseStamper
     /// <param name="style">The house's parts and materials.</param>
     /// <param name="color">The dye a team tinted material takes, or -1 for none.</param>
     /// <param name="doors">The doors to cut; null cuts one in the front.</param>
-    /// <param name="reflected">Whether the house is a mirror image of the authored one.</param>
+    /// <param name="turn">How the house is turned from the authored one, which <paramref name="style"/> describes.</param>
     /// <param name="symmetry">The board's symmetry, whose images are built of the same blocks.</param>
     public static IReadOnlyList<(int X, int Y, int Z)> Stamp(VoxelWorld world, BuildingPlan ground, int floorY,
                                                              HouseStyle style, int color = -1,
                                                              IReadOnlyList<RoomDoor>? doors = null,
-                                                             bool reflected = false, Fold? symmetry = null)
+                                                             Turn turn = Turn.None, Fold? symmetry = null)
     {
         // No room for two walls and an inside: a plan whose every cell is wall is a plan with no room in it.
         // Asked of the ring rather than of a span, so it holds whatever shape the plan is.
         if (!ground.Cells().Any(cell => ground.Ring(cell.X, cell.Z) >= 1)) return [];
         var doorway = new List<(int X, int Y, int Z)>();
 
-        var front = style.Porch?.Edge ?? FrontEdge(doors, style, ground);
-        var (body, deck) = SplitPorch(ground, style.Porch, front);
+        var reflected = turn.Reflects();
+        var front = FrontEdge(doors, style, ground, turn);
+        var (walled, given) = SplitPorch(ground, style.Porch, front);
+        var (body, deck) = (walled.Settled(turn), given?.Settled(turn));
         var doorHeight = Math.Min(
             doors is { Count: > 0 } ? style.Doorway.Height : Math.Max(3, style.Doorway.Height),
             Math.Max(1, style.ResolvedStoreys[0].Headroom));
@@ -902,7 +898,7 @@ public static class HouseStamper
             var outer = front;
             var seated = new RoofField(
                 porchStyle.Roof, porch.MinX, porch.MinZ, porch.MaxX, porch.MaxZ, overhang, 0, pitch, outer,
-                porchStyle.ClimbsInHalves(style.Roof), reflected: reflected);
+                porchStyle.ClimbsInHalves(style.Roof), porch.Wings[0].RidgeAlongX, reflected);
 
             // The canopy is seated by its own *lowest* course rather than by its ridge: that course has to
             // clear the doorway the porch fronts, and where it lands the ridge follows by however far the form
@@ -1001,13 +997,13 @@ public static class HouseStamper
     /// the block behind it is what holds it up.</summary>
     private static int LadderFacing(Side wall) => BlockGeometry.Fronting(wall.Opposite());
 
-    /// <summary>The wall a house fronts on: the one its doors are cut through, or — with none given — the
-    /// style's own <see cref="HouseStyle.Front"/>, else the long side the building would cut its own through.
-    /// The doors outrank the style because they are the frame's, and a frame is fanned across the symmetry
-    /// orbit: a compass edge named by a style is one side of the world for every image of the room, so a
-    /// front read from it puts the ladder and the shed's fall on a different wall of each team's copy.</summary>
-    private static Side FrontEdge(IReadOnlyList<RoomDoor>? doors, HouseStyle style, BuildingPlan ground)
-        => doors is { Count: > 0 } ? doors[0].Edge : style.Front ?? DefaultFront(ground.Width, ground.Length);
+    private static Side FrontEdge(IReadOnlyList<RoomDoor>? doors, HouseStyle style, BuildingPlan ground, Turn turn)
+    {
+        if (style.Porch?.Edge is { } porch) return porch.Turned(turn);
+        if (doors is { Count: > 0 }) return doors[0].Edge;
+        var (width, depth) = turn.Extent(ground.Width, ground.Length);
+        return (style.Front ?? DefaultFront(width, depth)).Turned(turn);
+    }
 
     /// <summary>The wall a house with no doors fronts on — the long side, which is where it cuts its own. Public
     /// because the front decides how tall a <see cref="RoofForm.Shed"/> or a <see cref="RoofForm.Saltbox"/>

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using PgmStudio.Geom;
 
 namespace PgmStudio.Intent;
 
@@ -47,6 +48,14 @@ public enum RidgeAxis
 
     /// <summary>Along z, so the slopes are taken across x.</summary>
     AlongZ,
+}
+
+/// <summary>What a <see cref="Turn"/> does to a <see cref="RidgeAxis"/>.</summary>
+public static class RidgeAxes
+{
+    /// <summary>The axis a ridge runs along once <paramref name="turn"/> is made.</summary>
+    public static RidgeAxis Turned(this RidgeAxis ridge, Turn turn) => !turn.Transposes() ? ridge
+        : ridge == RidgeAxis.AlongX ? RidgeAxis.AlongZ : RidgeAxis.AlongX;
 }
 
 /// <summary>

@@ -10,7 +10,7 @@ src/PgmStudio.Build/Dressing/Decorator.cs	Decorator.Decorate	1
 src/PgmStudio.Build/Dressing/Decorator.cs	Decorator.Fan	1
 src/PgmStudio.Build/Dressing/Decorator.cs	Decorator.PlaceFlora	1
 src/PgmStudio.Build/Dressing/Decorator.cs	Decorator.PlaceFluid	2
-src/PgmStudio.Build/Dressing/Decorator.cs	Decorator.PlaceHouse	4
+src/PgmStudio.Build/Dressing/Decorator.cs	Decorator.PlaceHouse	3
 src/PgmStudio.Build/Dressing/Decorator.cs	Decorator.PlaceStroke	1
 src/PgmStudio.Build/Reading/SketchGround.cs	SketchGround.Authored	2
 src/PgmStudio.Build/Reading/SketchLayoutCheck.cs	SketchLayoutCheck.Check	2
@@ -45,12 +45,12 @@ src/PgmStudio.Pgm/Edit/SymmetryAuthoring.cs	SymmetryAuthoring.CreateCounterpart	
 src/PgmStudio.Pgm/Edit/SymmetryAuthoring.cs	SymmetryAuthoring.MakeMirror	1
 src/PgmStudio.Pgm/Edit/SymmetryAuthoring.cs	SymmetryAuthoring.OrbitBounds2d	1
 src/PgmStudio.Pgm/Read/MapParser.cs	MapParser.BlockOf	1
-src/PgmStudio.Pgm/Write/PlayPieceAdd.cs	PlayPieceAdd.Apply	2
+src/PgmStudio.Pgm/Write/PlayPieceAdd.cs	PlayPieceAdd.Apply	1
 src/PgmStudio.Pgm/Write/PlayPieceAdd.cs	PlayPieceAdd.Delete	2
 src/PgmStudio.Pgm/Write/PlayPieceAdd.cs	PlayPieceAdd.ImageOf	1
 src/PgmStudio.Pgm/Write/PlayPieceAdd.cs	PlayPieceAdd.Images	2
 src/PgmStudio.Pgm/Write/PlayPieceAdd.cs	PlayPieceAdd.Wall	1
-src/PgmStudio.Pgm/Write/PlayPieceHouse.cs	PlayPieceHouse.Carried	2
+src/PgmStudio.Pgm/Write/PlayPieceHouse.cs	PlayPieceHouse.Carried	1
 src/PgmStudio.Pgm/Write/PlayPieceMove.cs	PlayPieceMove.AreaImages	2
 src/PgmStudio.Pgm/Write/PlayPieceMove.cs	PlayPieceMove.Handed	1
 src/PgmStudio.Pgm/Write/PlayPieceMove.cs	PlayPieceMove.ImageOf	1
