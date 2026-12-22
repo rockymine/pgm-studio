@@ -34,6 +34,6 @@ internal static class SketchPreviews
         Of(world, () => new SketchPreview(
             SketchLayoutCheck.Check(layout),
             WorldColumnPayload.Of(world.World, world.Columns),
-            (List<Finding>)[.. MapExportComposer.CheckGoalPlacement(world.Columns!, world.Standing), .. MapCriteria.OfGoalPlaces(world)],
+            (List<Finding>)[.. MapExportComposer.CheckGoalPlacement(world.Columns!, world.Standing), .. MapCriteria.OfGoals(world)],
             MapExportComposer.CheckStructureSites(world)));
 }

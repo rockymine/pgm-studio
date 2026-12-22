@@ -12,14 +12,12 @@ public static class DestroyableBlocks
     public static int BlockId(string? materials)
     {
         if (string.IsNullOrWhiteSpace(materials)) return Blocks.Obsidian;
-        foreach (var id in Blocks.Matching(materials))
-            if (Buildable.Contains(id)) return id;
-        return Blocks.Obsidian;
+        return Built(materials) ?? Blocks.Obsidian;
     }
 
     /// <summary>Whether a match names a material the studio builds; an empty one takes the default.</summary>
     public static bool IsBuildable(string? materials) =>
-        string.IsNullOrWhiteSpace(materials) || Blocks.Matching(materials).Any(Buildable.Contains);
+        string.IsNullOrWhiteSpace(materials) || Built(materials) is not null;
 
     /// <summary>The most blocks a goal built in obsidian may be.</summary>
     public const int ObsidianLimit = 3;
@@ -54,5 +52,8 @@ public static class DestroyableBlocks
         });
     }
 
-    private static readonly HashSet<int> Buildable = [.. DestroyableMaterials.All.SelectMany(Blocks.Matching)];
+    private static readonly IReadOnlyList<int> Buildable = [.. DestroyableMaterials.All.Select(Blocks.IdOf)];
+
+    private static int? Built(string materials) => Blocks.Matching(materials)
+        .Where(block => Buildable.Contains(block.Id) && (block.Data ?? 0) == 0).Select(block => (int?)block.Id).FirstOrDefault();
 }

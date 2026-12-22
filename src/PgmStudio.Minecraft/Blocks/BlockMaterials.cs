@@ -3,10 +3,14 @@ namespace PgmStudio.Minecraft.Palette;
 /// <summary>The names map.xml writes: Bukkit's, with the game's own name read where Bukkit has none.</summary>
 public static partial class Blocks
 {
-    /// <summary>The block ids a <c>;</c> separated match selects, whatever data it states.</summary>
+    /// <summary>The blocks a <c>;</c> separated match selects, each with the data value it asks for, or null for any.</summary>
     /// <returns>Empty where no name is known, which says nothing about what matches.</returns>
-    public static IReadOnlySet<int> Matching(string materials) =>
-        Patterns(materials).Select(FromMaterial).OfType<(int Id, int Data)>().Select(block => block.Id).ToHashSet();
+    public static IReadOnlyList<(int Id, int? Data)> Matching(string materials) =>
+        [.. Patterns(materials).Select(Asked).OfType<(int Id, int? Data)>().Distinct()];
+
+    /// <summary>Whether the match selects block <paramref name="id"/> with this data value.</summary>
+    public static bool Selects(this IReadOnlyList<(int Id, int? Data)> match, int id, int data) =>
+        match.Any(block => block.Id == id && (block.Data ?? data) == data);
 
     /// <summary>Whether every name in the match is known.</summary>
     public static bool MatchesFully(string materials) =>
@@ -25,6 +29,9 @@ public static partial class Blocks
     /// <summary>The block id of a material that is known to name one.</summary>
     public static int IdOf(string material) => FromMaterial(material)?.Id
         ?? throw new ArgumentException($"'{material}' names no block of the catalogue", nameof(material));
+
+    private static (int Id, int? Data)? Asked(string pattern) =>
+        FromMaterial(pattern) is { } block ? (block.Id, pattern.Contains(':') || block.Data != 0 ? block.Data : null) : null;
 
     private static string[] Patterns(string materials) => materials.Split(';', StringSplitOptions.RemoveEmptyEntries);
 
