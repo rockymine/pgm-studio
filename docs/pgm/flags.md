@@ -130,7 +130,7 @@ objective reads "Hold the flag!". It carries no wool, destroyable or core, so it
 (`new-map-authoring.md` §5c).
 
 PGM loads none of it until a banner stands at each flag's first post, so the world build stands one at every
-post (`FlagStamper`, `WorldBuilder.StampFlags`). Flags are stated on the intent alone, so the build fans their
+post (`FlagStamper`, `StructureOperations.Banner`). Flags are stated on the intent alone, so the build fans their
 posts across the board's symmetry itself — the intent's, or the layout's where the intent states none — before
 it stamps, and every image is a banner too. Each banner is a standing banner in the flag's colour, turned to the
 post's yaw in sixteenths of a turn from south, in the first air over the ground under the post's column; the

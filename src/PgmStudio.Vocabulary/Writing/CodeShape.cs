@@ -29,6 +29,8 @@ public static class CodeShape
         "Only the reader names the sketch document's types.");
     public static readonly CheckRule BuildsStamp = new("writers-build-stamp",
         "A stamp is built only by a recipe in Build's stamping.");
+    public static readonly CheckRule MakesImages = new("writers-make-images",
+        "The team images of a piece are made only by the reader and the intent.");
     public static readonly CheckRule AnswerShape = new("words-answer",
         "A refusal, complaint or report is the one finding record of Vocabulary.");
     public static readonly CheckRule BlockNumber = new("words-block-id",
@@ -52,5 +54,5 @@ public static class CodeShape
 
     /// <summary>Every rule in the order a report lists them.</summary>
     public static readonly IReadOnlyList<CheckRule> Rules =
-        [HomeReference, HomeFolder, HomeNamespace, SetsBlock, AppendsStep, HouseScratch, FloorsPoint, SweepsClaims, SeatsPoint, ReadsBlocks, ReadsSketch, BuildsStamp, AnswerShape, BlockNumber, WordsTwice, SymmetryWord, ReadsScan, Twin, Copy, Move, DebtGrows];
+        [HomeReference, HomeFolder, HomeNamespace, SetsBlock, AppendsStep, HouseScratch, FloorsPoint, SweepsClaims, SeatsPoint, ReadsBlocks, ReadsSketch, BuildsStamp, MakesImages, AnswerShape, BlockNumber, WordsTwice, SymmetryWord, ReadsScan, Twin, Copy, Move, DebtGrows];
 }
