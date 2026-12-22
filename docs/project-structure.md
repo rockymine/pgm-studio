@@ -115,14 +115,14 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 | `Build` | 257 | 45,421 | `Composition/` 86 (nested) · `Sketch/` 26 · `Render/` 23 · `Stamping/` 21 · `Painting/` 19 · `Reading/` 18 · `Dressing/` 17 · `Houses/` 11 · `Brushes/` 9 · `Builder/` 5 · `Scan/` 5 · `Place/` 4 · `Views/` 4 · `Lay/` 3 · `Library/` 1 (nested) · `Suggest/` 1 · 4 at root |
 | `Client` | 292 | 32,922 | `Features/` 153 (nested) · `Components/` 108 (nested) · `Pages/` 17 · `Models/` 6 · `Layout/` 5 · 3 at root |
 | `Contracts` | 34 | 4,047 | flat |
-| `Criteria` | 26 | 1,734 | `Pieces/` 8 · `Judging/` 5 · `Goals/` 4 · `Zones/` 4 · `Ground/` 2 · `Layout/` 2 · `Blocks/` 1 |
+| `Criteria` | 26 | 1,371 | `Pieces/` 8 · `Judging/` 5 · `Goals/` 4 · `Zones/` 4 · `Ground/` 2 · `Layout/` 2 · `Blocks/` 1 |
 | `Data` | 24 | 3,748 | `Features/` 6 · `Theme/` 6 · `Map/` 5 · `Access/` 3 · `Compose/` 2 · `Schema/` 2 |
 | `Export` | 30 | 4,575 | `Files/` 3 · 27 at root |
 | `Fields` | 8 | 380 | `Noise/` 3 · `Grids/` 2 · `Random/` 2 · `Cells/` 1 |
-| `Geom` | 86 | 9,490 | `Shapes/` 24 (nested) · `Atoms/` 15 · `Algorithms/` 12 · `Relief/` 12 · `Render/` 9 · `Raster/` 5 · `Frame/` 4 · `Relation/` 3 · `Alignment/` 2 |
+| `Geom` | 86 | 9,493 | `Shapes/` 24 (nested) · `Atoms/` 15 · `Algorithms/` 12 · `Relief/` 12 · `Render/` 9 · `Raster/` 5 · `Frame/` 4 · `Relation/` 3 · `Alignment/` 2 |
 | `Import` | 6 | 1,146 | flat |
 | `Intent` | 18 | 3,857 | `Match/` 7 · `Objectives/` 5 · `Regions/` 5 · `Symmetry/` 1 |
-| `Measures` | 15 | 1,229 | `Relations/` 4 · `Distance/` 3 · `Space/` 3 · `HeightDifference/` 2 · `Cover/` 1 · `Extent/` 1 · `Sight/` 1 |
+| `Measures` | 21 | 1,707 | `Relations/` 5 · `Distance/` 4 · `Extent/` 4 · `Space/` 4 · `HeightDifference/` 2 · `Cover/` 1 · `Sight/` 1 |
 | `Migrations` | 129 | 10,453 | `Migrations/` 126 (nested) · 3 at root |
 | `Minecraft` | 33 | 5,100 | `Blocks/` 12 · `Anvil/` 8 · `Movement/` 7 · `Textures/` 6 |
 | `Pgm` | 64 | 13,391 | `Write/` 35 · `Edit/` 14 · `Read/` 13 · `Check/` 2 |

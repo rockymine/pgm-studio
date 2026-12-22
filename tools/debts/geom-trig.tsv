@@ -59,7 +59,6 @@ src/PgmStudio.Client/wwwroot/js/studio/render/sketch-render.js	near	2
 src/PgmStudio.Client/wwwroot/js/studio/render/sketch-render.js	wallBand	1
 src/PgmStudio.Client/wwwroot/js/studio/render/sketch-render.js	wallBands	1
 src/PgmStudio.Client/wwwroot/js/studio/shared/building.js	wallNear	1
-src/PgmStudio.Criteria/Goals/SpacingCriteria.cs	SpacingCriteria.Behind	1
 src/PgmStudio.Export/WorldViews.cs	WorldViews.Clear	1
 src/PgmStudio.Export/WorldViews.cs	WorldViews.Framed	8
 src/PgmStudio.Export/WorldViews.cs	WorldViews.Step	3

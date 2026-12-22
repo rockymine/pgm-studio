@@ -15,19 +15,19 @@ public sealed class CriteriaCatalogueTests
 
     private static readonly string[] Uncatalogued =
     [
-        "bedrockWhereAllowed", "chestFilled", "enclosureHoldsObjective", "goalOnAPath",
+        "bedrockWhereAllowed", "chestFilled", "enclosureHoldsObjective", 
         "groundPainted", "nearestTreeTurned",
-        "observerHoldersOverMap", "observerStated", "pointNamed", "spawnFacesWayOut", "spawnPointClear",
-        "surfaceOneCourse", "symmetryHeld", "treeTurnsUsed", "wallNotRounded", "woolDoorMarked",
-        "woolDoorMeetsGround", "woolRoomNotWalkedRound", "zoneOffObjectives",
+        "observerHoldersOverMap", "observerStated", "pointNamed", 
+        "surfaceOneCourse", "symmetryHeld", "treeTurnsUsed", "wallNotRounded",
+        "zoneOffObjectives",
         "zonesShareAFace",
     ];
 
     private static readonly string[] JudgingThemselves =
     [
-        "AlignmentCriteria", "BlockCriteria", "BuildZoneCriteria", "ChestCriteria", "EnclosureCriteria", "GoalSightCriteria",
-        "NeckCriteria", "ObserverCriteria", "PlacementCriteria",
-        "SpacingCriteria", "SpawnCriteria", "StatementCriteria", "SymmetryCriteria", "WallCriteria", "WoolRoomCriteria",
+        "BlockCriteria", "BuildZoneCriteria", "ChestCriteria", "EnclosureCriteria", "GoalSightCriteria",
+        "ObserverCriteria", "PlacementCriteria",
+        "StatementCriteria", "SymmetryCriteria", "WallCriteria",
     ];
 
     [Test]

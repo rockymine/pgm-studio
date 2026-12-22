@@ -10,6 +10,11 @@ namespace PgmStudio.Measures;
 /// <summary>What stands over, under and beside the blocks of a subject.</summary>
 public static class Cover
 {
+    /// <summary>Whether an enclosure stands over some column of the subject.</summary>
+    public static bool Enclosed(WorldProvenance record, Subject subject) =>
+        Extent.Box(record, subject) is { } box && subject.BlocksIn(record).Keys.Any(cell => record.StackAt(cell.X, cell.Z)
+            .Any(held => held.Piece.Kind == PieceKinds.Enclosure && held.Courses.Highest > box.MinY));
+
     /// <summary>Each column's courses of air up to the block over the subject's top, null where the sky is open.</summary>
     public static IReadOnlyDictionary<(int X, int Z), int?> Over(Space space, Subject subject)
     {

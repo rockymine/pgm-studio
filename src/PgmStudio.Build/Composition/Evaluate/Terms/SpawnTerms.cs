@@ -12,7 +12,7 @@ public sealed class SpawnWoolDistance : ClosestWalk
 {
     public override string Id => "spawn-wool-distance";
     public override string RuleId => LayoutRules.WoolSpawnDistance;
-    public override Limit Limit => SpacingCriteria.WoolFromSpawn.Limit;
+    public override Limit Limit => SpacingCriteria.WoolFromSpawn.Limits[0];
 
     protected override (double? Blocks, (int, int)? A, (int, int)? B, string First, string Second) Pair(EvalContext ctx) => Closest(ctx);
 

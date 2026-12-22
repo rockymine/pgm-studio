@@ -21,7 +21,8 @@ public enum SubjectKind
 /// <param name="Word">The piece kind or region name, or null for any.</param>
 /// <param name="Part">The part measured, or null for the whole piece.</param>
 /// <param name="Piece">The one piece measured, or null where the word names many.</param>
-public readonly record struct Subject(SubjectKind Kind, string? Word = null, string? Part = null, PieceId? Piece = null)
+/// <param name="Outdoors">Whether pieces under an enclosure are left out.</param>
+public readonly record struct Subject(SubjectKind Kind, string? Word = null, string? Part = null, PieceId? Piece = null, bool Outdoors = false)
 {
     /// <summary>One piece, or one part of it.</summary>
     public Subject(PieceId thing, string? part = null) : this(SubjectKind.Piece, thing.Kind, part, thing) { }

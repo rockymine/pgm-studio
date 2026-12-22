@@ -55,7 +55,7 @@ public sealed class GoalSpawnDistance : SoftTerm
 {
     public override string Id => "goal-spawn-distance";
     public override string RuleId => LayoutRules.ObjectiveSpawnDistance;
-    public override Limit Limit => SpacingCriteria.GoalNearOwnSpawn.Limit;
+    public override Limit Limit => SpacingCriteria.GoalNearOwnSpawn.Limits[0];
 
     public override double? Value(EvalContext ctx)
     {
@@ -94,7 +94,7 @@ public sealed class OwnGoalDistance : GoalPairTerm
 {
     public override string Id => "own-goal-distance";
     public override string RuleId => LayoutRules.OwnObjectiveSpacing;
-    public override Limit Limit => SpacingCriteria.OwnGoalsApart.Limit;
+    public override Limit Limit => SpacingCriteria.OwnGoalsApart.Limits[0];
     protected override bool Opposing => false;
 }
 
@@ -106,7 +106,7 @@ public sealed class OpposingGoalDistance : GoalPairTerm
 {
     public override string Id => "opposing-goal-distance";
     public override string RuleId => LayoutRules.OpposingObjectiveSpacing;
-    public override Limit Limit => SpacingCriteria.OpposingGoalsApart.Limit;
+    public override Limit Limit => SpacingCriteria.OpposingGoalsApart.Limits[0];
     protected override bool Opposing => true;
 }
 

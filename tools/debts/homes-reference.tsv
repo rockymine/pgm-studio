@@ -1,7 +1,6 @@
 # homes-reference: A project references only the homes the architecture contract allows it.
 # file	member	count: the hits this rule still owes; written by codecheck debts homes, and a line may only fall
 src/PgmStudio.Criteria/Goals/GoalSightCriteria.cs	PgmStudio.Analysis	1
-src/PgmStudio.Criteria/Goals/WoolRoomCriteria.cs	PgmStudio.Analysis	1
 src/PgmStudio.Criteria/PgmStudio.Criteria.csproj	PgmStudio.Analysis	1
 src/PgmStudio.Criteria/Zones/BuildZoneCriteria.cs	PgmStudio.Analysis	1
 src/PgmStudio.Export/BridgeableColumns.cs	PgmStudio.Analysis	1
