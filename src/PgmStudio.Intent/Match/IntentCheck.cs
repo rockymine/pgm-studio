@@ -90,7 +90,7 @@ public static class IntentCheck
                     findings.Add(new Finding(ObjectiveRules.TwoTeamOnly,
                         $"the map has {kind} and {Wording.Count(teams, "team")}, not 2"));
 
-        var regions = intent.Spawns.SelectMany(spawn => spawn.Protection).ToList();
+        var regions = intent.Spawns.SelectMany(spawn => spawn.Protection).Select(ring => ring.Bounds).ToList();
         foreach (var cube in (intent.Structures?.IronCubes ?? []).Where(cube => Authored(cube.Stamp)))
         {
             var cells = new Rectangle(cube.MinX, cube.MinZ, cube.MinX + RoomFrames.IronSpan, cube.MinZ + RoomFrames.IronSpan);
@@ -106,7 +106,7 @@ public static class IntentCheck
                     $"approach wall '{wall.Id}' stands on a map with no wool", Severity.Complaint, Subjects: [wall.Id]));
 
         foreach (var spawn in intent.Spawns.Where(spawn => Authored(spawn.Stamp) && spawn.Protection.Count > 0))
-            if (symmetry is not null && !AtBack(spawn.Point, spawn.Protection[0], symmetry))
+            if (symmetry is not null && !AtBack(spawn.Point, spawn.Protection[0].Bounds, symmetry))
                 findings.Add(new Finding(LayoutRules.SpawnAtBack,
                     $"spawn '{spawn.Id}' at ({spawn.Point.X:0.#}, {spawn.Point.Z:0.#}) stands in the half of its region "
                     + "closer to the symmetry centre", Severity.Complaint, Subjects: [spawn.Id]));
@@ -121,11 +121,11 @@ public static class IntentCheck
                     + $"{RoomFrames.FootprintCap} blocks", Severity.Complaint, Subjects: [id]));
             foreach (var region in protection)
             {
-                var blocks = RegionSpan.Blocks(region);
+                var blocks = RegionSpan.Blocks(region.Bounds);
                 if (blocks.ShortSide <= RoomFrames.RegionCapAcross && blocks.LongSide <= RoomFrames.RegionCapAlong)
                     continue;
                 findings.Add(new Finding(LayoutRules.RoomRegionSize,
-                    $"the region of '{id}' is {Spoken(region)} blocks, more than {RoomFrames.RegionCapAcross} by "
+                    $"the region of '{id}' is {Spoken(region.Bounds)} blocks, more than {RoomFrames.RegionCapAcross} by "
                     + $"{RoomFrames.RegionCapAlong} blocks", Severity.Complaint, Subjects: [id]));
             }
         }

@@ -38,7 +38,7 @@ public static class PlayPieceHouse
             $"the map has no spawn or wool room with the id '{id}'", Field: "id", Subjects: [id])));
     }
 
-    private static Findings? Refused(RoomHouse house, IReadOnlyList<Rectangle> region, Pt point, string id, bool spawn)
+    private static Findings? Refused(RoomHouse house, IReadOnlyList<RegionRing> region, Pt point, string id, bool spawn)
     {
         var (unused, unusedField) = spawn ? (house.Chests, "chests") : (house.Monuments, "monuments");
         if (unused is not null)
@@ -62,7 +62,7 @@ public static class PlayPieceHouse
                 return Findings.Of(new Finding(RequestRules.Unreadable,
                     $"wing {at} is {cells.MaxX - cells.MinX:0} by {cells.MaxZ - cells.MinZ:0} blocks, less than "
                     + $"{RoomFrames.LeastWing} blocks across its shorter side, and has no inside", Field: $"house.wings[{at}]", Subjects: [id]));
-            if (region.Count > 0 && !Inside(cells, region))
+            if (region.Count > 0 && !region.HoldsAll(RegionSpan.Blocks(cells)))
                 return Findings.Of(new Finding(RoomFrameRules.FootprintOffPiece,
                     $"wing {at} of the house of '{id}' would reach outside the region of its room",
                     Field: $"house.wings[{at}]", Subjects: [id]));
@@ -74,16 +74,6 @@ public static class PlayPieceHouse
                 $"the marker of '{id}' would stand outside its room's wing", Field: "house.wings[0]",
                 Subjects: [PlayIds.Marker(id)]));
         return null;
-    }
-
-    private static bool Inside(Rectangle cells, IReadOnlyList<Rectangle> region)
-    {
-        var held = RegionSpan.Blocks(cells);
-        for (var x = held.MinX; x < held.MaxX; x++)
-            for (var z = held.MinZ; z < held.MaxZ; z++)
-                if (!region.Any(rect => RegionSpan.HoldsBlock(rect, x, z)))
-                    return false;
-        return true;
     }
 
     private static RoomHouse Carried(RoomHouse house, Fold? symmetry, int step)

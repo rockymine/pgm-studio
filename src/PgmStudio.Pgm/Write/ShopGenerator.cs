@@ -192,7 +192,7 @@ public static class ShopGenerator
     private static Rectangle? Room(SpawnIntent spawn, Standing standing)
     {
         if (spawn.House?.Room is { } footprint) return Inset(footprint, 1);
-        return standing.ProtectionOf(spawn) is { Count: > 0 } ground ? Inset(Rectangle.Around(ground), 2) : null;
+        return standing.ProtectionOf(spawn).Bounds() is { } ground ? Inset(ground, 2) : null;
     }
 
     private static Rectangle Inset(Rectangle rect, double by) =>

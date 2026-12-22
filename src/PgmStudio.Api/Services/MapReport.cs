@@ -298,7 +298,7 @@ internal sealed class MapReport(
     {
         var (intent, standing) = (built.Intent, built.Standing);
         foreach (var (spawn, index) in intent.Spawns.Select((spawn, index) => (spawn, index)))
-            yield return ($"spawn-{index}", (spawn.House?.Bounds ?? (standing.ProtectionOf(spawn) is { Count: > 0 } ground ? Rectangle.Around(ground) : null)) is { } room
+            yield return ($"spawn-{index}", (spawn.House?.Bounds ?? standing.ProtectionOf(spawn).Bounds()) is { } room
                 ? Box(room) : Around(standing.PointOf(spawn), 6));
         foreach (var (wool, index) in (intent.Wools ?? []).Select((wool, index) => (wool, index)))
             yield return ($"wool-{index}", Around(standing.PointOf(wool), 4));

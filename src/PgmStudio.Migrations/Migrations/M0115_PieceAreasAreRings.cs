@@ -26,15 +26,15 @@ public sealed class M0115_PieceAreasAreRings : Migration
         }
     }
 
-    private static JsonSpan? Named(JsonSpan holder, string name) =>
+    internal static JsonSpan? Named(JsonSpan holder, string name) =>
         holder.Members.FirstOrDefault(member => string.Equals(member.Name, name, StringComparison.OrdinalIgnoreCase))?.Value;
 
-    private static void Carry(JsonSpan area, JsonEdits edits)
+    internal static void Carry(JsonSpan area, JsonEdits edits)
     {
         if (!area.IsObject || Bounds.Any(name => Named(area, name) is null)) return;
         var bounds = Bounds.Select(name => Named(area, name)!.Integer).ToArray();
         if (bounds.Any(bound => bound is null))
-            throw new InvalidOperationException("a stored build area or water lane states a bound off the block grid");
+            throw new InvalidOperationException("a stored region states a bound off the block grid");
         var (minX, minZ, maxX, maxZ) = (bounds[0]!.Value, bounds[1]!.Value, bounds[2]!.Value, bounds[3]!.Value);
 
         var carried = new JsonObject
@@ -50,7 +50,7 @@ public sealed class M0115_PieceAreasAreRings : Migration
                 "stampsoff" when member.Value.IsArray && member.Value.Items.All(item => item.Text is not null) =>
                     new JsonArray([.. member.Value.Items.Select(item => (JsonNode?)item.Text)]),
                 "stampsoff" when member.Value.Type == JsonTokenType.Null => null,
-                _ => throw new InvalidOperationException($"a stored build area or water lane states '{member.Name}', which this carries no rule for"),
+                _ => throw new InvalidOperationException($"a stored region states '{member.Name}', which this carries no rule for"),
             };
         }
         edits.Insert(area.Start, carried.ToJsonString());

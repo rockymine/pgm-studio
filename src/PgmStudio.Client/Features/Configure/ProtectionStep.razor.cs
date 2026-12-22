@@ -95,7 +95,7 @@ public partial class ProtectionStep
         {
             var pt = s["point"] as JsonObject;
             spawns.Add(new Spawn { Team = S(s, "team"), Key = key, X = D(pt, "x"), Y = D(pt, "y"), Z = D(pt, "z") });
-            var rects = ParseRects(s["protection"]).ToList();
+            var rects = Ctx.BoundsOf(s["protection"]);
             if (rects.Count == 0) continue;
             if (authoredSpawn is null)   // first spawn with protection = the authored side; its rects are editable
             {
@@ -201,13 +201,11 @@ public partial class ProtectionStep
             var o = carry(s.Key);
             o["team"] = s.Team;
             o["point"] = new JsonObject { ["x"] = s.X, ["y"] = s.Y, ["z"] = s.Z };
-            o["protection"] = new JsonArray(rects.Select(RectNode).ToArray());
+            o["protection"] = Ctx.RegionOver(o["protection"], rects);
             return (JsonNode)o;
         }).ToArray());
         Wizard.MarkDirty();
     }
-
-    private static JsonNode RectNode(Rectangle r) => new JsonObject { ["minX"] = r.MinX, ["minZ"] = r.MinZ, ["maxX"] = r.MaxX, ["maxZ"] = r.MaxZ };
 
     // Spawn point markers (authored spawn brighter) + the authored rects (editable) + the orbit copies (ghosts).
     private async Task PaintProtection()
@@ -239,15 +237,6 @@ public partial class ProtectionStep
     private ProtRect? AuthoredFromRegion(string? regionId)
         => regionId is { } s && s.StartsWith("prot-") && !s.StartsWith("prot-ghost-") && int.TryParse(s[5..], out var id)
             ? authored.FirstOrDefault(r => r.Id == id) : null;
-
-    // protection is a JSON array of {minX,minZ,maxX,maxZ}; tolerate a legacy single object too.
-    private static IEnumerable<Rectangle> ParseRects(JsonNode? node) => node switch
-    {
-        JsonArray arr => arr.OfType<JsonObject>().Select(RectOf),
-        JsonObject obj => new[] { RectOf(obj) },
-        _ => Enumerable.Empty<Rectangle>(),
-    };
-    private static Rectangle RectOf(JsonObject r) => new(D(r, "minX"), D(r, "minZ"), D(r, "maxX"), D(r, "maxZ"));
 
     private static string S(JsonObject? o, string k) => o?[k]?.GetValue<string>() ?? "";
     private static double D(JsonObject? o, string k)

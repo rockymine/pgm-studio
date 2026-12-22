@@ -72,7 +72,7 @@ public static class RoomFraming
     private static List<AskedDoor> CageDoors(WoolIntent w, IReadOnlyList<StatedDoor> doors) =>
         doors.Count > 0 ? StatedDoor.Asked(doors) : [new AskedDoor(Toward(w.Protection))];
 
-    private static Side Toward(IReadOnlyList<Rectangle> regions) =>
+    private static Side Toward(IReadOnlyList<RegionRing> regions) =>
         WoolDoors.Side(regions, _ => false, (0, 0));
 
     /// <summary>The frame a spawn's room is stamped on, with the iron cubes standing in the ring round it.</summary>
@@ -97,8 +97,8 @@ public static class RoomFraming
             [.. s.Iron.Select(iron => PositionSnap.SnapHalfXZ(iron.X, iron.Z))], out raised, style?.Doorway.Width);
     }
 
-    private static ColumnRect? Ground(IReadOnlyList<Rectangle> region) =>
-        region.Count == 0 ? null : RegionSpan.Around(region);
+    private static ColumnRect? Ground(IReadOnlyList<RegionRing> region) =>
+        region.Bounds() is { } bounds ? RegionSpan.Blocks(bounds) : null;
 
     private static ColumnRect? StatedFootprint(Rectangle? rect) => rect is { } r
         ? RegionSpan.Blocks(r)
