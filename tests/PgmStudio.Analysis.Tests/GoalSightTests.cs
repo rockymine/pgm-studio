@@ -1,7 +1,5 @@
-using PgmStudio.Criteria;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Analysis.Playability;
-using PgmStudio.Vocabulary;
 using PgmStudio.Geom;
 
 namespace PgmStudio.Analysis.Tests;
@@ -125,49 +123,6 @@ public sealed class GoalSightTests
     }
 
     private static string? Hall(int x, int y, int z) => x >= 30 ? "enclose hall (hall roof)" : null;
-
-    [Test]
-    public async Task A_goal_deep_under_a_roof_is_buried_and_names_the_step_that_roofed_it()
-    {
-        var ground = Board(Strip(60), place => place.X >= 30);
-        var read = GoalSight.Read(Monument, ground, Nothing, Nothing, [Red]);
-        var buried = GoalSightCriteria.Faults(read, ground, PgmStudio.Measures.Subject.Region(read.Goal.Name), [.. read.Goal.Box.Blocks()], causeAt: Hall)
-            .Single(fault => fault.Criterion.Alias == ObjectiveRules.GoalBuried);
-        await Assert.That(buried.Step).IsEqualTo("enclose hall (hall roof)");
-        await Assert.That(buried.Says).Contains("30 blocks walked");
-    }
-
-    [Test]
-    public async Task A_goal_walled_off_from_most_of_its_ground_is_hidden_and_found_late()
-    {
-        bool Wall(int x, int y, int z) => x == 57;
-        var read = GoalSight.Read(Monument, Board(Strip(60)), Wall, Nothing, [Red]);
-        var rules = Rules(read, Board(Strip(60)));
-        await Assert.That(rules).Contains(ObjectiveRules.GoalHidden);
-        await Assert.That(rules).Contains(ObjectiveRules.GoalFoundLate);
-        await Assert.That(rules).DoesNotContain(ObjectiveRules.GoalBuried);
-    }
-
-    [Test]
-    public async Task A_walled_off_wool_room_is_hidden_and_found_late_as_a_monument_is()
-    {
-        bool Wall(int x, int y, int z) => x == 57;
-        var room = new GoalTarget("wool room", "blue-wool", "blue", BlockCuboid.FromLast(58, Floor, 0, 60, Floor + 2, 2));
-        var read = GoalSight.Read(room, Board(Strip(60)), Wall, Nothing, [Red]);
-        var rules = Rules(read, Board(Strip(60)));
-        await Assert.That(rules).Contains(ObjectiveRules.GoalHidden);
-        await Assert.That(rules).Contains(ObjectiveRules.GoalFoundLate);
-    }
-
-    [Test]
-    public async Task An_open_goal_raises_nothing()
-    {
-        var read = GoalSight.Read(Monument, Board(Strip(60)), Nothing, Nothing, [Red, Blue]);
-        await Assert.That(Rules(read, Board(Strip(60)))).IsEmpty();
-    }
-
-    private static List<string?> Rules(GoalRead read, WalkGround ground) =>
-        [.. GoalSightCriteria.Faults(read, ground, PgmStudio.Measures.Subject.Region(read.Goal.Name), [.. read.Goal.Box.Blocks()], causeAt: Hall).Select(fault => fault.Criterion.Alias)];
 
     [Test]
     public async Task The_text_names_every_number_and_the_step_that_roofs_the_goal()

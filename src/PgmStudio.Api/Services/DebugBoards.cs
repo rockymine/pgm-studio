@@ -149,7 +149,7 @@ internal static class DebugBoards
         var covered = new HashSet<(int X, int Z)>();
         if (read.Doc is { } doc && MapWalk.Built(read.Built, doc) is { Eyes: { } eyes } walk)
         {
-            var ground = GoalSight.UnderSky(walk.Ground, eyes.Cover);
+            var ground = walk.Ground.Uncovered(eyes.Cover);
             if (ground.Clear is { } clear)
                 foreach (var place in clear.Keys) covered.Add((place.X, place.Z));
 
@@ -214,7 +214,7 @@ internal static class DebugBoards
         if (walk.Eyes is not { } eyes) return;
         var spawns = NavPoints.Of(doc, (walk.Ground.Bounds.MinX, walk.Ground.Bounds.MinZ, walk.Ground.Bounds.MaxX,
             walk.Ground.Bounds.MaxZ)).Where(point => point.Kind == "spawn").ToList();
-        var ground = GoalSight.UnderSky(walk.Ground, eyes.Cover);
+        var ground = walk.Ground.Uncovered(eyes.Cover);
 
         foreach (var goal in eyes.Goals.Concat(eyes.Rooms))
         {

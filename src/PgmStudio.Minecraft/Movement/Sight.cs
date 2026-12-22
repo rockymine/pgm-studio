@@ -71,6 +71,27 @@ public static class Sight
         return off <= fieldOfView / 2;
     }
 
+    /// <summary>How many steps ahead on its way a walking player looks.</summary>
+    public const int LookAhead = 4;
+
+    /// <summary>What a player walking along <paramref name="places"/> sees of <paramref name="target"/>, place by place.</summary>
+    /// <param name="stopsSight">Whether an eye cannot see through the block at a position.</param>
+    public static IEnumerable<Glance> Along(IReadOnlyList<WalkPlace> places, int blocksPerCell, BlockCuboid target, Func<int, int, int, bool> stopsSight)
+    {
+        var run = Walk.Run(places, blocksPerCell);
+        var total = Math.Max(run[^1], 0.01);
+        var middle = Middle(target);
+        for (var i = 0; i < places.Count; i++)
+        {
+            var eye = EyeAt(places[i].X, places[i].Y, places[i].Z);
+            var next = places[Math.Min(i + LookAhead, places.Count - 1)];
+            var ahead = next == places[i] ? middle : EyeAt(next.X, next.Y, next.Z);
+            var facing = Heading.YawTo(eye.X, eye.Z, ahead.X, ahead.Z);
+            var blocker = FirstBlocker(eye, target, stopsSight);
+            yield return new Glance(places[i], run[i] / total, facing, blocker, blocker is null && InView(eye, middle, facing));
+        }
+    }
+
     /// <summary>One axis of the walk along the line: which way it steps, how far along the line its first block
     /// boundary lies, and how far along the line one whole block is, each as a share of the line.</summary>
     private static (int Step, double Next, double Cross) Axis(double start, double delta)

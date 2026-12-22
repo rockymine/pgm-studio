@@ -43,28 +43,10 @@ public sealed record MapWalk(Dict Doc, WalkGround Ground, Editability.Result? Zo
 /// <param name="Rooms">Every wool room as its footprint, three blocks up.</param>
 /// <param name="Cover">Spans of things clear of the ground, which give no cover.</param>
 /// <param name="Stands">Whether the block at a position stands in a player's way.</param>
-/// <param name="EnclosureAt">Whether an enclosure laid the block at a position.</param>
 public sealed record GoalEyes(IReadOnlyList<GoalTarget> Goals, Func<int, int, int, bool> StopsSight,
     Func<int, int, int, string?> CauseAt, IReadOnlyList<GoalTarget> Rooms,
-    IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> Cover, Func<int, int, int, bool> Stands,
-    Func<int, int, int, bool>? EnclosureAt = null)
+    IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> Cover, Func<int, int, int, bool> Stands)
 {
-    /// <summary>Whether an enclosure laid the block at <paramref name="x"/>, <paramref name="y"/>,
-    /// <paramref name="z"/> of <paramref name="built"/>: one of its own build steps, its bedrock the structures stage
-    /// stamped in its columns, or a run of one of its layers.</summary>
-    public static bool EnclosureOf(BuiltWorld built, ILookup<(int X, int Z), ColumnSegment> runs,
-        IReadOnlySet<string> enclosureLayers, IReadOnlySet<(int X, int Z)> enclosed, int x, int y, int z)
-    {
-        if (built.Provenance.BlockAt(x, y, z) is not { } block) return false;
-        if (Encloses(built, block.Laid)) return true;
-        if (block.Laid.Stage == BuildStages.GamePieces) return enclosed.Contains((x, z));
-        var run = runs[(x, z)].FirstOrDefault(segment => segment.YFloor <= y && y < segment.YTop);
-        return run.Layer is { } layer && enclosureLayers.Contains(layer);
-    }
-
-    private static bool Encloses(BuiltWorld built, BuildStep step) =>
-        step.Stage == BuildStages.Ground && (built.Enclosures ?? []).Any(enclosure => enclosure.Id == step.Piece.Unit);
-
     /// <summary>The goals and blocks of a built board.</summary>
     public static GoalEyes Of(BuiltWorld built)
     {
@@ -84,15 +66,10 @@ public sealed record GoalEyes(IReadOnlyList<GoalTarget> Goals, Func<int, int, in
                 new ColumnRect(frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ).Box(floor, floor + 2)));
         }
         var world = built.World;
-        var enclosures = built.Provenance.Steps.Where(step => Encloses(built, step)).SelectMany(step => step.Columns);
-        var runs = (built.Columns ?? []).ToLookup(run => run.Cell);
-        var enclosureLayers = (built.Enclosures ?? []).SelectMany(enclosure => enclosure.Layers).ToHashSet(StringComparer.Ordinal);
-        var enclosed = (built.Enclosures ?? []).SelectMany(enclosure => enclosure.Roofed).Concat(enclosures).ToHashSet();
         return new GoalEyes(goals, (x, y, z) => Blocks.Is(world.GetBlock(x, y, z).Id, BlockTag.StopsSight),
             (x, y, z) => built.Provenance.BlockAt(x, y, z)?.Laid.Name, rooms,
             HeightDifference.Spans(built.Provenance, blocks: 1),
-            (x, y, z) => Blocks.InTheWay(world.GetBlock(x, y, z).Id),
-            (x, y, z) => EnclosureOf(built, runs, enclosureLayers, enclosed, x, y, z));
+            (x, y, z) => Blocks.InTheWay(world.GetBlock(x, y, z).Id));
     }
 }
 
@@ -123,20 +100,15 @@ public static class WalkChecks
     [Check(CheckStation.Walk, Gate = "goals are found", Order = 3)]
     public static IEnumerable<Finding> GoalsAreFound(MapWalk walk)
     {
-        if (walk.Eyes is not { } eyes || eyes.Rooms.Count == 0) return Findings.None;
-        var spawns = NavPoints.Of(walk.Doc, Bounds(walk.Ground), walk.Declared)
-            .Where(point => point.Kind == "spawn").ToList();
-        var ground = GoalSight.UnderSky(walk.Ground, eyes.Cover);
-        var rooms = eyes.Rooms.SelectMany(room =>
-        {
-            var read = GoalSight.Read(room, ground, eyes.StopsSight, eyes.Stands, spawns);
-            var inEnclosure = read.Seat is not null && read.Roof(ground) is { } roof
-                              && eyes.EnclosureAt?.Invoke(roof.X, roof.Y, roof.Z) == true;
-            return GoalSightCriteria.Faults(read, ground, Subject.Region(room.Name), [.. room.Box.Blocks()], skyAsked: !inEnclosure, eyes.CauseAt);
-        });
-        return [.. rooms.Select(room => room.Raised())];
+        if (walk.BuiltWorld is not { Intent.Wools: { Count: > 0 } wools } built) return Findings.None;
+        var space = MapCriteria.SpaceOf(built, walk.Ground, walk.LaidTo);
+        return
+        [
+            .. from wool in wools
+               from criterion in GoalSightCriteria.OfRooms
+               from judgement in Judge.Ask(space, criterion, wool.Stamp)
+               where !judgement.Met
+               select (judgement with { Subject = Subject.Region(wool.Id) }).Raised(),
+        ];
     }
-
-    private static (double, double, double, double) Bounds(WalkGround ground) =>
-        (ground.Bounds.MinX, ground.Bounds.MinZ, ground.Bounds.MaxX, ground.Bounds.MaxZ);
 }

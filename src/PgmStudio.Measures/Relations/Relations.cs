@@ -214,6 +214,19 @@ public static class Relations
                 + $"off its middle by {alongX / 2.0:0.#} along x and {alongZ / 2.0:0.#} along z"));
     }
 
+    /// <summary>The kinds that count as a thing over a goal.</summary>
+    public static readonly IReadOnlyList<string> Roofing =
+        [PieceKinds.House, PieceKinds.Schematic, PieceKinds.Tree, PieceKinds.Boulder, PieceKinds.Cloud, PieceKinds.Wall,
+         PieceKinds.Spawn, PieceKinds.WoolRoom];
+
+    /// <summary>Whether no thing of a <see cref="Roofing"/> kind roofs the seat at a goal, or null where nobody stands there.</summary>
+    public static Reading? UnderNoThing(Space space, Subject subject)
+    {
+        if (Lookout.Of(space, subject) is not { } sought) return null;
+        if (sought.Roof is not var (x, y, z) || space.Record.BlockAt(x, y, z)?.Piece is not { } owner || !Roofing.Contains(owner.Kind)) return true;
+        return new Reading(false, Where: [.. sought.Box.Blocks()], Says: $"roofed at {x},{y},{z} by {owner}", Against: owner);
+    }
+
     /// <summary>Whether a player can walk from where one stands at the first subject to where one stands at the second.</summary>
     public static Reading WalkableBetween(Space space, Subject first, Subject second) => Distance.Walked(space, first, second) is not null;
 
