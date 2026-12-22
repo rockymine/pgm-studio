@@ -172,7 +172,7 @@ public sealed class WoolBoxGrowthTests
     {
         // Assemble is the label boundary: BoardPiece has no part/box field, so the write is label-free —
         // this pins the pieces still carry their roles (the room) while nothing else leaks
-        var plan = Composer.Compose(new ComposeRequest(16, teams: 2, seed: 7));
+        var plan = ComposedBoards.Of(new ComposeRequest(16, teams: 2, seed: 7)).Plan;
         await Assert.That(plan.Pieces.Any(p => p.Role == PieceRoles.WoolRoom)).IsTrue();
     }
 

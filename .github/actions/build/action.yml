@@ -1,0 +1,17 @@
+name: Build the studio
+description: The .NET SDK, Node and the whole solution, built once for the job.
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: 10.0.x
+
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+
+    - name: Build
+      shell: bash
+      run: dotnet build PgmStudio.slnx -v q

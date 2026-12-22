@@ -68,8 +68,9 @@ async function main() {
 
   const dir = TMP_DIR;
   await mkdir(dir, { recursive: true });
-  await writeFile(`${dir}e2e-seed.json`, JSON.stringify(seed, null, 2));
-  console.log(`  → ${dir}e2e-seed.json`);
+  const file = process.env.E2E_SEED ?? `${dir}e2e-seed.json`;
+  await writeFile(file, JSON.stringify(seed, null, 2));
+  console.log(`  → ${file}`);
 }
 
 await main();

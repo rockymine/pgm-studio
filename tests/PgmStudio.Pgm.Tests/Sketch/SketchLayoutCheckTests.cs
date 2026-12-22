@@ -260,9 +260,10 @@ public sealed class SketchLayoutCheckTests
         // And the ceiling it broke, as every rule states its number.
         await Assert.That(refusal.Message).Contains("more than 4,000,000 columns");
 
-        // 1000×1000 is a million columns — four times the size of anything authored, and it stands.
+        // 1000×1000 is a million columns, four times the size of anything authored, and it stands. The extent is
+        // what is measured, so a square in one corner and its image in the other span it.
         var big = SketchLayoutCheck.Check(Layout(
-            """{"id":"s1","type":"rectangle","min_x":-500,"max_x":500,"min_z":-500,"max_z":500}"""));
+            """{"id":"s1","type":"rectangle","min_x":480,"max_x":500,"min_z":480,"max_z":500}"""));
         await Assert.That(big.Refuses).IsFalse();
     }
 

@@ -1,6 +1,7 @@
 using PgmStudio.Build.Composition;
 using PgmStudio.Build.Composition.Derive;
 using PgmStudio.Build.Composition.Shapes;
+using PgmStudio.Pgm.Tests.Compose;
 
 namespace PgmStudio.Pgm.Tests.Derive;
 
@@ -15,7 +16,7 @@ public sealed class StructureSummaryTests
         foreach (var players in new[] { 6, 8, 12, 20 })
             for (ulong seed = 0; seed < 8; seed++)
             {
-                var stages = Composer.ComposeStages(new ComposeRequest(players, seed: seed));
+                var stages = ComposedBoards.Of(new ComposeRequest(players, seed: seed));
                 var s = StructureSummary.Derive(stages.Unit);
 
                 // one family per wool box == the plan's wool count
@@ -31,7 +32,7 @@ public sealed class StructureSummaryTests
     [Test]
     public async Task Derive_is_deterministic_and_canonical_key_is_stable()
     {
-        var a = StructureSummary.Derive(Composer.ComposeStages(new ComposeRequest(12, seed: 3)).Unit);
+        var a = StructureSummary.Derive(ComposedBoards.Of(new ComposeRequest(12, seed: 3)).Unit);
         var b = StructureSummary.Derive(Composer.ComposeStages(new ComposeRequest(12, seed: 3)).Unit);
         await Assert.That(a.Canonical()).IsEqualTo(b.Canonical());
         await Assert.That(a.Canonical()).StartsWith("wools:");

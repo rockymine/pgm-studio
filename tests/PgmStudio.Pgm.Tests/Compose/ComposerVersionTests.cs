@@ -39,7 +39,7 @@ public sealed class ComposerVersionTests
         var recorded = Recorded();
         if (recorded.ComposerVersion != ComposerVersion.Current) return;   // reported by the test above
 
-        var fresh = ComposerFingerprint.Compute();
+        var fresh = ComposerFingerprint.Compute(ComposedBoards.Of);
         await Assert.That(fresh.Boards.Keys).IsEquivalentTo(recorded.Boards.Keys)
             .Because($"the fingerprint request set changed — regenerate: {Regenerate}");
 
@@ -63,7 +63,7 @@ public sealed class ComposerVersionTests
             string first, second;
             try
             {
-                first = ComposerFingerprint.SketchText(Composer.ComposeStages(request));
+                first = ComposerFingerprint.SketchText(ComposedBoards.Of(request));
                 second = ComposerFingerprint.SketchText(Composer.ComposeStages(request));
             }
             catch (ComposeException) { continue; }

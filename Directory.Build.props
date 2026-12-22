@@ -7,4 +7,10 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
 
+  <!-- Every build is optimized, Debug included: the tests and the browser sweep run the Debug output, and compose
+       and rasterize boards by the hundred. Pass -p:Optimize=false to step through code in a debugger. -->
+  <PropertyGroup>
+    <Optimize>true</Optimize>
+  </PropertyGroup>
+
 </Project>

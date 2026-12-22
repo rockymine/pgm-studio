@@ -101,7 +101,7 @@ public sealed class WallPlacerTests
         foreach (var players in new[] { 8, 20, 30 })
             for (ulong seed = 0; seed < 30; seed++)
             {
-                var stages = Composer.ComposeStages(new ComposeRequest(players, seed: seed));
+                var stages = ComposedBoards.Of(new ComposeRequest(players, seed: seed));
                 var plan = stages.Plan;
                 wools += plan.Wools.Count;
                 var perWool = plan.Walls.GroupBy(w => string.Join("-", w.A.Split('-').Take(2))).ToList();

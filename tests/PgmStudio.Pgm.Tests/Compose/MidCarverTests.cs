@@ -89,7 +89,7 @@ public sealed class MidCarverTests
             foreach (var symmetry in new[] { "rot_180", "mirror_z", "mirror_x" })
                 for (ulong seed = 0; seed < 8; seed++)
                 {
-                    var stages = Composer.ComposeStages(new ComposeRequest(players, 2, symmetry, seed));
+                    var stages = ComposedBoards.Of(new ComposeRequest(players, 2, symmetry, seed));
                     var env = stages.Envelope;
                     // a keyed row is a corridor deep rather than the band's own stone depth, and a split the face
                     // refused stands its stone at what the stoneless gap leaves, so the depth the invariant holds
@@ -149,7 +149,7 @@ public sealed class MidCarverTests
         foreach (var players in new[] { 8, 16, 24, 32, 52 })
             for (ulong seed = 0; seed < 8; seed++)
             {
-                var stages = Composer.ComposeStages(new ComposeRequest(players, 2, "rot_180", seed));
+                var stages = ComposedBoards.Of(new ComposeRequest(players, 2, "rot_180", seed));
                 if (stages.Mid.Stones.Count == 0) continue;
                 var env = stages.Envelope;
                 var front = stages.Unit.Pieces.Min(piece => piece.Rect.MinZ);
@@ -169,7 +169,7 @@ public sealed class MidCarverTests
         foreach (var players in new[] { 8, 16, 24, 32, 52 })
             for (ulong seed = 0; seed < 8; seed++)
             {
-                var stages = Composer.ComposeStages(new ComposeRequest(players, 2, "rot_180", seed));
+                var stages = ComposedBoards.Of(new ComposeRequest(players, 2, "rot_180", seed));
                 if (!stages.Crossing.SplitBand) continue;
                 var front = stages.Unit.Pieces.Min(piece => piece.Rect.MinZ);
                 // a realised split spans one leg; a refused one spans the hull of the faces and their images
