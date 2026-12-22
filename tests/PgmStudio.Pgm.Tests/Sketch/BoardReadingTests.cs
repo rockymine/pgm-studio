@@ -25,7 +25,7 @@ public sealed class BoardReadingTests
                 .. intent.Wools!, .. intent.Wools!.Select(wool => wool with
                 {
                     Owner = "blue", Color = "", Stamp = wool.Stamp.At(1), Spawn = new Pt(-wool.Spawn.X, 12, -wool.Spawn.Z), Doors = [],
-                    Protection = [.. wool.Protection.Select(room => new Rectangle(-room.MaxX, -room.MaxZ, -room.MinX, -room.MinZ))],
+                    Protection = [.. wool.Protection.Select(room => room.Mapped((x, z) => (-x, -z)))],
                 }),
             ],
         })
