@@ -1,3 +1,4 @@
+using PgmStudio.Build.Sketch;
 using PgmStudio.Geom;
 
 namespace PgmStudio.Build;
@@ -22,3 +23,7 @@ public sealed record BannerSettings(string Color, double? Yaw = null, string? La
 /// <summary>What a goal's sky marker states.</summary>
 /// <param name="Color">The damage value of its wool.</param>
 public sealed record MarkerSettings(int Color);
+
+/// <summary>What an enclosure states.</summary>
+/// <param name="Copies">The drawn enclosure, then its images.</param>
+public sealed record EnclosureSettings(IReadOnlyList<Enclosure> Copies);

@@ -38,6 +38,9 @@ public sealed record GroundMove(string Kind, PieceId? Maker = null, string? Part
     public IReadOnlyDictionary<(int X, int Z), IReadOnlyList<ColumnPiece>> Owned { get; init; } =
         new Dictionary<(int X, int Z), IReadOnlyList<ColumnPiece>>();
 
+    /// <summary>Every piece it moved ground for.</summary>
+    public IEnumerable<PieceId> Pieces => Owned.Values.SelectMany(stack => stack).Select(run => run.Piece).Concat(Maker is { } maker ? [maker] : []).Distinct();
+
     /// <summary>What holds the ground it laid; the modifier stack moves only ground nothing holds.</summary>
     public GroundHold Hold { get; init; }
 

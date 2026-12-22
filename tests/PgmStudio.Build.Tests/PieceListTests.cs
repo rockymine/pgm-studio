@@ -2,6 +2,7 @@ using System.Text.Json;
 using PgmStudio.Build.Builder;
 using PgmStudio.Build.Brushes;
 using PgmStudio.Build.Dressing;
+using PgmStudio.Build.Lay;
 using PgmStudio.Build.Paint;
 using PgmStudio.Build.Painting;
 using PgmStudio.Build.Reading;
@@ -17,25 +18,14 @@ namespace PgmStudio.Build.Tests;
 /// <summary>The reader table, the operation table and the recipes against each other and against the documents.</summary>
 public sealed class PieceListTests
 {
-    /// <summary>The words the builder still calls by hand; a line may only leave.</summary>
-    private static readonly string[] ByHand =
-    [
-        PieceKinds.Enclosure, PieceKinds.Shape, PieceKinds.Modifier, PieceKinds.Fix, PieceKinds.Room, PieceKinds.Ground,
-    ];
-
-    /// <summary>The words that name a part or an area and lay nothing of their own.</summary>
-    private static readonly string[] NeverBuilt = [PieceKinds.WoolMonument, PieceKinds.BuildArea, PieceKinds.WaterLane];
-
     private static readonly Fold HalfTurn = new(FoldMode.Rot180, 0, 0);
 
     [Test]
     public async Task Every_piece_word_has_one_recipe_and_an_operation_for_each_statement_of_it()
     {
-        var words = PieceKinds.All.Except(ByHand).Except(NeverBuilt).Order().ToList();
-        await Assert.That(RecipeCatalogue.All.Select(recipe => recipe.Word).Order()).IsEquivalentTo(words);
+        await Assert.That(RecipeCatalogue.All.Select(recipe => recipe.Word).Order()).IsEquivalentTo(PieceKinds.All.Order());
         await Assert.That(OperationTable.Rows.Select(row => (row.Word, row.Settings)))
             .IsEquivalentTo(RecipeCatalogue.All.SelectMany(recipe => recipe.Settings.Select(settings => (recipe.Word, settings))));
-        await Assert.That(ReaderTable.Rows.SelectMany(row => row.Words).Distinct().Order()).IsEquivalentTo(words);
     }
 
     [Test]
@@ -46,9 +36,19 @@ public sealed class PieceListTests
     }
 
     [Test]
+    public async Task Every_statement_an_operation_builds_is_read_from_a_document()
+    {
+        var pieces = PieceReader.Read(Board(HalfTurn), Options(HalfTurn), Ground).Pieces;
+        await Assert.That(OperationTable.Rows.Where(row => row.Settings != typeof(BuildGround)).Except(pieces.Select(OperationTable.Of))
+            .Select(row => (row.Word, row.Settings))).IsEmpty();
+        await Assert.That(pieces.Where(piece => piece.Settings is BuildGround).Select(piece => piece.Id.Kind).Distinct())
+            .IsEquivalentTo(PieceKinds.OfTheGround.Except([PieceKinds.Carve]).Append(PieceKinds.Schematic));
+    }
+
+    [Test]
     public async Task The_reader_lists_its_pieces_stage_by_stage()
     {
-        var pieces = PieceReader.Read(Board(HalfTurn), Options(HalfTurn)).Pieces;
+        var pieces = PieceReader.Read(Board(HalfTurn), Options(HalfTurn), Ground).Pieces;
         var stages = pieces.Select(piece => Array.IndexOf(BuildStages.All, OperationTable.Of(piece).Stage)).ToList();
         await Assert.That(stages.SequenceEqual(stages.Order())).IsTrue();
     }
@@ -72,11 +72,16 @@ public sealed class PieceListTests
     [Test]
     public async Task A_folded_row_lists_one_piece_a_team_and_every_other_row_one()
     {
-        var map = PieceReader.Read(Board(HalfTurn), Options(HalfTurn));
+        var map = PieceReader.Read(Board(HalfTurn), Options(HalfTurn), Ground);
         foreach (var row in ReaderTable.Rows)
         {
             var pieces = row.Pieces(map).ToList();
             await Assert.That(pieces.Select(piece => piece.Id.Kind).Except(row.Words)).IsEmpty();
+            if (row.Field == "things")
+            {
+                await Assert.That(pieces.Single().Id).IsEqualTo(new PieceId(PieceKinds.Schematic, "hulk", 0));
+                continue;
+            }
             var once = !row.Folded || row.Words.Contains(PieceKinds.Outline) || row.Words.Contains(PieceKinds.Carve);
             foreach (var word in row.Words)
                 await Assert.That(pieces.Count(piece => piece.Id.Kind == word)).IsEqualTo(once ? 1 : 2).Because($"{row.Field} becomes {word}");
@@ -86,14 +91,14 @@ public sealed class PieceListTests
     [Test]
     public async Task Every_piece_read_has_an_id_of_its_own()
     {
-        var pieces = PieceReader.Read(Board(HalfTurn), Options(HalfTurn)).Pieces;
+        var pieces = PieceReader.Read(Board(HalfTurn), Options(HalfTurn), Ground).Pieces;
         await Assert.That(pieces.Select(piece => piece.Id).Distinct().Count()).IsEqualTo(pieces.Count);
     }
 
     [Test]
     public async Task What_is_played_in_a_room_is_a_piece_of_the_room()
     {
-        var pieces = PieceReader.Read(Board(Fold.None), Options(Fold.None)).Pieces;
+        var pieces = PieceReader.Read(Board(Fold.None), Options(Fold.None), Ground).Pieces;
         var pad = pieces.Single(piece => piece.Id.Kind == PieceKinds.WoolSpawn);
         await Assert.That(pad.Parent).IsEqualTo(pieces.Single(piece => piece.Id.Kind == PieceKinds.WoolRoom).Id);
     }
@@ -109,7 +114,29 @@ public sealed class PieceListTests
     private static BuildOptions Options(Fold fold) => new(
         RoomShells.BuiltIn, MapPaint.Plain with { Themes = [("snowy", TerrainTheme.Default with { Snow = new SnowFall() })] },
         [new Piece(new PieceId(PieceKinds.Carve, "adit", 0), new Placement(default, Height.OnGround), Settings: new CarveSpec())],
-        Props, [], null, null, ChestLoadouts.Seeded);
+        Props, [], new StackedWater(new Dictionary<(int X, int Z), WetColumn> { [(0, 0)] = new(4, "tarn") }), new SolidBiome(37), ChestLoadouts.Seeded);
+
+    private static readonly Enclosure Hall = new("hall", SketchLayer.GroundId, ["hall"], 1, 8, 2, new Dictionary<(int X, int Z), int>(),
+        new HashSet<(int X, int Z)>(), new HashSet<(int X, int Z)>(), new HashSet<(int X, int Z)>(), new HashSet<(int X, int Z)>(), []);
+
+    private static readonly BuildGround Ground = new(
+        Columns: [],
+        Things: [new BoardThing("hulk", PieceKinds.Schematic, ["hulk"]), Hall.Thing],
+        Moves:
+        [
+            new GroundMove(GroundKinds.Shapes)
+            {
+                Owned = new Dictionary<(int X, int Z), IReadOnlyList<ColumnPiece>>
+                {
+                    [(0, 0)] = [new(new PieceId(PieceKinds.Shape, "plate", 0), CourseSet.Span(0, 4))],
+                    [(9, 0)] = [new(new PieceId(PieceKinds.Shape, "plate", 1), CourseSet.Span(0, 4))],
+                },
+            },
+            new GroundMove(GroundKinds.Room, new PieceId(PieceKinds.Room, SketchRasterizer.RoomsStage, 0)),
+            new GroundMove(GroundKinds.Modifier, new PieceId(PieceKinds.Modifier, "hill", 0)),
+            new GroundMove(GroundKinds.Fix, new PieceId(PieceKinds.Fix, "corners", 0)), new GroundMove(GroundKinds.Fix, new PieceId(PieceKinds.Fix, "corners", 0)),
+        ],
+        Raised: [], Enclosures: [Hall, Hall], ThingImages: new Dictionary<(string Layer, int X, int Z), int>());
 
     private static readonly PlacedProp[] Props =
     [

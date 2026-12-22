@@ -96,6 +96,12 @@ public static class StructureStamper
             yield return (x, z);
     }
 
+    /// <summary>The bedrock of an enclosure's <paramref name="runs"/>, in <paramref name="frame"/> with y 0 at <paramref name="floor"/>.</summary>
+    public static Stamp EnclosureRim(IEnumerable<ColumnSegment> runs, Frame frame, int floor) =>
+        new([StampPart.Of("rim", runs.Select(run => (run, Local: frame.ToLocal(run.Cell))).SelectMany(at =>
+            Enumerable.Range(Math.Max(at.run.YFloor, 0), Math.Max(0, Math.Min(at.run.YTop, VoxelWorld.MaxHeight) - Math.Max(at.run.YFloor, 0)))
+                .Select(y => (at.Local.X, y - floor, at.Local.Z))), Blocks.Bedrock)]);
+
     /// <summary>An entrance line between two columns of its own frame: full-strength redstone wire, a torch at each end (ST1).</summary>
     public static Stamp RedstoneLine(Column from, Column to)
     {

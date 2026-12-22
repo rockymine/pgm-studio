@@ -111,6 +111,9 @@ public static class PieceKinds
     /// <summary>The snow one theme lays on the ground.</summary>
     public const string Snow = "snow";
 
+    /// <summary>The biomes of the map, which lay no block.</summary>
+    public const string Biome = "biome";
+
     /// <summary>A box a score is counted in, with its floor, door and wall.</summary>
     public const string ScoreBox = "scoreBox";
 
@@ -135,5 +138,5 @@ public static class PieceKinds
         [Spawn, WoolRoom, Destroyable, Core, ControlPoint, FlagPost, Wall, RedstoneLine, IronCube, Spawner, Marker, Outline,
          Observer, WoolMonument, BuildArea, WaterLane, SpawnPoint, WoolSpawn, Chest, Stroke, Fluid, Flora, Tree, Boulder,
          House, Cloud, Schematic, Enclosure, Shape, Modifier, Fix, Carve, Room, Ground,
-         Paint, Snow, ScoreBox];
+         Paint, Snow, Biome, ScoreBox];
 }
