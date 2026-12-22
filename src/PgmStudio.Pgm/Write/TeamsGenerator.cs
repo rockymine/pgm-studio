@@ -109,7 +109,8 @@ public static class TeamsGenerator
             default:
                 // The corpus norm is a substitution, not an addition: a destroy map's kit carries whatever
                 // pickaxe its own destroyables/cores need in place of the iron one, not both (MG18).
-                yield return Item(2, DestroyKitPairing.RequiredPickaxe(intent), unbreakable: true, enchantments: "efficiency:1");
+                yield return Item(2, DestroyKitPairing.RequiredPickaxe(intent), unbreakable: true,
+                    enchantments: intent.LongMatch == LongMatchEndings.EfficiencyVariables ? null : "efficiency:1");
                 yield return Item(3, "iron axe", unbreakable: true, enchantments: "efficiency:1");
                 yield return Item(4, "wood", amount: 64);
                 yield return Item(5, "stained clay", amount: 32, teamColor: true);
