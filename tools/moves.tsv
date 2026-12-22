@@ -107,3 +107,5 @@ ZoneGaps.IsBay(Hole?)	PgmStudio.Analysis	PgmStudio.Geom	the zone report and the 
 ZoneGaps.Width(Columns,(intX,intZ),int[])	PgmStudio.Analysis	PgmStudio.Geom	the zone report and the measures find one gap with the same code
 ZoneGaps.Grid.Index((intX,intZ))	PgmStudio.Analysis	PgmStudio.Geom	the zone report and the measures find one gap with the same code
 ZoneGaps.Grid.HoleOf(Columns)	PgmStudio.Analysis	PgmStudio.Geom	the zone report and the measures find one gap with the same code
+Images.Form(int)	PgmStudio.Criteria	PgmStudio.Measures	a measure answers what it found and whose it is, and the criterion only lists its rule
+Images.Designed(WorldProvenance,(intX,intZ),int)	PgmStudio.Criteria	PgmStudio.Measures	a measure answers what it found and whose it is, and the criterion only lists its rule

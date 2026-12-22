@@ -47,6 +47,7 @@ public static class MeasureCatalogue
         new("distance", "to line", "blocks", typeof(Ways), nameof(Ways.ToLine), PlacedReadings.ToLine),
         new("distance", "from doors", "columns", typeof(RoomFloor), nameof(RoomFloor.Doors), PlacedReadings.FromDoors),
         new("distance", "to open sky", "blocks", typeof(Lookout), nameof(Lookout.Of), SightReadings.ToOpenSky),
+        new("distance", "to nearest copy", "blocks", typeof(Copies), nameof(Copies.Closest)),
         new("distance", "held", "blocks", typeof(Distance), nameof(Distance.Unheld), Readings.Unheld),
         new("distance", "held at corner", "blocks", typeof(Distance), nameof(Distance.Unheld), Readings.HeldAtCorner),
         new("distance", "unwalked", "places", typeof(Distance), nameof(Distance.Standing), Readings.Unwalked),
@@ -70,6 +71,10 @@ public static class MeasureCatalogue
         new("extent", "crossings", "rows", typeof(BuildZones), nameof(BuildZones.Front), ZoneReadings.Crossings),
         new("extent", "faces", "faces", typeof(Extent), nameof(Extent.Faces), PlacedReadings.FacesOnVoid),
         new("extent", "laid over", "blocks", typeof(Extent), nameof(Extent.LaidOver), Readings.LaidOver),
+        new("extent", "unlike its image", "columns", typeof(Images), nameof(Images.Unlike), Readings.UnlikeItsImage),
+        new("extent", "stacks", "stacks", typeof(Contents), nameof(Contents.Chests), Readings.Stacks),
+        new("extent", "parts over the ground", "parts", typeof(Contents), nameof(Contents.Parts), Readings.Parts),
+        new("extent", "turns unused", "turns", typeof(Copies), nameof(Copies.Unused), Readings.TurnsUnused),
         new("cover", "up", "blocks", typeof(Cover), nameof(Cover.Over)),
         new("cover", "under", "blocks", typeof(Cover), nameof(Cover.Under)),
         new("cover", "inside", "places", typeof(Cover), nameof(Cover.Inside)),
@@ -98,6 +103,12 @@ public static class MeasureCatalogue
         new("enteredOnFoot", "distance", "walked", Of: Relations.EnteredOnFoot),
         new("floorHidden", "cover", "faces", Of: Relations.FloorHidden),
         new("bedrockHidden", "cover", "faces", Of: Relations.BedrockHidden),
+        new("groundPainted", "cover", "up", Of: Relations.GroundPainted),
+        new("bedrockWhereAllowed", "extent", "box", Of: Relations.BedrockWhereAllowed),
+        new("surfaceOneCourse", "cover", "under", Of: Relations.SurfaceOneCourse),
+        new("holdsAnObjective", "extent", "box", Of: Relations.HoldsAnObjective),
+        new("notRounded", "extent", "box", Of: Relations.NotRounded),
+        new("nearestCopyTurned", "distance", "to nearest copy", Of: Relations.NearestCopyTurned),
         new("fluidHeld", "cover", "faces", Of: Relations.FluidHeld),
         new("fluidJoined", "cover", "faces", Of: Relations.FluidJoined),
         new("voidAtWalls", "extent", "faces", Of: Relations.VoidAtWalls),
@@ -113,6 +124,7 @@ public static class MeasureCatalogue
     /// <summary>Takes the relation or measure kind called <paramref name="reads"/>, or null where no criterion is judged by it.</summary>
     public static TakesReading? Taking(string? reads)
     {
+        if (reads is not null && Statements.All.TryGetValue(reads, out var stated)) return stated;
         if (Named.FirstOrDefault(relation => relation.Name == reads) is not { } relation)
             return All.FirstOrDefault(kind => $"{kind.Measure} {kind.Kind}" == reads)?.Read;
         return (space, subject, against, _) =>

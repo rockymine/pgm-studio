@@ -6,20 +6,15 @@ namespace PgmStudio.Criteria;
 /// <summary>Every criterion the studio judges a built map by, each stated once with what it reads and the limits it holds.</summary>
 public static class CriteriaCatalogue
 {
-    private static readonly IReadOnlyList<(IReadOnlyList<Criterion> Asks, Func<Space, IReadOnlyList<Judgement>>? Judge)> Classes =
-    [
-        (RecordCriteria.All, null), (BlockCriteria.All, BlockCriteria.Judge), (PieceCriteria.All, null),
-        (HouseCriteria.All, null), (ObserverCriteria.All, ObserverCriteria.Judge),
-        (EnclosureCriteria.All, EnclosureCriteria.Judge), (ChestCriteria.All, ChestCriteria.Judge),
-        (SymmetryCriteria.All, SymmetryCriteria.Judge), (PathCriteria.All, null), (WoolRoomCriteria.All, null),
-        (SpawnCriteria.All, null), (WallCriteria.All, WallCriteria.Judge), (NeckCriteria.All, null),
-        (GroundCriteria.All, null), (PlacementCriteria.All, PlacementCriteria.Judge), (TreeCriteria.All, null),
-        (BuildZoneCriteria.All, null), (StatementCriteria.All, StatementCriteria.Judge),
-        (SpacingCriteria.All, null), (AlignmentCriteria.All, null), (GoalSightCriteria.All, null),
-    ];
-
     /// <summary>Every criterion, grouped as their classes list them.</summary>
-    public static readonly IReadOnlyList<Criterion> All = [.. Classes.SelectMany(asked => asked.Asks)];
+    public static readonly IReadOnlyList<Criterion> All =
+    [
+        .. RecordCriteria.All, .. BlockCriteria.All, .. PieceCriteria.All, .. HouseCriteria.All, .. ObserverCriteria.All,
+        .. EnclosureCriteria.All, .. ChestCriteria.All, .. SymmetryCriteria.All, .. PathCriteria.All, .. WoolRoomCriteria.All,
+        .. SpawnCriteria.All, .. WallCriteria.All, .. NeckCriteria.All, .. GroundCriteria.All, .. PlacementCriteria.All,
+        .. TreeCriteria.All, .. BuildZoneCriteria.All, .. StatementCriteria.All, .. SpacingCriteria.All, .. AlignmentCriteria.All,
+        .. GoalSightCriteria.All,
+    ];
 
     /// <summary>Every judgement of the catalogue on <paramref name="space"/>.</summary>
     public static IReadOnlyList<Judgement> Judge(Space space) => Judge(space, All);
@@ -28,17 +23,12 @@ public static class CriteriaCatalogue
     public static IReadOnlyList<Judgement> Judge(Space space, params IReadOnlyList<Criterion> criteria)
     {
         var asked = criteria.ToHashSet();
-        return
-        [
-            .. Classes.Where(held => held.Asks.Any(asked.Contains)).SelectMany(held =>
-                held.Asks.Where(asked.Contains).SelectMany(criterion => OnceAProp(Criteria.Judge.Ask(space, criterion)))
-                    .Concat(held.Judge?.Invoke(space).Where(judgement => asked.Contains(judgement.Criterion)) ?? [])),
-        ];
+        return [.. All.Where(asked.Contains).SelectMany(criterion => OnceAProp(Criteria.Judge.Ask(space, criterion)))];
     }
 
     /// <summary>Every criterion <paramref name="piece"/> fails on a build that holds it, in the order they are asked.</summary>
     public static IEnumerable<Judgement> AtPlacement(Space space, Piece piece) =>
-        All.Where(criterion => criterion.Subject.Kind == SubjectKind.Piece && criterion.Subject.Word == piece.Id.Kind)
+        All.Where(criterion => !criterion.WhenBuilt && criterion.Subject.Kind == SubjectKind.Piece && criterion.Subject.Word == piece.Id.Kind)
             .SelectMany(criterion => Criteria.Judge.Ask(space, criterion, piece.Id)).Where(judgement => !judgement.Met);
 
     private static IEnumerable<Judgement> OnceAProp(IEnumerable<Judgement> judgements) =>
