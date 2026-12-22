@@ -18,6 +18,15 @@ public static class ZoneFront
     /// <summary>How far, in blocks, a half's coast may stray from its coast under the zone and stay its front.</summary>
     public const int HalfSlack = 3;
 
+    /// <summary>The fewest rows of facing coasts that make a crossing.</summary>
+    public const int CrossingRows = 5;
+
+    /// <summary>How far, in blocks, a zone end may stand off the front's end or a mid island's edge.</summary>
+    public const int EndSlack = 3;
+
+    /// <summary>The share of the front, inside its end, that counts as the end.</summary>
+    public const double EndShare = 0.05;
+
     private const int NearCentre = 30;
 
     /// <summary>The columns a front is read over, row by row from <c>MinZ</c>, x first.</summary>
@@ -60,6 +69,16 @@ public static class ZoneFront
         /// <summary>The world column at <paramref name="across"/> on the centre line.</summary>
         public (int X, int Z) At(int across) =>
             ((int)Math.Floor(Origin.X + across * Step.X), (int)Math.Floor(Origin.Z + across * Step.Z));
+
+        /// <summary>Where a span of rows lies, in words.</summary>
+        /// <param name="span">The rows, half-open.</param>
+        /// <param name="at">What stands before the axis.</param>
+        public string Words(Span span, string at = "")
+        {
+            if (Axis != "slant") return $"{at}{Axis} between {span.Min} and {span.Max - 1}";
+            var (first, last) = (At(span.Min), At(span.Max - 1));
+            return $"across the line between the teams from {first.X},{first.Z} to {last.X},{last.Z}";
+        }
     }
 
     /// <summary>The middle zone against the front between two teams' things, or null.</summary>

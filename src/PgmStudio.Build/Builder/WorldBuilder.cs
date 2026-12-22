@@ -193,8 +193,6 @@ public static class WorldBuilder
                       (x, z) => snowTop.TryGetValue((x, z), out var top) && provenance.BlockAt(x, top, z) is null
                                 && provenance.BlockAt(x, top - 1, z) is { Piece: { OfTheGround: true } or { Kind: PieceKinds.Enclosure } });
 
-        Run(piece => piece.Id.Kind == PieceKinds.ScoreBox);
-
         BiomeScope.Paint(world, options.Biome, symmetry.Canonical);
 
         Run(piece => piece.Id.Kind == PieceKinds.Observer);

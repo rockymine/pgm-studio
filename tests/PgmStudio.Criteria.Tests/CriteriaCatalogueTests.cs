@@ -13,30 +13,16 @@ public sealed class CriteriaCatalogueTests
 {
     private static readonly Assembly Criteria = typeof(CriteriaCatalogue).Assembly;
 
-    private static readonly string[] Uncatalogued =
-    [
-        "bedrockWhereAllowed", "chestFilled", "enclosureHoldsObjective", 
-        "groundPainted", "nearestTreeTurned",
-        "observerHoldersOverMap", "observerStated", "pointNamed", 
-        "surfaceOneCourse", "symmetryHeld", "treeTurnsUsed", "wallNotRounded",
-        "zoneOffObjectives",
-        "zonesShareAFace",
-    ];
-
-    private static readonly string[] JudgingThemselves =
-    [
-        "BlockCriteria", "BuildZoneCriteria", "ChestCriteria", "EnclosureCriteria",
-        "ObserverCriteria", "PlacementCriteria",
-        "StatementCriteria", "SymmetryCriteria", "WallCriteria",
-    ];
+    private static readonly string[] Uncatalogued = ["observerStated", "pointNamed"];
 
     [Test]
-    public async Task Every_criteria_class_is_judged_by_the_one_judge_save_the_pinned_ones()
+    public async Task Every_criterion_is_judged_by_the_one_judge()
     {
-        var own = Criteria.GetTypes().Where(type => type != typeof(CriteriaCatalogue) && type.Name.EndsWith("Criteria", StringComparison.Ordinal)
-                && type.GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Any(method => method.Name == "Judge"))
-            .Select(type => type.Name).Order(StringComparer.Ordinal).ToList();
-        await Assert.That(own).IsEquivalentTo(JudgingThemselves);
+        var own = Criteria.GetTypes().Where(type => type != typeof(CriteriaCatalogue) && type.Name.EndsWith("Criteria", StringComparison.Ordinal))
+            .SelectMany(type => type.GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+            .Where(method => method.ReturnType != typeof(Criterion)).Select(method => $"{method.DeclaringType!.Name}.{method.Name}").ToList();
+        await Assert.That(own).IsEmpty();
+        await Assert.That(CriteriaCatalogue.All.Where(criterion => PgmStudio.Measures.MeasureCatalogue.Taking(criterion.Reads) is null).Select(criterion => criterion.Name)).IsEmpty();
     }
 
     [Test]
@@ -98,10 +84,6 @@ public sealed class CriteriaCatalogueTests
         var unread = CriteriaCatalogue.All.Where(criterion => CriteriaCatalogue.Measure(criterion) is null)
             .Select(criterion => criterion.Name).Order(StringComparer.Ordinal).ToList();
         await Assert.That(unread).IsEquivalentTo(Uncatalogued.Order(StringComparer.Ordinal).ToList());
-
-        var named = CriteriaCatalogue.All.Where(criterion => criterion.Reads is { } reads && CriteriaCatalogue.Measure(criterion) is null)
-            .Select(criterion => criterion.Name).ToList();
-        await Assert.That(named).IsEmpty();
     }
 
     [Test]

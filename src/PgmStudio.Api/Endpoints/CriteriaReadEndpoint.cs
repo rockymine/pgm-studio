@@ -39,11 +39,11 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
         var limit = Query<int?>("limit", isRequired: false) is { } asked ? Math.Max(0, asked) : Listed;
         var onFoot = PgmStudio.Export.BuiltWalk.Ground(read.Built, read.Doc);
         var space = PgmStudio.Export.MapCriteria.SpaceOf(read.Built, onFoot);
-        var reading = BuildZoneCriteria.Front(space);
+        var reading = PgmStudio.Measures.BuildZones.Front(space);
         var judged = CriteriaCatalogue.Judge(space);
         var met = judged.Where(judgement => judgement.Met).CountBy(judgement => judgement.Criterion).ToDictionary();
         var front = reading is null ? null
-            : $"front {BuildZoneFit.Where(reading, reading.Front)}, zone {BuildZoneFit.Where(reading, reading.Zone)} "
+            : $"front {reading.Words(reading.Front)}, zone {reading.Words(reading.Zone)} "
               + $"in {reading.Pieces} pieces covering {reading.Share:P0}, ends inset {reading.Ends.Low} and {reading.Ends.High}"
               + (reading.Halves is { } halves ? $", halves shifted {halves.Low} and {halves.High}" : "")
               + (reading.Diagonal ? ", read across the slanted line between the teams" : "") + (reading.Joined ? ", halves joined by ground" : "");

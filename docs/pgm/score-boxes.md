@@ -47,13 +47,14 @@ through the XML and the JSON codec. The 23 that redeem items are refused.
 
 ## 4. Authoring a box
 
-`MapIntent.ScoreBoxes` states a board's boxes: each a `team`, the inclusive `box` of blocks it covers, the
-`points` it pays — 1 where unstated, as 122 of 209 corpus boxes pay — and whether it sends its scorer `home`,
-true where unstated. `ScoreGenerator` writes each into the `<score>` it already owns as a cuboid region
-filtered to its team, a team id being itself the filter matching its members, and a box sending its scorer
-home gains a portal on the same region, filtered the same way, landing on the team's spawn point at the
-spawn's yaw. That is the corpus pair of §2: the destination is the spawn region, so the scorer lands where
-the team spawns.
+`MapIntent.ScoreBoxes` states a board's boxes: each a `team`, the inclusive `box` of blocks it covers, the `points` it
+pays — 1 where unstated, as 122 of 209 corpus boxes pay — whether it sends its scorer `home`, true where unstated, and
+the side its `door` opens to, the side toward its team's spawn where unstated.
+
+`ScoreGenerator` writes each into the `<score>` it already owns as a cuboid region filtered to its team, a team id
+being itself the filter matching its members, and a box sending its scorer home gains a portal on the same region,
+filtered the same way, landing on the team's spawn point at the spawn's yaw. That is the corpus pair of §2: the
+destination is the spawn region, so the scorer lands where the team spawns.
 
 A box belongs to the team it scores for, so under a symmetry it fans by team the way a core does: each other
 team gains its image of the box, with its own way home, and a team already holding a box keeps its own. The
@@ -62,9 +63,22 @@ score box!". A map scored by its boxes alone ends after 7 entries where the auth
 whose kills pay too ends on the clock (`match.md` §7). A box board plays for control, so nothing is built
 on it unless the author says otherwise (`new-map-authoring.md` §5c).
 
-A box is entered on foot, so a plan-built board's world build clears every box to air after the dressing pass
-and every stamp, fanned by team across the board's symmetry first, since boxes are stated on the intent alone;
-the map then names every box the world cleared (`StructureOperations.ScoreBox`).
+The world build sets each box in as a cutout in a wall (`StructureStamper.ScoreBox`), one piece `scoreBox` of four
+parts:
+
+| part | blocks |
+|---|---|
+| `floor` | clay in the team's colour, one course under the box |
+| `door` | cobweb, the lowest course of the row the box is entered by |
+| `air` | the rest of the box, and the passage out to the face of the wall |
+| `wall` | stone brick at the sides, the back and the roof, only where no block stands |
+
+A box inside a wall keeps the blocks of that wall and lays none of its own. A box on open ground gets a shell one
+block thick. A box set back behind the face of its wall is opened by a passage of up to four blocks; behind more than
+that it stays shut, and the walk reports it out of reach.
+
+The boxes are copied to every side before they are built, and
+a copy's door is its box's door turned with it. Paint and props come later and leave the box as it is.
 
 A box is a goal the reads walk to: `NavPoints` seats each box on its region as kind `scorebox`, owned by nobody,
 and the export's `EX1` refuses a board where a team's only place to score is a box no spawn can walk into
