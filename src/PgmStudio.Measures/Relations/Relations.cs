@@ -233,6 +233,34 @@ public static class Relations
         return new Reading(sills.Count == 0, Where: sills);
     }
 
+    /// <summary>Whether the floor of a score box's door meets the ground before it without a step.</summary>
+    public static Reading? DoorFloorLevel(Space space, Subject box)
+    {
+        if (space.Ground is not { } ground || FrameOf(space, box) is not { } frame) return null;
+        var floor = space.Record.BlocksOf(box.Thing(), StampParts.Floor);
+        if (floor.Count == 0) return null;
+        var sills = floor.Select(held => (At: held.Key, Top: held.Value.Highest, Out: frame.ToMap(frame.ToLocal(held.Key).Shifted(0, 1))))
+            .Where(sill => !floor.ContainsKey(sill.Out))
+            .Where(sill => !(ground.Stacks.TryGetValue(sill.Out, out var stack) && stack.Any(place => place.Y == sill.Top + 1)))
+            .Select(sill => (sill.At.X, sill.Top, sill.At.Z)).ToList();
+        return new Reading(sills.Count == 0, Where: sills);
+    }
+
+    /// <summary>Whether cobweb fills the row before a scoring zone and none stands inside the zone.</summary>
+    public static Reading? ZoneBehindDoor(Space space, Subject box)
+    {
+        if (space.World is not { } world || FrameOf(space, box) is not { } frame
+            || space.Stated.ScoreBoxes?.FirstOrDefault(stated => stated.Stamp == box.Piece) is not { } score) return null;
+        var web = Enumerable.Range(0, frame.ToLocal(score.Box.Footprint).Width).Select(along => frame.ToMap(new Column(along, 0)))
+            .Select(at => (at.X, score.Box.MinY, at.Z)).ToList();
+        var faults = web.Where(at => world.GetBlock(at.X, at.MinY, at.Z).Id != Blocks.Cobweb)
+            .Concat(score.Box.Blocks().Where(at => world.GetBlock(at.X, at.Y, at.Z).Id == Blocks.Cobweb)).ToList();
+        return new Reading(faults.Count == 0, Where: faults);
+    }
+
+    private static Frame? FrameOf(Space space, Subject subject) =>
+        space.Record.Pieces.FirstOrDefault(piece => piece.Id == subject.Piece)?.Placement.Frame;
+
     /// <summary>Whether a player who spawns there walks past every spawn room without placing a block.</summary>
     public static Reading? WalksOut(Space space, Subject spawn) =>
         PlacedReadings.At(space, spawn) is { Seat: var seat }

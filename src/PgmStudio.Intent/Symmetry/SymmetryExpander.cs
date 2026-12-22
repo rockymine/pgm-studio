@@ -267,7 +267,7 @@ public static class SymmetryExpander
                 if (!have.Add(team.Id)) continue;
                 result.Add(src with
                 {
-                    Team = team.Id, Box = TransformBox(src.Box, fold, k)!.Value,
+                    Stamp = src.Stamp.At(k), Team = team.Id, Box = TransformBox(src.Box, fold, k)!.Value,
                     Door = src.Door is { } edge ? new StatedDoor(edge).Fanned(fold, k).Edge : null,
                 });
             }
