@@ -23,7 +23,6 @@ public sealed class RuleBandDriftTests
         ("route-interference", "CT14", false),
         ("frontLineCount", "FR4", false),
         ("frontLineWidth", "FR6", false),
-        ("fill-ratio", "G8", true),
         ("dead-share", "LN5", false),
         ("lane-width", "LN1", true),
         ("lane-length", "LN2", true),
@@ -45,8 +44,7 @@ public sealed class RuleBandDriftTests
     public async Task Every_banded_term_is_stated()
     {
         var banded = LayoutEvaluator.AllTerms.Where(term => term is SoftTerm || term.Limit is { Unit: not "times" })
-            .Select(term => term.Id)
-            .Where(id => id != "uncrossed-middle-void");
+            .Select(term => term.Id);
 
         await Assert.That(banded.Except(Stated.Select(row => row.Term))).IsEmpty();
     }
@@ -70,15 +68,5 @@ public sealed class RuleBandDriftTests
         }
 
         await Assert.That(drifted).IsEmpty();
-    }
-
-    /// <summary>A hole in the mid with no crossing is scored against a band of exactly zero, which the rule
-    /// states as "has no" rather than as numbers.</summary>
-    [Test]
-    public async Task The_zero_band_is_stated_as_none()
-    {
-        var term = LayoutEvaluator.AllTerms.OfType<SoftTerm>().Single(term => term.Id == "uncrossed-middle-void");
-
-        await Assert.That((term.Limit.Low, term.Limit.High)).IsEqualTo((0, 0));
     }
 }

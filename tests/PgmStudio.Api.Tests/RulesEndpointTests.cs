@@ -247,11 +247,6 @@ public sealed class RulesEndpointTests
         await Assert.That(finding.GetProperty("message").GetString()).Contains("unplayable");
     }
 
-    /// <summary>The layout rules stated before any check can ask them, named so the exemption is read rather than
-    /// hidden: a spawn's sight of its objectives' approach waits on a read of what the built world lets an eye
-    /// see.</summary>
-    private static readonly string[] StatedBeforeTheirCheck = [nameof(LayoutRules.SpawnSeesApproach)];
-
     /// <summary>
     /// <b>Every layout rule is raised by name.</b> A layout rule exists because a finding cites it, and the
     /// three kinds of site that cite one — a plan validator lint, an evaluator term's <c>RuleId</c>, a
@@ -274,8 +269,7 @@ public sealed class RulesEndpointTests
 
         await Assert.That(constants).IsNotEmpty();
         await Assert.That(constants.Keys
-            .Where(name => !StatedBeforeTheirCheck.Contains(name)
-                           && !text.Any(source => Regex.IsMatch(source, $@"\bLayoutRules\.{name}\b")))
+            .Where(name => !text.Any(source => Regex.IsMatch(source, $@"\bLayoutRules\.{name}\b")))
             .Order(StringComparer.Ordinal)).IsEmpty();
         await Assert.That(constants.Values
             .Where(id => text.Any(source => source.Contains($"\"{id}\"", StringComparison.Ordinal)))

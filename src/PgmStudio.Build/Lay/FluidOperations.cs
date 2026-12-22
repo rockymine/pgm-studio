@@ -70,7 +70,6 @@ public static class FluidOperations
 
         var claims = site.Claims(copies);
         var laid = new List<List<(int X, int Z)>>();
-        var wet = new List<(int X, int Z, int Line)>();
         var cutWall = (Courses: 0, At: default((int X, int Z)?), Line: 0);
         var heldDry = (Count: 0, At: default((int X, int Z, KeepOut For)?));
         foreach (var (piece, carry) in copies.Pieces.Zip(copies.Carries))
@@ -112,7 +111,6 @@ public static class FluidOperations
                 if (!fillOnly && bedFloor >= 1 && bedFloor <= surfaceSolid) Bank(laying, fluid, piece.Id, x, bedFloor, z, context.Symmetry, carry.Turn);
                 if (!fillOnly && context.KeptClearAt(x, z) != KeepOut.Thing) claims.Claim(x, z);
                 covered.Add((x, z));
-                if (line >= 1 && laying.GetBlock(x, line, z).Id == fluid.FluidBlock) wet.Add((x, z, line));
                 if (!fillOnly && surfaceSolid - line > cutWall.Courses)
                     cutWall = (surfaceSolid - line, (x, z), line);
             }
@@ -121,7 +119,6 @@ public static class FluidOperations
         foreach (var ((piece, carry), covered) in copies.Pieces.Zip(copies.Carries).Zip(laid))
             Beach(site, laying, fluid, claims, piece.Id, carry, shore, covered, context.Symmetry);
 
-        DryEdge(laying, ground, wet, fluid, site.Answers);
         SteepBank(cutWall, fluid, site.Answers);
         HeldDry(heldDry, fluid, site.Answers);
         return new PlacedCopies(laid.Sum(cells => cells.Count), laid);
@@ -143,7 +140,6 @@ public static class FluidOperations
         var ground = context.GroundFor(fluid);
         var laid = new List<List<(int X, int Z)>>();
         var flooded = new List<HashSet<(int X, int Z)>>();
-        var wet = new List<(int X, int Z, int Line)>();
         foreach (var (piece, carry) in copies.Pieces.Zip(copies.Carries))
         {
             var covered = new List<(int X, int Z)>();
@@ -174,7 +170,6 @@ public static class FluidOperations
                 }
                 covered.Add((x, z));
                 drawn.Add(cell);
-                if (laying.GetBlock(x, line, z).Id == fluid.FluidBlock) wet.Add((x, z, line));
             }
         }
 
@@ -183,7 +178,6 @@ public static class FluidOperations
                 FluidBed.BasinShoreCells(flooded[at], fluid.Shore, fluid.ShoreWander, fluid.Seed).Select(cell => (cell.X, cell.Z)),
                 laid[at], sampled, dryOnly: true);
 
-        DryEdge(laying, ground, wet, fluid, site.Answers);
         return new PlacedCopies(laid.Sum(cells => cells.Count), laid);
     }
 
@@ -242,27 +236,6 @@ public static class FluidOperations
             $"fluid '{fluid.Id}' cuts the ground away {Wording.Count(cut.Courses, "block", "blocks")} high above its "
             + $"level, from y{cut.Line + 1} to y{cut.Line + cut.Courses} at ({at.X}, {at.Z}), "
             + $"more than its depth of {Wording.Count(stated, "block", "blocks")}",
-            Severity.Complaint, Subjects: [fluid.Id]));
-    }
-
-    private static void DryEdge(Laying laying, IReadOnlyDictionary<(int X, int Z), int> ground,
-        List<(int X, int Z, int Line)> wet, FluidProp fluid, List<Finding> answers)
-    {
-        var lineAt = wet.GroupBy(cell => (cell.X, cell.Z)).ToDictionary(cells => cells.Key, cells => cells.Min(cell => cell.Line));
-        var open = new HashSet<(int X, int Z)>();
-        (int X, int Y, int Z)? first = null;
-        foreach (var (wetX, wetZ, line) in wet)
-            foreach (var (x, z) in new Column(wetX, wetZ).Beside())
-            {
-                if (!ground.ContainsKey((x, z))) continue;
-                if (lineAt.TryGetValue((x, z), out var below) && below < line) continue;
-                if (laying.GetBlock(x, line, z).Id != Blocks.Air || !open.Add((x, z))) continue;
-                first ??= (x, line, z);
-            }
-        if (first is not { } at) return;
-        answers.Add(new Finding(DressingRules.DryEdge,
-            $"fluid '{fluid.Id}' stands against {Wording.Count(open.Count, "open column", "open columns")} of ground, "
-            + $"first at ({at.X}, {at.Y}, {at.Z})",
             Severity.Complaint, Subjects: [fluid.Id]));
     }
 }

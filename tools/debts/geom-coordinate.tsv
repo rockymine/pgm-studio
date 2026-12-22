@@ -57,7 +57,6 @@ src/PgmStudio.Api/Services/DressingPreview.cs	DressingPreview.RecentreWings	6
 src/PgmStudio.Api/Services/DressingPreview.cs	DressingPreview.Standing	6
 src/PgmStudio.Api/Services/EyeAim.cs	EyeAim.Resolve	2
 src/PgmStudio.Api/Services/EyeAim.cs	EyeAim.Triple	2
-src/PgmStudio.Api/Services/IslandTeamLookup.cs	IslandTeamLookup.OfAsync	4
 src/PgmStudio.Api/Services/MapReport.cs	MapReport.Around	4
 src/PgmStudio.Api/Services/MapReport.cs	MapReport.OfAsync	10
 src/PgmStudio.Api/Services/MapReport.cs	MapReport.Pictures	2
@@ -352,7 +351,6 @@ src/PgmStudio.Export/WorldViews.cs	WorldViews.Overview	8
 src/PgmStudio.Export/WorldViews.cs	WorldViews.StraightDown	4
 src/PgmStudio.Export/WorldViews.cs	WorldViews.Suggested	2
 src/PgmStudio.Intent/Match/IntentCheck.cs	IntentCheck.AtBack	4
-src/PgmStudio.Intent/Match/IntentCheck.cs	IntentCheck.Check	2
 src/PgmStudio.Intent/Match/IntentCheck.cs	IntentCheck.Spoken	2
 src/PgmStudio.Intent/Match/MapIntent.cs	RoomHouse.Mapped	8
 src/PgmStudio.Intent/Match/MapIntent.cs	RoomHouse.RectOf	2

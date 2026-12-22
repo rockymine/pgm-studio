@@ -34,27 +34,6 @@ public sealed class SoftTermsTests
         .Wool(LaneRoom, new Pt(5, 9, 22.5), "red")
         .Wool(LaneRoom, new Pt(5, 9, 47.5), "orange");
 
-    /// <summary><b>The fill ratio is ground over the ground's own frame.</b> A build zone is buildable void
-    /// rather than land: it fills no cell, so counting it in the frame divided the same ground by a bigger
-    /// box and reported a sparser board than the one that exists. What the ratio measures is the land against
-    /// the margin and the voids around it, and nothing stamped on the terrain is either.</summary>
-    [Test]
-    public async Task Fill_ratio_frames_on_the_ground_and_not_on_a_build_zone_reaching_past_it()
-    {
-        // A 4x4 cell block of land with a wool on it, and a build zone stretching four cells clear of it.
-        var alone = new TestBoard("none").Land(0, 0, 20, 20, 9).Wool(new Rectangle(0, 0, 20, 20), new Pt(10, 9, 10));
-        var board = new TestBoard("none").Land(0, 0, 20, 20, 9).Wool(new Rectangle(0, 0, 20, 20), new Pt(10, 9, 10))
-            .Build(new Rectangle(20, 0, 40, 20));
-
-        var withZone = new FillRatio().Value(Ctx(board));
-        var without  = new FillRatio().Value(Ctx(alone));
-
-        await Assert.That(withZone).IsNotNull();
-        await Assert.That(withZone!.Value).IsEqualTo(1.0).Within(1e-9)
-            .Because("the land fills its own frame completely, whatever the zone beside it covers");
-        await Assert.That(withZone.Value).IsEqualTo(without!.Value).Within(1e-9);
-    }
-
     [Test]
     public async Task Spawn_wool_spread_measures_the_per_wool_distance_spread()
     {
@@ -138,27 +117,6 @@ public sealed class SoftTermsTests
     }
 
     [Test]
-    public async Task Uncrossed_middle_void_fires_on_the_overstretched_middle_and_cites_ct9()
-    {
-        // the double frontline leaves a long contested middle void with no crossing route — the rotation failure.
-        var ctx = BoardTestSupport.SketchFixture("overstretched-middle-void");
-        var score = new UncrossedMiddleVoid().Measure(ctx);
-        await Assert.That(score.Violation).IsNotNull();
-        await Assert.That(score.Violation!.RuleId).IsEqualTo("CT9");
-    }
-
-    [Test]
-    [Arguments("double-frontline-pocket-mid-internal-crossing")]
-    [Arguments("double-frontline-pocket-mid-rotation-stone")]
-    [Arguments("double-band-middle-void-no-steps")]
-    public async Task Uncrossed_middle_void_is_clean_once_the_middle_is_crossable(string seed)
-    {
-        // each resolution supplies a crossing (bridge zone / rotation stone / move-closer) → no uncrossed void.
-        var ctx = BoardTestSupport.SketchFixture(seed);
-        await Assert.That(new UncrossedMiddleVoid().Measure(ctx).Violation).IsNull();
-    }
-
-    [Test]
     public async Task Island_count_is_retired_from_the_catalogue()
     {
         await Assert.That(LayoutEvaluator.AllTerms.Any(t => t.Id == "island-count")).IsFalse();
@@ -223,7 +181,7 @@ public sealed class SoftTermsTests
     /// <summary><b>The dead share is ground no journey reaches, and a spur is what makes it move.</b> A board
     /// whose every piece is on somebody's way answers nothing; hang a spur off it that leads to no objective
     /// and the same board answers a share of itself. That is the measure the term scores — how much of a board
-    /// the match actually spends, which is <c>G8</c>'s land-per-player read from the other side.</summary>
+    /// the match actually spends.</summary>
     [Test]
     public async Task The_dead_share_moves_when_a_spur_leads_nowhere()
     {

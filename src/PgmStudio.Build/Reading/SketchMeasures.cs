@@ -9,18 +9,7 @@ using PgmStudio.World;
 
 namespace PgmStudio.Build.Reading;
 
-/// <summary>
-/// The measures a board's structure answers, read off the ground the sketch builds, block by block: front
-/// faces per team and the widest of them (<c>FR4</c>, <c>FR6</c>), the stepping stones, crossings, cuts and holes
-/// of the middle (<c>CT1</c>, <c>CT4</c>, <c>CT5</c>, <c>CT8</c>, <c>CT9</c>, <c>CT13</c>) and the narrowest lane to
-/// a wool room (<c>LN1</c>), the walks between its markers (<c>WL</c>, <c>GO</c>) and the band between the fronts
-/// (<c>MD7</c>, <c>MD8</c>), and the flow of a match over the board: ground no journey reaches and the two sides'
-/// routes laid over each other (<c>LN5</c>, <c>CT14</c>), the share of the board that is land (<c>G8</c>), and the
-/// walking floors from a spawn to its nearest wool and from either to the crossing (<c>WL2</c>, <c>SP10</c>,
-/// <c>WL19</c>). Each is the evaluator's own term, held to the band the corpus taught it or to its floor, and a
-/// value outside either is said as a complaint carrying the number. Nothing is summed: a measure describes
-/// how the board will play, and the author weighs it.
-/// </summary>
+/// <summary>Every layout term asked of a drawn map, each a complaint or a report where its value leaves its band.</summary>
 public static class SketchMeasures
 {
     /// <summary>The cell the sketch's ground is read at, in blocks: one, so every count, width and walk is taken
@@ -37,7 +26,7 @@ public static class SketchMeasures
     /// <see cref="EvaluationProfile.Default"/> holds an authored board to.</summary>
     public static readonly IReadOnlyList<ILayoutTerm> Terms =
     [
-        new SpawnWoolFloor(), new SpawnFrontFloor(), new WoolFrontFloor(), new FillRatio(), new UncrossedMiddleVoid(),
+        new SpawnWoolFloor(), new SpawnFrontFloor(), new WoolFrontFloor(),
         new WoolWoolDistance(), new SpawnWoolDistance(), new SpawnWoolSpread(), new WoolFrontDistance(),
         new WoolFrontBalance(), new SpawnWoolRatio(), new WoolFrontRatio(), new WoolFrontRemoteness(),
         new GoalSpawnRatio(), new OwnGoalDistance(), new OpposingGoalDistance(), new GoalSpawnDistance(),
