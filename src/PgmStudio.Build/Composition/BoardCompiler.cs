@@ -187,7 +187,7 @@ internal static class BoardCompiler
                 spawns.Add(new SpawnIntent
                 {
                     Team = teams[k].Id,
-                    Stamp = Stamp(ThingKinds.Spawn, s.Id, spawnIndex, k),
+                    Stamp = Stamp(PieceKinds.Spawn, s.Id, spawnIndex, k),
                     Reflected = d.Fold.Reflects(k),
                     // Y here is the plan's own flat nominal height, exactly as ResolveGoalAnchor's is:
                     // informational, carried for a caller with no built world to read yet, and never the
@@ -229,7 +229,7 @@ internal static class BoardCompiler
                 wools.Add(new WoolIntent
                 {
                     Owner = teams[k].Id,
-                    Stamp = Stamp(ThingKinds.WoolRoom, w.Id, i, k),
+                    Stamp = Stamp(PieceKinds.WoolRoom, w.Id, i, k),
                     Reflected = d.Fold.Reflects(k),
                     Color = color,
                     // The whole wool-room piece: the room region, and the ground the cage is framed on.
@@ -327,7 +327,7 @@ internal static class BoardCompiler
                 int x1 = r.MinX, z1 = r.MinZ, x2 = r.MaxX - 1, z2 = r.MaxZ - 1;
                 if (lineSeen.Add((x1, z1, x2, z2)) && lineSeen.Add((x2, z2, x1, z1)))
                     s.RedstoneLines.Add(new RedstoneLine(x1, z1, x2, z2,
-                        new StampId(ThingKinds.RedstoneLine, entrance.ToString(System.Globalization.CultureInfo.InvariantCulture), k)));
+                        new PieceId(PieceKinds.RedstoneLine, entrance.ToString(System.Globalization.CultureInfo.InvariantCulture), k)));
             }
         }
 
@@ -360,7 +360,7 @@ internal static class BoardCompiler
                 var onMinFace = thinAlongX ? face.MaxX <= r.MinX + 1 : face.MaxZ <= r.MinZ + 1;
                 var image = k;
                 var (wall, chests) = ApproachWalls.OverSeam(new ColumnRect(r.MinX, r.MinZ, r.MaxX, r.MaxZ), topY, onMinFace,
-                    new StampId(ThingKinds.Wall, unit, k), chest => new StampId(ThingKinds.Chest, $"{unit}-{chest}", image));
+                    new PieceId(PieceKinds.Wall, unit, k), chest => new PieceId(PieceKinds.Chest, $"{unit}-{chest}", image));
                 s.Walls.Add(wall);
                 s.Chests.AddRange(chests);
             }
@@ -439,11 +439,7 @@ internal static class BoardCompiler
     }
 
 
-    /// <summary>The identity a placement carries into the world: its own id where the author gave it one, its
-    /// index in the authored list where they did not, and which orbit image this fan is producing. Minted here
-    /// because here is where both halves are known — the stamper receives an already-fanned list and can only
-    /// count, which is what made two images of one thing unpairable.</summary>
-    private static StampId Stamp(string kind, string authoredId, int index, int image)
+    private static PieceId Stamp(string kind, string authoredId, int index, int image)
         => new(kind, string.IsNullOrEmpty(authoredId) ? index.ToString(System.Globalization.CultureInfo.InvariantCulture) : authoredId, image);
 
     // The direction a spawn's door actually opens: the authored facing, unless it points through a wall

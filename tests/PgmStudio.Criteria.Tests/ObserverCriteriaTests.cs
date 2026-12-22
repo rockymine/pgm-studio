@@ -8,7 +8,7 @@ namespace PgmStudio.Criteria.Tests;
 
 public sealed class ObserverCriteriaTests
 {
-    private static void Stand(WorldProvenance record, StampId stand, int x, params (int X, int Z)[] holders)
+    private static void Stand(WorldProvenance record, PieceId stand, int x, params (int X, int Z)[] holders)
     {
         record.Claim([(x, 0), (x + 1, 0)], new Dictionary<(int X, int Z), CourseSet>
             { [(x, 0)] = CourseSet.Span(30, 30), [(x + 1, 0)] = CourseSet.Span(30, 30) }, stand, StampParts.Floor);
@@ -21,9 +21,9 @@ public sealed class ObserverCriteriaTests
     {
         var record = new WorldProvenance();
         record.ClaimRect(-20, -20, 20, 20, 0, 9);
-        var lone = new StampId(ThingKinds.Observer, "lone", 0);
-        var paired = new StampId(ThingKinds.Observer, "paired", 0);
-        var beside = new StampId(ThingKinds.Observer, "beside", 0);
+        var lone = new PieceId(PieceKinds.Observer, "lone", 0);
+        var paired = new PieceId(PieceKinds.Observer, "paired", 0);
+        var beside = new PieceId(PieceKinds.Observer, "beside", 0);
         Stand(record, lone, 0, (0, 1), (1, 1));
         Stand(record, paired, 10, (10, 1), (11, 1), (10, -1), (11, -1));
         Stand(record, beside, 40, (40, 1), (41, 1));

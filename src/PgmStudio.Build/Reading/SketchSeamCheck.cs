@@ -268,7 +268,7 @@ public static class SketchSeamCheck
         }
     }
 
-    private static bool Authored(StampId stamp) => string.IsNullOrEmpty(stamp.Kind) || stamp.Image == 0;
+    private static bool Authored(PieceId stamp) => string.IsNullOrEmpty(stamp.Kind) || stamp.Image == 0;
 
     // A piece and the owner of the ground it meets, where a group or a room owns it.
     private static string[] Subjects(string piece, string owner) => owner == SketchGround.GroundOwner ? [piece] : [piece, owner];

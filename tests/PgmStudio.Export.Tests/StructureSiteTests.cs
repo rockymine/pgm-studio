@@ -37,7 +37,7 @@ public sealed class StructureSiteTests
     private static WorldProvenance Stamped(int minX, int minZ, int maxX, int maxZ, string unit = "wool-1")
     {
         var provenance = new WorldProvenance();
-        provenance.ClaimRect(minX, minZ, maxX, maxZ, 0, 30, new StampId(ThingKinds.WoolRoom, unit, 0));
+        provenance.ClaimRect(minX, minZ, maxX, maxZ, 0, 30, new PieceId(PieceKinds.WoolRoom, unit, 0));
         return provenance;
     }
 
@@ -131,8 +131,8 @@ public sealed class StructureSiteTests
         for (var z = 20; z <= 25; z++) surface[(26, z)] = 22;
 
         var provenance = new WorldProvenance();
-        provenance.ClaimRect(0, 0, 5, 5, 0, 30, new StampId(ThingKinds.WoolRoom, "wool-1", 0));
-        provenance.ClaimRect(20, 20, 25, 25, 0, 30, new StampId("spawn", "spawn-1", 0));
+        provenance.ClaimRect(0, 0, 5, 5, 0, 30, new PieceId(PieceKinds.WoolRoom, "wool-1", 0));
+        provenance.ClaimRect(20, 20, 25, 25, 0, 30, new PieceId("spawn", "spawn-1", 0));
 
         var findings = MapExportComposer.CheckStructureSites(surface, provenance);
         await Assert.That(findings.Count).IsEqualTo(2);
@@ -160,13 +160,13 @@ public sealed class StructureSiteTests
         for (var x = 14; x <= 19; x++) surface[(x, -49)] = 9;      // the third piece, south of the lower row
 
         var wall = new WorldProvenance();
-        wall.ClaimRect(19, -65, 20, -50, 0, 30, new StampId("wall", "0", 0));
+        wall.ClaimRect(19, -65, 20, -50, 0, 30, new PieceId("wall", "0", 0));
         await Assert.That(MapExportComposer.CheckStructureSites(surface, wall)).IsEmpty();
 
         // The same footprint stamped by something that *does* level answers, and the number it answers with
         // is the one the assumption earns: the footprint is levelled at 11, so the cell at 9 faces two.
         var room = new WorldProvenance();
-        room.ClaimRect(19, -65, 20, -50, 0, 30, new StampId(ThingKinds.WoolRoom, "wool-1", 0));
+        room.ClaimRect(19, -65, 20, -50, 0, 30, new PieceId(PieceKinds.WoolRoom, "wool-1", 0));
         var finding = MapExportComposer.CheckStructureSites(surface, room).Single();
         await Assert.That(finding.Rule).IsEqualTo(RoomFrameRules.StructureOnAPlinth);
         await Assert.That(finding.Message).Contains("2 blocks above the ground beside it");
@@ -193,7 +193,7 @@ public sealed class StructureSiteTests
     /// is no floor it stands on.</summary>
     [Test]
     [Arguments("wall")]
-    [Arguments(ThingKinds.RedstoneLine)]
+    [Arguments(PieceKinds.RedstoneLine)]
     [Arguments("destroyable")]
     [Arguments("core")]
     [Arguments("house")]
@@ -203,7 +203,7 @@ public sealed class StructureSiteTests
         for (var z = 0; z <= 5; z++) surface[(6, z)] = 22;
 
         var provenance = new WorldProvenance();
-        provenance.ClaimRect(0, 0, 5, 5, 0, 30, new StampId(kind, "0", 0));
+        provenance.ClaimRect(0, 0, 5, 5, 0, 30, new PieceId(kind, "0", 0));
         await Assert.That(MapExportComposer.CheckStructureSites(surface, provenance)).IsEmpty();
     }
 
@@ -228,7 +228,7 @@ public sealed class StructureSiteTests
             over.TryAdd((x, z), 10);
         var intent = new PgmStudio.Intent.MapIntent
         {
-            Wools = [new PgmStudio.Intent.WoolIntent { Id = "wool-1", Layer = layer, Stamp = new StampId(ThingKinds.WoolRoom, "wool-1", 0) }],
+            Wools = [new PgmStudio.Intent.WoolIntent { Id = "wool-1", Layer = layer, Stamp = new PieceId(PieceKinds.WoolRoom, "wool-1", 0) }],
         };
         return new BuiltWorld(new VoxelWorld(), 0, 11, 0, intent, Stamped(0, 0, 5, 5), RoomShells.BuiltIn,
             Ground: over, SurfaceByLayer: new Dictionary<string, IReadOnlyDictionary<(int X, int Z), int>> { ["enclosure lane"] = hall });

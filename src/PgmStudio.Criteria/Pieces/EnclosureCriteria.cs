@@ -9,7 +9,7 @@ public static class EnclosureCriteria
 {
     /// <summary>An enclosure's columns hold a block of a spawn, wool room or goal.</summary>
     public static readonly Criterion EnclosureHoldsObjective = Criterion.Complaint("enclosureHoldsObjective",
-        "An enclosure's columns hold a block of a spawn, wool room or goal.", ThingKinds.Enclosure, null);
+        "An enclosure's columns hold a block of a spawn, wool room or goal.", PieceKinds.Enclosure, null);
 
     /// <summary>Every enclosure criterion, each a complaint.</summary>
     public static readonly IReadOnlyList<Criterion> All = [EnclosureHoldsObjective];
@@ -17,15 +17,15 @@ public static class EnclosureCriteria
     /// <summary>The kinds of thing an enclosure is built to hold.</summary>
     public static readonly IReadOnlySet<string> Objectives = new HashSet<string>
     {
-        ThingKinds.Spawn, ThingKinds.WoolRoom, ThingKinds.WoolMonument, ThingKinds.Destroyable, ThingKinds.Core,
-        ThingKinds.ControlPoint, ThingKinds.FlagPost,
+        PieceKinds.Spawn, PieceKinds.WoolRoom, PieceKinds.WoolMonument, PieceKinds.Destroyable, PieceKinds.Core,
+        PieceKinds.ControlPoint, PieceKinds.FlagPost,
     };
 
     /// <summary>Every enclosure holding no objective, listing its corners.</summary>
     public static IReadOnlyList<Judgement> Judge(WorldProvenance record)
     {
         var faults = new List<Judgement>();
-        var enclosures = Subject.Things(record, ThingKinds.Enclosure);
+        var enclosures = Subject.Things(record, PieceKinds.Enclosure);
         foreach (var enclosure in enclosures)
         {
             var columns = record.BlocksOf(enclosure).Keys.ToList();

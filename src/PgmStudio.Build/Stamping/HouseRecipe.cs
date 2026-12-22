@@ -11,8 +11,8 @@ namespace PgmStudio.Build.Stamping;
 public static class HouseRecipe
 {
 
-    /// <summary>Builds the house over <paramref name="frame"/>, lays it for <paramref name="thing"/> and answers its filled doorway blocks.</summary>
-    public static IReadOnlyList<(int X, int Y, int Z)> Place(VoxelWorld world, WorldProvenance? record, StampId? thing,
+    /// <summary>Builds the house over <paramref name="frame"/>, lays it for <paramref name="piece"/> and answers its filled doorway blocks.</summary>
+    public static IReadOnlyList<(int X, int Y, int Z)> Place(VoxelWorld world, WorldProvenance? record, PieceId? piece,
         RoomFrame frame, int floorY, HouseStyle style, int color, IReadOnlyList<Wing> wings)
     {
         var walls = wings.Count > 0
@@ -22,7 +22,7 @@ public static class HouseRecipe
         var (x, z) = new ColumnRect(frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ).Centre;
         var (stamp, doors) = Stamp.Recorded(world, window, (x, floorY, z), StampParts.House,
             scratch => HouseStamper.Stamp(scratch, frame, floorY, style, color, wings));
-        Placer.Place(world, record, stamp, new Placement(thing, new Frame((x, z)), new Height.Absolute(floorY)));
+        Placer.Place(world, record, stamp, new Placement(new Frame((x, z)), new Height.Absolute(floorY)), piece);
         return doors;
     }
 }

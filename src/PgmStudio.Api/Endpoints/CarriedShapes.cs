@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using Namotion.Reflection;
 using NJsonSchema;
 using NJsonSchema.Generation;
+using PgmStudio.World;
 using PgmStudio.Contracts;
 using PgmStudio.Geom;
 using PgmStudio.Build.Dressing;

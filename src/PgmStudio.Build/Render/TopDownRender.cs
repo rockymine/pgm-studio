@@ -61,7 +61,7 @@ public static class TopDownRender
     private const double TreeCrownWeight = 0.55;
 
     private sealed record Column(int SurfaceY, RenderCategory Category, int BlockId, int BlockData, int WaterDepth,
-                                 StampId? Owner = null);
+                                 PieceId? Owner = null);
 
     /// <summary><paramref name="ClaimedColumns"/> is how many columns took their category from a recorded
     /// claim rather than from the material estimate — what tells a picture drawn over a record from one drawn
@@ -388,7 +388,7 @@ public static class TopDownRender
             TopDownSubject.Objectives => ContextRgb,
             TopDownSubject.Ground => column.Category == RenderCategory.Ground ? RenderCategories.HighlightOf(RenderCategory.Ground) : ContextRgb,
             TopDownSubject.Structure => column.Category == RenderCategory.Structure ? RenderCategories.HighlightOf(RenderCategory.Structure) : ContextRgb,
-            TopDownSubject.Prop => column.Owner is { } owner && Array.IndexOf(ThingKinds.Grown, owner.Kind) >= 0 ? PropRgb : ContextRgb,
+            TopDownSubject.Prop => column.Owner is { } owner && Array.IndexOf(PieceKinds.Grown, owner.Kind) >= 0 ? PropRgb : ContextRgb,
             TopDownSubject.Schematic => column.Category == RenderCategory.Schematic ? RenderCategories.HighlightOf(RenderCategory.Schematic) : ContextRgb,
             TopDownSubject.Foliage => column.Category == RenderCategory.Foliage ? RenderCategories.HighlightOf(RenderCategory.Foliage) : ContextRgb,
             _ => categoryRgb,

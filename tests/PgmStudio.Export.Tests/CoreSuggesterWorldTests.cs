@@ -96,7 +96,7 @@ public sealed class CoreSuggesterWorldTests
         var built = new VoxelWorld();
         var casing = BlockCuboid.FromLast(0, 20, 0, 6, 26, 6);
         Placer.Place(built, null, ObjectiveStamper.Core(Blocks.Obsidian, size: 7, height: 7, shell: 2),
-            new Placement(null, new Frame((3, 3)), new Height.Absolute(20)));
+            new Placement(new Frame((3, 3)), new Height.Absolute(20)));
 
         var world = new Dictionary<(int X, int Y, int Z), int>();
         for (var x = -4; x <= 10; x++)

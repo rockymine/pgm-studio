@@ -154,23 +154,23 @@ public static class PlayPieceSettings
 
         switch (kind)
         {
-            case ThingKinds.WoolRoom:
+            case PieceKinds.WoolRoom:
                 var wools = intent.Wools!;
                 return (intent with { Wools = Unit(wools, wools.FindIndex(wool => wool.Id == id), wool => wool.Stamp, alone,
                     wool => wool with { StampsOff = Set(wool.StampsOff) }) }, Findings.None);
-            case ThingKinds.Destroyable:
+            case PieceKinds.Destroyable:
                 var goals = intent.Destroyables!;
                 return (intent with { Destroyables = Unit(goals, goals.FindIndex(goal => goal.Id == id), goal => goal.Stamp, alone,
                     goal => goal with { StampsOff = Set(goal.StampsOff) }) }, Findings.None);
-            case ThingKinds.Core:
+            case PieceKinds.Core:
                 var cores = intent.Cores!;
                 return (intent with { Cores = Unit(cores, cores.FindIndex(core => core.Id == id), core => core.Stamp, alone,
                     core => core with { StampsOff = Set(core.StampsOff) }) }, Findings.None);
-            case ThingKinds.ControlPoint:
+            case PieceKinds.ControlPoint:
                 var points = intent.ControlPoints!;
                 return (intent with { ControlPoints = Unit(points, points.FindIndex(point => point.Id == id), point => point.Stamp, alone,
                     point => point with { StampsOff = Set(point.StampsOff) }) }, Findings.None);
-            case ThingKinds.Wall:
+            case PieceKinds.Wall:
                 var walls = intent.Structures!.Walls;
                 return (intent with { Structures = intent.Structures with { Walls = Unit(walls, walls.FindIndex(wall => wall.Id == id),
                     wall => wall.Stamp, alone, wall => wall with { StampsOff = Set(wall.StampsOff) }) } }, Findings.None);
@@ -190,9 +190,7 @@ public static class PlayPieceSettings
         return next.Length == 0 ? null : next;
     }
 
-    /// <summary>The list with <paramref name="change"/> applied to the piece at <paramref name="at"/> and,
-    /// unless <paramref name="alone"/>, to every other image of its unit.</summary>
-    private static List<T> Unit<T>(List<T> pieces, int at, Func<T, StampId> stampOf, bool alone, Func<T, T> change)
+    private static List<T> Unit<T>(List<T> pieces, int at, Func<T, PieceId> stampOf, bool alone, Func<T, T> change)
     {
         var unit = stampOf(pieces[at]);
         return [.. pieces.Select((piece, index) => index == at

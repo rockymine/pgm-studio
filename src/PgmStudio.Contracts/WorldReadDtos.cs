@@ -25,9 +25,8 @@ namespace PgmStudio.Contracts;
 public sealed record TransectStationDto(int X, int Z, int? Ground, int? Surface, int? Fluid, int? Top,
     string? Standing, int? Step, string Word);
 
-/// <summary>One claim found within reach of a walked line — the first cell it was met at.</summary>
-/// <param name="Kind">The family the claim belongs to — <c>house</c>, <c>spawn</c>, <c>wool</c>, and the rest
-/// <c>StampId.Kind</c> names.</param>
+/// <summary>One claim found within reach of a walked line, at the first cell it was met.</summary>
+/// <param name="Kind">The kind of its piece, such as <c>house</c>.</param>
 /// <param name="Unit">Which authored thing this is an image of.</param>
 /// <param name="Image">Which orbit image this is, 0 for the authored unit itself.</param>
 /// <param name="X">Where it was met.</param>

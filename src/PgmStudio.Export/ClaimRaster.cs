@@ -332,11 +332,11 @@ public static class ClaimRaster
         {
             var claimedClass = claim.Owner.Kind switch
             {
-                ThingKinds.Fluid => Fluid,
-                ThingKinds.Stroke => Route,
-                ThingKinds.Tree => Tree,
-                ThingKinds.Boulder => Boulder,
-                ThingKinds.Flora => Flora,
+                PieceKinds.Fluid => Fluid,
+                PieceKinds.Stroke => Route,
+                PieceKinds.Tree => Tree,
+                PieceKinds.Boulder => Boulder,
+                PieceKinds.Flora => Flora,
                 _ => Structure,
             };
             foreach (var cell in claim.Cells) claimed.TryAdd(cell, claimedClass);

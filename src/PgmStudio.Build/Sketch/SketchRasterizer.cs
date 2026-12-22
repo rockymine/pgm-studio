@@ -266,7 +266,7 @@ public static class SketchRasterizer
         [.. Built(state).Enclosures.Select(copies => copies[0])];
 
     private static IReadOnlyDictionary<(int X, int Z), IReadOnlyList<ColumnClaim>> Stacked(
-        IEnumerable<ColumnSegment> runs, IReadOnlyDictionary<(string Layer, int X, int Z), StampId> drawnBy)
+        IEnumerable<ColumnSegment> runs, IReadOnlyDictionary<(string Layer, int X, int Z), PieceId> drawnBy)
     {
         var stacks = new Dictionary<(int X, int Z), List<ColumnClaim>>();
         foreach (var run in runs)
@@ -363,7 +363,7 @@ public static class SketchRasterizer
         LaidLayers(state, fold).Segments;
 
     private static (List<ColumnSegment> Segments, List<ColumnSegment> Drawn, List<BuildStep> First, List<BuildStep> Stood,
-                    HashSet<(int X, int Z)> Lofted, Dictionary<(string Layer, int X, int Z), StampId> DrawnBy)
+                    HashSet<(int X, int Z)> Lofted, Dictionary<(string Layer, int X, int Z), PieceId> DrawnBy)
         LaidLayers(SketchLayout? state, Fold fold)
     {
         var layers = new List<(SketchLayer Layer, LayerGround Ground)>();
@@ -380,14 +380,14 @@ public static class SketchRasterizer
         var stood = new List<BuildStep>();
         var names = StandingStages(state);
         var lofted = new HashSet<(int X, int Z)>();
-        var drawnBy = new Dictionary<(string Layer, int X, int Z), StampId>();
+        var drawnBy = new Dictionary<(string Layer, int X, int Z), PieceId>();
         foreach (var (layer, ground) in layers)
         {
             int by = (int)Math.Round(layer.BaseY);
             Lay(ground, output);
             if (!ReferenceEquals(drawn, output)) Lay(ground.Drawn ?? ground, drawn);
             foreach (var (cell, owner) in (ground.Drawn ?? ground).Owners)
-                drawnBy[(layer.Id!, cell.Item1, cell.Item2)] = new StampId(StageNames.Shape, owner.Shape, owner.Image);
+                drawnBy[(layer.Id!, cell.Item1, cell.Item2)] = new PieceId(StageNames.Shape, owner.Shape, owner.Image);
             void Lay(LayerGround laid, List<ColumnSegment> into)
             {
                 foreach (var kv in laid.Cells)
@@ -2249,10 +2249,10 @@ public static class SketchRasterizer
         var layers = ResolveLayers(state);
         var kinds = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var thing in state?.Things ?? [])
-            if (thing.Id is { Length: > 0 } id) kinds.TryAdd(id, thing.Kind ?? ThingKinds.Schematic);
+            if (thing.Id is { Length: > 0 } id) kinds.TryAdd(id, thing.Kind ?? PieceKinds.Schematic);
         var named = layers.Where(layer => layer.OfThing).Select(layer => layer.Thing!);
         return [.. kinds.Keys.Concat(named).Distinct(StringComparer.Ordinal)
-                    .Select(id => new BoardThing(id, kinds.GetValueOrDefault(id, ThingKinds.Schematic),
+                    .Select(id => new BoardThing(id, kinds.GetValueOrDefault(id, PieceKinds.Schematic),
                         [.. layers.Where(layer => layer.Thing == id).Select(layer => layer.Id!)])),
                 .. DrawnEnclosures(state).Select(enclosure => enclosure.Thing)];
     }

@@ -18,7 +18,7 @@ public static class WalkProfile
     public readonly record struct Event(int X, int Z, int Rise, string Word);
 
     /// <summary>The word for a step onto or off a wall's claim, which the worst step leaves out.</summary>
-    public const string WallWord = ThingKinds.Wall;
+    public const string WallWord = PieceKinds.Wall;
 
     /// <summary>The steps of a route that are not a plain walk, and their totals: how many climbed, how
     /// many fell, and the largest in either direction that is not a stated wall — zero where the route never
@@ -58,22 +58,20 @@ public static class WalkProfile
         if (word == "walk") return word;
         return IsWall(here) || IsWall(before) ? WallWord : word;
 
-        bool IsWall(WalkPlace place) => provenance.ClaimAt(place.X, place.Y - 1, place.Z)?.Owner?.Kind == ThingKinds.Wall;
+        bool IsWall(WalkPlace place) => provenance.ClaimAt(place.X, place.Y - 1, place.Z)?.Owner?.Kind == PieceKinds.Wall;
     }
 
-    /// <summary>One thing the provenance record names within a stated distance of a route: the claim, the
-    /// first cell it was met at, and that cell's distance to the nearest cell the route passes
-    /// through.</summary>
-    public readonly record struct Neighbour(StampId Owner, int X, int Z, int Distance);
+    /// <summary>One owner met near a route: the first cell it was met at and its distance to the route.</summary>
+    public readonly record struct Neighbour(PieceId Owner, int X, int Z, int Distance);
 
     /// <summary>The claims a player meets standing beside a route: a wall, a wool room's redstone line, an
     /// iron cube, a spawn, a wool, a destroyable, a core, a control point, a house, a tree, a boulder, a
     /// chest and a fluid.</summary>
     private static readonly HashSet<string> StandingKinds =
     [
-        ThingKinds.Wall, ThingKinds.RedstoneLine, ThingKinds.IronCube, ThingKinds.Spawn, ThingKinds.WoolRoom,
-        ThingKinds.Destroyable, ThingKinds.Core, ThingKinds.ControlPoint, ThingKinds.House, ThingKinds.Tree,
-        ThingKinds.Boulder, ThingKinds.Chest, ThingKinds.Fluid,
+        PieceKinds.Wall, PieceKinds.RedstoneLine, PieceKinds.IronCube, PieceKinds.Spawn, PieceKinds.WoolRoom,
+        PieceKinds.Destroyable, PieceKinds.Core, PieceKinds.ControlPoint, PieceKinds.House, PieceKinds.Tree,
+        PieceKinds.Boulder, PieceKinds.Chest, PieceKinds.Fluid,
     ];
 
 
@@ -88,7 +86,7 @@ public static class WalkProfile
         foreach (var (ring, near) in Columns.Of(path.Cells.Select(column => (Geom.Column)column)).Rings(radius).Select((ring, near) => (ring, near)))
             foreach (var column in ring) distance[(column.X, column.Z)] = near;
 
-        var found = new Dictionary<StampId, Neighbour>();
+        var found = new Dictionary<PieceId, Neighbour>();
         foreach (var (cell, near) in distance.OrderBy(entry => entry.Value)
                                               .ThenBy(entry => entry.Key.X).ThenBy(entry => entry.Key.Z))
         {
@@ -142,8 +140,6 @@ public static class WalkProfile
 
     private static string Signed(int value) => value >= 0 ? $"+{value}" : value.ToString();
 
-    /// <summary>A claim as a reader names it — <c>kind unit</c>, with <c>#image</c> where it is an orbit image
-    /// rather than the authored unit itself.</summary>
-    private static string Named(StampId owner) =>
+    private static string Named(PieceId owner) =>
         owner.Image == 0 ? $"{owner.Kind} {owner.Unit}" : $"{owner.Kind} {owner.Unit}#{owner.Image}";
 }

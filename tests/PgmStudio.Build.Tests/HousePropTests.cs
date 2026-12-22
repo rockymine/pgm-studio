@@ -518,8 +518,8 @@ public sealed class HousePropTests
         var owners = placed.Structures.Select(claim => claim.Owner).ToList();
         await Assert.That(owners.Select(owner => owner.Identity).Distinct().Count()).IsEqualTo(1);
         await Assert.That(owners.Select(owner => owner.Image).Order()).IsEquivalentTo(new[] { 0, 1 });
-        await Assert.That(owners).Contains(new StampId("house", "h1", 0));
-        await Assert.That(owners).Contains(new StampId("house", "h1", 1));
+        await Assert.That(owners).Contains(new PieceId("house", "h1", 0));
+        await Assert.That(owners).Contains(new PieceId("house", "h1", 1));
 
         var cells = placed.Structures.SelectMany(claim => claim.Cells).ToList();
         await Assert.That(cells).Contains((10, 10));
@@ -563,7 +563,7 @@ public sealed class HousePropTests
 
         await Assert.That(placed.Houses).IsEqualTo(1);
         await Assert.That(placed.Structures.Count).IsEqualTo(1);
-        await Assert.That(placed.Structures.Single().Owner).IsEqualTo(new StampId("house", "a", 0));
+        await Assert.That(placed.Structures.Single().Owner).IsEqualTo(new PieceId("house", "a", 0));
     }
 
     [Test]

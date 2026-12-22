@@ -40,7 +40,7 @@ public sealed class WorldViewsTests
     };
 
     private static PlacementClaim House(int image, int x) =>
-        new(new StampId(ThingKinds.House, "house-1", image), [(x, 0), (x + 1, 0)]);
+        new(new PieceId(PieceKinds.House, "house-1", image), [(x, 0), (x + 1, 0)]);
 
     private static BuiltWorld Built(MapIntent intent, params PlacementClaim[] placed)
     {

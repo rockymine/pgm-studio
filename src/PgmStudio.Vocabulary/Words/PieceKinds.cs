@@ -1,7 +1,7 @@
 namespace PgmStudio.Vocabulary;
 
 /// <summary>What a thing on a board is: the one closed set every stamp id, play piece, prop and ground maker names its kind from.</summary>
-public static class ThingKinds
+public static class PieceKinds
 {
     /// <summary>A team's spawn room.</summary>
     public const string Spawn = "spawn";

@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Geom.Algorithms;
@@ -527,7 +528,7 @@ public sealed class PointPropTests
         var point = typeof(PlacedProp).GetCustomAttributes(typeof(JsonDerivedTypeAttribute), false).Cast<JsonDerivedTypeAttribute>()
             .Where(derived => derived.DerivedType.IsAssignableTo(typeof(IPointPlacement))).Select(derived => (string)derived.TypeDiscriminator!);
 
-        await Assert.That(point).IsEquivalentTo([ThingKinds.Tree, ThingKinds.Boulder, ThingKinds.Chest, ThingKinds.Cloud, ThingKinds.Schematic]);
+        await Assert.That(point).IsEquivalentTo([PieceKinds.Tree, PieceKinds.Boulder, PieceKinds.Chest, PieceKinds.Cloud, PieceKinds.Schematic]);
     }
 
     [Test]
@@ -542,11 +543,21 @@ public sealed class PointPropTests
     }
 
     [Test]
-    public async Task A_height_over_the_ground_reads_back_as_a_height_difference()
+    [Arguments("""{"over":2}""")]
+    [Arguments("""{"each":0}""")]
+    [Arguments("""{"at":70}""")]
+    public async Task Every_height_reads_back_as_it_was_stored(string stored)
     {
-        var height = JsonSerializer.Deserialize<Height>("""{"over":2}""");
+        var height = JsonSerializer.Deserialize<Height>(stored);
 
-        await Assert.That(height).IsEqualTo(new Height.Area(2));
-        await Assert.That(JsonSerializer.Serialize<Height>(new Height.Area(2))).IsEqualTo("""{"over":2}""");
+        await Assert.That(JsonSerializer.Serialize(height)).IsEqualTo(stored);
+    }
+
+    [Test]
+    public async Task A_prop_stated_over_each_column_is_refused()
+    {
+        var stored = DressingJson.SerializeProp(new ChestProp { Id = "c", Height = new Height.Local(0) });
+
+        await Assert.That(() => DressingJson.DeserializeProp(stored)).Throws<DressingParseException>();
     }
 }

@@ -9,7 +9,7 @@ public static class ChestCriteria
 {
     /// <summary>Every chest holds at least one item stack.</summary>
     public static readonly Criterion ChestFilled = Criterion.Complaint("chestFilled",
-        "Every chest holds at least one item stack.", ThingKinds.Chest, null);
+        "Every chest holds at least one item stack.", PieceKinds.Chest, null);
 
     /// <summary>Every chest criterion, each a complaint.</summary>
     public static readonly IReadOnlyList<Criterion> All = [ChestFilled];

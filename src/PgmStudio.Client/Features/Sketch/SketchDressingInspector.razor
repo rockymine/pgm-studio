@@ -46,7 +46,7 @@
          card in use is what the inspector shows. *@
 
       @* ── the knobs, by kind ──────────────────────────────────────────────────────────────────── *@
-      @if (kind == ThingKinds.Stroke)
+      @if (kind == PieceKinds.Stroke)
       {
         <Field Label="Type">
           <div class="filter-group-options">
@@ -94,7 +94,7 @@
                       Unbound="@UnboundLabel(PropFields.Pave)" ValueChanged="fill => Fill(PropFields.Pave, fill)" />
         </Field>
       }
-      else if (kind == ThingKinds.Fluid)
+      else if (kind == PieceKinds.Fluid)
       {
         <div class="section-header"><h2 class="section-title">Form</h2></div>
         <div class="prop-cards">
@@ -141,7 +141,7 @@
                       Unbound="@UnboundLabel(PropFields.Bank)" ValueChanged="fill => Fill(PropFields.Bank, fill)" /></ChildContent>
         </Field>
       }
-      else if (kind == ThingKinds.Flora)
+      else if (kind == PieceKinds.Flora)
       {
         @* How much grows, then what: each plant a share of what grows, two to a row. *@
         <div class="field-grid">
@@ -174,7 +174,7 @@
           @ShareRow("Ripeness", SpecFields.Ripeness, 1, note: "From just sown to ready, varying a little from plot to plot.", half: false)
         }
       }
-      else if (kind == ThingKinds.Chest)
+      else if (kind == PieceKinds.Chest)
       {
         <Field Label="Stands">
           <ChildContent><div class="chip-row">
@@ -206,7 +206,7 @@
           }
         </Field>
       }
-      else if (kind == ThingKinds.Tree)
+      else if (kind == PieceKinds.Tree)
       {
         @if (!IsGeneratedTree && WornTree is { Builder: { Length: > 0 } builder })
         {
@@ -244,7 +244,7 @@
                    ValueChanged="value => heightDraft = value" OnCommit="SetTreeHeight" /></ChildContent></Field>
         }
       }
-      else if (kind == ThingKinds.Boulder)
+      else if (kind == PieceKinds.Boulder)
       {
         <div class="prop-cards">
           @foreach (var option in boulderForms)
@@ -276,7 +276,7 @@
           </div>
         </Field>
       }
-      else if (kind == ThingKinds.House)
+      else if (kind == PieceKinds.House)
       {
         <Field Label="House" Note="@HouseCopyNote">
           <div class="prop-cards">

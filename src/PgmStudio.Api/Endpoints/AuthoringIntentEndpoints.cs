@@ -71,7 +71,7 @@ public sealed class IntentPieceAddEndpoint(
         var intent = await artifacts.LoadJsonOrEmptyAsync<MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct);
         var board = await IntentPieceMoveEndpoint.BoardAsync(artifacts, map.Id, ct);
         var rect = new[] { req.MinX, req.MinZ, req.MaxX, req.MaxZ };
-        var wall = req.Kind == ThingKinds.Wall;
+        var wall = req.Kind == PieceKinds.Wall;
         var corners = req.Points is { } points && points.All(point => point is { Length: 2 }) ? points : null;
         if (wall ? corners is not { Length: >= 2 } || rect.Any(bound => bound is not null) : rect.Any(bound => bound is null) || req.Points is not null)
         {

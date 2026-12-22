@@ -26,8 +26,8 @@ public partial class SketchTool
         spawnYaw = null;
         stampsOff = null;
         if (selectedStructural is not { } piece) return;
-        var settled = piece.Role is ThingKinds.Spawn or ThingKinds.WoolRoom or ThingKinds.Destroyable
-            or ThingKinds.Core or ThingKinds.ControlPoint;
+        var settled = piece.Role is PieceKinds.Spawn or PieceKinds.WoolRoom or PieceKinds.Destroyable
+            or PieceKinds.Core or PieceKinds.ControlPoint;
         if (!settled && StampSwitches.Of(piece.Role).Length == 0) return;
         try
         {
@@ -35,12 +35,12 @@ public partial class SketchTool
             var intent = await Http.GetFromJsonAsync<JsonElement>($"api/map/{Slug}/intent");
             var (holder, list) = piece.Role switch
             {
-                ThingKinds.Spawn => ("", "spawns"),
-                ThingKinds.WoolRoom => ("", "wools"),
-                ThingKinds.Destroyable => ("", "destroyables"),
-                ThingKinds.ControlPoint => ("", "controlPoints"),
-                ThingKinds.BuildArea => ("build", "areas"),
-                ThingKinds.Wall => ("structures", "walls"),
+                PieceKinds.Spawn => ("", "spawns"),
+                PieceKinds.WoolRoom => ("", "wools"),
+                PieceKinds.Destroyable => ("", "destroyables"),
+                PieceKinds.ControlPoint => ("", "controlPoints"),
+                PieceKinds.BuildArea => ("build", "areas"),
+                PieceKinds.Wall => ("structures", "walls"),
                 _ => ("", "cores"),
             };
             // A pick made while this read was out is the one the inspector shows.
@@ -57,7 +57,7 @@ public partial class SketchTool
                         ? [.. off.EnumerateArray().Select(word => word.GetString() ?? "")]
                         : [];
                 if (!settled) continue;
-                if (piece.Role == ThingKinds.Spawn)
+                if (piece.Role == PieceKinds.Spawn)
                     spawnYaw = entry.TryGetProperty("yaw", out var yaw) ? yaw.GetDouble() : 0;
                 else
                     pieceSettings = new ObjectiveFieldValues(

@@ -124,7 +124,7 @@ public sealed record Enclosure(
     public static readonly string[] FirstParts = [StampParts.Treads, StampParts.Plates];
 
     /// <summary>The thing this enclosure is, derived from its touching floors, under its id.</summary>
-    public BoardThing Thing => new(Id, ThingKinds.Enclosure, Layers);
+    public BoardThing Thing => new(Id, PieceKinds.Enclosure, Layers);
 
     /// <summary>The layer its <see cref="Thing"/>'s floor, fill and bedrock ring are written under, below the layer
     /// its shapes are drawn on, with the treads and cheek walls past the surround. A play piece standing in the hall

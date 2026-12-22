@@ -10,8 +10,8 @@ namespace PgmStudio.Criteria.Tests;
 
 public sealed class WoolRoomCriteriaTests
 {
-    private static readonly StampId Corner = new(ThingKinds.WoolRoom, "corner", 0);
-    private static readonly StampId Inland = new(ThingKinds.WoolRoom, "inland", 0);
+    private static readonly PieceId Corner = new(PieceKinds.WoolRoom, "corner", 0);
+    private static readonly PieceId Inland = new(PieceKinds.WoolRoom, "inland", 0);
 
     [Test]
     public async Task A_room_inland_is_not_in_a_corner_and_one_with_a_strip_before_the_void_is_walked_round()
@@ -31,8 +31,8 @@ public sealed class WoolRoomCriteriaTests
     [Test]
     public async Task A_door_over_the_void_fails_and_a_door_onto_ground_one_step_down_passes()
     {
-        var onGround = new StampId(ThingKinds.WoolRoom, "ground", 0);
-        var onVoid = new StampId(ThingKinds.WoolRoom, "void", 0);
+        var onGround = new PieceId(PieceKinds.WoolRoom, "ground", 0);
+        var onVoid = new PieceId(PieceKinds.WoolRoom, "void", 0);
         var record = new WorldProvenance();
         record.ClaimRect(0, -3, 4, -1, 0, 9);
         var places = new HashSet<WalkPlace>(Enumerable.Range(0, 5).SelectMany(x => Enumerable.Range(-3, 3).Select(z => new WalkPlace(x, z, 10))));
@@ -59,8 +59,8 @@ public sealed class WoolRoomCriteriaTests
     [Test]
     public async Task A_door_with_a_redstone_line_before_it_is_marked_and_one_without_is_not()
     {
-        var onGround = new StampId(ThingKinds.WoolRoom, "ground", 0);
-        var onVoid = new StampId(ThingKinds.WoolRoom, "void", 0);
+        var onGround = new PieceId(PieceKinds.WoolRoom, "ground", 0);
+        var onVoid = new PieceId(PieceKinds.WoolRoom, "void", 0);
         var record = new WorldProvenance();
         record.ClaimRect(0, -3, 4, -1, 0, 9);
         var places = new HashSet<WalkPlace>(Enumerable.Range(0, 5).SelectMany(x => Enumerable.Range(-3, 3).Select(z => new WalkPlace(x, z, 10))));
@@ -90,10 +90,10 @@ public sealed class WoolRoomCriteriaTests
     [Test]
     public async Task A_room_beside_a_spawn_room_fails_and_one_a_block_apart_passes()
     {
-        var beside = new StampId(ThingKinds.WoolRoom, "beside", 0);
-        var apart = new StampId(ThingKinds.WoolRoom, "apart", 0);
+        var beside = new PieceId(PieceKinds.WoolRoom, "beside", 0);
+        var apart = new PieceId(PieceKinds.WoolRoom, "apart", 0);
         var record = new WorldProvenance();
-        record.ClaimRect(0, 0, 4, 4, 10, 13, new StampId(ThingKinds.Spawn, "red", 0));
+        record.ClaimRect(0, 0, 4, 4, 10, 13, new PieceId(PieceKinds.Spawn, "red", 0));
         record.ClaimRect(5, 0, 9, 4, 10, 13, beside);
         record.ClaimRect(-6, 0, -2, 4, 10, 13, apart);
 

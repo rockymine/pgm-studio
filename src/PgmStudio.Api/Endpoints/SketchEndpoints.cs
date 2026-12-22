@@ -458,7 +458,7 @@ public sealed class SketchSeatsEndpoint(MapRepository repo, MapArtifactStore art
     {
         if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
 
-        var kind = Query<string?>("kind", isRequired: false) is { Length: > 0 } asked ? asked : ThingKinds.Tree;
+        var kind = Query<string?>("kind", isRequired: false) is { Length: > 0 } asked ? asked : PieceKinds.Tree;
         if (PlacedProp.PavingStandoffOf(kind) is not { } standoff)
         {
             await Refusals.WriteAsync(HttpContext, 422, "no such prop kind",
@@ -474,7 +474,7 @@ public sealed class SketchSeatsEndpoint(MapRepository repo, MapArtifactStore art
         if (await DressedBoard.OfAsync(HttpContext, map.Id, artifacts, ct) is not { } board) return;
 
         ClaimRaster.Level? level = null;
-        if (kind == ThingKinds.House)
+        if (kind == PieceKinds.House)
         {
             var key = Query<string?>("style", isRequired: false);
             HouseStyle style = new();

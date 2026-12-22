@@ -303,7 +303,7 @@ public sealed class DestroyableWorldTests
         var stated = new DestroyableIntent
         {
             Id = "red-gate", Owner = "red", Name = "Red Gate", Style = "pillar-2", Materials = "obsidian",
-            Seal = true, Repairable = true, StampsOff = [StampSwitches.Marker], Stamp = new StampId("destroyable", "red-gate", 0),
+            Seal = true, Repairable = true, StampsOff = [StampSwitches.Marker], Stamp = new PieceId("destroyable", "red-gate", 0),
             Anchor = new Pt(0, 9, 0),
         };
         var goal = WorldBuilder.Build(FlatLayout, OnFlat(stated)).ResolvedIntent.Destroyables!.Single();
@@ -321,7 +321,7 @@ public sealed class DestroyableWorldTests
     {
         Id = "red-seal", Owner = "red", Name = "Red Seal", Style = "block", Materials = "end stone",
         Seal = true, Grounded = true, Size = new BlockSize(10, 11, 6), Anchor = new Pt(0, 5, 0),
-        Stamp = new StampId("destroyable", "red-seal", 0),
+        Stamp = new PieceId("destroyable", "red-seal", 0),
     };
 
     [Test]
@@ -382,7 +382,7 @@ public sealed class DestroyableWorldTests
             new DestroyableIntent
             {
                 Id = "blue-pillar", Owner = "blue", Name = "Blue Pillar", Style = "pillar-1", Grounded = true,
-                Anchor = new Pt(20, 8, 20), Stamp = new StampId("destroyable", "blue-pillar", 0),
+                Anchor = new Pt(20, 8, 20), Stamp = new PieceId("destroyable", "blue-pillar", 0),
             }));
 
         var findings = Checks.Run(CheckStation.World, built).ToList();

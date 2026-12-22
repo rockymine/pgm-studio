@@ -99,13 +99,12 @@ public static class RoomCheck
     private static int Captured(IReadOnlyList<WoolIntent> wools, string team) =>
         wools.Count(wool => wool.Monuments.Any(monument => monument.Team == team));
 
-    private static bool Authored(StampId stamp) => string.IsNullOrEmpty(stamp.Kind) || stamp.Image == 0;
+    private static bool Authored(PieceId stamp) => string.IsNullOrEmpty(stamp.Kind) || stamp.Image == 0;
 
     private static Finding Refused(Finding refusal, string kind, string id) =>
         refusal with { Message = $"the {kind} room of '{id}' {refusal.Message}", Subjects = [id] };
 
-    /// <summary>Whether two stamps are images of one authored unit. An unstamped piece is its own unit.</summary>
-    private static bool SameUnit(StampId image, StampId authored) =>
+    private static bool SameUnit(PieceId image, PieceId authored) =>
         !string.IsNullOrEmpty(authored.Kind) && image.Identity == authored.Identity;
 
     /// <summary>The pad of a room moved inward, on <paramref name="id"/> and on every image of it that

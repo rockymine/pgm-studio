@@ -8,13 +8,13 @@ public static class StageNames
     private const string Count = " #";
 
     /// <summary>The word a standing shape's step is named with.</summary>
-    public const string Shape = ThingKinds.Shape;
+    public const string Shape = PieceKinds.Shape;
     /// <summary>The word a modifier's step is named with.</summary>
-    public const string Modifier = ThingKinds.Modifier;
+    public const string Modifier = PieceKinds.Modifier;
     /// <summary>The word a fix's step is named with.</summary>
-    public const string Fix = ThingKinds.Fix;
+    public const string Fix = PieceKinds.Fix;
     /// <summary>The word a carve's step is named with.</summary>
-    public const string Carve = ThingKinds.Carve;
+    public const string Carve = PieceKinds.Carve;
     /// <summary>The word an enclosure part's step is named with.</summary>
     public const string Enclose = "enclose";
 
@@ -39,12 +39,12 @@ public static class StageNames
     }
 
     /// <summary>What laid a ground step: the shape its enclosure is, or the shape, modifier, fix or carve its name holds.</summary>
-    public static StampId MakerOf(BuildStep step)
+    public static PieceId MakerOf(BuildStep step)
     {
-        if (step.Thing is { } thing) return new StampId(ThingKinds.Shape, thing, 0);
+        if (step.Thing is { } thing) return new PieceId(PieceKinds.Shape, thing, 0);
         foreach (var word in (string[])[Shape, Modifier, Fix, Carve])
-            if (Is(step.Stage, word)) return new StampId(word, IdOf(step.Stage), 0);
-        return new StampId(step.Kind, step.Stage, 0);
+            if (Is(step.Stage, word)) return new PieceId(word, IdOf(step.Stage), 0);
+        return new PieceId(step.Kind, step.Stage, 0);
     }
 
     /// <summary>A stage's id: its name after the word for what laid it, without the count a repeat takes.</summary>

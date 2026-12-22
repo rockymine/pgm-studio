@@ -280,7 +280,7 @@ public sealed class WorldBuilderTests
         var intent = SampleIntent();
         intent = intent with
         {
-            Wools = [.. intent.Wools!.Select((wool, image) => wool with { Stamp = new StampId(ThingKinds.WoolRoom, "0", image) })],
+            Wools = [.. intent.Wools!.Select((wool, image) => wool with { Stamp = new PieceId(PieceKinds.WoolRoom, "0", image) })],
         };
 
         var wool = ShellComplaints(WorldBuilder.Build(Layout, intent)).Single(finding => finding.Field == "roomStyles.wool");
@@ -736,7 +736,7 @@ public sealed class WorldBuilderTests
     {
         var built = WorldBuilder.Build(Layout, SampleIntent());
         await Assert.That(built.Provenance.TopAt(0, -30)?.OfTheGround).IsTrue();
-        await Assert.That(built.Provenance.TopAt(0, -30)?.Owner).IsEqualTo(new StampId(StageNames.Shape, "a", 0));
+        await Assert.That(built.Provenance.TopAt(0, -30)?.Owner).IsEqualTo(new PieceId(StageNames.Shape, "a", 0));
     }
 
     [Test]
@@ -779,7 +779,7 @@ public sealed class WorldBuilderTests
                 new WoolIntent
                 {
                     Owner = "red", Color = "red", Spawn = new Pt(-10, 1, 10), Protection = [piece],
-                    Stamp = new StampId(ThingKinds.WoolRoom, "w0", 0),
+                    Stamp = new PieceId(PieceKinds.WoolRoom, "w0", 0),
                     Doors = [StatedDoor.At(Side.South, (piece.MinX + piece.MaxX) / 2, piece.MaxZ)],
                     Monuments = [new MonumentIntent { Team = "blue" }],
                 },
@@ -802,7 +802,7 @@ public sealed class WorldBuilderTests
             Meta = new MetaIntent { Name = "Test", Authors = [new AuthorIntent { Name = "alice" }] },
             Structures = new StructureIntent
             {
-                Walls = [new WallStructure([[-10, 5], [15, 5]], 8, new StampId("wall", "w0", 0))],
+                Walls = [new WallStructure([[-10, 5], [15, 5]], 8, new PieceId("wall", "w0", 0))],
             },
         });
     }
@@ -860,13 +860,13 @@ public sealed class WorldBuilderTests
         var claimed = 0;
         for (var x = -25; x <= 5; x++)
         for (var z = -5; z <= 25; z++)
-            if (built.Provenance.StackAt(x, z).Any(claim => claim.Owner is { Kind: ThingKinds.WoolRoom })) claimed++;
+            if (built.Provenance.StackAt(x, z).Any(claim => claim.Owner is { Kind: PieceKinds.WoolRoom })) claimed++;
 
         await Assert.That(claimed).IsEqualTo(10 * 10);   // [-15,-5) x [5,15), the piece inset one per side
 
         // One column past the max-exclusive bound on either axis belongs to nothing the room stamped.
         foreach (var (x, z) in new[] { (-5, 14), (-6, 15), (-5, 15) })
-            await Assert.That((x, z, built.Provenance.StackAt(x, z).Any(claim => claim.Owner is { Kind: ThingKinds.WoolRoom }))).IsEqualTo((x, z, false));
+            await Assert.That((x, z, built.Provenance.StackAt(x, z).Any(claim => claim.Owner is { Kind: PieceKinds.WoolRoom }))).IsEqualTo((x, z, false));
     }
 
     // ── a stamp switched off is not stamped ─────────────────────────────────────────────────────────────
@@ -908,7 +908,7 @@ public sealed class WorldBuilderTests
                 Meta = new MetaIntent { Name = "Test", Authors = [new AuthorIntent { Name = "alice" }] },
                 Structures = new StructureIntent
                 {
-                    Walls = [new WallStructure([[-10, 5], [15, 5]], 8, new StampId("wall", "w0", 0), StampsOff: [StampSwitches.Wall])],
+                    Walls = [new WallStructure([[-10, 5], [15, 5]], 8, new PieceId("wall", "w0", 0), StampsOff: [StampSwitches.Wall])],
                 },
             });
 

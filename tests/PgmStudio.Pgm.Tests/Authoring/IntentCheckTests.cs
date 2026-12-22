@@ -16,7 +16,7 @@ public sealed class IntentCheckTests
 {
     private static readonly SymmetryFrame MirrorX = new() { Mode = "mirror_x", CenterX = 50, CenterZ = 30 };
 
-    private static StampId Stamp(string kind, int image) => new(kind, "0", image);
+    private static PieceId Stamp(string kind, int image) => new(kind, "0", image);
 
     private static SpawnIntent Spawn(int image, double minX, double pointX) => new()
     {
@@ -29,13 +29,13 @@ public sealed class IntentCheckTests
     {
         Symmetry = MirrorX,
         Spawns = [Spawn(0, 0, 4), Spawn(1, 76, 96)],
-        Wools = [new WoolIntent { Id = "wool-lime", Color = "lime", Stamp = Stamp(ThingKinds.WoolRoom, 0), Protection = [new Rectangle(20, 0, 30, 10)] }],
+        Wools = [new WoolIntent { Id = "wool-lime", Color = "lime", Stamp = Stamp(PieceKinds.WoolRoom, 0), Protection = [new Rectangle(20, 0, 30, 10)] }],
         Destroyables =
         [
             new DestroyableIntent { Id = "monument-1", Stamp = Stamp("destroyable", 0) },
             new DestroyableIntent { Id = "monument-2", Stamp = Stamp("destroyable", 1) },
         ],
-        Structures = new StructureIntent { IronCubes = [new IronCube(4, 26, true, Stamp(ThingKinds.IronCube, 0), "iron-1")] },
+        Structures = new StructureIntent { IronCubes = [new IronCube(4, 26, true, Stamp(PieceKinds.IronCube, 0), "iron-1")] },
     };
 
     private static IEnumerable<string> Rules(Findings findings) => findings.Select(finding => finding.Rule);
@@ -217,7 +217,7 @@ public sealed class IntentCheckTests
     [Test]
     public async Task Iron_whose_cube_leaves_every_spawn_region_is_complained_of()
     {
-        var stray = Clean() with { Structures = new StructureIntent { IronCubes = [new IronCube(22, 26, false, Stamp(ThingKinds.IronCube, 0), "iron-1")] } };
+        var stray = Clean() with { Structures = new StructureIntent { IronCubes = [new IronCube(22, 26, false, Stamp(PieceKinds.IronCube, 0), "iron-1")] } };
 
         var found = IntentCheck.Check(stray).Single();
 
@@ -228,7 +228,7 @@ public sealed class IntentCheckTests
     [Test]
     public async Task An_approach_wall_on_a_map_with_no_wool_is_refused()
     {
-        var walled = Clean() with { Structures = new StructureIntent { Walls = [new WallStructure([[14, 20], [22, 20]], 17, Stamp(ThingKinds.Wall, 0), "wall-1")] } };
+        var walled = Clean() with { Structures = new StructureIntent { Walls = [new WallStructure([[14, 20], [22, 20]], 17, Stamp(PieceKinds.Wall, 0), "wall-1")] } };
 
         await Assert.That(Rules(IntentCheck.Check(walled))).DoesNotContain(LayoutRules.WallWithoutWool);
         var found = IntentCheck.Check(walled with { Wools = [] }).Single(finding => finding.Rule == LayoutRules.WallWithoutWool);

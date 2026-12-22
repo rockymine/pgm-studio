@@ -12,15 +12,15 @@ public static class PathCriteria
 {
     /// <summary>The ground on either side of a path's line lies within <see cref="Tilt"/> blocks of each other.</summary>
     public static readonly Criterion PathLevelAcross = Criterion.Complaint("pathLevelAcross",
-        "The ground on either side of a path's line lies within Tilt blocks of each other.", ThingKinds.Stroke, "heightDifference across", new Limit(nameof(Reach), Reach, "blocks"), new Limit(nameof(Tilt), Tilt, "blocks"));
+        "The ground on either side of a path's line lies within Tilt blocks of each other.", PieceKinds.Stroke, "heightDifference across", new Limit(nameof(Reach), Reach, "blocks"), new Limit(nameof(Tilt), Tilt, "blocks"));
 
     /// <summary>Each block of a path is at most one step up or down from the one before.</summary>
     public static readonly Criterion PathWalkedAlong = Criterion.Complaint("pathWalkedAlong",
-        "Each block of a path is at most one step up or down from the one before.", ThingKinds.Stroke, "heightDifference along");
+        "Each block of a path is at most one step up or down from the one before.", PieceKinds.Stroke, "heightDifference along");
 
     /// <summary>A path lays at most <see cref="Overlaid"/> blocks over blocks a built thing laid.</summary>
     public static readonly Criterion PathOverNothingBuilt = Criterion.Complaint("pathOverNothingBuilt",
-        "A path lays at most Overlaid blocks over blocks a built thing laid.", ThingKinds.Stroke, "extent laid over", new Limit(nameof(Overlaid), Overlaid, "blocks"));
+        "A path lays at most Overlaid blocks over blocks a built thing laid.", PieceKinds.Stroke, "extent laid over", new Limit(nameof(Overlaid), Overlaid, "blocks"));
 
     /// <summary>How far to each side of the line the ground is read.</summary>
     public const int Reach = 3;

@@ -10,11 +10,11 @@ public sealed class EnclosureCriteriaTests
     public async Task An_enclosure_holding_no_objective_fails_and_one_over_a_wool_room_passes()
     {
         var record = new WorldProvenance();
-        var empty = new StampId(ThingKinds.Enclosure, "empty", 0);
-        var housing = new StampId(ThingKinds.Enclosure, "housing", 0);
+        var empty = new PieceId(PieceKinds.Enclosure, "empty", 0);
+        var housing = new PieceId(PieceKinds.Enclosure, "housing", 0);
         record.ClaimRect(0, 0, 9, 9, 20, 20, empty);
         record.ClaimRect(20, 0, 29, 9, 20, 20, housing);
-        record.ClaimRect(23, 3, 26, 6, 1, 5, new StampId(ThingKinds.WoolRoom, "room", 0));
+        record.ClaimRect(23, 3, 26, 6, 1, 5, new PieceId(PieceKinds.WoolRoom, "room", 0));
 
         var faults = EnclosureCriteria.Judge(record);
 

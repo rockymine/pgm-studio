@@ -88,7 +88,7 @@ public static class WorldChecks
         {
             var missing = stamp.Missing(built.World).ToList();
             if (missing.Count == 0) continue;
-            var kind = stamp.Owner.Kind == ThingKinds.House ? "building" : stamp.Owner.Kind;
+            var kind = stamp.Owner.Kind == PieceKinds.House ? "building" : stamp.Owner.Kind;
             yield return new Finding(DressingRules.PropCut,
                 $"{kind} '{stamp.Owner.Unit}' has {Wording.Count(missing.Count, "block", "blocks")} of its "
                 + $"{stamp.Blocks.Count} missing against its stamp, first at ({missing[0].X}, {missing[0].Y}, {missing[0].Z})",
@@ -112,8 +112,8 @@ public static class WorldChecks
             }
     }
 
-    private static StampId? HouseAt(WorldProvenance provenance, int x, int z) =>
-        provenance.StackAt(x, z).LastOrDefault(claim => claim is { Owner.Kind: ThingKinds.House }).Owner;
+    private static PieceId? HouseAt(WorldProvenance provenance, int x, int z) =>
+        provenance.StackAt(x, z).LastOrDefault(claim => claim is { Owner.Kind: PieceKinds.House }).Owner;
 
     /// <summary><b><c>PT6</c> — snow lies on the ground</b>: no snow rests on a block of a standing tree, and no column
     /// of snow over the board's ground is more than <see cref="TerrainThemeRules.SnowColumnMost"/> blocks high.</summary>
@@ -364,7 +364,7 @@ public static class WorldChecks
 
     /// <summary>The kinds of stamp a road may end on: an objective, a spawn or a wool room, and a building.</summary>
     private static readonly HashSet<string> Destinations =
-        [ThingKinds.WoolRoom, ThingKinds.Spawn, ThingKinds.Destroyable, ThingKinds.Core, ThingKinds.ControlPoint, ThingKinds.FlagPost, ThingKinds.House];
+        [PieceKinds.WoolRoom, PieceKinds.Spawn, PieceKinds.Destroyable, PieceKinds.Core, PieceKinds.ControlPoint, PieceKinds.FlagPost, PieceKinds.House];
 
     /// <summary><b><c>DR-END</c></b>: each road end lies on a claimed place, a cave mouth, another road or the void.</summary>
     [Check(CheckStation.World, Gate = "a road ends at a place", Order = 10)]
@@ -402,14 +402,14 @@ public static class WorldChecks
         if (built.ResolvedIntent.Build?.MaxHeight is not { } ceiling) yield break;
         var under = new Dictionary<(int X, int Z), int>();
         foreach (var (cell, claim) in built.Provenance.Every)
-            if (claim is { Owner.Kind: ThingKinds.Cloud or GoalMarkerStamper.Kind, Span: { } span } && span.Floor <= ceiling)
+            if (claim is { Owner.Kind: PieceKinds.Cloud or GoalMarkerStamper.Kind, Span: { } span } && span.Floor <= ceiling)
                 under[cell] = under.TryGetValue(cell, out var held) ? Math.Min(held, span.Floor) : span.Floor;
         if (under.Count == 0) yield break;
 
         var named = new HashSet<string>(StringComparer.Ordinal);
         foreach (var claim in built.Dressing.Placements)
         {
-            if (claim.Owner.Kind != ThingKinds.Cloud) continue;
+            if (claim.Owner.Kind != PieceKinds.Cloud) continue;
             var low = claim.Cells.Where(under.ContainsKey).Select(cell => (Cell: cell, Floor: under[cell]))
                 .OrderBy(entry => entry.Floor).ThenBy(entry => entry.Cell.X).ThenBy(entry => entry.Cell.Z).ToList();
             foreach (var cell in claim.Cells) under.Remove(cell);

@@ -499,3 +499,9 @@ server's backups.
 circle becomes an ellipse rather than a ring around it. The parser does not read it, and `MapParser.EnsureSupported`
 refuses the five corpus maps using it. Read it with that stretch in `RegionParser` and `RegionGeometry2d`, and take
 it off the refused list. `docs/pgm/supported-maps.md`.
+
+- [ ] **RP155 — The plan migration writes a kind of piece that no longer exists.** `M0110/BoardCompiler.cs` builds each
+  wool room's entrance line as `new PieceId("redstoneline", …)`, and `PieceId` refuses any word outside `PieceKinds`,
+  where the line is `redstoneLine`. A database still holding a plan with a wool room entrance therefore stops at M0110;
+  one migrated before the word check is not affected. State the kind as `PieceKinds.RedstoneLine`, with a case in
+  `PlansBecomeSketchesMigrationTests` whose plan has such an entrance. Found by reading, not run.

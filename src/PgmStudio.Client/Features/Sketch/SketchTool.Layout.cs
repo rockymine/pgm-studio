@@ -24,9 +24,9 @@ public partial class SketchTool
 
     private IReadOnlyList<string> DrawStepNames => DrawSteps[FirstDrawStep..];
     private string? openFlyout;
-    private string pieceActive = ThingKinds.Spawn;
-    private string zoneActive = ThingKinds.BuildArea;
-    private string markerActive = ThingKinds.IronCube;
+    private string pieceActive = PieceKinds.Spawn;
+    private string zoneActive = PieceKinds.BuildArea;
+    private string markerActive = PieceKinds.IronCube;
 
     private bool LayoutActive => DrawActive && drawStep == LayoutStep;
 
@@ -34,31 +34,31 @@ public partial class SketchTool
 
     private static readonly DockItem[] PieceItems =
     [
-        new(ThingKinds.Spawn, "Spawn room", Swatch: "var(--canvas-role-spawn)"),
-        new(ThingKinds.WoolRoom, "Wool room", Swatch: "var(--canvas-role-wool-room)"),
+        new(PieceKinds.Spawn, "Spawn room", Swatch: "var(--canvas-role-spawn)"),
+        new(PieceKinds.WoolRoom, "Wool room", Swatch: "var(--canvas-role-wool-room)"),
     ];
 
     private static readonly DockItem[] ZoneItems =
     [
-        new(ThingKinds.BuildArea, "Build region", SwatchClass: "canvas-dock-swatch--build"),
-        new(ThingKinds.WaterLane, "Water lane", SwatchClass: "canvas-dock-swatch--water-lane"),
+        new(PieceKinds.BuildArea, "Build region", SwatchClass: "canvas-dock-swatch--build"),
+        new(PieceKinds.WaterLane, "Water lane", SwatchClass: "canvas-dock-swatch--water-lane"),
     ];
 
     /// <summary>The markers a layout may place. A monument and a core are offered at two teams only (OB14); a
     /// capture point belongs to nobody and is offered at any.</summary>
     private DockItem[] MarkerItems =>
     [
-        new(ThingKinds.IronCube, "Iron cube", Icon: SketchStructuralRow.IconFor(ThingKinds.IronCube)),
+        new(PieceKinds.IronCube, "Iron cube", Icon: SketchStructuralRow.IconFor(PieceKinds.IronCube)),
         .. Symmetry.Order(mode) == 2
             ? new DockItem[]
             {
-                new(ThingKinds.Destroyable, "Monument", Icon: SketchStructuralRow.IconFor(ThingKinds.Destroyable)),
-                new(ThingKinds.Core, "Core", Icon: SketchStructuralRow.IconFor(ThingKinds.Core)),
+                new(PieceKinds.Destroyable, "Monument", Icon: SketchStructuralRow.IconFor(PieceKinds.Destroyable)),
+                new(PieceKinds.Core, "Core", Icon: SketchStructuralRow.IconFor(PieceKinds.Core)),
             }
             : [],
-        new(ThingKinds.ControlPoint, "Capture point", Icon: SketchStructuralRow.IconFor(ThingKinds.ControlPoint)),
-        new(ThingKinds.Wall, "Wall", Icon: SketchStructuralRow.IconFor(ThingKinds.Wall)),
-        new(ThingKinds.Chest, "Defence chest", Icon: SketchStructuralRow.IconFor(ThingKinds.Chest)),
+        new(PieceKinds.ControlPoint, "Capture point", Icon: SketchStructuralRow.IconFor(PieceKinds.ControlPoint)),
+        new(PieceKinds.Wall, "Wall", Icon: SketchStructuralRow.IconFor(PieceKinds.Wall)),
+        new(PieceKinds.Chest, "Defence chest", Icon: SketchStructuralRow.IconFor(PieceKinds.Chest)),
     ];
 
     private async Task StepDraw(int step)

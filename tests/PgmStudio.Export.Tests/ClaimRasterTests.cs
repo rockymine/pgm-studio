@@ -28,7 +28,7 @@ public sealed class ClaimRasterTests
     }
 
     private static PlacementClaim Claim(string kind, params (int X, int Z)[] cells) =>
-        new(new StampId(kind, "u", 0), cells);
+        new(new PieceId(kind, "u", 0), cells);
 
     [Test]
     public async Task The_grid_spans_the_surfaces_own_bounding_box()

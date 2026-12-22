@@ -49,8 +49,8 @@ public static class GoalSightCriteria
 
     /// <summary>The kinds whose blocks over a goal make it a goal under a thing.</summary>
     public static readonly IReadOnlyList<string> Roofing =
-        [ThingKinds.House, ThingKinds.Schematic, ThingKinds.Tree, ThingKinds.Boulder, ThingKinds.Cloud, ThingKinds.Wall,
-         ThingKinds.Spawn, ThingKinds.WoolRoom];
+        [PieceKinds.House, PieceKinds.Schematic, PieceKinds.Tree, PieceKinds.Boulder, PieceKinds.Cloud, PieceKinds.Wall,
+         PieceKinds.Spawn, PieceKinds.WoolRoom];
 
     /// <summary>Every goal sight criterion, each a complaint.</summary>
     public static readonly IReadOnlyList<Criterion> All = [GoalNearOpenSky, GoalSeenAround, GoalFoundEarly, GoalStandsLow, GoalUnderNoThing];

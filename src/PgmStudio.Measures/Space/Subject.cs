@@ -6,10 +6,10 @@ namespace PgmStudio.Measures;
 /// <summary>What a measure is taken of: every block a thing owns, or only the blocks of one of its parts.</summary>
 /// <param name="Thing">The thing measured.</param>
 /// <param name="Part">The part measured, or null for the whole thing.</param>
-public readonly record struct Subject(StampId Thing, string? Part = null)
+public readonly record struct Subject(PieceId Thing, string? Part = null)
 {
     /// <summary>The whole of <paramref name="thing"/> as a subject.</summary>
-    public static implicit operator Subject(StampId thing) => new(thing);
+    public static implicit operator Subject(PieceId thing) => new(thing);
 
     /// <summary>The blocks the subject owns, column by column.</summary>
     public IReadOnlyDictionary<(int X, int Z), CourseSet> BlocksIn(WorldProvenance record)
@@ -33,9 +33,9 @@ public readonly record struct Subject(StampId Thing, string? Part = null)
     }
 
     /// <summary>Every thing the record holds a block of, of <paramref name="kind"/> where given, in id order.</summary>
-    public static IReadOnlyList<StampId> Things(WorldProvenance record, string? kind = null) =>
+    public static IReadOnlyList<PieceId> Things(WorldProvenance record, string? kind = null) =>
     [
-        .. record.Every.Select(entry => entry.Claim.Owner).OfType<StampId>().Distinct()
+        .. record.Every.Select(entry => entry.Claim.Owner).OfType<PieceId>().Distinct()
             .Where(thing => kind is null || thing.Kind == kind).OrderBy(thing => thing.ToString()),
     ];
 

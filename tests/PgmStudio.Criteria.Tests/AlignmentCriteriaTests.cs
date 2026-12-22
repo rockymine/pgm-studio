@@ -9,7 +9,7 @@ namespace PgmStudio.Criteria.Tests;
 
 public sealed class AlignmentCriteriaTests
 {
-    private static readonly StampId Monument = new(ThingKinds.Destroyable, "monument", 0);
+    private static readonly PieceId Monument = new(PieceKinds.Destroyable, "monument", 0);
 
     private static IReadOnlyList<Judgement> Judge(int floorLast, int monumentX)
     {

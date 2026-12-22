@@ -443,7 +443,7 @@ public sealed class TerrainThemeScopeTests
     private static string Thing(string mode, bool mirrors, params SketchShape[] shapes) => new SketchLayout
     {
         Setup = new SketchSetup { MirrorMode = mode, Center = new SketchCenter { Cx = 0, Cz = 0 } },
-        Things = [new SketchThing { Id = "thing", Kind = ThingKinds.Schematic }],
+        Things = [new SketchThing { Id = "thing", Kind = PieceKinds.Schematic }],
         Layers =
         [
             new SketchLayer

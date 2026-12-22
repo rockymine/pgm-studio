@@ -7,8 +7,8 @@ namespace PgmStudio.Measures.Tests;
 
 public sealed class SightlineTests
 {
-    private static readonly StampId Near = new("chest", "red", 0);
-    private static readonly StampId Far = new("chest", "blue", 0);
+    private static readonly PieceId Near = new("chest", "red", 0);
+    private static readonly PieceId Far = new("chest", "blue", 0);
 
     [Test]
     public async Task A_wall_between_two_chests_stops_the_sight_and_open_ground_does_not()

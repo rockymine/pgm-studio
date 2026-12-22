@@ -12,11 +12,11 @@ public static class HouseCriteria
 {
     /// <summary>A house a player can stand in is walked into from a spawn, bridging only where building is granted.</summary>
     public static readonly Criterion HouseEntered = Criterion.Complaint("houseEntered",
-        "A house a player can stand in is walked into from a spawn, bridging only where building is granted.", ThingKinds.House, "distance walked", new Limit(nameof(RoofReach), RoofReach, "blocks"));
+        "A house a player can stand in is walked into from a spawn, bridging only where building is granted.", PieceKinds.House, "distance walked", new Limit(nameof(RoofReach), RoofReach, "blocks"));
 
     /// <summary>No block of a house's floor shows a side to the air.</summary>
     public static readonly Criterion HouseFloorHidden = Criterion.Complaint("houseFloorHidden",
-        "No block of a house's floor shows a side to the air.", ThingKinds.House, "cover faces");
+        "No block of a house's floor shows a side to the air.", PieceKinds.House, "cover faces");
 
     /// <summary>The most blocks over a place a house's own roof may sit for the place to be inside it.</summary>
     public const int RoofReach = 12;
@@ -42,16 +42,16 @@ public static class HouseCriteria
         return faults;
     }
 
-    private static IEnumerable<IGrouping<StampId, WalkPlace>> Inside(WorldProvenance record, WalkGround ground) =>
+    private static IEnumerable<IGrouping<PieceId, WalkPlace>> Inside(WorldProvenance record, WalkGround ground) =>
         ground.Passable
             .Select(place => (Place: place, Owner: record.ClaimAt(place.X, place.Y - 1, place.Z) is { } claim && IsHouse(claim) ? claim.Owner : null))
             .Where(standing => standing.Owner is { } owner && Enumerable.Range(standing.Place.Y + Walk.Headroom, RoofReach)
                 .Any(y => record.ClaimAt(standing.Place.X, y, standing.Place.Z)?.Owner == owner))
             .GroupBy(standing => standing.Owner!.Value, standing => standing.Place);
 
-    private static bool IsHouse(ColumnClaim claim) => claim.Owner?.Kind == ThingKinds.House || claim.Part == StampParts.House;
+    private static bool IsHouse(ColumnClaim claim) => claim.Owner?.Kind == PieceKinds.House || claim.Part == StampParts.House;
 
-    private static List<(int X, int Y, int Z)> FloorShown(VoxelWorld world, WorldProvenance record, StampId house, int level)
+    private static List<(int X, int Y, int Z)> FloorShown(VoxelWorld world, WorldProvenance record, PieceId house, int level)
     {
         var shown = new List<(int X, int Y, int Z)>();
         foreach (var (x, z) in record.BlocksOf(house).Keys)

@@ -57,7 +57,7 @@ public static class SymmetryCriteria
     private static int Form(int id) => id == Blocks.Air ? 0 : BlockRoles.IsLiquid(id) ? 1 : 2;
 
     private static bool Designed(WorldProvenance record, (int X, int Z) cell, int y) =>
-        record.ClaimAt(cell.X, y, cell.Z)?.Owner?.Kind is ThingKinds.Observer or ThingKinds.Flora;
+        record.ClaimAt(cell.X, y, cell.Z)?.Owner?.Kind is PieceKinds.Observer or PieceKinds.Flora;
 
     private static string Owner(WorldProvenance record, Columns patch, Dictionary<(int X, int Z), int> broken) =>
         patch.Select(cell => record.ClaimAt(cell.X, broken[cell], cell.Z)?.Owner?.ToString() ?? "air")

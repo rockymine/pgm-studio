@@ -157,7 +157,7 @@ public static class Transect
         var near = new List<Neighbour>();
         if (radius <= 0) return near;
 
-        var seen = new HashSet<StampId>();
+        var seen = new HashSet<PieceId>();
         var clear = HeightDifference.AtLeast(provenance, 1);
         foreach (var station in stations)
             for (var dz = -radius; dz <= radius; dz++)

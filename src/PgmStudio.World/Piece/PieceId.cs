@@ -1,0 +1,32 @@
+using System.Text.Json.Serialization;
+using PgmStudio.Vocabulary;
+
+namespace PgmStudio.World;
+
+/// <summary>Names one piece of a build: its kind, the authored unit it came from, and which orbit image of that unit it is.</summary>
+/// <param name="Kind">The family, a <see cref="PieceKinds"/> word.</param>
+/// <param name="Unit">The authored unit's id, shared by its images.</param>
+/// <param name="Image">Which orbit image this is, 0 for the authored unit.</param>
+[method: JsonConstructor]
+public readonly record struct PieceId(string Kind, string Unit, int Image)
+{
+    private static readonly HashSet<string> Kinds = new(PieceKinds.All, StringComparer.Ordinal);
+
+    private readonly string _kind = Known(Kind);
+
+    /// <summary>The family, a <see cref="PieceKinds"/> word or null for an unset id; any other word throws.</summary>
+    public string Kind { get => _kind; init => _kind = Known(value); }
+
+    private static string Known(string kind) =>
+        kind is null || Kinds.Contains(kind) ? kind! : throw new ArgumentException($"'{kind}' is not a piece kind", nameof(Kind));
+
+    /// <summary>The kind and unit every image of one piece shares.</summary>
+    [JsonIgnore]
+    public (string Kind, string Unit) Identity => (Kind, Unit);
+
+    /// <summary>The same unit at its <paramref name="image"/>-th image.</summary>
+    public PieceId At(int image) => this with { Image = image };
+
+    /// <summary>The id as a report prints it, never parsed back.</summary>
+    public override string ToString() => $"{Kind}:{Unit}#{Image}";
+}

@@ -30,7 +30,7 @@ public static class BuildMarkerStamper
 
 
     /// <summary>The thing a build outline is owned as.</summary>
-    public static readonly StampId Owner = new(ThingKinds.Outline, "build", 0);
+    public static readonly PieceId Owner = new(PieceKinds.Outline, "build", 0);
 
     private static readonly (int X, int Z)[] Sides = [(-1, 0), (1, 0), (0, -1), (0, 1)];
     private static readonly (int First, int Second)[] Corners = [(0, 2), (0, 3), (1, 2), (1, 3)];

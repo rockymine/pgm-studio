@@ -7,9 +7,9 @@ namespace PgmStudio.Measures;
 public static class HeightDifference
 {
     /// <summary>Every thing's height difference to the ground under its footprint, the smallest over columns with ground below.</summary>
-    public static IReadOnlyDictionary<StampId, int> OfThings(WorldProvenance record)
+    public static IReadOnlyDictionary<PieceId, int> OfThings(WorldProvenance record)
     {
-        var heights = new Dictionary<StampId, int>();
+        var heights = new Dictionary<PieceId, int>();
         foreach (var group in record.Every.GroupBy(entry => entry.Cell))
         {
             var stack = record.StackAt(group.Key.X, group.Key.Z);
@@ -106,7 +106,7 @@ public static class HeightDifference
     }
 
     /// <summary>Every thing whose height difference to the ground is at least <paramref name="blocks"/>.</summary>
-    public static IReadOnlySet<StampId> AtLeast(WorldProvenance record, int blocks) =>
+    public static IReadOnlySet<PieceId> AtLeast(WorldProvenance record, int blocks) =>
         OfThings(record).Where(entry => entry.Value >= blocks).Select(entry => entry.Key).ToHashSet();
 
     /// <summary>The claim owning a column's highest course among things standing on the ground, read over <paramref name="record"/>.</summary>

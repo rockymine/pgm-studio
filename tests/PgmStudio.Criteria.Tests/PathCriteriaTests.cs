@@ -7,8 +7,8 @@ namespace PgmStudio.Criteria.Tests;
 
 public sealed class PathCriteriaTests
 {
-    private static readonly StampId Level = new(ThingKinds.Stroke, "level", 0);
-    private static readonly StampId Hillside = new(ThingKinds.Stroke, "hillside", 0);
+    private static readonly PieceId Level = new(PieceKinds.Stroke, "level", 0);
+    private static readonly PieceId Hillside = new(PieceKinds.Stroke, "hillside", 0);
 
     [Test]
     public async Task A_path_along_a_hillside_tilts_and_one_stepping_down_a_ledge_is_not_walked()
@@ -31,9 +31,9 @@ public sealed class PathCriteriaTests
     [Test]
     public async Task A_path_beside_a_house_passes_and_one_laid_over_its_blocks_fails()
     {
-        var beside = new StampId(ThingKinds.Stroke, "beside", 0);
-        var over = new StampId(ThingKinds.Stroke, "over", 0);
-        var house = new StampId(ThingKinds.House, "mill", 0);
+        var beside = new PieceId(PieceKinds.Stroke, "beside", 0);
+        var over = new PieceId(PieceKinds.Stroke, "over", 0);
+        var house = new PieceId(PieceKinds.House, "mill", 0);
         var record = new WorldProvenance();
         record.ClaimRect(0, 0, 29, 29, 0, 9);
         Step(record, BuildStepKinds.Shapes);

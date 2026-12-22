@@ -64,7 +64,7 @@ public sealed record WoolStructure
 public static class WoolStructureStamper
 {
     /// <summary>The whole room: its shell (<see cref="StampShell"/>), then what is played in it, claimed for <paramref name="thing"/>.</summary>
-    public static PlacedPad Stamp(VoxelWorld world, WoolStructure room, WorldProvenance? record, StampId thing,
+    public static PlacedPad Stamp(VoxelWorld world, WoolStructure room, WorldProvenance? record, PieceId thing,
                                   ChestLoadouts loadouts)
     {
         StampShell(world, room, record, thing);
@@ -72,7 +72,7 @@ public static class WoolStructureStamper
     }
 
     /// <summary>Lays the wool room's foundation and, on a walled frame, its house for <paramref name="thing"/>; answers its filled doorway blocks.</summary>
-    public static IReadOnlyList<(int X, int Y, int Z)> StampShell(VoxelWorld world, WoolStructure room, WorldProvenance? record, StampId? thing)
+    public static IReadOnlyList<(int X, int Y, int Z)> StampShell(VoxelWorld world, WoolStructure room, WorldProvenance? record, PieceId? thing)
     {
         var frame = room.Frame;
         StructureStamper.StampFoundation(world, room.Ground, frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ, record, thing);
@@ -84,7 +84,7 @@ public static class WoolStructureStamper
     }
 
     /// <summary>The room's contents as one recipe, the wool pad with its chest stacks set in, then its entrance line.</summary>
-    public static PlacedPad StampContents(VoxelWorld world, WoolStructure room, WorldProvenance? record, StampId thing,
+    public static PlacedPad StampContents(VoxelWorld world, WoolStructure room, WorldProvenance? record, PieceId thing,
                                           ChestLoadouts loadouts)
     {
         var frame = room.Frame;
@@ -93,13 +93,13 @@ public static class WoolStructureStamper
         foreach (var chest in room.Chests ?? RoomFrames.Interior(frame, null, null, out _).Chests)
             pieces.Add(new StampInStamp(StampParts.Chest, WoolChests.Stack(chest.Facing, loadouts), new Frame(pad.ToLocal((chest.X, chest.Z))), 1));
         Placer.Place(world, record, new Stamp(pieces),
-            new Placement(thing, pad, new Height.Absolute(room.FloorY)));
+            new Placement(pad, new Height.Absolute(room.FloorY)), thing);
 
         if (room.Entrance is { } line)
         {
             var middle = new Frame(ColumnRect.Around([(line.X1, line.Z1), (line.X2, line.Z2)]).Centre);
             Placer.Place(world, record, StructureStamper.RedstoneLine(middle.ToLocal((line.X1, line.Z1)), middle.ToLocal((line.X2, line.Z2))),
-                new Placement(thing, middle, new Height.Local(0)), room.Under);
+                new Placement(middle, new Height.Local(0)), thing, below: room.Under);
         }
 
         return new PlacedPad(frame.Pad.CenterX, room.FloorY + 1, frame.Pad.CenterZ);

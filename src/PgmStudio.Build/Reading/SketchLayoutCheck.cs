@@ -696,9 +696,6 @@ public static class SketchLayoutCheck
 
     private static IReadOnlyList<string>? Ids(SketchShape shape) => shape.Id.Length > 0 ? [shape.Id] : null;
 
-    /// <summary>The things the layout states against the layers naming them: a thing with no id or one stated twice
-    /// (<c>SK36</c>), a kind outside <see cref="ThingKinds"/> (<c>SK37</c>) and a layer naming a thing that is not
-    /// stated (<c>SK35</c>).</summary>
     private static IEnumerable<Finding> Things(SketchLayout layout)
     {
         var things = layout.Things ?? [];
@@ -707,9 +704,9 @@ public static class SketchLayoutCheck
             if (thing.Id is not { Length: > 0 })
                 yield return new Finding(SketchRules.ThingIdTwice, $"`things[{index}]` has no `id`",
                     Field: $"things[{index}].id");
-            if (!ThingKinds.All.Contains(thing.Kind))
+            if (!PieceKinds.All.Contains(thing.Kind))
                 yield return new Finding(SketchRules.ThingKindUnknown,
-                    $"thing '{thing.Id}' has the kind '{thing.Kind}', not one of {string.Join(", ", ThingKinds.All)}",
+                    $"thing '{thing.Id}' has the kind '{thing.Kind}', not one of {string.Join(", ", PieceKinds.All)}",
                     Field: $"things[{index}].kind", Subjects: thing.Id is { Length: > 0 } id ? [id] : null);
         }
         foreach (var twice in things.Where(thing => thing.Id is { Length: > 0 }).GroupBy(thing => thing.Id!, StringComparer.Ordinal)

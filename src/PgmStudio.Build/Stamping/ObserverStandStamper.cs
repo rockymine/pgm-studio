@@ -121,7 +121,7 @@ public static class ObserverStandStamper
 
 
     /// <summary>The thing the observer stand is claimed for.</summary>
-    public static readonly StampId Owner = new(ThingKinds.Observer, ThingKinds.Observer, 0);
+    public static readonly PieceId Owner = new(PieceKinds.Observer, PieceKinds.Observer, 0);
 
     /// <summary>The stand, its origin on the pad's anchor corner, floor at y 0, a holder on each of <paramref name="sides"/>.</summary>
     /// <param name="sides">The sides of the pad that carry a holder.</param>

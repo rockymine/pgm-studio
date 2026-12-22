@@ -208,7 +208,7 @@ public sealed record StructureIntent
 /// <param name="Layer">The layer whose ground it stands on, or null for the board's ground. A hall's floor is the
 /// layer <c>enclosure &lt;id&gt;</c>; with no layer named, a thing over a hall stands on the ground over its roof.</param>
 [method: JsonConstructor]
-public readonly record struct RedstoneLine(int X1, int Z1, int X2, int Z2, StampId Stamp = default, string? Layer = null);
+public readonly record struct RedstoneLine(int X1, int Z1, int X2, int Z2, PieceId Stamp = default, string? Layer = null);
 
 /// <summary>A resolved iron cube: <see cref="RoomFrames.IronSpan"/> blocks square, standing on the surface
 /// its footprint spans (ST3). The corner rather than the marker, because the marker is what an author places
@@ -225,7 +225,7 @@ public readonly record struct RedstoneLine(int X1, int Z1, int X2, int Z2, Stamp
 /// <param name="Layer">The layer whose ground it stands on, or null for the board's ground. A hall's floor is the
 /// layer <c>enclosure &lt;id&gt;</c>; with no layer named, a thing over a hall stands on the ground over its roof.</param>
 [method: JsonConstructor]
-public readonly record struct IronCube(int MinX, int MinZ, bool Renew, StampId Stamp = default, string Id = "", string? Layer = null);
+public readonly record struct IronCube(int MinX, int MinZ, bool Renew, PieceId Stamp = default, string Id = "", string? Layer = null);
 
 /// <summary>A bedrock approach wall: a <see cref="Line"/> through block corners, <see cref="Thickness"/> thick,
 /// from its ground up to <see cref="TopY"/> (ST4).</summary>
@@ -237,7 +237,7 @@ public readonly record struct IronCube(int MinX, int MinZ, bool Renew, StampId S
 /// <param name="Layer">The layer whose ground it stands on; null for the board's.</param>
 [method: JsonConstructor]
 public readonly record struct WallStructure(
-    int[][] Points, int TopY, StampId Stamp = default, string Id = "",
+    int[][] Points, int TopY, PieceId Stamp = default, string Id = "",
     [property: WordSet(typeof(StampSwitches))] string[]? StampsOff = null, string? Layer = null)
 {
     /// <summary>Its corners, in order.</summary>
@@ -281,7 +281,7 @@ public readonly record struct WallStructure(
 /// <param name="Layer">The layer whose ground it stands on, or null for the board's ground. A hall's floor is the
 /// layer <c>enclosure &lt;id&gt;</c>; with no layer named, a thing over a hall stands on the ground over its roof.</param>
 [method: JsonConstructor]
-public readonly record struct ChestMarker(int X, int Z, string Facing, StampId Stamp = default, string Id = "", string? Layer = null);
+public readonly record struct ChestMarker(int X, int Z, string Facing, PieceId Stamp = default, string Id = "", string? Layer = null);
 
 /// <summary>An authored author/contributor: a Minecraft <b>username</b> plus an optional contribution
 /// note; the endpoint resolves the username to a uuid via <c>MojangClient</c> before saving.
@@ -496,10 +496,8 @@ public sealed record SpawnIntent
     /// meant.</summary>
     public string? Layer { get; init; }
 
-    /// <summary>Which authored unit this is an image of, and which image — set by whoever fanned the orbit,
-    /// carried through to the stamper, and recorded as the column's owner. The stamper cannot derive it: it
-    /// receives an entry out of an already-fanned list and can only count.</summary>
-    public StampId Stamp { get; init; }
+    /// <summary>The authored unit this is an image of, and which image.</summary>
+    public PieceId Stamp { get; init; }
 
     /// <summary>Whether this entry is a mirror image of the authored unit — set by whoever fanned the orbit
     /// (<c>Symmetry.Reflects</c>) and carried onto the room's frame (<c>RoomFrame.Reflected</c>). A reflection
@@ -587,10 +585,8 @@ public sealed record WoolIntent
     /// meant.</summary>
     public string? Layer { get; init; }
 
-    /// <summary>Which authored unit this is an image of, and which image — set by whoever fanned the orbit,
-    /// carried through to the stamper, and recorded as the column's owner. The stamper cannot derive it: it
-    /// receives an entry out of an already-fanned list and can only count.</summary>
-    public StampId Stamp { get; init; }
+    /// <summary>The authored unit this is an image of, and which image.</summary>
+    public PieceId Stamp { get; init; }
 
     /// <summary>Whether this entry is a mirror image of the authored unit — set by whoever fanned the orbit
     /// (<c>Symmetry.Reflects</c>) and carried onto the room's frame (<c>RoomFrame.Reflected</c>). A reflection
@@ -839,10 +835,8 @@ public sealed record DestroyableIntent
     /// meant.</summary>
     public string? Layer { get; init; }
 
-    /// <summary>Which authored unit this is an image of, and which image — set by whoever fanned the orbit,
-    /// carried through to the stamper, and recorded as the column's owner. The stamper cannot derive it: it
-    /// receives an entry out of an already-fanned list and can only count.</summary>
-    public StampId Stamp { get; init; }
+    /// <summary>The authored unit this is an image of, and which image.</summary>
+    public PieceId Stamp { get; init; }
 
     /// <summary>The DEFENDING team — the same meaning as <see cref="WoolIntent.Owner"/>.</summary>
     public string Owner { get; init; } = "";
@@ -937,10 +931,8 @@ public sealed record CoreIntent
     /// meant.</summary>
     public string? Layer { get; init; }
 
-    /// <summary>Which authored unit this is an image of, and which image — set by whoever fanned the orbit,
-    /// carried through to the stamper, and recorded as the column's owner. The stamper cannot derive it: it
-    /// receives an entry out of an already-fanned list and can only count.</summary>
-    public StampId Stamp { get; init; }
+    /// <summary>The authored unit this is an image of, and which image.</summary>
+    public PieceId Stamp { get; init; }
 
     /// <summary>The DEFENDING team. Emitted as the XML's <c>team</c> attribute, not <c>owner</c> — a PGM
     /// inconsistency we mirror in the XML while naming the field for what it means.</summary>
@@ -1008,9 +1000,8 @@ public sealed record ControlPointIntent
     /// meant.</summary>
     public string? Layer { get; init; }
 
-    /// <summary>Which authored unit this is an image of, and which image — set by whoever fanned the orbit
-    /// and carried through to the stamper, which receives an already-fanned list and can only count.</summary>
-    public StampId Stamp { get; init; }
+    /// <summary>The authored unit this is an image of, and which image.</summary>
+    public PieceId Stamp { get; init; }
 
     /// <summary>What the sidebar calls it. Empty lets PGM name it: "Hill", "Hill 2", "Hill 3", off one
     /// counter running across the document — which is a better default than anything invented here, so an
@@ -1214,8 +1205,8 @@ public sealed record FlagPostIntent
     /// <summary>Which layer's surface this stands on, or null for the top one.</summary>
     public string? Layer { get; init; }
 
-    /// <summary>Which authored post this is an image of, and which image — set by whoever fanned the orbit.</summary>
-    public StampId Stamp { get; init; }
+    /// <summary>The authored unit this is an image of, and which image.</summary>
+    public PieceId Stamp { get; init; }
 
     /// <summary>What the sidebar calls the post.</summary>
     public string Name { get; init; } = "";

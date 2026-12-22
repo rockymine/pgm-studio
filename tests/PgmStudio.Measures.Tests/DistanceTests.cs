@@ -8,8 +8,8 @@ namespace PgmStudio.Measures.Tests;
 
 public sealed class DistanceTests
 {
-    private static readonly StampId Marker = new("marker", "red", 0);
-    private static readonly StampId Tree = new("tree", "oak", 0);
+    private static readonly PieceId Marker = new("marker", "red", 0);
+    private static readonly PieceId Tree = new("tree", "oak", 0);
 
     // Flat ground 0..9 over a 21 by 21 board.
     private static WorldProvenance Board()
@@ -54,8 +54,8 @@ public sealed class DistanceTests
     [Test]
     public async Task Two_chests_walk_their_distance_apart_and_a_gap_in_the_ground_parts_them()
     {
-        var near = new StampId("chest", "red", 0);
-        var far = new StampId("chest", "blue", 0);
+        var near = new PieceId("chest", "red", 0);
+        var far = new PieceId("chest", "blue", 0);
         var record = Board();
         record.ClaimRect(-6, 0, -6, 0, 10, 10, near);
         record.ClaimRect(6, 0, 6, 0, 10, 10, far);
@@ -74,9 +74,9 @@ public sealed class DistanceTests
 
 public sealed class UnheldTests
 {
-    private static readonly StampId Slab = new("shape", "slab", 0);
+    private static readonly PieceId Slab = new("shape", "slab", 0);
 
-    private static void Lay(VoxelWorld world, WorldProvenance record, int minX, int maxX, int y, StampId owner)
+    private static void Lay(VoxelWorld world, WorldProvenance record, int minX, int maxX, int y, PieceId owner)
     {
         record.ClaimRect(minX, 0, maxX, 0, y, y, owner);
         for (var x = minX; x <= maxX; x++) world.SetBlock(x, y, 0, Blocks.Stone);
@@ -100,7 +100,7 @@ public sealed class UnheldTests
     [Test]
     public async Task Only_the_columns_sharing_a_side_with_the_other_set_lie_beside_it()
     {
-        var marker = new StampId("marker", "red", 0);
+        var marker = new PieceId("marker", "red", 0);
         var record = new WorldProvenance();
         record.ClaimRect(0, 0, 2, 0, 10, 12, marker);
 

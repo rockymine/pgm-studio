@@ -139,7 +139,7 @@ public sealed class TreeClaimsTests
     public async Task Meets_answers_a_face_and_passes_an_edge()
     {
         var book = new TreeClaims();
-        book.Add(new TreeOutline(new StampId("tree", "a", 0), [(0, 0, 0)]));
+        book.Add(new TreeOutline(new PieceId("tree", "a", 0), [(0, 0, 0)]));
 
         await Assert.That(book.Meets([(1, 0, 0)])).IsNotNull();
         await Assert.That(book.Meets([(0, 0, 0)])).IsNotNull();
@@ -152,9 +152,9 @@ public sealed class TreeClaimsTests
     {
         TreeOutline[] trees =
         [
-            new(new StampId("tree", "a", 0), [(0, 0, 0), (0, 1, 0)]),
-            new(new StampId("tree", "b", 0), [(1, 0, 0), (1, 1, 0)]),
-            new(new StampId("tree", "c", 0), [(5, 0, 5)]),
+            new(new PieceId("tree", "a", 0), [(0, 0, 0), (0, 1, 0)]),
+            new(new PieceId("tree", "b", 0), [(1, 0, 0), (1, 1, 0)]),
+            new(new PieceId("tree", "c", 0), [(5, 0, 5)]),
         ];
 
         var meetings = TreeClaims.Meetings(trees).ToList();

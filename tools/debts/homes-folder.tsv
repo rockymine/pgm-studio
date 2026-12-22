@@ -251,9 +251,3 @@ src/PgmStudio.Minecraft/Palette/BlockSideView.cs	-	1
 src/PgmStudio.Minecraft/Palette/BlockTints.cs	-	1
 src/PgmStudio.Minecraft/Palette/BlockVariants.cs	-	1
 src/PgmStudio.Minecraft/Palette/Blocks.cs	-	1
-src/PgmStudio.World/BuildStep.cs	-	1
-src/PgmStudio.World/PlacementClaim.cs	-	1
-src/PgmStudio.World/StageNames.cs	-	1
-src/PgmStudio.World/StampId.cs	-	1
-src/PgmStudio.World/WorldProvenance.cs	-	1
-src/PgmStudio.World/WorldProvenanceFile.cs	-	1

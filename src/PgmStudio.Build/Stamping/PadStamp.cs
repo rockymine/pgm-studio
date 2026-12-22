@@ -34,7 +34,7 @@ public static class PadStamp
     /// <summary>Lays the pad unclaimed into the floor course <paramref name="floorY"/> and answers the point it resolves to.</summary>
     public static PlacedPad Lay(VoxelWorld world, SpawnPad pad, int floorY, int blockId, int data)
     {
-        Placer.Place(world, null, Pad(pad.Size, blockId, data), new Placement(null, new Frame(Anchor(pad)), new Height.Absolute(floorY)));
+        Placer.Place(world, null, Pad(pad.Size, blockId, data), new Placement(new Frame(Anchor(pad)), new Height.Absolute(floorY)));
         return new PlacedPad(pad.CenterX, floorY + 1, pad.CenterZ);
     }
 }

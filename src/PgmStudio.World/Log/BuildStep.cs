@@ -3,20 +3,16 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.World;
 
-/// <summary>What holds a step's ground as it was laid, weakest first: nothing; a line, a standing polyline that
-/// holds (a crest, a road's band, a cliff's foot), which the last fix still evens; a structure, held ground nobody
-/// is headed for (a solid, an enclosure's treads, cheek walls and walls); or a place, held ground a player is
-/// headed for (a level shape, a held slab, a room, an enclosure's flat entry plate). No fix moves a structure or a
-/// place.</summary>
+/// <summary>What holds a step's ground as it was laid, weakest first.</summary>
 public enum GroundHold
 {
     /// <summary>Nothing holds it: the modifiers and the fixes move it.</summary>
     None,
-    /// <summary>A standing line holds it.</summary>
+    /// <summary>A standing line holds it, such as a crest or a road's band, and the last fix still evens it.</summary>
     Line,
-    /// <summary>A structure holds it.</summary>
+    /// <summary>A structure holds it, such as a solid or an enclosure's walls, and no fix moves it.</summary>
     Structure,
-    /// <summary>A place holds it.</summary>
+    /// <summary>A place a player heads for holds it, such as a room, and no fix moves it.</summary>
     Place,
 }
 
@@ -53,9 +49,6 @@ public sealed record BuildStep(
     /// <summary>Per column, the blocks the step removed, which no claim owns after it.</summary>
     public IReadOnlyDictionary<(int X, int Z), CourseSet> Removed { get; init; } = NoneRemoved;
 
-    /// <summary>Where the step put each thing it placed from a recipe, and how it turned it.</summary>
-    public IReadOnlyList<ThingPlacement> Placements { get; init; } = [];
-
     /// <summary>Every column the step set or removed a block in.</summary>
     public IEnumerable<(int X, int Z)> Columns => Courses.Keys.Union(Removed.Keys);
 
@@ -81,37 +74,30 @@ public sealed record BuildStep(
     /// <summary>Whether the step is one of the ground's own history, laid by the sketch.</summary>
     public bool OfTheGround => BuildStepKinds.OfTheGround.Contains(Kind);
 
-    /// <summary>Whether a step reaching <paramref name="reach"/> may move ground a step holding
-    /// <paramref name="hold"/> laid: every hold up to its reach.</summary>
+    /// <summary>Whether a step reaching <paramref name="reach"/> may move ground held by <paramref name="hold"/>.</summary>
     public static bool Moves(GroundHold reach, GroundHold hold) => hold <= reach;
 
     /// <summary>The step with the thing and part that laid it, where one did: <c>enclose hall (hall treads)</c>.</summary>
     public string Named => Thing is null ? Stage : Part is null ? $"{Stage} ({Thing})" : $"{Stage} ({Thing} {Part})";
 }
 
-/// <summary>Where a thing was put from a recipe.</summary>
-/// <param name="Thing">The thing placed.</param>
-/// <param name="Recipe">The library recipe it was built from, or null.</param>
-/// <param name="Frame">The recipe's frame on the map, one per symmetry image.</param>
-public readonly record struct ThingPlacement(StampId Thing, string? Recipe, Frame Frame);
-
 /// <summary>One claim of a column: the thing that claimed it, its part, and the courses it owns there where known.</summary>
 /// <param name="Owner">The thing that claimed it, or null for the terrain.</param>
 /// <param name="Courses">Every course the thing owns there, or null where unknown.</param>
 /// <param name="Part">The thing's part laid there, or null.</param>
-public readonly record struct ColumnClaim(StampId? Owner, CourseSet? Courses = null, string? Part = null)
+public readonly record struct ColumnClaim(PieceId? Owner, CourseSet? Courses = null, string? Part = null)
 {
     /// <summary>The lowest and highest course the thing owns there, or null where unknown.</summary>
     public (int Floor, int TopCourse)? Span => Courses is { IsEmpty: false } courses ? (courses.Lowest, courses.Highest) : null;
 
-    /// <summary>Whether the claim is the ground's: no owner, or an owner of a <see cref="ThingKinds.OfTheGround"/> kind.</summary>
-    public bool OfTheGround => Owner is not { } owner || Array.IndexOf(ThingKinds.OfTheGround, owner.Kind) >= 0;
+    /// <summary>Whether the claim is the ground's: no owner, or an owner of a <see cref="PieceKinds.OfTheGround"/> kind.</summary>
+    public bool OfTheGround => Owner is not { } owner || Array.IndexOf(PieceKinds.OfTheGround, owner.Kind) >= 0;
 
     /// <summary>Whether the claim is a built thing's: <see cref="BuiltBy"/> its owner.</summary>
     public bool Built => Owner is { } owner && BuiltBy(owner);
 
     /// <summary>Whether <paramref name="owner"/> builds a body: a kind of neither the ground, the grown dressing nor a schematic.</summary>
-    public static bool BuiltBy(StampId owner) =>
-        Array.IndexOf(ThingKinds.OfTheGround, owner.Kind) < 0 && Array.IndexOf(ThingKinds.Grown, owner.Kind) < 0
-        && owner.Kind != ThingKinds.Schematic;
+    public static bool BuiltBy(PieceId owner) =>
+        Array.IndexOf(PieceKinds.OfTheGround, owner.Kind) < 0 && Array.IndexOf(PieceKinds.Grown, owner.Kind) < 0
+        && owner.Kind != PieceKinds.Schematic;
 }

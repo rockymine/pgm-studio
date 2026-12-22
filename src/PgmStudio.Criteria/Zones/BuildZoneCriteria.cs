@@ -15,38 +15,38 @@ public static class BuildZoneCriteria
 {
     /// <summary>A zone piece lies over void somewhere: a zone wholly over ground lets nothing be built.</summary>
     public static readonly Criterion ZoneOverVoid = Criterion.Complaint("zoneOverVoid",
-        "A zone piece lies over void somewhere: a zone wholly over ground lets nothing be built.", ThingKinds.BuildArea, "extent void");
+        "A zone piece lies over void somewhere: a zone wholly over ground lets nothing be built.", PieceKinds.BuildArea, "extent void");
 
     /// <summary>Two zone pieces never meet at a corner alone, which leaves no face to place a block against.</summary>
     public static readonly Criterion ZonesShareAFace = Criterion.Complaint("zonesShareAFace",
-        "Two zone pieces never meet at a corner alone, which leaves no face to place a block against.", ThingKinds.BuildArea, null);
+        "Two zone pieces never meet at a corner alone, which leaves no face to place a block against.", PieceKinds.BuildArea, null);
 
     /// <summary>Each end of the middle zone reaches the front's end, or lines up with a mid island's edge.</summary>
     public static readonly Criterion ZoneClosesFront = Criterion.Complaint("zoneClosesFront",
-        "Each end of the middle zone reaches the front's end, or lines up with a mid island's edge.", ThingKinds.BuildArea, "extent front",
+        "Each end of the middle zone reaches the front's end, or lines up with a mid island's edge.", PieceKinds.BuildArea, "extent front",
         new Limit(nameof(BuildZoneFit.IslandSlack), BuildZoneFit.IslandSlack, "blocks"));
 
     /// <summary>Coasts facing each other over the front's rows have a zone across the void between them.</summary>
     public static readonly Criterion CrossingHasZone = Criterion.Complaint("crossingHasZone",
-        "Coasts facing each other over the front's rows have a zone across the void between them.", ThingKinds.BuildArea, "extent front",
+        "Coasts facing each other over the front's rows have a zone across the void between them.", PieceKinds.BuildArea, "extent front",
         new Limit(nameof(BuildZoneFit.CrossingRows), BuildZoneFit.CrossingRows, "rows"));
 
     /// <summary>A player walks from some spawn to beside a zone piece without placing a block.</summary>
     public static readonly Criterion ZoneReachable = Criterion.Complaint("zoneReachable",
-        "A player walks from some spawn to beside a zone piece without placing a block.", ThingKinds.BuildArea, "distance walked");
+        "A player walks from some spawn to beside a zone piece without placing a block.", PieceKinds.BuildArea, "distance walked");
 
     /// <summary>A zone piece keeps void between itself and every spawn room, and a middle piece keeps clear of wool rooms.</summary>
     public static readonly Criterion ZoneOffObjectives = Criterion.Complaint("zoneOffObjectives",
-        "A zone piece keeps void between itself and every spawn room, and a middle piece keeps clear of wool rooms.", ThingKinds.BuildArea, null, new Limit(nameof(WoolClearance), WoolClearance, "blocks"));
+        "A zone piece keeps void between itself and every spawn room, and a middle piece keeps clear of wool rooms.", PieceKinds.BuildArea, null, new Limit(nameof(WoolClearance), WoolClearance, "blocks"));
 
     /// <summary>No strip of void narrower than <see cref="BuildZoneGap.Reach"/> lies between a coast and a zone where nobody may build.</summary>
     public static readonly Criterion NoVoidSlit = Criterion.Complaint("noVoidSlit",
-        "No strip of void narrower than the gap reach lies between a coast and a zone where nobody may build.", ThingKinds.BuildArea, "extent void",
+        "No strip of void narrower than the gap reach lies between a coast and a zone where nobody may build.", PieceKinds.BuildArea, "extent void",
         new Limit(nameof(BuildZoneGap.Reach), BuildZoneGap.Reach, "blocks"));
 
     /// <summary>A pit of void closed in by ground lies wholly inside the build zone or wholly outside it.</summary>
     public static readonly Criterion PitWhollyZoned = Criterion.Complaint("pitWhollyZoned",
-        "A pit of void closed in by ground lies wholly inside the build zone or wholly outside it.", ThingKinds.BuildArea, "extent pits");
+        "A pit of void closed in by ground lies wholly inside the build zone or wholly outside it.", PieceKinds.BuildArea, "extent pits");
 
     /// <summary>How near a middle zone piece may come to a wool's room, in blocks.</summary>
     public const int WoolClearance = 10;
@@ -133,8 +133,8 @@ public static class BuildZoneCriteria
 
     private static IEnumerable<Judgement> OffObjectives(IReadOnlyList<Columns> pieces, ZoneStatements statements, WorldProvenance record)
     {
-        var spawnRooms = Rooms(record, ThingKinds.Spawn);
-        var woolRooms = Rooms(record, ThingKinds.WoolRoom);
+        var spawnRooms = Rooms(record, PieceKinds.Spawn);
+        var woolRooms = Rooms(record, PieceKinds.WoolRoom);
         foreach (var piece in pieces)
         {
             var touching = spawnRooms.Where(room => ShapeRelation.Of(piece, room).Gap == 0).ToList();

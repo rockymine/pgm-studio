@@ -11,13 +11,13 @@ namespace PgmStudio.Build.Stamping;
 public static class MonumentStamper
 {
     /// <summary>The kind of a wool monument's thing.</summary>
-    public const string Kind = ThingKinds.WoolMonument;
+    public const string Kind = PieceKinds.WoolMonument;
 
 
 
 
     /// <summary>The thing of the <paramref name="index"/>th monument in the spawn room <paramref name="spawn"/> owns.</summary>
-    public static StampId OwnerOf(StampId spawn, int index) =>
+    public static PieceId OwnerOf(PieceId spawn, int index) =>
         new(Kind, $"{spawn.Unit}:{index.ToString(System.Globalization.CultureInfo.InvariantCulture)}", spawn.Image);
 
     /// <summary>A monument for <paramref name="woolSlug"/> backing onto <paramref name="wall"/>, its cap stained glass of the wool's colour unless one is given.</summary>
@@ -33,7 +33,7 @@ public static class MonumentStamper
     }
 
     /// <summary>The cell a monument's wool goes in, read from its pedestal in the record, or null.</summary>
-    public static (int X, int Y, int Z)? WoolAt(WorldProvenance record, StampId monument) =>
+    public static (int X, int Y, int Z)? WoolAt(WorldProvenance record, PieceId monument) =>
         record.PartOf(monument, StampParts.Pedestal) is { Count: 1 } pedestal && pedestal.Single() is var (cell, courses)
             ? (cell.X, courses.Highest + 1, cell.Z) : null;
 

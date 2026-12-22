@@ -4,9 +4,9 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Vocabulary.Tests;
 
-/// <summary>What a thing is has one closed set: every kind word is declared once, in <see cref="ThingKinds"/>, and
+/// <summary>What a thing is has one closed set: every kind word is declared once, in <see cref="PieceKinds"/>, and
 /// every narrower list of kinds is drawn from it.</summary>
-public sealed partial class ThingKindsTests
+public sealed partial class PieceKindsTests
 {
     /// <summary>Words of the set that a word set of another subject spells the same, each named with its subject.</summary>
     private static readonly Dictionary<string, string> OtherSubjects = new(StringComparer.Ordinal)
@@ -22,35 +22,35 @@ public sealed partial class ThingKindsTests
     [Test]
     public async Task Every_kind_is_in_the_set_once()
     {
-        var declared = typeof(ThingKinds).GetFields(BindingFlags.Public | BindingFlags.Static)
+        var declared = typeof(PieceKinds).GetFields(BindingFlags.Public | BindingFlags.Static)
             .Where(field => field.IsLiteral).Select(field => (string)field.GetRawConstantValue()!).ToList();
 
-        await Assert.That(ThingKinds.All.Distinct().Count()).IsEqualTo(ThingKinds.All.Length);
-        await Assert.That(ThingKinds.All).IsEquivalentTo(declared);
+        await Assert.That(PieceKinds.All.Distinct().Count()).IsEqualTo(PieceKinds.All.Length);
+        await Assert.That(PieceKinds.All).IsEquivalentTo(declared);
     }
 
     [Test]
     public async Task Every_narrower_list_is_drawn_from_the_set()
     {
-        foreach (var subset in (string[][])[ThingKinds.Rooms, ThingKinds.PlayPieces, ThingKinds.Props, ThingKinds.OfTheGround, ThingKinds.Grown])
-            await Assert.That(subset.Except(ThingKinds.All)).IsEmpty();
+        foreach (var subset in (string[][])[PieceKinds.Rooms, PieceKinds.PlayPieces, PieceKinds.Props, PieceKinds.OfTheGround, PieceKinds.Grown])
+            await Assert.That(subset.Except(PieceKinds.All)).IsEmpty();
     }
 
     [Test]
     public async Task No_other_word_set_spells_a_kind_of_its_own()
     {
-        var kinds = ThingKinds.All.ToHashSet(StringComparer.Ordinal);
+        var kinds = PieceKinds.All.ToHashSet(StringComparer.Ordinal);
         var copies = new List<string>();
         foreach (var file in Directory.GetFiles(VocabularySource(), "*.cs"))
         {
-            if (Path.GetFileName(file) == "ThingKinds.cs") continue;
+            if (Path.GetFileName(file) == "PieceKinds.cs") continue;
             var set = Path.GetFileNameWithoutExtension(file);
             foreach (Match declaration in Literal().Matches(File.ReadAllText(file)))
                 if (kinds.Contains(declaration.Groups["word"].Value) && !OtherSubjects.ContainsKey($"{set}.{declaration.Groups["name"].Value}"))
                     copies.Add($"{set}.{declaration.Groups["name"].Value} = \"{declaration.Groups["word"].Value}\"");
         }
 
-        await Assert.That(copies).IsEmpty().Because("a kind word is spelled once, in ThingKinds, and a set naming it aliases it");
+        await Assert.That(copies).IsEmpty().Because("a kind word is spelled once, in PieceKinds, and a set naming it aliases it");
     }
 
     [GeneratedRegex("""const string (?<name>\w+) = "(?<word>[^"]*)";""")]

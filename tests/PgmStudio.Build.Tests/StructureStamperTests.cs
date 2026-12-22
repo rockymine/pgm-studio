@@ -192,7 +192,7 @@ public sealed class StructureStamperTests
         var w = new VoxelWorld();
         var surf = FlatSurface(0, 0, 20, 5, top: 9);
         // A row along x from (4,3) to (9,3).
-        Placer.Place(w, new WorldProvenance().Grounded(surf), StructureStamper.RedstoneLine((-2, 0), (3, 0)), new Placement(null, new Frame((6, 3)), new Height.Local(0)));
+        Placer.Place(w, new WorldProvenance().Grounded(surf), StructureStamper.RedstoneLine((-2, 0), (3, 0)), new Placement(new Frame((6, 3)), new Height.Local(0)));
 
         await Assert.That(w.GetBlock(4, 9, 3).Id).IsEqualTo(Blocks.RedstoneTorch);   // end
         await Assert.That(w.GetBlock(9, 9, 3).Id).IsEqualTo(Blocks.RedstoneTorch);   // end
@@ -211,7 +211,7 @@ public sealed class StructureStamperTests
         var w = new VoxelWorld();
         var surf = FlatSurface(-4, -4, 8, 8, top: 13);
         var (cx, cz) = new ColumnRect(1, 2, 1 + span, 2 + span).Centre;
-        Placer.Place(w, new WorldProvenance().Grounded(surf), StructureStamper.IronCube(span), new Placement(null, new Frame((cx, cz)), Height.OnGround));
+        Placer.Place(w, new WorldProvenance().Grounded(surf), StructureStamper.IronCube(span), new Placement(new Frame((cx, cz)), Height.OnGround));
 
         // The corner is where the resolver seated it, and the cube runs span blocks from there on all three
         // axes with its base on the surface.
@@ -384,19 +384,19 @@ public sealed class StructureStamperTests
     {
         var top = StructureStamper.WallTop(surface, cells, topY);
         Placer.Place(world, null, StructureStamper.Wall(cells.Select(cell => ((Column)cell, 0)), top),
-            new Placement(null, new Frame((0, 0)), new Height.Absolute(0)));
+            new Placement(new Frame((0, 0)), new Height.Absolute(0)));
         return top;
     }
 
     private static void PlacePlate(VoxelWorld world, BlockCuboid plate)
     {
         var (x, z) = plate.Footprint.Centre;
-        Placer.Place(world, null, StructureStamper.PlatformStamp(), new Placement(null, new Frame((x, z)), new Height.Absolute(plate.MinY)));
+        Placer.Place(world, null, StructureStamper.PlatformStamp(), new Placement(new Frame((x, z)), new Height.Absolute(plate.MinY)));
     }
 
     private static void PlaceGoalChest(VoxelWorld world, IReadOnlyDictionary<(int X, int Z), int> surface, ColumnRect footprint)
     {
         var (x, z) = footprint.Centre;
-        Placer.Place(world, new WorldProvenance().Grounded(surface), DefenseChest.Chest(Side.South, SeedFolder.Loadout(DefenseChest.Loadout)), new Placement(null, new Frame((x, z)), Height.OnGround));
+        Placer.Place(world, new WorldProvenance().Grounded(surface), DefenseChest.Chest(Side.South, SeedFolder.Loadout(DefenseChest.Loadout)), new Placement(new Frame((x, z)), Height.OnGround));
     }
 }

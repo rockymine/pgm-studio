@@ -100,7 +100,7 @@ public static class SketchMeasures
         }
 
         var pois = new List<CellPoi>();
-        void Poi(string id, string kind, StampId stamp, Pt point)
+        void Poi(string id, string kind, PieceId stamp, Pt point)
         {
             var (x, z) = Coarse(point, ground.Cell);
             pois.Add(new CellPoi(string.IsNullOrEmpty(stamp.Unit) ? id : stamp.Unit, kind, stamp.Image, x, z));
@@ -121,7 +121,7 @@ public static class SketchMeasures
         return ground.Build.Where(cell => authored.Contains(((int)Math.Floor((cell.Item1 + 0.5) * ground.Cell), (int)Math.Floor((cell.Item2 + 0.5) * ground.Cell))));
     }
 
-    private static bool Authored(StampId stamp) => string.IsNullOrEmpty(stamp.Kind) || stamp.Image == 0;
+    private static bool Authored(PieceId stamp) => string.IsNullOrEmpty(stamp.Kind) || stamp.Image == 0;
 
     private static (int, int) Coarse(Pt point, int cell) =>
         ((int)Math.Floor(point.X / cell), (int)Math.Floor(point.Z / cell));

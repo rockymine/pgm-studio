@@ -38,7 +38,7 @@ public static class Relations
     public static bool FloatsWithWhatItTouches(Space space, Subject subject)
     {
         var record = space.Record;
-        var joined = new HashSet<StampId> { subject.Thing };
+        var joined = new HashSet<PieceId> { subject.Thing };
         var group = new Dictionary<(int X, int Z), CourseSet>(subject.BlocksIn(record));
         var reached = true;
         while (reached)

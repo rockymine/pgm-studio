@@ -96,10 +96,10 @@ public static class SectionText
 
             var claim = provenance.ClaimAt(cell.X, y, cell.Z) ?? topOnGround(cell.X, cell.Z);
             var owner = claim?.Owner;
-            if (owner?.Kind == ThingKinds.Spawn) return Spawn;
-            if (owner?.Kind is ThingKinds.Destroyable or ThingKinds.Core or Stamping.GoalMarkerStamper.Kind) return GoalMarker;
-            if (owner?.Kind == ThingKinds.WoolRoom) return Wool;
-            if (owner?.Kind == ThingKinds.Schematic) return Schematic;
+            if (owner?.Kind == PieceKinds.Spawn) return Spawn;
+            if (owner?.Kind is PieceKinds.Destroyable or PieceKinds.Core or Stamping.GoalMarkerStamper.Kind) return GoalMarker;
+            if (owner?.Kind == PieceKinds.WoolRoom) return Wool;
+            if (owner?.Kind == PieceKinds.Schematic) return Schematic;
             if (claim?.Built == true) return House;
             return Prop;
         }

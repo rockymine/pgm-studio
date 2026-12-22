@@ -12,15 +12,15 @@ public static class PropKindNames
     /// <summary>Every kind, in the order the Placed list shows them.</summary>
     public static readonly IReadOnlyList<(string Kind, Names Names)> All =
     [
-        (ThingKinds.Stroke, new("spline", "Stroke", "Paths and paint", "Drag along the canvas to lay this.")),
-        (ThingKinds.Fluid, new("waves", "Fluid", "Channels", "Drag along the canvas to dig this.")),
-        (ThingKinds.House, new("home", "Building", "Buildings", "Drag a rectangle on the canvas for its footprint.")),
-        (ThingKinds.Tree, new("trees", "Tree", "Trees", "The next click on the canvas places this.")),
-        (ThingKinds.Boulder, new("mountain", "Boulder", "Boulders", "The next click on the canvas places this.")),
-        (ThingKinds.Flora, new("flower", "Ground cover", "Ground cover", "Drag a ring on the canvas where this grows.")),
-        (ThingKinds.Chest, new("box", "Chest", "Chests", "The next click on the canvas places this.")),
-        (ThingKinds.Cloud, new("ellipse", "Cloud", "Clouds", "Stated in the decoration document; drag it to move it.")),
-        (ThingKinds.Schematic, new("blocks", "Schematic", "Schematics", "Stated in the document; drag it to move it.")),
+        (PieceKinds.Stroke, new("spline", "Stroke", "Paths and paint", "Drag along the canvas to lay this.")),
+        (PieceKinds.Fluid, new("waves", "Fluid", "Channels", "Drag along the canvas to dig this.")),
+        (PieceKinds.House, new("home", "Building", "Buildings", "Drag a rectangle on the canvas for its footprint.")),
+        (PieceKinds.Tree, new("trees", "Tree", "Trees", "The next click on the canvas places this.")),
+        (PieceKinds.Boulder, new("mountain", "Boulder", "Boulders", "The next click on the canvas places this.")),
+        (PieceKinds.Flora, new("flower", "Ground cover", "Ground cover", "Drag a ring on the canvas where this grows.")),
+        (PieceKinds.Chest, new("box", "Chest", "Chests", "The next click on the canvas places this.")),
+        (PieceKinds.Cloud, new("ellipse", "Cloud", "Clouds", "Stated in the decoration document; drag it to move it.")),
+        (PieceKinds.Schematic, new("blocks", "Schematic", "Schematics", "Stated in the document; drag it to move it.")),
     ];
 
     private static readonly Names Unknown = new("shapes", "Decoration", "Other", "Place this on the canvas.");

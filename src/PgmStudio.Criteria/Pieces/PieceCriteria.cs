@@ -26,14 +26,14 @@ public static class PieceCriteria
     /// <summary>A drawn shape a player stands on is walked onto from a spawn placing no block; a report only.</summary>
     public static readonly Criterion PieceTopReached = new("pieceTopReached",
         "A drawn shape with places to stand on, on land a spawn walks on, is walked onto from a spawn placing no block.",
-        ThingKinds.Shape, "distance walked", null, [new Limit(nameof(StandingPlaces), StandingPlaces, "places")]);
+        PieceKinds.Shape, "distance walked", null, [new Limit(nameof(StandingPlaces), StandingPlaces, "places")]);
 
     /// <summary>Every piece criterion.</summary>
     public static readonly IReadOnlyList<Criterion> All = [PieceHeld, PieceMeetsByFace, PieceTopReached];
 
     /// <summary>Whether a block of this claim carries what lies on it: ground, a schematic or an enclosure.</summary>
     public static bool Carries(ColumnClaim? claim) =>
-        claim is { OfTheGround: true } || claim?.Owner?.Kind is ThingKinds.Schematic or ThingKinds.Enclosure;
+        claim is { OfTheGround: true } || claim?.Owner?.Kind is PieceKinds.Schematic or PieceKinds.Enclosure;
 
     /// <summary>Every piece at fault in the built world, largest first.</summary>
     public static IReadOnlyList<Judgement> Judge(VoxelWorld world, WorldProvenance record) =>
@@ -56,7 +56,7 @@ public static class PieceCriteria
         [
             .. ground.Ground
                 .Select(place => (Place: place, Owner: record.ClaimAt(place.X, place.Y - 1, place.Z)?.Owner))
-                .Where(standing => standing.Owner is { Kind: ThingKinds.Shape } && land.Contains(standing.Place.Cell))
+                .Where(standing => standing.Owner is { Kind: PieceKinds.Shape } && land.Contains(standing.Place.Cell))
                 .GroupBy(standing => standing.Owner!.Value)
                 .Where(shape => shape.Count() >= StandingPlaces && !shape.Any(standing => walked.Contains(standing.Place)))
                 .OrderBy(shape => shape.Key.ToString())

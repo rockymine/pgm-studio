@@ -8,13 +8,13 @@ namespace PgmStudio.Vocabulary;
 public static class StampSwitches
 {
     /// <summary>The marker hanging over a wool room, a destroyable, a core or a control point.</summary>
-    public const string Marker = ThingKinds.Marker;
+    public const string Marker = PieceKinds.Marker;
 
     /// <summary>The redstone outline round a build area.</summary>
-    public const string Outline = ThingKinds.Outline;
+    public const string Outline = PieceKinds.Outline;
 
     /// <summary>An approach wall's own bedrock.</summary>
-    public const string Wall = ThingKinds.Wall;
+    public const string Wall = PieceKinds.Wall;
 
     /// <summary>The chests of a wool room.</summary>
     public const string Loot = "loot";
@@ -31,11 +31,11 @@ public static class StampSwitches
     /// <summary>The stamps a piece of <paramref name="kind"/> has, in the order a rail offers them.</summary>
     public static string[] Of(string kind) => kind switch
     {
-        ThingKinds.WoolRoom => [Marker, Loot],
-        ThingKinds.Destroyable or ThingKinds.Core => [Marker, KitPairing, FloatCheck],
-        ThingKinds.ControlPoint => [Marker],
-        ThingKinds.BuildArea => [Outline],
-        ThingKinds.Wall => [Wall],
+        PieceKinds.WoolRoom => [Marker, Loot],
+        PieceKinds.Destroyable or PieceKinds.Core => [Marker, KitPairing, FloatCheck],
+        PieceKinds.ControlPoint => [Marker],
+        PieceKinds.BuildArea => [Outline],
+        PieceKinds.Wall => [Wall],
         _ => [],
     };
 

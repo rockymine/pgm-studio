@@ -320,11 +320,11 @@ A Razor markup lambda cannot contain a string literal, so every wire word an ins
 constant somewhere. Where that somewhere is decides whether the form and the reader can drift apart.
 
 **A kind is declared in `PgmStudio.Vocabulary` and taken from there by everyone who spells it.** `ShapeKinds`
-(rectangle, circle, polygon, lasso, polyline, and the solids box, cylinder, sphere, which `geometry/shape.js` draws as the footprint `ShapeKinds.Footprint` names), and `ThingKinds` (what a thing is; its `Props` are stroke, fluid, flora, tree, boulder, house, chest, cloud, schematic) are the two the client writes. `Client` reaches `Vocabulary`
+(rectangle, circle, polygon, lasso, polyline, and the solids box, cylinder, sphere, which `geometry/shape.js` draws as the footprint `ShapeKinds.Footprint` names), and `PieceKinds` (what a thing is; its `Props` are stroke, fluid, flora, tree, boulder, house, chest, cloud, schematic) are the two the client writes. `Client` reaches `Vocabulary`
 through `Contracts`, so the picker takes the same constant the reader does: `PlacedProp`'s
-`[JsonDerivedType]` attributes name `ThingKinds`, and the sketch gate judges against `ShapeKinds.All`.
+`[JsonDerivedType]` attributes name `PieceKinds`, and the sketch gate judges against `ShapeKinds.All`.
 There is one list, not two that agree.
-The sketch's Layout dock spells its pieces the same way: every kind it places is a `ThingKinds` constant
+The sketch's Layout dock spells its pieces the same way: every kind it places is a `PieceKinds` constant
 declared there, one of its `PlayPieces`, and the dock adds only the label and the swatch each is drawn in.
 
 **A field name stays the client's.** `PropFields`, `MarkFields`, `SpecFields`, `PushFields`, `ReliefFields`

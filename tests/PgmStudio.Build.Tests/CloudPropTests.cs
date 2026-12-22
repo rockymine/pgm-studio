@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Build.Stamping;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
@@ -131,7 +132,7 @@ public sealed class CloudPropTests
         var placed = Dress(world, top, cloud);
 
         var claim = placed.Placements.Single();
-        await Assert.That(claim.Owner.Kind).IsEqualTo(ThingKinds.Cloud);
+        await Assert.That(claim.Owner.Kind).IsEqualTo(PieceKinds.Cloud);
         await Assert.That(claim.Cells.All(cell => placed.Record!.StackAt(cell.X, cell.Z).Any(held =>
             held.Owner == claim.Owner && held.Courses!.Value.Lowest >= cloud.Course!.Value))).IsTrue();
     }
