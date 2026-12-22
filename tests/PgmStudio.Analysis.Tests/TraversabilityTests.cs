@@ -1,3 +1,4 @@
+using PgmStudio.Vocabulary;
 using PgmStudio.Analysis.Scan;
 using PgmStudio.Analysis.Playability;
 
@@ -60,6 +61,38 @@ public sealed class TraversabilityTests
         for (var x = 10; x < 58; x++) surface.Add((x, 1));
         await Assert.That(Walked(data, Flat(surface), bbox: (-2, -2, 70, 10)).Connected).IsTrue()
             .Because("a lane across joins the post to the spawn");
+    }
+
+    private static Dict BoxAt(double x) => new() { ["region"] = Rect(x, 0, x + 3, 3), ["filter"] = "red" };
+
+    /// <summary>A team that cannot reach any place to score cannot win; one that has another place is only told.</summary>
+    [Test]
+    public async Task A_score_box_out_of_reach_refuses_only_where_its_team_cannot_score_elsewhere()
+    {
+        Traversability.Result With(Dict score) => Walked(new Dict
+        {
+            ["regions"] = new Dict { ["home"] = Rect(0, 0, 4, 4) },
+            ["spawns"] = new List<object?> { new Dict { ["team"] = "red", ["regions"] = new List<object?> { new Dict { ["region"] = "home" } } } },
+            ["score"] = score,
+        }, Flat(Enumerable.Range(0, 40).Select(i => (i % 10, i / 10)).ToHashSet()), bbox: (-2, -2, 70, 10));
+
+        var only = With(new Dict { ["boxes"] = new List<object?> { BoxAt(60) } });
+        await Assert.That(only.Findings.Select(finding => (finding.Rule, finding.Severity)))
+            .IsEquivalentTo([(ExportRules.NotTraversable, Severity.Refusal)]);
+
+        foreach (var score in new[]
+                 {
+                     new Dict { ["boxes"] = new List<object?> { BoxAt(60), BoxAt(6) } },
+                     new Dict { ["boxes"] = new List<object?> { BoxAt(60) }, ["kills"] = 1L },
+                 })
+        {
+            var other = With(score);
+            await Assert.That(other.Connected).IsTrue();
+            await Assert.That(other.Findings.Select(finding => (finding.Rule, finding.Severity)))
+                .IsEquivalentTo([(ObjectiveRules.ScoreBoxOutOfReach, Severity.Complaint)]);
+        }
+
+        await Assert.That(With(new Dict { ["boxes"] = new List<object?> { BoxAt(6) } }).Findings).IsEmpty();
     }
 
     [Test]

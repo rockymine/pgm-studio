@@ -7,12 +7,7 @@ using PgmStudio.Pgm.Editing;
 using Dict = Dictionary<string, object?>;
 using PgmStudio.Intent;
 
-/// <summary>
-/// How the match ends and how the dead come back (<c>docs/pgm/match.md</c>): the time limit — the corpus's clock on a
-/// deathmatch stating no limit — the map's own respawn, a blitz's lives, rage, and the kill height — a portal under the board dropping whoever falls past it
-/// into the void. A rule the intent leaves null is left as the map has it; the kill height is this slice's own and
-/// is rebuilt every time.
-/// </summary>
+/// <summary>Writes how the match ends and how the dead come back, leaving each rule the intent leaves null.</summary>
 public static class MatchGenerator
 {
     /// <summary>The region under the kill height, and the portal on it.</summary>
@@ -21,12 +16,11 @@ public static class MatchGenerator
     /// <summary>Where the kill height drops a player: under the world's floor, where the void kills.</summary>
     public const int VoidY = -64;
 
-    public static void Apply(Dict doc, MapIntent intent)
+    public static void Apply(Dict doc, MapIntent intent, Standing? standing = null)
     {
         if (intent.TimeLimit is { } time) Set(doc, "time", time.Duration.Length == 0 ? null : TimeLimit(time));
-        // A deathmatch stating no limit of either kind would never end, so it ends on the corpus's clock.
-        else if (intent.KillPoints > 0 && intent.ScoreLimit is null && !doc.ContainsKey("time"))
-            doc["time"] = new Dict { ["duration"] = ObjectiveDefaults.DeathmatchTimeLimit };
+        else if (!doc.ContainsKey("time") && MatchEnd.Of(intent, ScoreGenerator.Laid(intent, standing ?? Standing.Stated(intent))).Clock is { } clock)
+            doc["time"] = new Dict { ["duration"] = clock };
         if (intent.Respawn is { } respawn) doc["respawn"] = Respawn(respawn);
         if (intent.Lives is { } lives) Set(doc, "blitz", lives > 0 ? new Dict { ["lives"] = (long)lives } : null);
         if (intent.Rage is { } rage) Set(doc, "rage", rage ? true : null);

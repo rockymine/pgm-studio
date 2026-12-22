@@ -10,10 +10,9 @@ namespace PgmStudio.Vocabulary;
 /// </summary>
 public static class ObjectiveRules
 {
-    /// <summary>A map has no objective.</summary>
-    /// <remarks>Add a wool to <c>wools</c>, a monument to <c>destroyables</c>, a core to <c>cores</c>, a capture
-    /// point to <c>controlPoints</c>, a flag to <c>flags</c> or a score box to <c>scoreBoxes</c> of the game
-    /// settings.</remarks>
+    /// <summary>A map has no objective, and its kills pay nothing.</summary>
+    /// <remarks>Either add an objective to <c>wools</c>, <c>destroyables</c>, <c>cores</c>, <c>controlPoints</c>,
+    /// <c>flags</c> or <c>scoreBoxes</c> of the game settings, or set their <c>killPoints</c> to at least 1.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Intent, RuleConcern.Objective)]
     public const string NoObjective = "PL3";
 
@@ -239,4 +238,53 @@ public static class ObjectiveRules
     /// monument.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Intent, RuleConcern.Objective, RuleConcern.Style)]
     public const string CoreOnTheFace = "OB49";
+
+    /// <summary>A map has teams that score, and no score limit, time limit or objective that ends the match.</summary>
+    /// <remarks>Either set the <c>scoreLimit</c> of the game settings to at least 1, or set the <c>duration</c> of its
+    /// <c>timeLimit</c>.</remarks>
+    [Rule(RuleCategory.Unplayable, RuleConcern.Intent, RuleConcern.Objective)]
+    public const string NothingEndsTheMatch = "OB52";
+
+    /// <summary>A score box scores for a team the map does not have, so PGM will not load the map.</summary>
+    /// <remarks>Set the <c>team</c> of the score box in <c>scoreBoxes</c> to the id of a team in <c>teams</c>.</remarks>
+    [Rule(RuleCategory.Unknown, RuleConcern.Intent, RuleConcern.Objective)]
+    public const string ScoreBoxTeam = "OB53";
+
+    /// <summary>A score box has a side under 1 block.</summary>
+    /// <remarks>Set the <c>box</c> of the score box in <c>scoreBoxes</c> to at least 1 block on each side.</remarks>
+    [Rule(RuleCategory.Malformed, RuleConcern.Intent, RuleConcern.Objective)]
+    public const string ScoreBoxWithoutBlocks = "OB54";
+
+    /// <summary>A team holding every capture point reaches the score limit in less than 120 seconds.</summary>
+    /// <remarks>Change the <c>scoreLimit</c> of the game settings or the <c>points</c> of the capture points in
+    /// <c>controlPoints</c> until the time is at least 120 seconds.</remarks>
+    [Rule(RuleCategory.Unplayable, RuleConcern.Intent, RuleConcern.Objective)]
+    public const string HeldTooSoon = "OB55";
+
+    /// <summary>A score box has no route from the spawns, and its team can score elsewhere.</summary>
+    /// <remarks>Either move the score box in <c>scoreBoxes</c> onto ground the spawns reach, or delete
+    /// it from <c>scoreBoxes</c>.</remarks>
+    [Rule(RuleCategory.Unplayable, RuleConcern.World, RuleConcern.Objective)]
+    public const string ScoreBoxOutOfReach = "OB56";
+
+    /// <summary>A score box overlaps a capture point.</summary>
+    /// <remarks>Move the <c>box</c> of the score box in <c>scoreBoxes</c> off the pad of the capture point.</remarks>
+    [Rule(RuleCategory.Conflict, RuleConcern.Intent, RuleConcern.Objective)]
+    public const string ScoreBoxOnPoint = "OB57";
+
+    /// <summary>A capture point overlaps another capture point.</summary>
+    /// <remarks>Move one of the capture points in <c>controlPoints</c> until their pads no longer overlap.</remarks>
+    [Rule(RuleCategory.Conflict, RuleConcern.Intent, RuleConcern.Objective)]
+    public const string PointsShareGround = "OB58";
+
+    /// <summary>A score box, a capture point or a kill pays less than 0 points.</summary>
+    /// <remarks>Set the <c>points</c> of the score box or the capture point, or the <c>killPoints</c> of the game settings, to
+    /// at least 0.</remarks>
+    [Rule(RuleCategory.Unplayable, RuleConcern.Intent, RuleConcern.Objective)]
+    public const string NegativePoints = "OB59";
+
+    /// <summary>A capture point is stated narrower than 3 blocks or wider than 15, and built at that limit.</summary>
+    /// <remarks>Set the <c>size</c> of the capture point in <c>controlPoints</c> to between 3 and 15 blocks.</remarks>
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Intent, RuleConcern.Objective)]
+    public const string PointSize = "OB60";
 }

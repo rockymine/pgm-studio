@@ -445,7 +445,13 @@ An agent authors a capture board by adding one array to the intent it already po
 
 The knobs are `name`, `anchor`, `size`, `shape`, `points`, `captureTime` and `captureMode`, and everything else
 PGM will read off the point is §7's convention, written the same on every board. `scoreLimit`
-sits beside them on the intent and defaults to 750 on a board carrying a point that pays.
+sits beside them on the intent. A map stating none ends at 250 times what all its points pay a second (`MatchEnd`), so
+a team holding every point wins in 250 seconds whatever their number: 750 on three points paying 1. The corpus ties
+the two: its limits last 250 to 375 seconds held on every point on 71 of 95 maps.
+
+`ScoringCheck` complains of a stated limit a team holding every point reaches in under 120 seconds (`OB55`), of points
+that overlap (`OB58`) or pay less than 0 (`OB59`), and of a `size` outside 3 to 15, which is built at that limit
+(`OB60`).
 
 **`captureMode` is how a point is taken, `hold` or `touch`** (`CaptureModes`). `hold`, the default, is §7's hill: a
 team holds it alone for its capture time, through a neutral state. `touch` is the arcade point pgmvox writes as

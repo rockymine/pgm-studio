@@ -103,17 +103,21 @@ public static class Traversability
         // check against `!= main` alone would call zero points isolated despite none of them being reachable.
         var isolated = gating.Where(p => p.Component == 0 || p.Component != main)
             .Select(p => new IsolatedPoint(p.Point.Kind, p.Point.Name)).ToList();
-        var connected = distinct.Count <= 1 && !gating.Any(p => p.Component == 0);
+        var elsewhere = isolated.Where(point => ScoresElsewhere(point, isolated, gating, data)).ToList();
+        isolated.RemoveAll(elsewhere.Contains);
+        var connected = isolated.Count == 0;
 
         // The per-team half: where an enter rule bars a team somewhere, that team walks its own map. Only run
         // when the whole-map chain holds — a globally isolated point is already named above, and naming it
         // again per team would report one cause twice.
         if (connected)
-            foreach (var barred in TeamIsolations(data, owned, ground))
-            {
-                isolated.Add(barred);
-                connected = false;
-            }
+        {
+            var barred = TeamIsolations(data, owned, ground).ToList();
+            var spared = barred.Where(point => ScoresElsewhere(point, barred, gating, data)).ToList();
+            elsewhere.AddRange(spared);
+            isolated.AddRange(barred.Except(spared));
+            connected = isolated.Count == 0;
+        }
 
         var message = isolated.Any(p => p.For is not null)
                 ? $"{Wording.Count(isolated.Count, "objective")} cannot be walked to by a team over the ground its enter "
@@ -125,7 +129,20 @@ public static class Traversability
         var findings = connected ? Findings.None : Findings.Of(new Finding(ExportRules.NotTraversable, message,
             Subjects: [.. isolated.Select(point => point.For is { } team
                 ? $"{point.Kind} {point.Name} (for {team})" : $"{point.Kind} {point.Name}")]));
+        findings = new Findings([.. findings, .. elsewhere.DistinctBy(point => point.Name).Select(point => new Finding(ObjectiveRules.ScoreBoxOutOfReach,
+            $"no route leads to the {point.Name}{(point.For is { } team ? $" as {team}" : "")}, and its team can score elsewhere",
+            Severity.Complaint, Subjects: [point.Name]))]);
         return new Result(connected, distinct.Count, findings, haveLayers, placed, isolated);
+    }
+
+    private static bool ScoresElsewhere(IsolatedPoint cut, IReadOnlyList<IsolatedPoint> isolated, IReadOnlyList<Landing> gating, Dict data)
+    {
+        if (cut.Kind != "scorebox") return false;
+        if (data.GetValueOrDefault("score") is Dict score && score.GetValueOrDefault("kills") is { } paid && Convert.ToDouble(paid) > 0) return true;
+        return gating.Select(landing => landing.Point)
+            .Where(point => point.Kind != "spawn" && (point.Kind != "scorebox" || point.Name == cut.Name))
+            .GroupBy(point => (point.Kind, point.Name))
+            .Any(points => points.Count() > isolated.Count(lost => (lost.Kind, lost.Name) == points.Key && lost.For == cut.For));
     }
 
     /// <summary>The component a point lands in, or 0 where nothing near it is standable. A marker's own cell
