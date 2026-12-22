@@ -1,7 +1,9 @@
+using PgmStudio.Build.Builder;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Sketch;
 using PgmStudio.Build.Stamping;
+using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Vocabulary;
@@ -13,21 +15,28 @@ namespace PgmStudio.Build;
 public sealed class BuildSite
 {
     private readonly Lazy<WorldProvenance> laidGround;
+    private readonly Lazy<Func<int, int, int, bool>> held;
+    private readonly Lazy<Columns> protectedGround;
     private DressingSite? dressing;
 
     /// <summary>The site of <paramref name="map"/> on its laid ground.</summary>
-    public BuildSite(ReadMap map, BuiltTerrain terrain, Standing standing)
+    public BuildSite(ReadMap map, BuildGround ground, Standing standing)
     {
-        (Map, Terrain, Standing) = (map, terrain, standing);
+        (Map, Ground, Standing) = (map, ground, standing);
         var last = Log.Steps.LastOrDefault();
         laidGround = new(() => last is null ? Log : Log.After(last));
+        held = new(HeldCourses);
+        protectedGround = new(() => (map.Intent.Wools ?? []).SelectMany(standing.ProtectionOf).Concat(map.Intent.Spawns.SelectMany(standing.ProtectionOf)).Ground());
     }
 
     /// <summary>The map as the reader read it.</summary>
     public ReadMap Map { get; }
 
-    /// <summary>The ground as it was laid.</summary>
-    public BuiltTerrain Terrain { get; }
+    /// <summary>The ground a sketch lays, with its things and enclosures.</summary>
+    public BuildGround Ground { get; }
+
+    /// <summary>The terrain of <see cref="Ground"/>.</summary>
+    public BuiltTerrain Terrain => Ground.Terrain;
 
     /// <summary>Where the pieces of the intent stand.</summary>
     public Standing Standing { get; }
@@ -42,7 +51,10 @@ public sealed class BuildSite
     public WorldProvenance LaidGround => laidGround.Value;
 
     /// <summary>The underground sections.</summary>
-    public IReadOnlyList<Enclosure> Enclosures { get; init; } = [];
+    public IReadOnlyList<Enclosure> Enclosures => Ground.Enclosures ?? [];
+
+    /// <summary>The ground of every spawn and wool room no player may edit.</summary>
+    public Columns Protected => protectedGround.Value;
 
     /// <summary>The course a sky marker hangs at.</summary>
     public int MarkerFloor { get; init; }
@@ -56,13 +68,32 @@ public sealed class BuildSite
     /// <summary>The first air course over each column a room's foundation levels.</summary>
     public Dictionary<(int X, int Z), int> Plinths { get; } = [];
 
-    /// <summary>Where the props go, read once the ground is painted and carved; a prop placed before throws.</summary>
-    public DressingSite Dressing => dressing ?? throw new InvalidOperationException("a prop is placed before the site is dressed");
+    /// <summary>Where the props go, read when the first of them is placed.</summary>
+    public DressingSite Dressing => dressing ??= new DressingSite(World, Log, DressingContext.Of(this), Map.Pieces);
 
     /// <summary>Opens the ground <paramref name="context"/> reads to the props.</summary>
     public void Dress(DressingContext context) => dressing = new DressingSite(World, Log, context, Map.Pieces);
 
+    /// <summary>Whether a game piece or a thing holds a course, read once the game pieces stand.</summary>
+    public bool Held(int x, int y, int z) => held.Value(x, y, z);
+
     /// <summary>Lays <paramref name="stamp"/> as <paramref name="piece"/>, on the ground of <paramref name="layer"/> in <paramref name="ground"/> or the log.</summary>
     public void Place(Stamp stamp, Piece piece, string? layer = null, WorldProvenance? ground = null) =>
         Placer.Place(World, Log, stamp, piece, Terrain.Under(layer), ground);
+
+    private Func<int, int, int, bool> HeldCourses()
+    {
+        var courses = new Dictionary<(int X, int Z), List<(int Floor, int Top)>>();
+        void Hold((int X, int Z) cell, int floor, int top)
+        {
+            if (!courses.TryGetValue(cell, out var spans)) courses[cell] = spans = [];
+            spans.Add((floor, top));
+        }
+        foreach (var step in Log.Steps.Where(DressingScope.Stamps))
+            foreach (var cell in step.Columns)
+                Hold(cell, step.CoursesAt(cell).Lowest, step.CoursesAt(cell).Highest + 1);
+        foreach (var ((_, x, z), spans) in TerrainBuilder.SpansOf(Ground.Columns, Ground.ThingLayers))
+            foreach (var (floor, top) in spans) Hold((x, z), floor, top);
+        return (x, y, z) => courses.TryGetValue((x, z), out var spans) && spans.Any(span => y >= span.Floor && y < span.Top);
+    }
 }

@@ -1,6 +1,9 @@
+using PgmStudio.Build.Brushes;
+using PgmStudio.Build.Change;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Lay;
 using PgmStudio.Build.Overlay;
+using PgmStudio.Build.Paint;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
@@ -36,6 +39,8 @@ public static class OperationTable
         Placed<MarkerSettings>(PieceKinds.Marker, BuildStages.GamePieces, GoalOperations.Marker),
         Placed<Intent.SpawnerIntent>(PieceKinds.Spawner, BuildStages.GamePieces, StructureOperations.SpawnerPad),
         Placed<Intent.ScoreBoxIntent>(PieceKinds.ScoreBox, BuildStages.GamePieces, StructureOperations.ScoreBox),
+        Whole<MapPaint>(PieceKinds.Paint, BuildStages.Paint, BuildOperations.Paint, PaintOperations.Themes),
+        Each<CarveSpec>(PieceKinds.Carve, BuildStages.Caves, BuildOperations.Change, CarveOperations.Carve),
         Dressed<FluidProp>(PieceKinds.Fluid, BuildStages.Fluids, BuildOperations.Lay, FluidOperations.Fluid),
         Dressed<StrokeProp>(PieceKinds.Stroke, BuildStages.Populate, BuildOperations.Overlay, StrokeOperations.Stroke),
         Dressed<HouseProp>(PieceKinds.House, BuildStages.Populate, BuildOperations.Place, HouseOperations.House),
@@ -45,6 +50,7 @@ public static class OperationTable
         Dressed<SchematicProp>(PieceKinds.Schematic, BuildStages.Populate, BuildOperations.Place, PropOperations.Schematic),
         Dressed<FloraProp>(PieceKinds.Flora, BuildStages.Populate, BuildOperations.Overlay, FloraOperations.Flora),
         Dressed<CloudProp>(PieceKinds.Cloud, BuildStages.Populate, BuildOperations.Place, PropOperations.Cloud),
+        Whole<MapPaint>(PieceKinds.Snow, BuildStages.Populate, BuildOperations.Overlay, SnowOperations.Snow),
         Placed<Intent.ObserverIntent>(PieceKinds.Observer, BuildStages.Populate, StructureOperations.Observer),
     ];
 
@@ -55,11 +61,16 @@ public static class OperationTable
     public static OperationRow Of(Piece piece) => piece.Settings is { } settings && ByStatement.TryGetValue((piece.Id.Kind, settings.GetType()), out var row)
         ? row : throw new ArgumentException($"no operation builds {piece.Id} from {piece.Settings?.GetType().Name ?? "no settings"}", nameof(piece));
 
-    private static OperationRow Placed<T>(string word, string stage, Action<BuildSite, Piece, T> run) =>
-        new(word, stage, BuildOperations.Place, typeof(T), (site, pieces) =>
+    private static OperationRow Placed<T>(string word, string stage, Action<BuildSite, Piece, T> run) => Each(word, stage, BuildOperations.Place, run);
+
+    private static OperationRow Each<T>(string word, string stage, string operation, Action<BuildSite, Piece, T> run) =>
+        new(word, stage, operation, typeof(T), (site, pieces) =>
         {
             foreach (var piece in pieces) run(site, piece, (T)piece.Settings!);
         });
+
+    private static OperationRow Whole<T>(string word, string stage, string operation, Action<BuildSite, T> run) =>
+        new(word, stage, operation, typeof(T), (site, pieces) => run(site, (T)pieces[0].Settings!));
 
     private static OperationRow Dressed<T>(string word, string stage, string operation, Action<DressingSite, PropCopies<T>> run) where T : PlacedProp =>
         new(word, stage, operation, typeof(T), (site, pieces) => run(site.Dressing, new PropCopies<T>((T)pieces[0].Settings!, pieces)));

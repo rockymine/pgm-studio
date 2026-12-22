@@ -46,18 +46,18 @@ capture points, the flags, the score boxes and the spawner pads. Then come the *
 carve, the **fluids**, and **populate**: the roads, houses, chests, boulders, trees, schematics, flora and clouds the
 dressing places, the snow a theme states and the observer platform.
 
-`BuildOn` reads the map besides its intent only through `BuildOptions`: the room shells, the symmetry, the paint
-resolver, the carves, the props, the cells kept clear, the stack's water and the biome field, which
+`BuildOn` reads the map besides its intent only through `BuildOptions`: the room shells, the paint of every column
+(`MapPaint`), the carves, the props, the cells kept clear, the stack's water and the biome field, which
 `BuildOptions.OfSketch` reads off the layout. `BuildGround.OfSketch` is the one ground source.
 
 **A map's documents become one piece list before the first block of a game piece is laid.** `PieceReader.Read` copies
 the intent's statements onto every team's side and runs `ReaderTable`, one row for each field a piece is stated in:
 the document, the field, the piece words it becomes, whether the symmetry copies it, and the function that lists its
-pieces. The intent states the game pieces, the layout states the props.
+pieces. The intent states the game pieces. The layout states the themes, the carves and the props.
 
 A `Piece` holds its id, where it stands, its parent, its library recipe and its settings, which the record file leaves
-out. The rows stand in build order, so the list does too. The ground, the paint, the carves and the snow are not in
-the list yet; `BuildOn` calls them between its pieces.
+out. The rows stand in build order, so the list does too. The ground, the water of its modifiers and the biomes are
+not in the list yet.
 
 **A piece word names a recipe and an operation.** `RecipeCatalogue` states the settings types of each word, its size
 or how the size is found, and whether it takes its colour from a team. The reader refuses a piece whose settings are
@@ -68,8 +68,9 @@ A chest has a row for each document that states one: the wall chest of the inten
 
 **One loop builds the list.** `BuildLoop.Run` opens a stage in the log and runs the operation of each of its pieces on
 the `BuildSite`. A prop and its copies reach their operation together as `PropCopies`, since they stand together or
-not at all; what they read and write of the dressed ground is the `DressingSite`. The observer platform is built after
-the snow, which `BuildOn` still calls by hand. A new kind of piece is a row in each table and its function.
+not at all; what they read and write of the dressed ground is the `DressingSite`. The themes are painted together,
+because a column's theme is found for the whole map at once, and so is their snow. A new kind of piece is a row in each
+table and its function.
 
 **One function sets a block, and it appends one step to the log.** `Commit.Write` takes a piece and its blocks per
 part, writes them into the world and appends a `BuildStep` to the `WorldProvenance`. Nothing else sets a block of the

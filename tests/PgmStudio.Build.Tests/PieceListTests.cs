@@ -1,6 +1,8 @@
 using System.Text.Json;
 using PgmStudio.Build.Builder;
+using PgmStudio.Build.Brushes;
 using PgmStudio.Build.Dressing;
+using PgmStudio.Build.Paint;
 using PgmStudio.Build.Painting;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Sketch;
@@ -18,7 +20,6 @@ public sealed class PieceListTests
     /// <summary>The words the builder still calls by hand; a line may only leave.</summary>
     private static readonly string[] ByHand =
     [
-        PieceKinds.Snow, PieceKinds.Paint, PieceKinds.Carve,
         PieceKinds.Enclosure, PieceKinds.Shape, PieceKinds.Modifier, PieceKinds.Fix, PieceKinds.Room, PieceKinds.Ground,
     ];
 
@@ -61,7 +62,7 @@ public sealed class PieceListTests
             foreach (var name in row.Field.Split('.'))
             {
                 var member = at.GetProperties().Single(property => JsonNamingPolicy.CamelCase.ConvertName(property.Name) == name).PropertyType;
-                at = member.IsGenericType ? member.GetGenericArguments()[0] : member;
+                at = member.IsGenericType ? member.GetGenericArguments()[^1] : member;
                 if (at == typeof(JsonElement)) at = typeof(DressingDoc);
             }
         }
@@ -76,7 +77,7 @@ public sealed class PieceListTests
         {
             var pieces = row.Pieces(map).ToList();
             await Assert.That(pieces.Select(piece => piece.Id.Kind).Except(row.Words)).IsEmpty();
-            var once = !row.Folded || row.Words.Contains(PieceKinds.Outline);
+            var once = !row.Folded || row.Words.Contains(PieceKinds.Outline) || row.Words.Contains(PieceKinds.Carve);
             foreach (var word in row.Words)
                 await Assert.That(pieces.Count(piece => piece.Id.Kind == word)).IsEqualTo(once ? 1 : 2).Because($"{row.Field} becomes {word}");
         }
@@ -106,7 +107,9 @@ public sealed class PieceListTests
     }
 
     private static BuildOptions Options(Fold fold) => new(
-        RoomShells.BuiltIn, (_, _, _) => new CellPaint(TerrainTheme.Default), [], Props, [], null, null, ChestLoadouts.Seeded);
+        RoomShells.BuiltIn, MapPaint.Plain with { Themes = [("snowy", TerrainTheme.Default with { Snow = new SnowFall() })] },
+        [new Piece(new PieceId(PieceKinds.Carve, "adit", 0), new Placement(default, Height.OnGround), Settings: new CarveSpec())],
+        Props, [], null, null, ChestLoadouts.Seeded);
 
     private static readonly PlacedProp[] Props =
     [

@@ -109,7 +109,7 @@ every pull request. `tools/census.sh --sizes` prints files, lines and what each 
 |---|---|
 | `Analysis` | `Footprint/` · `Playability/` · `Region/` · `Scan/` · `Suggest/` |
 | `Api` | `Access/` · `Endpoints/` · `Http/` · `Services/` |
-| `Build` | `Brushes/` · `Builder/` · `Composition/` · `Dressing/` · `Houses/` · `Lay/` · `Library/` · `Overlay/` · `Paint/` · `Painting/` · `Place/` · `Reading/` · `Render/` · `Scan/` · `Sketch/` · `Stamping/` · `Suggest/` · `Views/` |
+| `Build` | `Brushes/` · `Builder/` · `Change/` · `Composition/` · `Dressing/` · `Houses/` · `Lay/` · `Library/` · `Overlay/` · `Paint/` · `Painting/` · `Place/` · `Reading/` · `Render/` · `Scan/` · `Sketch/` · `Stamping/` · `Suggest/` · `Views/` |
 | `Client` | `Components/` · `Features/` · `Layout/` · `Models/` · `Pages/` |
 | `Contracts` | flat |
 | `Criteria` | `Blocks/` · `Goals/` · `Ground/` · `Judging/` · `Layout/` · `Pieces/` · `Zones/` |
