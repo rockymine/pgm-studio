@@ -18,20 +18,20 @@ public sealed class PlayPieceSettingsTests
     {
         Spawns =
         [
-            new SpawnIntent { Id = "spawn-red", Team = "red", Stamp = new StampId("spawn", "0", 0), Yaw = 270,
+            new SpawnIntent { Id = "spawn-red", Team = "red", Stamp = new PieceId("spawn", "0", 0), Yaw = 270,
                               Doors = [new StatedDoor("east")], Protection = [new Rectangle(-40, -6, -30, 6)] },
-            new SpawnIntent { Id = "spawn-blue", Team = "blue", Stamp = new StampId("spawn", "0", 1), Yaw = 90,
+            new SpawnIntent { Id = "spawn-blue", Team = "blue", Stamp = new PieceId("spawn", "0", 1), Yaw = 90,
                               Doors = [new StatedDoor("west")], Protection = [new Rectangle(30, -6, 40, 6)] },
         ],
-        Wools = [new WoolIntent { Id = "wool-red", Owner = "red", Stamp = new StampId(ThingKinds.WoolRoom, "0", 0) },
-                 new WoolIntent { Id = "wool-blue", Owner = "blue", Stamp = new StampId(ThingKinds.WoolRoom, "0", 1) }],
+        Wools = [new WoolIntent { Id = "wool-red", Owner = "red", Stamp = new PieceId(PieceKinds.WoolRoom, "0", 0) },
+                 new WoolIntent { Id = "wool-blue", Owner = "blue", Stamp = new PieceId(PieceKinds.WoolRoom, "0", 1) }],
         Destroyables =
         [
-            new DestroyableIntent { Id = "destroyable-red", Owner = "red", Name = "Red Monument", Stamp = new StampId("destroyable", "0", 0) },
-            new DestroyableIntent { Id = "destroyable-blue", Owner = "blue", Name = "Blue Monument", Stamp = new StampId("destroyable", "0", 1) },
+            new DestroyableIntent { Id = "destroyable-red", Owner = "red", Name = "Red Monument", Stamp = new PieceId("destroyable", "0", 0) },
+            new DestroyableIntent { Id = "destroyable-blue", Owner = "blue", Name = "Blue Monument", Stamp = new PieceId("destroyable", "0", 1) },
         ],
-        Cores = [new CoreIntent { Id = "core-red", Owner = "red", Stamp = new StampId("core", "0", 0) },
-                 new CoreIntent { Id = "core-blue", Owner = "blue", Stamp = new StampId("core", "0", 1) }],
+        Cores = [new CoreIntent { Id = "core-red", Owner = "red", Stamp = new PieceId("core", "0", 0) },
+                 new CoreIntent { Id = "core-blue", Owner = "blue", Stamp = new PieceId("core", "0", 1) }],
     };
 
     [Test]

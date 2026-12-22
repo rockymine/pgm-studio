@@ -78,8 +78,8 @@ public static class WorldProvenanceFile
         if (sidecar?.Steps is null) return null;
 
         var owners = sidecar.Owners ?? [];
-        StampId? OwnerOf(int id) => id > 0 && id <= owners.Count
-            ? new StampId(owners[id - 1].Kind, owners[id - 1].Unit, owners[id - 1].Image)
+        PieceId? OwnerOf(int id) => id > 0 && id <= owners.Count
+            ? new PieceId(owners[id - 1].Kind, owners[id - 1].Unit, owners[id - 1].Image)
             : null;
         var provenance = new WorldProvenance();
         foreach (var step in sidecar.Steps)
@@ -111,8 +111,8 @@ public static class WorldProvenanceFile
 
     private static Sidecar Encode(WorldProvenance provenance)
     {
-        var ownerIds = new Dictionary<StampId, int>();
-        int OwnerId(StampId? owner)
+        var ownerIds = new Dictionary<PieceId, int>();
+        int OwnerId(PieceId? owner)
         {
             if (owner is not { } stamp) return 0;
             if (ownerIds.TryGetValue(stamp, out var id)) return id;
@@ -133,7 +133,7 @@ public static class WorldProvenanceFile
     }
 
     private static List<Run> EncodeStacks(
-        IReadOnlyDictionary<(int X, int Z), IReadOnlyList<ColumnClaim>> stacks, Func<StampId?, int> ownerId)
+        IReadOnlyDictionary<(int X, int Z), IReadOnlyList<ColumnClaim>> stacks, Func<PieceId?, int> ownerId)
     {
         var runs = new List<Run>();
         for (var depth = 0; ; depth++)
@@ -146,7 +146,7 @@ public static class WorldProvenanceFile
 
     /// <summary>A step's claims as runs: one per contiguous stretch of a Z row claimed alike, its owner a slot of the
     /// id table.</summary>
-    private static List<Run> EncodeClaims(IReadOnlyDictionary<(int X, int Z), ColumnClaim> claims, Func<StampId?, int> ownerId)
+    private static List<Run> EncodeClaims(IReadOnlyDictionary<(int X, int Z), ColumnClaim> claims, Func<PieceId?, int> ownerId)
     {
         var runs = new List<Run>();
         foreach (var row in claims.GroupBy(claim => claim.Key.Z).OrderBy(group => group.Key))
@@ -170,10 +170,10 @@ public static class WorldProvenanceFile
         return runs;
     }
 
-    private static List<Run> EncodeCourses(IReadOnlyDictionary<(int X, int Z), CourseSet> courses, Func<StampId?, int> ownerId) =>
+    private static List<Run> EncodeCourses(IReadOnlyDictionary<(int X, int Z), CourseSet> courses, Func<PieceId?, int> ownerId) =>
         EncodeClaims(courses.ToDictionary(column => column.Key, column => new ColumnClaim(null, column.Value)), ownerId);
 
-    private static Run RunOf(int z, int minX, int maxX, ColumnClaim claim, Func<StampId?, int> ownerId) =>
+    private static Run RunOf(int z, int minX, int maxX, ColumnClaim claim, Func<PieceId?, int> ownerId) =>
         new(z, minX, maxX, ownerId(claim.Owner), claim.Span?.Floor, claim.Span?.TopCourse,
             claim.Courses is { IsRun: false, IsEmpty: false } broken
                 ? [.. broken.Runs().SelectMany(run => new[] { run.Floor, run.TopCourse })] : null, claim.Part);

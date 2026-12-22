@@ -16,13 +16,13 @@ public sealed class RoomCheckTests
 {
     private static SpawnIntent Spawn() => new()
     {
-        Id = "spawn-red", Team = "red", Stamp = new StampId("spawn", "0", 0), Doors = [new StatedDoor("east")],
+        Id = "spawn-red", Team = "red", Stamp = new PieceId("spawn", "0", 0), Doors = [new StatedDoor("east")],
         Point = new Pt(10.5, 12, 10.5), Protection = [new Rectangle(0, 0, 20, 20)], House = RoomHouse.Over(new Rectangle(4, 4, 16, 16)),
     };
 
     private static WoolIntent Wool(string id, int image = 0) => new()
     {
-        Id = id, Owner = "blue", Stamp = new StampId(ThingKinds.WoolRoom, id, image), Spawn = new Pt(40.5, 12, 10.5),
+        Id = id, Owner = "blue", Stamp = new PieceId(PieceKinds.WoolRoom, id, image), Spawn = new Pt(40.5, 12, 10.5),
         Protection = [new Rectangle(32, 2, 50, 18)], House = RoomHouse.Over(new Rectangle(35, 5, 47, 15)),
         Monuments = [new MonumentIntent { Team = "red", Location = new Pt(10, 12, 10) }],
     };
@@ -42,7 +42,7 @@ public sealed class RoomCheckTests
     {
         WoolIntent Near(string id, int image) => Wool(id) with
         {
-            Stamp = new StampId(ThingKinds.WoolRoom, "wool-lime", image), Spawn = new Pt(35.5, 12, 10.5),
+            Stamp = new PieceId(PieceKinds.WoolRoom, "wool-lime", image), Spawn = new Pt(35.5, 12, 10.5),
         };
         var intent = Clean() with { Wools = [Near("wool-lime", 0), Near("wool-lime-2", 1)] };
 

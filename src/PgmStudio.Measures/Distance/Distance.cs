@@ -10,7 +10,7 @@ namespace PgmStudio.Measures;
 public static class Distance
 {
     /// <summary>How two things lie to each other: the steps, the straight distance and the faces between their blocks.</summary>
-    public static BlockRelation Between(WorldProvenance record, StampId first, StampId second) =>
+    public static BlockRelation Between(WorldProvenance record, PieceId first, PieceId second) =>
         BlockRelation.Of(record.BlocksOf(first), record.BlocksOf(second));
 
     /// <summary>The fewest steps from <paramref name="subject"/> to a block outside it, or null beyond <paramref name="within"/>.</summary>

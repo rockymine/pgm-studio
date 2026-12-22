@@ -10,24 +10,24 @@ namespace PgmStudio.Build.Tests;
 /// other, so two entries of one form would mean different things and nothing could pair a stamp with its own
 /// mirror. What is asserted here is that identity and image are separate answers.
 /// </summary>
-public sealed class StampIdTests
+public sealed class PieceIdTests
 {
     [Test]
     public async Task A_stamp_id_names_its_kind_from_the_one_set_or_is_unset()
     {
-        await Assert.That(() => new StampId("ironcube", "0", 0)).Throws<ArgumentException>();
-        await Assert.That(() => new StampId(ThingKinds.Wall, "0", 0) with { Kind = "thing" }).Throws<ArgumentException>();
-        await Assert.That(() => System.Text.Json.JsonSerializer.Deserialize<StampId>("""{"kind":"wool","unit":"0","image":0}""",
+        await Assert.That(() => new PieceId("ironcube", "0", 0)).Throws<ArgumentException>();
+        await Assert.That(() => new PieceId(PieceKinds.Wall, "0", 0) with { Kind = "thing" }).Throws<ArgumentException>();
+        await Assert.That(() => System.Text.Json.JsonSerializer.Deserialize<PieceId>("""{"kind":"wool","unit":"0","image":0}""",
             new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web))).Throws<ArgumentException>();
-        await Assert.That(default(StampId).Kind).IsNull();
-        foreach (var kind in ThingKinds.All)
-            await Assert.That(new StampId(kind, "0", 0).Kind).IsEqualTo(kind);
+        await Assert.That(default(PieceId).Kind).IsNull();
+        foreach (var kind in PieceKinds.All)
+            await Assert.That(new PieceId(kind, "0", 0).Kind).IsEqualTo(kind);
     }
 
     [Test]
     public async Task Two_images_of_one_unit_share_an_identity_and_differ_only_in_the_image()
     {
-        var authored = new StampId("house", "w1", 0);
+        var authored = new PieceId("house", "w1", 0);
         var mirror = authored.At(1);
 
         await Assert.That(mirror.Identity).IsEqualTo(authored.Identity);
@@ -39,17 +39,17 @@ public sealed class StampIdTests
     public async Task Two_units_of_one_kind_do_not_share_an_identity()
     {
         // The half that matters as much: collapsing the images must not collapse the things.
-        await Assert.That(new StampId("house", "w1", 0).Identity)
-                    .IsNotEqualTo(new StampId("house", "w2", 0).Identity);
-        await Assert.That(new StampId("spawn", "0", 0).Identity)
-                    .IsNotEqualTo(new StampId(ThingKinds.WoolRoom, "0", 0).Identity);
+        await Assert.That(new PieceId("house", "w1", 0).Identity)
+                    .IsNotEqualTo(new PieceId("house", "w2", 0).Identity);
+        await Assert.That(new PieceId("spawn", "0", 0).Identity)
+                    .IsNotEqualTo(new PieceId(PieceKinds.WoolRoom, "0", 0).Identity);
     }
 
     [Test]
     public async Task A_claim_answers_the_id_that_made_it()
     {
         var provenance = new WorldProvenance();
-        var stamp = new StampId("spawn", "s1", 1);
+        var stamp = new PieceId("spawn", "s1", 1);
         provenance.ClaimRect(0, 0, 2, 2, 0, 5, stamp);
 
         await Assert.That(provenance.StackAt(1, 1).LastOrDefault().Owner).IsEqualTo(stamp);
@@ -73,8 +73,8 @@ public sealed class StampIdTests
         // The distinction the Prop layer exists for: a reader asking for buildings must not be handed a tree,
         // however the tree's blocks happen to read.
         var provenance = new WorldProvenance();
-        provenance.Claim(0, 0, 0, 5, new StampId("tree", "t1", 0));
-        provenance.Claim(1, 0, 0, 5, new StampId("house", "h1", 0));
+        provenance.Claim(0, 0, 0, 5, new PieceId("tree", "t1", 0));
+        provenance.Claim(1, 0, 0, 5, new PieceId("house", "h1", 0));
 
         await Assert.That(provenance.StackAt(0, 0).LastOrDefault().Built).IsFalse();
         await Assert.That(provenance.StackAt(1, 0).LastOrDefault().Built).IsTrue();
@@ -87,9 +87,9 @@ public sealed class StampIdTests
         try
         {
             var written = new WorldProvenance();
-            written.Claim(0, 0, 0, 5, new StampId("tree", "t1", 0));
-            written.Claim(1, 0, 0, 5, new StampId("tree", "t1", 1));
-            written.Claim(2, 0, 0, 5, new StampId("house", "h1", 0));
+            written.Claim(0, 0, 0, 5, new PieceId("tree", "t1", 0));
+            written.Claim(1, 0, 0, 5, new PieceId("tree", "t1", 1));
+            written.Claim(2, 0, 0, 5, new PieceId("house", "h1", 0));
             written.AddStep(Stamps());
             WorldProvenanceFile.Write(written, dir);
 
@@ -97,8 +97,8 @@ public sealed class StampIdTests
 
             // Three fields, three layers, both images — all of it back, or the record proves nothing to a
             // reader that comes to it off disk rather than in memory.
-            await Assert.That(read.StackAt(0, 0).LastOrDefault().Owner).IsEqualTo(new StampId("tree", "t1", 0));
-            await Assert.That(read.StackAt(1, 0).LastOrDefault().Owner).IsEqualTo(new StampId("tree", "t1", 1));
+            await Assert.That(read.StackAt(0, 0).LastOrDefault().Owner).IsEqualTo(new PieceId("tree", "t1", 0));
+            await Assert.That(read.StackAt(1, 0).LastOrDefault().Owner).IsEqualTo(new PieceId("tree", "t1", 1));
             await Assert.That(read.StackAt(1, 0).LastOrDefault().Built).IsFalse();
             await Assert.That(read.StackAt(2, 0).LastOrDefault().Built).IsTrue();
             await Assert.That(read.StackAt(0, 0).LastOrDefault().Owner!.Value.Identity).IsEqualTo(read.StackAt(1, 0).LastOrDefault().Owner!.Value.Identity);

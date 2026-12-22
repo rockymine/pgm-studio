@@ -15,8 +15,8 @@ public sealed class SpacingCriteriaTests
 {
     private const int Length = 120;
 
-    private static readonly StampId Red = new(ThingKinds.Destroyable, "middle", 0);
-    private static readonly StampId Blue = new(ThingKinds.Destroyable, "middle", 1);
+    private static readonly PieceId Red = new(PieceKinds.Destroyable, "middle", 0);
+    private static readonly PieceId Blue = new(PieceKinds.Destroyable, "middle", 1);
 
     private static IReadOnlyList<Judgement> Judge(int redX, IReadOnlyList<StrokeRoute>? routes = null, int moatX = int.MinValue)
     {
@@ -37,8 +37,8 @@ public sealed class SpacingCriteriaTests
         {
             Spawns =
             [
-                new SpawnIntent { Team = "red", Stamp = new StampId(ThingKinds.Spawn, "end", 0), Point = new Pt(0.5, 10, 2.5) },
-                new SpawnIntent { Team = "blue", Stamp = new StampId(ThingKinds.Spawn, "end", 1), Point = new Pt(Length + 0.5, 10, 2.5) },
+                new SpawnIntent { Team = "red", Stamp = new PieceId(PieceKinds.Spawn, "end", 0), Point = new Pt(0.5, 10, 2.5) },
+                new SpawnIntent { Team = "blue", Stamp = new PieceId(PieceKinds.Spawn, "end", 1), Point = new Pt(Length + 0.5, 10, 2.5) },
             ],
             Destroyables =
             [
@@ -70,7 +70,7 @@ public sealed class SpacingCriteriaTests
     [Test]
     public async Task A_goal_no_laid_path_comes_near_is_off_the_paths()
     {
-        var path = new StrokeRoute(new StampId(ThingKinds.Stroke, "lane", 0), ClaimsGround: true, [.. Enumerable.Range(0, 20).Select(x => (x, 2))]);
+        var path = new StrokeRoute(new PieceId(PieceKinds.Stroke, "lane", 0), ClaimsGround: true, [.. Enumerable.Range(0, 20).Select(x => (x, 2))]);
 
         var faults = Judge(redX: 15, [path]).Where(fault => fault.Criterion == SpacingCriteria.GoalOnAPath).Select(fault => fault.Subject).ToList();
 

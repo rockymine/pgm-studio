@@ -138,14 +138,14 @@ public static class SymmetryExpander
     /// <summary>The identity an authored entry carries into its orbit. An intent compiled from a plan already
     /// has one; one authored in Configure does not, so it is given its list index here — <b>before</b> the
     /// fan, because after it the images are exactly what cannot be told apart. Every image then differs from
-    /// the authored unit only in <see cref="StampId.Image"/>.</summary>
-    private static StampId Seed(StampId stamp, string kind, int index)
+    /// the authored unit only in <see cref="PieceId.Image"/>.</summary>
+    private static PieceId Seed(PieceId stamp, string kind, int index)
         => !string.IsNullOrEmpty(stamp.Kind) ? stamp
-         : new StampId(kind, index.ToString(System.Globalization.CultureInfo.InvariantCulture), 0);
+         : new PieceId(kind, index.ToString(System.Globalization.CultureInfo.InvariantCulture), 0);
 
     private static List<SpawnIntent> FillSpawns(List<SpawnIntent> authored, List<TeamDef> teams, SymmetryFrame sym, int order)
     {
-        var seeded = authored.Select((s, index) => s with { Stamp = Seed(s.Stamp, ThingKinds.Spawn, index) }).ToList();
+        var seeded = authored.Select((s, index) => s with { Stamp = Seed(s.Stamp, PieceKinds.Spawn, index) }).ToList();
         var result = new List<SpawnIntent>(seeded);
         var have = new HashSet<string>(seeded.Select(s => s.Team));
         foreach (var src in seeded)
@@ -177,7 +177,7 @@ public static class SymmetryExpander
     private static List<WoolIntent>? FillWools(List<WoolIntent>? authored, List<TeamDef> teams, SymmetryFrame sym, int order)
     {
         if (authored is null) return null;
-        var seeded = authored.Select((w, index) => w with { Stamp = Seed(w.Stamp, ThingKinds.WoolRoom, index) }).ToList();
+        var seeded = authored.Select((w, index) => w with { Stamp = Seed(w.Stamp, PieceKinds.WoolRoom, index) }).ToList();
         var result = new List<WoolIntent>(seeded);
         var have = new HashSet<string>(seeded.Select(w => w.Owner));
         foreach (var src in seeded)
@@ -224,7 +224,7 @@ public static class SymmetryExpander
         List<DestroyableIntent>? authored, List<TeamDef> teams, SymmetryFrame sym, int order)
     {
         if (authored is null) return null;
-        var seeded = authored.Select((d, index) => d with { Stamp = Seed(d.Stamp, ThingKinds.Destroyable, index) }).ToList();
+        var seeded = authored.Select((d, index) => d with { Stamp = Seed(d.Stamp, PieceKinds.Destroyable, index) }).ToList();
         var result = new List<DestroyableIntent>(seeded);
         var have = new HashSet<string>(seeded.Select(d => d.Owner));
         foreach (var src in seeded)
@@ -256,7 +256,7 @@ public static class SymmetryExpander
         List<CoreIntent>? authored, List<TeamDef> teams, SymmetryFrame sym, int order)
     {
         if (authored is null) return null;
-        var seeded = authored.Select((c, index) => c with { Stamp = Seed(c.Stamp, ThingKinds.Core, index) }).ToList();
+        var seeded = authored.Select((c, index) => c with { Stamp = Seed(c.Stamp, PieceKinds.Core, index) }).ToList();
         var result = new List<CoreIntent>(seeded);
         var have = new HashSet<string>(seeded.Select(core => core.Owner));
         foreach (var src in seeded)
@@ -353,7 +353,7 @@ public static class SymmetryExpander
         List<ControlPointIntent>? authored, SymmetryFrame sym, int order)
     {
         if (authored is null) return null;
-        var result = authored.Select((p, index) => p with { Stamp = Seed(p.Stamp, ThingKinds.ControlPoint, index) }).ToList();
+        var result = authored.Select((p, index) => p with { Stamp = Seed(p.Stamp, PieceKinds.ControlPoint, index) }).ToList();
         var placed = result.Select(p => Pad(p.Anchor, p.Size)).ToList();
 
         foreach (var src in result.ToList())
@@ -389,7 +389,7 @@ public static class SymmetryExpander
         {
             Posts = [.. flag.Posts.Select((post, i) => post with
             {
-                Stamp = !string.IsNullOrEmpty(post.Stamp.Kind) ? post.Stamp : new StampId(ThingKinds.FlagPost, $"{f}-{i}", 0),
+                Stamp = !string.IsNullOrEmpty(post.Stamp.Kind) ? post.Stamp : new PieceId(PieceKinds.FlagPost, $"{f}-{i}", 0),
             })],
         }).ToList();
 

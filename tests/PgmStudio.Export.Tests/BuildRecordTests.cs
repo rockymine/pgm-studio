@@ -44,7 +44,7 @@ public sealed class BuildRecordTests
         Meta = new MetaIntent { Name = "Test", Authors = [new AuthorIntent { Name = "alice" }] },
     };
 
-    private static readonly string[] Standing = [ThingKinds.IronCube, ThingKinds.Chest, ThingKinds.FlagPost, ThingKinds.RedstoneLine];
+    private static readonly string[] Standing = [PieceKinds.IronCube, PieceKinds.Chest, PieceKinds.FlagPost, PieceKinds.RedstoneLine];
 
     private static IEnumerable<string> Boards()
     {
@@ -61,7 +61,7 @@ public sealed class BuildRecordTests
         var boards = Boards().Select(layout => (Name: Path.GetFileName(layout), Layout: File.ReadAllText(layout),
                 Intent: JsonSerializer.Deserialize<MapIntent>(File.ReadAllText(layout.Replace(".layout.json", ".intent.json")), web)!))
             .Append(("flag", Layout, Intent() with { Flags = [flag] }));
-        var standing = new Dictionary<StampId, int>();
+        var standing = new Dictionary<PieceId, int>();
         foreach (var (name, layout, intent) in boards)
             foreach (var (thing, height) in HeightDifference.OfThings(WorldBuilder.Build(layout, intent).Provenance)
                          .Where(entry => Standing.Contains(entry.Key.Kind)))
@@ -101,9 +101,9 @@ public sealed class BuildRecordTests
     {
         var built = WorldBuilder.Build(Layout, Intent());
 
-        await Assert.That(built.Provenance.ClaimAt(35, 2, -35)?.Owner).IsEqualTo(new StampId(StageNames.Shape, "field", 0));
-        await Assert.That(built.Provenance.ClaimAt(-25, 7, 25)?.Owner).IsEqualTo(new StampId(StageNames.Shape, "hill", 0));
-        await Assert.That(built.Provenance.ClaimAt(25, 7, -25)?.Owner).IsEqualTo(new StampId(StageNames.Shape, "hill", 1));
+        await Assert.That(built.Provenance.ClaimAt(35, 2, -35)?.Owner).IsEqualTo(new PieceId(StageNames.Shape, "field", 0));
+        await Assert.That(built.Provenance.ClaimAt(-25, 7, 25)?.Owner).IsEqualTo(new PieceId(StageNames.Shape, "hill", 0));
+        await Assert.That(built.Provenance.ClaimAt(25, 7, -25)?.Owner).IsEqualTo(new PieceId(StageNames.Shape, "hill", 1));
     }
 
     [Test]

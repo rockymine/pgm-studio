@@ -83,11 +83,11 @@ public static class Extent
     }
 
     /// <summary>Per thing of <paramref name="layers"/>, the blocks it laid where an earlier claim held by <paramref name="under"/> stood.</summary>
-    public static IReadOnlyDictionary<StampId, List<(int X, int Y, int Z)>> LaidOver(WorldProvenance record,
-        IReadOnlySet<StampId> layers, Func<StampId, bool> under)
+    public static IReadOnlyDictionary<PieceId, List<(int X, int Y, int Z)>> LaidOver(WorldProvenance record,
+        IReadOnlySet<PieceId> layers, Func<PieceId, bool> under)
     {
-        var holder = new Dictionary<(int X, int Y, int Z), StampId?>();
-        var over = new Dictionary<StampId, List<(int X, int Y, int Z)>>();
+        var holder = new Dictionary<(int X, int Y, int Z), PieceId?>();
+        var over = new Dictionary<PieceId, List<(int X, int Y, int Z)>>();
         foreach (var step in record.Steps)
         {
             foreach (var (cell, removed) in step.Removed)

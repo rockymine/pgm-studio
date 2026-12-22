@@ -448,7 +448,7 @@ internal static class BoardCompiler
                 int x1 = r.MinX, z1 = r.MinZ, x2 = r.MaxX - 1, z2 = r.MaxZ - 1;
                 if (lineSeen.Add((x1, z1, x2, z2)) && lineSeen.Add((x2, z2, x1, z1)))
                     s.RedstoneLines.Add(new RedstoneLine(x1, z1, x2, z2,
-                        new StampId("redstoneline", entrance.ToString(System.Globalization.CultureInfo.InvariantCulture), k)));
+                        new PieceId("redstoneline", entrance.ToString(System.Globalization.CultureInfo.InvariantCulture), k)));
             }
         }
 
@@ -509,7 +509,7 @@ internal static class BoardCompiler
                 var onMinFace = thinAlongX ? face.MaxX <= r.MinX + 1 : face.MaxZ <= r.MinZ + 1;
                 var image = k;
                 var (wall, chests) = ApproachWalls.OverSeam(new ColumnRect(r.MinX, r.MinZ, r.MaxX, r.MaxZ), topY, onMinFace,
-                    new StampId("wall", unit, k), chest => new StampId("chest", $"{unit}-{chest}", image));
+                    new PieceId("wall", unit, k), chest => new PieceId("chest", $"{unit}-{chest}", image));
                 s.Walls.Add(wall);
                 s.Chests.AddRange(chests);
             }
@@ -582,7 +582,7 @@ internal static class BoardCompiler
     }
 
 
-    private static StampId Stamp(string kind, string authoredId, int index, int image)
+    private static PieceId Stamp(string kind, string authoredId, int index, int image)
         => new(kind, string.IsNullOrEmpty(authoredId) ? index.ToString(System.Globalization.CultureInfo.InvariantCulture) : authoredId, image);
 
     // A destroyable's or a core's anchor in blocks. Downstream flooring and snapping is the export

@@ -12,7 +12,7 @@ namespace PgmStudio.Build.Tests;
 /// <summary>The one placer: it lays every part of a stamp and claims each part by name for its owner.</summary>
 public sealed class PlacerTests
 {
-    private static readonly StampId Goal = new("destroyable", "d1", 0);
+    private static readonly PieceId Goal = new("destroyable", "d1", 0);
 
     private static readonly Placement AtOrigin = new(Goal, new Frame((0, 0)), new Height.Absolute(0));
 
@@ -178,10 +178,10 @@ public sealed class PlacerTests
     public async Task A_recipe_set_in_with_a_thing_of_its_own_is_claimed_for_that_thing()
     {
         var record = new WorldProvenance();
-        var inner = new StampId(ThingKinds.WoolMonument, "spawn:0", 0);
+        var inner = new PieceId(PieceKinds.WoolMonument, "spawn:0", 0);
         var outer = new Stamp([
             StampPart.Of("pad", [(0, 0, 0)], Blocks.Wool),
-            new StampInStamp(ThingKinds.WoolMonument, new Stamp([StampPart.Of("pedestal", [(0, 0, 0)], Blocks.Bedrock)]), new Frame((2, 0)), 1, inner),
+            new StampInStamp(PieceKinds.WoolMonument, new Stamp([StampPart.Of("pedestal", [(0, 0, 0)], Blocks.Bedrock)]), new Frame((2, 0)), 1, inner),
         ]);
         Placer.Place(new VoxelWorld(), record, outer, AtOrigin);
 

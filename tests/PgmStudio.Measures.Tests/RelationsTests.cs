@@ -5,8 +5,8 @@ namespace PgmStudio.Measures.Tests;
 
 public sealed class RelationsTests
 {
-    private static readonly StampId Marker = new("marker", "red", 0);
-    private static readonly StampId Pad = new("schematic", "lily-pads", 0);
+    private static readonly PieceId Marker = new("marker", "red", 0);
+    private static readonly PieceId Pad = new("schematic", "lily-pads", 0);
 
     // Flat ground 0..9 over a 21 by 21 board.
     private static WorldProvenance Board()
@@ -52,7 +52,7 @@ public sealed class RelationsTests
     [Test]
     public async Task A_pad_inlaid_in_an_island_lies_level_and_floats_with_it()
     {
-        var island = new StampId("schematic", "island", 0);
+        var island = new PieceId("schematic", "island", 0);
         var record = Board();
         record.ClaimRect(-3, -3, 3, 3, 30, 32, island);
         record.ClaimRect(0, 0, 1, 1, 32, 32, Marker);
@@ -75,7 +75,7 @@ public sealed class RelationsTests
     [Test]
     public async Task A_pad_inlaid_in_an_island_on_the_ground_does_not_float_with_it()
     {
-        var island = new StampId("schematic", "island", 0);
+        var island = new PieceId("schematic", "island", 0);
         var record = Board();
         record.ClaimRect(-3, -3, 3, 3, 10, 12, island);
         record.ClaimRect(0, 0, 1, 1, 12, 12, Marker);

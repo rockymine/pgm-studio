@@ -26,7 +26,7 @@ public static class StructureFinder
     public sealed record Structure(int MinX, int MaxX, int MinZ, int MaxZ, int Area, int RoofLow, int RoofHigh,
                                     int GroundAround, int GroundSpread, int BaseOffset, string Materials);
 
-    /// <summary>An accent slot per finding, equal for findings that share a <see cref="StampId.Identity"/>. Slots are
+    /// <summary>An accent slot per finding, equal for findings that share a <see cref="PieceId.Identity"/>. Slots are
     /// handed out in the identities' own sorted order rather than in discovery order, so the same board draws
     /// the same colours twice and a mirrored pair matches whichever half is found first. A finding with no
     /// identity at all — every one of them on a world with no provenance to read — keeps a slot of its own,
@@ -125,7 +125,7 @@ public static class StructureFinder
         // rather than flooded for adjacency; absent provenance, adjacency plus the step test is still the
         // only signal there is.
         var components = topOnGround is null
-            ? Flood(builtCells, topY, maximumStep).Select(cells => (Owner: (StampId?)null, Cells: cells))
+            ? Flood(builtCells, topY, maximumStep).Select(cells => (Owner: (PieceId?)null, Cells: cells))
             : builtCells.GroupBy(cell => topOnGround(cell.X, cell.Z)?.Owner)
                 .Select(group => (Owner: group.Key, Cells: (IReadOnlyList<(int X, int Z)>)[.. group]));
 

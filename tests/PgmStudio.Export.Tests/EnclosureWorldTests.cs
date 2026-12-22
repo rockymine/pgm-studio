@@ -84,8 +84,8 @@ public sealed class EnclosureWorldTests
     {
         Structures = new StructureIntent
         {
-            Walls = [new WallStructure([[-4, 30], [5, 30]], 5, new StampId("wall", "w", 0), Layer: layer)],
-            Chests = [new ChestMarker(0, 35, "south", new StampId("chest", "c", 0), Layer: layer)],
+            Walls = [new WallStructure([[-4, 30], [5, 30]], 5, new PieceId("wall", "w", 0), Layer: layer)],
+            Chests = [new ChestMarker(0, 35, "south", new PieceId("chest", "c", 0), Layer: layer)],
         },
     };
 
@@ -95,7 +95,7 @@ public sealed class EnclosureWorldTests
         var built = WorldBuilder.Build(Board, new MapIntent(), stopAfter: "ground");
         var lane = built.Enclosures!.Single(enclosure => enclosure.Floor.ContainsKey((0, 30)));
 
-        await Assert.That(lane.Thing.Kind).IsEqualTo(ThingKinds.Enclosure);
+        await Assert.That(lane.Thing.Kind).IsEqualTo(PieceKinds.Enclosure);
         var parts = built.Provenance.Steps.Where(step => step.Thing == lane.Id).Select(step => step.Part!).ToList();
         await Assert.That(parts).IsEquivalentTo(lane.Laid);
     }

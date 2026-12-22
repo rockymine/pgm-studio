@@ -11,7 +11,7 @@ namespace PgmStudio.Criteria.Tests;
 
 public sealed class BlockCriteriaTests
 {
-    private static readonly StampId Ground = new(ThingKinds.Shape, "ground", 0);
+    private static readonly PieceId Ground = new(PieceKinds.Shape, "ground", 0);
 
     // One stone column 0..5 at (0, 0), laid by the shapes step.
     private static (VoxelWorld World, WorldProvenance Record) Column()
@@ -47,8 +47,8 @@ public sealed class BlockCriteriaTests
         world.SetBlock(0, 0, 0, Blocks.Bedrock);
         world.SetBlock(1, 6, 0, Blocks.Bedrock);
         world.SetBlock(2, 6, 0, Blocks.Bedrock);
-        record.Claim([(1, 0)], RecordFixtures.Courses([(1, 0)], 6, 6), new StampId(ThingKinds.Spawn, "spawn-1", 0), StampParts.House);
-        record.Claim([(2, 0)], RecordFixtures.Courses([(2, 0)], 6, 6), new StampId(ThingKinds.Wall, "0", 0), StampParts.Wall);
+        record.Claim([(1, 0)], RecordFixtures.Courses([(1, 0)], 6, 6), new PieceId(PieceKinds.Spawn, "spawn-1", 0), StampParts.House);
+        record.Claim([(2, 0)], RecordFixtures.Courses([(2, 0)], 6, 6), new PieceId(PieceKinds.Wall, "0", 0), StampParts.Wall);
 
         var faults = BlockCriteria.Judge(world, record).Single(judgement => judgement.Criterion == BlockCriteria.BedrockWhereAllowed).Blocks;
         await Assert.That(faults).IsEquivalentTo([(1, 6, 0)]);
@@ -75,8 +75,8 @@ public sealed class BlockCriteriaTests
         record.Claim(3, 0, 0, 0, Ground);
         world.SetBlock(1, 6, 0, Blocks.Bedrock);
         world.SetBlock(2, 6, 0, Blocks.Bedrock);
-        record.Claim([(1, 0)], RecordFixtures.Courses([(1, 0)], 6, 6), new StampId(ThingKinds.Enclosure, "hall", 0));
-        record.Claim([(2, 0)], RecordFixtures.Courses([(2, 0)], 6, 6), new StampId(ThingKinds.Wall, "0", 0), StampParts.Wall);
+        record.Claim([(1, 0)], RecordFixtures.Courses([(1, 0)], 6, 6), new PieceId(PieceKinds.Enclosure, "hall", 0));
+        record.Claim([(2, 0)], RecordFixtures.Courses([(2, 0)], 6, 6), new PieceId(PieceKinds.Wall, "0", 0), StampParts.Wall);
 
         world.SetBlock(5, 9, 0, Blocks.Bedrock);
         world.SetBlock(5, 10, 0, Blocks.Stone);
@@ -84,7 +84,7 @@ public sealed class BlockCriteriaTests
         world.SetBlock(6, 9, 0, Blocks.Stone);
         world.SetBlock(5, 9, 1, Blocks.Stone);
         world.SetBlock(5, 9, -1, Blocks.Stone);
-        record.Claim([(5, 0)], RecordFixtures.Courses([(5, 0)], 9, 9), new StampId(ThingKinds.Enclosure, "hall", 0));
+        record.Claim([(5, 0)], RecordFixtures.Courses([(5, 0)], 9, 9), new PieceId(PieceKinds.Enclosure, "hall", 0));
 
         var faults = BlockCriteria.Judge(world, record).Single(judgement => judgement.Criterion == BlockCriteria.BedrockHidden).Blocks;
         await Assert.That(faults).IsEquivalentTo([(3, 0, 0), (1, 6, 0)]);
@@ -95,7 +95,7 @@ public sealed class BlockCriteriaTests
     {
         var (world, record) = Column();
         world.SetBlock(0, 6, 0, Blocks.StationaryWater);
-        record.Claim(0, 0, 6, 6, new StampId(ThingKinds.Fluid, "pool", 0));
+        record.Claim(0, 0, 6, 6, new PieceId(PieceKinds.Fluid, "pool", 0));
         int Count(Criterion criterion) => Faults(world, record, criterion);
         await Assert.That((Count(BlockCriteria.FluidHeld), Count(BlockCriteria.FluidNotAlone))).IsEqualTo((0, 1));
 

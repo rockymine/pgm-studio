@@ -4,7 +4,7 @@ using PgmStudio.Vocabulary;
 namespace PgmStudio.Pgm;
 
 /// <summary>One box a map declares a goal or a spawn in.</summary>
-/// <param name="Kind">What stands there, a word of <see cref="ThingKinds"/>.</param>
+/// <param name="Kind">What stands there, a word of <see cref="PieceKinds"/>.</param>
 /// <param name="Name">The goal's name, the wool's dye or the spawn's team.</param>
 /// <param name="Team">The team it belongs to, or empty.</param>
 /// <param name="Box">The blocks it covers.</param>
@@ -22,12 +22,12 @@ public static class DeclaredPlaces
 
         return
         [
-            .. map.Destroyables.Where(goal => goal.IsObjective).SelectMany(goal => In(ThingKinds.Destroyable, goal.Name, goal.Owner, RegionBoxes.Of(map.Regions, goal.RegionId))),
-            .. map.Cores.SelectMany(core => In(ThingKinds.Core, core.Name, core.Owner, RegionBoxes.Of(map.Regions, core.RegionId))),
-            .. map.Spawns.SelectMany(spawn => spawn.Regions.SelectMany(place => In(ThingKinds.Spawn, spawn.Team, spawn.Team, RegionBoxes.Of(map.Regions, place.Region)))),
+            .. map.Destroyables.Where(goal => goal.IsObjective).SelectMany(goal => In(PieceKinds.Destroyable, goal.Name, goal.Owner, RegionBoxes.Of(map.Regions, goal.RegionId))),
+            .. map.Cores.SelectMany(core => In(PieceKinds.Core, core.Name, core.Owner, RegionBoxes.Of(map.Regions, core.RegionId))),
+            .. map.Spawns.SelectMany(spawn => spawn.Regions.SelectMany(place => In(PieceKinds.Spawn, spawn.Team, spawn.Team, RegionBoxes.Of(map.Regions, place.Region)))),
             .. map.Wools.SelectMany(wool => wool.WoolRoomRegion is { Length: > 0 } room
-                ? In(ThingKinds.WoolRoom, wool.Color, "", RegionBoxes.Of(map.Regions, room))
-                : [new DeclaredPlace(ThingKinds.WoolRoom, wool.Color, "", At(wool.Location), IsPoint: true)]),
+                ? In(PieceKinds.WoolRoom, wool.Color, "", RegionBoxes.Of(map.Regions, room))
+                : [new DeclaredPlace(PieceKinds.WoolRoom, wool.Color, "", At(wool.Location), IsPoint: true)]),
         ];
     }
 

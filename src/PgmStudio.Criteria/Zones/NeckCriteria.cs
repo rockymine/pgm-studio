@@ -12,7 +12,7 @@ public static class NeckCriteria
 {
     /// <summary>No neck on the way to a wool, off the build zone, is a sixth of the land beyond.</summary>
     public static readonly Criterion WoolNeckContrast = Criterion.Complaint("woolNeckContrast",
-        "No neck on the way to a wool, off the build zone, is a sixth of the land beyond.", ThingKinds.WoolSpawn, "extent breadth", new Limit(nameof(Dip), Dip, "share"), new Limit(nameof(Beyond), Beyond, "stations"), new Limit(nameof(Contrast), Contrast, "times"), new Limit(nameof(Reach), Reach, "blocks"));
+        "No neck on the way to a wool, off the build zone, is a sixth of the land beyond.", PieceKinds.WoolSpawn, "extent breadth", new Limit(nameof(Dip), Dip, "share"), new Limit(nameof(Beyond), Beyond, "stations"), new Limit(nameof(Contrast), Contrast, "times"), new Limit(nameof(Reach), Reach, "blocks"));
 
     /// <summary>Every neck criterion, each a complaint.</summary>
     public static readonly IReadOnlyList<Criterion> All = [WoolNeckContrast];

@@ -66,7 +66,7 @@ public sealed class WorldProvenance
 
     /// <summary>Claim for the open step the courses a thing laid in each column, dropping a column it laid nothing in.</summary>
     public void Claim(IEnumerable<(int X, int Z)> cells, IReadOnlyDictionary<(int X, int Z), CourseSet> courses,
-                      StampId owner, string? part = null)
+                      PieceId owner, string? part = null)
     {
         foreach (var cell in cells)
             if (courses.TryGetValue(cell, out var owned) && !owned.IsEmpty) Set(cell, new ColumnClaim(owner, owned, part));
@@ -94,7 +94,7 @@ public sealed class WorldProvenance
     }
 
     /// <summary>The courses <paramref name="owner"/> claimed for <paramref name="part"/>, column by column, over every step.</summary>
-    public IReadOnlyDictionary<(int X, int Z), CourseSet> PartOf(StampId owner, string part)
+    public IReadOnlyDictionary<(int X, int Z), CourseSet> PartOf(PieceId owner, string part)
     {
         var courses = new Dictionary<(int X, int Z), CourseSet>();
         foreach (var (cell, stack) in _stack)
@@ -105,7 +105,7 @@ public sealed class WorldProvenance
     }
 
     /// <summary>Every block <paramref name="owner"/> owns, column by column, leaving out courses a newer claim of the column took.</summary>
-    public IReadOnlyDictionary<(int X, int Z), CourseSet> BlocksOf(StampId owner)
+    public IReadOnlyDictionary<(int X, int Z), CourseSet> BlocksOf(PieceId owner)
     {
         var blocks = new Dictionary<(int X, int Z), CourseSet>();
         foreach (var (cell, stack) in _stack)
@@ -123,7 +123,7 @@ public sealed class WorldProvenance
     }
 
     /// <summary>The smallest box holding every course <paramref name="owner"/> claims, or null where it claims none.</summary>
-    public BlockCuboid? BoxOf(StampId owner)
+    public BlockCuboid? BoxOf(PieceId owner)
     {
         BlockCuboid? box = null;
         foreach (var (cell, stack) in _stack)
@@ -165,9 +165,9 @@ public sealed class WorldProvenance
     }
 
     /// <summary>Every column each of <paramref name="owners"/> ever claimed, in their order, leaving out an owner that claimed none.</summary>
-    public IReadOnlyList<PlacementClaim> Placed(IEnumerable<StampId> owners)
+    public IReadOnlyList<PlacementClaim> Placed(IEnumerable<PieceId> owners)
     {
-        var cells = new Dictionary<StampId, HashSet<(int X, int Z)>>();
+        var cells = new Dictionary<PieceId, HashSet<(int X, int Z)>>();
         foreach (var (cell, stack) in _stack)
             foreach (var claim in stack)
                 if (claim.Owner is { } owner)

@@ -19,9 +19,9 @@ public sealed class PlayPieceLineTests
     {
         Structures = new StructureIntent
         {
-            IronCubes = [new IronCube(5, 5, true, new StampId(ThingKinds.IronCube, "0", 0), "iron-1")],
-            Walls = [new WallStructure([[41, 10], [41, 18]], 20, Stamp: new StampId("wall", "0", 0), Id: "wall-1"),
-                     new WallStructure([[59, 10], [59, 18]], 20, Stamp: new StampId("wall", "0", 1), Id: "wall-2")],
+            IronCubes = [new IronCube(5, 5, true, new PieceId(PieceKinds.IronCube, "0", 0), "iron-1")],
+            Walls = [new WallStructure([[41, 10], [41, 18]], 20, Stamp: new PieceId("wall", "0", 0), Id: "wall-1"),
+                     new WallStructure([[59, 10], [59, 18]], 20, Stamp: new PieceId("wall", "0", 1), Id: "wall-2")],
         },
     };
 

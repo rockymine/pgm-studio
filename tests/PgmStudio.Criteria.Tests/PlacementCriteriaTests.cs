@@ -7,7 +7,7 @@ namespace PgmStudio.Criteria.Tests;
 public sealed class PlacementCriteriaTests
 {
     private static ThingPlacement Tree(string unit, int x, int turn, int image = 0) =>
-        new(new StampId(ThingKinds.Tree, unit, image), "oak-great-3", new Frame((x, 0), Turns.Quarters(turn / 90)));
+        new(new PieceId(PieceKinds.Tree, unit, image), "oak-great-3", new Frame((x, 0), Turns.Quarters(turn / 90)));
 
     private static WorldProvenance Placed(params ThingPlacement[] trees)
     {

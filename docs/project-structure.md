@@ -59,7 +59,7 @@ record in `Pgm` mirroring the DTO.
 stage, its kind (a `BuildStepKinds` word), the courses it laid, the thing and part it belongs to and the ground it
 holds. The sketch's ground history in `Build` and the world's provenance (`WorldProvenance`, with its sidecar file)
 are both lists of it, so the build hands the sketch's steps to the world as they are. The provenance also records
-which thing claimed each column (`StampId`) and what the paint stage chose there. `World` references
+which thing claimed each column (`PieceId`) and what the paint stage chose there. `World` references
 `Vocabulary` alone, for the kind and bucket words, and sits below both projects that write a step.
 
 **`Export` added no edge and inverted none.** Every project it reaches (`Analysis`, `Build`, `Pgm`) was already reachable from `Api` — directly, or through `Data` — so the cut is free in graph terms:

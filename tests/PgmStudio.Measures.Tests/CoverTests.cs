@@ -5,8 +5,8 @@ namespace PgmStudio.Measures.Tests;
 
 public sealed class CoverTests
 {
-    private static readonly StampId Chest = new("chest", "red", 0);
-    private static readonly StampId Roof = new("house", "hut", 0);
+    private static readonly PieceId Chest = new("chest", "red", 0);
+    private static readonly PieceId Roof = new("house", "hut", 0);
 
     [Test]
     public async Task A_roof_three_blocks_over_one_column_covers_it_and_leaves_the_other_open()

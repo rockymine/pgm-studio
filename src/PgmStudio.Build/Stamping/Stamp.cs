@@ -45,7 +45,7 @@ public sealed record StampPart(string Name, IReadOnlyList<LaidBlock> Blocks, IRe
 /// <param name="Frame">Its frame, in the outer recipe's.</param>
 /// <param name="Y">The course its origin lands on.</param>
 /// <param name="Thing">The thing its parts are claimed for, null for the outer one.</param>
-public sealed record StampInStamp(string Name, Stamp Inner, Frame Frame, int Y, StampId? Thing = null)
+public sealed record StampInStamp(string Name, Stamp Inner, Frame Frame, int Y, PieceId? Thing = null)
     : StampPiece(Name);
 
 /// <summary>What a recipe builds: a thing's pieces in its own frame, x east, z south, origin on its footprint centre.</summary>
@@ -53,7 +53,7 @@ public sealed record StampInStamp(string Name, Stamp Inner, Frame Frame, int Y, 
 public sealed record Stamp(IReadOnlyList<StampPiece> Parts)
 {
     /// <summary>Every part with the thing it is claimed for, recipes set into it walked into this frame.</summary>
-    public IEnumerable<(StampId? Thing, StampPart Part)> Walk(StampId? thing) =>
+    public IEnumerable<(PieceId? Thing, StampPart Part)> Walk(PieceId? thing) =>
         Parts.SelectMany(piece => piece switch
         {
             StampPart part => [(thing, part)],
@@ -149,7 +149,7 @@ public sealed class HeightJson : JsonConverter<Height>
 /// <param name="Thing">The thing it builds, or null for one nothing claims.</param>
 /// <param name="Frame">The recipe's frame on the map.</param>
 /// <param name="Height">How high it stands.</param>
-public sealed record Placement(StampId? Thing, Frame Frame, Height Height);
+public sealed record Placement(PieceId? Thing, Frame Frame, Height Height);
 
 /// <summary>Lays a stamp into a world at its placement and claims it in the build record.</summary>
 public static class Placer
@@ -183,7 +183,7 @@ public static class Placer
         }
     }
 
-    private static Func<Column, int> FloorOf(IReadOnlyList<(StampId? Thing, StampPart Part)> parts, Placement placement,
+    private static Func<Column, int> FloorOf(IReadOnlyList<(PieceId? Thing, StampPart Part)> parts, Placement placement,
         Func<Column, int?> ground)
     {
         switch (placement.Height)

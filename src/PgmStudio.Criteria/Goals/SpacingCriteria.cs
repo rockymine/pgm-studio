@@ -95,7 +95,7 @@ public static class SpacingCriteria
     public static readonly IReadOnlyList<Criterion> All =
         [.. Rows.Select(row => row.Criterion), GoalSpawnRatio, GoalWalkedTo, GoalClimbedGently, GoalBehindFront, GoalOnAPath];
 
-    private sealed record Spaced(StampId Stamp, string Kind, string Team, WalkPlace Seat, IReadOnlyList<(int X, int Y, int Z)> Blocks);
+    private sealed record Spaced(PieceId Stamp, string Kind, string Team, WalkPlace Seat, IReadOnlyList<(int X, int Y, int Z)> Blocks);
 
     /// <summary>Every thing at fault, with its blocks and what was walked.</summary>
     /// <param name="routes">The paths the dressing laid.</param>

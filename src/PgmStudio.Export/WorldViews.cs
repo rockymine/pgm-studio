@@ -114,9 +114,9 @@ public static class WorldViews
                            built, point.PadBox, point.Anchor, middle));
 
         var placements = built.Dressing.Placements.Where(claim => claim.Owner.Image == 0 && claim.Cells.Count > 0).ToList();
-        foreach (var (house, index) in placements.Where(claim => claim.Owner.Kind == ThingKinds.House).Take(HousesShown).Select((claim, index) => (claim, index)))
+        foreach (var (house, index) in placements.Where(claim => claim.Owner.Kind == PieceKinds.House).Take(HousesShown).Select((claim, index) => (claim, index)))
             views.Add(Framed($"house-{index}", $"House {index + 1}", built, ColumnRect.Around(house.Cells), middle));
-        foreach (var (boulder, index) in placements.Where(claim => claim.Owner.Kind == ThingKinds.Boulder).Take(BouldersShown).Select((claim, index) => (claim, index)))
+        foreach (var (boulder, index) in placements.Where(claim => claim.Owner.Kind == PieceKinds.Boulder).Take(BouldersShown).Select((claim, index) => (claim, index)))
             views.Add(Over($"boulder-{index}", $"Boulder {index + 1}", boulder.Cells));
         return views;
     }

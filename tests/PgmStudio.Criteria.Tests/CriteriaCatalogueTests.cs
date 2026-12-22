@@ -33,7 +33,7 @@ public sealed class CriteriaCatalogueTests
     {
         foreach (var criterion in CriteriaCatalogue.All)
         {
-            if (criterion.Kind is { } kind) await Assert.That(ThingKinds.All).Contains(kind);
+            if (criterion.Kind is { } kind) await Assert.That(PieceKinds.All).Contains(kind);
             await Assert.That(criterion.Asks.EndsWith('.') && criterion.Asks.Count(letter => letter == '.') == 1).IsTrue();
         }
     }

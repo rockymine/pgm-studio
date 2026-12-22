@@ -20,7 +20,7 @@ namespace PgmStudio.Export.Tests;
 /// (<c>DR-CUT</c>), and every road ends at a place (<c>DR-END</c>).</summary>
 public sealed class WorldChecksTests
 {
-    private static readonly StampId House = new(ThingKinds.House, "h", 0);
+    private static readonly PieceId House = new(PieceKinds.House, "h", 0);
 
     // A house claiming x and z 0..4, and one stroke image paving the given courses.
     private static BuiltWorld Built(params (int X, int Z)[] paved)
@@ -28,7 +28,7 @@ public sealed class WorldChecksTests
         var provenance = new WorldProvenance();
         provenance.ClaimRect(-10, -10, 10, 10, 0, 7);
         provenance.ClaimRect(0, 0, 4, 4, 8, 10, House);
-        var lane = new StampId(ThingKinds.Stroke, "lane", 0);
+        var lane = new PieceId(PieceKinds.Stroke, "lane", 0);
         foreach (var (x, z) in paved) provenance.Claim(x, z, 7, 7, lane);
         return new BuiltWorld(new VoxelWorld(), 0, 8, 0, new MapIntent(), provenance, RoomShells.BuiltIn,
             Dressing: new DressingPlacement(Laid: [new StrokeRoute(lane, true, [(-6, 2), (6, 2)])]));
@@ -65,7 +65,7 @@ public sealed class WorldChecksTests
     }
 
     // A wall from (0, 0) to (0, 4): two blocks thick along x, so its columns are x -1 and 0, z 0 to 3.
-    private static readonly WallStructure Wall = new([[0, 0], [0, 4]], 5, new StampId("wall", "w", 0));
+    private static readonly WallStructure Wall = new([[0, 0], [0, 4]], 5, new PieceId("wall", "w", 0));
 
     private static BuiltWorld Standing(VoxelWorld world, IReadOnlyList<ColumnSegment>? columns = null,
                                      WallStructure? wall = null, IReadOnlySet<string>? made = null) =>
@@ -268,10 +268,10 @@ public sealed class WorldChecksTests
         provenance.Claim(field, 0, 9);
         provenance.AddStep(new BuildStep("ground", BuildStepKinds.Ground, (field.ToDictionary(cell => cell, _ => (0, 9))).Sets()));
         var cloud = new Dictionary<(int X, int Z), CourseSet> { [(3, 3)] = CourseSet.Span(cloudFloor, cloudFloor + 2), [(4, 3)] = CourseSet.Span(cloudFloor + 1, cloudFloor + 2) };
-        var puff = new StampId(ThingKinds.Cloud, "puff", 0);
+        var puff = new PieceId(PieceKinds.Cloud, "puff", 0);
         provenance.Claim(cloud.Keys, cloud, puff);
         Placer.Place(new VoxelWorld(), provenance, GoalMarkerStamper.Marker(0),
-            new Placement(GoalMarkerStamper.OwnerOf(new StampId(ThingKinds.WoolRoom, "w", 0)), new Frame((20, 20)), new Height.Absolute(markerFloor)));
+            new Placement(GoalMarkerStamper.OwnerOf(new PieceId(PieceKinds.WoolRoom, "w", 0)), new Frame((20, 20)), new Height.Absolute(markerFloor)));
         var dressing = new DressingPlacement(Owners: [puff], Record: provenance);
         var intent = new MapIntent { Build = new BuildIntent { MaxHeight = 40 } };
         return new BuiltWorld(new VoxelWorld(), 0, 8, 0, intent, provenance, RoomShells.BuiltIn, Dressing: dressing);
@@ -312,7 +312,7 @@ public sealed class WorldChecksTests
         foreach (var block in house.Concat(rock)) world.SetBlock(block.X, block.Y, block.Z, block.Id, block.Data);
         foreach (var (x, y, z) in taken) world.SetBlock(x, y, z, 0);
         var dressing = new DressingPlacement(Stamped:
-            [new PropStamp(House, house), new PropStamp(new StampId(ThingKinds.Boulder, "r", 0), rock)]);
+            [new PropStamp(House, house), new PropStamp(new PieceId(PieceKinds.Boulder, "r", 0), rock)]);
         return new BuiltWorld(world, 0, 8, 0, new MapIntent(), new WorldProvenance(), RoomShells.BuiltIn, Dressing: dressing);
     }
 
@@ -348,19 +348,19 @@ public sealed class WorldChecksTests
         provenance.ClaimRect(-30, -30, 30, 30, 0, 7);
         provenance.AddStep(new BuildStep("ground", BuildStepKinds.Ground, (board.ToDictionary(cell => cell, _ => (0, 7))).Sets()));
         provenance.ClaimRect(0, 0, 4, 4, 8, 10, House);
-        provenance.Claim(20, 0, 8, 10, new StampId(ThingKinds.WoolRoom, "red", 0));
-        provenance.Claim(-20, 0, 8, 10, new StampId("wall", "w", 0));
+        provenance.Claim(20, 0, 8, 10, new PieceId(PieceKinds.WoolRoom, "red", 0));
+        provenance.Claim(-20, 0, 8, 10, new PieceId("wall", "w", 0));
         provenance.AddStep(new BuildStep("structures", BuildStepKinds.Structures, (board.ToDictionary(cell => cell, _ => (8, 10))).Sets()));
         provenance.AddStep(new BuildStep("carve mouth", BuildStepKinds.Carve, (new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(0, 20)] = (4, 7) }).Sets()));
         provenance.AddStep(new BuildStep("carve tunnel", BuildStepKinds.Carve, (new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(10, 20)] = (2, 4) }).Sets()));
         var routes = new List<StrokeRoute>();
         for (var at = 0; at < lines.Length; at++)
         {
-            var road = new StampId(ThingKinds.Stroke, $"road{at}", 0);
+            var road = new PieceId(PieceKinds.Stroke, $"road{at}", 0);
             routes.Add(new StrokeRoute(road, true, lines[at]));
             provenance.Claim(lines[at], 7, 7, road);
         }
-        routes.Add(new StrokeRoute(new StampId(ThingKinds.Stroke, "paint", 0), false, [(-9, -9), (-9, 9)]));
+        routes.Add(new StrokeRoute(new PieceId(PieceKinds.Stroke, "paint", 0), false, [(-9, -9), (-9, 9)]));
         var ground = new Dictionary<(int X, int Z), int>();
         for (var x = -30; x <= 30; x++)
             for (var z = -30; z <= 30; z++) ground[(x, z)] = 8;

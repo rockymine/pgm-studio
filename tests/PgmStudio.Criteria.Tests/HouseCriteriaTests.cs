@@ -10,10 +10,10 @@ namespace PgmStudio.Criteria.Tests;
 
 public sealed class HouseCriteriaTests
 {
-    private static readonly StampId Raised = new(ThingKinds.House, "raised", 0);
-    private static readonly StampId Level = new(ThingKinds.House, "level", 0);
+    private static readonly PieceId Raised = new(PieceKinds.House, "raised", 0);
+    private static readonly PieceId Level = new(PieceKinds.House, "level", 0);
 
-    private static void House(VoxelWorld world, WorldProvenance record, int minX, int floor, StampId owner)
+    private static void House(VoxelWorld world, WorldProvenance record, int minX, int floor, PieceId owner)
     {
         record.ClaimRect(minX, 0, minX + 2, 2, floor, floor, owner);
         record.ClaimRect(minX, 0, minX + 2, 2, floor + 4, floor + 4, owner);

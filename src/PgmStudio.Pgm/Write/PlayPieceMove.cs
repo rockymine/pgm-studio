@@ -27,7 +27,7 @@ namespace PgmStudio.Pgm.Authoring;
 /// defence chest turns the way it fronts. An objective states no facing, so it does not turn.</para>
 ///
 /// <para><b>The orbit moves together.</b> Every piece of the same kind stating the same
-/// <see cref="StampId.Identity"/> is an image of one authored unit, and image <c>j</c> of a unit whose image
+/// <see cref="PieceId.Identity"/> is an image of one authored unit, and image <c>j</c> of a unit whose image
 /// <c>i</c> moved by <c>d</c> moves by <c>d</c> turned through the symmetry's step <c>j − i</c>, so a mirrored
 /// board stays mirrored; it turns the same way where the step is a rotation and the other way where it is a
 /// reflection. A piece with no stamp is its own unit and moves alone, and <c>alone</c> moves or turns the named
@@ -356,7 +356,7 @@ public static class PlayPieceMove
     /// step between the two images. A resolved goal box is dropped by the caller's slide, since the world
     /// build resolves it again over the ground the goal now stands on.</summary>
     private static List<T> Orbit<T>(
-        List<T> pieces, int at, Func<T, StampId> stampOf, string? mode, bool alone, double dx, double dz,
+        List<T> pieces, int at, Func<T, PieceId> stampOf, string? mode, bool alone, double dx, double dz,
         Func<T, double, double, T> slide) =>
         Images(pieces, at, stampOf, mode, alone, (piece, step) =>
         {
@@ -369,7 +369,7 @@ public static class PlayPieceMove
     /// and, unless <paramref name="alone"/>, to every other image of its unit, given the symmetry step from the
     /// named image to it.</summary>
     internal static List<T> Images<T>(
-        List<T> pieces, int at, Func<T, StampId> stampOf, string? mode, bool alone, Func<T, int, T> change)
+        List<T> pieces, int at, Func<T, PieceId> stampOf, string? mode, bool alone, Func<T, int, T> change)
     {
         var changed = new List<T>(pieces) { [at] = change(pieces[at], 0) };
         var stamp = stampOf(pieces[at]);

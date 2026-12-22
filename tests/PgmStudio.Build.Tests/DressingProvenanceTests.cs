@@ -18,7 +18,7 @@ namespace PgmStudio.Build.Tests;
 /// </summary>
 public sealed class DressingProvenanceTests
 {
-    private static readonly ColumnClaim Grown = new(new StampId(ThingKinds.Tree, "t", 0));
+    private static readonly ColumnClaim Grown = new(new PieceId(PieceKinds.Tree, "t", 0));
 
     private static (VoxelWorld World, Dictionary<(int X, int Z), int> SurfaceTop) Plateau(int size = 48)
     {
@@ -70,7 +70,7 @@ public sealed class DressingProvenanceTests
         var placed = Dress([new TreeProp { Id = "oak-by-the-gate", X = 4, Z = 4, Seed = 1 }]);
 
         await Assert.That(placed.Placements.Select(claim => claim.Owner))
-                    .Contains(new StampId("tree", "oak-by-the-gate", 0));
+                    .Contains(new PieceId("tree", "oak-by-the-gate", 0));
     }
 
     [Test]

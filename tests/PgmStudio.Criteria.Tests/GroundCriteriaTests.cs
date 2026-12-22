@@ -7,7 +7,7 @@ namespace PgmStudio.Criteria.Tests;
 
 public sealed class GroundCriteriaTests
 {
-    private static readonly StampId Pad = new(ThingKinds.Shape, "pad", 0);
+    private static readonly PieceId Pad = new(PieceKinds.Shape, "pad", 0);
 
     private static (Dictionary<(int X, int Z), int> Surface, WorldProvenance Record) Board(int padTop)
     {

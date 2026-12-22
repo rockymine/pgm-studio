@@ -35,7 +35,7 @@ public sealed class BuildRecordTextTests
     [Test]
     public async Task A_clip_reads_as_its_prop_image_block_and_both_materials()
     {
-        var dressing = new DressingPlacement(Clipped: [new PropClip(new StampId("tree", "oak", 1), 4, 12, -3, 18, 1)]);
+        var dressing = new DressingPlacement(Clipped: [new PropClip(new PieceId("tree", "oak", 1), 4, 12, -3, 18, 1)]);
 
         var text = BuildRecordText.Of("board", new WorldProvenance(), dressing);
 
@@ -51,7 +51,7 @@ public sealed class BuildRecordTextTests
         var provenance = new WorldProvenance();
         provenance.AddStep(new BuildStep(BuildStepKinds.Paint, BuildStepKinds.Paint,
             new Dictionary<(int X, int Z), CourseSet> { [(0, 0)] = CourseSet.Span(7, 7) }) { Thing = "meadow", Part = "surface rule scree" });
-        var lane = new StampId(ThingKinds.Stroke, "lane", 0);
+        var lane = new PieceId(PieceKinds.Stroke, "lane", 0);
         provenance.Claim([(0, 0), (1, 0)], new Dictionary<(int X, int Z), CourseSet> { [(0, 0)] = CourseSet.Span(7, 7), [(1, 0)] = CourseSet.Span(7, 7) }, lane);
         provenance.AddStep(new BuildStep(BuildStepKinds.Props, BuildStepKinds.Props, new Dictionary<(int X, int Z), CourseSet>()));
         var dressing = new DressingPlacement(Laid: [new StrokeRoute(lane, true, [(0, 0), (1, 0), (2, 0)])]);

@@ -266,7 +266,7 @@ public sealed class SoftTermsTests
             Destroyables = [new DestroyableIntent
             {
                 Id = "d", Owner = intent.Teams![0].Id, Anchor = intent.Spawns[0].Point,
-                Stamp = new StampId("destroyable", "d", 0),
+                Stamp = new PieceId("destroyable", "d", 0),
             }],
         });
 

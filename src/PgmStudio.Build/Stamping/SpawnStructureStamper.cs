@@ -50,20 +50,20 @@ public sealed record SpawnStructure
 }
 
 /// <summary>What one spawn structure placed: where the team comes in, and the thing of every monument it carries.</summary>
-public sealed record PlacedSpawn(PlacedPad Point, IReadOnlyList<StampId> Monuments);
+public sealed record PlacedSpawn(PlacedPad Point, IReadOnlyList<PieceId> Monuments);
 
 /// <summary>Stamps a <see cref="SpawnStructure"/> (docs/world-export/sketch-world-export.md §2–3).</summary>
 public static class SpawnStructureStamper
 {
     /// <summary>The spawn room's shell, then its contents, each claimed in <paramref name="record"/>.</summary>
-    public static PlacedSpawn Stamp(VoxelWorld world, SpawnStructure room, WorldProvenance record, StampId spawn)
+    public static PlacedSpawn Stamp(VoxelWorld world, SpawnStructure room, WorldProvenance record, PieceId spawn)
     {
         StampShell(world, room, record, spawn);
         return StampContents(world, room, record, spawn);
     }
 
     /// <summary>Lays the spawn's foundation and, on a walled frame, its house with an open doorway, for <paramref name="thing"/>.</summary>
-    public static void StampShell(VoxelWorld world, SpawnStructure room, WorldProvenance? record, StampId? thing)
+    public static void StampShell(VoxelWorld world, SpawnStructure room, WorldProvenance? record, PieceId? thing)
     {
         var frame = room.Frame;
         if (room.Ground is { } ground)
@@ -78,13 +78,13 @@ public static class SpawnStructureStamper
     }
 
     /// <summary>The room's contents as one recipe: the spawn's pad, with a monument thing set in per captured wool.</summary>
-    public static PlacedSpawn StampContents(VoxelWorld world, SpawnStructure room, WorldProvenance record, StampId spawn)
+    public static PlacedSpawn StampContents(VoxelWorld world, SpawnStructure room, WorldProvenance record, PieceId spawn)
     {
         var frame = room.Frame;
         var pad = new Frame(PadStamp.Anchor(frame.Pad));
         var pieces = new List<StampPiece>(PadStamp.Pad(frame.Pad.Size, Blocks.Wool, room.TeamColor).Parts);
         var slots = room.Seats ?? RoomFrames.Interior(frame, null, null, out _).Monuments;
-        var monuments = new List<StampId>();
+        var monuments = new List<PieceId>();
         for (var i = 0; i < room.CapturedWools.Count && i < slots.Count; i++)
         {
             var slot = slots[i];

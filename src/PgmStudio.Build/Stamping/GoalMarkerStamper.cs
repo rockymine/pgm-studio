@@ -13,7 +13,7 @@ public static class GoalMarkerStamper
 
 
     /// <summary>The thing kind a sky marker is owned as, beside the goal it marks.</summary>
-    public const string Kind = ThingKinds.Marker;
+    public const string Kind = PieceKinds.Marker;
 
     /// <summary>The box a marker centred on the column over <paramref name="floorY"/> fills.</summary>
     public static BlockCuboid Box(int centerX, int centerZ, int floorY)
@@ -24,8 +24,8 @@ public static class GoalMarkerStamper
     }
 
     /// <summary>The thing the marker of <paramref name="goal"/> is owned as, or null for no goal.</summary>
-    public static StampId? OwnerOf(StampId? goal) =>
-        goal is { } owner ? new StampId(Kind, $"{owner.Kind}:{owner.Unit}", owner.Image) : null;
+    public static PieceId? OwnerOf(PieceId? goal) =>
+        goal is { } owner ? new PieceId(Kind, $"{owner.Kind}:{owner.Unit}", owner.Image) : null;
 
     /// <summary>The marker, a wool cube in <paramref name="woolDamage"/> centred on its frame's origin.</summary>
     public static Stamp Marker(int woolDamage) => new([StampPart.Of(StampParts.Marker, Box(0, 0, 0).Blocks(), Blocks.Wool, woolDamage)]);

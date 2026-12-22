@@ -18,7 +18,7 @@ namespace PgmStudio.Build.Tests;
 /// </summary>
 public sealed class SpawnStructureStamperTests
 {
-    private static readonly StampId Spawn = new("spawn", "red", 0);
+    private static readonly PieceId Spawn = new("spawn", "red", 0);
 
     // The wool cell of every monument a stamped room carries, read from the build record.
     private static List<(int X, int Y, int Z)> Monuments(VoxelWorld world, SpawnStructure room)

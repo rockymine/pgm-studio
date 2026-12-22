@@ -151,6 +151,9 @@ ObserverIntent.yaw
 PieceArea.id
 PieceArea.points
 PieceArea.stampsOff
+PieceId.image
+PieceId.kind
+PieceId.unit
 Pt.x
 Pt.y
 Pt.z
@@ -220,9 +223,6 @@ SpawnerIntent.maxEntities
 SpawnerIntent.pad
 SpawnerIntent.protect
 SpawnerIntent.reach
-StampId.image
-StampId.kind
-StampId.unit
 StatedDoor.edge
 StructureIntent.chests
 StructureIntent.ironCubes

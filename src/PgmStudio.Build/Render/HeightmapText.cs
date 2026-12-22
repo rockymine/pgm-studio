@@ -48,9 +48,9 @@ public static class HeightmapText
 
                 var standing = topOnGround(x, z);
                 var owner = standing?.Owner;
-                if (owner?.Kind == ThingKinds.House || standing?.Built == true)
+                if (owner?.Kind == PieceKinds.House || standing?.Built == true)
                     glyph[col, row] = 'H';
-                else if (owner?.Kind == ThingKinds.Fluid)
+                else if (owner?.Kind == PieceKinds.Fluid)
                     glyph[col, row] = '~';
             }
 
@@ -59,7 +59,7 @@ public static class HeightmapText
             var col = FloorDiv(marker.X - minX, every);
             var row = FloorDiv(marker.Z - minZ, every);
             if (col < 0 || col >= width || row < 0 || row >= height) continue;
-            glyph[col, row] = marker.Kind == ThingKinds.Spawn ? '@' : '!';
+            glyph[col, row] = marker.Kind == PieceKinds.Spawn ? '@' : '!';
         }
 
         var text = new System.Text.StringBuilder();

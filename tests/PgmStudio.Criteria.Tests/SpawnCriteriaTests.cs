@@ -9,8 +9,8 @@ namespace PgmStudio.Criteria.Tests;
 
 public sealed class SpawnCriteriaTests
 {
-    private static readonly StampId Walled = new(ThingKinds.Spawn, "walled", 0);
-    private static readonly StampId Open = new(ThingKinds.Spawn, "open", 0);
+    private static readonly PieceId Walled = new(PieceKinds.Spawn, "walled", 0);
+    private static readonly PieceId Open = new(PieceKinds.Spawn, "open", 0);
 
     [Test]
     public async Task A_spawn_sealed_in_its_room_does_not_walk_out_and_one_with_a_cube_in_its_point_is_not_clear()
@@ -19,7 +19,7 @@ public sealed class SpawnCriteriaTests
         record.ClaimRect(0, 0, 30, 4, 0, 9);
         record.ClaimRect(0, 0, 4, 4, 9, 9, Walled);
         record.ClaimRect(20, 0, 24, 4, 9, 9, Open);
-        record.Claim(22, 2, 10, 10, new StampId(ThingKinds.IronCube, "cube", 0));
+        record.Claim(22, 2, 10, 10, new PieceId(PieceKinds.IronCube, "cube", 0));
         var places = new HashSet<WalkPlace>();
         for (var x = 0; x <= 4; x++)
             for (var z = 0; z <= 4; z++) places.Add(new WalkPlace(x, z, 10));
@@ -45,8 +45,8 @@ public sealed class SpawnCriteriaTests
     [Test]
     public async Task A_spawn_facing_its_way_out_passes_and_one_facing_its_back_wall_fails()
     {
-        var facing = new StampId(ThingKinds.Spawn, "facing", 0);
-        var away = new StampId(ThingKinds.Spawn, "away", 0);
+        var facing = new PieceId(PieceKinds.Spawn, "facing", 0);
+        var away = new PieceId(PieceKinds.Spawn, "away", 0);
         var record = new WorldProvenance();
         record.ClaimRect(0, 0, 40, 4, 0, 9);
         record.ClaimRect(0, 0, 4, 4, 9, 9, facing);

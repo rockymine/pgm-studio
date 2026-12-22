@@ -13,8 +13,8 @@ public sealed class GoalSightCriteriaTests
 {
     private const int Side = 20;
 
-    private static readonly StampId Monument = new(ThingKinds.Destroyable, "monument", 0);
-    private static readonly StampId House = new(ThingKinds.House, "hut", 0);
+    private static readonly PieceId Monument = new(PieceKinds.Destroyable, "monument", 0);
+    private static readonly PieceId House = new(PieceKinds.House, "hut", 0);
 
     private static IReadOnlyList<Criterion> Judge(bool housed)
     {

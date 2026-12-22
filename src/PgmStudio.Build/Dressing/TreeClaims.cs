@@ -6,7 +6,7 @@ namespace PgmStudio.Build.Dressing;
 /// <summary>One standing tree as the world holds it: what to call it and every block it landed.</summary>
 /// <param name="Owner">The tree's prop and orbit image.</param>
 /// <param name="Blocks">Every block the stamp wrote for it.</param>
-public sealed record TreeOutline(StampId Owner, IReadOnlyList<(int X, int Y, int Z)> Blocks);
+public sealed record TreeOutline(PieceId Owner, IReadOnlyList<(int X, int Y, int Z)> Blocks);
 
 /// <summary>Trees as claims, column and course span, asked by the next tree under <see cref="DressingRules.TreesTouch"/>.</summary>
 public sealed class TreeClaims
@@ -40,7 +40,7 @@ public sealed class TreeClaims
     }
 
     /// <summary>The first tree in <paramref name="record"/> that one of <paramref name="blocks"/> is in or beside by a face, or null.</summary>
-    public static (StampId Tree, (int X, int Y, int Z) At)? Meets(WorldProvenance record, IEnumerable<(int X, int Y, int Z)> blocks)
+    public static (PieceId Tree, (int X, int Y, int Z) At)? Meets(WorldProvenance record, IEnumerable<(int X, int Y, int Z)> blocks)
     {
         foreach (var block in blocks)
             foreach (var met in Touching(block, cell => StandingIn(record, cell)))
@@ -49,8 +49,8 @@ public sealed class TreeClaims
     }
 
     /// <summary>Every tree among <paramref name="owners"/> standing in <paramref name="record"/>, with every block it owns, in their order.</summary>
-    public static IReadOnlyList<TreeOutline> Outlines(WorldProvenance record, IEnumerable<StampId> owners) =>
-        [.. record.Placed(owners.Where(owner => owner.Kind == ThingKinds.Tree)).Select(placed => new TreeOutline(placed.Owner,
+    public static IReadOnlyList<TreeOutline> Outlines(WorldProvenance record, IEnumerable<PieceId> owners) =>
+        [.. record.Placed(owners.Where(owner => owner.Kind == PieceKinds.Tree)).Select(placed => new TreeOutline(placed.Owner,
             [.. placed.Cells.OrderBy(cell => cell.X).ThenBy(cell => cell.Z).SelectMany(cell => record.StackAt(cell.X, cell.Z)
                 .Where(claim => claim.Owner == placed.Owner && claim.Courses is not null)
                 .SelectMany(claim => claim.Courses!.Value.Courses()).Distinct().Select(y => (cell.X, y, cell.Z)))]))];
@@ -73,8 +73,8 @@ public sealed class TreeClaims
     private IEnumerable<(int Floor, int TopCourse, int Tree)> Spans((int X, int Z) cell) =>
         spans.TryGetValue(cell, out var held) ? held : [];
 
-    private static IEnumerable<(int Floor, int TopCourse, StampId Tree)> StandingIn(WorldProvenance record, (int X, int Z) cell) =>
-        record.StackAt(cell.X, cell.Z).Where(claim => claim is { Owner.Kind: ThingKinds.Tree, Span: not null })
+    private static IEnumerable<(int Floor, int TopCourse, PieceId Tree)> StandingIn(WorldProvenance record, (int X, int Z) cell) =>
+        record.StackAt(cell.X, cell.Z).Where(claim => claim is { Owner.Kind: PieceKinds.Tree, Span: not null })
             .Select(claim => (claim.Span!.Value.Floor, claim.Span!.Value.TopCourse, claim.Owner!.Value));
 
     private static IEnumerable<(T Tree, (int X, int Y, int Z) At)> Touching<T>(

@@ -20,12 +20,12 @@ public sealed class PlayPieceHouseTests
         [
             new SpawnIntent
             {
-                Id = "spawn-red", Team = "red", Stamp = new StampId("spawn", "home", 0),
+                Id = "spawn-red", Team = "red", Stamp = new PieceId("spawn", "home", 0),
                 Point = new Pt(5, 12, 5), Protection = [new Rectangle(0, 0, 20, 10)], House = RoomHouse.Over(new Rectangle(2, 2, 8, 8)),
             },
             new SpawnIntent
             {
-                Id = "spawn-blue", Team = "blue", Stamp = new StampId("spawn", "home", 1),
+                Id = "spawn-blue", Team = "blue", Stamp = new PieceId("spawn", "home", 1),
                 Point = new Pt(95, 12, 5), Protection = [new Rectangle(80, 0, 100, 10)], House = RoomHouse.Over(new Rectangle(92, 2, 98, 8)),
             },
         ],
@@ -60,7 +60,7 @@ public sealed class PlayPieceHouseTests
         board = board with { Spawns = [board.Spawns[0]] };
         var house = RoomHouse.Over(new Rectangle(2, 2, 8, 8));
         house = house with { Wings = [house.Wings[0] with { Spec = new WingSpec(Ridge: RidgeAxis.AlongX) }] };
-        var turned = board.Spawns[0] with { Id = "spawn-blue", Stamp = new StampId("spawn", "home", 1) };
+        var turned = board.Spawns[0] with { Id = "spawn-blue", Stamp = new PieceId("spawn", "home", 1) };
 
         var (set, _) = PlayPieceHouse.Apply(board with { Spawns = [board.Spawns[0], turned] }, "spawn-red", house);
 

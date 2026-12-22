@@ -246,14 +246,14 @@ public sealed class SketchLayer
 }
 
 /// <summary>One thing a sketch draws out of layers: its id, which each of its layers names, and what kind of thing
-/// it is (<see cref="ThingKinds"/>).</summary>
+/// it is (<see cref="PieceKinds"/>).</summary>
 public sealed class SketchThing
 {
     /// <summary>What its layers, its provenance and its stages name it by.</summary>
     [JsonPropertyName("id")]   public string? Id { get; set; }
 
     /// <summary>A structure, a prop or a schematic.</summary>
-    [JsonPropertyName("kind"), WordSet(typeof(ThingKinds))]
+    [JsonPropertyName("kind"), WordSet(typeof(PieceKinds))]
     public string? Kind { get; set; }
 
     /// <summary>What the thing is called on screen. Absent is its id.</summary>

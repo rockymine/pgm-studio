@@ -52,12 +52,12 @@ public sealed class PlayPieceMoveTests
         [
             new SpawnIntent
             {
-                Id = "spawn-red", Team = "red", Stamp = new StampId("spawn", "home", 0),
+                Id = "spawn-red", Team = "red", Stamp = new PieceId("spawn", "home", 0),
                 Point = new Pt(5, 12, 5), Protection = [new Rectangle(0, 0, 10, 10)], House = RoomHouse.Over(new Rectangle(2, 2, 8, 8)),
             },
             new SpawnIntent
             {
-                Id = "spawn-blue", Team = "blue", Stamp = new StampId("spawn", "home", 1),
+                Id = "spawn-blue", Team = "blue", Stamp = new PieceId("spawn", "home", 1),
                 Point = new Pt(95, 12, 5), Protection = [new Rectangle(90, 0, 100, 10)], House = RoomHouse.Over(new Rectangle(92, 2, 98, 8)),
             },
         ],
@@ -496,10 +496,10 @@ public sealed class PlayPieceMoveTests
         WaterLanes = new WaterLaneIntent { Rects = [PieceArea.Rectangle(30, 0, 34, 8, "water-lane-1")] },
         Structures = new StructureIntent
         {
-            IronCubes = [new IronCube(5, 5, true, new StampId(ThingKinds.IronCube, "0", 0), "iron-1"),
-                         new IronCube(92, 5, true, new StampId(ThingKinds.IronCube, "0", 1), "iron-2")],
-            Walls = [new WallStructure([[41, 10], [41, 18]], 20, Stamp: new StampId("wall", "0", 0), Id: "wall-1"),
-                     new WallStructure([[59, 10], [59, 18]], 20, Stamp: new StampId("wall", "0", 1), Id: "wall-2")],
+            IronCubes = [new IronCube(5, 5, true, new PieceId(PieceKinds.IronCube, "0", 0), "iron-1"),
+                         new IronCube(92, 5, true, new PieceId(PieceKinds.IronCube, "0", 1), "iron-2")],
+            Walls = [new WallStructure([[41, 10], [41, 18]], 20, Stamp: new PieceId("wall", "0", 0), Id: "wall-1"),
+                     new WallStructure([[59, 10], [59, 18]], 20, Stamp: new PieceId("wall", "0", 1), Id: "wall-2")],
         },
         Observer = new ObserverIntent { Point = new Pt(50.5, 30, 50.5) },
     };

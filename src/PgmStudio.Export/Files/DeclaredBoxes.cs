@@ -12,13 +12,13 @@ public static class DeclaredBoxes
     {
         if (map is null) return [];
         var teamColors = map.Teams.ToDictionary(team => team.Id, team => TeamRgb(team.Color));
-        int ColorOf(DeclaredPlace place) => place.Kind == ThingKinds.WoolRoom ? WoolColors.RgbOf(place.Name)
+        int ColorOf(DeclaredPlace place) => place.Kind == PieceKinds.WoolRoom ? WoolColors.RgbOf(place.Name)
             : teamColors.GetValueOrDefault(place.Team, 0xFFFFFF);
 
         return
         [
             .. DeclaredPlaces.Of(map).Select(place => new TopDownRender.Overlay(
-                place.IsPoint || place.Kind == ThingKinds.Spawn ? place.Box.Expand(1) : place.Box,
+                place.IsPoint || place.Kind == PieceKinds.Spawn ? place.Box.Expand(1) : place.Box,
                 ColorOf(place), true, Label(place))),
             .. map.ApplyRules.SelectMany(rule => RegionBoxes.Of(map.Regions, rule.RegionId)
                 .Select(box => new TopDownRender.Overlay(box, 0xF0F0F0, false, $"apply {rule.RegionId}"))),
@@ -29,19 +29,19 @@ public static class DeclaredBoxes
     public static IReadOnlyList<TraversabilityRender.Marker> Markers(MapXml? map) => map is null ? [] :
     [
         .. DeclaredPlaces.Of(map)
-            .OrderBy(place => place.Kind switch { ThingKinds.Spawn => 0, ThingKinds.WoolRoom => 1, _ => 2 })
+            .OrderBy(place => place.Kind switch { PieceKinds.Spawn => 0, PieceKinds.WoolRoom => 1, _ => 2 })
             .Select(place => new TraversabilityRender.Marker(place.Box, Label(place), place.Kind switch
             {
-                ThingKinds.Spawn => 0x34d399,
-                ThingKinds.WoolRoom => 0xfbbf24,
+                PieceKinds.Spawn => 0x34d399,
+                PieceKinds.WoolRoom => 0xfbbf24,
                 _ => 0xfb923c,
             })),
     ];
 
     private static string Label(DeclaredPlace place) => place.Kind switch
     {
-        ThingKinds.Core => "core",
-        ThingKinds.WoolRoom => $"wool {place.Name}",
+        PieceKinds.Core => "core",
+        PieceKinds.WoolRoom => $"wool {place.Name}",
         _ => $"{place.Kind} {place.Name}",
     };
 

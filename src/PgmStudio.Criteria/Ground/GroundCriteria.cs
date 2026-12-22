@@ -9,11 +9,11 @@ public static class GroundCriteria
 {
     /// <summary>No lip runs along <see cref="LongestLip"/> columns or more.</summary>
     public static readonly Criterion GroundJoinsWithoutLip = Criterion.Complaint("groundJoinsWithoutLip",
-        "No lip runs along LongestLip columns or more.", ThingKinds.Ground, null, new Limit(nameof(LongestLip), LongestLip, "columns"));
+        "No lip runs along LongestLip columns or more.", PieceKinds.Ground, null, new Limit(nameof(LongestLip), LongestLip, "columns"));
 
     /// <summary>No flat face runs along <see cref="LongestFlatFace"/> columns or more.</summary>
     public static readonly Criterion FlatJoinsLand = Criterion.Complaint("flatJoinsLand",
-        "No flat face runs along LongestFlatFace columns or more.", ThingKinds.Ground, null, new Limit(nameof(LongestFlatFace), LongestFlatFace, "columns"));
+        "No flat face runs along LongestFlatFace columns or more.", PieceKinds.Ground, null, new Limit(nameof(LongestFlatFace), LongestFlatFace, "columns"));
 
     /// <summary>The most columns a lip may run along.</summary>
     public const int LongestLip = 5;

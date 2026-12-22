@@ -10,8 +10,8 @@ public sealed class WallCriteriaTests
     [Test]
     public async Task A_wall_with_ground_past_its_end_is_rounded_and_one_ending_at_the_void_is_not()
     {
-        var rounded = new StampId(ThingKinds.Wall, "rounded", 0);
-        var closed = new StampId(ThingKinds.Wall, "closed", 0);
+        var rounded = new PieceId(PieceKinds.Wall, "rounded", 0);
+        var closed = new PieceId(PieceKinds.Wall, "closed", 0);
         var record = new WorldProvenance();
         record.ClaimRect(0, 0, 9, 9, 0, 9);
         record.ClaimRect(2, 4, 6, 4, 10, 13, rounded);
@@ -30,9 +30,9 @@ public sealed class WallCriteriaTests
     [Test]
     public async Task A_wall_against_a_wool_room_fails()
     {
-        var wall = new StampId(ThingKinds.Wall, "against", 0);
+        var wall = new PieceId(PieceKinds.Wall, "against", 0);
         var record = new WorldProvenance();
-        record.ClaimRect(0, 0, 4, 4, 10, 13, new StampId(ThingKinds.WoolRoom, "red", 0));
+        record.ClaimRect(0, 0, 4, 4, 10, 13, new PieceId(PieceKinds.WoolRoom, "red", 0));
         record.ClaimRect(5, 0, 5, 4, 10, 13, wall);
 
         var faults = WallCriteria.Judge(record, new WalkGround(new HashSet<WalkPlace>(), new HashSet<WalkPlace>(), PgmStudio.Geom.ColumnRect.FromSize(-1, -1, 7, 6)));

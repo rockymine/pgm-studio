@@ -12,7 +12,7 @@ public static class BlockCriteria
 {
     /// <summary>The top block of the ground was laid by paint of a theme the map states.</summary>
     public static readonly Criterion GroundPainted = Criterion.Complaint("groundPainted",
-        "The top block of the ground was laid by paint of a theme the map states.", ThingKinds.Ground, null);
+        "The top block of the ground was laid by paint of a theme the map states.", PieceKinds.Ground, null);
 
     /// <summary>Bedrock stands only where a thing's kind and part allow it, or as the world's floor.</summary>
     public static readonly Criterion BedrockWhereAllowed = Criterion.Complaint("bedrockWhereAllowed",
@@ -41,24 +41,24 @@ public static class BlockCriteria
     /// <summary>The kinds and parts bedrock may be laid in; a null part allows every part of the kind.</summary>
     public static readonly IReadOnlyList<(string Kind, string? Part)> BedrockAllowed =
     [
-        (ThingKinds.Enclosure, null),
-        (ThingKinds.Wall, StampParts.Wall),
-        (ThingKinds.WoolMonument, StampParts.Pedestal),
-        (ThingKinds.WoolMonument, StampParts.Plate),
-        (ThingKinds.Destroyable, StampParts.Plate),
-        (ThingKinds.Destroyable, StampParts.Core),
-        (ThingKinds.Core, StampParts.Plate),
-        (ThingKinds.Observer, StampParts.Floor),
-        (ThingKinds.Observer, StampParts.Holders),
+        (PieceKinds.Enclosure, null),
+        (PieceKinds.Wall, StampParts.Wall),
+        (PieceKinds.WoolMonument, StampParts.Pedestal),
+        (PieceKinds.WoolMonument, StampParts.Plate),
+        (PieceKinds.Destroyable, StampParts.Plate),
+        (PieceKinds.Destroyable, StampParts.Core),
+        (PieceKinds.Core, StampParts.Plate),
+        (PieceKinds.Observer, StampParts.Floor),
+        (PieceKinds.Observer, StampParts.Holders),
     ];
 
     /// <summary>The kinds and parts whose bedrock may face the air: approach walls, pedestals and observer stands.</summary>
     public static readonly IReadOnlyList<(string Kind, string? Part)> BedrockShown =
     [
-        (ThingKinds.Wall, StampParts.Wall),
-        (ThingKinds.WoolMonument, StampParts.Pedestal),
-        (ThingKinds.Observer, StampParts.Floor),
-        (ThingKinds.Observer, StampParts.Holders),
+        (PieceKinds.Wall, StampParts.Wall),
+        (PieceKinds.WoolMonument, StampParts.Pedestal),
+        (PieceKinds.Observer, StampParts.Floor),
+        (PieceKinds.Observer, StampParts.Holders),
     ];
 
     /// <summary>Every block criterion judged over every column the record holds.</summary>
@@ -79,7 +79,7 @@ public static class BlockCriteria
                 if (id == Blocks.Bedrock && !(y == 0 && claim is null or { OfTheGround: true })
                     && !BedrockAllowed.Any(allowed => claim?.Owner?.Kind == allowed.Kind && (allowed.Part is null || claim?.Part == allowed.Part)))
                     faults[BedrockWhereAllowed].Add((x, y, z));
-                if (id == Blocks.Bedrock && Shows(world, x, y, z, below: claim?.Owner?.Kind != ThingKinds.Enclosure)
+                if (id == Blocks.Bedrock && Shows(world, x, y, z, below: claim?.Owner?.Kind != PieceKinds.Enclosure)
                     && !BedrockShown.Any(shown => claim?.Owner?.Kind == shown.Kind && (shown.Part is null || claim?.Part == shown.Part)))
                     faults[BedrockHidden].Add((x, y, z));
                 if (y > 0 && BlockRoles.IsLiquid(id))

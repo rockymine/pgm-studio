@@ -105,7 +105,7 @@ public sealed class BuildZoneCriteriaTests
     private static WorldProvenance Rooms(string kind, int minX, int minZ, int maxX, int maxZ)
     {
         var record = new WorldProvenance();
-        record.ClaimRect(minX, minZ, maxX, maxZ, 10, 14, new StampId(kind, "red", 0));
+        record.ClaimRect(minX, minZ, maxX, maxZ, 10, 14, new PieceId(kind, "red", 0));
         return record;
     }
 
@@ -122,11 +122,11 @@ public sealed class BuildZoneCriteriaTests
     [Test]
     public async Task A_zone_touching_a_spawn_room_or_near_a_wool_room_is_not_off_the_objectives()
     {
-        var touching = BuildZoneCriteria.Judge(Coasts(), Rooms(ThingKinds.Spawn, 6, 0, 9, 3), WithSpawns(Box(10, 0, 23, 19))).Judgements
+        var touching = BuildZoneCriteria.Judge(Coasts(), Rooms(PieceKinds.Spawn, 6, 0, 9, 3), WithSpawns(Box(10, 0, 23, 19))).Judgements
             .Single(judgement => judgement.Criterion == BuildZoneCriteria.ZoneOffObjectives);
-        var near = BuildZoneCriteria.Judge(Coasts(), Rooms(ThingKinds.WoolRoom, 0, 15, 3, 19), WithSpawns(Box(10, 0, 23, 19))).Judgements
+        var near = BuildZoneCriteria.Judge(Coasts(), Rooms(PieceKinds.WoolRoom, 0, 15, 3, 19), WithSpawns(Box(10, 0, 23, 19))).Judgements
             .Single(judgement => judgement.Criterion == BuildZoneCriteria.ZoneOffObjectives);
-        var clear = BuildZoneCriteria.Judge(Coasts(), Rooms(ThingKinds.Spawn, 0, 0, 3, 3), WithSpawns(Box(10, 0, 23, 19))).Judgements
+        var clear = BuildZoneCriteria.Judge(Coasts(), Rooms(PieceKinds.Spawn, 0, 0, 3, 3), WithSpawns(Box(10, 0, 23, 19))).Judgements
             .Single(judgement => judgement.Criterion == BuildZoneCriteria.ZoneOffObjectives);
 
         await Assert.That(touching.Met).IsFalse();

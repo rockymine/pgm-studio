@@ -57,9 +57,9 @@ public static class AlignmentCriteria
         return floor.Count == bounds.Width * bounds.Depth ? bounds : null;
     }
 
-    private static (StampId Owner, int Top)? Top(WorldProvenance record, (int X, int Z) cell) =>
+    private static (PieceId Owner, int Top)? Top(WorldProvenance record, (int X, int Z) cell) =>
         record.StackAt(cell.X, cell.Z)
             .Where(claim => claim is { OfTheGround: true, Owner: not null, Courses.IsEmpty: false })
             .Select(claim => (claim.Owner!.Value, claim.Courses!.Value.Highest))
-            .OrderByDescending(top => top.Highest).Cast<(StampId, int)?>().FirstOrDefault();
+            .OrderByDescending(top => top.Highest).Cast<(PieceId, int)?>().FirstOrDefault();
 }

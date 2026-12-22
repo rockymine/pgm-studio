@@ -500,7 +500,7 @@ internal static class GridReads
     /// <summary>The middle of every spawn and goal the map declares, or none without a map.</summary>
     public static IReadOnlyList<(string Kind, int X, int Z)> Markers(MapXml? map) => map is null ? [] :
     [
-        .. DeclaredPlaces.Of(map).Select(place => (place.Kind == ThingKinds.Spawn ? ThingKinds.Spawn : "goal",
+        .. DeclaredPlaces.Of(map).Select(place => (place.Kind == PieceKinds.Spawn ? PieceKinds.Spawn : "goal",
             (place.Box.MinX + place.Box.LastX) / 2, (place.Box.MinZ + place.Box.LastZ) / 2)),
     ];
 

@@ -11,9 +11,9 @@ namespace PgmStudio.Build.Tests;
 /// </summary>
 public sealed class RenderCategoriesTests
 {
-    private static readonly ColumnClaim Built = new(new StampId(ThingKinds.House, "h", 0));
-    private static readonly ColumnClaim Schematic = new(new StampId(ThingKinds.Schematic, "s", 0));
-    private static readonly ColumnClaim Ground = new(new StampId(ThingKinds.Shape, "g", 0));
+    private static readonly ColumnClaim Built = new(new PieceId(PieceKinds.House, "h", 0));
+    private static readonly ColumnClaim Schematic = new(new PieceId(PieceKinds.Schematic, "s", 0));
+    private static readonly ColumnClaim Ground = new(new PieceId(PieceKinds.Shape, "g", 0));
 
     // A perceptual "redmean" distance rather than a plain Euclidean one, so two colours that differ mostly in
     // green (where the eye is most sensitive) are not scored as close just because their raw RGB numbers are.

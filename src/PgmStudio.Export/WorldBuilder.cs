@@ -110,32 +110,32 @@ public static class WorldBuilder
     /// <em>after</em> this build. It is the map.xml projection's own path, and the projection does not read the
     /// id at all.</para>
     /// </summary>
-    private static MapIntent WithStampIds(MapIntent intent)
+    private static MapIntent WithPieceIds(MapIntent intent)
     {
-        static StampId Seed(StampId stamp, string kind, int index)
+        static PieceId Seed(PieceId stamp, string kind, int index)
             => !string.IsNullOrEmpty(stamp.Kind) ? stamp
-             : new StampId(kind, index.ToString(CultureInfo.InvariantCulture), 0);
+             : new PieceId(kind, index.ToString(CultureInfo.InvariantCulture), 0);
 
         return intent with
         {
-            Spawns = [.. intent.Spawns.Select((s, i) => s with { Stamp = Seed(s.Stamp, ThingKinds.Spawn, i) })],
-            Wools = intent.Wools?.Select((w, i) => w with { Stamp = Seed(w.Stamp, ThingKinds.WoolRoom, i) }).ToList(),
-            Destroyables = intent.Destroyables?.Select((d, i) => d with { Stamp = Seed(d.Stamp, ThingKinds.Destroyable, i) }).ToList(),
-            Cores = intent.Cores?.Select((c, i) => c with { Stamp = Seed(c.Stamp, ThingKinds.Core, i) }).ToList(),
-            ControlPoints = intent.ControlPoints?.Select((p, i) => p with { Stamp = Seed(p.Stamp, ThingKinds.ControlPoint, i) }).ToList(),
+            Spawns = [.. intent.Spawns.Select((s, i) => s with { Stamp = Seed(s.Stamp, PieceKinds.Spawn, i) })],
+            Wools = intent.Wools?.Select((w, i) => w with { Stamp = Seed(w.Stamp, PieceKinds.WoolRoom, i) }).ToList(),
+            Destroyables = intent.Destroyables?.Select((d, i) => d with { Stamp = Seed(d.Stamp, PieceKinds.Destroyable, i) }).ToList(),
+            Cores = intent.Cores?.Select((c, i) => c with { Stamp = Seed(c.Stamp, PieceKinds.Core, i) }).ToList(),
+            ControlPoints = intent.ControlPoints?.Select((p, i) => p with { Stamp = Seed(p.Stamp, PieceKinds.ControlPoint, i) }).ToList(),
             Flags = intent.Flags?.Select((flag, f) => flag with
             {
                 Posts = [.. flag.Posts.Select((post, i) => post with
                 {
-                    Stamp = !string.IsNullOrEmpty(post.Stamp.Kind) ? post.Stamp : new StampId(ThingKinds.FlagPost, $"{f}-{i}", 0),
+                    Stamp = !string.IsNullOrEmpty(post.Stamp.Kind) ? post.Stamp : new PieceId(PieceKinds.FlagPost, $"{f}-{i}", 0),
                 })],
             }).ToList(),
             Structures = intent.Structures is not { } structures ? null : new StructureIntent
             {
-                RedstoneLines = [.. structures.RedstoneLines.Select((l, i) => l with { Stamp = Seed(l.Stamp, ThingKinds.RedstoneLine, i) })],
-                IronCubes = [.. structures.IronCubes.Select((c, i) => c with { Stamp = Seed(c.Stamp, ThingKinds.IronCube, i) })],
-                Walls = [.. structures.Walls.Select((w, i) => w with { Stamp = Seed(w.Stamp, ThingKinds.Wall, i) })],
-                Chests = [.. structures.Chests.Select((c, i) => c with { Stamp = Seed(c.Stamp, ThingKinds.Chest, i) })],
+                RedstoneLines = [.. structures.RedstoneLines.Select((l, i) => l with { Stamp = Seed(l.Stamp, PieceKinds.RedstoneLine, i) })],
+                IronCubes = [.. structures.IronCubes.Select((c, i) => c with { Stamp = Seed(c.Stamp, PieceKinds.IronCube, i) })],
+                Walls = [.. structures.Walls.Select((w, i) => w with { Stamp = Seed(w.Stamp, PieceKinds.Wall, i) })],
+                Chests = [.. structures.Chests.Select((c, i) => c with { Stamp = Seed(c.Stamp, PieceKinds.Chest, i) })],
             },
         };
     }
@@ -150,7 +150,7 @@ public static class WorldBuilder
     {
         var woolStyle = BuildOptions.OfSketch(layoutJson, placesJson).Shells.Wool;
         layoutJson = RoomShapes.Project(layoutJson, intent, wool => ShellClearance(wool, woolStyle));
-        intent = PgmStudio.Build.Reading.WoolDoors.Settled(WithStampIds(intent), layoutJson);
+        intent = PgmStudio.Build.Reading.WoolDoors.Settled(WithPieceIds(intent), layoutJson);
         return BuildOn(BuildGround.OfSketch(layoutJson), intent,
                        BuildOptions.OfSketch(layoutJson, placesJson) with { StopAfter = stopAfter });
     }
@@ -169,7 +169,7 @@ public static class WorldBuilder
                 && thingCells.TryGetValue((x, z), out var thingTop) && thingTop >= ground.Terrain.SurfaceTop[(x, z)])
             {
                 if (!claims.TryGetValue((x, z), out var stack)) claims[(x, z)] = stack = [];
-                stack.Add(new ColumnClaim(new StampId(thing.Kind, thing.Id, 0),
+                stack.Add(new ColumnClaim(new PieceId(thing.Kind, thing.Id, 0),
                     spans.Aggregate(default(CourseSet), (held, span) => held.Union(CourseSet.Span(span.Floor, span.Top - 1)))));
             }
         return claims;
@@ -211,7 +211,7 @@ public static class WorldBuilder
         return stacks;
     }
 
-    private static readonly StampId LaidGround = new(ThingKinds.Ground, ThingKinds.Ground, 0);
+    private static readonly PieceId LaidGround = new(PieceKinds.Ground, PieceKinds.Ground, 0);
 
     private static BuildStep Laid(BuildStep step, IReadOnlyDictionary<(int X, int Z), IReadOnlyList<ColumnClaim>> stacks) =>
         step with
@@ -237,7 +237,7 @@ public static class WorldBuilder
     /// its ground was made by.</summary>
     public static BuiltWorld BuildOn(BuildGround ground, MapIntent intent, BuildOptions options)
     {
-        intent = WithStampIds(intent);
+        intent = WithPieceIds(intent);
         var columns = ground.Columns;
         var thingLayers = ground.ThingLayers;
         var terrain = ground.Terrain;
@@ -299,8 +299,8 @@ public static class WorldBuilder
         intent = intent with { Build = (intent.Build ?? new BuildIntent()) with { MaxHeight = maxBuildHeight } };
         var markerFloor = Math.Clamp(
             maxBuildHeight + BuildCeiling.MarkerOver, 0, VoxelWorld.MaxHeight - GoalMarkerStamper.Size);
-        var pendingMarkers = new List<(int X, int Z, int Data, StampId Goal)>();
-        var pendingCeiling = new List<(string Kind, string Name, StampId Owner, BlockCuboid Box)>();
+        var pendingMarkers = new List<(int X, int Z, int Data, PieceId Goal)>();
+        var pendingCeiling = new List<(string Kind, string Name, PieceId Owner, BlockCuboid Box)>();
 
         // Where every room's plinth leaves the ground, cell by cell. A foundation levels a dip in stone so the
         // floor over it spans no air, and the painter finishes stone — but it finishes it against a surface
@@ -339,7 +339,7 @@ public static class WorldBuilder
             Placer.Place(world, provenance, new Stamp([StampPart.Of("rim", runs.Select(run => (run, Local: frame.ToLocal((run.X, run.Z)))).SelectMany(at =>
                     Enumerable.Range(Math.Max(at.run.YFloor, 0), Math.Max(0, Math.Min(at.run.YTop, VoxelWorld.MaxHeight) - Math.Max(at.run.YFloor, 0)))
                         .Select(y => (at.Local.X, y, at.Local.Z))), Blocks.Bedrock)]),
-                new Placement(new StampId(ThingKinds.Enclosure, enclosure.Id, 0), frame, new Height.Absolute(0)));
+                new Placement(new PieceId(PieceKinds.Enclosure, enclosure.Id, 0), frame, new Height.Absolute(0)));
         }
 
         // ── Wool rooms (framed by their plan piece + entries, or the marker-anchored default) ────────
@@ -387,7 +387,7 @@ public static class WorldBuilder
         // monLoc[(woolIndex, team)] = the air cell where that team places that wool, filled as the monuments go in.
         var monLoc = new Dictionary<(int Wool, string Team), Pt>();
         var resolvedSpawns = new List<SpawnIntent>(intent.Spawns.Count);
-        var spawnRooms = new List<(SpawnStructure Room, string Team, List<(WoolIntent w, int i)> Captured, StampId Spawn)>();
+        var spawnRooms = new List<(SpawnStructure Room, string Team, List<(WoolIntent w, int i)> Captured, PieceId Spawn)>();
         for (var spawnIndex = 0; spawnIndex < intent.Spawns.Count; spawnIndex++)
         {
             var s = intent.Spawns[spawnIndex];
@@ -427,7 +427,7 @@ public static class WorldBuilder
                 {
                     var cube = new Frame(ColumnRect.FromSize(iron.MinX, iron.MinZ, iron.Size, iron.Size).Centre);
                     Placer.Place(world, provenance, StructureStamper.IronCube(iron.Size),
-                        new Placement(new StampId(ThingKinds.IronCube, $"{s.Stamp.Unit}:{ironIndex++}", s.Stamp.Image),
+                        new Placement(new PieceId(PieceKinds.IronCube, $"{s.Stamp.Unit}:{ironIndex++}", s.Stamp.Image),
                             cube, Height.OnGround), terrain.Under(s.Layer));
                 }
 
@@ -615,7 +615,7 @@ public static class WorldBuilder
         if (StageBegins(BuildStepKinds.Props)) return Stopped();
         var thingSpans = ThingSpans(columns, thingLayers);
         var thingOf = ThingOf(ground);
-        var thingOwners = ground.Things.Select(thing => new StampId(thing.Kind, thing.Id, 0)).ToHashSet();
+        var thingOwners = ground.Things.Select(thing => new PieceId(thing.Kind, thing.Id, 0)).ToHashSet();
         var clearOfGround = HeightDifference.AtLeast(provenance, 1);
         var dressed = Decorator.Decorate(world, new DressingContext(
             groundTop,
@@ -668,7 +668,7 @@ public static class WorldBuilder
                       (x, z) => snowTop.TryGetValue((x, z), out var top) && provenance.ClaimAt(x, top, z) is null
                                 && provenance.ClaimAt(x, top - 1, z) is { } surface
                                 && (surface.OfTheGround
-                                    || surface.Owner is { Kind: ThingKinds.Enclosure }));
+                                    || surface.Owner is { Kind: PieceKinds.Enclosure }));
 
         // ── Score boxes — air a player walks into, cleared over every pass that lays blocks so nothing grows
         // or is stamped into one. Boxes are stated on the intent alone, so they are fanned by team here.
@@ -772,7 +772,7 @@ public static class WorldBuilder
         return (x, y, z) => held.TryGetValue((x, z), out var spans) && spans.Any(span => y >= span.Floor && y < span.Top);
     }
 
-    private static ColumnClaim? StampAt(WorldProvenance provenance, IReadOnlySet<StampId> clear, IReadOnlySet<StampId> things,
+    private static ColumnClaim? StampAt(WorldProvenance provenance, IReadOnlySet<PieceId> clear, IReadOnlySet<PieceId> things,
                                         (int X, int Z) cell) =>
         provenance.StackAt(cell.X, cell.Z).Where(claim => claim.Built && claim.Owner is { } owner
                                                           && !things.Contains(owner) && !clear.Contains(owner))
@@ -873,7 +873,7 @@ public static class WorldBuilder
         }
     }
 
-    private static StampId? Goal(StampId stamp) => stamp == default ? null : stamp;
+    private static PieceId? Goal(PieceId stamp) => stamp == default ? null : stamp;
 
     // The blocks each intent footprint holds, max exclusive, which is what the stampers take.
     private static IEnumerable<ColumnRect> BlockRects(IEnumerable<Rectangle> rects)
@@ -887,8 +887,8 @@ public static class WorldBuilder
     // same way (OB46), and so is a core touching the goal's face (OB49).
     private static List<DestroyableIntent>? StampDestroyables(
         VoxelWorld world, BuiltTerrain terrain, List<DestroyableIntent>? destroyables,
-        IReadOnlyList<TeamDef> teams, List<(int X, int Z, int Data, StampId Goal)> markers,
-        List<(string Kind, string Name, StampId Owner, BlockCuboid Box)> ceiling, WorldProvenance provenance,
+        IReadOnlyList<TeamDef> teams, List<(int X, int Z, int Data, PieceId Goal)> markers,
+        List<(string Kind, string Name, PieceId Owner, BlockCuboid Box)> ceiling, WorldProvenance provenance,
         List<Finding> complaints, IReadOnlyList<ChestItem> defense)
     {
         if (destroyables is null) return null;
@@ -1091,7 +1091,7 @@ public static class WorldBuilder
             if (MaterialIds.Block(spawner.Pad) is { } block && SpawnerGenerator.Ground(spawner) is { } pad)
             {
                 Placer.Place(world, provenance, PadStamp.Pad(pad.Size, block.Id, block.Data),
-                    new Placement(new StampId(ThingKinds.Spawner, spawner.Id is { Length: > 0 } id ? id : $"{index}", 0),
+                    new Placement(new PieceId(PieceKinds.Spawner, spawner.Id is { Length: > 0 } id ? id : $"{index}", 0),
                         new Frame(PadStamp.Anchor(pad)), new Height.Absolute(Column.AxisHolding(spawner.At.Y) - 1)));
             }
     }
@@ -1146,8 +1146,8 @@ public static class WorldBuilder
     // corpus is effectively unanimous.
     private static List<CoreIntent>? StampCores(
         VoxelWorld world, BuiltTerrain terrain, List<CoreIntent>? cores,
-        IReadOnlyList<TeamDef> teams, List<(int X, int Z, int Data, StampId Goal)> markers,
-        List<(string Kind, string Name, StampId Owner, BlockCuboid Box)> ceiling, WorldProvenance provenance,
+        IReadOnlyList<TeamDef> teams, List<(int X, int Z, int Data, PieceId Goal)> markers,
+        List<(string Kind, string Name, PieceId Owner, BlockCuboid Box)> ceiling, WorldProvenance provenance,
         List<Finding> complaints, IReadOnlyList<ChestItem> defense)
     {
         if (cores is null) return null;
@@ -1182,7 +1182,7 @@ public static class WorldBuilder
     /// still be broken, so nothing is unwinnable; what is wrong is that a goal is contested from ground
     /// nobody may build up to reach.</summary>
     private static void OverCeiling(
-        List<Finding> complaints, string kind, string name, StampId owner, BlockCuboid box, int maxBuildHeight)
+        List<Finding> complaints, string kind, string name, PieceId owner, BlockCuboid box, int maxBuildHeight)
     {
         if (box.LastY <= maxBuildHeight) return;
         complaints.Add(new Finding(ObjectiveRules.OverBuildCeiling,

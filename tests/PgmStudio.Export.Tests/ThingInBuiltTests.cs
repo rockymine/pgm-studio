@@ -43,7 +43,7 @@ public sealed class ThingInBuiltTests
     private static string WithBalloon(string layout, int x, int z, int floor)
     {
         var doc = JsonNode.Parse(layout)!.AsObject();
-        doc["things"] = new JsonArray(new JsonObject { ["id"] = "balloon", ["kind"] = ThingKinds.Schematic });
+        doc["things"] = new JsonArray(new JsonObject { ["id"] = "balloon", ["kind"] = PieceKinds.Schematic });
         doc["layers"]!.AsArray().Add(new JsonObject
         {
             ["id"] = "balloon",
@@ -113,10 +113,10 @@ public sealed class ThingInBuiltTests
         var (layout, intent) = Seed("two-teams-one-wool");
         var built = WorldBuilder.Build(WithBalloon(layout, 120, 120, floor: 30), intent);
 
-        var columns = built.Provenance.ColumnsOf((ThingKinds.Schematic, "balloon")).ToList();
+        var columns = built.Provenance.ColumnsOf((PieceKinds.Schematic, "balloon")).ToList();
         await Assert.That(columns.Count).IsEqualTo(2 * 8 * 8); // the eight-block envelope at both images of the board
         foreach (var (x, z) in columns)
-            await Assert.That(built.Provenance.TopAt(x, z)?.Owner?.Kind).IsEqualTo(ThingKinds.Schematic);
+            await Assert.That(built.Provenance.TopAt(x, z)?.Owner?.Kind).IsEqualTo(PieceKinds.Schematic);
     }
 
     /// <summary>A goal marker has a height difference to the ground, as a cloud has, and stands over the build ceiling.</summary>

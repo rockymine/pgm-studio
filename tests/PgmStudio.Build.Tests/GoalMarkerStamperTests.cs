@@ -39,10 +39,10 @@ public sealed class GoalMarkerStamperTests
     {
         var w = new VoxelWorld();
         var record = new WorldProvenance();
-        var goal = new StampId(ThingKinds.WoolRoom, "w1", 1);
+        var goal = new PieceId(PieceKinds.WoolRoom, "w1", 1);
         Placer.Place(w, record, GoalMarkerStamper.Marker(11), new Placement(GoalMarkerStamper.OwnerOf(goal), new Frame((0, 0)), new Height.Absolute(50)));
 
-        var placed = record.Placed([new StampId(GoalMarkerStamper.Kind, "woolRoom:w1", 1)]);
+        var placed = record.Placed([new PieceId(GoalMarkerStamper.Kind, "woolRoom:w1", 1)]);
         await Assert.That(placed.Single().Cells.Count).IsEqualTo(9);
         await Assert.That(record.Placed([goal]).Count).IsEqualTo(0);
     }

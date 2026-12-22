@@ -20,7 +20,7 @@ public readonly record struct LaidBlock(int X, int Y, int Z, int Id, int Data)
 /// of its orbit. A boulder's stamp holds the blocks it covers whether or not they landed.</summary>
 /// <param name="Owner">The prop and its orbit image.</param>
 /// <param name="Blocks">Every block the stamp sets.</param>
-public sealed record PropStamp(StampId Owner, IReadOnlyList<LaidBlock> Blocks)
+public sealed record PropStamp(PieceId Owner, IReadOnlyList<LaidBlock> Blocks)
 {
     /// <summary>The blocks of the stamp the world does not hold as stated, in the stamp's order.</summary>
     public IEnumerable<LaidBlock> Missing(VoxelWorld world) =>

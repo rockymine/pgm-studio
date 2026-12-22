@@ -64,7 +64,7 @@ public sealed record WoolStructure
 public static class WoolStructureStamper
 {
     /// <summary>The whole room: its shell (<see cref="StampShell"/>), then what is played in it, claimed for <paramref name="thing"/>.</summary>
-    public static PlacedPad Stamp(VoxelWorld world, WoolStructure room, WorldProvenance? record, StampId thing,
+    public static PlacedPad Stamp(VoxelWorld world, WoolStructure room, WorldProvenance? record, PieceId thing,
                                   ChestLoadouts loadouts)
     {
         StampShell(world, room, record, thing);
@@ -72,7 +72,7 @@ public static class WoolStructureStamper
     }
 
     /// <summary>Lays the wool room's foundation and, on a walled frame, its house for <paramref name="thing"/>; answers its filled doorway blocks.</summary>
-    public static IReadOnlyList<(int X, int Y, int Z)> StampShell(VoxelWorld world, WoolStructure room, WorldProvenance? record, StampId? thing)
+    public static IReadOnlyList<(int X, int Y, int Z)> StampShell(VoxelWorld world, WoolStructure room, WorldProvenance? record, PieceId? thing)
     {
         var frame = room.Frame;
         StructureStamper.StampFoundation(world, room.Ground, frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ, record, thing);
@@ -84,7 +84,7 @@ public static class WoolStructureStamper
     }
 
     /// <summary>The room's contents as one recipe, the wool pad with its chest stacks set in, then its entrance line.</summary>
-    public static PlacedPad StampContents(VoxelWorld world, WoolStructure room, WorldProvenance? record, StampId thing,
+    public static PlacedPad StampContents(VoxelWorld world, WoolStructure room, WorldProvenance? record, PieceId thing,
                                           ChestLoadouts loadouts)
     {
         var frame = room.Frame;

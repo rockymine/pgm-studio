@@ -78,7 +78,7 @@ public sealed class ChecksTests
     }
 
     private static TreeOutline Tree(string unit, int x, int z, int height) =>
-        new(new StampId("tree", unit, 0), [.. Enumerable.Range(1, height).Select(y => (x, y, z))]);
+        new(new PieceId("tree", unit, 0), [.. Enumerable.Range(1, height).Select(y => (x, y, z))]);
 
     private static BuiltWorld Dressed(BuiltWorld built, params TreeOutline[] trees)
     {

@@ -1105,7 +1105,7 @@ ground.
 | Field | On | Takes | Says |
 |---|---|---|---|
 | `id` | a thing | any name, unique in the sketch | what the layers, the provenance and the stages call it |
-| `kind` | a thing | a `ThingKinds` word, `schematic` for a hand-built body | what the thing is; the build record names the thing's columns by this kind and its id |
+| `kind` | a thing | a `PieceKinds` word, `schematic` for a hand-built body | what the thing is; the build record names the thing's columns by this kind and its id |
 | `name` | a thing | any text | what an author reads it as |
 | `thing` | a layer | a thing's id | that the layer is one slice of that thing |
 | `seat` | a layer | `ground` | that the layer's floors are taken from the ground beneath it rather than stated absolutely |

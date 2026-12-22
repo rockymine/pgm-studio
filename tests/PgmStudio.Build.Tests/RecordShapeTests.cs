@@ -59,7 +59,7 @@ public class RecordShapeTests
             .Select(property => property.Name).Order(StringComparer.Ordinal).ToList();
         await Assert.That(fields).IsEquivalentTo(new[] { "Frame", "Recipe", "Thing" });
 
-        var tree = new StampId(PgmStudio.Vocabulary.ThingKinds.Tree, "oak-1", 0);
+        var tree = new PieceId(PgmStudio.Vocabulary.PieceKinds.Tree, "oak-1", 0);
         var provenance = new WorldProvenance();
         provenance.Claim([(0, 0)], new Dictionary<(int X, int Z), CourseSet> { [(0, 0)] = CourseSet.Span(5, 9) }, tree);
         provenance.Place(new ThingPlacement(tree, "oak-great-3", new Frame((0, 0), Turn.Clockwise)));

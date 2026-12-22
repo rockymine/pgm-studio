@@ -277,7 +277,7 @@ public sealed record PieceMoveRequest(
 /// <param name="Shape">A control point's pad, a square or a disc; absent for every other piece.</param>
 public sealed record PlayPieceDto(
     string Id,
-    [property: WordSet(typeof(ThingKinds), nameof(ThingKinds.PlayPieces))] string Kind,
+    [property: WordSet(typeof(PieceKinds), nameof(PieceKinds.PlayPieces))] string Kind,
     string Color,
     [property: JsonPropertyName("minX")] double MinX,
     [property: JsonPropertyName("minZ")] double MinZ,
@@ -300,7 +300,7 @@ public sealed record PlayPieceDto(
 /// <param name="Points">A wall's corners in order, two or more, each <c>[x, z]</c> on a block corner, which a wall
 /// states in place of the rectangle.</param>
 public sealed record PieceAddRequest(
-    [property: WordSet(typeof(ThingKinds), nameof(ThingKinds.PlayPieces))] string Kind,
+    [property: WordSet(typeof(PieceKinds), nameof(PieceKinds.PlayPieces))] string Kind,
     [property: JsonPropertyName("minX")] double? MinX = null,
     [property: JsonPropertyName("minZ")] double? MinZ = null,
     [property: JsonPropertyName("maxX")] double? MaxX = null,

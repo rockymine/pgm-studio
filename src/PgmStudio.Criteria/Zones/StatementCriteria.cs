@@ -8,11 +8,11 @@ public static class StatementCriteria
 {
     /// <summary>The intent states where observers spawn.</summary>
     public static readonly Criterion ObserverStated = Criterion.Complaint("observerStated",
-        "The intent states where observers spawn.", ThingKinds.Observer, null);
+        "The intent states where observers spawn.", PieceKinds.Observer, null);
 
     /// <summary>Every control point is named with a compass word or a team.</summary>
     public static readonly Criterion PointNamed = Criterion.Complaint("pointNamed",
-        "Every control point is named with a compass word or a team.", ThingKinds.ControlPoint, null);
+        "Every control point is named with a compass word or a team.", PieceKinds.ControlPoint, null);
 
     /// <summary>Every statement criterion, each a complaint.</summary>
     public static readonly IReadOnlyList<Criterion> All = [ObserverStated, PointNamed];

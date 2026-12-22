@@ -73,8 +73,8 @@ public sealed class TeamTerritoryTests
     // ── a thing on ground of no single team ──────────────────────────────────────────────────────────
     private static MapIntent SharedIsland() => TwoTeams(
     [
-        new SpawnIntent { Team = "red", Point = new Pt(1, 1, 1), Stamp = new StampId("spawn", "0", 0) },
-        new SpawnIntent { Team = "blue", Point = new Pt(8, 1, 8), Stamp = new StampId("spawn", "0", 1) },
+        new SpawnIntent { Team = "red", Point = new Pt(1, 1, 1), Stamp = new PieceId("spawn", "0", 0) },
+        new SpawnIntent { Team = "blue", Point = new Pt(8, 1, 8), Stamp = new PieceId("spawn", "0", 1) },
     ]);
 
     /// <summary>On an island both teams enter, a thing's layer wears the team of the image that drew it, while the
@@ -97,8 +97,8 @@ public sealed class TeamTerritoryTests
     {
         var intent = TwoTeams(
         [
-            new SpawnIntent { Team = "red", Point = new Pt(5, 1, 5), Stamp = new StampId("spawn", "0", 0) },
-            new SpawnIntent { Team = "blue", Point = new Pt(60, 1, 2), Stamp = new StampId("spawn", "0", 1) },
+            new SpawnIntent { Team = "red", Point = new Pt(5, 1, 5), Stamp = new PieceId("spawn", "0", 0) },
+            new SpawnIntent { Team = "blue", Point = new Pt(60, 1, 2), Stamp = new PieceId("spawn", "0", 1) },
         ]);
         var dmg = TeamTerritory.DamageAt(TwoIslands(), intent, new HashSet<string> { "tower" }, null);
 
@@ -111,7 +111,7 @@ public sealed class TeamTerritoryTests
     [Test]
     public async Task A_thing_on_one_teams_island_wears_that_team()
     {
-        var intent = TwoTeams([new SpawnIntent { Team = "red", Point = new Pt(5, 1, 5), Stamp = new StampId("spawn", "0", 0) }]);
+        var intent = TwoTeams([new SpawnIntent { Team = "red", Point = new Pt(5, 1, 5), Stamp = new PieceId("spawn", "0", 0) }]);
         var images = new Dictionary<(string, int, int), int> { [("tower", 2, 2)] = 1 };
         var dmg = TeamTerritory.DamageAt(TwoIslands(), intent, new HashSet<string> { "tower" }, images);
 

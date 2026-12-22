@@ -11,9 +11,9 @@ namespace PgmStudio.Criteria.Tests;
 
 public sealed class PieceCriteriaTests
 {
-    private static readonly StampId Lintel = new(ThingKinds.Shape, "arch-lintel", 0);
-    private static readonly StampId Stair = new(ThingKinds.Schematic, "obelisk", 0);
-    private static readonly StampId Crown = new(ThingKinds.Tree, "oak", 0);
+    private static readonly PieceId Lintel = new(PieceKinds.Shape, "arch-lintel", 0);
+    private static readonly PieceId Stair = new(PieceKinds.Schematic, "obelisk", 0);
+    private static readonly PieceId Crown = new(PieceKinds.Tree, "oak", 0);
 
     private static (VoxelWorld World, WorldProvenance Record) Ground()
     {
@@ -24,7 +24,7 @@ public sealed class PieceCriteriaTests
         return (world, record);
     }
 
-    private static void Lay(VoxelWorld world, WorldProvenance record, int x, int y, StampId owner)
+    private static void Lay(VoxelWorld world, WorldProvenance record, int x, int y, PieceId owner)
     {
         record.ClaimRect(x, 0, x, 0, y, y, owner);
         world.SetBlock(x, y, 0, Blocks.Stone);
@@ -48,9 +48,9 @@ public sealed class PieceCriteriaTests
 
 public sealed class PieceTopReachedTests
 {
-    private static readonly StampId Plateau = new(ThingKinds.Shape, "plateau", 0);
-    private static readonly StampId Ledge = new(ThingKinds.Shape, "ledge", 0);
-    private static readonly StampId Isle = new(ThingKinds.Shape, "isle", 0);
+    private static readonly PieceId Plateau = new(PieceKinds.Shape, "plateau", 0);
+    private static readonly PieceId Ledge = new(PieceKinds.Shape, "ledge", 0);
+    private static readonly PieceId Isle = new(PieceKinds.Shape, "isle", 0);
 
     [Test]
     public async Task A_ledge_only_pillaring_reaches_fails_and_the_plateau_and_an_island_across_the_void_do_not()

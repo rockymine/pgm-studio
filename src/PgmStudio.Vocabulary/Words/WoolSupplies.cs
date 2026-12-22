@@ -5,10 +5,10 @@ namespace PgmStudio.Vocabulary;
 public static class WoolSupplies
 {
     /// <summary>A <c>&lt;spawner&gt;</c> dropping the wool at its spawn point while an attacker is in the room.</summary>
-    public const string Spawner = ThingKinds.Spawner;
+    public const string Spawner = PieceKinds.Spawner;
 
     /// <summary>A chest holding the wool at its location, which PGM refills every 30 seconds.</summary>
-    public const string Chest = ThingKinds.Chest;
+    public const string Chest = PieceKinds.Chest;
 
     /// <summary>Every supply, the default first.</summary>
     public static readonly string[] All = [Spawner, Chest];

@@ -12,7 +12,7 @@ public static class HouseRecipe
 {
 
     /// <summary>Builds the house over <paramref name="frame"/>, lays it for <paramref name="thing"/> and answers its filled doorway blocks.</summary>
-    public static IReadOnlyList<(int X, int Y, int Z)> Place(VoxelWorld world, WorldProvenance? record, StampId? thing,
+    public static IReadOnlyList<(int X, int Y, int Z)> Place(VoxelWorld world, WorldProvenance? record, PieceId? thing,
         RoomFrame frame, int floorY, HouseStyle style, int color, IReadOnlyList<Wing> wings)
     {
         var walls = wings.Count > 0

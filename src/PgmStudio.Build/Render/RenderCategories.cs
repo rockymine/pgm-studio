@@ -111,7 +111,7 @@ public static class RenderCategories
         : claim switch
         {
             null => Of(blockId),
-            { Owner.Kind: ThingKinds.Schematic } => RenderCategory.Schematic,
+            { Owner.Kind: PieceKinds.Schematic } => RenderCategory.Schematic,
             { Built: true } => RenderCategory.Structure,
             _ => Grown(blockId) ? RenderCategory.Foliage : RenderCategory.Ground,
         };

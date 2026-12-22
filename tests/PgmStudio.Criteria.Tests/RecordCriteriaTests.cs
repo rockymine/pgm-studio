@@ -8,8 +8,8 @@ namespace PgmStudio.Criteria.Tests;
 
 public sealed class RecordCriteriaTests
 {
-    private static readonly StampId Monument = new(ThingKinds.WoolMonument, "spawn-1:0", 0);
-    private static readonly StampId Marker = new(ThingKinds.Marker, "woolRoom:wool-1", 0);
+    private static readonly PieceId Monument = new(PieceKinds.WoolMonument, "spawn-1:0", 0);
+    private static readonly PieceId Marker = new(PieceKinds.Marker, "woolRoom:wool-1", 0);
 
     // Flat ground 0..9 over a 21 by 21 board.
     private static WorldProvenance Board()
@@ -19,10 +19,10 @@ public sealed class RecordCriteriaTests
         return record;
     }
 
-    private static void Part(WorldProvenance record, StampId owner, string part, int floor, int top) =>
+    private static void Part(WorldProvenance record, PieceId owner, string part, int floor, int top) =>
         record.Claim([(0, 0)], RecordFixtures.Courses([(0, 0)], floor, top), owner, part);
 
-    private static bool Met(WorldProvenance record, string criterion, StampId? thing = null) =>
+    private static bool Met(WorldProvenance record, string criterion, PieceId? thing = null) =>
         RecordCriteria.Judge(record).Single(judgement => judgement.Criterion.Name == criterion
             && (thing is null || judgement.Subject == thing.ToString())).Met;
 
@@ -32,7 +32,7 @@ public sealed class RecordCriteriaTests
         foreach (var criterion in RecordCriteria.All)
         {
             await Assert.That(MeasureCatalogue.Named.Any(relation => relation.Name == criterion.Reads)).IsTrue();
-            if (criterion.Kind is { } kind) await Assert.That(ThingKinds.All).Contains(kind);
+            if (criterion.Kind is { } kind) await Assert.That(PieceKinds.All).Contains(kind);
         }
         await Assert.That(RecordCriteria.All.Select(criterion => criterion.Name).Distinct().Count()).IsEqualTo(RecordCriteria.All.Count);
     }
@@ -77,7 +77,7 @@ public sealed class RecordCriteriaTests
     [Test]
     public async Task A_pad_meeting_its_bank_only_at_a_corner_is_judged_and_ground_is_not()
     {
-        var pad = new StampId(ThingKinds.Schematic, "lily-pads", 0);
+        var pad = new PieceId(PieceKinds.Schematic, "lily-pads", 0);
         var record = new WorldProvenance();
         record.Claim(0, 0, 0, 12);
         record.Claim(1, 1, 13, 13, pad);
@@ -90,7 +90,7 @@ public sealed class RecordCriteriaTests
     public async Task An_observer_stand_inlaid_in_a_floating_island_meets_every_observer_criterion()
     {
         var record = Board();
-        record.ClaimRect(-6, -6, 6, 6, 28, 30, new StampId(ThingKinds.Schematic, "observer-island", 0));
+        record.ClaimRect(-6, -6, 6, 6, 28, 30, new PieceId(PieceKinds.Schematic, "observer-island", 0));
         Observer(record, 30);
 
         foreach (var name in new[] { "observerFloorLevel", "observerHoldersStand", "observerFloats" })

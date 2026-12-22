@@ -12,11 +12,11 @@ public static class WallCriteria
 {
     /// <summary>No ground a player stands on runs past either end of an approach wall.</summary>
     public static readonly Criterion WallNotRounded = Criterion.Complaint("wallNotRounded",
-        "No ground a player stands on runs past either end of an approach wall.", ThingKinds.Wall, null) with { Rule = BoardRules.WallAtJunction };
+        "No ground a player stands on runs past either end of an approach wall.", PieceKinds.Wall, null) with { Rule = BoardRules.WallAtJunction };
 
     /// <summary>An approach wall shares no face with a wool room.</summary>
     public static readonly Criterion WallApartFromWoolRoom = new("wallApartFromWoolRoom",
-        "An approach wall shares no face with a wool room.", ThingKinds.Wall, "distance beside", Severity.Refusal, Rule: BoardRules.WallOnWoolRoom);
+        "An approach wall shares no face with a wool room.", PieceKinds.Wall, "distance beside", Severity.Refusal, Rule: BoardRules.WallOnWoolRoom);
 
     /// <summary>Every wall criterion: a wall rounded is a complaint, a wall against a wool room a refusal.</summary>
     public static readonly IReadOnlyList<Criterion> All = [WallNotRounded, WallApartFromWoolRoom];
@@ -25,8 +25,8 @@ public static class WallCriteria
     public static IReadOnlyList<Judgement> Judge(WorldProvenance record, WalkGround ground)
     {
         var faults = new List<Judgement>();
-        var rooms = Subject.Columns(record, ThingKinds.WoolRoom);
-        var walls = Subject.Things(record, ThingKinds.Wall);
+        var rooms = Subject.Columns(record, PieceKinds.WoolRoom);
+        var walls = Subject.Things(record, PieceKinds.Wall);
         foreach (var wall in walls)
         {
             var blocks = record.BlocksOf(wall);

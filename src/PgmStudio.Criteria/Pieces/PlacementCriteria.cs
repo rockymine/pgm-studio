@@ -9,11 +9,11 @@ public static class PlacementCriteria
 {
     /// <summary>A tree recipe placed several times shows every turn before one turn repeats.</summary>
     public static readonly Criterion TreeTurnsUsed = Criterion.Complaint("treeTurnsUsed",
-        "A tree recipe placed several times shows every turn before one turn repeats.", ThingKinds.Tree, null, new Limit(nameof(Turns), Turns, "turns"));
+        "A tree recipe placed several times shows every turn before one turn repeats.", PieceKinds.Tree, null, new Limit(nameof(Turns), Turns, "turns"));
 
     /// <summary>The nearest other copy of a tree recipe stands at another turn.</summary>
     public static readonly Criterion NearestTreeTurned = Criterion.Complaint("nearestTreeTurned",
-        "The nearest other copy of a tree recipe stands at another turn.", ThingKinds.Tree, null);
+        "The nearest other copy of a tree recipe stands at another turn.", PieceKinds.Tree, null);
 
     /// <summary>Every placement criterion, each a complaint.</summary>
     public static readonly IReadOnlyList<Criterion> All = [TreeTurnsUsed, NearestTreeTurned];
@@ -25,7 +25,7 @@ public static class PlacementCriteria
     public static IReadOnlyList<Judgement> Judge(WorldProvenance record)
     {
         var copies = record.Placements
-            .Where(placed => placed is { Thing.Kind: ThingKinds.Tree, Thing.Image: 0, Recipe: not null })
+            .Where(placed => placed is { Thing.Kind: PieceKinds.Tree, Thing.Image: 0, Recipe: not null })
             .GroupBy(placed => placed.Recipe!).Select(group => group.ToList()).ToList();
         var unused = new List<ThingPlacement>();
         var nearest = new List<ThingPlacement>();

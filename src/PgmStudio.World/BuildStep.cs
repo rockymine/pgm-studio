@@ -93,25 +93,25 @@ public sealed record BuildStep(
 /// <param name="Thing">The thing placed.</param>
 /// <param name="Recipe">The library recipe it was built from, or null.</param>
 /// <param name="Frame">The recipe's frame on the map, one per symmetry image.</param>
-public readonly record struct ThingPlacement(StampId Thing, string? Recipe, Frame Frame);
+public readonly record struct ThingPlacement(PieceId Thing, string? Recipe, Frame Frame);
 
 /// <summary>One claim of a column: the thing that claimed it, its part, and the courses it owns there where known.</summary>
 /// <param name="Owner">The thing that claimed it, or null for the terrain.</param>
 /// <param name="Courses">Every course the thing owns there, or null where unknown.</param>
 /// <param name="Part">The thing's part laid there, or null.</param>
-public readonly record struct ColumnClaim(StampId? Owner, CourseSet? Courses = null, string? Part = null)
+public readonly record struct ColumnClaim(PieceId? Owner, CourseSet? Courses = null, string? Part = null)
 {
     /// <summary>The lowest and highest course the thing owns there, or null where unknown.</summary>
     public (int Floor, int TopCourse)? Span => Courses is { IsEmpty: false } courses ? (courses.Lowest, courses.Highest) : null;
 
-    /// <summary>Whether the claim is the ground's: no owner, or an owner of a <see cref="ThingKinds.OfTheGround"/> kind.</summary>
-    public bool OfTheGround => Owner is not { } owner || Array.IndexOf(ThingKinds.OfTheGround, owner.Kind) >= 0;
+    /// <summary>Whether the claim is the ground's: no owner, or an owner of a <see cref="PieceKinds.OfTheGround"/> kind.</summary>
+    public bool OfTheGround => Owner is not { } owner || Array.IndexOf(PieceKinds.OfTheGround, owner.Kind) >= 0;
 
     /// <summary>Whether the claim is a built thing's: <see cref="BuiltBy"/> its owner.</summary>
     public bool Built => Owner is { } owner && BuiltBy(owner);
 
     /// <summary>Whether <paramref name="owner"/> builds a body: a kind of neither the ground, the grown dressing nor a schematic.</summary>
-    public static bool BuiltBy(StampId owner) =>
-        Array.IndexOf(ThingKinds.OfTheGround, owner.Kind) < 0 && Array.IndexOf(ThingKinds.Grown, owner.Kind) < 0
-        && owner.Kind != ThingKinds.Schematic;
+    public static bool BuiltBy(PieceId owner) =>
+        Array.IndexOf(PieceKinds.OfTheGround, owner.Kind) < 0 && Array.IndexOf(PieceKinds.Grown, owner.Kind) < 0
+        && owner.Kind != PieceKinds.Schematic;
 }

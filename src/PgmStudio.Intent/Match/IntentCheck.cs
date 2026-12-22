@@ -138,7 +138,7 @@ public static class IntentCheck
         intent.Teams is { Count: > 0 } stated ? stated.Count : Symmetry.Order((intent.Symmetry ?? board)?.Mode);
 
     /// <summary>Whether a piece is the authored unit rather than an image the symmetry carried.</summary>
-    private static bool Authored(StampId stamp) => string.IsNullOrEmpty(stamp.Kind) || stamp.Image == 0;
+    private static bool Authored(PieceId stamp) => string.IsNullOrEmpty(stamp.Kind) || stamp.Image == 0;
 
     private static bool AtBack(Pt point, Rectangle region, SymmetryFrame symmetry)
     {

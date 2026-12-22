@@ -89,13 +89,13 @@ public sealed class WorldProvenanceFileTests
         try
         {
             var written = new WorldProvenance();
-            written.ClaimRect(0, 0, 3, 0, 0, 5, new StampId("house", "d-h1", 0));
+            written.ClaimRect(0, 0, 3, 0, 0, 5, new PieceId("house", "d-h1", 0));
             written.AddStep(Stamps());
             WorldProvenanceFile.Write(written, dir);
 
             var read = WorldProvenanceFile.TryRead(dir)!;
-            await Assert.That(read.StackAt(0, 0).LastOrDefault().Owner).IsEqualTo(new StampId("house", "d-h1", 0));
-            await Assert.That(read.StackAt(3, 0).LastOrDefault().Owner).IsEqualTo(new StampId("house", "d-h1", 0));
+            await Assert.That(read.StackAt(0, 0).LastOrDefault().Owner).IsEqualTo(new PieceId("house", "d-h1", 0));
+            await Assert.That(read.StackAt(3, 0).LastOrDefault().Owner).IsEqualTo(new PieceId("house", "d-h1", 0));
         }
         finally { Directory.Delete(dir, recursive: true); }
     }
@@ -109,14 +109,14 @@ public sealed class WorldProvenanceFileTests
         try
         {
             var written = new WorldProvenance();
-            written.ClaimRect(0, 0, 4, 0, 0, 5, new StampId("house", "d-h1", 0));
-            written.ClaimRect(5, 0, 9, 0, 0, 5, new StampId("house", "d-h2", 0));
+            written.ClaimRect(0, 0, 4, 0, 0, 5, new PieceId("house", "d-h1", 0));
+            written.ClaimRect(5, 0, 9, 0, 0, 5, new PieceId("house", "d-h2", 0));
             written.AddStep(Stamps());
             WorldProvenanceFile.Write(written, dir);
 
             var read = WorldProvenanceFile.TryRead(dir)!;
-            await Assert.That(read.StackAt(4, 0).LastOrDefault().Owner).IsEqualTo(new StampId("house", "d-h1", 0));
-            await Assert.That(read.StackAt(5, 0).LastOrDefault().Owner).IsEqualTo(new StampId("house", "d-h2", 0));
+            await Assert.That(read.StackAt(4, 0).LastOrDefault().Owner).IsEqualTo(new PieceId("house", "d-h1", 0));
+            await Assert.That(read.StackAt(5, 0).LastOrDefault().Owner).IsEqualTo(new PieceId("house", "d-h2", 0));
             await Assert.That(read.StackAt(4, 0).LastOrDefault().Built).IsTrue();
             await Assert.That(read.StackAt(5, 0).LastOrDefault().Built).IsTrue();
         }
@@ -199,8 +199,8 @@ public sealed class WorldProvenanceFileTests
         try
         {
             var written = new WorldProvenance();
-            written.ClaimRect(0, 0, 2, 0, 0, 5, new StampId("house", "d-h1", 0));
-            written.ClaimRect(0, 5, 2, 5, 0, 5, new StampId("house", "d-h1", 0));   // same owner, a distant row
+            written.ClaimRect(0, 0, 2, 0, 0, 5, new PieceId("house", "d-h1", 0));
+            written.ClaimRect(0, 5, 2, 5, 0, 5, new PieceId("house", "d-h1", 0));   // same owner, a distant row
             written.AddStep(Stamps());
             WorldProvenanceFile.Write(written, dir);
 
@@ -220,8 +220,8 @@ public sealed class WorldProvenanceFileTests
         try
         {
             var written = new WorldProvenance();
-            var spawn = new StampId("spawn", "red", 0);
-            var road = new StampId(ThingKinds.Stroke, "lane", 0);
+            var spawn = new PieceId("spawn", "red", 0);
+            var road = new PieceId(PieceKinds.Stroke, "lane", 0);
             written.ClaimRect(0, 0, 3, 0, 0, 5);
             written.AddStep(new BuildStep("ground", BuildStepKinds.Ground, (Wide()).Sets()));
             written.ClaimRect(1, 0, 2, 0, 0, 5, spawn);
@@ -235,7 +235,7 @@ public sealed class WorldProvenanceFileTests
             await Assert.That(read.Steps[1].Claims[(1, 0)]).IsEqualTo(new ColumnClaim(spawn, CourseSet.Span(0, 5)));
             await Assert.That(read.Steps[2].Claims.Keys.ToList()).IsEquivalentTo(new[] { (2, 0) });
             await Assert.That(read.StackAt(2, 0).LastOrDefault().Owner).IsEqualTo(road);
-            await Assert.That(read.StackAt(2, 0).Select(claim => claim.Owner).OfType<StampId>().ToList()).IsEquivalentTo(new[] { road });
+            await Assert.That(read.StackAt(2, 0).Select(claim => claim.Owner).OfType<PieceId>().ToList()).IsEquivalentTo(new[] { road });
             await Assert.That(read.Steps[1].Stacks[(2, 0)].Single().Owner).IsEqualTo(spawn);
         }
         finally { Directory.Delete(dir, recursive: true); }
@@ -248,8 +248,8 @@ public sealed class WorldProvenanceFileTests
         try
         {
             var written = new WorldProvenance();
-            var rock = new StampId(ThingKinds.Boulder, "rock", 0);
-            var crown = new StampId(ThingKinds.Tree, "oak", 0);
+            var rock = new PieceId(PieceKinds.Boulder, "rock", 0);
+            var crown = new PieceId(PieceKinds.Tree, "oak", 0);
             written.Claim([(4, 4)], new Dictionary<(int X, int Z), CourseSet> { [(4, 4)] = CourseSet.Span(30, 32) }, rock);
             written.Claim([(4, 4)], new Dictionary<(int X, int Z), CourseSet> { [(4, 4)] = CourseSet.Span(35, 36).With(38) }, crown);
             written.AddStep(new BuildStep("props", BuildStepKinds.Props, (Wide()).Sets()));

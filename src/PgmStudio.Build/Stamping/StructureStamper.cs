@@ -37,7 +37,7 @@ public static class StructureStamper
     /// protection region, and a plinth sunk to <c>y 0</c> is a wall nobody drew.</para></summary>
     public static void StampFoundation(
         VoxelWorld world, IReadOnlyDictionary<(int X, int Z), int> surfaceTop,
-        int minX, int minZ, int maxX, int maxZ, WorldProvenance? record = null, StampId? thing = null)
+        int minX, int minZ, int maxX, int maxZ, WorldProvenance? record = null, PieceId? thing = null)
     {
         var frame = new Frame(new ColumnRect(minX, minZ, maxX, maxZ).Centre);
         Placer.Place(world, record, Foundation(surfaceTop, minX, minZ, maxX, maxZ, frame),
@@ -82,7 +82,7 @@ public static class StructureStamper
     }
 
     /// <summary>The stamp families that lay a <see cref="StampFoundation"/>: the two rooms.</summary>
-    public static readonly IReadOnlySet<string> FoundationKinds = new HashSet<string>(ThingKinds.Rooms, StringComparer.Ordinal);
+    public static readonly IReadOnlySet<string> FoundationKinds = new HashSet<string>(PieceKinds.Rooms, StringComparer.Ordinal);
 
     /// <summary>The columns <see cref="StampFoundation"/> fills, for a caller recording what it covered. Its
     /// footprint is <b>max-exclusive</b> and a provenance rect is max-inclusive, so the two disagree by a

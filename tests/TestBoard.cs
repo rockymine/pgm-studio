@@ -161,11 +161,11 @@ internal sealed class TestBoard
     public MapIntent Intent()
     {
         var destroyables = (intent.Destroyables ?? [])
-            .Select((goal, index) => goal with { Stamp = new StampId("destroyable", $"{index}", 0) })
+            .Select((goal, index) => goal with { Stamp = new PieceId("destroyable", $"{index}", 0) })
             .SelectMany(goal => SymmetryExpander.Expand(intent with { Destroyables = [goal] }).Destroyables!)
             .ToList();
         var cores = (intent.Cores ?? [])
-            .Select((core, index) => core with { Stamp = new StampId("core", $"{index}", 0) })
+            .Select((core, index) => core with { Stamp = new PieceId("core", $"{index}", 0) })
             .SelectMany(core => SymmetryExpander.Expand(intent with { Cores = [core] }).Cores!)
             .ToList();
         return PlayIds.Assign(SymmetryExpander.Expand(intent) with

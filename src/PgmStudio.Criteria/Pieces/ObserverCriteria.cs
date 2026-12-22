@@ -11,7 +11,7 @@ public static class ObserverCriteria
 {
     /// <summary>An observer stand over the ground's extent carries at least two sign holders.</summary>
     public static readonly Criterion ObserverHoldersOverMap = Criterion.Complaint("observerHoldersOverMap",
-        "An observer stand over the ground's extent carries at least two sign holders.", ThingKinds.Observer, null, new Limit(nameof(OverMapHolders), OverMapHolders, "holders"));
+        "An observer stand over the ground's extent carries at least two sign holders.", PieceKinds.Observer, null, new Limit(nameof(OverMapHolders), OverMapHolders, "holders"));
 
     /// <summary>Every observer criterion, each a complaint.</summary>
     public static readonly IReadOnlyList<Criterion> All = [ObserverHoldersOverMap];
@@ -26,7 +26,7 @@ public static class ObserverCriteria
         if (ground.Count == 0) return [];
         var extent = ColumnRect.Around(ground);
         var faults = new List<Judgement>();
-        foreach (var stand in Subject.Things(record, ThingKinds.Observer))
+        foreach (var stand in Subject.Things(record, PieceKinds.Observer))
         {
             var holders = record.PartOf(stand, StampParts.Holders);
             var over = record.BlocksOf(stand).Keys.Any(cell => extent.Contains(cell.X, cell.Z));

@@ -12,15 +12,15 @@ public static class SpawnCriteria
 {
     /// <summary>From each spawn point a player walks past every spawn room placing no block.</summary>
     public static readonly Criterion SpawnWalksOut = Criterion.Complaint("spawnWalksOut",
-        "From each spawn point a player walks past every spawn room placing no block.", ThingKinds.Spawn, "distance walked");
+        "From each spawn point a player walks past every spawn room placing no block.", PieceKinds.Spawn, "distance walked");
 
     /// <summary>No thing owns a block in the two courses a player spawns into.</summary>
     public static readonly Criterion SpawnPointClear = Criterion.Complaint("spawnPointClear",
-        "No thing owns a block in the two courses a player spawns into.", ThingKinds.Spawn, null);
+        "No thing owns a block in the two courses a player spawns into.", PieceKinds.Spawn, null);
 
     /// <summary>A player spawns facing within <see cref="Facing"/> degrees of a nearest way out of the spawn rooms.</summary>
     public static readonly Criterion SpawnFacesWayOut = Criterion.Complaint("spawnFacesWayOut",
-        "A player spawns facing within Facing degrees of a nearest way out of the spawn rooms.", ThingKinds.Spawn, null, new Limit(nameof(Facing), Facing, "degrees"));
+        "A player spawns facing within Facing degrees of a nearest way out of the spawn rooms.", PieceKinds.Spawn, null, new Limit(nameof(Facing), Facing, "degrees"));
 
     /// <summary>How far, in degrees, a spawn's yaw may turn from its way out.</summary>
     public const double Facing = 45;
@@ -33,7 +33,7 @@ public static class SpawnCriteria
     {
         var faults = new List<Judgement>();
         var spawns = SymmetryExpander.Expand(intent).Spawns;
-        var rooms = Subject.Columns(record, ThingKinds.Spawn);
+        var rooms = Subject.Columns(record, PieceKinds.Spawn);
         foreach (var spawn in spawns)
         {
             var (x, y, z) = OnFoot.Block(spawn.Point);

@@ -10,19 +10,19 @@ public static class RecordCriteria
     /// <summary>Every record criterion, each naming one relation of the measure catalogue.</summary>
     public static readonly IReadOnlyList<Criterion> All =
     [
-        Of("markerFloats", "A marker floats with no block within one step.", ThingKinds.Marker, null, "floats", true),
+        Of("markerFloats", "A marker floats with no block within one step.", PieceKinds.Marker, null, "floats", true),
         Of("observerFloorLevel", "An observer stand's floor lies level with the ground beside it.",
-            ThingKinds.Observer, StampParts.Floor, "liesLevel", true),
+            PieceKinds.Observer, StampParts.Floor, "liesLevel", true),
         Of("observerHoldersStand", "An observer stand's sign holders stand on the ground.",
-            ThingKinds.Observer, StampParts.Holders, "standsOnGround", true),
+            PieceKinds.Observer, StampParts.Holders, "standsOnGround", true),
         Of("observerFloats", "An observer stand and all it touches keep clear of the ground.",
-            ThingKinds.Observer, null, "floatsWithWhatItTouches", true),
+            PieceKinds.Observer, null, "floatsWithWhatItTouches", true),
         Of("observerDecorated", "An observer stand is decorated by the map, not by the default platform.",
-            ThingKinds.Observer, StampParts.Platform, "present", false),
+            PieceKinds.Observer, StampParts.Platform, "present", false),
         Of("pedestalStands", "A wool monument's pedestal stands on the ground.",
-            ThingKinds.WoolMonument, StampParts.Pedestal, "standsOnGround", true),
-        Of("chestStands", "A chest stands on the ground.", ThingKinds.Chest, null, "standsOnGround", true),
-        Of("ironCubeStands", "An iron cube stands on the ground.", ThingKinds.IronCube, null, "standsOnGround", true),
+            PieceKinds.WoolMonument, StampParts.Pedestal, "standsOnGround", true),
+        Of("chestStands", "A chest stands on the ground.", PieceKinds.Chest, null, "standsOnGround", true),
+        Of("ironCubeStands", "An iron cube stands on the ground.", PieceKinds.IronCube, null, "standsOnGround", true),
         Of("noCornerTouch", "A thing meets other blocks along a face, never at edges or corners alone.",
             null, null, "touchesOnlyAtCorners", false),
     ];
@@ -40,7 +40,7 @@ public static class RecordCriteria
         {
             var reads = MeasureCatalogue.Relation(criterion.Reads!).Of
                 ?? throw new InvalidOperationException($"{criterion.Name} names a relation between two subjects.");
-            foreach (var thing in things.Where(thing => criterion.Kind is { } kind ? thing.Kind == kind : !ThingKinds.OfTheGround.Contains(thing.Kind)))
+            foreach (var thing in things.Where(thing => criterion.Kind is { } kind ? thing.Kind == kind : !PieceKinds.OfTheGround.Contains(thing.Kind)))
             {
                 var subject = new Subject(thing, criterion.Part);
                 var blocks = subject.BlocksIn(record);

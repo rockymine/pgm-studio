@@ -527,7 +527,7 @@ public sealed class PointPropTests
         var point = typeof(PlacedProp).GetCustomAttributes(typeof(JsonDerivedTypeAttribute), false).Cast<JsonDerivedTypeAttribute>()
             .Where(derived => derived.DerivedType.IsAssignableTo(typeof(IPointPlacement))).Select(derived => (string)derived.TypeDiscriminator!);
 
-        await Assert.That(point).IsEquivalentTo([ThingKinds.Tree, ThingKinds.Boulder, ThingKinds.Chest, ThingKinds.Cloud, ThingKinds.Schematic]);
+        await Assert.That(point).IsEquivalentTo([PieceKinds.Tree, PieceKinds.Boulder, PieceKinds.Chest, PieceKinds.Cloud, PieceKinds.Schematic]);
     }
 
     [Test]
