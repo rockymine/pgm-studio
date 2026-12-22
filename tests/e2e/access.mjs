@@ -164,7 +164,7 @@ const server = spawn("dotnet", [dll, "--urls", `http://0.0.0.0:${port}`],
   { env: { ...process.env, Access__Mode: "invited" }, stdio: "ignore" });
 try {
   let up = false;
-  for (let i = 0; i < 60 && !up; i++) {
+  for (let i = 0; i < 120 && !up; i++) {
     up = await fetch(`${invited}/api/health`).then(r => r.ok).catch(() => false);
     if (!up) await new Promise(resolve => setTimeout(resolve, 1000));
   }

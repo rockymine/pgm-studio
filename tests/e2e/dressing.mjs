@@ -8,7 +8,7 @@
  *   3. UI — the phase renders its placing tools, and dragging on the canvas actually places a prop.
  */
 
-import { openBrowser, newPage, clearFaults, Checks, readSeed, api, BASE, TMP_DIR, worldAimer, deepestPoints }
+import { until, openBrowser, newPage, clearFaults, Checks, readSeed, api, BASE, TMP_DIR, worldAimer, deepestPoints }
   from "./lib/harness.mjs";
 import { mkdir } from "node:fs/promises";
 
@@ -280,8 +280,9 @@ try {
   await page.waitForTimeout(2500);
   checks.add("a click places a chest, and its inspector lists the stack added to it",
     await page.locator(".chest-item").count() === 1, `${await page.locator(".chest-item").count()} stack row(s)`);
-  const stored = await api(`/map/${seed.sketchSlug}/sketch`);
-  const chests = (stored.dressing?.props ?? []).filter(prop => prop.kind === "chest");
+  const chests = await until(
+    async () => ((await api(`/map/${seed.sketchSlug}/sketch`)).dressing?.props ?? []).filter(prop => prop.kind === "chest"),
+    found => found[0]?.items?.length === 1);
   checks.add("and the stored board carries the chest with its stack",
     chests.length === 1 && chests[0].items?.length === 1, JSON.stringify(chests.map(chest => chest.items)));
   await shot("dressing-chest.png");

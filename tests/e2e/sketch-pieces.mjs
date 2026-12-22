@@ -9,7 +9,7 @@
  * authored image of an orbit is picked, the image it draws moving with it.
  */
 
-import { openBrowser, newPage, clearFaults, Checks, api, worldAimer, BASE } from "./lib/harness.mjs";
+import { until, settled, openBrowser, newPage, clearFaults, Checks, api, worldAimer, BASE } from "./lib/harness.mjs";
 
 const checks = new Checks("sketch pieces");
 
@@ -46,7 +46,7 @@ try {
   await page.locator(".nav-rail .nav-step[aria-current]", { hasText: "Ground" }).waitFor({ timeout: 60000 });
   await page.click(".nav-rail .nav-step >> text=Layout");
   await page.locator(".nav-rail .nav-step[aria-current]", { hasText: "Layout" }).waitFor({ timeout: 30000 });
-  await page.waitForTimeout(800);
+  await settled(page);
   const at = await worldAimer(page, page.locator(".svg-area"));
   if (!at) throw new Error("the canvas readout gave no world position to aim with");
 
@@ -56,8 +56,7 @@ try {
     await page.mouse.down();
     await page.mouse.move(b.x, b.y, { steps: 10 });
     await page.mouse.up();
-    await page.waitForLoadState("networkidle");
-    await page.waitForTimeout(400);
+    await settled(page);
   };
   const pick = async (family, option) => {
     await page.click(`.canvas-dock-chevron[aria-label="${family}"]`);
@@ -68,11 +67,11 @@ try {
   checks.section("a spawn and a wool room are placed on a board stating no teams");
   await pick("Pieces", "Spawn room");
   await drag({ x: -55, z: -6 }, { x: -45, z: 6 });
-  const spawns = await byKind("spawn");
+  const spawns = await until(() => byKind("spawn"), found => found.length === 2);
   checks.add("the spawn is stored with its image", spawns.length === 2, JSON.stringify(spawns.map(p => p.id)));
   await pick("Pieces", "Wool room");
   await drag({ x: -30, z: 14 }, { x: -22, z: 22 });
-  const wools = await byKind("woolRoom");
+  const wools = await until(() => byKind("woolRoom"), found => found.length === 2);
   checks.add("the wool room is stored with its image", wools.length === 2, JSON.stringify(wools.map(p => p.id)));
   checks.add("and every write was answered 2xx", written.every(status => status < 300), written.join(","));
   const intent = await api(`/map/${slug}/intent`);
@@ -86,13 +85,12 @@ try {
     .waitFor({ timeout: 20000 }).catch(() => {});
   await page.keyboard.press("Control+z");
   await offered("Redo");
-  const undone = await byKind("woolRoom");
+  const undone = await until(() => byKind("woolRoom"), found => found.length === 0);
   checks.add("undo takes the wool room back out", undone.length === 0, JSON.stringify(undone.map(p => p.id)));
   checks.add("and leaves the spawn placed before it", (await byKind("spawn")).length === 2);
   await page.keyboard.press("Control+Shift+z");
   await offered("Undo");
-  for (let tries = 0; tries < 40 && (await byKind("woolRoom")).length < 2; tries++) await page.waitForTimeout(250);
-  const redone = await byKind("woolRoom");
+  const redone = await until(() => byKind("woolRoom"), found => found.length === 2);
   checks.add("redo puts it back", redone.length === 2, JSON.stringify(redone.map(p => p.id)));
 
   checks.section("the authored wall moves where it is dropped, and the image moves with it");
@@ -110,8 +108,7 @@ try {
   const toggle = page.locator(".canvas-mode-toggle").first();
   const preview = async () => {
     await toggle.click();
-    await page.waitForLoadState("networkidle");
-    await page.waitForTimeout(400);
+    await settled(page);
     await toggle.click();
     await page.waitForTimeout(400);
   };
@@ -120,7 +117,8 @@ try {
   await page.mouse.click(grab.x, grab.y);
   await page.waitForTimeout(300);
   await drag(middle, { x: middle.x + 6, z: middle.z });
-  const after = (await byKind("wall")).find(piece => piece.id === wallId);
+  const after = await until(async () => (await byKind("wall")).find(piece => piece.id === wallId),
+    piece => piece.minX === wall.minX + 6);
   checks.add("the wall is stored six blocks east", after.minX === wall.minX + 6, `${wall.minX} → ${after.minX}`);
   const image = (await byKind("wall")).find(piece => piece.id !== wallId);
   checks.add("its image is stored six blocks west", image.minX === -after.maxX, `${image.minX} vs ${-after.maxX}`);
@@ -142,7 +140,8 @@ try {
   await page.mouse.click(inside.x, inside.y);
   await page.waitForTimeout(300);
   await drag({ x: room.maxX, z: middleZ }, { x: room.maxX + 4, z: middleZ });
-  const grown = (await byKind("spawn")).find(piece => piece.id === room.id);
+  const grown = await until(async () => (await byKind("spawn")).find(piece => piece.id === room.id),
+    piece => piece.maxX === room.maxX + 4);
   const grownImage = (await byKind("spawn")).find(piece => piece.id !== room.id);
   checks.add("the region is stored four blocks wider, its west side held",
     grown.minX === room.minX && grown.maxX === room.maxX + 4, `${room.minX}..${room.maxX} → ${grown.minX}..${grown.maxX}`);
@@ -158,7 +157,7 @@ try {
   // A quarter along the wall, clear of the add-a-wing marker its middle shows.
   const wingZ = wing.min_z + (wing.max_z - wing.min_z) / 4;
   await drag({ x: wing.min_x, z: wingZ }, { x: wing.min_x + 2, z: wingZ });
-  const house = await spawnHouse();
+  const house = await until(spawnHouse, stated => stated?.wings?.[0]?.corners?.some(([x]) => x === wing.min_x + 2));
   const corners = house?.wings?.[0]?.corners ?? [];
   checks.add("the wing is stored two blocks narrower from its west edge",
     corners.length === 2 && Math.min(corners[0][0], corners[1][0]) === wing.min_x + 2
@@ -179,7 +178,7 @@ try {
   const target = [[seatX - 1, seatZ], [seatX + 1, seatZ], [seatX, seatZ - 1], [seatX, seatZ + 1]].find(free);
   const cellCentre = ([dx, dz]) => ({ x: interior.corner[0] + dx + 0.5, z: interior.corner[1] + dz + 0.5 });
   await drag(cellCentre([seatX, seatZ]), cellCentre(target));
-  const seated = (await spawnHouse())?.monuments ?? [];
+  const seated = await until(async () => (await spawnHouse())?.monuments ?? [], seats => seats.length > 0);
   checks.add("the release states every seat on the house, the dragged one moved",
     JSON.stringify(seated) === JSON.stringify(interior.monuments.map((cell, at) => (at === last ? target : cell))),
     JSON.stringify(seated.slice(-2)));
@@ -244,16 +243,14 @@ try {
   await pick("Markers", "Capture point");
   const hill = at(20.5, 20.5);
   await page.mouse.click(hill.x, hill.y);
-  await page.waitForLoadState("networkidle");
-  await page.waitForTimeout(600);
+  await settled(page);
   const points = await byKind("controlPoint");
   checks.add("the point is stored with its image, a 7-block square", points.length === 2
     && points.every(point => point.maxX - point.minX === 7 && point.shape === "square"), JSON.stringify(points));
   checks.add("and the rail names it", /capture point/i.test(await pickedTitle()), await pickedTitle());
   await page.locator(".workspace-inspector button:has-text('disc')").first().click();
-  await page.waitForLoadState("networkidle");
-  await page.waitForTimeout(600);
-  const round = await byKind("controlPoint");
+  await settled(page);
+  const round = await until(() => byKind("controlPoint"), found => found.every(point => point.shape === "disc"));
   checks.add("disc on the rail lays the point and its image round", round.every(point => point.shape === "disc"),
     JSON.stringify(round.map(point => point.shape)));
 
@@ -269,14 +266,14 @@ try {
   await page.keyboard.down("Shift");
   await page.mouse.click(addAt.x, addAt.y);
   await page.keyboard.up("Shift");
-  await page.waitForLoadState("networkidle");
-  await page.waitForTimeout(600);
-  const cornered = await byKind("wall");
+  await settled(page);
+  const cornered = await until(() => byKind("wall"), found => found.every(piece => piece.line.length === 3));
   checks.add("the wall and its image are stored with a third corner", cornered.every(piece => piece.line.length === 3),
     JSON.stringify(cornered.map(piece => piece.line)));
   const bend = cornered.find(piece => !piece.carried).line[1];
   await drag({ x: bend[0], z: bend[1] }, { x: bend[0] + 6, z: bend[1] });
-  const bent = (await byKind("wall")).find(piece => !piece.carried);
+  const bent = await until(async () => (await byKind("wall")).find(piece => !piece.carried),
+    piece => piece.line[1][0] === bend[0] + 6);
   checks.add("dragging the new corner bends the wall there", bent.line[1][0] === bend[0] + 6 && bent.line.length === 3,
     JSON.stringify(bent.line));
 
@@ -285,9 +282,9 @@ try {
   checks.add("the rail offers the wall's one stamp, on", (await stampRow.count()) === 1
     && await stampRow.locator("input").isChecked());
   await stampRow.locator("input").click();
-  await page.waitForLoadState("networkidle");
-  await page.waitForTimeout(600);
-  const switched = (await api(`/map/${slug}/intent`)).structures.walls;
+  await settled(page);
+  const switched = await until(async () => (await api(`/map/${slug}/intent`)).structures.walls,
+    walls => walls.every(wall => wall.stampsOff?.length === 1));
   checks.add("and switching it off writes it off on the wall and its image",
     switched.every(wall => JSON.stringify(wall.stampsOff) === '["wall"]'), JSON.stringify(switched.map(wall => wall.stampsOff)));
 
