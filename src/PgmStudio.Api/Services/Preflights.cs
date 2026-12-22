@@ -74,9 +74,8 @@ public static class Preflights
 
         var overVoid = OverTheVoid(zones, intent, log);
         var (reach, buildZone) = BuildZoneReach(zones, segments?.OccupiedColumns() ?? [], intent, log);
-        var woolIslands = WoolIslandsOf(intent, await IslandTeamLookup.OfAsync(feature, map.Id, intent, ct), log);
 
-        Findings found = new([.. asked.SelectMany(entry => entry.Findings), .. overVoid, .. reach, .. woolIslands]);
+        Findings found = new([.. asked.SelectMany(entry => entry.Findings), .. overVoid, .. reach]);
         foreach (var finding in found) log.Add($"{finding.Rule}: {finding.Message}");
 
         // The first gate that refuses closes the export, as it does the export itself; the rest are complaints
@@ -91,17 +90,6 @@ public static class Preflights
             trav.Isolated.Select(i => new IsolatedPointDto(i.Kind, i.Name, i.For)).ToList());
 
         return new PreflightDto(true, refusing is null, [.. found], log, travDto, buildZone is null ? null : Dto(buildZone));
-    }
-
-    // Each wool and each of its monuments stands on the island of its team (OB35), where the scan answers whose
-    // island a column is. It does not gate the export: the map plays, just not as intended.
-    private static IReadOnlyList<Finding> WoolIslandsOf(
-        MapIntent intent, Func<double, double, string?>? islandTeamAt, List<string> log)
-    {
-        if (intent.Wools is not { Count: > 0 } || islandTeamAt is null) return [];
-        var findings = WoolTeams.Islands(intent, islandTeamAt).ToList();
-        if (findings.Count == 0) log.Add("Wool islands: every wool and monument stands on its own team's island.");
-        return findings;
     }
 
     // Every authored placement (spawn / wool source / monument) must sit over solid ground, not open void.

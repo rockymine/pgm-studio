@@ -76,7 +76,7 @@ public static class Composer
             {
                 rejects?.Reject(new RejectRecord(
                     request.Seed, request.PlayersPerTeam, request.Teams, request.Symmetry, attempt, "spend",
-                    "spend", LayoutRules.LayoutFill, [$"built {built:F0} of {envelope.UnitBudgetCells:F0} cells"]));
+                    "spend", null, [$"built {built:F0} of {envelope.UnitBudgetCells:F0} cells"]));
                 continue;
             }
 

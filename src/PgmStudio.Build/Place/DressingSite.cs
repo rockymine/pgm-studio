@@ -25,7 +25,6 @@ public sealed class DressingSite
         ways = new(context.Ways);
         groups = new(() => HouseOperations.Groups(pieces));
         Answers.AddRange(PropAnswers.Stranded(context));
-        Answers.AddRange(PropAnswers.UnheldFaces(context.Props));
     }
 
     /// <summary>The world the props are placed in.</summary>
