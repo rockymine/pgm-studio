@@ -35,7 +35,7 @@ public partial class ProblemList
     /// the caller's own view.</summary>
     [Parameter] public EventCallback<IReadOnlyList<Problem>> OnLight { get; set; }
 
-    private static readonly ProblemKind[] Order = [ProblemKind.Problem, ProblemKind.OutOfRange, ProblemKind.LeftOut, ProblemKind.Warning];
+    private static readonly ProblemKind[] Order = [ProblemKind.Problem, ProblemKind.OutOfRange, ProblemKind.LeftOut, ProblemKind.Warning, ProblemKind.Report];
 
     private IReadOnlyDictionary<string, RuleDto> rules = new Dictionary<string, RuleDto>();
     private IReadOnlyList<Problem>? shown;
@@ -146,6 +146,7 @@ public partial class ProblemList
         ProblemKind.Problem => "Problems",
         ProblemKind.OutOfRange => "Out of range",
         ProblemKind.LeftOut => "Left out",
+        ProblemKind.Report => "Reports",
         _ => "Warnings",
     };
 
@@ -154,6 +155,7 @@ public partial class ProblemList
         ProblemKind.Problem => "Problem",
         ProblemKind.OutOfRange => "Out of range",
         ProblemKind.LeftOut => "Left out",
+        ProblemKind.Report => "Report",
         _ => "Warning",
     };
 
@@ -162,6 +164,7 @@ public partial class ProblemList
         ProblemKind.Problem => "problem",
         ProblemKind.OutOfRange => "range",
         ProblemKind.LeftOut => "left",
+        ProblemKind.Report => "report",
         _ => "warning",
     };
 
@@ -170,6 +173,7 @@ public partial class ProblemList
         ProblemKind.Problem => "circle-x",
         ProblemKind.OutOfRange => "gauge",
         ProblemKind.LeftOut => "triangle-alert",
+        ProblemKind.Report => "info",
         _ => "circle-alert",
     };
 

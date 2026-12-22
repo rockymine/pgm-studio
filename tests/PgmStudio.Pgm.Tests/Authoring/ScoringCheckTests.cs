@@ -23,7 +23,7 @@ public sealed class ScoringCheckTests
     private static async Task Raises(MapIntent intent, string rule, Severity severity)
     {
         var found = IntentCheck.Check(intent).Where(finding => finding.Rule != ExportRules.NoSpawn).ToList();
-        await Assert.That(found.Select(finding => (finding.Rule, finding.Severity))).IsEquivalentTo([(rule, severity)]);
+        await Assert.That(found.Select(finding => (finding.Rule, finding.Severity))).IsEquivalentTo([(rule, (Severity?)severity)]);
     }
 
     [Test]

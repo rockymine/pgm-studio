@@ -279,7 +279,7 @@ public sealed class RoomStyleScopeTests
     }
 
     [Test]
-    public async Task A_stack_that_would_swallow_its_own_marker_is_refused_at_bind_time()
+    public async Task A_stack_that_would_swallow_its_own_marker_is_a_complaint_at_bind_time()
     {
         // A goal marker hangs BuildCeiling.MarkerOver over the ceiling, and a room's shell is authored
         // geometry no cap reaches — so without this the marker ends up inside the building it points at.
@@ -288,10 +288,9 @@ public sealed class RoomStyleScopeTests
             Storeys = [.. Enumerable.Repeat(new Storey { Clear = 5 }, 5)],
         };
 
-        var refused = RoomStyleScope.Check(tower, "roomStyles.wool");
+        var finding = RoomStyleScope.Check(tower, "roomStyles.wool").Single();
 
-        await Assert.That(refused.Refuses).IsTrue();
-        var finding = refused.Single();
+        await Assert.That(finding.Severity).IsEqualTo(Severity.Complaint);
         await Assert.That(finding.Rule).IsEqualTo(RoomFrameRules.ShellOverCeiling);
         await Assert.That(finding.Field).IsEqualTo("roomStyles.wool");
         await Assert.That(finding.Message).Contains(BuildCeiling.OverGround.ToString());

@@ -35,7 +35,7 @@ public static class ObjectiveStamper
     {
         var (width, height, depth) = ObjectiveFootprint.Destroyable(style, size);
         var box = ObjectiveFootprint.Centred(0, 0, width, depth).Box(0, height - 1);
-        var centre = ObjectiveFootprint.BedrockCore(style, core) is { } bedrock && bedrock.StrictlyInside(box.Size)
+        var centre = ObjectiveFootprint.BedrockCore(style, core) is { } bedrock && bedrock.Within(box.Size)
             ? box.Centred(bedrock) : (BlockCuboid?)null;
         return new Stamp([
             StampPart.Of(StampParts.Body, box.Blocks().Where(block => centre?.Contains(block.X, block.Y, block.Z) != true), material),

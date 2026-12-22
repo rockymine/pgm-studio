@@ -760,7 +760,7 @@ public static class SourceRules
     /// <remarks>Either add the edits the finding names to the <c>refinement</c>, then set the <c>after</c> of the
     /// source to the latest change number, or send the request again with <c>discard</c> set to the changes to
     /// drop.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Request)]
+    [Rule(RuleCategory.Conflict, RuleConcern.Request, Stops = RuleStop.Read)]
     public const string UnseenChange = "SR1";
 
     /// <summary>A refinement names a shape or a layer that the map does not have, or states an outline for a thing
@@ -774,32 +774,32 @@ public static class SourceRules
     /// has.</summary>
     /// <remarks>Either set the <c>id</c> of the layer in <c>addLayers</c> to one no layer of the map has, or delete
     /// the layer from <c>addLayers</c>.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Request, RuleConcern.Terrain)]
+    [Rule(RuleCategory.Conflict, RuleConcern.Request, RuleConcern.Terrain, Stops = RuleStop.Read)]
     public const string LayerStatedTwice = "SR3";
 
     /// <summary>A point edit names more than one of after, index, remove and pulls, or none of them.</summary>
     /// <remarks>Change the edit in <c>editShapes</c> to one that sets exactly one of <c>after</c>, <c>index</c>,
     /// <c>remove</c> and <c>pulls</c>.</remarks>
-    [Rule(RuleCategory.Malformed, RuleConcern.Request)]
+    [Rule(RuleCategory.Malformed, RuleConcern.Request, Stops = RuleStop.Read)]
     public const string EditStatesNoIndex = "SR4";
 
     /// <summary>A refinement names a material that its list of materials does not have.</summary>
     /// <remarks>Either add the material the <c>use</c> names to <c>materials</c>, or change the <c>use</c> to one
     /// of the names <c>materials</c> has.</remarks>
-    [Rule(RuleCategory.Unknown, RuleConcern.Request)]
+    [Rule(RuleCategory.Unknown, RuleConcern.Request, Stops = RuleStop.Read)]
     public const string UsesNoMaterial = "SR5";
 
     /// <summary>A refinement names a library entry that the library does not have.</summary>
     /// <remarks>Change the <c>library</c> of the entry to the name or the id of a library entry of the same kind
     /// the finding names.</remarks>
-    [Rule(RuleCategory.Unknown, RuleConcern.Request)]
+    [Rule(RuleCategory.Unknown, RuleConcern.Request, Stops = RuleStop.Read)]
     public const string NamesNoLibraryEntry = "SR6";
 
     /// <summary>An outline in a refinement has no centre, a radius of 0 or less, fewer than 3 points, or a wobble
     /// below 0 or of 1 or more.</summary>
     /// <remarks>Set the <c>at</c> of the outline in <c>outlines</c> to [x, z], then set its <c>radius</c> to more
     /// than 0, its <c>points</c> to at least 3 and its <c>wobble</c> to at least 0 and below 1.</remarks>
-    [Rule(RuleCategory.Malformed, RuleConcern.Request, RuleConcern.Terrain)]
+    [Rule(RuleCategory.Malformed, RuleConcern.Request, RuleConcern.Terrain, Stops = RuleStop.Read)]
     public const string OutlineDrawsNoRing = "SR7";
 
     /// <summary>A point edit moves a fixed point to a place where it is not a fixed point.</summary>

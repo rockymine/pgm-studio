@@ -116,4 +116,9 @@ public static class WalkChecks
                select (judgement with { Subject = Subject.Region(wool.Id) }).Raised(),
         ];
     }
+
+    /// <summary>The block rules let every goal be broken where it stands (<see cref="GoalEdits"/>).</summary>
+    [Check(CheckStation.Walk, Gate = "a goal cannot be broken", Order = 5)]
+    public static IEnumerable<Finding> GoalsBreak(MapWalk walk) =>
+        walk.Zones is { } zones ? GoalEdits.Check(walk.Doc, zones) : Findings.None;
 }

@@ -132,19 +132,32 @@ public sealed class DressingPreviewTests
     [Test]
     public async Task A_house_the_build_would_refuse_is_refused_by_the_preview_with_the_same_finding()
     {
-        // Two wings sharing a row are HJ1 — the dressing pass drops that prop silently, so the preview
-        // certifying it as a drawing would be worse than no preview at all. Both wings clear the least span
-        // any footprint takes, so the joint is the only thing left to refuse them for.
         using var client = ApiTestFactory.Shared.CreateClient();
         var prop = """
-        {"propJson": "{\"kind\":\"house\",\"id\":\"h\",\"seed\":1,\"wings\":[{\"corners\":[[0,0],[7,7]]},{\"corners\":[[0,7],[3,10]]}],\"style\":{}}"}
+        {"propJson": "{\"kind\":\"house\",\"id\":\"h\",\"seed\":1,\"wings\":[{\"corners\":[[0,0],[7,7]]},{\"corners\":[[0,8],[1,12]]}],\"style\":{}}"}
         """;
         var resp = await client.PostAsync("/api/terrain/prop-preview",
             new StringContent(prop, System.Text.Encoding.UTF8, "application/json"));
 
         await Assert.That((int)resp.StatusCode).IsEqualTo(400);
         var body = await resp.Content.ReadAsStringAsync();
-        await Assert.That(body).Contains("HJ1");
+        await Assert.That(body).Contains("HP2");
+    }
+
+    [Test]
+    public async Task A_house_with_a_joint_that_is_no_junction_is_previewed_with_the_complaint()
+    {
+        using var client = ApiTestFactory.Shared.CreateClient();
+        var prop = """
+        {"propJson": "{\"kind\":\"house\",\"id\":\"h\",\"seed\":1,\"wings\":[{\"corners\":[[0,0],[7,7]]},{\"corners\":[[0,7],[4,11]]}],\"style\":{}}"}
+        """;
+        var resp = await client.PostAsync("/api/terrain/prop-preview",
+            new StringContent(prop, System.Text.Encoding.UTF8, "application/json"));
+
+        await Assert.That((int)resp.StatusCode).IsEqualTo(200);
+        var warning = (await resp.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("warnings")[0];
+        await Assert.That(warning.GetProperty("rule").GetString()).IsEqualTo("HJ1");
+        await Assert.That(warning.GetProperty("severity").GetString()).IsEqualTo("complaint");
     }
 
     [Test]

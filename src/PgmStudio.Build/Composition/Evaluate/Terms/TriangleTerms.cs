@@ -52,7 +52,7 @@ public sealed class WoolFrontDistance : SoftTerm
     public override MeasureUnit Unit => MeasureUnit.Blocks;
 
     protected override string Reads(EvalContext ctx, string value) =>
-        $"wool '{Triangle.Extremes(ctx, Triangle.FrontDistances(ctx)).Near}' has a walking distance of {value} to the crossing";
+        $"wool '{Triangle.Extremes(ctx, Triangle.FrontDistances(ctx)).Near}' has a walking distance of {value} to where its team's ground meets the build region";
 
     protected override IReadOnlyList<string> Subjects(EvalContext ctx) =>
         ctx.Walks.Wools.Select(w => w.Owner).ToList();
@@ -86,7 +86,7 @@ public sealed class WoolFrontBalance : SoftTerm
         var spawn = Triangle.SpawnDistances(ctx);
         var front = Triangle.FrontDistances(ctx);
         var (low, high) = Triangle.Extremes(ctx, [.. spawn.Zip(front, (s, f) => s is not null && f is not null ? s.Value - f.Value : (double?)null)]);
-        return $"wools '{high}' and '{low}' differ by {value} in walking distance from the spawn less walking distance to the crossing";
+        return $"wools '{high}' and '{low}' differ by {value} in walking distance from the spawn less walking distance to where its team's ground meets the build region";
     }
 
     protected override IReadOnlyList<string> Subjects(EvalContext ctx) =>
@@ -136,7 +136,7 @@ public sealed class WoolFrontRatio : SoftTerm
     protected override string Reads(EvalContext ctx, string value)
     {
         var (near, far) = Triangle.Extremes(ctx, Triangle.FrontDistances(ctx));
-        return $"wool '{far}' has {value} the walking distance to the crossing that wool '{near}' has";
+        return $"wool '{far}' has {value} the walking distance to where its team's ground meets the build region that wool '{near}' has";
     }
 
     protected override IReadOnlyList<string> Subjects(EvalContext ctx) =>
@@ -159,7 +159,7 @@ public sealed class WoolFrontRemoteness : SoftTerm
     public override MeasureUnit Unit => MeasureUnit.Blocks;
 
     protected override string Reads(EvalContext ctx, string value) =>
-        $"wool '{Triangle.Extremes(ctx, Triangle.FrontDistances(ctx)).Far}' has a walking distance of {value} to the crossing";
+        $"wool '{Triangle.Extremes(ctx, Triangle.FrontDistances(ctx)).Far}' has a walking distance of {value} to where its team's ground meets the build region";
 
     protected override IReadOnlyList<string> Subjects(EvalContext ctx) =>
         ctx.Walks.Wools.Select(w => w.Owner).ToList();

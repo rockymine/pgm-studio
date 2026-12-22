@@ -129,7 +129,7 @@ public static class DressingRules
     /// <summary>A request to save a copied tree has no cut record.</summary>
     /// <remarks>Either send the request again with <c>form</c> set to <c>template</c>, or send the request again
     /// with <c>cut</c> set to where and when the tree was cut.</remarks>
-    [Rule(RuleCategory.Malformed, RuleConcern.Request, RuleConcern.Feature)]
+    [Rule(RuleCategory.Malformed, RuleConcern.Request, RuleConcern.Feature, Stops = RuleStop.Read)]
     public const string UncutCopy = "DR-COPY";
 
     /// <summary>The ground a fluid cuts away above its level is more than its stated depth in height.</summary>
@@ -166,6 +166,6 @@ public static class DressingRules
     /// <summary>A field of a prop or recipe in the decoration document is not a value the studio can
     /// read.</summary>
     /// <remarks>Set the field the finding names to a value of the form it takes.</remarks>
-    [Rule(RuleCategory.Malformed, RuleConcern.Request, RuleConcern.Feature)]
+    [Rule(RuleCategory.Malformed, RuleConcern.Request, RuleConcern.Feature, Stops = RuleStop.Read)]
     public const string UnreadableField = "DR-DOC";
 }

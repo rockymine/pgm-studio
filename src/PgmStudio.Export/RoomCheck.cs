@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Houses;
 using PgmStudio.Intent;
@@ -31,8 +32,9 @@ public static class RoomCheck
         foreach (var wool in wools.Where(wool => Authored(wool.Stamp)))
         {
             var style = RoomStyleScope.StyleOf(wool.House, shells.Wool, HouseStyle.Wool);
-            var frame = RoomFraming.ResolvedWool(wool, style, doorsOf?.Invoke(wool) ?? wool.Doors, out var refusal);
-            if (refusal is not null) findings.Add(Refused(refusal, "wool", wool.Id));
+            var frame = RoomFraming.ResolvedWool(wool, style, doorsOf?.Invoke(wool) ?? wool.Doors, out var raised);
+            findings.AddRange(raised.Select(finding => Named(finding, "wool", wool.Id)));
+            findings.AddRange(NarrowWings(wool.House, wool.Id));
             if (frame is null) continue;
             if (frame.Pad.Shifted)
                 findings.Add(Shifted("wool", wool.Id, wools.Where(image => SameUnit(image.Stamp, wool.Stamp)).Select(image => image.Id)));
@@ -42,8 +44,9 @@ public static class RoomCheck
         foreach (var spawn in intent.Spawns.Where(spawn => Authored(spawn.Stamp)))
         {
             var style = RoomStyleScope.StyleOf(spawn.House, shells.Spawn, HouseStyle.Spawn);
-            var room = RoomFraming.ResolvedSpawn(spawn, style, out var refusal);
-            if (refusal is not null) findings.Add(Refused(refusal, "spawn", spawn.Id));
+            var room = RoomFraming.ResolvedSpawn(spawn, style, out var raised);
+            findings.AddRange(raised.Select(finding => Named(finding, "spawn", spawn.Id)));
+            findings.AddRange(NarrowWings(spawn.House, spawn.Id));
             if (room is null) continue;
             if (room.Frame.Pad.Shifted)
                 findings.Add(Shifted("spawn", spawn.Id,
@@ -87,7 +90,7 @@ public static class RoomCheck
     {
         var interior = RoomHouse.Interior(house, frame, out var refusal);
         var refused = new List<Finding>();
-        if (refusal is not null) refused.Add(Refused(refusal, kind, id));
+        if (refusal is not null) refused.Add(Named(refusal, kind, id));
         var spawn = kind == "spawn";
         if (spawn && house?.Monuments is { } stated && stated.Count < seated)
             refused.Add(new Finding(RoomFrameRules.MonumentSeatsStated,
@@ -101,8 +104,14 @@ public static class RoomCheck
 
     private static bool Authored(PieceId stamp) => string.IsNullOrEmpty(stamp.Kind) || stamp.Image == 0;
 
-    private static Finding Refused(Finding refusal, string kind, string id) =>
-        refusal with { Message = $"the {kind} room of '{id}' {refusal.Message}", Subjects = [id] };
+    private static Finding Named(Finding raised, string kind, string id) =>
+        raised with { Message = $"the {kind} room of '{id}' {raised.Message}", Subjects = [id] };
+
+    private static IEnumerable<Finding> NarrowWings(RoomHouse? house, string id) =>
+        (house?.Rects() ?? []).Skip(1).Where(wing => RegionSpan.Blocks(wing).ShortSide < RoomFrames.LeastSpan).Select(wing =>
+            new Finding(RoomFrameRules.FootprintTooSmall,
+                $"a wing of the house of '{id}' is {RegionSpan.Blocks(wing).ShortSide} blocks across its shorter side, "
+                + $"less than {RoomFrames.LeastSpan} blocks", Severity.Complaint, Subjects: [id]));
 
     private static bool SameUnit(PieceId image, PieceId authored) =>
         !string.IsNullOrEmpty(authored.Kind) && image.Identity == authored.Identity;

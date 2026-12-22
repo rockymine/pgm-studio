@@ -1,3 +1,4 @@
+using PgmStudio.Measures;
 using PgmStudio.Build.Builder;
 using PgmStudio.Build;
 using PgmStudio.Minecraft.Movement;
@@ -353,7 +354,8 @@ public static class MapExportComposer
         IReadOnlyList<ColumnSegment> columns, Standing standing, RoomShells shells)
     {
         var land = Columns.Of(columns.Select(column => (column.X, column.Z)).Select(column => (Geom.Column)column));
-        var findings = ObjectivePlacement.Check(PlacedGoals(standing), land, KeepOuts(standing, shells)).ToList();
+        var zone = Columns.Of(ZoneStatements.Of(standing).Zone.Select(cell => (Column)cell));
+        var findings = ObjectivePlacement.Check(PlacedGoals(standing), land.Union(zone), KeepOuts(standing, shells)).ToList();
 
         // A wool monument over the void the same way: it is not a PlacedGoal — its room is its own keep-out,
         // which the footprint check would misread as the goal reaching into it — but a monument with no
@@ -370,10 +372,11 @@ public static class MapExportComposer
         return findings;
     }
 
-    /// <summary>The monuments and cores with less air under them than they state, or with void under a column.</summary>
+    /// <summary>Goals with less air under them than stated, or void under a column outside every build region.</summary>
     public static Findings CheckGoalsFloat(VoxelWorld world, Standing standing)
     {
         var findings = new List<Finding>();
+        var zone = ZoneStatements.Of(standing).Zone;
         void Ask(string kind, string name, BlockCuboid? structure, int? floats, string[]? off)
         {
             if (structure is not { } box || !StampSwitches.On(off, StampSwitches.FloatCheck)) return;
@@ -388,12 +391,12 @@ public static class MapExportComposer
                 var air = 0;
                 for (var y = lowest - 1; y > 0 && Clear(world.GetBlock(x, y, z).Id); y--) air++;
                 shortest = Math.Min(shortest, air);
-                if (WorldChecks.OverTheVoid(world, x, z)) bare.Add((x, z));
+                if (WorldChecks.OverTheVoid(world, x, z) && !zone.Contains((x, z))) bare.Add((x, z));
             }
             if (floats is { } wanted && shortest < wanted)
                 findings.Add(new Finding(ObjectiveRules.FloatShort,
                     $"{kind} '{name}' at ({box.MinX}, {box.MinY}, {box.MinZ}) has {shortest} blocks of air under it, "
-                    + $"less than its float of {wanted}", Subjects: [name], Measured: new Measurement(shortest, Low: wanted)));
+                    + $"less than its float of {wanted}", Severity.Complaint, Subjects: [name], Measured: new Measurement(shortest, Low: wanted)));
             if (bare.Count > 0)
                 findings.Add(new Finding(ObjectiveRules.VoidUnderGoal,
                     $"{kind} '{name}' has {bare.Count} of its columns with nothing at y 0, first at ({bare[0].X}, 0, {bare[0].Z})",

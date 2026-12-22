@@ -229,7 +229,7 @@ internal sealed class MapReport(
     }
 
     private static string Line(Finding finding) =>
-        $"{finding.Rule} {finding.Severity.ToString().ToLowerInvariant()}: {finding.Message}"
+        $"{finding.Rule} {finding.Severity?.ToString().ToLowerInvariant() ?? "report"}: {finding.Message}"
         + (finding.Field is { } field ? $" ({field})" : "");
 
     private static string DeclinesText(BuiltWorld built, SketchPreview preview)

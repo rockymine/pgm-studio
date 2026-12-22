@@ -24,15 +24,15 @@ public static class GoalEdits
         bool Refused((int X, int Z) cell, bool place, string material) =>
             Editability.Lets(data, cell, Void(cell), place, material) == false;
 
-        void Sealed(string what, List<(int X, int Z)> cells, string material)
+        void Unbreakable(string what, List<(int X, int Z)> cells, string material, double needed)
         {
             var refused = cells.Where(cell => Refused(cell, false, material)).ToList();
             if (refused.Count == 0) return;
             var (x, z) = refused[0];
-            findings.Add(new Finding(EditZoneRules.SealedGoal,
+            findings.Add(new Finding(EditZoneRules.UnbreakableGoal,
                 $"{what}: the block rule refuses breaking {material} in "
                 + $"{Wording.Count(refused.Count, "column", "columns")} of {cells.Count}, first at x {x}, z {z}",
-                Severity.Complaint, Subjects: [$"{x},{z}"]));
+                cells.Count - refused.Count < needed ? Severity.Refusal : Severity.Complaint, Subjects: [$"{x},{z}"]));
         }
 
         foreach (var core in DocAccess.ListOf(data, "cores").OfType<Dict>())
@@ -41,7 +41,7 @@ public static class GoalEdits
             var material = core.GetValueOrDefault("material") as string is { Length: > 0 } stated ? stated : "obsidian";
             var cells = Cells(core.GetValueOrDefault("region"));
             if (cells.Count == 0) continue;
-            Sealed($"core {id}", cells, material);
+            Unbreakable($"core {id}", cells, material, needed: 1);
 
             var around = cells.SelectMany(cell => ((Column)cell).Beside(Neighbours.Eight).Prepend(cell)).Select(column => (column.X, column.Z)).Distinct().ToList();
             if (around.All(cell => Refused(cell, true, "lava")))
@@ -59,8 +59,10 @@ public static class GoalEdits
             var materials = (destroyable.GetValueOrDefault("materials") as string ?? "obsidian")
                 .Split([';', ','], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
             var cells = Cells(destroyable.GetValueOrDefault("region"));
+            var completion = destroyable.GetValueOrDefault("completion") as double? ?? 1.0;
             if (cells.Count > 0 && materials.Length > 0)
-                Sealed($"monument {destroyable.GetValueOrDefault("id") as string ?? ""}".TrimEnd(), cells, materials[0]);
+                Unbreakable($"monument {destroyable.GetValueOrDefault("id") as string ?? ""}".TrimEnd(), cells, materials[0],
+                    needed: completion * cells.Count);
         }
 
         return findings;
