@@ -142,8 +142,8 @@ the document and the `Walk` station of the world, asks the `Document` station an
 the sketch's way in: it refuses a board past `SK2`, builds the layout and hands the world to `ComposeBuilt`; a board script
 that built its own world with `BuildOn` calls `ComposeBuilt` directly, with no layout.
 
-**Every render draws any stage, and the record reads as text.** The renders built on the world read (`topdown`,
-`section`, `heightmap`, `surface`, `traversability`, `structures`, `mirror`, `isometric`, `xray`) take
+**Every render draws any stage, and the record reads as text.** The reads built on the world (`render/debug`,
+`section`, `heightmap`, `render/isometric`, `render/xray`) take
 `?stage=<name>` and draw the world as it stood after that stage; a name the map does not have is 400 (`RQ1`) naming
 the ones it has. `GET /api/map/{slug}/record` answers the build record as a table, one row a step with its stage, its
 operation, its piece, the blocks it laid, painted and removed and where, then one row per route with its ends, the length
