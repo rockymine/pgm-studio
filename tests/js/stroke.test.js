@@ -89,7 +89,7 @@ test("a bend does not pinch the band", () => {
 // PatternNoise's lattice hash is 32-bit unsigned arithmetic, which JS numbers do not do by accident:
 // without Math.imul the multiplies lose their low bits and the field silently becomes a different one.
 // These are values taken from the C# implementation.
-test("the lattice hash matches Geom.PatternNoise bit for bit", () => {
+test("the lattice hash matches Fields.PatternNoise bit for bit", () => {
   const cases = [
     [0, 0, 0, 4], [7, 0, 11, 8], [-3, 512, 0, 8], [1000, -1000, 42, 16],
   ];

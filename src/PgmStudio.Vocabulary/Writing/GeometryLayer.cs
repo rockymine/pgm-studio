@@ -46,10 +46,11 @@ public static class GeometryLayer
     public static readonly IReadOnlySet<string> Gated = new HashSet<string>
         { Trigonometry.Id, CellCentre.Id, Grouping.Id, Lookalike.Id, Symmetry.Id };
 
-    /// <summary>Repository paths the rules leave alone: Geom, its browser twin, frozen migrations and Minecraft's block facts.</summary>
+    /// <summary>Repository paths the rules leave alone: Geom, the fields below it, its browser twin, frozen migrations and Minecraft's block facts.</summary>
     public static readonly IReadOnlyList<string> Exempt =
     [
         "src/PgmStudio.Geom/",
+        "src/PgmStudio.Fields/",
         "src/PgmStudio.Client/wwwroot/js/studio/geometry/",
         "src/PgmStudio.Migrations/",
         "src/PgmStudio.Minecraft/Blocks/BlockGeometry.cs",

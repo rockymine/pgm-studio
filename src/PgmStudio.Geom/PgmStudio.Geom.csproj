@@ -13,4 +13,8 @@
     <NoWarn>$(NoWarn);CS1591;CS1587</NoWarn>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\PgmStudio.Fields\PgmStudio.Fields.csproj" />
+  </ItemGroup>
+
 </Project>

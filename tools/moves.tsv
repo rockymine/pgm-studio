@@ -68,3 +68,7 @@ DressingRules	PgmStudio.Build	PgmStudio.Vocabulary	the tree criteria name the ol
 DressingPalette.RootsInto	PgmStudio.Build	PgmStudio.Minecraft	which blocks a tree roots in is a fact of the block, and the soil criterion reads it
 MapCriteria.Finding	PgmStudio.Export	PgmStudio.Criteria	a failed judgement raises its own finding, at a placement and on the finished map
 MapCriteria.Unmet	PgmStudio.Export	PgmStudio.Vocabulary	the rule id a judgement without an alias cites, beside the other rule ids
+src/PgmStudio.Fields/Noise/	PgmStudio.Geom	PgmStudio.Fields	a noise is a number over coordinates and knows no shape
+src/PgmStudio.Fields/Cells/	PgmStudio.Geom	PgmStudio.Fields	a Voronoi cell is an index over coordinates and knows no shape
+src/PgmStudio.Fields/Random/	PgmStudio.Geom	PgmStudio.Fields	seeded numbers and blue noise know no shape
+src/PgmStudio.Fields/Grids/	PgmStudio.Build	PgmStudio.Fields	the checker and the stripes are numbers over coordinates, and the material keeps its blocks

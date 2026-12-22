@@ -12,3 +12,15 @@ src/PgmStudio.Export/MapCriteria.cs	PgmStudio.Analysis	1
 src/PgmStudio.Export/MapExportComposer.cs	PgmStudio.Analysis	2
 src/PgmStudio.Export/PgmStudio.Export.csproj	PgmStudio.Analysis	1
 src/PgmStudio.Export/WalkChecks.cs	PgmStudio.Analysis	1
+src/PgmStudio.Geom/Algorithms/Boulder.cs	PgmStudio.Fields	1
+src/PgmStudio.Geom/Algorithms/StrokeFill.cs	PgmStudio.Fields	1
+src/PgmStudio.Geom/Algorithms/StrokeOutline.cs	PgmStudio.Fields	1
+src/PgmStudio.Geom/PgmStudio.Geom.csproj	PgmStudio.Fields	1
+src/PgmStudio.Geom/Relief/Carves.cs	PgmStudio.Fields	1
+src/PgmStudio.Geom/Relief/Landforms.cs	PgmStudio.Fields	1
+src/PgmStudio.Geom/Relief/Modifiers.cs	PgmStudio.Fields	1
+src/PgmStudio.Geom/Relief/Scatter.cs	PgmStudio.Fields	1
+src/PgmStudio.Geom/Relief/Underside.cs	PgmStudio.Fields	1
+src/PgmStudio.Geom/Shapes/Line/Centerline.cs	PgmStudio.Fields	1
+src/PgmStudio.Minecraft/Blocks/BiomeTint.cs	PgmStudio.Fields	1
+src/PgmStudio.Minecraft/PgmStudio.Minecraft.csproj	PgmStudio.Fields	1

@@ -1,3 +1,4 @@
+using PgmStudio.Fields.Random;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
 
@@ -5,41 +6,12 @@ namespace PgmStudio.Geom.Tests.Algorithms;
 
 /// <summary>
 /// The pure leaves the dressing stage is grown from. Each asserts the property the stage actually
-/// depends on rather than a transcript of one output: that a scatter really is spaced, that asking on the
+/// depends on rather than a transcript of one output: that asking on the
 /// orbit's representative makes it symmetric, that a blob is a closed volume, that a grown tree has a
 /// continuous trunk, and that a crown keeps its seams.
 /// </summary>
 public sealed class DressingAlgorithmTests
 {
-    // ── blue noise ─────────────────────────────────────────────────────────────────────────────────
-    private static List<(int X, int Z)> Grid(int size)
-        => [.. Enumerable.Range(0, size).SelectMany(z => Enumerable.Range(0, size).Select(x => (x, z)))];
-
-    [Test]
-    public async Task No_two_scatter_sites_land_within_the_spacing_radius()
-    {
-        // The point of a local-maximum test over a white-noise roll: sites cannot pile up.
-        const int radius = 3;
-        var sites = BlueNoise.Sites(Grid(60), seed: 7, radius).ToList();
-
-        await Assert.That(sites.Count).IsGreaterThan(10);   // and it does place some
-        foreach (var a in sites)
-            foreach (var b in sites)
-            {
-                if (a == b) continue;
-                var (dx, dz) = (a.X - b.X, a.Z - b.Z);
-                await Assert.That(dx * dx + dz * dz).IsGreaterThan(radius * radius);
-            }
-    }
-
-    [Test]
-    public async Task A_wider_radius_scatters_fewer_sites()
-    {
-        var tight = BlueNoise.Sites(Grid(60), seed: 3, radius: 2).Count();
-        var loose = BlueNoise.Sites(Grid(60), seed: 3, radius: 5).Count();
-        await Assert.That(loose).IsLessThan(tight);
-    }
-
     // ── the orbit representative ───────────────────────────────────────────────────────────────────
     [Test]
     public async Task Every_image_of_an_orbit_resolves_to_the_same_representative()

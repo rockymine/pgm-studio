@@ -1,3 +1,4 @@
+using PgmStudio.Fields.Noise;
 using PgmStudio.Measures;
 using System.Globalization;
 using PgmStudio.Intent;

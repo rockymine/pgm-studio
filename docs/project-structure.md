@@ -26,20 +26,25 @@ Every arrow points at something the project is allowed to reach; read it bottom-
    ├── Pgm     ──> Geom, World, Intent, Vocabulary
    ├── Analysis──> Geom, Minecraft, Vocabulary
    ├── Criteria ──> Measures, Intent, World, Analysis    (what a built world is judged by: a subject, a named relation, a verdict)
-   ├── Build   ──> Criteria, Measures, Intent, World, Minecraft, Geom (what the studio builds and reads in a world)
+   ├── Build   ──> Criteria, Measures, Intent, World, Minecraft, Geom, Fields (what the studio builds and reads in a world)
    ├── Measures ──> Geom, Vocabulary, World, Minecraft   (atomic measures over geometry and the build record)
    ├── Intent  ──> Geom, World, Vocabulary               (what a map is played for: teams, objectives, regions, symmetry)
-   ├── Minecraft ──> Geom                                (what the game fixes: the Anvil format, the blocks)
+   ├── Minecraft ──> Geom, Fields                        (what the game fixes: the Anvil format, the blocks)
+   ├── Geom    ──> Fields                                (geometry; the noise in its relief and strokes)
    ├── World   ──> Vocabulary                            (the build record: which step and thing laid each column)
    ├── Migrations ──> Build                              (the DB schema, and what carries stored rows forward)
    └── Contracts ──> Vocabulary                          (the words the DTOs are written in)
 
-  Pure leaves (no project references):  Geom   Vocabulary
+  Pure leaves (no project references):  Fields   Vocabulary
 ```
 
 **A shape both halves of the studio need sits in `Geom`.** `BlockCuboid`, the 3-D block volume every objective, scan
 region and stamped volume is, is read by the WASM client and by every project that lays or judges a block, and
 `Geom` is the one leaf all of them reach.
+
+**`Fields` holds numbers over coordinates.** `Noise/`, `Cells/`, `Grids/` and `Random/` take plain numbers and a seed and
+answer a number or an index. The project knows no block and no shape. `Geom` and `Minecraft` reference it against the
+table of homes, and `tools/debts/homes-reference.tsv` lists those uses.
 
 **`Vocabulary` does the same for the words.** A `Finding` is raised by gates in `Build`, `Pgm`, `Analysis` and
 `Export`, answered by `Api`, and rendered by the WASM client, so the record, the rule ids it cites and the reading
@@ -82,7 +87,7 @@ Both are checked by the `.csproj` files rather than by convention: `Analysis` ha
 
 | Kind | Projects | Charter |
 |---|---|---|
-| **Pure leaves** | `Geom`, `Vocabulary` (and `Contracts`, over `Vocabulary` alone) | geometry algorithms and the shapes measured in them · the finding shape, the rule ids and the closed word sets · wire DTOs |
+| **Pure leaves** | `Fields`, `Geom` (over `Fields` alone), `Vocabulary` (and `Contracts`, over `Vocabulary` alone) | number fields over coordinates · geometry algorithms and the shapes measured in them · the finding shape, the rule ids and the closed word sets · wire DTOs |
 | **Format and domain logic** | `Pgm`, `Intent`, `Analysis`, `Minecraft`, `Measures`, `Build`, `Criteria` | the `map.xml` model, codec and edits · what a map is played for · NTS-backed derivations · what the game fixes (the Anvil format, the blocks, their textures) · atomic measures over geometry and the build record, each kind once in one catalogue · what the studio builds and reads in a world · the criteria a built world is judged by, each naming one relation of the catalogue |
 | **Persistence and ingest** | `Data`, `Migrations`, `Import` | rows, repositories and stores · the DB schema · the map document read from and written to rows, and the parquet→relational CLI |
 | **The export path** | `Export` | sketch layout + intent → voxel world + `map.xml`, DB-free — what every driver needs and nothing else |
@@ -107,20 +112,21 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 |---|---|---|---|
 | `Analysis` | 29 | 5,325 | `Playability/` 18 · `Region/` 3 · `Suggest/` 3 · `Footprint/` 2 · `Scan/` 2 · 1 at root |
 | `Api` | 180 | 25,024 | `Endpoints/` 88 · `Services/` 71 · `Access/` 14 · `Http/` 3 · 4 at root |
-| `Build` | 235 | 42,582 | `Composition/` 86 (nested) · `Sketch/` 26 · `Render/` 23 · `Stamping/` 21 · `Painting/` 19 · `Dressing/` 17 · `Houses/` 11 · `Reading/` 10 · `Scan/` 5 · `Place/` 4 · `Views/` 4 · `Lay/` 2 · `Builder/` 1 · `Library/` 1 (nested) · `Suggest/` 1 · 4 at root |
+| `Build` | 235 | 42,584 | `Composition/` 86 (nested) · `Sketch/` 26 · `Render/` 23 · `Stamping/` 21 · `Painting/` 19 · `Dressing/` 17 · `Houses/` 11 · `Reading/` 10 · `Scan/` 5 · `Place/` 4 · `Views/` 4 · `Lay/` 2 · `Builder/` 1 · `Library/` 1 (nested) · `Suggest/` 1 · 4 at root |
 | `Client` | 292 | 32,922 | `Features/` 153 (nested) · `Components/` 108 (nested) · `Pages/` 17 · `Models/` 6 · `Layout/` 5 · 3 at root |
 | `Contracts` | 34 | 4,044 | flat |
 | `Criteria` | 26 | 2,012 | `Pieces/` 8 · `Zones/` 5 · `Goals/` 4 · `Judging/` 4 · `Ground/` 2 · `Layout/` 2 · `Blocks/` 1 |
 | `Data` | 24 | 3,748 | `Features/` 6 · `Theme/` 6 · `Map/` 5 · `Access/` 3 · `Compose/` 2 · `Schema/` 2 |
 | `Export` | 39 | 7,105 | `Files/` 3 · 36 at root |
-| `Geom` | 90 | 10,413 | `Algorithms/` 19 · `Shapes/` 19 (nested) · `Atoms/` 15 · `Relief/` 14 · `Render/` 9 · `Raster/` 5 · `Frame/` 4 · `Relation/` 3 · `Alignment/` 2 |
+| `Fields` | 7 | 357 | `Grids/` 2 · `Noise/` 2 · `Random/` 2 · `Cells/` 1 |
+| `Geom` | 85 | 10,033 | `Shapes/` 19 (nested) · `Algorithms/` 15 · `Atoms/` 15 · `Relief/` 13 · `Render/` 9 · `Raster/` 5 · `Frame/` 4 · `Relation/` 3 · `Alignment/` 2 |
 | `Import` | 6 | 1,146 | flat |
 | `Intent` | 13 | 3,533 | `Regions/` 5 · `Match/` 4 · `Objectives/` 3 · `Symmetry/` 1 |
 | `Measures` | 12 | 790 | `Distance/` 3 · `HeightDifference/` 2 · `Relations/` 2 · `Space/` 2 · `Cover/` 1 · `Extent/` 1 · `Sight/` 1 |
 | `Migrations` | 129 | 10,453 | `Migrations/` 126 (nested) · 3 at root |
-| `Minecraft` | 33 | 5,099 | `Blocks/` 12 · `Anvil/` 8 · `Movement/` 7 · `Textures/` 6 |
+| `Minecraft` | 33 | 5,100 | `Blocks/` 12 · `Anvil/` 8 · `Movement/` 7 · `Textures/` 6 |
 | `Pgm` | 64 | 13,442 | `Write/` 35 · `Edit/` 14 · `Read/` 13 · `Check/` 2 |
-| `Vocabulary` | 85 | 6,433 | `Words/` 59 · `Answer/` 23 · `Writing/` 3 |
+| `Vocabulary` | 85 | 6,434 | `Words/` 59 · `Answer/` 23 · `Writing/` 3 |
 | `World` | 9 | 726 | `Log/` 3 · `Piece/` 3 · `Commit/` 2 · `File/` 1 |
 <!-- /census -->
 
@@ -129,7 +135,7 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 that once shared its name is `Build/Composition/`, because it lays the pieces a board is built of and touches no
 XML.
 
-**`Minecraft` holds what the game fixes and nothing the studio means.** It references `Geom` alone, so no map, team or objective can reach it. **`Anvil/`** reads and writes the world on disk and in
+**`Minecraft` holds what the game fixes and nothing the studio means.** It references `Geom` and `Fields` alone, so no map, team or objective can reach it. **`Anvil/`** reads and writes the world on disk and in
 memory (regions, chunks, `level.dat`, the voxel world, the solid runs of a column); **`Palette/`** is the
 block vocabulary (ids, colours, variants, materials, families, geometry, roles, biomes and tints, and the items
 a broken block drops that build nothing); **`Textures/`** is how the game draws a block (its sprites, faces and
@@ -237,12 +243,12 @@ and the harness; its `FromJson` is the production codec.
 
 | Project | Verdict | What it needs |
 |---|---|---|
-| `Geom` | **Exemplary.** Zero project references and every consumer can take it — the model the others are measured against. Its growth is the right kind: `Algorithms/`, `Relief/`, `Render/` are all pure. | none |
+| `Geom` | **Exemplary.** `Fields` is its one project reference and every consumer can take it — the model the others are measured against. Its growth is the right kind: `Algorithms/`, `Relief/`, `Render/` are all pure. | the noise leaves with the brushes and the relief |
 | `Contracts` | **Earns its place** — the only model project `Client` can see. | none |
 | `World` | **New and small.** The build record both `Pgm` and `Build` write, below both. | none |
 | `Vocabulary` | **Earns its place** — the only leaf a gate below `Api`, the HTTP surface and the client all reach, which is what one finding shape and one spelling of each word require. | none |
 | `Migrations` | **Clean** — one file per migration, in order. | none |
-| `Minecraft` | **Pure.** What the game fixes, four folders, `Geom` its only reference (§3). | none |
+| `Minecraft` | **Pure.** What the game fixes, four folders, `Geom` and `Fields` its only references (§3). | the swamp tint's noise leaves |
 | `Build` | **Folded (`A7`).** Folders by what a file is for (§3). | the reads move out with the measures and statements |
 | `Import` | **Where the codec meets the rows.** `MapReader` and `MapWriter` turn a map's rows into its document and back, `MapImporter` replays parquet into rows, and the world scan is `Data/Features/WorldFeatureWriter`. | none |
 | `Pgm` | **One charter** (§3): the `map.xml` model, its reading, writing, editing and checking. | none |

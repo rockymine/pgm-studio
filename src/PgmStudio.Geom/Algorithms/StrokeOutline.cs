@@ -1,3 +1,5 @@
+using PgmStudio.Fields.Noise;
+
 namespace PgmStudio.Geom.Algorithms;
 
 /// <summary>How a stroke's two long edges are drawn — the only thing that separates the variants of a stroke

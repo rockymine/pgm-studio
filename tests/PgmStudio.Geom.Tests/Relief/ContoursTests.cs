@@ -1,3 +1,4 @@
+using PgmStudio.Fields.Noise;
 using PgmStudio.Geom.Relief;
 
 namespace PgmStudio.Geom.Tests.Relief;

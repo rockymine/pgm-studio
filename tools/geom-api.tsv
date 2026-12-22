@@ -66,9 +66,6 @@ BlockSize.IsSolid	A2	True when every side is at least one block.
 BlockSize.Longest	A2	Its longest side.	
 BlockSize.StrictlyInside(BlockSize)	A2	True when a volume of this size, centred in outer, leaves at least one block of outer on both sides along every axis, so it touches none of its faces.	
 BlockSize.Volume	A2	How many blocks it holds.	
-BlueNoise	O10	Evenly spaced scatter with no two sites touching, from a hash field alone: a cell is a site when its hashed value beats every other cell within a radius.	
-BlueNoise.IsSite(int,int,uint,int)	O10	Whether the cell is a scatter site: the strict local maximum of the hash field over the disc of radius around it.	
-BlueNoise.Sites(IEnumerable<(intX,intZ)>,uint,int,Func<int,int,(intX,intZ)>?)	O10	The sites among cells, in the order given.	
 Boulder	out	The boulder brush as pure geometry: an icosphere, scaled to a size and a stretch, roughened by a lump amount, laid at the ground's angle, and filled from its surface to its centre.	
 Boulder.Bed	out	How many courses of a laid boulder stand under the ground plane.	
 Boulder.Body(BoulderPart,uint,(doubleX,doubleZ))	out	The blocks of one part, laid on ground rising rise the way Body(double, uint, ValueTuple{double, double}) lays a rock, its centre at the part's offset.	
@@ -574,20 +571,6 @@ Neighbours	A4	Which columns count as touching: those that share an edge, or thos
 Neighbours.Eight	A4	The eight columns that share an edge or a corner.	
 Neighbours.Four	A4	The four columns that share an edge.	
 NoiseSize	out	One size of a Roughness: the width of its largest feature, how many finer octaves ride on it, and how far it moves the ground either way.	
-PatternNoise	O10	Deterministic value/fractal noise and lattice hashing — pure geometry math, so it lives in the dependency-free Geom leaf beside CatmullRom and Ribbon where every generator (the terrain painter's pattern materials, the dressing stage, any preview) can reach it.	
-PatternNoise.Fbm(int,int,uint,int,int)	O10	Fractional Brownian motion: octaves octaves of value noise summed at halving scale and amplitude, normalised to [0,1).	
-PatternNoise.Field(int,int,int,uint,int,int,int,NoiseShape)	O10	The same field over a volume when rise is positive: the octaves are sampled from the three-axis noise at a vertical period of rise blocks, so a column no longer resolves to one value all the way up.	
-PatternNoise.Field(int,int,uint,int,int,NoiseShape)	O10	A fractal field in [0,1) built to be cut into bands: octaves octaves of the given shape summed at halving scale and amplitude, then normalised by the sum's own deviation rather than by its amplitude total.	
-PatternNoise.Hash(int,int,int,uint)	O10	The same lattice hash over three axes — what a volume needs.	
-PatternNoise.Hash(int,int,uint)	O10		geom-manifest
-PatternNoise.NoiseShape	O10	What one octave is bent into before the sum — the whole difference between the three field patterns.	
-PatternNoise.NoiseShape.Billow	O10		geom-manifest
-PatternNoise.NoiseShape.Plain	O10		geom-manifest
-PatternNoise.NoiseShape.Ridge	O10		geom-manifest
-PatternNoise.Unit(int,int,int,uint)	O10	A hashed unit value in [0,1) for a lattice point in a volume.	
-PatternNoise.Unit(int,int,uint)	O10	A hashed unit value in [0,1) for a lattice point.	
-PatternNoise.Value(int,int,int,uint,int,int)	O10	Smooth value noise over a volume — the three-axis Value(int,int,uint,int), trilinearly interpolated.	
-PatternNoise.Value(int,int,uint,int)	O10	Smooth (smoothstep-interpolated) value noise at a scale, in [0,1).	
 PixelFont	out	A minimal 5×5 bitmap font — capital letters, digits and the handful of symbols a render's legend or scale bar needs to spell out a word or a number.	
 PixelFont.Glyph(char)	out	The 5×5 glyph for a character, upper-cased first.	
 PixelFont.GlyphSize	out	Cells per glyph, both axes — a caller scales this up by pixelSize to size the text.	
@@ -678,12 +661,6 @@ RingRounding.Handles	O9	The cubic-Bézier handles flanking one ring vertex (abso
 RingRounding.Smooth(IReadOnlyList<double[]>,double,double,int,IReadOnlySet<int>?)	O9	Bézier handles for a ring that are guaranteed not to make the sampled curve self-intersect: fit Tangents at maxTension, and if the rounded ring crosses itself (a tight curl whose handles overshoot), ease the tension down and retry; if no tension keeps it simple, return none (the shape stays a plain polygon).	
 RingRounding.Tangents(IReadOnlyList<double[]>,double,double,IReadOnlySet<int>?)	O9	Tangent handles for the gentle-bend vertices of a closed ring.	
 RingRounding.TurnDeg(double[],double[],double[])	O9	Turn angle (degrees) at b along a→b→c: 0 = straight, 90 = a right angle, 180 = a reversal.	
-Rng	O10	Deterministic seeded RNG (SplitMix64).	
-Rng.Chance(double)	O10	True with probability p.	
-Rng.Int(int,int)	O10	An int in [loInclusive, hiExclusive).	
-Rng.NextDouble()	O10	A double in [0, 1).	
-Rng.NextULong()	O10		geom-manifest
-Rng.Range(double,double)	O10	A double in [lo, hi).	
 Shape	A7	A plan shape as blocks see it: its outline ring, the columns whose centres it holds, and its body where it has one.	geom-direction
 Shape.Arcs	A7	How far along a line each of its points lies, in blocks.	
 Shape.Area(IReadOnlyList<double[]>)	A7	The inside of ring, as given.	
@@ -882,21 +859,12 @@ UndersideSpec.Rough	out	The amplitude, in blocks, of the noise added to the dept
 UndersideSpec.Seed	out	The noise row, so the underside is the same on every build.	
 UndersideSpec.Sheer	out	Ids of shapes on the layer whose outline beside open air is a sheer side: the cells nearest it hang Underside.SheerEdge blocks and Underside.SheerTaper more per block inward, a face that drops far before it narrows.	
 UndersideSpec.Taper	out	Blocks of extra depth per block inward from the rim.	
-ValueNoise	O10	Lattice value noise over the plan, hashed with wrap-around 32-bit integer arithmetic so one coordinate and seed give one value on every machine.	
-ValueNoise.Fractal(double,double,double,int,int)	O10	Noise in [-1, 1] of features cell blocks wide.	
-ValueNoise.Hash(int,int,int)	O10	A hashed value in [0, 1) for a lattice point.	
-ValueNoise.Value(double,double,int)	O10	Smooth noise in [0, 1): the lattice hash blended across a cell by a quintic fade.	
 Vec3	A9	A point or direction in continuous world space.	
 Vec3.Length	A9		geom-manifest
 Vec3.Normalized	A9		geom-manifest
 Vec3.operator*(Vec3,double)	A9		geom-manifest
 Vec3.operator+(Vec3,Vec3)	A9		geom-manifest
 Vec3.operator-(Vec3,Vec3)	A9		geom-manifest
-Voronoi	O10	Jittered-grid Voronoi: the plane is tiled by a grid of period cellSize with one deterministic seed point per grid cell, and every point belongs to the region whose seed point is nearest — irregular patches roughly cellSize across, with no global precompute.	
-Voronoi.NearestSite(int,int,int,uint,int,int,double)	O10	The grid cell of the seed point nearest to a point in a volume — the three-axis NearestSite(int,int,uint,int,double), with its own vertical period.	
-Voronoi.NearestSite(int,int,uint,int,double)	O10	The grid cell of the seed point nearest to x,z — the stable id of the Voronoi region that owns the point.	
-Voronoi.NearestTwo(int,int,int,uint,int,int,double)	O10	The three-axis NearestTwo(int,int,uint,int,double): the same jittered grid extended into a volume, so the regions are cells rather than columns and D2 - D1 falls off towards a cell's top and bottom as well as its sides.	
-Voronoi.NearestTwo(int,int,uint,int,double)	O10	The distances to the two nearest seed points and the grid cell of the nearest one.	
 ZhangSuen	O8	Zhang–Suen thinning: erode a cell mask to a 1-cell-wide skeleton, preserving connectivity and endpoints.	
 ZhangSuen.Thin(IEnumerable<(intX,intZ)>)	O8	Thin the set of solid cells to a 1-cell-wide skeleton.	
 ZoneFront	out	The middle build zone read against the front two teams' coasts offer, row by row across the line between the teams.	
