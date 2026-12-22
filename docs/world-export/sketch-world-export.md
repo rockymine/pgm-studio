@@ -49,6 +49,22 @@ shells, the symmetry, the paint resolver, the carves, the props, the cells kept 
 biome field, which `BuildOptions.OfSketch` reads off the layout. `BuildGround.OfSketch` is the one ground
 source.
 
+**A map's documents become one piece list before the first block of a game piece is laid.** `PieceReader.Read` copies
+the intent's statements onto every team's side and runs `ReaderTable`, one row for each field a piece is stated in: the
+field, the piece words it becomes, whether the symmetry copies it, and the function that lists its pieces. A `Piece`
+holds its id, where it stands, its parent, its library recipe and its settings, which the record file leaves out. The
+rows stand in build order, so the list does too. The ground, the paint, the carves and the dressing are not in the list
+yet; `BuildOn` calls them between its pieces.
+
+**A piece word names a recipe and an operation.** `RecipeCatalogue` states each word's settings type, its size or how
+the size is found, and whether it takes its colour from a team. The reader refuses a piece whose settings are of another
+type. `OperationTable` states the stage a word is built in, the operation the log records, and the function in
+`Build/Place` that builds it. A test holds both tables to the same words and the list to the stage order.
+
+**One loop builds the list.** It runs the operation of each piece on the `BuildSite`: every piece of the game pieces
+stage in one go, then the spawner pads, the score boxes and the observer platform between the steps of populate that
+`BuildOn` still calls by hand. A new kind of piece is a row in each table and its function.
+
 **One function sets a block, and it appends one step to the log.** `Commit.Write` takes a piece and its blocks per
 part, writes them into the world and appends a `BuildStep` to the `WorldProvenance`. Nothing else sets a block of the
 map or appends a step; the checker's `writers-set-block` and `writers-append-step` rules hold that. A piece with one

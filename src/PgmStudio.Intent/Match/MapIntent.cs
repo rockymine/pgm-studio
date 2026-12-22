@@ -1015,6 +1015,10 @@ public sealed record ControlPointIntent
     /// <see cref="ObjectiveDefaults.MinControlPointSize"/>/<see cref="ObjectiveDefaults.MaxControlPointSize"/>.</summary>
     public int Size { get; init; } = ObjectiveDefaults.ControlPointSize;
 
+    /// <summary>The side of the pad that is laid: <see cref="Size"/> held to its bounds.</summary>
+    [JsonIgnore]
+    public int PadSize => Math.Clamp(Size, ObjectiveDefaults.MinControlPointSize, ObjectiveDefaults.MaxControlPointSize);
+
     /// <summary>What the pad is laid as (<see cref="ControlPointShapes"/>): a square of <see cref="Size"/> a side,
     /// or a disc of that diameter, captured inside a cylinder over it.</summary>
     [WordSet(typeof(ControlPointShapes))]
