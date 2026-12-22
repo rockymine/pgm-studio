@@ -150,7 +150,7 @@ whose author rulings are already filed — `G2` (G287), `G5` and `CT12` (G285), 
 | `CT4`, `CT13` | islands grow with distance from the centre and thin to none in the team third | count the stepping stones both teams reach (`CT4`) and one team reaches (`CT13`) against learned bands; no gradient |
 | `CT8` | a plan with no hole is flagged | no such check; the learned band starts at 0, so only too many holes scores, and the shared attack route is its own rule (`CT14`) |
 | `FR4` | 1 to 3 team approaches, one only if it is wide | counts frontline faces per team against a learned band |
-| `G8` | land per team of 2250, 4025, 7075 and 8730 by size band | the share of its frame the ground fills, a learned band, with ground off every route its own rule (`LN5`); the land budget is only the composer's spend gate |
+| `G8` | land per team of 2250, 4025, 7075 and 8730 by size band | no rule; ground off every route is `LN5`, and the land budget is the composer's spend gate |
 | `LN1` | a 10-block base, capped about 16 in front of a wool | the narrowest wool lane against a learned band; no cap |
 | `LN2` | 20 to 50 blocks to a junction or dead end | the longest straight strip of one width, 10 to 20 blocks wide and joined to other ground, against the author's band of 20 to 60 |
 | `BZ6`, `MD7` | the middle build zone | on a plan, only a zone whose id is `mid-band`, so a hand-drawn plan's middle is never judged; on a sketch `MD7` and `MD8` read the board's front-to-front build cells, and `BZ6` is not asked |

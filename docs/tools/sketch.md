@@ -2055,8 +2055,8 @@ does not read as a material is dropped and the water lies on the default bank; i
 terrain on, the board's edge or a hole in it — pours a column of flowing water (id 8, data 8) into the cell past
 it, from the block under its surface down through air to the lowest floor of the ground the board built, and stops
 on whatever stands in its way. A River drawn out to the edge therefore ends in a fall rather than a wall of
-still water. Only the stack's water does this; a placed `basin` or channel prop meets the void as a wall
-(`DR-DRY`), and the falling columns are in the void, so no read-back counts them as the water's cells.
+still water. Only the stack's water does this; a placed `basin` or channel prop meets the void as a
+wall, and the falling columns are in the void, so no read-back counts them as the water's cells.
 
 **Water that touches is one body, and the stack settles it before it answers.** A body is one modifier's water at
 one surface, so each reach of a River is a body and its falls stand. Where a River crosses a Lake, or any two
@@ -2198,9 +2198,7 @@ as `(a shell the library does not hold)` rather than as the bedrock box.
 ```
 
 That map stamps its wool cages with the bound style and gives its spawns no building at all. Leaving `spawn`
-out entirely — rather than writing `null` — is the third state, and stamps the spawn bedrock box. The bedrock box is the placeholder a board is drawn with, so every build of a board whose rooms of a
-kind still stand in it answers `WX14` on `warnings`, once per kind, naming the rooms and the `roomStyles`
-field to bind.
+out entirely — rather than writing `null` — is the third state, and stamps the spawn bedrock box.
 
 **All three are one select per kind**: *Bedrock box*, *No building*, then every room style the
 library holds. The row's ✕ appears once a kind is off the bedrock box and returns it there, which is the state

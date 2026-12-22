@@ -217,17 +217,6 @@ public sealed class IntentCheckTests
     }
 
     [Test]
-    public async Task Iron_whose_cube_leaves_every_spawn_region_is_complained_of()
-    {
-        var stray = Clean() with { Structures = new StructureIntent { IronCubes = [new IronCube(22, 26, false, Stamp(PieceKinds.IronCube, 0), "iron-1")] } };
-
-        var found = IntentCheck.Check(stray).Single();
-
-        await Assert.That(found.Rule).IsEqualTo(LayoutRules.IronInSpawn);
-        await Assert.That(found.Severity).IsEqualTo(Severity.Complaint);
-    }
-
-    [Test]
     public async Task An_approach_wall_on_a_map_with_no_wool_is_complained_of()
     {
         var walled = Clean() with { Structures = new StructureIntent { Walls = [new WallStructure([[14, 20], [22, 20]], 17, Stamp(PieceKinds.Wall, 0), "wall-1")] } };

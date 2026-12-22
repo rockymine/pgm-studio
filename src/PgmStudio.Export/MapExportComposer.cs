@@ -250,32 +250,7 @@ public static class MapExportComposer
 
     // ── OB17 — objective placement, over the ground the rasterizer actually produced ──────────────────────
 
-    /// <summary> <b><c>WX11</c> — every stamped structure the ground beside it falls away from.</b> A
-    /// foundation seals the column under the whole footprint and levels it at the footprint's own highest, so
-    /// where the cell beside a building sits well below the floor it stands on, what the building shows the
-    /// world is a sheer face of bedrock: a wall nobody drew, at a height nobody chose.
-    /// <para><b>Ground the board drew, and only that.</b> A neighbour that is void is the edge of the map
-    /// rather than a face, and a structure at the rim is where the board stops — the same line <c>DR-DRY</c>
-    /// draws for water meeting the void. Measuring against it reported the floor's own height above y=0 as
-    /// though it were a step, so every structure at the rim raised one and the number it carried was its
-    /// altitude.</para>
-    /// <para><b>And only what lays a foundation is asked</b> (<see cref="StructureStamper.FoundationKinds"/>),
-    /// from the floor <see cref="StructureStamper.FoundationLevel"/> levels it to — the stamp's own reading,
-    /// which is the height of every cell in the footprint because the stamp levelled them to it. A placed
-    /// building lays none: it seats on its lowest column and digs the rest out. A bedrock wall, a redstone
-    /// line and a goal's buried plate level nothing either, so against a footprint that spans a step — a wall sitting on the seam between two pieces —
-    /// the maximum belongs to one row and the neighbour that wins is beside the other, and the drop reported
-    /// is between two cells that never meet.</para>
-    /// <para>Read off the provenance rather than the intent, so it covers every stamping of such a thing by
-    /// the identity each already recorded. A complaint: a building on a ledge is a real thing to draw, and
-    /// the world builds either way.</para>
-    /// <para>A room is measured on the ground it stands on: the layer its wool or spawn names
-    /// (<see cref="BuiltWorld.SurfaceFor"/>), so a room on a hall's floor meets the hall's floor and not the ground
-    /// over the roof, and otherwise the <b>terrain's</b> tops — <see cref="BuiltWorld.Surface"/>. Not the board's
-    /// highest: what stands over a cell is not what a building beside it steps down to, and a balloon flying over a
-    /// field would read as a fifty-block plinth under the room beside it.</para>
-    /// <para>Each finding states the edit that settles it: a Level modifier at the structure's own floor over
-    /// a ring two cells past its footprint on every side.</para></summary>
+    /// <summary>A complaint for each stamped structure whose foundation shows over the lower ground beside it.</summary>
     public static Findings CheckStructureSites(BuiltWorld world)
     {
         var layers = new Dictionary<string, IReadOnlyDictionary<(int X, int Z), int>>(StringComparer.Ordinal);
