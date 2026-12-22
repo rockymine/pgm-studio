@@ -106,7 +106,7 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 | Project | Files | Lines | Internal shape |
 |---|---|---|---|
 | `Analysis` | 29 | 5,334 | `Playability/` 18 · `Region/` 3 · `Suggest/` 3 · `Footprint/` 2 · `Scan/` 2 · 1 at root |
-| `Api` | 179 | 25,007 | `Endpoints/` 87 · `Services/` 71 · `Access/` 14 · `Http/` 3 · 4 at root |
+| `Api` | 179 | 25,008 | `Endpoints/` 87 · `Services/` 71 · `Access/` 14 · `Http/` 3 · 4 at root |
 | `Build` | 233 | 42,898 | `Composition/` 86 (nested) · `Sketch/` 26 · `Render/` 23 · `Stamping/` 21 · `Painting/` 19 · `Dressing/` 17 · `Houses/` 11 · `Reading/` 8 · `Scan/` 5 · `Place/` 4 · `Views/` 4 · `Lay/` 2 · `Builder/` 1 · `Library/` 1 (nested) · `Suggest/` 1 · 4 at root |
 | `Client` | 291 | 32,952 | `Features/` 153 (nested) · `Components/` 107 (nested) · `Pages/` 17 · `Models/` 6 · `Layout/` 5 · 3 at root |
 | `Contracts` | 34 | 4,033 | flat |
