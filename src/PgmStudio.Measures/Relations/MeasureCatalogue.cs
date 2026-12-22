@@ -7,7 +7,8 @@ namespace PgmStudio.Measures;
 /// <param name="Kernel">The type holding the method.</param>
 /// <param name="Method">The method that takes it.</param>
 /// <param name="Read">Takes it for a criterion, or null where none asks.</param>
-public sealed record MeasureKind(string Measure, string Kind, string Unit, Type Kernel, string Method, TakesReading? Read = null);
+/// <param name="EveryPiece">Whether it needs every piece of the map laid.</param>
+public sealed record MeasureKind(string Measure, string Kind, string Unit, Type Kernel, string Method, TakesReading? Read = null, bool EveryPiece = false);
 
 /// <summary>A relation named once over a measure kind, which a criterion names with no value to set.</summary>
 /// <param name="Name">The relation's name.</param>
@@ -47,11 +48,15 @@ public static class MeasureCatalogue
         new("distance", "to line", "blocks", typeof(Ways), nameof(Ways.ToLine), PlacedReadings.ToLine),
         new("distance", "from doors", "columns", typeof(RoomFloor), nameof(RoomFloor.Doors), PlacedReadings.FromDoors),
         new("distance", "to open sky", "blocks", typeof(Lookout), nameof(Lookout.Of), SightReadings.ToOpenSky),
+        new("distance", "to nearest copy", "blocks", typeof(Copies), nameof(Copies.Closest), EveryPiece: true),
         new("distance", "held", "blocks", typeof(Distance), nameof(Distance.Unheld), Readings.Unheld),
         new("distance", "held at corner", "blocks", typeof(Distance), nameof(Distance.Unheld), Readings.HeldAtCorner),
         new("distance", "unwalked", "places", typeof(Distance), nameof(Distance.Standing), Readings.Unwalked),
         new("distance", "across", "columns", typeof(Distance), nameof(Distance.Across), Readings.Across),
         new("distance", "touching", "blocks", typeof(Distance), nameof(Distance.Touching)),
+        new("distance", "at corners", "pieces", typeof(BuildZones), nameof(BuildZones.Corners), ZoneReadings.Corners),
+        new("distance", "zone walked to", "columns", typeof(BuildZones), nameof(BuildZones.Reached), ZoneReadings.Reached),
+        new("distance", "zone to rooms", "blocks", typeof(BuildZones), nameof(BuildZones.Rooms), ZoneReadings.ToRooms),
         new("distance", "beside", "columns", typeof(Distance), nameof(Distance.Beside)),
         new("extent", "box", "blocks", typeof(Extent), nameof(Extent.Box)),
         new("extent", "front", "blocks", typeof(Extent), nameof(Extent.Front)),
@@ -59,10 +64,18 @@ public static class MeasureCatalogue
         new("extent", "neck", "times", typeof(Necks), nameof(Necks.Find), PlacedReadings.Narrowing),
         new("extent", "team land", "share", typeof(TeamLands), nameof(TeamLands.Of), PlacedReadings.Behind),
         new("extent", "floor", "blocks", typeof(RoomFloor), nameof(RoomFloor.Under)),
-        new("extent", "pits", "columns", typeof(Extent), nameof(Extent.Pits)),
+        new("extent", "pits", "columns", typeof(Extent), nameof(Extent.Pits), ZoneReadings.Pits),
         new("extent", "void", "columns", typeof(Extent), nameof(Extent.Void)),
+        new("extent", "zone over void", "columns", typeof(BuildZones), nameof(BuildZones.OverVoid), ZoneReadings.OverVoid),
+        new("extent", "slits", "blocks", typeof(BuildZones), nameof(BuildZones.Slits), ZoneReadings.Slits),
+        new("extent", "zone ends", "blocks", typeof(BuildZones), nameof(BuildZones.Front), ZoneReadings.Ends),
+        new("extent", "crossings", "rows", typeof(BuildZones), nameof(BuildZones.Front), ZoneReadings.Crossings),
         new("extent", "faces", "faces", typeof(Extent), nameof(Extent.Faces), PlacedReadings.FacesOnVoid),
         new("extent", "laid over", "blocks", typeof(Extent), nameof(Extent.LaidOver), Readings.LaidOver),
+        new("extent", "unlike its image", "columns", typeof(Images), nameof(Images.Unlike), Readings.UnlikeItsImage),
+        new("extent", "stacks", "stacks", typeof(Contents), nameof(Contents.Chests), Readings.Stacks),
+        new("extent", "parts over the ground", "parts", typeof(Contents), nameof(Contents.Parts), Readings.Parts),
+        new("extent", "turns unused", "turns", typeof(Copies), nameof(Copies.Unused), Readings.TurnsUnused, EveryPiece: true),
         new("cover", "up", "blocks", typeof(Cover), nameof(Cover.Over)),
         new("cover", "under", "blocks", typeof(Cover), nameof(Cover.Under)),
         new("cover", "inside", "places", typeof(Cover), nameof(Cover.Inside)),
@@ -91,6 +104,12 @@ public static class MeasureCatalogue
         new("enteredOnFoot", "distance", "walked", Of: Relations.EnteredOnFoot),
         new("floorHidden", "cover", "faces", Of: Relations.FloorHidden),
         new("bedrockHidden", "cover", "faces", Of: Relations.BedrockHidden),
+        new("groundPainted", "cover", "up", Of: Relations.GroundPainted),
+        new("bedrockWhereAllowed", "extent", "box", Of: Relations.BedrockWhereAllowed),
+        new("surfaceOneCourse", "cover", "under", Of: Relations.SurfaceOneCourse),
+        new("holdsAnObjective", "extent", "box", Of: Relations.HoldsAnObjective),
+        new("notRounded", "extent", "box", Of: Relations.NotRounded),
+        new("nearestCopyTurned", "distance", "to nearest copy", Of: Relations.NearestCopyTurned),
         new("fluidHeld", "cover", "faces", Of: Relations.FluidHeld),
         new("fluidJoined", "cover", "faces", Of: Relations.FluidJoined),
         new("voidAtWalls", "extent", "faces", Of: Relations.VoidAtWalls),
@@ -106,10 +125,18 @@ public static class MeasureCatalogue
     /// <summary>Takes the relation or measure kind called <paramref name="reads"/>, or null where no criterion is judged by it.</summary>
     public static TakesReading? Taking(string? reads)
     {
+        if (reads is not null && Statements.All.TryGetValue(reads, out var stated)) return stated;
         if (Named.FirstOrDefault(relation => relation.Name == reads) is not { } relation)
             return All.FirstOrDefault(kind => $"{kind.Measure} {kind.Kind}" == reads)?.Read;
         return (space, subject, against, _) =>
             (relation.Of is { } of ? of(space, subject) : relation.Between!(space, subject, Subject.Each(against))) is { } reading ? [reading] : null;
+    }
+
+    /// <summary>Whether what <paramref name="reads"/> names can be read only once every piece is laid.</summary>
+    public static bool OverEveryPiece(string? reads)
+    {
+        var relation = Named.FirstOrDefault(named => named.Name == reads);
+        return All.Any(kind => kind.EveryPiece && (relation is null ? $"{kind.Measure} {kind.Kind}" == reads : (kind.Measure, kind.Kind) == (relation.Measure, relation.Kind)));
     }
 
     /// <summary>The named relation called <paramref name="name"/>.</summary>

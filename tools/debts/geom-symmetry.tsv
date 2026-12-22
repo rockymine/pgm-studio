@@ -28,7 +28,6 @@ src/PgmStudio.Build/Reading/SketchLayoutCheck.cs	SketchLayoutCheck.Check	1
 src/PgmStudio.Build/Reading/SketchLayoutCheck.cs	SketchLayoutCheck.TooLarge	1
 src/PgmStudio.Build/Render/MirrorReport.cs	MirrorReport.Render	1
 src/PgmStudio.Build/Sketch/ShapeEdges.cs	ShapeEdges.Text	1
-src/PgmStudio.Criteria/Layout/SymmetryCriteria.cs	SymmetryCriteria.Judge	2
 src/PgmStudio.Intent/Match/MapIntent.cs	ChestMarker.Image	2
 src/PgmStudio.Intent/Match/MapIntent.cs	StatedDoor.Fanned	2
 src/PgmStudio.Intent/Match/MapIntent.cs	WallStructure.Image	1

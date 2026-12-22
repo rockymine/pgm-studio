@@ -66,6 +66,31 @@ internal static class Readings
         ];
     }
 
+    internal static IEnumerable<Reading>? TurnsUnused(Space space, Subject subject, string? against, int broken) =>
+        Copies.Unused(space, subject.Thing()) is { } unused && space.Record.Listed(subject.Thing()) is { } piece
+            ? [new(Value: unused, Where: Copies.At(space, piece), Says: $"{Copies.Words(piece)}, {unused} turns unused by its copies")] : null;
+
+    internal static IEnumerable<Reading>? UnlikeItsImage(Space space, Subject map, string? against, int broken)
+    {
+        if (Images.Unlike(space) is not { } unlike) return null;
+        return Columns.Of(unlike.Keys.Select(cell => (Column)cell)).Components().Where(patch => patch.Count >= broken)
+            .Select(patch => new Reading(Value: patch.Count, Where: [.. patch.Select(cell => (cell.X, unlike[cell], cell.Z))],
+                Says: $"{patch.Count} columns differ from their image", Subject: patch.Select(cell => space.Record.BlockAt(cell.X, unlike[cell], cell.Z)?.Piece)
+                    .GroupBy(owner => owner).OrderByDescending(group => group.Count()).First().Key is { } owner ? owner : Subject.Region("air")));
+    }
+
+    internal static IEnumerable<Reading>? Stacks(Space space, Subject map, string? against, int broken) =>
+        space.World is { } world && Contents.Chests(world) is { Count: > 0 } chests
+            ? chests.Select(chest => new Reading(Value: chest.Stacks, Where: [chest.At], Says: $"{chest.Stacks} item stacks",
+                Subject: Subject.Region($"chest at {chest.At.X},{chest.At.Y},{chest.At.Z}")))
+            : null;
+
+    internal static IEnumerable<Reading>? Parts(Space space, Subject subject, string? against, int broken) =>
+        Contents.Parts(space, subject, against!) is { } parts
+            ? [new(Value: parts, Says: $"{parts} {against}", Where: [.. space.Record.BlocksOf(subject.Thing(), against)
+                .SelectMany(entry => entry.Value.Courses().Select(y => (entry.Key.X, y, entry.Key.Z)))])]
+            : null;
+
     private static IReadOnlySet<PieceId> Paths(Space space) =>
         space.Once(nameof(Paths), () => space.Record.PiecesLaying(StampParts.Paving).Select(path => path.Id).ToHashSet());
 
