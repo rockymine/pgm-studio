@@ -6,6 +6,7 @@ using PgmStudio.Analysis.Scan;
 using PgmStudio.Export;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Render;
+using PgmStudio.Render.Debug;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Render;
@@ -17,14 +18,23 @@ namespace PgmStudio.Api.Services;
 /// <summary>A built world as a <see cref="DebugBoard"/>: its heights, its roofed columns, and the regions the map declares.</summary>
 internal static class DebugBoards
 {
-    public static DebugBoard Of(BuiltRead read, bool blocks = false)
+    /// <summary>The farthest behind a cut a block is still drawn.</summary>
+    public const int MostDepth = 16;
+
+    /// <summary>The board from above, its ground coloured by a tone and its roofs hatched where asked.</summary>
+    public static DebugBoard Of(BuiltRead read, string? tone = null, bool roofs = true)
     {
         var surface = read.Built.Surface;
         var board = new DebugBoard
         {
             Heights = surface,
-            Tones = blocks ? TopBlockTones(read.Built) : null,
-            Covered = CoveredColumns(read),
+            Tones = tone switch
+            {
+                "blocks" => TopBlockTones(read.Built),
+                "top" => DebugTones.TopBlocks(read.Built),
+                _ => null,
+            },
+            Covered = roofs ? CoveredColumns(read) : new HashSet<(int X, int Z)>(),
             Title = read.Name,
         };
 
@@ -47,19 +57,19 @@ internal static class DebugBoards
         {
             var y = top;
             while (y > 0 && built.World.GetBlock(x, y, z).Id == 0) y--;
-            var (id, data) = built.World.GetBlock(x, y, z);
-            tones[(x, z)] = Blocks.PackedRgbIn(id, data, built.World.GetBiome(x, z), x, z);
+            tones[(x, z)] = DebugTones.BlockColor(built, x, y, z);
         }
         return tones;
     }
 
-    /// <summary>An upright cut through the built world, each block coloured by its owner in the build record, or by itself.</summary>
+    /// <summary>An upright cut, an empty place showing the nearest block up to <paramref name="depth"/> behind it.</summary>
     public static DebugBoard Cut(BuiltRead read, DebugPlane plane, int at, (int X, int Y, int Z)? thing, bool blocks,
-        ref ColumnRect? crop)
+        int depth, ref ColumnRect? crop)
     {
         var world = read.Built.World;
         var record = read.Built.Provenance;
-        (int X, int Z) Place(int across) => plane == DebugPlane.CutAlongX ? (across, at) : (at, across);
+        depth = Math.Min(depth, MostDepth);
+        (int X, int Z) Place(int across, int behind = 0) => plane == DebugPlane.CutAlongX ? (across, at + behind) : (at + behind, across);
         var owner = thing is { } named ? record.BlockAt(named.X, named.Y, named.Z)?.Piece : null;
 
         if (crop is null)
@@ -91,7 +101,18 @@ internal static class DebugBoards
             {
                 var (x, z) = Place(across);
                 var (id, data) = world.GetBlock(x, y, z);
-                if (id == 0) continue;
+                if (id == 0)
+                {
+                    for (var behind = 1; behind <= depth; behind++)
+                    {
+                        var (farX, farZ) = Place(across, behind);
+                        if (world.GetBlock(farX, y, farZ).Id == 0) continue;
+                        if (tones is null) classes[Behind].Add((across, y));
+                        else tones[(across, y)] = Raster.Scale(DebugTones.BlockColor(read.Built, farX, y, farZ), 0.75 - 0.3 * behind / depth);
+                        break;
+                    }
+                    continue;
+                }
                 var piece = record.BlockAt(x, y, z)?.Piece;
                 var label = owner is not null && piece == owner ? TheThing
                     : Blocks.Is(id, BlockTag.Liquid) ? "fluid"
@@ -99,7 +120,7 @@ internal static class DebugBoards
                     : piece.Value.OfTheGround ? "ground"
                     : "another thing";
                 if (label == TheThing) owned.Add(new Column(across, y));
-                if (tones is not null) tones[(across, y)] = Blocks.PackedRgb(id, data);
+                if (tones is not null) tones[(across, y)] = DebugTones.BlockColor(read.Built, x, y, z);
                 else classes[label].Add((across, y));
             }
 
@@ -115,12 +136,12 @@ internal static class DebugBoards
         return board;
     }
 
-    private const string TheThing = "the thing";
+    private const string TheThing = "the thing", Behind = "behind the cut";
 
     private static readonly (string Label, string Color)[] CutClasses =
     [
         (TheThing, "#d93636"), ("ground", "#c4a57a"), ("another thing", "#3465a4"),
-        ("fluid", "#74b9ff"), ("unowned block", "#8a8a8a"),
+        ("fluid", "#74b9ff"), ("unowned block", "#8a8a8a"), (Behind, "#c9ced8"),
     ];
 
     private static HashSet<(int X, int Z)> CoveredColumns(BuiltRead read)

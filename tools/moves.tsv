@@ -95,3 +95,9 @@ Readings.Most(IEnumerable<PieceId?>)	PgmStudio.Criteria	PgmStudio.Measures	a mea
 Necks.Find(IReadOnlyList<int>)	PgmStudio.Criteria	PgmStudio.Measures	a measure answers what it found and whose it is, and the criterion only lists its rule
 RoomFloor.Open(WorldProvenance,Column,int)	PgmStudio.Criteria	PgmStudio.Measures	a measure answers what it found and whose it is, and the criterion only lists its rule
 RoomFloor.Top(WorldProvenance,Column)	PgmStudio.Criteria	PgmStudio.Measures	a measure answers what it found and whose it is, and the criterion only lists its rule
+src/PgmStudio.Render/Debug/DebugBoard.cs	PgmStudio.Geom	PgmStudio.Render	the contract gives the debug board to Render
+src/PgmStudio.Render/Debug/DebugMosaic.cs	PgmStudio.Geom	PgmStudio.Render	the contract gives the debug board to Render
+src/PgmStudio.Render/Debug/DebugPainter.cs	PgmStudio.Geom	PgmStudio.Render	the contract gives the debug board to Render
+src/PgmStudio.Render/Debug/DebugSvg.cs	PgmStudio.Geom	PgmStudio.Render	the contract gives the debug board to Render
+src/PgmStudio.Render/Debug/DebugView.cs	PgmStudio.Geom	PgmStudio.Render	the contract gives the debug board to Render
+src/PgmStudio.Data/Compose/LayoutPicture.cs	PgmStudio.Build	PgmStudio.Data	it draws with Render, which Build may not reference, and the board library stores its pictures

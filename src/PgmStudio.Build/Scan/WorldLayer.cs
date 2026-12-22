@@ -70,6 +70,7 @@ public static class WorldLayer
             foreach (var run in runs)
                 for (var y = Math.Max(run.YBottom, keep.Floor); y <= Math.Min(run.YTopCourse, keep.Ceiling); y++)
                     cut.SetBlock(x, y, z, run.BlockId, run.BlockData);
+            cut.SetBiome(x, z, world.GetBiome(x, z));
         }
         var tops = WorldColumns.Tops(cut);
         var ground = window.Where(entry => tops.ContainsKey(entry.Key))

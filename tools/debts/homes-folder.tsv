@@ -82,7 +82,6 @@ src/PgmStudio.Build/Render/GroundArtefacts.cs	-	1
 src/PgmStudio.Build/Render/HeightProfileRender.cs	-	1
 src/PgmStudio.Build/Render/HeightmapText.cs	-	1
 src/PgmStudio.Build/Render/InclineText.cs	-	1
-src/PgmStudio.Build/Render/LayoutPicture.cs	-	1
 src/PgmStudio.Build/Render/MirrorReport.cs	-	1
 src/PgmStudio.Build/Render/ObjectiveColors.cs	-	1
 src/PgmStudio.Build/Render/ReachText.cs	-	1
@@ -207,9 +206,6 @@ src/PgmStudio.Geom/Relief/Paths.cs	-	1
 src/PgmStudio.Geom/Relief/Reaches.cs	-	1
 src/PgmStudio.Geom/Relief/Scatter.cs	-	1
 src/PgmStudio.Geom/Relief/Underside.cs	-	1
-src/PgmStudio.Geom/Render/DebugBoard.cs	-	1
-src/PgmStudio.Geom/Render/DebugBoardSvg.cs	-	1
-src/PgmStudio.Geom/Render/DebugMosaic.cs	-	1
 src/PgmStudio.Geom/Render/Legend.cs	-	1
 src/PgmStudio.Geom/Render/PixelFont.cs	-	1
 src/PgmStudio.Geom/Render/PngReader.cs	-	1
