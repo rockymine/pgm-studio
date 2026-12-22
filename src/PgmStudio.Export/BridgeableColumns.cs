@@ -5,7 +5,7 @@ using PgmStudio.Build.Scan;
 
 namespace PgmStudio.Export;
 
-/// <summary>The columns a world's map document opens to bridging, read from its region files or from the build in hand.</summary>
+/// <summary>The columns a world's map document opens to bridging, as <see cref="Editability"/> answers them.</summary>
 public static class BridgeableColumns
 {
     /// <summary>The bridgeable columns of a world read from its chunks. The grid is the document's regions

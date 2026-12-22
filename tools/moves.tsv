@@ -11,6 +11,7 @@ CodeComments.Read(string)	-	PgmStudio.CodeCheck	the checker project takes over t
 CodeComments.ShingleOwners(IReadOnlyDictionary<string,List<CodeComment>>)	-	PgmStudio.CodeCheck	the checker project takes over tools/code-check.cs whole
 CodeComments.Shingles(string)	-	PgmStudio.CodeCheck	the checker project takes over tools/code-check.cs whole
 CodeComments.Text(XmlElementSyntax)	-	PgmStudio.CodeCheck	the checker project takes over tools/code-check.cs whole
+EdgeRun.Runs(IEnumerable<((intAt,intInward)Line,intAt)>)	PgmStudio.Render	PgmStudio.Geom	joining block edges into straight lines is geometry, and the painter only strokes them
 Geometry.NamesGeom(string,HashSet<string>)	-	PgmStudio.CodeCheck	the checker project takes over tools/code-check.cs whole
 Geometry.Signature(MethodDeclarationSyntax)	-	PgmStudio.CodeCheck	the checker project takes over tools/code-check.cs whole
 Geometry.Squared(ExpressionSyntax)	-	PgmStudio.CodeCheck	the checker project takes over tools/code-check.cs whole

@@ -8,7 +8,10 @@ using PgmStudio.World;
 
 namespace PgmStudio.Build.Render;
 
-/// <summary>The cut of <see cref="SectionRender.Gather"/> as characters: each block by what it is, else by where it stands or who owns it.</summary>
+/// <summary>The axis an upright cut runs along, the other one held fixed.</summary>
+public enum SectionAxis { AlongX, AlongZ }
+
+/// <summary>A vertical cut through a built world as characters: each block by what it is, else by where it stands or who owns it.</summary>
 public static class SectionText
 {
     public const char Air = '.';
@@ -26,6 +29,9 @@ public static class SectionText
     public const char Wool = 'W';
     public const char Prop = 'o';
 
+    /// <summary>How many blocks behind the cut a projection looks at most.</summary>
+    public const int MaxDepth = 16;
+
     private static readonly (char Glyph, string Name)[] Legend =
     [
         (Air, "air"), (Void, "void"), (Liquid, "liquid"), (Log, "log"), (LeafOrPlant, "leaf/plant"),
@@ -33,16 +39,7 @@ public static class SectionText
         (Spawn, "spawn"), (GoalMarker, "destroyable/core/sky marker"), (Wool, "wool"), (Prop, "prop"),
     ];
 
-    /// <summary>
-    /// The cut as characters: the same axis, extent and depth <see cref="SectionRender"/> draws, sampled every
-    /// <paramref name="every"/> blocks across. Null where nothing stands along the cut, the same refusal the
-    /// picture answers.
-    ///
-    /// <para><paramref name="surface"/> is the terrain's own recorded height (<c>BuiltWorld.Surface</c>);
-    /// <paramref name="columns"/> is the rasterizer's own spans (<c>BuiltWorld.Columns</c>), read for the
-    /// storey a block above the surface stands on; <paramref name="groundLayer"/> is the layer id that counts
-    /// as the terrain itself rather than a stacked storey.</para>
-    /// </summary>
+    /// <summary>The cut as characters, one every <paramref name="every"/> blocks across; <paramref name="groundLayer"/> is the layer read as terrain.</summary>
     public static string? Render(VoxelWorld world, WorldProvenance provenance,
         IReadOnlyDictionary<(int X, int Z), int> surface, IReadOnlyList<ColumnSegment>? columns,
         string groundLayer, SectionAxis axis, int from, int to, int at, int? yMin, int? yMax, int depth,
@@ -51,8 +48,8 @@ public static class SectionText
         if (from > to) (from, to) = (to, from);
         if (every < 1) every = 1;
 
-        var (gathered, loadedChunks) = SectionRender.Gather(
-            AnvilRegion.FromWorld(world), axis, from, to, at, SectionRender.ClampDepth(depth));
+        var (gathered, loadedChunks) = Gather(
+            AnvilRegion.FromWorld(world), axis, from, to, at, Math.Clamp(depth, 0, MaxDepth));
         if (gathered.Count == 0) return null;
 
         var lowestFound = gathered.Values.SelectMany(stack => stack.Keys).Min();
@@ -68,7 +65,7 @@ public static class SectionText
         char Classify(int cut, int y)
         {
             if (!gathered.TryGetValue(cut, out var stack) || !stack.TryGetValue(y, out var block))
-                return loadedChunks.Contains(SectionRender.ChunkOf(axis, cut, at)) ? Air : Void;
+                return loadedChunks.Contains(ChunkOf(axis, cut, at)) ? Air : Void;
 
             if (Blocks.Is(block.Id, BlockTag.Liquid)) return Liquid;
             if (Blocks.Is(block.Id, BlockTag.Log)) return Log;
@@ -130,4 +127,46 @@ public static class SectionText
         return written.ToString();
     }
 
+    private readonly record struct Gathered(
+        Dictionary<int, Dictionary<int, (int Id, int Data, int Behind)>> Columns,
+        HashSet<(int Cx, int Cz)> LoadedChunks);
+
+    private static Gathered Gather(IEnumerable<AnvilRegion.Chunk> chunks, SectionAxis axis, int rangeMin,
+        int rangeMax, int fixedCoord, int depth)
+    {
+        var chunkList = chunks as ICollection<AnvilRegion.Chunk> ?? chunks.ToList();
+        var loadedChunks = new HashSet<(int Cx, int Cz)>(chunkList.Select(chunk => (chunk.ChunkX, chunk.ChunkZ)));
+
+        var columns = new Dictionary<int, Dictionary<int, (int Id, int Data, int Behind)>>();
+        foreach (var chunk in chunkList)
+            foreach (var block in AnvilRegion.Blocks(chunk))
+            {
+                var cut = axis == SectionAxis.AlongX ? block.X : block.Z;
+                var behind = (axis == SectionAxis.AlongX ? block.Z : block.X) - fixedCoord;
+                if (behind < 0 || behind > depth) continue;
+                if (cut < rangeMin || cut > rangeMax) continue;
+                if (!columns.TryGetValue(cut, out var stack)) columns[cut] = stack = [];
+                if (!stack.TryGetValue(block.Y, out var standing) || behind < standing.Behind)
+                    stack[block.Y] = (block.Id, block.Data, behind);
+            }
+        return new Gathered(columns, loadedChunks);
+    }
+
+    /// <summary>The blocks the chunks of the world span across a cut along <paramref name="axis"/>, or null without a chunk.</summary>
+    public static (int Min, int Max)? Span(VoxelWorld world, SectionAxis axis)
+    {
+        int? min = null, max = null;
+        foreach (var (chunkX, chunkZ) in world.Chunks.Keys)
+        {
+            var index = axis == SectionAxis.AlongX ? chunkZ : chunkX;
+            min = min is { } low ? Math.Min(low, index) : index;
+            max = max is { } high ? Math.Max(high, index) : index;
+        }
+        return min is { } lowChunk && max is { } highChunk ? (lowChunk * 16, highChunk * 16 + 15) : null;
+    }
+
+    private static (int Cx, int Cz) ChunkOf(SectionAxis axis, int cut, int fixedCoord) =>
+        axis == SectionAxis.AlongX ? (FloorDiv16(cut), FloorDiv16(fixedCoord)) : (FloorDiv16(fixedCoord), FloorDiv16(cut));
+
+    private static int FloorDiv16(int value) => value >= 0 ? value / 16 : (value - 15) / 16;
 }

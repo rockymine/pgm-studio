@@ -12,8 +12,6 @@ src/PgmStudio.Build/Reading/SketchSeamCheck.cs	Line.Length	1
 src/PgmStudio.Build/Render/EyeScene.cs	EyeScene.Blocked	1
 src/PgmStudio.Build/Render/EyeScene.cs	Lens.Ray	1
 src/PgmStudio.Build/Render/GroundArtefacts.cs	GroundArtefacts.Artefact	1
-src/PgmStudio.Build/Render/HeightProfileRender.cs	HeightProfileRender.Hillshade	1
-src/PgmStudio.Build/Render/TopDownRender.cs	TopDownRender.DrawTreePoints	1
 src/PgmStudio.Build/Sketch/ShapeEdges.cs	ShapeEdges.Text	1
 src/PgmStudio.Build/Sketch/ShapeLoft.cs	ShapeLoft.Thickness	2
 src/PgmStudio.Build/Sketch/ShapeMesh.cs	ShapeMesh.Courses	2

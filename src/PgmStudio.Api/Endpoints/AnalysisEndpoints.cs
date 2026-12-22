@@ -1,3 +1,4 @@
+using PgmStudio.Render.Debug;
 using PgmStudio.Import;
 using PgmStudio.Build.Render;
 using PgmStudio.Export;
@@ -95,7 +96,7 @@ public sealed class CoverageEndpoint(MapRepository repo, MapReader reader, Featu
     public override void Configure()
     {
         Get("/map/{slug}/coverage");
-        Description(b => b.AlsoPng(CoverageRender.PngViews).Refuses(404));
+        Description(b => b.AlsoPng("coverage").Refuses(404));
     }
 
     public override async Task HandleAsync(CancellationToken ct)
@@ -106,8 +107,8 @@ public sealed class CoverageEndpoint(MapRepository repo, MapReader reader, Featu
 
         // One picture, so the view name has nothing to select and is not read — this is the one PNG route
         // with no view to get wrong.
-        if (await PngAnswer.AnsweredAsync(HttpContext, CoverageRender.PngViews,
-                (_, scale) => CoverageRender.Png(res, scale), ct)) return;
+        if (await PngAnswer.AnsweredAsync(HttpContext, ["coverage"],
+                (_, scale) => DebugBoardPng.Render(MeasuredBoards.Coverage(res, map.Slug), DebugView.Full with { CellPixels = 3 * scale }), ct)) return;
 
         var rows = Enumerable.Range(0, res.Height)
             .Select(iz => string.Concat(Enumerable.Range(0, res.Width)

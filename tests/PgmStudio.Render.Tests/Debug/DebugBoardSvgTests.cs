@@ -191,16 +191,30 @@ public sealed class DebugBoardSvgTests
     [Test]
     public async Task A_mosaic_png_fits_the_longest_side()
     {
-        var tiles = Enumerable.Range(0, 12).Select(index => new DebugTile(new DebugBoard { Heights = Hill() }, DebugView.Full, $"{index}")).ToList();
+        var tiles = Enumerable.Range(0, 12).Select(index => new DebugBoardTile(new DebugBoard { Heights = Hill() }, DebugView.Full, $"{index}")).ToList();
         var image = PngReader.Decode(DebugMosaic.Png(tiles, columns: 12, tileWidth: 1200));
         await Assert.That(Math.Max(image.Width, image.Height)).IsLessThanOrEqualTo(DebugBoardPng.LongestSide);
+    }
+
+    /// <summary>The legend of a mosaic fills columns across the sheet, so many colours add few rows.</summary>
+    [Test]
+    public async Task The_legend_of_a_mosaic_is_laid_out_in_columns()
+    {
+        int HeightWith(int colours)
+        {
+            var board = new DebugBoard { Heights = Hill() };
+            for (var index = 0; index < colours; index++) board.Region(new ColumnRect(index, 0, index + 1, 1), $"zone {index}", $"#0000{index:x2}");
+            return PngReader.Decode(DebugMosaic.Png([new DebugBoardTile(board, DebugView.Full, "zones")], columns: 1, tileWidth: 900)).Height;
+        }
+
+        await Assert.That(HeightWith(6)).IsEqualTo(HeightWith(2));
     }
 
     /// <summary>A mosaic numbers its tiles from 1 and keeps every tile's definitions apart, so one tile's clip cannot cut another.</summary>
     [Test]
     public async Task A_mosaic_numbers_its_tiles_and_keeps_their_ids_apart()
     {
-        DebugTile Tile(string caption) => new(new DebugBoard { Heights = Hill() }, DebugView.Full, caption);
+        DebugTile Tile(string caption) => new DebugBoardTile(new DebugBoard { Heights = Hill() }, DebugView.Full, caption);
         var svg = DebugMosaic.Render([Tile("first"), Tile("second"), Tile("third")], columns: 2);
 
         await Assert.That(svg.Contains(">1</text>")).IsTrue();
@@ -214,7 +228,7 @@ public sealed class DebugBoardSvgTests
     public async Task A_long_caption_wraps_inside_its_tile()
     {
         var caption = "walk from the red spawn to the blue monument along the northern catwalk, " + new string('x', 70);
-        var svg = DebugMosaic.Render([new DebugTile(new DebugBoard { Heights = Hill() }, DebugView.Full, caption)], columns: 1, tileWidth: 380);
+        var svg = DebugMosaic.Render([new DebugBoardTile(new DebugBoard { Heights = Hill() }, DebugView.Full, caption)], columns: 1, tileWidth: 380);
 
         var lines = DebugMosaic.WrapCaption(caption, 41);
         await Assert.That(lines.Count).IsGreaterThan(2);
@@ -336,5 +350,25 @@ public sealed class DebugBoardSvgTests
         for (var at = text.IndexOf(needle, StringComparison.Ordinal); at >= 0; at = text.IndexOf(needle, at + needle.Length, StringComparison.Ordinal))
             count++;
         return count;
+    }
+
+    [Test]
+    public async Task An_image_tile_is_drawn_whole_beside_a_board_in_both_formats()
+    {
+        const int Side = 40;
+        var red = new byte[Side * Side * 3];
+        for (var at = 0; at < red.Length; at += 3) red[at] = 255;
+        var tiles = new DebugTile[]
+        {
+            new DebugBoardTile(new DebugBoard { Heights = Hill() }, DebugView.Full, "board"),
+            new DebugImageTile(PngWriter.Encode(Side, Side, red), "scene"),
+        };
+
+        var sheet = PngReader.Decode(DebugMosaic.Png(tiles, columns: 2, tileWidth: Side));
+
+        var drawn = Enumerable.Range(0, sheet.Width * sheet.Height)
+            .Count(pixel => sheet.Rgba[pixel * 4] == 255 && sheet.Rgba[pixel * 4 + 1] == 0 && sheet.Rgba[pixel * 4 + 2] == 0);
+        await Assert.That(drawn).IsEqualTo(Side * Side);
+        await Assert.That(DebugMosaic.Render(tiles, columns: 2, tileWidth: Side)).Contains("href='data:image/png;base64,");
     }
 }

@@ -1,13 +1,20 @@
 namespace PgmStudio.Contracts;
 
-/// <summary>One numbered picture of a debug mosaic: a map, the debug board's query words for it and its caption.</summary>
+/// <summary>One numbered picture of a debug mosaic: a map, the query words of its picture and its caption.</summary>
 /// <param name="Map">The map's slug.</param>
-/// <param name="Query">The words `render/debug` takes, as a query string without its `?`.</param>
+/// <param name="Query">The words of `render/debug` or `render/eye`, without the `?`.</param>
 /// <param name="Caption">The line written above the picture.</param>
-public sealed record DebugTileRequest(string Map, string Query = "", string Caption = "");
+/// <param name="Picture">`debug` or `eye`.</param>
+public sealed record DebugTileRequest(string Map, string Query = "", string Caption = "", string Picture = DebugTilePictures.Debug);
+
+/// <summary>What a tile of a debug mosaic draws.</summary>
+public static class DebugTilePictures
+{
+    public const string Debug = "debug", Eye = "eye";
+}
 
 /// <summary>Many debug boards drawn into one numbered picture, in the order given.</summary>
-/// <param name="Tiles">The pictures, at most 48.</param>
+/// <param name="Tiles">At most 48 pictures, 12 of them eye scenes.</param>
 /// <param name="Columns">Pictures in a row, 1 to 12.</param>
 /// <param name="TileWidth">Pixels each picture is drawn across, 120 to 1200.</param>
 /// <param name="Title">The line above the whole sheet.</param>

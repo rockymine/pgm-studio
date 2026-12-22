@@ -47,6 +47,45 @@ public readonly record struct ColumnRect(int MinX, int MinZ, int MaxX, int MaxZ)
     /// <summary>The column at a place counted as <see cref="IndexOf"/> counts it.</summary>
     public Column At(int index) => new(MinX + index % Width, MinZ + index / Width);
 
+    /// <summary>Every column it holds, row by row.</summary>
+    public IEnumerable<Column> Cells()
+    {
+        for (var z = MinZ; z < MaxZ; z++)
+            for (var x = MinX; x < MaxX; x++)
+                yield return new Column(x, z);
+    }
+
+    /// <summary>Its rows cut into the longest stretches of one value, left out where a column has none.</summary>
+    public IEnumerable<(ColumnRect Stretch, TValue Value)> Stretches<TValue>(Func<Column, TValue?> valueOf) where TValue : class
+    {
+        for (var z = MinZ; z < MaxZ; z++)
+        {
+            var from = MinX;
+            TValue? held = null;
+            for (var x = MinX; x <= MaxX; x++)
+            {
+                var value = x < MaxX ? valueOf(new Column(x, z)) : null;
+                if (x < MaxX && Equals(value, held)) continue;
+                if (held is not null) yield return (new ColumnRect(from, z, x, z + 1), held);
+                (from, held) = (x, value);
+            }
+        }
+    }
+
+    /// <summary>The first and last clear column on the way to <paramref name="other"/>, or null where the two touch or overlap.</summary>
+    public (Column First, Column Last)? ClearTo(ColumnRect other)
+    {
+        if (X.Shared(other.X) >= 0 && Z.Shared(other.Z) >= 0) return null;
+        var (firstX, lastX) = Between(X, other.X, Centre.X, other.Centre.X);
+        var (firstZ, lastZ) = Between(Z, other.Z, Centre.Z, other.Centre.Z);
+        return (new Column(firstX, firstZ), new Column(lastX, lastZ));
+
+        static (int First, int Last) Between(Span from, Span to, int fromMiddle, int toMiddle) =>
+            from.Max < to.Min ? (from.Max, to.Min - 1)
+            : to.Max < from.Min ? (from.Min - 1, to.Max)
+            : (Math.Clamp(toMiddle, from.Min, from.Last), Math.Clamp(fromMiddle, to.Min, to.Last));
+    }
+
     /// <summary>The smallest rectangle holding both.</summary>
     public ColumnRect Around(ColumnRect other) =>
         IsEmpty ? other : other.IsEmpty ? this

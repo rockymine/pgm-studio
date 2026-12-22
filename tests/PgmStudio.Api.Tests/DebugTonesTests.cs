@@ -2,6 +2,7 @@ using PgmStudio.Build.Builder;
 using PgmStudio.Build.Reading;
 using PgmStudio.Api.Services;
 using PgmStudio.Build.Stamping;
+using PgmStudio.Export;
 using PgmStudio.Geom;
 using PgmStudio.Render.Debug;
 using PgmStudio.Intent;
@@ -68,5 +69,20 @@ public sealed class DebugTonesTests
         await Assert.That(tones.Sum(tone => tone.Columns.Count)).IsEqualTo(41);
         await Assert.That(tones.Count(tone => tone.Label.EndsWith("blocks away", StringComparison.Ordinal))).IsEqualTo(8);
         await Assert.That(tones.Single(tone => tone.Label == "never reached").Columns).IsEquivalentTo([(90, 0)]);
+    }
+
+    /// <summary>Changed columns are drawn by what changed, over ground that holds both builds.</summary>
+    [Test]
+    public async Task A_comparison_colours_the_columns_that_changed()
+    {
+        var before = new Dictionary<(int X, int Z), int> { [(0, 0)] = 10, [(9, 0)] = 8 };
+        var after = new Dictionary<(int X, int Z), int> { [(0, 0)] = 12 };
+
+        var board = MeasuredBoards.Changed(new WorldDiff([(0, 0), (9, 0)], [], [(1, 0)]), before, after, "two versions");
+
+        await Assert.That(board.ColumnSets.Select(set => (set.Label, set.Blocks.Count)))
+            .IsEquivalentTo([("ground changed, 2 columns", 2), ("something on or in the ground changed, 1 columns", 1)]);
+        await Assert.That(board.Heights![(0, 0)]).IsEqualTo(12);
+        await Assert.That(board.Heights![(9, 0)]).IsEqualTo(8);
     }
 }
