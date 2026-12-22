@@ -1,4 +1,8 @@
+using PgmStudio.Build.Brushes;
 using PgmStudio.Build.Dressing;
+using PgmStudio.Build.Paint;
+using PgmStudio.Build.Painting;
+using PgmStudio.Build.Reading;
 using PgmStudio.Intent;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
@@ -8,9 +12,9 @@ namespace PgmStudio.Build;
 /// <summary>Every recipe, one a piece word.</summary>
 public static class RecipeCatalogue
 {
-    /// <summary>The recipes of every word the piece list holds.</summary>
-    public static readonly IReadOnlyList<Recipe> All =
+    private static readonly IReadOnlyList<Recipe> Built =
     [
+        new(PieceKinds.Enclosure, [typeof(EnclosureSettings)], RecipeSize.Scalable, RecipeForm.Shapes),
         new(PieceKinds.WoolRoom, [typeof(WoolIntent)], RecipeSize.Scalable, RecipeForm.Shapes),
         new(PieceKinds.WoolSpawn, [typeof(WoolIntent)], RecipeSize.Scalable, RecipeForm.Shapes),
         new(PieceKinds.Spawn, [typeof(SpawnIntent)], RecipeSize.Scalable, RecipeForm.Shapes),
@@ -27,7 +31,9 @@ public static class RecipeCatalogue
         new(PieceKinds.Marker, [typeof(MarkerSettings)], RecipeSize.Fixed, RecipeForm.Shapes),
         new(PieceKinds.Spawner, [typeof(SpawnerIntent)], RecipeSize.Scalable, RecipeForm.Shapes),
         new(PieceKinds.ScoreBox, [typeof(ScoreBoxIntent)], RecipeSize.Scalable, RecipeForm.Shapes),
-        new(PieceKinds.Fluid, [typeof(FluidProp)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true),
+        new(PieceKinds.Paint, [typeof(MapPaint)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true),
+        new(PieceKinds.Carve, [typeof(CarveSpec)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true),
+        new(PieceKinds.Fluid, [typeof(FluidProp), typeof(StackedWater)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true),
         new(PieceKinds.Stroke, [typeof(StrokeProp)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true),
         new(PieceKinds.House, [typeof(HouseProp)], RecipeSize.Scalable, RecipeForm.Shapes),
         new(PieceKinds.Boulder, [typeof(BoulderProp)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true),
@@ -35,7 +41,17 @@ public static class RecipeCatalogue
         new(PieceKinds.Schematic, [typeof(SchematicProp)], RecipeSize.Fixed, RecipeForm.BlockList),
         new(PieceKinds.Flora, [typeof(FloraProp)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true),
         new(PieceKinds.Cloud, [typeof(CloudProp)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true),
+        new(PieceKinds.Snow, [typeof(MapPaint)], RecipeSize.Scalable, RecipeForm.Shapes),
         new(PieceKinds.Observer, [typeof(ObserverIntent)], RecipeSize.Fixed, RecipeForm.BlockList),
+        new(PieceKinds.Biome, [typeof(BiomeField)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true),
+    ];
+
+    /// <summary>The recipe of every piece word, each of which a sketch may draw as part of its ground.</summary>
+    public static readonly IReadOnlyList<Recipe> All =
+    [
+        .. PieceKinds.All.Select(word => Built.SingleOrDefault(recipe => recipe.Word == word) is { } built
+            ? built with { Settings = [.. built.Settings, typeof(BuildGround)] }
+            : new Recipe(word, [typeof(BuildGround)], RecipeSize.Scalable, RecipeForm.Shapes)),
     ];
 
     private static readonly IReadOnlyDictionary<string, Recipe> ByWord = All.ToDictionary(recipe => recipe.Word, StringComparer.Ordinal);

@@ -7,7 +7,8 @@ namespace PgmStudio.Build.Reading;
 /// <summary>What the reader makes of a map's documents, before a block is laid.</summary>
 /// <param name="Intent">The intent with every team image made and every piece named.</param>
 /// <param name="Options">What the sketch states for the stages after its ground.</param>
-public sealed record ReadMap(MapIntent Intent, BuildOptions Options)
+/// <param name="Ground">The ground it stands on.</param>
+public sealed record ReadMap(MapIntent Intent, BuildOptions Options, BuildGround Ground)
 {
     /// <summary>The symmetry the team images were made by.</summary>
     public Fold Fold { get; } = Intent.Symmetry ?? Fold.None;

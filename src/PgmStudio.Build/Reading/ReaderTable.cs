@@ -1,4 +1,6 @@
 using PgmStudio.Build.Dressing;
+using PgmStudio.Build.Lay;
+using PgmStudio.Build.Painting;
 using PgmStudio.Build.Stamping;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
@@ -29,9 +31,18 @@ public static class MapDocumentNames
 /// <summary>Which statement becomes which piece, one row a kind of statement, in build order.</summary>
 public static class ReaderTable
 {
+    private const string Props = "dressing.props";
+
     /// <summary>Every row, in the order its pieces are built.</summary>
     public static readonly IReadOnlyList<ReaderRow> Rows =
     [
+        Drawn("layers", true, [PieceKinds.Shape], map => Moved(map, PieceKinds.Shape)),
+        Drawn("rooms", false, [PieceKinds.Room], map => Moved(map, PieceKinds.Room)),
+        Drawn("modifiers", false, [PieceKinds.Modifier], map => Moved(map, PieceKinds.Modifier)),
+        Drawn("fixes", false, [PieceKinds.Fix], map => Moved(map, PieceKinds.Fix)),
+        Drawn("things", false, PieceKinds.All, Things),
+        Drawn("layers", false, [PieceKinds.Ground], map => Laid(map, [GroundSteps.Rest])),
+        Drawn("layers", false, [PieceKinds.Enclosure], Enclosures),
         Stated("wools", true, [PieceKinds.WoolRoom], Wools),
         Stated("spawns", true, [PieceKinds.Spawn, PieceKinds.IronCube], Spawns),
         Stated("structures.walls", false, [PieceKinds.Wall], Walls),
@@ -51,6 +62,9 @@ public static class ReaderTable
         Stated("cores", true, [PieceKinds.Marker], CoreMarkers),
         Stated("controlPoints", true, [PieceKinds.Marker], ControlPointMarkers),
         Stated("spawners", false, [PieceKinds.Spawner], Spawners),
+        Drawn("themes", false, [PieceKinds.Paint], map => Themes(map, PieceKinds.Paint, _ => true)),
+        Drawn("modifiers", true, [PieceKinds.Carve], map => map.Options.Carves),
+        Drawn("modifiers", false, [PieceKinds.Fluid], StackWater),
         Prop<FluidProp>(PieceKinds.Fluid),
         Prop<StrokeProp>(PieceKinds.Stroke),
         Prop<HouseProp>(PieceKinds.House),
@@ -60,18 +74,45 @@ public static class ReaderTable
         Prop<SchematicProp>(PieceKinds.Schematic),
         Prop<FloraProp>(PieceKinds.Flora),
         Prop<CloudProp>(PieceKinds.Cloud),
+        Drawn("themes", false, [PieceKinds.Snow], map => Themes(map, PieceKinds.Snow, theme => theme.Snow is not null)),
         Stated("observer", false, [PieceKinds.Observer], Observer),
+        Drawn("biome", false, [PieceKinds.Biome], Biome),
     ];
 
     /// <summary>When a kind of prop is placed among the others, low first, or null for a word no prop has.</summary>
     public static int? PlaceOfProp(string kind) =>
-        Rows.Index().Where(row => row.Item.Document == MapDocumentNames.Layout && row.Item.Words.Contains(kind)).Select(row => (int?)row.Index).FirstOrDefault();
+        Rows.Index().Where(row => row.Item.Field == Props && row.Item.Words.Contains(kind)).Select(row => (int?)row.Index).FirstOrDefault();
 
     private static ReaderRow Stated(string field, bool folded, IReadOnlyList<string> words, Func<ReadMap, IEnumerable<Piece>> pieces) =>
         new(MapDocumentNames.Intent, field, words, folded, pieces);
 
+    private static ReaderRow Drawn(string field, bool folded, IReadOnlyList<string> words, Func<ReadMap, IEnumerable<Piece>> pieces) =>
+        new(MapDocumentNames.Layout, field, words, folded, pieces);
+
     private static ReaderRow Prop<T>(string word) where T : PlacedProp =>
-        new(MapDocumentNames.Layout, "dressing.props", [word], true, map => PropPieces.Of<T>(map, word));
+        Drawn(Props, true, [word], map => PropPieces.Of<T>(map, word));
+
+    private static IEnumerable<Piece> Laid(ReadMap map, IEnumerable<PieceId> pieces) =>
+        pieces.Select(piece => new Piece(piece, Everywhere, Settings: map.Ground));
+
+    private static IEnumerable<Piece> Moved(ReadMap map, string word) =>
+        Laid(map, map.Ground.Moves.SelectMany(move => move.Pieces).Where(piece => piece.Kind == word).Distinct());
+
+    private static IEnumerable<Piece> Things(ReadMap map) =>
+        Laid(map, map.Ground.ThingPieces.Except(map.Ground.Enclosures.Select(enclosure => enclosure.Piece)));
+
+    private static IEnumerable<Piece> Enclosures(ReadMap map) => map.Ground.Enclosures.GroupBy(enclosure => enclosure.Piece)
+        .Select(copies => new Piece(copies.Key, Everywhere, Settings: new EnclosureSettings([.. copies])));
+
+    private static IEnumerable<Piece> StackWater(ReadMap map) => map.Options.StackWater is { Columns.Count: > 0 } water
+        ? [new Piece(FluidOperations.StackWaterPiece, Everywhere, Settings: water)] : [];
+
+    private static IEnumerable<Piece> Biome(ReadMap map) => map.Options.Biome is { } field
+        ? [new Piece(new PieceId(PieceKinds.Biome, PieceKinds.Biome, 0), Everywhere, Settings: field)] : [];
+
+    private static IEnumerable<Piece> Themes(ReadMap map, string word, Func<TerrainTheme, bool> lays) =>
+        map.Options.Paint.Themes.Where(theme => lays(theme.Theme)).Select(theme =>
+            new Piece(new PieceId(word, theme.Name, 0), new Placement(default, Height.OnGround, Writes.Yield), Settings: map.Options.Paint));
 
     private static IEnumerable<Piece> Wools(ReadMap map) => (map.Intent.Wools ?? []).Select(wool =>
         new Piece(wool.Stamp, new Placement(new Frame(FrameOf(map, wool).Footprint.Centre), Flush), Settings: wool));
@@ -158,6 +199,8 @@ public static class ReaderTable
         ? [new Piece(ObserverStandStamper.Owner, new Placement(new Frame(ObjectiveFootprint.AnchorCell(observer.Point.X, observer.Point.Z)),
             new Height.Absolute(RoomFraming.SafeFloor((int)Math.Round(observer.Point.Y, MidpointRounding.AwayFromZero)))), Settings: observer)]
         : [];
+
+    private static readonly Placement Everywhere = new(default, Height.OnGround);
 
     private static readonly Height Flush = new Height.Area(-1);
 

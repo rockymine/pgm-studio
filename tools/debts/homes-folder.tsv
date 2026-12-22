@@ -118,7 +118,6 @@ src/PgmStudio.Build/Sketch/SketchRules.cs	-	1
 src/PgmStudio.Build/Sketch/SketchSolids.cs	-	1
 src/PgmStudio.Build/Sketch/SketchSteps.cs	-	1
 src/PgmStudio.Build/Sketch/SketchTerraform.cs	-	1
-src/PgmStudio.Build/Sketch/StagedCarve.cs	-	1
 src/PgmStudio.Build/Stamping/BuildMarkerStamper.cs	-	1
 src/PgmStudio.Build/Stamping/ChestBuilder.cs	-	1
 src/PgmStudio.Build/Stamping/ChestLoadouts.cs	-	1
