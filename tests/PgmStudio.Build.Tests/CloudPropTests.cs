@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Build.Stamping;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;

@@ -135,10 +135,6 @@ public static class SymmetryExpander
 
     // ── spawns ──────────────────────────────────────────────────────────────────────────
 
-    /// <summary>The identity an authored entry carries into its orbit. An intent compiled from a plan already
-    /// has one; one authored in Configure does not, so it is given its list index here — <b>before</b> the
-    /// fan, because after it the images are exactly what cannot be told apart. Every image then differs from
-    /// the authored unit only in <see cref="PieceId.Image"/>.</summary>
     private static PieceId Seed(PieceId stamp, string kind, int index)
         => !string.IsNullOrEmpty(stamp.Kind) ? stamp
          : new PieceId(kind, index.ToString(System.Globalization.CultureInfo.InvariantCulture), 0);

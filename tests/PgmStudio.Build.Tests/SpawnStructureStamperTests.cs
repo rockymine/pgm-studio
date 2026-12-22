@@ -24,8 +24,8 @@ public sealed class SpawnStructureStamperTests
     private static List<(int X, int Y, int Z)> Monuments(VoxelWorld world, SpawnStructure room)
     {
         var record = new WorldProvenance();
-        return [.. SpawnStructureStamper.Stamp(world, room, record, Spawn).Monuments
-            .Select(owner => MonumentStamper.WoolAt(record, owner)!.Value)];
+        SpawnStructureStamper.Stamp(world, room, record, Spawn);
+        return [.. record.ChildrenOf(Spawn).Select(piece => MonumentStamper.WoolAt(record, piece.Id)!.Value)];
     }
 
     private static RoomFrame Baseline() => RoomFrames.Resolve(new ColumnRect(-5, -5, 5, 5), new ColumnRect(-4, -4, 4, 4), shellBound: true, 0, 0, [new AskedDoor(Side.North)], spawn: true, out _)!;

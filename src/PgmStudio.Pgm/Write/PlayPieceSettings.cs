@@ -190,8 +190,6 @@ public static class PlayPieceSettings
         return next.Length == 0 ? null : next;
     }
 
-    /// <summary>The list with <paramref name="change"/> applied to the piece at <paramref name="at"/> and,
-    /// unless <paramref name="alone"/>, to every other image of its unit.</summary>
     private static List<T> Unit<T>(List<T> pieces, int at, Func<T, PieceId> stampOf, bool alone, Func<T, T> change)
     {
         var unit = stampOf(pieces[at]);

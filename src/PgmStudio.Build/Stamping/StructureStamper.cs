@@ -37,19 +37,20 @@ public static class StructureStamper
     /// protection region, and a plinth sunk to <c>y 0</c> is a wall nobody drew.</para></summary>
     public static void StampFoundation(
         VoxelWorld world, IReadOnlyDictionary<(int X, int Z), int> surfaceTop,
-        int minX, int minZ, int maxX, int maxZ, WorldProvenance? record = null, PieceId? thing = null)
+        int minX, int minZ, int maxX, int maxZ, WorldProvenance? record = null, PieceId? piece = null)
     {
         var frame = new Frame(new ColumnRect(minX, minZ, maxX, maxZ).Centre);
-        Placer.Place(world, record, Foundation(surfaceTop, minX, minZ, maxX, maxZ, frame),
-            new Placement(thing, frame, new Height.Absolute(0)));
+        var floor = FoundationLevel(surfaceTop, FoundationCells(minX, minZ, maxX, maxZ)) - 1;
+        Placer.Place(world, record, Foundation(surfaceTop, minX, minZ, maxX, maxZ, frame, floor),
+            new Placement(frame, new Height.Absolute(floor)), piece);
     }
 
-    /// <summary>The stone that raises every column to the footprint's highest ground, in <paramref name="frame"/>.</summary>
+    /// <summary>The stone that raises every column to the footprint's highest ground, in <paramref name="frame"/> with y 0 at <paramref name="floor"/>.</summary>
     public static Stamp Foundation(IReadOnlyDictionary<(int X, int Z), int> surfaceTop,
-        int minX, int minZ, int maxX, int maxZ, Frame frame) =>
+        int minX, int minZ, int maxX, int maxZ, Frame frame, int floor) =>
         new([StampPart.Of(StampParts.Foundation, FoundationTops(surfaceTop, minX, minZ, maxX, maxZ)
             .SelectMany(top => Enumerable.Range(surfaceTop[top.Key], Math.Max(0, top.Value - surfaceTop[top.Key]))
-                .Select(y => (Local: frame.ToLocal(top.Key), Y: y))).Select(block => (block.Local.X, block.Y, block.Local.Z)), Blocks.Stone)]);
+                .Select(y => (Local: frame.ToLocal(top.Key), Y: y))).Select(block => (block.Local.X, block.Y - floor, block.Local.Z)), Blocks.Stone)]);
 
 
     /// <summary>The surface <see cref="StampFoundation"/> leaves behind: every footprint cell with ground under

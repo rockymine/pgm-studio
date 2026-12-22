@@ -130,6 +130,29 @@ public sealed class DressingProvenanceTests
     }
 
     [Test]
+    public async Task Every_prop_that_stands_is_listed_at_each_of_its_images_with_its_height()
+    {
+        var placed = Dress([
+            new HouseProp { Id = "h1", Wings = [new AuthoredWing([[2, 2], [10, 8]])], Style = new HouseStyle(), StyleKey = "cottage" },
+            new TreeProp { Id = "t1", X = 16, Z = 16, Turn = 90, Seed = 5, StyleKey = "oak" },
+            new BoulderProp { Id = "b1", X = -16, Z = 16, Seed = 3 },
+            new ChestProp { Id = "c1", X = 4, Z = 18 },
+            new CloudProp { Id = "s1", X = -10, Z = 4, Height = new Height.Absolute(60), Seed = 4 },
+        ], symmetry: "rot_180");
+
+        var listed = placed.Record!.Pieces.ToDictionary(piece => piece.Id);
+        await Assert.That(listed.Keys).IsEquivalentTo(placed.Placements.Select(claim => claim.Owner));
+        await Assert.That(listed.Count).IsEqualTo(10);
+
+        await Assert.That(listed[new PieceId(PieceKinds.House, "h1", 0)])
+            .IsEqualTo(new Piece(new PieceId(PieceKinds.House, "h1", 0), new Placement(new Frame((6, 5)), new Height.Absolute(7)), Recipe: "cottage"));
+        await Assert.That(listed[new PieceId(PieceKinds.House, "h1", 1)].Placement.Frame.Turn).IsEqualTo(Turn.HalfTurn);
+        await Assert.That(listed[new PieceId(PieceKinds.Tree, "t1", 1)])
+            .IsEqualTo(new Piece(new PieceId(PieceKinds.Tree, "t1", 1), new Placement(new Frame((-17, -17), Turn.Anticlockwise), Height.OnGround), Recipe: "oak"));
+        await Assert.That(listed[new PieceId(PieceKinds.Cloud, "s1", 0)].Placement.Height).IsEqualTo(new Height.Absolute(60));
+    }
+
+    [Test]
     public async Task A_claimed_prop_still_reads_as_what_its_blocks_are()
     {
         // The layer is a provenance answer, not a colour one: a tree's leaves stay foliage and a road's

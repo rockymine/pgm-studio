@@ -18,7 +18,7 @@ public sealed class GoalMarkerStamperTests
     public async Task Cube_is_a_solid_3x3x3_block_in_the_goals_colour()
     {
         var w = new VoxelWorld();
-        Placer.Place(w, null, GoalMarkerStamper.Marker(14), new Placement(GoalMarkerStamper.OwnerOf(null), new Frame((10, 20)), new Height.Absolute(100)));
+        Placer.Place(w, null, GoalMarkerStamper.Marker(14), new Placement(new Frame((10, 20)), new Height.Absolute(100)), GoalMarkerStamper.OwnerOf(null));
 
         var count = 0;
         for (var x = 9; x <= 11; x++)
@@ -40,7 +40,7 @@ public sealed class GoalMarkerStamperTests
         var w = new VoxelWorld();
         var record = new WorldProvenance();
         var goal = new PieceId(PieceKinds.WoolRoom, "w1", 1);
-        Placer.Place(w, record, GoalMarkerStamper.Marker(11), new Placement(GoalMarkerStamper.OwnerOf(goal), new Frame((0, 0)), new Height.Absolute(50)));
+        Placer.Place(w, record, GoalMarkerStamper.Marker(11), new Placement(new Frame((0, 0)), new Height.Absolute(50)), GoalMarkerStamper.OwnerOf(goal));
 
         var placed = record.Placed([new PieceId(GoalMarkerStamper.Kind, "woolRoom:w1", 1)]);
         await Assert.That(placed.Single().Cells.Count).IsEqualTo(9);
@@ -51,7 +51,7 @@ public sealed class GoalMarkerStamperTests
     public async Task Stamps_nothing_when_the_marker_would_not_fit_under_the_world_ceiling()
     {
         var w = new VoxelWorld();
-        Placer.Place(w, null, GoalMarkerStamper.Marker(0), new Placement(GoalMarkerStamper.OwnerOf(null), new Frame((0, 0)), new Height.Absolute(VoxelWorld.MaxHeight - 1)));
+        Placer.Place(w, null, GoalMarkerStamper.Marker(0), new Placement(new Frame((0, 0)), new Height.Absolute(VoxelWorld.MaxHeight - 1)), GoalMarkerStamper.OwnerOf(null));
         await Assert.That(w.GetBlock(0, VoxelWorld.MaxHeight - 1, 0).Id).IsEqualTo(Blocks.Air);
     }
 }

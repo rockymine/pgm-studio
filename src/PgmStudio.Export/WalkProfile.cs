@@ -61,9 +61,7 @@ public static class WalkProfile
         bool IsWall(WalkPlace place) => provenance.ClaimAt(place.X, place.Y - 1, place.Z)?.Owner?.Kind == PieceKinds.Wall;
     }
 
-    /// <summary>One thing the provenance record names within a stated distance of a route: the claim, the
-    /// first cell it was met at, and that cell's distance to the nearest cell the route passes
-    /// through.</summary>
+    /// <summary>One owner met near a route: the first cell it was met at and its distance to the route.</summary>
     public readonly record struct Neighbour(PieceId Owner, int X, int Z, int Distance);
 
     /// <summary>The claims a player meets standing beside a route: a wall, a wool room's redstone line, an
@@ -142,8 +140,6 @@ public static class WalkProfile
 
     private static string Signed(int value) => value >= 0 ? $"+{value}" : value.ToString();
 
-    /// <summary>A claim as a reader names it — <c>kind unit</c>, with <c>#image</c> where it is an orbit image
-    /// rather than the authored unit itself.</summary>
     private static string Named(PieceId owner) =>
         owner.Image == 0 ? $"{owner.Kind} {owner.Unit}" : $"{owner.Kind} {owner.Unit}#{owner.Image}";
 }

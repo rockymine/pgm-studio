@@ -26,11 +26,6 @@ public static class StructureFinder
     public sealed record Structure(int MinX, int MaxX, int MinZ, int MaxZ, int Area, int RoofLow, int RoofHigh,
                                     int GroundAround, int GroundSpread, int BaseOffset, string Materials);
 
-    /// <summary>An accent slot per finding, equal for findings that share a <see cref="PieceId.Identity"/>. Slots are
-    /// handed out in the identities' own sorted order rather than in discovery order, so the same board draws
-    /// the same colours twice and a mirrored pair matches whichever half is found first. A finding with no
-    /// identity at all — every one of them on a world with no provenance to read — keeps a slot of its own,
-    /// because nothing there says which two findings are one thing.</summary>
     private static int[] AccentSlots(IReadOnlyList<(string Kind, string Unit)?> identities)
     {
         var order = identities.OfType<(string Kind, string Unit)>().Distinct()

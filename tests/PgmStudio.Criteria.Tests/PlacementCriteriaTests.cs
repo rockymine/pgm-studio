@@ -6,13 +6,13 @@ namespace PgmStudio.Criteria.Tests;
 
 public sealed class PlacementCriteriaTests
 {
-    private static ThingPlacement Tree(string unit, int x, int turn, int image = 0) =>
-        new(new PieceId(PieceKinds.Tree, unit, image), "oak-great-3", new Frame((x, 0), Turns.Quarters(turn / 90)));
+    private static Piece Tree(string unit, int x, int turn, int image = 0) =>
+        new(new PieceId(PieceKinds.Tree, unit, image), new Placement(new Frame((x, 0), Turns.Quarters(turn / 90)), Height.OnGround), Recipe: "oak-great-3");
 
-    private static WorldProvenance Placed(params ThingPlacement[] trees)
+    private static WorldProvenance Placed(params Piece[] trees)
     {
         var record = new WorldProvenance();
-        foreach (var tree in trees) record.Place(tree);
+        foreach (var tree in trees) record.List(tree);
         record.AddStep(new BuildStep(BuildStepKinds.Props, BuildStepKinds.Props, new Dictionary<(int X, int Z), PgmStudio.Geom.CourseSet>()));
         return record;
     }

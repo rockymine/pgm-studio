@@ -5,35 +5,7 @@ using PgmStudio.Intent;
 
 namespace PgmStudio.Pgm.Authoring;
 
-/// <summary>
-/// Move one play piece — a spawn, a wool, a destroyable, a core, a control point, a build area, a water lane, an
-/// iron cube, an approach wall, a defence chest or the observer — by its id, and every orbit image of it with it. The sketch draws the pieces out of the intent, so a drag on the canvas arrives here or the picture
-/// and the world build answer differently.
-///
-/// <para><b>A room's region, a control point, a build area and a water lane also resize.</b> A control point takes
-/// the longer side of the placed rectangle as its size, centred on the rectangle's middle, from 3 to 15 blocks. A placed rectangle of another span
-/// is the piece's new size: a room keeps everything on its region — the marker, the building, the iron, the
-/// doors — at the same fraction across it, and is refused under <see cref="RoomFrames.MinFootprintSpan"/> blocks
-/// across (<c>WX2</c>) or over a room region's 20×30 (<c>ST10</c>). Every image takes the image of the new
-/// rectangle. A goal's structure is centred on its anchor and a building is reshaped whole by its house, so
-/// either refuses a span other than its own.</para>
-///
-/// <para><b>Moving a room's region carries the room on it</b> — the marker, the building, the iron, the
-/// entries — because the region is the ground they stand on. Moving the <b>building</b> moves the building
-/// alone, and moving the <b>marker</b> moves the point alone, by whole blocks and inside the building. A goal has one rectangle, its structure's footprint, and moving it moves the anchor.</para>
-///
-/// <para><b>A room also turns,</b> a quarter at a time about the middle of its region — the region, the marker, the
-/// building, the iron, the entries and the doors with it — or its building alone about the building's middle. A
-/// defence chest turns the way it fronts. An objective states no facing, so it does not turn.</para>
-///
-/// <para><b>The orbit moves together.</b> Every piece of the same kind stating the same
-/// <see cref="PieceId.Identity"/> is an image of one authored unit, and image <c>j</c> of a unit whose image
-/// <c>i</c> moved by <c>d</c> moves by <c>d</c> turned through the symmetry's step <c>j − i</c>, so a mirrored
-/// board stays mirrored; it turns the same way where the step is a rotation and the other way where it is a
-/// reflection. A piece with no stamp is its own unit and moves alone, and <c>alone</c> moves or turns the named
-/// image without its others. A build area or a water lane carries no stamp, so its images are the areas standing
-/// where the symmetry carries it. The symmetry is the intent's, or where the intent states none the board's.</para>
-/// </summary>
+/// <summary>Moves, resizes or turns one play piece of an intent by its id, and every orbit image of it with it.</summary>
 public static class PlayPieceMove
 {
     /// <summary>The intent with the piece <paramref name="id"/> and its images moved so that its

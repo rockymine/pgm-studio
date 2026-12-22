@@ -273,29 +273,30 @@ public static class Decorator
         var groups = Passage.Grouped(footings).DistinctBy(pair => pair.Own)
             .ToDictionary(pair => pair.Own, pair => pair.Group);
 
+        void Placing(Placed result, string kind, string unit, IPointPlacement point, string? recipe = null)
+        {
+            foreach (var ((cells, frame), image) in result.Images.Zip(context.Symmetry.Images(point.ToFrame())).Select((laid, image) => (laid, image)))
+                if (cells.Count > 0)
+                    record.List(new Piece(new PieceId(kind, unit, image), new Placement(frame, point.Height ?? Height.OnGround),
+                        Recipe: recipe is { Length: > 0 } ? recipe : null));
+        }
         foreach (var prop in houses)
         {
             var raised = Writes(() => PlaceHouse(world, context, prop, claims.On(prop.Layer, PieceKinds.House, prop.Id), declined, ways, roads, groups, stamps));
-            foreach (var claim in raised) Land(claim);
+            foreach (var (claim, placement) in raised)
+            {
+                Land(claim);
+                record.List(new Piece(claim.Owner, placement, Recipe: prop.StyleKey is { Length: > 0 } ? prop.StyleKey : null));
+            }
             placed = placed with { Houses = placed.Houses + raised.Count };
         }
         foreach (var prop in context.Props.OfType<ChestProp>())
         {
             var result = Writes(() => PlaceChest(world, context, prop, claims.On(prop.Layer, PieceKinds.Chest, IdOf(prop.Id, propIndex)), declined));
             Cover(result, PieceKinds.Chest, prop.Id);
+            Placing(result, PieceKinds.Chest, IdOf(prop.Id, propIndex), prop);
             placed = placed with { Chests = placed.Chests + result.Count };
             propIndex++;
-        }
-        void Placing(Placed result, string kind, string unit, IPointPlacement point, string recipe)
-        {
-            if (result.Count == 0) return;
-            var anchors = new List<Column>();
-            foreach (var (image, frame) in context.Symmetry.Images(point.ToFrame()).Index())
-            {
-                if (anchors.Contains(frame.Origin)) continue;
-                anchors.Add(frame.Origin);
-                record?.Place(new ThingPlacement(new PieceId(kind, unit, image), recipe.Length > 0 ? recipe : null, frame));
-            }
         }
         foreach (var prop in context.Props.OfType<BoulderProp>())
         {
@@ -339,6 +340,7 @@ public static class Decorator
         {
             var result = Writes(() => PlaceCloud(world, context, prop, declined));
             Cover(result, PieceKinds.Cloud, prop.Id);
+            Placing(result, PieceKinds.Cloud, IdOf(prop.Id, propIndex), prop);
             placed = placed with { Clouds = placed.Clouds + result.Count };
             propIndex++;
         }
@@ -1095,38 +1097,7 @@ public static class Decorator
 
     // ── boulders (DR-SC) ────────────────────────────────────────────────────────
     // ── buildings (DR-HO) ───────────────────────────────────────────────────────
-    /// <summary>
-    /// Raise a building on the rectangles its author dragged, at every image of its orbit — one or more touching
-    /// wings composed into the one <see cref="BuildingPlan"/> <see cref="HouseStamper"/> takes, so an L or a T is
-    /// stamped once as one house rather than once per rectangle.
-    ///
-    /// <para><b>It is not gated on the protected mask, and it never joins it.</b> That mask exists to keep a
-    /// scatter off the cells the map is played through — a flower field is generated, so it has to be told
-    /// where not to grow. A building is not generated: someone drew this rectangle here, on purpose, and a
-    /// refusal would silently drop a placement the author can see on the canvas.</para>
-    ///
-    /// <para><b>It is gated on what is already standing — except the road.</b> Its cells join the pass's
-    /// running claims as <see cref="ClaimKind.Structure"/>, and a footprint that lands on a cell a fluid or an
-    /// earlier building holds is refused rather than raised through whatever got there first: two authored
-    /// rectangles that overlap are two buildings colliding, and a building is no more owed the ground under
-    /// an earlier one than a tree is owed the ground under a building. The one claim it does not check is
-    /// <see cref="ClaimKind.Paving"/> — strokes are laid first and a road is meant to run to a porch, so a house
-    /// at the end of the pavement stands and the road ends at its wall (the author's ruling). A house the road
-    /// runs <em>past</em> is a different fault and is refused by <see cref="RouteCrossing"/>.</para>
-    ///
-    /// <para>What it does need is ground, and that is physics rather than policy: it seats on the
-    /// <b>lowest</b> column of its own footprint, so it settles into a slope rather than standing on stilts
-    /// over the low side, and one course down, so the floor sinks into what it stands on the way a room's does.
-    /// The rest of that sinking is the excavation: any terrain column rising above the floor inside the
-    /// footprint is carved to air before the stamp, so a house on a hillside cuts into the slope with its
-    /// rooms intact instead of the hill standing through them.</para>
-    ///
-    /// <para><b>Decided once for the whole orbit</b>, the same rule every other prop follows: every image has
-    /// to have ground under it and no overlap with anything already standing before any of them is raised, so
-    /// a building does not stand on one side of a mirrored map and leave a hole where the other team's copy
-    /// should be.</para>
-    /// </summary>
-    private static List<PlacementClaim> PlaceHouse(
+    private static List<(PlacementClaim Claim, Placement Placement)> PlaceHouse(
         VoxelWorld world, DressingContext context, HouseProp house, GroundClaims.LayerClaims claims,
         List<Finding> declined, WayThrough? ways,
         IReadOnlyList<(string Id, IReadOnlyList<(int X, int Z)> Cells)> roads,
@@ -1283,7 +1254,7 @@ public static class Decorator
             }
         }
 
-        var raised = new List<PlacementClaim>(images.Count);
+        var raised = new List<(PlacementClaim Claim, Placement Placement)>(images.Count);
         Excavation? deepest = null;
         for (var k = 0; k < images.Count; k++)
         {
@@ -1312,7 +1283,9 @@ public static class Decorator
             // stamped extent rather than the wall rectangle — a roof's overhang and verge reach past the walls
             // and are as much the building as they are — and they come from HouseStamper's own function, so
             // the claim and the stamp read one derivation instead of two that agree today.
-            raised.Add(new PlacementClaim(new PieceId(PieceKinds.House, house.Id, k), ClaimedCells(image, house.Style)));
+            raised.Add((new PlacementClaim(new PieceId(PieceKinds.House, house.Id, k), ClaimedCells(image, house.Style)),
+                new Placement(new Frame(ColumnRect.Around([(image.MinX, image.MinZ), (image.MaxX, image.MaxZ)]).Centre, context.Symmetry.ImageTurn(k)),
+                    new Height.Absolute(floorY))));
         }
 
         // What the seat cost the ground, reported once for the orbit at the image that dug deepest, and only
@@ -1327,7 +1300,7 @@ public static class Decorator
         return raised;
     }
 
-    private static readonly Placement InWorld = new(null, default, new Height.Absolute(0));
+    private static readonly Placement InWorld = new(default, new Height.Absolute(0));
 
     /// <summary>Every block of the columns <paramref name="extent"/> names, bottom to top.</summary>
     private static (int Id, int Data)[] Columns(VoxelWorld world, IReadOnlyList<(int X, int Z)> extent)
@@ -1585,7 +1558,7 @@ public static class Decorator
             {
                 if (ground.TryGetValue((x, z), out var top) && world.GetBlock(x, top, z).Id == Blocks.Chest)
                     Placer.Place(world, null, ChestBuilder.Recipe(world.GetBlock(x, top, z).Data, chest.Items),
-                        new Placement(null, new Frame((x, z)), new Height.Absolute(top)));
+                        new Placement(new Frame((x, z)), new Height.Absolute(top)));
             }
             return fanned;
         }
@@ -1614,7 +1587,7 @@ public static class Decorator
         foreach (var ((x, z), turned) in sites)
         {
             Placer.Place(world, null, ChestBuilder.Recipe(turned[0].Data, chest.Items),
-                new Placement(null, new Frame((x, z)), new Height.Absolute(stated)));
+                new Placement(new Frame((x, z)), new Height.Absolute(stated)));
             claims.Claim(x, z);
             covered.Add([(x, z)]);
         }

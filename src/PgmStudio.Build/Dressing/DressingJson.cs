@@ -5,6 +5,7 @@ using System.Text.Json.Serialization;
 using PgmStudio.Build.Houses;
 using PgmStudio.Build.Painting;
 using PgmStudio.Vocabulary;
+using PgmStudio.World;
 
 namespace PgmStudio.Build.Dressing;
 
@@ -189,8 +190,9 @@ public static class DressingJson
         PlacedProp prop, Dictionary<string, PropStyle> styles, string subject) => prop switch
     {
         IPointPlacement { Turn: var turn } when !IPointPlacement.Turns.Contains(turn) => throw Unturnable(subject, turn),
-        IPointPlacement { Height: Stamping.Height.Area { Difference: not 0 } over } =>
+        IPointPlacement { Height: Height.Area { Difference: not 0 } over } =>
             throw new DressingParseException(subject, "height", $"is {over.Difference} over the ground, and only 0 is built"),
+        IPointPlacement { Height: Height.Local } => throw new DressingParseException(subject, "height", "follows each column, and only a height over the ground or a course is built"),
         CloudProp { Course: null } => throw new DressingParseException(subject, "height", "states no course for the cloud to float at"),
         CloudProp { Course: < 1 or >= Minecraft.Anvil.VoxelWorld.MaxHeight } cloud =>
             throw new DressingParseException(subject, "height", $"is y{cloud.Course}, not between y1 and y{Minecraft.Anvil.VoxelWorld.MaxHeight - 1}"),

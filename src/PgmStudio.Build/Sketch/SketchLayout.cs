@@ -245,8 +245,7 @@ public sealed class SketchLayer
     [JsonIgnore] public List<SketchGroup> Groups => Layout?.Groups ?? [];
 }
 
-/// <summary>One thing a sketch draws out of layers: its id, which each of its layers names, and what kind of thing
-/// it is (<see cref="PieceKinds"/>).</summary>
+/// <summary>One thing a sketch draws out of layers: its id, which each of its layers names, and its kind.</summary>
 public sealed class SketchThing
 {
     /// <summary>What its layers, its provenance and its stages name it by.</summary>

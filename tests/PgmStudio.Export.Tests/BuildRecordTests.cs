@@ -53,17 +53,47 @@ public sealed class BuildRecordTests
         return Directory.GetFiles(Path.Combine(dir.FullName, "tests", "fixtures", "boards"), "*.layout.json").Order();
     }
 
-    [Test]
-    public async Task Every_thing_placed_on_the_ground_of_a_fixture_board_measures_no_height_difference()
+    // Every fixture board and a board with a flag, built once.
+    private static readonly Lazy<List<(string Name, WorldProvenance Record)>> Built = new(() =>
     {
         var web = new JsonSerializerOptions(JsonSerializerDefaults.Web);
         var flag = new FlagIntent { Name = "Flag", Color = "yellow", Posts = [new FlagPostIntent { Name = "Hill", At = new Pt(-20.5, 0, 25.5) }] };
         var boards = Boards().Select(layout => (Name: Path.GetFileName(layout), Layout: File.ReadAllText(layout),
                 Intent: JsonSerializer.Deserialize<MapIntent>(File.ReadAllText(layout.Replace(".layout.json", ".intent.json")), web)!))
-            .Append(("flag", Layout, Intent() with { Flags = [flag] }));
+            .Append((Name: "flag", Layout, Intent: Intent() with { Flags = [flag] }));
+        return [.. boards.Select(board => (board.Name, WorldBuilder.Build(board.Layout, board.Intent).Provenance))];
+    });
+
+    [Test]
+    public async Task Every_thing_a_fixture_board_places_is_listed_and_every_listed_piece_owns_blocks()
+    {
+        foreach (var (name, record) in Built.Value)
+        {
+            var owners = record.Every.Select(entry => entry.Claim.Owner!.Value).ToHashSet();
+            var listed = record.Pieces.Select(piece => piece.Id).ToHashSet();
+
+            await Assert.That(owners.Where(ColumnClaim.BuiltBy).Except(listed)).IsEmpty().Because(name);
+            await Assert.That(listed.Except(owners)).IsEmpty().Because(name);
+            await Assert.That(record.Pieces.Select(piece => piece.Parent).OfType<PieceId>().Except(listed)).IsEmpty().Because(name);
+        }
+    }
+
+    [Test]
+    public async Task A_monument_and_a_marker_name_the_piece_they_belong_to()
+    {
+        var parents = Built.Value.SelectMany(board => board.Record.Pieces).Where(piece => piece.Parent is not null)
+            .Select(piece => (piece.Id.Kind, Parent: piece.Parent!.Value.Kind)).ToHashSet();
+
+        await Assert.That(parents).Contains((PieceKinds.WoolMonument, PieceKinds.Spawn));
+        await Assert.That(parents).Contains((PieceKinds.Marker, PieceKinds.WoolRoom));
+    }
+
+    [Test]
+    public async Task Every_thing_placed_on_the_ground_of_a_fixture_board_measures_no_height_difference()
+    {
         var standing = new Dictionary<PieceId, int>();
-        foreach (var (name, layout, intent) in boards)
-            foreach (var (thing, height) in HeightDifference.OfThings(WorldBuilder.Build(layout, intent).Provenance)
+        foreach (var (name, record) in Built.Value)
+            foreach (var (thing, height) in HeightDifference.OfThings(record)
                          .Where(entry => Standing.Contains(entry.Key.Kind)))
                 standing[thing with { Unit = $"{name}:{thing.Unit}" }] = height;
 

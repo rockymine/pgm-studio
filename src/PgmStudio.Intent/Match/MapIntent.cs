@@ -496,9 +496,7 @@ public sealed record SpawnIntent
     /// meant.</summary>
     public string? Layer { get; init; }
 
-    /// <summary>Which authored unit this is an image of, and which image — set by whoever fanned the orbit,
-    /// carried through to the stamper, and recorded as the column's owner. The stamper cannot derive it: it
-    /// receives an entry out of an already-fanned list and can only count.</summary>
+    /// <summary>The authored unit this is an image of, and which image.</summary>
     public PieceId Stamp { get; init; }
 
     /// <summary>Whether this entry is a mirror image of the authored unit — set by whoever fanned the orbit
@@ -587,9 +585,7 @@ public sealed record WoolIntent
     /// meant.</summary>
     public string? Layer { get; init; }
 
-    /// <summary>Which authored unit this is an image of, and which image — set by whoever fanned the orbit,
-    /// carried through to the stamper, and recorded as the column's owner. The stamper cannot derive it: it
-    /// receives an entry out of an already-fanned list and can only count.</summary>
+    /// <summary>The authored unit this is an image of, and which image.</summary>
     public PieceId Stamp { get; init; }
 
     /// <summary>Whether this entry is a mirror image of the authored unit — set by whoever fanned the orbit
@@ -839,9 +835,7 @@ public sealed record DestroyableIntent
     /// meant.</summary>
     public string? Layer { get; init; }
 
-    /// <summary>Which authored unit this is an image of, and which image — set by whoever fanned the orbit,
-    /// carried through to the stamper, and recorded as the column's owner. The stamper cannot derive it: it
-    /// receives an entry out of an already-fanned list and can only count.</summary>
+    /// <summary>The authored unit this is an image of, and which image.</summary>
     public PieceId Stamp { get; init; }
 
     /// <summary>The DEFENDING team — the same meaning as <see cref="WoolIntent.Owner"/>.</summary>
@@ -937,9 +931,7 @@ public sealed record CoreIntent
     /// meant.</summary>
     public string? Layer { get; init; }
 
-    /// <summary>Which authored unit this is an image of, and which image — set by whoever fanned the orbit,
-    /// carried through to the stamper, and recorded as the column's owner. The stamper cannot derive it: it
-    /// receives an entry out of an already-fanned list and can only count.</summary>
+    /// <summary>The authored unit this is an image of, and which image.</summary>
     public PieceId Stamp { get; init; }
 
     /// <summary>The DEFENDING team. Emitted as the XML's <c>team</c> attribute, not <c>owner</c> — a PGM
@@ -1008,8 +1000,7 @@ public sealed record ControlPointIntent
     /// meant.</summary>
     public string? Layer { get; init; }
 
-    /// <summary>Which authored unit this is an image of, and which image — set by whoever fanned the orbit
-    /// and carried through to the stamper, which receives an already-fanned list and can only count.</summary>
+    /// <summary>The authored unit this is an image of, and which image.</summary>
     public PieceId Stamp { get; init; }
 
     /// <summary>What the sidebar calls it. Empty lets PGM name it: "Hill", "Hill 2", "Hill 3", off one
@@ -1214,7 +1205,7 @@ public sealed record FlagPostIntent
     /// <summary>Which layer's surface this stands on, or null for the top one.</summary>
     public string? Layer { get; init; }
 
-    /// <summary>Which authored post this is an image of, and which image — set by whoever fanned the orbit.</summary>
+    /// <summary>The authored unit this is an image of, and which image.</summary>
     public PieceId Stamp { get; init; }
 
     /// <summary>What the sidebar calls the post.</summary>

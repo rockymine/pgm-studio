@@ -104,7 +104,6 @@ public static class RoomCheck
     private static Finding Refused(Finding refusal, string kind, string id) =>
         refusal with { Message = $"the {kind} room of '{id}' {refusal.Message}", Subjects = [id] };
 
-    /// <summary>Whether two stamps are images of one authored unit. An unstamped piece is its own unit.</summary>
     private static bool SameUnit(PieceId image, PieceId authored) =>
         !string.IsNullOrEmpty(authored.Kind) && image.Identity == authored.Identity;
 

@@ -5,7 +5,7 @@ using PgmStudio.Intent;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Build.Houses;
 using PgmStudio.Build.Painting;
-using PgmStudio.Build.Stamping;
+using PgmStudio.World;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 

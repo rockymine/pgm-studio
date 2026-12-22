@@ -696,9 +696,6 @@ public static class SketchLayoutCheck
 
     private static IReadOnlyList<string>? Ids(SketchShape shape) => shape.Id.Length > 0 ? [shape.Id] : null;
 
-    /// <summary>The things the layout states against the layers naming them: a thing with no id or one stated twice
-    /// (<c>SK36</c>), a kind outside <see cref="PieceKinds"/> (<c>SK37</c>) and a layer naming a thing that is not
-    /// stated (<c>SK35</c>).</summary>
     private static IEnumerable<Finding> Things(SketchLayout layout)
     {
         var things = layout.Things ?? [];

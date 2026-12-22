@@ -509,5 +509,5 @@ src/PgmStudio.Pgm/Write/PlayPieces.cs	PlayPieces.Marker	4
 src/PgmStudio.Pgm/Write/PlayPieces.cs	PlayPieces.Observer	2
 src/PgmStudio.Pgm/Write/ShopGenerator.cs	ShopGenerator.Inset	4
 src/PgmStudio.Pgm/Write/ShopGenerator.cs	ShopGenerator.Reach	6
-src/PgmStudio.World/WorldProvenanceFile.cs	WorldProvenanceFile.Columns	1
-src/PgmStudio.World/WorldProvenanceFile.cs	WorldProvenanceFile.TryRead	1
+src/PgmStudio.World/File/WorldProvenanceFile.cs	WorldProvenanceFile.Columns	1
+src/PgmStudio.World/File/WorldProvenanceFile.cs	WorldProvenanceFile.TryRead	1

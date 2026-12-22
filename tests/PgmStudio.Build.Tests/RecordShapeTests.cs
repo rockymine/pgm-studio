@@ -7,7 +7,7 @@ namespace PgmStudio.Build.Tests;
 /// <summary>The build record stores what stands where and nothing else; a new store or claim field fails here.</summary>
 public class RecordShapeTests
 {
-    private static readonly string[] Stores = ["_open", "_placing", "_stack", "_steps"];
+    private static readonly string[] Stores = ["_open", "_pieces", "_stack", "_steps"];
 
     [Test]
     public async Task The_record_keeps_only_its_named_stores()
@@ -18,7 +18,7 @@ public class RecordShapeTests
     }
 
     [Test]
-    public async Task The_record_file_holds_only_its_owners_and_its_steps()
+    public async Task The_record_file_holds_only_its_pieces_and_its_steps()
     {
         var provenance = new WorldProvenance();
         provenance.AddStep(new BuildStep(PgmStudio.Vocabulary.BuildStepKinds.Paint, PgmStudio.Vocabulary.BuildStepKinds.Paint,
@@ -29,7 +29,7 @@ public class RecordShapeTests
             WorldProvenanceFile.Write(provenance, dir);
             using var file = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(dir, "provenance.json")));
             var members = file.RootElement.EnumerateObject().Select(member => member.Name).Order(StringComparer.Ordinal).ToList();
-            await Assert.That(members).IsEquivalentTo(new[] { "owners", "steps" });
+            await Assert.That(members).IsEquivalentTo(new[] { "pieces", "steps" });
         }
         finally { Directory.Delete(dir, recursive: true); }
     }
@@ -44,35 +44,68 @@ public class RecordShapeTests
     }
 
     [Test]
-    public async Task A_step_is_its_name_kind_courses_maker_hold_claims_removed_blocks_and_placements()
+    public async Task A_step_is_its_name_kind_courses_maker_hold_claims_and_removed_blocks()
     {
         var fields = typeof(BuildStep).GetProperties(BindingFlags.Instance | BindingFlags.Public)
             .Where(property => property.SetMethod is not null)
             .Select(property => property.Name).Order(StringComparer.Ordinal).ToList();
-        await Assert.That(fields).IsEquivalentTo(new[] { "Courses", "Hold", "Kind", "Part", "Placements", "Reach", "Removed", "Sides", "Stacks", "Stage", "Thing" });
+        await Assert.That(fields).IsEquivalentTo(new[] { "Courses", "Hold", "Kind", "Part", "Reach", "Removed", "Sides", "Stacks", "Stage", "Thing" });
     }
 
     [Test]
-    public async Task A_placement_is_its_thing_recipe_and_frame_and_survives_the_file()
-    {
-        var fields = typeof(ThingPlacement).GetProperties(BindingFlags.Instance | BindingFlags.Public)
-            .Select(property => property.Name).Order(StringComparer.Ordinal).ToList();
-        await Assert.That(fields).IsEquivalentTo(new[] { "Frame", "Recipe", "Thing" });
+    public async Task A_piece_is_its_id_placement_parent_and_recipe() =>
+        await Assert.That(Declared(typeof(Piece))).IsEquivalentTo(new[] { "Id", "Parent", "Placement", "Recipe" });
 
-        var tree = new PieceId(PgmStudio.Vocabulary.PieceKinds.Tree, "oak-1", 0);
+    [Test]
+    public async Task The_piece_list_survives_the_file_in_its_order()
+    {
+        var spawn = new PieceId(PgmStudio.Vocabulary.PieceKinds.Spawn, "red", 0);
+        Piece[] listed =
+        [
+            new(new PieceId(PgmStudio.Vocabulary.PieceKinds.WoolMonument, "red:0", 0), new Placement(new Frame((3, -4)), new Height.Absolute(9)), spawn),
+            new(spawn, new Placement(new Frame((0, 0)), new Height.Local(0))),
+            new(new PieceId(PgmStudio.Vocabulary.PieceKinds.Tree, "oak-1", 1), new Placement(new Frame((0, 0), Turn.Clockwise), Height.OnGround), Recipe: "oak-great-3"),
+        ];
         var provenance = new WorldProvenance();
-        provenance.Claim([(0, 0)], new Dictionary<(int X, int Z), CourseSet> { [(0, 0)] = CourseSet.Span(5, 9) }, tree);
-        provenance.Place(new ThingPlacement(tree, "oak-great-3", new Frame((0, 0), Turn.Clockwise)));
-        provenance.AddStep(new BuildStep(PgmStudio.Vocabulary.BuildStepKinds.Props, PgmStudio.Vocabulary.BuildStepKinds.Props,
-            new Dictionary<(int X, int Z), CourseSet> { [(0, 0)] = CourseSet.Span(5, 9) }));
-        var dir = Path.Combine(Path.GetTempPath(), "record-placed-" + Guid.NewGuid().ToString("N"));
+        foreach (var piece in listed) provenance.List(piece);
+        var dir = Path.Combine(Path.GetTempPath(), "record-pieces-" + Guid.NewGuid().ToString("N"));
         try
         {
             WorldProvenanceFile.Write(provenance, dir);
             var read = WorldProvenanceFile.TryRead(dir)!;
-            await Assert.That(read.Placements.ToList()).IsEquivalentTo(new[] { new ThingPlacement(tree, "oak-great-3", new Frame((0, 0), Turn.Clockwise)) });
+            await Assert.That(read.Pieces.SequenceEqual(listed)).IsTrue();
+            await Assert.That(read.ChildrenOf(spawn).Single()).IsEqualTo(listed[0]);
         }
         finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Test]
+    public async Task An_owner_that_was_not_placed_is_no_piece_of_the_list()
+    {
+        var road = new PieceId(PgmStudio.Vocabulary.PieceKinds.Stroke, "road", 0);
+        var provenance = new WorldProvenance();
+        var courses = new Dictionary<(int X, int Z), CourseSet> { [(0, 0)] = CourseSet.Span(4, 4) };
+        provenance.Claim([(0, 0)], courses, road);
+        provenance.AddStep(new BuildStep(PgmStudio.Vocabulary.BuildStepKinds.Props, PgmStudio.Vocabulary.BuildStepKinds.Props, courses));
+        var dir = Path.Combine(Path.GetTempPath(), "record-owner-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            WorldProvenanceFile.Write(provenance, dir);
+            var read = WorldProvenanceFile.TryRead(dir)!;
+            await Assert.That(read.Pieces).IsEmpty();
+            await Assert.That(read.TopAt(0, 0)?.Owner).IsEqualTo(road);
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Test]
+    public async Task A_piece_laid_twice_keeps_its_first_placement()
+    {
+        var id = new PieceId(PgmStudio.Vocabulary.PieceKinds.Spawn, "red", 0);
+        var provenance = new WorldProvenance();
+        provenance.List(new Piece(id, new Placement(new Frame((1, 1)), Height.OnGround)));
+        provenance.List(new Piece(id, new Placement(new Frame((2, 2)), Height.OnGround)));
+        await Assert.That(provenance.Pieces.Single().Placement.Frame.Origin).IsEqualTo(new Column(1, 1));
     }
 
     private static List<string> Declared(Type type) => [.. type.GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly)
@@ -85,7 +118,7 @@ public class RecordShapeTests
         await Assert.That(Declared(typeof(PgmStudio.Build.Stamping.Stamp))).IsEquivalentTo(new[] { "Parts" });
         await Assert.That(Declared(typeof(PgmStudio.Build.Stamping.StampPiece))).IsEquivalentTo(new[] { "Name" });
         await Assert.That(Declared(typeof(PgmStudio.Build.Stamping.StampPart))).IsEquivalentTo(new[] { "Blocks", "Tiles" });
-        await Assert.That(Declared(typeof(PgmStudio.Build.Stamping.Placement))).IsEquivalentTo(new[] { "Frame", "Height", "Thing" });
-        await Assert.That(Declared(typeof(PgmStudio.Build.Stamping.StampInStamp))).IsEquivalentTo(new[] { "Frame", "Inner", "Thing", "Y" });
+        await Assert.That(Declared(typeof(Placement))).IsEquivalentTo(new[] { "Frame", "Height" });
+        await Assert.That(Declared(typeof(PgmStudio.Build.Stamping.StampInStamp))).IsEquivalentTo(new[] { "Frame", "Inner", "Piece", "Y" });
     }
 }

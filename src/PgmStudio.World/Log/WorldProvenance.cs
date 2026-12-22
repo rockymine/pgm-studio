@@ -9,11 +9,9 @@ public sealed class WorldProvenance
     private Dictionary<(int X, int Z), List<ColumnClaim>> _open = [];
     private readonly Dictionary<(int X, int Z), List<ColumnClaim>> _stack = [];
     private readonly List<BuildStep> _steps = [];
-    private List<ThingPlacement> _placing = [];
+    private readonly OrderedDictionary<PieceId, Piece> _pieces = [];
 
-    /// <summary>Record what one step of the build wrote, and close it: the columns claimed since the step before it
-    /// was added are the step's claims (<see cref="BuildStep.Claims"/>), over any it already carries. Steps are kept
-    /// in the order they are added, which is the order the build ran them.</summary>
+    /// <summary>Add <paramref name="step"/> as the next one, taking every claim made since the step before it.</summary>
     public void AddStep(BuildStep step)
     {
         foreach (var (cell, stack) in step.Stacks)
@@ -25,11 +23,6 @@ public sealed class WorldProvenance
                 if (open.Count > 0) stacks[cell] = stacks.TryGetValue(cell, out var carried) ? [.. carried, .. open] : open;
             step = step with { Stacks = stacks };
             _open = [];
-        }
-        if (_placing.Count > 0)
-        {
-            step = step with { Placements = [.. step.Placements, .. _placing] };
-            _placing = [];
         }
         Clear(step.Removed);
         foreach (var cell in step.Stacks.Keys) Yield(cell);
@@ -49,19 +42,20 @@ public sealed class WorldProvenance
         return null;
     }
 
-    /// <summary>Record for the open step where a thing was put from a recipe.</summary>
-    public void Place(ThingPlacement placement) => _placing.Add(placement);
+    /// <summary>Every piece placed so far, in the order they were laid.</summary>
+    public IReadOnlyList<Piece> Pieces => _pieces.Values;
 
-    /// <summary>Every thing placed from a recipe, in build order.</summary>
-    public IEnumerable<ThingPlacement> Placements => _steps.SelectMany(step => step.Placements);
+    /// <summary>The pieces belonging to <paramref name="parent"/>, in the order they were laid.</summary>
+    public IEnumerable<Piece> ChildrenOf(PieceId parent) => _pieces.Values.Where(piece => piece.Parent == parent);
+
+    /// <summary>List <paramref name="piece"/>, keeping the first placement of a piece laid in several goes.</summary>
+    public void List(Piece piece) => _pieces.TryAdd(piece.Id, piece);
 
     /// <summary>Every column a claim of one thing holds, every image of it, by its owner's family and unit.</summary>
     public IEnumerable<(int X, int Z)> ColumnsOf((string Kind, string Unit) thing) =>
         _stack.Where(entry => entry.Value.Any(claim => claim.Owner?.Identity == thing)).Select(entry => entry.Key);
 
-    /// <summary>Every stage the build recorded, in build order — what a later stage, a check or a render reads
-    /// to know which stage laid which courses of a column, where the column claims answer only who claimed it
-    /// last.</summary>
+    /// <summary>Every step the build recorded, in build order.</summary>
     public IReadOnlyList<BuildStep> Steps => _steps;
 
     /// <summary>Claim for the open step the courses a thing laid in each column, dropping a column it laid nothing in.</summary>

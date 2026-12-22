@@ -439,10 +439,6 @@ internal static class BoardCompiler
     }
 
 
-    /// <summary>The identity a placement carries into the world: its own id where the author gave it one, its
-    /// index in the authored list where they did not, and which orbit image this fan is producing. Minted here
-    /// because here is where both halves are known — the stamper receives an already-fanned list and can only
-    /// count, which is what made two images of one thing unpairable.</summary>
     private static PieceId Stamp(string kind, string authoredId, int index, int image)
         => new(kind, string.IsNullOrEmpty(authoredId) ? index.ToString(System.Globalization.CultureInfo.InvariantCulture) : authoredId, image);
 

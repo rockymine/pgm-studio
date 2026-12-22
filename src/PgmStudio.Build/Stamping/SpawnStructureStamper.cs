@@ -49,53 +49,46 @@ public sealed record SpawnStructure
     public IReadOnlyList<Wing> Wings { get; init; } = [];
 }
 
-/// <summary>What one spawn structure placed: where the team comes in, and the thing of every monument it carries.</summary>
-public sealed record PlacedSpawn(PlacedPad Point, IReadOnlyList<PieceId> Monuments);
-
 /// <summary>Stamps a <see cref="SpawnStructure"/> (docs/world-export/sketch-world-export.md §2–3).</summary>
 public static class SpawnStructureStamper
 {
     /// <summary>The spawn room's shell, then its contents, each claimed in <paramref name="record"/>.</summary>
-    public static PlacedSpawn Stamp(VoxelWorld world, SpawnStructure room, WorldProvenance record, PieceId spawn)
+    public static PlacedPad Stamp(VoxelWorld world, SpawnStructure room, WorldProvenance record, PieceId spawn)
     {
         StampShell(world, room, record, spawn);
         return StampContents(world, room, record, spawn);
     }
 
-    /// <summary>Lays the spawn's foundation and, on a walled frame, its house with an open doorway, for <paramref name="thing"/>.</summary>
-    public static void StampShell(VoxelWorld world, SpawnStructure room, WorldProvenance? record, PieceId? thing)
+    /// <summary>Lays the spawn's foundation and, on a walled frame, its house with an open doorway, for <paramref name="spawn"/>.</summary>
+    public static void StampShell(VoxelWorld world, SpawnStructure room, WorldProvenance? record, PieceId spawn)
     {
         var frame = room.Frame;
         if (room.Ground is { } ground)
         {
-            StructureStamper.StampFoundation(world, ground, frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ, record, thing);
+            StructureStamper.StampFoundation(world, ground, frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ, record, spawn);
             foreach (var wing in room.Wings.Skip(1))
-                StructureStamper.StampFoundation(world, ground, wing.MinX, wing.MinZ, wing.MaxX + 1, wing.MaxZ + 1, record, thing);
+                StructureStamper.StampFoundation(world, ground, wing.MinX, wing.MinZ, wing.MaxX + 1, wing.MaxZ + 1, record, spawn);
         }
         if (room.Shell is { } shell && frame.Wall > 0)
-            HouseRecipe.Place(world, record, thing, frame, room.FloorY,
+            HouseRecipe.Place(world, record, spawn, frame, room.FloorY,
                 shell with { Doorway = shell.Doorway with { Door = DoorMaterial.Air } }, room.TeamColor, room.Wings);
     }
 
-    /// <summary>The room's contents as one recipe: the spawn's pad, with a monument thing set in per captured wool.</summary>
-    public static PlacedSpawn StampContents(VoxelWorld world, SpawnStructure room, WorldProvenance record, PieceId spawn)
+    /// <summary>The room's contents as one recipe: the spawn's pad, with a monument piece set in per captured wool.</summary>
+    public static PlacedPad StampContents(VoxelWorld world, SpawnStructure room, WorldProvenance record, PieceId spawn)
     {
         var frame = room.Frame;
         var pad = new Frame(PadStamp.Anchor(frame.Pad));
         var pieces = new List<StampPiece>(PadStamp.Pad(frame.Pad.Size, Blocks.Wool, room.TeamColor).Parts);
         var slots = room.Seats ?? RoomFrames.Interior(frame, null, null, out _).Monuments;
-        var monuments = new List<PieceId>();
         for (var i = 0; i < room.CapturedWools.Count && i < slots.Count; i++)
         {
             var slot = slots[i];
-            var owner = MonumentStamper.OwnerOf(spawn, i);
             pieces.Add(new StampInStamp(MonumentStamper.Kind, MonumentStamper.Monument(room.CapturedWools[i], slot.Wall),
-                new Frame(pad.ToLocal((slot.X, slot.Z))), 1, owner));
-            monuments.Add(owner);
+                new Frame(pad.ToLocal((slot.X, slot.Z))), 1, MonumentStamper.OwnerOf(spawn, i)));
         }
         Placer.Place(world, record, new Stamp(pieces),
-            new Placement(spawn, pad, new Height.Absolute(room.FloorY)));
-        var point = new PlacedPad(frame.Pad.CenterX, room.FloorY + 1, frame.Pad.CenterZ);
-        return new PlacedSpawn(point, monuments);
+            new Placement(pad, new Height.Absolute(room.FloorY)), spawn);
+        return new PlacedPad(frame.Pad.CenterX, room.FloorY + 1, frame.Pad.CenterZ);
     }
 }

@@ -74,8 +74,7 @@ stages `BuildOn` runs — `structures`, `gameplay`, `markers`, `paint`, a `carve
 modifier that states it or its place among the carves where it states none, `spawner pads`, `props`, `snow`,
 `score boxes`, `observer` — noted by the world as each writes (`VoxelWorld.BeginRecording` /
 `EndRecording`). The record is written into `region/provenance.json`, each step with the courses it set (`set`), the courses it
-removed (`removed`), its claims as runs along each row and the frame of each thing it placed from a recipe (`placed`), and
-read back with them. A claim names the part of its thing laid there (`part`), so the plate under
+removed (`removed`) and its claims as runs along each row, and read back with them. A claim names the part of its thing laid there (`part`), so the plate under
 a destroyable and its chest are two lookups of one owner (`WorldProvenance.PartOf`). A read names a place in
 space: `ClaimAt(x, y, z)` answers the newest claim owning that block, so the dressing keeps off a thing only where
 the thing reaches the surface, and snow lands only where the ground owns the surface block and nothing owns the
@@ -87,7 +86,15 @@ what it is made of) and per band and paint rule under that theme, named as its t
 surface rule scree)`. Each step holds the blocks it set and claims none, so a painted block is still owned by the
 shape, modifier or fix that laid it, and a course the paint left stone is the ground step's.
 
-**The record file holds the owners and the steps and nothing else.** A stroke's centreline is the dressing's
+**The record file holds the pieces and the steps and nothing else.** `pieces` lists every thing that was placed, in the
+order it was laid (`WorldProvenance.Pieces`): its kind, unit and image, the column, turn and height it stands at, the
+library recipe it was built from, and the piece it belongs to as `parent`. A wool monument and a spawn's iron cube
+belong to their spawn, and a marker to its goal (`WorldProvenance.ChildrenOf`). The height is stored as the placement
+states it: `over` the ground under the whole footprint, `each` over the ground of every column, or `at` a course. An
+owner nothing placed, such as a drawn shape or a road, is in the list by its name alone. A claim names its owner by its
+place in the list.
+
+A stroke's centreline is the dressing's
 (`DressingPlacement.Routes`), and the courses a stroke still paves are the ones the record says its image owns, so
 two strokes crossing on one block give it to the later. A block a clipped prop did not land is the dressing's too
 (`DressingPlacement.Clips`).
@@ -425,11 +432,12 @@ Each switch is a setting of its piece, written by the rail's *Stamps* section or
 
 **A recipe builds a `Stamp` in the thing's own frame and lays nothing itself.** The frame runs x east and z south
 from the middle column of the thing's footprint, with y 0 its lowest block; a `StampPart` is a name, its blocks and
-their tile entities in that frame. A `Placement` says where the thing goes: the thing it builds, its frame on the map
-and its height. A `Frame` (`PgmStudio.Geom`) is the column the origin lands on and one of the eight turns, so a turned
+their tile entities in that frame. A `Placement` says where the thing goes: its frame on the map and its height.
+A `Piece` is one entry of the build list: its id, its placement, the piece it belongs to and its library recipe. A `Frame` (`PgmStudio.Geom`) is the column the origin lands on and one of the eight turns, so a turned
 thing and a mirrored one are stated alike. `Placer.Place` is the one writer: it carries every block and tile through the
-frame (`StampPart.At`), sets them, and claims each part's courses for the thing under the part's name in the step that
-is open. A placement with no thing is laid and claimed by nothing, and a stamp that
+frame (`StampPart.At`), sets them, claims each part's courses for the piece under the part's name in the step that
+is open, and lists the piece. A recipe set into another with an id of its own is listed as that piece's child, at the
+frame and course it landed on. A placement for no piece is laid and claimed by nothing, and a stamp that
 would reach out of the world is not laid at all.
 
 **A block enters a built world through one of two writers.** `GroundWriter.Set` writes the ground: the laid

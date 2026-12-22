@@ -30,6 +30,6 @@ public sealed class Laying(VoxelWorld world)
         _set.Clear();
         _order.Clear();
         Placer.Place(world, null, new Stamp([new StampPart(part, blocks)]),
-            new Placement(null, default, new Height.Absolute(0)));
+            new Placement(default, new Height.Absolute(0)));
     }
 }

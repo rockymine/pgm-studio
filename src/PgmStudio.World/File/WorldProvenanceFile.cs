@@ -17,20 +17,16 @@ public static class WorldProvenanceFile
         [property: JsonPropertyName("courses"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<int>? Courses = null,
         [property: JsonPropertyName("part"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Part = null);
 
-    /// <summary>One entry of the id table: a stamp's three fields, written once however many runs carry it.
-    /// Fields rather than one packed string, because the reader groups on the pair and pairs on the image, and
-    /// a string it had to split back apart would be the ambiguity the id exists to remove.</summary>
-    private sealed record OwnerEntry(
+    private sealed record PieceEntry(
         [property: JsonPropertyName("kind")] string Kind,
         [property: JsonPropertyName("unit")] string Unit,
-        [property: JsonPropertyName("image")] int Image);
-
-    private sealed record PlacedEntry(
-        [property: JsonPropertyName("owner")] int OwnerId,
-        [property: JsonPropertyName("x")] int X,
-        [property: JsonPropertyName("z")] int Z,
+        [property: JsonPropertyName("image")] int Image,
+        [property: JsonPropertyName("parent"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int ParentId = 0,
+        [property: JsonPropertyName("x"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? X = null,
+        [property: JsonPropertyName("z"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Z = null,
         [property: JsonPropertyName("turn"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault),
             JsonConverter(typeof(TurnConverter))] Turn Turn = Turn.None,
+        [property: JsonPropertyName("height"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Height? Height = null,
         [property: JsonPropertyName("recipe"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Recipe = null);
 
     private sealed class TurnConverter() : JsonStringEnumConverter<Turn>(JsonNamingPolicy.CamelCase, allowIntegerValues: false);
@@ -43,11 +39,10 @@ public static class WorldProvenanceFile
         [property: JsonPropertyName("thing"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Thing = null,
         [property: JsonPropertyName("part"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Part = null,
         [property: JsonPropertyName("claims"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<Run>? Claims = null,
-        [property: JsonPropertyName("removed"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<Run>? Removed = null,
-        [property: JsonPropertyName("placed"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<PlacedEntry>? Placed = null);
+        [property: JsonPropertyName("removed"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<Run>? Removed = null);
 
     private sealed record Sidecar(
-        [property: JsonPropertyName("owners")] List<OwnerEntry> Owners,
+        [property: JsonPropertyName("pieces")] List<PieceEntry> Pieces,
         [property: JsonPropertyName("steps")] List<StepEntry> Steps);
 
     /// <summary>Write the sidecar into <paramref name="regionDir"/>, creating it if needed.</summary>
@@ -57,39 +52,33 @@ public static class WorldProvenanceFile
         File.WriteAllText(Path.Combine(regionDir, FileName), JsonSerializer.Serialize(Encode(provenance)));
     }
 
-    /// <summary>Read the sidecar back, or null when the region carries none a renderer can use — a world the
-    /// studio scanned rather than built, one written before this recording existed, or one written by an
-    /// earlier revision of this same file whose shape has since moved on (the sidecar has no version field of
-    /// its own to gate on, so an incompatible shape is read the same way a missing file is: as no record). A
-    /// renderer reading null falls back to the material estimate rather than treating either as an error.</summary>
+    /// <summary>Read the record back, or null for a folder without one or with one of another shape.</summary>
     public static WorldProvenance? TryRead(string regionDir)
     {
         var path = Path.Combine(regionDir, FileName);
         if (!File.Exists(path)) return null;
 
-        // The record has no version field to gate on, so an incompatible shape is read the same way a missing
-        // file is: as no record. That covers both a parse failure outright (the pre-owner sidecar this file
-        // wrote in an earlier revision was a bare JSON array, which fails to convert to this object shape and raises
-        // JsonException rather than returning null the way a mismatched shape normally would) and a shape that
-        // parses but is missing the one field this reader cannot proceed without.
         Sidecar? sidecar;
         try { sidecar = JsonSerializer.Deserialize<Sidecar>(File.ReadAllText(path)); }
         catch (JsonException) { return null; }
-        if (sidecar?.Steps is null) return null;
+        if (sidecar is not { Pieces: { } pieces, Steps: { } steps }) return null;
 
-        var owners = sidecar.Owners ?? [];
-        PieceId? OwnerOf(int id) => id > 0 && id <= owners.Count
-            ? new PieceId(owners[id - 1].Kind, owners[id - 1].Unit, owners[id - 1].Image)
+        PieceId? IdOf(int slot) => slot > 0 && slot <= pieces.Count
+            ? new PieceId(pieces[slot - 1].Kind, pieces[slot - 1].Unit, pieces[slot - 1].Image)
             : null;
         var provenance = new WorldProvenance();
-        foreach (var step in sidecar.Steps)
+        foreach (var entry in pieces)
+            if (entry is { X: { } x, Z: { } z, Height: { } height })
+                provenance.List(new Piece(new PieceId(entry.Kind, entry.Unit, entry.Image),
+                    new Placement(new Frame((x, z), entry.Turn), height), IdOf(entry.ParentId), entry.Recipe));
+        foreach (var step in steps)
         {
             var stacks = new Dictionary<(int X, int Z), List<ColumnClaim>>();
             foreach (var run in step.Claims ?? [])
                 for (var x = run.MinX; x <= run.MaxX; x++)
                 {
                     if (!stacks.TryGetValue((x, run.Z), out var stack)) stacks[(x, run.Z)] = stack = [];
-                    stack.Add(new ColumnClaim(OwnerOf(run.OwnerId),
+                    stack.Add(new ColumnClaim(IdOf(run.OwnerId),
                         CoursesOf(run), run.Part));
                 }
             provenance.AddStep(new BuildStep(step.Stage, step.Kind, Columns(step.Set))
@@ -97,8 +86,6 @@ public static class WorldProvenanceFile
                                    Hold = step.Hold, Thing = step.Thing, Part = step.Part,
                                    Stacks = stacks.ToDictionary(stack => stack.Key, stack => (IReadOnlyList<ColumnClaim>)stack.Value),
                                    Removed = Columns(step.Removed ?? []),
-                                   Placements = [.. (step.Placed ?? []).Where(placed => OwnerOf(placed.OwnerId) is not null)
-                                       .Select(placed => new ThingPlacement(OwnerOf(placed.OwnerId)!.Value, placed.Recipe, new Frame((placed.X, placed.Z), placed.Turn)))],
                                });
         }
         return provenance;
@@ -121,15 +108,20 @@ public static class WorldProvenanceFile
             return id;
         }
 
+        foreach (var piece in provenance.Pieces) OwnerId(piece.Id);
+        foreach (var piece in provenance.Pieces) OwnerId(piece.Parent);
         var steps = provenance.Steps.Select(step => new StepEntry(step.Stage, step.Kind, EncodeCourses(step.Courses, OwnerId),
             step.Hold, step.Thing, step.Part, step.Stacks.Count > 0 ? EncodeStacks(step.Stacks, OwnerId) : null,
-            step.Removed.Count > 0 ? EncodeCourses(step.Removed, OwnerId) : null,
-            step.Placements.Count > 0
-                ? [.. step.Placements.Select(placed => new PlacedEntry(OwnerId(placed.Thing), placed.Frame.Origin.X, placed.Frame.Origin.Z, placed.Frame.Turn, placed.Recipe))]
-                : null)).ToList();
-        var owners = new OwnerEntry[ownerIds.Count];
-        foreach (var (owner, id) in ownerIds) owners[id - 1] = new OwnerEntry(owner.Kind, owner.Unit, owner.Image);
-        return new Sidecar([.. owners], steps);
+            step.Removed.Count > 0 ? EncodeCourses(step.Removed, OwnerId) : null)).ToList();
+        var pieces = new PieceEntry[ownerIds.Count];
+        foreach (var (owner, slot) in ownerIds) pieces[slot - 1] = new PieceEntry(owner.Kind, owner.Unit, owner.Image);
+        foreach (var piece in provenance.Pieces)
+            pieces[ownerIds[piece.Id] - 1] = pieces[ownerIds[piece.Id] - 1] with
+            {
+                ParentId = OwnerId(piece.Parent), X = piece.Placement.Frame.Origin.X, Z = piece.Placement.Frame.Origin.Z,
+                Turn = piece.Placement.Frame.Turn, Height = piece.Placement.Height, Recipe = piece.Recipe,
+            };
+        return new Sidecar([.. pieces], steps);
     }
 
     private static List<Run> EncodeStacks(
@@ -144,8 +136,6 @@ public static class WorldProvenanceFile
         }
     }
 
-    /// <summary>A step's claims as runs: one per contiguous stretch of a Z row claimed alike, its owner a slot of the
-    /// id table.</summary>
     private static List<Run> EncodeClaims(IReadOnlyDictionary<(int X, int Z), ColumnClaim> claims, Func<PieceId?, int> ownerId)
     {
         var runs = new List<Run>();

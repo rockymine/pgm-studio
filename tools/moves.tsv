@@ -60,3 +60,4 @@ DeclaredPlaces.At(Vec3)	PgmStudio.Build	PgmStudio.Pgm	one list of the places a m
 src/PgmStudio.Import/	PgmStudio.Data	PgmStudio.Import	rows become the map document and back where the codec is allowed, so Data holds rows and artifacts alone
 src/PgmStudio.Vocabulary/Answer/	PgmStudio.Analysis	PgmStudio.Vocabulary	Analysis and Export both cite the edit zone rule ids
 src/PgmStudio.Migrations/Migrations/M0110/	PgmStudio.Pgm	PgmStudio.Migrations	the frozen migration was the one caller of the capture point layout
+Height	PgmStudio.Build	PgmStudio.World	a piece of the build list holds its height, and the list lives in World
