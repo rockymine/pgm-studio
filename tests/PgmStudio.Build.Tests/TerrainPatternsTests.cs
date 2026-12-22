@@ -692,6 +692,22 @@ public sealed class TerrainPatternsTests
     }
 
     [Test]
+    [Arguments(Blocks.Log, 3, 3, 7, 11)]
+    [Arguments(Blocks.Log2, 1, 1, 5, 9)]
+    [Arguments(Blocks.QuartzBlock, 2, 2, 3, 4)]
+    public async Task Every_log_and_the_quartz_pillar_stand_and_lie_in_their_own_data(
+        int id, int data, int standing, int alongX, int alongZ)
+    {
+        var board = new LogCheckerMaterial(1, id, data);
+        BucketContext On(int arc, int run) => new(0, 0, 0, TerrainBucket.Wall, 0, -1, PerimeterArc: arc, PerimeterRun: run);
+
+        await Assert.That(board.Resolve(On(0, GridBoundary.RunAlongX))).IsEqualTo((id, standing));
+        await Assert.That(board.Resolve(On(1, GridBoundary.RunAlongX))).IsEqualTo((id, alongX));
+        await Assert.That(board.Resolve(On(1, GridBoundary.RunAlongZ))).IsEqualTo((id, alongZ));
+        await Assert.That(new LaidLogMaterial(id, data).Resolve(On(0, GridBoundary.RunAlongZ))).IsEqualTo((id, alongZ));
+    }
+
+    [Test]
     public async Task A_log_at_a_corner_stands_up_whichever_square_it_lands_on()
     {
         // A corner is on two faces at right angles, and no log lying down shows bark to both. So it stands —

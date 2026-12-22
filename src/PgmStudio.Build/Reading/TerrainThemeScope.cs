@@ -1,3 +1,4 @@
+using PgmStudio.Build.Paint;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft;
 using PgmStudio.Build.Dressing;
@@ -140,17 +141,14 @@ public static class TerrainThemeScope
             TerrainMaterial material;
             try { material = TerrainThemeJson.DeserializeMaterial(json.GetRawText()); }
             catch (System.Text.Json.JsonException) { continue; }
-            rules.Add(new PaintRule(
-                material, Math.Max(1, rule.Depth ?? 1),
-                SlopeAbove: rule.Slope is { Length: > 0 } slope ? slope[0] : null,
-                SlopeUpTo: rule.Slope is { Length: > 1 } upTo ? upTo[1] : null,
-                YFrom: rule.Y is { Length: > 0 } from ? from[0] : null,
-                YTo: rule.Y is { Length: > 1 } to ? to[1] : null,
-                Noise: rule.Noise is { } noise ? new PaintNoise(Math.Max(1, noise.Cell), noise.Above, noise.Seed) : null,
-                Cells: rule.Near is { } near
-                    ? SketchRasterizer.NearCells(layout, near, places ?? new Dictionary<string, Geom.Relief.MaskArea>())
-                    : null,
-                Id: rule.Id));
+            List<Mask> masks = [new DepthMask(Math.Max(1, rule.Depth ?? 1))];
+            if (rule.Slope is { Length: > 0 } slope) masks.Add(new SlopeMask(slope[0], slope.Length > 1 ? slope[1] : null));
+            if (rule.Y is { Length: > 0 } heights) masks.Add(new HeightMask(heights[0], heights.Length > 1 ? heights[1] : null));
+            if (rule.Near is { } near
+                && SketchRasterizer.NearCells(layout, near, places ?? new Dictionary<string, Geom.Relief.MaskArea>()) is { } cells)
+                masks.Add(new CellsMask(cells));
+            if (rule.Noise is { } noise) masks.Add(new NoiseMask(Math.Max(1, noise.Cell), noise.Above, noise.Seed));
+            rules.Add(new PaintRule(material, masks, rule.Id));
         }
         return rules.Count == 0 ? null : rules;
     }

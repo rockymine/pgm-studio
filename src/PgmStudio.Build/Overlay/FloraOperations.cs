@@ -1,4 +1,5 @@
 using PgmStudio.Build.Dressing;
+using PgmStudio.Build.Paint;
 using PgmStudio.Build.Stamping;
 using PgmStudio.Fields.Noise;
 using PgmStudio.Geom;
@@ -20,17 +21,18 @@ public static class FloraOperations
         if (area.Points.Count < 3) return;
         var claims = site.Claims(copies);
         var laying = new Laying(site.World);
+        var growths = PlantGrowth.Of(area.Spec, area.Seed);
         var grown = new List<List<(int X, int Z)>>();
         foreach (var (piece, carry) in copies.Pieces.Zip(copies.Carries))
         {
             var ring = area.Points.Select(point => carry.ToMap(point[0], point[1])).Select(point => new[] { point.X, point.Z }).ToList();
-            grown.Add([.. Shape.Inside(ring).OrderBy(cell => cell.Z).Where(cell => Grow(site, area, claims, laying, piece.Id, cell.X, cell.Z))]);
+            grown.Add([.. Shape.Inside(ring).OrderBy(cell => cell.Z).Where(cell => Grow(site, area, growths, claims, laying, piece.Id, cell.X, cell.Z))]);
         }
         laying.Lay(site.Log, BuildOperations.Overlay);
         site.Place(copies, new PlacedCopies(grown.Sum(cells => cells.Count), grown), listed: false);
     }
 
-    private static bool Grow(DressingSite site, FloraProp area, GroundClaims.LayerClaims claims, Laying laying, PieceId piece, int x, int z)
+    private static bool Grow(DressingSite site, FloraProp area, IReadOnlyList<PlantGrowth> growths, GroundClaims.LayerClaims claims, Laying laying, PieceId piece, int x, int z)
     {
         var (context, flora, seed) = (site.Context, area.Spec, area.Seed);
         if (context.KeptClearAt(x, z) is { } kept && kept != KeepOut.Beside) return false;
@@ -45,9 +47,10 @@ public static class FloraOperations
         }
         if (held is not null || laying.GetBlock(x, top, z).Id != Blocks.Air) return false;
 
-        var (groundId, groundData) = laying.GetBlock(x, top - 1, z);
-        var share = DressingPalette.SoilShare(groundId, groundData);
-        if (share <= 0 || PickPlant(flora, seed, x, z, share, groundId, groundData, context.Symmetry) is not { } plant) return false;
+        var below = laying.GetBlock(x, top - 1, z);
+        var share = DressingPalette.SoilShare(below.Id, below.Data);
+        var position = new MaskPosition((x, z), context.Symmetry.Canonical(x, z), top - 1, Below: below);
+        if (share <= 0 || PickPlant(area, growths, in position, share) is not { } plant) return false;
         if ((plant.Tall || plant.Id == Blocks.Cactus) && !context.AllowsCover(x, z)) return false;
         if (plant.Id == Blocks.Cactus)
         {
@@ -60,43 +63,11 @@ public static class FloraOperations
         return true;
     }
 
-    private static Plant? PickPlant(FloraSpec flora, uint seed, int x, int z, double soilShare, int groundId,
-        int groundData, Fold symmetry)
+    private static Plant? PickPlant(FloraProp area, IReadOnlyList<PlantGrowth> growths, in MaskPosition position, double soilShare)
     {
-        var (fx, fz) = symmetry.Canonical(x, z);
-
-        var soil = DressingPalette.SoilOf(groundId);
-        if (soil == Soil.Farmland) return Crop(flora, seed, fx, fz);
-
-        if (!Grows(flora, seed, fx, fz, soilShare)) return null;
-
-        if (DressingPalette.KeepsMushroom(groundId, groundData) && PatternNoise.Unit(fx, fz, seed + 51) < flora.MushroomShare)
-        {
-            var pick = PatternNoise.Unit(fx, fz, seed + 52);
-            return DressingPalette.Mushrooms[(int)(pick * DressingPalette.Mushrooms.Length) % DressingPalette.Mushrooms.Length];
-        }
-        if (soil == Soil.Mycelium) return null;
-
-        if (soil is Soil.Sand or Soil.Clay)
-        {
-            if (soil == Soil.Sand && Cactus(flora, seed, fx, fz)) return DressingPalette.Cactus;
-            return PatternNoise.Unit(fx, fz, seed + 71) < flora.DeadBushShare ? DressingPalette.DeadBush : null;
-        }
-        if (soil != Soil.Fertile) return null;
-
-        if (flora.TallShare > 0 && PatternNoise.Unit(fx, fz, seed + 61) < flora.TallShare)
-            return PatternNoise.Unit(fx, fz, seed + 62) < flora.FernShare
-                ? DressingPalette.LargeFern : DressingPalette.TallGrass;
-
-        var flowerField = PatternNoise.Fbm(fx, fz, seed + 33, flora.FlowerScale, 2);
-        if (flowerField > 1 - flora.FlowerShare && PatternNoise.Unit(fx, fz, seed + 44) < 0.7)
-        {
-            var pick = PatternNoise.Unit(fx, fz, seed + 88);
-            return DressingPalette.Flowers[(int)(pick * DressingPalette.Flowers.Length) % DressingPalette.Flowers.Length];
-        }
-        if (groundId == Blocks.Dirt && PatternNoise.Unit(fx, fz, seed + 71) < flora.DeadBushShare) return DressingPalette.DeadBush;
-        return PatternNoise.Unit(fx, fz, seed + 21) < flora.FernShare
-            ? DressingPalette.Fern : DressingPalette.Grass;
+        var (x, z) = position.Sample;
+        if (DressingPalette.SoilOf(position.Below.Id) == Soil.Farmland) return Crop(area.Spec, area.Seed, x, z);
+        return Grows(area.Spec, area.Seed, x, z, soilShare) ? PlantGrowth.At(growths, in position) : null;
     }
 
     private static bool Grows(FloraSpec flora, uint seed, int fx, int fz, double soilShare)
