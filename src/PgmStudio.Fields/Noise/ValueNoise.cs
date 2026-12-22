@@ -1,9 +1,6 @@
-namespace PgmStudio.Geom.Relief;
+namespace PgmStudio.Fields.Noise;
 
-/// <summary>
-/// Lattice value noise over the plan, hashed with wrap-around 32-bit integer arithmetic so one coordinate and
-/// seed give one value on every machine. <see cref="Fractal"/> is the sum a Roughness size is made of.
-/// </summary>
+/// <summary>Smooth noise at any point of the plan, blended by a quintic fade; one seed gives one value on every machine.</summary>
 public static class ValueNoise
 {
     private const double Range = 4294967296.0;
@@ -20,7 +17,7 @@ public static class ValueNoise
         }
     }
 
-    /// <summary>Smooth noise in [0, 1): the lattice hash blended across a cell by a quintic fade.</summary>
+    /// <summary>Smooth noise in [0, 1) with a lattice point every block.</summary>
     public static double Value(double x, double z, int seed)
     {
         var ix = (int)Math.Floor(x);
@@ -31,8 +28,8 @@ public static class ValueNoise
                     Lerp(Hash(ix, iz + 1, seed), Hash(ix + 1, iz + 1, seed), fx), fz);
     }
 
-    /// <summary>Noise in [-1, 1] of features <paramref name="cell"/> blocks wide. Each of the
-    /// <paramref name="octaves"/> halves the width of the one before, down to one block, at half its weight.</summary>
+    /// <summary>Octaves of noise summed at halving width and weight, in [-1, 1].</summary>
+    /// <param name="cell">Width in blocks of the widest features.</param>
     public static double Fractal(double x, double z, double cell, int octaves, int seed)
     {
         double sum = 0, amplitude = 1, total = 0;

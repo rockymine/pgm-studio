@@ -129,7 +129,8 @@ background on :7894, with `restart`, `status`, `logs`, and `stop` sub-commands (
 The solution is organized as a set of projects under `src/`, with tests mirroring them under `tests/`:
 
 ```
-PgmStudio.Geom        dependency-free 2-D geometry (symmetry transforms, polygon primitives)
+PgmStudio.Fields      number fields over coordinates: noise, cells, grids, seeded numbers
+PgmStudio.Geom        2-D geometry (symmetry transforms, polygon primitives)
 PgmStudio.Vocabulary  the finding, the rule ids and the closed word sets
 PgmStudio.Intent      what a map is played for: teams, objectives, regions
 PgmStudio.Pgm         the map.xml model and its codec: XML ⇄ model ⇄ persisted JSON

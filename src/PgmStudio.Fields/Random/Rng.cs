@@ -1,14 +1,11 @@
-namespace PgmStudio.Geom.Algorithms;
+namespace PgmStudio.Fields.Random;
 
-/// <summary>
-/// Deterministic seeded RNG (SplitMix64). Same seed → same sequence, so a generated layout is reproducible
-/// and a seed can be iterated on. Pure value type of state; not thread-safe. Sits with the other named
-/// algorithms — the generative layout code (and future grid / noise generators) draw from it.
-/// </summary>
+/// <summary>A sequence of seeded numbers (SplitMix64); one seed always gives the same sequence.</summary>
 public sealed class Rng(long seed)
 {
     private ulong _s = (ulong)seed * 0x9E3779B97F4A7C15UL + 0x123456789UL;
 
+    /// <summary>The next 64 random bits.</summary>
     public ulong NextULong()
     {
         _s += 0x9E3779B97F4A7C15UL;
@@ -18,16 +15,16 @@ public sealed class Rng(long seed)
         return z ^ (z >> 31);
     }
 
-    /// <summary>A double in [0, 1).</summary>
+    /// <summary>The next number in [0, 1).</summary>
     public double NextDouble() => (NextULong() >> 11) * (1.0 / (1UL << 53));
 
-    /// <summary>A double in [lo, hi).</summary>
+    /// <summary>The next number in [lo, hi).</summary>
     public double Range(double lo, double hi) => lo + (hi - lo) * NextDouble();
 
-    /// <summary>An int in [loInclusive, hiExclusive).</summary>
+    /// <summary>The next whole number in [loInclusive, hiExclusive); an empty range gives its low end.</summary>
     public int Int(int loInclusive, int hiExclusive) =>
         hiExclusive <= loInclusive ? loInclusive : loInclusive + (int)(NextULong() % (ulong)(hiExclusive - loInclusive));
 
-    /// <summary>True with probability <paramref name="p"/>.</summary>
+    /// <summary>True with probability p.</summary>
     public bool Chance(double p) => NextDouble() < p;
 }

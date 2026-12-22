@@ -99,7 +99,7 @@ public static class Debts
                || run.Failures.Count > 0;
     }
 
-    /// <summary>Every debt total a change raised, each reference pair raised outside carried files, and new lists of standing rules.</summary>
+    /// <summary>Every debt total a change raised, references to a project new in the change aside; raised reference pairs; new lists of standing rules.</summary>
     public static IReadOnlyList<Hit> Growth(string before, string after, IReadOnlySet<string> carried)
     {
         if (!Directory.Exists(Path.Combine(before, Folder))) return [];
@@ -112,13 +112,16 @@ public static class Debts
             var id = Path.GetFileNameWithoutExtension(path);
             var file = $"{Folder}/{id}.tsv";
             var rule = new CheckRule(id, "");
-            var now = Read(after, rule).Values.Sum();
+            var owed = Read(after, rule);
+            if (id == CodeShape.HomeReference.Id)
+                owed = owed.Where(debt => !IsNewProject(before, after, debt.Key.Split('\t')[^1])).ToDictionary(StringComparer.Ordinal);
+            var now = owed.Values.Sum();
             var old = Path.Combine(before, file);
             if (File.Exists(old))
             {
                 var was = Read(before, rule).Values.Sum();
                 if (now > was) hits.Add(new Hit(CodeShape.DebtGrows, file, 1, id, $"owes {now}, owed {was} before the change"));
-                if (id == CodeShape.HomeReference.Id) hits.AddRange(PairGrowth(Read(before, rule), Read(after, rule), carried, file));
+                if (id == CodeShape.HomeReference.Id) hits.AddRange(PairGrowth(Read(before, rule), owed, carried, file));
             }
             else if (rulesBefore.Contains($"\"{id}\"", StringComparison.Ordinal))
                 hits.Add(new Hit(CodeShape.DebtGrows, file, 1, id, $"owes {now}, and the rule stood before the change with no debts"));
@@ -129,6 +132,12 @@ public static class Debts
             if (now > kernelBefore.GetValueOrDefault(rule))
                 hits.Add(new Hit(CodeShape.DebtGrows, manifest, 1, rule, $"owes {now}, owed {kernelBefore.GetValueOrDefault(rule)} before the change"));
         return hits;
+    }
+
+    private static bool IsNewProject(string before, string after, string project)
+    {
+        var file = $"src/{project}/{project}.csproj";
+        return File.Exists(Path.Combine(after, file)) && !File.Exists(Path.Combine(before, file));
     }
 
     private static IEnumerable<Hit> PairGrowth(Dictionary<string, int> was, Dictionary<string, int> now, IReadOnlySet<string> carried, string file)
