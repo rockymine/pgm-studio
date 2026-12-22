@@ -26,7 +26,7 @@ public static class PieceCriteria
     /// <summary>A drawn shape a player stands on is walked onto from a spawn placing no block; a report only.</summary>
     public static readonly Criterion PieceTopReached = new("pieceTopReached",
         "A drawn shape with places to stand on, on land a spawn walks on, is walked onto from a spawn placing no block.",
-        PieceKinds.Shape, "distance walked", null, [new Limit(nameof(StandingPlaces), StandingPlaces, "places")]);
+        PieceKinds.Shape, "distance walked", null, [Limit.Most(nameof(StandingPlaces), StandingPlaces - 1, "places")]);
 
     /// <summary>Every piece criterion.</summary>
     public static readonly IReadOnlyList<Criterion> All = [PieceHeld, PieceMeetsByFace, PieceTopReached];

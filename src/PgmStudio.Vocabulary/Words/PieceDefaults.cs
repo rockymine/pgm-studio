@@ -4,6 +4,9 @@ namespace PgmStudio.Vocabulary;
 /// name and colour pieces the same way.</summary>
 public static class PieceDefaults
 {
+    /// <summary>The theme a map's ground is painted with where the map states none.</summary>
+    public const string Theme = "default";
+
     /// <summary>The dyes a team's wools after its first take, in order, so every wool across the board keys to a
     /// colour of its own.</summary>
     public static readonly string[] Dyes =

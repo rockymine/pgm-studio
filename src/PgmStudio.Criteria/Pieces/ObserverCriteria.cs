@@ -11,7 +11,7 @@ public static class ObserverCriteria
 {
     /// <summary>An observer stand over the ground's extent carries at least two sign holders.</summary>
     public static readonly Criterion ObserverHoldersOverMap = Criterion.Complaint("observerHoldersOverMap",
-        "An observer stand over the ground's extent carries at least two sign holders.", PieceKinds.Observer, null, new Limit(nameof(OverMapHolders), OverMapHolders, "holders"));
+        "An observer stand over the ground's extent carries at least two sign holders.", PieceKinds.Observer, null, Limit.Least(nameof(OverMapHolders), OverMapHolders, "holders"));
 
     /// <summary>Every observer criterion, each a complaint.</summary>
     public static readonly IReadOnlyList<Criterion> All = [ObserverHoldersOverMap];

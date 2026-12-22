@@ -1,5 +1,3 @@
-using PgmStudio.Build.Painting;
-using PgmStudio.Build.Stamping;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
@@ -32,7 +30,7 @@ public sealed class BlockCriteriaTests
         var (world, record) = Column();
         await Assert.That(Faults(world, record, BlockCriteria.GroundPainted)).IsEqualTo(1);
 
-        record.Paint([(0, 0)], 5, 5, CellPaint.DefaultName);
+        record.Paint([(0, 0)], 5, 5, PieceDefaults.Theme);
         await Assert.That(Faults(world, record, BlockCriteria.GroundPainted)).IsEqualTo(1);
 
         record.Paint([(0, 0)], 5, 5, "meadow");

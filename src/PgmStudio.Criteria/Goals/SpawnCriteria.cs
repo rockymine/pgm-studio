@@ -20,7 +20,7 @@ public static class SpawnCriteria
 
     /// <summary>A player spawns facing within <see cref="Facing"/> degrees of a nearest way out of the spawn rooms.</summary>
     public static readonly Criterion SpawnFacesWayOut = Criterion.Complaint("spawnFacesWayOut",
-        "A player spawns facing within Facing degrees of a nearest way out of the spawn rooms.", PieceKinds.Spawn, null, new Limit(nameof(Facing), Facing, "degrees"));
+        "A player spawns facing within Facing degrees of a nearest way out of the spawn rooms.", PieceKinds.Spawn, null, Limit.Most(nameof(Facing), Facing, "degrees"));
 
     /// <summary>How far, in degrees, a spawn's yaw may turn from its way out.</summary>
     public const double Facing = 45;

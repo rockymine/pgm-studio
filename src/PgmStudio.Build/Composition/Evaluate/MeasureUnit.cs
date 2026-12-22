@@ -11,6 +11,15 @@ public enum MeasureUnit { Blocks, Percent, Times, Count }
 /// it cites state the same number the same way.</summary>
 public static class Measures
 {
+    /// <summary>What a value of <paramref name="unit"/> counts, as a limit states it: a percent is held as a share.</summary>
+    public static string Word(MeasureUnit unit) => unit switch
+    {
+        MeasureUnit.Blocks => "blocks",
+        MeasureUnit.Percent => "share",
+        MeasureUnit.Times => "times",
+        _ => "count",
+    };
+
     /// <summary>A band edge as its rule states it: a share to the half percent, a ratio to two decimals, a
     /// count's upper edge down to a whole number, a length to the whole block.</summary>
     public static string Bound(double value, MeasureUnit unit) => Number(Edge(value, unit), unit, EdgeFormat(unit));

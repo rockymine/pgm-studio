@@ -1,23 +1,18 @@
+using PgmStudio.Criteria;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Vocabulary;
 using PgmStudio.Geom;
 
 namespace PgmStudio.Build.Composition.Evaluate.Terms;
 
-/// <summary>WL7: a team's wools sit well apart. Distance is <b>the walk over the walkable surface</b>
-/// (terrain + build cells), not straight-line: the route goes round a void rather than over it, so two wools a
-/// short hop apart but separated by a gap read as far apart — the real "how far a player travels between them"
-/// (and correspondingly higher than a straight-line reading of WL7's ~45). Measured
-/// as the smallest such traversal distance over the team's wool pairs; only applies with two or more wools. Draws
-/// the offending pair and the route between them.</summary>
-public sealed class WoolWoolDistance : SoftTerm
+/// <summary>The shortest walk between two wools of one team.</summary>
+public sealed class WoolWoolDistance : ClosestWalk
 {
     public override string Id => "wool-wool-distance";
     public override string RuleId => LayoutRules.WoolWoolDistance;
+    public override Limit Limit => SpacingCriteria.WoolsApart.Limit;
 
-    public override double? Value(EvalContext ctx) => Closest(ctx).Blocks;
-
-    public override MeasureUnit Unit => MeasureUnit.Blocks;
+    protected override (double? Blocks, (int, int)? A, (int, int)? B, string First, string Second) Pair(EvalContext ctx) => Closest(ctx);
 
     protected override string Reads(EvalContext ctx, string value)
     {
@@ -27,14 +22,6 @@ public sealed class WoolWoolDistance : SoftTerm
 
     protected override IReadOnlyList<string> Subjects(EvalContext ctx) =>
         ctx.Walks.Wools.Select(w => w.Owner).ToList();
-
-    protected override IReadOnlyList<Evidence> Evidence(EvalContext ctx, double value, Band band)
-    {
-        var (_, a, b, _, _) = Closest(ctx);
-        return a is null || b is null
-            ? []
-            : SurfaceNav.RouteEvidence(ctx.Walks.Ground, a.Value, b.Value, $"{value:0} < {band.Lo:0}");
-    }
 
     // The closest wool pair by surface traversal, in blocks, its endpoint cells and the two wools' ids.
     private static (double? Blocks, (int, int)? A, (int, int)? B, string First, string Second) Closest(EvalContext ctx)

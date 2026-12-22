@@ -14,7 +14,7 @@ matching it. **What it defers:**
 | Companion | Owns |
 |---|---|
 | `rules-history.md` | The rule law and every number (widths, depths, hop counts, heights, the CT / SP / WL / LN / HB / FR / MD / BZ / EL ids). |
-| `seed-stats.md` | The measured corpus data. The soft terms' bands are `Evaluate/seed-envelopes.json`, served by `GET /api/rules/terms`. |
+| `seed-stats.md` | The measured corpus data. The soft terms state their own limits, served by `GET /api/rules/terms`. |
 | `evaluator.md` | The deriver measurables. The evaluator terms are served by `GET /api/rules/terms`. |
 | `vocabulary.md` | The **living type catalog** — every type as a map concept, by pipeline order. This document defines the terms where they are used and §8 is the code map; this names the types that embody them. Extend it in the same commit a task adds/renames/retires a type. |
 | `audit.md` | The standing measured record of where the implementation and this model **disagree** — the evidence behind the open G-tasks. |
@@ -1482,7 +1482,7 @@ how good the result **reads**.
 | **gate** | the hard legality check applying demand, offer and veto, with a **directed rejection** | `DockingGate` → `DockRejection` |
 | **knob** | a free parameter *within* legality — never changes identity | entry shift, attachment width, arm placement |
 | **target** | a **per-request, prescriptive** constraint a compose holds and verifies | none live |
-| **band** | a **descriptive** envelope measured off the seeds — advisory, scores distance | `SoftTerm` and the seed envelopes |
+| **limit** | the least and the greatest value a measure is held to; a soft term scores the distance outside it | `Limit`, stated on each `SoftTerm` |
 | **hard term** | a well-formedness symptom on the derived board — flat penalty | `GapHopBand` |
 | **law** | the id-bearing author rule the mechanisms implement | `rules-history.md` — FR6, CT9, BZ8 |
 | **doctrine** | a meta-rule about where rules may live | "the labels drive, the deriver verifies" |

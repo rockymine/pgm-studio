@@ -249,9 +249,6 @@ src/PgmStudio.Build/Render/GroundArtefacts.cs	GroundArtefacts.Arms	4
 src/PgmStudio.Build/Render/GroundArtefacts.cs	GroundArtefacts.Artefact	4
 src/PgmStudio.Build/Render/GroundArtefacts.cs	GroundArtefacts.Diagonal	8
 src/PgmStudio.Build/Render/GroundArtefacts.cs	GroundArtefacts.Find	8
-src/PgmStudio.Build/Render/GroundArtefacts.cs	GroundArtefacts.FlatFaces	6
-src/PgmStudio.Build/Render/GroundArtefacts.cs	GroundArtefacts.Incline	4
-src/PgmStudio.Build/Render/GroundArtefacts.cs	GroundArtefacts.Lips	6
 src/PgmStudio.Build/Render/GroundArtefacts.cs	GroundArtefacts.Orthogonal	4
 src/PgmStudio.Build/Render/GroundArtefacts.cs	GroundArtefacts.Outline	4
 src/PgmStudio.Build/Render/GroundArtefacts.cs	GroundArtefacts.Runs	4

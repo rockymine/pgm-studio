@@ -14,12 +14,12 @@ public static class WoolRoomCriteria
     /// <summary>A wool room no enclosure roofs has at least two faces on the void.</summary>
     public static readonly Criterion WoolRoomInCorner = Criterion.Complaint("woolRoomInCorner",
         "A wool room no enclosure roofs has at least two faces on the void.", PieceKinds.WoolRoom, "extent void",
-        new Limit(nameof(FacesOnVoidLeast), FacesOnVoidLeast, "faces"), new Limit(nameof(FacePercent), FacePercent, "percent")) with { Rule = LayoutRules.WoolRoomOnGround };
+        Limit.Least(nameof(FacesOnVoidLeast), FacesOnVoidLeast, "faces"), Limit.Least(nameof(FacePercent), FacePercent, "percent")) with { Rule = LayoutRules.WoolRoomOnGround };
 
     /// <summary>No face of a wool room on the void has a strip players walk along before the void.</summary>
     public static readonly Criterion WoolRoomNotWalkedRound = Criterion.Complaint("woolRoomNotWalkedRound",
         "No face of a wool room on the void has a strip players walk along before the void.", PieceKinds.WoolRoom, null,
-        new Limit(nameof(Reach), Reach, "blocks"));
+        Limit.Most(nameof(Reach), Reach, "blocks"));
 
     /// <summary>Every wool room door opens onto a place one step from its sill.</summary>
     public static readonly Criterion WoolDoorMeetsGround = Criterion.Complaint("woolDoorMeetsGround",
@@ -31,7 +31,7 @@ public static class WoolRoomCriteria
 
     /// <summary>A redstone line lies within <see cref="MarkReach"/> columns of every wool room door, .</summary>
     public static readonly Criterion WoolDoorMarked = Criterion.Complaint("woolDoorMarked",
-        "A redstone line lies within MarkReach columns of every wool room door.", PieceKinds.WoolRoom, null, new Limit(nameof(MarkReach), MarkReach, "columns"));
+        "A redstone line lies within MarkReach columns of every wool room door.", PieceKinds.WoolRoom, null, Limit.Most(nameof(MarkReach), MarkReach, "columns"));
 
     /// <summary>How far out from a face the void starts for the face to be on it, in blocks.</summary>
     public const int Reach = 3;

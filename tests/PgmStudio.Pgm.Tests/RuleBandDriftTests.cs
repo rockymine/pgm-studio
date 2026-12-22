@@ -5,9 +5,8 @@ namespace PgmStudio.Pgm.Tests;
 
 /// <summary>
 /// A layout rule states the numbers its term scores against, and those numbers live twice: in the rule's text
-/// and in the band the term reads, authored on the term or learned from the seed maps. This is the gate that
-/// stops them drifting: every banded term's rule states its band, in the words and rounding the texts use, so
-/// re-learning the envelopes fails here until the text says the new numbers.
+/// and in the limit the term reads. This is the gate that stops them drifting: every soft term's rule states its
+/// limit, in the words and rounding the texts use.
 /// </summary>
 public sealed class RuleBandDriftTests
 {
@@ -42,13 +41,10 @@ public sealed class RuleBandDriftTests
         ("goal-spawn-distance", "GO4", true),
     ];
 
-    private static Band BandOf(SoftTerm term) => term.AuthoredBand ?? SeedEnvelopes.Default[term.Id]!.Value;
-
     [Test]
     public async Task Every_banded_term_is_stated()
     {
         var banded = LayoutEvaluator.AllTerms.OfType<SoftTerm>()
-            .Where(term => term.AuthoredBand is not null || SeedEnvelopes.Default[term.Id] is not null)
             .Select(term => term.Id)
             .Where(id => id != "uncrossed-middle-void");
 
@@ -65,10 +61,9 @@ public sealed class RuleBandDriftTests
         foreach (var (termId, rule, range) in Stated)
         {
             var term = terms[termId];
-            var band = BandOf(term);
             var expected = range
-                ? PgmStudio.Build.Composition.Evaluate.Measures.Between(band.Lo, band.Hi, term.Unit)
-                : $"more than {PgmStudio.Build.Composition.Evaluate.Measures.Bound(band.Hi, term.Unit)}";
+                ? PgmStudio.Build.Composition.Evaluate.Measures.Between(term.Limit.Low!.Value, term.Limit.High!.Value, term.Unit)
+                : $"more than {PgmStudio.Build.Composition.Evaluate.Measures.Bound(term.Limit.High!.Value, term.Unit)}";
             if (term.RuleId != rule || !means[rule].Contains(expected, StringComparison.Ordinal))
                 drifted.Add($"{rule} ({termId}) should say \"{expected}\": {means[rule]}");
         }
@@ -83,6 +78,6 @@ public sealed class RuleBandDriftTests
     {
         var term = LayoutEvaluator.AllTerms.OfType<SoftTerm>().Single(term => term.Id == "uncrossed-middle-void");
 
-        await Assert.That(BandOf(term)).IsEqualTo(new Band(0, 0));
+        await Assert.That((term.Limit.Low, term.Limit.High)).IsEqualTo((0, 0));
     }
 }

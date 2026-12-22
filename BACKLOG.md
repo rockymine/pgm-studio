@@ -391,11 +391,6 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   `BoardTestSupport.SketchContext`. State them as sketches, fold `two-teams-one-wool` into `two-teams-two-wools`,
   and move `ContactGraph` and `CellNav` onto the shared geometry. Every composed board must come out
   byte-identical. `docs/generator/model.md`, `docs/tools/generator.md`.
-- [ ] **G304 — A soft term states its own band.** The bands live in `Evaluate/seed-envelopes.json`, loaded by
-  `SeedEnvelopes.Default`, and nothing regenerates them. Move each band next to its term as an authored value,
-  the way `goal-spawn-ratio` already states `[3.0, 4.0]`, delete the JSON and its embedded resource, and drop
-  `TermDto.LearnsFromTraced` and the `envelope` band source from `GET /api/rules/terms`. `docs/refusals.md`,
-  `docs/generator/evaluator.md`.
 - [ ] **RP145 — The board compiler loses what the composer cannot reach.** `BoardCompiler.Compile` compiles
   destroyables and cores and fuses by height where `shapeOf` is null; `Composer.Assemble` writes neither goal
   kind and always states shapes. Delete both paths where every composed board comes out byte-identical, rename

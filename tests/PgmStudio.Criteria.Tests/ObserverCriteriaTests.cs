@@ -1,4 +1,3 @@
-using PgmStudio.Build.Stamping;
 using PgmStudio.Geom;
 using PgmStudio.Tests;
 using PgmStudio.Vocabulary;

@@ -12,4 +12,5 @@ public sealed record Placement(Frame Frame, Height Height);
 /// <param name="Placement">Where it stands.</param>
 /// <param name="Parent">The piece it belongs to, or null.</param>
 /// <param name="Recipe">The library recipe it was built from, or null.</param>
-public sealed record Piece(PieceId Id, Placement Placement, PieceId? Parent = null, string? Recipe = null);
+/// <param name="Shape">The shape it was drawn as, in map coordinates, or null.</param>
+public sealed record Piece(PieceId Id, Placement Placement, PieceId? Parent = null, string? Recipe = null, Shape? Shape = null);

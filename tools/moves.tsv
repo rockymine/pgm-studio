@@ -63,3 +63,4 @@ src/PgmStudio.Migrations/Migrations/M0110/	PgmStudio.Pgm	PgmStudio.Migrations	th
 Height	PgmStudio.Build	PgmStudio.World	a piece of the build list holds its height, and the list lives in World
 LaidBlock	PgmStudio.Build	PgmStudio.World	the commit writes blocks, so the block it writes sits beside it
 LaidBlock.At(Frame,Func<Column,int>)	PgmStudio.Build	PgmStudio.World	goes with the block it places
+BoardRules	PgmStudio.Build	PgmStudio.Vocabulary	the wall criteria cite the board rule ids, and the build reads the criteria

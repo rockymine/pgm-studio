@@ -14,11 +14,7 @@ public readonly record struct PaintedCourses(int Floor, int TopCourse, TerrainBu
 
 /// <summary>What paints one cell: its theme, the turn of the symmetry image it lies on, its paint rules and the theme's name.</summary>
 public readonly record struct CellPaint(TerrainTheme Theme, Turn Turn = Turn.None,
-                                        IReadOnlyList<PaintRule>? Rules = null, string Name = CellPaint.DefaultName)
-{
-    /// <summary>The name of a theme nothing named: the map default where the map states none.</summary>
-    public const string DefaultName = "default";
-}
+                                        IReadOnlyList<PaintRule>? Rules = null, string Name = PieceDefaults.Theme);
 
 /// <summary>What paints one column (<see cref="TerrainPainter.Decide"/>): its profile, the cell its pattern
 /// samples at, its cell paint, the paint rule it meets, and the material a dropped patch takes in place of the

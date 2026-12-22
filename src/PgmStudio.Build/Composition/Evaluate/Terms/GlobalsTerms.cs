@@ -1,3 +1,4 @@
+using PgmStudio.Criteria;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Composition.Evaluate.Terms;
@@ -18,6 +19,7 @@ public sealed class FillRatio : SoftTerm
 {
     public override string Id => "fill-ratio";
     public override string RuleId => LayoutRules.LayoutFill;
+    public override Limit Limit => Held(0.200721, 0.541667);
 
     /// <summary>Ground over the frame the ground itself occupies. Both halves are the terrain and only the
     /// terrain: a build zone is buildable void rather than land, so it neither fills a cell nor widens the
@@ -47,6 +49,7 @@ public sealed class EnclosedVoidCount : SoftTerm
 {
     public override string Id => "enclosed-void-count";
     public override string RuleId => LayoutRules.RotationHoles;
+    public override Limit Limit => Held(0, 15);
 
     public override double? Value(EvalContext ctx) => ctx.Board.Voids.Count;
 
@@ -85,6 +88,7 @@ public sealed class DeadShare : SoftTerm
 {
     public override string Id => "dead-share";
     public override string RuleId => LayoutRules.GroundOffRoutes;
+    public override Limit Limit => Held(0, 0.120438);
 
     public override double? Value(EvalContext ctx) =>
         ctx.Flow.Gamemode == "none" || ctx.Flow.GroundBlocks == 0 ? null : ctx.Flow.DeadShare;
@@ -113,6 +117,7 @@ public sealed class RouteInterference : SoftTerm
 {
     public override string Id => "route-interference";
     public override string RuleId => LayoutRules.SharedAttackRoute;
+    public override Limit Limit => Held(0, 0.875);
 
     public override double? Value(EvalContext ctx) =>
         ctx.Flow.Legs.Count == 0 ? null : ctx.Flow.Interference;

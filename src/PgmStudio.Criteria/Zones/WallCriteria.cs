@@ -1,5 +1,4 @@
 using PgmStudio.Geom;
-using PgmStudio.Build.Composition.Boards;
 using PgmStudio.Measures;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Vocabulary;
@@ -16,7 +15,7 @@ public static class WallCriteria
 
     /// <summary>An approach wall shares no face with a wool room.</summary>
     public static readonly Criterion WallApartFromWoolRoom = new("wallApartFromWoolRoom",
-        "An approach wall shares no face with a wool room.", PieceKinds.Wall, "distance beside", Severity.Refusal, Rule: BoardRules.WallOnWoolRoom);
+        "An approach wall shares no face with a wool room.", PieceKinds.Wall, "distance beside", Severity.Refusal, [], Rule: BoardRules.WallOnWoolRoom);
 
     /// <summary>Every wall criterion: a wall rounded is a complaint, a wall against a wool room a refusal.</summary>
     public static readonly IReadOnlyList<Criterion> All = [WallNotRounded, WallApartFromWoolRoom];

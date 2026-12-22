@@ -28,7 +28,7 @@ public static class RecordCriteria
     ];
 
     private static Criterion Of(string name, string asks, string? kind, string? part, string relation, bool must) =>
-        new(name, asks, kind, relation, Severity.Complaint, Part: part, Must: must);
+        new(name, asks, kind, relation, Severity.Complaint, [], Part: part, Must: must);
 
     /// <summary>Every criterion judged on every thing it names, or on that thing's part where it names one.</summary>
     public static IReadOnlyList<Judgement> Judge(WorldProvenance record)

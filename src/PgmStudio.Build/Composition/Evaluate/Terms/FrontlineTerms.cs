@@ -1,3 +1,4 @@
+using PgmStudio.Criteria;
 using PgmStudio.Vocabulary;
 using PgmStudio.Geom;
 
@@ -11,6 +12,7 @@ public sealed class FrontlineCount : SoftTerm
 {
     public override string Id => "frontline-count";
     public override string RuleId => LayoutRules.FrontlineFaceCount;
+    public override Limit Limit => Held(1, 8);
 
     public override double? Value(EvalContext ctx)
     {
@@ -37,6 +39,7 @@ public sealed class FrontlineWidth : SoftTerm
 {
     public override string Id => "frontline-width";
     public override string RuleId => LayoutRules.FrontlineFaceWidth;
+    public override Limit Limit => Held(5, 80);
 
     public override double? Value(EvalContext ctx)
     {

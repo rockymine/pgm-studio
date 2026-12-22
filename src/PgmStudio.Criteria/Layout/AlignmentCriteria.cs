@@ -15,12 +15,12 @@ public static class AlignmentCriteria
     /// <summary>A goal over a rectangular floor shares the floor's odd or even width along both axes.</summary>
     public static readonly Criterion GoalCentres = Criterion.Complaint("goalCentres",
         "A goal over a rectangular floor shares the floor's odd or even width along both axes.", null, "extent box",
-        new Limit(nameof(WidestFloor), WidestFloor, "blocks"));
+        Limit.Most(nameof(WidestFloor), WidestFloor, "blocks"));
 
     /// <summary>A goal over a rectangular floor sits at the floor's middle along both axes.</summary>
     public static readonly Criterion GoalCentred = Criterion.Complaint("goalCentred",
         "A goal over a rectangular floor sits at the floor's middle along both axes.", null, "extent box",
-        new Limit(nameof(WidestFloor), WidestFloor, "blocks"));
+        Limit.Most(nameof(WidestFloor), WidestFloor, "blocks"));
 
     /// <summary>Every alignment criterion, each a complaint.</summary>
     public static readonly IReadOnlyList<Criterion> All = [GoalCentres, GoalCentred];

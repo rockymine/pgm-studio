@@ -97,12 +97,8 @@ public static partial class RuleWords
         : Math.Round(value, 2).ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>A term's range, "between a and b"; empty where it has none.</summary>
-    public static string BandText(TermDto term) =>
-        term.Band is [var low, var high] ? $"between {TermValue(term.Term, low)} and {TermValue(term.Term, high)}" : "";
-
-    /// <summary>Where a term's range comes from.</summary>
-    public static string BandSource(TermDto term) =>
-        term.BandSource == "authored" ? "set by the author" : "learned from maps";
+    public static string LimitText(TermDto term) =>
+        term.Limit is { Low: { } low, High: { } high } ? $"between {TermValue(term.Term, low)} and {TermValue(term.Term, high)}" : "";
 
     /// <summary>A subject as an author says it.</summary>
     public static string ConcernLabel(RuleConcern concern) => concern switch

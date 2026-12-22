@@ -30,7 +30,6 @@ public static class LayoutEvaluator
         new WoolRoomSpawnSeam(),   // WL2's lane clause: no wool room shares an edge with its own spawn
         new SpawnFrontFloor(),     // SP10 — a composer floor, off in the default profile
         new WoolFrontFloor(),      // WL10 as a floor — a composer floor, off in the default profile
-        // soft terms — feel metrics scored against the authored seed envelopes
         new FillRatio(),
         new DeadShare(),
         new RouteInterference(),

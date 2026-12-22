@@ -80,6 +80,13 @@ public sealed class WorldProvenance
     /// <summary>The pieces belonging to <paramref name="parent"/>, in the order they were laid.</summary>
     public IEnumerable<Piece> ChildrenOf(PieceId parent) => _pieces.Values.Where(piece => piece.Parent == parent);
 
+    /// <summary>The pieces a step of which laid <paramref name="part"/>, in the order they were listed.</summary>
+    public IReadOnlyList<Piece> PiecesLaying(string part)
+    {
+        var laying = Steps.Where(step => step.Laid.Any(laid => laid.Name == part)).Select(step => step.Piece).ToHashSet();
+        return [.. Pieces.Where(piece => laying.Contains(piece.Id))];
+    }
+
     /// <summary>List <paramref name="piece"/>, keeping the first placement of a piece laid in several goes.</summary>
     public void List(Piece piece) => _pieces.TryAdd(piece.Id, piece);
 
@@ -184,6 +191,14 @@ public sealed class WorldProvenance
             if (asked.TryGetValue(held.Piece, out var cells)) cells.Add(cell);
         return [.. asked.Where(piece => piece.Value.Count > 0)
                         .Select(piece => (piece.Key, (IReadOnlyList<(int X, int Z)>)[.. piece.Value]))];
+    }
+
+    /// <summary>The last ground step at a column that ran for a piece other than the undivided ground, or null.</summary>
+    public Func<(int X, int Z), BuildStep?> ShapedBy()
+    {
+        var shaping = _steps.Where(step => step.Stage == BuildStages.Ground && step.Piece.Kind != PieceKinds.Ground)
+            .Select(step => (Step: step, Columns: step.Columns.ToHashSet())).Reverse().ToList();
+        return cell => shaping.FirstOrDefault(shaped => shaped.Columns.Contains(cell)).Step;
     }
 
     /// <summary>The record as it stood once <paramref name="step"/> was committed.</summary>

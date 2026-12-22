@@ -1,4 +1,3 @@
-using PgmStudio.Build.Dressing;
 using PgmStudio.Tests;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
@@ -16,13 +15,12 @@ public sealed class PathCriteriaTests
         var record = new WorldProvenance();
         for (var z = -6; z <= 6; z++) record.LayRect(0, z, 19, z, 0, 9 + Math.Max(0, z) * 2);
         record.LayRect(0, -6, 9, -6, 10, 11);
-        record.LayRect(0, -6, 9, -6, 12, 12, Level);
-        record.LayRect(10, -6, 19, -6, 10, 10, Level);
-        record.LayRect(0, 0, 19, 0, 10, 10, Hillside);
-        var level = new StrokeRoute(Level, true, [.. Enumerable.Range(0, 20).Select(x => (x, -6))]);
-        var hillside = new StrokeRoute(Hillside, true, [.. Enumerable.Range(0, 20).Select(x => (x, 0))]);
+        record.Stroke(Level, [(0, -6), (19, -6)]);
+        record.Lay(Enumerable.Range(0, 10).Select(x => (x, -6)), 12, 12, Level, StampParts.Paving);
+        record.Lay(Enumerable.Range(10, 10).Select(x => (x, -6)), 10, 10, Level, StampParts.Paving);
+        record.Road(Hillside, [.. Enumerable.Range(0, 20).Select(x => (x, 0))], 10);
 
-        var faults = PathCriteria.Judge(record, [level, hillside]);
+        var faults = PathCriteria.Judge(record);
 
         await Assert.That(faults.Select(fault => (fault.Criterion, fault.Subject)).Distinct()).IsEquivalentTo(
             [(PathCriteria.PathLevelAcross, Hillside.ToString()), (PathCriteria.PathWalkedAlong, Level.ToString())]);
@@ -37,15 +35,10 @@ public sealed class PathCriteriaTests
         var record = new WorldProvenance();
         record.LayRect(0, 0, 29, 29, 0, 9);
         record.LayRect(10, 10, 19, 19, 10, 14, house);
-        record.LayRect(0, 9, 9, 9, 10, 10, beside);
-        record.LayRect(8, 12, 13, 12, 10, 10, over);
-        var routes = new[]
-        {
-            new StrokeRoute(beside, true, [.. Enumerable.Range(0, 10).Select(x => (x, 9))]),
-            new StrokeRoute(over, true, [.. Enumerable.Range(8, 6).Select(x => (x, 12))]),
-        };
+        record.Road(beside, [.. Enumerable.Range(0, 10).Select(x => (x, 9))], 10);
+        record.Road(over, [.. Enumerable.Range(8, 6).Select(x => (x, 12))], 10);
 
-        var faults = PathCriteria.Judge(record, routes).Where(fault => fault.Criterion == PathCriteria.PathOverNothingBuilt).ToList();
+        var faults = PathCriteria.Judge(record).Where(fault => fault.Criterion == PathCriteria.PathOverNothingBuilt).ToList();
 
         await Assert.That(faults.Select(fault => fault.Subject)).IsEquivalentTo([over.ToString()]);
         await Assert.That(faults[0].Blocks).IsEquivalentTo([(10, 10, 12), (11, 10, 12), (12, 10, 12), (13, 10, 12)]);

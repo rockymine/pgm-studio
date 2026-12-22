@@ -675,6 +675,7 @@ Shape.Axes	A7	The centre, radii and turn of an ellipse; null for every other sha
 Shape.BezierSamples	A7	Points sampled on each curved edge of a polygon, its end excluded.	
 Shape.Body	A7	The body of a solid; null for every other kind.	
 Shape.Cells()	A7	The columns the shape covers, each tested at its centre; a line's are its Hits.	
+Shape.Centreline()	A7	The columns a line's centreline runs through, from its first end to its last.	
 Shape.Circle(double,double,double)	A7	The circle about a centre: an ellipse whose radii agree.	
 Shape.Ellipse(double,double,double,double,double)	A7	The ellipse about a centre, its x radius turned turnDegrees from east toward south, its ring points on whole blocks.	
 Shape.EllipsePoints	A7	Points round an ellipse's outline.	

@@ -60,8 +60,8 @@ public class RecordShapeTests
     }
 
     [Test]
-    public async Task A_piece_is_its_id_placement_parent_and_recipe() =>
-        await Assert.That(Declared(typeof(Piece))).IsEquivalentTo(new[] { "Id", "Parent", "Placement", "Recipe" });
+    public async Task A_piece_is_its_id_placement_parent_recipe_and_shape() =>
+        await Assert.That(Declared(typeof(Piece))).IsEquivalentTo(new[] { "Id", "Parent", "Placement", "Recipe", "Shape" });
 
     [Test]
     public async Task The_piece_list_survives_the_file_in_its_order()
@@ -84,6 +84,52 @@ public class RecordShapeTests
             await Assert.That(read.ChildrenOf(spawn).Single()).IsEqualTo(listed[0]);
         }
         finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Test]
+    public async Task A_line_a_piece_was_drawn_as_survives_the_file()
+    {
+        var stroke = new PieceId(PieceKinds.Stroke, "road", 0);
+        var line = Shape.Line([[0, 0], [9, 0], [9, 6]], 2);
+        var provenance = new WorldProvenance();
+        provenance.List(new Piece(stroke, new Placement(new Frame((0, 0)), Height.OnGround), Shape: line));
+        var dir = Path.Combine(Path.GetTempPath(), "record-line-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            WorldProvenanceFile.Write(provenance, dir);
+            var read = WorldProvenanceFile.TryRead(dir)!.Pieces.Single().Shape!;
+            await Assert.That(read.HalfWidth).IsEqualTo(2);
+            await Assert.That(read.Centreline().SequenceEqual(line.Centreline())).IsTrue();
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Test]
+    public async Task The_pieces_laying_a_part_are_the_listed_ones_a_step_of_which_laid_it()
+    {
+        var paved = new PieceId(PieceKinds.Stroke, "paved", 0);
+        var painted = new PieceId(PieceKinds.Stroke, "painted", 0);
+        var provenance = new WorldProvenance();
+        provenance.Road(paved, [(0, 0), (1, 0)], 4);
+        provenance.Stroke(painted, [(0, 5), (1, 5)]);
+        provenance.Lay(0, 5, 4, 4, painted, "border");
+        provenance.Lay(0, 9, 4, 4, new PieceId(PieceKinds.Stroke, "unlisted", 0), StampParts.Paving);
+
+        await Assert.That(provenance.PiecesLaying(StampParts.Paving).Select(piece => piece.Id)).IsEquivalentTo(new[] { paved });
+    }
+
+    [Test]
+    public async Task A_column_is_shaped_by_the_last_ground_step_that_is_not_the_undivided_ground()
+    {
+        var hill = new PieceId(PieceKinds.Stroke, "hill", 0);
+        var provenance = new WorldProvenance();
+        provenance.LayRect(0, 0, 2, 0, 0, 5, new PieceId(PieceKinds.Ground, "ground", 0));
+        provenance.AddStep(new BuildStep(BuildStages.Ground, BuildOperations.Lay, hill)
+            { Laid = [new StepPart(null, new Dictionary<(int X, int Z), CourseSet> { [(1, 0)] = CourseSet.Span(6, 8) })] });
+        var shapedBy = provenance.ShapedBy();
+
+        await Assert.That(shapedBy((1, 0))?.Piece).IsEqualTo(hill);
+        await Assert.That(shapedBy((0, 0))).IsNull();
     }
 
     [Test]

@@ -179,15 +179,14 @@ public sealed class DecoratorTests
             },
         ]), record);
 
-        var route = tally.Routes.Single();
-        await Assert.That(route.Owner).IsEqualTo(new PieceId(PieceKinds.Stroke, "p", 0));
-        await Assert.That(route.ClaimsGround).IsTrue();
-        await Assert.That(route.From).IsEqualTo((16, 20));
-        await Assert.That(route.To).IsEqualTo((35, 20));
-        var paved = route.Paved(record);
+        var road = record.PiecesLaying(StampParts.Paving).Single();
+        await Assert.That(road.Id).IsEqualTo(new PieceId(PieceKinds.Stroke, "p", 0));
+        var line = road.Shape!.Centreline();
+        await Assert.That((line[0], line[^1])).IsEqualTo(((16, 20), (35, 20)));
+        var paved = record.BlocksOf(road.Id);
         await Assert.That(paved).IsNotEmpty();
-        await Assert.That(paved.All(course => world.GetBlock(course.X, course.Y, course.Z).Id == Blocks.Gravel)).IsTrue();
-        await Assert.That(paved.Any(course => course.X <= 20)).IsFalse();
+        await Assert.That(paved.All(column => world.GetBlock(column.Key.X, column.Value.Highest, column.Key.Z).Id == Blocks.Gravel)).IsTrue();
+        await Assert.That(paved.Keys.Any(cell => cell.X <= 20)).IsFalse();
     }
 
     [Test]
@@ -2818,14 +2817,14 @@ public sealed class DecoratorTests
 
         // The counts, then the claims by value — the report holds lists now, and a record comparison over
         // those is reference equality, which would pass for two runs that agreed about nothing.
-        await Assert.That(one with { Owners = null, Record = null, Stamped = null, Laid = null, Clipped = null })
-            .IsEqualTo(two with { Owners = null, Record = null, Stamped = null, Laid = null, Clipped = null });
+        await Assert.That(one with { Owners = null, Record = null, Stamped = null, Clipped = null })
+            .IsEqualTo(two with { Owners = null, Record = null, Stamped = null, Clipped = null });
         await Assert.That(one.WholeStamps.SelectMany(stamp => stamp.Blocks))
             .IsEquivalentTo(two.WholeStamps.SelectMany(stamp => stamp.Blocks), TUnit.Assertions.Enums.CollectionOrdering.Matching);
         await Assert.That(one.TreeOutlines.SelectMany(tree => tree.Blocks))
             .IsEquivalentTo(two.TreeOutlines.SelectMany(tree => tree.Blocks));
-        await Assert.That(one.Routes.SelectMany(route => route.Paved(oneRecord)))
-            .IsEquivalentTo(two.Routes.SelectMany(route => route.Paved(twoRecord)), TUnit.Assertions.Enums.CollectionOrdering.Matching);
+        await Assert.That(oneRecord.BlocksOf(new PieceId(PieceKinds.Stroke, "p", 0)))
+            .IsEquivalentTo(twoRecord.BlocksOf(new PieceId(PieceKinds.Stroke, "p", 0)));
         await Assert.That(one.Placements.Select(claim => (claim.Piece, claim.Cells.Count)))
             .IsEquivalentTo(two.Placements.Select(claim => (claim.Piece, claim.Cells.Count)));
         await Assert.That(one.Placements.SelectMany(claim => claim.Cells))

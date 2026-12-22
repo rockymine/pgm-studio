@@ -24,12 +24,12 @@ public static class BuildZoneCriteria
     /// <summary>Each end of the middle zone reaches the front's end, or lines up with a mid island's edge.</summary>
     public static readonly Criterion ZoneClosesFront = Criterion.Complaint("zoneClosesFront",
         "Each end of the middle zone reaches the front's end, or lines up with a mid island's edge.", PieceKinds.BuildArea, "extent front",
-        new Limit(nameof(BuildZoneFit.IslandSlack), BuildZoneFit.IslandSlack, "blocks"));
+        Limit.Most(nameof(BuildZoneFit.IslandSlack), BuildZoneFit.IslandSlack, "blocks"));
 
     /// <summary>Coasts facing each other over the front's rows have a zone across the void between them.</summary>
     public static readonly Criterion CrossingHasZone = Criterion.Complaint("crossingHasZone",
         "Coasts facing each other over the front's rows have a zone across the void between them.", PieceKinds.BuildArea, "extent front",
-        new Limit(nameof(BuildZoneFit.CrossingRows), BuildZoneFit.CrossingRows, "rows"));
+        Limit.Most(nameof(BuildZoneFit.CrossingRows), BuildZoneFit.CrossingRows - 1, "rows"));
 
     /// <summary>A player walks from some spawn to beside a zone piece without placing a block.</summary>
     public static readonly Criterion ZoneReachable = Criterion.Complaint("zoneReachable",
@@ -37,12 +37,12 @@ public static class BuildZoneCriteria
 
     /// <summary>A zone piece keeps void between itself and every spawn room, and a middle piece keeps clear of wool rooms.</summary>
     public static readonly Criterion ZoneOffObjectives = Criterion.Complaint("zoneOffObjectives",
-        "A zone piece keeps void between itself and every spawn room, and a middle piece keeps clear of wool rooms.", PieceKinds.BuildArea, null, new Limit(nameof(WoolClearance), WoolClearance, "blocks"));
+        "A zone piece keeps void between itself and every spawn room, and a middle piece keeps clear of wool rooms.", PieceKinds.BuildArea, null, Limit.Least(nameof(WoolClearance), WoolClearance, "blocks"));
 
     /// <summary>No strip of void narrower than <see cref="BuildZoneGap.Reach"/> lies between a coast and a zone where nobody may build.</summary>
     public static readonly Criterion NoVoidSlit = Criterion.Complaint("noVoidSlit",
         "No strip of void narrower than the gap reach lies between a coast and a zone where nobody may build.", PieceKinds.BuildArea, "extent void",
-        new Limit(nameof(BuildZoneGap.Reach), BuildZoneGap.Reach, "blocks"));
+        Limit.Least(nameof(BuildZoneGap.Reach), BuildZoneGap.Reach, "blocks"));
 
     /// <summary>A pit of void closed in by ground lies wholly inside the build zone or wholly outside it.</summary>
     public static readonly Criterion PitWhollyZoned = Criterion.Complaint("pitWhollyZoned",

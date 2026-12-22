@@ -102,14 +102,14 @@ public static class WorldChecks
     public static IEnumerable<Finding> StrokesStayOutOfBuildings(BuiltWorld built)
     {
         var provenance = built.Provenance;
-        foreach (var route in built.Dressing.Routes)
-            foreach (var (x, _, z) in route.Paved(provenance))
+        foreach (var stroke in provenance.Pieces.Where(piece => piece.Id.Kind == PieceKinds.Stroke).Select(piece => piece.Id))
+            foreach (var (x, z) in provenance.BlocksOf(stroke).Keys.OrderBy(cell => cell.X).ThenBy(cell => cell.Z))
             {
                 if (HouseAt(provenance, x, z) is not { } house) continue;
                 if (new Column(x, z).Beside().Any(side => HouseAt(provenance, side.X, side.Z) != house)) continue;
                 yield return new Finding(DressingRules.StrokeInBuilding,
-                    $"stroke '{route.Owner.Unit}' lays its material at ({x}, {z}) inside building '{house.Unit}'",
-                    Severity.Complaint, Field: "dressing.props", Subjects: [route.Owner.Unit, house.Unit]);
+                    $"stroke '{stroke.Unit}' lays its material at ({x}, {z}) inside building '{house.Unit}'",
+                    Severity.Complaint, Field: "dressing.props", Subjects: [stroke.Unit, house.Unit]);
             }
     }
 
@@ -372,26 +372,26 @@ public static class WorldChecks
     public static IEnumerable<Finding> RoadsEndAtPlaces(BuiltWorld built)
     {
         var provenance = built.Provenance;
-        var roads = built.Dressing.Routes.Where(route => route.ClaimsGround).ToList();
+        var roads = provenance.PiecesLaying(StampParts.Paving).Select(road => (road.Id, Line: road.Shape!.Centreline())).ToList();
         var carved = provenance.Steps.Where(step => step.Piece.Kind == PieceKinds.Carve).ToList();
         bool Mouth((int X, int Z) cell) => built.Surface.TryGetValue(cell, out var top)
                                            && carved.Any(step => step.CoursesAt(cell) is { IsEmpty: false } wrote && wrote.Highest >= top - 1);
-        bool Place((int X, int Z) cell, StrokeRoute from) =>
+        bool Place((int X, int Z) cell, PieceId from) =>
             provenance.StackAt(cell.X, cell.Z).Any(held => Destinations.Contains(held.Piece.Kind))
             || Mouth(cell)
             || Void(cell)
-            || roads.Any(other => !ReferenceEquals(other, from) && other.Line.Contains(cell));
+            || roads.Any(other => other.Id != from && other.Line.Contains(cell));
         bool Void((int X, int Z) cell) =>
             built.Surface.ContainsKey(cell)
             && Column.Steps(Neighbours.Four).Any(step => !built.Surface.ContainsKey((cell.X + step.Item1, cell.Z + step.Item2)));
 
-        foreach (var road in roads)
-            foreach (var end in new[] { road.From, road.To }.Distinct())
+        foreach (var (road, line) in roads)
+            foreach (var end in new[] { line[0], line[^1] }.Distinct())
                 if (!Place(end, road))
                     yield return new Finding(DressingRules.RoadEnd,
-                        $"road '{road.Owner.Unit}' ends at ({end.X}, {end.Z}), on no objective, spawn, building, "
+                        $"road '{road.Unit}' ends at ({end.X}, {end.Z}), on no objective, spawn, building, "
                         + "cave mouth, other road or void",
-                        Severity.Complaint, Field: "dressing.props", Subjects: [road.Owner.Unit]);
+                        Severity.Complaint, Field: "dressing.props", Subjects: [road.Unit]);
     }
 
     /// <summary><b><c>DR-SKY</c></b>: every block of a cloud or a goal marker lies over the build ceiling.</summary>

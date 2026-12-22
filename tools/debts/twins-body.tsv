@@ -28,8 +28,6 @@ src/PgmStudio.Api/Services/WorldUrlImport.cs	WorldUrlImport.Refuse(int,string,st
 src/PgmStudio.Build/Composition/Boards/Refinement.cs	Refinement.Text(JsonNode?)	1
 src/PgmStudio.Build/Composition/Evaluate/Terms/GoalTerms.cs	GoalSpawnDistance.Subjects(EvalContext)	1
 src/PgmStudio.Build/Composition/Evaluate/Terms/GoalTerms.cs	GoalSpawnRatio.Subjects(EvalContext)	1
-src/PgmStudio.Build/Composition/Evaluate/Terms/ObjectiveTerms.cs	WoolWoolDistance.Evidence(EvalContext,double,Band)	1
-src/PgmStudio.Build/Composition/Evaluate/Terms/SpawnTerms.cs	SpawnWoolDistance.Evidence(EvalContext,double,Band)	1
 src/PgmStudio.Build/Composition/Evaluate/Terms/SpawnTerms.cs	SpawnWoolDistance.Subjects(EvalContext)	1
 src/PgmStudio.Build/Composition/Evaluate/Terms/TriangleTerms.cs	SpawnWoolRatio.Subjects(EvalContext)	1
 src/PgmStudio.Build/Composition/Evaluate/Terms/TriangleTerms.cs	SpawnWoolSpread.Subjects(EvalContext)	1

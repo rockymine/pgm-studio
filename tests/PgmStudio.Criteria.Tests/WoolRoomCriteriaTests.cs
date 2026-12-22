@@ -1,6 +1,5 @@
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Geom;
-using PgmStudio.Build.Stamping;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Tests;
 using PgmStudio.Vocabulary;

@@ -1,3 +1,4 @@
+using PgmStudio.Criteria;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Geom;
 using PgmStudio.Build.Composition.Derive;
@@ -6,19 +7,14 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Composition.Evaluate.Terms;
 
-/// <summary>WL2: spawn and wool sit apart. Distance is <b>the walk over the walkable surface</b>
-/// (terrain + build cells), not straight-line — the same measure as <see cref="WoolWoolDistance"/> — so it is
-/// how far a player actually travels from spawn to the objective, routing around voids. Measured as the smallest
-/// spawn→wool traversal (the nearest wool to spawn); only applies when both a spawn and a wool exist. Draws the
-/// spawn, the nearest wool, and the route between them.</summary>
-public sealed class SpawnWoolDistance : SoftTerm
+/// <summary>The walk from a team's spawn to the wool nearest it.</summary>
+public sealed class SpawnWoolDistance : ClosestWalk
 {
     public override string Id => "spawn-wool-distance";
     public override string RuleId => LayoutRules.WoolSpawnDistance;
+    public override Limit Limit => SpacingCriteria.WoolFromSpawn.Limit;
 
-    public override double? Value(EvalContext ctx) => Closest(ctx).Blocks;
-
-    public override MeasureUnit Unit => MeasureUnit.Blocks;
+    protected override (double? Blocks, (int, int)? A, (int, int)? B, string First, string Second) Pair(EvalContext ctx) => Closest(ctx);
 
     protected override string Reads(EvalContext ctx, string value)
     {
@@ -29,15 +25,6 @@ public sealed class SpawnWoolDistance : SoftTerm
     protected override IReadOnlyList<string> Subjects(EvalContext ctx) =>
         ctx.Walks.Spawns.Select(s => s.Owner).Concat(ctx.Walks.Wools.Select(w => w.Owner)).Distinct().ToList();
 
-    protected override IReadOnlyList<Evidence> Evidence(EvalContext ctx, double value, Band band)
-    {
-        var (_, a, b, _, _) = Closest(ctx);
-        return a is null || b is null
-            ? []
-            : SurfaceNav.RouteEvidence(ctx.Walks.Ground, a.Value, b.Value, $"{value:0} < {band.Lo:0}");
-    }
-
-    // The nearest spawn→wool pair by surface traversal, in blocks, its endpoint cells and the two markers' ids.
     internal static (double? Blocks, (int, int)? A, (int, int)? B, string Spawn, string Wool) Closest(EvalContext ctx)
     {
         var ground = ctx.Walks.Ground;
@@ -77,9 +64,7 @@ public sealed class SpawnWoolFloor : ILayoutTerm
         var (blocks, a, b, _, _) = SpawnWoolDistance.Closest(ctx);
         if (blocks is null || blocks.Value >= MinBlocks) return TermScores.Clean(this);
 
-        var evidence = a is null || b is null
-            ? (IReadOnlyList<Evidence>)[]
-            : SurfaceNav.RouteEvidence(ctx.Walks.Ground, a.Value, b.Value, $"{blocks:0} < {MinBlocks}");
+        var evidence = SurfaceNav.RouteEvidence(ctx.Walks.Ground, a, b, blocks.Value, MinBlocks);
         var subjects = ctx.Walks.Spawns.Select(s => s.Owner).Concat(ctx.Walks.Wools.Select(w => w.Owner)).Distinct().ToList();
         return TermScores.Violated(this, $"the walking distance from a spawn to its nearest wool is {blocks:0} blocks, less than {MinBlocks} blocks", subjects, evidence,
             new Measurement(blocks.Value, Low: MinBlocks));

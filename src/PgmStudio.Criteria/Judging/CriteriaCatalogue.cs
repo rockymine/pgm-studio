@@ -1,5 +1,4 @@
 using PgmStudio.Analysis.Playability;
-using PgmStudio.Build.Dressing;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Intent;
@@ -24,11 +23,10 @@ public static class CriteriaCatalogue
 
     /// <summary>Every judgement of the catalogue on one built map, with the middle front read.</summary>
     /// <param name="surface">The course each column's ground tops at.</param>
-    /// <param name="routes">The routes the strokes were laid along.</param>
     /// <param name="onFoot">The ground walked.</param>
     /// <param name="laidTo">The symmetry the world was built to, or null.</param>
     public static (IReadOnlyList<Judgement> Judgements, ZoneFront.Reading? Front) Judge(VoxelWorld world, WorldProvenance record, MapIntent intent,
-        IReadOnlyDictionary<(int X, int Z), int> surface, IReadOnlyList<StrokeRoute> routes, WalkGround onFoot, SymmetryFrame? laidTo)
+        IReadOnlyDictionary<(int X, int Z), int> surface, WalkGround onFoot, SymmetryFrame? laidTo)
     {
         var statements = ZoneStatements.Of(intent);
         var reached = OnFoot.Reached(statements.Spawns ?? [], onFoot);
@@ -45,7 +43,7 @@ public static class CriteriaCatalogue
             .. EnclosureCriteria.Judge(record),
             .. ChestCriteria.Judge(world),
             .. SymmetryCriteria.Judge(world, record, laidTo),
-            .. PathCriteria.Judge(record, routes),
+            .. PathCriteria.Judge(record),
             .. WoolRoomCriteria.Judge(world, record, statements.Floor, places, onFoot),
             .. SpawnCriteria.Judge(record, intent, onFoot),
             .. WallCriteria.Judge(record, onFoot),
@@ -55,7 +53,7 @@ public static class CriteriaCatalogue
             .. PieceCriteria.Unreached(record, onFoot, walked),
             .. zones,
             .. StatementCriteria.Judge(intent),
-            .. SpacingCriteria.Judge(world, record, intent, onFoot, routes),
+            .. SpacingCriteria.Judge(world, record, intent, onFoot),
             .. AlignmentCriteria.Judge(record, intent),
             .. GoalSightCriteria.Judge(world, record, intent, onFoot),
         ], front);
