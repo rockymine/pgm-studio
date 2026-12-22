@@ -16,11 +16,11 @@ public static class RoomHouses
     /// <summary>The wings raised over a room's frame, and the findings that left the joined ones out.</summary>
     /// <param name="house">The house on its image; one wing answers none.</param>
     /// <param name="frame">The room's walls; a frame with none raises no building.</param>
-    /// <param name="region">The rectangles the wings have to stay inside.</param>
+    /// <param name="region">The rings the wings have to stay inside.</param>
     /// <param name="owner">The room the findings name.</param>
     /// <param name="turn">How the house is turned from the authored one.</param>
     public static (IReadOnlyList<Wing> Wings, IReadOnlyList<Finding> Refused) Of(
-        RoomHouse? house, RoomFrame frame, IReadOnlyList<Rectangle> region, string owner, Turn turn = Turn.None)
+        RoomHouse? house, RoomFrame frame, IReadOnlyList<RegionRing> region, string owner, Turn turn = Turn.None)
     {
         if (house is not { Wings.Count: > 1 } || frame.Wall == 0) return ([], []);
         var wings = new List<Wing> { new(frame.MinX, frame.MinZ, frame.MaxX - 1, frame.MaxZ - 1, house.Wings[0].Spec) };
@@ -31,7 +31,7 @@ public static class RoomHouses
         }
 
         var outside = wings.Skip(1).Select((wing, index) => (wing, index: index + 1))
-            .FirstOrDefault(entry => !Inside(entry.wing, region));
+            .FirstOrDefault(entry => !region.HoldsAll(entry.wing.Rect));
         if (outside.index > 0)
             return ([], [new Finding(RoomFrameRules.FootprintOffPiece,
                 $"wing {outside.index} of the house of '{owner}' reaches outside the region of its room, and the "
@@ -42,14 +42,5 @@ public static class RoomHouses
         return joints.Refuses
             ? ([], [.. joints.Refusals.Select(finding => finding with { Severity = Severity.Complaint, Subjects = [owner] })])
             : (plan.Wings, []);
-    }
-
-    private static bool Inside(Wing wing, IReadOnlyList<Rectangle> region)
-    {
-        for (var x = wing.MinX; x <= wing.MaxX; x++)
-            for (var z = wing.MinZ; z <= wing.MaxZ; z++)
-                if (!region.Any(rect => RegionSpan.HoldsBlock(rect, x, z)))
-                    return false;
-        return true;
     }
 }

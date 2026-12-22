@@ -1,4 +1,5 @@
 using PgmStudio.Geom;
+using PgmStudio.Intent;
 
 namespace PgmStudio.Pgm.Authoring;
 
@@ -39,24 +40,20 @@ internal static class ZoneWriter
     /// <summary>The prefix of the damage filters a harmless zone writes, so a rebuild can find its own.</summary>
     public const string HarmlessPrefix = "__harmless-";
 
-    /// <summary>A footprint of rects as one region, several unioned under numbered child ids.</summary>
-    public static void Region(Dict doc, string id, string category, IReadOnlyList<Rectangle> rects)
+    /// <summary>A footprint of rings as one region, several unioned under numbered child ids.</summary>
+    public static void Region(Dict doc, string id, string category, IReadOnlyList<RegionRing> rings)
     {
-        Dict RectDict(string rid, Rectangle r) => new()
-        {
-            ["type"] = "rectangle", ["id"] = rid, ["category"] = category,
-            ["coords"] = new Dict { ["min_x"] = r.MinX, ["min_z"] = r.MinZ, ["max_x"] = r.MaxX, ["max_z"] = r.MaxZ },
-        };
-        if (rects.Count == 1) { RegionEditor.CreateRegion(doc, RectDict(id, rects[0])); return; }
-        var rectIds = new List<string>();
-        for (var i = 0; i < rects.Count; i++)
-        {
-            var rid = $"{id}-{i + 1}";
-            RegionEditor.CreateRegion(doc, RectDict(rid, rects[i]));
-            rectIds.Add(rid);
-        }
-        RegionEditor.Gather(doc, id, rectIds);
+        if (rings.Count == 1) RegionEditor.CreatePolygon(doc, id, rings[0].Corners, category);
+        else RegionEditor.Gather(doc, id, Rings(doc, id, category, rings));
     }
+
+    /// <summary>Each ring as its own region, numbered after <paramref name="prefix"/>; their ids.</summary>
+    public static List<string> Rings(Dict doc, string prefix, string category, IReadOnlyList<RegionRing> rings) =>
+        [.. rings.Select((ring, at) =>
+        {
+            RegionEditor.CreatePolygon(doc, $"{prefix}-{at + 1}", ring.Corners, category);
+            return $"{prefix}-{at + 1}";
+        })];
 
     /// <summary>Write <paramref name="rules"/> over <paramref name="regionId"/>.</summary>
     public static void Rules(Dict doc, string regionId, ZoneRules rules)

@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
@@ -33,14 +34,14 @@ public sealed class WoolGeneratorTests
     {
         var doc = new Dict();
         var first = TwoTeams(new MonumentIntent { Team = "red-team", Location = new Pt(-40, 10, 0) });
-        IntentGenerator.Apply(doc, first with { Wools = [first.Wools![0] with { Protection = [new(35, -5, 45, 5)] }] });
+        IntentGenerator.Apply(doc, first with { Wools = [first.Wools![0] with { Protection = [new Rectangle(35, -5, 45, 5)] }] });
         await Assert.That(Ids(doc, "regions")).Contains("blue-red-monument");
         await Assert.That(Ids(doc, "filters")).Contains("blues-woolrooms-filter");
 
         IntentGenerator.Apply(doc, new MapIntent
         {
             Teams = TwoTeams().Teams,
-            Wools = [new WoolIntent { Owner = "red-team", Color = "blue", Spawn = new Pt(40, 8, 0), Protection = [new(35, -5, 45, 5)],
+            Wools = [new WoolIntent { Owner = "red-team", Color = "blue", Spawn = new Pt(40, 8, 0), Protection = [new Rectangle(35, -5, 45, 5)],
                                       Monuments = [new MonumentIntent { Team = "blue-team", Location = new Pt(-40, 10, 0) }] }],
         });
 
