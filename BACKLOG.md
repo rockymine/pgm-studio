@@ -263,7 +263,7 @@ what is gathered here is the parked and dormant slices of the same surface.
   Add a *Bend* action on a selected polygon (edges and wander as two sliders, a preview, one undo step) in
   `SketchInspector`, calling the route. `docs/tools/sketch.md`.
 
-- [ ] **TS264 — A mesh over a regular lattice picks its diagonals by rounding.** Where four `points` of a `mesh` shape
+- [ ] **TS265 — A mesh over a regular lattice picks its diagonals by rounding.** Where four `points` of a `mesh` shape
   lie on one circle, as on any square lattice, either diagonal is a right answer and the last digit of the coordinates
   decides which `Delaunay` takes. Moving the grid by half a block flips some: on `sonnet55-redfane-cut` it moved 166
   blocks, the tops by one course. Give ties one rule that does not depend on where the grid starts. It moves blocks on
