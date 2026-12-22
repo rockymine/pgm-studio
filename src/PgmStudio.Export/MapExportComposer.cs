@@ -375,7 +375,6 @@ public static class MapExportComposer
                         + $"({under.X}, {under.Z})",
                         Subjects: [wool.Owner]));
 
-        findings.AddRange(GoalsSharingGround(standing));
         return findings;
     }
 
@@ -415,36 +414,6 @@ public static class MapExportComposer
         foreach (var core in standing.Intent.Cores ?? [])
             Ask("core", core.GoalName, standing.BoxOf(core), core.Float, core.StampsOff);
         return findings;
-    }
-
-    private static IEnumerable<Finding> GoalsSharingGround(Standing standing)
-    {
-        var placed = PlacedBoxes(standing).ToList();
-        for (var i = 0; i < placed.Count; i++)
-            for (var j = i + 1; j < placed.Count; j++)
-            {
-                if (!placed[i].Box.Intersects(placed[j].Box)) continue;
-                yield return new Finding(ObjectiveRules.GoalsShareGround,
-                    $"the {placed[i].Kind} '{placed[i].Name}' {Span(placed[i].Box)} and "
-                    + $"the {placed[j].Kind} '{placed[j].Name}' {Span(placed[j].Box)} overlap",
-                    Subjects: [placed[i].Name, placed[j].Name]);
-            }
-    }
-
-    /// <summary>A box as a reader checks it in-game: the two corners, nothing else. The record's own
-    /// <c>ToString</c> prints its derived widths too, which is three numbers of noise per corner in a
-    /// sentence whose whole job is a coordinate.</summary>
-    private static string Span(BlockCuboid box) =>
-        $"from ({box.MinX}, {box.MinY}, {box.MinZ}) to ({box.LastX}, {box.LastY}, {box.LastZ})";
-
-    private static IEnumerable<(string Kind, string Name, BlockCuboid Box)> PlacedBoxes(Standing standing)
-    {
-        foreach (var destroyable in standing.Intent.Destroyables ?? [])
-            if (standing.BoxOf(destroyable) is { } box)
-                yield return ("monument", destroyable.GoalName, box);
-        foreach (var core in standing.Intent.Cores ?? [])
-            if (standing.BoxOf(core) is { } box)
-                yield return ("core", core.GoalName, box);
     }
 
     private static IEnumerable<PlacedGoal> PlacedGoals(Standing standing)

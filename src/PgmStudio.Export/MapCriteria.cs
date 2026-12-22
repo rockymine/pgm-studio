@@ -19,9 +19,9 @@ public static class MapCriteria
     public static Space SpaceOf(BuiltWorld built, WalkGround ground) =>
         new(built.Provenance, built.World, ground, built.Regions, built.Standing, built.Surface, built.Intent.Symmetry);
 
-    /// <summary>What the built map breaks of the criteria on where a goal may stand.</summary>
-    public static IEnumerable<Finding> OfGoalPlaces(BuiltWorld built) =>
-        CriteriaCatalogue.Judge(new Space(built.Provenance, built.World, Standing: built.Standing), GoalPlaceCriteria.All)
+    /// <summary>What the built map breaks of the criteria on where a goal stands and what it keeps.</summary>
+    public static IEnumerable<Finding> OfGoals(BuiltWorld built) =>
+        CriteriaCatalogue.Judge(new Space(built.Provenance, built.World, Standing: built.Standing), [.. GoalPlaceCriteria.All, .. GoalBlockCriteria.All])
             .Where(judgement => !judgement.Met).Select(judgement => judgement.Raised());
 
     /// <summary>Every failing judgement with a verdict that the build did not already report.</summary>

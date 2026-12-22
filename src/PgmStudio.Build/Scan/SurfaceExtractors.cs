@@ -67,7 +67,7 @@ public static class SurfaceExtractors
         var exclude = excludeIds ?? CleanBaseExclude;
         foreach (var chunk in chunks)
         {
-            var (ids, _) = BuildVolume(chunk);
+            var (ids, data) = BuildVolume(chunk);
             var baseX = chunk.ChunkX * 16;
             var baseZ = chunk.ChunkZ * 16;
             for (var lz = 0; lz < 16; lz++)
@@ -84,7 +84,7 @@ public static class SurfaceExtractors
                         int id = ids[(y << 8) | col];
                         if (id == 0 || exclude.Contains(id)) return false;
                         if (y <= FloorMarkerMaxY && FloorMarkerIds.Contains(id)) return false;   // build-region marker
-                        return !erased.Erases(worldX, y, worldZ, id);
+                        return !erased.Erases(worldX, y, worldZ, id, data[(y << 8) | col]);
                     }
 
                     for (var y = 0; y <= 255; y++)

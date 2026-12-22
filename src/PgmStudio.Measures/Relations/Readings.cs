@@ -71,7 +71,7 @@ internal static class Readings
     private static IReadOnlyList<Loss> Losing(Space space, Subject subject) =>
         [.. space.Lost.GetValueOrDefault(subject.Thing(), []).Where(loss => loss.How != Taken.Coloured && (subject.Part is null || loss.Part == subject.Part))];
 
-    private static Reading Of(IReadOnlyList<Loss> losses, double value, string words, Func<Loss, PieceId> other)
+    internal static Reading Of(IReadOnlyList<Loss> losses, double value, string words, Func<Loss, PieceId> other)
     {
         var others = losses.GroupBy(other).Select(group => (Piece: group.Key, Blocks: group.Sum(loss => loss.Courses.Count)))
             .OrderByDescending(group => group.Blocks).ThenBy(group => group.Piece.ToString(), StringComparer.Ordinal).ToList();
