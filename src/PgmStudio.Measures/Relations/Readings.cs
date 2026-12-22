@@ -45,6 +45,12 @@ internal static class Readings
     internal static IEnumerable<Reading>? Lost(Space space, Subject subject, string? against, int broken) =>
         Losing(space, subject) is { Count: > 0 } lost ? [Of(lost, lost.Sum(loss => loss.Courses.Count), "taken by", loss => loss.By.Piece)] : [];
 
+    internal static IEnumerable<Reading>? PropsShareLost(Space space, Subject map, string? against, int broken) =>
+        space.Lost.Keys.Where(piece => Array.IndexOf(Bodies, piece.Kind) >= 0).OrderBy(piece => $"{piece}", StringComparer.Ordinal)
+            .SelectMany(piece => ShareLost(space, new Subject(piece, against), null, broken)!.Select(reading => reading with { Subject = piece }));
+
+    private static readonly string[] Bodies = [PieceKinds.Tree, PieceKinds.Boulder, PieceKinds.House, PieceKinds.Schematic, PieceKinds.Cloud];
+
     internal static IEnumerable<Reading>? ShareLost(Space space, Subject subject, string? against, int broken) =>
         Losing(space, subject) is { Count: > 0 } lost
             ? [Of(lost, Math.Round(Losses.Share(space.Record, subject, lost), 1), "taken by", loss => loss.By.Piece)] : [];
@@ -63,7 +69,7 @@ internal static class Readings
     }
 
     private static IReadOnlyList<Loss> Losing(Space space, Subject subject) =>
-        [.. space.Lost.GetValueOrDefault(subject.Thing(), []).Where(loss => subject.Part is null || loss.Part == subject.Part)];
+        [.. space.Lost.GetValueOrDefault(subject.Thing(), []).Where(loss => loss.How != Taken.Coloured && (subject.Part is null || loss.Part == subject.Part))];
 
     private static Reading Of(IReadOnlyList<Loss> losses, double value, string words, Func<Loss, PieceId> other)
     {

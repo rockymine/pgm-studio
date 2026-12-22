@@ -74,6 +74,7 @@ public static class MeasureCatalogue
         new("extent", "laid over", "blocks", typeof(Losses), nameof(Losses.Of), Readings.LaidOver),
         new("extent", "lost", "blocks", typeof(Losses), nameof(Losses.Of), Readings.Lost, EveryPiece: true),
         new("extent", "share lost", "percent", typeof(Losses), nameof(Losses.Share), Readings.ShareLost, EveryPiece: true),
+        new("extent", "share lost by a prop", "percent", typeof(Losses), nameof(Losses.Share), Readings.PropsShareLost, EveryPiece: true),
         new("extent", "within", "columns", typeof(Extent), nameof(Extent.Within), Readings.Within),
         new("extent", "inside", "columns", typeof(Extent), nameof(Extent.Inside), Readings.Inside),
         new("extent", "unlike its image", "columns", typeof(Images), nameof(Images.Unlike), Readings.UnlikeItsImage),
