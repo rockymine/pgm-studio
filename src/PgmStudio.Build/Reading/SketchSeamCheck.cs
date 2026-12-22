@@ -22,7 +22,6 @@ public static class SketchSeamCheck
     /// no ground.</summary>
     public static Findings Check(string layoutJson, MapIntent intent, Fold? board = null)
     {
-        intent = WoolDoors.Settled(intent, layoutJson);
         if (SketchGround.Of(layoutJson, intent) is not { } ground) return Findings.None;
         var areas = SketchGround.AuthoredAreas(intent, board);
         var lanes = SketchGround.AuthoredLanes(intent, board);
@@ -59,7 +58,8 @@ public static class SketchSeamCheck
             if (!own.TryGetValue((column.X, column.Z), out var ownTop) || column.YTop > ownTop) own[(column.X, column.Z)] = column.YTop;
         }
         findings.AddRange(ShapeSteps(layoutJson, intent, byLayer));
-        var entries = (intent.Wools ?? []).SelectMany(wool => Entries(wool).Select(side => (Wool: wool.Id, Side: side)))
+        var doors = WoolDoors.Over(layoutJson, intent);
+        var entries = (intent.Wools ?? []).SelectMany(wool => Entries(wool, doors(wool)).Select(side => (Wool: wool.Id, Side: side)))
             .ToList();
 
         foreach (var wall in (intent.Structures?.Walls ?? []).Where(wall => Authored(wall.Stamp)))
@@ -175,10 +175,10 @@ public static class SketchSeamCheck
     }
 
     // The sides of a wool's region its doors open through: a side of the region's bounds per edge a door faces.
-    private static IEnumerable<Wall> Entries(WoolIntent wool)
+    private static IEnumerable<Wall> Entries(WoolIntent wool, IReadOnlyList<StatedDoor> doors)
     {
         if (wool.Protection.Count == 0) yield break;
-        var edges = StatedDoor.Asked(wool.Doors).Select(door => door.Edge).ToHashSet();
+        var edges = StatedDoor.Asked(doors).Select(door => door.Edge).ToHashSet();
         foreach (var side in Walls([Rectangle.Around(wool.Protection)]).Where(side => edges.Contains(side.Edge))) yield return side;
     }
 

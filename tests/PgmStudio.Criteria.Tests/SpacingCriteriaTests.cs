@@ -46,7 +46,7 @@ public sealed class SpacingCriteriaTests
             ],
         };
         if (path is not null) record.Road(new PieceId(PieceKinds.Stroke, "lane", 0), path, 0);
-        return CriteriaCatalogue.Judge(new Space(record, world, ground, Intent: intent), SpacingCriteria.All);
+        return CriteriaCatalogue.Judge(new Space(record, world, ground, Standing: Standing.Stated(intent)), SpacingCriteria.All);
     }
 
     [Test]

@@ -99,8 +99,8 @@ public static class SpacingCriteria
     /// <summary>Every thing at fault, with its blocks and what was walked.</summary>
     internal static IReadOnlyList<Judgement> Judge(Space space)
     {
-        if (space is not { World: { } world, Ground: { } ground, Record: var record }) return [];
-        var things = Things(space, ground);
+        if (space is not { World: { } world, Ground: { } ground, Record: var record, Standing: { } standing }) return [];
+        var things = Things(space, standing, ground);
         var faults = new List<Judgement>(Behind(world, record, space.Zones.Floor, things));
         var paths = record.PiecesLaying(StampParts.Paving).SelectMany(path => path.Shape!.Centreline()).ToHashSet();
         if (paths.Count > 0)
@@ -181,7 +181,7 @@ public static class SpacingCriteria
         }
     }
 
-    private static List<Spaced> Things(Space space, WalkGround ground)
+    private static List<Spaced> Things(Space space, Standing standing, WalkGround ground)
     {
         var (record, expanded) = (space.Record, space.Stated);
         var things = new List<Spaced>();
@@ -190,9 +190,9 @@ public static class SpacingCriteria
             if (Extent.Box(record, new Subject(stamp, part)) is { } box && Walk.SeatBy(box, ground) is { } seat)
                 things.Add(new Spaced(stamp, Goal, team, seat, [.. box.Blocks()]));
         foreach (var spawn in expanded.Spawns)
-            if (space.SeatAt(spawn.Point) is { } seat) things.Add(new Spaced(spawn.Stamp, Spawn, spawn.Team, seat, [(seat.X, seat.Y, seat.Z)]));
+            if (space.SeatAt(standing.PointOf(spawn)) is { } seat) things.Add(new Spaced(spawn.Stamp, Spawn, spawn.Team, seat, [(seat.X, seat.Y, seat.Z)]));
         foreach (var wool in expanded.Wools ?? [])
-            if (space.SeatAt(wool.Spawn) is { } seat) things.Add(new Spaced(wool.Stamp, Wool, wool.Owner, seat, [(seat.X, seat.Y, seat.Z)]));
+            if (space.SeatAt(standing.PointOf(wool)) is { } seat) things.Add(new Spaced(wool.Stamp, Wool, wool.Owner, seat, [(seat.X, seat.Y, seat.Z)]));
         return things;
     }
 

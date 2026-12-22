@@ -32,13 +32,13 @@ PGM itself floors `BlockRegion` but keeps wool locations as raw vectors. Already
 ### Orbits are materialized at authoring time — the stored intent is already per-team complete
 The Configure wizard *stores* the full orbit: `SpawnStep.PlaceAndOrbit` orbit-fills spawns for
 every team, `ProtectionStep` writes every team's rects, and the wool sub-steps write one wool
-per owner. `SymmetryExpander.Expand` at export time is a **fill-in for missing entries only**
+per owner. `SymmetryExpander.Expand` at build and export time is a **fill-in for missing entries only**
 (it seeds a `have` set from what's authored and skips existing teams), so for wizard-authored
 intents it is a no-op.
 
-- *Looks wrong:* a consumer that iterates only `intent.Spawns`/`intent.Wools` (e.g.
-  `WorldBuilder`) appears to miss the mirrored teams that `SymmetryExpander` "will add
-  later" — but those teams are already present in the stored intent, so world and XML agree.
+- *Looks wrong:* a consumer that iterates only `intent.Spawns`/`intent.Wools` appears to miss the mirrored teams, and
+  those teams are already present in the stored intent. `WorldBuilder` expands before it places anything, so an
+  intent stating one side and a symmetry gets its other sides in the world and in the XML.
 - *Enforced:* `SpawnStep.razor.cs` (`PlaceAndOrbit` + `WriteIntent`),
   `SymmetryExpander.FillSpawns`/`FillWools` dedup guards, and `OrbitAssignment`, which computes the copies in C# for the phases
   that store them.
@@ -48,8 +48,7 @@ Every producer of `intent.Spawns` dedupes by team: `SpawnStep.PlaceAndOrbit` gua
 `spawns.All(s => s.Team != tk)`, `SymmetryExpander.FillSpawns` skips teams already in its
 `have` set, and `LaneMapGenerator` emits exactly one spawn per team slot.
 
-- *Looks wrong:* code keyed on team id alone (e.g. `WorldBuilder`'s
-  `monLoc[(woolIndex, team)]` indexer) appears to lose data if a team had two spawns — the
+- *Looks wrong:* code keyed on team id alone (e.g. `Standing.MonumentsOf`) appears to lose data if a team had two spawns — the
   overwrite is real but the state is unreachable.
 - *Enforced:* the three producers above; no other code path appends to `intent.Spawns`.
 
@@ -113,28 +112,20 @@ the ground takes its `.Ground`.
 - *Enforced:* `Analysis/Playability/NavPoints.cs` (reads all four kinds, each with its owner);
   `Traversability.Check`'s `gating` list is spawn/wool/destroyable/core.
 
-### The resolved intent is a build output and is not stored
-`WorldBuilder` returns a `MapIntent` with every goal box cast, spawns snapped to the structures it
-placed, monument locations filled in, `Build.MaxHeight` measured off the terrain, stamp seeds derived
-and a goal's `materials` corrected where its size made the authored one wrong. None of that is written
-back over the authored intent, and nothing caches it beside one.
+### The build leaves the intent as its author stated it
+A build decides where a piece ends up: the box of a goal, the point a player spawns at, the cell of a monument, the
+height players build to. None of that is written into an intent, stored or not. `Standing` answers it, from the build
+log and by the piece's id, and `map.xml` and every check of a built world ask there.
 
-- *Looks wrong:* the build resolves all that and throws it away, so a read taken before the next build
-  cannot see a destroyable at all — the document skips a goal whose box is not cast, and that is what
-  left the early playability reads answering over a destroy map's spawns alone (`TC5`).
-- *Storing it buys the places nothing:* a goal's footprint is `ObjectiveFootprint.Centred(anchor, style)`
-  — anchor and style, no terrain. Only `baseY` reads the surface. On `elderwold-10` the authored anchor
-  is `(-20, 90)` and the cast region is `min="-21,25,89" max="-17,29,93"`: the X and Z were knowable all
-  along and the **Y** is the whole of what the build added. A navigation point has no Y, so it reads the
-  anchor and gets the same place.
-- *And it would have no reader:* every consumer of `ResolvedIntent` — `MapExportComposer.BuildAndCompose`,
-  `WorldReads.LoadAsync`, `SketchEndpoints` — is inside a call that has just built the world. A stored
-  copy would be a cache with nothing to serve and a staleness to manage.
-- *The cost of storing it is the level separation:* over the authored intent it replaces what the author
-  asked for with what the build did, so Configure would show a corrected material nobody typed and the
-  next compile would flip it back; in an artifact of its own it goes stale the moment the layout moves.
-- *Enforced:* `Api/Services/DeclaredGoals.cs` reads the authored anchor; `WorldBuilder` writes no intent
-  artifact.
+- *Looks wrong:* a read taken with no built world at hand has no box for a goal, and the document skips a goal without
+  one. `Standing.Stated` answers such a read from what the intent states.
+- *What a read without a world does:* a goal's footprint is its anchor and its style, and only its height needs the
+  ground. `Api/Services/DeclaredGoals.cs` reads the anchor and gets the same place.
+- *Why nothing is stored:* a position written into the intent replaces what the author asked for with what one build
+  did, and it is wrong as soon as the layout moves.
+- *What is not a block:* the doors read off the ground, the material a goal is corrected to and the build height are
+  no pieces of the log, so the build hands them to `Standing` itself.
+- *Enforced:* `StandingTests`, and `DestroyableWorldTests` compares a built intent with the stated one.
 
 ### Protection regions gate traversability per team, and a defender is asked for the border
 One navigability map cannot see the one way a small floating goal genuinely becomes unreachable: an

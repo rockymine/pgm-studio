@@ -28,14 +28,11 @@ internal static class SketchPreviews
     public static SketchPreview Of(BuiltWorld world, Func<SketchPreview> read) =>
         Worlds.GetValue(world, _ => new Lazy<SketchPreview>(read, LazyThreadSafetyMode.ExecutionAndPublication)).Value;
 
-    /// <summary>The preview of the world <paramref name="layout"/> built: the layout's own findings, every
-    /// column's runs, and the findings read off the build — the goals standing over the void (<c>OB17</c>), asked
-    /// here because this build already paid for the ground and the resolved goals, and a building whose
-    /// neighbours have no ground to meet it on (<c>WX11</c>), which nothing else reports.</summary>
+    /// <summary>The preview of the world a layout built: the layout's findings, every column's runs and the build's findings.</summary>
     public static SketchPreview Of(BuiltWorld world, SketchLayout? layout) =>
         Of(world, () => new SketchPreview(
             SketchLayoutCheck.Check(layout),
             WorldColumnPayload.Of(world.World, world.Columns),
-            MapExportComposer.CheckGoalPlacement(world.Columns!, world.ResolvedIntent, world.Shells),
+            MapExportComposer.CheckGoalPlacement(world.Columns!, world.Standing, world.Shells),
             MapExportComposer.CheckStructureSites(world)));
 }

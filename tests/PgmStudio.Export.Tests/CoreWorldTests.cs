@@ -26,19 +26,19 @@ public sealed class CoreWorldTests
 {
     private static readonly CoreIntent Marker = new() { Anchor = new Pt(15, 12, 0) };
 
-    private static (VoxelWorld World, MapIntent Resolved) Build(CoreIntent red)
+    private static (VoxelWorld World, Standing Standing) Build(CoreIntent red)
     {
         var board = new TestBoard(name: "DTC Probe").Land(5, -10, 25, 10, 12).Core(red);
         var built = WorldBuilder.Build(board.Layout().ToJson(), board.Intent());
-        return (built.World, built.ResolvedIntent);
+        return (built.World, built.Standing);
     }
 
     [Test]
     public async Task The_default_casing_is_a_5x5x5_obsidian_shell_around_3x3x3_lava()
     {
-        var (world, resolved) = Build(Marker);
-        await Assert.That(resolved.Cores!.Count).IsEqualTo(2);
-        var box = resolved.Cores![0].Box!.Value;
+        var (world, standing) = Build(Marker);
+        await Assert.That(standing.Intent.Cores!.Count).IsEqualTo(2);
+        var box = standing.BoxOf(standing.Intent.Cores![0])!.Value;
         await Assert.That((box.Width, box.Height, box.Depth)).IsEqualTo((5, 5, 5));
 
         int obsidian = 0, lava = 0;
@@ -61,7 +61,7 @@ public sealed class CoreWorldTests
         var board = new TestBoard(name: "DTC Probe").Land(5, -10, 25, 10, 12).Core(Marker);
         var built = WorldBuilder.Build(board.Layout().ToJson(), board.Intent());
 
-        foreach (var core in built.ResolvedIntent.Cores!)
+        foreach (var core in built.Intent.Cores!)
             await Assert.That(built.Provenance.BlocksOf(core.Stamp).Count).IsGreaterThan(0);
     }
 
@@ -69,8 +69,8 @@ public sealed class CoreWorldTests
     public async Task The_lava_is_fully_enclosed_and_the_cap_is_on_by_default()
     {
         // 65% of corpus cores cap the lava; open-top is a real but minority style, hence a flag.
-        var (world, resolved) = Build(Marker);
-        var box = resolved.Cores![0].Box!.Value;
+        var (world, standing) = Build(Marker);
+        var box = standing.BoxOf(standing.Intent.Cores![0])!.Value;
         var midX = (box.MinX + box.LastX) / 2;
         var midZ = (box.MinZ + box.LastZ) / 2;
         await Assert.That(world.GetBlock(midX, box.LastY, midZ).Id).IsEqualTo(Blocks.Obsidian);
@@ -82,8 +82,8 @@ public sealed class CoreWorldTests
     [Test]
     public async Task Open_top_lifts_the_lava_to_the_rim()
     {
-        var (world, resolved) = Build(Marker with { OpenTop = true });
-        var box = resolved.Cores![0].Box!.Value;
+        var (world, standing) = Build(Marker with { OpenTop = true });
+        var box = standing.BoxOf(standing.Intent.Cores![0])!.Value;
         var midX = (box.MinX + box.LastX) / 2;
         var midZ = (box.MinZ + box.LastZ) / 2;
         await Assert.That(world.GetBlock(midX, box.LastY, midZ).Id).IsEqualTo(Blocks.StationaryLava);
@@ -92,17 +92,17 @@ public sealed class CoreWorldTests
     [Test]
     public async Task The_casing_floats_clear_of_the_terrain_so_leaked_lava_can_fall()
     {
-        var (world, resolved) = Build(Marker);
-        var box = resolved.Cores![0].Box!.Value;
+        var (world, standing) = Build(Marker);
+        var box = standing.BoxOf(standing.Intent.Cores![0])!.Value;
         await Assert.That(world.GetBlock(box.MinX, box.MinY - 1, box.MinZ).Id).IsEqualTo(Blocks.Air);
     }
 
     [Test]
     public async Task Every_cores_region_contains_its_casing_and_its_lava()
     {
-        var (world, resolved) = Build(Marker);
+        var (world, standing) = Build(Marker);
         var doc = new Dict();
-        IntentGenerator.Apply(doc, resolved);
+        IntentGenerator.Apply(doc, standing.Intent, standing);
         var regions = (Dict)doc["regions"]!;
         var emitted = (List<object?>)doc["cores"]!;
         await Assert.That(emitted.Count).IsEqualTo(2);
@@ -133,10 +133,10 @@ public sealed class CoreWorldTests
     {
         // MG24: the marker floats clear of BuildIntent.MaxHeight (globals surface 9 + headroom 11 = 20
         // here) — above build height, so it cannot be reached or griefed.
-        var (world, resolved) = Build(Marker);
-        var floorY = resolved.Build!.MaxHeight!.Value + BuildCeiling.MarkerOver;
+        var (world, standing) = Build(Marker);
+        var floorY = standing.MaxHeight!.Value + BuildCeiling.MarkerOver;
 
-        foreach (var core in resolved.Cores!)
+        foreach (var core in standing.Intent.Cores!)
         {
             var anchorX = (int)Math.Round(core.Anchor.X, MidpointRounding.AwayFromZero);
             var anchorZ = (int)Math.Round(core.Anchor.Z, MidpointRounding.AwayFromZero);
@@ -148,9 +148,9 @@ public sealed class CoreWorldTests
     [Test]
     public async Task The_exported_xml_carries_the_cores_and_reads_back_as_DTC()
     {
-        var (_, resolved) = Build(Marker);
+        var (_, standing) = Build(Marker);
         var doc = new Dict();
-        IntentGenerator.Apply(doc, resolved);
+        IntentGenerator.Apply(doc, standing.Intent, standing);
 
         var xml = XmlWriter.ToXml(Deserializer.FromDict(Serializer.ToDict(Deserializer.FromDict(doc))));
         await Assert.That(xml).Contains("<cores>");

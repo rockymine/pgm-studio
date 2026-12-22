@@ -71,6 +71,9 @@ public static class ObjectiveFootprint
     /// stands on, and the same rect the capture region scopes.</summary>
     public static (int Width, int Depth) ControlPoint(int size) => (size, size);
 
+    /// <summary>The volume a player captures a control point in: the pad and the courses over it.</summary>
+    public static BlockCuboid Capture(BlockCuboid pad) => pad with { MaxY = pad.MinY + ObjectiveDefaults.ControlPointCaptureHeight };
+
     /// <summary>The cell a goal's anchor stands in, a half rounded away from zero.</summary>
     public static (int X, int Z) AnchorCell(double anchorX, double anchorZ)
         => ((int)Math.Round(anchorX, MidpointRounding.AwayFromZero),

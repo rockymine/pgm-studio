@@ -262,6 +262,7 @@ Fold.AuthoredCell(int,int,int)	O7	The cell whose k-th image is this one.
 Fold.Canonical(double,double)	O7	The point standing for the whole orbit of a point, by the cell rule, to a millionth of a block.	
 Fold.Canonical(int,int)	O7	The cell standing for the whole orbit of a cell: of its images, the least z, then the least x.	
 Fold.Copies	O7	The frame of every image beyond the drawn one, in image order.	
+Fold.HoldsNear(double,double,double)	O7	Whether every image of a point lies within reach of it on both axes.	
 Fold.Image(BlockCuboid,int)	O7	The k-th image of a block volume, at the same heights.	
 Fold.Image(ColumnRect,int)	O7	Where the k-th image carries a rectangle of columns, as many columns as it holds.	
 Fold.Image(Columns,int)	O7	The k-th image of a set of columns.	
@@ -337,6 +338,7 @@ HalfPlanes.Cover(IReadOnlyList<(intX,intZ)>)	out	The convex pieces whose union h
 HalfPlanes.Margin	out	The distance, in steps of a block centre along a normal, every plane keeps from the nearest centre.	
 Heading	A9	Facing math in Minecraft's convention, the one PGM's spawn yaw and pitch are written in: yaw 0 looks toward +Z (south) and turns clockwise, 90 west, 180 north and -90 east, always within (-180, 180]; pitch is degrees below the horizon, 90 straight down and -90 straight up.	
 Heading.PitchTo(double,double,double,double,double,double)	A9	Pitch in degrees (range [-90, 90], positive down) for an eye at (x,y,z) looking toward (tx,ty,tz).	
+Heading.SideOf(double)	A9	The side a yaw looks toward most.	
 Heading.Wrap(double)	A9	Any yaw in degrees brought into the game's (-180, 180].	
 Heading.YawTo(double,double,double,double)	A9	Yaw in degrees (range (-180, 180]) for an entity at (x,z) looking toward (tx,tz).	
 HeightField	A4	A height field over a footprint: the continuous surface and the block surface it snaps to.	
@@ -694,6 +696,7 @@ Sides.OfStep(int,int)	A5	The side a step points along, or null for a step that i
 Sides.Opposite(Side)	A5	The side across the shape from this one.	
 Sides.Outward(Side)	A5	The step from a column on this side of a shape to the column outside it.	
 Sides.Positive(Side)	A5	Whether the side is the high end of its axis: the wall standing on a shape's max line.	
+Sides.Toward((doubleX,doubleZ),(doubleX,doubleZ))	A5	The side one point lies on seen from another, east or west on a tie.	
 Sides.Turned(Side,Turn)	A5	The side this one becomes under turn.	
 SingleBlocks	out	Single blocks evened: a column standing a block or more above three of its neighbours is cut to the highest of the three lower ones, and one a block or more below three of them is filled to the lowest of the three higher ones.	
 SingleBlocks.Even(IReadOnlyDictionary<(intX,intZ),int>,Func<(intX,intZ),bool>)	out	The columns of tops that are evened, each with the top it is given.	

@@ -58,7 +58,7 @@ public sealed class BuildCeilingTests
     /// world below the cap — the cage, not the sky marker hanging five over it. A cage is hollow, so this
     /// finds its walls rather than the column through its middle.</summary>
     private static int CageTop(BuiltWorld built) =>
-        Enumerable.Range(0, built.ResolvedIntent.Build!.MaxHeight!.Value).Reverse().First(y =>
+        Enumerable.Range(0, built.Standing.MaxHeight!.Value).Reverse().First(y =>
             Enumerable.Range(-15, 11).Any(x =>
                 Enumerable.Range(5, 11).Any(z => built.World.GetBlock(x, y, z).Id != Blocks.Air)));
 
@@ -72,7 +72,7 @@ public sealed class BuildCeilingTests
     public async Task A_building_standing_on_the_ground_does_not_raise_the_cap()
     {
         var built = WorldBuilder.Build(Flat, Intent());
-        var cap = built.ResolvedIntent.Build!.MaxHeight!.Value;
+        var cap = built.Standing.MaxHeight!.Value;
 
         // The fixture is only meaningful if something really does stand above the ground.
         await Assert.That(CageTop(built)).IsGreaterThan(1);
@@ -87,7 +87,7 @@ public sealed class BuildCeilingTests
     public async Task The_cap_follows_the_terrain_average_rather_than_its_peak()
     {
         var built = WorldBuilder.Build(Stepped, Intent());
-        var cap = built.ResolvedIntent.Build!.MaxHeight!.Value;
+        var cap = built.Standing.MaxHeight!.Value;
 
         await Assert.That(cap).IsGreaterThan(BuildCeiling.Of(1));
         await Assert.That(cap).IsLessThan(BuildCeiling.Of(31));
@@ -125,8 +125,8 @@ public sealed class BuildCeilingTests
 
         await Assert.That(flown.World.GetBlock(-10, 80, 10).Id).IsNotEqualTo(Blocks.Air);   // it is really there
         await Assert.That(CageTop(flown)).IsLessThan(80);                                   // and the cage is under it
-        await Assert.That(flown.ResolvedIntent.Build!.MaxHeight)
-            .IsEqualTo(grounded.ResolvedIntent.Build!.MaxHeight);
+        await Assert.That(flown.Standing.MaxHeight)
+            .IsEqualTo(grounded.Standing.MaxHeight);
     }
 
     /// <summary><b>Nor does an objective.</b> A goal floats over the ground by design — a core on the ground
@@ -150,14 +150,14 @@ public sealed class BuildCeilingTests
             ],
         });
 
-        await Assert.That(floated.ResolvedIntent.Build!.MaxHeight)
-            .IsEqualTo(bare.ResolvedIntent.Build!.MaxHeight);
+        await Assert.That(floated.Standing.MaxHeight)
+            .IsEqualTo(bare.Standing.MaxHeight);
 
         // And a goal cannot reach the DERIVED ceiling at all: the tallest one a core can be is
         // MaxFloat + the tallest casing the offered interiors imply, which is under BuildCeiling.OverGround.
         // The complaint below it is therefore about a ceiling the author stated, not one the ground gave.
-        await Assert.That(floated.ResolvedIntent.Cores![0].Box!.Value.LastY)
-            .IsLessThanOrEqualTo(bare.ResolvedIntent.Build!.MaxHeight!.Value);
+        await Assert.That(floated.Standing.BoxOf(floated.Intent.Cores![0])!.Value.LastY)
+            .IsLessThanOrEqualTo(bare.Standing.MaxHeight!.Value);
     }
 
     /// <summary>A goal marker hangs five over the cap, which is one rule for every goal kind — the
@@ -167,7 +167,7 @@ public sealed class BuildCeilingTests
     public async Task A_goal_marker_hangs_five_blocks_over_the_cap()
     {
         var built = WorldBuilder.Build(Flat, Intent());
-        var floor = built.ResolvedIntent.Build!.MaxHeight!.Value + BuildCeiling.MarkerOver;
+        var floor = built.Standing.MaxHeight!.Value + BuildCeiling.MarkerOver;
 
         // The wool-room markers are cubes of the room's own wool, floor..floor+2 over the room's centre.
         await Assert.That(built.World.GetBlock(-10, floor + 1, 10).Id).IsEqualTo(Blocks.Wool);
@@ -202,8 +202,8 @@ public sealed class BuildCeilingTests
                     },
                 ],
             });
-            var cap = built.ResolvedIntent.Build!.MaxHeight!.Value;
-            var top = built.ResolvedIntent.Cores![0].Box!.Value.LastY;
+            var cap = built.Standing.MaxHeight!.Value;
+            var top = built.Standing.BoxOf(built.Intent.Cores![0])!.Value.LastY;
 
             await Assert.That(top).IsLessThanOrEqualTo(cap)
                 .Because($"lava {lava}x{height}{(open ? " open" : "")} at the most a goal may float");

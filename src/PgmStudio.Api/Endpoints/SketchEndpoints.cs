@@ -398,9 +398,9 @@ internal static class DressedBoard
     /// <summary>What the dressing pass answers for every cell of <paramref name="built"/>: what holds it and what keeps it clear.</summary>
     public static ClaimRaster.Grid Claims(BuiltWorld built)
     {
-        var regions = built.Regions ?? DressingScope.Regions(built.ResolvedIntent, built.Shells);
+        var regions = built.Regions ?? DressingScope.Regions(built.Standing, built.Shells);
         return ClaimRaster.Read(OnGround(built), built.Surface,
-            DressingScope.KeptClearAt(built.Provenance, built.Surface, built.ResolvedIntent, regions), DressingScope.GoalClearanceAt(regions));
+            DressingScope.KeptClearAt(built.Provenance, built.Surface, built.Intent, regions), DressingScope.GoalClearanceAt(regions));
     }
 
     private static List<(World.PieceId Piece, IReadOnlyList<(int X, int Z)> Cells)> OnGround(BuiltWorld built)

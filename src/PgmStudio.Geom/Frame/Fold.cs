@@ -59,6 +59,10 @@ public sealed record Fold(
     /// <summary>The <paramref name="k"/>-th image of a point.</summary>
     public (double X, double Z) Point(double x, double z, int k) => ImageTurn(k).About(x, z, CenterX, CenterZ);
 
+    /// <summary>Whether every image of a point lies within <paramref name="reach"/> of it on both axes.</summary>
+    public bool HoldsNear(double x, double z, double reach) => Enumerable.Range(1, Order - 1).Select(k => Point(x, z, k))
+        .All(image => Math.Abs(image.X - x) <= reach && Math.Abs(image.Z - z) <= reach);
+
     /// <summary>The <paramref name="k"/>-th image of a cell, as a cell.</summary>
     public (int X, int Z) ImageCell(int x, int z, int k) => ImageTurn(k).CellAbout(x, z, CenterX, CenterZ);
 

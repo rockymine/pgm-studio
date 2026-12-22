@@ -7,6 +7,19 @@ description: MariaDB on the runner, its data held in memory, with the user the s
 runs:
   using: composite
   steps:
+    - name: The MariaDB version on offer
+      id: offered
+      shell: bash
+      run: |
+        sudo apt-get update -q
+        echo "version=$(apt-cache policy mariadb-server | awk '/Candidate/ { print $2 }')" >> "$GITHUB_OUTPUT"
+
+    # The packages are kept between runs, since the package mirror can take a quarter of an hour to serve them.
+    - uses: actions/cache@v4
+      with:
+        path: ~/mariadb-packages
+        key: mariadb-packages-${{ runner.os }}-${{ steps.offered.outputs.version }}
+
     - name: MariaDB and its user
       shell: bash
       run: |
@@ -15,7 +28,10 @@ runs:
         sudo rm -rf /etc/mysql /var/lib/mysql
         sudo mkdir -p /var/lib/mysql
         sudo mount -t tmpfs tmpfs /var/lib/mysql
-        sudo apt-get update -q
+        mkdir -p ~/mariadb-packages
+        sudo cp ~/mariadb-packages/*.deb /var/cache/apt/archives/ 2>/dev/null || true
+        sudo apt-get install -y -q --download-only mariadb-server
+        cp /var/cache/apt/archives/*.deb ~/mariadb-packages/
         sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q mariadb-server
         sudo service mariadb start
         sudo mariadb -e "CREATE USER IF NOT EXISTS 'pgm'@'localhost' IDENTIFIED BY 'pgm_dev_pw'"

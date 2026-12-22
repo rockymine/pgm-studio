@@ -24,7 +24,7 @@ public sealed class WoolRoomCriteriaTests
         var strip = Enumerable.Range(0, 5).Select(z => new WalkPlace(-1, z, 10)).ToHashSet();
         var intent = new MapIntent { Spawns = [new SpawnIntent { Team = "red", Point = new Pt(-0.5, 10, 2.5) }] };
 
-        var faults = CriteriaCatalogue.Judge(new Space(record, new VoxelWorld(), new WalkGround(strip, new HashSet<WalkPlace>(), PgmStudio.Geom.ColumnRect.FromSize(-1, -1, 32, 12)), Intent: intent), WoolRoomCriteria.All);
+        var faults = CriteriaCatalogue.Judge(new Space(record, new VoxelWorld(), new WalkGround(strip, new HashSet<WalkPlace>(), PgmStudio.Geom.ColumnRect.FromSize(-1, -1, 32, 12)), Standing: Standing.Stated(intent)), WoolRoomCriteria.All);
 
         await Assert.That(faults.Select(fault => (fault.Criterion, fault.Subject.ToString()))).IsEquivalentTo(
             [(WoolRoomCriteria.WoolRoomNotWalkedRound, Corner.ToString()), (WoolRoomCriteria.WoolRoomInCorner, Inland.ToString())]);

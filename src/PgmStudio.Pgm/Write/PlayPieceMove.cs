@@ -135,10 +135,7 @@ public static class PlayPieceMove
             var (fromX, fromZ) = ObjectiveFootprint.AnchorCell(points[pointAt].Anchor.X, points[pointAt].Anchor.Z);
             var (toX, toZ) = (PadCell(placed.MinX, placed.MaxX, size), PadCell(placed.MinZ, placed.MaxZ, size));
             var moved = Orbit(points, pointAt, entry => entry.Stamp, symmetry, alone, toX - fromX, toZ - fromZ,
-                (entry, x, z) => entry with
-                {
-                    Anchor = Slide(entry.Anchor, x, z), Size = size, PadBox = null, CaptureBox = null, MarkerBox = null,
-                });
+                (entry, x, z) => entry with { Anchor = Slide(entry.Anchor, x, z), Size = size });
             return (intent with { ControlPoints = moved }, Findings.None);
         }
 

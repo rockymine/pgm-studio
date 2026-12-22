@@ -69,7 +69,7 @@ public sealed class PieceTopReachedTests
         var ground = new WalkGround(places, new HashSet<WalkPlace>(), PgmStudio.Geom.ColumnRect.FromSize(-5, -5, 28, 11));
         var intent = new MapIntent { Spawns = [new SpawnIntent { Team = "red", Point = new Pt(0.5, 10, 0.5) }] };
 
-        var faults = CriteriaCatalogue.Judge(new Space(record, Ground: ground, Intent: intent), PieceCriteria.PieceTopReached);
+        var faults = CriteriaCatalogue.Judge(new Space(record, Ground: ground, Standing: Standing.Stated(intent)), PieceCriteria.PieceTopReached);
 
         await Assert.That(faults.Select(fault => fault.Subject.ToString())).IsEquivalentTo([Ledge.ToString()]);
     }

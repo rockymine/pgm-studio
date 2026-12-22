@@ -43,7 +43,7 @@ public sealed class BoardIsometricTests
         world.SetBlock(4, 5, 4, Gold);
         segments.Add(new ColumnSegment(4, 4, 5, 6, "lamp"));
         also?.Invoke(world, segments, provenance);
-        return new BuiltWorld(world, 0, 11, 0, new MapIntent(), provenance, RoomShells.BuiltIn,
+        return new BuiltWorld(world, 0, 11, 0, Standing.Stated(new MapIntent()), provenance, RoomShells.BuiltIn,
             Columns: segments, ThingLayers: lampIsThing ? new HashSet<string> { "lamp" } : new HashSet<string>());
     }
 
@@ -218,7 +218,7 @@ public sealed class BoardIsometricTests
             for (var z = 0; z < 6; z++)
                 for (var y = 0; y <= 6; y++)
                     if (!(x % 4 is 2 or 3 && z is 2 or 3 && y is 3 or 4)) world.SetBlock(x, y, z, Stone);
-        var built = new BuiltWorld(world, 0, 7, 0, new MapIntent(), new WorldProvenance(), RoomShells.BuiltIn);
+        var built = new BuiltWorld(world, 0, 7, 0, Standing.Stated(new MapIntent()), new WorldProvenance(), RoomShells.BuiltIn);
 
         var (cavities, _) = BoardIsometric.Scan(built);
 
@@ -230,7 +230,7 @@ public sealed class BoardIsometricTests
     [Test]
     public async Task A_world_with_no_block_draws_nothing()
     {
-        var empty = new BuiltWorld(new VoxelWorld(), 0, 1, 0, new MapIntent(), new WorldProvenance(), RoomShells.BuiltIn);
+        var empty = new BuiltWorld(new VoxelWorld(), 0, 1, 0, Standing.Stated(new MapIntent()), new WorldProvenance(), RoomShells.BuiltIn);
 
         await Assert.That(BoardIsometric.Isometric(empty, 0, Scale, "empty")).IsNull();
         await Assert.That(BoardIsometric.XRay(empty, 0, Scale, "empty")).IsNull();

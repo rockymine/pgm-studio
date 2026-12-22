@@ -80,7 +80,7 @@ through `OrbitAssignment` and **store the copies as real intent entries**, keyed
 covers rather than by orbit order. Storing rather than deriving is deliberate: the assignment is a judgement,
 so it must be visible and hand-correctable.
 
-**Generation fills what is still missing.** `SymmetryExpander` runs at the top of every projection and
+**Generation fills what is still missing.** `SymmetryExpander` runs at the top of every build and projection and
 completes an intent that carries only one unit — the property that makes "a symmetry plus one spawn" a whole
 map. It maps orbit position to team *in list order*, which is the weaker rule, so it never overwrites: an
 authored or already-assigned team is left alone. On a plan-built or fully-configured map it therefore does

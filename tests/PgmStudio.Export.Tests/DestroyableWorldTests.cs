@@ -35,10 +35,10 @@ public sealed class DestroyableWorldTests
     private static TestBoard Probe(DestroyableIntent red) =>
         new TestBoard(name: "DTM Probe").Land(5, -10, 25, 10, 12).Monument(red);
 
-    private static (VoxelWorld World, MapIntent Resolved) Build(DestroyableIntent red)
+    private static (VoxelWorld World, Standing Standing) Build(DestroyableIntent red)
     {
         var built = Built(red);
-        return (built.World, built.ResolvedIntent);
+        return (built.World, built.Standing);
     }
 
     private static BuiltWorld Built(DestroyableIntent red)
@@ -61,10 +61,10 @@ public sealed class DestroyableWorldTests
         await Assert.That(complaints.All(f => f.Severity == Severity.Complaint)).IsTrue();
         await Assert.That(complaints[0].Message).Contains("26 blocks");
 
-        // The correction rides into the resolved intent, so the XML declares the blocks that were laid.
-        await Assert.That(built.ResolvedIntent.Destroyables!.All(
-            destroyable => destroyable.Materials == DestroyableBlocks.Bulk)).IsTrue();
-        var box = built.ResolvedIntent.Destroyables![0].Box!.Value;
+        // The intent keeps the material it states, and the XML declares the blocks that were laid.
+        await Assert.That(built.Intent.Destroyables!.All(
+            destroyable => built.Standing.MaterialOf(destroyable) == DestroyableBlocks.Bulk)).IsTrue();
+        var box = built.Standing.BoxOf(built.Intent.Destroyables![0])!.Value;
         await Assert.That(built.World.GetBlock(box.MinX, box.MinY, box.MinZ).Id).IsEqualTo(Blocks.EndStone);
     }
 
@@ -84,18 +84,18 @@ public sealed class DestroyableWorldTests
         var complaint = built.Declines.First(f => f.Rule == ObjectiveRules.StyleMaterial);
         await Assert.That(complaint.Message).Contains("diamond block");
         // A declared material matching nothing inside its own region is a goal at zero health (OB3).
-        await Assert.That(built.ResolvedIntent.Destroyables!.All(
-            destroyable => destroyable.Materials == "obsidian")).IsTrue();
+        await Assert.That(built.Intent.Destroyables!.All(
+            destroyable => built.Standing.MaterialOf(destroyable) == "obsidian")).IsTrue();
     }
 
     [Test]
     public async Task Every_destroyables_region_contains_its_stamped_blocks()
     {
-        var (world, resolved) = Build(Marker);
-        await Assert.That(resolved.Destroyables!.Count).IsEqualTo(2);
+        var (world, standing) = Build(Marker);
+        await Assert.That(standing.Intent.Destroyables!.Count).IsEqualTo(2);
 
         var doc = new Dict();
-        IntentGenerator.Apply(doc, resolved);
+        IntentGenerator.Apply(doc, standing.Intent, standing);
         var regions = (Dict)doc["regions"]!;
         var emitted = (List<object?>)doc["destroyables"]!;
         await Assert.That(emitted.Count).IsEqualTo(2);
@@ -124,8 +124,8 @@ public sealed class DestroyableWorldTests
     {
         // The gap is the point: a destroyable sits above the surface so breaking it means committing to the
         // climb. If the box ever rested on the ground this would find the terrain block instead of air.
-        var (world, resolved) = Build(Marker);
-        var box = resolved.Destroyables![0].Box!.Value;
+        var (world, standing) = Build(Marker);
+        var box = standing.BoxOf(standing.Intent.Destroyables![0])!.Value;
         await Assert.That(world.GetBlock(box.MinX, box.MinY - 1, box.MinZ).Id).IsEqualTo(Blocks.Air);
         await Assert.That(world.GetBlock(box.MinX, box.MinY, box.MinZ).Id).IsEqualTo(Blocks.Obsidian);
         await Assert.That(box.Height).IsEqualTo(3);
@@ -134,8 +134,8 @@ public sealed class DestroyableWorldTests
     [Test]
     public async Task The_material_the_author_named_is_the_block_that_lands()
     {
-        var (world, resolved) = Build(Marker with { Style = "cube-3", Materials = "emerald block" });
-        var box = resolved.Destroyables![0].Box!.Value;
+        var (world, standing) = Build(Marker with { Style = "cube-3", Materials = "emerald block" });
+        var box = standing.BoxOf(standing.Intent.Destroyables![0])!.Value;
         await Assert.That(world.GetBlock(box.MinX, box.MinY, box.MinZ).Id).IsEqualTo(Blocks.EmeraldBlock);
         await Assert.That((box.Width, box.Height, box.Depth)).IsEqualTo((3, 3, 3));
     }
@@ -145,10 +145,10 @@ public sealed class DestroyableWorldTests
     {
         // MG23: a one-block-thick 5×5 plate, seated three courses beneath the ground under the goal, so
         // the goal cannot be undermined from below — and a defence chest standing on the ground over it.
-        var (world, resolved) = Build(Marker);
-        await Assert.That(resolved.Destroyables!.Count).IsEqualTo(2);
+        var (world, standing) = Build(Marker);
+        await Assert.That(standing.Intent.Destroyables!.Count).IsEqualTo(2);
 
-        foreach (var destroyable in resolved.Destroyables!)
+        foreach (var destroyable in standing.Intent.Destroyables!)
         {
             var anchorX = (int)Math.Round(destroyable.Anchor.X, MidpointRounding.AwayFromZero);
             var anchorZ = (int)Math.Round(destroyable.Anchor.Z, MidpointRounding.AwayFromZero);
@@ -176,10 +176,10 @@ public sealed class DestroyableWorldTests
         // the one the world build derived and wrote onto the intent, so this asserts the marker against what
         // the map actually declares rather than against a number restated here — the two agreeing is the
         // point. What the cap itself must be is asserted in BuildCeilingTests.
-        var (world, resolved) = Build(Marker);
-        var floorY = resolved.Build!.MaxHeight!.Value + BuildCeiling.MarkerOver;
+        var (world, standing) = Build(Marker);
+        var floorY = standing.MaxHeight!.Value + BuildCeiling.MarkerOver;
 
-        foreach (var destroyable in resolved.Destroyables!)
+        foreach (var destroyable in standing.Intent.Destroyables!)
         {
             var anchorX = (int)Math.Round(destroyable.Anchor.X, MidpointRounding.AwayFromZero);
             var anchorZ = (int)Math.Round(destroyable.Anchor.Z, MidpointRounding.AwayFromZero);
@@ -203,17 +203,17 @@ public sealed class DestroyableWorldTests
             """;
 
         var built = WorldBuilder.Build(layoutJson, intent);
-        await Assert.That(built.ResolvedIntent.Destroyables!.Count).IsEqualTo(2);
-        foreach (var destroyable in built.ResolvedIntent.Destroyables!)
-            await Assert.That(destroyable.Box!.Value.MinY).IsEqualTo(34);
+        await Assert.That(built.Intent.Destroyables!.Count).IsEqualTo(2);
+        foreach (var destroyable in built.Intent.Destroyables!)
+            await Assert.That(built.Standing.BoxOf(destroyable)!.Value.MinY).IsEqualTo(34);
     }
 
     [Test]
     public async Task The_exported_xml_carries_the_destroyables_and_reads_back()
     {
-        var (_, resolved) = Build(Marker);
+        var (_, standing) = Build(Marker);
         var doc = new Dict();
-        IntentGenerator.Apply(doc, resolved);
+        IntentGenerator.Apply(doc, standing.Intent, standing);
 
         var xml = XmlWriter.ToXml(Deserializer.FromDict(Serializer.ToDict(Deserializer.FromDict(doc))));
         await Assert.That(xml).Contains("<destroyables>");
@@ -246,13 +246,13 @@ public sealed class DestroyableWorldTests
     {
         var built = Shelf();
         var world = built.World;
-        var goals = built.ResolvedIntent.Destroyables!;
+        var goals = built.Intent.Destroyables!;
         await Assert.That(goals.Count).IsEqualTo(2).Because("rot_180 gives the authored marker two images");
         var spanned = 0;
 
         foreach (var goal in goals)
         {
-            var box = goal.Box!.Value;
+            var box = built.Standing.BoxOf(goal)!.Value;
             var groundTop = box.MinY - goal.Float;                       // the surface the goal resolved on
             var plateY = groundTop - 1 - StructureStamper.PlatformDepth;
             var (minX, minZ, maxX, maxZ) = ObjectiveFootprint.Centred(
@@ -298,7 +298,7 @@ public sealed class DestroyableWorldTests
     };
 
     [Test]
-    public async Task The_resolved_goal_keeps_every_field_the_intent_states()
+    public async Task The_build_leaves_a_goal_as_its_author_stated_it()
     {
         var stated = new DestroyableIntent
         {
@@ -306,10 +306,10 @@ public sealed class DestroyableWorldTests
             Seal = true, Repairable = true, StampsOff = [StampSwitches.Marker], Stamp = new PieceId("destroyable", "red-gate", 0),
             Anchor = new Pt(0, 9, 0),
         };
-        var goal = WorldBuilder.Build(FlatLayout, OnFlat(stated)).ResolvedIntent.Destroyables!.Single();
+        var built = WorldBuilder.Build(FlatLayout, OnFlat(stated));
 
-        await Assert.That(goal with { Box = null }).IsEqualTo(stated);
-        await Assert.That(goal.Box).IsNotNull();
+        await Assert.That(built.Intent.Destroyables!.Single()).IsEqualTo(stated);
+        await Assert.That(built.Standing.BoxOf(stated)).IsNotNull();
     }
 
     // ── a block of a stated size, grounded ─────────────────────────────────────────────────────────
@@ -329,10 +329,9 @@ public sealed class DestroyableWorldTests
     {
         var built = WorldBuilder.Build(FlatLayout, OnFlat(GroundedSeal()));
 
-        var goal = built.ResolvedIntent.Destroyables!.Single();
-        await Assert.That(goal.Box).IsEqualTo(SealBox);
-        await Assert.That(goal.Float).IsEqualTo(0);
-        await Assert.That(goal.Materials).IsEqualTo("end stone");
+        var goal = built.Intent.Destroyables!.Single();
+        await Assert.That(built.Standing.BoxOf(goal)).IsEqualTo(SealBox);
+        await Assert.That(built.Standing.MaterialOf(goal)).IsEqualTo("end stone");
         var laid = 0;
         for (var x = SealBox.MinX - 1; x <= SealBox.MaxX; x++)
         for (var y = SealBox.MinY; y < SealBox.MaxY; y++)
@@ -341,7 +340,7 @@ public sealed class DestroyableWorldTests
         await Assert.That(laid).IsEqualTo(10 * 11 * 6);
 
         var doc = new Dict();
-        IntentGenerator.Apply(doc, built.ResolvedIntent);
+        IntentGenerator.Apply(doc, built.Intent, built.Standing);
         var entry = ((List<object?>)doc["destroyables"]!).Cast<Dict>().Single();
         var region = (Dict)((Dict)doc["regions"]!)[(string)entry["region"]!]!;
         var min = (Dict)region["min"]!;
@@ -360,7 +359,7 @@ public sealed class DestroyableWorldTests
             Style = "cube-4", Seal = true, Size = new BlockSize(6, 6, 6), Core = new BlockSize(4, 4, 4),
         }));
 
-        var box = built.ResolvedIntent.Destroyables!.Single().Box!.Value;
+        var box = built.Standing.BoxOf(built.Intent.Destroyables!.Single())!.Value;
         await Assert.That(box.Size).IsEqualTo(new BlockSize(6, 6, 6));
         var (bedrock, endStone) = (0, 0);
         for (var x = box.MinX; x < box.MaxX; x++)
@@ -388,7 +387,7 @@ public sealed class DestroyableWorldTests
         var findings = Checks.Run(CheckStation.World, built).ToList();
         await Assert.That(findings.Any(finding => finding.Rule is ObjectiveRules.FloatShort or ObjectiveRules.VoidUnderGoal
                                                     or LayoutRules.MonumentPlatform)).IsFalse();
-        await Assert.That(built.ResolvedIntent.Destroyables!.Single(goal => goal.Owner == "blue").Box)
+        await Assert.That(built.Standing.BoxOf(built.Intent.Destroyables!.Single(goal => goal.Owner == "blue")))
             .IsEqualTo(BlockCuboid.FromLast(20, 8, 20, 20, 8, 20));
     }
 

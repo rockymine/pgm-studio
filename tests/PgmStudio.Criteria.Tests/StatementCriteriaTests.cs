@@ -21,7 +21,7 @@ public sealed class StatementCriteriaTests
             ],
         };
 
-        var faults = CriteriaCatalogue.Judge(new Space(new WorldProvenance(), Intent: intent), StatementCriteria.All);
+        var faults = CriteriaCatalogue.Judge(new Space(new WorldProvenance(), Standing: Standing.Stated(intent)), StatementCriteria.All);
 
         await Assert.That(faults.Select(fault => (fault.Criterion, fault.Subject.ToString()))).IsEquivalentTo(
             [(StatementCriteria.ObserverStated, "map"), (StatementCriteria.PointNamed, "point-1"), (StatementCriteria.PointNamed, "point-4")]);

@@ -24,8 +24,9 @@ public static class FlagGenerator
     private const string NetSuffix = "net";
     private const string HomeSuffix = "-home";
 
-    public static void Apply(Dict doc, MapIntent intent)
+    public static void Apply(Dict doc, MapIntent intent, Standing? standing = null)
     {
+        standing ??= Standing.Stated(intent);
         if (intent.Flags is null) return;
         Clear(doc);
 
@@ -46,7 +47,7 @@ public static class FlagGenerator
             {
                 ["id"] = id,
                 ["color"] = flag.BannerColor(intent.Teams),
-                ["post"] = Post(flag),
+                ["post"] = Post(flag, standing),
             };
             if (name.Length > 0) entry["name"] = name;
             if (flag.PaysPerSecond > 0) entry["points_rate"] = flag.PaysPerSecond;
@@ -75,15 +76,11 @@ public static class FlagGenerator
         }
         doc[Key] = flags;
 
-        var nets = Nets(doc, written);
+        var nets = Nets(doc, written, standing);
         if (nets.Count > 0) doc[NetKey] = nets;
     }
 
-    /// <summary>One net per team owning a flag: its own flag's net box, or a box round that flag's first post,
-    /// taking every flag another team owns. A team with no other team's flag to take has none, since a net naming
-    /// no flag takes every flag. A team whose flag captures only at <see cref="FlagCaptures.Home"/> captures while
-    /// every flag of its own stands at a post.</summary>
-    private static List<object?> Nets(Dict doc, List<(FlagIntent Flag, string Id)> written)
+    private static List<object?> Nets(Dict doc, List<(FlagIntent Flag, string Id)> written, Standing standing)
     {
         var nets = new List<object?>();
         var owned = written.Where(w => w.Flag.Owned).ToList();
@@ -94,7 +91,7 @@ public static class FlagGenerator
             if (!netted.Add(team)) continue;
             var takes = owned.Where(other => IntentNaming.TeamId(other.Flag.Team) != team).Select(other => (object?)other.Id).ToList();
             if (takes.Count == 0) continue;
-            var region = ObjectiveRegion.Emit(doc, id, flag.Net ?? NetRound(flag.Posts[0]), NetSuffix);
+            var region = ObjectiveRegion.Emit(doc, id, flag.Net ?? NetRound(flag.Posts[0], standing), NetSuffix);
             var net = new Dict
             {
                 ["region"] = region,
@@ -124,32 +121,28 @@ public static class FlagGenerator
     }
 
     /// <summary>A box round a post: the block its banner stands in, reaching out either side and up.</summary>
-    public static BlockCuboid NetRound(FlagPostIntent post)
+    public static BlockCuboid NetRound(FlagPostIntent post, Standing standing)
     {
-        var (x, y, z) = post.BannerBox is { } banner
+        var (x, y, z) = standing.BannerOf(post) is { } banner
             ? (banner.MinX, banner.MinY, banner.MinZ)
             : Column.BlockHolding(post.At.X, post.At.Y, post.At.Z);
         const int reach = ObjectiveDefaults.FlagNetReach;
         return BlockCuboid.FromLast(x - reach, y, z - reach, x + reach, y + ObjectiveDefaults.FlagNetHeight - 1, z + reach);
     }
 
-    /// <summary>One place is a single post; several are a composite whose next is chosen at random among
-    /// them, starting at the first.</summary>
-    private static Dict Post(FlagIntent flag)
+    private static Dict Post(FlagIntent flag, Standing standing)
     {
         var post = flag.Posts.Count == 1
-            ? Place(flag.Posts[0])
-            : new Dict { ["posts"] = flag.Posts.Select(post => (object?)Place(post)).ToList() };
+            ? Place(flag.Posts[0], standing)
+            : new Dict { ["posts"] = flag.Posts.Select(post => (object?)Place(post, standing)).ToList() };
         if ((flag.RecoverTime ?? (flag.Owned ? ObjectiveDefaults.FlagRecoverTime : null)) is { Length: > 0 } recover)
             post["recover_time"] = recover;
         return post;
     }
 
-    /// <summary>One place: the centre of the banner the build stood there, or the stated point where nothing
-    /// was built.</summary>
-    private static Dict Place(FlagPostIntent post)
+    private static Dict Place(FlagPostIntent post, Standing standing)
     {
-        var (x, y, z) = post.BannerBox is { } banner
+        var (x, y, z) = standing.BannerOf(post) is { } banner
             ? (banner.MinX + 0.5, (double)banner.MinY, banner.MinZ + 0.5)
             : (post.At.X, post.At.Y, post.At.Z);
         var place = new Dict { ["point"] = new Dict { ["x"] = x, ["y"] = y, ["z"] = z } };

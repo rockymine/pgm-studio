@@ -38,7 +38,7 @@ public sealed class FlagWorldTests
     private static MapXml Written(BuiltWorld built)
     {
         var doc = new Dictionary<string, object?>();
-        IntentGenerator.Apply(doc, built.ResolvedIntent);
+        IntentGenerator.Apply(doc, built.Intent, built.Standing);
         return MapParser.ParseXmlString(XmlWriter.ToXml(Deserializer.FromDict(doc)));
     }
 
@@ -50,13 +50,13 @@ public sealed class FlagWorldTests
     public async Task Every_post_stands_a_banner_an_import_reads_back_in_the_flag_colour()
     {
         var built = Build(Flag(Centre, East));
-        var posts = built.ResolvedIntent.Flags!.Single().Posts;
+        var posts = built.Intent.Flags!.Single().Posts;
         var banners = FeatureExtractors.Banners(AnvilRegion.FromWorld(built.World)).ToList();
 
         await Assert.That(posts.Count).IsEqualTo(3).Because("East gains its image under rot_180; Mid is its own");
         foreach (var post in posts)
         {
-            var box = post.BannerBox!.Value;
+            var box = built.Standing.BannerOf(post)!.Value;
             var banner = banners.Single(found => (found.WorldX, found.WorldY, found.WorldZ) == (box.MinX, box.MinY, box.MinZ));
             await Assert.That(banner.Wall).IsFalse();
             await Assert.That(banner.Color).IsEqualTo("yellow");
@@ -70,9 +70,9 @@ public sealed class FlagWorldTests
     {
         var built = Build(Flag(Centre, East));
 
-        foreach (var post in built.ResolvedIntent.Flags!.Single().Posts)
+        foreach (var post in built.Intent.Flags!.Single().Posts)
         {
-            var box = post.BannerBox!.Value;
+            var box = built.Standing.BannerOf(post)!.Value;
             await Assert.That(built.World.GetBlock(box.MinX, box.MinY, box.MinZ).Id).IsEqualTo(Blocks.StandingBanner);
             await Assert.That(built.World.GetBlock(box.MinX, box.MinY - 1, box.MinZ).Id).IsNotEqualTo(Blocks.Air);
             await Assert.That(built.World.GetBlock(box.MinX, box.MinY + 1, box.MinZ).Id).IsEqualTo(Blocks.Air);
@@ -83,10 +83,10 @@ public sealed class FlagWorldTests
     public async Task The_image_banner_faces_the_way_its_post_was_turned()
     {
         var built = Build(Flag(Centre, East));
-        var image = built.ResolvedIntent.Flags!.Single().Posts.Single(post => post.Name == "East 2");
+        var image = built.Intent.Flags!.Single().Posts.Single(post => post.Name == "East 2");
 
         await Assert.That(image.Yaw).IsEqualTo(90.0);
-        var box = image.BannerBox!.Value;
+        var box = built.Standing.BannerOf(image)!.Value;
         await Assert.That(built.World.GetBlock(box.MinX, box.MinY, box.MinZ).Data).IsEqualTo(4)
             .Because("a standing banner turned a quarter from south faces west");
     }
@@ -97,7 +97,7 @@ public sealed class FlagWorldTests
     {
         var built = Build(Flag(Centre, East));
         var flag = Written(built).Flags.Single();
-        var boxes = built.ResolvedIntent.Flags!.Single().Posts.Select(post => post.BannerBox!.Value).ToList();
+        var boxes = built.Intent.Flags!.Single().Posts.Select(post => built.Standing.BannerOf(post)!.Value).ToList();
 
         await Assert.That(flag.Post!.Posts.Count).IsEqualTo(boxes.Count).Because("the map fans nothing the world did not");
         foreach (var (post, box) in flag.Post.Posts.Zip(boxes))
@@ -125,12 +125,12 @@ public sealed class FlagWorldTests
         var built = WorldBuilder.Build(Field,
             intent with { Flags = [new FlagIntent { Team = red.Id, Posts = [East] }] });
         var banners = FeatureExtractors.Banners(AnvilRegion.FromWorld(built.World)).ToList();
-        var flags = built.ResolvedIntent.Flags!;
+        var flags = built.Intent.Flags!;
 
         await Assert.That(flags.Count).IsEqualTo(2).Because("the other team gains its image of a team's flag");
         foreach (var flag in flags)
         {
-            var box = flag.Posts.Single().BannerBox!.Value;
+            var box = built.Standing.BannerOf(flag.Posts.Single())!.Value;
             var banner = banners.Single(found => (found.WorldX, found.WorldY, found.WorldZ) == (box.MinX, box.MinY, box.MinZ));
             await Assert.That(banner.Color).IsEqualTo(WoolColors.Nearest(intent.Teams.Single(team => team.Id == flag.Team).Color));
         }

@@ -2,7 +2,9 @@ using PgmStudio.Geom;
 using PgmStudio.Pgm;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
+using PgmStudio.Tests;
 using PgmStudio.Vocabulary;
+using PgmStudio.World;
 
 namespace PgmStudio.Pgm.Tests;
 
@@ -19,14 +21,23 @@ public sealed class ControlPointGeneratorTests
 
     private static ControlPointIntent Sample(string name = "Middle") => new()
     {
-        Name = name, Anchor = new Pt(0, 0, 0), Size = 7, PadBox = Pad, CaptureBox = Capture,
+        Name = name, Anchor = new Pt(0, 0, 0), Size = 7,
     };
 
     private static Dict Generate(MapIntent intent)
     {
         var doc = new Dict();
-        ControlPointGenerator.Apply(doc, intent);
+        ControlPointGenerator.Apply(doc, intent, Built(intent));
         return doc;
+    }
+
+    // Every point of the intent with its pad laid where Pad says.
+    private static Standing Built(MapIntent intent)
+    {
+        var record = new WorldProvenance();
+        foreach (var point in intent.ControlPoints ?? [])
+            record.LayRect(Pad.MinX, Pad.MinZ, Pad.LastX, Pad.LastZ, Pad.MinY, Pad.LastY, point.Stamp, StampParts.Pad);
+        return new Standing(intent, record);
     }
 
     private static Dict Generate(params ControlPointIntent[] points)
@@ -99,8 +110,12 @@ public sealed class ControlPointGeneratorTests
     }
 
     [Test]
-    public async Task An_unresolved_point_emits_nothing()
-        => await Assert.That(Points(Generate(Sample() with { CaptureBox = null }))).IsEmpty();
+    public async Task A_point_without_a_laid_pad_emits_nothing()
+    {
+        var doc = new Dict();
+        ControlPointGenerator.Apply(doc, new MapIntent { ControlPoints = [Sample()] });
+        await Assert.That(Points(doc)).IsEmpty();
+    }
 
     // ── names and ids ───────────────────────────────────────────────────────────────
     [Test]
@@ -133,8 +148,8 @@ public sealed class ControlPointGeneratorTests
     {
         var doc = new Dict();
         var intent = new MapIntent { ControlPoints = [Sample()] };
-        ControlPointGenerator.Apply(doc, intent);
-        ControlPointGenerator.Apply(doc, intent);
+        ControlPointGenerator.Apply(doc, intent, Built(intent));
+        ControlPointGenerator.Apply(doc, intent, Built(intent));
 
         await Assert.That(Points(doc).Count).IsEqualTo(1);
         // Both regions replaced rather than orphaned beside a second copy.
@@ -153,7 +168,7 @@ public sealed class ControlPointGeneratorTests
             Teams = [new TeamDef { Id = "red", Name = "Red" }, new TeamDef { Id = "blue", Name = "Blue" }],
             ControlPoints = [Sample("Middle")],
         };
-        IntentGenerator.Apply(doc, intent);
+        IntentGenerator.Apply(doc, intent, Built(intent));
 
         var map = MapParser.ParseXmlString(XmlWriter.ToXml(Deserializer.FromDict(doc)));
 
@@ -212,8 +227,8 @@ public sealed class ControlPointGeneratorTests
     {
         var doc = new Dict();
         var intent = new MapIntent { ControlPoints = [Sample() with { CaptureMode = CaptureModes.Touch }] };
-        ControlPointGenerator.Apply(doc, intent);
-        ControlPointGenerator.Apply(doc, intent);
+        ControlPointGenerator.Apply(doc, intent, Built(intent));
+        ControlPointGenerator.Apply(doc, intent, Built(intent));
 
         await Assert.That(((Dict)doc["filters"]!).Count).IsEqualTo(2);
     }

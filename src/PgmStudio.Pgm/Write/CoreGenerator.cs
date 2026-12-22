@@ -18,15 +18,16 @@ public static class CoreGenerator
 {
     private const string Key = "cores";
 
-    public static void Apply(Dict doc, MapIntent intent)
+    public static void Apply(Dict doc, MapIntent intent, Standing? standing = null)
     {
+        standing ??= Standing.Stated(intent);
         var list = ObjectiveRegion.List(doc, Key);
         ObjectiveRegion.Clear(doc, list);
         if (intent.Cores is null) return;
 
         foreach (var c in intent.Cores)
         {
-            if (c.Box is not { } box) continue;
+            if (standing.BoxOf(c) is not { } box) continue;
 
             // A core is usually nameless (PGM names it), so the id falls back to the owner rather than to a
             // bare "core" that every team would then collide on.

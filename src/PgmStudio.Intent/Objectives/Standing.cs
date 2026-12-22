@@ -1,0 +1,132 @@
+using PgmStudio.Geom;
+using PgmStudio.Vocabulary;
+using PgmStudio.World;
+
+namespace PgmStudio.Intent;
+
+/// <summary>Where the pieces of an intent stand: read from the build log, or as stated where nothing was built.</summary>
+public sealed class Standing
+{
+    private readonly WorldProvenance? _log;
+
+    /// <summary>The pieces of <paramref name="intent"/> as <paramref name="log"/> holds them.</summary>
+    public Standing(MapIntent intent, WorldProvenance log) => (Intent, _log) = (intent, log);
+
+    private Standing(MapIntent intent) => Intent = intent;
+
+    /// <summary>The pieces of an intent no world was built from, each where it states itself.</summary>
+    public static Standing Stated(MapIntent intent) => new(intent);
+
+    /// <summary>The intent as its author stated it.</summary>
+    public MapIntent Intent { get; }
+
+    /// <summary>The symmetry the observer stand is turned by.</summary>
+    public Fold Fold { get; init; } = Fold.None;
+
+    /// <summary>The build height the world was built to, or null for the stated one.</summary>
+    public int? BuiltHeight { get; init; }
+
+    /// <summary>The doors a wool room is cut with.</summary>
+    public Func<WoolIntent, IReadOnlyList<StatedDoor>> DoorsOf { get; init; } = wool => wool.Doors;
+
+    /// <summary>The material a destroyable is laid in.</summary>
+    public Func<DestroyableIntent, string?> MaterialOf { get; init; } = goal => goal.Materials;
+
+    /// <summary>The build rules the map is played by, the default ones for a built world that states none.</summary>
+    public BuildIntent? Build => Intent.Build ?? (BuiltHeight is null ? null : new BuildIntent());
+
+    /// <summary>The highest course a player builds to, or null for no limit.</summary>
+    public int? MaxHeight => BuiltHeight ?? Intent.Build?.MaxHeight;
+
+    /// <summary>A destroyable's blocks, or null where it stands nowhere.</summary>
+    public BlockCuboid? BoxOf(DestroyableIntent goal) => _log is null ? goal.Box : _log.LaidBox(goal.Stamp, StampParts.Body, StampParts.Core);
+
+    /// <summary>A core's casing and lava, or null where it stands nowhere.</summary>
+    public BlockCuboid? BoxOf(CoreIntent core) => _log is null ? core.Box : _log.LaidBox(core.Stamp, StampParts.Casing, StampParts.Lava);
+
+    /// <summary>A control point's pad, or null where none is laid.</summary>
+    public BlockCuboid? PadOf(ControlPointIntent point) => PadOf(point.Stamp);
+
+    /// <summary>The volume a player captures a control point in, or null where no pad is laid.</summary>
+    public BlockCuboid? CaptureOf(ControlPointIntent point) =>
+        PadOf(point) is { } pad ? ObjectiveFootprint.Capture(pad) : null;
+
+    /// <summary>The sky marker over a control point, or null where none hangs.</summary>
+    public BlockCuboid? MarkerOf(ControlPointIntent point) =>
+        _log?.ChildrenOf(point.Stamp).FirstOrDefault(piece => piece.Id.Kind == PieceKinds.Marker) is { } marker
+            ? _log.LaidBox(marker.Id, StampParts.Marker) : null;
+
+    /// <summary>The banner at a flag post, or null where none is stood.</summary>
+    public BlockCuboid? BannerOf(FlagPostIntent post) => _log?.LaidBox(post.Stamp, StampParts.Banner);
+
+    /// <summary>Where a player spawns: on the middle of the laid pad, or at the stated point.</summary>
+    public Pt PointOf(SpawnIntent spawn) => PadOf(spawn.Stamp) is { } pad ? new Pt(pad.Footprint.CenterX, pad.MaxY, pad.Footprint.CenterZ) : spawn.Point;
+
+    /// <summary>Where a wool spawns: in the middle of the laid pad, or at the stated point.</summary>
+    public Pt PointOf(WoolIntent wool) => PadOf(wool.Stamp) is { } pad ? new Pt(pad.Footprint.CenterX, pad.MinY, pad.Footprint.CenterZ) : wool.Spawn;
+
+    /// <summary>The ground a spawn is protected on: the stated one, or the default room it was built as.</summary>
+    public IReadOnlyList<Rectangle> ProtectionOf(SpawnIntent spawn) => ProtectionOf(spawn.Protection, spawn.Point, spawn.Stamp);
+
+    /// <summary>The ground of a wool room: the stated one, or the default room it was built as.</summary>
+    public IReadOnlyList<Rectangle> ProtectionOf(WoolIntent wool) => ProtectionOf(wool.Protection, wool.Spawn, wool.Stamp);
+
+    /// <summary>Where each capturing team places a wool: on the built monuments, or on the stated ones.</summary>
+    public IReadOnlyList<MonumentIntent> MonumentsOf(WoolIntent wool)
+    {
+        if (_log is null || PadOf(wool.Stamp) is null) return wool.Monuments;
+        var built = new List<MonumentIntent>();
+        foreach (var team in Capturers(wool))
+            foreach (var spawn in Intent.Spawns.Where(spawn => spawn.Team == team).Reverse())
+                if (CellOf(spawn, wool) is { } cell)
+                {
+                    built.Add(new MonumentIntent { Team = team, Location = cell });
+                    break;
+                }
+        return built;
+    }
+
+    /// <summary>The wools <paramref name="team"/> captures, in the order its spawn seats their monuments.</summary>
+    public IReadOnlyList<WoolIntent> CapturedBy(string team) => [.. (Intent.Wools ?? []).Where(wool => Capturers(wool).Contains(team))];
+
+    /// <summary>Where the observers spawn, or null where the intent states no observer.</summary>
+    public ObserverIntent? Observer
+    {
+        get
+        {
+            if (Intent.Observer is not { } stated || _log?.Pieces.FirstOrDefault(piece => piece.Id.Kind == PieceKinds.Observer) is not { } stand
+                || _log.LaidBox(stand.Id, StampParts.Floor) is not { } floor) return Intent.Observer;
+            var (x, z) = stand.Placement.Frame.Origin;
+            return new ObserverIntent { Point = new Pt(x, floor.MaxY, z), Yaw = ObserverFacing().Yaw ?? stated.Yaw };
+        }
+    }
+
+    /// <summary>The sides of the observer pad that carry signs, and the yaw that replaces the stated one.</summary>
+    public (IReadOnlyList<Side> Sides, double? Yaw) ObserverFacing()
+    {
+        var stated = Intent.Observer ?? new ObserverIntent();
+        var (x, z) = ObjectiveFootprint.AnchorCell(stated.Point.X, stated.Point.Z);
+        return ObserverSides.Of(x, z, stated.Yaw, Fold, [.. Intent.Spawns.Select(spawn => (spawn.Team, PointOf(spawn).X, PointOf(spawn).Z))]);
+    }
+
+    private BlockCuboid? PadOf(PieceId piece) => _log?.LaidBox(piece, StampParts.Pad);
+
+    private IReadOnlyList<Rectangle> ProtectionOf(IReadOnlyList<Rectangle> stated, Pt marker, PieceId piece)
+    {
+        if (stated.Count > 0 || PadOf(piece) is null) return stated;
+        var room = RoomFrames.Default(marker.X, marker.Z);
+        return [new Rectangle(room.MinX, room.MinZ, room.MaxX, room.MaxZ)];
+    }
+
+    private IReadOnlyList<string> Capturers(WoolIntent wool) => wool.Monuments.Count > 0
+        ? [.. wool.Monuments.Select(monument => monument.Team)]
+        : [.. (Intent.Teams ?? []).Select(team => team.Id).Where(team => team != wool.Owner)];
+
+    private Pt? CellOf(SpawnIntent spawn, WoolIntent wool)
+    {
+        var seat = CapturedBy(spawn.Team).Select(captured => captured.Stamp).ToList().IndexOf(wool.Stamp);
+        var monument = _log!.ChildrenOf(spawn.Stamp).Where(piece => piece.Id.Kind == PieceKinds.WoolMonument).ElementAtOrDefault(seat);
+        return seat >= 0 && monument is not null && _log.LaidBox(monument.Id, StampParts.Pedestal) is { } pedestal
+            ? new Pt(pedestal.MinX, pedestal.MaxY, pedestal.MinZ) : null;
+    }
+}

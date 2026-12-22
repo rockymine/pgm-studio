@@ -76,10 +76,6 @@ public static class MapExportComposer
     {
         try
         {
-            // Sketch-originated: synthesise the world, re-project the resolved intent so the XML agrees with
-            // it, then compose (no scanned surface/resources for a sketch map). Every gate a sketch map is
-            // held to is inside that call rather than in front of it, so a driver reaching it directly is
-            // judged by the same chain this route is.
             if (layoutBytes is not null)
                 return BuildAndCompose(doc, Encoding.UTF8.GetString(layoutBytes), intent!, accounts: accounts,
                                        placesJson: placesJson, overrideRefusals: overrideRefusals);
@@ -89,7 +85,7 @@ public static class MapExportComposer
             // world has no authored ground to be held to, so it is asked only what PGM refuses at load.
             var stops = new Stops(overrideRefusals);
             var xmlChecks = Checks.Each(CheckStation.Xml,
-                new ComposedMap(doc, isIntent ? intent : null, isIntent, isIntent ? banners ?? [] : null,
+                new ComposedMap(doc, isIntent && intent is not null ? Standing.Stated(intent) : null, isIntent, isIntent ? banners ?? [] : null,
                     MapXmlComposer.Includes(doc, isIntent)));
             if (stops.At(Refused(xmlChecks)) is { } unloadable) return unloadable;
 
@@ -149,16 +145,15 @@ public static class MapExportComposer
                             placesJson, overrideRefusals);
     }
 
-    /// <summary>The leg of the export after the build, over a world already built from any ground — a sketch
-    /// layout's (<see cref="BuildAndCompose"/>) or one a board script built with <see cref="WorldBuilder.BuildOn"/>:
-    /// ask the World station of it, project the resolved intent, ask the Xml station of the document and the Walk
-    /// station of the world, ask the Document station of the stored documents, compose the XML.
-    /// <paramref name="intent"/> is the intent as authored, which the document checks read;
-    /// <paramref name="layoutJson"/> is the sketch layout the world was built from, or null for a ground that is
-    /// not one; <paramref name="placesJson"/> is the map's places document, which a paint rule may be held to.
-    /// With <paramref name="overrideRefusals"/> no station's refusal stops the export: each rides on it as a complaint,
-    /// and <see cref="ExportRules.RefusalsOverridden"/> names the rules that would have stopped it. Where the export
-    /// cannot be written past what a refusal found, the first refusal overridden answers instead.</summary>
+    /// <summary>The export after the build: checks the world, writes the document, checks it and composes the XML.</summary>
+    /// <param name="doc">The map document written into.</param>
+    /// <param name="built">The world, built from any ground.</param>
+    /// <param name="intent">The intent as authored, which the document checks read.</param>
+    /// <param name="layoutJson">The sketch layout the world was built from, or null.</param>
+    /// <param name="decorate">What a caller adds to the document before it is composed.</param>
+    /// <param name="accounts">The accounts of the authors named, by name.</param>
+    /// <param name="placesJson">The map's places document, or null.</param>
+    /// <param name="overrideRefusals">Whether a refusal rides along as a complaint and stops nothing.</param>
     public static ExportComposition ComposeBuilt(
         Dict doc, BuiltWorld built, MapIntent intent, string? layoutJson = null, Action<Dict>? decorate = null,
         IReadOnlyDictionary<string, (string Uuid, string Name)>? accounts = null, string? placesJson = null,
@@ -187,18 +182,17 @@ public static class MapExportComposer
         IReadOnlyDictionary<string, (string Uuid, string Name)>? accounts, string? placesJson,
         IReadOnlyList<(string Gate, Findings Findings)> worldChecks, Stops stops)
     {
-        var goals = built.ResolvedIntent;
-        IntentGenerator.Apply(doc, goals);
+        IntentGenerator.Apply(doc, built.Intent, built.Standing);
         decorate?.Invoke(doc);
         BuilderCredits.Apply(doc, built.Dressing.TreeBuilders, built.Dressing.SchematicBuilders, accounts);
 
         // Every check of the document the slices have just written (CheckStation.Xml), then every check of the walk
         // over the world this export writes, bridged where that document grants building (CheckStation.Walk). Both
         // read the spawns, wools and goals the slices emit, so neither can be asked before them.
-        var xmlChecks = Checks.Each(CheckStation.Xml, new ComposedMap(doc, goals, Authored: true,
+        var xmlChecks = Checks.Each(CheckStation.Xml, new ComposedMap(doc, built.Standing, Authored: true,
             Includes: MapXmlComposer.Includes(doc, isIntent: true)));
         if (stops.At(Refused(xmlChecks)) is { } unloadable) return unloadable;
-        var walkChecks = Checks.Each(CheckStation.Walk, MapWalk.Built(built, doc, laidTo: MapCriteria.LaidTo(layoutJson, goals)));
+        var walkChecks = Checks.Each(CheckStation.Walk, MapWalk.Built(built, doc, laidTo: MapCriteria.LaidTo(layoutJson, built.Intent)));
         if (stops.At(Refused(walkChecks)) is { } cutOff) return cutOff;
 
         // Every check of the stored documents (Checks, CheckStation.Document), the ones GET /findings answers, so a
@@ -209,7 +203,7 @@ public static class MapExportComposer
         if (stops.At(play.Findings is { Refuses: true } ? Refuse(play.Gate, [.. play.Findings.Refusals]) : null) is { } unplayable)
             return unplayable;
 
-        var renewCubes = WorldBuilder.RenewableCubeFootprints(goals, built.Shells);
+        var renewCubes = WorldBuilder.RenewableCubeFootprints(built.Intent, built.Shells);
         var sketchXml = MapXmlComposer.Compose(doc, isIntent: true, worldBlocks: null, resources: [], renewCubes);
         return new(null, sketchXml, built, doc, Carried([
             .. xmlChecks.SelectMany(asked => asked.Findings),
@@ -285,8 +279,8 @@ public static class MapExportComposer
     public static Findings CheckStructureSites(BuiltWorld world)
     {
         var layers = new Dictionary<string, IReadOnlyDictionary<(int X, int Z), int>>(StringComparer.Ordinal);
-        foreach (var (stamp, layer) in (world.ResolvedIntent.Wools ?? []).Select(wool => (wool.Stamp, wool.Layer))
-                     .Concat(world.ResolvedIntent.Spawns.Select(spawn => (spawn.Stamp, spawn.Layer))))
+        foreach (var (stamp, layer) in (world.Intent.Wools ?? []).Select(wool => (wool.Stamp, wool.Layer))
+                     .Concat(world.Intent.Spawns.Select(spawn => (spawn.Stamp, spawn.Layer))))
             if (layer is { Length: > 0 }) layers[$"{stamp.Kind}:{stamp.Unit}:{stamp.Image}"] = world.SurfaceFor(layer);
         return CheckStructureSites(world.Surface, world.Provenance, layers);
     }
@@ -375,34 +369,28 @@ public static class MapExportComposer
     /// carries the answer as complaints, so an author hears it while drawing rather than at the door.</para>
     /// </summary>
     public static Findings CheckGoalPlacement(
-        IReadOnlyList<ColumnSegment> columns, MapIntent goals, RoomShells shells)
+        IReadOnlyList<ColumnSegment> columns, Standing standing, RoomShells shells)
     {
         var land = Columns.Of(columns.Select(column => (column.X, column.Z)).Select(column => (Geom.Column)column));
-        var findings = ObjectivePlacement.Check(PlacedGoals(goals), land, KeepOuts(goals, shells)).ToList();
+        var findings = ObjectivePlacement.Check(PlacedGoals(standing), land, KeepOuts(standing, shells)).ToList();
 
         // A wool monument over the void the same way: it is not a PlacedGoal — its room is its own keep-out,
         // which the footprint check would misread as the goal reaching into it — but a monument with no
         // column under it can be neither reached nor won, and only this gate sees the resolved location.
-        foreach (var wool in goals.Wools ?? [])
-            foreach (var monument in wool.Monuments)
+        foreach (var wool in standing.Intent.Wools ?? [])
+            foreach (var monument in standing.MonumentsOf(wool))
                 if (Column.Holding(monument.Location.X, monument.Location.Z) is var under && !land.Contains(under))
                     findings.Add(new Finding(ObjectiveRules.WoolMonumentOverVoid,
                         $"wool monument of '{monument.Team}' on the wool of '{wool.Owner}' has void under it at "
                         + $"({under.X}, {under.Z})",
                         Subjects: [wool.Owner]));
 
-        findings.AddRange(GoalsSharingGround(goals));
+        findings.AddRange(GoalsSharingGround(standing));
         return findings;
     }
 
-    /// <summary><b><c>OB37</c>, <c>OB38</c> — every monument and core floats over the ground under it.</b> A goal on
-    /// the floor is trivially covered and a core on it cannot leak, so under each column of its structure there is at
-    /// least its <c>float</c> of air before whatever stands below; and every one of those columns has a block at y 0,
-    /// or PGM's void rule refuses breaking the goal's block and placing the lava it lets out. Asked of the world as
-    /// built, so a tree, a house or a wall standing under a goal is seen, and skipped for a goal switching its
-    /// <c>floatCheck</c> off. A grounded monument stands on the ground by statement, so only its void is asked. The defence chest the build stands on the ground under every goal is the goal's own
-    /// supply, reached through the gap, so it counts as the gap.</summary>
-    public static Findings CheckGoalsFloat(VoxelWorld world, MapIntent goals)
+    /// <summary>The monuments and cores with less air under them than they state, or with void under a column.</summary>
+    public static Findings CheckGoalsFloat(VoxelWorld world, Standing standing)
     {
         var findings = new List<Finding>();
         void Ask(string kind, string name, BlockCuboid? structure, int? floats, string[]? off)
@@ -431,24 +419,16 @@ public static class MapExportComposer
                     Subjects: [name]));
         }
         static bool Clear(int block) => block is Blocks.Air or Blocks.Chest;
-        foreach (var goal in goals.Destroyables ?? [])
-            Ask("monument", goal.GoalName, goal.Box, goal.Grounded ? null : goal.Float, goal.StampsOff);
-        foreach (var core in goals.Cores ?? [])
-            Ask("core", core.GoalName, core.Box, core.Float, core.StampsOff);
+        foreach (var goal in standing.Intent.Destroyables ?? [])
+            Ask("monument", goal.GoalName, standing.BoxOf(goal), goal.Grounded ? null : goal.Float, goal.StampsOff);
+        foreach (var core in standing.Intent.Cores ?? [])
+            Ask("core", core.GoalName, standing.BoxOf(core), core.Float, core.StampsOff);
         return findings;
     }
 
-    /// <summary><b><c>OB24</c> — two goals built into the same blocks.</b> Asked over the resolved boxes,
-    /// which is the only reading that knows how big each structure came out: a plan states a marker and a
-    /// style, and the volume around it is settled by the stamper.
-    ///
-    /// <para>The cause is nearly always the orbit rather than the author's hand. A goal occupies its own
-    /// position <em>and every image of it</em>, so a second goal drawn where the symmetry maps the first
-    /// lands inside it — and the plan, which reads the two as distinct placements at distinct coordinates,
-    /// has nothing to object to. The boxes are what disagree, and they only exist here.</para></summary>
-    private static IEnumerable<Finding> GoalsSharingGround(MapIntent goals)
+    private static IEnumerable<Finding> GoalsSharingGround(Standing standing)
     {
-        var placed = PlacedBoxes(goals).ToList();
+        var placed = PlacedBoxes(standing).ToList();
         for (var i = 0; i < placed.Count; i++)
             for (var j = i + 1; j < placed.Count; j++)
             {
@@ -466,44 +446,40 @@ public static class MapExportComposer
     private static string Span(BlockCuboid box) =>
         $"from ({box.MinX}, {box.MinY}, {box.MinZ}) to ({box.LastX}, {box.LastY}, {box.LastZ})";
 
-    /// <summary>Every destroyable and core as the volume it was stamped into, named as a player meets it.</summary>
-    private static IEnumerable<(string Kind, string Name, BlockCuboid Box)> PlacedBoxes(MapIntent goals)
+    private static IEnumerable<(string Kind, string Name, BlockCuboid Box)> PlacedBoxes(Standing standing)
     {
-        foreach (var destroyable in goals.Destroyables ?? [])
-            if (destroyable.Box is { } box)
+        foreach (var destroyable in standing.Intent.Destroyables ?? [])
+            if (standing.BoxOf(destroyable) is { } box)
                 yield return ("monument", destroyable.GoalName, box);
-        foreach (var core in goals.Cores ?? [])
-            if (core.Box is { } box)
+        foreach (var core in standing.Intent.Cores ?? [])
+            if (standing.BoxOf(core) is { } box)
                 yield return ("core", core.GoalName, box);
     }
 
-    // Every destroyable/core as ground rather than as a marker, from the resolved intent's own stamped box —
-    // the ground kept open is then the ground the structure occupies by construction (OB8), the same reason
-    // the compile-time reading resolves the footprint from the piece rather than trusting the marker.
-    private static IEnumerable<PlacedGoal> PlacedGoals(MapIntent goals)
+    private static IEnumerable<PlacedGoal> PlacedGoals(Standing standing)
     {
-        foreach (var destroyable in goals.Destroyables ?? [])
-            if (destroyable.Box is { } box)
+        foreach (var destroyable in standing.Intent.Destroyables ?? [])
+            if (standing.BoxOf(destroyable) is { } box)
                 yield return new PlacedGoal("monument", destroyable.GoalName, Rect(box));
-        foreach (var core in goals.Cores ?? [])
-            if (core.Box is { } box)
+        foreach (var core in standing.Intent.Cores ?? [])
+            if (standing.BoxOf(core) is { } box)
                 yield return new PlacedGoal("core", core.GoalName, Rect(box));
     }
 
     // The stamped rooms a goal may not reach into: every spawn's and every wool's resolved frame, read
     // through the same public frame resolution WorldBuilder itself stamps by, so the export gate can
     // never disagree with the world it just built.
-    private static List<GoalKeepOut> KeepOuts(MapIntent goals, RoomShells shells)
+    private static List<GoalKeepOut> KeepOuts(Standing standing, RoomShells shells)
     {
         var keepOuts = new List<GoalKeepOut>();
-        foreach (var spawn in goals.Spawns)
+        foreach (var spawn in standing.Intent.Spawns)
         {
             var frame = WorldBuilder.SpawnRoom(spawn, shells.Spawn).Frame;
             keepOuts.Add(new GoalKeepOut("spawn", spawn.Team, new ColumnRect(frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ)));
         }
-        foreach (var wool in goals.Wools ?? [])
+        foreach (var wool in standing.Intent.Wools ?? [])
         {
-            var frame = WorldBuilder.WoolFrame(wool, shells.Wool);
+            var frame = WorldBuilder.WoolFrame(wool, shells.Wool, standing.DoorsOf(wool));
             keepOuts.Add(new GoalKeepOut("wool room", wool.Owner, new ColumnRect(frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ)));
         }
         return keepOuts;

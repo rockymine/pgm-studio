@@ -12,7 +12,7 @@ public sealed class SpaceTests
     [Test]
     public async Task A_space_given_other_ground_reads_the_places_reached_again()
     {
-        var open = new Space(SpaceFixtures.Record(), Ground: SpaceFixtures.Ground(), Intent: Red);
+        var open = new Space(SpaceFixtures.Record(), Ground: SpaceFixtures.Ground(), Standing: Standing.Stated(Red));
         var whole = open.Reached.Count;
         var walled = open with { Ground = SpaceFixtures.Ground((x, _) => x != 5) };
 
@@ -23,7 +23,7 @@ public sealed class SpaceTests
     [Test]
     public async Task A_space_without_ground_or_intent_reaches_nothing()
     {
-        await Assert.That(new Space(SpaceFixtures.Record(), Intent: Red).Reached).IsEmpty();
+        await Assert.That(new Space(SpaceFixtures.Record(), Standing: Standing.Stated(Red)).Reached).IsEmpty();
         await Assert.That(new Space(SpaceFixtures.Record(), Ground: SpaceFixtures.Ground()).Reached).IsEmpty();
     }
 

@@ -904,14 +904,7 @@ public sealed record DestroyableIntent
     /// surface.</summary>
     public int Float { get; init; } = ObjectiveDefaults.DestroyableFloat;
 
-    /// <summary>
-    /// The structure's resolved block volume — filled by the world-export path, which is the only place that
-    /// knows the terrain the box floats over. Null on an intent that has not been through it.
-    /// <para>The generator emits this box verbatim as the destroyable's <c>&lt;region&gt;</c>, so the goal's
-    /// blocks and the region that scopes them come from the one box the stamper used (OB8). Deriving the
-    /// region independently is how a region misses its structure and PGM yields a silent zero-health
-    /// goal.</para>
-    /// </summary>
+    /// <summary>The volume its blocks stand in, stated by a map that ships its own world.</summary>
     public BlockCuboid? Box { get; init; }
 }
 
@@ -983,10 +976,7 @@ public sealed record CoreIntent
     /// <see cref="Float"/> it says how far players must dig — <c>max(0, leak − float)</c>.</summary>
     public int Leak { get; init; } = ObjectiveDefaults.CoreLeak;
 
-    /// <summary>The casing's resolved block volume — filled by the world-export path, the only place that
-    /// knows the terrain it floats over. The generator emits it verbatim as the core's <c>&lt;region&gt;</c>,
-    /// so the blocks and the region scoping them come from the one box the stamper used (OB8). Null on an
-    /// intent that has not been through the world build.</summary>
+    /// <summary>The volume its casing and lava stand in, stated by a map that ships its own world.</summary>
     public BlockCuboid? Box { get; init; }
 
     /// <summary>How many blocks players must dig into the terrain under the core before its lava can leak.
@@ -1040,21 +1030,6 @@ public sealed record ControlPointIntent
     /// <summary>How it is taken (<see cref="CaptureModes"/>): held alone for the capture time, or touched.</summary>
     [WordSet(typeof(CaptureModes))]
     public string CaptureMode { get; init; } = CaptureModes.Hold;
-
-    /// <summary>The pad's resolved block course — one block tall, filled by the world-export path, the only
-    /// place that knows the terrain it was cut into. The generator emits it as the point's progress display
-    /// region, so the blocks PGM recolours are the blocks the stamper laid (OB8).</summary>
-    public BlockCuboid? PadBox { get; init; }
-
-    /// <summary>The resolved volume a player stands in to hold it — the pad's footprint and the air over it.
-    /// Emitted verbatim as the capture region.</summary>
-    public BlockCuboid? CaptureBox { get; init; }
-
-    /// <summary>The resolved box of the sky marker over the pad, filled by the world-export path once the
-    /// board's build ceiling is known. The generator emits it as the point's <b>owner</b> display region, so
-    /// the marker is white while the point is neutral and takes the holder's dye the moment it is captured —
-    /// which is what makes a marker on a goal nobody owns mean something.</summary>
-    public BlockCuboid? MarkerBox { get; init; }
 }
 
 /// <summary>How long a match runs, and what decides it when the clock runs out (<c>docs/pgm/match.md</c>).</summary>
@@ -1225,11 +1200,6 @@ public sealed record FlagPostIntent
 
     /// <summary>Which way the banner faces, in degrees, or null for the way it stands in the world.</summary>
     public double? Yaw { get; init; }
-
-    /// <summary>The block the post's banner was stood in — filled by the world-export path, the only place that
-    /// knows the ground under the post. The flag's post point is the centre of it, so the banner PGM looks for
-    /// and the point it looks at are the one block. Null on an intent that has not been through the build.</summary>
-    public BlockCuboid? BannerBox { get; init; }
 }
 
 /// <summary>

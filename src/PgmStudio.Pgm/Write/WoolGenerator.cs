@@ -53,11 +53,12 @@ public static class WoolGenerator
         ["brown"] = 12, ["green"] = 13, ["red"] = 14, ["black"] = 15,
     };
 
-    public static void Apply(Dict doc, MapIntent intent)
+    public static void Apply(Dict doc, MapIntent intent, Standing? standing = null)
     {
+        standing ??= Standing.Stated(intent);
         if (intent.Wools is null) return;
-        RefuseRepeatedMonuments(intent.Wools);
-        ClearWoolrooms(doc, intent.Wools);
+        RefuseRepeatedMonuments(intent.Wools, standing);
+        ClearWoolrooms(doc, intent.Wools, standing);
 
         var roomsByOwner = new Dictionary<string, List<string>>();
         var ownerOrder = new List<string>();
@@ -69,6 +70,8 @@ public static class WoolGenerator
             var ownerSlug = IntentNaming.Slug(w.Owner);
             var roomId = $"{colorSlug}-wool";
             var spawnId = $"{colorSlug}-wool-spawn";
+            var at = standing.PointOf(w);
+            var room = standing.ProtectionOf(w);
 
             // wool element + monuments (one per capturing team) — emitted even before the room is drawn,
             // so a partly-authored map still generates its objectives (new-map-authoring.md §7).
@@ -76,11 +79,11 @@ public static class WoolGenerator
             var update = new Dict
             {
                 ["team"] = IntentNaming.TeamId(w.Owner),
-                ["location"] = new Dict { ["x"] = Floor(w.Spawn.X), ["y"] = Floor(w.Spawn.Y), ["z"] = Floor(w.Spawn.Z) },
+                ["location"] = new Dict { ["x"] = Floor(at.X), ["y"] = Floor(at.Y), ["z"] = Floor(at.Z) },
             };
-            if (w.Protection.Count > 0) update["wool_room_region"] = roomId;
+            if (room.Count > 0) update["wool_room_region"] = roomId;
             WoolEditor.UpdateWool(doc, colorSlug, update);
-            foreach (var m in w.Monuments)
+            foreach (var m in standing.MonumentsOf(w))
             {
                 // The monument is a named <block> region the wool references (monument="…") rather than an
                 // inline block, so it can also be subtracted from the spawns protection (SubtractMonuments…).
@@ -99,16 +102,16 @@ public static class WoolGenerator
                 });
             }
 
-            if (w.Protection.Count == 0) continue;   // no room yet → skip the source side (region/spawner/wiring)
+            if (room.Count == 0) continue;
 
             // One room rect is the region itself; several union into it (the buildable-area pattern).
-            ZoneWriter.Region(doc, roomId, "wool", w.Protection);
+            ZoneWriter.Region(doc, roomId, "wool", room);
             if (w.Supply != WoolSupplies.Chest)
             {
                 RegionEditor.CreateRegion(doc, new Dict
                 {
                     ["type"] = "point", ["id"] = spawnId, ["category"] = "wool",
-                    ["coords"] = new Dict { ["x"] = w.Spawn.X, ["y"] = w.Spawn.Y, ["z"] = w.Spawn.Z },
+                    ["coords"] = new Dict { ["x"] = at.X, ["y"] = at.Y, ["z"] = at.Z },
                 });
                 DocAccess.EnsureList(doc, "spawners").Add(new Dict
                 {
@@ -161,13 +164,11 @@ public static class WoolGenerator
 
     private static string MonumentBlockId(string colorSlug, string teamSlug) => $"{colorSlug}-{teamSlug}-monument";
 
-    /// <summary>Refuses a wool stating two monuments for one capturing team (<c>OB32</c>): a wool's monument is
-    /// one block region per team, so the second would name the region the first already holds.</summary>
-    private static void RefuseRepeatedMonuments(IEnumerable<WoolIntent> wools)
+    private static void RefuseRepeatedMonuments(IEnumerable<WoolIntent> wools, Standing standing)
     {
         foreach (var wool in wools)
         {
-            if (wool.Monuments.GroupBy(monument => monument.Team).FirstOrDefault(team => team.Count() > 1)
+            if (standing.MonumentsOf(wool).GroupBy(monument => monument.Team).FirstOrDefault(team => team.Count() > 1)
                 is not { } repeated) continue;
             var places = string.Join(" and ", repeated.Select(monument =>
                 $"({monument.Location.X}, {monument.Location.Y}, {monument.Location.Z})"));
@@ -261,7 +262,7 @@ public static class WoolGenerator
         FilterEditor.CreateFilter(doc, new Dict(payload) { ["id"] = id });
     }
 
-    private static void ClearWoolrooms(Dict doc, List<WoolIntent> wools)
+    private static void ClearWoolrooms(Dict doc, List<WoolIntent> wools, Standing standing)
     {
         var regions = DocAccess.Regions(doc);
         var filters = DocAccess.Filters(doc);
@@ -290,7 +291,7 @@ public static class WoolGenerator
             regions.Remove($"{colorSlug}-wool-spawn");
             // multi-rect rooms live in numbered children ({color}-wool-1…) under the union
             foreach (var k in regions.Keys.Where(k => IsNumberedChild(roomId, k)).ToList()) regions.Remove(k);
-            foreach (var m in w.Monuments) regions.Remove(MonumentBlockId(colorSlug, IntentNaming.Slug(m.Team)));
+            foreach (var m in standing.MonumentsOf(w)) regions.Remove(MonumentBlockId(colorSlug, IntentNaming.Slug(m.Team)));
             if (doc.GetValueOrDefault("wools") is List<object?> ws)
                 ws.RemoveAll(x => x is Dict d && d.GetValueOrDefault("id") as string == colorSlug);
             if (doc.GetValueOrDefault("spawners") is List<object?> sp)

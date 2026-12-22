@@ -20,7 +20,7 @@ public static class MapCriteria
 
     /// <summary>What the criteria read of a built world, walked over <paramref name="ground"/>.</summary>
     public static Space SpaceOf(BuiltWorld built, WalkGround ground, Fold? laidTo) =>
-        new(built.Provenance, built.World, ground, built.Regions, built.ResolvedIntent, built.Surface, laidTo);
+        new(built.Provenance, built.World, ground, built.Regions, built.Standing, built.Surface, laidTo);
 
     /// <summary>Every failing judgement with a verdict that the build did not already report.</summary>
     [Check(CheckStation.Walk, Gate = "criteria", Order = 4)]

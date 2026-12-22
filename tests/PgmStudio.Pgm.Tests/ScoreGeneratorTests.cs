@@ -1,4 +1,6 @@
+using PgmStudio.Tests;
 using PgmStudio.Vocabulary;
+using PgmStudio.World;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
@@ -16,7 +18,6 @@ public sealed class ScoreGeneratorTests
     private static readonly ControlPointIntent Point = new()
     {
         Name = "Middle", Anchor = new Pt(0, 0, 0), Size = 7,
-        PadBox = BlockCuboid.FromLast(-3, 63, -3, 3, 63, 3), CaptureBox = BlockCuboid.FromLast(-3, 63, -3, 3, 65, 3),
     };
 
     private static readonly FlagIntent Flag = new() { Posts = [new FlagPostIntent { At = new Pt(0.5, 10, 0.5) }] };
@@ -24,7 +25,9 @@ public sealed class ScoreGeneratorTests
     private static Dict Generate(MapIntent intent)
     {
         var doc = new Dict();
-        ScoreGenerator.Apply(doc, intent);
+        var record = new WorldProvenance();
+        foreach (var point in intent.ControlPoints ?? []) record.LayRect(-3, -3, 3, 3, 63, 63, point.Stamp, StampParts.Pad);
+        ScoreGenerator.Apply(doc, intent, new Standing(intent, record));
         return doc;
     }
 

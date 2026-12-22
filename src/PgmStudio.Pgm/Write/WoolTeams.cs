@@ -20,17 +20,15 @@ public static class WoolTeams
     public static Findings Check(MapIntent intent, Func<double, double, string?>? islandTeamAt = null) =>
         new([.. Monuments(intent), .. islandTeamAt is null ? [] : Islands(intent, islandTeamAt)]);
 
-    /// <summary>A wool without exactly one monument for each team but its defender
-    /// (<see cref="ObjectiveRules.WoolCapturers"/>), as complaints. A wool stating none has them placed by the
-    /// build, one per capturing team, and is not asked. Read over the expanded intent, so every wool a symmetric
-    /// map fans out to is checked as it will be exported.</summary>
-    public static IEnumerable<Finding> Monuments(MapIntent intent)
+    /// <summary>The wools that state monuments and lack one for a capturing team.</summary>
+    public static IEnumerable<Finding> Monuments(MapIntent intent, Standing? standing = null)
     {
+        standing ??= Standing.Stated(intent);
         var (expanded, teams) = Expanded(intent);
         foreach (var wool in Defended(expanded, teams))
         {
             var color = wool.Color ?? Name(wool.Owner);
-            var stated = wool.Monuments.Select(monument => monument.Team).ToList();
+            var stated = standing.MonumentsOf(wool).Select(monument => monument.Team).ToList();
             foreach (var missing in Capturers(expanded, wool).Where(team => stated.Count > 0 && !stated.Any(s => Same(s, team))))
                 yield return Complaint(ObjectiveRules.WoolCapturers,
                     $"the {color} wool, which {Name(wool.Owner)} defends, has no monument for {Name(missing)}", color);

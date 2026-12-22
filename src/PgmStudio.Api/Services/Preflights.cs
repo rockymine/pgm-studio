@@ -34,14 +34,12 @@ public static class Preflights
         }
         var intent = await artifacts.LoadJsonOrEmptyAsync<MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct);
 
-        // A board the studio builds is judged by the document the export composes: the intent the build resolved,
-        // projected onto the stored document.
         var built = await feature.BuiltAsync(map.Id, ct);
-        var composedFrom = intent;
+        var composedFrom = Standing.Stated(intent);
         if (built is ({ } world, _))
         {
-            IntentGenerator.Apply(doc, world.ResolvedIntent);
-            composedFrom = world.ResolvedIntent;
+            IntentGenerator.Apply(doc, world.Intent, world.Standing);
+            composedFrom = world.Standing;
         }
 
         // The objectives the map carries, whichever they are, and nothing it does not.
@@ -198,7 +196,7 @@ public static class Preflights
     // expanded intent so a symmetric map's copies count on the side they land.
     private static (Findings Findings, ZoneFront.Reading? Reading) BuildZoneFitOf(Editability.Result zones, MapIntent intent)
     {
-        var (first, second) = ZoneStatements.Teams(SymmetryExpander.Expand(intent));
+        var (first, second) = ZoneStatements.Teams(Standing.Stated(intent));
         return (BuildZoneFit.Check(zones, first, second), BuildZoneFit.Read(zones, first, second));
     }
 

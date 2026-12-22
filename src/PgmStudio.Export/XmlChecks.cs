@@ -8,19 +8,19 @@ namespace PgmStudio.Export;
 
 using Dict = Dictionary<string, object?>;
 
-/// <summary>What the <see cref="CheckStation.Xml"/> station reads: the map document the <c>map.xml</c> is written
-/// from, as the export composes it.</summary>
+/// <summary>The map document the XML is written from, as the export composes it.</summary>
 /// <param name="Doc">The composed map document.</param>
-/// <param name="Intent">The intent the document was composed from, or null where none is in hand.</param>
-/// <param name="Authored">Whether the studio authored the map from an intent. A map that ships its own world is
-/// asked only what PGM refuses it at load for.</param>
-/// <param name="Banners">The blocks a scanned world holds a banner in, for a map that ships its own world; null
-/// where the studio builds the world and stands its own banners.</param>
-/// <param name="Includes">The <c>&lt;include&gt;</c> ids the map's XML names (<see cref="MapXmlComposer.Includes"/>);
-/// null where none is in hand.</param>
+/// <param name="Standing">Where the pieces of its intent stand, or null.</param>
+/// <param name="Authored">Whether the studio authored the map from an intent.</param>
+/// <param name="Banners">The blocks a scanned world holds a banner in, or null.</param>
+/// <param name="Includes">The include ids the map's XML names, or null.</param>
 public sealed record ComposedMap(
-    Dict Doc, MapIntent? Intent, bool Authored, IReadOnlyCollection<(int X, int Y, int Z)>? Banners = null,
-    IReadOnlyList<string>? Includes = null);
+    Dict Doc, Standing? Standing, bool Authored, IReadOnlyCollection<(int X, int Y, int Z)>? Banners = null,
+    IReadOnlyList<string>? Includes = null)
+{
+    /// <summary>The intent the document was composed from, or null.</summary>
+    public MapIntent? Intent => Standing?.Intent;
+}
 
 /// <summary>The checks of the composed <c>map.xml</c> document, asked by the export of every map and by the
 /// pre-flight of an authored one. The first gate that refuses names the export's refusal.</summary>
@@ -76,14 +76,10 @@ public static class XmlChecks
         }
     }
 
-    /// <summary><b><c>OB34</c> — every wool has a monument for each team that captures it</b>, asked of an authored
-    /// map: a wool the document carries with no monument at all (<see cref="MapValidity"/>), and, against the
-    /// intent the document was composed from, a capturing team without one or a monument for a team that does not
-    /// capture the wool (<see cref="WoolTeams.Monuments"/>). On a board the studio builds that intent is the
-    /// resolved one, so a capturing team whose spawn room seated no monument is heard.</summary>
+    /// <summary>Every wool has a monument for each team that captures it.</summary>
     [Check(CheckStation.Xml, Gate = "wool monuments", Order = 3)]
     public static IEnumerable<Finding> WoolMonuments(ComposedMap map) => map.Authored
-        ? [.. MapValidity.Check(map.Doc), .. map.Intent is { } intent ? WoolTeams.Monuments(intent) : []]
+        ? [.. MapValidity.Check(map.Doc), .. map.Standing is { } standing ? WoolTeams.Monuments(standing.Intent, standing) : []]
         : Findings.None;
 
     /// <summary><b><c>ED5</c> — every include the map names has a body the studio holds.</b> PGM reads a fragment
@@ -101,14 +97,14 @@ public static class XmlChecks
     [Check(CheckStation.Xml, Gate = "regions read back", Order = 5)]
     public static IEnumerable<Finding> RegionsReadBack(ComposedMap map)
     {
-        if (map is not { Authored: true, Intent: { } intent }) return Findings.None;
+        if (map is not { Authored: true, Standing: { Intent: var intent } standing }) return Findings.None;
         var facets = RegionCategorizer.DeriveFacets(map.Doc).Values.ToList();
         bool HasFacet(string category, string? subtype) =>
             facets.Any(facet => facet.Category == category && (subtype is null || facet.Subtype == subtype));
 
         var missing = new List<string>();
-        if (intent.Spawns.Any(spawn => spawn.Protection.Count > 0) && !HasFacet("spawn", "protection")) missing.Add("spawn protection");
-        if ((intent.Wools ?? []).Any(wool => wool.Protection.Count > 0) && !HasFacet("wool", "room")) missing.Add("wool rooms");
+        if (intent.Spawns.Any(spawn => standing.ProtectionOf(spawn).Count > 0) && !HasFacet("spawn", "protection")) missing.Add("spawn protection");
+        if ((intent.Wools ?? []).Any(wool => standing.ProtectionOf(wool).Count > 0) && !HasFacet("wool", "room")) missing.Add("wool rooms");
         if (intent.Build is { Areas.Count: > 0 } && !HasFacet("build", null)) missing.Add("build areas");
 
         return missing.Count == 0 ? Findings.None

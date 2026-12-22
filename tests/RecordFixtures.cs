@@ -42,9 +42,9 @@ internal static class RecordFixtures
 
     /// <summary>Lays courses <paramref name="floor"/> to <paramref name="top"/> of every column in an inclusive rectangle.</summary>
     public static void LayRect(this WorldProvenance record, int minX, int minZ, int maxX, int maxZ, int floor, int top,
-                               PieceId? owner = null) =>
+                               PieceId? owner = null, string? part = null) =>
         record.Lay([.. Enumerable.Range(minZ, maxZ - minZ + 1).SelectMany(z => Enumerable.Range(minX, maxX - minX + 1).Select(x => (x, z)))],
-                   floor, top, owner);
+                   floor, top, owner, part);
 
     /// <summary>Lists <paramref name="stroke"/> as a road whose line runs along <paramref name="line"/>, its paving at <paramref name="course"/>.</summary>
     public static void Road(this WorldProvenance record, PieceId stroke, IReadOnlyList<(int X, int Z)> line, int course)

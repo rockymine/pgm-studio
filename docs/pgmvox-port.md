@@ -68,8 +68,8 @@ and `WE199` to `WE227`. A board is a stored sketch map; no hand-over, script rou
 beside it (`WE211`).
 
 **Three concerns have three owners.** The world build places blocks and records them. The XML composition projects
-the resolved intent and never reads blocks. A stamper builds one thing (a room, a house, a tree) and returns the
-cells it placed, which is how the resolved intent learns the positions the build actually used.
+the intent and never reads blocks. A stamper builds one thing (a room, a house, a tree) and returns the
+cells it placed, and the composition reads the positions the build used from the log (`Standing`).
 
 **The order of ground steps is a process, not a template.** The record fixes what a step must report, never which
 steps exist, how many or in which order: a board with no caves, three roads or lofts before flats is as valid as

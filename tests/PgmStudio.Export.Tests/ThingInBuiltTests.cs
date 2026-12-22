@@ -127,7 +127,7 @@ public sealed class ThingInBuiltTests
         var (layout, intent) = Seed("two-teams-one-wool");
         var built = WorldBuilder.Build(layout, intent);
 
-        var ceiling = built.ResolvedIntent.Build!.MaxHeight!.Value;
+        var ceiling = built.Standing.MaxHeight!.Value;
         await Assert.That(PgmStudio.Measures.HeightDifference.Spans(built.Provenance, 1).Count).IsGreaterThan(0);
         await Assert.That(PgmStudio.Measures.HeightDifference.Spans(built.Provenance, 1).Values.Min(span => span.Floor)).IsEqualTo(ceiling + PgmStudio.Build.BuildCeiling.MarkerOver);
         await Assert.That(WorldChecks.OverCeiling(built).ToList()).IsEmpty();

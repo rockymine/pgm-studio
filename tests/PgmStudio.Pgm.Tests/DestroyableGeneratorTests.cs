@@ -7,7 +7,7 @@ using Dict = Dictionary<string, object?>;
 using PgmStudio.Geom;
 
 /// <summary>
-/// The destroyable slice of the declarative generator: a resolved intent projects to a
+/// The destroyable slice of the declarative generator: an intent projects to a
 /// <c>&lt;destroyable&gt;</c> plus the cuboid region that scopes it — the structure's own box, so the goal's
 /// blocks and the region containing them cannot disagree.
 /// </summary>

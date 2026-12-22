@@ -24,7 +24,7 @@ public static class StatementCriteria
     /// <summary>Every statement of the intent at fault.</summary>
     internal static IReadOnlyList<Judgement> Judge(Space space)
     {
-        if (space.Intent is not { } intent) return [];
+        if (space.Standing?.Intent is not { } intent) return [];
         var faults = new List<Judgement>();
         if (intent.Observer is null) faults.Add(ObserverStated.Fails(Subject.Map, [], "no observer spawn"));
         var teams = (intent.Teams ?? []).SelectMany(team => new[] { team.Id, team.Name }).Where(word => word.Length > 0).ToList();

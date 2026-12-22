@@ -63,6 +63,13 @@ public static class Sides
         return direction.Dx * ox + direction.Dz * oz;
     }
 
+    /// <summary>The side one point lies on seen from another, east or west on a tie.</summary>
+    public static Side Toward((double X, double Z) from, (double X, double Z) to)
+    {
+        var (dx, dz) = (to.X - from.X, to.Z - from.Z);
+        return Math.Abs(dx) >= Math.Abs(dz) ? dx >= 0 ? Side.East : Side.West : dz >= 0 ? Side.South : Side.North;
+    }
+
     /// <summary>The side a direction leans into most, out of the ones offered, the first of them on a tie;
     /// null where none is offered.</summary>
     public static Side? Nearest((int Dx, int Dz) direction, IReadOnlyList<Side> sides)

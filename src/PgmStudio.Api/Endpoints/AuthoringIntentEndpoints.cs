@@ -329,8 +329,9 @@ public sealed class IntentPieceInteriorEndpoint(MapRepository repo, MapArtifactS
     {
         var layout = await artifacts.LoadLayoutAsync(mapId, ct);
         var layoutJson = layout is { Length: > 0 } ? Encoding.UTF8.GetString(layout) : null;
-        var settled = layoutJson is null ? intent : PgmStudio.Build.Reading.WoolDoors.Settled(intent, layoutJson);
-        return RoomCheck.Interior(settled, id, layoutJson is null ? RoomShells.BuiltIn : RoomStyleScope.StylesOf(layoutJson));
+        return layoutJson is null
+            ? RoomCheck.Interior(intent, id, RoomShells.BuiltIn)
+            : RoomCheck.Interior(intent, id, RoomStyleScope.StylesOf(layoutJson), WoolDoors.Over(layoutJson, intent));
     }
 }
 

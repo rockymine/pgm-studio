@@ -16,8 +16,6 @@ public static class SketchPlayCheck
     public static Findings Check(string layoutJson, MapIntent intent)
     {
         var board = SketchLayout.Parse(layoutJson)?.Setup?.Board;
-        // A wool stating no door is asked with the one its build gives it.
-        intent = WoolDoors.Settled(intent, layoutJson);
         return new Findings([
             .. IntentCheck.Check(intent, board),
             .. SketchBoardCheck.Check(layoutJson, intent, board),
