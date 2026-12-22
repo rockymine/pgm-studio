@@ -10,23 +10,23 @@ public static class ExportRules
     /// <summary>A waypoint has no route to the rest of the waypoints.</summary>
     /// <remarks>Either add a build region to <c>zones</c> between the waypoint and the rest, or move the
     /// waypoint the finding names onto ground the other waypoints reach.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.World, RuleConcern.Terrain)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.World, RuleConcern.Terrain, Stops = RuleStop.Finish)]
     public const string NotTraversable = "EX1";
 
     /// <summary>A map has no spawn.</summary>
     /// <remarks>Add a spawn to the <c>spawns</c> of the game settings.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Intent, RuleConcern.Spawn)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Intent, RuleConcern.Spawn, Stops = RuleStop.Load)]
     public const string NoSpawn = "EX2";
 
     /// <summary>The studio failed to write any spawn, team, wool, monument or core of a kind the game settings
     /// state.</summary>
     /// <remarks>Report the error with the <c>error</c> and <c>message</c> of the response.</remarks>
-    [Rule(RuleCategory.Internal, RuleConcern.Intent, RuleConcern.World, RuleConcern.Studio)]
+    [Rule(RuleCategory.Internal, RuleConcern.Intent, RuleConcern.World, RuleConcern.Studio, Stops = RuleStop.Finish)]
     public const string NotCarried = "EX3";
 
     /// <summary>A map with a wool, a monument or a core has no team.</summary>
     /// <remarks>Add a team to the <c>teams</c> of the game settings.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Intent, RuleConcern.Objective)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Intent, RuleConcern.Objective, Stops = RuleStop.Load)]
     public const string NoTeam = "EX4";
 
     /// <summary>The observer stand, its pad and sign holders, overlaps a block the map builds at or above its
@@ -43,7 +43,7 @@ public static class ExportRules
 
     /// <summary>The map file the studio writes, read back, is not the document it was written from.</summary>
     /// <remarks>Report the error with the <c>error</c> and <c>message</c> of the response.</remarks>
-    [Rule(RuleCategory.Internal, RuleConcern.World, RuleConcern.Studio)]
+    [Rule(RuleCategory.Internal, RuleConcern.World, RuleConcern.Studio, Stops = RuleStop.Read)]
     public const string RoundTrip = "EX7";
 
     /// <summary>A region the map file writes, read back, is not the part the game settings gave it: a spawn's

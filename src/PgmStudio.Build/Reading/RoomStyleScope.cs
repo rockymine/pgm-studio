@@ -64,7 +64,7 @@ public static class RoomStyleScope
         {
             new(RoomFrameRules.ShellOverCeiling,
                 $"the shell stands {reach} courses over its floor on a footprint of {span} by {span} blocks, "
-                + $"more than the build ceiling of {BuildCeiling.OverGround} courses",
+                + $"more than the build ceiling of {BuildCeiling.OverGround} courses", Severity.Complaint,
                 Field: field),
         };
     }

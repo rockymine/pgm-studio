@@ -1,20 +1,6 @@
 namespace PgmStudio.Vocabulary;
 
-/// <summary>
-/// Which rules stop the work. A rule's level comes from the first of four places that states one: an admin's
-/// setting (<see cref="RuleLevelSources.Studio"/>), the configuration (<see cref="RuleLevelSources.Config"/>), the
-/// set of rules measured rather than enforced (<see cref="RuleLevelSources.Tier"/>), or the minimal mode, which
-/// relaxes every rule outside the set it is given (<see cref="RuleLevelSources.Mode"/>). A rule none of them
-/// names does what its code says.
-///
-/// <para>A <see cref="RuleLevels.Hint"/> answers a refusal under that rule as a complaint, so the work goes ahead
-/// and the finding still rides along, and a dressing site that would have turned a prop away seats it instead. A
-/// <see cref="RuleLevels.Refuse"/> answers a complaint under that rule as a refusal, so every gate that asks
-/// whether anything stops the work stops on it. A <see cref="RuleLevels.Measure"/> answers a refusal as a
-/// complaint, as a hint does; what it adds is how the finding is read, as its <see cref="Finding.Measured"/>.</para>
-///
-/// <para>The settings are replaced whole and read without locking: every reader sees one complete set.</para>
-/// </summary>
+/// <summary>The level each rule is enforced at: an admin's setting, the configuration, the measured tier or the minimal mode.</summary>
 public static class RulePolicy
 {
     private sealed record Settings(
@@ -64,12 +50,11 @@ public static class RulePolicy
     /// away.</summary>
     public static bool Enforces(string rule) => LevelOf(rule)?.Level is not (RuleLevels.Hint or RuleLevels.Measure);
 
-    /// <summary>The severity a finding is answered with. A decline is left as it is: it says something is not in
-    /// the world, and only the site that dropped it can decide to keep it instead.</summary>
-    public static Severity Apply(string rule, Severity severity) => (severity, LevelOf(rule)?.Level) switch
+    /// <summary>The severity a finding is answered with, a decline as it is.</summary>
+    public static Severity? Apply(string rule, Severity? severity) => (severity, LevelOf(rule)?.Level) switch
     {
         (Severity.Refusal, RuleLevels.Hint or RuleLevels.Measure) => Severity.Complaint,
-        (Severity.Complaint, RuleLevels.Refuse) => Severity.Refusal,
+        (Severity.Complaint or null, RuleLevels.Refuse) => Severity.Refusal,
         _ => severity,
     };
 }

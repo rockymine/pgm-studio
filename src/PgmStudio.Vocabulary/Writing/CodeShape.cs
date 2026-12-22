@@ -39,6 +39,8 @@ public static class CodeShape
         "A set of three or more words is spelled out in one place.");
     public static readonly CheckRule SymmetryWord = new("words-symmetry",
         "A symmetry mode is spelled as a word only in the lists of modes.");
+    public static readonly CheckRule RefusalGround = new("words-refusal",
+        "A finding refuses only under a rule whose constant says what the refusal stops: load, finish or read.");
     public static readonly CheckRule ReadsScan = new("writers-read-scan",
         "A route reads the scan only through the feature data accessor.");
 
@@ -54,5 +56,5 @@ public static class CodeShape
 
     /// <summary>Every rule in the order a report lists them.</summary>
     public static readonly IReadOnlyList<CheckRule> Rules =
-        [HomeReference, HomeFolder, HomeNamespace, SetsBlock, AppendsStep, HouseScratch, FloorsPoint, SweepsClaims, SeatsPoint, ReadsBlocks, ReadsSketch, BuildsStamp, MakesImages, AnswerShape, BlockNumber, WordsTwice, SymmetryWord, ReadsScan, Twin, Copy, Move, DebtGrows];
+        [HomeReference, HomeFolder, HomeNamespace, SetsBlock, AppendsStep, HouseScratch, FloorsPoint, SweepsClaims, SeatsPoint, ReadsBlocks, ReadsSketch, BuildsStamp, MakesImages, AnswerShape, BlockNumber, WordsTwice, SymmetryWord, RefusalGround, ReadsScan, Twin, Copy, Move, DebtGrows];
 }

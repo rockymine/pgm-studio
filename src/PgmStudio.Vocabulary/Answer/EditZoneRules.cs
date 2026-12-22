@@ -21,8 +21,8 @@ public static class EditZoneRules
     /// there.</summary>
     /// <remarks>Either add a build region to <c>build.areas</c> over the core or the monument, or add a shape to
     /// <c>shapes</c> that holds a block at height 0 under it.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Terrain, RuleConcern.Intent)]
-    public const string SealedGoal = "EZ3";
+    [Rule(RuleCategory.Unplayable, RuleConcern.Terrain, RuleConcern.Intent, Stops = RuleStop.Finish)]
+    public const string UnbreakableGoal = "EZ3";
 
     /// <summary>No column under or beside a core lets lava be placed, so lava let out of it may not flow and the core
     /// may not leak.</summary>

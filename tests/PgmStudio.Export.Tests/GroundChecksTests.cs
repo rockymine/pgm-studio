@@ -109,7 +109,7 @@ public sealed class GroundChecksTests
 
         var finding = raised.Single();
         await Assert.That(finding.Rule).IsEqualTo(GroundRules.CutsUnread);
-        await Assert.That(finding.Severity).IsEqualTo(Severity.Complaint);
+        await Assert.That(finding.Severity).IsNull();
         await Assert.That(finding.Message).Contains("stage 'modifier:pit' cuts 1 column of the ground stage 'shape:flat' laid");
         await Assert.That(finding.Message).Contains("first at (0, 0) over courses 6 to 9");
         await Assert.That(finding.Subjects!).IsEquivalentTo(new[] { "pit", "flat" });

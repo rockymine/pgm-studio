@@ -15,13 +15,14 @@ it says *this one is 2 × 8* and the author can act on it. What it is about is a
 is nameable and **subjects** where the fault names pieces, props, zones or wings the editor can highlight. A
 finding carries either, both or neither.
 
-**A finding has one of three severities, in order of what it took.**
+**A finding has one of three severities, in order of what it took, or none.**
 
 | Severity | Means | Where it travels |
 |---|---|---|
 | refusal | the work stopped, and nothing was built, stored or exported | the refusal envelope, on a 4xx or 500 |
 | decline | the work happened, and one thing the author wrote is missing from it, such as a tree the dressing pass could not seat | `warnings` on the success |
-| complaint | the work happened with everything in it, and the finding is a remark the author may ignore | `warnings` on the success |
+| complaint | the work happened with everything in it, and something looks wrong or a size is off | `warnings` on the success |
+| none | a report: the finding states what was measured and judges nothing | `warnings` on the success, with no `severity` key |
 
 The decline is the one a caller most needs. A 2xx with a decline under `warnings` is the only answer to *did
 everything I posted survive*.
@@ -57,6 +58,17 @@ above is the record itself. A rule's category and concerns belong to the rule, a
 `GET /api/rules`.
 
 ## A refusal
+
+**A rule may refuse on three grounds only**, and its `stops` in `GET /api/rules` says which:
+
+| `stops` | A refusal keeps this from happening |
+|---|---|
+| `load` | PGM does not load the map |
+| `finish` | the match cannot be finished, such as a goal nobody can reach or break |
+| `read` | a request or a document cannot be read or stored, or a piece cannot be built at all |
+
+A rule without `stops` never refuses. A wrong look or a wrong size is a complaint, and an author keeps the number of
+complaints small. The code check `words-refusal` fails a finding that refuses under a rule naming no ground.
 
 A refusal is the gate's label, one sentence, and the findings:
 
@@ -139,7 +151,7 @@ nothing is the fault a setting must avoid.
 
 | Ask | Answers |
 |---|---|
-| `GET /api/rules` | every rule: `{rule, family, owner, means, fix, category, concerns}`, with `level` and `levelSource` where set |
+| `GET /api/rules` | every rule: `{rule, family, owner, means, fix, category, concerns}`, with `stops` where the rule may refuse, and `level` and `levelSource` where set |
 | `GET /api/rules?family=PL`, `?rule=WL2`, `?concerns=objective` | the same rows, narrowed; a name nothing matches is an empty list |
 | `GET /api/rules/terms` | every evaluator term with the limit it is held to |
 | `GET /api/glossary` | every word a rule and a screen uses |
@@ -154,7 +166,8 @@ documentation, so the answer and the code are one text.
 2. Give it a `<summary>` saying what it refuses and a `<remarks>` saying what to do, in the glossary's words.
    `RuleTextTests` holds both texts to the rule-text surface in `PgmStudio.Vocabulary.Writing` and to the fix
    grammar it states.
-3. Give it a `[Rule]` attribute with its category and concerns. `RulesEndpointTests` fails on a rule without one.
+3. Give it a `[Rule]` attribute with its category and concerns, and `Stops` where it refuses on one of the three
+   grounds. `RulesEndpointTests` fails on a rule without one.
 4. Raise it from a gate: a method marked `[Check(station)]`, or a `Check` returning `Findings` whose `Refuses`
    the caller asks. Answer through `Refusals.StopAsync` from an endpoint or `Refusals.Of` from a typed body.
 

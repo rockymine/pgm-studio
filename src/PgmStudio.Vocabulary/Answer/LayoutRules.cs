@@ -115,7 +115,7 @@ public static class LayoutRules
     /// <summary>A wool's room piece has no route from the front line that avoids a spawn's room piece.</summary>
     /// <remarks>Either add a piece to <c>pieces</c> that joins the front line to the wool's room piece around the
     /// spawn, or move the spawn in <c>placements.spawns</c> to a piece off the route.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Spawn, RuleConcern.Objective)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Spawn, RuleConcern.Objective, Stops = RuleStop.Finish)]
     public const string SpawnOnWoolRoute = "SP1";
 
     /// <summary>A spawn is not in the half of its room piece farther from the symmetry centre, along the piece's
@@ -146,9 +146,10 @@ public static class LayoutRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Spawn)]
     public const string SpawnDoorGround = "SP9";
 
-    /// <summary>The walking distance from a spawn to the crossing is less than 55 blocks.</summary>
-    /// <remarks>Either move the spawn in <c>placements.spawns</c> to a piece farther from the crossing, or lengthen
-    /// the <c>rect</c> of a piece in <c>pieces</c> between the spawn and the crossing.</remarks>
+    /// <summary>The walking distance from a spawn to where its team's ground meets the build region between the teams is
+    /// less than 55 blocks.</summary>
+    /// <remarks>Either move the spawn in <c>placements.spawns</c> to a piece farther from the build region, or lengthen
+    /// the <c>rect</c> of a piece in <c>pieces</c> between the spawn and the build region.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Spawn)]
     public const string SpawnFrontDistance = "SP10";
 
@@ -176,10 +177,10 @@ public static class LayoutRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, RuleConcern.Spawn)]
     public const string WoolSpawnSpread = "WL9";
 
-    /// <summary>The walking distance from a team's nearest wool to the crossing is not between 22 and 147
-    /// blocks.</summary>
-    /// <remarks>Move the <c>rect</c> of the nearest wool's room piece in <c>pieces</c> until its walking distance
-    /// to the crossing is between 22 and 147 blocks.</remarks>
+    /// <summary>The walking distance from a team's nearest wool to where its team's ground meets the build region between
+    /// the teams is not between 22 and 147 blocks.</summary>
+    /// <remarks>Move the <c>rect</c> of the nearest wool's room piece in <c>pieces</c> until its walking distance to
+    /// the build region is between 22 and 147 blocks.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective)]
     public const string WoolFrontDistance = "WL10";
 
@@ -228,29 +229,30 @@ public static class LayoutRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, RuleConcern.Spawn)]
     public const string WoolSpawnRatio = "WL15";
 
-    /// <summary>The walking distance from the spawn minus the walking distance to the crossing differs by more than
-    /// 116 blocks between two wools of a team.</summary>
+    /// <summary>The walking distance from the spawn minus the walking distance to where its team's ground meets the build
+    /// region between the teams differs by more than 116 blocks between two wools of a team.</summary>
     /// <remarks>Move the <c>rect</c> of one wool's room piece in <c>pieces</c> until the two wools differ by at
     /// most 116 blocks.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective)]
     public const string WoolFrontBalance = "WL16";
 
-    /// <summary>The walking distance from a team's farthest wool to the crossing is more than 1.44 times that from
-    /// its nearest wool.</summary>
-    /// <remarks>Either move the <c>rect</c> of the farthest wool's room piece in <c>pieces</c> closer to the
-    /// crossing, or move the nearest one farther from it.</remarks>
+    /// <summary>The walking distance from a team's farthest wool to where its team's ground meets the build region
+    /// between the teams is more than 1.44 times that from its nearest wool.</summary>
+    /// <remarks>Either move the <c>rect</c> of the farthest wool's room piece in <c>pieces</c> closer to the build
+    /// region, or move the nearest one farther from it.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective)]
     public const string WoolFrontRatio = "WL17";
 
-    /// <summary>The walking distance from a team's farthest wool to the crossing is not between 25 and 130
-    /// blocks.</summary>
-    /// <remarks>Move the <c>rect</c> of the farthest wool's room piece in <c>pieces</c> until its walking distance
-    /// to the crossing is between 25 and 130 blocks.</remarks>
+    /// <summary>The walking distance from a team's farthest wool to where its team's ground meets the build region
+    /// between the teams is not between 25 and 130 blocks.</summary>
+    /// <remarks>Move the <c>rect</c> of the farthest wool's room piece in <c>pieces</c> until its walking distance to
+    /// the build region is between 25 and 130 blocks.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective)]
     public const string WoolRemoteness = "WL18";
 
-    /// <summary>The walking distance from a wool to the crossing is less than 59 blocks.</summary>
-    /// <remarks>Either move the <c>rect</c> of the wool's room piece in <c>pieces</c> farther from the crossing, or
+    /// <summary>The walking distance from a wool to where its team's ground meets the build region between the teams is
+    /// less than 59 blocks.</summary>
+    /// <remarks>Either move the <c>rect</c> of the wool's room piece in <c>pieces</c> farther from the build region, or
     /// lengthen the <c>rect</c> of a piece in <c>pieces</c> between them.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective)]
     public const string WoolFrontFloor = "WL19";
@@ -407,10 +409,10 @@ public static class LayoutRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Structure, RuleConcern.Objective)]
     public const string ApproachWallStandoff = "ST11";
 
-    /// <summary>An approach wall has a roof of ground or of a thing over it.</summary>
-    /// <remarks>Either delete the pair from <c>walls</c>, change the pair in <c>walls</c> to one whose shared
-    /// edge has nothing over it, or take the wall's <c>layer</c> off so it stands on the ground over the
-    /// roof.</remarks>
+    /// <summary>An approach wall has less than 15 blocks of air between its top and the ground or thing over
+    /// it.</summary>
+    /// <remarks>Either delete the pair from <c>walls</c>, or change the pair in <c>walls</c> to one with at least 15
+    /// blocks of air over the wall.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Structure, RuleConcern.World)]
     public const string WallUnderRoof = "ST12";
 
