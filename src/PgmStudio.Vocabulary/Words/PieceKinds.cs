@@ -105,6 +105,15 @@ public static class PieceKinds
     /// <summary>Ground left after every ground step, laid by none of them alone.</summary>
     public const string Ground = "ground";
 
+    /// <summary>The paint of one theme over the ground.</summary>
+    public const string Paint = "paint";
+
+    /// <summary>The snow one theme lays on the ground.</summary>
+    public const string Snow = "snow";
+
+    /// <summary>The air of a box a score is counted in.</summary>
+    public const string ScoreBox = "scoreBox";
+
     /// <summary>The kinds a room lays a foundation for.</summary>
     public static readonly string[] Rooms = [Spawn, WoolRoom];
 
@@ -119,11 +128,12 @@ public static class PieceKinds
     public static readonly string[] OfTheGround = [Shape, Modifier, Fix, Carve, Room, Ground];
 
     /// <summary>The dressing kinds grown from their variables over the ground, whose blocks read by their material.</summary>
-    public static readonly string[] Grown = [Fluid, Stroke, Flora, Tree, Boulder, Cloud];
+    public static readonly string[] Grown = [Fluid, Stroke, Flora, Tree, Boulder, Cloud, Snow];
 
     /// <summary>Every kind.</summary>
     public static readonly string[] All =
         [Spawn, WoolRoom, Destroyable, Core, ControlPoint, FlagPost, Wall, RedstoneLine, IronCube, Spawner, Marker, Outline,
          Observer, WoolMonument, BuildArea, WaterLane, SpawnPoint, WoolSpawn, Chest, Stroke, Fluid, Flora, Tree, Boulder,
-         House, Cloud, Schematic, Enclosure, Shape, Modifier, Fix, Carve, Room, Ground];
+         House, Cloud, Schematic, Enclosure, Shape, Modifier, Fix, Carve, Room, Ground,
+         Paint, Snow, ScoreBox];
 }

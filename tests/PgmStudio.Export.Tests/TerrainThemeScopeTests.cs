@@ -162,7 +162,7 @@ public sealed class TerrainThemeScopeTests
         var layoutJson = Stacked(themes, "map", Slab("gallery", 0, 4, "floor"), Slab("deck", 0, 6, "roof"));
 
         var terrain = TerrainBuilder.Build(SketchRasterizer.RasterizeColumns(layoutJson));
-        TerrainPainter.Paint(terrain.World, terrain.SurfaceByLayer, TerrainThemeScope.ThemeAt(layoutJson));
+        TerrainPainter.Paint(terrain.World, terrain.Record, terrain.SurfaceByLayer, TerrainThemeScope.ThemeAt(layoutJson));
 
         var lowerTop = terrain.SurfaceByLayer["ground"][(4, 4)];
         var upperTop = terrain.SurfaceByLayer["deck"][(4, 4)];
@@ -473,7 +473,7 @@ public sealed class TerrainThemeScopeTests
     private static VoxelWorld Painted(string layoutJson)
     {
         var terrain = TerrainBuilder.Build(SketchRasterizer.RasterizeColumns(layoutJson));
-        TerrainPainter.Paint(terrain.World, terrain.SurfaceByLayer, TerrainThemeScope.ThemeAt(layoutJson),
+        TerrainPainter.Paint(terrain.World, terrain.Record, terrain.SurfaceByLayer, TerrainThemeScope.ThemeAt(layoutJson),
                              foldAt: DressingScope.SymmetryOf(layoutJson).Canonical,
                              floorByLayer: terrain.FloorByLayer, thingLayers: new HashSet<string> { "thing" });
         return terrain.World;

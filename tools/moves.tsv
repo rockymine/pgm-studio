@@ -61,3 +61,5 @@ src/PgmStudio.Import/	PgmStudio.Data	PgmStudio.Import	rows become the map docume
 src/PgmStudio.Vocabulary/Answer/	PgmStudio.Analysis	PgmStudio.Vocabulary	Analysis and Export both cite the edit zone rule ids
 src/PgmStudio.Migrations/Migrations/M0110/	PgmStudio.Pgm	PgmStudio.Migrations	the frozen migration was the one caller of the capture point layout
 Height	PgmStudio.Build	PgmStudio.World	a piece of the build list holds its height, and the list lives in World
+LaidBlock	PgmStudio.Build	PgmStudio.World	the commit writes blocks, so the block it writes sits beside it
+LaidBlock.At(Frame,Func<Column,int>)	PgmStudio.Build	PgmStudio.World	goes with the block it places

@@ -1,3 +1,4 @@
+using PgmStudio.Build.Lay;
 using PgmStudio.World;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
@@ -151,8 +152,8 @@ public sealed record Enclosure(
     /// <summary>The layer an enclosure whose id is <paramref name="id"/> writes its parts under.</summary>
     public static string PartsLayerOf(string id) => $"enclosure {id}";
 
-    /// <summary>The name of the stage <paramref name="part"/> is laid as.</summary>
-    public string StageOf(string part) => StageNames.Of(StageNames.Enclose, $"{Id} {part}");
+    /// <summary>The move its <paramref name="part"/> is laid by, no column moved yet.</summary>
+    public GroundMove MoveOf(string part) => new(GroundKinds.Enclosure, new PieceId(PieceKinds.Shape, Id, 0), part);
 
     /// <summary>The parts this enclosure is laid in: <see cref="Parts"/> up to <see cref="Through"/>, each where an
     /// entry has its cells.</summary>
@@ -507,9 +508,9 @@ public sealed record Enclosure(
     }
 
     /// <summary>Lays the parts past <see cref="FirstParts"/> of <paramref name="enclosures"/> into <paramref name="segments"/>, answering one stage per part laid.</summary>
-    internal static List<BuildStep> Lay(List<ColumnSegment> segments, IReadOnlyList<IReadOnlyList<Enclosure>> enclosures)
+    internal static List<GroundMove> Lay(List<ColumnSegment> segments, IReadOnlyList<IReadOnlyList<Enclosure>> enclosures)
     {
-        var stages = new List<BuildStep>();
+        var stages = new List<GroundMove>();
         foreach (var copies in enclosures)
         {
             var drawn = copies[0];
@@ -540,8 +541,7 @@ public sealed record Enclosure(
                         Put(faces, cell, runs.Face);
                         moved.Add((cell, before, Solid([runs.Above, runs.Under, runs.Face]).Union(others)));
                     }
-                stages.Add(BuildStep.Between(drawn.StageOf(part), BuildStepKinds.Enclosure, moved)
-                           with { Hold = GroundHold.Structure, Thing = drawn.Id, Part = part });
+                stages.Add((drawn.MoveOf(part) with { Hold = GroundHold.Structure }).Between(moved));
             }
 
             foreach (var (cell, run) in above) segments.Add(new ColumnSegment(cell.X, cell.Z, run.Floor, run.Top, drawn.Layer));

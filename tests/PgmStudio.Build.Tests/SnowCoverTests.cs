@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Painting;
@@ -36,12 +37,14 @@ public sealed class SnowCoverTests
         return eighths;
     }
 
+    private static CellPaint Snowed(SnowFall? fall) => new(TerrainTheme.Default with { Snow = fall });
+
     [Test]
     public async Task The_snow_surface_steps_by_one_eighth_where_the_ground_does_not_and_ends_at_one_eighth()
     {
         var (world, ground) = Field((x, z) => x < 15 ? 10 : 11 + z / 10);
         var fall = new SnowFall { Depth = 8 };
-        SnowCover.Lay(world, ground, (x, z) => x is >= 5 and < 25 ? fall : null, (_, _) => true);
+        SnowCover.Lay(world, new WorldProvenance(), ground, (x, z) => Snowed(x is >= 5 and < 25 ? fall : null), (_, _) => true);
 
         long Surface(int x, int z) => 8L * ground[(x, z)] + Eighths(world, x, ground[(x, z)], z);
         for (var x = 5; x < 25; x++)
@@ -61,7 +64,7 @@ public sealed class SnowCoverTests
     public async Task Snow_drifts_deeper_at_the_foot_of_a_step_and_never_past_two_blocks()
     {
         var (world, ground) = Field((x, _) => x < 15 ? 10 : 40);
-        SnowCover.Lay(world, ground, (_, _) => new SnowFall { Depth = 2, Reach = 6 }, (_, _) => true);
+        SnowCover.Lay(world, new WorldProvenance(), ground, (_, _) => Snowed(new SnowFall { Depth = 2, Reach = 6 }), (_, _) => true);
 
         await Assert.That(Eighths(world, 14, 10, 15)).IsGreaterThan(Eighths(world, 8, 10, 15));
         for (var x = 0; x < 30; x++)
@@ -74,7 +77,7 @@ public sealed class SnowCoverTests
         var (world, ground) = Field((_, _) => 10);
         world.SetBlock(12, 10, 12, Blocks.Log, 0);
         world.SetBlock(12, 11, 12, Blocks.Leaves, 0);
-        SnowCover.Lay(world, ground, (_, _) => new SnowFall(), (x, z) => (x, z) != (20, 20));
+        SnowCover.Lay(world, new WorldProvenance(), ground, (_, _) => Snowed(new SnowFall()), (x, z) => (x, z) != (20, 20));
 
         await Assert.That(world.GetBlock(12, 10, 12).Id).IsEqualTo(Blocks.Log);
         await Assert.That(world.GetBlock(12, 12, 12).Id).IsEqualTo(Blocks.Air);
@@ -86,7 +89,7 @@ public sealed class SnowCoverTests
     public async Task Snow_lies_only_on_ground_at_or_over_the_snow_line()
     {
         var (world, ground) = Field((x, _) => 10 + x);
-        SnowCover.Lay(world, ground, (_, _) => new SnowFall { Above = 25, Reach = 0 }, (_, _) => true);
+        SnowCover.Lay(world, new WorldProvenance(), ground, (_, _) => Snowed(new SnowFall { Above = 25, Reach = 0 }), (_, _) => true);
 
         await Assert.That(Eighths(world, 15, 25, 10)).IsEqualTo(0).Because("its top course is y 24");
         await Assert.That(Eighths(world, 16, 26, 10)).IsGreaterThan(0);

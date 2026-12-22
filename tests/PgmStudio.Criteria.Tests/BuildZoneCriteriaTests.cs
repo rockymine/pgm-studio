@@ -105,7 +105,7 @@ public sealed class BuildZoneCriteriaTests
     private static WorldProvenance Rooms(string kind, int minX, int minZ, int maxX, int maxZ)
     {
         var record = new WorldProvenance();
-        record.ClaimRect(minX, minZ, maxX, maxZ, 10, 14, new PieceId(kind, "red", 0));
+        record.LayRect(minX, minZ, maxX, maxZ, 10, 14, new PieceId(kind, "red", 0));
         return record;
     }
 

@@ -29,7 +29,7 @@ public static class EnclosureCriteria
         foreach (var enclosure in enclosures)
         {
             var columns = record.BlocksOf(enclosure).Keys.ToList();
-            if (columns.Any(cell => record.StackAt(cell.X, cell.Z).Any(claim => claim.Owner?.Kind is { } kind && Objectives.Contains(kind))))
+            if (columns.Any(cell => record.StackAt(cell.X, cell.Z).Any(held => Objectives.Contains(held.Piece.Kind))))
                 continue;
             if (record.BoxOf(enclosure) is not { } box) continue;
             faults.Add(EnclosureHoldsObjective.Fails(enclosure.ToString(),

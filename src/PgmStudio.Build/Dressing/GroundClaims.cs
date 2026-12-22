@@ -349,6 +349,9 @@ public sealed class GroundClaims
     public readonly record struct LayerClaims(GroundClaims Book, string Layer, string Kind, string Unit, string? Part,
                                               IReadOnlyDictionary<(int X, int Z), int> Ground, HashSet<(int X, int Z)> Own)
     {
+        /// <summary>The asking thing's authored piece.</summary>
+        public PieceId Piece => new(Kind, Unit, 0);
+
         /// <summary>Hold this cell for the asking thing where nothing holds it.</summary>
         public void Claim(int x, int z)
         {
@@ -405,9 +408,8 @@ public sealed class GroundClaims
             (ClaimKind Kind, string Owner)? over = null;
             for (var index = stack.Count - 1; index >= 0; index--)
             {
-                if (stack[index] is not { Owner: { } owner, Courses: { } courses } claim || Book.Things.Contains(owner)
-                    || KindOf(owner.Kind, claim.Part) is not { } kind)
-                    continue;
+                var (owner, courses, part) = stack[index];
+                if (Book.Things.Contains(owner) || KindOf(owner.Kind, part) is not { } kind) continue;
                 if (courses.Contains(top - 1) || courses.Contains(top)) return (kind, owner.Unit);
                 if (courses.Highest > top) over ??= (kind, owner.Unit);
             }

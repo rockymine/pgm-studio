@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Build.Stamping;
 using System.Text.Json.Nodes;
 using PgmStudio.Contracts;
@@ -322,12 +323,11 @@ public static class DressingPreview
         var surface = new Dictionary<(int X, int Z), int>(span * span);
         for (var z = 0; z < span; z++)
         for (var x = 0; x < span; x++)
-        {
-            for (var y = 0; y < GroundTop; y++) GroundWriter.Set(world, x, y, z, Blocks.Stone);
             surface[(x, z)] = GroundTop;
-        }
 
-        TerrainPainter.Paint(world, surface, theme);
-        return (world, Decorator.Decorate(world, new DressingContext(surface, props)));
+        var record = new WorldProvenance();
+        PreviewGround.Lay(world, record, surface, _ => Blocks.Stone);
+        TerrainPainter.Paint(world, record, surface, theme);
+        return (world, Decorator.Decorate(world, new DressingContext(surface, props), record));
     }
 }

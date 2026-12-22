@@ -437,7 +437,7 @@ floor.
            "right": {"setback": [4, 6], "rise": [-3, 4]}}}
 ```
 
-The lofted columns are part of the polyline's own stage, `shape <id>`, and an image holds them copied from the
+The lofted columns are part of the polyline's own stage, `shape:<id>`, and an image holds them copied from the
 drawn half through `Symmetry.ApplyCell`. Where the line is held from the modifiers, the columns its sides raised
 or cut are held with it. A polyline stating `sides` stands as one stating `height_mode: level`
 does unless it states another word. A line of `radius` 0 has no band and lofts from the ground under it. `sides`
@@ -483,7 +483,7 @@ of its points: it is laid before the mesh, as every standing shape is, and the m
 
 **The held ground is laid in the first steps, before any standing shape, mesh or modifier.** `rooms` lays every
 cell a held room stands on at the room's stated top, on the top layer of ground under it, and each enclosure's
-`enclose <id> treads` and `enclose <id> plates` lay the treads, the cheek walls and the flat entry plates past its
+`shape:<id> treads` and `shape:<id> plates` lay the treads, the cheek walls and the flat entry plates past its
 surround at the top course they stand at, on every image (`SketchRasterizer.FirstSteps`). No standing shape settles
 on a held cell, no mesh raises one, and the modifier stack and the fixes move none, so the mesh meets a flat entry
 plate at the plate's own height and the flight's sides at the treads'.
@@ -501,7 +501,7 @@ triangles' edges do not show in the open.
 
 **A mesh is laid last in its layer, whatever its place in the document.** Every other standing shape of the layer
 settles first, so the mesh reads a road's sides and a flat that are stated after it, and its stage,
-`shape <id>`, follows theirs. It closes the sheer outer wall a lofted side leaves where it ends over the floor:
+`shape:<id>`, follows theirs. It closes the sheer outer wall a lofted side leaves where it ends over the floor:
 on a board of a road with two sides and the land round it, no column of the mesh stands more than 2 courses
 from a neighbour where 100 and more did before it.
 
@@ -847,7 +847,7 @@ like any ground. `floor` cuts the hall's air over the floor up to the roof's sla
 columns under it, and the whole column where the void is open to the sky; `surround` stands the fill, the
 bedrock ring and the cores; `roof` lays the slab with its cover, the
 passages and the lips; `flights` lays every entry's treads and flat entry plate, where an entry states `rise`; `cheeks`
-lays the cheek walls, where a flight has them. The stages are named `enclose <id> <part>`; the last six follow the fixes in the ground's history.
+lays the cheek walls, where a flight has them. The stages are named `shape:<id> <part>`; the last six follow the fixes in the ground's history.
 
 **A column under the roof holds two runs.** The ground over the roof's slab stays a run of the layer the shape
 is drawn on. The floor, the fill and the bedrock ring are runs of the enclosure's parts layer,
@@ -1147,10 +1147,9 @@ spawn the same image places: the image of the mirroring group or enclosure copy 
 of the spawn nearest it (`TeamTerritory.DamageAt`). The ground under it keeps the island's colour, and an island
 one team owns tints every thing on it in that team's colour.
 
-**A built world records which thing set each column.** Where a thing's layer tops a column and no stamp claimed
-it, the provenance claims the column for the pass of the thing's kind, owned by the thing's id
-(`WorldProvenance.ColumnsOf`). Each stage the build replays names the thing and the part it laid
-(`BuildStep.Thing`, `BuildStep.Part`), so an enclosure's floor, fill and ring each answer to their enclosure.
+**A built world records which thing laid each block.** A block of a thing's layer belongs to a piece of the thing's
+kind and id, one image apart from the other (`WorldProvenance.ColumnsOf`). A block of an enclosure belongs to the shape
+that states it, and its part says whether it is floor, fill, surround or roof.
 
 **A thing fanned onto its images turns its blocks with it.** A block whose data is a direction (a ladder, a
 stair, a log's axis, a torch, a fence gate, a chest) is stated once, on the authored half, and on every other
@@ -1291,22 +1290,22 @@ by a fraction of a block, which is why the constants carry cross-referencing com
 **The ground is made in stages, and each standing shape is one.** `SketchRasterizer.GroundHistory` answers them in
 the order they are laid, each with the blocks it set and removed per column. `shapes` is first: every layer as its drawn
 shapes make it, where a shape stating a `height_mode`, `frames`, `sides` or `points` has laid only its outline,
-one course thick at its `floor`. Then come the first steps: `rooms`, where a play room stating a height raised or
-cut the ground it stands on, and each enclosure's `enclose <id> treads` and `enclose <id> plates`.
-Then comes one stage per standing shape, `shape <id>`, layer by layer and within a layer in document order with
+one course thick at its `floor`. Then come the first steps: `room:rooms`, where a play room stating a height raised or
+cut the ground it stands on, and each enclosure's `shape:<id> treads` and `shape:<id> plates`.
+Then comes one stage per standing shape, `shape:<id>`, layer by layer and within a layer in document order with
 every mesh after every other shape, each
 settling on the ground the stages before it left and holding the courses it raised or cut, its images' columns
-among them. Then one stage per modifier that ran, `modifier <id>`, the last of them holding what the stack
+among them. Then one stage per modifier that ran, `modifier:<id>`, the last of them holding what the stack
 settled after it: the banks raised to their water and the shapes that ride. Then comes one stage per fix,
-`fix <name>` (below), then `seat`, where a seated thing layer or a hung underside moved the ground, and last the
-remaining parts of each enclosure, `enclose <id> <part>`. Each stage holds the blocks it set and the blocks it removed. A name is the shape's or the modifier's own
-`id` after the word for what it is; where two standing shapes state one id the second is `shape <id> #2`, and so
+`fix:<name>` (below), then `seat`, where a seated thing layer or a hung underside moved the ground, and last the
+remaining parts of each enclosure, `shape:<id> <part>`. Each stage holds the blocks it set and the blocks it removed. A name is the shape's or the modifier's own
+`id` after the word for what it is; where two standing shapes state one id the second is `shape:<id> #2`, and so
 on, so a stage is never named twice. A standing shape a subtract removed whole is still a stage, holding nothing.
 
 **The ground is stopped after any stage by cutting the document.** `SketchSteps.Through(layout, stage)` answers
 the layout that builds the ground as it stood after the stage named: a modifier stage keeps the modifier list
 through that modifier, a stage before the last fix states how many fixes run as the
-layout's `fixes`, and `shapes` or a `shape <id>` stage keeps no modifier and turns every standing shape that
+layout's `fixes`, and `shapes` or a `shape:<id>` stage keeps no modifier and turns every standing shape that
 settles later into what it had laid by then — an ordinary shape of its outline, `height` 1, without its
 `height_mode`, `anchor_heights`, `frames`, `sides`, `points` and `skirt`. A stage before an enclosure's first
 part turns its shapes into the `add` they are laid as until then, and a stage at or past one of its parts writes
@@ -1326,10 +1325,10 @@ hold, and the last reaches a line, so it evens the single blocks a held line lea
 under it. A held place, a rider, a play room, a drawn slab, and water and the columns beside it are never moved,
 though each still counts as a neighbour: a bank lowered under its water would leave water standing over dry ground. A mesh's stated points are not held: a point
 says where the mesh passes, and one standing a block over every neighbour is the artefact the first fix takes.
-Each run of a fix is a stage, so `record`,
+Each run of a fix is a stage, so
 the stage views and the artefacts read's *laid by* name the columns it moved (`GroundFixes`). A fix the chain lists
 again runs again over the ground the fixes between left, as the same fix, and its stage is counted the way a repeated
-shape's is: `fix single blocks #2` (`StageNames`). On a mirrored board a fix moves every image of a column alike: of
+shape's is: `fix:single blocks #2` (`GroundMove.Counted`). On a mirrored board a fix moves every image of a column alike: of
 each orbit it keeps the move it made on the member standing for all of it (the least z, then the least x), and the
 other images take the same top, so a fix that places its moves by position still leaves the halves equal. Ground a
 fix may not move it may not move on any image either, and no fix makes the step from a column to a neighbour it may
@@ -2017,7 +2016,7 @@ column's top, so the stack passes over them — they read no step and count no c
 cuts them in list order once the painter has finished the ground (`SketchRasterizer.CarvesOf`, `CaveCarver`): a
 cave's walls are the theme's fill, and the relief over it stays. Its areas fan by the symmetry like any mask's.
 
-**Each carve is a step of the build record.** It is filed as `carve <id>` after the modifier's id (`carve 2` for the
+**Each carve is a step of the build record.** It is filed for the piece `carve:<id>` after the modifier's id (`carve:2` for the
 second carve where it states none), so the record and the stage worlds say which carve emptied a block.
 
 **A carve never cuts what is held.** It leaves water, the block under water, bedrock and a course a stamp or a thing
@@ -2609,14 +2608,14 @@ cloud states the course its base floats at. A height difference other than 0, a 
 course, and a cloud with no course each refuse the document (`DR-DOC`).
 
 **A clipped tree or schematic names every block it did not land.** A body is written wherever it meets air, so
-a block meeting terrain, a boulder or another prop is skipped. The build record keeps each skipped block with its
-prop, its image, its position, the block wanted and the block that stood there (`WorldProvenance.Clips`), and
+a block meeting terrain, a boulder or another prop is skipped. The dressing reports each skipped block with its
+prop, its image, its position, the block wanted and the block that stood there (`DressingPlacement.Clips`), and
 `GET /api/map/{slug}/record` lists them. Eight blocks or more cut off from the prop's footing, or half its blocks
 or more inside something standing, is a `DR-CUT` complaint. A building and a boulder are placed whole and held
 to their stamps instead.
 
 **A cloud and a goal marker stand clear of the ground.** A cloud floats at the course its `height` states, and a goal marker hangs
-`BuildCeiling.MarkerOver` (5) blocks over the build ceiling. The build record claims both like any thing. Their height
+`BuildCeiling.MarkerOver` (5) blocks over the build ceiling. Both are pieces of the build record like any thing. Their height
 difference to the ground (`HeightDifference`, measured from the record) is positive, so every read takes them alike:
 the top-down picture reads the column under them, and the walk takes their blocks as a prop's and never as ground. A
 course at or under the map's max build height is a `DR-SKY` complaint, naming the cloud and its lowest block.

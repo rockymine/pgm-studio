@@ -44,18 +44,18 @@ public static class HouseCriteria
 
     private static IEnumerable<IGrouping<PieceId, WalkPlace>> Inside(WorldProvenance record, WalkGround ground) =>
         ground.Passable
-            .Select(place => (Place: place, Owner: record.ClaimAt(place.X, place.Y - 1, place.Z) is { } claim && IsHouse(claim) ? claim.Owner : null))
+            .Select(place => (Place: place, Owner: record.BlockAt(place.X, place.Y - 1, place.Z) is { } block && IsHouse(block) ? block.Piece : (PieceId?)null))
             .Where(standing => standing.Owner is { } owner && Enumerable.Range(standing.Place.Y + Walk.Headroom, RoofReach)
-                .Any(y => record.ClaimAt(standing.Place.X, y, standing.Place.Z)?.Owner == owner))
+                .Any(y => record.BlockAt(standing.Place.X, y, standing.Place.Z)?.Piece == owner))
             .GroupBy(standing => standing.Owner!.Value, standing => standing.Place);
 
-    private static bool IsHouse(ColumnClaim claim) => claim.Owner?.Kind == PieceKinds.House || claim.Part == StampParts.House;
+    private static bool IsHouse(RecordedBlock block) => block.Piece.Kind == PieceKinds.House || block.Part == StampParts.House;
 
     private static List<(int X, int Y, int Z)> FloorShown(VoxelWorld world, WorldProvenance record, PieceId house, int level)
     {
         var shown = new List<(int X, int Y, int Z)>();
         foreach (var (x, z) in record.BlocksOf(house).Keys)
-            if (record.ClaimAt(x, level, z) is { } claim && claim.Owner == house && IsHouse(claim)
+            if (record.BlockAt(x, level, z) is { } block && block.Piece == house && IsHouse(block)
                 && Cover.Faces(world, x, level, z, id => id == Blocks.Air).Any(face => face.Y == 0))
                 shown.Add((x, level, z));
         return shown;

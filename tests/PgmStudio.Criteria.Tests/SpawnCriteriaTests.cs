@@ -16,10 +16,10 @@ public sealed class SpawnCriteriaTests
     public async Task A_spawn_sealed_in_its_room_does_not_walk_out_and_one_with_a_cube_in_its_point_is_not_clear()
     {
         var record = new WorldProvenance();
-        record.ClaimRect(0, 0, 30, 4, 0, 9);
-        record.ClaimRect(0, 0, 4, 4, 9, 9, Walled);
-        record.ClaimRect(20, 0, 24, 4, 9, 9, Open);
-        record.Claim(22, 2, 10, 10, new PieceId(PieceKinds.IronCube, "cube", 0));
+        record.LayRect(0, 0, 30, 4, 0, 9);
+        record.LayRect(0, 0, 4, 4, 9, 9, Walled);
+        record.LayRect(20, 0, 24, 4, 9, 9, Open);
+        record.Lay(22, 2, 10, 10, new PieceId(PieceKinds.IronCube, "cube", 0));
         var places = new HashSet<WalkPlace>();
         for (var x = 0; x <= 4; x++)
             for (var z = 0; z <= 4; z++) places.Add(new WalkPlace(x, z, 10));
@@ -48,9 +48,9 @@ public sealed class SpawnCriteriaTests
         var facing = new PieceId(PieceKinds.Spawn, "facing", 0);
         var away = new PieceId(PieceKinds.Spawn, "away", 0);
         var record = new WorldProvenance();
-        record.ClaimRect(0, 0, 40, 4, 0, 9);
-        record.ClaimRect(0, 0, 4, 4, 9, 9, facing);
-        record.ClaimRect(35, 0, 40, 4, 9, 9, away);
+        record.LayRect(0, 0, 40, 4, 0, 9);
+        record.LayRect(0, 0, 4, 4, 9, 9, facing);
+        record.LayRect(35, 0, 40, 4, 9, 9, away);
         var places = new HashSet<WalkPlace>(Enumerable.Range(0, 41).SelectMany(x => Enumerable.Range(0, 5).Select(z => new WalkPlace(x, z, 10))));
         var ground = new WalkGround(places, new HashSet<WalkPlace>(), PgmStudio.Geom.ColumnRect.FromSize(0, 0, 41, 5),
             Clear: places.ToDictionary(place => place, _ => 3));

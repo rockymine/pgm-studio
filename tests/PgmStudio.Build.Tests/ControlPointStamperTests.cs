@@ -38,7 +38,7 @@ public sealed class ControlPointStamperTests
             new Placement(new Frame((0, 0)), new Height.Area(-1)), Point);
         var pad = record.BoxOf(Point)!.Value;
         var capture = ControlPointStamper.Capture(pad);
-        Placer.Place(world, record, ControlPointStamper.Skirt(record.PartOf(Point, StampParts.Pad).Keys, pad.MinY, (0, 0), surface),
+        Placer.Place(world, record, ControlPointStamper.Skirt(record.BlocksOf(Point, StampParts.Pad).Keys, pad.MinY, (0, 0), surface),
             new Placement(new Frame((0, 0)), new Height.Absolute(pad.MinY)), Point);
         return (world, pad, capture);
     }

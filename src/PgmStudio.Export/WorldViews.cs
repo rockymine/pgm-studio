@@ -113,10 +113,10 @@ public static class WorldViews
             views.Add(Goal($"point-{index}", point.Name.Length > 0 ? point.Name : "Control point",
                            built, point.PadBox, point.Anchor, middle));
 
-        var placements = built.Dressing.Placements.Where(claim => claim.Owner.Image == 0 && claim.Cells.Count > 0).ToList();
-        foreach (var (house, index) in placements.Where(claim => claim.Owner.Kind == PieceKinds.House).Take(HousesShown).Select((claim, index) => (claim, index)))
+        var placements = built.Dressing.Placements.Where(placed => placed.Piece.Image == 0 && placed.Cells.Count > 0).ToList();
+        foreach (var (house, index) in placements.Where(placed => placed.Piece.Kind == PieceKinds.House).Take(HousesShown).Select((claim, index) => (claim, index)))
             views.Add(Framed($"house-{index}", $"House {index + 1}", built, ColumnRect.Around(house.Cells), middle));
-        foreach (var (boulder, index) in placements.Where(claim => claim.Owner.Kind == PieceKinds.Boulder).Take(BouldersShown).Select((claim, index) => (claim, index)))
+        foreach (var (boulder, index) in placements.Where(placed => placed.Piece.Kind == PieceKinds.Boulder).Take(BouldersShown).Select((claim, index) => (claim, index)))
             views.Add(Over($"boulder-{index}", $"Boulder {index + 1}", boulder.Cells));
         return views;
     }

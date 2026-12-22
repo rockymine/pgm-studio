@@ -27,8 +27,8 @@ public sealed class ClaimRasterTests
         return surface;
     }
 
-    private static PlacementClaim Claim(string kind, params (int X, int Z)[] cells) =>
-        new(new PieceId(kind, "u", 0), cells);
+    private static (PieceId Piece, IReadOnlyList<(int X, int Z)> Cells) Claim(string kind, params (int X, int Z)[] cells) =>
+        (new PieceId(kind, "u", 0), cells);
 
     [Test]
     public async Task The_grid_spans_the_surfaces_own_bounding_box()

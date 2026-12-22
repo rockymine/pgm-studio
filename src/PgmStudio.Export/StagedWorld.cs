@@ -1,3 +1,4 @@
+using PgmStudio.Build.Lay;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
@@ -11,14 +12,7 @@ using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Export;
 
-/// <summary>One map built at several of its stages, the copies standing side by side along x in one world, each
-/// labelled with its stage on a sign at its south edge — so the stages can be walked one after another and what
-/// each step changed is seen in place.
-/// <para>A stage is named as the build record names it: <c>shapes</c> (the drawn layers before any standing shape
-/// or modifier), <c>shape &lt;id&gt;</c> (the ground once that standing shape settled), <c>modifier &lt;id&gt;</c>
-/// (the ground after that modifier), <c>ground</c>, or a stage of
-/// <see cref="WorldBuilder.BuildOn"/> (<c>structures</c> … <c>observer</c>, each carve as <c>carve &lt;id&gt;</c>). Each copy is a build of its own, stopped at
-/// its stage, so it stands exactly as the full build stood at that point.</para></summary>
+/// <summary>One map built to several of its stages, each copy signed with its stage at its south edge.</summary>
 public static class StagedWorld
 {
     /// <summary>One copy: the stage it shows and how far along x it was moved.</summary>
@@ -68,11 +62,11 @@ public static class StagedWorld
             var labelX = (bounds.MinX + bounds.MaxX) / 2 + offset - (signs.Count - 1) / 2;
             var labelZ = bounds.MaxZ + 2;
             var middle = (signs.Count - 1) / 2;
-            Placer.Place(world, null, new Stamp(
+            Placer.Place(world, new WorldProvenance(), new Stamp(
             [
                 StampPart.Of("holders", Enumerable.Range(0, signs.Count).Select(i => (i - middle, 0, 0)), Blocks.Bedrock),
                 SignBuilder.WallSigns("signs", signs.Select((lines, i) => (i - middle, 0, 1, Side.South, lines))),
-            ]), new Placement(new Frame((labelX + middle, labelZ)), new Height.Absolute(1)));
+            ]), new Placement(new Frame((labelX + middle, labelZ)), new Height.Absolute(1)), new PieceId(PieceKinds.Marker, stage, 0));
             nextX = bounds.MaxX + offset + 1 + Gap;
         }
 
@@ -80,40 +74,27 @@ public static class StagedWorld
         return new Staged(world, sx, sy, sz, copies);
     }
 
-    /// <summary>The map built to one stage, with the places a paint rule may be held to: a stage of
-    /// <see cref="BuildStagesOf"/> stops <see cref="WorldBuilder.BuildOn"/> there, and a stage of the ground's history
-    /// is the ground of the layout stopped after it (<see cref="SketchSteps.Through(string, string)"/>). A name
-    /// that is neither throws. With <paramref name="wool"/>, the ground is painted by the stage that laid each
-    /// column (<see cref="StageWool"/>).</summary>
+    /// <summary>The map built to one stage or one move of its ground, painted by what laid it with <paramref name="wool"/>.</summary>
     public static BuiltWorld BuildAt(string layoutJson, MapIntent intent, string stage, string? placesJson = null,
                                      bool wool = false)
     {
         var (laid, stopAfter) = BuildStagesOf(layoutJson).Contains(stage)
             ? (layoutJson, stage)
-            : (SketchSteps.Through(layoutJson, stage), "ground");
+            : (SketchSteps.Through(layoutJson, stage), BuildStages.Ground);
         var built = WorldBuilder.Build(laid, intent, stopAfter, placesJson);
         if (wool) StageWool.Paint(built, laid);
         return built;
     }
 
-    /// <summary>Every stage <paramref name="layoutJson"/> can be built to, in build order: the stages of its
-    /// ground's history (<see cref="SketchRasterizer.GroundHistory"/>), then <see cref="BuildStagesOf"/>.</summary>
+    /// <summary>Every name <paramref name="layoutJson"/> can be built to: the moves of its ground, then its stages.</summary>
     public static IReadOnlyList<string> StagesOf(string layoutJson) =>
-        [.. SketchRasterizer.GroundHistory(layoutJson).Select(made => made.Stage), .. BuildStagesOf(layoutJson)];
+        [.. SketchRasterizer.GroundHistory(layoutJson).Select(move => move.Name), .. BuildStagesOf(layoutJson)];
 
-    /// <summary>The stages <see cref="WorldBuilder.BuildOn"/> can stop after on <paramref name="layoutJson"/>, in
-    /// build order: <see cref="BeforeCarves"/>, one <c>carve &lt;id&gt;</c> per carve its stack states
-    /// (<see cref="SketchRasterizer.CarvesOf"/>), then <see cref="AfterCarves"/>.</summary>
+    /// <summary>The stages <see cref="WorldBuilder.BuildOn"/> can stop after on <paramref name="layoutJson"/>:
+    /// <see cref="BuildStages.All"/>, each carve its stack states ahead of the caves.</summary>
     public static IReadOnlyList<string> BuildStagesOf(string layoutJson) =>
-        [.. BeforeCarves, .. SketchRasterizer.CarvesOf(SketchLayout.Stated(layoutJson)).Select(carve => carve.Stage), .. AfterCarves];
-
-    /// <summary>The stages <see cref="WorldBuilder.BuildOn"/> runs before the carves, with the laid ground first.</summary>
-    public static readonly IReadOnlyList<string> BeforeCarves =
-        [BuildStepKinds.Ground, BuildStepKinds.Structures, BuildStepKinds.Gameplay, BuildStepKinds.Markers, BuildStepKinds.Paint];
-
-    /// <summary>The stages <see cref="WorldBuilder.BuildOn"/> runs after the carves.</summary>
-    public static readonly IReadOnlyList<string> AfterCarves =
-        [BuildStepKinds.SpawnerPads, BuildStepKinds.Props, BuildStepKinds.Snow, BuildStepKinds.ScoreBoxes, BuildStepKinds.Observer];
+        [.. BuildStages.All.SelectMany(stage => stage == BuildStages.Caves
+            ? SketchRasterizer.CarvesOf(SketchLayout.Stated(layoutJson)).Select(carve => carve.Name).Append(stage) : [stage])];
 
     /// <summary>The characters a sign line holds.</summary>
     public const int SignLineLength = 15;

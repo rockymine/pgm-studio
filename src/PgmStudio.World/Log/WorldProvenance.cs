@@ -3,47 +3,79 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.World;
 
-/// <summary>The build record of a built world: its steps in build order, and per column the claims, each block owned by its last writer.</summary>
+/// <summary>The build record of a world: its pieces, its steps in build order, and who owns each block after them.</summary>
 public sealed class WorldProvenance
 {
-    private Dictionary<(int X, int Z), List<ColumnClaim>> _open = [];
-    private readonly Dictionary<(int X, int Z), List<ColumnClaim>> _stack = [];
+    private sealed class ColumnRecord
+    {
+        public readonly List<ColumnPiece> Held = [];
+        public readonly List<int> LaidBy = [];
+        public readonly List<(int Step, string? Part, CourseSet Courses)> Coloured = [];
+
+        public ColumnRecord Copy()
+        {
+            var copy = new ColumnRecord();
+            copy.Held.AddRange(Held);
+            copy.LaidBy.AddRange(LaidBy);
+            copy.Coloured.AddRange(Coloured);
+            return copy;
+        }
+
+        public void Take(CourseSet courses)
+        {
+            for (var i = Held.Count - 1; i >= 0; i--)
+            {
+                var kept = Held[i].Courses.Except(courses);
+                if (kept == Held[i].Courses) continue;
+                if (!kept.IsEmpty) { Held[i] = Held[i] with { Courses = kept }; continue; }
+                Held.RemoveAt(i);
+                LaidBy.RemoveAt(i);
+            }
+            Uncolour(courses);
+        }
+
+        public void Uncolour(CourseSet courses)
+        {
+            for (var i = Coloured.Count - 1; i >= 0; i--)
+            {
+                var kept = Coloured[i].Courses.Except(courses);
+                if (kept.IsEmpty) Coloured.RemoveAt(i);
+                else Coloured[i] = Coloured[i] with { Courses = kept };
+            }
+        }
+    }
+
+    private readonly WorldProvenance? _before;
+    private readonly Dictionary<(int X, int Z), ColumnRecord> _columns = [];
     private readonly List<BuildStep> _steps = [];
     private readonly OrderedDictionary<PieceId, Piece> _pieces = [];
+    private readonly List<(PieceId Piece, (int X, int Y, int Z) At)> _outside = [];
 
-    /// <summary>Add <paramref name="step"/> as the next one, taking every claim made since the step before it.</summary>
-    public void AddStep(BuildStep step)
+    /// <summary>An empty record, in the ground stage.</summary>
+    public WorldProvenance() { }
+
+    private WorldProvenance(WorldProvenance before)
     {
-        foreach (var (cell, stack) in step.Stacks)
-            foreach (var claim in stack) Index(cell, claim);
-        if (_open.Count > 0)
-        {
-            var stacks = new Dictionary<(int X, int Z), IReadOnlyList<ColumnClaim>>(step.Stacks);
-            foreach (var (cell, open) in _open)
-                if (open.Count > 0) stacks[cell] = stacks.TryGetValue(cell, out var carried) ? [.. carried, .. open] : open;
-            step = step with { Stacks = stacks };
-            _open = [];
-        }
-        Clear(step.Removed);
-        foreach (var cell in step.Stacks.Keys) Yield(cell);
-        _steps.Add(step);
+        _before = before;
+        Stage = before.Stage;
+        _steps.AddRange(before._steps);
+        foreach (var piece in before.Pieces) List(piece);
     }
 
-    /// <summary>The step that last set block x, y, z; null where a later step removed it or pastPaint leaves paint.</summary>
-    public BuildStep? LaidAt(int x, int y, int z, bool pastPaint = false)
-    {
-        for (var index = _steps.Count - 1; index >= 0; index--)
-        {
-            var step = _steps[index];
-            if (step.Removed.TryGetValue((x, z), out var removed) && removed.Contains(y)) return null;
-            if (pastPaint && step.Kind == BuildStepKinds.Paint) continue;
-            if (step.Courses.TryGetValue((x, z), out var set) && set.Contains(y)) return step;
-        }
-        return null;
-    }
+    /// <summary>The stage the build is in, a <see cref="BuildStages"/> word every step committed now takes.</summary>
+    public string Stage { get; set; } = BuildStages.Ground;
+
+    /// <summary>Every step of the build, in build order.</summary>
+    public IReadOnlyList<BuildStep> Steps => _steps;
 
     /// <summary>Every piece placed so far, in the order they were laid.</summary>
     public IReadOnlyList<Piece> Pieces => _pieces.Values;
+
+    /// <summary>Every piece the commit turned away for a block above or below the world, with the first such block.</summary>
+    public IReadOnlyList<(PieceId Piece, (int X, int Y, int Z) At)> OutsideTheWorld => _outside;
+
+    /// <summary>Notes that the commit turned <paramref name="piece"/> away for its block <paramref name="at"/>.</summary>
+    internal void TurnAway(PieceId piece, (int X, int Y, int Z) at) => _outside.Add((piece, at));
 
     /// <summary>The pieces belonging to <paramref name="parent"/>, in the order they were laid.</summary>
     public IEnumerable<Piece> ChildrenOf(PieceId parent) => _pieces.Values.Where(piece => piece.Parent == parent);
@@ -51,155 +83,159 @@ public sealed class WorldProvenance
     /// <summary>List <paramref name="piece"/>, keeping the first placement of a piece laid in several goes.</summary>
     public void List(Piece piece) => _pieces.TryAdd(piece.Id, piece);
 
-    /// <summary>Every column a claim of one thing holds, every image of it, by its owner's family and unit.</summary>
-    public IEnumerable<(int X, int Z)> ColumnsOf((string Kind, string Unit) thing) =>
-        _stack.Where(entry => entry.Value.Any(claim => claim.Owner?.Identity == thing)).Select(entry => entry.Key);
-
-    /// <summary>Every step the build recorded, in build order.</summary>
-    public IReadOnlyList<BuildStep> Steps => _steps;
-
-    /// <summary>Claim for the open step the courses a thing laid in each column, dropping a column it laid nothing in.</summary>
-    public void Claim(IEnumerable<(int X, int Z)> cells, IReadOnlyDictionary<(int X, int Z), CourseSet> courses,
-                      PieceId owner, string? part = null)
+    /// <summary>Appends <paramref name="step"/>: its piece owns what it laid, and nothing owns what it removed.</summary>
+    public void AddStep(BuildStep step)
     {
-        foreach (var cell in cells)
-            if (courses.TryGetValue(cell, out var owned) && !owned.IsEmpty) Set(cell, new ColumnClaim(owner, owned, part));
+        step = step with { Index = _steps.Count };
+        _steps.Add(step);
+        foreach (var (cell, removed) in step.Removed) Changing(cell).Take(removed);
+        foreach (var (part, columns) in step.Laid)
+            foreach (var (cell, courses) in columns)
+            {
+                if (courses.IsEmpty) continue;
+                var column = Changing(cell);
+                column.Take(courses);
+                column.Held.Add(new ColumnPiece(step.Piece, courses, part));
+                column.LaidBy.Add(step.Index);
+            }
+        foreach (var (part, columns) in step.Coloured)
+            foreach (var (cell, courses) in columns)
+            {
+                if (courses.IsEmpty) continue;
+                var column = Changing(cell);
+                column.Uncolour(courses);
+                column.Coloured.Add((step.Index, part, courses));
+            }
     }
 
-    private void Clear(IReadOnlyDictionary<(int X, int Z), CourseSet> removed)
+    /// <summary>What the record says of block x, y, z, or null for one nothing owns.</summary>
+    public RecordedBlock? BlockAt(int x, int y, int z)
     {
-        foreach (var (cell, courses) in removed)
+        if (Reading((x, z)) is not { } column) return null;
+        for (var i = column.Held.Count - 1; i >= 0; i--)
         {
-            if (courses.IsEmpty || !_stack.TryGetValue(cell, out var stack)) continue;
-            var open = _open.GetValueOrDefault(cell) ?? [];
-            var kept = Kept(stack.Take(stack.Count - open.Count), courses).ToList();
-            var keptOpen = Kept(open, courses).ToList();
-            stack.Clear();
-            stack.AddRange(kept);
-            stack.AddRange(keptOpen);
-            if (stack.Count == 0) _stack.Remove(cell);
-            if (_open.ContainsKey(cell)) _open[cell] = keptOpen;
+            var held = column.Held[i];
+            if (!held.Courses.Contains(y)) continue;
+            var block = new RecordedBlock(held.Piece, held.Part, _steps[column.LaidBy[i]]);
+            foreach (var (step, part, courses) in column.Coloured)
+                if (courses.Contains(y)) return block with { Coloured = _steps[step], Colour = part };
+            return block;
         }
-
-
-        static IEnumerable<ColumnClaim> Kept(IEnumerable<ColumnClaim> claims, CourseSet courses) =>
-            claims.Select(claim => claim with { Courses = claim.Courses?.Except(courses) })
-                  .Where(claim => claim.Courses is { IsEmpty: false });
+        return null;
     }
 
-    /// <summary>The courses <paramref name="owner"/> claimed for <paramref name="part"/>, column by column, over every step.</summary>
-    public IReadOnlyDictionary<(int X, int Z), CourseSet> PartOf(PieceId owner, string part)
+    /// <summary>What each step still owns in a column, oldest step first.</summary>
+    public IReadOnlyList<ColumnPiece> StackAt(int x, int z) => Reading((x, z))?.Held ?? [];
+
+    /// <summary>What each step still owns in every column, oldest step first within a column.</summary>
+    public IEnumerable<((int X, int Z) Cell, ColumnPiece Held)> Every
     {
-        var courses = new Dictionary<(int X, int Z), CourseSet>();
-        foreach (var (cell, stack) in _stack)
-            foreach (var claim in stack)
-                if (claim.Owner == owner && claim.Part == part && claim.Courses is { } owned)
-                    courses[cell] = courses.TryGetValue(cell, out var held) ? held.Union(owned) : owned;
-        return courses;
+        get
+        {
+            foreach (var (cell, column) in Columns)
+                foreach (var held in column.Held)
+                    yield return (cell, held);
+        }
     }
 
-    /// <summary>Every block <paramref name="owner"/> owns, column by column, leaving out courses a newer claim of the column took.</summary>
-    public IReadOnlyDictionary<(int X, int Z), CourseSet> BlocksOf(PieceId owner)
+    /// <summary>Whatever owns the highest course of a column, among those <paramref name="among"/> takes where given, or null.</summary>
+    public ColumnPiece? TopAt(int x, int z, Func<ColumnPiece, bool>? among = null)
+    {
+        ColumnPiece? top = null;
+        foreach (var held in StackAt(x, z))
+            if ((among?.Invoke(held) ?? true) && (top is not { } known || held.Courses.Highest > known.Courses.Highest)) top = held;
+        return top;
+    }
+
+    /// <summary>Every block <paramref name="piece"/> owns, or only those of <paramref name="part"/> where given, column by column.</summary>
+    public IReadOnlyDictionary<(int X, int Z), CourseSet> BlocksOf(PieceId piece, string? part = null)
     {
         var blocks = new Dictionary<(int X, int Z), CourseSet>();
-        foreach (var (cell, stack) in _stack)
+        foreach (var laid in _steps.Where(step => step.Piece == piece).SelectMany(step => step.Laid))
         {
-            var (taken, owned) = (default(CourseSet), default(CourseSet));
-            for (var i = stack.Count - 1; i >= 0; i--)
+            if (part is not null && laid.Name != part) continue;
+            foreach (var cell in laid.Columns.Keys)
             {
-                if (stack[i].Courses is not { } courses) continue;
-                if (stack[i].Owner == owner) owned = owned.Union(courses.Except(taken));
-                taken = taken.Union(courses);
+                if (blocks.ContainsKey(cell)) continue;
+                var owned = default(CourseSet);
+                foreach (var held in StackAt(cell.X, cell.Z))
+                    if (held.Piece == piece && (part is null || held.Part == part)) owned = owned.Union(held.Courses);
+                if (!owned.IsEmpty) blocks[cell] = owned;
             }
-            if (!owned.IsEmpty) blocks[cell] = owned;
         }
         return blocks;
     }
 
-    /// <summary>The smallest box holding every course <paramref name="owner"/> claims, or null where it claims none.</summary>
-    public BlockCuboid? BoxOf(PieceId owner)
+    /// <summary>The smallest box holding every block <paramref name="piece"/> owns, or null where it owns none.</summary>
+    public BlockCuboid? BoxOf(PieceId piece)
     {
-        BlockCuboid? box = null;
-        foreach (var (cell, stack) in _stack)
-            foreach (var claim in stack)
-                if (claim.Owner == owner && claim.Courses is { IsEmpty: false } owned)
-                    box = box is not { } held
-                        ? BlockCuboid.FromLast(cell.X, owned.Lowest, cell.Z, cell.X, owned.Highest, cell.Z)
-                        : BlockCuboid.FromLast(Math.Min(held.MinX, cell.X), Math.Min(held.MinY, owned.Lowest), Math.Min(held.MinZ, cell.Z),
-                                               Math.Max(held.LastX, cell.X), Math.Max(held.LastY, owned.Highest), Math.Max(held.LastZ, cell.Z));
-        return box;
+        var blocks = BlocksOf(piece);
+        if (blocks.Count == 0) return null;
+        return BlockCuboid.FromLast(blocks.Keys.Min(cell => cell.X), blocks.Values.Min(courses => courses.Lowest),
+            blocks.Keys.Min(cell => cell.Z), blocks.Keys.Max(cell => cell.X), blocks.Values.Max(courses => courses.Highest),
+            blocks.Keys.Max(cell => cell.Z));
     }
 
-    private void Set((int X, int Z) cell, ColumnClaim claim)
+    /// <summary>Every column each of <paramref name="pieces"/> owns a block in, in their order, without those owning none.</summary>
+    public IReadOnlyList<(PieceId Piece, IReadOnlyList<(int X, int Z)> Cells)> ColumnsOf(IEnumerable<PieceId> pieces)
     {
-        Index(cell, claim);
-        if (!_open.TryGetValue(cell, out var open)) _open[cell] = open = [];
-        open.Add(claim);
+        var asked = pieces.Distinct().ToDictionary(piece => piece, _ => new HashSet<(int X, int Z)>());
+        foreach (var (cell, held) in Every)
+            if (asked.TryGetValue(held.Piece, out var cells)) cells.Add(cell);
+        return [.. asked.Where(piece => piece.Value.Count > 0)
+                        .Select(piece => (piece.Key, (IReadOnlyList<(int X, int Z)>)[.. piece.Value]))];
     }
 
-    private void Yield((int X, int Z) cell)
+    /// <summary>The record as it stood once <paramref name="step"/> was committed.</summary>
+    public WorldProvenance After(BuildStep step)
     {
-        if (!_stack.TryGetValue(cell, out var stack)) return;
-        var taken = default(CourseSet);
-        for (var i = stack.Count - 1; i >= 0; i--)
-        {
-            if (stack[i].Courses is not { } courses) continue;
-            var kept = courses.Except(taken);
-            taken = taken.Union(courses);
-            if (kept.IsEmpty) stack.RemoveAt(i);
-            else if (kept != courses) stack[i] = stack[i] with { Courses = kept };
-        }
-        if (stack.Count == 0) _stack.Remove(cell);
+        var record = new WorldProvenance { Stage = step.Stage };
+        foreach (var past in _steps.Take(step.Index + 1)) record.AddStep(past);
+        var begun = record._steps.Select(past => past.Piece).ToHashSet();
+        foreach (var piece in Pieces)
+            if (begun.Contains(piece.Id)) record.List(piece);
+        return record;
     }
 
-    private void Index((int X, int Z) cell, ColumnClaim claim)
+    /// <summary>This record with <paramref name="candidate"/> committed over it, good until the next commit here.</summary>
+    public WorldProvenance With(BuildStep candidate)
     {
-        if (!_stack.TryGetValue(cell, out var stack)) _stack[cell] = stack = [];
-        stack.Add(claim);
+        var record = new WorldProvenance(this);
+        record.AddStep(candidate);
+        return record;
     }
 
-    /// <summary>Every column each of <paramref name="owners"/> ever claimed, in their order, leaving out an owner that claimed none.</summary>
-    public IReadOnlyList<PlacementClaim> Placed(IEnumerable<PieceId> owners)
+    /// <summary>The record of the blocks of <paramref name="kept"/> alone, each still owned as here, with nothing removed.</summary>
+    public WorldProvenance Keeping(IReadOnlyDictionary<(int X, int Z), CourseSet> kept)
     {
-        var cells = new Dictionary<PieceId, HashSet<(int X, int Z)>>();
-        foreach (var (cell, stack) in _stack)
-            foreach (var claim in stack)
-                if (claim.Owner is { } owner)
+        var owned = kept.ToDictionary(column => column.Key, column => StackAt(column.Key.X, column.Key.Z)
+            .Aggregate(default(CourseSet), (all, held) => all.Union(held.Courses)).Intersect(column.Value));
+        IReadOnlyList<StepPart> Within(IReadOnlyList<StepPart> parts) =>
+        [
+            .. parts.Select(part => part with
                 {
-                    if (!cells.TryGetValue(owner, out var owned)) cells[owner] = owned = [];
-                    owned.Add(cell);
-                }
-        var placed = new List<PlacementClaim>();
-        foreach (var owner in owners.Distinct())
-            if (cells.TryGetValue(owner, out var owned))
-                placed.Add(new PlacementClaim(owner, [.. owned]));
-        return placed;
+                    Columns = part.Columns.Select(column => (column.Key, Courses: column.Value.Intersect(owned.GetValueOrDefault(column.Key))))
+                        .Where(column => !column.Courses.IsEmpty).ToDictionary(column => column.Key, column => column.Courses),
+                })
+                .Where(part => part.Columns.Count > 0),
+        ];
+        var record = new WorldProvenance { Stage = Stage };
+        foreach (var step in _steps)
+            if ((Within(step.Laid), Within(step.Coloured)) is var (laid, coloured) && laid.Count + coloured.Count > 0)
+                record.AddStep(new BuildStep(step.Stage, step.Operation, step.Piece) { Laid = laid, Coloured = coloured });
+        foreach (var piece in Pieces) record.List(piece);
+        return record;
     }
 
-    /// <summary>The newest claim of column <paramref name="x"/>, <paramref name="z"/> that owns course <paramref name="y"/>, or null.</summary>
-    public ColumnClaim? ClaimAt(int x, int y, int z)
+    private ColumnRecord? Reading((int X, int Z) cell) =>
+        _columns.TryGetValue(cell, out var column) ? column : _before?.Reading(cell);
+
+    private ColumnRecord Changing((int X, int Z) cell)
     {
-        if (!_stack.TryGetValue((x, z), out var stack)) return null;
-        for (var i = stack.Count - 1; i >= 0; i--)
-            if (stack[i].Courses is { } courses && courses.Contains(y)) return stack[i];
-        return null;
+        if (!_columns.TryGetValue(cell, out var column)) _columns[cell] = column = _before?.Reading(cell)?.Copy() ?? new ColumnRecord();
+        return column;
     }
 
-    /// <summary>Every claim a column holds over every step, oldest first.</summary>
-    public IReadOnlyList<ColumnClaim> StackAt(int x, int z) => _stack.TryGetValue((x, z), out var stack) ? stack : [];
-
-    /// <summary>Every claim of every column, oldest first within a column, in no particular column order.</summary>
-    public IEnumerable<((int X, int Z) Cell, ColumnClaim Claim)> Every =>
-        _stack.SelectMany(entry => entry.Value.Select(claim => (entry.Key, claim)));
-
-    /// <summary>The claim owning the highest course of a column, among those <paramref name="among"/> takes where given, or null.</summary>
-    public ColumnClaim? TopAt(int x, int z, Func<ColumnClaim, bool>? among = null)
-    {
-        if (!_stack.TryGetValue((x, z), out var stack)) return null;
-        ColumnClaim? top = null;
-        for (var i = stack.Count - 1; i >= 0; i--)
-            if ((among?.Invoke(stack[i]) ?? true) && stack[i].Courses is { IsEmpty: false } courses && (top?.Courses is not { } held || courses.Highest > held.Highest))
-                top = stack[i];
-        return top;
-    }
+    private IEnumerable<KeyValuePair<(int X, int Z), ColumnRecord>> Columns =>
+        _before is null ? _columns : _columns.Concat(_before.Columns.Where(column => !_columns.ContainsKey(column.Key)));
 }

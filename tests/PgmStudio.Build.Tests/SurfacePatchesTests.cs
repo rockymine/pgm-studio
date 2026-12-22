@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Painting;
@@ -33,7 +34,7 @@ public sealed class SurfacePatchesTests
                 for (var y = 0; y < top; y++) world.SetBlock(x, y, z, y == 0 ? Blocks.Bedrock : Blocks.Stone, 0);
                 tops[(x, z)] = top;
             }
-        TerrainPainter.Paint(world, tops, (_, _) => new CellPaint(theme, Rules: [rule]));
+        TerrainPainter.Paint(world, new WorldProvenance(), tops, (_, _) => new CellPaint(theme, Rules: [rule]));
         return world;
     }
 

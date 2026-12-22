@@ -1,3 +1,4 @@
+using PgmStudio.Tests;
 using fNbt;
 using PgmStudio.Intent;
 using PgmStudio.Minecraft;
@@ -112,7 +113,7 @@ public sealed class WoolChestsTests
     private static void Stamp(VoxelWorld world, IReadOnlyList<ChestStack> chests, int floorY)
     {
         foreach (var chest in chests)
-            Placer.Place(world, null, WoolChests.Stack(chest.Facing, ChestLoadouts.Seeded),
-                new Placement(new Frame((chest.X, chest.Z)), new Height.Absolute(floorY + 1)));
+            Placer.Place(world, new WorldProvenance(), WoolChests.Stack(chest.Facing, ChestLoadouts.Seeded),
+                new Placement(new Frame((chest.X, chest.Z)), new Height.Absolute(floorY + 1)), RecordFixtures.Built);
     }
 }

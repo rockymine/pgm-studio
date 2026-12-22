@@ -40,7 +40,7 @@ public static class WorldChecks
         foreach (var goal in built.ResolvedIntent.Destroyables ?? [])
         {
             if (goal.Grounded || goal.Box is not { } box) continue;
-            var laid = built.Provenance.PartOf(goal.Stamp, StampParts.Plate).Keys.ToList();
+            var laid = built.Provenance.BlocksOf(goal.Stamp, StampParts.Plate).Keys.ToList();
             var (middleX, middleZ) = (laid.Count > 0 ? ColumnRect.Around(laid) : box.Footprint).Centre;
             var plate = StructureStamper.Platform(middleX, middleZ, box.MinY - goal.Float);
             var bare = new List<(int X, int Z)>();
@@ -114,7 +114,7 @@ public static class WorldChecks
     }
 
     private static PieceId? HouseAt(WorldProvenance provenance, int x, int z) =>
-        provenance.StackAt(x, z).LastOrDefault(claim => claim is { Owner.Kind: PieceKinds.House }).Owner;
+        provenance.StackAt(x, z).Select(held => (PieceId?)held.Piece).LastOrDefault(piece => piece?.Kind == PieceKinds.House);
 
     /// <summary><b><c>PT6</c> — snow lies on the ground</b>: no snow rests on a block of a standing tree, and no column
     /// of snow over the board's ground is more than <see cref="TerrainThemeRules.SnowColumnMost"/> blocks high.</summary>
@@ -373,13 +373,11 @@ public static class WorldChecks
     {
         var provenance = built.Provenance;
         var roads = built.Dressing.Routes.Where(route => route.ClaimsGround).ToList();
-        var carved = provenance.Steps.Where(step => step.Kind == BuildStepKinds.Carve).ToList();
+        var carved = provenance.Steps.Where(step => step.Piece.Kind == PieceKinds.Carve).ToList();
         bool Mouth((int X, int Z) cell) => built.Surface.TryGetValue(cell, out var top)
-                                           && carved.Any(step => step.Courses.GetValueOrDefault(cell).Union(step.Removed.GetValueOrDefault(cell))
-                                                                     is { IsEmpty: false } wrote && wrote.Highest >= top - 1);
+                                           && carved.Any(step => step.CoursesAt(cell) is { IsEmpty: false } wrote && wrote.Highest >= top - 1);
         bool Place((int X, int Z) cell, StrokeRoute from) =>
-            provenance.StackAt(cell.X, cell.Z).Any(claim => claim is { Owner: { } owner }
-                                                            && Destinations.Contains(owner.Kind))
+            provenance.StackAt(cell.X, cell.Z).Any(held => Destinations.Contains(held.Piece.Kind))
             || Mouth(cell)
             || Void(cell)
             || roads.Any(other => !ReferenceEquals(other, from) && other.Line.Contains(cell));
@@ -402,23 +400,23 @@ public static class WorldChecks
     {
         if (built.ResolvedIntent.Build?.MaxHeight is not { } ceiling) yield break;
         var under = new Dictionary<(int X, int Z), int>();
-        foreach (var (cell, claim) in built.Provenance.Every)
-            if (claim is { Owner.Kind: PieceKinds.Cloud or GoalMarkerStamper.Kind, Span: { } span } && span.Floor <= ceiling)
-                under[cell] = under.TryGetValue(cell, out var held) ? Math.Min(held, span.Floor) : span.Floor;
+        foreach (var (cell, held) in built.Provenance.Every)
+            if (held.Piece.Kind is PieceKinds.Cloud or GoalMarkerStamper.Kind && held.Courses.Lowest <= ceiling)
+                under[cell] = Math.Min(under.GetValueOrDefault(cell, held.Courses.Lowest), held.Courses.Lowest);
         if (under.Count == 0) yield break;
 
         var named = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var claim in built.Dressing.Placements)
+        foreach (var cloud in built.Dressing.Placements)
         {
-            if (claim.Owner.Kind != PieceKinds.Cloud) continue;
-            var low = claim.Cells.Where(under.ContainsKey).Select(cell => (Cell: cell, Floor: under[cell]))
+            if (cloud.Piece.Kind != PieceKinds.Cloud) continue;
+            var low = cloud.Cells.Where(under.ContainsKey).Select(cell => (Cell: cell, Floor: under[cell]))
                 .OrderBy(entry => entry.Floor).ThenBy(entry => entry.Cell.X).ThenBy(entry => entry.Cell.Z).ToList();
-            foreach (var cell in claim.Cells) under.Remove(cell);
-            if (low.Count == 0 || !named.Add(claim.Owner.Unit)) continue;
+            foreach (var cell in cloud.Cells) under.Remove(cell);
+            if (low.Count == 0 || !named.Add(cloud.Piece.Unit)) continue;
             var ((x, z), floor) = (low[0].Cell, low[0].Floor);
             yield return new Finding(DressingRules.UnderCeiling,
-                $"{claim.Owner.Kind} '{claim.Owner.Unit}' holds ({x}, {floor}, {z}), at or under the build ceiling at y{ceiling}",
-                Severity.Complaint, Field: "dressing.props", Subjects: [claim.Owner.Unit]);
+                $"{cloud.Piece.Kind} '{cloud.Piece.Unit}' holds ({x}, {floor}, {z}), at or under the build ceiling at y{ceiling}",
+                Severity.Complaint, Field: "dressing.props", Subjects: [cloud.Piece.Unit]);
         }
         if (under.Count == 0) yield break;
         var lowest = under.OrderBy(entry => entry.Value).ThenBy(entry => entry.Key.X).ThenBy(entry => entry.Key.Z).First();

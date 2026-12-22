@@ -113,10 +113,11 @@ public sealed class ThingInBuiltTests
         var (layout, intent) = Seed("two-teams-one-wool");
         var built = WorldBuilder.Build(WithBalloon(layout, 120, 120, floor: 30), intent);
 
-        var columns = built.Provenance.ColumnsOf((PieceKinds.Schematic, "balloon")).ToList();
+        var balloon = built.Provenance.Every.Select(entry => entry.Held.Piece).Where(piece => piece.Identity == (PieceKinds.Schematic, "balloon"));
+        var columns = built.Provenance.ColumnsOf(balloon).SelectMany(piece => piece.Cells).ToList();
         await Assert.That(columns.Count).IsEqualTo(2 * 8 * 8); // the eight-block envelope at both images of the board
         foreach (var (x, z) in columns)
-            await Assert.That(built.Provenance.TopAt(x, z)?.Owner?.Kind).IsEqualTo(PieceKinds.Schematic);
+            await Assert.That(built.Provenance.TopAt(x, z)?.Piece.Kind).IsEqualTo(PieceKinds.Schematic);
     }
 
     /// <summary>A goal marker has a height difference to the ground, as a cloud has, and stands over the build ceiling.</summary>

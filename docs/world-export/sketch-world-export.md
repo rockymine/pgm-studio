@@ -38,88 +38,82 @@ The writer is the mirror of the reader.
 
 **The build is two halves joined at the ground.** `WorldBuilder.Build(layout, intent)` lays the sketch's ground
 (`BuildGround.OfSketch`: the rasterized columns, the terrain laid from them, and the things its layers draw)
-and hands it to `WorldBuilder.BuildOn(ground, intent, options)`, which runs every stage after the ground in
-this order: the **structures** (the houses the spawn and wool rooms are, their foundations, the walls and the
-iron cubes); the **gameplay** a match is played with, into the structures standing (each room's contents — the
-wool pad, chests and entrance line, the team's spawn pad and its monuments — the defence chests and entrance
-lines, the build-region outline, the goals, the capture points and the flags); the **markers**, the sky markers over the goals, a stage of their own so the courses between a goal and its marker keep the stage that laid them; the **paint**;
-each **carve**, one step to a carve; the **spawner pads**, laid into the painted surface; the **props** (trees, boulders, flora,
-paths, the houses the dressing places); the **snow** a theme states; the **score boxes**; the biome; and the **observer** platform. `BuildOn` reads the map besides its intent only through `BuildOptions`: the room
+and hands it to `WorldBuilder.BuildOn(ground, intent, options)`, which runs the stages after the ground in this order.
+The **game pieces** are the houses the spawn and wool rooms are, with their foundations and contents, the walls, the iron
+cubes, the defence chests and entrance lines, the build-region outline, the goals with their sky markers, the capture
+points and the flags. Then come the **paint**, the **caves**, one step to a carve, the **fluids**, and **populate**: the
+trees, boulders, flora, paths and houses the dressing places, and the snow a theme states. The spawner pads, the score
+boxes and the observer platform are filed under populate too, because they are laid into the painted surface.
+`BuildOn` reads the map besides its intent only through `BuildOptions`: the room
 shells, the symmetry, the paint resolver, the carves, the props, the cells kept clear, the stack's water and the
 biome field, which `BuildOptions.OfSketch` reads off the layout. `BuildGround.OfSketch` is the one ground
 source.
 
-**The build keeps a record of which stage wrote which courses.** `WorldProvenance.Steps` lists every step in build
-order, each with, per column, the lowest and the highest course it wrote, and every claim it made
-(`BuildStep.Stacks`: per column the pass, the stamp and the courses it owns, several things stacked in one column). A
-claim is made while a step is recorded and the step holds it, and it states the courses it owns. Each step of the
-ground's history claims the blocks it laid for what laid it: a drawn shape and its image (`shape <id>`), a modifier,
-a fix, an enclosure part or the held rooms (`StageNames.MakerOf`), each holding only blocks the laid ground holds,
-and the `ground` step claims any laid block none of them names. A thing layer of the sketch is claimed by its thing
-in the step that laid it. A placed thing and a dressing prop claim only the blocks they wrote that are not air.
+**One function sets a block, and it appends one step to the log.** `Commit.Write` takes a piece and its blocks per
+part, writes them into the world and appends a `BuildStep` to the `WorldProvenance`. Nothing else sets a block of the
+map or appends a step; the checker's `writers-set-block` and `writers-append-step` rules hold that. A piece with one
+block above or below the world is not laid at all, and the build reports it as `EX11`.
 
-**A step records every block it set and every block it removed, and nothing else.** `BuildStep.Courses` holds per
-column the courses the step set, `BuildStep.Removed` the courses it set to air, and those blocks leave every claim,
-so no claim owns air. `WorldProvenance.LaidAt` answers the newest step that set a block, or none where a later step
-removed it, and that step is the one whose claim owns the block. **Every block has one owner: the claim that laid it last.** When a step closes, an earlier claim gives up each course a later one laid, and a claim left with none leaves the column; each step keeps the claims it made, so what a block was before is read by stepping through `Steps`. A read
-asks a place in space: `WorldProvenance.ClaimAt` answers the claim owning one block, `StackAt` every claim of a
-column with its courses, `TopAt` the claim owning a column's highest claimed course, and the record's file keeps
-every claim. A sketch's ground arrives with its own history
-(`SketchRasterizer.GroundHistory`): `shapes`, the drawn layers before any standing shape settles and before any
-modifier, then `shape <id>` for each shape stating a `height_mode`, in the order they settle, with the courses
-its settling raised or cut, then `modifier <id>` for each modifier that ran, with the courses its own run raised
-or cut, then `rooms` and `fix <name>` for each run of the ground's fixes, counted where a fix runs again (`fix corners #2`), with the blocks it moved, then `seat`, the blocks the seated things and the hung undersides moved, and the parts of each
-enclosure (`docs/tools/sketch.md`, *What the rasterizer makes of it*). Then come `ground`, the laid result, and the
-stages `BuildOn` runs — `structures`, `gameplay`, `markers`, `paint`, a `carve <id>` for each carve, named by the id of the
-modifier that states it or its place among the carves where it states none, `spawner pads`, `props`, `snow`,
-`score boxes`, `observer` — noted by the world as each writes (`VoxelWorld.BeginRecording` /
-`EndRecording`). The record is written into `region/provenance.json`, each step with the courses it set (`set`), the courses it
-removed (`removed`) and its claims as runs along each row, and read back with them. A claim names the part of its thing laid there (`part`), so the plate under
-a destroyable and its chest are two lookups of one owner (`WorldProvenance.PartOf`). A read names a place in
-space: `ClaimAt(x, y, z)` answers the newest claim owning that block, so the dressing keeps off a thing only where
-the thing reaches the surface, and snow lands only where the ground owns the surface block and nothing owns the
-course over it.
+**A step says its stage, its operation, its piece and what it did to the blocks.** The stage is a `BuildStages` word:
+ground, game pieces, paint, caves, fluids or populate. The operation is a `BuildOperations` word: lay, change, solve,
+paint, overlay or place. `Laid` holds the blocks of each part, `Coloured` the standing blocks each part gave another
+material, and `Removed` the blocks turned to air.
 
-**The paint is a step for each theme, band and rule.** The painter files one `paint` step per theme it painted
-with (a theme id the layout names, the map default's id or `default`, or `material:<shape>` for a shape stating
-what it is made of) and per band and paint rule under that theme, named as its thing and part: `paint (meadow
-surface rule scree)`. Each step holds the blocks it set and claims none, so a painted block is still owned by the
-shape, modifier or fix that laid it, and a course the paint left stone is the ground step's.
+**Every solid block has one owner, the piece that laid it last.** A later step that lays a block takes it, a step that
+removes one leaves it to nobody, and paint keeps the owner. A ground block belongs to the shape, modifier, fix or
+enclosure part that laid it, and snow and falling water are pieces as well. A block of the laid ground that no move
+names belongs to the piece `ground`.
+
+**A read asks a place in space.** `WorldProvenance.BlockAt` answers a block's piece and part, the step that laid it and
+the step that coloured it last. `StackAt` answers a column's pieces with their courses, `TopAt` the piece owning its
+highest course, and `BlocksOf` every block of a piece or of one part. `After(step)` answers the record as it stood then,
+and `With(candidate)` as it would stand with one more step.
+
+**A sketch's ground arrives as moves.** `SketchRasterizer.GroundHistory` answers a `GroundMove` for the drawn layers
+(`shapes`), each standing shape, each modifier that ran, the rooms, each run of a fix, the seated things and each part of
+an enclosure, comparing the ground before and after (`docs/tools/sketch.md`, *What the rasterizer makes of it*).
+`GroundSteps` lays them through the commit, one step for each piece of each move.
+
+**The paint is a step for each theme of a layer.** Its piece is `paint:<theme>`: a theme id the layout names, the map
+default's id or `default`, or `material:<shape>` for a shape stating what it is made of. Its parts are the bands and
+paint rules, such as `surface rule scree`. A course the paint left stone is coloured by it too.
 
 **The record file holds the pieces and the steps and nothing else.** `pieces` lists every thing that was placed, in the
 order it was laid (`WorldProvenance.Pieces`): its kind, unit and image, the column, turn and height it stands at, the
 library recipe it was built from, and the piece it belongs to as `parent`. A wool monument and a spawn's iron cube
 belong to their spawn, and a marker to its goal (`WorldProvenance.ChildrenOf`). The height is stored as the placement
-states it: `over` the ground under the whole footprint, `each` over the ground of every column, or `at` a course. An
-owner nothing placed, such as a drawn shape or a road, is in the list by its name alone. A claim names its owner by its
-place in the list.
+states it: `over` the ground under the whole footprint, `each` over the ground of every column, or `at` a course. A
+piece nothing placed, such as a drawn shape or a road, is in the list by its name alone. `steps` holds each step with its
+stage, its operation, its piece by its place in the list, and the blocks it laid, coloured and removed as runs along each
+row.
 
 A stroke's centreline is the dressing's
 (`DressingPlacement.Routes`), and the courses a stroke still paves are the ones the record says its image owns, so
 two strokes crossing on one block give it to the later. A block a clipped prop did not land is the dressing's too
 (`DressingPlacement.Clips`).
 
-**A build can be replayed to any of its stages.** `BuildOptions.StopAfter` names a stage of `BuildOn` (or
-`ground`), and the build answers the world as it stood when that stage finished; the record ends there too. The
-build is deterministic, so the same map built to two stages differs only by what the stages between them wrote.
-A stop inside the ground is a cut of the layout (`SketchSteps.Through`): after any stage of the history by its
+**A build can be replayed to any of its stages.** `BuildOptions.StopAfter` names a stage, or one carve as `carve:<id>`,
+and the build answers the world as it stood when that finished; the record ends there too. The build is deterministic, so
+the same map built to two stages differs only by what the stages between them wrote.
+A stop inside the ground is a cut of the layout (`SketchSteps.Through`): after any move of the ground by its
 name, or after the first N modifiers as the layout reads' `?step=N`.
 
-**A map's stages can be walked side by side.** `GET /api/map/{slug}/stages?stages=shapes,modifier hill,rooms`
-builds the map once per stage named, each stopped there (`StagedWorld.BuildAt`; a stage of the ground's history — `shapes`,
-`shape <id>`, `modifier <id>`, `rooms`, `fix <name>` — cuts the layout with `SketchSteps.Through`, a counted name sent with its `#` as `%23`, and `StagedWorld.StagesOf` reads those
-names from the history), and stands the copies along x, sixteen blocks apart, each signed with its
+**A map's stages can be walked side by side.** `GET /api/map/{slug}/stages?stages=shapes,modifier:hill,paint`
+builds the map once per name, each stopped there (`StagedWorld.BuildAt`). A name is a stage, a carve or a move of the
+ground: `shapes`, `shape:<id>`, `modifier:<id>`, `room:rooms`, `fix:<name>`, or `shape:<id> <part>` for a part of an
+enclosure. A move that runs again is counted, and its `#` is sent as `%23`. `StagedWorld.StagesOf` lists a map's names. The
+build stops the ground with `SketchSteps.Through` and stands the copies along x, sixteen blocks apart, each signed with its
 number and stage two blocks past its south edge — on as many wall signs side by side, left to right, as the whole
 name takes at four lines of fifteen characters (`StagedWorld.Signs`), so a long name is read whole. The answer is a ZIP of the world folder — `level.dat`,
 `region/*.mca` and `stages.json`, each copy's stage and how far along x it was moved — with the spawn on the first
 copy's. No map is played on it: it is what a person or an agent walks to see what each step changed. 404 for a map
 with no stored sketch layout, 400 (`RQ1`) for no stage named or a stage the map does not have.
 
-**`wool=true` paints each copy's ground by the stage that laid it.** `StageWool.Paint` reads the build record and
-gives each column of the laid ground the wool of the last stage of the ground's history that raised or cut it,
-over every solid block of its run but bedrock. The kind of a stage is a `BuildStepKinds` word
-(`BuildStep.Kind`): a standing shape is a loft, a crest, a road, a cliff, an override or a place as its
-fields make it, and the other stages are the drawn shapes, a mesh, a modifier, a fix, the rooms or an enclosure.
+**`wool=true` paints each copy's ground by the move that laid it.** `StageWool.Paint` gives each column of the laid
+ground the wool of the last move that raised or cut it, over every solid block of its run but bedrock. The kind of a
+move is a `GroundKinds` word (`GroundMove.Kind`): a standing shape is a loft, a crest, a road, a cliff, an override or a
+place as its fields make it, and the other moves are the drawn shapes, a mesh, a modifier, a fix, the rooms or an
+enclosure.
 The query word's description in the schema names each kind's colour.
 
 **The row is one method over any ground.** `StagedWorld.SideBySide(stages, buildAt)` stands whatever `buildAt`
@@ -135,9 +129,9 @@ that built its own world with `BuildOn` calls `ComposeBuilt` directly, with no l
 **Every render draws any stage, and the record reads as text.** The renders built on the world read (`topdown`,
 `section`, `heightmap`, `surface`, `traversability`, `structures`, `mirror`, `isometric`, `xray`) take
 `?stage=<name>` and draw the world as it stood after that stage; a name the map does not have is 400 (`RQ1`) naming
-the stages it has. `GET /api/map/{slug}/record` answers the build record as a table — each step's columns, courses
-and reach, then one row per layer, theme, band and rule the paint stage decided with the columns it holds, then
-one row per route with its ends, the length of its line and how many courses it still paves — so an agent sees
+the ones it has. `GET /api/map/{slug}/record` answers the build record as a table, one row a step with its stage, its
+operation, its piece, the blocks it laid, painted and removed and where, then one row per route with its ends, the length
+of its line and how many courses it still paves, so an agent sees
 which stage changed what without drawing a picture.
 
 ---
@@ -434,18 +428,15 @@ Each switch is a setting of its piece, written by the rail's *Stamps* section or
 from the middle column of the thing's footprint, with y 0 its lowest block; a `StampPart` is a name, its blocks and
 their tile entities in that frame. A `Placement` says where the thing goes: its frame on the map and its height.
 A `Piece` is one entry of the build list: its id, its placement, the piece it belongs to and its library recipe. A `Frame` (`PgmStudio.Geom`) is the column the origin lands on and one of the eight turns, so a turned
-thing and a mirrored one are stated alike. `Placer.Place` is the one writer: it carries every block and tile through the
-frame (`StampPart.At`), sets them, claims each part's courses for the piece under the part's name in the step that
-is open, and lists the piece. A recipe set into another with an id of its own is listed as that piece's child, at the
-frame and course it landed on. A placement for no piece is laid and claimed by nothing, and a stamp that
-would reach out of the world is not laid at all.
+thing and a mirrored one are stated alike. `Placer.Place` carries every block and tile through the
+frame (`StampPart.At`), commits them for the piece with each part under its name, and lists the piece. A recipe set into another with an id of its own is listed as that piece's child, at the
+frame and course it landed on. A stamp that would reach out of the world is not laid at
+all.
 
-**A block enters a built world through one of two writers.** `GroundWriter.Set` writes the ground: the laid
-columns, their paint, the caves and the fluid fills. `Placer.Place` writes every thing: the stamps, the dressing's
-trees, boulders, schematics, clouds, plants, paving and houses, and the snow. A dressing prop gathers its blocks in a
-`Laying`, which answers reads over what it set so far, and lays them through the placer when it is done. A house is
-built into a copy of its window of the world (`Stamp.Recorded`), and the placer lays what it recorded.
-The checker's `writers-set-block` rule names every file that sets a block in its debt list, so a third writer fails CI.
+**A block enters a built world through the commit.** `Placer.Place` stands a stamp on the ground and commits it, and the
+ground, the paint, the caves, the fluids and the snow commit their blocks themselves. A dressing prop gathers its blocks
+in a `Laying`, which answers reads over what it set so far, and commits them when it is done. A house is built into a copy
+of its window of the world (`Stamp.Recorded`), and the placer lays what it recorded.
 
 **Height comes from one procedure.** `Height.Area` puts the lowest block a height difference over the highest ground
 under the whole footprint, so `Height.OnGround` (a difference of 0) stands a thing level on the ground and buries it
@@ -487,15 +478,15 @@ core floats its float, a flag's banner stands on the ground, and a control point
 
 **A recipe may hold another recipe.** A `StampInStamp` piece sets a recipe into the outer one by a frame and
 the course its origin lands on, and `Stamp.Walk` walks every piece into the outer frame, the one recursion the placer lays from. A set-in recipe
-with a thing of its own is claimed for that thing; one without is claimed for the outer thing, its part names
+with an id of its own is a piece of its own; one without belongs to the outer piece, its part names
 prefixed by the piece's name. A spawn room's contents are one recipe: the spawn's `pad`, with a `woolMonument` thing
 set in at each seat one course over the floor. A wool room's contents are one too: its `pad`, with a chest stack set in
 at each stack's cell.
 
 **A room's house is a recipe a function makes.** `Stamp.Recorded` runs the house stamper into a copy of the world's
 window around the house and takes every block it set, as it left it, as the part `house`; the placer then lays it at
-the room's floor. The foundation is the stone that raises the footprint to its level, the part `foundation`. Both are
-claimed for the room, block by block.
+the room's floor. The foundation is the stone that raises the footprint to its level, the part `foundation`. Both
+belong to the room, block by block.
 
 **Every image of a house is built of the same blocks.** The house stamper takes the board's `Fold` and reads each
 wall's, roof's and window's material at the cell that stands for all images (`Fold.Canonical`), the cell the terrain
@@ -506,14 +497,14 @@ middle block, so the authored piece takes the lower of the two and every copy ta
 `WorldBuilder`).
 
 **A goal's region is read from the record.** A destroyable's and a core's box, a control point's capture box, and a
-flag's banner box are the smallest box holding every course the thing claims (`WorldProvenance.BoxOf`), and a wool
+flag's banner box are the smallest box holding every course the piece owns (`WorldProvenance.BoxOf`), and a wool
 monument's location is the cell over its `pedestal`. The pad box is the capture box's lowest course, and a control
 point's skirt is laid under the pad's own columns after the pad.
 
 **The sky marker is a cube on every goal.** A 3×3×3 wool cube in the goal's colour, or white over a capture point,
 at the fixed course over the build ceiling.
 
-**The enclosure's bedrock rim is the enclosure's part `rim`; the score boxes go through the placer unclaimed.** The
+**The enclosure's bedrock rim is the enclosure's part `rim`; a score box is a piece `scoreBox:<index>`.** The
 rim lies under the roof's cover, and every read asks the course it means, so the cover stays ground to the dressing.
 
 ## 6. Resolved decisions

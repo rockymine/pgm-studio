@@ -19,8 +19,7 @@ public sealed class BlockCriteriaTests
         var world = new VoxelWorld();
         for (var y = 0; y <= 5; y++) world.SetBlock(0, y, 0, Blocks.Stone);
         var record = new WorldProvenance();
-        record.Claim(0, 0, 0, 5, Ground);
-        record.AddStep(new BuildStep("shapes", BuildStepKinds.Shapes, RecordFixtures.Courses([(0, 0)], 0, 5)));
+        record.Lay(0, 0, 0, 5, Ground);
         return (world, record);
     }
 
@@ -33,10 +32,10 @@ public sealed class BlockCriteriaTests
         var (world, record) = Column();
         await Assert.That(Faults(world, record, BlockCriteria.GroundPainted)).IsEqualTo(1);
 
-        record.AddStep(new BuildStep("paint", BuildStepKinds.Paint, RecordFixtures.Courses([(0, 0)], 5, 5)) { Thing = CellPaint.DefaultName });
+        record.Paint([(0, 0)], 5, 5, CellPaint.DefaultName);
         await Assert.That(Faults(world, record, BlockCriteria.GroundPainted)).IsEqualTo(1);
 
-        record.AddStep(new BuildStep("paint", BuildStepKinds.Paint, RecordFixtures.Courses([(0, 0)], 5, 5)) { Thing = "meadow" });
+        record.Paint([(0, 0)], 5, 5, "meadow");
         await Assert.That(Faults(world, record, BlockCriteria.GroundPainted)).IsEqualTo(0);
     }
 
@@ -47,8 +46,8 @@ public sealed class BlockCriteriaTests
         world.SetBlock(0, 0, 0, Blocks.Bedrock);
         world.SetBlock(1, 6, 0, Blocks.Bedrock);
         world.SetBlock(2, 6, 0, Blocks.Bedrock);
-        record.Claim([(1, 0)], RecordFixtures.Courses([(1, 0)], 6, 6), new PieceId(PieceKinds.Spawn, "spawn-1", 0), StampParts.House);
-        record.Claim([(2, 0)], RecordFixtures.Courses([(2, 0)], 6, 6), new PieceId(PieceKinds.Wall, "0", 0), StampParts.Wall);
+        record.Lay([(1, 0)], 6, 6, new PieceId(PieceKinds.Spawn, "spawn-1", 0), StampParts.House);
+        record.Lay([(2, 0)], 6, 6, new PieceId(PieceKinds.Wall, "0", 0), StampParts.Wall);
 
         var faults = BlockCriteria.Judge(world, record).Single(judgement => judgement.Criterion == BlockCriteria.BedrockWhereAllowed).Blocks;
         await Assert.That(faults).IsEquivalentTo([(1, 6, 0)]);
@@ -72,11 +71,11 @@ public sealed class BlockCriteriaTests
         var (world, record) = Column();
         world.SetBlock(0, 0, 0, Blocks.Bedrock);
         world.SetBlock(3, 0, 0, Blocks.Bedrock);
-        record.Claim(3, 0, 0, 0, Ground);
+        record.Lay(3, 0, 0, 0, Ground);
         world.SetBlock(1, 6, 0, Blocks.Bedrock);
         world.SetBlock(2, 6, 0, Blocks.Bedrock);
-        record.Claim([(1, 0)], RecordFixtures.Courses([(1, 0)], 6, 6), new PieceId(PieceKinds.Enclosure, "hall", 0));
-        record.Claim([(2, 0)], RecordFixtures.Courses([(2, 0)], 6, 6), new PieceId(PieceKinds.Wall, "0", 0), StampParts.Wall);
+        record.Lay([(1, 0)], 6, 6, new PieceId(PieceKinds.Enclosure, "hall", 0));
+        record.Lay([(2, 0)], 6, 6, new PieceId(PieceKinds.Wall, "0", 0), StampParts.Wall);
 
         world.SetBlock(5, 9, 0, Blocks.Bedrock);
         world.SetBlock(5, 10, 0, Blocks.Stone);
@@ -84,7 +83,7 @@ public sealed class BlockCriteriaTests
         world.SetBlock(6, 9, 0, Blocks.Stone);
         world.SetBlock(5, 9, 1, Blocks.Stone);
         world.SetBlock(5, 9, -1, Blocks.Stone);
-        record.Claim([(5, 0)], RecordFixtures.Courses([(5, 0)], 9, 9), new PieceId(PieceKinds.Enclosure, "hall", 0));
+        record.Lay([(5, 0)], 9, 9, new PieceId(PieceKinds.Enclosure, "hall", 0));
 
         var faults = BlockCriteria.Judge(world, record).Single(judgement => judgement.Criterion == BlockCriteria.BedrockHidden).Blocks;
         await Assert.That(faults).IsEquivalentTo([(3, 0, 0), (1, 6, 0)]);
@@ -95,7 +94,7 @@ public sealed class BlockCriteriaTests
     {
         var (world, record) = Column();
         world.SetBlock(0, 6, 0, Blocks.StationaryWater);
-        record.Claim(0, 0, 6, 6, new PieceId(PieceKinds.Fluid, "pool", 0));
+        record.Lay(0, 0, 6, 6, new PieceId(PieceKinds.Fluid, "pool", 0));
         int Count(Criterion criterion) => Faults(world, record, criterion);
         await Assert.That((Count(BlockCriteria.FluidHeld), Count(BlockCriteria.FluidNotAlone))).IsEqualTo((0, 1));
 

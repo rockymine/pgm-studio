@@ -13,17 +13,7 @@ using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Api.Endpoints;
 
-/// <summary>
-/// GET /api/map/{slug}/stages?stages=shapes,modifier hill,rooms — the map built at each of the stages named, the
-/// copies standing side by side along x in one world, each signed with its stage at its south edge
-/// (<see cref="StagedWorld"/>). A ZIP of the world folder: <c>level.dat</c>, <c>region/*.mca</c> and
-/// <c>stages.json</c>, naming each copy's stage and how far along x it stands. No map is played on it; it is a
-/// world to walk, so what each step of the build changed is seen in place. A stage is named as the build record
-/// names it: <c>shapes</c>, <c>shape &lt;id&gt;</c>, <c>modifier &lt;id&gt;</c>, <c>ground</c>, <c>structures</c>, <c>gameplay</c>,
-/// <c>markers</c>, <c>paint</c>, each <c>carve &lt;id&gt;</c>, <c>spawner pads</c>, <c>props</c>, <c>snow</c>, <c>score boxes</c>, <c>observer</c>.
-/// <c>wool=true</c> paints each copy's ground by the stage that laid it (<see cref="StageWool"/>). 404 for a map with
-/// no stored sketch layout; 400 for a stage the map does not have.
-/// </summary>
+/// <summary>GET /api/map/{slug}/stages?stages=shapes,modifier:hill,paint: a ZIP of one world with the map built to each, side by side.</summary>
 [Queued]
 [CostlyRead]
 [Operation(Area.World, "Build the map at each named stage, side by side")]
@@ -35,9 +25,9 @@ public sealed class MapStagesEndpoint(MapRepository repo, MapReader reader, MapA
         Get("/map/{slug}/stages");
         Description(b => b.Produces(200, typeof(byte[]), "application/zip").Refuses(404).Reads(
             new QueryWord("stages", "The stages to build the map at, comma-separated, in the order they stand along x: "
-                + "`shapes`, `shape <id>`, `modifier <id>`, `ground`, `structures`, `gameplay`, `markers`, `paint`, each `carve <id>`, `spawner pads`, "
-                + "`props`, `snow`, `score boxes`, `observer`. `GET …/record` lists the stages a map has.", Required: true),
-            new QueryWord("wool", "Paint each copy's ground in one wool per kind of stage that laid it: shapes white, "
+                + "a stage (`ground`, `game pieces`, `paint`, `caves`, `fluids`, `populate`), one carve (`carve:<id>`), or a move of the ground "
+                + "(`shapes`, `shape:<id>`, `modifier:<id>`, `fix:<name>`). A name the map does not have is refused.", Required: true),
+            new QueryWord("wool", "Paint each copy's ground in one wool per kind of move that laid it: shapes white, "
                 + "mesh lime, loft orange, crest red, road light grey, cliff black, place yellow, override magenta, "
                 + "modifier purple, fix pink, room cyan, enclosure brown.", Value: QueryValue.Flag)));
     }

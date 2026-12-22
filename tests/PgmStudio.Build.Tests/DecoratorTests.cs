@@ -301,7 +301,7 @@ public sealed class DecoratorTests
         await Assert.That(refusedRock.SubjectIds).IsEquivalentTo(new[] { "b-middle" });
         await Assert.That(refusedRock.Rule).IsEqualTo(DressingRules.RoadStandoff);
         // The seated rock really is over the kerb: a cell of it stands on the pavement's last row, z 21.
-        await Assert.That(rocks.Placements.Any(claim => claim.Owner.Unit == "b-edge" && claim.Cells.Any(cell => cell.Z == 21)))
+        await Assert.That(rocks.Placements.Any(claim => claim.Piece.Unit == "b-edge" && claim.Cells.Any(cell => cell.Z == 21)))
             .IsTrue();
     }
 
@@ -409,7 +409,7 @@ public sealed class DecoratorTests
         await Assert.That(world.GetBlock(20, 9, 20)).IsEqualTo((Blocks.Leaves, DressingPalette.LeafNoDecay));
         await Assert.That(placed.SchematicBuilders).IsEquivalentTo(["rockymine"]);
         await Assert.That(placed.TreeBuilders).IsEmpty();
-        await Assert.That(placed.Placements.Count(claim => claim.Owner.Kind == PieceKinds.Schematic)).IsEqualTo(4);
+        await Assert.That(placed.Placements.Count(claim => claim.Piece.Kind == PieceKinds.Schematic)).IsEqualTo(4);
     }
 
     /// <summary>A copied tree's builder is reported once the tree stands — once for every tree of theirs, and
@@ -1792,7 +1792,7 @@ public sealed class DecoratorTests
 
         await Assert.That(world.GetBlock(20, 7, 20).Id).IsEqualTo(Blocks.Grass);
         await Assert.That(world.GetBlock(16, 7, 20).Id).IsEqualTo(Blocks.StationaryWater);
-        var water = report.Placements.Where(claim => claim.Owner.Kind == PieceKinds.Fluid).SelectMany(claim => claim.Cells)
+        var water = report.Placements.Where(claim => claim.Piece.Kind == PieceKinds.Fluid).SelectMany(claim => claim.Cells)
             .ToHashSet();
         await Assert.That(water.Contains((16, 20))).IsTrue();
         await Assert.That(water.Any(cell => cell.X is >= 18 and <= 21)).IsFalse();
@@ -2000,12 +2000,13 @@ public sealed class DecoratorTests
     public async Task Water_the_stack_made_beside_a_cell_with_no_ground_falls_down_past_it_to_the_floor()
     {
         var (world, top) = EdgeChannel();
-        Decorator.Decorate(world, new DressingContext(top, [], (_, _) => null, Fold.None,
-                                                      StackWater: Stacked(ChannelWater())));
+        var record = Decorator.Decorate(world, new DressingContext(top, [], (_, _) => null, Fold.None,
+                                                                   StackWater: Stacked(ChannelWater()))).Record!;
 
         for (var y = 0; y <= 6; y++)
         {
             await Assert.That(world.GetBlock(-1, y, 10)).IsEqualTo((Blocks.Water, 8)).Because($"y{y} of the fall past the lip");
+            await Assert.That(record.BlockAt(-1, y, 10)?.Piece.Kind).IsEqualTo(PieceKinds.Fluid);
         }
         await Assert.That(world.GetBlock(-1, 7, 10).Id).IsEqualTo(Blocks.Air).Because("the fall starts at the surface block");
         await Assert.That(world.GetBlock(-1, 6, 9).Id).IsEqualTo(Blocks.Air).Because("only the column the water runs into falls");
@@ -2825,8 +2826,8 @@ public sealed class DecoratorTests
             .IsEquivalentTo(two.TreeOutlines.SelectMany(tree => tree.Blocks));
         await Assert.That(one.Routes.SelectMany(route => route.Paved(oneRecord)))
             .IsEquivalentTo(two.Routes.SelectMany(route => route.Paved(twoRecord)), TUnit.Assertions.Enums.CollectionOrdering.Matching);
-        await Assert.That(one.Placements.Select(claim => (claim.Owner, claim.Cells.Count)))
-            .IsEquivalentTo(two.Placements.Select(claim => (claim.Owner, claim.Cells.Count)));
+        await Assert.That(one.Placements.Select(claim => (claim.Piece, claim.Cells.Count)))
+            .IsEquivalentTo(two.Placements.Select(claim => (claim.Piece, claim.Cells.Count)));
         await Assert.That(one.Placements.SelectMany(claim => claim.Cells))
             .IsEquivalentTo(two.Placements.SelectMany(claim => claim.Cells));
         await Assert.That(Placed(first.World, first.SurfaceTop.Keys, 1, 40))
@@ -3126,7 +3127,7 @@ public sealed class DecoratorTests
 
         await Assert.That(tally.Declines).IsEmpty();
         var orders = tally.Placements
-            .Select(claim => PlacedProp.PlacementOrderOf(claim.Owner.Kind)!.Value).ToList();
+            .Select(claim => PlacedProp.PlacementOrderOf(claim.Piece.Kind)!.Value).ToList();
 
         await Assert.That(orders.Distinct().Count()).IsEqualTo(6)
             .Because("every kind has to land for the order between them to be pinned at all");

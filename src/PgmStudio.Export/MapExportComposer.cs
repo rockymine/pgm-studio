@@ -298,9 +298,9 @@ public static class MapExportComposer
         IReadOnlyDictionary<string, IReadOnlyDictionary<(int X, int Z), int>>? layers = null)
     {
         var byOwner = new Dictionary<string, List<(int X, int Z)>>();
-        foreach (var (cell, claim) in provenance.Every)
+        foreach (var (cell, held) in provenance.Every)
         {
-            if (claim.Owner is not { } stamp) continue;
+            var stamp = held.Piece;
             // Only what lays a foundation. The fault here is a foundation's own face, measured from the
             // floor the foundation levels to. See StructureStamper.FoundationKinds.
             if (!StructureStamper.FoundationKinds.Contains(stamp.Kind)) continue;

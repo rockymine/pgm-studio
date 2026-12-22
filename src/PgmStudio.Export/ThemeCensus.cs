@@ -35,7 +35,7 @@ public static class ThemeCensus
     /// <summary>The census over every cell of <paramref name="built"/>'s surface.</summary>
     public static Result Compute(BuiltWorld built)
     {
-        var paints = built.Provenance.Steps.Where(step => step.Kind == BuildStepKinds.Paint).ToList();
+        var paints = built.Provenance.Steps.Where(step => step.Operation == BuildOperations.Paint).ToList();
         var themeAt = new Dictionary<(int X, int Z), string>();
         foreach (var (cell, top) in built.Surface)
             themeAt[cell] = ThemeOf(paints, cell, top) ?? Unpainted;
@@ -124,9 +124,8 @@ public static class ThemeCensus
     {
         var (theme, highest) = ((string?)null, -1);
         foreach (var step in paints)
-            if (step.Courses.TryGetValue(cell, out var set) && set.Intersect(CourseSet.Span(0, top - 1)) is { IsEmpty: false } under
-                && under.Highest >= highest)
-                (theme, highest) = (step.Thing, under.Highest);
+            if (step.CoursesAt(cell).Intersect(CourseSet.Span(0, top - 1)) is { IsEmpty: false } under && under.Highest >= highest)
+                (theme, highest) = (step.Piece.Unit, under.Highest);
         return theme;
     }
 }

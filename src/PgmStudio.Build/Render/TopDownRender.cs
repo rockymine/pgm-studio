@@ -285,10 +285,10 @@ public static class TopDownRender
         var claimed = 0;
         foreach (var block in surface)
         {
-            var claim = topOnGround?.Invoke(block.WorldX, block.WorldZ);
-            if (claim is not null) claimed++;
+            var owner = topOnGround?.Invoke(block.WorldX, block.WorldZ)?.Piece;
+            if (owner is not null) claimed++;
             byCell[(block.WorldX, block.WorldZ)] = new Column(block.WorldY,
-                RenderCategories.Of(block.BlockId, claim), block.BlockId, block.BlockData, 0, claim?.Owner);
+                RenderCategories.Of(block.BlockId, owner), block.BlockId, block.BlockData, 0, owner);
         }
 
         // Only the water columns need the second, deeper read, so the bed lookup is built for those alone.

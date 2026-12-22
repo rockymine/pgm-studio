@@ -96,7 +96,7 @@ public sealed class EnclosureWorldTests
         var lane = built.Enclosures!.Single(enclosure => enclosure.Floor.ContainsKey((0, 30)));
 
         await Assert.That(lane.Thing.Kind).IsEqualTo(PieceKinds.Enclosure);
-        var parts = built.Provenance.Steps.Where(step => step.Thing == lane.Id).Select(step => step.Part!).ToList();
+        var parts = built.Moves!.Where(move => move.Maker?.Unit == lane.Id).Select(move => move.Part!).ToList();
         await Assert.That(parts).IsEquivalentTo(lane.Laid);
     }
 
@@ -221,8 +221,8 @@ public sealed class EnclosureWorldTests
                 for (var y = 1; y < top; y++) await Assert.That(world.GetBlock(cell.X, y, cell.Z).Id is Blocks.Air or Blocks.Bedrock).IsFalse();
             }
         }
-        var structures = built.Provenance.Steps.Single(step => step.Stage == "structures").Courses;
-        await Assert.That(built.Enclosures.SelectMany(enclosure => enclosure.Roofed).All(structures.ContainsKey)).IsTrue();
+        var structures = built.Provenance.Steps.Where(step => step.Stage == BuildStages.GamePieces).SelectMany(step => step.Columns).ToHashSet();
+        await Assert.That(built.Enclosures.SelectMany(enclosure => enclosure.Roofed).All(structures.Contains)).IsTrue();
     }
 
     // The lane themed with a lining: stone, one course of team clay at y 4, and walls on every face.
@@ -287,9 +287,10 @@ public sealed class EnclosureWorldTests
 
         foreach (var cell in built.Enclosures!.SelectMany(Covered))
         {
-            await Assert.That(built.Provenance.ClaimAt(cell.X, built.Surface[cell] - 1, cell.Z)?.OfTheGround).IsTrue();
+            await Assert.That(built.Provenance.BlockAt(cell.X, built.Surface[cell] - 1, cell.Z)?.Piece.OfTheGround).IsTrue();
             await Assert.That(built.World.GetBlock(cell.X, built.Surface[cell], cell.Z).Id is Blocks.SnowLayer or Blocks.SnowBlock)
                 .IsTrue();
+            await Assert.That(built.Provenance.BlockAt(cell.X, built.Surface[cell], cell.Z)?.Piece.Kind).IsEqualTo(PieceKinds.Snow);
         }
     }
 

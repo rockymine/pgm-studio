@@ -13,10 +13,10 @@ public sealed class WallCriteriaTests
         var rounded = new PieceId(PieceKinds.Wall, "rounded", 0);
         var closed = new PieceId(PieceKinds.Wall, "closed", 0);
         var record = new WorldProvenance();
-        record.ClaimRect(0, 0, 9, 9, 0, 9);
-        record.ClaimRect(2, 4, 6, 4, 10, 13, rounded);
-        record.ClaimRect(20, 0, 24, 9, 0, 9);
-        record.ClaimRect(20, 4, 24, 4, 10, 13, closed);
+        record.LayRect(0, 0, 9, 9, 0, 9);
+        record.LayRect(2, 4, 6, 4, 10, 13, rounded);
+        record.LayRect(20, 0, 24, 9, 0, 9);
+        record.LayRect(20, 4, 24, 4, 10, 13, closed);
         var places = new HashSet<WalkPlace>(Enumerable.Range(0, 10).SelectMany(x => Enumerable.Range(0, 10).Select(z => new WalkPlace(x, z, 10)))
             .Concat(Enumerable.Range(20, 5).SelectMany(x => Enumerable.Range(0, 10).Select(z => new WalkPlace(x, z, 10))))
             .Where(place => place.Z != 4 || place.X is < 2 or (> 6 and < 20)));
@@ -32,8 +32,8 @@ public sealed class WallCriteriaTests
     {
         var wall = new PieceId(PieceKinds.Wall, "against", 0);
         var record = new WorldProvenance();
-        record.ClaimRect(0, 0, 4, 4, 10, 13, new PieceId(PieceKinds.WoolRoom, "red", 0));
-        record.ClaimRect(5, 0, 5, 4, 10, 13, wall);
+        record.LayRect(0, 0, 4, 4, 10, 13, new PieceId(PieceKinds.WoolRoom, "red", 0));
+        record.LayRect(5, 0, 5, 4, 10, 13, wall);
 
         var faults = WallCriteria.Judge(record, new WalkGround(new HashSet<WalkPlace>(), new HashSet<WalkPlace>(), PgmStudio.Geom.ColumnRect.FromSize(-1, -1, 7, 6)));
 

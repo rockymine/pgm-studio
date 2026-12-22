@@ -30,7 +30,7 @@ public static class SketchSteps
             return null;
         }
         var entries = SketchRasterizer.FirstSteps(state).Where(step => step.Step.Part is not null).Take(cut.Entries)
-                                      .Select(step => (step.Step.Thing, step.Step.Part)).ToList();
+                                      .Select(step => (Shape: step.Step.Maker?.Unit, step.Step.Part)).ToList();
         var parts = cut.Enclosed;
         foreach (var enclosure in SketchRasterizer.DrawnEnclosures(state))
         {
@@ -40,7 +40,7 @@ public static class SketchSteps
             parts -= built;
             if (built == later.Count) continue;
             var last = built > 0 ? later[built - 1]
-                : entries.LastOrDefault(entry => entry.Thing == enclosure.Id).Part;
+                : entries.LastOrDefault(entry => entry.Shape == enclosure.Id).Part;
             if (last is not null && Stated(enclosure.Id) is { } first) first["through"] = last;
             else
                 foreach (var id in enclosure.Shapes)

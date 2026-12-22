@@ -125,7 +125,7 @@ public sealed class WorldBuilderTests
 
         await Assert.That(built.World.GetBlock(-10, 1, 10)).IsEqualTo((Blocks.Wool, 14));
         await Assert.That(built.ResolvedIntent.Wools![0].Monuments.Count).IsEqualTo(1);
-        await Assert.That(built.Provenance.TopAt(-20, 0)?.Built).IsTrue();
+        await Assert.That(built.Provenance.TopAt(-20, 0)?.Piece.Built).IsTrue();
     }
 
     // ── the build record ───────────────────────────────────────────────────────────────────────
@@ -133,26 +133,20 @@ public sealed class WorldBuilderTests
     public async Task Every_stage_records_the_courses_it_wrote_in_build_order()
     {
         var built = WorldBuilder.Build(Layout, SampleIntent());
-        var stages = built.Provenance.Steps.Select(step => step.Stage).ToList();
+        var steps = built.Provenance.Steps;
 
-        await Assert.That(stages[0]).IsEqualTo("shapes");
-        await Assert.That(stages.IndexOf("ground")).IsLessThan(stages.IndexOf("structures"));
-        await Assert.That(stages.IndexOf("structures")).IsLessThan(stages.IndexOf("gameplay"));
-        await Assert.That(stages.IndexOf("gameplay")).IsLessThan(stages.IndexOf("markers"));
-        var painted = stages.Select((stage, at) => (stage, at)).Where(entry => entry.stage == BuildStepKinds.Paint).Select(entry => entry.at).ToList();
-        await Assert.That(painted.All(at => at > stages.IndexOf("markers") && at < stages.IndexOf("props"))).IsTrue();
-        await Assert.That(stages.IndexOf("markers")).IsLessThan(stages.IndexOf("props"));
-        await Assert.That(stages[^1]).IsEqualTo("observer");
+        await Assert.That(steps.Select(step => step.Stage).Distinct()).IsEquivalentTo(
+            new[] { BuildStages.Ground, BuildStages.GamePieces, BuildStages.Populate }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
 
         // The ground under the red wool room spans the board's one course; the room stands on and over it.
-        var ground = built.Provenance.Steps.Single(step => step.Stage == "shapes").Courses[(-10, 10)];
-        var rooms = built.Provenance.Steps.Single(step => step.Stage == "structures").Courses[(-10, 10)];
+        var ground = steps[0].CoursesAt((-10, 10));
+        var room = steps.First(step => step.Piece.Kind == PieceKinds.WoolRoom && step.Columns.Contains((-10, 10))).CoursesAt((-10, 10));
         await Assert.That(ground.Courses().ToList()).IsEquivalentTo([0]);
-        await Assert.That(rooms.Highest).IsGreaterThan(ground.Highest);
+        await Assert.That(room.Highest).IsGreaterThan(ground.Highest);
 
-        // The observer stand, stated at y20, is the observer stage's and no earlier stage's.
-        var observer = built.Provenance.Steps.Single(step => step.Stage == "observer").Courses[(0, 0)];
-        await Assert.That(observer.Lowest).IsEqualTo(20);
+        // The observer stand, stated at y20, is the last step.
+        await Assert.That(steps[^1].Piece.Kind).IsEqualTo(PieceKinds.Observer);
+        await Assert.That(steps[^1].CoursesAt((0, 0)).Lowest).IsEqualTo(20);
     }
 
     [Test]
@@ -170,18 +164,16 @@ public sealed class WorldBuilderTests
             """;
         var built = WorldBuilder.Build(layout, new MapIntent { Teams = SampleIntent().Teams });
 
-        // The record answers what laid each block of a column: the paint, with its rule, at the top course, and
-        // the road's paving where the stroke laid it.
+        // The record answers what coloured the top course of a column, with its rule, and that the stroke laid its paving.
         var top = built.Surface[(-35, -35)] - 1;
-        var laid = built.Provenance.LaidAt(-35, top, -35)!;
-        await Assert.That(laid.Kind).IsEqualTo(BuildStepKinds.Paint);
-        await Assert.That(laid.Named).IsEqualTo("paint (default surface rule sand)");
-        await Assert.That(built.Surface.Keys.All(cell => built.Provenance.Steps.Any(step => step.Kind == BuildStepKinds.Paint && step.Courses.ContainsKey(cell)))).IsTrue();
+        var block = built.Provenance.BlockAt(-35, top, -35)!.Value;
+        await Assert.That(block.Name).IsEqualTo("shape:a#0, paint:default#0 surface rule sand");
+        await Assert.That(built.Surface.Keys.All(cell => built.Provenance.Steps.Any(step => step.Stage == BuildStages.Paint && !step.CoursesAt(cell).IsEmpty))).IsTrue();
 
         var routes = built.Dressing.Routes;
         var paved = routes[0].Paved(built.Provenance)[0];
-        await Assert.That(built.Provenance.LaidAt(paved.X, paved.Y, paved.Z)!.Stage).IsEqualTo("props");
-        await Assert.That(built.Provenance.LaidAt(-35, 250, -35)).IsNull();
+        await Assert.That(built.Provenance.BlockAt(paved.X, paved.Y, paved.Z)?.Laid.Piece).IsEqualTo(routes[0].Owner);
+        await Assert.That(built.Provenance.BlockAt(-35, 250, -35)).IsNull();
         await Assert.That(routes.Select(route => route.Owner.Image)).IsEquivalentTo(new[] { 0, 1 });
         await Assert.That(routes[0].From).IsEqualTo((-30, -30));
         await Assert.That(routes[1].From).IsEqualTo((30, 30));
@@ -204,36 +196,32 @@ public sealed class WorldBuilderTests
                  "mask": { "areas": [ { "kind": "polygon", "points": [[-10, -20], [10, -20], [10, 20], [-10, 20]] } ], "mirror": false } } ]}
             """;
         var built = WorldBuilder.Build(hill, SampleIntent() with { Wools = [], Observer = null });
-        var stages = built.Provenance.Steps.Select(step => step.Stage).ToList();
+        var hillStep = built.Provenance.Steps.Single(step => step.Piece == new PieceId(PieceKinds.Modifier, "hill", 0));
 
-        await Assert.That(stages.Take(3 + GroundFixes.Count).ToList())
-            .IsEquivalentTo([.. new[] { "shapes", "modifier hill" }, .. GroundFixes.Stages, "ground"]);
-        var shapes = built.Provenance.Steps[0].Courses[(0, 0)];
-        var raised = built.Provenance.Steps[1].Courses[(0, 0)];
+        await Assert.That(built.Moves!.Select(move => move.Name)).IsEquivalentTo([.. new[] { "shapes", "modifier:hill" }, .. GroundFixes.Stages]);
+        var shapes = built.Provenance.Steps[0].CoursesAt((0, 0));
+        var raised = hillStep.CoursesAt((0, 0));
         await Assert.That(raised.Lowest).IsEqualTo(shapes.Highest + 1);
         await Assert.That(raised.Highest).IsGreaterThan(raised.Lowest);
-        await Assert.That(built.Provenance.Steps[1].Courses.ContainsKey((30, 30))).IsFalse();
+        await Assert.That(hillStep.Columns.Contains((30, 30))).IsFalse();
     }
 
     [Test]
     public async Task A_build_asked_to_stop_after_a_stage_stands_as_it_was_then()
     {
-        // After the structures the wool room's house stands and its wool pad is not laid yet; the gameplay
-        // stage lays it.
-        var shells = WorldBuilder.Build(Layout, SampleIntent(), "structures");
-        await Assert.That(shells.Provenance.Steps[^1].Stage).IsEqualTo("structures");
-        await Assert.That(shells.World.GetBlock(-10, 1, 10)).IsNotEqualTo((Blocks.Wool, 14));
+        var bare = WorldBuilder.Build(Layout, SampleIntent(), BuildStages.Ground);
+        await Assert.That(bare.Provenance.Steps[^1].Stage).IsEqualTo(BuildStages.Ground);
+        await Assert.That(bare.World.GetBlock(-10, 1, 10)).IsNotEqualTo((Blocks.Wool, 14));
 
-        var options = BuildOptions.OfSketch(Layout) with { StopAfter = "gameplay" };
+        var options = BuildOptions.OfSketch(Layout) with { StopAfter = BuildStages.GamePieces };
         var built = WorldBuilder.BuildOn(BuildGround.OfSketch(Layout), SampleIntent(), options);
 
-        await Assert.That(built.Provenance.Steps[^1].Stage).IsEqualTo("gameplay");
+        await Assert.That(built.Provenance.Steps[^1].Stage).IsEqualTo(BuildStages.GamePieces);
         await Assert.That(built.World.GetBlock(-10, 1, 10)).IsEqualTo((Blocks.Wool, 14));
         await Assert.That(built.World.GetBlock(0, 20, 0)).IsEqualTo((0, 0));   // no observer stand yet
 
         var full = WorldBuilder.Build(Layout, SampleIntent());
-        var roomsOfFull = full.Provenance.Steps.Single(step => step.Stage == "gameplay").Courses;
-        await Assert.That(built.Provenance.Steps[^1].Courses.Count).IsEqualTo(roomsOfFull.Count);
+        await Assert.That(built.Provenance.Steps.Count).IsEqualTo(full.Provenance.Steps.Count(step => step.Stage is BuildStages.Ground or BuildStages.GamePieces));
     }
 
     // ── the room cap ───────────────────────────────────────────────────────────────────────────
@@ -382,19 +370,17 @@ public sealed class WorldBuilderTests
         await Assert.That(WorldBuilder.WoolFrame(wool, HouseStyle.Wool).Reflected).IsEqualTo(reflected);
     }
 
-    /// <summary>The sky markers are a stage of their own, so the gameplay stage's courses in a room's column stop
-    /// at the room's contents and the courses between them and the marker are read as the stages that laid them.</summary>
+    /// <summary>A sky marker is a piece of its own, so a room's blocks stop under it.</summary>
     [Test]
-    public async Task A_sky_marker_is_laid_by_its_own_stage_and_the_gameplay_stops_under_it()
+    public async Task A_sky_marker_is_a_piece_of_its_own_and_every_room_stops_under_it()
     {
         var built = WorldBuilder.Build(Layout, SampleIntent());
         var floorY = built.ResolvedIntent.Build!.MaxHeight!.Value + BuildCeiling.MarkerOver;
-        var gameplay = built.Provenance.Steps.Single(step => step.Stage == "gameplay").Courses;
-        var markers = built.Provenance.Steps.Single(step => step.Stage == "markers").Courses;
+        var game = built.Provenance.Every.Where(entry => entry.Held.Piece is { OfTheGround: false } piece && piece.Kind != PieceKinds.Observer).ToLookup(entry => entry.Held.Piece.Kind == PieceKinds.Marker);
 
-        await Assert.That(markers[(-10, 10)].Lowest).IsGreaterThanOrEqualTo(floorY);
-        await Assert.That(gameplay.Values.Max(span => span.Highest)).IsLessThan(floorY);
-        await Assert.That(built.Provenance.LaidAt(-10, floorY + 1, 10)!.Stage).IsEqualTo("markers");
+        await Assert.That(game[true].Min(entry => entry.Held.Courses.Lowest)).IsGreaterThanOrEqualTo(floorY);
+        await Assert.That(game[false].Max(entry => entry.Held.Courses.Highest)).IsLessThan(floorY);
+        await Assert.That(built.Provenance.BlockAt(-10, floorY + 1, 10)?.Piece.Kind).IsEqualTo(PieceKinds.Marker);
     }
 
     [Test]
@@ -649,8 +635,8 @@ public sealed class WorldBuilderTests
         var built = WorldBuilder.Build(Layout, SampleIntent());
 
         // The default 10×10 shell centred on the (snapped) red wool spawn (-10, 10) — well inside its frame.
-        await Assert.That(built.Provenance.TopAt(-10, 10)?.Built).IsTrue();
-        await Assert.That(built.Provenance.TopAt(20, 0)?.Built).IsTrue();   // blue's spawn cube
+        await Assert.That(built.Provenance.TopAt(-10, 10)?.Piece.Built).IsTrue();
+        await Assert.That(built.Provenance.TopAt(20, 0)?.Piece.Built).IsTrue();   // blue's spawn cube
     }
 
     [Test]
@@ -694,10 +680,10 @@ public sealed class WorldBuilderTests
         await Assert.That(RenderCategories.Of(blockId)).IsEqualTo(RenderCategory.Structure);
 
         // The recorded provenance disagrees, correctly: nothing stamped this column, so it is Ground.
-        await Assert.That(built.Provenance.TopAt(-20, 20)?.OfTheGround).IsTrue();
+        await Assert.That(built.Provenance.TopAt(-20, 20)?.Piece.OfTheGround).IsTrue();
 
         // Well away from the spawn cube it stamped, which IS Structure.
-        await Assert.That(built.Provenance.TopAt(30, -30)?.Built).IsTrue();
+        await Assert.That(built.Provenance.TopAt(30, -30)?.Piece.Built).IsTrue();
     }
 
     // ── provenance owner ──────────────────────────────────────────────────────────────────────
@@ -709,8 +695,8 @@ public sealed class WorldBuilderTests
     {
         var built = WorldBuilder.Build(Layout, SampleIntent());
 
-        var redOwner = built.Provenance.TopAt(-10, 10)?.Owner;    // red wool room
-        var blueOwner = built.Provenance.TopAt(10, 10)?.Owner;    // blue wool room
+        var redOwner = built.Provenance.TopAt(-10, 10)?.Piece;    // red wool room
+        var blueOwner = built.Provenance.TopAt(10, 10)?.Piece;    // blue wool room
 
         // Both rooms are identified, and the two are different things rather than two entries of one.
         await Assert.That(redOwner).IsNotNull();
@@ -723,11 +709,11 @@ public sealed class WorldBuilderTests
     {
         var built = WorldBuilder.Build(Layout, SampleIntent());
 
-        var woolOwner = built.Provenance.TopAt(-10, 10)?.Owner;   // red wool room
-        var spawnOwner = built.Provenance.TopAt(20, 0)?.Owner;    // blue's spawn cube
+        var woolOwner = built.Provenance.TopAt(-10, 10)?.Piece;   // red wool room
+        var spawnOwner = built.Provenance.TopAt(20, 0)?.Piece;    // blue's spawn cube
 
-        await Assert.That(built.Provenance.TopAt(-10, 10)?.Built).IsTrue();
-        await Assert.That(built.Provenance.TopAt(20, 0)?.Built).IsTrue();
+        await Assert.That(built.Provenance.TopAt(-10, 10)?.Piece.Built).IsTrue();
+        await Assert.That(built.Provenance.TopAt(20, 0)?.Piece.Built).IsTrue();
         await Assert.That(woolOwner).IsNotEqualTo(spawnOwner);
     }
 
@@ -735,8 +721,8 @@ public sealed class WorldBuilderTests
     public async Task Ground_far_from_every_stamp_is_owned_by_the_shape_that_laid_it()
     {
         var built = WorldBuilder.Build(Layout, SampleIntent());
-        await Assert.That(built.Provenance.TopAt(0, -30)?.OfTheGround).IsTrue();
-        await Assert.That(built.Provenance.TopAt(0, -30)?.Owner).IsEqualTo(new PieceId(StageNames.Shape, "a", 0));
+        await Assert.That(built.Provenance.TopAt(0, -30)?.Piece.OfTheGround).IsTrue();
+        await Assert.That(built.Provenance.TopAt(0, -30)?.Piece).IsEqualTo(new PieceId(PieceKinds.Shape, "a", 0));
     }
 
     [Test]
@@ -818,13 +804,13 @@ public sealed class WorldBuilderTests
 
         // The last column inside the footprint carries the bedrock and the claim that names it.
         await Assert.That(built.World.GetBlock(14, 2, 5).Id).IsEqualTo(Blocks.Bedrock);
-        await Assert.That(built.Provenance.TopAt(14, 5)?.Owner?.Kind).IsEqualTo("wall");
+        await Assert.That(built.Provenance.TopAt(14, 5)?.Piece.Kind).IsEqualTo("wall");
 
         // One column past the max-exclusive bound on either axis: no bedrock, and no claim.
         foreach (var (x, z) in new[] { (15, 5), (14, 6), (15, 6) })
         {
             await Assert.That((x, z, built.World.GetBlock(x, 2, z).Id)).IsNotEqualTo((x, z, Blocks.Bedrock));
-            await Assert.That((x, z, built.Provenance.TopAt(x, z)?.Owner?.Kind)).IsNotEqualTo((x, z, (string?)"wall"));
+            await Assert.That((x, z, built.Provenance.TopAt(x, z)?.Piece.Kind)).IsNotEqualTo((x, z, (string?)"wall"));
         }
     }
 
@@ -840,7 +826,7 @@ public sealed class WorldBuilderTests
         for (var x = -15; x <= 20; x++)
         for (var z = 0; z <= 10; z++)
         {
-            if (built.Provenance.TopAt(x, z)?.Owner is not { Kind: "wall" }) continue;
+            if (built.Provenance.TopAt(x, z)?.Piece is not { Kind: "wall" }) continue;
             claimed++;
             await Assert.That((x, z, built.World.GetBlock(x, 2, z).Id)).IsEqualTo((x, z, Blocks.Bedrock));
         }
@@ -860,13 +846,13 @@ public sealed class WorldBuilderTests
         var claimed = 0;
         for (var x = -25; x <= 5; x++)
         for (var z = -5; z <= 25; z++)
-            if (built.Provenance.StackAt(x, z).Any(claim => claim.Owner is { Kind: PieceKinds.WoolRoom })) claimed++;
+            if (built.Provenance.StackAt(x, z).Any(held => held.Piece.Kind == PieceKinds.WoolRoom)) claimed++;
 
         await Assert.That(claimed).IsEqualTo(10 * 10);   // [-15,-5) x [5,15), the piece inset one per side
 
         // One column past the max-exclusive bound on either axis belongs to nothing the room stamped.
         foreach (var (x, z) in new[] { (-5, 14), (-6, 15), (-5, 15) })
-            await Assert.That((x, z, built.Provenance.StackAt(x, z).Any(claim => claim.Owner is { Kind: PieceKinds.WoolRoom }))).IsEqualTo((x, z, false));
+            await Assert.That((x, z, built.Provenance.StackAt(x, z).Any(held => held.Piece.Kind == PieceKinds.WoolRoom))).IsEqualTo((x, z, false));
     }
 
     // ── a stamp switched off is not stamped ─────────────────────────────────────────────────────────────
@@ -914,7 +900,7 @@ public sealed class WorldBuilderTests
 
         await Assert.That(walled.World.GetBlock(14, 6, 5).Id).IsEqualTo(Blocks.Bedrock);
         await Assert.That(unwalled.World.GetBlock(14, 6, 5).Id).IsNotEqualTo(Blocks.Bedrock);
-        await Assert.That(unwalled.Provenance.TopAt(14, 5)?.Owner?.Kind).IsNotEqualTo("wall");
+        await Assert.That(unwalled.Provenance.TopAt(14, 5)?.Piece.Kind).IsNotEqualTo("wall");
     }
 
     [Test]

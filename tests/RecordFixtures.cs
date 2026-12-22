@@ -1,16 +1,17 @@
 using PgmStudio.Geom;
+using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
 namespace PgmStudio.Tests;
 
-/// <summary>Claims a test states by column and course span, each owned by a named thing.</summary>
+/// <summary>Steps a test states by column and course span, each of a named piece.</summary>
 internal static class RecordFixtures
 {
-    /// <summary>The ground shape a test's ground claims name as their owner.</summary>
-    public static readonly PieceId Ground = new("shape", "ground", 0);
+    /// <summary>The ground shape a test's ground names as its owner.</summary>
+    public static readonly PieceId Ground = new(PieceKinds.Shape, "ground", 0);
 
-    /// <summary>The house a test's built claims name as their owner.</summary>
-    public static readonly PieceId Built = new("house", "built", 0);
+    /// <summary>The house a test's built blocks name as their owner.</summary>
+    public static readonly PieceId Built = new(PieceKinds.House, "built", 0);
 
     /// <summary>The same span of courses at every cell.</summary>
     public static Dictionary<(int X, int Z), CourseSet> Courses(IEnumerable<(int X, int Z)> cells, int floor, int top) =>
@@ -20,27 +21,33 @@ internal static class RecordFixtures
     public static Dictionary<(int X, int Z), CourseSet> Sets(this IEnumerable<KeyValuePair<(int, int), (int, int)>> spans) =>
         spans.ToDictionary(span => span.Key, span => CourseSet.Span(span.Value.Item1, span.Value.Item2));
 
-    /// <summary>Claim each column's ground from course 0 up to under its first air course.</summary>
+    /// <summary>Lays each column's ground from course 0 up to under its first air course.</summary>
     public static WorldProvenance Grounded(this WorldProvenance record, IReadOnlyDictionary<(int X, int Z), int> firstAir)
     {
-        foreach (var (cell, air) in firstAir) record.Claim(cell.X, cell.Z, 0, air - 1);
+        record.Lay(Ground, firstAir.ToDictionary(column => column.Key, column => CourseSet.Span(0, column.Value - 1)));
         return record;
     }
 
-    /// <summary>Claim courses <paramref name="floor"/> to <paramref name="top"/> of one column.</summary>
-    public static void Claim(this WorldProvenance record, int x, int z, int floor, int top, PieceId? owner = null) =>
-        record.Claim([(x, z)], Courses([(x, z)], floor, top), owner ?? Ground);
+    /// <summary>Lays the stated courses of each column for one part of a piece, in one step.</summary>
+    public static void Lay(this WorldProvenance record, PieceId owner, IReadOnlyDictionary<(int X, int Z), CourseSet> courses, string? part = null) =>
+        record.AddStep(new BuildStep(record.Stage, BuildOperations.Lay, owner) { Laid = [new StepPart(part, courses)] });
 
-    /// <summary>Claim courses <paramref name="floor"/> to <paramref name="top"/> of every column in a set.</summary>
-    public static void Claim(this WorldProvenance record, IEnumerable<(int X, int Z)> cells, int floor, int top, PieceId? owner = null)
-    {
-        var courses = Courses(cells, floor, top);
-        record.Claim(courses.Keys, courses, owner ?? Ground);
-    }
+    /// <summary>Lays courses <paramref name="floor"/> to <paramref name="top"/> of one column.</summary>
+    public static void Lay(this WorldProvenance record, int x, int z, int floor, int top, PieceId? owner = null, string? part = null) =>
+        record.Lay([(x, z)], floor, top, owner, part);
 
-    /// <summary>Claim courses <paramref name="floor"/> to <paramref name="top"/> of every column in an inclusive rectangle.</summary>
-    public static void ClaimRect(this WorldProvenance record, int minX, int minZ, int maxX, int maxZ, int floor, int top,
-                                 PieceId? owner = null) =>
-        record.Claim([.. Enumerable.Range(minZ, maxZ - minZ + 1).SelectMany(z => Enumerable.Range(minX, maxX - minX + 1).Select(x => (x, z)))],
-                     floor, top, owner);
+    /// <summary>Lays courses <paramref name="floor"/> to <paramref name="top"/> of every column in a set.</summary>
+    public static void Lay(this WorldProvenance record, IEnumerable<(int X, int Z)> cells, int floor, int top, PieceId? owner = null, string? part = null) =>
+        record.Lay(owner ?? Ground, Courses(cells, floor, top), part);
+
+    /// <summary>Lays courses <paramref name="floor"/> to <paramref name="top"/> of every column in an inclusive rectangle.</summary>
+    public static void LayRect(this WorldProvenance record, int minX, int minZ, int maxX, int maxZ, int floor, int top,
+                               PieceId? owner = null) =>
+        record.Lay([.. Enumerable.Range(minZ, maxZ - minZ + 1).SelectMany(z => Enumerable.Range(minX, maxX - minX + 1).Select(x => (x, z)))],
+                   floor, top, owner);
+
+    /// <summary>Paints courses <paramref name="floor"/> to <paramref name="top"/> of every column in a set with a theme's band.</summary>
+    public static void Paint(this WorldProvenance record, IEnumerable<(int X, int Z)> cells, int floor, int top, string theme, string? band = null) =>
+        record.AddStep(new BuildStep(BuildStages.Paint, BuildOperations.Paint, new PieceId(PieceKinds.Paint, theme, 0))
+            { Coloured = [new StepPart(band, Courses(cells, floor, top))] });
 }

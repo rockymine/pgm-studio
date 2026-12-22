@@ -15,28 +15,24 @@ public sealed class GroundArtefactReadTests
         return surface;
     }
 
-    private static Dictionary<(int X, int Z), (int Floor, int TopCourse)> Spans(IEnumerable<(int X, int Z)> cells)
-        => cells.ToDictionary(cell => cell, _ => (0, 10));
-
     [Test]
     public async Task An_artefact_is_laid_by_the_last_ground_step_that_wrote_its_cell()
     {
         var surface = Level(9, 11);
         surface[(4, 4)] = 9;
         var provenance = new WorldProvenance();
-        provenance.AddStep(new BuildStep("shapes", BuildStepKinds.Shapes, (Spans(surface.Keys)).Sets()));
-        provenance.AddStep(new BuildStep("shape land", BuildStepKinds.Place, (Spans(surface.Keys)).Sets()));
-        provenance.AddStep(new BuildStep("shape main-road", BuildStepKinds.Road, (Spans([(4, 4), (4, 5)])).Sets()));
-        provenance.AddStep(new BuildStep("ground", BuildStepKinds.Ground, (Spans(surface.Keys)).Sets()));
-        provenance.AddStep(new BuildStep("paint", BuildStepKinds.Paint, (Spans(surface.Keys)).Sets()));
+        provenance.Lay(surface.Keys, 0, 10);
+        provenance.Lay(surface.Keys, 0, 10, new PieceId(PieceKinds.Shape, "land", 0));
+        provenance.Lay([(4, 4), (4, 5)], 0, 10, new PieceId(PieceKinds.Shape, "main-road", 0));
+        provenance.Paint(surface.Keys, 0, 10, "grass");
 
         var read = GroundArtefactRead.Of(surface, provenance);
 
         var hole = read.Found.Single(laid => laid.Kind == ArtefactKinds.Hole);
-        await Assert.That(hole.LaidBy).IsEqualTo("shape main-road");
+        await Assert.That(hole.LaidBy).IsEqualTo("shape:main-road#0");
         await Assert.That(hole.Y).IsEqualTo(8);
         var seam = read.Found.Single(laid => laid.Kind == ArtefactKinds.Seam);
-        await Assert.That((seam.LaidBy, seam.Artefact.Beside, seam.Artefact.Measure)).IsEqualTo(("shape land", "shape main-road", 2))
+        await Assert.That((seam.LaidBy, seam.Artefact.Beside, seam.Artefact.Measure)).IsEqualTo(("shape:land#0", "shape:main-road#0", 2))
             .Because("the road's hole is two under the land round it, a step no walk takes");
         await Assert.That(read.Found.Count).IsEqualTo(2);
     }
@@ -47,9 +43,7 @@ public sealed class GroundArtefactReadTests
         var surface = Level(9, 11);
         surface[(4, 4)] = 14;
         var provenance = new WorldProvenance();
-        provenance.Claim(4, 4, 0, 14, new PieceId("house", "h", 0));
-        provenance.AddStep(new BuildStep("structures", BuildStepKinds.Structures,
-            (new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(4, 4)] = (0, 14) }).Sets()));
+        provenance.Lay(4, 4, 0, 14, new PieceId("house", "h", 0));
 
         await Assert.That(GroundArtefactRead.Of(surface, provenance).Found).IsEmpty();
 

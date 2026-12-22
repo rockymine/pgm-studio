@@ -59,7 +59,7 @@ public static class AlignmentCriteria
 
     private static (PieceId Owner, int Top)? Top(WorldProvenance record, (int X, int Z) cell) =>
         record.StackAt(cell.X, cell.Z)
-            .Where(claim => claim is { OfTheGround: true, Owner: not null, Courses.IsEmpty: false })
-            .Select(claim => (claim.Owner!.Value, claim.Courses!.Value.Highest))
+            .Where(held => held.Piece.OfTheGround)
+            .Select(held => (held.Piece, held.Courses.Highest))
             .OrderByDescending(top => top.Highest).Cast<(PieceId, int)?>().FirstOrDefault();
 }

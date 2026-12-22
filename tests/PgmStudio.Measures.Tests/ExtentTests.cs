@@ -12,7 +12,7 @@ public sealed class ExtentTests
     public async Task A_thing_reaches_from_its_lowest_to_its_highest_block_and_nothing_owns_no_box()
     {
         var record = SpaceFixtures.Record();
-        record.ClaimRect(2, 3, 4, 5, 10, 12, Chest);
+        record.LayRect(2, 3, 4, 5, 10, 12, Chest);
 
         var box = Extent.Box(record, Chest);
 
@@ -27,9 +27,9 @@ public sealed class ExtentTests
     {
         var world = new PgmStudio.Minecraft.Anvil.VoxelWorld();
         var record = new WorldProvenance();
-        record.ClaimRect(0, 0, 0, 0, 20, 22);
-        record.ClaimRect(1, 0, 1, 0, 20, 22, Chest);
-        record.ClaimRect(2, 0, 2, 0, 2, 4);
+        record.LayRect(0, 0, 0, 0, 20, 22);
+        record.LayRect(1, 0, 1, 0, 20, 22, Chest);
+        record.LayRect(2, 0, 2, 0, 2, 4);
 
         await Assert.That(Extent.Void(world, record, 0, 0)).IsFalse();
         await Assert.That(Extent.Void(world, record, 1, 0)).IsTrue();

@@ -70,7 +70,7 @@ public static class WoolRoomCriteria
             var bounds = ColumnRect.Around(blocks.Keys);
             var floor = blocks.Values.Min(courses => courses.Lowest);
             if (blocks.Keys.Any(cell => record.StackAt(cell.X, cell.Z)
-                    .Any(claim => claim.Owner?.Kind == PieceKinds.Enclosure && claim.Courses is { IsEmpty: false } held && held.Highest > floor)))
+                    .Any(held => held.Piece.Kind == PieceKinds.Enclosure && held.Courses.Highest > floor)))
                 continue;
             var faces = Extent.Faces(bounds, Reach, (x, z) => Extent.Void(world, record, x, z, voidFrom));
             if (faces.Count(face => OnTheVoid(face.Share)) < FacesOnVoidLeast)
@@ -105,7 +105,7 @@ public static class WoolRoomCriteria
         IReadOnlyDictionary<(int X, int Z), CourseSet> blocks)
     {
         var floors = blocks.Keys.Where(ground.Stacks.ContainsKey).SelectMany(cell => ground.Stacks[cell])
-            .Where(place => record.ClaimAt(place.X, place.Y - 1, place.Z)?.Owner == room).ToList();
+            .Where(place => record.BlockAt(place.X, place.Y - 1, place.Z)?.Piece == room).ToList();
         if (floors.Count == 0) return [];
         var lowest = floors.Min(place => place.Y);
         var onFloor = floors.Where(place => Step.IsWalked(place.Y - lowest)).ToLookup(place => (place.X, place.Z));
@@ -117,5 +117,5 @@ public static class WoolRoomCriteria
     }
 
     private static bool Open(WorldProvenance record, (int X, int Z) cell, int y) =>
-        Enumerable.Range(y, Walk.Headroom).All(height => record.ClaimAt(cell.X, height, cell.Z) is null);
+        Enumerable.Range(y, Walk.Headroom).All(height => record.BlockAt(cell.X, height, cell.Z) is null or { Piece.Kind: PieceKinds.Snow });
 }

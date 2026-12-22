@@ -79,7 +79,7 @@ its commit names the id. The skill `backlog` files and closes tasks.
   Waits on the author's ruling on what a spawn must see (`TS191`'s note). `docs/tools/sketch.md`.
 
 - [~] **WE188 — The rest of the walked faults.** `SK32` cave mouths open with two exits is raised per
-  carve, from what that carve opened on its own `carve <id>` step of the build record. `WL22` entrances too close waits for the author's distance.
+  carve, from what that carve opened on its own `carve:<id>` step of the build record. `WL22` entrances too close waits for the author's distance.
   `HS25` corner pillars and `WX18` a symmetric middle wait for the author to say what they are asked of, rooms or
   every house. `docs/tools/sketch.md`.
 
@@ -187,9 +187,9 @@ what is gathered here is the parked and dormant slices of the same surface.
   level and has 16 to 349 blocks missing on 15° and 30°, for every form and seeds 3 to 5; every missing
   position holds grass or dirt, the first at (29, 36, 30) on 30°.
 - [~] **WE222 — A buried cell keeps off a road and off an earlier prop.** A boulder whose kind rests its edge
-  on routes seats its outer ring on paving (`src/PgmStudio.Build/Dressing/Decorator.cs:2211`), and its buried
-  cells there write over the paved course, as they write over a block an earlier prop of the same pass set
-  (`:2017`): the build record holds neither until the props stage closes. The pass keeps the blocks it has laid,
+  on routes seats its outer ring on paving (`src/PgmStudio.Build/Dressing/Decorator.cs`), and its buried cells
+  there write over the paved course, as they write over a block an earlier prop set. Each prop is a step of the
+  build record, so `WorldProvenance.BlockAt` answers whose a block is. The pass asks it before it buries a cell,
   and a buried cell writes only into air or the ground's own. To decide first: whether a ring held off the paving
   rests on the road and leaves its stamp short of those cells, or is declined. `docs/tools/sketch.md`.
 - [ ] **WE216 — Ground a player walks on is marked at y 0.** *Author's ruling:* a layer a player can walk on

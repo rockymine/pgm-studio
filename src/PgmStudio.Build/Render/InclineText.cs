@@ -60,9 +60,8 @@ public static class InclineText
                 ground++;
                 glyph[col, row] = (char)('0' + tens);
 
-                var standing = topOnGround(x, z);
-                var owner = standing?.Owner;
-                if (owner?.Kind == PieceKinds.House || standing?.Built == true)
+                var owner = topOnGround(x, z)?.Piece;
+                if (owner?.Built == true)
                     glyph[col, row] = 'H';
                 else if (owner?.Kind == PieceKinds.Fluid)
                     glyph[col, row] = '~';

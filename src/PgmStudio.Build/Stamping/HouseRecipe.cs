@@ -12,7 +12,7 @@ public static class HouseRecipe
 {
 
     /// <summary>Lays the house of <paramref name="piece"/>, turned as its image is, and answers its filled doorway blocks.</summary>
-    public static IReadOnlyList<(int X, int Y, int Z)> Place(VoxelWorld world, WorldProvenance? record, PieceId? piece,
+    public static IReadOnlyList<(int X, int Y, int Z)> Place(VoxelWorld world, WorldProvenance record, PieceId piece,
         RoomFrame frame, int floorY, HouseStyle style, int color, IReadOnlyList<Wing> wings, Fold? symmetry = null)
     {
         var walls = wings.Count > 0
@@ -21,7 +21,7 @@ public static class HouseRecipe
         var window = HouseStamper.StampedExtent(walls, style);
         var (x, z) = new ColumnRect(frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ).Centre;
         var (stamp, doors) = Stamp.Recorded(world, window, (x, floorY, z), StampParts.House,
-            scratch => HouseStamper.Stamp(scratch, frame, floorY, style, color, wings, symmetry?.ImageTurn(piece?.Image ?? 0) ?? Turn.None, symmetry));
+            scratch => HouseStamper.Stamp(scratch, frame, floorY, style, color, wings, symmetry?.ImageTurn(piece.Image) ?? Turn.None, symmetry));
         Placer.Place(world, record, stamp, new Placement(new Frame((x, z)), new Height.Absolute(floorY)), piece);
         return doors;
     }

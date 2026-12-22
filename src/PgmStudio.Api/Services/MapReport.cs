@@ -309,9 +309,9 @@ internal sealed class MapReport(
             yield return ($"point-{index}", point.PadBox is { } pad ? Box(pad) : Around(point.Anchor, 4));
 
         foreach (var claim in built.Dressing.Placements.Where(claim =>
-                     claim.Owner.Image == 0 && claim.Cells.Count > 0
-                     && claim.Owner.Kind is PieceKinds.House or PieceKinds.Fluid or PieceKinds.Boulder))
-            yield return ($"{claim.Owner.Kind} {claim.Owner.Unit}",
+                     claim.Piece.Image == 0 && claim.Cells.Count > 0
+                     && claim.Piece.Kind is PieceKinds.House or PieceKinds.Fluid or PieceKinds.Boulder))
+            yield return ($"{claim.Piece.Kind} {claim.Piece.Unit}",
                 Last(ColumnRect.Around(claim.Cells.Select(cell => (cell.X, cell.Z)))));
 
         var thingOf = SketchLayout.Stack(layout).Where(layer => layer.OfThing && layer.Id is { Length: > 0 })

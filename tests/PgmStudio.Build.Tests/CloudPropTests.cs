@@ -132,9 +132,9 @@ public sealed class CloudPropTests
         var placed = Dress(world, top, cloud);
 
         var claim = placed.Placements.Single();
-        await Assert.That(claim.Owner.Kind).IsEqualTo(PieceKinds.Cloud);
+        await Assert.That(claim.Piece.Kind).IsEqualTo(PieceKinds.Cloud);
         await Assert.That(claim.Cells.All(cell => placed.Record!.StackAt(cell.X, cell.Z).Any(held =>
-            held.Owner == claim.Owner && held.Courses!.Value.Lowest >= cloud.Course!.Value))).IsTrue();
+            held.Piece == claim.Piece && held.Courses.Lowest >= cloud.Course!.Value))).IsTrue();
     }
 
     /// <summary>A cloud whose base would sit in the ground is turned away whole, and nothing of it is left.</summary>

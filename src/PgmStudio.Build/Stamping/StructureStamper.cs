@@ -37,7 +37,7 @@ public static class StructureStamper
     /// protection region, and a plinth sunk to <c>y 0</c> is a wall nobody drew.</para></summary>
     public static void StampFoundation(
         VoxelWorld world, IReadOnlyDictionary<(int X, int Z), int> surfaceTop,
-        int minX, int minZ, int maxX, int maxZ, WorldProvenance? record = null, PieceId? piece = null)
+        int minX, int minZ, int maxX, int maxZ, WorldProvenance record, PieceId piece)
     {
         var frame = new Frame(new ColumnRect(minX, minZ, maxX, maxZ).Centre);
         var floor = FoundationLevel(surfaceTop, FoundationCells(minX, minZ, maxX, maxZ)) - 1;

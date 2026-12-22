@@ -2,6 +2,7 @@ using PgmStudio.Build.Stamping;
 using PgmStudio.Vocabulary;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
+using PgmStudio.World;
 
 namespace PgmStudio.Build.Painting;
 
@@ -34,16 +35,17 @@ public static class SnowCover
     /// <summary>The deepest a column of snow lies, in eighths of a block: two whole blocks.</summary>
     public const int Deepest = 16;
 
-    /// <summary>Lay the snow on <paramref name="world"/>. <paramref name="ground"/> is the first air y over each
-    /// ground column, <paramref name="snowAt"/> the snow the theme of a column states (null for none) and
-    /// <paramref name="isGround"/> whether a column is ground nothing was built or planted on. A column that is
-    /// not ground takes no snow and does not end the snow round it; a column whose theme states none, or whose
-    /// top is under the snow line, does. Snow is laid only into air, from the ground's first air course up, so it
-    /// never rests on a block that is not the ground's own. Answers how many columns took snow.</summary>
-    public static int Lay(VoxelWorld world, IReadOnlyDictionary<(int X, int Z), int> ground,
-                          Func<int, int, SnowFall?> snowAt, Func<int, int, bool> isGround)
+    /// <summary>Lays each theme's snow on open ground as a piece of its own, answering how many columns took it.</summary>
+    /// <param name="world">The world snowed on, in air alone.</param>
+    /// <param name="record">The record its steps are appended to.</param>
+    /// <param name="ground">The first air course over each ground column.</param>
+    /// <param name="paintAt">What paints a column, whose theme states its snow.</param>
+    /// <param name="isGround">Whether nothing was built or planted on a column.</param>
+    public static int Lay(VoxelWorld world, WorldProvenance record, IReadOnlyDictionary<(int X, int Z), int> ground,
+                          Func<int, int, CellPaint> paintAt, Func<int, int, bool> isGround)
     {
-        var depths = Depths(ground, snowAt);
+        var depths = Depths(ground, (x, z) => paintAt(x, z).Theme.Snow);
+        var snow = new Laying(world);
         var covered = 0;
         foreach (var (cell, eighths) in depths)
         {
@@ -53,23 +55,23 @@ public static class SnowCover
                     || BlockRoles.IsLiquid(world.GetBlock(cell.X, y - 1, cell.Z).Id))
                 continue;
             var laid = false;
-            var snow = new Laying(world);
+            var piece = new PieceId(PieceKinds.Snow, paintAt(cell.X, cell.Z).Name, 0);
             for (var whole = eighths / 8; whole > 0 && y < VoxelWorld.MaxHeight; whole--, y++)
             {
                 if (world.GetBlock(cell.X, y, cell.Z).Id != Blocks.Air) break;
-                snow.Set(cell.X, y, cell.Z, Blocks.SnowBlock, 0);
+                snow.Set(piece, cell.X, y, cell.Z, Blocks.SnowBlock);
                 laid = true;
             }
             if (eighths % 8 is var part and > 0 && y < VoxelWorld.MaxHeight
                 && world.GetBlock(cell.X, y, cell.Z).Id == Blocks.Air
                 && (laid || eighths < 8))
             {
-                snow.Set(cell.X, y, cell.Z, Blocks.SnowLayer, part - 1);
+                snow.Set(piece, cell.X, y, cell.Z, Blocks.SnowLayer, part - 1);
                 laid = true;
             }
-            snow.Lay(BuildStepKinds.Snow);
             if (laid) covered++;
         }
+        snow.Lay(record, BuildOperations.Overlay);
         return covered;
     }
 

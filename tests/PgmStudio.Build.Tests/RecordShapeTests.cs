@@ -1,13 +1,15 @@
 using PgmStudio.Geom;
 using System.Reflection;
+using PgmStudio.Tests;
+using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
 namespace PgmStudio.Build.Tests;
 
-/// <summary>The build record stores what stands where and nothing else; a new store or claim field fails here.</summary>
+/// <summary>The build record stores what stands where and nothing else; a new store or field fails here.</summary>
 public class RecordShapeTests
 {
-    private static readonly string[] Stores = ["_open", "_pieces", "_stack", "_steps"];
+    private static readonly string[] Stores = ["_before", "_columns", "_outside", "_pieces", "_steps", "<Stage>k__BackingField"];
 
     [Test]
     public async Task The_record_keeps_only_its_named_stores()
@@ -21,8 +23,10 @@ public class RecordShapeTests
     public async Task The_record_file_holds_only_its_pieces_and_its_steps()
     {
         var provenance = new WorldProvenance();
-        provenance.AddStep(new BuildStep(PgmStudio.Vocabulary.BuildStepKinds.Paint, PgmStudio.Vocabulary.BuildStepKinds.Paint,
-            new Dictionary<(int X, int Z), CourseSet> { [(0, 0)] = CourseSet.Span(4, 4) }) { Thing = "meadow", Part = "surface" });
+        provenance.Lay(0, 0, 4, 4);
+        provenance.Paint([(0, 0)], 4, 4, "meadow", "surface");
+        provenance.AddStep(new BuildStep(BuildStages.Caves, BuildOperations.Change, new PieceId(PieceKinds.Carve, "cave", 0))
+            { Removed = RecordFixtures.Courses([(0, 0)], 4, 4) });
         var dir = Path.Combine(Path.GetTempPath(), "record-shape-" + Guid.NewGuid().ToString("N"));
         try
         {
@@ -30,26 +34,29 @@ public class RecordShapeTests
             using var file = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(dir, "provenance.json")));
             var members = file.RootElement.EnumerateObject().Select(member => member.Name).Order(StringComparer.Ordinal).ToList();
             await Assert.That(members).IsEquivalentTo(new[] { "pieces", "steps" });
+            var steps = file.RootElement.GetProperty("steps").EnumerateArray().Select(step => string.Join(" ", step.EnumerateObject().Select(member => member.Name)));
+            await Assert.That(steps).IsEquivalentTo(new[] { "stage operation piece laid", "stage operation piece coloured", "stage operation piece removed" },
+                TUnit.Assertions.Enums.CollectionOrdering.Matching);
         }
         finally { Directory.Delete(dir, recursive: true); }
     }
 
     [Test]
-    public async Task A_claim_is_its_owner_courses_and_part()
+    public async Task A_step_is_its_stage_operation_piece_and_what_it_did_to_the_blocks()
     {
-        var fields = typeof(ColumnClaim).GetProperties(BindingFlags.Instance | BindingFlags.Public)
-            .Where(property => property.GetMethod?.IsDefined(typeof(System.Runtime.CompilerServices.CompilerGeneratedAttribute)) == true)
-            .Select(property => property.Name).Order(StringComparer.Ordinal).ToList();
-        await Assert.That(fields).IsEquivalentTo(new[] { "Courses", "Owner", "Part" });
+        var stated = typeof(BuildStep).GetProperties(BindingFlags.Instance | BindingFlags.Public)
+            .Where(property => property.SetMethod is not null).Select(property => property.Name);
+        await Assert.That(stated).IsEquivalentTo(new[] { "Coloured", "Index", "Laid", "Operation", "Piece", "Removed", "Stage" });
+        await Assert.That(Declared(typeof(StepPart))).IsEquivalentTo(new[] { "Columns", "Name" });
+        await Assert.That(Declared(typeof(ColumnPiece))).IsEquivalentTo(new[] { "Courses", "Part", "Piece" });
+        await Assert.That(Declared(typeof(RecordedBlock))).IsEquivalentTo(new[] { "Colour", "Coloured", "Laid", "Part", "Piece" });
     }
 
     [Test]
-    public async Task A_step_is_its_name_kind_courses_maker_hold_claims_and_removed_blocks()
+    public async Task The_stages_and_the_operations_are_six_words_each()
     {
-        var fields = typeof(BuildStep).GetProperties(BindingFlags.Instance | BindingFlags.Public)
-            .Where(property => property.SetMethod is not null)
-            .Select(property => property.Name).Order(StringComparer.Ordinal).ToList();
-        await Assert.That(fields).IsEquivalentTo(new[] { "Courses", "Hold", "Kind", "Part", "Reach", "Removed", "Sides", "Stacks", "Stage", "Thing" });
+        await Assert.That(BuildStages.All).IsEquivalentTo(new[] { "ground", "game pieces", "paint", "caves", "fluids", "populate" }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+        await Assert.That(BuildOperations.All).IsEquivalentTo(new[] { "lay", "change", "solve", "paint", "overlay", "place" }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
     }
 
     [Test]
@@ -59,12 +66,12 @@ public class RecordShapeTests
     [Test]
     public async Task The_piece_list_survives_the_file_in_its_order()
     {
-        var spawn = new PieceId(PgmStudio.Vocabulary.PieceKinds.Spawn, "red", 0);
+        var spawn = new PieceId(PieceKinds.Spawn, "red", 0);
         Piece[] listed =
         [
-            new(new PieceId(PgmStudio.Vocabulary.PieceKinds.WoolMonument, "red:0", 0), new Placement(new Frame((3, -4)), new Height.Absolute(9)), spawn),
+            new(new PieceId(PieceKinds.WoolMonument, "red:0", 0), new Placement(new Frame((3, -4)), new Height.Absolute(9)), spawn),
             new(spawn, new Placement(new Frame((0, 0)), new Height.Local(0))),
-            new(new PieceId(PgmStudio.Vocabulary.PieceKinds.Tree, "oak-1", 1), new Placement(new Frame((0, 0), Turn.Clockwise), Height.OnGround), Recipe: "oak-great-3"),
+            new(new PieceId(PieceKinds.Tree, "oak-1", 1), new Placement(new Frame((0, 0), Turn.Clockwise), Height.OnGround), Recipe: "oak-great-3"),
         ];
         var provenance = new WorldProvenance();
         foreach (var piece in listed) provenance.List(piece);
@@ -82,18 +89,16 @@ public class RecordShapeTests
     [Test]
     public async Task An_owner_that_was_not_placed_is_no_piece_of_the_list()
     {
-        var road = new PieceId(PgmStudio.Vocabulary.PieceKinds.Stroke, "road", 0);
+        var road = new PieceId(PieceKinds.Stroke, "road", 0);
         var provenance = new WorldProvenance();
-        var courses = new Dictionary<(int X, int Z), CourseSet> { [(0, 0)] = CourseSet.Span(4, 4) };
-        provenance.Claim([(0, 0)], courses, road);
-        provenance.AddStep(new BuildStep(PgmStudio.Vocabulary.BuildStepKinds.Props, PgmStudio.Vocabulary.BuildStepKinds.Props, courses));
+        provenance.Lay(0, 0, 4, 4, road);
         var dir = Path.Combine(Path.GetTempPath(), "record-owner-" + Guid.NewGuid().ToString("N"));
         try
         {
             WorldProvenanceFile.Write(provenance, dir);
             var read = WorldProvenanceFile.TryRead(dir)!;
             await Assert.That(read.Pieces).IsEmpty();
-            await Assert.That(read.TopAt(0, 0)?.Owner).IsEqualTo(road);
+            await Assert.That(read.TopAt(0, 0)?.Piece).IsEqualTo(road);
         }
         finally { Directory.Delete(dir, recursive: true); }
     }
@@ -101,7 +106,7 @@ public class RecordShapeTests
     [Test]
     public async Task A_piece_laid_twice_keeps_its_first_placement()
     {
-        var id = new PieceId(PgmStudio.Vocabulary.PieceKinds.Spawn, "red", 0);
+        var id = new PieceId(PieceKinds.Spawn, "red", 0);
         var provenance = new WorldProvenance();
         provenance.List(new Piece(id, new Placement(new Frame((1, 1)), Height.OnGround)));
         provenance.List(new Piece(id, new Placement(new Frame((2, 2)), Height.OnGround)));

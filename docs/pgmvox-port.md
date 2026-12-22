@@ -38,7 +38,7 @@ replaces what it does, and a fixture script that pins a copy goes with the copy.
 | Concept | Studio owner | pgmvox copy | Deleted at step |
 |---|---|---|---|
 | Column provenance | `WorldProvenance`, saved as `provenance.json` | `core/provenance.py`, never saved, derived from stage colours | 7 |
-| Claims and stand-off | `GroundClaims`, `PlacementClaim`, the `DR` rules | `built/build.Claims`, `trees.claims`, `route_standoff` | 6 |
+| Claims and stand-off | `GroundClaims`, `WorldProvenance`, the `DR` rules | `built/build.Claims`, `trees.claims`, `route_standoff` | 6 |
 | Build marker, monuments, walls | `BuildMarkerStamper`, `MonumentStamper`, `StructureStamper` | `objectives.build_marker`, three box builders, `map_ctw.defence_walls` | 5 |
 | Houses and roofs | `HouseStamper`, `Houses.RoofField` | `built/build.house`, `hamlet`, its `RoofField`; pinned by `data/export_roofs.cs` | 6 |
 | Landforms and modifiers | `Relief/Landforms`, the sketch's modifier stack | `ground/landform.py` | 6 |
@@ -119,12 +119,12 @@ whatever layer name each states.
 **What the dressing keeps bare is read from the record too.** A column whose top a stamp step laid is `KeepOut.Built`,
 a column a board thing owns is `KeepOut.Thing`, and the two blocks round either are `KeepOut.Beside`. `Beside` is a
 spacing for trees, rocks, houses and props; ground cover grows there, and a fluid carves, fills and shores there. A
-fluid also fills under and round a thing's own blocks, so a bridge keeps its river, and the thing keeps its claim.
+fluid also fills under and round a thing's own blocks, so a bridge keeps its river, and the thing keeps its blocks.
 
-**A column can be owned by several things at once.** Each claim carries every course its thing owns there
-(`ColumnClaim.Courses`, a `CourseSet`), so a boulder under a tree's crown keeps its courses beside the crown's and
-`WorldProvenance.StackAt` answers both. A course belongs to one claim only, the one that laid it last. The report of what each prop placed is read off these claims
-(`WorldProvenance.Placed`).
+**A column can be owned by several things at once.** The record keeps every course a piece owns there
+(`ColumnPiece.Courses`, a `CourseSet`), so a boulder under a tree's crown keeps its courses beside the crown's and
+`WorldProvenance.StackAt` answers both. A course belongs to one piece only, the one that laid it last. The report of what each prop placed is read off
+the record (`WorldProvenance.ColumnsOf`).
 
 **A tree is held apart from the trees the record already holds.** A new tree asks the claims of every standing tree
 in and beside its columns (`TreeClaims.Meets`), and the outline of each standing tree is its claimed courses

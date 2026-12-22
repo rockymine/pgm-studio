@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Build.Stamping;
 using PgmStudio.Contracts;
 using PgmStudio.Minecraft;
@@ -338,12 +339,9 @@ public static class StylePreview
             for (var x = 0; x < Width; x++)
             {
                 var top = x < StepAt ? Height : LowTop;
-                for (var z = 0; z < Depth; z++)
-                {
-                    for (var y = 0; y < top; y++) GroundWriter.Set(world, x, y, z, Blocks.Stone);
-                    surfaceTop[(x, z)] = top;
-                }
+                for (var z = 0; z < Depth; z++) surfaceTop[(x, z)] = top;
             }
+            PreviewGround.Lay(world, new WorldProvenance(), surfaceTop, _ => Blocks.Stone);
             return new TerrainProfile(world, surfaceTop);
         }
     }

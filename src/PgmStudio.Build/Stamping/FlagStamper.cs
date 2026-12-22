@@ -1,8 +1,8 @@
 using fNbt;
-using PgmStudio.Build.Dressing;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
+using PgmStudio.World;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Stamping;

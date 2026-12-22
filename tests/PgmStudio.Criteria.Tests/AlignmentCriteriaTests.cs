@@ -14,9 +14,9 @@ public sealed class AlignmentCriteriaTests
     private static IReadOnlyList<Judgement> Judge(int floorLast, int monumentX)
     {
         var record = new WorldProvenance();
-        record.ClaimRect(0, 0, floorLast, floorLast, 0, 9);
-        record.ClaimRect(-10, -10, 20, -1, 0, 4);
-        record.Claim([(monumentX, monumentX)], RecordFixtures.Courses([(monumentX, monumentX)], 14, 16), Monument, StampParts.Body);
+        record.LayRect(0, 0, floorLast, floorLast, 0, 9);
+        record.LayRect(-10, -10, 20, -1, 0, 4);
+        record.Lay([(monumentX, monumentX)], 14, 16, Monument, StampParts.Body);
         var intent = new MapIntent { Destroyables = [new DestroyableIntent { Owner = "red", Stamp = Monument }] };
         return AlignmentCriteria.Judge(record, intent);
     }

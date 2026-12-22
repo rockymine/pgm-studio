@@ -14,8 +14,8 @@ public sealed class SightlineTests
     public async Task A_wall_between_two_chests_stops_the_sight_and_open_ground_does_not()
     {
         var record = SpaceFixtures.Record();
-        record.ClaimRect(-6, 0, -6, 0, 10, 10, Near);
-        record.ClaimRect(6, 0, 6, 0, 10, 10, Far);
+        record.LayRect(-6, 0, -6, 0, 10, 10, Near);
+        record.LayRect(6, 0, 6, 0, 10, 10, Far);
         var world = SpaceFixtures.World();
         var space = new Space(record, world, SpaceFixtures.Ground());
         var seat = new WalkPlace(-5, 0, 9);

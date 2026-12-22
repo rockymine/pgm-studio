@@ -13,7 +13,6 @@ public sealed class PlacementCriteriaTests
     {
         var record = new WorldProvenance();
         foreach (var tree in trees) record.List(tree);
-        record.AddStep(new BuildStep(BuildStepKinds.Props, BuildStepKinds.Props, new Dictionary<(int X, int Z), PgmStudio.Geom.CourseSet>()));
         return record;
     }
 

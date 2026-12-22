@@ -11,13 +11,8 @@ public class HeightDifferenceTests
     private static WorldProvenance Field(params (PieceId Thing, int X, int Floor, int Top)[] things)
     {
         var record = new WorldProvenance();
-        for (var x = 0; x < 4; x++) record.Claim(x, 0, 0, 9);
-        record.AddStep(new BuildStep("ground", BuildStepKinds.Ground,
-            (Enumerable.Range(0, 4).ToDictionary(x => (x, 0), _ => (0, 9))).Sets()));
-        foreach (var (thing, x, floor, top) in things)
-            record.Claim([(x, 0)], new Dictionary<(int X, int Z), CourseSet> { [(x, 0)] = CourseSet.Span(floor, top) },
-                         thing);
-        record.AddStep(new BuildStep("props", BuildStepKinds.Props, (new Dictionary<(int X, int Z), (int Floor, int TopCourse)>()).Sets()));
+        for (var x = 0; x < 4; x++) record.Lay(x, 0, 0, 9);
+        foreach (var (thing, x, floor, top) in things) record.Lay(x, 0, floor, top, thing);
         return record;
     }
 
@@ -36,7 +31,7 @@ public class HeightDifferenceTests
         var record = Field((cloud, 2, 40, 42));
         await Assert.That(HeightDifference.OfThings(record)[cloud]).IsEqualTo(30);
         await Assert.That(HeightDifference.Spans(record, 1)[(2, 0)]).IsEqualTo((40, 42));
-        await Assert.That(HeightDifference.TopOnGround(record)(2, 0)?.OfTheGround).IsTrue();
+        await Assert.That(HeightDifference.TopOnGround(record)(2, 0)?.Piece.OfTheGround).IsTrue();
     }
 
     [Test]
@@ -44,8 +39,7 @@ public class HeightDifferenceTests
     {
         var line = new PieceId("outline", "build", 0);
         var record = new WorldProvenance();
-        record.Claim([(9, 9)], new Dictionary<(int X, int Z), CourseSet> { [(9, 9)] = CourseSet.Span(1, 1) }, line);
-        record.AddStep(new BuildStep("gameplay", BuildStepKinds.Gameplay, (new Dictionary<(int X, int Z), (int Floor, int TopCourse)>()).Sets()));
+        record.Lay(9, 9, 1, 1, line);
         await Assert.That(HeightDifference.OfThings(record).ContainsKey(line)).IsFalse();
     }
 

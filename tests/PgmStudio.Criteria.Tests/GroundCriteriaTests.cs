@@ -12,10 +12,10 @@ public sealed class GroundCriteriaTests
     private static (Dictionary<(int X, int Z), int> Surface, WorldProvenance Record) Board(int padTop)
     {
         var (surface, record) = (new Dictionary<(int X, int Z), int>(), new WorldProvenance());
-        record.ClaimRect(0, 0, 29, 29, 0, 9);
+        record.LayRect(0, 0, 29, 29, 0, 9);
         for (var x = 0; x < 30; x++)
             for (var z = 0; z < 30; z++) surface[(x, z)] = 10;
-        record.ClaimRect(10, 10, 19, 19, 10, padTop - 1, Pad);
+        record.LayRect(10, 10, 19, 19, 10, padTop - 1, Pad);
         for (var x = 10; x <= 19; x++)
             for (var z = 10; z <= 19; z++) surface[(x, z)] = padTop;
         return (surface, record);

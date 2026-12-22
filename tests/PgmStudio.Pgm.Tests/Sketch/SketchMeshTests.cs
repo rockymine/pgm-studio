@@ -165,8 +165,8 @@ public sealed class SketchMeshTests
         await Assert.That(firstTops.Count).IsEqualTo(lastTops.Count);
         await Assert.That(firstTops.All(column => lastTops[column.Key] == column.Value)).IsTrue();
 
-        var stages = SketchRasterizer.GroundHistory(first).Select(made => made.Stage).ToList();
-        await Assert.That(stages).IsEquivalentTo(["shapes", "shape pad", "shape road", "shape land"]);
+        var stages = SketchRasterizer.GroundHistory(first).Select(made => made.Name).ToList();
+        await Assert.That(stages).IsEquivalentTo(["shapes", "shape:pad", "shape:road", "shape:land"]);
     }
 
     [Test]
@@ -176,12 +176,12 @@ public sealed class SketchMeshTests
         var plain = Tops(Open(mesh: false));
         var raised = Tops(board).Where(column => column.Value != plain[column.Key]).ToList();
 
-        var land = SketchRasterizer.GroundHistory(board).Single(made => made.Stage == "shape land").Courses;
+        var land = SketchRasterizer.GroundHistory(board).Single(made => made.Name == "shape:land").Courses;
         await Assert.That(land.Count).IsEqualTo(raised.Count);
         await Assert.That(raised.All(column => land[column.Key] == CourseSet.Span(1, column.Value - 1))).IsTrue();
 
         // Stopped before the mesh, the ground is the plain board's.
-        var before = Tops(SketchSteps.Through(board, "shape road"));
+        var before = Tops(SketchSteps.Through(board, "shape:road"));
         await Assert.That(before.All(column => plain[column.Key] == column.Value)).IsTrue();
     }
 

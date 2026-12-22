@@ -162,11 +162,10 @@ internal abstract class WorldRenderEndpoint(MapRepository repo, MapReader reader
 
     /// <summary>The `layer` word, for the reads that project a column to one cell. Declared here rather than
     /// per endpoint so the four of them cannot describe the same word four ways.</summary>
-    /// <summary>The stage of the build to draw the world at, as the build record names it.</summary>
     protected static QueryWord Stage => new("stage",
-        "Draw the world as it stood after this stage of the build: `shapes`, `shape <id>`, `modifier <id>`, `ground`, "
-        + "`structures`, `gameplay`, `markers`, `paint`, each `carve <id>`, `spawner pads`, `props`, `snow`, `score boxes` or `observer`. "
-        + "Absent draws the finished world. `GET …/record` lists the stages a map has.");
+        "Draw the world as it stood after a stage of the build (`ground`, `game pieces`, `paint`, `caves`, `fluids`, `populate`), "
+        + "one carve (`carve:<id>`), or a move of its ground (`shapes`, `shape:<id>`, `modifier:<id>`, `fix:<name>`). "
+        + "Absent draws the finished world. A name the map does not have is refused with the ones it has.");
 
     protected static QueryWord LayerWord => new("layer",
         "Draw one layer of a stacked board: the named sketch layer's own ground and everything standing on "
@@ -956,28 +955,7 @@ internal sealed class XRayReadEndpoint(MapRepository repo, MapReader reader, Map
     }
 }
 
-/// <summary>
-/// GET /api/map/{slug}/column?at=x,z&amp;at=x,z — one or more columns bedrock-to-sky, every block named, as
-/// <c>text/plain</c>.
-///
-/// <para><b>The workhorse, and the only honest answer.</b> Every picture beside it is a projection: a layer
-/// stack, a wall's courses, a stamped room's floor, a goal's clearance and a void column are none of them
-/// visible from above, and a section shows only the plane it cuts. This shows what is actually at a
-/// coordinate — which is why it is the read to reach for when a picture and a document disagree.</para>
-///
-/// <para>Text rather than JSON because it is read by a person or an agent rather than parsed, and because it
-/// is the one read a caller with no image reader can act on — the same reason the plan grid and the flow
-/// account answer as characters.</para>
-///
-/// <para>Beside each block stands what laid it, off the build record (<see cref="WorldProvenance.LaidAt"/>): the step,
-/// the thing and part where one laid it, and for a block the paint laid the layer, theme, band and the rule that
-/// chose it.</para>
-///
-/// <para>The header carries the terrain's <b>inclination</b> at the cell, in degrees from level — the same
-/// <see cref="ColumnProfile.Slope"/> an angle mask is read against, so what a theme's slope bands
-/// claim can be checked at a coordinate instead of inferred from the block that came out. Absent on a column
-/// the terrain surface does not cover.</para>
-/// </summary>
+/// <summary>GET /api/map/{slug}/column?at=x,z: every block of one or more columns as text, each with what laid and painted it.</summary>
 [Queued]
 [Operation(Area.World, "Name every block in one or more columns")]
 internal sealed class ColumnReadEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)
@@ -1047,7 +1025,7 @@ internal sealed class ColumnReadEndpoint(MapRepository repo, MapReader reader, M
             }
             foreach (var block in stack)
                 written.AppendLine($"  y{block.Y,3}  {block.Id,4}:{block.Data,-2}  {block.Name,-24}  "
-                    + (read.Built.Provenance.LaidAt(cell.X, block.Y, cell.Z)?.Named ?? "-"));
+                    + (read.Built.Provenance.BlockAt(cell.X, block.Y, cell.Z)?.Name ?? "-"));
         }
 
         await Send.StringAsync(written.ToString(), contentType: "text/plain; charset=utf-8", cancellation: ct);
@@ -1571,10 +1549,7 @@ internal sealed class ThemeCensusReadEndpoint(MapRepository repo, MapReader read
     }
 }
 
-/// <summary>GET /api/map/{slug}/record — the build record as text: every step of the finished build in order,
-/// with how many columns it wrote, the lowest and the highest course it set, and the x and z it reached
-/// (<see cref="WorldProvenance.Steps"/>). Read off the same build every other read draws, so a step named here
-/// is a <c>stage</c> the renders and <c>GET …/stages</c> take.</summary>
+/// <summary>GET /api/map/{slug}/record: every step of the finished build in order, as text.</summary>
 [Queued]
 [Operation(Area.World, "Read the build record step by step")]
 internal sealed class RecordReadEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)

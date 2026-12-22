@@ -44,7 +44,7 @@ public static class ClaimRaster
     /// candidate site the same three questions in, so a reader finds the rule a placement would actually be
     /// refused under.</summary>
     public static Grid Read(
-        IReadOnlyList<PlacementClaim> placements, IReadOnlyDictionary<(int X, int Z), int> surface,
+        IReadOnlyList<(PieceId Piece, IReadOnlyList<(int X, int Z)> Cells)> placements, IReadOnlyDictionary<(int X, int Z), int> surface,
         Func<int, int, KeepOut?> keptClearAt, Func<int, int, bool> goalClearanceAt)
     {
         if (surface.Count == 0) return new Grid(0, 0, 0, 0, []);
@@ -325,12 +325,13 @@ public static class ClaimRaster
         };
     }
 
-    private static Dictionary<(int X, int Z), int> ClaimedClasses(IReadOnlyList<PlacementClaim> placements)
+    private static Dictionary<(int X, int Z), int> ClaimedClasses(
+        IReadOnlyList<(PieceId Piece, IReadOnlyList<(int X, int Z)> Cells)> placements)
     {
         var claimed = new Dictionary<(int X, int Z), int>();
         foreach (var claim in placements)
         {
-            var claimedClass = claim.Owner.Kind switch
+            var claimedClass = claim.Piece.Kind switch
             {
                 PieceKinds.Fluid => Fluid,
                 PieceKinds.Stroke => Route,

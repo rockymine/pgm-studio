@@ -1,3 +1,4 @@
+using PgmStudio.Build.Lay;
 using PgmStudio.Build;
 using PgmStudio.World;
 using PgmStudio.Geom;
@@ -12,23 +13,17 @@ using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Export;
 
-/// <summary>The ground a build stands on: the laid terrain, the solid span per cell it was laid from, and the things
-/// whose layers are not ground. Every stage of <see cref="WorldBuilder.BuildOn"/>
-/// reads the board through it, so a ground arriving from any source is built on the same way.
-/// <para><b>History</b> — how the ground was made, step by step, in the order it ran; the build record starts
-/// with these, ahead of the laid ground. Null for a ground that states
-/// none.</para>
-/// <para><b>Raised</b> — what the <see cref="CheckStation.Ground"/> station found, asked after each stage of
-/// the history; the build carries it into <see cref="BuiltWorld.Declined"/>.</para>
-/// <para><b>Enclosures</b> — the underground sections the ground holds, drawn ones and images alike, each with
-/// the cells of its floor, its void, its surround and its roof. Null for a ground that states none.</para>
-/// <para><b>ThingImages</b> — per cell of a thing's layer, the orbit image that drew it, where a mirroring group or
-/// an enclosure's copy drew it: whose colour a thing on ground of no single team wears
-/// (<see cref="TeamTerritory"/>).
-/// Null for a ground that states none.</para></summary>
+/// <summary>The ground a build stands on, whatever drew it.</summary>
+/// <param name="Terrain">The laid terrain.</param>
+/// <param name="Columns">The solid runs it was laid from.</param>
+/// <param name="Things">The things whose layers are no ground.</param>
+/// <param name="Moves">Every move that made it, in order, or null.</param>
+/// <param name="Raised">What the <see cref="CheckStation.Ground"/> station found.</param>
+/// <param name="Enclosures">The underground sections, each image apart, or null.</param>
+/// <param name="ThingImages">The orbit image that drew each cell of a thing.</param>
 public sealed record BuildGround(
     BuiltTerrain Terrain, IReadOnlyList<ColumnSegment> Columns, IReadOnlyList<BoardThing> Things,
-    IReadOnlyList<BuildStep>? History = null,
+    IReadOnlyList<GroundMove>? Moves = null,
     IReadOnlyList<Finding>? Raised = null,
     IReadOnlyList<Enclosure>? Enclosures = null,
     IReadOnlyDictionary<(string Layer, int X, int Z), int>? ThingImages = null)
@@ -48,10 +43,11 @@ public sealed record BuildGround(
         var raised = new List<Finding>();
         foreach (var stage in SketchRasterizer.GroundStages(layoutJson))
             raised.AddRange(Checks.Run(CheckStation.Ground, stage));
+        var moves = SketchRasterizer.GroundHistory(layoutJson);
         var thingLayers = things.SelectMany(thing => thing.Layers).ToHashSet(StringComparer.Ordinal);
         var enclosures = SketchRasterizer.Enclosures(layoutJson);
-        return new BuildGround(TerrainBuilder.Build(columns, thingLayers), columns, things,
-                               SketchRasterizer.GroundHistory(layoutJson), raised, enclosures,
+        return new BuildGround(TerrainBuilder.Build(columns, moves, things), columns, things,
+                               moves, raised, enclosures,
                                ImagesOf(layoutJson, thingLayers, enclosures));
     }
 
@@ -75,13 +71,13 @@ public sealed record BuildGround(
 /// <param name="Shells">The building every wool room and spawn room is finished with.</param>
 /// <param name="Symmetry">The frame every prop is fanned through and paint cell folded into.</param>
 /// <param name="ThemeAt">The paint a cell of a layer takes.</param>
-/// <param name="Carves">The tunnels, chambers and shafts cut into the finished ground.</param>
+/// <param name="Carves">What is carved out of the ground once it is painted.</param>
 /// <param name="Props">Everything placed on the ground by hand.</param>
 /// <param name="KeepClear">Cells drawn as not ground to dress, kept clear exactly.</param>
 /// <param name="StackWater">The water the modifier stack made; null where there is none.</param>
 /// <param name="Biome">The biome field every chunk takes its byte from; null leaves plains.</param>
 /// <param name="Loadouts">The loadouts the stamped chests hold.</param>
-/// <param name="StopAfter">The build record stage the build stops after; null builds every stage.</param>
+/// <param name="StopAfter">The stage or <see cref="StagedCarve.Name"/> the build ends with, or null.</param>
 public sealed record BuildOptions(
     RoomShells Shells,
     Fold Symmetry,

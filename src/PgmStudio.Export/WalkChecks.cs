@@ -54,13 +54,15 @@ public sealed record GoalEyes(IReadOnlyList<GoalTarget> Goals, Func<int, int, in
     public static bool EnclosureOf(BuiltWorld built, ILookup<(int X, int Z), ColumnSegment> runs,
         IReadOnlySet<string> enclosureLayers, IReadOnlySet<(int X, int Z)> enclosed, int x, int y, int z)
     {
-        var step = built.Provenance.LaidAt(x, y, z, pastPaint: true);
-        if (step is null) return false;
-        if (step.Kind == BuildStepKinds.Enclosure) return true;
-        if (step.Kind == BuildStepKinds.Structures) return enclosed.Contains((x, z));
+        if (built.Provenance.BlockAt(x, y, z) is not { } block) return false;
+        if (Encloses(built, block.Laid)) return true;
+        if (block.Laid.Stage == BuildStages.GamePieces) return enclosed.Contains((x, z));
         var run = runs[(x, z)].FirstOrDefault(segment => segment.YFloor <= y && y < segment.YTop);
         return run.Layer is { } layer && enclosureLayers.Contains(layer);
     }
+
+    private static bool Encloses(BuiltWorld built, BuildStep step) =>
+        step.Stage == BuildStages.Ground && (built.Enclosures ?? []).Any(enclosure => enclosure.Id == step.Piece.Unit);
 
     /// <summary>The goals and blocks of a built board.</summary>
     public static GoalEyes Of(BuiltWorld built)
@@ -81,12 +83,12 @@ public sealed record GoalEyes(IReadOnlyList<GoalTarget> Goals, Func<int, int, in
                 new ColumnRect(frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ).Box(floor, floor + 2)));
         }
         var world = built.World;
-        var enclosures = built.Provenance.Steps.Where(step => step.Kind == BuildStepKinds.Enclosure).SelectMany(step => step.Columns);
+        var enclosures = built.Provenance.Steps.Where(step => Encloses(built, step)).SelectMany(step => step.Columns);
         var runs = (built.Columns ?? []).ToLookup(run => run.Cell);
         var enclosureLayers = (built.Enclosures ?? []).SelectMany(enclosure => enclosure.Layers).ToHashSet(StringComparer.Ordinal);
         var enclosed = (built.Enclosures ?? []).SelectMany(enclosure => enclosure.Roofed).Concat(enclosures).ToHashSet();
         return new GoalEyes(goals, (x, y, z) => BlockRoles.StopsSight(world.GetBlock(x, y, z).Id),
-            (x, y, z) => built.Provenance.LaidAt(x, y, z, pastPaint: true)?.Named, rooms,
+            (x, y, z) => built.Provenance.BlockAt(x, y, z)?.Laid.Name, rooms,
             HeightDifference.Spans(built.Provenance, blocks: 1),
             (x, y, z) => BlockRoles.InTheWay(world.GetBlock(x, y, z).Id),
             (x, y, z) => EnclosureOf(built, runs, enclosureLayers, enclosed, x, y, z));

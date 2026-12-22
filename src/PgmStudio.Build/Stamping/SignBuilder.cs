@@ -1,9 +1,9 @@
 using PgmStudio.Vocabulary;
 using System.Text.Json;
 using fNbt;
-using PgmStudio.Build.Dressing;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
+using PgmStudio.World;
 
 namespace PgmStudio.Build.Stamping;
 

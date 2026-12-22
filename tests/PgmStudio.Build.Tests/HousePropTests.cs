@@ -515,7 +515,7 @@ public sealed class HousePropTests
         await Assert.That(placed.Houses).IsEqualTo(2);
         // Two claims that are one identity seen twice: same unit, different image — which is what lets a
         // reader pair a building with its own mirror instead of matching cell sets and hoping.
-        var owners = placed.Structures.Select(claim => claim.Owner).ToList();
+        var owners = placed.Structures.Select(claim => claim.Piece).ToList();
         await Assert.That(owners.Select(owner => owner.Identity).Distinct().Count()).IsEqualTo(1);
         await Assert.That(owners.Select(owner => owner.Image).Order()).IsEquivalentTo(new[] { 0, 1 });
         await Assert.That(owners).Contains(new PieceId("house", "h1", 0));
@@ -533,7 +533,7 @@ public sealed class HousePropTests
         var placed = Decorator.Decorate(world, Context(top,
             [House("h1", null, (0, 0, 3, 2)), House("h2", null, (40, 40, 43, 42))]));
 
-        await Assert.That(placed.Structures.Select(claim => claim.Owner).Distinct().Count())
+        await Assert.That(placed.Structures.Select(claim => claim.Piece).Distinct().Count())
             .IsEqualTo(placed.Structures.Count());
     }
 
@@ -563,7 +563,7 @@ public sealed class HousePropTests
 
         await Assert.That(placed.Houses).IsEqualTo(1);
         await Assert.That(placed.Structures.Count).IsEqualTo(1);
-        await Assert.That(placed.Structures.Single().Owner).IsEqualTo(new PieceId("house", "a", 0));
+        await Assert.That(placed.Structures.Single().Piece).IsEqualTo(new PieceId("house", "a", 0));
     }
 
     [Test]

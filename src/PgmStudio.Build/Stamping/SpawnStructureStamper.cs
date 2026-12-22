@@ -55,7 +55,7 @@ public sealed record SpawnStructure
 /// <summary>Stamps a <see cref="SpawnStructure"/> (docs/world-export/sketch-world-export.md §2–3).</summary>
 public static class SpawnStructureStamper
 {
-    /// <summary>The spawn room's shell, then its contents, each claimed in <paramref name="record"/>.</summary>
+    /// <summary>The spawn room's shell, then its contents, each committed to <paramref name="record"/>.</summary>
     public static PlacedPad Stamp(VoxelWorld world, SpawnStructure room, WorldProvenance record, PieceId spawn)
     {
         StampShell(world, room, record, spawn);
@@ -63,7 +63,7 @@ public static class SpawnStructureStamper
     }
 
     /// <summary>Lays the spawn's foundation and, on a walled frame, its house with an open doorway, for <paramref name="spawn"/>.</summary>
-    public static void StampShell(VoxelWorld world, SpawnStructure room, WorldProvenance? record, PieceId spawn)
+    public static void StampShell(VoxelWorld world, SpawnStructure room, WorldProvenance record, PieceId spawn)
     {
         var frame = room.Frame;
         if (room.Ground is { } ground)

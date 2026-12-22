@@ -22,23 +22,22 @@ public sealed class WorldProvenanceFileTests
     }
 
     [Test]
-    public async Task A_written_record_reads_back_every_claim()
+    public async Task A_written_record_reads_back_every_owner()
     {
         var dir = TempDir();
         try
         {
             var written = new WorldProvenance();
-            written.ClaimRect(-2, -2, 2, 2, 0, 5);
-            written.ClaimRect(0, 0, 1, 1, 0, 5, RecordFixtures.Built);   // overwrites the middle of the rect above
-            written.AddStep(Stamps());
+            written.LayRect(-2, -2, 2, 2, 0, 5);
+            written.LayRect(0, 0, 1, 1, 0, 5, RecordFixtures.Built);   // overwrites the middle of the rect above
             WorldProvenanceFile.Write(written, dir);
 
             var read = WorldProvenanceFile.TryRead(dir);
             await Assert.That(read).IsNotNull();
-            await Assert.That(read!.StackAt(-2, -2).LastOrDefault().OfTheGround).IsTrue();
-            await Assert.That(read.StackAt(0, 0).LastOrDefault().Built).IsTrue();
-            await Assert.That(read.StackAt(1, 1).LastOrDefault().Built).IsTrue();
-            await Assert.That(read.StackAt(2, 2).LastOrDefault().OfTheGround).IsTrue();
+            await Assert.That(read!.StackAt(-2, -2).LastOrDefault().Piece.OfTheGround).IsTrue();
+            await Assert.That(read.StackAt(0, 0).LastOrDefault().Piece.Built).IsTrue();
+            await Assert.That(read.StackAt(1, 1).LastOrDefault().Piece.Built).IsTrue();
+            await Assert.That(read.StackAt(2, 2).LastOrDefault().Piece.OfTheGround).IsTrue();
             await Assert.That(read.StackAt(9, 9)).IsEmpty();
         }
         finally { Directory.Delete(dir, recursive: true); }
@@ -53,19 +52,18 @@ public sealed class WorldProvenanceFileTests
         try
         {
             var written = new WorldProvenance();
-            written.ClaimRect(0, 0, 10, 0, 0, 5);
-            written.ClaimRect(0, 0, 1, 0, 0, 5, RecordFixtures.Built);
-            written.ClaimRect(7, 0, 8, 0, 0, 5, RecordFixtures.Built);
-            written.AddStep(Stamps());
+            written.LayRect(0, 0, 10, 0, 0, 5);
+            written.LayRect(0, 0, 1, 0, 0, 5, RecordFixtures.Built);
+            written.LayRect(7, 0, 8, 0, 0, 5, RecordFixtures.Built);
             WorldProvenanceFile.Write(written, dir);
 
             var read = WorldProvenanceFile.TryRead(dir)!;
-            await Assert.That(read.StackAt(0, 0).LastOrDefault().Built).IsTrue();
-            await Assert.That(read.StackAt(1, 0).LastOrDefault().Built).IsTrue();
-            await Assert.That(read.StackAt(4, 0).LastOrDefault().OfTheGround).IsTrue();
-            await Assert.That(read.StackAt(7, 0).LastOrDefault().Built).IsTrue();
-            await Assert.That(read.StackAt(8, 0).LastOrDefault().Built).IsTrue();
-            await Assert.That(read.StackAt(10, 0).LastOrDefault().OfTheGround).IsTrue();
+            await Assert.That(read.StackAt(0, 0).LastOrDefault().Piece.Built).IsTrue();
+            await Assert.That(read.StackAt(1, 0).LastOrDefault().Piece.Built).IsTrue();
+            await Assert.That(read.StackAt(4, 0).LastOrDefault().Piece.OfTheGround).IsTrue();
+            await Assert.That(read.StackAt(7, 0).LastOrDefault().Piece.Built).IsTrue();
+            await Assert.That(read.StackAt(8, 0).LastOrDefault().Piece.Built).IsTrue();
+            await Assert.That(read.StackAt(10, 0).LastOrDefault().Piece.OfTheGround).IsTrue();
         }
         finally { Directory.Delete(dir, recursive: true); }
     }
@@ -89,13 +87,12 @@ public sealed class WorldProvenanceFileTests
         try
         {
             var written = new WorldProvenance();
-            written.ClaimRect(0, 0, 3, 0, 0, 5, new PieceId("house", "d-h1", 0));
-            written.AddStep(Stamps());
+            written.LayRect(0, 0, 3, 0, 0, 5, new PieceId("house", "d-h1", 0));
             WorldProvenanceFile.Write(written, dir);
 
             var read = WorldProvenanceFile.TryRead(dir)!;
-            await Assert.That(read.StackAt(0, 0).LastOrDefault().Owner).IsEqualTo(new PieceId("house", "d-h1", 0));
-            await Assert.That(read.StackAt(3, 0).LastOrDefault().Owner).IsEqualTo(new PieceId("house", "d-h1", 0));
+            await Assert.That(read.StackAt(0, 0).LastOrDefault().Piece).IsEqualTo(new PieceId("house", "d-h1", 0));
+            await Assert.That(read.StackAt(3, 0).LastOrDefault().Piece).IsEqualTo(new PieceId("house", "d-h1", 0));
         }
         finally { Directory.Delete(dir, recursive: true); }
     }
@@ -109,16 +106,15 @@ public sealed class WorldProvenanceFileTests
         try
         {
             var written = new WorldProvenance();
-            written.ClaimRect(0, 0, 4, 0, 0, 5, new PieceId("house", "d-h1", 0));
-            written.ClaimRect(5, 0, 9, 0, 0, 5, new PieceId("house", "d-h2", 0));
-            written.AddStep(Stamps());
+            written.LayRect(0, 0, 4, 0, 0, 5, new PieceId("house", "d-h1", 0));
+            written.LayRect(5, 0, 9, 0, 0, 5, new PieceId("house", "d-h2", 0));
             WorldProvenanceFile.Write(written, dir);
 
             var read = WorldProvenanceFile.TryRead(dir)!;
-            await Assert.That(read.StackAt(4, 0).LastOrDefault().Owner).IsEqualTo(new PieceId("house", "d-h1", 0));
-            await Assert.That(read.StackAt(5, 0).LastOrDefault().Owner).IsEqualTo(new PieceId("house", "d-h2", 0));
-            await Assert.That(read.StackAt(4, 0).LastOrDefault().Built).IsTrue();
-            await Assert.That(read.StackAt(5, 0).LastOrDefault().Built).IsTrue();
+            await Assert.That(read.StackAt(4, 0).LastOrDefault().Piece).IsEqualTo(new PieceId("house", "d-h1", 0));
+            await Assert.That(read.StackAt(5, 0).LastOrDefault().Piece).IsEqualTo(new PieceId("house", "d-h2", 0));
+            await Assert.That(read.StackAt(4, 0).LastOrDefault().Piece.Built).IsTrue();
+            await Assert.That(read.StackAt(5, 0).LastOrDefault().Piece.Built).IsTrue();
         }
         finally { Directory.Delete(dir, recursive: true); }
     }
@@ -130,15 +126,14 @@ public sealed class WorldProvenanceFileTests
         try
         {
             var written = new WorldProvenance();
-            written.Claim(0, 0, 0, 5);
-            written.AddStep(Stamps());
-            written.AddStep(new BuildStep("carve cave", BuildStepKinds.Carve, (new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(0, 0)] = (2, 3) }).Sets())
+            written.Lay(0, 0, 0, 5);
+            written.AddStep(new BuildStep(BuildStages.Caves, BuildOperations.Change, new PieceId(PieceKinds.Carve, "cave", 0))
                 { Removed = new Dictionary<(int X, int Z), CourseSet> { [(0, 0)] = CourseSet.Span(2, 3) } });
             WorldProvenanceFile.Write(written, dir);
 
             var read = WorldProvenanceFile.TryRead(dir)!;
             await Assert.That(read.Steps[1].Removed[(0, 0)]).IsEqualTo(CourseSet.Span(2, 3));
-            await Assert.That(read.ClaimAt(0, 2, 0)).IsNull();
+            await Assert.That(read.BlockAt(0, 2, 0)).IsNull();
             await Assert.That(read.StackAt(0, 0).Single().Courses).IsEqualTo(CourseSet.Span(0, 1).Union(CourseSet.Span(4, 5)));
         }
         finally { Directory.Delete(dir, recursive: true); }
@@ -156,6 +151,21 @@ public sealed class WorldProvenanceFileTests
             Directory.CreateDirectory(dir);
             File.WriteAllText(Path.Combine(dir, "provenance.json"),
                 """[{"Z":0,"MinX":0,"MaxX":5,"structure":true}]""");
+
+            await Assert.That(WorldProvenanceFile.TryRead(dir)).IsNull();
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Test]
+    public async Task A_sidecar_whose_steps_name_no_operation_reads_back_null()
+    {
+        var dir = TempDir();
+        try
+        {
+            Directory.CreateDirectory(dir);
+            File.WriteAllText(Path.Combine(dir, "provenance.json"),
+                """{"pieces":[{"kind":"wall","unit":"w","image":0}],"steps":[{"stage":"structures","kind":"structures","blocks":[]}]}""");
 
             await Assert.That(WorldProvenanceFile.TryRead(dir)).IsNull();
         }
@@ -199,9 +209,8 @@ public sealed class WorldProvenanceFileTests
         try
         {
             var written = new WorldProvenance();
-            written.ClaimRect(0, 0, 2, 0, 0, 5, new PieceId("house", "d-h1", 0));
-            written.ClaimRect(0, 5, 2, 5, 0, 5, new PieceId("house", "d-h1", 0));   // same owner, a distant row
-            written.AddStep(Stamps());
+            written.LayRect(0, 0, 2, 0, 0, 5, new PieceId("house", "d-h1", 0));
+            written.LayRect(0, 5, 2, 5, 0, 5, new PieceId("house", "d-h1", 0));   // same owner, a distant row
             WorldProvenanceFile.Write(written, dir);
 
             var json = File.ReadAllText(Path.Combine(dir, "provenance.json"));
@@ -209,34 +218,6 @@ public sealed class WorldProvenanceFileTests
             // point of the table — two distant rows of one building cost one entry, not two.
             var occurrences = System.Text.RegularExpressions.Regex.Matches(json, "d-h1").Count;
             await Assert.That(occurrences).IsEqualTo(1);
-        }
-        finally { Directory.Delete(dir, recursive: true); }
-    }
-
-    [Test]
-    public async Task Every_claim_reads_back_with_the_step_that_made_it_and_what_it_covered()
-    {
-        var dir = TempDir();
-        try
-        {
-            var written = new WorldProvenance();
-            var spawn = new PieceId("spawn", "red", 0);
-            var road = new PieceId(PieceKinds.Stroke, "lane", 0);
-            written.ClaimRect(0, 0, 3, 0, 0, 5);
-            written.AddStep(new BuildStep("ground", BuildStepKinds.Ground, (Wide()).Sets()));
-            written.ClaimRect(1, 0, 2, 0, 0, 5, spawn);
-            written.AddStep(Stamps());
-            written.Claim(2, 0, 0, 5, road);
-            written.AddStep(new BuildStep("props", BuildStepKinds.Props, (Wide()).Sets()));
-            WorldProvenanceFile.Write(written, dir);
-
-            var read = WorldProvenanceFile.TryRead(dir)!;
-            await Assert.That(read.Steps[0].Claims.Count).IsEqualTo(4);
-            await Assert.That(read.Steps[1].Claims[(1, 0)]).IsEqualTo(new ColumnClaim(spawn, CourseSet.Span(0, 5)));
-            await Assert.That(read.Steps[2].Claims.Keys.ToList()).IsEquivalentTo(new[] { (2, 0) });
-            await Assert.That(read.StackAt(2, 0).LastOrDefault().Owner).IsEqualTo(road);
-            await Assert.That(read.StackAt(2, 0).Select(claim => claim.Owner).OfType<PieceId>().ToList()).IsEquivalentTo(new[] { road });
-            await Assert.That(read.Steps[1].Stacks[(2, 0)].Single().Owner).IsEqualTo(spawn);
         }
         finally { Directory.Delete(dir, recursive: true); }
     }
@@ -250,101 +231,58 @@ public sealed class WorldProvenanceFileTests
             var written = new WorldProvenance();
             var rock = new PieceId(PieceKinds.Boulder, "rock", 0);
             var crown = new PieceId(PieceKinds.Tree, "oak", 0);
-            written.Claim([(4, 4)], new Dictionary<(int X, int Z), CourseSet> { [(4, 4)] = CourseSet.Span(30, 32) }, rock);
-            written.Claim([(4, 4)], new Dictionary<(int X, int Z), CourseSet> { [(4, 4)] = CourseSet.Span(35, 36).With(38) }, crown);
-            written.AddStep(new BuildStep("props", BuildStepKinds.Props, (Wide()).Sets()));
+            written.Lay(4, 4, 30, 32, rock);
+            written.Lay(crown, new Dictionary<(int X, int Z), CourseSet> { [(4, 4)] = CourseSet.Span(35, 36).With(38) });
             WorldProvenanceFile.Write(written, dir);
 
             var read = WorldProvenanceFile.TryRead(dir)!;
             await Assert.That(read.StackAt(4, 4).ToList()).IsEquivalentTo(new[]
             {
-                new ColumnClaim(rock, CourseSet.Span(30, 32)),
-                new ColumnClaim(crown, CourseSet.Span(35, 36).With(38)),
+                new ColumnPiece(rock, CourseSet.Span(30, 32)),
+                new ColumnPiece(crown, CourseSet.Span(35, 36).With(38)),
             }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
-            await Assert.That(read.StackAt(4, 4).LastOrDefault().Owner).IsEqualTo(crown);
-            await Assert.That(read.Placed([rock]).Single().Cells.ToList()).IsEquivalentTo(new[] { (4, 4) });
+            await Assert.That(read.StackAt(4, 4).LastOrDefault().Piece).IsEqualTo(crown);
+            await Assert.That(read.ColumnsOf([rock]).Single().Cells.ToList()).IsEquivalentTo(new[] { (4, 4) });
         }
         finally { Directory.Delete(dir, recursive: true); }
     }
 
     [Test]
-    public async Task Every_step_reads_back_in_order_with_its_courses()
-    {
-        var dir = TempDir();
-        try
-        {
-            var written = new WorldProvenance();
-            written.AddStep(new BuildStep("ground", BuildStepKinds.Ground, (new Dictionary<(int X, int Z), (int Floor, int TopCourse)>
-            {
-                [(0, 0)] = (0, 4), [(1, 0)] = (0, 4), [(2, 0)] = (0, 6),
-            }).Sets()));
-            written.AddStep(new BuildStep("rooms", BuildStepKinds.Room, (new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(1, 0)] = (5, 9) }).Sets()));
-            written.AddStep(new BuildStep("enclose lane roof", BuildStepKinds.Enclosure, (new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(2, 0)] = (20, 20) }).Sets()) { Thing = "lane", Part = "roof" });
-            WorldProvenanceFile.Write(written, dir);
-
-            var read = WorldProvenanceFile.TryRead(dir)!;
-            await Assert.That(read.Steps.Select(step => step.Stage).ToList())
-                .IsEquivalentTo(new[] { "ground", "rooms", "enclose lane roof" });
-            await Assert.That((read.Steps[2].Thing, read.Steps[2].Part)).IsEqualTo(("lane", "roof"));
-            await Assert.That(read.Steps[0].Thing).IsNull();
-            await Assert.That(read.Steps[0].Courses[(1, 0)]).IsEqualTo(CourseSet.Span(0, 4));
-            await Assert.That(read.Steps[0].Courses[(2, 0)]).IsEqualTo(CourseSet.Span(0, 6));
-            await Assert.That(read.Steps[1].Courses[(1, 0)]).IsEqualTo(CourseSet.Span(5, 9));
-            await Assert.That(read.Steps[1].Courses.ContainsKey((0, 0))).IsFalse();
-        }
-        finally { Directory.Delete(dir, recursive: true); }
-    }
-
-    [Test]
-    public async Task A_step_reads_back_every_block_it_set_and_removed()
+    public async Task Every_step_reads_back_in_order_with_all_it_did_to_the_blocks()
     {
         var dir = TempDir();
         try
         {
             var broken = CourseSet.Span(0, 2).Union(CourseSet.Span(5, 6)).With(9);
+            var lane = new PieceId(PieceKinds.Shape, "lane", 0);
+            BuildStep[] steps =
+            [
+                new(BuildStages.Ground, BuildOperations.Lay, lane)
+                {
+                    Laid = [new StepPart("floor", new Dictionary<(int X, int Z), CourseSet> { [(0, 0)] = broken, [(1, 0)] = CourseSet.Span(0, 9) }),
+                            new StepPart("roof", RecordFixtures.Courses([(0, 0)], 20, 20))],
+                },
+                new(BuildStages.Ground, BuildOperations.Change, new PieceId(PieceKinds.Modifier, "dip", 0))
+                    { Removed = new Dictionary<(int X, int Z), CourseSet> { [(1, 0)] = CourseSet.Span(7, 9).With(4) } },
+                new(BuildStages.Paint, BuildOperations.Paint, new PieceId(PieceKinds.Paint, "meadow", 0))
+                    { Coloured = [new StepPart("surface rule scree", RecordFixtures.Courses([(0, 0)], 20, 20)), new StepPart("fill", RecordFixtures.Courses([(1, 0)], 1, 3))] },
+            ];
             var written = new WorldProvenance();
-            written.AddStep(new BuildStep("shapes", BuildStepKinds.Shapes, new Dictionary<(int X, int Z), CourseSet>
-            {
-                [(0, 0)] = broken, [(1, 0)] = CourseSet.Span(0, 9),
-            }));
-            written.AddStep(new BuildStep("modifier dip", BuildStepKinds.Modifier, new Dictionary<(int X, int Z), CourseSet>
-            {
-                [(0, 0)] = CourseSet.Span(3, 4),
-            }) { Removed = new Dictionary<(int X, int Z), CourseSet> { [(1, 0)] = CourseSet.Span(7, 9).With(4) } });
+            foreach (var step in steps) written.AddStep(step);
             WorldProvenanceFile.Write(written, dir);
 
             var read = WorldProvenanceFile.TryRead(dir)!;
-            await Assert.That(read.Steps[0].Courses[(0, 0)]).IsEqualTo(broken);
-            await Assert.That(read.Steps[0].Courses[(1, 0)]).IsEqualTo(CourseSet.Span(0, 9));
-            await Assert.That(read.Steps[1].Courses[(0, 0)]).IsEqualTo(CourseSet.Span(3, 4));
-            await Assert.That(read.Steps[1].Removed[(1, 0)]).IsEqualTo(CourseSet.Span(7, 9).With(4));
-            await Assert.That(read.Steps[1].Columns.ToHashSet()).IsEquivalentTo(new[] { (0, 0), (1, 0) });
+            await Assert.That(read.Steps.Select(Told)).IsEquivalentTo(written.Steps.Select(Told), TUnit.Assertions.Enums.CollectionOrdering.Matching);
+            await Assert.That(read.BlockAt(0, 20, 0)!.Value.Name).IsEqualTo("shape:lane#0 roof, paint:meadow#0 surface rule scree");
         }
         finally { Directory.Delete(dir, recursive: true); }
     }
 
-    [Test]
-    public async Task A_paint_step_reads_back_with_its_theme_band_and_the_blocks_it_set()
+    private static string Told(BuildStep step)
     {
-        var dir = TempDir();
-        try
-        {
-            var written = new WorldProvenance();
-            written.AddStep(new BuildStep(BuildStepKinds.Paint, BuildStepKinds.Paint,
-                new Dictionary<(int X, int Z), CourseSet> { [(3, 7)] = CourseSet.Span(10, 11), [(4, 7)] = CourseSet.Span(11, 11) })
-                { Thing = "meadow", Part = "surface rule scree" });
-            WorldProvenanceFile.Write(written, dir);
-
-            var read = WorldProvenanceFile.TryRead(dir)!;
-            await Assert.That(read.LaidAt(3, 10, 7)!.Named).IsEqualTo("paint (meadow surface rule scree)");
-            await Assert.That(read.LaidAt(4, 10, 7)).IsNull();
-        }
-        finally { Directory.Delete(dir, recursive: true); }
+        static string Columns(IReadOnlyDictionary<(int X, int Z), CourseSet> columns) =>
+            string.Join(" ", columns.OrderBy(column => column.Key).Select(column => $"{column.Key}={string.Join(",", column.Value.Courses())}"));
+        static string Parts(IReadOnlyList<StepPart> parts) => string.Join("; ", parts.Select(part => $"{part.Name}: {Columns(part.Columns)}"));
+        return $"{step.Index} {step.Stage} {step.Operation} {step.Piece} laid {Parts(step.Laid)} coloured {Parts(step.Coloured)} removed {Columns(step.Removed)}";
     }
-
-    private static BuildStep Stamps() => new("structures", BuildStepKinds.Structures,
-        Wide().Sets());
-
-    private static Dictionary<(int X, int Z), (int Floor, int TopCourse)> Wide() =>
-        Enumerable.Range(-20, 41).SelectMany(x => Enumerable.Range(-20, 41).Select(z => (x, z))).ToDictionary(cell => cell, _ => (0, 5));
 }

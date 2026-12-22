@@ -1,3 +1,4 @@
+using PgmStudio.Vocabulary;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
@@ -85,18 +86,17 @@ public sealed class CarveWorldTests
             """;
         var layout = Board(Tunnel + "," + unnamed);
         var built = BuiltWorlds.Of(layout, Intent());
-        var stages = built.Provenance.Steps.Select(step => step.Stage).ToList();
-        var tunnel = built.Provenance.Steps.Single(step => step.Stage == "carve tunnel").Courses;
-        var shaft = built.Provenance.Steps.Single(step => step.Stage == "carve 2").Courses;
+        var steps = built.Provenance.Steps;
+        var carves = steps.Where(step => step.Stage == BuildStages.Caves).ToList();
+        var (tunnel, shaft) = (carves[0].Columns.ToHashSet(), carves[1].Columns.ToHashSet());
 
-        await Assert.That(stages.IndexOf("paint")).IsLessThan(stages.IndexOf("carve tunnel"));
-        await Assert.That(stages.IndexOf("carve tunnel")).IsLessThan(stages.IndexOf("carve 2"));
-        await Assert.That(stages.IndexOf("carve 2")).IsLessThan(stages.IndexOf("spawner pads"));
-        await Assert.That(tunnel.ContainsKey((0, 0))).IsTrue().Because("the tunnel's step holds the hill it cut");
-        await Assert.That(tunnel.ContainsKey((-25, 24))).IsFalse();
-        await Assert.That(shaft.ContainsKey((-25, 24))).IsTrue().Because("the shaft's step holds its own well");
-        await Assert.That(shaft.ContainsKey((0, 0))).IsFalse();
-        await Assert.That(StagedWorld.BuildStagesOf(layout).ToList()).Contains("carve 2");
+        await Assert.That(carves.Select(step => step.Piece.ToString())).IsEquivalentTo(new[] { "carve:tunnel#0", "carve:2#0" }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+        await Assert.That(steps.Last(step => step.Stage == BuildStages.Paint).Index).IsLessThan(carves[0].Index);
+        await Assert.That(tunnel.Contains((0, 0))).IsTrue().Because("the tunnel's step holds the hill it cut");
+        await Assert.That(tunnel.Contains((-25, 24))).IsFalse();
+        await Assert.That(shaft.Contains((-25, 24))).IsTrue().Because("the shaft's step holds its own well");
+        await Assert.That(shaft.Contains((0, 0))).IsFalse();
+        await Assert.That(StagedWorld.BuildStagesOf(layout).ToList()).Contains("carve:2");
     }
 
     [Test]

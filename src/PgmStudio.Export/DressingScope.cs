@@ -50,6 +50,9 @@ public static class DressingScope
     /// <summary>The map's symmetry, as the dressing pass reads it: the fold every prop is turned through.</summary>
     public static Fold SymmetryOf(string layoutJson) => SketchLayout.Parse(layoutJson).Fold();
 
+    /// <summary>Whether a step stamps a built piece, whose blocks no prop writes over.</summary>
+    public static bool Stamps(BuildStep step) => step.Stage == BuildStages.GamePieces || step.Piece.Kind == PieceKinds.Spawner;
+
     /// <summary>What the dressing leaves bare and why, read from the intent's play pieces and the build record.</summary>
     public static Func<int, int, KeepOut?> KeptClearAt(
         WorldProvenance record, IReadOnlyDictionary<(int X, int Z), int> surfaceTop, MapIntent intent,
@@ -97,7 +100,7 @@ public static class DressingScope
                 .Concat(structures.IronCubes.Select(cube => cube.Stamp)).Concat(structures.RedstoneLines.Select(line => line.Stamp))
                 .ToHashSet()
             : [];
-        foreach (var placed in record.Placed(stated))
+        foreach (var placed in record.ColumnsOf(stated))
             foreach (var cell in placed.Cells) Keep(cell.X, cell.Z, KeepOut.Structure);
 
         // A shape that says it is not ground to dress, marked exactly and with no margin: the wall a road runs
@@ -107,11 +110,10 @@ public static class DressingScope
 
         var built = new HashSet<(int X, int Z)>();
         foreach (var (cell, top) in surfaceTop)
-            if (top <= 1 || record.LaidAt(cell.X, top - 1, cell.Z, pastPaint: true) is { Kind: var kind }
-                && BuildStepKinds.Stamps.Contains(kind))
+            if (top <= 1 || record.BlockAt(cell.X, top - 1, cell.Z) is { } block && Stamps(block.Laid))
                 built.Add(cell);
-        var things = surfaceTop.Where(column => record.StackAt(column.Key.X, column.Key.Z).Any(claim =>
-                claim is { Owner.Kind: PieceKinds.Schematic or PieceKinds.Enclosure } && claim.Courses is { IsEmpty: false } courses && courses.Highest >= column.Value - 1))
+        var things = surfaceTop.Where(column => record.StackAt(column.Key.X, column.Key.Z).Any(held =>
+                held.Piece.Kind is PieceKinds.Schematic or PieceKinds.Enclosure && held.Courses.Highest >= column.Value - 1))
             .Select(column => column.Key).ToList();
         foreach (var (x, z) in built.Concat(things))
             for (var dz = -margin; dz <= margin; dz++)

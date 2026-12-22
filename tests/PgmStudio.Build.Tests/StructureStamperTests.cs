@@ -43,7 +43,7 @@ public sealed class StructureStamperTests
     {
         var surf = FlatSurface(0, 0, 10, 10, top: 13);
         var w = Ground(surf);
-        StructureStamper.StampFoundation(w, surf, minX: 2, minZ: 2, maxX: 6, maxZ: 6);
+        StructureStamper.StampFoundation(w, surf, minX: 2, minZ: 2, maxX: 6, maxZ: 6, new WorldProvenance(), RecordFixtures.Built);
 
         // Flat ground already reaches the floor course, so the fill writes nothing: the column keeps the
         // terrain it had, top to bottom, and nothing under a room is sealed against being dug into.
@@ -65,7 +65,7 @@ public sealed class StructureStamperTests
             surf[(x, z)] = 10 + z;                       // first air Y climbs one a row
         var w = Ground(surf);
 
-        StructureStamper.StampFoundation(w, surf, minX: 2, minZ: 2, maxX: 6, maxZ: 6);
+        StructureStamper.StampFoundation(w, surf, minX: 2, minZ: 2, maxX: 6, maxZ: 6, new WorldProvenance(), RecordFixtures.Built);
 
         // The highest column of the footprint is z=5, whose first air cell is 15 — so every column of it is
         // solid to 14, the low rows included, and what fills the gap is stone the painter will finish.
@@ -92,7 +92,7 @@ public sealed class StructureStamperTests
         var w = Ground(surf);
 
         var tops = StructureStamper.FoundationTops(surf, minX: 2, minZ: 2, maxX: 6, maxZ: 6);
-        StructureStamper.StampFoundation(w, surf, minX: 2, minZ: 2, maxX: 6, maxZ: 6);
+        StructureStamper.StampFoundation(w, surf, minX: 2, minZ: 2, maxX: 6, maxZ: 6, new WorldProvenance(), RecordFixtures.Built);
 
         // One level over the whole footprint — the highest column's own first air — and every cell of it
         // reported, whether or not the fill had to raise that cell.
@@ -134,7 +134,7 @@ public sealed class StructureStamperTests
         var surf = FlatSurface(0, 0, 10, 10, top: 30);
         var w = Ground(surf, floor: 20);                 // a slab ten courses thick, hanging over nothing
 
-        StructureStamper.StampFoundation(w, surf, minX: 2, minZ: 2, maxX: 6, maxZ: 6);
+        StructureStamper.StampFoundation(w, surf, minX: 2, minZ: 2, maxX: 6, maxZ: 6, new WorldProvenance(), RecordFixtures.Built);
 
         await Assert.That(w.GetBlock(3, 29, 3).Id).IsEqualTo(Blocks.Stone);   // the slab's top course
         await Assert.That(w.GetBlock(3, 20, 3).Id).IsEqualTo(Blocks.Stone);   // its lowest
@@ -154,7 +154,7 @@ public sealed class StructureStamperTests
         surf.Remove((3, 3));                             // one cell of the footprint is void
         var w = Ground(surf);
 
-        StructureStamper.StampFoundation(w, surf, minX: 2, minZ: 2, maxX: 6, maxZ: 6);
+        StructureStamper.StampFoundation(w, surf, minX: 2, minZ: 2, maxX: 6, maxZ: 6, new WorldProvenance(), RecordFixtures.Built);
 
         await Assert.That(w.GetBlock(3, 14, 3).Id).IsEqualTo(Blocks.Air);
         await Assert.That(w.GetBlock(3, 0, 3).Id).IsEqualTo(Blocks.Air);
@@ -192,7 +192,7 @@ public sealed class StructureStamperTests
         var w = new VoxelWorld();
         var surf = FlatSurface(0, 0, 20, 5, top: 9);
         // A row along x from (4,3) to (9,3).
-        Placer.Place(w, new WorldProvenance().Grounded(surf), StructureStamper.RedstoneLine((-2, 0), (3, 0)), new Placement(new Frame((6, 3)), new Height.Local(0)));
+        Placer.Place(w, new WorldProvenance().Grounded(surf), StructureStamper.RedstoneLine((-2, 0), (3, 0)), new Placement(new Frame((6, 3)), new Height.Local(0)), RecordFixtures.Built);
 
         await Assert.That(w.GetBlock(4, 9, 3).Id).IsEqualTo(Blocks.RedstoneTorch);   // end
         await Assert.That(w.GetBlock(9, 9, 3).Id).IsEqualTo(Blocks.RedstoneTorch);   // end
@@ -211,7 +211,7 @@ public sealed class StructureStamperTests
         var w = new VoxelWorld();
         var surf = FlatSurface(-4, -4, 8, 8, top: 13);
         var (cx, cz) = new ColumnRect(1, 2, 1 + span, 2 + span).Centre;
-        Placer.Place(w, new WorldProvenance().Grounded(surf), StructureStamper.IronCube(span), new Placement(new Frame((cx, cz)), Height.OnGround));
+        Placer.Place(w, new WorldProvenance().Grounded(surf), StructureStamper.IronCube(span), new Placement(new Frame((cx, cz)), Height.OnGround), RecordFixtures.Built);
 
         // The corner is where the resolver seated it, and the cube runs span blocks from there on all three
         // axes with its base on the surface.
@@ -383,20 +383,20 @@ public sealed class StructureStamperTests
                                  IReadOnlyCollection<(int X, int Z)> cells, int topY)
     {
         var top = StructureStamper.WallTop(surface, cells, topY);
-        Placer.Place(world, null, StructureStamper.Wall(cells.Select(cell => ((Column)cell, 0)), top),
-            new Placement(new Frame((0, 0)), new Height.Absolute(0)));
+        Placer.Place(world, new WorldProvenance(), StructureStamper.Wall(cells.Select(cell => ((Column)cell, 0)), top),
+            new Placement(new Frame((0, 0)), new Height.Absolute(0)), RecordFixtures.Built);
         return top;
     }
 
     private static void PlacePlate(VoxelWorld world, BlockCuboid plate)
     {
         var (x, z) = plate.Footprint.Centre;
-        Placer.Place(world, null, StructureStamper.PlatformStamp(), new Placement(new Frame((x, z)), new Height.Absolute(plate.MinY)));
+        Placer.Place(world, new WorldProvenance(), StructureStamper.PlatformStamp(), new Placement(new Frame((x, z)), new Height.Absolute(plate.MinY)), RecordFixtures.Built);
     }
 
     private static void PlaceGoalChest(VoxelWorld world, IReadOnlyDictionary<(int X, int Z), int> surface, ColumnRect footprint)
     {
         var (x, z) = footprint.Centre;
-        Placer.Place(world, new WorldProvenance().Grounded(surface), DefenseChest.Chest(Side.South, SeedFolder.Loadout(DefenseChest.Loadout)), new Placement(new Frame((x, z)), Height.OnGround));
+        Placer.Place(world, new WorldProvenance().Grounded(surface), DefenseChest.Chest(Side.South, SeedFolder.Loadout(DefenseChest.Loadout)), new Placement(new Frame((x, z)), Height.OnGround), RecordFixtures.Built);
     }
 }

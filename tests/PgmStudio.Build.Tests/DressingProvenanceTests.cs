@@ -18,7 +18,7 @@ namespace PgmStudio.Build.Tests;
 /// </summary>
 public sealed class DressingProvenanceTests
 {
-    private static readonly ColumnClaim Grown = new(new PieceId(PieceKinds.Tree, "t", 0));
+    private static readonly PieceId Grown = new(PieceKinds.Tree, "t", 0);
 
     private static (VoxelWorld World, Dictionary<(int X, int Z), int> SurfaceTop) Plateau(int size = 48)
     {
@@ -55,11 +55,11 @@ public sealed class DressingProvenanceTests
             new FloraProp { Id = "f1", Points = [[2, 2], [20, 2], [20, 20], [2, 20]], Spec = new FloraSpec(), Seed = 7 },
         ]);
 
-        var claims = placed.Placements.Where(entry => entry.Owner.Kind == kind).ToList();
+        var claims = placed.Placements.Where(entry => entry.Piece.Kind == kind).ToList();
 
         await Assert.That(claims).IsNotEmpty();
         await Assert.That(claims.Sum(claim => claim.Cells.Count)).IsGreaterThan(0);
-        await Assert.That(claims.Select(claim => ColumnClaim.BuiltBy(claim.Owner)).Distinct()).IsEquivalentTo(new[] { false });
+        await Assert.That(claims.Select(claim => claim.Piece.Built).Distinct()).IsEquivalentTo(new[] { false });
     }
 
     [Test]
@@ -69,7 +69,7 @@ public sealed class DressingProvenanceTests
         // what makes "this prop landed nothing" a thing the record can prove rather than a thing nobody sees.
         var placed = Dress([new TreeProp { Id = "oak-by-the-gate", X = 4, Z = 4, Seed = 1 }]);
 
-        await Assert.That(placed.Placements.Select(claim => claim.Owner))
+        await Assert.That(placed.Placements.Select(claim => claim.Piece))
                     .Contains(new PieceId("tree", "oak-by-the-gate", 0));
     }
 
@@ -88,11 +88,11 @@ public sealed class DressingProvenanceTests
             new TreeProp { Id = "t1", X = -10, Z = -10, Seed = 5 },
         ]);
 
-        await Assert.That(ColumnClaim.BuiltBy(placed.Placements.Single(c => c.Owner.Kind == "house").Owner))
+        await Assert.That(placed.Placements.Single(c => c.Piece.Kind == "house").Piece.Built)
                     .IsTrue();
-        await Assert.That(ColumnClaim.BuiltBy(placed.Placements.Single(c => c.Owner.Kind == "tree").Owner))
+        await Assert.That(placed.Placements.Single(c => c.Piece.Kind == "tree").Piece.Built)
                     .IsFalse();
-        await Assert.That(placed.Structures.Select(c => c.Owner.Kind)).IsEquivalentTo(new[] { "house" });
+        await Assert.That(placed.Structures.Select(c => c.Piece.Kind)).IsEquivalentTo(new[] { "house" });
     }
 
     [Test]
@@ -119,12 +119,12 @@ public sealed class DressingProvenanceTests
 
         await Assert.That(placed.Trees).IsEqualTo(2);
         await Assert.That(placed.Placements.Count).IsEqualTo(2);
-        await Assert.That(placed.Placements.Select(claim => claim.Owner.Identity).Distinct().Count()).IsEqualTo(1);
-        await Assert.That(placed.Placements.Select(claim => claim.Owner.Image).Order())
+        await Assert.That(placed.Placements.Select(claim => claim.Piece.Identity).Distinct().Count()).IsEqualTo(1);
+        await Assert.That(placed.Placements.Select(claim => claim.Piece.Image).Order())
                     .IsEquivalentTo(new[] { 0, 1 });
 
-        var authored = placed.Placements.Single(claim => claim.Owner.Image == 0);
-        var mirror = placed.Placements.Single(claim => claim.Owner.Image == 1);
+        var authored = placed.Placements.Single(claim => claim.Piece.Image == 0);
+        var mirror = placed.Placements.Single(claim => claim.Piece.Image == 1);
         await Assert.That(authored.Cells.All(cell => cell is { X: > 0, Z: > 0 })).IsTrue();
         await Assert.That(mirror.Cells.All(cell => cell is { X: < 0, Z: < 0 })).IsTrue();
     }
@@ -141,7 +141,7 @@ public sealed class DressingProvenanceTests
         ], symmetry: "rot_180");
 
         var listed = placed.Record!.Pieces.ToDictionary(piece => piece.Id);
-        await Assert.That(listed.Keys).IsEquivalentTo(placed.Placements.Select(claim => claim.Owner));
+        await Assert.That(listed.Keys).IsEquivalentTo(placed.Placements.Select(claim => claim.Piece));
         await Assert.That(listed.Count).IsEqualTo(10);
 
         await Assert.That(listed[new PieceId(PieceKinds.House, "h1", 0)])
