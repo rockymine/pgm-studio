@@ -198,10 +198,14 @@ public sealed class IntentPieceHouseEndpoint(
                                      missing ? "no such piece" : "the house cannot be built", refused, ct);
             return;
         }
-        if (await IntentPieceInteriorEndpoint.BuiltAsync(artifacts, map.Id, set, id, ct) is { Refused.Refuses: true } inside)
+        if (await IntentPieceInteriorEndpoint.BuiltAsync(artifacts, map.Id, set, id, ct) is { } inside)
         {
-            await Refusals.StopAsync(HttpContext, 400, "the house cannot be built", inside.Refused, ct);
-            return;
+            if (inside.Refused.Refuses)
+            {
+                await Refusals.StopAsync(HttpContext, 400, "the house cannot be built", inside.Refused, ct);
+                return;
+            }
+            Complaints.Add(HttpContext, inside.Refused);
         }
         var applied = await IntentWrite.StoreAndProjectAsync(
             repo, reader, writer, artifacts, features, players, slug, map.Id,

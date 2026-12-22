@@ -27,6 +27,7 @@ public static class HouseOperations
     {
         var house = copies.Prop;
         if (Planned(site, house) is not { } plan) return;
+        site.Answers.AddRange(house.Check().Select(finding => finding with { Message = $"{Word} '{house.Id}': {finding.Message}", Subjects = [house.Id] }));
         var claims = site.Claims(copies);
         var seats = new List<SeatedHouse>(copies.Pieces.Count);
         var cramped = false;

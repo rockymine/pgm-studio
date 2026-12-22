@@ -138,15 +138,26 @@ public sealed class WorldChecksTests
             new(0, 2, 0, 6, "lane"), new(0, 2, 6, 9, "hill"),
         ];
 
-        var findings = WorldChecks.ApproachWallsStandInTheOpen(
+        var findings = WorldChecks.ApproachWallsHaveAirOverThem(
             StandingIn(new VoxelWorld(), columns, Wall with { Layer = "lane" })).ToList();
 
         await Assert.That(findings.Select(finding => finding.Message)).IsEquivalentTo(new[]
         {
-            "approach wall 'w' from (0, 0) to (0, 4) has layer 'roof' over it at 2 of its 8 columns, first at (-1, 20, 1)",
+            "approach wall 'w' from (0, 0) to (0, 4) has layer 'roof' over it at 2 of its 8 columns, lowest at (-1, 20, 1) with 11 blocks of air, less than 15 blocks",
         });
         await Assert.That(findings[0].Rule).IsEqualTo(LayoutRules.WallUnderRoof);
         await Assert.That(findings[0].Severity).IsEqualTo(Severity.Complaint);
+    }
+
+    [Test]
+    [Arguments(23, 1)]
+    [Arguments(24, 0)]
+    public async Task A_wall_under_a_roof_needs_15_blocks_of_air_over_its_top(int roof, int raised)
+    {
+        ColumnSegment[] columns = [new(0, 1, 0, 6, "lane"), new(0, 1, roof, roof + 4, "roof")];
+
+        await Assert.That(WorldChecks.ApproachWallsHaveAirOverThem(
+            StandingIn(new VoxelWorld(), columns, Wall with { Layer = "lane" })).Count()).IsEqualTo(raised);
     }
 
     [Test]
@@ -154,7 +165,7 @@ public sealed class WorldChecksTests
     {
         ColumnSegment[] columns = [new(0, 1, 0, 6, "lane"), new(0, 1, 20, 24, "roof")];
 
-        await Assert.That(WorldChecks.ApproachWallsStandInTheOpen(StandingIn(new VoxelWorld(), columns, Wall))).IsEmpty();
+        await Assert.That(WorldChecks.ApproachWallsHaveAirOverThem(StandingIn(new VoxelWorld(), columns, Wall))).IsEmpty();
     }
 
     [Test]
@@ -162,7 +173,7 @@ public sealed class WorldChecksTests
     {
         ColumnSegment[] columns = [new(0, 1, 0, 6, "lane"), new(0, 1, 20, 24, "balloon")];
 
-        var finding = WorldChecks.ApproachWallsStandInTheOpen(
+        var finding = WorldChecks.ApproachWallsHaveAirOverThem(
             StandingIn(new VoxelWorld(), columns, Wall, made: new HashSet<string> { "balloon" })).Single();
 
         await Assert.That(finding.Message).Contains("has layer 'balloon' over it at 1 of its 8 columns");
@@ -173,7 +184,7 @@ public sealed class WorldChecksTests
     {
         ColumnSegment[] columns = [new(0, 2, 0, 6, "lane"), new(0, 2, 6, 9, "hill")];
 
-        await Assert.That(WorldChecks.ApproachWallsStandInTheOpen(StandingIn(new VoxelWorld(), columns, Wall))).IsEmpty();
+        await Assert.That(WorldChecks.ApproachWallsHaveAirOverThem(StandingIn(new VoxelWorld(), columns, Wall))).IsEmpty();
     }
 
     [Test]
@@ -219,12 +230,12 @@ public sealed class WorldChecksTests
     }
 
     [Test]
-    public async Task A_monument_with_no_plate_is_a_complaint_naming_where_the_plate_belongs()
+    public async Task A_monument_with_no_plate_is_a_report_naming_where_the_plate_belongs()
     {
         var finding = WorldChecks.MonumentsHavePlatforms(WithMonument(plated: false)).Single();
 
         await Assert.That(finding.Rule).IsEqualTo(LayoutRules.MonumentPlatform);
-        await Assert.That(finding.Severity).IsEqualTo(Severity.Complaint);
+        await Assert.That(finding.Severity).IsNull();
         await Assert.That(finding.Message)
             .IsEqualTo("monument 'red-monument' has 25 of the 25 blocks of its plate at y 16 without bedrock, first at (-2, 16, -2)");
         await Assert.That(finding.SubjectIds).IsEquivalentTo(new[] { "red-monument" });
@@ -319,13 +330,13 @@ public sealed class WorldChecksTests
     }
 
     [Test]
-    public async Task A_building_lacking_a_block_of_its_stamp_is_a_complaint_with_where()
+    public async Task A_building_lacking_a_block_of_its_stamp_is_a_report_with_where()
     {
         var findings = WorldChecks.PropsStandWhole(Stamped((1, 9, 1))).ToList();
 
         await Assert.That(findings.Count).IsEqualTo(1);
         await Assert.That(findings[0].Rule).IsEqualTo(DressingRules.PropCut);
-        await Assert.That(findings[0].Severity).IsEqualTo(Severity.Complaint);
+        await Assert.That(findings[0].Severity).IsNull();
         await Assert.That(findings[0].Message).IsEqualTo("building 'h' has 1 block of its 2 missing against its stamp, first at (1, 9, 1)");
         await Assert.That(findings[0].SubjectIds).IsEquivalentTo(new[] { "h" });
     }

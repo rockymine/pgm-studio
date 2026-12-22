@@ -243,4 +243,14 @@ public sealed class ObjectiveStamperTests
     [Arguments(8, 5, 4)]    // basalt-reach's authored pair
     public async Task Dig_depth_is_leak_plus_one_minus_float_never_negative(int leak, int floatBlocks, int expected)
         => await Assert.That(ObjectiveStamper.DigDepth(leak, floatBlocks)).IsEqualTo(expected);
+
+    [Test]
+    public async Task A_bedrock_core_touching_a_face_is_stamped_and_one_filling_the_monument_is_not()
+    {
+        int Laid(BlockSize core, string part) => ObjectiveStamper.Destroyable(DestroyableStyle.Cube4, Blocks.Obsidian, core: core)
+            .Walk(Goal).Single(entry => entry.Part.Name == part).Part.Blocks.Count;
+
+        await Assert.That((Laid(new(3, 2, 2), StampParts.Core), Laid(new(3, 2, 2), StampParts.Body))).IsEqualTo((12, 52));
+        await Assert.That((Laid(new(4, 4, 4), StampParts.Core), Laid(new(4, 4, 4), StampParts.Body))).IsEqualTo((0, 64));
+    }
 }

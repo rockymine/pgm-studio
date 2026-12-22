@@ -20,7 +20,7 @@ public sealed class SpawnFrontFloor : ILayoutTerm
     {
         var distances = Triangle.SpawnFrontDistances(ctx).Where(d => d is not null).Select(d => d!.Value).ToList();
         if (distances.Count == 0 || distances.Min() >= MinBlocks) return TermScores.Clean(this);
-        return TermScores.Violated(this, $"the walking distance from the nearest spawn to the crossing is {distances.Min():0} blocks, less than "
+        return TermScores.Violated(this, $"the walking distance from the nearest spawn to where its team's ground meets the build region is {distances.Min():0} blocks, less than "
             + $"{MinBlocks} blocks",
             ctx.Walks.Spawns.Select(s => s.Owner).Distinct().ToList(), [],
             new Measurement(distances.Min(), Low: MinBlocks));
@@ -44,7 +44,7 @@ public sealed class WoolFrontFloor : ILayoutTerm
     {
         var distances = Triangle.FrontDistances(ctx).Where(d => d is not null).Select(d => d!.Value).ToList();
         if (distances.Count == 0 || distances.Min() >= MinBlocks) return TermScores.Clean(this);
-        return TermScores.Violated(this, $"the walking distance from the nearest wool to the crossing is {distances.Min():0} blocks, less than "
+        return TermScores.Violated(this, $"the walking distance from the nearest wool to where its team's ground meets the build region is {distances.Min():0} blocks, less than "
             + $"{MinBlocks} blocks",
             ctx.Walks.Wools.Select(w => w.Owner).Distinct().ToList(), [],
             new Measurement(distances.Min(), Low: MinBlocks));

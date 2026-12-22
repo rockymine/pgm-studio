@@ -235,7 +235,7 @@ the ground it stands on is mined out from under it. One course is the whole of t
 reads as a wall grown out of the floor rather than as a plate under it — and the span is fixed rather than
 matched to the structure, because what it stops is a shaft rather than the goal.
 
-**Every build reads the plate back** (`ST6`, a complaint). The `World` station's
+**Every build reads the plate back** (`ST6`, a report). The `World` station's
 `WorldChecks.MonumentsHavePlatforms` takes each destroyable the build resolved, asks `StructureStamper.Platform`
 for the square the stamper laid, and names every column of it with no bedrock at the plate's course, with the
 first one's coordinates. A carve that cut the plate after it was laid is heard there, and so is a goal
@@ -410,7 +410,7 @@ export XML only — none of the structure synthesis or the constraints below tou
   default shell. The exported spawn/wool point is the **pad centre**, following any clearance shift (WX5).
 - **X / Z live on the half-block lattice.** A whole coordinate is a grid line (the 2×2 pad straddles it); a
   `.5` coordinate is a block centre (a 1×1/3×3 pad). Parity must match on both axes — the pad is always
-  square (WX3).
+  square (WX3). A marker that mixes them is moved half a block onto one parity, with a complaint.
 - **Y snaps to the column top (`ymax`).** Player and wool spawns are forced to the **topmost layer** — the
   layer-segment `ymax` at that column (the DB blob is `ymin, ymax`) — so the cube floor rests on the terrain
   surface (structures sit *on top of* terrain, never embedded / floating).
@@ -431,10 +431,10 @@ as before, and only the blocks of that one stamp are not laid. A control point w
 display region, since the marker is what that region names.
 
 **The float check asks the built world that every monument and core floats** (`OB37`, `OB38`). Under each
-column of the structure there is at least its `float` of air before whatever stands below, and a block at y 0,
-or PGM's void rule refuses breaking the goal's block and placing the lava a core lets out. It is asked by the
+column of the structure there is at least its `float` of air before whatever stands below, and a block at y 0
+or a build region over the column, or PGM's void rule refuses breaking the goal's block and placing the lava a core lets out. It is asked by the
 export after `OB17`, over the world just built (`MapExportComposer.CheckGoalsFloat`), so a tree, a house or a
-wall standing under a goal is seen, and both refuse the export. The goal's own defence chest (§2c) stands in that
+wall standing under a goal is seen. Too little air is a complaint, and void under a goal refuses the export. The goal's own defence chest (§2c) stands in that
 air by design and is counted as part of it. A goal meant to rest lower switches its
 `floatCheck` off.
 

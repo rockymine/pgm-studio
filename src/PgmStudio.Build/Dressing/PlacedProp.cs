@@ -464,13 +464,13 @@ public static class HousePropRules
 {
     /// <summary>A building has no wing.</summary>
     /// <remarks>Add a wing with two opposite <c>corners</c> to <c>wings</c>.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Structure)]
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Structure, Stops = RuleStop.Read)]
     public const string NoWings = "HP1";
 
-    /// <summary>A wing has fewer than 2 corners, or is less than 4 blocks across its shorter side.</summary>
+    /// <summary>A wing has fewer than 2 corners, or is less than 5 blocks across its shorter side.</summary>
     /// <remarks>Change the <c>corners</c> of the wing in <c>wings</c> to two opposite <c>[x, z]</c> corners that
-    /// form a rectangle at least 4 blocks across its shorter side.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Structure)]
+    /// form a rectangle at least 5 blocks across its shorter side.</remarks>
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Structure, Stops = RuleStop.Read)]
     public const string WingShape = "HP2";
 
     /// <summary>The wings of a building cover more than 192 blocks of ground.</summary>
@@ -544,30 +544,16 @@ public sealed record HouseProp : PlacedProp
     /// be is the author's.</para></summary>
     public const int MaxFootprint = 192;
 
-    /// <summary>The plan this prop stamps, or null when it is no building at all — the same answer
-    /// <see cref="Check"/> gives the reasons for.
-    ///
-    /// <para>Every wing is required to hold two walls and an inside on its own, the same least span any
-    /// footprint takes (<see cref="RoomFrames.MinFootprintSpan"/>): a wing composes with its neighbours below
-    /// the eave, but nothing composes a room out of a sliver with no width of its own.</para></summary>
+    /// <summary>The plan this prop stamps, or null where <see cref="Check"/> refuses.</summary>
     public BuildingPlan? Plan() => Check().Refuses ? null : Read();
 
-    /// <summary>Why this prop is no building — every reason, not the first. Empty where it is one. Separate
-    /// from <see cref="Plan"/> because the two callers want different halves: a build wants the plan or
-    /// nothing, and an author wants the sentences, since a plan silently declining to stamp is the failure
-    /// this exists to replace.
-    ///
-    /// <para>Three of the refusals are the prop's own shape (<see cref="HousePropRules"/>): no wings at all,
-    /// a wing that is not two corners or is thinner than a room, and a covered area — the cells the union of
-    /// wings actually holds, not the box drawn round them — past <see cref="MaxFootprint"/>. Each stops the
-    /// read, because nothing further can be asked of corners that do not parse. The rest are the joint model's
-    /// (<see cref="WingJoints"/>) and carry its <c>HJ</c> ids, and those are reported together: an author
-    /// redrawing one bad joint wants to know about the other.</para></summary>
+    /// <summary>What is wrong with the building: a refusal where it cannot be raised, else every complaint about it.</summary>
     public Findings Check()
     {
         if (Wings.Count == 0)
             return Findings.Of(new Finding(HousePropRules.NoWings,
                 "the building has no wing", Field: "wings"));
+        var complaints = new List<Finding>();
         for (var index = 0; index < Wings.Count; index++)
         {
             var corners = Wings[index].Corners;
@@ -578,21 +564,24 @@ public sealed record HouseProp : PlacedProp
                     Field: "wings", Subjects: [wing]));
             var (minX, minZ, maxX, maxZ) = Corners(corners);
             var footprint = ColumnRect.Around([(minX, minZ), (maxX, maxZ)]);
-            if (footprint.ShortSide < RoomFrames.MinFootprintSpan)
-                return Findings.Of(new Finding(HousePropRules.WingShape,
-                    $"wing {wing} is {footprint.Width} by {footprint.Depth} blocks, less than "
-                    + $"{RoomFrames.MinFootprintSpan} blocks across its shorter side",
-                    Field: "wings", Subjects: [wing]));
+            if (footprint.ShortSide >= RoomFrames.LeastSpan) continue;
+            var bare = footprint.ShortSide < RoomFrames.LeastWing;
+            var narrow = new Finding(HousePropRules.WingShape,
+                $"wing {wing} is {footprint.Width} by {footprint.Depth} blocks, less than "
+                + $"{(bare ? RoomFrames.LeastWing : RoomFrames.LeastSpan)} blocks across its shorter side",
+                bare ? Severity.Refusal : Severity.Complaint, Field: "wings", Subjects: [wing]);
+            if (bare) return Findings.Of(narrow);
+            complaints.Add(narrow);
         }
 
         var plan = Read()!;
         var covered = plan.Cells().Count();
         if (covered > MaxFootprint)
-            return Findings.Of(new Finding(HousePropRules.PastCap,
+            complaints.Add(new Finding(HousePropRules.PastCap,
                 $"the wings of the building cover {covered} blocks, more than {MaxFootprint} blocks",
-                Field: "wings"));
+                Severity.Complaint, Field: "wings"));
 
-        return WingJoints.Check(plan);
+        return new Findings([.. complaints, .. WingJoints.Check(plan)]);
     }
 
     /// <summary>The wings as drawn, with nothing judged — what both of the two above read.</summary>

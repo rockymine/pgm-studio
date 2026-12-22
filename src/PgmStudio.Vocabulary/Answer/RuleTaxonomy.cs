@@ -55,6 +55,26 @@ public enum RuleCategory
     Internal,
 }
 
+/// <summary>Writes <see cref="RuleStop"/> as the lowercase word the wire and the client both read it as.</summary>
+public sealed class RuleStopConverter() : JsonStringEnumConverter<RuleStop>(JsonNamingPolicy.CamelCase);
+
+/// <summary>What a refusal under a rule keeps from happening, the only three grounds a rule may refuse on.</summary>
+[JsonConverter(typeof(RuleStopConverter))]
+public enum RuleStop
+{
+    /// <summary>Nothing: the rule never refuses.</summary>
+    None,
+
+    /// <summary>PGM does not load the map.</summary>
+    Load,
+
+    /// <summary>The match cannot be finished.</summary>
+    Finish,
+
+    /// <summary>The request or the document cannot be read, stored or built.</summary>
+    Read,
+}
+
 /// <summary>What a rule is about, with every concern it has named.</summary>
 [JsonConverter(typeof(RuleConcernConverter))]
 public enum RuleConcern
@@ -131,6 +151,9 @@ public sealed class RuleAttribute : Attribute
 
     /// <summary>What a caller does about a finding citing this rule. Null where nothing raises it.</summary>
     public RuleCategory? Category { get; }
+
+    /// <summary>What a refusal under this rule keeps from happening.</summary>
+    public RuleStop Stops { get; init; }
 
     /// <summary>What the rule is about, in declaration order.</summary>
     public RuleConcern[] Concerns { get; }

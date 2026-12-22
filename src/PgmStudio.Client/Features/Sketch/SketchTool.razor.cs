@@ -1222,7 +1222,8 @@ public partial class SketchTool
     private string? StoppedWord => saveError is not null && downloadRefusal is null ? "Save blocked" : Stopped ? "Download blocked" : null;
 
     private string ProblemsLabel => StoppedWord
-        ?? (problems.Any(p => p.Kind == ProblemKind.LeftOut) ? "Left out" : "Warnings");
+        ?? (problems.Any(p => p.Kind == ProblemKind.LeftOut) ? "Left out"
+            : problems.All(p => p.Kind == ProblemKind.Report) ? "Reports" : "Warnings");
 
     /// <summary>The refusal's own sentence where it named no finding, which the list has no row for; the
     /// counts are the button's badge and the list itself.</summary>
