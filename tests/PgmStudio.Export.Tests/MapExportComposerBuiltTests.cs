@@ -49,8 +49,7 @@ public sealed class MapExportComposerBuiltTests
     public async Task A_world_built_on_a_ground_composes_into_a_map_the_parser_reads()
     {
         var intent = Intent();
-        var built = WorldBuilder.BuildOn(
-            BuildGround.OfSketch(Plate), intent, Options());
+        var built = WorldBuilder.BuildOn(PieceReader.Read(intent, Options(), BuildGround.OfSketch(Plate)));
         var doc = new Dict { ["name"] = "boxed", ["version"] = "1.0.0" };
 
         var composed = MapExportComposer.ComposeBuilt(doc, built, intent);
@@ -65,8 +64,7 @@ public sealed class MapExportComposerBuiltTests
     public async Task A_gamemode_PGM_cannot_load_refuses_over_a_built_world_too()
     {
         var intent = Intent();
-        var built = WorldBuilder.BuildOn(
-            BuildGround.OfSketch(Plate), intent, Options());
+        var built = WorldBuilder.BuildOn(PieceReader.Read(intent, Options(), BuildGround.OfSketch(Plate)));
         var doc = new Dict { ["name"] = "boxed", ["version"] = "1.0.0", ["gamemode"] = new List<object?> { "not-a-mode" } };
 
         await Assert.That(MapExportComposer.ComposeBuilt(doc, built, intent).Refusal).IsNotNull();

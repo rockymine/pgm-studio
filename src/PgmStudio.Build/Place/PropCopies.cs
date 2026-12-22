@@ -20,13 +20,13 @@ public sealed record PropCopies<T>(T Prop, IReadOnlyList<Piece> Pieces) where T 
 /// <summary>Finds the copies of a statement in the piece list.</summary>
 public static class PropCopies
 {
-    /// <summary>The pieces in runs that share one word and one statement, in their order.</summary>
-    public static IEnumerable<IReadOnlyList<Piece>> Runs(IEnumerable<Piece> pieces)
+    /// <summary>The pieces in runs that share one statement and one operation, in their order.</summary>
+    public static IEnumerable<IReadOnlyList<Piece>> Runs(IEnumerable<Piece> pieces, Func<Piece, object> operation)
     {
         List<Piece> run = [];
         foreach (var piece in pieces)
         {
-            if (run.Count > 0 && (run[0].Id.Kind != piece.Id.Kind || !ReferenceEquals(run[0].Settings, piece.Settings)))
+            if (run.Count > 0 && (!operation(run[0]).Equals(operation(piece)) || !ReferenceEquals(run[0].Settings, piece.Settings)))
             {
                 yield return run;
                 run = [];
@@ -38,5 +38,5 @@ public static class PropCopies
 
     /// <summary>The props of one kind among <paramref name="pieces"/>, each with its copies.</summary>
     public static IEnumerable<PropCopies<T>> Among<T>(IEnumerable<Piece> pieces) where T : PlacedProp =>
-        Runs(pieces).Where(run => run[0].Settings is T).Select(run => new PropCopies<T>((T)run[0].Settings!, run));
+        Runs(pieces, piece => piece.Id.Kind).Where(run => run[0].Settings is T).Select(run => new PropCopies<T>((T)run[0].Settings!, run));
 }

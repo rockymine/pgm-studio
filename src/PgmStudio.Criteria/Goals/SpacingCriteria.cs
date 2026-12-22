@@ -44,9 +44,9 @@ public static class SpacingCriteria
         "The walk from a goal to the nearest enemy spawn over that to its own nearest spawn lies within the limit.", "distance walked to enemy", PieceKinds.Spawn,
         new Limit("enemy walk over own walk", 3, 4, "times")) with { Over = ToOwn };
 
-    /// <summary>Each team walks from a spawn to beside the goal, and its own team places no block.</summary>
+    /// <summary>A goal's own team walks to it from its nearest spawn placing no block.</summary>
     public static readonly Criterion GoalWalkedTo = Goal("goalWalkedTo",
-        "Every team walks from a spawn to beside a goal, and the goal's own team places no block on the way.", "distance walked by every team", PieceKinds.Spawn);
+        "A goal's own team walks to it from its nearest spawn placing no block.", "distance placed by own team", null);
 
     /// <summary>The careful walk from the goal's own team's nearest spawn climbs no stretch steeper than <see cref="SteepestClimb"/>.</summary>
     public static readonly Criterion GoalClimbedGently = Goal("goalClimbedGently",

@@ -150,7 +150,7 @@ public sealed class ScoreBoxWorldTests
 
     private static List<string> Failing(BuiltWorld built)
     {
-        var space = MapCriteria.SpaceOf(built, BuiltWalk.Ground(built, Doc(built)));
+        var space = MapWalk.Built(built, Doc(built)).Space!;
         return [.. CriteriaCatalogue.Judge(space).Where(judgement => !judgement.Met)
             .Select(judgement => char.ToUpperInvariant(judgement.Criterion.Name[0]) + judgement.Criterion.Name[1..]).Distinct()];
     }

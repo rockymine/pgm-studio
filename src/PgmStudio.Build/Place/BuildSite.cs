@@ -19,12 +19,11 @@ public sealed class BuildSite
     private readonly Lazy<Columns> protectedGround;
     private DressingSite? dressing;
 
-    /// <summary>The site of <paramref name="map"/> on its laid ground.</summary>
-    public BuildSite(ReadMap map, BuildGround ground, Standing standing)
+    /// <summary>The site of <paramref name="map"/> on <paramref name="terrain"/>, laid already or by the ground stage.</summary>
+    public BuildSite(ReadMap map, BuiltTerrain terrain, Standing standing)
     {
-        (Map, Ground, Standing) = (map, ground, standing);
-        var last = Log.Steps.LastOrDefault();
-        laidGround = new(() => last is null ? Log : Log.After(last));
+        (Map, Terrain, Standing) = (map, terrain, standing);
+        laidGround = new(() => Log.Steps.LastOrDefault(step => step.Stage == BuildStages.Ground) is { } last ? Log.After(last) : Log);
         held = new(HeldCourses);
         protectedGround = new(() => (map.Intent.Wools ?? []).SelectMany(standing.ProtectionOf).Concat(map.Intent.Spawns.SelectMany(standing.ProtectionOf)).Ground());
     }
@@ -32,11 +31,11 @@ public sealed class BuildSite
     /// <summary>The map as the reader read it.</summary>
     public ReadMap Map { get; }
 
-    /// <summary>The ground a sketch lays, with its things and enclosures.</summary>
-    public BuildGround Ground { get; }
+    /// <summary>The ground a sketch states, with its things and enclosures.</summary>
+    public BuildGround Ground => Map.Ground;
 
-    /// <summary>The terrain of <see cref="Ground"/>.</summary>
-    public BuiltTerrain Terrain => Ground.Terrain;
+    /// <summary>The world the ground is laid into, its surfaces and its log.</summary>
+    public BuiltTerrain Terrain { get; }
 
     /// <summary>Where the pieces of the intent stand.</summary>
     public Standing Standing { get; }
@@ -51,7 +50,7 @@ public sealed class BuildSite
     public WorldProvenance LaidGround => laidGround.Value;
 
     /// <summary>The underground sections.</summary>
-    public IReadOnlyList<Enclosure> Enclosures => Ground.Enclosures ?? [];
+    public IReadOnlyList<Enclosure> Enclosures => Ground.Enclosures;
 
     /// <summary>The ground of every spawn and wool room no player may edit.</summary>
     public Columns Protected => protectedGround.Value;

@@ -127,6 +127,9 @@ public sealed record Enclosure(
     /// <summary>The thing this enclosure is, derived from its touching floors, under its id.</summary>
     public BoardThing Thing => new(Id, PieceKinds.Enclosure, Layers);
 
+    /// <summary>The piece of <see cref="Thing"/>, which every copy shares.</summary>
+    public PieceId Piece => new(PieceKinds.Enclosure, Id, 0);
+
     /// <summary>The layer its <see cref="Thing"/>'s floor, fill and bedrock ring are written under, below the layer
     /// its shapes are drawn on, with the treads and cheek walls past the surround. A play piece standing in the hall
     /// names it as its layer, and its surface is the hall's floor.</summary>
