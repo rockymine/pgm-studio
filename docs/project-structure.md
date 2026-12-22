@@ -112,7 +112,7 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 |---|---|---|---|
 | `Analysis` | 29 | 5,098 | `Playability/` 18 · `Region/` 3 · `Suggest/` 3 · `Footprint/` 2 · `Scan/` 2 · 1 at root |
 | `Api` | 181 | 25,268 | `Endpoints/` 88 · `Services/` 72 · `Access/` 14 · `Http/` 3 · 4 at root |
-| `Build` | 286 | 45,088 | `Composition/` 86 (nested) · `Sketch/` 26 · `Reading/` 24 · `Place/` 23 · `Render/` 22 · `Stamping/` 21 · `Painting/` 19 · `Dressing/` 16 · `Houses/` 11 · `Brushes/` 9 · `Builder/` 7 · `Scan/` 5 · `Lay/` 4 · `Views/` 4 · `Overlay/` 2 · `Library/` 1 (nested) · `Paint/` 1 · `Suggest/` 1 · 4 at root |
+| `Build` | 288 | 45,203 | `Composition/` 86 (nested) · `Sketch/` 26 · `Reading/` 24 · `Place/` 23 · `Render/` 22 · `Stamping/` 21 · `Painting/` 19 · `Dressing/` 16 · `Houses/` 11 · `Brushes/` 9 · `Builder/` 7 · `Scan/` 5 · `Lay/` 4 · `Views/` 4 · `Overlay/` 3 · `Paint/` 2 · `Library/` 1 (nested) · `Suggest/` 1 · 4 at root |
 | `Client` | 292 | 32,846 | `Features/` 153 (nested) · `Components/` 108 (nested) · `Pages/` 17 · `Models/` 6 · `Layout/` 5 · 3 at root |
 | `Contracts` | 34 | 4,041 | flat |
 | `Criteria` | 26 | 943 | `Pieces/` 8 · `Judging/` 5 · `Goals/` 4 · `Zones/` 4 · `Ground/` 2 · `Layout/` 2 · `Blocks/` 1 |
