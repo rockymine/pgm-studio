@@ -12,7 +12,6 @@ public class LineRasterTests
     private static readonly string[] Named =
     [
         "PgmStudio.Build.Composition.Derive.CellFlow.Ribbon",
-        "PgmStudio.Build.Composition.Derive.CellRoutes.Without",
         "PgmStudio.Build.Dressing.Decorator.Columns",
         "PgmStudio.Build.Dressing.Decorator.Written",
         "PgmStudio.Build.Dressing.FluidBed.BasinCells",

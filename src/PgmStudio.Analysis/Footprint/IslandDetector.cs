@@ -179,8 +179,7 @@ public static class IslandDetector
         IEnumerable<(int X, int Z, int Y)> baseCells, int heightTolerance = 3, int heightOutlierMargin = 12)
         => SplitBase(baseCells, heightTolerance, heightOutlierMargin).Grounded;
 
-    /// <summary>The cleaned base footprint (<see cref="CleanedBaseFootprint"/>) beside the floating masses it
-    /// leaves out, each as its cells, so a reader that can tell which of them are walked onto may take them back.</summary>
+    /// <summary>The cleaned base footprint, and apart from it the floating masses it leaves out.</summary>
     public static (HashSet<(int, int)> Grounded, List<Columns> Floating) SplitBase(
         IEnumerable<(int X, int Z, int Y)> baseCells, int heightTolerance = 3, int heightOutlierMargin = 12)
     {

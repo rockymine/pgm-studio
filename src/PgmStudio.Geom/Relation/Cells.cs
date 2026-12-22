@@ -38,13 +38,10 @@ public static class Cells
         var far = to.Intersect(within);
         if (ends.IsEmpty || far.IsEmpty || ShapeRelation.Of(ends, far).Joins) return null;
 
-        // Each cell is split in two — an arrival and a departure — joined by an edge of capacity one, so a
-        // unit of flow through a cell is the one time that cell may be used and the max flow is the cut size.
-        // The grid's own edges and the two ends carry no limit: an edge is not ground and an end is not held.
         var index = new Dictionary<Column, int>();
         foreach (var cell in within) index[cell] = index.Count;
         const int unbounded = int.MaxValue / 4;
-        var residual = new Dictionary<int, int>[index.Count * 2 + 2];   // the two ends' own nodes last
+        var residual = new Dictionary<int, int>[index.Count * 2 + 2];
         for (var node = 0; node < residual.Length; node++) residual[node] = [];
         void Link(int tail, int head, int amount)
         {
@@ -57,8 +54,6 @@ public static class Cells
             foreach (var side in cell.Beside())
                 if (index.TryGetValue(side, out var other)) Link(id * 2 + 1, other * 2, unbounded);
         }
-        // One source over every starting cell and one sink over every target cell, so the answer is the
-        // frontage between two pieces of ground rather than the four ways out of a single cell.
         var source = residual.Length - 2;
         var sink = residual.Length - 1;
         foreach (var cell in ends) Link(source, index[cell] * 2, unbounded);
@@ -87,8 +82,6 @@ public static class Cells
             }
         }
 
-        // The cut is where the residual graph stops: a cell whose arrival the source still reaches and whose
-        // departure it does not is a cell the flow saturated, which is a cell that has to be held.
         var reached = new bool[residual.Length];
         var walk = new Queue<int>();
         reached[source] = true;
