@@ -185,6 +185,12 @@ public sealed class WorldReadEndpointTests
         var unknown = await client.GetAsync($"/api/map/{slug}/render/debug?steps=nothing");
         await Assert.That(unknown.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
 
+        var regions = await client.GetAsync($"/api/map/{slug}/render/debug?regions=island");
+        await Assert.That(regions.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(await regions.Content.ReadAsStringAsync()).Contains(">island</text>");
+        var noRegion = await client.GetAsync($"/api/map/{slug}/render/debug?regions=island;nothing");
+        await Assert.That(noRegion.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+
         var unreadable = await client.GetAsync($"/api/map/{slug}/render/debug?box=nowhere");
         await Assert.That(unreadable.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
 

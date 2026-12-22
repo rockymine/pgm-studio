@@ -109,6 +109,9 @@ finds.
 `shapes=1` outlines every shape the sketch is drawn from, each symmetry copy apart and labelled with its id, on
 the boundaries of the blocks it covers. A shape that takes ground away is dashed.
 
+`regions=1` outlines every region of the board reading inside its blocks, tagged with its number and its team, and
+`regions=crossing;front line` those words alone. They are the regions a criterion counts and measures.
+
 `outline` marks block rectangles, `x0,z0,x1,z1` each with both corners included, by a line drawn inside their
 blocks, so a window a measure read is shown without covering the blocks around it.
 
