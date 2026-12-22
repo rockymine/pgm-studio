@@ -138,7 +138,6 @@ src/PgmStudio.Build/Dressing/CaveCarver.cs	CaveCarver.Carve	1
 src/PgmStudio.Build/Dressing/CaveCarver.cs	CaveCarver.Dress	2
 src/PgmStudio.Build/Dressing/Decorator.cs	Decorator.CactusCourses	2
 src/PgmStudio.Build/Dressing/Decorator.cs	Decorator.CanopyRadius	2
-src/PgmStudio.Build/Dressing/Decorator.cs	Decorator.CloudCells	2
 src/PgmStudio.Build/Dressing/Decorator.cs	Decorator.Doorway	2
 src/PgmStudio.Build/Dressing/Decorator.cs	Decorator.DryEdge	2
 src/PgmStudio.Build/Dressing/Decorator.cs	Decorator.Inside	4

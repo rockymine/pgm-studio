@@ -132,4 +132,22 @@ public sealed class ShapeHeightTests
             }
         }
     }
+
+    [Test]
+    public async Task Only_a_line_of_one_width_is_graded()
+    {
+        var line = Shape.Line([[0, 0], [20, 0]], 4, widths: LineWidths.Tapered);
+
+        await Assert.That(() => line.Graded([(0, 1), (20, 3)])).Throws<InvalidOperationException>();
+    }
+
+    [Test]
+    public async Task A_place_beside_a_line_stands_square_to_it()
+    {
+        var line = Shape.Line([[0, 0], [10, 0], [10, 10]], 2);
+
+        await Assert.That(line.PointBeside(5, 3, 0.5)).IsEqualTo((5.0, 3.0));
+        await Assert.That(line.PointBeside(15, 3, 0.5)).IsEqualTo((7.0, 5.0));
+        await Assert.That(line.PointBeside(15, -3, 0.5)).IsEqualTo((13.0, 5.0));
+    }
 }

@@ -1,3 +1,4 @@
+using PgmStudio.Build.Brushes;
 using PgmStudio.Fields.Noise;
 using PgmStudio.Measures;
 using System.Globalization;
@@ -1588,40 +1589,17 @@ public static class Decorator
         return new Placed(images.Count, covered);
     }
 
-    /// <summary>The share of a lobe's own unit past which a cloud block is its rim.</summary>
-    private const double CloudRim = 0.72;
-
-    /// <summary>How much of the rim above the base course is left open, so the edge reads ragged.</summary>
-    private const double CloudRagged = 0.35;
-
-    /// <summary>A cloud as blocks about its own anchor, base at <c>y = 0</c>. A block with no cloud block under
-    /// it is the underside, in light grey stained glass; above that, a block past <see cref="CloudRim"/> of
-    /// every lobe it sits in is the rim, in plain glass, a hashed share of it left open above the base course;
-    /// every other block is the heart, in white stained glass.</summary>
-    private static List<PropCell> CloudCells(IReadOnlyList<BlobLobe> lobes, uint seed)
+    private static List<PropCell> CloudCells(IReadOnlyList<Ellipsoid> lobes, uint seed)
     {
-        var (min, max) = Blob.Bounds(lobes);
-        var depth = new Dictionary<(int X, int Y, int Z), double>();
-        for (var y = 0; y <= (int)Math.Ceiling(max.Y); y++)
-        for (var z = Column.AxisHolding(min.Z); z <= (int)Math.Ceiling(max.Z); z++)
-        for (var x = Column.AxisHolding(min.X); x <= (int)Math.Ceiling(max.X); x++)
+        var blocks = Blob.Blocks(lobes, seed);
+        var filled = blocks.Select(block => (block.X, block.Y, block.Z)).ToHashSet();
+        return [.. blocks.Select(block =>
         {
-            var point = new Vec3(x, y, z);
-            var quadric = lobes.Min(lobe => Blob.Quadric(lobe, point));
-            if (quadric > 1) continue;
-            if (y > 0 && quadric > CloudRim && PatternNoise.Unit(x, y, z, seed) < CloudRagged) continue;
-            depth[(x, y, z)] = quadric;
-        }
-
-        var cells = new List<PropCell>(depth.Count);
-        foreach (var ((x, y, z), quadric) in depth)
-        {
-            var (id, data) = !depth.ContainsKey((x, y - 1, z)) ? (Blocks.StainedGlass, LightGreyGlass)
-                : quadric > CloudRim ? (Blocks.Glass, 0)
+            var (id, data) = !filled.Contains((block.X, block.Y - 1, block.Z)) ? (Blocks.StainedGlass, LightGreyGlass)
+                : block.OnRim ? (Blocks.Glass, 0)
                 : (Blocks.StainedGlass, WhiteGlass);
-            cells.Add(new PropCell(x, y, z, id, data, Buried: false));
-        }
-        return cells;
+            return new PropCell(block.X, block.Y, block.Z, id, data, Buried: false);
+        })];
     }
 
     private const int WhiteGlass = 0, LightGreyGlass = 8;

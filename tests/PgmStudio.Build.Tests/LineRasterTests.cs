@@ -5,7 +5,7 @@ using PgmStudio.Geom.Algorithms;
 
 namespace PgmStudio.Build.Tests;
 
-/// <summary>A line becomes columns in one place, <see cref="Shape.Line(IReadOnlyList{double[]}, double, StrokeEdge, uint)"/>;
+/// <summary>A line becomes columns in one place, <see cref="Shape.Line(IReadOnlyList{double[]}, double, LineEnds, LineWidths?)"/>;
 /// a new method turning points into columns fails here until it is named.</summary>
 public class LineRasterTests
 {
@@ -25,7 +25,7 @@ public class LineRasterTests
         "PgmStudio.Build.Render.Transect.Sampled",
         "PgmStudio.Build.Scan.LaidColumns.Attributed",
         "PgmStudio.Intent.RoomFrames.Absolute",
-        "PgmStudio.Geom.Algorithms.StrokeFill.Cells",
+        "PgmStudio.Build.Brushes.StrokeFill.Cells",
         "PgmStudio.Geom.Shape.Inside",
     ];
 

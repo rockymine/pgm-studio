@@ -55,44 +55,6 @@ public sealed class DressingAlgorithmTests
         await Assert.That(canonical(4, -9)).IsEqualTo((4, -9));
     }
 
-    // ── blobs ──────────────────────────────────────────────────────────────────────────────────────
-    [Test]
-    public async Task A_blob_holds_its_centre_and_stops_at_its_radii()
-    {
-        var lobe = new BlobLobe(new Vec3(0, 0, 0), new Vec3(5, 3, 5));
-        await Assert.That(Blob.Contains(lobe, new Vec3(0, 0, 0))).IsTrue();
-        await Assert.That(Blob.Contains(lobe, new Vec3(4.5, 0, 0))).IsTrue();
-        await Assert.That(Blob.Contains(lobe, new Vec3(6, 0, 0))).IsFalse();
-        await Assert.That(Blob.Contains(lobe, new Vec3(0, 4, 0))).IsFalse();   // flatter than it is wide
-    }
-
-    [Test]
-    public async Task A_blobs_bounds_contain_every_cell_it_fills()
-    {
-        List<BlobLobe> cairn =
-        [
-            new(new Vec3(0, 0, 0), new Vec3(5, 3.5, 5)),
-            new(new Vec3(-1, 4, 0), new Vec3(3.5, 2.5, 3.5)),
-        ];
-        var (min, max) = Blob.Bounds(cairn);
-        foreach (var point in Cells(-15, 15))
-        {
-            if (!Blob.Contains(cairn, point)) continue;
-            await Assert.That(point.X >= min.X && point.X <= max.X).IsTrue();
-            await Assert.That(point.Y >= min.Y && point.Y <= max.Y).IsTrue();
-            await Assert.That(point.Z >= min.Z && point.Z <= max.Z).IsTrue();
-        }
-    }
-
-    private static IEnumerable<Vec3> Cells(int from, int to)
-    {
-        for (var y = from; y <= to; y++)
-        for (var z = from; z <= to; z++)
-        for (var x = from; x <= to; x++)
-            yield return new Vec3(x, y, z);
-    }
-
-
     // ── polylines ──────────────────────────────────────────────────────────────────────────────────
     [Test]
     public async Task A_band_is_every_cell_within_a_radius_of_the_line()

@@ -192,8 +192,6 @@ src/PgmStudio.Export/WorldDiff.cs	-	1
 src/PgmStudio.Export/WorldFolder.cs	-	1
 src/PgmStudio.Export/WorldViews.cs	-	1
 src/PgmStudio.Export/XmlChecks.cs	-	1
-src/PgmStudio.Geom/Algorithms/Blob.cs	-	1
-src/PgmStudio.Geom/Algorithms/Boulder.cs	-	1
 src/PgmStudio.Geom/Algorithms/ContourSmoothing.cs	-	1
 src/PgmStudio.Geom/Algorithms/EdgeStrips.cs	-	1
 src/PgmStudio.Geom/Algorithms/Gaussian.cs	-	1
@@ -203,11 +201,9 @@ src/PgmStudio.Geom/Algorithms/StaircaseCreases.cs	-	1
 src/PgmStudio.Geom/Algorithms/StaircaseSmear.cs	-	1
 src/PgmStudio.Geom/Algorithms/SteepWalls.cs	-	1
 src/PgmStudio.Geom/Algorithms/StepEdges.cs	-	1
-src/PgmStudio.Geom/Algorithms/StrokeFill.cs	-	1
 src/PgmStudio.Geom/Algorithms/StrokeOutline.cs	-	1
 src/PgmStudio.Geom/Algorithms/SurfaceGradient.cs	-	1
 src/PgmStudio.Geom/Algorithms/ZoneFront.cs	-	1
-src/PgmStudio.Geom/Relief/Carves.cs	-	1
 src/PgmStudio.Geom/Relief/Contours.cs	-	1
 src/PgmStudio.Geom/Relief/Footprint.cs	-	1
 src/PgmStudio.Geom/Relief/HeightField.cs	-	1

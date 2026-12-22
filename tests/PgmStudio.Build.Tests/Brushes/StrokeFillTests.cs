@@ -1,6 +1,8 @@
+using PgmStudio.Build.Brushes;
 using PgmStudio.Geom.Algorithms;
+using PgmStudio.Geom;
 
-namespace PgmStudio.Geom.Tests.Algorithms;
+namespace PgmStudio.Build.Tests.Brushes;
 
 /// <summary>The ground a stroke paves. What matters here is that a wandering stroke paves round its wandering
 /// line — the band leaves the straight corridor its points alone would give, and still reaches both ends.</summary>

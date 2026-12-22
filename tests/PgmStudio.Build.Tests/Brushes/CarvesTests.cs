@@ -1,6 +1,8 @@
+using PgmStudio.Build.Brushes;
 using PgmStudio.Geom.Relief;
+using PgmStudio.Geom;
 
-namespace PgmStudio.Geom.Tests.Relief;
+namespace PgmStudio.Build.Tests.Brushes;
 
 /// <summary>
 /// What a carve guarantees of the ground it cuts: a Tunnel's floor runs level between mouths at the ground and

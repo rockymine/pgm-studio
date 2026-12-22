@@ -146,7 +146,7 @@ public sealed class ShapeTests
     [Test]
     public async Task A_line_holds_a_point_exactly_where_its_cells_are()
     {
-        var line = Shape.Line([[0, 0], [7, 3], [12, 9]], 1.5, StrokeEdge.Rough, seed: 4);
+        var line = Shape.Line([[0, 0], [7, 3], [12, 9]], 1.5, widths: LineWidths.Of([(1.4, 0.6), (0.7, 1.3), (1, 1)]));
         var cells = line.Cells().ToHashSet();
 
         for (var x = -4; x < 16; x++)

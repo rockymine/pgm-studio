@@ -1,3 +1,4 @@
+using PgmStudio.Build.Brushes;
 using PgmStudio.Build.Stamping;
 using PgmStudio.Fields.Noise;
 using PgmStudio.Geom.Relief;
