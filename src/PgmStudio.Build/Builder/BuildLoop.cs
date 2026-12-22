@@ -14,8 +14,7 @@ public static class BuildLoop
     {
         var last = site.Map.Options.StopAfter;
         site.Log.Stage = stage;
-        if (stage == BuildStages.Fluids) FluidOperations.StackWater(site.Dressing);
-        foreach (var copies in PropCopies.Runs(site.Map.Pieces.Where(piece => OperationTable.Of(piece).Stage == stage)))
+        foreach (var copies in PropCopies.Runs(site.Map.Pieces.Where(piece => OperationTable.Of(piece).Stage == stage), piece => OperationTable.Of(piece).Run))
         {
             OperationTable.Of(copies[0]).Run(site, copies);
             if (last == GroundMove.NameOf(copies[0].Id.Kind, copies[0].Id.Unit)) return false;

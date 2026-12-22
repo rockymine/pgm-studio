@@ -19,27 +19,18 @@ public static class WorldBuilder
     /// <param name="intent">The game settings.</param>
     /// <param name="stopAfter">The stage or carve to end with, or null.</param>
     /// <param name="placesJson">The places its paint rules name, or null.</param>
-    public static BuiltWorld Build(string layoutJson, MapIntent intent, string? stopAfter = null,
-                                   string? placesJson = null)
+    public static BuiltWorld Build(string layoutJson, MapIntent intent, string? stopAfter = null, string? placesJson = null)
     {
-        var woolStyle = BuildOptions.OfSketch(layoutJson, placesJson).Shells.Wool;
-        layoutJson = ProjectedLayout.Of(layoutJson, intent, wool => RoomFraming.ShellClearance(wool, woolStyle));
-        return BuildOn(BuildGround.OfSketch(layoutJson), intent,
-                       BuildOptions.OfSketch(layoutJson, placesJson) with { StopAfter = stopAfter, DoorsOf = WoolDoors.Over(layoutJson, intent) });
+        var map = PieceReader.Read(layoutJson, intent, placesJson);
+        return BuildOn(map with { Options = map.Options with { StopAfter = stopAfter } });
     }
 
-    /// <summary>The world an intent builds on a laid ground.</summary>
-    public static BuiltWorld BuildOn(BuildGround ground, MapIntent intent, BuildOptions options)
+    /// <summary>The world of a read map, up to the stage its options end with.</summary>
+    public static BuiltWorld BuildOn(ReadMap map)
     {
-        var map = PieceReader.Read(intent, options);
-        intent = map.Intent;
-        var columns = ground.Columns;
-        var thingLayers = ground.ThingLayers;
-        var terrain = ground.Terrain;
-        var world = terrain.World;
-        int Surface(int x, int z) => PositionSnap.SurfaceY((x, z), terrain.Ground, 1);
-        var provenance = terrain.Record;
-        var shells = options.Shells;
+        var (intent, options, ground) = (map.Intent, map.Options, map.Ground);
+        var terrain = TerrainBuilder.Read(ground.Columns, ground.ThingLayers);
+        var (world, provenance) = (terrain.World, terrain.Record);
 
         var maxBuildHeight = Math.Min(BuildCeiling.Of(BuildCeiling.Surface(terrain.Ground.Values)),
                                       VoxelWorld.MaxHeight - 1);
@@ -47,18 +38,18 @@ public static class WorldBuilder
         {
             Fold = map.Fold, BuiltHeight = maxBuildHeight, DoorsOf = options.DoorsOf ?? (wool => wool.Doors), MaterialOf = MaterialOf,
         };
-        var site = new BuildSite(map, ground, standing)
+        var site = new BuildSite(map, terrain, standing)
         {
             MarkerFloor = Math.Clamp(maxBuildHeight + BuildCeiling.MarkerOver, 0, VoxelWorld.MaxHeight - GoalMarkerStamper.Size),
         };
         var built = site.Answers;
-        built.AddRange(ground.Raised ?? []);
+        built.AddRange(ground.Raised);
 
         BuiltWorld Stopped()
         {
             var (x, y, z) = SpawnOnGround();
-            return new BuiltWorld(world, x, y, z, standing, provenance, shells,
-                                  built.Count > 0 ? built : null, columns, default, terrain.Ground, thingLayers,
+            return new BuiltWorld(world, x, y, z, standing, provenance, options.Shells,
+                                  built.Count > 0 ? built : null, ground.Columns, default, terrain.Ground, ground.ThingLayers,
                                   ground.Enclosures, site.WoolDoors, terrain.SurfaceByLayer, ground.Moves);
         }
 
@@ -67,31 +58,16 @@ public static class WorldBuilder
             var (x, z) = terrain.Ground.Count > 0
                 ? terrain.Ground.Keys.OrderBy(k => (long)k.X * k.X + (long)k.Z * k.Z).ThenBy(k => k.X).ThenBy(k => k.Z).First()
                 : (0, 0);
-            return (x, Surface(x, z) + 1, z);
+            return (x, PositionSnap.SurfaceY((x, z), terrain.Ground, 1) + 1, z);
         }
 
-        if (options.StopAfter == BuildStages.Ground) return Stopped();
-        provenance.Stage = BuildStages.GamePieces;
-
-        foreach (var enclosure in ground.Enclosures ?? [])
-        {
-            var runs = enclosure.BedrockRuns(columns).ToList();
-            if (runs.Count == 0) continue;
-            var frame = new Frame(ColumnRect.Around(runs.Select(run => (run.X, run.Z))).Centre);
-            var foot = Math.Max(runs.Min(run => run.YFloor), 0);
-            Placer.Place(world, provenance, new Stamp([StampPart.Of("rim", runs.Select(run => (run, Local: frame.ToLocal((run.X, run.Z)))).SelectMany(at =>
-                    Enumerable.Range(Math.Max(at.run.YFloor, 0), Math.Max(0, Math.Min(at.run.YTop, VoxelWorld.MaxHeight) - Math.Max(at.run.YFloor, 0)))
-                        .Select(y => (at.Local.X, y - foot, at.Local.Z))), Blocks.Bedrock)]),
-                new Placement(frame, new Height.Absolute(foot)), new PieceId(PieceKinds.Enclosure, enclosure.Id, 0));
-        }
-
+        if (!BuildLoop.Run(site, BuildStages.Ground)) return Stopped();
         var goesOn = BuildLoop.Run(site, BuildStages.GamePieces);
         built.AddRange(StageAnswers.OfGamePieces(site));
         if (!goesOn || !BuildLoop.Run(site, BuildStages.Paint) || !BuildLoop.Run(site, BuildStages.Caves) || !BuildLoop.Run(site, BuildStages.Fluids)) return Stopped();
 
         BuildLoop.Run(site, BuildStages.Populate);
         built.AddRange(StageAnswers.ThingsInStamps(site));
-        BiomeScope.Paint(world, options.Biome, map.Fold.Canonical);
         var dressed = site.Dressing.Placement;
         var (spawnX, spawnY, spawnZ) = standing.Observer is { } observer
             ? ((int)observer.Point.X, (int)observer.Point.Y, (int)observer.Point.Z)
@@ -105,8 +81,8 @@ public static class WorldBuilder
         List<Finding>? complaints = built.Count > 0 || dressed.Declines.Count > 0 || colourless.Count > 0
             ? [.. built, .. dressed.Declines, .. colourless]
             : null;
-        return new BuiltWorld(world, spawnX, spawnY, spawnZ, standing, provenance, shells, complaints, columns,
-                              dressed, terrain.Ground, thingLayers, ground.Enclosures, site.WoolDoors, terrain.SurfaceByLayer, ground.Moves, site.Dressing.Context.Regions);
+        return new BuiltWorld(world, spawnX, spawnY, spawnZ, standing, provenance, options.Shells, complaints, ground.Columns,
+                              dressed, terrain.Ground, ground.ThingLayers, ground.Enclosures, site.WoolDoors, terrain.SurfaceByLayer, ground.Moves, site.Dressing.Context.Regions);
     }
 
     private static string? MaterialOf(DestroyableIntent goal) => DestroyableStyles.TryParse(goal.Style, out var style)

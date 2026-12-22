@@ -2,6 +2,7 @@ using PgmStudio.Import;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Vocabulary;
 using PgmStudio.Analysis.Playability;
+using PgmStudio.Analysis.Scan;
 using PgmStudio.Geom;
 using PgmStudio.Contracts;
 using PgmStudio.Measures;
@@ -61,16 +62,16 @@ public static class Preflights
         // cannot run, since missing data is not a fault of the map.
         var drawn = built is not null;
         var declared = DeclaredGoals.Of(doc, intent);
-        var walk = await feature.WalkAsync(map.Id, doc, declared, ct: ct);
+        var walk = await feature.WalkAsync(map.Id, doc, ct: ct);
+        var (zones, segments) = await feature.ZonesAsync(map.Id, doc, ct);
         var asked = new List<(string Gate, Findings Findings)>([
             .. Checks.Each(CheckStation.Xml,
                 new ComposedMap(doc, composedFrom, Authored: true, drawn ? null : await feature.BannersAsync(map.Id, ct),
                     MapXmlComposer.Includes(doc, isIntent: true, intent))),
-            .. Checks.Each(CheckStation.Walk, walk)]);
+            .. walk.BuiltWorld is null ? ImportedWalk.Checks(doc, walk.Ground, segments is null ? null : zones, declared) : Checks.Each(CheckStation.Walk, walk)]);
         if (asked.Where(entry => entry.Findings.Count == 0).Select(entry => entry.Gate).ToList() is { Count: > 0 } passed)
             log.Add($"Nothing found by: {string.Join(", ", passed)}.");
 
-        var (zones, segments) = await feature.ZonesAsync(map.Id, doc, ct);
         var overVoid = OverTheVoid(zones, intent, log);
         var (reach, buildZone) = BuildZoneReach(zones, segments?.OccupiedColumns() ?? [], intent, log);
 

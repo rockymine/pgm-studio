@@ -4,6 +4,8 @@ using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Lay;
 using PgmStudio.Build.Overlay;
 using PgmStudio.Build.Paint;
+using PgmStudio.Build.Painting;
+using PgmStudio.Build.Reading;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
@@ -23,6 +25,8 @@ public static class OperationTable
     /// <summary>The rows of every word the piece list holds.</summary>
     public static readonly IReadOnlyList<OperationRow> Rows =
     [
+        .. PieceKinds.All.Select(OfGround),
+        Each<EnclosureSettings>(PieceKinds.Enclosure, BuildStages.GamePieces, BuildOperations.Place, GroundOperations.Rim),
         Placed<Intent.WoolIntent>(PieceKinds.WoolRoom, BuildStages.GamePieces, RoomOperations.WoolRoom),
         Placed<Intent.WoolIntent>(PieceKinds.WoolSpawn, BuildStages.GamePieces, RoomOperations.WoolSpawn),
         Placed<Intent.SpawnIntent>(PieceKinds.Spawn, BuildStages.GamePieces, RoomOperations.Spawn),
@@ -41,6 +45,7 @@ public static class OperationTable
         Placed<Intent.ScoreBoxIntent>(PieceKinds.ScoreBox, BuildStages.GamePieces, StructureOperations.ScoreBox),
         Whole<MapPaint>(PieceKinds.Paint, BuildStages.Paint, BuildOperations.Paint, PaintOperations.Themes),
         Each<CarveSpec>(PieceKinds.Carve, BuildStages.Caves, BuildOperations.Change, CarveOperations.Carve),
+        Each<StackedWater>(PieceKinds.Fluid, BuildStages.Fluids, BuildOperations.Lay, (site, piece, water) => FluidOperations.StackWater(site.Dressing, piece, water)),
         Dressed<FluidProp>(PieceKinds.Fluid, BuildStages.Fluids, BuildOperations.Lay, FluidOperations.Fluid),
         Dressed<StrokeProp>(PieceKinds.Stroke, BuildStages.Populate, BuildOperations.Overlay, StrokeOperations.Stroke),
         Dressed<HouseProp>(PieceKinds.House, BuildStages.Populate, BuildOperations.Place, HouseOperations.House),
@@ -52,14 +57,23 @@ public static class OperationTable
         Dressed<CloudProp>(PieceKinds.Cloud, BuildStages.Populate, BuildOperations.Place, PropOperations.Cloud),
         Whole<MapPaint>(PieceKinds.Snow, BuildStages.Populate, BuildOperations.Overlay, SnowOperations.Snow),
         Placed<Intent.ObserverIntent>(PieceKinds.Observer, BuildStages.Populate, StructureOperations.Observer),
+        Whole<BiomeField>(PieceKinds.Biome, BuildStages.Populate, BuildOperations.Paint, PaintOperations.Biome),
     ];
 
-    private static readonly IReadOnlyDictionary<(string Word, Type Settings), OperationRow> ByStatement =
-        Rows.ToDictionary(row => (row.Word, row.Settings));
+    private static OperationRow OfGround(string word) => new(word, BuildStages.Ground, word switch
+    {
+        PieceKinds.Modifier => BuildOperations.Change,
+        PieceKinds.Fix => BuildOperations.Solve,
+        _ => BuildOperations.Lay,
+    }, typeof(BuildGround), LayGround);
+
+    private static void LayGround(BuildSite site, IReadOnlyList<Piece> pieces) => GroundOperations.Ground(site, (BuildGround)pieces[0].Settings!);
+
+    private static readonly ILookup<string, OperationRow> ByWord = Rows.ToLookup(row => row.Word);
 
     /// <summary>The row that builds a piece; a piece without one throws.</summary>
-    public static OperationRow Of(Piece piece) => piece.Settings is { } settings && ByStatement.TryGetValue((piece.Id.Kind, settings.GetType()), out var row)
-        ? row : throw new ArgumentException($"no operation builds {piece.Id} from {piece.Settings?.GetType().Name ?? "no settings"}", nameof(piece));
+    public static OperationRow Of(Piece piece) => ByWord[piece.Id.Kind].SingleOrDefault(row => row.Settings.IsInstanceOfType(piece.Settings))
+        ?? throw new ArgumentException($"no operation builds {piece.Id} from {piece.Settings?.GetType().Name ?? "no settings"}", nameof(piece));
 
     private static OperationRow Placed<T>(string word, string stage, Action<BuildSite, Piece, T> run) => Each(word, stage, BuildOperations.Place, run);
 

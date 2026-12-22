@@ -106,7 +106,7 @@ public sealed class WorldBuilderTests
     {
         var intent = SampleIntent();
         var sketch = WorldBuilder.Build(Layout, intent);
-        var onGround = WorldBuilder.BuildOn(BuildGround.OfSketch(Layout), intent, BuildOptions.OfSketch(Layout));
+        var onGround = WorldBuilder.BuildOn(PieceReader.Read(intent, BuildOptions.OfSketch(Layout), BuildGround.OfSketch(Layout)));
 
         await Assert.That(onGround.World.ColumnsDifferingFrom(sketch.World).Count()).IsEqualTo(0);
         await Assert.That((onGround.SpawnX, onGround.SpawnY, onGround.SpawnZ))
@@ -121,9 +121,7 @@ public sealed class WorldBuilderTests
         for (var x = -40; x <= 40; x++)
             for (var z = -40; z <= 40; z++)
                 columns.Add(new ColumnSegment(x, z, 0, 1, "ground"));
-        var ground = new BuildGround(TerrainBuilder.Build(columns), columns, []);
-
-        var built = WorldBuilder.BuildOn(ground, SampleIntent(), BuildOptions.OfSketch(Layout));
+        var built = WorldBuilder.BuildOn(PieceReader.Read(SampleIntent(), BuildOptions.OfSketch(Layout), BuildGround.Of(columns)));
 
         await Assert.That(built.World.GetBlock(-10, 1, 10)).IsEqualTo((Blocks.Wool, 14));
         await Assert.That(built.Standing.MonumentsOf(built.Intent.Wools![0]).Count).IsEqualTo(1);
@@ -210,7 +208,7 @@ public sealed class WorldBuilderTests
     }
 
     [Test]
-    public async Task Every_step_after_the_ground_builds_a_listed_piece_or_a_part_of_one()
+    public async Task Every_step_builds_a_listed_piece_or_a_part_of_one()
     {
         const string painted =
             """
@@ -222,9 +220,9 @@ public sealed class WorldBuilderTests
                {"id":"c","type":"rectangle","operation":"add","min_x":26,"min_z":26,"max_x":30,"max_z":30,"height":12,"material":{"kind":"solid","id":24}}],"groups":[]}}]}
             """;
         var built = WorldBuilder.Build(painted, SampleIntent());
-        var steps = built.Provenance.Steps.Where(step => step.Stage != BuildStages.Ground).ToList();
+        var steps = built.Provenance.Steps;
         var parts = built.Provenance.Pieces.Where(piece => piece.Parent is not null).ToDictionary(piece => piece.Id, piece => piece.Parent!.Value);
-        var listed = PieceReader.Read(SampleIntent(), BuildOptions.OfSketch(painted)).Pieces.Select(piece => piece.Id).ToHashSet();
+        var listed = PieceReader.Read(painted, SampleIntent()).Pieces.Select(piece => piece.Id).ToHashSet();
 
         await Assert.That(steps.Select(step => step.Piece).Where(piece => !listed.Contains(piece) && !listed.Contains(parts.GetValueOrDefault(piece)))).IsEmpty();
         await Assert.That(steps.Where(step => step.Piece.Kind is PieceKinds.Paint or PieceKinds.Carve or PieceKinds.Snow).Select(step => step.Piece.ToString()))
@@ -239,7 +237,7 @@ public sealed class WorldBuilderTests
         await Assert.That(bare.World.GetBlock(-10, 1, 10)).IsNotEqualTo((Blocks.Wool, 14));
 
         var options = BuildOptions.OfSketch(Layout) with { StopAfter = BuildStages.GamePieces };
-        var built = WorldBuilder.BuildOn(BuildGround.OfSketch(Layout), SampleIntent(), options);
+        var built = WorldBuilder.BuildOn(PieceReader.Read(SampleIntent(), options, BuildGround.OfSketch(Layout)));
 
         await Assert.That(built.Provenance.Steps[^1].Stage).IsEqualTo(BuildStages.GamePieces);
         await Assert.That(built.World.GetBlock(-10, 1, 10)).IsEqualTo((Blocks.Wool, 14));

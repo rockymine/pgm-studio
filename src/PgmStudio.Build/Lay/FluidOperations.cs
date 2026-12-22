@@ -13,7 +13,8 @@ namespace PgmStudio.Build.Lay;
 /// <summary>Lays fluids: channels, pools and basins of water or lava with their beds and beaches.</summary>
 public static class FluidOperations
 {
-    private const string StackWaterId = "terraform-water";
+    /// <summary>The piece of all water the modifier stack made.</summary>
+    public static readonly PieceId StackWaterPiece = new(PieceKinds.Fluid, "terraform-water", 0);
 
     // Minecraft 1.8: this data bit makes flowing water a falling column.
     private const int FallingWater = 8;
@@ -28,14 +29,13 @@ public static class FluidOperations
     }
 
     /// <summary>Fills the water the modifier stack made, a bed at a time, and pours it over the edges.</summary>
-    public static void StackWater(DressingSite site)
+    public static void StackWater(DressingSite site, Piece piece, StackedWater water)
     {
-        if (site.Context.StackWater is not { Columns.Count: > 0 } water) return;
         var laying = new Laying(site.World);
         var covered = new List<(int X, int Z)>();
         PropCopies<FluidProp> Body(FluidProp fluid) =>
-            new(fluid, [new Piece(new PieceId(PieceKinds.Fluid, StackWaterId, 0), new Placement(default, Height.OnGround))]);
-        var whole = Body(new FluidProp { Id = StackWaterId, Shape = FluidShape.Basin });
+            new(fluid, [piece]);
+        var whole = Body(new FluidProp { Id = piece.Id.Unit, Shape = FluidShape.Basin });
         var claims = site.Claims(whole);
         foreach (var group in water.Columns.GroupBy(column => water.Beds?.ContainsKey(column.Value.Body) == true ? column.Value.Body : null)
                      .OrderBy(group => group.Key, StringComparer.Ordinal))

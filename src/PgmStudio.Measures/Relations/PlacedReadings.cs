@@ -11,19 +11,6 @@ internal static class PlacedReadings
 
     internal static IEnumerable<Reading>? ToEnemy(Space space, Subject subject, string? against, int broken) => To(space, subject, against!, own: false);
 
-    internal static IEnumerable<Reading>? ByTeams(Space space, Subject subject, string? against, int broken)
-    {
-        if (At(space, subject) is not { } to || space.Placed.Where(placed => placed.Word == against).ToList() is not { Count: > 0 } starts) return null;
-        var reached = Ways.From(space, to).Select(way => way.To).ToList();
-        var readings = starts.GroupBy(start => start.Team, StringComparer.OrdinalIgnoreCase)
-            .Where(team => !team.Any(reached.Contains))
-            .Select(team => new Reading(false, Where: to.Blocks, Says: $"no {against} of {team.Key} walks to it, even placing blocks")).ToList();
-        if (Ways.Shortest(space, to, against!, own: true) is { Cost.Blocks: > 0 } home)
-            readings.Add(new Reading(false, Where: to.Blocks, Against: home.To.Subject,
-                Says: $"{home.Cost.Blocks} blocks placed on the walk from {home.To.Subject}"));
-        return readings;
-    }
-
     internal static IEnumerable<Reading>? Steepness(Space space, Subject subject, string? against, int broken)
     {
         if (At(space, subject) is not { } to || Ways.Steepest(space, to, against!) is not var (from, climb)) return null;

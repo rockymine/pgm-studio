@@ -82,7 +82,7 @@ public sealed class GroundChecksTests
 
         await Assert.That(road.Cut.Keys.Any(road.Step.Sides.Contains)).IsTrue();
         await Assert.That(pit.Cut.Values.Any(laid => laid.Any(by => by.Kind == GroundKinds.Mesh))).IsTrue();
-        await Assert.That(BuildGround.OfSketch(Lofted).Raised!.Select(finding => finding.Message)).IsEmpty();
+        await Assert.That(BuildGround.OfSketch(Lofted).Raised.Select(finding => finding.Message)).IsEmpty();
     }
 
     [Test]
@@ -90,8 +90,8 @@ public sealed class GroundChecksTests
     {
         var ground = BuildGround.OfSketch(Lofted);
         var complaint = new Finding(GroundRules.OffTheLand, "stated", Severity.Complaint);
-        var built = WorldBuilder.BuildOn(ground with { Raised = [complaint] }, new PgmStudio.Intent.MapIntent(),
-                                         BuildOptions.OfSketch(Lofted) with { StopAfter = "ground" });
+        var built = WorldBuilder.BuildOn(PieceReader.Read(new PgmStudio.Intent.MapIntent(),
+            BuildOptions.OfSketch(Lofted) with { StopAfter = "ground" }, ground with { Raised = [complaint] }));
 
         await Assert.That(built.Declines).Contains(complaint);
     }

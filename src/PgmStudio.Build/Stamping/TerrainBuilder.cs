@@ -105,14 +105,6 @@ public static class TerrainBuilder
         return terrain;
     }
 
-    /// <summary>The terrain <paramref name="columns"/> state, laid move by move, the layers of <paramref name="things"/> kept out of its ground.</summary>
-    public static BuiltTerrain Build(IReadOnlyCollection<ColumnSegment> columns, IReadOnlyList<GroundMove> moves, IReadOnlyList<BoardThing> things)
-    {
-        var terrain = Read(columns, things.SelectMany(thing => thing.Layers).ToHashSet(StringComparer.Ordinal));
-        GroundSteps.Lay(terrain, columns, moves, things);
-        return terrain;
-    }
-
     /// <summary>Per layer of <paramref name="layers"/> and cell, the floor and exclusive top of every run it drew there.</summary>
     public static Dictionary<(string Layer, int X, int Z), List<(int Floor, int Top)>> SpansOf(
         IEnumerable<ColumnSegment> columns, IReadOnlySet<string> layers)
@@ -128,7 +120,8 @@ public static class TerrainBuilder
         return spans;
     }
 
-    private static BuiltTerrain Read(IEnumerable<ColumnSegment> columns, IReadOnlySet<string>? propLayers)
+    /// <summary>An empty world for <paramref name="columns"/> to be laid into, their surfaces read already.</summary>
+    public static BuiltTerrain Read(IEnumerable<ColumnSegment> columns, IReadOnlySet<string>? propLayers)
     {
         var surface = new Dictionary<(int X, int Z), int>();
         var byLayer = new Dictionary<string, Dictionary<(int X, int Z), int>>();

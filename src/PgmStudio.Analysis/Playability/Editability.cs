@@ -101,6 +101,13 @@ public static class Editability
                 if (Bridges[i]) yield return (MinX + i % Width, MinZ + i / Width);
         }
 
+        /// <summary>Every cell nobody may edit.</summary>
+        public IEnumerable<(int X, int Z)> SealedCells()
+        {
+            var closed = EditZone.IndexOf(EditZone.Sealed);
+            return Enumerable.Range(0, Zone.Length).Where(i => Zone[i] == closed).Select(i => (MinX + (i % Width), MinZ + (i / Width)));
+        }
+
         public string ZoneAt(int i) => EditZone.All[Zone[i]];
     }
 

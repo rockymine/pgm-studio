@@ -54,8 +54,8 @@ pgmvox also holds two pipelines, two half-turns and three box builders of its ow
 they must agree.** A monument has to be a monument on every board, so everything from the first stamp onward is
 one code path, and the ground stage is the only part with more than one implementation.
 
-**The seam has landed.** `WorldBuilder.BuildOn(ground, intent, options)` runs every stage after the ground; a
-`BuildGround` carries the laid terrain, the solid span per cell and the ground's own history; `BuildOptions`
+**The seam has landed.** `WorldBuilder.BuildOn` runs every stage of a `ReadMap`; its
+`BuildGround` carries the solid span per cell and the ground's own history; `BuildOptions`
 carries everything else the build reads of a map (room shells, symmetry, paint resolver, carves, props, kept-clear
 cells, stack water, biome), so a ground source fills it or leaves it empty (`WE181`). `WorldFolder.Write` in
 `PgmStudio.Export` writes the world folder for the export endpoint and a board script alike (`WE182`).
