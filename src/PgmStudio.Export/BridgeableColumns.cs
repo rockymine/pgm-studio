@@ -1,19 +1,11 @@
-using PgmStudio.Analysis.Playability;
+using PgmStudio.Geom;
+using PgmStudio.Pgm;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Scan;
 
 namespace PgmStudio.Export;
 
-/// <summary>
-/// The columns a world's map document opens to bridging, as <see cref="Editability"/> answers it — the set
-/// <c>TraversabilityRender</c> draws as bridged. The render sits in <c>Minecraft</c>, which cannot see
-/// <c>Analysis</c>, so the answer is taken here and handed in; the walk, coverage and dead-ground reads take
-/// the same <see cref="Editability.Result.BridgeableCells"/>.
-///
-/// <para>Two readers of one world, because a world reaches the studio as region files or as the build in
-/// hand. Both read the y=0 course — the layer PGM's <c>&lt;void/&gt;</c> filter reads — and the floor marks
-/// on it (<see cref="FeatureExtractors.IsFloorMark"/>), and hand them to the one pass.</para>
-/// </summary>
+/// <summary>The columns a world's map document opens to bridging, read from its region files or from the build in hand.</summary>
 public static class BridgeableColumns
 {
     /// <summary>The bridgeable columns of a world read from its chunks. The grid is the document's regions
@@ -63,14 +55,9 @@ public static class BridgeableColumns
     private static Editability.Result Open(Dictionary<string, object?> doc,
         IEnumerable<(int ChunkX, int ChunkZ)> chunks, HashSet<(int, int)> y0, HashSet<(int, int)> marks, int margin)
     {
-        var (minX, minZ, maxX, maxZ) = Editability.RegionBbox(doc, margin);
+        var over = Editability.RegionBbox(doc, margin);
         foreach (var (chunkX, chunkZ) in chunks)
-        {
-            minX = Math.Min(minX, chunkX * 16 - margin);
-            minZ = Math.Min(minZ, chunkZ * 16 - margin);
-            maxX = Math.Max(maxX, chunkX * 16 + 16 + margin);
-            maxZ = Math.Max(maxZ, chunkZ * 16 + 16 + margin);
-        }
-        return Editability.Compute(doc, y0, (minX, minZ, maxX, maxZ), floorMarks: marks);
+            over = over.Around(ColumnRect.FromSize(chunkX * 16, chunkZ * 16, 16, 16).Grown(margin));
+        return Editability.Compute(doc, y0, over, floorMarks: marks);
     }
 }

@@ -29,19 +29,18 @@ public static class DeadGround
     private const int MostReported = 8;
 
     /// <summary>Patches of standable ground that no player may edit, largest first.</summary>
-    public static Findings Check(Editability.Result zones, WalkGround walk, Dict data)
+    /// <param name="uneditable">Every column no player may edit.</param>
+    /// <param name="over">The columns that were read.</param>
+    /// <param name="walk">The ground a player walks.</param>
+    /// <param name="data">The map document, for the regions that restrict entry.</param>
+    public static Findings Check(Columns uneditable, ColumnRect over, WalkGround walk, Dict data)
     {
-        var protectedCells = Protected(data, zones);
-        var sealedIndex = EditZone.IndexOf(EditZone.Sealed);
+        var protectedCells = Protected(data, over);
 
         var dead = new HashSet<(int X, int Z)>();
         foreach (var cell in walk.Ground.Select(place => place.Cell).Distinct())
         {
-            int ix = cell.X - zones.MinX, iz = cell.Z - zones.MinZ;
-            if (ix < 0 || iz < 0 || ix >= zones.Width || iz >= zones.Height) continue;
-            var i = iz * zones.Width + ix;
-            if (zones.Zone[i] != sealedIndex || protectedCells[i]) continue;
-            dead.Add(cell);
+            if (uneditable.Contains(cell) && !protectedCells[over.IndexOf(cell)]) dead.Add(cell);
         }
         if (dead.Count == 0) return Findings.None;
 
@@ -68,20 +67,15 @@ public static class DeadGround
         return findings;
     }
 
-    /// <summary>The cells a rule restricts entry to — a spawn, a wool room, anything else the author walled
-    /// off. Sealing ground nobody may walk into is the point of those regions, so their columns are not the
-    /// fault this looks for.</summary>
-    private static bool[] Protected(Dict data, Editability.Result zones)
+    private static bool[] Protected(Dict data, ColumnRect over)
     {
         var regions = MapDoc.AsDict(data.GetValueOrDefault("regions"));
-        var bounds = ((double)zones.MinX, (double)zones.MinZ, (double)zones.MaxX, (double)zones.MaxZ);
-        var covered = new bool[zones.Width * zones.Height];
+        var covered = new bool[over.Area];
 
         foreach (var rule in MapDoc.AsList(data.GetValueOrDefault("apply_rules")).OfType<Dict>())
         {
             if (rule.GetValueOrDefault("enter") is not string entry || entry.Length == 0) continue;
-            var mask = Editability.RegionMask(rule.GetValueOrDefault("region"), regions, bounds,
-                zones.MinX, zones.MinZ, zones.Width, zones.Height);
+            var mask = RegionGeometry2d.Mask(rule.GetValueOrDefault("region"), regions, over);
             if (mask is null) continue;
             for (var i = 0; i < covered.Length; i++) if (mask[i]) covered[i] = true;
         }

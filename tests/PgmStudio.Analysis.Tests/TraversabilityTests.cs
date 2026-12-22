@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using PgmStudio.Analysis.Scan;
 using PgmStudio.Analysis.Playability;
@@ -14,8 +15,8 @@ public sealed class TraversabilityTests
 {
     /// <summary>The verdict over a scanned board's own walk ground.</summary>
     private static Traversability.Result Walked(Dict data, SegmentIndex? segments,
-        (int, int, int, int)? bbox = null, IReadOnlyList<WoolSources.Source>? woolSources = null)
-        => Traversability.Check(data, WorldWalk.Ground(data, segments, bbox: bbox), woolSources: woolSources);
+        ColumnRect? bbox = null, IReadOnlyList<WoolSources.Source>? woolSources = null)
+        => Traversability.Check(data, ScannedGround.Of(data, segments, bbox), woolSources: woolSources);
 
     /// <summary>A board of flat ground, read the way a scan is: every cell a one-block slab at the world
     /// floor, so it is both somewhere to stand and ground that reaches y=0.</summary>
@@ -54,12 +55,12 @@ public sealed class TraversabilityTests
         for (var x = 0; x < 10; x++) for (var z = 0; z < 4; z++) surface.Add((x, z));
         for (var x = 58; x < 64; x++) for (var z = 0; z < 4; z++) surface.Add((x, z));
 
-        var cut = Walked(data, Flat(surface), bbox: (-2, -2, 70, 10));
+        var cut = Walked(data, Flat(surface), bbox: new(-2, -2, 70, 10));
         await Assert.That(cut.Connected).IsFalse();
         await Assert.That(cut.Isolated.Select(point => (point.Kind, point.Name))).Contains(("flag", "Hill"));
 
         for (var x = 10; x < 58; x++) surface.Add((x, 1));
-        await Assert.That(Walked(data, Flat(surface), bbox: (-2, -2, 70, 10)).Connected).IsTrue()
+        await Assert.That(Walked(data, Flat(surface), bbox: new(-2, -2, 70, 10)).Connected).IsTrue()
             .Because("a lane across joins the post to the spawn");
     }
 
@@ -74,7 +75,7 @@ public sealed class TraversabilityTests
             ["regions"] = new Dict { ["home"] = Rect(0, 0, 4, 4) },
             ["spawns"] = new List<object?> { new Dict { ["team"] = "red", ["regions"] = new List<object?> { new Dict { ["region"] = "home" } } } },
             ["score"] = score,
-        }, Flat(Enumerable.Range(0, 40).Select(i => (i % 10, i / 10)).ToHashSet()), bbox: (-2, -2, 70, 10));
+        }, Flat(Enumerable.Range(0, 40).Select(i => (i % 10, i / 10)).ToHashSet()), bbox: new(-2, -2, 70, 10));
 
         var only = With(new Dict { ["boxes"] = new List<object?> { BoxAt(60) } });
         await Assert.That(only.Findings.Select(finding => (finding.Rule, finding.Severity)))
@@ -124,7 +125,7 @@ public sealed class TraversabilityTests
         for (var x = 0; x < 4; x++) for (var z = 0; z < 4; z++) surface.Add((x, z));
         for (var x = 100; x < 104; x++) for (var z = 0; z < 4; z++) surface.Add((x, z));
 
-        var res = Walked(data, Flat(surface), bbox: (-2, -2, 110, 10));
+        var res = Walked(data, Flat(surface), bbox: new(-2, -2, 110, 10));
 
         await Assert.That(res.Points.Count).IsEqualTo(1);
         var p = res.Points[0];
@@ -175,7 +176,7 @@ public sealed class TraversabilityTests
         var surface = new HashSet<(int, int)>();
         for (var x = 10; x < 20; x++) for (var z = 20; z < 30; z++) surface.Add((x, z));
 
-        var res = Walked(data, Flat(surface), bbox: (0, 10, 30, 40));
+        var res = Walked(data, Flat(surface), bbox: new(0, 10, 30, 40));
 
         await Assert.That(res.Points.Count).IsEqualTo(1);
         await Assert.That(res.Points[0].Point.X).IsEqualTo(15);
@@ -207,7 +208,7 @@ public sealed class TraversabilityTests
             ["wools"] = new List<object?>(),
         };
 
-        var res = Walked(data, null, bbox: (-10, -10, 10, 10));
+        var res = Walked(data, null, bbox: new(-10, -10, 10, 10));
 
         await Assert.That(res.Connected).IsFalse();
         await Assert.That(res.Isolated.Count).IsEqualTo(2);
@@ -244,10 +245,10 @@ public sealed class TraversabilityTests
         for (var x = 0; x < 10; x++) for (var z = 0; z < 4; z++) surface.Add((x, z));
         for (var x = 21; x < 30; x++) for (var z = 0; z < 4; z++) surface.Add((x, z));
 
-        var built = Walked(Data("always"), Flat(surface), bbox: (-5, -5, 35, 10));
+        var built = Walked(Data("always"), Flat(surface), bbox: new(-5, -5, 35, 10));
         await Assert.That(built.Connected).IsTrue().Because("a granted build zone is bridged across");
 
-        var denied = Walked(Data("deny(void)"), Flat(surface), bbox: (-5, -5, 35, 10));
+        var denied = Walked(Data("deny(void)"), Flat(surface), bbox: new(-5, -5, 35, 10));
         await Assert.That(denied.Connected).IsFalse();
         await Assert.That(denied.Isolated.Select(i => i.Kind)).Contains("wool");
     }
@@ -270,7 +271,7 @@ public sealed class TraversabilityTests
         for (var x = 0; x < 10; x++) for (var z = 0; z < 4; z++) surface.Add((x, z));
         for (var x = 21; x < 30; x++) for (var z = 0; z < 4; z++) surface.Add((x, z));
 
-        var res = Walked(data, Flat(surface), bbox: (-5, -5, 35, 10));
+        var res = Walked(data, Flat(surface), bbox: new(-5, -5, 35, 10));
         await Assert.That(res.Connected).IsFalse();
         await Assert.That(res.Isolated.Select(i => i.Kind)).Contains("wool");
     }
@@ -303,10 +304,10 @@ public sealed class TraversabilityTests
         var surface = new HashSet<(int, int)>();
         for (var x = 0; x < 34; x++) for (var z = 0; z < 4; z++) surface.Add((x, z));
 
-        var open = Walked(Data(withProtection: false), Flat(surface), bbox: (-5, -5, 40, 15));
+        var open = Walked(Data(withProtection: false), Flat(surface), bbox: new(-5, -5, 40, 15));
         await Assert.That(open.Connected).IsTrue();
 
-        var barred = Walked(Data(withProtection: true), Flat(surface), bbox: (-5, -5, 40, 15));
+        var barred = Walked(Data(withProtection: true), Flat(surface), bbox: new(-5, -5, 40, 15));
         await Assert.That(barred.Connected).IsFalse();
         var wool = barred.Isolated.Single();
         await Assert.That(wool.Kind).IsEqualTo("wool");
@@ -354,7 +355,7 @@ public sealed class TraversabilityTests
         var surface = new HashSet<(int, int)>();
         for (var x = 0; x < 34; x++) for (var z = 0; z < 4; z++) surface.Add((x, z));
 
-        var res = Walked(data, Flat(surface), bbox: (-5, -5, 40, 15));
+        var res = Walked(data, Flat(surface), bbox: new(-5, -5, 40, 15));
 
         await Assert.That(res.Connected).IsTrue();
         await Assert.That(res.Isolated).IsEmpty();
@@ -401,7 +402,7 @@ public sealed class TraversabilityTests
         var surface = new HashSet<(int, int)>();
         for (var x = 0; x < 37; x++) for (var z = 0; z < 4; z++) surface.Add((x, z));
 
-        var res = Walked(data, Flat(surface), bbox: (-5, -5, 42, 15));
+        var res = Walked(data, Flat(surface), bbox: new(-5, -5, 42, 15));
 
         await Assert.That(res.Connected).IsFalse();
         var wool = res.Isolated.Single();
@@ -433,7 +434,7 @@ public sealed class TraversabilityTests
         var surface = new HashSet<(int, int)>();
         for (var x = 0; x < 4; x++) for (var z = 0; z < 4; z++) surface.Add((x, z));
 
-        var res = Walked(data, Flat(surface), bbox: (-10, -10, 20, 20));
+        var res = Walked(data, Flat(surface), bbox: new(-10, -10, 20, 20));
 
         await Assert.That(res.Connected).IsFalse();
         await Assert.That(res.Isolated.Select(i => i.Kind)).Contains("destroyable");
@@ -466,15 +467,15 @@ public sealed class TraversabilityTests
             new("chest", "red", 3, 1, 2, 4),
         };
 
-        var unmoved = Walked(data, Flat(surface), bbox: (-5, -5, 35, 10));
+        var unmoved = Walked(data, Flat(surface), bbox: new(-5, -5, 35, 10));
         await Assert.That(unmoved.Connected).IsFalse().Because("the stated location is off the world");
 
-        var moved = Walked(data, Flat(surface), bbox: (-5, -5, 35, 10), woolSources: sources);
+        var moved = Walked(data, Flat(surface), bbox: new(-5, -5, 35, 10), woolSources: sources);
         await Assert.That(moved.Connected).IsTrue();
         var wool = moved.Points.Single(point => point.Point.Kind == "wool").Point;
         await Assert.That((wool.X, wool.Z)).IsEqualTo((25, 2)).Because("the chest of the colour, not the loose block");
 
-        var blocksOnly = Walked(data, Flat(surface), bbox: (-5, -5, 35, 10), woolSources: [sources[0]]);
+        var blocksOnly = Walked(data, Flat(surface), bbox: new(-5, -5, 35, 10), woolSources: [sources[0]]);
         await Assert.That(blocksOnly.Connected).IsFalse().Because("loose wool blocks are decoration as often as a source");
     }
 
@@ -514,7 +515,7 @@ public sealed class TraversabilityTests
         for (var x = 20; x < 24; x++) for (var z = 0; z < 4; z++) surface.Add((x, z));
         for (var x = 24; x < 33; x++) for (var z = -6; z < 10; z++) surface.Add((x, z));
 
-        var res = Walked(data, Flat(surface), bbox: (-5, -10, 40, 15));
+        var res = Walked(data, Flat(surface), bbox: new(-5, -10, 40, 15));
 
         await Assert.That(res.Connected).IsTrue();
         await Assert.That(res.Isolated).IsEmpty();
@@ -549,7 +550,7 @@ public sealed class TraversabilityTests
         var surface = new HashSet<(int, int)>();
         for (var x = 0; x < 30; x++) for (var z = 0; z < 4; z++) surface.Add((x, z));
 
-        var res = Walked(data, Flat(surface), bbox: (-5, -5, 40, 15));
+        var res = Walked(data, Flat(surface), bbox: new(-5, -5, 40, 15));
 
         await Assert.That(res.Connected).IsTrue();
     }
@@ -589,7 +590,7 @@ public sealed class TraversabilityTests
         var surface = new HashSet<(int, int)>();
         for (var x = 0; x < 30; x++) for (var z = 0; z < 4; z++) surface.Add((x, z));
 
-        var res = Walked(data, Flat(surface), bbox: (-5, -5, 35, 10));
+        var res = Walked(data, Flat(surface), bbox: new(-5, -5, 35, 10));
 
         await Assert.That(res.Connected).IsTrue();
         await Assert.That(res.Isolated).IsEmpty();

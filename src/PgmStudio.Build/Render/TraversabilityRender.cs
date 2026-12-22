@@ -7,29 +7,7 @@ using PgmStudio.Minecraft.Palette;
 
 namespace PgmStudio.Build.Render;
 
-/// <summary>
-/// Whether a player standing at spawn can walk to every objective — the reading a top-down cannot give,
-/// because a top-down shows where ground is and says nothing about whether it joins up. A column is
-/// <b>navigable</b> when it has ground and two clear blocks of headroom over it, <b>or</b> when it has
-/// neither but the map opens it to bridging — a void gap a build carries no ground
-/// over is still a route the moment PGM lets players bridge it, and a capture board routinely joins its
-/// islands exactly that way (<c>docs/pgm/water-lanes.md</c> §1). The
-/// navigable columns are split into 4-connected components, and every spawn/wool/monument/core region is
-/// coloured by the component its centre falls in. One dominant colour reading through every marker is a
-/// connected board; a marker in a second colour is cut off from the rest, however good the terrain looks
-/// from above.
-///
-/// <para>The render does not read the map's filters. Which void columns a board opens to bridging is
-/// <c>Analysis.Playability.Editability</c>'s answer — PGM's own first-rule-wins resolution over the place scope
-/// — and the caller that reaches both projects computes it and hands the set in, so the picture and the walk,
-/// coverage and dead-ground reads cannot disagree about it. A <b>water lane</b> is not in that set: it opens
-/// only after the match clock passes its timer, and no apply rule opens its footprint at kickoff, so it reads
-/// here as any other void, cut off until it opens.</para>
-///
-/// <para>This still falls short of the full question <c>Analysis.Playability.Traversability</c> asks of an
-/// imported map — no <c>never</c>/<c>restricted</c> apply-rule classes, just ground, headroom and the columns
-/// it is handed as bridgeable.</para>
-/// </summary>
+/// <summary>A picture of the ground a player can walk or bridge between, coloured by connected part, with each spawn and goal marked.</summary>
 public static class TraversabilityRender
 {
     /// <summary>One place a player spawns at or plays for, coloured by the component it stands in.</summary>

@@ -1,8 +1,6 @@
-using PgmStudio.Analysis.Playability;
-using PgmStudio.Pgm;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Analysis.Tests;
+namespace PgmStudio.Pgm.Tests;
 
 /// <summary>
 /// Whether a goal can be completed where it stands, under the void rule a studio map writes: the place side
@@ -38,7 +36,7 @@ public sealed class GoalEditsTests
         """;
 
     private static Editability.Result Zones(Dictionary<string, object?> doc, IEnumerable<(int, int)> y0) =>
-        Editability.Compute(doc, [.. y0], (-8, -8, 20, 20));
+        Editability.Compute(doc, [.. y0], new(-8, -8, 20, 20));
 
     private static IEnumerable<(int, int)> Square(int x0, int z0, int x1, int z1)
     {
@@ -92,6 +90,6 @@ public sealed class GoalEditsTests
     public async Task Without_a_y0_layer_nothing_is_said()
     {
         var doc = Doc(CoreAndMonument);
-        await Assert.That(GoalEdits.Check(doc, Editability.Compute(doc, null, (-8, -8, 20, 20)))).IsEmpty();
+        await Assert.That(GoalEdits.Check(doc, Editability.Compute(doc, null, new(-8, -8, 20, 20)))).IsEmpty();
     }
 }

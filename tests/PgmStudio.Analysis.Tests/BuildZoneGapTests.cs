@@ -43,8 +43,8 @@ public sealed class BuildZoneGapTests
               </regions>
             </map>
             """));
-        var grid = Editability.Compute(doc, floor, (0, 0, rows[0].Length, rows.Length));
-        return BuildZoneGap.Check(grid, occupied);
+        var grid = Editability.Compute(doc, floor, new(0, 0, rows[0].Length, rows.Length));
+        return BuildZoneGap.Check(grid.Front, occupied);
     }
 
     [Test]

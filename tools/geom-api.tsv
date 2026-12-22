@@ -91,6 +91,7 @@ ColumnRect.Along(Side)	A2	The run its side runs over: x for north and south, z f
 ColumnRect.Area	A2	How many columns it holds.	
 ColumnRect.Around(ColumnRect)	A2	The smallest rectangle holding both.	
 ColumnRect.Around(IEnumerable<(intX,intZ)>)	A2	The smallest rect holding every one of columns, which must not be empty — the footprint a read of a world's columns is drawn over.	
+ColumnRect.At(int)	A2	The column at a place counted as IndexOf counts it.	
 ColumnRect.Box(int,int)	A2	The blocks of this rect from minY to maxY, both included, as a BlockCuboid, which ends one past its last block.	
 ColumnRect.CenterX	A2		geom-manifest
 ColumnRect.CenterZ	A2		geom-manifest
@@ -101,6 +102,7 @@ ColumnRect.Depth	A2		geom-manifest
 ColumnRect.FromLast(int,int,int,int)	A2	The rect from its first and last column on each axis.	
 ColumnRect.FromSize(int,int,int,int)	A2	The rect from its min corner and its size along x and z.	
 ColumnRect.Grown(int)	A2	The rectangle with margin columns added on every side.	
+ColumnRect.IndexOf(Column)	A2	The place of a column it holds, counted row by row from the low corner, x first.	
 ColumnRect.Intersect(ColumnRect)	A2	The columns both hold, or null when they share none.	
 ColumnRect.IsEmpty	A2	Whether it holds no column.	
 ColumnRect.LastX	A2	The last column on the x axis, one before MaxX.	

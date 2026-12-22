@@ -1,6 +1,6 @@
 using PgmStudio.Build.Builder;
 using PgmStudio.Minecraft.Movement;
-using PgmStudio.Analysis.Playability;
+using PgmStudio.Pgm;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Palette;
 
@@ -30,13 +30,13 @@ public static class BuiltWalk
         var (ground, props, swum, lifts) =
             LaidColumns.ForWalk(built.World, built.Provenance, built.Columns ?? [], doors);
         var water = swum.Count == 0 ? null : swum;
-        if (zones is null) return (WorldWalk.OfBuilt(ground, props, [], water, lifts), null);
+        if (zones is null) return (WalkGround.OfBuilt(ground, props, [], water, lifts), null);
 
         var granted = zones.BridgeableCells().ToHashSet();
         foreach (var (x, z, _, top) in props)
             if (IsLava(built.World.GetBlock(x, top, z).Id) && zones.PlaceableOverGroundAt((x, z)))
                 granted.Add((x, z));
-        return (WorldWalk.OfBuilt(ground, props, granted, water, lifts), zones);
+        return (WalkGround.OfBuilt(ground, props, granted, water, lifts), zones);
     }
 
     private static IEnumerable<(int X, int Y, int Z)> Monuments(BuiltWorld built)

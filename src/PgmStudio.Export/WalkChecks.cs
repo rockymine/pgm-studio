@@ -7,6 +7,7 @@ using PgmStudio.World;
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
+using PgmStudio.Pgm;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
@@ -28,6 +29,10 @@ using PgmStudio.Build.Sketch;
 public sealed record MapWalk(Dict Doc, WalkGround Ground, Editability.Result? Zones = null,
     IReadOnlyList<NavPoint>? Declared = null, GoalEyes? Eyes = null, BuiltWorld? BuiltWorld = null)
 {
+    /// <summary>The walk over a map without a scan, on which nothing is walkable.</summary>
+    public static MapWalk Unscanned(Dict doc) =>
+        new(doc, new WalkGround(new HashSet<WalkPlace>(), new HashSet<WalkPlace>(), ColumnRect.FromSize(0, 0, 0, 0)) { Jumps = true });
+
     /// <summary>The walk over a board the studio has built, with its edit pass, its blocks and the built world.</summary>
     public static MapWalk Built(BuiltWorld built, Dict doc, IReadOnlyList<NavPoint>? declared = null)
     {
@@ -94,7 +99,7 @@ public static class WalkChecks
     /// asked where the edit pass is in hand and the walk has ground.</summary>
     [Check(CheckStation.Walk, Gate = "dead ground", Order = 2)]
     public static IEnumerable<Finding> NoDeadGround(MapWalk walk) =>
-        walk is { Zones: { } zones, Ground.Ground.Count: > 0 } ? DeadGround.Check(zones, walk.Ground, walk.Doc) : Findings.None;
+        walk is { Zones: { } zones, Ground.Ground.Count: > 0 } ? DeadGround.Check(zones.SealedCells(), zones.Over, walk.Ground, walk.Doc) : Findings.None;
 
     /// <summary>Every wool room is found and stood at, its walk to open sky asked where no enclosure laid its roof.</summary>
     [Check(CheckStation.Walk, Gate = "goals are found", Order = 3)]

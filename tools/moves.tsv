@@ -109,3 +109,7 @@ ZoneGaps.Grid.Index((intX,intZ))	PgmStudio.Analysis	PgmStudio.Geom	the zone repo
 ZoneGaps.Grid.HoleOf(Columns)	PgmStudio.Analysis	PgmStudio.Geom	the zone report and the measures find one gap with the same code
 Images.Form(int)	PgmStudio.Criteria	PgmStudio.Measures	a measure answers what it found and whose it is, and the criterion only lists its rule
 Images.Designed(WorldProvenance,(intX,intZ),int)	PgmStudio.Criteria	PgmStudio.Measures	a measure answers what it found and whose it is, and the criterion only lists its rule
+Editability.SayFor(Verdict,bool)	PgmStudio.Analysis	PgmStudio.Pgm	who may edit a column is read from the map document alone, so the checks of the document ask it without a scan
+Editability.Wrap(string,Say)	PgmStudio.Analysis	PgmStudio.Pgm	who may edit a column is read from the map document alone, so the checks of the document ask it without a scan
+Editability.Named(string)	PgmStudio.Analysis	PgmStudio.Pgm	who may edit a column is read from the map document alone, so the checks of the document ask it without a scan
+Editability.Settle(Say[],int,Say)	PgmStudio.Analysis	PgmStudio.Pgm	who may edit a column is read from the map document alone, so the checks of the document ask it without a scan

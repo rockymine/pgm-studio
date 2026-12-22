@@ -1,3 +1,4 @@
+using PgmStudio.Minecraft.Movement;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Builder;
 using PgmStudio.Analysis.Playability;
@@ -89,8 +90,8 @@ public sealed class BuiltWalkTests
         IntentGenerator.Apply(doc, built.Intent, built.Standing);
         NoPlacingInTheMoat(doc);
 
-        var terrain = new SegmentIndex(built.Columns!.Select(column => (column.X, column.Z, column.YFloor, column.YTop)));
-        await Assert.That(Traversability.Check(doc, WorldWalk.Ground(doc, terrain)).Connected).IsTrue()
+        var terrain = built.Columns!.Select(column => (column.X, column.Z, column.YFloor, column.YTop));
+        await Assert.That(Traversability.Check(doc, WalkGround.OfBuilt(terrain, [], BridgeableColumns.Of(built.World, doc))).Connected).IsTrue()
             .Because("the terrain alone runs dry under the channel");
 
         var walked = Traversability.Check(doc, BuiltWalk.Ground(built, doc));
