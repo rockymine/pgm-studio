@@ -29,7 +29,6 @@ public sealed class TeamTintWorldTests
 
     private static string Board(TerrainTheme theme, params SketchShape[] shapes) => new SketchLayout
     {
-        Setup = new SketchSetup { MirrorMode = "rot_180", Center = new SketchCenter { Cx = 0, Cz = 0 } },
         Layers = [SketchLayer.Ground([.. shapes], [])],
         Themes = new Dictionary<string, JsonElement>
         {
@@ -46,6 +45,7 @@ public sealed class TeamTintWorldTests
 
     private static MapIntent TwoTeams => new()
     {
+        Symmetry = new Fold(FoldMode.Rot180),
         Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
         Spawns =
         [

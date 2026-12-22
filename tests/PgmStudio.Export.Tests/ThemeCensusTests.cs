@@ -34,7 +34,6 @@ public sealed class ThemeCensusTests
     private static string Layout(Dictionary<string, JsonElement> themes, string mapTheme, params SketchShape[] shapes) =>
         new SketchLayout
         {
-            Setup = new SketchSetup { MirrorMode = "none", Center = new SketchCenter { Cx = 0, Cz = 0 } },
             Themes = themes,
             MapTheme = mapTheme,
             Layers = [SketchLayer.Ground(shapes.ToList(),

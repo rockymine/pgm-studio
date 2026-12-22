@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
@@ -574,15 +575,7 @@ public static class SketchGeometryEdit
         string.IsNullOrWhiteSpace(layoutJson) ? [] : JsonNode.Parse(layoutJson) as JsonObject ?? [];
 
     /// <summary>The symmetry a layout fans its mirroring groups by.</summary>
-    public static Fold FoldOf(JsonObject root)
-    {
-        var setup = root["setup"] as JsonObject;
-        return new SketchSetup
-        {
-            MirrorMode = setup?["mirror_mode"].Word() ?? new SketchSetup().MirrorMode,
-            Center = new SketchCenter { Cx = Number(setup?["center"]?["cx"]), Cz = Number(setup?["center"]?["cz"]) },
-        }.Fold;
-    }
+    public static Fold FoldOf(JsonObject root) => root["symmetry"].Deserialize<Fold>(SketchLayout.Json) ?? Fold.None;
 
     /// <summary>The outline of the shape at <paramref name="shapeId"/> as it stands, or null where the layout
     /// carries no such polygon.</summary>

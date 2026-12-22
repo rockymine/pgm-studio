@@ -1,6 +1,5 @@
 # writers-read-sketch: Only the reader names the sketch document's types.
 # file	member	count: the hits this rule still owes; written by codecheck debts writers, and a line may only fall
-src/PgmStudio.Api/Endpoints/AuthoringIntentEndpoints.cs	IntentPieceMoveEndpoint.BoardAsync	1
 src/PgmStudio.Api/Endpoints/CarriedShapes.cs	CarriedShapes.All	20
 src/PgmStudio.Api/Endpoints/MapSourceEndpoint.cs	MapSourceRequest	1
 src/PgmStudio.Api/Endpoints/SketchEndpoints.cs	SketchColumnsEndpoint.Configure	1
@@ -66,16 +65,17 @@ src/PgmStudio.Build/Reading/BuildOptions.cs	BuildOptions.OfSketch	2
 src/PgmStudio.Build/Reading/DressingScope.cs	DressingScope.DocOf	1
 src/PgmStudio.Build/Reading/DressingScope.cs	DressingScope.StackWaterOf	1
 src/PgmStudio.Build/Reading/DressingScope.cs	DressingScope.SymmetryOf	1
-src/PgmStudio.Build/Reading/RoomShapes.cs	RoomShapes.Fold	2
-src/PgmStudio.Build/Reading/RoomShapes.cs	RoomShapes.Ground	1
-src/PgmStudio.Build/Reading/RoomShapes.cs	RoomShapes.Of	1
-src/PgmStudio.Build/Reading/RoomShapes.cs	RoomShapes.Project	3
-src/PgmStudio.Build/Reading/RoomShapes.cs	RoomShapes.Room	1
-src/PgmStudio.Build/Reading/RoomShapes.cs	RoomShapes.Shape	1
-src/PgmStudio.Build/Reading/RoomShapes.cs	RoomShapes.Sparse	1
+src/PgmStudio.Build/Reading/ProjectedLayout.cs	ProjectedLayout.Ground	1
+src/PgmStudio.Build/Reading/ProjectedLayout.cs	ProjectedLayout.Of	1
+src/PgmStudio.Build/Reading/ProjectedLayout.cs	ProjectedLayout.Room	1
+src/PgmStudio.Build/Reading/ProjectedLayout.cs	ProjectedLayout.RoomsIn	1
+src/PgmStudio.Build/Reading/ProjectedLayout.cs	ProjectedLayout.RoomsOf	1
+src/PgmStudio.Build/Reading/ProjectedLayout.cs	ProjectedLayout.Shape	1
+src/PgmStudio.Build/Reading/ProjectedLayout.cs	ProjectedLayout.Sparse	1
+src/PgmStudio.Build/Reading/ProjectedLayout.cs	ProjectedLayout.Stored	2
 src/PgmStudio.Build/Reading/RoomStyleScope.cs	RoomStyleScope.StylesOf	2
 src/PgmStudio.Build/Reading/SketchGround.cs	SketchGround.MirroredImages	2
-src/PgmStudio.Build/Reading/SketchLayoutCheck.cs	SketchLayoutCheck.Check	6
+src/PgmStudio.Build/Reading/SketchLayoutCheck.cs	SketchLayoutCheck.Check	5
 src/PgmStudio.Build/Reading/SketchLayoutCheck.cs	SketchLayoutCheck.CutsNothing	1
 src/PgmStudio.Build/Reading/SketchLayoutCheck.cs	SketchLayoutCheck.Groups	2
 src/PgmStudio.Build/Reading/SketchLayoutCheck.cs	SketchLayoutCheck.HasProps	1
@@ -87,7 +87,6 @@ src/PgmStudio.Build/Reading/SketchLayoutCheck.cs	SketchLayoutCheck.Things	2
 src/PgmStudio.Build/Reading/SketchLayoutCheck.cs	SketchLayoutCheck.TooLarge	1
 src/PgmStudio.Build/Reading/SketchLayoutCheck.cs	SketchLayoutCheck.Unfinished	1
 src/PgmStudio.Build/Reading/SketchLayoutCheck.cs	SketchLayoutCheck.UnstatedRecipes	1
-src/PgmStudio.Build/Reading/SketchPlayCheck.cs	SketchPlayCheck.Check	1
 src/PgmStudio.Build/Reading/TerrainThemeScope.cs	TerrainThemeScope.BedOf	1
 src/PgmStudio.Build/Reading/TerrainThemeScope.cs	TerrainThemeScope.BedsOf	1
 src/PgmStudio.Build/Reading/TerrainThemeScope.cs	TerrainThemeScope.Check	2
@@ -96,18 +95,17 @@ src/PgmStudio.Build/Reading/TerrainThemeScope.cs	TerrainThemeScope.MapThemeName	
 src/PgmStudio.Build/Reading/TerrainThemeScope.cs	TerrainThemeScope.RulesOf	1
 src/PgmStudio.Build/Reading/TerrainThemeScope.cs	TerrainThemeScope.ThemeAt	4
 src/PgmStudio.Build/Reading/TerrainThemeScope.cs	TerrainThemeScope.ThemesOf	1
-src/PgmStudio.Build/Reading/WoolDoors.cs	WoolDoors.Over	1
 src/PgmStudio.Build/Render/LayoutPicture.cs	LayoutPicture.Of	1
 src/PgmStudio.Build/Render/LayoutPicture.cs	LayoutPicture.Svg	1
 src/PgmStudio.Build/Sketch/FootprintProbe.cs	Request	1
 src/PgmStudio.Build/Sketch/GroundFixes.cs	GroundFixes.Movable	1
 src/PgmStudio.Build/Sketch/GroundFixes.cs	GroundFixes.Run	1
-src/PgmStudio.Build/Sketch/IslandSimplifier.cs	IslandSimplifier.Simplify	6
-src/PgmStudio.Build/Sketch/IslandSimplifier.cs	IslandSimplifier.SimplifyMap	5
+src/PgmStudio.Build/Sketch/IslandSimplifier.cs	IslandSimplifier.Simplify	4
+src/PgmStudio.Build/Sketch/IslandSimplifier.cs	IslandSimplifier.SimplifyMap	4
 src/PgmStudio.Build/Sketch/IslandSimplifier.cs	Result	1
 src/PgmStudio.Build/Sketch/PlaceShape.cs	PlaceShape.TakeOver	2
 src/PgmStudio.Build/Sketch/ShapeEdges.cs	ShapeEdges.Text	2
-src/PgmStudio.Build/Sketch/SketchGeometryEdit.cs	SketchGeometryEdit.FoldOf	2
+src/PgmStudio.Build/Sketch/SketchGeometryEdit.cs	SketchGeometryEdit.FoldOf	1
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.AddsOverSubtracts	1
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.Built	1
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.BuiltSurfaces	1
@@ -164,11 +162,9 @@ src/PgmStudio.Build/Sketch/SketchTerraform.cs	SketchTerraform.SpecOf	1
 src/PgmStudio.Build/Sketch/SketchTerraform.cs	SketchTerraform.TopsOf	2
 src/PgmStudio.Data/Compose/ComposedBoardLibrary.cs	ComposedBoardLibrary.Compose	1
 src/PgmStudio.Data/Compose/ComposedBoardLibrary.cs	ComposedBoardLibrary.RedrawAsync	1
-src/PgmStudio.Data/Compose/ComposedBoardLibrary.cs	ComposedBoardLibrary.SketchOf	2
+src/PgmStudio.Data/Compose/ComposedBoardLibrary.cs	ComposedBoardLibrary.SketchOf	1
 src/PgmStudio.Data/Compose/ComposedBoardLibrary.cs	ComposedBoardSketch	1
-src/PgmStudio.Export/DocumentChecks.cs	DocumentChecks.Measures	1
 src/PgmStudio.Export/DocumentChecks.cs	DocumentChecks.Rooms	2
-src/PgmStudio.Export/MapCriteria.cs	MapCriteria.LaidTo	1
 src/PgmStudio.Export/RockTone.cs	RockTone.Check	2
 src/PgmStudio.Export/RockTone.cs	RockTone.Standing	1
 src/PgmStudio.Export/SketchMaterialGate.cs	SketchMaterialGate.Materials	2

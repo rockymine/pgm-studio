@@ -19,8 +19,7 @@ public sealed class SketchRasterizerTests
     {
         // mirror centre far away + mirrors:false → no mirror copy, just the primary rect.
         var cells = Raster("""
-        {"setup":{"mirror_mode":"mirror_x","center":{"cx":1000,"cz":0}},
-         "layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","override":false,"min_x":0,"max_x":4,"min_z":0,"max_z":4}],
+        {"symmetry":{"mode":"mirror_x","centerX":1000,"centerZ":0},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","override":false,"min_x":0,"max_x":4,"min_z":0,"max_z":4}],
                    "groups":[{"id":"i1","name":"A","mirrors":false,"shapeIds":["a"]}]} }]}
         """);
         await Assert.That(cells.Count).IsEqualTo(16);            // 4×4
@@ -33,8 +32,7 @@ public sealed class SketchRasterizerTests
     public async Task A_round_ended_path_covers_past_its_ends_where_a_square_one_stops()
     {
         static string Path(string ends) => $$$"""
-        {"setup":{"mirror_mode":"mirror_x","center":{"cx":1000,"cz":0}},
-         "layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"polyline","operation":"add","override":false,
+        {"symmetry":{"mode":"mirror_x","centerX":1000,"centerZ":0},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"polyline","operation":"add","override":false,
                    "vertices":[[0.5,0.5],[10.5,0.5]],"radius":2{{{ends}}}}],
                    "groups":[{"id":"i1","name":"A","mirrors":false,"shapeIds":["a"]}]} }]}
         """;
@@ -60,8 +58,7 @@ public sealed class SketchRasterizerTests
         // deck spanning the middle at the same top over a floor of 16. Where they overlap the column is the
         // island's — and the same on the image, which is the whole point.
         var columns = SketchRasterizer.RasterizeColumns("""
-        {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},
-         "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
+        {"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},"layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
            {"id":"island","type":"rectangle","operation":"add","min_x":-6,"max_x":6,"min_z":-6,"max_z":-1,
             "floor":0,"height":20},
            {"id":"deck","type":"rectangle","operation":"add","min_x":-2,"max_x":2,"min_z":-2,"max_z":2,
@@ -92,8 +89,7 @@ public sealed class SketchRasterizerTests
         // ground's own floor, not from y4 over a shaft. Where the same wall stands over nothing — a deck past
         // the ground's edge — its stated floor is kept, because the gap under a deck is drawn on purpose.
         var columns = SketchRasterizer.RasterizeColumns("""
-        {"setup":{"mirror_mode":"mirror_x","center":{"cx":1000,"cz":0}},
-         "layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
+        {"symmetry":{"mode":"mirror_x","centerX":1000,"centerZ":0},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
             {"id":"mass","type":"rectangle","operation":"add","override":false,"min_x":0,"max_x":10,"min_z":0,"max_z":10,"floor":0,"height":10},
             {"id":"wall","type":"rectangle","operation":"add","override":true,"min_x":8,"max_x":14,"min_z":0,"max_z":2,"floor":4,"height":8},
             {"id":"deck","type":"rectangle","operation":"add","override":true,"min_x":2,"max_x":4,"min_z":4,"max_z":6,"floor":14,"height":2}],
@@ -112,8 +108,7 @@ public sealed class SketchRasterizerTests
     public async Task Subtract_carves_an_interior_hole()
     {
         var cells = Raster("""
-        {"setup":{"mirror_mode":"mirror_x","center":{"cx":1000,"cz":0}},
-         "layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
+        {"symmetry":{"mode":"mirror_x","centerX":1000,"centerZ":0},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
             {"id":"a","type":"rectangle","operation":"add","override":false,"min_x":0,"max_x":10,"min_z":0,"max_z":10},
             {"id":"b","type":"rectangle","operation":"subtract","override":false,"min_x":3,"max_x":7,"min_z":3,"max_z":7}],
           "groups":[{"id":"i1","name":"A","mirrors":false,"shapeIds":["a","b"]}]} }]}
@@ -128,8 +123,7 @@ public sealed class SketchRasterizerTests
     public async Task Mirror_x_adds_a_reflected_copy()
     {
         var cells = Raster("""
-        {"setup":{"mirror_mode":"mirror_x","center":{"cx":0,"cz":0}},
-         "layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","override":false,"min_x":20,"max_x":24,"min_z":0,"max_z":4}],
+        {"symmetry":{"mode":"mirror_x","centerX":0,"centerZ":0},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","override":false,"min_x":20,"max_x":24,"min_z":0,"max_z":4}],
                    "groups":[{"id":"i1","name":"A","mirrors":true,"shapeIds":["a"]}]} }]}
         """);
         await Assert.That(cells.Count).IsEqualTo(32);            // 16 primary + 16 mirrored
@@ -143,8 +137,7 @@ public sealed class SketchRasterizerTests
         // mirror_d1 across (0,0) maps (x,z) → (z,x): the rect at x∈[20,24],z∈[0,4] reflects to x∈[0,4],z∈[20,24].
         // Guards against the diagonal axes silently falling through to an identity transform.
         var cells = Raster("""
-        {"setup":{"mirror_mode":"mirror_d1","center":{"cx":0,"cz":0}},
-         "layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","override":false,"min_x":20,"max_x":24,"min_z":0,"max_z":4}],
+        {"symmetry":{"mode":"mirror_d1","centerX":0,"centerZ":0},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","override":false,"min_x":20,"max_x":24,"min_z":0,"max_z":4}],
                    "groups":[{"id":"i1","name":"A","mirrors":true,"shapeIds":["a"]}]} }]}
         """);
         await Assert.That(cells.Count).IsEqualTo(32);            // 16 primary + 16 reflected (disjoint)
@@ -156,8 +149,7 @@ public sealed class SketchRasterizerTests
     public async Task Circle_rasterizes_a_disc()
     {
         var cells = Raster("""
-        {"setup":{"mirror_mode":"mirror_x","center":{"cx":1000,"cz":0}},
-         "layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"circle","operation":"add","override":false,"center_x":0,"center_z":0,"radius":5}],
+        {"symmetry":{"mode":"mirror_x","centerX":1000,"centerZ":0},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"circle","operation":"add","override":false,"center_x":0,"center_z":0,"radius":5}],
                    "groups":[{"id":"i1","name":"A","mirrors":false,"shapeIds":["a"]}]} }]}
         """);
         await Assert.That(cells.Contains((0, 0))).IsTrue();      // centre
@@ -170,8 +162,7 @@ public sealed class SketchRasterizerTests
     public async Task Polygon_rasterizes_its_interior()
     {
         var cells = Raster("""
-        {"setup":{"mirror_mode":"mirror_x","center":{"cx":1000,"cz":0}},
-         "layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"polygon","operation":"add","override":false,"vertices":[[0,0],[10,0],[0,10]]}],
+        {"symmetry":{"mode":"mirror_x","centerX":1000,"centerZ":0},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"polygon","operation":"add","override":false,"vertices":[[0,0],[10,0],[0,10]]}],
                    "groups":[{"id":"i1","name":"A","mirrors":false,"shapeIds":["a"]}]} }]}
         """);
         await Assert.That(cells.Contains((1, 1))).IsTrue();      // inside (x+z < 10)
@@ -192,8 +183,7 @@ public sealed class SketchRasterizerTests
     {
         // Floor = elevation, Height = thickness: floor 3 + height 12 → the column spans [3, 15].
         var cells = SketchRasterizer.RasterizeColumns("""
-        {"setup":{"mirror_mode":"mirror_x","center":{"cx":1000,"cz":0}},
-         "layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":0,"max_x":4,"min_z":0,"max_z":4,"height":12,"floor":3}],
+        {"symmetry":{"mode":"mirror_x","centerX":1000,"centerZ":0},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":0,"max_x":4,"min_z":0,"max_z":4,"height":12,"floor":3}],
                    "groups":[{"id":"i1","mirrors":false,"shapeIds":["a"]}]} }]}
         """);
         await Assert.That(cells.Count).IsEqualTo(16);
@@ -205,8 +195,7 @@ public sealed class SketchRasterizerTests
     {
         // A shape with no height is one block tall (top 1, floor 0) — never zero-height.
         var cells = SketchRasterizer.RasterizeColumns("""
-        {"setup":{"mirror_mode":"mirror_x","center":{"cx":1000,"cz":0}},
-         "layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":0,"max_x":4,"min_z":0,"max_z":4}],
+        {"symmetry":{"mode":"mirror_x","centerX":1000,"centerZ":0},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":0,"max_x":4,"min_z":0,"max_z":4}],
                    "groups":[{"id":"i1","mirrors":false,"shapeIds":["a"]}]} }]}
         """);
         await Assert.That(cells.All(c => c.YTop == 1 && c.YFloor == 0)).IsTrue();
@@ -217,8 +206,7 @@ public sealed class SketchRasterizerTests
     {
         // Legacy/out-of-range stored values are clamped on finish: floor >= 0, top >= 1.
         var cells = SketchRasterizer.RasterizeColumns("""
-        {"setup":{"mirror_mode":"mirror_x","center":{"cx":1000,"cz":0}},
-         "layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":0,"max_x":4,"min_z":0,"max_z":4,"height":-5,"floor":-2}],
+        {"symmetry":{"mode":"mirror_x","centerX":1000,"centerZ":0},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":0,"max_x":4,"min_z":0,"max_z":4,"height":-5,"floor":-2}],
                    "groups":[{"id":"i1","mirrors":false,"shapeIds":["a"]}]} }]}
         """);
         await Assert.That(cells.All(c => c.YTop == 1 && c.YFloor == 0)).IsTrue();
@@ -229,8 +217,7 @@ public sealed class SketchRasterizerTests
     {
         // A 10×10 polygon: north edge (z=0) at 0, south edge (z=10) at 20 → YTop rises with z.
         var cells = SketchRasterizer.RasterizeColumns("""
-        {"setup":{"mirror_mode":"mirror_x","center":{"cx":1000,"cz":0}},
-         "layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"polygon","operation":"add",
+        {"symmetry":{"mode":"mirror_x","centerX":1000,"centerZ":0},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"polygon","operation":"add",
             "vertices":[[0,0],[10,0],[10,10],[0,10]],"anchor_heights":[0,0,20,20]}],
                    "groups":[{"id":"i1","mirrors":false,"shapeIds":["a"]}]} }]}
         """);
@@ -245,8 +232,7 @@ public sealed class SketchRasterizerTests
         // Same ramp but elevated: floor 10 lifts every column, so YFloor is 10 and each top is
         // 10 + the per-vertex thickness (thickness = anchor_heights, not an absolute top).
         var cells = SketchRasterizer.RasterizeColumns("""
-        {"setup":{"mirror_mode":"mirror_x","center":{"cx":1000,"cz":0}},
-         "layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"polygon","operation":"add",
+        {"symmetry":{"mode":"mirror_x","centerX":1000,"centerZ":0},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"polygon","operation":"add",
             "vertices":[[0,0],[10,0],[10,10],[0,10]],"anchor_heights":[4,4,20,20],"floor":10}],
                    "groups":[{"id":"i1","mirrors":false,"shapeIds":["a"]}]} }]}
         """);
@@ -261,8 +247,7 @@ public sealed class SketchRasterizerTests
         // Two layers over the same footprint: ground (base 0, height 5) + a sky bridge (base 20, height 4).
         // The shared column carries both segments — [0,5] and [20,24] — not one merged span.
         var cells = SketchRasterizer.RasterizeColumns("""
-        {"setup":{"mirror_mode":"mirror_x","center":{"cx":1000,"cz":0}},
-         "layers":[
+        {"symmetry":{"mode":"mirror_x","centerX":1000,"centerZ":0},"layers":[
            {"base_y":0,"layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":0,"max_x":4,"min_z":0,"max_z":4,"height":5}],"groups":[{"id":"i1","mirrors":false,"shapeIds":["a"]}]}},
            {"base_y":20,"layout":{"shapes":[{"id":"b","type":"rectangle","operation":"add","min_x":0,"max_x":4,"min_z":0,"max_z":4,"height":4}],"groups":[{"id":"i2","mirrors":false,"shapeIds":["b"]}]}}
          ]}
@@ -278,8 +263,7 @@ public sealed class SketchRasterizerTests
     {
         // A board with nothing stacked on it is a stack of one, and the mirror fans it the same way.
         var cells = SketchRasterizer.Rasterize("""
-        {"setup":{"mirror_mode":"mirror_x","center":{"cx":1000,"cz":0}},
-         "layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":0,"max_x":4,"min_z":0,"max_z":4}],"groups":[{"id":"i1","mirrors":false,"shapeIds":["a"]}]} }]}
+        {"symmetry":{"mode":"mirror_x","centerX":1000,"centerZ":0},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":0,"max_x":4,"min_z":0,"max_z":4}],"groups":[{"id":"i1","mirrors":false,"shapeIds":["a"]}]} }]}
         """).ToHashSet();
         await Assert.That(cells.Count).IsEqualTo(16);
     }
@@ -289,8 +273,7 @@ public sealed class SketchRasterizerTests
     {
         // rot_180 of a height-12 rect about the origin: both the primary and its mirror are at YTop 12.
         var cells = SketchRasterizer.RasterizeColumns("""
-        {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},
-         "layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":4,"max_x":8,"min_z":4,"max_z":8,"height":12}],
+        {"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":4,"max_x":8,"min_z":4,"max_z":8,"height":12}],
                    "groups":[{"id":"i1","mirrors":true,"shapeIds":["a"]}]} }]}
         """);
         await Assert.That(cells.Any(c => c.X >= 4 && c.YTop == 12)).IsTrue();   // primary
@@ -305,8 +288,7 @@ public sealed class SketchRasterizerTests
         // whose mask reaches it must therefore leave it alone — while the ground either side of it still
         // takes the lift, which is what makes the Hill worth having.
         const string board = """
-        {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},
-         "layers":[{"id":"ground","base_y":0,"layout":{
+        {"symmetry":{"mode":"none","centerX":0,"centerZ":0},"layers":[{"id":"ground","base_y":0,"layout":{
            "shapes":[
              {"id":"s0","type":"polygon","operation":"add","height":14,
               "vertices":[[-20,0],[20,0],[20,60],[-20,60]]},
@@ -334,8 +316,7 @@ public sealed class SketchRasterizerTests
         // ground beside it, so the shape has to say so itself. What comes back is the marked shape's own
         // footprint, and only that — the ground round it is still ground to dress.
         var kept = SketchRasterizer.KeepClearCells(SketchLayout.Parse("""
-        {"setup":{"mirror_mode":"mirror_x","center":{"cx":1000,"cz":0}},
-         "layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
+        {"symmetry":{"mode":"mirror_x","centerX":1000,"centerZ":0},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
             {"id":"a","type":"rectangle","operation":"add","min_x":0,"max_x":10,"min_z":0,"max_z":10},
             {"id":"w","type":"rectangle","operation":"add","override":true,"keepClear":true,
              "min_x":2,"max_x":4,"min_z":0,"max_z":10}],
@@ -355,8 +336,7 @@ public sealed class SketchRasterizerTests
         // A prop is fanned through the symmetry frame, so a keep-out that held on one half only would decline
         // one image of a pair and place the other.
         var kept = SketchRasterizer.KeepClearCells(SketchLayout.Parse("""
-        {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},
-         "layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
+        {"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
             {"id":"w","type":"rectangle","operation":"add","keepClear":true,
              "min_x":4,"max_x":6,"min_z":4,"max_z":6}],
           "groups":[{"id":"i1","name":"A","mirrors":true,"shapeIds":["w"]}]} }]}
@@ -370,8 +350,7 @@ public sealed class SketchRasterizerTests
     public async Task An_unmarked_layout_keeps_nothing_clear()
     {
         var kept = SketchRasterizer.KeepClearCells(SketchLayout.Parse("""
-        {"setup":{"mirror_mode":"mirror_x","center":{"cx":1000,"cz":0}},
-         "layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
+        {"symmetry":{"mode":"mirror_x","centerX":1000,"centerZ":0},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
             {"id":"a","type":"rectangle","operation":"add","min_x":0,"max_x":10,"min_z":0,"max_z":10}],
           "groups":[{"id":"i1","name":"A","mirrors":false,"shapeIds":["a"]}]} }]}
         """));
@@ -386,8 +365,7 @@ public sealed class SketchRasterizerTests
 
     private static string Hillside(string seat) =>
         """
-        {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},
-         "things":[{"id":"thing","kind":"schematic"}],
+        {"symmetry":{"mode":"none","centerX":0,"centerZ":0},"things":[{"id":"thing","kind":"schematic"}],
          "layers":[
            {"id":"ground","base_y":0,"layout":{"shapes":[
               {"id":"g0","type":"rectangle","operation":"add","min_x":0,"max_x":12,"min_z":0,"max_z":12,"floor":0,"height":9},
@@ -434,8 +412,7 @@ public sealed class SketchRasterizerTests
     public async Task Layers_of_one_thing_seat_together()
     {
         const string json = """
-        {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},
-         "things":[{"id":"thing","kind":"schematic"}],
+        {"symmetry":{"mode":"none","centerX":0,"centerZ":0},"things":[{"id":"thing","kind":"schematic"}],
          "layers":[
            {"id":"ground","base_y":0,"layout":{"shapes":[
               {"id":"g0","type":"rectangle","operation":"add","min_x":0,"max_x":12,"min_z":0,"max_z":12,"floor":0,"height":9}],
@@ -464,8 +441,7 @@ public sealed class SketchRasterizerTests
         // A slab drawn INSIDE the ground's own span, and a second one hanging over it with nothing beneath.
         string Board(string thing) =>
             """
-            {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},
-             "things":[{"id":"thing","kind":"schematic"}],
+            {"symmetry":{"mode":"none","centerX":0,"centerZ":0},"things":[{"id":"thing","kind":"schematic"}],
              "layers":[
                {"id":"ground","base_y":0,"layout":{"shapes":[
                   {"id":"g0","type":"rectangle","operation":"add","min_x":0,"max_x":20,"min_z":0,"max_z":20,"floor":0,"height":9}],
@@ -495,8 +471,7 @@ public sealed class SketchRasterizerTests
     public async Task A_held_shape_keeps_its_own_top_on_both_sides_of_a_mirror()
     {
         var columns = SketchRasterizer.RasterizeColumns("""
-        {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},
-         "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
+        {"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},"layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
             {"id":"meadow","type":"rectangle","operation":"add","min_x":-20,"max_x":20,"min_z":10,"max_z":30,
              "floor":0,"height":12},
             {"id":"terrace","type":"rectangle","operation":"add","min_x":-20,"max_x":20,"min_z":30,"max_z":50,
@@ -523,8 +498,7 @@ public sealed class SketchRasterizerTests
     public async Task A_quarter_turn_orbit_carries_the_stack_onto_all_four_images()
     {
         var columns = SketchRasterizer.RasterizeColumns("""
-        {"setup":{"mirror_mode":"rot_90","center":{"cx":0,"cz":0}},
-         "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
+        {"symmetry":{"mode":"rot_90","centerX":0,"centerZ":0},"layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
             {"id":"q","type":"rectangle","operation":"add","min_x":-40,"max_x":-10,"min_z":-40,"max_z":-10,"floor":0,"height":4}],
           "groups":[{"id":"team","name":"Team","mirrors":true,"shapeIds":["q"]}]}}],
          "modifiers":[{"id":"knoll","op":"mound","rise":10,

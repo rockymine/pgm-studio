@@ -15,7 +15,7 @@ public sealed class SketchGroundStagesTests
     // and both stand clear of the standing shapes.
     private static string Board(bool grouped) => $$"""
     {
-      "setup": { "mirror_mode": "rot_180", "center": { "cx": 0, "cz": 0 } },
+      "symmetry": { "mode": "rot_180", "centerX": 0, "centerZ": 0 },
       "layers": [{ "id": "ground", "base_y": 0, "layout": {
         "shapes": [
           { "id": "plate", "type": "polygon", "operation": "add",
@@ -120,7 +120,7 @@ public sealed class SketchGroundStagesTests
     {
         const string board = """
         {
-          "setup": { "mirror_mode": "none", "center": { "cx": 0, "cz": 0 } },
+          "symmetry": { "mode": "none", "centerX": 0, "centerZ": 0 },
           "layers": [{ "id": "ground", "base_y": 0, "layout": {
             "shapes": [
               { "id": "plate", "type": "rectangle", "operation": "add", "min_x": 0, "min_z": 0, "max_x": 20, "max_z": 20, "height": 5 },
@@ -141,7 +141,7 @@ public sealed class SketchGroundStagesTests
     {
         const string board = """
         {
-          "setup": { "mirror_mode": "none", "center": { "cx": 0, "cz": 0 } },
+          "symmetry": { "mode": "none", "centerX": 0, "centerZ": 0 },
           "layers": [{ "id": "ground", "base_y": 0, "layout": {
             "shapes": [
               { "id": "plate", "type": "rectangle", "operation": "add", "min_x": 0, "min_z": 0, "max_x": 20, "max_z": 20, "height": 5 },

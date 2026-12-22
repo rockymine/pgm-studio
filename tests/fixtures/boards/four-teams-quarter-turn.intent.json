@@ -1,4 +1,5 @@
 {
+  "symmetry": {"mode": "rot_90", "centerX": 0, "centerZ": 0},
   "teams": [
     { "id": "red",    "name": "Red",    "color": "red" },
     { "id": "blue",   "name": "Blue",   "color": "blue" },

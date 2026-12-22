@@ -25,6 +25,6 @@ public sealed class SketchCentreTests
             .Where(finding => finding.Rule == SketchRules.CentreSplitsBlocks).ToList();
 
         await Assert.That(findings.Count).IsEqualTo(refused ? 1 : 0);
-        await Assert.That(findings.All(finding => finding.Severity == Severity.Refusal && finding.Field == "setup.center")).IsTrue();
+        await Assert.That(findings.All(finding => finding.Severity == Severity.Refusal && finding.Field == "symmetry")).IsTrue();
     }
 }

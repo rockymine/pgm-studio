@@ -21,7 +21,7 @@ public sealed class ControlPointPieceTests
 
     private static (MapIntent Intent, string Id) Placed(int x, int z)
     {
-        var (added, id, refused) = PlayPieceAdd.Apply(Board(), PieceKinds.ControlPoint, new Rectangle(x, z, x + 1, z + 1), board: Rotated);
+        var (added, id, refused) = PlayPieceAdd.Apply(Board() with { Symmetry = Rotated }, PieceKinds.ControlPoint, new Rectangle(x, z, x + 1, z + 1));
         if (refused.Count > 0) throw new InvalidOperationException(refused[0].Message);
         return (added!, id);
     }
@@ -52,7 +52,7 @@ public sealed class ControlPointPieceTests
     public async Task A_move_carries_the_image_the_rotated_way()
     {
         var (added, id) = Placed(20, -30);
-        var (moved, refused) = PlayPieceMove.Apply(added, id, null, new Rectangle(19, -31, 26, -24), board: Rotated);
+        var (moved, refused) = PlayPieceMove.Apply(added, id, null, new Rectangle(19, -31, 26, -24));
 
         await Assert.That(refused.Count).IsEqualTo(0);
         var pieces = PlayPieces.Of(moved!).Where(piece => piece.Kind == PieceKinds.ControlPoint).ToList();
@@ -64,7 +64,7 @@ public sealed class ControlPointPieceTests
     public async Task A_resize_takes_the_longer_side_on_every_image_and_refuses_past_fifteen()
     {
         var (added, id) = Placed(20, -30);
-        var (grown, refused) = PlayPieceMove.Apply(added, id, null, new Rectangle(17, -33, 26, -26), board: Rotated);
+        var (grown, refused) = PlayPieceMove.Apply(added, id, null, new Rectangle(17, -33, 26, -26));
 
         await Assert.That(refused.Count).IsEqualTo(0);
         await Assert.That(grown!.ControlPoints!.Select(point => point.Size)).IsEquivalentTo(new[] { 9, 9 });
@@ -72,7 +72,7 @@ public sealed class ControlPointPieceTests
         await Assert.That(piece.Rect.MaxX - piece.Rect.MinX).IsEqualTo(9);
         await Assert.That(piece.Rect.MinX).IsEqualTo(17).Because("the pad stands in the middle of the dragged rectangle");
 
-        var (tooBig, why) = PlayPieceMove.Apply(added, id, null, new Rectangle(17, -33, 34, -26), board: Rotated);
+        var (tooBig, why) = PlayPieceMove.Apply(added, id, null, new Rectangle(17, -33, 34, -26));
         await Assert.That(tooBig).IsNull();
         await Assert.That(why.Single().Field).IsEqualTo("placed");
     }
@@ -81,8 +81,8 @@ public sealed class ControlPointPieceTests
     public async Task A_shape_is_the_points_on_every_image_and_a_name_the_named_ones()
     {
         var (added, id) = Placed(20, -30);
-        var (disc, _) = PlayPieceSettings.Apply(added, id, PieceSettings.Shape, new PieceValue(Text: ControlPointShapes.Disc), board: Rotated);
-        var (named, _) = PlayPieceSettings.Apply(disc!, id, PieceSettings.Name, new PieceValue(Text: "Mill"), board: Rotated);
+        var (disc, _) = PlayPieceSettings.Apply(added, id, PieceSettings.Shape, new PieceValue(Text: ControlPointShapes.Disc));
+        var (named, _) = PlayPieceSettings.Apply(disc!, id, PieceSettings.Name, new PieceValue(Text: "Mill"));
 
         await Assert.That(named!.ControlPoints!.Select(point => point.Shape)).IsEquivalentTo(new[] { "disc", "disc" });
         await Assert.That(named.ControlPoints!.Select(point => point.Name)).IsEquivalentTo(new[] { "Mill", "" });
@@ -105,8 +105,8 @@ public sealed class ControlPointPieceTests
     public async Task A_point_deletes_with_its_image_and_does_not_turn()
     {
         var (added, id) = Placed(20, -30);
-        var (turned, refused) = PlayPieceMove.Turn(added, id, null, 1, board: Rotated);
-        var (deleted, _) = PlayPieceAdd.Delete(added, id, board: Rotated);
+        var (turned, refused) = PlayPieceMove.Turn(added, id, null, 1);
+        var (deleted, _) = PlayPieceAdd.Delete(added, id);
 
         await Assert.That(turned).IsNull();
         await Assert.That(refused.Single().Field).IsEqualTo("turn");

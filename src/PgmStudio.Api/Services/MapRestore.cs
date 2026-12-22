@@ -45,7 +45,7 @@ public static class MapRestore
         {
             // A layout is restored as the store keeps one, its room shapes folded into their records.
             var data = kind == ArtifactKind.SketchLayoutJson
-                ? Encoding.UTF8.GetBytes(RoomShapes.Fold(Encoding.UTF8.GetString(kept))) : kept;
+                ? Encoding.UTF8.GetBytes(ProjectedLayout.Stored(Encoding.UTF8.GetString(kept))) : kept;
             if (await artifacts.LoadAsync(map.Id, kind, ct) is not { } held || !held.AsSpan().SequenceEqual(data))
                 writes[kind] = data;
         }

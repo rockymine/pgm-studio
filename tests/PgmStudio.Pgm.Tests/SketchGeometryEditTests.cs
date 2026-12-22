@@ -14,7 +14,7 @@ namespace PgmStudio.Pgm.Tests;
 public sealed class SketchGeometryEditTests
 {
     private const string Board = """
-        {"setup":{"mirror_mode":"rot_180"},
+        {"symmetry":{"mode":"rot_180"},
          "unknownToEveryReader":{"kept":true},
          "layers":[
            {"id":"ground","base_y":0,"layout":{
@@ -194,8 +194,7 @@ public sealed class SketchGeometryEditTests
     /// <summary>A 28 × 28 hexagon whose corner at (28,28) is raised to 16 and whose middle of the east wall,
     /// (28,14), dips to 4 — a slope a point edit can keep or lose.</summary>
     private const string Sloped = """
-        {"setup":{"mirror_mode":"mirror_x","center":{"cx":1000,"cz":0}},
-         "layers":[{"id":"ground","base_y":0,"layout":{
+        {"symmetry":{"mode":"mirror_x","centerX":1000,"centerZ":0},"layers":[{"id":"ground","base_y":0,"layout":{
            "shapes":[{"id":"hill","type":"polygon","operation":"add","floor":0,"height":6,
                       "vertices":[[0,0],[28,0],[28,14],[28,28],[0,28],[0,14]],
                       "anchor_heights":[6,6,4,16,6,6]}],
@@ -223,8 +222,7 @@ public sealed class SketchGeometryEditTests
     public async Task A_height_halfway_between_two_courses_rounds_up_on_every_edge([Matrix(0, 1, 2, 3, 4, 5, 6, 7)] int edge)
     {
         const string leaning = """
-            {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},
-             "layers":[{"id":"ground","base_y":0,"layout":{
+            {"symmetry":{"mode":"none","centerX":0,"centerZ":0},"layers":[{"id":"ground","base_y":0,"layout":{
                "shapes":[{"id":"hill","type":"polygon","operation":"add","floor":0,
                           "vertices":[[3,1],[17,4],[30,2],[41,13],[38,29],[23,34],[9,31],[1,17]],
                           "anchor_heights":[4,7,4,7,4,7,4,7]}],

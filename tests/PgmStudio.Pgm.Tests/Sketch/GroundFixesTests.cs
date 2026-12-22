@@ -17,7 +17,7 @@ public sealed class GroundFixesTests
     // A level pad, a road with lofted sides, the land a mesh, and noise over the whole board.
     private static string Board(string extra = "", string mirror = "none") => $$"""
     {
-      "setup": { "mirror_mode": "{{mirror}}", "center": { "cx": 0, "cz": 0 } },
+      "symmetry": { "mode": "{{mirror}}", "centerX": 0, "centerZ": 0 },
       "layers": [{ "id": "ground", "base_y": 0, "layout": { "shapes": [
         { "id": "pad", "type": "rectangle", "operation": "add", "height_mode": "level",
           "min_x": 60, "min_z": -40, "max_x": 64, "max_z": -36, "height": 6, "floor": 0 },

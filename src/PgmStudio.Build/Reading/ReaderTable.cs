@@ -158,7 +158,7 @@ public static class ReaderTable
 
     private static IEnumerable<Piece> Marker(ReadMap map, PieceId goal, string[]? off, ColumnRect footprint, int colour) =>
         StampSwitches.On(off, StampSwitches.Marker)
-            ? [new Piece(GoalMarkerStamper.OwnerOf(goal), new Placement(new Frame(map.Options.Symmetry.Middle(footprint, goal.Image)), new Height.Area(BuildCeiling.OverGround + BuildCeiling.MarkerOver)),
+            ? [new Piece(GoalMarkerStamper.OwnerOf(goal), new Placement(new Frame(map.Fold.Middle(footprint, goal.Image)), new Height.Area(BuildCeiling.OverGround + BuildCeiling.MarkerOver)),
                 goal, Settings: new MarkerSettings(colour))]
             : [];
 }

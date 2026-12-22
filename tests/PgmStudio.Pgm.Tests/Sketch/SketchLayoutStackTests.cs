@@ -17,13 +17,13 @@ public sealed class SketchLayoutStackTests
         @"{""shapes"":[{""id"":""a"",""type"":""rectangle"",""operation"":""add""," +
         @"""min_x"":0,""min_z"":0,""max_x"":3,""max_z"":3,""height"":4}],""groups"":[]}";
 
-    private const string Setup = @"""setup"":{""mirror_mode"":""none"",""center"":{""cx"":0,""cz"":0}}";
+    private const string Symmetry = @"""symmetry"":{""mode"":""none"",""centerX"":0,""centerZ"":0}";
 
     /// <summary>A document naming its shapes under the given top-level key.</summary>
-    private static string Under(string key) => "{" + Setup + @",""" + key + @""":" + Square + "}";
+    private static string Under(string key) => "{" + Symmetry + @",""" + key + @""":" + Square + "}";
 
     /// <summary>A document holding one layer, spelled by its body.</summary>
-    private static string Stacked(string layer) => "{" + Setup + @",""layers"":[" + layer + "]}";
+    private static string Stacked(string layer) => "{" + Symmetry + @",""layers"":[" + layer + "]}";
 
     private const string GroundLayer = @"{""id"":""ground"",""base_y"":0,""layout"":" + Square + "}";
 
@@ -92,7 +92,7 @@ public sealed class SketchLayoutStackTests
     [Test]
     public async Task An_unnamed_layer_is_named_by_its_position()
     {
-        var doc = "{" + Setup + @",""layers"":[{""base_y"":0,""layout"":" + Square + "}]}";
+        var doc = "{" + Symmetry + @",""layers"":[{""base_y"":0,""layout"":" + Square + "}]}";
         await Assert.That(SketchRasterizer.RasterizeColumns(doc).Select(s => s.Layer).Distinct())
             .IsEquivalentTo(new[] { "layer0" });
     }

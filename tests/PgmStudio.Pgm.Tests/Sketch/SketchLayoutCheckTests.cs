@@ -13,7 +13,7 @@ namespace PgmStudio.Pgm.Tests.Sketch;
 public sealed class SketchLayoutCheckTests
 {
     private static string Layout(string shapes, string extra = "", string mode = "rot_180") =>
-        "{\"setup\":{\"mirror_mode\":\"" + mode + "\",\"center\":{\"cx\":0,\"cz\":0}},"
+        "{\"symmetry\":{\"mode\":\"" + mode + "\",\"centerX\":0,\"centerZ\":0},"
         + "\"layers\":[{\"base_y\":0,\"layout\":{\"shapes\":[" + shapes + "],"
         + "\"groups\":[{\"id\":\"i\",\"name\":\"I\",\"shapeIds\":[\"s1\"]}]}}]" + extra + "}";
 
@@ -43,19 +43,6 @@ public sealed class SketchLayoutCheckTests
         await Assert.That(findings.Refuses).IsFalse();
         await Assert.That(findings.Single().Message).Contains(says);
         await Assert.That(findings.Single().SubjectIds).IsEquivalentTo(new[] { "s1" });
-    }
-
-    [Test]
-    public async Task A_mirror_mode_nobody_has_is_named_because_the_board_is_built_unmirrored()
-    {
-        // Symmetry.Order answers 2 for an unknown mode and the transform is the identity, so the second image
-        // lands on the first: the map states two halves and stands on one, silently.
-        var findings = SketchLayoutCheck.Check(Layout(Rect, mode: "rot_37"));
-
-        var finding = findings.Single();
-        await Assert.That(finding.Rule).IsEqualTo(SketchRules.NamesNothing);
-        await Assert.That(finding.Field).IsEqualTo("setup.mirror_mode");
-        await Assert.That(finding.Message).Contains("`setup.mirror_mode` 'rot_37' is not one of");
     }
 
     [Test]
@@ -94,7 +81,7 @@ public sealed class SketchLayoutCheckTests
     // A layer whose one group states its own mirror flag, for the SK28 cases. The shape is the whole of the
     // group, so where it stands decides whether declining the fan can be right.
     private static string Unmirrored(string shape, bool mirrors = false, string mode = "rot_180") =>
-        "{\"setup\":{\"mirror_mode\":\"" + mode + "\",\"center\":{\"cx\":0,\"cz\":0}},"
+        "{\"symmetry\":{\"mode\":\"" + mode + "\",\"centerX\":0,\"centerZ\":0},"
         + "\"things\":[{\"id\":\"wall\",\"kind\":\"schematic\"}],"
         + "\"layers\":[{\"base_y\":0,\"thing\":\"wall\",\"layout\":{\"shapes\":[" + shape + "],"
         + "\"groups\":[{\"id\":\"wall\",\"name\":\"Wall\",\"mirrors\":"
@@ -537,7 +524,7 @@ public sealed class SketchLayoutCheckTests
 
     /// <summary>Two rectangles wide apart on one layer, one group named over each.</summary>
     private static string TwoGroups(string first, string second) =>
-        "{\"setup\":{\"mirror_mode\":\"rot_180\",\"center\":{\"cx\":0,\"cz\":0}},"
+        "{\"symmetry\":{\"mode\":\"rot_180\",\"centerX\":0,\"centerZ\":0},"
         + "\"layers\":[{\"id\":\"ground\",\"base_y\":0,\"layout\":{\"shapes\":[" + Rect + ","
         + "{\"id\":\"s2\",\"type\":\"rectangle\",\"operation\":\"add\",\"min_x\":60,\"max_x\":70,"
         + "\"min_z\":60,\"max_z\":70,\"floor\":8,\"height\":12}],"
@@ -547,7 +534,7 @@ public sealed class SketchLayoutCheckTests
     /// <summary>One footprint on two storeys — the shape a stacked board has, and the one a group id cannot
     /// tell apart on its own.</summary>
     private static string TwoLayers(string ground, string under) =>
-        "{\"setup\":{\"mirror_mode\":\"rot_180\",\"center\":{\"cx\":0,\"cz\":0}},\"layers\":["
+        "{\"symmetry\":{\"mode\":\"rot_180\",\"centerX\":0,\"centerZ\":0},\"layers\":["
         + "{\"id\":\"ground\",\"base_y\":40,\"layout\":{\"shapes\":[" + Rect + "],"
         + "\"groups\":[{\"id\":\"" + ground + "\",\"name\":\"Ground\",\"shapeIds\":[\"s1\"]}]}},"
         + "{\"id\":\"under\",\"base_y\":0,\"layout\":{\"shapes\":["
@@ -580,7 +567,7 @@ public sealed class SketchLayoutCheckTests
         // shorter, so the court forms the surface there and the mound's theme is on none of those columns.
         var court = """{"id":"court","type":"rectangle","operation":"add","override":true,"theme":"flags","min_x":-16,"max_x":16,"min_z":4,"max_z":20,"floor":0,"height":13}""";
         var mound = """{"id":"mound","type":"rectangle","operation":"add","override":true,"theme":"turf","min_x":-14,"max_x":-6,"min_z":-18,"max_z":-10,"floor":0,"height":10}""";
-        var board = "{\"setup\":{\"mirror_mode\":\"rot_180\",\"center\":{\"cx\":0,\"cz\":0}},"
+        var board = "{\"symmetry\":{\"mode\":\"rot_180\",\"centerX\":0,\"centerZ\":0},"
                   + "\"layers\":[{\"id\":\"ground\",\"base_y\":0,\"layout\":{\"shapes\":[" + court + "," + mound + "],"
                   + "\"groups\":[{\"id\":\"i\",\"name\":\"I\",\"mirrors\":true,\"shapeIds\":[\"court\",\"mound\"]}]}}]}";
 
@@ -639,7 +626,7 @@ public sealed class SketchLayoutCheckTests
 
     /// <summary>A stack whose layers are listed in the order their ground stands in.</summary>
     private static string Stack(params (string Id, double BaseY, string? Thing)[] layers) =>
-        """{"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},"things":["""
+        """{"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},"things":["""
         + string.Join(",", layers.Select(layer => layer.Thing).OfType<string>().Distinct()
                                  .Select(thing => $$"""{"id":"{{thing}}","kind":"schematic"}"""))
         + """],"layers":["""
@@ -708,7 +695,7 @@ public sealed class SketchLayoutCheckTests
 public sealed class SketchRecipeGateTests
 {
     private static string WithDressing(string dressing) =>
-        "{\"setup\":{\"mirror_mode\":\"rot_180\",\"center\":{\"cx\":0,\"cz\":0}},"
+        "{\"symmetry\":{\"mode\":\"rot_180\",\"centerX\":0,\"centerZ\":0},"
         + "\"layers\":[{\"base_y\":0,\"layout\":{\"shapes\":[{\"id\":\"s1\",\"type\":\"rectangle\","
         + "\"operation\":\"add\",\"min_x\":-20,\"max_x\":20,\"min_z\":-20,\"max_z\":20,\"floor\":8,"
         + "\"height\":12}],\"groups\":[{\"id\":\"i\",\"name\":\"I\",\"shapeIds\":[\"s1\"]}]}}],"
@@ -775,7 +762,7 @@ public sealed class SketchRecipeGateTests
     /// ones <c>BoardCompiler</c> mints — <c>{component}-{surface}</c> over a stated thickness and no floor —
     /// so what is read back here is what a compiled board carries.</summary>
     private static string Steps(string plateaus, string mapTheme = "moor") =>
-        "{\"setup\":{\"mirror_mode\":\"rot_180\",\"center\":{\"cx\":0,\"cz\":0}},"
+        "{\"symmetry\":{\"mode\":\"rot_180\",\"centerX\":0,\"centerZ\":0},"
         + "\"layers\":[{\"id\":\"ground\",\"base_y\":0,\"layout\":{\"shapes\":[" + plateaus + "],\"groups\":[]}}],"
         + "\"themes\":{\"moor\":{},\"yard\":{},\"crag\":{}},\"mapTheme\":\"" + mapTheme + "\"}";
 
