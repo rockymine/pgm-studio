@@ -435,10 +435,6 @@ public sealed record BoulderStyle : PropStyle
             new SolidMaterial(Minecraft.Palette.Blocks.Stone, 5),
             new SolidMaterial(Minecraft.Palette.Blocks.Stone),
         ]);
-
-    /// <summary>Whether moss creeps onto the sky-lit faces — the rock's own micro-flora, laid over whatever
-    /// <see cref="Rock"/> resolved.</summary>
-    public bool Mossy { get; init; } = true;
 }
 
 /// <summary>A building's shell, as a registry entry. The shell itself is a <see cref="Houses.HouseStyle"/> —

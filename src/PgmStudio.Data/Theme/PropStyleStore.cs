@@ -70,7 +70,6 @@ public sealed class PropStyleStore(PgmDb db)
             .Set(r => r.Size, boulder.Size)
             .Set(r => r.Width, boulder.Width)
             .Set(r => r.Height, boulder.Height)
-            .Set(r => r.Mossy, boulder.Mossy)
             .Set(r => r.Rock, boulder.Rock)
             .UpdateAsync(ct) > 0;
 

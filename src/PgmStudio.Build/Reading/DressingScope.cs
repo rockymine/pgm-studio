@@ -236,80 +236,26 @@ public static class DressingScope
     private static IEnumerable<FlagPostIntent> FlagPosts(MapIntent intent)
         => (intent.Flags ?? []).SelectMany(flag => flag.Posts);
 
-    // The prop kinds a clearance turns away; everything else (a path, a channel, a flower field) is
-    // generated rather than authored the same way, and flora's own clearance rule lives in Decorator.
-    private static string? ClearanceKind(PlacedProp prop) => prop switch
-    {
-        TreeProp => "tree",
-        BoulderProp => "boulder",
-        HouseProp => "building",
-        SchematicProp => PieceKinds.Schematic,
-        _ => null,
-    };
-
-    /// <summary>Every dressing-placed tree's anchor and measured canopy radius, fanned across the map's
-    /// symmetry orbit — the authored points the point-and-radius foliage render draws
-    /// rather than the leaf mass a build writes. The radius is
-    /// <see cref="Decorator.CanopyRadius"/>: the same deterministic generation the stamp itself runs, read for
-    /// its geometry, so a caller here never re-derives a shape a real build could still disagree with — and
-    /// never needs a built world at all, since a tree's crown is a pure function of its own fields and seed.</summary>
+    /// <summary>Where every placed tree stands, copies included, and how far its crown reaches.</summary>
     public static IReadOnlyList<(int X, int Z, double Radius)> TreeFootprints(string layoutJson)
     {
         var symmetry = SymmetryOf(layoutJson);
-        var points = new List<(int X, int Z, double Radius)>();
-        foreach (var prop in PropsOf(layoutJson))
-        {
-            if (prop is not TreeProp tree) continue;
-            var radius = Decorator.CanopyRadius(tree);
-            for (var image = 0; image < symmetry.Order; image++)
-            {
-                var (x, z) = symmetry.ImageCell(tree.X, tree.Z, image);
-                points.Add((x, z, radius));
-            }
-        }
-        return points;
+        return [.. PropsOf(layoutJson).OfType<TreeProp>().Select(tree => (Tree: tree, Radius: TreeBodies.CanopyRadius(tree)))
+            .SelectMany(at => symmetry.Images(at.Tree.ToFrame()).Select(copy => (copy.Origin.X, copy.Origin.Z, at.Radius)))];
     }
 
-    /// <summary>Every cell the dressing decorates, fanned across the orbit — tree and boulder anchors and
-    /// building footprints, the same cells the clearance checks read. What the coverage measure calls
-    /// decorated ground: scenery a player at least looks at, whether or not a route passes it.</summary>
+    /// <summary>The cells the trees, boulders, schematics and buildings stand on, copies included.</summary>
     public static IReadOnlyList<(int X, int Z)> DecorCells(string layoutJson)
     {
-        var symmetry = SymmetryOf(layoutJson);
-        var cells = new List<(int X, int Z)>();
-        foreach (var prop in PropsOf(layoutJson))
-        {
-            if (ClearanceKind(prop) is null) continue;
-            for (var image = 0; image < symmetry.Order; image++)
-                cells.AddRange(ClearanceFootprint(prop, symmetry, image));
-        }
-        return cells;
+        var carries = SymmetryOf(layoutJson).Images(default).ToList();
+        return [.. PropsOf(layoutJson).Select(StandsOn)
+            .SelectMany(cells => carries.SelectMany(carry => cells.Select(cell => ((int X, int Z))carry.ToMap(cell))))];
     }
 
-    // The footprint each prop kind roots or covers, turned to one image of the orbit: a single point for a
-    // tree, a boulder or a schematic — the cell a trunk stands on is what matters here, the same resting cell
-    // Decorator's own Seats reads, not the crown that may freely overhang a goal — and the whole rectangle for a building,
-    // since its floor covers every column beneath it. Deliberately the wall rectangle alone rather than
-    // <see cref="HouseStamper.StampedExtent"/>: OB19 asks whether a building stands too close to a goal, which
-    // is a question about the room someone drew, not about how far its eaves happen to overhang it.
-    private static IEnumerable<(int X, int Z)> ClearanceFootprint(PlacedProp prop, Fold symmetry, int image)
+    private static List<Column> StandsOn(PlacedProp prop) => prop switch
     {
-        switch (prop)
-        {
-            case TreeProp tree:
-                yield return symmetry.ImageCell(tree.X, tree.Z, image);
-                break;
-            case BoulderProp boulder:
-                yield return symmetry.ImageCell(boulder.X, boulder.Z, image);
-                break;
-            case SchematicProp schematic:
-                yield return symmetry.ImageCell(schematic.X, schematic.Z, image);
-                break;
-            case HouseProp house:
-                if (house.Plan() is { } plan)
-                    foreach (var cell in Decorator.TurnedFootprint(plan, symmetry, image).Cells())
-                        yield return cell;
-                break;
-        }
-    }
+        TreeProp or BoulderProp or SchematicProp => [((IPointPlacement)prop).ToFrame().Origin],
+        HouseProp house when house.Plan() is { } plan => [.. plan.Cells().Select(cell => (Column)cell)],
+        _ => [],
+    };
 }

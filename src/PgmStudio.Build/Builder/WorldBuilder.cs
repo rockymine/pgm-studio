@@ -96,11 +96,6 @@ public static class WorldBuilder
 
         bool StopsAfter(string name) => options.StopAfter == name;
 
-        void Run(Func<Piece, bool> among)
-        {
-            foreach (var piece in map.Pieces.Where(among)) OperationTable.Of(piece.Id.Kind).Run(site, piece);
-        }
-
         if (StopsAfter(BuildStages.Ground)) return Stopped();
         provenance.Stage = BuildStages.GamePieces;
 
@@ -116,7 +111,7 @@ public static class WorldBuilder
                 new Placement(frame, new Height.Absolute(foot)), new PieceId(PieceKinds.Enclosure, enclosure.Id, 0));
         }
 
-        Run(piece => OperationTable.Of(piece.Id.Kind).Stage == BuildStages.GamePieces);
+        BuildLoop.Run(site, BuildStages.GamePieces);
 
         var themeAt = options.ThemeAt;
         built.AddRange(StageAnswers.OfGamePieces(site));
@@ -143,18 +138,14 @@ public static class WorldBuilder
         }
         if (StopsAfter(BuildStages.Caves)) return Stopped();
 
-        var toTheFluids = StopsAfter(BuildStages.Fluids);
-        provenance.Stage = BuildStages.Populate;
-        if (!toTheFluids) Run(piece => piece.Id.Kind == PieceKinds.Spawner);
-
         var groundTop = terrain.Ground;
         var thingSpans = TerrainBuilder.SpansOf(columns, thingLayers);
         var thingOf = ThingOf(ground);
         var thingOwners = ground.Things.Select(thing => new PieceId(thing.Kind, thing.Id, 0)).ToHashSet();
         var regions = DressingScope.Regions(standing, shells, options.KeepClear);
-        var dressed = Decorator.Decorate(world, new DressingContext(
+        site.Dress(new DressingContext(
             groundTop,
-            toTheFluids ? [.. options.Props.OfType<FluidProp>()] : options.Props,
+            options.Props,
             DressingScope.KeptClearAt(provenance, groundTop, intent, regions),
             symmetry,
             DressingScope.GoalGroundAt(regions),
@@ -165,8 +156,11 @@ public static class WorldBuilder
                 themeAt(layer is { Length: > 0 } named ? named : SketchLayer.GroundId, x, z).Theme.Surface.Material),
             options.StackWater,
             HeldBy(provenance, columns, thingLayers),
-            thingOwners, regions), provenance);
-        if (toTheFluids) return Stopped();
+            thingOwners, regions));
+        BuildLoop.Run(site, BuildStages.Fluids);
+        if (StopsAfter(BuildStages.Fluids)) return Stopped();
+        BuildLoop.Run(site, BuildStages.Populate, piece => piece.Id.Kind != PieceKinds.Observer);
+        var dressed = site.Dressing.Placement;
 
         var shared = new Dictionary<(string Thing, string Built, string Unit), (int Cells, int X, int Z)>();
         var clearOfGround = HeightDifference.AtLeast(provenance, 1);
@@ -195,7 +189,7 @@ public static class WorldBuilder
 
         BiomeScope.Paint(world, options.Biome, symmetry.Canonical);
 
-        Run(piece => piece.Id.Kind == PieceKinds.Observer);
+        BuildLoop.Run(site, BuildStages.Populate, piece => piece.Id.Kind == PieceKinds.Observer);
         var (spawnX, spawnY, spawnZ) = standing.Observer is { } observer
             ? ((int)observer.Point.X, (int)observer.Point.Y, (int)observer.Point.Z)
             : SpawnOnGround();

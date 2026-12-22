@@ -487,7 +487,7 @@ public static class DressingJson
             "tree" => ["form", "species", "wood", "height", "stems", "leader", "flow", "branchAngle", "levels", "whorled",
                        "leafSize", "body", "cut", "builder"],
             Vocabulary.PieceKinds.Schematic => ["body", "builder"],
-            _ => ["form", "size", "rock", "mossy"],
+            _ => ["form", "size", "rock"],
         };
 
         var recipe = new JsonObject { ["kind"] = kind };

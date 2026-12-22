@@ -73,7 +73,7 @@ public partial class PropRecipeEditor
         draftName = "";
         rock = ThemeFields.Solid("Stone");
         if (IsTree) tree = new TreeStyleSaveRequest("", TreeForms.Template, "oak", Height: 12);
-        else boulder = new BoulderStyleSaveRequest("", BoulderForms.Round, 4, Mossy: true, rock.ToJsonString());
+        else boulder = new BoulderStyleSaveRequest("", BoulderForms.Round, 4, rock.ToJsonString());
     }
 
     private async Task Load(long id)
@@ -101,7 +101,7 @@ public partial class PropRecipeEditor
         seeded = rockDetail.Seeded;
         rock = JsonNode.Parse(rockDetail.Rock) as JsonObject ?? ThemeFields.Solid("Stone");
         boulder = new BoulderStyleSaveRequest(
-            rockDetail.Name, rockDetail.Form, rockDetail.Size, rockDetail.Mossy, rockDetail.Rock, rockDetail.Width, rockDetail.Height);
+            rockDetail.Name, rockDetail.Form, rockDetail.Size, rockDetail.Rock, rockDetail.Width, rockDetail.Height);
     }
 
     private Task Choose(string part) { selected = part; return Task.CompletedTask; }

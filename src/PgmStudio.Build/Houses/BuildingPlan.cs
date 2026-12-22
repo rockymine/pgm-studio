@@ -185,6 +185,13 @@ public sealed class BuildingPlan
     /// <summary>The plan with every wing's ridge settled for an image turned by <paramref name="turn"/>.</summary>
     public BuildingPlan Settled(Turn turn) => new([.. wings.Select(wing => wing.Settled(turn))]);
 
+    /// <summary>The plan where <paramref name="frame"/> carries it, each wing's ridge turned with it.</summary>
+    public BuildingPlan CarriedBy(Frame frame) => new([.. wings.Select(wing => (Wing: wing, Rect: frame.ToMap(wing.Rect))).Select(at => at.Wing with
+    {
+        MinX = at.Rect.MinX, MinZ = at.Rect.MinZ, MaxX = at.Rect.LastX, MaxZ = at.Rect.LastZ,
+        Spec = at.Wing.Spec with { Ridge = at.Wing.Ridge?.Turned(frame.Turn) },
+    })]);
+
     /// <summary>
     /// The plan at one storey — the wings still standing there, as a footprint of their own.
     ///
