@@ -41,6 +41,8 @@ internal static class DebugAsks
         new("path", "Draws a route through the blocks `x,z;x,z;…`, as the player would move."),
         new("shapes", "`1` outlines every shape the sketch is drawn from, each symmetry copy apart, "
             + "labelled with its id; a shape that takes ground away is dashed. Absent leaves them off."),
+        new("regions", "Outlines the regions of the board reading, each with its number and team: the named ones joined by `;`, "
+            + $"or every one for `1`. The words are {string.Join(", ", BoardRegions.All)}. Absent leaves them off."),
         new("rulers", "`0` leaves the coordinates round the picture off. Absent prints them."),
         new("tone", "What the colour of a column says, lit as the heights are. `blocks` is its top ground block, `top` the "
             + "highest block over it, trees and roofs included. `family`, `piece` and `stage` read the build record: the "
@@ -113,6 +115,12 @@ internal static class DebugAsks
             if (tone == DebugTones.Mirror) DebugBoards.AddCentre(board, DebugBoards.Compared(read, word("mode")));
             DebugBoards.AddWalk(board, read, word("from"), word("to"), word("team"), aims);
             if (word("shapes") is "1" or "true") DebugBoards.AddShapes(board, layoutJson);
+            if (word("regions") is { Length: > 0 } named and not ("0" or "false"))
+            {
+                var words = named is "1" or "true" ? BoardRegions.All : Parts(named);
+                if (words.Except(BoardRegions.All).Any()) return Unreadable($"`regions` names {string.Join(", ", BoardRegions.All)}, joined by `;`", "regions");
+                DebugBoards.AddRegions(board, layoutJson, read.Built.Intent, words);
+            }
             if (word("steps") is { Length: > 0 } measure)
             {
                 if (!DebugBoards.Measures.Contains(measure))

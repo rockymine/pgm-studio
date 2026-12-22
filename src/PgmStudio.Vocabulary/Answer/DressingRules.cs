@@ -31,12 +31,6 @@ public static class DressingRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Structure, RuleConcern.Feature, RuleConcern.Terrain)]
     public const string RouteCrossed = "DR-CROSS";
 
-    /// <summary>A stroke overlaps a building inside the outer ring of the building's footprint.</summary>
-    /// <remarks>Either move the building in <c>dressing.props</c> off the stroke, or change the <c>points</c> of the
-    /// stroke in <c>dressing.props</c> until the stroke ends at the outer ring of the building.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Structure, RuleConcern.Feature)]
-    public const string StrokeInBuilding = "DR-INSIDE";
-
     /// <summary>An end of a road's line is not on an objective, a spawn, a building, a cave mouth or another
     /// road, and not at the edge of the ground beside the void.</summary>
     /// <remarks>Change the <c>points</c> of the road in <c>dressing.props</c> until each end is on an objective, a

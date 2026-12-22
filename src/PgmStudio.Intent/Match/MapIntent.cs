@@ -1093,6 +1093,9 @@ public sealed record ZoneIntent
 /// </summary>
 public sealed record ScoreBoxIntent
 {
+    /// <summary>The authored unit this is an image of, and which image.</summary>
+    public PieceId Stamp { get; init; }
+
     /// <summary>The team the box scores for.</summary>
     public string Team { get; init; } = "";
 

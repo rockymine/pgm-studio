@@ -38,9 +38,45 @@ internal static class Readings
     internal static IEnumerable<Reading>? LaidOver(Space space, Subject subject, string? against, int broken)
     {
         if (Line(space, subject) is null) return null;
-        var over = space.Once(nameof(Extent.LaidOver), () => Extent.LaidOver(space.Record, Paths(space), piece => piece.Built));
-        return over.TryGetValue(subject.Thing(), out var built)
-            ? [new(Value: built.Count, Where: built, Says: $"{built.Count} blocks laid over a built thing")] : [];
+        var over = space.Taking.GetValueOrDefault(subject.Thing(), []).Where(loss => loss.How == Taken.Replaced && loss.Piece.Built).ToList();
+        return over.Count == 0 ? [] : [Of(over, over.Sum(loss => loss.Courses.Count), "laid over", loss => loss.Piece)];
+    }
+
+    internal static IEnumerable<Reading>? Lost(Space space, Subject subject, string? against, int broken) =>
+        Losing(space, subject) is { Count: > 0 } lost ? [Of(lost, lost.Sum(loss => loss.Courses.Count), "taken by", loss => loss.By.Piece)] : [];
+
+    internal static IEnumerable<Reading>? PropsShareLost(Space space, Subject map, string? against, int broken) =>
+        space.Lost.Keys.Where(piece => Array.IndexOf(Bodies, piece.Kind) >= 0).OrderBy(piece => $"{piece}", StringComparer.Ordinal)
+            .SelectMany(piece => ShareLost(space, new Subject(piece, against), null, broken)!.Select(reading => reading with { Subject = piece }));
+
+    private static readonly string[] Bodies = [PieceKinds.Tree, PieceKinds.Boulder, PieceKinds.House, PieceKinds.Schematic, PieceKinds.Cloud];
+
+    internal static IEnumerable<Reading>? ShareLost(Space space, Subject subject, string? against, int broken) =>
+        Losing(space, subject) is { Count: > 0 } lost
+            ? [Of(lost, Math.Round(Losses.Share(space.Record, subject, lost), 1), "taken by", loss => loss.By.Piece)] : [];
+
+    internal static IEnumerable<Reading>? Within(Space space, Subject subject, string? against, int broken) =>
+        Shared(space, subject, Extent.Within(space.Record, subject, against!));
+
+    internal static IEnumerable<Reading>? Inside(Space space, Subject subject, string? against, int broken) =>
+        Shared(space, subject, Extent.Inside(space.Record, subject, against!));
+
+    private static IEnumerable<Reading> Shared(Space space, Subject subject, IReadOnlyDictionary<PieceId, List<(int X, int Z)>> pieces)
+    {
+        var own = subject.BlocksIn(space.Record);
+        return pieces.Select(shared => new Reading(Value: shared.Value.Count, Against: shared.Key,
+            Where: [.. shared.Value.Select(cell => (cell.X, own[cell].Highest, cell.Z))], Says: $"{shared.Value.Count} columns inside {shared.Key}"));
+    }
+
+    private static IReadOnlyList<Loss> Losing(Space space, Subject subject) =>
+        [.. space.Lost.GetValueOrDefault(subject.Thing(), []).Where(loss => loss.How != Taken.Coloured && (subject.Part is null || loss.Part == subject.Part))];
+
+    private static Reading Of(IReadOnlyList<Loss> losses, double value, string words, Func<Loss, PieceId> other)
+    {
+        var others = losses.GroupBy(other).Select(group => (Piece: group.Key, Blocks: group.Sum(loss => loss.Courses.Count)))
+            .OrderByDescending(group => group.Blocks).ThenBy(group => group.Piece.ToString(), StringComparer.Ordinal).ToList();
+        return new(Value: value, Where: [.. losses.SelectMany(loss => loss.Blocks).Order()], Against: others[0].Piece,
+            Says: string.Join(", ", others.Select(group => $"{group.Blocks} blocks {words} {group.Piece}")));
     }
 
     internal static IEnumerable<Reading>? Lips(Space space, Subject subject, string? against, int broken) =>

@@ -20,6 +20,11 @@ public static class PathCriteria
     public static readonly Criterion PathOverNothingBuilt = Criterion.Complaint("pathOverNothingBuilt", CriteriaGroups.Ground,
         "A path lays at most Overlaid blocks over blocks a built thing laid.", Subject.Each(PieceKinds.Stroke), "extent laid over", Limit.Most(nameof(Overlaid), Overlaid, "blocks"));
 
+    /// <summary>A stroke lays no column inside the outer ring of a building's footprint.</summary>
+    public static readonly Criterion StrokeOutsideBuildings = Criterion.Complaint("strokeOutsideBuildings", CriteriaGroups.Ground,
+        "A stroke lays no column inside the outer ring of a building's footprint.", Subject.Each(PieceKinds.Stroke), "extent inside",
+        Limit.Most("columns inside", 0, "columns")) with { Against = PieceKinds.House };
+
     /// <summary>How many blocks of a built thing a path may lay over.</summary>
     public const int Overlaid = 0;
 
@@ -27,5 +32,5 @@ public static class PathCriteria
     public const int Tilt = 4;
 
     /// <summary>Every path criterion, each a complaint.</summary>
-    public static readonly IReadOnlyList<Criterion> All = [PathLevelAcross, PathWalkedAlong, PathOverNothingBuilt];
+    public static readonly IReadOnlyList<Criterion> All = [PathLevelAcross, PathWalkedAlong, PathOverNothingBuilt, StrokeOutsideBuildings];
 }

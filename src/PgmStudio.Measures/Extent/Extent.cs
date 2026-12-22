@@ -19,6 +19,26 @@ public static class Extent
             blocks.Keys.Max(cell => cell.Z));
     }
 
+    /// <summary>The subject's columns in the smallest rectangle round each piece of <paramref name="kind"/>.</summary>
+    public static IReadOnlyDictionary<PieceId, List<(int X, int Z)>> Within(WorldProvenance record, Subject subject, string kind)
+    {
+        var own = subject.BlocksIn(record).Keys.Order().ToList();
+        return Subject.Things(record, kind).Select(piece => (Piece: piece, Box: Box(record, piece)!.Value))
+            .Select(room => (room.Piece, Cells: own.Where(cell => room.Box.Contains(cell.X, room.Box.MinY, cell.Z)).ToList()))
+            .Where(room => room.Cells.Count > 0).ToDictionary(room => room.Piece, room => room.Cells);
+    }
+
+    /// <summary>The subject's columns that a piece of <paramref name="kind"/> holds with every column beside them.</summary>
+    public static IReadOnlyDictionary<PieceId, List<(int X, int Z)>> Inside(WorldProvenance record, Subject subject, string kind)
+    {
+        return subject.BlocksIn(record).Keys.Order().Select(cell => (Cell: cell, Piece: At(cell)))
+            .Where(shared => shared.Piece is not null && ((Column)shared.Cell).Beside().All(near => At(near) == shared.Piece))
+            .GroupBy(shared => shared.Piece!.Value, shared => shared.Cell).ToDictionary(group => group.Key, group => group.ToList());
+
+        PieceId? At((int X, int Z) cell) =>
+            record.StackAt(cell.X, cell.Z).Select(held => (PieceId?)held.Piece).LastOrDefault(piece => piece?.Kind == kind);
+    }
+
     /// <summary>How far a build zone reaches across the front between two teams' things, or null where nothing reads.</summary>
     public static ZoneFront.Reading? Front(VoxelWorld world, WorldProvenance record, IReadOnlySet<(int X, int Z)> zone,
         IReadOnlyList<(double X, double Z)> first, IReadOnlyList<(double X, double Z)> second, int floor = 0) =>
@@ -89,31 +109,6 @@ public static class Extent
     {
         var frame = ColumnRect.FromSize(grid.MinX, grid.MinZ, grid.Width, grid.Height);
         return Columns.Where(frame, column => counts((column.Z - frame.MinZ) * frame.Width + column.X - frame.MinX));
-    }
-
-    /// <summary>Per thing of <paramref name="layers"/>, the blocks it laid where a piece <paramref name="under"/> counts stood before.</summary>
-    public static IReadOnlyDictionary<PieceId, List<(int X, int Y, int Z)>> LaidOver(WorldProvenance record,
-        IReadOnlySet<PieceId> layers, Func<PieceId, bool> under)
-    {
-        var holder = new Dictionary<(int X, int Y, int Z), PieceId>();
-        var over = new Dictionary<PieceId, List<(int X, int Y, int Z)>>();
-        foreach (var step in record.Steps)
-        {
-            foreach (var (cell, removed) in step.Removed)
-                foreach (var course in removed.Courses()) holder.Remove((cell.X, course, cell.Z));
-            foreach (var (cell, courses) in step.Laid.SelectMany(part => part.Columns))
-                foreach (var course in courses.Courses())
-                {
-                    var block = (cell.X, course, cell.Z);
-                    if (layers.Contains(step.Piece) && holder.TryGetValue(block, out var before) && before != step.Piece && under(before))
-                    {
-                        if (!over.TryGetValue(step.Piece, out var laid)) over[step.Piece] = laid = [];
-                        laid.Add(block);
-                    }
-                    holder[block] = step.Piece;
-                }
-        }
-        return over;
     }
 
     /// <summary>At each station, the side of the largest square of land holding it, looked for within <paramref name="reach"/>.</summary>

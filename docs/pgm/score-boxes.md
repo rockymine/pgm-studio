@@ -68,14 +68,20 @@ parts:
 
 | part | blocks |
 |---|---|
-| `floor` | clay in the team's colour, one course under the box |
-| `door` | cobweb, the lowest course of the row the box is entered by |
-| `air` | the rest of the box, and the passage out to the face of the wall |
-| `wall` | stone brick at the sides, the back and the roof, only where no block stands |
+| `floor` | clay in the team's colour, one course under the box, the cobweb and the passage |
+| `door` | cobweb, the lowest course of the row directly before the box |
+| `air` | the box, the room over the cobweb, and the passage out to the face of the wall |
+| `wall` | bedrock at the sides, the back and the roof, only where no block stands |
 
 A box inside a wall keeps the blocks of that wall and lays none of its own. A box on open ground gets a shell one
-block thick. A box set back behind the face of its wall is opened by a passage of up to four blocks; behind more than
-that it stays shut, and the walk reports it out of reach.
+block thick, the bedrock box a wool room and a spawn start from; `bedrockWhereAllowed` and `bedrockHidden` complain
+until something else stands there. A box set back behind the face of its wall is opened by a passage of up to four
+blocks, the cobweb's row included; behind more than that it stays shut, and the walk reports it out of reach.
+
+The stated box is the zone that scores and sends home, so the cobweb stands outside it: a player pushes through the web
+and scores on the first step behind it. `scoreZoneBehindWeb` complains where the web is missing from the row before the
+zone or stands inside the zone. `scoreBoxLevel` complains where the clay floor does not meet the ground before it at the
+same course, by one block already.
 
 The boxes are copied to every side before they are built, and
 a copy's door is its box's door turned with it. Paint and props come later and leave the box as it is.

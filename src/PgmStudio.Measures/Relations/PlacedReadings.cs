@@ -11,18 +11,6 @@ internal static class PlacedReadings
 
     internal static IEnumerable<Reading>? ToEnemy(Space space, Subject subject, string? against, int broken) => To(space, subject, against!, own: false);
 
-    internal static IEnumerable<Reading>? EnemyOverOwn(Space space, Subject subject, string? against, int broken)
-    {
-        if (At(space, subject) is not { } from || Ways.Shortest(space, from, against!, own: true) is not { Cost.Distance: > 0 } home
-            || Ways.Shortest(space, from, against!, own: false) is not { } away) return null;
-        var ratio = (double)away.Cost.Distance / home.Cost.Distance;
-        return
-        [
-            new(Value: ratio, Where: from.Blocks, Against: away.To.Subject,
-                Says: $"{ratio:0.0} times as far from {away.To.Subject} ({away.Cost.Distance}) as from {home.To.Subject} ({home.Cost.Distance})"),
-        ];
-    }
-
     internal static IEnumerable<Reading>? ByTeams(Space space, Subject subject, string? against, int broken)
     {
         if (At(space, subject) is not { } to || space.Placed.Where(placed => placed.Word == against).ToList() is not { Count: > 0 } starts) return null;

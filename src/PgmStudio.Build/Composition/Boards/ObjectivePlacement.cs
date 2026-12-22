@@ -7,34 +7,11 @@ namespace PgmStudio.Build.Composition.Boards;
 /// caller knows (a plan piece), and is absent when the goal is read back off a built world.</summary>
 public readonly record struct PlacedGoal(string Kind, string Id, ColumnRect Footprint, string? On = null);
 
-/// <summary>Ground a goal may not reach into: a stamped room's own frame, and the name of whatever carries
-/// it — a plan piece at compile, a team or a wool colour at export.</summary>
-public readonly record struct GoalKeepOut(string Kind, string Name, ColumnRect Frame);
-
-/// <summary>
-/// OB17 — the three places a destroyable or a core may not stand. Unlike a wool they have no room, no
-/// per-team monument and nothing binding them to a piece, so what bounds them is only where the map's own
-/// rules would leave them unbreakable: over the void, inside a spawn, or inside a wool room.
-///
-/// <para>The rule is stated once and asked twice, because the two gates know different things. At
-/// <b>compile</b> the land is the plan's pieces and the rooms are the frames the compiler will stamp, which
-/// catches the fault before a build is spent. At <b>export</b> the land is the ground the rasterizer actually
-/// produced, which is the only place a subtract, a modifier or a sketch edited after its compile can be seen —
-/// a plan that passed can still export a goal over a hole somebody carved afterwards. Neither gate is
-/// redundant and neither may be the only one.</para>
-///
-/// <para>Every decision reads the <b>footprint</b>. A marker legally inside its piece can still put the
-/// structure over the void, and a square grown from the marker is not the structure's ground: a cube-4 leans
-/// one block further along +X/+Z than it does −X/−Z.</para>
-/// </summary>
+/// <summary>The check that every monument and core stands on land.</summary>
 public static class ObjectivePlacement
 {
-    /// <summary>Every refusal the placement of <paramref name="goals"/> earns. Empty is the map that ships.
-    /// <paramref name="land"/> is the block columns the build laid ground on, and <paramref name="keepOuts"/> is the stamped rooms, as frames rather than as the
-    /// pieces holding them, since a spawn piece is often far larger than its room and refusing a goal at its
-    /// far corner would be a refusal with no cause.</summary>
-    public static Findings Check(
-        IEnumerable<PlacedGoal> goals, Columns land, IReadOnlyCollection<GoalKeepOut> keepOuts)
+    /// <summary>A refusal for each of <paramref name="goals"/> whose footprint reaches off <paramref name="land"/>.</summary>
+    public static Findings Check(IEnumerable<PlacedGoal> goals, Columns land)
     {
         var findings = new List<Finding>();
 
@@ -47,18 +24,6 @@ public static class ObjectivePlacement
                 findings.Add(Misplaced(ObjectiveRules.Placement,
                     $"{goal.Kind} '{goal.Id}'{where} is {size} and has void under part of it",
                     goal.Id, goal.On));
-
-            // One room is enough to refuse; naming every frame a large goal happens to touch would repeat the
-            // same fault with different scenery.
-            foreach (var room in keepOuts)
-                if (ShapeRelation.Of(goal.Footprint, room.Frame).Overlaps)
-                {
-                    findings.Add(Misplaced(ObjectiveRules.GoalInARoom,
-                        $"{goal.Kind} '{goal.Id}'{where} is {size} and overlaps the "
-                        + $"{(room.Kind == "spawn" ? "spawn room" : room.Kind)} of '{room.Name}'",
-                        goal.Id, goal.On, room.Name));
-                    break;
-                }
         }
 
         return findings;

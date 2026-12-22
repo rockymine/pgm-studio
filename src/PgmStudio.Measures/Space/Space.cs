@@ -15,9 +15,11 @@ namespace PgmStudio.Measures;
 /// <param name="Standing">The intent, and where its goals, spawns and wools stand.</param>
 /// <param name="Surface">The course each column's ground tops at.</param>
 /// <param name="Mirror">The symmetry the world was built to.</param>
+/// <param name="Board">The regions the board reading names.</param>
 public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, WalkGround? Ground = null,
     IReadOnlyDictionary<string, Columns>? Regions = null, Standing? Standing = null,
-    IReadOnlyDictionary<(int X, int Z), int>? Surface = null, Fold? Mirror = null)
+    IReadOnlyDictionary<(int X, int Z), int>? Surface = null, Fold? Mirror = null,
+    IReadOnlyList<BoardRegion>? Board = null)
 {
     private MapIntent? stated;
     private ZoneStatements? zones;
@@ -26,14 +28,28 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
     private IReadOnlyDictionary<WalkPlace, int>? reached;
 
     private Space(Space other) =>
-        (Record, World, Ground, Regions, Standing, Surface, Mirror, taken) =
-        (other.Record, other.World, other.Ground, other.Regions, other.Standing, other.Surface, other.Mirror, []);
+        (Record, World, Ground, Regions, Standing, Surface, Mirror, Board, taken) =
+        (other.Record, other.World, other.Ground, other.Regions, other.Standing, other.Surface, other.Mirror, other.Board, []);
 
     /// <summary>The intent with every team's image of what one team states, or an empty intent where none is given.</summary>
     public MapIntent Stated => stated ??= SymmetryExpander.Expand(Standing?.Intent ?? new MapIntent());
 
+    /// <summary>The teams the intent states, else those its spawns name.</summary>
+    public IReadOnlyList<string> Teams => Once(nameof(Teams), () => (IReadOnlyList<string>)(Stated.Teams is { Count: > 0 } teams
+        ? [.. teams.Select(team => team.Id)]
+        : [.. Stated.Spawns.Select(spawn => spawn.Team).Distinct(StringComparer.OrdinalIgnoreCase)]));
+
+    /// <summary>The highest ground block of <paramref name="column"/>, at course 0 where the space holds no surface there.</summary>
+    public (int X, int Y, int Z) TopOf(Column column) => (column.X, Surface?.GetValueOrDefault(column) ?? 0, column.Z);
+
     /// <summary>Every piece the record holds a block of, in id order.</summary>
     public IReadOnlyList<PieceId> Things => things ??= Subject.Things(Record);
+
+    /// <summary>The blocks each piece laid and lost to another.</summary>
+    public IReadOnlyDictionary<PieceId, IReadOnlyList<Loss>> Lost => Once(nameof(Lost), () => By(loss => loss.Piece));
+
+    /// <summary>The blocks each piece took from another.</summary>
+    public IReadOnlyDictionary<PieceId, IReadOnlyList<Loss>> Taking => Once(nameof(Taking), () => By(loss => loss.By.Piece));
 
     /// <summary>What the intent states about building.</summary>
     public ZoneStatements Zones => zones ??= ZoneStatements.Of(Standing ?? Standing.Stated(new MapIntent()));
@@ -54,6 +70,8 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
     /// <summary>Each single subject that <paramref name="asked"/> names here, without pieces that hold no block of it.</summary>
     public IEnumerable<Subject> Named(Subject asked) =>
         asked is { Kind: SubjectKind.Region, Word: PlayRegions.Goal } ? Goals.Select(goal => goal.Goal)
+        : asked.Kind == SubjectKind.Region && Array.IndexOf(BoardRegions.All, asked.Word) >= 0
+            ? (Board ?? []).Where(region => region.Word == asked.Word).Select(region => region.Subject)
         : asked.Kind != SubjectKind.Piece ? [asked]
         : (asked.Piece is { } one ? [one] : Things.Where(thing => asked.Word is { } kind ? thing.Kind == kind : !thing.OfTheGround))
             .Select(thing => new Subject(thing, asked.Part)).Where(subject => subject.BlocksIn(Record).Count > 0 && !(asked.Outdoors && Cover.Enclosed(Record, subject)));
@@ -74,6 +92,9 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
             .Concat((Stated.Wools ?? []).Select(wool => Seated(wool.Stamp, PieceKinds.WoolRoom, wool.Owner, SeatAt(Standing!.PointOf(wool)))))
             .OfType<Placed>(),
     ]);
+
+    private IReadOnlyDictionary<PieceId, IReadOnlyList<Loss>> By(Func<Loss, PieceId> piece) =>
+        Once(nameof(Losses), () => Losses.Of(Record)).GroupBy(piece).ToDictionary(group => group.Key, group => (IReadOnlyList<Loss>)[.. group]);
 
     private static Placed? Seated(Subject subject, string word, string team, WalkPlace? seat, IReadOnlyList<(int X, int Y, int Z)>? blocks = null) =>
         seat is { } at ? new Placed(subject, word, team, at, blocks ?? [(at.X, at.Y, at.Z)]) : null;
