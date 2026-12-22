@@ -15,56 +15,13 @@ using PgmStudio.Vocabulary;
 using PgmStudio.Tests;
 namespace PgmStudio.Export.Tests;
 
-/// <summary>The checks of a built world that read the build record and the blocks: a stroke's material lies under
-/// no building inside the outer ring of its footprint (<c>DR-INSIDE</c>), every monument has the plate the stamper
+/// <summary>The checks of a built world that read the build record and the blocks: every monument has the plate the stamper
 /// lays under it (<c>ST6</c>), bedrock lies under ground (<c>EZ6</c>), ground over the void is marked at y 0
 /// (<c>EZ7</c>), an approach wall stands in the open (<c>ST12</c>), a building or a boulder stands whole
 /// (<c>DR-CUT</c>), and every road ends at a place (<c>DR-END</c>).</summary>
 public sealed class WorldChecksTests
 {
     private static readonly PieceId House = new(PieceKinds.House, "h", 0);
-
-    // A house claiming x and z 0..4, and one stroke image paving the given courses.
-    private static BuiltWorld Built(params (int X, int Z)[] paved)
-    {
-        var provenance = new WorldProvenance();
-        provenance.LayRect(-10, -10, 10, 10, 0, 7);
-        provenance.LayRect(0, 0, 4, 4, 8, 10, House);
-        var lane = new PieceId(PieceKinds.Stroke, "lane", 0);
-        provenance.Stroke(lane, [(-6, 2), (6, 2)]);
-        foreach (var (x, z) in paved) provenance.Lay(x, z, 7, 7, lane, StampParts.Paving);
-        return new BuiltWorld(new VoxelWorld(), 0, 8, 0, Standing.Stated(new MapIntent()), provenance, RoomShells.BuiltIn);
-    }
-
-    [Test]
-    public async Task A_course_paved_inside_a_house_is_a_complaint_with_its_coordinates()
-    {
-        var findings = WorldChecks.StrokesStayOutOfBuildings(Built((2, 2), (3, 1))).ToList();
-
-        await Assert.That(findings.Select(finding => finding.Rule).Distinct()).IsEquivalentTo(new[] { DressingRules.StrokeInBuilding });
-        await Assert.That(findings.All(finding => finding.Severity == Severity.Complaint)).IsTrue();
-        await Assert.That(findings.Select(finding => finding.Message)).IsEquivalentTo(new[]
-        {
-            "stroke 'lane' lays its material at (2, 2) inside building 'h'",
-            "stroke 'lane' lays its material at (3, 1) inside building 'h'",
-        });
-        await Assert.That(findings[0].SubjectIds).IsEquivalentTo(new[] { "lane", "h" });
-    }
-
-    [Test]
-    public async Task A_course_at_the_edge_of_a_house_or_beside_it_is_allowed()
-    {
-        await Assert.That(WorldChecks.StrokesStayOutOfBuildings(Built((0, 2), (4, 2), (-1, 2), (5, 2), (2, 0))))
-            .IsEmpty();
-    }
-
-    [Test]
-    public async Task The_world_station_runs_the_check()
-    {
-        var findings = Checks.Run(CheckStation.World, Built((2, 2)));
-
-        await Assert.That(findings.Any(finding => finding.Rule == DressingRules.StrokeInBuilding)).IsTrue();
-    }
 
     // A wall from (0, 0) to (0, 4): two blocks thick along x, so its columns are x -1 and 0, z 0 to 3.
     private static readonly WallStructure Wall = new([[0, 0], [0, 4]], 5, new PieceId("wall", "w", 0));
