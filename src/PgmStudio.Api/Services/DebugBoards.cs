@@ -1,3 +1,4 @@
+using PgmStudio.Intent;
 using PgmStudio.Build.Builder;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Api.Endpoints;
@@ -232,6 +233,30 @@ internal static class DebugBoards
                 dashed: takes, tag: shape);
         }
     }
+
+    /// <summary>Outlines and tints each region of the board reading called one of <paramref name="words"/>, tagged with its number and team.</summary>
+    public static void AddRegions(DebugBoard board, string layoutJson, MapIntent intent, IReadOnlyCollection<string> words)
+    {
+        foreach (var region in BoardReading.Of(layoutJson, intent) ?? [])
+        {
+            if (!words.Contains(region.Word)) continue;
+            var color = RegionColors[region.Word];
+            if (region.Word != Vocabulary.BoardRegions.Island) board.Columns(region.Columns.Select(column => (column.X, column.Z)), region.Word, color, 0.4);
+            board.Outline(region.Columns, region.Word, color, tag: region.Team is { } team ? $"{region.Number} {team}" : $"{region.Number}");
+        }
+    }
+
+    private static readonly Dictionary<string, string> RegionColors = new()
+    {
+        [Vocabulary.BoardRegions.Island] = "#37474f",
+        [Vocabulary.BoardRegions.SteppingStone] = "#8e44ad",
+        [Vocabulary.BoardRegions.FrontLine] = "#e53935",
+        [Vocabulary.BoardRegions.Crossing] = "#ff9800",
+        [Vocabulary.BoardRegions.Lane] = "#2fa84f",
+        [Vocabulary.BoardRegions.IsolationCut] = "#e0409a",
+        [Vocabulary.BoardRegions.Hole] = "#111111",
+        [Vocabulary.BoardRegions.MiddleZone] = "#1e88e5",
+    };
 
     private const string ShapeEdge = "#ff6f00", ShapeCut = "#00acc1";
 

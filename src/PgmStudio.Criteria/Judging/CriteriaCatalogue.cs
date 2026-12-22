@@ -28,7 +28,7 @@ public static class CriteriaCatalogue
 
     /// <summary>Every criterion <paramref name="piece"/> fails on a build that holds it, in the order they are asked.</summary>
     public static IEnumerable<Judgement> AtPlacement(Space space, Piece piece) =>
-        All.Where(criterion => !MeasureCatalogue.OverEveryPiece(criterion.Reads) && criterion.Subject.Kind == SubjectKind.Piece && criterion.Subject.Word == piece.Id.Kind)
+        All.Where(criterion => !MeasureCatalogue.OverEveryPiece(criterion.Reads) && !MeasureCatalogue.OverEveryPiece(criterion.Over) && criterion.Subject.Kind == SubjectKind.Piece && criterion.Subject.Word == piece.Id.Kind)
             .SelectMany(criterion => Criteria.Judge.Ask(space, criterion, piece.Id)).Where(judgement => !judgement.Met);
 
     private static IEnumerable<Judgement> OnceAProp(IEnumerable<Judgement> judgements) =>
