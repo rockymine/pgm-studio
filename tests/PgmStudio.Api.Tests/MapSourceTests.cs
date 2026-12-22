@@ -399,7 +399,7 @@ public sealed class MapSourceTests
             {"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},"meta":{"name":"Weirgate","authors":[],"contributors":[]},
              "teams":[{"id":"red","name":"Red","color":"red","size":8}],
              "spawns":[{"team":"red","point":{"x":5,"y":12,"z":5},
-                        "protection":[{"minX":0,"minZ":0,"maxX":10,"maxZ":10}]}]}
+                        "protection":[{"points":[[0,0],[10,0],[10,10],[0,10]]}]}]}
             """, Encoding.UTF8, "application/json"));
         await Assert.That(intent.IsSuccessStatusCode).IsTrue().Because(await intent.Content.ReadAsStringAsync());
 

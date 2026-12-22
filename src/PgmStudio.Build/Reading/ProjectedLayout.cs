@@ -105,12 +105,11 @@ public static class ProjectedLayout
     }
 
     private static IEnumerable<SketchShape> Room(
-        string id, string role, string color, List<Geom.Rectangle> protection, RoomHouse? house,
+        string id, string role, string color, List<RegionRing> protection, RoomHouse? house,
         IReadOnlyDictionary<string, RoomGround>? rooms)
     {
-        // A region stated as a union has no one rectangle to draw, and the sketch draws rooms as rectangles.
         if (protection.Count != 1) yield break;
-        yield return Shape(id, role, color, protection[0], rooms);
+        yield return Shape(id, role, color, protection[0].Bounds, rooms);
         // Each wing is drawn as the building it is; the first, which holds the room, keeps the bare id.
         var wing = 0;
         foreach (var rect in house?.Rects() ?? [])
