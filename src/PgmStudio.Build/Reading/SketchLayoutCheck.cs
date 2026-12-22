@@ -179,27 +179,12 @@ public static class SketchLayoutCheck
                     $"the band of shape '{shape}' on layer '{layerId}' overlaps itself near ({x}, {z})",
                     Severity: null, Subjects: [shape]));
 
-            // SK26 — nothing says a shape is a flight, so the tilt is what is read: a climb whose end has
-            // nowhere to arrive is walkable at every tread and is not a way up anything.
-            foreach (var (layerId, shape, end, x, z, top, drop) in SketchRasterizer.FlightsEndingAtADrop(layout))
-                findings.Add(new Finding(SketchRules.FlightEndsAtADrop,
-                    $"shape '{shape}' on layer '{layerId}' ends its {end} end at ({x}, {z}) at course {top} "
-                    + $"with ground {drop} blocks below its last tread, more than {Step.MaxWalk} block",
-                    Severity: null, Subjects: [shape]));
-
             // SK33 — a flat entry plate is levelled whatever stands there, so a shape laid in its way is cut down to it.
             foreach (var (shape, edge, cut, columns, removed, x, z) in SketchRasterizer.PlacesCuttingShapes(layout))
                 findings.Add(new Finding(SketchRules.PlaceCutsShape,
                     $"the flat entry plate of shape '{shape}' at its edge {edge} removes {Wording.Count(removed, "block")} at "
                     + $"({x}, {z}) from shape '{cut}', and cuts {Wording.Count(columns, "column")} of it",
                     Severity.Complaint, Subjects: [shape, cut]));
-
-            // SK34 — a flat entry plate is where the teams arrive, so ground beside it is walked onto.
-            foreach (var (shape, edge, edges, step, x, z) in SketchRasterizer.PlatesAtADrop(layout))
-                findings.Add(new Finding(SketchRules.PlateAtADrop,
-                    $"the flat entry plate of shape '{shape}' at its edge {edge} meets ground {Wording.Count(step, "block")} above or "
-                    + $"below it at ({x}, {z}), more than {Step.MaxWalk} block, along {Wording.Count(edges, "block edge")}",
-                    Severity: null, Measured: new Measurement(step, High: Step.MaxWalk), Subjects: [shape]));
 
             // SK10 — the stack is what puts air between two slabs, so a pair whose spans meet builds as one mass.
             foreach (var (lower, upper, courses, x, z, cells) in SketchRasterizer.OverlappingLayerSpans(layout))

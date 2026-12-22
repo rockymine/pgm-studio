@@ -115,7 +115,6 @@ src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.Enclosures	1
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.EnclosuresOf	1
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.FirstOn	1
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.FirstSteps	1
-src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.FlightsEndingAtADrop	1
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.GroundHistory	1
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.GroundStages	2
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.GroupOwners	1
@@ -129,7 +128,6 @@ src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.ModifierChanges	
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.NearCells	1
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.OverlappingLayerSpans	1
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.PlacesCuttingShapes	1
-src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.PlatesAtADrop	1
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.RasterizeColumns	2
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.ResolveLayers	3
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.RoomRelations	1
@@ -147,7 +145,6 @@ src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.ThemesHiddenUnde
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.ThingLayers	1
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.Things	1
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.TopTerrain	1
-src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.TopsOfEveryLayer	1
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.WaterOf	2
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.WithImages	1
 src/PgmStudio.Build/Sketch/SketchSteps.cs	SketchSteps.Through	1

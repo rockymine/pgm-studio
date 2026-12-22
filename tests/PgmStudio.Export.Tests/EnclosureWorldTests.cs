@@ -81,6 +81,17 @@ public sealed class EnclosureWorldTests
             .IsEquivalentTo([EditZoneRules.UnmarkedIsland]);
     }
 
+    [Test]
+    public async Task The_built_board_hands_its_entry_plates_to_the_criteria()
+    {
+        var built = WorldBuilder.Build(Board.Replace("\"width\": 5", "\"width\": 5, \"rise\": 4"), Turned);
+        var plate = built.Regions![PlayRegions.EntryPlate];
+
+        foreach (var cell in built.Enclosures!.SelectMany(enclosure => enclosure.Entries).SelectMany(entry => entry.Place.Keys))
+            await Assert.That(plate.Contains(cell.X, cell.Z)).IsTrue();
+        await Assert.That(plate.Count).IsGreaterThan(0);
+    }
+
     // A wall across the lane at z 30 and a chest at (0, 35), stated on the layer named, or on none.
     private static MapIntent Structures(string? layer) => new()
     {

@@ -98,7 +98,7 @@ public sealed class DestroyableWorldTests
             .Monument(Marker with { Anchor = new Pt(x, 24, -25) });
         var built = WorldBuilder.Build(board.Layout().ToJson(), board.Intent());
 
-        var findings = MapCriteria.OfGoalPlaces(built).ToList();
+        var findings = MapCriteria.OfGoals(built).ToList();
 
         await Assert.That(findings.Count(finding => finding is { Refuses: true, Rule: ObjectiveRules.GoalInARoom })).IsEqualTo(refused * 2);
         await Assert.That(findings.Count).IsEqualTo(refused * 2);

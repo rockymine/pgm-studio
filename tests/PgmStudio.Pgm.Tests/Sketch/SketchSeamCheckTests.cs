@@ -59,7 +59,6 @@ public sealed class SketchSeamCheckTests
         LayoutRules.CorridorWidth, LayoutRules.ZoneTouchesSpawn, LayoutRules.StitchedZones,
         LayoutRules.WaterLaneOverGround,
         LayoutRules.ApproachWallEdgeLength, LayoutRules.SpawnDoorGround, LayoutRules.ApproachWallStandoff,
-        LayoutRules.SpawnExitStep, LayoutRules.UnwalkableStep,
     ];
 
 
@@ -105,18 +104,6 @@ public sealed class SketchSeamCheckTests
     }
 
     [Test]
-    public async Task Ground_beside_the_quay_three_blocks_up_is_an_unwalkable_step_and_one_block_up_is_not()
-    {
-        string Ledge(int height) =>
-            $$"""{"id":"ledge","type":"rectangle","operation":"add","min_x":60,"min_z":-10,"max_x":70,"max_z":10,"height":{{height}}}""";
-
-        var steep = Check(intent => intent, Ledge(11)).Single(finding => finding.Rule == LayoutRules.UnwalkableStep);
-
-        await Assert.That(steep.Message).Contains("'ledge' and 'quay' step up to 3 blocks");
-        await Assert.That(Check(intent => intent, Ledge(9)).Select(finding => finding.Rule)).DoesNotContain(LayoutRules.UnwalkableStep);
-    }
-
-    [Test]
     public async Task A_wall_across_the_whole_quay_bars_its_depth()
     {
         var rules = Check(intent => WithWall(intent, 40, -15, 40, 15)).Select(finding => finding.Rule).ToList();
@@ -144,25 +131,6 @@ public sealed class SketchSeamCheckTests
 
         await Assert.That(findings.Single(finding => finding.Rule == LayoutRules.SpawnDoorGround).Message)
             .Contains("bare void 0 blocks from its north door");
-    }
-
-    [Test]
-    public async Task Ground_ahead_of_the_door_stepping_two_blocks_is_a_step_and_one_block_is_not()
-    {
-        var steep = Check(intent => intent, Apron(-15, -5, 12));
-        var gentle = Check(intent => intent, Apron(-15, -5, 10));
-
-        await Assert.That(steep.Single(finding => finding.Rule == LayoutRules.SpawnExitStep).Measured!.Value).IsEqualTo(3);
-        await Assert.That(gentle.Select(finding => finding.Rule)).DoesNotContain(LayoutRules.SpawnExitStep);
-    }
-
-    [Test]
-    public async Task A_step_behind_the_spawn_is_not_its_exit()
-    {
-        var behind = Check(intent => intent, Apron(-35, -25, 14));
-
-        await Assert.That(behind.Select(finding => finding.Rule)).DoesNotContain(LayoutRules.SpawnExitStep)
-            .Because("the ground lies behind the spawn's south door");
     }
 
     [Test]

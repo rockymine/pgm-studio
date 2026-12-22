@@ -158,8 +158,8 @@ public sealed class MapExportComposerTests
         var shares = result.Refusal!.Findings.SingleOrDefault(finding => finding.Rule == "OB24");
         await Assert.That(shares).IsNotNull()
             .Because($"refused with: {string.Join(" | ", result.Refusal!.Findings.Select(f => f.Rule + " " + f.Message))}");
-        await Assert.That(shares!.Subjects!).Contains("Cairn");
-        await Assert.That(shares!.Subjects!).Contains("Heart");
+        await Assert.That(shares!.Subjects!.Single()).StartsWith("destroyable:");
+        await Assert.That(shares!.Message).Contains("taken by core:");
     }
 
     [Test]

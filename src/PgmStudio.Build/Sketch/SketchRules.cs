@@ -79,13 +79,6 @@ public static class SketchRules
     [Rule(RuleCategory.Conflict, RuleConcern.Terrain)]
     public const string StrokeLapsItself = "SK25";
 
-    /// <summary>The first column past an end of a flight stands 2 or more blocks above or below its last tread
-    /// where they share an edge.</summary>
-    /// <remarks>Add a shape to <c>shapes</c> that forms a landing at the end of the flight, within 1 block of its
-    /// last tread.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Terrain)]
-    public const string FlightEndsAtADrop = "SK26";
-
     /// <summary>An island of 16 or more places has open sky over it, stands over other ground and has no route of
     /// steps of at most 2 blocks to the largest island.</summary>
     /// <remarks>Add a shape to <c>shapes</c> that joins the island to the largest island in steps of at most 2
@@ -183,13 +176,6 @@ public static class SketchRules
     /// <c>place</c> long, or change the entry's <c>rise</c> until its last tread stands at the shape's top.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Terrain)]
     public const string PlaceCutsShape = "SK33";
-
-    /// <summary>The flat entry plate past a flight's outer end stands 2 or more blocks above or below the ground
-    /// beside it.</summary>
-    /// <remarks>Either change the shape in <c>shapes</c> beside the plate until its ground stands within 1 block of
-    /// the plate, or change the entry's <c>rise</c> until the plate stands at the ground's top.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Terrain)]
-    public const string PlateAtADrop = "SK34";
 
     /// <summary>A layer names a thing that <c>things</c> does not have.</summary>
     /// <remarks>Either add the thing to <c>things</c> with the id the layer names, or set the <c>thing</c> of the

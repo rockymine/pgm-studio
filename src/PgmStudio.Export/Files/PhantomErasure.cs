@@ -11,7 +11,7 @@ public static class PhantomErasure
     /// <summary>The blocks erased at load; a material or a region that cannot be read erases none.</summary>
     public static ErasedBlocks From(MapXml map)
     {
-        var volumes = new List<(BlockCuboid, IReadOnlySet<int>)>();
+        var volumes = new List<(BlockCuboid, IReadOnlyList<(int Id, int? Data)>)>();
 
         foreach (var destroyable in map.Destroyables)
         {
@@ -22,11 +22,11 @@ public static class PhantomErasure
                 : map.Modes.Where(m => destroyable.Modes?.Contains(m.Id) == true);
             if (!modes.Any(m => ErasesToAir(m))) continue;
 
-            var ids = Blocks.Matching(destroyable.Materials);
-            if (ids.Count == 0) continue;
+            var match = Blocks.Matching(destroyable.Materials);
+            if (match.Count == 0) continue;
 
             if (!map.Regions.TryGetValue(destroyable.RegionId, out var region)) continue;
-            foreach (var box in RegionBoxes.Of(map.Regions, region)) volumes.Add((box, ids));
+            foreach (var box in RegionBoxes.Of(map.Regions, region)) volumes.Add((box, match));
         }
         return volumes.Count == 0 ? ErasedBlocks.None : new ErasedBlocks(volumes);
     }

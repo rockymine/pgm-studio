@@ -38,6 +38,8 @@ public sealed class DestroyableBlocksTests
     {
         // Both directions of "cannot build": a real block outside the vocabulary, and a name nothing knows.
         await Assert.That(DestroyableBlocks.BlockId("diamond block")).IsEqualTo(49);
+        await Assert.That(DestroyableBlocks.IsBuildable("gold block:4")).IsFalse();
+        await Assert.That(DestroyableBlocks.IsBuildable("gold block:0")).IsTrue();
         await Assert.That(DestroyableBlocks.BlockId("not a block")).IsEqualTo(49);
         await Assert.That(DestroyableBlocks.BlockId("")).IsEqualTo(49);
         await Assert.That(DestroyableBlocks.BlockId(null)).IsEqualTo(49);

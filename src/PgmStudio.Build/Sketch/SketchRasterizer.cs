@@ -26,10 +26,6 @@ public readonly record struct StackedShapes(string Layer, string Lost, string Ke
 /// <summary>A polyline whose offset band crosses itself, with a cell the crossing covers.</summary>
 public readonly record struct LappedStroke(string Layer, string Shape, int X, int Z);
 
-/// <summary>A tilted shape whose climb ends at a drop: which end (<c>high</c> or <c>low</c>), the cell of the
-/// last tread the walk was taken from, the course it stands at and how far the ground beyond it falls.</summary>
-public readonly record struct FlightEnd(string Layer, string Shape, string End, int X, int Z, int Top, int Drop);
-
 /// <summary>Two layers driven into each other, the deepest they meet, and a column where they do.
 /// <see cref="Courses"/> is that depth in blocks and <see cref="Cells"/> counts every column the two contest,
 /// so a reader can tell a slab clipping a corner from two drawn through one another.</summary>
@@ -135,8 +131,8 @@ public static class SketchRasterizer
     private static BuiltColumns ColumnsOf(SketchLayout? state)
     {
         var fold = state.Fold();
-        var (output, drawn, first, stood, lofted, drawnBy) = LaidLayers(state, fold);
-        var history = new List<GroundMove> { new(GroundKinds.Shapes) { Courses = Courses(drawn), Owned = Stacked(drawn, drawnBy) } };
+        var (output, drawn, first, stood, lofted, drawnBy, shapes) = LaidLayers(state, fold);
+        var history = new List<GroundMove> { new(GroundKinds.Shapes) { Courses = Courses(drawn), Owned = Stacked(drawn, drawnBy), Drawn = shapes } };
         var moves = new List<(int At, string Id, List<((int X, int Z) Cell, CourseSet Before, CourseSet After)> Columns)>();
         var water = SketchTerraform.Run(state, output, fold, lofted, moves: moves);
         var cuts = new List<(int Stood, int Modifiers, int Fixed, int Entries, int Enclosed)> { (0, 0, 0, 0, 0) };
@@ -358,13 +354,20 @@ public static class SketchRasterizer
         LaidLayers(state, fold).Segments;
 
     private static (List<ColumnSegment> Segments, List<ColumnSegment> Drawn, List<GroundMove> First, List<GroundMove> Stood,
-                    HashSet<(int X, int Z)> Lofted, Dictionary<(string Layer, int X, int Z), PieceId> DrawnBy)
+                    HashSet<(int X, int Z)> Lofted, Dictionary<(string Layer, int X, int Z), PieceId> DrawnBy, List<DrawnShape> Shapes)
         LaidLayers(SketchLayout? state, Fold fold)
     {
         var layers = new List<(SketchLayer Layer, LayerGround Ground)>();
         var firstSteps = FirstSteps(state);
         var stack = ResolveLayers(state);
-        var rastered = stack.Select(layer => Rastered(layer.Layout, fold)).ToList();
+        var rastered = new List<Rastering?>();
+        var shapes = new List<DrawnShape>();
+        foreach (var layer in stack)
+        {
+            var read = new List<(SketchShape Shape, int Group, int Image, List<(int X, int Z, int Floor, int Top)> Runs)>();
+            rastered.Add(Rastered(layer.Layout, fold, read));
+            shapes.AddRange(Drawn(layer.Id!, (int)Math.Round(layer.BaseY), shapes.Select(shape => shape.Half).DefaultIfEmpty(-1).Max() + 1, read));
+        }
         var (firstOn, laidBy) = FirstOn(firstSteps, stack, rastered);
         for (var at = 0; at < stack.Count; at++)
             layers.Add((stack[at], RasterizeLayout(stack[at].Layout ?? new SketchShapes(), fold, firstOn[at], rastered[at])));
@@ -407,7 +410,7 @@ public static class SketchRasterizer
         foreach (var (name, shape, moves, sides) in stoodMoves)
             stood.Add(new GroundMove(ShapeMesh.Is(shape) ? GroundKinds.Mesh : GroundLaying.Of(shape), new PieceId(PieceKinds.Shape, shape.Id!, 0))
                       { Name = name, Hold = HoldOf(shape), Sides = sides }.Between(Columns(moves)));
-        return (output, drawn, [.. firstSteps.Select((first, at) => first.Step.Between(Columns(firstMoves[at])))], stood, lofted, drawnBy);
+        return (output, drawn, [.. firstSteps.Select((first, at) => first.Step.Between(Columns(firstMoves[at])))], stood, lofted, drawnBy, shapes);
     }
 
     private readonly record struct Move((int X, int Z) Cell, (int Floor, int Top) Was, (int Floor, int Top) Now);
@@ -1037,31 +1040,51 @@ public static class SketchRasterizer
         public IEnumerable<Dictionary<(int, int), (int Top, int Floor)>> Images { get; init; } = [];
     }
 
-    private static Rastering? Rastered(SketchShapes? layout, Fold fold)
+    private static IEnumerable<DrawnShape> Drawn(string layer, int by, int halves,
+        IEnumerable<(SketchShape Shape, int Group, int Image, List<(int X, int Z, int Floor, int Top)> Runs)> drawn) =>
+        drawn.Select(one => new DrawnShape(layer, halves + one.Group, new PieceId(PieceKinds.Shape, one.Shape.Id, one.Image),
+            one.Shape.Operation == ShapeOperations.Subtract,
+            Courses(one.Runs.Select(run => new ColumnSegment(run.X, run.Z, run.Floor + by, run.Top + by, layer)))));
+
+    private static Rastering? Rastered(SketchShapes? layout, Fold fold,
+        List<(SketchShape Shape, int Group, int Image, List<(int X, int Z, int Floor, int Top)> Runs)>? drawn = null)
     {
         if (layout?.Shapes is not { Count: > 0 } shapes) return null;
         var spare = new List<(int X, int Z, int Floor, int Top)>();
         var owners = new Dictionary<(int, int), string>();
+        void Keep(IEnumerable<SketchShape> group, int at, int image) =>
+            drawn?.AddRange(AsRead(group).Select(shape => (shape, at, image, RunsOf(shape))));
         var cells = RasterGroup(shapes, out var claimed, spare, owners);
+        Keep(shapes, 0, 0);
         var copies = new List<(Dictionary<(int, int), (int Top, int Floor)> Cells, HashSet<(int, int)> Claimed,
                                Dictionary<(int, int), string> Owners)>();
         var metas = layout.Groups ?? [];
         if (metas.Count == 0)
+        {
+            var own = drawn?.ToList() ?? [];
+            foreach (var (at, image) in fold.Copies.Index())
+                drawn?.AddRange(own.Select(one => (one.Shape, at + 1, at + 1, one.Runs.ConvertAll(run =>
+                {
+                    var (x, z) = image.ToMap(new Column(run.X, run.Z));
+                    return (x, z, run.Floor, run.Top);
+                }))));
             return new Rastering(cells, claimed, spare, copies, owners)
             {
                 Images = fold.Copies.Select(image => cells.ToDictionary(cell => ((int, int))image.ToMap(new Column(cell.Key.Item1, cell.Key.Item2)), cell => cell.Value))
                              .ToList(),
             };
+        }
         var orderOf = new Dictionary<string, int>();
         for (var order = shapes.Count - 1; order >= 0; order--) orderOf[shapes[order].Id] = order;
         foreach (var meta in metas.Where(m => m.Mirrors))
         {
             var groupShapes = meta.ShapeIds.Where(orderOf.ContainsKey).Select(id => orderOf[id]).ToList();
-            foreach (var image in fold.Copies)
+            foreach (var (at, image) in fold.Copies.Index())
             {
                 var mirroredOwners = new Dictionary<(int, int), string>();
-                copies.Add((RasterGroup(groupShapes.Select(order => MirrorShape(shapes[order], fold, image)), out var mirroredClaims, spare, mirroredOwners),
-                            mirroredClaims, mirroredOwners));
+                var mirrored = groupShapes.Select(order => MirrorShape(shapes[order], fold, image)).ToList();
+                copies.Add((RasterGroup(mirrored, out var mirroredClaims, spare, mirroredOwners), mirroredClaims, mirroredOwners));
+                Keep(mirrored, copies.Count, at + 1);
             }
         }
         return new Rastering(cells, claimed, spare, copies, owners) { Images = copies.Select(copy => copy.Cells).ToList() };
@@ -1669,256 +1692,6 @@ public static class SketchRasterizer
         return [a[0] + t * rx, a[1] + t * rz];
     }
 
-    /// <summary>How far the walk off a lip looks before giving up. It only ever needs to step over cells of
-    /// the flight itself — what it tests is the FIRST cell that is not one, because a cell a player falls
-    /// into is not made good by ground on the far side of it.</summary>
-    private const int ArrivalReach = 6;
-
-    /// <summary>Every tilted shape whose climb ends at a drop, at either end.
-    ///
-    /// <para>Nothing in the document says a shape is a flight — a stair, a ramp and a bank are all one polygon
-    /// with a height per vertex — so what is read here is the tilt itself: a shape whose built cells are not
-    /// all at one course has a high end and a low end, and the line between their two centroids is the
-    /// direction it runs. From every cell of an end, the walk steps that way up to
-    /// <see cref="ArrivalReach"/> cells and asks for ground within one course of the tread. An end where NO
-    /// cell finds any is a flight that arrives nowhere: level with the ground beside it for one cell, and then
-    /// the drop it just climbed.</para>
-    ///
-    /// <para>Read against the layer's own merged tops rather than the shape's raster, because what a flight
-    /// arrives on is whatever the layer holds there — the plateau it is cut into, the landing drawn beside it,
-    /// or nothing.</para></summary>
-    public static List<FlightEnd> FlightsEndingAtADrop(SketchLayout? state)
-    {
-        var found = new List<FlightEnd>();
-        // Read across the whole stack, not one layer. What a flight arrives on is whatever the board holds
-        // there at its own course — a rampart walk on the layer above the stair that climbs to it, a gallery
-        // floor under the deck it rises through — and a per-layer reading calls every one of those a drop.
-        var tops = TopsOfEveryLayer(state);
-        if (tops.Count == 0) return found;
-        foreach (var layer in ResolveLayers(state))
-        {
-            // A shape's raster is in its layer's own frame and the stack above is in the world's, so the
-            // flight is lifted onto the board before the two are compared.
-            var shift = (int)Math.Round(layer.BaseY);
-            foreach (var shape in layer.Shapes)
-            {
-                if (shape.Role is not null || shape.Operation == ShapeOperations.Subtract || IsErected(shape)) continue;
-                if (shape.AnchorHeights is not { Length: > 1 } anchors) continue;
-                if (anchors.Max() - anchors.Min() < 2) continue;         // not a climb worth the name
-
-                var cells = RasterShape(shape)
-                    .Select(c => (c.X, c.Z, Top: c.Top + shift, c.Floor)).ToList();
-                if (cells.Count < 4) continue;
-                var (low, high) = (cells.Min(c => c.Top), cells.Max(c => c.Top));
-                if (high - low < 2) continue;
-
-                var mine = cells.ToDictionary(c => (c.X, c.Z), c => c.Top);
-                // A stroke says where it runs, so it is not inferred. Its ends are the two ends of its own
-                // centreline and the direction at each is that line's tangent — which a band's cells cannot
-                // give: a ribbon is level across its width and, on a coil, almost level along it too, so the
-                // steepest neighbour is noise and the walk leaves the ramp sideways.
-                var ends = EndsOfStroke(shape);
-                foreach (var (end, rising) in new[] { ("high", true), ("low", false) })
-                {
-                    if (ends is { } stroke)
-                    {
-                        var (at, along) = rising ? stroke.High : stroke.Low;
-                        var lipCells = cells
-                            .Where(c => Math.Abs(c.X + 0.5 - at.X) <= 2 && Math.Abs(c.Z + 0.5 - at.Z) <= 2)
-                            .Select(c => (Tread: c, Step: along)).ToList();
-                        if (lipCells.Count == 0) continue;
-                        if (Arrival(lipCells, mine, tops) is { } strokeMiss)
-                            found.Add(new FlightEnd(layer.Id ?? "", shape.Id, end,
-                                                    strokeMiss.X, strokeMiss.Z, strokeMiss.Top, strokeMiss.Drop));
-                        continue;
-                    }
-                    // The lip of an end: the treads at its extreme course that have no more flight in front
-                    // of them. A tread with another of its own shape ahead has not ended anywhere, and
-                    // walking from one lands on the flight rather than on what the flight arrives at.
-                    //
-                    // Where "ahead" points is read PER TREAD, from the shape's own surface: the direction a
-                    // player was walking as they reached that cell is the steepest climb into it from a
-                    // neighbour of the same shape. A curved ribbon has no single bearing — the line between
-                    // its two ends runs across the chord rather than along the ramp — so a global direction
-                    // walks a spiral off its own side and calls the ground beside it a drop.
-                    var edge = cells.Where(c => rising ? c.Top >= high - 1 : c.Top <= low + 1);
-                    var lip = new List<((int X, int Z, int Top, int Floor) Tread, (int X, int Z) Step)>();
-                    foreach (var tread in edge)
-                        if (Travel(tread, mine, rising) is { } step
-                            && !mine.ContainsKey((tread.X + step.X, tread.Z + step.Z)))
-                            lip.Add((tread, step));
-                    if (lip.Count == 0) continue;
-                    if (Arrival(lip, mine, tops) is { } miss)
-                        found.Add(new FlightEnd(layer.Id ?? "", shape.Id, end,
-                                                miss.X, miss.Z, miss.Top, miss.Drop));
-                }
-            }
-        }
-
-        // An entry's flight states where it runs, and what it arrives on is the ground as built: the flat
-        // place the build levels past its outer end, where land lies there.
-        var built = Built(state);
-        if (built.Enclosures.Count == 0) return found;
-        var stands = new Dictionary<(int, int), List<int>>();
-        foreach (var run in built.Segments)
-        {
-            if (!stands.TryGetValue(run.Cell, out var stack)) stands[run.Cell] = stack = [];
-            stack.Add(run.YTop);
-        }
-        foreach (var enclosure in built.Enclosures.Select(copies => copies[0]).Where(drawn => drawn.Laid.Contains(StampParts.Flights)))
-            foreach (var entry in enclosure.Entries.Where(entry => entry.Flight.Count > 0))
-            {
-                var treads = entry.Flight.ToDictionary(tread => ((int, int))tread.Key, tread => tread.Value);
-                var lip = entry.Head.Select(cell => ((cell.X, cell.Z, entry.Flight[cell], 0), entry.Out)).ToList();
-                if (Arrival(lip, treads, stands) is { } miss)
-                    found.Add(new FlightEnd(enclosure.Layer, entry.Shape, entry.Rise > 0 ? "high" : "low",
-                                            miss.X, miss.Z, miss.Top, miss.Drop));
-            }
-        return found;
-    }
-
-    /// <summary>Each flat entry plate on the drawn half whose rim meets ground at a step no walk takes
-    /// (<see cref="Step"/>): the enclosing shape and the edge of its entry, how many block edges of the rim do,
-    /// and the largest step with the cell beyond it. The rim is every edge between a plate cell and a column holding
-    /// ground that no part of the enclosure writes; the step is taken from the plate's top to the ground as built.</summary>
-    public static IEnumerable<(string Shape, int Edge, int Edges, int Step, int X, int Z)> PlatesAtADrop(SketchLayout? state)
-    {
-        var built = Built(state);
-        if (state is null || built.Enclosures.Count == 0) yield break;
-        var stands = new Dictionary<(int X, int Z), List<int>>();
-        foreach (var run in built.Segments)
-        {
-            if (!stands.TryGetValue(run.Cell, out var stack)) stands[run.Cell] = stack = [];
-            stack.Add(run.YTop);
-        }
-        foreach (var enclosure in built.Enclosures.Select(copies => copies[0]).Where(drawn => drawn.Laid.Contains(StampParts.Flights)))
-        {
-            var touched = enclosure.Touched.ToHashSet();
-            foreach (var entry in enclosure.Entries.Where(entry => entry.Place.Count > 0))
-            {
-                var drops = (from edge in BlockEdge.Leaving(entry.Place.Keys.Select(cell => (Column)cell), column => touched.Contains(column))
-                             let rise = Step.Across(edge, entry.Place[edge.Inside], stands)
-                             where rise is { } height && !Step.IsWalked(height)
-                             select (Cell: ((int X, int Z))edge.Outside, Step: rise!.Value)).ToList();
-                if (drops.Count == 0) continue;
-                var worst = drops.OrderByDescending(drop => drop.Step).ThenBy(drop => drop.Cell.X).ThenBy(drop => drop.Cell.Z).First();
-                yield return (entry.Shape, entry.Edge, drops.Count, worst.Step, worst.Cell.X, worst.Cell.Z);
-            }
-        }
-    }
-
-    /// <summary>The lip tread whose walk found the deepest drop, or null where any of them arrives on ground
-    /// within one course. One answer per end: a lip with a way off it somewhere is a flight that arrives, and
-    /// only a lip with none at all is the finding — a flight is not obliged to be steppable off along its
-    /// whole width, only to have somewhere a player who walked up it can stand.</summary>
-    private static (int X, int Z, int Top, int Drop)? Arrival(
-        List<((int X, int Z, int Top, int Floor) Tread, (int X, int Z) Step)> lip,
-        Dictionary<(int, int), int> own, Dictionary<(int, int), List<int>> tops)
-    {
-        (int X, int Z, int Top, int Drop)? worst = null;
-        foreach (var (tread, step) in lip)
-        {
-            var reached = false;
-            var fall = 0;
-            for (var k = 1; k <= ArrivalReach; k++)
-            {
-                var cell = (tread.X + step.X * k, tread.Z + step.Z * k);
-                if (own.ContainsKey(cell)) continue;                      // a cell of the flight itself
-                var here = tops.GetValueOrDefault(cell) ?? [0];
-                reached = Step.IsWalked(Step.Of(tread.Top, here));
-                if (!reached) fall = tread.Top - here.Max();
-                break;                                                    // the first cell off is the answer
-            }
-            if (reached) return null;                                     // this end has somewhere to go
-            if (worst is null || fall > worst.Value.Drop) worst = (tread.X, tread.Z, tread.Top, fall);
-        }
-        return worst;
-    }
-
-    /// <summary>Where a stroke's two ends are and which way it runs at each — the centreline's own endpoints
-    /// and tangents, taken off the same spline the band was offset from, so the walk follows the ramp rather
-    /// than the raster. Null for anything that is not a graded polyline.</summary>
-    private static (((double X, double Z) At, (int X, int Z) Along) High,
-                    ((double X, double Z) At, (int X, int Z) Along) Low)? EndsOfStroke(SketchShape s)
-    {
-        if (s.Type != ShapeKinds.Polyline || s.Vertices is not { Length: >= 2 } drawn) return null;
-        if (s.AnchorHeights is not { } anchors || anchors.Length != drawn.Length) return null;
-        var line = Centerline.Of([.. drawn.Select(v => new[] { v[0], v[1] })]);
-        if (line.Count < 2) return null;
-
-        var last = line.Count - 1;
-        var startsHigh = anchors[0] > anchors[^1];
-        // Outward at each end: away from the point beside it, so the walk continues off the stroke.
-        var atStart = (line[0][0], line[0][1]);
-        var atEnd   = (line[last][0], line[last][1]);
-        var outStart = Compass(line[0][0] - line[1][0], line[0][1] - line[1][1]);
-        var outEnd   = Compass(line[last][0] - line[last - 1][0], line[last][1] - line[last - 1][1]);
-        if (outStart is not { } fromStart || outEnd is not { } fromEnd) return null;
-        return startsHigh ? ((atStart, fromStart), (atEnd, fromEnd))
-                          : ((atEnd, fromEnd), (atStart, fromStart));
-    }
-
-    /// <summary>A vector as one of the eight steps a cell walk can take.</summary>
-    private static (int X, int Z)? Compass(double dx, double dz)
-    {
-        var length = Math.Sqrt(dx * dx + dz * dz);
-        if (length < 1e-6) return null;
-        var step = (Math.Abs(dx) / length < 0.383 ? 0 : Math.Sign(dx),
-                    Math.Abs(dz) / length < 0.383 ? 0 : Math.Sign(dz));
-        return step == (0, 0) ? null : step;
-    }
-
-    /// <summary>Which way a player was walking as they reached this tread, read off the shape's own surface:
-    /// of the eight neighbours belonging to the same shape, the one the climb into the tread is steepest
-    /// from. Continuing that way is walking on. Null where no neighbour of the shape is lower (for a high
-    /// end) or higher (for a low one), which is a tread at neither end of anything.</summary>
-    private static (int X, int Z)? Travel((int X, int Z, int Top, int Floor) tread,
-                                          Dictionary<(int, int), int> own, bool rising)
-    {
-        (int X, int Z)? best = null;
-        var steepest = 0.0;
-        for (var dx = -1; dx <= 1; dx++)
-        for (var dz = -1; dz <= 1; dz++)
-        {
-            if (dx == 0 && dz == 0) continue;
-            if (!own.TryGetValue((tread.X - dx, tread.Z - dz), out var behind)) continue;
-            // Per cell walked, not per neighbour: a diagonal step covers √2 cells for the same climb, so a
-            // flight running down an axis reads as running down that axis rather than cornering off it. That
-            // matters, because what a flight has to arrive on is what is in front of a player walking up it
-            // — ground reachable by turning at the lip is the plateau it was cut into, not a landing.
-            var climb = (rising ? tread.Top - behind : behind - tread.Top)
-                        / (dx != 0 && dz != 0 ? Math.Sqrt(2) : 1);
-            if (climb <= steepest) continue;
-            (steepest, best) = (climb, (dx, dz));
-        }
-        return best;
-    }
-
-    /// <summary>Every course the board stands at, cell by cell — one entry per layer that holds the cell,
-    /// each already shifted into world Y. A stacked column is several somewheres rather than one, so a walk
-    /// asking whether it can step off here has to be able to see all of them.</summary>
-    private static Dictionary<(int, int), List<int>> TopsOfEveryLayer(SketchLayout? state)
-    {
-        var tops = new Dictionary<(int, int), List<int>>();
-        foreach (var layer in ResolveLayers(state))
-        {
-            var shift = (int)Math.Round(layer.BaseY);
-            var here = new Dictionary<(int, int), int>();
-            foreach (var shape in layer.Shapes)
-            {
-                if (shape.Role is not null || shape.Operation == ShapeOperations.Subtract) continue;
-                foreach (var (x, z, top, _) in RasterShape(shape))
-                    if (!here.TryGetValue((x, z), out var held) || top > held) here[(x, z)] = top;
-            }
-            foreach (var (cell, top) in here)
-            {
-                if (!tops.TryGetValue(cell, out var stack)) tops[cell] = stack = [];
-                stack.Add(top + shift);
-            }
-        }
-        return tops;
-    }
-
     /// <summary>A shape whose ground the world does not hold, and the one that took its place: two adds on
     /// one layer covering a cell with spans that do not touch, where the taller replaces the shorter outright.
     /// One entry per pair, whatever the number of cells they contest.
@@ -2274,6 +2047,15 @@ public static class SketchRasterizer
                 else if (addBy.TryGetValue(cell, out var under)) owners[cell] = under;
         return result;
     }
+
+    private static IEnumerable<SketchShape> AsRead(IEnumerable<SketchShape> shapes) =>
+        shapes.Where(shape => shape.Role is null)
+              .OrderBy(shape => (shape.Override, shape.Operation == ShapeOperations.Subtract, SketchSolids.Is(shape)));
+
+    private static List<(int X, int Z, int Floor, int Top)> RunsOf(SketchShape shape) =>
+        SketchSolids.Is(shape) && shape.Operation != ShapeOperations.Subtract
+            ? [.. SketchSolids.Runs(shape)]
+            : [.. RasterShape(shape).Select(cell => (cell.X, cell.Z, cell.Floor, cell.Top))];
 
     private static (HashSet<(int, int)> Plain, HashSet<(int, int)> Overriding) Subtractions(IEnumerable<SketchShape> shapes)
     {

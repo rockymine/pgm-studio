@@ -495,19 +495,6 @@ public sealed class EnclosureTests
     }
 
     [Test]
-    public async Task A_flight_with_land_past_its_outer_end_arrives_and_one_with_none_is_named()
-    {
-        await Assert.That(SketchLayoutCheck.Check(Flighted(4)).Select(finding => finding.Rule)).DoesNotContain(SketchRules.FlightEndsAtADrop);
-
-        // The land ends at z 56: the flight's last treads and its flat entry plate lie past it.
-        var ended = Flighted(4, land: "[[40, 56], [130, 56]");
-        var drops = SketchLayoutCheck.Check(ended).Where(finding => finding.Rule == SketchRules.FlightEndsAtADrop).ToList();
-        await Assert.That(drops.Count).IsEqualTo(1);
-        await Assert.That(drops[0].Subjects).IsEquivalentTo(["lane"]);
-        await Assert.That(Drawn(ended).Entries.Single().Place.Keys.Any(cell => Columns(ended)[cell].Any())).IsFalse();
-    }
-
-    [Test]
     public async Task A_flat_place_cut_into_a_shapes_ground_names_the_shape_and_the_blocks_it_removes()
     {
         await Assert.That(SketchLayoutCheck.Check(Flighted(4)).Select(finding => finding.Rule)).DoesNotContain(SketchRules.PlaceCutsShape);

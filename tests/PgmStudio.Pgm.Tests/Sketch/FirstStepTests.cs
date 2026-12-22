@@ -1,3 +1,5 @@
+using PgmStudio.Geom;
+using PgmStudio.Minecraft.Movement;
 using PgmStudio.Build.Lay;
 using PgmStudio.Build.Reading;
 using PgmStudio.Vocabulary;
@@ -51,8 +53,15 @@ public sealed class FirstStepTests
     public async Task The_mesh_meets_an_entry_plate_at_a_step_a_player_walks(string mode)
     {
         var layout = SketchLayout.Stated(Board(mode));
+        var tops = SketchRasterizer.RasterizeColumns(layout).GroupBy(run => run.Cell).ToDictionary(runs => runs.Key, runs => runs.Max(run => run.YTop));
 
-        await Assert.That(SketchRasterizer.PlatesAtADrop(layout).ToList()).IsEmpty();
+        foreach (var entry in SketchRasterizer.Enclosures(layout!.ToJson()).SelectMany(enclosure => enclosure.Entries))
+        {
+            var own = Columns.Of(entry.Place.Keys.Concat(entry.Flight.Keys).Concat(entry.Cheeks.Keys).Select(cell => (Column)cell));
+            var steps = BlockEdge.Leaving(entry.Place.Keys.Select(cell => (Column)cell), own.Contains).Select(edge => Step.Across(edge, tops)).OfType<int>().ToList();
+            await Assert.That(steps.Count).IsGreaterThan(0);
+            await Assert.That(steps.All(Step.IsWalked)).IsTrue();
+        }
     }
 
     [Test]
