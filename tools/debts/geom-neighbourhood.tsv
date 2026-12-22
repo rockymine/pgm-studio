@@ -12,10 +12,6 @@ src/PgmStudio.Build/Houses/BuildingPlan.cs	BuildingPlan.Near	2
 src/PgmStudio.Build/Houses/BuildingPlan.cs	BuildingPlan.OnPerimeter	2
 src/PgmStudio.Build/Reading/TerrainThemeScope.cs	TerrainThemeScope.Interior	2
 src/PgmStudio.Build/Render/GroundArtefacts.cs	GroundArtefacts.Square	2
-src/PgmStudio.Build/Render/HeightProfileRender.cs	HeightProfileRender.Smooth	2
-src/PgmStudio.Build/Render/StructureFinder.cs	StructureFinder.FloodOne	2
-src/PgmStudio.Build/Render/StructureFinder.cs	StructureFinder.Ring	2
-src/PgmStudio.Build/Render/TopDownRender.cs	TopDownRender.DrawTreePoints	2
 src/PgmStudio.Build/Render/Transect.cs	Transect.Beside	2
 src/PgmStudio.Build/Sketch/Enclosure.cs	Enclosure.Distance	2
 src/PgmStudio.Build/Sketch/Enclosure.cs	Enclosure.Grown	2

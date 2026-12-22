@@ -21,6 +21,15 @@ public readonly record struct Span(int Min, int Max)
     /// <summary>The blocks the two runs share, negative by the gap between them where they share none.</summary>
     public int Shared(Span other) => Math.Min(Max, other.Max) - Math.Max(Min, other.Min);
 
+    /// <summary>How many blocks <paramref name="at"/> lies past the first.</summary>
+    public int Offset(int at) => at - Min;
+
+    /// <summary>Every block it holds that is a multiple of <paramref name="step"/>, lowest first.</summary>
+    public IEnumerable<int> Multiples(int step)
+    {
+        for (var at = (int)Math.Ceiling(Min / (double)step) * step; at < Max; at += step) yield return at;
+    }
+
     /// <summary>The span moved by <paramref name="by"/>.</summary>
     public Span Shifted(int by) => new(Min + by, Max + by);
 

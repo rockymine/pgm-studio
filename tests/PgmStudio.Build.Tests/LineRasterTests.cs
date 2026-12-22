@@ -20,7 +20,6 @@ public class LineRasterTests
         "PgmStudio.Build.Dressing.FluidBed.PoolShoreCells",
         "PgmStudio.Build.Dressing.FluidBed.RingCells",
         "PgmStudio.Build.Dressing.FluidBed.ShoreCells",
-        "PgmStudio.Build.Render.StructureFinder.Ring",
         "PgmStudio.Build.Render.Transect.Beside",
         "PgmStudio.Build.Render.Transect.Sampled",
         "PgmStudio.Build.Scan.LaidColumns.Attributed",

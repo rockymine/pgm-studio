@@ -1,5 +1,4 @@
 using PgmStudio.Geom;
-using PgmStudio.Geom.Render;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Painting;
 using PgmStudio.Minecraft.Palette;
@@ -35,7 +34,7 @@ public static class SurfaceReport
     /// no family covers, which is a gap worth looking at.</para>
     /// </summary>
     private static string ToneName(int id, int data) =>
-        TerrainPalette.FamilyOf(id, data) ?? (Blocks.Is(id, BlockTag.Full) ? "unnamed" : "partial block");
+        TerrainPalette.FamilyOf(id, data) ?? (Blocks.Is(id, BlockTag.Full) ? Unnamed : PartialBlock);
 
     private static bool IsDecoration(int id) => Blocks.Is(id, BlockTag.Growing | BlockTag.Placed);
 
@@ -49,100 +48,65 @@ public static class SurfaceReport
     private readonly record struct Cell(int Ground, int GroundData, int GroundY, int Decor, int DecorData,
                                         int Depth, int Bed, int BedData, bool Built, bool Shaded);
 
-    /// <summary><b>Unnamed</b> is the full cubes on the ground that no <see cref="TerrainPalette"/> family names
-    /// — what the render's own magenta stands for, broken out by block rather than left as one undifferentiated
-    /// colour. Empty when the vocabulary covers everything the board actually used.</summary>
-    public sealed record Result(byte[] Pixels, int BlocksWide, int BlocksHigh,
-        Dictionary<(int X, int Z), (int Id, int Data)> Ground, int ColumnCount,
+    /// <summary>The open ground of a board by block.</summary>
+    /// <param name="Ground">The block on top of every column that is open ground.</param>
+    /// <param name="ColumnCount">How many columns hold a block.</param>
+    /// <param name="Unnamed">The full cubes no <see cref="TerrainPalette"/> family names, most first.</param>
+    public sealed record Result(IReadOnlyDictionary<(int X, int Z), (int Id, int Data)> Ground, int ColumnCount,
         IReadOnlyList<(string Name, int Count)> Unnamed);
 
-    public static int Run(string regionDir, string outPng, int scale, int topMaterials)
+    /// <summary>What a column with something other than open ground on it is called.</summary>
+    public const string Structure = "structure", UnderFluid = "under fluid", PartialBlock = "partial block", Unnamed = "unnamed block";
+
+    /// <summary>Every column by the paint family of its ground, or by what covers it.</summary>
+    public static IReadOnlyDictionary<(int X, int Z), string> Parts(VoxelWorld world)
+        => Scanned(AnvilRegion.FromWorld(world)).ToDictionary(entry => entry.Key, entry => entry.Value switch
+        {
+            { Built: true } => Structure,
+            { Depth: > 0 } => UnderFluid,
+            var open => ToneName(open.Ground, open.GroundData),
+        });
+
+    /// <summary>Prints the ground tables of a built region directory.</summary>
+    public static int Run(string regionDir, int topMaterials)
     {
         if (!Directory.Exists(regionDir)) { Console.Error.WriteLine($"no region dir: {regionDir}"); return 1; }
         var mcas = Directory.GetFiles(regionDir, "*.mca");
         if (mcas.Length == 0) { Console.Error.WriteLine($"no region files in {regionDir}"); return 1; }
-        return Emit(mcas.SelectMany(AnvilRegion.ReadChunks), outPng, scale, topMaterials, verbose: true);
-    }
 
-    /// <summary>Renders a world still held in memory, via <see cref="AnvilRegion.FromWorld"/> — the PNG only,
-    /// without the CLI's console-scale material tables.</summary>
-    public static int Run(VoxelWorld world, string outPng, int scale, int topMaterials = 12)
-        => Emit(AnvilRegion.FromWorld(world), outPng, scale, topMaterials, verbose: false);
-
-    /// <summary>The pure render: chunks in, the ground-only material map and an RGB pixel buffer out. No file
-    /// or console I/O — what a caller wanting only the picture (an HTTP endpoint, a stage-image batch) pays
-    /// for.</summary>
-    public static Result? Render(IEnumerable<AnvilRegion.Chunk> chunks, int topMaterials)
-    {
-        var columns = new Dictionary<(int X, int Z), Cell>();
-        foreach (var chunk in chunks) Scan(chunk, columns);
-        return columns.Count == 0 ? null : Render(columns, topMaterials, out _);
-    }
-
-    /// <summary>The finished picture as bytes — the legend and the scale bar included, which is what makes it
-    /// readable — for a caller that wants the image rather than a file. Null where the world decodes to no
-    /// columns at all. <see cref="Emit"/> is this plus a write and the console tables.</summary>
-    public static byte[]? Png(VoxelWorld world, int scale, int topMaterials = 12)
-    {
-        var columns = new Dictionary<(int X, int Z), Cell>();
-        foreach (var chunk in AnvilRegion.FromWorld(world)) Scan(chunk, columns);
-        return columns.Count == 0 ? null : Drawn(Render(columns, topMaterials, out _), scale);
-    }
-
-    private static int Emit(IEnumerable<AnvilRegion.Chunk> chunks, string outPng, int scale, int topMaterials, bool verbose)
-    {
-        var columns = new Dictionary<(int X, int Z), Cell>();
-        foreach (var chunk in chunks) Scan(chunk, columns);
+        var columns = Scanned(mcas.SelectMany(AnvilRegion.ReadChunks));
         if (columns.Count == 0) { Console.Error.WriteLine("no columns decoded"); return 1; }
-
-        var result = Render(columns, topMaterials, out var ground);
-        if (verbose)
-        {
-            ReportMaterials(columns, ground, topMaterials);
-            ReportTones(ground);
-            ReportUnnamed(ground, result.Unnamed);
-            ReportDecoration(columns);
-            ReportBeds(columns);
-            ReportPatchiness(ground, topMaterials);
-            ReportTonePatchiness(ground);
-            ReportRelief(columns);
-        }
-
-        File.WriteAllBytes(outPng, Drawn(result, scale));
-        var unnamed = result.Unnamed.Count == 0 ? null
-            : $"{result.Unnamed.Count} block{(result.Unnamed.Count == 1 ? "" : "s")} no family claims";
-        Console.WriteLine($"{(verbose ? "\n  " : "")}wrote {outPng} ({scale} px/block); " +
-            $"ground tones by terrain-paint family, structure charcoal, fluid blue, partial blocks amber, unnamed materials magenta" +
-            (unnamed is null ? "" : $" ({unnamed})"));
+        var ground = OpenGround(columns);
+        ReportMaterials(columns, ground, topMaterials);
+        ReportTones(ground);
+        ReportUnnamed(ground, UnnamedMaterials(ground));
+        ReportDecoration(columns);
+        ReportBeds(columns);
+        ReportPatchiness(ground, topMaterials);
+        ReportTonePatchiness(ground);
+        ReportRelief(columns);
         return 0;
     }
 
-    /// <summary>The rendered cells as the finished PNG: upscaled, with the legend and the scale bar under it.
-    ///
-    /// <para>The unnamed-material count rides in the legend swatch that explains it rather than in a caption.
-    /// A viewer who only ever looks at the picture has no other way to learn that its magenta is not one
-    /// material but a stand-in for several the vocabulary was never taught — and a wrapped legend row survives
-    /// a narrow image, which a fixed-width scale label with the note appended does not.</para></summary>
-    private static byte[] Drawn(Result result, int scale)
+    /// <summary>The open ground of the chunks, or null where they hold no column.</summary>
+    public static Result? Read(IEnumerable<AnvilRegion.Chunk> chunks)
     {
-        var unnamedNote = result.Unnamed.Count == 0 ? null
-            : $"{result.Unnamed.Count} BLOCK{(result.Unnamed.Count == 1 ? "" : "S")} NO FAMILY CLAIMS";
-
-        var scaled = Raster.Upscale(result.Pixels, result.BlocksWide, result.BlocksHigh, scale);
-        List<Legend.Entry> entries =
-        [
-            new("GROUND: COLOUR = TERRAIN-PAINT FAMILY (VARIES)", 0x9DA0A0),
-            new("STRUCTURE", 0x2A2D33),
-            new("UNDER FLUID", 0x1B3A5C),
-            new("PARTIAL BLOCK (STAIR/SLAB/PANE)", 0xC08030),
-            new(unnamedNote is null ? "UNNAMED MATERIAL" : $"UNNAMED MATERIAL ({unnamedNote})", 0xC020C0),
-            new("VOID", 0x0E0E12),
-        ];
-        var withLegend = Legend.AppendBelow(scaled, result.BlocksWide * scale, result.BlocksHigh * scale, entries,
-            out var legendHeight,
-            scaleLabel: $"SCALE: 1 BLOCK = {scale} PX - {result.BlocksWide} X {result.BlocksHigh} BLOCKS");
-        return PngWriter.Encode(result.BlocksWide * scale, legendHeight, withLegend);
+        var columns = Scanned(chunks);
+        if (columns.Count == 0) return null;
+        var ground = OpenGround(columns);
+        return new Result(ground, columns.Count, UnnamedMaterials(ground));
     }
+
+    private static Dictionary<(int X, int Z), Cell> Scanned(IEnumerable<AnvilRegion.Chunk> chunks)
+    {
+        var columns = new Dictionary<(int X, int Z), Cell>();
+        foreach (var chunk in chunks) Scan(chunk, columns);
+        return columns;
+    }
+
+    private static Dictionary<(int X, int Z), (int Id, int Data)> OpenGround(Dictionary<(int X, int Z), Cell> columns) =>
+        columns.Where(entry => !entry.Value.Built && entry.Value.Depth == 0)
+            .ToDictionary(entry => entry.Key, entry => (entry.Value.Ground, entry.Value.GroundData));
 
     /// <summary>The full cubes standing on this board's ground that <see cref="TerrainPalette.Families"/> does
     /// not name — the vocabulary gap made countable rather than left to read as a family that silently failed
@@ -164,36 +128,6 @@ public static class SurfaceReport
         if (unnamed.Count == 0) { Console.WriteLine("  none — every ground column resolves to a tone family"); return; }
         foreach (var (name, count) in unnamed)
             Console.WriteLine($"  {name,-28} {count,7} {count * 100.0 / ground.Count,5:0.0}%");
-    }
-
-    /// <summary>The pure draw: a scanned column map in, the ground-only material map and an RGB pixel buffer
-    /// out. No file or console I/O.</summary>
-    private static Result Render(Dictionary<(int X, int Z), Cell> columns, int topMaterials,
-        out Dictionary<(int X, int Z), (int Id, int Data)> ground)
-    {
-        ground = columns.Where(entry => !entry.Value.Built && entry.Value.Depth == 0)
-            .ToDictionary(entry => entry.Key, entry => (entry.Value.Ground, entry.Value.GroundData));
-
-        var extent = ColumnRect.Around(columns.Keys);
-        int minX = extent.MinX, maxX = extent.MaxX - 1, minZ = extent.MinZ, maxZ = extent.MaxZ - 1;
-        int blocksWide = extent.Width, blocksHigh = extent.Depth;
-
-        var pixels = new byte[blocksWide * blocksHigh * 3];
-        for (var row = 0; row < blocksHigh; row++)
-            for (var col = 0; col < blocksWide; col++)
-            {
-                var cell = (minX + col, minZ + row);
-                if (!columns.TryGetValue(cell, out var column)) { Raster.Set(pixels, blocksWide, col, row, 0x0E0E12); continue; }
-                if (column.Built) { Raster.Set(pixels, blocksWide, col, row, 0x2A2D33); continue; }
-                if (column.Depth > 0) { Raster.Set(pixels, blocksWide, col, row, 0x1B3A5C); continue; }
-                // A partial block gets its own colour rather than the unnamed magenta: it is not a gap in the
-                // vocabulary, it is a thing standing on ground the vocabulary would have named.
-                var tone = ToneName(column.Ground, column.GroundData);
-                Raster.Set(pixels, blocksWide, col, row,
-                    tone == "partial block" ? 0xC08030 : TerrainPalette.ColourOf(tone));
-            }
-
-        return new Result(pixels, blocksWide, blocksHigh, ground, columns.Count, UnnamedMaterials(ground));
     }
 
     private static void Scan(AnvilRegion.Chunk chunk, Dictionary<(int X, int Z), Cell> columns)
