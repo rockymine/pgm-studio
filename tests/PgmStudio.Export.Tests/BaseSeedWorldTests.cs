@@ -32,7 +32,7 @@ public sealed class BaseSeedWorldTests
         var seeds = Path.Combine(dir.FullName, "tests", "fixtures", "boards");
         var layout = File.ReadAllText(Path.Combine(seeds, $"{name}.layout.json"));
         var intent = JsonSerializer.Deserialize<MapIntent>(File.ReadAllText(Path.Combine(seeds, $"{name}.intent.json")), Web)!;
-        return (layout, intent);
+        return (ProjectedLayout.Of(layout, intent), intent);
     }
 
     private static int Snap(double v) => (int)Math.Round(v, MidpointRounding.AwayFromZero);
@@ -86,13 +86,13 @@ public sealed class BaseSeedWorldTests
         {
             int ax = Snap(s.Point.X), az = Snap(s.Point.Z);
             var r = built.Standing.ProtectionOf(s).Single();
-            await Assert.That(r.MinX <= ax - 4 && r.MaxX >= ax + 4 && r.MinZ <= az - 4 && r.MaxZ >= az + 4).IsTrue();
+            await Assert.That(r.Bounds.MinX <= ax - 4 && r.Bounds.MaxX >= ax + 4 && r.Bounds.MinZ <= az - 4 && r.Bounds.MaxZ >= az + 4).IsTrue();
         }
         foreach (var wl in built.Intent.Wools!)
         {
             int wx = Snap(wl.Spawn.X), wz = Snap(wl.Spawn.Z);
             var r = built.Standing.ProtectionOf(wl).Single();
-            await Assert.That(r.MinX <= wx - 4 && r.MaxX >= wx + 4 && r.MinZ <= wz - 4 && r.MaxZ >= wz + 4).IsTrue();
+            await Assert.That(r.Bounds.MinX <= wx - 4 && r.Bounds.MaxX >= wx + 4 && r.Bounds.MinZ <= wz - 4 && r.Bounds.MaxZ >= wz + 4).IsTrue();
         }
     }
 

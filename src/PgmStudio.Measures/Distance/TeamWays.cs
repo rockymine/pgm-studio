@@ -10,11 +10,11 @@ namespace PgmStudio.Measures;
 /// <param name="Team">The team walking.</param>
 /// <param name="To">The thing walked to.</param>
 /// <param name="Word">The region or piece kind it counts as.</param>
-/// <param name="Blocks">The blocks a reading of it names.</param>
+/// <param name="Blocks">The blocks a reading names.</param>
 /// <param name="Cost">What the walk costs, or null where there is none.</param>
 /// <param name="Cause">A <see cref="WalkCauses"/> word where the walk fails, or null.</param>
 /// <param name="Spare">Whether the team scores elsewhere too.</param>
-/// <param name="Ends">The places the walk starts and ends at, or null where there is none.</param>
+/// <param name="Ends">The places it starts and ends at, or null.</param>
 public sealed record TeamWay(string Team, Subject To, string Word, IReadOnlyList<(int X, int Y, int Z)> Blocks,
     WalkCost? Cost, string? Cause, bool Spare = false, (WalkPlace Start, WalkPlace End)? Ends = null);
 

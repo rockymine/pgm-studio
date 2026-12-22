@@ -73,7 +73,6 @@ src/PgmStudio.Api/Services/StylePreview.cs	StylePreview.SectionGrid	1
 src/PgmStudio.Api/Services/StylePreview.cs	StylePreview.TeamOf	1
 src/PgmStudio.Api/Services/StylePreview.cs	StylePreview.ThemeGrid	1
 src/PgmStudio.Build/Builder/WorldBuilder.cs	WorldBuilder.BuildOn	2
-src/PgmStudio.Build/Builder/WorldBuilder.cs	WorldBuilder.ProtectedColumns	2
 src/PgmStudio.Build/Composition/BoardCompiler.cs	BoardCompiler.BoardFacing	2
 src/PgmStudio.Build/Composition/BoardCompiler.cs	BoardCompiler.BuildStructures	6
 src/PgmStudio.Build/Composition/BoardCompiler.cs	BoardCompiler.EntryDoor	2
@@ -202,7 +201,6 @@ src/PgmStudio.Build/Painting/TerrainProfile.cs	TerrainProfile.Slope	2
 src/PgmStudio.Build/Reading/BiomeScope.cs	BiomeScope.Paint	4
 src/PgmStudio.Build/Reading/DressingScope.cs	DressingScope.AddFrontages	4
 src/PgmStudio.Build/Reading/RoomFraming.cs	RoomFraming.RenewableCubeFootprints	4
-src/PgmStudio.Build/Reading/RoomHouses.cs	RoomHouses.Inside	2
 src/PgmStudio.Build/Reading/RoomHouses.cs	RoomHouses.Of	2
 src/PgmStudio.Build/Reading/SketchBoardCheck.cs	SketchBoardCheck.Nearest	2
 src/PgmStudio.Build/Reading/SketchBoardCheck.cs	SketchBoardCheck.Open	6
@@ -292,8 +290,6 @@ src/PgmStudio.Build/Sketch/Enclosure.cs	Enclosure.Of	5
 src/PgmStudio.Build/Sketch/Enclosure.cs	EnclosureEntry.Head	2
 src/PgmStudio.Build/Sketch/GroundFixes.cs	GroundFixes.Movable	4
 src/PgmStudio.Build/Sketch/GroundFixes.cs	GroundFixes.Steepens	2
-src/PgmStudio.Build/Sketch/IslandSimplifier.cs	IslandSimplifier.Simplify	2
-src/PgmStudio.Build/Sketch/IslandSimplifier.cs	IslandSimplifier.SimplifyMap	2
 src/PgmStudio.Build/Sketch/ShapeLoft.cs	ShapeLoft.Thickness	6
 src/PgmStudio.Build/Sketch/ShapeMesh.cs	ShapeMesh.Blurred	12
 src/PgmStudio.Build/Sketch/ShapeMesh.cs	ShapeMesh.Courses	30
@@ -340,8 +336,8 @@ src/PgmStudio.Client/Features/Configure/FlagPostsStep.razor.cs	FlagPostsStep.Mar
 src/PgmStudio.Client/Features/Configure/ProtectionStep.razor.cs	ProtectionStep.PaintProtection	4
 src/PgmStudio.Client/Features/Configure/ReviewPreflightStep.razor.cs	ReviewPreflightStep.BuildViewAsync	6
 src/PgmStudio.Client/Features/Configure/ReviewPreflightStep.razor.cs	ReviewPreflightStep.Diamond	4
-src/PgmStudio.Client/Features/Configure/ReviewPreflightStep.razor.cs	ReviewPreflightStep.RectOf	2
 src/PgmStudio.Client/Features/Configure/ReviewPreflightStep.razor.cs	ReviewPreflightStep.Triangle	5
+src/PgmStudio.Client/Features/Configure/ReviewPreflightStep.razor.cs	ReviewPreflightStep.ZoneOf	2
 src/PgmStudio.Client/Features/Configure/ScoreBoxesStep.razor.cs	ScoreBoxesStep.OnRectDrawn	2
 src/PgmStudio.Client/Features/Configure/ScoreBoxesStep.razor.cs	ScoreBoxesStep.Paint	2
 src/PgmStudio.Client/Features/Configure/SpawnStep.razor.cs	SpawnStep.MapMiddle	2
@@ -461,17 +457,14 @@ src/PgmStudio.Pgm/Write/PlayPieceAdd.cs	PlayPieceAdd.Apply	4
 src/PgmStudio.Pgm/Write/PlayPieceAdd.cs	PlayPieceAdd.AwayFromWall	4
 src/PgmStudio.Pgm/Write/PlayPieceAdd.cs	PlayPieceAdd.Block	2
 src/PgmStudio.Pgm/Write/PlayPieceAdd.cs	PlayPieceAdd.Facing	2
-src/PgmStudio.Pgm/Write/PlayPieceHouse.cs	PlayPieceHouse.Inside	2
 src/PgmStudio.Pgm/Write/PlayPieceHouse.cs	PlayPieceHouse.Refused	2
 src/PgmStudio.Pgm/Write/PlayPieceMove.cs	Pivot.Of	4
 src/PgmStudio.Pgm/Write/PlayPieceMove.cs	Pivot.Turned	4
 src/PgmStudio.Pgm/Write/PlayPieceMove.cs	PlayPieceMove.Apply	6
-src/PgmStudio.Pgm/Write/PlayPieceMove.cs	PlayPieceMove.MoveAreas	2
 src/PgmStudio.Pgm/Write/PlayPieceMove.cs	PlayPieceMove.OffGrid	2
 src/PgmStudio.Pgm/Write/PlayPieceMove.cs	PlayPieceMove.Shift	2
-src/PgmStudio.Pgm/Write/PlayPieceMove.cs	PlayPieceMove.Slide	6
+src/PgmStudio.Pgm/Write/PlayPieceMove.cs	PlayPieceMove.Slide	4
 src/PgmStudio.Pgm/Write/PlayPieceMove.cs	PlayPieceMove.SpanOf	2
-src/PgmStudio.Pgm/Write/PlayPieceMove.cs	PlayPieceMove.StretchAreas	8
 src/PgmStudio.Pgm/Write/PlayPieceMove.cs	Stretch.X	4
 src/PgmStudio.Pgm/Write/PlayPieceMove.cs	Stretch.Z	4
 src/PgmStudio.Pgm/Write/PlayPieces.cs	PlayPieces.Chest	2

@@ -28,16 +28,16 @@ public static class PlayPieceSettings
     /// <summary>The intent with the setting <paramref name="key"/> of the piece <paramref name="id"/> made
     /// <paramref name="value"/>, or the findings that stopped it and a null intent.</summary>
     public static (MapIntent? Intent, Findings Refused) Apply(
-        MapIntent intent, string id, string key, PieceValue value, bool alone = false, Fold? board = null)
+        MapIntent intent, string id, string key, PieceValue value, bool alone = false)
     {
         PieceValue? stated = value.IsDefault ? null : value;
-        if (StampSwitches.All.Contains(key)) return Switched(intent, id, key, stated, alone, intent.Symmetry ?? board);
+        if (StampSwitches.All.Contains(key)) return Switched(intent, id, key, stated, alone, intent.Symmetry);
 
         if (intent.Spawns.Any(spawn => spawn.Id == id))
         {
             if (key != PieceSettings.Facing) return NotOf(key, "a spawn");
             if (stated?.Number is not { } quarters) return Unreadable(key, "a number of quarter turns");
-            return PlayPieceMove.Face(intent, id, quarters, alone, board);
+            return PlayPieceMove.Face(intent, id, quarters, alone);
         }
 
         if ((intent.Wools ?? []).FindIndex(wool => wool.Id == id) is var woolAt and >= 0)

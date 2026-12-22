@@ -229,27 +229,15 @@ public sealed record MapMetadataRequest(
     [property: JsonPropertyName("max_build_height")] double? MaxBuildHeight = null,
     IReadOnlyList<MapAuthorDto>? Authors = null);
 
-/// <summary>Move or turn one play piece — a spawn, a wool, a destroyable or a core, named by the path's
-/// <c>id</c>. A body states the four bounds of a placed rectangle, which moves the piece there, or a
-/// <c>turn</c>, which turns a room in place; never both. Every orbit image of the piece moves or turns with it
-/// unless the body states <c>alone</c>.</summary>
-/// <param name="Part">Absent for the piece itself — a room's region, which carries the room seated on it, or
-/// an objective's structure — the room's own region word (<c>spawn</c>, <c>woolRoom</c>) for the same, or
-/// <c>building</c> for the house raised on a room's region, which moves and turns whole. A wall's corners are
-/// set by <c>PUT …/intent/pieces/{id}/line</c>.</param>
-/// <param name="MinX">The placed rectangle's west edge, in world blocks. The four are the same bounds the
-/// piece's own rectangle states — a room's <c>protection</c>, the wing of its house <c>wing</c> names, a goal's structure from its
-/// first block's edge to past its last, the rectangle <c>GET …/intent/pieces</c> answers for any piece — and together they <b>move and do not resize</b>: a span differing
-/// from the one they replace is refused as <c>RQ1</c>.</param>
-/// <param name="MinZ">Its north edge.</param>
-/// <param name="MaxX">Its east edge.</param>
-/// <param name="MaxZ">Its south edge.</param>
-/// <param name="Turn">Quarter turns clockwise seen from above, about the middle of the room's region — or of its
-/// building, with <c>part</c> <c>building</c> — or of a build area or water lane. Negative turns the other way.
-/// Any other piece states no facing and is refused one.</param>
-/// <param name="Alone">Move or turn the named image without the other images of its authored unit.</param>
-/// <param name="Wing">With <c>part</c> <c>building</c>, which wing of the house the placed rectangle is, counted
-/// from 0 — the room; the whole house moves with it.</param>
+/// <summary>Move one play piece to a placed rectangle of its own size, or turn it in place, with its copies.</summary>
+/// <param name="Part">What moves: the room's word, <c>building</c>, or null for the piece.</param>
+/// <param name="MinX">The west edge of the placed rectangle, in blocks.</param>
+/// <param name="MinZ">The north edge of the placed rectangle.</param>
+/// <param name="MaxX">The east edge of the placed rectangle.</param>
+/// <param name="MaxZ">The south edge of the placed rectangle.</param>
+/// <param name="Turn">Quarter turns clockwise about the part's middle, or null.</param>
+/// <param name="Alone">Whether the named copy moves without the others.</param>
+/// <param name="Wing">Which wing of the house the rectangle places, from 0.</param>
 public sealed record PieceMoveRequest(
     [property: WordSet(typeof(PieceParts))] string? Part = null,
     [property: JsonPropertyName("minX")] double? MinX = null,
@@ -307,6 +295,12 @@ public sealed record PieceAddRequest(
     [property: JsonPropertyName("maxZ")] double? MaxZ = null,
     string? Team = null,
     int[][]? Points = null);
+
+/// <summary>The map's symmetry, the body of <c>PUT /map/{slug}/intent/symmetry</c>.</summary>
+/// <param name="Mode">How the drawn side is copied; <c>none</c> copies nothing.</param>
+/// <param name="CenterX">The centre it is copied about, east to west.</param>
+/// <param name="CenterZ">The centre, north to south.</param>
+public sealed record SymmetryRequest([property: WordSet(typeof(SymmetryModes))] string Mode, double CenterX = 0, double CenterZ = 0);
 
 /// <summary>A room's house, whole — the body of <c>PUT /map/{slug}/intent/pieces/{id}/house</c>.</summary>
 /// <param name="House">The house: its wings, the room first, and the style it states, absent for the map's.</param>

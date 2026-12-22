@@ -25,7 +25,7 @@ public sealed class BuiltWalkTests
     /// and running past both of its edges.</summary>
     private const string LavaAcross =
         """
-        {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
+        {"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
           {"id":"a","type":"rectangle","operation":"add","min_x":-60,"min_z":-20,"max_x":60,"max_z":20,"height":8}],
          "groups":[]} }],
          "dressing":{"styles":{},"props":[
@@ -36,7 +36,7 @@ public sealed class BuiltWalkTests
     /// over x 26..40 and z −6..6 with a basin's ring drawn loose round it, over x 20..46, filled to y6.</summary>
     private const string Waters =
         """
-        {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
+        {"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
           {"id":"a","type":"rectangle","operation":"add","min_x":-60,"min_z":-20,"max_x":60,"max_z":20,"height":8},
           {"id":"dig","type":"rectangle","operation":"subtract","min_x":26,"min_z":-6,"max_x":40,"max_z":6},
           {"id":"floor","type":"rectangle","operation":"add","override":true,"min_x":26,"min_z":-6,"max_x":40,"max_z":6,"height":4}],
@@ -49,7 +49,7 @@ public sealed class BuiltWalkTests
     /// <summary>One plate, x −60..60 and z −20..20, and nothing on it.</summary>
     private const string Plate =
         """
-        {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
+        {"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
           {"id":"a","type":"rectangle","operation":"add","min_x":-60,"min_z":-20,"max_x":60,"max_z":20,"height":8}],
          "groups":[]} }]}
         """;

@@ -263,17 +263,11 @@ public static class SketchLayoutCheck
                 $"prop '{subject}' names the recipe '{key}', which the sketch does not have",
                 Severity.Refusal, Field: "dressing", Subjects: [subject]));
 
-        var mode = (layout.Setup ?? new SketchSetup()).MirrorMode;
         var fold = layout.Fold();
-
-        if (!Modes.Contains(mode))
-            findings.Add(new Finding(SketchRules.NamesNothing,
-                $"the layout's `setup.mirror_mode` '{mode}' is not one of {string.Join(", ", Modes)}",
-                Severity.Complaint, Field: "setup.mirror_mode"));
-        else if (!fold.KeepsBlocks)
+        if (!fold.KeepsBlocks)
             findings.Add(new Finding(SketchRules.CentreSplitsBlocks,
-                $"the centre ({fold.CenterX}, {fold.CenterZ}) under '{mode}' puts a copy off the block grid",
-                Severity.Refusal, Field: "setup.center"));
+                $"the centre ({fold.CenterX}, {fold.CenterZ}) under '{fold.Mode.Word()}' puts a copy off the block grid",
+                Severity.Refusal, Field: "symmetry"));
 
         var shapeIds = new HashSet<string>(StringComparer.Ordinal);
         foreach (var (shape, where) in Shapes(layout))

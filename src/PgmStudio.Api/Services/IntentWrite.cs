@@ -149,7 +149,7 @@ public static class IntentWrite
         return refused.Count == 0 ? null : new Refusal(400, "not a name", refused);
     }
 
-    /// <summary>The refusal for a house or an approach wall the build cannot raise as stated, or null.</summary>
+    /// <summary>The refusal for a house, an approach wall or a region that is not stated as one, or null.</summary>
     public static Refusal? Unbuildable(MapIntent intent, string member = "")
     {
         var prefix = member.Length == 0 ? "" : member + ".";
@@ -185,8 +185,24 @@ public static class IntentWrite
                 refused.Add(new Finding(RequestRules.Unreadable,
                     $"wall {at} of `{prefix}structures.walls` is not two or more `points`, each an x and a z",
                     Field: $"{prefix}structures.walls[{at}].points"));
-        return refused.Count == 0 ? null : new Refusal(400, "not a wall", refused);
+        if (refused.Count > 0) return new Refusal(400, "not a wall", refused);
+        foreach (var (rings, field) in RegionsOf(intent, prefix))
+            for (var at = 0; at < rings.Count; at++)
+                if (rings[at]?.Points is not { Length: >= 3 } corners || corners.Any(corner => corner is not { Length: 2 }))
+                    refused.Add(new Finding(RequestRules.Unreadable,
+                        $"ring {at} of `{field}` is not three or more `points`, each an x and a z", Field: $"{field}[{at}].points"));
+        return refused.Count == 0 ? null : new Refusal(400, "not a region", refused);
     }
+
+    private static IEnumerable<(IReadOnlyList<RegionRing> Rings, string Field)> RegionsOf(MapIntent intent, string prefix) =>
+    [
+        .. intent.Spawns.Select((spawn, at) => (spawn.Protection, $"{prefix}spawns[{at}].protection")),
+        .. (intent.Wools ?? []).Select((wool, at) => (wool.Protection, $"{prefix}wools[{at}].protection")),
+        .. (intent.Zones ?? []).Select((zone, at) => (zone.Area, $"{prefix}zones[{at}].area")),
+        (intent.Build?.Areas ?? [], $"{prefix}build.areas"),
+        (intent.Build?.Holes ?? [], $"{prefix}build.holes"),
+        (intent.WaterLanes?.Rects ?? [], $"{prefix}waterLanes.rects"),
+    ];
 
     /// <summary>What a body states as an intent, or null where it states none or will not bind — the lenient
     /// read, for a caller only asking what the intent says. A body that will not bind is refused by

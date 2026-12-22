@@ -13,7 +13,7 @@ public sealed class SketchPolylineShapeTests
     // A straight east-west path across a plate, so the band's width is a column count and not an estimate.
     private static string Layout(double radius, string? edge = null, double height = 3, bool mirrors = false) => $$"""
     {
-      "setup": { "mirror_mode": "mirror_x", "center": { "cx": 40, "cz": 40 } },
+      "symmetry": { "mode": "mirror_x", "centerX": 40, "centerZ": 40 },
       "layers": [{ "id": "ground", "base_y": 0, "layout": {
         "shapes": [
           { "id": "plate", "type": "rectangle", "operation": "add",
@@ -138,7 +138,7 @@ public sealed class SketchPolylineShapeTests
     // bends, standing level on a plate five thick.
     private const string Road = """
         {
-          "setup": { "mirror_mode": "rot_180", "center": { "cx": 0, "cz": 0 } },
+          "symmetry": { "mode": "rot_180", "centerX": 0, "centerZ": 0 },
           "layers": [{ "id": "ground", "base_y": 0, "layout": {
             "shapes": [
               { "id": "plate", "type": "rectangle", "operation": "add", "min_x": -30, "min_z": 0, "max_x": 30, "max_z": 72,

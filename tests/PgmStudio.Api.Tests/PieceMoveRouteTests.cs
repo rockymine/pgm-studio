@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using PgmStudio.Contracts;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Api.Tests;
 
@@ -27,7 +28,7 @@ public sealed class PieceMoveRouteTests
         {"meta":{"name":"Weirgate"},
          "teams":[{"id":"red","name":"Red","color":"red","size":8}],
          "spawns":[{"team":"red","point":{"x":5,"y":12,"z":5},
-                    "protection":[{"minX":0,"minZ":0,"maxX":10,"maxZ":10}],
+                    "protection":[{"points":[[0,0],[10,0],[10,10],[0,10]]}],
                     "house":{"wings":[{"corners":[[2,2],[7,7]]}]}}]}
         """;
 
@@ -179,8 +180,8 @@ public sealed class PieceMoveRouteTests
 
         var spawn = await SpawnAsync(client, slug);
         var region = spawn.GetProperty("protection").EnumerateArray().Single();
-        await Assert.That(region.GetProperty("minX").GetDouble()).IsEqualTo(100);
-        await Assert.That(region.GetProperty("minZ").GetDouble()).IsEqualTo(50);
+        await Assert.That(region.GetProperty("points")[0][0].GetInt32()).IsEqualTo(100);
+        await Assert.That(region.GetProperty("points")[0][1].GetInt32()).IsEqualTo(50);
         // The marker and the building travelled the same hundred and fifty blocks.
         await Assert.That(spawn.GetProperty("point").GetProperty("x").GetDouble()).IsEqualTo(105);
         await Assert.That(spawn.GetProperty("point").GetProperty("z").GetDouble()).IsEqualTo(55);
@@ -219,7 +220,7 @@ public sealed class PieceMoveRouteTests
 
         // And the board is as the resize left it — a refused move is not a partial one.
         var region = (await SpawnAsync(client, slug)).GetProperty("protection").EnumerateArray().Single();
-        await Assert.That(region.GetProperty("maxX").GetDouble()).IsEqualTo(14);
+        await Assert.That(region.GetProperty("points")[2][0].GetInt32()).IsEqualTo(14);
     }
 
     /// <summary>The building is the house on the region's ground, so one carried off it stands over whatever
@@ -269,7 +270,7 @@ public sealed class PieceMoveRouteTests
         await Assert.That(turned.IsSuccessStatusCode).IsTrue().Because(await turned.Content.ReadAsStringAsync());
 
         var spawn = await SpawnAsync(client, slug);
-        await Assert.That(spawn.GetProperty("protection").EnumerateArray().Single().GetProperty("minX").GetDouble())
+        await Assert.That(spawn.GetProperty("protection").EnumerateArray().Single().GetProperty("points")[0][0].GetInt32())
             .IsEqualTo(0);
         await Assert.That(spawn.GetProperty("point").GetProperty("z").GetDouble()).IsEqualTo(5);
     }
@@ -287,18 +288,14 @@ public sealed class PieceMoveRouteTests
         await Assert.That(neither.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
     }
 
-    /// <summary>An intent compiled from a plan states no symmetry, so the route reads the board's off the
-    /// sketch: a build area moved on a mirrored sketch moves its mirror image with it.</summary>
+    /// <summary>A build area moved on a mirrored map moves its mirror image with it.</summary>
     [Test]
-    public async Task With_no_symmetry_in_the_intent_the_sketchs_board_moves_the_image()
+    public async Task A_build_area_takes_its_image_along()
     {
         var (client, slug) = await BoardAsync();
-        var sketch = await client.PutAsync($"/api/map/{slug}/sketch", new StringContent(
-            """{"setup":{"mirror_mode":"mirror_x","center":{"cx":50,"cz":50}},"layers":[{"id":"ground","shapes":[]}]}""",
-            Encoding.UTF8, "application/json"));
-        await Assert.That(sketch.IsSuccessStatusCode).IsTrue().Because(await sketch.Content.ReadAsStringAsync());
         var stored = await client.PutAsync($"/api/map/{slug}/intent", new StringContent("""
             {"meta":{"name":"Weirgate"},
+             "symmetry":{"mode":"mirror_x","centerX":50,"centerZ":50},
              "build":{"areas":[{"id":"bridge","points": [[10, 20], [20, 20], [20, 30], [10, 30]]},
                                {"id":"bridge-image","points": [[80, 20], [90, 20], [90, 30], [80, 30]]}]}}
             """, Encoding.UTF8, "application/json"));
@@ -319,10 +316,8 @@ public sealed class PieceMoveRouteTests
     public async Task An_added_piece_and_its_image_are_stored_and_deleted_together()
     {
         var (client, slug) = await BoardAsync();
-        var sketch = await client.PutAsync($"/api/map/{slug}/sketch", new StringContent(
-            """{"setup":{"mirror_mode":"mirror_x","center":{"cx":50,"cz":50}},"layers":[{"id":"ground","shapes":[]}]}""",
-            Encoding.UTF8, "application/json"));
-        await Assert.That(sketch.IsSuccessStatusCode).IsTrue().Because(await sketch.Content.ReadAsStringAsync());
+        var laid = await client.PutAsJsonAsync($"/api/map/{slug}/intent/symmetry", new SymmetryRequest(SymmetryModes.MirrorX, 50, 50));
+        await Assert.That(laid.IsSuccessStatusCode).IsTrue().Because(await laid.Content.ReadAsStringAsync());
 
         var added = await client.PostAsJsonAsync($"/api/map/{slug}/intent/pieces",
             new { kind = "buildArea", minX = 10, minZ = 20, maxX = 20, maxZ = 30 });
@@ -353,10 +348,6 @@ public sealed class PieceMoveRouteTests
         using var client = ApiTestFactory.Shared.CreateClient();
         var slug = (await (await client.PostAsJsonAsync("/api/sketch", new { name = "Teamless" }))
             .Content.ReadFromJsonAsync<OriginatedDto>())!.Slug;
-        var sketch = await client.PutAsync($"/api/map/{slug}/sketch", new StringContent(
-            """{"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},"layers":[{"id":"ground","shapes":[]}]}""",
-            Encoding.UTF8, "application/json"));
-        await Assert.That(sketch.IsSuccessStatusCode).IsTrue().Because(await sketch.Content.ReadAsStringAsync());
 
         foreach (var (kind, minX) in new[] { ("spawn", -80), ("woolRoom", -60) })
         {

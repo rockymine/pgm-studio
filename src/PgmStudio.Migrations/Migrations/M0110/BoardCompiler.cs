@@ -118,8 +118,6 @@ internal static class BoardCompiler
         {
             Setup = new SketchSetup
             {
-                MirrorMode = d.Mode,
-                Center = new SketchCenter { Cx = 0, Cz = 0 },
                 Bbox = FannedBbox(shapes, d),
             },
             Layers = [SketchLayer.Ground(shapes, islands)],
@@ -321,7 +319,7 @@ internal static class BoardCompiler
         var build = new BuildIntent
         {
             Areas = FanRects(plan.BuildZones.Select(z => z.Rect), d).ConvertAll<PieceArea>(rect => rect),
-            Holes = FanRects(plan.BuildZones.SelectMany(z => z.Holes), d),
+            Holes = FanRects(plan.BuildZones.SelectMany(z => z.Holes), d).ConvertAll<RegionRing>(rect => rect),
         };
 
         // Water lanes fan the same way build areas do, and stay out of the build intent on purpose: a lane

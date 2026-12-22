@@ -119,16 +119,16 @@ internal static class StoredDocumentRows
         return db.Execute<long>("SELECT LAST_INSERT_ID()");
     }
 
-    public static string Record(DataConnection db, string slug, string kind, string json)
+    public static string Record(DataConnection db, string slug, string kind, string json, int number = 1)
     {
         var bytes = Encoding.UTF8.GetBytes(json);
         var hash = Convert.ToHexStringLower(SHA256.HashData(bytes));
-        db.Execute("INSERT INTO map_change (map_slug, number, created_at) VALUES (@slug, 1, UTC_TIMESTAMP())",
-            new DataParameter("slug", slug));
+        db.Execute("INSERT INTO map_change (map_slug, number, created_at) VALUES (@slug, @number, UTC_TIMESTAMP())",
+            new DataParameter("slug", slug), new DataParameter("number", number));
         var change = db.Execute<long>("SELECT LAST_INSERT_ID()");
         using var packed = new MemoryStream();
         using (var gzip = new GZipStream(packed, CompressionLevel.Optimal, leaveOpen: true)) gzip.Write(bytes);
-        db.Execute("INSERT INTO document_blob (hash, data, length) VALUES (@hash, @data, @length)",
+        db.Execute("INSERT IGNORE INTO document_blob (hash, data, length) VALUES (@hash, @data, @length)",
             new DataParameter("hash", hash), new DataParameter("data", packed.ToArray()), new DataParameter("length", (long)bytes.Length));
         db.Execute("INSERT INTO map_change_document (change_id, kind, blob_hash) VALUES (@change, @kind, @hash)",
             new DataParameter("change", change), new DataParameter("kind", kind), new DataParameter("hash", hash));

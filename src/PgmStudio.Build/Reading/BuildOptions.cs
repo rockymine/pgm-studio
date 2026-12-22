@@ -15,7 +15,6 @@ namespace PgmStudio.Build.Reading;
 
 /// <summary>What the stages after the ground read from a map besides its intent.</summary>
 /// <param name="Shells">The building every wool room and spawn room is finished with.</param>
-/// <param name="Symmetry">The frame every prop is fanned through and paint cell folded into.</param>
 /// <param name="ThemeAt">The paint a cell of a layer takes.</param>
 /// <param name="Carves">What is carved out of the ground once it is painted.</param>
 /// <param name="Props">Everything placed on the ground by hand.</param>
@@ -27,7 +26,6 @@ namespace PgmStudio.Build.Reading;
 /// <param name="DoorsOf">The doors a wool room is cut with, or null when stated.</param>
 public sealed record BuildOptions(
     RoomShells Shells,
-    Fold Symmetry,
     Func<string, int, int, CellPaint> ThemeAt,
     IReadOnlyList<StagedCarve> Carves,
     IReadOnlyList<PlacedProp> Props,
@@ -44,7 +42,6 @@ public sealed record BuildOptions(
         var stated = SketchLayout.Stated(layoutJson);
         return new BuildOptions(
             RoomStyleScope.StylesOf(layoutJson),
-            DressingScope.SymmetryOf(layoutJson),
             TerrainThemeScope.ThemeAt(layoutJson, placesJson),
             SketchRasterizer.CarvesOf(stated),
             DressingScope.PropsOf(layoutJson),

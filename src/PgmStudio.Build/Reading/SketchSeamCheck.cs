@@ -20,11 +20,11 @@ public static class SketchSeamCheck
 
     /// <summary>What the intent's pieces break against the ground the layout builds; nothing where it builds
     /// no ground.</summary>
-    public static Findings Check(string layoutJson, MapIntent intent, Fold? board = null)
+    public static Findings Check(string layoutJson, MapIntent intent)
     {
         if (SketchGround.Of(layoutJson, intent) is not { } ground) return Findings.None;
-        var areas = SketchGround.AuthoredAreas(intent, board);
-        var lanes = SketchGround.AuthoredLanes(intent, board);
+        var areas = SketchGround.AuthoredAreas(intent);
+        var lanes = SketchGround.AuthoredLanes(intent);
         var findings = new List<Finding>();
 
         foreach (var (zone, what) in areas.Select(area => (area, "build region")).Concat(lanes.Select(lane => (lane, "water lane"))))
@@ -34,7 +34,7 @@ public static class SketchSeamCheck
                 findings.Add(Complaint(LayoutRules.CorridorWidth,
                     $"{what} '{zone.Id}' is {across} blocks across its shorter side, less than {CorridorMin} blocks",
                     zone.Id));
-            var spawns = intent.Spawns.Where(spawn => spawn.Protection.Any(region => ShapeRelation.Of(RegionSpan.Columns([region]), zone.Columns()).Joins))
+            var spawns = intent.Spawns.Where(spawn => spawn.Protection.Any(ring => ShapeRelation.Of(ring.Columns(), zone.Columns()).Joins))
                 .Select(spawn => spawn.Id).ToList();
             if (spawns.Count > 0)
                 findings.Add(Complaint(LayoutRules.ZoneTouchesSpawn,
@@ -162,13 +162,13 @@ public static class SketchSeamCheck
 
     // What of a side lies ahead of a spawn's door: the door's own side whole, a flank side's blocks past the
     // middle of the region toward the door, and nothing of the back.
-    private static Wall? Ahead(Wall side, Side door, IReadOnlyList<Rectangle> regions)
+    private static Wall? Ahead(Wall side, Side door, IReadOnlyList<RegionRing> regions)
     {
         if (side.Edge == door) return side;
         if (side.Edge.AlongX() == door.AlongX()) return null;
         var (dirX, dirZ) = door.Outward();
-        var middleX = regions.Average(region => (region.MinX + region.MaxX) / 2);
-        var middleZ = regions.Average(region => (region.MinZ + region.MaxZ) / 2);
+        var middleX = regions.Average(ring => (ring.Bounds.MinX + ring.Bounds.MaxX) / 2);
+        var middleZ = regions.Average(ring => (ring.Bounds.MinZ + ring.Bounds.MaxZ) / 2);
         var ahead = side.Blocks.Where(pair => (pair.Inside.Item1 + 0.5 - middleX) * dirX + (pair.Inside.Item2 + 0.5 - middleZ) * dirZ > 0)
             .ToList();
         return ahead.Count == 0 ? null : side with { Blocks = ahead };
@@ -177,9 +177,9 @@ public static class SketchSeamCheck
     // The sides of a wool's region its doors open through: a side of the region's bounds per edge a door faces.
     private static IEnumerable<Wall> Entries(WoolIntent wool, IReadOnlyList<StatedDoor> doors)
     {
-        if (wool.Protection.Count == 0) yield break;
+        if (wool.Protection.Bounds() is not { } room) yield break;
         var edges = StatedDoor.Asked(doors).Select(door => door.Edge).ToHashSet();
-        foreach (var side in Walls([Rectangle.Around(wool.Protection)]).Where(side => edges.Contains(side.Edge))) yield return side;
+        foreach (var side in Walls([room]).Where(side => edges.Contains(side.Edge))) yield return side;
     }
 
     /// <summary>How far a door's span reaches either side of its centre, in blocks: three blocks where the centre is
@@ -188,30 +188,31 @@ public static class SketchSeamCheck
 
     // A room's way out through one door: the side the door faces whole, and the blocks of each flank side past the
     // middle of the room toward the door. The same edges for a spawn and a wool room.
-    private static IEnumerable<Wall> DoorExit(IReadOnlyList<Rectangle> regions, Side door) =>
-        Walls(regions).Select(side => Ahead(side, door, regions)).OfType<Wall>();
+    private static IEnumerable<Wall> DoorExit(IReadOnlyList<RegionRing> regions, Side door) =>
+        Walls(regions.Select(ring => ring.Bounds)).Select(side => Ahead(side, door, regions)).OfType<Wall>();
 
     // Each owner of the ground outside a room's way out through a door with a side it cannot walk, and the smallest
     // such step.
     private static IEnumerable<(string Owner, int Step)> DoorSteps(
-        IReadOnlyList<Rectangle> regions, AskedDoor door, BoardGround ground, IReadOnlyDictionary<(int X, int Z), int> tops) =>
-        DoorExit(regions, door.Edge).SelectMany(side => Steps(side, regions, ground, tops))
+        IReadOnlyList<RegionRing> regions, AskedDoor door, BoardGround ground, IReadOnlyDictionary<(int X, int Z), int> tops) =>
+        DoorExit(regions, door.Edge).SelectMany(side => Steps(side, regions.Ground(), ground, tops))
             .GroupBy(crossing => crossing.Owner)
             .Select(group => (group.Key, group.Min(crossing => crossing.Step)));
 
     // The blocks just outside a door: the side it faces, within DoorHalfSpan of its centre, stepped past the room's
     // own regions.
-    private static IEnumerable<Column> DoorSpan(IReadOnlyList<Rectangle> regions, AskedDoor door)
+    private static IEnumerable<Column> DoorSpan(IReadOnlyList<RegionRing> regions, AskedDoor door)
     {
-        var side = Walls([Rectangle.Around(regions)]).First(side => side.Edge == door.Edge);
+        var side = Walls([regions.Bounds()!.Value]).First(side => side.Edge == door.Edge);
         var alongX = side.Edge.AlongX();
         var centre = door.Along ?? (alongX ? (side.X1 + side.X2) / 2.0 : (side.Z1 + side.Z2) / 2.0);
         var (dirX, dirZ) = door.Edge.Outward();
+        var room = regions.Ground();
         foreach (var (_, outside) in side.Blocks)
         {
             if (Math.Abs((alongX ? outside.Item1 : outside.Item2) + 0.5 - centre) > DoorHalfSpan) continue;
             var (x, z) = outside;
-            while (Within(regions, (x, z))) { x += dirX; z += dirZ; }
+            while (room.Contains(x, z)) { x += dirX; z += dirZ; }
             yield return new Column(x, z);
         }
     }
@@ -221,26 +222,26 @@ public static class SketchSeamCheck
 
     // How near bare void comes to a door, in blocks: the square rings searched out from each block just outside it,
     // the room's own regions apart, ring 0 being the block itself; null where none lies nearer than DoorVoidBlocks.
-    private static int? VoidNear(IReadOnlyList<Rectangle> regions, AskedDoor door, BoardGround ground) =>
-        DoorSpan(regions, door)
-            .Select(column => column.NearestWithin(DoorVoidBlocks - 1, near => !Within(regions, (near.X, near.Z)) && !Stands(ground, near))
+    private static int? VoidNear(IReadOnlyList<RegionRing> regions, AskedDoor door, BoardGround ground)
+    {
+        var room = regions.Ground();
+        return DoorSpan(regions, door)
+            .Select(column => column.NearestWithin(DoorVoidBlocks - 1, near => !room.Contains(near) && !Stands(ground, near))
                 is { } empty ? column.StepsTo(empty) : (int?)null)
             .Min();
+    }
 
     // Each owner of the ground outside a side whose easiest crossing steps two blocks or more, with that step: a
     // block along the side a player crosses at one block or less is the way in, however steep the rest is.
     private static IEnumerable<(string Owner, int Step)> Steps(
-        Wall side, IReadOnlyList<Rectangle> own, BoardGround ground, IReadOnlyDictionary<(int X, int Z), int> tops) =>
+        Wall side, Columns own, BoardGround ground, IReadOnlyDictionary<(int X, int Z), int> tops) =>
         side.Blocks
-            .Where(pair => !Within(own, pair.Outside) && ground.Filled.ContainsKey(pair.Outside))
+            .Where(pair => !own.Contains(pair.Outside) && ground.Filled.ContainsKey(pair.Outside))
             .Select(pair => (Owner: ground.Filled[pair.Outside].Owner, Step: Step.Across(new BlockEdge(pair.Inside, pair.Outside), tops)))
             .Where(crossing => crossing.Step is not null)
             .GroupBy(crossing => crossing.Owner)
             .Select(group => (group.Key, group.Min(crossing => crossing.Step!.Value)))
             .Where(owner => !Step.IsWalked(owner.Item2));
-
-    private static bool Within(IReadOnlyList<Rectangle> regions, (int X, int Z) cell) =>
-        regions.Any(region => RegionSpan.HoldsBlock(region, cell.X, cell.Z));
 
     /// <summary>The line between a wall's ends, sampled in blocks along it and half a block out on each face. A wall
     /// that bends bars the approach its ends span, so that line is what the seam is asked of.</summary>
@@ -279,7 +280,7 @@ public static class SketchSeamCheck
         string layoutJson, MapIntent intent, IReadOnlyDictionary<string, Dictionary<(int X, int Z), int>> byLayer)
     {
         var rooms = intent.Spawns.SelectMany(spawn => spawn.Protection)
-            .Concat((intent.Wools ?? []).SelectMany(wool => wool.Protection)).ToList();
+            .Concat((intent.Wools ?? []).SelectMany(wool => wool.Protection)).Ground();
         var seams = new Dictionary<(string Layer, string A, string B), (int Steepest, int Edges)>();
         var owners = SketchRasterizer.ShapeScopeOwners(layoutJson, shape => shape.Role is null);
         foreach (var layer in owners.Keys.Select(key => key.Layer).Distinct())
@@ -290,7 +291,7 @@ public static class SketchSeamCheck
             foreach (var edge in BlockEdge.Seams(columns, ShapeAt))
             {
                 if (Step.Across(edge, layerTops) is not { } step) continue;
-                if (Step.IsWalked(step) || Within(rooms, edge.Inside) || Within(rooms, edge.Outside)) continue;
+                if (Step.IsWalked(step) || rooms.Contains(edge.Inside) || rooms.Contains(edge.Outside)) continue;
                 var (shape, next) = (ShapeAt(edge.Inside)!, ShapeAt(edge.Outside)!);
                 var key = string.CompareOrdinal(shape, next) < 0 ? (layer, shape, next) : (layer, next, shape);
                 var (steepest, edges) = seams.GetValueOrDefault(key);

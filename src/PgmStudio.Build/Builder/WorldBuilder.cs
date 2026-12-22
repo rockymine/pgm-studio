@@ -30,7 +30,7 @@ public static class WorldBuilder
                                    string? placesJson = null)
     {
         var woolStyle = BuildOptions.OfSketch(layoutJson, placesJson).Shells.Wool;
-        layoutJson = RoomShapes.Project(layoutJson, intent, wool => RoomFraming.ShellClearance(wool, woolStyle));
+        layoutJson = ProjectedLayout.Of(layoutJson, intent, wool => RoomFraming.ShellClearance(wool, woolStyle));
         return BuildOn(BuildGround.OfSketch(layoutJson), intent,
                        BuildOptions.OfSketch(layoutJson, placesJson) with { StopAfter = stopAfter, DoorsOf = WoolDoors.Over(layoutJson, intent) });
     }
@@ -62,7 +62,7 @@ public static class WorldBuilder
         var provenance = terrain.Record;
         var wools = intent.Wools ?? [];
         var shells = options.Shells;
-        var symmetry = options.Symmetry;
+        var symmetry = map.Fold;
 
         var maxBuildHeight = Math.Min(BuildCeiling.Of(BuildCeiling.Surface(terrain.Ground.Values)),
                                       VoxelWorld.MaxHeight - 1);
@@ -132,12 +132,12 @@ public static class WorldBuilder
         provenance.Stage = BuildStages.Caves;
         var carveGround = terrain.Ground;
         var heldCourse = HeldBy(provenance, columns, thingLayers);
-        var protectedColumn = ProtectedColumns([.. wools.SelectMany(standing.ProtectionOf), .. intent.Spawns.SelectMany(standing.ProtectionOf)]);
+        var protectedColumn = wools.SelectMany(standing.ProtectionOf).Concat(intent.Spawns.SelectMany(standing.ProtectionOf)).Ground();
         foreach (var carve in options.Carves)
         {
             CaveCarver.Carve(world, provenance, carve.Piece, carve.Cut,
                              (x, z) => carveGround.TryGetValue((x, z), out var top) ? top : null,
-                             (x, y, z) => protectedColumn.Contains((x, z)) || heldCourse(x, y, z),
+                             (x, y, z) => protectedColumn.Contains(x, z) || heldCourse(x, y, z),
                              symmetry.Canonical);
             if (StopsAfter(carve.Name)) return Stopped();
         }
@@ -192,8 +192,6 @@ public static class WorldBuilder
                       (x, z) => themeAt(GroundLayer(terrain.SurfaceByLayer, snowTop, x, z), x, z),
                       (x, z) => snowTop.TryGetValue((x, z), out var top) && provenance.BlockAt(x, top, z) is null
                                 && provenance.BlockAt(x, top - 1, z) is { Piece: { OfTheGround: true } or { Kind: PieceKinds.Enclosure } });
-
-        Run(piece => piece.Id.Kind == PieceKinds.ScoreBox);
 
         BiomeScope.Paint(world, options.Biome, symmetry.Canonical);
 
@@ -251,20 +249,8 @@ public static class WorldBuilder
         return spans.Any(span => span.Floor <= standingTop && ground < span.Top);
     }
 
-    private static IEnumerable<ColumnRect> BlockRects(IEnumerable<Rectangle> rects)
-        => rects.Select(RegionSpan.Blocks).Select(blocks => new ColumnRect(blocks.MinX, blocks.MinZ, blocks.MaxX, blocks.MaxZ));
-
     private static string? MaterialOf(DestroyableIntent goal) => DestroyableStyles.TryParse(goal.Style, out var style)
         ? DestroyableBlocks.Resolve(style, goal.Materials, goal.Size, goal.Core).Materials : goal.Materials;
-
-    private static HashSet<(int X, int Z)> ProtectedColumns(IEnumerable<Rectangle> grounds)
-    {
-        var columns = new HashSet<(int X, int Z)>();
-        foreach (var (minX, minZ, maxX, maxZ) in BlockRects(grounds))
-            for (var x = minX; x < maxX; x++)
-                for (var z = minZ; z < maxZ; z++) columns.Add((x, z));
-        return columns;
-    }
 
     private static IReadOnlyDictionary<(int X, int Z), int> SnowGround(
         BuiltTerrain terrain, IReadOnlyDictionary<(int X, int Z), int> groundTop, IReadOnlyList<Enclosure> enclosures)

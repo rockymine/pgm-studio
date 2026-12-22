@@ -19,7 +19,6 @@ public sealed class EnclosureWorldTests
     // A lane 9 wide whose top is 8, entered through its edge along z 20, under land 12 thick on a half-turn board.
     private const string Board = """
     {
-      "setup": { "mirror_mode": "rot_180", "center": { "cx": 0, "cz": 0 } },
       "layers": [{ "id": "ground", "base_y": 0, "layout": {
         "shapes": [
           { "id": "land", "type": "polygon", "operation": "add", "floor": 0, "height": 12,
@@ -32,10 +31,12 @@ public sealed class EnclosureWorldTests
     }
     """;
 
+    private static readonly MapIntent Turned = new() { Symmetry = new Fold(FoldMode.Rot180) };
+
     [Test]
     public async Task The_hall_is_air_over_its_floor_and_its_void_is_open_to_the_bottom()
     {
-        var built = WorldBuilder.Build(Board, new MapIntent(), stopAfter: "ground");
+        var built = WorldBuilder.Build(Board, Turned, stopAfter: "ground");
         var world = built.World;
 
         await Assert.That(built.Enclosures!.Count).IsEqualTo(2);
@@ -61,7 +62,7 @@ public sealed class EnclosureWorldTests
     [Test]
     public async Task The_ground_stages_and_the_void_under_the_roof_raise_no_finding()
     {
-        var built = WorldBuilder.Build(Board, new MapIntent(), stopAfter: "ground");
+        var built = WorldBuilder.Build(Board, Turned, stopAfter: "ground");
 
         await Assert.That(built.Declines.Select(finding => finding.Message)).IsEmpty();
         await Assert.That(WorldChecks.GroundOverTheVoidIsMarked(built).Select(finding => finding.Message)).IsEmpty();
@@ -74,7 +75,7 @@ public sealed class EnclosureWorldTests
         var floating = Board.Replace("\"groups\": []", "\"groups\": []\n } }, { \"id\": \"isle\", \"base_y\": 40, \"layout\": { \"shapes\": ["
             + "{ \"id\": \"deck\", \"type\": \"polygon\", \"operation\": \"add\", \"floor\": 0, \"height\": 2, "
             + "\"vertices\": [[40, 40], [44, 40], [44, 44], [40, 44]] }], \"groups\": []");
-        var built = WorldBuilder.Build(floating, new MapIntent(), stopAfter: "ground");
+        var built = WorldBuilder.Build(floating, Turned, stopAfter: "ground");
 
         await Assert.That(WorldChecks.GroundOverTheVoidIsMarked(built).Select(finding => finding.Rule))
             .IsEquivalentTo([EditZoneRules.UnmarkedIsland]);
@@ -83,6 +84,7 @@ public sealed class EnclosureWorldTests
     // A wall across the lane at z 30 and a chest at (0, 35), stated on the layer named, or on none.
     private static MapIntent Structures(string? layer) => new()
     {
+        Symmetry = new Fold(FoldMode.Rot180),
         Structures = new StructureIntent
         {
             Walls = [new WallStructure([[-4, 30], [5, 30]], 5, new PieceId("wall", "w", 0), Layer: layer)],
@@ -93,7 +95,7 @@ public sealed class EnclosureWorldTests
     [Test]
     public async Task Each_part_of_an_enclosure_is_a_stage_naming_its_thing_and_the_part()
     {
-        var built = WorldBuilder.Build(Board, new MapIntent(), stopAfter: "ground");
+        var built = WorldBuilder.Build(Board, Turned, stopAfter: "ground");
         var lane = built.Enclosures!.Single(enclosure => enclosure.Floor.ContainsKey((0, 30)));
 
         await Assert.That(lane.Thing.Kind).IsEqualTo(PieceKinds.Enclosure);
@@ -104,7 +106,7 @@ public sealed class EnclosureWorldTests
     [Test]
     public async Task A_wall_and_a_chest_on_the_halls_layer_stand_on_its_floor_under_the_roof()
     {
-        var probe = WorldBuilder.Build(Board, new MapIntent(), stopAfter: "ground");
+        var probe = WorldBuilder.Build(Board, Turned, stopAfter: "ground");
         var lane = probe.Enclosures!.Single(enclosure => enclosure.Floor.ContainsKey((0, 30)));
         var built = WorldBuilder.Build(Board, Structures(lane.PartsLayer));
         var world = built.World;
@@ -120,7 +122,7 @@ public sealed class EnclosureWorldTests
     [Test]
     public async Task A_wall_naming_no_layer_stands_on_the_ground_over_the_roof_and_leaves_the_hall_open()
     {
-        var probe = WorldBuilder.Build(Board, new MapIntent(), stopAfter: "ground");
+        var probe = WorldBuilder.Build(Board, Turned, stopAfter: "ground");
         var lane = probe.Enclosures!.Single(enclosure => enclosure.Floor.ContainsKey((0, 30)));
         var built = WorldBuilder.Build(Board, Structures(null));
         var world = built.World;
@@ -143,6 +145,7 @@ public sealed class EnclosureWorldTests
 
     private static MapIntent HallEnd => new()
     {
+        Symmetry = new Fold(FoldMode.Rot180),
         Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
         Wools = [HallEndWool],
     };
@@ -202,7 +205,7 @@ public sealed class EnclosureWorldTests
     [Test]
     public async Task The_ring_and_the_roof_slab_are_bedrock_under_the_paint_and_the_lane_stands_on_the_bedrock_course()
     {
-        var built = WorldBuilder.Build(Board, new MapIntent());
+        var built = WorldBuilder.Build(Board, Turned);
         var world = built.World;
 
         foreach (var enclosure in built.Enclosures!)
@@ -228,7 +231,7 @@ public sealed class EnclosureWorldTests
 
     // The lane themed with a lining: stone, one course of team clay at y 4, and walls on every face.
     private static readonly string Lined = Board
-        .Replace("\"setup\"", """
+        .Replace("\"layers\"", """
         "themes": { "lining": {
           "wallOnTerrainFaces": true,
           "fill": { "kind": "solid", "id": 1, "data": 0 },
@@ -236,14 +239,14 @@ public sealed class EnclosureWorldTests
                     "stack": { "ending": "handOver", "bands": [
                       { "material": { "kind": "teamTint", "blockId": 159, "neutral": { "kind": "solid", "id": 159, "data": 9 } },
                         "thickness": 1 }] } } } },
-        "setup"
+        "layers"
         """)
         .Replace("\"operation\": \"enclose\",", "\"operation\": \"enclose\", \"theme\": \"lining\",");
 
     [Test]
     public async Task The_enclosing_shapes_theme_lines_the_hall_through_its_wall_and_fills_the_rest()
     {
-        var built = WorldBuilder.Build(Lined, new MapIntent());
+        var built = WorldBuilder.Build(Lined, Turned);
         var world = built.World;
 
         foreach (var enclosure in built.Enclosures!)
@@ -267,12 +270,12 @@ public sealed class EnclosureWorldTests
 
     // The land in grass under snow and the lane lined in polished andesite, with the land at a height of its own.
     private static string Finished(int landHeight) => Board
-        .Replace("\"setup\"", """
+        .Replace("\"layers\"", """
         "themes": {
           "turf": { "surface": { "material": { "kind": "solid", "id": 2 }, "depth": 1 },
                     "snow": { "depth": 3, "reach": 0 } },
           "lining": { "surface": { "material": { "kind": "solid", "id": 1, "data": 6 }, "depth": 1 } } },
-        "setup"
+        "layers"
         """)
         .Replace("\"height\": 12,", $"\"height\": {landHeight}, \"theme\": \"turf\",")
         .Replace("\"operation\": \"enclose\",", "\"operation\": \"enclose\", \"theme\": \"lining\",");
@@ -284,7 +287,7 @@ public sealed class EnclosureWorldTests
     [Test]
     public async Task The_ground_over_the_roof_is_claimed_as_ground_and_takes_its_snow()
     {
-        var built = WorldBuilder.Build(Finished(12), new MapIntent());
+        var built = WorldBuilder.Build(Finished(12), Turned);
 
         foreach (var cell in built.Enclosures!.SelectMany(Covered))
         {
@@ -298,7 +301,7 @@ public sealed class EnclosureWorldTests
     [Test]
     public async Task Land_level_with_the_halls_floor_keeps_its_own_paint_over_the_roof()
     {
-        var built = WorldBuilder.Build(Finished(8), new MapIntent());
+        var built = WorldBuilder.Build(Finished(8), Turned);
 
         foreach (var cell in built.Enclosures!.SelectMany(enclosure => enclosure.Floor.Keys))
             await Assert.That(built.World.GetBlock(cell.X, built.Surface[cell] - 1, cell.Z)).IsEqualTo((Blocks.Grass, 0));
@@ -308,19 +311,19 @@ public sealed class EnclosureWorldTests
     private static readonly string Bedded = Board
         .Replace("\"height\": 12,", "\"height\": 8,")
         .Replace("\"operation\": \"enclose\",", "\"operation\": \"enclose\", \"cover\": 1,")
-        .Replace("\"setup\"", """
+        .Replace("\"layers\"", """
         "dressing": { "props": [
           { "kind": "boulder", "id": "b1", "x": 0, "z": 26, "form": "round", "size": 7, "seed": 3 },
           { "kind": "boulder", "id": "b2", "x": 0, "z": 34, "form": "cairn", "size": 7, "seed": 4 },
           { "kind": "boulder", "id": "b3", "x": 0, "z": 42, "form": "outcrop", "size": 7, "seed": 5 },
           { "kind": "boulder", "id": "b4", "x": 1, "z": 47, "form": "angular", "size": 6, "seed": 6 }] },
-        "setup"
+        "layers"
         """);
 
     [Test]
     public async Task A_boulder_bedded_over_the_roof_leaves_the_slab_and_the_ring_bedrock()
     {
-        var built = WorldBuilder.Build(Bedded, new MapIntent());
+        var built = WorldBuilder.Build(Bedded, Turned);
 
         await Assert.That(built.Dressing.WholeStamps.Count).IsGreaterThan(0);
         await Assert.That(WorldChecks.EnclosuresStandInBedrock(built).Select(finding => finding.Message)).IsEmpty();
@@ -332,7 +335,7 @@ public sealed class EnclosureWorldTests
     [Test]
     public async Task A_built_enclosure_raises_none_of_the_three()
     {
-        var built = WorldBuilder.Build(Board, new MapIntent());
+        var built = WorldBuilder.Build(Board, Turned);
 
         await Assert.That(WorldChecks.EnclosuresStandInBedrock(built).Select(finding => finding.Message)).IsEmpty();
         await Assert.That(WorldChecks.EnclosuresAreLinedAndCovered(built).Select(finding => finding.Message)).IsEmpty();
@@ -342,7 +345,7 @@ public sealed class EnclosureWorldTests
     [Test]
     public async Task A_flight_is_solid_to_each_tread_and_open_over_it_and_the_three_stay_silent()
     {
-        var built = WorldBuilder.Build(Board.Replace("\"width\": 5", "\"width\": 5, \"rise\": 4"), new MapIntent());
+        var built = WorldBuilder.Build(Board.Replace("\"width\": 5", "\"width\": 5, \"rise\": 4"), Turned);
         var world = built.World;
 
         foreach (var enclosure in built.Enclosures!)
@@ -370,7 +373,7 @@ public sealed class EnclosureWorldTests
     [Test]
     public async Task A_ring_block_that_is_not_bedrock_and_a_fill_block_that_is_air_are_named()
     {
-        var built = WorldBuilder.Build(Board, new MapIntent());
+        var built = WorldBuilder.Build(Board, Turned);
         var enclosure = built.Enclosures![0];
         var ring = enclosure.Bedrock.First();
         built.World.SetBlock(ring.X, enclosure.RoofY - 2, ring.Z, Blocks.Stone);
@@ -386,7 +389,7 @@ public sealed class EnclosureWorldTests
     [Test]
     public async Task Bedrock_against_the_hall_and_a_slab_with_nothing_over_it_are_named()
     {
-        var built = WorldBuilder.Build(Board, new MapIntent());
+        var built = WorldBuilder.Build(Board, Turned);
         var enclosure = built.Enclosures![0];
         var hall = enclosure.Hall.ToHashSet();
         var against = enclosure.Fill.First(cell => hall.Contains((cell.X + 1, cell.Z)) || hall.Contains((cell.X - 1, cell.Z)));
@@ -394,7 +397,7 @@ public sealed class EnclosureWorldTests
 
         await Assert.That(Rules(WorldChecks.EnclosuresAreLinedAndCovered(built))).IsEquivalentTo([LayoutRules.EnclosureLining]);
 
-        var bare = WorldBuilder.Build(Board, new MapIntent());
+        var bare = WorldBuilder.Build(Board, Turned);
         var roofed = bare.Enclosures![0].Roofed.First();
         for (var y = bare.Enclosures[0].RoofY + 1; y < 60; y++) bare.World.SetBlock(roofed.X, y, roofed.Z, Blocks.Air);
 
@@ -406,7 +409,7 @@ public sealed class EnclosureWorldTests
     [Test]
     public async Task A_block_in_the_void_is_named_and_so_is_an_enclosure_with_no_void()
     {
-        var built = WorldBuilder.Build(Board, new MapIntent());
+        var built = WorldBuilder.Build(Board, Turned);
         var enclosure = built.Enclosures![0];
         var open = enclosure.Void.First();
         built.World.SetBlock(open.X, 5, open.Z, Blocks.Stone);
@@ -417,7 +420,7 @@ public sealed class EnclosureWorldTests
 
         var entered = Board.Replace("\"entries\": [{ \"edge\": 0, \"width\": 5 }]",
             "\"entries\": [{ \"edge\": 0, \"width\": 5 }, { \"edge\": 1, \"width\": 5 }, { \"edge\": 2, \"width\": 5 }, { \"edge\": 3, \"width\": 5 }]");
-        var closed = WorldBuilder.Build(entered, new MapIntent());
+        var closed = WorldBuilder.Build(entered, Turned);
         await Assert.That(closed.Enclosures![0].Void.Count).IsEqualTo(0);
         await Assert.That(Rules(WorldChecks.EnclosedLanesHaveVoidBeside(closed))).IsEquivalentTo([LayoutRules.LaneVoidClosed, LayoutRules.LaneVoidClosed]);
     }
@@ -436,7 +439,7 @@ public sealed class EnclosureWorldTests
     [Test]
     public async Task Added_void_and_openings_are_open_to_y_0_and_the_three_stay_silent()
     {
-        var built = WorldBuilder.Build(Stated, new MapIntent());
+        var built = WorldBuilder.Build(Stated, Turned);
         var world = built.World;
 
         foreach (var enclosure in built.Enclosures!)
@@ -461,14 +464,14 @@ public sealed class EnclosureWorldTests
     // A lane floored at 8 with a flight rising 4 under land 24 in grass over dirt with sandstone walls, lined in
     // stone bricks, with a room under a lower roof touching it at x 4|5.
     private static readonly string Climbing = Board
-        .Replace("\"setup\"", """
+        .Replace("\"layers\"", """
         "themes": {
           "turf": { "wallOnTerrainFaces": true, "surface": { "material": { "kind": "solid", "id": 2 }, "depth": 1 },
                     "rim": { "material": { "kind": "solid", "id": 2 }, "depth": 1 },
                     "fill": { "kind": "solid", "id": 3 }, "wall": { "kind": "solid", "id": 24 } },
           "lining": { "wallOnTerrainFaces": true, "surface": { "material": { "kind": "solid", "id": 98 }, "depth": 1 },
                       "fill": { "kind": "solid", "id": 98 }, "wall": { "kind": "solid", "id": 98 } } },
-        "setup"
+        "layers"
         """)
         .Replace("\"height\": 12,", "\"height\": 24, \"theme\": \"turf\",")
         .Replace("\"operation\": \"enclose\",", "\"operation\": \"enclose\", \"theme\": \"lining\",")
@@ -486,7 +489,7 @@ public sealed class EnclosureWorldTests
     [Test]
     public async Task The_treads_the_cheek_walls_and_a_lower_roofs_face_take_the_enclosures_paint_and_the_plate_the_lands()
     {
-        var built = WorldBuilder.Build(Climbing, new MapIntent());
+        var built = WorldBuilder.Build(Climbing, Turned);
         var world = built.World;
         var lane = built.Enclosures!.First(enclosure => enclosure.Floor.ContainsKey((0, 30)));
         var entry = lane.Entries.Single();

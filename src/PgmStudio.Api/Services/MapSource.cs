@@ -134,7 +134,7 @@ public static class MapSource
         if (unseen is not null) return new(unseen);
 
         // The base, as it was stated: a layout read back with its rooms drawn in is stored as the store keeps one.
-        var layoutJson = RoomShapes.Fold(drawnLayout);
+        var layoutJson = ProjectedLayout.Stored(drawnLayout);
         var intentJson = drawnIntent;
         // A library name is resolved into the copy the board holds, and kept recorded with the row it came from.
         var kept = refinement;
@@ -163,7 +163,7 @@ public static class MapSource
             && (IntentWrite.Unnamable(intent, "intent") ?? IntentWrite.Unbuildable(intent, "intent")) is { } unstorable)
             return new(unstorable);
         var prepared = SketchFinish.Prepare(
-            RoomShapes.Project(layoutJson, IntentWrite.Stated(intentJson) ?? new MapIntent()));
+            ProjectedLayout.Of(layoutJson, IntentWrite.Stated(intentJson) ?? new MapIntent()));
         if (prepared.Refusal is { } unbuildable) return new(unbuildable);
         Complaints.Add(http, prepared.Judged.Complaints);
 

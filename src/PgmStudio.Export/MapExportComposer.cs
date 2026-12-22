@@ -191,7 +191,7 @@ public static class MapExportComposer
         var xmlChecks = Checks.Each(CheckStation.Xml, new ComposedMap(doc, built.Standing, Authored: true,
             Includes: MapXmlComposer.Includes(doc, isIntent: true)));
         if (stops.At(Refused(xmlChecks)) is { } unloadable) return unloadable;
-        var walkChecks = Checks.Each(CheckStation.Walk, MapWalk.Built(built, doc, laidTo: MapCriteria.LaidTo(layoutJson, built.Intent)));
+        var walkChecks = Checks.Each(CheckStation.Walk, MapWalk.Built(built, doc));
         if (stops.At(Refused(walkChecks)) is { } cutOff) return cutOff;
 
         // Every check of the stored documents (Checks, CheckStation.Document), the ones GET /findings answers, so a

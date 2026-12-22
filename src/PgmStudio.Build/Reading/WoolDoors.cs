@@ -16,7 +16,7 @@ public static class WoolDoors
     public static Func<WoolIntent, IReadOnlyList<StatedDoor>> Over(string layoutJson, MapIntent intent)
     {
         var ground = new Lazy<Func<(int X, int Z), bool>>(() => Ground(layoutJson, intent));
-        var symmetry = intent.Symmetry ?? SketchLayout.Parse(layoutJson)?.Setup?.Board;
+        var symmetry = intent.Symmetry;
         var centre = (symmetry?.CenterX ?? 0, symmetry?.CenterZ ?? 0);
         return wool => wool.Doors.Count > 0 || wool.Protection.Count == 0
             ? wool.Doors
@@ -24,10 +24,10 @@ public static class WoolDoors
     }
 
     /// <summary>The side of a wool's regions whose outside meets the most ground, the one facing the centre on a tie.</summary>
-    public static Side Side(IReadOnlyList<Rectangle> regions, Func<(int X, int Z), bool> ground, (double X, double Z) centre)
+    public static Side Side(IReadOnlyList<RegionRing> regions, Func<(int X, int Z), bool> ground, (double X, double Z) centre)
     {
-        var (minX, minZ, maxX, maxZ) = RegionSpan.Around(regions);
-        bool Inside((int X, int Z) cell) => regions.Any(r => RegionSpan.HoldsBlock(r, cell.X, cell.Z));
+        var (minX, minZ, maxX, maxZ) = RegionSpan.Blocks(regions.Bounds()!.Value);
+        var room = regions.Ground();
         IEnumerable<(int, int)> Outside(Side edge) => edge switch
         {
             PgmStudio.Geom.Side.North => Enumerable.Range(minX, maxX - minX).Select(x => (x, minZ - 1)),
@@ -37,7 +37,7 @@ public static class WoolDoors
         };
         double towardX = centre.X - (minX + maxX) / 2.0, towardZ = centre.Z - (minZ + maxZ) / 2.0;
         return Sides.All
-            .OrderByDescending(edge => Outside(edge).Count(cell => !Inside(cell) && ground(cell)))
+            .OrderByDescending(edge => Outside(edge).Count(cell => !room.Contains(cell) && ground(cell)))
             .ThenByDescending(edge => edge.Outward().X * towardX + edge.Outward().Z * towardZ)
             .First();
     }

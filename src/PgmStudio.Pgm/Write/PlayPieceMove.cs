@@ -13,11 +13,11 @@ public static class PlayPieceMove
     /// a room's building — stands at <paramref name="placed"/>, or the findings that stopped it and a null
     /// intent. Pure: the caller stores and projects.</summary>
     public static (MapIntent? Intent, Findings Refused) Apply(
-        MapIntent intent, string id, string? part, Rectangle placed, bool alone = false, Fold? board = null,
+        MapIntent intent, string id, string? part, Rectangle placed, bool alone = false,
         int wing = 0)
     {
         var building = part == StructuralRoles.Building;
-        var symmetry = intent.Symmetry ?? board;
+        var symmetry = intent.Symmetry;
         var mode = symmetry?.Mode;
         if (PlayIds.RoomOfMarker(id) is { } room && Marker(intent, room, part, placed, symmetry, alone) is { } marked)
             return marked;
@@ -27,15 +27,15 @@ public static class PlayPieceMove
             var spawn = intent.Spawns[spawnAt];
             var stopped = Stopped(spawn.Protection, WingOf(spawn.Raised(), wing), building, placed);
             if (stopped is not null) return (null, stopped);
-            if (!building && SpanOf(spawn.Protection[0]) != SpanOf(placed))
+            if (!building && SpanOf(spawn.Protection[0].Bounds) != SpanOf(placed))
             {
                 if (RegionRefused(placed, id) is { } refused) return (null, refused);
                 var stretched = Images(intent.Spawns, spawnAt, entry => entry.Stamp, symmetry, alone, (entry, step) =>
                 {
-                    var stretch = new Stretch(entry.Protection[0], ImageOf(placed, symmetry, step));
+                    var stretch = new Stretch(entry.Protection[0].Bounds, ImageOf(placed, symmetry, step));
                     return entry with
                     {
-                        Protection = [stretch.To],
+                        Protection = [entry.Protection[0].Mapped(stretch.Corner)],
                         Point = stretch.Point(entry.Point),
                         House = entry.House?.Mapped(stretch.Rect),
                         Doors = [.. entry.Doors.Select(stretch.Door)],
@@ -45,11 +45,11 @@ public static class PlayPieceMove
                 return Checked(intent with { Spawns = stretched }, Carried(intent.Spawns, stretched)
                     .Select(entry => (entry.Id, entry.Protection, entry.House, entry.Point)));
             }
-            var (dx, dz) = Shift(building ? WingOf(spawn.Raised(), wing)!.Value : spawn.Protection[0], placed);
+            var (dx, dz) = Shift(building ? WingOf(spawn.Raised(), wing)!.Value : spawn.Protection[0].Bounds, placed);
             var spawns = Orbit(intent.Spawns, spawnAt, entry => entry.Stamp, symmetry, alone, dx, dz,
                 (entry, x, z) => building ? entry with { House = Slide(entry.Raised(), x, z), Doors = Slide(entry.Doors, x, z) } : entry with
                 {
-                    Protection = [.. entry.Protection.Select(r => Slide(r, x, z))],
+                    Protection = [.. entry.Protection.Select(ring => Slide(ring, x, z))],
                     Doors = Slide(entry.Doors, x, z),
                     Point = Slide(entry.Point, x, z),
                     House = Slide(entry.House, x, z),
@@ -66,15 +66,15 @@ public static class PlayPieceMove
             var wool = wools[woolAt];
             var stopped = Stopped(wool.Protection, WingOf(wool.Raised(), wing), building, placed);
             if (stopped is not null) return (null, stopped);
-            if (!building && SpanOf(wool.Protection[0]) != SpanOf(placed))
+            if (!building && SpanOf(wool.Protection[0].Bounds) != SpanOf(placed))
             {
                 if (RegionRefused(placed, id) is { } refused) return (null, refused);
                 var stretched = Images(wools, woolAt, entry => entry.Stamp, symmetry, alone, (entry, step) =>
                 {
-                    var stretch = new Stretch(entry.Protection[0], ImageOf(placed, symmetry, step));
+                    var stretch = new Stretch(entry.Protection[0].Bounds, ImageOf(placed, symmetry, step));
                     return entry with
                     {
-                        Protection = [stretch.To],
+                        Protection = [entry.Protection[0].Mapped(stretch.Corner)],
                         Spawn = stretch.Point(entry.Spawn),
                         House = entry.House?.Mapped(stretch.Rect),
                         Doors = [.. entry.Doors.Select(stretch.Door)],
@@ -83,11 +83,11 @@ public static class PlayPieceMove
                 return Checked(intent with { Wools = stretched }, Carried(wools, stretched)
                     .Select(entry => (entry.Id, entry.Protection, entry.House, entry.Spawn)));
             }
-            var (dx, dz) = Shift(building ? WingOf(wool.Raised(), wing)!.Value : wool.Protection[0], placed);
+            var (dx, dz) = Shift(building ? WingOf(wool.Raised(), wing)!.Value : wool.Protection[0].Bounds, placed);
             var moved = Orbit(wools, woolAt, entry => entry.Stamp, symmetry, alone, dx, dz,
                 (entry, x, z) => building ? entry with { House = Slide(entry.Raised(), x, z), Doors = Slide(entry.Doors, x, z) } : entry with
                 {
-                    Protection = [.. entry.Protection.Select(r => Slide(r, x, z))],
+                    Protection = [.. entry.Protection.Select(ring => Slide(ring, x, z))],
                     Spawn = Slide(entry.Spawn, x, z),
                     House = Slide(entry.House, x, z),
                     Doors = Slide(entry.Doors, x, z),
@@ -242,11 +242,11 @@ public static class PlayPieceMove
     /// <summary>The moved intent, unless a marker it moved now stands outside its room — on the image the
     /// request named or on one its orbit moved.</summary>
     private static (MapIntent? Intent, Findings Refused) Seated(
-        MapIntent intent, IEnumerable<(string Id, Pt Point, List<Rectangle> Protection, Rectangle? Footprint)> rooms)
+        MapIntent intent, IEnumerable<(string Id, Pt Point, List<RegionRing> Protection, Rectangle? Footprint)> rooms)
     {
         foreach (var (id, point, protection, footprint) in rooms)
         {
-            Rectangle? bound = footprint ?? (protection.Count == 1 ? protection[0] : null);
+            Rectangle? bound = footprint ?? (protection.Count == 1 ? protection[0].Bounds : null);
             if (bound is { } inside && !inside.Holds(PlayPieces.Marker(point)))
                 return (null, Findings.Of(new Finding(RequestRules.Unreadable,
                     $"the marker of '{id}' would stand outside its {(footprint is null ? "region" : "building")}",
@@ -259,10 +259,10 @@ public static class PlayPieceMove
     /// <c>building</c>, its building alone — turned <paramref name="quarters"/> quarter turns clockwise seen from
     /// above, and its orbit images with it, or the findings that stopped it and a null intent.</summary>
     public static (MapIntent? Intent, Findings Refused) Turn(
-        MapIntent intent, string id, string? part, int quarters, bool alone = false, Fold? board = null)
+        MapIntent intent, string id, string? part, int quarters, bool alone = false)
     {
         var building = part == StructuralRoles.Building;
-        var symmetry = intent.Symmetry ?? board;
+        var symmetry = intent.Symmetry;
         var mode = symmetry?.Mode;
         if (intent.Spawns.FindIndex(spawn => spawn.Id == id) is var spawnAt and >= 0)
         {
@@ -363,7 +363,7 @@ public static class PlayPieceMove
         AreaImages(areas, at, symmetry, alone, (area, step) =>
         {
             var (x, z) = step == 0 ? (dx, dz) : symmetry!.ImageTurn(step).About(dx, dz, 0, 0);
-            return area.Mapped((cornerX, cornerZ) => (cornerX + x, cornerZ + z));
+            return (PieceArea)Slide(area, x, z);
         });
 
     /// <summary>The areas with the one at <paramref name="at"/> turned a quarter at a time about its middle, and
@@ -400,14 +400,14 @@ public static class PlayPieceMove
     /// left where it stands, and its images turned the same way under a rotation and the other way under a
     /// reflection; or the findings that stopped it and a null intent.</summary>
     public static (MapIntent? Intent, Findings Refused) Face(
-        MapIntent intent, string id, int quarters, bool alone = false, Fold? board = null)
+        MapIntent intent, string id, int quarters, bool alone = false)
     {
-        var symmetry = intent.Symmetry ?? board;
+        var symmetry = intent.Symmetry;
         if (intent.Spawns.FindIndex(spawn => spawn.Id == id) is not (var spawnAt and >= 0))
             return Refuse(RequestRules.NoSuchSubject, "id", $"the map has no spawn with the id '{id}'", id);
         var spawns = Images(intent.Spawns, spawnAt, entry => entry.Stamp, symmetry, alone, (entry, step) =>
         {
-            var pivot = Pivot.Of(entry.Protection.Count > 0 ? entry.Protection[0] : new Rectangle(0, 0, 1, 1),
+            var pivot = Pivot.Of(entry.Protection.Count > 0 ? entry.Protection[0].Bounds : new Rectangle(0, 0, 1, 1),
                                  Handed(quarters, symmetry, step));
             return entry with
             {
@@ -428,10 +428,10 @@ public static class PlayPieceMove
     private static SpawnIntent TurnSpawn(SpawnIntent spawn, bool building, int quarters)
     {
         if (building && spawn.Raised() is { } spawnHouse) return spawn with { House = Turned(spawnHouse, quarters), Doors = Turned(spawn.Doors, spawnHouse, quarters) };
-        var pivot = Pivot.Of(spawn.Protection[0], quarters);
+        var pivot = Pivot.Of(spawn.Protection[0].Bounds, quarters);
         return spawn with
         {
-            Protection = [pivot.Rect(spawn.Protection[0])],
+            Protection = [spawn.Protection[0].Mapped(pivot.Turned)],
             Point = pivot.Point(spawn.Point),
             House = spawn.House?.Mapped(pivot.Rect, Turns.Quarters(quarters)),
             Iron = [.. spawn.Iron.Select(pivot.Point)],
@@ -443,21 +443,21 @@ public static class PlayPieceMove
     private static WoolIntent TurnWool(WoolIntent wool, bool building, int quarters)
     {
         if (building && wool.Raised() is { } woolHouse) return wool with { House = Turned(woolHouse, quarters), Doors = Turned(wool.Doors, woolHouse, quarters) };
-        var pivot = Pivot.Of(wool.Protection[0], quarters);
+        var pivot = Pivot.Of(wool.Protection[0].Bounds, quarters);
         return wool with
         {
-            Protection = [pivot.Rect(wool.Protection[0])],
+            Protection = [wool.Protection[0].Mapped(pivot.Turned)],
             Spawn = pivot.Point(wool.Spawn),
             House = wool.House?.Mapped(pivot.Rect, Turns.Quarters(quarters)),
             Doors = [.. wool.Doors.Select(pivot.Door)],
         };
     }
 
-    private static Findings? Unturnable(IReadOnlyList<Rectangle> protection, Rectangle? footprint, bool building)
+    private static Findings? Unturnable(IReadOnlyList<RegionRing> protection, Rectangle? footprint, bool building)
     {
         if (protection.Count != 1)
             return Findings.Of(new Finding(RequestRules.Unreadable,
-                $"the room's `protection` has {protection.Count} rectangles, not 1", Field: "protection"));
+                $"the room's `protection` has {protection.Count} rings, not 1", Field: "protection"));
         if (building && footprint is null)
             return Findings.Of(new Finding(RequestRules.Unreadable, "the room states no `house`", Field: "part"));
         return null;
@@ -544,19 +544,15 @@ public static class PlayPieceMove
     /// <paramref name="alone"/> each area standing where the symmetry carries it made the image of it.</summary>
     private static List<PieceArea> StretchAreas(
         List<PieceArea> areas, int at, Rectangle placed, Fold? symmetry, bool alone) =>
-        AreaImages(areas, at, symmetry, alone, (area, step) =>
-        {
-            var to = ImageOf(placed, symmetry, step);
-            var from = area.Bounds;
-            return area.Mapped((x, z) => (
-                to.MinX + (x - from.MinX) * (to.MaxX - to.MinX) / (from.MaxX - from.MinX),
-                to.MinZ + (z - from.MinZ) * (to.MaxZ - to.MinZ) / (from.MaxZ - from.MinZ)));
-        });
+        AreaImages(areas, at, symmetry, alone,
+            (area, step) => area.Mapped(new Stretch(area.Bounds, ImageOf(placed, symmetry, step)).Corner));
 
     private readonly record struct Stretch(Rectangle From, Rectangle To)
     {
         private double X(double x) => To.MinX + (x - From.MinX) * (To.MaxX - To.MinX) / (From.MaxX - From.MinX);
         private double Z(double z) => To.MinZ + (z - From.MinZ) * (To.MaxZ - To.MinZ) / (From.MaxZ - From.MinZ);
+
+        public (double X, double Z) Corner(double x, double z) => (X(x), Z(z));
 
         private static double OnLattice(double stretched, double was)
         {
@@ -581,7 +577,7 @@ public static class PlayPieceMove
     /// (<c>WX2</c>) or its marker outside its room's wing — on the image the request named or on one its orbit
     /// resized.</summary>
     private static (MapIntent? Intent, Findings Refused) Checked(
-        MapIntent intent, IEnumerable<(string Id, List<Rectangle> Protection, RoomHouse? House, Pt Marker)> rooms)
+        MapIntent intent, IEnumerable<(string Id, List<RegionRing> Protection, RoomHouse? House, Pt Marker)> rooms)
     {
         foreach (var (id, _, house, marker) in rooms)
         {
@@ -599,7 +595,7 @@ public static class PlayPieceMove
         return Checked(intent, rooms.Select(room => (room.Id, room.Protection, room.House?.Bounds)));
     }
 
-    private static Findings? Stopped(IReadOnlyList<Rectangle> protection, Rectangle? footprint, bool building, Rectangle placed)
+    private static Findings? Stopped(IReadOnlyList<RegionRing> protection, Rectangle? footprint, bool building, Rectangle placed)
     {
         if (protection.Count == 0)
             return Findings.Of(new Finding(RequestRules.Unreadable,
@@ -608,7 +604,7 @@ public static class PlayPieceMove
         // first alone would tear the union apart.
         if (protection.Count > 1)
             return Findings.Of(new Finding(RequestRules.Unreadable,
-                $"the room's `protection` has {protection.Count} rectangles, more than 1", Field: "protection"));
+                $"the room's `protection` has {protection.Count} rings, more than 1", Field: "protection"));
 
         if (!building) return null;
 
@@ -621,10 +617,10 @@ public static class PlayPieceMove
     /// <summary>The moved intent, unless a building it carried now stands outside its region — on the image
     /// the request named or on one its orbit moved.</summary>
     private static (MapIntent? Intent, Findings Refused) Checked(
-        MapIntent intent, IEnumerable<(string Id, List<Rectangle> Protection, Rectangle? Footprint)> rooms)
+        MapIntent intent, IEnumerable<(string Id, List<RegionRing> Protection, Rectangle? Footprint)> rooms)
     {
         foreach (var (id, protection, footprint) in rooms)
-            if (footprint is { } house && protection.Count == 1 && !protection[0].Holds(house))
+            if (footprint is { } house && protection.Count == 1 && !protection[0].Bounds.Holds(house))
                 return (null, Findings.Of(new Finding(RoomFrameRules.FootprintOffPiece,
                     $"the building of '{id}' would reach outside the region of its room", Field: "part",
                     Subjects: [id])));
@@ -664,8 +660,9 @@ public static class PlayPieceMove
     private static (double X, double Z) Shift(Rectangle was, Rectangle placed) =>
         (placed.MinX - was.MinX, placed.MinZ - was.MinZ);
 
-    private static Rectangle Slide(Rectangle r, double dx, double dz) =>
-        new(r.MinX + dx, r.MinZ + dz, r.MaxX + dx, r.MaxZ + dz);
+    private static Rectangle Slide(Rectangle r, double dx, double dz) => r.Shifted(dx, dz);
+
+    private static RegionRing Slide(RegionRing ring, double dx, double dz) => ring.Mapped((x, z) => (x + dx, z + dz));
 
     private static RoomHouse? Slide(RoomHouse? house, double dx, double dz) => house?.Mapped(rect => Slide(rect, dx, dz));
 

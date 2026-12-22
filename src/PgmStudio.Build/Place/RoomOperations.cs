@@ -44,11 +44,11 @@ public static class RoomOperations
         var shell = RoomStyleScope.StyleOf(wool.House, options.Shells.Wool, HouseStyle.Wool);
         var frame = RoomFraming.WoolFrame(wool, options.Shells.Wool, site.Standing.DoorsOf(wool));
         var ground = site.Terrain.SurfaceFor(wool.Layer);
-        (var wings, unjoined) = RoomHouses.Of(wool.House, frame, wool.Protection, wool.Id, options.Symmetry.ImageTurn(wool.Stamp.Image));
+        (var wings, unjoined) = RoomHouses.Of(wool.House, frame, wool.Protection, wool.Id, site.Map.Fold.ImageTurn(wool.Stamp.Image));
         return new WoolStructure
         {
             Frame = frame, FloorY = RoomFraming.FrameFloor(frame, ground, shell), WoolSlug = TeamColours.SlugOf(wool, site.Map.Intent.Teams),
-            Ground = ground, Under = site.Terrain.Under(wool.Layer), Shell = shell, Wings = wings, Symmetry = options.Symmetry,
+            Ground = ground, Under = site.Terrain.Under(wool.Layer), Shell = shell, Wings = wings, Symmetry = site.Map.Fold,
             Chests = StampSwitches.On(wool.StampsOff, StampSwitches.Loot) ? RoomHouse.Interior(wool.House, frame, out _).Chests : [],
         };
     }
@@ -59,13 +59,13 @@ public static class RoomOperations
         var teams = site.Map.Intent.Teams;
         var shell = RoomStyleScope.StyleOf(spawn.House, options.Shells.Spawn, HouseStyle.Spawn);
         var frame = RoomFraming.SpawnRoom(spawn, options.Shells.Spawn).Frame;
-        (var wings, unjoined) = RoomHouses.Of(spawn.House, frame, spawn.Protection, spawn.Id, options.Symmetry.ImageTurn(spawn.Stamp.Image));
+        (var wings, unjoined) = RoomHouses.Of(spawn.House, frame, spawn.Protection, spawn.Id, site.Map.Fold.ImageTurn(spawn.Stamp.Image));
         return new SpawnStructure
         {
             Frame = frame, FloorY = RoomFraming.FrameFloor(frame, site.Terrain.SurfaceFor(spawn.Layer), shell),
             TeamColor = TeamColours.DamageOf(spawn.Team, teams),
             CapturedWools = [.. site.Standing.CapturedBy(spawn.Team).Select(wool => TeamColours.SlugOf(wool, teams))],
-            Shell = shell, Wings = wings, Symmetry = options.Symmetry,
+            Shell = shell, Wings = wings, Symmetry = site.Map.Fold,
             Seats = RoomHouse.Interior(spawn.House, frame, out _).Monuments,
         };
     }

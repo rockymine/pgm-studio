@@ -40,7 +40,7 @@ public sealed class SketchBoardCheckTests
         var (layout, intent) = Compiled();
         var ground = SketchGround.Of(layout, intent)!;
         var red = intent.Spawns.First(spawn => spawn.Stamp.Image == 0);
-        var inside = ((int)Math.Floor(red.Protection[0].MinX), (int)Math.Floor(red.Protection[0].MinZ));
+        var inside = ((int)Math.Floor(red.Protection[0].Bounds.MinX), (int)Math.Floor(red.Protection[0].Bounds.MinZ));
 
         await Assert.That(ground.Cell).IsEqualTo(1);
         await Assert.That(ground.Filled[inside].K).IsEqualTo(0);
@@ -92,10 +92,10 @@ public sealed class SketchBoardCheckTests
     {
         var (_, compiled) = Compiled();
         var red = compiled.Spawns.Single(spawn => spawn.Stamp.Image == 0).Protection[0];
-        var farMinZ = Math.Abs(red.MinZ) > Math.Abs(red.MaxZ);
+        var farMinZ = Math.Abs(red.Bounds.MinZ) > Math.Abs(red.Bounds.MaxZ);
         var annex = farMinZ
-            ? new Geom.Rectangle(red.MinX, red.MinZ - 10, red.MaxX, red.MinZ)
-            : new Geom.Rectangle(red.MinX, red.MaxZ, red.MaxX, red.MaxZ + 10);
+            ? new Geom.Rectangle(red.Bounds.MinX, red.Bounds.MinZ - 10, red.Bounds.MaxX, red.Bounds.MinZ)
+            : new Geom.Rectangle(red.Bounds.MinX, red.Bounds.MaxZ, red.Bounds.MaxX, red.Bounds.MaxZ + 10);
         var (layout, intent) = Compiled(
             $$"""{"id":"annex","type":"rectangle","operation":"add","min_x":{{annex.MinX}},"min_z":{{annex.MinZ}},"max_x":{{annex.MaxX}},"max_z":{{annex.MaxZ}},"height":9}""");
         var wools = intent.Wools!.Select(wool => wool.Stamp.Image == 0
@@ -138,7 +138,7 @@ public sealed class SketchBoardCheckTests
             {
                 Build = intent.Build! with { Areas = [.. intent.Build!.Areas, PieceArea.Rectangle(10, -25, 10 + gap, -15, "bridge")] },
             };
-            return [.. SketchBoardCheck.Check(layout, intent, SketchLayout.Parse(layout)?.Setup?.Board)];
+            return [.. SketchBoardCheck.Check(layout, intent)];
         }
 
         await Assert.That(Hop(25).Single(finding => finding.Rule == LayoutRules.VoidHop).Message)
@@ -155,7 +155,7 @@ public sealed class SketchBoardCheckTests
                 $$"""
                 {"id":"islet","type":"rectangle","operation":"add","min_x":10,"min_z":{{minZ}},"max_x":30,"max_z":{{minZ + 10}},"height":8}
                 """);
-            return [.. SketchBoardCheck.Check(layout, intent, SketchLayout.Parse(layout)?.Setup?.Board)];
+            return [.. SketchBoardCheck.Check(layout, intent)];
         }
 
         var (bare, bareIntent) = Compiled();

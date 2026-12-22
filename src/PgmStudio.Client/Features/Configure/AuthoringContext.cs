@@ -87,6 +87,32 @@ public static class AuthoringContext
         ? new Fold(FoldModes.OfWord(S(stated, "mode")) ?? FoldMode.None, D(stated, "centerX"), D(stated, "centerZ"))
         : null;
 
+    /// <summary>The corners of each ring a region of the intent states.</summary>
+    public static List<List<(double X, double Z)>> RingsOf(JsonNode? region) =>
+        [.. ((region as JsonArray)?.OfType<JsonObject>() ?? []).Select(ring => ((ring["points"] as JsonArray)?.OfType<JsonArray>() ?? [])
+            .Select(corner => (corner[0]!.GetValue<double>(), corner[1]!.GetValue<double>())).ToList()).Where(ring => ring.Count >= 3)];
+
+    /// <summary>The rectangle round each ring a region of the intent states.</summary>
+    public static List<Rectangle> BoundsOf(JsonNode? region) => [.. RingsOf(region).Select(Rectangle.Around)];
+
+    /// <summary>The region of <paramref name="rects"/> as the intent states it, keeping each ring of <paramref name="stored"/> a rectangle still bounds.</summary>
+    public static JsonArray RegionOver(JsonNode? stored, IEnumerable<Rectangle> rects)
+    {
+        var kept = RingsOf(stored);
+        return [.. rects.Select(rect => (JsonNode)new JsonObject
+        {
+            ["points"] = Points(kept.FirstOrDefault(ring => Rectangle.Around(ring) == rect) ?? CornersOf(rect)),
+        })];
+    }
+
+    /// <summary>The corners of a rectangle, from the low one round.</summary>
+    public static List<(double X, double Z)> CornersOf(Rectangle rect) =>
+        [(rect.MinX, rect.MinZ), (rect.MaxX, rect.MinZ), (rect.MaxX, rect.MaxZ), (rect.MinX, rect.MaxZ)];
+
+    /// <summary>A ring's corners as the intent states them.</summary>
+    public static JsonArray Points(IEnumerable<(double X, double Z)> ring) =>
+        [.. ring.Select(corner => (JsonNode)new JsonArray(corner.X, corner.Z))];
+
     public static Dictionary<string, string> LoadIslandTeams(JsonObject intent)
     {
         var map = new Dictionary<string, string>();

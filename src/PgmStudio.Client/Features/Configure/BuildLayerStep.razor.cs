@@ -6,11 +6,7 @@ using PgmStudio.Geom;
 
 namespace PgmStudio.Client.Features.Configure;
 
-// Build · buildable-layer step: draw over-void bridges (areas) and no-build holes with the rectangle tool;
-// each is a dummy region on the reused canvas (selectable + resizable). Writes the build slice's areas/holes;
-// BuildGenerator unions the areas, subtracts the holes (complement), and wires the not-build-area negative.
-// The generator orbits each rectangle across the map's symmetry; the step lists and draws those copies
-// read-only, as SymmetryExpander.OrbitRects makes them, and stores only the drawn ones.
+/// <summary>The step that draws the areas and holes of the build slice.</summary>
 public partial class BuildLayerStep
 {
     [CascadingParameter] public ConfigureTool Wizard { get; set; } = default!;
@@ -105,26 +101,19 @@ public partial class BuildLayerStep
         if (arr is null) return;
         foreach (var r in arr.OfType<JsonObject>())
         {
-            if (hole)
-            {
-                boxes.Add(new Box { Id = nextId++, Hole = true, MinX = D(r, "minX"), MinZ = D(r, "minZ"), MaxX = D(r, "maxX"), MaxZ = D(r, "maxZ") });
-                continue;
-            }
-            if (r["points"] is not JsonArray points) continue;
-            var ring = points.OfType<JsonArray>().Select(corner => (corner[0]!.GetValue<double>(), corner[1]!.GetValue<double>())).ToList();
-            if (ring.Count < 3) continue;
+            if (AuthoringContext.RingsOf(new JsonArray(r.DeepClone())) is not [var ring]) continue;
             var (minX, minZ, maxX, maxZ) = Rectangle.Around(ring);
             var rectangle = ring.Count == 4 && ring.All(corner => (corner.Item1 == minX || corner.Item1 == maxX) && (corner.Item2 == minZ || corner.Item2 == maxZ));
             boxes.Add(new Box
             {
-                Id = nextId++, Piece = r["id"]?.GetValue<string>() ?? "", Stored = r,
+                Id = nextId++, Hole = hole, Piece = r["id"]?.GetValue<string>() ?? "", Stored = r,
                 MinX = minX, MinZ = minZ, MaxX = maxX, MaxZ = maxZ, Ring = rectangle ? null : ring,
             });
         }
     }
 
     private static List<(double X, double Z)> Corners(Box b) =>
-        b.Ring ?? [(b.MinX, b.MinZ), (b.MaxX, b.MinZ), (b.MaxX, b.MaxZ), (b.MinX, b.MaxZ)];
+        b.Ring ?? AuthoringContext.CornersOf(new Rectangle(b.MinX, b.MinZ, b.MaxX, b.MaxZ));
 
     private static string Key(IEnumerable<(double X, double Z)> ring) =>
         string.Join(";", ring.Select(corner => $"{corner.X},{corner.Z}").Order(StringComparer.Ordinal));
@@ -202,27 +191,18 @@ public partial class BuildLayerStep
         var b = Wizard.Intent["build"] as JsonObject;
         if (b is null) { b = new JsonObject(); Wizard.Intent["build"] = b; }
         b["areas"] = new JsonArray(boxes.Where(x => !x.Hole).Select(AreaNode).ToArray());
-        b["holes"] = new JsonArray(boxes.Where(x => x.Hole).Select(RectNode).ToArray());
+        b["holes"] = new JsonArray(boxes.Where(x => x.Hole).Select(AreaNode).ToArray());
         Wizard.MarkDirty();
     }
 
     private static JsonNode AreaNode(Box b)
     {
         var node = b.Stored?.DeepClone() as JsonObject ?? new JsonObject();
-        node["points"] = new JsonArray([.. Corners(b).Select(corner => (JsonNode)new JsonArray(corner.X, corner.Z))]);
+        node["points"] = AuthoringContext.Points(Corners(b));
         if (b.Piece.Length > 0) node["id"] = b.Piece;
         return node;
     }
 
-    private static JsonNode RectNode(Box b) =>
-        new JsonObject { ["minX"] = b.MinX, ["minZ"] = b.MinZ, ["maxX"] = b.MaxX, ["maxZ"] = b.MaxZ };
-
     private static string RegionId(int id) => id > 0 ? $"bld-{id}" : $"bld-copy-{-id}";
     private Box? BoxFromRegion(string? regionId) => Rows.FirstOrDefault(b => RegionId(b.Id) == regionId);
-
-    private static double D(JsonObject? o, string k)
-    {
-        if (o?[k] is JsonValue v) { if (v.TryGetValue(out double d)) return d; if (v.TryGetValue(out int i)) return i; }
-        return 0;
-    }
 }

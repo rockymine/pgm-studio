@@ -1,3 +1,5 @@
+using PgmStudio.Intent;
+using PgmStudio.Geom;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -39,9 +41,8 @@ public sealed class WriteRequestShapeTests
         var bbox = setup.GetProperty("bbox");
         await Assert.That(bbox.GetProperty("min_x").GetDouble()).IsEqualTo(-100.0);
         await Assert.That(bbox.GetProperty("max_z").GetDouble()).IsEqualTo(70.0);
-        await Assert.That(setup.GetProperty("mirror_mode").GetString()).IsEqualTo("mirror_x");
-        await Assert.That(setup.GetProperty("center").GetProperty("cx").GetDouble()).IsEqualTo(12.0);
-        await Assert.That(setup.GetProperty("center").GetProperty("cz").GetDouble()).IsEqualTo(-8.0);
+        var intent = await client.GetFromJsonAsync<MapIntent>($"/api/map/{slug}/intent");
+        await Assert.That(intent!.Symmetry).IsEqualTo(new Fold(FoldMode.MirrorX, 12, -8));
     }
 
     /// <summary>The symmetry an author states, read back off both routes that answer it.</summary>

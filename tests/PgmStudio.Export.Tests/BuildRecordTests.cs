@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Build.Builder;
 using System.Text.Json;
 using PgmStudio.Measures;
@@ -14,14 +15,14 @@ public sealed class BuildRecordTests
 {
     private const string Layout =
         """
-        {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
+        {"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
           {"id":"field","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":4},
           {"id":"hill","type":"rectangle","operation":"add","min_x":-30,"min_z":20,"max_x":-20,"max_z":30,"height":9}],"groups":[]} }]}
         """;
 
     private const string Dug =
         """
-        {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
+        {"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
           {"id":"field","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":10}],"groups":[]} }],
          "modifiers": [
            { "id": "pit", "op": "level", "top": 5, "inner": 1, "outer": 1,
@@ -30,6 +31,7 @@ public sealed class BuildRecordTests
 
     private static MapIntent Intent() => new()
     {
+        Symmetry = new Fold(FoldMode.Rot180),
         Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
         Spawns =
         [

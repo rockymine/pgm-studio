@@ -7,55 +7,56 @@ using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Build.Reading;
 
-/// <summary>
-/// The play rooms a layout is read with: a region shape for every spawn and wool whose protection is one
-/// rectangle, and a building shape for each wing of the house it is raised as, drawn from the intent and carrying what
-/// <see cref="SketchLayout.Rooms"/> states about their ground. A stored layout holds no room shape;
-/// <see cref="Project"/> adds them for a reader and <see cref="Fold"/> takes them back out for a store, so a
-/// document read, edited and stored keeps the record and loses only the picture.
-/// </summary>
-public static class RoomShapes
+/// <summary>A layout with what its intent states drawn in for a reader, and taken out for a store.</summary>
+public static class ProjectedLayout
 {
+    private const string Symmetry = "symmetry";
+
     private static readonly JsonSerializerOptions Sparse = new(SketchLayout.Json)
     {
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     };
 
-    /// <summary>The layout as a reader sees it: any room shape it carries folded into its record first, then
-    /// the intent's rooms drawn into its first layer. A layout with no layer draws none. A wool room on an
-    /// enclosure's layer states the clearance <paramref name="shellClearance"/> answers for its wool,
-    /// <see cref="Enclosure.ShellClearance"/> where none is given, and the enclosure its region meets takes it in.</summary>
-    public static string Project(string layoutJson, MapIntent intent, Func<WoolIntent, int>? shellClearance = null)
+    /// <summary>The layout with the intent's symmetry stated and its rooms drawn into the first layer.</summary>
+    /// <param name="layoutJson">A stored layout, or one drawn in before.</param>
+    /// <param name="intent">The game settings.</param>
+    /// <param name="shellClearance">The clearance of a wool room on an enclosure's layer.</param>
+    public static string Of(string layoutJson, MapIntent intent, Func<WoolIntent, int>? shellClearance = null)
     {
-        var folded = Fold(layoutJson);
-        if (JsonNode.Parse(folded) is not JsonObject root) return folded;
-        if (root["layers"] is not JsonArray { Count: > 0 } layers
-            || layers[0]?["layout"]?["shapes"] is not JsonArray shapes) return folded;
+        var stored = Stored(layoutJson);
+        JsonNode? node;
+        try { node = JsonNode.Parse(stored); }
+        catch (JsonException) { return stored; }
+        if (node is not JsonObject root) return stored;
+        if (intent.Symmetry is { } symmetry) root[Symmetry] = JsonSerializer.SerializeToNode(symmetry, Sparse);
+        if (root["layers"] is JsonArray { Count: > 0 } layers && layers[0]?["layout"]?["shapes"] is JsonArray shapes)
+            foreach (var shape in RoomsIn(root, layers, intent, shellClearance))
+                shapes.Add(JsonSerializer.SerializeToNode(shape, Sparse));
+        return root.ToJsonString(SketchLayout.Json);
+    }
 
-        var rooms = root["rooms"]?.Deserialize<Dictionary<string, RoomGround>>(SketchLayout.Json);
+    private static List<SketchShape> RoomsIn(
+        JsonObject root, JsonArray layers, MapIntent intent, Func<WoolIntent, int>? shellClearance)
+    {
+        var rooms = root["rooms"]?.Deserialize<Dictionary<string, RoomGround>>(Sparse);
         var halls = layers.OfType<JsonObject>()
             .SelectMany(layer => layer["layout"]?["shapes"] as JsonArray ?? [])
             .Where(shape => shape?["operation"].Word() == ShapeOperations.Enclose)
             .Select(shape => shape?["id"].Word()).OfType<string>()
             .Select(Enclosure.PartsLayerOf).ToHashSet(StringComparer.Ordinal);
-        var drawn = Of(intent, rooms, shellClearance, halls).ToList();
-        if (drawn.Count == 0) return folded;
-        foreach (var shape in drawn) shapes.Add(JsonSerializer.SerializeToNode(shape, Sparse));
-        return root.ToJsonString(SketchLayout.Json);
+        return [.. RoomsOf(intent, rooms, shellClearance, halls)];
     }
 
-    /// <summary>The layout as it is stored: every room shape taken out of every layer, and what each stated
-    /// about its ground written into <see cref="SketchLayout.Rooms"/> under its id. A layout carrying no room
-    /// shape is answered byte for byte as it came.</summary>
-    public static string Fold(string layoutJson)
+    /// <summary>The layout without what was drawn in, each room's ground kept under its id.</summary>
+    public static string Stored(string layoutJson)
     {
         JsonNode? node;
         try { node = JsonNode.Parse(layoutJson); }
         catch (JsonException) { return layoutJson; }
-        if (node is not JsonObject root || root["layers"] is not JsonArray layers) return layoutJson;
-
+        if (node is not JsonObject root) return layoutJson;
+        var symmetric = root.Remove(Symmetry);
         var stated = new List<SketchShape>();
-        foreach (var layer in layers)
+        foreach (var layer in root["layers"] as JsonArray ?? [])
         {
             if (layer?["layout"]?["shapes"] is not JsonArray shapes) continue;
             for (var at = shapes.Count - 1; at >= 0; at--)
@@ -65,7 +66,7 @@ public static class RoomShapes
                 shapes.RemoveAt(at);
             }
         }
-        if (stated.Count == 0) return layoutJson;
+        if (stated.Count == 0 && !symmetric) return layoutJson;
 
         var rooms = root["rooms"] as JsonObject ?? new JsonObject();
         foreach (var shape in stated)
@@ -74,14 +75,13 @@ public static class RoomShapes
             if (ground.IsEmpty) rooms.Remove(shape.Id);
             else rooms[shape.Id] = JsonSerializer.SerializeToNode(ground, Sparse);
         }
-        if (rooms.Count > 0) root["rooms"] = rooms;
-        else root.Remove("rooms");
+        if (rooms.Count == 0) root.Remove("rooms");
+        else if (rooms.Parent is null) root["rooms"] = rooms;
         return root.ToJsonString(SketchLayout.Json);
     }
 
-    /// <summary>The room shapes an intent draws, each carrying the record stated for its id. A wool room standing
-    /// on one of <paramref name="halls"/>, the layers enclosures write their parts under, takes a clearance.</summary>
-    public static IEnumerable<SketchShape> Of(
+    /// <summary>The room shapes an intent draws, each with the ground stated for its id.</summary>
+    public static IEnumerable<SketchShape> RoomsOf(
         MapIntent intent, IReadOnlyDictionary<string, RoomGround>? rooms, Func<WoolIntent, int>? shellClearance = null,
         IReadOnlySet<string>? halls = null)
     {
@@ -105,12 +105,11 @@ public static class RoomShapes
     }
 
     private static IEnumerable<SketchShape> Room(
-        string id, string role, string color, List<Geom.Rectangle> protection, RoomHouse? house,
+        string id, string role, string color, List<RegionRing> protection, RoomHouse? house,
         IReadOnlyDictionary<string, RoomGround>? rooms)
     {
-        // A region stated as a union has no one rectangle to draw, and the sketch draws rooms as rectangles.
         if (protection.Count != 1) yield break;
-        yield return Shape(id, role, color, protection[0], rooms);
+        yield return Shape(id, role, color, protection[0].Bounds, rooms);
         // Each wing is drawn as the building it is; the first, which holds the room, keeps the bare id.
         var wing = 0;
         foreach (var rect in house?.Rects() ?? [])

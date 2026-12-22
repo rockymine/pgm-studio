@@ -135,8 +135,8 @@ a class inherits from its base — and holds each to a parameter of its route.
 
 **And the rest of what a caller reads off the document is the studio's own.** A field whose default the code
 states — a positional parameter's `= value`, an initializer that is not the type's zero, a closed set's
-first member — publishes it the way the wire writes it (`StatedDefaults`): a control point's `size` is 7, a
-sketch's `mirror_mode` is `rot_180`, and 149 fields say so. An operation is named after its route rather than
+first member — publishes it the way the wire writes it (`StatedDefaults`): a control point's `size` is 7, and
+149 fields say so. An operation is named after its route rather than
 the class serving it (`OperationNames`) — `PUT /map/{slug}/source` is `putMapSource`, a trailing parameter
 adds `by` and its name — because the name is what a generated client calls the method. And the one security
 scheme is `token`, a bearer of no stated format: a studio token is a key the studio looks up, not a JWT a

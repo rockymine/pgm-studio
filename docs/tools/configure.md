@@ -82,7 +82,7 @@ and the rules it cites are in `GET /api/rules`.
 
 **A team may have several spawns.** Its first is written as `<team>-spawn-point` and `<team>-spawn`, and each
 further one numbers the stem, `<team>-spawn2-point` and `<team>-spawn2`, because `<team>-spawn-N` names the
-rectangles of the first one's protection. `SpawnNames` holds the ids, and the generator, the XML writer and the Spawn
+rings of the first one's protection. `SpawnNames` holds the ids, and the generator, the XML writer and the Spawn
 and Protection steps each read them there.
 
 **A team's further spawn is its own in every step.** The Spawn step lists it as *Red spawn 2*, selects and moves
@@ -251,6 +251,8 @@ own. A Y typed by hand is the author's and stands.
 **Protection** draws the anti-grief rectangles over a spawn. A zone is a union, so the first rect fixes the
 team and further rects extend it; authored rects carry a stable id and resize on the canvas, and the symmetry
 orbits them onto the other teams as read-only copies that are listed so the union reads coherently.
+`protection` stores each as a ring of its corners, `{ "points": [[x, z], …] }`, the way build areas, holes and zones are
+stored; a ring that is no rectangle is listed by the rectangle round it and kept until that rectangle is resized.
 
 ### Build — Build ceiling · Build regions
 
@@ -692,9 +694,9 @@ Each request below is posted by a test and served as its route's example in the 
   "islandTeams": { "1": "red", "2": "blue" },
   "spawns": [
     { "team": "red",  "point": { "x": 0.5, "y": 10, "z": -60.5 }, "yaw": 0,
-      "protection": [ { "minX": -8, "minZ": -68, "maxX": 8, "maxZ": -52 } ] },
+      "protection": [ { "points": [[-8, -68], [8, -68], [8, -52], [-8, -52]] } ] },
     { "team": "blue", "point": { "x": -0.5, "y": 10, "z": 60.5 }, "yaw": 180,
-      "protection": [ { "minX": -8, "minZ": 52, "maxX": 8, "maxZ": 68 } ] }
+      "protection": [ { "points": [[-8, 52], [8, 52], [8, 68], [-8, 68]] } ] }
   ],
   "observer": { "point": { "x": 0.5, "y": 30, "z": 0.5 }, "yaw": 0 },
   "build": {
@@ -704,11 +706,11 @@ Each request below is posted by a test and served as its route's example in the 
   },
   "wools": [
     { "owner": "red", "color": "red",
-      "protection": [ { "minX": -25, "minZ": -45, "maxX": -10, "maxZ": -30 } ],
+      "protection": [ { "points": [[-25, -45], [-10, -45], [-10, -30], [-25, -30]] } ],
       "spawn": { "x": -17.5, "y": 10, "z": -37.5 },
       "monuments": [ { "team": "blue", "location": { "x": 12.5, "y": 11, "z": -37.5 } } ] },
     { "owner": "blue", "color": "blue",
-      "protection": [ { "minX": 10, "minZ": 30, "maxX": 25, "maxZ": 45 } ],
+      "protection": [ { "points": [[10, 30], [25, 30], [25, 45], [10, 45]] } ],
       "spawn": { "x": 17.5, "y": 10, "z": 37.5 },
       "monuments": [ { "team": "red", "location": { "x": -12.5, "y": 11, "z": 37.5 } } ] }
   ]

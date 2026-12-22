@@ -37,11 +37,11 @@ test("while the page is read-only no verb that edits the document runs", async (
   handle.addLayer();
   handle.defineTheme("rock");
 
-  assert.deepEqual(firedOf("OnSetup"), [], "the setup was not touched");
+  assert.deepEqual(firedOf("OnSymmetry"), [], "the symmetry was not touched");
   assert.deepEqual(firedOf("OnDirty"), [], "nothing was marked dirty");
   assert.deepEqual(firedOf("OnHistory"), [], "and no step was taken");
   const state = handle.getState();
-  assert.equal(state.setup.mirror_mode, "rot_180");
+  assert.equal(state.symmetry.mode, "none");
   assert.equal(state.layers.length, 1);
   assert.equal(state.themes, undefined);
   assert.equal(state.dressing.styles, undefined);

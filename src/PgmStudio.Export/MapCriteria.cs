@@ -14,10 +14,6 @@ namespace PgmStudio.Export;
 /// <summary>Every criterion of the catalogue judged on one built map, and the walk checks that raise each failing one as a finding.</summary>
 public static class MapCriteria
 {
-    /// <summary>The symmetry a layout was built to: its setup's mirror, else the intent's.</summary>
-    public static Fold? LaidTo(string? layoutJson, MapIntent intent) =>
-        (layoutJson is null ? null : SketchLayout.Stated(layoutJson)?.Setup)?.Fold ?? intent.Symmetry;
-
     /// <summary>Every failing judgement that refuses the map.</summary>
     [Check(CheckStation.Walk, Gate = "the map cannot be played", Order = 0)]
     public static IEnumerable<Finding> Refusing(MapWalk walk) => Failing(walk, verdict => verdict == Severity.Refusal);

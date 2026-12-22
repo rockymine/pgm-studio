@@ -46,9 +46,9 @@ public static class SketchMeasures
     ];
 
     /// <summary>The complaints where the board built from layout and intent measures outside its bands or floors.</summary>
-    public static Findings Check(string layoutJson, MapIntent intent, Fold? board = null)
+    public static Findings Check(string layoutJson, MapIntent intent)
     {
-        if (Context(layoutJson, intent, board) is not { } context) return Findings.None;
+        if (Context(layoutJson, intent) is not { } context) return Findings.None;
         return new Findings([
             .. Terms.Where(term => EvaluationProfile.Default.Enabled(term.Id))
                 .Select(term => term.Measure(context).Violation).OfType<Violation>()
@@ -60,7 +60,7 @@ public static class SketchMeasures
     /// own ground and the build cells with the authored spawns and wools seated on them, and on a two-team board
     /// the fanned closure with each goal and the other team's copy of it. Null where the layout builds nothing.</summary>
     public static EvalContext? Context(
-        string layoutJson, MapIntent intent, Fold? board = null, int cell = MeasureCell)
+        string layoutJson, MapIntent intent, int cell = MeasureCell)
     {
         if (SketchGround.Of(layoutJson, intent, cell) is not { } ground) return null;
         BoardStructure structure;
@@ -73,9 +73,9 @@ public static class SketchMeasures
         var goals = (intent.Destroyables ?? []).Where(goal => Authored(goal.Stamp)).Select(goal => (goal.Id, Kind: "destroyable", goal.Stamp, goal.Anchor))
             .Concat((intent.Cores ?? []).Where(core => Authored(core.Stamp)).Select(core => (core.Id, Kind: "core", core.Stamp, core.Anchor)))
             .ToList();
-        var teams = Math.Max(1, IntentCheck.Teams(intent, board));
+        var teams = Math.Max(1, IntentCheck.Teams(intent));
 
-        var own = ground.UnitFilled.Concat(AuthoredBuild(intent, board, ground)).ToHashSet();
+        var own = ground.UnitFilled.Concat(AuthoredBuild(intent, ground)).ToHashSet();
         var ownGround = WalkGround.Over(own, ground.Cell);
         (int, int)? Seat(Pt point, IReadOnlySet<(int, int)> walkable) =>
             ((Column)Coarse(point, ground.Cell)).NearestWithin(CellFlow.CellsFor(MarkerSnapBlocks, ground.Cell), near => walkable.Contains(near));
@@ -110,14 +110,14 @@ public static class SketchMeasures
         foreach (var goal in intent.Destroyables ?? []) Poi(goal.Id, "destroyable", goal.Stamp, goal.Anchor);
         foreach (var core in intent.Cores ?? []) Poi(core.Id, "core", core.Stamp, core.Anchor);
 
-        return EvalContext.OfBoard(structure, CellNav.Of(ground, pois), walks, goalGround, teams, (intent.Symmetry ?? board ?? Fold.None).Mode,
+        return EvalContext.OfBoard(structure, CellNav.Of(ground, pois), walks, goalGround, teams, (intent.Symmetry ?? Fold.None).Mode,
             new BoardGoals(wools.Count, goals.Count(goal => goal.Kind == "destroyable"), goals.Count(goal => goal.Kind == "core")),
             intent.MaxPlayers, () => SketchPlayCheck.Check(layoutJson, intent));
     }
 
-    private static IEnumerable<(int, int)> AuthoredBuild(MapIntent intent, Fold? board, BoardGround ground)
+    private static IEnumerable<(int, int)> AuthoredBuild(MapIntent intent, BoardGround ground)
     {
-        var authored = SketchGround.AuthoredAreas(intent, board).SelectMany(area => area.Cells()).ToHashSet();
+        var authored = SketchGround.AuthoredAreas(intent).SelectMany(area => area.Cells()).ToHashSet();
         return ground.Build.Where(cell => authored.Contains(((int)Math.Floor((cell.Item1 + 0.5) * ground.Cell), (int)Math.Floor((cell.Item2 + 0.5) * ground.Cell))));
     }
 

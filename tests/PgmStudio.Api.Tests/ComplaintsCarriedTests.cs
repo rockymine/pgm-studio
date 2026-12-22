@@ -20,8 +20,7 @@ namespace PgmStudio.Api.Tests;
 public sealed class ComplaintsCarriedTests
 {
     private const string Layout = """
-        {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},
-         "layers":[{"base_y":0,"layout":{
+        {"layers":[{"base_y":0,"layout":{
            "shapes":[{"id":"s1","type":"rectangle","operation":"add",
                       "min_x":-20,"max_x":20,"min_z":-20,"max_z":20,"floor":8,"height":12},
                      {"id":"s2","type":"blob","operation":"add",

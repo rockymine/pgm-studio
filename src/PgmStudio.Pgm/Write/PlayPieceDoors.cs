@@ -15,9 +15,9 @@ public static class PlayPieceDoors
     /// <summary>The intent with the doors of the room <paramref name="id"/> made <paramref name="doors"/>, or the
     /// findings that stopped it and a null intent.</summary>
     public static (MapIntent? Intent, Findings Refused) Apply(
-        MapIntent intent, string id, IReadOnlyList<StatedDoor> doors, bool alone = false, Fold? board = null)
+        MapIntent intent, string id, IReadOnlyList<StatedDoor> doors, bool alone = false)
     {
-        var symmetry = intent.Symmetry ?? board;
+        var symmetry = intent.Symmetry;
         if (intent.Spawns.FindIndex(spawn => spawn.Id == id) is var spawnAt and >= 0)
         {
             if (Refused(doors, intent.Spawns[spawnAt].Protection, id) is { } refused) return (null, refused);
@@ -40,7 +40,7 @@ public static class PlayPieceDoors
         return (null, PlayIds.NoSuchRoom(id));
     }
 
-    private static Findings? Refused(IReadOnlyList<StatedDoor> doors, IReadOnlyList<Rectangle> region, string id)
+    private static Findings? Refused(IReadOnlyList<StatedDoor> doors, IReadOnlyList<RegionRing> region, string id)
     {
         if (doors.Count == 0)
             return Findings.Of(new Finding(RequestRules.Unreadable, "a room opens through at least one door", Field: "doors"));
@@ -55,7 +55,7 @@ public static class PlayPieceDoors
                 return Findings.Of(new Finding(RequestRules.Unreadable,
                     $"door {at} states one coordinate of its point without the other", Field: $"doors[{at}]"));
             if (door.X is { } x && door.Z is { } z && region.Count > 0
-                && !region.Any(rect => rect.Covers(x, z)))
+                && !region.Any(ring => ring.Bounds.Covers(x, z)))
                 return Findings.Of(new Finding(RequestRules.Unreadable,
                     $"door {at} of '{id}' at ({x:0.#}, {z:0.#}) stands outside the region of its room",
                     Field: $"doors[{at}]", Subjects: [id]));

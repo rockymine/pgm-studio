@@ -67,6 +67,13 @@ public sealed class ControlPointSymmetryTests
         await Assert.That(Fan(Board("mirror_z", (25, 9))).Count).IsEqualTo(2);
     }
 
+    [Test]
+    public async Task A_point_is_copied_on_a_map_of_one_team()
+    {
+        var board = Board("mirror_z", (0, 30)) with { Teams = [new TeamDef { Id = "red", Name = "Red" }] };
+        await Assert.That(Fan(board).Select(point => point.Anchor.Z)).IsEquivalentTo(new[] { 30d, -31d });
+    }
+
     // ── four teams ──────────────────────────────────────────────────────────────────
     // rot_90 is the four-team board: a centre plus a ring of four, which is what every four-team corpus map
     // with a usable spawn frame carries.

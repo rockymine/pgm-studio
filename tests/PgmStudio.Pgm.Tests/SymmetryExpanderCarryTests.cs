@@ -191,6 +191,37 @@ public sealed class SymmetryExpanderCarryTests
     }
 
     [Test]
+    public async Task A_zone_stated_for_both_teams_is_not_doubled()
+    {
+        ZoneIntent Zone(string id, string team, Rectangle area) => new() { Id = id, Team = team, Area = [area] };
+        var intent = new MapIntent
+        {
+            Symmetry = new Fold(FoldMode.Rot180),
+            Teams = [new TeamDef { Id = "red", Name = "Red" }, new TeamDef { Id = "blue", Name = "Blue" }],
+            Zones = [Zone("red-base", "red", new Rectangle(10, 10, 20, 20)), Zone("blue-base", "blue", new Rectangle(-20, -20, -10, -10))],
+        };
+
+        await Assert.That(SymmetryExpander.Expand(intent).Zones!.Select(zone => zone.Id))
+            .IsEquivalentTo(new[] { "red-base", "blue-base" });
+    }
+
+    [Test]
+    [Arguments(0.0, 0.0, 1)]
+    [Arguments(0.0, 24.0, 1)]
+    [Arguments(24.0, 0.0, 2)]
+    public async Task A_control_point_on_the_mirror_line_stays_one(double x, double z, int points)
+    {
+        var intent = new MapIntent
+        {
+            Symmetry = new Fold(FoldMode.MirrorX),
+            Teams = [new TeamDef { Id = "red", Name = "Red" }, new TeamDef { Id = "blue", Name = "Blue" }],
+            ControlPoints = [new ControlPointIntent { Id = "hill", Anchor = new Pt(x, 64, z) }],
+        };
+
+        await Assert.That(SymmetryExpander.Expand(intent).ControlPoints!.Count).IsEqualTo(points);
+    }
+
+    [Test]
     public async Task An_authored_partner_is_never_overwritten()
     {
         // Author overrides win: a map whose second core was corrected by hand keeps the correction.

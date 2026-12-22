@@ -65,20 +65,20 @@ public static class SketchGround
 
         var wools = intent.Wools ?? [];
         foreach (var spawn in spawns)
-            foreach (var cell in Cells(spawn.Protection)) filled[cell] = (spawn.Id, spawn.Stamp.Image);
+            foreach (var cell in spawn.Protection.SelectMany(ring => ring.Cells())) filled[cell] = (spawn.Id, spawn.Stamp.Image);
         foreach (var wool in wools)
-            foreach (var cell in Cells(wool.Protection)) filled[cell] = (wool.Id, wool.Stamp.Image);
+            foreach (var cell in wool.Protection.SelectMany(ring => ring.Cells())) filled[cell] = (wool.Id, wool.Stamp.Image);
 
         var build = (intent.Build?.Areas ?? []).SelectMany(area => area.Cells()).ToHashSet();
         var units = wools.Select(wool => wool.Stamp.Unit).Distinct().ToList();
         var rooms = wools.Where(wool => wool.Protection.Count > 0)
             .Select(wool => new BoardWoolRoom(units.IndexOf(wool.Stamp.Unit), wool.Stamp.Image,
-                Cells(wool.Protection).ToHashSet(), wool.Spawn.X, wool.Spawn.Z))
+                wool.Protection.SelectMany(ring => ring.Cells()).ToHashSet(), wool.Spawn.X, wool.Spawn.Z))
             .ToList();
 
         // A room's ground is its owner's however the regions overlap, so a spawn sharing ground with a wool is both.
-        HashSet<string> OwnersOf(IEnumerable<Rectangle> regions) =>
-            Cells(regions).Where(filled.ContainsKey).Select(cell => filled[cell].Owner).ToHashSet(StringComparer.Ordinal);
+        HashSet<string> OwnersOf(IEnumerable<RegionRing> regions) =>
+            regions.SelectMany(ring => ring.Cells()).Where(filled.ContainsKey).Select(cell => filled[cell].Owner).ToHashSet(StringComparer.Ordinal);
         return new BoardGround(1, filled, build, [],
             OwnersOf(spawns.SelectMany(spawn => spawn.Protection)), OwnersOf(wools.SelectMany(wool => wool.Protection)), rooms,
             [.. filled.Where(entry => entry.Value.K == 0).Select(entry => entry.Key)]);
@@ -99,12 +99,12 @@ public static class SketchGround
     }
 
     /// <summary>The build areas the author placed, in the intent's order; an area at an earlier one's image is its copy.</summary>
-    public static List<PieceArea> AuthoredAreas(MapIntent intent, Fold? board = null) =>
-        Authored(intent.Build?.Areas ?? [], intent.Symmetry ?? board);
+    public static List<PieceArea> AuthoredAreas(MapIntent intent) =>
+        Authored(intent.Build?.Areas ?? [], intent.Symmetry);
 
     /// <summary>The water lanes the author placed, read as <see cref="AuthoredAreas"/> reads build areas.</summary>
-    public static List<PieceArea> AuthoredLanes(MapIntent intent, Fold? board = null) =>
-        Authored(intent.WaterLanes?.Rects ?? [], intent.Symmetry ?? board);
+    public static List<PieceArea> AuthoredLanes(MapIntent intent) =>
+        Authored(intent.WaterLanes?.Rects ?? [], intent.Symmetry);
 
     private static List<PieceArea> Authored(IEnumerable<PieceArea> areas, Fold? symmetry)
     {
@@ -123,13 +123,6 @@ public static class SketchGround
 
     /// <summary>Who a column standing in no group is owned by.</summary>
     public const string GroundOwner = "ground";
-
-    private static IEnumerable<(int, int)> Cells(IEnumerable<Rectangle> rects)
-    {
-        foreach (var rect in rects)
-            foreach (var cell in RegionSpan.Cells(rect))
-                yield return cell;
-    }
 
     private static double Distance(double x1, double z1, double x2, double z2) =>
         (x1 - x2) * (x1 - x2) + (z1 - z2) * (z1 - z2);

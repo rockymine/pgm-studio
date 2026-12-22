@@ -298,7 +298,7 @@ internal sealed class MapReport(
     {
         var (intent, standing) = (built.Intent, built.Standing);
         foreach (var (spawn, index) in intent.Spawns.Select((spawn, index) => (spawn, index)))
-            yield return ($"spawn-{index}", (spawn.House?.Bounds ?? (standing.ProtectionOf(spawn) is { Count: > 0 } ground ? Rectangle.Around(ground) : null)) is { } room
+            yield return ($"spawn-{index}", (spawn.House?.Bounds ?? standing.ProtectionOf(spawn).Bounds()) is { } room
                 ? Box(room) : Around(standing.PointOf(spawn), 6));
         foreach (var (wool, index) in (intent.Wools ?? []).Select((wool, index) => (wool, index)))
             yield return ($"wool-{index}", Around(standing.PointOf(wool), 4));
@@ -443,7 +443,7 @@ internal sealed class MapReport(
                 return TraversabilityRender.Png(chunks, DeclaredBoxes.Markers(read.Map), bridgeable, read.Map?.MaxBuildHeight, Block);
             }),
             new("mirror", "render/mirror", () => MirrorReport.Png(
-                built.World, Block, read.LaidTo ?? Fold.None)),
+                built.World, Block, built.Intent.Symmetry ?? Fold.None)),
         ]);
         if (extent is { } box)
         {

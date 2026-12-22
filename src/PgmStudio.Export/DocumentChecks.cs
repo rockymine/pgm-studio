@@ -40,7 +40,7 @@ public static class DocumentChecks
     [Check(CheckStation.Document, Gate = "the measures", Order = 3)]
     public static IEnumerable<Finding> Measures(MapDocuments documents) =>
         documents is { Intent: { } intent, LayoutJson: { } layout }
-            ? SketchMeasures.Check(layout, intent, SketchLayout.Parse(layout)?.Setup?.Board)
+            ? SketchMeasures.Check(layout, intent)
             : Findings.None;
 
     /// <summary>The materials every style the layout names is made of (<see cref="SketchMaterialGate"/>).</summary>

@@ -18,7 +18,7 @@ public sealed class PlacesEndpointsTests
         {"meta":{"name":"Weirgate"},
          "teams":[{"id":"red","name":"Red","color":"red","size":8}],
          "spawns":[{"team":"red","point":{"x":5,"y":12,"z":5},
-                    "protection":[{"minX":0,"minZ":0,"maxX":10,"maxZ":10}]}]}
+                    "protection":[{"points":[[0,0],[10,0],[10,10],[0,10]]}]}]}
         """;
 
     private const string Places = """
@@ -183,8 +183,7 @@ public sealed class PlacesEndpointsTests
         """;
 
     private const string Ground = """
-        {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},
-         "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
+        {"layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
            {"id":"plate","type":"rectangle","operation":"add","min_x":0,"min_z":0,"max_x":60,"max_z":20,"height":10}],
            "groups":[]}}]}
         """;

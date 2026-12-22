@@ -4,21 +4,13 @@ using PgmStudio.World;
 
 namespace PgmStudio.Intent;
 
-/// <summary>
-/// The rules about the play pieces themselves, asked of the intent: what a map holds, what a goal or a wool
-/// states, and where a spawn, its iron and a room stand in the region they are placed on, each read off the
-/// pieces the map actually builds.
-///
-/// <para>A unit is asked once, by its authored image — a spawn's mirror stands where the symmetry carries it
-/// and answers the same — and the board's symmetry is the intent's, or the sketch's where it states none.</para>
-/// </summary>
+/// <summary>What the play pieces of an intent break by themselves; a unit is asked once, by its authored image.</summary>
 public static class IntentCheck
 {
-    /// <summary>What the intent's play pieces break, under <paramref name="board"/>'s symmetry where the intent
-    /// states none.</summary>
-    public static Findings Check(MapIntent intent, Fold? board = null)
+    /// <summary>What the intent's play pieces break.</summary>
+    public static Findings Check(MapIntent intent)
     {
-        var symmetry = intent.Symmetry ?? board;
+        var symmetry = intent.Symmetry;
         var wools = intent.Wools ?? [];
         var goals = intent.Destroyables ?? [];
         var cores = intent.Cores ?? [];
@@ -85,14 +77,14 @@ public static class IntentCheck
                     Subjects: [core.Id]));
         }
 
-        var teams = Teams(intent, board);
+        var teams = Teams(intent);
         if (teams != 2)
             foreach (var (kind, count) in new[] { ("monuments", goals.Count), ("cores", cores.Count) })
                 if (count > 0)
                     findings.Add(new Finding(ObjectiveRules.TwoTeamOnly,
                         $"the map has {kind} and {Wording.Count(teams, "team")}, not 2"));
 
-        var regions = intent.Spawns.SelectMany(spawn => spawn.Protection).ToList();
+        var regions = intent.Spawns.SelectMany(spawn => spawn.Protection).Select(ring => ring.Bounds).ToList();
         foreach (var cube in (intent.Structures?.IronCubes ?? []).Where(cube => Authored(cube.Stamp)))
         {
             var cells = new Rectangle(cube.MinX, cube.MinZ, cube.MinX + RoomFrames.IronSpan, cube.MinZ + RoomFrames.IronSpan);
@@ -108,7 +100,7 @@ public static class IntentCheck
                     $"approach wall '{wall.Id}' stands on a map with no wool", Severity.Refusal, Subjects: [wall.Id]));
 
         foreach (var spawn in intent.Spawns.Where(spawn => Authored(spawn.Stamp) && spawn.Protection.Count > 0))
-            if (symmetry is not null && !AtBack(spawn.Point, spawn.Protection[0], symmetry))
+            if (symmetry is not null && !AtBack(spawn.Point, spawn.Protection[0].Bounds, symmetry))
                 findings.Add(new Finding(LayoutRules.SpawnAtBack,
                     $"spawn '{spawn.Id}' at ({spawn.Point.X:0.#}, {spawn.Point.Z:0.#}) stands in the half of its region "
                     + "closer to the symmetry centre", Severity.Complaint, Subjects: [spawn.Id]));
@@ -123,11 +115,11 @@ public static class IntentCheck
                     + $"{RoomFrames.FootprintCap} blocks", Severity.Complaint, Subjects: [id]));
             foreach (var region in protection)
             {
-                var blocks = RegionSpan.Blocks(region);
+                var blocks = RegionSpan.Blocks(region.Bounds);
                 if (blocks.ShortSide <= RoomFrames.RegionCapAcross && blocks.LongSide <= RoomFrames.RegionCapAlong)
                     continue;
                 findings.Add(new Finding(LayoutRules.RoomRegionSize,
-                    $"the region of '{id}' is {Spoken(region)} blocks, more than {RoomFrames.RegionCapAcross} by "
+                    $"the region of '{id}' is {Spoken(region.Bounds)} blocks, more than {RoomFrames.RegionCapAcross} by "
                     + $"{RoomFrames.RegionCapAlong} blocks", Severity.Complaint, Subjects: [id]));
             }
         }
@@ -135,8 +127,8 @@ public static class IntentCheck
     }
 
     /// <summary>How many teams the map plays: the ones it states, else as many as its symmetry has images.</summary>
-    public static int Teams(MapIntent intent, Fold? board = null) =>
-        intent.Teams is { Count: > 0 } stated ? stated.Count : (intent.Symmetry ?? board ?? Fold.None).Order;
+    public static int Teams(MapIntent intent) =>
+        intent.Teams is { Count: > 0 } stated ? stated.Count : (intent.Symmetry ?? Fold.None).Order;
 
     private static bool Authored(PieceId stamp) => string.IsNullOrEmpty(stamp.Kind) || stamp.Image == 0;
 

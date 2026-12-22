@@ -1,4 +1,5 @@
 {
+  "symmetry": {"mode": "rot_90", "centerX": 0, "centerZ": 0},
   "teams": [
     {
       "id": "red",
@@ -38,12 +39,7 @@
         "z": 50
       },
       "protection": [
-        {
-          "minX": 5,
-          "minZ": 45,
-          "maxX": 25,
-          "maxZ": 55
-        }
+        { "points": [[5, 45], [25, 45], [25, 55], [5, 55]] }
       ],
       "yaw": 90,
       "doors": [
@@ -77,12 +73,7 @@
         "z": 20
       },
       "protection": [
-        {
-          "minX": -55,
-          "minZ": 5,
-          "maxX": -45,
-          "maxZ": 25
-        }
+        { "points": [[-55, 5], [-45, 5], [-45, 25], [-55, 25]] }
       ],
       "yaw": 180,
       "doors": [
@@ -116,12 +107,7 @@
         "z": -50
       },
       "protection": [
-        {
-          "minX": -25,
-          "minZ": -55,
-          "maxX": -5,
-          "maxZ": -45
-        }
+        { "points": [[-25, -55], [-5, -55], [-5, -45], [-25, -45]] }
       ],
       "yaw": 270,
       "doors": [
@@ -155,12 +141,7 @@
         "z": -20
       },
       "protection": [
-        {
-          "minX": 45,
-          "minZ": -25,
-          "maxX": 55,
-          "maxZ": -5
-        }
+        { "points": [[45, -25], [55, -25], [55, -5], [45, -5]] }
       ],
       "yaw": 0,
       "doors": [
@@ -302,12 +283,7 @@
       "owner": "red",
       "color": "red",
       "protection": [
-        {
-          "minX": -35,
-          "minZ": 55,
-          "maxX": -25,
-          "maxZ": 65
-        }
+        { "points": [[-35, 55], [-25, 55], [-25, 65], [-35, 65]] }
       ],
       "spawn": {
         "x": -30,
@@ -339,12 +315,7 @@
       "owner": "blue",
       "color": "blue",
       "protection": [
-        {
-          "minX": -65,
-          "minZ": -35,
-          "maxX": -55,
-          "maxZ": -25
-        }
+        { "points": [[-65, -35], [-55, -35], [-55, -25], [-65, -25]] }
       ],
       "spawn": {
         "x": -60,
@@ -376,12 +347,7 @@
       "owner": "yellow",
       "color": "yellow",
       "protection": [
-        {
-          "minX": 25,
-          "minZ": -65,
-          "maxX": 35,
-          "maxZ": -55
-        }
+        { "points": [[25, -65], [35, -65], [35, -55], [25, -55]] }
       ],
       "spawn": {
         "x": 30,
@@ -413,12 +379,7 @@
       "owner": "green",
       "color": "green",
       "protection": [
-        {
-          "minX": 55,
-          "minZ": 25,
-          "maxX": 65,
-          "maxZ": 35
-        }
+        { "points": [[55, 25], [65, 25], [65, 35], [55, 35]] }
       ],
       "spawn": {
         "x": 60,

@@ -1,4 +1,5 @@
 {
+  "symmetry": {"mode": "rot_180", "centerX": 0, "centerZ": 0},
   "teams": [
     {
       "id": "red",
@@ -28,12 +29,7 @@
         "z": -20
       },
       "protection": [
-        {
-          "minX": 60,
-          "minZ": -45,
-          "maxX": 75,
-          "maxZ": -15
-        }
+        { "points": [[60, -45], [75, -45], [75, -15], [60, -15]] }
       ],
       "yaw": 90,
       "doors": [
@@ -64,12 +60,7 @@
         "z": 20
       },
       "protection": [
-        {
-          "minX": -75,
-          "minZ": 15,
-          "maxX": -60,
-          "maxZ": 45
-        }
+        { "points": [[-75, 15], [-60, 15], [-60, 45], [-75, 45]] }
       ],
       "yaw": 270,
       "doors": [
@@ -128,12 +119,7 @@
       "owner": "red",
       "color": "red",
       "protection": [
-        {
-          "minX": -30,
-          "minZ": -130,
-          "maxX": -15,
-          "maxZ": -115
-        }
+        { "points": [[-30, -130], [-15, -130], [-15, -115], [-30, -115]] }
       ],
       "spawn": {
         "x": -25,
@@ -160,12 +146,7 @@
       "owner": "blue",
       "color": "blue",
       "protection": [
-        {
-          "minX": 15,
-          "minZ": 115,
-          "maxX": 30,
-          "maxZ": 130
-        }
+        { "points": [[15, 115], [30, 115], [30, 130], [15, 130]] }
       ],
       "spawn": {
         "x": 25,

@@ -24,7 +24,7 @@ public sealed class SketchThemeOwnerTests
         + (heightMode is null ? "" : $@",""height_mode"":""{heightMode}"",""skirt"":0") + "}";
 
     private static string Board(params string[] shapes) =>
-        @"{""setup"":{""mirror_mode"":""none"",""center"":{""cx"":0,""cz"":0}},""layers"":[{""id"":""ground"","
+        @"{""symmetry"":{""mode"":""none"",""centerX"":0,""centerZ"":0},""layers"":[{""id"":""ground"","
         + $@"""base_y"":0,""layout"":{{""shapes"":[{string.Join(",", shapes)}],""groups"":[]}}}}]}}";
 
     /// <summary>A structural annotation as the compile writes one: the plan's own piece, locked, placing no
@@ -39,7 +39,7 @@ public sealed class SketchThemeOwnerTests
     /// <summary>The same board with every terrain shape in one named group — what a compiled layout carries,
     /// and what the group read is asked about.</summary>
     private static string Grouped(string groupId, params string[] shapes) =>
-        @"{""setup"":{""mirror_mode"":""none"",""center"":{""cx"":0,""cz"":0}},""layers"":[{""id"":""ground"","
+        @"{""symmetry"":{""mode"":""none"",""centerX"":0,""centerZ"":0},""layers"":[{""id"":""ground"","
         + $@"""base_y"":0,""layout"":{{""shapes"":[{string.Join(",", shapes)}],""groups"":[{{""id"":""{groupId}"","
         + @"""mirrors"":false,""shapeIds"":[""island""]}]}}]}";
 

@@ -48,7 +48,7 @@ public static class WoolAuthoring
                 SpawnX = Ctx.D(sp, "x"), SpawnY = Ctx.D(sp, "y"), SpawnZ = Ctx.D(sp, "z"),
                 Supply = w["supply"]?.GetValue<string>(),
             };
-            wool.Rooms.AddRange(ParseRects(w["protection"]));
+            wool.Rooms.AddRange(Ctx.BoundsOf(w["protection"]));
             if (w["monuments"] is JsonArray ms)
                 foreach (var m in ms.OfType<JsonObject>())
                 {
@@ -85,21 +85,10 @@ public static class WoolAuthoring
                 ["team"] = m.Team,
                 ["location"] = new JsonObject { ["x"] = m.X, ["y"] = m.Y, ["z"] = m.Z },
             }).ToArray());
-            o["protection"] = new JsonArray(w.Rooms.Select(RectNode).ToArray());
+            o["protection"] = Ctx.RegionOver(o["protection"], w.Rooms);
             return (JsonNode)o;
         }).ToArray());
     }
-
-    // The room is the wool's `protection`, a JSON array of {minX,minZ,maxX,maxZ}; tolerate a legacy single object too.
-    public static IEnumerable<Rectangle> ParseRects(JsonNode? node) => node switch
-    {
-        JsonArray arr => arr.OfType<JsonObject>().Select(RectOf),
-        JsonObject obj => new[] { RectOf(obj) },
-        _ => Enumerable.Empty<Rectangle>(),
-    };
-
-    private static Rectangle RectOf(JsonObject r) => new(Ctx.D(r, "minX"), Ctx.D(r, "minZ"), Ctx.D(r, "maxX"), Ctx.D(r, "maxZ"));
-    private static JsonNode RectNode(Rectangle r) => new JsonObject { ["minX"] = r.MinX, ["minZ"] = r.MinZ, ["maxX"] = r.MaxX, ["maxZ"] = r.MaxZ };
 
     // ── colour helpers ────────────────────────────────────────────────────────────────
     /// <summary>The colour a stated wool is: its own, else its owner team's.</summary>

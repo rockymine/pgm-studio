@@ -21,7 +21,7 @@ namespace PgmStudio.Build.Reading;
 public static class SketchBoardCheck
 {
     /// <summary>What the board the layout and the intent build breaks; nothing where it builds no ground.</summary>
-    public static Findings Check(string layoutJson, MapIntent intent, Fold? board = null)
+    public static Findings Check(string layoutJson, MapIntent intent)
     {
         if (SketchGround.Of(layoutJson, intent) is not { } ground) return Findings.None;
         BoardStructure structure;
@@ -29,9 +29,9 @@ public static class SketchBoardCheck
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or KeyNotFoundException)
         { return Findings.None; }
         var rooms = ground.SpawnOwners.Concat(ground.WoolOwners).ToHashSet(StringComparer.Ordinal);
-        var strait = (intent.Wools ?? []).Count > 0 && IntentCheck.Teams(intent, board) == 2;
+        var strait = (intent.Wools ?? []).Count > 0 && IntentCheck.Teams(intent) == 2;
         var zoneOf = new Dictionary<(int X, int Z), string>();
-        foreach (var area in SketchGround.AuthoredAreas(intent, board))
+        foreach (var area in SketchGround.AuthoredAreas(intent))
             foreach (var cell in area.Cells())
                 zoneOf.TryAdd(cell, area.Id);
         return new Findings([
@@ -62,13 +62,13 @@ public static class SketchBoardCheck
         }
 
         // A wool's own room is where the walk ends, so it is open even where a spawn's room overlaps it.
-        var spawnRooms = spawns.SelectMany(spawn => Region(spawn.Protection)).ToHashSet();
+        var spawnRooms = spawns.SelectMany(spawn => spawn.Protection.Ground()).ToHashSet();
         var front = ground.Build.Concat(ground.Filled.Keys.Where(cell => ((Column)cell).Beside().Any(near => ground.Build.Contains(near))))
             .Where(cell => !spawnRooms.Contains(cell)).Select(cell => (Column)cell).ToList();
 
         foreach (var wool in wools)
         {
-            var room = Region(wool.Protection).Where(closure.Contains).ToHashSet();
+            var room = wool.Protection.Ground().Where(cell => closure.Contains(cell)).ToHashSet();
             foreach (var (team, walked) in reached.Where(entry => entry.Key != wool.Owner))
                 if (!room.Any(cell => walked.Contains(cell)))
                     yield return new Finding(BoardRules.WoolUnreachable,
@@ -81,9 +81,6 @@ public static class SketchBoardCheck
                     $"wool '{wool.Id}' has no route from the front line that avoids the room of a spawn", Subjects: [wool.Id]);
         }
     }
-
-    private static IEnumerable<(int, int)> Region(IEnumerable<Geom.Rectangle> rects) =>
-        rects.SelectMany(rect => RegionSpan.Cells(rect).Select(cell => (cell.X, cell.Z)));
 
     // PC-C on the footprint: two parts of the ground, each four-connected, that meet where a column of one stands
     // diagonally beside a column of the other. Parts that met along an edge would be one part, so a diagonal
@@ -118,10 +115,10 @@ public static class SketchBoardCheck
     private static IEnumerable<Finding> RoomsAtSpawn(MapIntent intent)
     {
         var spawns = intent.Spawns.Where(spawn => spawn.Protection.Count > 0)
-            .Select(spawn => (spawn.Id, spawn.Team, Room: Room(spawn.Protection))).ToList();
+            .Select(spawn => (spawn.Id, spawn.Team, Room: spawn.Protection.Ground())).ToList();
         foreach (var wool in (intent.Wools ?? []).Where(wool => wool.Protection.Count > 0))
         {
-            var room = Room(wool.Protection);
+            var room = wool.Protection.Ground();
             foreach (var spawn in spawns.Where(spawn => spawn.Team == wool.Owner))
                 if (ShapeRelation.Of(room, spawn.Room) is { SharesEdge: true } relation)
                     yield return new Finding(LayoutRules.WoolRoomTouchesSpawn,
@@ -140,15 +137,12 @@ public static class SketchBoardCheck
         var band = Columns.Of(board.BuildKindOf.Where(entry => entry.Value == "front-front").Select(entry => entry.Key).Select(column => (Column)column));
         if (band.IsEmpty) yield break;
         foreach (var wool in (intent.Wools ?? []).Where(wool => wool.Protection.Count > 0))
-            if (ShapeRelation.Of(band, Room(wool.Protection)) is var relation && relation.NearerThan(BandWoolClearanceBlocks))
+            if (ShapeRelation.Of(band, wool.Protection.Ground()) is var relation && relation.NearerThan(BandWoolClearanceBlocks))
                 yield return new Finding(LayoutRules.MidZoneNearWool,
                     $"the build band between the fronts comes {Wording.Count(relation.Gap, "block")} from the room of wool '{wool.Id}', "
                     + $"less than {BandWoolClearanceBlocks} blocks", Severity.Complaint, Subjects: [wool.Id],
                     Measured: new Measurement(relation.Gap, Low: BandWoolClearanceBlocks));
     }
-
-    private static Columns Room(IReadOnlyCollection<Rectangle> protection) =>
-        Columns.Of(protection.Select(RegionSpan.Blocks).ToList());
 
     // G5: the void between every two landmasses one build region touches, measured on the straight span between
     // their nearest cells, where that span runs inside the region and through no third landmass. A pair is asked

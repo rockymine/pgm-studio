@@ -37,7 +37,7 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
 
         var listsMet = Query<string?>("met", isRequired: false) is "1" or "true";
         var limit = Query<int?>("limit", isRequired: false) is { } asked ? Math.Max(0, asked) : Listed;
-        var space = PgmStudio.Export.MapWalk.Built(read.Built, read.Doc, read.LaidTo).Space!;
+        var space = PgmStudio.Export.MapWalk.Built(read.Built, read.Doc).Space!;
         var reading = PgmStudio.Measures.BuildZones.Front(space);
         var judged = CriteriaCatalogue.Judge(space);
         var met = judged.Where(judgement => judgement.Met).CountBy(judgement => judgement.Criterion).ToDictionary();

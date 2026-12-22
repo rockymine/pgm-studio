@@ -72,7 +72,7 @@ public sealed class PlayPieceSettingsTests
     [Test]
     public async Task A_spawns_facing_turns_its_mirror_the_other_way_and_leaves_its_region()
     {
-        var (faced, _) = PlayPieceSettings.Apply(Board(), "spawn-red", PieceSettings.Facing, new PieceValue(Number: 1), board: MirrorX);
+        var (faced, _) = PlayPieceSettings.Apply(Board() with { Symmetry = MirrorX }, "spawn-red", PieceSettings.Facing, new PieceValue(Number: 1));
 
         await Assert.That(faced!.Spawns.Select(spawn => spawn.Yaw)).IsEquivalentTo(new[] { 0.0, 0.0 })
             .Because("red turns from east to south and its mirror from west to south");
