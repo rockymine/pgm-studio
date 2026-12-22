@@ -133,6 +133,11 @@ export async function newPage(browser, { width = 1600, height = 900, touch = fal
   const page = await browser.newPage({ viewport: { width, height }, hasTouch: touch, isMobile: touch });
   page.faults = [];
   page.allowed = [];
+  page.underway = new Set();
+  page.lastTraffic = Date.now();
+  page.on("request", (r) => { page.underway.add(r); page.lastTraffic = Date.now(); });
+  for (const end of ["requestfinished", "requestfailed"])
+    page.on(end, (r) => { page.underway.delete(r); page.lastTraffic = Date.now(); });
   const note = (text) => (isAllowed(text) ? page.allowed : page.faults).push(text);
 
   page.on("pageerror", (e) => note(`uncaught: ${e?.message ?? e}`));
@@ -148,6 +153,20 @@ export async function newPage(browser, { width = 1600, height = 900, touch = fal
   page.on("requestfailed", (r) => note(`request failed (${r.failure()?.errorText}): ${r.url()}`));
   page.on("response", (r) => { if (r.status() >= 400) note(`HTTP ${r.status()}: ${r.url()}`); });
   return page;
+}
+
+/** Wait until the page has answered a frame and then had no request underway for `quiet` ms. Playwright's own
+ *  `networkidle` holds from the first load on, so it does not wait for what a click sends later. */
+export async function settled(page, quiet = 500, timeout = 20000) {
+  const end = Date.now() + timeout;
+  const frame = () => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  await frame();
+  const since = Date.now();
+  while (Date.now() < end) {
+    await new Promise(resolve => setTimeout(resolve, 50));
+    await frame();
+    if (page.underway.size === 0 && Date.now() - Math.max(since, page.lastTraffic) >= quiet) return;
+  }
 }
 
 /** Drop everything recorded so far — call between routes so a fault is attributed to one page. */
@@ -186,6 +205,17 @@ export async function readSeed() {
   const path = process.env.E2E_SEED ?? `${TMP_DIR}e2e-seed.json`;
   try { return JSON.parse(await readFile(path, "utf8")); }
   catch { throw new Error(`no seed fixtures at ${path} — run tests/e2e/seed.mjs first (tools/e2e.sh does)`); }
+}
+
+/** Read again until `holds` accepts the answer, and give back the last one read, so a check that fails shows it. */
+export async function until(read, holds, timeout = 15000) {
+  const end = Date.now() + timeout;
+  let answer = await read();
+  while (!holds(answer) && Date.now() < end) {
+    await new Promise(resolve => setTimeout(resolve, 150));
+    answer = await read();
+  }
+  return answer;
 }
 
 /** GET/POST/PUT JSON against the app under test, throwing with the body on a non-2xx. */

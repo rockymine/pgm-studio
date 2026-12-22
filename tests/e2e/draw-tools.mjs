@@ -90,7 +90,8 @@ await api(`/map/${draft.slug}/sketch`, { method: "PUT", body: {
 const linePage = await newPage(browser);
 await linePage.goto(`${BASE}/maps/${draft.slug}/sketch`, { waitUntil: "networkidle" });
 await linePage.waitForSelector(".canvas-dock", { timeout: 20000 });
-await linePage.waitForTimeout(1500);
+// The tool writes its phase into the address once the board is loaded and its keys are registered.
+await linePage.waitForURL(/[?&]phase=draw/, { timeout: 20000 });
 
 await linePage.keyboard.press("w");
 await linePage.waitForTimeout(120);

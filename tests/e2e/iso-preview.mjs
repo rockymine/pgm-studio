@@ -8,7 +8,7 @@
  * finds it where it was.
  */
 
-import { openBrowser, newPage, clearFaults, Checks, readSeed, BASE } from "./lib/harness.mjs";
+import { until, openBrowser, newPage, clearFaults, Checks, readSeed, BASE } from "./lib/harness.mjs";
 
 const seed = await readSeed();
 const checks = new Checks("iso preview");
@@ -46,6 +46,8 @@ try {
   const whole = await picture();
   await page.mouse.move(box.x + box.width * 0.6, box.y + box.height * 0.45);
   for (let notch = 0; notch < 6; notch++) { await page.mouse.wheel(0, -100); await page.waitForTimeout(50); }
+  await page.waitForTimeout(300);
+  await until(zoomText, text => percent(text) > 100);
   await page.waitForTimeout(300);
   const zoomed = await zoomText();
   checks.add("the readout climbs past 100%", percent(zoomed) > 100, zoomed);
