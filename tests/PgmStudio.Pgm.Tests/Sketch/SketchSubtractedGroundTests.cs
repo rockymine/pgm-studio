@@ -21,7 +21,7 @@ namespace PgmStudio.Pgm.Tests.Sketch;
 /// </summary>
 public sealed class SketchSubtractedGroundTests
 {
-    private const string Setup = @"""setup"":{""mirror_mode"":""none"",""center"":{""cx"":0,""cz"":0}}";
+    private const string Symmetry = @"""symmetry"":{""mode"":""none"",""centerX"":0,""centerZ"":0}";
 
     private static string Rect(string id, string operation, int minX, int minZ, int maxX, int maxZ,
                                bool over = false, int floor = 0, int height = 8) =>
@@ -34,7 +34,7 @@ public sealed class SketchSubtractedGroundTests
         $@"{{""id"":""{id}"",""base_y"":{baseY},""layout"":{{""shapes"":[{string.Join(",", shapes)}],""groups"":[]}}}}";
 
     private static string Board(params string[] layers) =>
-        "{" + Setup + @",""layers"":[" + string.Join(",", layers) + "]}";
+        "{" + Symmetry + @",""layers"":[" + string.Join(",", layers) + "]}";
 
     private static SketchLayout? Read(string json) => SketchLayout.Parse(json);
 

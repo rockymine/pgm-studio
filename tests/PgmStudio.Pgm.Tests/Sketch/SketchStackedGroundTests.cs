@@ -15,7 +15,7 @@ namespace PgmStudio.Pgm.Tests.Sketch;
 /// </summary>
 public sealed class SketchStackedGroundTests
 {
-    private const string Setup = @"""setup"":{""mirror_mode"":""none"",""center"":{""cx"":0,""cz"":0}}";
+    private const string Symmetry = @"""symmetry"":{""mode"":""none"",""centerX"":0,""centerZ"":0}";
 
     /// <summary>A rectangle of the given extent and thickness, as one add.</summary>
     private static string Slab(string id, int minX, int minZ, int maxX, int maxZ, int height) =>
@@ -26,7 +26,7 @@ public sealed class SketchStackedGroundTests
         $@"{{""id"":""{id}"",""base_y"":{baseY},""layout"":{shapes}}}";
 
     private static string Board(params string[] layers) =>
-        "{" + Setup + @",""layers"":[" + string.Join(",", layers) + "]}";
+        "{" + Symmetry + @",""layers"":[" + string.Join(",", layers) + "]}";
 
     private static SketchLayout? Read(string json) => SketchLayout.Parse(json);
 

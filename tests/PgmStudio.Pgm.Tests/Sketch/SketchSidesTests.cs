@@ -18,7 +18,7 @@ public sealed class SketchSidesTests
     // climbing from course 8 to course 11 that states both its sides.
     private static string Board(bool grouped, bool sides = true, bool fixes = true) => $$"""
     {
-      "setup": { "mirror_mode": "rot_180", "center": { "cx": 0, "cz": 0 } },
+      "symmetry": { "mode": "rot_180", "centerX": 0, "centerZ": 0 },
       "layers": [{ "id": "ground", "base_y": 0, "layout": {
         "shapes": [
           { "id": "plate", "type": "rectangle", "operation": "add",
@@ -158,7 +158,7 @@ public sealed class SketchSidesTests
     // A road through a tight bend and an S-bend on a plate, both sides stated.
     private static string BendingRoad(bool sides, int seed) => $$"""
     {
-      "setup": { "mirror_mode": "none", "center": { "cx": 0, "cz": 0 } },
+      "symmetry": { "mode": "none", "centerX": 0, "centerZ": 0 },
       "layers": [{ "id": "ground", "base_y": 0, "layout": {
         "shapes": [
           { "id": "plate", "type": "rectangle", "operation": "add",
@@ -233,7 +233,7 @@ public sealed class SketchSidesTests
         const int thick = 12;
         const string board = """
         {
-          "setup": { "mirror_mode": "none", "center": { "cx": 0, "cz": 0 } },
+          "symmetry": { "mode": "none", "centerX": 0, "centerZ": 0 },
           "layers": [{ "id": "ground", "base_y": 0, "layout": {
             "shapes": [
               { "id": "plate", "type": "rectangle", "operation": "add",
@@ -281,7 +281,7 @@ public sealed class SketchSidesTests
     {
         const string cliff = """
         {
-          "setup": { "mirror_mode": "none", "center": { "cx": 32, "cz": 32 } },
+          "symmetry": { "mode": "none", "centerX": 32, "centerZ": 32 },
           "layers": [{ "id": "ground", "base_y": 0, "layout": {
             "shapes": [
               { "id": "plate", "type": "rectangle", "operation": "add",
@@ -310,7 +310,7 @@ public sealed class SketchSidesTests
     [Test]
     public async Task Sides_the_build_cannot_read_are_named()
     {
-        var layout = "{\"setup\":{\"mirror_mode\":\"rot_180\",\"center\":{\"cx\":0,\"cz\":0}},"
+        var layout = "{\"symmetry\":{\"mode\":\"rot_180\",\"centerX\":0,\"centerZ\":0},"
             + "\"layers\":[{\"base_y\":0,\"layout\":{\"shapes\":["
             + """{"id":"s1","type":"rectangle","min_x":0,"max_x":9,"min_z":0,"max_z":9,"sides":{"left":{"setback":[2,4],"rise":[1,2]}}}"""
             + "],\"groups\":[{\"id\":\"i\",\"name\":\"I\",\"shapeIds\":[\"s1\"]}]}}]}";

@@ -50,6 +50,35 @@ public sealed class IntentPiecesEndpoint(MapRepository repo, MapArtifactStore ar
     }
 }
 
+/// <summary>PUT /api/map/{slug}/intent/symmetry: the symmetry the sketch is drawn through and every piece copied by.</summary>
+[Operation(Area.Sketch, "Set the map's symmetry")]
+public sealed class IntentSymmetryEndpoint(
+    MapRepository repo, MapReader reader, MapWriter writer, MapArtifactStore artifacts, FeatureData features,
+    PlayerLookup players)
+    : Endpoint<SymmetryRequest>
+{
+    public override void Configure()
+    {
+        Put("/map/{slug}/intent/symmetry");
+        Description(b => b.Produces<AppliedDto>(200, "application/json").Refuses(400, 404, 409, 422));
+    }
+
+    public override async Task HandleAsync(SymmetryRequest req, CancellationToken ct)
+    {
+        var slug = Route<string>("slug")!;
+        if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
+        Fold symmetry;
+        try { symmetry = new Fold(FoldModes.Asked(req.Mode), req.CenterX, req.CenterZ); }
+        catch (ArgumentException fault)
+        { await Refusals.UnreadableAsync(HttpContext, "unknown symmetry", fault, ct); return; }
+        var intent = await artifacts.LoadJsonOrEmptyAsync<MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct);
+        var applied = await IntentWrite.StoreAndProjectAsync(
+            repo, reader, writer, artifacts, features, players, slug, map.Id,
+            JsonSerializer.Serialize(intent with { Symmetry = symmetry }, MapArtifactStore.Json), Revisions.Expected(HttpContext), ct);
+        await Send.ResponseAsync(applied.Body(HttpContext), applied.Status(), ct);
+    }
+}
+
 /// <summary>POST /api/map/{slug}/intent/pieces — add one play piece and every image the map's symmetry draws of
 /// it, answering the id of its authored image. <see cref="PlayPieceAdd"/> holds what each kind is given.</summary>
 [Operation(Area.Sketch, "Add a play piece and every symmetric image of it")]
@@ -69,7 +98,6 @@ public sealed class IntentPieceAddEndpoint(
         var slug = Route<string>("slug")!;
         if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
         var intent = await artifacts.LoadJsonOrEmptyAsync<MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct);
-        var board = await IntentPieceMoveEndpoint.BoardAsync(artifacts, map.Id, ct);
         var rect = new[] { req.MinX, req.MinZ, req.MaxX, req.MaxZ };
         var wall = req.Kind == PieceKinds.Wall;
         var corners = req.Points is { } points && points.All(point => point is { Length: 2 }) ? points : null;
@@ -83,9 +111,9 @@ public sealed class IntentPieceAddEndpoint(
             return;
         }
         var (added, id, refused) = wall
-            ? PlayPieceAdd.Wall(intent, corners!, board)
+            ? PlayPieceAdd.Wall(intent, corners!)
             : PlayPieceAdd.Apply(intent, req.Kind, new Rectangle(req.MinX!.Value, req.MinZ!.Value, req.MaxX!.Value, req.MaxZ!.Value),
-                                 req.Team, board);
+                                 req.Team);
         if (added is null)
         {
             await Refusals.StopAsync(HttpContext, 400, "the piece cannot be added", refused, ct);
@@ -118,8 +146,7 @@ public sealed class IntentPieceSettingEndpoint(
         var slug = Route<string>("slug")!;
         if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
         var intent = await artifacts.LoadJsonOrEmptyAsync<MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct);
-        var (set, refused) = PlayPieceSettings.Apply(intent, Route<string>("id")!, req.Key, new PieceValue(req.Text, req.Number, req.Flag), req.Alone,
-                                                     await IntentPieceMoveEndpoint.BoardAsync(artifacts, map.Id, ct));
+        var (set, refused) = PlayPieceSettings.Apply(intent, Route<string>("id")!, req.Key, new PieceValue(req.Text, req.Number, req.Flag), req.Alone);
         if (set is null)
         {
             var missing = refused.Any(finding => finding.Rule == RequestRules.NoSuchSubject);
@@ -163,8 +190,7 @@ public sealed class IntentPieceHouseEndpoint(
         }
         var intent = await artifacts.LoadJsonOrEmptyAsync<MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct);
         var id = Route<string>("id")!;
-        var (set, refused) = PlayPieceHouse.Apply(intent, id, house, req.Alone,
-                                                  await IntentPieceMoveEndpoint.BoardAsync(artifacts, map.Id, ct));
+        var (set, refused) = PlayPieceHouse.Apply(intent, id, house, req.Alone);
         if (set is null)
         {
             var missing = refused.Any(finding => finding.Rule == RequestRules.NoSuchSubject);
@@ -208,8 +234,7 @@ public sealed class IntentPieceDoorsEndpoint(
         if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
         var intent = await artifacts.LoadJsonOrEmptyAsync<MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct);
         var (set, refused) = PlayPieceDoors.Apply(intent, Route<string>("id")!,
-            [.. (req.Doors ?? []).Select(door => new StatedDoor(door.Edge, door.X, door.Z))], req.Alone,
-            await IntentPieceMoveEndpoint.BoardAsync(artifacts, map.Id, ct));
+            [.. (req.Doors ?? []).Select(door => new StatedDoor(door.Edge, door.X, door.Z))], req.Alone);
         if (set is null)
         {
             var missing = refused.Any(finding => finding.Rule == RequestRules.NoSuchSubject);
@@ -243,8 +268,7 @@ public sealed class IntentPieceLineEndpoint(
         var slug = Route<string>("slug")!;
         if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
         var intent = await artifacts.LoadJsonOrEmptyAsync<MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct);
-        var (set, refused) = PlayPieceLine.Apply(intent, Route<string>("id")!, req.Points ?? [], req.Alone,
-            await IntentPieceMoveEndpoint.BoardAsync(artifacts, map.Id, ct));
+        var (set, refused) = PlayPieceLine.Apply(intent, Route<string>("id")!, req.Points ?? [], req.Alone);
         if (set is null)
         {
             var missing = refused.Any(finding => finding.Rule == RequestRules.NoSuchSubject);
@@ -362,8 +386,7 @@ public sealed class IntentPieceDeleteEndpoint(
         if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
         var intent = await artifacts.LoadJsonOrEmptyAsync<MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct);
         var alone = Query<bool>("alone", isRequired: false);
-        var (kept, refused) = PlayPieceAdd.Delete(intent, Route<string>("id")!, alone,
-                                                  await IntentPieceMoveEndpoint.BoardAsync(artifacts, map.Id, ct));
+        var (kept, refused) = PlayPieceAdd.Delete(intent, Route<string>("id")!, alone);
         if (kept is null)
         {
             var missing = refused.Any(finding => finding.Rule == RequestRules.NoSuchSubject);
@@ -441,11 +464,10 @@ public sealed class IntentPieceMoveEndpoint(
                 + "`turn`, or states both", Field: "turn")), ct);
             return;
         }
-        var board = await BoardAsync(artifacts, map.Id, ct);
         var (moved, refused) = placed
             ? PlayPieceMove.Apply(intent, id, req.Part, new Rectangle(req.MinX!.Value, req.MinZ!.Value, req.MaxX!.Value,
-                                                                 req.MaxZ!.Value), req.Alone, board, req.Wing)
-            : PlayPieceMove.Turn(intent, id, req.Part, req.Turn!.Value, req.Alone, board);
+                                                                 req.MaxZ!.Value), req.Alone, req.Wing)
+            : PlayPieceMove.Turn(intent, id, req.Part, req.Turn!.Value, req.Alone);
 
         // 404 where the id names nothing, 400 where the move itself cannot be made: one names a
         // subject the studio does not hold and the other a request it cannot act on, and only the second is
@@ -463,11 +485,4 @@ public sealed class IntentPieceMoveEndpoint(
             JsonSerializer.Serialize(moved, MapArtifactStore.Json), Revisions.Expected(HttpContext), ct);
         await Send.ResponseAsync(applied.Body(HttpContext), applied.Status(), ct);
     }
-
-    /// <summary>The symmetry the map's sketch is drawn through, which a piece route takes where the intent
-    /// states none.</summary>
-    internal static async Task<Fold?> BoardAsync(MapArtifactStore artifacts, long mapId, CancellationToken ct) =>
-        await artifacts.LoadLayoutAsync(mapId, ct) is { Length: > 0 } stored
-            ? PgmStudio.Build.Sketch.SketchLayout.Parse(Encoding.UTF8.GetString(stored))?.Setup?.Board
-            : null;
 }

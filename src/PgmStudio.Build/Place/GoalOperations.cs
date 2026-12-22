@@ -21,7 +21,7 @@ public static class GoalOperations
 
         site.Place(ObjectiveStamper.Destroyable(style, DestroyableBlocks.BlockId(materials), goal.Size, goal.Core), piece, goal.Layer);
         if (goal.Grounded || site.Standing.BoxOf(goal) is not { } box) return;
-        var middle = site.Map.Options.Symmetry.Middle(box.Footprint, piece.Id.Image);
+        var middle = site.Map.Fold.Middle(box.Footprint, piece.Id.Image);
         var plate = StructureStamper.Platform(middle.X, middle.Z, box.MinY - goal.Float);
         site.Place(StructureStamper.PlatformStamp(), Under(piece, middle, new Height.Absolute(plate.MinY)));
         PlaceChest(site, piece, plate.Footprint.Centre, goal.Layer);
@@ -31,7 +31,7 @@ public static class GoalOperations
     public static void Core(BuildSite site, Piece piece, CoreIntent core)
     {
         site.Place(ObjectiveStamper.Core(Blocks.Obsidian, core.Size, core.Height, core.Shell, core.OpenTop), piece, core.Layer);
-        if (site.Standing.BoxOf(core) is { } box) PlaceChest(site, piece, site.Map.Options.Symmetry.Middle(box.Footprint, piece.Id.Image), core.Layer);
+        if (site.Standing.BoxOf(core) is { } box) PlaceChest(site, piece, site.Map.Fold.Middle(box.Footprint, piece.Id.Image), core.Layer);
     }
 
     /// <summary>Lays a control point's pad into the ground, and a skirt down to where the ground falls away.</summary>
@@ -56,6 +56,6 @@ public static class GoalOperations
     private static Piece Under(Piece piece, Column at, Height height) => piece with { Placement = new Placement(new Frame(at), height) };
 
     private static void PlaceChest(BuildSite site, Piece goal, Column at, string? layer) =>
-        site.Place(DefenseChest.Chest(Side.South.Turned(site.Map.Options.Symmetry.ImageTurn(goal.Id.Image)), site.Map.Options.Loadouts.Of(DefenseChest.Loadout)),
+        site.Place(DefenseChest.Chest(Side.South.Turned(site.Map.Fold.ImageTurn(goal.Id.Image)), site.Map.Options.Loadouts.Of(DefenseChest.Loadout)),
             Under(goal, at, Height.OnGround), layer);
 }

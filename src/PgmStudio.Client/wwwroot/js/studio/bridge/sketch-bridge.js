@@ -1,10 +1,3 @@
-// sketch-bridge.js — JS-interop bridge for the Sketch tool's Layout canvas. Plays the "layout activity"
-// role on the JS side: owns the live shape list + the group recompute loop
-// (geometry/boolean.js, the hot path), drives SketchCanvas, owns the arrow-key nudge, and pushes the
-// group→shape tree to the Blazor panel. Blazor owns the toolbar/panel chrome + persistence; it calls
-// the handle methods and receives OnShapeSelected / OnGroupSelected / OnLayout / OnDirty / OnToolChanged / OnSetup.
-// getState() returns the layout for the host to PATCH (persistence wiring = S2d).
-
 import { SketchCanvas } from "../canvas/sketch-canvas.js";
 import { computeMirrorPreview, settleGroups, uniqueGroups, outlineKey } from "../geometry/boolean.js";
 import { rectToPolygon, translateShape, rotateShape, boundsOfShapes, splitShape, footprintOf, asSolid } from "../geometry/shape.js";
@@ -26,7 +19,8 @@ import { UNDO_PHASES, documentParts, stepBetween, stepBack, composeParts } from 
 
 // Default footprint = 2-team landscape (120×80), framed about the origin. CTW maps fit a ~120-block long
 // axis with 10–15-wide lanes; a tight default keeps the canvas at a scale where those read true.
-const DEFAULT_SETUP = { bbox: { min_x: -60, max_x: 60, min_z: -40, max_z: 40 }, center: { cx: 0, cz: 0 }, mirror_mode: "rot_180" };
+const DEFAULT_SETUP = { bbox: { min_x: -60, max_x: 60, min_z: -40, max_z: 40 } };
+const NO_SYMMETRY = { mode: "none", centerX: 0, centerZ: 0 };
 
 let _seq = 0;
 const genId = () => `s${Date.now()}_${_seq++}`;
@@ -62,6 +56,7 @@ function dimLabel(s) {
 
 export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, slug) {
   let setup = { ...DEFAULT_SETUP };
+  let symmetry = { ...NO_SYMMETRY };
   // Stacked layers (S7b): each holds its own shapes/groups at a base_y. The canvas always edits the
   // ACTIVE layer's shapes; other layers keep cached shapes+groups for ghosting (2-D) and stacking (iso).
   let layers = [{ id: genId(), name: "Ground", baseY: 0, shapes: [], structural: [], groups: [], savedMetas: [], baseline: new Map() }];
@@ -808,9 +803,8 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
   }
 
   function refreshMirror() {
-    if (!mirrorVisible || !setup.mirror_mode) { canvas.setMirrorPolygons([]); return; }
-    const { cx = 0, cz = 0 } = setup.center ?? {};
-    canvas.setMirrorPolygons(computeMirrorPreview(groups, setup.mirror_mode, cx, cz));
+    if (!mirrorVisible) { canvas.setMirrorPolygons([]); return; }
+    canvas.setMirrorPolygons(computeMirrorPreview(groups, symmetry.mode, symmetry.centerX, symmetry.centerZ));
   }
 
   // Push the group→shape tree to the Blazor panel (compact — render fields + a precomputed dim label).
@@ -1034,11 +1028,12 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
     } catch { return null; }
   }
 
-  /** Write the intent back whole, as a step held it; a refusal says why. */
+  /** Write the intent back whole, as a step held it, under the symmetry that stands; a refusal says why. */
   async function writeIntent(text) {
+    const body = JSON.stringify({ ...JSON.parse(text), symmetry });
     try {
       const res = await fetch(`/api/map/${encodeURIComponent(slug)}/intent`, {
-        method: "PUT", headers: { "Content-Type": "application/json" }, body: text,
+        method: "PUT", headers: { "Content-Type": "application/json" }, body,
       });
       if (!res.ok) { fire("OnStructuralNote", await refusalText(res)); return false; }
     } catch {
@@ -1097,7 +1092,7 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
 
   const partsNow = () => documentParts(handle.getState());
 
-  /** Put the document back to `parts`, every one of them, with the setup as it stands. */
+  /** Put the document back to `parts`, every one of them, with the setup and the symmetry as they stand. */
   function restore(parts) {
     const state = composeParts(handle.getState(), parts);
     // What was picked, in each of the things that can be. Restoring the document rebuilds the prop document
@@ -1155,17 +1150,40 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
     });
   }
 
-  /** The board's frame, centre and mirror. `keepView` states the working area without framing it: the camera
-   *  is the author's, and a restore that moves it reads as a different board rather than as a step back.
-   *  Every change of setup — a load, an edit, a step taken back — is announced as `OnSetup(mirrorMode, cx, cz)`,
-   *  so the host holds what the document holds and states it nowhere else. */
+  /** Sets the board's frame; with `keepView` the camera stays. */
   function applySetup(s, keepView) {
-    setup = { bbox: s.bbox ?? setup.bbox, center: s.center ?? setup.center, mirror_mode: s.mirror_mode ?? setup.mirror_mode };
-    if (s.bbox) { canvas.setBbox(setup.bbox); if (!keepView) canvas.fitToBbox(); }
-    if (s.center !== undefined) canvas.setCenter(setup.center.cx ?? 0, setup.center.cz ?? 0);
-    if (s.mirror_mode !== undefined) canvas.setMode(setup.mirror_mode);
+    if (!s.bbox) return;
+    setup = { bbox: s.bbox };
+    canvas.setBbox(setup.bbox);
+    if (!keepView) canvas.fitToBbox();
+  }
+
+  /** The symmetry the board is drawn through, announced as `OnSymmetry(mode, centerX, centerZ)`. */
+  function applySymmetry(stated) {
+    symmetry = { ...NO_SYMMETRY, ...stated };
+    canvas.setCenter(symmetry.centerX, symmetry.centerZ);
+    canvas.setMode(symmetry.mode);
     refreshMirror();
-    fire("OnSetup", setup.mirror_mode ?? "", setup.center?.cx ?? 0, setup.center?.cz ?? 0);
+    fire("OnSymmetry", symmetry.mode, symmetry.centerX, symmetry.centerZ);
+  }
+
+  /** Change the symmetry and store it in the intent, then read back the pieces it copies. */
+  async function setSymmetry(change) {
+    applySymmetry({ ...symmetry, ...change });
+    if (slug) {
+      const end = await intentTurns.take();
+      try {
+        const res = await fetch(`/api/map/${encodeURIComponent(slug)}/intent/symmetry`, {
+          method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(symmetry),
+        });
+        fire("OnStructuralNote", res.ok ? null : await refusalText(res));
+      } catch {
+        fire("OnStructuralNote", "Couldn't save the symmetry. Try again.");
+      } finally { end(); }
+      await refreshRooms();
+      await refreshPieces();
+    }
+    markDirty();
   }
 
   function groupById(id) { return groups.find(i => i.id === id); }
@@ -1307,9 +1325,8 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
 
   function paintMasks() {
     if (!reliefMode) { canvas.setMasks([]); return; }
-    const centre = [setup.center?.cx ?? 0, setup.center?.cz ?? 0];
     canvas.setMasks(modifiers.flatMap(modifier => modifier.id === pickedModifier
-      ? maskRings(modifier, setup.mirror_mode, ...centre).map(ring => ({ ...ring, picked: true }))
+      ? maskRings(modifier, symmetry.mode, symmetry.centerX, symmetry.centerZ).map(ring => ({ ...ring, picked: true }))
       : maskRings(modifier, "none").map(ring => ({ ...ring, off: !!modifier.off }))));
   }
 
@@ -1453,8 +1470,8 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
     // ── Review: the views kept, and the one being placed ──
     setViews(viewsJson) { try { canvas.setViews(JSON.parse(viewsJson)); } catch { canvas.setViews([]); } },
     setViewDraft(viewJson) { canvas.setViewDraft(viewJson ? JSON.parse(viewJson) : null); },
-    setMode(mode)      { applySetup({ mirror_mode: mode }); markDirty(); },
-    setCenter(cx, cz)  { applySetup({ center: { cx, cz } }); markDirty(); },
+    setMode(mode)      { return setSymmetry({ mode }); },
+    setCenter(centerX, centerZ) { return setSymmetry({ centerX, centerZ }); },
     setShapesVisible(v){ canvas.setShapesVisible(v); },
     // Placing a view: the canvas shows the Board layer and the views alone.
     setBoardView(on)   {
@@ -1833,6 +1850,7 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
       const wasActive = active;
       const s = state ?? {};
       if (s.setup) applySetup(s.setup, keepView);
+      applySymmetry(s.symmetry);
       themes = (s.themes && typeof s.themes === "object") ? s.themes : {};
       themeSources = {};
       if (s.themeSources && typeof s.themeSources === "object")
@@ -1901,6 +1919,7 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
       syncActive();
       return {
         setup,
+        symmetry,
         // Terrain-paint theming: the registry + default ride the layout; each shape's
         // own override rides on the shape below. Omitted when empty so an unthemed sketch serialises as before.
         themes: Object.keys(themes).length ? themes : undefined,

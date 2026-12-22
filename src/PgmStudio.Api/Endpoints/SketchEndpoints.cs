@@ -16,6 +16,7 @@ using PgmStudio.Data.Features;
 using PgmStudio.Data.Map;
 using PgmStudio.Data.Schema;
 using PgmStudio.Export;
+using PgmStudio.Geom;
 using PgmStudio.Geom.Relief;
 using PgmStudio.Minecraft;
 using PgmStudio.Intent;
@@ -74,16 +75,13 @@ public sealed class SketchCreateEndpoint(MapRepository repo, MapArtifactStore ar
 
         var (mapId, slug) = await MapOrigin.UnderFreeSlugAsync(
             repo, statedSlug, name, MapProgress.Sketch, await Callers.OriginatorOfAsync(HttpContext), ct);
-        var seed = Seed(hasFrame ? Math.Max(16, width) : null, Math.Max(16, depth), mode, centerX, centerZ);
-        await artifacts.SaveAsync(mapId, ArtifactKind.SketchLayoutJson, seed, ct);
+        await artifacts.SaveAsync(mapId, ArtifactKind.SketchLayoutJson, Seed(hasFrame ? Math.Max(16, width) : null, Math.Max(16, depth)), ct);
+        await artifacts.SaveAsync(mapId, ArtifactKind.MapIntentJson, JsonSerializer.SerializeToUtf8Bytes(
+            new MapIntent { Symmetry = new Fold(FoldModes.Asked(mode), centerX, centerZ) }, MapArtifactStore.Json), ct);
         await Send.OkAsync(new OriginatedDto(slug), ct);
     }
 
-    /// <summary>The layout a fresh board starts as: its ground layer, and the working frame where one was
-    /// given. A board is a stack, and a flat one is a stack of one — so the ground is written here rather
-    /// than invented by whichever surface draws on the board first, which is what left an API-made board
-    /// with no layer to draw on and a browser-made one with a random id for its ground.</summary>
-    private static byte[] Seed(double? width, double depth, string mode, double centerX, double centerZ)
+    private static byte[] Seed(double? width, double depth)
     {
         double hx = (width ?? 0) / 2, hz = depth / 2;
         return JsonSerializer.SerializeToUtf8Bytes(new SketchLayout
@@ -91,23 +89,18 @@ public sealed class SketchCreateEndpoint(MapRepository repo, MapArtifactStore ar
             Setup = width is null ? null : new SketchSetup
             {
                 Bbox = new SketchBbox { MinX = -hx, MaxX = hx, MinZ = -hz, MaxZ = hz },
-                Center = new SketchCenter { Cx = centerX, Cz = centerZ },
-                MirrorMode = mode,
             },
             Layers = [SketchLayer.Ground()],
         }, Sparse);
     }
 
-    /// <summary>The layout reader's own options, writing only what the seed states — a fresh board carries a
-    /// frame and a ground layer, and a key spelled <c>null</c> is a statement the board has not made.</summary>
     private static readonly JsonSerializerOptions Sparse = new(SketchLayout.Json)
     {
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     };
 }
 
-/// <summary>GET /api/map/{slug}/sketch — the stored sketch layout (the JS-origin blob) with the map's play
-/// rooms drawn in from its intent (<see cref="RoomShapes.Project"/>), or {} if none.</summary>
+/// <summary>GET /api/map/{slug}/sketch: the stored layout with the symmetry and the rooms of its intent drawn in, or {}.</summary>
 [Operation(Area.Sketch, "Read the sketch layout")]
 public sealed class SketchGetEndpoint(MapRepository repo, MapArtifactStore artifacts) : EndpointWithoutRequest
 {
@@ -130,23 +123,7 @@ public sealed class SketchGetEndpoint(MapRepository repo, MapArtifactStore artif
     }
 }
 
-/// <summary>PUT /api/map/{slug}/sketch — replace the stored layout blob (the bridge's getState()).
-///
-/// <para><b>A drawing in progress is stored whatever it says.</b> The board's own geometry is checked here
-/// and every finding rides back as a complaint, refusals included: a sketch is the author's working document,
-/// and the orders an edit arrives in run through states the finished board would not allow — a floor drawn
-/// under a hole before the hole goes, a wall raised before the ground it stands on. Refusing the store there
-/// loses the work, and the client cannot even see that it did. <see cref="SketchFinishEndpoint"/> is where
-/// the same check becomes fatal, which is the stage that declares the drawing done.</para>
-///
-/// <para><b>A room shape in the body is the picture <see cref="SketchGetEndpoint"/> drew, and is stored as
-/// its record.</b> The room is the intent's, so the rectangle is dropped and what the shape states about the
-/// ground under it — its height, its relief scope, its theme — is kept in <c>rooms</c> under its id
-/// (<see cref="RoomShapes.Fold"/>).</para>
-///
-/// <para>400 `{error, findings}` when a bound <c>roomStyles.wool</c> or <c>roomStyles.spawn</c> fails
-/// <see cref="HouseStyleValidation"/>. That one still refuses: a style snapshot enters the studio here and
-/// nowhere else, so a wrong block or a see-through roof caught anywhere later is caught at export.</para></summary>
+/// <summary>PUT /api/map/{slug}/sketch: replaces the layout, and only a faulty style or material refuses it.</summary>
 [Operation(Area.Sketch, "Replace the sketch layout")]
 public sealed class SketchPutEndpoint(MapRepository repo, MapArtifactStore artifacts) : EndpointWithoutRequest<AppliedDto>
 {
@@ -170,11 +147,11 @@ public sealed class SketchPutEndpoint(MapRepository repo, MapArtifactStore artif
         // which is the board the build makes.
         Complaints.Unread(HttpContext, layoutJson, SketchLayout.Stated(layoutJson));
         var intent = await artifacts.LoadJsonOrEmptyAsync<MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct);
-        var document = SketchLayoutCheck.Check(SketchLayout.Stated(RoomShapes.Project(layoutJson, intent)));
+        var document = SketchLayoutCheck.Check(SketchLayout.Stated(ProjectedLayout.Of(layoutJson, intent)));
         Complaints.Add(HttpContext, document.AsComplaints());
 
         var written = await DocumentWrite.StoreAsync(artifacts, map.Id, ArtifactKind.SketchLayoutJson,
-            "sketch layout", Encoding.UTF8.GetBytes(RoomShapes.Fold(layoutJson)), Revisions.Expected(HttpContext), ct);
+            "sketch layout", Encoding.UTF8.GetBytes(ProjectedLayout.Stored(layoutJson)), Revisions.Expected(HttpContext), ct);
         if (written.Refusal is { } refusal) { await Refusals.WriteAsync(HttpContext, refusal, ct); return; }
 
         Revisions.Answer(HttpContext, written.Revision!.Value);
@@ -203,12 +180,13 @@ public sealed class SketchPaintEndpoint(MapRepository repo, MapArtifactStore art
     {
         if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
 
-        var layoutJson = await RawBody.ReadAsync(HttpContext, ct);
+        var intent = await artifacts.LoadJsonOrEmptyAsync<MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct);
+        var layoutJson = ProjectedLayout.Of(await RawBody.ReadAsync(HttpContext, ct), intent);
 
         Complaints.Add(HttpContext, SketchLayoutCheck.Check(layoutJson).AsComplaints());
 
         TerrainPreview.SketchPaint painted;
-        try { painted = TerrainPreview.SketchPaintCells(layoutJson, await artifacts.LoadJsonOrEmptyAsync<MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct),
+        try { painted = TerrainPreview.SketchPaintCells(layoutJson, intent,
                                                         await artifacts.LoadPlacesAsync(map.Id, ct)); }
         catch (Exception fault) when (fault is JsonException or ArgumentException
                                           or InvalidOperationException or FormatException
@@ -263,7 +241,8 @@ public sealed class SketchColumnsEndpoint(MapRepository repo, MapArtifactStore a
     {
         if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
 
-        var layoutJson = StepQuery.Cut(await RawBody.ReadAsync(HttpContext, ct), Query<int?>("step", isRequired: false));
+        var intent = await artifacts.LoadJsonOrEmptyAsync<MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct);
+        var layoutJson = StepQuery.Cut(ProjectedLayout.Of(await RawBody.ReadAsync(HttpContext, ct), intent), Query<int?>("step", isRequired: false));
 
         SketchLayout? layout;
         try { layout = SketchLayout.Stated(layoutJson); }
@@ -273,8 +252,7 @@ public sealed class SketchColumnsEndpoint(MapRepository repo, MapArtifactStore a
         SketchPreview preview;
         try
         {
-            var built = BuiltWorlds.Of(layoutJson, await artifacts.LoadJsonOrEmptyAsync<MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct),
-                                       placesJson: await artifacts.LoadPlacesAsync(map.Id, ct));
+            var built = BuiltWorlds.Of(layoutJson, intent, placesJson: await artifacts.LoadPlacesAsync(map.Id, ct));
             preview = SketchPreviews.Of(built, layout);
             Complaints.Add(HttpContext, preview.Layout.AsComplaints());
             Complaints.Add(HttpContext, built.Declines);
@@ -371,7 +349,8 @@ internal static class DressedBoard
     public static async Task<(BuiltWorld Built, string LayoutJson, ClaimRaster.Grid Claims)?> OfAsync(
         HttpContext http, long mapId, MapArtifactStore artifacts, CancellationToken ct)
     {
-        var layoutJson = await RawBody.ReadAsync(http, ct);
+        var intent = await artifacts.LoadJsonOrEmptyAsync<MapIntent>(mapId, ArtifactKind.MapIntentJson, ct);
+        var layoutJson = ProjectedLayout.Of(await RawBody.ReadAsync(http, ct), intent);
 
         Findings document;
         try { document = SketchLayoutCheck.Check(layoutJson); }
@@ -382,8 +361,7 @@ internal static class DressedBoard
         BuiltWorld built;
         try
         {
-            built = BuiltWorlds.Of(layoutJson,
-                await artifacts.LoadJsonOrEmptyAsync<MapIntent>(mapId, ArtifactKind.MapIntentJson, ct),
+            built = BuiltWorlds.Of(layoutJson, intent,
                 placesJson: await artifacts.LoadPlacesAsync(mapId, ct));
         }
         catch (DressingParseException fault)
@@ -536,7 +514,7 @@ internal static class SurfaceSoil
 /// on a layout that will not read, and on a board too large.</para></summary>
 [CostlyRead]
 [Operation(Area.Sketch, "Say whether a ring stands on ground")]
-public sealed class SketchProbeFootprintEndpoint(MapRepository repo) : EndpointWithoutRequest<FootprintProbeDto>
+public sealed class SketchProbeFootprintEndpoint(MapRepository repo, MapArtifactStore artifacts) : EndpointWithoutRequest<FootprintProbeDto>
 {
     public override void Configure()
     {
@@ -562,7 +540,8 @@ public sealed class SketchProbeFootprintEndpoint(MapRepository repo) : EndpointW
                     "the request's body lacks a `layout` or a `ring` array", ct);
                 return;
             }
-            layoutJson = layout.GetRawText();
+            layoutJson = ProjectedLayout.Of(layout.GetRawText(),
+                await artifacts.LoadJsonOrEmptyAsync<MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct));
             ring = [.. points.EnumerateArray()
                 .Where(point => point.ValueKind == JsonValueKind.Array && point.GetArrayLength() >= 2)
                 .Select(point => new[] { point[0].GetDouble(), point[1].GetDouble() })];
@@ -610,7 +589,7 @@ public sealed class SketchProbeFootprintEndpoint(MapRepository repo) : EndpointW
 /// after the first N modifiers that are not switched off (0 is the shapes alone).</para></summary>
 [CostlyRead]
 [Operation(Area.Sketch, "Trace the contour lines of the posted layout")]
-public sealed class SketchReliefEndpoint(MapRepository repo)
+public sealed class SketchReliefEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<ReliefContoursDto>
 {
     public override void Configure()
@@ -628,7 +607,8 @@ public sealed class SketchReliefEndpoint(MapRepository repo)
     {
         if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
 
-        var layoutJson = StepQuery.Cut(await RawBody.ReadAsync(HttpContext, ct), Query<int?>("step", isRequired: false));
+        var layoutJson = StepQuery.Cut(ProjectedLayout.Of(await RawBody.ReadAsync(HttpContext, ct),
+            await artifacts.LoadJsonOrEmptyAsync<MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct)), Query<int?>("step", isRequired: false));
 
         var interval = Query<double>("interval", isRequired: false);
         if (interval <= 0) interval = 1;
@@ -681,7 +661,7 @@ public sealed class SketchReliefEndpoint(MapRepository repo)
 /// <em>live</em> layout, the same as the contour and columns reads take.</summary>
 [CostlyRead]
 [Operation(Area.Sketch, "Count the columns each modifier moved")]
-public sealed class SketchModifierChangesEndpoint(MapRepository repo) : EndpointWithoutRequest<ModifierChangesDto>
+public sealed class SketchModifierChangesEndpoint(MapRepository repo, MapArtifactStore artifacts) : EndpointWithoutRequest<ModifierChangesDto>
 {
     public override void Configure()
     {
@@ -691,9 +671,10 @@ public sealed class SketchModifierChangesEndpoint(MapRepository repo) : Endpoint
 
     public override async Task HandleAsync(CancellationToken ct)
     {
-        if (await repo.OfRouteAsync(HttpContext, ct) is not { }) return;
+        if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
 
-        var layoutJson = await RawBody.ReadAsync(HttpContext, ct);
+        var layoutJson = ProjectedLayout.Of(await RawBody.ReadAsync(HttpContext, ct),
+            await artifacts.LoadJsonOrEmptyAsync<MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct));
 
         IReadOnlyList<(string Id, int Columns)> changes;
         try { changes = SketchRasterizer.ModifierChanges(SketchLayout.Parse(layoutJson)); }

@@ -148,7 +148,7 @@ public sealed record Refinement
             return new(layoutJson, intentJson, new Findings(findings));
         // A refinement addresses a room by the id of the shape it is drawn as, so it is applied to the layout
         // with the rooms drawn in, and what it stated about one is folded back into the room's record.
-        var layout = JsonNode.Parse(RoomShapes.Project(layoutJson, RoomsOf(intentJson))) as JsonObject ?? [];
+        var layout = JsonNode.Parse(ProjectedLayout.Of(layoutJson, RoomsOf(intentJson))) as JsonObject ?? [];
         var intent = JsonNode.Parse(intentJson) as JsonObject ?? [];
         Name(refinement, findings);
         if (findings.Any(finding => finding.Refuses)) return new(layoutJson, intentJson, new Findings(findings));
@@ -170,7 +170,7 @@ public sealed record Refinement
         if (findings.Any(finding => finding.Refuses)) return new(layoutJson, intentJson, new Findings(findings));
 
         Play(refinement, intent, SketchGeometryEdit.FoldOf(layout));
-        return new(RoomShapes.Fold(edited), intent.ToJsonString(), new Findings(findings));
+        return new(ProjectedLayout.Stored(edited), intent.ToJsonString(), new Findings(findings));
     }
 
     private static MapIntent RoomsOf(string intentJson)
@@ -567,9 +567,6 @@ public sealed record Refinement
         }
     }
 
-    // What the intent carries that a plan cannot state: the map's date, its credits, its capture points, how its
-    // match ends and how the dead come back, its generators and its shops. The capture points and the generators are stated once
-    // each and fanned across the board's symmetry, the way the intent's own orbit fill fans them.
     private static void Play(JsonObject refinement, JsonObject intent, Fold board)
     {
         if (refinement["created"] is { } created)
@@ -580,9 +577,6 @@ public sealed record Refinement
         foreach (var key in (string[])["controlPoints", "scoreLimit", "killPoints", "timeLimit", "respawn", "lives", "rage", "killHeight", "spawners", "shops"])
             if (refinement.ContainsKey(key)) intent[key] = refinement[key]?.DeepClone();
         if (board.Order == 1) return;
-        if (refinement["controlPoints"] is JsonArray points)
-            intent["controlPoints"] = JsonSerializer.SerializeToNode(
-                SymmetryExpander.FillControlPoints(points.Deserialize<List<ControlPointIntent>>(Json), board), Json);
         if (refinement["spawners"] is JsonArray spawners)
             intent["spawners"] = JsonSerializer.SerializeToNode(
                 SymmetryExpander.FillSpawners(spawners.Deserialize<List<SpawnerIntent>>(Json), board), Json);

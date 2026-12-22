@@ -25,15 +25,14 @@ using PgmStudio.Build.Sketch;
 /// <param name="Declared">Goals the document cannot carry yet, or null.</param>
 /// <param name="Eyes">The world's blocks as an eye meets them, or null.</param>
 /// <param name="BuiltWorld">The world the studio built, or null.</param>
-/// <param name="LaidTo">The symmetry that world was built to, or null.</param>
 public sealed record MapWalk(Dict Doc, WalkGround Ground, Editability.Result? Zones = null,
-    IReadOnlyList<NavPoint>? Declared = null, GoalEyes? Eyes = null, BuiltWorld? BuiltWorld = null, Fold? LaidTo = null)
+    IReadOnlyList<NavPoint>? Declared = null, GoalEyes? Eyes = null, BuiltWorld? BuiltWorld = null)
 {
     /// <summary>The walk over a board the studio has built, with its edit pass, its blocks and the built world.</summary>
-    public static MapWalk Built(BuiltWorld built, Dict doc, IReadOnlyList<NavPoint>? declared = null, Fold? laidTo = null)
+    public static MapWalk Built(BuiltWorld built, Dict doc, IReadOnlyList<NavPoint>? declared = null)
     {
         var (ground, zones) = BuiltWalk.GroundAndZones(built, doc);
-        return new MapWalk(doc, ground, zones, declared, GoalEyes.Of(built), built, laidTo ?? built.Intent.Symmetry);
+        return new MapWalk(doc, ground, zones, declared, GoalEyes.Of(built), built);
     }
 }
 
@@ -102,7 +101,7 @@ public static class WalkChecks
     public static IEnumerable<Finding> GoalsAreFound(MapWalk walk)
     {
         if (walk.BuiltWorld is not { Intent.Wools: { Count: > 0 } wools } built) return Findings.None;
-        var space = MapCriteria.SpaceOf(built, walk.Ground, walk.LaidTo);
+        var space = MapCriteria.SpaceOf(built, walk.Ground);
         return
         [
             .. from wool in wools

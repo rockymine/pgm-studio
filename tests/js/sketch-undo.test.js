@@ -139,8 +139,8 @@ test("a part another phase owns is put back only where nothing has changed it si
   assert.deepEqual(changedSince, { layers: "[]" }, "Terraform's later relief scope stands");
 });
 
-test("no step is kept for an edit that changed nothing, and the setup is in no part", () => {
-  const state = { setup: { mirror_mode: "rot_180" }, layers: [] };
-  const moved = { setup: { mirror_mode: "mirror_x" }, layers: [] };
+test("no step is kept for an edit that changed nothing, and neither the setup nor the symmetry is in a part", () => {
+  const state = { setup: { bbox: { min_x: -20 } }, symmetry: { mode: "rot_180" }, layers: [] };
+  const moved = { setup: { bbox: { min_x: -40 } }, symmetry: { mode: "mirror_x" }, layers: [] };
   assert.equal(stepBetween("draw", documentParts(state), documentParts(moved)), null);
 });

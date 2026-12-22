@@ -15,9 +15,9 @@ public static class PlayPieceDoors
     /// <summary>The intent with the doors of the room <paramref name="id"/> made <paramref name="doors"/>, or the
     /// findings that stopped it and a null intent.</summary>
     public static (MapIntent? Intent, Findings Refused) Apply(
-        MapIntent intent, string id, IReadOnlyList<StatedDoor> doors, bool alone = false, Fold? board = null)
+        MapIntent intent, string id, IReadOnlyList<StatedDoor> doors, bool alone = false)
     {
-        var symmetry = intent.Symmetry ?? board;
+        var symmetry = intent.Symmetry;
         if (intent.Spawns.FindIndex(spawn => spawn.Id == id) is var spawnAt and >= 0)
         {
             if (Refused(doors, intent.Spawns[spawnAt].Protection, id) is { } refused) return (null, refused);

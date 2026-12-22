@@ -41,9 +41,8 @@ internal static class BoardTestSupport
     public static PgmStudio.Build.Composition.Evaluate.EvalContext SketchFixture(string name,
         Func<MapIntent, MapIntent>? change = null)
     {
-        var layoutJson = ReadFixture($"{name}.layout.json");
         var intent = LoadIntent($"{name}.intent.json");
-        return SketchMeasures.Context(layoutJson, change is null ? intent : change(intent), SketchLayout.Parse(layoutJson)?.Setup?.Board)
+        return SketchMeasures.Context(ProjectedLayout.Of(ReadFixture($"{name}.layout.json"), intent), change is null ? intent : change(intent))
             ?? throw new InvalidOperationException($"{name} builds no ground");
     }
 
@@ -51,7 +50,7 @@ internal static class BoardTestSupport
     public static PgmStudio.Build.Composition.Evaluate.EvalContext SketchContext(PgmStudio.Tests.TestBoard board, int cell = 5)
     {
         var layout = board.Layout();
-        return SketchMeasures.Context(layout.ToJson(), board.Intent(), layout.Setup?.Board, cell)
+        return SketchMeasures.Context(layout.ToJson(), board.Intent(), cell)
             ?? throw new InvalidOperationException("the board builds no ground");
     }
 
@@ -60,7 +59,7 @@ internal static class BoardTestSupport
     {
         var sketch = PgmStudio.Build.Composition.ComposedSketch.Of(stages);
         var layoutJson = JsonSerializer.Serialize(sketch.Layout, SketchLayout.Json);
-        return SketchMeasures.Context(layoutJson, sketch.Intent, sketch.Layout.Setup?.Board, stages.Plan.Cell)
+        return SketchMeasures.Context(layoutJson, sketch.Intent, stages.Plan.Cell)
             ?? throw new InvalidOperationException("the composed board builds no ground");
     }
 

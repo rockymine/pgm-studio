@@ -65,7 +65,7 @@ public static class ComposedBoardLibrary
         var profile = EvaluationProfile.Composer;
         var sketch = ComposedSketch.Of(stages);
         var layoutJson = JsonSerializer.Serialize(sketch.Layout, SketchLayout.Json);
-        var board = SketchMeasures.Context(layoutJson, sketch.Intent, sketch.Layout.Setup?.Board, request.Cell);
+        var board = SketchMeasures.Context(layoutJson, sketch.Intent, request.Cell);
         if (board is null) return null;
         var evaluation = LayoutEvaluator.Evaluate(board, profile);
         var summary = StructureSummary.Derive(stages.Unit);
@@ -92,7 +92,7 @@ public static class ComposedBoardLibrary
             Hub = StructureNames.Form(summary.Hub),
             Frontline = StructureNames.Form(summary.Frontline),
             CardJson = JsonSerializer.Serialize(extras, Json),
-            LayoutJson = layoutJson,
+            LayoutJson = ProjectedLayout.Stored(layoutJson),
             IntentJson = JsonSerializer.Serialize(sketch.Intent, MapArtifactStore.Json),
             Svg = LayoutPicture.Svg(sketch, CardPixels),
             CreatedAt = DateTime.UtcNow,
@@ -153,8 +153,10 @@ public static class ComposedBoardLibrary
         {
             ct.ThrowIfCancellationRequested();
             if (await store.PictureSourceAsync(id, ct) is not var (layoutJson, intentJson, stored)) continue;
-            var picture = LayoutPicture.Svg(SketchLayout.Parse(layoutJson)!,
-                JsonSerializer.Deserialize<MapIntent>(intentJson, MapArtifactStore.Json), CardPixels);
+            var intent = JsonSerializer.Deserialize<MapIntent>(intentJson, MapArtifactStore.Json)!;
+            var layout = SketchLayout.Parse(layoutJson)!;
+            layout.Symmetry = intent.Symmetry;
+            var picture = LayoutPicture.Svg(layout, intent, CardPixels);
             if (picture == stored) continue;
             await store.SetPictureAsync(id, picture, ct);
             redrawn++;
@@ -179,8 +181,9 @@ public static class ComposedBoardLibrary
     {
         var intent = Composer.Label(JsonSerializer.Deserialize<MapIntent>(row.IntentJson, MapArtifactStore.Json)!,
             players, Teams, row.Seed);
-        return new ComposedBoardSketch(intent.Meta!.Name,
-            JsonSerializer.Deserialize<SketchLayout>(row.LayoutJson, SketchLayout.Json)!, intent);
+        var layout = SketchLayout.Parse(row.LayoutJson)!;
+        layout.Symmetry = intent.Symmetry;
+        return new ComposedBoardSketch(intent.Meta!.Name, layout, intent);
     }
 
     /// <summary>How often each wool family, hub form and frontline form appears across <paramref name="forms"/>.

@@ -23,7 +23,6 @@ public sealed class LayerUndersideWorldTests
         island.Underside = new UndersideSpec { Taper = 1 };
         var layout = new SketchLayout
         {
-            Setup = new SketchSetup { MirrorMode = "none", Center = new SketchCenter() },
             Layers = [island],
         };
 

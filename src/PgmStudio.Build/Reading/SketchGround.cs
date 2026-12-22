@@ -99,12 +99,12 @@ public static class SketchGround
     }
 
     /// <summary>The build areas the author placed, in the intent's order; an area at an earlier one's image is its copy.</summary>
-    public static List<PieceArea> AuthoredAreas(MapIntent intent, Fold? board = null) =>
-        Authored(intent.Build?.Areas ?? [], intent.Symmetry ?? board);
+    public static List<PieceArea> AuthoredAreas(MapIntent intent) =>
+        Authored(intent.Build?.Areas ?? [], intent.Symmetry);
 
     /// <summary>The water lanes the author placed, read as <see cref="AuthoredAreas"/> reads build areas.</summary>
-    public static List<PieceArea> AuthoredLanes(MapIntent intent, Fold? board = null) =>
-        Authored(intent.WaterLanes?.Rects ?? [], intent.Symmetry ?? board);
+    public static List<PieceArea> AuthoredLanes(MapIntent intent) =>
+        Authored(intent.WaterLanes?.Rects ?? [], intent.Symmetry);
 
     private static List<PieceArea> Authored(IEnumerable<PieceArea> areas, Fold? symmetry)
     {

@@ -261,7 +261,7 @@ public sealed class PlayPieceMoveTests
     [Test]
     public async Task A_build_area_resizes_with_its_image()
     {
-        var (resized, refused) = PlayPieceMove.Apply(Fanned(), "build-1", null, new Rectangle(10, 20, 24, 30), board: MirrorX);
+        var (resized, refused) = PlayPieceMove.Apply(Fanned() with { Symmetry = MirrorX }, "build-1", null, new Rectangle(10, 20, 24, 30));
 
         await Assert.That(refused.Count).IsEqualTo(0);
         await Assert.That(resized!.Build!.Areas[0]).IsEqualTo(PieceArea.Rectangle(10, 20, 24, 30, "build-1"));
@@ -518,7 +518,7 @@ public sealed class PlayPieceMoveTests
     [Test]
     public async Task A_build_area_moves_and_its_image_where_the_board_carries_it()
     {
-        var (moved, refused) = PlayPieceMove.Apply(Fanned(), "build-1", null, new Rectangle(12, 24, 22, 34), board: MirrorX);
+        var (moved, refused) = PlayPieceMove.Apply(Fanned() with { Symmetry = MirrorX }, "build-1", null, new Rectangle(12, 24, 22, 34));
 
         await Assert.That(refused.Count).IsEqualTo(0);
         await Assert.That(moved!.Build!.Areas[0]).IsEqualTo(PieceArea.Rectangle(12, 24, 22, 34, "build-1"));
@@ -537,7 +537,7 @@ public sealed class PlayPieceMoveTests
     [Test]
     public async Task An_area_turns_about_its_middle()
     {
-        var (turned, _) = PlayPieceMove.Turn(Fanned(), "water-lane-1", null, 1, board: MirrorX);
+        var (turned, _) = PlayPieceMove.Turn(Fanned() with { Symmetry = MirrorX }, "water-lane-1", null, 1);
 
         await Assert.That(turned!.WaterLanes!.Rects.Single()).IsEqualTo(PieceArea.Rectangle(28, 2, 36, 6, "water-lane-1"));
     }
@@ -545,12 +545,12 @@ public sealed class PlayPieceMoveTests
     [Test]
     public async Task An_iron_cube_and_a_wall_move_their_orbit_by_whole_blocks()
     {
-        var (cubes, _) = PlayPieceMove.Apply(Fanned(), "iron-1", null,
-            new Rectangle(6, 7, 6 + RoomFrames.IronSpan, 7 + RoomFrames.IronSpan), board: MirrorX);
+        var (cubes, _) = PlayPieceMove.Apply(Fanned() with { Symmetry = MirrorX }, "iron-1", null,
+            new Rectangle(6, 7, 6 + RoomFrames.IronSpan, 7 + RoomFrames.IronSpan));
         await Assert.That(cubes!.Structures!.IronCubes.Select(cube => (cube.MinX, cube.MinZ)))
             .IsEquivalentTo(new[] { (6, 7), (91, 7) });
 
-        var (walls, _) = PlayPieceMove.Apply(Fanned(), "wall-1", null, new Rectangle(41, 12, 43, 20), board: MirrorX);
+        var (walls, _) = PlayPieceMove.Apply(Fanned() with { Symmetry = MirrorX }, "wall-1", null, new Rectangle(41, 12, 43, 20));
         await Assert.That(walls!.Structures!.Walls[1].Corners()).IsEquivalentTo(new[] { (58, 12), (58, 20) });
     }
 

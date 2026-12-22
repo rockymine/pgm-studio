@@ -532,7 +532,6 @@ A board of a road, the land round it as a mesh, a pit in the open and noise over
 
 ```json PUT /api/map/{slug}/sketch
 {
-  "setup": { "mirror_mode": "none", "center": { "cx": 0, "cz": 0 } },
   "layers": [ { "id": "ground", "base_y": 0, "layout": { "groups": [], "shapes": [
     { "id": "land", "type": "polygon", "operation": "add", "floor": 0,
       "vertices": [[-30, -60], [100, -60], [100, 60], [-30, 60]], "points": [[70.5, 30.5, 20]] },
@@ -638,11 +637,11 @@ The plinth the build levels under a room's footprint is finished by whatever the
 
 **A room is drawn from the intent, and the layout stores only what it says about the ground under it.** Every
 spawn and wool whose `protection` is one rectangle is drawn into the first layer as it is read
-(`RoomShapes.Project`) — by `GET /sketch`, by every partial write, by the world build — and no stored layout
+(`ProjectedLayout.Of`) — by `GET /sketch`, by every partial write, by the world build — and no stored layout
 holds one. What the layout states about a room lives in its **`rooms`** record, keyed by the id the room is
 drawn under: `floor`, `height`, `anchor_heights`, `relief_scope`, `height_authored`, `doors`, `theme` and
 `material`, each meaning what it means on a shape. A body `PUT` back with its rooms drawn is stored folded
-(`RoomShapes.Fold`): the rectangles go, and what each room shape stated about its ground lands in its record.
+(`ProjectedLayout.Stored`): the rectangles go, and what each room shape stated about its ground lands in its record.
 A room with no record stands on the ground the modifiers leave under it (*How a room meets the stack*, below).
 
 **A composed board states a record for every orbit image of a room.** Each image's record holds the plan's
@@ -731,7 +730,7 @@ clearance is the shell's top course over the frame it is stamped on (`RoomFramin
 shipped wool shell, `Enclosure.ShellClearance`, and the hall's own roof for a room on open ground). No void lies
 within 3 of the region, so the fill and the bedrock stand flush behind and beside the room, and an `added_void`
 on the enclosure's shapes brings the void back where it covers. The room is drawn in from the intent
-(`RoomShapes.Project` states the clearance on the room's shape) and never stored as a shape; a room is drawn
+(`ProjectedLayout.Of` states the clearance on the room's shape) and never stored as a shape; a room is drawn
 into the first layer, so only a hall on the first layer takes one in.
 
 Drawn beside a lane whose top is also 11 under a roof at y 24, that room's slab lies at y 17, its air from y 11
@@ -940,7 +939,6 @@ A board of every solid:
 
 ```json PUT /api/map/{slug}/sketch
 {
-  "setup": { "mirror_mode": "rot_180", "center": { "cx": 0, "cz": 0 } },
   "layers": [
     { "id": "ground", "name": "Ground", "base_y": 0, "layout": { "shapes": [
       { "id": "plate", "type": "rectangle", "operation": "add",
@@ -970,11 +968,16 @@ area, a `height` of nothing) draws nothing (`SK4`, `SK31`); and a
 solid's own top, not its `height`, is what `SK5` holds against the world's height. The 3-D preview and the
 column reads see a solid as the segments it makes, so they show it as they show any ground.
 
-### The centre of the symmetry
+### The symmetry of the map
 
-**The centre stands on a block corner or in the middle of a block.** `setup.center` on whole numbers is a centre of
-2×2 blocks, on halves in both a centre of one block. On a whole number along one axis and a half along the other it is
-a centre of 1×2 blocks. A half turn and the two straight mirrors carry blocks onto blocks about all three.
+**A map states its symmetry once, in its intent.** `PUT /api/map/{slug}/intent/symmetry` takes `mode`, `centerX` and
+`centerZ`, and the ground, the props and every play piece are copied by it. `GET /api/map/{slug}/sketch` answers the
+layout with a `symmetry` drawn in from the intent, and a layout sent with one is stored without it.
+`PUT /api/map/{slug}/intent` replaces the whole intent, so one sent without a `symmetry` leaves the map without one.
+
+**The centre stands on a block corner or in the middle of a block.** `centerX` and `centerZ` on whole numbers are a
+centre of 2×2 blocks, on halves in both a centre of one block. On a whole number along one axis and a half along the
+other it is a centre of 1×2 blocks. A half turn and the two straight mirrors carry blocks onto blocks about all three.
 
 **A quarter turn and a diagonal mirror refuse a centre of 1×2 blocks** (`SK39`). Both swap the axes, so every copy would
 stand half a block off the grid. `Fold.KeepsBlocks` asks the images of one block corner, and the sketch is not built
@@ -1499,7 +1502,7 @@ back restores its own phase's slices, and another phase's slice only where that 
 left: a shape deleted in Draw and taken back comes back with the theme it carried, while a relief scope set in
 the Draw inspector and changed since in Terraform keeps Terraform's word. A theme is put back on a shape only
 where the registry still holds it. A step is the document and not the view: the camera and the layer being drawn
-on are where the author is, so both survive it. The canvas announces `OnSetup(mirrorMode, cx, cz)` on every load
+on are where the author is, so both survive it. The canvas announces `OnSymmetry(mode, centerX, centerZ)` on every load
 and edit, and the Setup controls and Identity read nothing else.
 
 **A play piece is a step too, though it is not in the layout.** A piece is the intent's, written on the server
@@ -2085,7 +2088,6 @@ modifier switched off, or a word this build does not know, answers 0. The stack 
 
 ```json PUT /api/map/{slug}/sketch
 {
-  "setup": { "mirror_mode": "rot_180", "center": { "cx": 0, "cz": 0 } },
   "layers": [ { "id": "ground", "name": "Ground", "base_y": 0, "layout": { "shapes": [
     { "id": "s0", "type": "rectangle", "operation": "add",
       "min_x": -60, "min_z": -30, "max_x": 60, "max_z": 30, "floor": 0, "height": 10 } ], "groups": [] } } ],
@@ -3164,8 +3166,7 @@ Each request below is posted by a test and served as its route's example in the 
 
 ```json PUT /api/map/{slug}/sketch
 {
-  "setup": { "mirror_mode": "rot_180", "center": { "cx": 0, "cz": 0 },
-             "bbox": { "min_x": -60, "max_x": 60, "min_z": -40, "max_z": 40 } },
+  "setup": { "bbox": { "min_x": -60, "max_x": 60, "min_z": -40, "max_z": 40 } },
   "layers": [
     { "id": "ground", "name": "Ground", "base_y": 0, "layout": {
       "shapes": [
@@ -3196,8 +3197,7 @@ Each request below is posted by a test and served as its route's example in the 
 ```
 
 ```json POST /api/map/{slug}/sketch/seats?kind=tree&width=3
-{"setup": {"mirror_mode": "none", "center": {"cx": 0, "cz": 0}},
- "layers": [{"id": "ground", "base_y": 0, "layout": {
+{"layers": [{"id": "ground", "base_y": 0, "layout": {
     "shapes": [{"id": "a", "type": "rectangle", "operation": "add",
                 "min_x": -30, "max_x": 30, "min_z": -30, "max_z": 30, "height": 10}],
     "groups": [{"id": "i1", "name": "Ground", "mirrors": false, "shapeIds": ["a"]}]}}],

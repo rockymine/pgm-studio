@@ -25,7 +25,7 @@ public partial class SketchTool
 
     private string tool = "move";
     private string op = "add";
-    private string mode = SymmetryModes.Rot180;
+    private string mode = SymmetryModes.None;
     private double centerX = 0;     // symmetry centre
     private double centerZ = 0;
     private bool mirrorOn = true;
@@ -684,12 +684,11 @@ public partial class SketchTool
         if (handle is not null) await handle.InvokeVoidAsync("setCenter", centerX, value);
     }
 
-    /// <summary>The document's symmetry setup, announced by the bridge whenever it changes — on a load, on an
-    /// edit and on a step taken back — so the Setup controls and Info show what the document holds.</summary>
+    /// <summary>The map's symmetry, announced by the bridge on a load and on an edit.</summary>
     [JSInvokable]
-    public void OnSetup(string mirrorMode, double cx, double cz)
+    public void OnSymmetry(string mirrorMode, double cx, double cz)
     {
-        if (mirrorMode.Length > 0) mode = mirrorMode;
+        mode = mirrorMode;
         centerX = cx;
         centerZ = cz;
         StateHasChanged();

@@ -23,8 +23,7 @@ public sealed class SketchMaterialGateTests
     /// <summary>A board whose wool room has a door head of planks — which <c>HS1</c> refuses, since a door head is
     /// a stair.</summary>
     private const string PlankHead = """
-        {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},
-         "layers":[{"base_y":0,"layout":{
+        {"layers":[{"base_y":0,"layout":{
            "shapes":[{"id":"s1","type":"rectangle","operation":"add",
                       "min_x":-20,"max_x":20,"min_z":-20,"max_z":20,"floor":8,"height":12}],
            "groups":[{"id":"i","name":"I","shapeIds":["s1"]}]}}],
@@ -34,8 +33,7 @@ public sealed class SketchMaterialGateTests
     /// <summary>The same fault on a placed building instead of a bound shell. A prop carries its shell as a
     /// snapshot, so this style is the one the export would stamp.</summary>
     private const string PlankHeadProp = """
-        {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},
-         "layers":[{"base_y":0,"layout":{
+        {"layers":[{"base_y":0,"layout":{
            "shapes":[{"id":"s1","type":"rectangle","operation":"add",
                       "min_x":-20,"max_x":20,"min_z":-20,"max_z":20,"floor":8,"height":12}],
            "groups":[{"id":"i","name":"I","shapeIds":["s1"]}]}}],
@@ -44,8 +42,7 @@ public sealed class SketchMaterialGateTests
         """;
 
     private const string Clean = """
-        {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},
-         "layers":[{"base_y":0,"layout":{
+        {"layers":[{"base_y":0,"layout":{
            "shapes":[{"id":"s1","type":"rectangle","operation":"add",
                       "min_x":-20,"max_x":20,"min_z":-20,"max_z":20,"floor":8,"height":12}],
            "groups":[{"id":"i","name":"I","shapeIds":["s1"]}]}}]}
@@ -112,15 +109,13 @@ public sealed class SketchMaterialGateTests
     /// proposes the block of -1 that says "no beams" as an edit.</summary>
     [Test]
     [Arguments("""
-        {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},
-         "layers":[{"base_y":0,"layout":{"shapes":[{"id":"s1","type":"rectangle","operation":"add",
+        {"layers":[{"base_y":0,"layout":{"shapes":[{"id":"s1","type":"rectangle","operation":"add",
            "min_x":-20,"max_x":20,"min_z":-20,"max_z":20,"floor":8,"height":12}]}}],
          "dressing":{"props":[{"kind":"house","id":"byre","wings":[{"corners":[[0,0],[6,6]]}],"style":"bothy"}],
                      "styles":{"bothy":{"kind":"house","shell":{"beams":null}}}}}
         """, "DR-DOC", "shell.beams")]
     [Arguments("""
-        {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},
-         "layers":[{"base_y":0,"layout":{"shapes":[{"id":"s1","type":"rectangle","operation":"add",
+        {"layers":[{"base_y":0,"layout":{"shapes":[{"id":"s1","type":"rectangle","operation":"add",
            "min_x":-20,"max_x":20,"min_z":-20,"max_z":20,"floor":8,"height":12}]}}],
          "roomStyles":{"wool":{"beams":null}}}
         """, "RQ1", "roomStyles.wool.beams")]
@@ -147,15 +142,13 @@ public sealed class SketchMaterialGateTests
     /// (<c>DR-DOC</c>) and on a bound room style (<c>RQ1</c>), where it was answered with a 500.</summary>
     [Test]
     [Arguments("""
-        {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},
-         "layers":[{"base_y":0,"layout":{"shapes":[{"id":"s1","type":"rectangle","operation":"add",
+        {"layers":[{"base_y":0,"layout":{"shapes":[{"id":"s1","type":"rectangle","operation":"add",
            "min_x":-20,"max_x":20,"min_z":-20,"max_z":20,"floor":8,"height":12}]}}],
          "dressing":{"props":[{"kind":"house","id":"byre","wings":[{"corners":[[0,0],[6,6]]}],"style":"bothy"}],
                      "styles":{"bothy":{"kind":"house","shell":{"wall":{"kind":"solid","id":4}}}}}}
         """, "DR-DOC", "shell.wall")]
     [Arguments("""
-        {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},
-         "layers":[{"base_y":0,"layout":{"shapes":[{"id":"s1","type":"rectangle","operation":"add",
+        {"layers":[{"base_y":0,"layout":{"shapes":[{"id":"s1","type":"rectangle","operation":"add",
            "min_x":-20,"max_x":20,"min_z":-20,"max_z":20,"floor":8,"height":12}]}}],
          "roomStyles":{"wool":{"floor":{"kind":"solid","id":5},"ceiling":{"kind":"solid","id":5},
                                "wall":{"kind":"solid","id":4}}}}
@@ -179,8 +172,7 @@ public sealed class SketchMaterialGateTests
     /// <summary>A wool room raised on stilts over a plank plate — <c>HS10</c>, a complaint, since the house
     /// stands either way and only the ground under it is lidded.</summary>
     private const string StiltsOnAFloor = """
-        {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},
-         "layers":[{"base_y":0,"layout":{
+        {"layers":[{"base_y":0,"layout":{
            "shapes":[{"id":"s1","type":"polygon","operation":"add","floor":8,"height":12,
                       "vertices":[[-20,-20],[20,-20],[20,20],[-20,20]]}],
            "groups":[{"id":"i","name":"I","shapeIds":["s1"]}]}}],
@@ -234,7 +226,7 @@ public sealed class SketchMaterialGateTests
     private const string Cell = """{"kind":"cell","seed":3,"cellSize":4,"jitter":1,"warp":0,"palette":[{"kind":"solid","id":1,"data":0}],"rise":null}""";
 
     private static string MaterialLayout(string shapeMaterial, string paint = "", string modifiers = "") => $$$"""
-        {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},{{{paint}}}{{{modifiers}}}
+        { {{{paint}}}{{{modifiers}}}
          "layers":[{"id":"ground","base_y":0,"layout":{
            "shapes":[{"id":"rim","type":"rectangle","operation":"add","min_x":-20,"max_x":20,"min_z":-20,"max_z":20,
                       "floor":8,"height":12{{{shapeMaterial}}}}],

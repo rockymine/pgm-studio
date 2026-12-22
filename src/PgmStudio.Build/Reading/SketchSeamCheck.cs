@@ -20,11 +20,11 @@ public static class SketchSeamCheck
 
     /// <summary>What the intent's pieces break against the ground the layout builds; nothing where it builds
     /// no ground.</summary>
-    public static Findings Check(string layoutJson, MapIntent intent, Fold? board = null)
+    public static Findings Check(string layoutJson, MapIntent intent)
     {
         if (SketchGround.Of(layoutJson, intent) is not { } ground) return Findings.None;
-        var areas = SketchGround.AuthoredAreas(intent, board);
-        var lanes = SketchGround.AuthoredLanes(intent, board);
+        var areas = SketchGround.AuthoredAreas(intent);
+        var lanes = SketchGround.AuthoredLanes(intent);
         var findings = new List<Finding>();
 
         foreach (var (zone, what) in areas.Select(area => (area, "build region")).Concat(lanes.Select(lane => (lane, "water lane"))))

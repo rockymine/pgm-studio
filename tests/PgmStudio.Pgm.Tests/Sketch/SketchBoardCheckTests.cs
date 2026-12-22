@@ -138,7 +138,7 @@ public sealed class SketchBoardCheckTests
             {
                 Build = intent.Build! with { Areas = [.. intent.Build!.Areas, PieceArea.Rectangle(10, -25, 10 + gap, -15, "bridge")] },
             };
-            return [.. SketchBoardCheck.Check(layout, intent, SketchLayout.Parse(layout)?.Setup?.Board)];
+            return [.. SketchBoardCheck.Check(layout, intent)];
         }
 
         await Assert.That(Hop(25).Single(finding => finding.Rule == LayoutRules.VoidHop).Message)
@@ -155,7 +155,7 @@ public sealed class SketchBoardCheckTests
                 $$"""
                 {"id":"islet","type":"rectangle","operation":"add","min_x":10,"min_z":{{minZ}},"max_x":30,"max_z":{{minZ + 10}},"height":8}
                 """);
-            return [.. SketchBoardCheck.Check(layout, intent, SketchLayout.Parse(layout)?.Setup?.Board)];
+            return [.. SketchBoardCheck.Check(layout, intent)];
         }
 
         var (bare, bareIntent) = Compiled();

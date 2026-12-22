@@ -28,7 +28,7 @@ public sealed class PlayPieceLineTests
     [Test]
     public async Task A_bend_added_to_a_wall_is_mirrored_on_its_image()
     {
-        var (lined, refused) = PlayPieceLine.Apply(Fanned(), "wall-1", [[41, 10], [41, 18], [44, 22]], board: MirrorX);
+        var (lined, refused) = PlayPieceLine.Apply(Fanned() with { Symmetry = MirrorX }, "wall-1", [[41, 10], [41, 18], [44, 22]]);
 
         await Assert.That(refused.Count).IsEqualTo(0);
         await Assert.That(lined!.Structures!.Walls[0].Corners()).IsEquivalentTo(new[] { (41, 10), (41, 18), (44, 22) });
@@ -39,7 +39,7 @@ public sealed class PlayPieceLineTests
     [Test]
     public async Task Alone_leaves_the_image_where_it_stands()
     {
-        var (lined, _) = PlayPieceLine.Apply(Fanned(), "wall-1", [[41, 10], [44, 22]], alone: true, board: MirrorX);
+        var (lined, _) = PlayPieceLine.Apply(Fanned() with { Symmetry = MirrorX }, "wall-1", [[41, 10], [44, 22]], alone: true);
 
         await Assert.That(lined!.Structures!.Walls[1].Corners()).IsEquivalentTo(new[] { (59, 10), (59, 18) });
     }

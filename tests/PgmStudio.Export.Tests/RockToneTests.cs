@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using System.Text.Json;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Painting;
@@ -33,7 +34,7 @@ public sealed class RockToneTests
     {
         var layout = new SketchLayout
         {
-            Setup = new SketchSetup { MirrorMode = "rot_180", Center = new SketchCenter { Cx = 0, Cz = 0 } },
+            Symmetry = new Fold(FoldMode.Rot180, 0, 0),
             Themes = new Dictionary<string, JsonElement> { ["field"] = Surfaced(ground) },
             MapTheme = "field",
             Layers =
@@ -127,7 +128,7 @@ public sealed class RockToneTests
     {
         var layout = new SketchLayout
         {
-            Setup = new SketchSetup { MirrorMode = "rot_180", Center = new SketchCenter { Cx = 0, Cz = 0 } },
+            Symmetry = new Fold(FoldMode.Rot180, 0, 0),
             Layers = [SketchLayer.Ground([new SketchShape
             {
                 Id = "ground", Type = "rectangle", Operation = "add",

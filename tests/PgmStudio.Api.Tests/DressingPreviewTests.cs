@@ -332,8 +332,7 @@ public sealed class DressingPreviewTests
     // A flat board wide enough to carry a stroke off to one side and a goal well clear of it, so the two
     // classes never overlap and each can be read in isolation.
     private const string ClaimsBoard = """
-        {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},
-         "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
+        {"layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
             {"id":"a","type":"rectangle","operation":"add","min_x":-60,"max_x":60,"min_z":-60,"max_z":60,"height":10}],
           "groups":[{"id":"i1","name":"Ground","mirrors":false,"shapeIds":["a"]}]} }],
          "dressing":{"props":[
@@ -342,7 +341,7 @@ public sealed class DressingPreviewTests
 
     private static async Task<string> MapAsync(HttpClient client)
     {
-        var create = await client.PostAsJsonAsync("/api/sketch", new { name = $"TS81 {Guid.NewGuid():N}" });
+        var create = await client.PostAsJsonAsync("/api/sketch", new { name = $"TS81 {Guid.NewGuid():N}", mode = "none" });
         return (await create.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("slug").GetString()!;
     }
 

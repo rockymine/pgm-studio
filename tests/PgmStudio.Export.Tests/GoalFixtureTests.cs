@@ -14,7 +14,6 @@ public sealed class GoalFixtureTests
 {
     private static string Lane(int laneEnd) => $$"""
     {
-      "setup": { "mirror_mode": "none", "center": { "cx": 0, "cz": 0 } },
       "layers": [{ "id": "ground", "base_y": 0, "layout": {
         "shapes": [
           { "id": "land", "type": "polygon", "operation": "add", "floor": 0, "height": 12,
@@ -63,7 +62,7 @@ public sealed class GoalFixtureTests
         await Assert.That(read.SkyWalk).IsEqualTo(0);
         await Assert.That(read.Journeys.Select(journey => (journey.Team, journey.Attacks)))
             .IsEquivalentTo([("red-team", true), ("blue-team", false)]);
-        var judged = CriteriaCatalogue.Judge(MapCriteria.SpaceOf(built, walk.Ground, walk.LaidTo), GoalSightCriteria.GoalNearOpenSky);
+        var judged = CriteriaCatalogue.Judge(MapCriteria.SpaceOf(built, walk.Ground), GoalSightCriteria.GoalNearOpenSky);
         await Assert.That(judged.Single().Met).IsTrue();
     }
 }

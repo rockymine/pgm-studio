@@ -29,8 +29,7 @@ public sealed class WireJsonTests
     private const int StillUntrue = 0;
 
     private const string Board = """
-        {"layout":{"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},
-          "layers":[{"id":"ground","base_y":0,"layout":{
+        {"layout":{"layers":[{"id":"ground","base_y":0,"layout":{
             "shapes":[{"id":"s1","type":"rectangle","operation":"add",
                        "min_x":-30,"max_x":30,"min_z":-30,"max_z":30,"floor":8,"height":12}],
             "groups":[{"id":"i","name":"I","shapeIds":["s1"]}]}}],
