@@ -315,6 +315,7 @@ EdgeStrips.MostRows	out	The most rows of a step both columns drop over.
 EdgeStrips.Trim(IReadOnlyDictionary<(intX,intZ),int>,Func<(intX,intZ),bool>)	out	The columns of tops that are lowered, each with the top it is given.	
 EllipseAxes	A7	An ellipse's centre, its two radii and the turn of its x radius from east toward south, in degrees.	
 Fold	O7	One board's symmetry: the one place the making of a map asks which orbit member stands for all, where images lie, how things turn.	geom-word
+Fold.AuthoredCell(int,int,int)	O7	The cell whose k-th image is this one.	
 Fold.Canonical(double,double)	O7	The point standing for the whole orbit of a point, by the cell rule, to a millionth of a block.	
 Fold.Canonical(int,int)	O7	The cell standing for the whole orbit of a cell: of its images, the least z, then the least x.	
 Fold.Copies	O7	The frame of every image beyond the drawn one, in image order.	

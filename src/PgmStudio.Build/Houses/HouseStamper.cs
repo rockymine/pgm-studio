@@ -146,7 +146,7 @@ public static class HouseStamper
         }
 
         BucketContext At(int x, int y, int z, int depth = 0) =>
-            new(x, y, z, TerrainBucket.Fill, depth, color) { Sample = SampleOf(x, z) };
+            new(x, y, z, TerrainBucket.Fill, depth, color) { Sample = SampleOf(x, z), Turn = turn };
 
         (int X, int Z) SampleOf(int x, int z) => symmetry?.Canonical(x, z) ?? (x, z);
 
@@ -335,7 +335,7 @@ public static class HouseStamper
         {
             if (body.At(level) is not { } plan) break;
             var storey = levels[level];
-            var windows = storey.Windows ?? style.Windows;
+            var windows = (storey.Windows ?? style.Windows).Turned(turn);
             var bays = BayPosts(plan, storey);
             var seats = HouseWindows.Seats(
                 windows, plan.Segments, storey.Headroom, level == 0 ? openings : null, reflected,
@@ -399,7 +399,7 @@ public static class HouseStamper
         // spreading them along the run would put half of them where there is no wall to cut.
         void StampGableWindows(BuildingPlan alone, RoofField field, int top)
         {
-            var windows = style.Roof.GableWindows;
+            var windows = style.Roof.GableWindows.Turned(turn);
             if (windows.Form == WindowForm.None) return;
             var (width, height) = windows.Normalized();
             var sill = Math.Max(1, windows.Sill);

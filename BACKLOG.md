@@ -162,6 +162,12 @@ what is gathered here is the parked and dormant slices of the same surface.
   *9 of 50 buildings on the spec boards are walled in the ground's own family — `opus5-siderite-bowl` puts
   three grey-stone houses on grey stone, `sonnet-gantry` two brick houses on brick.*
 
+- [ ] **TS264 — A laid log lies across a thin wall near its corners.** `GridBoundary.RunAt` reads which way a wall runs
+  from the chord between the cells five steps either side, so close to a corner, and on a wall one block thick whose
+  loop doubles back, the chord crosses the wall and `laidLog` shows its cut end. The walk starts at the least z, so a
+  mirrored copy can read the other axis. Read the run from the neighbouring cells first. *Evidence:
+  `sonnet55-pippin-coomb`, the mill's west wall at x 28, y 42, z 50 to 54 holds data 4, 4, 8, 8, 8 where 8 lies along it.*
+
 ### The finished sketch's scan
 
 ### Water

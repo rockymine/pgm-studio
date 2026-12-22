@@ -27,15 +27,9 @@ namespace PgmStudio.Export;
 /// </summary>
 public static class TerrainThemeScope
 {
-    /// <summary>The per-cell paint resolver for <see cref="TerrainPainter"/>: the theme a cell paints with, and
-    /// the turn of the orbit image of its shape that claimed it. Returns a constant map-default resolver when
-    /// nothing is themed (a plain sketch), so the common path allocates nothing per cell.
-    ///
-    /// <para>The turn is read from the fan — which image of the shape's orbit covers the cell — and never from
-    /// the board's fold, which would turn a second time a shape the author drew on the far half. A cell the map
-    /// default paints belongs to no shape's orbit and is painted as stated.</para>
-    /// <para><paramref name="placesJson"/> is the map's places document, which a paint rule held to a place
-    /// reads.</para></summary>
+    /// <summary>The paint of each cell: its theme, and the turn of the image of the shape that covers it.</summary>
+    /// <param name="layoutJson">The layout document.</param>
+    /// <param name="placesJson">The places document, which a rule held to a place reads.</param>
     public static Func<string, int, int, CellPaint> ThemeAt(string layoutJson, string? placesJson = null)
     {
         var layout = SketchLayout.Parse(layoutJson);
@@ -76,7 +70,13 @@ public static class TerrainThemeScope
 
         var rules = RulesOf(layout, PlaceAreas.Of(placesJson));
         var plain = new CellPaint(mapDefault, Rules: rules, Name: MapThemeName(layout));
-        if (shapeTheme.Count == 0) return (_, _, _) => plain;
+
+        var symmetry = layout.Fold();
+        var turns = Enumerable.Range(0, symmetry.Order).Select(symmetry.ImageTurn).ToArray();
+        var images = symmetry.Order > 1 ? SketchRasterizer.GroundImages(layoutJson) : [];
+        CellPaint Plain(string layer, int x, int z) =>
+            images.TryGetValue((layer, x, z), out var image) ? plain with { Turn = turns[image] } : plain;
+        if (shapeTheme.Count == 0) return Plain;
 
         // A theme saying its edges are the ground's is composed against the map default, which is the board's
         // own answer to what its landmass looks like where it stops. Composed here rather than stored
@@ -84,17 +84,13 @@ public static class TerrainThemeScope
         var cellToShape = SketchRasterizer.ShapeThemeOwners(layoutJson);
         // A shape stating what it is made of is that material whole, so no rule lays over it.
         var madeOf = MadeOfMaterial(layout);
-        PaintEnclosures(layoutJson, layout, shapeTheme, shapeName, madeOf, cellToShape);
-
-        // One turn per image, about the origin: a block's direction is an offset and has no position to fan.
-        var symmetry = layout.Fold();
-        var turns = Enumerable.Range(0, symmetry.Order).Select(symmetry.ImageTurn).ToArray();
+        PaintEnclosures(layoutJson, shapeTheme, shapeName, madeOf, cellToShape);
 
         return (layer, x, z) => cellToShape.TryGetValue((layer, x, z), out var owner)
             && shapeTheme.TryGetValue((layer, owner.Shape), out var theme)
                 ? new CellPaint(TerrainTheme.OverGround(theme, mapDefault), turns[owner.Image],
                                 madeOf.Contains((layer, owner.Shape)) ? null : rules, shapeName[(layer, owner.Shape)])
-                : plain;
+                : Plain(layer, x, z);
 
         static HashSet<(string Layer, string Shape)> MadeOfMaterial(SketchLayout? layout) =>
             [.. SketchLayout.Stack(layout).SelectMany(layer => layer.Shapes.Where(shape => MaterialOf(shape) is not null)
@@ -105,12 +101,11 @@ public static class TerrainThemeScope
     /// cell of <see cref="Enclosure.ThingCells"/>, with the image of the enclosure that laid it. That paint is what
     /// lines the hall, through its wall bucket.</summary>
     private static void PaintEnclosures(
-        string layoutJson, SketchLayout? layout,
+        string layoutJson,
         Dictionary<(string Layer, string Shape), TerrainTheme> shapeTheme,
         Dictionary<(string Layer, string Shape), string> shapeName, HashSet<(string Layer, string Shape)> madeOf,
         Dictionary<(string Layer, int X, int Z), (string Shape, int Image)> cellToShape)
     {
-        if (!SketchLayout.Stack(layout).Any(layer => layer.Shapes.Any(Enclosure.Is))) return;
         foreach (var copies in SketchRasterizer.Enclosures(layoutJson).GroupBy(enclosure => enclosure.PartsLayer))
         {
             var drawn = copies.First();
