@@ -686,14 +686,13 @@ design error rather than a case to work around.
 sharing that ground inherits — and it reads as part of the room besides.
 
 The refusals are **errors, not lint**, so an agent driving the export is stopped for every one of the three rather
-than shipping a map that cannot be won. The test against
-the *room frame* rather than the piece holding it matters — a spawn piece is often far larger than the room
-stamped on it, and refusing a goal at its far corner would be a refusal with no cause.
+than shipping a map that cannot be won. Only the
+columns the room was stamped on count, whatever the size of the ground prepared around it.
 
-**The rule is stated once.** `ObjectivePlacement` (`Pgm/Plan`) holds it, and takes the two things a caller has to
-supply: what counts as land, and which stamped rooms are out of bounds. `MapExportComposer` asks it over the
-ground the rasterizer actually produced, the only place a subtract, a modifier or a later edit of the sketch can
-be seen. Every finding carries `OB17` or `OB30` as its rule id, and a wool monument with no ground under it
+**Each of the three is stated once.** `ObjectivePlacement` holds the void: `MapExportComposer` asks it over the
+ground the rasterizer produced, where a subtract, a modifier or a later edit of the sketch shows. The criteria
+`goalOutsideSpawns` and `goalOutsideWoolRooms` hold the two rooms, and are met where no column of a goal lies in
+the rectangle round the room's blocks. Every finding carries `OB17` or `OB30` as its rule id, and a wool monument with no ground under it
 carries `OB31`. The export gate answers **409** rather than the round-trip's plain 500.
 
 **A wool takes one monument for each capturing team (`OB32`).** Its monument is a block region named for the

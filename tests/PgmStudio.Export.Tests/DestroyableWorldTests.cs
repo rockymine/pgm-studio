@@ -90,6 +90,21 @@ public sealed class DestroyableWorldTests
     }
 
     [Test]
+    [Arguments(15, 1)]
+    [Arguments(23, 0)]
+    public async Task A_monument_anchored_in_a_spawn_room_is_refused_and_one_beside_the_room_is_not(int x, int refused)
+    {
+        var board = new TestBoard().Land(-30, -40, 30, -5, 12).Spawn(new Rectangle(10, -30, 20, -20), new Pt(15, 12, -25), 0, Side.South)
+            .Monument(Marker with { Anchor = new Pt(x, 24, -25) });
+        var built = WorldBuilder.Build(board.Layout().ToJson(), board.Intent());
+
+        var findings = MapCriteria.OfGoalPlaces(built).ToList();
+
+        await Assert.That(findings.Count(finding => finding is { Refuses: true, Rule: ObjectiveRules.GoalInARoom })).IsEqualTo(refused * 2);
+        await Assert.That(findings.Count).IsEqualTo(refused * 2);
+    }
+
+    [Test]
     public async Task Every_destroyables_region_contains_its_stamped_blocks()
     {
         var (world, standing) = Build(Marker);

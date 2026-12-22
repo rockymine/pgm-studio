@@ -49,6 +49,19 @@ internal static class Readings
         Losing(space, subject) is { Count: > 0 } lost
             ? [Of(lost, Math.Round(Losses.Share(space.Record, subject, lost), 1), "taken by", loss => loss.By.Piece)] : [];
 
+    internal static IEnumerable<Reading>? Within(Space space, Subject subject, string? against, int broken) =>
+        Shared(space, subject, Extent.Within(space.Record, subject, against!));
+
+    internal static IEnumerable<Reading>? Inside(Space space, Subject subject, string? against, int broken) =>
+        Shared(space, subject, Extent.Inside(space.Record, subject, against!));
+
+    private static IEnumerable<Reading> Shared(Space space, Subject subject, IReadOnlyDictionary<PieceId, List<(int X, int Z)>> pieces)
+    {
+        var own = subject.BlocksIn(space.Record);
+        return pieces.Select(shared => new Reading(Value: shared.Value.Count, Against: shared.Key,
+            Where: [.. shared.Value.Select(cell => (cell.X, own[cell].Highest, cell.Z))], Says: $"{shared.Value.Count} columns inside {shared.Key}"));
+    }
+
     private static IReadOnlyList<Loss> Losing(Space space, Subject subject) =>
         [.. space.Lost.GetValueOrDefault(subject.Thing(), []).Where(loss => subject.Part is null || loss.Part == subject.Part)];
 
