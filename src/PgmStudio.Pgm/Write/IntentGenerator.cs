@@ -39,6 +39,7 @@ public static class IntentGenerator
         // Zones before build: PGM stops at the first rule that decides, and a zone's "no placing" has to decide
         // inside a build region too.
         ZoneGenerator.Apply(doc, intent);
+        GoalGuardGenerator.Apply(doc, intent, standing);
         // Build last: its broad not-build-area place rule ALLOWs editing any solid block, and PGM stops
         // at the first apply rule that decides — so it must come *after* the spawn/wool-room protections
         // (which sit outside the build area) or it short-circuits them. Matches docs/pgm/template.xml ordering.

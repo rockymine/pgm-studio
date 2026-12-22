@@ -23,6 +23,7 @@ public static class PieceNames
             {
                 Posts = [.. flag.Posts.Select((post, i) => post with { Stamp = posts.Own(post.Stamp, $"{f}-{i}") })],
             }).ToList(),
+            ScoreBoxes = intent.ScoreBoxes is { } boxes ? Named(boxes, PieceKinds.ScoreBox, box => box.Stamp, (box, id) => box with { Stamp = id }) : null,
             Structures = intent.Structures is { } structures ? structures with
             {
                 RedstoneLines = Named(structures.RedstoneLines, PieceKinds.RedstoneLine, line => line.Stamp, (line, id) => line with { Stamp = id }),

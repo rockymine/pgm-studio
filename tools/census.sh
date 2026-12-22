@@ -1,17 +1,13 @@
 #!/usr/bin/env bash
-# Writes the size table in docs/project-structure.md §3 — files, lines and the internal shape of every
-# project under src/.
+# Writes the folder table in docs/project-structure.md §3: the top-level folders of every project under src/.
 #
-# The table is a fact about the tree, so it is counted rather than typed: a hand-written census is wrong
-# between every pair of commits, and every row of the last one had drifted before anyone noticed. Run this
-# after anything that moves files between projects or folders, and commit what it writes.
+# The table is read off the tree, so it is never typed. Run this after adding, removing or renaming a top-level folder of
+# a project, and commit what it writes. It holds no counts, which change with nearly every pull request and would put
+# every two of them in conflict.
 #
-# A folder's count is RECURSIVE — what the folder holds, which is what a reader means by it — and a folder
-# holding another says so, because `Compose/ 42` and `Compose/ 28` are both true of the same folder and only
-# one of them answers "how big is Compose".
-#
-# Usage: tools/census.sh [--check]
+# Usage: tools/census.sh [--check | --sizes]
 #   --check writes nothing and exits 1 if the table is out of date.
+#   --sizes writes nothing and prints files, lines and what each folder holds, recursively.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
@@ -46,8 +42,25 @@ shape() {   # top-level folders by what each holds, largest first, then whatever
 
 thousands() { printf '%s' "$1" | sed -E ':a; s/([0-9])([0-9]{3})($|,)/\1,\2\3/; ta'; }
 
+folders() {   # top-level folders by name
+    sources "src/$1" | sed "s|src/$1/||" | awk -F/ 'NF>1 {print $1}' | LC_ALL=C sort -u \
+        | awk '{printf "%s`%s/`", (NR>1 ? " · " : ""), $1}'
+}
+
 table() {
     printf '%s\n' "$BEGIN"
+    printf '| Project | Folders |\n|---|---|\n'
+    for path in src/PgmStudio.*/; do
+        local project=${path#src/PgmStudio.}
+        project=${project%/}
+        local held
+        held=$(folders "PgmStudio.$project")
+        printf '| `%s` | %s |\n' "$project" "${held:-flat}"
+    done
+    printf '%s\n' "$END"
+}
+
+sizes() {
     printf '| Project | Files | Lines | Internal shape |\n|---|---|---|---|\n'
     for path in src/PgmStudio.*/; do
         local project=${path#src/PgmStudio.}
@@ -59,8 +72,9 @@ table() {
         [ -z "$form" ] && form='flat'
         printf '| `%s` | %s | %s | %s |\n' "$project" "$files" "$(thousands "$lines")" "$form"
     done
-    printf '%s\n' "$END"
 }
+
+if [ "${1:-}" = '--sizes' ]; then sizes; exit 0; fi
 
 fresh=$(table)
 current=$(awk "/^${BEGIN//\//\\/}\$/,/^${END//\//\\/}\$/" "$DOC")
