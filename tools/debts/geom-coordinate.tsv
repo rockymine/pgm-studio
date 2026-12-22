@@ -195,7 +195,6 @@ src/PgmStudio.Build/Painting/SmoothedGround.cs	Table.Of	2
 src/PgmStudio.Build/Painting/SnowCover.cs	SnowCover.Neighbours	4
 src/PgmStudio.Build/Painting/SurfacePatches.cs	SurfacePatches.Least	2
 src/PgmStudio.Build/Painting/SurfacePatches.cs	SurfacePatches.Neighbours	4
-src/PgmStudio.Build/Painting/TerrainPatterns.cs	FieldPattern.Resolve	1
 src/PgmStudio.Build/Painting/TerrainProfile.cs	TerrainProfile.Classify	4
 src/PgmStudio.Build/Painting/TerrainProfile.cs	TerrainProfile.Slope	2
 src/PgmStudio.Build/Reading/BiomeScope.cs	BiomeScope.Paint	4
