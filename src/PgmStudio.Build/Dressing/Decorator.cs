@@ -1,3 +1,5 @@
+using PgmStudio.Build.Overlay;
+using PgmStudio.Build.Paint;
 using PgmStudio.Build.Brushes;
 using PgmStudio.Fields.Noise;
 using PgmStudio.Measures;
@@ -842,6 +844,7 @@ public static class Decorator
         var ring = area.Points.Select(point => new[] { point[0], point[1] }).ToList();
         var images = new List<List<(int X, int Z)>>();
         var laying = new Laying(world);
+        var growths = PlantGrowth.Of(area.Spec, area.Seed);
 
         for (var k = 0; k < context.Symmetry.Order; k++)
         {
@@ -863,12 +866,12 @@ public static class Decorator
             if (held is not null) continue;                              // a fluid's dry bed and bank grow nothing
             if (laying.GetBlock(x, top, z).Id != Blocks.Air) continue;
 
-            var (groundId, groundData) = laying.GetBlock(x, top - 1, z);
-            var share = DressingPalette.SoilShare(groundId, groundData);
+            var below = laying.GetBlock(x, top - 1, z);
+            var share = DressingPalette.SoilShare(below.Id, below.Data);
             if (share <= 0) continue;
 
-            if (PickPlant(area.Spec, area.Seed, x, z, share, groundId, groundData, context.Symmetry)
-                is not { } plant) continue;
+            var position = new MaskPosition((x, z), context.Symmetry.Canonical(x, z), top - 1, Below: below);
+            if (PickPlant(area, growths, in position, share) is not { } plant) continue;
             // Tall grass is the one plant that is cover rather than colour, so it is the one the goal's own
             // ground turns away — the field simply grows its short cover there instead of skipping the cell,
             // which keeps the meadow continuous across a monument instead of ringing it with bare dirt. A
@@ -905,57 +908,12 @@ public static class Decorator
             if (Polygon.PointInRing(x + 0.5, z + 0.5, turned)) yield return (x, z);
     }
 
-    /// <summary>What grows in one cell, or null for bare ground. <see cref="Grows"/> says whether anything grows
-    /// at all — a per-cell draw at the coverage, leaned by a clumping field — and a second, coarser field paints
-    /// flowers in <em>patches</em>, so an area gets fields of one colour rather than confetti.
-    ///
-    /// <para><b>Every field is read at the cell folded into the board's primary image</b>, exactly as a
-    /// terrain pattern is. A noise field is a function of position, so a
-    /// cell and its image sample two different places and grow two different things — one team's meadow thick
-    /// where the other's is bare, a fern on one side of a board and nothing on the other. The fold asks the
-    /// orbit's representative once, so a cell grows what its image grows. What the cell itself still decides
-    /// is what it is made of: <paramref name="soilShare"/> is the paint actually under this block, which is
-    /// symmetric already because it was painted through the same fold.</para></summary>
-    private static Plant? PickPlant(FloraSpec flora, uint seed, int x, int z, double soilShare, int groundId,
-        int groundData, Fold symmetry)
+    private static Plant? PickPlant(FloraProp area, IReadOnlyList<PlantGrowth> growths, in MaskPosition position,
+        double soilShare)
     {
-        var (fx, fz) = symmetry.Canonical(x, z);
-
-        // Farmland is sown rather than grown wild, so the meadow's density field does not thin it.
-        var soil = DressingPalette.SoilOf(groundId);
-        if (soil == Soil.Farmland) return Crop(flora, seed, fx, fz);
-
-        if (!Grows(flora, seed, fx, fz, soilShare)) return null;
-
-        // A mushroom keeps by day only to podzol and mycelium, and mycelium carries nothing else.
-        if (DressingPalette.KeepsMushroom(groundId, groundData) && PatternNoise.Unit(fx, fz, seed + 51) < flora.MushroomShare)
-        {
-            var pick = PatternNoise.Unit(fx, fz, seed + 52);
-            return DressingPalette.Mushrooms[(int)(pick * DressingPalette.Mushrooms.Length) % DressingPalette.Mushrooms.Length];
-        }
-        if (soil == Soil.Mycelium) return null;
-
-        // Dry ground grows only what 1.8 lets stand on it: a cactus on sand, a dead bush on sand or clay.
-        if (soil is Soil.Sand or Soil.Clay)
-        {
-            if (soil == Soil.Sand && Cactus(flora, seed, fx, fz)) return DressingPalette.Cactus;
-            return PatternNoise.Unit(fx, fz, seed + 71) < flora.DeadBushShare ? DressingPalette.DeadBush : null;
-        }
-        if (soil != Soil.Fertile) return null;
-
-        if (flora.TallShare > 0 && PatternNoise.Unit(fx, fz, seed + 61) < flora.TallShare)
-            return PatternNoise.Unit(fx, fz, seed + 62) < flora.FernShare
-                ? DressingPalette.LargeFern : DressingPalette.TallGrass;
-
-        var flowerField = PatternNoise.Fbm(fx, fz, seed + 33, flora.FlowerScale, 2);
-        if (flowerField > 1 - flora.FlowerShare && PatternNoise.Unit(fx, fz, seed + 44) < 0.7)
-        {
-            var pick = PatternNoise.Unit(fx, fz, seed + 88);
-            return DressingPalette.Flowers[(int)(pick * DressingPalette.Flowers.Length) % DressingPalette.Flowers.Length];
-        }
-        if (groundId == Blocks.Dirt && PatternNoise.Unit(fx, fz, seed + 71) < flora.DeadBushShare) return DressingPalette.DeadBush;
-        return PatternNoise.Unit(fx, fz, seed + 21) < flora.FernShare
-            ? DressingPalette.Fern : DressingPalette.Grass;
+        var (x, z) = position.Sample;
+        if (DressingPalette.SoilOf(position.Below.Id) == Soil.Farmland) return Crop(area.Spec, area.Seed, x, z);
+        return Grows(area.Spec, area.Seed, x, z, soilShare) ? PlantGrowth.At(growths, in position) : null;
     }
 
     /// <summary>Whether the canonical cell <c>(fx, fz)</c> carries cover at all. Every cell draws for itself
