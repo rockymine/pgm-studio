@@ -196,6 +196,20 @@ public sealed class DebugBoardSvgTests
         await Assert.That(Math.Max(image.Width, image.Height)).IsLessThanOrEqualTo(DebugBoardPng.LongestSide);
     }
 
+    /// <summary>The legend of a mosaic fills columns across the sheet, so many colours add few rows.</summary>
+    [Test]
+    public async Task The_legend_of_a_mosaic_is_laid_out_in_columns()
+    {
+        int HeightWith(int colours)
+        {
+            var board = new DebugBoard { Heights = Hill() };
+            for (var index = 0; index < colours; index++) board.Region(new ColumnRect(index, 0, index + 1, 1), $"zone {index}", $"#0000{index:x2}");
+            return PngReader.Decode(DebugMosaic.Png([new DebugTile(board, DebugView.Full, "zones")], columns: 1, tileWidth: 900)).Height;
+        }
+
+        await Assert.That(HeightWith(6)).IsEqualTo(HeightWith(2));
+    }
+
     /// <summary>A mosaic numbers its tiles from 1 and keeps every tile's definitions apart, so one tile's clip cannot cut another.</summary>
     [Test]
     public async Task A_mosaic_numbers_its_tiles_and_keeps_their_ids_apart()

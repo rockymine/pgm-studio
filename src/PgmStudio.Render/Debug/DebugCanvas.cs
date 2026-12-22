@@ -21,32 +21,32 @@ internal abstract class DebugCanvas
     public abstract void Shifted(int down, Action draw);
 
     /// <summary>Runs <paramref name="draw"/> with everything outside the rectangle cut off.</summary>
-    public abstract void Clipped(int x, int y, int width, int height, Action draw);
+    public abstract void Clipped(int left, int top, int width, int height, Action draw);
 
     /// <summary>Runs <paramref name="draw"/> with rectangle edges kept sharp.</summary>
     public abstract void Crisp(Action draw);
 
-    public abstract void Fill(double x, double y, double width, double height, string color, double opacity = 1);
+    public abstract void Fill(double left, double top, double width, double height, string color, double opacity = 1);
 
     /// <summary>The hatch over roofed blocks.</summary>
-    public abstract void Roof(double x, double y, double width, double height);
+    public abstract void Roof(double left, double top, double width, double height);
 
     /// <summary>A rectangle with a border, filled where <paramref name="fill"/> is given.</summary>
-    public abstract void Box(double x, double y, double width, double height, string? fill, double fillOpacity, string stroke, double strokeWidth);
+    public abstract void Box(double left, double top, double width, double height, string? fill, double fillOpacity, string stroke, double strokeWidth);
 
     public abstract void Line(double fromX, double fromY, double toX, double toY, DebugPen pen);
 
     /// <summary>Several lines drawn as one stroke.</summary>
     public abstract void Lines(IReadOnlyList<(double FromX, double FromY, double ToX, double ToY)> lines, DebugPen pen);
 
-    public abstract void Dot(double x, double y, double radius, string? fill, string stroke, double strokeWidth);
+    public abstract void Dot(double across, double down, double radius, string? fill, string stroke, double strokeWidth);
 
-    /// <summary>A text whose baseline lies at <paramref name="y"/>.</summary>
-    public abstract void Text(double x, double y, string text, DebugInk ink);
+    /// <summary>A text whose baseline lies at <paramref name="baseline"/>.</summary>
+    public abstract void Text(double left, double baseline, string text, DebugInk ink);
 
     /// <summary>The pixels a character takes on average at a text size.</summary>
     public abstract double CharacterWidth(double size);
 
     /// <summary>A picture inside this one, scaled to the width it is given.</summary>
-    public abstract void Nested(int x, int y, int width, int height, DebugFrame frame, Action<DebugCanvas> draw);
+    public abstract void Nested(int left, int top, int width, int height, DebugFrame frame, Action<DebugCanvas> draw);
 }

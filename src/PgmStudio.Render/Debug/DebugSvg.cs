@@ -30,9 +30,9 @@ internal sealed class DebugSvg : DebugCanvas
 
     public override void Shifted(int down, Action draw) => Group($"transform='translate(0 {down})'", draw);
 
-    public override void Clipped(int x, int y, int width, int height, Action draw)
+    public override void Clipped(int left, int top, int width, int height, Action draw)
     {
-        Add($"<clipPath id='{prefix}plot'><rect x='{x}' y='{y}' width='{width}' height='{height}'/></clipPath>");
+        Add($"<clipPath id='{prefix}plot'><rect x='{left}' y='{top}' width='{width}' height='{height}'/></clipPath>");
         Group($"clip-path='url(#{prefix}plot)'", draw);
     }
 
@@ -45,13 +45,13 @@ internal sealed class DebugSvg : DebugCanvas
         svg.Append("</g>");
     }
 
-    public override void Fill(double x, double y, double width, double height, string color, double opacity = 1) =>
-        Add($"<rect x='{x:0.##}' y='{y:0.##}' width='{width:0.##}' height='{height:0.##}' fill='{color}'{Opacity("fill", opacity)}/>");
+    public override void Fill(double left, double top, double width, double height, string color, double opacity = 1) =>
+        Add($"<rect x='{left:0.##}' y='{top:0.##}' width='{width:0.##}' height='{height:0.##}' fill='{color}'{Opacity("fill", opacity)}/>");
 
-    public override void Roof(double x, double y, double width, double height) => Fill(x, y, width, height, $"url(#{prefix}roof)");
+    public override void Roof(double left, double top, double width, double height) => Fill(left, top, width, height, $"url(#{prefix}roof)");
 
-    public override void Box(double x, double y, double width, double height, string? fill, double fillOpacity, string stroke, double strokeWidth) =>
-        Add($"<rect x='{x:0.##}' y='{y:0.##}' width='{width:0.##}' height='{height:0.##}' fill='{fill ?? "none"}'{Opacity("fill", fillOpacity)} stroke='{stroke}' stroke-width='{strokeWidth:0.##}'/>");
+    public override void Box(double left, double top, double width, double height, string? fill, double fillOpacity, string stroke, double strokeWidth) =>
+        Add($"<rect x='{left:0.##}' y='{top:0.##}' width='{width:0.##}' height='{height:0.##}' fill='{fill ?? "none"}'{Opacity("fill", fillOpacity)} stroke='{stroke}' stroke-width='{strokeWidth:0.##}'/>");
 
     public override void Line(double fromX, double fromY, double toX, double toY, DebugPen pen) =>
         Add($"<line x1='{fromX:0.##}' y1='{fromY:0.##}' x2='{toX:0.##}' y2='{toY:0.##}'{Stroke(pen)}/>");
@@ -63,14 +63,14 @@ internal sealed class DebugSvg : DebugCanvas
         Add($"' fill='none'{Stroke(pen)}/>");
     }
 
-    public override void Dot(double x, double y, double radius, string? fill, string stroke, double strokeWidth) =>
-        Add($"<circle cx='{x:0.##}' cy='{y:0.##}' r='{radius:0.##}' fill='{fill ?? "none"}' stroke='{stroke}' stroke-width='{strokeWidth:0.##}'/>");
+    public override void Dot(double across, double down, double radius, string? fill, string stroke, double strokeWidth) =>
+        Add($"<circle cx='{across:0.##}' cy='{down:0.##}' r='{radius:0.##}' fill='{fill ?? "none"}' stroke='{stroke}' stroke-width='{strokeWidth:0.##}'/>");
 
-    public override void Text(double x, double y, string text, DebugInk ink)
+    public override void Text(double left, double baseline, string text, DebugInk ink)
     {
         var weight = ink.Bold ? " font-weight='bold'" : "";
         var anchor = ink.Anchor switch { DebugAnchor.Middle => " text-anchor='middle'", DebugAnchor.End => " text-anchor='end'", _ => "" };
-        Add($"<text x='{x:0.##}' y='{y:0.##}' font-size='{ink.Size:0.##}'{weight}{anchor} fill='{ink.Color}'");
+        Add($"<text x='{left:0.##}' y='{baseline:0.##}' font-size='{ink.Size:0.##}'{weight}{anchor} fill='{ink.Color}'");
         if (ink.Halo is { } halo)
             Add($" stroke='{halo}' stroke-width='{ink.HaloWidth:0.##}'{Opacity("stroke", ink.HaloOpacity)} paint-order='stroke'");
         svg.Append('>').Append(Escaped(text)).Append("</text>");
@@ -80,10 +80,10 @@ internal sealed class DebugSvg : DebugCanvas
 
     internal static double WidthAt(double size) => size * 0.6;
 
-    public override void Nested(int x, int y, int width, int height, DebugFrame frame, Action<DebugCanvas> draw)
+    public override void Nested(int left, int top, int width, int height, DebugFrame frame, Action<DebugCanvas> draw)
     {
         var inner = new DebugSvg(svg, $"{prefix}t{nested++}-");
-        inner.Open(string.Create(CultureInfo.InvariantCulture, $"x='{x}' y='{y}' width='{width}' height='{height}'"), frame);
+        inner.Open(string.Create(CultureInfo.InvariantCulture, $"x='{left}' y='{top}' width='{width}' height='{height}'"), frame);
         draw(inner);
         svg.Append("</svg>");
     }
