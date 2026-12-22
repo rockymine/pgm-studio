@@ -112,8 +112,8 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 |---|---|---|---|
 | `Analysis` | 29 | 5,088 | `Playability/` 18 · `Region/` 3 · `Suggest/` 3 · `Footprint/` 2 · `Scan/` 2 · 1 at root |
 | `Api` | 181 | 25,271 | `Endpoints/` 88 · `Services/` 72 · `Access/` 14 · `Http/` 3 · 4 at root |
-| `Build` | 269 | 45,515 | `Composition/` 86 (nested) · `Sketch/` 26 · `Reading/` 23 · `Render/` 22 · `Stamping/` 21 · `Painting/` 19 · `Dressing/` 17 · `Place/` 12 · `Houses/` 11 · `Brushes/` 9 · `Builder/` 5 · `Scan/` 5 · `Views/` 4 · `Lay/` 3 · `Library/` 1 (nested) · `Suggest/` 1 · 4 at root |
-| `Client` | 292 | 32,926 | `Features/` 153 (nested) · `Components/` 108 (nested) · `Pages/` 17 · `Models/` 6 · `Layout/` 5 · 3 at root |
+| `Build` | 269 | 45,559 | `Composition/` 86 (nested) · `Sketch/` 26 · `Reading/` 23 · `Render/` 22 · `Stamping/` 21 · `Painting/` 19 · `Dressing/` 17 · `Place/` 12 · `Houses/` 11 · `Brushes/` 9 · `Builder/` 5 · `Scan/` 5 · `Views/` 4 · `Lay/` 3 · `Library/` 1 (nested) · `Suggest/` 1 · 4 at root |
+| `Client` | 292 | 32,929 | `Features/` 153 (nested) · `Components/` 108 (nested) · `Pages/` 17 · `Models/` 6 · `Layout/` 5 · 3 at root |
 | `Contracts` | 34 | 4,034 | flat |
 | `Criteria` | 26 | 943 | `Pieces/` 8 · `Judging/` 5 · `Goals/` 4 · `Zones/` 4 · `Ground/` 2 · `Layout/` 2 · `Blocks/` 1 |
 | `Data` | 25 | 3,808 | `Features/` 6 · `Theme/` 6 · `Map/` 5 · `Access/` 3 · `Compose/` 3 · `Schema/` 2 |
@@ -121,13 +121,13 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 | `Fields` | 8 | 380 | `Noise/` 3 · `Grids/` 2 · `Random/` 2 · `Cells/` 1 |
 | `Geom` | 84 | 8,785 | `Shapes/` 24 (nested) · `Atoms/` 15 · `Algorithms/` 12 · `Relief/` 12 · `Raster/` 6 · `Render/` 6 · `Frame/` 4 · `Relation/` 3 · `Alignment/` 2 |
 | `Import` | 6 | 1,146 | flat |
-| `Intent` | 18 | 3,831 | `Match/` 7 · `Objectives/` 5 · `Regions/` 5 · `Symmetry/` 1 |
+| `Intent` | 18 | 3,839 | `Match/` 7 · `Objectives/` 5 · `Regions/` 5 · `Symmetry/` 1 |
 | `Measures` | 29 | 2,290 | `Relations/` 8 · `Extent/` 7 · `Distance/` 5 · `Space/` 4 · `HeightDifference/` 2 · `Sight/` 2 · `Cover/` 1 |
 | `Migrations` | 129 | 10,453 | `Migrations/` 126 (nested) · 3 at root |
 | `Minecraft` | 36 | 5,216 | `Blocks/` 12 · `Movement/` 10 · `Anvil/` 8 · `Textures/` 6 |
 | `Pgm` | 64 | 13,364 | `Write/` 35 · `Edit/` 14 · `Read/` 13 · `Check/` 2 |
 | `Render` | 10 | 1,279 | `Debug/` 10 |
-| `Vocabulary` | 86 | 6,480 | `Words/` 60 · `Answer/` 23 · `Writing/` 3 |
+| `Vocabulary` | 86 | 6,483 | `Words/` 60 · `Answer/` 23 · `Writing/` 3 |
 | `World` | 9 | 733 | `Log/` 3 · `Piece/` 3 · `Commit/` 2 · `File/` 1 |
 <!-- /census -->
 
