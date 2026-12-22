@@ -53,8 +53,6 @@ public partial class ConfigureTool : IDisposable
     // derived at export, not authored) and the World · Symmetry step (the sketch states it) — see LoadOriginAsync.
     private ConfigurePhase[] phases = ConfigurePhases.All;
     private bool fromSketch;
-    /// <summary>The symmetry a sketch-origin map was drawn to, as the intent states one; null for none.</summary>
-    private JsonObject? sketchSymmetry;
 
     private ConfigurePhase Phase => phases[phaseIndex];
     private int LastStep => Math.Max(0, Phase.Steps.Length - 1);
@@ -161,7 +159,6 @@ public partial class ConfigureTool : IDisposable
         loaded = true;
         await Task.WhenAll(LoadNameAsync(), LoadIntentAsync(), LoadOriginAsync());
         SeedMetaNameFromMap();   // a sketched/imported map's name lives on the row, not (yet) in the intent
-        SeedSymmetryFromSketch();
         furthest = Math.Max(furthest, SliceFurthest());
         ready = true;            // only now may the phase bodies mount and read the loaded intent
     }
@@ -197,36 +194,10 @@ public partial class ConfigureTool : IDisposable
                         "world" => p with { Steps = [.. p.Steps.Where(label => label != "Symmetry")] },
                         _ => p,
                     })];
-                    sketchSymmetry = await LoadSketchSymmetryAsync();
                 }
             }
         }
         catch { /* keep the default phases */ }
-    }
-
-    /// <summary>The symmetry the sketch's setup states, in the intent's shape; null where it states none.</summary>
-    private async Task<JsonObject?> LoadSketchSymmetryAsync()
-    {
-        using var read = await Http.GetAsync($"api/map/{Slug}/sketch");
-        if (!read.IsSuccessStatusCode) return null;
-        var setup = (JsonNode.Parse(await read.Content.ReadAsStringAsync()) as JsonObject)?["setup"] as JsonObject;
-        var mode = setup?["mirror_mode"]?.GetValue<string>();
-        if (FoldModes.OfWord(mode) is null or FoldMode.None) return null;
-        var center = setup!["center"] as JsonObject;
-        return new JsonObject
-        {
-            ["mode"] = mode,
-            ["centerX"] = center?["cx"]?.GetValue<double>() ?? 0,
-            ["centerZ"] = center?["cz"]?.GetValue<double>() ?? 0,
-        };
-    }
-
-    // A sketch-origin map takes the symmetry its sketch was drawn to, so the steps that turn a spawn or a wool about
-    // the centre read it without asking. Not marked dirty: like the name, it is stored with the next save.
-    private void SeedSymmetryFromSketch()
-    {
-        if (sketchSymmetry is null || intent is null || intent["symmetry"] is not null) return;
-        intent["symmetry"] = sketchSymmetry;
     }
 
     private async Task LoadNameAsync()

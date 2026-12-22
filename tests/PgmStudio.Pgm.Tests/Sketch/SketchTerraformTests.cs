@@ -35,7 +35,7 @@ public sealed class SketchTerraformTests
     private static string LayoutJson(string modifiers, string mode = "none", string roomShapes = "", string otherLayers = "",
                                      bool fixes = true) =>
         $$"""
-        { "setup": { "mirror_mode": "{{mode}}", "center": { "cx": 20, "cz": 20 } },
+        { "symmetry": { "mode": "{{mode}}", "centerX": 20, "centerZ": 20 },
           "layers": [ {{Ground.Replace("{0}", roomShapes.Length == 0 ? "" : "," + roomShapes)}} {{otherLayers}} ],
           "modifiers": [ {{modifiers}} ]{{(fixes ? "" : ", \"fixes\": 0")}} }
         """;
@@ -205,7 +205,7 @@ public sealed class SketchTerraformTests
             ], "groups": [] } }
             """;
         var layout = SketchLayout.Parse($$"""
-            { "setup": { "mirror_mode": "none", "center": { "cx": 20, "cz": 20 } }, "layers": [ {{slab}} ],
+            { "symmetry": { "mode": "none", "centerX": 20, "centerZ": 20 }, "layers": [ {{slab}} ],
               "modifiers": [ { "id": "dig", "op": "crater", "floor": 0,
                 "mask": { "areas": [ { "kind": "ellipse", "at": [20.5, 20.5], "rx": 6, "rz": 6 } ], "mirror": false } } ] }
             """)!;
@@ -364,7 +364,7 @@ public sealed class SketchTerraformTests
 
         await Assert.That(cut["modifiers"]!.AsArray().Count).IsEqualTo(1);
         await Assert.That(cut["layers"]!.ToJsonString()).IsEqualTo(whole["layers"]!.ToJsonString());
-        await Assert.That(cut["setup"]!.ToJsonString()).IsEqualTo(whole["setup"]!.ToJsonString());
+        await Assert.That(cut["symmetry"]!.ToJsonString()).IsEqualTo(whole["symmetry"]!.ToJsonString());
     }
 
     [Test]

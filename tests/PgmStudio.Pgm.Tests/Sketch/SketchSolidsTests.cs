@@ -24,7 +24,7 @@ public sealed class SketchSolidsTests
 
     private static SketchLayout Layout(string layers, string mode = "none", string modifiers = "") =>
         SketchLayout.Parse($$"""
-            { "setup": { "mirror_mode": "{{mode}}", "center": { "cx": 20, "cz": 20 } },
+            { "symmetry": { "mode": "{{mode}}", "centerX": 20, "centerZ": 20 },
               "layers": [ {{layers}} ], "modifiers": [ {{modifiers}} ] }
             """)!;
 

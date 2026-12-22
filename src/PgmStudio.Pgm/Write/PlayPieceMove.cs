@@ -13,11 +13,11 @@ public static class PlayPieceMove
     /// a room's building — stands at <paramref name="placed"/>, or the findings that stopped it and a null
     /// intent. Pure: the caller stores and projects.</summary>
     public static (MapIntent? Intent, Findings Refused) Apply(
-        MapIntent intent, string id, string? part, Rectangle placed, bool alone = false, Fold? board = null,
+        MapIntent intent, string id, string? part, Rectangle placed, bool alone = false,
         int wing = 0)
     {
         var building = part == StructuralRoles.Building;
-        var symmetry = intent.Symmetry ?? board;
+        var symmetry = intent.Symmetry;
         var mode = symmetry?.Mode;
         if (PlayIds.RoomOfMarker(id) is { } room && Marker(intent, room, part, placed, symmetry, alone) is { } marked)
             return marked;
@@ -259,10 +259,10 @@ public static class PlayPieceMove
     /// <c>building</c>, its building alone — turned <paramref name="quarters"/> quarter turns clockwise seen from
     /// above, and its orbit images with it, or the findings that stopped it and a null intent.</summary>
     public static (MapIntent? Intent, Findings Refused) Turn(
-        MapIntent intent, string id, string? part, int quarters, bool alone = false, Fold? board = null)
+        MapIntent intent, string id, string? part, int quarters, bool alone = false)
     {
         var building = part == StructuralRoles.Building;
-        var symmetry = intent.Symmetry ?? board;
+        var symmetry = intent.Symmetry;
         var mode = symmetry?.Mode;
         if (intent.Spawns.FindIndex(spawn => spawn.Id == id) is var spawnAt and >= 0)
         {
@@ -400,9 +400,9 @@ public static class PlayPieceMove
     /// left where it stands, and its images turned the same way under a rotation and the other way under a
     /// reflection; or the findings that stopped it and a null intent.</summary>
     public static (MapIntent? Intent, Findings Refused) Face(
-        MapIntent intent, string id, int quarters, bool alone = false, Fold? board = null)
+        MapIntent intent, string id, int quarters, bool alone = false)
     {
-        var symmetry = intent.Symmetry ?? board;
+        var symmetry = intent.Symmetry;
         if (intent.Spawns.FindIndex(spawn => spawn.Id == id) is not (var spawnAt and >= 0))
             return Refuse(RequestRules.NoSuchSubject, "id", $"the map has no spawn with the id '{id}'", id);
         var spawns = Images(intent.Spawns, spawnAt, entry => entry.Stamp, symmetry, alone, (entry, step) =>

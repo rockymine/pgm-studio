@@ -103,7 +103,7 @@ public sealed class PieceListTests
     }
 
     private static BuildOptions Options(Fold fold) => new(
-        RoomShells.BuiltIn, fold, (_, _, _) => new CellPaint(TerrainTheme.Default), [], [], [], null, null, ChestLoadouts.Seeded);
+        RoomShells.BuiltIn, (_, _, _) => new CellPaint(TerrainTheme.Default), [], [], [], null, null, ChestLoadouts.Seeded);
 
     private static MapIntent Board(Fold fold) => new()
     {

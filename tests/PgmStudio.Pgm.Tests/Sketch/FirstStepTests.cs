@@ -13,7 +13,7 @@ public sealed class FirstStepTests
     // climbs 4 blocks to a flat entry plate with cheek walls beside it.
     private static string Board(string mode = "none") => $$"""
     {
-      "setup": { "mirror_mode": "{{mode}}", "center": { "cx": 0, "cz": 0 } },
+      "symmetry": { "mode": "{{mode}}", "centerX": 0, "centerZ": 0 },
       "layers": [{ "id": "ground", "base_y": 0, "layout": {
         "shapes": [
           { "id": "land", "type": "polygon", "operation": "add", "floor": 0,

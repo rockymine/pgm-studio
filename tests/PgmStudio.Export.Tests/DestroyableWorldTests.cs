@@ -196,8 +196,7 @@ public sealed class DestroyableWorldTests
     {
         var intent = new TestBoard(name: "Mesa Probe").Monument(new DestroyableIntent { Anchor = new Pt(10, 9, 10) }).Intent();
         const string layoutJson = """
-            {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},
-             "layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
+            {"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
                {"id":"mesa","type":"rectangle","operation":"add",
                 "min_x":-30,"min_z":-30,"max_x":30,"max_z":30,"height":30}
              ],"groups":[]} }]}
@@ -288,7 +287,7 @@ public sealed class DestroyableWorldTests
     // ── an intent stated straight onto a flat board ──────────────────────────────────────────────
     private const string FlatLayout =
         """
-        {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":8}],"groups":[]} }]}
+        {"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":8}],"groups":[]} }]}
         """;
 
     private static MapIntent OnFlat(params DestroyableIntent[] destroyables) => new()

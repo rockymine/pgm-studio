@@ -127,12 +127,8 @@ internal static class BoardCompiler
 
         return new SketchLayout
         {
-            Setup = new SketchSetup
-            {
-                MirrorMode = d.Mode.Word(),
-                Center = new SketchCenter { Cx = 0, Cz = 0 },
-                Bbox = FannedBbox(shapes, d),
-            },
+            Setup = new SketchSetup { Bbox = FannedBbox(shapes, d) },
+            Symmetry = d.Fold,
             Layers = [SketchLayer.Ground(shapes, islands)],
         };
     }
@@ -264,6 +260,7 @@ internal static class BoardCompiler
 
         var intent = PlayIds.Assign(new MapIntent
         {
+            Symmetry = d.Fold,
             Teams = teams,
             MaxPlayers = plan.MaxPlayers,
             Spawns = spawns,

@@ -28,14 +28,14 @@ checks.add("the browser is handed the world ZIP", saved.suggestedFilename() === 
   saved.suggestedFilename());
 checks.add("the map now has its world", (await api(`/map/${unbuilt.slug}/state`)).artifacts.world);
 
-checks.section("a map with no game settings says why and saves nothing");
-// A draft of its own: the layout alone, with no intent beside it.
+checks.section("a map with no spawn says why and saves nothing");
+// A draft of its own: the layout, beside an intent that states only the symmetry.
 const unset = await api("/sketch", { method: "POST", body: { name: "E2E no settings" } });
 await api(`/map/${unset.slug}/sketch`, { method: "PUT", body: seed.layout });
 let unexpected = null;
 page.on("download", (file) => { unexpected = file.suggestedFilename(); });
 await page.goto(`${BASE}/maps/${unset.slug}/sketch`, { waitUntil: "networkidle" });
-await download.waitFor({ timeout: 60000 });
+await page.locator(".problems-btn", { hasText: "Download blocked" }).waitFor({ timeout: 60000 });
 await download.click();
 const problems = page.locator(".problems-pop");
 await problems.waitFor({ timeout: 180000 });
@@ -44,16 +44,14 @@ checks.add("the problems button says the map can't be downloaded", button.includ
 const said = (await problems.textContent()) ?? "";
 checks.add("the refusal is the export's own sentence", said.includes("spawn"), said.trim());
 checks.add("nothing is saved", unexpected === null, unexpected ?? "");
-const configure = problems.locator("a", { hasText: "Open Configure" }).first();
-checks.add("it offers Configure, where the game is set up",
-  (await configure.getAttribute("href"))?.endsWith(`maps/${unset.slug}/configure`) ?? false);
+checks.add("a missing spawn is answered on the drawing and not sent to Configure",
+  await problems.locator("a", { hasText: "Open Configure" }).count() === 0);
 clearFaults(page);   // the export's 409 is the refusal this section asked for
 
 checks.section("a board whose sides no walk joins says so before Download, and the export refuses it");
 // Two plates two blocks apart with nothing drawn or buildable between them: a jump clears the gap, a walk does not.
-const cut = await api("/sketch", { method: "POST", body: { name: "E2E cut board" } });
+const cut = await api("/sketch", { method: "POST", body: { name: "E2E cut board", mode: "none" } });
 await api(`/map/${cut.slug}/sketch`, { method: "PUT", body: {
-  setup: { mirror_mode: "none", center: { cx: 0, cz: 0 } },
   layers: [{ id: "ground", name: "Ground", base_y: 0, layout: {
     shapes: [
       { id: "west", type: "rectangle", operation: "add", min_x: -40, min_z: -20, max_x: -1, max_z: 20, floor: 0, height: 1 },

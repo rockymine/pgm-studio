@@ -878,12 +878,7 @@ tone: a neighbour's height is a subtraction rather than an estimate, and the hou
 and goals overprinted on it say what the ground carries rather than leaving a reader to guess from shape
 alone. `surface` answers whether a board's paint is the palette it was authored from — a whole tone family
 taken where two members were meant reads as the noise it is. `mirror` answers whether a board somebody
-believes is symmetric actually is, and **the fold it compares against is the layout's own**
-`setup.mirror_mode` and centre — the mode the rasteriser fans every mirroring group by, so the turn the blocks
-actually took. The intent carries a symmetry of its own and it is the fallback rather than the first answer:
-that one fans the *intent* (a spawn, a goal) and a board compiled from a plan leaves it unset, so a read
-taking it first answers `none`, compares every column with itself and reports a board that does not fold as
-perfectly folded — the one read built to catch an asymmetry, silent on the boards it was built for.
+believes is symmetric actually is, comparing the world with itself through the symmetry the intent states.
 
 `slopes` answers where the ground is too steep to be crossed for free, the way `heightmap` answers its overall
 shape: a cliff reads as a line of `#`, a ramp as a band of `.` running through it, and ground graded past

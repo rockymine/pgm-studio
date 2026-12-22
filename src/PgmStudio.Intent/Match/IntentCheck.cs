@@ -4,21 +4,13 @@ using PgmStudio.World;
 
 namespace PgmStudio.Intent;
 
-/// <summary>
-/// The rules about the play pieces themselves, asked of the intent: what a map holds, what a goal or a wool
-/// states, and where a spawn, its iron and a room stand in the region they are placed on, each read off the
-/// pieces the map actually builds.
-///
-/// <para>A unit is asked once, by its authored image — a spawn's mirror stands where the symmetry carries it
-/// and answers the same — and the board's symmetry is the intent's, or the sketch's where it states none.</para>
-/// </summary>
+/// <summary>What the play pieces of an intent break by themselves; a unit is asked once, by its authored image.</summary>
 public static class IntentCheck
 {
-    /// <summary>What the intent's play pieces break, under <paramref name="board"/>'s symmetry where the intent
-    /// states none.</summary>
-    public static Findings Check(MapIntent intent, Fold? board = null)
+    /// <summary>What the intent's play pieces break.</summary>
+    public static Findings Check(MapIntent intent)
     {
-        var symmetry = intent.Symmetry ?? board;
+        var symmetry = intent.Symmetry;
         var wools = intent.Wools ?? [];
         var goals = intent.Destroyables ?? [];
         var cores = intent.Cores ?? [];
@@ -85,7 +77,7 @@ public static class IntentCheck
                     Subjects: [core.Id]));
         }
 
-        var teams = Teams(intent, board);
+        var teams = Teams(intent);
         if (teams != 2)
             foreach (var (kind, count) in new[] { ("monuments", goals.Count), ("cores", cores.Count) })
                 if (count > 0)
@@ -135,8 +127,8 @@ public static class IntentCheck
     }
 
     /// <summary>How many teams the map plays: the ones it states, else as many as its symmetry has images.</summary>
-    public static int Teams(MapIntent intent, Fold? board = null) =>
-        intent.Teams is { Count: > 0 } stated ? stated.Count : (intent.Symmetry ?? board ?? Fold.None).Order;
+    public static int Teams(MapIntent intent) =>
+        intent.Teams is { Count: > 0 } stated ? stated.Count : (intent.Symmetry ?? Fold.None).Order;
 
     private static bool Authored(PieceId stamp) => string.IsNullOrEmpty(stamp.Kind) || stamp.Image == 0;
 

@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Build.Builder;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
@@ -16,8 +17,7 @@ public sealed class StrokeReadTests
     // so these abut without a gap between them.
     private const string Stepped =
         """
-        {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},
-         "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
+        {"layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
             {"id":"a","type":"rectangle","operation":"add","min_x":-30,"min_z":-30,"max_x":0,"max_z":30,"height":8},
             {"id":"b","type":"rectangle","operation":"add","min_x":0,"min_z":-30,"max_x":30,"max_z":30,"height":10}],
           "groups":[]}}],
@@ -31,8 +31,8 @@ public sealed class StrokeReadTests
         Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
     };
 
-    private static StrokeRead.Walked Walk(string layout, string id = "lane", int image = 0) =>
-        StrokeRead.Of(WorldBuilder.Build(layout, Intent()), id, image)!;
+    private static StrokeRead.Walked Walk(string layout, string id = "lane", int image = 0, MapIntent? stated = null) =>
+        StrokeRead.Of(WorldBuilder.Build(layout, stated ?? Intent()), id, image)!;
 
     [Test]
     public async Task The_walk_follows_the_strokes_own_line_end_to_end()
@@ -83,8 +83,7 @@ public sealed class StrokeReadTests
         // to pave, so the walk still answers and every station of it is unpaved.
         const string OffTheBoard =
             """
-            {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},
-             "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
+            {"layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
                 {"id":"a","type":"rectangle","operation":"add","min_x":-30,"min_z":-30,"max_x":0,"max_z":30,"height":8}],
               "groups":[]}}],
              "dressing":{"props":[
@@ -106,11 +105,11 @@ public sealed class StrokeReadTests
         // The same stepped board mirrored, with the lane off the centre line so its image is a second road
         // rather than itself: the two are congruent and each answers for the ground it stands on.
         var mirrored = Stepped
-            .Replace("\"mirror_mode\":\"none\"", "\"mirror_mode\":\"rot_180\"")
             .Replace("[[-20,0],[20,0]]", "[[-20,-10],[20,-10]]");
 
-        var first = Walk(mirrored);
-        var second = Walk(mirrored, image: 1);
+        var turned = Intent() with { Symmetry = new Fold(FoldMode.Rot180) };
+        var first = Walk(mirrored, stated: turned);
+        var second = Walk(mirrored, image: 1, stated: turned);
 
         await Assert.That(first.Images).IsEqualTo(2);
         await Assert.That(second.Image).IsEqualTo(1);

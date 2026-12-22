@@ -18,7 +18,6 @@ const { slug } = await api("/sketch", { method: "POST", body: { name: "E2E piece
 await api(`/map/${slug}/sketch`, {
   method: "PUT",
   body: {
-    setup: { mirror_mode: "rot_180", center: { cx: 0, cz: 0 } },
     layers: [{ id: "ground", layout: { shapes: [
       { id: "land", type: "rectangle", operation: "add", min_x: -60, min_z: -30, max_x: 60, max_z: 30, height: 9 },
     ], groups: [] } }],

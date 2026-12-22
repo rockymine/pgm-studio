@@ -11,7 +11,7 @@ public sealed class StagedWorldTests
     // A plate ten thick with a level raising x −10 to 10 to the top of course 29.
     private const string Hill =
         """
-        {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
+        {"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
           {"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":10}],
          "groups":[]} }],
          "modifiers": [
@@ -35,7 +35,7 @@ public sealed class StagedWorldTests
     // The plate with a mesa standing on it, a modifier stating an id and one stating none.
     private const string Stood =
         """
-        {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
+        {"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
           {"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":10},
           {"id":"mesa","type":"rectangle","operation":"add","height_mode":"level","min_x":20,"min_z":20,"max_x":30,"max_z":30,"height":18}],
          "groups":[]} }],

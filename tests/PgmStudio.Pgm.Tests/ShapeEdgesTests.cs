@@ -11,8 +11,7 @@ namespace PgmStudio.Pgm.Tests;
 public sealed class ShapeEdgesTests
 {
     private static SketchLayout Board(string mode) => SketchLayout.Stated($$$"""
-        {"setup":{"mirror_mode":"{{{mode}}}","center":{"cx":0,"cz":0}},
-         "layers":[{"id":"ground","name":"Ground","base_y":0,"layout":{
+        {"symmetry":{"mode":"{{{mode}}}","centerX":0,"centerZ":0},"layers":[{"id":"ground","name":"Ground","base_y":0,"layout":{
            "shapes":[
              {"id":"moor-12","type":"polygon","operation":"add","height":12,
               "vertices":[[0,0],[40,0],[40,40],[0,40]]},

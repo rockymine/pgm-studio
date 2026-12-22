@@ -1,3 +1,5 @@
+using PgmStudio.Intent;
+using PgmStudio.Geom;
 ﻿using System.Net;
 using System.Net.Http.Json;
 using System.Text;
@@ -57,7 +59,7 @@ public sealed class SketchEndpointTests
         await Assert.That(slug).IsNotNull();
 
         var layout = await client.GetFromJsonAsync<JsonElement>($"/api/map/{slug}/sketch");
-        await Assert.That(layout.EnumerateObject().Select(field => field.Name)).IsEquivalentTo(new[] { "layers" });
+        await Assert.That(layout.EnumerateObject().Select(field => field.Name)).IsEquivalentTo(new[] { "layers", "symmetry" });
 
         var ground = layout.GetProperty("layers")[0];
         await Assert.That(ground.GetProperty("id").GetString()).IsEqualTo("ground");
@@ -77,14 +79,13 @@ public sealed class SketchEndpointTests
         await ApiTestFactory.ResetSchemaAsync();
         using var client = ApiTestFactory.Shared.CreateClient();
 
-        var slug = (await (await client.PostAsJsonAsync("/api/sketch", new { name = "Mid edit" }))
+        var slug = (await (await client.PostAsJsonAsync("/api/sketch", new { name = "Mid edit", mode = "none" }))
             .Content.ReadFromJsonAsync<JsonElement>()).GetProperty("slug").GetString()!;
 
         // A shape stating both a palette and a material — SK24, the fault an author meets halfway through
         // repainting one: the material is written before the palette is taken off.
         const string refused = """
-            {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},
-             "layers":[
+            {"layers":[
                {"id":"rock","base_y":0,"layout":{"shapes":[
                   {"id":"mass","type":"rectangle","operation":"add","min_x":-15,"min_z":-10,"max_x":15,"max_z":10,"floor":0,"height":30,
                    "theme":"stone","material":{"kind":"solid","id":1}}],
@@ -132,8 +133,7 @@ public sealed class SketchEndpointTests
             .Content.ReadFromJsonAsync<JsonElement>()).GetProperty("slug").GetString()!;
 
         const string layout = """
-            {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},
-             "layers":[{"base_y":0,"layout":{
+            {"layers":[{"base_y":0,"layout":{
                "shapes":[{"id":"s1","type":"rectangle","operation":"add",
                           "min_x":-20,"max_x":20,"min_z":-20,"max_z":20,"floor":8,"height":12}],
                "groups":[{"id":"i","name":"I","shapeIds":["s1"]}]}}]}
@@ -159,14 +159,13 @@ public sealed class SketchEndpointTests
         await ApiTestFactory.ResetSchemaAsync();
         using var client = ApiTestFactory.Shared.CreateClient();
 
-        var slug = (await (await client.PostAsJsonAsync("/api/sketch", new { name = "Previewed twice" }))
+        var slug = (await (await client.PostAsJsonAsync("/api/sketch", new { name = "Previewed twice", mode = "none" }))
             .Content.ReadFromJsonAsync<JsonElement>()).GetProperty("slug").GetString()!;
 
         // A hole with the ground put back under it by a second layer draws SK13, so there is a finding to
         // carry; the heights are this test's own, so no other test has built this world first.
         const string layout = """
-            {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},
-             "layers":[
+            {"layers":[
                {"id":"rock","base_y":0,"layout":{"shapes":[
                   {"id":"mass","type":"rectangle","operation":"add","min_x":-15,"min_z":-10,"max_x":15,"max_z":10,"floor":0,"height":27},
                   {"id":"hole","type":"rectangle","operation":"subtract","min_x":-2,"min_z":-6,"max_x":10,"max_z":6,"floor":0}],
@@ -203,17 +202,15 @@ public sealed class SketchEndpointTests
             new { name = "Framed", width = 80, depth = 120, mode = "mirror_z", centerX = 4, centerZ = -2 });
         var slug = (await resp.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("slug").GetString()!;
 
-        // GET returns a setup whose origin-centred bbox is width×depth and whose centre/mode round-trip.
+        // GET returns a setup whose origin-centred bbox is width×depth, and the intent states the symmetry.
         var setup = (await client.GetFromJsonAsync<JsonElement>($"/api/map/{slug}/sketch")).GetProperty("setup");
-        await Assert.That(setup.GetProperty("mirror_mode").GetString()).IsEqualTo("mirror_z");
         var bbox = setup.GetProperty("bbox");
         await Assert.That(bbox.GetProperty("min_x").GetDouble()).IsEqualTo(-40);
         await Assert.That(bbox.GetProperty("max_x").GetDouble()).IsEqualTo(40);
         await Assert.That(bbox.GetProperty("min_z").GetDouble()).IsEqualTo(-60);
         await Assert.That(bbox.GetProperty("max_z").GetDouble()).IsEqualTo(60);
-        var center = setup.GetProperty("center");
-        await Assert.That(center.GetProperty("cx").GetDouble()).IsEqualTo(4);
-        await Assert.That(center.GetProperty("cz").GetDouble()).IsEqualTo(-2);
+        var intent = await client.GetFromJsonAsync<MapIntent>($"/api/map/{slug}/intent");
+        await Assert.That(intent!.Symmetry).IsEqualTo(new Fold(FoldMode.MirrorZ, 4, -2));
     }
 
     [Test]
@@ -222,12 +219,11 @@ public sealed class SketchEndpointTests
         await ApiTestFactory.ResetSchemaAsync();
         using var client = ApiTestFactory.Shared.CreateClient();
 
-        var slug = (await (await client.PostAsJsonAsync("/api/sketch", new { name = "Round Trip" }))
+        var slug = (await (await client.PostAsJsonAsync("/api/sketch", new { name = "Round Trip", mode = "mirror_x" }))
             .Content.ReadFromJsonAsync<JsonElement>()).GetProperty("slug").GetString()!;
 
         var put = await client.PutAsJsonAsync($"/api/map/{slug}/sketch", new
         {
-            setup = new { mirror_mode = "mirror_x", center = new { cx = 0, cz = 0 } },
             layers = new object[] { new { id = "ground", base_y = 0, layout = new
             {
                 shapes = new object[] { new { id = "s1", type = "rectangle", operation = "add", @override = false, min_x = -20, max_x = 20, min_z = -20, max_z = 20 } },
@@ -237,7 +233,7 @@ public sealed class SketchEndpointTests
         await Assert.That(put.IsSuccessStatusCode).IsTrue();
 
         var got = await client.GetFromJsonAsync<JsonElement>($"/api/map/{slug}/sketch");
-        await Assert.That(got.GetProperty("setup").GetProperty("mirror_mode").GetString()).IsEqualTo("mirror_x");
+        await Assert.That(got.GetProperty("symmetry").GetProperty("mode").GetString()).IsEqualTo("mirror_x");
         var ground = got.GetProperty("layers")[0].GetProperty("layout");
         var shapes = ground.GetProperty("shapes");
         await Assert.That(shapes.GetArrayLength()).IsEqualTo(1);
@@ -264,14 +260,13 @@ public sealed class SketchEndpointTests
         await ApiTestFactory.ResetSchemaAsync();
         using var client = ApiTestFactory.Shared.CreateClient();
 
-        var slug = (await (await client.PostAsJsonAsync("/api/sketch", new { name = "Finish Me" }))
+        var slug = (await (await client.PostAsJsonAsync("/api/sketch", new { name = "Finish Me", mode = "mirror_x", centerX = 1000 }))
             .Content.ReadFromJsonAsync<JsonElement>()).GetProperty("slug").GetString()!;
 
         // Two disjoint rectangles (x-gap from -20 to 20) → two islands, the CTW minimum. mirrors:false so
         // the layout stands on its own without a mirror copy.
         var put = await client.PutAsJsonAsync($"/api/map/{slug}/sketch", new
         {
-            setup = new { mirror_mode = "mirror_x", center = new { cx = 1000, cz = 0 } },
             layers = new object[] { new { id = "ground", base_y = 0, layout = new
             {
                 shapes = new object[]
@@ -317,19 +312,18 @@ public sealed class SketchEndpointTests
     /// corpus is a single island and 26% carries a single major one, and the layout generator's own boards
     /// compile to exactly one — so a two-island floor refused the commonest shape in the category, and the
     /// generator's own output with it. Symmetry says whether a board has two sides, and it is stated in the
-    /// setup rather than counted in the ground.</summary>
+    /// intent rather than counted in the ground.</summary>
     [Test]
     public async Task Finish_accepts_a_single_island()
     {
         await ApiTestFactory.ResetSchemaAsync();
         using var client = ApiTestFactory.Shared.CreateClient();
 
-        var slug = (await (await client.PostAsJsonAsync("/api/sketch", new { name = "One Island" }))
+        var slug = (await (await client.PostAsJsonAsync("/api/sketch", new { name = "One Island", mode = "mirror_x", centerX = 1000 }))
             .Content.ReadFromJsonAsync<JsonElement>()).GetProperty("slug").GetString()!;
 
         await client.PutAsJsonAsync($"/api/map/{slug}/sketch", new
         {
-            setup = new { mirror_mode = "mirror_x", center = new { cx = 1000, cz = 0 } },
             layers = new object[] { new { id = "ground", base_y = 0, layout = new
             {
                 shapes = new object[] { new { id = "a", type = "rectangle", operation = "add", @override = false, min_x = 0, max_x = 20, min_z = 0, max_z = 20 } },
@@ -353,12 +347,11 @@ public sealed class SketchEndpointTests
         await ApiTestFactory.ResetSchemaAsync();
         using var client = ApiTestFactory.Shared.CreateClient();
 
-        var slug = (await (await client.PostAsJsonAsync("/api/sketch", new { name = "Nothing Drawn" }))
+        var slug = (await (await client.PostAsJsonAsync("/api/sketch", new { name = "Nothing Drawn", mode = "mirror_x", centerX = 1000 }))
             .Content.ReadFromJsonAsync<JsonElement>()).GetProperty("slug").GetString()!;
 
         await client.PutAsJsonAsync($"/api/map/{slug}/sketch", new
         {
-            setup = new { mirror_mode = "mirror_x", center = new { cx = 1000, cz = 0 } },
             layers = new object[] { new { id = "ground", base_y = 0,
                 layout = new { shapes = Array.Empty<object>(), groups = Array.Empty<object>() } } },
         });

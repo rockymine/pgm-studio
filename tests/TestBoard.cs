@@ -15,8 +15,7 @@ namespace PgmStudio.Tests;
 /// </summary>
 internal sealed class TestBoard
 {
-    private readonly string mirror;
-    private readonly SketchCenter center;
+    private readonly Fold symmetry;
     private readonly List<SketchShape> island = [];
     private readonly List<SketchShape> shared = [];
     private MapIntent intent;
@@ -24,9 +23,8 @@ internal sealed class TestBoard
     /// <summary>A board turned or mirrored by <paramref name="mirror"/>, about the origin where no centre is stated.</summary>
     public TestBoard(string mirror = "rot_180", string name = "Test Board", int observerY = 24, double centerX = 0, double centerZ = 0)
     {
-        this.mirror = mirror;
-        center = new SketchCenter { Cx = centerX, Cz = centerZ };
-        var teams = FoldModes.Asked(mirror).Order() switch
+        symmetry = new Fold(FoldModes.Asked(mirror), centerX, centerZ);
+        var teams = symmetry.Order switch
         {
             4 => new[] { "red", "blue", "green", "yellow" },
             2 => ["red", "blue"],
@@ -35,7 +33,7 @@ internal sealed class TestBoard
         intent = new MapIntent
         {
             Teams = [.. teams.Select(team => new TeamDef { Id = team, Name = char.ToUpperInvariant(team[0]) + team[1..], Color = team })],
-            Symmetry = new Fold(FoldModes.Asked(mirror), centerX, centerZ),
+            Symmetry = symmetry,
             Spawns = [],
             Wools = [],
             Observer = new ObserverIntent { Point = new Pt(0, observerY, 0), Yaw = 0 },
@@ -135,10 +133,9 @@ internal sealed class TestBoard
             .Select(Math.Abs).DefaultIfEmpty(5).Max();
         return new SketchLayout
         {
+            Symmetry = symmetry,
             Setup = new SketchSetup
             {
-                MirrorMode = mirror,
-                Center = center,
                 Bbox = new SketchBbox { MinX = -reach - 5, MaxX = reach + 5, MinZ = -reach - 5, MaxZ = reach + 5 },
             },
             Layers = [SketchLayer.Ground([.. island, .. shared], groups)],
