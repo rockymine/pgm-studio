@@ -223,7 +223,6 @@ public static class BoardDeriver
         int ffZones = zoneKind.Count(k => k == "front-front");
         string midForm = nnZones > 0 ? "hash" : ffZones >= 2 ? "parallel" : ffZones == 1 ? "channelled" : "—";
 
-        // A room docked against the side of a lane takes that lane along its own axis.
         var lanes = new List<(BoardWoolRoom Room, HashSet<(int, int)> Cells, List<BlockEdge> Mouth)>();
         bool LaneTerr((int, int) c, HashSet<(int, int)> room) => filled.ContainsKey(c) && !room.Contains(c);
         // stack a band (a line of cells perpendicular to dir) outward; return the terrain cells added, the stop
