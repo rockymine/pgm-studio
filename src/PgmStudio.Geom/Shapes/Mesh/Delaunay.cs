@@ -1,12 +1,6 @@
 namespace PgmStudio.Geom.Algorithms;
 
-/// <summary>
-/// The Delaunay triangulation of a set of <c>[x, z]</c> points, by Bowyer–Watson insertion: each point in turn
-/// removes the triangles whose circumcircle holds it and fans the hole it leaves to itself. The triangles are
-/// index triples into the points, counter-clockwise, in the shape <see cref="Triangulation.Interpolate"/> and
-/// <see cref="Triangulation.Raster"/> read heights over. A point equal to an earlier one is left out; fewer than
-/// three points, or all of them on one line, answer no triangle.
-/// </summary>
+/// <summary>The Delaunay triangles over a set of points, where points on one circle are joined by the diagonal nearest to level.</summary>
 public static class Delaunay
 {
     private const double Reach = 1000;
@@ -59,8 +53,84 @@ public static class Delaunay
         foreach (var triangle in triangles)
             if (triangle.A < count && triangle.B < count && triangle.C < count)
                 result.Add((triangle.A, triangle.B, triangle.C));
-        return result;
+        return Settled(result, points);
     }
+
+    private static List<(int A, int B, int C)> Settled(List<(int A, int B, int C)> triangles, IReadOnlyList<double[]> points)
+    {
+        var beside = new Dictionary<(int From, int To), int>();
+        foreach (var (at, (a, b, c)) in triangles.Index())
+            (beside[(a, b)], beside[(b, c)], beside[(c, a)]) = (at, at, at);
+        var settled = new List<(int A, int B, int C)>(triangles.Count);
+        var visited = new bool[triangles.Count];
+        for (var first = 0; first < triangles.Count; first++)
+        {
+            if (visited[first]) continue;
+            visited[first] = true;
+            var corners = new List<int> { triangles[first].A, triangles[first].B, triangles[first].C };
+            for (var at = 0; at < corners.Count; at++)
+            {
+                var (from, to) = (corners[at], corners[(at + 1) % corners.Count]);
+                if (!beside.TryGetValue((to, from), out var next) || visited[next]) continue;
+                var (a, b, c) = triangles[next];
+                var across = a != from && a != to ? a : b != from && b != to ? b : c;
+                if (!OnOneCircle(triangles[first], across, points)) continue;
+                visited[next] = true;
+                corners.Insert(at + 1, across);
+                at--;
+            }
+            if (corners.Count == 3) settled.Add(triangles[first]);
+            else settled.AddRange(Joined(corners, points));
+        }
+        return settled;
+    }
+
+    private static bool OnOneCircle((int A, int B, int C) triangle, int point, IReadOnlyList<double[]> points)
+    {
+        var (a, b, c, d) = (points[triangle.A], points[triangle.B], points[triangle.C], points[point]);
+        return Math.Abs(InCircle(a[0], a[1], b[0], b[1], c[0], c[1], d[0], d[1])) <= Tie(a[0], a[1], b[0], b[1], c[0], c[1], d[0], d[1]);
+    }
+
+    private static double Tie(double ax, double az, double bx, double bz, double cx, double cz, double x, double z)
+    {
+        double Away(double fromX, double fromZ) => (fromX - x) * (fromX - x) + (fromZ - z) * (fromZ - z);
+        var size = Math.Max(Away(ax, az), Math.Max(Away(bx, bz), Away(cx, cz)));
+        return 1e-10 * size * size;
+    }
+
+    private static List<(int A, int B, int C)> Joined(List<int> corners, IReadOnlyList<double[]> points)
+    {
+        var count = corners.Count;
+        double Height(int corner) => points[corners[corner]] is { Length: > 2 } point ? point[2] : 0;
+        var chords = new List<(int From, int To, (double, double, double, double, double) Rank)>();
+        for (var from = 0; from < count; from++)
+            for (var to = from + 2; to < count; to++)
+            {
+                if (from == 0 && to == count - 1) continue;
+                double dx = points[corners[to]][0] - points[corners[from]][0], dz = points[corners[to]][1] - points[corners[from]][1];
+                var turned = dx < -Same || Math.Abs(dx) <= Same && dz < 0 ? -1 : 1;
+                chords.Add((from, to, (Even(Math.Abs(Height(from) - Height(to))), Even(-Height(from) - Height(to)), Even(dx * dx + dz * dz),
+                    Even(turned * dx), Even(turned * dz))));
+            }
+        var kept = new HashSet<(int From, int To)>();
+        foreach (var (from, to, _) in chords.OrderBy(chord => chord.Rank))
+            if (!kept.Any(held => Between(held.From, from, to) != Between(held.To, from, to)
+                                  && held.From != from && held.From != to && held.To != from && held.To != to))
+                kept.Add((from, to));
+        bool Linked(int from, int to) => to == from + 1 || from == 0 && to == count - 1 || kept.Contains((from, to));
+        var joined = new List<(int A, int B, int C)>();
+        for (var a = 0; a < count; a++)
+            for (var b = a + 1; b < count; b++)
+                for (var c = b + 1; c < count; c++)
+                    if (Linked(a, b) && Linked(b, c) && Linked(a, c)) joined.Add((corners[a], corners[b], corners[c]));
+        return joined;
+    }
+
+    private const double Same = 1e-6;
+
+    private static double Even(double value) => Math.Round(value / Same);
+
+    private static bool Between(int corner, int from, int to) => corner > from && corner < to;
 
     /// <summary>A counter-clockwise triangle with its circumcircle, for the quick test before the exact one.</summary>
     private readonly record struct Corner(int A, int B, int C, double CentreX, double CentreZ, double RadiusSquared)
@@ -86,7 +156,8 @@ public static class Delaunay
             var slack = 1e-9 * (RadiusSquared + distance) + 1e-12;
             if (distance > RadiusSquared + slack) return false;
             if (distance < RadiusSquared - slack) return true;
-            return InCircle(xs[A], zs[A], xs[B], zs[B], xs[C], zs[C], x, z) > 0;
+            var inside = InCircle(xs[A], zs[A], xs[B], zs[B], xs[C], zs[C], x, z);
+            return inside > 0 && (Math.Max(A, Math.Max(B, C)) >= xs.Length - 3 || inside > Tie(xs[A], zs[A], xs[B], zs[B], xs[C], zs[C], x, z));
         }
     }
 

@@ -107,4 +107,58 @@ public sealed class DelaunayTests
         await Assert.That(Triangulation.Interpolate(points, triangles, 3, 3)).IsEqualTo(2.25).Within(1e-12);
         await Assert.That(Triangulation.Interpolate(points, triangles, 2, 3)).IsEqualTo(4.0).Within(1e-12);
     }
+
+    private static List<double[]> Lattice(double step, double moved)
+    {
+        var random = new Random(3);
+        return [.. from x in Enumerable.Range(0, 9) from z in Enumerable.Range(0, 7)
+                   select new[] { x * step + moved, z * step + moved, random.Next(4, 12) }];
+    }
+
+    private static double[] Surface(List<double[]> points, Func<double, double, (double X, double Z)> at)
+    {
+        var triangles = Delaunay.Triangulate(points);
+        return [.. from x in Enumerable.Range(1, 30) from z in Enumerable.Range(1, 22)
+                   let place = at(x + 0.25, z + 0.75) select Triangulation.Interpolate(points, triangles, place.X, place.Z)];
+    }
+
+    private static async Task Same(double[] surface, double[] other)
+    {
+        for (var at = 0; at < surface.Length; at++) await Assert.That(other[at]).IsEqualTo(surface[at]).Within(1e-6);
+    }
+
+    [Test]
+    [Arguments(0.5)]
+    [Arguments(0.1)]
+    [Arguments(-333.35)]
+    public async Task A_lattice_has_the_same_surface_wherever_it_starts(double moved)
+    {
+        await Same(Surface(Lattice(4.1, 0), (x, z) => (x, z)), Surface(Lattice(4.1, moved), (x, z) => (x + moved, z + moved)));
+    }
+
+    [Test]
+    public async Task A_lattice_has_the_same_surface_in_any_order_and_mirrored()
+    {
+        var points = Lattice(4.1, 0.3);
+        var surface = Surface(points, (x, z) => (x, z));
+        var shuffled = points.ToList();
+        new Random(8).Shuffle(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(shuffled));
+        await Same(surface, Surface(shuffled, (x, z) => (x, z)));
+        await Same(surface, Surface([.. points.Select(point => new[] { -point[0], point[1], point[2] })], (x, z) => (-x, z)));
+        await Same(surface, Surface([.. points.Select(point => new[] { point[1], point[0], point[2] })], (x, z) => (z, x)));
+    }
+
+    [Test]
+    public async Task Points_on_one_circle_are_joined_where_their_heights_are_nearest()
+    {
+        double[][] square = [[0, 0, 9], [4, 0, 5], [4, 4, 1], [0, 4, 6]];
+        var joined = Delaunay.Triangulate(square);
+        await Assert.That(joined.Count).IsEqualTo(2);
+        await Assert.That(joined.All(triangle => new[] { triangle.A, triangle.B, triangle.C }.Intersect([1, 3]).Count() == 2)).IsTrue();
+
+        List<double[]> ring = [.. Enumerable.Range(0, 12).Select(i => new[] { 5 * Math.Cos(i * Math.PI / 6), 5 * Math.Sin(i * Math.PI / 6), i % 5 })];
+        var triangles = Delaunay.Triangulate(ring);
+        await Assert.That(triangles.Count).IsEqualTo(10);
+        await Assert.That(triangles.Sum(t => Cross(ring[t.A], ring[t.B], ring[t.C]) / 2)).IsEqualTo(HullArea(ring)).Within(1e-9);
+    }
 }

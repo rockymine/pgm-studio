@@ -181,7 +181,7 @@ CourseSet.Span(int,int)	A4	Every course from floor to top, both included.
 CourseSet.Union(CourseSet)	A4	Every course in this set or in other.	
 CourseSet.Up()	A4	This set moved one course up, the top course dropping off.	
 CourseSet.With(int)	A4	This set with course added.	
-Delaunay	O10	The Delaunay triangulation of a set of [x, z] points, by Bowyer–Watson insertion: each point in turn removes the triangles whose circumcircle holds it and fans the hole it leaves to itself.	
+Delaunay	O10	The Delaunay triangles over a set of points, where points on one circle are joined by the diagonal nearest to level.	
 Delaunay.Triangulate(IReadOnlyList<double[]>)	O10	The triangles over points, covering their convex hull.	
 Disc	A7	Questions of a disc about the origin.	
 Disc.HalfChord(double,double)	A7	Half the length of the chord across from the centre.	
