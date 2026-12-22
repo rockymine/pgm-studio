@@ -2,8 +2,11 @@ using PgmStudio.Build.Houses;
 using PgmStudio.Build.Painting;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Sketch;
+using PgmStudio.Build.Stamping;
+using PgmStudio.Build.Lay;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
+using PgmStudio.Measures;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
@@ -31,6 +34,38 @@ public static class StageAnswers
                     Severity.Complaint, Field: "control_points",
                     Subjects: point.Name.Length > 0 ? [point.Name] : null);
             }
+    }
+
+    /// <summary>The things of the sketch that share courses with a piece built on their columns.</summary>
+    public static IEnumerable<Finding> ThingsInStamps(BuildSite site)
+    {
+        var spans = TerrainBuilder.SpansOf(site.Ground.Columns, site.Ground.ThingLayers);
+        var clear = HeightDifference.AtLeast(site.Log, 1);
+        return from layer in site.Ground.ThingLayers
+               let thing = site.Ground.Things.First(thing => thing.Layers.Contains(layer))
+               where site.Terrain.SurfaceByLayer.ContainsKey(layer)
+               from cell in site.Terrain.SurfaceByLayer[layer].Keys
+               let stamp = StampAt(site, clear, cell)
+               where stamp is not null && SharesACourse(site, cell, spans.GetValueOrDefault((layer, cell.X, cell.Z)) ?? [])
+               group cell by (Thing: thing.Id, stamp.Value.Kind, stamp.Value.Unit) into shared
+               orderby shared.Count() descending
+               select new Finding(SketchRules.ThingInBuilt,
+                   $"thing '{shared.Key.Thing}' and {shared.Key.Kind} '{shared.Key.Unit}' share the courses of {shared.Count()} "
+                   + $"column{(shared.Count() == 1 ? "" : "s")}, first at ({shared.First().X}, {shared.First().Z})",
+                   Severity.Complaint, Subjects: [shared.Key.Thing, shared.Key.Unit]);
+    }
+
+    private static PieceId? StampAt(BuildSite site, IReadOnlySet<PieceId> clear, (int X, int Z) cell) =>
+        site.Log.StackAt(cell.X, cell.Z).Select(held => (PieceId?)held.Piece)
+            .LastOrDefault(piece => piece is { Built: true } owner && !site.Ground.ThingPieces.Contains(owner) && !clear.Contains(owner));
+
+    private static bool SharesACourse(BuildSite site, (int X, int Z) cell, IReadOnlyList<(int Floor, int Top)> spans)
+    {
+        if (spans.Count == 0 || !site.Terrain.Ground.TryGetValue(cell, out var ground)) return false;
+        var top = ground;
+        while (top < VoxelWorld.MaxHeight && site.World.GetBlock(cell.X, top, cell.Z).Id != Blocks.Air
+               && site.Log.BlockAt(cell.X, top, cell.Z) is not { Piece.Kind: PieceKinds.Snow }) top++;
+        return spans.Any(span => span.Floor <= top && ground < span.Top);
     }
 
     private static IEnumerable<Finding> OwnShells(BuildSite site)
@@ -79,7 +114,7 @@ public static class StageAnswers
 
     private static IEnumerable<Finding> TintOverSharedGround(BuildSite site) =>
         TeamTerritory.Shared(site.Terrain.SurfaceTop.Keys, site.Map.Intent)
-            .Where(island => island.Cells.Any(cell => Materials.TintsByTeam(site.Map.Options.ThemeAt(SketchLayer.GroundId, cell.X, cell.Z).Theme)))
+            .Where(island => island.Cells.Any(cell => Materials.TintsByTeam(site.Map.Options.Paint.At(SketchLayer.GroundId, cell.X, cell.Z).Theme)))
             .Select(island => new Finding(TerrainThemeRules.TintOverSharedGround,
                 $"island '{island.Island}' of {island.Cells.Count} cells has the spawns of "
                 + $"{string.Join(" and ", island.Teams.Select(team => $"'{team}'"))} "

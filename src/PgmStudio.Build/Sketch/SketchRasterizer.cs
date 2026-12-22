@@ -309,10 +309,8 @@ public static class SketchRasterizer
         return courses;
     }
 
-    /// <summary>The carves a layout's stack states, in list order, each as the world build cuts it and named as the
-    /// step it is filed under (<see cref="StagedCarve"/>): a Tunnel, a Chamber or a Shaft that is on, its areas
-    /// fanned by the symmetry. The column stack passes over them.</summary>
-    public static IReadOnlyList<StagedCarve> CarvesOf(SketchLayout? state)
+    /// <summary>The tunnels, chambers and shafts of a layout's stack as pieces, each cut on every side of the symmetry.</summary>
+    public static IReadOnlyList<Piece> CarvesOf(SketchLayout? state)
     {
         var fold = state.Fold();
         var cut = (state?.Modifiers ?? [])
@@ -320,7 +318,7 @@ public static class SketchRasterizer
             .Where(carve => carve.Cut is not null)
             .ToList();
         var names = GroundMove.Counted(cut.Select((carve, at) => string.IsNullOrWhiteSpace(carve.Id) ? $"{at + 1}" : carve.Id));
-        return [.. cut.Select((carve, at) => new StagedCarve(new PieceId(PieceKinds.Carve, names[at], 0), carve.Cut!))];
+        return [.. cut.Select((carve, at) => new Piece(new PieceId(PieceKinds.Carve, names[at], 0), new Placement(default, Height.OnGround), Settings: carve.Cut!))];
     }
 
     /// <summary>The cells of the built ground a paint rule's <c>near</c> holds it to: within its width of the

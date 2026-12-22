@@ -1,4 +1,5 @@
 using PgmStudio.Build.Dressing;
+using PgmStudio.Build.Painting;
 using PgmStudio.Build.Stamping;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
@@ -51,6 +52,8 @@ public static class ReaderTable
         Stated("cores", true, [PieceKinds.Marker], CoreMarkers),
         Stated("controlPoints", true, [PieceKinds.Marker], ControlPointMarkers),
         Stated("spawners", false, [PieceKinds.Spawner], Spawners),
+        Drawn("themes", false, [PieceKinds.Paint], map => Themes(map, PieceKinds.Paint, _ => true)),
+        Drawn("modifiers", true, [PieceKinds.Carve], map => map.Options.Carves),
         Prop<FluidProp>(PieceKinds.Fluid),
         Prop<StrokeProp>(PieceKinds.Stroke),
         Prop<HouseProp>(PieceKinds.House),
@@ -60,6 +63,7 @@ public static class ReaderTable
         Prop<SchematicProp>(PieceKinds.Schematic),
         Prop<FloraProp>(PieceKinds.Flora),
         Prop<CloudProp>(PieceKinds.Cloud),
+        Drawn("themes", false, [PieceKinds.Snow], map => Themes(map, PieceKinds.Snow, theme => theme.Snow is not null)),
         Stated("observer", false, [PieceKinds.Observer], Observer),
     ];
 
@@ -70,8 +74,15 @@ public static class ReaderTable
     private static ReaderRow Stated(string field, bool folded, IReadOnlyList<string> words, Func<ReadMap, IEnumerable<Piece>> pieces) =>
         new(MapDocumentNames.Intent, field, words, folded, pieces);
 
+    private static ReaderRow Drawn(string field, bool folded, IReadOnlyList<string> words, Func<ReadMap, IEnumerable<Piece>> pieces) =>
+        new(MapDocumentNames.Layout, field, words, folded, pieces);
+
     private static ReaderRow Prop<T>(string word) where T : PlacedProp =>
-        new(MapDocumentNames.Layout, "dressing.props", [word], true, map => PropPieces.Of<T>(map, word));
+        Drawn("dressing.props", true, [word], map => PropPieces.Of<T>(map, word));
+
+    private static IEnumerable<Piece> Themes(ReadMap map, string word, Func<TerrainTheme, bool> lays) =>
+        map.Options.Paint.Themes.Where(theme => lays(theme.Theme)).Select(theme =>
+            new Piece(new PieceId(word, theme.Name, 0), new Placement(default, Height.OnGround, Writes.Yield), Settings: map.Options.Paint));
 
     private static IEnumerable<Piece> Wools(ReadMap map) => (map.Intent.Wools ?? []).Select(wool =>
         new Piece(wool.Stamp, new Placement(new Frame(FrameOf(map, wool).Footprint.Centre), Flush), Settings: wool));

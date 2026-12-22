@@ -1,4 +1,7 @@
 using PgmStudio.Build.Dressing;
+using PgmStudio.Build.Painting;
+using PgmStudio.Build.Reading;
+using PgmStudio.Build.Sketch;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
@@ -36,6 +39,17 @@ public sealed record DressingContext(
 {
     public DressingContext(IReadOnlyDictionary<(int X, int Z), int> surfaceTop, IReadOnlyList<PlacedProp> props)
         : this(surfaceTop, props, (_, _) => null, Fold.None) { }
+
+    /// <summary>What the props of a map read of its painted and carved ground.</summary>
+    public static DressingContext Of(BuildSite site)
+    {
+        var (terrain, options, intent) = (site.Terrain, site.Map.Options, site.Map.Intent);
+        var regions = DressingScope.Regions(site.Standing, options.Shells, options.KeepClear);
+        return new DressingContext(terrain.Ground, options.Props, DressingScope.KeptClearAt(site.Log, terrain.Ground, intent, regions), site.Map.Fold,
+            DressingScope.GoalGroundAt(regions), DressingScope.GoalClearanceAt(regions), terrain.SurfaceByLayer, DressingScope.WaypointsOf(intent),
+            (layer, x, z) => Materials.CliffAngle(options.Paint.At(layer is { Length: > 0 } named ? named : SketchLayer.GroundId, x, z).Theme.Surface.Material),
+            options.StackWater, site.Held, site.Ground.ThingPieces, regions);
+    }
 
     /// <summary>The surface a prop rests on: its layer's, or the whole board's where it names none.</summary>
     public IReadOnlyDictionary<(int X, int Z), int> GroundFor(PlacedProp prop) =>
