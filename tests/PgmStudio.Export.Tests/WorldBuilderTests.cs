@@ -210,6 +210,28 @@ public sealed class WorldBuilderTests
     }
 
     [Test]
+    public async Task Every_step_after_the_ground_builds_a_listed_piece_or_a_part_of_one()
+    {
+        const string painted =
+            """
+            {"mapTheme":"snowy","themes":{"snowy":{"surface":{"material":{"kind":"solid","id":2},"depth":1},"snow":{"depth":3}},"rocky":{"surface":{"material":{"kind":"solid","id":4},"depth":1}}},
+             "modifiers":[{"id":"adit","op":"shaft","floor":4,"mask":{"areas":[{"kind":"ellipse","at":[-24.5,-20.5],"rx":2,"rz":2}],"mirror":false}}],
+             "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
+               {"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":12},
+               {"id":"b","type":"rectangle","operation":"add","min_x":-30,"min_z":-30,"max_x":-26,"max_z":-26,"height":12,"theme":"rocky"},
+               {"id":"c","type":"rectangle","operation":"add","min_x":26,"min_z":26,"max_x":30,"max_z":30,"height":12,"material":{"kind":"solid","id":24}}],"groups":[]}}]}
+            """;
+        var built = WorldBuilder.Build(painted, SampleIntent());
+        var steps = built.Provenance.Steps.Where(step => step.Stage != BuildStages.Ground).ToList();
+        var parts = built.Provenance.Pieces.Where(piece => piece.Parent is not null).ToDictionary(piece => piece.Id, piece => piece.Parent!.Value);
+        var listed = PieceReader.Read(SampleIntent(), BuildOptions.OfSketch(painted)).Pieces.Select(piece => piece.Id).ToHashSet();
+
+        await Assert.That(steps.Select(step => step.Piece).Where(piece => !listed.Contains(piece) && !listed.Contains(parts.GetValueOrDefault(piece)))).IsEmpty();
+        await Assert.That(steps.Where(step => step.Piece.Kind is PieceKinds.Paint or PieceKinds.Carve or PieceKinds.Snow).Select(step => step.Piece.ToString()))
+            .IsEquivalentTo(new[] { "paint:snowy#0", "paint:rocky#0", "paint:material:c#0", "carve:adit#0", "snow:snowy#0" });
+    }
+
+    [Test]
     public async Task A_build_asked_to_stop_after_a_stage_stands_as_it_was_then()
     {
         var bare = WorldBuilder.Build(Layout, SampleIntent(), BuildStages.Ground);

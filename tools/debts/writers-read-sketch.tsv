@@ -44,8 +44,6 @@ src/PgmStudio.Api/Services/SketchPartWrite.cs	SketchPartWrite.StoreAsync	1
 src/PgmStudio.Api/Services/SketchPreviews.cs	SketchPreviews.Of	1
 src/PgmStudio.Build/Builder/BuildGround.cs	BuildGround.OfSketch	1
 src/PgmStudio.Build/Builder/StageAnswers.cs	StageAnswers.TintOverSharedGround	1
-src/PgmStudio.Build/Builder/WorldBuilder.cs	WorldBuilder.BuildOn	1
-src/PgmStudio.Build/Builder/WorldBuilder.cs	WorldBuilder.GroundLayer	1
 src/PgmStudio.Build/Composition/BoardCompiler.cs	BoardCompiler.AuthoredRoom	1
 src/PgmStudio.Build/Composition/BoardCompiler.cs	BoardCompiler.BuildIntent	3
 src/PgmStudio.Build/Composition/BoardCompiler.cs	BoardCompiler.BuildLayout	4
@@ -60,6 +58,7 @@ src/PgmStudio.Build/Composition/Boards/Refinement.cs	Refinement.Things	1
 src/PgmStudio.Build/Composition/ComposedSketch.cs	ComposedSketch	1
 src/PgmStudio.Build/Composition/Composer.cs	Composer.Gate	1
 src/PgmStudio.Build/Composition/ComposerFingerprint.cs	ComposerFingerprint.SketchText	2
+src/PgmStudio.Build/Paint/MapPaint.cs	MapPaint.Over	1
 src/PgmStudio.Build/Reading/BiomeScope.cs	BiomeScope.FieldOf	1
 src/PgmStudio.Build/Reading/BuildOptions.cs	BuildOptions.OfSketch	2
 src/PgmStudio.Build/Reading/DressingScope.cs	DressingScope.DocOf	1
@@ -92,8 +91,8 @@ src/PgmStudio.Build/Reading/TerrainThemeScope.cs	TerrainThemeScope.BedsOf	1
 src/PgmStudio.Build/Reading/TerrainThemeScope.cs	TerrainThemeScope.Check	2
 src/PgmStudio.Build/Reading/TerrainThemeScope.cs	TerrainThemeScope.HeldToNothing	2
 src/PgmStudio.Build/Reading/TerrainThemeScope.cs	TerrainThemeScope.MapThemeName	1
+src/PgmStudio.Build/Reading/TerrainThemeScope.cs	TerrainThemeScope.PaintOf	4
 src/PgmStudio.Build/Reading/TerrainThemeScope.cs	TerrainThemeScope.RulesOf	1
-src/PgmStudio.Build/Reading/TerrainThemeScope.cs	TerrainThemeScope.ThemeAt	4
 src/PgmStudio.Build/Reading/TerrainThemeScope.cs	TerrainThemeScope.ThemesOf	1
 src/PgmStudio.Build/Sketch/FootprintProbe.cs	Request	1
 src/PgmStudio.Build/Sketch/GroundFixes.cs	GroundFixes.Movable	1

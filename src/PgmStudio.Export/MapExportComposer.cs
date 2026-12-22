@@ -88,7 +88,7 @@ public static class MapExportComposer
             var stops = new Stops(overrideRefusals);
             var xmlChecks = Checks.Each(CheckStation.Xml,
                 new ComposedMap(doc, isIntent && intent is not null ? Standing.Stated(intent) : null, isIntent, isIntent ? banners ?? [] : null,
-                    MapXmlComposer.Includes(doc, isIntent)));
+                    MapXmlComposer.Includes(doc, isIntent, intent)));
             if (stops.At(Refused(xmlChecks)) is { } unloadable) return unloadable;
 
             try
@@ -100,7 +100,7 @@ public static class MapExportComposer
 
                 // Other maps get plain XML (they already ship a world). Intent maps additionally get the world's
                 // clutter + spawn-ore renewables, both read at scan — never triggering a world scan on export.
-                var xml = MapXmlComposer.Compose(doc, isIntent, worldBlocks, resources);
+                var xml = MapXmlComposer.Compose(doc, isIntent, intent, worldBlocks, resources);
                 IReadOnlyList<Finding> asked = [.. xmlChecks.SelectMany(asked => asked.Findings), .. walkChecks.SelectMany(asked => asked.Findings)];
                 return new(null, xml, null, Remarks: isIntent || overrideRefusals ? Carried(asked) : null);
             }
@@ -192,7 +192,7 @@ public static class MapExportComposer
         // over the world this export writes, bridged where that document grants building (CheckStation.Walk). Both
         // read the spawns, wools and goals the slices emit, so neither can be asked before them.
         var xmlChecks = Checks.Each(CheckStation.Xml, new ComposedMap(doc, built.Standing, Authored: true,
-            Includes: MapXmlComposer.Includes(doc, isIntent: true)));
+            Includes: MapXmlComposer.Includes(doc, isIntent: true, built.Intent)));
         if (stops.At(Refused(xmlChecks)) is { } unloadable) return unloadable;
         var walkChecks = Checks.Each(CheckStation.Walk, MapWalk.Built(built, doc));
         if (stops.At(Refused(walkChecks)) is { } cutOff) return cutOff;
@@ -206,7 +206,7 @@ public static class MapExportComposer
             return unplayable;
 
         var renewCubes = RoomFraming.RenewableCubeFootprints(built.Intent, built.Shells);
-        var sketchXml = MapXmlComposer.Compose(doc, isIntent: true, worldBlocks: null, resources: [], renewCubes);
+        var sketchXml = MapXmlComposer.Compose(doc, isIntent: true, built.Intent, worldBlocks: null, resources: [], renewCubes);
         return new(null, sketchXml, built, doc, Carried([
             .. xmlChecks.SelectMany(asked => asked.Findings),
             .. walkChecks.SelectMany(asked => asked.Findings),

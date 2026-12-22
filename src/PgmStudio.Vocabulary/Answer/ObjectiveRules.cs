@@ -142,9 +142,9 @@ public static class ObjectiveRules
     [Rule(RuleCategory.Conflict, RuleConcern.Objective, RuleConcern.World)]
     public const string MonumentDerived = "OB25";
 
-    /// <summary>A map has a monument or core, and no mode ladder that changes it.</summary>
-    /// <remarks>Add an entry to <c>modes</c>, then set the <c>mode_changes</c> of each monument and core to
-    /// <c>true</c>.</remarks>
+    /// <summary>A map has a monument or core, and neither a mode ladder that changes it nor the pickaxe include.</summary>
+    /// <remarks>Either add an entry to <c>modes</c>, or set <c>longMatch</c> to <c>efficiency-variables</c>. Set the
+    /// <c>mode_changes</c> of each monument and core to <c>true</c> for <c>modes</c>.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.Intent)]
     public const string NoModeLadder = "OB26";
 

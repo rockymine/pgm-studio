@@ -33,6 +33,9 @@ public sealed record BuildGround(
     /// is terrain.</summary>
     public IReadOnlySet<string> ThingLayers { get; } = Things.SelectMany(thing => thing.Layers).ToHashSet(StringComparer.Ordinal);
 
+    /// <summary>The piece of every one of <see cref="Things"/>.</summary>
+    public IReadOnlySet<PieceId> ThingPieces { get; } = Things.Select(thing => new PieceId(thing.Kind, thing.Id, 0)).ToHashSet();
+
     /// <summary>The ground a sketch layout draws: its layers rasterized and its modifier stack run
     /// (<see cref="SketchRasterizer.RasterizeColumns(string)"/>), laid as bedrock and stone. The things are
     /// read before the terrain is laid, so the terrain answers where the <em>ground</em> is rather than what is

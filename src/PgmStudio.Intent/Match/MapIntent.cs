@@ -121,6 +121,10 @@ public sealed record MapIntent
     /// <para>Map-level, so it does not fan: a mode is a clock, and both teams play the same one.</para></summary>
     public List<ModeIntent>? Modes { get; init; }
 
+    /// <summary>What ends a long match on monuments or cores (<see cref="LongMatchEndings"/>), or null for the modes.</summary>
+    [WordSet(typeof(LongMatchEndings)), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? LongMatch { get; init; }
+
     /// <summary>The gamemodes this map is played as, derived from its goals by <see cref="Vocabulary.Gamemodes.From"/>.</summary>
     public IReadOnlyList<string> Gamemodes =>
     [
@@ -1367,7 +1371,7 @@ public static class ObjectiveModes
     /// which is an author saying they want none — and the default where it states nothing at all and has an
     /// objective for a mode to act on.</summary>
     public static IReadOnlyList<ModeIntent> For(MapIntent intent) =>
-        intent.Modes ?? (HasDestroyGoal(intent) ? Default : []);
+        intent.Modes ?? (HasDestroyGoal(intent) && intent.LongMatch != LongMatchEndings.EfficiencyVariables ? Default : []);
 
     /// <summary>Whether the map carries anything a mode could change. A wool is captured rather than broken,
     /// so a pure CTW map gets no ladder however long it runs.</summary>

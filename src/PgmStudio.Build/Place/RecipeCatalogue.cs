@@ -1,4 +1,6 @@
+using PgmStudio.Build.Brushes;
 using PgmStudio.Build.Dressing;
+using PgmStudio.Build.Paint;
 using PgmStudio.Intent;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
@@ -27,6 +29,8 @@ public static class RecipeCatalogue
         new(PieceKinds.Marker, [typeof(MarkerSettings)], RecipeSize.Fixed, RecipeForm.Shapes),
         new(PieceKinds.Spawner, [typeof(SpawnerIntent)], RecipeSize.Scalable, RecipeForm.Shapes),
         new(PieceKinds.ScoreBox, [typeof(ScoreBoxIntent)], RecipeSize.Scalable, RecipeForm.Shapes),
+        new(PieceKinds.Paint, [typeof(MapPaint)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true),
+        new(PieceKinds.Carve, [typeof(CarveSpec)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true),
         new(PieceKinds.Fluid, [typeof(FluidProp)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true),
         new(PieceKinds.Stroke, [typeof(StrokeProp)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true),
         new(PieceKinds.House, [typeof(HouseProp)], RecipeSize.Scalable, RecipeForm.Shapes),
@@ -35,6 +39,7 @@ public static class RecipeCatalogue
         new(PieceKinds.Schematic, [typeof(SchematicProp)], RecipeSize.Fixed, RecipeForm.BlockList),
         new(PieceKinds.Flora, [typeof(FloraProp)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true),
         new(PieceKinds.Cloud, [typeof(CloudProp)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true),
+        new(PieceKinds.Snow, [typeof(MapPaint)], RecipeSize.Scalable, RecipeForm.Shapes),
         new(PieceKinds.Observer, [typeof(ObserverIntent)], RecipeSize.Fixed, RecipeForm.BlockList),
     ];
 
