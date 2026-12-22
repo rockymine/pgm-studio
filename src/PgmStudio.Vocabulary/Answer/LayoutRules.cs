@@ -27,7 +27,7 @@ public static class LayoutRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Board)]
     public const string LaneWidth = "LN1";
 
-    /// <summary>The longest lane, the walk from where it begins to the wool room, is not between 20 and
+    /// <summary>The longest lane, the walking distance from where it begins to the wool room, is not between 20 and
     /// 60 blocks.</summary>
     /// <remarks>Move the wool room along the lane until the lane is between 20 and 60 blocks.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board)]
