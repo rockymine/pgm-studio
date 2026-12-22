@@ -15,7 +15,7 @@ public sealed class SymmetryCellTests
     {
         // The centre is the grid line at 0, so a cell and its image lie one on each side of it and their
         // indices sum to -1. A point reflection sums them to 0, which is the off-by-one.
-        var (imageX, imageZ) = Symmetry.Cell(x, x, "rot_180", 0, 0, 1);
+        var (imageX, imageZ) = new Fold(FoldMode.Rot180).ImageCell(x, x, 1);
 
         await Assert.That(x + imageX).IsEqualTo(-1);
         await Assert.That(x + imageZ).IsEqualTo(-1);
@@ -30,7 +30,7 @@ public sealed class SymmetryCellTests
 
         for (var x = MinX; x <= MaxX; x++)
         {
-            var (imageX, _) = Symmetry.Cell(x, 0, "rot_180", 0, 0, 1);
+            var (imageX, _) = new Fold(FoldMode.Rot180).ImageCell(x, 0, 1);
             await Assert.That(imageX).IsGreaterThanOrEqualTo(MinX);
             await Assert.That(imageX).IsLessThanOrEqualTo(MaxX);
         }
@@ -43,20 +43,20 @@ public sealed class SymmetryCellTests
         const int MinX = -45, MaxX = 44;
         var images = new HashSet<int>();
 
-        for (var x = MinX; x <= MaxX; x++) images.Add(Symmetry.Cell(x, 0, "rot_180", 0, 0, 1).X);
+        for (var x = MinX; x <= MaxX; x++) images.Add(new Fold(FoldMode.Rot180).ImageCell(x, 0, 1).X);
 
         await Assert.That(images.Count).IsEqualTo(MaxX - MinX + 1);
     }
 
     [Test]
-    [Arguments("rot_180")] [Arguments("mirror_x")] [Arguments("mirror_z")]
-    [Arguments("mirror_d1")] [Arguments("mirror_d2")]
-    public async Task An_order_two_mode_takes_a_cell_back_to_itself(string mode)
+    [Arguments(FoldMode.Rot180)] [Arguments(FoldMode.MirrorX)] [Arguments(FoldMode.MirrorZ)]
+    [Arguments(FoldMode.MirrorD1)] [Arguments(FoldMode.MirrorD2)]
+    public async Task An_order_two_mode_takes_a_cell_back_to_itself(FoldMode mode)
     {
         foreach (var (x, z) in new[] { (0, 0), (-1, -1), (13, -8), (-45, 44) })
         {
-            var once = Symmetry.Cell(x, z, mode, 0, 0, 1);
-            var twice = Symmetry.Cell(once.X, once.Z, mode, 0, 0, 1);
+            var once = new Fold(mode).ImageCell(x, z, 1);
+            var twice = new Fold(mode).ImageCell(once.X, once.Z, 1);
             await Assert.That(twice).IsEqualTo((x, z));
         }
     }
@@ -64,7 +64,7 @@ public sealed class SymmetryCellTests
     [Test]
     public async Task Image_zero_is_the_cell_itself()
     {
-        await Assert.That(Symmetry.Cell(13, -8, "rot_180", 0, 0, 0)).IsEqualTo((13, -8));
+        await Assert.That(new Fold(FoldMode.Rot180).ImageCell(13, -8, 0)).IsEqualTo((13, -8));
     }
 
     [Test]
@@ -72,7 +72,7 @@ public sealed class SymmetryCellTests
     {
         // A stamp covers as many blocks after the turn as before it — the property that fails when a rect's
         // bounds are reflected as positions and re-floored, because one edge rounds inward.
-        var (minX, minZ, maxX, maxZ) = Symmetry.InclusiveRect(25, 66, 34, 78, "rot_180", 0, 0, 1);
+        var (minX, minZ, maxX, maxZ) = new Fold(FoldMode.Rot180).ImageCellRect(25, 66, 34, 78, 1);
 
         await Assert.That(maxX - minX + 1).IsEqualTo(34 - 25 + 1);
         await Assert.That(maxZ - minZ + 1).IsEqualTo(78 - 66 + 1);
@@ -82,7 +82,7 @@ public sealed class SymmetryCellTests
     [Test]
     public async Task A_quarter_turn_swaps_a_rect_width_and_depth()
     {
-        var (minX, minZ, maxX, maxZ) = Symmetry.InclusiveRect(2, 5, 11, 9, "rot_90", 0, 0, 1);
+        var (minX, minZ, maxX, maxZ) = new Fold(FoldMode.Rot90).ImageCellRect(2, 5, 11, 9, 1);
 
         await Assert.That(maxX - minX + 1).IsEqualTo(9 - 5 + 1);     // the old depth is the new width
         await Assert.That(maxZ - minZ + 1).IsEqualTo(11 - 2 + 1);
@@ -93,12 +93,12 @@ public sealed class SymmetryCellTests
     {
         // The invariant stated over the cells themselves rather than over the bounds: the image of the rect
         // is the set of images of its cells, with nothing gained and nothing dropped.
-        var (minX, minZ, maxX, maxZ) = Symmetry.InclusiveRect(-34, 66, -25, 78, "rot_180", 0, 0, 1);
+        var (minX, minZ, maxX, maxZ) = new Fold(FoldMode.Rot180).ImageCellRect(-34, 66, -25, 78, 1);
 
         var fromCells = new HashSet<(int, int)>();
         for (var z = 66; z <= 78; z++)
         for (var x = -34; x <= -25; x++)
-            fromCells.Add(Symmetry.Cell(x, z, "rot_180", 0, 0, 1));
+            fromCells.Add(new Fold(FoldMode.Rot180).ImageCell(x, z, 1));
 
         var fromRect = new HashSet<(int, int)>();
         for (var z = minZ; z <= maxZ; z++)
@@ -113,6 +113,6 @@ public sealed class SymmetryCellTests
     {
         // A footprint centred on the board's own centre must come back unchanged, or a centre-piece drifts
         // every time the board is fanned.
-        await Assert.That(Symmetry.InclusiveRect(-6, -3, 5, 2, "rot_180", 0, 0, 1)).IsEqualTo((-6, -3, 5, 2));
+        await Assert.That(new Fold(FoldMode.Rot180).ImageCellRect(-6, -3, 5, 2, 1)).IsEqualTo((-6, -3, 5, 2));
     }
 }

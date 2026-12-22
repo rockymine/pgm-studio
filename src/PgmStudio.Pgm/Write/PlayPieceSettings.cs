@@ -28,7 +28,7 @@ public static class PlayPieceSettings
     /// <summary>The intent with the setting <paramref name="key"/> of the piece <paramref name="id"/> made
     /// <paramref name="value"/>, or the findings that stopped it and a null intent.</summary>
     public static (MapIntent? Intent, Findings Refused) Apply(
-        MapIntent intent, string id, string key, PieceValue value, bool alone = false, SymmetryFrame? board = null)
+        MapIntent intent, string id, string key, PieceValue value, bool alone = false, Fold? board = null)
     {
         PieceValue? stated = value.IsDefault ? null : value;
         if (StampSwitches.All.Contains(key)) return Switched(intent, id, key, stated, alone, intent.Symmetry ?? board);
@@ -141,7 +141,7 @@ public static class PlayPieceSettings
     /// <summary>The intent with the stamp <paramref name="word"/> of the piece <paramref name="id"/> switched on or
     /// off — a flag, true or nothing for on — on every image of its unit unless <paramref name="alone"/>.</summary>
     private static (MapIntent? Intent, Findings Refused) Switched(
-        MapIntent intent, string id, string word, PieceValue? stated, bool alone, SymmetryFrame? symmetry)
+        MapIntent intent, string id, string word, PieceValue? stated, bool alone, Fold? symmetry)
     {
         if (stated is { Flag: null }) return Unreadable(word, "true or false");
         var on = stated?.Flag ?? true;

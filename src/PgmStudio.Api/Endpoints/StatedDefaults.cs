@@ -18,7 +18,6 @@ namespace PgmStudio.Api.Endpoints;
 /// </summary>
 internal sealed class StatedDefaults : ISchemaProcessor
 {
-    private static readonly JsonSerializerOptions Wire = Configured();
 
     public void Process(SchemaProcessorContext context)
     {
@@ -30,7 +29,7 @@ internal sealed class StatedDefaults : ISchemaProcessor
         {
             if (Field(context.Schema, SchemaFields.OnTheWire(property)) is not { } field || field.Default is not null)
                 continue;
-            field.Default = JsonSerializer.SerializeToNode(value, property.PropertyType, Wire) switch
+            field.Default = JsonSerializer.SerializeToNode(value, property.PropertyType, WireJson.Options) switch
             {
                 JsonValue word when word.TryGetValue<string>(out var text) => text,
                 JsonValue whole when whole.TryGetValue<long>(out var count) => count,
@@ -94,11 +93,4 @@ internal sealed class StatedDefaults : ISchemaProcessor
         : schema.AllOf.Where(part => !part.HasReference)
             .Select(part => part.Properties.TryGetValue(name, out var field) ? field : null)
             .FirstOrDefault(field => field is not null);
-
-    private static JsonSerializerOptions Configured()
-    {
-        var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
-        WireJson.Configure(options);
-        return options;
-    }
 }

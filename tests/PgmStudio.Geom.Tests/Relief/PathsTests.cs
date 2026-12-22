@@ -144,13 +144,13 @@ public sealed class PathsTests
     private static ReliefField Valley() => new(Width, Depth, (x, _) => 50 + 0.4 * Math.Abs(x + 0.5 - 30));
 
     /// <summary>The cell a cell lands on under an axis about (30, 20).</summary>
-    private static (int X, int Z) Image(int x, int z, string axis) =>
-        axis == "mirror_x" ? (Width - 1 - x, z) : (Width - 1 - x, Depth - 1 - z);
+    private static (int X, int Z) Image(int x, int z, FoldMode axis) =>
+        axis == FoldMode.MirrorX ? (Width - 1 - x, z) : (Width - 1 - x, Depth - 1 - z);
 
     [Test]
-    [Arguments("mirror_x")]
-    [Arguments("rot_180")]
-    public async Task A_river_the_symmetry_runs_back_onto_itself_holds_one_level_the_same_from_either_end(string axis)
+    [Arguments(FoldMode.MirrorX)]
+    [Arguments(FoldMode.Rot180)]
+    public async Task A_river_the_symmetry_runs_back_onto_itself_holds_one_level_the_same_from_either_end(FoldMode axis)
     {
         var field = Valley();
         var line = MaskArea.Of(Shape.Line([[2.5, 20], [57.5, 20]], 2));
@@ -173,7 +173,7 @@ public sealed class PathsTests
     {
         var field = new ReliefField(Width, Depth, (x, _) => 70 - 0.4 * x);
         var line = Run(4);
-        field.Run(River(line) with { Areas = MaskArea.Fanned([line], new Fold("mirror_z", 30, 20.5)) });
+        field.Run(River(line) with { Areas = MaskArea.Fanned([line], new Fold(FoldMode.MirrorZ, 30, 20.5)) });
 
         var surfaces = Enumerable.Range(3, 54).Select(x => field.WaterAt(x, 20)).Distinct().ToList();
         await Assert.That(surfaces.Count).IsGreaterThan(1).Because("the mirror carries each point of it onto itself, flowing the same way");

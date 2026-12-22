@@ -46,7 +46,7 @@ public static class SketchMeasures
     ];
 
     /// <summary>The complaints where the board built from layout and intent measures outside its bands or floors.</summary>
-    public static Findings Check(string layoutJson, MapIntent intent, SymmetryFrame? board = null)
+    public static Findings Check(string layoutJson, MapIntent intent, Fold? board = null)
     {
         if (Context(layoutJson, intent, board) is not { } context) return Findings.None;
         return new Findings([
@@ -60,7 +60,7 @@ public static class SketchMeasures
     /// own ground and the build cells with the authored spawns and wools seated on them, and on a two-team board
     /// the fanned closure with each goal and the other team's copy of it. Null where the layout builds nothing.</summary>
     public static EvalContext? Context(
-        string layoutJson, MapIntent intent, SymmetryFrame? board = null, int cell = MeasureCell)
+        string layoutJson, MapIntent intent, Fold? board = null, int cell = MeasureCell)
     {
         if (SketchGround.Of(layoutJson, intent, cell) is not { } ground) return null;
         BoardStructure structure;
@@ -110,12 +110,12 @@ public static class SketchMeasures
         foreach (var goal in intent.Destroyables ?? []) Poi(goal.Id, "destroyable", goal.Stamp, goal.Anchor);
         foreach (var core in intent.Cores ?? []) Poi(core.Id, "core", core.Stamp, core.Anchor);
 
-        return EvalContext.OfBoard(structure, CellNav.Of(ground, pois), walks, goalGround, teams, (intent.Symmetry ?? board)?.Mode,
+        return EvalContext.OfBoard(structure, CellNav.Of(ground, pois), walks, goalGround, teams, (intent.Symmetry ?? board ?? Fold.None).Mode,
             new BoardGoals(wools.Count, goals.Count(goal => goal.Kind == "destroyable"), goals.Count(goal => goal.Kind == "core")),
             intent.MaxPlayers, () => SketchPlayCheck.Check(layoutJson, intent));
     }
 
-    private static IEnumerable<(int, int)> AuthoredBuild(MapIntent intent, SymmetryFrame? board, BoardGround ground)
+    private static IEnumerable<(int, int)> AuthoredBuild(MapIntent intent, Fold? board, BoardGround ground)
     {
         var authored = SketchGround.AuthoredAreas(intent, board).SelectMany(area => area.Cells()).ToHashSet();
         return ground.Build.Where(cell => authored.Contains(((int)Math.Floor((cell.Item1 + 0.5) * ground.Cell), (int)Math.Floor((cell.Item2 + 0.5) * ground.Cell))));

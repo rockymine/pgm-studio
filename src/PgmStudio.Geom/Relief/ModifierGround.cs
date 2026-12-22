@@ -34,9 +34,8 @@ internal sealed class AreaView
     /// measure.</summary>
     public double Blocks(int i) => E[i] * Area.Scale;
 
-    /// <summary>Where column <paramref name="i"/> stands in the frame of the outline as drawn
-    /// (<see cref="MaskArea.ToDrawn"/>): what noise and scatter are read at, so each image of an area is the same.</summary>
-    public (double X, double Z, string? Axis) Drawn(int i) => Area.ToDrawn(_xs[i], _zs[i]);
+    /// <summary>Where a column stands in the drawn outline's frame.</summary>
+    public (double X, double Z, Turn Turn) Drawn(int i) => Area.ToDrawn(_xs[i], _zs[i]);
 
     public bool Is(params ShapeKind[] kinds) => !Area.IsBoard && Array.IndexOf(kinds, Area.Kind) >= 0;
 }

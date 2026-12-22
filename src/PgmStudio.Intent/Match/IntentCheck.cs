@@ -16,7 +16,7 @@ public static class IntentCheck
 {
     /// <summary>What the intent's play pieces break, under <paramref name="board"/>'s symmetry where the intent
     /// states none.</summary>
-    public static Findings Check(MapIntent intent, SymmetryFrame? board = null)
+    public static Findings Check(MapIntent intent, Fold? board = null)
     {
         var symmetry = intent.Symmetry ?? board;
         var wools = intent.Wools ?? [];
@@ -134,12 +134,12 @@ public static class IntentCheck
     }
 
     /// <summary>How many teams the map plays: the ones it states, else as many as its symmetry has images.</summary>
-    public static int Teams(MapIntent intent, SymmetryFrame? board = null) =>
-        intent.Teams is { Count: > 0 } stated ? stated.Count : Symmetry.Order((intent.Symmetry ?? board)?.Mode);
+    public static int Teams(MapIntent intent, Fold? board = null) =>
+        intent.Teams is { Count: > 0 } stated ? stated.Count : (intent.Symmetry ?? board ?? Fold.None).Order;
 
     private static bool Authored(PieceId stamp) => string.IsNullOrEmpty(stamp.Kind) || stamp.Image == 0;
 
-    private static bool AtBack(Pt point, Rectangle region, SymmetryFrame symmetry)
+    private static bool AtBack(Pt point, Rectangle region, Fold symmetry)
     {
         var alongZ = region.MaxZ - region.MinZ >= region.MaxX - region.MinX;
         var (at, middle, centre) = alongZ

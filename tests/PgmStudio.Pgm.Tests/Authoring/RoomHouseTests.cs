@@ -101,13 +101,13 @@ public sealed class RoomHouseTests
         };
         var image = house.Mapped(rect =>
         {
-            var (minX, minZ, maxX, maxZ) = Symmetry.Rect(rect.MinX, rect.MinZ, rect.MaxX, rect.MaxZ, mode, 0, 0, step);
+            var (minX, minZ, maxX, maxZ) = new Fold(FoldModes.Asked(mode)).Image(new Rectangle(rect.MinX, rect.MinZ, rect.MaxX, rect.MaxZ), step);
             return new Rectangle(Math.Round(minX), Math.Round(minZ), Math.Round(maxX), Math.Round(maxZ));
         });
         Side Turned(Side edge)
         {
             var (outX, outZ) = edge.Outward();
-            var (turnedX, turnedZ) = Symmetry.Point(outX, outZ, mode, 0, 0, step);
+            var (turnedX, turnedZ) = new Fold(FoldModes.Asked(mode)).Point(outX, outZ, step);
             return Sides.Nearest(((int)Math.Round(turnedX), (int)Math.Round(turnedZ)), Sides.All)!.Value;
         }
         RoomFrame Frame(RoomHouse of, (double X, double Z) marker, Side door, bool reflected)
@@ -120,14 +120,14 @@ public sealed class RoomHouseTests
 
         var authored = RoomHouse.Interior(house, Frame(house, (-8, -14), Side.North, false), out var refusal);
         var carried = RoomHouse.Interior(image,
-            Frame(image, Symmetry.Point(-8, -14, mode, 0, 0, step), Turned(Side.North), Symmetry.Reflects(mode, step)),
+            Frame(image, new Fold(FoldModes.Asked(mode)).Point(-8, -14, step), Turned(Side.North), new Fold(FoldModes.Asked(mode)).Reflects(step)),
             out var imageRefusal);
 
         await Assert.That(refusal).IsNull();
         await Assert.That(imageRefusal).IsNull();
         string Imaged(int x, int z, Side edge)
         {
-            var cell = Symmetry.Cell(x, z, mode, 0, 0, step);
+            var cell = new Fold(FoldModes.Asked(mode)).ImageCell(x, z, step);
             return $"{cell.X},{cell.Z},{Turned(edge)}";
         }
         await Assert.That(string.Join(" ", carried.Chests.Select(chest => $"{chest.X},{chest.Z},{chest.Facing}")))

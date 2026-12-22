@@ -416,11 +416,9 @@ public static class WorldBuilder
         var symmetry = options.Symmetry;
         // Flags are stated on the intent alone, never fanned by a refinement, so their posts are fanned here: a
         // post's image is a banner PGM looks for as much as the post is.
-        var boardSymmetry = intent.Symmetry
-            ?? (symmetry.Mode is { } mode ? new SymmetryFrame { Mode = mode, CenterX = symmetry.CenterX, CenterZ = symmetry.CenterZ } : null);
+        var fanned = intent.Symmetry ?? symmetry;
         var resolvedFlags = StampFlags(world, terrain,
-            boardSymmetry is null ? intent.Flags : SymmetryExpander.FillFlags(intent.Flags, intent.Teams ?? [], boardSymmetry),
-            intent.Teams, provenance);
+            SymmetryExpander.FillFlags(intent.Flags, intent.Teams ?? [], fanned), intent.Teams, provenance);
 
         foreach (var (at, data, goal) in pendingMarkers)
             Placer.Place(world, provenance, GoalMarkerStamper.Marker(data),
@@ -540,7 +538,7 @@ public static class WorldBuilder
 
         // ── Score boxes — air a player walks into, cleared over every pass that lays blocks so nothing grows
         // or is stamped into one. Boxes are stated on the intent alone, so they are fanned by team here.
-        var resolvedBoxes = ClearScoreBoxes(world, provenance, intent, boardSymmetry);
+        var resolvedBoxes = ClearScoreBoxes(world, provenance, intent, fanned);
 
         // ── The sky signs, now that every goal is placed ────────────────────────────────────────────
         // The altitude was decided with the terrain; what waited was where each marker stands.
@@ -557,8 +555,7 @@ public static class WorldBuilder
         if (intent.Observer is { } obs)
         {
             var (ox, oz) = ObjectiveFootprint.AnchorCell(obs.Point.X, obs.Point.Z);
-            var (sides, turnedYaw) = ObserverStandStamper.Sides(ox, oz, obs.Yaw, boardSymmetry?.Mode,
-                boardSymmetry?.CenterX ?? 0, boardSymmetry?.CenterZ ?? 0,
+            var (sides, turnedYaw) = ObserverStandStamper.Sides(ox, oz, obs.Yaw, fanned,
                 [.. resolvedSpawns.Select(spawn => (spawn.Team, spawn.Point.X, spawn.Point.Z))]);
             var statedFloor = SafeFloor((int)Math.Round(obs.Point.Y, MidpointRounding.AwayFromZero));
             var platformFloor = SafeFloor(ObserverStandStamper.ClearFloorAt(
@@ -857,10 +854,10 @@ public static class WorldBuilder
     }
 
     private static List<ScoreBoxIntent>? ClearScoreBoxes(
-        VoxelWorld world, WorldProvenance provenance, MapIntent intent, SymmetryFrame? symmetry)
+        VoxelWorld world, WorldProvenance provenance, MapIntent intent, Fold symmetry)
     {
         if (intent.ScoreBoxes is not { } authored) return null;
-        var boxes = symmetry is not null && intent.Teams is { Count: > 1 } teams
+        var boxes = intent.Teams is { Count: > 1 } teams
             ? SymmetryExpander.FillScoreBoxes(authored, teams, symmetry)!
             : authored;
         foreach (var (score, index) in boxes.Select((score, index) => (score, index)))

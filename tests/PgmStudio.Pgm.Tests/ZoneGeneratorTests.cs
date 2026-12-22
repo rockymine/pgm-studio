@@ -48,7 +48,7 @@ public sealed class ZoneGeneratorTests
         var map = Written(new MapIntent
         {
             Teams = [.. Teams],
-            Symmetry = new SymmetryFrame { Mode = "rot_180" },
+            Symmetry = new Fold(FoldMode.Rot180),
             Zones = [Lobby with { Team = "red-team", Enter = ZoneEntries.Team, Area = [new Rectangle(20, -4, 28, 4)] }],
         });
 

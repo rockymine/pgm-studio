@@ -27,7 +27,7 @@ public static class CriteriaCatalogue
     /// <param name="laidTo">The symmetry the world was built to, or null.</param>
     /// <param name="regions">The columns of each <see cref="Vocabulary.PlayRegions"/> word, or null.</param>
     public static (IReadOnlyList<Judgement> Judgements, ZoneFront.Reading? Front) Judge(VoxelWorld world, WorldProvenance record, MapIntent intent,
-        IReadOnlyDictionary<(int X, int Z), int> surface, WalkGround onFoot, SymmetryFrame? laidTo,
+        IReadOnlyDictionary<(int X, int Z), int> surface, WalkGround onFoot, Fold? laidTo,
         IReadOnlyDictionary<string, Columns>? regions = null)
     {
         var statements = ZoneStatements.Of(intent);

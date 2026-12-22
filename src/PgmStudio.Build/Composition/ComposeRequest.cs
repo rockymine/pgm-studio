@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Composition;
@@ -12,7 +13,7 @@ public sealed class ComposeRequest
 {
     public int PlayersPerTeam { get; }
     public int Teams { get; }
-    public string Symmetry { get; }
+    public FoldMode Symmetry { get; }
     public ulong Seed { get; }
     public int Cell { get; }
 
@@ -23,16 +24,12 @@ public sealed class ComposeRequest
     /// to supply a cell reads it here rather than restating the number.</summary>
     public const int DefaultCell = 4;
 
-    /// <param name="playersPerTeam">Clamped to the size ladder's own range, 6..47 — the bands the land
-    /// budget is measured for (<see cref="PgmStudio.Vocabulary.SizeBands"/>). The ceiling is the top band's
-    /// own, so a request for a bigger side composes the biggest board there is rather than being refused.</param>
+    /// <param name="playersPerTeam">The wanted players of a team, brought into 6 to 47.</param>
     /// <param name="teams">2 or 4.</param>
-    /// <param name="symmetry">Null selects the default for <paramref name="teams"/>: <c>rot_180</c> for 2,
-    /// <c>rot_90</c> for 4. <c>mirror_x</c>/<c>mirror_z</c> are legal only for 2 teams.</param>
-    /// <param name="seed">Drives every random draw the composer makes; the same seed reproduces the same plan.</param>
-    /// <param name="cell">Blocks per proxy cell (the plan grid scale); <see cref="DefaultCell"/> when the
-    /// caller does not name one.</param>
-    public ComposeRequest(int playersPerTeam, int teams = 2, string? symmetry = null, ulong seed = 0,
+    /// <param name="symmetry">Null is rot_180 for 2 teams and rot_90 for 4.</param>
+    /// <param name="seed">Drives every random draw; the same seed gives the same plan.</param>
+    /// <param name="cell">Blocks per proxy cell of the plan grid.</param>
+    public ComposeRequest(int playersPerTeam, int teams = 2, FoldMode? symmetry = null, ulong seed = 0,
                           int cell = DefaultCell)
     {
         PlayersPerTeam = Math.Clamp(playersPerTeam, 6, SizeBands.Players(SizeBands.Centi).High);
@@ -41,11 +38,11 @@ public sealed class ComposeRequest
             throw new ArgumentException($"`teams` {teams} is not 2 or 4");
         Teams = teams;
 
-        Symmetry = symmetry ?? (teams == 4 ? "rot_90" : "rot_180");
-        if (teams == 4 && Symmetry != "rot_90")
-            throw new ArgumentException($"`symmetry` '{Symmetry}' with 4 teams is not rot_90");
-        if (teams == 2 && Symmetry is not ("rot_180" or "mirror_x" or "mirror_z"))
-            throw new ArgumentException($"`symmetry` '{Symmetry}' with 2 teams is not one of rot_180, mirror_x, mirror_z");
+        Symmetry = symmetry ?? (teams == 4 ? FoldMode.Rot90 : FoldMode.Rot180);
+        if (teams == 4 && Symmetry != FoldMode.Rot90)
+            throw new ArgumentException($"`symmetry` '{Symmetry.Word()}' with 4 teams is not rot_90");
+        if (teams == 2 && Symmetry is not (FoldMode.Rot180 or FoldMode.MirrorX or FoldMode.MirrorZ))
+            throw new ArgumentException($"`symmetry` '{Symmetry.Word()}' with 2 teams is not one of rot_180, mirror_x, mirror_z");
 
         Seed = seed;
 

@@ -11,7 +11,7 @@ namespace PgmStudio.Pgm.Tests.Compose;
 public class TeamUnitAllocatorTests
 {
     private static ComposeEnvelope Env(int players = 8, double land = 2250, string band = SizeBands.Nano) =>
-        new("mirror_z", 2, players, band, 5, 9, 2, 2, 200, 200, land, 0, 0, 40, 40);
+        new(FoldMode.MirrorZ, 2, players, band, 5, 9, 2, 2, 200, 200, land, 0, 0, 40, 40);
 
     [Test]
     public async Task Spawn_on_the_back_puts_wools_on_the_sides_then_a_back_wool_c()
@@ -138,7 +138,7 @@ public class TeamUnitAllocatorTests
         foreach (var players in new[] { 8, 12, 16, 20, 24, 30 })
             for (ulong seed = 0; seed < 60; seed++)
             {
-                var request = new ComposeRequest(players, 2, "rot_180", seed);
+                var request = new ComposeRequest(players, 2, FoldMode.Rot180, seed);
                 var rng = new ComposeRng(request.Seed);
                 var envelope = Envelope.Derive(request, rng);
                 var crossing = MidCarver.Crossing(envelope, splitBand: false, doubleRank: false, fine: false);

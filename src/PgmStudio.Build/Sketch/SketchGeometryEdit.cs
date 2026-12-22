@@ -219,12 +219,12 @@ public static class SketchGeometryEdit
                 Field: "edges", Subjects: [shapeId]));
         var named = edges?.ToHashSet();
         Func<double, double, (double X, double Z)>? sampleAt = null;
-        var (mode, centreX, centreZ) = SymmetryOf(root);
-        if (fan && Symmetry.SelfImage(ring, mode, centreX, centreZ) is { } images)
+        var fold = FoldOf(root);
+        if (fan && fold.SelfImage(ring) is { } images)
         {
-            sampleAt = new Fold(mode, centreX, centreZ).Canonical;
+            sampleAt = fold.Canonical;
             foreach (var lands in images)
-                foreach (var edge in edges ?? []) named!.Add(Symmetry.ImageEdge(lands, edge));
+                foreach (var edge in edges ?? []) named!.Add(Fold.ImageEdge(lands, edge));
         }
         if (RingBend.Draw(ring, wander, step, seed, tension, side: side, edges: named, sampleAt: sampleAt) is not { } coast)
             return GeometryEdit.Refused(new Finding(RequestRules.Unreadable,
@@ -272,12 +272,12 @@ public static class SketchGeometryEdit
 
         var ring = Ring(vertices);
         var placed = pulls.ToDictionary(edge => edge.Key, edge => edge.Value.ToList());
-        var (mode, centreX, centreZ) = SymmetryOf(root);
-        if (fan && Symmetry.SelfImage(ring, mode, centreX, centreZ) is { } images)
+        var fold = FoldOf(root);
+        if (fan && fold.SelfImage(ring) is { } images)
             foreach (var lands in images)
                 foreach (var (edge, along) in pulls)
                 {
-                    var image = Symmetry.ImageEdge(lands, edge);
+                    var image = Fold.ImageEdge(lands, edge);
                     var reversed = lands[(edge + 1) % ring.Count] != (lands[edge] + 1) % ring.Count;
                     if (!placed.TryGetValue(image, out var there)) placed[image] = there = [];
                     foreach (var pull in along)
@@ -573,12 +573,15 @@ public static class SketchGeometryEdit
     private static JsonObject Root(string? layoutJson) =>
         string.IsNullOrWhiteSpace(layoutJson) ? [] : JsonNode.Parse(layoutJson) as JsonObject ?? [];
 
-    /// <summary>The symmetry mode and centre a layout fans its mirroring groups by.</summary>
-    public static (string Mode, double CentreX, double CentreZ) SymmetryOf(JsonObject root)
+    /// <summary>The symmetry a layout fans its mirroring groups by.</summary>
+    public static Fold FoldOf(JsonObject root)
     {
         var setup = root["setup"] as JsonObject;
-        var mode = setup?["mirror_mode"].Word() ?? new SketchSetup().MirrorMode;
-        return (mode, Number(setup?["center"]?["cx"]), Number(setup?["center"]?["cz"]));
+        return new SketchSetup
+        {
+            MirrorMode = setup?["mirror_mode"].Word() ?? new SketchSetup().MirrorMode,
+            Center = new SketchCenter { Cx = Number(setup?["center"]?["cx"]), Cz = Number(setup?["center"]?["cz"]) },
+        }.Fold;
     }
 
     /// <summary>The outline of the shape at <paramref name="shapeId"/> as it stands, or null where the layout

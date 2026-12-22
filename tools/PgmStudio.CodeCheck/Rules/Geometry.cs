@@ -11,9 +11,8 @@ namespace PgmStudio.CodeCheck.Rules;
 public sealed class Geometry : IDebtFamily
 {
     private static readonly HashSet<string> TrigNames = ["Sin", "Cos", "Tan", "Asin", "Acos", "Atan", "Atan2", "Sqrt", "Hypot", "SinCos"];
-    private static readonly HashSet<string> SymmetryMembers =
-        ["Point", "Cell", "ApplyCell", "Apply", "ApplyRect", "Rect", "ColumnRect", "Image", "SelfImage", "ImageEdge", "Reverses",
-         "RotatePoint", "ReflectPoint", "OrbitAxes", "Order", "Reflects", "Inverse", "Normal"];
+    private static readonly HashSet<string> ImageMembers = ["ImageCell", "ImageCellRect", "ImageRing", "ImageTurn"];
+    private static readonly Regex FoldImage = new(@"(fold|symmetry|board)\w*\.(Point|Image|Images)$", RegexOptions.IgnoreCase);
     private static readonly HashSet<string> ObjectMembers = ["Equals", "GetHashCode", "ToString", "CompareTo", "Deconstruct"];
     private static readonly Regex Axis = new(@"^(d?[xzuv]|[XZ]|D[xz]|d[XZ]|[\w.]*\.(X|Z|Dx|Dz))$");
     private static readonly Regex AxisWord = new(@"\b([xz]|[XZ]|[Mm]in[XZ]|[Mm]ax[XZ]|Last[XZ]|\w?[xz][01])\b");
@@ -84,6 +83,7 @@ public sealed class Geometry : IDebtFamily
     {
         Hit At(SyntaxNode node, CheckRule rule, string excerpt) =>
             new(rule, file, Code.LineOf(node), Code.MemberOf(node), Regex.Replace(excerpt, @"\s+", " "));
+
         var symmetryAllowed = GeometryLayer.SymmetryCallers.Any(prefix => file.StartsWith(prefix, StringComparison.Ordinal));
 
         foreach (var access in root.DescendantNodes().OfType<MemberAccessExpressionSyntax>())
@@ -92,7 +92,7 @@ public sealed class Geometry : IDebtFamily
             var name = access.Name.Identifier.Text;
             if (target is "Math" or "MathF" or "double" or "float" && (TrigNames.Contains(name) || name == "PI"))
                 yield return At(access, GeometryLayer.Trigonometry, access.ToString());
-            if (!symmetryAllowed && (target == "Symmetry" || target.EndsWith(".Symmetry", StringComparison.Ordinal)) && SymmetryMembers.Contains(name))
+            if (!symmetryAllowed && access.Parent is InvocationExpressionSyntax && (ImageMembers.Contains(name) || FoldImage.IsMatch(access.ToString())))
                 yield return At(access, GeometryLayer.Symmetry, access.ToString());
         }
 

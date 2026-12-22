@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using System.Globalization;
 using PgmStudio.Pgm;
 using PgmStudio.Vocabulary;
@@ -339,8 +340,7 @@ if (mirrorIdx >= 0 && mirrorIdx + 2 < args.Length)
     return MirrorReport.Run(
         args[mirrorIdx + 1], args[mirrorIdx + 2],
         mirrorScaleAt >= 0 && mirrorScaleAt + 1 < args.Length && int.TryParse(args[mirrorScaleAt + 1], out var mirrorScale) ? Math.Max(1, mirrorScale) : 3,
-        modeAt >= 0 && modeAt + 1 < args.Length ? args[modeAt + 1] : null,
-        centreX, centreZ);
+        new Fold(modeAt >= 0 && modeAt + 1 < args.Length ? FoldModes.Asked(args[modeAt + 1]) : FoldMode.None, centreX, centreZ));
 }
 
 // --flora <regionDir> <outPng> --path <id[:data],...> [--scale N]: trees separated from structural timber by

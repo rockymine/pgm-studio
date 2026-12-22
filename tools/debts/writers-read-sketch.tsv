@@ -74,7 +74,7 @@ src/PgmStudio.Build/Reading/SketchLayoutCheck.cs	SketchLayoutCheck.OutOfOrder	2
 src/PgmStudio.Build/Reading/SketchLayoutCheck.cs	SketchLayoutCheck.PlateausPaintedApart	2
 src/PgmStudio.Build/Reading/SketchLayoutCheck.cs	SketchLayoutCheck.Shapes	2
 src/PgmStudio.Build/Reading/SketchLayoutCheck.cs	SketchLayoutCheck.Things	2
-src/PgmStudio.Build/Reading/SketchLayoutCheck.cs	SketchLayoutCheck.TooLarge	2
+src/PgmStudio.Build/Reading/SketchLayoutCheck.cs	SketchLayoutCheck.TooLarge	1
 src/PgmStudio.Build/Reading/SketchLayoutCheck.cs	SketchLayoutCheck.Unfinished	1
 src/PgmStudio.Build/Reading/SketchLayoutCheck.cs	SketchLayoutCheck.UnstatedRecipes	1
 src/PgmStudio.Build/Reading/SketchPlayCheck.cs	SketchPlayCheck.Check	1
@@ -88,8 +88,8 @@ src/PgmStudio.Build/Sketch/IslandSimplifier.cs	IslandSimplifier.Simplify	6
 src/PgmStudio.Build/Sketch/IslandSimplifier.cs	IslandSimplifier.SimplifyMap	5
 src/PgmStudio.Build/Sketch/IslandSimplifier.cs	Result	1
 src/PgmStudio.Build/Sketch/PlaceShape.cs	PlaceShape.TakeOver	2
-src/PgmStudio.Build/Sketch/ShapeEdges.cs	ShapeEdges.Text	3
-src/PgmStudio.Build/Sketch/SketchGeometryEdit.cs	SketchGeometryEdit.SymmetryOf	1
+src/PgmStudio.Build/Sketch/ShapeEdges.cs	ShapeEdges.Text	2
+src/PgmStudio.Build/Sketch/SketchGeometryEdit.cs	SketchGeometryEdit.FoldOf	2
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.AddsOverSubtracts	1
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.Built	1
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.BuiltSurfaces	1

@@ -37,7 +37,7 @@ public partial class BuildLayerStep
     private int? selectedId;
     private bool overlayOn;   // the Buildable heatmap toggle — gates the legend (shown only when on)
     private WorldCanvas? canvas;
-    private string? symMode; private double symCx, symCz;
+    private Fold fold = Fold.None;
 
     /// <summary>Whether the next rectangle carves rather than bridges. The mode is armed on the canvas dock,
     /// where the tool it decides for is.</summary>
@@ -73,12 +73,7 @@ public partial class BuildLayerStep
             AddBoxes(b["areas"] as JsonArray, hole: false);
             AddBoxes(b["holes"] as JsonArray, hole: true);
         }
-        symMode = null;
-        if (Wizard.Intent["symmetry"] is JsonObject sym)
-        {
-            symMode = sym["mode"]?.GetValue<string>();
-            symCx = D(sym, "centerX"); symCz = D(sym, "centerZ");
-        }
+        fold = AuthoringContext.FoldOf(Wizard.Intent) ?? Fold.None;
         selectedId = null;
         Fan();
     }
@@ -88,13 +83,12 @@ public partial class BuildLayerStep
     private void Fan()
     {
         copies = new();
-        var order = Symmetry.Order(symMode);
         var seen = new HashSet<(bool, string)>(boxes.Select(b => (b.Hole, Key(Corners(b)))));
         foreach (var source in boxes)
-            for (var k = 1; k < order; k++)
+            for (var k = 1; k < fold.Order; k++)
             {
                 var ring = Corners(source)
-                    .Select(corner => Symmetry.Point(corner.X, corner.Z, symMode, symCx, symCz, k))
+                    .Select(corner => fold.Point(corner.X, corner.Z, k))
                     .Select(corner => (Math.Round(corner.X), Math.Round(corner.Z))).ToList();
                 if (!seen.Add((source.Hole, Key(ring)))) continue;
                 var (minX, minZ, maxX, maxZ) = Rectangle.Around(ring);

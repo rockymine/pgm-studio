@@ -13,7 +13,7 @@ namespace PgmStudio.Pgm.Tests.Authoring;
 /// </summary>
 public sealed class PlayPieceLineTests
 {
-    private static readonly SymmetryFrame MirrorX = new() { Mode = "mirror_x", CenterX = 50, CenterZ = 50 };
+    private static readonly Fold MirrorX = new(FoldMode.MirrorX, 50, 50);
 
     private static MapIntent Fanned() => new()
     {

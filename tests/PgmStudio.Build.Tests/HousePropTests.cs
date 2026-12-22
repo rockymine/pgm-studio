@@ -33,8 +33,8 @@ public sealed class HousePropTests
 
     private static DressingContext Context(
         Dictionary<(int X, int Z), int> top, IReadOnlyList<PlacedProp> props,
-        Func<int, int, KeepOut?>? keptClear = null, string? symmetry = null)
-        => new(top, props, keptClear ?? ((_, _) => null), new Fold(symmetry, 0, 0));
+        Func<int, int, KeepOut?>? keptClear = null, FoldMode symmetry = FoldMode.None)
+        => new(top, props, keptClear ?? ((_, _) => null), new Fold(symmetry));
 
     private static HouseProp House(int minX, int minZ, int maxX, int maxZ, Side? front = null) => new()
     {
@@ -342,7 +342,7 @@ public sealed class HousePropTests
     public async Task A_building_is_raised_at_every_image_of_its_orbit()
     {
         var (world, top) = Plateau();
-        var tally = Decorator.Decorate(world, Context(top, [House(4, 4, 12, 10)], symmetry: "rot_180"));
+        var tally = Decorator.Decorate(world, Context(top, [House(4, 4, 12, 10)], symmetry: FoldMode.Rot180));
 
         await Assert.That(tally.Houses).IsEqualTo(2);
         await Assert.That(Height(world, 6, 6)).IsGreaterThan(8);
@@ -355,7 +355,7 @@ public sealed class HousePropTests
         // The whole reason the footprint is stored as two corners: a rectangle turned ninety degrees is a
         // rectangle whose width and depth have swapped, and taking the corners round the orbit says that
         // without the stamp having to be told it happened.
-        var symmetry = new Fold("rot_90", 0, 0);
+        var symmetry = new Fold(FoldMode.Rot90);
         var turned = new HouseProp
         {
             Wings = [new AuthoredWing(symmetry.ImageRing(House(2, 2, 12, 6).Wings[0].Corners, 1))],
@@ -376,7 +376,7 @@ public sealed class HousePropTests
     [Test]
     public async Task A_turned_wing_keeps_what_it_states_and_turns_its_ridge_with_it()
     {
-        var symmetry = new Fold("rot_90", 0, 0);
+        var symmetry = new Fold(FoldMode.Rot90);
         var plan = new BuildingPlan([
             new Wing(0, 6, 9, 10),
             new Wing(0, 0, 4, 4, new WingSpec(StoreysHigh: 2, Form: RoofForm.Hip, Ridge: RidgeAxis.AlongZ, Projects: true)),
@@ -409,7 +409,7 @@ public sealed class HousePropTests
     [Test]
     public async Task A_turned_wing_and_its_image_straddle_the_boundary_the_board_turns_about()
     {
-        var symmetry = new Fold("rot_180", 0, 0);
+        var symmetry = new Fold(FoldMode.Rot180);
         var wing = new Wing(25, 66, 34, 78);
 
         var image = Decorator.TurnedFootprint(new BuildingPlan([wing]), symmetry, 1).Wings[0];
@@ -425,15 +425,15 @@ public sealed class HousePropTests
     }
 
     [Test]
-    [Arguments("mirror_x", Side.West, Side.East)]
-    [Arguments("mirror_z", Side.North, Side.South)]
-    [Arguments("rot_180", Side.North, Side.South)]
-    [Arguments("rot_90", Side.North, Side.East)]
-    public async Task A_doorway_turns_with_the_building_it_is_cut_in(string mode, Side front, Side image)
+    [Arguments(FoldMode.MirrorX, Side.West, Side.East)]
+    [Arguments(FoldMode.MirrorZ, Side.North, Side.South)]
+    [Arguments(FoldMode.Rot180, Side.North, Side.South)]
+    [Arguments(FoldMode.Rot90, Side.North, Side.East)]
+    public async Task A_doorway_turns_with_the_building_it_is_cut_in(FoldMode mode, Side front, Side image)
     {
         // Fanning the rectangle alone puts a copy on the far side of the map with its door still on the same
         // compass side — so a mirrored pair face the same way and one team walks out toward the other's half.
-        var symmetry = new Fold(mode, 0, 0);
+        var symmetry = new Fold(mode);
         await Assert.That(front.Turned(symmetry.ImageTurn(1))).IsEqualTo(image);
         await Assert.That(front.Turned(symmetry.ImageTurn(0))).IsEqualTo(front);
 
@@ -510,7 +510,7 @@ public sealed class HousePropTests
         // StructureFinder tells them apart by this owner alone.
         var (world, top) = Plateau(size: 96);
         var placed = Decorator.Decorate(
-            world, Context(top, [House(10, 10, 14, 14)], symmetry: "rot_180"));
+            world, Context(top, [House(10, 10, 14, 14)], symmetry: FoldMode.Rot180));
 
         await Assert.That(placed.Houses).IsEqualTo(2);
         // Two claims that are one identity seen twice: same unit, different image — which is what lets a

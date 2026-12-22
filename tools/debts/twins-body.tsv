@@ -39,10 +39,6 @@ src/PgmStudio.Build/Painting/TerrainPatterns.cs	ElectricMaterial.Equals(Electric
 src/PgmStudio.Build/Painting/TerrainPatterns.cs	NoiseMaterial.Equals(NoiseMaterial?)	1
 src/PgmStudio.Build/Painting/TerrainPatterns.cs	TurbulenceMaterial.Equals(TurbulenceMaterial?)	1
 src/PgmStudio.Build/Painting/TerrainTheme.cs	MaterialHash.Of(IEnumerable<T>)	1
-src/PgmStudio.Build/Render/MirrorReport.cs	MirrorReport.Png(VoxelWorld,int,string?,double,double)	1
-src/PgmStudio.Build/Render/MirrorReport.cs	MirrorReport.Run(VoxelWorld,string,int,string?,double,double)	1
-src/PgmStudio.Build/Render/StructureFinder.cs	StructureFinder.Png(VoxelWorld,int,int,int,WorldProvenance?)	1
-src/PgmStudio.Build/Render/StructureFinder.cs	StructureFinder.Run(VoxelWorld,string,int,int,int,WorldProvenance?)	1
 src/PgmStudio.Build/Sketch/SketchGeometryEdit.cs	SketchGeometryEdit.IndexOfGroup(JsonArray,string)	1
 src/PgmStudio.Build/Sketch/SketchGeometryEdit.cs	SketchGeometryEdit.IndexOfShape(JsonArray,string)	1
 src/PgmStudio.Build/Sketch/SketchGeometryEdit.cs	SketchGeometryEdit.Root(string?)	1

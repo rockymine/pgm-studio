@@ -8,41 +8,38 @@ namespace PgmStudio.Build.Render;
 /// <summary>Compares a built board with the images its symmetry gives it, column by column, for shape and then for material.</summary>
 public static class MirrorReport
 {
-    /// <summary>What the read found: the picture, and the count behind it. <see cref="Unpaired"/> is the number a
-    /// caller gates or reports on — zero is a board that mirrors exactly. <para><b>Unpaired</b> — Columns whose
-    /// solid spans differ from their orbit's.</para>
-    /// <para><b>Repainted</b> — Columns that pair by shape and differ in what they are made of. Counted apart
-    /// because they are a different fault: the ground is the same and its finish is not.</para></summary>
+    /// <summary>The picture and the counts behind it.</summary>
+    /// <param name="Pixels">The picture, one pixel a column.</param>
+    /// <param name="BlocksWide">Its width in blocks.</param>
+    /// <param name="BlocksHigh">Its depth in blocks.</param>
+    /// <param name="Columns">How many columns hold a block.</param>
+    /// <param name="Unpaired">Columns whose solid spans differ from those of their images.</param>
+    /// <param name="Repainted">Columns of the same shape made of other blocks.</param>
     public sealed record Result(byte[] Pixels, int BlocksWide, int BlocksHigh, int Columns, int Unpaired,
                                 int Repainted);
 
     private const int Void = 0x0E0E12, PairedLow = 0x23252B, PairedHigh = 0x8E9199;
     private const int Unpaired = 0xE0483C, Repainted = 0xE8A33D, Axis = 0x4FC3F7;
 
-    /// <summary>The finished symmetry picture as bytes, for a caller that wants the image rather than a
-    /// file. Null where the world decodes to no column.</summary>
-    public static byte[]? Png(VoxelWorld world, int scale, string? mode,
-                              double centerX = 0, double centerZ = 0)
-        => Emit(AnvilRegion.FromWorld(world), null, scale, mode, centerX, centerZ);
+    /// <summary>The picture with its legend, or null for a world without a block.</summary>
+    public static byte[]? Png(VoxelWorld world, int scale, Fold fold)
+        => Emit(AnvilRegion.FromWorld(world), null, scale, fold);
 
-    public static int Run(VoxelWorld world, string outPng, int scale, string? mode,
-                          double centerX = 0, double centerZ = 0)
-        => Emit(AnvilRegion.FromWorld(world), outPng, scale, mode, centerX, centerZ) is null ? 1 : 0;
+    public static int Run(VoxelWorld world, string outPng, int scale, Fold fold)
+        => Emit(AnvilRegion.FromWorld(world), outPng, scale, fold) is null ? 1 : 0;
 
     /// <summary>Read a built region directory from disk and write the picture.</summary>
-    public static int Run(string regionDir, string outPng, int scale, string? mode,
-                          double centerX = 0, double centerZ = 0)
+    public static int Run(string regionDir, string outPng, int scale, Fold fold)
     {
         if (!Directory.Exists(regionDir)) { Console.Error.WriteLine($"no region dir: {regionDir}"); return 1; }
         var mcas = Directory.GetFiles(regionDir, "*.mca");
         if (mcas.Length == 0) { Console.Error.WriteLine($"no region files in {regionDir}"); return 1; }
-        return Emit(mcas.SelectMany(AnvilRegion.ReadChunks), outPng, scale, mode, centerX, centerZ) is null ? 1 : 0;
+        return Emit(mcas.SelectMany(AnvilRegion.ReadChunks), outPng, scale, fold) is null ? 1 : 0;
     }
 
-    private static byte[]? Emit(IEnumerable<AnvilRegion.Chunk> chunks, string? outPng, int scale, string? mode,
-                            double centerX, double centerZ)
+    private static byte[]? Emit(IEnumerable<AnvilRegion.Chunk> chunks, string? outPng, int scale, Fold fold)
     {
-        var result = Render(chunks, mode, centerX, centerZ);
+        var result = Render(chunks, fold);
         if (result is null) { if (outPng is not null) Console.Error.WriteLine("no columns decoded"); return null; }
 
         var scaled = Raster.Upscale(result.Pixels, result.BlocksWide, result.BlocksHigh, scale);
@@ -64,7 +61,7 @@ public static class MirrorReport
         var withLegend = Legend.AppendBelow(scaled, result.BlocksWide * scale, result.BlocksHigh * scale, entries,
             out var legendHeight,
             scaleLabel: $"SCALE: 1 BLOCK = {scale} PX - {result.BlocksWide} X {result.BlocksHigh} BLOCKS" +
-                        $"  -  {(mode ?? "NONE").ToUpperInvariant()} ABOUT ({centerX:0.#}, {centerZ:0.#})  -  {verdict}");
+                        $"  -  {fold.Mode.Word().ToUpperInvariant()} ABOUT ({fold.CenterX:0.#}, {fold.CenterZ:0.#})  -  {verdict}");
         var png = PngWriter.Encode(result.BlocksWide * scale, legendHeight, withLegend);
         if (outPng is null) return png;
         File.WriteAllBytes(outPng, png);
@@ -73,11 +70,8 @@ public static class MirrorReport
         return png;
     }
 
-    /// <summary>The pure read: chunks in, picture and counts out. No file or console I/O. A mode with no
-    /// orbit beyond the identity — <c>none</c>, empty, unknown — pairs every column with itself, so an
-    /// unmirrored map draws as wholly mirrored rather than wholly broken, which is what it is.</summary>
-    public static Result? Render(IEnumerable<AnvilRegion.Chunk> chunks, string? mode,
-                                 double centerX = 0, double centerZ = 0)
+    /// <summary>The picture and the counts, or null for chunks without a block.</summary>
+    public static Result? Render(IEnumerable<AnvilRegion.Chunk> chunks, Fold fold)
     {
         var spans = new Dictionary<(int X, int Z), ulong[]>();
         var top = new Dictionary<(int X, int Z), int>();
@@ -114,11 +108,10 @@ public static class MirrorReport
         bool SameMaterial((int X, int Z) a, (int X, int Z) b) =>
             made.GetValueOrDefault(a) == made.GetValueOrDefault(b);
 
-        var order = Symmetry.Order(mode);
         bool Pairs(Func<(int X, int Z), (int X, int Z), bool> same, (int X, int Z) cell)
         {
-            for (var k = 1; k < order; k++)
-                if (!same(cell, Symmetry.Cell(cell.X, cell.Z, mode, centerX, centerZ, k))) return false;
+            for (var k = 1; k < fold.Order; k++)
+                if (!same(cell, fold.ImageCell(cell.X, cell.Z, k))) return false;
             return true;
         }
 
@@ -156,7 +149,7 @@ public static class MirrorReport
                            Raster.Lerp(PairedLow, PairedHigh, (height - lowest) / (double)span));
             }
 
-        DrawCentre(pixels, blocksWide, blocksHigh, minX, minZ, mode, centerX, centerZ);
+        DrawCentre(pixels, blocksWide, blocksHigh, minX, minZ, fold);
         return new Result(pixels, blocksWide, blocksHigh, spans.Count, unpaired, repainted);
     }
 
@@ -173,7 +166,7 @@ public static class MirrorReport
     /// off from. A mirror mode has an axis and gets the line; a rotation has only a point and gets a
     /// crosshair — drawing a line for it would name an axis the board does not turn about.</summary>
     private static void DrawCentre(byte[] pixels, int blocksWide, int blocksHigh, int minX, int minZ,
-                                   string? mode, double centerX, double centerZ)
+                                   Fold fold)
     {
         void Mark(int col, int row)
         {
@@ -181,18 +174,18 @@ public static class MirrorReport
                 Raster.Over(pixels, blocksWide, col, row, Axis, 0.75);
         }
 
-        int centreCol = (int)Math.Floor(centerX) - minX, centreRow = (int)Math.Floor(centerZ) - minZ;
-        switch (mode)
+        int centreCol = (int)Math.Floor(fold.CenterX) - minX, centreRow = (int)Math.Floor(fold.CenterZ) - minZ;
+        switch (fold.Mode)
         {
-            case "mirror_x":
+            case FoldMode.MirrorX:
                 for (var row = 0; row < blocksHigh; row++) Mark(centreCol, row);
                 break;
-            case "mirror_z":
+            case FoldMode.MirrorZ:
                 for (var col = 0; col < blocksWide; col++) Mark(col, centreRow);
                 break;
-            case "mirror_d1":
-            case "mirror_d2":
-                var down = mode == "mirror_d1" ? 1 : -1;
+            case FoldMode.MirrorD1:
+            case FoldMode.MirrorD2:
+                var down = fold.Mode == FoldMode.MirrorD1 ? 1 : -1;
                 for (var step = -blocksWide; step < blocksWide; step++) Mark(centreCol + step, centreRow + step * down);
                 break;
             default:                                    // rot_90 / rot_180 / none — a point, not an axis

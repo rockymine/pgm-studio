@@ -69,7 +69,7 @@ public sealed class WorldBuilderTests
     [Test]
     public async Task An_observer_on_the_mirror_line_has_a_holder_toward_each_team()
     {
-        var intent = SampleIntent() with { Symmetry = new SymmetryFrame { Mode = "mirror_x" } };
+        var intent = SampleIntent() with { Symmetry = new Fold(FoldMode.MirrorX) };
         var built = WorldBuilder.Build(Layout, intent);
 
         await Assert.That(built.World.GetBlock(-3, 21, -1)).IsEqualTo((Blocks.Bedrock, 0));   // toward red, west
@@ -87,7 +87,7 @@ public sealed class WorldBuilderTests
     {
         var intent = SampleIntent() with
         {
-            Symmetry = new SymmetryFrame { Mode = "rot_180" },
+            Symmetry = new Fold(FoldMode.Rot180),
             Observer = new ObserverIntent { Point = new Pt(0, 20, 15), Yaw = 0 },
         };
         var built = WorldBuilder.Build(Layout, intent);

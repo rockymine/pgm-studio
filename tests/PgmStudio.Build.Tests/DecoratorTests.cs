@@ -40,7 +40,7 @@ public sealed class DecoratorTests
 
     private static DressingContext Context(
         Dictionary<(int X, int Z), int> top, IReadOnlyList<PlacedProp> props,
-        Func<int, int, KeepOut?>? keptClear = null, string? symmetry = null, double centerX = 0, double centerZ = 0,
+        Func<int, int, KeepOut?>? keptClear = null, FoldMode symmetry = FoldMode.None, double centerX = 0, double centerZ = 0,
         Func<int, int, bool>? goalClearance = null, (string Word, Columns Ground)? region = null)
         => new(top, props, keptClear ?? ((_, _) => null), new Fold(symmetry, centerX, centerZ),
                IsGoalClearance: goalClearance,
@@ -349,7 +349,7 @@ public sealed class DecoratorTests
         var (world, top) = Plateau(size: 60);
         var placed = Decorator.Decorate(world, Context(top,
             [new TreeProp { Id = "cut", X = 20, Z = 20, Seed = 5, Style = Copied() }],
-            symmetry: "rot_90", centerX: 30, centerZ: 30));
+            symmetry: FoldMode.Rot90, centerX: 30, centerZ: 30));
         await Assert.That(placed.Trees).IsEqualTo(4);
         await Assert.That(placed.Declines).IsEmpty();
 
@@ -405,7 +405,7 @@ public sealed class DecoratorTests
         };
         var placed = Decorator.Decorate(world, Context(top,
             [new SchematicProp { Id = "cart", X = 20, Z = 20, Seed = 5, StyleKey = "cart", Style = cart }],
-            symmetry: "rot_90", centerX: 30, centerZ: 30));
+            symmetry: FoldMode.Rot90, centerX: 30, centerZ: 30));
 
         await Assert.That(placed.Schematics).IsEqualTo(4);
         await Assert.That(placed.Trees).IsEqualTo(0);
@@ -1172,7 +1172,7 @@ public sealed class DecoratorTests
             {
                 Id = "f", Points = [[0, 0], [40, 0], [40, 20], [0, 20]], Seed = 3,
                 Spec = new FloraSpec(CropShare: 0.8, Crops: [.. CropKinds.All], Ripeness: 0.6, Scale: 5),
-            }], symmetry: "rot_180", centerX: 20, centerZ: 20));
+            }], symmetry: FoldMode.Rot180, centerX: 20, centerZ: 20));
 
         var sown = 0;
         for (var x = 0; x < 40; x++)
@@ -1197,7 +1197,7 @@ public sealed class DecoratorTests
             {
                 Id = "f", Points = [[0, 0], [40, 0], [40, 20], [0, 20]],
                 Spec = new FloraSpec(Coverage: 1.0, CactusShare: 0.5), Seed = 7,
-            }], symmetry: "rot_180", centerX: 20, centerZ: 20));
+            }], symmetry: FoldMode.Rot180, centerX: 20, centerZ: 20));
 
         int Tall(int x, int z)
         {
@@ -1269,7 +1269,7 @@ public sealed class DecoratorTests
         var (world, top) = Plateau();
         var tally = Decorator.Decorate(world, Context(top,
             [new ChestProp { Id = "loot", X = 10, Z = 12, Items = ABowAndArrows }],
-            symmetry: "rot_180", centerX: 20, centerZ: 20));
+            symmetry: FoldMode.Rot180, centerX: 20, centerZ: 20));
 
         await Assert.That(tally.Chests).IsEqualTo(2);
         await Assert.That(world.GetBlock(10, 8, 12)).IsEqualTo((Blocks.Chest, 2));
@@ -1293,7 +1293,7 @@ public sealed class DecoratorTests
         foreach (var (x, z) in new[] { (10, 12), (29, 27) }) world.SetBlock(x, 17, z, Blocks.Planks);
         var tally = Decorator.Decorate(world, Context(top,
             [new ChestProp { Id = "deck", X = 10, Z = 12, Height = new Height.Absolute(18), Items = ABowAndArrows }],
-            symmetry: "rot_180", centerX: 20, centerZ: 20));
+            symmetry: FoldMode.Rot180, centerX: 20, centerZ: 20));
 
         await Assert.That(tally.Chests).IsEqualTo(2);
         await Assert.That(Chests(world).Keys).IsEquivalentTo([(10, 18, 12), (29, 18, 27)]);
@@ -1302,7 +1302,7 @@ public sealed class DecoratorTests
         bare.SetBlock(10, 17, 12, Blocks.Planks);
         var refused = Decorator.Decorate(bare, Context(bareTop,
             [new ChestProp { Id = "deck", X = 10, Z = 12, Height = new Height.Absolute(18), Items = ABowAndArrows }],
-            symmetry: "rot_180", centerX: 20, centerZ: 20));
+            symmetry: FoldMode.Rot180, centerX: 20, centerZ: 20));
         await Assert.That(refused.Chests).IsEqualTo(0);
         await Assert.That(bare.GetBlock(10, 18, 12).Id).IsEqualTo(Blocks.Air);
         await Assert.That(refused.Declines.Single().Rule).IsEqualTo(DressingRules.NoGround);
@@ -1380,7 +1380,7 @@ public sealed class DecoratorTests
         {
             Id = "canal", Points = [[2, 20], [58, 20]], Radius = 3, Depth = 2, Seed = 5, Shore = 0, Edge = 0,
             Bank = new SolidMaterial(Blocks.Sand),
-        }], symmetry: "rot_180", centerX: 30, centerZ: 20));
+        }], symmetry: FoldMode.Rot180, centerX: 30, centerZ: 20));
 
         var lines = Enumerable.Range(4, 52).Select(x => WaterLine(world, x, 20)).ToList();
         await Assert.That(lines.Distinct().Single()).IsEqualTo(12);
@@ -1607,7 +1607,7 @@ public sealed class DecoratorTests
         [
             Channel(),
             new FloraProp { Id = "f", Points = AreaOver(40), Spec = new FloraSpec(Coverage: 0.6, LilyShare: 0.5), Seed = 7 },
-        ], symmetry: "rot_180", centerX: 20, centerZ: 20));
+        ], symmetry: FoldMode.Rot180, centerX: 20, centerZ: 20));
 
         var (open, padList) = Water(world, top);
         var pads = padList.ToHashSet();
@@ -2108,7 +2108,7 @@ public sealed class DecoratorTests
         var tally = Decorator.Decorate(world, Context(top, [new FluidProp
         {
             Id = "w", Points = [[6, 6], [20, 14], [30, 8]], Radius = 3, Depth = 3, Seed = 5,
-        }], symmetry: "rot_180"));
+        }], symmetry: FoldMode.Rot180));
 
         await Assert.That(tally.FluidCells).IsGreaterThan(80);
         var wet = top.Keys.Where(cell => world.GetBlock(cell.X, 7, cell.Z).Id == Blocks.StationaryWater).ToHashSet();
@@ -2133,7 +2133,7 @@ public sealed class DecoratorTests
             {
                 Id = "f", Points = [[-40, -40], [40, -40], [40, 0], [-40, 0]],
                 Spec = new FloraSpec(Coverage: 0.6, TallShare: 0.2), Seed = 7,
-            }], symmetry: "rot_180"));
+            }], symmetry: FoldMode.Rot180));
 
         // Both have to be there or the comparison below proves nothing: a board that grew nothing, or one
         // that grew the same block everywhere, matches its own image for the wrong reason.
@@ -2693,7 +2693,7 @@ public sealed class DecoratorTests
         var (world, top) = Plateau(80, from: -40);
         var tally = Decorator.Decorate(world, Context(top,
             [new BoulderProp { Id = "b", X = 12, Z = 9, Seed = 3, Style = new BoulderStyle { Form = BoulderForm.Cairn, Size = 3, Mossy = false } }],
-            symmetry: "rot_180"));
+            symmetry: FoldMode.Rot180));
 
         await Assert.That(tally.Boulders).IsEqualTo(2);
         var unmirrored = top.Keys.Count(cell =>
@@ -2712,10 +2712,10 @@ public sealed class DecoratorTests
     /// it lands on the image's matching column; taken from the low coordinate, it lands one block off on the
     /// turned or mirrored copy.</summary>
     [Test]
-    [Arguments("rot_180")]
-    [Arguments("mirror_x")]
-    [Arguments("mirror_z")]
-    public async Task A_house_and_its_image_stand_on_the_same_columns_including_the_door(string symmetry)
+    [Arguments(FoldMode.Rot180)]
+    [Arguments(FoldMode.MirrorX)]
+    [Arguments(FoldMode.MirrorZ)]
+    public async Task A_house_and_its_image_stand_on_the_same_columns_including_the_door(FoldMode symmetry)
     {
         var (world, top) = Plateau(80, from: -40);
         var images = new Fold(symmetry);
@@ -2743,7 +2743,7 @@ public sealed class DecoratorTests
         {
             Id = "p", Points = [[6, 6], [20, 14], [30, 8]], Radius = 2, Seed = 5,
             Pave = new SolidMaterial(Blocks.Gravel),
-        }], symmetry: "rot_180"));
+        }], symmetry: FoldMode.Rot180));
 
         await Assert.That(tally.PathCells).IsGreaterThan(80);
         var paved = top.Keys.Where(cell => world.GetBlock(cell.X, 7, cell.Z).Id == Blocks.Gravel).ToHashSet();
@@ -2771,7 +2771,7 @@ public sealed class DecoratorTests
         var tally = Decorator.Decorate(world, Context(top,
             [new BoulderProp { Id = "b", X = 12, Z = 9, Seed = 3, Style = new BoulderStyle { Size = 3 } }],
             keptClear: (x, z) => Math.Abs(x - 12) < 3 && Math.Abs(z - 9) < 3 ? KeepOut.Spawn : null,
-            symmetry: "rot_180"));
+            symmetry: FoldMode.Rot180));
 
         await Assert.That(tally.Boulders).IsEqualTo(0);
         await Assert.That(Placed(world, [(12, 9), (-13, -10)], 8, 20)).IsEmpty();
@@ -2797,7 +2797,7 @@ public sealed class DecoratorTests
                     Door = DoorMaterial.Air,
                 },
             } }],
-            symmetry: "rot_180"));
+            symmetry: FoldMode.Rot180));
 
         await Assert.That(tally.Houses).IsEqualTo(0);
         // Nothing raised at the mirrored site either — the far corner from (4,4)/(10,8) under a 180° turn.
@@ -2882,7 +2882,7 @@ public sealed class DecoratorTests
             [new SolidMaterial(Blocks.Gravel), new SolidMaterial(Blocks.Cobblestone), new SolidMaterial(Blocks.Sand)]);
         var tally = Decorator.Decorate(world, Context(top,
             [new BoulderProp { Id = "b", X = 12, Z = 9, Seed = 3, Style = new BoulderStyle { Size = 3, Mossy = false, Rock = rock } }],
-            symmetry: "rot_180"));
+            symmetry: FoldMode.Rot180));
 
         await Assert.That(tally.Boulders).IsEqualTo(2);
 
@@ -3079,7 +3079,7 @@ public sealed class DecoratorTests
         var (world, top) = Plateau(60, from: -30);
         var dropped = Decorator.Decorate(world, Context(top,
             [new TreeProp { Id = "t-mirror", X = -20, Z = -20, Seed = 5, Style = new TreeStyle { Species = "oak", Height = 14 } }],
-            symmetry: "rot_180", region: GoalAt20));
+            symmetry: FoldMode.Rot180, region: GoalAt20));
 
         await Assert.That(dropped.Trees).IsEqualTo(0);
         await Assert.That(dropped.Declines.Single().SubjectIds).IsEquivalentTo(new[] { "t-mirror" });

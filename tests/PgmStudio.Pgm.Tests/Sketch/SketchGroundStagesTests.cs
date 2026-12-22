@@ -109,7 +109,7 @@ public sealed class SketchGroundStagesTests
         {
             var courses = move.Courses;
             var unmatched = courses.Count(column =>
-                !courses.TryGetValue(Symmetry.ApplyCell(column.Key.X, column.Key.Z, "rot_180", 0, 0), out var image)
+                !courses.TryGetValue(new Fold(FoldMode.Rot180).ImageCell(column.Key.X, column.Key.Z, 1), out var image)
                 || image != column.Value);
             await Assert.That(unmatched).IsEqualTo(0).Because(move.Name);
         }

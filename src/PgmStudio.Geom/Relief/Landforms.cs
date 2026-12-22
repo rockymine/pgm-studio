@@ -168,12 +168,12 @@ internal static class Landforms
         for (var i = 0; i < change.Length; i++)
         {
             if (view.E[i] >= 1) continue;
-            var (x, z, axis) = view.Drawn(i);
+            var (x, z, turn) = view.Drawn(i);
             var shiftX = amount * (0.75 * ValueNoise.Fractal(x, z, cell, 3, spec.Seed)
                                    + 0.25 * ValueNoise.Fractal(x, z, cell / 4, 2, spec.Seed + 2));
             var shiftZ = amount * (0.75 * ValueNoise.Fractal(x, z, cell, 3, spec.Seed + 1)
                                    + 0.25 * ValueNoise.Fractal(x, z, cell / 4, 2, spec.Seed + 3));
-            var (sampleX, sampleZ) = view.Area.FromDrawn(x + shiftX, z + shiftZ, axis);
+            var (sampleX, sampleZ) = view.Area.FromDrawn(x + shiftX, z + shiftZ, turn);
             change[i] = ground.Sample(sampleX, sampleZ, ground.Heights[i]) - ground.Heights[i];
         }
         return change;

@@ -56,7 +56,7 @@ public static class UnitPieces
     /// the form the classifier and the shape pages read. A compound with a room carries its wool marker.</summary>
     public static ComposedBoard AsPlan(Compound compound, string name, string idPrefix = "wa")
     {
-        var plan = new ComposedBoard { Cell = 5, Symmetry = "none", MaxPlayers = 12, Surface = 9, Name = name };
+        var plan = new ComposedBoard { Cell = 5, Symmetry = FoldMode.None, MaxPlayers = 12, Surface = 9, Name = name };
         var (pieces, marker) = Lay(compound, 0, 0, idPrefix, $"{idPrefix}-room", new BoxRef(idPrefix, BoxKind.Wool));
         foreach (var piece in pieces)
             plan.Pieces.Add(new BoardPiece(piece.Id, piece.Role, piece.Rect));

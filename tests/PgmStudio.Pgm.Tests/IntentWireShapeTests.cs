@@ -39,7 +39,8 @@ public sealed class IntentWireShapeTests
             if (type.IsPrimitive || type == typeof(string) || !seen.Add(type)) continue;
             if (type.Namespace?.StartsWith("PgmStudio") is true) yield return type;
 
-            foreach (var property in type.GetProperties(BindingFlags.Public | BindingFlags.Instance))
+            foreach (var property in type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
+                         .Where(property => property.GetCustomAttribute<JsonIgnoreAttribute>() is null))
             {
                 var held = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
                 if (held.IsGenericType && typeof(IEnumerable).IsAssignableFrom(held))

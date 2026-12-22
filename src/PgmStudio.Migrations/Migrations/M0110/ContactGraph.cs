@@ -440,13 +440,11 @@ internal sealed class ContactGraph
 
     // ── fanning (orbit images) ──────────────────────────────────────────────────────────────────────────
 
-    public int Order => Symmetry.Order(Mode);
+    public Fold Fold => new(FoldModes.OfWord(Mode) ?? FoldMode.None);
 
-    public (double X, double Z) FanPoint(double x, double z, int k) => Symmetry.Point(x, z, Mode, 0, 0, k);
+    public int Order => Fold.Order;
 
-    public ColumnRect FanRect(ColumnRect r, int k)
-    {
-        var (minX, minZ, maxX, maxZ) = Symmetry.Rect(r.MinX, r.MinZ, r.MaxX, r.MaxZ, Mode, 0, 0, k);
-        return new ColumnRect((int)Math.Round(minX), (int)Math.Round(minZ), (int)Math.Round(maxX), (int)Math.Round(maxZ));
-    }
+    public (double X, double Z) FanPoint(double x, double z, int k) => Fold.Point(x, z, k);
+
+    public ColumnRect FanRect(ColumnRect r, int k) => Fold.Image(r, k);
 }

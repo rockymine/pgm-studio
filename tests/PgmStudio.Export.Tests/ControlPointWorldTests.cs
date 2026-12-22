@@ -211,7 +211,7 @@ public sealed class ControlPointWorldTests
         // As an agent states it: the middle, and one side. The symmetry makes the third.
         var authored = Probe with
         {
-            Symmetry = new SymmetryFrame { Mode = "rot_180", CenterX = 0, CenterZ = 0 },
+            Symmetry = new Fold(FoldMode.Rot180),
             ControlPoints = [At(0, 0, "Middle"), At(0, 12, "Side")],
         };
         var built = WorldBuilder.Build(Field().ToJson(), authored);

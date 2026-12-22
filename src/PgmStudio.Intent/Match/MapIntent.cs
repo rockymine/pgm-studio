@@ -156,7 +156,7 @@ public sealed record MapIntent
     public MetaIntent? Meta { get; init; }
 
     /// <summary>The confirmed symmetry of the map, which fans the authored orbit unit onto the other teams.</summary>
-    public SymmetryFrame? Symmetry { get; init; }
+    public Fold? Symmetry { get; init; }
 
     /// <summary>Authoring aid (Teams step): island id → team id, colour-coding which team each island
     /// belongs to. Consumed by the <b>Spawn step</b> (not the generator): a spawn placed on a tagged island
@@ -518,10 +518,7 @@ public sealed record SpawnIntent
     /// <summary>The authored unit this is an image of, and which image.</summary>
     public PieceId Stamp { get; init; }
 
-    /// <summary>Whether this entry is a mirror image of the authored unit — set by whoever fanned the orbit
-    /// (<c>Symmetry.Reflects</c>) and carried onto the room's frame (<c>RoomFrame.Reflected</c>). A reflection
-    /// swaps left and right, so every choice the room's walls cannot centre is taken from the other hand and
-    /// the image stamps as the mirror of the original. False on an entry nobody fanned.</summary>
+    /// <summary>Whether a mirror image was taken of the authored unit, its left and right swapped (<see cref="Fold.Reflects"/>).</summary>
     public bool Reflected { get; init; }
 
     /// <summary>The team that enters here, by id.</summary>
@@ -607,10 +604,7 @@ public sealed record WoolIntent
     /// <summary>The authored unit this is an image of, and which image.</summary>
     public PieceId Stamp { get; init; }
 
-    /// <summary>Whether this entry is a mirror image of the authored unit — set by whoever fanned the orbit
-    /// (<c>Symmetry.Reflects</c>) and carried onto the room's frame (<c>RoomFrame.Reflected</c>). A reflection
-    /// swaps left and right, so every choice the room's walls cannot centre is taken from the other hand and
-    /// the image stamps as the mirror of the original. False on an entry nobody fanned.</summary>
+    /// <summary>Whether a mirror image was taken of the authored unit, its left and right swapped (<see cref="Fold.Reflects"/>).</summary>
     public bool Reflected { get; init; }
 
     /// <summary>The team that defends this wool, by id.</summary>
@@ -688,16 +682,9 @@ public readonly record struct StatedDoor(
     /// <summary>The door moved by <paramref name="dx"/>, <paramref name="dz"/>.</summary>
     public StatedDoor Slid(double dx, double dz) => X is { } x && Z is { } z ? this with { X = x + dx, Z = z + dz } : this;
 
-    /// <summary>The door on image <paramref name="step"/> of a symmetry about (<paramref name="centerX"/>,
-    /// <paramref name="centerZ"/>): its point mapped, and its wall turned the way its outward step turns.</summary>
-    public StatedDoor Fanned(string? mode, double centerX, double centerZ, int step) => Mapped(
-        (x, z) => Symmetry.Point(x, z, mode, centerX, centerZ, step),
-        edge =>
-        {
-            var (ox, oz) = edge.Outward();
-            var (tx, tz) = Symmetry.Point(ox, oz, mode, 0, 0, step);
-            return Sides.Nearest(((int)Math.Round(tx), (int)Math.Round(tz)), Sides.All) ?? edge;
-        });
+    /// <summary>The door on the <paramref name="k"/>-th image of a fold, its wall turned with it.</summary>
+    public StatedDoor Fanned(Fold fold, int k) =>
+        Mapped((x, z) => fold.Point(x, z, k), edge => edge.Turned(fold.ImageTurn(k)));
 
     /// <summary>The door carried by a map of points and a map of directions: its point through the one and the
     /// way its wall faces through the other.</summary>

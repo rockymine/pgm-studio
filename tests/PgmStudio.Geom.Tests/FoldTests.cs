@@ -5,11 +5,11 @@ namespace PgmStudio.Geom.Tests;
 public sealed class FoldTests
 {
     [Test]
-    [Arguments("rot_180")]
-    [Arguments("rot_90")]
-    [Arguments("mirror_x")]
-    [Arguments("mirror_d2")]
-    public async Task Every_image_of_a_point_answers_the_same_canonical_member(string mode)
+    [Arguments(FoldMode.Rot180)]
+    [Arguments(FoldMode.Rot90)]
+    [Arguments(FoldMode.MirrorX)]
+    [Arguments(FoldMode.MirrorD2)]
+    public async Task Every_image_of_a_point_answers_the_same_canonical_member(FoldMode mode)
     {
         var fold = new Fold(mode, 0.5, 0.5);
         var canonical = fold.Canonical(7.3, -2.6);
@@ -21,13 +21,13 @@ public sealed class FoldTests
     }
 
     [Test]
-    [Arguments("rot_180")]
-    [Arguments("rot_90")]
-    [Arguments("mirror_z")]
-    [Arguments("mirror_d1")]
-    public async Task A_cell_and_its_middle_choose_the_same_member(string mode)
+    [Arguments(FoldMode.Rot180)]
+    [Arguments(FoldMode.Rot90)]
+    [Arguments(FoldMode.MirrorZ)]
+    [Arguments(FoldMode.MirrorD1)]
+    public async Task A_cell_and_its_middle_choose_the_same_member(FoldMode mode)
     {
-        var fold = new Fold(mode, 0, 0);
+        var fold = new Fold(mode);
         for (var z = -6; z <= 6; z++)
         for (var x = -6; x <= 6; x++)
         {
@@ -43,13 +43,13 @@ public sealed class FoldTests
     }
 
     [Test]
-    [Arguments("rot_180")]
-    [Arguments("rot_90")]
-    [Arguments("mirror_x")]
-    [Arguments("mirror_z")]
-    [Arguments("mirror_d1")]
-    [Arguments("mirror_d2")]
-    public async Task An_image_turn_carries_an_offset_where_the_image_carries_the_point(string mode)
+    [Arguments(FoldMode.Rot180)]
+    [Arguments(FoldMode.Rot90)]
+    [Arguments(FoldMode.MirrorX)]
+    [Arguments(FoldMode.MirrorZ)]
+    [Arguments(FoldMode.MirrorD1)]
+    [Arguments(FoldMode.MirrorD2)]
+    public async Task An_image_turn_carries_an_offset_where_the_image_carries_the_point(FoldMode mode)
     {
         var fold = new Fold(mode, 12.5, -3);
         for (var k = 0; k < fold.Order; k++)
@@ -62,19 +62,19 @@ public sealed class FoldTests
     }
 
     [Test]
-    [Arguments("none", 0.5, 0, true)]
-    [Arguments("rot_180", 0, 0.5, true)]
-    [Arguments("mirror_x", 0.5, 0, true)]
-    [Arguments("mirror_z", 0, 0.5, true)]
-    [Arguments("rot_180", 0.25, 0, false)]
-    [Arguments("rot_90", 0, 0, true)]
-    [Arguments("rot_90", 0.5, 0.5, true)]
-    [Arguments("rot_90", 0, 0.5, false)]
-    [Arguments("rot_90", 0.5, 0, false)]
-    [Arguments("mirror_d1", 3, -2, true)]
-    [Arguments("mirror_d1", 0, 0.5, false)]
-    [Arguments("mirror_d2", 0.5, 0.5, true)]
-    [Arguments("mirror_d2", 0.5, 0, false)]
-    public async Task A_centre_keeps_blocks_where_every_image_of_a_block_is_one(string mode, double centerX, double centerZ, bool keeps) =>
+    [Arguments(FoldMode.None, 0.5, 0, true)]
+    [Arguments(FoldMode.Rot180, 0, 0.5, true)]
+    [Arguments(FoldMode.MirrorX, 0.5, 0, true)]
+    [Arguments(FoldMode.MirrorZ, 0, 0.5, true)]
+    [Arguments(FoldMode.Rot180, 0.25, 0, false)]
+    [Arguments(FoldMode.Rot90, 0, 0, true)]
+    [Arguments(FoldMode.Rot90, 0.5, 0.5, true)]
+    [Arguments(FoldMode.Rot90, 0, 0.5, false)]
+    [Arguments(FoldMode.Rot90, 0.5, 0, false)]
+    [Arguments(FoldMode.MirrorD1, 3, -2, true)]
+    [Arguments(FoldMode.MirrorD1, 0, 0.5, false)]
+    [Arguments(FoldMode.MirrorD2, 0.5, 0.5, true)]
+    [Arguments(FoldMode.MirrorD2, 0.5, 0, false)]
+    public async Task A_centre_keeps_blocks_where_every_image_of_a_block_is_one(FoldMode mode, double centerX, double centerZ, bool keeps) =>
         await Assert.That(new Fold(mode, centerX, centerZ).KeepsBlocks).IsEqualTo(keeps);
 }

@@ -14,7 +14,7 @@ public sealed class ControlPointSymmetryTests
 {
     private static MapIntent Board(string mode, params (double X, double Z)[] anchors) => new()
     {
-        Symmetry = new SymmetryFrame { Mode = mode, CenterX = 0, CenterZ = 0 },
+        Symmetry = new Fold(FoldModes.Asked(mode)),
         Teams = [new TeamDef { Id = "red", Name = "Red" }, new TeamDef { Id = "blue", Name = "Blue" }],
         ControlPoints = [.. anchors.Select(a => new ControlPointIntent { Anchor = new Pt(a.X, 0, a.Z) })],
     };
@@ -40,7 +40,7 @@ public sealed class ControlPointSymmetryTests
         var points = Fan(Board("rot_180", (0, 30)));
         await Assert.That(points.Count).IsEqualTo(2);
         var (minX, minZ, maxX, maxZ) = Pad(points[0]);
-        await Assert.That(Pad(points[1])).IsEqualTo(Symmetry.InclusiveRect(minX, minZ, maxX, maxZ, "rot_180", 0, 0, 1))
+        await Assert.That(Pad(points[1])).IsEqualTo(new Fold(FoldMode.Rot180).ImageCellRect(minX, minZ, maxX, maxZ, 1))
             .Because("the image's pad is the authored pad's cells turned");
     }
 

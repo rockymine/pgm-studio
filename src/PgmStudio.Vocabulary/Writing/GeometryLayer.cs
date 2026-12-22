@@ -12,7 +12,7 @@ public static class GeometryLayer
     public static readonly CheckRule Lookalike = new("geom-lookalike",
         "A method takes and returns Geom's types only where Geom has no method of the same signature.");
     public static readonly CheckRule Symmetry = new("geom-symmetry",
-        "The making of a map asks the fold for images, never the symmetry leaf.");
+        "Only the reader asks the fold for a team image.");
     public static readonly CheckRule Inside = new("geom-inside",
         "Whether a point lies in a rectangle is asked of the rectangle.");
     public static readonly CheckRule Distance = new("geom-distance",
@@ -56,6 +56,6 @@ public static class GeometryLayer
         "src/PgmStudio.Minecraft/Blocks/BlockGeometry.cs",
     ];
 
-    /// <summary>Paths outside Geom that may still call the symmetry leaf: the screens that draw ghost images.</summary>
+    /// <summary>Paths outside Geom that may ask the fold for an image: the screens that draw ghost images.</summary>
     public static readonly IReadOnlyList<string> SymmetryCallers = ["src/PgmStudio.Client/"];
 }

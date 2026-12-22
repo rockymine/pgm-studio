@@ -22,37 +22,25 @@ public static class ObserverStandStamper
         [Facing.East] = new((2, -1), (2, 0), MapName: (1, -1), Authors: (1, 0), Facing.West),
     };
 
-    /// <summary>The sides of the pad that carry a holder, and whether the observer's yaw has to turn to face
-    /// it.
-    ///
-    /// <para>An observer standing on the middle — every image of its corner under the board's symmetry within a
-    /// block of it, which a mirror board's mirror line and a turned board's centre both are — gets a holder
-    /// toward each of the two teams on a two-team board, on the cardinal axis nearest the line between their
-    /// spawns, and one on every side otherwise. An observer off the middle gets a single holder on the side
-    /// toward the board's centre, and is turned to face it, so it spawns looking over the signs into the
-    /// middle. A board with no symmetry has no middle: the single holder stands in front of the yaw the
-    /// observer was given.</para></summary>
+    /// <summary>The sides of the pad that carry a holder, and the yaw that replaces the stated one.</summary>
     /// <param name="anchorX">The integer corner the pad is anchored on, X.</param>
     /// <param name="anchorZ">The same corner's Z.</param>
     /// <param name="yaw">The yaw the observer was stated with, in degrees.</param>
-    /// <param name="mode">The board's symmetry mode, or null for none.</param>
-    /// <param name="centerX">The symmetry's centre, X.</param>
-    /// <param name="centerZ">The symmetry's centre, Z.</param>
+    /// <param name="fold">The board's symmetry.</param>
     /// <param name="teamSpawns">Every team spawn's team and point.</param>
     public static (IReadOnlyList<Facing> Sides, double? Yaw) Sides(
-        int anchorX, int anchorZ, double yaw, string? mode, double centerX, double centerZ,
+        int anchorX, int anchorZ, double yaw, Fold fold,
         IReadOnlyList<(string Team, double X, double Z)> teamSpawns)
     {
-        var order = Symmetry.Order(mode);
-        if (order == 1)
+        if (fold.Order == 1)
             return ([Toward(-Math.Sin(yaw * Math.PI / 180), Math.Cos(yaw * Math.PI / 180))], null);
 
-        var onTheMiddle = Enumerable.Range(1, order - 1)
-            .Select(k => Symmetry.Point(anchorX, anchorZ, mode, centerX, centerZ, k))
+        var onTheMiddle = Enumerable.Range(1, fold.Order - 1)
+            .Select(k => fold.Point(anchorX, anchorZ, k))
             .All(image => Math.Abs(image.X - anchorX) <= 1 && Math.Abs(image.Z - anchorZ) <= 1);
         if (!onTheMiddle)
         {
-            var side = Toward(centerX - anchorX, centerZ - anchorZ);
+            var side = Toward(fold.CenterX - anchorX, fold.CenterZ - anchorZ);
             return ([side], YawToward(side));
         }
 

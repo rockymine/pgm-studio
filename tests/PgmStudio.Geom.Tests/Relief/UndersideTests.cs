@@ -81,13 +81,13 @@ public sealed class UndersideTests
     {
         var tops = Square(30, 100);
         var spec = new UndersideSpec { Rough = 2, Seed = 5 };
-        var floors = Underside.Floors(tops, NoSheer, spec, new Fold("rot_180", 15, 15));
+        var floors = Underside.Floors(tops, NoSheer, spec, new Fold(FoldMode.Rot180, 15, 15));
 
         var differs = 0;
         foreach (var ((x, z), floor) in floors)
         {
             await Assert.That(floors[(29 - x, 29 - z)]).IsEqualTo(floor);
-            if (floor != Underside.Floors(tops, NoSheer, spec with { Rough = 0 }, new Fold("rot_180", 15, 15))[(x, z)]) differs++;
+            if (floor != Underside.Floors(tops, NoSheer, spec with { Rough = 0 }, new Fold(FoldMode.Rot180, 15, 15))[(x, z)]) differs++;
         }
         await Assert.That(differs).IsGreaterThan(0);
     }

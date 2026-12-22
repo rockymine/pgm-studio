@@ -16,7 +16,7 @@ public sealed class PlayPieceDoorsTests
 {
     private static MapIntent Board() => new()
     {
-        Symmetry = new SymmetryFrame { Mode = "rot_180" },
+        Symmetry = new Fold(FoldMode.Rot180),
         Wools =
         [
             new WoolIntent { Id = "wool-red", Owner = "red", Stamp = new PieceId(PieceKinds.WoolRoom, "0", 0), Protection = [new Rectangle(20, 0, 30, 10)] },

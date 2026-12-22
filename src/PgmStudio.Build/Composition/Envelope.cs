@@ -3,32 +3,24 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Composition;
 
-/// <summary> The globals a plan derives from its player count alone: size band, land budget, lane width,
-/// fanned board size, and the cell region the team-unit grower may fill. See <see cref="Envelope.Derive"/>. </summary>
-/// <param name="Symmetry">The resolved symmetry mode (never null).</param>
+/// <summary>What a plan derives from its player count alone, before a piece is placed.</summary>
+/// <param name="Symmetry">The symmetry the board is folded by.</param>
 /// <param name="Teams">2 or 4.</param>
-/// <param name="PlayersPerTeam">The clamped per-team player count. Nothing keys on it directly: it selects the
-/// <see cref="Band"/> and the band is what the structure rules read.</param>
-/// <param name="Band">The <see cref="SizeBands"/> word the player count falls in — the size this board is
-/// built at.</param>
+/// <param name="PlayersPerTeam">The players of a team, brought into the size ladder.</param>
+/// <param name="Band">The <see cref="SizeBands"/> word the player count falls in.</param>
 /// <param name="Cell">Blocks per proxy cell.</param>
 /// <param name="Surface">Base island surface height.</param>
-/// <param name="LaneWidth">The map-wide lane width in cells: the band's width in blocks
-/// (<see cref="UnitTuning.CorridorBlocks"/>) laid on this grid. Every non-wool box builds to it.</param>
-/// <param name="WoolLaneWidth">The same for a wool approach, one rung narrower
-/// (<see cref="UnitTuning.WoolCorridorBlocks"/>).</param>
-/// <param name="BoardWidthBlocks">The fanned board's non-doubled-axis extent, in blocks.</param>
-/// <param name="BoardLengthBlocks">The fanned board's doubled-axis extent (the direction symmetry fans), in
-/// blocks. Equal to <see cref="BoardWidthBlocks"/> for the 4-team square board.</param>
-/// <param name="LandPerTeam">The per-team land budget (blocks²) the grower spends — the band's measured land,
-/// G8's player-count coupling.</param>
-/// <param name="UnitMinX">The authored unit's cell bounds — the region the allocator may fill. The four
-/// corners are one statement; a unit is the box between them.</param>
-/// <param name="UnitMinZ">The Z lower bound of that box.</param>
-/// <param name="UnitMaxX">The X upper bound of that box.</param>
-/// <param name="UnitMaxZ">The Z upper bound of that box.</param>
+/// <param name="LaneWidth">The band's <see cref="UnitTuning.CorridorBlocks"/> in cells.</param>
+/// <param name="WoolLaneWidth">The band's <see cref="UnitTuning.WoolCorridorBlocks"/> in cells.</param>
+/// <param name="BoardWidthBlocks">The whole board's extent across the direction the symmetry doubles, in blocks.</param>
+/// <param name="BoardLengthBlocks">The whole board's extent along that direction, in blocks.</param>
+/// <param name="LandPerTeam">The land the grower spends on a team, in square blocks.</param>
+/// <param name="UnitMinX">The least x of the cells the unit may fill.</param>
+/// <param name="UnitMinZ">The least z of the cells the unit may fill.</param>
+/// <param name="UnitMaxX">The greatest x of the cells the unit may fill.</param>
+/// <param name="UnitMaxZ">The greatest z of the cells the unit may fill.</param>
 public sealed record ComposeEnvelope(
-    string Symmetry,
+    FoldMode Symmetry,
     int Teams,
     int PlayersPerTeam,
     string Band,

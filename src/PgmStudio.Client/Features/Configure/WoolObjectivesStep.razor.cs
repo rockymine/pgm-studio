@@ -44,7 +44,6 @@ public partial class WoolObjectivesStep
     }
 
     private readonly List<Ctx.Team> teams = new();
-    private string? symMode; private double symCx, symCz;
     private List<IslandDto> islands = new();
     private readonly Dictionary<string, string> islandTeams = new();
     private readonly Dictionary<string, Rectangle> protection = new();
@@ -74,7 +73,6 @@ public partial class WoolObjectivesStep
     private void LoadContext()
     {
         teams.Clear(); teams.AddRange(Ctx.LoadTeams(Wizard.Intent));
-        (symMode, symCx, symCz) = Ctx.Sym(Wizard.Intent);
         foreach (var kv in Ctx.LoadIslandTeams(Wizard.Intent)) islandTeams[kv.Key] = kv.Value;
         protection.Clear();
         if (Wizard.Intent["spawns"] is JsonArray sp)

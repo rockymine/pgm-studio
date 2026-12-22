@@ -86,7 +86,7 @@ public sealed class MidCarverTests
     {
         var carried = 0;
         foreach (var players in new[] { 8, 16, 24, 32, 52 })
-            foreach (var symmetry in new[] { "rot_180", "mirror_z", "mirror_x" })
+            foreach (var symmetry in new[] { FoldMode.Rot180, FoldMode.MirrorZ, FoldMode.MirrorX })
                 for (ulong seed = 0; seed < 8; seed++)
                 {
                     var stages = ComposedBoards.Of(new ComposeRequest(players, 2, symmetry, seed));
@@ -101,7 +101,7 @@ public sealed class MidCarverTests
                     await Assert.That(stones.Count).IsLessThanOrEqualTo(MidCarver.StoneMaxCount);
 
                     // for mirror_x the doubled axis is x, so the stone's depth runs along x and its width along z
-                    var crossX = symmetry != "mirror_x";
+                    var crossX = symmetry != FoldMode.MirrorX;
                     var spans = stones
                         .Select(stone => (
                             Near: crossX ? stone.Rect.MinZ : stone.Rect.MinX,
@@ -149,7 +149,7 @@ public sealed class MidCarverTests
         foreach (var players in new[] { 8, 16, 24, 32, 52 })
             for (ulong seed = 0; seed < 8; seed++)
             {
-                var stages = ComposedBoards.Of(new ComposeRequest(players, 2, "rot_180", seed));
+                var stages = ComposedBoards.Of(new ComposeRequest(players, 2, FoldMode.Rot180, seed));
                 if (stages.Mid.Stones.Count == 0) continue;
                 var env = stages.Envelope;
                 var front = stages.Unit.Pieces.Min(piece => piece.Rect.MinZ);
@@ -169,7 +169,7 @@ public sealed class MidCarverTests
         foreach (var players in new[] { 8, 16, 24, 32, 52 })
             for (ulong seed = 0; seed < 8; seed++)
             {
-                var stages = ComposedBoards.Of(new ComposeRequest(players, 2, "rot_180", seed));
+                var stages = ComposedBoards.Of(new ComposeRequest(players, 2, FoldMode.Rot180, seed));
                 if (!stages.Crossing.SplitBand) continue;
                 var front = stages.Unit.Pieces.Min(piece => piece.Rect.MinZ);
                 // a realised split spans one leg; a refused one spans the hull of the faces and their images
@@ -188,14 +188,14 @@ public sealed class MidCarverTests
     [Test]
     public async Task Mirror_symmetries_do_not_flip_and_rotations_do()
     {
-        await Assert.That(MidCarver.LateralFlip("rot_180")).IsTrue();
-        await Assert.That(MidCarver.LateralFlip("rot_90")).IsTrue();
-        await Assert.That(MidCarver.LateralFlip("mirror_x")).IsFalse();
-        await Assert.That(MidCarver.LateralFlip("mirror_z")).IsFalse();
+        await Assert.That(MidCarver.LateralFlip(FoldMode.Rot180)).IsTrue();
+        await Assert.That(MidCarver.LateralFlip(FoldMode.Rot90)).IsTrue();
+        await Assert.That(MidCarver.LateralFlip(FoldMode.MirrorX)).IsFalse();
+        await Assert.That(MidCarver.LateralFlip(FoldMode.MirrorZ)).IsFalse();
     }
 
     // ── the split band ────────────────────────────────────────────────────────────────────────────────────
-    private static ComposeEnvelope Env(string symmetry) => new(
+    private static ComposeEnvelope Env(FoldMode symmetry) => new(
         symmetry, Teams: 2, PlayersPerTeam: 12, Band: SizeBands.Nano, Cell: 5,
         Surface: 9, LaneWidth: 2, WoolLaneWidth: 2, BoardWidthBlocks: 300, BoardLengthBlocks: 300,
         LandPerTeam: 2800, UnitMinX: -40, UnitMinZ: -40, UnitMaxX: 40, UnitMaxZ: 40);
@@ -206,7 +206,7 @@ public sealed class MidCarverTests
     private static readonly BoxRef Front = new("frontline", BoxKind.Frontline);
     private static readonly BoxRef Hub = new("hub", BoxKind.Hub);
 
-    private static ColumnRect? Band(string symmetry, bool split, params (int X, int W)[] legs)
+    private static ColumnRect? Band(FoldMode symmetry, bool split, params (int X, int W)[] legs)
     {
         var env = Env(symmetry);
         var design = MidCarver.Crossing(env, split, doubleRank: false, fine: false);
@@ -228,8 +228,8 @@ public sealed class MidCarverTests
         // legs at x -5..-2 and 2..5 — equal width, mirror-paired, a 4-cell bay straddling the axis
         var legs = new (int X, int W)[] { (-5, 3), (2, 3) };
 
-        var single = Band("rot_180", split: false, legs)!.Value;
-        var pair = Band("rot_180", split: true, legs)!.Value;
+        var single = Band(FoldMode.Rot180, split: false, legs)!.Value;
+        var pair = Band(FoldMode.Rot180, split: true, legs)!.Value;
 
         await Assert.That(single.Width).IsEqualTo(10).Because("one band spans the whole face hull, bay included");
         await Assert.That(pair.Width).IsEqualTo(3).Because("a split band spans one leg and lets the image supply the other");
@@ -244,8 +244,8 @@ public sealed class MidCarverTests
     public async Task The_split_is_a_request_the_face_can_grant_not_a_consequence_of_it()
     {
         var legs = new (int X, int W)[] { (-5, 3), (2, 3) };
-        await Assert.That(Band("rot_180", split: false, legs)!.Value.Width)
-            .IsNotEqualTo(Band("rot_180", split: true, legs)!.Value.Width);
+        await Assert.That(Band(FoldMode.Rot180, split: false, legs)!.Value.Width)
+            .IsNotEqualTo(Band(FoldMode.Rot180, split: true, legs)!.Value.Width);
     }
 
     /// <summary>Legs of unequal width do not coincide with their own reflection, so a band over one would leave
@@ -255,8 +255,8 @@ public sealed class MidCarverTests
     public async Task An_unequal_legged_face_is_refused_the_split_and_keeps_one_band()
     {
         var legs = new (int X, int W)[] { (-6, 4), (2, 3) };   // 4 wide against 3 — not its own mirror
-        await Assert.That(Band("rot_180", split: true, legs)!.Value.Width)
-            .IsEqualTo(Band("rot_180", split: false, legs)!.Value.Width);
+        await Assert.That(Band(FoldMode.Rot180, split: true, legs)!.Value.Width)
+            .IsEqualTo(Band(FoldMode.Rot180, split: false, legs)!.Value.Width);
     }
 
     /// <summary>A split the face refused leaves one band across the stoneless gap, and that band carries the
@@ -265,7 +265,7 @@ public sealed class MidCarverTests
     [Test]
     public async Task A_refused_split_carries_a_stone_and_a_realised_one_does_not()
     {
-        var env = Env("rot_180");
+        var env = Env(FoldMode.Rot180);
         var design = MidCarver.Crossing(env, splitBand: true, doubleRank: false, fine: false);
         var halfGap = design.HalfGapCells;
         MidResult Carve(params (int X, int W)[] legs) => MidCarver.TryCarve(env, design, new TeamUnit(
@@ -293,7 +293,7 @@ public sealed class MidCarverTests
     public async Task A_mirror_symmetry_never_splits_however_symmetric_the_face()
     {
         var legs = new (int X, int W)[] { (-5, 3), (2, 3) };
-        await Assert.That(Band("mirror_z", split: true, legs)!.Value.Width)
-            .IsEqualTo(Band("mirror_z", split: false, legs)!.Value.Width);
+        await Assert.That(Band(FoldMode.MirrorZ, split: true, legs)!.Value.Width)
+            .IsEqualTo(Band(FoldMode.MirrorZ, split: false, legs)!.Value.Width);
     }
 }

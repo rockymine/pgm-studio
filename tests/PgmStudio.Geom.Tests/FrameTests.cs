@@ -51,13 +51,13 @@ public sealed class FrameTests
     }
 
     [Test]
-    [Arguments("rot_90", 0.0, 0.0)]
-    [Arguments("rot_90", 0.5, 0.5)]
-    [Arguments("rot_180", 0.0, 0.5)]
-    [Arguments("mirror_x", 0.5, 0.0)]
-    [Arguments("mirror_d1", 0.0, 0.0)]
-    [Arguments("mirror_d2", 3.5, -2.5)]
-    public async Task A_symmetry_image_of_a_frame_lands_each_column_on_its_own_image(string mode, double centerX, double centerZ)
+    [Arguments(FoldMode.Rot90, 0.0, 0.0)]
+    [Arguments(FoldMode.Rot90, 0.5, 0.5)]
+    [Arguments(FoldMode.Rot180, 0.0, 0.5)]
+    [Arguments(FoldMode.MirrorX, 0.5, 0.0)]
+    [Arguments(FoldMode.MirrorD1, 0.0, 0.0)]
+    [Arguments(FoldMode.MirrorD2, 3.5, -2.5)]
+    public async Task A_symmetry_image_of_a_frame_lands_each_column_on_its_own_image(FoldMode mode, double centerX, double centerZ)
     {
         var fold = new Fold(mode, centerX, centerZ);
         foreach (var frame in All)

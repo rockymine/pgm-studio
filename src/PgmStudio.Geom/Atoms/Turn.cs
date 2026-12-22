@@ -92,6 +92,30 @@ public static class Turns
         return (cx + dx, cz + dz);
     }
 
+    /// <summary>The cell a cell lands on after the turn about the centre, its middle turned.</summary>
+    public static (int X, int Z) CellAbout(this Turn turn, int x, int z, double cx, double cz)
+    {
+        var (px, pz) = turn.About(x + 0.5, z + 0.5, cx, cz);
+        return ((int)Math.Floor(px), (int)Math.Floor(pz));
+    }
+
+    /// <summary>A rectangle after the turn about the centre, unrounded.</summary>
+    public static Rectangle RectAbout(this Turn turn, Rectangle rect, double cx, double cz) => Rectangle.Around(
+    [
+        turn.About(rect.MinX, rect.MinZ, cx, cz), turn.About(rect.MinX, rect.MaxZ, cx, cz),
+        turn.About(rect.MaxX, rect.MinZ, cx, cz), turn.About(rect.MaxX, rect.MaxZ, cx, cz),
+    ]);
+
+    /// <summary>The normal of the plane a mirror turns across, or null for a turn that is no mirror.</summary>
+    public static (double X, double Z)? Normal(this Turn turn) => turn switch
+    {
+        Turn.FlipX => (1, 0),
+        Turn.FlipZ => (0, 1),
+        Turn.Transpose => (1, -1),
+        Turn.AntiTranspose => (1, 1),
+        _ => null,
+    };
+
     /// <summary>A box-local position after the turn, in the turned box.</summary>
     public static (double X, double Z) Point(this Turn turn, double x, double z, int width, int height)
     {

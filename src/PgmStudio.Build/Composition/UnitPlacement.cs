@@ -25,8 +25,8 @@ namespace PgmStudio.Build.Composition;
 public static class UnitPlacement
 {
     /// <summary>The frame a symmetry grows its unit in: local x runs across the axis, local z away from it.</summary>
-    internal static Frame FrameOf(string symmetry) =>
-        Frame.OfSide(default, symmetry == "mirror_x" ? Side.West : Side.South);
+    internal static Frame FrameOf(FoldMode symmetry) =>
+        Frame.OfSide(default, symmetry == FoldMode.MirrorX ? Side.West : Side.South);
 
     /// <summary>The run across the axis of the unit's front-most row of terrain, or null where it has none.</summary>
     internal static Span? FaceExtent(TeamUnit unit, Frame frame)
@@ -37,14 +37,8 @@ public static class UnitPlacement
         return local.Where(rect => rect.MinZ == front).Select(rect => rect.X).Aggregate((all, run) => all.Around(run));
     }
 
-    /// <summary>Translate <paramref name="unit"/> across the axis so its face is centred on the axis point,
-    /// under a laterally-flipping <paramref name="symmetry"/>; returns it untouched otherwise, and untouched
-    /// when it has no terrain to measure.
-    ///
-    /// <para>An odd face hull cannot centre on whole cells — its midpoint falls between two of them — so the
-    /// shift is rounded and the residual half cell is left for the composer's own front-slack gate to judge.
-    /// The face-parity law keeps the common case exact.</para></summary>
-    public static TeamUnit CentreFaceOnAxis(TeamUnit unit, string symmetry)
+    /// <summary>The unit moved across the axis until its face is centred on it, where the symmetry flips that axis.</summary>
+    public static TeamUnit CentreFaceOnAxis(TeamUnit unit, FoldMode symmetry)
     {
         if (!MidCarver.LateralFlip(symmetry)) return unit;
         var frame = FrameOf(symmetry);

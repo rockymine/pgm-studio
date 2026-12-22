@@ -3,6 +3,7 @@ using System.Text.Json;
 using PgmStudio.Contracts;
 using PgmStudio.Data.Map;
 using PgmStudio.Data.Schema;
+using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Build.Composition;
 using PgmStudio.Build.Composition.Derive;
@@ -41,7 +42,7 @@ public static class ComposedBoardLibrary
     public const int PerBand = 500;
 
     /// <summary>The symmetries the feed offers.</summary>
-    public static readonly string[] Symmetries = ["rot_180", "mirror_z"];
+    public static readonly string[] Symmetries = [SymmetryModes.Rot180, SymmetryModes.MirrorZ];
 
     /// <summary>The team count the feed composes for.</summary>
     public const int Teams = 2;
@@ -56,7 +57,7 @@ public static class ComposedBoardLibrary
     /// <paramref name="seed"/>, or null where that seed composes nothing.</summary>
     public static ComposedBoardRow? Compose(string band, string symmetry, ulong seed)
     {
-        var request = new ComposeRequest(SizeBands.Players(band).Low, Teams, symmetry, seed, ComposeRequest.DefaultCell);
+        var request = new ComposeRequest(SizeBands.Players(band).Low, Teams, FoldModes.Asked(symmetry), seed, ComposeRequest.DefaultCell);
         ComposedStages stages;
         try { stages = Composer.ComposeStages(request); }
         catch (ComposeException) { return null; }
@@ -199,7 +200,7 @@ public static class ComposedBoardLibrary
 
     /// <summary>The wire form of a composed request's descriptor.</summary>
     public static ComposeRequestDto DtoOf(ComposeDescriptor descriptor) =>
-        new(descriptor.PlayersPerTeam, descriptor.Teams, descriptor.Symmetry, descriptor.Cell, descriptor.Seed,
+        new(descriptor.PlayersPerTeam, descriptor.Teams, descriptor.Symmetry.Word(), descriptor.Cell, descriptor.Seed,
             descriptor.ComposerVersion, descriptor.Schema);
 
     private static List<string> Families(string held) =>

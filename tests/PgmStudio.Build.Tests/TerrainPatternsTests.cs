@@ -823,7 +823,7 @@ public sealed class TerrainPatternsTests
     public async Task A_pattern_painted_through_the_fold_matches_across_the_mirror()
     {
         var (world, tops) = Board();
-        Func<int, int, (int X, int Z)> fold = new Fold("mirror_z", 6, 6).Canonical;
+        Func<int, int, (int X, int Z)> fold = new Fold(FoldMode.MirrorZ, 6, 6).Canonical;
         TerrainPainter.Paint(world, new WorldProvenance(), tops, Patterned(), foldAt: fold);
 
         for (var x = 0; x < 12; x++)

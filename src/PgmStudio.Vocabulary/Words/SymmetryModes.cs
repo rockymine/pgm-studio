@@ -1,10 +1,6 @@
 namespace PgmStudio.Vocabulary;
 
-/// <summary>
-/// The symmetry a board is laid to: the word a layout's <c>setup.mirror_mode</c> states, the sketch tool's
-/// Settings step offers and a sketch is originated with. <c>PgmStudio.Geom.Symmetry</c> is what each word
-/// does; this is which words there are.
-/// </summary>
+/// <summary>The words a document states a symmetry with; <c>PgmStudio.Geom.FoldMode</c> is what each one does.</summary>
 public static class SymmetryModes
 {
     /// <summary>No symmetry: every shape is drawn once and nothing is fanned.</summary>

@@ -17,8 +17,8 @@ public sealed class MaskArea
     private readonly double _alongXx, _alongXz, _alongZx, _alongZz;
     private readonly (double X, double Z)[] _points = [];
     private readonly bool _flipped;
-    private string? _axis;
-    private string[] _folding = [];
+    private Turn _turn;
+    private IReadOnlyList<Turn> _folding = [];
     private double _aboutX, _aboutZ;
 
     private enum Field { Ellipse, Polygon, Board, Line }
@@ -42,9 +42,7 @@ public sealed class MaskArea
     /// line, one for a board.</summary>
     public double Scale { get; }
 
-    /// <summary>Whether the symmetry the mask is fanned by carries this line onto itself run the other way
-    /// (<see cref="Symmetry.Reverses"/>), its first point landing on its last: what flows along it falls toward
-    /// both its ends at once, so a course down it holds one level.</summary>
+    /// <summary>Whether an image of this line runs back along it (<see cref="Fold.RunsBack"/>).</summary>
     public bool RunsBothWays { get; private init; }
 
     private MaskArea(Field field, double scale) { _field = field; Scale = scale; Drawn = this; }
@@ -188,7 +186,7 @@ public sealed class MaskArea
         }
         curve.Add([_points[^1].X, _points[^1].Z]);
         var smoothed = new MaskArea(Shape.Line(curve, Scale), _flipped) { RunsBothWays = RunsBothWays };
-        return _axis is null ? smoothed : smoothed.ImageOf(Drawn, _axis, _aboutX, _aboutZ);
+        return _turn == Turn.None ? smoothed : smoothed.ImageOf(Drawn, _turn, _aboutX, _aboutZ);
     }
 
     /// <summary>How far out the point lies: 0 at the middle, 1 on the rim, over 1 outside.</summary>
@@ -210,71 +208,64 @@ public sealed class MaskArea
         }
     }
 
-    /// <summary>This area as it stands under one concrete symmetry axis about a centre
-    /// (<see cref="Symmetry.Apply"/>), measuring the same distances from the image's own middle. A board is its
-    /// own image.</summary>
-    public MaskArea Image(string axis, double centreX, double centreZ) =>
-        _field == Field.Board ? this : Imaged(axis, centreX, centreZ).ImageOf(this, axis, centreX, centreZ);
+    /// <summary>This area after a turn about a centre, its distances measured from the image's own middle.</summary>
+    public MaskArea Image(Turn turn, double centreX, double centreZ) =>
+        _field == Field.Board ? this : Imaged(turn, centreX, centreZ).ImageOf(this, turn, centreX, centreZ);
 
-    private MaskArea Imaged(string axis, double centreX, double centreZ)
+    private MaskArea Imaged(Turn turn, double centreX, double centreZ)
     {
         switch (_field)
         {
             case Field.Ellipse:
-                var middle = Symmetry.Apply(_centreX, _centreZ, axis, centreX, centreZ);
-                var alongX = Symmetry.Apply(_centreX + _alongXx, _centreZ + _alongXz, axis, centreX, centreZ);
-                var alongZ = Symmetry.Apply(_centreX + _alongZx, _centreZ + _alongZz, axis, centreX, centreZ);
+                var middle = turn.About(_centreX, _centreZ, centreX, centreZ);
+                var alongX = turn.About(_centreX + _alongXx, _centreZ + _alongXz, centreX, centreZ);
+                var alongZ = turn.About(_centreX + _alongZx, _centreZ + _alongZz, centreX, centreZ);
                 return new MaskArea(middle.X, middle.Z, _radiusX, _radiusZ,
                                     (alongX.X - middle.X, alongX.Z - middle.Z),
                                     (alongZ.X - middle.X, alongZ.Z - middle.Z));
             case Field.Polygon:
-                return new MaskArea([.. _points.Select(p => Symmetry.Apply(p.X, p.Z, axis, centreX, centreZ))], Scale);
+                return new MaskArea([.. _points.Select(p => turn.About(p.X, p.Z, centreX, centreZ))], Scale);
             case Field.Line:
                 double[] Imaged(double[] point)
                 {
-                    var (x, z) = Symmetry.Apply(point[0], point[1], axis, centreX, centreZ);
+                    var (x, z) = turn.About(point[0], point[1], centreX, centreZ);
                     return [x, z, .. point[2..]];
                 }
-                return new MaskArea(Shape.Line([.. Line!.Points.Select(Imaged)], Scale), _flipped ^ (Symmetry.Normal(axis) is not null));
+                return new MaskArea(Shape.Line([.. Line!.Points.Select(Imaged)], Scale), _flipped ^ turn.Reflects());
             default:
                 return this;
         }
     }
 
-    private MaskArea ImageOf(MaskArea drawn, string axis, double centreX, double centreZ)
+    private MaskArea ImageOf(MaskArea drawn, Turn turn, double centreX, double centreZ)
     {
-        (Drawn, _axis, _aboutX, _aboutZ) = (drawn, axis, centreX, centreZ);
+        (Drawn, _turn, _aboutX, _aboutZ) = (drawn, turn, centreX, centreZ);
         return this;
     }
 
-    /// <summary>The point of the drawn outline's frame (<see cref="Drawn"/>) that a point of this one is the image
-    /// of, and the axis that carries it back here (null where the two frames are one). A drawn outline answers the
-    /// point itself; a board folded by a symmetry answers the member of the point's orbit that stands for all of
-    /// it. An operation that scatters or reads noise reads it there, so every image comes out as the same shape.</summary>
-    public (double X, double Z, string? Axis) ToDrawn(double x, double z)
+    /// <summary>The point of <see cref="Drawn"/> a point is the image of, and the turn that carries it back.</summary>
+    public (double X, double Z, Turn Turn) ToDrawn(double x, double z)
     {
-        if (_axis is not null)
+        if (_turn != Turn.None)
         {
-            var (drawnX, drawnZ) = Symmetry.Apply(x, z, Symmetry.Inverse(_axis), _aboutX, _aboutZ);
-            return (drawnX, drawnZ, _axis);
+            var (drawnX, drawnZ) = _turn.Inverse().About(x, z, _aboutX, _aboutZ);
+            return (drawnX, drawnZ, _turn);
         }
-        var best = (X: x, Z: z, Axis: (string?)null);
-        foreach (var axis in _folding)
+        var best = (X: x, Z: z, Turn: Turn.None);
+        foreach (var turn in _folding)
         {
-            var (imageX, imageZ) = Symmetry.Apply(x, z, axis, _aboutX, _aboutZ);
+            var (imageX, imageZ) = turn.About(x, z, _aboutX, _aboutZ);
             if (imageZ < best.Z - SameTolerance || (Math.Abs(imageZ - best.Z) <= SameTolerance && imageX < best.X - SameTolerance))
-                best = (imageX, imageZ, Symmetry.Inverse(axis));
+                best = (imageX, imageZ, turn.Inverse());
         }
         return best;
     }
 
-    /// <summary>Where a point of the drawn outline's frame stands here, carried by the axis
-    /// <see cref="ToDrawn"/> answered.</summary>
-    public (double X, double Z) FromDrawn(double x, double z, string? axis) =>
-        axis is null ? (x, z) : Symmetry.Apply(x, z, axis, _aboutX, _aboutZ);
+    /// <summary>Where a point of <see cref="Drawn"/> stands here.</summary>
+    public (double X, double Z) FromDrawn(double x, double z, Turn turn) => turn.About(x, z, _aboutX, _aboutZ);
 
     private static MaskArea FoldedBoard(Fold fold) =>
-        new(Field.Board, 1) { _folding = Symmetry.OrbitAxes(fold.Mode ?? ""), _aboutX = fold.CenterX, _aboutZ = fold.CenterZ };
+        new(Field.Board, 1) { _folding = fold.Mode.Turns(), _aboutX = fold.CenterX, _aboutZ = fold.CenterZ };
 
     /// <summary>The bounds of the outline in blocks, a line's and an ellipse's widened by its scale; null for a board.</summary>
     public Rectangle? Bounds => _field switch
@@ -288,22 +279,20 @@ public sealed class MaskArea
     /// <summary>The areas and each of their images under <paramref name="fold"/>, in order, no outline twice.</summary>
     public static List<MaskArea> Fanned(IEnumerable<MaskArea> areas, Fold fold)
     {
-        var axes = Symmetry.OrbitAxes(fold.Mode ?? "");
         var fanned = new List<MaskArea>();
         foreach (var area in areas)
         {
             if (area.IsBoard)
             {
-                if (!fanned.Any(area.SameOutline)) fanned.Add(axes.Length > 0 ? FoldedBoard(fold) : area);
+                if (!fanned.Any(area.SameOutline)) fanned.Add(fold.Order > 1 ? FoldedBoard(fold) : area);
                 continue;
             }
-            var bothWays = area._field == Field.Line
-                           && axes.Any(axis => Symmetry.Reverses(area._points, axis, fold.CenterX, fold.CenterZ));
+            var bothWays = area.Line is { } line && fold.RunsBack(line.Points);
             var drawn = bothWays ? area.BothWays() : area;
             if (!fanned.Any(drawn.SameOutline)) fanned.Add(drawn);
-            foreach (var axis in axes)
+            foreach (var turn in fold.Mode.Turns())
             {
-                var image = area.Image(axis, fold.CenterX, fold.CenterZ);
+                var image = area.Image(turn, fold.CenterX, fold.CenterZ);
                 if (bothWays) image = image.BothWays();
                 if (!fanned.Any(image.SameOutline)) fanned.Add(image);
             }
@@ -315,7 +304,7 @@ public sealed class MaskArea
     private MaskArea BothWays()
     {
         var copy = new MaskArea(Line!, _flipped) { RunsBothWays = true };
-        return _axis is null ? copy : copy.ImageOf(Drawn, _axis, _aboutX, _aboutZ);
+        return _turn == Turn.None ? copy : copy.ImageOf(Drawn, _turn, _aboutX, _aboutZ);
     }
 
     /// <summary>Whether two areas measure every point the same way. An ellipse is its centre and the quadratic

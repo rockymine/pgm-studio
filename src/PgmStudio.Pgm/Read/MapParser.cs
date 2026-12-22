@@ -738,15 +738,11 @@ public sealed partial class MapParser
                     if (BlockOf(child, regions, seen) is { } found) return found;
                 return null;
 
-            // A mirror plane stands upright: its normal is horizontal, which leaves the height alone and
-            // makes the reflection the plan one `Symmetry.ReflectPoint` owns — the same formula PGM applies
-            // in `MirroredRegion.transform`, and the one place this math lives. A normal tilted out of the
-            // horizontal would fold the height too and is not this reflection, so it resolves to nothing
-            // rather than to a block picked by a formula that does not describe it.
+            // PGM applies the same formula in `MirroredRegion.transform`; a plane tilted out of the upright answers nothing here.
             case "mirror" when region.SourceId is { Length: > 0 } mirrored && Xml.Or0(region.NormalY) == 0:
             {
                 if (BlockOf(mirrored, regions, seen) is not { } source) return null;
-                var (rx, rz) = Symmetry.ReflectPoint(source.X, source.Z,
+                var (rx, rz) = Reflection.Point(source.X, source.Z,
                     Xml.Or0(region.NormalX), Xml.Or0(region.NormalZ), Xml.Or0(region.OriginX), Xml.Or0(region.OriginZ));
                 return new Vec3(rx, source.Y, rz);
             }

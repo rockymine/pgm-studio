@@ -87,9 +87,10 @@ public static class ShapeMesh
                 var rim = staying(beside);
                 if (rim is null && edgeStated) continue;
                 var (at, course) = rim is { } held ? (beside, held) : (cell, own[cell]);
+                var middle = ((Column)at).Centre;
                 derived.TryAdd((Math.DivRem(at.X - Mod(at.X), PointSpacing).Quotient,
                                 Math.DivRem(at.Z - Mod(at.Z), PointSpacing).Quotient, rim is null),
-                               (at.X + 0.5, at.Z + 0.5, course));
+                               (middle[0], middle[1], course));
             }
 
         var points = new List<(double X, double Z, double Course)>(kept);

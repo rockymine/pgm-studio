@@ -11,6 +11,7 @@ using System.Security.Cryptography;
 using System.Text;
 using PgmStudio.Build.Composition;
 using PgmStudio.Build.Composition.Boards;
+using PgmStudio.Geom;
 
 // one preset per size band, plus a second count inside the wide ones — the envelope is derived the way a
 // compose derives it, so the land and the corridor are the band's rather than a number picked here
@@ -19,7 +20,7 @@ var presets = new (string Label, int Players)[]
     ("nano", 8), ("nano+", 12), ("micro", 16), ("micro+", 20),
     ("milli", 24), ("centi", 32), ("centi+", 40),
 };
-var symmetries = new[] { "mirror_z", "mirror_x", "rot_180" };
+var symmetries = new[] { FoldMode.MirrorZ, FoldMode.MirrorX, FoldMode.Rot180 };
 const int seeds = 400;
 
 var all = new StringBuilder();
@@ -32,7 +33,7 @@ foreach (var (label, players) in presets)
 
     for (var seed = 0; seed < seeds; seed++)
     {
-        sb.Append($"[{sym}/{label}/{seed}]");
+        sb.Append($"[{sym.Word()}/{label}/{seed}]");
         if (TeamUnitAllocator.Allocate(env, new ComposeRng((ulong)seed)) is not { } a) { sb.Append("NOALLOC\n"); continue; }
         alloc++;
         foreach (var b in a.Boxes)
@@ -55,7 +56,7 @@ foreach (var (label, players) in presets)
 
     var text = sb.ToString();
     all.Append(text);
-    Console.WriteLine($"{sym,-9} {label,-6} alloc {alloc,3}/{seeds}  filled {filled,3}  {Hash(text)}");
+    Console.WriteLine($"{sym.Word(),-9} {label,-6} alloc {alloc,3}/{seeds}  filled {filled,3}  {Hash(text)}");
 }
 
 Console.WriteLine($"\nTOTAL {Hash(all.ToString())}   ({all.Length} chars)");

@@ -21,7 +21,7 @@ namespace PgmStudio.Build.Reading;
 public static class SketchBoardCheck
 {
     /// <summary>What the board the layout and the intent build breaks; nothing where it builds no ground.</summary>
-    public static Findings Check(string layoutJson, MapIntent intent, SymmetryFrame? board = null)
+    public static Findings Check(string layoutJson, MapIntent intent, Fold? board = null)
     {
         if (SketchGround.Of(layoutJson, intent) is not { } ground) return Findings.None;
         BoardStructure structure;

@@ -35,10 +35,10 @@ public sealed class DressingProvenanceTests
     }
 
     private static DressingContext Context(
-        Dictionary<(int X, int Z), int> top, IReadOnlyList<PlacedProp> props, string? symmetry = null)
-        => new(top, props, (_, _) => null, new Fold(symmetry, 0, 0));
+        Dictionary<(int X, int Z), int> top, IReadOnlyList<PlacedProp> props, FoldMode symmetry = FoldMode.None)
+        => new(top, props, (_, _) => null, new Fold(symmetry));
 
-    private static DressingPlacement Dress(IReadOnlyList<PlacedProp> props, string? symmetry = null)
+    private static DressingPlacement Dress(IReadOnlyList<PlacedProp> props, FoldMode symmetry = FoldMode.None)
     {
         var (world, top) = Plateau();
         return Decorator.Decorate(world, Context(top, props, symmetry));
@@ -116,7 +116,7 @@ public sealed class DressingProvenanceTests
     {
         // One authored thing, two images — and the record says which half is which, exactly as a building's
         // does. Merging them would say the prop landed somewhere without saying on which side.
-        var placed = Dress([new TreeProp { Id = "t1", X = 8, Z = 8, Seed = 5 }], symmetry: "rot_180");
+        var placed = Dress([new TreeProp { Id = "t1", X = 8, Z = 8, Seed = 5 }], symmetry: FoldMode.Rot180);
 
         await Assert.That(placed.Trees).IsEqualTo(2);
         await Assert.That(placed.Placements.Count).IsEqualTo(2);
@@ -139,7 +139,7 @@ public sealed class DressingProvenanceTests
             new BoulderProp { Id = "b1", X = -16, Z = 16, Seed = 3 },
             new ChestProp { Id = "c1", X = 4, Z = 18 },
             new CloudProp { Id = "s1", X = -10, Z = 4, Height = new Height.Absolute(60), Seed = 4 },
-        ], symmetry: "rot_180");
+        ], symmetry: FoldMode.Rot180);
 
         var listed = placed.Record!.Pieces.ToDictionary(piece => piece.Id);
         await Assert.That(listed.Keys).IsEquivalentTo(placed.Placements.Select(claim => claim.Piece));

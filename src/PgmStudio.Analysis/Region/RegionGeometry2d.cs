@@ -2,8 +2,6 @@ using PgmStudio.Vocabulary;
 using NetTopologySuite.Geometries;
 using NetTopologySuite.Geometries.Utilities;
 
-using Symmetry = PgmStudio.Geom.Symmetry;
-
 namespace PgmStudio.Analysis.Region;
 
 using Dict = Dictionary<string, object?>;
@@ -186,8 +184,6 @@ public static class RegionGeometry2d
         return reflected;
     }
 
-    /// <summary>Every coordinate of a geometry through <see cref="Symmetry.ReflectPoint"/>; NTS's y is the
-    /// map's z.</summary>
     private sealed class ReflectFilter(double nx, double nz, double ox, double oz) : ICoordinateSequenceFilter
     {
         public bool Done => false;
@@ -195,7 +191,7 @@ public static class RegionGeometry2d
 
         public void Filter(CoordinateSequence seq, int i)
         {
-            var (x, z) = Symmetry.ReflectPoint(seq.GetX(i), seq.GetY(i), nx, nz, ox, oz);
+            var (x, z) = Geom.Reflection.Point(seq.GetX(i), seq.GetY(i), nx, nz, ox, oz);
             seq.SetX(i, x);
             seq.SetY(i, z);
         }

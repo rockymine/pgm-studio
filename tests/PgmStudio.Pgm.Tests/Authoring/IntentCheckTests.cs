@@ -14,7 +14,7 @@ namespace PgmStudio.Pgm.Tests.Authoring;
 /// </summary>
 public sealed class IntentCheckTests
 {
-    private static readonly SymmetryFrame MirrorX = new() { Mode = "mirror_x", CenterX = 50, CenterZ = 30 };
+    private static readonly Fold MirrorX = new(FoldMode.MirrorX, 50, 30);
 
     private static PieceId Stamp(string kind, int image) => new(kind, "0", image);
 
@@ -206,7 +206,7 @@ public sealed class IntentCheckTests
     [Test]
     public async Task Monuments_and_cores_take_two_teams()
     {
-        var four = Clean() with { Symmetry = new SymmetryFrame { Mode = "rot_90", CenterX = 50, CenterZ = 30 } };
+        var four = Clean() with { Symmetry = new Fold(FoldMode.Rot90, 50, 30) };
 
         await Assert.That(Rules(IntentCheck.Check(four))).Contains(ObjectiveRules.TwoTeamOnly);
         await Assert.That(Rules(IntentCheck.Check(Clean()))).DoesNotContain(ObjectiveRules.TwoTeamOnly);

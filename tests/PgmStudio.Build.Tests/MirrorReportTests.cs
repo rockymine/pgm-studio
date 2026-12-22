@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Render;
 
@@ -13,8 +14,8 @@ namespace PgmStudio.Build.Tests;
 /// </summary>
 public sealed class MirrorReportTests
 {
-    private static MirrorReport.Result Read(VoxelWorld world, string mode = "rot_180")
-        => MirrorReport.Render(AnvilRegion.FromWorld(world), mode)!;
+    private static MirrorReport.Result Read(VoxelWorld world, FoldMode mode = FoldMode.Rot180)
+        => MirrorReport.Render(AnvilRegion.FromWorld(world), new Fold(mode))!;
 
     /// <summary>A pair of columns that are images of each other about the cell boundary at 0.</summary>
     private static void Pair(VoxelWorld world, int x, int z, int top)
@@ -113,11 +114,11 @@ public sealed class MirrorReportTests
     [Test]
     public async Task A_mode_with_no_orbit_pairs_every_column_with_itself()
     {
-        // An unmirrored map is not a broken map, so "none" must report clean rather than report everything.
+        // An unmirrored map is not a broken map, so FoldMode.None must report clean rather than report everything.
         var world = new VoxelWorld();
         for (var y = 0; y <= 8; y++) world.SetBlock(17, y, 3, 1);
 
-        await Assert.That(Read(world, "none").Unpaired).IsEqualTo(0);
+        await Assert.That(Read(world, FoldMode.None).Unpaired).IsEqualTo(0);
     }
 
     [Test]
@@ -128,13 +129,13 @@ public sealed class MirrorReportTests
         var world = new VoxelWorld();
         for (var z = 0; z < 5; z++) for (var x = 0; x < 5; x++) Pair(world, x, z, 8);
 
-        await Assert.That(Read(world, "rot_180").Unpaired).IsEqualTo(0);
-        await Assert.That(Read(world, "rot_90").Unpaired).IsGreaterThan(0);
+        await Assert.That(Read(world, FoldMode.Rot180).Unpaired).IsEqualTo(0);
+        await Assert.That(Read(world, FoldMode.Rot90).Unpaired).IsGreaterThan(0);
     }
 
     [Test]
     public async Task An_empty_world_reads_as_nothing_rather_than_as_a_fault()
     {
-        await Assert.That(MirrorReport.Render(AnvilRegion.FromWorld(new VoxelWorld()), "rot_180")).IsNull();
+        await Assert.That(MirrorReport.Render(AnvilRegion.FromWorld(new VoxelWorld()), new Fold(FoldMode.Rot180))).IsNull();
     }
 }

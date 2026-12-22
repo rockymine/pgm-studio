@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using System.Collections.Concurrent;
 using PgmStudio.Build.Composition;
 
@@ -6,7 +7,7 @@ namespace PgmStudio.Pgm.Tests.Compose;
 /// <summary>The boards the test sweeps read, each composed once for the whole run.</summary>
 internal static class ComposedBoards
 {
-    private static readonly ConcurrentDictionary<(int, int, string, ulong, int), Lazy<ComposedStages>> Held = new();
+    private static readonly ConcurrentDictionary<(int, int, FoldMode, ulong, int), Lazy<ComposedStages>> Held = new();
 
     /// <summary>The board <paramref name="request"/> composes, shared by every test that asks for it.</summary>
     public static ComposedStages Of(ComposeRequest request) =>

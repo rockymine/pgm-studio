@@ -95,10 +95,10 @@ public sealed class SketchImageTests
         }
 
         var unlike = new List<string>();
-        foreach (var axis in Symmetry.OrbitAxes(mode))
+        foreach (var axis in FoldModes.Asked(mode).Turns())
             foreach (var (cell, top) in tops)
             {
-                var image = Symmetry.ApplyCell(cell.X, cell.Z, axis, 0, 0);
+                var image = axis.CellAbout(cell.X, cell.Z, 0, 0);
                 if (!tops.TryGetValue(image, out var imageTop) || imageTop != top)
                     unlike.Add($"{cell} {top} -> {axis} {image} {(tops.ContainsKey(image) ? imageTop : -1)}");
             }

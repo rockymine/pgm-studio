@@ -71,46 +71,18 @@ public static class ObjectiveFootprint
     /// stands on, and the same rect the capture region scopes.</summary>
     public static (int Width, int Depth) ControlPoint(int size) => (size, size);
 
-    /// <summary>
-    /// The cell a goal's anchor stands in. An anchor is authored as a position — a piece-relative half-cell
-    /// offset resolves to whole or half values — and every rule that reads a goal reads the block it lands
-    /// on, so the two are one conversion and it lives here with the footprint it feeds.
-    ///
-    /// <para>It is also the only honest place to fan one from. A cell's orbit image is
-    /// <see cref="Symmetry.Cell"/>'s, not <see cref="Symmetry.Point"/>'s; converting first and fanning the
-    /// cell is what keeps a goal and its mirror the same distance from the centre, where fanning the position
-    /// and converting afterwards rounds the two images toward opposite sides and lands them a block
-    /// apart.</para>
-    /// </summary>
+    /// <summary>The cell a goal's anchor stands in, a half rounded away from zero.</summary>
     public static (int X, int Z) AnchorCell(double anchorX, double anchorZ)
         => ((int)Math.Round(anchorX, MidpointRounding.AwayFromZero),
             (int)Math.Round(anchorZ, MidpointRounding.AwayFromZero));
 
-    /// <summary>
-    /// The <paramref name="k"/>-th orbit image of a goal's anchor, as the anchor of that image — taken by
-    /// mirroring the <b>footprint</b> and reading the anchor back off it, not by mirroring the anchor.
-    ///
-    /// <para>The two differ for an even-sided structure and the difference is a whole block.
-    /// <see cref="Centred"/> leans such a structure one further along +X/+Z than −X/−Z, matching the
-    /// stamper; an image that reverses an axis has to reverse that lean, and an anchor fanned on its own
-    /// carries it through unchanged. A <c>cube-4</c> mirrored that way lands a block off its own reflection
-    /// on both axes at once, which is what a hand-built cage around one shows immediately and what a corpus
-    /// of odd-sided goals never does — <c>(n−1)/2</c> is symmetric at every odd size.</para>
-    ///
-    /// <para>The image's own extent is measured from the mirrored corners rather than assumed, so a mode
-    /// that turns the plan carries the structure's depth into its width without a special case.</para>
-    /// </summary>
-    public static (int X, int Z) ImageAnchor(double anchorX, double anchorZ, string? mode, double cx, double cz,
-                                             int k, int width, int depth)
+    /// <summary>The anchor of a goal's image, read off the image of its footprint.</summary>
+    public static (int X, int Z) ImageAnchor(double anchorX, double anchorZ, Fold fold, int k, int width, int depth)
     {
         var (cellX, cellZ) = AnchorCell(anchorX, anchorZ);
-        var footprint = Centred(cellX, cellZ, width, depth);
-        var near = Symmetry.Cell(footprint.MinX, footprint.MinZ, mode, cx, cz, k);
-        var far = Symmetry.Cell(footprint.LastX, footprint.LastZ, mode, cx, cz, k);
-        int imageMinX = Math.Min(near.X, far.X), imageMinZ = Math.Min(near.Z, far.Z);
-        int imageWidth = Math.Abs(far.X - near.X) + 1, imageDepth = Math.Abs(far.Z - near.Z) + 1;
+        var image = fold.Image(Centred(cellX, cellZ, width, depth), k);
         // Read the anchor back out of the image box: Centred puts the minimum at anchor − (n−1)/2.
-        return (imageMinX + (imageWidth - 1) / 2, imageMinZ + (imageDepth - 1) / 2);
+        return (image.MinX + (image.Width - 1) / 2, image.MinZ + (image.Depth - 1) / 2);
     }
 
     /// <summary>The columns a structure of <paramref name="width"/> by <paramref name="depth"/> covers when centred on a marker.</summary>

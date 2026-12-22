@@ -214,7 +214,7 @@ public static class Carves
             var floor = Math.Round(floors.HeightAlong(along)!.Value);
             var half = size / 2;
             int originX = (int)Math.Floor(centreX), originZ = (int)Math.Floor(centreZ);
-            var (drawnX, drawnZ, axis) = area.ToDrawn(centreX, centreZ);
+            var (drawnX, drawnZ, turn) = area.ToDrawn(centreX, centreZ);
             int drawnOriginX = (int)Math.Floor(drawnX), drawnOriginZ = (int)Math.Floor(drawnZ);
             var originY = (int)Math.Round(floor + half - 0.5);
             var body = Boulder.Body(size, (uint)(spec.Seed * 7919 + sample), (0, 0));
@@ -224,7 +224,7 @@ public static class Carves
             var lowest = new Dictionary<(int X, int Z), int>();
             foreach (var (x, y, z) in body)
             {
-                var (imageX, imageZ) = area.FromDrawn(drawnOriginX + x + 0.5, drawnOriginZ + z + 0.5, axis);
+                var (imageX, imageZ) = area.FromDrawn(drawnOriginX + x + 0.5, drawnOriginZ + z + 0.5, turn);
                 var (atX, atY, atZ) = ((int)Math.Floor(imageX), originY + y, (int)Math.Floor(imageZ));
                 if (atY < floor || groundTop(atX, atZ) is not { } top || atY >= top) continue;
                 air.Add((atX, atY, atZ));

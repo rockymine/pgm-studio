@@ -16,7 +16,7 @@ public sealed class ComposedBoard
     public required int Cell { get; init; }
 
     /// <summary>The symmetry the unit is fanned by.</summary>
-    public required string Symmetry { get; init; }
+    public required FoldMode Symmetry { get; init; }
 
     /// <summary>The base surface height a piece stating none stands at, in blocks.</summary>
     public required int Surface { get; init; }

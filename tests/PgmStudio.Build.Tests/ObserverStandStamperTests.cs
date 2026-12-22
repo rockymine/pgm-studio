@@ -102,13 +102,13 @@ public sealed class ObserverStandStamperTests
     /// <summary>On a two-team board's mirror line the holders stand toward the two teams, on the axis between
     /// their spawns: across the mirror, never along it.</summary>
     [Test]
-    [Arguments("mirror_x", -60.0, 0.0, 60.0, 0.0, Side.West, Side.East)]
-    [Arguments("mirror_z", 0.0, -60.0, 0.0, 60.0, Side.North, Side.South)]
-    [Arguments("rot_180", -50.0, 20.0, 50.0, -20.0, Side.West, Side.East)]
-    public async Task On_a_two_team_middle_the_holders_face_the_teams(string mode, double ax, double az, double bx,
+    [Arguments(FoldMode.MirrorX, -60.0, 0.0, 60.0, 0.0, Side.West, Side.East)]
+    [Arguments(FoldMode.MirrorZ, 0.0, -60.0, 0.0, 60.0, Side.North, Side.South)]
+    [Arguments(FoldMode.Rot180, -50.0, 20.0, 50.0, -20.0, Side.West, Side.East)]
+    public async Task On_a_two_team_middle_the_holders_face_the_teams(FoldMode mode, double ax, double az, double bx,
                                                                       double bz, Side one, Side other)
     {
-        var (sides, yaw) = ObserverStandStamper.Sides(0, 0, 0, mode, 0, 0, [("red", ax, az), ("blue", bx, bz)]);
+        var (sides, yaw) = ObserverStandStamper.Sides(0, 0, 0, new Fold(mode), [("red", ax, az), ("blue", bx, bz)]);
 
         await Assert.That(sides).IsEquivalentTo(new[] { one, other });
         await Assert.That(yaw).IsNull();
@@ -119,7 +119,7 @@ public sealed class ObserverStandStamperTests
     public async Task A_four_team_middle_has_four_holders()
     {
         var spawns = new[] { ("red", 40.0, -40.0), ("blue", 40.0, 40.0), ("green", -40.0, 40.0), ("yellow", -40.0, -40.0) };
-        var (sides, yaw) = ObserverStandStamper.Sides(0, 0, 0, "rot_90", 0, 0, spawns);
+        var (sides, yaw) = ObserverStandStamper.Sides(0, 0, 0, new Fold(FoldMode.Rot90), spawns);
 
         await Assert.That(sides).IsEquivalentTo(FourSides);
         await Assert.That(yaw).IsNull();
@@ -128,14 +128,14 @@ public sealed class ObserverStandStamperTests
     /// <summary>Off the middle the stand has one holder, on the side toward the board's centre, and the observer
     /// is turned to face it: the signs stand between it and the middle of the map.</summary>
     [Test]
-    [Arguments("mirror_z", 0, 70, Side.North, 180.0)]
-    [Arguments("rot_180", 0, -50, Side.South, 0.0)]
-    [Arguments("rot_180", 60, 10, Side.West, 90.0)]
-    [Arguments("rot_90", -60, 0, Side.East, 270.0)]
-    public async Task Off_the_middle_one_holder_faces_the_centre(string mode, int x, int z, Side side, double turned)
+    [Arguments(FoldMode.MirrorZ, 0, 70, Side.North, 180.0)]
+    [Arguments(FoldMode.Rot180, 0, -50, Side.South, 0.0)]
+    [Arguments(FoldMode.Rot180, 60, 10, Side.West, 90.0)]
+    [Arguments(FoldMode.Rot90, -60, 0, Side.East, 270.0)]
+    public async Task Off_the_middle_one_holder_faces_the_centre(FoldMode mode, int x, int z, Side side, double turned)
     {
         var spawns = new[] { ("red", -60.0, 0.0), ("blue", 60.0, 0.0) };
-        var (sides, yaw) = ObserverStandStamper.Sides(x, z, 45, mode, 0, 0, spawns);
+        var (sides, yaw) = ObserverStandStamper.Sides(x, z, 45, new Fold(mode), spawns);
 
         await Assert.That(sides).IsEquivalentTo(new[] { side });
         await Assert.That(yaw).IsEqualTo(turned);
@@ -150,7 +150,7 @@ public sealed class ObserverStandStamperTests
     [Arguments(-90.0, Side.East)]
     public async Task Without_symmetry_the_holder_stands_in_front_of_the_yaw(double stated, Side side)
     {
-        var (sides, yaw) = ObserverStandStamper.Sides(10, 10, stated, null, 0, 0, []);
+        var (sides, yaw) = ObserverStandStamper.Sides(10, 10, stated, Fold.None, []);
 
         await Assert.That(sides).IsEquivalentTo(new[] { side });
         await Assert.That(yaw).IsNull();

@@ -1,7 +1,8 @@
 using NetTopologySuite.Geometries;
 using NetTopologySuite.Geometries.Utilities;
 using PgmStudio.Analysis.Region;
-using PgmStudio.Vocabulary;
+using PgmStudio.Geom;
+using Polygon = NetTopologySuite.Geometries.Polygon;
 
 namespace PgmStudio.Analysis.Footprint;
 
@@ -19,8 +20,8 @@ public static class SymmetryDetector
     public sealed record Mode(string Type, bool Detected, double Confidence);
     public sealed record Result(IReadOnlyList<Mode> Modes, double Cx, double Cz);
 
-    private static readonly string[] Candidates = SymmetryModes.Fanned;
-    private static readonly string[] PairTransforms = [.. Candidates.SelectMany(PgmStudio.Geom.Symmetry.OrbitAxes).Distinct()];
+    private static readonly FoldMode[] Candidates = [.. Enum.GetValues<FoldMode>().Where(mode => mode.Order() > 1)];
+    private static readonly Turn[] PairTransforms = [.. Candidates.SelectMany(mode => mode.Turns()).Distinct()];
     private const double GroupIouThreshold = 0.85;
 
     private static readonly GeometryFactory Gf = new();
@@ -29,7 +30,7 @@ public static class SymmetryDetector
     public static Result Detect(IReadOnlyList<Island> islands)
     {
         if (islands.Count == 0)
-            return new Result(Candidates.Select(t => new Mode(t, false, 0.0)).ToArray(), 0.0, 0.0);
+            return new Result(Candidates.Select(t => new Mode(t.Word(), false, 0.0)).ToArray(), 0.0, 0.0);
 
         double minX = double.MaxValue, minZ = double.MaxValue, maxX = double.MinValue, maxZ = double.MinValue;
         foreach (var i in islands)
@@ -43,45 +44,45 @@ public static class SymmetryDetector
         var cz = (minZ + maxZ) / 2.0;
 
         var (pairs, counts, totalPairs) = AggregatePairTransforms(islands, cx, cz);
-        var ious = Candidates.ToDictionary(t => t, t => VerifyPolygonSymmetry(islands, cx, cz, t));
+        var ious = Candidates.ToDictionary(t => t, t => VerifyPolygonSymmetry(islands, cx, cz, t.Turns()[0]));
 
         var modes = new List<Mode>();
         foreach (var symType in Candidates)
         {
             var iou = ious[symType];
             double pairSupport;
-            if (symType == "rot_90")
+            if (symType == FoldMode.Rot90)
             {
-                if (counts.GetValueOrDefault("rot_90") == 0 || counts.GetValueOrDefault("rot_270") == 0)
+                if (counts.GetValueOrDefault(Turn.Clockwise) == 0 || counts.GetValueOrDefault(Turn.Anticlockwise) == 0)
                     pairSupport = 0.0;
                 else
                 {
-                    var compatible = new HashSet<string> { "rot_90", "rot_270" };
-                    if (ious.GetValueOrDefault("rot_180") >= GroupIouThreshold) compatible.Add("rot_180");
-                    if (ious.GetValueOrDefault("mirror_x") >= GroupIouThreshold && ious.GetValueOrDefault("mirror_z") >= GroupIouThreshold)
-                    { compatible.Add("mirror_x"); compatible.Add("mirror_z"); }
+                    var compatible = new HashSet<Turn> { Turn.Clockwise, Turn.Anticlockwise };
+                    if (ious[FoldMode.Rot180] >= GroupIouThreshold) compatible.Add(Turn.HalfTurn);
+                    if (ious[FoldMode.MirrorX] >= GroupIouThreshold && ious[FoldMode.MirrorZ] >= GroupIouThreshold)
+                    { compatible.Add(Turn.FlipX); compatible.Add(Turn.FlipZ); }
                     var supporting = pairs.Count(p => p.Transforms.Any(compatible.Contains));
                     pairSupport = totalPairs > 0 ? (double)supporting / totalPairs : 0.0;
                 }
             }
             else
             {
-                var (sup, tot) = GeometricPairSupport(islands, symType, cx, cz);
+                var (sup, tot) = GeometricPairSupport(islands, symType.Turns()[0], cx, cz);
                 pairSupport = tot > 0 ? (double)sup / tot : 0.0;
             }
 
             var confidence = totalPairs > 0 ? 0.4 * pairSupport + 0.6 * iou : iou;
             confidence = Math.Round(confidence, 3, MidpointRounding.ToEven);
-            modes.Add(new Mode(symType, confidence >= 0.60, confidence));
+            modes.Add(new Mode(symType.Word(), confidence >= 0.60, confidence));
         }
 
         return new Result(modes, cx, cz);
     }
 
     // ── pairing ──────────────────────────────────────────────────────────────────
-    private sealed record PairDetail(int IslandA, int IslandB, int Area, List<string> Transforms);
+    private sealed record PairDetail(int IslandA, int IslandB, int Area, List<Turn> Transforms);
 
-    private static (List<PairDetail> pairs, Dictionary<string, int> counts, int total)
+    private static (List<PairDetail> pairs, Dictionary<Turn, int> counts, int total)
         AggregatePairTransforms(IReadOnlyList<Island> islands, double cx, double cz, double tolerance = 3.0)
     {
         var byArea = islands.GroupBy(i => i.Area);
@@ -96,7 +97,7 @@ public static class SymmetryDetector
                         canonical.Add((g[i], g[j]));
         }
 
-        var counts = new Dictionary<string, int>();
+        var counts = new Dictionary<Turn, int>();
         var details = new List<PairDetail>();
         foreach (var (a, b) in canonical)
         {
@@ -107,19 +108,19 @@ public static class SymmetryDetector
         return (details, counts, canonical.Count);
     }
 
-    private static List<string> DetectPairTransform(Island a, Island b, double cx, double cz, double tolerance)
+    private static List<Turn> DetectPairTransform(Island a, Island b, double cx, double cz, double tolerance)
     {
-        var outList = new List<string>();
-        foreach (var mode in PairTransforms)
+        var outList = new List<Turn>();
+        foreach (var turn in PairTransforms)
         {
-            var (ex, ez) = ApplyTransform(a.Cx, a.Cz, mode, cx, cz);
-            if (Math.Abs(ex - b.Cx) < tolerance && Math.Abs(ez - b.Cz) < tolerance) outList.Add(mode);
+            var (ex, ez) = turn.About(a.Cx, a.Cz, cx, cz);
+            if (Math.Abs(ex - b.Cx) < tolerance && Math.Abs(ez - b.Cz) < tolerance) outList.Add(turn);
         }
         return outList;
     }
 
     // ── geometric pair support (handles groups of 4+ identical-area islands) ───────
-    private static (int supporting, int total) GeometricPairSupport(IReadOnlyList<Island> islands, string transform, double cx, double cz, double tolerance = 3.0)
+    private static (int supporting, int total) GeometricPairSupport(IReadOnlyList<Island> islands, Turn transform, double cx, double cz, double tolerance = 3.0)
     {
         int supporting = 0, total = 0;
         foreach (var group in islands.GroupBy(i => i.Area))
@@ -128,7 +129,7 @@ public static class SymmetryDetector
             var needsPartner = new List<Island>();
             foreach (var isl in group)
             {
-                var (ex, ez) = ApplyTransform(isl.Cx, isl.Cz, transform, cx, cz);
+                var (ex, ez) = transform.About(isl.Cx, isl.Cz, cx, cz);
                 var dist = Math.Sqrt((ex - isl.Cx) * (ex - isl.Cx) + (ez - isl.Cz) * (ez - isl.Cz));
                 if (dist < tolerance) selfSym.Add(isl); else needsPartner.Add(isl);
             }
@@ -148,7 +149,7 @@ public static class SymmetryDetector
             while (unassigned.Count >= 2)
             {
                 var i = unassigned[0];
-                var (ex, ez) = ApplyTransform(needsPartner[i].Cx, needsPartner[i].Cz, transform, cx, cz);
+                var (ex, ez) = transform.About(needsPartner[i].Cx, needsPartner[i].Cz, cx, cz);
                 int? bestJ = null;
                 var bestDist = double.PositiveInfinity;
                 foreach (var j in unassigned.Skip(1))
@@ -165,7 +166,7 @@ public static class SymmetryDetector
     }
 
     // ── polygon IoU verification ───────────────────────────────────────────────────
-    private static double VerifyPolygonSymmetry(IReadOnlyList<Island> islands, double cx, double cz, string transform)
+    private static double VerifyPolygonSymmetry(IReadOnlyList<Island> islands, double cx, double cz, Turn transform)
     {
         var original = new List<Geometry>();
         var transformed = new List<Geometry>();
@@ -176,7 +177,7 @@ public static class SymmetryDetector
             if (orig is null || orig.IsEmpty) continue;
             original.Add(orig);
 
-            var tCoords = isl.Exterior.Select(p => ApplyTransform(p.x, p.z, transform, cx, cz)).ToList();
+            var tCoords = isl.Exterior.Select(p => transform.About(p.x, p.z, cx, cz)).ToList();
             var trans = MakePolygon(tCoords);
             if (trans is not null && !trans.IsEmpty) transformed.Add(trans);
         }
@@ -202,9 +203,4 @@ public static class SymmetryDetector
         }
         catch { return null; }
     }
-
-    // The canonical concrete-axis transform (the shared geometry leaf). Detection's transform names are
-    // exactly its axes (mirror_x/z/d1/d2, rot_90/180/270), so no local normal/degree table is needed.
-    private static (double x, double z) ApplyTransform(double x, double z, string transform, double cx, double cz)
-        => PgmStudio.Geom.Symmetry.Apply(x, z, transform, cx, cz);
 }

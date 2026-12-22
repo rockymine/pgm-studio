@@ -127,7 +127,7 @@ public sealed class TreesApartTests
     public async Task A_tree_on_the_axis_is_one_tree()
     {
         var (world, top) = Meadow();
-        var symmetry = new Fold("mirror_x", 40.5, 40.5);
+        var symmetry = new Fold(FoldMode.MirrorX, 40.5, 40.5);
         await Assert.That(symmetry.ImageCell(40, 20, 1)).IsEqualTo((40, 20));
         var placed = Decorator.Decorate(world, new DressingContext(top, [Oak("axis", 40, 20)], (_, _) => null, symmetry));
 

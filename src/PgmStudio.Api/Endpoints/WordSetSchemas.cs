@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Text.Json;
 using NJsonSchema;
 using NJsonSchema.Generation;
 using PgmStudio.Vocabulary;
@@ -22,6 +23,12 @@ internal sealed class WordSetSchemas : ISchemaProcessor
 {
     public void Process(SchemaProcessorContext context)
     {
+        if (context.ContextualType.Type is { IsEnum: true } set && context.Schema.Enumeration.Count > 0)
+        {
+            context.Schema.Enumeration.Clear();
+            foreach (var member in Enum.GetValues(set))
+                context.Schema.Enumeration.Add(JsonSerializer.SerializeToElement(member, set, WireJson.Options).GetString());
+        }
         foreach (var property in context.ContextualType.Type
                      .GetProperties(BindingFlags.Public | BindingFlags.Instance))
         {

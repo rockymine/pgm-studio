@@ -46,7 +46,7 @@ namespace PgmStudio.Api.Endpoints;
 /// team is barred by — the same projection <paramref name="Map"/> is deserialized from.</para>
 /// <para><b>LaidTo</b> — The symmetry the world was built to, or null where nothing states one.</para></summary>
 internal sealed record BuiltRead(BuiltWorld Built, MapXml? Map, string Name,
-    Dictionary<string, object?>? Doc = null, SymmetryFrame? LaidTo = null);
+    Dictionary<string, object?>? Doc = null, Fold? LaidTo = null);
 
 /// <summary>The stored documents a world is built from, with the map document projected from them.
 /// <paramref name="Documents"/> holds a layout, since a map without one has no world; <paramref name="Doc"/> is null
@@ -851,11 +851,13 @@ internal sealed class MirrorReadEndpoint(MapRepository repo, MapReader reader, M
 
     protected override string Empty => "the world has no column";
 
-    protected override byte[]? Draw(BuiltRead read) => MirrorReport.Png(
-        read.Built.World, Scale,
-        Query<string?>("mode", isRequired: false) ?? read.LaidTo?.Mode,
-        read.LaidTo?.CenterX ?? 0,
-        read.LaidTo?.CenterZ ?? 0);
+    protected override byte[]? Draw(BuiltRead read)
+    {
+        var laidTo = read.LaidTo ?? Fold.None;
+        return MirrorReport.Png(read.Built.World, Scale,
+            Query<string?>("mode", isRequired: false) is not { } asked ? laidTo
+            : laidTo with { Mode = FoldModes.Asked(asked) });
+    }
 }
 
 /// <summary>The two reads <see cref="BoardIsometric"/> draws, the isometric and the x-ray, and the words they

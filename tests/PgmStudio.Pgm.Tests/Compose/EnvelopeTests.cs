@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Build.Composition;
 using PgmStudio.Vocabulary;
 
@@ -11,7 +12,7 @@ namespace PgmStudio.Pgm.Tests.Compose;
 /// </summary>
 public sealed class EnvelopeTests
 {
-    private static ComposeEnvelope Derive(int players, int teams = 2, string? symmetry = null, ulong seed = 0) =>
+    private static ComposeEnvelope Derive(int players, int teams = 2, FoldMode? symmetry = null, ulong seed = 0) =>
         Envelope.Derive(new ComposeRequest(players, teams, symmetry, seed), new ComposeRng(seed));
 
     [Test]
@@ -128,8 +129,8 @@ public sealed class EnvelopeTests
     [Test]
     public async Task Mirror_x_resolves_the_x_primary_frame()
     {
-        var env = Derive(12, symmetry: "mirror_x", seed: 3);
-        await Assert.That(env.Symmetry).IsEqualTo("mirror_x");
+        var env = Derive(12, symmetry: FoldMode.MirrorX, seed: 3);
+        await Assert.That(env.Symmetry).IsEqualTo(FoldMode.MirrorX);
         // the x-primary unit sits strictly on the -x side of the axis, at least the margin away from it
         await Assert.That(env.UnitMaxX <= -Envelope.AxisMarginCells).IsTrue();
     }

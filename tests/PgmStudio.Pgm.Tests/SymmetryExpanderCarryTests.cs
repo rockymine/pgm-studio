@@ -38,7 +38,7 @@ public sealed class SymmetryExpanderCarryTests
 
     /// <summary>The image of a run of cells under the fixture's rot_180 about the origin.</summary>
     private static (int MinX, int MinZ, int MaxX, int MaxZ) CellImage((int MinX, int MinZ, int MaxX, int MaxZ) cells)
-        => Symmetry.InclusiveRect(cells.MinX, cells.MinZ, cells.MaxX, cells.MaxZ, "rot_180", 0, 0, 1);
+        => new Fold(FoldMode.Rot180).ImageCellRect(cells.MinX, cells.MinZ, cells.MaxX, cells.MaxZ, 1);
 
     private static BlockCuboid CellImage(BlockCuboid box)
     {
@@ -51,7 +51,7 @@ public sealed class SymmetryExpanderCarryTests
     {
         Teams = TwoTeams(),
         MaxPlayers = 8,
-        Symmetry = new SymmetryFrame { Mode = "rot_180", CenterX = 0, CenterZ = 0 },
+        Symmetry = new Fold(FoldMode.Rot180),
         Meta = new MetaIntent { Name = "Carry" },
         Spawns = [new SpawnIntent { Team = "red-team", Point = new Pt(10, 12, 10) }],
         Observer = new ObserverIntent { Point = new Pt(0, 60, 0) },
@@ -224,7 +224,7 @@ public sealed class SymmetryExpanderCarryTests
         var intent = new MapIntent
         {
             Teams = TwoTeams(),
-            Symmetry = new SymmetryFrame { Mode = "rot_180", CenterX = 0, CenterZ = 0 },
+            Symmetry = new Fold(FoldMode.Rot180),
             Spawns =
             [
                 new SpawnIntent
@@ -265,7 +265,7 @@ public sealed class SymmetryExpanderCarryTests
         var rotated = SymmetryExpander.Expand(Full() with { Destroyables = [block] }).Destroyables!.Single(goal => goal.Owner == "blue-team");
         var diagonal = SymmetryExpander.Expand(Full() with
         {
-            Symmetry = new SymmetryFrame { Mode = "mirror_d1", CenterX = 0, CenterZ = 0 },
+            Symmetry = new Fold(FoldMode.MirrorD1),
             Destroyables = [block],
         }).Destroyables!.Single(goal => goal.Owner == "blue-team");
 

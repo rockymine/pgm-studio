@@ -4,6 +4,7 @@ using LinqToDB;
 using LinqToDB.Async;
 using PgmStudio.Analysis.Footprint;
 using PgmStudio.Data.Schema;
+using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Api.Services;
@@ -12,12 +13,6 @@ namespace PgmStudio.Api.Services;
 public static class SymmetrySupport
 {
     public static readonly HashSet<string> ValidTypes = [.. SymmetryModes.Fanned];
-
-    // Display-strength rank for primary tie-breaks.
-    private static readonly Dictionary<string, int> Order = new()
-    {
-        ["rot_90"] = 4, ["rot_180"] = 2, ["mirror_x"] = 1, ["mirror_z"] = 1, ["mirror_d1"] = 1, ["mirror_d2"] = 1,
-    };
 
     /// <summary>Parse the islands_json artifact into detector inputs, excluding the given ids.</summary>
     public static List<SymmetryDetector.Island> ParseIslands(byte[] islandsJson, ISet<int> exclude)
@@ -42,14 +37,14 @@ public static class SymmetrySupport
         return islands;
     }
 
-    /// <summary>The chosen mode for a detection: highest-confidence detected mode, ties broken by
-    /// display-strength rank. Null when nothing is detected.</summary>
+    /// <summary>The surest detected mode; between equals the one with more images, then a turn before a mirror.</summary>
     public static (string? Type, double? Confidence) Primary(SymmetryDetector.Result r)
     {
         var detected = r.Modes.Where(m => m.Detected).ToList();
         if (detected.Count == 0) return (null, null);
         var best = detected.OrderByDescending(m => m.Confidence)
-            .ThenByDescending(m => Order.GetValueOrDefault(m.Type)).First();
+            .ThenByDescending(m => FoldModes.OfWord(m.Type)?.Order())
+            .ThenBy(m => FoldModes.OfWord(m.Type)?.Turns()[0].Reflects()).First();
         return (best.Type, best.Confidence);
     }
 

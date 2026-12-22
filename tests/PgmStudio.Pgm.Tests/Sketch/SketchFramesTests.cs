@@ -64,7 +64,7 @@ public sealed class SketchFramesTests
 
         await Assert.That(tops.Count).IsGreaterThan(1000);
         foreach (var (cell, top) in tops)
-            await Assert.That(tops[Symmetry.ApplyCell(cell.X, cell.Z, "rot_180", 0, 0)]).IsEqualTo(top);
+            await Assert.That(tops[new Fold(FoldMode.Rot180).ImageCell(cell.X, cell.Z, 1)]).IsEqualTo(top);
     }
 
     [Test]
@@ -102,8 +102,8 @@ public sealed class SketchFramesTests
     public async Task A_line_on_the_centre_line_is_lofted_as_one_chain_across_it(bool turn)
     {
         var shape = SketchLayout.Parse(Middle(turn))!.Layers![0].Layout!.Shapes[0]!;
-        var axis = turn ? "rot_180" : "mirror_z";
-        var chain = ShapeLoft.Chain(shape, new Fold(axis));
+        var fold = new Fold(turn ? FoldMode.Rot180 : FoldMode.MirrorZ);
+        var chain = ShapeLoft.Chain(shape, fold);
 
         await Assert.That(chain.Count).IsEqualTo(3);
         await Assert.That(chain[0].Points.Select(point => point[1]).Distinct().ToList()).IsEquivalentTo(new[] { -6.0 });
@@ -116,7 +116,7 @@ public sealed class SketchFramesTests
         foreach (var z in new[] { -2, -1, 0, 1 })
             await Assert.That(tops[(0, z)]).IsEqualTo(Floor + 5);
         foreach (var (cell, top) in tops)
-            await Assert.That(tops[Symmetry.ApplyCell(cell.X, cell.Z, axis, 0, 0)]).IsEqualTo(top);
+            await Assert.That(tops[fold.ImageCell(cell.X, cell.Z, 1)]).IsEqualTo(top);
     }
 
     [Test]

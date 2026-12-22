@@ -438,7 +438,7 @@ floor.
 ```
 
 The lofted columns are part of the polyline's own stage, `shape:<id>`, and an image holds them copied from the
-drawn half through `Symmetry.ApplyCell`. Where the line is held from the modifiers, the columns its sides raised
+drawn half through `Fold.ImageCell`. Where the line is held from the modifiers, the columns its sides raised
 or cut are held with it. A polyline stating `sides` stands as one stating `height_mode: level`
 does unless it states another word. A line of `radius` 0 has no band and lofts from the ground under it. `sides`
 on any other kind, or a `setback` or `rise` that is not `[least, most]`, is `SK22`.
@@ -506,7 +506,7 @@ on a board of a road with two sides and the land round it, no column of the mesh
 from a neighbour where 100 and more did before it.
 
 **The mesh is computed on the drawn half, and an image holds its columns.** Each image of a mirroring group
-takes the drawn columns copied through `Symmetry.ApplyCell`, and where the drawn columns and an image's lie
+takes the drawn columns copied through `Fold.ImageCell`, and where the drawn columns and an image's lie
 over each other the taller stands. The points are joined by their own images before they are triangulated and
 no derived point stands where the outline meets its own image, so the surface runs on across the board's centre
 line.
@@ -875,7 +875,7 @@ beside the hall dock it as land does.
 
 **An image holds the drawn enclosure's own cells.** The parts are derived once, from the shapes as drawn, and
 each image of a mirroring group or of a layer without groups is every cell of them carried through
-`Symmetry.ApplyCell`.
+`Fold.ImageCell`.
 
 **What cannot be read is `SK22`, and the shape is laid as an `add`.** An enclosing shape is a polygon or a lasso
 with straight edges, without `override`, `role`, `height_mode`, `frames`, `sides` or `points`. A `clearance`
@@ -1268,7 +1268,7 @@ segment can never come back belonging to no layer. Group mirror copies follow th
 mode, so a group that opted out of mirroring is rasterized once.
 
 **An image is its drawn shape cell for cell.** A mirroring group's image of a shape covers the cells the drawn
-shape covers, each carried through `Symmetry.ApplyCell`, and reads its thickness off the drawn shape at the point
+shape covers, each carried through `Fold.ImageCell`, and reads its thickness off the drawn shape at the point
 each of its cells came from. The turned outline is never rasterized a second time: a cell whose centre lies
 exactly on an outline, as at the square end of a road whose points stand at block centres, is decided once, on
 the drawn shape, and the image holds the answer. A column of a mirroring group that no other shape covers
@@ -2000,11 +2000,11 @@ radius of an ellipse, the deepest point of a polygon. A line is an open polyline
 half its `width`, so `e` is 1 at `width / 2` and `scale` is `width / 2`, and the operations that vary along a run
 (River's fall, Road's grade) read the arc length of the nearest point on it, and Scarp the hand a column lies on.
 With `mask.mirror` (the default) each area also stands at its images under the map's symmetry, through
-`PgmStudio.Geom.Symmetry`; an image that falls on an area the mask already holds, as a centred ellipse does under a
+`PgmStudio.Geom.Fold`; an image that falls on an area the mask already holds, as a centred ellipse does under a
 half turn, counts once. A Scarp's image lifts the mirror image of the ground its original lifts, so a line lying
 on a mirror axis is two areas, one lifting each hand. A line some image carries onto itself run backwards — one
 crossing a mirror, or through the centre of a half turn, its points drawn as their own images
-(`Symmetry.Reverses`) — **runs both ways** (`MaskArea.RunsBothWays`), and a River on it is a canal: one level
+(`Fold.RunsBack`) — **runs both ways** (`MaskArea.RunsBothWays`), and a River on it is a canal: one level
 for the whole run, under the lowest ground anywhere along it, so the bed reads the same from either end and a
 river down the middle of the board is as fair as the map. A River lying *along* a mirror is its own image run
 the same way, and falls. **An image carries the same noise and the same pieces as the

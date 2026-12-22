@@ -21,7 +21,7 @@ public sealed class SymmetryCriteriaTests
         for (var x = -4; x < -1; x++)
             for (var z = 4; z < 8; z++) world.SetBlock(x, 1, z, Blocks.Stone);
         record.LayRect(-8, 0, 7, 7, 1, 1);
-        var frame = new SymmetryFrame { Mode = "mirror_x" };
+        var frame = new Fold(FoldMode.MirrorX);
 
         var faults = SymmetryCriteria.Judge(world, record, frame);
 

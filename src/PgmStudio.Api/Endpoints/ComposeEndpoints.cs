@@ -9,6 +9,7 @@ using PgmStudio.Data.Map;
 using PgmStudio.Data.Schema;
 using PgmStudio.Build.Composition;
 using PgmStudio.Build.Composition.Boards;
+using PgmStudio.Geom;
 
 using PgmStudio.Pgm;
 using PgmStudio.Vocabulary;
@@ -59,7 +60,7 @@ public sealed class ComposeBrowseEndpoint(ComposedBoardStore library) : Endpoint
     {
         var players = Math.Clamp(Query<int?>("players", isRequired: false) ?? 12, 6, SizeBands.Players(SizeBands.Centi).High);
         var teams = Query<int?>("teams", isRequired: false) ?? ComposedBoardLibrary.Teams;
-        var symmetry = Query<string?>("symmetry", isRequired: false) ?? "rot_180";
+        var symmetry = Query<string?>("symmetry", isRequired: false) ?? SymmetryModes.Rot180;
         var from = Math.Max(0, Query<int?>("from", isRequired: false) ?? 0);
         var count = Math.Clamp(Query<int?>("count", isRequired: false) ?? 12, 1, MaxPage);
 
@@ -123,7 +124,7 @@ public sealed class ComposeMapEndpoint(
 
     public override async Task HandleAsync(ComposeRequestDto req, CancellationToken ct)
     {
-        try { _ = new ComposeRequest(req.Players, req.Teams, req.Symmetry, req.Seed, req.Cell); }
+        try { _ = new ComposeRequest(req.Players, req.Teams, FoldModes.Asked(req.Symmetry), req.Seed, req.Cell); }
         catch (ArgumentException fault)
         { await Refusals.UnreadableAsync(HttpContext, "invalid descriptor", fault, ct); return; }
 

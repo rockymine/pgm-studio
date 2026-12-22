@@ -461,7 +461,7 @@ public sealed class IntentPieceMoveEndpoint(
 
     /// <summary>The symmetry the map's sketch is drawn through, which a piece route takes where the intent
     /// states none.</summary>
-    internal static async Task<SymmetryFrame?> BoardAsync(MapArtifactStore artifacts, long mapId, CancellationToken ct) =>
+    internal static async Task<Fold?> BoardAsync(MapArtifactStore artifacts, long mapId, CancellationToken ct) =>
         await artifacts.LoadLayoutAsync(mapId, ct) is { Length: > 0 } stored
             ? PgmStudio.Build.Sketch.SketchLayout.Parse(Encoding.UTF8.GetString(stored))?.Setup?.Board
             : null;

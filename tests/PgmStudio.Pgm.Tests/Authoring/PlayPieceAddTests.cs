@@ -12,7 +12,7 @@ namespace PgmStudio.Pgm.Tests.Authoring;
 /// </summary>
 public sealed class PlayPieceAddTests
 {
-    private static readonly SymmetryFrame MirrorX = new() { Mode = "mirror_x", CenterX = 0, CenterZ = 0 };
+    private static readonly Fold MirrorX = new(FoldMode.MirrorX);
 
     private static MapIntent Board() => new()
     {
@@ -36,7 +36,7 @@ public sealed class PlayPieceAddTests
     public async Task A_room_placed_odd_across_one_axis_only_has_a_marker_a_pad_can_square_on()
     {
         var placed = new Rectangle(-36, 3, -18, 16);   // 18 across x, 13 across z: the centre is (-27, 9.5)
-        var rot180 = new SymmetryFrame { Mode = "rot_180", CenterX = 0, CenterZ = 0 };
+        var rot180 = new Fold(FoldMode.Rot180);
 
         var (spawned, _, _) = PlayPieceAdd.Apply(Board(), PieceKinds.Spawn, placed, board: rot180);
         foreach (var spawn in spawned!.Spawns)
