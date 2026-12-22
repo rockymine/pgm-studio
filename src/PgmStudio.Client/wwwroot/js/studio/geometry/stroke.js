@@ -262,9 +262,6 @@ function normal(a, b) {
   return len < 1e-9 ? [0, 0] : [-tz / len, tx / len];
 }
 
-// ── Value noise (twin of Geom.Algorithms.PatternNoise) ───────────────────────────────────────────────
-// Unsigned 32-bit throughout: `Math.imul` for the multiplies (JS numbers lose the low bits past 2^53) and
-// `>>> 0` after every step, so the lattice hash is bit-identical to the C# one.
 function hash(x, z, seed) {
   let h = (seed + 0x9E3779B9) >>> 0;
   h = (h ^ Math.imul(x, 0x85EBCA77)) >>> 0; h = ((h << 13) | (h >>> 19)) >>> 0; h = Math.imul(h, 0xC2B2AE3D) >>> 0;

@@ -1,6 +1,6 @@
-using PgmStudio.Geom.Relief;
+using PgmStudio.Fields.Noise;
 
-namespace PgmStudio.Geom.Tests.Relief;
+namespace PgmStudio.Fields.Tests.Noise;
 
 /// <summary>
 /// The lattice hash is 32-bit integer arithmetic with wrap-around, so its values are fixed numbers rather than

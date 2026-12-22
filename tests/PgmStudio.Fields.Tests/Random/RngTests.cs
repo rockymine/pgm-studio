@@ -1,6 +1,6 @@
-using PgmStudio.Geom.Algorithms;
+using PgmStudio.Fields.Random;
 
-namespace PgmStudio.Geom.Tests.Algorithms;
+namespace PgmStudio.Fields.Tests.Random;
 
 /// <summary>
 /// Deterministic seeded RNG (SplitMix64): the same seed replays the same sequence, different seeds diverge,

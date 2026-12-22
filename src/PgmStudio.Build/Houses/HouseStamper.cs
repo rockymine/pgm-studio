@@ -1,3 +1,4 @@
+using PgmStudio.Fields.Noise;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Geom.Algorithms;

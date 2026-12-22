@@ -112,6 +112,20 @@ public sealed class TwinsAndMovesTests
     }
 
     [Test]
+    public async Task A_reference_to_a_project_new_in_the_change_is_no_growth_and_one_to_a_standing_project_is()
+    {
+        const string list = "tools/debts/homes-reference.tsv";
+        var owed = (list, "src/PgmStudio.Geom/Shapes/A.cs\tPgmStudio.Fields\t2\n");
+        using var without = Fixture.Of(RuleSource("homes-reference"), (list, "# none\n"));
+        using var with = Fixture.Of(RuleSource("homes-reference"), Fixture.Project("Fields"), (list, "# none\n"));
+        using var after = Fixture.Of(RuleSource("homes-reference"), Fixture.Project("Fields"), owed);
+
+        await Assert.That(Debts.Growth(without.Root, after.Root, new HashSet<string>())).IsEmpty();
+        await Assert.That(Debts.Growth(with.Root, after.Root, new HashSet<string>()).Select(hit => hit.Member))
+            .IsEquivalentTo(new[] { "homes-reference", "PgmStudio.Geom -> PgmStudio.Fields" });
+    }
+
+    [Test]
     public async Task A_reference_pair_that_owes_more_fails_unless_the_rise_sits_in_a_carried_file()
     {
         const string list = "tools/debts/homes-reference.tsv";

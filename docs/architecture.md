@@ -438,7 +438,7 @@ build succeeded and repeats it to find out.
 
 A survey that lists only faults describes a worse system than the one that exists.
 
-`PgmStudio.Geom` references nothing, and every symmetry and distance computation routes
+`PgmStudio.Geom` references `PgmStudio.Fields` alone, for the noise in its relief and strokes, and every symmetry and distance computation routes
 through it. A true leaf that the whole tree can reach is rare and it is the reason the geometry
 consolidation was possible at all.
 

@@ -1,8 +1,9 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
     <ProjectReference Include="..\PgmStudio.Criteria\PgmStudio.Criteria.csproj" />
     <ProjectReference Include="..\PgmStudio.Vocabulary\PgmStudio.Vocabulary.csproj" />
+    <ProjectReference Include="..\PgmStudio.Fields\PgmStudio.Fields.csproj" />
     <ProjectReference Include="..\PgmStudio.Geom\PgmStudio.Geom.csproj" />
     <ProjectReference Include="..\PgmStudio.Intent\PgmStudio.Intent.csproj" />
     <ProjectReference Include="..\PgmStudio.Measures\PgmStudio.Measures.csproj" />

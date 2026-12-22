@@ -1,3 +1,6 @@
+using PgmStudio.Fields.Cells;
+using PgmStudio.Fields.Grids;
+using PgmStudio.Fields.Noise;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
@@ -10,7 +13,6 @@ namespace PgmStudio.Build.Painting;
 // untouched. Every choice is a deterministic hash of a seed plus the cell (and, for wall-runs, the perimeter arc
 // the profile computed) — never RNG, so a map exports the same pattern every time. Palette / stop / run entries
 // are themselves TerrainMaterial, so a pattern nests a solid, a team tint, a layer stack, or another pattern.
-// The value/fractal noise itself is pure geometry math and lives in PgmStudio.Geom.Algorithms.PatternNoise.
 //
 // Every area pattern carries a Rise: the vertical period of its field, in blocks, or 0 for none. A pattern of
 // the plane gives every block in a column the same answer, so it decides the surface and leaves a wall face as
@@ -267,16 +269,8 @@ internal static class WallStripes
     public static (int Id, int Data) Resolve(IReadOnlyList<WallStripe> runs, int at, in BucketContext ctx)
     {
         if (runs is not { Count: > 0 }) return (Blocks.Stone, 0);
-        var total = 0;
-        foreach (var run in runs) total += Math.Max(1, run.Length);
-        var position = ((at % total) + total) % total;
-        foreach (var run in runs)
-        {
-            var length = Math.Max(1, run.Length);
-            if (position < length) return run.Material.Resolve(in ctx);
-            position -= length;
-        }
-        return runs[^1].Material.Resolve(in ctx);
+        int[] lengths = [.. runs.Select(run => run.Length)];
+        return runs[Stripes.At(lengths, at)].Material.Resolve(in ctx);
     }
 }
 
@@ -296,7 +290,7 @@ internal static class WallStripes
 public sealed record WallDiagonalMaterial(IReadOnlyList<WallStripe> Runs, int Slope = 1) : TerrainMaterial
 {
     public override (int Id, int Data) Resolve(in BucketContext ctx) =>
-        WallStripes.Resolve(Runs, WallStripes.Arc(in ctx) + ctx.Y * Slope, in ctx);
+        WallStripes.Resolve(Runs, Stripes.Leaning(WallStripes.Arc(in ctx), ctx.Y, Slope), in ctx);
 
     public bool Equals(WallDiagonalMaterial? other) =>
         other is not null && Slope == other.Slope && Runs.SequenceEqual(other.Runs);
@@ -367,13 +361,9 @@ public sealed record CheckerMaterial(int Size, TerrainMaterial Even, TerrainMate
     /// two materials — one board, described once.</summary>
     internal static int Parity(in BucketContext ctx, int size)
     {
-        var side = Math.Max(1, size);
         var (along, up) = ctx.PerimeterArc >= 0 ? (ctx.PerimeterArc, ctx.Y) : ctx.Sample;
-        return (Floor(along, side) + Floor(up, side)) & 1;
+        return Checker.Parity(along, up, size);
     }
-
-    private static int Floor(int value, int side) =>
-        value >= 0 ? value / side : -(((-value) + side - 1) / side);
 }
 
 /// <summary>

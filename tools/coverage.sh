@@ -13,7 +13,7 @@ cd "$(dirname "$0")/.."
 
 OUT=${COVERAGE_OUT:-.tmp/coverage}
 MERGED="$OUT/merged.cobertura.xml"
-PROJECTS=(Geom Vocabulary Intent Analysis Pgm Minecraft Build Import Data Api)
+PROJECTS=(Fields Geom Vocabulary Intent Analysis Pgm Minecraft Build Import Data Api)
 
 command -v dotnet-coverage >/dev/null || export PATH="$PATH:$HOME/.dotnet/tools"
 command -v dotnet-coverage >/dev/null || {

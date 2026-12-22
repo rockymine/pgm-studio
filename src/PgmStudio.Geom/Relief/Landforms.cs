@@ -1,3 +1,5 @@
+using PgmStudio.Fields.Noise;
+
 namespace PgmStudio.Geom.Relief;
 
 /// <summary>

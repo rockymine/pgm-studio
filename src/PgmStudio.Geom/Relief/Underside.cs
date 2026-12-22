@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using PgmStudio.Fields.Noise;
 using PgmStudio.Geom.Algorithms;
 
 namespace PgmStudio.Geom.Relief;

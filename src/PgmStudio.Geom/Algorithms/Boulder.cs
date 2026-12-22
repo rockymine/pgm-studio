@@ -1,3 +1,5 @@
+using PgmStudio.Fields.Random;
+
 namespace PgmStudio.Geom.Algorithms;
 
 /// <summary>One body of a <see cref="Boulder"/>: <see cref="Size"/> blocks across, stretched per axis by

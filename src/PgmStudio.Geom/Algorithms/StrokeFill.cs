@@ -1,3 +1,5 @@
+using PgmStudio.Fields.Noise;
+
 namespace PgmStudio.Geom.Algorithms;
 
 /// <summary>How a stroke fills the ground under it. Every one is the same distance field with a different

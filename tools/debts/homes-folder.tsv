@@ -193,14 +193,11 @@ src/PgmStudio.Export/WorldFolder.cs	-	1
 src/PgmStudio.Export/WorldViews.cs	-	1
 src/PgmStudio.Export/XmlChecks.cs	-	1
 src/PgmStudio.Geom/Algorithms/Blob.cs	-	1
-src/PgmStudio.Geom/Algorithms/BlueNoise.cs	-	1
 src/PgmStudio.Geom/Algorithms/Boulder.cs	-	1
 src/PgmStudio.Geom/Algorithms/ContourSmoothing.cs	-	1
 src/PgmStudio.Geom/Algorithms/EdgeStrips.cs	-	1
 src/PgmStudio.Geom/Algorithms/Gaussian.cs	-	1
-src/PgmStudio.Geom/Algorithms/PatternNoise.cs	-	1
 src/PgmStudio.Geom/Algorithms/RightAngles.cs	-	1
-src/PgmStudio.Geom/Algorithms/Rng.cs	-	1
 src/PgmStudio.Geom/Algorithms/SingleBlocks.cs	-	1
 src/PgmStudio.Geom/Algorithms/StaircaseCreases.cs	-	1
 src/PgmStudio.Geom/Algorithms/StaircaseSmear.cs	-	1
@@ -209,7 +206,6 @@ src/PgmStudio.Geom/Algorithms/StepEdges.cs	-	1
 src/PgmStudio.Geom/Algorithms/StrokeFill.cs	-	1
 src/PgmStudio.Geom/Algorithms/StrokeOutline.cs	-	1
 src/PgmStudio.Geom/Algorithms/SurfaceGradient.cs	-	1
-src/PgmStudio.Geom/Algorithms/Voronoi.cs	-	1
 src/PgmStudio.Geom/Algorithms/ZoneFront.cs	-	1
 src/PgmStudio.Geom/Relief/Carves.cs	-	1
 src/PgmStudio.Geom/Relief/Contours.cs	-	1
@@ -224,7 +220,6 @@ src/PgmStudio.Geom/Relief/Paths.cs	-	1
 src/PgmStudio.Geom/Relief/Reaches.cs	-	1
 src/PgmStudio.Geom/Relief/Scatter.cs	-	1
 src/PgmStudio.Geom/Relief/Underside.cs	-	1
-src/PgmStudio.Geom/Relief/ValueNoise.cs	-	1
 src/PgmStudio.Geom/Render/DebugBoard.cs	-	1
 src/PgmStudio.Geom/Render/DebugBoardSvg.cs	-	1
 src/PgmStudio.Geom/Render/DebugMosaic.cs	-	1
