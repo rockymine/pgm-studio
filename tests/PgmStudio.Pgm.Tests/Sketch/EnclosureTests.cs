@@ -1,3 +1,4 @@
+using PgmStudio.Criteria;
 using PgmStudio.Build;
 using PgmStudio.Geom;
 using PgmStudio.Build.Reading;
@@ -64,11 +65,11 @@ public sealed class EnclosureTests
         var inside = floor.Concat(enclosure.Void).Concat(passage).ToList();
 
         foreach (var cell in enclosure.Void)
-            await Assert.That(Distance(cell, floor)).IsBetween(1, Enclosure.VoidWidth);
+            await Assert.That(Distance(cell, floor)).IsBetween(1, EnclosureLimits.Void.Lowest);
         foreach (var cell in enclosure.Fill)
-            await Assert.That(Distance(cell, inside)).IsBetween(1, Enclosure.FillWidth);
+            await Assert.That(Distance(cell, inside)).IsBetween(1, EnclosureLimits.Fill.Lowest);
         foreach (var cell in enclosure.Bedrock)
-            await Assert.That(Distance(cell, inside)).IsEqualTo(Enclosure.FillWidth + Enclosure.BedrockWidth);
+            await Assert.That(Distance(cell, inside)).IsEqualTo(EnclosureLimits.Fill.Lowest + EnclosureLimits.Bedrock.Lowest);
 
         // Every cell within the stack's width of the hall is one of its rings: the surround closes round it,
         // and a passage is lined on both sides.
@@ -102,8 +103,8 @@ public sealed class EnclosureTests
         await Assert.That(entry.Face.All(cell => cell.Z == 60)).IsTrue();
         await Assert.That(enclosure.Void.Any(cell => cell.Z < 60)).IsFalse();
         await Assert.That(enclosure.Fill.Concat(enclosure.Bedrock).Min(cell => cell.Z))
-            .IsEqualTo(60 - Enclosure.FillWidth - Enclosure.BedrockWidth);
-        await Assert.That(entry.Passage.Count).IsEqualTo(5 * (Enclosure.FillWidth + Enclosure.BedrockWidth));
+            .IsEqualTo(60 - EnclosureLimits.Fill.Lowest - EnclosureLimits.Bedrock.Lowest);
+        await Assert.That(entry.Passage.Count).IsEqualTo(5 * (EnclosureLimits.Fill.Lowest + EnclosureLimits.Bedrock.Lowest));
         await Assert.That(entry.Passage.Values.Distinct()).IsEquivalentTo([LaneTop]);
     }
 
@@ -121,8 +122,8 @@ public sealed class EnclosureTests
         {
             var roof = columns[cell].Single(run => run.Layer == "ground");
             var lipped = enclosure.Entries.Any(entry => entry.Passage.ContainsKey(cell));
-            await Assert.That(roof.YFloor).IsEqualTo(lipped ? enclosure.RoofY - Enclosure.LipHeight : enclosure.RoofY);
-            await Assert.That(roof.YTop).IsEqualTo(enclosure.RoofY + 1 + Enclosure.CoverDepth);
+            await Assert.That(roof.YFloor).IsEqualTo(lipped ? enclosure.RoofY - EnclosureLimits.Lip.Highest : enclosure.RoofY);
+            await Assert.That(roof.YTop).IsEqualTo(enclosure.RoofY + 1 + EnclosureLimits.Cover.Highest);
         }
     }
 
@@ -143,12 +144,12 @@ public sealed class EnclosureTests
         var lane = drawn.Floor.Keys.Where(cell => cell.X < 79).ToList();
         var passage = drawn.Entries.Single().Passage.Keys.ToHashSet();
 
-        await Assert.That(drawn.RoofY).IsEqualTo(LandingTop + Enclosure.LeastClearance);
-        await Assert.That(drawn.Entries.Single().LipFloorY).IsEqualTo(LaneTop + lower - Enclosure.LipHeight);
+        await Assert.That(drawn.RoofY).IsEqualTo(LandingTop + EnclosureLimits.Clearance.Lowest);
+        await Assert.That(drawn.Entries.Single().LipFloorY).IsEqualTo(LaneTop + lower - EnclosureLimits.Lip.Highest);
         foreach (var cell in drawn.Floor.Keys)
         {
             var roof = lane.Contains(cell) ? LaneTop + lower : drawn.RoofY;
-            var stands = Math.Max(Land, roof + 1 + Enclosure.CoverDepth);
+            var stands = Math.Max(Land, roof + 1 + EnclosureLimits.Cover.Highest);
             var over = columns[cell].Where(run => run.Layer == "ground").ToList();
             await Assert.That(drawn.RoofYAt(cell)).IsEqualTo(roof);
             await Assert.That(slabs[cell]).IsEqualTo(roof);
@@ -351,21 +352,23 @@ public sealed class EnclosureTests
 
     [Test]
     [Arguments(""", "type": "circle" """, "not a polygon")]
-    [Arguments(""", "clearance": 2""", "3 or more")]
-    [Arguments(""", "cover": 4""", "1 to 2")]
+    [Arguments(""", "clearance": 2""", "clearance of 2 blocks, less than 3 blocks")]
+    [Arguments(""", "cover": 4""", "cover of 4 blocks, more than 2 blocks")]
     [Arguments(""", "height_mode": "level" """, "beside")]
     [Arguments(""", "entries": [{ "edge": 7, "width": 5 }]""", "edges 0 to 3")]
     [Arguments(""", "entries": [{ "edge": 0, "width": 12 }]""", "9 blocks long")]
-    [Arguments(""", "entries": [{ "edge": 0, "width": 5, "lip": 5 }]""", "2 to 3 high")]
-    [Arguments(""", "entries": [{ "edge": 0, "width": 5, "rise": 8 }]""", "1 to 7 blocks")]
-    [Arguments(""", "entries": [{ "edge": 0, "width": 5, "rise": 0 }]""", "1 to 7 blocks")]
-    [Arguments(""", "entries": [{ "edge": 0, "width": 5, "rise": 4, "place": 9 }]""", "at least 10 long")]
+    [Arguments(""", "entries": [{ "edge": 0, "width": 5, "lip": 5 }]""", "lip of 5 blocks, more than 3 blocks")]
+    [Arguments(""", "entries": [{ "edge": 0, "width": 5, "rise": 8 }]""", "8 blocks, more than 7 blocks")]
+    [Arguments(""", "entries": [{ "edge": 0, "width": 5, "rise": 0 }]""", "0 blocks, less than 1 block")]
+    [Arguments(""", "entries": [{ "edge": 0, "width": 5, "rise": -8 }]""", "8 blocks, more than 7 blocks")]
+    [Arguments(""", "through": "stairs" """, "last part 'stairs'")]
+    [Arguments(""", "entries": [{ "edge": 0, "width": 5, "rise": 4, "place": 9 }]""", "9 blocks, less than 10 blocks")]
     [Arguments(""", "entries": [{ "edge": 0, "width": 5, "place": 12 }]""", "only a flight has a flat entry plate")]
-    [Arguments(""", "entries": [{ "edge": 0, "width": 5, "rise": 4, "cheeks": "sloped" }]""", "`cheeks: sloped`")]
+    [Arguments(""", "entries": [{ "edge": 0, "width": 5, "rise": 4, "cheeks": "sloped" }]""", "cheek form 'sloped'")]
     [Arguments(""", "entries": [{ "edge": 0, "width": 5, "rise": 1, "cheeks": "level" }]""", "no flight climbing more than a block")]
     [Arguments(""", "entries": [{ "edge": 0, "width": 5, "rise": -4, "cheeks": "none" }]""", "no flight climbing more than a block")]
     [Arguments(""", "entries": [{ "edge": 0, "width": 5, "rise": 4, "cheek_height": 2 }]""", "no `cheeks: level`")]
-    [Arguments(""", "entries": [{ "edge": 0, "width": 5, "rise": 4, "cheeks": "level", "cheek_height": 0 }]""", "at least a block over the last tread")]
+    [Arguments(""", "entries": [{ "edge": 0, "width": 5, "rise": 4, "cheeks": "level", "cheek_height": 0 }]""", "cheek height of 0 blocks, less than 1 block")]
     [Arguments(""", "vertices": [[70, 60], [79, 64], [79, 100], [70, 100]]""", "neither x nor z")]
     [Arguments(""", "added_void": [[[82, 70], [88, 70]]]""", "`added_void` (1) with fewer than 3 points")]
     [Arguments(""", "openings": [[[60, 70], [67], [67, 75]]]""", "`openings` (1) with a point that is not [x, z]")]
@@ -416,8 +419,8 @@ public sealed class EnclosureTests
                 await Assert.That(Math.Abs(tops[past] - tops[past - 1])).IsLessThanOrEqualTo(1);
             // No height is held for more than a tread's length before the flight's outer end.
             foreach (var level in tops.Where(top => top != LaneTop + rise).GroupBy(top => top))
-                await Assert.That(level.Count()).IsLessThanOrEqualTo(level.Key == LaneTop ? 1 : Enclosure.TreadLength);
-            foreach (var past in Enumerable.Range(length + 1, Enclosure.LeastPlaceLength))
+                await Assert.That(level.Count()).IsLessThanOrEqualTo(level.Key == LaneTop ? 1 : EnclosureLimits.Tread.Lowest);
+            foreach (var past in Enumerable.Range(length + 1, EnclosureLimits.Plate.Lowest))
                 await Assert.That(entry.Place[(from.X, from.Z - past)]).IsEqualTo(LaneTop + rise);
         }
     }
@@ -524,7 +527,7 @@ public sealed class EnclosureTests
     {
         var enclosure = Drawn(Flighted(rise, lane: ", \"clearance\": 4"));
         var entry = enclosure.Entries.Single();
-        var wall = Enclosure.FillWidth + Enclosure.BedrockWidth;
+        var wall = EnclosureLimits.Fill.Lowest + EnclosureLimits.Bedrock.Lowest;
         var head = LaneTop + rise - 1;
         var over = enclosure.RoofYAt(entry.Face[0]) + 1 + enclosure.Cover;
         var anchor = Math.Max(over + wall, head + 2 * rise);
@@ -608,11 +611,11 @@ public sealed class EnclosureTests
         {
             var distance = Distance(cell, floor);
             await Assert.That(enclosure.Floor.ContainsKey(cell)).IsFalse();
-            await Assert.That(enclosure.Void.Contains(cell)).IsEqualTo(distance <= Enclosure.VoidWidth);
+            await Assert.That(enclosure.Void.Contains(cell)).IsEqualTo(distance <= EnclosureLimits.Void.Lowest);
             await Assert.That(enclosure.Fill.Contains(cell))
-                .IsEqualTo(distance > Enclosure.VoidWidth && distance <= Enclosure.VoidWidth + Enclosure.FillWidth);
+                .IsEqualTo(distance > EnclosureLimits.Void.Lowest && distance <= EnclosureLimits.Void.Lowest + EnclosureLimits.Fill.Lowest);
             await Assert.That(enclosure.Bedrock.Contains(cell))
-                .IsEqualTo(distance == Enclosure.VoidWidth + Enclosure.FillWidth + Enclosure.BedrockWidth);
+                .IsEqualTo(distance == EnclosureLimits.Void.Lowest + EnclosureLimits.Fill.Lowest + EnclosureLimits.Bedrock.Lowest);
         }
     }
 
@@ -648,8 +651,8 @@ public sealed class EnclosureTests
         foreach (var cell in Block(79, 93, 67, 82).Where(cell => !inside.Contains(cell)))
         {
             var distance = Distance(cell, inside);
-            await Assert.That(enclosure.Fill.Contains(cell)).IsEqualTo(distance <= Enclosure.FillWidth);
-            await Assert.That(enclosure.Bedrock.Contains(cell)).IsEqualTo(distance == Enclosure.FillWidth + Enclosure.BedrockWidth);
+            await Assert.That(enclosure.Fill.Contains(cell)).IsEqualTo(distance <= EnclosureLimits.Fill.Lowest);
+            await Assert.That(enclosure.Bedrock.Contains(cell)).IsEqualTo(distance == EnclosureLimits.Fill.Lowest + EnclosureLimits.Bedrock.Lowest);
         }
     }
 

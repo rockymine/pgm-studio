@@ -702,8 +702,9 @@ An entry whose face a hole cuts opens on no floor and is not laid.
 **The surround is a band stack measured out from the floor's outline.** The distance is the square one, so a
 band turns once where the floor turns once. The void is 3 wide: air from the bottom of the world to the roof.
 The fill is 2 wide round floor and every void, and the bedrock ring 1 wide round the fill; both stand from the
-bottom to the roof, so they follow a void the shape adds and the sides of an opening. The widths are
-`Enclosure.VoidWidth`, `FillWidth` and `BedrockWidth`. The export writes the ring, the cores and the roof's slab
+bottom to the roof, so they follow a void the shape adds and the sides of an opening. Every
+size of an enclosure stands in `EnclosureLimits`, by its role: the origin floor or an entry.
+The export writes the ring, the cores and the roof's slab
 as bedrock under the paint. Two checks of the built world read the enclosure, `ST13` and `ST14`, and the criterion
 `enclosureVoidOpen` (`LN7`) asks that no column of its void holds a block under the roof.
 
@@ -714,7 +715,7 @@ stays, so a hill over a section is the land's own: a mesh lies over the floor's 
 the roof is laid under what it raised.
 
 **A shape stating a `clearance` under 13 stands under a lower roof of its own.** Its slab lies at the highest
-top of its own floor plus its `clearance`, never under 3 (`Enclosure.LeastLowerClearance`) and never over the
+top of its own floor plus its `clearance`, never under 3 and never over the
 enclosure's roof. The column over it is solid from that slab up to the cover over it, or to the ground that stood
 higher, so where the room meets the hall the roof steps down: the hall's air stands to its own roof, and over the
 room's edge a face of ground closes the step from the lower slab to the higher. The surround round the room stands
@@ -730,7 +731,7 @@ room's roof. A wool room at the end of a lane is the case: its floor at the lane
 an enclosure's own layer (`enclosure <id>`) and whose region meets that enclosure's floor makes the region floor
 of it, level with the highest floor it meets, under a lower roof whose slab lies on the room's shell: its
 clearance is the shell's top course over the frame it is stamped on (`RoomFraming.ShellClearance`, 8 for the
-shipped wool shell, `Enclosure.ShellClearance`, and the hall's own roof for a room on open ground). No void lies
+shipped wool shell, and the hall's own roof for a room on open ground). No void lies
 within 3 of the region, so the fill and the bedrock stand flush behind and beside the room, and an `added_void`
 on the enclosure's shapes brings the void back where it covers. The room is drawn in from the intent
 (`ProjectedLayout.Of` states the clearance on the room's shape) and never stored as a shape; a room is drawn
@@ -758,8 +759,8 @@ the entry reaches down to y 18. The void runs 3 wide along its two long sides an
 at z 17, 3 past the face at z 20.
 
 **An entry that states `rise` has a flight.** `rise` is how many blocks the flight bridges going out of the
-enclosure: over 0 where it climbs, under 0 where it descends, never more than 7 either way
-(`Enclosure.MostRise`). The flight is straight and as wide as the entry. Its first cell past the face lies level
+enclosure: over 0 where it climbs, under 0 where it descends, never more than 7 either way.
+The flight is straight and as wide as the entry. Its first cell past the face lies level
 with the floor, each tread after it is 2 long and one block from the last, and the first cell of the last tread
 is the flight's outer end, so a flight bridging `n` is `2n` long. Under the roof the treads are the passage's
 floor, under the lip; past the surround each is a column of the layer the shape is drawn on, open to the sky.
@@ -767,8 +768,8 @@ In the example the cell at z 19 has its top at 8, z 18 and 17 at 9, z 16 and 15 
 z 12 at 12.
 
 **The flat entry plate lies past the flight's outer end.** It is the flight's width and at the last tread's height,
-and it is where the teams arrive and fight, so it is at least 10 long whatever the entry's width
-(`Enclosure.LeastPlaceLength`). An entry stating `place` has one that long, for ground that wants more room past
+and it is where the teams arrive and fight, so it is at least 10 long whatever the entry's width.
+An entry stating `place` has one that long, for ground that wants more room past
 the flight; a `place` under 10, or one on an entry stating no `rise`, leaves the shape unread. The build levels
 the land that lies there to it and lays none where there is none: in the example z 11 to 2 at a top of 12.
 
@@ -779,7 +780,7 @@ place of shape 'lane' at its edge 0 removes 8 blocks at (72, 44) from shape 'wal
 A mesh's land is the ground a place is levelled into and is never named. The answer is to move the shape clear
 of the place, or to change the entry's `rise` until the last tread stands at the shape's top.
 
-**A cheek wall stands either side of a flight that climbs out.** Each is 3 wide (`Enclosure.CheekWidth`)
+**A cheek wall stands either side of a flight that climbs out.** Each is 3 wide
 beside the treads past the surround, where land lies, and holds back the ground the flight is cut into. The
 entry's `cheeks` states its form:
 
@@ -875,11 +876,12 @@ each image of a mirroring group or of a layer without groups is every cell of th
 `Fold.ImageCell`.
 
 **What cannot be read is `SK22`, and the shape is laid as an `add`.** An enclosing shape is a polygon or a lasso
-with straight edges, without `override`, `role`, `height_mode`, `frames`, `sides` or `points`. A `clearance`
-under 13, a `cover` that is not 1 or 2, an entry on an edge the outline does not have or one along neither axis,
-a `width` longer than its edge, a `lip` that is not 2 or 3, a `rise` of 0 or of more than 7 either way, and an
-outline of `added_void`, `no_void`, `openings` or `cores` with fewer than 3 points, a point that is not `[x, z]`
-or no block inside it are each refused the same way.
+with straight edges, without `override`, `role`, `height_mode`, `frames`, `sides` or `points`. Each number and word
+it states is held to `EnclosureLimits` and the word lists, and a fault names its field and what the field takes: a
+`clearance` under 3, a `cover` that is not 1 or 2, a `lip` that is not 2 or 3, a `rise` of 0 or of more than 7
+either way. These cannot be read either: an entry on an edge the outline does not have or on one along neither axis,
+a `width` longer than its edge, and an outline of `added_void`, `no_void`, `openings` or `cores` with fewer than 3
+points, a point that is not `[x, z]` or no block inside it.
 
 ### Solids: shapes that stand in the block grid
 
