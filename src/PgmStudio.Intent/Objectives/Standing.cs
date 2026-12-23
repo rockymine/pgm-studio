@@ -88,6 +88,9 @@ public sealed class Standing
     /// <summary>The columns of a spawn's room.</summary>
     public Columns RoomOf(SpawnIntent spawn) => ProtectionOf(spawn).Ground();
 
+    /// <summary>The columns of a wool's room.</summary>
+    public Columns RoomOf(WoolIntent wool) => ProtectionOf(wool).Ground();
+
     /// <summary>The areas closed to <paramref name="team"/>, or to any team where null: enemy spawns, own wool rooms and closed zones.</summary>
     public IReadOnlyList<Columns> ClosedTo(string? team)
     {
@@ -96,7 +99,7 @@ public sealed class Standing
         return
         [
             .. expanded.Spawns.Where(spawn => !Same(spawn.Team)).Select(RoomOf),
-            .. (expanded.Wools ?? []).Where(wool => team is null || Same(wool.Owner)).Select(wool => ProtectionOf(wool).Ground()),
+            .. (expanded.Wools ?? []).Where(wool => team is null || Same(wool.Owner)).Select(RoomOf),
             .. (expanded.Zones ?? []).Where(zone => zone.Enter == ZoneEntries.Nobody
                 || (zone.Enter == ZoneEntries.Team && zone.Team.Length > 0 && !Same(zone.Team))).Select(zone => zone.Area.Ground()),
         ];

@@ -65,7 +65,7 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
         var read = CriteriaCatalogue.Measure(criterion);
         return new(criterion.Name, criterion.Group, criterion.Asks, criterion.Subject.Word, criterion.Subject.Part, criterion.Against?.Word, criterion.Against?.Whose,
             criterion.Relation, read?.Measure, read?.Way, read?.Value, read?.Found,
-            [.. criterion.Limits.Select(held => new LimitDto(held.Name, held.Low, held.High, held.Unit, held.Counts))], criterion.Verdict, met, criterion.Over?.ToString());
+            [.. criterion.Limits.Select(held => new LimitDto(held.Name, held.Low, held.High, held.Unit, held.Counts, held.Spoken))], criterion.Verdict, met, criterion.Over?.ToString(), criterion.Alias);
     }
 
     private static JudgementDto Dto(Judgement judgement, int limit) =>
@@ -87,7 +87,7 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
         {
             var own = byName[criterion.Name].ToList();
             if (own.Count == 0) continue;
-            var limits = criterion.Limits.Count == 0 ? "" : ", " + string.Join(", ", criterion.Limits.Select(held => $"{held.Name} {held.Words} {held.Counts ?? held.Unit.Spoken()}"));
+            var limits = criterion.Limits.Count == 0 ? "" : ", " + string.Join(", ", criterion.Limits.Select(held => $"{held.Name} {held.Spoken}"));
             lines.Add($"{criterion.Name} ({criterion.Relation ?? $"{criterion.Reads}"}{(criterion.Against is { } other ? $", to {other}" : "")}{(criterion.Over is { } over ? $", over {over}" : "")}{limits}): {own.Count(judgement => judgement.Met)} met, "
                       + $"{own.Count(judgement => !judgement.Met)} {(criterion.Verdict is null ? "reported" : "fail")}");
             lines.AddRange(own.Where(judgement => !judgement.Met).Select(judgement =>

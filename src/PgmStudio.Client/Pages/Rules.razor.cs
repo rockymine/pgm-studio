@@ -29,7 +29,7 @@ public partial class Rules
     ];
 
     private IReadOnlyDictionary<string, RuleDto>? rules;
-    private IReadOnlyList<TermDto> terms = [];
+    private IReadOnlyList<CriterionDto> criteria = [];
     private ElementReference list;
 
     private string query = "";
@@ -57,7 +57,7 @@ public partial class Rules
         if (rules is null)
         {
             rules = await Book.RulesAsync();
-            terms = await Book.TermsAsync();
+            criteria = await Book.CriteriaAsync();
             try { admin = await Access.IsAdminAsync(); } catch (HttpRequestException) { admin = false; }
         }
         if (Asked is not null && Asked != selected && rules.ContainsKey(Asked))
@@ -121,8 +121,8 @@ public partial class Rules
 
     private int Count(Func<RuleDto, bool> keep) => (rules?.Values ?? []).Count(keep);
 
-    private List<TermDto> MeasuredAs(RuleDto rule) =>
-        terms.Where(term => term.Rule == rule.Rule && term.Limit is not null).ToList();
+    private List<CriterionDto> MeasuredAs(RuleDto rule) =>
+        criteria.Where(criterion => criterion.Rule == rule.Rule && criterion.Limits.Count > 0).ToList();
 
     private void PickKind(Kind value)
     {

@@ -375,16 +375,18 @@ public sealed record CriteriaReadDto(IReadOnlyList<CriterionDto> Criteria, IRead
 /// <param name="Verdict">The verdict where it is not met, or null for a report.</param>
 /// <param name="Met">How many subjects meet it, 0 where no map is asked.</param>
 /// <param name="Over">What the reading is divided by, in words, or null.</param>
+/// <param name="Rule">The rule a finding of it cites, or null.</param>
 public sealed record CriterionDto(string Name, string Group, string Asks, string? Kind, string? Part, string? Against, Whose? Whose,
-    string? Relation, MeasureName? Measure, MeasureWay? Way, MeasureValue? Value, string? Found, IReadOnlyList<LimitDto> Limits, Severity? Verdict, int Met, string? Over);
+    string? Relation, MeasureName? Measure, MeasureWay? Way, MeasureValue? Value, string? Found, IReadOnlyList<LimitDto> Limits, Severity? Verdict, int Met, string? Over, string? Rule);
 
-/// <summary>One of a criterion's or a term's limits.</summary>
+/// <summary>One of a criterion's limits.</summary>
 /// <param name="Name">The limit's name.</param>
 /// <param name="Low">The least value that meets it, or null.</param>
 /// <param name="High">The greatest value that meets it, or null.</param>
 /// <param name="Unit">The unit of the numbers.</param>
 /// <param name="Counts">What a count counts, or null.</param>
-public sealed record LimitDto(string Name, double? Low, double? High, MeasureUnit Unit, string? Counts);
+/// <param name="Words">The range and its unit, in words.</param>
+public sealed record LimitDto(string Name, double? Low, double? High, MeasureUnit Unit, string? Counts, string Words);
 
 /// <summary>One criterion judged on one subject.</summary>
 /// <param name="Criterion">The criterion's name.</param>

@@ -385,10 +385,8 @@ the client source.
 The layout generator is frozen (author): a change to its code stays here only where every composed board comes
 out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
 
-- [ ] **G303 — The inline term boards become sketches.** Every fixture file is a sketch the terms read directly,
-  but about 45 term tests still state their board as inline plan JSON and compile it through
-  `BoardTestSupport.SketchContext`. State them as sketches, fold `two-teams-one-wool` into `two-teams-two-wools`,
-  and move `ContactGraph` onto the shared geometry. Every composed board must come out
+- [ ] **G303 — `ContactGraph` onto the shared geometry.** Fold the fixture `two-teams-one-wool` into
+  `two-teams-two-wools`, and move `ContactGraph` onto the shared geometry. Every composed board must come out
   byte-identical. `docs/generator/model.md`, `docs/tools/generator.md`.
 - [ ] **RP145 — The board compiler loses what the composer cannot reach.** `BoardCompiler.Compile` compiles
   destroyables and cores and fuses by height where `shapeOf` is null; `Composer.Assemble` writes neither goal
@@ -423,7 +421,7 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   list is named for a full extent, the grouped one for what it actually is. Rename the four to
   `FrontSegments` / `IntraSegments` / `SelfSegments` / `RedstoneSegments` (or `…BoundarySegments`), and
   sweep the comments that call a segment an edge. Mechanical — the type is a tuple list with a handful
-  of consumers (`BoardDeriver`, the deriver gallery, the evaluator terms reading front edges) — but it
+  of consumers (`BoardDeriver`, the deriver gallery) — but it
   has to land in one commit with the doc, or `model.md` will assert a rule the code visibly breaks.
   Check `BoxEdgeInterface`/`EdgeSpan` in the same pass: those name a genuine full edge
   and its sub-intervals, so they are correct and should stay, which is exactly why the deriver's misuse

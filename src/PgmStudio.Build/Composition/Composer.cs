@@ -1,10 +1,6 @@
 using PgmStudio.Geom;
 using PgmStudio.Intent;
-using PgmStudio.Build.Composition.Evaluate;
-using PgmStudio.Build.Reading;
-using System.Text.Json;
 using PgmStudio.Vocabulary;
-using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Build.Composition;
 
@@ -12,25 +8,9 @@ namespace PgmStudio.Build.Composition;
 public sealed record ComposedStages(
     ComposeEnvelope Envelope, TeamUnit Unit, CrossingDesign Crossing, MidResult Mid, ComposedBoard Plan);
 
-/// <summary>
-/// Composes a full <see cref="ComposedBoard"/> from nothing but a player count and team shape, through the
-/// partition-first box pipeline: derive the board envelope (<see cref="Envelope"/>), fix the crossing
-/// arithmetic (<see cref="MidCarver.Crossing"/>), allocate the team unit's box layout under the front
-/// guard (<see cref="TeamUnitAllocator"/>), fill it hub-first into labeled pieces + rooms
-/// (<see cref="TeamUnitFiller"/>), carve the mid band (<see cref="MidCarver.TryCarve"/>), and assemble the
-/// plan. The mid is one build band spanning the axis, docked <b>flush</b> against the unit's front faces — a
-/// flat front edge takes the build zone straight against it — carrying a row of shared stones astride the
-/// axis where the front hull affords them, so the fanned board is two units connected by the crossing and
-/// the ground in it. Every attempt's assembled plan, compiled to its sketch, must pass the
-/// <see cref="LayoutEvaluator"/> hard-terms gate (<see cref="Gate"/>) — no structural errors, no WL2/PC-C/G2 lint, every void hop
-/// in G5's band, the mid band clear of every wool by two cells (BZ6), the spawn and every wool far enough from
-/// the crossing (SP10, WL10) — or the whole attempt is resampled (an optional <see cref="IComposeRejectSink"/>
-/// captures why). Each wool approach gets one defence wall where a seam qualifies (<see cref="WallPlacer"/>).
-/// </summary>
+/// <summary>Composes a board from a request: land, boxes, forms, the middle, the gate, and again where an attempt is dropped.</summary>
 public static class Composer
 {
-    private const int ComposeAttempts = 60;
-
     public static ComposedBoard Compose(ComposeRequest request, IComposeRejectSink? rejects = null) =>
         ComposeStages(request, rejects).Plan;
 
@@ -55,10 +35,21 @@ public static class Composer
                          && (wantsPair || (fine && MidCarver.LateralFlip(envelope.Symmetry)));
         var crossing = MidCarver.Crossing(envelope, splitBand, doubleRank, fine);
 
-        for (var attempt = 0; attempt < ComposeAttempts; attempt++)
+        for (var attempt = 0; attempt < ComposerNumbers.Attempts.Highest; attempt++)
         {
-            if (TeamUnitAllocator.Allocate(envelope, rng, crossing) is not { } boxes) continue;
-            if (TeamUnitFiller.Fill(boxes, envelope.Cell, rng) is not { } filled) continue;
+            void Drop(AttemptStage stage, string? rule = null, string? says = null, IReadOnlyList<string>? subjects = null) =>
+                rejects?.Reject(new RejectRecord(request, attempt, stage, rule, says, subjects));
+
+            if (TeamUnitAllocator.Allocate(envelope, rng, crossing) is not { } boxes)
+            {
+                Drop(AttemptStage.Boxes);
+                continue;
+            }
+            if (TeamUnitFiller.Fill(boxes, envelope.Cell, rng) is not { } filled)
+            {
+                Drop(AttemptStage.Forms);
+                continue;
+            }
             // place the finished unit rather than take where it was built: the allocator anchors on the hub, but
             // the face is what the mid docks, so re-anchor the unit on its face before the band is derived
             var unit = UnitPlacement.CentreFaceOnAxis(filled, envelope.Symmetry);
@@ -74,41 +65,28 @@ public static class Composer
             if (built < envelope.UnitBudgetCells * ComposerNumbers.LandSpent.Low
                 || built > envelope.UnitBudgetCells * ComposerNumbers.LandSpent.High)
             {
-                rejects?.Reject(new RejectRecord(
-                    request.Seed, request.PlayersPerTeam, request.Teams, request.Symmetry, attempt, "spend",
-                    "spend", null, [$"built {built:F0} of {envelope.UnitBudgetCells:F0} cells"]));
+                Drop(AttemptStage.Land, says: $"built {built:F0} of {envelope.UnitBudgetCells:F0} cells");
                 continue;
             }
 
-            var mid = MidCarver.TryCarve(envelope, crossing, unit);
-            if (mid is null) continue;
+            if (MidCarver.TryCarve(envelope, crossing, unit) is not { } mid)
+            {
+                Drop(AttemptStage.Crossing);
+                continue;
+            }
 
             var (walled, walls) = WallPlacer.Place(unit, envelope.Cell);
             var plan = Assemble(request, envelope, walled, mid, walls);
-            var violation = Gate(plan, walled, envelope.Cell);
-            if (violation is not null)
+            if (BoardGate.Dropping(plan, walled, envelope.Cell) is { } finding)
             {
-                rejects?.Reject(new RejectRecord(
-                    request.Seed, request.PlayersPerTeam, request.Teams, request.Symmetry, attempt, "acceptance",
-                    violation.TermId, violation.RuleId, violation.Subjects));
+                Drop(AttemptStage.Gate, finding.Rule, finding.Message, finding.Subjects);
                 continue;
             }
             return new ComposedStages(envelope, walled, crossing, mid, plan);
         }
         throw new ComposeException(
-            $"composition could not assemble an acceptable plan within {ComposeAttempts} attempts " +
+            $"composition could not assemble an acceptable plan within {ComposerNumbers.Attempts.Highest} attempts " +
             $"(players {request.PlayersPerTeam}, teams {request.Teams}, symmetry '{request.Symmetry.Word()}', seed {request.Seed})");
-    }
-
-    /// <summary>The acceptance gate: the composer profile's hard terms on the sketch the plan compiles to, read
-    /// at the composer's own cell. Null when the board is accepted.</summary>
-    public static Violation? Gate(ComposedBoard plan, TeamUnit unit, int cell)
-    {
-        var (layout, intent) = ComposedSketch.Of(plan, unit);
-        var layoutJson = JsonSerializer.Serialize(layout, SketchLayout.Json);
-        var sketch = SketchMeasures.Context(layoutJson, intent, cell)
-            ?? throw new InvalidOperationException("a composed plan compiled to a sketch that builds nothing");
-        return LayoutEvaluator.Gate(sketch, EvaluationProfile.Composer);
     }
 
     /// <summary>How many cells the pieces of a team cover.</summary>

@@ -25,13 +25,11 @@ public sealed record ComposeRequestDto(
     string ComposerVersion,
     int Schema);
 
-/// <summary>One fired soft term's contribution to a board's score (weight × distance), for the detail
-/// breakdown.</summary>
-/// <param name="TermId">Which term fired — the metric id a profile keys on.</param>
-/// <param name="RuleId">The layout rule it scores, which is what to ask <c>GET /api/rules</c>
-/// about.</param>
-/// <param name="Contribution">Weight × distance: how much of the board's score this term is.</param>
-public sealed record TermContribDto(string TermId, string RuleId, double Contribution);
+/// <summary>One criterion a composed board fails.</summary>
+/// <param name="Criterion">The criterion's name.</param>
+/// <param name="Rule">The rule it cites, to ask <c>GET /api/rules</c> about.</param>
+/// <param name="Says">What was read, in words.</param>
+public sealed record BoardComplaintDto(string Criterion, string Rule, string Says);
 
 /// <summary>A board's structural read — the sieve/bucket vocabulary as display tokens: the sorted wool
 /// forms, the hub body form, and the frontline form (<c>none</c> when the unit has no frontline).
@@ -85,26 +83,18 @@ public sealed record LandSpendDto(
     int FootprintCells,
     IReadOnlyList<BoxSpendDto> ByKind);
 
-/// <summary>One card in the browse feed: its <paramref name="Descriptor"/> (identity + reproduction key), the
-/// evaluator <paramref name="Score"/> (lower is better), the base-unit <paramref name="WoolCount"/>, its
-/// <paramref name="Structure"/> read (families/forms, for badges + filtering), any fired hard-term ids, the
-/// top soft contributors, what it <paramref name="Spend"/>t against its land budget, and the ready-to-inject
-/// board <paramref name="Svg"/>.</summary>
-/// <param name="Descriptor">The card's identity, and the key that reproduces its board.</param>
-/// <param name="Score">The evaluator's verdict, lower being better.</param>
-/// <param name="WoolCount">How many wools the base team unit carries.</param>
-/// <param name="Structure">What the board turned out to be, as the badge and filter tokens.</param>
-/// <param name="HardTerms">The hard terms it fired, by id. A card firing any is one the gate rejected.</param>
-/// <param name="TopSoft">The soft terms costing it the most, largest first.</param>
+/// <summary>One card in the browse feed.</summary>
+/// <param name="Descriptor">The values that reproduce the board.</param>
+/// <param name="WoolCount">How many wools a team has.</param>
+/// <param name="Structure">The forms it has, as the filters name them.</param>
+/// <param name="Complaints">The criteria it fails, or null until judged.</param>
 /// <param name="Svg">The board picture, ready to inject.</param>
-/// <param name="Spend">What the unit spent against its land budget, absent where nothing measured it.</param>
+/// <param name="Spend">Its land against the budget, or null.</param>
 public sealed record ComposeCard(
     ComposeRequestDto Descriptor,
-    double Score,
     int WoolCount,
     StructureSummaryDto Structure,
-    IReadOnlyList<string> HardTerms,
-    IReadOnlyList<TermContribDto> TopSoft,
+    IReadOnlyList<BoardComplaintDto>? Complaints,
     string Svg,
     LandSpendDto? Spend = null);
 
@@ -125,17 +115,12 @@ public sealed record ObservedForms(
     IReadOnlyDictionary<string, int> Hubs,
     IReadOnlyDictionary<string, int> Frontlines);
 
-/// <summary>A page of the board library: <paramref name="Cards"/> from the position asked for,
-/// <paramref name="Next"/> the position to ask from next, <paramref name="End"/> true once the page reaches the
-/// last board the filters match, and <paramref name="Matching"/> how many they match in all.
-/// <paramref name="Observed"/> is the census over every board the library holds for the band and symmetry,
-/// which the filter chips read to say what these settings produce.</summary>
-/// <param name="Cards">The boards on this page, best score first.</param>
+/// <summary>A page of the board library.</summary>
+/// <param name="Cards">The boards on this page, fewest complaints first.</param>
 /// <param name="Next">The position to ask from for the next page.</param>
-/// <param name="End">Whether this page reaches the last matching board, so a client stops asking.</param>
-/// <param name="Matching">How many boards the filters match in the library.</param>
-/// <param name="Observed">The census over every board the library holds for the band and symmetry, counted
-/// <b>before</b> the filters so a chip never hides the alternatives it is filtering against.</param>
+/// <param name="End">Whether this page reaches the last matching board.</param>
+/// <param name="Matching">How many boards the filters match.</param>
+/// <param name="Observed">The forms counted before the filters, or null.</param>
 public sealed record ComposePage(
     IReadOnlyList<ComposeCard> Cards,
     int Next,

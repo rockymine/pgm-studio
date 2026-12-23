@@ -922,9 +922,8 @@ whole map to a depth map per direction; it reads `segment` rows and so answers o
 which is why the two coexist rather than one replacing the other.
 
 The walk runs over **a place per standable surface**, so an overhang, a tunnel and a deck over a yard are each
-somewhere of their own. Every distance the studio reports is this walk: the evaluator's spawn, wool and frontline
-terms, the plan tier's route and coverage reads and the destroy-goal ratio all solve over a `WalkGround`,
-and the bands they are judged against were measured in its unit.
+somewhere of their own. Every distance the studio reports is this walk: the criteria on spawns, wools, goals and
+front lines, and the coverage reads, all solve over a `WalkGround`, and their limits were measured in its unit.
 
 **`render/eye` is a picture of the materials, not a screenshot.** Slabs, stairs, fences, gates, panes and walls
 are drawn in their own shapes — a stair lattice reads as a lattice — and a log lying down shows its sawn end

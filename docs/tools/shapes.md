@@ -195,4 +195,4 @@ be looked at in the grid but not driven — there is no settings panel for a rin
 layout, which are exactly the axes that multiply those forms.
 
 **Nothing here says a shape is good.** The catalog states what is buildable and how far it reaches; whether a
-family suits a board is the evaluator's, the rules', and past those a human's.
+family suits a board is for the criteria, and past those for a person.

@@ -36,6 +36,9 @@ public sealed record Limit(string Name, double? Low, double? High, MeasureUnit U
         _ => "any",
     };
 
+    /// <summary>The range in words with its unit: "3 to 4 times".</summary>
+    public string Spoken => $"{Words} {Counts ?? Unit.Spoken()}";
+
     /// <summary>The first whole value past the limit, past its upper edge where it has one.</summary>
     public int Broken => (int)(High + 1 ?? Low - 1 ?? 0);
 

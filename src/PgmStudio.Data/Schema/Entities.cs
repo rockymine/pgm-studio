@@ -121,11 +121,7 @@ public sealed class MapNoteReadRow
     [Column("last_message_id"), NotNull] public long LastMessageId { get; set; }
 }
 
-/// <summary>One board of the composed-board library (M0047, M0083): what the composer made for a size band, a
-/// symmetry, a cell and a seed under one composer version. <c>wools</c> holds the wool families between commas
-/// (<c>,i,l,</c>) so a filter can ask for each; <c>card_json</c> is the rest of the card, its fired hard terms,
-/// costliest soft terms and land spend. The board itself is the sketch a map is made from — its layout and its
-/// intent — and <c>svg</c> the picture of the pieces the composer laid.</summary>
+/// <summary>One board of the composed-board library (M0047, M0083, M0121); <c>complaints</c> is NULL until the board is judged.</summary>
 [Table("composed_board")]
 public sealed class ComposedBoardRow
 {
@@ -135,7 +131,7 @@ public sealed class ComposedBoardRow
     [Column("symmetry"), NotNull] public string Symmetry { get; set; } = "";
     [Column("cell"), NotNull] public int Cell { get; set; }
     [Column("seed"), NotNull] public ulong Seed { get; set; }
-    [Column("score"), NotNull] public double Score { get; set; }
+    [Column("complaints")] public int? Complaints { get; set; }
     [Column("wool_count"), NotNull] public int WoolCount { get; set; }
     [Column("wools"), NotNull] public string Wools { get; set; } = "";
     [Column("hub"), NotNull] public string Hub { get; set; } = "";

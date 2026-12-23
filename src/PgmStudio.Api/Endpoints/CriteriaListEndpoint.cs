@@ -38,7 +38,7 @@ internal sealed class CriteriaListEndpoint : EndpointWithoutRequest<List<Criteri
 
     private static string Line(Criterion criterion)
     {
-        var limits = string.Join(", ", criterion.Limits.Select(limit => $"{limit.Words} {limit.Counts ?? limit.Unit.Spoken()}"));
+        var limits = string.Join(", ", criterion.Limits.Select(limit => $"{limit.Spoken}"));
         var to = criterion.Against is { } other ? $" to {other}" : "";
         var read = CriteriaCatalogue.Measure(criterion) is { } measure ? $" ({measure}{(criterion.Over is { } over ? $", over {over}" : "")})" : "";
         var verdict = criterion.Verdict switch { null => "report", Severity.Decline => "left out", Severity.Refusal => "refused", _ => "complaint" };

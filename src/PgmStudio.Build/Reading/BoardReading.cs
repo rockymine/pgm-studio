@@ -13,7 +13,22 @@ public static class BoardReading
 {
     /// <summary>The regions of the board <paramref name="layoutJson"/> and <paramref name="intent"/> make, or null where the layout builds no ground.</summary>
     public static IReadOnlyList<BoardRegion>? Of(string layoutJson, MapIntent intent) =>
-        SketchGround.Of(layoutJson, intent) is { } ground ? Regions(BoardDeriver.Derive(ground), intent) : null;
+        Structure(layoutJson, intent) is { } board ? Regions(board, intent) : null;
+
+    /// <summary>The structure the layout and the intent make, in cells of <paramref name="cell"/> blocks, or null.</summary>
+    public static BoardStructure? Structure(string layoutJson, MapIntent intent, int cell = 1) =>
+        SketchGround.Of(layoutJson, intent, cell) is { } ground ? Structure(ground) : null;
+
+    /// <summary>The structure <paramref name="ground"/> makes, or null where it makes none.</summary>
+    public static BoardStructure? Structure(BoardGround ground)
+    {
+        try { return BoardDeriver.Derive(ground); }
+        catch (Exception fault) when (fault is ArgumentException or InvalidOperationException or KeyNotFoundException) { return null; }
+    }
+
+    /// <summary>What a criterion may read of the board the layout and the intent make, or null where they make none.</summary>
+    public static Space? Space(string layoutJson, MapIntent intent, int cell = 1) =>
+        Structure(layoutJson, intent, cell) is { } board ? Space(board, intent) : null;
 
     /// <summary>What a criterion may read of the board before anything is built: its intent, its flat ground and its regions.</summary>
     public static Space Space(BoardStructure board, MapIntent intent) =>

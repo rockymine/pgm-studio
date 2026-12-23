@@ -1,17 +1,36 @@
-using PgmStudio.Build.Composition.Evaluate;
-using PgmStudio.Geom;
-
 namespace PgmStudio.Build.Composition;
 
-/// <summary>One rejected compose attempt: its request, the stage and term that rejected it, and the pieces named.</summary>
-public sealed record RejectRecord(
-    ulong Seed, int Players, int Teams, FoldMode Symmetry, int Attempt, string Stage,
-    string TermId, string? RuleId, IReadOnlyList<string> Subjects);
+/// <summary>Where a compose attempt ends.</summary>
+public enum AttemptStage
+{
+    /// <summary>No boxes fit the team's land.</summary>
+    Boxes,
 
-/// <summary>An optional sink the composer appends a <see cref="RejectRecord"/> to whenever the acceptance gate
-/// rejects an attempt. Null by default (the pure compose path emits nothing); a tool passes a JSONL writer to
-/// capture the reject stream.</summary>
+    /// <summary>A box takes no form.</summary>
+    Forms,
+
+    /// <summary>The land built lies outside the budget.</summary>
+    Land,
+
+    /// <summary>No crossing fits the front.</summary>
+    Crossing,
+
+    /// <summary>The board fails the gate.</summary>
+    Gate,
+}
+
+/// <summary>One dropped compose attempt.</summary>
+/// <param name="Request">The board asked for.</param>
+/// <param name="Attempt">Its number, from 0.</param>
+/// <param name="Stage">Where it ended.</param>
+/// <param name="Rule">The rule the gate cites, or null.</param>
+/// <param name="Says">What was read, in words, or null.</param>
+/// <param name="Subjects">The things named.</param>
+public sealed record RejectRecord(ComposeRequest Request, int Attempt, AttemptStage Stage, string? Rule = null, string? Says = null, IReadOnlyList<string>? Subjects = null);
+
+/// <summary>Takes every attempt a compose run drops.</summary>
 public interface IComposeRejectSink
 {
+    /// <summary>Takes one dropped attempt.</summary>
     void Reject(RejectRecord record);
 }

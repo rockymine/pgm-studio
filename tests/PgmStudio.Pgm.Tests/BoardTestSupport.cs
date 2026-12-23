@@ -4,6 +4,9 @@ using PgmStudio.Pgm.Authoring;
 using PgmStudio.Build.Reading;
 using PgmStudio.Geom;
 using PgmStudio.Build.Sketch;
+using PgmStudio.Build.Composition;
+using PgmStudio.Measures;
+using PgmStudio.Tests;
 
 namespace PgmStudio.Pgm.Tests;
 
@@ -36,30 +39,24 @@ internal static class BoardTestSupport
 
     public static SketchLayout LoadLayout(string file) => SketchLayout.Parse(ReadFixture(file))!;
 
-    /// <summary>The context the terms read a checked-in sketch fixture in: <c>&lt;name&gt;.layout.json</c> and
+    /// <summary>What a criterion reads of a checked-in sketch fixture, <c>&lt;name&gt;.layout.json</c> and
     /// <c>&lt;name&gt;.intent.json</c>, block by block, with <paramref name="change"/> made to its intent.</summary>
-    public static PgmStudio.Build.Composition.Evaluate.EvalContext SketchFixture(string name,
-        Func<MapIntent, MapIntent>? change = null)
+    public static Space FixtureSpace(string name, Func<MapIntent, MapIntent>? change = null)
     {
         var intent = LoadIntent($"{name}.intent.json");
-        return SketchMeasures.Context(ProjectedLayout.Of(ReadFixture($"{name}.layout.json"), intent), change is null ? intent : change(intent))
+        return BoardReading.Space(ProjectedLayout.Of(ReadFixture($"{name}.layout.json"), intent), change is null ? intent : change(intent))
             ?? throw new InvalidOperationException($"{name} builds no ground");
     }
 
-    /// <summary>The context the terms read a test board in, at <paramref name="cell"/> blocks a cell.</summary>
-    public static PgmStudio.Build.Composition.Evaluate.EvalContext SketchContext(PgmStudio.Tests.TestBoard board, int cell = 5)
-    {
-        var layout = board.Layout();
-        return SketchMeasures.Context(layout.ToJson(), board.Intent(), cell)
-            ?? throw new InvalidOperationException("the board builds no ground");
-    }
+    /// <summary>What a criterion reads of a test board, at <paramref name="cell"/> blocks a cell.</summary>
+    public static Space DrawnSpace(TestBoard board, int cell = 5) =>
+        BoardReading.Space(board.Layout().ToJson(), board.Intent(), cell) ?? throw new InvalidOperationException("the board builds no ground");
 
-    /// <summary>The context the terms read a composed board's sketch in, at the board's own cell.</summary>
-    public static PgmStudio.Build.Composition.Evaluate.EvalContext SketchContext(PgmStudio.Build.Composition.ComposedStages stages)
+    /// <summary>What a criterion reads of a composed board's sketch, at the board's own cell.</summary>
+    public static Space ComposedSpace(ComposedStages stages)
     {
-        var sketch = PgmStudio.Build.Composition.ComposedSketch.Of(stages);
-        var layoutJson = JsonSerializer.Serialize(sketch.Layout, SketchLayout.Json);
-        return SketchMeasures.Context(layoutJson, sketch.Intent, stages.Plan.Cell)
+        var sketch = ComposedSketch.Of(stages);
+        return BoardReading.Space(JsonSerializer.Serialize(sketch.Layout, SketchLayout.Json), sketch.Intent, stages.Plan.Cell)
             ?? throw new InvalidOperationException("the composed board builds no ground");
     }
 

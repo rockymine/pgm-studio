@@ -66,43 +66,6 @@ public static partial class RuleWords
         ("DR-SLOPE", "One building: is its footprint level enough?"),
     ];
 
-    private static readonly Dictionary<string, string> TermLabels = new(StringComparer.Ordinal)
-    {
-        ["groundOffWays"] = "Ground on no route",
-        ["sharedAttackWay"] = "Routes that cross", ["holeCount"] = "Holes",
-        ["sharedSteppingStones"] = "Shared stepping stones", ["teamSteppingStones"] = "Team stepping stones",
-        ["crossingCount"] = "Crossings", ["teamSideCuts"] = "Isolation cuts",
-        ["frontLineCount"] = "Front lines",
-        ["frontLineWidth"] = "Front line width", ["laneLength"] = "Longest lane",
-        ["frontLineNarrow"] = "Narrow front lines", ["frontLineShare"] = "Front line share",
-        ["holeWidth"] = "Hole width", ["teamGapWidth"] = "Team gap", ["voidHop"] = "Void hop",
-        ["corridorWidth"] = "Zone width", ["approachWallMouth"] = "Approach wall mouth",
-        ["middleZoneWidth"] = "Middle zone width", ["middleZoneLength"] = "Middle zone length",
-        ["laneWidth"] = "Lane width", ["wool-wool-distance"] = "Wool to wool",
-        ["spawn-wool-distance"] = "Spawn to wool", ["woolSpawnSpread"] = "Spawn-to-wool spread",
-        ["woolFromCrossing"] = "Wool to crossing", ["spawnFromCrossing"] = "Spawn to crossing", ["woolOffCrossing"] = "Wool to crossing",
-        ["woolFrontBalance"] = "Wool-to-front balance",
-        ["woolSpawnRatio"] = "Spawn-to-wool ratio", ["woolCrossingRatio"] = "Wool-to-front ratio",
-        ["farthestWoolFromCrossing"] = "Wool remoteness", ["goal-spawn-ratio"] = "Objective-to-spawn ratio",
-        ["own-goal-distance"] = "Own objective distance", ["opposing-goal-distance"] = "Opposing objective distance",
-        ["goal-spawn-distance"] = "Objective to spawn",
-    };
-
-    private static readonly HashSet<string> Shares = new(StringComparer.Ordinal) { "groundOffWays", "sharedAttackWay" };
-
-    /// <summary>A scored term as an author says it; the id where it has no words.</summary>
-    public static string TermLabel(string term) => TermLabels.GetValueOrDefault(term, term);
-
-    /// <summary>One measured value of a term, as a percentage where the term is a share.</summary>
-    public static string TermValue(string term, double value) =>
-        Shares.Contains(term) ? $"{Math.Round(value * 100)}%"
-        : Math.Abs(value) >= 10 ? Math.Round(value).ToString(System.Globalization.CultureInfo.InvariantCulture)
-        : Math.Round(value, 2).ToString(System.Globalization.CultureInfo.InvariantCulture);
-
-    /// <summary>A term's range, "between a and b"; empty where it has none.</summary>
-    public static string LimitText(TermDto term) =>
-        term.Limit is { Low: { } low, High: { } high } ? $"between {TermValue(term.Term, low)} and {TermValue(term.Term, high)}" : "";
-
     /// <summary>A subject as an author says it.</summary>
     public static string ConcernLabel(RuleConcern concern) => concern switch
     {

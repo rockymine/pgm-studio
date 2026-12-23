@@ -16,15 +16,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Api.Endpoints;
 
-/// <summary>
-/// GET /api/compose — the browse feed: a page of the composed-board library (<see cref="ComposedBoardLibrary"/>)
-/// for the size band <c>players</c> falls in and a symmetry, best score first with the seed breaking ties.
-/// <c>wools</c> must each be present, <c>hub</c> and <c>front</c> take any one form named, <c>woolCount</c> any
-/// one count named, and <c>maxScore</c> caps the score. Nothing is composed on request, so a page is
-/// a read and the feed ends where the library does. Every card is labelled for <c>players</c>. The census counts
-/// every board the library holds for the band and symmetry, before the filters, so a chip can say what these
-/// settings produce.
-/// </summary>
+/// <summary>GET /api/compose: a page of <see cref="ComposedBoardLibrary"/> for a size band and a symmetry, fewest complaints first.</summary>
 [Operation(Area.Generator, "Browse composed boards for a player count and a symmetry")]
 public sealed class ComposeBrowseEndpoint(ComposedBoardStore library) : EndpointWithoutRequest<ComposePage>
 {
@@ -45,8 +37,8 @@ public sealed class ComposeBrowseEndpoint(ComposedBoardStore library) : Endpoint
                 Min: 0),
             new QueryWord("count", $"How many cards the page holds. Absent is 12, and out of range clamps.",
                 Min: 1, Max: MaxPage),
-            new QueryWord("maxScore", "Only the boards scoring at most this. Absent caps nothing.",
-                Value: QueryValue.Number),
+            new QueryWord("maxComplaints", "Only the boards with at most this many complaints. Absent caps nothing.",
+                Min: 0),
             new QueryWord("woolCount", "Wool counts between commas, any one of which a board may carry. Absent "
                 + "takes any."),
             new QueryWord("wools", "Wool forms between commas, every one of which a board must carry. Absent "
@@ -89,7 +81,7 @@ public sealed class ComposeBrowseEndpoint(ComposedBoardStore library) : Endpoint
 
         var query = new ComposedBoardQuery(
             version, band, symmetry,
-            Query<double?>("maxScore", isRequired: false),
+            Query<int?>("maxComplaints", isRequired: false),
             [.. Csv("woolCount").Select(token => int.TryParse(token, out var count) ? count : -1)],
             Csv("wools"), Csv("hub"), Csv("front"));
         var (rows, matching) = await library.PageAsync(query, from, count, ct);

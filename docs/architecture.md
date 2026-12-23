@@ -325,7 +325,7 @@ structure and an objective at once — which is why `concerns` is a list and why
 `?concerns=objective&concerns=board`.
 
 **Every rule is a constant, the layout rules included.** The gate rules sit in each gate's `*Rules` class;
-the layout rules — claims about how a map plays, raised by a plan-validator lint, an evaluator term's `RuleId`
+the layout rules — claims about how a map plays, raised by a board check, a criterion that cites one
 or the producibility read — sit in `LayoutRules` in `PgmStudio.Vocabulary`, and each site names one as
 `LayoutRules.<Name>`. So a typo at a raise site is a compile error, and `RulesEndpointTests` fails a layout
 constant nothing names and a layout id spelled as a bare literal. Each states one limit with its numbers,

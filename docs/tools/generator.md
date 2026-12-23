@@ -29,9 +29,9 @@ row the fill wrote (below); the feed has no way to compose a board on request.
 version is missing, up to `ComposedBoardLibrary.PerBand` — 500 — boards for each of the four size bands and
 the two symmetries the feed offers, seed 0 upward, and stores each as a `composed_board` row: the board as it is
 handed over — its sketch layout and its intent (*What a compose produces*, below) — the
-picture of the pieces the composer laid, its score as the terms read that sketch, wool count and structure as columns the feed filters and
-orders on, and the rest of its card — the fired hard terms, the top three soft terms and the land spend — as
-`card_json`. A seed that composes nothing is skipped. Once every band and symmetry holds its 500, the
+picture of the pieces the composer laid, its number of complaints, wool count and structure as columns the feed filters and
+orders on, and the rest of its card, the complaints and the land spend, as `card_json`. A board without a count, as
+migration M0121 leaves every one, is judged from its stored sketch at the next fill. A seed that composes nothing is skipped. Once every band and symmetry holds its 500, the
 boards any other composer version made are deleted; they are the composer's output under settings the library
 states, so nothing is lost that the fill cannot make again.
 
@@ -58,8 +58,8 @@ A composed board is named by five values and no geometry.
 | `cell` | 4 | Blocks per proxy cell, the board grid's scale. The library holds the default cell only. |
 | `seed` | — | Any unsigned 64-bit integer. Drives every draw the composer makes; the library holds seeds from 0 up. |
 
-The feed holds players and symmetry fixed and pages through the library's boards for them, **best score first,
-the seed breaking ties**, so a request is those two values, the filters, and a position: `from` is where the
+The feed holds players and symmetry fixed and pages through the library's boards for them, **fewest complaints
+first, the seed breaking ties**, so a request is those two values, the filters, and a position: `from` is where the
 page starts and `count` how many boards it returns (clamped 1–48; the page asks for 9).
 
 **A seed reproduces its board exactly, within one composer version.** The generator behind it is a small
@@ -94,18 +94,22 @@ and each neighbour to the width its own joint was granted. The finished unit is 
 face**, so the band it will meet is the face itself rather than the hull of two offset copies. The **carve**
 lays the mid band flush against the fronts. **Walling** then gives each wool approach its defence walls (below).
 **Assembly** turns labelled pieces into a `ComposedBoard`, dropping the labels, and the board is compiled to the
-sketch it is handed over as (below). The sketch is put to the evaluator's hard-term gate, read at the composer's own cell.
+sketch it is handed over as (below). The sketch is put to `BoardGate`, read at the composer's own cell.
 
-A rejected attempt is resampled whole; sixty are allowed before the compose throws, and a throw is skipped
-rather than reported (below). The gate is nine hard terms — structural integrity, the criteria `landMeetsByEdge` (`PC-C`),
-`corridorWidth` (`G2`) and `voidHop` (`G5`), the mid band's two-cell wool clearance (`BZ6`), the
-20-block spawn-to-wool floor (`WL2`) and the wool room that shares an edge with its own spawn (`WL14`; a composed
-wool unit is a room behind its own lane, so the second never fires on a composed board), and two floors on the crossing: the spawn at least 55 blocks by the walk
-from the build band (`SP10`) and every wool at least 59 (`WL19`). It runs the **composer profile**, every term
-on at flat weight, and short-circuits on the first that fires. Every term reads the sketch, so the `G5` hop is the
-nearest gap between two landmasses a build area bridges. The two crossing floors are the author's
-judgement of composed boards. The wool floor (`woolOffCrossing`) binds them alone, and the spawn floor
-(`spawnFromCrossing`) is a complaint on a drawn map.
+A dropped attempt is drawn again whole. Sixty are allowed before the compose throws, and a throw is skipped
+rather than reported (below). Over 3,600 library boards none failed and one needed 40: a nano board takes about five
+attempts, because most of its units miss the land budget, and a larger one takes fewer than two. A caller that
+passes an `IComposeRejectSink` is told where each dropped attempt ended and what the gate read.
+
+**The gate is eight criteria and the play checks.** `BoardGate.Asked` lists them, and one that a board fails drops it: the
+spawn (`spawnFromCrossing`) and every wool (`woolOffCrossing`) far enough from the crossing, every wool far enough from
+its spawn (`woolOffSpawn`), a void a build area bridges within its limit (`voidHop`), no build area too narrow
+(`corridorWidth`), no land that meets at a corner alone (`landMeetsByEdge`), the middle zone clear of the wool rooms
+(`middleZoneOffWoolRooms`) and no wool room on the edge of its spawn's room (`woolRoomApartFromSpawn`). On a drawn map the
+same criteria are complaints, except `woolOffCrossing`, which binds composed boards alone.
+
+**A library board is judged as a drawn one is.** Its complaints are the criteria of `SketchMeasures.Asked` it fails, one for
+each criterion however many places fail it, read at the board's own cell.
 
 **Every hub hole is at least 12 blocks across.** A ring's hole, and the ring inside a P, double-hole or G, keeps
 `LN6`'s floor for a plain hole, so the composer never draws a slit a player jumps. **Every wool approach gets
@@ -297,7 +301,7 @@ mix — the Z is on the fill menu and asked for by no sampler, the scythe is off
 same distinction the shape catalog badges as *reachable* against *emitter only*, and `shapes.md` has the
 reasons.
 
-**Every filter is a query over the library.** The score, the wool count, the wool families, the hub form and
+**Every filter is a query over the library.** The number of complaints, the wool count, the wool families, the hub form and
 the frontline form are columns of `composed_board`, so a filter narrows the stored set in the database and a
 strict conjunction costs what a loose one does. The response says how many boards match, and the page shows
 `M of N layouts match` above the grid. **The feed ends where the library does**: scrolling and *Load more* stop
@@ -318,8 +322,8 @@ rooms are tinted green and wool rooms purple, and the build zone is a blue outli
 wool or a spawn point sits is not drawn. The picture is stored with the board, and
 each library fill redraws every stored picture that its layout no longer draws the same, so a stored board follows
 the renderer. Under it the card shows only the layout's name,
-*Layout {seed}*, in the same name label the library's cards carry (`PictureCard`); the score, wool count and
-structure line are not on the card, and the score is shown nowhere on the page.
+*Layout {seed}*, in the same name label the library's cards carry (`PictureCard`); the complaints, wool count and
+structure line are not on the card.
 
 **The drawer is the larger view.** Opening a card gives a drawer 600 px wide that reads top to bottom. The header
 carries the layout's name (*Layout {seed}*) as its title, with the close button at its right. Under it sit the
@@ -335,8 +339,8 @@ the hub and front line forms. It returns runs of text, and a run that names a gl
 `/glossary#{slug}`. For a twelve-player, rotate-180 board with two wools: "A two-team layout for 6–13 players a
 team, copied by a half turn about the centre. Each team has two wools, each kept in its own wool room and reached
 by I-shaped and L-shaped approaches. The team's side is built around a donut-shaped hub, with a U-shaped front line
-facing the mid." The drawer shows no raw numbers, no seed, no descriptor JSON and no hard-term list; the card's
-`descriptor`, `spend`, `hardTerms` and `topSoft` remain on `GET /compose` for an agent.
+facing the mid." The drawer shows no raw numbers, no seed, no descriptor JSON and no list of complaints; the
+card's `descriptor`, `spend` and `complaints` remain on `GET /compose` for an agent.
 
 **Land spend is two currencies, and the compose answer says so.** *Footprint* is the box rectangle, fixed when the box
 was seated; *land* is what the filled pieces actually cover, which is what the spend gate holds against the
@@ -351,13 +355,9 @@ eaten.** The spawn, the frontline and each wool claim a fixed share as they are 
 is left, never under a third; a unit whose built land falls outside 70–130% of *its* budget is resampled
 rather than shipped.
 
-**The score is a distance, not a grade.** Zero means the board sits inside every envelope the authored corpus
-occupies — of 240 boards each at twelve, twenty and thirty players, 175, 58 and 25 respectively scored exactly
-zero, with the ninetieth percentile at 1.17, 2.92 and 5.67. The terms that fire are almost always
-`woolSpawnRatio` and `woolCrossingRatio`, then `middleZoneWidth` and `frontLineWidth`: a spawn beside the hub
-stands nearer the wool at the back than the one across the hub, however squarely it faces the hole, and about
-one board in five crosses a middle thinner than its size's floor or longer than twice its width (`MD7`, `MD8`). A hard violation would add 1000 and dominate any
-soft sum.
+**Almost every board has a complaint.** Of 400 library boards nine have none, and most have one to three. The
+most frequent are `woolSpawnRatio`, `laneLength`, `frontLineShare` and `woolCrossingRatio`: a spawn beside the hub
+stands nearer the wool at the back than the one across the hub, however squarely it faces the hole.
 
 **Making a map is the one exit.** *Make a map* makes a map of the library board the descriptor names
 (`POST /api/compose/map`) and opens it at `/maps/{slug}/sketch`; the button says *Making the map…* while the

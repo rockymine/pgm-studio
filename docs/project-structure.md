@@ -157,8 +157,8 @@ their measures.
 **`Builder/`** builds the world from what `Reading/` answers, stage by stage (`WorldBuilder`), and says
 which operation builds which piece (`OperationTable`). **`Place/`** holds those operations, the recipe catalogue and the
 criteria asked of a seat.
-**`Composition/`** is the layout generator: the composer and its boxes, the shape families, the board rules, the
-scorer in `Evaluate/` and the board derivations in `Derive/`.
+**`Composition/`** is the layout generator: the composer and its boxes, the shape families, the board rules and
+gate in `Boards/` and the board derivations in `Derive/`.
 **`Stamping/`** writes structures into a world (rooms, cubes, objectives, chests, signs, markers, the claim each
 one records); **`Houses/`** is the building family (the plan, the style, the presets, the stamper, windows,
 roofs, wing joints); **`Painting/`** is the terrain painter and its profile, theme, recipe and material-word

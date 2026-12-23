@@ -1,101 +1,27 @@
-using PgmStudio.Minecraft.Movement;
-using PgmStudio.Geom;
+using PgmStudio.Criteria;
 using PgmStudio.Intent;
-using PgmStudio.Build.Composition.Derive;
-using PgmStudio.Build.Composition.Evaluate;
-using PgmStudio.Build.Composition.Evaluate.Terms;
+using PgmStudio.Measures;
 using PgmStudio.Vocabulary;
-using PgmStudio.World;
 
 namespace PgmStudio.Build.Reading;
 
-/// <summary>Every layout term asked of a drawn map, each a complaint or a report where its value leaves its band.</summary>
+/// <summary>The criteria on the regions, widths and walks of a drawn board.</summary>
 public static class SketchMeasures
 {
-    /// <summary>The cell the sketch's ground is read at, in blocks: one, so every count, width and walk is taken
-    /// on the blocks the map is built of and the bands are stated in blocks.</summary>
-    public const int MeasureCell = 1;
+    /// <summary>The criteria asked of a drawn board.</summary>
+    public static readonly IReadOnlyList<Criterion> Asked =
+        [.. LayoutCriteria.All.Except(SketchBoardCheck.Asked).Except([LayoutCriteria.WoolOffCrossing]), .. SpacingCriteria.Walks];
 
-    /// <summary>How far a marker may stand from the ground its walk runs over and still be seated on the nearest
-    /// of it, in blocks.</summary>
-    public const int MarkerSnapBlocks = 10;
+    /// <summary>The finding of each criterion the board of <paramref name="layoutJson"/> and <paramref name="intent"/> fails.</summary>
+    public static Findings Check(string layoutJson, MapIntent intent) =>
+        BoardReading.Space(layoutJson, intent) is { } space ? new([.. Failed(space, Asked).Select(judgement => judgement.Raised())]) : Findings.None;
 
-    /// <summary>The terms asked: those reading the board's structure, and those walking a team's own ground or the
-    /// fanned closure between its markers, and nothing of a plan. The floors are here as well as the bands they
-    /// share a measure with, so a composed board can be gated on its sketch; <see cref="Check"/> asks only those
-    /// <see cref="EvaluationProfile.Default"/> holds an authored board to.</summary>
-    public static readonly IReadOnlyList<ILayoutTerm> Terms =
+    /// <summary>For each criterion <paramref name="space"/> fails, the judgement farthest outside its limit.</summary>
+    public static IReadOnlyList<Judgement> Failed(Space space, IReadOnlyList<Criterion> criteria) =>
     [
-        new SpawnWoolFloor(),
-        new WoolWoolDistance(), new SpawnWoolDistance(),
-        new GoalSpawnRatio(), new OwnGoalDistance(), new OpposingGoalDistance(), new GoalSpawnDistance(),
-        .. CriterionTerm.All,
+        .. criteria.Select(criterion => Judge.Ask(space, criterion).Where(judgement => !judgement.Met).MaxBy(Outside)).OfType<Judgement>(),
     ];
 
-    /// <summary>The complaints where the board built from layout and intent measures outside its bands or floors.</summary>
-    public static Findings Check(string layoutJson, MapIntent intent)
-    {
-        if (Context(layoutJson, intent) is not { } context) return Findings.None;
-        return new Findings([
-            .. Terms.Where(term => EvaluationProfile.Default.Enabled(term.Id))
-                .Select(term => term.Measure(context).Violation).OfType<Violation>()
-                .Select(violation => violation.Finding.AsComplaint()),
-        ]);
-    }
-
-    /// <summary>The context the terms read the sketch's board in: its structure block by block, the team's
-    /// own ground and the build cells with the authored spawns and wools seated on them, and on a two-team board
-    /// the fanned closure with each goal and the other team's copy of it. Null where the layout builds nothing.</summary>
-    public static EvalContext? Context(
-        string layoutJson, MapIntent intent, int cell = MeasureCell)
-    {
-        if (SketchGround.Of(layoutJson, intent, cell) is not { } ground) return null;
-        BoardStructure structure;
-        try { structure = BoardDeriver.Derive(ground); }
-        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or KeyNotFoundException)
-        { return null; }
-
-        var spawns = intent.Spawns.Where(spawn => Authored(spawn.Stamp)).ToList();
-        var wools = (intent.Wools ?? []).Where(wool => Authored(wool.Stamp)).ToList();
-        var goals = (intent.Destroyables ?? []).Where(goal => Authored(goal.Stamp)).Select(goal => (goal.Id, Kind: "destroyable", goal.Stamp, goal.Anchor))
-            .Concat((intent.Cores ?? []).Where(core => Authored(core.Stamp)).Select(core => (core.Id, Kind: "core", core.Stamp, core.Anchor)))
-            .ToList();
-        var teams = Math.Max(1, IntentCheck.Teams(intent));
-
-        var own = ground.UnitFilled.Concat(AuthoredBuild(intent, ground)).ToHashSet();
-        var ownGround = WalkGround.Over(own, ground.Cell);
-        (int, int)? Seat(Pt point, IReadOnlySet<(int, int)> walkable) =>
-            Column.CellHolding(point.X, point.Z, ground.Cell).NearestWithin((MarkerSnapBlocks + ground.Cell - 1) / ground.Cell, near => walkable.Contains(near));
-        var walks = new BoardWalks(ownGround,
-            [.. spawns.Select(spawn => new BoardMarker(spawn.Id, spawn.Id, Seat(spawn.Point, own)))],
-            [.. wools.Select(wool => new BoardMarker(wool.Id, wool.Id, Seat(wool.Spawn, own)))]);
-
-        GoalDistances.GoalGround? goalGround = null;
-        if (teams == 2 && goals.Count > 0 && spawns.Count > 0)
-        {
-            var closure = ground.Filled.Keys.Concat(ground.Build).ToHashSet();
-            var images = (intent.Destroyables ?? []).Select(goal => (goal.Stamp, goal.Anchor))
-                .Concat((intent.Cores ?? []).Select(core => (core.Stamp, core.Anchor)))
-                .Where(goal => goal.Stamp.Image == 1)
-                .ToDictionary(goal => goal.Stamp.Identity, goal => goal.Anchor);
-            var seats = goals.Select(goal => new GoalDistances.GoalSeat(goal.Id, goal.Kind, goal.Id, Seat(goal.Anchor, closure),
-                images.TryGetValue(goal.Stamp.Identity, out var image) ? Seat(image, closure) : null)).ToList();
-            var enemy = intent.Spawns.Where(spawn => spawn.Stamp.Image == 1).Select(spawn => Seat(spawn.Point, closure));
-            goalGround = new GoalDistances.GoalGround(WalkGround.Over(closure, ground.Cell), seats,
-                [.. spawns.Select(spawn => Seat(spawn.Point, closure)).OfType<(int, int)>()],
-                [.. enemy.OfType<(int, int)>()]);
-        }
-
-        return EvalContext.OfBoard(structure, walks, goalGround,
-            new BoardGoals(wools.Count, goals.Count(goal => goal.Kind == "destroyable"), goals.Count(goal => goal.Kind == "core")),
-            () => SketchPlayCheck.Check(layoutJson, intent), () => BoardReading.Space(structure, intent));
-    }
-
-    private static IEnumerable<(int, int)> AuthoredBuild(MapIntent intent, BoardGround ground)
-    {
-        var authored = (intent.Build?.Areas ?? []).Authored(intent.Symmetry).SelectMany(area => area.Cells()).ToHashSet();
-        return ground.Build.Where(cell => authored.Contains(((int)Math.Floor((cell.Item1 + 0.5) * ground.Cell), (int)Math.Floor((cell.Item2 + 0.5) * ground.Cell))));
-    }
-
-    private static bool Authored(PieceId stamp) => string.IsNullOrEmpty(stamp.Kind) || stamp.Image == 0;
+    private static double Outside(Judgement judgement) =>
+        judgement is { Measured: { } measured, Criterion.Limits: [var limit, ..] } ? limit.Outside(measured) : 0;
 }

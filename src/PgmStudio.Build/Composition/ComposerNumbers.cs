@@ -11,6 +11,9 @@ public sealed record Chance(string Name, double Share);
 /// <summary>Every number the composer works with: the sizes and shares of each role, and the chances of each draw.</summary>
 public static class ComposerNumbers
 {
+    /// <summary>How often a board is drawn before its request is refused.</summary>
+    public static readonly Limit Attempts = Limit.Most("attempts at a board", 60, MeasureUnit.Count, "attempts");
+
     /// <summary>The land of one team, by size band.</summary>
     public static readonly IReadOnlyDictionary<string, Limit> TeamLand = ByBand("land of a team", MeasureUnit.Columns, 2250, 4025, 7075, 8730);
 

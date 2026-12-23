@@ -2,11 +2,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Vocabulary;
 
-/// <summary>
-/// The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the
-/// producibility read. Each states one limit in the glossary's words; the argument behind them is
-/// <c>docs/generator/rules-history.md</c>.
-/// </summary>
+/// <summary>The rules on how a map plays, each stating one limit (<c>docs/generator/rules-history.md</c>).</summary>
 public static class LayoutRules
 {
     /// <summary>A build region is less than 10 blocks across its shorter side.</summary>
