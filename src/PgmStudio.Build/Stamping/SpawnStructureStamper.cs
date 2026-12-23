@@ -72,9 +72,10 @@ public static class SpawnStructureStamper
             foreach (var wing in room.Wings.Skip(1))
                 StructureStamper.StampFoundation(world, ground, wing.Rect.MinX, wing.Rect.MinZ, wing.Rect.MaxX, wing.Rect.MaxZ, record, spawn);
         }
-        if (room.Shell is { } shell && frame.Wall > 0)
-            HouseRecipe.Place(world, record, spawn, frame, room.FloorY,
-                shell with { Doorway = shell.Doorway with { Door = DoorMaterial.Air } }, room.TeamColor, room.Wings, room.Carry);
+        if (room.Shell is not { } shell || frame.Wall <= 0) return;
+        var house = StatedHouse.OfRoom(frame, room.Wings, room.FloorY,
+            shell with { Doorway = shell.Doorway with { Door = DoorMaterial.Air } }, room.TeamColor, room.Carry);
+        HouseRecipe.Place(world, record, new Piece(spawn, HouseRecipe.PlacementOf(house, room.Carry)), house, room.Carry);
     }
 
     /// <summary>The room's contents as one recipe: the spawn's pad, with a monument piece set in per captured wool.</summary>

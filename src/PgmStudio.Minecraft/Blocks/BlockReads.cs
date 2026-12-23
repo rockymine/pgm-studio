@@ -58,6 +58,9 @@ public static partial class Blocks
     /// <summary>Whether the block carries any of <paramref name="tags"/>.</summary>
     public static bool Is(int id, int data, BlockTag tags) => ((At(id, data)?.Tags ?? Cube) & tags) != 0;
 
+    /// <summary>Whether grass dies under the id: a full block that is no leaves and no snow.</summary>
+    public static bool Smothers(int id) => id != SnowBlock && Is(id, BlockTag.Full) && !Is(id, BlockTag.Leaves);
+
     /// <summary>What the data of the id states beyond its kind.</summary>
     public static DataMeaning MeaningOf(int id) => (uint)id < IdCount && ById[id] is { } block ? block.Meaning : DataMeaning.None;
 
