@@ -61,7 +61,7 @@ public static class BuiltWalk
 /// <param name="StopsSight">Whether the block at a position stops an eye.</param>
 /// <param name="CauseAt">The build step that made a block, past the paint, or null.</param>
 /// <param name="Rooms">Every wool room as its footprint, three blocks up.</param>
-/// <param name="Cover">Each column's courses of things clear of the ground, which give no cover.</param>
+/// <param name="Cover">The courses of things clear of the ground, which roof no place.</param>
 /// <param name="Stands">Whether the block at a position stands in a player's way.</param>
 public sealed record GoalEyes(IReadOnlyList<GoalTarget> Goals, Func<int, int, int, bool> StopsSight,
     Func<int, int, int, string?> CauseAt, IReadOnlyList<GoalTarget> Rooms,

@@ -113,7 +113,7 @@ public sealed record WalkGround(
     /// <summary>The height of the first solid block over a place, or null where the place is under open sky.</summary>
     public int? RoofOver(WalkPlace place) => ClearAbove(place) is var clear and not int.MaxValue ? place.Y + clear : null;
 
-    /// <summary>The same ground with the blocks in <paramref name="floating"/> giving no cover: a place under one is roofed by the next solid block over it, or open.</summary>
+    /// <summary>The same ground where the blocks in <paramref name="floating"/> roof no place, and the solid block over them does.</summary>
     public WalkGround Uncovered(IReadOnlyDictionary<(int X, int Z), CourseSet> floating)
     {
         if (Clear is null || floating.Count == 0) return this;
