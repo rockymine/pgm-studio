@@ -24,11 +24,11 @@ public sealed class CaveRecipesTests
         return world;
     }
 
-    private static Stamp Shaft(Side wall, int floor = Floor)
+    private static Stamp Shaft(int floor = Floor)
     {
         var area = MaskArea.Of(Shape.Polygon([[2, 2], [6, 2], [6, 6], [2, 6]]));
         var carve = new CarveSpec { Op = CarveOp.Shaft, Areas = [new CarveArea(area, [0])], Floor = floor };
-        return CaveRecipes.Carve(new CarveSettings(carve, [area], new CarveGround((_, _) => Top), wall));
+        return CaveRecipes.Carve(new CarveSettings(carve, [area], new CarveGround((_, _) => Top)));
     }
 
     private static WorldProvenance Lay(VoxelWorld world, Stamp stamp, Piece piece, Func<BlockPlace, bool>? held = null)
@@ -47,7 +47,7 @@ public sealed class CaveRecipesTests
             world.SetBlock(4, 12, 3, Blocks.Lava);
             world.SetBlock(3, 12, 4, Blocks.Bedrock);
         });
-        Lay(world, Shaft(Side.South), Pit, at => at == new BlockPlace(4, 15, 4));
+        Lay(world, Shaft(), Pit, at => at == new BlockPlace(4, 15, 4));
 
         await Assert.That(world.GetBlock(3, 12, 3).Id).IsEqualTo(Blocks.Water);
         await Assert.That(world.GetBlock(3, 11, 3).Id).IsEqualTo(Blocks.Stone).Because("it carries the water");
@@ -71,7 +71,7 @@ public sealed class CaveRecipesTests
         var (stepX, stepZ) = wall.Outward();
         var gap = frame.ToMap(new Column(4, 6));
         var world = Ground(world => world.SetBlock(gap.X, 14, gap.Z, Blocks.Air));
-        Lay(world, Shaft(Side.South), Pit with { Placement = Pit.Placement with { Frame = frame } });
+        Lay(world, Shaft(), Pit with { Placement = Pit.Placement with { Frame = frame } });
 
         var ladder = new Column(gap.X - stepX, gap.Z - stepZ);
         var hung = Enumerable.Range(Floor, Top - Floor).Where(y => world.GetBlock(ladder.X, y, ladder.Z).Id == Blocks.Ladder).ToList();
@@ -83,7 +83,7 @@ public sealed class CaveRecipesTests
     public async Task A_carve_never_opens_the_lowest_course()
     {
         var world = Ground(world => { foreach (var (x, y, z) in new BlockCuboid(-12, 0, -12, 13, 1, 13).Blocks()) world.SetBlock(x, y, z, Blocks.Stone); });
-        Lay(world, Shaft(Side.South, floor: -3), Pit);
+        Lay(world, Shaft(floor: -3), Pit);
 
         await Assert.That(world.GetBlock(3, 0, 3).Id).IsEqualTo(Blocks.Stone);
         await Assert.That(world.GetBlock(3, 1, 3).Id).IsEqualTo(Blocks.Air);
