@@ -382,6 +382,15 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
       ask `Cover.Faces` for air, and `RoomFloor.Open` tests the record by hand. Bedrock behind a fence, a pane or water
       is therefore not named today. Move the ones that mean sight onto `Cover.Seen`, and state the counts before and
       after on the stored boards. `FluidHeld` asks where a fluid would run and stays on air.
+- [ ] **RP157 — Water as one block group.** `StandingWater.IsWater` lists the two water ids, and `LaidColumns`,
+      `FeatureExtractors`, `SurfaceExtractors` and `CaveCarver` spell the same pair by hand. Name the group in
+      `BlockGroups` beside snow and ice, ask it everywhere, and delete `IsWater`. Every board stays identical.
+- [ ] **RP158 — The place of a block has a type.** `BlockStep.From`, `BlockRead.At` and `BlockRun.At` answer the unnamed
+      tuple `(int X, int Y, int Z)`, as most readings of a block do. Add an atom to Geom beside `Column` that holds the
+      three coordinates and answers its column, and move these three onto it first.
+- [ ] **RP159 — The lowest block of a column.** `EnclosureVoids` asks `Cover.FreeOver` from course -1 to find it, which
+      hides the question. Add the mirror of `BlockRead.Top` to `BlockRead`, ask it there, and let `FreeOver` start only
+      at a course of the world.
 - [ ] **G303 — `ContactGraph` onto the shared geometry.** Fold the fixture `two-teams-one-wool` into
   `two-teams-two-wools`, and move `ContactGraph` onto the shared geometry. Every composed board must come out
   byte-identical. `docs/generator/model.md`, `docs/tools/generator.md`.

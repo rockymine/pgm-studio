@@ -132,7 +132,6 @@ public static class MeasureCatalogue
         new(new(MeasureName.Extent, MeasureWay.Contact, MeasureValue.Greatest), MeasureUnit.Blocks, typeof(Joints), nameof(Joints.Length), JointReadings.Length),
         new(new(MeasureName.Extent, MeasureWay.Depth, MeasureValue.Greatest), MeasureUnit.Blocks, typeof(Joints), nameof(Joints.Depth), JointReadings.Depth),
         new(new(MeasureName.Cover, MeasureWay.Upwards, MeasureValue.Least), MeasureUnit.Blocks, typeof(Cover), nameof(Cover.Over), BuiltReadings.AirOver),
-        new(new(MeasureName.Cover, MeasureWay.Upwards, MeasureValue.Ratio), MeasureUnit.Share, typeof(Cover), nameof(Cover.BlockOver)),
         new(new(MeasureName.Cover, MeasureWay.Underneath, MeasureValue.Least), MeasureUnit.Blocks, typeof(Cover), nameof(Cover.FreeUnder)),
         new(new(MeasureName.Cover, MeasureWay.Underneath, MeasureValue.Ratio), MeasureUnit.Share, typeof(GroupShare), nameof(GroupShare.Under), BlockReadings.Under),
         new(new(MeasureName.Cover, MeasureWay.Neighbours, MeasureValue.Ratio), MeasureUnit.Share, typeof(GroupShare), nameof(GroupShare.Beside), BlockReadings.Beside),
