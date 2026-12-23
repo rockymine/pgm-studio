@@ -390,13 +390,6 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
 - [ ] **RP158 — The plain tuple of a block's place.** `BlockPlace` is the type, and `Reading.Where`, `BlockCuboid.Blocks`
       and some 80 source files still answer `(int X, int Y, int Z)`. Move them once the tasks that build on the shared
       readings are merged, and drop the conversions that nothing asks for any more.
-- [ ] **RP160 — A walk is asked by its way everywhere in Measures.** `TeamWays.All` and `WaysPast.Of` take the solver's
-      `WalkAim`, and `Ways.Out`, `TeamWays` and `Space` write `WalkAim.Reach` out, beside the way words that
-      `Walks.Aim` answers. Ask all of them by `MeasureWay`. The comfort walk has no way word and only the Api asks it:
-      give it one or state why not. Every judgement stays.
-- [ ] **RP161 — `walkableBetween` counts bridged ways.** The relation holds where the walk places blocks, as
-      `enteredOnFoot` did before it became `enteredFromASpawn`. Give it a name that says so, or ask the walk on foot
-      and show which stored boards change.
 - [ ] **G303 — `ContactGraph` onto the shared geometry.** Fold the fixture `two-teams-one-wool` into
   `two-teams-two-wools`, and move `ContactGraph` onto the shared geometry. Every composed board must come out
   byte-identical. `docs/generator/model.md`, `docs/tools/generator.md`.

@@ -155,7 +155,7 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
         var fewest = new Dictionary<WalkPlace, int>();
         if (Ground is not { } ground) return fewest;
         foreach (var seat in seats)
-            foreach (var (place, cost) in Walk.Field(seat, ground, WalkAim.Reach))
+            foreach (var (place, cost) in Walks.Field(seat, ground, MeasureWay.FewestBlocksWalk))
                 fewest[place] = Math.Min(cost.Blocks, fewest.GetValueOrDefault(place, int.MaxValue));
         return fewest;
     }

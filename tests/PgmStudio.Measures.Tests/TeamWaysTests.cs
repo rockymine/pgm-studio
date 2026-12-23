@@ -46,12 +46,12 @@ public sealed class TeamWaysTests
     }
 
     private static TeamWay Way(Space space, string team, string word) =>
-        TeamWays.All(space, WalkAim.Reach).Single(way => way.Team == team && way.Word == word);
+        TeamWays.All(space, MeasureWay.FewestBlocksWalk).Single(way => way.Team == team && way.Word == word);
 
     [Test]
     public async Task An_open_strip_lets_every_team_reach_everything()
     {
-        await Assert.That(TeamWays.All(Over(Intent()), WalkAim.Reach).Where(way => way.Cause is not null)).IsEmpty();
+        await Assert.That(TeamWays.All(Over(Intent()), MeasureWay.FewestBlocksWalk).Where(way => way.Cause is not null)).IsEmpty();
     }
 
     [Test]
@@ -107,7 +107,7 @@ public sealed class TeamWaysTests
         var space = Over(intent with { Wools = [wool] }, ground: column => cause != WalkCauses.NoGround || column is < 12 or (> 18 and < 32) or > 35);
 
         await Assert.That(Way(space, "red", PieceKinds.WoolMonument).Cause).IsEqualTo(cause);
-        await Assert.That(TeamWays.All(space, WalkAim.Reach).Any(way => way.Team == "blue" && way.Word == PieceKinds.WoolMonument)).IsFalse();
+        await Assert.That(TeamWays.All(space, MeasureWay.FewestBlocksWalk).Any(way => way.Team == "blue" && way.Word == PieceKinds.WoolMonument)).IsFalse();
     }
 
     [Test]
@@ -158,19 +158,19 @@ public sealed class TeamWaysTests
         var box = new ScoreBoxIntent { Team = "red", Box = new BlockCuboid(12, 9, 1, 14, 11, 3) };
         var intent = new MapIntent { Spawns = [RedSpawn, BlueSpawn], ScoreBoxes = [box], Build = new BuildIntent() };
 
-        await Assert.That(TeamWays.All(Over(intent), WalkAim.Reach).Where(way => way.Word == PieceKinds.ScoreBox).Select(way => way.Team)).IsEquivalentTo(["red"]);
+        await Assert.That(TeamWays.All(Over(intent), MeasureWay.FewestBlocksWalk).Where(way => way.Word == PieceKinds.ScoreBox).Select(way => way.Team)).IsEquivalentTo(["red"]);
         await Assert.That(Way(Over(intent), "red", PieceKinds.ScoreBox).Spare).IsFalse();
         await Assert.That(Way(Over(intent with { KillPoints = 1 }, ground: x => x is < 8 or > 9), "red", PieceKinds.ScoreBox).Spare).IsTrue();
     }
 
     [Test]
-    [Arguments(WalkAim.Travel)]
-    [Arguments(WalkAim.Reach)]
-    [Arguments(WalkAim.Comfort)]
-    [Arguments(WalkAim.Careful)]
-    public async Task Every_walk_type_is_taken_over_the_ground_of_the_team(WalkAim aim)
+    [Arguments(MeasureWay.ShortestWalk)]
+    [Arguments(MeasureWay.FewestBlocksWalk)]
+    [Arguments(MeasureWay.WalkOnFoot)]
+    [Arguments(MeasureWay.CarefulWalk)]
+    public async Task Every_walk_type_is_taken_over_the_ground_of_the_team(MeasureWay walk)
     {
-        await Assert.That(TeamWays.All(Over(Intent()), aim).All(way => way.Cost is not null)).IsTrue();
+        await Assert.That(TeamWays.All(Over(Intent()), walk).All(way => way.Cost is not null)).IsTrue();
     }
 
     [Test]

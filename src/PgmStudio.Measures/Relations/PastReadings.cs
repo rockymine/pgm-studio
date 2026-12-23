@@ -10,20 +10,20 @@ internal static class PastReadings
     /// <summary>How much longer a way through a piece is round it, or that none is left.</summary>
     internal static TakesReading Longer(MeasureWay walk) => (space, subject, against, broken) =>
         Taken(space, subject) is not { } taken ? null
-        : WaysPast.Of(space, taken, Walks.Aim(walk)).OrderBy(entry => entry.Past.Again is not null).ThenByDescending(entry => entry.Past.Longer).Take(1)
+        : WaysPast.Of(space, taken, walk).OrderBy(entry => entry.Past.Again is not null).ThenByDescending(entry => entry.Past.Longer).Take(1)
             .Select(entry => entry.Past.Again is null ? new Reading(false, Says: $"no other way {Named(entry.Way)}")
                 : new Reading(Value: entry.Past.Longer, Says: $"the way {Named(entry.Way)} is {entry.Past.Longer} blocks longer round it"));
 
     /// <summary>The ways that ask for more blocks once the columns of a piece are taken out.</summary>
     internal static TakesReading Placed(MeasureWay walk) => (space, subject, against, broken) =>
         Taken(space, subject) is not { } taken ? null
-        : WaysPast.Of(space, taken, Walks.Aim(walk)).Where(entry => entry.Past.Placed > 0).OrderByDescending(entry => entry.Past.Placed).Take(1)
+        : WaysPast.Of(space, taken, walk).Where(entry => entry.Past.Placed > 0).OrderByDescending(entry => entry.Past.Placed).Take(1)
             .Select(entry => new Reading(false, Says: $"the way {Named(entry.Way)} asks for {entry.Past.Placed} more blocks round it"));
 
     /// <summary>The width of the way past a piece that leaves one; to a named thing, 0 where it leads through.</summary>
     internal static TakesReading Width(MeasureWay walk) => (space, subject, against, broken) =>
         Taken(space, subject) is not { } taken ? null
-        : WaysPast.Width(space, taken, broken, Walks.Aim(walk), against?.Word) is not var (width, way) || (width == 0 && against is null) ? []
+        : WaysPast.Width(space, taken, broken, walk, against?.Word) is not var (width, way) || (width == 0 && against is null) ? []
         : [new Reading(Value: width, Says: $"the way {Named(way)} is {width} blocks wide beside it")];
 
     private static string Named(TeamWay way) => $"of {way.Team} to {way.To}";
