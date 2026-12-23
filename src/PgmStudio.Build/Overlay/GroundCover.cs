@@ -5,7 +5,7 @@ using PgmStudio.World;
 
 namespace PgmStudio.Build.Overlay;
 
-/// <summary>What one piece lays over the ground: a shape, and what lies on each of its columns.</summary>
+/// <summary>What one piece lays over the ground, column by column.</summary>
 /// <param name="Piece">The piece, replacing the ground or yielding to it.</param>
 /// <param name="Cells">The columns of its shape, in the order they are laid.</param>
 /// <param name="Ground">The first air course over each column of its ground.</param>
