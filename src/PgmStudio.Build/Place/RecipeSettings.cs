@@ -51,7 +51,25 @@ public sealed record CubeSettings(int Size, string? Layer = null) : IOnLayer;
 /// <summary>What a chest states.</summary>
 /// <param name="Items">What it holds.</param>
 /// <param name="Layer">The layer it stands on, or null for the ground.</param>
-public sealed record ChestSettings(IReadOnlyList<ChestItem> Items, string? Layer = null) : IOnLayer;
+/// <param name="Lid">Whether the block over it is cleared.</param>
+public sealed record ChestSettings(IReadOnlyList<ChestItem> Items, string? Layer = null, bool Lid = true) : IOnLayer;
+
+/// <summary>What a tree is built from.</summary>
+/// <param name="Style">Its species and size, or its copied blocks.</param>
+/// <param name="Seed">What its crown is drawn by.</param>
+public sealed record TreeSettings(TreeStyle Style, uint Seed);
+
+/// <summary>What a boulder is built from.</summary>
+/// <param name="Style">Its form, size and rock.</param>
+/// <param name="Seed">What its lumps are drawn by.</param>
+/// <param name="Rise">How far its ground rises a block along x and z.</param>
+public sealed record BoulderSettings(BoulderStyle Style, uint Seed, (double X, double Z) Rise = default);
+
+/// <summary>What a cloud is built from.</summary>
+/// <param name="Form">How its lobes lie.</param>
+/// <param name="Span">How far its main lobe reaches, in blocks.</param>
+/// <param name="Seed">What its rim is drawn by.</param>
+public sealed record CloudSettings(CloudForm Form, double Span, uint Seed);
 
 /// <summary>What a flag's banner states.</summary>
 /// <param name="Color">Its colour.</param>

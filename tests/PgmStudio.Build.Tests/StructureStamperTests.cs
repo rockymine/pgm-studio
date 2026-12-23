@@ -257,6 +257,6 @@ public sealed class StructureStamperTests
     private static void PlaceGoalChest(VoxelWorld world, IReadOnlyDictionary<Column, int> surface, ColumnRect footprint)
     {
         var (x, z) = footprint.Centre;
-        Placer.Place(world, new WorldProvenance().Grounded(surface), ChestRecipes.Defence(new(SeedFolder.Loadout(ChestLoadouts.Defense), null)), new Placement(new Frame((x, z)), Height.OnGround), RecordFixtures.Built);
+        Placer.Place(world, new WorldProvenance().Grounded(surface), ChestRecipes.Build(new(SeedFolder.Loadout(ChestLoadouts.Defense), null)), new Placement(new Frame((x, z)), Height.OnGround), RecordFixtures.Built);
     }
 }

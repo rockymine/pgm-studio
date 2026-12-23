@@ -475,14 +475,14 @@ public sealed class DecoratorTests
     public async Task Canopy_radius_never_falls_short_of_the_crown_the_tree_actually_builds(
         string species, double height)
     {
-        // TreeBodies.CanopyRadius is read before any world exists — a caller placing the point-and-radius render
+        // TreeRecipe.CanopyRadius is read before any world exists — a caller placing the point-and-radius render
         // has no build to measure. This is the check that the number it answers with is honest: no real leaf
         // block, in the tree the same prop actually stamps, stands further from the trunk than it claims.
         var tree = new TreeProp { Id = "t", X = 20, Z = 20, Seed = 7, Style = new TreeStyle { Species = species, Height = height } };
         var (world, top) = Plateau();
         Decorator.Decorate(world, Context(top, [tree]));
 
-        var radius = TreeBodies.CanopyRadius(tree);
+        var radius = TreeRecipe.CanopyRadius(new(tree.Style, tree.Seed));
         var leaves = Placed(world, top.Keys, 8, 40).Where(b => b.Id is Blocks.Leaves or Blocks.Leaves2).ToList();
 
         await Assert.That(leaves).IsNotEmpty();
@@ -500,7 +500,7 @@ public sealed class DecoratorTests
         // The other arm of the same switch: a copied tree's reach is read off the blocks it carries rather
         // than off a species' proportions, and the render placing a point and a radius has only this number.
         var tree = new TreeProp { Id = "cut", X = 20, Z = 20, Seed = 5, Style = Copied() };
-        var radius = TreeBodies.CanopyRadius(tree);
+        var radius = TreeRecipe.CanopyRadius(new(tree.Style, tree.Seed));
 
         var leaves = tree.Style.BodyCells.Where(cell => cell.Id is Blocks.Leaves or Blocks.Leaves2).ToList();
         await Assert.That(leaves).IsNotEmpty();
@@ -517,7 +517,7 @@ public sealed class DecoratorTests
         var small = new TreeProp { Id = "t", X = 0, Z = 0, Seed = 3, Style = new TreeStyle { Species = "oak", Height = 8 } };
         var large = new TreeProp { Id = "t", X = 0, Z = 0, Seed = 3, Style = new TreeStyle { Species = "oak", Height = 30 } };
 
-        await Assert.That(TreeBodies.CanopyRadius(large)).IsGreaterThan(TreeBodies.CanopyRadius(small));
+        await Assert.That(TreeRecipe.CanopyRadius(new(large.Style, large.Seed))).IsGreaterThan(TreeRecipe.CanopyRadius(new(small.Style, small.Seed)));
     }
 
     [Test]
