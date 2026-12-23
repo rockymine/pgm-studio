@@ -6,7 +6,7 @@ public static class EditRules
 {
     /// <summary>A part of the map names a team, region, filter, kit, mode, post or flag that does not exist, or a
     /// filter names itself.</summary>
-    /// <remarks>Either add the part that is named to the map, or change the reference to one that exists and is not
+    /// <remarks>Either add the named part to the <c>map.xml</c>, or change the reference to one that exists and is not
     /// the filter itself.</remarks>
     [Rule(RuleCategory.Unknown, RuleConcern.Request, RuleConcern.World, Stops = RuleStop.Load)]
     public const string UnresolvedReference = "ED1";
@@ -14,7 +14,7 @@ public static class EditRules
     /// <summary>A compound region has fewer children than it needs, or a filter that takes one filter does not have
     /// exactly 1.</summary>
     /// <remarks>Either add a region to the <c>children</c> of the compound region, or leave exactly 1 filter in the
-    /// filter the message names.</remarks>
+    /// filter the finding names.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Request, RuleConcern.World, Stops = RuleStop.Load)]
     public const string Inapplicable = "ED2";
 
