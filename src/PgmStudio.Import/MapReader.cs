@@ -97,7 +97,7 @@ public sealed class MapReader(PgmDb db)
                 MaxHealth = kit.MaxHealth,
                 CarriedAttributes = Carried(kit.CarriedJson).Attributes,
                 CarriedElements = Carried(kit.CarriedJson).Elements,
-                Items = items.Select(i => new KitItem { Slot = i.Slot ?? 0, Item = ItemSpec(i.SpecJson) }).ToList(),
+                Items = items.Select(i => new KitItem { Slot = i.Slot, Item = ItemSpec(i.SpecJson) }).ToList(),
                 Armor = armor.Select(a => new KitArmor { SlotName = a.SlotName, Item = ItemSpec(a.SpecJson) }).ToList(),
                 Effects = ListOfDicts(kit.EffectsJson).Select(e => new PotionEffect { Type = Str(e, "type"), Duration = Str(e, "duration"), Amplifier = Int(e, "amplifier") }).ToList(),
             });
