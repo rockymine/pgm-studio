@@ -64,23 +64,30 @@ public static class Polygon
         return inside;
     }
 
-    /// <summary>Whether the closed polyline <paramref name="ring"/> crosses itself. Every pair of
-    /// non-adjacent edges, which is a few thousand tests on the rings a plan compiles to and is the whole of
-    /// what makes an edited outline safe to store — a ring folded over its own far side rasterizes as ground
-    /// with a hole nobody drew.
-    ///
-    /// <para>Touching is not crossing: two edges that share an endpoint or meet at one collinear point pass,
-    /// and only a proper crossing fails, so an outline drawn back onto one of its own vertices is kept.</para></summary>
-    public static bool SelfIntersects(IReadOnlyList<IReadOnlyList<double>> ring)
+    /// <summary>Whether the closed polyline <paramref name="ring"/> crosses itself; two edges that only touch do not cross.</summary>
+    public static bool SelfIntersects(IReadOnlyList<IReadOnlyList<double>> ring) => SelfCrossing(ring) is not null;
+
+    /// <summary>Where the closed polyline <paramref name="ring"/> first crosses itself, as
+    /// <see cref="SelfIntersects"/> reads a crossing, or null where it does not.</summary>
+    public static (double X, double Z)? SelfCrossing(IReadOnlyList<IReadOnlyList<double>> ring)
     {
         var n = ring.Count;
         for (var i = 0; i < n; i++)
             for (var j = i + 2; j < n; j++)
             {
                 if (i == 0 && j == n - 1) continue;                  // the closing edge meets the first
-                if (SegmentsCross(ring[i], ring[(i + 1) % n], ring[j], ring[(j + 1) % n])) return true;
+                var (a, b, c, d) = (ring[i], ring[(i + 1) % n], ring[j], ring[(j + 1) % n]);
+                if (SegmentsCross(a, b, c, d)) return CrossingOf(a, b, c, d);
             }
-        return false;
+        return null;
+    }
+
+    private static (double X, double Z) CrossingOf(
+        IReadOnlyList<double> a, IReadOnlyList<double> b, IReadOnlyList<double> c, IReadOnlyList<double> d)
+    {
+        double abX = b[0] - a[0], abZ = b[1] - a[1], cdX = d[0] - c[0], cdZ = d[1] - c[1];
+        var share = ((c[0] - a[0]) * cdZ - (c[1] - a[1]) * cdX) / (abX * cdZ - abZ * cdX);
+        return (a[0] + share * abX, a[1] + share * abZ);
     }
 
     /// <summary>Whether segments <c>a→b</c> and <c>c→d</c> properly cross — each straddles the other's line.

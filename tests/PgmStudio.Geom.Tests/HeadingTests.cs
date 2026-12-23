@@ -95,4 +95,18 @@ public sealed class HeadingTests
     [Arguments(725, 5)]
     public async Task A_yaw_comes_into_one_full_turn(double yaw, double turned)
         => await Assert.That(Heading.FullTurn(yaw)).IsEqualTo(turned);
+
+    [Test]
+    public async Task A_yaw_turns_as_the_way_it_looks_does()
+    {
+        foreach (var turn in Enum.GetValues<Turn>())
+            foreach (var yaw in new[] { 0.0, 30, 90, 145, 270 })
+            {
+                var (turned, looked) = (Heading.Direction(Heading.Turned(yaw, turn), 0), Heading.Direction(yaw, 0));
+                var (x, z) = turn.Linear(looked.X, looked.Z);
+                await Assert.That(turned.X).IsEqualTo(x).Within(1e-9);
+                await Assert.That(turned.Z).IsEqualTo(z).Within(1e-9);
+            }
+        await Assert.That(Heading.Turned(90, Turn.FlipX)).IsEqualTo(270.0).Within(1e-9);
+    }
 }

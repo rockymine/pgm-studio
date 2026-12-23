@@ -146,16 +146,12 @@ public static class SiteReadings
             .DefaultIfEmpty(Placer.NoGround).Min(), settings) with { Built = built };
     }
 
-    /// <summary>The ground over a carve, and the south wall its ladder hangs on.</summary>
+    /// <summary>The ground over a carve.</summary>
     public static SiteReading Carve(BuildSite site, Piece piece)
     {
         var (carve, frame) = ((CarveSpec)piece.Settings!, piece.Placement.Frame);
-        var ground = new CarveGround((x, z) => site.Terrain.Ground.TryGetValue(frame.ToMap((x, z)), out var top) ? top : null)
-        {
-            Holding = (x, z) => frame.ToMap(x, z) is var (mapX, mapZ) ? frame.ToLocal(Column.Holding(mapX, mapZ)) : default,
-        };
-        return new(new CarveSettings(carve, [.. carve.Areas.Where(area => area.Images.Contains(piece.Id.Image)).Select(area => area.Drawn)],
-            ground, Side.South.Turned(frame.Turn.Inverse())));
+        var ground = new CarveGround((x, z) => site.Terrain.Ground.TryGetValue(frame.ToMap((x, z)), out var top) ? top : null);
+        return new(new CarveSettings(carve, [.. carve.Areas.Where(area => area.Images.Contains(piece.Id.Image)).Select(area => area.Drawn)], ground));
     }
 
     /// <summary>What a carve opened, run by run, with what stands under and over each, or nothing where it opened nothing.</summary>
