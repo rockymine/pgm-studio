@@ -1,5 +1,5 @@
 using fNbt;
-using PgmStudio.Build.Stamping;
+using PgmStudio.Build.Lay;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Minecraft.Anvil;
@@ -128,8 +128,7 @@ public sealed class WoolMonumentTests
         await Assert.That(frame.Wall).IsEqualTo(0);
 
         var world = new VoxelWorld();
-        SpawnStructureStamper.StampShell(world, new SpawnStructure { Frame = frame, FloorY = 64, TeamColor = 11 }, new WorldProvenance(), new PieceId(PieceKinds.Spawn, "red", 0));
-        var placed = Monuments(world, frame, ["red"]);
+                var placed = Monuments(world, frame, ["red"]);
 
         await Assert.That(placed.Count).IsEqualTo(1);
         await Assert.That(world.GetBlock(placed[0].X, 67, placed[0].Z))

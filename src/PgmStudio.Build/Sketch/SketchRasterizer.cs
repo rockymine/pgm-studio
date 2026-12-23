@@ -1,5 +1,6 @@
 using PgmStudio.Build.Brushes;
 using PgmStudio.Build.Lay;
+using PgmStudio.Build.Reading;
 using PgmStudio.Fields.Random;
 using PgmStudio.Minecraft.Movement;
 using System.Text;
@@ -8,6 +9,7 @@ using PgmStudio.Geom.Algorithms;
 using PgmStudio.Geom.Relief;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
+using DrawnShape = PgmStudio.Build.Lay.DrawnShape;
 
 namespace PgmStudio.Build.Sketch;
 
@@ -192,7 +194,7 @@ public static class SketchRasterizer
             // A floor is the shape's ground as the layer's algebra leaves it, so a hole a subtract cuts in it lies
             // outside the outline and the surround stands in it.
             var cuts = Subtractions(layer.Shapes);
-            var stated = layer.Shapes.Where(Enclosure.Is)
+            var stated = layer.Shapes.Where(EnclosureReader.Is)
                 .Select(shape => (shape, (IReadOnlyDictionary<Column, int>)RasterShape(shape)
                     .Where(cell => !Subtracted(cuts, shape, (cell.X, cell.Z)))
                     .GroupBy(cell => new Column(cell.X, cell.Z)).ToDictionary(cell => cell.Key, cell => cell.First().Top)))
@@ -200,7 +202,7 @@ public static class SketchRasterizer
             if (stated.Count == 0) continue;
             var rooms = layer.Shapes.Where(shape => shape.Role == StructuralRoles.WoolRoom && shape.Clearance is not null)
                 .Select(shape => ((IReadOnlyCollection<Column>)RoomCells(shape), shape.Clearance!.Value)).ToList();
-            foreach (var enclosure in Enclosure.Of(layer.Id!, (int)Math.Round(layer.BaseY), stated, rooms))
+            foreach (var enclosure in EnclosureReader.Of(layer.Id!, (int)Math.Round(layer.BaseY), stated, rooms))
             {
                 var mirrors = layer.Groups.Count == 0
                               || layer.Groups.Any(group => group.Mirrors && group.ShapeIds.Contains(enclosure.Id));
@@ -221,7 +223,7 @@ public static class SketchRasterizer
     public static IReadOnlyList<Enclosure> Enclosures(string layoutJson)
     {
         var state = SketchLayout.Parse(layoutJson);
-        return ResolveLayers(state).Any(layer => layer.Shapes.Any(Enclosure.Is)) ? [.. Built(state).Enclosures.SelectMany(copies => copies)] : [];
+        return ResolveLayers(state).Any(layer => layer.Shapes.Any(EnclosureReader.Is)) ? [.. Built(state).Enclosures.SelectMany(copies => copies)] : [];
     }
 
     /// <summary>Each shape a flight's flat entry plate cuts on the drawn half: the enclosing shape and the edge of its
@@ -1234,7 +1236,7 @@ public static class SketchRasterizer
 
         // An enclosing shape stands as its floor until the enclosure is laid under the roof, so the land over it
         // is the mesh's.
-        var enclosed = shapes.Where(Enclosure.Is).SelectMany(CellsOf).ToHashSet();
+        var enclosed = shapes.Where(EnclosureReader.Is).SelectMany(CellsOf).ToHashSet();
         foreach (var order in meshes)
         {
             var shape = shapes[order];

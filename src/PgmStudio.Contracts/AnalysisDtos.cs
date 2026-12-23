@@ -208,13 +208,14 @@ public sealed record ArtefactDto([property: WordSet(typeof(ArtefactKinds))] stri
 /// <summary>What the checks of the Export phase of Configure found on one map, and whether it exports.</summary>
 /// <param name="IntentMap">False for a map imported with its own <c>map.xml</c>.</param>
 /// <param name="ExportReady">Whether no gate of the export refuses.</param>
-/// <param name="Findings">Every finding of the checks; empty where all pass.</param>
-/// <param name="Log">What the checks wrote, line by line.</param>
+/// <param name="Findings">Every finding of the checks; a refusal names its gate.</param>
+/// <param name="Unasked">The checks that did not answer, each with why.</param>
+/// <param name="Log">What the map holds and which checks found nothing.</param>
 /// <param name="Traversability">The connectivity read the mini-map draws.</param>
 /// <param name="BuildZone">The middle build zone against the front, or null where unread.</param>
 public sealed record PreflightDto(
     bool IntentMap, bool ExportReady,
-    IReadOnlyList<PgmStudio.Vocabulary.Finding> Findings, IReadOnlyList<string> Log,
+    IReadOnlyList<PgmStudio.Vocabulary.Finding> Findings, IReadOnlyList<PgmStudio.Vocabulary.Finding> Unasked, IReadOnlyList<string> Log,
     TraversabilityDto? Traversability, BuildZoneReadDto? BuildZone = null);
 
 /// <summary>A run of blocks on one axis, half-open, as a region's bounds are.</summary>
@@ -269,18 +270,16 @@ public sealed record RegionsDto(
 /// <param name="Obtainable">Whether the world holds any source of it at all.</param>
 /// <param name="Repeatable">Whether at least one source refills — a dispenser rather than a pile.</param>
 /// <param name="OneTime">Whether at least one source is finite, so taking it wrong ends the match.</param>
-/// <param name="Severity">What the verdict is worth — the same word a finding carries.</param>
 /// <param name="SourceTypes">What the sources are: <c>block</c>, <c>chest</c>, <c>dispenser</c>.</param>
-/// <param name="Message">The verdict in a sentence, with the counts in it.</param>
 public sealed record WoolAvailabilityDto(
-    string WoolId, string Color, bool Obtainable, bool Repeatable, bool OneTime,
-    string Severity, IReadOnlyList<string> SourceTypes, string Message);
+    string WoolId, string Color, bool Obtainable, bool Repeatable, bool OneTime, IReadOnlyList<string> SourceTypes);
 
-/// <summary>GET /api/map/{slug}/wool-availability — per declared wool, is it obtainable?</summary>
-/// <param name="Wools">One verdict per declared wool.</param>
-/// <param name="HaveLayers">Whether the map has scanned world data. False for an xml-only map, where
-/// nothing could be counted.</param>
-public sealed record WoolAvailabilityResponseDto(IReadOnlyList<WoolAvailabilityDto> Wools, bool HaveLayers);
+/// <summary>Whether each declared wool has a source in the scanned world.</summary>
+/// <param name="Wools">What was found of each declared wool.</param>
+/// <param name="Findings">Each wool with no source or with one that does not refill.</param>
+/// <param name="HaveLayers">Whether the map has scanned world data.</param>
+public sealed record WoolAvailabilityResponseDto(
+    IReadOnlyList<WoolAvailabilityDto> Wools, IReadOnlyList<Vocabulary.Finding> Findings, bool HaveLayers);
 
 /// <summary>One place a wool colour can be got, with the coordinates to check it at.</summary>
 /// <param name="Type">What it is: <c>block</c>, <c>chest</c> or <c>dispenser</c>.</param>
@@ -343,24 +342,12 @@ public sealed record ResourceTypeSummaryDto(
 /// <param name="HaveLayers">Whether the map has scanned world data. False for an xml-only map.</param>
 public sealed record ResourceSourcesResponseDto(IReadOnlyList<ResourceTypeSummaryDto> Resources, bool HaveLayers);
 
-/// <summary>POST /api/map/{slug}/sketch/dressing — what the dressing pass would place, run against the posted
-/// layout and stopped before anything is written. The same pass the export runs, so a prop's claim here is the
-/// claim it will make.
-///
-/// <para>A keep-out is computed against what a prop <em>claims</em>, and a stroke's claim is decided by its
-/// style, its coverage and its seed — none of which can be reasoned about from the document. Guessing it and
-/// correcting by drive-read-move is how a board ends up tuned to the wrong distances in both directions. So a
-/// candidate site is looked up on <see cref="Claims"/> rather than tried: it names the same class the pass
-/// would answer, cell by cell, before an author places anything at all.</para></summary>
+/// <summary>What the dressing pass of the export places on a layout; what it declines rides under <c>warnings</c>.</summary>
 /// <param name="Props">Every prop that landed something, one entry per orbit image.</param>
-/// <param name="Declines">Every prop that did not land, as the <c>DR-*</c> finding it draws.</param>
-/// <param name="ClaimedCells">How many columns the pass claimed in total — the mask a keep-out is measured
-/// against, as one number.</param>
-/// <param name="Claims">Every cell of the board, classed as a digit row — what claims it, what keeps it clear,
-/// or that it is free.</param>
+/// <param name="ClaimedCells">How many columns the pass claimed.</param>
+/// <param name="Claims">Every cell of the board, classed by what claims it.</param>
 public sealed record DressingRunDto(
     IReadOnlyList<DressingPropDto> Props,
-    IReadOnlyList<Vocabulary.Finding> Declines,
     int ClaimedCells,
     ClaimRasterDto Claims);
 
@@ -381,47 +368,29 @@ public sealed record DressingPropDto(
     string Kind, string Id, int Image, string Layer, int Cells, int X, int Z, int Y,
     IReadOnlyList<CellDto> Covered);
 
-/// <summary>What the dressing pass would say about every cell of the board, as digit rows over its bounding
-/// box — classed against the same claims and keep-outs <see cref="DressingRunDto.Props"/> and
-/// <see cref="DressingRunDto.Declines"/> already carry, so a caller reads where the next prop would land
-/// rather than trying it and reading the decline.</summary>
-/// <param name="Bounds">The board's own extent — the bounding box of every cell it has ground on.</param>
+/// <summary>Every cell of a board as a digit row, classed by the claims and keep-outs props are declined by.</summary>
+/// <param name="Bounds">The box round every cell with ground.</param>
 /// <param name="Width">Cells across, the length of every row.</param>
 /// <param name="Height">Cells down, how many rows there are.</param>
-/// <param name="Classes">The class each digit stands for, in digit order — <c>rows[z][x]</c> at
-/// <c>'0'</c>–<c>'9'</c> indexes into this directly, and <c>'a'</c>/<c>'b'</c> at <c>10</c>/<c>11</c>.</param>
-/// <param name="Rows">One string per grid row, each character the digit of that cell's class, or a space where
-/// the board has no ground at all.</param>
+/// <param name="Classes">The class of each digit; <c>a</c> and <c>b</c> follow <c>9</c>.</param>
+/// <param name="Rows">One string per row, a space where there is no ground.</param>
 public sealed record ClaimRasterDto(
     Bounds2dDto Bounds, int Width, int Height, IReadOnlyList<string> Classes, IReadOnlyList<string> Rows);
 
-/// <summary>One rule that turned an anchor away, and how many anchors it turned away — what a board with no
-/// room for a prop is short of, rather than only that it is short.</summary>
-/// <param name="Rule">The rule id the dressing pass would decline under: <c>DR-CLAIM</c>, <c>DR-KEEP</c>,
-/// <c>DR-ROAD</c>, <c>DR-SITE</c>, <c>DR-SLOPE</c>, <c>DR-PASS</c> or <c>OB19</c>.</param>
-/// <param name="Cells">How many anchors it refused.</param>
-public sealed record SeatRefusalDto(string Rule, int Cells);
-
-/// <summary>Where a prop of a kind and a footprint may stand (<c>POST /api/map/{slug}/sketch/seats</c>) — the
-/// dressing pass's own seat rules run forwards over every cell of the board, instead of backwards over one
-/// guess.</summary>
+/// <summary>Where a prop of one kind and footprint may stand, by the seat rules of the dressing pass.</summary>
 /// <param name="Bounds">The ground the mask covers, in blocks.</param>
 /// <param name="Width">Cells across, the length of every row.</param>
 /// <param name="Height">Cells down, how many rows there are.</param>
-/// <param name="Kind">Whose rules were run.</param>
-/// <param name="Standoff">The blocks that kind keeps from a route — its own, not a knob.</param>
+/// <param name="Kind">The kind of prop the rules were asked for.</param>
+/// <param name="Standoff">The blocks that kind keeps from a route.</param>
 /// <param name="FootprintWidth">The box asked about, across.</param>
 /// <param name="FootprintDepth">The box asked about, down.</param>
-/// <param name="Rows">One string per row: <c>1</c> where the footprint seats with its minimum corner on that
-/// cell, <c>0</c> where it does not, a space where the cell itself is off the board.</param>
+/// <param name="Rows">A digit per cell: <c>1</c> seats, <c>0</c> not, space no ground.</param>
 /// <param name="Seats">How many cells answer <c>1</c>.</param>
-/// <param name="Refused">Why the rest did not, largest first.</param>
-/// <param name="Unasked">The decline rules the pass still asks of a seat this answers <c>1</c> — for a
-/// building <c>DR-CROSS</c> and <c>DR-WAY</c>, which walk the board's routes and waypoints with the footprint
-/// taken out. Empty for every other kind.</param>
-/// <param name="SlopeLimit">For a building, the rise across its footprint <c>DR-SLOPE</c> refused from — the
-/// style's wall courses plus its roof's rise.</param>
+/// <param name="Refused">One decline per rule with the cells it turned away, largest first.</param>
+/// <param name="Unasked">The rules the pass still asks of a cell that seats.</param>
+/// <param name="SlopeLimit">The rise across the footprint a building is declined from.</param>
 public sealed record SeatsDto(
     Bounds2dDto Bounds, int Width, int Height, string Kind, int Standoff,
     int FootprintWidth, int FootprintDepth, IReadOnlyList<string> Rows, int Seats,
-    IReadOnlyList<SeatRefusalDto> Refused, IReadOnlyList<string> Unasked, int? SlopeLimit);
+    IReadOnlyList<Vocabulary.Finding> Refused, IReadOnlyList<Vocabulary.Finding> Unasked, int? SlopeLimit);

@@ -18,7 +18,7 @@ public static class WoolSources
 
     public sealed record SourceOut(string Type, string Color, int X, int Y, int Z, int Count);
     public sealed record ColorSummary(string Color, int Total, List<string> SourceTypes, bool Repeatable, bool OneTime, List<SourceOut> Sources);
-    public sealed record AvailabilityEntry(string WoolId, string Color, bool Obtainable, bool Repeatable, bool OneTime, string Severity, List<string> SourceTypes, string Message);
+    public sealed record AvailabilityEntry(string WoolId, string Color, bool Obtainable, bool Repeatable, bool OneTime, List<string> SourceTypes, Finding? Finding);
     public sealed record Suggestion(string Color, int Total, List<string> SourceTypes);
     private static readonly GeometryFactory Gf = new();
 
@@ -72,23 +72,22 @@ public static class WoolSources
 
             if (phys is null && !hasPgm)
             {
-                if (dyeColors.Contains(color))
-                    outp.Add(new AvailabilityEntry(woolId, color, false, false, false, "warning", ["dye_spawner"],
-                        $"{color} wool has no direct source, but a dye spawner suggests an indirect sheep/dye mechanic — can't auto-verify; confirm manually"));
-                else
-                    outp.Add(new AvailabilityEntry(woolId, color, false, false, false, "error", [],
-                        $"{color} wool has no obtainable source — add a wool spawner{(room is not null ? "" : " (and declare its wool-room region)")}"));
+                var dyed = dyeColors.Contains(color);
+                outp.Add(new AvailabilityEntry(woolId, color, false, false, false, dyed ? ["dye_spawner"] : [],
+                    new Finding(ObjectiveRules.WoolWithoutSource, dyed
+                            ? $"{color} wool has no source, though a spawner of its dye may make it from other wool"
+                            : $"{color} wool has no source in {(room is null ? "the world, and no region is its room" : "its room")}",
+                        dyed ? null : Severity.Complaint, Field: "wools", Subjects: [woolId])));
                 continue;
             }
 
             var types = (phys?.SourceTypes ?? []).Concat(hasPgm ? ["pgm_spawner"] : Array.Empty<string>()).ToList();
             var repeatable = hasPgm || (phys?.Repeatable ?? false);
             var oneTime = !repeatable;
-            var joined = string.Join("/", types);
-            var message = oneTime
-                ? $"{color} wool is obtainable but only one-time ({joined}) — consider a renewable or spawner"
-                : $"{color} wool is obtainable ({joined})";
-            outp.Add(new AvailabilityEntry(woolId, color, true, repeatable, oneTime, oneTime ? "info" : "ok", types, message));
+            outp.Add(new AvailabilityEntry(woolId, color, true, repeatable, oneTime, types, oneTime
+                ? new Finding(ObjectiveRules.WoolNotRefilled, $"{color} wool comes only from {string.Join(" and ", types)}, which does not refill",
+                    Severity: null, Field: "wools", Subjects: [woolId])
+                : null));
         }
         return outp;
     }

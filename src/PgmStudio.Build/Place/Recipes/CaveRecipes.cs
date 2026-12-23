@@ -12,8 +12,8 @@ namespace PgmStudio.Build;
 /// <summary>What a tunnel, a chamber or a shaft opens in the ground, and what dresses the cave it left.</summary>
 public static class CaveRecipes
 {
-    /// <summary>The share of floor blocks that carry one more block or a mushroom.</summary>
-    public const double LooseShare = 0.015;
+    /// <summary>The share of floor blocks that carry a mushroom under a roof, or a loose block under the open sky.</summary>
+    public const double CarriesShare = 0.015;
 
     /// <summary>The share of roof blocks a stalactite hangs from.</summary>
     public const double DripShare = 0.05;
@@ -36,25 +36,24 @@ public static class CaveRecipes
         new UnheldMask(),
     ];
 
-    private enum Row { Floor, Loose, Mushroom, Drip, DripLength, Ore, OreKind }
+    private enum Row { Floor, Carries, Mushroom, Drip, DripLength, Ore, OreKind }
 
     /// <summary>The blocks a carve opens, and the ladder up a shaft where the wall behind it stands.</summary>
     public static Stamp Carve(CarveSettings carve)
     {
         var opened = Carves.Cut(carve.Carve, carve.Areas, carve.Ground).Where(block => block.Y > 0);
-        var (stepX, stepZ) = carve.LadderWall.Outward();
         return new Stamp([
             StampPart.Of(StampParts.Opened, opened, Blocks.Air) with { Masks = Cut },
             StampPart.Of(StampParts.Ladder,
-                carve.Areas.SelectMany(area => Carves.Ladder(carve.Carve, area, carve.Ground, carve.LadderWall)).Where(block => block.Y > 0),
-                new(Blocks.Ladder, BlockGeometry.Fronting(carve.LadderWall.Opposite()))) with
+                carve.Areas.SelectMany(area => Carves.Ladder(carve.Carve, area, carve.Ground)).Where(block => block.Y > 0),
+                new(Blocks.Ladder, BlockGeometry.Fronting(Side.North))) with
             {
-                Masks = [new BlockMask([(Blocks.Air, null)]), new BesideMask(new BlockStep(stepX, 0, stepZ), [(Blocks.Air, null)], Not: true), new UnheldMask()],
+                Masks = [new BlockMask([(Blocks.Air, null)]), new BesideMask(new BlockStep(0, 0, 1), [(Blocks.Air, null)], Not: true), new UnheldMask()],
             },
         ]);
     }
 
-    /// <summary>The floor, loose blocks, mushrooms, stalactites and ore of a cave.</summary>
+    /// <summary>The floor, mushrooms, loose blocks, stalactites and ore of a cave.</summary>
     public static Stamp Dressing(CaveDressingSettings cave)
     {
         double Draw(BlockPlace at, Row row)
@@ -74,10 +73,11 @@ public static class CaveRecipes
             if (run.Stands)
             {
                 floor.Add(Floor(At(free)));
-                while (free < run.Top && Draw(At(free), Row.Loose) < LooseShare)
+                if (Draw(At(free), Row.Carries) < CarriesShare)
                 {
-                    if (++free < run.Top) loose.Add(Floor(At(free)));
-                    else mushrooms.Add(Of(At(free - 1), Draw(At(free - 1), Row.Mushroom) < BrownShare ? Blocks.BrownMushroom : Blocks.RedMushroom));
+                    if (run.Roofed) mushrooms.Add(Of(At(free), Draw(At(free), Row.Mushroom) < BrownShare ? Blocks.BrownMushroom : Blocks.RedMushroom));
+                    else if (free + 1 < run.Top) loose.Add(Floor(At(free + 1)));
+                    free++;
                 }
             }
             var roof = At(run.Top - 1);

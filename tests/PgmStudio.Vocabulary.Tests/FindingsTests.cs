@@ -250,4 +250,16 @@ public class FindingsTests
     private static Dictionary<string, JsonElement> Keys(Finding finding) =>
         JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(
             JsonSerializer.Serialize(finding, new JsonSerializerOptions(JsonSerializerDefaults.Web)))!;
+
+    [Test]
+    [Arguments(null)]
+    [Arguments(Severity.Refusal)]
+    [Arguments(Severity.Complaint)]
+    public async Task A_verdict_read_back_from_JSON_is_the_one_written(Severity? verdict)
+    {
+        var wire = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+        var finding = new Finding("EX13", "said", verdict, Field: "wools");
+
+        await Assert.That(JsonSerializer.Deserialize<Finding>(JsonSerializer.Serialize(finding, wire), wire)).IsEqualTo(finding);
+    }
 }

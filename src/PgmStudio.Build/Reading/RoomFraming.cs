@@ -1,7 +1,7 @@
 using PgmStudio.Criteria;
 using PgmStudio.Build.Houses;
 using PgmStudio.Build.Sketch;
-using PgmStudio.Build.Stamping;
+using PgmStudio.Build.Lay;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Minecraft.Anvil;
@@ -27,28 +27,18 @@ public static class RoomFraming
         return footprints;
     }
 
-    /// <summary>The course nearest <paramref name="y"/> from which a shell's highest roof still ends inside the world.</summary>
-    public static int SafeFloor(
-        int y, HouseStyle? style = null, int width = 0, int depth = 0, Side? front = null)
-        => Math.Clamp(y, 1, VoxelWorld.MaxHeight - 1 - (style is null
-            ? HouseStyle.MaxTopCourse
-            : style.TopCourseOver(width, depth, front)));
+    /// <summary>The course nearest <paramref name="y"/> from which <paramref name="reach"/> courses, or the highest house, end inside the world.</summary>
+    public static int SafeFloor(int y, int? reach = null) => Math.Clamp(y, 1, VoxelWorld.MaxHeight - 1 - (reach ?? HouseStyle.MaxTopCourse));
 
-    /// <summary>The floor of a shell: the top course of the highest ground under its footprint, so it lies flush.</summary>
-    public static int FrameFloor(
-        RoomFrame frame, IReadOnlyDictionary<Column, int> surfaceTop, HouseStyle? style = null)
-        => SafeFloor(
-            GroundTops.Highest(surfaceTop, frame.Footprint.Cells(), 1) - 1,
-            style, frame.Width, frame.Length,
-            frame.Doors.Count > 0 ? frame.Doors[0].Edge : null);
+    /// <summary>How many courses a shell reaches over the floor of a room, the highest built-in one's where it has none.</summary>
+    public static int ReachOf(RoomFrame frame, HouseStyle? style) =>
+        style?.TopCourseOver(frame.Width, frame.Length, frame.Doors.Count > 0 ? frame.Doors[0].Edge : null) ?? HouseStyle.MaxTopCourse;
 
     /// <summary>How far over its floor a hall's roof lies at a wool room: its shell's height, else the least.</summary>
     public static int ShellClearance(WoolIntent wool, HouseStyle? woolStyle)
     {
-        if (RoomStyleScope.StyleOf(wool.House, woolStyle, HouseStyle.Wool) is not { } shell)
-            return EnclosureLimits.Clearance.Lowest;
-        var frame = WoolFrame(wool, woolStyle);
-        return shell.TopCourseOver(frame.Width, frame.Length, frame.Doors.Count > 0 ? frame.Doors[0].Edge : null);
+        var shell = RoomStyleScope.StyleOf(wool.House, woolStyle, HouseStyle.Wool);
+        return shell is null ? EnclosureLimits.Clearance.Lowest : ReachOf(WoolFrame(wool, woolStyle), shell);
     }
 
     /// <summary>The frame a wool's room is stamped on: its region's, or the default one round its marker.</summary>

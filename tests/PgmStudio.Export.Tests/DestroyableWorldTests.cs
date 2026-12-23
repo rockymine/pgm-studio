@@ -17,7 +17,7 @@ namespace PgmStudio.Export.Tests;
 using Dict = Dictionary<string, object?>;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
-using PgmStudio.Build.Stamping;
+using PgmStudio.Build.Lay;
 using PgmStudio.World;
 
 /// <summary>

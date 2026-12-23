@@ -1,3 +1,2 @@
 # geom-grouping: Touching cells and shapes are grouped by Geom, never by a union-find written in place.
 # file	member	count: the hits this rule still owes; written by codecheck debts geometry, and a line may only fall
-src/PgmStudio.Build/Sketch/Enclosure.cs	Enclosure.Of	1

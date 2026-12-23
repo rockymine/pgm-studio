@@ -32,19 +32,18 @@ public static class Carves
         return air;
     }
 
-    /// <summary>The blocks of the ladder up one wall of a shaft, or none for a carve without one.</summary>
+    /// <summary>The blocks of the ladder up the south wall of a shaft, or none for a carve without one.</summary>
     /// <param name="spec">The carve.</param>
     /// <param name="area">The outline of the shaft.</param>
     /// <param name="ground">The ground, column by column.</param>
-    /// <param name="wall">The side of the shaft it hangs on.</param>
-    public static IEnumerable<BlockPlace> Ladder(CarveSpec spec, MaskArea area, CarveGround ground, Side wall)
+    public static IEnumerable<BlockPlace> Ladder(CarveSpec spec, MaskArea area, CarveGround ground)
     {
         if (spec is not { Op: CarveOp.Shaft, Ladder: true } || area is not { Kind: ShapeKind.Area, IsBoard: false }) return [];
         var inside = Inside(area, ground);
         if (inside.Count == 0) return [];
-        var middle = ground.Holding(area.Centre.X, area.Centre.Z);
-        var (at, _, top) = inside.Where(cell => wall.AlongX() ? cell.Column.X == middle.X : cell.Column.Z == middle.Z).DefaultIfEmpty(inside[0])
-            .MaxBy(cell => wall.Lean((cell.Column.X, cell.Column.Z)));
+        var middle = Column.Holding(area.Centre.X, area.Centre.Z);
+        var (at, _, top) = inside.Where(cell => cell.Column.X == middle.X).DefaultIfEmpty(inside[0])
+            .MaxBy(cell => cell.Column.Z);
         var floor = FloorOf(spec, inside);
         return Enumerable.Range(floor, Math.Max(0, top - floor)).Select(y => new BlockPlace(at.X, y, at.Z));
     }

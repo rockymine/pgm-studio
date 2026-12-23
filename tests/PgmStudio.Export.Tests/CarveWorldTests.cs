@@ -153,4 +153,36 @@ public sealed class CarveWorldTests
 
         await Assert.That(shut).IsEmpty().Because("no stalactite hangs a passage shut");
     }
+
+    [Test]
+    [Arguments(FoldMode.Rot180)]
+    [Arguments(FoldMode.MirrorZ)]
+    [Arguments(FoldMode.Rot90)]
+    public async Task Every_copy_of_a_tunnel_and_a_shaft_is_the_image_of_the_drawn_one(FoldMode mode)
+    {
+        const string carves = """
+            { "id": "tunnel", "op": "tunnel", "seed": 3, "dress": false,
+              "mask": { "areas": [ { "kind": "line", "points": [[-30, -10], [-20, -10]], "width": 5 } ], "mirror": true } },
+            { "id": "shaft", "op": "shaft", "floor": 4, "dress": false,
+              "mask": { "areas": [ { "kind": "polygon", "points": [[-5, -34], [0, -34], [0, -29], [-5, -29]] } ], "mirror": true } }
+            """;
+        var hill = Board(carves).Replace("[[-10, -20], [10, -20], [10, 20], [-10, 20]]", "[[-30, -20], [-20, -20], [-20, -4], [-30, -4]]")
+            .Replace("\"mirror\": false", "\"mirror\": true");
+        var built = BuiltWorlds.Of(hill, Intent() with { Symmetry = new Fold(mode) });
+        var fold = new Fold(mode);
+
+        HashSet<BlockPlace> Of(string piece, int id) =>
+            [.. built.Provenance.Steps.Where(step => step.Piece.ToString() == piece)
+                .SelectMany(step => step.Columns.SelectMany(at => step.CoursesAt(at).Courses().Select(y => new BlockPlace(at.X, y, at.Z))))
+                .Where(at => built.World.GetBlock(at.X, at.Y, at.Z).Id == id)];
+        foreach (var (name, id) in new[] { ("tunnel", Blocks.Air), ("shaft", Blocks.Air), ("shaft", Blocks.Ladder) })
+        {
+            var drawn = Of($"carve:{name}#0", id);
+            await Assert.That(drawn).IsNotEmpty();
+            for (var image = 1; image < fold.Order; image++)
+                await Assert.That(Of($"carve:{name}#{image}", id)
+                    .SetEquals(drawn.Select(at => fold.ImageCell(at.X, at.Z, image) is var (x, z) ? new BlockPlace(x, at.Y, z) : at)))
+                    .IsTrue().Because($"copy {image} of the {name} holds the image of block {id}");
+        }
+    }
 }

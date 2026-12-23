@@ -620,7 +620,7 @@ GET  /api/map/voidwatch/symmetry                       → the detected mode and
 POST /api/map/voidwatch/wool-sources  {"bounds": {…}}  → the wool colours actually in the world
 GET  /api/map/voidwatch/monument-suggestions?box=…     → the monument candidates, with colours
 PUT  /api/map/voidwatch/intent  <the intent document>  → {}
-GET  /api/map/voidwatch/preflight                      → {exportReady, findings[], log[]}
+GET  /api/map/voidwatch/preflight                      → {exportReady, findings[], unasked[], log[]}
 GET  /api/map/voidwatch/xml                            → the map.xml, or 409
 GET  /api/map/voidwatch/xml?override=true               → the map.xml, its refusals as complaints (EX10)
 ```
@@ -632,11 +632,8 @@ world is exported.
 
 Two habits make this reliable. **Read the world before writing the intent**: `wool-sources` and
 `monument-suggestions` say what colours and capture points actually exist, which is the difference between
-authoring a map and guessing at one. And **treat pre-flight as the answer for its checks, not the XML**:
-it names the rule each fault breaks and why, where `GET /xml` only says 409 — but on a sketch-origin map, a
-pre-flight-clean document can still 409 on `OB31`, since the `World` station is
-asked only by the export — and `POST …/sketch/columns` is where to
-hear it first, as a complaint on a build that was going to happen anyway.
+authoring a map and guessing at one. And **read pre-flight before the XML**: it asks every gate the export asks, so
+`exportReady` says whether `GET /xml` answers the document or 409, and it lists the complaints of a map that exports.
 
 **Ask the playability reads before paying for a build.** `GET /export` is the most expensive call in the
 studio — it synthesises the whole voxel world before it answers — so hearing `EX1` from it is hearing, after
@@ -650,13 +647,13 @@ build queue as a render does (`docs/access.md`):
 ```
 GET  /api/map/voidwatch/traversability   → {connected, isolated[], findings[]}   the walk EX1 refuses on
 GET  /api/map/voidwatch/kit-reach        → per wool, reachable with the blocks the kit grants
-GET  /api/map/voidwatch/wool-availability → per wool, obtainable at all, and repeatable or once
+GET  /api/map/voidwatch/wool-availability → per wool, obtainable at all, and repeatable or once; findings[] for the rest
 GET  /api/map/voidwatch/editability      → the per-column grid of what makes each column editable
 ```
 
 The first three carry `haveLayers` and `editability` carries `hasY0`. **False means the map has no scanned
 world**, and every one of these answers over ground: without it traversability reads each spawn and wool as
-isolated and the *Solid ground* check skips, which says the map has not been scanned rather than
+isolated and the *Solid ground* check is in `unasked`, which says the map has not been scanned rather than
 that its design is wrong.
 
 The map that goes with this document is any sketch-origin map in the corpus of built maps. On

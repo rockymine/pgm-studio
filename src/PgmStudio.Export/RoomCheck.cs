@@ -1,7 +1,7 @@
 using PgmStudio.Geom;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Houses;
-using PgmStudio.Build.Stamping;
+using PgmStudio.Build.Lay;
 using PgmStudio.Intent;
 using PgmStudio.Measures;
 using PgmStudio.Pgm.Authoring;

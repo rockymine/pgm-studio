@@ -1,3 +1,4 @@
+using PgmStudio.Vocabulary;
 using PgmStudio.Analysis.Scan;
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Pgm;
@@ -30,7 +31,7 @@ public sealed class WoolSourcesTests
         await Assert.That(avail.Count).IsEqualTo(1);
         await Assert.That(avail[0].Color).IsEqualTo("red");
         await Assert.That(avail[0].Obtainable).IsFalse();
-        await Assert.That(avail[0].Severity).IsEqualTo("error");
+        await Assert.That((avail[0].Finding!.Rule, avail[0].Finding!.Verdict)).IsEqualTo((ObjectiveRules.WoolWithoutSource, Verdicts.Complaint));
     }
 
     [Test]
@@ -50,6 +51,7 @@ public sealed class WoolSourcesTests
         await Assert.That(avail[0].Obtainable).IsTrue();
         await Assert.That(avail[0].OneTime).IsTrue();           // a bare block is one-time
         await Assert.That(avail[0].SourceTypes).Contains("block");
+        await Assert.That((avail[0].Finding!.Rule, avail[0].Finding!.Verdict)).IsEqualTo((ObjectiveRules.WoolNotRefilled, Verdicts.Report));
     }
 
     [Test]
@@ -65,6 +67,7 @@ public sealed class WoolSourcesTests
         await Assert.That(avail[0].Obtainable).IsTrue();
         await Assert.That(avail[0].Repeatable).IsTrue();
         await Assert.That(avail[0].OneTime).IsFalse();
+        await Assert.That(avail[0].Finding).IsNull();
     }
 
     [Test]

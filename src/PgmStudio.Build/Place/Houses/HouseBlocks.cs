@@ -1,5 +1,5 @@
 using PgmStudio.Build.Painting;
-using PgmStudio.Build.Stamping;
+using PgmStudio.Build.Lay;
 using PgmStudio.Fields.Noise;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;

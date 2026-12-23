@@ -152,6 +152,9 @@ public sealed partial class MapReportTests
         var report = await client.GetFromJsonAsync<JsonElement>($"/api/map/{slug}/report");
         foreach (var picture in report.GetProperty("pictures").EnumerateArray())
             await Assert.That(picture.GetProperty("png").ValueKind).IsEqualTo(JsonValueKind.Null);
+        var eye = report.GetProperty("pictures").EnumerateArray()
+            .First(picture => picture.GetProperty("route").GetString()!.StartsWith("render/eye?", StringComparison.Ordinal));
+        await Assert.That(eye.GetProperty("missing").GetProperty("rule").GetString()).IsEqualTo("RQ10").Because("the studio has no textures");
 
         var resp = await client.GetAsync($"/api/map/{slug}/report?format=text");
         await Assert.That(resp.Content.Headers.ContentType!.MediaType).IsEqualTo("text/plain");

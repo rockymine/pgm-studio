@@ -62,7 +62,7 @@ public static class BuildZones
     /// <summary>The columns of each room of <paramref name="kind"/>.</summary>
     public static IReadOnlyList<Columns> Rooms(Space space, string kind) =>
         space.Once($"{nameof(Rooms)} {kind}", () => (IReadOnlyList<Columns>)
-            [.. Subject.Things(space.Record, kind).Select(room => Columns.Of(space.Record.BlocksOf(room).Keys.Select(cell => (Column)cell)))]);
+            [.. Subject.Things(space.Record, kind).Select(room => Columns.Of(space.Record.WholeOf(room).Keys.Select(cell => (Column)cell)))]);
 
     internal static ZoneStatements? Judged(Space space) => space is { World: not null, Zones: { OverVoid: true } zones } ? zones : null;
 

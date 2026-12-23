@@ -71,10 +71,10 @@ public sealed class Standing
         (_log?.LaidBox(score.Stamp, StampParts.Floor, StampParts.Door, StampParts.Air) ?? score.Box).Expand(1);
 
     /// <summary>Where a player spawns: on the middle of the laid pad, or at the stated point.</summary>
-    public Pt PointOf(SpawnIntent spawn) => PadOf(spawn.Stamp) is { } pad ? new Pt(pad.Footprint.CenterX, pad.MaxY, pad.Footprint.CenterZ) : spawn.Point;
+    public Pt PointOf(SpawnIntent spawn) => PadIn(spawn.Stamp) is { } pad ? new Pt(pad.Footprint.CenterX, pad.MaxY, pad.Footprint.CenterZ) : spawn.Point;
 
     /// <summary>Where a wool spawns: in the middle of the laid pad, or at the stated point.</summary>
-    public Pt PointOf(WoolIntent wool) => PadOf(wool.Stamp) is { } pad ? new Pt(pad.Footprint.CenterX, pad.MinY, pad.Footprint.CenterZ) : wool.Spawn;
+    public Pt PointOf(WoolIntent wool) => PadIn(wool.Stamp) is { } pad ? new Pt(pad.Footprint.CenterX, pad.MinY, pad.Footprint.CenterZ) : wool.Spawn;
 
     /// <summary>The ground a spawn is protected on: the stated one, or the default room it was built as.</summary>
     public IReadOnlyList<RegionRing> ProtectionOf(SpawnIntent spawn) => ProtectionOf(spawn.Protection, spawn.Point, spawn.Stamp);
@@ -108,7 +108,7 @@ public sealed class Standing
     /// <summary>Where each capturing team places a wool: on the built monuments, or on the stated ones.</summary>
     public IReadOnlyList<MonumentIntent> MonumentsOf(WoolIntent wool)
     {
-        if (_log is null || PadOf(wool.Stamp) is null) return wool.Monuments;
+        if (_log is null || PadIn(wool.Stamp) is null) return wool.Monuments;
         var built = new List<MonumentIntent>();
         foreach (var team in Capturers(wool))
             foreach (var spawn in Intent.Spawns.Where(spawn => spawn.Team == team).Reverse())
@@ -143,11 +143,13 @@ public sealed class Standing
         return ObserverSides.Of(x, z, stated.Yaw, Fold, [.. Intent.Spawns.Select(spawn => (spawn.Team, PointOf(spawn).X, PointOf(spawn).Z))]);
     }
 
+    private BlockCuboid? PadIn(PieceId room) => _log?.ChildrenOf(room).Select(piece => PadOf(piece.Id)).FirstOrDefault(pad => pad is not null);
+
     private BlockCuboid? PadOf(PieceId piece) => _log?.LaidBox(piece, StampParts.Pad);
 
     private IReadOnlyList<RegionRing> ProtectionOf(IReadOnlyList<RegionRing> stated, Pt marker, PieceId piece)
     {
-        if (stated.Count > 0 || PadOf(piece) is null) return stated;
+        if (stated.Count > 0 || PadIn(piece) is null) return stated;
         return [(Rectangle)RoomFrames.Default(marker.X, marker.Z)];
     }
 

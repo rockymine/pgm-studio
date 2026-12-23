@@ -102,6 +102,9 @@ public static class StampParts
     /// <summary>An enclosure's fill and bedrock ring.</summary>
     public const string Surround = "surround";
 
+    /// <summary>An enclosure's bedrock: the ring round it and the slab of its roof.</summary>
+    public const string Rim = "rim";
+
     /// <summary>An enclosure's roof slab with its cover, passages and lips, or the roof of a house.</summary>
     public const string Roof = "roof";
 

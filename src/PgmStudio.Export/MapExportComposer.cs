@@ -7,7 +7,7 @@ using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Minecraft.Palette;
-using PgmStudio.Build.Stamping;
+using PgmStudio.Build.Lay;
 using PgmStudio.Pgm;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
@@ -62,14 +62,12 @@ public static class MapExportComposer
                 return BuildAndCompose(doc, Encoding.UTF8.GetString(layoutBytes), intent!, accounts: accounts,
                                        placesJson: placesJson, overrideRefusals: overrideRefusals);
 
-            var gates = new Gates(overrideRefusals, CheckStation.Xml, CheckStation.Walk);
+            var gates = new ExportGates(CheckStation.Xml, CheckStation.Walk);
             gates.Asked(CheckStation.Xml, Checks.Each(CheckStation.Xml,
                 new ComposedMap(doc, isIntent && intent is not null ? Standing.Stated(intent) : null, isIntent, isIntent ? banners ?? [] : null,
                     MapXmlComposer.Includes(doc, isIntent, intent))));
             gates.Asked(CheckStation.Walk, walkChecks ?? []);
-            if (gates.Stopped is { } stopped) return stopped;
-
-            return gates.Past(() => new(null, MapXmlComposer.Compose(doc, isIntent, intent, worldBlocks, resources), null,
+            return Past(gates, overrideRefusals, () => new(null, MapXmlComposer.Compose(doc, isIntent, intent, worldBlocks, resources), null,
                 Remarks: Carried(gates.Raised)));
         }
         catch (DressingParseException ex)
@@ -99,12 +97,7 @@ public static class MapExportComposer
         IReadOnlyDictionary<string, (string Uuid, string Name)>? accounts = null, string? placesJson = null,
         bool overrideRefusals = false)
     {
-        // SK2 — a board whose extent is past what the studio will realize is refused before the build, not
-        // during it: the cost is paid per column of the extent whether or not ground is drawn there. Asked in
-        // the shared leg, so a headless driver is refused by the same measure the HTTP export is, and asked even
-        // of an export that overrides refusals, because it guards the machine rather than the map.
-        if (SketchLayoutCheck.Check(layoutJson) is { Refuses: true } oversized)
-            return Refuse("the board cannot be built as drawn", [.. oversized.Refusals], 422);
+        if (TooLarge(layoutJson) is { } oversized) return new(oversized, null, null);
 
         var built = BuiltWorlds.Of(layoutJson, intent, placesJson: placesJson);
         if (overrideRefusals && built.Ended is not null)
@@ -127,22 +120,49 @@ public static class MapExportComposer
         IReadOnlyDictionary<string, (string Uuid, string Name)>? accounts = null, string? placesJson = null,
         bool overrideRefusals = false)
     {
-        var gates = new Gates(overrideRefusals, CheckStation.World, CheckStation.Document, CheckStation.Xml, CheckStation.Walk);
+        var gates = Ask(doc, built, intent, layoutJson, decorate, accounts, placesJson);
+        return Past(gates, overrideRefusals, () =>
+        {
+            var renewCubes = RoomFraming.RenewableCubeFootprints(built.Intent, built.Shells);
+            var sketchXml = MapXmlComposer.Compose(doc, isIntent: true, built.Intent, worldBlocks: null, resources: [], renewCubes);
+            return new(null, sketchXml, built, doc, Carried(gates.Raised));
+        });
+    }
+
+    /// <summary>The refusal of a board whose extent is past what the studio builds, or null; no override lifts it.</summary>
+    /// <param name="layoutJson">The sketch layout.</param>
+    public static Refusal? TooLarge(string layoutJson) => SketchLayoutCheck.Check(layoutJson) is { Refuses: true } oversized
+        ? new Refusal(422, "the board cannot be built as drawn", [.. oversized.Refusals]) : null;
+
+    /// <summary>Writes the intent of a built map into its document and asks every gate an export of it asks.</summary>
+    /// <param name="doc">The map document written into.</param>
+    /// <param name="built">The world, built from any ground.</param>
+    /// <param name="intent">The intent as authored, which the document checks read.</param>
+    /// <param name="layoutJson">The sketch layout the world was built from, or null.</param>
+    /// <param name="decorate">What a caller adds to the document before it is judged.</param>
+    /// <param name="accounts">The accounts of the authors named, by name.</param>
+    /// <param name="placesJson">The map's places document, or null.</param>
+    public static ExportGates Ask(
+        Dict doc, BuiltWorld built, MapIntent intent, string? layoutJson = null, Action<Dict>? decorate = null,
+        IReadOnlyDictionary<string, (string Uuid, string Name)>? accounts = null, string? placesJson = null)
+    {
+        var gates = new ExportGates(CheckStation.World, CheckStation.Document, CheckStation.Xml, CheckStation.Walk);
         if (built.Ended is { } ended)
         {
             gates.Asked(CheckStation.Document, [(MapCriteria.CannotBePlayed, new Findings(ended.Findings)),
                 .. Drawn(intent, layoutJson, placesJson).Where(asked => asked.Gate == DocumentChecks.PlayGate)]);
-            return gates.Refused!;
+            return gates;
         }
 
         gates.Asked(CheckStation.World, Checks.Each(CheckStation.World, built));
-        return gates.Past(() => ComposeChecked(doc, built, intent, layoutJson, decorate, accounts, placesJson, gates));
+        try { AskFinished(gates, doc, built, intent, layoutJson, decorate, accounts, placesJson); }
+        catch (Exception fault) when (gates.Refusal is not null && fault is not DressingParseException) { }
+        return gates;
     }
 
-    // ComposeBuilt past its world checks: write the document, ask the rest of the stations, compose the XML.
-    private static ExportComposition ComposeChecked(
-        Dict doc, BuiltWorld built, MapIntent intent, string? layoutJson, Action<Dict>? decorate,
-        IReadOnlyDictionary<string, (string Uuid, string Name)>? accounts, string? placesJson, Gates gates)
+    private static void AskFinished(
+        ExportGates gates, Dict doc, BuiltWorld built, MapIntent intent, string? layoutJson, Action<Dict>? decorate,
+        IReadOnlyDictionary<string, (string Uuid, string Name)>? accounts, string? placesJson)
     {
         IntentGenerator.Apply(doc, built.Intent, built.Standing);
         decorate?.Invoke(doc);
@@ -150,18 +170,18 @@ public static class MapExportComposer
 
         gates.Asked(CheckStation.Document, [.. Drawn(intent, layoutJson, placesJson)
             .Select(asked => asked.Gate == DocumentChecks.PlayGate ? asked : (asked.Gate, asked.Findings.AsComplaints()))]);
-
-        // Every check of the document the slices have just written (CheckStation.Xml), then every check of the walk
-        // over the world this export writes, bridged where that document grants building (CheckStation.Walk). Both
-        // read the spawns, wools and goals the slices emit, so neither can be asked before them.
         gates.Asked(CheckStation.Xml, Checks.Each(CheckStation.Xml, new ComposedMap(doc, built.Standing, Authored: true,
             Includes: MapXmlComposer.Includes(doc, isIntent: true, built.Intent))));
-        gates.Asked(CheckStation.Walk, Checks.Each(CheckStation.Walk, MapWalk.Built(built, doc)));
-        if (gates.Stopped is { } stopped) return stopped;
+        gates.Walk = MapWalk.Built(built, doc);
+        gates.Asked(CheckStation.Walk, Checks.Each(CheckStation.Walk, gates.Walk));
+    }
 
-        var renewCubes = RoomFraming.RenewableCubeFootprints(built.Intent, built.Shells);
-        var sketchXml = MapXmlComposer.Compose(doc, isIntent: true, built.Intent, worldBlocks: null, resources: [], renewCubes);
-        return new(null, sketchXml, built, doc, Carried(gates.Raised));
+    private static ExportComposition Past(ExportGates gates, bool overrideRefusals, Func<ExportComposition> rest)
+    {
+        if (gates.Refusal is not { } refusal) return rest();
+        if (!overrideRefusals || gates.NotAsked is not null) return new(refusal, null, null);
+        try { return rest(); }
+        catch (Exception fault) when (fault is not DressingParseException) { return new(refusal, null, null); }
     }
 
     private static IReadOnlyList<(string Gate, Findings Findings)> Drawn(MapIntent intent, string? layoutJson, string? placesJson) =>
@@ -177,49 +197,6 @@ public static class MapExportComposer
         var overridden = new Finding(ExportRules.RefusalsOverridden,
             $"exported though {string.Join(", ", refused)} refuse{(refused.Count == 1 ? "s" : "")} the map", Severity.Complaint);
         return [overridden, .. raised.Select(finding => finding.AsComplaint())];
-    }
-
-    private sealed class Gates(bool overrideRefusals, params CheckStation[] stations)
-    {
-        private readonly List<(string Gate, Findings Findings)> asked = [];
-
-        private readonly List<CheckStation> open = [.. stations];
-
-        /// <summary>Every finding the gates raised, in the order they were asked.</summary>
-        public IReadOnlyList<Finding> Raised => [.. asked.SelectMany(entry => entry.Findings)];
-
-        /// <summary>The refusal of the gates asked so far, or null where none refuses or the export overrides them.</summary>
-        public ExportComposition? Stopped => overrideRefusals ? null : Refused;
-
-        /// <summary>The refusal of the gates asked so far, with the stations not asked, or null where none refuses.</summary>
-        public ExportComposition? Refused => Checks.Refused(asked) is { } refusal
-            ? new(open.Count == 0 ? refusal : refusal with { Findings = [.. refusal.Findings, NotAsked()] }, null, null)
-            : null;
-
-        public void Asked(CheckStation station, IReadOnlyList<(string Gate, Findings Findings)> answered)
-        {
-            asked.AddRange(answered);
-            open.Remove(station);
-        }
-
-        private Finding NotAsked() => new(ExportRules.NotAsked,
-            $"the checks of {string.Join(", ", open.Select(Read))} did not answer, and may refuse the map as well", Severity: null);
-
-        private static string Read(CheckStation station) => station switch
-        {
-            CheckStation.Document => "the stored documents",
-            CheckStation.Xml => "the map file",
-            CheckStation.Walk => "the walk",
-            _ => "the built world",
-        };
-
-        /// <summary>What <paramref name="rest"/> composes, or the refusal so far where it breaks on what a gate
-        /// refused.</summary>
-        public ExportComposition Past(Func<ExportComposition> rest)
-        {
-            try { return rest(); }
-            catch (Exception fault) when (Refused is not null && fault is not DressingParseException) { return Refused!; }
-        }
     }
 
     private static ExportComposition Refuse(string error, IReadOnlyList<Finding> findings, int status) =>

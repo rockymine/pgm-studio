@@ -1,3 +1,4 @@
+using PgmStudio.Vocabulary;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
@@ -379,6 +380,25 @@ public sealed class DressingPreviewTests
     }
 
     [Test]
+    public async Task A_prop_the_pass_cannot_seat_is_a_decline_among_the_warnings()
+    {
+        using var client = ApiTestFactory.Shared.CreateClient();
+        var slug = await MapAsync(client);
+        var board = ClaimsBoard.Replace("\"props\":[", """
+            "styles":{"rock":{"kind":"boulder","form":"round","size":4}},
+            "props":[{"kind":"boulder","id":"off","x":90,"z":90,"style":"rock"},
+            """, StringComparison.Ordinal);
+
+        var resp = await client.PostAsync($"/api/map/{slug}/sketch/dressing", new StringContent(board, Encoding.UTF8, "application/json"));
+        var body = await resp.Content.ReadFromJsonAsync<JsonElement>();
+
+        await Assert.That(resp.IsSuccessStatusCode).IsTrue().Because(body.ToString());
+        await Assert.That(body.GetProperty("warnings").EnumerateArray().Any(finding =>
+            finding.GetProperty("severity").GetString() == "decline" && finding.GetProperty("subjects")[0].GetString() == "off")).IsTrue().Because(body.GetProperty("warnings").ToString());
+        await Assert.That(resp.Headers.Contains("Pgm-Warnings")).IsTrue();
+    }
+
+    [Test]
     public async Task A_strokes_own_covered_cells_read_as_route_on_the_raster()
     {
         using var client = ApiTestFactory.Shared.CreateClient();
@@ -488,6 +508,9 @@ public sealed class DressingPreviewTests
                 .Any(because => because.GetProperty("rule").GetString() == "DR-ROOT")).IsTrue();
     }
 
+    private static IEnumerable<string> NotAsked(JsonElement answer) =>
+        answer.GetProperty("unasked")[0].GetProperty("subjects").EnumerateArray().Select(subject => subject.GetString()!);
+
     /// <summary>A building's seat is asked to be level against its style's height, and the answer names the
     /// rules it did not ask — a seat marked 1 is not a promise the pass cannot break.</summary>
     [Test]
@@ -499,13 +522,13 @@ public sealed class DressingPreviewTests
         var house = await (await PostSeatsAsync(client, slug, "?kind=house&width=5")).Content
             .ReadFromJsonAsync<JsonElement>();
         await Assert.That(house.GetProperty("slopeLimit").GetInt32()).IsGreaterThan(0);
-        await Assert.That(house.GetProperty("unasked").EnumerateArray().Select(rule => rule.GetString()!))
-            .IsEquivalentTo(["DR-CROSS", "DR-WAY", "DR-PASS"]);
+        await Assert.That(NotAsked(house)).IsEquivalentTo(new[] { "DR-CROSS", "DR-WAY", "DR-PASS" }.Select(RuleNames.NameOf));
 
         var tree = await (await PostSeatsAsync(client, slug, "?kind=tree")).Content
             .ReadFromJsonAsync<JsonElement>();
-        await Assert.That(tree.GetProperty("unasked").EnumerateArray().Select(rule => rule.GetString()!))
-            .IsEquivalentTo(["DR-TOUCH"]);
+        await Assert.That(NotAsked(tree)).IsEquivalentTo([RuleNames.NameOf("DR-TOUCH")]);
+        await Assert.That(tree.GetProperty("refused").EnumerateArray().All(because => because.GetProperty("severity").GetString() == "decline"
+            && because.GetProperty("measured").GetProperty("value").GetInt32() > 0)).IsTrue();
 
         var unknown = await PostSeatsAsync(client, slug, "?kind=house&width=5&style=nope");
         await Assert.That((int)unknown.StatusCode).IsEqualTo(422);

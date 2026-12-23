@@ -26,11 +26,11 @@ public static class OperationTable
     public static readonly IReadOnlyList<OperationRow> Rows =
     [
         .. PieceKinds.All.Select(OfGround),
-        Each<EnclosureSettings>(PieceKinds.Enclosure, BuildStages.GamePieces, BuildOperations.Place, GroundOperations.Rim),
-        Placed<Intent.WoolIntent>(PieceKinds.WoolRoom, BuildStages.GamePieces, RoomOperations.WoolRoom),
-        Placed<WoolSpawnSettings>(PieceKinds.WoolSpawn, BuildStages.GamePieces, (site, piece, _) => RoomOperations.Pad(site, piece)),
-        Placed<Intent.SpawnIntent>(PieceKinds.Spawn, BuildStages.GamePieces, RoomOperations.Spawn),
-        Placed<PadSettings>(PieceKinds.SpawnPoint, BuildStages.GamePieces, (site, piece, _) => RoomOperations.Pad(site, piece)),
+        Laid<EnclosureSettings>(PieceKinds.Enclosure, BuildStages.GamePieces),
+        Laid<RoomSettings>(PieceKinds.WoolRoom, BuildStages.GamePieces),
+        Laid<WoolSpawnSettings>(PieceKinds.WoolSpawn, BuildStages.GamePieces),
+        Laid<RoomSettings>(PieceKinds.Spawn, BuildStages.GamePieces),
+        Laid<PadSettings>(PieceKinds.SpawnPoint, BuildStages.GamePieces),
         Laid<WoolMonumentSettings>(PieceKinds.WoolMonument, BuildStages.GamePieces),
         Laid<Intent.WallStructure>(PieceKinds.Wall, BuildStages.GamePieces),
         Laid<CubeSettings>(PieceKinds.IronCube, BuildStages.GamePieces),

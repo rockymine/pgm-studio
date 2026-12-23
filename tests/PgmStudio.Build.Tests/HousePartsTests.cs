@@ -5,7 +5,7 @@ using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Houses;
 using PgmStudio.Build.Painting;
-using PgmStudio.Build.Stamping;
+using PgmStudio.Build.Lay;
 using PgmStudio.World;
 
 namespace PgmStudio.Build.Tests;

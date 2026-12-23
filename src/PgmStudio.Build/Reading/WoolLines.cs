@@ -42,7 +42,7 @@ public static class WoolLines
 
     private static Columns HouseOf(ReadMap map, WoolIntent wool)
     {
-        var frame = ReaderTable.FrameOf(map, wool);
+        var frame = RoomPieces.FrameOf(map, wool);
         if (frame.Wall == 0) return Columns.Empty;
         return Columns.Of([frame.Footprint, .. RoomHouses.Of(wool.House, frame, wool.Protection, wool.Id).Wings.Select(wing => wing.Rect)]);
     }
