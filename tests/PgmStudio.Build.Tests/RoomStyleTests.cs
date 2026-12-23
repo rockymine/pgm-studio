@@ -26,7 +26,7 @@ public sealed class RoomStyleTests
     /// their own stampers — so the room is two calls, and these tests are about both.</summary>
     private static void Shell(VoxelWorld world, RoomFrame frame, int floorY, HouseStyle style)
     {
-        HouseStamper.Stamp(world, frame, floorY, style, Red);
+        LaidHouse.Into(world, frame, floorY, style, Red);
         PadStamp.Lay(world, new WorldProvenance(), RecordFixtures.Built, frame.Pad, floorY, Blocks.Wool, Red);
     }
 

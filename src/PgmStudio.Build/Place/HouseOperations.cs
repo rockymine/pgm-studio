@@ -127,8 +127,7 @@ public static class HouseOperations
 
         var before = Standing(world, seat.Covered);
         var doors = house.Front is { } front ? Doorway(house.Style, authored, front) : null;
-        var scratch = new VoxelWorld();
-        var building = HouseStamper.Stamp(scratch, authored, floorY, house.Style, doors: doors);
+        var building = HouseStamper.Stamp(authored, floorY, house.Style, doors: doors);
         Placer.Lay(world, site.Log, building.Stamp.As(StampParts.House), new Placement(seat.Carry, new Height.Absolute(0)), seat.Piece.Id);
         site.Stamps.Add(new PropStamp(seat.Piece.Id, [.. Standing(world, seat.Covered).Except(before)]));
         site.Raise(seat.Piece with { Placement = new Placement(new Frame(plan.Bounds.Centre, seat.Carry.Turn), new Height.Absolute(floorY)) });

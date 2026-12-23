@@ -23,7 +23,7 @@ public sealed class RoomShellStampTests
     /// <summary>The room a style describes: its shell, and the pad the structure stampers lay over it.</summary>
     private static void Shell(VoxelWorld world, RoomFrame frame, int floorY, HouseStyle style)
     {
-        HouseStamper.Stamp(world, frame, floorY, style, Red);
+        LaidHouse.Into(world, frame, floorY, style, Red);
         PadStamp.Lay(world, new WorldProvenance(), RecordFixtures.Built, frame.Pad, floorY, Blocks.Wool, Red);
     }
 

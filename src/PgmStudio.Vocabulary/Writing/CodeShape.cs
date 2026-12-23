@@ -15,8 +15,6 @@ public static class CodeShape
         "A block is set only by the commit.");
     public static readonly CheckRule AppendsStep = new("writers-append-step",
         "A step is appended to the build record only by the commit.");
-    public static readonly CheckRule HouseScratch = new("writers-house-scratch",
-        "The house builders write only into a recorded scratch world.");
     public static readonly CheckRule FloorsPoint = new("writers-floor-point",
         "A point coordinate becomes a block through Geom, never by a floor in place.");
     public static readonly CheckRule SweepsClaims = new("writers-sweep-claims",
@@ -58,5 +56,5 @@ public static class CodeShape
 
     /// <summary>Every rule in the order a report lists them.</summary>
     public static readonly IReadOnlyList<CheckRule> Rules =
-        [HomeReference, HomeFolder, HomeNamespace, SetsBlock, AppendsStep, HouseScratch, FloorsPoint, SweepsClaims, SeatsPoint, ReadsBlocks, ReadsSketch, BuildsStamp, MakesImages, NamesKind, AnswerShape, BlockNumber, WordsTwice, SymmetryWord, RefusalGround, ReadsScan, Twin, Copy, Move, DebtGrows];
+        [HomeReference, HomeFolder, HomeNamespace, SetsBlock, AppendsStep, FloorsPoint, SweepsClaims, SeatsPoint, ReadsBlocks, ReadsSketch, BuildsStamp, MakesImages, NamesKind, AnswerShape, BlockNumber, WordsTwice, SymmetryWord, RefusalGround, ReadsScan, Twin, Copy, Move, DebtGrows];
 }

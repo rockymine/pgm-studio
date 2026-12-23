@@ -29,7 +29,6 @@ public sealed class Writers : IDebtFamily
             ["src/PgmStudio.World/Commit/Commit.cs", "src/PgmStudio.Minecraft/Anvil/VoxelWorld.cs"]),
         new(CodeShape.AppendsStep, ["src"], [".cs"], new(@"\.AddStep\("),
             ["src/PgmStudio.World/Commit/Commit.cs", "src/PgmStudio.World/Log/WorldProvenance.cs", "src/PgmStudio.World/File/WorldProvenanceFile.cs"]),
-        new(CodeShape.HouseScratch, ["src"], [".cs"], new(@"HouseStamper\.Stamp\(\s*(?!scratch\b)\w+"), []),
         new(CodeShape.FloorsPoint, ["src"], [".cs", ".razor"], new(@"Math\.Floor\([A-Za-z_][A-Za-z0-9_.]*\.(X|Y|Z)\)"), []),
         new(CodeShape.SweepsClaims, [Criteria], [".cs"], new(@"\.Every"), []),
         new(CodeShape.SeatsPoint, [Criteria, Measures], [".cs"], new(@"\.Nearest\("), [$"{Measures}/Space/Space.cs"]),

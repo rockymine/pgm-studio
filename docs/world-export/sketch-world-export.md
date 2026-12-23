@@ -486,8 +486,8 @@ all.
 
 **A block enters a built world through the commit.** `Placer.Place` stands a stamp on the ground and commits it, and the
 ground, the paint, the caves, the fluids and the snow commit their blocks themselves. A dressing prop gathers its blocks
-in a `Laying`, which answers reads over what it set so far, and commits them when it is done. A house is built into an
-empty world of its own, and the placer lays the stamp the house stamper answers.
+in a `Laying`, which answers reads over what it set so far, and commits them when it is done. The house
+stamper sets no block in a world: it answers a stamp, and the placer lays it.
 
 **Height comes from one procedure.** `Height.Area` puts the lowest block a height difference over the highest ground
 under the whole footprint, so `Height.OnGround` (a difference of 0) stands a thing level on the ground and buries it
