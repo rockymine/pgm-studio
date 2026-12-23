@@ -32,7 +32,9 @@ public static class SketchGround
         var rooms = blocks.WoolRooms
             .Select(room => room with
             {
-                Cells = room.Cells.Select(Coarse).ToHashSet(), MarkerX = room.MarkerX / cell, MarkerZ = room.MarkerZ / cell,
+                Cells = room.Cells.Select(Coarse).ToHashSet(),
+                Walls = (room.Walls ?? new HashSet<(int, int)>()).GroupBy(Coarse).Where(group => group.Count() > half).Select(group => group.Key).ToHashSet(),
+                MarkerX = room.MarkerX / cell, MarkerZ = room.MarkerZ / cell,
             })
             .ToList();
         return new BoardGround(cell, filled, build, [], blocks.SpawnOwners, blocks.WoolOwners, rooms,
@@ -71,9 +73,11 @@ public static class SketchGround
 
         var build = (intent.Build?.Areas ?? []).SelectMany(area => area.Cells()).ToHashSet();
         var units = wools.Select(wool => wool.Stamp.Unit).Distinct().ToList();
+        var enclosures = wools.Count == 0 ? [] : SketchRasterizer.Enclosures(layoutJson);
         var rooms = wools.Where(wool => wool.Protection.Count > 0)
             .Select(wool => new BoardWoolRoom(units.IndexOf(wool.Stamp.Unit), wool.Stamp.Image,
-                wool.Protection.SelectMany(ring => ring.Cells()).ToHashSet(), wool.Spawn.X, wool.Spawn.Z))
+                wool.Protection.SelectMany(ring => ring.Cells()).ToHashSet(), wool.Spawn.X, wool.Spawn.Z,
+                WallsRound(enclosures, wool)))
             .ToList();
 
         // A room's ground is its owner's however the regions overlap, so a spawn sharing ground with a wool is both.
@@ -83,6 +87,10 @@ public static class SketchGround
             OwnersOf(spawns.SelectMany(spawn => spawn.Protection)), OwnersOf(wools.SelectMany(wool => wool.Protection)), rooms,
             [.. filled.Where(entry => entry.Value.K == 0).Select(entry => entry.Key)]);
     }
+
+    private static HashSet<(int, int)> WallsRound(IReadOnlyList<Enclosure> enclosures, WoolIntent wool) =>
+        enclosures.FirstOrDefault(enclosure => wool.Layer == enclosure.PartsLayer && wool.Protection.Any(ring => ring.Cells().Any(enclosure.Floor.ContainsKey))) is not { } hall ? []
+        : [.. hall.Void.Concat(hall.Fill).Concat(hall.Bedrock).Except(hall.Entries.SelectMany(entry => entry.Passage.Keys))];
 
     /// <summary>Every cell a mirroring group's shape covers, keyed by the layer it covers it on, to the orbit image
     /// that drew it. A cell no mirroring group draws is absent, which is ground drawn by hand on each side.</summary>

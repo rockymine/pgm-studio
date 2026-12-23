@@ -34,6 +34,14 @@ public static class LayoutCriteria
     public static readonly Criterion FrontLineWidth = Complaint("frontLineWidth", "The widest front line of a map with wools is 5 to 80 blocks wide.",
         "extent widest front line", new Limit("front line width", 5, 80, "blocks"), LayoutRules.FrontlineFaceWidth);
 
+    /// <summary>The narrowest lane to a wool room is 10 to 30 blocks wide.</summary>
+    public static readonly Criterion LaneWidth = Complaint("laneWidth", "The narrowest lane to a wool room is 10 to 30 blocks wide.",
+        "extent narrowest lane", new Limit("lane width", 10, 30, "blocks"), LayoutRules.LaneWidth);
+
+    /// <summary>The longest lane to a wool room is 20 to 60 blocks long.</summary>
+    public static readonly Criterion LaneLength = Complaint("laneLength", "The longest lane to a wool room is 20 to 60 blocks long.",
+        "extent longest lane", new Limit("lane length", 20, 60, "blocks"), LayoutRules.LaneLength);
+
     /// <summary>The middle zone is at least as wide as the players of the map need.</summary>
     public static readonly Criterion MiddleZoneWidth = Complaint("middleZoneWidth", "The middle zone is at least as wide as the players of the map need.",
         "extent middle zone across", Limit.Least("middle zone over needed width", 1, "times"), LayoutRules.ThinMiddle, "extent middle zone needed");
@@ -46,7 +54,7 @@ public static class LayoutCriteria
     public static readonly IReadOnlyList<Criterion> All =
     [
         CrossingCount, SharedSteppingStones, TeamSteppingStones, TeamSideCuts, HoleCount, FrontLineCount,
-        FrontLineWidth, MiddleZoneWidth, MiddleZoneLength,
+        FrontLineWidth, LaneWidth, LaneLength, MiddleZoneWidth, MiddleZoneLength,
     ];
 
     private static Criterion Report(string name, string asks, string reads, string word, Limit limit, string alias, string? over = null) =>

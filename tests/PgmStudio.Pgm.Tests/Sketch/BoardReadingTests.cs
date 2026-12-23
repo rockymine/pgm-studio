@@ -53,7 +53,7 @@ public sealed class BoardReadingTests
         await Assert.That(Of(BoardRegions.IsolationCut, "red").Columns).IsEqualTo(Columns.Of(new ColumnRect(20, 20, 30, 30)));
         await Assert.That(Of(BoardRegions.MiddleZone, null).Columns).IsEqualTo(Columns.Of(new ColumnRect(-5, -10, 5, 10)).Except(Columns.Of(new ColumnRect(-2, -2, 2, 2))));
         await Assert.That(regions.Where(region => region.Word == BoardRegions.Lane && region.Team == "red").Select(region => region.Columns.Bounds))
-            .IsEquivalentTo([new ColumnRect(-20, 10, -10, 70), new ColumnRect(30, 20, 40, 30)]);
+            .IsEquivalentTo([new ColumnRect(-20, 40, -10, 70), new ColumnRect(30, 20, 40, 30)]);
     }
 
     [Test]
@@ -94,5 +94,35 @@ public sealed class BoardReadingTests
             .IsEquivalentTo(["lane of red 2", "lane of blue 2"]);
         await Assert.That(Read("teams", BoardRegions.Lane)!.Single().Value).IsEqualTo(2);
         await Assert.That(MeasureCatalogue.Taking("extent count")!(Space(null), Subject.Map, BoardRegions.Hole, 0)).IsNull();
+    }
+
+    // A block of land two ways lead to, the room in it; the entry of the enclosure faces the western way.
+    private static string Enclosed(string operation) => $$"""
+    { "setup": { "mirror_mode": "none" }, "layers": [{ "id": "ground", "base_y": 0, "layout": { "groups": [], "shapes": [
+      { "id": "hub", "type": "polygon", "operation": "add", "floor": 0, "height": 12, "vertices": [[0, 0], [50, 0], [50, 90], [0, 90]] },
+      { "id": "west", "type": "polygon", "operation": "add", "floor": 0, "height": 12, "vertices": [[50, 20], [60, 20], [60, 30], [50, 30]] },
+      { "id": "block", "type": "polygon", "operation": "add", "floor": 0, "height": 12, "vertices": [[60, 0], [100, 0], [100, 50], [60, 50]] },
+      { "id": "south", "type": "polygon", "operation": "add", "floor": 0, "height": 12, "vertices": [[75, 50], [85, 50], [85, 90], [50, 90], [50, 80], [75, 80]] },
+      { "id": "hall", "type": "polygon", "operation": "{{operation}}", "floor": 0, "height": 8, "vertices": [[68, 10], [92, 10], [92, 40], [68, 40]],
+        "entries": [{ "edge": 3, "width": 5 }] }] } }] }
+    """;
+
+    [Test]
+    public async Task The_wall_of_an_enclosure_closes_every_way_to_the_room_but_its_entry()
+    {
+        var south = Columns.Of(new ColumnRect(75, 50, 85, 90));
+        var entry = Columns.Of(new ColumnRect(60, 20, 68, 30));
+        Columns[] Lanes(string operation, string? layer) =>
+            [.. BoardReading.Of(Enclosed(operation), PlayIds.Assign(new MapIntent
+            {
+                Spawns = [new SpawnIntent { Team = "red", Point = new Pt(5, 12, 85), Protection = [new Rectangle(2, 82, 8, 88)] }],
+                Wools = [new WoolIntent { Owner = "red", Color = "blue", Spawn = new Pt(80, 8, 25), Layer = layer, Protection = [new Rectangle(75, 20, 85, 30)] }],
+                Build = new BuildIntent { Areas = [new Rectangle(0, -10, 50, 0)] },
+            }))!.Where(region => region.Word == BoardRegions.Lane).Select(region => region.Columns)];
+
+        await Assert.That(Lanes("add", null).Any(lane => lane.Overlaps(south))).IsTrue();
+        var enclosed = Lanes("enclose", PgmStudio.Build.Sketch.Enclosure.PartsLayerOf("hall")).Single();
+        await Assert.That(enclosed.Overlaps(south)).IsFalse();
+        await Assert.That(enclosed.Overlaps(entry)).IsTrue();
     }
 }

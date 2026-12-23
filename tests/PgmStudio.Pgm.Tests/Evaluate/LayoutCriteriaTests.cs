@@ -38,7 +38,7 @@ public sealed class LayoutCriteriaTests
     public async Task A_board_without_a_region_of_the_word_is_not_asked_how_many_it_has()
     {
         var board = BoardTestSupport.SketchContext(Ground(), 1);
-        foreach (var criterion in new[] { LayoutCriteria.CrossingCount, LayoutCriteria.TeamSideCuts, LayoutCriteria.HoleCount, LayoutCriteria.FrontLineCount, LayoutCriteria.FrontLineWidth, LayoutCriteria.MiddleZoneWidth, LayoutCriteria.MiddleZoneLength })
+        foreach (var criterion in new[] { LayoutCriteria.CrossingCount, LayoutCriteria.TeamSideCuts, LayoutCriteria.HoleCount, LayoutCriteria.FrontLineCount, LayoutCriteria.FrontLineWidth, LayoutCriteria.LaneWidth, LayoutCriteria.LaneLength, LayoutCriteria.MiddleZoneWidth, LayoutCriteria.MiddleZoneLength })
             await Assert.That(CriteriaCatalogue.Judge(board.Space, criterion)).IsEmpty().Because(criterion.Name);
     }
 
@@ -61,6 +61,33 @@ public sealed class LayoutCriteriaTests
         await Assert.That(judged.Measured).IsEqualTo(wool.Board.FrontlineRuns.Max(run => run.Width) * wool.Board.Cell);
         await Assert.That(CriteriaCatalogue.Judge(destroy.Space, LayoutCriteria.FrontLineWidth)).IsEmpty();
         await Assert.That(CriteriaCatalogue.Judge(destroy.Space, LayoutCriteria.FrontLineCount)).IsNotEmpty();
+    }
+
+    // A block of land with a lane leaving it eastward, narrowed to a neck halfway, and the room at its end.
+    private static EvalContext Lane(int width, int length, int neck)
+    {
+        const int from = 40;
+        var room = new Rectangle(from + length, 10, from + length + 10, 10 + width);
+        return BoardTestSupport.SketchContext(new TestBoard("none")
+            .Land(0, 0, from, 40, 9).Land(from, 10, from + length / 2, 10 + width, 9)
+            .Land(from + length / 2, 10, from + length / 2 + 4, 10 + neck, 9).Land(from + length / 2 + 4, 10, from + length + 10, 10 + width, 9)
+            .Spawn(new Rectangle(0, 30, 8, 38), new Pt(4, 9, 34), 180, Side.North)
+            .Wool(room, new Pt(room.MinX + 5, 9, 10 + width / 2.0))
+            .Build(new Rectangle(0, -10, 40, 0)), 1);
+    }
+
+    [Test]
+    public async Task A_lane_is_as_wide_as_its_narrowest_place_and_as_long_as_the_walk_through_it()
+    {
+        var even = Lane(12, 40, 12);
+        await Assert.That(Measured(even, LayoutCriteria.LaneWidth)!.Value).IsEqualTo(12).Within(1e-6);
+        await Assert.That(Measured(even, LayoutCriteria.LaneLength)!.Value).IsBetween(39, 41);
+        await Assert.That(CriteriaCatalogue.Judge(even.Space, LayoutCriteria.LaneWidth, LayoutCriteria.LaneLength).All(judged => judged.Met)).IsTrue();
+
+        var pinched = CriteriaCatalogue.Judge(Lane(12, 40, 4).Space, LayoutCriteria.LaneWidth).Single();
+        await Assert.That(pinched.Measured!.Value).IsEqualTo(4).Within(1e-6);
+        await Assert.That(pinched.Met).IsFalse();
+        await Assert.That(CriteriaCatalogue.Judge(Lane(12, 90, 12).Space, LayoutCriteria.LaneLength).Single().Met).IsFalse();
     }
 
     // Two sides of a map turned half round, joined by a zone of 4 by 20 or 16 by 8 cells of 4 blocks, for 30 players.
