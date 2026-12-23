@@ -133,7 +133,7 @@ public static class Placer
     public static Func<Column, int> FloorOf(WorldProvenance ground, Stamp stamp, Placement placement, IReadOnlyDictionary<(int X, int Z), int>? below = null)
     {
         int? GroundAt(Column column) =>
-            HeightDifference.GroundAt(ground, column.X, column.Z, below?.GetValueOrDefault(column, int.MaxValue) ?? int.MaxValue);
+            HeightDifference.Ground(ground, column.X, column.Z, below?.GetValueOrDefault(column, int.MaxValue) ?? int.MaxValue)?.Standing;
 
         switch (placement.Height)
         {

@@ -13,7 +13,7 @@ namespace PgmStudio.Measures;
 /// <param name="Ground">The ground a walk runs over.</param>
 /// <param name="Regions">The columns of each <see cref="PlayRegions"/> word.</param>
 /// <param name="Standing">The intent, and where its goals, spawns and wools stand.</param>
-/// <param name="Surface">The course each column's ground tops at.</param>
+/// <param name="Surface">Each column's standing course, one over its highest ground block.</param>
 /// <param name="Mirror">The symmetry the world was built to.</param>
 /// <param name="Uneditable">The columns no player may place or break a block in.</param>
 /// <param name="Board">The regions the board reading names.</param>
@@ -44,11 +44,11 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
         ? [.. teams.Select(team => team.Id)]
         : [.. Stated.Spawns.Select(spawn => spawn.Team).Distinct(StringComparer.OrdinalIgnoreCase)]));
 
-    /// <summary>The highest ground block of <paramref name="column"/>, at course 0 where the space holds no surface there.</summary>
-    public (int X, int Y, int Z) TopOf(Column column) => (column.X, Surface?.GetValueOrDefault(column) ?? 0, column.Z);
+    /// <summary>The standing course over the ground of <paramref name="column"/>, 0 where the space holds no surface there.</summary>
+    public (int X, int Y, int Z) OverGround(Column column) => (column.X, Surface?.GetValueOrDefault(column) ?? 0, column.Z);
 
-    /// <summary>The highest ground block in the corner of a cell of the walked ground.</summary>
-    public (int X, int Y, int Z) TopOfCell(Column cell) => TopOf(cell.FirstBlock(Ground?.BlocksPerCell ?? 1));
+    /// <summary>The standing course over the ground in the corner of a cell of the walked ground.</summary>
+    public (int X, int Y, int Z) OverGroundOfCell(Column cell) => OverGround(cell.FirstBlock(Ground?.BlocksPerCell ?? 1));
 
     /// <summary>Every piece the record holds a block of, in id order.</summary>
     public IReadOnlyList<PieceId> Things => things ??= Subject.Things(Record);

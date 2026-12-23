@@ -12,7 +12,7 @@ public static class StepCriteria
 
     /// <summary>The careful walk of a team holds no step past the limit.</summary>
     public static readonly Criterion WayStepsWalked = Report("way steps walked", CriteriaGroups.Goals,
-        "The careful walk of a team to each spawn and goal climbs and falls within the limit at every step.", Subject.Map, new MeasureAsked(MeasureName.HeightDifference, MeasureWay.Walk, MeasureValue.Greatest, MeasuredPlaces.Step));
+        "The careful walk of a team to each spawn and goal climbs and falls within the limit at every step.", Subject.Map, new MeasureAsked(MeasureName.HeightDifference, MeasureWay.CarefulWalk, MeasureValue.Greatest, MeasuredPlaces.Step));
 
     /// <summary>A shape that climbs is stepped off at both ends.</summary>
     public static readonly Criterion FlightArrives = Report("flight arrives", CriteriaGroups.Pieces,
@@ -24,7 +24,7 @@ public static class StepCriteria
 
     /// <summary>A player leaves a spawn's room by steps within the limit.</summary>
     public static readonly Criterion SpawnExitWalked = Report("spawn exit walked", CriteriaGroups.Goals,
-        "A way out of the room of each spawn climbs and falls within the limit at every step.", Subject.Each(PieceKinds.Spawn), new MeasureAsked(MeasureName.HeightDifference, MeasureWay.Walk, MeasureValue.Least, MeasuredPlaces.Step))
+        "A way out of the room of each spawn climbs and falls within the limit at every step.", Subject.Each(PieceKinds.Spawn), new MeasureAsked(MeasureName.HeightDifference, MeasureWay.WalkOnFoot, MeasureValue.Least, MeasuredPlaces.Step))
         with { Verdict = Severity.Complaint, Alias = LayoutRules.SpawnExitStep };
 
     /// <summary>Every criterion of a single step.</summary>

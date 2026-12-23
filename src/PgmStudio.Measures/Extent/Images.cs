@@ -50,7 +50,7 @@ public static class Images
         {
             var stack = space.Record.StackAt(image.X, image.Z);
             return stack.Any(held => (held.Piece.Kind, held.Piece.Unit) == unit)
-                || courses.Except(stack.Where(held => held.Piece.OfTheGround).Aggregate(default(CourseSet), (all, held) => all.Union(held.Courses))).IsEmpty;
+                || courses.Except(Extent.Held(space.Record, image.X, image.Z, held => held.Piece.OfTheGround)).IsEmpty;
         }
     }
 

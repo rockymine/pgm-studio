@@ -499,7 +499,7 @@ nowhere. `Height.Local` seats each column on its own ground, and `Height.Absolut
 course. An iron cube and a chest stand on the ground; an entrance line follows it column by column; a marker, the
 observer stand, the build outline, a goal's plate, a wool monument and a spawner pad take an absolute course.
 
-**The ground a thing is placed on is read from the build record.** The placer asks `HeightDifference.GroundAt`
+**The ground a thing is placed on is read from the build record.** The placer asks `HeightDifference.Ground`
 for the highest course a ground step laid in each column, kept under the surface of the layer a placement names, so
 a thing placed on the ground measures a height difference of 0 by the same record its measure reads. A test builds
 every fixture board and holds each iron cube, chest, flag banner and entrance line to that 0.

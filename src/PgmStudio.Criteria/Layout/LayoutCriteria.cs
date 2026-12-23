@@ -10,7 +10,7 @@ public static class LayoutCriteria
 
     private static readonly Divisor Teams = new(new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.Teams));
 
-    private static readonly MeasureAsked Walked = new(MeasureName.Distance, MeasureWay.Walk, MeasureValue.Least);
+    private static readonly MeasureAsked Walked = new(MeasureName.Distance, MeasureWay.ShortestWalk, MeasureValue.Least);
 
     private static readonly Other OwnSpawn = new(PieceKinds.Spawn, Whose.Own);
 
@@ -62,11 +62,11 @@ public static class LayoutCriteria
 
     /// <summary>The sides of the two teams of a wool map lie 15 to 40 blocks apart.</summary>
     public static readonly Criterion TeamGapWidth = Complaint("team gap width", "The sides of the two teams of a wool map lie 15 to 40 blocks apart where one zone joins them alone.",
-        new MeasureAsked(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Least, MeasuredPlaces.TeamGap), new Limit("team gap", 15, 40, MeasureUnit.Blocks), LayoutRules.TeamGapWidth);
+        new MeasureAsked(MeasureName.Distance, MeasureWay.Gap, MeasureValue.Least, MeasuredPlaces.TeamGap), new Limit("team gap", 15, 40, MeasureUnit.Blocks), LayoutRules.TeamGapWidth);
 
     /// <summary>Two islands one build zone joins lie 10 to 20 blocks apart.</summary>
     public static readonly Criterion VoidHop = Complaint("void hop", "Two islands one build zone joins lie 10 to 20 blocks apart.",
-        new MeasureAsked(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Least, MeasuredPlaces.VoidHop), new Limit("void hop", 10, 20, MeasureUnit.Blocks), LayoutRules.VoidHop);
+        new MeasureAsked(MeasureName.Distance, MeasureWay.Gap, MeasureValue.Least, MeasuredPlaces.VoidHop), new Limit("void hop", 10, 20, MeasureUnit.Blocks), LayoutRules.VoidHop);
 
     /// <summary>The narrowest lane to a wool room is 10 to 30 blocks wide.</summary>
     public static readonly Criterion LaneWidth = Complaint("lane width", "The narrowest lane to a wool room is 10 to 30 blocks wide.",
@@ -106,7 +106,7 @@ public static class LayoutCriteria
 
     /// <summary>The middle zone keeps 10 blocks to every wool's room.</summary>
     public static readonly Criterion MiddleZoneOffWoolRooms = Complaint("middle zone off wool rooms", "The middle zone comes no nearer than 10 blocks to a wool's room.",
-        new MeasureAsked(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Least, MeasuredPlaces.Room), Limit.Least("middle zone to wool room", BuildZoneCriteria.WoolClearance, MeasureUnit.Blocks),
+        new MeasureAsked(MeasureName.Distance, MeasureWay.Gap, MeasureValue.Least, MeasuredPlaces.Room), Limit.Least("middle zone to wool room", BuildZoneCriteria.WoolClearance, MeasureUnit.Blocks),
         LayoutRules.MidZoneNearWool) with { Subject = Subject.Region(BoardRegions.MiddleZone), Against = PieceKinds.WoolRoom };
 
     /// <summary>A gap at a wool room toward the front is at least 14 blocks wide.</summary>

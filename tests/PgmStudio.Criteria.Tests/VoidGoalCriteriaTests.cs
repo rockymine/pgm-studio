@@ -1,5 +1,6 @@
 using PgmStudio.Intent;
 using PgmStudio.Measures;
+using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Tests;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
@@ -17,7 +18,7 @@ public sealed class VoidGoalCriteriaTests
         foreach (var (minX, minZ, maxX, maxZ) in land) record.LayRect(minX, minZ, maxX, maxZ, 0, 9);
         record.LayRect(0, 0, 0, 0, 10 + over, 12 + over, Red, StampParts.Body);
         var standing = new Standing(new MapIntent { Destroyables = [new DestroyableIntent { Owner = "red", Stamp = Red }] }, record);
-        return Failing.Of(new Space(record, Standing: standing), VoidGoalCriteria.All).Select(fault => fault.Criterion.Name);
+        return Failing.Of(new Space(record, new VoxelWorld(), Standing: standing), VoidGoalCriteria.All).Select(fault => fault.Criterion.Name);
     }
 
     [Test]

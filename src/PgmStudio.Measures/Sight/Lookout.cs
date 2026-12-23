@@ -41,7 +41,7 @@ public static class Lookout
         {
             var ground = space.Once("under sky", () => walked.Uncovered(HeightDifference.Floating(space.Record, blocks: 1)));
             return new Held<Sought>(Walk.SeatBy(box, ground) is { } seat
-                ? new Sought(box, seat, ground, Outlook.From(seat, ground, box, Stops(world), WalkAim.Reach)) : null);
+                ? new Sought(box, seat, ground, Outlook.From(seat, ground, box, Sightline.Stops(world), Walks.Aim(MeasureWay.FewestBlocksWalk))) : null);
         }).Value;
     }
 
@@ -52,10 +52,10 @@ public static class Lookout
         var approaches = new List<Approach>();
         foreach (var spawn in space.Placed.Where(start => start.Word == from && !start.Beside(placed)))
         {
-            if (Walk.Between(spawn.Seat, sought.Seat, sought.Ground, WalkAim.Reach) is not { } way) continue;
+            if (Walks.Between(spawn.Seat, sought.Seat, sought.Ground, MeasureWay.FewestBlocksWalk) is not { } way) continue;
             var hiders = new List<(int X, int Y, int Z)>();
             double? seen = null;
-            foreach (var glance in Sight.Along(way.Places, sought.Ground.BlocksPerCell, sought.Box, Stops(space.World!)))
+            foreach (var glance in Sight.Along(way.Places, sought.Ground.BlocksPerCell, sought.Box, Sightline.Stops(space.World!)))
             {
                 if (glance.Blocker is { } hider) hiders.Add(hider);
                 if (!glance.Ahead) continue;
@@ -79,9 +79,6 @@ public static class Lookout
         var cells = record.BlocksOf(room).Where(entry => !entry.Value.Intersect(courses).IsEmpty).Select(entry => entry.Key).ToList();
         return ColumnRect.Around(cells).Box(floor, floor + RoomCourses - 1);
     }
-
-    private static Func<int, int, int, bool> Stops(VoxelWorld world) =>
-        (x, y, z) => Sightline.Stops(world, x, y, z);
 
     private sealed record Held<T>(T? Value) where T : class;
 }

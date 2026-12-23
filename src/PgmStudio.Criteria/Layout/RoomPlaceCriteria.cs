@@ -14,7 +14,7 @@ public static class RoomPlaceCriteria
 
     /// <summary>The pad of a room keeps 1 block from the walls of the room.</summary>
     public static readonly Criterion PadOffTheWalls = Criterion.Complaint("pad off the walls", CriteriaGroups.Goals,
-        "The pad of a room keeps 1 block from the walls of the room.", Subject.Region(LayoutRoles.RoomPad), new MeasureAsked(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Least),
+        "The pad of a room keeps 1 block from the walls of the room.", Subject.Region(LayoutRoles.RoomPad), new MeasureAsked(MeasureName.Distance, MeasureWay.Gap, MeasureValue.Least),
         Limit.Least("pad to wall", RoomFrames.PadWallClearance, MeasureUnit.Blocks)) with { Against = LayoutRoles.RoomInside, Alias = RoomFrameRules.PadClearance };
 
     /// <summary>Every one of them, each a complaint.</summary>

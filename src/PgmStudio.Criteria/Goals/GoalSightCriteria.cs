@@ -8,7 +8,7 @@ public static class GoalSightCriteria
 {
     /// <summary>A player walks from the goal to open sky within <see cref="SkyWalkMost"/> blocks (OB40).</summary>
     public static readonly Criterion GoalNearOpenSky = Criterion.Complaint("goal near open sky", CriteriaGroups.Goals,
-        "A player walks from the goal to open sky within the limit.", Subject.Region(PlayRegions.Goal), new MeasureAsked(MeasureName.Distance, MeasureWay.Walk, MeasureValue.Least, MeasuredPlaces.OpenSky), Limit.Most(nameof(SkyWalkMost), SkyWalkMost, MeasureUnit.Blocks)) with { Alias = ObjectiveRules.GoalBuried };
+        "A player walks from the goal to open sky within the limit.", Subject.Region(PlayRegions.Goal), new MeasureAsked(MeasureName.Distance, MeasureWay.FewestBlocksWalk, MeasureValue.Least, MeasuredPlaces.OpenSky), Limit.Most(nameof(SkyWalkMost), SkyWalkMost, MeasureUnit.Blocks)) with { Alias = ObjectiveRules.GoalBuried };
 
     /// <summary>At least <see cref="SeenFromLeast"/> of the ground within its reach sees the goal (OB41).</summary>
     public static readonly Criterion GoalSeenAround = Criterion.Complaint("goal seen around", CriteriaGroups.Goals,

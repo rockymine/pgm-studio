@@ -11,11 +11,15 @@ public static class BuildZones
     /// <summary>Each run of touching zone columns.</summary>
     public static IReadOnlyList<Columns> Pieces(Space space) =>
         Judged(space) is null ? []
-        : space.Once(nameof(Pieces), () => Columns.Of(space.Zones.Zone.Select(cell => (Column)cell)).Components());
+        : Stated(space);
+
+    /// <summary>Each run of touching columns of the stated zone, on a drawn map too.</summary>
+    public static IReadOnlyList<Columns> Stated(Space space) =>
+        space.Once(nameof(Stated), () => Columns.Of(space.Zones.Zone.Select(cell => (Column)cell)).Components());
 
     /// <summary>How many columns of a zone piece lie over void.</summary>
     public static int OverVoid(Space space, Columns piece) =>
-        piece.Count(cell => Extent.Void(space.World!, space.Record, cell.X, cell.Z, space.Zones.Floor));
+        piece.Count(cell => Extent.Void(space, cell));
 
     /// <summary>Each two zone pieces that meet at a corner alone.</summary>
     public static IReadOnlyList<(Columns First, Columns Second)> Corners(Space space)
@@ -44,7 +48,7 @@ public static class BuildZones
     public static IReadOnlyList<ZoneGaps.Gap> Slits(Space space) =>
         Judged(space) is not { } zones ? []
         : ZoneGaps.Of(Extent.GridOf(space.World!, space.Record, zones.Zone, zones.Floor),
-            cell => !Extent.Void(space.World!, space.Record, cell.X, cell.Z, zones.Floor));
+            cell => !Extent.Void(space, cell));
 
     /// <summary>Whether a piece holds ground nearer to either of two teams.</summary>
     public static bool Between(Space space, Columns piece)

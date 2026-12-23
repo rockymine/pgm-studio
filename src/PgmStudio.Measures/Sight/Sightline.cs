@@ -9,10 +9,9 @@ public static class Sightline
     /// <summary>Whether a player standing at <paramref name="seat"/> sees the subject, or null where nothing is built to look through.</summary>
     public static bool? Sees(Space space, WalkPlace seat, Subject subject) =>
         space.World is { } world && Extent.Box(space.Record, subject) is { } box
-            ? Sight.Sees(Sight.EyeAt(seat.X, seat.Y, seat.Z), box,
-                (x, y, z) => Stops(world, x, y, z))
+            ? Sight.Sees(Sight.EyeAt(seat.X, seat.Y, seat.Z), box, Stops(world))
             : null;
 
-    /// <summary>Whether the block at x, y, z stops a player's eye.</summary>
-    public static bool Stops(IBlockSource world, int x, int y, int z) => BlockRead.Of(world, x, y, z).StopsSight;
+    /// <summary>The question whether the block at x, y, z stops a player's eye.</summary>
+    public static Func<int, int, int, bool> Stops(IBlockSource world) => (x, y, z) => BlockRead.Of(world, x, y, z).StopsSight;
 }

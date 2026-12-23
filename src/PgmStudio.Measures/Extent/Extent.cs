@@ -78,11 +78,28 @@ public static class Extent
         IReadOnlyList<(double X, double Z)> first, IReadOnlyList<(double X, double Z)> second, int floor = 0) =>
         ZoneFront.Read(GridOf(world, record, zone, floor), first, second);
 
+    /// <summary>The courses of a column the record holds a block in, of the pieces <paramref name="counted"/> takes or of all.</summary>
+    public static CourseSet Held(WorldProvenance record, int x, int z, Func<ColumnPiece, bool>? counted = null)
+    {
+        var courses = default(CourseSet);
+        foreach (var held in record.StackAt(x, z))
+            if (counted?.Invoke(held) != false) courses = courses.Union(held.Courses);
+        return courses;
+    }
+
+    /// <summary>Whether the ground owns block x, y, z.</summary>
+    public static bool OfTheGround(WorldProvenance record, int x, int y, int z) => record.BlockAt(x, y, z)?.Piece.OfTheGround == true;
+
     /// <summary>Whether a column is void: no block at the floor course and no ground block from it up.</summary>
     /// <param name="floor">The floor course, or a stated kill height.</param>
     public static bool Void(VoxelWorld world, WorldProvenance record, int x, int z, int floor = 0) =>
-        BlockRead.Of(world, x, floor, z).IsAir
-        && !record.StackAt(x, z).Any(held => held.Piece.OfTheGround && held.Courses.Highest >= floor);
+        BlockRead.Of(world, x, floor, z).IsAir && !(HeightDifference.Ground(record, x, z)?.Top >= floor);
+
+    /// <summary>Whether a column of a built map is void from its floor course or kill height up.</summary>
+    public static bool Void(Space space, Column column) => Void(space.World!, space.Record, column.X, column.Z, space.Zones.Floor);
+
+    /// <summary>Whether a column of a built map is land with void on one of its four sides.</summary>
+    public static bool Rim(Space space, Column column) => !Void(space, column) && column.Beside().Any(beside => Void(space, beside));
 
     /// <summary>How far out from a face the void starts for the face to be on it, in blocks.</summary>
     public const int FaceReach = 3;

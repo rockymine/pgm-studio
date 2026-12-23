@@ -21,8 +21,7 @@ public static class RoomGaps
     /// <summary>The narrowest gap at each authored room, three blocks along it or more, or null without a board reading.</summary>
     public static IReadOnlyList<RoomGap>? Of(Space space, string word, bool towardFront)
     {
-        if (RegionCount.Of(space, BoardRegions.Island) is not { } islands) return null;
-        var land = space.Once("land of the board", () => islands.Aggregate(Columns.Empty, (all, island) => all.Union(island.Columns)));
+        if (RegionCount.Land(space) is not { } land) return null;
         var zone = Columns.Of(space.Zones.Zone.Select(cell => (Column)cell))
             .Union(Columns.Of((space.Stated.WaterLanes?.Rects ?? []).SelectMany(lane => lane.Cells()).Select(cell => (Column)cell)));
         return

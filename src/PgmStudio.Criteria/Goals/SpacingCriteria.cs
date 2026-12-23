@@ -6,7 +6,7 @@ namespace PgmStudio.Criteria;
 /// <summary>The criteria that monuments, cores, wools and spawns stand the walking distances apart their rules state, over the built ground.</summary>
 public static class SpacingCriteria
 {
-    private static readonly MeasureAsked Walked = new(MeasureName.Distance, MeasureWay.Walk, MeasureValue.Least);
+    private static readonly MeasureAsked Walked = new(MeasureName.Distance, MeasureWay.FewestBlocksWalk, MeasureValue.Least);
 
     private static readonly Other OwnSpawn = new(PieceKinds.Spawn, Whose.Own);
 
@@ -48,11 +48,11 @@ public static class SpacingCriteria
 
     /// <summary>A goal's own team walks to it from its nearest spawn placing no block.</summary>
     public static readonly Criterion GoalWalkedTo = Goal("goal walked to",
-        "A goal's own team walks to it from its nearest spawn placing no block.", new MeasureAsked(MeasureName.Distance, MeasureWay.Walk, MeasureValue.Count, MeasuredPlaces.PlacedBlocks), OwnSpawn);
+        "A goal's own team walks to it from its nearest spawn placing no block.", new MeasureAsked(MeasureName.Distance, MeasureWay.FewestBlocksWalk, MeasureValue.Count, MeasuredPlaces.PlacedBlocks), OwnSpawn);
 
     /// <summary>The careful walk from the goal's own team's nearest spawn climbs no stretch steeper than <see cref="SteepestClimb"/>.</summary>
     public static readonly Criterion GoalClimbedGently = Goal("goal climbed gently",
-        "The careful walk from a goal's own team's nearest spawn climbs no stretch as steep as the limit.", new MeasureAsked(MeasureName.HeightDifference, MeasureWay.Walk, MeasureValue.Greatest), OwnSpawn,
+        "The careful walk from a goal's own team's nearest spawn climbs no stretch as steep as the limit.", new MeasureAsked(MeasureName.HeightDifference, MeasureWay.CarefulWalk, MeasureValue.Greatest), OwnSpawn,
         Limit.Most(nameof(SteepestClimb), SteepestClimb - 1, MeasureUnit.Degrees));
 
     /// <summary>A goal stands behind the front <see cref="FrontShare"/> of its own team's land, counted from the front toward the back.</summary>

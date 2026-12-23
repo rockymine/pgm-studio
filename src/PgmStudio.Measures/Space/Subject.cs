@@ -54,12 +54,8 @@ public readonly record struct Subject(SubjectKind Kind, string? Word = null, str
     public IReadOnlyDictionary<(int X, int Z), CourseSet> BlocksIn(WorldProvenance record) => record.BlocksOf(Thing(), Part);
 
     /// <summary>The blocks of a column owned by anything outside the subject, given the subject's own blocks.</summary>
-    public static CourseSet Others(WorldProvenance record, (int X, int Z) cell, IReadOnlyDictionary<(int X, int Z), CourseSet> own)
-    {
-        var others = default(CourseSet);
-        foreach (var held in record.StackAt(cell.X, cell.Z)) others = others.Union(held.Courses);
-        return others.Except(own.GetValueOrDefault(cell));
-    }
+    public static CourseSet Others(WorldProvenance record, (int X, int Z) cell, IReadOnlyDictionary<(int X, int Z), CourseSet> own) =>
+        Extent.Held(record, cell.X, cell.Z).Except(own.GetValueOrDefault(cell));
 
     /// <summary>Every thing the record holds a block of, of <paramref name="kind"/> where given, in id order.</summary>
     public static IReadOnlyList<PieceId> Things(WorldProvenance record, string? kind = null) =>

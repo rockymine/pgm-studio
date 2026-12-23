@@ -8,11 +8,11 @@ internal static class StepReadings
 {
     private const int LeastRise = 2;
 
-    /// <summary>Every step past a walked one on the ways of each team, on the walk of <paramref name="aim"/>.</summary>
-    internal static TakesReading Stepped(WalkAim aim) => (space, subject, against, broken) =>
+    /// <summary>Every step past a walked one on the ways of each team, on the walk of <paramref name="walk"/>.</summary>
+    internal static TakesReading Stepped(MeasureWay walk) => (space, subject, against, broken) =>
         space.Ground is not { } ground || space.Stated.Spawns.Count == 0 ? null
-        : from way in TeamWays.All(space, aim)
-          let path = TeamWays.Path(space, way, aim)
+        : from way in TeamWays.All(space, Walks.Aim(walk))
+          let path = TeamWays.Path(space, way, Walks.Aim(walk))
           where path is not null
           from step in Steps.Along(path, ground)
           where !Step.IsWalked(step.Height)

@@ -20,13 +20,10 @@ public static class EnclosureVoids
         var roof = own.Values.Max(courses => courses.Highest);
         return (open,
         [
-            .. open.Select(cell => (Cell: cell, Roof: RoofOver(space.Record, cell, own.GetValueOrDefault(cell), roof)))
+            .. open.Select(cell => (Cell: cell, Roof: Math.Min(Cover.Roof(space.Record, cell.X, -1, cell.Z, held => held.Part == StampParts.Roof)?.Course ?? int.MaxValue,
+                    own.TryGetValue(cell, out var courses) ? courses.Lowest : roof)))
                 .Select(column => Cover.FreeOver(world, column.Cell.X, -1, column.Cell.Z).Until is { } lowest && lowest.At.Y < column.Roof ? lowest.At : default((int X, int Y, int Z)?))
                 .OfType<(int X, int Y, int Z)>(),
         ]);
     }
-
-    private static int RoofOver(WorldProvenance record, Column cell, CourseSet own, int roof) =>
-        record.StackAt(cell.X, cell.Z).Where(held => held.Part == StampParts.Roof).Select(held => held.Courses.Lowest)
-            .Append(own.IsEmpty ? roof : own.Lowest).Min();
 }
