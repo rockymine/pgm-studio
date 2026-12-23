@@ -10,10 +10,10 @@ internal static class Statements
         ["pointsNamed"] = PointsNamed,
     };
 
-    private static IEnumerable<Reading>? ObserverStated(Space space, Subject map, string? against, int broken) =>
+    private static IEnumerable<Reading>? ObserverStated(Space space, Subject map, Other? against, int broken) =>
         space.Standing?.Intent is { } intent ? [new(intent.Observer is not null, Says: "no observer spawn", Where: [])] : null;
 
-    private static IEnumerable<Reading>? PointsNamed(Space space, Subject map, string? against, int broken)
+    private static IEnumerable<Reading>? PointsNamed(Space space, Subject map, Other? against, int broken)
     {
         if (space.Standing?.Intent is not { ControlPoints: { Count: > 0 } points } intent) return null;
         var words = Compass.Concat((intent.Teams ?? []).SelectMany(team => new[] { team.Id, team.Name }).Where(word => word.Length > 0)).ToList();

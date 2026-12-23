@@ -365,21 +365,26 @@ public sealed record CriteriaReadDto(IReadOnlyList<CriterionDto> Criteria, IRead
 /// <param name="Kind">The piece kind or region judged, or null.</param>
 /// <param name="Part">The part judged, or null for the whole thing.</param>
 /// <param name="Against">The kind, part, stage or region measured to, or null.</param>
-/// <param name="Reads">The relation or measure kind read, or null.</param>
-/// <param name="Measure">The catalogued measure kind behind it, or null.</param>
+/// <param name="Whose">Whose the thing measured to is, or null.</param>
+/// <param name="Relation">The relation or statement it names, or null.</param>
+/// <param name="Measure">What is measured, or null for a statement.</param>
+/// <param name="Way">How it is measured, or null for a statement.</param>
+/// <param name="Value">How many readings become one number, or null for a statement.</param>
+/// <param name="Found">What the measure looks for by itself, or null.</param>
 /// <param name="Limits">The numbers it holds the reading to.</param>
 /// <param name="Verdict">The verdict where it is not met, or null for a report.</param>
 /// <param name="Met">How many subjects meet it.</param>
-/// <param name="Over">What the reading is divided by, or null.</param>
-public sealed record CriterionDto(string Name, string Group, string Asks, string? Kind, string? Part, string? Against, string? Reads,
-    string? Measure, IReadOnlyList<LimitDto> Limits, Severity? Verdict, int Met, string? Over);
+/// <param name="Over">What the reading is divided by, in words, or null.</param>
+public sealed record CriterionDto(string Name, string Group, string Asks, string? Kind, string? Part, string? Against, Whose? Whose,
+    string? Relation, MeasureName? Measure, MeasureWay? Way, MeasureValue? Value, string? Found, IReadOnlyList<LimitDto> Limits, Severity? Verdict, int Met, string? Over);
 
 /// <summary>One of a criterion's or a term's limits.</summary>
 /// <param name="Name">The limit's name.</param>
 /// <param name="Low">The least value that meets it, or null.</param>
 /// <param name="High">The greatest value that meets it, or null.</param>
-/// <param name="Unit">What the numbers count.</param>
-public sealed record LimitDto(string Name, double? Low, double? High, string Unit);
+/// <param name="Unit">The unit of the numbers.</param>
+/// <param name="Counts">What a count counts, or null.</param>
+public sealed record LimitDto(string Name, double? Low, double? High, MeasureUnit Unit, string? Counts);
 
 /// <summary>One criterion judged on one subject.</summary>
 /// <param name="Criterion">The criterion's name.</param>

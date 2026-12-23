@@ -67,11 +67,11 @@ public static class Losses
         return [.. stacks.Values.SelectMany(stack => stack.Lost)];
     }
 
-    /// <summary>The percent of the blocks <paramref name="subject"/> laid that <paramref name="lost"/> takes, colours aside.</summary>
+    /// <summary>The share of the blocks <paramref name="subject"/> laid that <paramref name="lost"/> takes, colours aside.</summary>
     public static double Share(WorldProvenance record, Subject subject, IEnumerable<Loss> lost)
     {
         var gone = lost.Where(loss => loss.How != Taken.Coloured).Sum(loss => loss.Courses.Count);
-        return gone == 0 ? 0 : 100.0 * gone / (gone + subject.BlocksIn(record).Values.Sum(courses => courses.Count));
+        return gone == 0 ? 0 : (double)gone / (gone + subject.BlocksIn(record).Values.Sum(courses => courses.Count));
     }
 
     private static void Take(Stack stack, BuildStep step, Taken how, (int X, int Z) cell, CourseSet courses)

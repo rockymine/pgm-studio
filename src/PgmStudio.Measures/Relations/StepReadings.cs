@@ -20,7 +20,7 @@ internal static class StepReadings
           select Of(ways.Key, $"on the way of {string.Join(" and ", ways.Select(way => way.Team).Distinct())} to {ways.First().To}", Subject.Map);
 
     /// <summary>At each end of a climbing shape, the least step off it onto other ground.</summary>
-    internal static IEnumerable<Reading>? OffItsEnd(Space space, Subject subject, string? against, int broken)
+    internal static IEnumerable<Reading>? OffItsEnd(Space space, Subject subject, Other? against, int broken)
     {
         if (space.Ground is not { } ground) return null;
         var standing = space.Once(nameof(Distance.Standing), () => Distance.Standing(space, ground));
@@ -33,7 +33,7 @@ internal static class StepReadings
     }
 
     /// <summary>For each patch of a region, the highest step off it onto other ground, or that it holds no ground.</summary>
-    internal static IEnumerable<Reading>? OffTheRegion(Space space, Subject subject, string? against, int broken)
+    internal static IEnumerable<Reading>? OffTheRegion(Space space, Subject subject, Other? against, int broken)
     {
         if (space.Ground is not { } ground || space.Regions?.GetValueOrDefault(subject.Word!) is not { IsEmpty: false } region) return null;
         return region.Components().SelectMany(patch =>
@@ -45,7 +45,7 @@ internal static class StepReadings
     }
 
     /// <summary>The highest step on the easiest way out of a spawn's room.</summary>
-    internal static IEnumerable<Reading>? OutOfTheRoom(Space space, Subject subject, string? against, int broken) =>
+    internal static IEnumerable<Reading>? OutOfTheRoom(Space space, Subject subject, Other? against, int broken) =>
         PlacedReadings.At(space, subject) is { Seat: var seat }
             && Steps.LeastOut(space, seat, Subject.Columns(space.Record, PieceKinds.Spawn)) is { } height
                 ? [new Reading(Value: height, Where: [Under(seat)], Says: $"every way out has a step of {height} blocks")] : null;

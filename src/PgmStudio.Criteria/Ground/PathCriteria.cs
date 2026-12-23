@@ -9,21 +9,21 @@ public static class PathCriteria
 {
     /// <summary>The ground on either side of a path's line lies within <see cref="Tilt"/> blocks of each other.</summary>
     public static readonly Criterion PathLevelAcross = Criterion.Complaint("pathLevelAcross", CriteriaGroups.Ground,
-        "The ground on either side of a path's line lies within Tilt blocks of each other.", Subject.Each(PieceKinds.Stroke), "heightDifference across", Limit.Most(nameof(Tilt), Tilt - 1, "blocks"));
+        "The ground on either side of a path's line lies within Tilt blocks of each other.", Subject.Each(PieceKinds.Stroke), new MeasureAsked(MeasureName.HeightDifference, MeasureWay.Across, MeasureValue.Greatest), Limit.Most(nameof(Tilt), Tilt - 1, MeasureUnit.Blocks));
 
     /// <summary>Each block of a path is at most one step up or down from the one before.</summary>
     public static readonly Criterion PathWalkedAlong = Criterion.Complaint("pathWalkedAlong", CriteriaGroups.Ground,
-        "Each block of a path is at most one step up or down from the one before.", Subject.Each(PieceKinds.Stroke), "heightDifference along",
-        Limit.Most(nameof(Step.MaxWalk), Step.MaxWalk, "blocks"));
+        "Each block of a path is at most one step up or down from the one before.", Subject.Each(PieceKinds.Stroke), new MeasureAsked(MeasureName.HeightDifference, MeasureWay.Along, MeasureValue.Greatest),
+        Limit.Most(nameof(Step.MaxWalk), Step.MaxWalk, MeasureUnit.Blocks));
 
     /// <summary>A path lays at most <see cref="Overlaid"/> blocks over blocks a built thing laid.</summary>
     public static readonly Criterion PathOverNothingBuilt = Criterion.Complaint("pathOverNothingBuilt", CriteriaGroups.Ground,
-        "A path lays at most Overlaid blocks over blocks a built thing laid.", Subject.Each(PieceKinds.Stroke), "extent laid over", Limit.Most(nameof(Overlaid), Overlaid, "blocks"));
+        "A path lays at most Overlaid blocks over blocks a built thing laid.", Subject.Each(PieceKinds.Stroke), new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.LaidOver), Limit.Most(nameof(Overlaid), Overlaid, MeasureUnit.Count, "blocks"));
 
     /// <summary>A stroke lays no column inside the outer ring of a building's footprint.</summary>
     public static readonly Criterion StrokeOutsideBuildings = Criterion.Complaint("strokeOutsideBuildings", CriteriaGroups.Ground,
-        "A stroke lays no column inside the outer ring of a building's footprint.", Subject.Each(PieceKinds.Stroke), "extent inside",
-        Limit.Most("columns inside", 0, "columns")) with { Against = PieceKinds.House };
+        "A stroke lays no column inside the outer ring of a building's footprint.", Subject.Each(PieceKinds.Stroke), new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.InsideWalls),
+        Limit.Most("columns inside", 0, MeasureUnit.Columns)) with { Against = PieceKinds.House };
 
     /// <summary>How many blocks of a built thing a path may lay over.</summary>
     public const int Overlaid = 0;

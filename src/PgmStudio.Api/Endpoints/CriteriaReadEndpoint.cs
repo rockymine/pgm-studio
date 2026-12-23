@@ -49,9 +49,7 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
               + (reading.Halves is { } halves ? $", halves shifted {halves.Low} and {halves.High}" : "")
               + (reading.Diagonal ? ", read across the slanted line between the teams" : "") + (reading.Joined ? ", halves joined by ground" : "");
         var criteria = CriteriaCatalogue.All
-            .Select(criterion => new CriterionDto(criterion.Name, criterion.Group, criterion.Asks, criterion.Subject.Word, criterion.Subject.Part, criterion.Against, criterion.Reads,
-                CriteriaCatalogue.Measure(criterion), [.. criterion.Limits.Select(held => new LimitDto(held.Name, held.Low, held.High, held.Unit))],
-                criterion.Verdict, met.GetValueOrDefault(criterion), criterion.Over))
+            .Select(criterion => Dto(criterion, met.GetValueOrDefault(criterion)))
             .ToList();
 
         if (TextAnswer.Wanted(HttpContext))
@@ -60,6 +58,14 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
             return;
         }
         await Send.OkAsync(new CriteriaReadDto(criteria, [.. judged.Where(judgement => listsMet || !judgement.Met).Select(judgement => Dto(judgement, limit))], front), ct);
+    }
+
+    private static CriterionDto Dto(Criterion criterion, int met)
+    {
+        var read = CriteriaCatalogue.Measure(criterion);
+        return new(criterion.Name, criterion.Group, criterion.Asks, criterion.Subject.Word, criterion.Subject.Part, criterion.Against?.Word, criterion.Against?.Whose,
+            criterion.Relation, read?.Measure, read?.Way, read?.Value, read?.Found,
+            [.. criterion.Limits.Select(held => new LimitDto(held.Name, held.Low, held.High, held.Unit, held.Counts))], criterion.Verdict, met, criterion.Over?.ToString());
     }
 
     private static JudgementDto Dto(Judgement judgement, int limit) =>
@@ -81,8 +87,8 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
         {
             var own = byName[criterion.Name].ToList();
             if (own.Count == 0) continue;
-            var limits = criterion.Limits.Count == 0 ? "" : ", " + string.Join(", ", criterion.Limits.Select(held => $"{held.Name} {held.Words} {held.Unit}"));
-            lines.Add($"{criterion.Name} ({criterion.Reads ?? "statement"}{(criterion.Over is { } over ? $" over {over}" : "")}{limits}): {own.Count(judgement => judgement.Met)} met, "
+            var limits = criterion.Limits.Count == 0 ? "" : ", " + string.Join(", ", criterion.Limits.Select(held => $"{held.Name} {held.Words} {held.Counts ?? held.Unit.Spoken()}"));
+            lines.Add($"{criterion.Name} ({criterion.Relation ?? $"{criterion.Reads}"}{(criterion.Against is { } other ? $", to {other}" : "")}{(criterion.Over is { } over ? $", over {over}" : "")}{limits}): {own.Count(judgement => judgement.Met)} met, "
                       + $"{own.Count(judgement => !judgement.Met)} {(criterion.Verdict is null ? "reported" : "fail")}");
             lines.AddRange(own.Where(judgement => !judgement.Met).Select(judgement =>
                 $"  {(criterion.Verdict is null ? "REPORT" : "FAILS")} {judgement.Subject}"

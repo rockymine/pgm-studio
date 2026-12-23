@@ -7,13 +7,14 @@ namespace PgmStudio.Measures;
 
 internal static class PlacedReadings
 {
-    internal static IEnumerable<Reading>? ToOwn(Space space, Subject subject, string? against, int broken) => To(space, subject, against!, own: true);
+    internal static IEnumerable<Reading>? Walked(Space space, Subject subject, Other? against, int broken) =>
+        At(space, subject) is { } from && Ways.Shortest(space, from, against!.Word, against.Whose == Whose.Own) is { } way
+            ? [new(Value: way.Cost.Distance, Where: from.Blocks, Against: way.To.Subject, Says: $"{way.Cost.Distance} blocks walked to {way.To.Subject}")]
+            : null;
 
-    internal static IEnumerable<Reading>? ToEnemy(Space space, Subject subject, string? against, int broken) => To(space, subject, against!, own: false);
-
-    internal static IEnumerable<Reading>? Steepness(Space space, Subject subject, string? against, int broken)
+    internal static IEnumerable<Reading>? Steepness(Space space, Subject subject, Other? against, int broken)
     {
-        if (At(space, subject) is not { } to || Ways.Steepest(space, to, against!) is not var (from, climb)) return null;
+        if (At(space, subject) is not { } to || Ways.Steepest(space, to, against!.Word) is not var (from, climb)) return null;
         return
         [
             new(Value: climb.Degrees, Where: to.Blocks, Against: from.Subject,
@@ -22,7 +23,7 @@ internal static class PlacedReadings
         ];
     }
 
-    internal static IEnumerable<Reading>? Behind(Space space, Subject subject, string? against, int broken)
+    internal static IEnumerable<Reading>? Behind(Space space, Subject subject, Other? against, int broken)
     {
         if (At(space, subject) is not { } goal
             || TeamLands.Of(space).FirstOrDefault(land => string.Equals(land.Team, goal.Team, StringComparison.OrdinalIgnoreCase)) is not { } land) return null;
@@ -39,16 +40,16 @@ internal static class PlacedReadings
         ];
     }
 
-    internal static IEnumerable<Reading>? ToLine(Space space, Subject subject, string? against, int broken)
+    internal static IEnumerable<Reading>? ToLine(Space space, Subject subject, Other? against, int broken)
     {
-        if (At(space, subject) is not { } goal || Ways.ToLine(space, subject.Thing(), against!) is not { } nearest) return null;
-        return [new(Value: nearest, Where: goal.Blocks, Says: $"the nearest line of {against} is {nearest} blocks off")];
+        if (At(space, subject) is not { } goal || Ways.ToLine(space, subject.Thing(), against!.Word) is not { } nearest) return null;
+        return [new(Value: nearest, Where: goal.Blocks, Says: $"the nearest line of {against.Word} is {nearest} blocks off")];
     }
 
-    internal static IEnumerable<Reading>? FromDoors(Space space, Subject room, string? against, int broken)
+    internal static IEnumerable<Reading>? FromDoors(Space space, Subject room, Other? against, int broken)
     {
         if (space.Ground is not { } ground) return null;
-        var found = space.Once($"columns {against}", () => Subject.Columns(space.Record, against!, against));
+        var found = space.Once($"columns {against!.Word}", () => Subject.Columns(space.Record, against.Word, against.Word));
         var far = RoomFloor.Doors(space.Record, ground, room).Select(entry => entry.Door).Distinct()
             .Where(door => ((Column)door.Cell).NearestWithin(broken - 1, cell => found.Contains(cell)) is null).ToList();
         if (far.Count == 0) return [];
@@ -56,11 +57,11 @@ internal static class PlacedReadings
         return
         [
             new(nearest is not null, nearest, Where: [.. far.Select(door => (door.X, door.Y - 1, door.Z))],
-                Says: nearest is null ? $"the map has no {against}" : $"{nearest} columns from a door to the nearest {against}"),
+                Says: nearest is null ? $"the map has no {against.Word}" : $"{nearest} blocks from a door to the nearest {against.Word}"),
         ];
     }
 
-    internal static IEnumerable<Reading>? FacesOnVoid(Space space, Subject room, string? against, int broken)
+    internal static IEnumerable<Reading>? FacesOnVoid(Space space, Subject room, Other? against, int broken)
     {
         if (Faces(space, room) is not { } faces || Extent.Box(space.Record, room) is not { } box) return null;
         return
@@ -80,7 +81,7 @@ internal static class PlacedReadings
             ])
             : null;
 
-    internal static IEnumerable<Reading>? Turned(Space space, Subject subject, string? against, int broken)
+    internal static IEnumerable<Reading>? Turned(Space space, Subject subject, Other? against, int broken)
     {
         if (At(space, subject) is not { Seat: var seat } || space.Stated.Spawns.FirstOrDefault(spawn => spawn.Stamp == subject.Piece) is not { } spawn
             || space.Record.BlocksOf(subject.Thing()).Count == 0 || !InSpawnRoom(space, seat)
@@ -95,7 +96,7 @@ internal static class PlacedReadings
         ];
     }
 
-    internal static IEnumerable<Reading>? Narrowing(Space space, Subject room, string? against, int broken)
+    internal static IEnumerable<Reading>? Narrowing(Space space, Subject room, Other? against, int broken)
     {
         if (space is not { World: { } world, Ground: { } ground, Zones: { } zones } || At(space, room) is not { } wool) return null;
         var way = space.Placed.Where(placed => placed.Word == PieceKinds.Spawn && !placed.Beside(wool))
@@ -117,9 +118,4 @@ internal static class PlacedReadings
 
     private static bool InSpawnRoom(Space space, WalkPlace seat) =>
         space.Record.StackAt(seat.X, seat.Z).Any(held => held.Piece.Kind == PieceKinds.Spawn);
-
-    private static IEnumerable<Reading>? To(Space space, Subject subject, string against, bool own) =>
-        At(space, subject) is { } from && Ways.Shortest(space, from, against, own) is { } way
-            ? [new(Value: way.Cost.Distance, Where: from.Blocks, Against: way.To.Subject, Says: $"{way.Cost.Distance} blocks walked to {way.To.Subject}")]
-            : null;
 }

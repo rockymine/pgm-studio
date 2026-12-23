@@ -162,7 +162,7 @@ public sealed class DecoratorTests
         // thing a caller reading the 2xx cannot learn any other way.
         await Assert.That(drop.Severity).IsEqualTo(Severity.Decline);
         await Assert.That(drop.Message).Contains("treeOffPaving fails tree:t#0");
-        await Assert.That(drop.Message).Contains("0 columns from stroke:p#0 at (30, 20), at least 1");
+        await Assert.That(drop.Message).Contains("0 blocks from stroke:p#0 at (30, 20), at least 1");
         // The road survives up to the wall and the house's floor owns the ground inside it.
         await Assert.That(world.GetBlock(25, 7, 20).Id).IsEqualTo(Blocks.Gravel);
         await Assert.That(world.GetBlock(6, 7, 20).Id).IsNotEqualTo(Blocks.Gravel);
@@ -281,7 +281,7 @@ public sealed class DecoratorTests
         await Assert.That(refused.Trees).IsEqualTo(0);
         var drop = refused.Declines.Single(d => d.SubjectIds.Contains("t"));
         await Assert.That(drop.Rule).IsEqualTo(DressingRules.RoadStandoff);
-        await Assert.That(drop.Message).Contains("2 columns from stroke:p#0 at (");
+        await Assert.That(drop.Message).Contains("2 blocks from stroke:p#0 at (");
         // The decline states the move that clears the standoff: the tree's own anchor carried away from the
         // road, on the layout's props by the tree's id, to a cell three or more off the pavement's z 18–21.
         var edit = drop.Edit;

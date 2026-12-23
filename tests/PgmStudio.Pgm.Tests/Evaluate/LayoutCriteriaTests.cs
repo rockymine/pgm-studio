@@ -14,7 +14,7 @@ namespace PgmStudio.Pgm.Tests.Evaluate;
 public sealed class LayoutCriteriaTests
 {
     private static List<Judgement> Asked(EvalContext board, Criterion criterion, double low, double high) =>
-        [.. Judge.Ask(board.Space, criterion with { Limits = [new Limit("test", low, high, "test")] })];
+        [.. Judge.Ask(board.Space, criterion with { Limits = [new Limit("test", low, high, criterion.Limits[0].Unit)] })];
 
     private static double? Measured(EvalContext board, Criterion criterion) =>
         Asked(board, criterion, -2, -1) is [var judged, ..] ? judged.Measured : null;

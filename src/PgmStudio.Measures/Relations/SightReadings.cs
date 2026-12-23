@@ -4,7 +4,7 @@ namespace PgmStudio.Measures;
 
 internal static class SightReadings
 {
-    internal static IEnumerable<Reading>? ToOpenSky(Space space, Subject subject, string? against, int broken)
+    internal static IEnumerable<Reading>? ToOpenSky(Space space, Subject subject, Other? against, int broken)
     {
         if (Lookout.Of(space, subject) is not { } sought) return null;
         var step = sought.Roof is { } roof ? Laying(space, [roof]) : null;
@@ -15,13 +15,13 @@ internal static class SightReadings
         ];
     }
 
-    internal static IEnumerable<Reading>? Around(Space space, Subject subject, string? against, int broken) =>
+    internal static IEnumerable<Reading>? Around(Space space, Subject subject, Other? against, int broken) =>
         Lookout.Of(space, subject) is { Outlook: { Around: > 0 } outlook } sought
             ? [new(Value: outlook.Seen, Where: [.. sought.Box.Blocks()], Step: Laying(space, outlook.Hiders),
                 Says: $"seen from {outlook.Seen:P0} of the ground within {Minecraft.Movement.Outlook.Reach} blocks walked")]
             : null;
 
-    internal static IEnumerable<Reading>? Ahead(Space space, Subject subject, string? against, int broken) =>
+    internal static IEnumerable<Reading>? Ahead(Space space, Subject subject, Other? against, int broken) =>
         Lookout.Of(space, subject) is { } sought && Lookout.Approaches(space, subject) is { Count: > 0 } approaches
             ? approaches.Select(approach => new Reading(approach.Seen is not null, approach.Seen, [.. sought.Box.Blocks()],
                 Against: approach.From.Subject, Step: Laying(space, approach.Hiders),
@@ -30,7 +30,7 @@ internal static class SightReadings
                     : $"{approach.From.Team} never sees it ahead on its {approach.Length} block walk"))
             : null;
 
-    internal static IEnumerable<Reading>? Platform(Space space, Subject subject, string? against, int broken)
+    internal static IEnumerable<Reading>? Platform(Space space, Subject subject, Other? against, int broken)
     {
         if (Lookout.Rise(space, subject) is not { } rise) return null;
         if (rise.Rise < Lookout.RaisedFrom) return [];

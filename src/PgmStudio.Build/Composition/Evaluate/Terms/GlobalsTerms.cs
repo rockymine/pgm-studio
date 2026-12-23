@@ -13,7 +13,7 @@ public sealed class DeadShare : SoftTerm
     public override double? Value(EvalContext ctx) =>
         ctx.Flow.Gamemode == "none" || ctx.Flow.GroundBlocks == 0 ? null : ctx.Flow.DeadShare;
 
-    public override MeasureUnit Unit => MeasureUnit.Percent;
+    public override MeasureUnit Unit => MeasureUnit.Share;
 
     protected override string Reads(EvalContext ctx, string value) =>
         $"the layout has {value} of its ground off every route between waypoints";
@@ -42,7 +42,7 @@ public sealed class RouteInterference : SoftTerm
     public override double? Value(EvalContext ctx) =>
         ctx.Flow.Legs.Count == 0 ? null : ctx.Flow.Interference;
 
-    public override MeasureUnit Unit => MeasureUnit.Percent;
+    public override MeasureUnit Unit => MeasureUnit.Share;
 
     protected override string Reads(EvalContext ctx, string value) =>
         $"the layout's attacking route covers {value} of its defending route, averaged over the objectives";

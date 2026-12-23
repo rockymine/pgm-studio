@@ -16,6 +16,6 @@ public static class GoalPlaceCriteria
     public static readonly IReadOnlyList<Criterion> All = [GoalOutsideSpawns, GoalOutsideWoolRooms];
 
     private static Criterion Outside(string name, string asks, string room) =>
-        new(name, CriteriaGroups.Goals, asks, Subject.Region(PlayRegions.Goal), "extent within", Severity.Refusal,
-            [Limit.Most("columns inside", 0, "columns")], room, Alias: ObjectiveRules.GoalInARoom);
+        new(name, CriteriaGroups.Goals, asks, Subject.Region(PlayRegions.Goal), new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count), Severity.Refusal,
+            [Limit.Most("columns inside", 0, MeasureUnit.Columns)], room, Alias: ObjectiveRules.GoalInARoom);
 }

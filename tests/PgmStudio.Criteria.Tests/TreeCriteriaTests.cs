@@ -130,7 +130,7 @@ public sealed class TreeCriteriaTests
 
         var judged = CriteriaCatalogue.Judge(bare, TreeCriteria.All);
         await Assert.That(judged.Select(judgement => judgement.Criterion)).IsEquivalentTo(
-            TreeCriteria.All.Where(criterion => Array.IndexOf(PlayRegions.All, criterion.Against) < 0));
+            TreeCriteria.All.Where(criterion => Array.IndexOf(PlayRegions.All, criterion.Against?.Word) < 0));
 
         var drawn = CriteriaCatalogue.Judge(bare with { Regions = new Dictionary<string, Columns>() }, TreeCriteria.All);
         await Assert.That(drawn.Where(judgement => judgement.Met).Select(judgement => judgement.Criterion)).IsEquivalentTo(TreeCriteria.All);

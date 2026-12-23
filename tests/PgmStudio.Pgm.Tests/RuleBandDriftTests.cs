@@ -48,10 +48,13 @@ public sealed class RuleBandDriftTests
         ("goal-spawn-distance", "GO4", "between"),
     ];
 
+    // Their rules say the limit in a sentence of their own: a half, a third, as wide as it needs to be.
+    private static readonly string[] Unstated = ["middleZoneWidth", "middleZoneLength", "frontLineShare"];
+
     [Test]
     public async Task Every_banded_term_is_stated()
     {
-        var banded = LayoutEvaluator.AllTerms.Where(term => term is SoftTerm || term.Limit is { Unit: not ("times" or "of the open side") })
+        var banded = LayoutEvaluator.AllTerms.Where(term => term is SoftTerm || (term.Limit is not null && !Unstated.Contains(term.Id)))
             .Select(term => term.Id);
 
         await Assert.That(banded.Except(Stated.Select(row => row.Term))).IsEmpty();
@@ -67,7 +70,7 @@ public sealed class RuleBandDriftTests
         foreach (var (termId, rule, ends) in Stated)
         {
             var term = terms[termId];
-            var unit = term is SoftTerm soft ? soft.Unit : term.Limit!.Unit == "blocks" ? MeasureUnit.Blocks : MeasureUnit.Count;
+            var unit = term is SoftTerm soft ? soft.Unit : term.Limit!.Unit == MeasureUnit.Blocks ? MeasureUnit.Blocks : MeasureUnit.Count;
             var expected = ends == "between"
                 ? PgmStudio.Build.Composition.Evaluate.Measures.Between(term.Limit!.Low!.Value, term.Limit.High!.Value, unit)
                 : ends == "least" ? $"less than {PgmStudio.Build.Composition.Evaluate.Measures.Bound(term.Limit!.Low!.Value, unit)}"

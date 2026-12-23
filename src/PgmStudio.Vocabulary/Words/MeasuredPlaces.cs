@@ -1,0 +1,186 @@
+namespace PgmStudio.Vocabulary;
+
+/// <summary>What a measure looks for by itself, where no criterion can name it yet.</summary>
+public static class MeasuredPlaces
+{
+    /// <summary>The blocks a player places on a walk.</summary>
+    public const string PlacedBlocks = "blocks placed";
+
+    /// <summary>What a team has to reach and does not.</summary>
+    public const string Unreached = "unreached";
+
+    /// <summary>What a team does not reach and wins without.</summary>
+    public const string SpareUnreached = "unreached but not needed";
+
+    /// <summary>What takes more blocks than a kit holds.</summary>
+    public const string BeyondTheKit = "beyond the kit";
+
+    /// <summary>The walk left once a piece is taken out of the ground.</summary>
+    public const string WayRound = "way round";
+
+    /// <summary>The crossing of a team.</summary>
+    public const string Crossing = BoardRegions.Crossing;
+
+    /// <summary>The centre line of a laid line.</summary>
+    public const string Line = "centre line";
+
+    /// <summary>The doors of a room.</summary>
+    public const string Door = "door";
+
+    /// <summary>The nearest place under open sky.</summary>
+    public const string OpenSky = "open sky";
+
+    /// <summary>The other copies of a recipe.</summary>
+    public const string Copy = "copy";
+
+    /// <summary>Blocks no face joins to the floor.</summary>
+    public const string LooseBlocks = "loose blocks";
+
+    /// <summary>Loose blocks that touch held ones at an edge or corner.</summary>
+    public const string HeldAtCorner = "held at a corner";
+
+    /// <summary>The places a player stands on a shape.</summary>
+    public const string StandingPlaces = "places to stand";
+
+    /// <summary>Where two pieces meet at a corner alone.</summary>
+    public const string Corner = "corner";
+
+    /// <summary>The columns beside a build zone.</summary>
+    public const string ZoneEdge = "edge of the zone";
+
+    /// <summary>The rooms near a build zone.</summary>
+    public const string Room = "room";
+
+    /// <summary>The void between the islands of two teams.</summary>
+    public const string TeamGap = "team gap";
+
+    /// <summary>The void between two islands a zone joins.</summary>
+    public const string VoidHop = "void hop";
+
+    /// <summary>The single steps of a walk.</summary>
+    public const string Step = "step";
+
+    /// <summary>The low and the high end of a climbing shape.</summary>
+    public const string ShapeEnd = "end of the shape";
+
+    /// <summary>The edge of a region.</summary>
+    public const string Edge = "edge";
+
+    /// <summary>A harsh join of shaped to natural ground.</summary>
+    public const string Lip = "lip";
+
+    /// <summary>A straight drop at the side of flat ground.</summary>
+    public const string FlatFace = "flat face";
+
+    /// <summary>The narrowest place on a way.</summary>
+    public const string Neck = "neck";
+
+    /// <summary>The land of one team, from front to back.</summary>
+    public const string TeamLand = "land of the team";
+
+    /// <summary>The floor under a thing.</summary>
+    public const string Floor = "floor";
+
+    /// <summary>Void closed in by ground.</summary>
+    public const string Pits = "pits";
+
+    /// <summary>Columns with no ground.</summary>
+    public const string Void = "void";
+
+    /// <summary>The part of a zone over void.</summary>
+    public const string ZoneOverVoid = "zone over void";
+
+    /// <summary>Narrow void beside a zone.</summary>
+    public const string Slits = "slits";
+
+    /// <summary>The ends of the middle zone against the front.</summary>
+    public const string ZoneEnds = "ends of the zone";
+
+    /// <summary>Coasts facing each other over open void.</summary>
+    public const string Coasts = "facing coasts";
+
+    /// <summary>The sides of a room on the void.</summary>
+    public const string FacesOnVoid = "faces on the void";
+
+    /// <summary>Blocks a piece laid over another.</summary>
+    public const string LaidOver = "laid over";
+
+    /// <summary>Blocks a piece lost to another.</summary>
+    public const string Lost = "lost";
+
+    /// <summary>Blocks a tree, boulder, house, schematic or cloud lost.</summary>
+    public const string LostByAProp = "lost by a prop";
+
+    /// <summary>The footprint without its outer ring.</summary>
+    public const string InsideWalls = "inside the walls";
+
+    /// <summary>Blocks of a goal's material in its region.</summary>
+    public const string OwnMaterial = "own material";
+
+    /// <summary>Blocks of a goal another goal took.</summary>
+    public const string LostToAGoal = "lost to a goal";
+
+    /// <summary>Blocks of a goal another piece took.</summary>
+    public const string LostByAGoal = "lost by a goal";
+
+    /// <summary>Columns that differ from their symmetry image.</summary>
+    public const string UnlikeItsImage = "unlike its image";
+
+    /// <summary>The regions of one word.</summary>
+    public const string Regions = "regions";
+
+    /// <summary>The teams of the map.</summary>
+    public const string Teams = "teams";
+
+    /// <summary>The front lines.</summary>
+    public const string FrontLine = BoardRegions.FrontLine;
+
+    /// <summary>The holes.</summary>
+    public const string Hole = BoardRegions.Hole;
+
+    /// <summary>The build regions and water lanes as stated.</summary>
+    public const string StatedZone = "stated zone";
+
+    /// <summary>The way an approach wall closes.</summary>
+    public const string WallMouth = "wall mouth";
+
+    /// <summary>Void beside an enclosure with a block under the roof.</summary>
+    public const string ClosedVoid = "closed void";
+
+    /// <summary>The lanes.</summary>
+    public const string Lane = BoardRegions.Lane;
+
+    /// <summary>The middle zone.</summary>
+    public const string MiddleZone = BoardRegions.MiddleZone;
+
+    /// <summary>The width the players of a map need.</summary>
+    public const string NeededWidth = "needed width";
+
+    /// <summary>The chests of the world.</summary>
+    public const string Chest = "chest";
+
+    /// <summary>The separate groups of a part.</summary>
+    public const string Parts = "parts";
+
+    /// <summary>Turns no copy shows.</summary>
+    public const string UnusedTurns = "unused turns";
+
+    /// <summary>Ground no player may edit.</summary>
+    public const string Uneditable = "uneditable ground";
+
+    /// <summary>The nearest way out of the spawn rooms.</summary>
+    public const string WayOut = "way out";
+
+    /// <summary>Every place.</summary>
+    public static readonly string[] All =
+    [
+        PlacedBlocks, Unreached, SpareUnreached, BeyondTheKit, WayRound, Crossing, Line,
+        Door, OpenSky, Copy, LooseBlocks, HeldAtCorner, StandingPlaces, Corner,
+        ZoneEdge, Room, TeamGap, VoidHop, Step, ShapeEnd, Edge,
+        Lip, FlatFace, Neck, TeamLand, Floor, Pits, Void,
+        ZoneOverVoid, Slits, ZoneEnds, Coasts, FacesOnVoid, LaidOver, Lost,
+        LostByAProp, InsideWalls, OwnMaterial, LostToAGoal, LostByAGoal, UnlikeItsImage, Regions,
+        Teams, FrontLine, Hole, StatedZone, WallMouth, ClosedVoid, Lane,
+        MiddleZone, NeededWidth, Chest, Parts, UnusedTurns, Uneditable, WayOut,
+    ];
+}

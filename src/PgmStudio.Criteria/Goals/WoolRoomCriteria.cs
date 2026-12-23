@@ -9,15 +9,15 @@ public static class WoolRoomCriteria
     /// <summary>The fewest faces on the void a wool room may have.</summary>
     public const int FacesOnVoidLeast = 2;
 
-    /// <summary>The most columns between a door and its entrance redstone line.</summary>
+    /// <summary>The most blocks between a door and its entrance redstone line.</summary>
     public const int MarkReach = 2;
 
     private static readonly Subject Rooms = Subject.Each(PieceKinds.WoolRoom) with { Outdoors = true };
 
     /// <summary>A wool room no enclosure roofs has at least two faces on the void.</summary>
     public static readonly Criterion WoolRoomInCorner = Criterion.Complaint("woolRoomInCorner", CriteriaGroups.Goals,
-        "A wool room no enclosure roofs has at least two faces on the void.", Rooms, "extent faces",
-        Limit.Least(nameof(FacesOnVoidLeast), FacesOnVoidLeast, "faces")) with { Alias = LayoutRules.WoolRoomOnGround };
+        "A wool room no enclosure roofs has at least two faces on the void.", Rooms, new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.FacesOnVoid),
+        Limit.Least(nameof(FacesOnVoidLeast), FacesOnVoidLeast, MeasureUnit.Count, "faces")) with { Alias = LayoutRules.WoolRoomOnGround };
 
     /// <summary>No face of a wool room on the void has a strip players walk along before the void.</summary>
     public static readonly Criterion WoolRoomNotWalkedRound = Criterion.Complaint("woolRoomNotWalkedRound", CriteriaGroups.Goals,
@@ -31,10 +31,10 @@ public static class WoolRoomCriteria
     public static readonly Criterion WoolRoomApartFromSpawn = Criterion.Complaint("woolRoomApartFromSpawn", CriteriaGroups.Goals,
         "A wool room shares no face with a spawn's room.", Rooms, "standsApartFrom") with { Against = PieceKinds.Spawn, Alias = LayoutRules.WoolRoomTouchesSpawn };
 
-    /// <summary>A redstone line lies within <see cref="MarkReach"/> columns of every wool room door.</summary>
+    /// <summary>A redstone line lies within <see cref="MarkReach"/> blocks of every wool room door.</summary>
     public static readonly Criterion WoolDoorMarked = Criterion.Complaint("woolDoorMarked", CriteriaGroups.Goals,
-        "A redstone line lies within MarkReach columns of every wool room door.", Rooms, "distance from doors",
-        Limit.Most(nameof(MarkReach), MarkReach, "columns")) with { Against = StampParts.Line };
+        "A redstone line lies within MarkReach blocks of every wool room door.", Rooms, new MeasureAsked(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Greatest, MeasuredPlaces.Door),
+        Limit.Most(nameof(MarkReach), MarkReach, MeasureUnit.Blocks)) with { Against = StampParts.Line };
 
     /// <summary>Every wool room criterion, each a complaint.</summary>
     public static readonly IReadOnlyList<Criterion> All =

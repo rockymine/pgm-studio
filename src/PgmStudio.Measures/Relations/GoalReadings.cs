@@ -7,7 +7,7 @@ namespace PgmStudio.Measures;
 /// <summary>What a monument or core still holds of the blocks it laid.</summary>
 internal static class GoalReadings
 {
-    internal static IEnumerable<Reading>? OwnMaterial(Space space, Subject map, string? against, int broken) =>
+    internal static IEnumerable<Reading>? OwnMaterial(Space space, Subject map, Other? against, int broken) =>
         space.World is { } world && space.Standing is { } standing
             ? Monuments(space.Stated, standing).Select(goal =>
             {
@@ -18,9 +18,9 @@ internal static class GoalReadings
             })
             : null;
 
-    internal static IEnumerable<Reading>? LostToGoal(Space space, Subject map, string? against, int broken) => Lost(space, toGoal: true);
+    internal static IEnumerable<Reading>? LostToGoal(Space space, Subject map, Other? against, int broken) => Lost(space, toGoal: true);
 
-    internal static IEnumerable<Reading>? LostToOther(Space space, Subject map, string? against, int broken) => Lost(space, toGoal: false);
+    internal static IEnumerable<Reading>? LostToOther(Space space, Subject map, Other? against, int broken) => Lost(space, toGoal: false);
 
     private static IEnumerable<Reading>? Lost(Space space, bool toGoal)
     {

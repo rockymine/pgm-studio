@@ -12,8 +12,8 @@ public static class EnclosureCriteria
 
     /// <summary>An enclosure has void beside its floor, open from the bottom of the world to its roof.</summary>
     public static readonly Criterion EnclosureVoidOpen = Criterion.Complaint("enclosureVoidOpen", CriteriaGroups.Pieces,
-        "An enclosure has void beside its floor, and no column of it holds a block under the roof.", Subject.Each(PieceKinds.Enclosure), "extent void closed",
-        Limit.Most("closed columns", 0, "columns")) with { Alias = LayoutRules.LaneVoidClosed };
+        "An enclosure has void beside its floor, and no column of it holds a block under the roof.", Subject.Each(PieceKinds.Enclosure), new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.ClosedVoid),
+        Limit.Most("closed columns", 0, MeasureUnit.Columns)) with { Alias = LayoutRules.LaneVoidClosed };
 
     /// <summary>Every enclosure criterion, each a complaint.</summary>
     public static readonly IReadOnlyList<Criterion> All = [EnclosureHoldsObjective, EnclosureVoidOpen];

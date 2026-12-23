@@ -14,25 +14,40 @@ public enum Grain
     Block,
 }
 
+/// <summary>A second reading, by which the first is divided.</summary>
+/// <param name="Reads">The measure, way and value read.</param>
+/// <param name="Against">The other thing it is measured to, or null.</param>
+public sealed record Divisor(MeasureAsked Reads, Other? Against = null)
+{
+    /// <summary>What is read, with the other thing after it.</summary>
+    public override string ToString() => $"{Reads}{(Against is null ? "" : $", to {Against}")}";
+}
+
 /// <summary>A rule over a map: the subject it judges, the measure it reads, its limits and its verdict.</summary>
 /// <param name="Name">The criterion's name.</param>
 /// <param name="Group">What it is about, a <see cref="CriteriaGroups"/> word.</param>
 /// <param name="Asks">What it asks, in one sentence.</param>
 /// <param name="Subject">What it judges.</param>
-/// <param name="Reads">The relation or measure kind read, or null for a statement.</param>
+/// <param name="Reads">The measure, way and value read, or null.</param>
 /// <param name="Verdict">The verdict where unmet, or null for a report.</param>
 /// <param name="Limits">The ranges it holds the reading to.</param>
-/// <param name="Against">The kind, part, stage or region word measured to, or null.</param>
+/// <param name="Against">The other thing measured to, or null.</param>
 /// <param name="Grain">What a failed judgement keeps out.</param>
 /// <param name="Alias">The older rule id a failing judgement cites, or null.</param>
-/// <param name="Over">The measure kind the reading is divided by, or null.</param>
+/// <param name="Over">The reading it is divided by, or null.</param>
+/// <param name="Relation">The named relation or statement asked, or null.</param>
 public sealed record Criterion(
-    string Name, string Group, string Asks, Subject Subject, string? Reads, Severity? Verdict,
-    IReadOnlyList<Limit> Limits, string? Against = null, Grain Grain = Grain.Piece, string? Alias = null, string? Over = null)
+    string Name, string Group, string Asks, Subject Subject, MeasureAsked? Reads, Severity? Verdict,
+    IReadOnlyList<Limit> Limits, Other? Against = null, Grain Grain = Grain.Piece, string? Alias = null, Divisor? Over = null,
+    string? Relation = null)
 {
     /// <summary>A complaint over <paramref name="subject"/> reading <paramref name="reads"/>.</summary>
-    public static Criterion Complaint(string name, string group, string asks, Subject subject, string? reads, params Limit[] limits) =>
+    public static Criterion Complaint(string name, string group, string asks, Subject subject, MeasureAsked reads, params Limit[] limits) =>
         new(name, group, asks, subject, reads, Severity.Complaint, limits);
+
+    /// <summary>A complaint over <paramref name="subject"/> asking the relation or statement called <paramref name="relation"/>.</summary>
+    public static Criterion Complaint(string name, string group, string asks, Subject subject, string relation) =>
+        new(name, group, asks, subject, null, Severity.Complaint, [], Relation: relation);
 
     /// <summary>The judgement that <paramref name="subject"/> fails this criterion at <paramref name="where"/>.</summary>
     public Judgement Fails(Subject subject, IReadOnlyList<(int X, int Y, int Z)> where, string? says = null, string? step = null) =>

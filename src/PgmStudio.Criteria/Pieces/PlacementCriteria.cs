@@ -8,7 +8,7 @@ public static class PlacementCriteria
 {
     /// <summary>A tree recipe placed several times shows every turn before one turn repeats.</summary>
     public static readonly Criterion TreeTurnsUsed = Criterion.Complaint("treeTurnsUsed", CriteriaGroups.Pieces,
-        "A tree recipe placed several times shows every turn before one turn repeats.", Subject.Each(PieceKinds.Tree), "extent turns unused", Limit.Most("turns unused", 0, "turns"));
+        "A tree recipe placed several times shows every turn before one turn repeats.", Subject.Each(PieceKinds.Tree), new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.UnusedTurns), Limit.Most("turns unused", 0, MeasureUnit.Count, "turns"));
 
     /// <summary>The nearest other copy of a tree recipe stands at another turn.</summary>
     public static readonly Criterion NearestTreeTurned = Criterion.Complaint("nearestTreeTurned", CriteriaGroups.Pieces,

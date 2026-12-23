@@ -7,21 +7,21 @@ namespace PgmStudio.Measures;
 
 internal static class ZoneReadings
 {
-    internal static IEnumerable<Reading>? OverVoid(Space space, Subject subject, string? against, int broken) =>
+    internal static IEnumerable<Reading>? OverVoid(Space space, Subject subject, Other? against, int broken) =>
         EachPiece(space, piece => BuildZones.OverVoid(space, piece) is var over
             ? At(piece.First(), over > 0, $"{over} of {piece.Count} columns over void") : null!);
 
-    internal static IEnumerable<Reading>? Corners(Space space, Subject subject, string? against, int broken) =>
+    internal static IEnumerable<Reading>? Corners(Space space, Subject subject, Other? against, int broken) =>
         BuildZones.Pieces(space).Count < 2 ? null
         : BuildZones.Corners(space).Select(pair => At(pair.First.First(), false,
             $"meets the piece at {pair.Second.First().X},{pair.Second.First().Z} at a corner only"));
 
-    internal static IEnumerable<Reading>? Reached(Space space, Subject subject, string? against, int broken) =>
+    internal static IEnumerable<Reading>? Reached(Space space, Subject subject, Other? against, int broken) =>
         space.Ground is null ? null : EachPiece(space, piece => BuildZones.Reached(space, piece) is { } beside
             ? At(piece.First(), true, $"a player walks from a spawn to beside it at {beside.X},{beside.Z}")
             : At(piece.First(), false, space.Walked.Count == 0 ? "no spawn has ground to stand on" : "no spawn reaches it on foot without placing a block"));
 
-    internal static IEnumerable<Reading>? ToRooms(Space space, Subject subject, string? against, int broken) => EachPiece(space, piece =>
+    internal static IEnumerable<Reading>? ToRooms(Space space, Subject subject, Other? against, int broken) => EachPiece(space, piece =>
     {
         var touching = BuildZones.Rooms(space, PieceKinds.Spawn).Count(room => ShapeRelation.Of(piece, room).Gap == 0);
         var middle = BuildZones.Between(space, piece);
@@ -34,7 +34,7 @@ internal static class ZoneReadings
         return At(piece.First(), touching == 0, string.Join("; ", says.OfType<string>()), near);
     });
 
-    internal static IEnumerable<Reading>? Slits(Space space, Subject subject, string? against, int broken)
+    internal static IEnumerable<Reading>? Slits(Space space, Subject subject, Other? against, int broken)
     {
         if (BuildZones.Pieces(space).Count == 0) return null;
         var gaps = BuildZones.Slits(space);
@@ -46,7 +46,7 @@ internal static class ZoneReadings
         ];
     }
 
-    internal static IEnumerable<Reading>? Pits(Space space, Subject subject, string? against, int broken)
+    internal static IEnumerable<Reading>? Pits(Space space, Subject subject, Other? against, int broken)
     {
         if (BuildZones.Judged(space) is not { } zones) return null;
         var pits = Extent.Pits(space.World!, space.Record, zones.Floor);
@@ -54,7 +54,7 @@ internal static class ZoneReadings
             ? At(pit.First(), zoned == 0 || zoned == pit.Count, $"{zoned} of the pit's {pit.Count} columns in the build zone") : null!);
     }
 
-    internal static IEnumerable<Reading>? Ends(Space space, Subject subject, string? against, int broken)
+    internal static IEnumerable<Reading>? Ends(Space space, Subject subject, Other? against, int broken)
     {
         if (BuildZones.Front(space) is not { } front) return null;
         if (front.Joined) return [At(front.At(front.Zone.Min), true, "the halves are joined by ground")];
@@ -67,7 +67,7 @@ internal static class ZoneReadings
         ];
     }
 
-    internal static IEnumerable<Reading>? Crossings(Space space, Subject subject, string? against, int broken)
+    internal static IEnumerable<Reading>? Crossings(Space space, Subject subject, Other? against, int broken)
     {
         if (BuildZones.Front(space) is not { Joined: false } front) return null;
         var offered = front.Crossings.Where(crossing => crossing.Rows.Length >= broken).ToList();

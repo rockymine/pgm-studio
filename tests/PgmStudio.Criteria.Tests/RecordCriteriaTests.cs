@@ -31,7 +31,7 @@ public sealed class RecordCriteriaTests
     {
         foreach (var criterion in RecordCriteria.All)
         {
-            await Assert.That(MeasureCatalogue.Named.Any(relation => relation.Name == criterion.Reads)).IsTrue();
+            await Assert.That(MeasureCatalogue.Named.Any(relation => relation.Name == criterion.Relation)).IsTrue();
             if (criterion.Subject.Word is { } kind) await Assert.That(PieceKinds.All).Contains(kind);
         }
         await Assert.That(RecordCriteria.All.Select(criterion => criterion.Name).Distinct().Count()).IsEqualTo(RecordCriteria.All.Count);

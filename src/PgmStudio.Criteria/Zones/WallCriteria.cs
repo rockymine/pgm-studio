@@ -12,8 +12,8 @@ public static class WallCriteria
 
     /// <summary>An approach wall shares no face with a wool room.</summary>
     public static readonly Criterion WallApartFromWoolRoom = new("wallApartFromWoolRoom", CriteriaGroups.Zones,
-        "An approach wall shares no face with a wool room.", Subject.Each(PieceKinds.Wall), "standsApartFrom", Severity.Complaint, [],
-        Against: PieceKinds.WoolRoom, Alias: BoardRules.WallOnWoolRoom);
+        "An approach wall shares no face with a wool room.", Subject.Each(PieceKinds.Wall), null, Severity.Complaint, [],
+        Against: PieceKinds.WoolRoom, Relation: "standsApartFrom", Alias: BoardRules.WallOnWoolRoom);
 
     /// <summary>Every wall criterion.</summary>
     public static readonly IReadOnlyList<Criterion> All = [WallNotRounded, WallApartFromWoolRoom];

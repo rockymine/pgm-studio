@@ -33,7 +33,7 @@ public abstract class SoftTerm : ILayoutTerm
     protected virtual IReadOnlyList<Evidence> Evidence(EvalContext ctx, double value, Limit limit) => [];
 
     /// <summary>The term's own limit from <paramref name="low"/> to <paramref name="high"/>, both met.</summary>
-    protected Limit Held(double low, double high) => new(Id, low, high, Measures.Word(Unit));
+    protected Limit Held(double low, double high) => new(Id, low, high, Unit);
 
     public TermScore Measure(EvalContext ctx) => Measure(ctx, Limit);
 
