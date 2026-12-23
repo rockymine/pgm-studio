@@ -61,11 +61,11 @@ public static class BuiltWalk
 /// <param name="StopsSight">Whether the block at a position stops an eye.</param>
 /// <param name="CauseAt">The build step that made a block, past the paint, or null.</param>
 /// <param name="Rooms">Every wool room as its footprint, three blocks up.</param>
-/// <param name="Cover">Spans of things clear of the ground, which give no cover.</param>
+/// <param name="Cover">Each column's courses of things clear of the ground, which give no cover.</param>
 /// <param name="Stands">Whether the block at a position stands in a player's way.</param>
 public sealed record GoalEyes(IReadOnlyList<GoalTarget> Goals, Func<int, int, int, bool> StopsSight,
     Func<int, int, int, string?> CauseAt, IReadOnlyList<GoalTarget> Rooms,
-    IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> Cover, Func<int, int, int, bool> Stands)
+    IReadOnlyDictionary<(int X, int Z), CourseSet> Cover, Func<int, int, int, bool> Stands)
 {
     /// <summary>The goals and blocks of a built board.</summary>
     public static GoalEyes Of(BuiltWorld built)
@@ -88,7 +88,7 @@ public sealed record GoalEyes(IReadOnlyList<GoalTarget> Goals, Func<int, int, in
         var world = built.World;
         return new GoalEyes(goals, (x, y, z) => Blocks.Is(world.GetBlock(x, y, z).Id, BlockTag.StopsSight),
             (x, y, z) => built.Provenance.BlockAt(x, y, z)?.Laid.Name, rooms,
-            HeightDifference.Spans(built.Provenance, blocks: 1),
+            HeightDifference.Floating(built.Provenance, blocks: 1),
             (x, y, z) => Blocks.InTheWay(world.GetBlock(x, y, z).Id));
     }
 }
