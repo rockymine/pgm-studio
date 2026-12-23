@@ -1,7 +1,6 @@
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Movement;
-using PgmStudio.Minecraft.Palette;
 
 namespace PgmStudio.Measures;
 
@@ -29,17 +28,9 @@ public static class GroundJoins
     /// <summary>The columns of <paramref name="surface"/> a player can stand on, whatever hangs over them or lies on them.</summary>
     /// <param name="world">The built blocks.</param>
     /// <param name="surface">The first course over each column's ground.</param>
-    public static IReadOnlyDictionary<(int X, int Z), int> Ground(IBlockSource world, IReadOnlyDictionary<(int X, int Z), int> surface)
-    {
-        return surface.Where(column => Stops(column.Key, column.Value - 1) && !InTheWay(column.Key, column.Value))
+    public static IReadOnlyDictionary<(int X, int Z), int> Ground(IBlockSource world, IReadOnlyDictionary<(int X, int Z), int> surface) =>
+        surface.Where(column => BlockRead.Of(world, column.Key.X, column.Value - 1, column.Key.Z).CarriesAPlayer && !BlockRead.Of(world, column.Key.X, column.Value, column.Key.Z).InTheWay)
             .ToDictionary(column => column.Key, column => column.Value);
-
-        bool InTheWay((int X, int Z) cell, int course) =>
-            BlockRead.Of(world, cell.X, course, cell.Z) is { IsAir: false } block && !block.Is(BlockTag.Passed);
-
-        bool Stops((int X, int Z) cell, int course) =>
-            InTheWay(cell, course) && !BlockRead.Of(world, cell.X, course, cell.Z).Is(BlockTag.Liquid);
-    }
 
     /// <summary>Each column above a drop steeper than the slopes beside it by <see cref="LipExcess"/> or more, with the drop.</summary>
     /// <param name="ground">The course each column of ground tops at.</param>
