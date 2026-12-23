@@ -326,12 +326,8 @@ internal static class SketchTerraform
             _ => null,
         };
         if (op is null) return null;
-        var areas = new List<MaskArea>();
-        foreach (var stated in modifier.Mask?.Areas ?? [])
-        {
-            if (AreaOf(stated) is not { } area) continue;
-            areas.AddRange(modifier.Mask?.Mirror == true ? MaskArea.Fanned([area], fold) : [area]);
-        }
+        var areas = (modifier.Mask?.Areas ?? []).Select(AreaOf).OfType<MaskArea>()
+            .Select(area => new CarveArea(area, modifier.Mask?.Mirror == true ? area.OwnImages(fold) : [0])).ToList();
         if (areas.Count == 0) return null;
         return new CarveSpec
         {

@@ -95,7 +95,7 @@ public static class StagedWorld
     /// <see cref="BuildStages.All"/>, each carve its stack states ahead of the caves.</summary>
     public static IReadOnlyList<string> BuildStagesOf(string layoutJson) =>
         [.. BuildStages.All.SelectMany(stage => stage == BuildStages.Caves
-            ? SketchRasterizer.CarvesOf(SketchLayout.Stated(layoutJson)).Select(carve => GroundMove.NameOf(carve.Id.Kind, carve.Id.Unit)).Append(stage) : [stage])];
+            ? SketchRasterizer.CarvesOf(SketchLayout.Stated(layoutJson)).Select(carve => GroundMove.NameOf(carve.Id.Kind, carve.Id.Unit)).Distinct().Append(stage) : [stage])];
 
     /// <summary>The characters a sign line holds.</summary>
     public const int SignLineLength = 15;

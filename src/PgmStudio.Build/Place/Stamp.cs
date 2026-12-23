@@ -1,4 +1,5 @@
 using fNbt;
+using PgmStudio.Build.Paint;
 using PgmStudio.Measures;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
@@ -18,6 +19,12 @@ public abstract record StampPiece(string Name);
 /// <param name="Tiles">Its blocks' tile entities, each naming its own x, y, z.</param>
 public sealed record StampPart(string Name, IReadOnlyList<LaidBlock> Blocks, IReadOnlyList<NbtCompound>? Tiles = null) : StampPiece(Name)
 {
+    /// <summary>What each block needs where it lands; one without is left out.</summary>
+    public IReadOnlyList<Mask> Masks { get; init; } = [];
+
+    /// <summary>Whether it gives the standing blocks another material instead of laying its own.</summary>
+    public bool Colours { get; init; }
+
     /// <summary>A part laying <paramref name="block"/> in every one of <paramref name="cells"/>.</summary>
     public static StampPart Of(string name, IEnumerable<BlockPlace> cells, BlockState block) =>
         new(name, [.. cells.Select(cell => new LaidBlock(cell.X, cell.Y, cell.Z, block.Id, block.Data))]);
@@ -26,6 +33,7 @@ public sealed record StampPart(string Name, IReadOnlyList<LaidBlock> Blocks, IRe
     public StampPart At(Frame frame, Func<Column, int> floor) => this with
     {
         Blocks = [.. Blocks.Select(block => block.At(frame, floor))],
+        Masks = [.. Masks.Select(mask => mask.Turned(frame.Turn))],
         Tiles = Tiles?.Select(tile =>
         {
             var moved = (NbtCompound)tile.Clone();
@@ -102,16 +110,27 @@ public static class Placer
 
     /// <summary>Lays <paramref name="stamp"/> where <paramref name="piece"/> stands, and lists the piece with those set into it.</summary>
     public static void Place(VoxelWorld world, WorldProvenance record, Stamp stamp, Piece piece,
-        IReadOnlyDictionary<Column, int>? below = null, WorldProvenance? ground = null)
+        IReadOnlyDictionary<Column, int>? below = null, WorldProvenance? ground = null, string operation = BuildOperations.Place, MaskSurroundings? around = null)
     {
-        if (Lay(world, record, stamp, piece.Placement, piece.Id, below, ground, piece.Parent) is not { } floor) return;
+        if (Lay(world, record, stamp, piece.Placement, piece.Id, below, ground, piece.Parent, operation, around) is not { } floor) return;
         record.List(piece);
         foreach (var child in stamp.Children(piece.Id, piece.Placement.Frame, floor)) record.List(child);
     }
 
     /// <summary>Lays <paramref name="stamp"/> for <paramref name="piece"/> and answers the course each column's y 0 lands on, null where nothing was laid.</summary>
+    /// <param name="world">The world it is laid in.</param>
+    /// <param name="record">The record its steps are appended to.</param>
+    /// <param name="stamp">What is laid.</param>
+    /// <param name="placement">Where it stands.</param>
+    /// <param name="piece">The piece its own parts belong to.</param>
+    /// <param name="below">The course each column's ground lies under, or null.</param>
+    /// <param name="ground">The record it stands on, or null for <paramref name="record"/>.</param>
+    /// <param name="parent">The piece it belongs to, or null.</param>
+    /// <param name="operation">What its steps do, a <see cref="BuildOperations"/> word.</param>
+    /// <param name="around">What its masks look at, or null for the world alone.</param>
     public static Func<Column, int>? Lay(VoxelWorld world, WorldProvenance record, Stamp stamp, Placement placement, PieceId piece,
-        IReadOnlyDictionary<Column, int>? below = null, WorldProvenance? ground = null, PieceId? parent = null)
+        IReadOnlyDictionary<Column, int>? below = null, WorldProvenance? ground = null, PieceId? parent = null,
+        string operation = BuildOperations.Place, MaskSurroundings? around = null)
     {
         var floor = FloorOf(ground ?? record, stamp, placement, below);
         var laid = stamp.Walk(piece).Where(owned => owned.Part.Blocks.Any(block => block.Y >= 0) || Commit.Fits(record, piece, owned.Part.At(placement.Frame, floor).Blocks))
@@ -122,11 +141,28 @@ public static class Placer
         for (var at = 0; at < laid.Count;)
         {
             var of = laid.Skip(at).TakeWhile(owned => owned.Piece == laid[at].Piece).Select(owned => owned.Part).ToList();
-            Commit.Write(world, record, BuildOperations.Place, laid[at].Piece, [.. of.Select(part => ((string?)part.Name, part.Blocks))],
-                tiles: of.SelectMany(part => part.Tiles ?? []), parent: laid[at].Piece == piece ? parent : piece);
+            var tiles = of.SelectMany(part => part.Tiles ?? []);
+            var holder = laid[at].Piece == piece ? parent : piece;
+            if (of.Any(part => part.Colours || part.Masks.Count > 0)) LayMasked(world, record, operation, laid[at].Piece, of, around, tiles, holder);
+            else Commit.Write(world, record, operation, laid[at].Piece, [.. of.Select(part => ((string?)part.Name, part.Blocks))], tiles: tiles, parent: holder);
             at += of.Count;
         }
         return floor;
+    }
+
+    private static void LayMasked(VoxelWorld world, WorldProvenance record, string operation, PieceId piece, IReadOnlyList<StampPart> parts, MaskSurroundings? around,
+        IEnumerable<NbtCompound> tiles, PieceId? parent)
+    {
+        var laying = new Laying(world);
+        around = around is null ? new MaskSurroundings(laying, (x, z) => new Column(x, z)) : around with { World = laying };
+        foreach (var part in parts)
+            foreach (var (x, y, z, id, data) in part.Blocks)
+            {
+                if (part.Masks.Count > 0 && !Mask.AllHold(part.Masks, new MaskPosition((x, z), around.SampleOf(x, z), y, Around: around).At(y))) continue;
+                if (part.Colours) laying.Colour(piece, x, y, z, id, data, part.Name);
+                else laying.Set(piece, x, y, z, id, data, part.Name);
+            }
+        laying.Lay(record, operation, tiles, parent);
     }
 
     /// <summary>The course each column's y 0 of <paramref name="stamp"/> lands on over <paramref name="ground"/>.</summary>
