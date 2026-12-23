@@ -41,7 +41,7 @@ public static class RuleList
     {
         var rule = criterion.Alias is { } id ? ById[id] : null;
         var refuses = criterion.Verdict == Severity.Refusal;
-        var row = new RuleDto(criterion.Name, criterion.Group, Verdicts.Of(criterion.Verdict), Asks: criterion.Asks,
+        var row = new RuleDto(criterion.Name, criterion.Group, Verdicts.Of(criterion.Verdict), Asks: criterion.Asks, Fix: criterion.Fix,
             Stops: !refuses ? null : rule is { Stops: not RuleStop.None } ? rule.Stops : RuleStop.Finish,
             RefusesAt: refuses ? RefusesAt(criterion) : null,
             Question: rule is { Name: null } ? rule.Question : null, Criterion: Measured(criterion));

@@ -30,6 +30,14 @@ public sealed class DressingScopeTests
 
     // ── what the author placed ─────────────────────────────────────────────────────────────────────
     [Test]
+    public async Task The_edge_of_a_wool_room_is_left_out_where_no_ground_was_laid()
+    {
+        var regions = DressingScope.Regions(Standing.Stated(new MapIntent()), RoomShells.BuiltIn);
+
+        await Assert.That(regions.ContainsKey(PlayRegions.WoolEdge)).IsFalse();
+    }
+
+    [Test]
     public async Task An_undressed_sketch_places_nothing()
     {
         // The map that never opened the phase exports exactly as it did before the stage existed.
