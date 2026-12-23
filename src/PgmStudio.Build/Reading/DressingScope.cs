@@ -204,7 +204,7 @@ public static class DressingScope
 
     /// <summary>The <see cref="PlayRegions.DoorApproach"/> of a built map, read from the doors in its record.</summary>
     public static Columns BuiltApproaches(WorldProvenance record) => Columns.Of(RoomFloor.Fronts(record)
-        .SelectMany(front => front.Face.Strip(front.Side, front.Room.Kind == PieceKinds.Spawn ? SpawnApproach : WoolApproach).Cells()));
+        .SelectMany(front => front.Lane(new DoorReach(front.Room.Kind == PieceKinds.Spawn ? SpawnApproach : WoolApproach, 0)).Cells()));
 
     private static Columns Approaches(Standing standing, RoomShells shells)
     {

@@ -9,7 +9,7 @@ namespace PgmStudio.Measures;
 
 /// <summary>How far the ground before a door is read.</summary>
 /// <param name="Blocks">The blocks ahead of the door.</param>
-/// <param name="Beside">The blocks past the door on each side.</param>
+/// <param name="Beside">The blocks past the room on each side.</param>
 public readonly record struct DoorReach(int Blocks, int Beside);
 
 /// <summary>The doors of a room in one line on one side, with the ground ahead of them.</summary>
@@ -20,12 +20,15 @@ public readonly record struct DoorReach(int Blocks, int Beside);
 /// <param name="Doors">The place on the sill of each door column.</param>
 public sealed record DoorFront(PieceId Room, Side Side, ColumnRect Face, ColumnRect Sill, IReadOnlyList<WalkPlace> Doors)
 {
-    /// <summary>The columns from the line of the doors as far out as <paramref name="reach"/> says.</summary>
-    public Columns Ahead(DoorReach reach)
+    /// <summary>The lane before the doors, as wide as the face of the room and widened by the blocks beside.</summary>
+    public ColumnRect Lane(DoorReach reach)
     {
-        var ahead = Sill.Around(Sill.Strip(Side, reach.Blocks));
-        return Columns.Of(Sides.All.Where(side => side.AlongX() != Side.AlongX()).Aggregate(ahead, (all, side) => all.Around(ahead.Strip(side, reach.Beside))));
+        var lane = Face.Strip(Side, reach.Blocks);
+        return Sides.All.Where(side => side.AlongX() != Side.AlongX()).Aggregate(lane, (all, side) => all.Around(lane.Strip(side, reach.Beside)));
     }
+
+    /// <summary>The <see cref="Lane"/> with the line of the doors a walk starts on.</summary>
+    public ColumnRect Ahead(DoorReach reach) => Sill.Around(Lane(reach));
 }
 
 /// <summary>The doors of a room and the floor a goal stands over, read off the build record.</summary>
@@ -37,7 +40,7 @@ public static class RoomFloor
     /// <summary>How many blocks ahead of a door a wall across the way is looked for.</summary>
     public const int AheadReach = 10;
 
-    /// <summary>How far to each side of a door a way round a wall is followed.</summary>
+    /// <summary>How far to each side of a room a way round a wall is followed.</summary>
     public const int BesideReach = 20;
 
     /// <summary>Each door column of a room: the place on its sill, and the column a player steps to.</summary>

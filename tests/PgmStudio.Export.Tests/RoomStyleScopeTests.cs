@@ -11,6 +11,7 @@ using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Houses;
 using PgmStudio.Build.Painting;
 using PgmStudio.Minecraft.Palette;
+using PgmStudio.Measures;
 using PgmStudio.Tests;
 using PgmStudio.World;
 
@@ -337,5 +338,20 @@ public sealed class RoomStyleScopeTests
         record.Clear([(4, 2)], 10, 12, room, StampParts.HouseDoor);
 
         await Assert.That(DressingScope.BuiltApproaches(record).ToList()).IsEquivalentTo(ColumnRect.FromSize(5, 0, reach, 5).Cells().ToList());
+    }
+
+    [Test]
+    public async Task The_approach_is_the_middle_of_the_ground_a_walk_off_the_door_may_cross()
+    {
+        var room = new PieceId(PieceKinds.WoolRoom, "0", 0);
+        var record = new WorldProvenance();
+        record.LayRect(0, 0, 4, 4, 10, 13, room, StampParts.HouseRing[0]);
+        record.Clear([(4, 1)], 10, 12, room, StampParts.HouseDoor);
+        var (blocks, beside) = (RoomFloor.AheadReach, RoomFloor.BesideReach);
+
+        var crossed = RoomFloor.Fronts(record).Single().Ahead(new DoorReach(blocks, beside));
+
+        await Assert.That(crossed).IsEqualTo(new ColumnRect(4, -beside, 5 + blocks, 5 + beside));
+        await Assert.That(DressingScope.BuiltApproaches(record).Bounds).IsEqualTo(new ColumnRect(5, crossed.MinZ + beside, crossed.MaxX, crossed.MaxZ - beside));
     }
 }
