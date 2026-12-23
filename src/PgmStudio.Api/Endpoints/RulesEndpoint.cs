@@ -71,15 +71,14 @@ public sealed class RulesEndpoint : EndpointWithoutRequest<List<RuleDto>>
 
     private static string Line(RuleDto rule)
     {
-        var verdict = rule.Verdict ?? "raised by nothing";
-        if (rule.Criterion is not { } criterion) return $"  {verdict}: {rule.Name}\n";
+        if (rule.Criterion is not { } criterion) return $"  {rule.Verdict}: {rule.Name}\n";
         var limits = string.Join(", ", criterion.Limits.Select(limit => limit.Words));
         var to = criterion.Against is { } other ? $" to {(criterion.Whose is { } whose ? $"{whose.Spoken()} " : "")}{other}" : "";
         string[] read = criterion is { Measure: { } measure, Way: { } way, Value: { } value }
             ? [measure.Spoken(), way.Spoken(), value.Spoken(), .. criterion.Found is { } found ? [found] : Array.Empty<string>(),
                 .. criterion.Over is { } over ? [$"over {over}"] : Array.Empty<string>()]
             : [];
-        return $"  {(limits.Length > 0 ? limits : "holds")}{to}{(read.Length > 0 ? $" ({string.Join(", ", read)})" : "")}, {verdict}: {rule.Name}\n";
+        return $"  {(limits.Length > 0 ? limits : "holds")}{to}{(read.Length > 0 ? $" ({string.Join(", ", read)})" : "")}, {rule.Verdict}: {rule.Name}\n";
     }
 
     /// <summary>Read a closed-set query parameter. False when one was asked for and is not a word of the set;

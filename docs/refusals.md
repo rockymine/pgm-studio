@@ -154,7 +154,7 @@ findings are the answer.
 
 ## A rule
 
-**A rule has one name in words**, stated as `Name` in its `[Rule]` attribute, or by the one criterion that cites it.
+**A rule has one name in words**, stated as `Name` in its `[Rule]` attribute, or by the criteria that cite it.
 `RuleNamesTests` holds the names to plain words and to one rule each.
 
 **A rule id is grouped by what it is about**, and the same rule is asked wherever its question comes up. An

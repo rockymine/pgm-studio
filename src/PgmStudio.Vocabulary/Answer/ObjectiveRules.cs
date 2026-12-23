@@ -34,8 +34,7 @@ public static class ObjectiveRules
     /// <summary>The lava footprint or the lava height of a core is not between 2 and 5 blocks.</summary>
     /// <remarks>Set the <c>lava</c> and the <c>lavaHeight</c> of the core in <c>placements.cores</c> to between 2
     /// and 5 blocks.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.Style,
-        Name = "core casing size", Group = CriteriaGroups.Goals)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.Style)]
     public const string Casing = "DC1";
 
     /// <summary>A monument's material is not one of obsidian, emerald block, gold block or ender stone, or an
@@ -49,8 +48,7 @@ public static class ObjectiveRules
     /// <summary>A core has a leak and no float, or a float and no leak.</summary>
     /// <remarks>Either set the missing one of the <c>float</c> and the <c>leak</c> of the core in
     /// <c>placements.cores</c>, or set the other to <c>null</c>.</remarks>
-    [Rule(RuleConcern.Objective,
-        Name = "leak and float stated together", Group = CriteriaGroups.Goals)]
+    [Rule(RuleConcern.Objective)]
     public const string PairedKnobs = "DC2";
 
     /// <summary>A map has a monument or core, and its symmetry gives a number of teams other than 2.</summary>
@@ -63,8 +61,7 @@ public static class ObjectiveRules
     /// <summary>A monument or core overlaps a spawn room or a wool room.</summary>
     /// <remarks>Move the monument or core in <c>placements.destroyables</c> or <c>placements.cores</c> until its
     /// footprint overlaps no spawn room or wool room.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.Structure, Stops = RuleStop.Finish,
-        Name = "goal in a room", Group = CriteriaGroups.Goals, KeptInMinimal = true)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.Structure, Stops = RuleStop.Finish, KeptInMinimal = true)]
     public const string GoalInARoom = "OB30";
 
     /// <summary>A wool states more than one monument for one capturing team.</summary>

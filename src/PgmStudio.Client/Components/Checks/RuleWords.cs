@@ -54,10 +54,9 @@ public static partial class RuleWords
     /// <summary>What a layout rule is, beside its name.</summary>
     public const string LayoutSays = "How a good map is laid out. The studio measures plans against it.";
 
-    /// <summary>The word a list shows beside a rule: its action, else its verdict, else that it is a method.</summary>
+    /// <summary>The word a list shows beside a rule: its action, else its verdict.</summary>
     public static string KindWord(RuleDto rule) =>
-        IsLayoutRule(rule) ? "Layout rule" : rule.Category is { } category ? ActionOf(category).Label
-        : rule.Verdict is { } verdict ? Capital(verdict) : "Method";
+        IsLayoutRule(rule) ? "Layout rule" : rule.Category is { } category ? ActionOf(category).Label : Capital(rule.Verdict);
 
     /// <summary>What a finding of a rule does where no setting states a level.</summary>
     public static string VerdictSays(RuleDto rule) => rule.Verdict switch
@@ -65,8 +64,7 @@ public static partial class RuleWords
         Verdicts.Refusal => $"Stops the work where it is a problem{MomentsSay(rule)}, and shows beside the result where it is a warning.",
         Verdicts.Decline => "Leaves the piece out, and the rest is built.",
         Verdicts.Complaint => "Never stops the work: the finding is a warning beside the result.",
-        Verdicts.Report => "Never stops the work: the finding is a report beside the result.",
-        _ => "States how something is worked out. No check stops a map on it.",
+        _ => "Never stops the work: the finding is a report beside the result.",
     };
 
     private static string MomentsSay(RuleDto rule) =>

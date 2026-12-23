@@ -157,15 +157,13 @@ public static class LayoutRules
     /// <summary>A gap beside a room piece is less than 14 blocks across toward the front line.</summary>
     /// <remarks>Either move the <c>rect</c> of a piece in <c>pieces</c> until the gap is at least 14 blocks
     /// across, or add a piece to <c>pieces</c> or a build region to <c>zones</c> over the gap.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, RuleConcern.Spawn,
-        Name = "room gap toward the front", Group = CriteriaGroups.Layout, Measured = true)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, RuleConcern.Spawn, Measured = true)]
     public const string RoomFrontGapWidth = "WL12";
 
     /// <summary>A gap beside a room piece is less than 12 blocks across toward its own team side.</summary>
     /// <remarks>Either move the <c>rect</c> of a piece in <c>pieces</c> until the gap is at least 12 blocks
     /// across, or add a piece to <c>pieces</c> or a build region to <c>zones</c> over the gap.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, RuleConcern.Spawn,
-        Name = "room gap toward home", Group = CriteriaGroups.Layout, Measured = true)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, RuleConcern.Spawn, Measured = true)]
     public const string RoomHomeGapWidth = "WL20";
 
     /// <summary>A wool room's door has no place a player stands within 1 block of its sill outside it.</summary>
@@ -355,8 +353,7 @@ public static class LayoutRules
     /// side.</summary>
     /// <remarks>Shrink the <c>rect</c> of the room piece in <c>pieces</c> until it is at most 20 by 30
     /// blocks.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Spawn, RuleConcern.Objective,
-        Name = "room piece too large", Group = CriteriaGroups.Goals)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Spawn, RuleConcern.Objective)]
     public const string RoomRegionSize = "ST10";
 
     /// <summary>The distance from an approach wall to its wool room's nearest parallel entrance is not between 10

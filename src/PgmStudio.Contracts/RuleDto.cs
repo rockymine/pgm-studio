@@ -6,13 +6,13 @@ namespace PgmStudio.Contracts;
 /// <summary>One rule as <c>GET /api/rules</c> answers it.</summary>
 /// <param name="Name">The rule's own name in words.</param>
 /// <param name="Group">What the rule is about, one word.</param>
+/// <param name="Verdict">The worst verdict it gives.</param>
 /// <param name="Rule">The older id; criteria split from one rule share it.</param>
 /// <param name="Family">The letters of the id; absent with it.</param>
 /// <param name="Owner">The constant that declares the id; absent with it.</param>
 /// <param name="Asks">What the rule asks, in one sentence, where it states that.</param>
 /// <param name="Means">What the rule finds wrong; absent without an id.</param>
 /// <param name="Fix">What to do about a finding citing the rule.</param>
-/// <param name="Verdict">The worst verdict it gives; absent where nothing raises it.</param>
 /// <param name="Stops">Why the rule may refuse; absent where it never does.</param>
 /// <param name="RefusesAt">The moments it may refuse at; absent where it never does.</param>
 /// <param name="Category">What a caller does about it; absent without an id.</param>
@@ -23,14 +23,13 @@ namespace PgmStudio.Contracts;
 /// <param name="Question">The question that several rules ask, each of its own part.</param>
 /// <param name="Criterion">What a criterion measures and its limits.</param>
 public sealed record RuleDto(
-    string Name, [property: WordSet(typeof(CriteriaGroups))] string Group,
+    string Name, [property: WordSet(typeof(CriteriaGroups))] string Group, [property: WordSet(typeof(Verdicts))] string Verdict,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Rule = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Family = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Owner = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Asks = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Means = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Fix = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull), WordSet(typeof(Verdicts))] string? Verdict = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] RuleStop? Stops = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull), WordSet(typeof(RuleMoments))] IReadOnlyList<string>? RefusesAt = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] RuleCategory? Category = null,

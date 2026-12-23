@@ -37,9 +37,7 @@ public sealed class RulesEndpointTests
 
     private static async Task<List<Row>> WithAnIdAsync() => [.. (await RulesAsync()).Where(rule => rule.Rule is not null)];
 
-    /// <summary>The gate rules that carry no category, named rather than counted. No finding cites one, so there is no caller to branch and nothing to do about it
-    /// — they are constants because a rule may not live only in a markdown file. Any other rule arriving
-    /// without one is a rule added without its <c>[Rule]</c> attribute.</summary>
+    /// <summary>The ids nothing raises yet, which have no row.</summary>
     private static readonly string[] NothingRaises = ["DC2"];
 
     private static async Task<List<Row>> RulesAsync(string query = "")
@@ -175,19 +173,10 @@ public sealed class RulesEndpointTests
         await Assert.That(silent.Select(rule => $"{rule.Rule} ({rule.Owner})")).IsEmpty();
     }
 
-    /// <summary>And every rule a finding can cite carries a category. Those that do not are named, because
-    /// a category is what a caller branches on and a rule quietly missing one reads as a rule nothing
-    /// raises.</summary>
+    /// <summary>Every rule with an id carries the category a caller branches on.</summary>
     [Test]
-    public async Task Only_the_rules_nothing_raises_carry_no_category()
-    {
-        var uncategorized = (await WithAnIdAsync())
-            .Where(rule => rule.Category is null)
-            .Select(rule => rule.Rule!)
-            .ToList();
-
-        await Assert.That(uncategorized).IsEquivalentTo(NothingRaises);
-    }
+    public async Task Every_rule_carries_a_category() =>
+        await Assert.That((await WithAnIdAsync()).Where(rule => rule.Category is null).Select(rule => rule.Rule!)).IsEmpty();
 
     /// <summary>A name stands for one row. An id may be shared, by the criteria split from one rule, and then one
     /// constant declares it.</summary>
@@ -324,7 +313,7 @@ public sealed class RulesEndpointTests
 
         // A sweep that finds nothing would pass this vacuously, which is the one way it could be useless.
         await Assert.That(declared).IsNotEmpty();
-        await Assert.That(declared.Where(rule => !answered.Contains(rule.Key))
+        await Assert.That(declared.Where(rule => !answered.Contains(rule.Key) && !NothingRaises.Contains(rule.Key))
             .Select(rule => $"{rule.Key} declared at {rule.Value}")).IsEmpty();
     }
 }

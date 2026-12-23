@@ -49,8 +49,7 @@ public static class RoomFrameRules
     /// <summary>A room's footprint, or a wing of its house, is less than 5 blocks across its shorter side.</summary>
     /// <remarks>Change the <c>footprint</c> of the spawn or wool in <c>placements.spawns</c> or
     /// <c>placements.wools</c> until its shorter side is at least 5 blocks.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, RuleConcern.Structure,
-        Name = "room footprint too small", Group = CriteriaGroups.Pieces)]
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, RuleConcern.Structure)]
     public const string FootprintTooSmall = "WX2";
 
     /// <summary>A room's footprint is not inside its room piece.</summary>
@@ -103,8 +102,7 @@ public static class RoomFrameRules
     /// <summary>A spawn room or wool room touches ground 2 or more blocks below its floor.</summary>
     /// <remarks>Either level the ground beside the room with terraform until it is within 1 block of the floor, or
     /// move the <c>rect</c> of the room's piece in <c>pieces</c> onto level ground.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Structure, RuleConcern.World, RuleConcern.Terrain,
-        Name = "room on a plinth", Group = CriteriaGroups.Pieces)]
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Structure, RuleConcern.World, RuleConcern.Terrain)]
     public const string StructureOnAPlinth = "WX11";
 
     /// <summary>A chest or a monument seat a room's house states is not on the floor inside the room's walls, or is

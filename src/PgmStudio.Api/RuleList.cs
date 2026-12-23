@@ -9,7 +9,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Api;
 
-/// <summary>The one list of rules: a row for each rule that states its own name, then one for each criterion.</summary>
+/// <summary>The one list of rules: a row for each rule a check raises, then one for each criterion.</summary>
 public static class RuleList
 {
     /// <summary>The assemblies that declare rule ids; naming a type of each loads it.</summary>
@@ -23,9 +23,6 @@ public static class RuleList
     public static readonly IReadOnlyDictionary<string, RuleDoc> ById =
         RuleCatalog.Read(Declaring).ToDictionary(rule => rule.Rule, StringComparer.Ordinal);
 
-    private static readonly ILookup<string, Criterion> Citing =
-        CriteriaCatalogue.All.Where(criterion => criterion.Alias is not null).ToLookup(criterion => criterion.Alias!, StringComparer.Ordinal);
-
     private static readonly IReadOnlyList<RuleDto> Unleveled =
         [.. ById.Values.Where(rule => rule.Name is not null).Select(Row), .. CriteriaCatalogue.All.Select(Row)];
 
@@ -35,20 +32,16 @@ public static class RuleList
 
     private static RuleDto Row(RuleDoc rule)
     {
-        var citing = Citing[rule.Rule].ToList();
-        List<string> moments = [.. rule.RefusesAt ?? [], .. citing.SelectMany(RefusesAt)];
-        return Declared(rule, new RuleDto(rule.Name!, rule.Group ?? "", Asks: rule.Asks,
-            Verdict: rule.Category is null ? null : rule.Stops is not RuleStop.None ? Verdicts.Refusal
-                : rule.Verdict ?? (citing.Count > 0 ? Verdicts.All.First(citing.Select(criterion => Verdicts.Of(criterion.Verdict)).Contains) : Verdicts.Complaint),
-            Stops: rule.Stops is RuleStop.None ? null : rule.Stops,
-            RefusesAt: moments.Count == 0 ? null : [.. RuleMoments.All.Where(moments.Contains)], Question: rule.Question));
+        var refuses = rule.RefusesAt is { Count: > 0 };
+        return Declared(rule, new RuleDto(rule.Name!, rule.Group ?? "", refuses ? Verdicts.Refusal : rule.Verdict ?? Verdicts.Complaint, Asks: rule.Asks,
+            Stops: refuses ? rule.Stops : null, RefusesAt: refuses ? rule.RefusesAt : null, Question: rule.Question));
     }
 
     private static RuleDto Row(Criterion criterion)
     {
         var rule = criterion.Alias is { } id ? ById[id] : null;
         var refuses = criterion.Verdict == Severity.Refusal;
-        var row = new RuleDto(criterion.Name, criterion.Group, Asks: criterion.Asks, Verdict: Verdicts.Of(criterion.Verdict),
+        var row = new RuleDto(criterion.Name, criterion.Group, Verdicts.Of(criterion.Verdict), Asks: criterion.Asks,
             Stops: !refuses ? null : rule is { Stops: not RuleStop.None } ? rule.Stops : RuleStop.Finish,
             RefusesAt: refuses ? RefusesAt(criterion) : null, Criterion: Measured(criterion));
         return rule is null ? row : Declared(rule, row);

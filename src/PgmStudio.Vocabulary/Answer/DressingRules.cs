@@ -118,8 +118,7 @@ public static class DressingRules
 
     /// <summary>A cloud or an objective marker has a block at or under the map's build ceiling.</summary>
     /// <remarks>Set the <c>y</c> of the cloud in <c>dressing.props</c> to more than the build ceiling.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.World,
-        Name = "under the build ceiling", Group = CriteriaGroups.Pieces)]
+    [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.World)]
     public const string UnderCeiling = "DR-SKY";
 
     /// <summary>A request to save a copied tree has no cut record.</summary>

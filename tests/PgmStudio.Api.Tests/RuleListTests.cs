@@ -51,7 +51,8 @@ public sealed class RuleListTests
     {
         await Assert.That(Rows.Where(row => row.Criterion is not null).Select(row => row.Name))
             .IsEquivalentTo(CriteriaCatalogue.All.Select(criterion => criterion.Name));
-        await Assert.That(RuleList.ById.Keys.Except(Rows.Select(row => row.Rule).OfType<string>())).IsEmpty();
+        await Assert.That(RuleList.ById.Keys.Except(Rows.Select(row => row.Rule).OfType<string>()))
+            .IsEquivalentTo(new[] { ObjectiveRules.PairedKnobs }).Because("nothing raises it yet");
         await Assert.That(Rows.Where(row => row.Criterion is null).Select(row => row.Rule).OfType<string>())
             .IsEquivalentTo(RuleList.ById.Values.Where(rule => rule.Name is not null).Select(rule => rule.Rule));
     }
@@ -67,16 +68,21 @@ public sealed class RuleListTests
     public async Task Every_column_holds_a_word_of_its_set()
     {
         await Assert.That(Rows.Select(row => row.Group).Except(CriteriaGroups.All)).IsEmpty();
-        await Assert.That(Rows.Select(row => row.Verdict).OfType<string>().Except(Verdicts.All)).IsEmpty();
+        await Assert.That(Rows.Select(row => row.Verdict).Except(Verdicts.All)).IsEmpty();
         await Assert.That(Rows.SelectMany(row => row.RefusesAt ?? []).Except(RuleMoments.All)).IsEmpty();
         await Assert.That(Rows.Select(row => row.Question).OfType<string>().Except(RuleQuestions.All)).IsEmpty();
     }
 
+    /// <summary>A criterion's moment follows from what its measure needs, so only a rule a check raises states one.</summary>
     [Test]
-    public async Task Only_a_rule_nothing_raises_has_no_verdict()
+    public async Task Only_a_rule_raised_outside_the_criteria_states_a_name_and_a_moment()
     {
-        await Assert.That(Rows.Where(row => row.Verdict is null).Select(row => row.Rule).OfType<string>())
-            .IsEquivalentTo(RuleList.ById.Values.Where(rule => rule.Category is null).Select(rule => rule.Rule));
+        var named = RuleList.ById.Values.Where(rule => rule.Name is not null || rule.RefusesAt is { Count: > 0 });
+        var raised = Statements().Where(statement => !statement.Contains("const string")).ToList();
+
+        await Assert.That(named.Where(rule => !raised.Any(statement => Regex.IsMatch(statement, $@"\b{rule.Owner.Split('.')[^1]}\b")))
+            .Select(rule => rule.Rule)).IsEmpty();
+        await Assert.That(RuleList.ById.Values.Where(rule => rule.Name is null && rule.RefusesAt is { Count: > 0 }).Select(rule => rule.Rule)).IsEmpty();
     }
 
     [Test]
