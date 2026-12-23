@@ -45,7 +45,8 @@ public static class OperationTable
         Laid<PadSettings>(PieceKinds.Spawner, BuildStages.GamePieces),
         Laid<Intent.ScoreBoxIntent>(PieceKinds.ScoreBox, BuildStages.GamePieces),
         Whole<MapPaint>(PieceKinds.Paint, BuildStages.Paint, BuildOperations.Paint, PaintOperations.Themes),
-        Each<CarveSpec>(PieceKinds.Carve, BuildStages.Caves, BuildOperations.Change, CarveOperations.Carve),
+        Laid<CarveSpec>(PieceKinds.Carve, BuildStages.Caves, BuildOperations.Change),
+        Laid<CaveDressing>(PieceKinds.CaveDressing, BuildStages.Caves, BuildOperations.Change),
         Each<StackedWater>(PieceKinds.Fluid, BuildStages.Fluids, BuildOperations.Lay, (site, piece, water) => FluidOperations.StackWater(site.Dressing, piece, water)),
         Dressed<FluidProp>(PieceKinds.Fluid, BuildStages.Fluids, BuildOperations.Lay, FluidOperations.Fluid),
         Covering<StrokeProp>(PieceKinds.Stroke, StrokeOverlay.Of),
@@ -80,7 +81,8 @@ public static class OperationTable
     public static OperationRow Of(Piece piece) => ByWord[piece.Id.Kind].SingleOrDefault(row => row.Settings.IsInstanceOfType(piece.Settings))
         ?? throw new ArgumentException($"no operation builds {piece.Id} from {piece.Settings?.GetType().Name ?? "no settings"}", nameof(piece));
 
-    private static OperationRow Laid<T>(string word, string stage) => Placed<T>(word, stage, (site, piece, _) => site.Lay(piece));
+    private static OperationRow Laid<T>(string word, string stage, string operation = BuildOperations.Place) =>
+        Each<T>(word, stage, operation, (site, piece, _) => site.Lay(piece, operation));
 
     private static OperationRow Placed<T>(string word, string stage, Action<BuildSite, Piece, T> run) => Each(word, stage, BuildOperations.Place, run);
 

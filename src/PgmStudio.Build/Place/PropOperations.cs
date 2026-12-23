@@ -32,11 +32,10 @@ public static class PropOperations
     private static PropLanding Laid(BuildSite site, PropSite seat)
     {
         var (dressing, piece) = (site.Dressing, seat.Ready.Piece);
-        var stood = seat.Stood(site.World);
+        var (stood, lands) = (seat.Stood(site.World), seat.Lands(site.Around));
         site.Place(seat.Ready);
         var landing = new PropLanding(site.World, [.. seat.Wanted.Select(at => new BlockPlace(at.Block.X, at.Block.Y, at.Block.Z))],
-            seat.Wanted.Zip(stood).Where(at => seat.Lands(at.First, at.Second, site.Held) && site.Log.BlockAt(at.Second.At.X, at.Second.At.Y, at.Second.At.Z)?.Piece == piece.Id)
-                .Select(at => at.Second.At).ToHashSet());
+            lands.Where(at => site.Log.BlockAt(at.X, at.Y, at.Z)?.Piece == piece.Id).ToHashSet());
         if (landing.Landed.Count > 0) dressing.Raise(piece);
         if (seat.Prop is BoulderProp) dressing.Stamps.Add(new PropStamp(piece.Id, [.. seat.Wanted.Select(at => at.Block)]));
         else dressing.Clips.AddRange(seat.Wanted.Zip(stood).Where(at => !landing.Landed.Contains(at.Second.At))

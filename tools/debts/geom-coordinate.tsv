@@ -54,7 +54,6 @@ src/PgmStudio.Api/Services/StylePreview.cs	StylePreview.SectionGrid	1
 src/PgmStudio.Api/Services/StylePreview.cs	StylePreview.TeamOf	1
 src/PgmStudio.Api/Services/StylePreview.cs	StylePreview.ThemeGrid	1
 src/PgmStudio.Build/Builder/WorldBuilder.cs	WorldBuilder.BuildOn	2
-src/PgmStudio.Build/Dressing/CaveCarver.cs	CaveCarver.Carve	1
 src/PgmStudio.Build/Dressing/DressingModel.cs	BoulderShapes.Proportioned	1
 src/PgmStudio.Build/Dressing/DressingModel.cs	CloudShapes.Of	2
 src/PgmStudio.Build/Dressing/FluidBed.cs	FluidBed.BasinShoreCells	12

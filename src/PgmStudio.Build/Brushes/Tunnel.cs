@@ -9,7 +9,7 @@ internal static class Tunnel
 {
     private const double StampSpacing = 1;
 
-    internal static void Cut(CarveSpec spec, MaskArea drawn, Func<int, int, int?> groundTop, HashSet<BlockPlace> air)
+    internal static void Cut(CarveSpec spec, MaskArea drawn, CarveGround ground, HashSet<BlockPlace> air)
     {
         var line = drawn.Line!;
         if (drawn.Length <= 0) return;
@@ -17,8 +17,7 @@ internal static class Tunnel
         double? Standing(double[] end)
         {
             if (end is [_, _, var floor, ..]) return floor;
-            var (x, z) = Column.Holding(end[0], end[1]);
-            return groundTop(x, z);
+            return ground.TopAt(end[0], end[1]);
         }
         var (first, last) = (Standing(line.Points[0]), Standing(line.Points[^1]));
         if ((first ?? last) is not { } either) return;
@@ -28,18 +27,18 @@ internal static class Tunnel
         var mouth = spec.Mouth ?? CarveDefaults.Mouth;
         var floors = Profile(spec, stated, drawn.Length, mouth);
         var path = Woven(spec, drawn.Smoothed(1).Line!, drawn.Length);
-        if (spec.Brush == CarveBrush.Boulder) Boulders(spec, drawn, path, floors, mouth, groundTop, air);
-        else Tube(spec, drawn, path, floors, mouth, groundTop, air);
+        if (spec.Brush == CarveBrush.Boulder) Boulders(spec, drawn, path, floors, mouth, ground, air);
+        else Tube(spec, drawn, path, floors, mouth, ground, air);
     }
 
     private static void Tube(CarveSpec spec, MaskArea drawn, Shape path, Shape floors, double mouth,
-                             Func<int, int, int?> groundTop, HashSet<BlockPlace> air)
+                             CarveGround ground, HashSet<BlockPlace> air)
     {
         double length = drawn.Length, radius = drawn.Scale, sag = spec.Sag ?? 0, cover = spec.Cover ?? CarveDefaults.Cover;
         var widest = radius * (1 + Math.Abs(spec.Wander ?? CarveDefaults.TunnelWander));
         foreach (var (x, z, hit) in Shape.Line(path.Points, widest, LineEnds.Round).Hits())
         {
-            if (groundTop(x, z) is not { } top) continue;
+            if (ground.Top(x, z) is not { } top) continue;
             var along = hit.Arc / Math.Max(path.Arcs[^1], 1e-9) * length;
             var breathing = Breathing(spec, radius, along);
             if (hit.Distance > Math.Min(widest, breathing)) continue;
@@ -57,7 +56,7 @@ internal static class Tunnel
     }
 
     private static void Boulders(CarveSpec spec, MaskArea drawn, Shape path, Shape floors, double mouth,
-                                 Func<int, int, int?> groundTop, HashSet<BlockPlace> air)
+                                 CarveGround ground, HashSet<BlockPlace> air)
     {
         double length = drawn.Length, cover = spec.Cover ?? CarveDefaults.Cover;
         foreach (var stamp in BrushedLine.Stamps(path, floors, length, StampSpacing))
@@ -65,27 +64,23 @@ internal static class Tunnel
             var size = 2 * Breathing(spec, drawn.Scale, stamp.Along);
             var floor = Math.Round(stamp.Height);
             var middle = Column.Holding(stamp.X, stamp.Z);
-            var (drawnX, drawnZ, turn) = drawn.ToDrawn(stamp.X, stamp.Z);
-            var origin = Column.Holding(drawnX, drawnZ);
             var course = Icosphere.MiddleCourse(size / 2, floor);
             var body = Boulder.Body(size, (uint)(spec.Seed * 7919 + stamp.Index), (0, 0));
             var crown = course + body.Max(block => block.Y);
             var open = stamp.Along < mouth || stamp.Along > length - mouth
-                       || groundTop(middle.X, middle.Z) is { } over && crown >= over - cover;
+                       || ground.TopAt(stamp.X, stamp.Z) is { } over && crown >= over - cover;
             var lowest = new Dictionary<Column, int>();
             foreach (var (x, y, z) in body)
             {
-                var centre = origin.Shifted(x, z).Centre;
-                var (imageX, imageZ) = drawn.FromDrawn(centre[0], centre[1], turn);
-                var column = Column.Holding(imageX, imageZ);
+                var column = middle.Shifted(x, z);
                 var at = course + y;
-                if (at < floor || groundTop(column.X, column.Z) is not { } top || at >= top) continue;
+                if (at < floor || ground.Top(column.X, column.Z) is not { } top || at >= top) continue;
                 air.Add((column.X, at, column.Z));
                 lowest[column] = Math.Min(at, lowest.GetValueOrDefault(column, at));
             }
             if (!open) continue;
             foreach (var (column, low) in lowest)
-                for (var at = low; at < groundTop(column.X, column.Z); at++) air.Add((column.X, at, column.Z));
+                for (var at = low; at < ground.Top(column.X, column.Z); at++) air.Add((column.X, at, column.Z));
         }
     }
 

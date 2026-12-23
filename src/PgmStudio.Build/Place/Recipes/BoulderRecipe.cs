@@ -1,4 +1,5 @@
 using PgmStudio.Build.Dressing;
+using PgmStudio.Build.Paint;
 using PgmStudio.Build.Painting;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
@@ -22,6 +23,6 @@ public static class BoulderRecipe
             return new LaidBlock(at.X, at.Y, at.Z, id, data);
         }
         IReadOnlyList<LaidBlock> Of(bool bedded) => [.. body.Where(block => block.Buried == bedded).Select(block => Cut((block.X, block.Y, block.Z)))];
-        return new Stamp([new StampPart(StampParts.Bed, Of(bedded: true), Writes: Writes.Replace), new StampPart(StampParts.Rock, Of(bedded: false))]);
+        return new Stamp([new StampPart(StampParts.Bed, Of(bedded: true)) { Masks = [new UnheldMask()] }, new StampPart(StampParts.Rock, Of(bedded: false))]);
     }
 }

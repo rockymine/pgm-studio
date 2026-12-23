@@ -25,7 +25,13 @@ public static class PropChecks
 
     private static Finding? Seated(BuildSite site, PlacedProp prop, IReadOnlyList<PropSite> seats) =>
         seats.Select(seat => Rests(site.Dressing, prop, seat)).FirstOrDefault(said => said is not null)
-        ?? Asking.Loses(site.Log, Asked(site, seats, (seat, at, stood) => seat.Lands(at, stood, site.Held)), [], site.Dressing.Answers);
+        ?? Asking.Loses(site.Log, Asked(site, seats, seat => Landing(site, seat)), [], site.Dressing.Answers);
+
+    private static Func<PartBlock, BlockRead, bool> Landing(BuildSite site, PropSite seat)
+    {
+        var lands = seat.Lands(site.Around);
+        return (_, stood) => lands.Contains(stood.At);
+    }
 
     private static Finding? Tree(BuildSite site, IReadOnlyList<PropSite> seats)
     {
@@ -35,8 +41,8 @@ public static class PropChecks
         var standing = seats.SelectMany(seat => seat.Wanted.Zip(seat.Stood(site.World))).Where(at => !at.Second.IsAir).Select(at => at.First.Block).ToHashSet();
         var remarks = new List<Finding>();
         var stopped = Asking.Stops(new Space(site.Log, site.World, Regions: dressing.Context.Regions),
-                          Asked(site, seats, (_, at, stood) => at.Part == StampParts.Foot || stood.IsAir), remarks)
-                      ?? Asking.Loses(site.Log, Asked(site, seats, (_, _, _) => true), Kept(site.Log, standing), remarks);
+                          Asked(site, seats, _ => (at, stood) => at.Part == StampParts.Foot || stood.IsAir), remarks)
+                      ?? Asking.Loses(site.Log, Asked(site, seats, _ => (_, _) => true), Kept(site.Log, standing), remarks);
         if (stopped is null) dressing.Answers.AddRange(remarks);
         return stopped;
     }
@@ -109,10 +115,10 @@ public static class PropChecks
         return null;
     }
 
-    private static List<(Piece Piece, BuildStep Step)> Asked(BuildSite site, IEnumerable<PropSite> seats, Func<PropSite, PartBlock, BlockRead, bool> among) =>
+    private static List<(Piece Piece, BuildStep Step)> Asked(BuildSite site, IEnumerable<PropSite> seats, Func<PropSite, Func<PartBlock, BlockRead, bool>> among) =>
     [
         .. seats.GroupBy(seat => seat.Ready.Piece.Id).Select(own => (own.First().Ready.Piece, Commit.Step(site.Log, BuildOperations.Place, own.Key,
-            [.. own.SelectMany(seat => seat.Wanted.Zip(seat.Stood(site.World)).Where(at => among(seat, at.First, at.Second)).Select(at => at.First))
+            [.. own.SelectMany(seat => among(seat) is var asked ? seat.Wanted.Zip(seat.Stood(site.World)).Where(at => asked(at.First, at.Second)).Select(at => at.First) : [])
                 .GroupBy(at => at.Part).Select(part => ((string?)part.Key, (IReadOnlyList<LaidBlock>)[.. part.Select(at => at.Block)]))]))),
     ];
 

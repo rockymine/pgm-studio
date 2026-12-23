@@ -1,5 +1,6 @@
 using PgmStudio.Build.Builder;
 using PgmStudio.Build.Dressing;
+using PgmStudio.Build.Paint;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Sketch;
 using PgmStudio.Build.Stamping;
@@ -88,12 +89,16 @@ public sealed class BuildSite
     /// <summary>Whether a game piece or a thing holds a course, read once the game pieces stand.</summary>
     public bool Held(int x, int y, int z) => held.Value(x, y, z);
 
+    /// <summary>What the masks of a piece look at here.</summary>
+    public MaskSurroundings Around => new(World, Map.Fold.Canonical, at => Protected.Contains(at.X, at.Z) || Held(at.X, at.Y, at.Z));
+
     /// <summary>Lays <paramref name="stamp"/> as <paramref name="piece"/>, on the ground of <paramref name="layer"/> in <paramref name="ground"/> or the log.</summary>
-    public void Place(Stamp stamp, Piece piece, string? layer = null, WorldProvenance? ground = null) =>
-        Placer.Place(World, Log, stamp, piece, Terrain.Under(layer), ground, Held);
+    public void Place(Stamp stamp, Piece piece, string? layer = null, WorldProvenance? ground = null) => Place(new ReadyPiece(stamp, piece, layer, ground));
 
     /// <summary>Lays what the recipe of <paramref name="piece"/> builds here, or says that its parent is not built.</summary>
-    public void Lay(Piece piece)
+    /// <param name="piece">The piece.</param>
+    /// <param name="operation">What its steps do, a <see cref="BuildOperations"/> word.</param>
+    public void Lay(Piece piece, string operation = BuildOperations.Place)
     {
         if (piece.Parent is { } parent && Log.Listed(parent) is null)
         {
@@ -101,7 +106,7 @@ public sealed class BuildSite
                 Subjects: [$"{piece.Id}", $"{parent}"]));
             return;
         }
-        if (Read(piece) is { } ready) Place(ready);
+        if (Read(piece) is { } ready) Place(ready, operation);
     }
 
     /// <summary>What the recipe of <paramref name="piece"/> builds where its site puts it, or null where the site gives it no place.</summary>
@@ -113,7 +118,10 @@ public sealed class BuildSite
     }
 
     /// <summary>Lays a piece as it was read.</summary>
-    public void Place(ReadyPiece ready) => Place(ready.Stamp, ready.Piece, ready.Layer, ready.Ground);
+    /// <param name="ready">The piece.</param>
+    /// <param name="operation">What its steps do, a <see cref="BuildOperations"/> word.</param>
+    public void Place(ReadyPiece ready, string operation = BuildOperations.Place) =>
+        Placer.Place(World, Log, ready.Stamp, ready.Piece, Terrain.Under(ready.Layer), ready.Ground, operation, Around);
 
     private Func<int, int, int, bool> HeldCourses()
     {

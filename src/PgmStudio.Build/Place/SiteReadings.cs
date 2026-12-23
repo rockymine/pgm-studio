@@ -1,3 +1,4 @@
+using PgmStudio.Build.Brushes;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Stamping;
@@ -143,6 +144,34 @@ public static class SiteReadings
         var ground = site.Dressing.Context.GroundFor((PlacedProp)piece.Settings!);
         return At(piece, built.Foot.Select(cell => piece.Placement.Frame.ToMap(cell)).Where(ground.ContainsKey).Select(cell => ground[cell])
             .DefaultIfEmpty(Placer.NoGround).Min(), settings) with { Built = built };
+    }
+
+    /// <summary>The ground over a carve, and the south wall its ladder hangs on.</summary>
+    public static SiteReading Carve(BuildSite site, Piece piece)
+    {
+        var (carve, frame) = ((CarveSpec)piece.Settings!, piece.Placement.Frame);
+        var ground = new CarveGround((x, z) => site.Terrain.Ground.TryGetValue(frame.ToMap((x, z)), out var top) ? top : null)
+        {
+            Holding = (x, z) => frame.ToMap(x, z) is var (mapX, mapZ) ? frame.ToLocal(Column.Holding(mapX, mapZ)) : default,
+        };
+        return new(new CarveSettings(carve, [.. carve.Areas.Where(area => area.Images.Contains(piece.Id.Image)).Select(area => area.Drawn)],
+            ground, Side.South.Turned(frame.Turn.Inverse())));
+    }
+
+    /// <summary>What a carve opened, run by run, with what stands under and over each, or nothing where it opened nothing.</summary>
+    public static SiteReading? CaveDressing(BuildSite site, Piece piece)
+    {
+        if (site.Log.Steps.LastOrDefault(step => step.Piece == piece.Parent) is not { } carved) return null;
+        var frame = piece.Placement.Frame;
+        CaveRun Run(Column at, int floor, int top)
+        {
+            var (under, over) = (Cover.FreeUnder(site.World, at.X, floor, at.Z), Cover.BlockOver(site.World, at.X, top - 1, at.Z));
+            var stands = under is { Count: 0, Until: { } on } && !on.Is(BlockGroups.Named(BlockGroups.Water)!) && on.Id is not (Blocks.Bedrock or Blocks.Ladder);
+            return new CaveRun(frame.ToLocal(at), floor, top, stands, !over.IsAir && !over.Is(BlockGroups.Named(BlockGroups.Water)!), under.Count);
+        }
+        var runs = carved.Columns.SelectMany(at => carved.CoursesAt(at).Runs().Select(run => Run(at, run.Floor, run.TopCourse + 1))).ToList();
+        return new(new CaveDressingSettings(((CaveDressing)piece.Settings!).Seed, runs,
+            (x, z) => frame.ToMap((x, z)) is var at ? site.Map.Fold.Canonical(at.X, at.Z) : default));
     }
 
     /// <summary>The lowest course from <paramref name="wanted"/> up with nothing standing in it or over it within <paramref name="footprint"/>.</summary>
