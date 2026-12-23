@@ -21,9 +21,7 @@ public static class Sight
     /// <summary>The eye of a player standing in a column, with <paramref name="floorY"/> the course their feet are in.</summary>
     public static Vec3 EyeAt(int x, int floorY, int z) => new Column(x, z).At(floorY + EyeHeight);
 
-    /// <summary>The first block on the line from <paramref name="eye"/> to the middle of <paramref name="target"/>
-    /// that <paramref name="stopsSight"/> says an eye cannot see through, or null where the line reaches the box
-    /// clear.</summary>
+    /// <summary>The first sight-stopping block between <paramref name="eye"/> and the middle of <paramref name="target"/>, or null.</summary>
     public static BlockPlace? FirstBlocker(Vec3 eye, BlockCuboid target, Func<int, int, int, bool> stopsSight) =>
         FirstBlocker(eye, target.Middle(), stopsSight, target);
 
