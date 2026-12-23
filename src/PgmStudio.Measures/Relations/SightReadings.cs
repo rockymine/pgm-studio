@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.World;
 
 namespace PgmStudio.Measures;
@@ -42,7 +43,7 @@ internal static class SightReadings
         ];
     }
 
-    private static string? Laying(Space space, IEnumerable<(int X, int Y, int Z)> blocks) =>
+    private static string? Laying(Space space, IEnumerable<BlockPlace> blocks) =>
         blocks.Select(block => space.Record.BlockAt(block.X, block.Y, block.Z)?.Laid.Name).OfType<string>()
             .GroupBy(step => step).OrderByDescending(group => group.Count()).ThenBy(group => group.Key, StringComparer.Ordinal).FirstOrDefault()?.Key;
 }

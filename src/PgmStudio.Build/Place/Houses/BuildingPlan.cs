@@ -16,7 +16,7 @@ public sealed class BuildingPlan
 {
     private readonly Dictionary<int, BuildingPlan?> storeys = [];
     private readonly Dictionary<Side, (int Origin, int Direction)> handedFrom = [];
-    private Dictionary<(int X, int Z), int>? inset;
+    private Dictionary<Column, int>? inset;
     private IReadOnlyList<WallSegment>? segments;
     private IReadOnlyList<WingJoint>? joints;
     private PerimeterTrace? perimeter;
@@ -116,7 +116,7 @@ public sealed class BuildingPlan
 
     private PerimeterTrace Trace()
     {
-        var arc = GridBoundary.TracePerimeter(Cells.Select(cell => (cell.X, cell.Z)));
+        var arc = GridBoundary.TracePerimeter(Cells);
         var loop = GridBoundary.Loop(arc);
         return new PerimeterTrace(arc,
             [.. loop.Select((_, index) => (int)Math.Round(GridBoundary.TurnAt(loop, index, GridBoundary.CornerWindow)))],
@@ -135,5 +135,5 @@ public sealed class BuildingPlan
         return (origin, ArcAt(rightward ? left + 1 : left - 1) == (origin + 1) % Perimeter.Turn.Length ? 1 : -1);
     }
 
-    private sealed record PerimeterTrace(Dictionary<(int X, int Z), int> Arc, int[] Turn, int[] Run);
+    private sealed record PerimeterTrace(Dictionary<Column, int> Arc, int[] Turn, int[] Run);
 }

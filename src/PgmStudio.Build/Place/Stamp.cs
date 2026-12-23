@@ -19,7 +19,7 @@ public abstract record StampPiece(string Name);
 public sealed record StampPart(string Name, IReadOnlyList<LaidBlock> Blocks, IReadOnlyList<NbtCompound>? Tiles = null) : StampPiece(Name)
 {
     /// <summary>A part laying <paramref name="block"/> in every one of <paramref name="cells"/>.</summary>
-    public static StampPart Of(string name, IEnumerable<(int X, int Y, int Z)> cells, BlockState block) =>
+    public static StampPart Of(string name, IEnumerable<BlockPlace> cells, BlockState block) =>
         new(name, [.. cells.Select(cell => new LaidBlock(cell.X, cell.Y, cell.Z, block.Id, block.Data))]);
 
     /// <summary>The part as <paramref name="frame"/> sets it down, each block raised by <paramref name="floor"/> of its column.</summary>
@@ -74,13 +74,13 @@ public sealed record Stamp(IReadOnlyList<StampPiece> Parts)
         });
 
     /// <summary>The columns its blocks stand in, in its own frame.</summary>
-    public IEnumerable<(int X, int Z)> Footprint =>
-        Walk(default).SelectMany(owned => owned.Part.Blocks).Select(block => (block.X, block.Z)).Distinct();
+    public IEnumerable<Column> Footprint =>
+        Walk(default).SelectMany(owned => owned.Part.Blocks).Select(block => new Column(block.X, block.Z)).Distinct();
 
     /// <summary>The stamp of blocks set one after another, each cell under the part that set it last.</summary>
     public static Stamp Of(IEnumerable<PartBlock> blocks)
     {
-        var last = new Dictionary<(int X, int Y, int Z), PartBlock>();
+        var last = new Dictionary<BlockPlace, PartBlock>();
         foreach (var set in blocks) last[(set.Block.X, set.Block.Y, set.Block.Z)] = set;
         return new Stamp([.. last.Values.GroupBy(set => set.Part).Select(part => new StampPart(part.Key, [.. part.Select(set => set.Block)]))]);
     }
@@ -97,12 +97,12 @@ public static class Placer
 
     /// <summary>Lays <paramref name="stamp"/> for <paramref name="piece"/> on the ground of <paramref name="ground"/>, else of <paramref name="record"/>, and lists it.</summary>
     public static void Place(VoxelWorld world, WorldProvenance record, Stamp stamp, Placement placement,
-        PieceId piece, PieceId? parent = null, IReadOnlyDictionary<(int X, int Z), int>? below = null, WorldProvenance? ground = null) =>
+        PieceId piece, PieceId? parent = null, IReadOnlyDictionary<Column, int>? below = null, WorldProvenance? ground = null) =>
         Place(world, record, stamp, new Piece(piece, placement, parent), below, ground);
 
     /// <summary>Lays <paramref name="stamp"/> where <paramref name="piece"/> stands, and lists the piece with those set into it.</summary>
     public static void Place(VoxelWorld world, WorldProvenance record, Stamp stamp, Piece piece,
-        IReadOnlyDictionary<(int X, int Z), int>? below = null, WorldProvenance? ground = null)
+        IReadOnlyDictionary<Column, int>? below = null, WorldProvenance? ground = null)
     {
         if (Lay(world, record, stamp, piece.Placement, piece.Id, below, ground, piece.Parent) is not { } floor) return;
         record.List(piece);
@@ -111,7 +111,7 @@ public static class Placer
 
     /// <summary>Lays <paramref name="stamp"/> for <paramref name="piece"/> and answers the course each column's y 0 lands on, null where nothing was laid.</summary>
     public static Func<Column, int>? Lay(VoxelWorld world, WorldProvenance record, Stamp stamp, Placement placement, PieceId piece,
-        IReadOnlyDictionary<(int X, int Z), int>? below = null, WorldProvenance? ground = null, PieceId? parent = null)
+        IReadOnlyDictionary<Column, int>? below = null, WorldProvenance? ground = null, PieceId? parent = null)
     {
         var floor = FloorOf(ground ?? record, stamp, placement, below);
         var laid = stamp.Walk(piece).Where(owned => owned.Part.Blocks.Any(block => block.Y >= 0) || Commit.Fits(record, piece, owned.Part.At(placement.Frame, floor).Blocks))
@@ -130,7 +130,7 @@ public static class Placer
     }
 
     /// <summary>The course each column's y 0 of <paramref name="stamp"/> lands on over <paramref name="ground"/>.</summary>
-    public static Func<Column, int> FloorOf(WorldProvenance ground, Stamp stamp, Placement placement, IReadOnlyDictionary<(int X, int Z), int>? below = null)
+    public static Func<Column, int> FloorOf(WorldProvenance ground, Stamp stamp, Placement placement, IReadOnlyDictionary<Column, int>? below = null)
     {
         int? GroundAt(Column column) =>
             HeightDifference.Ground(ground, column.X, column.Z, below?.GetValueOrDefault(column, int.MaxValue) ?? int.MaxValue)?.Standing;

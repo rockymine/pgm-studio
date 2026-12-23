@@ -125,7 +125,7 @@ public class RecordShapeTests
         var provenance = new WorldProvenance();
         provenance.LayRect(0, 0, 2, 0, 0, 5, new PieceId(PieceKinds.Ground, "ground", 0));
         provenance.AddStep(new BuildStep(BuildStages.Ground, BuildOperations.Lay, hill)
-            { Laid = [new StepPart(null, new Dictionary<(int X, int Z), CourseSet> { [(1, 0)] = CourseSet.Span(6, 8) })] });
+            { Laid = [new StepPart(null, new Dictionary<Column, CourseSet> { [(1, 0)] = CourseSet.Span(6, 8) })] });
         var shapedBy = provenance.ShapedBy();
 
         await Assert.That(shapedBy((1, 0))?.Piece).IsEqualTo(hill);

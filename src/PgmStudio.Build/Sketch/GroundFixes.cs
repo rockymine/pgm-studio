@@ -9,11 +9,9 @@ namespace PgmStudio.Build.Sketch;
 /// <summary>The fixes run over a laid sketch ground, each evening one family of artefact in ground nothing holds.</summary>
 public static class GroundFixes
 {
-    /// <summary>The change a fix makes to a ground's tops: the columns it moves, each with the top it is given, of
-    /// <paramref name="tops"/>, moving only where <paramref name="movable"/> allows; <paramref name="pass"/> is how
-    /// many times the fix ran before over this ground.</summary>
-    public delegate Dictionary<(int X, int Z), int> Change(
-        IReadOnlyDictionary<(int X, int Z), int> tops, Func<(int X, int Z), bool> movable, int pass);
+    /// <summary>The columns a fix moves, with their new tops; <paramref name="pass"/> counts the runs of the fix before this one.</summary>
+    public delegate Dictionary<Column, int> Change(
+        IReadOnlyDictionary<Column, int> tops, Func<Column, bool> movable, int pass);
 
     /// <summary>One fix: its name, its change, and the strongest hold whose ground it may move.</summary>
     public sealed record Fix(string Name, Change Change, GroundHold Reach = GroundHold.None);
@@ -40,17 +38,17 @@ public static class GroundFixes
 
     /// <summary>Runs the layout's fixes over the segments in place and answers each run as the fix step it is.</summary>
     internal static List<GroundMove> Run(
-        SketchLayout? state, List<ColumnSegment> segments, IReadOnlyList<GroundMove> history, IReadOnlySet<(int X, int Z)> wet,
-        IReadOnlySet<(int X, int Z)> modified)
+        SketchLayout? state, List<ColumnSegment> segments, IReadOnlyList<GroundMove> history, IReadOnlySet<Column> wet,
+        IReadOnlySet<Column> modified)
     {
         var ran = new List<GroundMove>();
         var through = Math.Clamp(state?.Fixes ?? Chain.Length, 0, Chain.Length);
         if (through == 0) return ran;
-        var movableBy = new Dictionary<GroundHold, HashSet<(int X, int Z)>>();
+        var movableBy = new Dictionary<GroundHold, HashSet<Column>>();
         var fold = state.Fold();
-        IEnumerable<(int X, int Z)> Images((int X, int Z) cell) =>
-            fold.Copies.Select(image => ((int X, int Z))image.ToMap(cell)).Prepend(cell).Distinct();
-        bool StandsFor((int X, int Z) cell) => fold.Canonical(cell.X, cell.Z) == cell;
+        IEnumerable<Column> Images(Column cell) =>
+            fold.Copies.Select(image => (Column)image.ToMap(cell)).Prepend(cell).Distinct();
+        bool StandsFor(Column cell) => fold.Canonical(cell.X, cell.Z) == cell;
         var passes = new Dictionary<Fix, int>();
         for (var at = 0; at < through; at++)
         {
@@ -60,7 +58,7 @@ public static class GroundFixes
                 movableBy[fix.Reach] = movable = Movable(state, history, wet, modified, fix.Reach, Images);
             var topOf = SketchTerraform.TopsOf(state, segments);
             var tops = topOf.ToDictionary(entry => entry.Key, entry => segments[entry.Value].YTop);
-            var moved = new List<((int X, int Z) Cell, CourseSet Before, CourseSet After)>();
+            var moved = new List<(Column Cell, CourseSet Before, CourseSet After)>();
             var beside = SketchRasterizer.Beside(segments, topOf);
             foreach (var (drawn, top) in fix.Change(tops, movable.Contains, pass))
             {
@@ -82,11 +80,8 @@ public static class GroundFixes
 
     private static readonly IReadOnlyList<(int X, int Z)> Around = Column.Steps(Neighbours.Four);
 
-    /// <summary>Whether giving <paramref name="cell"/> the top <paramref name="top"/> makes its step to a neighbour
-    /// the fix may not move taller than a block and taller than it was: a fix never steepens ground against what it
-    /// must leave, such as a bank, a held place or a room.</summary>
-    private static bool Steepens(IReadOnlyDictionary<(int X, int Z), int> tops, HashSet<(int X, int Z)> movable,
-                                 (int X, int Z) cell, int top)
+    private static bool Steepens(IReadOnlyDictionary<Column, int> tops, HashSet<Column> movable,
+                                 Column cell, int top)
     {
         foreach (var (dx, dz) in Around)
         {
@@ -97,11 +92,11 @@ public static class GroundFixes
         return false;
     }
 
-    private static HashSet<(int X, int Z)> Movable(SketchLayout? state, IReadOnlyList<GroundMove> history,
-                                                   IReadOnlySet<(int X, int Z)> wet, IReadOnlySet<(int X, int Z)> modified,
-                                                   GroundHold reach, Func<(int X, int Z), IEnumerable<(int X, int Z)>> images)
+    private static HashSet<Column> Movable(SketchLayout? state, IReadOnlyList<GroundMove> history,
+                                                   IReadOnlySet<Column> wet, IReadOnlySet<Column> modified,
+                                                   GroundHold reach, Func<Column, IEnumerable<Column>> images)
     {
-        var last = new Dictionary<(int X, int Z), GroundMove>();
+        var last = new Dictionary<Column, GroundMove>();
         foreach (var stage in history)
             foreach (var cell in stage.Columns)
                 last[cell] = stage;
@@ -110,7 +105,7 @@ public static class GroundFixes
                 if (last.GetValueOrDefault(cell)?.Kind != GroundKinds.Modifier) last[cell] = modifier;
         var places = history.Where(stage => stage.Hold is GroundHold.Structure or GroundHold.Place).SelectMany(stage => stage.Columns).ToHashSet();
         var (held, riders) = SketchRasterizer.StackRelations(state);
-        var kept = new HashSet<(int X, int Z)>(riders.SelectMany(rider => rider.Cells));
+        var kept = new HashSet<Column>(riders.SelectMany(rider => rider.Cells));
         foreach (var cell in held)
             if (!(last.TryGetValue(cell, out var by) && by.Hold != GroundHold.None && GroundMove.Moves(reach, by.Hold)
                   && !places.Contains(cell)))
@@ -119,7 +114,7 @@ public static class GroundFixes
             for (var dx = -1; dx <= 1; dx++)
                 for (var dz = -1; dz <= 1; dz++)
                     kept.Add((x + dx, z + dz));
-        var movable = new HashSet<(int X, int Z)>();
+        var movable = new HashSet<Column>();
         foreach (var (cell, stage) in last)
             if (stage.Kind is GroundKinds.Mesh or GroundKinds.Modifier
                 || GroundKinds.Standing.Contains(stage.Kind) && (GroundMove.Moves(reach, stage.Hold) || stage.Sides.Contains(cell)))

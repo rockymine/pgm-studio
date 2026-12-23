@@ -17,7 +17,7 @@ public static class IslandDetector
     public sealed record Island(int Id, int BlockCount, (int MinX, int MinZ, int MaxX, int MaxZ) Bounds, Geometry Polygon);
 
     /// <summary>The islands of a footprint, numbered from 1 with the largest first.</summary>
-    public static List<Island> Detect(IEnumerable<(int X, int Z)> coords, int minIslandSize = 10, Neighbours neighbours = Neighbours.Eight)
+    public static List<Island> Detect(IEnumerable<Column> coords, int minIslandSize = 10, Neighbours neighbours = Neighbours.Eight)
         => [.. Parts(coords, neighbours)
             .Where(cells => cells.Count >= minIslandSize)
             .OrderByDescending(cells => cells.Count)
@@ -35,7 +35,7 @@ public static class IslandDetector
         IEnumerable<(int X, int Z, int Y)> cells,
         int minIslandSize = 10, Neighbours neighbours = Neighbours.Eight, int heightTolerance = 3, int heightOutlierMargin = 12)
     {
-        var yByCell = new Dictionary<(int, int), int>();
+        var yByCell = new Dictionary<Column, int>();
         foreach (var (x, z, y) in cells) yByCell[(x, z)] = y;   // one cell per column; last wins
         if (yByCell.Count == 0) return [];
 
@@ -69,8 +69,8 @@ public static class IslandDetector
         IEnumerable<(int X, int Z, int BaseY, IReadOnlyList<int> Surfaces)> columns,
         int minIslandSize = 10, Neighbours neighbours = Neighbours.Eight, int stepTolerance = 3, int heightOutlierMargin = 12)
     {
-        var baseByCell = new Dictionary<(int, int), int>();
-        var surfacesByCell = new Dictionary<(int, int), int[]>();
+        var baseByCell = new Dictionary<Column, int>();
+        var surfacesByCell = new Dictionary<Column, int[]>();
         foreach (var (x, z, baseY, surf) in columns)
         {
             baseByCell[(x, z)] = baseY;
@@ -125,7 +125,7 @@ public static class IslandDetector
     // Join across a walkable surface: two adjacent columns share a component when any pair of their standable
     // heights is within one step, so a staircase keeps a raised structure attached to the terrace it climbs from.
     private static IEnumerable<Columns> StairAwareComponents(
-        Dictionary<(int, int), int> baseByCell, Dictionary<(int, int), int[]> surfacesByCell,
+        Dictionary<Column, int> baseByCell, Dictionary<Column, int[]> surfacesByCell,
         Neighbours neighbours, int stepTolerance)
         => Parts(baseByCell.Keys, neighbours,
             (a, b) => SurfacesWithin(surfacesByCell[a], surfacesByCell[b], stepTolerance));
@@ -167,30 +167,23 @@ public static class IslandDetector
         return best;
     }
 
-    /// <summary>
-    /// The walkable footprint of the cleaned base: the height-aware base components with floating masses
-    /// (median Y a clear <paramref name="heightOutlierMargin"/> above the terrain band) removed, returned
-    /// as the kept (x,z) cells. Unlike <see cref="DetectHeightAware"/> this keeps every grounded component
-    /// (no min-size filter) — navigation cares about small stepping stones — and yields cells, not polygons.
-    /// A column under a build floating over void reads at the ground Y and stays; the floating mass itself
-    /// reads high and is pruned, so it no longer poses as walkable ground 20 blocks up.
-    /// </summary>
-    public static HashSet<(int, int)> CleanedBaseFootprint(
+    /// <summary>The walkable columns of the grounded components, without masses more than <paramref name="heightOutlierMargin"/> above the terrain band.</summary>
+    public static HashSet<Column> CleanedBaseFootprint(
         IEnumerable<(int X, int Z, int Y)> baseCells, int heightTolerance = 3, int heightOutlierMargin = 12)
         => SplitBase(baseCells, heightTolerance, heightOutlierMargin).Grounded;
 
     /// <summary>The cleaned base footprint, and apart from it the floating masses it leaves out.</summary>
-    public static (HashSet<(int, int)> Grounded, List<Columns> Floating) SplitBase(
+    public static (HashSet<Column> Grounded, List<Columns> Floating) SplitBase(
         IEnumerable<(int X, int Z, int Y)> baseCells, int heightTolerance = 3, int heightOutlierMargin = 12)
     {
-        var yByCell = new Dictionary<(int, int), int>();
+        var yByCell = new Dictionary<Column, int>();
         foreach (var (x, z, y) in baseCells) yByCell[(x, z)] = y;
         if (yByCell.Count == 0) return ([], []);
 
         var allYs = yByCell.Values.OrderBy(v => v).ToList();
         var terrainY = allYs[allYs.Count / 2];
 
-        var kept = new HashSet<(int, int)>();
+        var kept = new HashSet<Column>();
         var floating = new List<Columns>();
         foreach (var comp in HeightAwareComponents(yByCell, Neighbours.Eight, heightTolerance))
         {
@@ -204,7 +197,7 @@ public static class IslandDetector
     // Join only across continuous terrain: two adjacent columns share a component when their Y is within
     // tolerance, so a stark Y step (a build floating over void) breaks the link and splits off.
     private static IEnumerable<Columns> HeightAwareComponents(
-        Dictionary<(int, int), int> yByCell, Neighbours neighbours, int heightTolerance)
+        Dictionary<Column, int> yByCell, Neighbours neighbours, int heightTolerance)
         => Parts(yByCell.Keys, neighbours,
             (a, b) => Math.Abs(yByCell[a] - yByCell[b]) <= heightTolerance);
 
@@ -227,8 +220,8 @@ public static class IslandDetector
 
     private static (int, int, int, int) Corners(ColumnRect box) => (box.MinX, box.MinZ, box.MaxX, box.MaxZ);
 
-    private static IEnumerable<Columns> Parts(IEnumerable<(int X, int Z)> cells, Neighbours neighbours, Func<Column, Column, bool>? joins = null) =>
-        Columns.Of(cells.Select(cell => (Column)cell)).Components(neighbours, joins).OrderBy(part => part.Min(cell => (cell.X, cell.Z)));
+    private static IEnumerable<Columns> Parts(IEnumerable<Column> cells, Neighbours neighbours, Func<Column, Column, bool>? joins = null) =>
+        Columns.Of(cells).Components(neighbours, joins).OrderBy(part => part.Min(cell => (cell.X, cell.Z)));
 
     private static Geometry BlocksToPolygon(Columns comp)
     {

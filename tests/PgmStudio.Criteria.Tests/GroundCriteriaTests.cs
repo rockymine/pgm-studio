@@ -12,9 +12,9 @@ public sealed class GroundCriteriaTests
 {
     private static readonly PieceId Pad = new(PieceKinds.Shape, "pad", 0);
 
-    private static (Dictionary<(int X, int Z), int> Surface, WorldProvenance Record, VoxelWorld World) Board(int padTop)
+    private static (Dictionary<Column, int> Surface, WorldProvenance Record, VoxelWorld World) Board(int padTop)
     {
-        var (surface, record) = (new Dictionary<(int X, int Z), int>(), new WorldProvenance());
+        var (surface, record) = (new Dictionary<Column, int>(), new WorldProvenance());
         record.LayRect(0, 0, 29, 29, 0, 9);
         for (var x = 0; x < 30; x++)
             for (var z = 0; z < 30; z++) surface[(x, z)] = 10;

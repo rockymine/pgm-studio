@@ -49,7 +49,7 @@ public sealed class BlockCriteriaTests
         record.Lay([(2, 0)], 6, 6, new PieceId(PieceKinds.Wall, "0", 0), StampParts.Wall);
 
         var faults = CriteriaCatalogue.Judge(new Space(record, world), BlockCriteria.BedrockWhereAllowed).Single().Where;
-        await Assert.That(faults).IsEquivalentTo([(1, 6, 0)]);
+        await Assert.That(faults).IsEquivalentTo(new BlockPlace[] { (1, 6, 0) });
     }
 
     [Test]
@@ -72,7 +72,7 @@ public sealed class BlockCriteriaTests
         world.SetBlock(0, 4, 0, Blocks.Grass);
         record.Paint([(0, 0)], 4, 4, "meadow");
         var fault = CriteriaCatalogue.Judge(new Space(record, world), BlockCriteria.SurfaceOneCourse).Single();
-        await Assert.That(fault.Where).IsEquivalentTo([(0, 4, 0)]);
+        await Assert.That(fault.Where).IsEquivalentTo(new BlockPlace[] { (0, 4, 0) });
         await Assert.That(fault.Says).Contains("meadow");
 
         world.SetBlock(0, 4, 0, Blocks.Dirt, 2);
@@ -158,7 +158,7 @@ public sealed class BlockCriteriaTests
         record.Lay([(5, 0)], 9, 9, new PieceId(PieceKinds.Enclosure, "hall", 0));
 
         var faults = CriteriaCatalogue.Judge(new Space(record, world), BlockCriteria.BedrockHidden).Single().Where;
-        await Assert.That(faults).IsEquivalentTo([(3, 0, 0), (1, 6, 0)]);
+        await Assert.That(faults).IsEquivalentTo(new BlockPlace[] { (3, 0, 0), (1, 6, 0) });
     }
 
     [Test]
@@ -167,7 +167,7 @@ public sealed class BlockCriteriaTests
     public async Task Bedrock_of_a_monument_or_a_score_box_is_at_fault_where_it_shows_and_not_where_it_is_cased(string kind)
     {
         var (world, record) = Column();
-        var cells = new List<(int X, int Z)>();
+        var cells = new List<Column>();
         for (var x = 0; x < 3; x++)
             for (var z = 0; z < 3; z++)
             {
@@ -179,7 +179,7 @@ public sealed class BlockCriteriaTests
         await Assert.That(Faults(world, record, BlockCriteria.BedrockHidden)).IsEqualTo(0);
 
         world.SetBlock(1, 12, 1, Blocks.Bedrock);
-        await Assert.That(CriteriaCatalogue.Judge(new Space(record, world), BlockCriteria.BedrockHidden).Single().Where).IsEquivalentTo([(1, 12, 1)]);
+        await Assert.That(CriteriaCatalogue.Judge(new Space(record, world), BlockCriteria.BedrockHidden).Single().Where).IsEquivalentTo(new BlockPlace[] { (1, 12, 1) });
     }
 
     [Test]

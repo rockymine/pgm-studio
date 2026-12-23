@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Painting;
 using PgmStudio.Build.Reading;
@@ -39,7 +40,7 @@ public static class BiomeScope
     /// with.</para>
     /// </summary>
     public static void Paint(VoxelWorld world, BiomeField? field,
-                             Func<int, int, (int X, int Z)>? foldCell = null)
+                             Func<int, int, Column>? foldCell = null)
     {
         if (field is null) return;
         foreach (var (cx, cz) in world.ChunkCoords.ToList())

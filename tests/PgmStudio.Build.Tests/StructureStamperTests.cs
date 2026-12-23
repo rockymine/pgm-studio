@@ -18,9 +18,9 @@ namespace PgmStudio.Build.Tests;
 public sealed class StructureStamperTests
 {
     // A flat surface (first air Y) at the given height across a rectangle of columns.
-    private static Dictionary<(int X, int Z), int> FlatSurface(int minX, int minZ, int maxX, int maxZ, int top)
+    private static Dictionary<Column, int> FlatSurface(int minX, int minZ, int maxX, int maxZ, int top)
     {
-        var d = new Dictionary<(int X, int Z), int>();
+        var d = new Dictionary<Column, int>();
         for (var x = minX; x <= maxX; x++)
         for (var z = minZ; z <= maxZ; z++)
             d[(x, z)] = top;
@@ -29,7 +29,7 @@ public sealed class StructureStamperTests
 
     /// <summary>The world a surface map describes: stone from <paramref name="floor"/> up to each column's
     /// own first-air.</summary>
-    private static VoxelWorld Ground(IReadOnlyDictionary<(int X, int Z), int> surface, int floor = 0)
+    private static VoxelWorld Ground(IReadOnlyDictionary<Column, int> surface, int floor = 0)
     {
         var world = new VoxelWorld();
         foreach (var ((x, z), top) in surface)
@@ -59,7 +59,7 @@ public sealed class StructureStamperTests
         // What stands on the fill takes one floor course over its whole frame, read from the frame's
         // highest column, so a fill that followed the ground would stop short of the floor wherever the
         // ground falls away and leave it spanning air.
-        var surf = new Dictionary<(int X, int Z), int>();
+        var surf = new Dictionary<Column, int>();
         for (var x = 0; x <= 10; x++)
         for (var z = 0; z <= 10; z++)
             surf[(x, z)] = 10 + z;                       // first air Y climbs one a row
@@ -85,7 +85,7 @@ public sealed class StructureStamperTests
     [Test]
     public async Task The_tops_reported_are_the_tops_the_fill_leaves()
     {
-        var surf = new Dictionary<(int X, int Z), int>();
+        var surf = new Dictionary<Column, int>();
         for (var x = 0; x <= 10; x++)
         for (var z = 0; z <= 10; z++)
             surf[(x, z)] = 10 + z;
@@ -147,7 +147,7 @@ public sealed class StructureStamperTests
     [Test]
     public async Task A_footprint_cell_over_nothing_gets_no_column()
     {
-        var surf = new Dictionary<(int X, int Z), int>();
+        var surf = new Dictionary<Column, int>();
         for (var x = 0; x <= 10; x++)
         for (var z = 0; z <= 10; z++)
             surf[(x, z)] = 10 + z;                       // sloped, so its neighbours do fill
@@ -224,14 +224,14 @@ public sealed class StructureStamperTests
 
     /// <summary>No solved ground at all, which makes <c>WallTop</c> fall back to the plan tier's own
     /// <c>topY</c> verbatim — the height the two tests below are about.</summary>
-    private static readonly IReadOnlyDictionary<(int X, int Z), int> NoSurface =
-        new Dictionary<(int X, int Z), int>();
+    private static readonly IReadOnlyDictionary<Column, int> NoSurface =
+        new Dictionary<Column, int>();
 
     /// <summary>Ground rising 9 → 12 along a wall's own run, which is the shape that put the barrier under
     /// the terrain before the height came off the solved surface.</summary>
-    private static Dictionary<(int X, int Z), int> RisingUnderTheWall()
+    private static Dictionary<Column, int> RisingUnderTheWall()
     {
-        var surface = new Dictionary<(int X, int Z), int>();
+        var surface = new Dictionary<Column, int>();
         for (var x = -30; x < -20; x++)
         for (var z = 39; z < 41; z++)
             surface[(x, z)] = x < -25 ? 9 : 12;
@@ -298,9 +298,9 @@ public sealed class StructureStamperTests
     }
 
     /// <summary>The columns of a box, max-exclusive — the cells a wall's line fills along a grid line.</summary>
-    private static List<(int X, int Z)> Box(int minX, int minZ, int maxX, int maxZ)
+    private static List<Column> Box(int minX, int minZ, int maxX, int maxZ)
     {
-        var cells = new List<(int X, int Z)>();
+        var cells = new List<Column>();
         for (var x = minX; x < maxX; x++)
         for (var z = minZ; z < maxZ; z++)
             cells.Add((x, z));
@@ -373,8 +373,8 @@ public sealed class StructureStamperTests
         await Assert.That(w.IsEmpty).IsTrue();      // no plate means no chest either
     }
 
-    private static int StampWall(VoxelWorld world, IReadOnlyDictionary<(int X, int Z), int> surface,
-                                 IReadOnlyCollection<(int X, int Z)> cells, int topY)
+    private static int StampWall(VoxelWorld world, IReadOnlyDictionary<Column, int> surface,
+                                 IReadOnlyCollection<Column> cells, int topY)
     {
         var top = SiteReadings.WallTop(surface, cells, topY);
         Placer.Place(world, new WorldProvenance(), StructureRecipes.Wall(new([.. cells.Select(cell => new ColumnCourse((Column)cell, 0))], top)),
@@ -388,7 +388,7 @@ public sealed class StructureStamperTests
         Placer.Place(world, new WorldProvenance(), new Stamp([GoalRecipes.Plate(0)]), new Placement(new Frame((x, z)), new Height.Absolute(plate.MinY)), RecordFixtures.Built);
     }
 
-    private static void PlaceGoalChest(VoxelWorld world, IReadOnlyDictionary<(int X, int Z), int> surface, ColumnRect footprint)
+    private static void PlaceGoalChest(VoxelWorld world, IReadOnlyDictionary<Column, int> surface, ColumnRect footprint)
     {
         var (x, z) = footprint.Centre;
         Placer.Place(world, new WorldProvenance().Grounded(surface), ChestRecipes.Defence(new(SeedFolder.Loadout(ChestLoadouts.Defense), null)), new Placement(new Frame((x, z)), Height.OnGround), RecordFixtures.Built);

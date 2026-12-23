@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Minecraft;
 using PgmStudio.Build.Painting;
 using PgmStudio.Minecraft.Palette;
@@ -101,7 +102,7 @@ public sealed class TerrainPaletteTests
     {
         // What the family's own colour has to spend before it stops being a grey, and what a block in one may.
         const int NeutralFamily = 8, WarmestMember = 25;
-        var byUse = new HashSet<(int, int)> { (15, 0), (16, 0), (13, 0), (48, 0), (98, 1) };
+        var byUse = new HashSet<Column> { (15, 0), (16, 0), (13, 0), (48, 0), (98, 1) };
 
         static int Warmth(string hex)
         {

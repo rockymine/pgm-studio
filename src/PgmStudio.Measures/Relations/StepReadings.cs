@@ -84,11 +84,11 @@ internal static class StepReadings
         }).OfType<Reading>();
     }
 
-    private static Func<WalkPlace, bool> Outside(IReadOnlySet<(int X, int Z)> cells) => place => !cells.Contains(place.Cell);
+    private static Func<WalkPlace, bool> Outside(IReadOnlySet<Column> cells) => place => !cells.Contains(place.Cell);
 
     private static Reading Of(WalkStep step, string where, Subject? of = null) => new(Value: Math.Abs(step.Height),
         Where: [Under(step.From), Under(step.To)], Subject: of,
         Says: $"a step {(step.Height > 0 ? "up" : "down")} of {Math.Abs(step.Height)} blocks {where}");
 
-    private static (int X, int Y, int Z) Under(WalkPlace place) => (place.X, place.Y - 1, place.Z);
+    private static BlockPlace Under(WalkPlace place) => (place.X, place.Y - 1, place.Z);
 }

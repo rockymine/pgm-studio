@@ -1,4 +1,5 @@
 using PgmStudio.Build.Dressing;
+using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.World;
 
@@ -10,7 +11,7 @@ namespace PgmStudio.Build;
 /// <param name="Stamps">Every block of each copy, landed or not, or null.</param>
 /// <param name="Clipped">The blocks that did not land.</param>
 public readonly record struct PlacedCopies(
-    int Count, IReadOnlyList<List<(int X, int Z)>> Cells, IReadOnlyList<List<LaidBlock>>? Stamps = null,
+    int Count, IReadOnlyList<List<Column>> Cells, IReadOnlyList<List<LaidBlock>>? Stamps = null,
     IReadOnlyList<ClippedBlock>? Clipped = null)
 {
     /// <summary>Nothing placed.</summary>

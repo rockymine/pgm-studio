@@ -20,7 +20,7 @@ namespace PgmStudio.Measures;
 /// <param name="Layout">The rectangles laid against each other.</param>
 public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, WalkGround? Ground = null,
     IReadOnlyDictionary<string, Columns>? Regions = null, Standing? Standing = null,
-    IReadOnlyDictionary<(int X, int Z), int>? Surface = null, Fold? Mirror = null, Columns? Uneditable = null,
+    IReadOnlyDictionary<Column, int>? Surface = null, Fold? Mirror = null, Columns? Uneditable = null,
     IReadOnlyList<BoardRegion>? Board = null, StatedLayout? Layout = null)
 {
     private MapIntent? stated;
@@ -45,10 +45,10 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
         : [.. Stated.Spawns.Select(spawn => spawn.Team).Distinct(StringComparer.OrdinalIgnoreCase)]));
 
     /// <summary>The standing course over the ground of <paramref name="column"/>, 0 where the space holds no surface there.</summary>
-    public (int X, int Y, int Z) OverGround(Column column) => (column.X, Surface?.GetValueOrDefault(column) ?? 0, column.Z);
+    public BlockPlace OverGround(Column column) => (column.X, Surface?.GetValueOrDefault(column) ?? 0, column.Z);
 
     /// <summary>The standing course over the ground in the corner of a cell of the walked ground.</summary>
-    public (int X, int Y, int Z) OverGroundOfCell(Column cell) => OverGround(cell.FirstBlock(Ground?.BlocksPerCell ?? 1));
+    public BlockPlace OverGroundOfCell(Column cell) => OverGround(cell.FirstBlock(Ground?.BlocksPerCell ?? 1));
 
     /// <summary>Every piece the record holds a block of, in id order.</summary>
     public IReadOnlyList<PieceId> Things => things ??= Subject.Things(Record);
@@ -78,7 +78,7 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
             ? ground.Nearest(cell, BlockHolding(point).Y) : null);
 
     /// <summary>The block holding a stated point: its column, and the course its height stands in.</summary>
-    public static (int X, int Y, int Z) BlockHolding(Pt point) => Column.BlockHolding(point.X, point.Y, point.Z);
+    public static BlockPlace BlockHolding(Pt point) => Column.BlockHolding(point.X, point.Y, point.Z);
 
     /// <summary>Each single subject that <paramref name="asked"/> names here, without pieces that hold no block of it.</summary>
     public IEnumerable<Subject> Named(Subject asked) =>

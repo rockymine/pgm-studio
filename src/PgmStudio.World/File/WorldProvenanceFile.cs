@@ -97,8 +97,8 @@ public static class WorldProvenanceFile
     private static List<StepPart> Parts(List<PartEntry>? parts) =>
         [.. (parts ?? []).Select(part => new StepPart(part.Part, Columns(part.Blocks)))];
 
-    private static Dictionary<(int X, int Z), CourseSet> Columns(IEnumerable<Run> runs) =>
-        runs.SelectMany(run => Enumerable.Range(run.MinX, run.MaxX - run.MinX + 1).Select(x => (Cell: (x, run.Z), Courses: CoursesOf(run))))
+    private static Dictionary<Column, CourseSet> Columns(IEnumerable<Run> runs) =>
+        runs.SelectMany(run => Enumerable.Range(run.MinX, run.MaxX - run.MinX + 1).Select(x => (Cell: new Column(x, run.Z), Courses: CoursesOf(run))))
             .ToDictionary(entry => entry.Cell, entry => entry.Courses);
 
     private static Sidecar Encode(WorldProvenance provenance)
@@ -132,7 +132,7 @@ public static class WorldProvenanceFile
     private static List<PartEntry>? Encode(IReadOnlyList<StepPart> parts) =>
         parts.Count == 0 ? null : [.. parts.Select(part => new PartEntry(part.Name, Runs(part.Columns)))];
 
-    private static List<Run> Runs(IReadOnlyDictionary<(int X, int Z), CourseSet> columns)
+    private static List<Run> Runs(IReadOnlyDictionary<Column, CourseSet> columns)
     {
         var runs = new List<Run>();
         foreach (var row in columns.Where(column => !column.Value.IsEmpty).GroupBy(column => column.Key.Z).OrderBy(row => row.Key))

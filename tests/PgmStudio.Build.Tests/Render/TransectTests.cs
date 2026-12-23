@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Render;
 using PgmStudio.World;
@@ -9,9 +10,9 @@ namespace PgmStudio.Build.Tests.Render;
 /// which a single column cannot answer.</summary>
 public sealed class TransectTests
 {
-    private static Dictionary<(int X, int Z), int> FlatSurface(int from, int to, int z, int height)
+    private static Dictionary<Column, int> FlatSurface(int from, int to, int z, int height)
     {
-        var surface = new Dictionary<(int X, int Z), int>();
+        var surface = new Dictionary<Column, int>();
         for (var x = from; x <= to; x++) surface[(x, z)] = height;
         return surface;
     }

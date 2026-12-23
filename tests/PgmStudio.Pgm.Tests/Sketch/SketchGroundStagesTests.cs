@@ -42,9 +42,9 @@ public sealed class SketchGroundStagesTests
 
     private static readonly string[] StandingStages = ["shape:mesa", "shape:plinth", "shape:wall", "shape:fence"];
 
-    private static Dictionary<(int X, int Z), int> Tops(string layoutJson)
+    private static Dictionary<Column, int> Tops(string layoutJson)
     {
-        var tops = new Dictionary<(int X, int Z), int>();
+        var tops = new Dictionary<Column, int>();
         foreach (var column in SketchRasterizer.RasterizeColumns(layoutJson))
             if (!tops.TryGetValue(column.Cell, out var held) || column.YTop > held) tops[column.Cell] = column.YTop;
         return tops;

@@ -17,9 +17,9 @@ namespace PgmStudio.Build.Tests;
 public sealed class ControlPointRecipeTests
 {
     // surfaceTop is the topmost AIR cell, so solid ground ends one block below it.
-    private static Dictionary<(int X, int Z), int> FlatSurface(int y = 64)
+    private static Dictionary<Column, int> FlatSurface(int y = 64)
     {
-        var top = new Dictionary<(int X, int Z), int>();
+        var top = new Dictionary<Column, int>();
         for (var x = -16; x <= 16; x++)
         for (var z = -16; z <= 16; z++)
             top[(x, z)] = y;
@@ -30,7 +30,7 @@ public sealed class ControlPointRecipeTests
 
     // A pad laid at the origin with its skirt, the world, and its pad and capture boxes read from the record.
     private static (VoxelWorld World, BlockCuboid Pad, BlockCuboid Capture) Laid(
-        Dictionary<(int X, int Z), int> surface, int size, bool round = false, VoxelWorld? world = null)
+        Dictionary<Column, int> surface, int size, bool round = false, VoxelWorld? world = null)
     {
         world ??= new VoxelWorld();
         var record = new WorldProvenance().Grounded(surface);
@@ -81,7 +81,7 @@ public sealed class ControlPointRecipeTests
         var corner = ObjectiveFootprint.Centred(0, 0, size, size);
         var round = from x in Enumerable.Range(0, size) from z in Enumerable.Range(0, size)
                     where Math.Pow(x + 0.5 - middle, 2) + Math.Pow(z + 0.5 - middle, 2) <= middle * middle
-                    select (corner.MinX + x, corner.MinZ + z);
+                    select new Column(corner.MinX + x, corner.MinZ + z);
         await Assert.That(cells.SetEquals(round)).IsTrue();
     }
 

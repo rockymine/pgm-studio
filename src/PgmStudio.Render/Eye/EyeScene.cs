@@ -11,16 +11,13 @@ namespace PgmStudio.Render.Eye;
 /// looking up. <paramref name="Fov"/> is the horizontal field of view in degrees.</summary>
 public readonly record struct EyeCamera(double X, double Y, double Z, double Yaw, double Pitch, double Fov = 70);
 
-/// <summary>What one pixel's ray hits: the block, in world coordinates, and the ground under it — the highest
-/// ground at or below the block, which for a floating tree's leaves is the grass the tree should stand on.
-/// <paramref name="Ground"/> is null where the column under the block holds none.</summary>
-public readonly record struct EyeHit((int X, int Y, int Z) Block, (int X, int Y, int Z)? Ground);
+/// <summary>What one pixel's ray hits, <paramref name="Ground"/> the highest ground at or below it, or null.</summary>
+public readonly record struct EyeHit(BlockPlace Block, BlockPlace? Ground);
 
-/// <summary>The ground a set of pixels' rays hit: every column once, at the highest height a ray hit it, and
-/// how many of the pixels hit nothing. <paramref name="OverVoid"/> is where those of the rays that hit nothing
-/// and point down meet the level of the ground: each empty column once, at that level.</summary>
-public sealed record EyeArea(IReadOnlyDictionary<(int X, int Z), int> Columns, int Sky,
-                             IReadOnlyDictionary<(int X, int Z), int> OverVoid);
+/// <summary>The ground a set of rays hit, each column at its highest hit, <paramref name="OverVoid"/> where the
+/// others reach ground level.</summary>
+public sealed record EyeArea(IReadOnlyDictionary<Column, int> Columns, int Sky,
+                             IReadOnlyDictionary<Column, int> OverVoid);
 
 /// <summary>One block and the share of the picture's pixels it fills.</summary>
 public readonly record struct SeenBlock(int Id, int Data, double Share);
@@ -99,7 +96,7 @@ public sealed class EyeScene
         var materials = new List<Material> { null! };
         var index = new Dictionary<(int Id, int Data, uint Tint, Joins Joins), ushort>();
         var sprites = new BlockSprites(textures, flat);
-        var joining = new List<(int X, int Y, int Z)>();
+        var joining = new List<BlockPlace>();
 
         foreach (var ((cx, cz), chunk) in chunks)
             for (var sy = 0; sy < chunk.Ids.Length; sy++)
@@ -137,7 +134,7 @@ public sealed class EyeScene
     }
 
     private static void Join(ushort[] cells, List<Material> materials,
-        Dictionary<(int Id, int Data, uint Tint, Joins Joins), ushort> index, List<(int X, int Y, int Z)> joining,
+        Dictionary<(int Id, int Data, uint Tint, Joins Joins), ushort> index, List<BlockPlace> joining,
         int width, int height, int depth)
     {
         var plan = new ColumnRect(0, 0, width, depth);
@@ -492,7 +489,7 @@ public sealed class EyeScene
         var origin = (X: camera.X - _minX, Y: camera.Y, Z: camera.Z - _minZ);
         var (_, slot, cell) = Cast(origin, Lens.Of(camera, pixelsWide, pixelsHigh).Ray(px + 0.5, py + 0.5));
         if (slot == 0) return null;
-        (int X, int Y, int Z)? ground = null;
+        BlockPlace? ground = null;
         for (var y = cell.Y; y >= 0; y--)
             if (At(cell.X, y, cell.Z) is { Ground: true })
             {
@@ -517,12 +514,12 @@ public sealed class EyeScene
     {
         var origin = (X: camera.X - _minX, Y: camera.Y, Z: camera.Z - _minZ);
         var lens = Lens.Of(camera, pixelsWide, pixelsHigh);
-        var columns = new Dictionary<(int X, int Z), int>();
+        var columns = new Dictionary<Column, int>();
         var missed = new List<(double X, double Y, double Z)>();
         var lockObject = new object();
         Parallel.ForEach(System.Collections.Concurrent.Partitioner.Create(0, pixels.Count, 4096), range =>
         {
-            var found = new Dictionary<(int X, int Z), int>();
+            var found = new Dictionary<Column, int>();
             var skyward = new List<(double X, double Y, double Z)>();
             for (var i = range.Item1; i < range.Item2; i++)
             {
@@ -541,7 +538,7 @@ public sealed class EyeScene
             }
         });
 
-        var overVoid = new Dictionary<(int X, int Z), int>();
+        var overVoid = new Dictionary<Column, int>();
         if (missed.Count > 0 && (columns.Count > 0 ? Median(columns.Values) : BoardGround) is { } level)
         {
             var plane = level + 1.0;
@@ -626,9 +623,7 @@ public sealed class EyeScene
         }
     }
 
-    /// <summary>What one ray hits: the shaded colour, the material slot, 0 for sky, and the cell it hit in the
-    /// scene's own coordinates.</summary>
-    private (int Colour, int Slot, (int X, int Y, int Z) Cell) Cast((double X, double Y, double Z) origin,
+    private (int Colour, int Slot, BlockPlace Cell) Cast((double X, double Y, double Z) origin,
                                                                    (double X, double Y, double Z) ray)
     {
         if (_width == 0) return (SkyRgb, 0, default);

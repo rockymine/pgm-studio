@@ -281,7 +281,7 @@ public sealed class RoomFramesTests
         // and keeping a wall facing ±z; mirror_z the same with the axes swapped. The image is a reflection, so
         // its frame is resolved reflected, and its n-th seat has to stand at the image of the room's n-th.
         Side Mirror(Side edge) => edge.AlongX() == acrossX ? edge : edge.Opposite();
-        (int X, int Z) Cell(int x, int z) => acrossX ? (-1 - x, z) : (x, -1 - z);
+        Column Cell(int x, int z) => acrossX ? (-1 - x, z) : (x, -1 - z);
         var room = RoomFrames.Resolve(new ColumnRect(-14, -20, -2, -8), footprint: null, shellBound: true,
             -8, -14, [new AskedDoor(door)], spawn: true, out _)!;
         var image = (acrossX
@@ -304,7 +304,7 @@ public sealed class RoomFramesTests
         RoomFrames.Resolve(new ColumnRect(-10, -10, 2, 3), new ColumnRect(-10, -10, 2, 3), shellBound: true,
             -4, -4, [new AskedDoor(door)], spawn: true, out _)! with { Reflected = reflected };
 
-    private static List<(int Dx, int Dz)> Offsets(RoomFrame frame, IEnumerable<(int X, int Z)> cells) =>
+    private static List<(int Dx, int Dz)> Offsets(RoomFrame frame, IEnumerable<Column> cells) =>
         [.. cells.Select(cell => (cell.X - frame.MinX, cell.Z - frame.MinZ))];
 
     [Test]
@@ -321,8 +321,8 @@ public sealed class RoomFramesTests
         var frame = Hall(door, reflected);
         var derived = RoomFrames.Interior(frame, null, null, out var none);
         var stated = RoomFrames.Interior(frame,
-            Offsets(frame, derived.Chests.Select(chest => (chest.X, chest.Z))),
-            Offsets(frame, derived.Monuments.Select(seat => (seat.X, seat.Z))), out var refusal);
+            Offsets(frame, derived.Chests.Select(chest => new Column(chest.X, chest.Z))),
+            Offsets(frame, derived.Monuments.Select(seat => new Column(seat.X, seat.Z))), out var refusal);
 
         await Assert.That(none).IsNull();
         await Assert.That(refusal).IsNull();

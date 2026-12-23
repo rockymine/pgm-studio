@@ -97,7 +97,7 @@ public sealed class TreeCriteriaTests
         var faults = Failing.Of(space, TreeCriteria.All);
 
         await Assert.That(faults.Select(fault => (fault.Criterion.Name, fault.Subject.Thing().Unit, fault.Where[0])))
-            .IsEquivalentTo([("trees apart", "oak", (1, 10, 0)), ("trees apart", "ash", (0, 10, 0))]);
+            .IsEquivalentTo(new (string, string, BlockPlace)[] { ("trees apart", "oak", (1, 10, 0)), ("trees apart", "ash", (0, 10, 0)) });
     }
 
     [Test]
@@ -129,7 +129,7 @@ public sealed class TreeCriteriaTests
     {
         var (world, record) = Meadow(Blocks.Stone);
         for (var z = 4; z <= 6; z++) world.SetBlock(4, 9, z, Blocks.Grass);
-        var surface = Enumerable.Range(0, land + 1).SelectMany(x => Enumerable.Range(0, 11).Select(z => (x, z))).ToDictionary(cell => cell, _ => 10);
+        var surface = Enumerable.Range(0, land + 1).SelectMany(x => Enumerable.Range(0, 11).Select(z => new Column(x, z))).ToDictionary(cell => cell, _ => 10);
         var space = With(world, record, null, Tree(Oak, 5, 5)) with { Surface = surface };
 
         await Assert.That(CriteriaCatalogue.Judge(space, TreeCriteria.TreeOnSoil).Single().Met).IsEqualTo(met);

@@ -68,7 +68,7 @@ public static class RoomOperations
         };
     }
 
-    private static void Level(BuildSite site, Piece room, RoomFrame frame, int floor, IReadOnlyDictionary<(int X, int Z), int> ground, IReadOnlyList<Wing> wings)
+    private static void Level(BuildSite site, Piece room, RoomFrame frame, int floor, IReadOnlyDictionary<Column, int> ground, IReadOnlyList<Wing> wings)
     {
         site.RoomFloors[room.Id] = floor;
         site.Log.List(room with { Placement = room.Placement with { Height = new Height.Absolute(floor) } });

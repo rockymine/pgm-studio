@@ -92,17 +92,17 @@ public static class PropSeating
     public static PlacedCopies Land<T>(DressingSite site, PropCopies<T> copies, GroundClaims.LayerClaims claims, List<SeatedCopy> seats,
         IReadOnlyList<int> owning, bool wades = false, bool whole = false, int? foot = null) where T : PlacedProp
     {
-        var covered = new List<List<(int X, int Z)>>();
+        var covered = new List<List<Column>>();
         var stamped = new List<List<LaidBlock>>();
-        var worst = (Severed: 0, Blocked: 0, Landed: 0, Wanted: 0, At: default((int X, int Y, int Z)?));
+        var worst = (Severed: 0, Blocked: 0, Landed: 0, Wanted: 0, At: default(BlockPlace?));
         var clipped = new List<ClippedBlock>();
         foreach (var (seat, owner) in seats.Zip(owning))
         {
-            var cells = new HashSet<(int X, int Z)>();
-            var wanted = new HashSet<(int X, int Y, int Z)>(seat.Body.Count);
-            var landed = new HashSet<(int X, int Y, int Z)>(seat.Body.Count);
+            var cells = new HashSet<Column>();
+            var wanted = new HashSet<BlockPlace>(seat.Body.Count);
+            var landed = new HashSet<BlockPlace>(seat.Body.Count);
             var stamp = new List<LaidBlock>(whole ? seat.Body.Count : 0);
-            (int X, int Y, int Z)? stoppedAt = null;
+            BlockPlace? stoppedAt = null;
             var laying = new Laying(site.World);
             foreach (var part in seat.Body)
             {
@@ -166,8 +166,8 @@ public static class PropSeating
     private static bool Lands(DressingSite site, LaidBlock at, PropBlock block, bool wades, int there) =>
         there == Blocks.Air || (wades && Water.Holds(there, 0)) || (block.Buried && site.Context.Held?.Invoke(at.X, at.Y, at.Z) != true);
 
-    private static (int Blocked, int Severed) Lost(VoxelWorld world, IReadOnlySet<(int X, int Y, int Z)> wanted,
-                                                   IReadOnlySet<(int X, int Y, int Z)> landed)
+    private static (int Blocked, int Severed) Lost(VoxelWorld world, IReadOnlySet<BlockPlace> wanted,
+                                                   IReadOnlySet<BlockPlace> landed)
     {
         if (wanted.Count == landed.Count) return (0, 0);
         var whole = Footed(world, wanted);
@@ -175,10 +175,10 @@ public static class PropSeating
         return (wanted.Count - landed.Count, whole.Count(block => landed.Contains(block) && !left.Contains(block)));
     }
 
-    private static HashSet<(int X, int Y, int Z)> Footed(VoxelWorld world, IReadOnlySet<(int X, int Y, int Z)> body)
+    private static HashSet<BlockPlace> Footed(VoxelWorld world, IReadOnlySet<BlockPlace> body)
     {
-        var held = new HashSet<(int X, int Y, int Z)>();
-        var frontier = new Queue<(int X, int Y, int Z)>();
+        var held = new HashSet<BlockPlace>();
+        var frontier = new Queue<BlockPlace>();
         foreach (var block in body)
         {
             var under = (block.X, Y: block.Y - 1, block.Z);
@@ -203,7 +203,7 @@ public static class PropSeating
         var footprint = body.Where(block => block.Y == restsAt).Select(block => new Column(block.X, block.Z)).ToHashSet();
         foreach (var block in body.Where(block => block.Y == restsAt))
         {
-            (int X, int Z) ground = anchor.Shifted(block.X, block.Z);
+            Column ground = anchor.Shifted(block.X, block.Z);
             var held = claims.At(ground.X, ground.Z);
             if (!context.AllowsProp(ground.X, ground.Z)
                 && TurnsAway(Declined(ObjectiveRules.PropInClearance, id, kind,
@@ -239,7 +239,7 @@ public static class PropSeating
         return true;
     }
 
-    private static DocumentEdit? MovedOffRoad(PlacedProp prop, Column anchor, Column rests, (int X, int Z) road, GroundClaims.LayerClaims claims)
+    private static DocumentEdit? MovedOffRoad(PlacedProp prop, Column anchor, Column rests, Column road, GroundClaims.LayerClaims claims)
     {
         var standoff = prop.RouteStandoff;
         var awayX = Math.Sign(rests.X - road.X);

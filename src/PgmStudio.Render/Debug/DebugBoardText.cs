@@ -23,7 +23,7 @@ public static class DebugBoardText
         if (board.Heights is not null && board.Heights.Where(entry => crop.Contains(entry.Key.X, entry.Key.Z)).Select(entry => entry.Value).ToList() is { Count: > 0 } heights)
             text.AppendLine(Invariant($"ground heights {heights.Min()}..{heights.Max()}"));
 
-        var rows = new List<(string Color, string Label, IReadOnlyCollection<(int X, int Z)> Columns)>
+        var rows = new List<(string Color, string Label, IReadOnlyCollection<Column> Columns)>
         {
             ("hatched", "roofed", [.. board.Covered]),
         };

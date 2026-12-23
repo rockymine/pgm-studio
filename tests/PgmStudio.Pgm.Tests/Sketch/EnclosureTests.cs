@@ -39,10 +39,10 @@ public sealed class EnclosureTests
 
     private static Enclosure Drawn(string board) => SketchRasterizer.Enclosures(board)[0];
 
-    private static ILookup<(int X, int Z), ColumnSegment> Columns(string board) =>
+    private static ILookup<Column, ColumnSegment> Columns(string board) =>
         SketchRasterizer.RasterizeColumns(board).ToLookup(run => run.Cell);
 
-    private static int Distance((int X, int Z) cell, IEnumerable<(int X, int Z)> to) =>
+    private static int Distance(Column cell, IEnumerable<Column> to) =>
         to.Min(other => Math.Max(Math.Abs(other.X - cell.X), Math.Abs(other.Z - cell.Z)));
 
     [Test]
@@ -159,7 +159,7 @@ public sealed class EnclosureTests
                 await Assert.That((face.YFloor, face.YTop)).IsEqualTo((roof, Math.Min(stands, drawn.RoofY)))
                     .Because("the column over a lower roof is the enclosure's up to the hall's roof");
                 await Assert.That(over.Select(run => (run.YFloor, run.YTop)))
-                    .IsEquivalentTo(stands > drawn.RoofY ? [(drawn.RoofY, stands)] : Array.Empty<(int, int)>());
+                    .IsEquivalentTo(stands > drawn.RoofY ? [(drawn.RoofY, stands)] : Array.Empty<Column>());
             }
             else await Assert.That(over.Select(run => (run.YFloor, run.YTop))).IsEquivalentTo([(roof, stands)]);
             await Assert.That(columns[cell].Single(run => run.Layer == drawn.PartsLayer).YTop).IsEqualTo(drawn.Floor[cell]);
@@ -281,7 +281,7 @@ public sealed class EnclosureTests
         for (var at = 0; at < axes.Count; at++)
         {
             var image = enclosures[at + 1];
-            (int X, int Z) Carry((int X, int Z) cell) => axes[at].CellAbout(cell.X, cell.Z, 0, 0);
+            Column Carry(Column cell) => axes[at].CellAbout(cell.X, cell.Z, 0, 0);
             await Assert.That(image.Void.SetEquals(drawn.Void.Select(Carry))).IsTrue();
             await Assert.That(image.Fill.SetEquals(drawn.Fill.Select(Carry))).IsTrue();
             await Assert.That(image.Bedrock.SetEquals(drawn.Bedrock.Select(Carry))).IsTrue();
@@ -582,8 +582,8 @@ public sealed class EnclosureTests
           "cores": [[[60, 78], [64, 78], [64, 79], [60, 79]]]
         """;
 
-    private static IEnumerable<(int X, int Z)> Block(int minX, int maxX, int minZ, int maxZ) =>
-        Enumerable.Range(minX, maxX - minX + 1).SelectMany(x => Enumerable.Range(minZ, maxZ - minZ + 1).Select(z => (x, z)));
+    private static IEnumerable<Column> Block(int minX, int maxX, int minZ, int maxZ) =>
+        Enumerable.Range(minX, maxX - minX + 1).SelectMany(x => Enumerable.Range(minZ, maxZ - minZ + 1).Select(z => new Column(x, z)));
 
     // A square enclosure with a hole 12 across cut by a subtract that follows it, as a composed donut is drawn.
     private static string Holed(string hall = "") => $$"""

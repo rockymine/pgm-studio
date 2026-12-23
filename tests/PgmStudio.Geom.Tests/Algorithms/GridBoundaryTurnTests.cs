@@ -12,21 +12,21 @@ namespace PgmStudio.Geom.Tests;
 /// </summary>
 public sealed class GridBoundaryTurnTests
 {
-    private static (int X, int Z)[] LoopOf(IEnumerable<(int X, int Z)> cells) =>
+    private static Column[] LoopOf(IEnumerable<Column> cells) =>
         GridBoundary.Loop(GridBoundary.TracePerimeter(cells));
 
-    private static List<(int X, int Z)> Disc(int radius)
+    private static List<Column> Disc(int radius)
     {
-        var cells = new List<(int X, int Z)>();
+        var cells = new List<Column>();
         for (var z = -radius; z <= radius; z++)
             for (var x = -radius; x <= radius; x++)
                 if (x * x + z * z <= radius * radius) cells.Add((x, z));
         return cells;
     }
 
-    private static List<(int X, int Z)> Rectangle(int width, int depth)
+    private static List<Column> Rectangle(int width, int depth)
     {
-        var cells = new List<(int X, int Z)>();
+        var cells = new List<Column>();
         for (var z = 0; z < depth; z++)
             for (var x = 0; x < width; x++) cells.Add((x, z));
         return cells;
@@ -35,15 +35,15 @@ public sealed class GridBoundaryTurnTests
     // ── the staircase, which is the reason a window exists ───────────────────────────────────────────────
 
     /// <summary>A wedge whose sloped edge climbs one cell every <paramref name="run"/> across.</summary>
-    private static List<(int X, int Z)> Wedge(int run, int length)
+    private static List<Column> Wedge(int run, int length)
     {
-        var cells = new List<(int X, int Z)>();
+        var cells = new List<Column>();
         for (var z = 0; z < length; z++)
             for (var x = 0; x <= z / run; x++) cells.Add((x, z));
         return cells;
     }
 
-    private static List<int> SlopedEdge((int X, int Z)[] loop, int run) =>
+    private static List<int> SlopedEdge(Column[] loop, int run) =>
         Enumerable.Range(0, loop.Length)
             .Where(index => loop[index].X == loop[index].Z / run && loop[index].Z is > 15 and < 45)
             .ToList();
@@ -126,7 +126,7 @@ public sealed class GridBoundaryTurnTests
     public async Task A_rectangles_four_vertices_are_the_sharpest_cells_and_measure_a_right_angle()
     {
         var loop = LoopOf(Rectangle(20, 14));
-        var corners = new HashSet<(int X, int Z)> { (0, 0), (19, 0), (0, 13), (19, 13) };
+        var corners = new HashSet<Column> { (0, 0), (19, 0), (0, 13), (19, 13) };
 
         var sharpest = Enumerable.Range(0, loop.Length)
             .Select(index => (Cell: loop[index], Turn: GridBoundary.TurnAt(loop, index, 5)))

@@ -168,7 +168,7 @@ public static class RoomStylePreview
     {
         var world = new VoxelWorld();
         var record = new WorldProvenance();
-        var tops = new Dictionary<(int X, int Z), int>();
+        var tops = new Dictionary<Column, int>();
         for (var x = sample.MinX - Margin; x < sample.MaxX + Margin; x++)
         for (var z = sample.MinZ - Margin; z < sample.MaxZ + Margin; z++)
             tops[(x, z)] = FloorY;

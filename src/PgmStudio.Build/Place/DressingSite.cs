@@ -38,7 +38,7 @@ public sealed class DressingSite
     public List<Finding> Answers { get; } = [];
 
     /// <summary>The paved cells of each road copy laid so far, by the road's id.</summary>
-    public List<(string Id, IReadOnlyList<(int X, int Z)> Cells)> Roads { get; } = [];
+    public List<(string Id, IReadOnlyList<Column> Cells)> Roads { get; } = [];
 
     /// <summary>Every block of each building and boulder placed.</summary>
     public List<PropStamp> Stamps { get; } = [];

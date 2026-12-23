@@ -35,7 +35,7 @@ public sealed class CoreSuggesterWorldTests
         var built = WorldBuilder.Build(board.Layout().ToJson(), board.Intent());
 
         // The board's world is small and bounded, so sampling it is cheaper than teaching VoxelWorld to enumerate.
-        var world = new Dictionary<(int X, int Y, int Z), int>();
+        var world = new Dictionary<BlockPlace, int>();
         for (var x = -120; x <= 120; x++)
             for (var z = -120; z <= 120; z++)
                 for (var y = 0; y < 64; y++)
@@ -101,7 +101,7 @@ public sealed class CoreSuggesterWorldTests
         foreach (var (x, y, z) in casing.Blocks())
             built.SetBlock(x, y, z, casing.Expand(-2).Contains(x, y, z) ? Blocks.StationaryLava : Blocks.Obsidian);
 
-        var world = new Dictionary<(int X, int Y, int Z), int>();
+        var world = new Dictionary<BlockPlace, int>();
         for (var x = -4; x <= 10; x++)
         for (var z = -4; z <= 10; z++)
         for (var y = 16; y <= 30; y++)
@@ -122,7 +122,7 @@ public sealed class CoreSuggesterWorldTests
             .Spawn(new Rectangle(5, -10, 25, 10), new Pt(15, 9, 0), 180, Side.North);
         var built = WorldBuilder.Build(board.Layout().ToJson(), board.Intent());
 
-        var world = new Dictionary<(int X, int Y, int Z), int>();
+        var world = new Dictionary<BlockPlace, int>();
         for (var x = -120; x <= 120; x++)
             for (var z = -120; z <= 120; z++)
                 for (var y = 0; y < 64; y++)

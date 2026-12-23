@@ -47,8 +47,8 @@ public sealed class ShapeCatalogTests
     // the grid's terrain and wool cells as one set, and the wool cell on its own
     private static (Columns Filled, Columns Wool) Read(string[] rows)
     {
-        var cells = new List<(int X, int Z)>();
-        (int X, int Z)? wool = null;
+        var cells = new List<Column>();
+        Column? wool = null;
         for (var z = 0; z < rows.Length; z++)
             for (var x = 0; x < rows[z].Length; x++)
             {

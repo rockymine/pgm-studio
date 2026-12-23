@@ -9,7 +9,7 @@ internal static class Tunnel
 {
     private const double StampSpacing = 1;
 
-    internal static void Cut(CarveSpec spec, MaskArea drawn, Func<int, int, int?> groundTop, HashSet<(int X, int Y, int Z)> air)
+    internal static void Cut(CarveSpec spec, MaskArea drawn, Func<int, int, int?> groundTop, HashSet<BlockPlace> air)
     {
         var line = drawn.Line!;
         if (drawn.Length <= 0) return;
@@ -33,7 +33,7 @@ internal static class Tunnel
     }
 
     private static void Tube(CarveSpec spec, MaskArea drawn, Shape path, Shape floors, double mouth,
-                             Func<int, int, int?> groundTop, HashSet<(int X, int Y, int Z)> air)
+                             Func<int, int, int?> groundTop, HashSet<BlockPlace> air)
     {
         double length = drawn.Length, radius = drawn.Scale, sag = spec.Sag ?? 0, cover = spec.Cover ?? CarveDefaults.Cover;
         var widest = radius * (1 + Math.Abs(spec.Wander ?? CarveDefaults.TunnelWander));
@@ -57,7 +57,7 @@ internal static class Tunnel
     }
 
     private static void Boulders(CarveSpec spec, MaskArea drawn, Shape path, Shape floors, double mouth,
-                                 Func<int, int, int?> groundTop, HashSet<(int X, int Y, int Z)> air)
+                                 Func<int, int, int?> groundTop, HashSet<BlockPlace> air)
     {
         double length = drawn.Length, cover = spec.Cover ?? CarveDefaults.Cover;
         foreach (var stamp in BrushedLine.Stamps(path, floors, length, StampSpacing))

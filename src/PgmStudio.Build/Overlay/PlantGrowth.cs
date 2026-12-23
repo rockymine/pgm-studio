@@ -1,6 +1,7 @@
 using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Paint;
 using PgmStudio.Fields.Noise;
+using PgmStudio.Geom;
 using PgmStudio.Minecraft.Palette;
 
 namespace PgmStudio.Build.Overlay;
@@ -44,7 +45,7 @@ public sealed record PlantGrowth(IReadOnlyList<Plant> Plants, uint Draw, IReadOn
         return null;
     }
 
-    private Plant Drawn((int X, int Z) sample) =>
+    private Plant Drawn(Column sample) =>
         Plants[(int)(PatternNoise.Unit(sample.X, sample.Z, Draw) * Plants.Count) % Plants.Count];
 
     private static PlantGrowth One(Plant plant, params Mask[] masks) => new([plant], 0, masks);

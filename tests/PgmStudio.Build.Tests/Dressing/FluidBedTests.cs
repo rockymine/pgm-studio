@@ -1,4 +1,5 @@
 using PgmStudio.Build.Dressing;
+using PgmStudio.Geom;
 
 namespace PgmStudio.Build.Tests.Dressing;
 
@@ -139,6 +140,6 @@ public sealed class FluidBedTests
         await Assert.That(round.Min(cell => cell.X)).IsEqualTo(1);
         await Assert.That(round.Max(cell => cell.X)).IsEqualTo(38);
         await Assert.That(shore.Any(cell => cell.X < 1)).IsTrue();
-        await Assert.That(shore.Intersect(round.Select(cell => (cell.X, cell.Z)))).IsEmpty();
+        await Assert.That(shore.Intersect(round.Select(cell => new Column(cell.X, cell.Z)))).IsEmpty();
     }
 }

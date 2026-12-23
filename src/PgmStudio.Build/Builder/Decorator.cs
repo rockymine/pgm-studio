@@ -2,6 +2,7 @@ using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Paint;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Stamping;
+using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Vocabulary;
@@ -18,8 +19,8 @@ public static class Decorator
         var options = new BuildOptions(RoomShells.BuiltIn, MapPaint.Plain, [], context.Props, [],
             context.StackWater, null, ChestLoadouts.Seeded);
         var map = PieceReader.Read(new MapIntent { Symmetry = context.Symmetry }, options, BuildGround.Of([]));
-        var terrain = new BuiltTerrain(world, record ?? new WorldProvenance(), context.SurfaceTop, new Dictionary<string, IReadOnlyDictionary<(int X, int Z), int>>(),
-            new Dictionary<string, IReadOnlyDictionary<(int X, int Z), int>>());
+        var terrain = new BuiltTerrain(world, record ?? new WorldProvenance(), context.SurfaceTop, new Dictionary<string, IReadOnlyDictionary<Column, int>>(),
+            new Dictionary<string, IReadOnlyDictionary<Column, int>>());
         var site = new BuildSite(map, terrain, new Standing(map.Intent, terrain.Record));
         site.Dress(context);
         BuildLoop.Run(site, BuildStages.Fluids);

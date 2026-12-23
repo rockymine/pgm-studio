@@ -17,7 +17,7 @@ namespace PgmStudio.Minecraft.Movement;
 public readonly record struct WalkPlace(int X, int Z, int Y)
 {
     /// <summary>The cell this place is a storey of, for a read that projects the board to one picture.</summary>
-    public (int X, int Z) Cell => (X, Z);
+    public Column Cell => (X, Z);
 
     public override string ToString() => $"({X}, {Z}) @{Y}";
 }

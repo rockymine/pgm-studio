@@ -18,10 +18,10 @@ public sealed class RockOnAFaceTests
 {
     /// <summary>A hillside falling one block per cell across <paramref name="fall"/> — about 45° where it
     /// falls, level on the shelf either side of it.</summary>
-    private static (VoxelWorld World, Dictionary<(int X, int Z), int> Top) Hillside(int fall)
+    private static (VoxelWorld World, Dictionary<Column, int> Top) Hillside(int fall)
     {
         var world = new VoxelWorld();
-        var top = new Dictionary<(int X, int Z), int>();
+        var top = new Dictionary<Column, int>();
         for (var z = 0; z < 60; z++)
         for (var x = 0; x < 60; x++)
         {
@@ -33,7 +33,7 @@ public sealed class RockOnAFaceTests
     }
 
     private static DressingContext Context(
-        Dictionary<(int X, int Z), int> top, IReadOnlyList<PlacedProp> props, int? cliff)
+        Dictionary<Column, int> top, IReadOnlyList<PlacedProp> props, int? cliff)
         => new(top, props, (_, _) => null, Fold.None,
                CliffAngleAt: cliff is { } angle ? (_, _, _) => angle : null);
 
@@ -119,10 +119,10 @@ public sealed class RockOnAFaceTests
     }
 
     /// <summary>A plane of dirt rising toward +x at <paramref name="degrees"/>.</summary>
-    private static (VoxelWorld World, Dictionary<(int X, int Z), int> Top) Slope(double degrees)
+    private static (VoxelWorld World, Dictionary<Column, int> Top) Slope(double degrees)
     {
         var world = new VoxelWorld();
-        var top = new Dictionary<(int X, int Z), int>();
+        var top = new Dictionary<Column, int>();
         var rise = Math.Tan(degrees * Math.PI / 180);
         for (var z = 0; z < 60; z++)
         for (var x = 0; x < 60; x++)
