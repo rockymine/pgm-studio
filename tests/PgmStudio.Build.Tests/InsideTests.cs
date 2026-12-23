@@ -115,23 +115,29 @@ public sealed class InsideTests
     {
         var (_, record) = Standing();
 
-        var lost = Asking.Loses(record, [Reaching(record, new PieceId(PieceKinds.Boulder, "rock", 0), inside)]);
+        var lost = Asking.Loses(record, [Reaching(record, new PieceId(PieceKinds.Boulder, "rock", 0), inside)], [], []);
 
         await Assert.That(lost is null).IsEqualTo(placed);
         await Assert.That(lost?.Severity ?? Severity.Decline).IsEqualTo(Severity.Decline);
     }
 
     [Test]
-    public async Task A_tree_is_placed_though_a_house_takes_most_of_its_crown()
+    [Arguments(StampParts.Crown, 6, null, 1)]
+    [Arguments(StampParts.Crown, 5, null, 0)]
+    [Arguments(StampParts.Trunk, 1, "tree keeps its trunk", 0)]
+    public async Task A_house_may_take_most_of_a_trees_crown_and_no_block_of_its_trunk(string part, int inside, string? stopped, int complaints)
     {
         var (world, record) = Standing();
+        var (images, remarks) = (new[] { Reaching(record, Oak, inside, part) }, new List<Finding>());
 
-        await Assert.That(Asking.Stops(new Space(record, world), [Reaching(record, Oak, 6)], [])).IsNull();
+        await Assert.That(Asking.Stops(new Space(record, world), images, [])).IsNull();
+        await Assert.That(Asking.Loses(record, images, [], remarks)?.Name).IsEqualTo(stopped);
+        await Assert.That(remarks.Count(remark => remark is { Name: "tree keeps its crown", Severity: Severity.Complaint })).IsEqualTo(complaints);
     }
 
-    private static (Piece Piece, BuildStep Step) Reaching(WorldProvenance record, PieceId prop, int inside) =>
+    private static (Piece Piece, BuildStep Step) Reaching(WorldProvenance record, PieceId prop, int inside, string? part = null) =>
         (new Piece(prop, new Placement(new Frame((0, 0)), Height.OnGround, Writes.Yield)), Commit.Step(record, BuildOperations.Place, prop,
-            [(null, [.. Enumerable.Range(0, 10).Select(at => new LaidBlock(at < inside ? 6 + at : -at, Floor + 2, 0, Blocks.Leaves, 0))])]));
+            [(part, [.. Enumerable.Range(0, 10).Select(at => new LaidBlock(at < inside ? 6 + at : -at, Floor + 2, 0, Blocks.Leaves, 0))])]));
 
     [Test]
     public async Task A_house_with_an_open_roof_keeps_the_place_under_the_hole_clear()

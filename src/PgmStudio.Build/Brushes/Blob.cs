@@ -11,9 +11,9 @@ public static class Blob
 
     private const double Ragged = 0.35;
 
-    /// <summary>The blocks of a blob from course 0 up, a share of the rim left open over that course.</summary>
-    public static List<(int X, int Y, int Z, bool OnRim)> Blocks(IReadOnlyList<Ellipsoid> lobes, uint seed) =>
+    /// <summary>The blocks of a blob with the lobe nearest to each, part of the rim left open over course 0.</summary>
+    public static List<(int X, int Y, int Z, bool OnRim, int Lobe)> Blocks(IReadOnlyList<Ellipsoid> lobes, uint seed) =>
         [.. Ellipsoid.Blocks(lobes)
             .Where(block => block.Y == 0 || block.Quadric <= Rim || PatternNoise.Unit(block.X, block.Y, block.Z, seed) >= Ragged)
-            .Select(block => (block.X, block.Y, block.Z, block.Quadric > Rim))];
+            .Select(block => (block.X, block.Y, block.Z, block.Quadric > Rim, block.Body))];
 }

@@ -47,15 +47,20 @@ internal static class Readings
     }
 
     internal static IEnumerable<Reading>? Lost(Space space, Subject subject, Other? against, int broken) =>
-        Losing(space, subject) is { Count: > 0 } lost ? [Of(lost, lost.Sum(loss => loss.Courses.Count), "taken by", loss => loss.By.Piece)] : [];
+        Losing(space, subject).Where(loss => against?.Names(loss.By.Piece) != false).ToList() is { Count: > 0 } lost ? [Of(lost, lost.Sum(loss => loss.Courses.Count), "taken by", loss => loss.By.Piece)] : [];
 
     internal static IEnumerable<Reading>? PropsShareLost(Space space, Subject map, Other? against, int broken) =>
-        space.Lost.Keys.Where(piece => map.Only?.Contains(piece.Kind) != false).OrderBy(piece => $"{piece}", StringComparer.Ordinal)
-            .SelectMany(piece => ShareLost(space, new Subject(piece, against?.Word), null, broken)!.Select(reading => reading with { Subject = piece }));
+        from piece in space.Lost.Keys.Where(piece => map.Only?.Contains(piece.Kind) != false).OrderBy(piece => $"{piece}", StringComparer.Ordinal)
+        let subject = new Subject(piece, against?.Word)
+        let lost = Losing(space, subject).Where(loss => !loss.By.Piece.OfTheGround).ToList()
+        where lost.Count > 0
+        select SharedOut(space, subject, lost) with { Subject = piece };
 
     internal static IEnumerable<Reading>? ShareLost(Space space, Subject subject, Other? against, int broken) =>
-        Losing(space, subject) is { Count: > 0 } lost
-            ? [Of(lost, Math.Round(Losses.Share(space.Record, subject, lost), 3), "taken by", loss => loss.By.Piece)] : [];
+        Losing(space, subject) is { Count: > 0 } lost ? [SharedOut(space, subject, lost)] : [];
+
+    private static Reading SharedOut(Space space, Subject subject, IReadOnlyList<Loss> lost) =>
+        Of(lost, Math.Round(Losses.Share(space.Record, subject, lost), 3), "taken by", loss => loss.By.Piece);
 
     internal static IEnumerable<Reading>? Foreign(Space space, Subject subject, Other? against, int broken) =>
         Contents.Foreign(space.Record, subject.Thing()) is { Count: > 0 } foreign
