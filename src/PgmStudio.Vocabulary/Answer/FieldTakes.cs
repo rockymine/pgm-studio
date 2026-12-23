@@ -81,7 +81,7 @@ public sealed record NumberIn(string Unit = "", double? Least = null, double? Mo
             : number > Most ? $"more than {Counted(Most.Value)}"
             : null;
         return beyond is null ? null
-            : new(Written(number), $"has a {row.Noun} of {Counted(number)}, {beyond}", new Measurement(number, Least, Most));
+            : new(Written(number), $"has {("aeiou".Contains(row.Noun[0]) ? "an" : "a")} {row.Noun} of {Counted(number)}, {beyond}", new Measurement(number, Least, Most));
     }
 
     private string Counted(double number) =>
@@ -90,16 +90,19 @@ public sealed record NumberIn(string Unit = "", double? Least = null, double? Mo
     private static string Written(double number) => number.ToString("0.##", CultureInfo.InvariantCulture);
 }
 
-/// <summary>An id the document states elsewhere.</summary>
-public sealed record StatedId : FieldTakes<string?>
+/// <summary>An id stated elsewhere.</summary>
+/// <param name="In">Where the id has to be stated, or null for the document of the field.</param>
+public sealed record StatedId(string? In = null) : FieldTakes<string?>
 {
     public override string Fault => FieldFaults.Unresolved;
 
     public override string Spoken(IReadOnlyCollection<string> ids) =>
-        ids.Count == 0 ? "an id the document states, which states none" : Listed(ids);
+        ids.Count == 0 ? $"an id the {In ?? "document"} states" : Listed(ids);
 
     public override FieldMiss? Miss(string? value, FieldRow row, IReadOnlyCollection<string> ids) =>
-        ids.Contains(value!) ? null : new(value!, $"names the {row.Noun} '{value}', which the {row.Document} does not have");
+        ids.Contains(value!) ? null
+            : new(value!, $"names the {row.Noun} '{value}', which "
+                + (ids.Count is > 0 and <= 24 ? $"is not {Listed(ids)}" : $"the {In ?? row.Document} does not have"));
 }
 
 /// <summary>An id nothing else in the document has.</summary>

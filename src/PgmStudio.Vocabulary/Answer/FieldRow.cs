@@ -18,6 +18,9 @@ public abstract record FieldRow(string Document, string Field, string Noun, stri
 {
     /// <summary>The kinds of fault the row can answer.</summary>
     public abstract IReadOnlyList<string> Faults { get; }
+
+    /// <summary>What the field takes, in words.</summary>
+    public abstract string Taken { get; }
 }
 
 /// <summary>One field of a document of one type.</summary>
@@ -48,6 +51,8 @@ public sealed record FieldRow<TDocument, TValue>(
 {
     public override IReadOnlyList<string> Faults =>
         MustState && Takes.Fault != FieldFaults.Required ? [FieldFaults.Required, Takes.Fault] : [Takes.Fault];
+
+    public override string Taken => Takes.Spoken([]);
 
     public override IEnumerable<Finding> Of(TDocument document)
     {

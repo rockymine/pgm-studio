@@ -22,7 +22,7 @@ public sealed class WordSetSchemaTests
 {
     /// <summary>The word sets the wire carries: <c>MapProgress</c>, the nine in <c>TerrainVocabulary</c>,
     /// <c>EditZone</c>, <c>WoolColors</c>, the world-export sets, <c>SizeBands</c>, a control point's shapes and
-    /// capture modes, and the kinds of ground artefact. A set added to that project and never marked on a field
+    /// capture modes, the kinds of ground artefact and the kinds of field fault. A set added to that project and never marked on a field
     /// is a set the document says nothing about, so it is named here rather than counted.</summary>
     private static readonly Type[] Sets =
     [
@@ -35,6 +35,7 @@ public sealed class WordSetSchemaTests
         typeof(NoteStatuses), typeof(NoteAnchors), typeof(DocumentNames), typeof(SymmetryModes),
         typeof(RuleLevels), typeof(RuleLevelSources), typeof(FlagCarriers), typeof(PieceKinds), typeof(PieceSettings), typeof(PlaceShapes), typeof(PlaceKinds), typeof(PlaceVerdicts),
         typeof(ControlPointShapes), typeof(CaptureModes), typeof(HouseFootprints), typeof(ArtefactKinds),
+        typeof(FieldFaults),
     ];
 
     /// <summary>The fields marked today. Nothing in the compiler can say a field <em>ought</em> to be
@@ -46,7 +47,7 @@ public sealed class WordSetSchemaTests
     /// fields carries the mark once, on the base, and publishes it through <c>allOf</c> — so consolidating
     /// two records into one lowers this while the wire gains nothing and loses nothing. Lower it only for
     /// that reason, and never because a mark went missing.</para></summary>
-    private const int Published = 41;
+    private const int Published = 42;
 
     /// <summary>Every marked field publishes exactly the words its class declares, in that order — so a word
     /// added to a set reaches the document with no second edit, and one removed cannot linger there.</summary>

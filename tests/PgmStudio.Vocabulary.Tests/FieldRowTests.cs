@@ -82,6 +82,6 @@ public class FieldRowTests
         await Assert.That(found.Count).IsEqualTo(1);
         await Assert.That(found[0].Subjects!).IsEquivalentTo(["a", "b"]);
         await Assert.That(found[0].Fault!.Takes).IsEqualTo("one of a, b, c");
-        await Assert.That(found[0].Message).IsEqualTo("gate 'a' names the gate 'z', which the plan does not have, as does 1 other");
+        await Assert.That(found[0].Message).IsEqualTo("gate 'a' names the gate 'z', which is not one of a, b, c, as does 1 other");
     }
 }
