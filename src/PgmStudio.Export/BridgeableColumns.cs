@@ -1,4 +1,5 @@
 using PgmStudio.Geom;
+using PgmStudio.Measures;
 using PgmStudio.Pgm;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Scan;
@@ -40,7 +41,7 @@ public static class BridgeableColumns
                 for (var localX = 0; localX < 16; localX++)
                 {
                     int x = chunkX * 16 + localX, z = chunkZ * 16 + localZ;
-                    Read(world.GetBlock(x, 0, z).Id, (x, z), y0, marks);
+                    Read(BlockRead.Of(world, x, 0, z).Id, (x, z), y0, marks);
                 }
         return Open(doc, world.ChunkCoords, y0, marks, margin);
     }

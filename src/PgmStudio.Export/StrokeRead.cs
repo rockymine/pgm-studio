@@ -4,6 +4,7 @@ using PgmStudio.Minecraft.Movement;
 using System.Text;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
+using PgmStudio.Measures;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
@@ -74,17 +75,8 @@ public static class StrokeRead
     public static IReadOnlyList<string> Ids(BuiltWorld built) =>
         [.. built.Provenance.Pieces.Where(piece => piece.Id.Kind == PieceKinds.Stroke).Select(piece => piece.Id.Unit).Distinct()];
 
-    /// <summary>What the road is made of at a station: the first solid block under the recorded surface,
-    /// which is the course a stroke's paving replaced.</summary>
-    private static string? Material(BuiltWorld built, (int X, int Z) cell, int ground)
-    {
-        for (var y = ground - 1; y >= 0; y--)
-        {
-            var (id, data) = built.World.GetBlock(cell.X, y, cell.Z);
-            if (id != 0) return $"{id}:{data} {Blocks.Name(id, data)}";
-        }
-        return null;
-    }
+    private static string? Material(BuiltWorld built, (int X, int Z) cell, int ground) =>
+        BlockRead.Top(built.World, cell.X, cell.Z, ground - 1) is { } top ? $"{top.Id}:{top.Data} {Blocks.Name(top.Id, top.Data)}" : null;
 
     /// <summary>What the road is paved with, most of it first — the blocks under its paved stations. A road
     /// crossing a patterned surface carries several, which is the reading a single "material" cannot give.</summary>

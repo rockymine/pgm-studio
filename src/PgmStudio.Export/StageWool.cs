@@ -1,5 +1,6 @@
 using PgmStudio.Build.Builder;
 using PgmStudio.Build.Lay;
+using PgmStudio.Measures;
 using PgmStudio.World;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Reading;
@@ -47,8 +48,7 @@ public static class StageWool
             var colour = Colours[kind];
             for (var y = laid.Highest; y >= laid.Lowest; y--)
             {
-                var id = built.World.GetBlock(cell.X, y, cell.Z).Id;
-                if (id is Blocks.Air or Blocks.Bedrock) continue;
+                if (BlockRead.Of(built.World, cell.X, y, cell.Z).Id is Blocks.Air or Blocks.Bedrock) continue;
                 built.World.SetBlock(cell.X, y, cell.Z, Blocks.Wool, colour);
             }
             painted[cell] = kind;

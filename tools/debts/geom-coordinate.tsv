@@ -46,7 +46,7 @@ src/PgmStudio.Api/Services/MapReport.cs	MapReport.Around	4
 src/PgmStudio.Api/Services/MapReport.cs	MapReport.OfAsync	10
 src/PgmStudio.Api/Services/MapReport.cs	MapReport.Pictures	2
 src/PgmStudio.Api/Services/PlaceLookup.cs	PlaceLookup.At	2
-src/PgmStudio.Api/Services/RoomStylePreview.cs	RoomStylePreview.CutawayPlane	3
+src/PgmStudio.Api/Services/RoomStylePreview.cs	RoomStylePreview.CutawayPlane	1
 src/PgmStudio.Api/Services/RoomStylePreview.cs	RoomStylePreview.Outer	4
 src/PgmStudio.Api/Services/RoomStylePreview.cs	RoomStylePreview.Stamped	6
 src/PgmStudio.Api/Services/StylePreview.cs	SampleTerrain.Build	3
@@ -204,7 +204,6 @@ src/PgmStudio.Client/Features/Sketch/SketchNotesStep.razor.cs	SketchNotesStep.Pi
 src/PgmStudio.Client/Features/Sketch/SketchNotesStep.razor.cs	SketchNotesStep.PointerMove	1
 src/PgmStudio.Client/Features/Sketch/SketchTool.RoomHouse.cs	SketchTool.LoadRoomHouseAsync	2
 src/PgmStudio.Client/Models/OrbitAssignment.cs	OrbitAssignment.ByCoveredAnchorSet	4
-src/PgmStudio.Export/BuiltWalk.cs	BuiltWalk.Monuments	2
 src/PgmStudio.Export/ClaimRaster.cs	ClaimRaster.Box	4
 src/PgmStudio.Export/ClaimRaster.cs	ClaimRaster.Levels	2
 src/PgmStudio.Export/ClaimRaster.cs	ClaimRaster.NearRoute	6
@@ -215,8 +214,7 @@ src/PgmStudio.Export/ClaimRaster.cs	ClaimRaster.Seat	2
 src/PgmStudio.Export/ClaimRaster.cs	ClaimRaster.Stops	8
 src/PgmStudio.Export/StagedWorld.cs	StagedWorld.SideBySide	4
 src/PgmStudio.Export/ThemeCensus.cs	ThemeCensus.Compute	2
-src/PgmStudio.Export/WorldChecks.cs	WorldChecks.BedrockLiesUnderGround	4
-src/PgmStudio.Export/WorldChecks.cs	WorldChecks.MonumentsHavePlatforms	4
+src/PgmStudio.Export/WorldChecks.cs	WorldChecks.BedrockLiesUnderGround	2
 src/PgmStudio.Export/WorldViews.cs	WorldViews.Centre	2
 src/PgmStudio.Export/WorldViews.cs	WorldViews.Clear	16
 src/PgmStudio.Export/WorldViews.cs	WorldViews.Framed	8
@@ -258,8 +256,6 @@ src/PgmStudio.Measures/Relations/Relations.cs	Relations.MeetsNothingAtCornersAlo
 src/PgmStudio.Minecraft/Anvil/VoxelWorld.cs	VoxelWorld.CopyInto	6
 src/PgmStudio.Minecraft/Anvil/VoxelWorld.cs	VoxelWorld.Window	2
 src/PgmStudio.Minecraft/Anvil/WorldColumns.cs	WorldColumns.Of	4
-src/PgmStudio.Minecraft/Blocks/BlockSideView.cs	BlockSideView.Project	4
-src/PgmStudio.Minecraft/Blocks/BlockSideView.cs	SideViewProjection.At	1
 src/PgmStudio.Minecraft/Movement/Sight.cs	Sight.EyeAt	2
 src/PgmStudio.Minecraft/Movement/Sight.cs	Sight.FirstBlocker	2
 src/PgmStudio.Minecraft/Movement/Sight.cs	Sight.Middle	2
@@ -323,6 +319,8 @@ src/PgmStudio.Render/Eye/EyeScene.cs	Lens.Of	6
 src/PgmStudio.Render/Eye/EyeScene.cs	Lens.Ray	10
 src/PgmStudio.Render/Eye/StructurePicture.cs	StructurePicture.Camera	2
 src/PgmStudio.Render/Eye/StructurePicture.cs	StructurePicture.Clipped	4
+src/PgmStudio.Render/Grid/BlockSideView.cs	BlockSideView.Project	4
+src/PgmStudio.Render/Grid/BlockSideView.cs	SideViewProjection.At	1
 src/PgmStudio.Render/Grid/WorldViews.cs	WorldViews.Elevation	2
 src/PgmStudio.Render/Grid/WorldViews.cs	WorldViews.PlanRaster	2
 src/PgmStudio.Render/Grid/WorldViews.cs	WorldViews.Slice	2
