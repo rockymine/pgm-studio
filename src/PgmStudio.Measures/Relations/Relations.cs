@@ -225,6 +225,29 @@ public static class Relations
         bool OfTheGround(int x, int y, int z) => space.Record.BlockAt(x, y, z)?.Piece.OfTheGround == true;
     }
 
+    /// <summary>Whether no ice of the ground lies on snow.</summary>
+    public static Reading? IceOffSnow(Space space, Subject map) =>
+        Sweep(space, block => Ice.Holds(block.Id, block.Data) && OfTheGround(space, block), (world, x, y, z) => y == 0 || world.GetBlock(x, y - 1, z) is var (under, data) && !Snow.Holds(under, data));
+
+    /// <summary>Whether half the ice of the ground lies in patches of a course with more blocks than stone beside them.</summary>
+    public static Reading? IceTogether(Space space, Subject map)
+    {
+        if (space.World is not { } world) return null;
+        var ice = Swept(space, world).Where(block => Ice.Holds(block.Id, block.Data) && OfTheGround(space, block)).ToList();
+        var scattered = ice.GroupBy(block => block.Y)
+            .SelectMany(course => Columns.Of(course.Select(block => new Column(block.X, block.Z))).Components().Where(patch => Stone(patch, course.Key) >= patch.Count)
+                .SelectMany(patch => patch.Select(cell => (cell.X, course.Key, cell.Z)))).ToList();
+        return scattered.Count * 2 <= ice.Count ? new Reading(true, Where: [])
+            : new Reading(false, Where: scattered, Says: $"{scattered.Count} of {ice.Count} blocks of ice stand scattered in stone");
+
+        int Stone(Columns patch, int y) => patch.Grown(1, Neighbours.Four).Count(cell => !patch.Contains(cell)
+            && world.GetBlock(cell.X, y, cell.Z) is var (id, data) && Greys.Holds(id, data));
+    }
+
+    private static readonly BlockGroup Ice = BlockGroups.Named("ice")!, Snow = BlockGroups.Named(BlockGroups.Snow)!, Greys = BlockGroups.Named(BlockGroups.Greys)!;
+
+    private static bool OfTheGround(Space space, SweptBlock block) => space.Record.BlockAt(block.X, block.Y, block.Z)?.Piece.OfTheGround == true;
+
     private static Reading? Blockwise(Space space, Func<int, bool> asked, Func<VoxelWorld, int, int, int, bool> holds) =>
         Sweep(space, block => asked(block.Id), holds);
 
@@ -245,7 +268,7 @@ public static class Relations
             {
                 var (id, data) = world.GetBlock(x, y, z);
                 if (id == Blocks.Air) continue;
-                if (top || id == Blocks.Bedrock || Blocks.Is(id, BlockTag.Liquid) || Blocks.Is(id, data, BlockTag.Surfacing)) swept.Add(new(x, y, z, id, data, top));
+                if (top || id == Blocks.Bedrock || Blocks.Is(id, BlockTag.Liquid) || Blocks.Is(id, data, BlockTag.Surfacing) || Ice.Holds(id, data)) swept.Add(new(x, y, z, id, data, top));
                 top = false;
             }
         }

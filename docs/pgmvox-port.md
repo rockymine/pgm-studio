@@ -39,7 +39,7 @@ replaces what it does, and a fixture script that pins a copy goes with the copy.
 |---|---|---|---|
 | Column provenance | `WorldProvenance`, saved as `provenance.json` | `core/provenance.py`, never saved, derived from stage colours | 7 |
 | Claims and stand-off | `GroundClaims`, `WorldProvenance`, the `DR` rules | `built/build.Claims`, `trees.claims`, `route_standoff` | 6 |
-| Build marker, monuments, walls | `BuildMarkerStamper`, `MonumentStamper`, `StructureStamper` | `objectives.build_marker`, three box builders, `map_ctw.defence_walls` | 5 |
+| Build marker, monuments, walls | `OutlineRecipe`, `StructureRecipes` | `objectives.build_marker`, three box builders, `map_ctw.defence_walls` | 5 |
 | Houses and roofs | `HouseStamper`, `Houses.RoofField` | `built/build.house`, `hamlet`, its `RoofField`; pinned by `data/export_roofs.cs` | 6 |
 | Landforms and modifiers | `Relief/Landforms`, the sketch's modifier stack | `ground/landform.py` | 6 |
 | Slope | `SurfaceGradient` | `terrain.slope_deg`; pinned by `data/export_slopes.cs` | 6 |

@@ -181,12 +181,6 @@ src/PgmStudio.Build/Sketch/SketchTerraform.cs	SketchTerraform.FadeIn	8
 src/PgmStudio.Build/Sketch/SketchTerraform.cs	SketchTerraform.HoldWater	6
 src/PgmStudio.Build/Sketch/SketchTerraform.cs	SketchTerraform.Near	2
 src/PgmStudio.Build/Sketch/SketchTerraform.cs	SketchTerraform.RunStack	2
-src/PgmStudio.Build/Stamping/BuildMarkerStamper.cs	BuildMarkerStamper.MarkerCells	8
-src/PgmStudio.Build/Stamping/ControlPointStamper.cs	ControlPointStamper.Cells	10
-src/PgmStudio.Build/Stamping/ControlPointStamper.cs	ControlPointStamper.Skirt	2
-src/PgmStudio.Build/Stamping/ObjectiveStamper.cs	ObjectiveStamper.Core	4
-src/PgmStudio.Build/Stamping/ObserverStandStamper.cs	ObserverStandStamper.Footprint	4
-src/PgmStudio.Build/Stamping/ObserverStandStamper.cs	ObserverStandStamper.Pad	4
 src/PgmStudio.Build/Stamping/PositionSnap.cs	PositionSnap.SnapHalfXZ	2
 src/PgmStudio.Build/Stamping/StructureStamper.cs	StructureStamper.FoundationCells	2
 src/PgmStudio.Build/Suggest/WorldReader.cs	WorldReader.FrameWool	2

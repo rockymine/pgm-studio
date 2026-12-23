@@ -21,7 +21,7 @@ public static class PostAndBeamBuilder
                 foreach (var away in OutOf(storey.Plan, corner))
                     for (var step = 1; step <= beams.Reach; step++)
                         blocks.Set(StampParts.PostAndBeam, corner.Toward(away, step), storey.FloorY,
-                            new BlockState(beams.Block, LogAxis.Turned(beams.Block, beams.Data, away.AlongX() ? LogAxis.AlongZ : LogAxis.AlongX)));
+                            new BlockState(beams.Block, BlockGeometry.Log(beams.Block, beams.Data, away)));
     }
 
     /// <summary>Every wall cell under the roof, with its course counted up from 1 at the floor.</summary>

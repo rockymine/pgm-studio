@@ -31,8 +31,8 @@ public sealed record SpawnStructure
     /// <inheritdoc cref="WoolStructure.Wings"/>
     public IReadOnlyList<Wing> Wings { get; init; } = [];
 
-    /// <inheritdoc cref="WoolStructure.Symmetry"/>
-    public Fold Symmetry { get; init; } = Fold.None;
+    /// <inheritdoc cref="WoolStructure.Carry"/>
+    public Frame Carry { get; init; }
 }
 
 /// <summary>Stamps a <see cref="SpawnStructure"/> (docs/world-export/sketch-world-export.md §2–3).</summary>
@@ -50,6 +50,6 @@ public static class SpawnStructureStamper
         }
         if (room.Shell is { } shell && frame.Wall > 0)
             HouseRecipe.Place(world, record, spawn, frame, room.FloorY,
-                shell with { Doorway = shell.Doorway with { Door = DoorMaterial.Air } }, room.TeamColor, room.Wings, room.Symmetry);
+                shell with { Doorway = shell.Doorway with { Door = DoorMaterial.Air } }, room.TeamColor, room.Wings, room.Carry);
     }
 }

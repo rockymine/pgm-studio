@@ -147,14 +147,6 @@ what is gathered here is the parked and dormant slices of the same surface.
   it only on the largest boards. Evidence, `TerrainPreview.SketchPaintCells` over the stored layouts that read
   on this branch: 35,782 painted cells at 0.4 to 0.6 s, 27,588 at 0.21 s, 12,000 to 16,500 at 0.09 to 0.15 s.
 
-- [ ] **WE46 — A building is told when it is walled in its ground's colour.** Ore walls are refused (`HS5`). Left:
-  a complaint for a house whose wall material and the ground ringing its footprint share their tones. The measure
-  stands (cover, overlap, ratio, as `boulderStandsOut` asks it); a criterion on the house with the author's limit is
-  missing. `docs/tools/sketch.md`.
-
-  *9 of 50 buildings on the spec boards are walled in the ground's own family — `opus5-siderite-bowl` puts
-  three grey-stone houses on grey stone, `sonnet-gantry` two brick houses on brick.*
-
 - [ ] **TS264 — A laid log lies across a thin wall near its corners.** `GridBoundary.RunAt` reads which way a wall runs
   from the chord between the cells five steps either side, so close to a corner, and on a wall one block thick whose
   loop doubles back, the chord crosses the wall and `laidLog` shows its cut end. The walk starts at the least z, so a

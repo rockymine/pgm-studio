@@ -55,6 +55,16 @@ public static class BlockGeometry
     public static int Stair(Side toward, bool upsideDown = false) =>
         StairFacing(toward) | (upsideDown ? Blocks.StairUpsideDown : 0);
 
+    /// <summary>The data of a log or a pillar lying with an end toward a side, or standing upright.</summary>
+    /// <param name="id">The block's id.</param>
+    /// <param name="data">The data that names its species.</param>
+    /// <param name="toward">A side one end faces; null stands it upright.</param>
+    public static int Log(int id, int data, Side? toward)
+    {
+        var axis = toward is not { } side ? 0 : side.AlongX() ? 2 : 1;
+        return Blocks.MeaningOf(id) == DataMeaning.PillarAxis ? 2 + axis : (data & 3) | (axis << 2);
+    }
+
     /// <summary>A block's data with every direction it states turned; other bits and other blocks keep theirs.</summary>
     /// <param name="id">The block's id.</param>
     /// <param name="data">The data as authored.</param>

@@ -30,9 +30,10 @@ public sealed class SurfaceCriteriaTests
     [Test]
     [Arguments(Blocks.Leaves, 0)]
     [Arguments(Blocks.Grass, 0)]
+    [Arguments(Blocks.SnowLayer, 0)]
     [Arguments(Blocks.StationaryWater, 1)]
     [Arguments(Blocks.StoneSlab, 1)]
-    public async Task Snow_may_lie_on_leaves_and_ground_and_not_on_water_or_a_slab(int under, int faults)
+    public async Task Snow_may_lie_on_leaves_ground_and_snow_and_not_on_water_or_a_slab(int under, int faults)
     {
         var space = Field(Blocks.Stone);
         space.World!.SetBlock(3, 9, 3, under);

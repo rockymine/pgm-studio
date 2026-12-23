@@ -32,7 +32,6 @@ public static class ObserverRecipe
     public static ColumnRect Footprint(IReadOnlyList<Side> sides) =>
         sides.Select(side => On(side).ToMap(Holder)).Aggregate(Pad, (all, holder) => all.Around(holder)).Grown(1);
 
-    // Turns the north holder about the pad's middle.
     private static Frame On(Side side)
     {
         var turn = side switch { Side.North => Turn.None, Side.East => Turn.Clockwise, Side.South => Turn.HalfTurn, _ => Turn.Anticlockwise };

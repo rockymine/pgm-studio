@@ -16,7 +16,7 @@ public static class GableBuilder
                     if (house.Style.Roof.Gable is { } gable) blocks.Put(StampParts.Gable, at, y, gable, house.Body);
                     else blocks.PutCourse(StampParts.Gable, at, y, topWall, topWall.Extent - 1, house.Body);
 
-        var windows = house.Style.Roof.GableWindows.Turned(house.Turn);
+        var windows = house.Style.Roof.GableWindows;
         foreach (var roof in house.Roof.Wings)
             foreach (var seat in Seats(house, roof, windows)) WindowBuilder.Cut(blocks, StampParts.Gable, seat, windows, roof.WallTop);
     }
@@ -30,7 +30,7 @@ public static class GableBuilder
         {
             var run = wall.Seat;
             if (run.Length < width) continue;
-            var start = wall.Facing.Handed(house.Reflected, run.Min, run.Last, run.Min + (run.Length - width) / 2, width);
+            var start = wall.Facing.Handed(reflected: false, run.Min, run.Last, run.Min + (run.Length - width) / 2, width);
             var framed = Enumerable.Range(start - 1, width + 2).Select(cell => wall[cell]);
             if (framed.All(at => house.Body.Walls.Contains(at) && roof.WallTop + sill + height - 1 < roof.Field.At(at).Underside))
                 yield return new WindowSeat(wall, start, width, sill, height);

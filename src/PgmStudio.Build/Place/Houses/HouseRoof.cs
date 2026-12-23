@@ -67,7 +67,7 @@ public sealed class HouseRoof
         var (worn, top) = (wing.RoofOver(house.Style.Roof), house.WallTopOf(wing));
         var walls = wing.Projects ? wing.GableEnds.Aggregate(wing.Rect, (reached, end) => Across(reached, index, end)) : wing.Rect;
         return new WingRoof(index, wing, walls,
-            new RoofField(worn.Form, walls, worn.Overhang, top + 1, worn.Pitch, house.Front, worn.InHalves, wing.RidgeAlongX, house.Reflected),
+            new RoofField(worn.Form, walls, worn.Overhang, top + 1, worn.Pitch, house.Front, worn.InHalves, wing.RidgeAlongX),
             top, worn.Slab);
     }
 

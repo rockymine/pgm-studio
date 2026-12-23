@@ -204,17 +204,6 @@ relief tooling's concern to surface, not a playability failure to refuse.
 
 ## Sketch world synthesis (P9)
 
-### Spawn-cube monuments fill the back wall first; the door wall is unreachable at real wool counts
-`SpawnStructureStamper.Placements` iterates the back wall (`backNear`) before the door wall, six
-cells per wall. The wizard clamps wools to at most 6 (`SketchEndpoints`), and a team captures at
-most the wools it doesn't own, so monuments 1–6 all land on the back wall; a door-wall cell in
-front of the opening would first be used by the **8th** monument.
-
-- *Looks wrong:* the placement sequence appears to overflow onto the door wall and block the
-  cube's only exit for "5+ wools".
-- *Enforced:* the `[backNear, doorNear]` loop order in `SpawnStructureStamper.Placements` + the
-  wool-count clamp in `SketchEndpoints`.
-
 ### The export temp world directory is always cleaned up
 `MapExportEndpoint.BuildWorldZip` deletes its temp directory in a `finally`, so writer failures
 don't leak the tree. (Failures do currently escape the structured-error path — that part is a

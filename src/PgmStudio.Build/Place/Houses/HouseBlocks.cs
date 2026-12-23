@@ -10,20 +10,17 @@ using PgmStudio.World;
 namespace PgmStudio.Build.Houses;
 
 /// <summary>The blocks of a house as its builders lay them, each under the part it belongs to.</summary>
-public sealed class HouseBlocks(VoxelWorld world, HouseDesign house)
+public sealed class HouseBlocks(HouseDesign house)
 {
-    private readonly List<PartBlock> laid = [];
+    private readonly Dictionary<(Column At, int Y), PartBlock> laid = [];
 
     /// <summary>Everything laid so far, each cell under the part that laid it last.</summary>
-    public Stamp Stamp => Stamp.Of(laid);
+    public Stamp Stamp => Stamp.Of(laid.Values);
 
     /// <summary>Lays one block, air included, where its course is inside the world.</summary>
     public void Set(string part, Column at, int y, BlockState block)
     {
-        if (!InWorld(y)) return;
-        var set = new LaidBlock(at.X, y, at.Z, block.Id, block.Data);
-        world.SetBlock(set.X, set.Y, set.Z, set.Id, set.Data);
-        laid.Add(new PartBlock(part, set));
+        if (InWorld(y)) laid[(at, y)] = new PartBlock(part, new LaidBlock(at.X, y, at.Z, block.Id, block.Data));
     }
 
     /// <summary>Lays what a material answers at a column, leaving what stands there where that is air.</summary>
@@ -45,21 +42,21 @@ public sealed class HouseBlocks(VoxelWorld world, HouseDesign house)
         var place = ring.PlaceOf(at);
         return material.Resolve(Context(at, y, depth) with
         {
-            PerimeterArc = ring.HandedArc(place.Arc, house.Front, house.Reflected), PerimeterTurn = place.Turn, PerimeterRun = run ?? place.Run,
+            PerimeterArc = ring.HandedArc(place.Arc, house.Front), PerimeterTurn = place.Turn, PerimeterRun = run ?? place.Run,
         });
     }
 
     /// <summary>The block a material answers at a column away from any wall.</summary>
     public BlockState Resolve(TerrainMaterial material, Column at, int y) => material.Resolve(Context(at, y, 0));
 
-    /// <summary>Whether nothing stands at the block.</summary>
-    public bool IsClear(Column at, int y) => world.GetBlock(at.X, y, at.Z).Id == Blocks.Air;
+    /// <summary>Whether the house has laid nothing at the block.</summary>
+    public bool IsClear(Column at, int y) => !laid.TryGetValue((at, y), out var set) || set.Block.Id == Blocks.Air;
 
-    /// <summary>A number between 0 and 1 for a block, the same on every image of the house.</summary>
-    public double Noise(Column at, int y, uint seed) => Context(at, y, 0).Sample is var sample ? PatternNoise.Unit(sample.X, y, sample.Z, seed) : 0;
+    /// <summary>A number between 0 and 1 for a block.</summary>
+    public static double Noise(Column at, int y, uint seed) => PatternNoise.Unit(at.X, y, at.Z, seed);
 
     private static bool InWorld(int y) => y is > 0 and < VoxelWorld.MaxHeight;
 
     private BucketContext Context(Column at, int y, int depth) =>
-        new(at.X, y, at.Z, TerrainBucket.Fill, depth, house.Color) { Sample = house.Symmetry?.Canonical(at.X, at.Z) ?? at, Turn = house.Turn };
+        new(at.X, y, at.Z, TerrainBucket.Fill, depth, house.Color);
 }

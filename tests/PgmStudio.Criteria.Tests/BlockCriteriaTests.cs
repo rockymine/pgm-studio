@@ -86,6 +86,44 @@ public sealed class BlockCriteriaTests
     }
 
     [Test]
+    public async Task Ice_of_the_ground_on_snow_is_at_fault_and_snow_on_ice_is_not()
+    {
+        var (world, record) = Column();
+        world.SetBlock(0, 4, 0, Blocks.Ice);
+        world.SetBlock(0, 5, 0, Blocks.SnowBlock);
+        await Assert.That(Faults(world, record, BlockCriteria.IceOffSnow)).IsEqualTo(0);
+
+        world.SetBlock(0, 4, 0, Blocks.SnowBlock);
+        world.SetBlock(0, 5, 0, Blocks.PackedIce);
+        await Assert.That(Faults(world, record, BlockCriteria.IceOffSnow)).IsEqualTo(1);
+    }
+
+    [Test]
+    [Arguments(1, 1)]
+    [Arguments(3, 9)]
+    [Arguments(5, 0)]
+    public async Task A_square_of_ice_in_stone_is_at_fault_until_it_has_more_blocks_than_stone_at_its_sides(int side, int faults)
+    {
+        var (world, record) = (new VoxelWorld(), new WorldProvenance());
+        record.LayRect(0, 0, 9, 9, 0, 5);
+        foreach (var cell in ColumnRect.FromSize(0, 0, 10, 10).Cells()) world.SetBlock(cell.X, 5, cell.Z, Blocks.Stone);
+        foreach (var cell in ColumnRect.FromSize(2, 2, side, side).Cells()) world.SetBlock(cell.X, 5, cell.Z, Blocks.Ice);
+
+        await Assert.That(Faults(world, record, BlockCriteria.IceTogether)).IsEqualTo(faults);
+    }
+
+    [Test]
+    public async Task A_few_blocks_of_ice_beside_a_sheet_are_no_fault()
+    {
+        var (world, record) = (new VoxelWorld(), new WorldProvenance());
+        record.LayRect(0, 0, 9, 9, 0, 5);
+        foreach (var cell in ColumnRect.FromSize(0, 0, 10, 10).Cells()) world.SetBlock(cell.X, 5, cell.Z, cell.X < 6 ? Blocks.Ice : Blocks.Stone);
+        world.SetBlock(8, 5, 8, Blocks.Ice);
+
+        await Assert.That(Faults(world, record, BlockCriteria.IceTogether)).IsEqualTo(0);
+    }
+
+    [Test]
     public async Task Floor_bedrock_open_above_and_an_enclosure_top_show_and_the_floor_side_a_roof_underside_and_a_defense_wall_do_not()
     {
         var (world, record) = Column();

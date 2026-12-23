@@ -15,7 +15,7 @@ public readonly record struct PlanPlace(int Ring, int Arc, int Turn, int Run);
 public sealed class BuildingPlan
 {
     private readonly Dictionary<int, BuildingPlan?> storeys = [];
-    private readonly Dictionary<(Side Front, bool Reflected), (int Origin, int Direction)> handedFrom = [];
+    private readonly Dictionary<Side, (int Origin, int Direction)> handedFrom = [];
     private Dictionary<(int X, int Z), int>? inset;
     private IReadOnlyList<WallSegment>? segments;
     private PerimeterTrace? perimeter;
@@ -80,11 +80,11 @@ public sealed class BuildingPlan
     }
 
     /// <summary>A <see cref="PlanPlace.Arc"/> counted from the left end of the front wall toward its right hand.</summary>
-    public int HandedArc(int arc, Side front, bool reflected)
+    public int HandedArc(int arc, Side front)
     {
         var length = Perimeter.Turn.Length;
         if (arc < 0 || length == 0) return arc;
-        if (!handedFrom.TryGetValue((front, reflected), out var from)) handedFrom[(front, reflected)] = from = HandedOrigin(front, reflected);
+        if (!handedFrom.TryGetValue(front, out var from)) handedFrom[front] = from = HandedOrigin(front);
         return ((from.Direction * (arc - from.Origin)) % length + length) % length;
     }
 
@@ -118,13 +118,13 @@ public sealed class BuildingPlan
             [.. loop.Select((_, index) => GridBoundary.RunAt(loop, index, GridBoundary.CornerWindow))]);
     }
 
-    private (int Origin, int Direction) HandedOrigin(Side front, bool reflected)
+    private (int Origin, int Direction) HandedOrigin(Side front)
     {
         var wall = Frame.OfSide(Bounds, front);
         int ArcAt(int along) => Perimeter.Arc.GetValueOrDefault(wall.ToMap(new Column(along, -1)), -1);
         var walled = Enumerable.Range(0, Bounds.Along(front).Length).Where(along => ArcAt(along) >= 0).ToList();
         if (walled.Count < 2) return (0, 1);
-        var rightward = front.AlongRunsRight(reflected);
+        var rightward = front.AlongRunsRight(reflected: false);
         var left = rightward ? walled[0] : walled[^1];
         var origin = ArcAt(left);
         return (origin, ArcAt(rightward ? left + 1 : left - 1) == (origin + 1) % Perimeter.Turn.Length ? 1 : -1);

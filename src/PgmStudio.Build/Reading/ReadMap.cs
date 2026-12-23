@@ -14,6 +14,9 @@ public sealed record ReadMap(MapIntent Intent, BuildOptions Options, BuildGround
     /// <summary>The symmetry the team images were made by.</summary>
     public Fold Fold { get; } = Intent.Symmetry ?? Fold.None;
 
+    /// <summary>The way from the authored map to one of its images, itself where no symmetry made them.</summary>
+    public Frame CarryTo(int image) => Fold.Images(default).ElementAt(image % Fold.Order);
+
     /// <summary>Every piece to build, in build order.</summary>
     public IReadOnlyList<Piece> Pieces { get; init; } = [];
 

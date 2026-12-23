@@ -18,6 +18,13 @@ public static class BlockCriteria
     public static readonly Criterion SurfaceOneCourse = Block("surfaceOneCourse",
         "A surfacing block, grass or podzol among them, tops the ground that laid it and lies on no other.", "surfaceOneCourse");
 
+    /// <summary>Snow may lie on ice, and ice lies on no snow.</summary>
+    public static readonly Criterion IceOffSnow = Block("iceOffSnow", "Ice of the ground lies on no snow.", "iceOffSnow");
+
+    /// <summary>Ice lies in sheets and not as single blocks among stone.</summary>
+    public static readonly Criterion IceTogether = Block("iceTogether",
+        "At least half of the ice in the ground lies in patches with more blocks than stone at their sides.", "iceTogether");
+
     /// <summary>Bedrock faces no air, save the floor's sides, an enclosure's underside and parts allowed to show it.</summary>
     public static readonly Criterion BedrockHidden = Block("bedrockHidden",
         "Bedrock faces no air, save the floor's sides, an enclosure's underside, approach walls, pedestals and observer stands.", "bedrockHidden");
@@ -32,7 +39,7 @@ public static class BlockCriteria
 
     /// <summary>Every block criterion, each a complaint.</summary>
     public static readonly IReadOnlyList<Criterion> All =
-        [GroundPainted, BedrockWhereAllowed, SurfaceOneCourse, BedrockHidden, FluidHeld, FluidNotAlone];
+        [GroundPainted, BedrockWhereAllowed, SurfaceOneCourse, IceOffSnow, IceTogether, BedrockHidden, FluidHeld, FluidNotAlone];
 
     private static Criterion Block(string name, string asks, string reads) =>
         Criterion.Complaint(name, CriteriaGroups.Blocks, asks, Subject.Map, reads) with { Grain = Grain.Block };

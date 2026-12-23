@@ -160,6 +160,8 @@ public static class MeasureCatalogue
         new("groundPainted", new(MeasureName.Cover, MeasureWay.Upwards, MeasureValue.Least), Of: Relations.GroundPainted),
         new("bedrockWhereAllowed", new(MeasureName.Extent, MeasureWay.Box, MeasureValue.Greatest), Of: Relations.BedrockWhereAllowed),
         new("surfaceOneCourse", new(MeasureName.Cover, MeasureWay.Underneath, MeasureValue.Ratio), Of: Relations.SurfaceOneCourse),
+        new("iceOffSnow", new(MeasureName.Cover, MeasureWay.Underneath, MeasureValue.Ratio), Of: Relations.IceOffSnow),
+        new("iceTogether", new(MeasureName.Cover, MeasureWay.Neighbours, MeasureValue.Ratio), Of: Relations.IceTogether),
         new("holdsAnObjective", new(MeasureName.Extent, MeasureWay.Box, MeasureValue.Greatest), Of: Relations.HoldsAnObjective),
         new("notRounded", new(MeasureName.Extent, MeasureWay.Box, MeasureValue.Greatest), Of: Relations.NotRounded),
         new("nearestCopyTurned", new(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Least, MeasuredPlaces.Copy), Of: Relations.NearestCopyTurned),

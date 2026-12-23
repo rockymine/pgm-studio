@@ -103,7 +103,7 @@ public static class TreeCriteria
 
     /// <summary>A tree stands among soil.</summary>
     public static readonly Criterion TreeOnSoil = Criterion.Complaint("treeOnSoil", CriteriaGroups.Pieces,
-        "The ground round a tree's foot is soil for at least the limit.", Subject.Each(PieceKinds.Tree, StampParts.Foot),
+        "The ground round a tree's foot is soil for at least the limit, where a rim of another block does not count.", Subject.Each(PieceKinds.Tree, StampParts.Foot),
         new MeasureAsked(MeasureName.Cover, MeasureWay.Neighbours, MeasureValue.Ratio), Limit.Least(nameof(SoilLeast), SoilLeast, MeasureUnit.Share))
         with { Against = BlockGroups.RootingSoil, Alias = DressingRules.TreeOnBareGround };
 

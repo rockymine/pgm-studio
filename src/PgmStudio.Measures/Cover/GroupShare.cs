@@ -72,6 +72,14 @@ public static class GroupShare
             && !Blocks.Is(id, BlockTag.OnGround) && !(bare && Snow.Holds(id, 0)) && (own is null || record.BlockAt(cell.X, y, cell.Z)?.Piece != own);
     }
 
+    /// <summary>A ring with blocks of a group, without the rim of the land where that is of another.</summary>
+    public static IReadOnlyList<BlockRead> InsideTheRim(IReadOnlyList<BlockRead> ring, Func<BlockRead, bool> holds, IReadOnlyDictionary<(int X, int Z), int>? surface)
+    {
+        return surface is not null && ring.Any(holds) ? [.. ring.Where(block => holds(block) || !Rim(block))] : ring;
+
+        bool Rim(BlockRead block) => new Column(block.At.X, block.At.Z).Beside().Any(beside => surface.GetValueOrDefault(beside) == 0);
+    }
+
     /// <summary>The share two sets of blocks have in tones alike, from 0 to 1, or null without a tone.</summary>
     public static double? ToneShare(IReadOnlyList<BlockRead> first, IReadOnlyList<BlockRead> second)
     {
@@ -79,10 +87,10 @@ public static class GroupShare
         return one.Count == 0 || other.Count == 0 ? null : one.Sum(tone => Math.Min(tone.Value, other.GetValueOrDefault(tone.Key)));
     }
 
-    /// <summary>The share of each tone among the blocks that have one.</summary>
+    /// <summary>The share of each look among the blocks that have a tone.</summary>
     public static IReadOnlyDictionary<string, double> Tones(IReadOnlyList<BlockRead> blocks)
     {
-        var named = blocks.Select(block => BlockGroups.ToneOf(block.Id, block.Data)?.Name).OfType<string>().ToList();
+        var named = blocks.Select(block => BlockGroups.LooksLike(block.Id, block.Data)).OfType<string>().ToList();
         return named.GroupBy(tone => tone).ToDictionary(tone => tone.Key, tone => (double)tone.Count() / named.Count);
     }
 

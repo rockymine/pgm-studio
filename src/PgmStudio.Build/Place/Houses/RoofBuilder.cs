@@ -81,5 +81,5 @@ public static class RoofBuilder
     private static bool IsBody(HouseDesign house, TerrainMaterial material) => ReferenceEquals(material, house.Style.Roof.Body);
 
     private static bool Worn(HouseDesign house, HouseBlocks blocks, RoofColumn column, int y) =>
-        house.Style.Roof.Wear > 0 && blocks.Noise(column.At, y, WearSeed) < house.Style.Roof.Wear;
+        house.Style.Roof.Wear > 0 && HouseBlocks.Noise(column.At, y, WearSeed) < house.Style.Roof.Wear;
 }
