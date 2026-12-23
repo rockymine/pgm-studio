@@ -77,4 +77,10 @@ public static class ExportRules
     /// <remarks>Move the piece the finding names until all of it lies between y0 and y255.</remarks>
     [Rule(RuleCategory.Unsatisfiable, RuleConcern.World, RuleConcern.Terrain)]
     public const string OutsideTheWorld = "EX11";
+
+    /// <summary>A piece is not built because the piece it belongs to is not.</summary>
+    /// <remarks>Settle what the build says of the piece it belongs to, then build again.</remarks>
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.World, RuleConcern.Structure,
+        Name = "piece without its parent", Group = CriteriaGroups.Pieces)]
+    public const string WithoutItsParent = "EX12";
 }

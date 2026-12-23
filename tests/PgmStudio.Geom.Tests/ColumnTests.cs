@@ -18,4 +18,12 @@ public sealed class ColumnTests
     [Arguments(Side.East, 8, 7)]
     public async Task Toward_a_side_steps_the_way_it_faces(Side side, int x, int z) =>
         await Assert.That(new Column(5, 7).Toward(side, 3)).IsEqualTo(new Column(x, z));
+
+    [Test]
+    public async Task A_point_lands_on_the_nearest_half_block_and_a_tie_goes_away_from_zero()
+    {
+        await Assert.That(Column.OnHalves(3.2, -3.2)).IsEqualTo((3.0, -3.0));
+        await Assert.That(Column.OnHalves(3.4, -3.4)).IsEqualTo((3.5, -3.5));
+        await Assert.That(Column.OnHalves(3.25, -3.25)).IsEqualTo((3.5, -3.5));
+    }
 }

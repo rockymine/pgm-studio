@@ -103,10 +103,7 @@ src/PgmStudio.Build/Sketch/SketchSolids.cs	-	1
 src/PgmStudio.Build/Sketch/SketchSteps.cs	-	1
 src/PgmStudio.Build/Sketch/SketchTerraform.cs	-	1
 src/PgmStudio.Build/Stamping/HouseRecipe.cs	-	1
-src/PgmStudio.Build/Stamping/Laying.cs	-	1
-src/PgmStudio.Build/Stamping/PositionSnap.cs	-	1
 src/PgmStudio.Build/Stamping/SpawnStructureStamper.cs	-	1
-src/PgmStudio.Build/Stamping/StructureStamper.cs	-	1
 src/PgmStudio.Build/Stamping/TerrainBuilder.cs	-	1
 src/PgmStudio.Build/Stamping/WoolStructureStamper.cs	-	1
 src/PgmStudio.Build/Suggest/WorldReader.cs	-	1

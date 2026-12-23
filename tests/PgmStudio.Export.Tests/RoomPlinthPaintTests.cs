@@ -1,3 +1,4 @@
+using PgmStudio.Build;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Builder;
 using PgmStudio.World;
@@ -61,7 +62,7 @@ public sealed class RoomPlinthPaintTests
     }
 
     private static int RawStoneIn(VoxelWorld world, int y, int minX, int minZ, int maxX, int maxZ)
-        => StructureStamper.FoundationCells(minX, minZ, maxX, maxZ)
+        => new ColumnRect(minX, minZ, maxX, maxZ).Cells()
                            .Count(cell => world.GetBlock(cell.X, y, cell.Z) == (Blocks.Stone, 0));
 
     /// <summary>The mechanism, with nothing else in the world. Painting against the terrain's own surface map
@@ -72,7 +73,7 @@ public sealed class RoomPlinthPaintTests
     {
         var (world, tops) = Stepped(0, 0, 10, 10);
         var record = new WorldProvenance();
-        StructureStamper.StampFoundation(world, tops, 0, 0, 10, 10, record, new PieceId(PieceKinds.Spawn, "red", 0));
+        StructureStamper.StampFoundation(world, tops, new ColumnRect(0, 0, 10, 10), record, new PieceId(PieceKinds.Spawn, "red", 0));
 
         TerrainPainter.Paint(world, record, tops, Crest());
 
@@ -89,8 +90,8 @@ public sealed class RoomPlinthPaintTests
     {
         var (world, tops) = Stepped(0, 0, 10, 10);
         var record = new WorldProvenance();
-        var plinth = StructureStamper.FoundationTops(tops, 0, 0, 10, 10);
-        StructureStamper.StampFoundation(world, tops, 0, 0, 10, 10, record, new PieceId(PieceKinds.Spawn, "red", 0));
+        var plinth = StructureStamper.FoundationTops(tops, new ColumnRect(0, 0, 10, 10));
+        StructureStamper.StampFoundation(world, tops, new ColumnRect(0, 0, 10, 10), record, new PieceId(PieceKinds.Spawn, "red", 0));
 
         var surface = new Dictionary<(int X, int Z), int>(tops);
         foreach (var (cell, top) in plinth) surface[cell] = top;
@@ -137,7 +138,7 @@ public sealed class RoomPlinthPaintTests
 
         // What is there instead: twenty-five cells of the board's own ground, with the room's 3×3 wool pad
         // set into it. Before the plinth was folded in, twelve of the sixteen were raw stone.
-        var course = StructureStamper.FoundationCells(frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ)
+        var course = frame.Footprint.Cells()
             .CountBy(cell => built.World.GetBlock(cell.X, floor, cell.Z))
             .ToDictionary();
         await Assert.That(course[(Quartz, 0)]).IsEqualTo(16);

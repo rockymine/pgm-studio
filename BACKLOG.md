@@ -429,13 +429,6 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   in `BuildSite.RoomFloors`. When rooms and the enclosure rim get a recipe, the pad is set into the room's stamp
   under its own id and the side table goes. `docs/world-export/sketch-world-export.md`.
 
-- [ ] **WE247 — What the review of the game piece recipes left over.** The corner loops of `OutlineRecipe.Along`
-  against `Columns.Grown`; named types for the tuples in `ScoreBoxSettings`, `ScoreBoxRecipe` and
-  `SignRecipe.OnWalls`; `SiteReadings.ScoreBox` and `ClearFloorAt` ask the record and not
-  the world block by block; the enchantment numbers of `ChestRecipes` move beside the block list in
-  `PgmStudio.Minecraft`; `BuildSite.Lay` reports a piece it leaves out because its parent was not laid.
-  `docs/world-export/sketch-world-export.md`.
-
 - [ ] **RP130 — A scale word is read once.** The isometric reads
   (`BoardIsometricEndpoint`) and the terrain preview (`TerrainPreviewEndpoints`) each clamp `scale` by hand. Give them one
   reader that takes the least, the most and the absent value. `docs/world-scan/read-backs.md`.

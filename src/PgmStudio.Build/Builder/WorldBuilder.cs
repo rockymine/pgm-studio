@@ -58,7 +58,7 @@ public static class WorldBuilder
             var (x, z) = terrain.Ground.Count > 0
                 ? terrain.Ground.Keys.OrderBy(k => (long)k.X * k.X + (long)k.Z * k.Z).ThenBy(k => k.X).ThenBy(k => k.Z).First()
                 : (0, 0);
-            return (x, PositionSnap.SurfaceY((x, z), terrain.Ground, 1) + 1, z);
+            return (x, terrain.Ground.GetValueOrDefault((x, z), 1) + 1, z);
         }
 
         var judged = 0;
