@@ -189,8 +189,8 @@ and a fall counted but not charged, routing around voids — never the straight 
 - **WL9 [author]** **Spawn↔wool balance.** A team's wools sit **comparably far from the spawn**: the
   spread (max − min) of the per-wool spawn→wool traversal distances stays modest. A large spread means
   one wool is trivially defended (the spawn on its doorstep) while another is left to fend for itself.
-  Bands learned from the teaching seeds (`spawn-wool-spread`). The **size-independent factor read**
-  is the ratio max ÷ min of the same distances (`spawn-wool-ratio`) — a 40-vs-105 pair on a big board
+  Bands learned from the teaching seeds (`woolSpawnSpread`). The **size-independent factor read**
+  is the ratio max ÷ min of the same distances (`woolSpawnRatio`) — a 40-vs-105 pair on a big board
   and a 20-vs-52 pair on a small one read the same 2.6× — with an **authored cap**: the intent seeds
   set the tolerable factor; traced maps do not widen it. Both ratio reads state an **ideal of 1**
   (amendment 44), where two wools are the same walk from their spawn: a band learned off the seeds
@@ -201,12 +201,12 @@ and a fall counted but not charged, routing around voids — never the straight 
   meets the land, the line an attacker crosses (`woolFromCrossing`, measured at the most exposed
   wool); (b) across a team's wools the triangle stays **balanced**: per wool, the *defence deficit* is
   its spawn distance minus its frontline distance, and the deficits' spread stays modest
-  (`wool-front-balance`). The failure this bans: a front-near wool whose spawn is far (free to
+  (`woolFrontBalance`). The failure this bans: a front-near wool whose spawn is far (free to
   capture) beside a back wool whose spawn is adjacent (trivially defended) — the defender always
   guards the wrong door. Bands learned from the teaching seeds. Two **size-independent, authored-cap**
-  companions: (c) the ratio max ÷ min of the per-wool frontline distances (`wool-front-ratio`) catches
+  companions: (c) the ratio max ÷ min of the per-wool frontline distances (`woolCrossingRatio`) catches
   the equal-spawn-but-unequal-front boards at any size; (d) the **remoteness cap**
-  (`wool-front-remoteness`, the largest per-wool front distance, any wool count) catches the stalemate
+  (`farthestWoolFromCrossing`, the largest per-wool front distance, any wool count) catches the stalemate
   the balance reads are blind to — a wool far from the front *and* far from everything can carry a
   perfectly balanced deficit while forcing the attacker to run the whole board into a defended
   chokepoint. (e) On a composed board, a **floor** (`woolOffCrossing`): every wool at least 59 blocks
@@ -1101,7 +1101,7 @@ same commit.
     accepted (58 or more). Both floors bind the composer only: `EvaluationProfile.Composer` gates on them
     and `EvaluationProfile.Default`, which the editor lint runs, leaves them off.
 44. **A band never calls the ideal a fault (2026-09-22).** Author's call, settling a complaint on
-    `opus5c-emberhowe`. `WL9`'s `spawn-wool-ratio` and `WL10`'s `wool-front-ratio` are both max ÷ min, so
+    `opus5c-emberhowe`. `WL9`'s `woolSpawnRatio` and `WL10`'s `woolCrossingRatio` are both max ÷ min, so
     they cannot read below 1 and 1 is two wools the same walk apart — the balance each rule asks for. Their
     learned lower edges (1.031 and its sibling) are artifacts of where the closest teaching seed happened to
     land, and a board mirrored down its own team's middle measures exactly 1 and was scored a violation for

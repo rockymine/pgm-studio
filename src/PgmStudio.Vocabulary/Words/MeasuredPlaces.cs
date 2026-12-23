@@ -18,8 +18,14 @@ public static class MeasuredPlaces
     /// <summary>The walk left once a piece is taken out of the ground.</summary>
     public const string WayRound = "way round";
 
-    /// <summary>The crossing of a team.</summary>
-    public const string Crossing = BoardRegions.Crossing;
+    /// <summary>How much farther a thing lies than the crossing.</summary>
+    public const string PastTheCrossing = "farther than the crossing";
+
+    /// <summary>Ground on no way between two spawns or goals.</summary>
+    public const string OffEveryWay = "off every way";
+
+    /// <summary>The part of a team's way the enemy walks too.</summary>
+    public const string EnemyWay = "way of the enemy";
 
     /// <summary>The centre line of a laid line.</summary>
     public const string Line = "centre line";
@@ -174,7 +180,7 @@ public static class MeasuredPlaces
     /// <summary>Every place.</summary>
     public static readonly string[] All =
     [
-        PlacedBlocks, Unreached, SpareUnreached, BeyondTheKit, WayRound, Crossing, Line,
+        PlacedBlocks, Unreached, SpareUnreached, BeyondTheKit, WayRound, PastTheCrossing, OffEveryWay, EnemyWay, Line,
         Door, OpenSky, Copy, LooseBlocks, HeldAtCorner, StandingPlaces, Corner,
         ZoneEdge, Room, TeamGap, VoidHop, Step, ShapeEnd, Edge,
         Lip, FlatFace, Neck, TeamLand, Floor, Pits, Void,

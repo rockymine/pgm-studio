@@ -71,7 +71,7 @@ public static class BoardReading
         var cells = Set(room.Cells.Where(board.Filled.ContainsKey));
         var island = Set(board.Islands[board.IslandOf[cells.First()]].Where(cell => room.Walls?.Contains(cell) != true)).Reached(cells);
         Columns Spawns(Func<SpawnIntent, bool> of) =>
-            Columns.Of(intent.Spawns.Where(of).Select(spawn => Column.Holding(spawn.Point.X / board.Cell, spawn.Point.Z / board.Cell)));
+            Columns.Of(intent.Spawns.Where(of).Select(spawn => Column.CellHolding(spawn.Point.X, spawn.Point.Z, board.Cell)));
         var fronts = new[]
         {
             Set(board.FrontlineRuns.SelectMany(run => run.Edges).Select(edge => ((int, int))edge.Inside)).Intersect(island),

@@ -68,8 +68,8 @@ public static partial class RuleWords
 
     private static readonly Dictionary<string, string> TermLabels = new(StringComparer.Ordinal)
     {
-        ["dead-share"] = "Ground on no route",
-        ["route-interference"] = "Routes that cross", ["holeCount"] = "Holes",
+        ["groundOffWays"] = "Ground on no route",
+        ["sharedAttackWay"] = "Routes that cross", ["holeCount"] = "Holes",
         ["sharedSteppingStones"] = "Shared stepping stones", ["teamSteppingStones"] = "Team stepping stones",
         ["crossingCount"] = "Crossings", ["teamSideCuts"] = "Isolation cuts",
         ["frontLineCount"] = "Front lines",
@@ -79,16 +79,16 @@ public static partial class RuleWords
         ["corridorWidth"] = "Zone width", ["approachWallMouth"] = "Approach wall mouth",
         ["middleZoneWidth"] = "Middle zone width", ["middleZoneLength"] = "Middle zone length",
         ["laneWidth"] = "Lane width", ["wool-wool-distance"] = "Wool to wool",
-        ["spawn-wool-distance"] = "Spawn to wool", ["spawn-wool-spread"] = "Spawn-to-wool spread",
+        ["spawn-wool-distance"] = "Spawn to wool", ["woolSpawnSpread"] = "Spawn-to-wool spread",
         ["woolFromCrossing"] = "Wool to crossing", ["spawnFromCrossing"] = "Spawn to crossing", ["woolOffCrossing"] = "Wool to crossing",
-        ["wool-front-balance"] = "Wool-to-front balance",
-        ["spawn-wool-ratio"] = "Spawn-to-wool ratio", ["wool-front-ratio"] = "Wool-to-front ratio",
-        ["wool-front-remoteness"] = "Wool remoteness", ["goal-spawn-ratio"] = "Objective-to-spawn ratio",
+        ["woolFrontBalance"] = "Wool-to-front balance",
+        ["woolSpawnRatio"] = "Spawn-to-wool ratio", ["woolCrossingRatio"] = "Wool-to-front ratio",
+        ["farthestWoolFromCrossing"] = "Wool remoteness", ["goal-spawn-ratio"] = "Objective-to-spawn ratio",
         ["own-goal-distance"] = "Own objective distance", ["opposing-goal-distance"] = "Opposing objective distance",
         ["goal-spawn-distance"] = "Objective to spawn",
     };
 
-    private static readonly HashSet<string> Shares = new(StringComparer.Ordinal) { "dead-share", "route-interference" };
+    private static readonly HashSet<string> Shares = new(StringComparer.Ordinal) { "groundOffWays", "sharedAttackWay" };
 
     /// <summary>A scored term as an author says it; the id where it has no words.</summary>
     public static string TermLabel(string term) => TermLabels.GetValueOrDefault(term, term);

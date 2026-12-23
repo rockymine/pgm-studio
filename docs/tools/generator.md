@@ -354,7 +354,7 @@ rather than shipped.
 **The score is a distance, not a grade.** Zero means the board sits inside every envelope the authored corpus
 occupies — of 240 boards each at twelve, twenty and thirty players, 175, 58 and 25 respectively scored exactly
 zero, with the ninetieth percentile at 1.17, 2.92 and 5.67. The terms that fire are almost always
-`spawn-wool-ratio` and `wool-front-ratio`, then `middleZoneWidth` and `frontLineWidth`: a spawn beside the hub
+`woolSpawnRatio` and `woolCrossingRatio`, then `middleZoneWidth` and `frontLineWidth`: a spawn beside the hub
 stands nearer the wool at the back than the one across the hub, however squarely it faces the hole, and about
 one board in five crosses a middle thinner than its size's floor or longer than twice its width (`MD7`, `MD8`). A hard violation would add 1000 and dominate any
 soft sum.

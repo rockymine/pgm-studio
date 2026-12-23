@@ -80,7 +80,9 @@ Column.AxisHolding(double)	A4	The block on one axis whose span from its corner t
 Column.Beside(Neighbours)	A4	The four columns that share an edge with this one.	
 Column.BlockHolding(double,double,double)	A4	The block holding a point of world space: the column holding it, at the course holding its height.	
 Column.Centre	A4	The point at the middle of the column, where a test of the column is taken.	
+Column.CellHolding(double,double,int)	A4	The cell holding a point, cells being size blocks across.	
 Column.DistanceTo(Column)	A4	The straight-line distance between the two columns' centres, in blocks.	
+Column.FirstBlock(int)	A4	The lowest block of this cell, cells being size blocks across.	
 Column.Holding(double,double)	A4	The column holding a point, the block PGM reads a location as standing in.	
 Column.NearestWithin(int,Func<Column,bool>)	A4	The nearest column holds answers true for, searched outward in square rings from this one (ring 0 is the column itself) up to rings; null where none within holds.	
 Column.Shifted(int,int)	A4	This column moved by dx and dz.	

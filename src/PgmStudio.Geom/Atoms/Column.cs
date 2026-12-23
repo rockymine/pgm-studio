@@ -16,6 +16,12 @@ public readonly record struct Column(int X, int Z)
     /// <summary>The column holding a point, the block PGM reads a location as standing in.</summary>
     public static Column Holding(double x, double z) => new(AxisHolding(x), AxisHolding(z));
 
+    /// <summary>The cell holding a point, cells being <paramref name="size"/> blocks across.</summary>
+    public static Column CellHolding(double x, double z, int size) => Holding(x / size, z / size);
+
+    /// <summary>The lowest block of this cell, cells being <paramref name="size"/> blocks across.</summary>
+    public Column FirstBlock(int size) => new(X * size, Z * size);
+
     /// <summary>The block holding a point of world space: the column holding it, at the course holding its height.</summary>
     public static (int X, int Y, int Z) BlockHolding(double x, double y, double z) =>
         (AxisHolding(x), AxisHolding(y), AxisHolding(z));

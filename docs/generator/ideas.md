@@ -79,7 +79,7 @@ changing several at once made the boards worse.
 
 - **G283 — A wool stands too near its own spawn or too near the front on a two-wool board.** The non-donut wool
   sits close to its spawn on p20 seed 24, and the second wool close to the frontline on p20 seed 50, where the
-  author would shift both wool boxes back. `spawn-wool-ratio` and `wool-front-ratio` already score it; the fix
+  author would shift both wool boxes back. `woolSpawnRatio` and `woolCrossingRatio` already score it; the fix
   is in where `UnitSeating` seats the second wool. `docs/generator/model.md` §5.6.
 
 ## Seating: where each box docks on the hub
@@ -115,7 +115,7 @@ changing several at once made the boards worse.
   only when the two docks straddle its void, and that is left to chance: ring hubs deliver two ways on 163 of 224
   spawn-to-wool crossings, and the ones that do not are dead by seating rather than by shape — the same compound
   form with both docks on one side is a wide room with a decorative hole in it. When the sampled hub compound
-  encloses a void, prefer opposite walls for the two docks. The value is what `route-interference` measures: the
+  encloses a void, prefer opposite walls for the two docks. The value is what `sharedAttackWay` measures: the
   far way round drops interference from 76% to 37%, the difference between an alternative and one worth taking.
   It touches the same seat choice as `G166`, so the two land together or in a known order.
 
@@ -347,7 +347,7 @@ layout as the board that shows the over-warning is gone. They build on
   terms only. **The soft limits have no causal influence on generated output**; they score boards after the fact, the
   library's card score among them. So any soft rule derived from `G118`'s verdicts is inert until this lands:
   generate K candidates, score all K, return the best. It moves every fingerprint. **Sequence it after the limits
-  are calibrated**: over 560 composed plans a ranking would be almost entirely a `spawn-wool-ratio` contest
+  are calibrated**: over 560 composed plans a ranking would be almost entirely a `woolSpawnRatio` contest
   (outside its limit on 44% of applicable plans at median distance 1.64) while four terms score nothing at all —
   the `LEARNING.md` debt entry. Order: `G118` collect → calibrate or gate the vacuous terms → this → soft rules
   become causal.
@@ -373,7 +373,7 @@ layout as the board that shows the over-warning is gone. They build on
 
 - **G127 — The flow graph: junctions, lanes and climbs on the unioned footprint.** `CellFlow` reads flow at piece
   fidelity — per objective and demand set the routes, a fork per door (`RouteFork`), the ribbon each side walks,
-  the interference between them (`route-interference`) and the ground no journey reaches (`dead-share`) — over
+  the interference between them (`sharedAttackWay`) and the ground no journey reaches (`groundOffWays`) — over
   `Cells.WaysRound`, `Cells.RayCut` and `Cells.MinVertexCut`. Open is the substrate it was designed to stand on,
   solved and never built:
 

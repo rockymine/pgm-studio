@@ -43,6 +43,9 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
     /// <summary>The highest ground block of <paramref name="column"/>, at course 0 where the space holds no surface there.</summary>
     public (int X, int Y, int Z) TopOf(Column column) => (column.X, Surface?.GetValueOrDefault(column) ?? 0, column.Z);
 
+    /// <summary>The highest ground block in the corner of a cell of the walked ground.</summary>
+    public (int X, int Y, int Z) TopOfCell(Column cell) => TopOf(cell.FirstBlock(Ground?.BlocksPerCell ?? 1));
+
     /// <summary>Every piece the record holds a block of, in id order.</summary>
     public IReadOnlyList<PieceId> Things => things ??= Subject.Things(Record);
 
@@ -63,7 +66,12 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
     public IReadOnlySet<WalkPlace> Walked => Reached.Where(place => place.Value == 0).Select(place => place.Key).ToHashSet();
 
     /// <summary>The place a player stands at a stated point: the walked place nearest the block holding it, or null.</summary>
-    public WalkPlace? SeatAt(Pt point) => BlockHolding(point) is var (x, y, z) ? Ground?.Nearest((x, z), y) : null;
+    public WalkPlace? SeatAt(Pt point) => Ground?.Nearest(Column.CellHolding(point.X, point.Z, Ground.BlocksPerCell), BlockHolding(point).Y);
+
+    /// <summary>The place at <paramref name="point"/>, or the nearest one within <see cref="SeatReach"/> cells.</summary>
+    public WalkPlace? SeatNear(Pt point) => SeatAt(point)
+        ?? (Ground is { } ground && Column.CellHolding(point.X, point.Z, ground.BlocksPerCell).NearestWithin(SeatReach, near => ground.Footprint.Contains(near)) is { } cell
+            ? ground.Nearest(cell, BlockHolding(point).Y) : null);
 
     /// <summary>The block holding a stated point: its column, and the course its height stands in.</summary>
     public static (int X, int Y, int Z) BlockHolding(Pt point) => Column.BlockHolding(point.X, point.Y, point.Z);
@@ -117,7 +125,7 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
     private Stood At(PieceId piece, string word, string team, PlayRole role, Pt point)
     {
         var (x, y, z) = BlockHolding(point);
-        var seat = SeatAt(point) ?? (new Column(x, z).NearestWithin(SeatReach, near => Ground?.Footprint.Contains(near) == true) is { } near ? Ground!.Nearest(near, y) : null);
+        var seat = SeatNear(point);
         return new(piece, word, team, role, seat, [seat is { } at ? (at.X, at.Y, at.Z) : (x, y, z)]);
     }
 

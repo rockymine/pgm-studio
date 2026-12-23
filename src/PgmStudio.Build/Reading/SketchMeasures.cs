@@ -27,10 +27,8 @@ public static class SketchMeasures
     public static readonly IReadOnlyList<ILayoutTerm> Terms =
     [
         new SpawnWoolFloor(),
-        new WoolWoolDistance(), new SpawnWoolDistance(), new SpawnWoolSpread(),
-        new WoolFrontBalance(), new SpawnWoolRatio(), new WoolFrontRatio(), new WoolFrontRemoteness(),
+        new WoolWoolDistance(), new SpawnWoolDistance(),
         new GoalSpawnRatio(), new OwnGoalDistance(), new OpposingGoalDistance(), new GoalSpawnDistance(),
-        new DeadShare(), new RouteInterference(),
         .. CriterionTerm.All,
     ];
 
@@ -67,7 +65,7 @@ public static class SketchMeasures
         var own = ground.UnitFilled.Concat(AuthoredBuild(intent, ground)).ToHashSet();
         var ownGround = WalkGround.Over(own, ground.Cell);
         (int, int)? Seat(Pt point, IReadOnlySet<(int, int)> walkable) =>
-            ((Column)Coarse(point, ground.Cell)).NearestWithin(CellFlow.CellsFor(MarkerSnapBlocks, ground.Cell), near => walkable.Contains(near));
+            Column.CellHolding(point.X, point.Z, ground.Cell).NearestWithin(CellFlow.CellsFor(MarkerSnapBlocks, ground.Cell), near => walkable.Contains(near));
         var walks = new BoardWalks(ownGround,
             [.. spawns.Select(spawn => new BoardMarker(spawn.Id, spawn.Id, Seat(spawn.Point, own)))],
             [.. wools.Select(wool => new BoardMarker(wool.Id, wool.Id, Seat(wool.Spawn, own)))]);
@@ -91,7 +89,7 @@ public static class SketchMeasures
         var pois = new List<CellPoi>();
         void Poi(string id, string kind, PieceId stamp, Pt point)
         {
-            var (x, z) = Coarse(point, ground.Cell);
+            var (x, z) = Column.CellHolding(point.X, point.Z, ground.Cell);
             pois.Add(new CellPoi(string.IsNullOrEmpty(stamp.Unit) ? id : stamp.Unit, kind, stamp.Image, x, z));
         }
         foreach (var spawn in intent.Spawns) Poi(spawn.Id, "spawn", spawn.Stamp, spawn.Point);
@@ -111,7 +109,4 @@ public static class SketchMeasures
     }
 
     private static bool Authored(PieceId stamp) => string.IsNullOrEmpty(stamp.Kind) || stamp.Image == 0;
-
-    private static (int, int) Coarse(Pt point, int cell) =>
-        ((int)Math.Floor(point.X / cell), (int)Math.Floor(point.Z / cell));
 }
