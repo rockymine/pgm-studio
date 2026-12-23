@@ -127,6 +127,9 @@ findings' sentences joined with `; `.
 their names with `; ` for a person to read, and each refusal in `findings` names its own in `gate`. A reader takes the
 gate from there and never splits `error`.
 
+**The pre-flight asks the same gates.** `GET /map/{slug}/preflight` and the export call `MapExportComposer.Ask`, so a
+refusal of one is a refusal of the other, each naming its `gate`.
+
 **A refusal says which checks did not answer.** A build that ended early has no finished map to ask, and a check can
 break on what an earlier gate refused. One report, `EX13`, then names what was not asked.
 
@@ -160,11 +163,16 @@ under its own rule, behind one `EX10` naming the rules that refused. A refusal t
 such as `SK2`, still stops the export, and an export that cannot be written past what a refusal found answers
 the refusals raised up to there.
 
-**A rule that was never asked rides on `Pgm-Unwalked`.** A partial write to the sketch skips the rules that walk
-every column of the board and names them there, and `GET /map/{slug}/findings` answers them on demand.
+**A check that was not asked is a finding under `unasked`.** It is a report of rule `EX13`, *checks not asked*: its
+`subjects` name the checks and its `message` says why, and which request asks them. `warnings` holds what was found, so
+the two never share a key. A write of one part of a sketch, `findings`, `preflight` and `sketch/seats` carry it.
 
-**A report whose subject is findings answers them as its body.** `GET /map/{slug}/findings` is a list, and the
-findings are the answer.
+**A report whose subject is findings answers them as its body.** `findings`, `preflight` and `wool-availability` hold them
+under `findings`. A cell mask answers the declines of its cells under `refused`, one per rule with the cells in
+`measured`. A card of the Generator answers the criteria its board fails under `complaints`.
+
+**A reading that cannot be made answers why as a finding.** In `GET /map/{slug}/report` it stands in `missing`, beside the
+route it belongs to.
 
 ## A rule
 

@@ -19,7 +19,7 @@ public abstract record StampPiece(string Name);
 /// <param name="Tiles">Its blocks' tile entities, each naming its own x, y, z.</param>
 public sealed record StampPart(string Name, IReadOnlyList<LaidBlock> Blocks, IReadOnlyList<NbtCompound>? Tiles = null) : StampPiece(Name)
 {
-    /// <summary>What each block needs where it lands; one without is left out.</summary>
+    /// <summary>What each block needs where it lands, in place of what its piece states; one without is left out.</summary>
     public IReadOnlyList<Mask> Masks { get; init; } = [];
 
     /// <summary>Whether it gives the standing blocks another material instead of laying its own.</summary>
@@ -85,6 +85,17 @@ public sealed record Stamp(IReadOnlyList<StampPiece> Parts)
     public IEnumerable<Column> Footprint =>
         Walk(default).SelectMany(owned => owned.Part.Blocks).Select(block => new Column(block.X, block.Z)).Distinct();
 
+    /// <summary>The columns of its lowest course, in its own frame.</summary>
+    public IReadOnlyList<Column> Foot
+    {
+        get
+        {
+            var blocks = Walk(default).SelectMany(owned => owned.Part.Blocks).ToList();
+            var lowest = blocks.Select(block => block.Y).DefaultIfEmpty().Min();
+            return [.. blocks.Where(block => block.Y == lowest).Select(block => new Column(block.X, block.Z)).Distinct()];
+        }
+    }
+
     /// <summary>The stamp of blocks set one after another, each cell under the part that set it last.</summary>
     public static Stamp Of(IEnumerable<PartBlock> blocks)
     {
@@ -102,6 +113,23 @@ public static class Placer
 {
     /// <summary>The first course of air over ground where the ground map names no column.</summary>
     public const int NoGround = 1;
+
+    private static readonly IReadOnlyList<Mask> IntoAir = [new BlockMask([(Blocks.Air, null)])];
+    private static readonly IReadOnlyList<Mask> IntoAirAndWater = [new BlockMask([(Blocks.Air, null), .. BlockGroups.Named(BlockGroups.Water)!.Blocks])];
+
+    /// <summary>The blocks of a part set down that land for a piece that <paramref name="writes"/>.</summary>
+    public static IEnumerable<LaidBlock> Landing(StampPart part, Writes writes, MaskSurroundings around)
+    {
+        var masks = part.Masks.Count > 0 ? part.Masks : Into(writes);
+        return masks.Count == 0 ? part.Blocks : part.Blocks.Where(block =>
+            Lands(new MaskPosition((block.X, block.Z), around.SampleOf(block.X, block.Z), block.Y, Around: around).At(block.Y), masks));
+    }
+
+    /// <summary>What a piece that <paramref name="writes"/> asks of a block it lands on.</summary>
+    public static IReadOnlyList<Mask> Into(Writes writes) => writes switch { Writes.Yield => IntoAir, Writes.Wade => IntoAirAndWater, _ => [] };
+
+    /// <summary>Whether a block lands at a position <paramref name="masks"/> are asked at.</summary>
+    public static bool Lands(in MaskPosition at, IReadOnlyList<Mask> masks) => at.Y is >= 1 and < VoxelWorld.MaxHeight && Mask.AllHold(masks, in at);
 
     /// <summary>Lays <paramref name="stamp"/> for <paramref name="piece"/> on the ground of <paramref name="ground"/>, else of <paramref name="record"/>, and lists it.</summary>
     public static void Place(VoxelWorld world, WorldProvenance record, Stamp stamp, Placement placement,
@@ -133,32 +161,33 @@ public static class Placer
         string operation = BuildOperations.Place, MaskSurroundings? around = null)
     {
         var floor = FloorOf(ground ?? record, stamp, placement, below);
-        var laid = stamp.Walk(piece).Where(owned => owned.Part.Blocks.Any(block => block.Y >= 0) || Commit.Fits(record, piece, owned.Part.At(placement.Frame, floor).Blocks))
+        var replaces = placement.Writes == Writes.Replace;
+        var laid = stamp.Walk(piece).Where(owned => !replaces || owned.Part.Blocks.Any(block => block.Y >= 0) || Commit.Fits(record, piece, owned.Part.At(placement.Frame, floor).Blocks))
             .Select(owned => owned with { Part = owned.Part.At(placement.Frame, floor) })
             .ToList();
-        if (!Commit.Fits(record, piece, laid.SelectMany(owned => owned.Part.Blocks))) return null;
+        if (replaces && !Commit.Fits(record, piece, laid.SelectMany(owned => owned.Part.Blocks))) return null;
+        var steps = record.Steps.Count;
 
         for (var at = 0; at < laid.Count;)
         {
             var of = laid.Skip(at).TakeWhile(owned => owned.Piece == laid[at].Piece).Select(owned => owned.Part).ToList();
             var tiles = of.SelectMany(part => part.Tiles ?? []);
             var holder = laid[at].Piece == piece ? parent : piece;
-            if (of.Any(part => part.Colours || part.Masks.Count > 0)) LayMasked(world, record, operation, laid[at].Piece, of, around, tiles, holder);
+            if (!replaces || of.Any(part => part.Colours || part.Masks.Count > 0)) LayMasked(world, record, operation, laid[at].Piece, of, placement.Writes, around, tiles, holder);
             else Commit.Write(world, record, operation, laid[at].Piece, [.. of.Select(part => ((string?)part.Name, part.Blocks))], tiles: tiles, parent: holder);
             at += of.Count;
         }
-        return floor;
+        return replaces || record.Steps.Count > steps ? floor : null;
     }
 
-    private static void LayMasked(VoxelWorld world, WorldProvenance record, string operation, PieceId piece, IReadOnlyList<StampPart> parts, MaskSurroundings? around,
-        IEnumerable<NbtCompound> tiles, PieceId? parent)
+    private static void LayMasked(VoxelWorld world, WorldProvenance record, string operation, PieceId piece, IReadOnlyList<StampPart> parts, Writes writes,
+        MaskSurroundings? around, IEnumerable<NbtCompound> tiles, PieceId? parent)
     {
         var laying = new Laying(world);
         around = around is null ? new MaskSurroundings(laying, (x, z) => new Column(x, z), Record: record) : around with { World = laying };
         foreach (var part in parts)
-            foreach (var (x, y, z, id, data) in part.Blocks)
+            foreach (var (x, y, z, id, data) in Landing(part, writes, around))
             {
-                if (part.Masks.Count > 0 && !Mask.AllHold(part.Masks, new MaskPosition((x, z), around.SampleOf(x, z), y, Around: around).At(y))) continue;
                 if (part.Colours) laying.Colour(piece, x, y, z, id, data, part.Name);
                 else laying.Set(piece, x, y, z, id, data, part.Name);
             }

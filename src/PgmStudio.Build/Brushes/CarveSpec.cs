@@ -35,11 +35,8 @@ public sealed record CarveArea(MaskArea Drawn, IReadOnlyList<int> Images);
 /// <param name="Top">A column's first course of air over ground, or null.</param>
 public sealed record CarveGround(Func<int, int, int?> Top)
 {
-    /// <summary>The column a point stands in.</summary>
-    public Func<double, double, Column> Holding { get; init; } = Column.Holding;
-
     /// <summary>The first course of air over the ground a point stands on, or null without ground.</summary>
-    public int? TopAt(double x, double z) => Holding(x, z) is var (columnX, columnZ) ? Top(columnX, columnZ) : null;
+    public int? TopAt(double x, double z) => Column.Holding(x, z) is var (columnX, columnZ) ? Top(columnX, columnZ) : null;
 }
 
 /// <summary>One carve cut into the built ground; a number left null takes <see cref="CarveDefaults"/>.</summary>

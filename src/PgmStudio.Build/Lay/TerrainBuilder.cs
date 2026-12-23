@@ -1,9 +1,8 @@
-using PgmStudio.Build.Lay;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.World;
-using PgmStudio.Build.Sketch;
-namespace PgmStudio.Build.Stamping;
+
+namespace PgmStudio.Build.Lay;
 
 /// <summary>The terrain as it was laid, with the surface a thing stands on.</summary>
 /// <param name="World">The world holding it, which every later stage writes into.</param>

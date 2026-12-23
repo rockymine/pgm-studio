@@ -4,14 +4,14 @@ using PgmStudio.Intent;
 using PgmStudio.Minecraft;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
-using PgmStudio.Build.Stamping;
+using PgmStudio.Build.Lay;
 using PgmStudio.World;
 
 using PgmStudio.Tests;
 namespace PgmStudio.Build.Tests;
 
 /// <summary>
-/// Layout-structure stamps (docs/generator/rules-history.md ST1–ST4): a room's levelling fill, an entrance redstone
+/// Layout-structure stamps (docs/generator/rules-history.md ST1–ST4): an entrance redstone
 /// row with end torches, a 4×4×4 iron cube on the surface, and a bedrock approach wall to a fixed top height.
 /// Each stamp reads a per-column surface top so it sits on the real terrain.
 /// </summary>
@@ -25,140 +25,6 @@ public sealed class StructureStamperTests
         for (var z = minZ; z <= maxZ; z++)
             d[(x, z)] = top;
         return d;
-    }
-
-    /// <summary>The world a surface map describes: stone from <paramref name="floor"/> up to each column's
-    /// own first-air.</summary>
-    private static VoxelWorld Ground(IReadOnlyDictionary<Column, int> surface, int floor = 0)
-    {
-        var world = new VoxelWorld();
-        foreach (var ((x, z), top) in surface)
-            for (var y = floor; y < top; y++)
-                world.SetBlock(x, y, z, Blocks.Stone);
-        return world;
-    }
-
-    [Test]
-    public async Task Ground_already_at_the_floor_is_left_exactly_as_it_was()
-    {
-        var surf = FlatSurface(0, 0, 10, 10, top: 13);
-        var w = Ground(surf);
-        StructureStamper.StampFoundation(w, surf, new ColumnRect(2, 2, 6, 6), new WorldProvenance(), RecordFixtures.Built);
-
-        // Flat ground already reaches the floor course, so the fill writes nothing: the column keeps the
-        // terrain it had, top to bottom, and nothing under a room is sealed against being dug into.
-        await Assert.That(w.GetBlock(2, 0, 2).Id).IsEqualTo(Blocks.Stone);
-        await Assert.That(w.GetBlock(3, 7, 3).Id).IsEqualTo(Blocks.Stone);
-        await Assert.That(w.GetBlock(5, 12, 5).Id).IsEqualTo(Blocks.Stone);   // top solid block
-        await Assert.That(w.GetBlock(5, 13, 5).Id).IsEqualTo(Blocks.Air);     // surface cell left open
-    }
-
-    [Test]
-    public async Task The_fill_is_level_under_a_room_standing_on_sloping_ground()
-    {
-        // What stands on the fill takes one floor course over its whole frame, read from the frame's
-        // highest column, so a fill that followed the ground would stop short of the floor wherever the
-        // ground falls away and leave it spanning air.
-        var surf = new Dictionary<Column, int>();
-        for (var x = 0; x <= 10; x++)
-        for (var z = 0; z <= 10; z++)
-            surf[(x, z)] = 10 + z;                       // first air Y climbs one a row
-        var w = Ground(surf);
-
-        StructureStamper.StampFoundation(w, surf, new ColumnRect(2, 2, 6, 6), new WorldProvenance(), RecordFixtures.Built);
-
-        // The highest column of the footprint is z=5, whose first air cell is 15 — so every column of it is
-        // solid to 14, the low rows included, and what fills the gap is stone the painter will finish.
-        await Assert.That(w.GetBlock(3, 14, 2).Id).IsEqualTo(Blocks.Stone);   // lowest row, filled to the top
-        await Assert.That(w.GetBlock(3, 14, 5).Id).IsEqualTo(Blocks.Stone);   // highest row
-        await Assert.That(w.GetBlock(3, 15, 5).Id).IsEqualTo(Blocks.Air);     // its surface cell left open
-        await Assert.That(w.GetBlock(6, 14, 2).Id).IsEqualTo(Blocks.Air);     // max bound still exclusive
-
-        // And nothing below the ground a cell already had is rewritten — a room is kept from being entered
-        // by its region, so there is no plinth sunk under it.
-        await Assert.That(w.GetBlock(3, 0, 2).Id).IsEqualTo(Blocks.Stone);
-    }
-
-    /// <summary>The surface the fill leaves behind is the surface it reports, cell for cell. A caller painting
-    /// the plinth reads <see cref="StructureStamper.FoundationTops"/> rather than re-deriving the level, and the
-    /// two agreeing is what makes the painter finish exactly the courses the fill wrote.</summary>
-    [Test]
-    public async Task The_tops_reported_are_the_tops_the_fill_leaves()
-    {
-        var surf = new Dictionary<Column, int>();
-        for (var x = 0; x <= 10; x++)
-        for (var z = 0; z <= 10; z++)
-            surf[(x, z)] = 10 + z;
-        var w = Ground(surf);
-
-        var tops = StructureStamper.FoundationTops(surf, new ColumnRect(2, 2, 6, 6));
-        StructureStamper.StampFoundation(w, surf, new ColumnRect(2, 2, 6, 6), new WorldProvenance(), RecordFixtures.Built);
-
-        // One level over the whole footprint — the highest column's own first air — and every cell of it
-        // reported, whether or not the fill had to raise that cell.
-        await Assert.That(tops.Count).IsEqualTo(16);
-        await Assert.That(tops.Values.Distinct().Single()).IsEqualTo(15);
-
-        // And the world agrees: solid up to the reported top, open at it.
-        foreach (var (cell, top) in tops)
-        {
-            await Assert.That(w.GetBlock(cell.X, top - 1, cell.Z).Id).IsEqualTo(Blocks.Stone);
-            await Assert.That(w.GetBlock(cell.X, top, cell.Z).Id).IsEqualTo(Blocks.Air);
-        }
-    }
-
-    /// <summary>A footprint cell with no ground under it is in neither the fill nor the report. There is
-    /// nothing to level against, and a top reported over open sky would have the painter finish a course that
-    /// does not exist.</summary>
-    [Test]
-    public async Task A_cell_over_void_is_not_reported()
-    {
-        var surf = FlatSurface(0, 0, 10, 10, top: 13);
-        surf.Remove((3, 3));
-        surf.Remove((4, 3));
-
-        var tops = StructureStamper.FoundationTops(surf, new ColumnRect(2, 2, 6, 6));
-
-        await Assert.That(tops.Count).IsEqualTo(14);              // 16 cells, two of them over void
-        await Assert.That(tops.ContainsKey((3, 3))).IsFalse();
-        await Assert.That(tops.ContainsKey((4, 3))).IsFalse();
-    }
-
-    /// <summary>Ground that floats over void keeps the void under it. A foundation that filled from
-    /// <c>y 0</c> hung a pillar under every stamped room on a board of crags — measured on `opus5-aerie` at
-    /// `(20, 28)`: solid from y0 to y24 under a wool room whose crag begins at y16, in open sky the whole
-    /// way.</summary>
-    [Test]
-    public async Task Ground_that_floats_keeps_the_void_under_it()
-    {
-        var surf = FlatSurface(0, 0, 10, 10, top: 30);
-        var w = Ground(surf, floor: 20);                 // a slab ten courses thick, hanging over nothing
-
-        StructureStamper.StampFoundation(w, surf, new ColumnRect(2, 2, 6, 6), new WorldProvenance(), RecordFixtures.Built);
-
-        await Assert.That(w.GetBlock(3, 29, 3).Id).IsEqualTo(Blocks.Stone);   // the slab's top course
-        await Assert.That(w.GetBlock(3, 20, 3).Id).IsEqualTo(Blocks.Stone);   // its lowest
-        await Assert.That(w.GetBlock(3, 19, 3).Id).IsEqualTo(Blocks.Air);     // and the void under it
-        await Assert.That(w.GetBlock(3, 0, 3).Id).IsEqualTo(Blocks.Air);
-    }
-
-    /// <summary>A cell of the footprint with no ground at all is left alone: there is nothing under it to
-    /// level against, and a column raised there stands in open sky.</summary>
-    [Test]
-    public async Task A_footprint_cell_over_nothing_gets_no_column()
-    {
-        var surf = new Dictionary<Column, int>();
-        for (var x = 0; x <= 10; x++)
-        for (var z = 0; z <= 10; z++)
-            surf[(x, z)] = 10 + z;                       // sloped, so its neighbours do fill
-        surf.Remove((3, 3));                             // one cell of the footprint is void
-        var w = Ground(surf);
-
-        StructureStamper.StampFoundation(w, surf, new ColumnRect(2, 2, 6, 6), new WorldProvenance(), RecordFixtures.Built);
-
-        await Assert.That(w.GetBlock(3, 14, 3).Id).IsEqualTo(Blocks.Air);
-        await Assert.That(w.GetBlock(3, 0, 3).Id).IsEqualTo(Blocks.Air);
-        await Assert.That(w.GetBlock(4, 14, 4).Id).IsEqualTo(Blocks.Stone);   // its neighbour is levelled
     }
 
     [Test]
@@ -391,6 +257,6 @@ public sealed class StructureStamperTests
     private static void PlaceGoalChest(VoxelWorld world, IReadOnlyDictionary<Column, int> surface, ColumnRect footprint)
     {
         var (x, z) = footprint.Centre;
-        Placer.Place(world, new WorldProvenance().Grounded(surface), ChestRecipes.Defence(new(SeedFolder.Loadout(ChestLoadouts.Defense), null)), new Placement(new Frame((x, z)), Height.OnGround), RecordFixtures.Built);
+        Placer.Place(world, new WorldProvenance().Grounded(surface), ChestRecipes.Build(new(SeedFolder.Loadout(ChestLoadouts.Defense), null)), new Placement(new Frame((x, z)), Height.OnGround), RecordFixtures.Built);
     }
 }

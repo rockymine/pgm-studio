@@ -8,7 +8,7 @@ using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Houses;
 using PgmStudio.Minecraft.Palette;
-using PgmStudio.Build.Stamping;
+using PgmStudio.Build.Lay;
 using PgmStudio.World;
 
 namespace PgmStudio.Export.Tests;
@@ -167,7 +167,7 @@ public sealed class ClaimRasterTests
         var anotherTree = ClaimRaster.Seat(tree, "tree", standoff: 0, width: 1, depth: 1);
         await Assert.That(anotherTree.Rows[0]).IsEqualTo("111")
             .Because("two trees are held apart by their blocks, which the pass asks, and not by the ground");
-        await Assert.That(anotherTree.Unasked).Contains(DressingRules.TreesTouch);
+        await Assert.That(anotherTree.Unasked.Single().SubjectIds).Contains(RuleNames.NameOf(DressingRules.TreesTouch));
     }
 
     private static HouseProp House(string id, int minX, int minZ, int maxX, int maxZ) =>
@@ -210,8 +210,9 @@ public sealed class ClaimRasterTests
             new ClaimRaster.Level(surface, SiteLevel.Limit(style)));
 
         await Assert.That(seats.Refused.Select(because => because.Rule)).Contains(DressingRules.SiteNotLevel);
-        await Assert.That(seats.Unasked).IsEquivalentTo([DressingRules.RouteCrossed, DressingRules.WayThrough, DressingRules.PassAround]);
-        await Assert.That(ClaimRaster.RenderSeats(seats)).Contains("NOT ASKED  DR-CROSS, DR-WAY, DR-PASS");
+        await Assert.That(seats.Unasked.Single().SubjectIds)
+            .IsEquivalentTo(new[] { DressingRules.RouteCrossed, DressingRules.WayThrough, DressingRules.PassAround }.Select(RuleNames.NameOf));
+        await Assert.That(ClaimRaster.RenderSeats(seats)).Contains(seats.Unasked[0].Line).And.Contains(seats.Refused[0].Line);
 
         var disagreed = new List<string>();
         for (var row = 0; row + 4 < grid.Height; row += 3)
@@ -321,7 +322,7 @@ public sealed class ClaimRasterTests
 
         var seating = ClaimRaster.Seat(grid, "tree", standoff: 3, width: 1, depth: 1);
         await Assert.That(seating.Rows[0]).IsEqualTo("000111");
-        await Assert.That(seating.Refused.Single(because => because.Rule == DressingRules.RoadStandoff).Cells)
+        await Assert.That(seating.Refused.Single(because => because.Rule == DressingRules.RoadStandoff).Measured!.Value)
             .IsEqualTo(2);
     }
 
@@ -350,7 +351,7 @@ public sealed class ClaimRasterTests
 
         var seating = ClaimRaster.Seat(grid, "tree", standoff: 3, width: 1, depth: 1);
 
-        await Assert.That(seating.Seats + seating.Refused.Sum(because => because.Cells)).IsEqualTo(100);
+        await Assert.That(seating.Seats + seating.Refused.Sum(because => because.Measured!.Value)).IsEqualTo(100);
         await Assert.That(seating.Refused.Select(because => because.Rule))
             .Contains(DressingRules.KeptClear).And.Contains(ObjectiveRules.PropInClearance);
         await Assert.That(ClaimRaster.RenderSeats(seating)).Contains("SEATS  tree, footprint 1x1, 3 blocks off a route");

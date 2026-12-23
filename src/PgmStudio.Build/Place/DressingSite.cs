@@ -11,7 +11,6 @@ public sealed class DressingSite
 {
     private readonly GroundClaims claims;
     private readonly List<PieceId> owners = [];
-    private readonly List<PropClip> clips = [];
     private readonly Dictionary<string, int> counts = new(StringComparer.Ordinal);
     private readonly Lazy<WayThrough?> ways;
 
@@ -43,6 +42,9 @@ public sealed class DressingSite
     /// <summary>Every block of each building and boulder placed.</summary>
     public List<PropStamp> Stamps { get; } = [];
 
+    /// <summary>Every block of a prop that did not land.</summary>
+    public List<PropClip> Clips { get; } = [];
+
     /// <summary>Who built the copied trees that stand.</summary>
     public List<string> TreeBuilders { get; } = [];
 
@@ -53,16 +55,16 @@ public sealed class DressingSite
     public WayThrough? Ways => ways.Value;
 
     /// <summary>Who holds which ground, as the asking copies see it.</summary>
-    public GroundClaims.LayerClaims Claims<T>(PropCopies<T> copies, string? part = null) where T : PlacedProp =>
-        claims.On(copies.Prop.Layer, copies.Id.Kind, copies.Id.Unit, part);
+    public GroundClaims.LayerClaims Claims<T>(PropCopies<T> copies, string? part = null) where T : PlacedProp => Claims(copies.Prop, copies.Id, part);
+
+    /// <summary>Who holds which ground, as the piece of <paramref name="prop"/> sees it.</summary>
+    public GroundClaims.LayerClaims Claims(PlacedProp prop, PieceId piece, string? part = null) => claims.On(prop.Layer, piece.Kind, piece.Unit, part);
 
     /// <summary>Counts what <paramref name="copies"/> laid and lists them in the log where they are <paramref name="listed"/>.</summary>
     public void Place<T>(PropCopies<T> copies, PlacedCopies placed, bool listed = true) where T : PlacedProp
     {
         foreach (var (piece, cells) in copies.Pieces.Zip(placed.Cells))
             if (cells.Count > 0) Raise(piece, listed);
-        clips.AddRange((placed.Clipped ?? []).Select(clip =>
-            new PropClip(copies.Id.At(clip.Copy), clip.X, clip.Y, clip.Z, clip.Wanted, clip.Stood)));
         Count(copies.Id.Kind, placed.Count);
     }
 
@@ -89,8 +91,8 @@ public sealed class DressingSite
         Plants: Of(PieceKinds.Flora), Boulders: Of(PieceKinds.Boulder), Trees: Of(PieceKinds.Tree), PathCells: Of(PieceKinds.Stroke),
         FluidCells: Of(PieceKinds.Fluid), Houses: Of(PieceKinds.House), Chests: Of(PieceKinds.Chest), Clouds: Of(PieceKinds.Cloud),
         Schematics: Of(PieceKinds.Schematic),
-        Owners: Held(owners), Declined: Held(Answers), Builders: Held(TreeBuilders), Makers: Held(SchematicBuilders),
-        Stamped: Held(Stamps), Record: owners.Count > 0 ? Log : null, Clipped: Held(clips));
+        Owners: Held([.. owners.Distinct()]), Declined: Held(Answers), Builders: Held(TreeBuilders), Makers: Held(SchematicBuilders),
+        Stamped: Held(Stamps), Record: owners.Count > 0 ? Log : null, Clipped: Held(Clips));
 
     private int Of(string kind) => counts.GetValueOrDefault(kind);
 

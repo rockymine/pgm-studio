@@ -174,8 +174,8 @@ included, and the old rule argument is frozen as `docs/generator/rules-history.m
 The duplicates the audit found are merged, and no rule speaks of a plan (`RP137`).
 
 **All five stations are asked.** `GET /findings` asks `Document`. The export asks `World` after
-the build, `Xml` and `Walk` once the document is composed, and `Document` last, and the pre-flight asks the same
-`Xml` and `Walk` stations (`RP134`). `BuildGround.OfSketch` asks `Ground` once for every stage of the ground's
+the build, `Xml` and `Walk` once the document is composed, and `Document` with them, and the pre-flight asks the same
+stations through the same call (`MapExportComposer.Ask`). `BuildGround.OfSketch` asks `Ground` once for every stage of the ground's
 history, the family `GS` (`WE197`).
 
 **A rule is added in one place.** Its id is a constant in a `*Rules` class with its `[Rule]`, summary and remarks;
@@ -258,7 +258,7 @@ does is not ported again.
 | What hybrid maps need | a cave carver (`CaveCarver`), stacked layers and room stampers | underground halls and lanes with an outline, cover and openings (`stepwise/spaces.py`), stairs up into a room, and the bedrock enclosure | `WE204` to `WE207`, `WE186` |
 | Undersides of floating land | `Geom/Relief/Underside` | nothing; a layer's `underside` states it | — |
 | Cumulus clouds in white glass | `CloudProp`, `CloudShapes` | the four puff shapes laid as lobe data, in white stained glass at the heart, light grey beneath and plain glass at the rim | — |
-| Boulders | four forms, each parts of one boulder brush (`Geom.Boulder`), all placed by `PropOperations`; every rock laid at the slope's angle up to 45°, stray blocks pruned on every form; steeper ground is a face where `DR-STEEP` declines any boulder | the brush (`ground/arceon.py` `rock`, `icosphere_arceon`) and the laying (`stepwise/rocks.py` `lie_on`, `prune`) are ported; `arceon.py` stays until the stepwise Python goes | `WE191` |
+| Boulders | four forms, each parts of one boulder brush (`Geom.Boulder`), built by `BoulderRecipe` and placed by `PropOperations`; every rock laid at the slope's angle up to 45°, stray blocks pruned on every form; steeper ground is a face where `DR-STEEP` declines any boulder | the brush (`ground/arceon.py` `rock`, `icosphere_arceon`) and the laying (`stepwise/rocks.py` `lie_on`, `prune`) are ported; `arceon.py` stays until the stepwise Python goes | `WE191` |
 | Snow | the `snow` stage (`SnowOverlay`) and the criteria `snow carried` and `snow shallow`; no crown snow | `terrain.smooth_snow` and the snow line of `lay`, as a finish step on ground only; crown snow only as a single layer | — |
 | Paint by place | a paint rule held near a modifier or a place (`near.place`) | the same limit, by a place | — |
 | Small-patch removal | the patch floor (`SurfacePatches`) | patches under about 12 columns dropped after the cut; on a stepwise board 186 pieces of dirt became 11 patches of nearly the same area | — |

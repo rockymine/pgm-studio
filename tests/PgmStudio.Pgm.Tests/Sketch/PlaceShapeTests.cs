@@ -90,7 +90,7 @@ public sealed class PlaceShapeTests
 
         var shape = SketchLayout.Parse(edit.Layout!)!.Layers![0].Shapes.Single(stated => stated.Id == "held");
         await Assert.That(shape.Operation).IsEqualTo(ShapeOperations.Enclose);
-        await Assert.That(Enclosure.Unread(shape)).IsNull();
+        await Assert.That(EnclosureReader.Unread(shape)).IsNull();
         var enclosure = SketchRasterizer.Enclosures(edit.Layout!).Single();
         await Assert.That(enclosure.Floor.Count).IsEqualTo(64);
         await Assert.That(enclosure.Floor.Values.Distinct()).IsEquivalentTo([6]);
