@@ -3,13 +3,11 @@
 src/PgmStudio.Analysis/MapDoc.cs	MapDoc.Num(object?)	1
 src/PgmStudio.Analysis/Region/RegionAuthoringEncoder.cs	RegionAuthoringEncoder.Capitalise(string)	1
 src/PgmStudio.Analysis/Region/RegionAuthoringEncoder.cs	RegionAuthoringEncoder.Num(object?)	1
-src/PgmStudio.Analysis/Region/RegionGeometry2d.cs	RegionGeometry2d.Num(object?)	1
 src/PgmStudio.Analysis/Suggest/CoreSuggester.cs	CoreSuggester.Flood(BlockPlace,HashSet<BlockPlace>,HashSet<BlockPlace>)	1
 src/PgmStudio.Analysis/Suggest/DestroyableSuggester.cs	DestroyableSuggester.Flood(BlockPlace,HashSet<BlockPlace>,HashSet<BlockPlace>)	1
 src/PgmStudio.Api/Endpoints/CarriedShapes.cs	SchemaFields.OnTheWire(PropertyInfo)	1
 src/PgmStudio.Api/Endpoints/PropStyleLibraryEndpoints.cs	BoulderStyleDraftPreviewEndpoint.HandleAsync(BoulderStyleSaveRequest,CancellationToken)	1
 src/PgmStudio.Api/Endpoints/PropStyleLibraryEndpoints.cs	TreeStyleDraftPreviewEndpoint.HandleAsync(TreeStyleSaveRequest,CancellationToken)	1
-src/PgmStudio.Api/Endpoints/RegionEndpoints.cs	RegionCounterpartEndpoint.Num(object?)	1
 src/PgmStudio.Api/Endpoints/RequiredFields.cs	RequiredFields.OnTheWire(PropertyInfo)	1
 src/PgmStudio.Api/Services/HousePartLibrary.cs	HousePartLibrary.BandsOf(IEnumerable<RoofStyleBandRow>,CancellationToken)	1
 src/PgmStudio.Api/Services/HousePartLibrary.cs	HousePartLibrary.BandsOf(IEnumerable<StoreyStyleBandRow>,CancellationToken)	1

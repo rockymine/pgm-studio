@@ -56,6 +56,20 @@ public static class RectilinearUnion
             .ToList();
     }
 
+    /// <summary>The rings round each connected part of <paramref name="columns"/>, the outer one first and its holes after it.</summary>
+    public static List<List<List<double[]>>> Rings(Columns columns) => [.. columns.Components().Select(part =>
+    {
+        var edges = new HashSet<(int, int, int, int)>();
+        foreach (var (x, z) in part)
+        {
+            if (!part.Contains(x, z - 1)) edges.Add((x, z, x + 1, z));
+            if (!part.Contains(x + 1, z)) edges.Add((x + 1, z, x + 1, z + 1));
+            if (!part.Contains(x, z + 1)) edges.Add((x + 1, z + 1, x, z + 1));
+            if (!part.Contains(x - 1, z)) edges.Add((x, z + 1, x, z));
+        }
+        return ChainRings(edges).OrderByDescending(SignedArea).ToList();
+    })];
+
     /// <summary>The uncovered areas a union shuts in, as disjoint rectangles; <paramref name="filled"/> counts as covered.</summary>
     public static List<ColumnRect> EnclosedVoids(
         IReadOnlyList<ColumnRect> rects,

@@ -3,6 +3,7 @@ using PgmStudio.Criteria;
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
+using PgmStudio.Pgm;
 
 namespace PgmStudio.Export.Tests;
 
@@ -51,8 +52,7 @@ public sealed class GoalFixtureTests
     {
         var (walk, built) = Walked(Lane(50), 35);
         var eyes = walk.Eyes!;
-        var spawns = NavPoints.Of(walk.Doc!, (walk.Ground.Bounds.MinX, walk.Ground.Bounds.MinZ, walk.Ground.Bounds.MaxX,
-            walk.Ground.Bounds.MaxZ)).Where(point => point.Kind == "spawn").ToList();
+        var spawns = NavPoints.Of(walk.Doc!, RegionFootprint.ReaderOf(walk.Doc!), walk.Ground.Bounds).Where(point => point.Kind == "spawn").ToList();
         var ground = walk.Ground.Uncovered(eyes.Cover);
         var monument = eyes.Goals.Single();
         var read = GoalSight.Read(monument, ground, eyes.StopsSight, eyes.Stands, spawns);

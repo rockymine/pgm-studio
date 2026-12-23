@@ -1,4 +1,6 @@
 using PgmStudio.Analysis.Region;
+using PgmStudio.Geom;
+using PgmStudio.Pgm;
 
 namespace PgmStudio.Analysis.Tests;
 
@@ -16,6 +18,27 @@ public class RegionAuthoringEncoderTests
         ["max"] = new Dict { ["x"] = mxx, ["z"] = mxz },
     };
 
+    private static IRegionReader Reader(Dict regions) => RegionFootprint.ReaderOf(new Dict { ["regions"] = regions });
+
+    [Test]
+    public async Task The_outline_of_a_composed_region_follows_its_blocks_and_its_holes()
+    {
+        var regions = new Dict
+        {
+            ["whole"] = new Dict { ["type"] = "rectangle", ["bounds_2d"] = Bounds(0, 0, 9, 9) },
+            ["round"] = new Dict { ["type"] = "circle", ["center"] = new Dict { ["x"] = 4.5, ["z"] = 4.5 }, ["radius"] = 1.0 },
+            ["ring"] = new Dict { ["type"] = "complement", ["children"] = new List<object?> { "whole", "round" } },
+        };
+
+        var split = RegionAuthoringEncoder.EncodeAuthoring(regions, new Dictionary<string, string>(), null, Reader(regions), new ColumnRect(0, 0, 20, 20));
+
+        var ring = (Dict)((List<object?>)split["composed"]!)[0]!;
+        var outline = (Dict)ring["polygon_2d"]!;
+        await Assert.That(((List<object?>)outline["exterior"]!).Count).IsEqualTo(4);
+        await Assert.That(((List<object?>)((List<object?>)outline["holes"]!).Single()!).Count).IsEqualTo(12);
+        await Assert.That(((Dict)ring["bounds"]!)["max_x"]).IsEqualTo(9d);
+    }
+
     [Test]
     public async Task Splits_PrimitivesFromComposed_WithMembersAndWiring()
     {
@@ -27,7 +50,7 @@ public class RegionAuthoringEncoderTests
         var cats = new Dictionary<string, string> { ["pad"] = "build", ["zone"] = "build" };
         var rules = new List<object?> { new Dict { ["region"] = "zone", ["block"] = "never", ["id"] = "rule_0" } };
 
-        var split = RegionAuthoringEncoder.EncodeAuthoring(regions, cats, rules, (0, 0, 10, 10));
+        var split = RegionAuthoringEncoder.EncodeAuthoring(regions, cats, rules, Reader(regions), new ColumnRect(0, 0, 10, 10));
         var primitives = (List<object?>)split["primitives"]!;
         var composed = (List<object?>)split["composed"]!;
 
@@ -56,7 +79,7 @@ public class RegionAuthoringEncoderTests
             ["r"] = new Dict { ["type"] = "rectangle", ["bounds_2d"] = Bounds(0, 0, 4, 4) },
             ["u"] = new Dict { ["type"] = "union", ["children"] = new List<object?> { "r" }, ["bounds_2d"] = Bounds(0, 0, 4, 4) },
         };
-        var split = RegionAuthoringEncoder.EncodeAuthoring(regions, new Dictionary<string, string>(), null, (0, 0, 4, 4));
+        var split = RegionAuthoringEncoder.EncodeAuthoring(regions, new Dictionary<string, string>(), null, Reader(regions), new ColumnRect(0, 0, 4, 4));
         var u = (Dict)((List<object?>)split["composed"]!)[0]!;
         await Assert.That(u.ContainsKey("polygon_2d")).IsTrue();
 

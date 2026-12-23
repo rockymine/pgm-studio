@@ -1,7 +1,9 @@
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Api.Services;
+using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
+using PgmStudio.Pgm;
 
 namespace PgmStudio.Api.Tests;
 
@@ -49,7 +51,7 @@ public sealed class DeclaredGoalsTests
         };
         var intent = new MapIntent { Wools = [new WoolIntent { Owner = "blue-team", Spawn = new Pt(4, 12, 9) }] };
 
-        var points = NavPoints.Of(doc, (-64, -64, 64, 64), DeclaredGoals.Of(doc, intent));
+        var points = NavPoints.Of(doc, RegionFootprint.ReaderOf(doc), new ColumnRect(-64, -64, 64, 64), DeclaredGoals.Of(doc, intent));
 
         await Assert.That(points.Count(point => point.Kind == "wool")).IsEqualTo(1);
     }

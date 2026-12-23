@@ -56,7 +56,7 @@ public static class Preflights
             var (sealing, scanned) = await feature.ZonesAsync(map.Id, doc, ct);
             gates.Asked(CheckStation.Xml, Checks.Each(CheckStation.Xml, new ComposedMap(doc, Standing.Stated(intent), Authored: true,
                 await feature.BannersAsync(map.Id, ct), MapXmlComposer.Includes(doc, isIntent: true, intent))));
-            gates.Asked(CheckStation.Walk, ImportedWalk.Checks(doc, ground, scanned is null ? null : sealing.SealedCells(),
+            gates.Asked(CheckStation.Walk, ImportedWalk.Checks(doc, RegionFootprint.ReaderOf(doc), ground, scanned is null ? null : sealing.SealedCells(),
                 scanned is null ? Findings.None : GoalEdits.Check(doc, sealing), DeclaredGoals.Of(doc, intent)));
         }
 
@@ -104,7 +104,7 @@ public static class Preflights
 
     private static TraversabilityDto Connected(Dict doc, WalkGround ground, IReadOnlyList<NavPoint> declared)
     {
-        var walked = Traversability.Check(doc, ground, declared);
+        var walked = Traversability.Check(doc, RegionFootprint.ReaderOf(doc), ground, declared);
         return new TraversabilityDto(
             walked.Connected, walked.ComponentCount, [.. walked.Findings], walked.HaveLayers,
             walked.Points.Select(p => new NavPointDto(p.Point.Kind, p.Point.Name, p.Point.X, p.Point.Z, p.Component)).ToList(),

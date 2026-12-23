@@ -1,7 +1,6 @@
 using PgmStudio.Vocabulary;
-using NetTopologySuite.Geometries;
+using PgmStudio.Geom;
 using PgmStudio.Analysis.Scan;
-using PgmStudio.Analysis.Region;
 
 namespace PgmStudio.Analysis.Playability;
 
@@ -13,35 +12,32 @@ using Dict = Dictionary<string, object?>;
 /// </summary>
 public static class WoolSources
 {
-    /// <summary>A physical wool source, or a PGM &lt;spawner&gt; module (which carries a region geom).</summary>
-    public sealed record Source(string Type, string Color, int X, int Y, int Z, int Count, Geometry? Geom = null);
+    /// <summary>A physical wool source, or a PGM &lt;spawner&gt; module (which carries the columns it covers).</summary>
+    public sealed record Source(string Type, string Color, int X, int Y, int Z, int Count, Columns? Covered = null);
 
     public sealed record SourceOut(string Type, string Color, int X, int Y, int Z, int Count);
     public sealed record ColorSummary(string Color, int Total, List<string> SourceTypes, bool Repeatable, bool OneTime, List<SourceOut> Sources);
     public sealed record AvailabilityEntry(string WoolId, string Color, bool Obtainable, bool Repeatable, bool OneTime, List<string> SourceTypes, Finding? Finding);
     public sealed record Suggestion(string Color, int Total, List<string> SourceTypes);
-    private static readonly GeometryFactory Gf = new();
 
     // ── summaries ─────────────────────────────────────────────────────────────────
 
-    /// <summary>Wool colours inside a drawn rectangle (world X/Z bounds) — the POST /wool-sources query.
-    /// Computes the renewable geoms from the doc, so the caller only supplies the bounds + sources.</summary>
+    /// <summary>Each colour of wool whose source lies in a drawn rectangle.</summary>
     public static List<ColorSummary> SourcesInRegion(
-        Dict data, IEnumerable<Source> sources, double minX, double minZ, double maxX, double maxZ,
-        (double, double, double, double)? mapBbox = null) =>
-        SummarizeSources(sources, Gf.ToGeometry(new Envelope(minX, maxX, minZ, maxZ)), RenewableGeoms(data, mapBbox));
+        Dict data, IRegionReader regions, IEnumerable<Source> sources, Rectangle drawn, ColumnRect over) =>
+        SummarizeSources(sources, Columns.Of(RegionSpan.Blocks(drawn)), Renewables(data, regions, over));
 
-    public static List<ColorSummary> SummarizeSources(IEnumerable<Source> sources, Geometry? regionGeom, List<Geometry> renewableGeoms)
+    public static List<ColorSummary> SummarizeSources(IEnumerable<Source> sources, Columns? region, IReadOnlyList<Columns> renewables)
     {
         var order = new List<string>();
         var byColor = new Dictionary<string, (int total, HashSet<string> types, bool repeatable, List<SourceOut> srcs)>();
         foreach (var s in sources)
         {
-            if (!InRegion(s, regionGeom)) continue;
+            if (!InRegion(s, region)) continue;
             if (!byColor.TryGetValue(s.Color, out var e)) { e = (0, [], false, []); order.Add(s.Color); }
             e.total += s.Count;
             e.types.Add(s.Type);
-            if (IsRenewable(s, renewableGeoms)) e.repeatable = true;
+            if (IsRenewable(s, renewables)) e.repeatable = true;
             e.srcs.Add(new SourceOut(s.Type, s.Color, s.X, s.Y, s.Z, s.Count));
             byColor[s.Color] = e;
         }
@@ -50,11 +46,10 @@ public static class WoolSources
             .OrderBy(e => e.Color, StringComparer.Ordinal).ToList();
     }
 
-    public static List<AvailabilityEntry> CheckAvailability(Dict data, List<Source> sources, (double, double, double, double)? mapBbox = null)
+    public static List<AvailabilityEntry> CheckAvailability(Dict data, IRegionReader regions, List<Source> sources, ColumnRect over)
     {
-        var regions = MapDoc.AsDict(data.GetValueOrDefault("regions"));
-        var bbox = mapBbox ?? MapBbox(regions);
-        var renewable = RenewableGeoms(data, mapBbox);
+        var stated = MapDoc.AsDict(data.GetValueOrDefault("regions"));
+        var renewable = Renewables(data, regions, over);
         var physical = sources.Where(s => s.Type != "pgm_spawner").ToList();
         var pgmColors = sources.Where(s => s.Type == "pgm_spawner").Select(s => s.Color).ToHashSet();
         var dyeColors = IndirectDyeColors(data);
@@ -64,9 +59,8 @@ public static class WoolSources
         {
             var color = WoolColors.Nearest(w.GetValueOrDefault("color") as string ?? "");
             var roomId = w.GetValueOrDefault("wool_room_region") as string;
-            var room = roomId is not null ? RegionGeometry2d.Resolve(roomId, regions) : null;
-            var roomGeom = room is not null ? RegionGeometry2d.ToGeometry(room, bbox, regions) : null;
-            var phys = SummarizeSources(physical, roomGeom, renewable).FirstOrDefault(e => e.Color == color);
+            var hasRoom = roomId is not null && stated.ContainsKey(roomId);
+            var phys = SummarizeSources(physical, regions.Covered(roomId, over), renewable).FirstOrDefault(e => e.Color == color);
             var hasPgm = pgmColors.Contains(color);
             var woolId = w.GetValueOrDefault("id") as string ?? "";
 
@@ -76,7 +70,7 @@ public static class WoolSources
                 outp.Add(new AvailabilityEntry(woolId, color, false, false, false, dyed ? ["dye_spawner"] : [],
                     new Finding(ObjectiveRules.WoolWithoutSource, dyed
                             ? $"{color} wool has no source, though a spawner of its dye may make it from other wool"
-                            : $"{color} wool has no source in {(room is null ? "the world, and no region is its room" : "its room")}",
+                            : $"{color} wool has no source in {(hasRoom ? "its room" : "the world, and no region is its room")}",
                         dyed ? null : Severity.Complaint, Field: "wools", Subjects: [woolId])));
                 continue;
             }
@@ -92,37 +86,31 @@ public static class WoolSources
         return outp;
     }
 
-    public static List<Suggestion> SuggestWools(Dict data, List<Source> sources, (double, double, double, double)? mapBbox = null)
+    public static List<Suggestion> SuggestWools(Dict data, IRegionReader regions, List<Source> sources, ColumnRect over)
     {
         var declared = MapDoc.AsList(data.GetValueOrDefault("wools")).OfType<Dict>()
             .Select(w => WoolColors.Nearest(w.GetValueOrDefault("color") as string ?? "")).ToHashSet();
-        var renewable = RenewableGeoms(data, mapBbox);
+        var renewable = Renewables(data, regions, over);
         return SummarizeSources(sources, null, renewable)
             .Where(e => !declared.Contains(e.Color))
             .Select(e => new Suggestion(e.Color, e.Total, e.SourceTypes)).ToList();
     }
 
-    public static List<Source> PgmSpawnerSources(Dict data, (double, double, double, double)? mapBbox = null)
+    public static List<Source> PgmSpawnerSources(Dict data, IRegionReader regions, ColumnRect over)
     {
-        var regions = MapDoc.AsDict(data.GetValueOrDefault("regions"));
-        var bbox = mapBbox ?? MapBbox(regions);
         var outp = new List<Source>();
         foreach (var sp in MapDoc.AsList(data.GetValueOrDefault("spawners")).OfType<Dict>())
         {
-            var geoms = new List<Geometry>();
-            foreach (var key in new[] { "spawn_region", "player_region" })
-                if (sp.GetValueOrDefault(key) is string rid && RegionGeometry2d.Resolve(rid, regions) is Dict reg
-                    && RegionGeometry2d.ToGeometry(reg, bbox, regions) is { IsEmpty: false } g) geoms.Add(g);
-            Geometry? geom = geoms.Count == 0 ? null : geoms.Aggregate((a, b) => a.Union(b));
-            int cx = geom is null ? 0 : (int)Math.Round(geom.Centroid.X, MidpointRounding.ToEven);
-            int cz = geom is null ? 0 : (int)Math.Round(geom.Centroid.Y, MidpointRounding.ToEven);
+            var places = new[] { "spawn_region", "player_region" }.Select(key => sp.GetValueOrDefault(key)).ToList();
+            var covered = places.Select(place => regions.Covered(place, over)).OfType<Columns>().Aggregate(Columns.Empty, (all, held) => all.Union(held));
+            var at = covered.IsEmpty ? places.Select(place => regions.Middle(place, over)).FirstOrDefault(middle => middle is not null) ?? (0, 0) : covered.Middle;
             foreach (var item in MapDoc.AsList(sp.GetValueOrDefault("items")).OfType<Dict>())
             {
                 if (!((item.GetValueOrDefault("material") as string ?? "").ToLowerInvariant().Contains("wool"))) continue;
                 if (MapDoc.Num(item.GetValueOrDefault("damage")) is not { } dmg) continue;
                 if (WoolColors.AtDamage((int)dmg) is not { } color) continue;
                 var count = MapDoc.Num(item.GetValueOrDefault("amount")) is { } a and not 0 ? (int)a : 1;
-                outp.Add(new Source("pgm_spawner", color, cx, 0, cz, count, geom));
+                outp.Add(new Source("pgm_spawner", color, at.X, 0, at.Z, count, covered));
             }
         }
         return outp;
@@ -143,47 +131,18 @@ public static class WoolSources
         return outp;
     }
 
-    // ── geometry helpers ────────────────────────────────────────────────────────────
-    internal static (double, double, double, double) MapBbox(Dict regions)
-    {
-        var xs = new List<double>(); var zs = new List<double>();
-        foreach (var r in regions.Values.OfType<Dict>())
-        {
-            var b = MapDoc.AsDict(r.GetValueOrDefault("bounds_2d"));
-            if (b.Count == 0) continue;
-            var mn = MapDoc.AsDict(b.GetValueOrDefault("min")); var mx = MapDoc.AsDict(b.GetValueOrDefault("max"));
-            if (MapDoc.Num(mn.GetValueOrDefault("x")) is { } a && MapDoc.Num(mn.GetValueOrDefault("z")) is { } c
-                && MapDoc.Num(mx.GetValueOrDefault("x")) is { } d && MapDoc.Num(mx.GetValueOrDefault("z")) is { } e)
-            { xs.Add(a); xs.Add(d); zs.Add(c); zs.Add(e); }
-        }
-        if (xs.Count == 0) return (-256, -256, 256, 256);
-        return (xs.Min() - 8, zs.Min() - 8, xs.Max() + 8, zs.Max() + 8);
-    }
+    private static IReadOnlyList<Columns> Renewables(Dict data, IRegionReader regions, ColumnRect over) =>
+        [.. MapDoc.AsList(data.GetValueOrDefault("renewables")).OfType<Dict>()
+            .Select(renewable => regions.Covered(renewable.GetValueOrDefault("region_id"), over)).OfType<Columns>()];
 
-    internal static List<Geometry> RenewableGeoms(Dict data, (double, double, double, double)? mapBbox = null)
-    {
-        var regions = MapDoc.AsDict(data.GetValueOrDefault("regions"));
-        var bbox = mapBbox ?? MapBbox(regions);
-        var geoms = new List<Geometry>();
-        foreach (var rn in MapDoc.AsList(data.GetValueOrDefault("renewables")).OfType<Dict>())
-            if (rn.GetValueOrDefault("region_id") is string rid && RegionGeometry2d.Resolve(rid, regions) is Dict reg
-                && RegionGeometry2d.ToGeometry(reg, bbox, regions) is { IsEmpty: false } g) geoms.Add(g);
-        return geoms;
-    }
+    private static bool InRegion(Source source, Columns? region) =>
+        region is null || region.Contains(source.X, source.Z) || source.Covered?.Overlaps(region) == true;
 
-    private static bool InRegion(Source s, Geometry? geom)
-    {
-        if (geom is null) return true;
-        if (s.Geom is not null) return s.Geom.Intersects(geom);          // pgm spawner covers a region
-        return geom.CoversCell(s.X, s.Z);                                // physical point
-    }
-
-    /// <summary>Whether a source gives the wool again once taken. A chest does: PGM takes a container holding
-    /// objective wool when it is first opened as a wool chest and puts one back per slot every 30 seconds.</summary>
-    private static bool IsRenewable(Source s, List<Geometry> renewableGeoms)
+    // PGM refills a container of objective wool, one stack a slot every 30 seconds.
+    private static bool IsRenewable(Source s, IReadOnlyList<Columns> renewables)
     {
         if (s.Type is "spawner" or "pgm_spawner" or "chest") return true;
-        if (s.Type == "block") return renewableGeoms.Any(g => InRegion(s, g));
+        if (s.Type == "block") return renewables.Any(region => InRegion(s, region));
         return false;
     }
 

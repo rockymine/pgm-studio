@@ -1,6 +1,7 @@
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Builder;
 using PgmStudio.Build;
+using PgmStudio.Pgm;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 using PgmStudio.Analysis.Playability;
@@ -40,6 +41,6 @@ public static class CoverageReads
         long mapId, Dict doc, List<NavPoint> goals, FeatureData feature, CancellationToken ct) =>
         await feature.BuiltAsync(mapId, ct) is ({ } built, var layoutJson)
             ? Of(built, doc, () =>
-                GroundCoverage.Read(doc, BuiltWalk.Ground(built, doc), DressingScope.DecorCells(layoutJson), goals))
-            : GroundCoverage.Read(doc, (await feature.WalkAsync(mapId, doc, ct: ct)).Ground, [], goals);
+                GroundCoverage.Read(doc, RegionFootprint.ReaderOf(doc), BuiltWalk.Ground(built, doc), DressingScope.DecorCells(layoutJson), goals))
+            : GroundCoverage.Read(doc, RegionFootprint.ReaderOf(doc), (await feature.WalkAsync(mapId, doc, ct: ct)).Ground, [], goals);
 }
