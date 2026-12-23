@@ -909,20 +909,20 @@ public static class SketchRasterizer
         return images;
     }
 
-    /// <summary>Maps every cell a <em>painted</em> shape covers, on the layer that covers it, to that shape's
-    /// id and the image of it that covers the cell — the scope <c>TerrainThemeScope</c> resolves a cell's
-    /// paint through. A shape is painted when it states a theme or a material: the two are one question — what
-    /// covers this cell — answered at two grains, so they resolve an overlap through one traversal and by one
-    /// rule.</summary>
-    public static Dictionary<(string Layer, int X, int Z), (string Shape, int Image)> ShapeThemeOwners(string layoutJson)
-        => ShapeScopeOwners(layoutJson, shape => shape.Theme is not null || shape.Material is not null, sharesCrossings: true);
+    /// <summary>The shape that paints each cell and its image there, of the shapes that state a theme or a material.</summary>
+    /// <param name="layoutJson">The layout document.</param>
+    /// <param name="without">Which shapes to read the layout without.</param>
+    public static Dictionary<(string Layer, int X, int Z), (string Shape, int Image)> ShapeThemeOwners(
+        string layoutJson, Func<SketchShape, bool>? without = null)
+        => ShapeScopeOwners(layoutJson, shape => shape.Theme is not null || shape.Material is not null, sharesCrossings: true, without);
 
     /// <summary>The shape that owns each cell and its image there: the smallest scope at the surface.</summary>
     /// <param name="layoutJson">The layout document.</param>
     /// <param name="isScope">Whether a shape can own a cell.</param>
     /// <param name="sharesCrossings">True splits the cells a shape shares with its own image evenly.</param>
+    /// <param name="without">Which shapes to read the layout without.</param>
     public static Dictionary<(string Layer, int X, int Z), (string Shape, int Image)> ShapeScopeOwners(
-        string layoutJson, Func<SketchShape, bool> isScope, bool sharesCrossings = false)
+        string layoutJson, Func<SketchShape, bool> isScope, bool sharesCrossings = false, Func<SketchShape, bool>? without = null)
     {
         var state = SketchLayout.Parse(layoutJson);
         var fold = state.Fold();
@@ -934,7 +934,7 @@ public static class SketchRasterizer
 
         void Claim(SketchShape shape, int image)
         {
-            if (shape.Operation is ShapeOperations.Subtract or ShapeOperations.Enclose) return;
+            if (shape.Operation is ShapeOperations.Subtract or ShapeOperations.Enclose || without?.Invoke(shape) == true) return;
             // A shape that says how its top is decided stands IN the terrain rather than being it, and what
             // it settles at is read against the ground under its own footprint — so it is always a candidate
             // and never sets the surface another shape is measured against. A role-tagged shape stands in it

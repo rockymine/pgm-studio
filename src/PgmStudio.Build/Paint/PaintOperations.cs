@@ -10,7 +10,7 @@ public static class PaintOperations
     public static void Themes(BuildSite site, MapPaint paint) =>
         TerrainPainter.Paint(site.World, site.Log, OverPlinths(site.Terrain.SurfaceByLayer, site.Plinths), paint.At,
             TeamTerritory.DamageAt(site.Terrain.SurfaceTop.Keys, site.Map.Intent, site.Ground.ThingLayers, site.Ground.ThingImages),
-            site.Map.Fold.Canonical, site.Terrain.FloorByLayer, site.Ground.ThingLayers);
+            site.Map.Fold.Canonical, site.Terrain.FloorByLayer, site.Ground.ThingLayers, site.Ground.Moves);
 
     /// <summary>Gives every column of every chunk its biome, the same on every side of the symmetry.</summary>
     public static void Biome(BuildSite site, BiomeField field) => BiomeScope.Paint(site.World, field, site.Map.Fold.Canonical);

@@ -140,7 +140,8 @@ public sealed class TerrainProfile
             _columns[cell] = Classify(cell.Item1, cell.Item2, facts);
     }
 
-    private static bool Covers(int blockId) => Blocks.Is(blockId, BlockTag.Full | BlockTag.Liquid);
+    /// <summary>Whether a block hides the top course of the ground under it.</summary>
+    internal static bool Covers(int blockId) => Blocks.Is(blockId, BlockTag.Full | BlockTag.Liquid);
 
     /// <summary>Every column of the footprint with its facts — what the band resolver consumes. A column
     /// carrying a stamp is among them: its bands are resolved like any other and the stone-only rule decides,
