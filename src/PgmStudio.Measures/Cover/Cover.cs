@@ -52,5 +52,9 @@ public static class Cover
                                && matches(world.GetBlock(x + face.X, y + face.Y, z + face.Z).Id)),
     ];
 
+    /// <summary>The faces of block x, y, z a player can see: those whose neighbour does not stop sight.</summary>
+    public static IReadOnlyList<(int X, int Y, int Z)> Seen(VoxelWorld world, int x, int y, int z) =>
+        Faces(world, x, y, z, id => !Blocks.Is(id, BlockTag.StopsSight));
+
     private static readonly (int X, int Y, int Z)[] Sides = [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)];
 }
