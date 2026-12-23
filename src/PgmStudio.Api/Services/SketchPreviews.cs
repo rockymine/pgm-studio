@@ -34,6 +34,6 @@ internal static class SketchPreviews
         Of(world, () => new SketchPreview(
             SketchLayoutCheck.Check(layout),
             WorldColumnPayload.Of(world.World, world.Columns),
-            (List<Finding>)[.. MapExportComposer.CheckWoolMonuments(world.Columns!, world.Standing), .. MapCriteria.OfGoals(world)],
+            (List<Finding>)[.. MapCriteria.OfGoals(world)],
             (List<Finding>)[.. MapCriteria.OfRooms(world)]));
 }

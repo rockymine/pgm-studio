@@ -45,7 +45,7 @@ public static class MapExportLoader
             banners = await feature.BannersAsync(mapId, ct);
             var ground = (await feature.WalkAsync(mapId, doc, ct: ct)).Ground;
             var (zones, segments) = await feature.ZonesAsync(mapId, doc, ct);
-            walkChecks = ImportedWalk.Checks(doc, ground, segments is null ? null : zones.SealedCells(),
+            walkChecks = ImportedWalk.Checks(doc, RegionFootprint.ReaderOf(doc), ground, segments is null ? null : zones.SealedCells(),
                 segments is null ? Findings.None : GoalEdits.Check(doc, zones));
             if (await artifacts.LoadAsync(mapId, ArtifactKind.WorldBlocksJson, ct) is { } census)
                 worldBlocks = JsonSerializer.Deserialize<int[]>(census);

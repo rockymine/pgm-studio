@@ -1,5 +1,4 @@
 using PgmStudio.Minecraft.Movement;
-using PgmStudio.Analysis.Region;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Vocabulary;
@@ -32,16 +31,17 @@ public static class DeadGround
     /// <param name="uneditable">Every column no player may edit.</param>
     /// <param name="walk">The ground a player walks.</param>
     /// <param name="data">The map document, for the regions that restrict entry.</param>
-    public static Findings Check(Columns uneditable, WalkGround walk, Dict data)
+    /// <param name="regions">The regions of the document.</param>
+    public static Findings Check(Columns uneditable, WalkGround walk, Dict data, IRegionReader regions)
     {
         if (uneditable.IsEmpty) return Findings.None;
         var over = uneditable.Bounds;
-        var protectedCells = Protected(data, over);
+        var protectedCells = Protected(data, regions, over);
 
         var dead = new HashSet<Column>();
         foreach (var cell in walk.Ground.Select(place => place.Cell).Distinct())
         {
-            if (uneditable.Contains(cell) && !protectedCells[over.IndexOf(cell)]) dead.Add(cell);
+            if (uneditable.Contains(cell) && !protectedCells.Contains(cell)) dead.Add(cell);
         }
         if (dead.Count == 0) return Findings.None;
 
@@ -68,18 +68,9 @@ public static class DeadGround
         return findings;
     }
 
-    private static bool[] Protected(Dict data, ColumnRect over)
-    {
-        var regions = MapDoc.AsDict(data.GetValueOrDefault("regions"));
-        var covered = new bool[over.Area];
-
-        foreach (var rule in MapDoc.AsList(data.GetValueOrDefault("apply_rules")).OfType<Dict>())
-        {
-            if (rule.GetValueOrDefault("enter") is not string entry || entry.Length == 0) continue;
-            var mask = RegionGeometry2d.Mask(rule.GetValueOrDefault("region"), regions, over);
-            if (mask is null) continue;
-            for (var i = 0; i < covered.Length; i++) if (mask[i]) covered[i] = true;
-        }
-        return covered;
-    }
+    private static Columns Protected(Dict data, IRegionReader regions, ColumnRect over) =>
+        MapDoc.AsList(data.GetValueOrDefault("apply_rules")).OfType<Dict>()
+            .Where(rule => rule.GetValueOrDefault("enter") is string { Length: > 0 })
+            .Select(rule => regions.Covered(rule.GetValueOrDefault("region"), over)).OfType<Columns>()
+            .Aggregate(Columns.Empty, (all, held) => all.Union(held));
 }

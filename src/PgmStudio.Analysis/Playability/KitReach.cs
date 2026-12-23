@@ -3,7 +3,6 @@ using PgmStudio.Minecraft.Movement;
 namespace PgmStudio.Analysis.Playability;
 
 using PgmStudio.Vocabulary;
-using PgmStudio.Analysis.Region;
 using PgmStudio.Geom;
 using PgmStudio.Analysis.Scan;
 
@@ -63,33 +62,25 @@ public static class KitReach
     /// <param name="Teams">One reading per team.</param>
     public sealed record Result(bool HaveLayers, Findings Findings, List<TeamReach> Teams);
 
-    /// <summary>The walk from one spawn region, started on the spawn's own storey rather than its cell's lowest:
-    /// a spawn on a deck over a gallery walks the deck. Empty where the region does not resolve onto ground.</summary>
-    private static Dictionary<WalkPlace, WalkCost> FieldFrom(object? region, Dict regions,
-        (double, double, double, double) bounds, WalkGround ground)
+    private static Dictionary<WalkPlace, WalkCost> FieldFrom(object? region, IRegionReader regions, WalkGround ground)
     {
-        var box = RegionGeometry2d.Resolve(region, regions);
-        var start = NavPoints.Centre(box, regions, bounds) is { } seat
-            ? ((Column)seat).NearestWithin(SnapRadius, near => ground.Footprint.Contains(near))
+        var start = regions.Middle(region, ground.Bounds) is { } seat
+            ? seat.NearestWithin(SnapRadius, near => ground.Footprint.Contains(near))
             : null;
-        var storey = NavPoints.Height(box);
+        var storey = regions.LowestCourse(region);
         var from = start is { } cell
             ? storey is { } height ? ground.Nearest(cell, height) : ground.Stand(cell)
             : null;
         return from is { } origin ? Walk.Field(origin, ground, WalkAim.Reach) : [];
     }
 
-    /// <summary>What each team's kit reaches over <paramref name="shared"/>, the ground every connectivity read
-    /// takes. <b>declared</b> is goals the document cannot carry — see <see cref="NavPoints.Of"/>.</summary>
-    public static Result Check(Dict data, WalkGround shared, IReadOnlyList<NavPoint>? declared = null)
+    /// <summary>What each team's kit reaches over <paramref name="shared"/>.</summary>
+    public static Result Check(Dict data, IRegionReader regions, WalkGround shared, IReadOnlyList<NavPoint>? declared = null)
     {
-        var bounds = ((double)shared.Bounds.MinX, (double)shared.Bounds.MinZ,
-                      (double)shared.Bounds.MaxX, (double)shared.Bounds.MaxZ);
         var haveLayers = shared.Ground.Count > 0;
 
         var kitBudgets = KitBudgets(data);
-        var regions = MapDoc.AsDict(data.GetValueOrDefault("regions"));
-        var wools = NavPoints.Of(data, bounds, declared).Where(point => point.Kind == "wool").ToList();
+        var wools = NavPoints.Of(data, regions, shared.Bounds, declared).Where(point => point.Kind == "wool").ToList();
 
         var teams = new List<TeamReach>();
         foreach (var sp in MapDoc.AsList(data.GetValueOrDefault("spawns")).OfType<Dict>())
@@ -102,11 +93,11 @@ public static class KitReach
             // This team's own ground, not everyone's: a route through a region an enter rule bars it from is
             // a route it cannot take, and pricing one is the whole reason the verdict and the export gate
             // could disagree about the same board.
-            var ground = WorldWalk.For(shared, data, team.Length == 0 ? null : team);
+            var ground = WorldWalk.For(shared, data, regions, team.Length == 0 ? null : team);
 
             // One field from each region the spawn states, and a wool priced from the one that reaches it
             // cheapest: a team spawning in any of them can take that route.
-            var fields = MapDoc.SpawnRegions(sp).Select(region => FieldFrom(region, regions, bounds, ground)).ToList();
+            var fields = MapDoc.SpawnRegions(sp).Select(region => FieldFrom(region, regions, ground)).ToList();
 
             var perWool = new List<WoolReach>();
             foreach (var wool in wools)

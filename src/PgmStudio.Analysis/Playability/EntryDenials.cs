@@ -3,7 +3,6 @@ namespace PgmStudio.Analysis.Playability;
 
 using PgmStudio.Geom;
 
-using PgmStudio.Analysis.Region;
 using Dict = Dictionary<string, object?>;
 
 /// <summary>
@@ -34,10 +33,7 @@ public static class EntryDenials
         return teams;
     }
 
-    /// <summary>Where one team may not stand: each barred cell with the heights barred in it. A rule's region
-    /// bars its footprint over the heights it covers (<see cref="RegionGeometry2d.Heights"/>), so a wool room
-    /// drawn as a cuboid above a spawn bars the room's storey and not the spawn under it; a rectangle bars
-    /// every height of its footprint.</summary>
+    /// <summary>Where one team may not stand: each barred cell with the heights the rule's region covers there.</summary>
     public sealed class Barred
     {
         private readonly Dictionary<Column, List<(double Low, double High)>> _spans = [];
@@ -59,9 +55,8 @@ public static class EntryDenials
     }
 
     /// <summary>One team's barrier over the grid given, or null where nothing bars it.</summary>
-    public static Barred? For(Dict data, string team, ColumnRect over)
+    public static Barred? For(Dict data, IRegionReader regions, string team, ColumnRect over)
     {
-        var regions = MapDoc.AsDict(data.GetValueOrDefault("regions"));
         var filters = MapDoc.AsDict(data.GetValueOrDefault("filters"));
         var teams = DeclaredTeams(data);
         Barred? barred = null;
@@ -70,48 +65,42 @@ public static class EntryDenials
         {
             if (rule.GetValueOrDefault("enter") is not string enter || enter.Length == 0) continue;
             if (rule.GetValueOrDefault("region") is not { } regionRef || Allows(enter, filters, teams, team)) continue;
-            if (RegionGeometry2d.Mask(regionRef, regions, over) is not { } mask) continue;
+            if (regions.Covered(regionRef, over) is not { IsEmpty: false } covered) continue;
 
-            var heights = RegionGeometry2d.Heights(regionRef, regions);
+            var heights = regions.Heights(regionRef);
             barred ??= new Barred();
-            for (var i = 0; i < mask.Length; i++)
-                if (mask[i]) barred.Add(over.At(i), heights);
+            foreach (var column in covered) barred.Add(column, heights);
         }
         return barred is { Cells.Count: > 0 } ? barred : null;
     }
 
     /// <summary>The cells of the innermost protection round a goal that bars the team, or empty where none does.</summary>
-    public static HashSet<Column> Protection(Dict data, string team, Column goal, ColumnRect over)
+    public static HashSet<Column> Protection(Dict data, IRegionReader regions, string team, Column goal, ColumnRect over)
     {
-        var regions = MapDoc.AsDict(data.GetValueOrDefault("regions"));
+        var stated = MapDoc.AsDict(data.GetValueOrDefault("regions"));
         var filters = MapDoc.AsDict(data.GetValueOrDefault("filters"));
         var teams = DeclaredTeams(data);
-        bool[]? Mask(object reference) => RegionGeometry2d.Mask(reference, regions, over);
         if (!over.Contains(goal)) return [];
-        var at = over.IndexOf(goal);
 
         foreach (var rule in MapDoc.AsList(data.GetValueOrDefault("apply_rules")).OfType<Dict>())
         {
             if (rule.GetValueOrDefault("enter") is not string enter || enter.Length == 0 || Allows(enter, filters, teams, team)) continue;
-            if (rule.GetValueOrDefault("region") is not { } reference || Mask(reference) is not { } mask || !mask[at]) continue;
+            if (rule.GetValueOrDefault("region") is not { } reference || regions.Covered(reference, over) is not { } held || !held.Contains(goal)) continue;
 
             // Descend through named unions while one still holds the goal.
             for (var depth = 0; depth < 16; depth++)
             {
-                var region = RegionGeometry2d.Resolve(reference, regions);
+                var region = reference as Dict ?? (reference is string id ? stated.GetValueOrDefault(id) as Dict : null);
                 if ((region?.GetValueOrDefault("type") as string) != "union") break;
                 var inner = MapDoc.AsList(region.GetValueOrDefault("children")).OfType<string>()
                     .Where(child => !child.Contains("__")
-                                    && RegionGeometry2d.Resolve(child, regions)?.GetValueOrDefault("type") as string == "union")
-                    .Select(child => (child, mask: Mask(child)))
-                    .FirstOrDefault(candidate => candidate.mask is { } m && m[at]);
-                if (inner.mask is null) break;
-                (reference, mask) = (inner.child, inner.mask);
+                                    && (stated.GetValueOrDefault(child) as Dict)?.GetValueOrDefault("type") as string == "union")
+                    .Select(child => (child, held: regions.Covered(child, over)))
+                    .FirstOrDefault(candidate => candidate.held?.Contains(goal) == true);
+                if (inner.held is null) break;
+                (reference, held) = (inner.child, inner.held);
             }
-            var cells = new HashSet<Column>();
-            for (var i = 0; i < mask.Length; i++)
-                if (mask[i]) cells.Add(over.At(i));
-            return cells;
+            return [.. held];
         }
         return [];
     }

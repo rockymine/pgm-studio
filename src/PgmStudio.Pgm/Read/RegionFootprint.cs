@@ -6,17 +6,156 @@ namespace PgmStudio.Pgm;
 
 using Dict = Dictionary<string, object?>;
 
-/// <summary>The columns a region of the map document covers whatever the height, each tested at its centre as PGM tests a block.</summary>
+/// <summary>What a region of the map document covers, each column tested at its centre as PGM tests a block.</summary>
 public static class RegionFootprint
 {
     // PGM refuses a region that holds itself; a document edited by hand may still state one.
     private const int MostNested = 32;
 
+    private const int Slack = 1;
+
+    // Bukkit's Vector.equals, which PGM compares a point region with.
+    private const double SamePoint = 0.000001;
+
     /// <summary>The columns of <paramref name="over"/> a region covers, or null where it bounds no column.</summary>
-    public static Columns? Of(object? reference, Dict regions, ColumnRect over) =>
-        Test(reference, regions) is { } holds
-            ? Columns.Where(over, column => column.Centre is var centre && holds(centre[0], centre[1]))
+    public static Columns? Of(object? reference, Dict regions, ColumnRect over) => Of(reference, regions, over, 0);
+
+    private static Columns? Of(object? reference, Dict regions, ColumnRect over, int depth)
+    {
+        if (depth <= MostNested && Entry(reference, regions) is { } region && Word(region) == "union")
+        {
+            var parts = Children(region).Select(child => Of(child, regions, over, depth + 1)).OfType<Columns>().ToList();
+            return parts.Count == 0 ? null : parts.Aggregate((all, part) => all.Union(part));
+        }
+        return Test(reference, regions, depth) is { } holds
+            ? Columns.Where(Within(over, Reach(reference, regions, depth)), column => column.Centre is var centre && holds(centre[0], centre[1]))
             : null;
+    }
+
+    private static ColumnRect Within(ColumnRect over, Rectangle? reach)
+    {
+        if (reach is not { } round) return over;
+        var (minX, minZ, maxX, maxZ) = round.Grown(Slack);
+        var held = new Rectangle(Math.Max(over.MinX, minX), Math.Max(over.MinZ, minZ), Math.Min(over.MaxX, maxX), Math.Min(over.MaxZ, maxZ));
+        return held.IsEmpty ? default : RegionSpan.Blocks(held);
+    }
+
+    private static Rectangle? Reach(object? reference, Dict regions, int depth = 0)
+    {
+        if (depth > MostNested || Entry(reference, regions) is not { } region) return null;
+        Rectangle? Inner(object? inner) => Reach(inner, regions, depth + 1);
+        Rectangle? About(string centre) => Number(region, "radius") is { } radius
+            ? new Rectangle(At(region, centre, "x"), At(region, centre, "z"), At(region, centre, "x"), At(region, centre, "z")).Grown(Math.Abs(radius))
+            : null;
+        switch (Word(region))
+        {
+            case "rectangle" or "cuboid": return Corners(region) ?? Corners(DocAccess.DictOf(region, "bounds_2d"));
+            case "block" or "point": return new Rectangle(At(region, "position", "x"), At(region, "position", "z"), At(region, "position", "x"), At(region, "position", "z"));
+            case "circle": return About("center");
+            case "sphere": return About("origin");
+            case "cylinder": return About("base");
+            case "union":
+            {
+                var children = Children(region).Select(Inner).ToList();
+                return children.Count > 0 && children.All(child => child is not null) ? Rectangle.Around(children.OfType<Rectangle>()) : null;
+            }
+            case "complement": return Children(region) is [var whole, ..] ? Inner(whole) : null;
+            case "intersect": return Children(region).Select(Inner).FirstOrDefault(child => child is not null);
+            case "mirror":
+                return Inner(region.GetValueOrDefault("source_id")) is { } source
+                    ? RegionBoundsDeriver.Mirror(source, At(region, "normal", "x"), At(region, "normal", "z"), At(region, "origin", "x"), At(region, "origin", "z"))
+                    : null;
+            case "translate": return Inner(region.GetValueOrDefault("source_id"))?.Shifted(At(region, "offset", "x"), At(region, "offset", "z"));
+            case "reference": return Inner(region.GetValueOrDefault("ref_id"));
+            default: return null;
+        }
+    }
+
+    /// <summary>The regions of <paramref name="doc"/>, read as they stand when asked.</summary>
+    public static IRegionReader ReaderOf(Dict doc) => new DocumentRegions(doc);
+
+    private sealed class DocumentRegions(Dict doc) : IRegionReader
+    {
+        private Dict Regions => DocAccess.DictOf(doc, "regions");
+
+        public Columns? Covered(object? reference, ColumnRect over) => Of(reference, Regions, over);
+
+        public (double Low, double High) Heights(object? reference) => RegionFootprint.Heights(reference, Regions);
+
+        public Column? Middle(object? reference, ColumnRect over) => RegionFootprint.Middle(reference, Regions, over);
+
+        public int? LowestCourse(object? reference) => RegionFootprint.LowestCourse(reference, Regions);
+    }
+
+    private static Column? Middle(object? reference, Dict regions, ColumnRect over)
+    {
+        if (Entry(reference, regions) is not { } region) return null;
+        var bounds = Bounds(DocAccess.DictOf(region, "bounds_2d")) ?? Bounds(region);
+        var frame = bounds is { } around && !Unbounded(region, regions) ? RegionSpan.Blocks(around) : over;
+        if (Of(region, regions, frame) is { IsEmpty: false } held)
+            return held.Middle is var middle && held.Contains(middle) ? middle : held.MinBy(column => column.DistanceTo(middle));
+        if (Word(region) is "point" or "block") return Column.Holding(At(region, "position", "x"), At(region, "position", "z"));
+        return bounds is { } stated ? Column.Holding(stated.Centre.X, stated.Centre.Z) : null;
+    }
+
+    private static int? LowestCourse(object? reference, Dict regions, int depth = 0)
+    {
+        if (depth > MostNested || Entry(reference, regions) is not { } region) return null;
+        double? height = Word(region) switch
+        {
+            "cuboid" => Heights(region, regions).Low,
+            "cylinder" => Number(region.GetValueOrDefault("base"), "y"),
+            "sphere" or "half" => Number(region.GetValueOrDefault("origin"), "y"),
+            "block" or "point" => Number(region.GetValueOrDefault("position"), "y"),
+            "mirror" => LowestCourse(region.GetValueOrDefault("source_id"), regions, depth + 1),
+            "translate" => LowestCourse(region.GetValueOrDefault("source_id"), regions, depth + 1) + At(region, "offset", "y"),
+            "reference" => LowestCourse(region.GetValueOrDefault("ref_id"), regions, depth + 1),
+            _ => null,
+        };
+        return height is { } at && double.IsFinite(at) ? Column.AxisHolding(at) : null;
+    }
+
+    private static (double Low, double High) Heights(object? reference, Dict regions, int depth = 0)
+    {
+        var all = (double.NegativeInfinity, double.PositiveInfinity);
+        if (depth > MostNested || Entry(reference, regions) is not { } region) return all;
+        var children = Children(region);
+        switch (Word(region))
+        {
+            case "cuboid" when Number(region.GetValueOrDefault("min"), "y") is { } low && Number(region.GetValueOrDefault("max"), "y") is { } high:
+                return (Math.Min(low, high), Math.Max(low, high));
+            case "cylinder" when Number(region.GetValueOrDefault("base"), "y") is { } bottom:
+                return (bottom, bottom + (Number(region, "height") ?? double.PositiveInfinity));
+            case "sphere" when Number(region.GetValueOrDefault("origin"), "y") is { } middle && Number(region, "radius") is { } radius:
+                return (middle - radius, middle + radius);
+            case "above" when Number(region, "y") is { } floor:
+                return (floor, double.PositiveInfinity);
+            case "below" when Number(region, "y") is { } ceiling:
+                return (double.NegativeInfinity, ceiling);
+            case "union" when children.Count > 0:
+            {
+                var spans = children.Select(child => Heights(child, regions, depth + 1)).ToList();
+                return (spans.Min(span => span.Low), spans.Max(span => span.High));
+            }
+            case "intersect" when children.Count > 0:
+            {
+                var spans = children.Select(child => Heights(child, regions, depth + 1)).ToList();
+                return (spans.Max(span => span.Low), spans.Min(span => span.High));
+            }
+            case "mirror":
+                return Heights(region.GetValueOrDefault("source_id"), regions, depth + 1);
+            case "translate":
+            {
+                var (low, high) = Heights(region.GetValueOrDefault("source_id"), regions, depth + 1);
+                var lift = At(region, "offset", "y");
+                return (low + lift, high + lift);
+            }
+            case "reference":
+                return Heights(region.GetValueOrDefault("ref_id"), regions, depth + 1);
+            default:
+                return all;
+        }
+    }
 
     /// <summary>Whether a region, stated by id or inline, covers every column but some area.</summary>
     public static bool Unbounded(object? reference, Dict regions) => Unbounded(reference, regions, 0);
@@ -42,9 +181,9 @@ public static class RegionFootprint
         {
             case "rectangle" or "cuboid":
                 return (Corners(region) ?? Corners(DocAccess.DictOf(region, "bounds_2d"))) is { } rect ? rect.Covers : null;
-            case "circle": return Disc(region, "center", edge: true);
-            case "sphere": return Disc(region, "origin", edge: true);
-            case "cylinder": return Disc(region, "base", edge: false);
+            case "circle": return Round(region, "center", edge: true);
+            case "sphere": return Round(region, "origin", edge: true);
+            case "cylinder": return Round(region, "base", edge: false);
             case "block":
             {
                 var column = Column.Holding(At(region, "position", "x"), At(region, "position", "z"));
@@ -53,7 +192,7 @@ public static class RegionFootprint
             case "point":
             {
                 double atX = At(region, "position", "x"), atZ = At(region, "position", "z");
-                return (x, z) => x == atX && z == atZ;
+                return new Rectangle(atX, atZ, atX, atZ).Grown(SamePoint).Covers;
             }
             case "half":
                 return Half(At(region, "origin", "x"), At(region, "origin", "z"), At(region, "normal", "x"), At(region, "normal", "z"));
@@ -79,15 +218,15 @@ public static class RegionFootprint
             case "mirror":
             {
                 if (Inner(region.GetValueOrDefault("source_id")) is not { } source) return null;
-                double normalX = At(region, "normal", "x"), normalZ = At(region, "normal", "z");
-                double originX = At(region, "origin", "x"), originZ = At(region, "origin", "z");
-                return (x, z) => Reflection.Point(x, z, normalX, normalZ, originX, originZ) is var image && source(image.X, image.Z);
+                var plane = new HalfPlane(At(region, "origin", "x"), At(region, "origin", "z"), At(region, "normal", "x"), At(region, "normal", "z"));
+                if (plane is { NormalX: 0, NormalZ: 0 }) return source;
+                return (x, z) => plane.Image(x, z) is var image && source(image.X, image.Z);
             }
             case "translate":
             {
                 if (Inner(region.GetValueOrDefault("source_id")) is not { } source) return null;
-                double byX = At(region, "offset", "x"), byZ = At(region, "offset", "z");
-                return (x, z) => source(x - byX, z - byZ);
+                var move = new Translation(At(region, "offset", "x"), At(region, "offset", "z"));
+                return (x, z) => move.Source(x, z) is var from && source(from.X, from.Z);
             }
             case "reference": return Inner(region.GetValueOrDefault("ref_id"));
             default: return null;
@@ -107,15 +246,14 @@ public static class RegionFootprint
     }
 
     // PGM counts a point on the rim in for a circle and a sphere, and out for a cylinder.
-    private static Func<double, double, bool>? Disc(Dict region, string centre, bool edge)
+    private static Func<double, double, bool>? Round(Dict region, string centre, bool edge)
     {
         if (Number(region, "radius") is not { } radius) return null;
-        double atX = At(region, centre, "x"), atZ = At(region, centre, "z");
-        return (x, z) => PgmStudio.Geom.Disc.Holds(radius, x - atX, z - atZ, edge);
+        return new Disc(At(region, centre, "x"), At(region, centre, "z"), radius, edge).HoldsPoint;
     }
 
     private static Func<double, double, bool>? Half(double originX, double originZ, double normalX, double normalZ) =>
-        normalX == 0 && normalZ == 0 ? null : (x, z) => normalX * (x - originX) + normalZ * (z - originZ) >= 0;
+        normalX == 0 && normalZ == 0 ? null : new HalfPlane(originX, originZ, normalX, normalZ).HoldsPoint;
 
     /// <summary>The finite bounds an entry states under <c>min</c> and <c>max</c>, or null.</summary>
     /// <param name="stated">The entry.</param>
@@ -139,6 +277,6 @@ public static class RegionFootprint
 
     private static double At(Dict region, string point, string axis) => Number(region.GetValueOrDefault(point), axis) ?? 0;
 
-    private static double? Number(object? entry, string field) => 
+    private static double? Number(object? entry, string field) =>
         (entry as Dict)?.GetValueOrDefault(field) is { } stated ? Coord.Decode(stated) : null;
 }

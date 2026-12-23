@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Render.Debug;
 using PgmStudio.Import;
 using PgmStudio.Build.Render;
@@ -57,7 +58,7 @@ public sealed class EditabilityEndpoint(MapRepository repo, MapReader reader, Fe
         IReadOnlyList<Finding> findings = segments is null
             ? []
             : [.. DeadGround.Check(zones.SealedCells(),
-                  (await feature.WalkAsync(map.Id, doc, grid: zones.Over, ct: ct)).Ground, doc),
+                  (await feature.WalkAsync(map.Id, doc, grid: zones.Over, ct: ct)).Ground, doc, RegionFootprint.ReaderOf(doc)),
                .. GoalEdits.Check(doc, zones)];
 
         var rows = Enumerable.Range(0, zones.Height)
@@ -79,7 +80,7 @@ public sealed class TraversabilityEndpoint(MapRepository repo, MapReader reader,
     {
         if (await repo.WithGoalsOfRouteAsync(reader, artifacts, HttpContext, ct) is not ({ } map, { } doc, { } goals)) return;
 
-        var res = Traversability.Check(doc, (await feature.WalkAsync(map.Id, doc, ct: ct)).Ground, goals,
+        var res = Traversability.Check(doc, RegionFootprint.ReaderOf(doc), (await feature.WalkAsync(map.Id, doc, ct: ct)).Ground, goals,
             await feature.WoolSourcesAsync(map.Id, doc, ct));
         await Send.OkAsync(new TraversabilityDto(
             res.Connected, res.ComponentCount, [.. res.Findings], res.HaveLayers,
@@ -143,7 +144,7 @@ public sealed class KitReachEndpoint(MapRepository repo, MapReader reader, Featu
     {
         if (await repo.WithGoalsOfRouteAsync(reader, artifacts, HttpContext, ct) is not ({ } map, { } doc, { } goals)) return;
 
-        var res = KitReach.Check(doc, (await feature.WalkAsync(map.Id, doc, ct: ct)).Ground, goals);
+        var res = KitReach.Check(doc, RegionFootprint.ReaderOf(doc), (await feature.WalkAsync(map.Id, doc, ct: ct)).Ground, goals);
         await Send.OkAsync(res, ct);
     }
 }
@@ -160,7 +161,7 @@ public sealed class WoolAvailabilityEndpoint(MapRepository repo, MapReader reade
 
         var have = await feature.HasScanAsync(map.Id, ct);
         var sources = await feature.WoolSourcesAsync(map.Id, doc, ct);
-        var wools = WoolSources.CheckAvailability(doc, sources, (await feature.MapBboxAsync(map.Id, ct))?.bounds);
+        var wools = WoolSources.CheckAvailability(doc, RegionFootprint.ReaderOf(doc), sources, await feature.RegionFrameAsync(map.Id, doc, ct));
         await Send.OkAsync(new WoolAvailabilityResponseDto(
             [.. wools.Select(e => new WoolAvailabilityDto(e.WoolId, e.Color, e.Obtainable, e.Repeatable, e.OneTime, e.SourceTypes))],
             [.. wools.Select(e => e.Finding).OfType<Finding>()], have), ct);
@@ -196,9 +197,8 @@ public sealed class WoolSourcesInRegionEndpoint(MapRepository repo, MapReader re
 
         var have = await feature.HasScanAsync(map.Id, ct);
         var sources = await feature.WoolSourcesAsync(map.Id, doc, ct);
-        var colors = WoolSources.SourcesInRegion(doc, sources,
-                bounds.MinX, bounds.MinZ, bounds.MaxX, bounds.MaxZ,
-                (await feature.MapBboxAsync(map.Id, ct))?.bounds)
+        var colors = WoolSources.SourcesInRegion(doc, RegionFootprint.ReaderOf(doc), sources,
+                new Rectangle(bounds.MinX, bounds.MinZ, bounds.MaxX, bounds.MaxZ), await feature.RegionFrameAsync(map.Id, doc, ct))
             .Select(c => new WoolColorSummaryDto(c.Color, c.Total, c.SourceTypes, c.Repeatable, c.OneTime,
                 c.Sources.Select(s => new WoolSourceDto(s.Type, s.Color, s.X, s.Y, s.Z, s.Count)).ToList())).ToList();
         await Send.OkAsync(new WoolSourcesResponseDto(colors, have), ct);
@@ -217,7 +217,7 @@ public sealed class WoolSuggestionsEndpoint(MapRepository repo, MapReader reader
 
         var have = await feature.HasScanAsync(map.Id, ct);
         var sources = await feature.WoolSourcesAsync(map.Id, doc, ct);
-        var suggestions = WoolSources.SuggestWools(doc, sources, (await feature.MapBboxAsync(map.Id, ct))?.bounds)
+        var suggestions = WoolSources.SuggestWools(doc, RegionFootprint.ReaderOf(doc), sources, await feature.RegionFrameAsync(map.Id, doc, ct))
             .Select(s => new WoolSuggestionDto(s.Color, s.Total, s.SourceTypes)).ToList();
         await Send.OkAsync(new WoolSuggestionsResponseDto(suggestions, have), ct);
     }
@@ -247,13 +247,11 @@ public sealed class ResourcesInRegionEndpoint(MapRepository repo, MapReader read
                 $"the request's `bounds` is short of one of the corners {PostedBounds.Corners}", ct, field: "bounds");
             return;
         }
-        var bounds = box is null ? ((double, double, double, double)?)null : (box.MinX, box.MinZ, box.MaxX, box.MaxZ);
+        Rectangle? bounds = box is null ? null : new Rectangle(box.MinX, box.MinZ, box.MaxX, box.MaxZ);
 
         var have = await feature.HasScanAsync(map.Id, ct);
         var blocks = await feature.ResourceBlocksAsync(map.Id, ct);
-        var over = Editability.RegionBbox(doc, 8);
-        var resources = ResourceSources.ResourcesInRegion(doc, blocks, bounds,
-                (await feature.MapBboxAsync(map.Id, ct))?.bounds ?? (over.MinX, over.MinZ, over.MaxX, over.MaxZ))
+        var resources = ResourceSources.ResourcesInRegion(doc, RegionFootprint.ReaderOf(doc), blocks, bounds, await feature.RegionFrameAsync(map.Id, doc, ct))
             .Select(r => new ResourceTypeSummaryDto(r.Type, r.Total, r.Renewable, r.AllRenewable,
                 r.Sources.Select(s => new ResourceBlockDto(s.Type, s.X, s.Y, s.Z)).ToList())).ToList();
         await Send.OkAsync(new ResourceSourcesResponseDto(resources, have), ct);
