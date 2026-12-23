@@ -1,3 +1,4 @@
+using PgmStudio.Build.Builder;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Houses;
 using PgmStudio.Build.Reading;
@@ -7,6 +8,7 @@ using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
+using TUnit.Assertions.Enums;
 
 namespace PgmStudio.Build.Tests;
 
@@ -59,6 +61,24 @@ public sealed class HouseSiteTests
         ground.Remove((12, 12));
 
         await Assert.That(HouseSite.Of(new DressingContext(ground, [Hut]), Copy)!.Bare).IsEqualTo(new Column(12, 12));
+    }
+
+    [Test]
+    public async Task Every_copy_is_laid_on_the_floor_its_site_was_judged_on_though_the_site_was_dug()
+    {
+        var ground = ColumnRect.FromSize(-30, -30, 60, 60).Cells().ToDictionary(cell => (cell.X, cell.Z), cell => cell.X < 0 ? 6 : cell.X < 14 ? 8 : 10);
+        var (world, record) = (Filled(ground), new WorldProvenance());
+        var context = new DressingContext(ground, [Hut], (_, _) => null, new Fold(FoldMode.Rot180));
+
+        var placed = Decorator.Decorate(world, context, record);
+
+        await Assert.That(placed.Houses).IsEqualTo(2);
+        await Assert.That(record.Steps.Any(step => step.Operation == BuildOperations.Change)).IsTrue();
+        var laid = new[] { 0, 1 }.Select(copy => record.Listed(Copy.Id.At(copy))!).ToList();
+        var judged = laid.Select(piece => HouseSite.Of(context, piece with { Settings = Hut })!.FloorY).ToList();
+        await Assert.That(judged).IsEquivalentTo([7, 5], CollectionOrdering.Matching);
+        await Assert.That(laid.Select(piece => ((Height.Absolute)piece.Placement.Height).Y)).IsEquivalentTo(judged, CollectionOrdering.Matching);
+        await Assert.That(record.BlocksOf(Copy.Id, "house/foundation").Values.Select(courses => courses.Highest).Distinct()).IsEquivalentTo([7]);
     }
 
     [Test]
