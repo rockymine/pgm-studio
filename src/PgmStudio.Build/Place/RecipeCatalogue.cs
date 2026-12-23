@@ -63,8 +63,8 @@ public static class RecipeCatalogue
     public static Recipe Of(string word) => ByWord.TryGetValue(word, out var recipe)
         ? recipe : throw new ArgumentException($"no recipe builds a '{word}'", nameof(word));
 
-    /// <summary>The stamp of <paramref name="piece"/>, from <paramref name="settings"/> where its statement alone does not say enough.</summary>
-    /// <remarks>Settings of another type than its recipe builds from, and a material that is missing where it needs one, throw.</remarks>
+    /// <summary>The stamp of <paramref name="piece"/>, from <paramref name="settings"/> where its statement alone does not say enough;
+    /// settings of another type than the recipe builds from, and a missing material, throw.</summary>
     public static Stamp Build(Piece piece, object? settings = null)
     {
         var build = Of(piece.Id.Kind).Build ?? throw new ArgumentException($"the recipe of a '{piece.Id.Kind}' builds nothing yet", nameof(piece));
