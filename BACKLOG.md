@@ -180,7 +180,7 @@ what is gathered here is the parked and dormant slices of the same surface.
   a house set as a prop may have a door with a wall of ground against it. Ask the same measure of a house's doors, as
   a complaint. *Evidence: `gc-interchange`, the north door of `kiosk-doors` at (46, 18, 44) behind the ground at z 43.*
 
-- [ ] **WE249 — The dressing keeps props off the doors the house built.** `DressingScope.Approaches` works the lane before
+- [ ] **WE250 — The dressing keeps props off the doors the house built.** `DressingScope.Approaches` works the lane before
   each door out from the room's frame, while the judged map takes the same region, `door approach`, from the doors in the
   build record (`DressingScope.BuiltApproaches`). Ask the record in the dressing too and delete the frame's rectangle.
   A spawn on an open platform has doors in its frame and none in the record, so its lane goes. Trees and boulders

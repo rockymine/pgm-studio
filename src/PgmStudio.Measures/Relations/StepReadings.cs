@@ -51,7 +51,7 @@ internal static class StepReadings
             && Steps.LeastOut(ground, seat, Outside(Subject.Columns(space.Record, subject.Word!))) is { } height
                 ? [new Reading(Value: height, Where: [Under(seat)], Says: $"every way out has a step of {height} blocks")] : null;
 
-    /// <summary>For each side of a door approach, and no other region, the highest step up on the easiest way <see cref="RoomFloor.AheadReach"/> blocks off them.</summary>
+    /// <summary>For each side of a door approach, and no other region, the highest step up on the easiest way off.</summary>
     internal static IEnumerable<Reading>? UpOffTheDoors(Space space, Subject subject, Other? against, int broken) =>
         OffTheDoors(space, subject, front => front.Ahead(new DoorReach(RoomFloor.AheadReach, RoomFloor.BesideReach)), broken, (ground, front, ahead, rises) =>
         {
@@ -60,7 +60,7 @@ internal static class StepReadings
                 ?? (rises.Count > 0 ? rises.Min(step => step.Height) : null);
         }, height => $"every way {RoomFloor.AheadReach} blocks off its door has a step up of {height}");
 
-    /// <summary>For each side of a door approach, and no other region, the level blocks straight ahead before a step up closes it.</summary>
+    /// <summary>For each side of a door approach, and no other region, the level blocks before a step up.</summary>
     internal static IEnumerable<Reading>? AheadToAStepUp(Space space, Subject subject, Other? against, int broken) =>
         OffTheDoors(space, subject, front => front.Sill.Around(front.Sill.Strip(front.Side, RoomFloor.AheadReach)), 1, (ground, front, ahead, rises) =>
             rises.Count == 0 ? null : front.Doors.SelectMany(door => Steps.OnFoot(ground, door, 0, ahead, falls: false)).Max(place => -front.Sill.InFrom(front.Side, place.Cell)),
