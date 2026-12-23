@@ -75,24 +75,21 @@ public static class ObjectiveFootprint
     public static BlockCuboid Capture(BlockCuboid pad) => pad with { MaxY = pad.MinY + ObjectiveDefaults.ControlPointCaptureHeight };
 
     /// <summary>The cell a goal's anchor stands in, a half rounded away from zero.</summary>
-    public static (int X, int Z) AnchorCell(double anchorX, double anchorZ)
-        => ((int)Math.Round(anchorX, MidpointRounding.AwayFromZero),
-            (int)Math.Round(anchorZ, MidpointRounding.AwayFromZero));
+    public static Column AnchorCell(Pt anchor)
+        => new((int)Math.Round(anchor.X, MidpointRounding.AwayFromZero),
+            (int)Math.Round(anchor.Z, MidpointRounding.AwayFromZero));
 
-    /// <summary>The anchor of a goal's image, read off the image of its footprint.</summary>
-    public static (int X, int Z) ImageAnchor(double anchorX, double anchorZ, Fold fold, int k, int width, int depth)
+    /// <summary>The columns a structure covers on the cell its anchor stands in.</summary>
+    public static ColumnRect Anchored(Pt anchor, (int Width, int Depth) footprint)
     {
-        var (cellX, cellZ) = AnchorCell(anchorX, anchorZ);
-        var image = fold.Image(Centred(cellX, cellZ, width, depth), k);
-        // Read the anchor back out of the image box: Centred puts the minimum at anchor − (n−1)/2.
-        return (image.MinX + (image.Width - 1) / 2, image.MinZ + (image.Depth - 1) / 2);
+        var (x, z) = AnchorCell(anchor);
+        return Centred(x, z, footprint.Width, footprint.Depth);
     }
 
     /// <summary>The columns a structure of <paramref name="width"/> by <paramref name="depth"/> covers when centred on a marker.</summary>
     public static ColumnRect Centred(double anchorX, double anchorZ, int width, int depth)
     {
-        int cx = (int)Math.Floor(anchorX), cz = (int)Math.Floor(anchorZ);
-        int minX = cx - (width - 1) / 2, minZ = cz - (depth - 1) / 2;
-        return new ColumnRect(minX, minZ, minX + width, minZ + depth);
+        var (x, z) = Column.Holding(anchorX, anchorZ);
+        return ColumnRect.FromSize(x, z, 1, 1).Middle(width, depth);
     }
 }

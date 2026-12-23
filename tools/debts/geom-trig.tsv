@@ -3,6 +3,8 @@
 src/PgmStudio.Analysis/Footprint/SymmetryDetector.cs	SymmetryDetector.GeometricPairSupport	2
 src/PgmStudio.Analysis/Suggest/DestroyableSuggester.cs	DestroyableSuggester.Apart	1
 src/PgmStudio.Build/Composition/Boards/BoardCompiler.cs	BoardCompiler.Yaw	2
+src/PgmStudio.Build/Composition/Boxes/HubDesign.cs	HubDesign.Size	1
+src/PgmStudio.Build/Composition/Boxes/WoolDesign.cs	WoolDesign.Draw	1
 src/PgmStudio.Build/Composition/Envelope.cs	Envelope.Derive	2
 src/PgmStudio.Build/Dressing/DressingModel.cs	BoulderShapes.Bearing	1
 src/PgmStudio.Build/Dressing/DressingModel.cs	BoulderShapes.Cos	1
@@ -49,17 +51,8 @@ src/PgmStudio.Client/wwwroot/js/studio/shared/building.js	wallNear	1
 src/PgmStudio.Export/WorldViews.cs	WorldViews.Clear	1
 src/PgmStudio.Export/WorldViews.cs	WorldViews.Framed	8
 src/PgmStudio.Export/WorldViews.cs	WorldViews.Step	3
-src/PgmStudio.Intent/Match/MapIntent.cs	SpawnIntent.AskedDoors	3
-src/PgmStudio.Intent/Symmetry/SymmetryExpander.cs	SymmetryExpander.TransformYaw	5
-src/PgmStudio.Pgm/Edit/DocumentDiff.cs	DocumentDiff.Distance	1
-src/PgmStudio.Pgm/Edit/DocumentDiff.cs	DocumentDiff.Outline	1
-src/PgmStudio.Pgm/Edit/DocumentDiff.cs	Walker.Moved	1
-src/PgmStudio.Pgm/Write/PlayPieceAdd.cs	PlayPieceAdd.YawOf	2
-src/PgmStudio.Pgm/Write/ShopGenerator.cs	ShopGenerator.Yaw	2
 src/PgmStudio.Render/Eye/EyeScene.cs	EyeScene.Blocked	1
 src/PgmStudio.Render/Eye/EyeScene.cs	EyeScene.Frame	8
 src/PgmStudio.Render/Eye/EyeScene.cs	Lens.Of	5
 src/PgmStudio.Render/Eye/EyeScene.cs	Lens.Ray	1
 src/PgmStudio.Render/Eye/StructurePicture.cs	StructurePicture.Camera	12
-src/PgmStudio.Build/Composition/Boxes/HubDesign.cs	HubDesign.Size	1
-src/PgmStudio.Build/Composition/Boxes/WoolDesign.cs	WoolDesign.Draw	1

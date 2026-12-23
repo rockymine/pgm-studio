@@ -56,11 +56,6 @@ public static class SketchPaintRuleSet
         _ => "claims none",
     };
 
-    public static void SetOrRemove(JsonObject rule, string field, JsonNode? value)
-    {
-        if (value is null) rule.Remove(field); else rule[field] = value;
-    }
-
     /// <summary>The next free <c>rule-N</c>.</summary>
     public static string NextId(IEnumerable<JsonObject> rules)
     {

@@ -361,7 +361,7 @@ internal sealed class RegionParser
 
     // ── bounds helpers ──────────────────────────────────────────────────────────────
     private Rectangle? UnionBounds(List<string> childIds)
-        => RegionBoundsDeriver.Union(childIds.Select(cid => _registry.GetValueOrDefault(cid)?.Bounds2d).OfType<Rectangle>());
+        => RegionBoundsDeriver.Union(childIds, _registry);
 
     private Rectangle? TranslateBounds(string sourceId, double dx, double dz)
         => _registry.GetValueOrDefault(sourceId)?.Bounds2d is { } b ? b.Shifted(dx, dz) : null;

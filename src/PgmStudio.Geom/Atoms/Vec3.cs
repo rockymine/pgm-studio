@@ -26,6 +26,12 @@ public readonly record struct Vec3(double X, double Y, double Z)
     /// <summary>How far this reaches along a direction of unit length.</summary>
     public double Dot(Vec3 along) => X * along.X + Y * along.Y + Z * along.Z;
 
+    /// <summary>Where a move by it along the ground carries a point.</summary>
+    public (double X, double Z) Moves(double x, double z) => (x + X, z + Z);
+
+    /// <summary>Whether another point lies less than <paramref name="reach"/> away along x and along z, at any height.</summary>
+    public bool Beside(Vec3 other, double reach) => Math.Abs(X - other.X) < reach && Math.Abs(Z - other.Z) < reach;
+
     public double Length => Math.Sqrt(X * X + Y * Y + Z * Z);
 
     /// <summary>The same direction at unit length; a zero vector answers straight up, so a caller that has lost

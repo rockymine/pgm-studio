@@ -25,7 +25,5 @@ src/PgmStudio.Client/wwwroot/js/studio/controllers/wall-corner-controller.js	for
 src/PgmStudio.Client/wwwroot/js/studio/controllers/world-draw-controller.js	if	1
 src/PgmStudio.Client/wwwroot/js/studio/render/sketch-render.js	near	1
 src/PgmStudio.Export/WorldViews.cs	WorldViews.Clear	1
-src/PgmStudio.Pgm/Edit/DocumentDiff.cs	DocumentDiff.Outline	1
-src/PgmStudio.Pgm/Edit/DocumentDiff.cs	Walker.Moved	1
 src/PgmStudio.Render/Eye/EyeScene.cs	EyeScene.Blocked	1
 src/PgmStudio.Render/Eye/EyeScene.cs	Lens.Ray	1

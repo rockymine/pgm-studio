@@ -295,6 +295,16 @@ what is gathered here is the parked and dormant slices of the same surface.
   `ctw/mame_i_shrunk_the_pvpers` states each of its two gold-nugget generators four times — `8s` plain, then
   `5s` behind `after-30m`, `after-60m` and `after-90m`.
 
+- [ ] **PG45 — A shop keeper may stand in the wall of a small room, on two sides only.** `ShopGenerator.Reach` keeps
+  a keeper one block off the room's walls to the north and west, and lets it stand one block further to the south and
+  east. Around a spawn at block (0, 0) with a wall at block 3 on each side, the keeper stops at -2 to the west and may reach 3 to the
+  east. Keep both sides the same. It moves keepers only where the room is smaller than the place wanted.
+
+- [ ] **PG46 — An approach wall over a seam of odd thickness leans the other way at negative coordinates.**
+  `ApproachWalls.OverSeam` cuts the middle of the box toward zero: a box from 2 to 5 has its wall at 3, one from -5 to
+  -2 has it at -3 and not at -4. A seam is two blocks thick, so nothing built today shows it. `ColumnRect.Middle`
+  answers it.
+
 ## A first-time reader: the words, the sizes, and the help a tool owes them
 A reviewer new to mapmaking read the studio cold and reported what stopped them. The copy pass and the
 text-size setting have shipped; what remains is what a sentence cannot fix — a term with nowhere to be looked
@@ -404,6 +414,12 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
       a room four times per block and keeps its own list, `SeenThrough`, of blocks a camera sees through. Ask
       `Sight.FirstBlocker` and `BlockRead.StopsSight` instead, and drop the list. Another camera can be picked, so show
       the views before and after to the author.
+- [ ] **RP164 — PGM's region tests seen from above belong in Geom.** `RegionFootprint` in Pgm subtracts coordinates by hand
+      for a moved region, a disc round a centre and a half region. Give Geom the three: `HalfPlane` with a real normal in
+      place of whole numbers, a disc round a centre with its edge in or out, and a moved region. Keep `HalfPlane`, which
+      follows PGM's own arithmetic. Tried in place of the hand-written half, it gave the same columns for every region of
+      516 map files. Made-up planes with odd normals differed in some columns, probably those exactly on the plane. Show
+      that the editable columns of every stored map stay the same for all three.
 - [ ] **G303 — One fixture too many.** Fold the fixture `two-teams-one-wool` into `two-teams-two-wools`.
 - [ ] **RP146 — An imported map's includes are not stored.** `Serializer.ToDict` writes no includes key, so a
   stored map's XML is composed without the `<include>`s its source named, and `XmlChecks.UnresolvedIncludes`

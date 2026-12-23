@@ -12,12 +12,11 @@ namespace PgmStudio.Pgm.Authoring;
 /// </summary>
 public static class PlayPieceDoors
 {
-    /// <summary>The intent with the doors of the room <paramref name="id"/> made <paramref name="doors"/>, or the
-    /// findings that stopped it and a null intent.</summary>
-    public static (MapIntent? Intent, Findings Refused) Apply(
+    /// <summary>Gives the room <paramref name="id"/> the stated <paramref name="doors"/>.</summary>
+    public static PieceEdit Apply(
         MapIntent intent, string id, IReadOnlyList<StatedDoor> doors, bool alone = false)
     {
-        var symmetry = intent.Symmetry;
+        var symmetry = intent.Symmetry ?? Fold.None;
         if (intent.Spawns.FindIndex(spawn => spawn.Id == id) is var spawnAt and >= 0)
         {
             if (Refused(doors, intent.Spawns[spawnAt].Protection, id) is { } refused) return (null, refused);
@@ -63,6 +62,6 @@ public static class PlayPieceDoors
         return null;
     }
 
-    private static List<StatedDoor> Carried(IReadOnlyList<StatedDoor> doors, Fold? symmetry, int step) =>
-        step == 0 || symmetry is null ? [.. doors] : [.. doors.Select(door => door.Fanned(symmetry, step))];
+    private static List<StatedDoor> Carried(IReadOnlyList<StatedDoor> doors, Fold symmetry, int step) =>
+        [.. doors.Select(door => door.Image(symmetry, step))];
 }

@@ -1,5 +1,6 @@
 namespace PgmStudio.Pgm.Editing;
 
+using PgmStudio.Geom;
 using Dict = Dictionary<string, object?>;
 
 /// <summary>
@@ -9,8 +10,28 @@ using Dict = Dictionary<string, object?>;
 /// </summary>
 public static class RegionBuilder
 {
+    /// <summary>The height a position takes where the request states none.</summary>
+    public const int DefaultHeight = 64;
+
+    /// <summary>How tall a cylinder is where the request does not say.</summary>
+    public const int DefaultTallness = 10;
+
+    /// <summary>The numbers a position states, in the order PGM writes them.</summary>
+    public static readonly string[] Axes = ["x", "y", "z"];
+
     public static Dict Bounds(double minX, double minZ, double maxX, double maxZ)
         => new() { ["min"] = new Dict { ["x"] = minX, ["z"] = minZ }, ["max"] = new Dict { ["x"] = maxX, ["z"] = maxZ } };
+
+    private static Dict Bounds(Rectangle bounds) => Bounds(bounds.MinX, bounds.MinZ, bounds.MaxX, bounds.MaxZ);
+
+    private static Dict Round(double x, double z, double radius) => Bounds(new Rectangle(x, z, x, z).Grown(radius));
+
+    /// <summary>The square a position holds: the block a block region names by its corner, or one block round a point.</summary>
+    internal static Rectangle Held(string type, double x, double z)
+    {
+        var round = new Rectangle(x, z, x, z).Grown(0.5);
+        return type == "block" ? round.Shifted(0.5, 0.5) : round;
+    }
 
     public static Dict BuildRegionDict(string type, Dict body, string regionId)
     {
@@ -24,7 +45,7 @@ public static class RegionBuilder
             case "cuboid":
             {
                 double minX = RInt(Require(body, "min_x")), minZ = RInt(Require(body, "min_z")), maxX = RInt(Require(body, "max_x")), maxZ = RInt(Require(body, "max_z"));
-                double minY = RInt(body.GetValueOrDefault("min_y") ?? 0L), maxY = RInt(body.GetValueOrDefault("max_y") ?? 256L);
+                double minY = RInt(body.GetValueOrDefault("min_y") ?? 0L), maxY = RInt(body.GetValueOrDefault("max_y") ?? CourseSet.Height);
                 return new Dict
                 {
                     ["id"] = regionId, ["type"] = "cuboid",
@@ -38,36 +59,33 @@ public static class RegionBuilder
                 // A <block> is an integer block coordinate; a <point> is a free vector (PGM parses it raw),
                 // so a player spawn keeps its block-centre .5 — only blocks are rounded.
                 bool isBlock = type == "block";
-                double px = Coord(Require(body, "x"), isBlock), pz = Coord(Require(body, "z"), isBlock), py = Coord(body.GetValueOrDefault("y") ?? 64L, isBlock);
-                var bounds = isBlock ? Bounds(px, pz, px + 1, pz + 1) : Bounds(px - 0.5, pz - 0.5, px + 0.5, pz + 0.5);
+                double px = Coord(Require(body, "x"), isBlock), pz = Coord(Require(body, "z"), isBlock), py = Coord(body.GetValueOrDefault("y") ?? DefaultHeight, isBlock);
+                var bounds = Bounds(Held(type, px, pz));
                 return new Dict { ["id"] = regionId, ["type"] = type, ["position"] = new Dict { ["x"] = px, ["y"] = py, ["z"] = pz }, ["bounds_2d"] = bounds };
             }
             case "cylinder":
             {
-                double bx = F(Require(body, "base_x")), bz = F(Require(body, "base_z")), by = F(body.GetValueOrDefault("base_y") ?? 64L), r = F(Require(body, "radius")), h = F(body.GetValueOrDefault("height") ?? 10L);
-                return new Dict { ["id"] = regionId, ["type"] = "cylinder", ["base"] = new Dict { ["x"] = bx, ["y"] = by, ["z"] = bz }, ["radius"] = r, ["height"] = h, ["bounds_2d"] = Bounds(bx - r, bz - r, bx + r, bz + r) };
+                double bx = F(Require(body, "base_x")), bz = F(Require(body, "base_z")), by = F(body.GetValueOrDefault("base_y") ?? DefaultHeight), r = F(Require(body, "radius")), h = F(body.GetValueOrDefault("height") ?? DefaultTallness);
+                return new Dict { ["id"] = regionId, ["type"] = "cylinder", ["base"] = new Dict { ["x"] = bx, ["y"] = by, ["z"] = bz }, ["radius"] = r, ["height"] = h, ["bounds_2d"] = Round(bx, bz, r) };
             }
             case "circle":
             {
                 double cx = F(Require(body, "center_x")), cz = F(Require(body, "center_z")), r = F(Require(body, "radius"));
-                return new Dict { ["id"] = regionId, ["type"] = "circle", ["center"] = new Dict { ["x"] = cx, ["z"] = cz }, ["radius"] = r, ["bounds_2d"] = Bounds(cx - r, cz - r, cx + r, cz + r) };
+                return new Dict { ["id"] = regionId, ["type"] = "circle", ["center"] = new Dict { ["x"] = cx, ["z"] = cz }, ["radius"] = r, ["bounds_2d"] = Round(cx, cz, r) };
             }
             default: throw EditException.Unreadable($"region type '{type}' is not one the studio reads", "type");
         }
     }
 
-    /// <summary>Union bounds_2d from children. Returns (bounds_2d or null, minX, minZ, maxX, maxZ).</summary>
-    public static (Dict? bounds, double minX, double minZ, double maxX, double maxZ) BuildUnionBounds(IEnumerable<Dict> children)
+    /// <summary>The bounds holding every bounded child, or null where none is bounded.</summary>
+    public static Dict? BuildUnionBounds(IEnumerable<Dict> children)
     {
-        var bounded = children.Where(c => c.GetValueOrDefault("bounds_2d") is Dict).ToList();
-        if (bounded.Count == 0) return (null, 0, 0, 0, 0);
-        double minX = bounded.Min(c => Min(c, "x")), minZ = bounded.Min(c => Min(c, "z"));
-        double maxX = bounded.Max(c => Max(c, "x")), maxZ = bounded.Max(c => Max(c, "z"));
-        return (Bounds(minX, minZ, maxX, maxZ), minX, minZ, maxX, maxZ);
-
-        static double Min(Dict c, string k) => F(((Dict)((Dict)c["bounds_2d"]!)["min"]!)[k]);
-        static double Max(Dict c, string k) => F(((Dict)((Dict)c["bounds_2d"]!)["max"]!)[k]);
+        var bounded = children.Select(child => child.GetValueOrDefault("bounds_2d")).OfType<Dict>().Select(Footprint).ToList();
+        return bounded.Count == 0 ? null : Bounds(Rectangle.Around(bounded));
     }
+
+    private static Rectangle Footprint(Dict bounds) =>
+        (Dict)bounds["min"]! is var min && (Dict)bounds["max"]! is var max ? new(F(min["x"]), F(min["z"]), F(max["x"]), F(max["z"])) : default;
 
     /// <summary>Set the numbers a coords body names, in place, and recompute <c>bounds_2d</c> from them.
     /// Returns the new footprint, or null where the body moved nothing horizontal. Every number a region
@@ -91,7 +109,7 @@ public static class RegionBuilder
             case "cuboid":
             {
                 var mn = (Dict)region["min"]!; var mx = (Dict)region["max"]!;
-                foreach (var axis in new[] { "x", "y", "z" })
+                foreach (var axis in Axes)
                 {
                     if (Named(coords, $"min_{axis}") is { } lo) mn[axis] = lo;
                     if (Named(coords, $"max_{axis}") is { } hi) mx[axis] = hi;
@@ -112,7 +130,7 @@ public static class RegionBuilder
                 if (Named(coords, "radius") is { } cr) region["radius"] = cr;
                 if (Named(coords, "height") is { } ch) region["height"] = ch;
                 double bx = F(baseD.GetValueOrDefault("x") ?? 0L), bz = F(baseD.GetValueOrDefault("z") ?? 0L), r = F(region.GetValueOrDefault("radius") ?? 0L);
-                var nb = Bounds(bx - r, bz - r, bx + r, bz + r); region["bounds_2d"] = nb; return nb;
+                var nb = Round(bx, bz, r); region["bounds_2d"] = nb; return nb;
             }
             case "circle":
             {
@@ -121,14 +139,14 @@ public static class RegionBuilder
                 if (Named(coords, "center_z") is { } cz0) center["z"] = cz0;
                 if (Named(coords, "radius") is { } rr) region["radius"] = rr;
                 double cx = F(center.GetValueOrDefault("x") ?? 0L), cz = F(center.GetValueOrDefault("z") ?? 0L), r = F(region.GetValueOrDefault("radius") ?? 0L);
-                var nb = Bounds(cx - r, cz - r, cx + r, cz + r); region["bounds_2d"] = nb; return nb;
+                var nb = Round(cx, cz, r); region["bounds_2d"] = nb; return nb;
             }
             case "block" or "point":
             {
                 var pos = Ensure(region, "position");
-                foreach (var k in new[] { "x", "y", "z" }) if (Named(coords, k) is { } v) pos[k] = v;
+                foreach (var k in Axes) if (Named(coords, k) is { } v) pos[k] = v;
                 double px = F(pos.GetValueOrDefault("x") ?? 0L), pz = F(pos.GetValueOrDefault("z") ?? 0L);
-                var nb = type == "block" ? Bounds(px, pz, px + 1, pz + 1) : Bounds(px - 0.5, pz - 0.5, px + 0.5, pz + 0.5);
+                var nb = Bounds(Held(type, px, pz));
                 region["bounds_2d"] = nb; return nb;
             }
             default: return null;
