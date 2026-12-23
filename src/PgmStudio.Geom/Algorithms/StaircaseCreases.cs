@@ -35,8 +35,8 @@ public static class StaircaseCreases
     public static List<Crease> Find(IReadOnlyDictionary<(int X, int Z), int> tops)
     {
         var found = new List<Crease>();
-        foreach (var axis in new[] { (1, 0), (0, 1) })
-            foreach (var side in axis == (1, 0) ? new[] { (0, 1), (0, -1) } : new[] { (1, 0), (-1, 0) })
+        foreach (var axis in Column.Steps(Neighbours.Four).Where(step => step.Dx + step.Dz > 0))
+            foreach (var side in Column.Steps(Neighbours.Four).Where(step => step.Dx * axis.Dx + step.Dz * axis.Dz == 0))
             {
                 bool Offset((int X, int Z) cell) =>
                     tops.TryGetValue(cell, out var top) && tops.TryGetValue((cell.X + side.Item1, cell.Z + side.Item2), out var beside)

@@ -55,9 +55,6 @@ public static class CoreSuggester
     /// while rejecting a cased lake. Raising it buys no recall and costs precision.</summary>
     public const int MaxLavaBlocks = 512;
 
-    private static readonly (int X, int Y, int Z)[] Faces =
-        [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)];
-
     /// <summary>Propose every core in a decoded world (block position → id, air absent).</summary>
     public static List<CoreSuggestion> Gather(IReadOnlyDictionary<(int X, int Y, int Z), int> world)
     {
@@ -80,9 +77,9 @@ public static class CoreSuggester
             var walls = new HashSet<(int X, int Y, int Z)>();
             var rim = new HashSet<(int X, int Y, int Z)>();
             foreach (var cell in interior)
-                foreach (var face in Faces)
+                foreach (var face in BlockStep.Faces)
                 {
-                    var next = (cell.X + face.X, cell.Y + face.Y, cell.Z + face.Z);
+                    var next = face.From(cell);
                     if (lava.Contains(next)) continue;
                     if (face.Y == 1 && cell.Y == lavaTop) rim.Add(next); else walls.Add(next);
                 }
@@ -111,9 +108,9 @@ public static class CoreSuggester
         while (queue.Count > 0)
         {
             var cell = queue.Dequeue();
-            foreach (var face in Faces)
+            foreach (var face in BlockStep.Faces)
             {
-                var next = (cell.X + face.X, cell.Y + face.Y, cell.Z + face.Z);
+                var next = face.From(cell);
                 if (lava.Contains(next) && visited.Add(next)) { volume.Add(next); queue.Enqueue(next); }
             }
         }
@@ -134,9 +131,9 @@ public static class CoreSuggester
         {
             var next = new HashSet<(int X, int Y, int Z)>();
             foreach (var cell in frontier)
-                foreach (var face in Faces)
+                foreach (var face in BlockStep.Faces)
                 {
-                    var neighbour = (cell.X + face.X, cell.Y + face.Y, cell.Z + face.Z);
+                    var neighbour = face.From(cell);
                     if (world.GetValueOrDefault(neighbour) == Blocks.Obsidian && !casing.Contains(neighbour))
                         next.Add(neighbour);
                 }
