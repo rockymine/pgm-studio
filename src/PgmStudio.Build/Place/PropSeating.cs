@@ -70,6 +70,13 @@ public static class PropSeating
             }
             seats.Add(new SeatedCopy(anchor, turned, baseY));
         }
+        var asked = copies.Pieces.Zip(seats, (piece, seat) => (piece, Commit.Step(site.Log, BuildOperations.Place, piece.Id,
+            [(null, [.. seat.Body.Where(block => Lands(site, seat.At(block), block, wades, BlockRead.Of(site.World, seat.At(block).X, seat.At(block).Y, seat.At(block).Z).Id)).Select(seat.At)])]))).ToList();
+        if (Asking.Loses(site.Log, asked) is { } lost)
+        {
+            site.Answers.Add(lost);
+            return PlacedCopies.None;
+        }
         return Land(site, copies, claims, seats, [.. Enumerable.Range(0, seats.Count)], wades, whole);
     }
 
@@ -105,8 +112,7 @@ public static class PropSeating
                 wanted.Add((x, y, z));
                 if (whole) stamp.Add(block);
                 var there = laying.GetBlock(x, y, z).Id;
-                if (there != Blocks.Air && !(wades && Water.Holds(there, 0))
-                    && (!part.Buried || site.Context.Held?.Invoke(x, y, z) == true))
+                if (!Lands(site, block, part, wades, there))
                 {
                     stoppedAt ??= (x, y, z);
                     if (!whole) clipped.Add(new ClippedBlock(owner, x, y, z, part.Id, there));
@@ -119,6 +125,11 @@ public static class PropSeating
                 landed.Add((x, y, z));
             }
             laying.Lay(site.Log, BuildOperations.Place);
+            var taken = landed.Where(at => site.Log.BlockAt(at.X, at.Y, at.Z)?.Piece != copies.Id.At(owner)).ToHashSet();
+            landed.ExceptWith(taken);
+            if (!whole)
+                clipped.AddRange(seat.Body.Select(seat.At).Where(block => taken.Contains((block.X, block.Y, block.Z)))
+                    .Select(block => new ClippedBlock(owner, block.X, block.Y, block.Z, block.Id, Blocks.Air)));
             if (owner == covered.Count) covered.Add([.. cells]);
             else
             {
@@ -151,6 +162,9 @@ public static class PropSeating
 
         return new PlacedCopies(seats.Count, covered, whole ? stamped : null, clipped);
     }
+
+    private static bool Lands(DressingSite site, LaidBlock at, PropBlock block, bool wades, int there) =>
+        there == Blocks.Air || (wades && Water.Holds(there, 0)) || (block.Buried && site.Context.Held?.Invoke(at.X, at.Y, at.Z) != true);
 
     private static (int Blocked, int Severed) Lost(VoxelWorld world, IReadOnlySet<(int X, int Y, int Z)> wanted,
                                                    IReadOnlySet<(int X, int Y, int Z)> landed)

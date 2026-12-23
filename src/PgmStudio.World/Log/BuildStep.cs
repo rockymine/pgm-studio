@@ -26,6 +26,9 @@ public sealed record BuildStep(string Stage, string Operation, PieceId Piece)
     /// <summary>The blocks each part turned to air, which nothing owns after the step.</summary>
     public IReadOnlyList<StepPart> Removed { get; init; } = [];
 
+    /// <summary>Whether what it lays may stand inside a house it does not belong to.</summary>
+    public bool MayStandInside => StampParts.StandsInside(Stage, Piece.Kind);
+
     /// <summary>The step as a read prints it: its piece, with its one part or the stamp holding all its parts.</summary>
     public string Name => Laid.Concat(Coloured).Select(part => part.Name).ToList() switch
     {

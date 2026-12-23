@@ -96,6 +96,15 @@ block above or below the world is not laid at all, and the criterion `piece insi
 of a piece on the ground, grass, podzol or another surfacing block becomes dirt. Leaves and snow leave it as it is.
 Each piece that stands on grass gets one step, a `change` that colours the blocks.
 
+**A house keeps its inside and its doors empty.** `StampParts.KeptClear` names those parts, and a house or room clears
+them when it is built, ground included. When another piece lays a block there later, the commit appends a `change` of
+the house that takes the block out again. A chest, pad or door already there stays as it is.
+
+**Some pieces may stand inside a house.** They are what belongs to the house, a chest, and every piece laid in the stage
+of the game pieces. A boulder or schematic that would lose more than a third of its blocks to a house is not placed. A tree is
+placed all the same, and `prop keeps its blocks` complains of what it lost. The
+criterion `inside kept clear` complains of a foreign block that is there all the same.
+
 **The build says that it did so.** One report, `grass turned to dirt`, names the count, the blocks and the pieces. It is
 no complaint, since nobody controls where a pattern puts its grass. The criterion `surface one course` complains of
 grass that a theme or a drawn shape buries, because that was stated and the material can be changed.
