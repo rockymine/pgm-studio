@@ -2,7 +2,7 @@ using PgmStudio.Vocabulary;
 using PgmStudio.Intent;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
-using PgmStudio.Build.Stamping;
+using PgmStudio.Build.Lay;
 using PgmStudio.Geom;
 using PgmStudio.World;
 using PgmStudio.Tests;

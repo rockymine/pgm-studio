@@ -80,7 +80,8 @@ public sealed class GoalSightCriteriaTests
                 places.Add(new WalkPlace(x, z, top));
             }
         var floor = 10 + rise;
-        record.Lay([(Length, 0)], floor + (goal == Room ? 0 : 2), floor + 3, goal, goal == Room ? StampParts.Pad : StampParts.Body);
+        record.Lay([(Length, 0)], floor + (goal == Room ? 1 : 2), floor + 3, goal, goal == Room ? null : StampParts.Body);
+        if (goal == Room) record.LayPad(goal, Length, 0, Length, 0, floor);
         if (walled)
             for (var z = -half; z <= half; z++)
                 for (var y = 10; y < 40; y++) world.SetBlock(Length - 3, y, z, PgmStudio.Minecraft.Palette.Blocks.Stone);

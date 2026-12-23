@@ -7,9 +7,10 @@ using PgmStudio.Geom;
 using PgmStudio.Measures;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Houses;
+using PgmStudio.Build.Reading;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build;
-using PgmStudio.Build.Stamping;
+using PgmStudio.Build.Lay;
 using PgmStudio.Render.Grid;
 
 namespace PgmStudio.Api.Services;
@@ -174,14 +175,12 @@ public static class RoomStylePreview
             tops[(x, z)] = FloorY;
         PreviewGround.Lay(world, record, tops, y => y == FloorY - 1 ? Blocks.Grass : Blocks.Dirt, floor: 1);
 
-        var room = new PieceId(PieceKinds.WoolRoom, "preview", 0);
         var house = StatedHouse.OfRoom(sample, [], FloorY, style, SampleColor);
-        Placer.Place(world, record, HouseRecipe.Build(house), house.PlacedBy(), room);
-        // The pad belongs to the structure stampers rather than the shell, but a preview is of the room and
-        // not of the shell alone — and it is what a plan view sees through the roof hole, so without it a
-        // holed roof and a sealed one draw the same picture.
-        Placer.Place(world, record, StructureRecipes.Pad(new PadSettings(sample.Pad.Size), (Blocks.Wool, SampleColor)),
-            new Placement(new Frame(sample.Pad.Footprint.Centre), new Height.Absolute(FloorY)), room);
+        var room = new Piece(new PieceId(PieceKinds.WoolRoom, "preview", 0), house.PlacedBy(),
+            Settings: new RoomSettings([house.Middle.ToLocal(sample.Footprint)], RoomFraming.ReachOf(sample, style), house));
+        var pad = new Piece(new PieceId(PieceKinds.WoolSpawn, "preview", 0), new Placement(new Frame(sample.Pad.Footprint.Centre), new Height.Absolute(FloorY)), room.Id,
+            Settings: new WoolSpawnSettings(new PadSettings(sample.Pad.Size, WoolColors.AtDamage(SampleColor)), [], [], []));
+        foreach (var piece in new[] { room, pad }) Placer.Place(world, record, RecipeCatalogue.Build(piece), piece);
         return world;
     }
 

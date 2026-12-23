@@ -1,7 +1,7 @@
 using fNbt;
 using PgmStudio.Build.Paint;
 using PgmStudio.Measures;
-using PgmStudio.Build.Stamping;
+using PgmStudio.Build.Lay;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;

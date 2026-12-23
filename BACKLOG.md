@@ -454,6 +454,18 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
       the columns a jump passes over; `Shape.Centreline` answers the same question for a drawn line. For the jumps of a
       walk the two name other columns in 16 of 80 offsets. Keep one. It changes which jumps are possible, so draw those 16
       jumps with the columns each answer passes, and wait for the author's word on them first.
+- [ ] **RP170 — One convention for a block centre on the upper line.** `RegionSpan.Blocks` counts a centre that lies on the
+  upper of two lines, as PGM does for a region. `Span.Between` and `Shape.Inside` leave it out, so two outlines that share an
+  edge share no block. They part only where an upper line ends on a half: from 3 to 6.5 a region holds 3 to 6 and an outline
+  3 to 5. No stored enclosure has such an edge. Settle whether drawn outlines keep their own convention; with one
+  convention, one of the two members goes. `docs/pgm/new-map-authoring.md`.
+
+- [ ] **RP171 — A code check counts the measures that ask for a piece alone.** A measure of a room asks
+  `Subject.BlocksIn` or `WorldProvenance.WholeOf`, which hold its pad too. `BlocksOf` leaves the pad out. Six calls are
+  left in Measures: five ask for one named part, which no pad has, and `Relations` joins neighbouring pieces one by one.
+  Add a rule to the readings family that counts `BlocksOf(` in Measures and Criteria without a named part.
+  `docs/project-structure.md`.
+
 - [ ] **RP169 — Two members answer the place beside a line.** `Shape.PointBeside` turns off a direction smoothed over a
       reach, which `Build/Brushes/Tunnel.cs` asks. `Shape.PlaceAlong(arc).Beside` turns off the leg the arc lies on, which
       `SideLoft` and `ShapeEdges` ask. Along a straight leg the two agree, and at a bend they name different points. Decide
@@ -489,28 +501,24 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   settings, so the record cannot say what a cave was built from. Hand over columns with courses, as a wall does with
   `ColumnCourse`.
 
-- [ ] **WE246 — A room lays its pads as pieces of its own.** `RoomOperations.Pad` lays a wool spawn and a spawn
-  point under the id of their room, so the reader lists two pieces the record never holds, and their floor travels
-  in `BuildSite.RoomFloors`. When rooms and the enclosure rim get a recipe, the pad is set into the room's stamp
-  under its own id and the side table goes. The foundation of a room and the pad of the room preview go the same way.
-  `docs/world-export/sketch-world-export.md`.
-
-- [ ] **WE251 — A wall and a control point ask the record for their ground.** `SiteReadings.Wall` and
-  `SiteReadings.ControlPoint` read the surface maps of `BuiltTerrain` for the ground a wall crosses and for the fall
-  under a pad. The record answers the same question through `HeightDifference.Ground`. Move both onto it, layer named or
-  not, and compare the stored boards. `docs/world-export/sketch-world-export.md`.
-
-- [ ] **WE252 — `Build/Stamping` empties.** Three files are left in a folder the layout of `Build` does not name.
-  `WoolStructureStamper` and `SpawnStructureStamper` end when rooms get a recipe, and `TerrainBuilder` goes when the
-  ground becomes pieces. Each takes its line off `tools/debts/homes-folder.tsv`.
-  `docs/world-export/sketch-world-export.md`.
-
 - [ ] **WE253 — The site checks of a building and of every seated prop are criteria.** `HouseSite.Declines` asks clearance,
   approach lane, ground taken, no ground and not level by hand, and `PropChecks` does
   the same for the other props. State each as a criterion with a measure and a limit, asked of the site before the placement,
   so that the seat query (`ClaimRaster`) and the build ask one list. The proof is the count per check on the stored
   boards: today site dug 9, ground taken 5 and not level 1 for buildings. Three tests for a kind leave `PropOperations`
   with it: no cut report and a listed stamp for a boulder, builder credit for a schematic, builder credit for a copied tree. `docs/world-export/sketch-world-export.md`.
+
+- [ ] **WE270 — A wool room and a spawn are houses in use.** The author's word: they are normal houses with a special floor
+  that holds the pad, some interior and perhaps a larger door. `HouseRecipe` builds them already. The record still lists the
+  room as the piece and the house as a part in it, so a check about houses names the kinds of rooms beside them, as
+  `GoalSightCriteria` does. Make the house the piece, with the wool or the spawn it serves as its use and the pad as its
+  child. A room without a building is the pad alone. Which ground a house may refuse and which a room levels stays as it is.
+  `docs/world-export/sketch-world-export.md`.
+
+- [ ] **WE263 — The rim of an enclosure is one piece per image.** `RimRecipe` lays the bedrock round every image as one stamp
+  under `enclosure:<id>#0`, because the ground parts of an enclosure share that id over all its images. Every other recipe
+  has one piece per image with a frame of its own. Waits for the ground to be made of pieces, and is part of that task.
+  `docs/world-export/sketch-world-export.md`.
 
 - [ ] **WE254 — A block without an owner is no stand-in for the ground.** `PropChecks.Kept` lists what stands in a tree's
   way by the piece that owns it, and gives a block the record does not know to `GroundSteps.Rest`. Once every course of the

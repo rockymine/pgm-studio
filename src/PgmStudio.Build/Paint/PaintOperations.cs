@@ -9,27 +9,23 @@ public static class PaintOperations
 {
     /// <summary>Paints every layer with all themes at once, a room's foundation as part of its ground.</summary>
     public static void Themes(BuildSite site, MapPaint paint) =>
-        TerrainPainter.Paint(site.World, site.Log, OverPlinths(site.Terrain.SurfaceByLayer, site.Plinths), paint.At,
+        TerrainPainter.Paint(site.World, site.Log, OverRooms(site), paint.At,
             TeamTerritory.DamageAt(site.Terrain.SurfaceTop.Keys, site.Map.Intent, site.Ground.ThingLayers, site.Ground.ThingImages),
             site.Map.Fold.Canonical, site.Terrain.FloorByLayer, site.Ground.ThingLayers, site.Ground.Moves);
 
     /// <summary>Gives every column of every chunk its biome, the same on every side of the symmetry.</summary>
     public static void Biome(BuildSite site, BiomeField field) => BiomeScope.Paint(site.World, field, site.Map.Fold.Canonical);
 
-    private static IReadOnlyDictionary<string, IReadOnlyDictionary<Column, int>> OverPlinths(
-        IReadOnlyDictionary<string, IReadOnlyDictionary<Column, int>> byLayer,
-        Dictionary<Column, int> plinths)
+    private static Dictionary<string, IReadOnlyDictionary<Column, int>> OverRooms(BuildSite site)
     {
-        if (plinths.Count == 0) return byLayer;
-        var painted = new Dictionary<string, IReadOnlyDictionary<Column, int>>(byLayer.Count);
-        foreach (var (layer, tops) in byLayer)
+        var levelled = site.Map.Pieces.Where(piece => piece.Settings is RoomSettings)
+            .SelectMany(room => SiteReadings.LevelledBy(site.Terrain.SurfaceFor(((RoomSettings)room.Settings!).Layer), room)).ToList();
+        return site.Terrain.SurfaceByLayer.ToDictionary(layer => layer.Key, layer =>
         {
-            Dictionary<Column, int>? raised = null;
-            foreach (var (cell, top) in plinths)
-                if (tops.TryGetValue(cell, out var held) && held < top)
-                    (raised ??= new Dictionary<Column, int>(tops))[cell] = top;
-            painted[layer] = raised ?? tops;
-        }
-        return painted;
+            var tops = new Dictionary<Column, int>(layer.Value);
+            foreach (var (cell, top) in levelled)
+                if (tops.TryGetValue(cell, out var held) && held < top) tops[cell] = top;
+            return (IReadOnlyDictionary<Column, int>)tops;
+        });
     }
 }

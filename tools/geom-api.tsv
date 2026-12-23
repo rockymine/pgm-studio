@@ -159,6 +159,7 @@ Columns.Empty	A4	The set with no column.
 Columns.Except(Columns)	A4	The columns this set holds and other does not.	
 Columns.Filled(Neighbours)	A4	The set with every hole filled.	
 Columns.GetEnumerator()	A4		geom-manifest
+Columns.Groups(IReadOnlyList<Columns>,Neighbours)	A4	The sets that share a column or a neighbours step, one through another, as groups of indices, each in order and the groups by their first.	
 Columns.Grown(int,Neighbours)	A4	The set grown by steps steps: a column joins when it is a neighbours step from a held one.	
 Columns.HasFold()	A4	Whether the set doubles back on itself: some row or column of its bounds meets it in two runs or more.	
 Columns.Holes(Neighbours)	A4	The set's holes: every part of the columns it does not hold that no path of neighbours steps through unheld columns joins to the outside.	
@@ -700,6 +701,7 @@ SolidForm.Cylinder	A7	An upright cylinder, elliptical where Width and Length dif
 SolidForm.Sphere	A7	An ellipsoid with the three semi-axes; a sphere where they agree.	
 Span	A1	A half-open run of whole blocks on one axis: Min the first block, Max one past the last.	
 Span.Around(Span)	A1	The shortest run holding both.	
+Span.Between(double,double)	A1	The blocks a drawn outline holds between two lines, in either order; a centre on the higher line is out, where RegionSpan.Blocks counts it in.	
 Span.Contains(int)	A1	Whether block at lies in it.	
 Span.FromLast(int,int)	A1	The run from first to last, both blocks inside it.	
 Span.IsEmpty	A1	Whether it holds no block.	
