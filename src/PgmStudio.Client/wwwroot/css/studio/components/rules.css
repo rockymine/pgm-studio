@@ -36,35 +36,34 @@
 .rules-cat:disabled { opacity: .45; cursor: default; }
 .rules-cat-divider { height: 1px; background: var(--border); margin: var(--space-1) var(--space-2); }
 
-/* The list: one line per rule, under its family's sticky head. */
+/* The list: one line per rule, under its group's sticky head. */
 .rules-list { overflow: auto; scrollbar-width: thin; padding: 0 var(--space-4) var(--space-6); container-type: inline-size; }
-.rules-family { margin-bottom: var(--space-5); }
-.rules-family-head {
+.rules-group { margin-bottom: var(--space-5); }
+.rules-group-head {
   position: sticky; top: 0; z-index: 1; display: flex; align-items: flex-end; gap: var(--space-2);
   height: calc(44px * var(--ui-scale)); padding: 0 var(--space-2) var(--space-2); margin-bottom: var(--space-1);
   background: var(--bg-base); border-bottom: 1px solid var(--border); font-size: var(--font-sm);
 }
-.rules-family-head b { font-weight: 600; color: var(--text-bright); }
-.rules-family-head code { font-size: var(--font-xs); color: var(--text-muted); }
-.rules-family-head .rules-n { margin-left: auto; font-size: var(--font-sm); }
+.rules-group-head b { font-weight: 600; color: var(--text-bright); }
+.rules-group-head .rules-n { margin-left: auto; font-size: var(--font-sm); }
 .rules-row {
-  display: grid; grid-template-columns: 9ch minmax(0, 1fr) calc(10.5rem * var(--ui-scale)); align-items: center; gap: var(--space-3);
+  display: grid; grid-template-columns: 26ch minmax(0, 1fr) calc(10.5rem * var(--ui-scale)); align-items: center; gap: var(--space-3);
   width: 100%; height: var(--control-height); padding: 0 var(--space-2);
   border: 0; border-radius: var(--radius-sm); background: none; color: inherit; font: inherit; font-size: var(--font-base);
   text-align: left; cursor: pointer;
 }
 .rules-row:hover { background: var(--bg-selected-hover); }
 .rules-row[aria-selected="true"] { background: var(--bg-selected); box-shadow: inset 0 0 0 1px var(--accent); }
-.rules-row-id { font-size: var(--font-sm); font-weight: 700; color: var(--accent-lighter); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rules-row-id { font-size: var(--font-sm); font-weight: 700; color: var(--accent-lighter); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rules-row-sum { min-width: 0; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rules-row[aria-selected="true"] .rules-row-sum { color: var(--text-strong); }
 .rules-row-act { min-width: 0; font-size: var(--font-sm); color: var(--text-muted); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* The action word earns its column only where the sentence keeps about 45 characters, and says nothing when
    every row shows the same one. */
-.rules-list--category .rules-row { grid-template-columns: 9ch minmax(0, 1fr); }
+.rules-list--category .rules-row { grid-template-columns: 26ch minmax(0, 1fr); }
 .rules-list--category .rules-row-act { display: none; }
 @container (max-width: 680px) {
-  .rules-row { grid-template-columns: 9ch minmax(0, 1fr); }
+  .rules-row { grid-template-columns: 26ch minmax(0, 1fr); }
   .rules-row-act { display: none; }
 }
 .rules-empty { padding: var(--space-6) var(--space-2); font-size: var(--font-base); color: var(--text-muted); }
@@ -96,11 +95,11 @@
 .rules-terms b { color: var(--text-primary); font-weight: 600; }
 .rules-ladder { display: flex; flex-direction: column; }
 .rules-ladder > div {
-  display: grid; grid-template-columns: 9ch minmax(0, 1fr); gap: var(--space-3); align-items: center;
+  display: grid; grid-template-columns: 26ch minmax(0, 1fr); gap: var(--space-3); align-items: center;
   min-height: calc(28px * var(--ui-scale)); padding: 0 var(--space-2); border-radius: var(--radius-sm); font-size: var(--font-sm);
 }
 .rules-ladder > .rules-ladder--me { background: var(--bg-selected); }
-.rules-ladder code { font-weight: 700; color: var(--accent-lighter); font-size: var(--font-sm); }
+.rules-ladder b { font-weight: 700; color: var(--accent-lighter); font-size: var(--font-sm); }
 .rules-ladder span { color: var(--text-secondary); }
 .rules-api { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); font-size: var(--font-sm); }
 .rules-api code { font-size: var(--font-sm); }

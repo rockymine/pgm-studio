@@ -6,7 +6,8 @@ public static class HousePropRules
     /// <summary>A building has no wing.</summary>
     /// <remarks>Add a wing with two opposite <c>corners</c> to <c>wings</c>.</remarks>
     [Rule(RuleCategory.Unsatisfiable, RuleConcern.Structure, Stops = RuleStop.Read,
-        Name = "house without a wing", Group = CriteriaGroups.Pieces)]
+        Name = "house without a wing", Group = CriteriaGroups.Pieces,
+        RefusesAt = [RuleMoments.List], KeptInMinimal = true)]
     public const string NoWings = "HP1";
 
     /// <summary>A wing of a building is less than 5 blocks across its shorter side.</summary>
@@ -25,6 +26,7 @@ public static class HousePropRules
     /// <remarks>Set the <c>corners</c> of the wing in <c>wings</c> to two opposite <c>[x, z]</c> corners that form a
     /// rectangle at least 5 blocks across its shorter side.</remarks>
     [Rule(RuleCategory.Unsatisfiable, RuleConcern.Structure, Stops = RuleStop.Read,
-        Name = "wing without an inside", Group = CriteriaGroups.Pieces)]
+        Name = "wing without an inside", Group = CriteriaGroups.Pieces,
+        RefusesAt = [RuleMoments.List], KeptInMinimal = true)]
     public const string WingWithoutInside = "HP4";
 }

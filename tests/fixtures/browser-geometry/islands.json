@@ -1,0 +1,20 @@
+[
+  {
+    "name": "two islands",
+    "function": "geojsonToSimplified",
+    "ask": {"land":{"x":-3,"z":2,"rows":["###...##",".####.##","..##...."]},"islands":[{"id":1,"block_count":9,"bounds":[-3,2,2,5],"polygon":{"type":"Polygon","coordinates":[[[-3,2],[-3,3],[-2,3],[-2,4],[-1,4],[-1,5],[1,5],[1,4],[2,4],[2,3],[0,3],[0,2],[-3,2]]]}},{"id":2,"block_count":4,"bounds":[3,2,5,4],"polygon":{"type":"Polygon","coordinates":[[[3,2],[3,3],[3,4],[5,4],[5,3],[5,2],[3,2]]]}}]},
+    "answer": {"x":-3,"z":2,"rows":["###...##",".####.##","..##...."]}
+  },
+  {
+    "name": "an island with a hole",
+    "function": "geojsonToSimplified",
+    "ask": {"land":{"x":0,"z":0,"rows":["#####","#...#","#.#.#","#...#","#####"]},"islands":[{"id":1,"block_count":16,"bounds":[0,0,5,5],"polygon":{"type":"Polygon","coordinates":[[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[5,5],[5,4],[5,3],[5,2],[5,1],[5,0],[0,0]],[[1,4],[1,3],[1,2],[1,1],[4,1],[4,2],[4,3],[4,4],[1,4]]]}},{"id":2,"block_count":1,"bounds":[2,2,3,3],"polygon":{"type":"Polygon","coordinates":[[[2,2],[2,3],[3,3],[3,2],[2,2]]]}}]},
+    "answer": {"x":0,"z":0,"rows":["#####","#...#","#.#.#","#...#","#####"]}
+  },
+  {
+    "name": "two blocks at one corner",
+    "function": "geojsonToSimplified",
+    "ask": {"land":{"x":0,"z":0,"rows":["##..","##..","..##","..##"]},"islands":[{"id":1,"block_count":4,"bounds":[0,0,2,2],"polygon":{"type":"Polygon","coordinates":[[[0,0],[0,1],[0,2],[2,2],[2,1],[2,0],[0,0]]]}},{"id":2,"block_count":4,"bounds":[2,2,4,4],"polygon":{"type":"Polygon","coordinates":[[[2,2],[2,3],[2,4],[4,4],[4,3],[4,2],[2,2]]]}}]},
+    "answer": {"x":0,"z":0,"rows":["##..","##..","..##","..##"]}
+  }
+]

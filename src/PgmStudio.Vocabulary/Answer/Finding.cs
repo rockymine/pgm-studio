@@ -79,7 +79,7 @@ public sealed record Finding(
 
     /// <summary>The verdict in one word, "report" where there is none.</summary>
     [JsonIgnore]
-    public string Verdict => Severity?.ToString().ToLowerInvariant() ?? "report";
+    public string Verdict => Verdicts.Of(Severity);
 
     /// <summary>The finding on one line: the verdict, the name with the id after it, the message and the field.</summary>
     [JsonIgnore]

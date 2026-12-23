@@ -258,7 +258,7 @@ point stands in**, so a keeper lands on a block centre and the two sides of the 
 out. Several shops **flank** the point, alternating sides two blocks out and stepping two further for each
 pair, so a second menu stands opposite the first rather than inside it. And each keeper is **held inside the
 spawn's room** — the stated footprint less the course its wall stands in, or the protection ground less that
-wall and the clean ring a piece keeps outside it (`WX1`) — so a narrow hall pulls the villager in rather than
+wall and the clean ring a piece keeps outside it — so a narrow hall pulls the villager in rather than
 putting it through a wall. The minimum is one block: a keeper on the spawn point itself would be standing in
 the players.
 
@@ -308,7 +308,7 @@ An agent states them as a second array on the same intent:
 **Everything is measured from the pad.** A generator is a place before it is a clock, so `at` names a square
 of ground rather than a coordinate: the block it is the centre of where it is a block centre, the four blocks
 it corners where it is a whole number. The drop is that square's own centre, which is the discipline every
-marked place on a board follows — the world is the ground truth and the XML agrees with it (`WX5`). `pad`
+marked place on a board follows — the world is the ground truth and the XML agrees with it. `pad`
 names the block it is laid in, and the world build writes it into the course under the drop so the stack
 rests on it; a spawner naming none lays none, for a board that already built the ground its generator stands
 on. A marker whose two axes disagree has no square pad, so it is nudged half a block onto one parity first —
