@@ -72,6 +72,12 @@ jobs:
           BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
         run: dotnet run --no-build --project tools/PgmStudio.CodeCheck -- gate moves --changed "$BASE"
 
+      # Main is fetched again here: another pull request may have taken the id since this run began.
+      - name: Every backlog id names one task
+        run: |
+          git fetch --quiet origin main
+          dotnet run tools/board-check.cs --gate --against origin/main
+
   database:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
