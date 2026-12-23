@@ -36,6 +36,9 @@ public sealed record StampPart(string Name, IReadOnlyList<LaidBlock> Blocks, IRe
     };
 }
 
+/// <summary>One block a builder set, and the part it belongs to.</summary>
+public readonly record struct PartBlock(string Part, LaidBlock Block);
+
 /// <summary>A recipe set into another: its stamp, its frame in the outer one, how high its origin lands, and its own piece.</summary>
 /// <param name="Name">The piece's name, prefixing its parts' names under the outer thing.</param>
 /// <param name="Inner">The recipe's stamp.</param>
@@ -74,29 +77,16 @@ public sealed record Stamp(IReadOnlyList<StampPiece> Parts)
     public IEnumerable<(int X, int Z)> Footprint =>
         Walk(default).SelectMany(owned => owned.Part.Blocks).Select(block => (block.X, block.Z)).Distinct();
 
-    /// <summary>The recipe <paramref name="lay"/> makes: every block it sets in a copy of a window, framed at <paramref name="origin"/>.</summary>
-    /// <param name="world">The world it reads.</param>
-    /// <param name="window">The inclusive columns it may touch.</param>
-    /// <param name="origin">The world block its frame's origin is.</param>
-    /// <param name="part">The one part's name.</param>
-    /// <param name="lay">The function that builds the thing.</param>
-    public static (Stamp Stamp, T Answer) Recorded<T>(VoxelWorld world, (int MinX, int MinZ, int MaxX, int MaxZ) window,
-        (int X, int Y, int Z) origin, string part, Func<VoxelWorld, T> lay)
+    /// <summary>The stamp of blocks set one after another, each cell under the part that set it last.</summary>
+    public static Stamp Of(IEnumerable<PartBlock> blocks)
     {
-        var scratch = world.Window(window.MinX, window.MinZ, window.MaxX, window.MaxZ);
-        scratch.BeginRecording();
-        var answer = lay(scratch);
-        var blocks = new List<LaidBlock>();
-        foreach (var ((x, z), courses) in scratch.EndRecordingCourses())
-            foreach (var y in courses.Courses())
-            {
-                var (id, data) = scratch.GetBlock(x, y, z);
-                blocks.Add(new LaidBlock(x, y, z, id, data));
-            }
-        var tiles = scratch.Chunks.Values.SelectMany(chunk => chunk.TileEntities).ToList();
-        var laid = new StampPart(part, blocks, tiles.Count > 0 ? tiles : null);
-        return (new Stamp([laid.At(new Frame((origin.X, origin.Z)).Inverse(), _ => -origin.Y)]), answer);
+        var last = new Dictionary<(int X, int Y, int Z), PartBlock>();
+        foreach (var set in blocks) last[(set.Block.X, set.Block.Y, set.Block.Z)] = set;
+        return new Stamp([.. last.Values.GroupBy(set => set.Part).Select(part => new StampPart(part.Key, [.. part.Select(set => set.Block)]))]);
     }
+
+    /// <summary>This stamp as the one piece of another, landing on course <paramref name="y"/> of its frame.</summary>
+    public Stamp As(string name, Frame frame = default, int y = 0) => new([new StampInStamp(name, this, frame, y)]);
 }
 
 /// <summary>Lays a stamp into a world at its placement, through the commit.</summary>

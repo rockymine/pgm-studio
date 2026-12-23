@@ -20,9 +20,10 @@ public static class HouseRecipe
             : (frame.MinX, frame.MinZ, frame.MaxX - 1, frame.MaxZ - 1);
         var window = HouseStamper.StampedExtent(walls, style);
         var (x, z) = new ColumnRect(frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ).Centre;
-        var (stamp, doors) = Stamp.Recorded(world, window, (x, floorY, z), StampParts.House,
-            scratch => HouseStamper.Stamp(scratch, frame, floorY, style, color, wings, symmetry?.ImageTurn(piece.Image) ?? Turn.None, symmetry));
-        Placer.Place(world, record, stamp, new Placement(new Frame((x, z)), new Height.Absolute(floorY)), piece);
-        return doors;
+        var scratch = world.Window(window.MinX, window.MinZ, window.MaxX, window.MaxZ);
+        var house = HouseStamper.Stamp(scratch, frame, floorY, style, color, wings, symmetry?.ImageTurn(piece.Image) ?? Turn.None, symmetry);
+        var placement = new Placement(new Frame((x, z)), new Height.Absolute(floorY));
+        Placer.Place(world, record, house.Stamp.As(StampParts.House, placement.Frame.Inverse(), -floorY), placement, piece);
+        return house.Doorway;
     }
 }

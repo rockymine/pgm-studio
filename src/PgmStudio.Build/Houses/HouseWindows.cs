@@ -1,5 +1,6 @@
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
+using PgmStudio.World;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 
@@ -406,10 +407,8 @@ public static class HouseWindows
         return false;
     }
 
-    /// <summary>Cut one window and dress it. The cells are written rather than skipped, air included: a window
-    /// is an opening taken out of a wall the same pass just built, which is the doorway's rule and not a
-    /// material's.</summary>
-    public static void Cut(VoxelWorld world, WindowSeat seat, WindowStyle style, int floorY)
+    /// <summary>The blocks of one window, the air of its opening included.</summary>
+    public static IEnumerable<LaidBlock> Cut(WindowSeat seat, WindowStyle style, int floorY)
     {
         var alongX = seat.Wall.AlongX;
         for (var step = 0; step < seat.Width; step++)
@@ -417,7 +416,7 @@ public static class HouseWindows
             {
                 var (x, z) = seat.Wall.Cell(seat.Lo + step);
                 var (id, data) = Piece(style, seat, alongX, step, course);
-                world.SetBlock(x, floorY + seat.Sill + course, z, id, data);
+                yield return new LaidBlock(x, floorY + seat.Sill + course, z, id, data);
             }
     }
 
