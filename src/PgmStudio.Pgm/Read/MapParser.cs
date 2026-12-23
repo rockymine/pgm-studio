@@ -400,8 +400,8 @@ public sealed partial class MapParser
         {
             var item = ParseItemSpec(itemElem);
             if (item.Material.Length == 0) continue;
-            if (!int.TryParse(Xml.Get(itemElem, "slot", "0"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var slot)) continue;
-            items.Add(new KitItem { Slot = slot, Item = item });
+            if (Xml.GetOrNull(itemElem, "slot") is not { } stated) items.Add(new KitItem { Item = item });
+            else if (int.TryParse(stated, NumberStyles.Integer, CultureInfo.InvariantCulture, out var slot)) items.Add(new KitItem { Slot = slot, Item = item });
         }
 
         var armor = new List<KitArmor>();
@@ -762,7 +762,7 @@ public sealed partial class MapParser
     private List<ObjectiveMode> ParseModes()
     {
         var modes = new List<ObjectiveMode>();
-        var used = new HashSet<string>();
+        var used = StatedIds();
         foreach (var mode in Xml.Flatten(_root, "modes", "mode"))
         {
             var name = mode.Get("name");
@@ -791,7 +791,7 @@ public sealed partial class MapParser
     private List<Destroyable> ParseDestroyables()
     {
         var destroyables = new List<Destroyable>();
-        var used = new HashSet<string>();
+        var used = StatedIds();
         foreach (var d in Xml.Flatten(_root, "destroyables", "destroyable"))
         {
             var name = d.Get("name");
@@ -824,7 +824,7 @@ public sealed partial class MapParser
     private List<Core> ParseCores()
     {
         var cores = new List<Core>();
-        var used = new HashSet<string>();
+        var used = StatedIds();
         foreach (var c in Xml.Flatten(_root, "cores", "core"))
         {
             var name = c.Get("name");
@@ -1045,7 +1045,7 @@ public sealed partial class MapParser
     private List<ControlPoint> ParseControlPoints()
     {
         var points = new List<ControlPoint>();
-        var used = new HashSet<string>();
+        var used = StatedIds();
 
         foreach (var (leaf, element) in ControlPointLeaves())
         {
@@ -1502,6 +1502,9 @@ public sealed partial class MapParser
         var slug = WhitespaceRun().Replace(stripped.Trim().ToLowerInvariant(), "-").Trim('-');
         return slug.Length > 0 ? slug : "unnamed";
     }
+
+    private HashSet<string> StatedIds() =>
+        [.. _root.Descendants().Select(element => Xml.Get(element, "id")).Where(id => id.Length > 0)];
 
     private static string UniqueId(string baseId, HashSet<string> used)
     {

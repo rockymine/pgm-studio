@@ -311,7 +311,7 @@ public static class Deserializer
 
     private static List<string> Words(Dict d, string key) => DocAccess.ListOf(d, key).Select(w => w as string ?? "").ToList();
 
-    private static KitItem DecodeKitItem(Dict d) => new() { Slot = AsInt(Val(d, "slot"), 0), Item = DecodeItemSpec(d) };
+    private static KitItem DecodeKitItem(Dict d) => new() { Slot = Val(d, "slot") is { } slot ? AsInt(slot, 0) : null, Item = DecodeItemSpec(d) };
 
     private static KitArmor DecodeKitArmor(Dict d) => new() { SlotName = Str(d, "slot_name"), Item = DecodeItemSpec(d) };
 
