@@ -50,6 +50,8 @@ public sealed record CoreSuggestion(BlockCuboid Casing, int LavaBlocks, int Shel
 /// </summary>
 public static class CoreSuggester
 {
+    private static readonly BlockGroup Lava = BlockGroups.Named(BlockGroups.Lava)!;
+
     /// <summary>The largest enclosed lava volume still proposed as a core. A casing is a small container: the
     /// corpus mode is 3×3×3 = 27 and a 7×7×7 casing holds 125, so this admits every real form with margin
     /// while rejecting a cased lake. Raising it buys no recall and costs precision.</summary>
@@ -58,7 +60,7 @@ public static class CoreSuggester
     /// <summary>Propose every core in a decoded world (block position → id, air absent).</summary>
     public static List<CoreSuggestion> Gather(IReadOnlyDictionary<(int X, int Y, int Z), int> world)
     {
-        var lava = world.Where(entry => entry.Value is Blocks.Lava or Blocks.StationaryLava).Select(entry => entry.Key).ToHashSet();
+        var lava = world.Where(entry => Lava.Holds(entry.Value, 0)).Select(entry => entry.Key).ToHashSet();
         var visited = new HashSet<(int X, int Y, int Z)>();
         var found = new List<CoreSuggestion>();
 

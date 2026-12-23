@@ -21,6 +21,8 @@ namespace PgmStudio.Build.Dressing;
 /// </summary>
 public static class CaveCarver
 {
+    private static readonly BlockGroup Water = BlockGroups.Named(BlockGroups.Water)!;
+
     private static readonly (int Id, int Data)[] Floors =
         [(Blocks.Gravel, 0), (Blocks.Gravel, 0), (Blocks.Stone, 5), (Blocks.Clay, 0), (Blocks.Cobblestone, 0)];
 
@@ -42,9 +44,8 @@ public static class CaveCarver
         {
             if (y <= 0 || held(x, y, z)) continue;
             var (id, _) = laying.GetBlock(x, y, z);
-            if (id is Blocks.Air or Blocks.Bedrock or Blocks.Water or Blocks.StationaryWater
-                   or Blocks.Lava or Blocks.StationaryLava) continue;
-            if (laying.GetBlock(x, y + 1, z).Id is Blocks.Water or Blocks.StationaryWater) continue;
+            if (id is Blocks.Air or Blocks.Bedrock || Blocks.Is(id, BlockTag.Liquid)) continue;
+            if (Water.Holds(laying.GetBlock(x, y + 1, z).Id, 0)) continue;
             laying.Set(piece, x, y, z, Blocks.Air);
             opened.Add((x, y, z));
         }
@@ -63,13 +64,13 @@ public static class CaveCarver
             var (foldX, foldZ) = fold(x, z);
             return ValueNoise.Hash(foldX * 31 + y, foldZ * 17 + row, seed);
         }
-        bool Solid(int x, int y, int z) => laying.GetBlock(x, y, z).Id is not (Blocks.Air or Blocks.Water or Blocks.StationaryWater);
+        bool Solid(int x, int y, int z) => laying.GetBlock(x, y, z).Id is not Blocks.Air and var id && !Water.Holds(id, 0);
 
         foreach (var (x, y, z) in opened)
         {
             if (laying.GetBlock(x, y, z).Id != Blocks.Air) continue;
             var below = laying.GetBlock(x, y - 1, z).Id;
-            if (below is not (Blocks.Air or Blocks.Bedrock or Blocks.Water or Blocks.StationaryWater or Blocks.Ladder))
+            if (below is not (Blocks.Air or Blocks.Bedrock or Blocks.Ladder) && !Water.Holds(below, 0))
             {
                 var floor = Floors[(int)(Draw(x, y, z, 0) * Floors.Length)];
                 laying.Colour(piece, x, y - 1, z, floor.Id, floor.Data);

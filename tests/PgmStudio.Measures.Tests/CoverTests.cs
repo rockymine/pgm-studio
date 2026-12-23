@@ -64,7 +64,7 @@ public sealed class CoverTests
         await Assert.That(Cover.FreeUnder(world, 0, 10, 0, block => block.Id is Blocks.Air or Blocks.Chest))
             .IsEqualTo(new FreeCourses(5, new BlockRead(Blocks.Stone, 0, (0, 4, 0))));
         await Assert.That(Cover.FreeOver(world, 0, 4, 0).Count).IsEqualTo(2);
-        await Assert.That(Cover.FreeOver(world, 0, -1, 0).Until!.Value.At).IsEqualTo((0, 4, 0));
+        await Assert.That(() => Cover.FreeOver(world, 0, -1, 0)).Throws<ArgumentOutOfRangeException>();
     }
 
     [Test]
