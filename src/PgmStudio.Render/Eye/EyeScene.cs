@@ -141,8 +141,8 @@ public sealed class EyeScene
         int width, int height, int depth)
     {
         var plan = new ColumnRect(0, 0, width, depth);
-        Material? Neighbour(int x, int y, int z) =>
-            plan.Contains(x, z) && cells[(x * height + y) * depth + z] is var slot and > 0
+        Material? Neighbour(Column at, int y) =>
+            plan.Contains(at) && cells[(at.X * height + y) * depth + at.Z] is var slot and > 0
                 ? materials[slot] : null;
 
         var tints = index.ToDictionary(entry => entry.Value, entry => entry.Key.Tint);
@@ -153,13 +153,13 @@ public sealed class EyeScene
             var material = materials[cells[at]];
             var kind = BlockShape.Joining(material.Id);
             var joins = kind != JoinKind.Stair ? Joins.None
-                : BlockShape.StairCorner(material.Data, side => side.Outward() is var (sx, sz) && Neighbour(x + sx, y, z + sz) is { } next
+                : BlockShape.StairCorner(material.Data, side => Neighbour(new Column(x, z).Toward(side, 1), y) is { } next
                     && BlockShape.Joining(next.Id) == JoinKind.Stair ? next.Data : null);
-            foreach (var (side, dx, dz) in (ReadOnlySpan<(Joins, int, int)>)
-                     [(Joins.North, 0, -1), (Joins.South, 0, 1), (Joins.West, -1, 0), (Joins.East, 1, 0)])
-                if (kind != JoinKind.Stair && Neighbour(x + dx, y, z + dz) is { } neighbour
+            foreach (var (join, side) in (ReadOnlySpan<(Joins, Side)>)
+                     [(Joins.North, Side.North), (Joins.South, Side.South), (Joins.West, Side.West), (Joins.East, Side.East)])
+                if (kind != JoinKind.Stair && Neighbour(new Column(x, z).Toward(side, 1), y) is { } neighbour
                     && BlockShape.Meets(kind, neighbour.Id, neighbour is { Form: FaceForm.Cube, Boxes: null }))
-                    joins |= side;
+                    joins |= join;
             if (joins == Joins.None) continue;
             var key = (material.Id, material.Data, tints[cells[at]], joins);
             if (!index.TryGetValue(key, out var slot))

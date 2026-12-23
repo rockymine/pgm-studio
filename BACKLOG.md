@@ -404,6 +404,11 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
       a room four times per block and keeps its own list, `SeenThrough`, of blocks a camera sees through. Ask
       `Sight.FirstBlocker` and `BlockRead.StopsSight` instead, and drop the list. Another camera can be picked, so show
       the views before and after to the author.
+- [ ] **RP164 — PGM's region tests seen from above belong in Geom.** `RegionFootprint` in Pgm subtracts coordinates by hand
+      for a moved region, a disc round a centre and a half region. Give Geom the three: `HalfPlane` with a real normal in
+      place of whole numbers, a disc round a centre with its edge in or out, and a moved region. `HalfPlane` follows PGM's
+      rounding and the hand-written half does not, so a block whose centre lies on a slanted plane can change: show that
+      the editable columns of every stored map stay the same.
 - [ ] **G303 — One fixture too many.** Fold the fixture `two-teams-one-wool` into `two-teams-two-wools`.
 - [ ] **RP146 — An imported map's includes are not stored.** `Serializer.ToDict` writes no includes key, so a
   stored map's XML is composed without the `<include>`s its source named, and `XmlChecks.UnresolvedIncludes`

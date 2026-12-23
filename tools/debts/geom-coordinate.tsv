@@ -57,10 +57,9 @@ src/PgmStudio.Api/Services/StylePreview.cs	StylePreview.ThemeGrid	1
 src/PgmStudio.Build/Builder/WorldBuilder.cs	WorldBuilder.BuildOn	2
 src/PgmStudio.Build/Composition/Boards/BoardCompiler.cs	BoardCompiler.Spawn	2
 src/PgmStudio.Build/Composition/Boards/BoardCompiler.cs	BoardCompiler.Yaw	2
-src/PgmStudio.Build/Composition/Unit/TeamUnit.cs	UnitRects.Lay	6
-src/PgmStudio.Build/Composition/Boards/Refinement.cs	Refinement.AtEveryImage	4
 src/PgmStudio.Build/Composition/Boards/ComposedBoard.cs	BoardMarkers.Block	2
 src/PgmStudio.Build/Composition/Boards/ComposedBoard.cs	BoardMarkers.Cell	2
+src/PgmStudio.Build/Composition/Boards/Refinement.cs	Refinement.AtEveryImage	4
 src/PgmStudio.Build/Composition/Composer.cs	Composer.MarkerOffset	2
 src/PgmStudio.Build/Composition/Envelope.cs	Envelope.Derive	2
 src/PgmStudio.Build/Composition/ShapeCatalog.cs	ShapeCatalog.PatternKey	9
@@ -80,6 +79,7 @@ src/PgmStudio.Build/Composition/Shapes/ShapeClassifier.cs	ShapeClassifier.FlushO
 src/PgmStudio.Build/Composition/Shapes/ShapeClassifier.cs	ShapeClassifier.HasBay	2
 src/PgmStudio.Build/Composition/Shapes/ShapeClassifier.cs	ShapeClassifier.ParallelArms	4
 src/PgmStudio.Build/Composition/Shapes/ShapeEmitter.cs	ShapeEmitter.Compose	4
+src/PgmStudio.Build/Composition/Unit/TeamUnit.cs	UnitRects.Lay	6
 src/PgmStudio.Build/Dressing/CaveCarver.cs	CaveCarver.Carve	1
 src/PgmStudio.Build/Dressing/DressingModel.cs	BoulderShapes.Proportioned	1
 src/PgmStudio.Build/Dressing/DressingModel.cs	CloudShapes.Of	2
@@ -90,6 +90,7 @@ src/PgmStudio.Build/Dressing/RouteCrossing.cs	RouteCrossing.Runs	4
 src/PgmStudio.Build/Dressing/TreeTemplate.cs	TreeTemplate.Build	6
 src/PgmStudio.Build/Dressing/TreeTemplate.cs	TreeTemplate.Trunk	2
 src/PgmStudio.Build/Dressing/TreeTemplate.cs	TreeTemplate.Weep	4
+src/PgmStudio.Build/Paint/Mask.cs	NoiseMask.Holds	2
 src/PgmStudio.Build/Painting/BedDip.cs	BedDip.LiftAt	2
 src/PgmStudio.Build/Painting/BiomeField.cs	NoiseBiome.At	1
 src/PgmStudio.Build/Painting/SmoothedGround.cs	Table.Mean	4
@@ -259,6 +260,9 @@ src/PgmStudio.Pgm/Edit/RegionBuilder.cs	RegionBuilder.ApplyCoordUpdate	4
 src/PgmStudio.Pgm/Edit/RegionBuilder.cs	RegionBuilder.BuildRegionDict	4
 src/PgmStudio.Pgm/Read/MapParser.cs	MapParser.BlockOf	2
 src/PgmStudio.Pgm/Read/MapParser.cs	MapParser.ParsePercent	1
+src/PgmStudio.Pgm/Read/RegionFootprint.cs	RegionFootprint.Disc	2
+src/PgmStudio.Pgm/Read/RegionFootprint.cs	RegionFootprint.Half	2
+src/PgmStudio.Pgm/Read/RegionFootprint.cs	RegionFootprint.Test	2
 src/PgmStudio.Pgm/Write/FlagGenerator.cs	FlagGenerator.NetRound	4
 src/PgmStudio.Pgm/Write/FlagGenerator.cs	FlagGenerator.Place	2
 src/PgmStudio.Pgm/Write/ObjectiveRegion.cs	ObjectiveRegion.EmitCylinder	2
@@ -296,7 +300,7 @@ src/PgmStudio.Render/Eye/EyeScene.cs	EyeScene.Face	2
 src/PgmStudio.Render/Eye/EyeScene.cs	EyeScene.Frame	4
 src/PgmStudio.Render/Eye/EyeScene.cs	EyeScene.GroundAt	2
 src/PgmStudio.Render/Eye/EyeScene.cs	EyeScene.Hit	4
-src/PgmStudio.Render/Eye/EyeScene.cs	EyeScene.Join	8
+src/PgmStudio.Render/Eye/EyeScene.cs	EyeScene.Join	4
 src/PgmStudio.Render/Eye/EyeScene.cs	EyeScene.Of	6
 src/PgmStudio.Render/Eye/EyeScene.cs	EyeScene.Pick	6
 src/PgmStudio.Render/Eye/EyeScene.cs	EyeScene.Plant	10

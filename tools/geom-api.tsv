@@ -774,7 +774,7 @@ Vec3.Scaled(Vec3)	A9	Each part multiplied by the same part of shares.
 Vec3.Turned(double)	A9	Turned about the vertical by a share of a full turn, x toward z.	
 Vec3.operator*(Vec3,double)	A9		geom-manifest
 Vec3.operator+(Vec3,Vec3)	A9		geom-manifest
-Vec3.operator-(Vec3,Vec3)	A9	The offset that leads from b to a.	
+Vec3.operator-(Vec3,Vec3)	A9		geom-manifest
 ZhangSuen	O8	Zhang–Suen thinning: erode a cell mask to a 1-cell-wide skeleton, preserving connectivity and endpoints.	
 ZhangSuen.Thin(IEnumerable<(intX,intZ)>)	O8	Thin the set of solid cells to a 1-cell-wide skeleton.	
 ZoneFront	out	The middle build zone read against the front two teams' coasts offer, row by row across the line between the teams.	

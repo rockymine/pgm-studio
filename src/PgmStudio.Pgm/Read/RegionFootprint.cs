@@ -56,13 +56,13 @@ public static class RegionFootprint
                 return (x, z) => x == atX && z == atZ;
             }
             case "half":
-                return Half(Place(region, "origin"), Place(region, "normal"));
+                return Half(At(region, "origin", "x"), At(region, "origin", "z"), At(region, "normal", "x"), At(region, "normal", "z"));
             case "above" or "below":
             {
                 var way = Word(region) == "above" ? 1.0 : -1.0;
                 return All([
-                    Number(region, "x") is { } atX ? Half(new Vec3(atX, 0, 0), new Vec3(way, 0, 0)) : null,
-                    Number(region, "z") is { } atZ ? Half(new Vec3(0, 0, atZ), new Vec3(0, 0, way)) : null,
+                    Number(region, "x") is { } atX ? Half(atX, 0, way, 0) : null,
+                    Number(region, "z") is { } atZ ? Half(0, atZ, 0, way) : null,
                 ]);
             }
             case "everywhere": return (_, _) => true;
@@ -86,8 +86,8 @@ public static class RegionFootprint
             case "translate":
             {
                 if (Inner(region.GetValueOrDefault("source_id")) is not { } source) return null;
-                var by = Place(region, "offset");
-                return (x, z) => new Vec3(x, 0, z) - by is var from && source(from.X, from.Z);
+                double byX = At(region, "offset", "x"), byZ = At(region, "offset", "z");
+                return (x, z) => source(x - byX, z - byZ);
             }
             case "reference": return Inner(region.GetValueOrDefault("ref_id"));
             default: return null;
@@ -110,14 +110,12 @@ public static class RegionFootprint
     private static Func<double, double, bool>? Disc(Dict region, string centre, bool edge)
     {
         if (Number(region, "radius") is not { } radius) return null;
-        var middle = Place(region, centre);
-        return (x, z) => new Vec3(x, 0, z) - middle is var from && PgmStudio.Geom.Disc.Holds(radius, from.X, from.Z, edge);
+        double atX = At(region, centre, "x"), atZ = At(region, centre, "z");
+        return (x, z) => PgmStudio.Geom.Disc.Holds(radius, x - atX, z - atZ, edge);
     }
 
-    private static Func<double, double, bool>? Half(Vec3 origin, Vec3 normal) =>
-        normal == default ? null : (x, z) => (new Vec3(x, 0, z) - origin).Dot(normal) >= 0;
-
-    private static Vec3 Place(Dict region, string field) => new(At(region, field, "x"), 0, At(region, field, "z"));
+    private static Func<double, double, bool>? Half(double originX, double originZ, double normalX, double normalZ) =>
+        normalX == 0 && normalZ == 0 ? null : (x, z) => normalX * (x - originX) + normalZ * (z - originZ) >= 0;
 
     /// <summary>The finite bounds an entry states under <c>min</c> and <c>max</c>, or null.</summary>
     /// <param name="stated">The entry.</param>

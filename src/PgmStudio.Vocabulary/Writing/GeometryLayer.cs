@@ -55,7 +55,7 @@ public static class GeometryLayer
         [Coordinate.Id] =
         [
             "Column.Shifted", "Column.Toward", "Column.Centre", "Column.StepsTo", "ColumnRect.Contains", "ColumnRect.Shifted",
-            "Rectangle.Shifted", "Sides.Toward", "BlockStep.From", "Vec3.operator-",
+            "Rectangle.Shifted", "Sides.Toward", "BlockStep.From",
         ],
     };
 
