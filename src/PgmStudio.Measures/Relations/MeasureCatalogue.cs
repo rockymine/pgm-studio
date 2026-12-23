@@ -79,6 +79,8 @@ public static class MeasureCatalogue
         new(new(MeasureName.HeightDifference, MeasureWay.CarefulWalk, MeasureValue.Greatest), MeasureUnit.Degrees, typeof(Ways), nameof(Ways.Steepest), PlacedReadings.Steepness),
         new(new(MeasureName.HeightDifference, MeasureWay.CarefulWalk, MeasureValue.Greatest, MeasuredPlaces.Step), MeasureUnit.Blocks, typeof(Steps), nameof(Steps.Along), StepReadings.Stepped(MeasureWay.CarefulWalk)),
         new(new(MeasureName.HeightDifference, MeasureWay.WalkOnFoot, MeasureValue.Least, MeasuredPlaces.Step), MeasureUnit.Blocks, typeof(Steps), nameof(Steps.LeastOut), StepReadings.OutOfTheRoom),
+        new(new(MeasureName.HeightDifference, MeasureWay.WalkOnFoot, MeasureValue.Least, MeasuredPlaces.DoorAhead), MeasureUnit.Blocks, typeof(Steps), nameof(Steps.LeastOut), StepReadings.UpAhead(new(RoomFloor.AheadReach, RoomFloor.BesideReach))),
+        new(new(MeasureName.HeightDifference, MeasureWay.WalkOnFoot, MeasureValue.Least, MeasuredPlaces.DoorStep), MeasureUnit.Blocks, typeof(Steps), nameof(Steps.LeastOut), StepReadings.UpAhead(new(RoomFloor.LevelReach, 0))),
         new(new(MeasureName.Extent, MeasureWay.Box, MeasureValue.Greatest), MeasureUnit.Blocks, typeof(Extent), nameof(Extent.Box), StatedReadings.Longest),
         new(new(MeasureName.Extent, MeasureWay.Column, MeasureValue.Greatest), MeasureUnit.Blocks, typeof(Extent), nameof(Extent.Height), BlockReadings.Height),
         new(new(MeasureName.Extent, MeasureWay.Column, MeasureValue.Count), MeasureUnit.Count, typeof(Extent), nameof(Extent.Outside), BuiltReadings.OutsideTheWorld, Counts: "pieces"),

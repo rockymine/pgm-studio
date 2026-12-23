@@ -7,11 +7,43 @@ using PgmStudio.World;
 
 namespace PgmStudio.Measures;
 
+/// <summary>How far the ground before a door is read.</summary>
+/// <param name="Blocks">The blocks ahead of the door.</param>
+/// <param name="Beside">The blocks past the door on each side.</param>
+public readonly record struct DoorReach(int Blocks, int Beside)
+{
+    /// <summary>The reach without its last row on each side.</summary>
+    public DoorReach Inner => new(Blocks - 1, Math.Max(0, Beside - 1));
+}
+
+/// <summary>The doors of a room in one line on one side, with the ground ahead of them.</summary>
+/// <param name="Side">The side a player steps out over.</param>
+/// <param name="Sill">The rectangle round the door columns.</param>
+/// <param name="Doors">The place on the sill of each door column.</param>
+public sealed record DoorFront(Side Side, ColumnRect Sill, IReadOnlyList<WalkPlace> Doors)
+{
+    /// <summary>The columns from the line of the doors as far out as <paramref name="reach"/> says.</summary>
+    public Columns Ahead(DoorReach reach)
+    {
+        var ahead = Sill.Around(Sill.Strip(Side, reach.Blocks));
+        return Columns.Of(Sides.All.Where(side => side.AlongX() != Side.AlongX()).Aggregate(ahead, (all, side) => all.Around(ahead.Strip(side, reach.Beside))));
+    }
+}
+
 /// <summary>The doors of a room and the floor a goal stands over, read off the build record.</summary>
 public static class RoomFloor
 {
     /// <summary>The widest floor read under a goal, in blocks along either axis.</summary>
     public const int Widest = 32;
+
+    /// <summary>How many blocks ahead of a door a wall across the way is looked for.</summary>
+    public const int AheadReach = 10;
+
+    /// <summary>How far to each side of a door a way round a wall is followed.</summary>
+    public const int BesideReach = 20;
+
+    /// <summary>How many blocks ahead of a door lie level before the first step up.</summary>
+    public const int LevelReach = 3;
 
     /// <summary>Each door column of a room: the place on its sill, and the column a player steps to.</summary>
     public static IReadOnlyList<(WalkPlace Door, Column Out)> Doors(WorldProvenance record, Subject room)
@@ -27,6 +59,15 @@ public static class RoomFloor
                 .SelectMany(place => ((Column)place.Cell).Beside().Where(outside.Contains).Select(near => (place, near))),
         ];
     }
+
+    /// <summary>The doors of a room, those in one line on one side together.</summary>
+    public static IReadOnlyList<DoorFront> Fronts(WorldProvenance record, Subject room) =>
+    [
+        .. from door in Doors(record, room)
+           let side = new BlockEdge(door.Door.Cell, door.Out).Side
+           group door.Door by (Side: side, Line: side.Outward().X != 0 ? door.Door.X : door.Door.Z) into front
+           select new DoorFront(front.Key.Side, ColumnRect.Around(front.Select(door => door.Cell)), [.. front]),
+    ];
 
     /// <summary>The blocks that fill the doorways of a room, which a player breaks or opens to enter.</summary>
     public static IReadOnlyList<BlockRead> DoorFill(IBlockSource world, WorldProvenance record, Subject room) =>

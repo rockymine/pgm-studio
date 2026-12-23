@@ -2,6 +2,7 @@ using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Measures;
 using PgmStudio.Minecraft.Movement;
+using PgmStudio.Tests;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
@@ -97,4 +98,52 @@ public sealed class StepCriteriaTests
 
         await Assert.That(faults.Select(fault => fault.Measured)).IsEquivalentTo(step == 0 ? Array.Empty<double?>() : [step]);
     }
+
+    /// <summary>Land 13 wide with a room at x 0 to 4 whose door at x 4 leads east; the land is at 10 until <paramref name="height"/> says other.</summary>
+    private static IReadOnlyList<double?> Doors(Criterion criterion, Func<int, int, int?> height, int clear = int.MaxValue)
+    {
+        var room = new PieceId(PieceKinds.WoolRoom, "wool", 0);
+        var record = new WorldProvenance();
+        record.LayRect(0, 0, 4, 4, 13, 13, room, StampParts.HouseRing[0]);
+        record.LayRect(0, 0, 4, 0, 10, 12, room, StampParts.HouseRing[0]);
+        record.LayRect(0, 4, 4, 4, 10, 12, room, StampParts.HouseRing[0]);
+        record.LayRect(0, 1, 0, 3, 10, 12, room, StampParts.HouseRing[0]);
+        record.LayRect(4, 1, 4, 3, 10, 12, room, StampParts.HouseRing[0]);
+        record.Clear([(4, 2)], 10, 12, room, StampParts.HouseDoor);
+        var places = new HashSet<WalkPlace> { new(4, 2, 10) };
+        for (var x = 4; x <= 40; x++)
+            for (var z = -4; z <= 8; z++)
+                if ((x > 4 || z is < 0 or > 4) && height(x - 4, z) is { } y) places.Add(new WalkPlace(x, z, y));
+        var ground = new WalkGround(places, new HashSet<WalkPlace>(), new ColumnRect(0, -4, 41, 9), Clear: places.ToDictionary(place => place, _ => clear));
+        return [.. Failing.Of(new Space(record, Ground: ground), [criterion]).Select(fault => fault.Measured)];
+    }
+
+    private static async Task Measured(IReadOnlyList<double?> faults, int named) =>
+        await Assert.That(faults).IsEquivalentTo(named == 0 ? Array.Empty<double?>() : [named]);
+
+    [Test]
+    [Arguments(2, 4, 4)]
+    [Arguments(10, 2, 2)]
+    [Arguments(11, 4, 0)]
+    [Arguments(5, 1, 0)]
+    public async Task A_wall_across_the_way_within_ten_blocks_of_a_door_is_named(int at, int high, int named) =>
+        await Measured(Doors(StepCriteria.WoolDoorOffWall, (ahead, _) => ahead < at ? 10 : 10 + high), named);
+
+    [Test]
+    public async Task A_wall_a_player_cannot_climb_under_a_roof_is_named_by_its_lowest_step() =>
+        await Measured(Doors(StepCriteria.WoolDoorOffWall, (ahead, z) => ahead < 2 ? 10 : z == 2 ? 16 : 17, clear: 3), 6);
+
+    [Test]
+    public async Task A_wall_with_a_way_past_it_a_drop_and_the_void_are_no_wall()
+    {
+        await Measured(Doors(StepCriteria.WoolDoorOffWall, (ahead, z) => ahead is > 3 and < 6 && z < 8 ? 14 : 10), 0);
+        await Measured(Doors(StepCriteria.WoolDoorOffWall, (ahead, _) => ahead < 4 ? 10 : 2), 0);
+        await Measured(Doors(StepCriteria.WoolDoorOffWall, (ahead, _) => ahead < 4 ? 10 : null), 0);
+    }
+
+    [Test]
+    [Arguments(3, 1)]
+    [Arguments(4, 0)]
+    public async Task A_stair_starts_after_three_level_blocks(int first, int named) =>
+        await Measured(Doors(StepCriteria.WoolDoorLevel, (ahead, _) => ahead < first ? 10 : 11 + ahead - first), named);
 }

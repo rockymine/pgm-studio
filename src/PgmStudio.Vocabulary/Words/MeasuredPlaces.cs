@@ -111,6 +111,12 @@ public static class MeasuredPlaces
     /// <summary>The land on the second nearest side.</summary>
     public const string SecondLand = "land on a second side";
 
+    /// <summary>The ground ahead of a door.</summary>
+    public const string DoorAhead = "ground ahead of a door";
+
+    /// <summary>The first blocks a player steps onto from a door.</summary>
+    public const string DoorStep = "first blocks ahead of a door";
+
     /// <summary>The void in front of a door.</summary>
     public const string VoidAhead = "void ahead of a door";
 
@@ -196,7 +202,7 @@ public static class MeasuredPlaces
     public static readonly string[] All =
     [
         PlacedBlocks, Unreached, SpareUnreached, BeyondTheKit, WayRound, PastTheCrossing, OffEveryWay, EnemyWay, Line,
-        Door, OpenSky, Copy, LooseBlocks, HeldAtCorner, StandingPlaces, Corner,
+        Door, DoorAhead, DoorStep, OpenSky, Copy, LooseBlocks, HeldAtCorner, StandingPlaces, Corner,
         ZoneEdge, Room, TeamGap, VoidHop, Step, ShapeEnd, Edge,
         Lip, FlatFace, Neck, TeamLand, Floor, Pits, Void,
         ZoneOverVoid, Slits, CrossedFront, PastTheLand, LandBeside, SecondLand, VoidAhead, GapTowardFront, GapTowardHome, FacesOnVoid, LaidOver, Lost,
