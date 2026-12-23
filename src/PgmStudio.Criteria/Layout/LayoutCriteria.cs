@@ -78,12 +78,25 @@ public static class LayoutCriteria
     public static readonly Criterion ApproachWallMouth = Complaint("approachWallMouth", "An approach wall closes a way 10 to 20 blocks wide.",
         "extent wall mouth", new Limit("approach wall mouth", 10, 20, "blocks"), LayoutRules.ApproachWallEdgeLength);
 
+    /// <summary>The nearest spawn is at least 55 blocks of walk from the crossing.</summary>
+    public static readonly Criterion SpawnFromCrossing = Complaint("spawnFromCrossing", "The spawn nearest to the crossing is at least 55 blocks of walk from it.",
+        "distance walked to crossing", Limit.Least("spawn to crossing", 55, "blocks"), LayoutRules.SpawnFrontDistance) with { Against = PieceKinds.Spawn };
+
+    /// <summary>The nearest wool is at least 59 blocks of walk from the crossing.</summary>
+    public static readonly Criterion WoolOffCrossing = Complaint("woolOffCrossing", "The wool nearest to the crossing of a composed board is at least 59 blocks of walk from it.",
+        "distance walked to crossing", Limit.Least("wool to crossing", 59, "blocks"), LayoutRules.WoolFrontFloor) with { Against = PieceKinds.WoolRoom };
+
+    /// <summary>The nearest wool is 22 to 147 blocks of walk from the crossing.</summary>
+    public static readonly Criterion WoolFromCrossing = Complaint("woolFromCrossing", "The wool nearest to the crossing is 22 to 147 blocks of walk from it.",
+        "distance walked to crossing", new Limit("wool to crossing", 22, 147, "blocks"), LayoutRules.WoolFrontDistance) with { Against = PieceKinds.WoolRoom };
+
     /// <summary>Every criterion on the regions of the board.</summary>
     public static readonly IReadOnlyList<Criterion> All =
     [
         CrossingCount, SharedSteppingStones, TeamSteppingStones, TeamSideCuts, HoleCount, FrontLineCount,
         FrontLineWidth, LaneWidth, LaneLength, MiddleZoneWidth, MiddleZoneLength,
         FrontLineNarrow, FrontLineShare, HoleWidth, TeamGapWidth, VoidHop, CorridorWidth, ApproachWallMouth,
+        SpawnFromCrossing, WoolOffCrossing, WoolFromCrossing,
     ];
 
     private static Criterion Report(string name, string asks, string reads, string word, Limit limit, string alias, string? over = null) =>

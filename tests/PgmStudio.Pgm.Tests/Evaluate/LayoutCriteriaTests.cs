@@ -39,7 +39,7 @@ public sealed class LayoutCriteriaTests
     public async Task A_board_without_a_region_of_the_word_is_not_asked_how_many_it_has()
     {
         var board = BoardTestSupport.SketchContext(Ground(), 1);
-        foreach (var criterion in new[] { LayoutCriteria.CrossingCount, LayoutCriteria.TeamSideCuts, LayoutCriteria.HoleCount, LayoutCriteria.FrontLineCount, LayoutCriteria.FrontLineWidth, LayoutCriteria.LaneWidth, LayoutCriteria.LaneLength, LayoutCriteria.MiddleZoneWidth, LayoutCriteria.MiddleZoneLength, LayoutCriteria.FrontLineNarrow, LayoutCriteria.FrontLineShare, LayoutCriteria.HoleWidth, LayoutCriteria.TeamGapWidth, LayoutCriteria.VoidHop, LayoutCriteria.CorridorWidth, LayoutCriteria.ApproachWallMouth })
+        foreach (var criterion in new[] { LayoutCriteria.CrossingCount, LayoutCriteria.TeamSideCuts, LayoutCriteria.HoleCount, LayoutCriteria.FrontLineCount, LayoutCriteria.FrontLineWidth, LayoutCriteria.LaneWidth, LayoutCriteria.LaneLength, LayoutCriteria.MiddleZoneWidth, LayoutCriteria.MiddleZoneLength, LayoutCriteria.FrontLineNarrow, LayoutCriteria.FrontLineShare, LayoutCriteria.HoleWidth, LayoutCriteria.TeamGapWidth, LayoutCriteria.VoidHop, LayoutCriteria.CorridorWidth, LayoutCriteria.ApproachWallMouth, LayoutCriteria.SpawnFromCrossing, LayoutCriteria.WoolFromCrossing })
             await Assert.That(CriteriaCatalogue.Judge(board.Space, criterion)).IsEmpty().Because(criterion.Name);
     }
 

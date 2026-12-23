@@ -26,8 +26,8 @@ public static class SketchMeasures
     /// <see cref="EvaluationProfile.Default"/> holds an authored board to.</summary>
     public static readonly IReadOnlyList<ILayoutTerm> Terms =
     [
-        new SpawnWoolFloor(), new SpawnFrontFloor(), new WoolFrontFloor(),
-        new WoolWoolDistance(), new SpawnWoolDistance(), new SpawnWoolSpread(), new WoolFrontDistance(),
+        new SpawnWoolFloor(),
+        new WoolWoolDistance(), new SpawnWoolDistance(), new SpawnWoolSpread(),
         new WoolFrontBalance(), new SpawnWoolRatio(), new WoolFrontRatio(), new WoolFrontRemoteness(),
         new GoalSpawnRatio(), new OwnGoalDistance(), new OpposingGoalDistance(), new GoalSpawnDistance(),
         new DeadShare(), new RouteInterference(),

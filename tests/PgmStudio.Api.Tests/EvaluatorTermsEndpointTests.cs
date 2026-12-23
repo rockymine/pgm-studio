@@ -36,6 +36,6 @@ public sealed class EvaluatorTermsEndpointTests
         var hard = (await TermsAsync()).Where(term => term.Kind == "hard").ToList();
 
         await Assert.That(hard).IsNotEmpty();
-        await Assert.That(hard.Where(term => term.Limit is not null).Select(term => term.Rule)).IsEquivalentTo([LayoutRules.VoidHop, LayoutRules.CorridorWidth]);
+        await Assert.That(hard.Where(term => term.Limit is not null).Select(term => term.Rule)).IsEquivalentTo([LayoutRules.VoidHop, LayoutRules.CorridorWidth, LayoutRules.SpawnFrontDistance, LayoutRules.WoolFrontFloor]);
     }
 }

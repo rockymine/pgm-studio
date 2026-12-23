@@ -144,10 +144,10 @@ and a fall counted but not charged, routing around voids — never the straight 
   egress bridge is an authored motif; a *buffer* is exactly the declared emptiness this keeps off
   the doorstep (the `entrance-void` fault: a 25-deep drop at the door face).
 - **SP10 [author]** **A spawn stands at least 55 blocks by the walk from the crossing's build band**
-  (`spawn-front-floor`). A spawn nearer than that walks straight out onto the frontline, and its team
+  (`spawnFromCrossing`). A spawn nearer than that walks straight out onto the frontline, and its team
   defends from the crossing rather than from its own ground. Judged off composed boards: every spawn the
-  author called too close walked 43 blocks or less to the band, every one accepted 58 or more. A composer
-  floor — the composer's gate holds its boards to it and an authored plan is not held to it (amendment 45).
+  author called too close walked 43 blocks or less to the band, every one accepted 58 or more. The
+  composer's gate holds its boards to it, and a drawn map takes a complaint.
 
 ## WL — Wool room
 
@@ -198,7 +198,7 @@ and a fall counted but not charged, routing around voids — never the straight 
   rather than something it refuses.
 - **WL10 [author]** **The spawn–wool–frontline triangle.** Two reads, both by surface traversal:
   (a) each wool keeps a real distance to the **frontline edge** — the seam where the mid build band
-  meets the land, the line an attacker crosses (`wool-front-distance`, measured at the most exposed
+  meets the land, the line an attacker crosses (`woolFromCrossing`, measured at the most exposed
   wool); (b) across a team's wools the triangle stays **balanced**: per wool, the *defence deficit* is
   its spawn distance minus its frontline distance, and the deficits' spread stays modest
   (`wool-front-balance`). The failure this bans: a front-near wool whose spawn is far (free to
@@ -209,7 +209,7 @@ and a fall counted but not charged, routing around voids — never the straight 
   (`wool-front-remoteness`, the largest per-wool front distance, any wool count) catches the stalemate
   the balance reads are blind to — a wool far from the front *and* far from everything can carry a
   perfectly balanced deficit while forcing the attacker to run the whole board into a defended
-  chokepoint. (e) On a composed board, a **floor** (`wool-front-floor`): every wool at least 59 blocks
+  chokepoint. (e) On a composed board, a **floor** (`woolOffCrossing`): every wool at least 59 blocks
   by the walk from the build band. Judged off composed boards: every wool the author called too close to
   the frontline walked 58 or less, and the nearest one called fine 59 (amendment 46).
 - **WL11 [author]** A wool room's **approach steps by 1 level or takes a ramp**: an entry seam at

@@ -2,6 +2,7 @@ using PgmStudio.Build.Composition.Derive;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Measures;
+using PgmStudio.Minecraft.Movement;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
@@ -14,9 +15,10 @@ public static class BoardReading
     public static IReadOnlyList<BoardRegion>? Of(string layoutJson, MapIntent intent) =>
         SketchGround.Of(layoutJson, intent) is { } ground ? Regions(BoardDeriver.Derive(ground), intent) : null;
 
-    /// <summary>What a criterion may read of the board before anything is built: its intent and its regions.</summary>
+    /// <summary>What a criterion may read of the board before anything is built: its intent, its flat ground and its regions.</summary>
     public static Space Space(BoardStructure board, MapIntent intent) =>
-        new(new WorldProvenance(), Standing: Standing.Stated(intent), Mirror: intent.Symmetry, Board: Regions(board, intent));
+        new(new WorldProvenance(), Ground: WalkGround.Over(board.Filled.Keys.Concat(board.Build).ToHashSet(), board.Cell),
+            Standing: Standing.Stated(intent), Mirror: intent.Symmetry, Board: Regions(board, intent));
 
     /// <summary>The regions <paramref name="board"/> names, by word in the order <see cref="BoardRegions.All"/> lists them.</summary>
     public static IReadOnlyList<BoardRegion> Regions(BoardStructure board, MapIntent intent)

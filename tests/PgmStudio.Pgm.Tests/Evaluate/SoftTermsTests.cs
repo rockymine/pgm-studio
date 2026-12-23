@@ -46,7 +46,7 @@ public sealed class SoftTermsTests
         await Assert.That(ratio).IsNotNull();
         await Assert.That(ratio!.Value).IsEqualTo(2.25).Within(1e-9);
         // no derivable front-front band on a symmetry-less lane — the triangle halves stay dormant, not wrong
-        await Assert.That(new WoolFrontDistance().Value(ctx)).IsNull();
+        await Assert.That(CriteriaCatalogue.Judge(ctx.Space, LayoutCriteria.WoolFromCrossing)).IsEmpty();
         await Assert.That(new WoolFrontBalance().Value(ctx)).IsNull();
         await Assert.That(new WoolFrontRatio().Value(ctx)).IsNull();
         await Assert.That(new WoolFrontRemoteness().Value(ctx)).IsNull();
@@ -107,7 +107,7 @@ public sealed class SoftTermsTests
         var ctx = BoardTestSupport.SketchFixture("isolated-spawn");
         foreach (SoftTerm term in new SoftTerm[]
                  {
-                     new SpawnWoolSpread(), new WoolFrontDistance(), new WoolFrontBalance(),
+                     new SpawnWoolSpread(), new WoolFrontBalance(),
                      new SpawnWoolRatio(), new WoolFrontRatio(), new WoolFrontRemoteness(),
                  })
         {

@@ -148,7 +148,7 @@ public sealed class GateTermsTests
     }
 
 
-    // ── SpawnFrontFloor (SP10) and WoolFrontFloor (WL19), surface distance to the crossing ───────────────
+    // ── spawnFromCrossing (SP10) and woolOffCrossing (WL19) ───────────────
 
     // one lane off a mid band, spawn and wool at block offsets along it (cell 4: the lane starts 4 blocks past
     // the band's edge)
@@ -165,28 +165,30 @@ public sealed class GateTermsTests
     [Test]
     public async Task Spawn_front_floor_fires_on_a_spawn_that_walks_straight_onto_the_crossing()
     {
-        var near = new SpawnFrontFloor().Measure(Lane(spawnAt: 30, woolAt: 90));
+        var near = new CriterionTerm(LayoutCriteria.SpawnFromCrossing).Measure(Lane(spawnAt: 30, woolAt: 90));
         await Assert.That(near.Violation).IsNotNull();
         await Assert.That(near.Violation!.RuleId).IsEqualTo("SP10");
-        await Assert.That(new SpawnFrontFloor().Measure(Lane(spawnAt: 90, woolAt: 70)).Violation).IsNull();
+        await Assert.That(new CriterionTerm(LayoutCriteria.SpawnFromCrossing).Measure(Lane(spawnAt: 90, woolAt: 70)).Violation).IsNull();
     }
 
     [Test]
     public async Task Wool_front_floor_fires_on_a_wool_beside_the_crossing()
     {
-        var near = new WoolFrontFloor().Measure(Lane(spawnAt: 90, woolAt: 20));
+        var near = new CriterionTerm(LayoutCriteria.WoolOffCrossing).Measure(Lane(spawnAt: 90, woolAt: 20));
         await Assert.That(near.Violation).IsNotNull();
         await Assert.That(near.Violation!.RuleId).IsEqualTo("WL19");
-        await Assert.That(new WoolFrontFloor().Measure(Lane(spawnAt: 90, woolAt: 70)).Violation).IsNull();
+        await Assert.That(new CriterionTerm(LayoutCriteria.WoolOffCrossing).Measure(Lane(spawnAt: 90, woolAt: 70)).Violation).IsNull();
     }
 
     [Test]
-    public async Task The_front_floors_bind_the_composer_and_not_the_default_profile()
+    public async Task The_wool_floor_binds_the_composer_alone_and_the_spawn_floor_a_drawn_map_too()
     {
-        var near = Lane(spawnAt: 30, woolAt: 20);
-        await Assert.That(LayoutEvaluator.Gate(near, EvaluationProfile.Composer)).IsNotNull();
-        var lint = LayoutEvaluator.Gate(near, EvaluationProfile.Default);
-        await Assert.That(lint?.RuleId is "SP10" or "WL19").IsFalse();
+        var wool = Lane(spawnAt: 90, woolAt: 40);
+        List<string> Broken(EvalContext board, EvaluationProfile profile) =>
+            [.. LayoutEvaluator.Evaluate(board, profile).Terms.Select(term => term.Violation?.RuleId).OfType<string>()];
+        await Assert.That(Broken(wool, EvaluationProfile.Composer)).Contains("WL19").And.DoesNotContain("SP10");
+        await Assert.That(Broken(wool, EvaluationProfile.Default)).DoesNotContain("WL19");
+        await Assert.That(Broken(Lane(spawnAt: 30, woolAt: 90), EvaluationProfile.Default)).Contains("SP10");
     }
 
     // ── WoolRoomSpawnSeam (WL14) ───────────────────────────────────────────────────────────────────────

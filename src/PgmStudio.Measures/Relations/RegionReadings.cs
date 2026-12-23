@@ -40,6 +40,11 @@ internal static class RegionReadings
         HoleWidths.Narrowest(space) is { Count: > 0 } holes ? holes.Select(hole =>
             Region(space, hole.Hole, hole.Way.Count, hole.Way, $"{hole.Hole.Subject} is {hole.Way.Count} blocks across at its narrowest")) : null;
 
+    internal static IEnumerable<Reading>? ToCrossing(Space space, Subject subject, string? against, int broken) =>
+        CrossingWays.From(space, against!) is { Count: > 0 } ways && ways.MinBy(way => way.Blocks) is var (id, blocks, end)
+            ? [new(Value: blocks, Where: [space.TopOf(end)], Says: $"the walking distance from '{id}' to the crossing is {blocks} blocks", Subject: Subject.Region(id))]
+            : null;
+
     internal static IEnumerable<Reading>? ZoneWidth(Space space, Subject subject, string? against, int broken) =>
         StatedZones.Across(space) is { Count: > 0 } zones ? zones.Select(zone => Stated(space, zone.Area.Id, zone.Across, zone.Area.Columns(),
             $"{(zone.Water ? "water lane" : "build region")} '{zone.Area.Id}' is {zone.Across} blocks across its shorter side")) : null;
