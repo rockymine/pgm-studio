@@ -7,19 +7,20 @@ return PgmStudio.CodeCheck.Cli.Run(args, Console.Out);
 
 namespace PgmStudio.CodeCheck
 {
-    /// <summary>The checker's command line: three verbs over one index, plus the rules list, the debt writer and the word bag.</summary>
+    /// <summary>The checker's command line: three verbs over one index, plus the lists of rules and readings, the debt writer and the word bag.</summary>
     public static class Cli
     {
         /// <summary>The families a gate runs with no family named: every one that needs no change to compare against.</summary>
-        public static readonly IReadOnlyList<string> GatedByDefault = ["geometry", "kernel", "homes", "writers", "twins", "words"];
+        public static readonly IReadOnlyList<string> GatedByDefault = ["geometry", "kernel", "homes", "writers", "readings", "twins", "words"];
 
         private const string Usage = """
             codecheck rules
+            codecheck readings                      every reading of Measures with the question it answers
             codecheck check|gate writing [--summary] [--only rule,rule] [--code] [--changed <ref>] [path ...]
-            codecheck check|gate geometry|kernel|homes|writers|twins|words
+            codecheck check|gate geometry|kernel|homes|writers|readings|twins|words
             codecheck check|gate moves --changed <ref>
             codecheck gate                          every family but writing and moves
-            codecheck debts geometry|homes|writers|twins|words|kernel [--take-debts]
+            codecheck debts geometry|homes|writers|readings|twins|words|kernel [--take-debts]
             codecheck trace <name> [argument] [--in <folder>]    codecheck trace lists the traces
             codecheck preserved <before> <after>
             --root <folder> reads another repository; the default is the one holding PgmStudio.slnx above the working folder or the checker.
@@ -49,6 +50,9 @@ namespace PgmStudio.CodeCheck
                     foreach (var surface in TextSurfaces.All)
                         output.WriteLine($"{surface.Name,-20} words {WritingCheck.Limit(surface.Words),-4} sentences {WritingCheck.Limit(surface.Sentences),-4} "
                                          + $"marks [{surface.Forbidden}] checks [{surface.Checks}]");
+                    return 0;
+                case "readings":
+                    foreach (var line in Readings.Listed(Repository.Open(root))) output.WriteLine(line);
                     return 0;
                 case "preserved" when rest.Length == 2:
                     return WritingCheck.Preserved(rest[0], rest[1], output) ? 0 : 1;
@@ -88,6 +92,7 @@ namespace PgmStudio.CodeCheck
             "geometry" => new Geometry(),
             "homes" => new Homes(),
             "writers" => new Writers(),
+            "readings" => new Readings(),
             "twins" => new Twins(),
             "words" => new Spelling(),
             _ => null,
@@ -126,7 +131,7 @@ namespace PgmStudio.CodeCheck
             }
             var run = family.Find(repository);
             foreach (var rule in family.Rules)
-                Debts.Write(repository.Root, rule, run.Hits.Where(hit => hit.Rule == rule), family.Name);
+                Debts.Write(repository.Root, rule, run.Hits.Where(hit => hit.Rule == rule), family);
             output.WriteLine($"{run.Hits.Count} hit(s) under {family.Rules.Count} rule(s) written to {Debts.Folder}");
             return 0;
         }

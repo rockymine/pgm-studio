@@ -11,7 +11,11 @@ public sealed record Hit(CheckRule Rule, string File, int Line, string Member, s
 }
 
 /// <summary>What a run of a family found: its hits, the files read, and failures that are not hits.</summary>
-public sealed record Run(IReadOnlyList<Hit> Hits, int FilesRead, IReadOnlyList<string> Failures);
+public sealed record Run(IReadOnlyList<Hit> Hits, int FilesRead, IReadOnlyList<string> Failures)
+{
+    /// <summary>The lines a report prints after the new hits of a rule, by the rule's id: what to use in their place.</summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<string>> Instead { get; init; } = new Dictionary<string, IReadOnlyList<string>>();
+}
 
 /// <summary>A family of rules that counts its hits against one debt list per rule under tools/debts.</summary>
 public interface IDebtFamily
@@ -24,6 +28,9 @@ public interface IDebtFamily
 
     /// <summary>The rules a gate fails on; the others only report.</summary>
     IReadOnlySet<string> Gated { get; }
+
+    /// <summary>Whether every line of the family's debt lists names who takes it down.</summary>
+    bool Owned => false;
 
     /// <summary>Reads the repository for every hit of the family's rules.</summary>
     Run Find(Repository repository);
@@ -38,19 +45,29 @@ public static class Debts
     /// <summary>The path of a rule's debt list, relative to the root.</summary>
     public static string PathOf(CheckRule rule) => $"{Folder}/{rule.Id}.tsv";
 
+    /// <summary>The owner a rewritten list gives a line nobody has taken yet.</summary>
+    public const string NoOwner = "?";
+
     /// <summary>A rule's debt list, empty where it has none.</summary>
-    public static Dictionary<string, int> Read(string root, CheckRule rule)
+    public static Dictionary<string, int> Read(string root, CheckRule rule) =>
+        Lines(root, rule).ToDictionary(line => line.Key, line => line.Count, StringComparer.Ordinal);
+
+    /// <summary>The owner each line of a rule's debt list names, <see cref="NoOwner"/> where it names none.</summary>
+    public static Dictionary<string, string> Owners(string root, CheckRule rule) =>
+        Lines(root, rule).ToDictionary(line => line.Key, line => line.Owner, StringComparer.Ordinal);
+
+    private static IEnumerable<(string Key, int Count, string Owner)> Lines(string root, CheckRule rule)
     {
         var path = Path.Combine(root, PathOf(rule));
-        if (!File.Exists(path)) return new(StringComparer.Ordinal);
-        return File.ReadAllLines(path).Where(line => line.Length > 0 && !line.StartsWith('#'))
+        return !File.Exists(path) ? [] : File.ReadAllLines(path).Where(line => line.Length > 0 && !line.StartsWith('#'))
             .Select(line => line.Split('\t'))
-            .ToDictionary(parts => string.Join('\t', parts[..^1]), parts => int.Parse(parts[^1]), StringComparer.Ordinal);
+            .Select(parts => ($"{parts[0]}\t{parts[1]}", int.Parse(parts[2]), parts.Length > 3 && parts[3].Trim().Length > 0 ? parts[3] : NoOwner));
     }
 
-    /// <summary>Rewrites a rule's debt list from its hits, and deletes the list where there are none.</summary>
-    public static void Write(string root, CheckRule rule, IEnumerable<Hit> hits, string family)
+    /// <summary>Rewrites a rule's debt list from its hits, keeps the owners it names, and deletes the list where there are no hits.</summary>
+    public static void Write(string root, CheckRule rule, IEnumerable<Hit> hits, IDebtFamily family)
     {
+        var owners = family.Owned ? Owners(root, rule) : null;
         var path = Path.Combine(root, PathOf(rule));
         var counts = hits.GroupBy(hit => hit.Key).OrderBy(group => group.Key, StringComparer.Ordinal).ToList();
         if (counts.Count == 0)
@@ -62,9 +79,9 @@ public static class Debts
         File.WriteAllLines(path, new[]
             {
                 $"# {rule.Id}: {rule.Says}",
-                $"# file\tmember\tcount: the hits this rule still owes; written by codecheck debts {family}, and a line may only fall",
+                $"# file\tmember\tcount{(owners is null ? "" : "\towner")}: the hits this rule still owes; written by codecheck debts {family.Name}, and a line may only fall",
             }
-            .Concat(counts.Select(group => $"{group.Key}\t{group.Count()}")));
+            .Concat(counts.Select(group => $"{group.Key}\t{group.Count()}{(owners is null ? "" : $"\t{owners.GetValueOrDefault(group.Key, NoOwner)}")}")));
     }
 
     /// <summary>Prints a family's run against its debt lists, and answers whether a gate fails.</summary>
@@ -81,6 +98,12 @@ public static class Debts
                              + (allowed > 0 ? $", {allowed} allowed by the debt list" : ""));
             foreach (var hit in group) output.WriteLine($"  {hit.Line,5}  {hit.Rule.Id}: {hit.Excerpt}");
         }
+        foreach (var rule in fresh.Select(group => group.Key.Id).Distinct())
+            foreach (var line in run.Instead.GetValueOrDefault(rule, [])) output.WriteLine(line);
+        var unowned = !useDebts || !family.Owned ? []
+            : family.Rules.SelectMany(rule => Owners(root, rule).Where(line => line.Value == NoOwner).Select(line => (Rule: rule.Id, line.Key))).ToList();
+        foreach (var (rule, key) in unowned)
+            output.WriteLine($"{Folder}/{rule}.tsv: {key.Replace('\t', ' ')} names no owner; write who takes it down in the last column");
         var counts = run.Hits.GroupBy(hit => (hit.Rule.Id, hit.Key)).ToDictionary(group => group.Key, group => group.Count());
         var stale = debts.SelectMany(pair => pair.Value.Select(debt => (Rule: pair.Key, debt.Key, Allowed: debt.Value)))
             .Where(debt => counts.GetValueOrDefault((debt.Rule, debt.Key)) < debt.Allowed).ToList();
@@ -96,6 +119,7 @@ public static class Debts
                              + $"{stale.Count} debt line(s) to lower");
         return fresh.Any(group => family.Gated.Contains(group.Key.Id))
                || stale.Any(debt => family.Gated.Contains(debt.Rule))
+               || unowned.Count > 0
                || run.Failures.Count > 0;
     }
 

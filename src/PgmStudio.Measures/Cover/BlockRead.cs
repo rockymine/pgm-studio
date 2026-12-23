@@ -9,10 +9,10 @@ namespace PgmStudio.Measures;
 /// <param name="At">Where it stands.</param>
 public readonly record struct BlockRead(int Id, int Data, (int X, int Y, int Z) At)
 {
-    /// <summary>What stands at x, y, z; a course outside the world reads as air.</summary>
+    /// <summary>What stands at x, y, z; for a run of blocks ask Extent.Run, for free courses Cover.FreeOver or Cover.FreeUnder.</summary>
     public static BlockRead Of(IBlockSource world, int x, int y, int z) => world.GetBlock(x, y, z) is var (id, data) ? new(id, data, (x, y, z)) : default;
 
-    /// <summary>The highest block of a column at course <paramref name="from"/> or under it, or null where it holds none.</summary>
+    /// <summary>The highest block of a column from <paramref name="from"/> down, or null; for free courses ask Cover.FreeOver or Cover.FreeUnder.</summary>
     public static BlockRead? Top(IBlockSource world, int x, int z, int from = VoxelWorld.MaxHeight - 1)
     {
         for (var y = from; y >= 0; y--)
