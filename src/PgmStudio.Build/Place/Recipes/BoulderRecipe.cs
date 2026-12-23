@@ -22,6 +22,6 @@ public static class BoulderRecipe
             return new LaidBlock(at.X, at.Y, at.Z, id, data);
         }
         IReadOnlyList<LaidBlock> Of(bool bedded) => [.. body.Where(block => block.Buried == bedded).Select(block => Cut((block.X, block.Y, block.Z)))];
-        return new Stamp([new StampPart(StampParts.Bed, Of(bedded: true)), new StampPart(StampParts.Rock, Of(bedded: false))]);
+        return new Stamp([new StampPart(StampParts.Bed, Of(bedded: true), Writes: Writes.Replace), new StampPart(StampParts.Rock, Of(bedded: false))]);
     }
 }

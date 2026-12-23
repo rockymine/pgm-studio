@@ -460,16 +460,22 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   approach lane, ground taken, no ground and not level by hand, and `PropChecks` does
   the same for the other props. State each as a criterion with a measure and a limit, asked of the site before the placement,
   so that the seat query (`ClaimRaster`) and the build ask one list. The proof is the count per check on the stored
-  boards: today site dug 9, ground taken 5 and not level 1 for buildings. `docs/world-export/sketch-world-export.md`.
+  boards: today site dug 9, ground taken 5 and not level 1 for buildings. Three tests for a kind leave `PropOperations`
+  with it: no cut report and a listed stamp for a boulder, builder credit for a schematic, builder credit for a copied tree. `docs/world-export/sketch-world-export.md`.
 
 - [ ] **WE254 — A block without an owner is no stand-in for the ground.** `PropChecks.Kept` lists what stands in a tree's
   way by the piece that owns it, and gives a block the record does not know to `GroundSteps.Rest`. Once every course of the
   ground is a piece, the fallback goes and an ownerless block is a fault. `docs/world-export/sketch-world-export.md`.
 
-- [ ] **WE256 — A copy of a boulder reads the ground at its own place.** `SiteReadings.Boulder` takes the height of a copy over
+- [ ] **WE260 — A copy of a boulder reads the ground at its own place.** `SiteReadings.Boulder` takes the height of a copy over
   its bed from where the boulder was drawn, so a copy on ground of another height stands too high or too low. Read at each
   copy's own place, one of 127 stored boards changes: on opus55-sootcombe the boulder `mid-1` moves in 76 columns and
   a symmetry complaint goes. Show a picture of it before the merge. `docs/world-export/sketch-world-export.md`.
+
+- [ ] **WE261 — Two copies of a tree on one trunk are one piece for every kind.** `PropOperations.Owned` gives a tree's copies
+  that stand at one place the id of the first, so that both turns of its crown are recorded under one tree. The other
+  kinds list each copy. The reader states it once for all kinds: copies with one origin share an id, or the second is not
+  made where it is the same body. The proof is the record of the boards with a prop on the centre. `docs/world-export/sketch-world-export.md`.
 
 - [ ] **RP130 — A scale word is read once.** The isometric reads
   (`BoardIsometricEndpoint`) and the terrain preview (`TerrainPreviewEndpoints`) each clamp `scale` by hand. Give them one

@@ -236,12 +236,16 @@ public sealed class PlacerTests
     }
 
     [Test]
-    public async Task A_bed_takes_the_place_of_ground_that_nothing_holds()
+    public async Task A_part_that_replaces_takes_the_place_of_ground_that_nothing_holds()
     {
         var world = new VoxelWorld();
         for (var x = 0; x < 2; x++) world.SetBlock(x, 5, 0, Blocks.Stone);
-        Placer.Place(world, new WorldProvenance(), new Stamp([StampPart.Of(StampParts.Bed, [(0, 5, 0), (1, 5, 0)], Blocks.Cobblestone)]),
-            new Piece(Goal, AtOrigin with { Writes = Writes.Wade }), held: (x, _, _) => x == 1);
+        var part = StampPart.Of(StampParts.Bed, [(0, 5, 0), (1, 5, 0)], Blocks.Cobblestone);
+        void Place(StampPart laid) => Placer.Place(world, new WorldProvenance(), new Stamp([laid]), new Piece(Goal, AtOrigin with { Writes = Writes.Wade }), held: (x, _, _) => x == 1);
+
+        Place(part);
+        await Assert.That(world.GetBlock(0, 5, 0).Id).IsEqualTo(Blocks.Stone);
+        Place(part with { Writes = Writes.Replace });
 
         await Assert.That((world.GetBlock(0, 5, 0).Id, world.GetBlock(1, 5, 0).Id)).IsEqualTo((Blocks.Cobblestone, Blocks.Stone));
     }

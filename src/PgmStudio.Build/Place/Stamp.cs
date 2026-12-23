@@ -16,7 +16,8 @@ public abstract record StampPiece(string Name);
 /// <param name="Name">The part's name, which the build record carries.</param>
 /// <param name="Blocks">Every block the part lays, air included.</param>
 /// <param name="Tiles">Its blocks' tile entities, each naming its own x, y, z.</param>
-public sealed record StampPart(string Name, IReadOnlyList<LaidBlock> Blocks, IReadOnlyList<NbtCompound>? Tiles = null) : StampPiece(Name)
+/// <param name="Writes">What it does where another block stands, or null for what its piece does.</param>
+public sealed record StampPart(string Name, IReadOnlyList<LaidBlock> Blocks, IReadOnlyList<NbtCompound>? Tiles = null, Writes? Writes = null) : StampPiece(Name)
 {
     /// <summary>A part laying <paramref name="block"/> in every one of <paramref name="cells"/>.</summary>
     public static StampPart Of(string name, IEnumerable<BlockPlace> cells, BlockState block) =>
@@ -36,8 +37,8 @@ public sealed record StampPart(string Name, IReadOnlyList<LaidBlock> Blocks, IRe
     };
 }
 
-/// <summary>One block a builder set, and the part it belongs to.</summary>
-public readonly record struct PartBlock(string Part, LaidBlock Block);
+/// <summary>One block a builder set, the part it belongs to and what that part writes over.</summary>
+public readonly record struct PartBlock(string Part, LaidBlock Block, Writes? Writes = null);
 
 /// <summary>A recipe set into another: its stamp, its frame in the outer one, how high its origin lands, and its own piece.</summary>
 /// <param name="Name">The piece's name, prefixing its parts' names under the outer thing.</param>
@@ -93,7 +94,7 @@ public sealed record Stamp(IReadOnlyList<StampPiece> Parts)
     {
         var last = new Dictionary<BlockPlace, PartBlock>();
         foreach (var set in blocks) last[(set.Block.X, set.Block.Y, set.Block.Z)] = set;
-        return new Stamp([.. last.Values.GroupBy(set => set.Part).Select(part => new StampPart(part.Key, [.. part.Select(set => set.Block)]))]);
+        return new Stamp([.. last.Values.GroupBy(set => (set.Part, set.Writes)).Select(part => new StampPart(part.Key.Part, [.. part.Select(set => set.Block)], Writes: part.Key.Writes))]);
     }
 
     /// <summary>This stamp as the one piece of another, landing on course <paramref name="y"/> of its frame.</summary>
@@ -108,10 +109,10 @@ public static class Placer
 
     private static readonly BlockGroup Water = BlockGroups.Named(BlockGroups.Water)!;
 
-    /// <summary>Whether a piece that yields or wades lays <paramref name="wanted"/> over <paramref name="stood"/>.</summary>
-    public static bool Lands(BlockRead stood, PartBlock wanted, Writes writes, Func<int, int, int, bool>? held = null) =>
-        wanted.Block is { Y: >= 1 and < VoxelWorld.MaxHeight } block
-        && (stood.IsAir || (writes == Writes.Wade && stood.Is(Water)) || (wanted.Part == StampParts.Bed && held?.Invoke(block.X, block.Y, block.Z) != true));
+    /// <summary>Whether a part that writes as <paramref name="writes"/> lays <paramref name="wanted"/> over <paramref name="stood"/>.</summary>
+    public static bool Lands(BlockRead stood, LaidBlock wanted, Writes writes, Func<int, int, int, bool>? held = null) =>
+        wanted.Y is >= 1 and < VoxelWorld.MaxHeight
+        && (stood.IsAir || (writes == Writes.Wade && stood.Is(Water)) || (writes == Writes.Replace && held?.Invoke(wanted.X, wanted.Y, wanted.Z) != true));
 
     /// <summary>Lays <paramref name="stamp"/> for <paramref name="piece"/> on the ground of <paramref name="ground"/>, else of <paramref name="record"/>, and lists it.</summary>
     public static void Place(VoxelWorld world, WorldProvenance record, Stamp stamp, Placement placement,
@@ -135,7 +136,7 @@ public static class Placer
         var replaces = placement.Writes == Writes.Replace;
         var laid = stamp.Walk(piece).Where(owned => !replaces || owned.Part.Blocks.Any(block => block.Y >= 0) || Commit.Fits(record, piece, owned.Part.At(placement.Frame, floor).Blocks))
             .Select(owned => owned with { Part = owned.Part.At(placement.Frame, floor) })
-            .Select(owned => replaces ? owned : owned with { Part = Landing(world, owned.Part, placement.Writes, held) })
+            .Select(owned => replaces && owned.Part.Writes is null ? owned : owned with { Part = Landing(world, owned.Part, owned.Part.Writes ?? placement.Writes, held) })
             .ToList();
         if (!Commit.Fits(record, piece, laid.SelectMany(owned => owned.Part.Blocks))) return null;
         if (!replaces && laid.All(owned => owned.Part.Blocks.Count == 0)) return null;
@@ -152,7 +153,7 @@ public static class Placer
 
     private static StampPart Landing(VoxelWorld world, StampPart part, Writes writes, Func<int, int, int, bool>? held) => part with
     {
-        Blocks = [.. part.Blocks.Where(block => Lands(BlockRead.Of(world, block.X, block.Y, block.Z), new PartBlock(part.Name, block), writes, held))],
+        Blocks = [.. part.Blocks.Where(block => Lands(BlockRead.Of(world, block.X, block.Y, block.Z), block, writes, held))],
     };
 
     /// <summary>The course each column's y 0 of <paramref name="stamp"/> lands on over <paramref name="ground"/>.</summary>

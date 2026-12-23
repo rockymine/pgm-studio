@@ -15,7 +15,7 @@ public static class StampParts
     /// <summary>The leaves of a tree, with the wood that branches among them.</summary>
     public const string Crown = "crown";
 
-    /// <summary>The blocks of a boulder that take the ground's place under it, whatever its piece does to standing blocks.</summary>
+    /// <summary>The blocks of a boulder that lie in the ground under it.</summary>
     public const string Bed = "bed";
 
     /// <summary>The blocks of a boulder over its bed.</summary>
