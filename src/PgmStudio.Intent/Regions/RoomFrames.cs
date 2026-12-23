@@ -65,7 +65,7 @@ public static class RoomFrameRules
     /// <c>placements.wools</c> to a rectangle inside its piece, or widen the <c>rect</c> of the piece in
     /// <c>pieces</c>.</remarks>
     [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, RuleConcern.Structure, Stops = RuleStop.Read,
-        Name = "room outside its piece", Group = CriteriaGroups.Pieces)]
+        Name = "room outside its piece", Group = CriteriaGroups.Pieces, RefusesAt = [RuleMoments.List])]
     public const string FootprintOffPiece = "WX12";
 
     /// <summary>A spawn or wool marker sits on a grid line along one axis, and at a block centre along the
@@ -80,7 +80,7 @@ public static class RoomFrameRules
     /// <remarks>Either move the spawn or wool in <c>placements.spawns</c> or <c>placements.wools</c> until its pad
     /// is at least 1 block from every wall, or set its <c>footprint</c> to a larger room.</remarks>
     [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, RuleConcern.Structure, RuleConcern.Spawn, Stops = RuleStop.Read,
-        Name = "pad clearance", Group = CriteriaGroups.Goals)]
+        Name = "pad clearance", Group = CriteriaGroups.Goals, RefusesAt = [RuleMoments.List], KeptInMinimal = true)]
     public const string PadClearance = "WX4";
 
     /// <summary>The exported location of a spawn or wool is the centre of its pad, and not the position of its
@@ -95,7 +95,9 @@ public static class RoomFrameRules
     /// <remarks>Either move the <c>rect</c> of the wool's room piece in <c>pieces</c> until it has a shared edge
     /// with another piece, or add a build region to <c>zones</c> along its edge.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Structure, RuleConcern.Objective, Stops = RuleStop.Finish,
-        Name = "room unreachable", Group = CriteriaGroups.Pieces)]
+        Name = "room unreachable", Group = CriteriaGroups.Pieces,
+        RefusesAt = [RuleMoments.List],
+        Question = RuleQuestions.Reach, Asks = "One piece: can a door be cut into this room?")]
     public const string RoomUnreachable = "WX6";
 
     /// <summary>A door is the width its room's house states, kept 1 block from each corner and centred, or 3
@@ -126,7 +128,7 @@ public static class RoomFrameRules
     /// <remarks>Either delete a storey from <c>storeys</c>, or change the <c>roof.pitch</c> of the house, until the
     /// house is at most 20 blocks tall.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Style, RuleConcern.Structure, RuleConcern.Objective,
-        Name = "room house too tall", Group = CriteriaGroups.Goals)]
+        Name = "room house too tall", Group = CriteriaGroups.Goals, Verdict = Verdicts.Complaint)]
     public const string ShellOverCeiling = "WX10";
 
     /// <summary>A spawn room or wool room touches ground 2 or more blocks below its floor.</summary>
@@ -148,7 +150,7 @@ public static class RoomFrameRules
     /// <remarks>Move one of the two in <c>house.chests</c> or <c>house.monuments</c> onto a cell of its
     /// own.</remarks>
     [Rule(RuleCategory.Unsatisfiable, RuleConcern.Structure, RuleConcern.Objective, Stops = RuleStop.Finish,
-        Name = "chests or seats share a cell", Group = CriteriaGroups.Pieces)]
+        Name = "chests or seats share a cell", Group = CriteriaGroups.Pieces, RefusesAt = [RuleMoments.List])]
     public const string InteriorCellShared = "WX16";
 
     /// <summary>The wool monument seats of a spawn room are fewer than the wools its team captures, whether its
@@ -157,7 +159,7 @@ public static class RoomFrameRules
     /// <c>footprint</c> of the spawn until its room holds them, or delete a wool from
     /// <c>placements.wools</c>.</remarks>
     [Rule(RuleCategory.Unsatisfiable, RuleConcern.Structure, RuleConcern.Spawn, RuleConcern.Objective, Stops = RuleStop.Finish,
-        Name = "too few monument seats", Group = CriteriaGroups.Pieces)]
+        Name = "too few monument seats", Group = CriteriaGroups.Pieces, RefusesAt = [RuleMoments.List])]
     public const string MonumentSeatsStated = "WX17";
 }
 

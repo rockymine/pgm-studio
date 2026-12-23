@@ -9,14 +9,15 @@ public static class DressingRules
     /// boulder in <c>dressing.props</c> until no more than the outer ring of its footprint is on the
     /// road.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.Terrain,
-        Name = "road standoff", Group = CriteriaGroups.Pieces)]
+        Name = "road standoff", Group = CriteriaGroups.Pieces, Verdict = Verdicts.Decline)]
     public const string RoadStandoff = "DR-ROAD";
 
     /// <summary>The way of a team past a building is less than 8 blocks wide, and no wider way is left.</summary>
     /// <remarks>Either move the building in <c>dressing.props</c> until the way past one of its sides is at least 8
     /// blocks wide, or add a shape to <c>shapes</c> that widens the ground along the side.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Structure, RuleConcern.Feature, RuleConcern.Terrain,
-        Name = "passage around a building", Group = CriteriaGroups.Pieces)]
+        Name = "passage around a building", Group = CriteriaGroups.Pieces,
+        Question = RuleQuestions.Reach, Asks = "One building: does it leave a way past 8 blocks wide?")]
     public const string PassAround = "DR-PASS";
 
     /// <summary>A building stands across the way of a team, and the way round it asks for more placed
@@ -30,7 +31,7 @@ public static class DressingRules
     /// <remarks>Either move the building in <c>dressing.props</c> off the road, or change the <c>points</c> of the
     /// road in <c>dressing.props</c> until the road ends at the building.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Structure, RuleConcern.Feature, RuleConcern.Terrain,
-        Name = "road cut by a building", Group = CriteriaGroups.Pieces)]
+        Name = "road cut by a building", Group = CriteriaGroups.Pieces, Verdict = Verdicts.Decline)]
     public const string RouteCrossed = "DR-CROSS";
 
     /// <summary>An end of a road's line is not on an objective, a spawn, a building, a cave mouth or another
@@ -58,7 +59,7 @@ public static class DressingRules
     /// <remarks>Either move the prop in <c>dressing.props</c> until it no longer overlaps kept clear ground, or
     /// move the spawn, wool room or structure that keeps the ground clear.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.Spawn, RuleConcern.Objective,
-        Name = "kept clear ground", Group = CriteriaGroups.Pieces)]
+        Name = "kept clear ground", Group = CriteriaGroups.Pieces, Verdict = Verdicts.Decline)]
     public const string KeptClear = "DR-KEEP";
 
     /// <summary>A prop overlaps the claim of a fluid, a road, a building, or a boulder or chest placed before
@@ -66,7 +67,7 @@ public static class DressingRules
     /// <remarks>Either move the prop in <c>dressing.props</c> until it no longer overlaps the claim, or move the
     /// fluid, road, building, boulder or chest that holds the claim in <c>dressing.props</c>.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.Terrain,
-        Name = "ground taken", Group = CriteriaGroups.Pieces)]
+        Name = "ground taken", Group = CriteriaGroups.Pieces, Verdict = Verdicts.Decline)]
     public const string GroundTaken = "DR-CLAIM";
 
     /// <summary>A block of a tree overlaps a block of another tree, or the two blocks touch by a face. Two blocks
@@ -80,7 +81,7 @@ public static class DressingRules
     /// <remarks>Either move the prop in <c>dressing.props</c> until every cell it rests on has ground under it, or
     /// add a shape to <c>shapes</c> that covers the cell.</remarks>
     [Rule(RuleCategory.Unsatisfiable, RuleConcern.Feature, RuleConcern.Terrain,
-        Name = "prop with no ground", Group = CriteriaGroups.Pieces)]
+        Name = "prop with no ground", Group = CriteriaGroups.Pieces, Verdict = Verdicts.Decline)]
     public const string NoGround = "DR-SITE";
 
     /// <summary>The rise of the ground across a building's footprint is at least the height of its walls plus 2
@@ -88,7 +89,9 @@ public static class DressingRules
     /// <remarks>Either move the building in <c>dressing.props</c> onto ground that rises less than the building's
     /// height, or add a Level modifier under the footprint to <c>modifiers</c>.</remarks>
     [Rule(RuleCategory.Unsatisfiable, RuleConcern.Structure, RuleConcern.Feature, RuleConcern.Terrain,
-        Name = "site not level", Group = CriteriaGroups.Pieces)]
+        Name = "site not level", Group = CriteriaGroups.Pieces,
+        Verdict = Verdicts.Decline,
+        Question = RuleQuestions.Reach, Asks = "One building: is its footprint level enough?")]
     public const string SiteNotLevel = "DR-SLOPE";
 
     /// <summary>The ground dug out of a building's footprint is more than 3 blocks deep at one column.</summary>
@@ -102,7 +105,7 @@ public static class DressingRules
     /// <remarks>Either set the <c>layer</c> of the prop in <c>dressing.props</c> to the <c>id</c> of an entry in
     /// <c>layers</c> that has ground, or set the <c>layer</c> of the prop to <c>null</c>.</remarks>
     [Rule(RuleCategory.Unknown, RuleConcern.Feature, RuleConcern.Terrain,
-        Name = "no such layer", Group = CriteriaGroups.Pieces)]
+        Name = "no such layer", Group = CriteriaGroups.Pieces, Verdict = Verdicts.Decline)]
     public const string NoSuchLayer = "DR-LAYER";
 
     /// <summary>A building or a boulder lacks a block of its stamp, another prop has 8 or more blocks
@@ -110,7 +113,7 @@ public static class DressingRules
     /// <remarks>Either move the prop in <c>dressing.props</c> farther from what it reaches into, or change the
     /// <c>style</c> of the prop to one with a smaller <c>height</c> or <c>size</c>.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Structure, RuleConcern.Feature, RuleConcern.Terrain,
-        Name = "prop cut off", Group = CriteriaGroups.Pieces)]
+        Name = "prop cut off", Group = CriteriaGroups.Pieces, Verdict = Verdicts.Decline)]
     public const string PropCut = "DR-CUT";
 
     /// <summary>A cloud or an objective marker has a block at or under the map's build ceiling.</summary>
@@ -123,7 +126,7 @@ public static class DressingRules
     /// <remarks>Either send the request again with <c>form</c> set to <c>template</c>, or send the request again
     /// with <c>cut</c> set to where and when the tree was cut.</remarks>
     [Rule(RuleCategory.Malformed, RuleConcern.Request, RuleConcern.Feature, Stops = RuleStop.Read,
-        Name = "uncut copy", Group = CriteriaGroups.Reading)]
+        Name = "uncut copy", Group = CriteriaGroups.Reading, RefusesAt = [RuleMoments.Request])]
     public const string UncutCopy = "DR-COPY";
 
     /// <summary>The ground a fluid cuts away above its level is more than its stated depth in height.</summary>
@@ -151,7 +154,7 @@ public static class DressingRules
     /// <remarks>Move the boulder in <c>dressing.props</c> until the slope under it is less than both 45 degrees
     /// and the angle at which the palette paints a face.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.Terrain, RuleConcern.World,
-        Name = "boulder on a face", Group = CriteriaGroups.Pieces)]
+        Name = "boulder on a face", Group = CriteriaGroups.Pieces, Verdict = Verdicts.Complaint)]
     public const string BoulderOnAFace = "DR-STEEP";
 
     /// <summary>The ground round the foot of a tree has less than 50 percent soil.</summary>
@@ -165,6 +168,6 @@ public static class DressingRules
     /// read.</summary>
     /// <remarks>Set the field the finding names to a value of the form it takes.</remarks>
     [Rule(RuleCategory.Malformed, RuleConcern.Request, RuleConcern.Feature, Stops = RuleStop.Read,
-        Name = "unreadable field", Group = CriteriaGroups.Reading)]
+        Name = "unreadable field", Group = CriteriaGroups.Reading, RefusesAt = [RuleMoments.List])]
     public const string UnreadableField = "DR-DOC";
 }

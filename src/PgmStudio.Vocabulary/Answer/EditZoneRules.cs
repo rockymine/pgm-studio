@@ -8,7 +8,7 @@ public static class EditZoneRules
     /// <remarks>Either add a build region to <c>build.areas</c> over the column, or add a shape to <c>shapes</c>
     /// that holds a block at height 0 under it.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Terrain, RuleConcern.Intent,
-        Name = "dead ground", Group = CriteriaGroups.Zones)]
+        Name = "dead ground", Group = CriteriaGroups.Zones, Verdict = Verdicts.Complaint)]
     public const string DeadGround = "EZ1";
 
     /// <summary>The void between a coast and a build region is less than 10 blocks wide, has no ground standing over
@@ -24,7 +24,7 @@ public static class EditZoneRules
     /// <remarks>Either add a build region to <c>build.areas</c> over the core or the monument, or add a shape to
     /// <c>shapes</c> that holds a block at height 0 under it.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Terrain, RuleConcern.Intent, Stops = RuleStop.Finish,
-        Name = "unbreakable goal", Group = CriteriaGroups.Goals)]
+        Name = "unbreakable goal", Group = CriteriaGroups.Goals, RefusesAt = [RuleMoments.Map], KeptInMinimal = true)]
     public const string UnbreakableGoal = "EZ3";
 
     /// <summary>No column under or beside a core lets lava be placed, so lava let out of it may not flow and the core
