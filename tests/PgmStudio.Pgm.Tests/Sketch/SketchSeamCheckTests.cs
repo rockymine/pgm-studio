@@ -10,7 +10,7 @@ using PgmStudio.Build.Sketch;
 namespace PgmStudio.Pgm.Tests.Sketch;
 
 /// <summary>
-/// Where the intent's areas, lanes, walls and doors meet the ground the sketch builds. The fixture is a team
+/// Where the intent's areas and lanes meet the ground the sketch builds. The fixture is a team
 /// island fanned rot_180 across a 30-block strait, with a quay drawn beside it 30 blocks wide and 20 deep: the
 /// compiled board breaks what its plan breaks, and each test draws one thing wrong onto it.
 /// </summary>
@@ -56,9 +56,8 @@ public sealed class SketchSeamCheckTests
     // The rules the seam check raises, each under the id the plan raises it by.
     private static readonly HashSet<string> Seams =
     [
-        LayoutRules.ZoneTouchesSpawn, LayoutRules.StitchedZones,
+        LayoutRules.ZoneTouchesSpawn,
         LayoutRules.WaterLaneOverGround,
-        LayoutRules.SpawnDoorGround,
     ];
 
 
@@ -75,16 +74,6 @@ public sealed class SketchSeamCheckTests
     }
 
     [Test]
-    public async Task Two_regions_that_fill_one_rectangle_are_stitched_and_an_l_is_not()
-    {
-        var stitched = Check(intent => WithArea(intent, PieceArea.Rectangle(30, 20, 40, 30, "left"), PieceArea.Rectangle(40, 20, 50, 30, "right")));
-        var ell = Check(intent => WithArea(intent, PieceArea.Rectangle(30, 20, 40, 40, "left"), PieceArea.Rectangle(40, 20, 50, 30, "right")));
-
-        await Assert.That(stitched.Single(finding => finding.Rule == LayoutRules.StitchedZones).Message).Contains("'left' and 'right'");
-        await Assert.That(ell.Select(finding => finding.Rule)).DoesNotContain(LayoutRules.StitchedZones);
-    }
-
-    [Test]
     public async Task A_lane_over_the_quay_overlaps_ground_and_one_over_the_void_does_not()
     {
         MapIntent Lane(MapIntent intent, double minX) =>
@@ -92,17 +81,5 @@ public sealed class SketchSeamCheckTests
 
         await Assert.That(Check(intent => Lane(intent, 35)).Select(finding => finding.Rule)).Contains(LayoutRules.WaterLaneOverGround);
         await Assert.That(Check(intent => Lane(intent, 65)).Select(finding => finding.Rule)).DoesNotContain(LayoutRules.WaterLaneOverGround);
-    }
-
-    [Test]
-    public async Task A_spawn_whose_door_opens_on_the_void_has_void_at_its_door()
-    {
-        var findings = Check(intent => intent with
-        {
-            Spawns = [.. intent.Spawns.Select(spawn => spawn.Stamp.Image == 0 ? spawn with { Doors = [new StatedDoor("north")] } : spawn)],
-        });
-
-        await Assert.That(findings.Single(finding => finding.Rule == LayoutRules.SpawnDoorGround).Message)
-            .Contains("bare void 0 blocks from its north door");
     }
 }

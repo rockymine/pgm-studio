@@ -54,35 +54,17 @@ internal static class ZoneReadings
             ? At(pit.First(), zoned == 0 || zoned == pit.Count, $"{zoned} of the pit's {pit.Count} columns in the build zone") : null!);
     }
 
-    internal static IEnumerable<Reading>? Ends(Space space, Subject subject, Other? against, int broken)
+    internal static IEnumerable<Reading>? Crossed(Space space, Subject subject, Other? against, int broken)
     {
         if (BuildZones.Front(space) is not { } front) return null;
-        if (front.Joined) return [At(front.At(front.Zone.Min), true, "the halves are joined by ground")];
-        var (low, high) = (Off(front, front.Ends.Low, front.IslandEnds?.Low), Off(front, front.Ends.High, front.IslandEnds?.High));
+        if (front.Joined) return [At(front.At(front.Front.Min), true, "the halves are joined by ground")];
+        if (front.IslandEnds is { } ends && front.Pieces > 0 && ends.Within(ZoneFront.EndSlack)) return [At(front.At(front.Zone.Min), true, "the zone ends with the mid island")];
+        var open = front.Crossings.Count == 0 ? front.Front : front.Crossings.MaxBy(crossing => crossing.Rows.Length).Rows;
         return
         [
-            At(front.At(low >= broken || high < broken ? front.Zone.Min : front.Zone.Max - 1), true,
-                $"zone {front.Words(front.Zone)} on a front {front.Words(front.Front)}, ends inset {front.Ends.Low} and {front.Ends.High}"
-                + (front.Island is { } island ? $", mid island {front.Words(island)}" : ""), Math.Max(low, high)),
+            At(front.At(open.Min), true, $"ground and zones span {front.Crossed:P0} of the front {front.Words(front.Front)}"
+                + (front.Pieces > 0 ? $", the zone {front.Words(front.Zone)}" : ", no zone"), Math.Round(front.Crossed, 3)),
         ];
-    }
-
-    internal static IEnumerable<Reading>? Crossings(Space space, Subject subject, Other? against, int broken)
-    {
-        if (BuildZones.Front(space) is not { Joined: false } front) return null;
-        var offered = front.Crossings.Where(crossing => crossing.Rows.Length >= broken).ToList();
-        return
-        [
-            offered.Count == 0 ? At(front.At(front.Zone.Min), true, "no coasts face each other across open void")
-                : At(front.At(offered[0].Rows.Min), true, string.Join("; ", offered.Select(crossing =>
-                    $"{crossing.Rows.Length} rows {front.Words(crossing.Rows)} face across {crossing.Gap} blocks")), offered.Max(crossing => crossing.Rows.Length)),
-        ];
-    }
-
-    private static int Off(ZoneFront.Reading front, int inset, int? island)
-    {
-        var end = inset <= ZoneFront.EndShare * front.Front.Length ? 0 : inset;
-        return island is { } edge ? Math.Min(end, Math.Abs(edge)) : end;
     }
 
     private static IEnumerable<Reading>? EachPiece(Space space, Func<Columns, Reading> read) =>

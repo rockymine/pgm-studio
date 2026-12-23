@@ -100,22 +100,23 @@ public sealed class MapExportComposerTests
     {
         var intent = new PgmStudio.Intent.MapIntent
         {
-            Teams = [new PgmStudio.Intent.TeamDef { Id = "red-team", Name = "Red", Color = "dark red" }],
-            Spawns = [new PgmStudio.Intent.SpawnIntent { Team = "red-team", Point = new PgmStudio.Intent.Pt(10, 0, 10) }],
+            Teams = [new PgmStudio.Intent.TeamDef { Id = "red-team", Name = "Red", Color = "dark red" }, new PgmStudio.Intent.TeamDef { Id = "blue-team", Name = "Blue", Color = "blue" }],
+            Spawns = [new PgmStudio.Intent.SpawnIntent { Team = "red-team", Point = new PgmStudio.Intent.Pt(10, 0, 10) }, new PgmStudio.Intent.SpawnIntent { Team = "blue-team", Point = new PgmStudio.Intent.Pt(30, 0, 10) }],
             Destroyables =
             [
                 new PgmStudio.Intent.DestroyableIntent
                 {
                     Owner = "red-team", Name = "Farmon", Style = "pillar-1", Materials = "obsidian",
-                    Anchor = new PgmStudio.Intent.Pt(500, 0, 500), Float = 4,
+                    Anchor = new PgmStudio.Intent.Pt(43, 12, 20), Grounded = true,
                 },
             ],
+            Build = new PgmStudio.Intent.BuildIntent { Areas = [PgmStudio.Intent.PieceArea.Rectangle(0, -20, 40, 0, "far")] },
         };
-        var result = PgmStudio.Export.MapExportComposer.BuildAndCompose([], IslandLayout, intent);
+        var result = PgmStudio.Export.MapExportComposer.BuildAndCompose(new() { ["name"] = "m", ["version"] = "1.0.0" }, IslandLayout, intent);
 
         await Assert.That(result.Refusal).IsNotNull();
         await Assert.That(result.Refusal!.Status).IsEqualTo(409);
-        await Assert.That(result.Refusal!.Findings.Select(finding => finding.Rule)).Contains("OB17");
+        await Assert.That(result.Refusal!.Findings.Select(finding => finding.Rule)).Contains("EZ3").Because(result.Refusal!.Message);
     }
 
     [Test]
@@ -195,7 +196,7 @@ public sealed class MapExportComposerTests
     }
 
     [Test]
-    public async Task OB17_refuses_a_destroyable_that_overhangs_the_void()
+    public async Task EZ3_refuses_a_destroyable_over_the_void_no_build_region_covers()
     {
         await ApiTestFactory.ResetSchemaAsync();
         using var client = ApiTestFactory.Shared.CreateClient();
@@ -203,25 +204,27 @@ public sealed class MapExportComposerTests
 
         var intent = new
         {
-            teams = new[] { new { id = "red", name = "Red", color = "red" } },
-            spawns = new[] { new { team = "red", point = new { x = 10, y = 0, z = 10 }, yaw = 0 } },
+            meta = new { name = "Farmon" },
+            teams = new[] { new { id = "red", name = "Red", color = "red" }, new { id = "blue", name = "Blue", color = "blue" } },
+            spawns = new[] { new { team = "red", point = new { x = 10, y = 0, z = 10 }, yaw = 0 }, new { team = "blue", point = new { x = 30, y = 0, z = 10 }, yaw = 0 } },
             destroyables = new[]
             {
                 new
                 {
                     owner = "red", name = "farmon", style = "pillar-1", materials = "obsidian",
-                    anchor = new { x = 500, y = 0, z = 500 }, @float = 4,
+                    anchor = new { x = 43, y = 12, z = 20 }, grounded = true,
                 },
             },
+            build = new { areas = new[] { new { id = "far", points = new[] { new[] { 0, -20 }, new[] { 40, -20 }, new[] { 40, 0 }, new[] { 0, 0 } } } } },
         };
         await Assert.That((await client.PutAsJsonAsync($"/api/map/{slug}/intent", intent)).IsSuccessStatusCode).IsTrue();
 
         var body = await Refuse409Async(client, slug);
-        await Assert.That(body.GetProperty("error").GetString()).IsEqualTo("objective placement");
+        await Assert.That(body.GetProperty("error").GetString()).IsEqualTo("a goal cannot be broken").Because(body.GetProperty("message").GetString()!);
         var findings = body.GetProperty("findings");
         await Assert.That(findings.GetArrayLength()).IsGreaterThan(0);
-        await Assert.That(findings[0].GetProperty("rule").GetString()).IsEqualTo("OB17");
-        await Assert.That(findings[0].GetProperty("message").GetString()).Contains("void");
+        await Assert.That(findings[0].GetProperty("rule").GetString()).IsEqualTo("EZ3");
+        await Assert.That(findings[0].GetProperty("message").GetString()).Contains("refuses breaking obsidian");
     }
 
     [Test]

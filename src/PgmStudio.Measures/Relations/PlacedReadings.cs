@@ -62,6 +62,28 @@ internal static class PlacedReadings
         ];
     }
 
+    internal static IEnumerable<Reading>? DoorToVoid(Space space, Subject room, Other? against, int broken)
+    {
+        if (space is not { World: { } world, Ground: { } ground }) return null;
+        var doors = RoomFloor.Doors(space.Record, ground, room);
+        if (doors.Count == 0) return null;
+        var near = doors.Select(door => (door.Door, door.Out, Void: Ahead(door.Door, door.Out, broken)
+                .Where(cell => Extent.Void(world, space.Record, cell.X, cell.Z, space.Zones.Floor) && !space.Zones.Zone.Contains(cell)).Cast<Column?>().FirstOrDefault()))
+            .Where(door => door.Void is not null).ToList();
+        if (near.Count == 0) return [];
+        var (at, step, found) = near.MinBy(door => door.Out.StepsTo(door.Void!.Value));
+        var blocks = step.StepsTo(found!.Value);
+        return [new(Value: blocks, Where: [(at.X, at.Y - 1, at.Z), (found.Value.X, at.Y - 1, found.Value.Z)],
+            Says: $"void {Wording.Count(blocks, "block")} from its door at ({at.X}, {at.Z}), at ({found.Value.X}, {found.Value.Z})")];
+    }
+
+    private static IEnumerable<Column> Ahead(WalkPlace door, Column step, int blocks)
+    {
+        var side = new BlockEdge(door.Cell, step).Side;
+        var doorway = ColumnRect.FromSize(door.X, door.Z, 1, 1).Grown(1).Strip(side, -1);
+        return doorway.Strip(side, blocks).Cells().Prepend(step).OrderBy(step.StepsTo);
+    }
+
     internal static IEnumerable<Reading>? FacesOnVoid(Space space, Subject room, Other? against, int broken)
     {
         if (Faces(space, room) is not { } faces || Extent.Box(space.Record, room) is not { } box) return null;

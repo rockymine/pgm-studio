@@ -50,11 +50,10 @@ public sealed class BuildAndComposeGateChainTests
         Wools = [new WoolIntent { Owner = "blue", Color = "blue", Spawn = new Pt(40, 2, 0) }],
     };
 
-    /// <summary><see cref="Intent"/> with a destroyable far past every board here, which the world check refuses.</summary>
-    private static MapIntent DestroyableOffTheBoard() => Intent() with
+    /// <summary><see cref="Intent"/> with the capturing team's spawn, and the wool monument beside it, over the void.</summary>
+    private static MapIntent MonumentOffTheBoard() => Intent() with
     {
-        Destroyables = [new DestroyableIntent { Owner = "red", Name = "farmon", Style = "pillar-1", Materials = "obsidian",
-            Anchor = new Pt(500, 0, 500), Float = 4 }],
+        Spawns = [new SpawnIntent { Team = "red", Point = new Pt(-40, 2, 60), Yaw = 0 }],
     };
 
     private static Dict Doc(params string[] gamemodes) => new()
@@ -104,16 +103,16 @@ public sealed class BuildAndComposeGateChainTests
         await Assert.That(remarks.Any(finding => finding.Rule == ExportRules.NotTraversable)).IsTrue();
     }
 
-    /// <summary>A destroyable far past the board fails a check of the built world, and everything after that check reads
+    /// <summary>A wool monument over the void fails a check of the built world, and everything after that check reads
     /// a goal it refused. Asked to override, the export still answers: a world with the refusal as a complaint, or a refusal,
     /// and never an exception.</summary>
     [Test]
     public async Task A_board_failing_a_world_check_answers_when_its_refusals_are_overridden()
     {
-        var overVoid = DestroyableOffTheBoard();
+        var overVoid = MonumentOffTheBoard();
         var refused = MapExportComposer.BuildAndCompose(Doc(), OneIsland, overVoid);
-        await Assert.That(refused.Refusal?.Findings.Select(finding => finding.Rule)).Contains(ObjectiveRules.Placement)
-            .Because("the destroyable has to fail a world check for this to ask anything");
+        await Assert.That(refused.Refusal?.Findings.Select(finding => finding.Rule)).Contains(ObjectiveRules.WoolMonumentOverVoid)
+            .Because("the monument has to fail a world check for this to ask anything");
 
         var result = MapExportComposer.BuildAndCompose(Doc(), OneIsland, overVoid, overrideRefusals: true);
 
@@ -121,7 +120,7 @@ public sealed class BuildAndComposeGateChainTests
         await Assert.That(result.World).IsNotNull();
         await Assert.That(result.Xml).IsNotNull();
         await Assert.That(result.Remarks!.Any(finding => finding.Refuses)).IsFalse();
-        await Assert.That(result.Remarks!.Any(finding => finding.Rule == ObjectiveRules.Placement)).IsTrue();
+        await Assert.That(result.Remarks!.Any(finding => finding.Rule == ObjectiveRules.WoolMonumentOverVoid)).IsTrue();
     }
 
     /// <summary>Code past an overridden check may read what the check refused. Where it cannot go on, the export
@@ -129,12 +128,12 @@ public sealed class BuildAndComposeGateChainTests
     [Test]
     public async Task An_export_that_cannot_go_past_an_overridden_refusal_answers_that_refusal()
     {
-        var result = MapExportComposer.BuildAndCompose(Doc(), OneIsland, DestroyableOffTheBoard(),
+        var result = MapExportComposer.BuildAndCompose(Doc(), OneIsland, MonumentOffTheBoard(),
             decorate: _ => throw new InvalidOperationException("reads the goal the world check refused"), overrideRefusals: true);
 
         await Assert.That(result.Refusal).IsNotNull();
         await Assert.That(result.Refusal!.Error).IsEqualTo("objective placement");
-        await Assert.That(result.Refusal!.Findings.Select(finding => finding.Rule)).Contains(ObjectiveRules.Placement);
+        await Assert.That(result.Refusal!.Findings.Select(finding => finding.Rule)).Contains(ObjectiveRules.WoolMonumentOverVoid);
     }
 
     /// <summary>And a fault with no refusal behind it is the studio's own, so it propagates.</summary>

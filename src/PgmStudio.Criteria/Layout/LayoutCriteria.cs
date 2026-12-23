@@ -109,6 +109,22 @@ public static class LayoutCriteria
         new MeasureAsked(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Least, MeasuredPlaces.Room), Limit.Least("middle zone to wool room", BuildZoneCriteria.WoolClearance, MeasureUnit.Blocks),
         LayoutRules.MidZoneNearWool) with { Subject = Subject.Region(BoardRegions.MiddleZone), Against = PieceKinds.WoolRoom };
 
+    /// <summary>A gap at a wool room toward the front is at least 14 blocks wide.</summary>
+    public static readonly Criterion WoolRoomFrontGap = Gap("woolRoomFrontGap", "A gap at a wool room toward the front is at least 14 blocks wide.",
+        PieceKinds.WoolRoom, MeasuredPlaces.GapTowardFront, FrontGap, LayoutRules.RoomFrontGapWidth);
+
+    /// <summary>A gap at a wool room toward its own side is at least 12 blocks wide.</summary>
+    public static readonly Criterion WoolRoomHomeGap = Gap("woolRoomHomeGap", "A gap at a wool room toward its own side is at least 12 blocks wide.",
+        PieceKinds.WoolRoom, MeasuredPlaces.GapTowardHome, HomeGap, LayoutRules.RoomHomeGapWidth);
+
+    /// <summary>A gap at a spawn toward the front is at least 14 blocks wide.</summary>
+    public static readonly Criterion SpawnFrontGap = Gap("spawnFrontGap", "A gap at a spawn toward the front is at least 14 blocks wide.",
+        PieceKinds.Spawn, MeasuredPlaces.GapTowardFront, FrontGap, LayoutRules.RoomFrontGapWidth);
+
+    /// <summary>A gap at a spawn toward its own side is at least 12 blocks wide.</summary>
+    public static readonly Criterion SpawnHomeGap = Gap("spawnHomeGap", "A gap at a spawn toward its own side is at least 12 blocks wide.",
+        PieceKinds.Spawn, MeasuredPlaces.GapTowardHome, HomeGap, LayoutRules.RoomHomeGapWidth);
+
     /// <summary>The nearest wool is 22 to 147 blocks of walk from the crossing.</summary>
     public static readonly Criterion WoolFromCrossing = Walk("woolFromCrossing", "The wool nearest to the crossing is 22 to 147 blocks of walk from it.",
         PieceKinds.WoolRoom, MeasureValue.Least, BoardRegions.Crossing, new Limit("wool to crossing", 22, 147, MeasureUnit.Blocks), LayoutRules.WoolFrontDistance);
@@ -147,9 +163,17 @@ public static class LayoutCriteria
         LandMeetsByEdge, CrossingCount, SharedSteppingStones, TeamSteppingStones, TeamSideCuts, HoleCount, FrontLineCount,
         FrontLineWidth, LaneWidth, LaneLength, MiddleZoneWidth, MiddleZoneLength,
         FrontLineNarrow, FrontLineShare, HoleWidth, TeamGapWidth, VoidHop, CorridorWidth, ApproachWallMouth,
-        SpawnFromCrossing, WoolOffCrossing, WoolOffSpawn, MiddleZoneOffWoolRooms, WoolFromCrossing, FarthestWoolFromCrossing, WoolCrossingRatio,
+        SpawnFromCrossing, WoolOffCrossing, WoolOffSpawn, MiddleZoneOffWoolRooms, WoolRoomFrontGap, WoolRoomHomeGap, SpawnFrontGap, SpawnHomeGap, WoolFromCrossing, FarthestWoolFromCrossing, WoolCrossingRatio,
         WoolSpawnRatio, WoolSpawnSpread, WoolFrontBalance, GroundOffWays, SharedAttackWay,
     ];
+
+    private const int FrontGap = 14;
+
+    private const int HomeGap = 12;
+
+    private static Criterion Gap(string name, string asks, string room, string found, int least, string alias) =>
+        Complaint(name, asks, new MeasureAsked(MeasureName.Extent, MeasureWay.Across, MeasureValue.Least, found), Limit.Least("gap at a room", least, MeasureUnit.Blocks), alias)
+            with { Subject = Subject.Region(room) };
 
     private static Criterion Report(string name, string asks, MeasureAsked reads, Other against, Limit limit, string alias, Divisor? over = null) =>
         new(name, CriteriaGroups.Layout, asks, Subject.Map, reads, null, [limit], against, Alias: alias, Over: over);

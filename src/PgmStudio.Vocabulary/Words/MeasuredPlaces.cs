@@ -99,11 +99,26 @@ public static class MeasuredPlaces
     /// <summary>Narrow void beside a zone.</summary>
     public const string Slits = "slits";
 
-    /// <summary>The ends of the middle zone against the front.</summary>
-    public const string ZoneEnds = "ends of the zone";
+    /// <summary>The part of the front that ground joins or a zone spans.</summary>
+    public const string CrossedFront = "crossed front";
 
-    /// <summary>Coasts facing each other over open void.</summary>
-    public const string Coasts = "facing coasts";
+    /// <summary>The rows of a zone past the land it touches.</summary>
+    public const string PastTheLand = "past the land";
+
+    /// <summary>The land beside a goal over the void.</summary>
+    public const string LandBeside = "land beside";
+
+    /// <summary>The land on the second nearest side.</summary>
+    public const string SecondLand = "land on a second side";
+
+    /// <summary>The void in front of a door.</summary>
+    public const string VoidAhead = "void ahead of a door";
+
+    /// <summary>The gap at a room toward the front.</summary>
+    public const string GapTowardFront = "gap toward the front";
+
+    /// <summary>The gap at a room toward its own side.</summary>
+    public const string GapTowardHome = "gap toward home";
 
     /// <summary>The sides of a room on the void.</summary>
     public const string FacesOnVoid = "faces on the void";
@@ -184,7 +199,7 @@ public static class MeasuredPlaces
         Door, OpenSky, Copy, LooseBlocks, HeldAtCorner, StandingPlaces, Corner,
         ZoneEdge, Room, TeamGap, VoidHop, Step, ShapeEnd, Edge,
         Lip, FlatFace, Neck, TeamLand, Floor, Pits, Void,
-        ZoneOverVoid, Slits, ZoneEnds, Coasts, FacesOnVoid, LaidOver, Lost,
+        ZoneOverVoid, Slits, CrossedFront, PastTheLand, LandBeside, SecondLand, VoidAhead, GapTowardFront, GapTowardHome, FacesOnVoid, LaidOver, Lost,
         LostByAProp, InsideWalls, OwnMaterial, LostToAGoal, LostByAGoal, UnlikeItsImage, Regions,
         Teams, FrontLine, Hole, StatedZone, WallMouth, ClosedVoid, Lane,
         MiddleZone, NeededWidth, Chest, Parts, UnusedTurns, Uneditable, WayOut,

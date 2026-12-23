@@ -47,11 +47,35 @@ public sealed class BuildZoneCriteriaTests
     }
 
     [Test]
-    public async Task A_zone_stopping_short_at_one_end_does_not_close_the_front()
+    [Arguments(12, true)]
+    [Arguments(11, false)]
+    public async Task A_zone_crosses_the_front_from_three_fifths_of_it_up(int rows, bool met)
     {
-        var failing = Failing(Coasts(), Zone(Box(10, 0, 23, 13)));
-        await Assert.That(failing.Select(judgement => judgement.Criterion)).Contains(BuildZoneCriteria.ZoneClosesFront);
-        await Assert.That(At(failing.Single(judgement => judgement.Criterion == BuildZoneCriteria.ZoneClosesFront))).IsEqualTo((16, 13));
+        var failing = Failing(Coasts(), Zone(Box(10, 0, 23, rows - 1)));
+        await Assert.That(failing.All(judgement => judgement.Criterion != BuildZoneCriteria.FrontIsCrossed)).IsEqualTo(met);
+        if (!met) await Assert.That(At(failing.Single(judgement => judgement.Criterion == BuildZoneCriteria.FrontIsCrossed))).IsEqualTo((16, rows));
+    }
+
+    [Test]
+    [Arguments(0, 0, false)]
+    [Arguments(8, 0, false)]
+    [Arguments(8, 5, true)]
+    [Arguments(14, 0, true)]
+    public async Task Land_and_zone_cross_the_front_together_and_wide_land_needs_no_zone(int land, int zone, bool met)
+    {
+        var world = Coasts();
+        foreach (var (x, z) in Box(10, 0, 23, land - 1)) world.SetBlock(x, 0, z, Blocks.Bedrock);
+        var asked = Failing(world, Zone(zone == 0 ? [] : Box(10, land, 23, land + zone - 1)));
+
+        await Assert.That(asked.All(judgement => judgement.Criterion != BuildZoneCriteria.FrontIsCrossed)).IsEqualTo(met);
+    }
+
+    [Test]
+    public async Task Two_zones_at_the_ends_of_the_front_cross_it_with_void_between_them()
+    {
+        var zone = Box(10, 0, 23, 4);
+        zone.UnionWith(Box(10, 15, 23, 19));
+        await Assert.That(Failing(Coasts(), Zone(zone)).Select(judgement => judgement.Criterion)).DoesNotContain(BuildZoneCriteria.FrontIsCrossed);
     }
 
     [Test]
@@ -98,12 +122,12 @@ public sealed class BuildZoneCriteriaTests
     public async Task A_strait_on_a_slant_is_read_across_the_line_between_the_teams()
     {
         var whole = Zone(StraitZone(60), redX: -20, redZ: -20, blueX: 20, blueZ: 20);
-        var shortZone = Failing(Strait(), Zone(StraitZone(30), redX: -20, redZ: -20, blueX: 20, blueZ: 20));
+        var shortZone = Failing(Strait(), Zone(StraitZone(20), redX: -20, redZ: -20, blueX: 20, blueZ: 20));
 
         await Assert.That(BuildZones.Front(new Space(new WorldProvenance(), Strait(), Standing: Standing.Stated(whole)))!.Axis).IsEqualTo("slant");
         await Assert.That(Failing(Strait(), whole)).IsEmpty();
         await Assert.That(shortZone.Select(judgement => judgement.Criterion))
-            .Contains(BuildZoneCriteria.ZoneClosesFront);
+            .Contains(BuildZoneCriteria.FrontIsCrossed);
     }
 
     private static WalkGround CoastGround() =>

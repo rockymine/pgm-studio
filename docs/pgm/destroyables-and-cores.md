@@ -530,7 +530,7 @@ floats nothing. The stamper lays the structure over whatever ground is inside th
 and no defence chest, which would stand inside the box. An absent `grounded` is false and keeps the float.
 
 **The float check (`OB37`) and the plate check (`ST6`) do not ask a grounded monument.** The void rule
-(`OB38`) still does, and the region is still the box the stamper filled (OB8).
+(`EZ3`) still does, and the region is still the box the stamper filled (OB8).
 
 A seal of end stone 10 by 11 by 6 with its floor at y 14 and its centre on x −55, z 0 is stated so, and its box
 runs from (−59, 14, −2) to (−50, 24, 3):
@@ -665,7 +665,7 @@ unwinnable; what is wrong is a goal contested from ground nobody may build up to
 get there — at the most a goal may float (OB22), only a structure taller than the clearance leaves can top out
 over the ceiling, which in practice means a tall core casing rather than a destroyable.
 
-**OB17 and OB30 — a goal may stand almost anywhere, and there are exactly three places it may not.** A destroyable and
+**EZ3 and OB30 — a goal may stand almost anywhere, and there are exactly three places it may not.** A destroyable and
 a core are unlike a wool in how freely they sit: no room, no per-team monument, nothing that binds them to a
 particular piece — and, since `B128`, not even a piece at all, for a marker placed by absolute board position.
 What bounds them is where the map's own rules would make them unbreakable, and all three cases are decided by
@@ -676,10 +676,15 @@ the plan layer and the stamper for exactly that reason).
 The export-time gate judges every goal over the ground the rasterizer actually produced, an absolutely placed
 goal included, and refuses a void placement outside every build region.
 
-*Over the void* (`OB17`). The build slice applies `block_place=deny(void)` to the complement of the build areas, so
+*Over void outside every build region* (`EZ3`). The build slice applies `block_place=deny(void)` to the complement of the build areas, so
 blocks hanging off the land cannot be broken and the objective can never be completed. A one-block pillar at
 the very edge of an island is fine; the 4×4 cube centred on the same block is not. Inside a build area the rule is not
 applied, so a goal may stand over the void there.
+
+**A goal over the void is held by the land beside it.** Three criteria complain of one that is not. `goalBesideLand`
+asks for land on two of its sides, at most 5 blocks off, two sides at a corner included. `goalClearOfEdge` asks for 1
+block of void between the goal and any land, so a goal half over land is named. `goalOverLandBeside` asks that its
+lowest block lies 2 to 6 blocks over that land.
 
 *Inside a spawn* (`OB30`). Spawn protection emits `block="never"` over the shared `spawns` union — not "enemies may not
 break" but **nobody** may, the attacking team included. Where the spawn holds ore the rule is restated as
@@ -697,10 +702,10 @@ The refusals are **errors, not lint**, so an agent driving the export is stopped
 than shipping a map that cannot be won. Only the
 columns the room was stamped on count, whatever the size of the ground prepared around it.
 
-**Each of the three is stated once.** `ObjectivePlacement` holds the void: `MapExportComposer` asks it over the
-ground the rasterizer produced, where a subtract, a modifier or a later edit of the sketch shows. The criteria
+**Each of the three is stated once.** `GoalEdits` holds the void: it asks the written block rules whether the goal's
+material may be broken in each of its columns. The criteria
 `goalOutsideSpawns` and `goalOutsideWoolRooms` hold the two rooms, and are met where no column of a goal lies in
-the rectangle round the room's blocks. Every finding carries `OB17` or `OB30` as its rule id, and a wool monument with no ground under it
+the rectangle round the room's blocks. Every finding carries `EZ3` or `OB30` as its rule id, and a wool monument with no ground under it
 carries `OB31`. The export gate answers **409** rather than the round-trip's plain 500.
 
 **A wool takes one monument for each capturing team (`OB32`).** Its monument is a block region named for the
@@ -733,9 +738,9 @@ kit an author hand-edits away from it.
 an objective one, raised by the dressing pass. It is not a refusal: the prop is
 declined and the map exports, because a prop is removable where a misplaced goal is not. A second
 export-time refusal, `OB20` — a declared `<gamemode>` outside PGM's own closed enum, checked by
-`MapExportComposer` before `OB17` — is stated in full above, at `OB7`: it exists because `OB7`'s own "not the truth" was once
+`MapExportComposer` before the world checks — is stated in full above, at `OB7`: it exists because `OB7`'s own "not the truth" was once
 misread as "unvalidated", and `MetaGenerator` wrote a joined, space-separated value on that reading (`B155`).
-`configure.md` carries the endpoint-facing summary, the same split as `OB17`.
+`configure.md` carries the endpoint-facing summary, the same split as for a goal's place.
 
 ---
 

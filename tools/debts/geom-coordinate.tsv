@@ -66,7 +66,6 @@ src/PgmStudio.Build/Composition/Boards/BoardCompiler.cs	BoardCompiler.FanYaw	4
 src/PgmStudio.Build/Composition/Boards/BoardCompiler.cs	BoardCompiler.FannedBbox	5
 src/PgmStudio.Build/Composition/Boards/BoardVoids.cs	BoardVoids.Bounds	2
 src/PgmStudio.Build/Composition/Boards/BoardVoids.cs	BoardVoids.Cells	4
-src/PgmStudio.Build/Composition/Boards/BoardEdges.cs	BoardEdges.Check	2
 src/PgmStudio.Build/Composition/Boards/Refinement.cs	Refinement.AtEveryImage	4
 src/PgmStudio.Build/Composition/Boards/ComposedBoard.cs	BoardMarkers.Block	2
 src/PgmStudio.Build/Composition/Boards/ComposedBoard.cs	BoardMarkers.Cell	2
@@ -80,7 +79,6 @@ src/PgmStudio.Build/Composition/Envelope.cs	Envelope.Derive	2
 src/PgmStudio.Build/Composition/Boards/PieceDoors.cs	PieceDoors.OpenSides	2
 src/PgmStudio.Build/Composition/ShapeCatalog.cs	ShapeCatalog.PatternKey	9
 src/PgmStudio.Build/Composition/Shapes/CompoundEdges.cs	CompoundEdges.Classify	30
-src/PgmStudio.Build/Composition/Shapes/CompoundEdges.cs	CompoundEdges.Crossings	2
 src/PgmStudio.Build/Composition/Shapes/CompoundEdges.cs	CompoundEdges.PartKind	6
 src/PgmStudio.Build/Composition/Shapes/CompoundEdges.cs	CompoundEdges.PieceCells	4
 src/PgmStudio.Build/Composition/Shapes/CompoundEdges.cs	CompoundEdges.SplitByClearance	20
@@ -125,9 +123,6 @@ src/PgmStudio.Build/Reading/SketchGround.cs	SketchGround.Distance	4
 src/PgmStudio.Build/Reading/SketchGround.cs	SketchGround.Of	4
 src/PgmStudio.Build/Reading/SketchLayoutCheck.cs	SketchLayoutCheck.Columns	2
 src/PgmStudio.Build/Reading/SketchLayoutCheck.cs	SketchLayoutCheck.TooLarge	3
-src/PgmStudio.Build/Reading/SketchSeamCheck.cs	SketchSeamCheck.DoorSpan	2
-src/PgmStudio.Build/Reading/SketchSeamCheck.cs	SketchSeamCheck.Stitched	2
-src/PgmStudio.Build/Reading/SketchSeamCheck.cs	SketchSeamCheck.Walls	8
 src/PgmStudio.Build/Reading/TeamTerritory.cs	TeamTerritory.DamageAt	4
 src/PgmStudio.Build/Reading/TerrainThemeScope.cs	TerrainThemeScope.Interior	4
 src/PgmStudio.Build/Reading/WoolDoors.cs	WoolDoors.Side	10
@@ -222,7 +217,6 @@ src/PgmStudio.Export/ClaimRaster.cs	ClaimRaster.Render	2
 src/PgmStudio.Export/ClaimRaster.cs	ClaimRaster.RenderSeats	2
 src/PgmStudio.Export/ClaimRaster.cs	ClaimRaster.Seat	2
 src/PgmStudio.Export/ClaimRaster.cs	ClaimRaster.Stops	8
-src/PgmStudio.Export/MapExportComposer.cs	MapExportComposer.CheckGoalsFloat	2
 src/PgmStudio.Export/StagedWorld.cs	StagedWorld.SideBySide	4
 src/PgmStudio.Export/ThemeCensus.cs	ThemeCensus.Compute	2
 src/PgmStudio.Export/WorldChecks.cs	WorldChecks.BedrockLiesUnderGround	4
