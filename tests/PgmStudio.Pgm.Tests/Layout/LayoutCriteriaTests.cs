@@ -1,5 +1,3 @@
-using PgmStudio.Build.Reading;
-using PgmStudio.Build.Sketch;
 using PgmStudio.Criteria;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
@@ -60,16 +58,9 @@ public sealed class LayoutCriteriaTests
 
         var judged = Asked(wool, LayoutCriteria.FrontLineWidth, 0, 1).Single();
         await Assert.That(judged.Subject.Word).IsEqualTo(BoardRegions.FrontLine);
-        await Assert.That(judged.Measured).IsEqualTo(WidestFront("rotate-wide-frontline"));
+        await Assert.That(judged.Measured).IsEqualTo(60);
         await Assert.That(CriteriaCatalogue.Judge(destroy, LayoutCriteria.FrontLineWidth)).IsEmpty();
         await Assert.That(CriteriaCatalogue.Judge(destroy, LayoutCriteria.FrontLineCount)).IsNotEmpty();
-    }
-
-    private static int WidestFront(string fixture)
-    {
-        var intent = BoardTestSupport.LoadIntent($"{fixture}.intent.json");
-        var board = BoardReading.Structure(ProjectedLayout.Of(BoardTestSupport.ReadFixture($"{fixture}.layout.json"), intent), intent)!;
-        return board.FrontlineRuns.Max(run => run.Width) * board.Cell;
     }
 
     // A block of land with a lane leaving it eastward, narrowed to a neck halfway, and the room at its end.

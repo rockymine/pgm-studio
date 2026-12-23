@@ -24,7 +24,7 @@ public static class BoardEdges
     public static IEnumerable<Finding> Check(BoardStructure board, IReadOnlySet<string> goalOwners)
     {
         var goalPieces = goalOwners;
-        var frontPieces = board.FrontlineRuns.SelectMany(run => run.Edges).Select(edge => board.Filled[edge.Inside].Owner).ToHashSet(StringComparer.Ordinal);
+        var frontPieces = board.Fronts.SelectMany(front => front).Select(edge => board.Filled[edge.Inside].Owner).ToHashSet(StringComparer.Ordinal);
         var reported = new HashSet<(string, string, int)>();
         foreach (var space in board.Spaces)
         {

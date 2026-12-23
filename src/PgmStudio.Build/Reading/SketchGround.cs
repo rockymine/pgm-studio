@@ -34,11 +34,9 @@ public static class SketchGround
             {
                 Cells = room.Cells.Select(Coarse).ToHashSet(),
                 Walls = (room.Walls ?? new HashSet<(int, int)>()).GroupBy(Coarse).Where(group => group.Count() > half).Select(group => group.Key).ToHashSet(),
-                MarkerX = room.MarkerX / cell, MarkerZ = room.MarkerZ / cell,
             })
             .ToList();
-        return new BoardGround(cell, filled, build, [], blocks.SpawnOwners, blocks.WoolOwners, rooms,
-            [.. filled.Where(entry => entry.Value.K == 0).Select(entry => entry.Key)]);
+        return new BoardGround(cell, filled, build, blocks.SpawnOwners, blocks.WoolOwners, rooms);
     }
 
     private static T Most<T>(IEnumerable<T> values) where T : notnull =>
@@ -75,17 +73,16 @@ public static class SketchGround
         var units = wools.Select(wool => wool.Stamp.Unit).Distinct().ToList();
         var enclosures = wools.Count == 0 ? [] : SketchRasterizer.Enclosures(layoutJson);
         var rooms = wools.Where(wool => wool.Protection.Count > 0)
-            .Select(wool => new BoardWoolRoom(units.IndexOf(wool.Stamp.Unit), wool.Stamp.Image,
-                wool.Protection.SelectMany(ring => ring.Cells()).ToHashSet(), wool.Spawn.X, wool.Spawn.Z,
-                WallsRound(enclosures, wool)))
+            .OrderBy(wool => units.IndexOf(wool.Stamp.Unit)).ThenBy(wool => wool.Stamp.Image)
+            .Select(wool => new BoardWoolRoom(wool.Protection.SelectMany(ring => ring.Cells()).ToHashSet(), WallsRound(enclosures, wool)))
+            .Where(room => room.Cells.Count > 0)
             .ToList();
 
         // A room's ground is its owner's however the regions overlap, so a spawn sharing ground with a wool is both.
         HashSet<string> OwnersOf(IEnumerable<RegionRing> regions) =>
             regions.SelectMany(ring => ring.Cells()).Where(filled.ContainsKey).Select(cell => filled[cell].Owner).ToHashSet(StringComparer.Ordinal);
-        return new BoardGround(1, filled, build, [],
-            OwnersOf(spawns.SelectMany(spawn => spawn.Protection)), OwnersOf(wools.SelectMany(wool => wool.Protection)), rooms,
-            [.. filled.Where(entry => entry.Value.K == 0).Select(entry => entry.Key)]);
+        return new BoardGround(1, filled, build,
+            OwnersOf(spawns.SelectMany(spawn => spawn.Protection)), OwnersOf(wools.SelectMany(wool => wool.Protection)), rooms);
     }
 
     private static HashSet<(int, int)> WallsRound(IReadOnlyList<Enclosure> enclosures, WoolIntent wool) =>

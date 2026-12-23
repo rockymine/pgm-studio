@@ -30,4 +30,32 @@ public readonly record struct BlockEdge(Column Inside, Column Outside)
                     yield return new BlockEdge(column, beside);
         }
     }
+
+    /// <summary>The edges joined corner to corner into chains, in the order their first edges are given.</summary>
+    public static IReadOnlyList<IReadOnlyList<BlockEdge>> Chains(IEnumerable<BlockEdge> edges)
+    {
+        var chainAt = new Dictionary<Column, List<(BlockEdge Edge, int Place)>>();
+        foreach (var (edge, place) in edges.Select((edge, place) => (edge, place)))
+        {
+            var met = edge.Ends.Select(end => chainAt.GetValueOrDefault(end)).OfType<List<(BlockEdge Edge, int Place)>>().Distinct().OrderByDescending(chain => chain.Count).ToList();
+            var into = met.FirstOrDefault() ?? [];
+            into.Add((edge, place));
+            foreach (var other in met.Skip(1))
+            {
+                into.AddRange(other);
+                foreach (var end in other.SelectMany(joined => joined.Edge.Ends)) chainAt[end] = into;
+            }
+            foreach (var end in edge.Ends) chainAt[end] = into;
+        }
+        return [.. chainAt.Values.Distinct().Select(chain => chain.OrderBy(joined => joined.Place).ToList()).OrderBy(chain => chain[0].Place).Select(chain => chain.Select(joined => joined.Edge).ToList())];
+    }
+
+    private Column[] Ends
+    {
+        get
+        {
+            var low = new Column(Math.Max(Inside.X, Outside.X), Math.Max(Inside.Z, Outside.Z));
+            return [low, Inside.X == Outside.X ? low.Shifted(1, 0) : low.Shifted(0, 1)];
+        }
+    }
 }

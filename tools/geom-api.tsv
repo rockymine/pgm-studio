@@ -44,6 +44,7 @@ BlockCuboid.Size	A2	Its extent along all three axes.
 BlockCuboid.TryParse(string?,BlockCuboid)	A2	The wire form a caller states a volume in: six comma-separated integers, x0,y0,z0,x1,y1,z1, the two corners of a PGM cuboid, so the far corner is one past the last block.	geom-word
 BlockCuboid.Width	A2	How many blocks it spans east–west.	
 BlockEdge	O8	One block edge, from a column to the column beside it across that edge.	
+BlockEdge.Chains(IEnumerable<BlockEdge>)	O8	The edges joined corner to corner into chains, in the order their first edges are given.	
 BlockEdge.Leaving(IEnumerable<Column>,Func<Column,bool>)	O8	Every edge from a column of columns to a column beside it that inside does not hold, in the order the columns are given and, round each, east, west, south, north.	
 BlockEdge.Seams(IEnumerable<Column>,Func<Column,TOwner?>)	O8	Every edge between two columns owner gives different owners, each once: from a column of columns to the column east of it and to the one south of it.	
 BlockEdge.Side	O8	The side of the inner column the edge lies on.	
