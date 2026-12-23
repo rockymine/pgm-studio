@@ -39,7 +39,7 @@ public static class Images
         bool LeftOut((int X, int Z) cell, int y) => record.BlockAt(cell.X, y, cell.Z)?.Piece.Kind is { } kind && without.Contains(kind);
     }
 
-    /// <summary>The columns of a piece without a copy of it or equal ground at their image, or null without a symmetry.</summary>
+    /// <summary>The columns of a piece without a copy or equal ground at their image, or null without a symmetry.</summary>
     public static IReadOnlyList<(int X, int Z)>? Alone(Space space, Subject subject)
     {
         if (space.Mirror is not { Order: > 1 } fold) return null;
