@@ -1,4 +1,5 @@
-﻿using PgmStudio.Intent;
+﻿using PgmStudio.Build.Reading;
+using PgmStudio.Intent;
 using PgmStudio.Build.Painting;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
@@ -440,9 +441,7 @@ public static class HouseStyleValidation
             Severity.Complaint, Field: "foundation.footing"));
     }
 
-    /// <summary>HS14 for one roof form, at the path it was stated at — a building's roof, a porch's canopy, or a
-    /// wing's own roof where it names one. One answer for all three, so a lean-to is named wherever it is
-    /// stated.</summary>
+    /// <summary>What is wrong with the roof form stated at a path.</summary>
     public static Findings CheckRoofForm(RoofForm form, string field) =>
         FieldCheck.Of(HouseStyleFields.Form, new PartAt<RoofForm>(field, form));
 
@@ -505,8 +504,7 @@ public static class HouseStyleValidation
                 Severity.Complaint, Field: floor));
     }
 
-    /// <summary>Every material a floor is laid in, with the field it was named in: the plate's top course, each
-    /// storey's deck, and the field, border and inlay of every floor surface.</summary>
+    /// <summary>Every material a floor is laid in, with its field.</summary>
     internal static IEnumerable<(string Field, TerrainMaterial Material)> FloorMaterials(HouseStyle style)
     {
         yield return ("foundation.plate", style.Foundation.Deck);
@@ -526,9 +524,7 @@ public static class HouseStyleValidation
         }
     }
 
-    /// <summary>Every surface a building shows outside, with the field it was named in: each band of the
-    /// building's wall and of every storey's own, every head course, the gable where one is named, the roof,
-    /// its verge and a porch canopy laid in its own material.</summary>
+    /// <summary>Every material a building shows outside, with its field.</summary>
     internal static IEnumerable<(string Field, TerrainMaterial Material)> Faces(HouseStyle style)
     {
         foreach (var band in style.Wall.Stack.Bands) yield return ("wall", band.Material);
@@ -545,8 +541,7 @@ public static class HouseStyleValidation
         if (style.Porch?.Canopy is { } canopy) yield return ("porch.canopy", canopy);
     }
 
-    /// <summary>Every material a style names, with the field it was named in — its <see cref="Faces"/> and what
-    /// it stands on and is framed in besides. What a check about the material rather than the role reads.</summary>
+    /// <summary>Every material a style names, floors aside, with its field.</summary>
     internal static IEnumerable<(string Field, TerrainMaterial Material)> NamedMaterials(HouseStyle style)
     {
         foreach (var face in Faces(style)) yield return face;
@@ -561,10 +556,7 @@ public static class HouseStyleValidation
         if (style.Beams.Block >= 0) yield return ("beams.block", new SolidMaterial(style.Beams.Block, style.Beams.Data));
     }
 
-    /// <summary>Whether <paramref name="windows"/>'s <see cref="WindowStyle.Block"/> is the kind its
-    /// <see cref="WindowStyle.Form"/> needs, standalone — what a storey style checks itself with, off the same
-    /// <see cref="WindowStyle"/> a house window is, before the storey has a house around it to compose
-    /// into.</summary>
+    /// <summary>What is wrong with the block of a window stated at a path.</summary>
     public static Findings CheckWindow(string field, WindowStyle windows) =>
         FieldCheck.Of(HouseStyleFields.Window, new PartAt<WindowStyle>(field, windows));
 

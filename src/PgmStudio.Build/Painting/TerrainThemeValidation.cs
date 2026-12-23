@@ -1,4 +1,5 @@
-﻿using PgmStudio.Minecraft.Palette;
+﻿using PgmStudio.Build.Reading;
+using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Painting;
@@ -139,9 +140,7 @@ public static class TerrainThemeValidation
         }
     }
 
-    /// <summary>Every material in a tree with the path it sits at, the root included. The walk both the
-    /// empty-member read and the brush read run over, so a pattern reachable by one is reachable by
-    /// both.</summary>
+    /// <summary>Every material in a tree with its path, the root included.</summary>
     internal static IEnumerable<(TerrainMaterial? Material, string Path)> Nodes(TerrainMaterial? material, string path)
     {
         yield return (material, path);

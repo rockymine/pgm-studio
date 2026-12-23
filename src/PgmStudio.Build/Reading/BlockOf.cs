@@ -1,7 +1,7 @@
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Build.Painting;
+namespace PgmStudio.Build.Reading;
 
 /// <summary>Blocks that are all in a group, or all outside it.</summary>
 /// <param name="Group">The group as a sentence names one block of it: "a log".</param>

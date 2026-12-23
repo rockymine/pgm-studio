@@ -84,7 +84,6 @@ public sealed record NumberIn(string Unit = "", double? Least = null, double? Mo
             : new(Written(number), $"has {Of(row.Noun)}{Counted(number)}, {beyond}", new Measurement(number, Least, Most));
     }
 
-    // A count is its own noun: "has 2 points", against "has a radius of 2 blocks".
     private string Of(string noun) =>
         noun == Unit ? "" : $"{("aeiou".Contains(noun[0]) ? "an" : "a")} {noun} of ";
 

@@ -51,7 +51,7 @@ public static class IntentFields
     private static FieldRow<MapIntent> Stated(string field, string noun, string rule, Severity verdict, Func<MapIntent, bool> stated,
         IReadOnlyList<string>? subjects = null) =>
         new FieldRow<MapIntent, object?>(Document, field, noun, rule, verdict, new AnyValue(),
-            intent => [new(field, stated(intent) ? intent : null, Map, subjects)], MustState: true);
+            intent => [new(field.Split(',')[0], stated(intent) ? intent : null, Map, subjects)], MustState: true);
 
     private static IEnumerable<FieldPlace<string?>> Wools(MapIntent intent, string field, Func<WoolIntent, string?> read) =>
         (intent.Wools ?? []).Select((wool, at) => (wool, at)).Where(entry => IntentCheck.Authored(entry.wool.Stamp))

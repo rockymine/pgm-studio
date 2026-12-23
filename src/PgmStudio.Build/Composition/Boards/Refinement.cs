@@ -319,7 +319,7 @@ public sealed record Refinement
             if (edit.Layout is { } drawn) { layoutJson = drawn; continue; }
             if (edit.Refusal is { } refused) { findings.Add(refused.AsComplaint()); continue; }
             findings.AddRange(FieldCheck.Of(RefinementFields.Named, new NamedId(RefinementFields.ShapeLayer, $"addShapes[{index}].layer",
-                $"`addShapes[{index}]`", layerId, [.. SketchLayout.Stack(SketchLayout.Stated(layoutJson)).Select(layer => layer.Id).OfType<string>()],
+                $"`addShapes[{index}]`", layerId, LayoutFields.LayerIds(layoutJson),
                 shape["id"]?.GetValue<string>() is { } id ? [id] : null)));
         }
         return layoutJson;

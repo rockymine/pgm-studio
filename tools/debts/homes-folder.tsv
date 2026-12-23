@@ -40,7 +40,6 @@ src/PgmStudio.Build/Dressing/TreeTemplate.cs	-	1
 src/PgmStudio.Build/Dressing/WayThrough.cs	-	1
 src/PgmStudio.Build/Houses/BuildingPlan.cs	-	1
 src/PgmStudio.Build/Houses/HouseBlockKinds.cs	-	1
-src/PgmStudio.Build/Houses/HouseNames.cs	-	1
 src/PgmStudio.Build/Houses/HouseStamper.cs	-	1
 src/PgmStudio.Build/Houses/HouseStyle.cs	-	1
 src/PgmStudio.Build/Houses/HouseStyleJson.cs	-	1

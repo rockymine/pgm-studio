@@ -27,7 +27,6 @@ public static class XmlFields
             doc => Dicts(Entries(doc, "shops")).Select(shop => Text(shop, "id"))),
         Shop("shopkeepers[].region", "region", doc => Entries(doc, "shopkeepers"), "a shopkeeper",
             doc => (doc.GetValueOrDefault("regions") as Dict)?.Keys ?? Enumerable.Empty<string>()),
-        // The studio writes no actions, so no id of one is stated.
         Shop("shops[].categories[].icons[].action", "action", doc => Dicts(Entries(doc, "shops"))
             .SelectMany(shop => Dicts(Entries(shop, "categories"))).SelectMany(category => Entries(category, "icons")), "a shop icon", _ => []),
     ];

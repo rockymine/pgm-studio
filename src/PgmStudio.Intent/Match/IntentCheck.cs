@@ -94,7 +94,7 @@ public static class IntentCheck
     public static int Teams(MapIntent intent) =>
         intent.Teams is { Count: > 0 } stated ? stated.Count : (intent.Symmetry ?? Fold.None).Order;
 
-    /// <summary>Whether a piece is the one the author placed, not a copy of the symmetry.</summary>
+    /// <summary>Whether the author placed the piece themselves.</summary>
     internal static bool Authored(PieceId stamp) => string.IsNullOrEmpty(stamp.Kind) || stamp.Image == 0;
 
     private static bool AtBack(Pt point, Rectangle region, Fold symmetry)

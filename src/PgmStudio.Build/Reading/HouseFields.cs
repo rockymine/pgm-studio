@@ -1,6 +1,7 @@
+using PgmStudio.Build.Dressing;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Build.Dressing;
+namespace PgmStudio.Build.Reading;
 
 /// <summary>The checked fields of a placed building.</summary>
 public static class HouseFields

@@ -56,7 +56,8 @@ public static class LayoutFields
     [
         new FieldRow<PlacedPaint, double?>(Layout, "paint[].near", "names", TerrainThemeRules.HeldToNothing, Severity.Complaint,
             new NumberIn("names", Least: 1, Most: 1),
-            paint => Held(paint, "", near => (double?)((near.Modifier is { Length: > 0 } ? 1 : 0) + (near.Place is { Length: > 0 } ? 1 : 0)))),
+            paint => Held(paint, "", near => (double?)((near.Modifier is { Length: > 0 } ? 1 : 0) + (near.Place is { Length: > 0 } ? 1 : 0))),
+            Reason: "`near` takes one modifier or one place"),
         new FieldRow<PlacedPaint, string?>(Layout, "paint[].near.modifier", "modifier", TerrainThemeRules.HeldToNothing, Severity.Complaint,
             new StatedId(), paint => Held(paint, ".modifier", near => near.Place is not { Length: > 0 } ? near.Modifier : null),
             Ids: paint => (paint.Layout.Modifiers ?? []).Select(modifier => modifier.Id).ToHashSet(StringComparer.Ordinal)),
@@ -75,6 +76,10 @@ public static class LayoutFields
         SketchLayout.Stack(layout).SelectMany((layer, index) =>
             layer.Groups.Select((group, at) => (group, layer.Id ?? $"layer{index}", $"layers[{index}].layout.groups[{at}]")));
 
+    /// <summary>The ids of the layers a stored layout has.</summary>
+    internal static IReadOnlyCollection<string> LayerIds(string layoutJson) =>
+        [.. SketchLayout.Stack(SketchLayout.Stated(layoutJson)).Select(layer => layer.Id).OfType<string>()];
+
     private static IEnumerable<FieldPlace<string?>> Things(SketchLayout layout, string field, Func<SketchThing, string?> read) =>
         (layout.Things ?? []).Select((thing, index) => new FieldPlace<string?>($"things[{index}].{field}", read(thing),
             thing.Id is { Length: > 0 } id ? $"thing '{id}'" : $"`things[{index}]`", Subject(thing.Id)));
@@ -89,7 +94,6 @@ public static class LayoutFields
         (paint.Layout.Paint ?? []).Select((rule, at) => (rule, at)).Where(entry => entry.rule.Near is not null)
             .Select(entry => new FieldPlace<TValue>($"paint[{entry.at}].near{field}", read(entry.rule.Near!), $"paint rule '{entry.rule.Id}'", [entry.rule.Id]));
 
-    // The dressing is an opaque element here, so its props are read as JSON.
     private static IEnumerable<JsonElement> Props(SketchLayout layout) =>
         layout.Dressing is { ValueKind: JsonValueKind.Object } dressing && dressing.TryGetProperty("props", out var props)
         && props.ValueKind == JsonValueKind.Array ? props.EnumerateArray() : [];
@@ -98,7 +102,6 @@ public static class LayoutFields
         layout.Dressing is { ValueKind: JsonValueKind.Object } dressing && dressing.TryGetProperty("styles", out var styles)
         && styles.ValueKind == JsonValueKind.Object ? styles.EnumerateObject().Select(entry => entry.Name).ToHashSet(StringComparer.Ordinal) : [];
 
-    // A stroke's `style` is the word for its edge; only the clicked kinds name a recipe.
     private static IEnumerable<FieldPlace<string?>> RecipesNamed(SketchLayout layout) =>
         Props(layout).Select((prop, at) => (prop, at))
             .Where(entry => Text(entry.prop, "kind") is "tree" or "boulder" or "house")

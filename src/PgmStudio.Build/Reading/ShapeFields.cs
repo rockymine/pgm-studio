@@ -29,7 +29,6 @@ public static class ShapeFields
     private static readonly string[] Boxes = [ShapeKinds.Rectangle, ShapeKinds.Box];
     private static readonly string[] Standing = [ShapeKinds.Box, ShapeKinds.Cylinder];
 
-    /// <summary>The fields without which a shape draws no ground.</summary>
     private static IReadOnlyList<FieldRow<DrawnShape>> Drawing { get; } =
     [
         Of<string?>("type", "kind", SketchRules.NamesNothing, new WordOf(ShapeKinds.All), shape => shape.Type, mustState: true),
@@ -69,7 +68,6 @@ public static class ShapeFields
         new("layout", field.Length == 0 ? Shape : $"{Shape}.{field}", noun, rule, verdict, takes,
             drawn => [drawn.At(field, read(drawn.Shape))], mustState, Reason: reason);
 
-    // The area a ring encloses. Zero says its vertices are collinear, however many there are.
     private static double Area(double[][] ring)
     {
         var twice = 0.0;

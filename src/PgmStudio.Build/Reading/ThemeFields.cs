@@ -1,6 +1,7 @@
+using PgmStudio.Build.Painting;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Build.Painting;
+namespace PgmStudio.Build.Reading;
 
 /// <summary>The checked fields of a palette.</summary>
 public static class ThemeFields

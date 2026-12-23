@@ -78,14 +78,7 @@ public static class SketchLayoutCheck
     public static Findings Check(string layoutJson, LayoutReading reading = LayoutReading.Ground) =>
         Check(SketchLayout.Stated(layoutJson), reading);
 
-    /// <summary>
-    /// The fault of a board without palettes, terraform and props, or null where it has at least one.
-    ///
-    /// <para>Asked at the <b>finish</b> rather than in <see cref="Check(SketchLayout?, LayoutReading)"/>,
-    /// because a board mid-draw has every right to be bare and only finishing declares the drawing done. That is the same
-    /// reason <c>SK6</c> and <c>SK7</c> live at that stage: it is the last point where what a board does not
-    /// have can still be said.</para>
-    /// </summary>
+    /// <summary>The fault of a board with no palettes, terraform or props, or null.</summary>
     public static Finding? Unfinished(SketchLayout? layout)
     {
         if (layout is null) return null;

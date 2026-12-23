@@ -114,3 +114,5 @@ Editability.SayFor(Verdict,bool)	PgmStudio.Analysis	PgmStudio.Pgm	who may edit a
 Editability.Wrap(string,Say)	PgmStudio.Analysis	PgmStudio.Pgm	who may edit a column is read from the map document alone, so the checks of the document ask it without a scan
 Editability.Named(string)	PgmStudio.Analysis	PgmStudio.Pgm	who may edit a column is read from the map document alone, so the checks of the document ask it without a scan
 Editability.Settle(Say[],int,Say)	PgmStudio.Analysis	PgmStudio.Pgm	who may edit a column is read from the map document alone, so the checks of the document ask it without a scan
+ShopRules	PgmStudio.Export	PgmStudio.Pgm	the rows that check a map document cite it, and they live with the document
+HouseNames	PgmStudio.Build	PgmStudio.Vocabulary	the two word lists a style name is held to are words

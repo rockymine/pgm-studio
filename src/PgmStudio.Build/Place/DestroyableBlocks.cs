@@ -25,7 +25,7 @@ public static class DestroyableBlocks
     /// <summary>The material of a goal too big for obsidian.</summary>
     public const string Bulk = "ender stone";
 
-    /// <summary>The material a goal is built in: the one asked for, or the default, or the bulk one past the limit.</summary>
+    /// <summary>The material a goal is built in, whatever it asked for.</summary>
     public static string Resolve(DestroyableStyle style, string? materials, BlockSize? size = null, BlockSize? core = null)
     {
         var built = string.IsNullOrWhiteSpace(materials) || !IsBuildable(materials) ? DestroyableMaterials.All[0] : materials;

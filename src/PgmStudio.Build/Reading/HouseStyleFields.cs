@@ -1,9 +1,10 @@
+using PgmStudio.Build.Houses;
 using PgmStudio.Build.Painting;
 using PgmStudio.Intent;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Build.Houses;
+namespace PgmStudio.Build.Reading;
 
 /// <summary>A part of a style and the path to it.</summary>
 /// <param name="Field">The path of the part.</param>
