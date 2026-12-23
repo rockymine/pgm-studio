@@ -203,6 +203,7 @@ public sealed class PieceListTests
         var goal = new Piece(new PieceId(PieceKinds.Destroyable, "gone", 0), new Placement(new Frame((0, 0)), new Height.Absolute(9)), Settings: new DestroyableSettings(new BlockSize(1, 1, 1)), Material: "obsidian");
         var chest = new Piece(new PieceId(PieceKinds.Chest, "destroyable:gone", 0), new Placement(new Frame((0, 0)), new Height.Absolute(5)), goal.Id, Settings: new ChestSettings([]));
 
+        site.Lay(goal with { Placement = goal.Placement with { Height = new Height.Absolute(VoxelWorld.MaxHeight) } });
         site.Lay(chest);
         var said = site.Answers.Single(answer => answer.Rule == ExportRules.WithoutItsParent);
         await Assert.That(said.Severity).IsEqualTo(Severity.Decline);
