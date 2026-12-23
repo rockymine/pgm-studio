@@ -1,5 +1,8 @@
 using PgmStudio.Fields.Noise;
 using PgmStudio.Geom;
+using PgmStudio.Measures;
+using PgmStudio.Minecraft.Anvil;
+using PgmStudio.Minecraft.Palette;
 
 namespace PgmStudio.Build.Paint;
 
@@ -11,8 +14,28 @@ namespace PgmStudio.Build.Paint;
 /// <param name="Slope">The ground's degrees, or null where nobody read them.</param>
 /// <param name="There">The block standing at the position.</param>
 /// <param name="Below">The block under the position.</param>
+/// <param name="Around">What lies round it, or null where no mask looks there.</param>
 public readonly record struct MaskPosition(Column Cell, Column Sample, int Top, int Depth = 0,
-    int? Slope = null, (int Id, int Data) There = default, (int Id, int Data) Below = default);
+    int? Slope = null, (int Id, int Data) There = default, (int Id, int Data) Below = default, MaskSurroundings? Around = null)
+{
+    /// <summary>The course of the position.</summary>
+    public int Y => Top - Depth;
+
+    /// <summary>The position at another course of the column, with the blocks that stand there; it has to know its surroundings.</summary>
+    public MaskPosition At(int course) => this with
+    {
+        Depth = Top - course,
+        There = Block(BlockRead.Of(Around!.World, Cell.X, course, Cell.Z)),
+        Below = Block(Cover.BlockUnder(Around.World, Cell.X, course, Cell.Z)),
+    };
+
+    private static (int Id, int Data) Block(BlockRead read) => (read.Id, read.Data);
+}
+
+/// <summary>What lies round a position, for the masks that look beside it.</summary>
+/// <param name="World">The world it stands in.</param>
+/// <param name="SampleOf">The column whose noise a column shares.</param>
+public sealed record MaskSurroundings(IBlockSource World, Func<int, int, Column> SampleOf);
 
 /// <summary>Says yes or no for a block position: whether anything is laid there.</summary>
 public abstract record Mask
@@ -68,15 +91,28 @@ public sealed record CellsMask(IReadOnlySet<Column> Cells) : Mask
 /// <summary>The blocks standing at a position or under it.</summary>
 /// <param name="Blocks">The blocks that pass; one without data passes in every variant.</param>
 /// <param name="Below">Whether the block under the position is asked.</param>
-public sealed record BlockMask(IReadOnlyList<(int Id, int? Data)> Blocks, bool Below = false) : Mask
+/// <param name="Not">Whether every other block passes instead.</param>
+public sealed record BlockMask(IReadOnlyList<(int Id, int? Data)> Blocks, bool Below = false, bool Not = false) : Mask
 {
     /// <inheritdoc/>
     public override bool Holds(in MaskPosition position)
     {
         var (id, data) = Below ? position.Below : position.There;
         for (var index = 0; index < Blocks.Count; index++)
-            if (Blocks[index].Id == id && (Blocks[index].Data ?? data) == data) return true;
-        return false;
+            if (Blocks[index].Id == id && (Blocks[index].Data ?? data) == data) return !Not;
+        return Not;
+    }
+}
+
+/// <summary>Positions with nothing solid at any of their four sides.</summary>
+/// <param name="Open">The blocks that count as nothing, beside air.</param>
+public sealed record OpenSidesMask(BlockTag Open) : Mask
+{
+    /// <inheritdoc/>
+    public override bool Holds(in MaskPosition position)
+    {
+        var (world, y) = (position.Around!.World, position.Y);
+        return position.Cell.Beside().All(side => BlockRead.Of(world, side.X, y, side.Z) is var block && (block.IsAir || block.Is(Open)));
     }
 }
 
@@ -110,4 +146,21 @@ public sealed record DrawMask(double Share, uint Seed) : Mask
     /// <inheritdoc/>
     public override bool Holds(in MaskPosition position) =>
         PatternNoise.Unit(position.Sample.X, position.Sample.Z, Seed) < Share;
+}
+
+/// <summary>Single columns drawn one by one, of which no two lie side by side.</summary>
+/// <param name="Share">The share of columns drawn, neighbours included.</param>
+/// <param name="Seed">The draw's seed.</param>
+public sealed record LoneDrawMask(double Share, uint Seed) : Mask
+{
+    /// <inheritdoc/>
+    public override bool Holds(in MaskPosition position)
+    {
+        var (sample, sampleOf) = (position.Sample, position.Around!.SampleOf);
+        var mine = Drawn(sample);
+        return mine < Share && !position.Cell.Beside().Select(beside => sampleOf(beside.X, beside.Z))
+            .Any(beside => beside != sample && Drawn(beside) is var other && other < Share && other <= mine);
+    }
+
+    private double Drawn(Column sample) => PatternNoise.Unit(sample.X, sample.Z, Seed);
 }

@@ -13,7 +13,7 @@ public partial class Rules
     [Inject] private IJSRuntime JS { get; set; } = default!;
     [Inject] private StudioAccess Access { get; set; } = default!;
 
-    /// <summary>The rule the address opens on: <c>/rules?rule=EX1</c>.</summary>
+    /// <summary>The name or the id of the rule the address opens on: <c>/rules?rule=EX1</c>.</summary>
     [SupplyParameterFromQuery(Name = "rule")] public string? Asked { get; set; }
 
     private enum Kind { All, Checks, Layout }
@@ -28,8 +28,7 @@ public partial class Rules
         (Kind.Layout, "Layout"),
     ];
 
-    private IReadOnlyDictionary<string, RuleDto>? rules;
-    private IReadOnlyList<CriterionDto> criteria = [];
+    private IReadOnlyList<RuleDto>? rules;
     private ElementReference list;
 
     private string query = "";
@@ -57,15 +56,14 @@ public partial class Rules
         if (rules is null)
         {
             rules = await Book.RulesAsync();
-            criteria = await Book.CriteriaAsync();
             try { admin = await Access.IsAdminAsync(); } catch (HttpRequestException) { admin = false; }
         }
-        if (Asked is not null && Asked != selected && rules.ContainsKey(Asked))
+        if (RuleBook.Find(rules, Asked) is { } asked && asked.Name != selected)
         {
-            selected = Asked;
+            selected = asked.Name;
             reveal = true;
         }
-        selected ??= Shown.FirstOrDefault()?.FirstOrDefault()?.Rule;
+        selected ??= Shown.FirstOrDefault()?.FirstOrDefault()?.Name;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -76,17 +74,16 @@ public partial class Rules
         await JS.InvokeVoidAsync("studio.revealSelected", list);
     }
 
-    private RuleDto? Selected => selected is not null && rules is not null ? rules.GetValueOrDefault(selected) : null;
+    private RuleDto? Selected => rules is null ? null : RuleBook.Find(rules, selected);
 
-    /// <summary>The rules the filters let through, by family in the order a map is made.</summary>
     private List<IGrouping<string, RuleDto>> Shown =>
-        (rules?.Values ?? []).Where(rule => Passes(rule, Facet.None))
-            .GroupBy(rule => rule.Family)
-            .OrderBy(family => RuleWords.FamilyRank(family.Key)).ThenBy(family => family.Key, StringComparer.Ordinal)
+        (rules ?? []).Where(rule => Passes(rule, Facet.None))
+            .GroupBy(rule => rule.Group)
+            .OrderBy(group => Array.IndexOf(CriteriaGroups.All, group.Key))
             .ToList();
 
     private IEnumerable<RuleConcern> AllConcerns =>
-        (rules?.Values ?? []).SelectMany(Concerns).Distinct()
+        (rules ?? []).SelectMany(Concerns).Distinct()
             .OrderBy(RuleWords.ConcernLabel, StringComparer.Ordinal);
 
     private string CountText
@@ -111,18 +108,18 @@ public partial class Rules
     private bool Passes(RuleDto rule, Facet ignore)
     {
         if (query.Trim() is { Length: > 0 } words
-            && !rule.Rule.Contains(words, StringComparison.OrdinalIgnoreCase)
-            && !rule.Means.Contains(words, StringComparison.OrdinalIgnoreCase)) return false;
+            && !new[] { rule.Name, rule.Rule, rule.Means, rule.Asks }
+                .Any(text => text?.Contains(words, StringComparison.OrdinalIgnoreCase) == true)) return false;
         if (ignore != Facet.Kind && !IsKind(rule, kind)) return false;
         if (ignore != Facet.Category && category is not null && rule.Category != category) return false;
         if (ignore != Facet.Concerns && !concerns.All(Concerns(rule).Contains)) return false;
         return true;
     }
 
-    private int Count(Func<RuleDto, bool> keep) => (rules?.Values ?? []).Count(keep);
+    private int Count(Func<RuleDto, bool> keep) => (rules ?? []).Count(keep);
 
-    private List<CriterionDto> MeasuredAs(RuleDto rule) =>
-        criteria.Where(criterion => criterion.Rule == rule.Rule && criterion.Limits.Count > 0).ToList();
+    private IEnumerable<RuleDto> SameQuestion(RuleDto rule) =>
+        rule.Question is null ? [] : (rules ?? []).Where(other => other.Question == rule.Question);
 
     private void PickKind(Kind value)
     {
@@ -158,7 +155,7 @@ public partial class Rules
         var by = rule.LevelSource switch
         {
             RuleLevelSources.Mode => "set by the studio's minimal mode",
-            RuleLevelSources.Tier => "because the studio measures this family rather than enforcing it",
+            RuleLevelSources.Tier => "because the studio measures this rule rather than enforcing it",
             RuleLevelSources.Config => "set in the studio's configuration",
             RuleLevelSources.Studio => "set by an admin",
             _ => "",
@@ -168,7 +165,7 @@ public partial class Rules
             RuleLevels.Refuse => $"Stops the work wherever a check asks, {by}.",
             RuleLevels.Hint => $"Never stops the work: the finding is shown beside the result, {by}.",
             RuleLevels.Measure => $"Never stops the work: the finding is shown as the number it measured against its range, {by}.",
-            _ => "Stops the work where a check raises it as a problem, and shows beside the result where it is a warning.",
+            _ => RuleWords.VerdictSays(rule),
         };
     }
 
@@ -179,9 +176,9 @@ public partial class Rules
     {
         settingLevel = true;
         levelError = null;
-        var updated = await Book.SetLevelAsync(rule.Rule, level);
+        var set = rule.Rule is { } id && await Book.SetLevelAsync(id, level);
         settingLevel = false;
-        if (updated is null)
+        if (!set)
         {
             levelError = "Couldn't change the level. Try again.";
             return;

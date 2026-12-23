@@ -1,8 +1,8 @@
 /**
  * A rule id leads somewhere, and a check list reads by rule.
  *
- * The rules page answers `/rules?rule=ID` by opening on that rule, and its filters narrow the list; the studio
- * bar links it and the account menu links the API docs for an admin. A check list reads one row per rule, whose id links to
+ * The rules page answers `/rules?rule=NAME`, or an id, by opening on that rule, and its filters narrow the list; the studio
+ * bar links it and the account menu links the API docs for an admin. A check list reads one row per rule, whose name links to
  * that page in a new tab.
  */
 
@@ -16,15 +16,15 @@ checks.section("the rules page opens on the rule it is asked for");
 await page.goto(`${BASE}/rules?rule=EX1`, { waitUntil: "networkidle", timeout: 30000 });
 const selected = page.locator('.rules-row[aria-selected="true"]');
 await selected.waitFor({ timeout: 20000 });
-checks.add("EX1 is the selected row", ((await selected.locator(".rules-row-id").textContent()) ?? "").trim() === "EX1");
+checks.add("the rule of EX1 is the selected row", ((await selected.locator(".rules-row-id").textContent()) ?? "").trim() === "map not traversable");
 const title = ((await page.locator(".rules-d-title b").textContent()) ?? "").trim();
-checks.add("and the rule shown", title === "EX1", title);
+checks.add("and the rule shown", title === "map not traversable", title);
 const action = ((await page.locator(".rules-d-act b").textContent()) ?? "").trim();
 checks.add("its category reads as the action it asks for", action === "Make it playable", action);
 
 const all = await page.locator(".rules-row").count();
-const served = (await api("/rules")).length;
-checks.add("every rule the server answers is listed", all === served, `${all} of ${served}`);
+const served = await api("/rules");
+checks.add("every rule the server answers is listed", all === served.length, `${all} of ${served.length}`);
 
 checks.section("the filters narrow the list");
 await page.locator(".rules-seg button", { hasText: "Layout" }).click();
@@ -32,7 +32,7 @@ const layoutWords = await page.locator(".rules-row-act").allTextContents();
 checks.add("Layout shows only layout rules", layoutWords.length > 0 && layoutWords.every((word) => word === "Layout rule"),
   [...new Set(layoutWords)].join(", "));
 await page.locator(".rules-seg button", { hasText: "All" }).click();
-await page.fill('.rules-rail input[type="search"]', "WL19");
+await page.fill('.rules-rail input[type="search"]', "goal spawn ratio");
 const count = ((await page.locator(".rules-count").textContent()) ?? "").trim();
 checks.add("a search says how many of all it shows", count.startsWith("1 of"), count);
 
@@ -54,8 +54,9 @@ const row = page.locator(".ds-problems-sample .problem-row").first();
 await row.waitFor({ timeout: 20000 });
 const link = row.locator(".problem-id");
 const rule = ((await link.textContent()) ?? "").trim();
+const opened = new URL(await link.getAttribute("href"), BASE).searchParams.get("rule");
 checks.add("the rule id links to its page in a new tab",
-  (await link.getAttribute("href")) === `/rules?rule=${rule}` && (await link.getAttribute("target")) === "_blank", rule);
+  served.some((entry) => entry.name === opened && entry.rule === rule) && (await link.getAttribute("target")) === "_blank", `${rule}: ${opened}`);
 checks.add("the worst row opens first", (await row.getAttribute("open")) !== null);
 
 checks.add("rules is clean", page.faults.length === 0, page.faults.slice(0, 3).join(" | "));

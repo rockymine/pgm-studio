@@ -47,7 +47,6 @@ src/PgmStudio.Build/Painting/PaintRule.cs	-	1
 src/PgmStudio.Build/Painting/PaintRuleClaims.cs	-	1
 src/PgmStudio.Build/Painting/PatternNames.cs	-	1
 src/PgmStudio.Build/Painting/SmoothedGround.cs	-	1
-src/PgmStudio.Build/Painting/SnowCover.cs	-	1
 src/PgmStudio.Build/Painting/SurfacePatches.cs	-	1
 src/PgmStudio.Build/Painting/TerrainPainter.cs	-	1
 src/PgmStudio.Build/Painting/TerrainPalette.cs	-	1

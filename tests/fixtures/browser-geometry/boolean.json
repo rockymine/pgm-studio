@@ -1,0 +1,66 @@
+[
+  {
+    "name": "two squares apart",
+    "function": "computeGroups",
+    "ask": {"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":0,"min_z":0,"max_x":5,"max_z":5},{"id":"b","type":"rectangle","operation":"add","min_x":8,"min_z":0,"max_x":12,"max_z":5}]},
+    "answer": [{"x":0,"z":0,"rows":["#####","#####","#####","#####","#####"]},{"x":8,"z":0,"rows":["####","####","####","####","####"]}]
+  },
+  {
+    "name": "two squares side by side on one edge",
+    "function": "computeGroups",
+    "ask": {"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":0,"min_z":0,"max_x":5,"max_z":5},{"id":"b","type":"rectangle","operation":"add","min_x":5,"min_z":2,"max_x":12,"max_z":7}]},
+    "answer": [{"x":0,"z":0,"rows":["#####.......","#####.......","############","############","############",".....#######",".....#######"]}]
+  },
+  {
+    "name": "two squares at one corner only",
+    "function": "computeGroups",
+    "ask": {"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":0,"min_z":0,"max_x":5,"max_z":5},{"id":"b","type":"rectangle","operation":"add","min_x":5,"min_z":5,"max_x":9,"max_z":9}]},
+    "answer": [{"x":0,"z":0,"rows":["#####","#####","#####","#####","#####"]},{"x":5,"z":5,"rows":["####","####","####","####"]}]
+  },
+  {
+    "name": "a cut through the middle",
+    "function": "computeGroups",
+    "ask": {"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":0,"min_z":0,"max_x":14,"max_z":5},{"id":"b","type":"rectangle","operation":"subtract","min_x":6,"min_z":-1,"max_x":8,"max_z":6}]},
+    "answer": [{"x":0,"z":0,"rows":["######","######","######","######","######"]},{"x":8,"z":0,"rows":["######","######","######","######","######"]}]
+  },
+  {
+    "name": "a ring with an add in its hole",
+    "function": "computeGroups",
+    "ask": {"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":0,"min_z":0,"max_x":14,"max_z":14},{"id":"b","type":"rectangle","operation":"subtract","min_x":3,"min_z":3,"max_x":11,"max_z":11},{"id":"c","type":"circle","operation":"add","center_x":7,"center_z":7,"radius":2,"override":true}]},
+    "answer": [{"x":0,"z":0,"rows":["##############","##############","##############","###........###","###........###","###........###","###........###","###........###","###........###","###........###","###........###","##############","##############","##############"]},{"x":5,"z":5,"rows":[".##.","####","####",".##."]}]
+  },
+  {
+    "name": "a coast and a circle in one",
+    "function": "computeGroups",
+    "ask": {"shapes":[{"id":"a","type":"polygon","operation":"add","vertices":[[0.4,1.7],[5.2,-1.3],[11.6,0.8],[14.1,6.2],[9.7,7.4],[12.3,12.9],[4.8,10.1],[-2.6,12.2],[-1.1,6.6]]},{"id":"b","type":"circle","operation":"add","center_x":14,"center_z":4,"radius":4}]},
+    "answer": [{"x":-2,"z":-1,"rows":["......####..........","....#########.####..","...################.","..##################","..##################","..##################",".###################",".##################.",".###########..####..","############........","#############.......","#####...#####.......","##.........###......",".............#......"]}]
+  },
+  {
+    "name": "a neck thinner than a block",
+    "function": "computeGroups",
+    "ask": {"shapes":[{"id":"a","type":"polygon","operation":"add","vertices":[[0,0],[6,0],[6,5],[12,5.4],[12,0],[18,0],[18,10],[12,10],[12,5.45],[6,5.3],[6,10],[0,10]]}]},
+    "answer": [{"x":0,"z":0,"rows":["######","######","######","######","######","######","######","######","######","######"]},{"x":12,"z":0,"rows":["######","######","######","######","######","######","######","######","######","######"]}],
+    "browser": [{"x":0,"z":0,"rows":["######......######","######......######","######......######","######......######","######......######","######......######","######......######","######......######","######......######","######......######"]}],
+    "why": "The script joins the outlines, C# the blocks: the neck covers no block centre."
+  },
+  {
+    "name": "a gap thinner than half a block",
+    "function": "computeGroups",
+    "ask": {"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":0,"min_z":0,"max_x":5,"max_z":5},{"id":"b","type":"rectangle","operation":"add","min_x":5.4,"min_z":0,"max_x":10,"max_z":5}]},
+    "answer": [{"x":0,"z":0,"rows":["##########","##########","##########","##########","##########"]}],
+    "browser": [{"x":0,"z":0,"rows":["#####","#####","#####","#####","#####"]},{"x":5,"z":0,"rows":["#####","#####","#####","#####","#####"]}],
+    "why": "The script joins the outlines, C# the blocks: the gap holds no block centre."
+  },
+  {
+    "name": "mirror_d2",
+    "function": "computeMirrorPreview",
+    "ask": {"symmetry":{"mode":"mirror_d2","centerX":3.5,"centerZ":-2},"ring":[[0.4,1.7],[5.2,-1.3],[11.6,0.8],[14.1,6.2],[9.7,7.4],[12.3,12.9],[4.8,10.1],[-2.6,12.2],[-1.1,6.6]]},
+    "answer": [[[-0.2,1.1],[2.8,-3.7],[0.7,-10.1],[-4.7,-12.6],[-5.9,-8.2],[-11.4,-10.8],[-8.6,-3.3],[-10.7,4.1],[-5.1,2.6]]]
+  },
+  {
+    "name": "rot_90",
+    "function": "computeMirrorPreview",
+    "ask": {"symmetry":{"mode":"rot_90","centerX":3.5,"centerZ":-2},"ring":[[0.4,1.7],[5.2,-1.3],[11.6,0.8],[14.1,6.2],[9.7,7.4],[12.3,12.9],[4.8,10.1],[-2.6,12.2],[-1.1,6.6]]},
+    "answer": [[[-0.2,-5.1],[2.8,-0.3],[0.7,6.1],[-4.7,8.6],[-5.9,4.2],[-11.4,6.8],[-8.6,-0.7],[-10.7,-8.1],[-5.1,-6.6]],[[6.6,-5.7],[1.8,-2.7],[-4.6,-4.8],[-7.1,-10.2],[-2.7,-11.4],[-5.3,-16.9],[2.2,-14.1],[9.6,-16.2],[8.1,-10.6]],[[7.2,1.1],[4.2,-3.7],[6.3,-10.1],[11.7,-12.6],[12.9,-8.2],[18.4,-10.8],[15.6,-3.3],[17.7,4.1],[12.1,2.6]]]
+  }
+]

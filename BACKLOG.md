@@ -138,6 +138,39 @@ what is gathered here is the parked and dormant slices of the same surface.
   overstates a diagonal band: a 45 degree band 10 blocks across has a bounding square of its whole length. Measure
   the narrowest width over the area's own columns (`PieceArea.Columns`).
 
+- [ ] **TS268 — The canvas shows the blocks the map gets.** The blocks of a map are the ones C# lays, so a canvas that
+  shows others is a fault of the script. The client project references `PgmStudio.Geom`: the scripts ask it for the
+  blocks, and nothing is ported a second time. `rasterize.js` and `SketchRasterizer` differ in
+  `tests/fixtures/browser-geometry/rasterize.json`, each case with its `why`:
+  - An image whose edge runs through block centres: the triangle (2,2) (10,2) (2,10) under `rot_180` gets 8 blocks
+    more in the browser, (-3,-10) to (-10,-3). A round cut of radius 3 at (7,7) shifts 4 blocks under `mirror_x`.
+  - A line of radius 5 round the bend (0,0) (12,0) (12,6) (0,6) misses 22 blocks in the browser, (1,1) among them. A
+    tapered line has 20 more there, a rough one 15 more and 1 fewer, a closed one 9 fewer.
+  - A circle of radius 5.5 or with its centre between blocks: `Math.round` against C#'s round to even.
+  - A box tilted 40 degrees lacks 24 blocks in the browser, a sunk sphere has 60 too many.
+  - A centre a quarter block off the grid, a layer that states no groups.
+  - *Waits for the author:* a line that states no radius lays nothing in C# and is drawn 4 wide in the browser.
+
+- [ ] **TS269 — Picking and editing on the canvas answer as the server does.** *Waits for the author: which answer is
+  right, case by case.* Before a script changes, one sheet of pictures shows both answers side by side. The cases with
+  a `browser` field in `shape.json`, `outline-points.json`, `stroke.json` and `region-convert.json` of
+  `tests/fixtures/browser-geometry`:
+  - `withMidpoint` puts a point on a whole block, `InsertVertex` at the exact middle: 4 against 3.5 on an edge of 7.
+  - `withoutPoint` lets a ring fold over itself, `RemoveVertex` refuses it.
+  - `containsPoint` holds all four edges of a rectangle and measures a circle's radius.
+  - `toBounds` leaves out the bulge of a curved edge, and `splitShape` drops the curves: 51 blocks of the example.
+  - `snapShape` takes 0.5 to 1, `Rectangle.Rounded` to 0. It is the same half as the circle on half blocks in TS268.
+  - `surfaceHeights` in `slope.js` has no C# answer: the browser alone turns a slope into heights. It holds the same
+    least height of 1 and rounding to a block as the private `SketchGeometryEdit.Reheight`.
+  - `strokeRing` rounds the ends of a closed line, `toRing` and C# outline a turned box differently, and
+    `regionToBounds2d` keeps swapped corners.
+
+- [ ] **TS270 — What makes two shapes one group.** *Waits for the author.* `boolean.js` and `polygon.js` join the
+  outlines, `Columns.Components` and `ShapeRelation` the blocks. A neck under half a block wide joins two halves in
+  the browser and no block stands in it. A gap of 0.4 blocks parts two squares whose blocks touch. Two squares at one
+  corner meet in `polysOverlap` and do not join in `ShapeRelation`. Cases: `boolean.json` and `polygon.json` in
+  `tests/fixtures/browser-geometry`.
+
 ### Painting terrain
 
 - [ ] **TS51 — A paint scoped to the shape being edited.** `POST /map/{slug}/sketch/paint` paints the whole
@@ -460,6 +493,31 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   way by the piece that owns it, and gives a block the record does not know to `GroundSteps.Rest`. Once every course of the
   ground is a piece, the fallback goes and an ownerless block is a fault. `docs/world-export/sketch-world-export.md`.
 
+- [ ] **WE256 — Snow stacks in layers and moves with the terrain.** `SnowDepths` works out one depth for each column before
+  `OverlayOperations.Lay` lays it, so the snow is a single material. Layered snow needs three things: entries that stack in
+  one column with a depth each, a depth that follows the slope below through the ground's shape, and a mask that asks what
+  the layer beneath is. The author named it as the harder half of the cover. Waits for the ground to become pieces, since
+  the layers ride on them. `docs/world-export/sketch-world-export.md`.
+
+- [ ] **WE257 — The record lists every piece of cover.** `OverlayOperations.Lay` lists a stroke, which has a line for its
+  shape. Flora and the snow of a theme lay blocks under a piece the record's list does not hold, because the list wants a
+  shape. Give both the area they cover as their shape and list them, then drop the test for a line.
+  `docs/world-export/sketch-world-export.md`.
+
+- [ ] **WE258 — A cover's material is the one material format.** `CoverEntry.Material` is a function from a position to the blocks
+  of a stack, because the format of `Build/Paint` lacks two things: a material that answers several courses, such as a
+  cactus or a tall plant, and a pick among block lists by noise, such as the flowers of a meadow. Add both to the format
+  and state every entry of `FloraOverlay`, `SnowOverlay` and `StrokeOverlay` in it. `docs/world-export/sketch-world-export.md`.
+
+- [ ] **WE259 — One place asks what a piece writes over.** `OverlayOperations.Lay` is the only code that asks
+  `Placement.Writes`. `Placer.Place` does not, and trees and chests yield by their own seating. Hold the rule in the
+  commit, so that a piece that yields keeps off standing blocks whoever lays it. `docs/world-export/sketch-world-export.md`.
+
+- [ ] **WE260 — Small ends of the cover.** `MaskPosition.Around` may be null, so a mask that looks beside its position throws when
+  the paint asks it: such a mask says what it needs. `DressingPalette.Stamped` is a block list made by a predicate over
+  ids and belongs with the named block groups. `SnowOverlay.LayerAt` and `SnowOverlay.OpenGround` are readings of the site
+  written in the cover. `docs/world-export/sketch-world-export.md`.
+
 - [ ] **RP130 — A scale word is read once.** The isometric reads
   (`BoardIsometricEndpoint`) and the terrain preview (`TerrainPreviewEndpoints`) each clamp `scale` by hand. Give them one
   reader that takes the least, the most and the absent value. `docs/world-scan/read-backs.md`.
@@ -525,6 +583,11 @@ server's backups.
 circle becomes an ellipse rather than a ring around it. The parser does not read it, and `MapParser.EnsureSupported`
 refuses the five corpus maps using it. Read it with that stretch in `RegionParser` and `RegionFootprint`, and take
 it off the refused list. `docs/pgm/supported-maps.md`.
+
+- [ ] **PG47 — The reader asks a core for its float and its leak together.** A core that states a `leak` and no `float`, or
+  a `float` and no `leak`, gets the default for the other without a word, although the two decide one dig together. Add a
+  `FieldRow` over `placements.cores` that raises `ObjectiveRules.PairedKnobs` (`DC2`), and give that constant its name,
+  group and category. `docs/pgm/destroyables-and-cores.md`. *Evidence: nothing in `src/` raises `DC2`.*
 
 - [ ] **RP155 — The plan migration writes a kind of piece that no longer exists.** `M0110/BoardCompiler.cs` builds each
   wool room's entrance line as `new PieceId("redstoneline", …)`, and `PieceId` refuses any word outside `PieceKinds`,

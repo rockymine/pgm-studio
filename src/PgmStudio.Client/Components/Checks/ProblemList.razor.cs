@@ -38,7 +38,7 @@ public partial class ProblemList
 
     private static readonly ProblemKind[] Order = [ProblemKind.Problem, ProblemKind.OutOfRange, ProblemKind.LeftOut, ProblemKind.Warning, ProblemKind.Report];
 
-    private IReadOnlyDictionary<string, RuleDto> rules = new Dictionary<string, RuleDto>();
+    private IReadOnlyList<RuleDto> rules = [];
     private IReadOnlyList<Problem>? shown;
     private List<Row> rows = [];
     private readonly HashSet<string> open = [];
@@ -113,12 +113,12 @@ public partial class ProblemList
         return new Reading(Said(value), sentence, bar);
     }
 
-    private RuleDto? RuleOf(string? rule) => rule is null ? null : rules.GetValueOrDefault(rule);
+    private RuleDto? RuleOf(Finding said) => RuleBook.Find(rules, said.Name) ?? RuleBook.Find(rules, said.Rule);
 
     /// <summary>What a row says on its one line: the rule's first sentence, else the first finding's own
     /// message.</summary>
     private static string Title(Row row, RuleDto? rule) =>
-        rule is not null ? RuleWords.FirstSentence(rule.Means) : row.Said.Message;
+        rule?.Means is { } means ? RuleWords.FirstSentence(means) : row.Said.Message;
 
     private async Task ToggleAsync(Row row)
     {
