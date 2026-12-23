@@ -2,6 +2,7 @@ using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Build.Composition.Boards;
+using PgmStudio.Build.Reading;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
@@ -38,18 +39,20 @@ public sealed class IntentCheckTests
         Structures = new StructureIntent { IronCubes = [new IronCube(4, 26, true, Stamp(PieceKinds.IronCube, 0), "iron-1")] },
     };
 
+    private static Findings Checked(MapIntent intent) => new([.. IntentCheck.Check(intent), .. StatedPieces.Check(intent)]);
+
     private static IEnumerable<string> Rules(Findings findings) => findings.Select(finding => finding.Rule);
 
     [Test]
     public async Task A_clean_board_breaks_nothing()
     {
-        await Assert.That(IntentCheck.Check(Clean())).IsEmpty();
+        await Assert.That(Checked(Clean())).IsEmpty();
     }
 
     [Test]
     public async Task An_empty_map_has_no_spawn_and_no_objective()
     {
-        var found = IntentCheck.Check(new MapIntent());
+        var found = Checked(new MapIntent());
 
         await Assert.That(Rules(found)).IsEquivalentTo(new[] { ExportRules.NoSpawn, ObjectiveRules.NoObjective });
         await Assert.That(found.Single(finding => finding.Rule == ObjectiveRules.NoObjective).Severity).IsEqualTo(Severity.Complaint);
@@ -58,8 +61,8 @@ public sealed class IntentCheckTests
     [Test]
     public async Task A_flag_or_a_score_box_is_an_objective()
     {
-        var flagged = IntentCheck.Check(new MapIntent { Flags = [new FlagIntent { Team = "red" }] });
-        var scored = IntentCheck.Check(new MapIntent { ScoreBoxes = [new ScoreBoxIntent { Team = "red" }] });
+        var flagged = Checked(new MapIntent { Flags = [new FlagIntent { Team = "red" }] });
+        var scored = Checked(new MapIntent { ScoreBoxes = [new ScoreBoxIntent { Team = "red" }] });
 
         await Assert.That(Rules(flagged)).DoesNotContain(ObjectiveRules.NoObjective);
         await Assert.That(Rules(scored)).DoesNotContain(ObjectiveRules.NoObjective);
@@ -77,7 +80,7 @@ public sealed class IntentCheckTests
             Wools = [Clean().Wools![0] with { Color = "teal" }],
         };
 
-        var found = IntentCheck.Check(intent);
+        var found = Checked(intent);
 
         await Assert.That(Rules(found)).IsEquivalentTo(new[]
         {
@@ -86,7 +89,7 @@ public sealed class IntentCheckTests
         await Assert.That(found.SelectMany(finding => finding.Subjects ?? [])).DoesNotContain("monument-2");
     }
 
-    private static Findings OneGoal(DestroyableIntent goal) => IntentCheck.Check(Clean() with
+    private static Findings OneGoal(DestroyableIntent goal) => Checked(Clean() with
     {
         Destroyables = [goal with { Id = "seal-1", Stamp = Stamp("destroyable", 0) }],
     });
@@ -99,8 +102,8 @@ public sealed class IntentCheckTests
         await Assert.That(OneGoal(block with { Seal = true })).IsEmpty();
         var refused = OneGoal(block).Single();
         await Assert.That(refused.Rule).IsEqualTo(ObjectiveRules.LargerThanThePresets);
-        await Assert.That(refused.Message).IsEqualTo(
-            "monument 'seal-1' is 10 by 11 by 6, more than 4 blocks along a side, and is not a seal");
+        await Assert.That(refused.Subjects!).IsEquivalentTo(new[] { "seal-1" });
+        await Assert.That(refused.Message).Contains("11 blocks on its longest side, at most 4");
         await Assert.That(OneGoal(block with { Size = new BlockSize(4, 4, 4) })).IsEmpty();
     }
 
@@ -199,8 +202,8 @@ public sealed class IntentCheckTests
             Cores = [new CoreIntent { Id = "core-1", Stamp = Stamp("core", 0), Float = blocks }],
         };
 
-        await Assert.That(Rules(IntentCheck.Check(Floating(ObjectiveDefaults.MaxFloat)))).DoesNotContain(ObjectiveRules.FloatCap);
-        var over = IntentCheck.Check(Floating(ObjectiveDefaults.MaxFloat + 1));
+        await Assert.That(Rules(Checked(Floating(ObjectiveDefaults.MaxFloat)))).DoesNotContain(ObjectiveRules.FloatCap);
+        var over = Checked(Floating(ObjectiveDefaults.MaxFloat + 1));
         await Assert.That(over.Where(finding => finding.Rule == ObjectiveRules.FloatCap).SelectMany(finding => finding.Subjects ?? []))
             .IsEquivalentTo(new[] { "monument-1", "core-1" });
     }
@@ -210,9 +213,9 @@ public sealed class IntentCheckTests
     {
         var four = Clean() with { Symmetry = new Fold(FoldMode.Rot90, 50, 30) };
 
-        await Assert.That(Rules(IntentCheck.Check(four))).Contains(ObjectiveRules.TwoTeamOnly);
-        await Assert.That(Rules(IntentCheck.Check(Clean()))).DoesNotContain(ObjectiveRules.TwoTeamOnly);
-        await Assert.That(Rules(IntentCheck.Check(four with { Teams = [new TeamDef { Id = "red" }, new TeamDef { Id = "blue" }] })))
+        await Assert.That(Rules(Checked(four))).Contains(ObjectiveRules.TwoTeamOnly);
+        await Assert.That(Rules(Checked(Clean()))).DoesNotContain(ObjectiveRules.TwoTeamOnly);
+        await Assert.That(Rules(Checked(four with { Teams = [new TeamDef { Id = "red" }, new TeamDef { Id = "blue" }] })))
             .DoesNotContain(ObjectiveRules.TwoTeamOnly).Because("the teams the map states are what PGM counts");
     }
 
@@ -221,8 +224,8 @@ public sealed class IntentCheckTests
     {
         var walled = Clean() with { Structures = new StructureIntent { Walls = [new WallStructure([[14, 20], [22, 20]], 17, Stamp(PieceKinds.Wall, 0), "wall-1")] } };
 
-        await Assert.That(Rules(IntentCheck.Check(walled))).DoesNotContain(LayoutRules.WallWithoutWool);
-        var found = IntentCheck.Check(walled with { Wools = [] }).Single(finding => finding.Rule == LayoutRules.WallWithoutWool);
+        await Assert.That(Rules(Checked(walled))).DoesNotContain(LayoutRules.WallWithoutWool);
+        var found = Checked(walled with { Wools = [] }).Single(finding => finding.Rule == LayoutRules.WallWithoutWool);
         await Assert.That(found.Severity).IsEqualTo(Severity.Complaint);
     }
 
@@ -231,8 +234,8 @@ public sealed class IntentCheckTests
     {
         var forward = Clean() with { Spawns = [Spawn(0, 0, 20), Spawn(1, 76, 80)] };
 
-        await Assert.That(Rules(IntentCheck.Check(forward))).IsEquivalentTo(new[] { LayoutRules.SpawnAtBack });
-        await Assert.That(Rules(IntentCheck.Check(forward with { Symmetry = null }))).DoesNotContain(LayoutRules.SpawnAtBack)
+        await Assert.That(Rules(Checked(forward))).IsEquivalentTo(new[] { LayoutRules.SpawnAtBack });
+        await Assert.That(Rules(Checked(forward with { Symmetry = null }))).DoesNotContain(LayoutRules.SpawnAtBack)
             .Because("a board with no symmetry has no centre for a spawn to stand behind");
     }
 
@@ -246,7 +249,7 @@ public sealed class IntentCheckTests
             House = new RoomHouse { Wings = [.. red.House!.Wings, .. RoomHouse.Over(new Rectangle(12, 26, 23, 30)).Wings] },
         };
 
-        var found = IntentCheck.Check(Clean() with { Spawns = [wide, Spawn(1, 76, 96)] });
+        var found = Checked(Clean() with { Spawns = [wide, Spawn(1, 76, 96)] });
 
         await Assert.That(Rules(found)).IsEquivalentTo(new[] { LayoutRules.BuildingFootprint, LayoutRules.RoomRegionSize });
     }

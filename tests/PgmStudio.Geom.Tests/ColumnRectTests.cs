@@ -72,4 +72,15 @@ public sealed class ColumnRectTests
         await Assert.That(room.ClearTo(new ColumnRect(-5, 6, -2, 9))).IsEqualTo((new Column(-1, 4), new Column(-2, 5)));
         await Assert.That(room.ClearTo(new ColumnRect(4, 0, 8, 4))).IsNull();
     }
+
+    [Test]
+    public async Task The_margin_round_a_rectangle_is_its_narrowest_side_and_negative_past_an_edge()
+    {
+        var room = new ColumnRect(0, 0, 10, 8);
+
+        await Assert.That(room.MarginRound(new ColumnRect(2, 3, 5, 7))).IsEqualTo(1);
+        await Assert.That(room.MarginRound(room)).IsEqualTo(0);
+        await Assert.That(room.MarginRound(new ColumnRect(4, 2, 12, 5))).IsEqualTo(-2);
+        await Assert.That(new Rectangle(0, 1, 5, 4).Centre).IsEqualTo((2.5, 2.5));
+    }
 }

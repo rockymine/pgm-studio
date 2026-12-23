@@ -10,6 +10,17 @@ namespace PgmStudio.Measures;
 /// <summary>The distance between things in space, read off the blocks the build record says each owns.</summary>
 public static class Distance
 {
+    /// <summary>The least columns between a rectangle and the edge of the one it lies in; negative where it reaches past.</summary>
+    public static int ToEdge(StatedRect inner, StatedRect outer) => outer.Rect.MarginRound(inner.Rect);
+
+    /// <summary>How much farther from the mirror's centre a thing stands than a region's middle, along its longer side.</summary>
+    public static double Behind(StatedRect thing, StatedRect region, Fold mirror)
+    {
+        var (at, middle, centre) = region.Rect.Depth >= region.Rect.Width
+            ? (thing.Middle.Z, region.Middle.Z, mirror.CenterZ) : (thing.Middle.X, region.Middle.X, mirror.CenterX);
+        return Math.Abs(at - centre) - Math.Abs(middle - centre);
+    }
+
     /// <summary>How two things lie to each other: the steps, the straight distance and the faces between their blocks.</summary>
     public static BlockRelation Between(WorldProvenance record, PieceId first, PieceId second) =>
         BlockRelation.Of(record.BlocksOf(first), record.BlocksOf(second));

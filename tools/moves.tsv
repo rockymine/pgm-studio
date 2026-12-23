@@ -125,3 +125,8 @@ src/PgmStudio.Render/Colour/	PgmStudio.Build	PgmStudio.Render	the colour of a ki
 src/PgmStudio.Render/Grid/	PgmStudio.Build	PgmStudio.Render	the small block pictures of the library draw finished blocks and lay none
 src/PgmStudio.Render/Isometric/	PgmStudio.Export	PgmStudio.Render	the isometric picture and the x-ray draw a finished world and need no builder
 WingJointRules	PgmStudio.Build	PgmStudio.Vocabulary	the joint criteria cite the older rule ids and stand below Build
+HouseStyleRules	PgmStudio.Build	PgmStudio.Vocabulary	the size and height criteria cite the older rule ids and stand below Build
+HousePropRules	PgmStudio.Build	PgmStudio.Vocabulary	the size and height criteria cite the older rule ids and stand below Build
+BuildCeiling.Of(int)	PgmStudio.Build	PgmStudio.Intent	the height criteria hold a room shell to the build ceiling and stand below Build
+BuildCeiling.Surface(IEnumerable<int>)	PgmStudio.Build	PgmStudio.Intent	the height criteria hold a room shell to the build ceiling and stand below Build
+BuildCeiling	PgmStudio.Build	PgmStudio.Intent	the height criteria hold a room shell to the build ceiling and stand below Build

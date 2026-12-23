@@ -1,4 +1,6 @@
 using PgmStudio.Build.Builder;
+using PgmStudio.Geom;
+using PgmStudio.Measures;
 using System.Text.Json;
 using PgmStudio.Build;
 using PgmStudio.Minecraft;
@@ -59,14 +61,7 @@ public static class RoomStyleScope
         if (style is null) return Findings.None;       // open ground carries no shell to be too tall
         var span = RoomFrames.MinSpan(walled: true);
         var reach = style.TopCourseOver(span, span);
-        if (reach <= BuildCeiling.OverGround) return Findings.None;
-        return new List<Finding>
-        {
-            new(RoomFrameRules.ShellOverCeiling,
-                $"the shell stands {reach} courses over its floor on a footprint of {span} by {span} blocks, "
-                + $"more than the build ceiling of {BuildCeiling.OverGround} courses", Severity.Complaint,
-                Field: field),
-        };
+        return StatedCheck.Of([new StatedRect(LayoutRoles.RoomShell, ColumnRect.FromSize(0, 0, span, span), Top: reach)], field: field);
     }
 
     /// <summary>The style a room's house is stamped in: its own, null for open ground, else the map's, else the built-in.</summary>

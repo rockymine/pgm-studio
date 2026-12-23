@@ -115,6 +115,7 @@ ColumnRect.IsEmpty	A2	Whether it holds no column.
 ColumnRect.LastX	A2	The last column on the x axis, one before MaxX.	
 ColumnRect.LastZ	A2	The last column on the z axis, one before MaxZ.	
 ColumnRect.LongSide	A2	The span of its longer side, in blocks.	
+ColumnRect.MarginRound(ColumnRect)	A2	The fewest columns between inner and any side, negative where it reaches past one.	
 ColumnRect.Scaled(int)	A3	The rect with every bound multiplied by factor, as cells become blocks.	
 ColumnRect.Shifted(int,int)	A2	The rectangle moved by dx and dz.	
 ColumnRect.ShortSide	A2	The span of its shorter side, in blocks.	
@@ -514,6 +515,7 @@ Rectangle	A3	An axis-aligned footprint in world XZ with the bounds a PGM rectang
 Rectangle.Around(IEnumerable<(doubleX,doubleZ)>)	A3	The bounds round every point of points, which must not be empty.	
 Rectangle.Around(IEnumerable<Rectangle>)	A3	The bounds round every rectangle of region; the region must not be empty.	
 Rectangle.Around(Rectangle)	A3	The smallest bounds holding both.	
+Rectangle.Centre	A3	The point halfway between its bounds.	
 Rectangle.Covers(double,double)	A3	Whether the point lies on or inside the footprint, both edges included, as PGM's region holds it.	
 Rectangle.Grown(double)	A3	The bounds with margin added on every side.	
 Rectangle.Holds(Rectangle)	A3	Whether inner's bounds lie within these, edges included.	

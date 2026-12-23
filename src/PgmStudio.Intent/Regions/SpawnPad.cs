@@ -93,6 +93,14 @@ public readonly record struct SpawnPad(int MinX, int MinZ, int Size, bool Shifte
         return Fit(markerX, markerZ, allowed: null, PadUse.Marker);
     }
 
+    /// <summary>The columns a pad of <paramref name="size"/> covers where its marker asks for it, whatever ground holds it.</summary>
+    public static ColumnRect Asked(double markerX, double markerZ, int size)
+    {
+        return ColumnRect.FromSize(Low(markerX), Low(markerZ), size, size);
+
+        int Low(double marker) => IsGridLine(marker) ? (int)marker - size / 2 : (int)Math.Floor(marker) - (size - 1) / 2;
+    }
+
     /// <summary>
     /// The pad a marker asks for, inside the ground it is allowed (<c>WX3</c>/<c>WX4</c>): the parity picks
     /// the size, then the square is clamped to keep both ends inside <paramref name="allowed"/> and flags
@@ -114,11 +122,8 @@ public readonly record struct SpawnPad(int MinX, int MinZ, int Size, bool Shifte
             : use == PadUse.Standing && holdsCentred ? Centred
             : Narrow;
 
-        int IdealMin(double marker) => IsGridLine(marker)
-            ? (int)marker - size / 2
-            : (int)Math.Floor(marker) - (size - 1) / 2;
-        var idealX = IdealMin(markerX);
-        var idealZ = IdealMin(markerZ);
+        var asked = Asked(markerX, markerZ, size);
+        var (idealX, idealZ) = (asked.MinX, asked.MinZ);
         if (allowed is not { } within) return new SpawnPad(idealX, idealZ, size, Shifted: false);
 
         if (size > within.MaxX - within.MinX || size > within.MaxZ - within.MinZ) return null;

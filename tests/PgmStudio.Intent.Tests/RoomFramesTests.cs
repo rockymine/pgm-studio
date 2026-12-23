@@ -37,13 +37,13 @@ public sealed class RoomFramesTests
     }
 
     [Test]
-    public async Task A_room_under_5_blocks_across_is_resolved_with_a_complaint()
+    public async Task A_room_under_5_blocks_across_is_resolved()
     {
         // A 5×5 piece insets to 3×3.
         var frame = RoomFrames.Resolve(new ColumnRect(0, 0, 5, 5), footprint: null, shellBound: true, 2.5, 2.5,
             RoomFrames.EntryDoors([(0, 0, 5, 0)], new ColumnRect(0, 0, 5, 5)), spawn: false, out var raised);
         await Assert.That(frame).IsNotNull();
-        await Assert.That(raised.Select(finding => (finding.Rule, finding.Refuses))).IsEquivalentTo([("WX2", false)]);
+        await Assert.That(raised).IsEmpty();
     }
 
     [Test]

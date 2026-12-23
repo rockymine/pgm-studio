@@ -1,3 +1,4 @@
+using PgmStudio.Criteria;
 using PgmStudio.Build.Builder;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
@@ -96,7 +97,7 @@ public sealed class HousePropTests
         var house = House(0, 0, across - 1, along - 1);
 
         await Assert.That(house.Plan() is null).IsEqualTo(refuses);
-        await Assert.That(house.Check().Select(finding => (finding.Rule, finding.Refuses))).IsEquivalentTo([(HousePropRules.WingShape, refuses)]);
+        await Assert.That(house.Check().Select(finding => (finding.Rule, finding.Refuses))).IsEquivalentTo([(refuses ? HousePropRules.WingWithoutInside : HousePropRules.WingShape, refuses)]);
     }
 
     [Test]
@@ -189,7 +190,7 @@ public sealed class HousePropTests
         var oversizedBox = House("h", null, (0, 0, 5, 11), (6, 0, 24, 3));
         var plan = oversizedBox.Plan();
         await Assert.That(plan).IsNotNull();
-        await Assert.That(plan!.Cells().Count()).IsLessThanOrEqualTo(HouseProp.MaxFootprint);
+        await Assert.That(plan!.Cells().Count()).IsLessThanOrEqualTo(SizeCriteria.LargestHouse);
         await Assert.That(plan.Cells().Count()).IsLessThan((24 - 0 + 1) * (11 - 0 + 1));
     }
 
