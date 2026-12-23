@@ -18,6 +18,12 @@ public static class Walks
     public static WalkPath? Between(WalkPlace from, WalkPlace to, WalkGround ground, MeasureWay way) =>
         Walk.Between(from, to, ground, Aim(way)) is { } path && (way != MeasureWay.WalkOnFoot || path.Cost.Blocks == 0) ? path : null;
 
+    /// <summary>What it costs to walk that way to every place reached from <paramref name="from"/>.</summary>
+    /// <param name="way">One of <see cref="MeasureWays.Walks"/>.</param>
+    public static IReadOnlyDictionary<WalkPlace, WalkCost> Field(WalkPlace from, WalkGround ground, MeasureWay way) =>
+        Walk.Field(from, ground, Aim(way)) is var field && way != MeasureWay.WalkOnFoot ? field
+            : field.Where(reached => reached.Value.Blocks == 0).ToDictionary(reached => reached.Key, reached => reached.Value);
+
     /// <summary>The stretches of a walk, a walked and a built one in turn.</summary>
     public static IReadOnlyList<WalkSegment> Segments(WalkPath path, WalkGround ground)
     {
@@ -33,7 +39,7 @@ public static class Walks
         return segments;
     }
 
-    /// <summary>What the solver is asked for one of the ways.</summary>
+    /// <summary>What the solver is asked for one way; its comfort walk is drawn and has no way.</summary>
     public static WalkAim Aim(MeasureWay way) => way switch
     {
         MeasureWay.ShortestWalk => WalkAim.Travel,

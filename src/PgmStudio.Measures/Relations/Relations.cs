@@ -388,7 +388,7 @@ public static class Relations
     }
 
     /// <summary>Whether a player gets from the first subject to the second, placing blocks where needed.</summary>
-    public static Reading WalkableBetween(Space space, Subject first, Subject second) => Distance.Walked(space, first, second) is not null;
+    public static Reading JoinedByAWalk(Space space, Subject first, Subject second) => Distance.Walked(space, first, second) is not null;
 
     /// <summary>Whether a player standing where one reaches the first subject sees the second.</summary>
     public static Reading InSightOf(Space space, Subject first, Subject second) =>
