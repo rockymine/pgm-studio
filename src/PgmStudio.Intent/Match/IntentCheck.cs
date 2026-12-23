@@ -47,7 +47,7 @@ public static class IntentCheck
     public static bool Authored(PieceId stamp) => string.IsNullOrEmpty(stamp.Kind) || stamp.Image == 0;
 
     /// <summary>An area's two spans as a message says them: its width by its depth.</summary>
-    public static string Spoken(Rectangle area) => $"{area.MaxX - area.MinX:0.#} by {area.MaxZ - area.MinZ:0.#}";
+    public static string Spoken(Rectangle area) => $"{area.Width:0.#} by {area.Depth:0.#}";
 
     private static string Spoken(BlockSize size) => $"{size.Width} by {size.Height} by {size.Depth}";
 }

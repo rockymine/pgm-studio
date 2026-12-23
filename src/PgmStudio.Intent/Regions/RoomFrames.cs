@@ -197,10 +197,11 @@ public sealed record RoomFrame(
     int Wall = 1,
     bool Reflected = false)
 {
-    public int Width => MaxX - MinX;
-    public int Length => MaxZ - MinZ;
     /// <summary>The columns the room stands on.</summary>
     public ColumnRect Footprint => new(MinX, MinZ, MaxX, MaxZ);
+
+    public int Width => Footprint.Width;
+    public int Length => Footprint.Depth;
 
     /// <summary>The floor inside the walls, the whole footprint where no shell stands (<see cref="Wall"/> 0).</summary>
     public ColumnRect Interior => Footprint.Grown(-Wall);
@@ -266,7 +267,7 @@ public static class RoomFrames
     /// <summary>The room raised round a marker that stands on no region: eight blocks a side.</summary>
     public static ColumnRect Default(double markerX, double markerZ)
     {
-        var (x, z) = ObjectiveFootprint.AnchorCell(markerX, markerZ);
+        var (x, z) = ObjectiveFootprint.AnchorCell(new Pt(markerX, 0, markerZ));
         return new ColumnRect(x, z, x, z).Grown(4);
     }
 
@@ -285,13 +286,8 @@ public static class RoomFrames
     public static ColumnRect DefaultFootprint(
         ColumnRect piece, IReadOnlyList<Side> doorEdges, double markerX, double markerZ, bool walled)
     {
-        ColumnRect With(int doorGap)
-        {
-            int Gap(Side side) => doorEdges.Contains(side) ? doorGap : DefaultGap;
-            return new ColumnRect(
-                piece.MinX + Gap(Side.West), piece.MinZ + Gap(Side.North),
-                piece.MaxX - Gap(Side.East), piece.MaxZ - Gap(Side.South));
-        }
+        ColumnRect With(int doorGap) => doorEdges.Distinct()
+            .Aggregate(piece.Grown(-DefaultGap), (room, side) => room.Grown(side, DefaultGap - doorGap));
         for (var gap = DefaultDoorGap; gap > DefaultGap; gap--)
         {
             var candidate = With(gap);
@@ -306,9 +302,7 @@ public static class RoomFrames
     private static bool Seats(ColumnRect footprint, double markerX, double markerZ, bool walled)
     {
         var inset = (walled ? 1 : 0) * (1 + PadWallClearance);
-        var pad = SpawnPad.Fit(markerX, markerZ, new ColumnRect(
-            footprint.MinX + inset, footprint.MinZ + inset, footprint.MaxX - inset, footprint.MaxZ - inset),
-            PadUse.Standing);
+        var pad = SpawnPad.Fit(markerX, markerZ, footprint.Grown(-inset), PadUse.Standing);
         return pad is { Shifted: false };
     }
 
@@ -336,11 +330,11 @@ public static class RoomFrames
     /// <summary>The doors a set of entry segments asks for: one per degenerate rect lying on an edge of
     /// <paramref name="piece"/>, centred on the segment; a segment on no edge asks for none.</summary>
     public static List<AskedDoor> EntryDoors(
-        IEnumerable<(double MinX, double MinZ, double MaxX, double MaxZ)> entries, ColumnRect piece)
+        IEnumerable<Rectangle> entries, ColumnRect piece)
     {
         var doors = new List<AskedDoor>();
         foreach (var entry in entries)
-            if (ClassifyEntry(entry, piece.MinX, piece.MinZ, piece.MaxX, piece.MaxZ) is { } placed)
+            if (ClassifyEntry(entry, piece) is { } placed)
                 doors.Add(new AskedDoor(placed.Edge, (placed.Lo + placed.Hi) / 2));
         return doors;
     }
@@ -364,21 +358,19 @@ public static class RoomFrames
         out Findings raised, int? doorWidth = null)
     {
         List<Finding> findings = [];
-        int pieceMinX = piece.MinX, pieceMinZ = piece.MinZ, pieceMaxX = piece.MaxX, pieceMaxZ = piece.MaxZ;
         var room = footprint ?? DefaultFootprint(
             piece, spawn ? [.. doors.Select(door => door.Edge).Distinct()] : [], markerX, markerZ, shellBound);
-        int minX = room.MinX, minZ = room.MinZ, maxX = room.MaxX, maxZ = room.MaxZ;
         // A shell stands where one is bound and the footprint can carry it. A room too small for walls is not
         // a refusal: its pad, chests and monuments are what a room is, and they need the same floor either
         // way — so the building is simply not there and the rest is. WX2 therefore refuses one span only, the
         // room's own, and a bound shell that could not stand is the caller's to report (it reads Wall).
         var wall = shellBound && !FootprintTooSmall(room, walled: true) ? 1 : 0;
 
-        if (minX < pieceMinX || minZ < pieceMinZ || maxX > pieceMaxX || maxZ > pieceMaxZ)
+        if (piece.MarginRound(room) < 0)
         {
             findings.Add(new Finding(RoomFrameRules.FootprintOffPiece,
-                $"has a footprint from ({minX}, {minZ}) to ({maxX}, {maxZ}) that reaches outside its piece, "
-                + $"which runs from ({pieceMinX}, {pieceMinZ}) to ({pieceMaxX}, {pieceMaxZ})"));
+                $"has a footprint from ({room.MinX}, {room.MinZ}) to ({room.MaxX}, {room.MaxZ}) that reaches outside its piece, "
+                + $"which runs from ({piece.MinX}, {piece.MinZ}) to ({piece.MaxX}, {piece.MaxZ})"));
             raised = findings;
             return null;
         }
@@ -419,7 +411,7 @@ public static class RoomFrames
             var width = DoorWidth(run.Length, doorWidth);
             var lo = asked.Along is { } along
                 ? (int)Math.Round(along - width / 2.0, MidpointRounding.AwayFromZero) is var ideal && along >= side.Min && along <= side.Max
-                    ? Math.Min(Math.Max(ideal, run.Min), run.Max - width)
+                    ? run.Nearest(ideal, width)
                     : ideal
                 : side.Min + (side.Length - width) / 2;
             var door = new RoomDoor(asked.Edge, lo, width, asked.Line);
@@ -434,7 +426,7 @@ public static class RoomFrames
         }
 
         raised = findings;
-        return new ResolvedRoom(new RoomFrame(minX, minZ, maxX, maxZ, pad.Value, cut, wall), iron);
+        return new ResolvedRoom(new RoomFrame(room.MinX, room.MinZ, room.MaxX, room.MaxZ, pad.Value, cut, wall), iron);
     }
 
     /// <summary>The least air a cube keeps between itself and the room shell (WX8): the standing room a
@@ -466,10 +458,12 @@ public static class RoomFrames
     /// it stops reading as a line to hold and becomes a blank face.</summary>
     public const int WallCoursesMax = 4;
 
-    /// <summary>The low edge of the cube an iron marker at <paramref name="marker"/> stands for, on one axis.
-    /// Rounding away from zero keeps a half-block landing symmetric: an orbit image of the cube covers the
-    /// images of its cells rather than a row one block off.</summary>
-    public static int IronCorner(double marker) => (int)Math.Round(marker - IronSpan / 2.0, MidpointRounding.AwayFromZero);
+    /// <summary>The columns of the cube an iron marker stands for, its low corner rounded away from zero.</summary>
+    public static ColumnRect IronCube(double markerX, double markerZ)
+    {
+        static int Low(double marker) => (int)Math.Round(marker - IronSpan / 2.0, MidpointRounding.AwayFromZero);
+        return ColumnRect.FromSize(Low(markerX), Low(markerZ), IronSpan, IronSpan);
+    }
 
     /// <summary>Resolve one iron marker into the cube it stamps (WX8), or an unplaceable marker (WX9). The
     /// cube centres on the marker, put back on the block lattice, and stands where it lands: it fits inside
@@ -486,16 +480,11 @@ public static class RoomFrames
     /// <param name="room">The room's footprint, or null where the piece carries none.</param>
     public static IronResolution PlaceIron(double ironX, double ironZ, ColumnRect piece, ColumnRect? room = null)
     {
-        int cubeMinX = IronCorner(ironX), cubeMinZ = IronCorner(ironZ);
-        int cubeMaxX = cubeMinX + IronSpan, cubeMaxZ = cubeMinZ + IronSpan;
-
-        var onPiece = cubeMinX >= piece.MinX && cubeMinZ >= piece.MinZ
-            && cubeMaxX <= piece.MaxX && cubeMaxZ <= piece.MaxZ;
-        var clearOfRoom = room is not { } shell
-            || shell.MaxX <= cubeMinX - IronGap || shell.MinX >= cubeMaxX + IronGap
-            || shell.MaxZ <= cubeMinZ - IronGap || shell.MinZ >= cubeMaxZ + IronGap;
+        var cube = IronCube(ironX, ironZ);
+        var onPiece = piece.MarginRound(cube) >= 0;
+        var clearOfRoom = room?.Grown(IronGap).Intersect(cube) is null;
         return onPiece && clearOfRoom
-            ? new IronResolution(ironX, ironZ, cubeMinX, cubeMinZ, IronSpan, Placeable: true)
+            ? new IronResolution(ironX, ironZ, cube.MinX, cube.MinZ, IronSpan, Placeable: true)
             : new IronResolution(ironX, ironZ, 0, 0, 0, Placeable: false);
     }
 
@@ -513,7 +502,7 @@ public static class RoomFrames
         var seatRefusal = Unseatable(frame, monuments, "monument seat", Severity.Refusal);
         refusal = seatRefusal ?? chestRefusal;
 
-        IReadOnlyList<(int X, int Z)> chestCells = chests is not null && chestRefusal?.Rule != RoomFrameRules.InteriorCellOutside
+        IReadOnlyList<Column> chestCells = chests is not null && chestRefusal?.Rule != RoomFrameRules.InteriorCellOutside
             ? [.. Absolute(frame, chests).Distinct()]
             : InteriorCorners(frame);
         IReadOnlyList<MonumentSlot> seats = monuments is not null && seatRefusal is null
@@ -524,13 +513,13 @@ public static class RoomFrames
             seats);
     }
 
-    private static List<(int X, int Z)> Absolute(RoomFrame frame, IReadOnlyList<(int Dx, int Dz)> cells) =>
-        [.. cells.Select(cell => ((int X, int Z))new Frame(new Column(frame.MinX, frame.MinZ)).ToMap(new Column(cell.Dx, cell.Dz)))];
+    private static List<Column> Absolute(RoomFrame frame, IReadOnlyList<(int Dx, int Dz)> cells) =>
+        [.. cells.Select(cell => new Frame(new Column(frame.MinX, frame.MinZ)).ToMap(new Column(cell.Dx, cell.Dz)))];
 
     private static Finding? Unseatable(RoomFrame frame, IReadOnlyList<(int Dx, int Dz)>? cells, string what, Severity shared)
     {
         if (cells is null) return null;
-        var taken = new HashSet<(int X, int Z)>();
+        var taken = new HashSet<Column>();
         foreach (var (at, cell) in Absolute(frame, cells).Index())
         {
             var onPad = frame.Pad.Footprint.Contains(cell);
@@ -545,10 +534,10 @@ public static class RoomFrames
         return null;
     }
 
-    private static Side ChestFacing(RoomFrame frame, Side doorEdge, (int X, int Z) cell) =>
+    private static Side ChestFacing(RoomFrame frame, Side doorEdge, Column cell) =>
         RowsFromWall(frame, doorEdge, cell) < RowsFromWall(frame, doorEdge.Opposite(), cell) ? doorEdge.Opposite() : doorEdge;
 
-    private static Side NearestWall(RoomFrame frame, Side doorEdge, (int X, int Z) cell)
+    private static Side NearestWall(RoomFrame frame, Side doorEdge, Column cell)
     {
         var (lowSide, highSide) = doorEdge.AlongX() ? (Side.West, Side.East) : (Side.North, Side.South);
         var leftSide = doorEdge.AlongRunsRight(frame.Reflected) ? lowSide : highSide;
@@ -556,10 +545,10 @@ public static class RoomFrames
         return ranked.MinBy(wall => RowsFromWall(frame, wall, cell));
     }
 
-    private static int RowsFromWall(RoomFrame frame, Side wall, (int X, int Z) cell) =>
+    private static int RowsFromWall(RoomFrame frame, Side wall, Column cell) =>
         -1 - Frame.OfSide(frame.Interior, wall).ToLocal(cell).Z;
 
-    private static IReadOnlyList<(int X, int Z)> InteriorCorners(RoomFrame frame) =>
+    private static IReadOnlyList<Column> InteriorCorners(RoomFrame frame) =>
     [
         (frame.Interior.MinX, frame.Interior.MinZ), (frame.Interior.LastX, frame.Interior.MinZ),
         (frame.Interior.MinX, frame.Interior.LastZ), (frame.Interior.LastX, frame.Interior.LastZ),
@@ -598,22 +587,20 @@ public static class RoomFrames
 
     // An entry rect (degenerate on the seam axis) classified against the piece boundary: which edge it lies
     // on and its along-axis interval. Null when it doesn't sit on this piece's boundary.
-    private static (Side Edge, double Lo, double Hi)? ClassifyEntry(
-        (double MinX, double MinZ, double MaxX, double MaxZ) entry,
-        int pieceMinX, int pieceMinZ, int pieceMaxX, int pieceMaxZ)
+    private static (Side Edge, double Lo, double Hi)? ClassifyEntry(Rectangle entry, ColumnRect piece)
     {
         const double tolerance = 0.01;
         bool On(double a, double b) => Math.Abs(a - b) < tolerance;
         if (On(entry.MinX, entry.MaxX))   // a vertical seam line at x
         {
-            if (On(entry.MinX, pieceMinX)) return (Side.West, entry.MinZ, entry.MaxZ);
-            if (On(entry.MinX, pieceMaxX)) return (Side.East, entry.MinZ, entry.MaxZ);
+            if (On(entry.MinX, piece.MinX)) return (Side.West, entry.MinZ, entry.MaxZ);
+            if (On(entry.MinX, piece.MaxX)) return (Side.East, entry.MinZ, entry.MaxZ);
             return null;
         }
         if (On(entry.MinZ, entry.MaxZ))   // a horizontal seam line at z
         {
-            if (On(entry.MinZ, pieceMinZ)) return (Side.North, entry.MinX, entry.MaxX);
-            if (On(entry.MinZ, pieceMaxZ)) return (Side.South, entry.MinX, entry.MaxX);
+            if (On(entry.MinZ, piece.MinZ)) return (Side.North, entry.MinX, entry.MaxX);
+            if (On(entry.MinZ, piece.MaxZ)) return (Side.South, entry.MinX, entry.MaxX);
             return null;
         }
         return null;

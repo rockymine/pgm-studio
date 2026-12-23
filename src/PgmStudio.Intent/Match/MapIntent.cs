@@ -261,17 +261,6 @@ public readonly record struct WallStructure(
         return cells.Count == 0 ? new ColumnRect(Start.X, Start.Z, Start.X, Start.Z) : ColumnRect.Around(cells);
     }
 
-    /// <summary>The wall on image <paramref name="k"/> of <paramref name="board"/>.</summary>
-    public WallStructure Image(Fold board, int k) => this with
-    {
-        Points = [.. Points.Select(point =>
-        {
-            var (x, z) = board.Point(point[0], point[1], k);
-            return new[] { (int)x, (int)z };
-        })],
-        Stamp = Stamp.At(k),
-    };
-
     /// <summary>Whether <paramref name="other"/> runs through the same corners, either way along.</summary>
     public bool SameLine(WallStructure other) =>
         Corners().SequenceEqual(other.Corners()) || Corners().SequenceEqual(other.Corners().Reverse());
@@ -288,15 +277,7 @@ public readonly record struct WallStructure(
 /// <param name="Layer">The layer whose ground it stands on, or null for the board's ground. A hall's floor is the
 /// layer <c>enclosure &lt;id&gt;</c>; with no layer named, a thing over a hall stands on the ground over its roof.</param>
 [method: JsonConstructor]
-public readonly record struct ChestMarker(int X, int Z, string Facing, PieceId Stamp = default, string Id = "", string? Layer = null)
-{
-    /// <summary>The chest on image <paramref name="k"/> of <paramref name="board"/>.</summary>
-    public ChestMarker Image(Fold board, int k)
-    {
-        var (x, z) = board.ImageCell(X, Z, k);
-        return this with { X = x, Z = z, Facing = SideWords.OfWord(Facing)?.Turned(board.ImageTurn(k)).Word() ?? Facing, Stamp = Stamp.At(k) };
-    }
-}
+public readonly record struct ChestMarker(int X, int Z, string Facing, PieceId Stamp = default, string Id = "", string? Layer = null);
 
 /// <summary>An authored author/contributor: a Minecraft <b>username</b> plus an optional contribution
 /// note; the endpoint resolves the username to a uuid via <c>MojangClient</c> before saving.
@@ -493,9 +474,8 @@ public sealed record SpawnIntent
     {
         var stated = StatedDoor.Asked(Doors);
         if (stated.Count > 0) return stated;
-        var yaw = ((Yaw % 360) + 360) % 360 * Math.PI / 180;
-        return Sides.Nearest(
-            ((int)Math.Round(-Math.Sin(yaw)), (int)Math.Round(Math.Cos(yaw))), Sides.All)
+        var facing = Heading.Direction(Heading.FullTurn(Yaw), pitch: 0);
+        return Sides.Nearest(((int)Math.Round(facing.X), (int)Math.Round(facing.Z)), Sides.All)
             is { } edge ? [new AskedDoor(edge)] : [];
     }
 }
@@ -599,13 +579,6 @@ public readonly record struct StatedDoor(
     public static List<AskedDoor> Asked(IEnumerable<StatedDoor> doors) =>
         [.. doors.Select(door => door.Asked()).OfType<AskedDoor>()];
 
-    /// <summary>The door moved by <paramref name="dx"/>, <paramref name="dz"/>.</summary>
-    public StatedDoor Slid(double dx, double dz) => X is { } x && Z is { } z ? this with { X = x + dx, Z = z + dz } : this;
-
-    /// <summary>The door on the <paramref name="k"/>-th image of a fold, its wall turned with it.</summary>
-    public StatedDoor Fanned(Fold fold, int k) =>
-        Mapped((x, z) => fold.Point(x, z, k), edge => edge.Turned(fold.ImageTurn(k)));
-
     /// <summary>The door carried by a map of points and a map of directions: its point through the one and the
     /// way its wall faces through the other.</summary>
     public StatedDoor Mapped(Func<double, double, (double X, double Z)> point, Func<Side, Side> facing)
@@ -663,7 +636,7 @@ public sealed record RoomHouse
     {
         if (region.Bounds() is not { } ground) return null;
         var footprint = RoomFrames.DefaultFootprint(RegionSpan.Blocks(ground), doorEdges, marker.X, marker.Z, walled: true);
-        return Over(new Rectangle(footprint.MinX, footprint.MinZ, footprint.MaxX, footprint.MaxZ));
+        return Over(footprint);
     }
 
     /// <summary><paramref name="stated"/> where it holds a wing, else <see cref="Default"/> wearing the style it
@@ -693,15 +666,13 @@ public sealed record RoomHouse
             Wings = [.. Wings.Select(wing => Wing(map(RectOf(wing))) with { Spec = wing.Spec with { Ridge = wing.Spec.Ridge?.Turned(turn) } })],
         };
         if (Room is not { } room || moved.Room is not { } image) return moved;
+        var (from, onto) = (new Frame(Column.Holding(room.MinX, room.MinZ)), new Frame(Column.Holding(image.MinX, image.MinZ)));
         List<int[]>? Carried(List<int[]>? cells) => cells is null ? null : [.. cells.Select(cell =>
         {
             if (cell.Length != 2) return cell;
-            var mapped = map(new Rectangle(room.MinX + cell[0], room.MinZ + cell[1], room.MinX + cell[0] + 1, room.MinZ + cell[1] + 1));
-            return new[]
-            {
-                (int)(Math.Floor((mapped.MinX + mapped.MaxX) / 2) - image.MinX),
-                (int)(Math.Floor((mapped.MinZ + mapped.MaxZ) / 2) - image.MinZ),
-            };
+            var (middleX, middleZ) = map(from.ToMap(ColumnRect.FromSize(cell[0], cell[1], 1, 1))).Centre;
+            var (dx, dz) = onto.ToLocal(Column.Holding(middleX, middleZ));
+            return new[] { dx, dz };
         })];
         return moved with { Chests = Carried(Chests), Monuments = Carried(Monuments) };
     }
@@ -709,13 +680,14 @@ public sealed record RoomHouse
     /// <summary>The cells a wing covers, max-exclusive; its corners are floored and inclusive.</summary>
     public static Rectangle RectOf(AuthoredWing wing)
     {
-        var corners = Rectangle.Spanning(Math.Floor(wing.Corners[0][0]), Math.Floor(wing.Corners[0][1]),
-            Math.Floor(wing.Corners[1][0]), Math.Floor(wing.Corners[1][1]));
-        return corners with { MaxX = corners.MaxX + 1, MaxZ = corners.MaxZ + 1 };
+        return ColumnRect.Around(wing.Corners.Take(2).Select(corner => Column.Holding(corner[0], corner[1])));
     }
 
-    private static AuthoredWing Wing(Rectangle cells) =>
-        new([[cells.MinX, cells.MinZ], [cells.MaxX - 1, cells.MaxZ - 1]]);
+    private static AuthoredWing Wing(Rectangle cells)
+    {
+        var last = cells.Shifted(-1, -1);
+        return new([[cells.MinX, cells.MinZ], [last.MaxX, last.MaxZ]]);
+    }
 }
 
 /// <summary>A capture point: the team that captures this wool, and where they place it.</summary>
@@ -1376,8 +1348,12 @@ public static class ObjectiveModes
 }
 
 /// <summary>A world point (spawn location).</summary>
-/// <param name="X">Its east–west position, in blocks.</param>
+/// <param name="X">Its position along x, in blocks.</param>
 /// <param name="Y">Its height.</param>
-/// <param name="Z">Its north–south position.</param>
-public readonly record struct Pt(double X, double Y, double Z);
+/// <param name="Z">Its position along z.</param>
+public readonly record struct Pt(double X, double Y, double Z)
+{
+    public static implicit operator Vec3(Pt at) => new(at.X, at.Y, at.Z);
+    public static implicit operator Pt(Vec3 at) => new(at.X, at.Y, at.Z);
+}
 

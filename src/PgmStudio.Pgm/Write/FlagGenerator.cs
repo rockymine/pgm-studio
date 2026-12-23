@@ -126,8 +126,8 @@ public static class FlagGenerator
         var (x, y, z) = standing.BannerOf(post) is { } banner
             ? new BlockPlace(banner.MinX, banner.MinY, banner.MinZ)
             : Column.BlockHolding(post.At.X, post.At.Y, post.At.Z);
-        const int reach = ObjectiveDefaults.FlagNetReach;
-        return BlockCuboid.FromLast(x - reach, y, z - reach, x + reach, y + ObjectiveDefaults.FlagNetHeight - 1, z + reach);
+        var reached = ColumnRect.FromSize(x, z, 1, 1).Grown(ObjectiveDefaults.FlagNetReach);
+        return new BlockCuboid(reached.MinX, y, reached.MinZ, reached.MaxX, y + ObjectiveDefaults.FlagNetHeight, reached.MaxZ);
     }
 
     private static Dict Post(FlagIntent flag, Standing standing)
@@ -143,7 +143,7 @@ public static class FlagGenerator
     private static Dict Place(FlagPostIntent post, Standing standing)
     {
         var (x, y, z) = standing.BannerOf(post) is { } banner
-            ? (banner.MinX + 0.5, (double)banner.MinY, banner.MinZ + 0.5)
+            ? (banner.CentreX, (double)banner.MinY, banner.CentreZ)
             : (post.At.X, post.At.Y, post.At.Z);
         var place = new Dict { ["point"] = new Dict { ["x"] = x, ["y"] = y, ["z"] = z } };
         if (post.Name.Length > 0) place["name"] = post.Name;
@@ -162,34 +162,37 @@ public static class FlagGenerator
                 return null;
             case FlagCarriers.Absorption:
                 pickup["force"] = true;
-                pickup["effects"] = new List<object?> { Effect("absorption", "3s", 2) };
+                pickup["effects"] = new List<object?> { TeamsGenerator.Effect("absorption", "3s", 2) };
                 return (pickup, null);
             case FlagCarriers.Boost:
                 // Health boost adds four health a level from amplifier 0, so the hearts are taken up to the
                 // even number above ten they reach.
-                var boosted = Math.Max(12, flag.CarrierHearts + flag.CarrierHearts % 2);
+                var boosted = Math.Max(FullHearts + 2, flag.CarrierHearts + flag.CarrierHearts % 2);
                 pickup["force"] = true;
-                pickup["effects"] = new List<object?> { Effect("health boost", "oo", (boosted - 10) / 2 - 1) };
+                pickup["effects"] = new List<object?> { TeamsGenerator.Effect("health boost", "oo", (boosted - FullHearts) / 2 - 1) };
                 var cleared = Kit($"{id}-dropped");
                 cleared["force"] = true;
-                cleared["effects"] = new List<object?> { Effect("health boost", "0", 0) };
+                cleared["effects"] = new List<object?> { TeamsGenerator.Effect("health boost", "0", 0) };
                 return (pickup, cleared);
             default:
-                pickup["max_health"] = (double)Math.Clamp(flag.CarrierHearts, 1, 10) * 2;
+                pickup["max_health"] = (double)Math.Clamp(flag.CarrierHearts, 1, FullHearts) * HealthOfAHeart;
                 var restored = Kit($"{id}-dropped");
-                restored["max_health"] = 20d;
+                restored["max_health"] = (double)FullHearts * HealthOfAHeart;
                 return (pickup, restored);
         }
     }
+
+    /// <summary>The hearts of a player nothing changes.</summary>
+    public const int FullHearts = 10;
+
+    /// <summary>The health points one heart shows.</summary>
+    public const int HealthOfAHeart = 2;
 
     private static Dict Kit(string id) => new()
     {
         ["id"] = id, ["force"] = false, ["clear"] = false,
         ["items"] = new List<object?>(), ["armor"] = new List<object?>(), ["effects"] = new List<object?>(),
     };
-
-    private static Dict Effect(string type, string duration, int amplifier) =>
-        new() { ["type"] = type, ["duration"] = duration, ["amplifier"] = amplifier };
 
     private static List<object?> Kits(Dict doc)
     {

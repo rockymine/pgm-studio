@@ -24,7 +24,6 @@ src/PgmStudio.Api/Services/SketchThemeWrite.cs	SketchThemeWrite.Root(string?)	1
 src/PgmStudio.Api/Services/WorldFolderImport.cs	WorldFolderImport.Refuse(int,string,string,string,string?)	1
 src/PgmStudio.Api/Services/WorldUrlImport.cs	WorldUrlImport.Refuse(int,string,string,string,string?)	1
 src/PgmStudio.Build/Painting/BiomeField.cs	BiomeHash.Of(IEnumerable<byte>)	1
-src/PgmStudio.Build/Painting/PatternNames.cs	PatternNames.Unique(string,ISet<string>)	1
 src/PgmStudio.Build/Painting/SnowCover.cs	SnowCover.Neighbours(Column)	1
 src/PgmStudio.Build/Painting/SurfacePatches.cs	SurfacePatches.Neighbours(Column)	1
 src/PgmStudio.Build/Painting/TerrainTheme.cs	MaterialHash.Of(IEnumerable<T>)	1
@@ -80,7 +79,6 @@ src/PgmStudio.Client/Features/Library/StyleEditor.razor.cs	StyleEditor.OnInitial
 src/PgmStudio.Client/Features/Library/ThemeEditor.razor.cs	ThemeEditor.Knob(Func<ThemeSaveRequest,ThemeSaveRequest>)	1
 src/PgmStudio.Client/Features/Sketch/SketchDressingInspector.razor.cs	SketchDressingInspector.Capitalised(string)	1
 src/PgmStudio.Client/Features/Sketch/SketchModifierList.razor.cs	SketchModifierList.Capitalised(string)	1
-src/PgmStudio.Client/Features/Sketch/SketchPaintRuleSet.cs	SketchPaintRuleSet.SetOrRemove(JsonObject,string,JsonNode?)	1
 src/PgmStudio.Client/Features/Sketch/SketchTool.razor.cs	SketchTool.SetTool(string)	1
 src/PgmStudio.Data/Theme/HousePartStore.cs	HousePartStore.CreatePorchAsync(PorchStyleRow,CancellationToken)	1
 src/PgmStudio.Data/Theme/LoadoutStore.cs	LoadoutStore.CreateAsync(ChestLoadoutRow,CancellationToken)	1
@@ -88,12 +86,3 @@ src/PgmStudio.Data/Theme/PropStyleStore.cs	PropStyleStore.CreateBoulderAsync(Bou
 src/PgmStudio.Data/Theme/PropStyleStore.cs	PropStyleStore.CreateTreeAsync(TreeStyleRow,CancellationToken)	1
 src/PgmStudio.Data/Theme/ThemeStore.cs	ThemeStore.CreateBiomeAsync(BiomePatternRow,CancellationToken)	1
 src/PgmStudio.Data/Theme/ThemeStore.cs	ThemeStore.CreateStyleAsync(StyleRow,CancellationToken)	1
-src/PgmStudio.Pgm/Edit/SpawnEditor.cs	SpawnEditor.EnsureList(Dict,string)	1
-src/PgmStudio.Pgm/Edit/TeamEditor.cs	TeamEditor.EnsureList(Dict,string)	1
-src/PgmStudio.Pgm/Edit/WoolEditor.cs	WoolEditor.EnsureList(Dict,string)	1
-src/PgmStudio.Pgm/Read/MapParser.cs	MapParser.UniqueId(string,HashSet<string>)	1
-src/PgmStudio.Pgm/Write/FlagGenerator.cs	FlagGenerator.Effect(string,string,int)	1
-src/PgmStudio.Pgm/Write/MatchGenerator.cs	MatchGenerator.Set(Dict,string,object?)	1
-src/PgmStudio.Pgm/Write/TeamsGenerator.cs	TeamsGenerator.Effect(string,string,int)	1
-src/PgmStudio.Pgm/Write/TeamsGenerator.cs	TeamsGenerator.IsNumberedChild(string,string)	1
-src/PgmStudio.Pgm/Write/WoolGenerator.cs	WoolGenerator.IsNumberedChild(string,string)	1

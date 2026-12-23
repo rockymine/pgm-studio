@@ -27,7 +27,7 @@ public sealed class RoomShellStampTests
         Placer.Place(world, new WorldProvenance(), StructureRecipes.Pad(new(frame.Pad.Size, "red"), null), new Placement(new Frame(frame.Pad.Footprint.Centre), new Height.Absolute(floorY)), RecordFixtures.Built);
     }
 
-    private static readonly (double MinX, double MinZ, double MaxX, double MaxZ) TopEntry = (-5, -5, 5, -5);
+    private static readonly Rectangle TopEntry = new(-5, -5, 5, -5);
 
     private static RoomFrame Baseline(Side? spawnDoor = null) =>
         RoomFrames.Resolve(new ColumnRect(-5, -5, 5, 5), new ColumnRect(-4, -4, 4, 4), shellBound: true, 0, 0, spawnDoor is { } door ? [new AskedDoor(door)] : RoomFrames.EntryDoors([TopEntry], new ColumnRect(-5, -5, 5, 5)), spawn: spawnDoor is not null, out _)!;
@@ -84,7 +84,7 @@ public sealed class RoomShellStampTests
     public async Task Odd_shell_centres_a_3_wide_door_a_3x3_pad_and_a_3x3_roof_hole()
     {
         // A 9×9 piece with a cell-centre marker: shell [1,8) (span 7), interior 5 across.
-        var frame = RoomFrames.Resolve(new ColumnRect(0, 0, 9, 9), footprint: null, shellBound: true, 4.5, 4.5, RoomFrames.EntryDoors([(0, 0, 9, 0)], new ColumnRect(0, 0, 9, 9)), spawn: false, out _)!;
+        var frame = RoomFrames.Resolve(new ColumnRect(0, 0, 9, 9), footprint: null, shellBound: true, 4.5, 4.5, RoomFrames.EntryDoors([new(0, 0, 9, 0)], new ColumnRect(0, 0, 9, 9)), spawn: false, out _)!;
         var w = new VoxelWorld();
         Shell(w, frame, 64, HouseStyle.Wool);
 

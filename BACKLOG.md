@@ -295,6 +295,16 @@ what is gathered here is the parked and dormant slices of the same surface.
   `ctw/mame_i_shrunk_the_pvpers` states each of its two gold-nugget generators four times — `8s` plain, then
   `5s` behind `after-30m`, `after-60m` and `after-90m`.
 
+- [ ] **PG45 — A shop keeper may stand in the wall of a small room, on two sides only.** `ShopGenerator.Reach` keeps
+  a keeper one block off the room's walls to the north and west, and lets it stand one block further to the south and
+  east. Around a spawn at block (0, 0) with a wall at block 3 on each side, the keeper stops at -2 to the west and may reach 3 to the
+  east. Keep both sides the same. It moves keepers only where the room is smaller than the place wanted.
+
+- [ ] **PG46 — An approach wall over a seam of odd thickness leans the other way at negative coordinates.**
+  `ApproachWalls.OverSeam` cuts the middle of the box toward zero: a box from 2 to 5 has its wall at 3, one from -5 to
+  -2 has it at -3 and not at -4. A seam is two blocks thick, so nothing built today shows it. `ColumnRect.Middle`
+  answers it.
+
 ## A first-time reader: the words, the sizes, and the help a tool owes them
 A reviewer new to mapmaking read the studio cold and reported what stopped them. The copy pass and the
 text-size setting have shipped; what remains is what a sentence cannot fix — a term with nowhere to be looked

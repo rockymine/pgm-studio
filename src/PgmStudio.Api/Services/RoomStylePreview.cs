@@ -44,7 +44,7 @@ public static class RoomStylePreview
         // refused outright where the marker is taken as the piece centre (WX3).
         var piece = new ColumnRect(0, 0, width, depth);
         return RoomFrames.Resolve(piece, footprint: null, shellBound: true,
-                width / 2, depth / 2, RoomFrames.EntryDoors([(0, 0, width, 0)], piece), spawn: false, out _,
+                width / 2, depth / 2, RoomFrames.EntryDoors([new(0, 0, width, 0)], piece), spawn: false, out _,
                 style.Doorway.Width)
             ?? throw new InvalidOperationException(
                 $"the {footprint} sample piece ({width}×{depth}) does not resolve to a shell");

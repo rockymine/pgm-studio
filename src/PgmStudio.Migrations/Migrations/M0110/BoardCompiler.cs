@@ -268,8 +268,6 @@ internal static class BoardCompiler
                 // an image that should reverse it.
                 var style = DestroyableStyles.TryParse(b.Style, out var parsed) ? parsed : ObjectiveDefaults.Style;
                 var (styleWidth, _, styleDepth) = ObjectiveFootprint.Destroyable(style, b.Size);
-                var (px, pz) = ObjectiveFootprint.ImageAnchor(
-                    anchor.X, anchor.Z, d.Fold, k, styleWidth, styleDepth);
                 destroyables.Add(new DestroyableIntent
                 {
                     Owner = teams[k].Id,
@@ -279,7 +277,7 @@ internal static class BoardCompiler
                     Size = b.Size,
                     Core = b.Core,
                     Materials = !string.IsNullOrEmpty(b.Materials) ? b.Materials : ObjectiveDefaults.Materials,
-                    Anchor = new Pt(px, anchor.Surface, pz),
+                    Anchor = new Pt(anchor.X, anchor.Surface, anchor.Z).AnchorImage((styleWidth, styleDepth), d.Fold, k),
                     Layer = b.Layer,
                     Float = b.Float ?? ObjectiveDefaults.DestroyableFloat,
                 });
@@ -296,15 +294,12 @@ internal static class BoardCompiler
                     c.Lava ?? ObjectiveDefaults.CoreLava,
                     c.LavaHeight ?? ObjectiveDefaults.CoreLavaHeight,
                     c.OpenTop ?? false).Size;
-                var (coreWidth, coreDepth) = ObjectiveFootprint.Core(casing);
-                var (px, pz) = ObjectiveFootprint.ImageAnchor(
-                    anchor.X, anchor.Z, d.Fold, k, coreWidth, coreDepth);
                 cores.Add(new CoreIntent
                 {
                     Owner = teams[k].Id,
                     Stamp = Stamp("core", c.Id, i, k),
                     Name = c.Name ?? "",                 // empty is correct: PGM names a core itself
-                    Anchor = new Pt(px, anchor.Surface, pz),
+                    Anchor = new Pt(anchor.X, anchor.Surface, anchor.Z).AnchorImage(ObjectiveFootprint.Core(casing), d.Fold, k),
                     Layer = c.Layer,
                     Lava = c.Lava ?? ObjectiveDefaults.CoreLava,
                     LavaHeight = c.LavaHeight ?? ObjectiveDefaults.CoreLavaHeight,
@@ -555,7 +550,7 @@ internal static class BoardCompiler
 
     private static IEnumerable<StatedDoor> EntryDoor(ContactGraph d, ColumnRect room, ColumnRect seg, int k)
     {
-        if (RoomFrames.EntryDoors([(seg.MinX, seg.MinZ, seg.MaxX, seg.MaxZ)], room) is not [var asked]) yield break;
+        if (RoomFrames.EntryDoors([new(seg.MinX, seg.MinZ, seg.MaxX, seg.MaxZ)], room) is not [var asked]) yield break;
         double x = (seg.MinX + seg.MaxX) / 2.0, z = (seg.MinZ + seg.MaxZ) / 2.0;
         var (fannedX, fannedZ) = d.FanPoint(x, z, k);
         foreach (var edge in FanDoors(d, [asked.Edge], x, z, k)) yield return StatedDoor.At(edge, fannedX, fannedZ);

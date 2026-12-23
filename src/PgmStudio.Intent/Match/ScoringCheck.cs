@@ -76,10 +76,6 @@ public static class ScoringCheck
     private static string Name(ControlPointIntent hill) =>
         hill.Name.Length > 0 ? $"capture point '{hill.Name}'" : $"the capture point at ({hill.Anchor.X:0.#}, {hill.Anchor.Z:0.#})";
 
-    private static ColumnRect Pad(ControlPointIntent hill)
-    {
-        var (width, depth) = ObjectiveFootprint.ControlPoint(hill.PadSize);
-        var (x, z) = ObjectiveFootprint.AnchorCell(hill.Anchor.X, hill.Anchor.Z);
-        return ObjectiveFootprint.Centred(x, z, width, depth);
-    }
+    private static ColumnRect Pad(ControlPointIntent hill) =>
+        ObjectiveFootprint.Anchored(hill.Anchor, ObjectiveFootprint.ControlPoint(hill.PadSize));
 }

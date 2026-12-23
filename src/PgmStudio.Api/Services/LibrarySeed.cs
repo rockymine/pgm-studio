@@ -371,7 +371,7 @@ public sealed class LibrarySeed(ThemeStore styles, RoomStyleStore rooms, HousePa
                 rivals = [.. rivals.Where(rival => rival.Word(aspect) == word)];
             }
             var described = string.Join('-', words);
-            var unique = PatternNames.Unique(described, taken);
+            var unique = FreeName.For(described, taken);
             taken.Add(unique);
             result.Add((key, named(part, unique)));
         }
@@ -861,8 +861,7 @@ public sealed class LibrarySeed(ThemeStore styles, RoomStyleStore rooms, HousePa
     private static string NameOf(Side? edge) => edge?.Word() ?? PorchEdges.Front;
 }
 
-/// <summary>The names one kind's rows carry, so a seeded name never lands on another row's: a library name is
-/// one row (<c>LB5</c>), and a name another row holds is counted on (<see cref="PatternNames.Unique"/>).</summary>
+/// <summary>The names one kind's rows carry; a seeded name another row holds is counted on (<see cref="FreeName.For"/>).</summary>
 internal sealed class Taken(IEnumerable<(long Id, string Name)> rows)
 {
     private readonly Dictionary<string, long> holders = rows
@@ -874,7 +873,7 @@ internal sealed class Taken(IEnumerable<(long Id, string Name)> rows)
     public string For(string name, long? self)
         => !holders.TryGetValue(name, out var holder) || holder == self
             ? name
-            : PatternNames.Unique(name, holders.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase));
+            : FreeName.For(name, holders.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase));
 
     /// <summary>Row <paramref name="id"/> now carries <paramref name="name"/> rather than <paramref name="was"/>.</summary>
     public void Carry(long id, string? was, string name)
