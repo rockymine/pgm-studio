@@ -46,14 +46,14 @@ public class WingJointsTests
     [Arguments(WingJointRules.SideBySide, 0, 0, 9, 4, RidgeAxis.AlongX)]
     [Arguments(WingJointRules.EndToEnd, 10, 5, 14, 9, RidgeAxis.AlongX)]
     [Arguments(WingJointRules.WingOvertops, 0, -1, 6, 4, RidgeAxis.AlongZ)]
-    public async Task A_pair_that_makes_no_joint_is_one_complaint_naming_both_wings(string rule, int minX, int minZ, int maxX, int maxZ, RidgeAxis ridge)
+    public async Task A_pair_that_meets_badly_is_one_complaint_naming_both_wings(string rule, int minX, int minZ, int maxX, int maxZ, RidgeAxis ridge)
     {
         var wing = new Wing(ColumnRect.FromLast(minX, minZ, maxX, maxZ), new WingSpec(Ridge: ridge));
         var complaint = Check(Hall, wing).Single();
 
         await Assert.That((complaint.Rule, complaint.Severity, complaint.Field)).IsEqualTo((rule, Severity.Complaint, "wings"));
         await Assert.That(string.Join(' ', complaint.SubjectIds)).IsEqualTo("0 1");
-        await Assert.That(Joints(Hall, wing)).IsEmpty();
+        await Assert.That(Joints(Hall, wing).Count).IsEqualTo(rule == WingJointRules.WingOvertops ? 1 : 0);
     }
 
     [Test]

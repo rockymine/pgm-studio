@@ -95,12 +95,14 @@ public sealed class HouseDesign
     /// <summary>The roof over every wing.</summary>
     public HouseRoof Roof { get; }
 
+    /// <summary>The highest storey a wing reaches.</summary>
+    public HouseStorey TopStoreyOf(Wing wing) => Storeys[(wing.StoreysHigh <= 0 ? Storeys.Count : Math.Min(wing.StoreysHigh, Storeys.Count)) - 1];
+
     /// <summary>The last course of a wing's walls, which its roof stands on.</summary>
     public int WallTopOf(Wing wing)
     {
-        var storeys = Style.ResolvedStoreys;
-        var top = (wing.StoreysHigh <= 0 ? storeys.Count : Math.Min(wing.StoreysHigh, storeys.Count)) - 1;
-        return FloorY + Style.StoreyFloors[top] + storeys[top].Courses(topmost: true);
+        var top = TopStoreyOf(wing);
+        return top.FloorY + top.Style.Courses(topmost: true);
     }
 
     /// <summary>The run of wall <paramref name="plan"/> has toward the front, nearest the middle of that side.</summary>

@@ -18,6 +18,7 @@ public sealed class BuildingPlan
     private readonly Dictionary<Side, (int Origin, int Direction)> handedFrom = [];
     private Dictionary<(int X, int Z), int>? inset;
     private IReadOnlyList<WallSegment>? segments;
+    private IReadOnlyList<WingJoint>? joints;
     private PerimeterTrace? perimeter;
 
     /// <summary>A building of one rectangle, its walls included.</summary>
@@ -59,13 +60,17 @@ public sealed class BuildingPlan
     public BuildingPlan CarriedBy(Frame frame) => new([.. Wings.Select(wing => new Wing(
         frame.ToMap(wing.Rect), wing.Spec with { Ridge = wing.Ridge?.Turned(frame.Turn) }))]);
 
-    /// <summary>The plan of the wings standing at a storey, counted from 0 at the ground, or null where none does.</summary>
+    /// <summary>The joints its wings meet their halls at.</summary>
+    public IReadOnlyList<WingJoint> Joints => joints ??= WingJoints.Of(this);
+
+    /// <summary>The plan of a storey, counted from 0, where a projecting wing also stands over a lower hall, or null.</summary>
     public BuildingPlan? At(int level)
     {
         if (level <= 0) return this;
         if (storeys.TryGetValue(level, out var standing)) return standing;
-        var reaching = Wings.Where(wing => wing.Reaches(level)).ToList();
-        return storeys[level] = reaching.Count == 0 ? null : reaching.Count == Wings.Count ? this : new BuildingPlan(reaching);
+        var reaching = Enumerable.Range(0, Wings.Count).Where(wing => Wings[wing].Reaches(level)).ToList();
+        return storeys[level] = reaching.Count == 0 ? null : reaching.Count == Wings.Count ? this
+            : new BuildingPlan([.. reaching.Select(wing => Wings[wing].Projects ? Wings[wing] with { Rect = WingJoints.Across(this, wing) } : Wings[wing])]);
     }
 
     /// <summary>The ring one block proud of the outline, corners included, which a footing is laid on.</summary>
