@@ -17,10 +17,11 @@ namespace PgmStudio.Measures;
 /// <param name="Mirror">The symmetry the world was built to.</param>
 /// <param name="Uneditable">The columns no player may place or break a block in.</param>
 /// <param name="Board">The regions the board reading names.</param>
+/// <param name="Layout">The rectangles laid against each other.</param>
 public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, WalkGround? Ground = null,
     IReadOnlyDictionary<string, Columns>? Regions = null, Standing? Standing = null,
     IReadOnlyDictionary<(int X, int Z), int>? Surface = null, Fold? Mirror = null, Columns? Uneditable = null,
-    IReadOnlyList<BoardRegion>? Board = null)
+    IReadOnlyList<BoardRegion>? Board = null, StatedLayout? Layout = null)
 {
     private MapIntent? stated;
     private ZoneStatements? zones;
@@ -29,8 +30,8 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
     private IReadOnlyDictionary<WalkPlace, int>? reached;
 
     private Space(Space other) =>
-        (Record, World, Ground, Regions, Standing, Surface, Mirror, Uneditable, Board, taken) =
-        (other.Record, other.World, other.Ground, other.Regions, other.Standing, other.Surface, other.Mirror, other.Uneditable, other.Board, []);
+        (Record, World, Ground, Regions, Standing, Surface, Mirror, Uneditable, Board, Layout, taken) =
+        (other.Record, other.World, other.Ground, other.Regions, other.Standing, other.Surface, other.Mirror, other.Uneditable, other.Board, other.Layout, []);
 
     /// <summary>The intent with every team's image of what one team states, or an empty intent where none is given.</summary>
     public MapIntent Stated => stated ??= SymmetryExpander.Expand(Standing?.Intent ?? new MapIntent());
@@ -73,6 +74,7 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
         asked is { Kind: SubjectKind.Region, Word: PlayRegions.Goal } ? Goals.Select(goal => goal.Goal)
         : asked.Kind == SubjectKind.Region && Array.IndexOf(BoardRegions.All, asked.Word) >= 0
             ? (Board ?? []).Where(region => region.Word == asked.Word).Select(region => region.Subject)
+        : asked.Kind == SubjectKind.Region && Array.IndexOf(LayoutRoles.All, asked.Word) >= 0 ? Layout?.Named(asked.Word!) ?? []
         : asked.Kind != SubjectKind.Piece ? [asked]
         : (asked.Piece is { } one ? [one] : Things.Where(thing => asked.Word is { } kind ? thing.Kind == kind : !thing.OfTheGround))
             .Select(thing => new Subject(thing, asked.Part)).Where(subject => subject.BlocksIn(Record).Count > 0 && !(asked.NotUnder is { } over && Cover.Roofs(Record, subject, over)));

@@ -278,20 +278,20 @@ public static class Relations
 
     /// <summary>Whether the subject shares the odd or even width of the floor under it, or null over no rectangle.</summary>
     public static Reading? SharesFloorWidth(Space space, Subject subject) =>
-        OffCentre(space, subject) is var (alongX, alongZ, reading) ? reading with { Holds = alongX % 2 == 0 && alongZ % 2 == 0 } : null;
+        OffCentre(space, subject) is var (alongX, alongZ, reading) ? reading with { Holds = alongX % 1 == 0 && alongZ % 1 == 0 } : null;
 
     /// <summary>Whether the subject stands on the middle of the floor under it, or null where the widths rule that out.</summary>
     public static Reading? CentredOnFloor(Space space, Subject subject) =>
-        OffCentre(space, subject) is var (alongX, alongZ, reading) && alongX % 2 == 0 && alongZ % 2 == 0 ? reading with { Holds = alongX == 0 && alongZ == 0 } : null;
+        OffCentre(space, subject) is var (alongX, alongZ, reading) && alongX % 1 == 0 && alongZ % 1 == 0 ? reading with { Holds = alongX == 0 && alongZ == 0 } : null;
 
-    private static (int X, int Z, Reading Reading)? OffCentre(Space space, Subject subject)
+    private static (double X, double Z, Reading Reading)? OffCentre(Space space, Subject subject)
     {
         if (Extent.Box(space.Record, subject) is not { Footprint: var own } box
             || RoomFloor.Under(space.Record, Column.Holding(own.CenterX, own.CenterZ)) is not { } floor) return null;
-        var (alongX, alongZ) = (Alignment.Of(floor.X, own.X).OffCentre, Alignment.Of(floor.Z, own.Z).OffCentre);
+        var (alongX, alongZ) = Distance.OffMiddle(floor, own);
         return (alongX, alongZ, new Reading(Where: [.. box.Blocks()],
             Says: $"{box.Width} by {box.Depth} over a floor {floor.Width} by {floor.Depth} at {floor.MinX},{floor.MinZ}..{floor.LastX},{floor.LastZ}, "
-                + $"off its middle by {alongX / 2.0:0.#} along x and {alongZ / 2.0:0.#} along z"));
+                + $"off its middle by {alongX:0.#} along x and {alongZ:0.#} along z"));
     }
 
     /// <summary>The kinds an enclosure is built to hold.</summary>
