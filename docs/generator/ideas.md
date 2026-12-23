@@ -371,10 +371,9 @@ layout as the board that shows the over-warning is gone. They build on
   so it either has the depth for a yard or states a footprint small enough to open one, then re-record whatever
   `docs/generator/seed-stats.md` measures off them.
 
-- **G127 — The flow graph: junctions, lanes and climbs on the unioned footprint.** `CellFlow` reads flow at piece
-  fidelity — per objective and demand set the routes, a fork per door (`RouteFork`), the ribbon each side walks,
-  the interference between them (`sharedAttackWay`) and the ground no journey reaches (`groundOffWays`) — over
-  `Cells.WaysRound`, `Cells.RayCut` and `Cells.MinVertexCut`. Open is the substrate it was designed to stand on,
+- **G127 — The flow graph: junctions, lanes and climbs on the unioned footprint.** `WayGround` measures the
+  ground both sides walk (`sharedAttackWay`) and the ground no way covers (`groundOffWays`). `Cells.WaysRound`,
+  `Cells.RayCut` and `Cells.MinVertexCut` answer the ways round a hole. Open is the substrate it was designed to stand on,
   solved and never built:
 
   > **Junction regions (hubs)** are computed on the **unioned island footprint**, so how the author cut
