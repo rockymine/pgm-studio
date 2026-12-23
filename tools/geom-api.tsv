@@ -114,6 +114,7 @@ ColumnRect.Around(IEnumerable<(intX,intZ)>)	A2	The smallest rect holding every o
 ColumnRect.At(int)	A2	The column at a place counted as IndexOf counts it.	
 ColumnRect.Box(int,int)	A2	The blocks of this rect from minY to maxY, both included, as a BlockCuboid, which ends one past its last block.	
 ColumnRect.Cells()	A2	Every column it holds, row by row.	
+ColumnRect.CellsAlongZ()	A2	Every column it holds, one line along z after the other.	
 ColumnRect.CenterX	A2		geom-manifest
 ColumnRect.CenterZ	A2		geom-manifest
 ColumnRect.Centre	A2	Its middle column, the lower of the two middle columns along a side of even span.	

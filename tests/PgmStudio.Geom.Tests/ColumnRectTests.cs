@@ -25,6 +25,15 @@ public sealed class ColumnRectTests
         await Assert.That((rect.MaxX, rect.MaxZ)).IsEqualTo((8, 3));
     }
 
+    [Test]
+    public async Task The_cells_run_row_by_row_or_one_line_along_z_after_the_other()
+    {
+        var rect = ColumnRect.FromSize(-1, 4, 2, 2);
+
+        await Assert.That(rect.Cells()).IsEquivalentTo(new Column[] { new(-1, 4), new(0, 4), new(-1, 5), new(0, 5) }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+        await Assert.That(rect.CellsAlongZ()).IsEquivalentTo(new Column[] { new(-1, 4), new(-1, 5), new(0, 4), new(0, 5) }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+    }
+
     /// <summary>The short and long side count blocks either way round.</summary>
     [Test]
     public async Task The_short_side_is_the_narrower_span_in_either_orientation()

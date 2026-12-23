@@ -86,7 +86,9 @@ public sealed record WalkGround(
     /// or one under it, so a jump is only ever tried over a gap. Worked out on first ask, and carried by
     /// <c>with</c> like the sets above.</summary>
     public IReadOnlySet<WalkPlace> Rims => _rims ??= [.. Passable.Where(place =>
-        ((Column)place.Cell).Beside(Neighbours.Eight).Any(side => !HasFloorFrom(side, place.Y - 1)))];
+        Around.Any(side => !HasFloorFrom(((Column)place.Cell).Shifted(side.Dx, side.Dz), place.Y - 1)))];
+
+    private static readonly IReadOnlyList<(int Dx, int Dz)> Around = Column.Steps(Neighbours.Eight);
 
     /// <summary>Whether a cell holds ground at <paramref name="y"/> or above (<see cref="Floors"/>) — ground a
     /// player at that height walks onto rather than jumps across.</summary>
@@ -386,16 +388,17 @@ public static class Walk
 
     private static WalkPlace? SeatBy(BlockCuboid box, WalkGround ground, bool beside)
     {
+        var middle = box.Middle();
         WalkPlace? best = null;
         var bestDistance = double.MaxValue;
-        foreach (var cell in box.Footprint.Grown(SeatSearch).Cells().OrderBy(cell => cell.X).ThenBy(cell => cell.Z))
+        foreach (var cell in box.Footprint.Grown(SeatSearch).CellsAlongZ())
         {
             if (beside && box.Footprint.Contains(cell)) continue;
             if (!ground.Stacks.TryGetValue(cell, out var places)) continue;
             foreach (var place in places)
             {
                 if (place.Y > box.MinY + 1) continue;
-                var distance = (cell.At(place.Y) - box.Middle()).Length;
+                var distance = (cell.At(place.Y) - middle).Length;
                 if (distance < bestDistance) (best, bestDistance) = (place, distance);
             }
         }
@@ -548,7 +551,7 @@ public static class Walk
     {
         var offsets = new Dictionary<(int X, int Z), JumpOffset>();
         var start = new Column(0, 0);
-        foreach (var landing in start.Within(Jump.MaxGap + 1).Cells().OrderBy(cell => cell.X).ThenBy(cell => cell.Z))
+        foreach (var landing in start.Within(Jump.MaxGap + 1).CellsAlongZ())
         {
             var gap = ShapeRelation.Of(start.Within(0), landing.Within(0)).Distance;
             if (gap is < 1 or > Jump.MaxGap) continue;

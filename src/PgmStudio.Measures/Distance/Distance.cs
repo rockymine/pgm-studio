@@ -128,7 +128,7 @@ public static class Distance
         Spread(floor, held, null);
 
         var groups = new List<Unheld>();
-        foreach (var (x, z) in frame.Cells().OrderBy(column => column.X).ThenBy(column => column.Z))
+        foreach (var (x, z) in frame.CellsAlongZ())
             for (var y = 1; y < height; y++)
             {
                 if (state[At(x, y, z)] != carrying) continue;
