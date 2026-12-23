@@ -3,14 +3,11 @@ using PgmStudio.Geom;
 
 namespace PgmStudio.Minecraft.Anvil;
 
-/// <summary>
-/// A mutable numeric-format (1.8–1.12) block volume: sparse per-chunk 16×16×16 sections plus tile
-/// entities and entities. Blocks are the old numeric id + 4-bit data value. Feeds
-/// <see cref="AnvilRegionWriter"/>, which encodes it into <c>r.X.Z.mca</c> region files.
-/// </summary>
-public sealed class VoxelWorld
+/// <summary>A world of numeric blocks that can be written, with its tile entities, encoded by <see cref="AnvilRegionWriter"/>.</summary>
+public sealed class VoxelWorld : IBlockSource
 {
-    public const int MaxHeight = 256;
+    /// <summary>How many courses a world holds.</summary>
+    public const int MaxHeight = CourseSet.Height;
 
     /// <summary>One chunk's 16 sections (lazily allocated) + its tile entities / entities, and one biome per
     /// column. <see cref="Biomes"/> is the chunk's 256-byte <c>Biomes</c> array, indexed <c>(z &amp; 15) * 16 +

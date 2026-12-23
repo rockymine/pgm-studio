@@ -143,7 +143,7 @@ public static class GroundReach
                 var cell = (chunk.ChunkX * 16 + lx, chunk.ChunkZ * 16 + lz);
                 var solid = false;
 
-                for (var y = 0; y + Walk.Headroom < Walk.WorldHeight; y++)
+                for (var y = 0; y + Walk.Headroom < VoxelWorld.MaxHeight; y++)
                 {
                     var id = ids[(y << 8) | col];
                     if (id == 0 || Blocks.Is(id, BlockTag.Liquid | BlockTag.OnGround)) continue;

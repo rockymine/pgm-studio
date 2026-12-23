@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Text.Json.Serialization;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
+using PgmStudio.Minecraft.Movement;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Vocabulary;
@@ -53,7 +54,6 @@ public sealed record WorldView(string Id, string Name, int LookX, int LookZ,
 public static class WorldViews
 {
     private const int HousesShown = 4, BouldersShown = 2, DownTheRoad = 24;
-    private const double EyeHeight = 1.62;
 
     /// <summary>The most air a building's own column holds between one block and the next — a doorway.</summary>
     private const int DoorwayGap = 3;
@@ -171,9 +171,9 @@ public static class WorldViews
                 if (lift is { } degrees)
                 {
                     eye = aim + distance * Math.Tan(degrees * Math.PI / 180);
-                    if (standing && eye < underfoot + 1 + EyeHeight) continue;
+                    if (standing && eye < underfoot + 1 + Sight.EyeHeight) continue;
                 }
-                else if (standing) eye = underfoot + 1 + EyeHeight;
+                else if (standing) eye = underfoot + 1 + Sight.EyeHeight;
                 else continue;
                 var pitch = Math.Atan2(eye - aim, distance) * 180 / Math.PI;
                 if (pitch < -SteepestUp) continue;
@@ -311,6 +311,6 @@ public static class WorldViews
         return new WorldView(id, name,
             (int)Math.Floor(point.X + dx * DownTheRoad), (int)Math.Floor(point.Z + dz * DownTheRoad),
             Column.AxisHolding(point.X), Column.AxisHolding(point.Z),
-            Math.Round(point.Y + EyeHeight, 2), Pitch: 0, Yaw: Heading.Wrap(yaw));
+            Math.Round(point.Y + Sight.EyeHeight, 2), Pitch: 0, Yaw: Heading.Wrap(yaw));
     }
 }

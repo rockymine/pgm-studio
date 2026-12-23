@@ -1,5 +1,6 @@
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
+using PgmStudio.Minecraft.Movement;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Render.Image;
 
@@ -60,7 +61,6 @@ public sealed class EyeScene
     /// fog before it — the game as it is played with fog off. Counted from where the ray enters the world's box,
     /// so an eye raised over the board sees as far into it as one standing on it.</summary>
     private const double FarEnough = 256;
-    private const double EyeHeight = 1.62;
 
     /// <summary>How far over a thing's top a framing eye rises, looking for a place in the air that sees it.</summary>
     private const int HoverHighest = 43;
@@ -195,9 +195,8 @@ public sealed class EyeScene
                             Grain.Up);
     }
 
-    /// <summary>The height an eye stands at over <paramref name="x"/>, <paramref name="z"/>: a player's eye
-    /// above the highest ground there with two blocks of room over it, or null for a column with none.</summary>
-    public double? EyeAt(int x, int z) => StandingTop(x - _minX, z - _minZ) is { } top ? top + 1 + EyeHeight : null;
+    /// <summary>The eye height of a player on the highest ground of a column with room to stand, or null.</summary>
+    public double? EyeAt(int x, int z) => StandingTop(x - _minX, z - _minZ) is { } top ? top + 1 + Sight.EyeHeight : null;
 
     /// <summary>The ground a player would stand on at <paramref name="x"/>, <paramref name="z"/> — its top
     /// block's height — or null for a column with none.</summary>
@@ -267,7 +266,7 @@ public sealed class EyeScene
             {
                 int cx = (int)Math.Floor(gx + ux * distance), cz = (int)Math.Floor(gz + uz * distance);
                 if (StandingTop(cx, cz) is not { } ground) continue;
-                (double X, double Y, double Z) eye = (cx + 0.5, ground + 1 + EyeHeight, cz + 0.5);
+                (double X, double Y, double Z) eye = (cx + 0.5, ground + 1 + Sight.EyeHeight, cz + 0.5);
                 if (!Sees(eye, ux, uz)) continue;
                 var score = -Math.Abs(ground - baseY) * 1.5 - Math.Abs(distance - 10) * 0.4;
                 if (best is null || score > best.Value.Score) best = (score, eye);

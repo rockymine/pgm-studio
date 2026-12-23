@@ -64,11 +64,6 @@ public static class SketchLayoutCheck
         SketchRules.ThemeShowsOnlyItsEdge,
     ];
 
-    /// <summary>The world's own height, restated here because <c>Pgm</c> cannot see
-    /// <c>VoxelWorld.MaxHeight</c>, and pinned to it by <c>SketchLayoutCheckPinTests</c> in the one test
-    /// project that sees both.</summary>
-    public const int WorldHeight = 256;
-
     /// <summary>Read a layout as posted. A body that is not a layout at all is not this gate's to report —
     /// that is the request's own fault (<c>RQ1</c>), answered where the body is read.</summary>
     public static Findings Check(string layoutJson, LayoutReading reading = LayoutReading.Ground) =>
