@@ -1,6 +1,6 @@
 using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Paint;
-using PgmStudio.Build.Stamping;
+using PgmStudio.Build.Lay;
 using PgmStudio.Fields.Noise;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;

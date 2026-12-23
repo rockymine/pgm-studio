@@ -9,7 +9,7 @@ using PgmStudio.Build.Painting;
 using PgmStudio.Minecraft.Palette;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using PgmStudio.Build.Stamping;
+using PgmStudio.Build.Lay;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Tests;

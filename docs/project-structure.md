@@ -110,7 +110,7 @@ every pull request. `tools/census.sh --sizes` prints files, lines and what each 
 |---|---|
 | `Analysis` | `Footprint/` · `Playability/` · `Region/` · `Scan/` · `Suggest/` |
 | `Api` | `Access/` · `Endpoints/` · `Http/` · `Services/` |
-| `Build` | `Brushes/` · `Builder/` · `Change/` · `Composition/` · `Dressing/` · `Lay/` · `Library/` · `Overlay/` · `Paint/` · `Painting/` · `Place/` · `Reading/` · `Render/` · `Scan/` · `Sketch/` · `Stamping/` · `Suggest/` |
+| `Build` | `Brushes/` · `Builder/` · `Change/` · `Composition/` · `Dressing/` · `Lay/` · `Library/` · `Overlay/` · `Paint/` · `Painting/` · `Place/` · `Reading/` · `Render/` · `Scan/` · `Sketch/` · `Suggest/` |
 | `Client` | `Components/` · `Features/` · `Layout/` · `Models/` · `Pages/` |
 | `Contracts` | flat |
 | `Criteria` | `Blocks/` · `Goals/` · `Ground/` · `Judging/` · `Layout/` · `Pieces/` · `Zones/` |
@@ -149,17 +149,18 @@ the small block pictures of the library, and **`Image/`** reads and writes a PNG
 
 **`Build` is what the studio builds over it and reads back, folded by what a file is for** (`A7`). Its
 building folders come first.
-**`Sketch/`** builds the ground a sketch states: the rasterizer, the build steps, solids, lofts, modifiers, the
-enclosure and the places it lays, reading values only (a shape, a material, the symmetry as a `Geom.Fold`).
+**`Sketch/`** builds the ground a sketch states: the rasterizer, the build steps, solids, lofts, modifiers, and
+the places it lays, reading values only (a shape, a material, the symmetry as a `Geom.Fold`). **`Lay/`** holds the ground
+as layers of columns, the enclosure among them, and writes it into a world (`TerrainBuilder`).
 **`Reading/`** turns a map's documents into its piece list (`PieceReader`, `ReaderTable`) and its
 build options: room shapes, wool doors, the dressing, the themes and styles a layout states, the sketch checks and
-their measures.
+their measures. `RoomPieces` reads the rooms and `EnclosureReader` the enclosures.
 **`Builder/`** builds the world from what `Reading/` answers, stage by stage (`WorldBuilder`), and says
 which operation builds which piece (`OperationTable`). **`Place/`** holds those operations, the recipe catalogue, the recipes
-of the game pieces (`Recipes/`), the stamp with its placer, and the criteria asked of a seat.
+of the rooms and the game pieces (`Recipes/`), the stamp with its placer, and the criteria asked of a seat.
 **`Composition/`** is the layout generator: the composer and its boxes, the shape families, the board rules and
 gate in `Boards/` and the board derivations in `Derive/`.
-**`Stamping/`** writes the rooms into a world, and the terrain; **`Place/Houses/`** is the building family (the plan, the style, the settled design, one builder per
+**`Place/Houses/`** is the building family (the plan, the style, the settled design, one builder per
 part, windows, roofs, wing joints); **`Painting/`** is the terrain painter and its profile, theme, recipe and material-word
 family; **`Dressing/`** places trees, boulders and strokes and writes the dressing report beside a built world;
 **`Brushes/`** roughens a `Geom` shape with noise (boulder, blob, stroke, tunnel) for every feature that lays or cuts one;

@@ -70,7 +70,7 @@ public static class Extent
             .GroupBy(shared => shared.Piece!.Value, shared => shared.Cell).ToDictionary(group => group.Key, group => group.ToList());
 
         PieceId? At(Column cell) =>
-            record.StackAt(cell.X, cell.Z).Select(held => (PieceId?)held.Piece).LastOrDefault(piece => piece?.Kind == kind);
+            record.StackAt(cell.X, cell.Z).Select(held => (PieceId?)record.ThingOf(held.Piece)).LastOrDefault(piece => piece?.Kind == kind);
     }
 
     /// <summary>How far a build zone reaches across the front between two teams' things, or null where nothing reads.</summary>

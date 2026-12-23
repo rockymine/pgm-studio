@@ -128,6 +128,12 @@ public static class HeightDifference
         return highest;
     }
 
+    /// <summary>The lowest course of the unbroken ground that ends in a column's highest ground block under course <paramref name="below"/>, or null for no ground.</summary>
+    public static int? GroundFoot(WorldProvenance record, int x, int z, int below = int.MaxValue) =>
+        Ground(record, x, z, below) is not { } ground ? null
+        : record.StackAt(x, z).Where(held => held.Piece.OfTheGround).Aggregate(default(CourseSet), (all, held) => all.Union(held.Courses))
+            .Runs().First(run => run.Floor <= ground.Top && ground.Top <= run.TopCourse).Floor;
+
     /// <summary>Every thing whose height difference to the ground is at least <paramref name="blocks"/>.</summary>
     public static IReadOnlySet<PieceId> AtLeast(WorldProvenance record, int blocks) =>
         OfThings(record).Where(entry => entry.Value >= blocks).Select(entry => entry.Key).ToHashSet();

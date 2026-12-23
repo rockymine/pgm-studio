@@ -76,7 +76,7 @@ public sealed class BuildRecordTests
             var listed = record.Pieces.Select(piece => piece.Id).ToHashSet();
 
             await Assert.That(owners.Where(owner => owner.Built).Except(listed)).IsEmpty().Because(name);
-            await Assert.That(listed.Except(owners)).IsEmpty().Because(name);
+            await Assert.That(listed.Where(piece => record.WholeOf(piece).Count == 0)).IsEmpty().Because(name);
             await Assert.That(record.Pieces.Select(piece => piece.Parent).OfType<PieceId>().Except(listed)).IsEmpty().Because(name);
         }
     }

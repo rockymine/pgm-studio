@@ -90,7 +90,7 @@ public static class WalkProfile
         foreach (var (cell, near) in distance.OrderBy(entry => entry.Value)
                                               .ThenBy(entry => entry.Key.X).ThenBy(entry => entry.Key.Z))
         {
-            foreach (var (piece, _, _) in provenance.StackAt(cell.X, cell.Z))
+            foreach (var piece in provenance.StackAt(cell.X, cell.Z).Select(held => provenance.ThingOf(held.Piece)))
                 if (StandingKinds.Contains(piece.Kind)) found.TryAdd(piece, new Neighbour(piece, cell.X, cell.Z, near));
         }
         return [.. found.Values.OrderBy(n => n.Distance).ThenBy(n => n.Owner.Kind).ThenBy(n => n.Owner.Unit)];

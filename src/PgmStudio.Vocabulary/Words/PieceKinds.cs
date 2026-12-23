@@ -123,6 +123,9 @@ public static class PieceKinds
     /// <summary>The kinds a room lays a foundation for.</summary>
     public static readonly string[] Rooms = [Spawn, WoolRoom];
 
+    /// <summary>The kinds laid into the floor of a room and measured as part of it.</summary>
+    public static readonly string[] Pads = [SpawnPoint, WoolSpawn];
+
     /// <summary>The kinds a team starts from, plays for or brings something to.</summary>
     public static readonly string[] Objectives = [Spawn, WoolRoom, WoolMonument, Destroyable, Core, ControlPoint, FlagPost];
 

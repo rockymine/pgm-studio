@@ -1,7 +1,6 @@
 using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Lay;
 using PgmStudio.Build.Painting;
-using PgmStudio.Build.Stamping;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Minecraft.Palette;
@@ -118,15 +117,14 @@ public static class ReaderTable
         map.Options.Paint.Themes.Where(theme => lays(theme.Theme)).Select(theme =>
             new Piece(new PieceId(word, theme.Name, 0), new Placement(default, Height.OnGround, Writes.Yield), Settings: map.Options.Paint));
 
-    private static IEnumerable<Piece> Wools(ReadMap map) => (map.Intent.Wools ?? []).Select(wool =>
-        new Piece(wool.Stamp, new Placement(new Frame(FrameOf(map, wool).Footprint.Centre), Flush), Settings: wool));
+    private static IEnumerable<Piece> Wools(ReadMap map) => (map.Intent.Wools ?? []).Select(wool => RoomPieces.Of(map, wool));
 
     private static IEnumerable<Piece> Spawns(ReadMap map) => map.Intent.Spawns.SelectMany(spawn =>
     {
         var room = RoomFraming.SpawnRoom(spawn, map.Options.Shells.Spawn);
         return room.Iron.Where(iron => iron.Placeable).Select((iron, index) => Cube(
                 new PieceId(PieceKinds.IronCube, $"{spawn.Stamp.Unit}:{index}", spawn.Stamp.Image), iron.MinX, iron.MinZ, iron.Size, spawn.Layer, spawn.Stamp))
-            .Prepend(new Piece(spawn.Stamp, new Placement(new Frame(room.Frame.Footprint.Centre), Flush), Settings: spawn));
+            .Prepend(RoomPieces.Of(map, spawn));
     });
 
     private static IEnumerable<Piece> Walls(ReadMap map) => (map.Intent.Structures?.Walls ?? [])
@@ -138,7 +136,7 @@ public static class ReaderTable
 
     private static IEnumerable<Piece> WoolSpawns(ReadMap map) => (map.Intent.Wools ?? []).Select(wool =>
     {
-        var frame = FrameOf(map, wool);
+        var frame = RoomPieces.FrameOf(map, wool);
         var pad = new Frame(frame.Pad.Footprint.Centre);
         var chests = StampSwitches.On(wool.StampsOff, StampSwitches.Loot) ? RoomHouse.Interior(wool.House, frame, out _).Chests : [];
         return Within(PieceKinds.WoolSpawn, wool.Stamp, pad, new WoolSpawnSettings(new PadSettings(frame.Pad.Size, TeamColours.SlugOf(wool, map.Intent.Teams)),
@@ -203,7 +201,7 @@ public static class ReaderTable
             Settings: new BannerSettings(flag.BannerColor(map.Intent.Teams), post.Yaw, post.Layer))));
 
     private static IEnumerable<Piece> WoolMarkers(ReadMap map) => (map.Intent.Wools ?? []).SelectMany(wool =>
-        Marker(map, wool.Stamp, wool.StampsOff, FrameOf(map, wool).Footprint, TeamColours.SlugOf(wool, map.Intent.Teams)));
+        Marker(map, wool.Stamp, wool.StampsOff, RoomPieces.FrameOf(map, wool).Footprint, TeamColours.SlugOf(wool, map.Intent.Teams)));
 
     private static IEnumerable<Piece> DestroyableMarkers(ReadMap map) => Monuments(map).SelectMany(goal =>
         Marker(map, goal.Stamp, goal.StampsOff, FootprintOf(goal), TeamColours.SlugOf(goal.Owner, map.Intent.Teams)));
@@ -236,9 +234,6 @@ public static class ReaderTable
     private static readonly Placement Everywhere = new(default, Height.OnGround);
 
     private static readonly Height Flush = new Height.Area(-1);
-
-    private static RoomFrame FrameOf(ReadMap map, WoolIntent wool) =>
-        RoomFraming.WoolFrame(wool, map.Options.Shells.Wool, map.Options.DoorsOf?.Invoke(wool));
 
     private static Piece Cube(PieceId id, int minX, int minZ, int size, string? layer, PieceId? parent = null) =>
         new(id, new Placement(new Frame(ColumnRect.FromSize(minX, minZ, size, size).Centre), Height.OnGround), parent, Settings: new CubeSettings(size, layer));

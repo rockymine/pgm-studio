@@ -130,7 +130,7 @@ public static class Relations
         return new Reading(nowhere.Count == 0, Where: [.. nowhere.Select(end => space.OverGround(end))],
             Says: $"it ends at {string.Join(" and ", nowhere.Select(end => $"({end.X}, {end.Z})"))}, on none of the places a road may end at");
 
-        bool Built(Column end) => space.Record.StackAt(end.X, end.Z).Any(held => other.Names(held.Piece, held.Part));
+        bool Built(Column end) => space.Record.StackAt(end.X, end.Z).Any(held => other.Names(space.Record.ThingOf(held.Piece), held.Part));
         bool Mouth(Column end) => surface.TryGetValue(end, out var top)
             && carved.Any(step => step.CoursesAt(end) is { IsEmpty: false } wrote && wrote.Highest >= top - 1);
     }
@@ -183,7 +183,7 @@ public static class Relations
     public static Reading? BedrockWhereAllowed(Space space, Subject map, Other allowed) => Blockwise(space, id => id == Blocks.Bedrock, (_, x, y, z) =>
     {
         var held = space.Record.BlockAt(x, y, z);
-        return (y == 0 && held is null or { Piece.OfTheGround: true }) || (held is { } block && allowed.Names(block.Piece, block.Part));
+        return (y == 0 && held is null or { Piece.OfTheGround: true }) || (held is { } block && allowed.Names(space.Record.ThingOf(block.Piece), block.Part));
     });
 
     /// <summary>Whether no surfacing block of the ground lies under another, or under a full block but snow and leaves.</summary>
@@ -319,7 +319,7 @@ public static class Relations
     /// <summary>Whether a column of the subject holds a block of one of the things <paramref name="held"/>; its corners are named.</summary>
     public static Reading? HoldsAnObjective(Space space, Subject subject, Other held) =>
         Extent.Box(space.Record, subject) is { } box
-            ? new Reading(subject.BlocksIn(space.Record).Keys.Any(cell => space.Record.StackAt(cell.X, cell.Z).Any(there => held.Names(there.Piece, there.Part))),
+            ? new Reading(subject.BlocksIn(space.Record).Keys.Any(cell => space.Record.StackAt(cell.X, cell.Z).Any(there => held.Names(space.Record.ThingOf(there.Piece), there.Part))),
                 Where: [(box.MinX, box.MinY, box.MinZ), (box.LastX, box.LastY, box.LastZ)])
             : null;
 
@@ -346,7 +346,7 @@ public static class Relations
     public static Reading? UnderNoThing(Space space, Subject subject, Other roofing)
     {
         if (Lookout.Of(space, subject) is not { } sought) return null;
-        if (sought.Roof is not var (x, y, z) || space.Record.BlockAt(x, y, z) is not { } roof || !roofing.Names(roof.Piece, roof.Part)) return true;
+        if (sought.Roof is not var (x, y, z) || space.Record.BlockAt(x, y, z) is not { } roof || !roofing.Names(space.Record.ThingOf(roof.Piece), roof.Part)) return true;
         return new Reading(false, Where: [.. sought.Box.Blocks()], Says: $"roofed at {x},{y},{z} by {roof.Piece}", Against: roof.Piece);
     }
 

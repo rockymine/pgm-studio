@@ -7,7 +7,6 @@ using PgmStudio.Build.Paint;
 using PgmStudio.Build.Painting;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Sketch;
-using PgmStudio.Build.Stamping;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Minecraft.Anvil;
@@ -30,11 +29,10 @@ public sealed class PieceListTests
     }
 
     [Test]
-    public async Task Every_game_piece_but_a_room_is_built_by_its_recipe()
+    public async Task Every_game_piece_is_built_by_its_recipe()
     {
-        string[] byAnOperation = [PieceKinds.Enclosure, PieceKinds.WoolRoom, PieceKinds.Spawn];
         var played = OperationTable.Rows.Where(row => row.Stage == BuildStages.GamePieces).Select(row => row.Word).Distinct();
-        await Assert.That(played.Where(word => RecipeCatalogue.Of(word).Build is null).Except(PieceKinds.OfTheGround)).IsEquivalentTo(byAnOperation);
+        await Assert.That(played.Where(word => RecipeCatalogue.Of(word).Build is null).Except(PieceKinds.OfTheGround)).IsEmpty();
     }
 
     [Test]
