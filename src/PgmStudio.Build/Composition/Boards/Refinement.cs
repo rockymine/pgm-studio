@@ -503,8 +503,6 @@ public sealed record Refinement
 
         (double X, double Z) Image((double X, double Z) point, int k) =>
             board.Point(point.X, point.Z, k);
-        bool Same((double X, double Z) one, (double X, double Z) other) =>
-            Math.Abs(one.X - other.X) < 0.01 && Math.Abs(one.Z - other.Z) < 0.01;
 
         switch (kind)
         {
@@ -520,7 +518,7 @@ public sealed record Refinement
                 for (var k = 1; k <= images.Length; k++)
                 {
                     var (vertex, to) = (images[k - 1][at], Image(moved, k));
-                    if (vertex == at && !Same(to, moved))
+                    if (vertex == at && !Fold.SamePlace(to, moved))
                     {
                         findings.Add(new Finding(SourceRules.EditOffItsAxis,
                             $"point edit `{field}` moves fixed point {at} of shape '{shapeId}' to a place where it is "
@@ -541,7 +539,7 @@ public sealed record Refinement
                 for (var k = 1; k <= images.Length; k++)
                 {
                     var (edge, landed) = (Fold.ImageEdge(images[k - 1], at), Image(point, k));
-                    if (!inserts.Any(insert => insert.Edge == edge && Same(insert.Point, landed)))
+                    if (!inserts.Any(insert => insert.Edge == edge && Fold.SamePlace(insert.Point, landed)))
                         inserts.Add((edge, landed));
                 }
                 foreach (var (edge, to) in inserts

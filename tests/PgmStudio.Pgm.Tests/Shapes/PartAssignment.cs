@@ -1,6 +1,7 @@
+using PgmStudio.Build.Composition.Shapes;
 using PgmStudio.Geom;
 
-namespace PgmStudio.Build.Composition.Shapes;
+namespace PgmStudio.Pgm.Tests.Shapes;
 
 /// <summary>Reads the part each rectangle of a wool compound plays off how the rectangles lie to each other.</summary>
 public static class PartAssignment
@@ -88,39 +89,16 @@ public static class PartAssignment
     private static void AssignDonut(
         (string Id, ColumnRect Rect) room, List<(string Id, ColumnRect Rect)> terrain, Dictionary<string, string> parts)
     {
-        var mask = new HashSet<(int, int)>();
-        foreach (var p in terrain.Append(room)) foreach (var c in Columns.Of(p.Rect)) mask.Add(c);
-        var masked = Columns.Of(mask.Select(column => (Column)column));
-        var hole = masked.Filled().Except(masked);
-        var hb = hole.Bounds;
-        int hx0 = hb.MinX, hz0 = hb.MinZ, hx1 = hb.MaxX - 1, hz1 = hb.MaxZ - 1;   // inclusive far corners
+        var ground = Columns.Of([.. terrain.Append(room).Select(piece => piece.Rect)]);
+        var hole = ground.Filled().Except(ground).Bounds;
 
-        bool Borders(ColumnRect r)
-        {
-            foreach (var (x, z) in Columns.Of(r))
-                if (hole.Contains((x - 1, z)) || hole.Contains((x + 1, z)) ||
-                    hole.Contains((x, z - 1)) || hole.Contains((x, z + 1))) return true;
-            return false;
-        }
-        var ring = terrain.Where(t => Borders(t.Rect)).ToList();
+        // the hole edge a ring piece borders, a bar before a leg
+        Side? Borders(ColumnRect rect) => Sides.All.Select(side => (Side?)side).FirstOrDefault(side => rect.Intersect(hole.Strip(side!.Value, 1)) is not null);
+        var ring = terrain.Where(t => Borders(t.Rect) is not null).ToList();
         var ringIds = ring.Select(t => t.Id).ToHashSet();
-
-        // which hole edge a ring piece borders (its inner face) — top = above the hole, etc.
-        string Side(ColumnRect r)
-        {
-            var cells = Columns.Of(r).ToHashSet();
-            bool Row(int z) { for (var x = hx0; x <= hx1; x++) if (cells.Contains((x, z))) return true; return false; }
-            bool Col(int x) { for (var z = hz0; z <= hz1; z++) if (cells.Contains((x, z))) return true; return false; }
-            if (Row(hz0 - 1)) return "top";
-            if (Row(hz1 + 1)) return "bottom";
-            return Col(hx0 - 1) ? "left" : "right";
-        }
-        var sideOf = ring.ToDictionary(t => t.Id, t => Side(t.Rect));
-        (string Id, ColumnRect Rect) Opposite((string Id, ColumnRect Rect) r)
-        {
-            var opp = sideOf[r.Id] switch { "top" => "bottom", "bottom" => "top", "left" => "right", _ => "left" };
-            return ring.First(t => t.Id != r.Id && sideOf[t.Id] == opp);
-        }
+        var sideOf = ring.ToDictionary(t => t.Id, t => Borders(t.Rect)!.Value);
+        (string Id, ColumnRect Rect) Opposite((string Id, ColumnRect Rect) piece) =>
+            ring.First(t => t.Id != piece.Id && sideOf[t.Id] == sideOf[piece.Id].Opposite());
         // a ring piece with an external neighbour (a hub attachment, or a wool-extend run) is a bar; the
         // entry-bar is the one an attachment docks, so it is the reliable anchor when the room is ambiguous.
         bool HasAttachment((string Id, ColumnRect Rect) rp) =>
