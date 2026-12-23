@@ -140,6 +140,14 @@ public sealed class FeatureData(PgmDb db, MapArtifactStore artifacts, PgmStudio.
         return new PgmStudio.Export.MapWalk(doc, WorldWalk.Ground(segments, over, edit.BreakableAt, edit.BridgeableCells()));
     }
 
+    /// <summary>Writes the intent of a drawn map into its document as the export does, and answers its built world, or null for a map without a layout.</summary>
+    public async Task<PgmStudio.Build.Builder.BuiltWorld?> ProjectAsync(long mapId, Dict doc, CancellationToken ct)
+    {
+        if (await BuiltAsync(mapId, ct) is not ({ } built, _)) return null;
+        PgmStudio.Pgm.Authoring.IntentGenerator.Apply(doc, built.Intent, built.Standing);
+        return built;
+    }
+
     /// <summary>The built world of a map and the layout it came from, or null for a map without a layout.</summary>
     public async Task<(PgmStudio.Build.Builder.BuiltWorld World, string LayoutJson)?> BuiltAsync(long mapId, CancellationToken ct)
     {
