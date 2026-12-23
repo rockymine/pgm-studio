@@ -1,21 +1,13 @@
 using PgmStudio.Geom;
 namespace PgmStudio.Geom.Algorithms;
 
-/// <summary>
-/// Single blocks evened: a column standing a block or more above three of its neighbours is cut to the highest of
-/// the three lower ones, and one a block or more below three of them is filled to the lowest of the three higher
-/// ones. It removes the holes, lone blocks, spur tips and indents a ground's stages leave, the knobs along a
-/// board's outline, and the two ends of a ridge or trench one block wide, and leaves every wider shape as it
-/// stands.
-/// </summary>
+/// <summary>Evens single blocks of a surface: a column over or under three of its neighbours takes the nearest height of the three.</summary>
 public static class SingleBlocks
 {
-    /// <summary>How many of its neighbours a column stands out from to be evened, and how many it needs to be
-    /// judged at all: a column on the board's outline has three, and a corner, with two, is never judged.</summary>
+    /// <summary>How many neighbours a column stands out from to be evened, and the fewest it needs.</summary>
     public const int StandsOutFrom = 3;
 
-    /// <summary>How many times the board is evened: a column evened can leave a neighbour standing out, and the
-    /// second pass takes it.</summary>
+    /// <summary>How many times the surface is evened.</summary>
     public const int Passes = 2;
 
     private static readonly IReadOnlyList<(int X, int Z)> Around = Column.Steps(Neighbours.Four);
