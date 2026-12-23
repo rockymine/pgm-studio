@@ -1,4 +1,5 @@
-using PgmStudio.Geom.Render;
+using PgmStudio.Render.Image;
+
 
 namespace PgmStudio.Render.Debug;
 

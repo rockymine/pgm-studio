@@ -5,5 +5,3 @@ src/PgmStudio.Geom/Relief/Landforms.cs	PgmStudio.Fields	1
 src/PgmStudio.Geom/Relief/Modifiers.cs	PgmStudio.Fields	1
 src/PgmStudio.Geom/Relief/Scatter.cs	PgmStudio.Fields	1
 src/PgmStudio.Geom/Relief/Underside.cs	PgmStudio.Fields	1
-src/PgmStudio.Minecraft/Blocks/BiomeTint.cs	PgmStudio.Fields	1
-src/PgmStudio.Minecraft/PgmStudio.Minecraft.csproj	PgmStudio.Fields	1

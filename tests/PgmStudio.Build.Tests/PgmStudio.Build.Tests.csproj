@@ -10,6 +10,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\PgmStudio.Build\PgmStudio.Build.csproj" />
+    <ProjectReference Include="..\..\src\PgmStudio.Render\PgmStudio.Render.csproj" />
   </ItemGroup>
 
   <ItemGroup>

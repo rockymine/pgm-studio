@@ -1,6 +1,6 @@
 using PgmStudio.Geom;
-using PgmStudio.Geom.Render;
 using PgmStudio.Render.Debug;
+using PgmStudio.Render.Image;
 
 namespace PgmStudio.Render.Tests.Debug;
 

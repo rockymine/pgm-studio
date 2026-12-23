@@ -24,6 +24,7 @@ using PgmStudio.Build.Painting;
 using PgmStudio.Build.Scan;
 using PgmStudio.World;
 using PgmStudio.Build.Sketch;
+using PgmStudio.Render.Isometric;
 
 namespace PgmStudio.Api.Endpoints;
 
@@ -726,7 +727,7 @@ internal sealed class IsometricReadEndpoint(MapRepository repo, MapReader reader
     }
 
     protected override byte[]? Draw(BuiltRead read) =>
-        BoardIsometric.Isometric(read.Built, Quarter, Scale, read.Name, Box);
+        BoardIsometric.Isometric(read.Built.World, Quarter, Scale, read.Name, Box);
 }
 
 /// <summary>GET /api/map/{slug}/render/xray — only what lines the board's roofed voids, ceilings lifted off, so
@@ -746,11 +747,11 @@ internal sealed class XRayReadEndpoint(MapRepository repo, MapReader reader, Map
     protected override string Empty => Box is null ? "the board has no roofed void" : base.Empty;
 
     protected override byte[]? Draw(BuiltRead read) =>
-        BoardIsometric.XRay(read.Built, Quarter, Scale, read.Name, Box)?.Png;
+        BoardIsometric.XRay(read.Built.World, LaidColumns.Ground(read.Built), Quarter, Scale, read.Name, Box)?.Png;
 
     protected override string? Text(BuiltRead read)
     {
-        var (cavities, blocks) = BoardIsometric.Scan(read.Built);
+        var (cavities, blocks) = BoardIsometric.Scan(read.Built.World, LaidColumns.Ground(read.Built));
         return blocks == 0 ? null : BoardIsometric.VoidText(cavities, blocks);
     }
 }

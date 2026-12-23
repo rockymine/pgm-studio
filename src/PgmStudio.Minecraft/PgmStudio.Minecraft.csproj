@@ -1,7 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
-    <ProjectReference Include="..\PgmStudio.Fields\PgmStudio.Fields.csproj" />
     <ProjectReference Include="..\PgmStudio.Geom\PgmStudio.Geom.csproj" />
   </ItemGroup>
 

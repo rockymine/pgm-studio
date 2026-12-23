@@ -116,3 +116,11 @@ Editability.Named(string)	PgmStudio.Analysis	PgmStudio.Pgm	who may edit a column
 Editability.Settle(Say[],int,Say)	PgmStudio.Analysis	PgmStudio.Pgm	who may edit a column is read from the map document alone, so the checks of the document ask it without a scan
 ShopRules	PgmStudio.Export	PgmStudio.Pgm	the rows that check a map document cite it, and they live with the document
 HouseNames	PgmStudio.Build	PgmStudio.Vocabulary	the two word lists a style name is held to are words
+src/PgmStudio.Render/Eye/	PgmStudio.Build	PgmStudio.Render	a picture of a finished world is drawn by Render, and the builder never asks for one
+src/PgmStudio.Render/Eye/	PgmStudio.Minecraft	PgmStudio.Render	the sprites and shapes of a block are read to draw it, and only Render draws
+src/PgmStudio.Render/Image/	PgmStudio.Geom	PgmStudio.Render	writing and reading a PNG and setting text on it is image work and no geometry
+src/PgmStudio.Render/Image/	PgmStudio.Minecraft	PgmStudio.Render	the picture of a player's head is cut from an image and written as one
+src/PgmStudio.Render/Colour/	PgmStudio.Minecraft	PgmStudio.Render	the colour a block shows in its biome is worked out where pictures are drawn, so Minecraft needs no noise
+src/PgmStudio.Render/Colour/	PgmStudio.Build	PgmStudio.Render	the colour of a kind of goal is chosen for pictures alone
+src/PgmStudio.Render/Grid/	PgmStudio.Build	PgmStudio.Render	the small block pictures of the library draw finished blocks and lay none
+src/PgmStudio.Render/Isometric/	PgmStudio.Export	PgmStudio.Render	the isometric picture and the x-ray draw a finished world and need no builder

@@ -7,7 +7,6 @@ using PgmStudio.Contracts;
 using PgmStudio.Data.Map;
 using PgmStudio.Data.Schema;
 using PgmStudio.Vocabulary;
-using PgmStudio.Geom.Render;
 using PgmStudio.Render.Debug;
 using PgmStudio.Build.Render;
 

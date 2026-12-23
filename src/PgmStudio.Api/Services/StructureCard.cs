@@ -1,6 +1,7 @@
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Render;
+using PgmStudio.Render.Eye;
 
 namespace PgmStudio.Api.Services;
 

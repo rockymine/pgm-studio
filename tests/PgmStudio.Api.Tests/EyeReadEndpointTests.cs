@@ -2,7 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
-using PgmStudio.Geom.Render;
+using PgmStudio.Render.Image;
 
 namespace PgmStudio.Api.Tests;
 

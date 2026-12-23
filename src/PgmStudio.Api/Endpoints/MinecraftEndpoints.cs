@@ -1,14 +1,13 @@
 using PgmStudio.Contracts;
 using FastEndpoints;
 using PgmStudio.Api.Services;
-using PgmStudio.Geom.Render;
 
 using PgmStudio.Vocabulary;
+using PgmStudio.Render.Image;
 
 namespace PgmStudio.Api.Endpoints;
 
 using Dict = Dictionary<string, object?>;
-using PgmStudio.Minecraft.Textures;
 
 /// <summary>
 /// GET /api/minecraft/player?name=|uuid= — resolve a Minecraft username or UUID to {uuid, name}. The editor

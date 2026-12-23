@@ -3,7 +3,6 @@ using PgmStudio.Analysis.Playability;
 using PgmStudio.Build.Render;
 using PgmStudio.Export;
 using PgmStudio.Geom;
-using PgmStudio.Geom.Render;
 using PgmStudio.Render.Debug;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Movement;

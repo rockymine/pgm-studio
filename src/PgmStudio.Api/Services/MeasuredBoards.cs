@@ -3,6 +3,7 @@ using PgmStudio.Build.Render;
 using PgmStudio.Export;
 using PgmStudio.Geom;
 using PgmStudio.Render.Debug;
+using PgmStudio.Render.Colour;
 
 namespace PgmStudio.Api.Services;
 

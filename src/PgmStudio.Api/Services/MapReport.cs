@@ -1,3 +1,4 @@
+using PgmStudio.Build.Scan;
 using PgmStudio.Build.Builder;
 using PgmStudio.Import;
 using PgmStudio.Minecraft.Movement;
@@ -24,6 +25,7 @@ using PgmStudio.Build.Composition.Boards;
 using PgmStudio.Build.Reading;
 using PgmStudio.Vocabulary;
 using PgmStudio.Build.Sketch;
+using PgmStudio.Render.Isometric;
 
 namespace PgmStudio.Api.Services;
 
@@ -148,7 +150,7 @@ internal sealed class MapReport(
                     : $"POST sketch/seats?kind={kind}&format=text",
                 () => Seats(built, claims, kind, width, depth)));
 
-        var (cavities, blocks) = BoardIsometric.Scan(built);
+        var (cavities, blocks) = BoardIsometric.Scan(built.World, LaidColumns.Ground(built));
         reads.Add(Answered("voids", "render/xray?format=text",
             () => blocks == 0 ? null : BoardIsometric.VoidText(cavities, blocks), NoGround));
 
@@ -410,16 +412,16 @@ internal sealed class MapReport(
         const int Cube = 3;
         List<Picture> named =
         [
-            new("isometric", "render/isometric", () => BoardIsometric.Isometric(built, 0, Cube, read.Name)),
+            new("isometric", "render/isometric", () => BoardIsometric.Isometric(built.World, 0, Cube, read.Name)),
             new("isometric north-west", "render/isometric?corner=north-west",
-                () => BoardIsometric.Isometric(built, 2, Cube, read.Name)),
+                () => BoardIsometric.Isometric(built.World, 2, Cube, read.Name)),
         ];
         if (roomWorthAnXRay)
             named.AddRange(
             [
-                new("xray", "render/xray", () => BoardIsometric.XRay(built, 0, Cube, read.Name)?.Png),
+                new("xray", "render/xray", () => BoardIsometric.XRay(built.World, LaidColumns.Ground(built), 0, Cube, read.Name)?.Png),
                 new("xray north-west", "render/xray?corner=north-west",
-                    () => BoardIsometric.XRay(built, 2, Cube, read.Name)?.Png),
+                    () => BoardIsometric.XRay(built.World, LaidColumns.Ground(built), 2, Cube, read.Name)?.Png),
             ]);
         foreach (var (name, words) in new (string, string)[]
                  {

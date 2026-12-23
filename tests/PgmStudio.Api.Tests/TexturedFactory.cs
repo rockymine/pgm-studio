@@ -2,7 +2,7 @@ using System.IO.Compression;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
-using PgmStudio.Geom.Render;
+using PgmStudio.Render.Image;
 
 namespace PgmStudio.Api.Tests;
 

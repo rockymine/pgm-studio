@@ -2,7 +2,7 @@ using PgmStudio.Api.Services;
 using PgmStudio.Contracts;
 using PgmStudio.Build.Library;
 using PgmStudio.Vocabulary;
-using PgmStudio.Minecraft.Textures;
+using PgmStudio.Render.Eye;
 
 namespace PgmStudio.Api.Tests;
 
