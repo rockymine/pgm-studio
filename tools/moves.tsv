@@ -124,3 +124,4 @@ src/PgmStudio.Render/Colour/	PgmStudio.Minecraft	PgmStudio.Render	the colour a b
 src/PgmStudio.Render/Colour/	PgmStudio.Build	PgmStudio.Render	the colour of a kind of goal is chosen for pictures alone
 src/PgmStudio.Render/Grid/	PgmStudio.Build	PgmStudio.Render	the small block pictures of the library draw finished blocks and lay none
 src/PgmStudio.Render/Isometric/	PgmStudio.Export	PgmStudio.Render	the isometric picture and the x-ray draw a finished world and need no builder
+WingJointRules	PgmStudio.Build	PgmStudio.Vocabulary	the joint criteria cite the older rule ids and stand below Build

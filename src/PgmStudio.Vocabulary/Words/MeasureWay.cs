@@ -59,6 +59,15 @@ public enum MeasureWay
 
     /// <summary>In the direction a player looks or walks.</summary>
     Ahead,
+
+    /// <summary>Where two things cover the same columns.</summary>
+    Overlap,
+
+    /// <summary>Along the line two things touch at.</summary>
+    Contact,
+
+    /// <summary>Straight back from the line two things touch at.</summary>
+    Depth,
 }
 
 /// <summary>Which ways each measure may be taken.</summary>
@@ -67,9 +76,9 @@ public static class MeasureWays
     /// <summary>The ways of <paramref name="measure"/>.</summary>
     public static IReadOnlyList<MeasureWay> Of(MeasureName measure) => measure switch
     {
-        MeasureName.Distance => [MeasureWay.StraightLine, MeasureWay.FlatLine, MeasureWay.Steps, MeasureWay.Walk],
+        MeasureName.Distance => [MeasureWay.StraightLine, MeasureWay.FlatLine, MeasureWay.Steps, MeasureWay.Walk, MeasureWay.Along],
         MeasureName.HeightDifference => [MeasureWay.Column, MeasureWay.Area, MeasureWay.Neighbours, MeasureWay.Along, MeasureWay.Across, MeasureWay.Walk],
-        MeasureName.Extent => [MeasureWay.Box, MeasureWay.Along, MeasureWay.Across, MeasureWay.Count],
+        MeasureName.Extent => [MeasureWay.Box, MeasureWay.Along, MeasureWay.Across, MeasureWay.Count, MeasureWay.Overlap, MeasureWay.Contact, MeasureWay.Depth],
         MeasureName.Cover => [MeasureWay.Upwards, MeasureWay.Underneath, MeasureWay.Inside, MeasureWay.Faces],
         _ => [MeasureWay.Line, MeasureWay.Around, MeasureWay.Ahead],
     };

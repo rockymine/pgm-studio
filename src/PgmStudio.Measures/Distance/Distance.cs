@@ -39,6 +39,10 @@ public static class Distance
             ? Walk.Between(from, to, ground)?.Cost.Distance
             : null;
 
+    /// <summary>How far the middle of <paramref name="inner"/> lies up each axis from the middle of <paramref name="around"/>, in blocks.</summary>
+    public static (double AlongX, double AlongZ) OffMiddle(ColumnRect around, ColumnRect inner) =>
+        (Alignment.Of(around.X, inner.X).OffCentre / 2.0, Alignment.Of(around.Z, inner.Z).OffCentre / 2.0);
+
     /// <summary>The columns of <paramref name="subject"/> that share a side with a column of <paramref name="others"/>.</summary>
     public static IReadOnlyList<(int X, int Z)> Beside(WorldProvenance record, Subject subject, IReadOnlySet<(int X, int Z)> others) =>
         [.. subject.BlocksIn(record).Keys.Where(cell => ((Column)cell).Beside().Any(near => others.Contains(near))).Order()];
