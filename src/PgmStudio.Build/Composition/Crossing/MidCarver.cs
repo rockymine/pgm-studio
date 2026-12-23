@@ -1,91 +1,37 @@
+using PgmStudio.Criteria;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Composition;
 
-/// <summary>The u-axis arithmetic of a mid crossing, fixed before the team unit is allocated (its half-gap is
-/// the allocator's axis margin): the void from one team's front to the other is <c>2 · HalfGapCells</c>.
-/// <see cref="CrossingDesign.SplitBand"/> asks for the <b>split band</b> — two parallel crossings around a centre island
-/// instead of one merged region — which the carve grants only where the face it is handed admits it. It is a
-/// request, not a guarantee, and a face that admits a split is equally valid crossed by one band.</summary>
-/// <summary>The row of stones a crossing carries. <see cref="SingleRank"/> stands one rank <b>astride</b> the
-/// axis, so each stone's own image abuts it into one shared island; <see cref="DoubleRank"/> stands the rank
-/// clear of the axis, so the image is a second rank facing it across the centre void and every team meets its
-/// own first. <see cref="None"/> is a crossing with nothing standing in it.</summary>
+/// <summary>The rows of stones in a crossing: none, one astride the axis, or one on each side of it.</summary>
 public enum MidForm { None, SingleRank, DoubleRank }
 
-/// <summary>How finely a crossing's row is cut. A <see cref="Broad"/> row is the band's own stone depth,
-/// centred between the front's legs, so both of them converge on one piece of shared ground. A
-/// <see cref="Fine"/> row is a corridor deep and <b>keys to the front's faces</b> where each can carry a
-/// stone — one checkpoint off each leg, so a team steps straight forward off ground it already holds — and
-/// centres at that same shallower depth where the front presents a single face. The fine row is the grid
-/// form: more, smaller islands and a shorter crossing, at the cost that two fronts whose legs do not line up
-/// send their teams past each other rather than into each other.</summary>
+/// <summary>How deep the stones are: as deep as the size band states, or one lane.</summary>
 public enum MidGrain { Broad, Fine }
 
+/// <summary>What a crossing is laid as, fixed before the team is laid out.</summary>
+/// <param name="HalfGapCells">The cells between a front line and the axis.</param>
+/// <param name="SplitBand">Whether two bands are asked for.</param>
+/// <param name="Form">Its rows of stones.</param>
+/// <param name="Grain">How deep its stones are.</param>
 public sealed record CrossingDesign(int HalfGapCells, bool SplitBand, MidForm Form, MidGrain Grain);
 
 /// <summary>A mid stepping stone standing astride the axis inside the band.</summary>
 public sealed record MidStone(string Id, ColumnRect Rect, int Surface);
 
-/// <summary>The carved mid: the band zone rect (cells), the stones inside it, and two facts about the row
-/// that the rects cannot be read back for. <see cref="MidResult.Grain"/> is what the crossing was <b>designed</b> at,
-/// which is what its stones' depth follows — a keyed crossing is a corridor deep whether or not its row
-/// found faces to key to. <see cref="KeyedToFront"/> is whether the row <b>landed</b> on them: a keyed design
-/// whose front turns out to present one face lays the centred row at that same shallower depth, and a keyed
-/// row whose faces happen to be equally wide is laid out exactly like a centred one.</summary>
+/// <summary>A crossing laid between two front lines, in cells.</summary>
+/// <param name="BandRect">The band.</param>
+/// <param name="Stones">The stones in it.</param>
+/// <param name="Form">The rows they stand in.</param>
+/// <param name="Grain">The depth it was drawn for.</param>
+/// <param name="KeyedToFront">Whether each stone stands before a face of the front line.</param>
 public sealed record MidResult(
     ColumnRect BandRect, IReadOnlyList<MidStone> Stones, MidForm Form, MidGrain Grain, bool KeyedToFront);
 
-/// <summary>
-/// Carves the mid in its CLEAN form (CT1): one authored band zone spanning the symmetry axis — its own orbit
-/// images overlap it (it contains the centre), so the fanned zones merge into ONE build region, the clean
-/// form's definition. The band is <b>fit to the crossing it serves</b> with no slack (BZ9): laterally it
-/// spans EXACTLY the hull of the opposing frontline faces — one shape with the fronts it connects (a sampled
-/// narrower fit underfits a twin/U front, and any post-hoc edge snap desymmetrizes the band so its flipped
-/// fan image no longer coincides) — and in depth it is <b>flush-docked</b> against the frontline edges (BZ7:
-/// a flat front edge takes the build zone straight against it, zero overlap). The band touches nothing else:
-/// not the hub behind the front, not the lanes, and never a wool-carrying piece, which it clears by two full
-/// cells across all orbit images (BZ6 — a mid-bridgeable wool would erase the map's gameplay direction).
-///
-/// <para>Inside the band it lays a row of <b>mid stones</b> (<see cref="Stones"/>) — the shared ground the
-/// crossing is fought over, funded by <see cref="MidShare"/> out of what the units would have spent on
-/// themselves. A realised split band carries none: the bay between its legs is already the island. A split the
-/// face refused carries the row a single band would, at the depth its gap leaves room for
-/// (<see cref="RefusedSplitDeepCells"/>).</para>
-///
-/// <para>Deterministic — no draws.</para>
-/// </summary>
+/// <summary>Lays the crossing between two front lines: a band as wide as their faces, and a row of stones in it.</summary>
 public static class MidCarver
 {
-    /// <summary>The void a band opens from one team's front to the other's when it carries no stone, in blocks
-    /// — half of it each side of the axis. A crossing with nothing in it is walked or bridged in one go, so it
-    /// is a single distance rather than a sum of hops.</summary>
-    public const int BandGapBlocks = 30;
-
-    /// <summary>The share of <b>one</b> team's land budget the mid takes. A team's budget is half a whole map's
-    /// land, so the mid's own total is twice this — it is ground both teams gave up land for. It comes out of
-    /// what the units would otherwise have spent on themselves rather than on top of them, which is what keeps
-    /// a board's total land the band's own.</summary>
-    public const double MidShare = 0.10;
-
-    /// <summary>The void between a mid stone and the ground it is reached from, in blocks — one hop, inside
-    /// G5's 10–20. A symmetric row may take one cell more than this between its stones (see
-    /// <see cref="Stones"/>).</summary>
-    public const int HopBlocks = 12;
-
-    /// <summary>The lateral void a stone keeps from the band's own ends, in cells, so the row reads as islands
-    /// in a crossing rather than as a bar across it.</summary>
-    public const int StoneInsetCells = 1;
-
-    /// <summary>MD6: two lateral columns of mid stones are the norm and three the hard maximum.</summary>
-    public const int StoneMaxCount = 3;
-
-    /// <summary>How often a crossing that can afford two ranks draws them rather than one. The single rank
-    /// astride the axis stays the common form — it is the one both teams arrive at together — and the facing
-    /// pair is the variation.</summary>
-    public const double DoubleRankChance = 0.4;
-
     /// <summary>The id every mid stone carries in front of its index, so a reader of a composed plan can tell
     /// the crossing's ground from the team unit's.</summary>
     public const string StoneIdPrefix = "mid-stone-";
@@ -97,37 +43,23 @@ public static class MidCarver
     public static bool IsStone(string? pieceId) =>
         pieceId is not null && pieceId.StartsWith(StoneIdPrefix, StringComparison.Ordinal);
 
-    /// <summary>How deep a mid stone stands, in blocks. A centred row takes the band's own figure; a
-    /// <b>keyed</b> row takes the band's <b>corridor</b> instead, because a stone keyed to a front's leg is
-    /// only as wide as that leg and has to stay wider than it is deep — measured over the seed range the
-    /// narrowest leg on a two-faced front runs 20 blocks at milli and 24 at centi against stone depths of 24,
-    /// so keying at the band's depth would refuse half the boards that could carry it. The shallower stone is
-    /// what makes the crossing shorter as well as the row wider.</summary>
-    private static int StoneDeepBlocks(string band, MidGrain grain) =>
-        grain == MidGrain.Fine ? UnitTuning.CorridorBlocks(SizeBands.Canonical(band))
-        : SizeBands.Canonical(band) switch
-        {
-            SizeBands.Micro or SizeBands.Milli or SizeBands.Centi => 24,
-            _ => 16,
-        };
+    private static Limit StoneDeep(string band, MidGrain grain) =>
+        (grain == MidGrain.Fine ? ComposerNumbers.Lane : ComposerNumbers.StoneDepth).Of(band);
 
     /// <summary>A mid stone's depth on this board, in cells — <b>even</b>, because a stone stands astride the
     /// axis and spends half its depth each side, which is what makes its own fanned image abut it into one
     /// shared island instead of landing as a second one across the gap (CT11).</summary>
     public static int StoneDeepCells(ComposeEnvelope env, MidGrain grain = MidGrain.Broad) => 2 * Math.Max(1,
-        (int)Math.Round(StoneDeepBlocks(env.Band, grain) / (2.0 * env.Cell), MidpointRounding.AwayFromZero));
+        StoneDeep(env.Band, grain).NearestCells(2.0 * env.Cell));
 
     /// <summary>One hop on a grid of <paramref name="cell"/>-block cells.</summary>
     public static int HopCells(int cell) =>
-        Math.Max(1, (int)Math.Round(HopBlocks / (double)cell, MidpointRounding.AwayFromZero));
+        Math.Max(1, ComposerNumbers.Hop.NearestCells(cell));
 
-    /// <summary>Half the gap a <b>stoneless</b> band opens, on a grid of <paramref name="cell"/>-block cells:
-    /// <see cref="BandGapBlocks"/> laid on the grid, rounded to a whole cell and floored at
-    /// <see cref="Envelope.AxisMarginCells"/>, so the gap a board actually opens is the stated blocks at
-    /// whatever scale it is composed at.</summary>
+    /// <summary>The cells of a crossing without stones on each side of the axis, on a grid of <paramref name="cell"/> blocks.</summary>
     public static int EmptyHalfGapCells(int cell) => Math.Max(
-        Envelope.AxisMarginCells,
-        (int)Math.Round(BandGapBlocks / 2.0 / cell, MidpointRounding.AwayFromZero));
+        ComposerNumbers.CrossingHalf.LeastCells(cell),
+        ComposerNumbers.CrossingGap.NearestCells(2.0 * cell));
 
     /// <summary>How far a <b>double rank</b> stands off the axis, in cells: one hop, so the void between the
     /// two facing ranks is two of them — the board's longest single jump, and the one that crosses the centre
@@ -141,14 +73,6 @@ public static class MidCarver
     /// it cannot afford would come out with nothing standing in it.</summary>
     public static bool AffordsTwoRanks(ComposeEnvelope env) =>
         env.MidLandCells >= 2 * StoneDeepCells(env) * (double)StoneDeepCells(env);
-
-    /// <summary>How often a crossing asks for the <b>fine</b> row, which it must decide before the unit is
-    /// grown because the row's depth sets the gap. An even draw, because the two are different boards rather
-    /// than a form and its exception: a broad row puts one meeting ground between a front's legs for two
-    /// teams to converge on, and a fine row puts a checkpoint off each leg and lets two fronts that do not
-    /// line up run past each other. A front that turns out to present one face lays the centred row at the
-    /// same depth — still the finer, shallower crossing, with nothing to key to.</summary>
-    public const double FineRowChance = 0.5;
 
     /// <summary>Whether a board's symmetry admits a fine row's keying at this form. Under a laterally flipping image a
     /// stone keyed to one of the unit's own front faces has its image where the <b>enemy's</b> face is, and on
@@ -192,13 +116,6 @@ public static class MidCarver
         return Columns.Of([.. stones.SelectMany(stone => images.Select(image => env.Fold.Image(stone.Rect, image)))]).Count;
     }
 
-    /// <summary>How many cells the band keeps clear of every piece that carries a wool, across all images.</summary>
-    public const int WoolClearCells = 2;
-
-    /// <summary>Of boards whose symmetry could carry one, how often the crossing <b>asks</b> for a split band.
-    /// Most faces cannot host one, so the realised rate is far lower — this is the appetite, not the outcome.</summary>
-    public const double SplitBandChance = 0.35;
-
     /// <summary>Carve the band for a composed unit, or null when the band cannot keep its contact discipline
     /// (the caller retries the attempt).</summary>
     public static MidResult? TryCarve(ComposeEnvelope env, CrossingDesign design, TeamUnit unit)
@@ -232,11 +149,7 @@ public static class MidCarver
         if (!BandContactsOk(env, unit, band, frontIds)) return null;
         // the faces a keyed row lines up with are this unit's own, merged where two pieces abut, since two
         // touching pieces present one face to the mid rather than two
-        var merged = new List<Span>();
-        foreach (var face in faces.OrderBy(face => face.Min))
-            if (merged.Count > 0 && face.Min <= merged[^1].Max)
-                merged[^1] = merged[^1].Around(face);
-            else merged.Add(face);
+        var merged = Span.Merged(faces);
         var stones = Stones(env, band, form, design.Grain, merged, refusedDeep > 0 ? refusedDeep : null);
         var landed = design.Grain == MidGrain.Fine && Keyed(env, frame, merged,
                          StoneDeepCells(env, design.Grain), design.Form == MidForm.DoubleRank).Count > 0;
@@ -256,29 +169,13 @@ public static class MidCarver
         return room < 2 ? 0 : Math.Min(room, StoneDeepCells(env));
     }
 
-    /// <summary>
-    /// The stones a band carries: one lateral row of islands inside it, standing at the depth
-    /// <paramref name="form"/> names.
-    ///
-    /// <para>Each stone is <b>wider than it is deep</b> and stands clear of the band's own ends, so it reads as
-    /// an island in a crossing rather than a bar across it. Where the row stands decides what its fanned image
-    /// is. <b>Astride the axis</b> (<see cref="MidForm.SingleRank"/>) the image abuts it into <b>one shared
-    /// landmass</b> both teams reach at once (CT11), and under a laterally flipping symmetry the row's outer
-    /// stones are each other's images, so only the centre stone and the ones beyond it are authored. <b>Clear
-    /// of the axis</b> (<see cref="MidForm.DoubleRank"/>) no stone is its own image and none is another's, so
-    /// every one is authored and the fan supplies a whole second rank facing it across the centre void — a
-    /// stone each, met before the enemy's.</para>
-    ///
-    /// <para>The count is the widest the hull affords at that aspect, capped at <see cref="StoneMaxCount"/>
-    /// (MD6), and a pair of ranks pays twice for each because both are ground. The gap between stones takes one
-    /// cell more than <see cref="HopCells"/> where a symmetric row needs it: a row spanning an odd number of
-    /// cells cannot sit symmetric about the axis's own cell boundary. Deterministic — no draws. A hull too
-    /// narrow to hold one stone at the aspect rule carries none, and the band is then wider than it needed to
-    /// be rather than refused.</para>
-    ///
-    /// <para><paramref name="deepCells"/> stands the stones at a depth the crossing's gap set rather than the
-    /// band's own (<see cref="RefusedSplitDeepCells"/>).</para>
-    /// </summary>
+    /// <summary>The row of stones in a band, each wider than it is deep, or none where no stone has room.</summary>
+    /// <param name="env">The sizes of the board.</param>
+    /// <param name="band">The band.</param>
+    /// <param name="form">The rows asked for.</param>
+    /// <param name="grain">The depth asked for.</param>
+    /// <param name="faces">The faces of the front line a row may stand before.</param>
+    /// <param name="deepCells">The depth of a stone, or null for the size band's.</param>
     public static IReadOnlyList<MidStone> Stones(
         ComposeEnvelope env, ColumnRect band, MidForm form, MidGrain grain = MidGrain.Broad,
         IReadOnlyList<Span>? faces = null, int? deepCells = null)
@@ -291,11 +188,12 @@ public static class MidCarver
             && Keyed(env, frame, faces, deep, pair) is { Count: > 0 } keyed) return keyed;
         var uMin = pair ? RankOffsetCells(env.Cell) : -deep / 2;
         var across = frame.ToLocal(band).X;
-        var lo = across.Min + StoneInsetCells;
-        var hi = across.Max - StoneInsetCells;
+        var inset = ComposerNumbers.StoneFromEnd.LeastCells(env.Cell);
+        var lo = across.Min + inset;
+        var hi = across.Max - inset;
         var flip = LateralFlip(env.Symmetry);
 
-        for (var count = StoneMaxCount; count >= 1; count--)
+        for (var count = ComposerNumbers.StonesInRow.Highest; count >= 1; count--)
             foreach (var hop in new[] { HopCells(env.Cell), HopCells(env.Cell) + 1 })
             {
                 var byHull = (hi - lo - (count - 1) * hop) / count;
@@ -328,16 +226,10 @@ public static class MidCarver
         return [];
     }
 
-    /// <summary>The keyed row: one stone on each face of the unit's own front row, so a team steps straight
-    /// forward off ground it already holds instead of converging on a shared island between its legs. The
-    /// widest faces are taken, at most <see cref="StoneMaxCount"/> of them, and the row forms only when every
-    /// one of them carries a stone wider than it is deep and the whole row is inside the crossing's share —
-    /// a row keyed to a leg too narrow for it would be the line down the middle the aspect rule exists to
-    /// refuse, and half a keyed row is neither form. Empty means the caller lays the centred row instead.</summary>
     private static List<MidStone> Keyed(ComposeEnvelope env, Frame frame,
                                         IReadOnlyList<Span> faces, int deep, bool pair)
     {
-        var chosen = faces.OrderByDescending(face => face.Length).Take(StoneMaxCount)
+        var chosen = faces.OrderByDescending(face => face.Length).Take(ComposerNumbers.StonesInRow.Highest)
                           .OrderBy(face => face.Min).ToList();
         if (chosen.Count < 2) return [];
         // the faces have to clear each other by a hop, because the stones on them inherit that gap: two legs
@@ -378,24 +270,11 @@ public static class MidCarver
         var woolPieces = unit.Wools.Select(wool => wool.Piece).ToHashSet();
         return !unit.Pieces.Where(piece => woolPieces.Contains(piece.Id))
             .SelectMany(piece => images.Select(image => env.Fold.Image(piece.Rect, image)))
-            .Any(piece => bandImages.Any(crossing => ShapeRelation.Of(piece, crossing).NearerThan(WoolClearCells)));
+            .Any(piece => bandImages.Any(crossing => ShapeRelation.Of(piece, crossing).NearerThan(ComposerNumbers.WoolFromCrossing.LeastCells(env.Cell))));
     }
 
-    private static Span? SplitRun(IReadOnlyList<Span> faces, bool flip)
-    {
-        if (!flip) return null;
-        var occupied = new HashSet<int>();
-        foreach (var face in faces) occupied.UnionWith(Enumerable.Range(face.Min, face.Length));
-        // cell v reflects onto cell −1−v, the axis lying on the boundary between cells −1 and 0
-        if (!occupied.SetEquals(occupied.Select(v => -1 - v))) return null;
-        if (occupied.Contains(0) || occupied.Contains(-1)) return null;   // no gap over the axis to island
-
-        var runs = new List<Span>();
-        foreach (var v in occupied.OrderBy(v => v))
-            if (runs.Count > 0 && runs[^1].Max == v) runs[^1] = runs[^1] with { Max = v + 1 };
-            else runs.Add(new Span(v, v + 1));
-        return runs.Count == 2 ? runs[0] : null;
-    }
+    private static Span? SplitRun(IReadOnlyList<Span> faces, bool flip) =>
+        flip && Span.Merged(faces) is [var low, var high] && low.Min == -high.Max && low.Max == -high.Min ? low : null;
 
     /// <summary>Whether the opposing image runs the other way across the axis.</summary>
     public static bool LateralFlip(FoldMode symmetry) => symmetry is FoldMode.Rot180 or FoldMode.Rot90;

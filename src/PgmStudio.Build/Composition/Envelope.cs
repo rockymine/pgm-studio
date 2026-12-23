@@ -1,3 +1,4 @@
+using PgmStudio.Criteria;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 
@@ -10,8 +11,8 @@ namespace PgmStudio.Build.Composition;
 /// <param name="Band">The <see cref="SizeBands"/> word the player count falls in.</param>
 /// <param name="Cell">Blocks per proxy cell.</param>
 /// <param name="Surface">Base island surface height.</param>
-/// <param name="LaneWidth">The band's <see cref="UnitTuning.CorridorBlocks"/> in cells.</param>
-/// <param name="WoolLaneWidth">The band's <see cref="UnitTuning.WoolCorridorBlocks"/> in cells.</param>
+/// <param name="LaneWidth">The width of a lane, in cells.</param>
+/// <param name="WoolLaneWidth">The width of the lane to a wool, in cells.</param>
 /// <param name="BoardWidthBlocks">The whole board's extent across the direction the symmetry doubles, in blocks.</param>
 /// <param name="BoardLengthBlocks">The whole board's extent along that direction, in blocks.</param>
 /// <param name="LandPerTeam">The land the grower spends on a team, in square blocks.</param>
@@ -39,14 +40,17 @@ public sealed record ComposeEnvelope(
     /// <summary>The land budget in cells — the band's whole measured land for one team's half of a board.</summary>
     public double BudgetCells => LandPerTeam / (Cell * (double)Cell);
 
-    /// <summary>The land the <b>team unit</b> may spend, in cells, and what the
-    /// <see cref="LandBudget"/> is opened at: the band's budget less the mid's share
-    /// (<see cref="MidCarver.MidShare"/>).</summary>
-    public double UnitBudgetCells => BudgetCells * (1 - MidCarver.MidShare);
+    /// <summary>The land one team may spend on its own side of the crossing, in cells.</summary>
+    public double UnitBudgetCells => BudgetCells * (1 - ComposerNumbers.CrossingLand.Low!.Value);
 
-    /// <summary>The land the <b>mid</b> may spend on stones, in cells. Twice what one unit gave up, because
-    /// the mid is one piece of ground both units paid for.</summary>
-    public double MidLandCells => BudgetCells * 2 * MidCarver.MidShare;
+    /// <summary>The land both teams give the stones of the crossing, in cells.</summary>
+    public double MidLandCells => BudgetCells * 2 * ComposerNumbers.CrossingLand.Low!.Value;
+
+    /// <summary>How many cells of boxes hold the land of one team, a form leaving a part of its box empty.</summary>
+    public double BoxLand() => UnitBudgetCells / ComposerNumbers.FormCover.Low!.Value;
+
+    /// <summary>How many cells of boxes hold <paramref name="share"/> of it.</summary>
+    public double BoxLand(Limit share) => BoxLand() * share.Low!.Value;
 
     /// <summary>The board's symmetry, about the centre at the origin.</summary>
     public Fold Fold => new(Symmetry);
@@ -60,50 +64,25 @@ public sealed record ComposeEnvelope(
 /// </summary>
 public static class Envelope
 {
-    /// <summary>The margin (cells) the grower keeps between its frontmost piece and the symmetry axis.</summary>
-    public const int AxisMarginCells = 2;
-
-    // G8: the land a team's half of a board holds, per size band, measured over 331 CTW corpus maps
-    // (docs/generator/seed-stats.md). A band rather than a per-count curve because a map is built for a
-    // range of counts, not one; the medians sit at about 250 blocks² a player at every size, which is the
-    // reading `land/team = 176 × players^1.12` states continuously.
-    private static readonly Dictionary<string, double> LandPerTeamByBand = new()
-    {
-        [SizeBands.Nano] = 2250,
-        [SizeBands.Micro] = 4025,
-        [SizeBands.Milli] = 7075,
-        [SizeBands.Centi] = 8730,
-    };
-
-    // The measured coverage of a CTW map's bounding box by its land: 32-41% across every band, sampled over
-    // the same range. The board follows the budget through it rather than being clamped to a size of its own.
-    private const double CoverageLow = 0.30, CoverageHigh = 0.42;
-
-    /// <summary>The land a team's half of a board holds at <paramref name="band"/>, in blocks².</summary>
-    public static double LandPerTeamOf(string band) => LandPerTeamByBand[SizeBands.Canonical(band)];
-
     public static ComposeEnvelope Derive(ComposeRequest request, ComposeRng rng)
     {
         var band = SizeBands.Of(request.PlayersPerTeam);
-        var landPerTeam = LandPerTeamOf(band);
+        var landPerTeam = ComposerNumbers.TeamLand.Of(band).Low!.Value;
 
-        // (1) coverage ratio
-        var coverage = rng.NextDouble(CoverageLow, CoverageHigh);
+        var coverage = rng.NextDouble(ComposerNumbers.BoardCover.Low!.Value, ComposerNumbers.BoardCover.High!.Value);
         var fannedArea = request.Teams * landPerTeam / coverage;
 
         int boardWidthBlocks, boardLengthBlocks;
         if (request.Teams == 4)
         {
-            // measured 4-team boards are square and run 165-279 blocks a side (median 222)
-            var side = Math.Clamp(Math.Sqrt(fannedArea), 90, 340);
+            var side = Within(ComposerNumbers.BoardSide, Math.Sqrt(fannedArea));
             boardWidthBlocks = boardLengthBlocks = (int)Math.Round(side);
         }
         else
         {
-            // (2) board aspect (2-team only) — measured length/width is 1.4-2.6 at the quartiles, 2.0 median
-            var aspect = rng.NextDouble(1.4, 2.6);
-            var width = Math.Clamp(Math.Sqrt(fannedArea / aspect), 40, 300);
-            var length = Math.Clamp(fannedArea / width, 100, 620);
+            var aspect = rng.NextDouble(ComposerNumbers.BoardAspect.Low!.Value, ComposerNumbers.BoardAspect.High!.Value);
+            var width = Within(ComposerNumbers.BoardWidth, Math.Sqrt(fannedArea / aspect));
+            var length = Within(ComposerNumbers.BoardLength, fannedArea / width);
             boardWidthBlocks = (int)Math.Round(width);
             boardLengthBlocks = (int)Math.Round(length);
         }
@@ -118,14 +97,20 @@ public static class Envelope
         // (length) axis and the unit gets half of it (u), with the full x-extent as its cross range (v); for
         // mirror_x the roles of x/z swap per Frame. rot_90's board is square, so length==width and this bound
         // is really a generous bounding box for the wedge — the grower's fan-overlap check is the real limit.
-        var uMax = Math.Max(AxisMarginCells + 1, boardLengthCells / 2);
+        var margin = ComposerNumbers.CrossingHalf.LeastCells(cell);
+        var uMax = Math.Max(margin + 1, boardLengthCells / 2);
         var vHalf = Math.Max(1, boardWidthCells / 2);
-        var bounds = frame.ToMap(new ColumnRect(-vHalf, AxisMarginCells, vHalf, uMax));
+        var bounds = frame.ToMap(new ColumnRect(-vHalf, margin, vHalf, uMax));
 
         return new ComposeEnvelope(
             symmetry, request.Teams, request.PlayersPerTeam, band, cell, Surface: 9,
-            UnitTuning.LaneWidth(band, cell), UnitTuning.WoolLaneWidth(band, cell),
+            Lane(ComposerNumbers.Lane), Lane(ComposerNumbers.WoolLane),
             boardWidthBlocks, boardLengthBlocks, landPerTeam,
             bounds.MinX, bounds.MinZ, bounds.MinX + bounds.Width, bounds.MinZ + bounds.Depth);
+
+        int Lane(IReadOnlyDictionary<string, Limit> widths) =>
+            Math.Max(ComposerNumbers.NarrowestLane.LeastCells(cell), widths.Of(band).NearestCells(cell));
+
+        static double Within(Limit limit, double value) => Math.Clamp(value, limit.Low!.Value, limit.High!.Value);
     }
 }

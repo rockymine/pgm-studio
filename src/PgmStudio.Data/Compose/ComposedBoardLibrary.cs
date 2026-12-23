@@ -215,13 +215,10 @@ public static class ComposedBoardLibrary
     /// the cell size.</summary>
     private static LandSpendDto Spend(ComposedStages stages)
     {
-        var byKind = BoxLayout.Of(stages.Unit).Boxes
-            .GroupBy(box => box.Kind)
-            .Select(group => new BoxSpendDto(
-                group.Key.ToString().ToLowerInvariant(),
-                group.Count(),
-                group.Sum(box => box.LandTargetCells),
-                group.Sum(box => box.Rect.Width * box.Rect.Depth)))
+        var byKind = stages.Unit.Pieces.GroupBy(piece => piece.Box)
+            .Select(box => (box.Key.Role, Land: box.Sum(piece => piece.Rect.Area), Box: box.Select(piece => piece.Rect).Aggregate((all, rect) => all.Around(rect)).Area))
+            .GroupBy(box => box.Role)
+            .Select(role => new BoxSpendDto(role.Key, role.Count(), role.Sum(box => box.Land), role.Sum(box => box.Box)))
             .OrderByDescending(kind => kind.LandCells)
             .ToList();
         return new LandSpendDto(

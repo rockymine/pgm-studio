@@ -26,7 +26,7 @@ regenerated, not defended, and the version is what says a move was intended.
 ## `unit-fingerprint.cs`
 
 Hashes allocate→fill over every symmetry × preset × seed — box rects, hub form, flip,
-per-wool fill, every joint and its offer, the spawn facing, then every emitted piece.
+per-wool fill, every joint with the hub, the spawn facing, then every emitted piece.
 The check a refactor runs against: a pure structure pass must leave the total
 bit-identical, and a behavioural change should move exactly the presets it claims to.
 

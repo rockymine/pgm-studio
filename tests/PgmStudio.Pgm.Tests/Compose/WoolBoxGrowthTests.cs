@@ -21,7 +21,7 @@ public sealed class WoolBoxGrowthTests
         var env = Envelope.Derive(request, rng);
         var crossing = MidCarver.Crossing(env, splitBand: false, doubleRank: false, fine: false);
         if (TeamUnitAllocator.Allocate(env, rng, crossing) is not { } alloc) return null;
-        return TeamUnitFiller.Fill(alloc, rng);
+        return TeamUnitFiller.Fill(alloc, env.Cell, rng);
     }
 
     private static TeamUnit Fill(int players, ulong seedFrom)
@@ -50,7 +50,7 @@ public sealed class WoolBoxGrowthTests
     public async Task Every_wool_approach_piece_carries_its_part_and_box_label()
     {
         var unit = Fill(16, seedFrom: 3);
-        var boxed = unit.Pieces.Where(p => p.Box.Kind == BoxKind.Wool).ToList();
+        var boxed = unit.Pieces.Where(p => p.Box.Role == TeamRoles.Wool).ToList();
         await Assert.That(boxed).IsNotEmpty();
         foreach (var p in boxed)
         {
@@ -60,7 +60,7 @@ public sealed class WoolBoxGrowthTests
                 await Assert.That(p.Id.StartsWith(p.Box.Id)).IsTrue();
         }
         // every wool/spawn box piece carries a part + a box label
-        foreach (var p in unit.Pieces.Where(p => p.Box.Kind is BoxKind.Wool or BoxKind.Spawn))
+        foreach (var p in unit.Pieces.Where(p => p.Box.Role is TeamRoles.Wool or TeamRoles.Spawn))
             await Assert.That(p.Part).IsNotNull();
     }
 
@@ -85,13 +85,13 @@ public sealed class WoolBoxGrowthTests
         for (ulong seed = 1; seed <= 12; seed++)
         {
             if (TryFill(20, seed) is not { } unit) continue;
-            foreach (var boxId in unit.Pieces.Where(p => p.Box.Kind == BoxKind.Wool).Select(p => p.Box.Id).Distinct())
+            foreach (var boxId in unit.Pieces.Where(p => p.Box.Role == TeamRoles.Wool).Select(p => p.Box.Id).Distinct())
             {
                 var boxPieces = unit.Pieces.Where(p => p.Box.Id == boxId).ToList();
                 var room = boxPieces.Single(p => p.Part == CompoundParts.Room);
                 var (filled, roomCells) = BoxCells(boxPieces, room.Id);
                 var (family, _) = ShapeClassifier.Classify(Columns.Of(filled.Select(column => (Column)column)), Columns.Of(roomCells.Select(column => (Column)column)));
-                await Assert.That(family is { } read && FillMenu.For(BoxKind.Wool).Contains(read)).IsTrue();
+                await Assert.That(family is { } read && FillMenu.For(TeamRoles.Wool).Contains(read)).IsTrue();
             }
         }
     }
@@ -104,7 +104,7 @@ public sealed class WoolBoxGrowthTests
         for (ulong seed = 1; seed <= 30; seed++)
         {
             if (TryFill(30, seed) is not { } unit) continue;
-            foreach (var boxId in unit.Pieces.Where(p => p.Box.Kind == BoxKind.Wool).Select(p => p.Box.Id).Distinct())
+            foreach (var boxId in unit.Pieces.Where(p => p.Box.Role == TeamRoles.Wool).Select(p => p.Box.Id).Distinct())
             {
                 var boxPieces = unit.Pieces.Where(p => p.Box.Id == boxId).ToList();
                 var room = boxPieces.Single(p => p.Part == CompoundParts.Room);
@@ -127,7 +127,7 @@ public sealed class WoolBoxGrowthTests
             foreach (var players in new[] { 12, 20, 30 })
             {
                 if (TryFill(players, seed) is not { } unit) continue;
-                var boxPieces = unit.Pieces.Where(p => p.Box.Kind == BoxKind.Spawn).ToList();
+                var boxPieces = unit.Pieces.Where(p => p.Box.Role == TeamRoles.Spawn).ToList();
                 if (boxPieces.Count == 0) continue;
 
                 var room = boxPieces.Single(p => p.Part == CompoundParts.Room);
@@ -135,7 +135,7 @@ public sealed class WoolBoxGrowthTests
 
                 var (filled, roomCells) = BoxCells(boxPieces, room.Id);
                 var family = ShapeClassifier.Classify(Columns.Of(filled.Select(column => (Column)column)), Columns.Of(roomCells.Select(column => (Column)column))).Family ?? throw new InvalidOperationException("no ground reaches the spawn room");
-                await Assert.That(FillMenu.For(BoxKind.Spawn).Contains(family)).IsTrue();
+                await Assert.That(FillMenu.For(TeamRoles.Spawn).Contains(family)).IsTrue();
 
                 var parts = PartAssignment.AssignParts(family, boxPieces.Select(p => (p.Id, p.Rect)).ToList(), room.Id);
                 foreach (var p in boxPieces)
@@ -159,7 +159,7 @@ public sealed class WoolBoxGrowthTests
                 if (TryFill(players, seed) is not { } unit) continue;
                 var hubX = unit.Pieces
                     .Where(p => p.Id == "hub" || p.Id.StartsWith("hub-")).Min(p => p.Rect.MinX);
-                var spawnPieces = unit.Pieces.Where(p => p.Box.Kind == BoxKind.Spawn).Select(p => p.Rect).ToList();
+                var spawnPieces = unit.Pieces.Where(p => p.Box.Role == TeamRoles.Spawn).Select(p => p.Rect).ToList();
                 if (spawnPieces.Count == 0) continue;
                 seats.Add(spawnPieces.Min(r => r.MinX) - hubX);
             }
@@ -184,8 +184,8 @@ public sealed class WoolBoxGrowthTests
         // here the caps: hole 3 (along) × 5 (deep), entry 5 wide, at laneWidth 2 / rd 2. Canonical frame: W = laneWidth
         // (attachment) + span (2·laneWidth + holeDeep) + rd = 13; H = 2·laneWidth + holeAlong = 7 (also ≥ entry + laneWidth).
         const int laneWidth = 2;
-        var box = new Box("wool-a", BoxKind.Wool, ColumnRect.FromSize(0, 0, 13, 7), 91);
-        var filled = BoxFiller.Fill(box, Side.West, laneWidth, CompoundForm.Donut, out _, attachmentWidth: 5)!;
+        var box = new Box("wool-a", TeamRoles.Wool, ColumnRect.FromSize(0, 0, 13, 7), laneWidth, Wool: WoolFill.Straight with { Family = CompoundForm.Donut, AttachmentWidth = 5 });
+        var filled = BoxFiller.Fill(box, Side.West, out _)!;
 
         var hole = filled.Vacancies.Single(v => v.Kind == "hole");
         await Assert.That(hole.Rect.Width * hole.Rect.Depth).IsEqualTo(15);         // the 3×5 hole (orientation aside)

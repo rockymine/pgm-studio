@@ -25,7 +25,7 @@ public sealed record ComposedSketch(SketchLayout Layout, MapIntent Intent)
     /// <summary>The sketch a composed board compiles to, each piece of <paramref name="unit"/> drawn as its box.</summary>
     public static ComposedSketch Of(ComposedBoard plan, TeamUnit unit)
     {
-        var boxOf = unit.Pieces.ToDictionary(piece => piece.Id, piece => BoxLayout.KeyOf(piece).Id);
+        var boxOf = unit.Pieces.ToDictionary(piece => piece.Id, piece => piece.Box.Id);
         var (layout, intent) = BoardCompiler.Compile(plan, id => boxOf.GetValueOrDefault(id));
         return new ComposedSketch(layout, intent);
     }

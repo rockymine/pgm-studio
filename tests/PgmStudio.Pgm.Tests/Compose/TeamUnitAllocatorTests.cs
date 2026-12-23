@@ -17,20 +17,20 @@ public class TeamUnitAllocatorTests
     public async Task Spawn_on_the_back_puts_wools_on_the_sides_then_a_back_wool_c()
     {
         // reduces to the grower's model: two side wools, a third back beside the spawn
-        await Assert.That(UnitTuning.AssignWools(UnitSide.Back, 1)).IsEquivalentTo(new[] { UnitSide.Left });
-        await Assert.That(UnitTuning.AssignWools(UnitSide.Back, 2)).IsEquivalentTo(new[] { UnitSide.Left, UnitSide.Right });
-        await Assert.That(UnitTuning.AssignWools(UnitSide.Back, 3)).IsEquivalentTo(new[] { UnitSide.Left, UnitSide.Right, UnitSide.Back });
+        await Assert.That(UnitPlan.Around(UnitSide.Back, 1).Wools).IsEquivalentTo(new[] { UnitSide.Left });
+        await Assert.That(UnitPlan.Around(UnitSide.Back, 2).Wools).IsEquivalentTo(new[] { UnitSide.Left, UnitSide.Right });
+        await Assert.That(UnitPlan.Around(UnitSide.Back, 3).Wools).IsEquivalentTo(new[] { UnitSide.Left, UnitSide.Right, UnitSide.Back });
     }
 
     [Test]
     public async Task Spawn_on_a_side_prefers_the_back_then_the_other_side()
     {
-        await Assert.That(UnitTuning.AssignWools(UnitSide.Left, 1)).IsEquivalentTo(new[] { UnitSide.Back });
-        await Assert.That(UnitTuning.AssignWools(UnitSide.Left, 2)).IsEquivalentTo(new[] { UnitSide.Back, UnitSide.Right });
+        await Assert.That(UnitPlan.Around(UnitSide.Left, 1).Wools).IsEquivalentTo(new[] { UnitSide.Back });
+        await Assert.That(UnitPlan.Around(UnitSide.Left, 2).Wools).IsEquivalentTo(new[] { UnitSide.Back, UnitSide.Right });
         // the third doubles up on the spawn's own side
-        await Assert.That(UnitTuning.AssignWools(UnitSide.Left, 3)).IsEquivalentTo(new[] { UnitSide.Back, UnitSide.Right, UnitSide.Left });
+        await Assert.That(UnitPlan.Around(UnitSide.Left, 3).Wools).IsEquivalentTo(new[] { UnitSide.Back, UnitSide.Right, UnitSide.Left });
         // symmetric for the other lateral side
-        await Assert.That(UnitTuning.AssignWools(UnitSide.Right, 2)).IsEquivalentTo(new[] { UnitSide.Back, UnitSide.Left });
+        await Assert.That(UnitPlan.Around(UnitSide.Right, 2).Wools).IsEquivalentTo(new[] { UnitSide.Back, UnitSide.Left });
     }
 
     [Test]
@@ -38,7 +38,7 @@ public class TeamUnitAllocatorTests
     {
         foreach (var spawn in new[] { UnitSide.Back, UnitSide.Left, UnitSide.Right })
         {
-            var wools = UnitTuning.AssignWools(spawn, 2);
+            var wools = UnitPlan.Around(spawn, 2).Wools;
             await Assert.That(wools.Contains(UnitSide.Front)).IsFalse();
             await Assert.That(wools.Contains(spawn)).IsFalse();     // two wools fit the two free sides — no doubling yet
         }
@@ -48,7 +48,7 @@ public class TeamUnitAllocatorTests
     public async Task Sample_plan_never_seats_the_spawn_or_a_wool_on_the_front()
     {
         var env = Env();
-        var plan = UnitTuning.SamplePlan(env, new ComposeRng(7));
+        var plan = UnitPlan.Sample(env, new ComposeRng(7));
 
         await Assert.That(plan.Spawn).IsNotEqualTo(UnitSide.Front);
         await Assert.That(plan.Wools.Count).IsGreaterThanOrEqualTo(1);
@@ -62,7 +62,7 @@ public class TeamUnitAllocatorTests
             for (ulong seed = 0; seed < 200; seed++)
             {
                 if (TeamUnitAllocator.Allocate(Env(players, land), new ComposeRng(seed)) is not { } a) continue;
-                await Assert.That(a.Boxes.Any(b => b.Kind == BoxKind.Frontline)).IsTrue()
+                await Assert.That(a.Any(b => b.Role == TeamRoles.FrontLine)).IsTrue()
                     .Because($"{players}p/{land:0} seed {seed}");
             }
     }
@@ -75,15 +75,15 @@ public class TeamUnitAllocatorTests
         var partition = alloc!;
 
         // the hub and spawn are both allocated and do not overlap
-        var hub = partition.ById("hub")!;
-        var spawn = partition.ById("spawn")!;
+        var hub = partition.Single(b => b.Id == "hub");
+        var spawn = partition.Single(b => b.Id == "spawn");
         await Assert.That(Overlap(hub.Rect, spawn.Rect)).IsFalse();
 
         // the allocated partition round-trips through the filler: allocate -> fill, end to end for the first time
-        var filled = TeamUnitFiller.Fill(partition, new ComposeRng(5));
+        var filled = TeamUnitFiller.Fill(partition, cell: 4, new ComposeRng(5));
         await Assert.That(filled).IsNotNull();
-        await Assert.That(filled!.Pieces.Any(p => p.Box.Kind == BoxKind.Hub)).IsTrue();
-        await Assert.That(filled.Pieces.Any(p => p.Box.Kind == BoxKind.Spawn)).IsTrue();
+        await Assert.That(filled!.Pieces.Any(p => p.Box.Role == TeamRoles.Hub)).IsTrue();
+        await Assert.That(filled.Pieces.Any(p => p.Box.Role == TeamRoles.Spawn)).IsTrue();
         // the spawn faces into the hub from whichever side it docks (mirror_z: front is −z)
         var intoHub = spawn.Rect.MinX >= hub.Rect.MinX + hub.Rect.Width ? "left"
             : spawn.Rect.MinX + spawn.Rect.Width <= hub.Rect.MinX ? "right"
@@ -96,10 +96,10 @@ public class TeamUnitAllocatorTests
     {
         var partition = TeamUnitAllocator.Allocate(Env(players: 8, land: 1600), new ComposeRng(11))!;
 
-        await Assert.That(partition.Boxes.Any(b => b.Kind == BoxKind.Wool)).IsTrue();
-        await Assert.That(NoOverlaps(partition.Boxes.Select(b => b.Rect))).IsTrue();   // the boxes tile without collision
+        await Assert.That(partition.Any(b => b.Role == TeamRoles.Wool)).IsTrue();
+        await Assert.That(NoOverlaps(partition.Select(b => b.Rect))).IsTrue();   // the boxes tile without collision
 
-        var filled = TeamUnitFiller.Fill(partition, new ComposeRng(11))!;
+        var filled = TeamUnitFiller.Fill(partition, cell: 4, new ComposeRng(11))!;
         await Assert.That(filled.Wools.Count).IsGreaterThanOrEqualTo(1);
         await Assert.That(NoOverlaps(filled.Pieces.Select(p => p.Rect))).IsTrue();  // a valid layout — no piece overlaps
     }
@@ -116,13 +116,13 @@ public class TeamUnitAllocatorTests
             {
                 var alloc = TeamUnitAllocator.Allocate(Env(players, land), new ComposeRng(seed));
                 if (alloc is not { } a) continue;
-                var filled = TeamUnitFiller.Fill(a, new ComposeRng(seed));
+                var filled = TeamUnitFiller.Fill(a, cell: 4, new ComposeRng(seed));
                 if (filled is null) continue;
                 await Assert.That(Cells.HasDiagonalPinch(Mask(filled.Pieces))).IsFalse();
             }
     }
 
-    /// <summary>The lane width every shoulder must hold (UnitTuning.WoolLaneCells, which is internal).</summary>
+    /// <summary>The lane width every shoulder must hold.</summary>
     private const int LaneCells = 2;
 
     /// <summary>
@@ -144,12 +144,12 @@ public class TeamUnitAllocatorTests
                 var crossing = MidCarver.Crossing(envelope, splitBand: false, doubleRank: false, fine: false);
                 if (TeamUnitAllocator.Allocate(envelope, rng, crossing) is not { } alloc) continue;
 
-                var hub = alloc.Boxes.FirstOrDefault(b => b.Kind == BoxKind.Hub);
-                var front = alloc.Boxes.FirstOrDefault(b => b.Kind == BoxKind.Frontline);
+                var hub = alloc.FirstOrDefault(b => b.Role == TeamRoles.Hub);
+                var front = alloc.FirstOrDefault(b => b.Role == TeamRoles.FrontLine);
                 if (hub is null || front is null) continue;
-                if (TeamUnitFiller.Fill(alloc, rng) is not { } filled) continue;
+                if (TeamUnitFiller.Fill(alloc, cell: 4, rng) is not { } filled) continue;
 
-                var hubCells = Mask(filled.Pieces.Where(p => p.Box.Kind == BoxKind.Hub).ToList());
+                var hubCells = Mask(filled.Pieces.Where(p => p.Box.Role == TeamRoles.Hub).ToList());
                 if (hubCells.Count == 0) continue;
 
                 // the hub row the face docks against, and the patches the face makes along it
@@ -187,7 +187,7 @@ public class TeamUnitAllocatorTests
             {
                 var alloc = TeamUnitAllocator.Allocate(env, new ComposeRng(seed));
                 if (alloc is not { } a) continue;
-                var nbs = a.Boxes.Where(b => b.Kind is BoxKind.Spawn or BoxKind.Wool).ToList();
+                var nbs = a.Where(b => b.Role is TeamRoles.Spawn or TeamRoles.Wool).ToList();
                 for (var i = 0; i < nbs.Count; i++)
                     for (var j = i + 1; j < nbs.Count; j++)
                     {
@@ -208,12 +208,12 @@ public class TeamUnitAllocatorTests
             for (ulong seed = 0; seed < 300; seed++)
             {
                 if (TeamUnitAllocator.Allocate(Env(players, land), new ComposeRng(seed)) is not { } a) continue;
-                if (TeamUnitFiller.Fill(a, new ComposeRng(seed)) is not { } filled) continue;
-                var hub = a.ById("hub")!.Rect;
-                var spawn = a.Boxes.Single(b => b.Kind == BoxKind.Spawn).Rect;
+                if (TeamUnitFiller.Fill(a, cell: 4, new ComposeRng(seed)) is not { } filled) continue;
+                var hub = a.Single(b => b.Id == "hub").Rect;
+                var spawn = a.Single(b => b.Role == TeamRoles.Spawn).Rect;
                 if (spawn.MinX + spawn.Width != hub.MinX && spawn.MinX != hub.MinX + hub.Width) continue;
                 lateral++;
-                var hubGround = Columns.Of(filled.Pieces.Where(p => p.Box.Kind == BoxKind.Hub).Select(p => p.Rect).ToList());
+                var hubGround = Columns.Of(filled.Pieces.Where(p => p.Box.Role == TeamRoles.Hub).Select(p => p.Rect).ToList());
                 var hole = hubGround.Filled().Except(hubGround);
                 var target2 = hole.Count > 0 ? hole.Min(c => c.Z) + hole.Max(c => c.Z) + 1 : 2 * hub.MinZ + hub.Depth;
                 await Assert.That(Math.Abs(2 * spawn.MinZ + spawn.Depth - target2)).IsLessThanOrEqualTo(2)
@@ -232,13 +232,13 @@ public class TeamUnitAllocatorTests
             for (ulong seed = 0; seed < 300; seed++)
             {
                 if (TeamUnitAllocator.Allocate(Env(players, land), new ComposeRng(seed)) is not { } a) continue;
-                var hub = a.ById("hub")!.Rect;
-                var lateral = a.Boxes.Where(b => b.Wool?.Family == CompoundForm.Donut
+                var hub = a.Single(b => b.Id == "hub").Rect;
+                var lateral = a.Where(b => b.Wool?.Family == CompoundForm.Donut
                     && (b.Rect.MinX + b.Rect.Width == hub.MinX || b.Rect.MinX == hub.MinX + hub.Width)).ToList();
                 if (lateral.Count != 1) continue;
                 donuts++;
-                var front = a.Boxes.Single(b => b.Kind == BoxKind.Frontline).Rect;
-                var spawn = a.Boxes.Single(b => b.Kind == BoxKind.Spawn).Rect;
+                var front = a.Single(b => b.Role == TeamRoles.FrontLine).Rect;
+                var spawn = a.Single(b => b.Role == TeamRoles.Spawn).Rect;
                 var backZ = front.MinZ < hub.MinZ ? hub.MinZ + hub.Depth : hub.MinZ;
                 var because = $"{players}p/{land:0} seed {seed}: spawn {spawn}, hub {hub}, donut {lateral[0].Rect}";
                 await Assert.That(spawn.MinZ == backZ || spawn.MinZ + spawn.Depth == backZ).IsTrue().Because(because);
@@ -248,17 +248,6 @@ public class TeamUnitAllocatorTests
             }
         await Assert.That(donuts).IsGreaterThan(0).Because("the sweep has to reach a donut");
     }
-
-    [Test]
-    public async Task In_line_keeps_only_the_seats_centred_within_a_cell_of_the_target()
-    {
-        // a 12-cell edge, a 4-cell dock, the target at 6: seats 3..5 centre within a cell of it
-        await Assert.That(UnitSeating.InLine([Run(0, 12)], 4, 6)).IsEquivalentTo(new[] { Run(3, 6) });
-        // a run that stops short of the window is cut to what it covers, one wholly outside is dropped
-        await Assert.That(UnitSeating.InLine([Run(0, 5), Run(10, 2)], 4, 6)).IsEquivalentTo(new[] { Run(3, 2) });
-    }
-
-    private static EdgeSpan Run(int start, int length) => new(Side.North, new Span(start, start + length));
 
     // two [x,z,w,h] rects keep at least `gap` cells between them on some axis — no touch, no corner-touch (the
     // negation of the allocator's TooClose: separated by >= gap on at least one axis)

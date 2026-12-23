@@ -17,11 +17,7 @@ public sealed class ComposeRequest
     public ulong Seed { get; }
     public int Cell { get; }
 
-    /// <summary>Blocks per proxy cell when a request does not name one — the scale the composer draws on.
-    /// Four because every width the structure rules state is in blocks
-    /// (<see cref="UnitTuning.CorridorBlocks"/> runs 12·14·16·16·22 up the bands), and a four-block cell
-    /// lands three of those five on a whole cell where a five-block cell lands none. Every caller that has
-    /// to supply a cell reads it here rather than restating the number.</summary>
+    /// <summary>The blocks of a cell where a request names none.</summary>
     public const int DefaultCell = 4;
 
     /// <param name="playersPerTeam">The wanted players of a team, brought into 6 to 47.</param>

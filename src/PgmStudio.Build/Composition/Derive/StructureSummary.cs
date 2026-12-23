@@ -1,6 +1,7 @@
 using PgmStudio.Geom;
 using PgmStudio.Build.Composition;
 using PgmStudio.Build.Composition.Shapes;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Composition.Derive;
 
@@ -22,8 +23,8 @@ public sealed record StructureSummary(
 {
     public static StructureSummary Derive(TeamUnit unit) => new(
         WoolFamilies(unit).OrderBy(f => f).ToList(),
-        BoxForm(unit, BoxKind.Hub),
-        BoxForm(unit, BoxKind.Frontline));
+        BoxForm(unit, TeamRoles.Hub),
+        BoxForm(unit, TeamRoles.FrontLine));
 
     /// <summary>Classify each wool box to its emitted form (box scope — its own pieces + room).
     /// Public because the box gallery tool shares this exact read.</summary>
@@ -42,13 +43,11 @@ public sealed record StructureSummary(
     }
 
     private static IEnumerable<string> WoolBoxIds(TeamUnit unit) =>
-        unit.Pieces.Where(p => p.Box.Kind == BoxKind.Wool).Select(p => p.Box.Id).Distinct();
+        unit.Pieces.Where(p => p.Box.Role == TeamRoles.Wool).Select(p => p.Box.Id).Distinct();
 
-    /// <summary>The compound form of the single box of <paramref name="kind"/> (hub or frontline), or null when a
-    /// unit has none (a no-frontline unit).</summary>
-    private static CompoundForm? BoxForm(TeamUnit unit, BoxKind kind)
+    private static CompoundForm? BoxForm(TeamUnit unit, string role)
     {
-        var boxId = unit.Pieces.Where(p => p.Box.Kind == kind).Select(p => p.Box.Id).Distinct().FirstOrDefault();
+        var boxId = unit.Pieces.Where(p => p.Box.Role == role).Select(p => p.Box.Id).Distinct().FirstOrDefault();
         if (boxId is null) return null;
         var cells = Columns.Of(unit.Pieces.Where(p => p.Box.Id == boxId).SelectMany(p => Columns.Of(p.Rect)));
         return cells.IsEmpty ? null : ShapeClassifier.ClassifyCompound(cells);

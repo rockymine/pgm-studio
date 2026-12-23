@@ -7,10 +7,9 @@ src/PgmStudio.Analysis/Suggest/DestroyableSuggester.cs	DestroyableSuggester.Same
 src/PgmStudio.Api/Endpoints/EyePickEndpoint.cs	Mark.Points	1
 src/PgmStudio.Api/Endpoints/NoteEndpoints.cs	NoteWire.AnchorFault	1
 src/PgmStudio.Api/Endpoints/WorldReadEndpoints.cs	TransectReadEndpoint.HandleAsync	1
-src/PgmStudio.Build/Composition/ContactGraph.cs	ContactGraph.RegionZoneFor	1
+src/PgmStudio.Build/Composition/Boards/ContactGraph.cs	ContactGraph.RegionZoneFor	1
 src/PgmStudio.Build/Composition/Shapes/CompoundEdges.cs	CompoundEdges.Classify	1
 src/PgmStudio.Build/Composition/Shapes/CompoundEdges.cs	CompoundEdges.TouchesAMouth	1
-src/PgmStudio.Build/Composition/WallPlacer.cs	WallPlacer.Encloses	1
 src/PgmStudio.Build/Houses/BuildingPlan.cs	Wing.Holds	1
 src/PgmStudio.Build/Houses/RoofField.cs	RoofField.Covers	1
 src/PgmStudio.Build/Houses/RoofField.cs	RoofField.PastVerge	1

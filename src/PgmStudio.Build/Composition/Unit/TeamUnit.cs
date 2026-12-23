@@ -18,10 +18,9 @@ public sealed record TeamUnit(
 /// <summary>Lays a compound filled into a box onto the board: its pieces and the marker its room holds.</summary>
 public static class UnitPieces
 {
-    /// <summary>The plan role a piece with <paramref name="part"/> takes in a box of <paramref name="kind"/>: a
-    /// room is the spawn in a spawn box and a wool room anywhere else; every other part is plain ground.</summary>
-    public static string RoleOf(BoxKind kind, string? part) =>
-        part != CompoundParts.Room ? PieceRoles.Piece : kind == BoxKind.Spawn ? PieceRoles.Spawn : PieceRoles.WoolRoom;
+    /// <summary>What a piece that is <paramref name="part"/> of a box of <paramref name="role"/> is on the board.</summary>
+    public static string RoleOf(string role, string? part) =>
+        part != CompoundParts.Room ? PieceRoles.Piece : role == TeamRoles.Spawn ? PieceRoles.Spawn : PieceRoles.WoolRoom;
 
     /// <summary>The <paramref name="compound"/>'s pieces moved from box-local cells to the box's corner
     /// (<paramref name="x"/>, <paramref name="z"/>): each named <c>{idPrefix}-t{n}</c> in order, the room named
@@ -35,12 +34,12 @@ public static class UnitPieces
         var number = 1;
         foreach (var (rect, part) in compound.Pieces.Where(piece => piece.Part != CompoundParts.Room))
             pieces.Add(new UnitPiece($"{idPrefix}-t{number++}", ColumnRect.FromSize(x + rect.MinX, z + rect.MinZ, rect.Width, rect.Depth),
-                box, RoleOf(box.Kind, part), part));
+                box, RoleOf(box.Role, part), part));
         if (compound.Room is not { } room) return (pieces, null);
 
         var roomRect = room.Rect;
         pieces.Add(new UnitPiece(roomId, ColumnRect.FromSize(x + roomRect.MinX, z + roomRect.MinZ, roomRect.Width, roomRect.Depth),
-            box, RoleOf(box.Kind, CompoundParts.Room), CompoundParts.Room));
+            box, RoleOf(box.Role, CompoundParts.Room), CompoundParts.Room));
         var marker = compound.Marker ?? throw new ArgumentException("a compound that ends in a room carries its marker.");
         return (pieces, new Marker(roomId, marker.X - roomRect.MinX, marker.Z - roomRect.MinZ));
     }
@@ -55,7 +54,7 @@ public static class UnitPieces
     public static ComposedBoard AsPlan(Compound compound, string name, string idPrefix = "wa")
     {
         var plan = new ComposedBoard { Cell = 5, Symmetry = FoldMode.None, MaxPlayers = 12, Surface = 9, Name = name };
-        var (pieces, marker) = Lay(compound, 0, 0, idPrefix, $"{idPrefix}-room", new BoxRef(idPrefix, BoxKind.Wool));
+        var (pieces, marker) = Lay(compound, 0, 0, idPrefix, $"{idPrefix}-room", new BoxRef(idPrefix, TeamRoles.Wool));
         foreach (var piece in pieces)
             plan.Pieces.Add(new BoardPiece(piece.Id, piece.Role, piece.Rect));
         if (marker is not null)

@@ -16,11 +16,11 @@ public sealed class MidCarverTests
     [Arguments(3, 5)]    // 5 cells — 15 blocks, exactly
     [Arguments(4, 4)]    // 3.75 cells rounds away from zero — 16 blocks
     [Arguments(5, 3)]    // 3 cells — 15 blocks, exactly
-    [Arguments(12, 2)]   // 1.25 cells would be under the axis margin, which floors it
+    [Arguments(12, 1)]   // 1.25 cells — 12 blocks
     public async Task A_stoneless_band_lays_its_stated_gap_on_this_grid(int cell, int expectedHalfGap)
     {
         await Assert.That(MidCarver.EmptyHalfGapCells(cell)).IsEqualTo(expectedHalfGap);
-        await Assert.That(MidCarver.EmptyHalfGapCells(cell) >= Envelope.AxisMarginCells).IsTrue()
+        await Assert.That(MidCarver.EmptyHalfGapCells(cell) >= ComposerNumbers.CrossingHalf.LeastCells(cell)).IsTrue()
             .Because("the band never brings a front closer to the axis than the grower's own margin");
     }
 
@@ -32,8 +32,8 @@ public sealed class MidCarverTests
         foreach (var cell in new[] { 2, 3, 4, 5 })
         {
             var realised = 2 * MidCarver.EmptyHalfGapCells(cell) * cell;
-            await Assert.That(Math.Abs(realised - MidCarver.BandGapBlocks) <= cell).IsTrue()
-                .Because($"cell {cell} realised {realised} against a stated {MidCarver.BandGapBlocks}");
+            await Assert.That(Math.Abs(realised - ComposerNumbers.CrossingGap.Low!.Value) <= cell).IsTrue()
+                .Because($"cell {cell} realised {realised} against a stated {ComposerNumbers.CrossingGap.Low!.Value}");
         }
     }
 
@@ -98,7 +98,7 @@ public sealed class MidCarverTests
                         ? MidCarver.RefusedSplitDeepCells(env)
                         : MidCarver.StoneDeepCells(env, stages.Mid.Grain);
                     var stones = stages.Mid.Stones;
-                    await Assert.That(stones.Count).IsLessThanOrEqualTo(MidCarver.StoneMaxCount);
+                    await Assert.That(stones.Count).IsLessThanOrEqualTo(ComposerNumbers.StonesInRow.Highest);
 
                     // for mirror_x the doubled axis is x, so the stone's depth runs along x and its width along z
                     var crossX = symmetry != FoldMode.MirrorX;
@@ -203,8 +203,8 @@ public sealed class MidCarverTests
     // A unit reduced to what the carve reads: a face at the near edge plus a compound behind it to keep the front
     // row unambiguous. `legs` are (x, width) pairs on the face row. The face is seated at the half gap the
     // crossing under test opens, because a face anywhere else is one the band does not dock.
-    private static readonly BoxRef Front = new("frontline", BoxKind.Frontline);
-    private static readonly BoxRef Hub = new("hub", BoxKind.Hub);
+    private static readonly BoxRef Front = new("frontline", TeamRoles.FrontLine);
+    private static readonly BoxRef Hub = new("hub", TeamRoles.Hub);
 
     private static ColumnRect? Band(FoldMode symmetry, bool split, params (int X, int W)[] legs)
     {

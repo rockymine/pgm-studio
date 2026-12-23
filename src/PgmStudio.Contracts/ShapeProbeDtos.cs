@@ -1,33 +1,13 @@
+using PgmStudio.Vocabulary;
+
 namespace PgmStudio.Contracts;
 
-/// <summary>What the emitter said about one knob combination. Exactly one of <paramref name="Svg"/> and
-/// <paramref name="Rejection"/> is set: a probe either drew a shape or was refused, and a refusal is the
-/// interesting half — it is the only place the studio surfaces the emitter's own guards.
-/// <paramref name="LandCells"/> is the walkable terrain the fill spends (the box's land currency);
-/// <paramref name="Parts"/> names each emitted piece's part, in emit order.</summary>
-/// <param name="Svg">The shape the emitter drew, ready to inject, or absent where it refused.</param>
-/// <param name="Rejection">Why it refused, or absent where it drew.</param>
-/// <param name="LandCells">The walkable terrain the fill spends — the box's land currency.</param>
-/// <param name="Parts">Each emitted piece's part, in emit order, the room last.</param>
-public sealed record ShapeProbeResult(
-    string? Svg,
-    ShapeRejectionDto? Rejection,
-    int LandCells,
-    IReadOnlyList<string> Parts);
-
-/// <summary>A refusal in the shared directed-reason vocabulary, flattened for the wire.
-/// <paramref name="Code"/> is the case (<c>too-small</c>, <c>not-on-menu</c>, <c>illegal-dock</c>,
-/// <c>unsupported-knobs</c>, <c>form-does-not-fit</c>); <paramref name="Detail"/> is the emitter's own message
-/// where it has one, passed through rather than reworded. <paramref name="MinW"/>/<paramref name="MinH"/> carry
-/// the family's minimum box on a size refusal, so the panel can offer the exact resize.</summary>
-/// <param name="Code">Which case it is: <c>too-small</c>, <c>not-on-menu</c>, <c>illegal-dock</c>,
-/// <c>unsupported-knobs</c>, <c>form-does-not-fit</c>.</param>
-/// <param name="Detail">The emitter's own message where it has one, passed through rather than
-/// reworded.</param>
-/// <param name="MinW">The family's minimum box width on a size refusal, in the dock frame, so the panel can
-/// offer the exact resize.</param>
-/// <param name="MinH">The family's minimum box depth on a size refusal, in the dock frame.</param>
-public sealed record ShapeRejectionDto(string Code, string Detail, int? MinW, int? MinH);
+/// <summary>What one form laid in a box came out as: a picture, or the findings that refuse it.</summary>
+/// <param name="Svg">The form drawn, ready to inject, or absent where it is refused.</param>
+/// <param name="Findings">Why it is refused, the least size as the lower edge.</param>
+/// <param name="LandCells">How many cells of ground it has.</param>
+/// <param name="Parts">The part each of its pieces plays, the room last.</param>
+public sealed record ShapeProbeResult(string? Svg, IReadOnlyList<Finding> Findings, int LandCells, IReadOnlyList<string> Parts);
 
 /// <summary>The knob surface the probe panel drives, and what each family admits — served rather than
 /// restated in the client, so a family gaining a knob does not need a matching edit in the page.</summary>

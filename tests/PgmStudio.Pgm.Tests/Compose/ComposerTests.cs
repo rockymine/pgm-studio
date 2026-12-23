@@ -47,7 +47,7 @@ public sealed class ComposerTests
             var stages = ComposedBoards.Of(new ComposeRequest(players, seed: seed));
             var built = UnitLandCells(stages.Plan);
             var budget = stages.Envelope.UnitBudgetCells;
-            await Assert.That(built >= budget * UnitTuning.SpendFloor && built <= budget * UnitTuning.SpendCeiling)
+            await Assert.That(built >= budget * ComposerNumbers.LandSpent.Low && built <= budget * ComposerNumbers.LandSpent.High)
                 .IsTrue().Because($"built {built} of {budget:F0} cells @ {players}p seed {seed}");
         }
     }

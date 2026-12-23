@@ -258,16 +258,6 @@ public sealed class CompoundEdgesTests
     }
 
     [Test]
-    public async Task Width_class_tapers_to_the_nearest_rung_ties_small()
-    {
-        await Assert.That(CompoundEdges.LaneWidthOn(2)).IsEqualTo(2);
-        await Assert.That(CompoundEdges.LaneWidthOn(3)).IsEqualTo(2);   // tie 2/4 → the smaller rung
-        await Assert.That(CompoundEdges.LaneWidthOn(5)).IsEqualTo(4);   // tie 4/6 → the smaller rung
-        await Assert.That(CompoundEdges.LaneWidthOn(9)).IsEqualTo(6);
-        await Assert.That(CompoundEdges.LaneWidthOn(18)).IsEqualTo(6);  // saturates at multi-access
-    }
-
-    [Test]
     public async Task Rectangular_spaces_are_their_own_single_part()
     {
         var u = CompoundEdges.Classify(ShapeEmitter.Emit(CompoundForm.U, 15, 18, LaneWidth));

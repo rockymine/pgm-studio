@@ -62,6 +62,9 @@ public sealed class ComposeRng
     /// <summary>True with probability <paramref name="p"/>.</summary>
     public bool NextBool(double p) => NextDouble() < p;
 
+    /// <summary>Whether this draw is one <paramref name="chance"/> counts.</summary>
+    public bool NextBool(Chance chance) => NextBool(chance.Share);
+
     /// <summary>Pick a uniformly random element. Indexes the list directly (never enumerates it), so the draw
     /// never depends on a collection's iteration order.</summary>
     public T Pick<T>(IReadOnlyList<T> items) => items[NextInt(0, items.Count)];

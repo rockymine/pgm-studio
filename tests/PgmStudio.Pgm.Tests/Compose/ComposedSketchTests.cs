@@ -22,7 +22,7 @@ public sealed class ComposedSketchTests
             var sketch = ComposedSketch.Of(stages);
             var ground = SketchLayout.Stack(sketch.Layout)[0];
             var added = ground.Shapes.Where(shape => shape.Operation == "add").Select(shape => shape.Id).ToList();
-            var boxes = BoxLayout.Of(stages.Unit).Boxes.Select(box => box.Id).ToList();
+            var boxes = stages.Unit.Pieces.Select(piece => piece.Box.Id).Distinct().ToList();
 
             foreach (var box in boxes)
                 await Assert.That(added.Any(id => id.StartsWith(box + "-", StringComparison.Ordinal))).IsTrue()

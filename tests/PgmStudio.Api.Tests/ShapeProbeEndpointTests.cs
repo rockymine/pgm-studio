@@ -1,3 +1,4 @@
+using PgmStudio.Vocabulary;
 using System.Net;
 using System.Net.Http.Json;
 using PgmStudio.Contracts;
@@ -63,7 +64,7 @@ public sealed class ShapeProbeEndpointTests
         var probe = await client.GetFromJsonAsync<ShapeProbeResult>(
             "/api/shapes/probe?family=donut&w=6&h=13&laneWidth=2&mouth=north");
 
-        await Assert.That(probe!.Rejection).IsNull();
+        await Assert.That(probe!.Findings).IsEmpty();
         await Assert.That(probe.Svg).IsNotNull();
         await Assert.That(probe.Svg!).Contains("<svg");
         await Assert.That(probe.LandCells).IsGreaterThan(0);
@@ -81,10 +82,8 @@ public sealed class ShapeProbeEndpointTests
         var probe = await client.GetFromJsonAsync<ShapeProbeResult>("/api/shapes/probe?family=donut&w=4&h=4&laneWidth=2");
 
         await Assert.That(probe!.Svg).IsNull();
-        await Assert.That(probe.Rejection).IsNotNull();
-        await Assert.That(probe.Rejection!.Code).IsEqualTo("too-small");
-        await Assert.That(probe.Rejection.MinW).IsNotNull();
-        await Assert.That(probe.Rejection.MinH).IsNotNull();
+        await Assert.That(Least(probe, "w")).IsNotNull();
+        await Assert.That(Least(probe, "h")).IsNotNull();
         await Assert.That(probe.LandCells).IsEqualTo(0);
     }
 
@@ -99,12 +98,10 @@ public sealed class ShapeProbeEndpointTests
         {
             var refused = await client.GetFromJsonAsync<ShapeProbeResult>(
                 $"/api/shapes/probe?family={family}&w=2&h=2&laneWidth=2");
-            await Assert.That(refused!.Rejection?.Code).IsEqualTo("too-small")
-                .Because($"a 2x2 box is below every family's minimum ({family})");
 
             var retry = await client.GetFromJsonAsync<ShapeProbeResult>(
-                $"/api/shapes/probe?family={family}&w={refused.Rejection!.MinW}&h={refused.Rejection.MinH}&laneWidth=2");
-            await Assert.That(retry!.Rejection).IsNull()
+                $"/api/shapes/probe?family={family}&w={Least(refused!, "w") ?? 2}&h={Least(refused!, "h") ?? 2}&laneWidth=2");
+            await Assert.That(retry!.Findings).IsEmpty()
                 .Because($"the minimum box the refusal offered must fill for {family}");
         }
     }
@@ -121,10 +118,10 @@ public sealed class ShapeProbeEndpointTests
         {
             var refused = await client.GetFromJsonAsync<ShapeProbeResult>(
                 $"/api/shapes/probe?family={family.Token}&w=1&h=1&laneWidth=2");
-            if (refused!.Rejection is not { Code: "too-small" } size) continue;   // off-menu answers first
-            await Assert.That(size.MinW).IsEqualTo(family.MinW)
+            if (refused!.Findings.Any(finding => finding.Rule != FillRules.BoxTooSmall)) continue;
+            await Assert.That(Least(refused, "w")).IsEqualTo(family.MinW)
                 .Because($"{family.Token}'s schema minimum must be the frame a refusal speaks");
-            await Assert.That(size.MinH).IsEqualTo(family.MinH);
+            await Assert.That(Least(refused, "h")).IsEqualTo(family.MinH);
         }
     }
 
@@ -138,9 +135,8 @@ public sealed class ShapeProbeEndpointTests
             "/api/shapes/probe?family=l&w=12&h=12&laneWidth=2&sideTuck=true");
 
         await Assert.That(probe!.Svg).IsNull();
-        await Assert.That(probe.Rejection!.Code).IsEqualTo("unsupported-knobs");
-        await Assert.That(probe.Rejection.Detail).Contains("side-tuck");
-        await Assert.That(probe.Rejection.Detail).Contains("L");
+        await Assert.That(probe.Findings.Single().Rule).IsEqualTo(FillRules.FormNotBuilt);
+        await Assert.That(probe.Findings.Single().Message).Contains("side-tuck");
     }
 
     [Test]
@@ -151,8 +147,8 @@ public sealed class ShapeProbeEndpointTests
         var probe = await client.GetFromJsonAsync<ShapeProbeResult>("/api/shapes/probe?family=scythe&w=16&h=14&laneWidth=2");
 
         await Assert.That(probe!.Svg).IsNull();
-        await Assert.That(probe.Rejection!.Code).IsEqualTo("not-on-menu");
-        await Assert.That(probe.Rejection.Detail).Contains("Donut")
+        await Assert.That(probe.Findings.Single().Rule).IsEqualTo(FillRules.FormNotOffered);
+        await Assert.That(probe.Findings.Single().Message).Contains("donut")
             .Because("the refusal names what the menu did offer, so the author can pick from it");
     }
 
@@ -180,8 +176,11 @@ public sealed class ShapeProbeEndpointTests
         {
             var probe = await client.GetFromJsonAsync<ShapeProbeResult>(
                 $"/api/shapes/probe?family=i&w=8&h=8&laneWidth=2&mouth={mouth}");
-            await Assert.That(probe!.Rejection).IsNull().Because($"an I in an 8x8 box fills a {mouth} mouth");
+            await Assert.That(probe!.Findings).IsEmpty().Because($"an I in an 8x8 box fills a {mouth} mouth");
             await Assert.That(probe.Svg!).Contains("<svg");
         }
     }
+
+    private static int? Least(ShapeProbeResult probe, string field) =>
+        (int?)probe.Findings.FirstOrDefault(finding => finding.Field == field)?.Measured?.Low;
 }

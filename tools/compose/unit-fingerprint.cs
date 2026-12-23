@@ -1,6 +1,6 @@
 #:project ../../src/PgmStudio.Build/PgmStudio.Build.csproj
 // team-unit fingerprint: a total hash of allocate->fill over every symmetry x preset x seed. Serializes
-// EVERYTHING the allocator decides (box rects, hub form, flip, per-wool fill, every joint + its offer, the
+// EVERYTHING the allocator decides (box rects, hub form, flip, per-wool fill, every joint with the hub, the
 // spawn facing) and everything the filler emits (piece id, rect, role, part, owning box), then hashes it —
 // per preset and overall. The check a refactor runs against: a pure structure pass must leave the total
 // bit-identical, and a behavioural change should move exactly the presets it claims to.
@@ -36,19 +36,18 @@ foreach (var (label, players) in presets)
         sb.Append($"[{sym.Word()}/{label}/{seed}]");
         if (TeamUnitAllocator.Allocate(env, new ComposeRng((ulong)seed)) is not { } a) { sb.Append("NOALLOC\n"); continue; }
         alloc++;
-        foreach (var b in a.Boxes)
-            sb.Append($"B({b.Id},{b.Kind},[{string.Join(" ", b.Rect)}],land={b.LandTargetCells}," +
-                $"form={b.Form?.ToString() ?? "-"},flip={b.FlipV}," +
+        foreach (var b in a)
+            sb.Append($"B({b.Id},{b.Role},[{string.Join(" ", b.Rect)}],lane={b.LaneWidth}," +
+                $"form={b.Hub?.Form.ToString() ?? "-"},flip={b.Hub?.FlipV ?? false}," +
                 $"wool={(b.Wool is null ? "-" : $"{b.Wool.Family}:{b.Wool.Placement}:{b.Wool.Flip}:{b.Wool.WoolAtEnd}")});");
-        foreach (var j in a.Joints)
-            sb.Append($"J({j.BoxA}->{j.BoxB},{j.Shared.Side}@{j.Shared.Span.Min}+{j.Shared.Span.Length}," +
-                $"grant={(j.Width is null ? "-" : $"w{j.Width}")});");
+        foreach (var j in RectLayout.Read([.. a.Select(b => b.Rect)]).JointsOf(0))
+            sb.Append($"J({a[j.A].Id}->{a[j.B].Id},{j.Shared.Side}@{j.Shared.Span.Min}+{j.Shared.Span.Length});");
 
-        if (TeamUnitFiller.Fill(a, new ComposeRng((ulong)seed)) is not { } f)
+        if (TeamUnitFiller.Fill(a, env.Cell, new ComposeRng((ulong)seed)) is not { } f)
         { sb.Append("NOFILL\n"); continue; }
         filled++;
         foreach (var p in f.Pieces)
-            sb.Append($"P({p.Id},[{string.Join(" ", p.Rect)}],{p.Role},{p.Part},{p.Box.Id}/{p.Box.Kind});");
+            sb.Append($"P({p.Id},[{string.Join(" ", p.Rect)}],{p.Role},{p.Part},{p.Box.Id}/{p.Box.Role});");
         sb.Append($"spawn({f.Spawn.Piece},[{f.Spawn.X} {f.Spawn.Z}],{f.SpawnFacing});");
         foreach (var wl in f.Wools) sb.Append($"wool({wl.Piece},[{wl.X} {wl.Z}]);");
         sb.Append('\n');

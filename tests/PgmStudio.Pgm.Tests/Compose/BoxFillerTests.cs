@@ -1,133 +1,76 @@
 using PgmStudio.Geom;
 using PgmStudio.Build.Composition;
 using PgmStudio.Build.Composition.Shapes;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm.Tests.Compose;
 
-/// <summary>
-/// The profile-driven fill spine: <see cref="FillProfiles"/> (the per-<see cref="BoxKind"/> profile as data)
-/// and <see cref="BoxFiller"/> (the one profile-gated fill entry point over a positioned <see cref="Box"/>,
-/// with land-vs-target accounting). This is the machinery the partitioner drives; here it is exercised
-/// directly on hand-built boxes.
-/// </summary>
+/// <summary>A form laid in a wool or spawn box, and the findings of one that is not.</summary>
 public sealed class BoxFillerTests
 {
-    private const int LaneWidth = 2;
-    private static Box WoolBox(int w, int h, int landTarget = 1000) => new("wool-a", BoxKind.Wool, ColumnRect.FromSize(0, 0, w, h), landTarget);
+    private const int Lane = 2;
 
-    // ── FillProfiles: the profile as data ────────────────────────────────────────────────────────────────
-
-    [Test]
-    public async Task Wool_profile_is_the_width_menu_spawn_profile_is_I_and_L()
-    {
-        await Assert.That(FillProfiles.Families(BoxKind.Wool, LaneWidth, LaneWidth)).IsEquivalentTo(FillMenu.FamiliesFor(LaneWidth, LaneWidth));
-        await Assert.That(FillProfiles.Families(BoxKind.Wool, LaneWidth, LaneWidth)).Contains(CompoundForm.Donut);   // admitted
-        await Assert.That(FillProfiles.Families(BoxKind.Spawn, LaneWidth, LaneWidth)).IsEquivalentTo(FillMenu.For(BoxKind.Spawn));
-        await Assert.That(FillProfiles.Families(BoxKind.Spawn, LaneWidth, LaneWidth)).IsEquivalentTo(new[] { CompoundForm.I, CompoundForm.L });
-    }
+    private static Box Wool(int width, int depth, CompoundForm form, RoomPlacement placement = RoomPlacement.Inline) =>
+        new("wool-a", TeamRoles.Wool, ColumnRect.FromSize(3, 5, width, depth), Lane, Wool: WoolFill.Straight with { Family = form, Placement = placement });
 
     [Test]
-    public async Task Fits_gates_on_both_the_profile_and_the_footprint()
+    public async Task Each_form_a_wool_takes_docks_by_any_side_and_stays_in_its_box()
     {
-        // I is in the wool profile and tiny, so a roomy box holds it; the donut needs a big footprint
-        await Assert.That(FillProfiles.Fits(BoxKind.Wool, CompoundForm.I, LaneWidth, LaneWidth, 16, 20)).IsTrue();
-        await Assert.That(FillProfiles.Fits(BoxKind.Wool, CompoundForm.Donut, LaneWidth, LaneWidth, 16, 20)).IsTrue();
-        await Assert.That(FillProfiles.Fits(BoxKind.Wool, CompoundForm.Donut, LaneWidth, LaneWidth, 6, 6)).IsFalse();   // footprint too small
-        // the scythe is a valid shape but not in the wool production profile → not admitted
-        await Assert.That(FillProfiles.Fits(BoxKind.Wool, CompoundForm.Scythe, LaneWidth, LaneWidth, 20, 20)).IsFalse();
-        // U/H are not in the spawn profile
-        await Assert.That(FillProfiles.Fits(BoxKind.Spawn, CompoundForm.U, LaneWidth, LaneWidth, 20, 20)).IsFalse();
-        await Assert.That(FillProfiles.Fits(BoxKind.Spawn, CompoundForm.I, LaneWidth, LaneWidth, 6, 8)).IsTrue();
-    }
-
-    [Test]
-    public async Task FittingFamilies_is_the_profile_intersect_footprint()
-    {
-        var big = FillProfiles.FittingFamilies(BoxKind.Wool, LaneWidth, LaneWidth, 16, 22);
-        await Assert.That(big).Contains(CompoundForm.Donut);
-        // a footprint only a straight lane holds
-        var tiny = FillProfiles.FittingFamilies(BoxKind.Wool, LaneWidth, LaneWidth, 2, 4);
-        await Assert.That(tiny).IsEquivalentTo(new[] { CompoundForm.I });
-    }
-
-    // ── BoxFiller: the profile-gated fill entry point ────────────────────────────────────────────────────
-
-    [Test]
-    public async Task Fill_emits_a_legal_family_and_reports_its_land()
-    {
-        var filled = BoxFiller.Fill(WoolBox(16, 22), Side.North, LaneWidth, CompoundForm.L, out var rejection);
-        await Assert.That(rejection).IsNull();
-        // land = every terrain cell + the room, and the family reads back as requested
-        await Assert.That(BoxFiller.Land(filled!)).IsGreaterThan(0);
-        await Assert.That(ShapeClassifier.Classify(filled!).Family)
-            .IsEqualTo(CompoundForm.L);
-    }
-
-    [Test]
-    public async Task Fill_rejects_a_family_outside_the_profile()
-    {
-        // the scythe emits fine as a shape but is not in the wool production profile
-        await Assert.That(BoxFiller.Fill(WoolBox(20, 20), Side.North, LaneWidth, CompoundForm.Scythe, out var rejection)).IsNull();
-        await Assert.That(rejection).IsTypeOf<FillRejection.NotOnMenu>();
-    }
-
-    [Test]
-    public async Task Fill_signals_too_small_rather_than_throwing()
-    {
-        await Assert.That(BoxFiller.Fill(WoolBox(6, 6), Side.North, LaneWidth, CompoundForm.Donut, out var rejection)).IsNull();
-        await Assert.That(rejection).IsTypeOf<FillRejection.TooSmall>();
-    }
-
-    [Test]
-    public async Task Fill_gates_the_dock_through_the_mouth_admitting_the_production_menu()
-    {
-        // the docking gate is wired into the fill: every production family docks cleanly through the mouth
-        // it exposes its entry on, top or bottom, so a legal fill still fills. Clamp/scythe never reach the gate
-        // here — the profile stops them first (NotOnMenu).
-        foreach (var family in FillMenu.For(BoxKind.Wool))
-        {
-            var box = WoolBox(16, 22);
-            if (BoxFiller.Fill(box, Side.North, LaneWidth, family, out var why) is null && why is FillRejection.TooSmall) continue;
-            await Assert.That(BoxFiller.Fill(box, Side.North, LaneWidth, family, out _)).IsNotNull();
-            await Assert.That(BoxFiller.Fill(box, Side.South, LaneWidth, family, out _)).IsNotNull();
-        }
-    }
-
-    [Test]
-    public async Task Fill_docks_all_four_mouths_keeping_the_family_in_the_box()
-    {
-        // a box docks the host on whichever edge faces it, so the filler orients the shape onto any of the four
-        // mouths (West/East are a quarter turn). A fill already proves the entry landed on the requested mouth
-        // (the gate admitted it); we also check the family survives, the fill stays in the box, and the marker
-        // sits in the room.
-        var box = new Box("wool-a", BoxKind.Wool, ColumnRect.FromSize(3, 5, 16, 20), 10_000);
-        foreach (var family in new[] { CompoundForm.I, CompoundForm.L, CompoundForm.Z })
+        foreach (var form in FillMenu.For(TeamRoles.Wool))
             foreach (var mouth in new[] { Side.North, Side.South, Side.West, Side.East })
             {
-                var filled = BoxFiller.Fill(box, mouth, LaneWidth, family, out _);
-                await Assert.That(filled).IsNotNull();
-
-                await Assert.That(ShapeClassifier.Classify(filled!).Family)
-                    .IsEqualTo(family);
-
-                // every piece stays inside the box footprint (box-local)
-                foreach (var p in filled!.Pieces)
-                {
-                    await Assert.That(p.Rect.MinX >= 0 && p.Rect.MinZ >= 0).IsTrue();
-                    await Assert.That(p.Rect.MaxX <= box.Rect.Width && p.Rect.MaxZ <= box.Rect.Depth).IsTrue();
-                }
-
-                // the wool marker lands inside its room
-                var room = filled.Room!.Rect;
-                var (mx, mz) = filled.Marker!.Value;
-                await Assert.That(mx >= room.MinX && mx <= room.MaxX && mz >= room.MinZ && mz <= room.MaxZ).IsTrue();
+                var compound = BoxFiller.Fill(Wool(20, 22, form), mouth, out var refused);
+                await Assert.That(refused).IsEmpty().Because($"{form} by its {mouth} side");
+                await Assert.That(ShapeClassifier.Classify(compound!).Family).IsEqualTo(form);
+                await Assert.That(compound!.Pieces.All(piece => piece.Rect is { MinX: >= 0, MinZ: >= 0, MaxX: <= 20, MaxZ: <= 22 })).IsTrue();
+                var room = compound.Room!.Rect;
+                var (x, z) = compound.Marker!.Value;
+                await Assert.That(x >= room.MinX && x <= room.MaxX && z >= room.MinZ && z <= room.MaxZ).IsTrue();
             }
     }
 
     [Test]
-    public async Task A_spawn_box_docks_through_its_own_binding_not_this_one()
+    public async Task A_form_a_wool_does_not_take_is_named()
     {
-        await Assert.That(() => BoxFiller.Fill(new Box("spawn-a", BoxKind.Spawn, ColumnRect.FromSize(0, 0, 6, 12), 100), Side.North, LaneWidth, CompoundForm.I, out _))
-            .Throws<ComposeException>();
+        await Assert.That(BoxFiller.Fill(Wool(20, 20, CompoundForm.Scythe), Side.North, out var refused)).IsNull();
+        await Assert.That(refused.Single().Rule).IsEqualTo(FillRules.FormNotOffered);
+    }
+
+    [Test]
+    public async Task A_room_beside_a_form_that_has_no_place_for_it_is_refused()
+    {
+        await Assert.That(BoxFiller.Fill(Wool(20, 20, CompoundForm.L, RoomPlacement.SideTuck), Side.North, out var refused)).IsNull();
+        await Assert.That(refused.Single().Rule).IsEqualTo(FillRules.FormNotBuilt);
+    }
+
+    /// <summary>A donut needs 7 by 5 cells or more; the least size is stated for the box as it lies, on whichever side the hub is.</summary>
+    [Test]
+    public async Task A_box_that_is_too_small_states_the_least_size_of_each_short_side()
+    {
+        foreach (var mouth in new[] { Side.North, Side.West })
+        {
+            await Assert.That(BoxFiller.Fill(Wool(3, 3, CompoundForm.Donut), mouth, out var refused)).IsNull();
+            await Assert.That(refused.All(finding => finding.Rule == FillRules.BoxTooSmall)).IsTrue();
+            int Least(string field) => (int)refused.Single(finding => finding.Field == field).Measured!.Low!.Value;
+            var least = Wool(Least(FillFindings.Width), Least(FillFindings.Depth), CompoundForm.Donut);
+            await Assert.That(BoxFiller.Fill(least, mouth, out _)).IsNotNull();
+        }
+    }
+
+    [Test]
+    public async Task A_side_that_is_long_enough_has_no_finding()
+    {
+        BoxFiller.Fill(Wool(30, 1, CompoundForm.I), Side.North, out var refused);
+        await Assert.That(refused.Single().Field).IsEqualTo(FillFindings.Depth);
+    }
+
+    [Test]
+    public async Task A_spawn_takes_a_lane_or_one_bend_and_states_why_it_does_not_fit()
+    {
+        var box = new Box("spawn", TeamRoles.Spawn, ColumnRect.FromSize(0, 0, 2, 2), Lane);
+        await Assert.That(SpawnBoxEmitter.Fill(box, Side.West, CompoundForm.L, out var small)).IsNull();
+        await Assert.That(small.All(finding => finding.Rule == FillRules.BoxTooSmall)).IsTrue();
+        await Assert.That(SpawnBoxEmitter.Fill(box, Side.West, CompoundForm.U, out var other)).IsNull();
+        await Assert.That(other.Single().Rule).IsEqualTo(FillRules.FormNotOffered);
     }
 }

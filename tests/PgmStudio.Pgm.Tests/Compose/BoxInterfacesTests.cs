@@ -18,7 +18,7 @@ public sealed class BoxInterfacesTests
     private static IReadOnlyList<BoxEdgeInterface> Edges(CompoundForm family, int w, int h, bool flip = false)
     {
         var shape = ShapeEmitter.Emit(family, w, h, LaneWidth, flip);
-        return BoxInterfaces.Of(shape, w, h);
+        return BoxInterfaces.Of(shape, ColumnRect.FromSize(0, 0, w, h));
     }
 
     private static BoxEdgeInterface Edge(IReadOnlyList<BoxEdgeInterface> es, Side e) => es.Single(x => x.Edge == e);
@@ -73,14 +73,6 @@ public sealed class BoxInterfacesTests
     }
 
     [Test]
-    public async Task An_edge_is_as_long_as_its_side_of_the_box()
-    {
-        var es = Edges(CompoundForm.I, 6, 12);
-        await Assert.That(Edge(es, Side.North).LengthCells).IsEqualTo(6);
-        await Assert.That(Edge(es, Side.West).LengthCells).IsEqualTo(12);
-    }
-
-    [Test]
     public async Task Clamp_presents_its_legs_and_touches_the_clamped_wool_on_one_edge()
     {
         // the redefined clamp docks like a U: its two legs present terrain on the bottom mouth (and the sides),
@@ -109,8 +101,8 @@ public sealed class BoxInterfacesTests
         // it touches changes — the facts are read off the shape, not a hard-coded box edge (an L's room caps a
         // corner, touching two edges; the flip moves it to the mirror corner)
         var box = (w: 12, h: 14);
-        var normal = BoxInterfaces.Of(ShapeEmitter.Emit(CompoundForm.L, box.w, box.h, LaneWidth, flip: false), box.w, box.h);
-        var flipped = BoxInterfaces.Of(ShapeEmitter.Emit(CompoundForm.L, box.w, box.h, LaneWidth, flip: true), box.w, box.h);
+        var normal = BoxInterfaces.Of(ShapeEmitter.Emit(CompoundForm.L, box.w, box.h, LaneWidth, flip: false), ColumnRect.FromSize(0, 0, box.w, box.h));
+        var flipped = BoxInterfaces.Of(ShapeEmitter.Emit(CompoundForm.L, box.w, box.h, LaneWidth, flip: true), ColumnRect.FromSize(0, 0, box.w, box.h));
         var normalRoom = normal.Where(TouchesRoom).Select(e => e.Edge).ToHashSet();
         var flippedRoom = flipped.Where(TouchesRoom).Select(e => e.Edge).ToHashSet();
         await Assert.That(normalRoom).IsNotEmpty();
