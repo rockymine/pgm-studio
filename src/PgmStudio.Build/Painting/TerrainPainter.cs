@@ -19,14 +19,14 @@ public readonly record struct PaintedCourses(int Floor, int TopCourse, TerrainBu
 /// <param name="Turn">The turn of the symmetry image it lies on.</param>
 /// <param name="Rules">The paint rules laid over it, in order.</param>
 /// <param name="Name">The theme's name in the build record.</param>
-/// <param name="Over">What the painted shape stands on, or null where the theme paints the whole column.</param>
+/// <param name="Over">What the painted shape stands on, or null for a whole column.</param>
 public readonly record struct CellPaint(TerrainTheme Theme, Turn Turn = Turn.None,
                                         IReadOnlyList<PaintRule>? Rules = null, string Name = PieceDefaults.Theme, StoodOn? Over = null);
 
 /// <summary>What the shape of one material that paints a cell stands on there.</summary>
 /// <param name="Shape">The shape's id.</param>
 /// <param name="Ground">What paints the ground under every such shape.</param>
-/// <param name="Standing">Every shape of one material that stands on the layer's ground, by its id.</param>
+/// <param name="Standing">The layer's standing shapes of one material, by id.</param>
 public sealed record StoodOn(string Shape, CellPaint Ground, IReadOnlyDictionary<string, StandingShape> Standing);
 
 /// <summary>A shape of one material that stands on ground.</summary>

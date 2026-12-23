@@ -909,11 +909,7 @@ public static class SketchRasterizer
         return images;
     }
 
-    /// <summary>Maps every cell a <em>painted</em> shape covers, on the layer that covers it, to that shape's
-    /// id and the image of it that covers the cell — the scope <c>TerrainThemeScope</c> resolves a cell's
-    /// paint through. A shape is painted when it states a theme or a material: the two are one question — what
-    /// covers this cell — answered at two grains, so they resolve an overlap through one traversal and by one
-    /// rule.</summary>
+    /// <summary>The shape that paints each cell and its image there, of the shapes that state a theme or a material.</summary>
     /// <param name="layoutJson">The layout document.</param>
     /// <param name="without">Which shapes to read the layout without.</param>
     public static Dictionary<(string Layer, int X, int Z), (string Shape, int Image)> ShapeThemeOwners(

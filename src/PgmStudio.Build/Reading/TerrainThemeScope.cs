@@ -9,23 +9,7 @@ using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Build.Reading;
 
-/// <summary>
-/// Scoped terrain-paint theme resolution for the world export. It
-/// turns the paint data on the <see cref="SketchLayout"/> — the theme-JSON registry, the map-default id, and
-/// each shape's own <see cref="SketchShape.Theme"/> or <see cref="SketchShape.Material"/> — into a per-cell
-/// <c>themeAt(x, z)</c> the painter reads. A cell in a painted shape paints that shape's; every other cell
-/// paints the map default; where painted shapes overlap the smaller (most specific) wins, resolved through
-/// <see cref="SketchRasterizer"/>.
-///
-/// <para>A shape's <c>material</c> arrives here as the theme it means (<see cref="TerrainTheme.OfMaterial"/>),
-/// which paints the courses the shape adds (<see cref="StoodOn"/>), so the painter has one input and not two: what a shape is made of and what paints the ground it is part of
-/// are the same answer at two grains, and only this class knows which grain a cell was stated at. A theme
-/// stating <c>edgesFromGround</c> is a third: paint laid <em>over</em> a landmass rather than the landmass
-/// itself, so it keeps its surface and its fill and takes the rim and the wall from the map default
-/// (<see cref="TerrainTheme.OverGround"/>).</para>
-/// <para>Theming lives on the sketch geometry, not the plan: the scope is the shape, rasterised fresh at export,
-/// so reshaping a shape moves its paint with it. The sibling of <see cref="TeamTerritory"/> for team ownership.</para>
-/// </summary>
+/// <summary>What paints each cell of a sketch: the smallest shape there that states a theme or a material, else the map default.</summary>
 public static class TerrainThemeScope
 {
     /// <summary>What paints each cell of a layout.</summary>
@@ -116,8 +100,6 @@ public static class TerrainThemeScope
         }
     }
 
-    /// <summary>Whether a shape of one material stands on ground it does not state: by a height mode or as a
-    /// solid. An override states its whole column.</summary>
     private static bool StandsOnGround(SketchShape shape) =>
         MaterialOf(shape) is not null && !shape.Override && (SketchRasterizer.IsErected(shape) || SketchSolids.Is(shape));
 
