@@ -289,7 +289,7 @@ public sealed class WorldColumnsTests
 
         var (walled, _, _, _) = LaidColumns.ForWalk(world, new WorldProvenance(), terrain);
         var (ground, props, _, _) = LaidColumns.ForWalk(world, new WorldProvenance(), terrain,
-            new HashSet<(int X, int Y, int Z)> { (0, 5, 0), (0, 6, 0) });
+            new HashSet<BlockPlace> { (0, 5, 0), (0, 6, 0) });
 
         await Assert.That(walled.Any(run => run.YFloor <= 6 && run.YTopCourse >= 6)).IsTrue()
             .Because("unpassed, a pane is a wall");

@@ -59,10 +59,13 @@ public static class Cover
     /// <summary>The block that lies directly under x, y, z.</summary>
     public static BlockRead BlockUnder(IBlockSource world, int x, int y, int z) => BlockRead.Of(world, x, y - 1, z);
 
-    /// <summary>The free courses over a cell; from course -1, those from the bottom up.</summary>
+    /// <summary>The free courses over a cell; for the lowest block of a column ask BlockRead.Bottom.</summary>
     /// <param name="free">The blocks that count as free, or null for air alone.</param>
-    public static FreeCourses FreeOver(IBlockSource world, int x, int y, int z, Func<BlockRead, bool>? free = null) =>
-        Free(world, x, y, z, new(0, 1, 0), free);
+    public static FreeCourses FreeOver(IBlockSource world, int x, int y, int z, Func<BlockRead, bool>? free = null)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(y);
+        return Free(world, x, y, z, new(0, 1, 0), free);
+    }
 
     /// <summary>The free courses under a cell.</summary>
     /// <param name="free">The blocks that count as free, or null for air alone.</param>

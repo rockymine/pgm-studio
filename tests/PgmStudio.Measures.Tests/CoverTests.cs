@@ -64,7 +64,7 @@ public sealed class CoverTests
         await Assert.That(Cover.FreeUnder(world, 0, 10, 0, block => block.Id is Blocks.Air or Blocks.Chest))
             .IsEqualTo(new FreeCourses(5, new BlockRead(Blocks.Stone, 0, (0, 4, 0))));
         await Assert.That(Cover.FreeOver(world, 0, 4, 0).Count).IsEqualTo(2);
-        await Assert.That(Cover.FreeOver(world, 0, -1, 0).Until!.Value.At).IsEqualTo((0, 4, 0));
+        await Assert.That(() => Cover.FreeOver(world, 0, -1, 0)).Throws<ArgumentOutOfRangeException>();
     }
 
     [Test]
@@ -98,7 +98,7 @@ public sealed class CoverTests
 
         var stone = BlockRead.Among(world, [(2, 5, 0), (1, 5, 0), (0, 5, 0), (0, 6, 0)], block => block.Id == Blocks.Stone);
 
-        await Assert.That(stone.Select(block => block.At)).IsEquivalentTo(new[] { (2, 5, 0), (0, 5, 0) }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+        await Assert.That(stone.Select(block => block.At)).IsEquivalentTo(new BlockPlace[] { (2, 5, 0), (0, 5, 0) }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
     }
 
     [Test]

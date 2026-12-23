@@ -35,4 +35,13 @@ public sealed class BlockGroupTests
         await Assert.That(new[] { Blocks.Air, Blocks.StationaryWater, Blocks.StationaryLava, Blocks.StoneSlab }.Any(id => carries.Holds(id, 0))).IsFalse();
         await Assert.That(carries.Holds(Blocks.SnowLayer, 0) && carries.Holds(Blocks.SnowLayer, 7)).IsTrue();
     }
+
+    [Test]
+    public async Task Water_and_lava_are_each_the_still_and_the_flowing_block_and_together_every_liquid()
+    {
+        BlockGroup water = BlockGroups.Named(BlockGroups.Water)!, lava = BlockGroups.Named(BlockGroups.Lava)!;
+        await Assert.That(new[] { Blocks.Water, Blocks.StationaryWater }.All(id => water.Holds(id, 0) && water.Holds(id, 8))).IsTrue();
+        await Assert.That(new[] { Blocks.Air, Blocks.Lava, Blocks.StationaryLava, Blocks.Ice }.Any(id => water.Holds(id, 0))).IsFalse();
+        await Assert.That(water.Blocks.Concat(lava.Blocks).Select(block => block.Id)).IsEquivalentTo(Blocks.Ids(BlockTag.Liquid));
+    }
 }

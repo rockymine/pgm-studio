@@ -51,6 +51,8 @@ public static class FeatureExtractors
         [Blocks.GoldBlock] = "gold_block", [Blocks.IronBlock] = "iron_block", [Blocks.DiamondBlock] = "diamond_block",
     };
 
+    private static readonly BlockGroup Water = BlockGroups.Named(BlockGroups.Water)!;
+
     private static readonly HashSet<string> ChestTileIds = new(StringComparer.Ordinal) { "Chest", "TrappedChest" };
 
     private static bool SegmentExclude(int id) => Blocks.Is(id, BlockTag.Passed) || id is Blocks.PistonMoving or Blocks.Barrier;
@@ -272,7 +274,7 @@ public static class FeatureExtractors
 
         static LiftKind KindOf(int id) =>
             Blocks.Is(id, BlockTag.Climbable) ? LiftKind.Climbed
-            : id is Blocks.Water or Blocks.StationaryWater ? LiftKind.Swum
+            : Water.Holds(id, 0) ? LiftKind.Swum
             : LiftKind.None;
     }
 

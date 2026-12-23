@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 
@@ -7,7 +8,7 @@ namespace PgmStudio.Measures;
 /// <param name="Id">Its id.</param>
 /// <param name="Data">Its data.</param>
 /// <param name="At">Where it stands.</param>
-public readonly record struct BlockRead(int Id, int Data, (int X, int Y, int Z) At)
+public readonly record struct BlockRead(int Id, int Data, BlockPlace At)
 {
     /// <summary>What stands at x, y, z; for a run of blocks ask Extent.Run, for free courses Cover.FreeOver or Cover.FreeUnder.</summary>
     public static BlockRead Of(IBlockSource world, int x, int y, int z) => world.GetBlock(x, y, z) is var (id, data) ? new(id, data, (x, y, z)) : default;
@@ -17,6 +18,14 @@ public readonly record struct BlockRead(int Id, int Data, (int X, int Y, int Z) 
     {
         for (var y = from; y >= 0; y--)
             if (Of(world, x, y, z) is { IsAir: false } top) return top;
+        return null;
+    }
+
+    /// <summary>The lowest block of a column from <paramref name="from"/> up, or null; for free courses ask Cover.FreeOver or Cover.FreeUnder.</summary>
+    public static BlockRead? Bottom(IBlockSource world, int x, int z, int from = 0)
+    {
+        for (var y = from; y < VoxelWorld.MaxHeight; y++)
+            if (Of(world, x, y, z) is { IsAir: false } bottom) return bottom;
         return null;
     }
 

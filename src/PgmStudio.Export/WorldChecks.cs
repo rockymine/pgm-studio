@@ -142,7 +142,7 @@ public static class WorldChecks
                 $"enclosure '{enclosure.Id}' has {bare.Count} blocks of its bedrock ring and roof slab without bedrock and "
                 + $"{open.Count} blocks of its fill open between y {lowest} and y {enclosure.RoofY}, first at "
                 + $"({first.X}, {first.Y}, {first.Z})",
-                Severity.Complaint, Subjects: [enclosure.Id], Measured: new Measurement(found.Count, High: 0)) { Blocks = FoundBlocks.Of(found) };
+                Severity.Complaint, Subjects: [enclosure.Id], Measured: new Measurement(found.Count, High: 0)) { Blocks = FoundBlocks.Of([.. found]) };
 
             IEnumerable<(int X, int Y, int Z)> Over(IEnumerable<(int X, int Z)> cells) =>
                 cells.SelectMany(cell => hall.Courses().Select(y => (cell.X, y, cell.Z)));

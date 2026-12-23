@@ -9,6 +9,6 @@ public sealed class BlockStepTests
 
         await Assert.That(BlockStep.Faces.Count).IsEqualTo(6);
         await Assert.That(BlockStep.Faces.All(step => Math.Abs(step.X) + Math.Abs(step.Y) + Math.Abs(step.Z) == 1)).IsTrue();
-        await Assert.That(round).IsEquivalentTo(new BlockCuboid(4, 5, 6, 7, 8, 9).Blocks().Where(block => block != (5, 6, 7)));
+        await Assert.That(round).IsEquivalentTo(new BlockCuboid(4, 5, 6, 7, 8, 9).Blocks().Where(block => block != (5, 6, 7)).Select(block => (BlockPlace)block));
     }
 }
