@@ -43,7 +43,7 @@ public static class Commit
 
     private static bool Spares(WorldProvenance record, PieceId piece, PieceId? parent, string? part, LaidBlock block) =>
         StampParts.KeepsClear(part) ? block.Id == Blocks.Air && record.BlockAt(block.X, block.Y, block.Z)?.Laid.MayStandInside == true
-        : !BuildStep.StandsInside(record.Stage, piece) && record.HeldInside(piece, parent, block.X, block.Y, block.Z);
+        : !StampParts.StandsInside(record.Stage, piece.Kind) && record.HeldInside(piece, parent, block.X, block.Y, block.Z);
 
     private static void Clear(VoxelWorld world, WorldProvenance record, BuildStep step, PieceId? parent)
     {

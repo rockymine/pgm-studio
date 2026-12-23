@@ -150,6 +150,9 @@ public static class StampParts
     /// <summary>Whether <paramref name="part"/>, or the part it ends in, is one of <see cref="KeptClear"/>.</summary>
     public static bool KeepsClear(string? part) => part is not null && Array.IndexOf(KeptClear, part[(part.LastIndexOf('/') + 1)..]) >= 0;
 
+    /// <summary>Whether a piece may stand in a cell another keeps clear: what the match is played with, or a chest.</summary>
+    public static bool StandsInside(string stage, string kind) => stage == BuildStages.GamePieces || kind == PieceKinds.Chest;
+
     /// <summary>Whether <paramref name="part"/> is <paramref name="whole"/> or a part of a stamp set in under that name.</summary>
     public static bool Within(string? part, string whole) =>
         part is not null && part.StartsWith(whole, StringComparison.Ordinal) && (part.Length == whole.Length || part[whole.Length] == '/');
