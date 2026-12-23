@@ -77,10 +77,11 @@ public sealed class GroupShareTests
     public async Task Tones_alike_run_from_one_for_the_same_mix_to_zero_for_none_shared()
     {
         BlockRead Of(int id) => new(id, 0, default);
-        BlockRead[] mixed = [Of(Blocks.Stone), Of(Blocks.Cobblestone)];
+        BlockRead[] mixed = [Of(Blocks.Stone), Of(Blocks.Sand)];
 
-        await Assert.That(GroupShare.ToneShare(mixed, [Of(Blocks.Gravel), Of(Blocks.StoneBricks)])).IsEqualTo(1);
+        await Assert.That(GroupShare.ToneShare(mixed, [Of(Blocks.Gravel), Of(Blocks.Sandstone)])).IsEqualTo(1);
         await Assert.That(GroupShare.ToneShare(mixed, [Of(Blocks.Stone)])).IsEqualTo(0.5);
+        await Assert.That(GroupShare.ToneShare([Of(Blocks.Planks)], [Of(Blocks.Dirt)])).IsEqualTo(0);
         await Assert.That(GroupShare.ToneShare(mixed, [Of(Blocks.Grass)])).IsEqualTo(0);
         await Assert.That(GroupShare.ToneShare(mixed, [Of(Blocks.Bedrock)])).IsNull();
     }

@@ -125,7 +125,7 @@ public static class DressingRules
     [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.Terrain, RuleConcern.World)]
     public const string HeldDry = "DR-HELD";
 
-    /// <summary>A boulder shares more than 50 percent of its tones with the ground round it.</summary>
+    /// <summary>A boulder shares more than 65 percent of its tones with the ground round it, every grey counted as one.</summary>
     /// <remarks>Change the <c>rock</c> of the boulder's recipe in <c>dressing.styles</c> to a material of a tone
     /// family that the ground round it does not have.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.Material, RuleConcern.Terrain)]
