@@ -24,9 +24,4 @@ public sealed class PatternNamesTests
         => await Assert.That(PatternNames.Describe(new CellMaterial(1, 3, 1, 1,
                 [new SolidMaterial(98), new SolidMaterial(1, 6), new SolidMaterial(1, 5), new SolidMaterial(1)])))
             .IsEqualTo("stone-bricks-polished-andesite-andesite-mix-cells");
-
-    [Test]
-    public async Task A_taken_name_takes_the_first_free_count()
-        => await Assert.That(PatternNames.Unique("stone-noise", new HashSet<string> { "stone-noise", "stone-noise-2" }))
-            .IsEqualTo("stone-noise-3");
 }

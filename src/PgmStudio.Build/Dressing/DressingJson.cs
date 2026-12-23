@@ -527,8 +527,7 @@ public static class DressingJson
     {
         var used = new HashSet<string>(taken, StringComparer.Ordinal);
         if (styles is not null) foreach (var (key, _) in styles) used.Add(key);
-        if (!used.Contains(name)) return name;
-        for (var n = 2; ; n++) if (!used.Contains($"{name}-{n}")) return $"{name}-{n}";
+        return FreeName.For(name, used);
     }
 
     private static void UpgradeProp(JsonObject? prop)
