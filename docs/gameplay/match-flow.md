@@ -85,7 +85,7 @@ says nothing about tension; tension is two corridors laid over each other, so th
 the defence's own corridor that the attack's also covers, each walked over the ground its side has and from
 that side's own spawn. This is the quantity behind §4.9, and it is not the same as either route's proximity
 to a box — two routes can collide for their whole length without either one entering a third box at all. It
-is the `route-interference` term; across the 31 teaching maps it reads a median of **46%**, a band of 0 to
+is the `sharedAttackWay` term; across the 31 teaching maps it reads a median of **46%**, a band of 0 to
 **87.5%**, and only one board — a traced real map — at zero.
 
 ---

@@ -25,9 +25,21 @@ public static class TeamWays
     public static IReadOnlyList<Columns> Closed(Space space, string? team) =>
         space.Once($"{nameof(Closed)} {team}", () => space.Standing is { } standing ? standing.ClosedTo(team) : []);
 
+    private static IReadOnlyList<Columns> ClosedCells(Space space, string? team) =>
+        space.Ground is not { BlocksPerCell: > 1 } ground ? Closed(space, team)
+        : space.Once($"{nameof(ClosedCells)} {team}", () => (IReadOnlyList<Columns>)
+            [.. Closed(space, team).Select(area => Columns.Of(area.Select(column => Column.CellHolding(column.X, column.Z, ground.BlocksPerCell))))]);
+
+    /// <summary>Each area closed to <paramref name="team"/> that <paramref name="seat"/> stands in or beside, with the cells next to it.</summary>
+    internal static IReadOnlyList<Columns> Round(Space space, string team, WalkPlace seat, Neighbours next = Neighbours.Eight) =>
+    [
+        .. ClosedCells(space, team).Where(area => !area.IsEmpty && ((Column)seat.Cell).NearestWithin(Space.SeatReach, area.Contains) is not null)
+            .Select(area => area.Grown(1, next)),
+    ];
+
     /// <summary>The walked ground without the areas closed to <paramref name="team"/>.</summary>
     public static WalkGround Ground(Space space, string team) => space.Once($"{nameof(TeamWays)} {nameof(Ground)} {team}", () =>
-        Closed(space, team) is { } closed && closed.Any(area => !area.IsEmpty)
+        ClosedCells(space, team) is { } closed && closed.Any(area => !area.IsEmpty)
             ? space.Ground!.Narrowed(place => !closed.Any(area => area.Contains(place.X, place.Z))) : space.Ground!);
 
     /// <summary>Every team's walk to each goal it plays for and each spawn; a closed one ends at the edge.</summary>
@@ -42,7 +54,6 @@ public static class TeamWays
     private static List<TeamWay> Of(Space space, string team, WalkAim aim)
     {
         var ground = Ground(space, team);
-        var closed = Closed(space, team);
         var spawns = space.Stood.Where(thing => thing.Role == PlayRole.Start && Same(thing.Team, team)).ToList();
         var starts = spawns.Select(spawn => (spawn.Subject, spawn.Seat, Field: spawn.Seat is { } seat && ground.Passable.Contains(seat)
             ? Walk.Field(seat, ground, aim == WalkAim.Comfort ? WalkAim.Travel : aim) : [])).ToList();
@@ -80,8 +91,7 @@ public static class TeamWays
             if (target.Seat is not { } seat) return null;
             if (field.TryGetValue(seat, out var cost)) return (seat, cost);
             if (target.Role == PlayRole.Deliver || (target.Role != PlayRole.Start && !Same(target.Team, team))) return null;
-            var edges = closed.Where(area => !area.IsEmpty && ((Column)seat.Cell).NearestWithin(Space.SeatReach, area.Contains) is not null)
-                .Select(area => area.Grown(1, Neighbours.Eight)).ToList();
+            var edges = Round(space, team, seat);
             return edges.Count == 0 ? null
                 : field.Where(reached => edges.Any(edge => edge.Contains(reached.Key.X, reached.Key.Z)))
                     .OrderBy(reached => reached.Value.Blocks).ThenBy(reached => reached.Value.Distance)

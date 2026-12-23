@@ -20,22 +20,22 @@ public sealed class RuleBandDriftTests
         ("teamSteppingStones", "CT13", "most"),
         ("teamSideCuts", "CT5", "most"),
         ("holeCount", "CT8", "most"),
-        ("route-interference", "CT14", "most"),
+        ("sharedAttackWay", "CT14", "most"),
         ("frontLineCount", "FR4", "most"),
         ("frontLineWidth", "FR6", "most"),
-        ("dead-share", "LN5", "most"),
+        ("groundOffWays", "LN5", "most"),
         ("laneWidth", "LN1", "between"),
         ("laneLength", "LN2", "between"),
         ("wool-wool-distance", "WL7", "between"),
         ("spawn-wool-distance", "WL13", "between"),
-        ("spawn-wool-spread", "WL9", "most"),
-        ("spawn-wool-ratio", "WL15", "most"),
+        ("woolSpawnSpread", "WL9", "most"),
+        ("woolSpawnRatio", "WL15", "most times"),
         ("woolFromCrossing", "WL10", "between"),
         ("spawnFromCrossing", "SP10", "least"),
         ("woolOffCrossing", "WL19", "least"),
-        ("wool-front-balance", "WL16", "most"),
-        ("wool-front-ratio", "WL17", "most"),
-        ("wool-front-remoteness", "WL18", "between"),
+        ("woolFrontBalance", "WL16", "most"),
+        ("woolCrossingRatio", "WL17", "most times"),
+        ("farthestWoolFromCrossing", "WL18", "between"),
         ("frontLineNarrow", "FR9", "least"),
         ("holeWidth", "LN6", "least"),
         ("teamGapWidth", "CT12", "between"),
@@ -70,7 +70,8 @@ public sealed class RuleBandDriftTests
         foreach (var (termId, rule, ends) in Stated)
         {
             var term = terms[termId];
-            var unit = term is SoftTerm soft ? soft.Unit : term.Limit!.Unit == MeasureUnit.Blocks ? MeasureUnit.Blocks : MeasureUnit.Count;
+            var unit = term is SoftTerm soft ? soft.Unit : ends == "most times" ? MeasureUnit.Times
+                : term.Limit!.Unit is MeasureUnit.Blocks or MeasureUnit.Share ? term.Limit.Unit : MeasureUnit.Count;
             var expected = ends == "between"
                 ? PgmStudio.Build.Composition.Evaluate.Measures.Between(term.Limit!.Low!.Value, term.Limit.High!.Value, unit)
                 : ends == "least" ? $"less than {PgmStudio.Build.Composition.Evaluate.Measures.Bound(term.Limit!.Low!.Value, unit)}"

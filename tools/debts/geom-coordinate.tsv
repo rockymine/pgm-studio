@@ -170,7 +170,6 @@ src/PgmStudio.Build/Reading/SketchGround.cs	SketchGround.Distance	4
 src/PgmStudio.Build/Reading/SketchGround.cs	SketchGround.Of	4
 src/PgmStudio.Build/Reading/SketchLayoutCheck.cs	SketchLayoutCheck.Columns	2
 src/PgmStudio.Build/Reading/SketchLayoutCheck.cs	SketchLayoutCheck.TooLarge	3
-src/PgmStudio.Build/Reading/SketchMeasures.cs	SketchMeasures.Coarse	2
 src/PgmStudio.Build/Reading/SketchSeamCheck.cs	SketchSeamCheck.Check	2
 src/PgmStudio.Build/Reading/SketchSeamCheck.cs	SketchSeamCheck.DoorSpan	2
 src/PgmStudio.Build/Reading/SketchSeamCheck.cs	SketchSeamCheck.Stitched	2

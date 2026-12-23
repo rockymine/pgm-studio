@@ -26,15 +26,8 @@ public static class LayoutEvaluator
         new BandWoolClearance(),
         new SpawnWoolFloor(),      // WL2 as a surface-distance floor
         new WoolRoomSpawnSeam(),   // WL2's lane clause: no wool room shares an edge with its own spawn
-        new DeadShare(),
-        new RouteInterference(),
         new WoolWoolDistance(),
         new SpawnWoolDistance(),
-        new SpawnWoolSpread(),
-        new WoolFrontBalance(),
-        new SpawnWoolRatio(),
-        new WoolFrontRatio(),
-        new WoolFrontRemoteness(),
         new GoalSpawnRatio(),
         new OwnGoalDistance(),
         new OpposingGoalDistance(),

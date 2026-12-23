@@ -37,10 +37,41 @@ internal static class RegionReadings
         HoleWidths.Narrowest(space) is { Count: > 0 } holes ? holes.Select(hole =>
             Region(space, hole.Hole, hole.Way.Count, hole.Way, $"{hole.Hole.Subject} is {hole.Way.Count} blocks across at its narrowest")) : null;
 
-    internal static IEnumerable<Reading>? ToCrossing(Space space, Subject subject, Other? against, int broken) =>
-        CrossingWays.From(space, against!.Word) is { Count: > 0 } ways && ways.MinBy(way => way.Blocks) is var (id, blocks, end)
-            ? [new(Value: blocks, Where: [space.TopOf(end)], Says: $"the walking distance from '{id}' to the crossing is {blocks} blocks", Subject: Subject.Region(id))]
-            : null;
+    internal static IEnumerable<Reading>? Closest(Space space, Subject subject, Other? against, int broken) =>
+        Walks(space, subject, against)?.Select(team => Way(space, team.MinBy(way => way.Blocks)!, against!));
+
+    internal static IEnumerable<Reading>? Farthest(Space space, Subject subject, Other? against, int broken) =>
+        Walks(space, subject, against)?.Select(team => Way(space, team.MaxBy(way => way.Blocks)!, against!));
+
+    internal static IEnumerable<Reading>? Apart(Space space, Subject subject, Other? against, int broken) =>
+        Spread(space, Walks(space, subject, against)?.Select(team => team.Select(way => (way.From, way.Blocks))), $"the walking distance to the {against}");
+
+    internal static IEnumerable<Reading>? PastTheCrossing(Space space, Subject subject, Other? against, int broken) =>
+        BoardWays.To(space, subject.Word!, BoardRegions.Crossing) is not { } crossing ? null
+        : Spread(space, Walks(space, subject, against)?.Select(team => team.Join(crossing, way => way.From, way => way.From, (way, front) => (way.From, way.Blocks - front.Blocks))),
+            $"the walking distance to the {against} less that to the crossing");
+
+    internal static IEnumerable<Reading>? OffEveryWay(Space space, Subject subject, Other? against, int broken) =>
+        WayGround.Off(space) is not var (off, ground) ? null
+        : [new(Value: (double)off.Count / ground, Where: [.. off.Select(space.TopOf)], Says: $"{off.Count} of {ground} columns of ground lie on no way between two spawns or goals")];
+
+    internal static IEnumerable<Reading>? EnemyWay(Space space, Subject subject, Other? against, int broken) =>
+        WayGround.Shared(space, subject.Word!)?.Where(way => way.Defence.Count > 0).ToList() is not { Count: > 0 } ways ? null
+        : [new(Value: ways.Average(way => (double)way.Shared.Count / way.Defence.Count),
+            Where: [.. ways.SelectMany(way => way.Shared).Distinct().Select(space.TopOfCell)],
+            Says: $"the attackers walk on {string.Join(" and ", ways.Select(way => $"{way.Shared.Count * 100 / way.Defence.Count} percent of the defenders' way to '{way.Goal.Id}'"))}")];
+
+    private static IEnumerable<IGrouping<string, BoardWay>>? Walks(Space space, Subject subject, Other? against) =>
+        BoardWays.To(space, subject.Word!, against!.Word) is { Count: > 0 } ways ? ways.GroupBy(way => way.From.Team, StringComparer.OrdinalIgnoreCase) : null;
+
+    private static Reading Way(Space space, BoardWay way, Other to) =>
+        new(Value: way.Blocks, Where: [space.TopOf(way.End)], Says: $"the walking distance from '{way.From.Id}' to the {to} is {way.Blocks} blocks", Subject: Subject.Region(way.From.Id));
+
+    private static IEnumerable<Reading>? Spread(Space space, IEnumerable<IEnumerable<(Seated From, int Blocks)>>? teams, string what) =>
+        teams?.Select(team => team.OrderBy(way => way.Blocks).ToList()).Where(team => team.Count > 1).ToList() is not { Count: > 0 } several ? null
+        : several.Select(team => (Near: team[0], Far: team[^1])).Select(team => new Reading(Value: team.Far.Blocks - team.Near.Blocks,
+            Where: [space.TopOfCell(team.Near.From.Seat.Cell), space.TopOfCell(team.Far.From.Seat.Cell)],
+            Says: $"{what} is {team.Far.Blocks - team.Near.Blocks} blocks longer from '{team.Far.From.Id}' than from '{team.Near.From.Id}'", Subject: Subject.Region(team.Far.From.Id)));
 
     internal static IEnumerable<Reading>? ZoneWidth(Space space, Subject subject, Other? against, int broken) =>
         StatedZones.Across(space) is { Count: > 0 } zones ? zones.Select(zone => Stated(space, zone.Area.Id, zone.Across, zone.Area.Columns(),

@@ -27,93 +27,15 @@ public sealed class SoftTermsTests
         .Wool(new Rectangle(0, 0, 10, 30), new Pt(5, 9, 5), "red")
         .Wool(new Rectangle(0, 0, 10, 30), new Pt(5, 9, 20), "orange");
 
-    // a straight lane with the spawn at one end and two wools at different depths — spawn→wool 20 and 45
-    // blocks by traversal, so the spread is 25
-    private static readonly TestBoard UnbalancedWools = Lane()
-        .Spawn(LaneRoom, new Pt(5, 9, 2.5), 180, Side.North)
-        .Wool(LaneRoom, new Pt(5, 9, 22.5), "red")
-        .Wool(LaneRoom, new Pt(5, 9, 47.5), "orange");
-
-    [Test]
-    public async Task Spawn_wool_spread_measures_the_per_wool_distance_spread()
-    {
-        var ctx = Ctx(UnbalancedWools);
-        var spread = new SpawnWoolSpread().Value(ctx);
-        await Assert.That(spread).IsNotNull();
-        await Assert.That(spread!.Value).IsEqualTo(25.0).Within(1e-9);
-        // the size-independent factor read of the same pair: 45 ÷ 20
-        var ratio = new SpawnWoolRatio().Value(ctx);
-        await Assert.That(ratio).IsNotNull();
-        await Assert.That(ratio!.Value).IsEqualTo(2.25).Within(1e-9);
-        // no derivable front-front band on a symmetry-less lane — the triangle halves stay dormant, not wrong
-        await Assert.That(CriteriaCatalogue.Judge(ctx.Space, LayoutCriteria.WoolFromCrossing)).IsEmpty();
-        await Assert.That(new WoolFrontBalance().Value(ctx)).IsNull();
-        await Assert.That(new WoolFrontRatio().Value(ctx)).IsNull();
-        await Assert.That(new WoolFrontRemoteness().Value(ctx)).IsNull();
-    }
-
-    /// <summary><b>A band never calls the ideal a fault.</b> Both wool ratios are max ÷ min, so 1 is two
-    /// wools the same walk apart — the balance the rules ask for — and their limit starts there. A board mirrored down its own team's
-    /// middle measures exactly 1, and that is ordinary practice rather than a complaint.</summary>
-    [Test]
-    public async Task A_board_balanced_exactly_is_inside_the_band_its_seeds_never_reached()
-    {
-        // The same lane with the two wools at equal depth either side of the spawn, so both walks cost the
-        // same and the ratio is exactly 1.
-        var mirrored = Lane()
-            .Spawn(LaneRoom, new Pt(5, 9, 25), 180, Side.North)
-            .Wool(LaneRoom, new Pt(5, 9, 5), "red")
-            .Wool(LaneRoom, new Pt(5, 9, 45), "orange");
-        var ctx = Ctx(mirrored);
-
-        var ratio = new SpawnWoolRatio();
-        await Assert.That(ratio.Value(ctx)).IsNotNull();
-        await Assert.That(ratio.Value(ctx)!.Value).IsEqualTo(1.0).Within(1e-9);
-
-        await Assert.That(ratio.Measure(ctx).Distance).IsEqualTo(0.0).Within(1e-9);
-        await Assert.That(ratio.Measure(ctx).Violation).IsNull();
-    }
-
-    /// <summary>The ideal only ever lowers a floor: a ratio past the band's top is the imbalance both rules
-    /// exist to catch, and it still scores.</summary>
-    [Test]
-    public async Task An_imbalanced_pair_still_violates_above_the_band()
-    {
-        var score = new SpawnWoolRatio().Measure(Ctx(UnbalancedWools));
-
-        await Assert.That(score.Violation).IsNotNull();
-        await Assert.That(score.Distance).IsGreaterThan(0.0);
-    }
-
     /// <summary>A soft term's finding is one sentence: the thing it measured by kind and id, the value in the unit
     /// its rule states, and the edge of the band it broke, written as the rule writes it.</summary>
     [Test]
     public async Task A_soft_finding_names_what_it_measured_and_the_edge_it_broke()
     {
-        var ratio = new SpawnWoolRatio().Measure(Ctx(UnbalancedWools)).Violation!;
         var pair = new WoolWoolDistance().Measure(Ctx(CloseWools)).Violation!;
 
-        await Assert.That(ratio.Message).Matches(
-            @"^wool '[\w-]+' has \d+(\.\d+)? times the walking distance from the spawn that wool '[\w-]+' has, more than \d+(\.\d+)? times$");
         await Assert.That(pair.Message).Matches(
             @"^wools '[\w-]+' and '[\w-]+' have a walking distance of \d+(\.\d)? blocks between them, less than \d+ blocks$");
-    }
-
-    [Test]
-    public async Task Triangle_terms_measure_the_teaching_seeds_and_score_them_inside_their_own_bands()
-    {
-        // the isolated-spawn seed carries a real band + spawn, so all three triangle terms measure; and a
-        // teaching map sits inside the bands it taught, so each scores distance 0
-        var ctx = BoardTestSupport.SketchFixture("isolated-spawn");
-        foreach (SoftTerm term in new SoftTerm[]
-                 {
-                     new SpawnWoolSpread(), new WoolFrontBalance(),
-                     new SpawnWoolRatio(), new WoolFrontRatio(), new WoolFrontRemoteness(),
-                 })
-        {
-            await Assert.That(term.Value(ctx)).IsNotNull();
-            await Assert.That(term.Measure(ctx).Distance).IsEqualTo(0.0).Within(1e-9);
-        }
     }
 
     [Test]
@@ -176,53 +98,5 @@ public sealed class SoftTermsTests
         var ctx = BoardTestSupport.SketchFixture(seed);
         foreach (var term in LayoutEvaluator.AllTerms.OfType<SoftTerm>())
             await Assert.That(term.Measure(ctx).Violation).IsNull();
-    }
-
-    /// <summary><b>The dead share is ground no journey reaches, and a spur is what makes it move.</b> A board
-    /// whose every piece is on somebody's way answers nothing; hang a spur off it that leads to no objective
-    /// and the same board answers a share of itself. That is the measure the term scores — how much of a board
-    /// the match actually spends.</summary>
-    [Test]
-    public async Task The_dead_share_moves_when_a_spur_leads_nowhere()
-    {
-        // a lane with a spawn at one end and a wool at the other: every cell is on the one journey
-        var spent = Lane()
-            .Spawn(LaneRoom, new Pt(5, 9, 2.5), 180, Side.North)
-            .Wool(LaneRoom, new Pt(5, 9, 47.5));
-        // the same board with a wide spur hanging off it, leading to nothing
-        var wasted = Lane().Land(10, 10, 50, 40, 9)
-            .Spawn(LaneRoom, new Pt(5, 9, 2.5), 270, Side.East)
-            .Wool(LaneRoom, new Pt(5, 9, 47.5));
-        var term = new DeadShare();
-
-        var tight = term.Value(Ctx(spent));
-        var loose = term.Value(Ctx(wasted));
-
-        await Assert.That(tight).IsNotNull();
-        await Assert.That(loose).IsNotNull();
-        await Assert.That(loose!.Value).IsGreaterThan(tight!.Value)
-            .Because("the spur is reachable ground on the way to nothing");
-    }
-
-    /// <summary>And a board with nowhere to go measures nothing: there is no journey for ground to be off,
-    /// which is silence rather than a share of zero.</summary>
-    [Test]
-    public async Task A_board_with_no_objective_measures_no_dead_share()
-    {
-        var aimless = Lane();
-
-        await Assert.That(new DeadShare().Value(Ctx(aimless))).IsNull();
-    }
-
-    /// <summary>Two routes are needed before either can be laid over the other, so a board with no leg to
-    /// read measures nothing here — silence, not a collision of zero.</summary>
-    [Test]
-    public async Task A_board_with_no_leg_measures_no_interference()
-    {
-        var oneSided = Lane()
-            .Spawn(LaneRoom, new Pt(5, 9, 2.5), 180, Side.North)
-            .Wool(LaneRoom, new Pt(5, 9, 47.5));
-
-        await Assert.That(new RouteInterference().Value(Ctx(oneSided))).IsNull();
     }
 }

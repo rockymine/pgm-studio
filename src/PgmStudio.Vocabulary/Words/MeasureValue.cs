@@ -17,4 +17,7 @@ public enum MeasureValue
 
     /// <summary>One reading divided by another.</summary>
     Ratio,
+
+    /// <summary>The largest reading less the smallest.</summary>
+    Spread,
 }
