@@ -40,7 +40,7 @@ public static class MeasureCatalogue
         new(new(MeasureName.Distance, MeasureWay.Gap, MeasureValue.Least, MeasuredPlaces.TeamGap), MeasureUnit.Blocks, typeof(IslandGaps), nameof(IslandGaps.Of), RegionReadings.TeamGap),
         new(new(MeasureName.Distance, MeasureWay.Gap, MeasureValue.Least, MeasuredPlaces.LandBeside), MeasureUnit.Blocks, typeof(VoidGoals), nameof(VoidGoals.Of), VoidGoalReadings.ToLand),
         new(new(MeasureName.Distance, MeasureWay.Gap, MeasureValue.Least, MeasuredPlaces.SecondLand), MeasureUnit.Blocks, typeof(VoidGoals), nameof(VoidGoals.Of), VoidGoalReadings.ToSecondLand),
-        new(new(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Least, MeasuredPlaces.Door), MeasureUnit.Blocks, typeof(RoomFloor), nameof(RoomFloor.Fronts), PlacedReadings.DoorToEdge),
+        new(new(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Least, MeasuredPlaces.AheadOfDoor), MeasureUnit.Blocks, typeof(RoomFloor), nameof(RoomFloor.Fronts), PlacedReadings.DoorToEdge),
         new(new(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Least, MeasuredPlaces.VoidAhead), MeasureUnit.Blocks, typeof(RoomFloor), nameof(RoomFloor.Doors), PlacedReadings.DoorToVoid),
         new(new(MeasureName.Distance, MeasureWay.Gap, MeasureValue.Least, MeasuredPlaces.VoidHop), MeasureUnit.Blocks, typeof(IslandGaps), nameof(IslandGaps.Of), RegionReadings.Hop),
         new(new(MeasureName.Distance, MeasureWay.Steps, MeasureValue.Least), MeasureUnit.Blocks, typeof(Distance), nameof(Distance.ToNearest)),

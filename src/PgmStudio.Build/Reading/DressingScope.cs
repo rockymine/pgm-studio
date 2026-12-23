@@ -61,18 +61,17 @@ public static class DressingScope
     /// <param name="keepClear">The columns of the shapes marked as kept clear.</param>
     /// <param name="enclosures">The underground sections of the map.</param>
     /// <param name="ground">Every column of ground, which its islands are read from.</param>
-    /// <param name="laid">The ground the build laid, for the edges of wool rooms.</param>
+    /// <param name="laid">The ground the edges of wool rooms are read from, or null.</param>
     public static IReadOnlyDictionary<string, Columns> Regions(Standing standing, RoomShells shells,
         IEnumerable<Column>? keepClear = null, IReadOnlyList<Enclosure>? enclosures = null, IEnumerable<Column>? ground = null, BuildGround? laid = null)
     {
         var intent = standing.Intent;
         var wools = intent.Wools ?? [];
-        return new Dictionary<string, Columns>
+        var regions = new Dictionary<string, Columns>
         {
             [PlayRegions.SpawnGround] = Ground(intent.Spawns.SelectMany(spawn => spawn.Protection), intent.Spawns.Select(spawn => spawn.Point)),
             [PlayRegions.WoolGround] = Ground(wools.SelectMany(wool => wool.Protection),
                 wools.SelectMany(wool => wool.Monuments.Select(monument => monument.Location).Prepend(wool.Spawn))),
-            [PlayRegions.WoolEdge] = laid is null ? Columns.Empty : WoolLines.Edge(intent, laid),
             [PlayRegions.DoorApproach] = Approaches(standing, shells),
             [PlayRegions.KeptClear] = Columns.Of((keepClear ?? [])),
             [PlayRegions.Goal] = GoalStructures(standing),
@@ -84,6 +83,8 @@ public static class DressingScope
             [PlayRegions.EnclosureVoid] = Columns.Of((enclosures ?? []).SelectMany(enclosure => enclosure.Void)),
             [PlayRegions.SharedGround] = TeamTerritory.Shared(ground ?? [], intent),
         };
+        if (laid is not null) regions[PlayRegions.WoolEdge] = WoolLines.Edge(intent, laid);
+        return regions;
 
         static Columns Ground(IEnumerable<RegionRing> areas, IEnumerable<Pt> points) =>
             areas.Ground().Union(Columns.Of(points.Select(point => Column.Holding(point.X, point.Z))));

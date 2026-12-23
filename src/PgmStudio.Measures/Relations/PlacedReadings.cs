@@ -66,11 +66,13 @@ internal static class PlacedReadings
     {
         if (space.Regions?.GetValueOrDefault(against!.Word) is not { } edge) return null;
         var near = (from front in RoomFloor.Fronts(space.Record).Where(front => front.Room == room.Piece)
-                    let at = front.Doors[front.Doors.Count / 2]
-                    from steps in Enumerable.Range(0, broken + 1)
-                    where edge.Contains(((Column)at.Cell).Toward(front.Side, steps))
-                    group steps by (front.Side, at) into found
-                    select (found.Key.Side, At: found.Key.at, Steps: found.Min())).OrderBy(door => door.Side).ToList();
+                    from door in front.Doors
+                    let at = (Column)door.Cell
+                    from cell in Ahead(door, at.Toward(front.Side), broken).Prepend(at).Where(edge.Contains)
+                    group (At: door, Steps: at.StepsTo(cell)) by front.Side into found
+                    let nearest = found.MinBy(door => door.Steps)
+                    orderby found.Key
+                    select (Side: found.Key, nearest.At, nearest.Steps)).ToList();
         if (near.Count == 0) return [];
         return [new(Value: near.Min(door => door.Steps), Where: [.. near.Select(door => (door.At.X, door.At.Y - 1, door.At.Z))],
             Says: string.Join(" and ", near.Select(door => $"the edge of its protection is {Wording.Count(door.Steps, "block")} from the {door.Side.Word()} door")))];
