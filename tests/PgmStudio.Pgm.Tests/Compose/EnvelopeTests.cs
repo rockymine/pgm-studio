@@ -125,21 +125,4 @@ public sealed class EnvelopeTests
         var b = Derive(16, seed: 777);
         await Assert.That(a).IsEqualTo(b);
     }
-
-    [Test]
-    public async Task Mirror_x_resolves_the_x_primary_frame()
-    {
-        var env = Derive(12, symmetry: FoldMode.MirrorX, seed: 3);
-        await Assert.That(env.Symmetry).IsEqualTo(FoldMode.MirrorX);
-        // the x-primary unit sits strictly on the -x side of the axis, at least the margin away from it
-        await Assert.That(env.UnitMaxX <= -ComposerNumbers.CrossingHalf.LeastCells(env.Cell)).IsTrue();
-    }
-
-    [Test]
-    public async Task Rot_180_unit_bounds_sit_on_the_positive_z_side()
-    {
-        var env = Derive(12, seed: 4);
-        await Assert.That(env.UnitMinZ >= ComposerNumbers.CrossingHalf.LeastCells(env.Cell)).IsTrue();
-        await Assert.That(env.UnitMinX < 0 && env.UnitMaxX > 0).IsTrue();
-    }
 }

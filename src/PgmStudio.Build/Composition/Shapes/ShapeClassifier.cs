@@ -63,14 +63,7 @@ public static class ShapeClassifier
         //    two distinct faces are required; a dead-end cap grips one face and a self-connected shape doesn't
         //    split, so neither is a clamp.
         var box = room.Bounds;
-        var faces = new[]
-        {
-            new ColumnRect(box.MinX, box.MinZ - 1, box.MaxX, box.MinZ),
-            new ColumnRect(box.MinX, box.MaxZ, box.MaxX, box.MaxZ + 1),
-            new ColumnRect(box.MinX - 1, box.MinZ, box.MinX, box.MaxZ),
-            new ColumnRect(box.MaxX, box.MinZ, box.MaxX + 1, box.MaxZ),
-        };
-        if (faces.Count(face => Touches(terrain, face)) >= 2 && terrain.Components().Count >= 2)
+        if (Sides.All.Count(side => Touches(terrain, box.Strip(side, 1))) >= 2 && terrain.Components().Count >= 2)
             return (CompoundForm.Clamp, width);
 
         // 3. the open path: bends of the terrain outline (room excluded) are width-invariant, so a lane and the
@@ -111,43 +104,17 @@ public static class ShapeClassifier
         var voids = cells.Holes();
 
         if (voids.Count == 2)
-            return ChannelBetween(cells, voids[0].Bounds, voids[1].Bounds) ? CompoundForm.TwoU : CompoundForm.DoubleHole;
+            return voids[0].Bounds.Between(voids[1].Bounds) is { } band && !Columns.Of(band).Except(cells).IsEmpty ? CompoundForm.TwoU : CompoundForm.DoubleHole;
         if (voids.Count == 1)
             // a ring + an L reads as one enclosed void plus a three-walled bay (the L's open recess); a plain ring
             // or a P (loop on a longer bar, its concavities two-walled notches) has no bay
-            return HasBay(cells) ? CompoundForm.G : cells.Bends() > 4 ? CompoundForm.P : CompoundForm.Donut;
+            return NegativeSpace.Of(cells).Any(space => space.Walls == 3) ? CompoundForm.G : cells.Bends() > 4 ? CompoundForm.P : CompoundForm.Donut;
         if (voids.Count != 0) throw new ArgumentException($"no compound form has {voids.Count} voids.");
 
         var bounds = cells.Bounds;
         if (cells.Count == (long)bounds.Width * bounds.Depth) return CompoundForm.I;
         var arms = ArmCount(cells);
         return arms == 0 ? null : CompoundForms.SpineWith(arms);
-    }
-
-    // true when the compound's bounding-box complement holds a BAY: a connected empty region walled on exactly three
-    // of the four axis directions (the fourth open to the bounding-box edge). The G's L-recess is one; a ring has
-    // none (its only empty region is the 4-walled enclosed hole), and a P's concavities beside the loop are
-    // 2-walled notches. Runs only in the one-void branch, so the enclosed hole (walled 4) never counts.
-    private static bool HasBay(Columns shape)
-    {
-        var empty = Columns.Where(shape.Bounds, column => !shape.Contains(column));
-        return empty.Components().Any(part => Column.Steps(Neighbours.Four)
-            .Count(step => part.Any(column => shape.Contains(column.X + step.Dx, column.Z + step.Dz))) == 3);
-    }
-
-    // two voids kept apart by an OPEN channel (two-U-on-I) rather than a solid wall (double-hole): the band
-    // strictly between them, over their overlapping cross-range, holds a column the compound does not. The voids
-    // sit side by side (separated on one axis); the wall between a ring and a docked-U bay is solid, the channel
-    // between twin loops is open.
-    private static bool ChannelBetween(Columns cells, ColumnRect a, ColumnRect b)
-    {
-        ColumnRect band;
-        if (a.MaxX <= b.MinX || b.MaxX <= a.MinX)
-            band = new ColumnRect(Math.Min(a.MaxX, b.MaxX), Math.Max(a.MinZ, b.MinZ), Math.Max(a.MinX, b.MinX), Math.Min(a.MaxZ, b.MaxZ));
-        else if (a.MaxZ <= b.MinZ || b.MaxZ <= a.MinZ)
-            band = new ColumnRect(Math.Max(a.MinX, b.MinX), Math.Min(a.MaxZ, b.MaxZ), Math.Min(a.MaxX, b.MaxX), Math.Max(a.MinZ, b.MinZ));
-        else return false;
-        return !band.IsEmpty && !Columns.Of(band).Except(cells).IsEmpty;
     }
 
     // the arm count of a spine-with-arms: strip the spine (a contiguous full-span band against one side of the
@@ -158,20 +125,14 @@ public static class ShapeClassifier
     // their top-spine read (it is the maximal one).
     private static int ArmCount(Columns cells)
     {
-        var bounds = cells.Bounds;
         bool Full(ColumnRect line) => Columns.Of(line).Except(cells).IsEmpty;
-        int Parts(ColumnRect rest) => cells.Intersect(Columns.Of(rest)).Components().Count;
-
-        var best = 0;
-        int top = bounds.MinZ; while (top < bounds.MaxZ && Full(new ColumnRect(bounds.MinX, top, bounds.MaxX, top + 1))) top++;
-        if (top > bounds.MinZ) best = Math.Max(best, Parts(bounds with { MinZ = top }));
-        int left = bounds.MinX; while (left < bounds.MaxX && Full(new ColumnRect(left, bounds.MinZ, left + 1, bounds.MaxZ))) left++;
-        if (left > bounds.MinX) best = Math.Max(best, Parts(bounds with { MinX = left }));
-        int bottom = bounds.MaxZ; while (bottom > bounds.MinZ && Full(new ColumnRect(bounds.MinX, bottom - 1, bounds.MaxX, bottom))) bottom--;
-        if (bottom < bounds.MaxZ) best = Math.Max(best, Parts(bounds with { MaxZ = bottom }));
-        int right = bounds.MaxX; while (right > bounds.MinX && Full(new ColumnRect(right - 1, bounds.MinZ, right, bounds.MaxZ))) right--;
-        if (right < bounds.MaxX) best = Math.Max(best, Parts(bounds with { MaxX = right }));
-        return best;
+        int Arms(Side spine)
+        {
+            var rest = cells.Bounds;
+            while (!rest.IsEmpty && Full(rest.Strip(spine, -1))) rest = rest.Grown(spine, -1);
+            return rest == cells.Bounds ? 0 : cells.Intersect(Columns.Of(rest)).Components().Count;
+        }
+        return Sides.All.Max(Arms);
     }
 
     private static bool Touches(Columns terrain, ColumnRect strip) => Columns.Of(strip).Overlaps(terrain);
@@ -180,31 +141,14 @@ public static class ShapeClassifier
     // toward the legs, a U), or cap its own narrow stub the width of the room (an H)? For each side the
     // room attaches to, the bar is flush if terrain continues perpendicular just past the room's footprint
     // (the diagonal-adjacent cell): a crossbar overhangs the room, a stub does not. Width-independent.
-    private static bool FlushOnBar(Columns terrain, ColumnRect room)
-    {
-        int left = room.MinX - 1, right = room.MaxX, above = room.MinZ - 1, below = room.MaxZ;
-        bool Overhang(int x, int z1, int z2) => terrain.Contains(x, z1) || terrain.Contains(x, z2);
-        bool OverhangRow(int z, int x1, int x2) => terrain.Contains(x1, z) || terrain.Contains(x2, z);
-        if (Touches(terrain, new ColumnRect(left, room.MinZ, left + 1, room.MaxZ)) && Overhang(left, above, below)) return true;
-        if (Touches(terrain, new ColumnRect(right, room.MinZ, right + 1, room.MaxZ)) && Overhang(right, above, below)) return true;
-        if (Touches(terrain, new ColumnRect(room.MinX, above, room.MaxX, above + 1)) && OverhangRow(above, left, right)) return true;
-        if (Touches(terrain, new ColumnRect(room.MinX, below, room.MaxX, below + 1)) && OverhangRow(below, left, right)) return true;
-        return false;
-    }
+    private static bool FlushOnBar(Columns terrain, ColumnRect room) => Sides.All.Any(side =>
+        Touches(terrain, room.Strip(side, 1))
+        && Sides.All.Any(end => end.AlongX() != side.AlongX() && Touches(terrain, room.Strip(side, 1).Strip(end, 1))));
 
     // A branch: two separate terrain runs pressed against one edge of the bounding box, two legs meeting a
     // shared hub side. Width-independent. An edge the ROOM sits on is skipped: a folded path (scythe) ends
     // both its runs on the room's edge and must not read as a fork.
-    private static bool ParallelArms(Columns comp, Columns terrain, Columns room)
-    {
-        var bounds = comp.Bounds;
-        ColumnRect[] edges =
-        [
-            bounds with { MaxZ = bounds.MinZ + 1 },
-            bounds with { MinZ = bounds.MaxZ - 1 },
-            bounds with { MaxX = bounds.MinX + 1 },
-            bounds with { MinX = bounds.MaxX - 1 },
-        ];
-        return edges.Any(edge => !Touches(room, edge) && terrain.RunsAlong(edge) >= 2);
-    }
+    private static bool ParallelArms(Columns comp, Columns terrain, Columns room) => Sides.All
+        .Select(side => comp.Bounds.Strip(side, -1))
+        .Any(edge => !Touches(room, edge) && terrain.RunsAlong(edge) >= 2);
 }

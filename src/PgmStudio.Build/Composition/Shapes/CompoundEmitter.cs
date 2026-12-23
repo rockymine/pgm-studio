@@ -97,7 +97,8 @@ public static class CompoundEmitter
     public static Compound Donut(RingWalls walls, int w, int h)
     {
         RequireRing(walls, w, h, "ring");
-        return new Compound(RingPieces(walls, 0, 0, w, h), [RingHole(walls, 0, 0, w, h)]);
+        var ring = ColumnRect.FromSize(0, 0, w, h);
+        return new Compound(RingPieces(walls, ring), [RingHole(walls, ring)]);
     }
 
     /// <summary>The geometric requirement of a ring occupying <paramref name="w"/>×<paramref name="h"/> at
@@ -129,7 +130,8 @@ public static class CompoundEmitter
         var ext = barExtend > 0 ? barExtend : 2 * laneWidth;             // total overhang of the long bar past the loop
         var ox = ext / 2;                                         // loop offset — centred on the overhang
         var w = loopW + ext;
-        var loop = RingWallRects(walls, ox, 0, loopW, ringH);
+        var ring = ColumnRect.FromSize(ox, 0, loopW, ringH);
+        var loop = RingWallRects(walls, ring);
         var pieces = new List<FormRect>
         {
             new(ColumnRect.FromSize(0, ringH - walls.Bottom, w, walls.Bottom), CompoundParts.Bar),
@@ -137,7 +139,7 @@ public static class CompoundEmitter
             new(loop.Left, CompoundParts.Leg),                       // loop left leg
             new(loop.Right, CompoundParts.Leg),                      // loop right leg
         };
-        return new Compound(pieces, [RingHole(walls, ox, 0, loopW, ringH)]);
+        return new Compound(pieces, [RingHole(walls, ring)]);
     }
 
     /// <summary>A ring with a <b>U docked on its right edge</b> — the U's two arms land on the ring's right side and
@@ -158,20 +160,18 @@ public static class CompoundEmitter
         RingWalls walls, int laneWidth, int ringW, int ringH, int uW = 0, int uH = 0, int uz = -1)
     {
         RequireRing(walls, ringW, ringH, "double-hole ring");
-        int uw = uW > 0 ? uW : 2 * laneWidth, uh = uH > 0 ? uH : 3 * laneWidth, z = uz >= 0 ? uz : laneWidth;
+        int uw = uW > 0 ? uW : 2 * laneWidth, uh = uH > 0 ? uH : 3 * laneWidth, slide = uz >= 0 ? uz : laneWidth;
         if (uw < laneWidth + 1) throw new ArgumentException($"the U reach {uw} leaves no bay (need > {laneWidth}).");
         if (uh < 2 * laneWidth + 1) throw new ArgumentException($"the U height {uh} leaves no bay at laneWidth {laneWidth}.");
-        if (z < 0 || z + uh > ringH)
-            throw new ArgumentException($"the U (z {z}, height {uh}) doesn't fit the ring's right edge (ring height {ringH}).");
-        var pieces = RingPieces(walls, 0, 0, ringW, ringH);
-        pieces.Add(new(ColumnRect.FromSize(ringW, z, uw, laneWidth), CompoundParts.Bar));
-        pieces.Add(new(ColumnRect.FromSize(ringW, z + uh - laneWidth, uw, laneWidth), CompoundParts.Bar));
-        pieces.Add(new(ColumnRect.FromSize(ringW + uw - laneWidth, z + laneWidth, laneWidth, uh - 2 * laneWidth), CompoundParts.Leg));
-        return new Compound(pieces,
-        [
-            RingHole(walls, 0, 0, ringW, ringH),                 // hole 1 — the ring interior
-            Hole(ringW, z + laneWidth, uw - laneWidth, uh - 2 * laneWidth),           // hole 2 — the U's bay, closed by the ring edge
-        ]);
+        if (slide + uh > ringH)
+            throw new ArgumentException($"the U (z {slide}, height {uh}) doesn't fit the ring's right edge (ring height {ringH}).");
+        var ring = ColumnRect.FromSize(0, 0, ringW, ringH);
+        var docked = RectLayout.Lay(ring, new EdgeSpan(Side.East, new Span(slide, slide + uh)), uw);
+        var open = RingWalls.Uniform(laneWidth) with { Left = 0 };
+        var arms = RingWallRects(open, docked);
+        return new Compound(
+            [.. RingPieces(walls, ring), new(arms.Top, CompoundParts.Bar), new(arms.Bottom, CompoundParts.Bar), new(arms.Right, CompoundParts.Leg)],
+            [RingHole(walls, ring), RingHole(open, docked)]);
     }
 
     /// <summary>A ring with an <b>L docked on its right edge</b> — the G glyph. Unlike the <c>DoubleHole</c>'s
@@ -194,7 +194,8 @@ public static class CompoundEmitter
         if (w < ringW + laneWidth + 1) throw new ArgumentException($"width {w} leaves no bay + upright past the ring {ringW} at laneWidth {laneWidth}.");
         // built bay-opening-DOWN (the shared bar on top, the L's foot part of it), so the hub's vertical flip turns
         // the open side toward the front — the branch convention, so a docking frontline seals the bay into a hole
-        var ring = RingWallRects(walls, 0, 0, ringW, ringH);
+        var box = ColumnRect.FromSize(0, 0, ringW, ringH);
+        var ring = RingWallRects(walls, box);
         var pieces = new List<FormRect>
         {
             new(ColumnRect.FromSize(0, 0, w, walls.Top), CompoundParts.Bar),
@@ -203,7 +204,7 @@ public static class CompoundEmitter
             new(ring.Right, CompoundParts.Leg),                            // ring right leg — the bay's left wall
             new(ColumnRect.FromSize(w - laneWidth, walls.Top, laneWidth, ringH - walls.Top), CompoundParts.Leg),
         };
-        return new Compound(pieces, [RingHole(walls, 0, 0, ringW, ringH)]);   // one enclosed void (the ring); the bay opens down
+        return new Compound(pieces, [RingHole(walls, box)]);
     }
 
     /// <summary>Two loops sharing one baseline — two enclosed voids kept apart by an <b>open</b> channel (twin
@@ -230,18 +231,17 @@ public static class CompoundEmitter
         };
         return new Compound(pieces,
         [
-            Hole(l0 + laneWidth, inner, hw, legH),                        // left void
-            Hole(l2 + laneWidth, inner, hw, legH),                       // right void
+            Hole(ColumnRect.FromSize(l0 + laneWidth, inner, hw, legH)),
+            Hole(ColumnRect.FromSize(l2 + laneWidth, inner, hw, legH)),
         ]);
     }
 
-    private static ShapeVacancy Hole(int x, int z, int w, int h) =>
-        new("hole", ColumnRect.FromSize(x, z, w, h), null, [CompoundParts.Bar, CompoundParts.Bar, CompoundParts.Leg, CompoundParts.Leg]);
+    private static ShapeVacancy Hole(ColumnRect rect) =>
+        new("hole", rect, null, [CompoundParts.Bar, CompoundParts.Bar, CompoundParts.Leg, CompoundParts.Leg]);
 
-    // the four bars of a rectangular ring at (x, z), size w×h — top/bottom bars, left/right legs.
-    private static List<FormRect> RingPieces(RingWalls walls, int x, int z, int w, int h)
+    private static List<FormRect> RingPieces(RingWalls walls, ColumnRect ring)
     {
-        var r = RingWallRects(walls, x, z, w, h);
+        var r = RingWallRects(walls, ring);
         return
         [
             new(r.Top, CompoundParts.Bar),
@@ -251,19 +251,15 @@ public static class CompoundEmitter
         ];
     }
 
-    /// <summary>The four wall rects of a ring at per-side <paramref name="walls"/>: full-width bars and legs between.</summary>
-    public static (ColumnRect Top, ColumnRect Bottom, ColumnRect Left, ColumnRect Right) RingWallRects(
-        RingWalls walls, int x, int z, int w, int h)
+    /// <summary>The four wall rects of a <paramref name="ring"/> at per-side <paramref name="walls"/>: full-width bars and legs between.</summary>
+    public static (ColumnRect Top, ColumnRect Bottom, ColumnRect Left, ColumnRect Right) RingWallRects(RingWalls walls, ColumnRect ring)
     {
-        var mid = h - walls.Top - walls.Bottom;
-        return (
-            ColumnRect.FromSize(x, z, w, walls.Top),
-            ColumnRect.FromSize(x, z + h - walls.Bottom, w, walls.Bottom),
-            ColumnRect.FromSize(x, z + walls.Top, walls.Left, mid),
-            ColumnRect.FromSize(x + w - walls.Right, z + walls.Top, walls.Right, mid));
+        var hole = RingHole(walls, ring).Rect;
+        return (ring.Strip(Side.North, -walls.Top), ring.Strip(Side.South, -walls.Bottom),
+            hole.Strip(Side.West, walls.Left), hole.Strip(Side.East, walls.Right));
     }
 
-    /// <summary>The enclosed void a ring at <paramref name="walls"/> leaves inside <c>(x, z, w, h)</c>.</summary>
-    public static ShapeVacancy RingHole(RingWalls walls, int x, int z, int w, int h) =>
-        Hole(x + walls.Left, z + walls.Top, w - walls.Left - walls.Right, h - walls.Top - walls.Bottom);
+    /// <summary>The enclosed void a <paramref name="ring"/> at <paramref name="walls"/> leaves inside.</summary>
+    public static ShapeVacancy RingHole(RingWalls walls, ColumnRect ring) => Hole(ring
+        .Grown(Side.North, -walls.Top).Grown(Side.East, -walls.Right).Grown(Side.South, -walls.Bottom).Grown(Side.West, -walls.Left));
 }

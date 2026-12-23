@@ -73,15 +73,3 @@ public sealed record WoolMarker(string RectId, double[] At, string Id = "");
 
 /// <summary>A defence wall over the seam of pieces <c>A</c> and <c>B</c>.</summary>
 public sealed record BoardWall(string A, string B);
-
-/// <summary>Where a marker stands, read off its piece.</summary>
-public static class BoardMarkers
-{
-    /// <summary>The marker's block, from its piece's block rect.</summary>
-    public static (double X, double Z) Block(ColumnRect piece, double[] at) =>
-        (piece.MinX + at[0], piece.MinZ + at[1]);
-
-    /// <summary>The marker's cell, from its piece's cell rect.</summary>
-    public static (double X, double Z) Cell(ColumnRect rect, double[] at, int cell) =>
-        (rect.MinX + at[0] / (double)cell, rect.MinZ + at[1] / (double)cell);
-}

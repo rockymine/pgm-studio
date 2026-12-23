@@ -69,7 +69,7 @@ public static class ShapeCatalog
     private static IEnumerable<CatalogShape> WoolEntries()
     {
         var lane = Lane;
-        var seen = new HashSet<ulong>();            // dedupe by cell pattern across every tier
+        var seen = new HashSet<(Columns, Columns)>();
         var entries = new List<CatalogShape>();
         var sampled = new HashSet<CompoundForm>();
         var n = 0;
@@ -80,7 +80,7 @@ public static class ShapeCatalog
             foreach (var flip in new[] { false, true })
             {
                 if (WoolBoxEmitter.Fill(WoolBox(fill with { Flip = flip }, size), Side.North, out _) is not { } filled) continue;
-                if (!seen.Add(PatternKey(filled))) continue;
+                if (!seen.Add(Pattern(filled))) continue;
                 entries.Add(WoolShape($"wool-{++n}", fill.Family, CatalogTier.InMix, size.Along, size.Depth, lane,
                     Knobs(fill, flip), null, filled));
             }
@@ -92,7 +92,7 @@ public static class ShapeCatalog
             var fill = WoolFill.Straight with { Family = family };
             var size = WoolBoxEmitter.Least(fill, lane);
             if (WoolBoxEmitter.Fill(WoolBox(fill, size), Side.North, out _) is not { } filled) continue;
-            if (!seen.Add(PatternKey(filled))) continue;
+            if (!seen.Add(Pattern(filled))) continue;
             entries.Add(WoolShape($"wool-{++n}", family, CatalogTier.Reachable, size.Along, size.Depth, lane, [],
                 "On the fill menu and BoxFiller fills it, but no sampler draws one (G146).", filled));
         }
@@ -102,7 +102,7 @@ public static class ShapeCatalog
         {
             var (w, h) = ShapeEmitter.MinBox(family, lane);
             var emitted = ShapeEmitter.Emit(family, w, h, lane);
-            if (!seen.Add(PatternKey(emitted))) continue;
+            if (!seen.Add(Pattern(emitted))) continue;
             entries.Add(WoolShape($"wool-{++n}", family, CatalogTier.EmitterOnly, w, h, lane, [],
                 "Excluded from the production menu — its bay's mouth is its docking edge, so a flush dock " +
                 "seals it into a walled void (WL8). Elevation alternative: G81.", emitted));
@@ -112,7 +112,7 @@ public static class ShapeCatalog
         foreach (var (family, knob, note, emit) in UnplumbedKnobs(lane))
         {
             if (SmallestBox(family, lane, emit) is not var (w, h, emitted)) continue;
-            if (!seen.Add(PatternKey(emitted))) continue;
+            if (!seen.Add(Pattern(emitted))) continue;
             entries.Add(WoolShape($"wool-{++n}", family, CatalogTier.EmitterOnly, w, h, lane, [knob], note, emitted));
         }
 
@@ -238,26 +238,11 @@ public static class ShapeCatalog
 
     // ── identity ──────────────────────────────────────────────────────────────────────────────────────────
 
-    /// <summary>A shape's cell pattern as one hash: the row runs of its terrain and room, translated to the
-    /// pattern's own origin. Two emissions that occupy the same cells are the same catalog card however they
-    /// were parameterized.</summary>
-    private static ulong PatternKey(Compound compound)
+    private static (Columns Ground, Columns Room) Pattern(Compound compound)
     {
-        var parts = compound.Rects.Select(p => (Rect: p.Rect, Room: p.Part == CompoundParts.Room)).ToList();
-        int minX = parts.Min(p => p.Rect.MinX), minZ = parts.Min(p => p.Rect.MinZ);
-        var maxZ = parts.Max(p => p.Rect.MinZ + p.Rect.Depth);
-        var hash = 14695981039346656037UL;
-        void Mix(long v) { hash ^= (ulong)v; hash *= 1099511628211UL; }
-        for (var z = minZ; z < maxZ; z++)
-        {
-            var runs = parts
-                .Where(p => z >= p.Rect.MinZ && z < p.Rect.MinZ + p.Rect.Depth)
-                .Select(p => (X0: p.Rect.MinX - minX, X1: p.Rect.MinX + p.Rect.Width - minX, p.Room))
-                .OrderBy(r => r.X0).ToList();
-            if (runs.Count == 0) continue;
-            Mix(z - minZ);
-            foreach (var (x0, x1, room) in runs) { Mix(x0); Mix(x1); Mix(room ? 1 : 0); }
-        }
-        return hash;
+        var form = Columns.Of([.. compound.Rects.Select(piece => piece.Rect)]);
+        var corner = new Frame(form.Bounds.At(0));
+        Columns Cells(bool room) => Columns.Of([.. compound.Rects.Where(piece => piece.Part == CompoundParts.Room == room).Select(piece => corner.ToLocal(piece.Rect))]);
+        return (Cells(room: false), Cells(room: true));
     }
 }

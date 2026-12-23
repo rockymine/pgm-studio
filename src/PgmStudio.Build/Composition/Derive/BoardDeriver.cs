@@ -3,7 +3,7 @@ using PgmStudio.Geom;
 
 namespace PgmStudio.Build.Composition.Derive;
 
-/// <summary>Reads the structure of a board off its ground: islands, stones, zones, front lines, holes and the spaces between owners.</summary>
+/// <summary>Reads the structure of a board off its ground: islands, stones, zones, front lines and holes.</summary>
 public static class BoardDeriver
 {
     /// <summary>The structure of the board <paramref name="ground"/> makes.</summary>
@@ -19,8 +19,7 @@ public static class BoardDeriver
             [.. zones.Select((cells, zone) => new BoardZone(routes.Joins(zone), cells, routes.Owned(zone)))],
             ground.WoolRooms,
             Fronts(ground, islands.Count, islandOf, IndexOf(zones), routes),
-            [.. Columns.Of(filled.Keys.Concat(build).Select(cell => (Column)cell)).Holes().OrderBy(hole => hole.Min(column => (column.X, column.Z)))],
-            CompoundEdges.Classify(filled.Keys.ToHashSet(), filled.ToDictionary(entry => entry.Key, entry => entry.Value.Owner)).Spaces);
+            [.. Columns.Of(filled.Keys.Concat(build).Select(cell => (Column)cell)).Holes().OrderBy(hole => hole.Min(column => (column.X, column.Z)))]);
     }
 
     private static IReadOnlyList<IReadOnlyList<BlockEdge>> Fronts(BoardGround ground, int islands, Dictionary<(int, int), int> islandOf, Dictionary<(int, int), int> zoneOf, Routes routes)
