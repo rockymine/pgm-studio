@@ -28,7 +28,7 @@ public sealed class ComposerTests
     /// The same reading the spend gate takes off the team unit, read back off the assembled plan.</summary>
     private static int UnitLandCells(ComposedBoard plan)
     {
-        var cells = new HashSet<(int, int)>();
+        var cells = new HashSet<Column>();
         foreach (var piece in plan.Rects.Where(p => !PieceRoles.Annotations.Contains(p.Role)
                                                   && !MidCarver.IsStone(p.Id)))
             for (var x = piece.Rect.MinX; x < piece.Rect.MinX + piece.Rect.Width; x++)
@@ -204,7 +204,7 @@ public sealed class ComposerTests
                 var sym = stages.Envelope.Symmetry;
                 var order = sym.Order();
                 var axes = sym.Turns();
-                var walk = new HashSet<(int, int)>();
+                var walk = new HashSet<Column>();
                 foreach (var p in plan.Rects.Where(p => !PieceRoles.Annotations.Contains(p.Role)))
                     for (var k = 0; k < order; k++) Rasterize(FanRect(p.Rect, axes, k), walk);
                 var band = plan.Zones.First(z => z.Id == "mid-band");

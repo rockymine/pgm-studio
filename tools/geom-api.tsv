@@ -65,7 +65,6 @@ BlockSize.Within(BlockSize)	A2	True when a volume of this size lies in outer and
 BlockPlace	A5	The place of one block of the world.	
 BlockPlace.Column	A5	The column it stands in.	
 BlockPlace.implicit(BlockPlace)	A5	The place at those coordinates.	
-BlockPlace.implicit(BlockPlace)	A5	The coordinates of the place.	
 BlockStep	A5	The step from a block to one that touches it.	
 BlockStep.Corners	A5	The twenty steps to a block that shares an edge or a corner and no face.	
 BlockStep.Faces	A5	The six steps across a face: east, west, up, down, south, north.	
@@ -98,7 +97,6 @@ Column.Shifted(int,int)	A4	This column moved by dx and dz.
 Column.Steps(Neighbours)	A4	The offsets a step to a neighbour takes: edges first, then corners.	
 Column.StepsTo(Column)	A4	The fewest steps from this column to other, diagonal steps allowed: the larger of the two axis spans, so a column beside or on a corner is one step away and the column itself none.	
 Column.Toward(Side,int)	A4	The column that many steps from this one the way side faces.	
-Column.implicit(Column)	A4		geom-manifest,geom-twin
 Column.implicit(Column)	A4		geom-manifest,geom-twin
 ColumnRect	A2	An axis-aligned rectangle of block columns, as a PGM rectangle is: unbounded in height, min inclusive and max exclusive, so its columns are MinX ≤ x < MaxX and MinZ ≤ z < MaxZ and at whole-block bounds its four numbers are the ones a map.xml states.	
 ColumnRect.Across(Side)	A2	The run that crosses its side: z for north and south, x for west and east.	

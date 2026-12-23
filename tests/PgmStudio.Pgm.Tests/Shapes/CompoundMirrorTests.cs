@@ -14,7 +14,7 @@ public sealed class CompoundMirrorTests
 {
     private static HashSet<Column> CellsOf(Compound compound)
     {
-        var cells = new HashSet<(int, int)>();
+        var cells = new HashSet<Column>();
         foreach (var (r, _) in compound.Rects)
             for (var x = r.MinX; x < r.MinX + r.Width; x++)
                 for (var z = r.MinZ; z < r.MinZ + r.Depth; z++) cells.Add((x, z));
@@ -23,7 +23,7 @@ public sealed class CompoundMirrorTests
 
     private static int Overlaps(Compound compound)
     {
-        var seen = new HashSet<(int, int)>(); var n = 0;
+        var seen = new HashSet<Column>(); var n = 0;
         foreach (var (r, _) in compound.Rects)
             for (var x = r.MinX; x < r.MinX + r.Width; x++)
                 for (var z = r.MinZ; z < r.MinZ + r.Depth; z++) if (!seen.Add((x, z))) n++;

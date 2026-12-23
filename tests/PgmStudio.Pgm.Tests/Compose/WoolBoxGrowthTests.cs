@@ -31,7 +31,7 @@ public sealed class WoolBoxGrowthTests
         throw new InvalidOperationException($"no seed in [{seedFrom}..{seedFrom + 20}) fills at {players} players");
     }
 
-    private static (HashSet<(int, int)> Filled, HashSet<(int, int)> Room) BoxCells(
+    private static (HashSet<Column> Filled, HashSet<Column> Room) BoxCells(
         IReadOnlyList<UnitRect> boxPieces, string roomId)
     {
         var filled = new HashSet<Column>();
