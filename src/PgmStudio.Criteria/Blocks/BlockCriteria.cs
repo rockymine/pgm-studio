@@ -14,9 +14,9 @@ public static class BlockCriteria
     public static readonly Criterion BedrockWhereAllowed = Block("bedrockWhereAllowed",
         "Bedrock stands only where a thing's kind and part allow it, or as the world's floor.", "bedrockWhereAllowed");
 
-    /// <summary>A surfacing block, grass or podzol among them, lies on no other surfacing block.</summary>
+    /// <summary>A surfacing block, grass or podzol among them, tops the ground that laid it and lies on no other.</summary>
     public static readonly Criterion SurfaceOneCourse = Block("surfaceOneCourse",
-        "A surfacing block, grass or podzol among them, lies on no other surfacing block.", "surfaceOneCourse");
+        "A surfacing block, grass or podzol among them, tops the ground that laid it and lies on no other.", "surfaceOneCourse");
 
     /// <summary>Bedrock faces no air, save the floor's sides, an enclosure's underside and parts allowed to show it.</summary>
     public static readonly Criterion BedrockHidden = Block("bedrockHidden",

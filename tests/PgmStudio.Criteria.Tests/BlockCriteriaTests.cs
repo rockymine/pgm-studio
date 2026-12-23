@@ -65,6 +65,27 @@ public sealed class BlockCriteriaTests
     }
 
     [Test]
+    public async Task Grass_and_podzol_under_dirt_of_the_ground_are_at_fault_and_under_a_house_are_not()
+    {
+        var (world, record) = Column();
+        world.SetBlock(0, 5, 0, Blocks.Dirt);
+        world.SetBlock(0, 4, 0, Blocks.Grass);
+        record.Paint([(0, 0)], 4, 4, "meadow");
+        var fault = CriteriaCatalogue.Judge(new Space(record, world), BlockCriteria.SurfaceOneCourse).Single();
+        await Assert.That(fault.Where).IsEquivalentTo([(0, 4, 0)]);
+        await Assert.That(fault.Says).Contains("meadow");
+
+        world.SetBlock(0, 4, 0, Blocks.Dirt, 2);
+        await Assert.That(Faults(world, record, BlockCriteria.SurfaceOneCourse)).IsEqualTo(1);
+
+        world.SetBlock(0, 4, 0, Blocks.Dirt);
+        world.SetBlock(0, 5, 0, Blocks.Grass);
+        world.SetBlock(0, 6, 0, Blocks.Planks);
+        record.Lay([(0, 0)], 6, 6, new PieceId(PieceKinds.House, "hut", 0));
+        await Assert.That(Faults(world, record, BlockCriteria.SurfaceOneCourse)).IsEqualTo(0);
+    }
+
+    [Test]
     public async Task Floor_bedrock_open_above_and_an_enclosure_top_show_and_the_floor_side_a_roof_underside_and_a_defense_wall_do_not()
     {
         var (world, record) = Column();
