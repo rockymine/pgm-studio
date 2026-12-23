@@ -41,10 +41,11 @@ public sealed class HouseDesign
     /// <summary>The least depth a porch leaves the walls: both walls and two blocks between them.</summary>
     public const int LeastBodyAcross = 4;
 
-    /// <summary>Settles <paramref name="style"/> on <paramref name="ground"/>.</summary>
-    public HouseDesign(BuildingPlan ground, int floorY, HouseStyle style, int color, IReadOnlyList<RoomDoor>? doors)
+    /// <summary>Settles the style of <paramref name="stated"/> on its plan.</summary>
+    public HouseDesign(StatedHouse stated)
     {
-        (Ground, FloorY, Style, Color) = (ground, floorY, style, color);
+        (Ground, FloorY, Style, Color, var doors) = stated;
+        var (ground, style) = (Ground, Style);
         Front = FrontOf(doors, style, ground.Bounds);
         (Body, Deck) = PorchTaken(ground, style.Porch, Front);
         FrontWall = FrontWallOf(Body);

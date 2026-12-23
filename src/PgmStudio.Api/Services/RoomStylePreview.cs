@@ -174,7 +174,8 @@ public static class RoomStylePreview
         PreviewGround.Lay(world, record, tops, y => y == FloorY - 1 ? Blocks.Grass : Blocks.Dirt, floor: 1);
 
         var room = new PieceId(PieceKinds.WoolRoom, "preview", 0);
-        HouseRecipe.Place(world, record, room, sample, FloorY, style, SampleColor, []);
+        var house = StatedHouse.OfRoom(sample, [], FloorY, style, SampleColor);
+        HouseRecipe.Place(world, record, new Piece(room, HouseRecipe.PlacementOf(house, default)), house, default);
         // The pad belongs to the structure stampers rather than the shell, but a preview is of the room and
         // not of the shell alone — and it is what a plan view sees through the roof hole, so without it a
         // holed roof and a sealed one draw the same picture.

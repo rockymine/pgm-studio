@@ -545,8 +545,8 @@ prefixed by the piece's name. A wool room's contents are one recipe: its `pad`, 
 stack set in at each stack's cell.
 
 **A house is a stamp of named parts.** The house stamper answers every block it set under the part that set it last (`Stamp.Of`). The parts go by kind over the whole house and
-never by wing or storey. A room and a building of the dressing both set the house in under the name `house`, so the
-record holds its roof as `house/roof`.
+never by wing or storey. A room and a building of the dressing state their house in one form (`StatedHouse`) and lay it
+by one call (`HouseRecipe.Place`), under the name `house`, so the record holds its roof as `house/roof`.
 
 **Each part has one builder.** `HouseDesign` settles the style on the plan once: the storeys, the doorways, the front and
 the roof. Every builder reads it and lays its own part through `HouseBlocks`, and `HouseStamper.Stamp` runs them in the

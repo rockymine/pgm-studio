@@ -20,17 +20,11 @@ public static class HouseStamper
     /// <summary>The columns a house over these walls claims: the walls and the roof's overhang, its beam ends left out.</summary>
     public static ColumnRect StampedCells(ColumnRect walls, HouseStyle style) => walls.Grown(Eaves(style));
 
-    /// <summary>Stamps a house over a plan, and nothing where the walls leave no room inside.</summary>
-    /// <param name="ground">The plan of the walls.</param>
-    /// <param name="floorY">The course of the floor.</param>
-    /// <param name="style">The style to build.</param>
-    /// <param name="color">The dye of a team tinted material, -1 for none.</param>
-    /// <param name="doors">The doors to cut; null cuts one in the front.</param>
-    public static StampedHouse Stamp(BuildingPlan ground, int floorY, HouseStyle style, int color = -1,
-        IReadOnlyList<RoomDoor>? doors = null)
+    /// <summary>Stamps a house, and nothing where the walls leave no room inside.</summary>
+    public static StampedHouse Stamp(StatedHouse stated)
     {
-        if (ground.Walls.Count == ground.Cells.Count) return new StampedHouse(Build.Stamp.Of([]), []);
-        var house = new HouseDesign(ground, floorY, style, color, doors);
+        if (stated.Plan.Walls.Count == stated.Plan.Cells.Count) return new StampedHouse(Build.Stamp.Of([]), []);
+        var house = new HouseDesign(stated);
         var blocks = new HouseBlocks(house);
 
         FoundationBuilder.Lay(house, blocks);
