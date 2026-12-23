@@ -175,15 +175,15 @@ public sealed class StructureStamperTests
         for (var y = 0; y <= 20; y++)
             w.SetBlock(x, y, z, Blocks.Stone);               // ordinary terrain for the plate to be cut into
 
-        PlacePlate(w, StructureStamper.Platform(10, 10, groundTop: 21));
+        PlacePlate(w, GoalRecipes.PlateUnder((10, 10), groundTop: 21));
         PlaceGoalChest(w, surf, new ColumnRect(8, 8, 13, 13));
 
-        await Assert.That(w.GetBlock(8, 21 - 1 - StructureStamper.PlatformDepth, 8).Id).IsEqualTo(Blocks.Bedrock);
+        await Assert.That(w.GetBlock(8, 21 - 1 - GoalRecipes.PlateDepth, 8).Id).IsEqualTo(Blocks.Bedrock);
         await Assert.That(w.GetBlock(10, 21, 10).Id).IsEqualTo(Blocks.Chest);   // standing on the ground
         await Assert.That(w.GetBlock(10, 22, 10).Id).IsEqualTo(Blocks.Air);     // the lid can open
         // and the ground the chest stands on is whole, rather than a hole where the chest sits
         await Assert.That(w.GetBlock(10, 20, 10).Id).IsEqualTo(Blocks.Stone);
-        await Assert.That(w.GetBlock(10, 21 - StructureStamper.PlatformDepth, 10).Id).IsEqualTo(Blocks.Stone);
+        await Assert.That(w.GetBlock(10, 21 - GoalRecipes.PlateDepth, 10).Id).IsEqualTo(Blocks.Stone);
     }
 
     [Test]
@@ -192,7 +192,7 @@ public sealed class StructureStamperTests
         var w = new VoxelWorld();
         var surf = FlatSurface(0, 0, 20, 5, top: 9);
         // A row along x from (4,3) to (9,3).
-        Placer.Place(w, new WorldProvenance().Grounded(surf), StructureStamper.RedstoneLine((-2, 0), (3, 0)), new Placement(new Frame((6, 3)), new Height.Local(0)), RecordFixtures.Built);
+        Placer.Place(w, new WorldProvenance().Grounded(surf), StructureRecipes.RedstoneLine(new((-2, 0), (3, 0), null)), new Placement(new Frame((6, 3)), new Height.Local(0)), RecordFixtures.Built);
 
         await Assert.That(w.GetBlock(4, 9, 3).Id).IsEqualTo(Blocks.RedstoneTorch);   // end
         await Assert.That(w.GetBlock(9, 9, 3).Id).IsEqualTo(Blocks.RedstoneTorch);   // end
@@ -211,7 +211,7 @@ public sealed class StructureStamperTests
         var w = new VoxelWorld();
         var surf = FlatSurface(-4, -4, 8, 8, top: 13);
         var (cx, cz) = new ColumnRect(1, 2, 1 + span, 2 + span).Centre;
-        Placer.Place(w, new WorldProvenance().Grounded(surf), StructureStamper.IronCube(span), new Placement(new Frame((cx, cz)), Height.OnGround), RecordFixtures.Built);
+        Placer.Place(w, new WorldProvenance().Grounded(surf), StructureRecipes.IronCube(new(span)), new Placement(new Frame((cx, cz)), Height.OnGround), RecordFixtures.Built);
 
         // The corner is where the resolver seated it, and the cube runs span blocks from there on all three
         // axes with its base on the surface.
@@ -311,7 +311,7 @@ public sealed class StructureStamperTests
     public async Task Platform_is_a_5x5_bedrock_plate_three_courses_beneath_the_ground()
     {
         var w = new VoxelWorld();
-        PlacePlate(w, StructureStamper.Platform(0, 0, groundTop: 20));
+        PlacePlate(w, GoalRecipes.PlateUnder((0, 0), groundTop: 20));
 
         // Three courses below the ground's own top block (19 - 3 = 16), full 5×5 footprint.
         for (var x = -2; x <= 2; x++)
@@ -351,7 +351,7 @@ public sealed class StructureStamperTests
         var surf = FlatSurface(-10, -10, 10, 10, top: 20);
 
         var plateOnly = new VoxelWorld();
-        PlacePlate(plateOnly, StructureStamper.Platform(0, 0, groundTop: 20));
+        PlacePlate(plateOnly, GoalRecipes.PlateUnder((0, 0), groundTop: 20));
         await Assert.That(plateOnly.GetBlock(0, 16, 0).Id).IsEqualTo(Blocks.Bedrock);
         await Assert.That(plateOnly.GetBlock(0, 20, 0).Id).IsEqualTo(Blocks.Air)
             .Because("a core takes this stamp's opposite number and no plate");
@@ -367,7 +367,7 @@ public sealed class StructureStamperTests
     public async Task Platform_noops_when_the_terrain_is_too_shallow_to_bury_a_course_under()
     {
         var w = new VoxelWorld();
-        PlacePlate(w, StructureStamper.Platform(0, 0, groundTop: 3));
+        PlacePlate(w, GoalRecipes.PlateUnder((0, 0), groundTop: 3));
 
         await Assert.That(w.GetBlock(0, 0, 0).Id).IsEqualTo(Blocks.Air);
         await Assert.That(w.IsEmpty).IsTrue();      // no plate means no chest either
@@ -376,8 +376,8 @@ public sealed class StructureStamperTests
     private static int StampWall(VoxelWorld world, IReadOnlyDictionary<(int X, int Z), int> surface,
                                  IReadOnlyCollection<(int X, int Z)> cells, int topY)
     {
-        var top = StructureStamper.WallTop(surface, cells, topY);
-        Placer.Place(world, new WorldProvenance(), StructureStamper.Wall(cells.Select(cell => ((Column)cell, 0)), top),
+        var top = StructureOperations.WallTop(surface, cells, topY);
+        Placer.Place(world, new WorldProvenance(), StructureRecipes.Wall(new([.. cells.Select(cell => ((Column)cell, 0))], top)),
             new Placement(new Frame((0, 0)), new Height.Absolute(0)), RecordFixtures.Built);
         return top;
     }
@@ -385,12 +385,12 @@ public sealed class StructureStamperTests
     private static void PlacePlate(VoxelWorld world, BlockCuboid plate)
     {
         var (x, z) = plate.Footprint.Centre;
-        Placer.Place(world, new WorldProvenance(), StructureStamper.PlatformStamp(), new Placement(new Frame((x, z)), new Height.Absolute(plate.MinY)), RecordFixtures.Built);
+        Placer.Place(world, new WorldProvenance(), GoalRecipes.Plate(), new Placement(new Frame((x, z)), new Height.Absolute(plate.MinY)), RecordFixtures.Built);
     }
 
     private static void PlaceGoalChest(VoxelWorld world, IReadOnlyDictionary<(int X, int Z), int> surface, ColumnRect footprint)
     {
         var (x, z) = footprint.Centre;
-        Placer.Place(world, new WorldProvenance().Grounded(surface), DefenseChest.Chest(Side.South, SeedFolder.Loadout(DefenseChest.Loadout)), new Placement(new Frame((x, z)), Height.OnGround), RecordFixtures.Built);
+        Placer.Place(world, new WorldProvenance().Grounded(surface), ChestRecipes.Defence(new(SeedFolder.Loadout(ChestLoadouts.Defense), null)), new Placement(new Frame((x, z)), Height.OnGround), RecordFixtures.Built);
     }
 }

@@ -13,7 +13,7 @@ namespace PgmStudio.Build.Tests;
 /// blocks out from every void-facing edge of the build region, turning the corner where two such edges meet
 /// and pulling back to keep the same one-block clearance from terrain.
 /// </summary>
-public sealed class BuildMarkerStamperTests
+public sealed class OutlineRecipeTests
 {
     private static readonly Columns NoHoles = Columns.Empty;
 
@@ -56,7 +56,7 @@ public sealed class BuildMarkerStamperTests
         var areas = new[] { new ColumnRect(0, 0, 8, 8) };
         var terrain = Terrain((0, -8, 8, 0), (0, 8, 8, 16));
 
-        var cells = BuildMarkerStamper.MarkerCells(Columns.Of(areas), NoHoles, terrain);
+        var cells = OutlineRecipe.Along(Columns.Of(areas), NoHoles, Columns.Of(terrain.Keys.Select(cell => (Column)cell))).Columns.Select(cell => (cell.X, cell.Z)).ToList();
 
         // Two lines, one air block clear of the region's west and east edges, each spanning exactly the
         // region's depth: the docked edges carry no line, so neither line turns a corner.
@@ -71,7 +71,7 @@ public sealed class BuildMarkerStamperTests
         // The seed's example-4: nothing to dock against, so all four lines turn into each other.
         var areas = new[] { new ColumnRect(0, 0, 8, 8) };
 
-        var cells = BuildMarkerStamper.MarkerCells(Columns.Of(areas), NoHoles, Terrain());
+        var cells = OutlineRecipe.Along(Columns.Of(areas), NoHoles, Columns.Of(Terrain().Keys.Select(cell => (Column)cell))).Columns.Select(cell => (cell.X, cell.Z)).ToList();
 
         // A closed ring two blocks out on every side: 12 × 12, so 12 blocks per side and 44 in all.
         await Assert.That(Column(cells, -2)).IsEquivalentTo(Enumerable.Range(-2, 12).ToList());
@@ -89,7 +89,7 @@ public sealed class BuildMarkerStamperTests
         var areas = new[] { new ColumnRect(0, 0, 12, 8) };
         var terrain = Terrain((4, -8, 12, 0), (0, 8, 12, 16));
 
-        var cells = BuildMarkerStamper.MarkerCells(Columns.Of(areas), NoHoles, terrain);
+        var cells = OutlineRecipe.Along(Columns.Of(areas), NoHoles, Columns.Of(terrain.Keys.Select(cell => (Column)cell))).Columns.Select(cell => (cell.X, cell.Z)).ToList();
 
         // The west line runs the region's depth and carries on past the corner to meet the north line, which
         // stops one air block short of the terrain that covers the rest of that edge.
@@ -107,7 +107,7 @@ public sealed class BuildMarkerStamperTests
         var areas = new[] { new ColumnRect(0, 0, 12, 8) };
         var terrain = Terrain((0, -8, 16, 0), (0, 8, 16, 16));
 
-        var cells = BuildMarkerStamper.MarkerCells(Columns.Of(areas), NoHoles, terrain);
+        var cells = OutlineRecipe.Along(Columns.Of(areas), NoHoles, Columns.Of(terrain.Keys.Select(cell => (Column)cell))).Columns.Select(cell => (cell.X, cell.Z)).ToList();
 
         // West is clear of the overhang and spans the full depth; east loses a block at each end to keep the
         // one-block clearance from the terrain above and below it.
@@ -121,7 +121,7 @@ public sealed class BuildMarkerStamperTests
         var areas = new[] { new ColumnRect(0, 0, 8, 8) };
         var terrain = Terrain((-8, -8, 16, 0), (-8, 8, 16, 16), (-8, 0, 0, 8), (8, 0, 16, 8));
 
-        var cells = BuildMarkerStamper.MarkerCells(Columns.Of(areas), NoHoles, terrain);
+        var cells = OutlineRecipe.Along(Columns.Of(areas), NoHoles, Columns.Of(terrain.Keys.Select(cell => (Column)cell))).Columns.Select(cell => (cell.X, cell.Z)).ToList();
 
         await Assert.That(cells).IsEmpty();
     }
@@ -133,7 +133,7 @@ public sealed class BuildMarkerStamperTests
         var areas = new[] { new ColumnRect(0, 0, 20, 20) };
         var holes = Columns.Of(new ColumnRect(6, 6, 14, 14));
 
-        var cells = BuildMarkerStamper.MarkerCells(Columns.Of(areas), holes, Terrain());
+        var cells = OutlineRecipe.Along(Columns.Of(areas), holes, Columns.Of(Terrain().Keys.Select(cell => (Column)cell))).Columns.Select(cell => (cell.X, cell.Z)).ToList();
 
         await Assert.That(Row(cells, 8)).IsEquivalentTo(new List<int> { -2, 7, 12, 21 });
     }
@@ -146,7 +146,7 @@ public sealed class BuildMarkerStamperTests
         var areas = new[] { new ColumnRect(8, 0, 16, 8), new ColumnRect(0, 8, 8, 16), new ColumnRect(16, 8, 24, 16), new ColumnRect(8, 16, 16, 24) };
         var terrain = Terrain((0, 0, 8, 8), (16, 0, 24, 8), (0, 16, 8, 24), (16, 16, 24, 24));
 
-        var cells = BuildMarkerStamper.MarkerCells(Columns.Of(areas), NoHoles, terrain);
+        var cells = OutlineRecipe.Along(Columns.Of(areas), NoHoles, Columns.Of(terrain.Keys.Select(cell => (Column)cell))).Columns.Select(cell => (cell.X, cell.Z)).ToList();
 
         // Outward, each region carries a plain line spanning its own edge — the edges onto the corner terrain
         // are docked and carry nothing.
@@ -163,7 +163,7 @@ public sealed class BuildMarkerStamperTests
         var areas = new[] { new ColumnRect(8, 0, 24, 8), new ColumnRect(8, 16, 24, 24) };
         var terrain = Terrain((0, 0, 8, 24), (24, 0, 32, 24));
 
-        var cells = BuildMarkerStamper.MarkerCells(Columns.Of(areas), NoHoles, terrain);
+        var cells = OutlineRecipe.Along(Columns.Of(areas), NoHoles, Columns.Of(terrain.Keys.Select(cell => (Column)cell))).Columns.Select(cell => (cell.X, cell.Z)).ToList();
 
         // Outward, the terrain is two blocks off the line's end corner, so the line spans the full span.
         await Assert.That(Row(cells, -2)).IsEquivalentTo(Enumerable.Range(8, 16).ToList());
@@ -178,7 +178,7 @@ public sealed class BuildMarkerStamperTests
         // and inside. Membership is never consulted — the outline follows the cells, so the four trace as one.
         var areas = new[] { new ColumnRect(0, 0, 8, 24), new ColumnRect(8, 0, 16, 8), new ColumnRect(16, 0, 24, 24), new ColumnRect(8, 16, 16, 24) };
 
-        var cells = BuildMarkerStamper.MarkerCells(Columns.Of(areas), NoHoles, Terrain());
+        var cells = OutlineRecipe.Along(Columns.Of(areas), NoHoles, Columns.Of(Terrain().Keys.Select(cell => (Column)cell))).Columns.Select(cell => (cell.X, cell.Z)).ToList();
 
         // One closed 28×28 outer ring, and the enclosed pocket ringed in its own right — a row through the
         // middle of the pocket crosses the marker four times, twice outside and twice in.
@@ -194,7 +194,7 @@ public sealed class BuildMarkerStamperTests
         // pinch on both sides without breaking or doubling back over itself.
         var areas = new[] { new ColumnRect(0, 0, 8, 8), new ColumnRect(8, 8, 16, 16) };
 
-        var cells = BuildMarkerStamper.MarkerCells(Columns.Of(areas), NoHoles, Terrain());
+        var cells = OutlineRecipe.Along(Columns.Of(areas), NoHoles, Columns.Of(Terrain().Keys.Select(cell => (Column)cell))).Columns.Select(cell => (cell.X, cell.Z)).ToList();
         var marker = cells.ToHashSet();
 
         // A simple closed curve: every block has exactly two neighbours along the line…
@@ -227,7 +227,7 @@ public sealed class BuildMarkerStamperTests
         // property the export relies on and nothing else asserts.
         var areas = new[] { new ColumnRect(10, 10, 18, 18), new ColumnRect(-18, -18, -10, -10) };   // a rot_180 pair about the origin
 
-        var marker = BuildMarkerStamper.MarkerCells(Columns.Of(areas), NoHoles, Terrain()).ToHashSet();
+        var marker = OutlineRecipe.Along(Columns.Of(areas), NoHoles, Columns.Of(Terrain().Keys.Select(cell => (Column)cell))).Columns.Select(cell => (cell.X, cell.Z)).ToList().ToHashSet();
 
         await Assert.That(marker).IsNotEmpty();
         foreach (var (x, z) in marker)
@@ -242,7 +242,7 @@ public sealed class BuildMarkerStamperTests
         var areas = new[] { new ColumnRect(0, 0, 20, 20) };
         var holes = Columns.Of(new ColumnRect(8, 8, 12, 12));   // a 4×4 pocket
 
-        var cells = BuildMarkerStamper.MarkerCells(Columns.Of(areas), holes, Terrain());
+        var cells = OutlineRecipe.Along(Columns.Of(areas), holes, Columns.Of(Terrain().Keys.Select(cell => (Column)cell))).Columns.Select(cell => (cell.X, cell.Z)).ToList();
 
         await Assert.That(Within(cells, 8, 8, 11, 11))
             .IsEquivalentTo(new List<string> { "9,9", "10,9", "9,10", "10,10" });
@@ -255,7 +255,7 @@ public sealed class BuildMarkerStamperTests
         // gap this narrow seats them touching rather than dropping one of them.
         var areas = new[] { new ColumnRect(0, 0, 8, 8), new ColumnRect(12, 0, 20, 8) };
 
-        var cells = BuildMarkerStamper.MarkerCells(Columns.Of(areas), NoHoles, Terrain());
+        var cells = OutlineRecipe.Along(Columns.Of(areas), NoHoles, Columns.Of(Terrain().Keys.Select(cell => (Column)cell))).Columns.Select(cell => (cell.X, cell.Z)).ToList();
 
         await Assert.That(Column(cells, 9)).IsEquivalentTo(Enumerable.Range(-2, 12).ToList());
         await Assert.That(Column(cells, 10)).IsEquivalentTo(Enumerable.Range(-2, 12).ToList());
@@ -267,16 +267,16 @@ public sealed class BuildMarkerStamperTests
     [Test]
     public async Task An_empty_build_region_marks_nothing()
     {
-        await Assert.That(BuildMarkerStamper.MarkerCells(Columns.Empty, NoHoles, Terrain())).IsEmpty();
+        await Assert.That(OutlineRecipe.Along(Columns.Empty, NoHoles, Columns.Of(Terrain().Keys.Select(cell => (Column)cell))).Columns.Select(cell => (cell.X, cell.Z)).ToList()).IsEmpty();
     }
 
     [Test]
     public async Task The_stamp_lays_unpowered_wire_at_y_one_and_leaves_the_region_itself_clear()
     {
         var world = new VoxelWorld();
-        var cells = BuildMarkerStamper.MarkerCells(Columns.Of(new ColumnRect(0, 0, 8, 8)), NoHoles, Terrain());
-        Placer.Place(world, new WorldProvenance(), BuildMarkerStamper.Outline(cells),
-            new Placement(new Frame((0, 0)), new Height.Absolute(BuildMarkerStamper.MarkerY)), RecordFixtures.Built);
+        var cells = OutlineRecipe.Along(Columns.Of(new ColumnRect(0, 0, 8, 8)), NoHoles, Columns.Of(Terrain().Keys.Select(cell => (Column)cell))).Columns.Select(cell => (cell.X, cell.Z)).ToList();
+        Placer.Place(world, new WorldProvenance(), OutlineRecipe.Build(new(Columns.Of(cells.Select(cell => (Column)cell)))),
+            new Placement(new Frame((0, 0)), new Height.Absolute(OutlineRecipe.Course)), RecordFixtures.Built);
 
         var wire = world.GetBlock(-2, 1, 0);
         await Assert.That(wire.Id).IsEqualTo(Blocks.RedstoneWire);

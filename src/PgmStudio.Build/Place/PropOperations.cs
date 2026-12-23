@@ -64,8 +64,8 @@ public static class PropOperations
         foreach (var (piece, cells) in copies.Pieces.Zip(placed.Cells))
             foreach (var (x, z) in cells)
                 if (ground.TryGetValue((x, z), out var top) && site.World.GetBlock(x, top, z).Id == Blocks.Chest)
-                    Placer.Lay(site.World, site.Log, ChestBuilder.Recipe(site.World.GetBlock(x, top, z).Data, chest.Items),
-                        new Placement(new Frame((x, z)), new Height.Absolute(top)), piece.Id);
+                    Placer.Lay(site.World, site.Log, ChestRecipes.Chest(chest.Items),
+                        new Placement(new Frame((x, z), (BlockGeometry.Front(site.World.GetBlock(x, top, z).Data) ?? Side.North).NorthOnto()), new Height.Absolute(top)), piece.Id);
         site.Place(copies, placed);
     }
 
@@ -167,8 +167,8 @@ public static class PropOperations
         var claims = site.Claims(copies);
         foreach (var (piece, ((x, z), turned)) in copies.Pieces.Zip(chests))
         {
-            Placer.Lay(world, site.Log, ChestBuilder.Recipe(turned[0].Data, copies.Prop.Items),
-                new Placement(new Frame((x, z)), new Height.Absolute(course)), piece.Id);
+            Placer.Lay(world, site.Log, ChestRecipes.Chest(copies.Prop.Items),
+                new Placement(new Frame((x, z), (BlockGeometry.Front(turned[0].Data) ?? Side.North).NorthOnto()), new Height.Absolute(course)), piece.Id);
             claims.Claim(x, z);
         }
         return new PlacedCopies(chests.Count, [.. chests.Select(chest => new List<(int X, int Z)> { chest.Anchor })]);

@@ -110,10 +110,7 @@ public sealed class WoolChestsTests
         await Assert.That(world.GetBlock(-3, 65, -3).Id).IsNotEqualTo(Blocks.Chest).Because("no corner is stocked but the one stated");
     }
 
-    private static void Stamp(VoxelWorld world, IReadOnlyList<ChestStack> chests, int floorY)
-    {
-        foreach (var chest in chests)
-            Placer.Place(world, new WorldProvenance(), WoolChests.Stack(chest.Facing, ChestLoadouts.Seeded),
-                new Placement(new Frame((chest.X, chest.Z)), new Height.Absolute(floorY + 1)), RecordFixtures.Built);
-    }
+    private static void Stamp(VoxelWorld world, IReadOnlyList<ChestStack> chests, int floorY) =>
+        Placer.Place(world, new WorldProvenance(), ChestRecipes.WoolSpawn(new(new(2, "red"), [.. chests.Select(chest => new Frame((chest.X, chest.Z), chest.Facing.NorthOnto()))],
+            ChestLoadouts.Seeded.Of(ChestLoadouts.WoolLower), ChestLoadouts.Seeded.Of(ChestLoadouts.WoolUpper))), new Placement(default, new Height.Absolute(floorY)), RecordFixtures.Built);
 }

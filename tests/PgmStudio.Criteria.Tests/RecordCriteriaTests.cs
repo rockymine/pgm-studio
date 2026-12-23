@@ -1,3 +1,4 @@
+using PgmStudio.Build;
 using PgmStudio.Build.Stamping;
 using PgmStudio.Measures;
 using PgmStudio.Tests;
@@ -120,9 +121,9 @@ public sealed class RecordCriteriaTests
     public async Task A_default_platform_seats_the_stand_and_is_flagged_as_default()
     {
         var record = Board();
-        var owner = ObserverStandStamper.Owner;
+        var owner = ObserverRecipe.Piece;
         var pad = new List<(int X, int Z)> { (-1, -1), (-1, 0), (0, -1), (0, 0) };
-        var platform = ObserverStandStamper.Footprint(0, 0, [PgmStudio.Geom.Side.North]).Except(pad).ToList();
+        var platform = ObserverRecipe.Footprint([PgmStudio.Geom.Side.North]).Cells().Select(cell => (cell.X, cell.Z)).Except(pad).ToList();
         record.Lay(pad, 30, 30, owner, StampParts.Floor);
         record.Lay(platform, 30, 30, owner, StampParts.Platform);
         var holders = new List<(int X, int Z)> { (-1, -3), (0, -3) };
@@ -136,8 +137,8 @@ public sealed class RecordCriteriaTests
     // The floor course replaces the island's top over the stand's footprint; holders stand one course up.
     private static void Observer(WorldProvenance record, int floorY)
     {
-        var owner = ObserverStandStamper.Owner;
-        var floor = ObserverStandStamper.Footprint(0, 0, [PgmStudio.Geom.Side.North]).ToList();
+        var owner = ObserverRecipe.Piece;
+        var floor = ObserverRecipe.Footprint([PgmStudio.Geom.Side.North]).Cells().Select(cell => (cell.X, cell.Z)).ToList();
         record.Lay(floor, floorY, floorY, owner, StampParts.Floor);
         var holders = new List<(int X, int Z)> { (-1, -3), (0, -3) };
         record.Lay(holders, floorY + 1, floorY + 1, owner, StampParts.Holders);

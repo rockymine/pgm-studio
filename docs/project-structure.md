@@ -155,12 +155,11 @@ enclosure and the places it lays, reading values only (a shape, a material, the 
 build options: room shapes, wool doors, the dressing, the themes and styles a layout states, the sketch checks and
 their measures.
 **`Builder/`** builds the world from what `Reading/` answers, stage by stage (`WorldBuilder`), and says
-which operation builds which piece (`OperationTable`). **`Place/`** holds those operations, the recipe catalogue and the
-criteria asked of a seat.
+which operation builds which piece (`OperationTable`). **`Place/`** holds those operations, the recipe catalogue, the recipes
+of the game pieces (`Recipes/`), the stamp with its placer, and the criteria asked of a seat.
 **`Composition/`** is the layout generator: the composer and its boxes, the shape families, the board rules and
 gate in `Boards/` and the board derivations in `Derive/`.
-**`Stamping/`** writes structures into a world (rooms, cubes, objectives, chests, signs, markers, the claim each
-one records); **`Place/Houses/`** is the building family (the plan, the style, the settled design, one builder per
+**`Stamping/`** writes the rooms and their foundations into a world, and the terrain; **`Place/Houses/`** is the building family (the plan, the style, the settled design, one builder per
 part, windows, roofs, wing joints); **`Painting/`** is the terrain painter and its profile, theme, recipe and material-word
 family; **`Dressing/`** places trees, boulders and strokes and writes the dressing report beside a built world;
 **`Brushes/`** roughens a `Geom` shape with noise (boulder, blob, stroke, tunnel) for every feature that lays or cuts one;

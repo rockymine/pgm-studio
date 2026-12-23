@@ -109,6 +109,13 @@ public sealed class Columns : IReadOnlyCollection<Column>, IEquatable<Columns>
     public Columns Shifted(int dx, int dz) =>
         IsEmpty ? this : new Columns(_frame.Shifted(dx, dz), _bits, Count);
 
+    /// <summary>Every column moved <paramref name="steps"/> blocks toward <paramref name="side"/>.</summary>
+    public Columns Shifted(Side side, int steps)
+    {
+        var by = new Column(0, 0).Toward(side, steps);
+        return Shifted(by.X, by.Z);
+    }
+
     /// <summary>The set's connected parts, a part growing across <paramref name="neighbours"/> steps to held
     /// columns, and only across those <paramref name="joins"/> allows where it is given (equal height, a step a
     /// walker takes). Parts come in the order of their first column.</summary>

@@ -1,3 +1,4 @@
+using PgmStudio.Build;
 using PgmStudio.Build.Builder;
 using PgmStudio.Vocabulary;
 using System.Text.Json;
@@ -61,7 +62,7 @@ public sealed class FlagWorldTests
             var banner = banners.Single(found => (found.WorldX, found.WorldY, found.WorldZ) == (box.MinX, box.MinY, box.MinZ));
             await Assert.That(banner.Wall).IsFalse();
             await Assert.That(banner.Color).IsEqualTo("yellow");
-            await Assert.That(banner.Facing).IsEqualTo(FlagStamper.Rotation(post.Yaw));
+            await Assert.That(banner.Facing).IsEqualTo(BlockGeometry.Standing(post.Yaw ?? 0));
         }
         await Assert.That(banners.Count).IsEqualTo(3);
     }
@@ -112,7 +113,7 @@ public sealed class FlagWorldTests
     [Test]
     public async Task A_banner_is_written_in_the_dye_of_its_colour()
     {
-        var tile = FlagStamper.Banner(0, 10, 0, "red");
+        var tile = StructureRecipes.Banner(new("red")).Parts.OfType<StampPart>().Single().Tiles!.Single();
 
         await Assert.That(tile.Get<fNbt.NbtInt>("Base")!.Value).IsEqualTo(1).Because("red dye is damage 1");
         await Assert.That(WoolColors.AtDyeDamage(WoolColors.DyeDamageOf("light_blue"))).IsEqualTo("light_blue");

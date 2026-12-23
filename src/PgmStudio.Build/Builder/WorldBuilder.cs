@@ -37,14 +37,14 @@ public static class WorldBuilder
                                       VoxelWorld.MaxHeight - 1);
         var standing = new Standing(intent, provenance)
         {
-            Fold = map.Fold, BuiltHeight = maxBuildHeight, DoorsOf = options.DoorsOf ?? (wool => wool.Doors), MaterialOf = MaterialOf,
+            Fold = map.Fold, BuiltHeight = maxBuildHeight, DoorsOf = options.DoorsOf ?? (wool => wool.Doors), MaterialOf = DestroyableBlocks.Resolve,
         };
         var site = new BuildSite(map, terrain, standing)
         {
-            MarkerFloor = Math.Clamp(maxBuildHeight + BuildCeiling.MarkerOver, 0, VoxelWorld.MaxHeight - GoalMarkerStamper.Size),
+            MarkerFloor = Math.Clamp(maxBuildHeight + BuildCeiling.MarkerOver, 0, VoxelWorld.MaxHeight - GoalRecipes.MarkerSize),
         };
         var built = site.Answers;
-        built.AddRange(ground.Raised);
+        built.AddRange(map.Answers);
 
         BuiltWorld Stopped(StageEnd? ended)
         {
@@ -86,7 +86,4 @@ public static class WorldBuilder
         return new BuiltWorld(world, spawnX, spawnY, spawnZ, standing, provenance, options.Shells, complaints, ground.Columns,
                               dressed, terrain.Ground, ground.ThingLayers, ground.Enclosures, site.WoolDoors, terrain.SurfaceByLayer, ground.Moves, site.Dressing.Context.Regions);
     }
-
-    private static string? MaterialOf(DestroyableIntent goal) => DestroyableStyles.TryParse(goal.Style, out var style)
-        ? DestroyableBlocks.Resolve(style, goal.Materials, goal.Size, goal.Core) : goal.Materials;
 }

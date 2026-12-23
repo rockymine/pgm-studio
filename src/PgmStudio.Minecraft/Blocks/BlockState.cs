@@ -12,4 +12,6 @@ public readonly record struct BlockState(int Id, int Data = 0)
     public bool IsAir => Id == Blocks.Air;
 
     public static implicit operator BlockState((int Id, int Data) block) => new(block.Id, block.Data);
+
+    public static implicit operator BlockState(int id) => new(id);
 }

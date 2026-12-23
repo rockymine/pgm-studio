@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using System.Text.Json;
 using fNbt;
@@ -5,17 +6,14 @@ using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.World;
 
-namespace PgmStudio.Build.Stamping;
+namespace PgmStudio.Build;
 
 /// <summary>One formatted line of sign text: the string plus an optional colour (a Minecraft chat-colour
 /// name) and bold/italic flags. Serialised as a 1.8 JSON text component.</summary>
 public readonly record struct SignLine(string Text, string? Color = null, bool Bold = false, bool Italic = false);
 
-/// <summary>
-/// Builds 1.8 wall-sign blocks + <c>Sign</c> tile entities (Text1–4 as JSON text components, the format
-/// real maps store). Also maps a wool colour slug to the nearest Minecraft chat colour for sign text.
-/// </summary>
-public static class SignBuilder
+/// <summary>What the signs of a map are laid from: wall-sign blocks, their text as JSON components, and the chat colour near a wool colour.</summary>
+public static class SignRecipe
 {
     private const string EmptyLine = "{\"text\":\"\"}";
 
@@ -59,8 +57,8 @@ public static class SignBuilder
     }
 
     /// <summary>A part of wall signs, each a sign block fronting its side and its tile entity.</summary>
-    public static StampPart WallSigns(string part,
-        IEnumerable<(int X, int Y, int Z, Facing Facing, IReadOnlyList<SignLine> Lines)> signs)
+    public static StampPart OnWalls(string part,
+        IEnumerable<(int X, int Y, int Z, Side Facing, IReadOnlyList<SignLine> Lines)> signs)
     {
         var list = signs.ToList();
         return new StampPart(part,

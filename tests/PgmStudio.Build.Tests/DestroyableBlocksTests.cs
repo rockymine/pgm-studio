@@ -82,7 +82,7 @@ public sealed class DestroyableBlocksTests
     [Test]
     public async Task Empty_is_buildable_the_obsidian_default()
     {
-        await Assert.That(DestroyableBlocks.IsBuildable(null)).IsTrue();
+        await Assert.That(DestroyableBlocks.IsBuildable((string?)null)).IsTrue();
         await Assert.That(DestroyableBlocks.IsBuildable("")).IsTrue();
     }
 
@@ -172,5 +172,5 @@ public sealed class DestroyableBlocksTests
     }
 
     private static Findings Faults(DestroyableStyle style, string? materials) => FieldCheck.Of(GoalFields.Rows,
-        new LaidMonument(new DestroyableIntent { Id = "m", Style = DestroyableStyles.Slug(style), Materials = materials! }, "m"));
+        new MapIntent { Destroyables = [new DestroyableIntent { Id = "m", Style = DestroyableStyles.Slug(style), Materials = materials! }] });
 }

@@ -20,8 +20,8 @@ public sealed class ChestLoadoutsTests
     public async Task A_stated_role_holds_its_own_stacks_and_the_rest_the_seeds()
     {
         var loadouts = ChestLoadouts.OfSketch("""{"loadouts":{"defense":[{"item":"minecraft:arrow","count":64}]}}""");
-        await Assert.That(loadouts.Of(DefenseChest.Loadout).Single().Item).IsEqualTo("minecraft:arrow");
-        await Assert.That(loadouts.Of(WoolChests.UpperLoadout)).IsEquivalentTo(SeedFolder.Loadout(WoolChests.UpperLoadout));
+        await Assert.That(loadouts.Of(ChestLoadouts.Defense).Single().Item).IsEqualTo("minecraft:arrow");
+        await Assert.That(loadouts.Of(ChestLoadouts.WoolUpper)).IsEquivalentTo(SeedFolder.Loadout(ChestLoadouts.WoolUpper));
     }
 
     [Test]

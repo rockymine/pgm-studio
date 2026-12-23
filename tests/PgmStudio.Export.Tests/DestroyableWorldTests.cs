@@ -57,10 +57,9 @@ public sealed class DestroyableWorldTests
         // it is a complaint, and the map.xml declares what was actually laid.
         var built = Built(Marker with { Style = "cube-3", Materials = "obsidian" });
 
-        var complaints = built.Declines.Where(f => f.Rule == ObjectiveRules.StyleMaterial).ToList();
-        await Assert.That(complaints.Count).IsEqualTo(2);          // one per orbit image
-        await Assert.That(complaints.All(f => f.Severity == Severity.Complaint)).IsTrue();
-        await Assert.That(complaints[0].Message).Contains("26 blocks");
+        var complaint = built.Declines.Single(f => f.Rule == ObjectiveRules.StyleMaterial);   // one for the goal and its image
+        await Assert.That(complaint.Severity).IsEqualTo(Severity.Complaint);
+        await Assert.That(complaint.Message).Contains("26 blocks");
 
         // The intent keeps the material it states, and the XML declares the blocks that were laid.
         await Assert.That(built.Intent.Destroyables!.All(
@@ -294,9 +293,9 @@ public sealed class DestroyableWorldTests
         {
             var box = built.Standing.BoxOf(goal)!.Value;
             var groundTop = box.MinY - goal.Float;                       // the surface the goal resolved on
-            var plateY = groundTop - 1 - StructureStamper.PlatformDepth;
+            var plateY = groundTop - 1 - GoalRecipes.PlateDepth;
             var (minX, minZ, maxX, maxZ) = ObjectiveFootprint.Centred(
-                box.MinX, box.MinZ, StructureStamper.PlatformSize, StructureStamper.PlatformSize);
+                box.MinX, box.MinZ, GoalRecipes.PlateSize, GoalRecipes.PlateSize);
             (maxX, maxZ) = (maxX - 1, maxZ - 1);
 
             // The board this claim needs: the goal on the low shelf and the plate's own square reaching the
@@ -315,7 +314,7 @@ public sealed class DestroyableWorldTests
 
             await Assert.That(plateY).IsLessThan(box.MinY)
                 .Because("a plate is buried under its goal, never over it");
-            await Assert.That(world.GetBlock(box.MinX, tallest - 1 - StructureStamper.PlatformDepth, box.MinZ).Id)
+            await Assert.That(world.GetBlock(box.MinX, tallest - 1 - GoalRecipes.PlateDepth, box.MinZ).Id)
                 .IsNotEqualTo(Blocks.Bedrock)
                 .Because("the tallest column the square spans is not the ground this goal stands on");
         }

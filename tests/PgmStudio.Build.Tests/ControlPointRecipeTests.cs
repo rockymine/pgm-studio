@@ -14,7 +14,7 @@ namespace PgmStudio.Build.Tests;
 /// and a core float, and a pad that did would be a hill nobody could stand on — so the pad replaces the top
 /// course of the terrain and the capture volume is the air over it.
 /// </summary>
-public sealed class ControlPointStamperTests
+public sealed class ControlPointRecipeTests
 {
     // surfaceTop is the topmost AIR cell, so solid ground ends one block below it.
     private static Dictionary<(int X, int Z), int> FlatSurface(int y = 64)
@@ -34,11 +34,11 @@ public sealed class ControlPointStamperTests
     {
         world ??= new VoxelWorld();
         var record = new WorldProvenance().Grounded(surface);
-        Placer.Place(world, record, ControlPointStamper.Pad(size, round),
+        Placer.Place(world, record, GoalRecipes.ControlPoint(new ControlPointIntent { Size = size, Shape = round ? ControlPointShapes.Disc : ControlPointShapes.Square }),
             new Placement(new Frame((0, 0)), new Height.Area(-1)), Point);
         var pad = record.BoxOf(Point)!.Value;
         var capture = ObjectiveFootprint.Capture(pad);
-        Placer.Place(world, record, ControlPointStamper.Skirt(record.BlocksOf(Point, StampParts.Pad).Keys, pad.MinY, (0, 0), surface),
+        Placer.Place(world, record, GoalRecipes.Skirt(record.BlocksOf(Point, StampParts.Pad).Keys.Select(at => ((Column)(at.X, at.Z), pad.MinY - surface[(at.X, at.Z)]))),
             new Placement(new Frame((0, 0)), new Height.Absolute(pad.MinY)), Point);
         return (world, pad, capture);
     }
@@ -69,19 +69,18 @@ public sealed class ControlPointStamperTests
     // sweeps about the disc's: every side is laid as far out as its opposite, and the corners stay ground.
     [Test]
     [Arguments(7)]
-    [Arguments(8)]
     [Arguments(9)]
+    [Arguments(11)]
+    [Arguments(15)]
     public async Task A_disc_pad_is_round_about_its_middle_and_leaves_the_corners(int size)
     {
-        var (_, pad, _) = Laid(FlatSurface(), size);
-        var cells = ControlPointStamper.Cells(pad, round: true).ToHashSet();
-
-        await Assert.That(cells.Contains((pad.MinX, pad.MinZ))).IsFalse();
-        await Assert.That(cells.Contains((pad.LastX, pad.LastZ))).IsFalse();
-        await Assert.That(cells.Min(cell => cell.X) + cells.Max(cell => cell.X)).IsEqualTo(pad.MinX + pad.LastX);
-        await Assert.That(cells.Min(cell => cell.Z) + cells.Max(cell => cell.Z)).IsEqualTo(pad.MinZ + pad.LastZ);
-        await Assert.That(cells.Max(cell => cell.X) - cells.Min(cell => cell.X) + 1).IsEqualTo(size);
-        await Assert.That(ControlPointStamper.Cells(pad, round: false).Count()).IsEqualTo(size * size);
+        var middle = size / 2.0;
+        var cells = GoalRecipes.ControlPoint(new ControlPointIntent { Size = size, Shape = ControlPointShapes.Disc }).Footprint.ToHashSet();
+        var corner = ObjectiveFootprint.Centred(0, 0, size, size);
+        var round = from x in Enumerable.Range(0, size) from z in Enumerable.Range(0, size)
+                    where Math.Pow(x + 0.5 - middle, 2) + Math.Pow(z + 0.5 - middle, 2) <= middle * middle
+                    select (corner.MinX + x, corner.MinZ + z);
+        await Assert.That(cells.SetEquals(round)).IsTrue();
     }
 
     // The whole point of the volume: a player standing on the pad occupies the block above it, so a capture
@@ -157,8 +156,8 @@ public sealed class ControlPointStamperTests
 
         var (world, pad, _) = Laid(surface, 7);
 
-        await Assert.That(world.GetBlock(0, pad.MinY - ControlPointStamper.MaxSkirt, 0).Id).IsEqualTo(Blocks.StainedClay);
-        await Assert.That(world.GetBlock(0, pad.MinY - ControlPointStamper.MaxSkirt - 1, 0).Id).IsEqualTo(Blocks.Air);
+        await Assert.That(world.GetBlock(0, pad.MinY - GoalRecipes.MaxSkirt, 0).Id).IsEqualTo(Blocks.StainedClay);
+        await Assert.That(world.GetBlock(0, pad.MinY - GoalRecipes.MaxSkirt - 1, 0).Id).IsEqualTo(Blocks.Air);
     }
 
     // ── the volume is cleared ───────────────────────────────────────────────────────

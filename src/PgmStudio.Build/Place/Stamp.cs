@@ -6,7 +6,7 @@ using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
-namespace PgmStudio.Build.Stamping;
+namespace PgmStudio.Build;
 
 /// <summary>One named piece of a stamp: blocks of its own, or another recipe set into it.</summary>
 /// <param name="Name">The piece's name, which the build record carries.</param>
@@ -19,8 +19,8 @@ public abstract record StampPiece(string Name);
 public sealed record StampPart(string Name, IReadOnlyList<LaidBlock> Blocks, IReadOnlyList<NbtCompound>? Tiles = null) : StampPiece(Name)
 {
     /// <summary>A part laying <paramref name="block"/> in every one of <paramref name="cells"/>.</summary>
-    public static StampPart Of(string name, IEnumerable<(int X, int Y, int Z)> cells, int block, int data = 0) =>
-        new(name, [.. cells.Select(cell => new LaidBlock(cell.X, cell.Y, cell.Z, block, data))]);
+    public static StampPart Of(string name, IEnumerable<(int X, int Y, int Z)> cells, BlockState block) =>
+        new(name, [.. cells.Select(cell => new LaidBlock(cell.X, cell.Y, cell.Z, block.Id, block.Data))]);
 
     /// <summary>The part as <paramref name="frame"/> sets it down, each block raised by <paramref name="floor"/> of its column.</summary>
     public StampPart At(Frame frame, Func<Column, int> floor) => this with
