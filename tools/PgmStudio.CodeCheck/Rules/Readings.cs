@@ -32,8 +32,9 @@ public sealed class Readings : IDebtFamily
         ["IBlockSource"] = World, ["VoxelWorld"] = World, ["Laying"] = World, ["WorldProvenance"] = Record, ["Space"] = Space,
     };
 
-    /// <summary>A block taken from a world or from blocks being laid, or a world's chunks opened by hand.</summary>
-    private static readonly Pattern ByHand = new(CodeShape.BlockByHand, ["src"], [".cs"], new(@"\bGetBlock\b|\.Chunks\b(?!\.Keys)"),
+    /// <summary>A block taken from a world, from blocks being laid or from the chunks of a stored world, or a world's chunks opened by hand.</summary>
+    private static readonly Pattern ByHand = new(CodeShape.BlockByHand, ["src"], [".cs"], 
+        new(@"\bGetBlock\b|\.Chunks\b(?!\.Keys)|\bAnvilRegion\.(?:Sections|Blocks|FullVolume)\b|\bRegionScan\.Read\b"),
         [$"{Measures}/Cover/BlockRead.cs", $"{Measures}/Extent/Contents.cs", "src/PgmStudio.Build/Stamping/Laying.cs"],
         ["src/PgmStudio.Minecraft/Anvil", "src/PgmStudio.World/Commit", "src/PgmStudio.Render"]);
 

@@ -27,6 +27,9 @@ public sealed class ReadingsTests
     [Arguments("laying.GetBlock(1, 2, 3)")]
     [Arguments("Every(laying.GetBlock)")]
     [Arguments("laying.World.Chunks.Values")]
+    [Arguments("AnvilRegion.Sections(chunk)")]
+    [Arguments("chunks.Select(AnvilRegion.FullVolume)")]
+    [Arguments("RegionScan.Read(chunks, box)")]
     public async Task A_block_read_by_hand_in_a_builder_is_a_hit(string read)
     {
         using var fixture = Fixture.Of([.. Standing, Pond(read)]);
