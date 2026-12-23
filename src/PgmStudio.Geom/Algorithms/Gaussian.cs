@@ -52,6 +52,7 @@ public static class Gaussian
     /// ends' outer faces and repeating with period <c>2·length</c>.</summary>
     private static int Mirrored(int position, int length)
     {
+        if (position >= 0 && position < length) return position;
         var period = 2 * length;
         var folded = ((position % period) + period) % period;
         return folded < length ? folded : period - 1 - folded;
