@@ -36,9 +36,6 @@ public sealed partial class Spelling : IDebtFamily
     public IReadOnlyList<CheckRule> Rules { get; } = [CodeShape.AnswerShape, CodeShape.BlockNumber, CodeShape.WordsTwice, CodeShape.SymmetryWord, CodeShape.RefusalGround];
 
     /// <inheritdoc/>
-    public IReadOnlySet<string> Gated => Rules.Select(rule => rule.Id).ToHashSet();
-
-    /// <inheritdoc/>
     public Run Find(Repository repository)
     {
         var run = Writers.Scan(repository, Patterns);
