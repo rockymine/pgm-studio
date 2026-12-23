@@ -25,7 +25,8 @@ public sealed class RuleTextTests
         using var client = ApiTestFactory.Shared.CreateClient();
         var resp = await client.GetAsync("/api/rules");
         await Assert.That(resp.StatusCode).IsEqualTo(HttpStatusCode.OK);
-        return (await resp.Content.ReadFromJsonAsync<List<Row>>(new JsonSerializerOptions(JsonSerializerDefaults.Web)))!;
+        var rows = (await resp.Content.ReadFromJsonAsync<List<Row>>(new JsonSerializerOptions(JsonSerializerDefaults.Web)))!;
+        return [.. rows.Where(row => row.Rule is not null).DistinctBy(row => row.Rule)];
     }
 
     private static IEnumerable<(string Rule, string Field, string Text)> Texts(List<Row> rules) =>
