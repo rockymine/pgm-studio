@@ -34,6 +34,12 @@ public sealed class BoulderCriteriaTests
     }
 
     [Test]
+    [Arguments(Blocks.Cobblestone)]
+    [Arguments(Blocks.DoubleStoneSlab)]
+    public async Task A_stone_boulder_on_grey_ground_of_another_stone_does_not_stand_out(int ground) =>
+        await Assert.That(Judged(ground, Blocks.Stone, Blocks.Stone).Met).IsFalse();
+
+    [Test]
     public async Task A_boulder_with_half_its_blocks_in_another_tone_stands_out() =>
         await Assert.That(Judged(Blocks.Sand, Blocks.Sandstone, Blocks.Stone).Met).IsTrue();
 }

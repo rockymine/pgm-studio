@@ -16,9 +16,9 @@ public static class SurfaceCriteria
     /// <summary>The largest share of shared ground in the colour of a team.</summary>
     public const double TeamColourMost = 0.05;
 
-    /// <summary>Snow lies on whole blocks.</summary>
+    /// <summary>Snow lies on whole blocks or on snow.</summary>
     public static readonly Criterion SnowCarried = Criterion.Complaint("snowCarried", CriteriaGroups.Ground,
-        "Snow lies on blocks that fill their cube, leaves among them, and on no fluid.", Subject.Each(PieceKinds.Snow),
+        "Snow lies on blocks that fill their cube, leaves among them, or on snow, and on no fluid.", Subject.Each(PieceKinds.Snow),
         new MeasureAsked(MeasureName.Cover, MeasureWay.Underneath, MeasureValue.Ratio), Limit.Least(nameof(SnowCarriedLeast), SnowCarriedLeast, MeasureUnit.Share))
         with { Against = BlockGroups.CarriesSnow };
 

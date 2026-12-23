@@ -3,7 +3,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Criteria;
 
-/// <summary>The criteria that every house is walked into and sits with its floor level in the ground around it.</summary>
+/// <summary>The criteria a house is held to where it stands: walked into, its floor in the ground and its blocks other than the ground's.</summary>
 public static class HouseCriteria
 {
     /// <summary>A house a player can stand in is walked into from a spawn, bridging only where building is granted.</summary>
@@ -14,6 +14,14 @@ public static class HouseCriteria
     public static readonly Criterion HouseFloorHidden = Criterion.Complaint("houseFloorHidden", CriteriaGroups.Pieces,
         "No block of a house's floor shows a side to the air.", Subject.Each(null, StampParts.House), "floorHidden");
 
+    /// <summary>The most of its tones a house may have in common with its ground.</summary>
+    public const double TonesAlikeMost = 0.65;
+
+    /// <summary>A house is built of other blocks than the ground it stands on.</summary>
+    public static readonly Criterion HouseStandsOut = Criterion.Complaint("houseStandsOut", CriteriaGroups.Pieces,
+        "A house shares at most the limit of its tones with the ground round it, planks counted apart from earth.", Subject.Each(PieceKinds.House),
+        new MeasureAsked(MeasureName.Cover, MeasureWay.Overlap, MeasureValue.Ratio), Limit.Most(nameof(TonesAlikeMost), TonesAlikeMost, MeasureUnit.Share));
+
     /// <summary>Every house criterion, each a complaint.</summary>
-    public static readonly IReadOnlyList<Criterion> All = [HouseEntered, HouseFloorHidden];
+    public static readonly IReadOnlyList<Criterion> All = [HouseEntered, HouseFloorHidden, HouseStandsOut];
 }

@@ -7,7 +7,7 @@ namespace PgmStudio.Criteria;
 public static class BoulderCriteria
 {
     /// <summary>The largest share a boulder's tones may have in those of the ground round it.</summary>
-    public const double TonesAlikeMost = 0.5;
+    public const double TonesAlikeMost = 0.65;
 
     /// <summary>A boulder shows other tones than the ground it lies on.</summary>
     public static readonly Criterion BoulderStandsOut = Criterion.Complaint("boulderStandsOut", CriteriaGroups.Pieces,

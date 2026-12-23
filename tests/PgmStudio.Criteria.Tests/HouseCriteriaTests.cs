@@ -22,8 +22,8 @@ public sealed class HouseCriteriaTests
         for (var x = minX; x <= minX + 2; x++)
             for (var z = 0; z <= 2; z++)
             {
-                world.SetBlock(x, floor, z, Blocks.Stone);
-                world.SetBlock(x, floor + 4, z, Blocks.Stone);
+                world.SetBlock(x, floor, z, Blocks.Planks);
+                world.SetBlock(x, floor + 4, z, Blocks.Planks);
             }
     }
 
@@ -51,5 +51,21 @@ public sealed class HouseCriteriaTests
 
         await Assert.That(faults.Select(fault => (fault.Criterion, fault.Subject.ToString()))).IsEquivalentTo(
             [(HouseCriteria.HouseEntered, Raised.ToString()), (HouseCriteria.HouseFloorHidden, Raised.ToString())]);
+    }
+
+    [Test]
+    [Arguments(Blocks.Cobblestone, Blocks.Stone, false)]
+    [Arguments(Blocks.Cobblestone, Blocks.Dirt, true)]
+    [Arguments(Blocks.Planks, Blocks.Dirt, true)]
+    public async Task A_house_of_the_grounds_blocks_does_not_stand_out_and_planks_on_dirt_do(int wall, int ground, bool met)
+    {
+        var (world, record) = (new VoxelWorld(), new WorldProvenance());
+        record.LayRect(-2, -2, 4, 4, 0, 9);
+        foreach (var cell in ColumnRect.FromSize(-2, -2, 7, 7).Cells()) world.SetBlock(cell.X, 9, cell.Z, ground);
+        record.LayRect(0, 0, 2, 2, 10, 12, Level, StampParts.House);
+        foreach (var cell in ColumnRect.FromSize(0, 0, 3, 3).Cells())
+            for (var y = 10; y <= 12; y++) world.SetBlock(cell.X, y, cell.Z, wall);
+
+        await Assert.That(CriteriaCatalogue.Judge(new Space(record, world), HouseCriteria.HouseStandsOut).Single().Met).IsEqualTo(met);
     }
 }
