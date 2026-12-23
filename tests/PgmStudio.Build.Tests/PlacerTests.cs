@@ -1,6 +1,7 @@
 using fNbt;
+using PgmStudio.Build.Paint;
 using PgmStudio.Measures;
-using PgmStudio.Build.Stamping;
+using PgmStudio.Build.Lay;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
@@ -235,5 +236,51 @@ public sealed class PlacerTests
 
         await Assert.That(world.GetBlock(0, 10, 0).Id).IsEqualTo(Blocks.IronBlock);
         await Assert.That(world.GetBlock(0, 5, 0).Id).IsEqualTo(Blocks.Air);
+    }
+
+    [Test]
+    public async Task A_piece_that_yields_lays_into_air_and_one_that_wades_into_water_too()
+    {
+        var stamp = new Stamp([StampPart.Of(StampParts.Rock, [(0, 5, 0), (1, 5, 0), (2, 5, 0)], Blocks.Cobblestone)]);
+        async Task Lays(Writes writes, int[] ids)
+        {
+            var (world, record) = (new VoxelWorld(), new WorldProvenance());
+            world.SetBlock(1, 5, 0, Blocks.StationaryWater);
+            world.SetBlock(2, 5, 0, Blocks.Stone);
+            Placer.Place(world, record, stamp, AtOrigin with { Writes = writes }, Goal);
+            await Assert.That(Enumerable.Range(0, 3).Select(x => world.GetBlock(x, 5, 0).Id)).IsEquivalentTo(ids, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+            await Assert.That(record.BlocksOf(Goal).Count).IsEqualTo(ids.Count(id => id == Blocks.Cobblestone));
+        }
+        await Lays(Writes.Yield, [Blocks.Cobblestone, Blocks.StationaryWater, Blocks.Stone]);
+        await Lays(Writes.Wade, [Blocks.Cobblestone, Blocks.Cobblestone, Blocks.Stone]);
+        await Lays(Writes.Replace, [Blocks.Cobblestone, Blocks.Cobblestone, Blocks.Cobblestone]);
+    }
+
+    [Test]
+    public async Task A_part_with_a_mask_of_its_own_takes_the_place_of_ground_that_nothing_holds()
+    {
+        var world = new VoxelWorld();
+        for (var x = 0; x < 2; x++) world.SetBlock(x, 5, 0, Blocks.Stone);
+        var part = StampPart.Of(StampParts.Bed, [(0, 5, 0), (1, 5, 0)], Blocks.Cobblestone);
+        void Place(StampPart laid) => Placer.Place(world, new WorldProvenance(), new Stamp([laid]), new Piece(Goal, AtOrigin with { Writes = Writes.Wade }),
+            around: new MaskSurroundings(world, (x, z) => (x, z), at => at.X == 1));
+
+        Place(part);
+        await Assert.That(world.GetBlock(0, 5, 0).Id).IsEqualTo(Blocks.Stone);
+        Place(part with { Masks = [new UnheldMask()] });
+
+        await Assert.That((world.GetBlock(0, 5, 0).Id, world.GetBlock(1, 5, 0).Id)).IsEqualTo((Blocks.Cobblestone, Blocks.Stone));
+    }
+
+    [Test]
+    public async Task A_piece_that_yields_leaves_out_what_lies_outside_the_world_and_is_unlisted_where_nothing_lands()
+    {
+        var (world, record) = (new VoxelWorld(), new WorldProvenance());
+        var stamp = new Stamp([StampPart.Of(StampParts.Crown, [(0, 0, 0), (0, 1, 0)], Blocks.Leaves)]);
+        Placer.Place(world, record, stamp, new Placement(new Frame((0, 0)), new Height.Absolute(VoxelWorld.MaxHeight - 1), Writes.Yield), Goal);
+        Placer.Place(world, record, stamp, new Placement(new Frame((0, 0)), new Height.Absolute(VoxelWorld.MaxHeight), Writes.Yield), new PieceId("tree", "t", 0));
+
+        await Assert.That(world.GetBlock(0, VoxelWorld.MaxHeight - 1, 0).Id).IsEqualTo(Blocks.Leaves);
+        await Assert.That(record.Pieces.Select(piece => piece.Id)).IsEquivalentTo([Goal]);
     }
 }

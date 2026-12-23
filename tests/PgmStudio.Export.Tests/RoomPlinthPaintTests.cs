@@ -9,7 +9,7 @@ using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Houses;
 using PgmStudio.Build.Painting;
 using PgmStudio.Minecraft.Palette;
-using PgmStudio.Build.Stamping;
+using PgmStudio.Build.Lay;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 
@@ -61,6 +61,15 @@ public sealed class RoomPlinthPaintTests
         return (world, tops);
     }
 
+    private static readonly Piece Room = new(new PieceId(PieceKinds.WoolRoom, "red", 0), new Placement(default, Height.OnGround),
+        Settings: new RoomSettings([new ColumnRect(0, 0, 10, 10)], 0, Levels: true));
+
+    private static void Level(VoxelWorld world, WorldProvenance record, Dictionary<Column, int> tops)
+    {
+        var read = SiteReadings.RoomOn(tops, Room);
+        Placer.Place(world, record, RecipeCatalogue.Build(Room, read.Settings), Room with { Placement = read.At! });
+    }
+
     private static int RawStoneIn(VoxelWorld world, int y, int minX, int minZ, int maxX, int maxZ)
         => new ColumnRect(minX, minZ, maxX, maxZ).Cells()
                            .Count(cell => world.GetBlock(cell.X, y, cell.Z) == (Blocks.Stone, 0));
@@ -73,7 +82,7 @@ public sealed class RoomPlinthPaintTests
     {
         var (world, tops) = Stepped(0, 0, 10, 10);
         var record = new WorldProvenance();
-        StructureStamper.StampFoundation(world, tops, new ColumnRect(0, 0, 10, 10), record, new PieceId(PieceKinds.Spawn, "red", 0));
+        Level(world, record, tops);
 
         TerrainPainter.Paint(world, record, tops, Crest());
 
@@ -90,8 +99,8 @@ public sealed class RoomPlinthPaintTests
     {
         var (world, tops) = Stepped(0, 0, 10, 10);
         var record = new WorldProvenance();
-        var plinth = StructureStamper.FoundationTops(tops, new ColumnRect(0, 0, 10, 10));
-        StructureStamper.StampFoundation(world, tops, new ColumnRect(0, 0, 10, 10), record, new PieceId(PieceKinds.Spawn, "red", 0));
+        var plinth = SiteReadings.LevelledBy(tops, Room);
+        Level(world, record, tops);
 
         var surface = new Dictionary<Column, int>(tops);
         foreach (var (cell, top) in plinth) surface[cell] = top;
@@ -128,7 +137,7 @@ public sealed class RoomPlinthPaintTests
         };
         var built = WorldBuilder.Build(doc.ToJsonString(), framed);
         var frame = RoomFraming.WoolFrame(framed.Wools![0], HouseStyle.Wool);
-        var floor = RoomFraming.FrameFloor(frame, built.Surface);
+        var floor = ((Height.Absolute)built.Provenance.Listed(framed.Wools![0].Stamp with { Kind = PieceKinds.WoolRoom })!.Placement.Height).Y;
 
         // A footprint this small carries no walls, so the plinth is the floor rather than something under it.
         await Assert.That(frame.Wall).IsEqualTo(0);

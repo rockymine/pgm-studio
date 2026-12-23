@@ -8,7 +8,6 @@ using PgmStudio.Build.Paint;
 using PgmStudio.Build.Painting;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Sketch;
-using PgmStudio.Build.Stamping;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Minecraft.Anvil;
@@ -31,11 +30,39 @@ public sealed class PieceListTests
     }
 
     [Test]
-    public async Task Every_game_piece_but_a_room_is_built_by_its_recipe()
+    public async Task Every_game_piece_is_built_by_its_recipe()
     {
-        string[] byAnOperation = [PieceKinds.Enclosure, PieceKinds.WoolRoom, PieceKinds.Spawn];
         var played = OperationTable.Rows.Where(row => row.Stage == BuildStages.GamePieces).Select(row => row.Word).Distinct();
-        await Assert.That(played.Where(word => RecipeCatalogue.Of(word).Build is null).Except(PieceKinds.OfTheGround)).IsEquivalentTo(byAnOperation);
+        await Assert.That(played.Where(word => RecipeCatalogue.Of(word).Build is null).Except(PieceKinds.OfTheGround)).IsEmpty();
+    }
+
+    [Test]
+    public async Task Every_prop_that_stands_at_one_point_is_built_by_its_recipe()
+    {
+        var points = OperationTable.Rows.Where(row => row.Settings.IsAssignableTo(typeof(IPointPlacement))).Select(row => row.Word).ToList();
+        await Assert.That(points.Count).IsEqualTo(5);
+        await Assert.That(points.Where(word => RecipeCatalogue.Of(word) is not { Build: not null, Reads: not null })).IsEmpty();
+    }
+
+    [Test]
+    public async Task A_seeded_recipe_builds_one_stamp_from_one_seed_and_another_from_the_next()
+    {
+        static List<LaidBlock> Laid(Stamp stamp) => [.. stamp.Walk(default).SelectMany(owned => owned.Part.Blocks)];
+        foreach (var build in new Func<uint, Stamp>[] {
+            seed => TreeRecipe.Build(new(new TreeStyle(), seed)), seed => BoulderRecipe.Build(new(new BoulderStyle(), seed)), seed => CloudRecipe.Build(new(CloudForm.Heap, 9, seed)) })
+        {
+            await Assert.That(Laid(build(3))).IsEquivalentTo(Laid(build(3)));
+            await Assert.That(Laid(build(3)).ToHashSet().SetEquals(Laid(build(4)))).IsFalse();
+        }
+    }
+
+    [Test]
+    public async Task A_boulder_lies_with_its_bed_under_the_ground_and_its_rock_over_it()
+    {
+        var parts = BoulderRecipe.Build(new(new BoulderStyle(), 3)).Parts.OfType<StampPart>().ToDictionary(part => part.Name, part => part.Blocks);
+        await Assert.That(parts[StampParts.Bed].All(block => block.Y < 0)).IsTrue();
+        await Assert.That(parts[StampParts.Rock].All(block => block.Y >= 0)).IsTrue();
+        await Assert.That(parts[StampParts.Bed]).IsNotEmpty();
     }
 
     [Test]

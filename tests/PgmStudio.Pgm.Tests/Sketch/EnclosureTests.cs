@@ -1,3 +1,4 @@
+using PgmStudio.Build.Lay;
 using PgmStudio.Criteria;
 using PgmStudio.Build;
 using PgmStudio.Geom;
@@ -80,7 +81,8 @@ public sealed class EnclosureTests
             await Assert.That(enclosure.Fill.Contains(cell) || enclosure.Bedrock.Contains(cell) || passage.Contains(cell)).IsTrue();
         foreach (var entry in enclosure.Entries)
         {
-            var across = (X: Math.Abs(entry.Out.Z), Z: Math.Abs(entry.Out.X));
+            var (outX, outZ) = entry.Frame.Turn.Direction(0, 1);
+            var across = (X: Math.Abs(outZ), Z: Math.Abs(outX));
             foreach (var cell in entry.Passage.Keys.Where(cell => !passage.Contains((cell.X - across.X, cell.Z - across.Z))))
             {
                 await Assert.That(enclosure.Fill.Contains((cell.X - across.X, cell.Z - across.Z))).IsTrue();
@@ -98,7 +100,7 @@ public sealed class EnclosureTests
         var enclosure = Drawn(Board("none"));
         var entry = enclosure.Entries.Single();
 
-        await Assert.That(entry.Out).IsEqualTo((0, -1));
+        await Assert.That(entry.Frame.Turn.Direction(0, 1)).IsEqualTo((0, -1));
         await Assert.That(entry.Face.Select(cell => cell.X).Order()).IsEquivalentTo([72, 73, 74, 75, 76]);
         await Assert.That(entry.Face.All(cell => cell.Z == 60)).IsTrue();
         await Assert.That(enclosure.Void.Any(cell => cell.Z < 60)).IsFalse();

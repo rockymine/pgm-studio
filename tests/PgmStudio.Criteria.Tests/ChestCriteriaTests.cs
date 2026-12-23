@@ -2,7 +2,7 @@ using PgmStudio.Build;
 using PgmStudio.Geom;
 using PgmStudio.World;
 using PgmStudio.Measures;
-using PgmStudio.Build.Stamping;
+using PgmStudio.Build.Lay;
 using PgmStudio.Minecraft.Anvil;
 
 namespace PgmStudio.Criteria.Tests;

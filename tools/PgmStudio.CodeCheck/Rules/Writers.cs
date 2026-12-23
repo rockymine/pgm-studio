@@ -39,7 +39,7 @@ public sealed class Writers : IDebtFamily
              "src/PgmStudio.Build/Sketch/SketchModifiers.cs", "src/PgmStudio.Build/Sketch/RoomGround.cs",
              "src/PgmStudio.Build/Reading/LayoutFields.cs", "src/PgmStudio.Build/Composition/Boards/ComposedSketch.cs",
              "src/PgmStudio.Export/Authors/Refinement.cs"], ["src/PgmStudio.Migrations"]),
-        new(CodeShape.BuildsStamp, ["src"], [".cs"], new(@"\bnew\s+Stamp\(|\bStamp\s+\w+\s*=\s*new\s*\("), [], ["src/PgmStudio.Build/Place", "src/PgmStudio.Build/Stamping"]),
+        new(CodeShape.BuildsStamp, ["src"], [".cs"], new(@"\bnew\s+Stamp\(|\bStamp\s+\w+\s*=\s*new\s*\("), [], ["src/PgmStudio.Build/Place"]),
         new(CodeShape.MakesImages, ["src/PgmStudio.Build"], [".cs"], new(@"\.(ImageCell|Images|Image)\(|\bSymmetryExpander\.|\bMaskArea\.Fanned\("), [],
             ["src/PgmStudio.Build/Reading", "src/PgmStudio.Build/Composition", "src/PgmStudio.Build/Render"]),
         new(CodeShape.NamesKind, [Measures], [".cs"], new(@"\bPieceKinds\."), [], [$"{Measures}/Space"]),

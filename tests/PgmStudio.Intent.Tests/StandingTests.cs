@@ -75,8 +75,8 @@ public sealed class StandingTests
     public async Task A_player_spawns_on_the_laid_pad_and_a_wool_inside_its_own()
     {
         var record = new WorldProvenance();
-        record.LayRect(-21, -21, -19, -19, 11, 11, SpawnPiece, StampParts.Pad);
-        record.LayRect(39, 39, 41, 41, 14, 14, WoolPiece, StampParts.Pad);
+        record.LayPad(SpawnPiece, -21, -21, -19, -19, 11);
+        record.LayPad(WoolPiece, 39, 39, 41, 41, 14);
         var standing = new Standing(Board(), record);
 
         await Assert.That(standing.PointOf(Board().Spawns[0])).IsEqualTo(new Pt(-19.5, 12, -19.5));
@@ -87,7 +87,7 @@ public sealed class StandingTests
     public async Task A_built_room_without_stated_ground_is_protected_as_the_default_room()
     {
         var record = new WorldProvenance();
-        record.LayRect(-21, -21, -19, -19, 11, 11, SpawnPiece, StampParts.Pad);
+        record.LayPad(SpawnPiece, -21, -21, -19, -19, 11);
 
         await Assert.That(new Standing(Board(), record).ProtectionOf(Board().Spawns[0]).Count).IsEqualTo(1);
         await Assert.That(Standing.Stated(Board()).ProtectionOf(Board().Spawns[0])).IsEmpty();

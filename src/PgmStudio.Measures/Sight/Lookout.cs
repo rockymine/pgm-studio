@@ -75,9 +75,10 @@ public static class Lookout
     public static BlockCuboid? Box(WorldProvenance record, Subject subject)
     {
         if (subject.Piece is not { } piece) return null;
-        if (subject.Part is not null || Extent.Box(record, new Subject(piece, StampParts.Pad)) is not { MinY: var floor }) return Extent.Box(record, subject);
+        if (subject.Part is not null || record.ChildrenOf(piece).Select(pad => record.LaidBox(pad.Id, StampParts.Pad)).FirstOrDefault(pad => pad is not null) is not { MinY: var floor })
+            return Extent.Box(record, subject);
         var courses = CourseSet.Span(floor, floor + RoomCourses - 1);
-        var cells = record.BlocksOf(piece).Where(entry => !entry.Value.Intersect(courses).IsEmpty).Select(entry => entry.Key).ToList();
+        var cells = record.WholeOf(piece).Where(entry => !entry.Value.Intersect(courses).IsEmpty).Select(entry => entry.Key).ToList();
         return ColumnRect.Around(cells).Box(floor, floor + RoomCourses - 1);
     }
 

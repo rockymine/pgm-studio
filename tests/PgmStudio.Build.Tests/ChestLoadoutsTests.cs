@@ -1,6 +1,6 @@
 using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Library;
-using PgmStudio.Build.Stamping;
+using PgmStudio.Build.Lay;
 
 namespace PgmStudio.Build.Tests;
 

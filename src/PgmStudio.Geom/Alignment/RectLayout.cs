@@ -27,17 +27,7 @@ public sealed record RectLayout(IReadOnlyList<ColumnRect> Rects, IReadOnlyList<R
         Frame.OfSide(host, stretch.Side).ToMap(ColumnRect.FromSize(stretch.Span.Min, -inside, stretch.Span.Length, depth));
 
     /// <summary>The rectangles that joints link, as groups of indices, each in order and the groups by their first.</summary>
-    public IReadOnlyList<IReadOnlyList<int>> Groups()
-    {
-        var groupOf = Enumerable.Range(0, Rects.Count).ToArray();
-        foreach (var joint in Joints)
-        {
-            var (kept, joined) = (Math.Min(groupOf[joint.A], groupOf[joint.B]), Math.Max(groupOf[joint.A], groupOf[joint.B]));
-            for (var at = 0; at < groupOf.Length; at++)
-                if (groupOf[at] == joined) groupOf[at] = kept;
-        }
-        return [.. Enumerable.Range(0, Rects.Count).GroupBy(at => groupOf[at]).Select(group => (IReadOnlyList<int>)[.. group])];
-    }
+    public IReadOnlyList<IReadOnlyList<int>> Groups() => Grouping.Of(Rects.Count, Joints.Select(joint => (joint.A, joint.B)));
 
     /// <summary>The joints that touch the rectangle at <paramref name="index"/>.</summary>
     public IReadOnlyList<RectJoint> JointsOf(int index) =>

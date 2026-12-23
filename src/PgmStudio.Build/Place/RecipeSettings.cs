@@ -1,5 +1,7 @@
 using PgmStudio.Build.Brushes;
 using PgmStudio.Build.Dressing;
+using PgmStudio.Build.Houses;
+using PgmStudio.Build.Lay;
 using PgmStudio.Build.Sketch;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Relief;
@@ -49,7 +51,25 @@ public sealed record CubeSettings(int Size, string? Layer = null) : IOnLayer;
 /// <summary>What a chest states.</summary>
 /// <param name="Items">What it holds.</param>
 /// <param name="Layer">The layer it stands on, or null for the ground.</param>
-public sealed record ChestSettings(IReadOnlyList<ChestItem> Items, string? Layer = null) : IOnLayer;
+/// <param name="Lid">Whether the block over it is cleared.</param>
+public sealed record ChestSettings(IReadOnlyList<ChestItem> Items, string? Layer = null, bool Lid = true) : IOnLayer;
+
+/// <summary>What a tree is built from.</summary>
+/// <param name="Style">Its species and size, or its copied blocks.</param>
+/// <param name="Seed">What its crown is drawn by.</param>
+public sealed record TreeSettings(TreeStyle Style, uint Seed);
+
+/// <summary>What a boulder is built from.</summary>
+/// <param name="Style">Its form, size and rock.</param>
+/// <param name="Seed">What its lumps are drawn by.</param>
+/// <param name="Rise">How far its ground rises a block along x and z.</param>
+public sealed record BoulderSettings(BoulderStyle Style, uint Seed, (double X, double Z) Rise = default);
+
+/// <summary>What a cloud is built from.</summary>
+/// <param name="Form">How its lobes lie.</param>
+/// <param name="Span">How far its main lobe reaches, in blocks.</param>
+/// <param name="Seed">What its rim is drawn by.</param>
+public sealed record CloudSettings(CloudForm Form, double Span, uint Seed);
 
 /// <summary>What a flag's banner states.</summary>
 /// <param name="Color">Its colour.</param>
@@ -60,6 +80,16 @@ public sealed record BannerSettings(string Color, double? Yaw = null, string? La
 /// <summary>What a goal's sky marker states.</summary>
 /// <param name="Color">The colour of its wool.</param>
 public sealed record MarkerSettings(string Color);
+
+/// <summary>What a wool room or a spawn states.</summary>
+/// <param name="Plan">The walls of the room, then those of each joined wing.</param>
+/// <param name="Reach">How many courses its house reaches over its floor.</param>
+/// <param name="House">The house round it, or null on open ground.</param>
+/// <param name="Levels">Whether stone levels the ground under it.</param>
+/// <param name="Layer">The layer it stands on, or null for the ground.</param>
+/// <param name="Foundation">The stone that levels the ground, once read.</param>
+public sealed record RoomSettings(IReadOnlyList<ColumnRect> Plan, int Reach, StatedHouse? House = null, bool Levels = false, string? Layer = null,
+    IReadOnlyList<BlockPlace>? Foundation = null) : IOnLayer;
 
 /// <summary>What a pad states.</summary>
 /// <param name="Size">Its edge in blocks.</param>
@@ -108,6 +138,10 @@ public sealed record ObserverSettings(IReadOnlyList<Side> Sides, string MapName,
 /// <summary>What an enclosure states.</summary>
 /// <param name="Copies">The drawn enclosure, then its images.</param>
 public sealed record EnclosureSettings(IReadOnlyList<Enclosure> Copies);
+
+/// <summary>The bedrock that closes an enclosure in.</summary>
+/// <param name="Blocks">Its blocks in its own frame, the lowest on course 0.</param>
+public sealed record RimSettings(IReadOnlyList<BlockPlace> Blocks);
 
 /// <summary>What a carve builds from, in its own frame.</summary>
 /// <param name="Carve">The carve as stated.</param>
