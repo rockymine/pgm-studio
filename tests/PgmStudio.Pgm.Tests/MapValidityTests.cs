@@ -6,9 +6,8 @@ namespace PgmStudio.Pgm.Tests;
 using Dict = Dictionary<string, object?>;
 
 /// <summary>
-/// Structural validity checks PGM enforces at load. A wool is parsed with parseRequiredRegionProperty,
-/// so a monument-less wool is an unloadable map — <see cref="MapValidity"/> raises it under <c>OB34</c>,
-/// matching PGM's "Missing required region 'monument'".
+/// Whether every wool of a map document can be captured. A wool without a monument is not written to
+/// <c>map.xml</c>, so <see cref="MapValidity"/> complains about it under <c>OB34</c>.
 /// </summary>
 public sealed class MapValidityTests
 {

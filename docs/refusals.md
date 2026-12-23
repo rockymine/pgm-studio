@@ -48,6 +48,10 @@ Such a rule is a `FieldRow`: the document, the field, what it takes, whether it 
 verdict. `FieldCheck` walks the rows of a document. The rows of a document stand in one `*Fields` class, such as
 `LayoutFields`, `IntentFields`, `HouseStyleFields` or `XmlFields`, and `FieldTableTests` reads them all.
 
+**A map PGM would not load is refused at the export.** `LoadCheck` reads the finished `map.xml`, whatever the origin of
+the map. The rows of `LoadTable` state what PGM asks of each field, and the message carries what PGM answers. An id is not
+looked for in a map that names an include, since the include may define it. Material names are not checked.
+
 **`cites` names what to read next** where the rule id is not enough: the layout rule the fault falls under, or
 the open task that would resolve it.
 

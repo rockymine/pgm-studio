@@ -279,6 +279,7 @@ public sealed class MapExportComposerTests
         // Well clear of the tree/goal cluster at (10,10) — this map is testing OB19 alone.
         var intent = new
         {
+            meta = new { name = "Farmon" },
             teams = new[] { new { id = "red", name = "Red", color = "red" }, new { id = "blue", name = "Blue", color = "blue" } },
             spawns = new[]
             {
@@ -329,6 +330,7 @@ public sealed class MapExportComposerTests
 
         var intent = new
         {
+            meta = new { name = "Farmon" },
             teams = new[] { new { id = "red", name = "Red", color = "red" }, new { id = "blue", name = "Blue", color = "blue" } },
             spawns = new[]
             {
@@ -347,7 +349,7 @@ public sealed class MapExportComposerTests
         await Assert.That((await client.PutAsJsonAsync($"/api/map/{slug}/intent", intent)).IsSuccessStatusCode).IsTrue();
 
         var resp = await client.GetAsync($"/api/map/{slug}/xml");
-        await Assert.That(resp.IsSuccessStatusCode).IsTrue();
+        await Assert.That(resp.IsSuccessStatusCode).IsTrue().Because(await resp.Content.ReadAsStringAsync());
         var xml = await resp.Content.ReadAsStringAsync();
         await Assert.That(xml).Contains("farmon");
     }
