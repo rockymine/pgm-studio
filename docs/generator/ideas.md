@@ -17,14 +17,13 @@ back as written.
 ## The budget and the allocator: what a unit is sized to
 
 - **G104 — What the budget should buy per box kind.** The spend gate holds a unit's total land against its band
-  (`docs/tools/generator.md`, *Land spend is two currencies*), while the shares beneath it are invented
-  (`audit.md` §3). Instrument what the two-currency budget produces per box kind at each size band, so a share
+  (`docs/tools/generator.md`, *Land spend is two currencies*), while the shares beneath it are invented. Instrument what the two-currency budget produces per box kind at each size band, so a share
   can be set against a measurement.
 
-- **G107–G111 — The taxonomy audit's five moves.** `demand` as a live kind (G107, `audit.md` §1); the `mix` kind
-  for the allocator's weighted draws (G108, §2); the budget ladders as derived targets, folded into
-  `ComposeTargets` (G109, §2); WL7 separation by construction, its traversal-spread half (G110); and the
-  frontline's form choice moving to the allocator (G111).
+- **G109–G111 — Three moves of the allocator.** The budget shares as targets a compose checks, folded into
+  `ComposeTargets` (G109); rooms of one team kept apart by construction, where composed boards now sit at the low
+  end of what real maps show (G110); and the front line's form chosen by the allocator, beside the hub's form it
+  answers, where `TeamUnitFiller` picks it today (G111).
 
 - **G98 — `ComposeTargets`: a request that states the structure it wants.** Prescriptive per-request fields
   (frontline runs, mid form, hub form), sampled when unset, held and verified when set. It is what would let the
@@ -119,7 +118,8 @@ changing several at once made the boards worse.
   *Evidence: 4 of 400 composed boards (200 seeds each at 8 and 20 players), e.g. `p20 rot_180 seed 53`,
   `frontline-t1` ↔ `wool-b-room`, 12 blocks.*
 
-- **G106 — The observed seat and emit failure modes.** Flush lanes at branch-hub run ends (`audit.md` §6), the
+- **G106 — The observed seat and emit failure modes.** Flush lanes at branch-hub run ends where the hub's land stops at a leg (a margin belongs at those
+  ends only, since one at every end of a run refuses a third to a half of all docks), the
   tiny-stub fallback, twin-leg equality, and square-on-square.
 
 - **G112 — P-aware neighbour placement**, so the P hub survives seating.
@@ -213,8 +213,7 @@ changing several at once made the boards worse.
 
 - **G268 — A frontline spine docked flush on a hub wall makes one slab twice the corridor deep.** The frontline's
   spine is one corridor deep and the hub's wall behind it is another, and the spine docks edge to edge across its
-  whole width, so the two read as a single solid run of `2 × corridor`. Measured over 48 composed boards a band
-  (`docs/generator/seed-stats.md`): the fault appears on **22–32 of them at every band**, and its widest run
+  whole width, so the two read as a single solid run of `2 × corridor`. Measured over 48 composed boards a band: the fault appears on **22–32 of them at every band**, and its widest run
   grows with the corridor — 48×24 blocks at nano, 52×32 at micro, 100×32 at milli and 116×32 at centi — against
   a corpus whose own modal ground width is 10 · 14 · 16 · 16. The grid does not reach it: a board's modal width is
   30 at micro on cell 5 and 29 on cell 4. `TeamUnitFiller` already prefers a strand frontline over the solid bar
@@ -296,7 +295,7 @@ layout as the board that shows the over-warning is gone. They build on
 
 - **G286 — A step a player cannot walk is 3 blocks.** `wayStepsWalked`, `SP8`, `WL11` and `WX11` fire at 2. A 2-block step
   is fine where a block can be placed; 3 or more is the fault, on plan seams and above all out of a spawn. Lower
-  is always better, so a soft term prefers it. Read the thresholds from `Step.MaxWalk`/`Step.MaxClimb`
+  is always better, so a complaint prefers it. Read the thresholds from `Step.MaxWalk`/`Step.MaxClimb`
   rather than literals. `docs/generator/`.
 
 - **G301 — `CT12` measures a strait no build region spans.** `IslandGaps`
@@ -320,10 +319,6 @@ layout as the board that shows the over-warning is gone. They build on
   structures. The width is the edge that faces the enemy into the build zone, not every edge touching it: a 2 by
   20 piece poking into the zone is not a 42-block front. `docs/generator/`.
 
-- **G291 — Settle the raised rules whose check is not their argument.** *Parked on the author.*
-  `docs/generator/audit.md` §8 lists thirteen rules where `rules-history.md` argues one thing and the check does another;
-  for each, the author says which is right, and the losing half changes in the same commit. `docs/generator/`.
-
 - **G292 — A plan states a zone of rules.** A plan's `BoardZone` states build regions and water lanes; a third
   kind, with `ZoneIntent`'s rules (`enter`, `place`, `break`, `harm`, `kit`), would compile into
   `MapIntent.Zones`, which a map's intent already states directly (`docs/pgm/zones.md` §3) — so this is the
@@ -331,36 +326,13 @@ layout as the board that shows the over-warning is gone. They build on
   a spawn piece and the BZ rules read every zone an intent states (`SketchSeamCheck`), so a rule zone needs a
   constant of its own in `LayoutRules`, its argument in the constant's `<remarks>`.
 
-## Scoring: the evaluator and the flow read
-
-- **G138 — The composer accepts, it never chooses: a soft score has nowhere to act.** `Composer` takes the
-  **first** plan that clears `LayoutEvaluator.Gate` and returns — no ranking, no best-of-K — and `Gate` runs hard
-  terms only. **The soft limits have no causal influence on generated output**; they score boards after the fact, the
-  library's card score among them. So any soft rule derived from `G118`'s verdicts is inert until this lands:
-  generate K candidates, score all K, return the best. It moves every fingerprint. **Sequence it after the limits
-  are calibrated**: over 560 composed plans a ranking would be almost entirely a `woolSpawnRatio` contest
-  (outside its limit on 44% of applicable plans at median distance 1.64) while four terms score nothing at all —
-  the `LEARNING.md` debt entry. Order: `G118` collect → calibrate or gate the vacuous terms → this → soft rules
-  become causal.
-
-- **G60 — The evaluator's soft-term leftovers.** Cramming, approach count and height terms; the
-  keep-lowest-scoring hunt loop; the ranking harness with minimal-pair negatives.
-
-- **G69 — Deriver primitives for dense mids.** A crossing-corridor read, rotation that means rotation, and robust
-  stone classification — the prerequisites of the cramming term.
-
-- **G66 · G67 · G68 — Rules made visible, and part-level terms.** An illustrated rule catalogue with a reject
-  inspector (G66), fill-time part invariants (G67), and evaluator-side part terms (G68).
-
-- **G43 — The composer↔teaching-set conformance sweep**: the aggregate soft distance per term between what the
-  composer makes and the seed plans.
+## Judging: the flow read
 
 - **G262 — The seed corpus states iron the placement rules no longer seat.** Measured across the plan fixtures in `tests/fixtures/boards`: 12 of
   14 spawn-room cubes resolve unplaceable, on five seeds, because a cube and a walled room need `6 + 2 + 3` = 11
   blocks on one axis and those spawn pieces are 10×10, 15×15 and 20×10. Nothing is broken by it — an unplaceable
   marker stamps nothing and is flagged `WX9` — so this is a data refresh, not a defect: re-author each spawn piece
-  so it either has the depth for a yard or states a footprint small enough to open one, then re-record whatever
-  `docs/generator/seed-stats.md` measures off them.
+  so it either has the depth for a yard or states a footprint small enough to open one.
 
 - **G127 — The flow graph: junctions, lanes and climbs on the unioned footprint.** `WayGround` measures the
   ground both sides walk (`sharedAttackWay`) and the ground no way covers (`groundOffWays`). `Cells.WaysRound`,
@@ -399,9 +371,9 @@ layout as the board that shows the over-warning is gone. They build on
   mini-graph — donut a cycle, ring hub a cycle with tangent runs, twin frontline two parallel band edges — glued
   at the joints), and a mismatch is itself the finding (square-on-square: the story says hub + frontline, the mask
   says one many-mouthed blob). Per wool a **route signature** — the fork-degree sequence band→wool (`2⇒1⇒2⇒1`) —
-  is one legible token for the evaluator and for the verdict tags of `G118` (plaza · no-funnel ·
+  is one legible token for a criterion and for the verdict tags of `G118` (plaza · no-funnel ·
   uncatchable-runner). The first terms, one per observed failure: **plaza** (junction area against mouth widths
-  and corridor coverage, `G69` kin), **spread** (wander area along the route), **interception slack** (runner
+  and corridor coverage), **spread** (wander area along the route), **interception slack** (runner
   wool→home against defender spawn→cut-off on the fanned graph — uncatchable when every return route is negative
   at every node), and **redundancy** (disjoint wool↔band ways, generalizing the middle hole's parallel ways).
   pgmlogger traffic (`docs/gameplay/traffic-ground-truth.md`) is the ground truth the model is validated
@@ -417,16 +389,10 @@ layout as the board that shows the over-warning is gone. They build on
   rotation between a team's objectives never splits on any ring board, where the homotopy test finds it splits on
   81 of 84 (`match-flow.md` §2).*
 
-- **G168 — A board is worth evaluating in two game states.** A two-wool map is two arrangements in sequence:
+- **G168 — A board is worth judging in two game states.** A two-wool map is two arrangements in sequence:
   before the first capture both objectives are defended from the spawn, and after it one room is the attacking
-  team's forward node — a place worth travelling to for the chest gear the generator emits — and the wool-to-wool
-  route becomes the live one. Terms that are vacuous in the first state carry the whole second phase, so
-  evaluating only the opening scores half a match. This changes the evaluator's shape rather than adding a term:
-  `EvalContext` carries which state is being read, and the terms that only apply post-capture (rotation between
-  objectives) declare it. Interference is not one of them: its origin is each side's own spawn in both states.
-  Decide early whether the two states produce two scores or one combined figure — a single number that averages a
-  strong opening against a hopeless second phase describes neither. The played account is
-  `docs/gameplay/match-flow.md` §4.8.
+  team's forward node and the way between the wools becomes the live one. The criteria read the opening only. Decide
+  whether a criterion states which state it reads. The played account is `docs/gameplay/match-flow.md` §4.8.
 
 ## The library, and what a person says about a board
 
@@ -456,14 +422,13 @@ separate datasets, joined only at analysis time.
 - **G118 — Verdict collection.** Tap-chip annotation tags (large toggleable pills, multi-select — never
   checkboxes) on both vote directions, both optional; the tag set seeded from the layout-rules vocabulary
   (wools-too-close · wools/spawns-should-swap · flat-front · crammed-mid · no-rotation · great-hub · …,
-  extendable), each tag carrying its rule id where one exists — a downvote tagged with a rule whose term did *not*
-  fire is a ready-made evaluator bug report. Store {descriptor, verdict, tags, free-text note, evaluator score and
-  per-term snapshot, evaluator version}, with a JSONL export so the labelled examples drive rule refinement,
-  envelope regeneration and analysis.
+  extendable), each tag carrying its rule id where one exists — a downvote tagged with a rule whose criterion did *not*
+  fire is a ready-made report of a wrong rule. Store {descriptor, verdict, tags, free-text note, the board's complaints, composer
+  version}, with a JSONL export so the labelled examples drive rule refinement and analysis.
 
 - **G120 — Duel mode.** Bucket-scoped side-by-side comparison: a **bucket** is a filter combination (e.g. 2 wools
   · F frontline · double-hole hub · one L + one donut), so both boards made broadly the same structural decisions
-  — the closest thing to a controlled comparison, and a minimal-pair factory for the evaluator's labelled set. Two
+  — the closest thing to a controlled comparison, and a minimal-pair factory for a labelled set. Two
   big renders, pick the better; the result is a **preference pair** `(winner, loser, bucket)` — never converted
   into a downvote — with a per-bucket ranking (Bradley-Terry or Elo) derived at analysis time.
 

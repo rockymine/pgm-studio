@@ -5,7 +5,8 @@
 from them. What follows is the argument the layout rules were derived from — the corpus readings, the
 author's rulings and the amendments up to 4 December 2026 — kept because nothing else can re-derive it. It is
 not amended any more, its tags are retired, and an id here that no constant declares is not a rule. A new rule
-or a change to one is made in its constant, its argument in the constant's `<remarks>`.
+or a change to one is made in its constant, its argument in the constant's `<remarks>`. The measurements it cites as `seed-stats.md` left the
+repository in December 2026 and stay in its git history.
 
 # Layout rules — the composer's v1 rule set (v3, frozen 2026-07-04)
 

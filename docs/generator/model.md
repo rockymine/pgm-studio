@@ -14,10 +14,7 @@ matching it. **What it defers:**
 | Companion | Owns |
 |---|---|
 | `rules-history.md` | The rule law and every number (widths, depths, hop counts, heights, the CT / SP / WL / LN / HB / FR / MD / BZ / EL ids). |
-| `seed-stats.md` | The measured corpus data. The soft terms state their own limits, served by `GET /api/rules/terms`. |
-| `evaluator.md` | The deriver measurables. The evaluator terms are served by `GET /api/rules/terms`. |
 | `vocabulary.md` | The **living type catalog** — every type as a map concept, by pipeline order. This document defines the terms where they are used and §8 is the code map; this names the types that embody them. Extend it in the same commit a task adds/renames/retires a type. |
-| `audit.md` | The standing measured record of where the implementation and this model **disagree** — the evidence behind the open G-tasks. |
 | `ideas.md` | The G-track idea pool: open work not on the board. |
 | `../tools/generator.md` | The board the composer works on, field by field (*The board it composes*), and the compile into a sketch. |
 
@@ -64,7 +61,7 @@ nothing about which.
 | **emit** | Fill one box with one base shape (forward). | `ShapeEmitter` + the per-kind bindings |
 | **derive** | Read structure back out of geometry (inverse). | `ShapeClassifier`, `ContactGraph` + `BoardDeriver` |
 | **compose** | Build the plan: budget → allocate → fill → carve → assemble. | `Composer` |
-| **evaluate** | Validate and score a plan into a score plus violations. | the evaluator |
+| **judge** | Hold the finished board against the criteria. | `BoardGate` for the composer, `LayoutCriteria` for any drawn board |
 | **realize** | Compile the plan to sketch and intent, then export. | the seed pipeline |
 
 `emit` and `derive` are a **forward/inverse pair**: composition emits, verification derives, and the
@@ -85,8 +82,7 @@ each box that lies against it (§4, §5). The **carve** derives the mid
 band from the frontline faces (§5). **Assembly** turns labeled pieces into a plan, and the labels drop
 here (§3). What comes next never looks at the plan directly: **derivation** reads it back as terrain
 and works out what the board actually is — islands, what links them, which voids are enclosed, where
-each front runs (§6). The **gate** compiles the plan to its sketch and judges the sketch's reading against the evaluator's hard
-terms, and a
+each front runs (§6). The **gate** compiles the plan to its sketch and asks the criteria of it, and a
 rejection resamples the whole attempt — sixty are allowed — so "nothing fits" is a signal rather than
 a crash (§7). **Realize** compiles the accepted plan and exports it.
 
@@ -107,7 +103,7 @@ ComposedBoard ──compile──► layout.json (SketchLayout) ──rasterize�
 
 | Artifact | Holds | Read by |
 |---|---|---|
-| **plan** | roles, interfaces, isolation, elevation transitions — the meaning | the composer / evaluator |
+| **plan** | roles, interfaces, isolation, elevation transitions — the meaning | the composer |
 | **sketch** (`layout.json`) | realized geometry: polygons, béziers, per-anchor heights, layers | the rasterizer |
 | **intent** (`intent.json`) | concrete objectives: block coords, yaws, wool colours, monument wiring | the XML generator |
 
@@ -159,8 +155,7 @@ budget, because they are the same map. Centi is the top of the ladder: the serve
 for fields at most 32 a side, so a count above it composes the biggest board there is rather than a
 larger band nobody plays.
 
-**Land per team** is the band's, measured over 331 CTW corpus maps
-(`docs/generator/seed-stats.md`): 2250 blocks² at nano, 4025 at micro, 7075 at milli and 8730 at
+**Land per team** is the band's, measured over 331 CTW corpus maps: 2250 blocks² at nano, 4025 at micro, 7075 at milli and 8730 at
 centi. Read per player it is about 250 blocks² at every size — the corpus fits
 `land/team = 176 × players^1.12`, and an exponent of one is exactly "constant land per player", so the
 ladder is nearly linear and the band is what quantizes it. This is the **land** currency, and it counts
@@ -223,9 +218,7 @@ seated, and the lane width is the figure every corridor and every clearance test
 Beside the ladders sit roughly a dozen **sampling weights** — how often a wool is bent rather than
 straight, how often a bent wool is a donut, how often a big square hub takes the ring, how often the
 frontline spans the hub's full front. These steer the output's character more than any other numbers
-in the generator, and most of them answer to no law: they were tuned rather than derived. Which are
-grounded in the corpus and which are invented is measured in `audit.md`, and the honest position is
-that this is the least principled part of the model.
+in the generator, and most of them answer to no law: they were tuned rather than derived. This is the least principled part of the model.
 
 ### 2.4 Width, the master variable
 
@@ -1143,7 +1136,7 @@ strand, because a solid Bar flush against an already-square hub reads flat.
 
 The frontline's choice is where the seam currently leaks, and it is a known defect rather than a
 design. Its **form choice** is declared the allocator's, since form is what decides where anything may
-dock, and it is made in the filler today. Tracked in `audit.md` as G111.
+dock, and it is made in the filler today. `G111` in `ideas.md` holds the open move.
 
 ### 5.12 Placing the finished unit
 
@@ -1334,31 +1327,23 @@ holding a wool but no spawn is an **objective** island, the isolated-wool case; 
 touching a build region is **neutral**, a stepping stone in the crossing; and one holding neither and
 touching nothing is **decorative**, excluded from play analysis entirely.
 
-The neutral case splits once more, because two very different things read as neutral. A stone is
-**captive** to a team when every build region touching it stays single-team — no opponent can reach it,
-so it is really part of that team's own internal route rather than contested ground. A stone that any
-opponent can reach is genuinely neutral. The distinction is geometric, not authored, and it decides
-whether a link across that stone counts as a team's private bridge or as part of the crossing.
+A stone splits once more, by who reaches it. `StoneReach.OneTeam` is a stone where every build zone touching it
+touches that team alone, on the way from its spawn to its wool: it belongs to that team's own route.
+`StoneReach.Shared` is a stone anyone can reach. The distinction is read off the geometry and nobody states it.
 
 ### 6.2 Build regions, and what they link
 
-A build region is where a player may place blocks, and its meaning comes entirely from **what it
-connects**. Once islands and their anchors exist, each region is typed by the anchors at its ends:
+A build region is where a player may place blocks, and its meaning comes from **what it joins**. Once the
+islands and what stands on them are known, each connected zone is one of three (`ZoneJoin`):
 
-| Kind | Links |
+| Joins | Is |
 |---|---|
-| `front↔front` | two or more teams — the crossing, the direct team-to-team link |
-| `front↔neutral` | one team and a neutral — that team's bridge toward the middle |
-| `neutral↔neutral` | only neutrals — a mid-internal link, usually spanning the axis |
-| `intra` | one team's own spawn-to-wool route — an isolation cut |
-| `self` | a notch in a single island, both its walls the same landmass |
+| `Teams` | the land of two teams: the crossing |
+| `OwnSide` | parts of one team's side, on the way from its spawn to its wool: a gap a defender bridges |
+| `Neither` | a zone that reaches no second team and lies on no team's own way |
 
-The last two are the ones worth naming carefully, because they look like damage and are not. An
-**isolation cut** is a deliberate internal gap: a piece chopped off the main mass and bridged back
-across a slow-down void, so a defender pays time to cross their own ground. A **self-bridge notch** is
-a pocket carved into one landmass, both walls belonging to it. Both are authored patterns, and keeping
-them as their own signals rather than folding them into the crossing is what stops a team's private
-inconvenience from reading as contested ground.
+`OwnSide` looks like damage and is an authored pattern: a piece cut off the main land and bridged back, or a
+notch cut into one landmass. Keeping it apart stops a team's private gap from reading as contested ground.
 
 ### 6.3 Boundary runs, and what a frontline is
 
@@ -1369,23 +1354,15 @@ careless vocabulary does the most damage, so the terms are fixed:
 - a **run** is one contiguous stretch along a boundary;
 - an **interval** is the stretch where two things actually touch.
 
-The deriver works in the middle term. It walks every terrain cell, looks at each of its four
-neighbours, and records a **segment** wherever a terrain cell borders a build cell. Segments are then
-grouped into runs: contiguous stretches on the same island, joined end to end. A run, not a segment and
-not an edge, is the unit every frontline measurement is taken over.
+The deriver works in the middle term. It takes every unit edge where land borders a build zone and chains the
+edges that meet end to end on one island. A run is the unit every front line measurement is taken over.
 
-Which kind of run it is follows from the build region on the other side. If that region is one of the
-team's own internal cuts, the segment belongs to the isolation cut or the self-bridge notch. Otherwise
-it faces shared void, and it is part of the team's **front** — but only if the island it sits on is
-genuinely exposed, meaning more of its boundary faces void than faces build. An island whose boundary
-is mostly build is a stepping stone sitting inside the crossing, not a shore facing it.
+A run belongs to a **front line** where the zone beyond it is not the team's own side, and where the island has
+more of its boundary over void than over build zones. An island whose boundary is mostly build zone is a stepping
+stone inside the crossing.
 
-That gives the **frontline** a definition in terms a machine can check. It is not a piece, and nothing
-in the plan declares one. It is the set of boundary runs where a team's exposed land faces the void the
-crossing spans. Each run carries the team that owns it, its **width** — the longer extent of the run,
-in cells — and its **profile**: *straight* when every segment lies on one line, *offset* when the face
-steps in and out. A team's run count, its face widths and its profiles are the frontline measurables,
-and they are what the laws about wide against split fronts are actually stated over.
+A front line is therefore no piece, and nothing on a board declares one. Its width, its share of the island's side
+and the number of front lines a team has are what the criteria on front lines measure.
 
 ### 6.4 Enclosed voids
 
@@ -1399,162 +1376,46 @@ Every enclosed void is reported, at any size. The authored corpus carries intend
 couple of cells, so no size threshold is applied — a rule that discarded small holes would discard real
 authoring.
 
-A hole is classified by **what its boundary touches**, never by how big it is, which places it on a
-spectrum from interior to contested:
-
-| Class | Boundary touches |
-|---|---|
-| `encased` | one team's terrain, no build at all — a bubble deep inside a team's land |
-| `gap` | one team, and the build it touches is all that team's own cut — a void inside an isolation cut |
-| `frontline` | one team's terrain plus frontline build — that team's exposed edge on the crossing |
-| `middle` | two or more teams, or pure build — the contested crossing, the arena |
-
-Team ownership here is conferred only by **anchored** terrain — a spawn or a wool. A neutral stepping
-stone confers none, because its team label is arbitrary: a centre island shared by both images carries
-one fixed value, and letting that count would break the symmetry of the reading.
-
-Each hole is also **declared** when it overlaps an authored buffer or zone-hole, and **undeclared**
-otherwise. Undeclared holes are not errors; they are a worklist. And a contested hole reports how many
-distinct build regions ring it, which is the count of parallel ways around it — the measurement behind
-the observation that a loop around a hole gives a map rotation, since it offers routes between lanes
-that do not retreat through one chokepoint.
-
-### 6.5 What falls out of the rest
-
-Two further readings come free once the above exists, and both are outputs rather than decisions.
-
-A **wool lane** is the corridor a wool room owns. It is found by taking the edge where the room meets
-terrain — the line the generator stamps the objective's redstone along — and stacking a fixed-width
-band straight outward from it, cell by cell, until it reaches void, build, or a crossbar. A crossbar
-means terrain reaching past the band on **both** sides; a one-sided jut is a side branch and does not
-stop the stack. A room open on two sides stacks both ways. Where the forward stack dies immediately
-into void — the room docked against the *side* of a lane rather than the end of it — the stack runs
-along that lane's own axis instead, so the whole corridor the room hangs off becomes the lane. Only
-wools stack a lane; a spawn never does. The lane's own topology is then read as a bend count, which is
-a board-level corridor reading and deliberately not the same taxonomy as a wool box's form.
-
-The **mid form** is the last of them, and it is entirely derived from the build regions already typed.
-Any `neutral↔neutral` region at all makes the mid a **hash** — fractured into interlinked islands. With
-none, two or more `front↔front` crossings make it **parallel**, and exactly one makes it **channelled**.
-Nothing samples this. The halves grow, the join fixes where the fronts land, the fronts fix which
-regions exist, and the mid's form is whatever those regions imply — which is why the middle of a map
-cannot be chosen directly and has to be obtained by building the sides that produce it.
-
-The exhaustive catalogue — every derived quantity, its exact definition, and its validation against the
-seed corpus — is in `evaluator.md`. What is here is the model: what the deriver looks for, and why each
-reading is defined the way it is.
+A hole carries no class. A criterion that asks about holes measures them: the narrowest way over one, or the
+number of ways round the hole in the middle.
 
 ---
 
-## 7. Rules and scoring
+## 7. Rules
 
-The emitter can make almost anything. What gives the generator's output a character is not what it
-can build but **what it refuses to let through** — the rules do not produce good maps, they punish bad
-ones, and the residue is the style. That makes the rule set the most consequential part of the model
-and the one most easily misused, so this section is about what a rule *is* before it is about what any
-particular rule says.
+The emitter can make almost anything. What gives a composed board its character is what the rules refuse, so this
+section says what a rule is and when each kind of rule runs.
 
 ### 7.1 Every rule is one kind
 
-A rule that cannot be classified cannot be placed, and a rule in the wrong place is enforced at the
-wrong time. So every rule in the generator is exactly one **kind**, and naming the kind is what gives
-a new rule an address. The one-line test asks what the rule changes: what can be **picked**, whether a
-pick **fits**, whether a join is **legal**, how a legal join **varies**, what a compose **aims at**, or
-how good the result **reads**.
-
-| Kind | Is | Exemplar |
+| Kind | Is | Where |
 |---|---|---|
-| **fact** | an observation off geometry, no policy | `BoxEdgeInterface.Intervals`, the negative-space classes, `FrontlineRuns` |
-| **menu** | a generative allowlist — what may be *chosen* (empty = a directed signal) | `FillMenu.For` |
-| **fit gate** | does the choice fit the box | `ShapeEmitter.MinBox` |
-| **demand** | a shape's requirement *on its environment* (inbound) | no live type — see below |
+| **menu** | the forms a box of one role may take | `FillMenu.For` |
+| **fit** | whether a form fits the box | `ShapeEmitter.MinBox` |
 | **joint** | the rule between two forms that lie against each other | `DockCriteria`, judged by `Docks` |
-| **knob** | a free parameter *within* legality — never changes identity | entry shift, attachment width, arm placement |
-| **target** | a **per-request, prescriptive** constraint a compose holds and verifies | none live |
-| **limit** | the least and the greatest value a measure is held to; a soft term scores the distance outside it | `Limit`, stated on each `SoftTerm` |
-| **hard term** | a well-formedness symptom on the derived board — flat penalty | the void hop (`voidHop`), the corridor width (`corridorWidth`) |
-| **law** | the id-bearing author rule the mechanisms implement | `rules-history.md` — FR6, CT9, BZ8 |
-| **doctrine** | a meta-rule about where rules may live | "the labels drive, the deriver verifies" |
+| **knob** | a free choice within what is legal: where an entry sits, how wide a wall is | the draws in `WoolDesign` and `HubDesign` |
+| **size and chance** | what the composer draws from, by role | `ComposerNumbers` |
+| **criterion** | a thing, a measure and a limit, judged on the finished board | `LayoutCriteria` |
+| **argument** | why a rule exists and what its number rests on | `rules-history.md` |
 
-One of those distinctions carries most of the weight.
+### 7.2 When a rule runs
 
-**Target against band is prescription against description.** A band says *authored maps run one to
-seven frontline runs*; a target says *this compose wants exactly two, connected*. Bands score a
-finished compose from the outside; targets steer it first and verify afterwards. They are not
-interchangeable, and a band pressed into service as a target silently turns an observation about the
-corpus into a requirement on the generator.
+A **menu**, a **fit** and a **joint** run while the board is composed, where the thing being judged still has a
+form, a part and a box. A finished board carries none of those names, so a rule such as "an L may not dock here" has
+to be asked where an L is still called one.
 
-Three of the kinds are currently vocabulary without machinery, and saying so is part of the model
-rather than an apology for it. **Demand** has no live type: the dual-entry requirement survives only
-as an exclusion in the allocator's request list. **Target** has none either — the budget ladders are
-what would become targets if it gained one. And the allocator's weighted sampling fits **no** declared
-kind at all: a menu is a set and carries no frequency, while a band carries a distribution but is
-explicitly descriptive. Naming that kind is an open decision, and all three are tracked in `audit.md`.
+A **criterion** reads the finished board and nothing else, which is what lets it judge a board drawn by hand. It sees
+what is there and never what was meant.
 
-### 7.2 Where a rule may live
+The two halves check each other. The composer lays only what its joints allow, and the criteria find what is wrong
+anyway, which is the case where a joint was wrong.
 
-The kinds are not a filing convenience; they say *when* a rule runs, and that is a stronger constraint
-than it appears.
+### 7.3 What a finding does
 
-A **menu**, a **fit gate** and a **gate** run during composition, where the thing being judged still
-has a name — a form, a part, a box. The evaluator cannot enforce any of them, because by the time it
-sees a board those names are gone: the plan carries no parts and no form, only geometry and markers.
-That is why the docking law is a compose-side gate and not an evaluator term, and why a rule stated as
-"an L may not dock here" has to be enforced where an L is still called one.
-
-A **hard term** and a **band** run the other way round. They read the derived board and nothing else,
-which is what lets them judge a hand-authored map the composer never touched. The cost is that they can
-only see symptoms — a wool ringed by a hole, a hop outside the bridgeable range — and never intent.
-
-The two halves catch each other. The compose-side gates emit only legal structure; the derived-board
-terms catch any symptom that appears anyway, which is exactly the case where a gate was wrong.
-
-### 7.3 What the score is
-
-Judgement runs over three layers, and each answers a different question. **Author intent** is the
-irreducible input, the plan. **Derived structure** is the roles and topology, computed and held in
-memory, never written back. **The judgement** is metrics against rules and envelopes. Everything the
-file cannot recover is authored, everything structural is derived, everything the rules check is judged.
-
-The score itself is a sum of two unlike things:
-
-```
-score = Σ hard-penalty(violated well-formedness) + Σ w · envelope-distance(metric)
-```
-
-The first term is well-formedness, and a valid layout has none of it: hard rules carry large penalties
-because they mark a board that is broken rather than unfashionable. The second is feel, measured as
-each metric's distance outside the envelope the authored corpus occupies. A board inside every envelope
-scores zero on it and is, by construction, unremarkable in the way the corpus is unremarkable.
-
-The evaluator returns the score **and the list of violated terms**, each citing a rule id, so a
-refusal is legible and actionable rather than a number. And it is **additive and never has to be
-complete**: terms are added as failures are found, and a new term never tanks an acceptance rate,
-because a term only fires on the symptom it names.
-
-### 7.4 What makes the evaluator correct
-
-An evaluator is not correct because its terms look reasonable. It is correct when it **ranks a labeled
-set the way the author does**, which makes the evaluation set the real deliverable and the terms merely
-the means.
-
-That set needs three things. **Positives** — authored good layouts, which the deriver can label
-automatically. **Negatives** — flagged bad layouts, of which the most valuable by far are **minimal
-pairs**, two layouts differing in exactly one property, since a pair like that isolates the term
-responsible in a way a hundred unrelated failures cannot. And **coverage**: examples per sub-problem
-and per symmetry mode, so a term is not validated only on the one arrangement it was written against.
-The measurables and the labeled set live in `evaluator.md`, and the terms at `GET /api/rules/terms`.
-
-One discipline governs how the seeds may be used. **They sit at final-pipeline fidelity** — an
-authored seed is what the *whole* pipeline should produce, never what any single stage produces on its
-own. A stage is therefore judged only against the rules that stage owns: fill and part invariants at
-emission, envelope terms on the assembled board, feel at realize. Comparing an intermediate artifact
-to a seed wholesale is a category error, and it is the same error as classifying a finished map back
-to a form — reading an artifact against a standard that belongs to a different stage of its life.
-
-The laws themselves — every id, its number, its evidence, and the protocol for amending it — are in
-`rules-history.md`. What is here is the frame that makes those ids mean something: what kind of thing each one
-is, when it can be enforced, and what it would take to know it is right.
+A criterion either refuses or complains. The composer throws away a board with a refusal and draws again; its
+own floors, stated in `BoardGate`, refuse for composed boards alone. A complaint stays with the board: the library
+stores every complaint of a board and lists the boards with the fewest first. No sum and no weight stands behind that
+order (`../tools/generator.md`). `GET /api/rules/criteria` serves every criterion with its limit.
 
 ---
 
@@ -1569,20 +1430,20 @@ Where each concept lives (paths under `src/PgmStudio.Build/Composition/` unless 
 | `ShapeEmitter` | `Shapes/ShapeEmitter.cs` | **emit**: `Emit` builds one of the eight forms ending in a room (`ShapeEmitter.Families`) as a `Compound`, the room its last piece and the marker inside it. No roles, no ids, no plan types. |
 | `CompoundEmitter` · `CompoundForm` | `Shapes/CompoundEmitter.cs`, `Shapes/CompoundForm.cs` | the one list of forms, `I · L · Z · Scythe · Clamp · U · H · Donut · E · P · G · DoubleHole · TwoU` (`Word()` is each form's stored token), and the emitter of the room-free ones. |
 | `CompoundEdges` | `Shapes/CompoundEdges.cs` | the edge-taxonomy reader (§4): negative spaces by wall count, their parts, mouths and the offerable surface — from geometry alone. |
-| `ShapeClassifier` | `Shapes/ShapeClassifier.cs` | **shape deriver**: `Classify` → a `CompoundForm`, or none for an isolated wool, width-independent; `ClassifyOpen` → `LaneRead` is the board-level corridor bend read (`LaneName` → string `I/L/Z/complex/plaza/none`; the retired `WoolLaneShape` was a thin adapter over it). |
+| `ShapeClassifier` | `Shapes/ShapeClassifier.cs` | **shape deriver**: `Classify` → a `CompoundForm`, or none for an isolated wool, width-independent. |
 | `PartAssignment` | `Shapes/PartAssignment.cs` | **part deriver**: `AssignParts(family, pieces, roomId)` → piece→part, re-derived from topology — the emitter's part mirror (§4). |
 
 **The board deriver — islands / voids / interfaces**
 
 | Piece | Path | What |
 |---|---|---|
-| `BoardDeriver` | `Derive/BoardDeriver.cs` → `BoardStructure` | the board reader (raster layer): hole classes, build-zone kinds, intra/self, wool lanes, the CT mid-form. |
+| `BoardDeriver` | `Derive/BoardDeriver.cs` → `BoardStructure` | reads islands, stones, build zones, front lines, holes and the spaces between owners off a board, in cells. |
 
 **The composer**
 
 | Piece | Path | What |
 |---|---|---|
-| `Composer` | `Composer.cs` | `Compose(ComposeRequest)` — the entry point: envelope → crossing → allocate → fill → carve → wall → assemble, gated by the evaluator's hard terms on the compiled sketch (`Gate`). |
+| `Composer` | `Composer.cs` | `Compose(ComposeRequest)` — the entry point: envelope → crossing → allocate → fill → carve → wall → assemble, judged by `BoardGate` on the compiled sketch. |
 | `TeamUnitAllocator` | `Unit/TeamUnitAllocator.cs` | lays out the boxes of a team: the hub, then the spawn, the wools and the front line against it. |
 | `ComposerNumbers` | `ComposerNumbers.cs` | every size, share and chance of the composer, by role. |
 | `UnitPlan` · `UnitRequests` · `HubDesign` · `WoolDesign` | `Unit/`, `Boxes/` | the drawn part: the side of each box, its size and its form. |
@@ -1622,8 +1483,5 @@ measuring a `src/` change). Looking at a composed board is the studio's job, not
 
 This document does not restate the rules or the numbers. The **rule law** — every CT / SP / WL / LN /
 HB / FR / MD / BZ / EL id, with its exact widths, depths, hop counts, and heights — is `rules-history.md`,
-and it grows only through its correction protocol. The **measured envelopes** the soft evaluator
-terms score against are served by `GET /api/rules/terms`; the corpus measurements behind them are
-`seed-stats.md`. The **deriver measurables** are `evaluator.md`. Where the implementation is known to **disagree**
-with this model, the measured record is `audit.md`. The **plan schema and editor** are
-`../tools/generator.md` (*The board it composes*).
+and it grows only through its correction protocol. The limits a board is judged by are served by
+`GET /api/rules/criteria`. The **board the composer works on** is `../tools/generator.md` (*The board it composes*).

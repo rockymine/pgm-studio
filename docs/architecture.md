@@ -351,7 +351,7 @@ is. Almost nothing in that repository is about map craft; most of it is about re
 
 `tools/drive.py` is the **seventh** driver written against this API, and its own README says what the six
 before it did: they "read the status code and threw the findings away". What it does instead is print every
-finding the pipeline raises, with its rule id, **at the four places one can appear** — the evaluator, the
+finding the pipeline raises, with its rule id, **at the four places one can appear** — the criteria, the
 compile, the sketch write, the dressing read. That is a client-side assembly of a report the pipeline already
 produces four times and never joins up.
 

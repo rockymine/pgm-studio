@@ -13,7 +13,7 @@ that will confuse the next person. Planned-but-unbuilt types are listed *italici
 The pipeline these are ordered along (from `model.md` §1):
 
 ```
-budget → boxes → interfaces → shapes → fill → compose (grown unit) → plan → derive → evaluate → realize
+budget → boxes → interfaces → shapes → fill → compose (grown unit) → plan → derive → judge → realize
 ```
 
 ---
@@ -136,13 +136,12 @@ connectivity.
 
 | Type | What it means |
 |---|---|
-| `ShapeClassifier` | The **shape deriver**, read on `Columns`: reads one box's terrain (or a `Compound` with its room) back to its `CompoundForm`, or null where no ground reaches the room (width-independently); `ClassifyOpen` reads the corridor's bend as a `LaneRead`; `ClassifyCompound` reads a `Compound` with no room back to its `CompoundForm` (voids · arms · bends). The emitter's mirror, on both the approach and compound layers. |
-| `LaneRead` | The **open corridor read**: `I / L / Z / Complex / Plaza / None` — the board-level bend of the lane a wool room caps (distinct from the wool-box *form*). |
+| `ShapeClassifier` | The **shape deriver**, read on `Columns`: reads one box's terrain (or a `Compound` with its room) back to its `CompoundForm`, or null where no ground reaches the room (width-independently); `ClassifyCompound` reads a `Compound` with no room back to its `CompoundForm` (voids · arms · bends). The emitter's mirror, on both the approach and compound layers. |
 | `PartAssignment` | The **part deriver**: re-derives every emitted piece's part from topology alone (path order, adjacency, hole-edge geometry), closing the mirror at the part level. |
 | `ContactGraph` | The **composed board's connectivity**, rect layer: every `Contact`, the build regions, the gap links, the islands; what the compiler fuses shapes and cuts doors by. |
 | `BuildRegion` · `GapLink` · `InterfaceSegment` · `FrontlineEdge` | The connectivity pieces a board carries: a **build region** (typed by what islands it links), a **gap link** (a void a build region spans, with its hop distance), an **interface segment** (a shared edge), a **frontline edge** (where fanned images meet — a derived edge attribute, not a piece). |
-| `BoardDeriver` · `BoardStructure` | The **board deriver, raster layer**: islands (team/objective/neutral), hole classes (encased/gap/frontline/middle), build-zone kinds, the intra/self bridges, the wool lanes, and the mid form — the whole read of a board, taken off a `BoardGround`. |
-| `BoardGround` · `BoardWoolRoom` | The **ground a board is read off**, in cells: each standing cell's owner and team image, the build cells, the declared voids, the owners a spawn or a wool stands on, every wool room at every image, and the authored image's own terrain. A sketch states one (`SketchGround`: groups and rooms as owners, a cell's team the image of the spawn nearest it). |
+| `BoardDeriver` · `BoardStructure` | The **board deriver**: the islands and who reaches each (`StoneReach`), the build zones and what each joins (`ZoneJoin`), the front lines as chained edges, the holes and the spaces between owners, read off a `BoardGround`. |
+| `BoardGround` · `BoardWoolRoom` | The **ground a board is read off**, in cells: each standing cell's owner and team image, the build cells, the owners a spawn or a wool stands on, and every wool room at every image. |
 | `Walk` · `WalkGround` · `WalkCost` · `WalkPath` · `WalkAim` | The **one traversal a distance is measured with** (`PgmStudio.Geom`), eight-connected and octile — a diagonal needing ground on both cells it squeezes between, so a corner over a drop is walked round — answering `(reachable, distance, blocks, drops)` — distance in blocks, blocks in blocks *placed* (a rise of Δ costs Δ−1, void bridged costs one a cell), a drop free to 3 and counted beyond it, water doubling the distance it covers. Nothing is weighted: `WalkAim` picks whether the route minimises distance (`Travel`), placed blocks (`Reach`) or exposure to an edge inside a `Detour` allowance (`Comfort`), and outside `Comfort` the clearance breaks a tie rather than being charged. `Field` prices every cell from one origin in a single solve, `Corridor` sums two fields into the ribbon of cells a route within an allowance can reach, and `Crossings` sums two into the seats the sides meet on — one per way across, each stretch's widest cell — so a coverage read and a per-pair distance cost one traversal apiece rather than one each. `WalkGround` is the per-cell answer every reader fills in — `SketchMeasures` from the sketch, `Analysis/WorldWalk` from a scanned or built world, narrowed per team by `WorldWalk.For` where an `enter` rule bars one. |
 | `FrontLines` · `HoleWidths` · `IslandGaps` | The width of a front line and its share of the island's side (`FR9`, `FR8`), the narrowest way over a hole (`LN6`), and the void between two islands one build zone joins: between the teams (`CT12`) or on one team's side (`G5`). Measures on the regions of the board reading, in `Measures`, judged by `LayoutCriteria`. |
 | `BoardWays` · `WayGround` · `Seated` | The shortest way from each wool or spawn to its team's crossing or nearest spawn (`SP10`, `WL9`, `WL10`, `WL15` to `WL19`), the share of the ground on no way between two spawns or goals (`LN5`), and the share of the defenders' way the attackers walk too (`CT14`). `Seated` is a stated spawn or goal on the ground nearest its point. Measures in `Measures`, judged by `LayoutCriteria`. |
@@ -157,7 +156,7 @@ The **composer** runs the pipeline: budget → grow one unit → carve the mid �
 | Type | What it means |
 |---|---|
 | `ComposeRequest` | The **input**: players per team (6–47, clamped to the ladder's own top band), team count (2 or 4), symmetry, seed, cell size (4 by default). Validated at construction — nothing else is given, and there is no geometry input (`model.md` §2.1). |
-| `Composer` | The **entry point** — composes a full `ComposedBoard` from a request, running the design-doc order and gating every attempt against the evaluator on the sketch it compiles to (`Composer.Gate`). |
+| `Composer` | The **entry point** — composes a full `ComposedBoard` from a request, running the design-doc order and asking `BoardGate` of the sketch every attempt compiles to. |
 | `TeamUnitAllocator` | **Lays out the boxes of a team**: sizes and places the hub, the only box given absolute coordinates, draws its form, and has the spawn, the wools and the front line laid against it. Returns the boxes, the hub first; the joints between them are read off the rectangles by `RectLayout`. |
 | `UnitPlan` | **Which side of the hub the spawn and each wool take**, and how many wools there are, as the team sees its hub (`UnitSide`). The front is the front line's. |
 | `UnitRequests` · `NeighbourRequest` · `HubDesign` · `WoolDesign` | **What is laid round a hub, before any of it has a place.** A request states the role, the side of the hub and the size seen from the hub; a wool's also carries its form. `HubDesign` draws the size and form of the hub, `WoolDesign` those of a wool. |
@@ -173,22 +172,15 @@ The **composer** runs the pipeline: budget → grow one unit → carve the mid �
 | `ComposedStages` | Everything **one compose attempt produced**, kept apart so tests gate each step. |
 | `ComposedSketch` | What a composed board is **handed over as**: the plan compiled with its pieces fused by box (one shape per box, named for it, all in the mirrored group), and the intent it is played by. |
 
-## 10. The evaluator — judging
+## 10. The rules: judging
 
-The emitter can make anything; the maps' character is **what the evaluator refuses** (§8). `score = Σ
-hard-penalty(violated well-formedness) + Σ w · envelope-distance(metric)`.
+What the composer lays is judged on the sketch it compiles to (`model.md` §7).
 
 | Type | What it means |
 |---|---|
-| `LayoutEvaluator` | The **judge**: validates + scores a plan and returns the score with the **list of violated terms** (each citing a rule id) — the hard gate every composed plan must clear. |
-| `Violation` · `TermScore` · `Evaluation` | A **failed term** (why, which rule, the subjects), a single term's **score**, and the whole **evaluation** of a plan. |
-| `EvaluationProfile` | **Which terms run, at what weight.** `Composer` runs every term — the composer's gate and the browse feed; `Default` is the same less `ComposerFloors`, the floor only a composed board is held to (`woolOffCrossing`), and is what the sketch check runs. |
-| `SpawnFrontFloor` · `WoolFrontFloor` | The two **composer floors on the crossing**: the spawn at least 55 blocks by the walk from the front-front build band (`SP10`), every wool at least 59 (`WL10`) — the author's judgement of composed boards. |
-| `ILayoutTerm` · `TermKind` | A **scoring term** — a hard well-formedness rule or a soft metric scored by its distance outside a limit — and its kind. Terms are additive; the set never has to be complete. **Terms read the derived board (`EvalContext`) only — never a shape/form name or a box/interface** (those are compose-internal and gone by evaluation): docking validity is a *compose-side* gate, not a term; the evaluator's hard terms (WL8, the corner law) verify the *symptom* on derived topology instead. |
-| `EvalContext` · `BoardGoals` | What every term reads: the derived board, its symmetry order, what it is played for (`BoardGoals` — its wool, destroyable and core counts) its walks and flow. `EvalContext.OfBoard` is its one constructor and reads the board a sketch builds; its `Findings` are the sketch's play check, so a hard term whose measure that check already takes (structural refusals, `PC-C`, `WL14`, `BZ6`) reads the finding raised under its rule. `SketchMeasures` asks the board terms of a sketch, the floors among them, block by block or at the cell a caller names, and reports those `Default` runs as complaints. |
-| `BoardWalks` · `BoardMarker` · `GoalDistances.GoalGround` · `GoalSeat` | What the distance terms walk: the authored team's own ground and build cells with its spawns and wools seated on it (`BoardWalks`, each a `BoardMarker` naming the owner a finding highlights), and for a destroy goal the fanned closure with each goal and its orbit image and both spawn sets (`GoalGround`). The sketch states both (`SketchMeasures.Context`). |
-| `Evidence…` (`EvidenceRect`/`Marker`/`Segment`/`Measure`) | The **evidence** a term attaches so a failure is legible on the board (the rectangle/marker/segment/number that shows *why*). |
-| `Limit` | The range a measured value is held to: a name, the least and the greatest value that meet it, and the unit. Criteria and soft terms state the same type. |
+| `BoardGate` | What a **composed board** has to meet: every criterion that refuses, and the floors only the composer is held to. A board that fails is drawn again. |
+| `LayoutCriteria` | The **criteria on the layout** of any drawn board: lanes, front lines, islands, holes and ways. |
+| `Limit` | The range a measured value is held to: a name, the least and the greatest value that meet it, and the unit. |
 | `FillFindings` · `FillRules` | **Why a box was not filled**, as ordinary findings: the box is too small, its role does not take the form, or the form is not built. |
 
 ## 11. Realize — the compile chain

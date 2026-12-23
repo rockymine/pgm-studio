@@ -412,21 +412,6 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   (`BoardIsometricEndpoint`) and the terrain preview (`TerrainPreviewEndpoints`) each clamp `scale` by hand. Give them one
   reader that takes the least, the most and the absent value. `docs/world-scan/read-backs.md`.
 
-- [ ] **G143 — the board deriver calls segments "edges", which is the one word the model reserves.**
-  `model.md` fixes the vocabulary: an **edge** is one full side end to end, a **run** is a contiguous
-  stretch along a boundary, an **interval** is where two things touch. `BoardStructure` breaks it —
-  `FrontEdges`, `IntraEdges`, `SelfEdges` and `RedstoneEdges` are all `List<(X1,Z1,X2,Z2)>` of
-  **cell-boundary segments**, not edges, and the deriver's own comments already call the grouped result
-  a *run* (`GroupFrontlineRuns` → `FrontlineRuns`). So the code contradicts itself in one file: the raw
-  list is named for a full extent, the grouped one for what it actually is. Rename the four to
-  `FrontSegments` / `IntraSegments` / `SelfSegments` / `RedstoneSegments` (or `…BoundarySegments`), and
-  sweep the comments that call a segment an edge. Mechanical — the type is a tuple list with a handful
-  of consumers (`BoardDeriver`, the deriver gallery) — but it
-  has to land in one commit with the doc, or `model.md` will assert a rule the code visibly breaks.
-  Check `BoxEdgeInterface`/`EdgeSpan` in the same pass: those name a genuine full edge
-  and its sub-intervals, so they are correct and should stay, which is exactly why the deriver's misuse
-  is worth removing rather than tolerating.
-
 - [~] **RP153 — A rectangle of block columns is a `ColumnRect`.** Beside the named rectangles, 53 bare
   `(int MinX, int MinZ, int MaxX, int MaxZ)` tuples in 25 files state nothing, so every call site decides afresh
   which end is in, and `WE221` is one that decided wrong. Every integer column rectangle becomes a `ColumnRect`,
