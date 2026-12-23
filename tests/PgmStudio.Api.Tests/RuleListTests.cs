@@ -77,10 +77,11 @@ public sealed class RuleListTests
     [Test]
     public async Task Only_a_rule_raised_outside_the_criteria_states_a_name_and_a_moment()
     {
-        var named = RuleList.ById.Values.Where(rule => rule.Name is not null || rule.RefusesAt is { Count: > 0 });
-        var raised = Statements().Where(statement => !statement.Contains("const string")).ToList();
+        var cited = CriteriaCatalogue.All.Select(criterion => criterion.Alias).OfType<string>().ToHashSet();
+        var raised = Statements().ToList();
 
-        await Assert.That(named.Where(rule => !raised.Any(statement => Regex.IsMatch(statement, $@"\b{rule.Owner.Split('.')[^1]}\b")))
+        await Assert.That(RuleList.ById.Values.Where(rule => rule.Name is not null && cited.Contains(rule.Rule))
+            .Where(rule => !raised.Any(statement => Regex.IsMatch(statement, $@"\(\s*{Regex.Escape(string.Join('.', rule.Owner.Split('.')[^2..]))}\s*,")))
             .Select(rule => rule.Rule)).IsEmpty();
         await Assert.That(RuleList.ById.Values.Where(rule => rule.Name is null && rule.RefusesAt is { Count: > 0 }).Select(rule => rule.Rule)).IsEmpty();
     }

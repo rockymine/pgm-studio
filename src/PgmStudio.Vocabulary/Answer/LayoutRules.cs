@@ -188,8 +188,7 @@ public static class LayoutRules
     /// <summary>A wool's room touches the room of its team's spawn along an edge.</summary>
     /// <remarks>Either move the wool's room until it no longer touches the spawn's room, or add a shape to
     /// <c>shapes</c> between them.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, RuleConcern.Spawn,
-        Name = "wool room touches the spawn", Group = CriteriaGroups.Goals)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, RuleConcern.Spawn)]
     public const string WoolRoomTouchesSpawn = "WL14";
 
     /// <summary>The walking distance from a spawn to its team's farthest wool is more than 1.22 times that to its

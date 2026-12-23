@@ -43,7 +43,8 @@ public static class RuleList
         var refuses = criterion.Verdict == Severity.Refusal;
         var row = new RuleDto(criterion.Name, criterion.Group, Verdicts.Of(criterion.Verdict), Asks: criterion.Asks,
             Stops: !refuses ? null : rule is { Stops: not RuleStop.None } ? rule.Stops : RuleStop.Finish,
-            RefusesAt: refuses ? RefusesAt(criterion) : null, Criterion: Measured(criterion));
+            RefusesAt: refuses ? RefusesAt(criterion) : null,
+            Question: rule is { Name: null } ? rule.Question : null, Criterion: Measured(criterion));
         return rule is null ? row : Declared(rule, row);
     }
 

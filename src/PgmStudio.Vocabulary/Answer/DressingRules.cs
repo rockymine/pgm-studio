@@ -16,8 +16,7 @@ public static class DressingRules
     /// <remarks>Either move the building in <c>dressing.props</c> until the way past one of its sides is at least 8
     /// blocks wide, or add a shape to <c>shapes</c> that widens the ground along the side.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Structure, RuleConcern.Feature, RuleConcern.Terrain,
-        Name = "passage around a building", Group = CriteriaGroups.Pieces,
-        Question = RuleQuestions.Reach, Asks = "One building: does it leave a way past 8 blocks wide?")]
+        Question = RuleQuestions.Reach)]
     public const string PassAround = "DR-PASS";
 
     /// <summary>A building stands across the way of a team, and the way round it asks for more placed
@@ -45,8 +44,7 @@ public static class DressingRules
     /// them more than 10 blocks longer.</summary>
     /// <remarks>Either move the building in <c>dressing.props</c> off the route the finding names, or add a shape
     /// to <c>shapes</c> that opens another route around it.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Structure, RuleConcern.Feature, RuleConcern.Terrain,
-        Name = "way through closed", Group = CriteriaGroups.Pieces)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Structure, RuleConcern.Feature, RuleConcern.Terrain)]
     public const string WayThrough = "DR-WAY";
 
     /// <summary>A building's footprint is less than 5 blocks across its shorter side.</summary>
@@ -74,7 +72,7 @@ public static class DressingRules
     /// that meet only at an edge or a corner pass.</summary>
     /// <remarks>Move one of the two trees in <c>dressing.props</c> until no block of it is on or beside a block of
     /// the other by a face.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Feature, Name = "trees touch", Group = CriteriaGroups.Pieces)]
+    [Rule(RuleCategory.Conflict, RuleConcern.Feature)]
     public const string TreesTouch = "DR-TOUCH";
 
     /// <summary>A prop has no ground under a cell it rests on, in any symmetry copy.</summary>
@@ -144,8 +142,7 @@ public static class DressingRules
     /// <summary>A boulder shares more than 65 percent of its tones with the ground round it, every grey counted as one.</summary>
     /// <remarks>Change the <c>rock</c> of the boulder's recipe in <c>dressing.styles</c> to a material of a tone
     /// family that the ground round it does not have.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.Material, RuleConcern.Terrain,
-        Name = "boulder in the ground's tone", Group = CriteriaGroups.Pieces)]
+    [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.Material, RuleConcern.Terrain)]
     public const string BoulderInTheGroundsTone = "DR-TONE";
 
     /// <summary>The slope under a boulder is at least the angle at which its palette paints a face, or 30 degrees
@@ -159,8 +156,7 @@ public static class DressingRules
     /// <summary>The ground round the foot of a tree has less than 50 percent soil.</summary>
     /// <remarks>Either move the tree in <c>dressing.props</c> onto soil, or change the <c>surface</c> of the
     /// palette round it in <c>themes</c> to a <c>banded</c> material whose first band is soil.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.Material, RuleConcern.Terrain,
-        Name = "tree on bare ground", Group = CriteriaGroups.Pieces)]
+    [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.Material, RuleConcern.Terrain)]
     public const string TreeOnBareGround = "DR-ROOT";
 
     /// <summary>A field of a prop or recipe in the decoration document is not a value the studio can

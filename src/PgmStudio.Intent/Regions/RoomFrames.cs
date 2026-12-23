@@ -95,8 +95,7 @@ public static class RoomFrameRules
     /// <summary>A house bound to a room is more than 20 blocks tall on a 6 by 6 footprint.</summary>
     /// <remarks>Either delete a storey from <c>storeys</c>, or change the <c>roof.pitch</c> of the house, until the
     /// house is at most 20 blocks tall.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Style, RuleConcern.Structure, RuleConcern.Objective,
-        Name = "room house too tall", Group = CriteriaGroups.Goals, Verdict = Verdicts.Complaint)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Style, RuleConcern.Structure, RuleConcern.Objective)]
     public const string ShellOverCeiling = "WX10";
 
     /// <summary>A spawn room or wool room touches ground 2 or more blocks below its floor.</summary>
