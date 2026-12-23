@@ -7,7 +7,7 @@ namespace PgmStudio.Api.Tests;
 
 /// <summary>
 /// The export-time refusals <c>MapExportComposer</c> asks against a sketch-originated map's built
-/// world, over the ground the rasterizer actually produced — <c>OB17</c> (a goal off its ground) and
+/// world, over the ground the rasterizer actually produced — <c>OB17</c> (objective placement) and
 /// <c>OB19</c> (a tree, boulder or building standing inside a goal's clearance) — each answering <b>409</b>
 /// from the one composer, with the rule id a caller can act on. Every scenario here is one the compile gate
 /// never sees: none of these maps was authored through a plan, so <c>BoardValidator</c> never runs over them —
