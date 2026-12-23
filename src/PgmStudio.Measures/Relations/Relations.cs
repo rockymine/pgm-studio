@@ -212,17 +212,15 @@ public static class Relations
             || BedrockAllowed.Any(allowed => held?.Piece.Kind == allowed.Kind && (allowed.Part is null || held?.Part == allowed.Part));
     });
 
-    /// <summary>Whether no surfacing block lies under another, or under a block of the ground that laid it.</summary>
+    /// <summary>Whether no surfacing block of the ground lies under another, or under a full block but snow and leaves.</summary>
     public static Reading? SurfaceOneCourse(Space space, Subject map)
     {
         var read = Sweep(space, block => Blocks.Is(block.Id, block.Data, BlockTag.Surfacing), (world, x, y, z) =>
             world.GetBlock(x, y + 1, z) is var (over, data) && !Blocks.Is(over, data, BlockTag.Surfacing)
-            && !(Blocks.Is(over, BlockTag.Full) && OfTheGround(x, y, z) && OfTheGround(x, y + 1, z)));
+            && !(Blocks.Smothers(over) && space.Record.BlockAt(x, y, z)?.Piece.OfTheGround == true));
         var themes = (read?.Where ?? []).Select(at => space.Record.BlockAt(at.X, at.Y, at.Z)?.Coloured?.Piece.Unit)
             .OfType<string>().Distinct().Order(StringComparer.Ordinal).ToList();
         return themes.Count == 0 ? read : read! with { Says = $"painted by {string.Join(", ", themes)}" };
-
-        bool OfTheGround(int x, int y, int z) => space.Record.BlockAt(x, y, z)?.Piece.OfTheGround == true;
     }
 
     /// <summary>Whether every layer of ice on snow with a block over it is hidden at its sides.</summary>

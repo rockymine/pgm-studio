@@ -43,6 +43,7 @@ public static class RecipeCatalogue
         new(PieceKinds.Cloud, [typeof(CloudProp)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true),
         new(PieceKinds.Snow, [typeof(MapPaint)], RecipeSize.Scalable, RecipeForm.Shapes),
         new(PieceKinds.Observer, [typeof(ObserverIntent)], RecipeSize.Fixed, RecipeForm.BlockList),
+        new(PieceKinds.Soil, [typeof(MapPaint)], RecipeSize.Scalable, RecipeForm.BlockList),
         new(PieceKinds.Biome, [typeof(BiomeField)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true),
     ];
 

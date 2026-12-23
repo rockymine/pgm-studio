@@ -57,6 +57,7 @@ public static class OperationTable
         Dressed<CloudProp>(PieceKinds.Cloud, BuildStages.Populate, BuildOperations.Place, PropOperations.Cloud),
         Whole<MapPaint>(PieceKinds.Snow, BuildStages.Populate, BuildOperations.Overlay, SnowOperations.Snow),
         Placed<Intent.ObserverIntent>(PieceKinds.Observer, BuildStages.Populate, StructureOperations.Observer),
+        Whole<MapPaint>(PieceKinds.Soil, BuildStages.Populate, BuildOperations.Change, (site, _) => SoilOperations.Soil(site.World, site.Log)),
         Whole<BiomeField>(PieceKinds.Biome, BuildStages.Populate, BuildOperations.Paint, PaintOperations.Biome),
     ];
 
