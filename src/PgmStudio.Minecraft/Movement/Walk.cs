@@ -395,7 +395,7 @@ public static class Walk
             foreach (var place in places)
             {
                 if (place.Y > box.MinY + 1) continue;
-                var distance = (cell.At(place.Y) - box.Middle).Length;
+                var distance = (cell.At(place.Y) - box.Middle()).Length;
                 if (distance < bestDistance) (best, bestDistance) = (place, distance);
             }
         }

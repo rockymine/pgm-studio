@@ -37,7 +37,7 @@ BlockCuboid.LastZ	A2	Its last block north–south.
 BlockCuboid.MaxX	A2	One past its east edge.	
 BlockCuboid.MaxY	A2	One past its ceiling.	
 BlockCuboid.MaxZ	A2	One past its south edge.	
-BlockCuboid.Middle	A2	The point in the middle of the volume.	
+BlockCuboid.Middle()	A2	The point in the middle of the volume.	
 BlockCuboid.MinX	A2	Its west edge, the first block.	
 BlockCuboid.MinY	A2	Its floor, the first block.	
 BlockCuboid.MinZ	A2	Its north edge, the first block.	

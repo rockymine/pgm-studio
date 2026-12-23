@@ -25,7 +25,7 @@ public static class Sight
     /// that <paramref name="stopsSight"/> says an eye cannot see through, or null where the line reaches the box
     /// clear.</summary>
     public static (int X, int Y, int Z)? FirstBlocker(Vec3 eye, BlockCuboid target, Func<int, int, int, bool> stopsSight) =>
-        FirstBlocker(eye, target.Middle, stopsSight, target);
+        FirstBlocker(eye, target.Middle(), stopsSight, target);
 
     /// <summary>The first block on the line from <paramref name="eye"/> to <paramref name="to"/> that
     /// <paramref name="stopsSight"/> says an eye cannot see through, or null where the line is clear. The line ends
@@ -64,7 +64,7 @@ public static class Sight
     {
         var run = Walk.Run(places, blocksPerCell);
         var total = Math.Max(run[^1], 0.01);
-        var middle = target.Middle;
+        var middle = target.Middle();
         for (var i = 0; i < places.Count; i++)
         {
             var eye = EyeAt(places[i].X, places[i].Y, places[i].Z);

@@ -20,7 +20,7 @@ public sealed class LineOfBlocksTests
     [Test]
     public async Task The_middle_of_a_volume_and_of_a_column_lie_between_their_edges()
     {
-        await Assert.That(BlockCuboid.FromLast(0, 10, -3, 4, 11, -3).Middle).IsEqualTo(new Vec3(2.5, 11, -2.5));
+        await Assert.That(BlockCuboid.FromLast(0, 10, -3, 4, 11, -3).Middle()).IsEqualTo(new Vec3(2.5, 11, -2.5));
         await Assert.That(new Column(-1, 3).At(7.62)).IsEqualTo(new Vec3(-0.5, 7.62, 3.5));
     }
 }
