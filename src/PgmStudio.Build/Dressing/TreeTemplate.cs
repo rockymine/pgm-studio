@@ -35,10 +35,13 @@ public sealed record TemplateShape(
     double Lean = 0,
     bool WideTrunk = false);
 
-/// <summary>A template tree as pure geometry: the cells that are wood and the cells that are leaf, in the
-/// tree's own frame with its foot at the origin. Which blocks those become is the caller's half.</summary>
+/// <summary>The cells of a template tree in its own frame, its foot at the origin.</summary>
+/// <param name="Trunk">The stem from the foot up, a leaning one to its leaves.</param>
+/// <param name="Limbs">The wood that branches or leans inside the crown.</param>
+/// <param name="Leaves">The cells that are leaf.</param>
 public sealed record TemplateTree(
-    IReadOnlyList<BlockPlace> Wood,
+    IReadOnlyList<BlockPlace> Trunk,
+    IReadOnlyList<BlockPlace> Limbs,
     IReadOnlyList<BlockPlace> Leaves);
 
 /// <summary>
@@ -66,11 +69,12 @@ public static class TreeTemplate
     {
         var trunkTop = Math.Max(1, (int)Math.Round(shape.TrunkHeight));
         var radius = Math.Max(1, shape.CanopyRadius);
-        var wood = Trunk(shape, trunkTop);
+        var trunk = Trunk(shape, trunkTop);
+        var limbs = new List<BlockPlace>();
         var (fromCourse, radii) = CanopyProfiles.Of(shape.Profile, radius);
 
         var leaves = new List<BlockPlace>();
-        var woodAt = new HashSet<BlockPlace>(wood);
+        var woodAt = new HashSet<BlockPlace>(trunk);
         for (var course = 0; course < radii.Count; course++)
         {
             var y = trunkTop + fromCourse + course;
@@ -91,11 +95,16 @@ public static class TreeTemplate
                 leaves.Add((x, y, z));
             }
         }
-        if (shape.Profile == CanopyProfile.Weeping) Weep(wood, leaves, woodAt, trunkTop, fromCourse, radii, seed);
-        return new TemplateTree(wood, leaves);
+        if (shape.Lean != 0)
+        {
+            limbs.AddRange(trunk.Where(cell => cell.Y >= trunkTop + fromCourse));
+            trunk.RemoveAll(cell => cell.Y >= trunkTop + fromCourse);
+        }
+        if (shape.Profile == CanopyProfile.Weeping) Weep(limbs, leaves, woodAt, trunkTop, fromCourse, radii, seed);
+        return new TemplateTree(trunk, limbs, leaves);
     }
 
-    private static void Weep(List<BlockPlace> wood, List<BlockPlace> leaves,
+    private static void Weep(List<BlockPlace> limbs, List<BlockPlace> leaves,
         HashSet<BlockPlace> woodAt, int trunkTop, int fromCourse, IReadOnlyList<double> radii, uint seed)
     {
         var widest = 0;
@@ -105,7 +114,7 @@ public static class TreeTemplate
             for (var step = 1; step <= reach; step++)
             {
                 var arm = (dx * step, trunkTop - 1 + (step - 1), dz * step);
-                if (woodAt.Add(arm)) wood.Add(arm);
+                if (woodAt.Add(arm)) limbs.Add(arm);
             }
         leaves.RemoveAll(woodAt.Contains);
 

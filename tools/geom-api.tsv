@@ -225,7 +225,7 @@ EdgeStrips.MostRows	out	The most rows of a step both columns drop over.
 EdgeStrips.Trim(IReadOnlyDictionary<Column,int>,Func<Column,bool>)	out	The columns of tops that are lowered, each with the top it is given.	
 EllipseAxes	A7	An ellipse's centre, its two radii and the turn of its x radius from east toward south, in degrees.	
 Ellipsoid	A7	An ellipsoid with a centre and three radii along the axes.	
-Ellipsoid.Blocks(IReadOnlyList<Ellipsoid>)	A7	The blocks the ellipsoids reach from course 0 up, a block standing about each whole coordinate, with the smallest Quadric of each.	
+Ellipsoid.Blocks(IReadOnlyList<Ellipsoid>)	A7	The blocks the ellipsoids reach from course 0 up, a block standing about each whole coordinate, with the smallest Quadric of each and the ellipsoid it is of.	
 Ellipsoid.Quadric(Vec3)	A7	How far out a point stands, squared: 0 at the centre and 1 on the surface.	
 Fold	O7	One board's symmetry: the one place the making of a map asks which orbit member stands for all, where images lie, how things turn.	
 Fold.AuthoredCell(int,int,int)	O7	The cell whose k-th image is this one.	

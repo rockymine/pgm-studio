@@ -89,6 +89,28 @@ public sealed class CloudPropTests
     }
 
     [Test]
+    public async Task A_cloud_names_the_lobe_each_block_is_nearest_to()
+    {
+        var cloud = new CloudProp { Id = "c", X = 0, Z = 0, Height = new Height.Absolute(60), Form = CloudForm.Bank, Size = 10, Seed = 8 };
+        var (world, top) = Field(-30, 30);
+        var record = Dress(world, top, cloud).Record!;
+        var lobes = CloudShapes.Of(cloud.Form, cloud.Reach, cloud.Seed);
+
+        for (var lobe = 0; lobe < lobes.Count; lobe++)
+        {
+            var own = record.BlocksOf(new PieceId(PieceKinds.Cloud, "c", 0), $"{StampParts.Lobe}/{lobe + 1}");
+            await Assert.That(own).IsNotEmpty();
+            foreach (var (cell, courses) in own)
+                foreach (var y in courses.Courses())
+                {
+                    var at = new Vec3(cell.X, y - 60, cell.Z);
+                    await Assert.That(lobes[lobe].Quadric(at)).IsEqualTo(lobes.Min(other => other.Quadric(at)));
+                }
+        }
+        await Assert.That(record.BlocksOf(new PieceId(PieceKinds.Cloud, "c", 0)).Values.Sum(courses => courses.Count)).IsEqualTo(Sky(world, GroundTop).Count);
+    }
+
+    [Test]
     public async Task One_seed_floats_one_cloud()
     {
         var cloud = new CloudProp { Id = "c", X = 3, Z = -4, Height = new Height.Absolute(50), Form = CloudForm.Heap, Seed = 9 };

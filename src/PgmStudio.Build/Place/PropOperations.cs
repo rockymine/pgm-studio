@@ -93,11 +93,11 @@ public static class PropOperations
         foreach (var (piece, copy) in copies.Pieces.Zip(clouds))
         {
             var cells = new HashSet<Column>();
-            foreach (var block in copy.Body.Select(copy.At).Where(block => block.Y < VoxelWorld.MaxHeight))
+            foreach (var (part, block) in copy.Body.Select(block => (block.Part, copy.At(block))).Where(set => set.Item2.Y < VoxelWorld.MaxHeight))
             {
                 var at = (block.X, block.Y, block.Z);
                 if (laying.GetBlock(block.X, block.Y, block.Z).Id != Blocks.Air && !written.Contains(at)) continue;
-                laying.Set(piece.Id, block.X, block.Y, block.Z, block.Id, block.Data);
+                laying.Set(piece.Id, block.X, block.Y, block.Z, block.Id, block.Data, part);
                 written.Add(at);
                 cells.Add((block.X, block.Z));
             }
@@ -183,7 +183,7 @@ public static class PropOperations
             var (id, data) = !filled.Contains((block.X, block.Y - 1, block.Z)) ? (Blocks.StainedGlass, LightGreyGlass)
                 : block.OnRim ? (Blocks.Glass, 0)
                 : (Blocks.StainedGlass, WhiteGlass);
-            return new PropBlock(block.X, block.Y, block.Z, id, data, Buried: false);
+            return new PropBlock(block.X, block.Y, block.Z, id, data, Buried: false, $"{StampParts.Lobe}/{block.Lobe + 1}");
         })];
     }
 }
