@@ -4,10 +4,17 @@ using PgmStudio.Intent;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Painting;
+using PgmStudio.Build.Stamping;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
+using PgmStudio.World;
 
 namespace PgmStudio.Build.Houses;
+
+/// <summary>A stamped house and its filled doorways.</summary>
+/// <param name="Stamp">Its parts, where they stand in the world.</param>
+/// <param name="Doorway">The blocks its doorways were filled with.</param>
+public sealed record StampedHouse(Stamp Stamp, IReadOnlyList<(int X, int Y, int Z)> Doorway);
 
 /// <summary>
 /// Stamps a house: a sill, four corner posts with walls between them, windows through those walls, a roof of
@@ -68,8 +75,8 @@ public static class HouseStamper
                 yield return (x, z);
     }
 
-    /// <summary>Stamps the house of a room turned by <paramref name="turn"/> and answers the blocks its doorways were filled with.</summary>
-    public static IReadOnlyList<(int X, int Y, int Z)> Stamp(VoxelWorld world, RoomFrame frame, int floorY,
+    /// <summary>Stamps the house of a room turned by <paramref name="turn"/> and answers its stamp.</summary>
+    public static StampedHouse Stamp(VoxelWorld world, RoomFrame frame, int floorY,
                                                              HouseStyle style, int color = -1,
                                                              IReadOnlyList<Wing>? wings = null, Turn turn = Turn.None,
                                                              Fold? symmetry = null)
@@ -78,20 +85,15 @@ public static class HouseStamper
             : Stamp(world, frame.MinX, frame.MinZ, frame.Width, frame.Length, floorY, style, color, frame.Doors,
                     turn, symmetry);
 
-    /// <summary>Stamp a house whose walls occupy <paramref name="width"/> x <paramref name="depth"/> blocks
-    /// with their south-west corner at <paramref name="minX"/>/<paramref name="minZ"/>, standing on
-    /// <paramref name="floorY"/> — the course a player walks on inside it. <paramref name="color"/> rides the
-    /// tint channel for a team-tinted material, exactly as a room's does. With no
-    /// <paramref name="doors"/> the house cuts one of its own through the middle of a long side. Answers the
-    /// blocks its doorways were filled with.</summary>
-    public static IReadOnlyList<(int X, int Y, int Z)> Stamp(VoxelWorld world, int minX, int minZ, int width,
+    /// <summary>Stamps a house over a rectangle of walls, cutting a door in the front where none is given.</summary>
+    public static StampedHouse Stamp(VoxelWorld world, int minX, int minZ, int width,
                              int depth, int floorY,
                              HouseStyle style, int color = -1, IReadOnlyList<RoomDoor>? doors = null,
                              Turn turn = Turn.None, Fold? symmetry = null)
         => Stamp(world, new BuildingPlan(minX, minZ, minX + width - 1, minZ + depth - 1), floorY, style, color,
                  doors, turn, symmetry);
 
-    /// <summary>Stamps a house over a plan of any shape and answers the blocks its doorways were filled with.</summary>
+    /// <summary>Stamps a house over a plan of any shape and answers its parts where they stand in the world.</summary>
     /// <param name="world">The world the blocks are set in.</param>
     /// <param name="ground">The plan of the walls, one or more wings.</param>
     /// <param name="floorY">The course a player walks on inside.</param>
@@ -100,15 +102,16 @@ public static class HouseStamper
     /// <param name="doors">The doors to cut; null cuts one in the front.</param>
     /// <param name="turn">How the house is turned from the authored one, which <paramref name="style"/> describes.</param>
     /// <param name="symmetry">The board's symmetry, whose images are built of the same blocks.</param>
-    public static IReadOnlyList<(int X, int Y, int Z)> Stamp(VoxelWorld world, BuildingPlan ground, int floorY,
+    public static StampedHouse Stamp(VoxelWorld world, BuildingPlan ground, int floorY,
                                                              HouseStyle style, int color = -1,
                                                              IReadOnlyList<RoomDoor>? doors = null,
                                                              Turn turn = Turn.None, Fold? symmetry = null)
     {
         // No room for two walls and an inside: a plan whose every cell is wall is a plan with no room in it.
         // Asked of the ring rather than of a span, so it holds whatever shape the plan is.
-        if (!ground.Cells().Any(cell => ground.Ring(cell.X, cell.Z) >= 1)) return [];
+        if (!ground.Cells().Any(cell => ground.Ring(cell.X, cell.Z) >= 1)) return new StampedHouse(Stamping.Stamp.Of([]), []);
         var doorway = new List<(int X, int Y, int Z)>();
+        var laid = new List<PartBlock>();
 
         var reflected = turn.Reflects();
         var front = FrontEdge(doors, style, ground, turn);
@@ -138,12 +141,18 @@ public static class HouseStamper
         // `run` overrides which way the face at this cell is going. Unset it is the wall ring's own run, which
         // is the answer for every cell of a wall; a roof's face travels along its ridge instead, and the ring
         // beneath it is a different surface going a different way.
-        void Put(int x, int y, int z, TerrainMaterial material, BuildingPlan ring, int depth = 0, int? run = null)
+        void Put(string part, int x, int y, int z, TerrainMaterial material, BuildingPlan ring, int depth = 0, int? run = null)
         {
             if (y is < 1 or >= VoxelWorld.MaxHeight) return;
             var (id, data) = material.Resolve(OnWall(x, y, z, ring, depth, run));
             if (id == Blocks.Air) return;
-            world.SetBlock(x, y, z, id, data);
+            Set(part, new LaidBlock(x, y, z, id, data));
+        }
+
+        void Set(string part, LaidBlock block)
+        {
+            world.SetBlock(block.X, block.Y, block.Z, block.Id, block.Data);
+            laid.Add(new PartBlock(part, block));
         }
 
         BucketContext At(int x, int y, int z, int depth = 0) =>
@@ -161,10 +170,10 @@ public static class HouseStamper
             };
         }
 
-        void PutPart(int x, int y, int z, RoomPart part, int step, BuildingPlan ring)
+        void PutCourse(string part, int x, int y, int z, RoomPart courses, int step, BuildingPlan ring)
         {
-            var (material, depth) = part.At(step);
-            Put(x, y, z, material, ring, depth);
+            var (material, depth) = courses.At(step);
+            Put(part, x, y, z, material, ring, depth);
         }
 
         /// <summary>The slab a rim column's half course is cut from: the block that column's own material
@@ -190,11 +199,11 @@ public static class HouseStamper
                     // turns a corner the two are different, and a footing filling the notch is a doorstep
                     // across ground the house never stood on.
                     if (foundation.Footing is { } footing && ground.Borders(x, z))
-                        Put(x, floorY, z, footing, ground);
+                        Put(StampParts.Foundation, x, floorY, z, footing, ground);
                     continue;
                 }
                 for (var step = 0; step < foundation.Depth; step++)
-                    PutPart(x, floorY - step, z, foundation.Plate, step, ground);
+                    PutCourse(StampParts.Foundation, x, floorY - step, z, foundation.Plate, step, ground);
             }
 
         // The plate's own top course, zoned across the room it belongs to. The porch keeps the plate showing:
@@ -202,7 +211,7 @@ public static class HouseStamper
         if (!foundation.Surface.IsPlain)
             foreach (var (x, z) in body.Cells())
                 if (foundation.Surface.At(body.Ring(x, z)) is { } surface)
-                    Put(x, floorY, z, surface, body);
+                    Put(StampParts.Floor, x, floorY, z, surface, body);
 
         // ── the roof ──────────────────────────────────────────────────────────────────────────────────
         // <b>A building's roof is the union of its wings' roofs</b>, and never a max of their crowns: a max
@@ -265,7 +274,7 @@ public static class HouseStamper
                     // another wing's verge overhangs, the verge stands higher and the eave gives way — which
                     // it must, since an eave under a verge has no slope above it to catch anything from.
                     if (Overtopped(wing, roofed, field, x, z)) continue;
-                    Lay(field, x, z, body, slab, index);
+                    Lay(StampParts.Roof, field, x, z, body, slab, index);
                 }
 
 
@@ -292,7 +301,7 @@ public static class HouseStamper
         // rather than one that stopped at a wall.
         foreach (var (_, index, _, field, _, slab) in roofs)
             foreach (var (x, z) in marched[index].Keys)
-                Lay(field, x, z, body, slab, index);
+                Lay(StampParts.Roof, field, x, z, body, slab, index);
 
         // ── the walls ─────────────────────────────────────────────────────────────────────────────────
         // Storey by storey, each counting its own courses up from its own floor — so a band written at a
@@ -321,10 +330,10 @@ public static class HouseStamper
                         // where two wings meet, which is a corner the walls running into it turn at even
                         // though neither runs through it.
                         var turns = plan.OnCorner(x, z) || plan.OnInnerCorner(x, z);
-                        if (turns && corner is { } post) Put(x, y, z, post, plan);
-                        else if (storey.IsHead(course)) Put(x, y, z, storey.Head!, plan);
-                        else if (bayPost is not null && bays.Contains((x, z))) Put(x, y, z, bayPost, plan);
-                        else PutPart(x, y, z, wall, course - 1, plan);
+                        if (turns && corner is { } post) Put(StampParts.PostAndBeam, x, y, z, post, plan);
+                        else if (storey.IsHead(course)) Put(StampParts.Wall, x, y, z, storey.Head!, plan);
+                        else if (bayPost is not null && bays.Contains((x, z))) Put(StampParts.PostAndBeam, x, y, z, bayPost, plan);
+                        else PutCourse(StampParts.Wall, x, y, z, wall, course - 1, plan);
                     }
         }
 
@@ -343,10 +352,15 @@ public static class HouseStamper
                 Hosts(plan, storey.Wall ?? style.Wall, windows, bases[level]),
                 bays.Count == 0 ? null : (segment, along) => NearBay(bays, segment, along));
             foreach (var seat in seats)
-                HouseWindows.Cut(world, seat with { Sill = seat.Sill + bases[level] }, windows, floorY);
+                Cut(StampParts.Window, seat with { Sill = seat.Sill + bases[level] }, windows, floorY);
         }
 
         StampLevels();
+
+        void Cut(string part, WindowSeat seat, WindowStyle windows, int floor)
+        {
+            foreach (var block in HouseWindows.Cut(seat, windows, floor)) Set(part, block);
+        }
 
         // Whether the wall at one cell of one storey resolves to the block a window wants to be cut into. The
         // wall is asked rather than inspected: it is resolved exactly as the pass that laid it resolved it,
@@ -384,15 +398,15 @@ public static class HouseStamper
             {
                 if (!body.OnPerimeter(x, z)) continue;
                 for (var fill = top + 1; fill < field.Underside(x, z); fill++)
-                    if (style.Roof.Gable is { } gable) Put(x, fill, z, gable, body);
-                    else PutPart(x, fill, z, topWall, topWall.Extent - 1, body);
+                    if (style.Roof.Gable is { } gable) Put(StampParts.Gable, x, fill, z, gable, body);
+                    else PutCourse(StampParts.Gable, x, fill, z, topWall, topWall.Extent - 1, body);
             }
 
         foreach (var (_, _, roofed, field, top, _) in roofs) StampGableWindows(roofed, field, top);
         StampDoors();
 
         if (deck is { } porchDeck && style.Porch is { } porchStyle) StampPorch(porchDeck, porchStyle);
-        return doorway;
+        return new StampedHouse(Stamping.Stamp.Of(laid), doorway);
 
         // ── the window in the gable ───────────────────────────────────────────────────────────────────
         // One per face and centred, where a wall takes as many as its run will hold. A gable is a triangle:
@@ -435,8 +449,7 @@ public static class HouseStamper
 
                 // Seated from the wall top, which is the course the gable starts at and the datum an author is
                 // looking at when they place one — the floor is storeys away by then.
-                HouseWindows.Cut(
-                    world, new WindowSeat(wall, start, width, sill, height), windows, top);
+                Cut(StampParts.Gable, new WindowSeat(wall, start, width, sill, height), windows, top);
             }
         }
 
@@ -474,7 +487,7 @@ public static class HouseStamper
                     if (plan.OnPerimeter(x, z)) continue;         // the perimeter is wall
                     if (climb == (x, z)) continue;                // the way up
                     var surface = above.Surface?.At(plan.Ring(x, z));
-                    Put(x, slabY, z, surface ?? above.Deck!, plan);
+                    Put(StampParts.Floor, x, slabY, z, surface ?? above.Deck!, plan);
                 }
 
                 // The ladder: it stands in the storey below the hole and reaches the floor above, so a player
@@ -482,7 +495,7 @@ public static class HouseStamper
                 if (climb is { } shaft)
                     for (var y = floorY + bases[level] + 1; y <= slabY; y++)
                         if (y is > 0 and < VoxelWorld.MaxHeight)
-                            world.SetBlock(shaft.X, y, shaft.Z, Blocks.Ladder, LadderFacing(front));
+                            Set(StampParts.WayUp, new LaidBlock(shaft.X, y, shaft.Z, Blocks.Ladder, LadderFacing(front)));
 
                 LayBeams(plan, slabY);
             }
@@ -515,15 +528,15 @@ public static class HouseStamper
                 {
                     // Lying along the axis it runs out on, so the face pointing away from the building is the
                     // sawn one. Data 4 is the x axis and 8 the z axis, the same nibbles a laid log takes.
-                    world.SetBlock(cornerX + awayX * step, y, cornerZ, style.Beams.Block, wood | 4);
-                    world.SetBlock(cornerX, y, cornerZ + awayZ * step, style.Beams.Block, wood | 8);
+                    Set(StampParts.PostAndBeam, new LaidBlock(cornerX + awayX * step, y, cornerZ, style.Beams.Block, wood | 4));
+                    Set(StampParts.PostAndBeam, new LaidBlock(cornerX, y, cornerZ + awayZ * step, style.Beams.Block, wood | 8));
                 }
             }
         }
 
         // One column of a roof: its tread and whatever riser it needs under it, bordered on the roof's own
         // outermost ring and capped along the ridge when the style asks for a capped one.
-        void Lay(RoofField field, int x, int z, BuildingPlan ring, int slabBlock, int? owner = null,
+        void Lay(string part, RoofField field, int x, int z, BuildingPlan ring, int slabBlock, int? owner = null,
                  TerrainMaterial? laidIn = null)
         {
             var crown = field.Crown(x, z);
@@ -562,18 +575,18 @@ public static class HouseStamper
                 ? StairTop(field, material, isBody, x, crown, z)
                 : null;
             for (var y = from; y <= (slab || top is not null ? crown - 1 : crown); y++)
-                Put(x, y, z, material, ring, run: ridgeRun);
+                Put(part, x, y, z, material, ring, run: ridgeRun);
 
             // <b>A stair roof steps in stairs</b>, each climbing toward the slope's higher neighbour. Worn, a
             // stair on the slope is laid a whole block and one on the rim a slab, which is the grain and the
             // crumble a weathered roof shows. The ridge is never worn.
-            if (top is { } laid && crown >= lowest && crown is > 0 and < VoxelWorld.MaxHeight)
+            if (top is { } capped && crown >= lowest && crown is > 0 and < VoxelWorld.MaxHeight)
             {
-                var worn = laid.Slope && Worn(x, crown, z);
-                if (worn && isBody) Put(x, crown, z, material, ring, run: ridgeRun);
+                var worn = capped.Slope && Worn(x, crown, z);
+                if (worn && isBody) Put(part, x, crown, z, material, ring, run: ridgeRun);
                 else if (worn && RimSlab(material, x, crown, z) is { } crumbled)
-                    world.SetBlock(x, crown, z, crumbled.Id, crumbled.Data);
-                else world.SetBlock(x, crown, z, laid.Id, laid.Data);
+                    Set(part, new LaidBlock(x, crown, z, crumbled.Id, crumbled.Data));
+                else Set(part, new LaidBlock(x, crown, z, capped.Id, capped.Data));
             }
             // <b>A half course is cut from whatever that column is cut from.</b> The cubes under it already
             // take the verge on the roof's own rim, so writing the body's slab over them breaks the trim on
@@ -584,7 +597,7 @@ public static class HouseStamper
                 ? RimSlab(material, x, crown, z) ?? (slabBlock, style.Roof.SlabData & 0x7)
                 : (slabBlock, style.Roof.SlabData & 0x7);
             if (slab && crown >= lowest && crown is > 0 and < VoxelWorld.MaxHeight)
-                world.SetBlock(x, crown, z, course.Item1, course.Item2);
+                Set(part, new LaidBlock(x, crown, z, course.Item1, course.Item2));
 
             // <b>A column hanging outside the building is given a block of depth</b>: under a stair the same
             // stair upside down and turned the other way, under a slab the upper half of the course below, so
@@ -598,9 +611,9 @@ public static class HouseStamper
                 && (top is { Slope: false } || Worn(x, crown, z) || !Worn(x, crown - 1, z)))
             {
                 if (top is { } hanging && (!hanging.Slope || field.StepsDown(x, z)))
-                    world.SetBlock(x, crown - 1, z, hanging.Hung.Id, hanging.Hung.Data);
+                    Set(part, new LaidBlock(x, crown - 1, z, hanging.Hung.Id, hanging.Hung.Data));
                 else if (slab && field.StepsDown(x, z))
-                    world.SetBlock(x, crown - 1, z, course.Item1, course.Item2 | Blocks.SlabUpperHalf);
+                    Set(part, new LaidBlock(x, crown - 1, z, course.Item1, course.Item2 | Blocks.SlabUpperHalf));
             }
 
             // The course the walls under this column have to stop below. The wall pass runs after every roof
@@ -860,16 +873,16 @@ public static class HouseStamper
                         if (course == head)
                         {
                             var (headId, headData) = style.Doorway.Head.Piece(alongX, step, door.Width);
-                            world.SetBlock(x, floorY + course, z, headId, headData);
+                            Set(StampParts.Door, new LaidBlock(x, floorY + course, z, headId, headData));
                         }
                         else if (!fill.Opens)
                         {
-                            world.SetBlock(x, floorY + course, z, block, fill.Coloured && color >= 0 ? color : 0);
+                            Set(StampParts.Door, new LaidBlock(x, floorY + course, z, block, fill.Coloured && color >= 0 ? color : 0));
                             if (block != Blocks.Air) doorway.Add((x, floorY + course, z));
                         }
                         else if (course <= 2)
                         {
-                            world.SetBlock(x, floorY + course, z, block, Leaf(door, step, course));
+                            Set(StampParts.Door, new LaidBlock(x, floorY + course, z, block, Leaf(door, step, course)));
                             doorway.Add((x, floorY + course, z));
                         }
                         // A leaf is two blocks tall, so the courses above it and under the head stay wall.
@@ -915,7 +928,7 @@ public static class HouseStamper
             for (var x = canopy.MinX; x <= canopy.MaxX; x++)
                 for (var z = canopy.MinZ; z <= canopy.MaxZ; z++)
                     if (!body.Holds(x, z))                    // the house roofs its own footprint
-                        Lay(canopy, x, z, porch, style.Roof.Slab, laidIn: porchStyle.Canopy);
+                        Lay(StampParts.Porch, canopy, x, z, porch, style.Roof.Slab, laidIn: porchStyle.Canopy);
 
             // A post stands on the deck, so it takes the ground storey's wall where the style names no post —
             // the storey it is actually beside, not the one at the top of the building.
@@ -923,13 +936,13 @@ public static class HouseStamper
             var postMaterial = groundPost ?? groundWall.At(groundWall.Extent - 1).Material;
             foreach (var (x, z) in posts)
                 for (var y = floorY + 1; y < canopy.Underside(x, z); y++)
-                    Put(x, y, z, postMaterial, porch);
+                    Put(StampParts.Porch, x, y, z, postMaterial, porch);
 
             if (porchStyle.RailBlock <= 0) return;
             var posted = posts.ToHashSet();
             foreach (var (x, z) in PorchRail(porch, outer))
                 if (!posted.Contains((x, z)) && !FrontsDoor(x, z))
-                    world.SetBlock(x, floorY + 1, z, porchStyle.RailBlock);
+                    Set(StampParts.Porch, new LaidBlock(x, floorY + 1, z, porchStyle.RailBlock, 0));
 
             // The way in. A rail that ran unbroken across the front would be a porch with a door behind it and
             // no way onto the step, so the door's own run is left open through every rail it crosses.

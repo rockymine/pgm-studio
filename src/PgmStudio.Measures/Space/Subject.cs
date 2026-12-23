@@ -1,4 +1,5 @@
 using PgmStudio.Geom;
+using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
 namespace PgmStudio.Measures;
@@ -67,6 +68,6 @@ public readonly record struct Subject(SubjectKind Kind, string? Word = null, str
 
     /// <summary>Every column holding a block of a thing of <paramref name="kind"/>, or of a part named <paramref name="part"/>.</summary>
     public static IReadOnlySet<(int X, int Z)> Columns(WorldProvenance record, string kind, string? part = null) =>
-        record.Every.Where(entry => entry.Held.Piece.Kind == kind || (part is not null && entry.Held.Part == part))
+        record.Every.Where(entry => entry.Held.Piece.Kind == kind || (part is not null && StampParts.Within(entry.Held.Part, part)))
             .Select(entry => entry.Cell).ToHashSet();
 }
