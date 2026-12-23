@@ -146,13 +146,14 @@ Columns.Of(ColumnRect)	A4	Every column of rect.
 Columns.Of(IEnumerable<Column>)	A4	The set of columns; a column named twice is held once.	
 Columns.Of(IReadOnlyCollection<ColumnRect>)	A4	Every column of any of rects.	
 Columns.Overlaps(Columns)	A4	Whether the two sets share at least one column.	
-Columns.Reached(IEnumerable<Column>,Neighbours)	A4	The held columns a path of neighbours steps through the set joins to one of seeds; a seed the set does not hold starts nothing.	
+Columns.Reached(IEnumerable<Column>,Neighbours,Func<Column,Column,bool>?)	A4	The held columns a path of neighbours steps through the set joins to one of seeds; a seed the set does not hold starts nothing.	
 Columns.Rim(Neighbours)	A4	The columns of the set that have a neighbours step to a column outside it: its rim, round its outside and round every hole.	
 Columns.Rings(int,Neighbours)	A4	The set and the rings round it, out to count steps: entry k holds the columns whose fewest neighbours steps to the set number exactly k, so entry 0 is the set itself.	
 Columns.RunsAlong(ColumnRect)	A4	How many unbroken runs of held columns lie along line, a rectangle one column wide or one column deep, read from its low end.	
 Columns.Shifted(int,int)	A4	Every column moved by dx and dz.	
 Columns.Shrunk(int,Neighbours)	A4	The set shrunk by steps steps: a column stays while every neighbours step from it is held.	
 Columns.Squares(int)	A4	The columns of the set that a size by size square lying wholly inside it covers: where the set is at least that wide both ways at once.	
+Columns.StepsFrom(IEnumerable<Column>,int?)	A4	How many edge steps through the set each held column lies from the nearest of seeds, a held seed answering 0.	
 Columns.StepsIn(Neighbours,ColumnRect?,int?)	A4	How many edge steps each held column lies in from the set's rim, the rim answering 0.	
 Columns.Stretches(int)	A4	The set's connected parts of at least floor columns, largest first and then by middle, and how many were smaller.	
 Columns.Union(Columns)	A4	The columns either set holds.	
@@ -659,6 +660,7 @@ Span.FromLast(int,int)	A1	The run from first to last, both blocks inside it.
 Span.IsEmpty	A1	Whether it holds no block.	
 Span.Last	A1	The last block it holds.	
 Span.Length	A1	The blocks it holds, none where it is empty.	
+Span.Merged(IEnumerable<Span>)	A1	The runs in order, overlapping and touching ones as one.	
 Span.Multiples(int)	A1	Every block it holds that is a multiple of step, lowest first.	
 Span.Offset(int)	A1	How many blocks at lies past the first.	
 Span.Shared(Span)	A1	The blocks the two runs share, negative by the gap between them where they share none.	

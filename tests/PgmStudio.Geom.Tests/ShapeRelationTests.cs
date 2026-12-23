@@ -130,4 +130,20 @@ public sealed class ShapeRelationTests
         await Assert.That(diagonal.Contact).IsEqualTo(ShapeContact.Corner);
         await Assert.That(diagonal.Joins).IsFalse();
     }
+
+    [Test]
+    [Arguments(4, 3, 8, 7, Side.East, 3, 7)]
+    [Arguments(-4, 3, 0, 7, Side.West, 3, 7)]
+    [Arguments(1, 10, 9, 12, Side.South, 1, 4)]
+    [Arguments(1, -2, 9, 0, Side.North, 1, 4)]
+    public async Task The_shared_edge_is_the_side_of_the_first_and_the_run_both_hold(int minX, int minZ, int maxX, int maxZ, Side side, int from, int to) =>
+        await Assert.That(ShapeRelation.SharedEdge(new ColumnRect(0, 0, 4, 10), new ColumnRect(minX, minZ, maxX, maxZ))).IsEqualTo(new EdgeSpan(side, new Span(from, to)));
+
+    [Test]
+    public async Task Rectangles_apart_overlapping_or_meeting_at_a_corner_share_no_edge()
+    {
+        var first = new ColumnRect(0, 0, 4, 4);
+        foreach (var second in new ColumnRect[] { new(5, 0, 9, 4), new(4, 4, 8, 8), new(2, 0, 6, 4) })
+            await Assert.That(ShapeRelation.SharedEdge(first, second)).IsNull();
+    }
 }

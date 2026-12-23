@@ -136,10 +136,9 @@ public sealed class Columns : IReadOnlyCollection<Column>, IEquatable<Columns>
     /// <summary>The column holding the mean of the held columns' centres, itself held or not.</summary>
     public Column Middle => Column.Holding(this.Average(column => column.X + 0.5), this.Average(column => column.Z + 0.5));
 
-    /// <summary>The held columns a path of <paramref name="neighbours"/> steps through the set joins to one of
-    /// <paramref name="seeds"/>; a seed the set does not hold starts nothing.</summary>
-    public Columns Reached(IEnumerable<Column> seeds, Neighbours neighbours = Neighbours.Four) =>
-        Of(Flood(seeds.Where(Contains), new ulong[_bits.Length], neighbours, joins: null));
+    /// <summary>The held columns that steps allowed by <paramref name="joins"/> join to one of <paramref name="seeds"/>.</summary>
+    public Columns Reached(IEnumerable<Column> seeds, Neighbours neighbours = Neighbours.Four, Func<Column, Column, bool>? joins = null) =>
+        Of(Flood(seeds.Where(Contains), new ulong[_bits.Length], neighbours, joins));
 
     /// <summary>Whether edge steps through the set, clear of <paramref name="without"/>, join <paramref name="from"/> to <paramref name="to"/>.</summary>
     public bool Joins(IEnumerable<Column> from, Columns to, Columns without)
@@ -194,27 +193,25 @@ public sealed class Columns : IReadOnlyCollection<Column>, IEquatable<Columns>
         return part;
     }
 
-    /// <summary>How many edge steps each held column lies in from the set's rim, the rim answering 0. A column is
-    /// on the rim when one of its <paramref name="rim"/> neighbours is not held, or lies outside
-    /// <paramref name="within"/> where that is given; the count then runs inward across edge steps through held
-    /// columns. Where <paramref name="most"/> is given the count stops there, and a column further in is
-    /// left out.</summary>
-    public Dictionary<(int X, int Z), int> StepsIn(Neighbours rim = Neighbours.Four, ColumnRect? within = null, int? most = null)
+    /// <summary>How many edge steps each held column lies in from the rim, up to <paramref name="most"/>.</summary>
+    public Dictionary<(int X, int Z), int> StepsIn(Neighbours rim = Neighbours.Four, ColumnRect? within = null, int? most = null) =>
+        StepsFrom(this.Where(column => column.Beside(rim).Any(next => !Contains(next) || (within is { } frame && !frame.Contains(next)))), most);
+
+    /// <summary>How many edge steps through the set each held column lies from the nearest of <paramref name="seeds"/>.</summary>
+    /// <param name="seeds">The columns that answer 0.</param>
+    /// <param name="most">The count it stops at, or null.</param>
+    public Dictionary<(int X, int Z), int> StepsFrom(IEnumerable<Column> seeds, int? most = null)
     {
         var steps = new Dictionary<(int X, int Z), int>(Count);
         var frontier = new Queue<Column>();
-        foreach (var column in this)
-            if (column.Beside(rim).Any(next => !Contains(next) || (within is { } frame && !frame.Contains(next))))
-            {
-                steps[(column.X, column.Z)] = 0;
-                frontier.Enqueue(column);
-            }
+        foreach (var seed in seeds)
+            if (Contains(seed) && steps.TryAdd(seed, 0)) frontier.Enqueue(seed);
         while (frontier.TryDequeue(out var column))
         {
-            var next = steps[(column.X, column.Z)] + 1;
+            var next = steps[column] + 1;
             if (next > most) continue;
             foreach (var beside in column.Beside())
-                if (Contains(beside) && steps.TryAdd((beside.X, beside.Z), next)) frontier.Enqueue(beside);
+                if (Contains(beside) && steps.TryAdd(beside, next)) frontier.Enqueue(beside);
         }
         return steps;
     }
