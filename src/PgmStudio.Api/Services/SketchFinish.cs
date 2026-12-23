@@ -20,7 +20,7 @@ namespace PgmStudio.Api.Services;
 /// to.</para>
 /// <para><b>Islands</b> — How many landmasses those columns fall into.</para></summary>
 public sealed record SketchFinished(
-    Refusal? Refusal, int Cells = 0, int Islands = 0, Findings? Complaints = null);
+    Refusal? Refusal, int Cells = 0, int Islands = 0, Findings? Judged = null);
 
 /// <summary>A drawing judged and rasterized, before anything about it is written: either the refusal finishing
 /// it would answer, or the columns and landmasses a finish writes, with what the board complained about.</summary>

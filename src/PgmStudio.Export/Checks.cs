@@ -41,19 +41,21 @@ public static class Checks
     public static Findings Run(CheckStation station, object input) =>
         new([.. Each(station, input).SelectMany(asked => asked.Findings)]);
 
-    /// <summary>Ask every check of <paramref name="station"/> that reads <paramref name="input"/>, in order, and
-    /// answer each one's gate with what it raised: what a caller reads to name the first gate that refuses.</summary>
+    /// <summary>Every check of <paramref name="station"/> that reads <paramref name="input"/>, in order: its gate
+    /// and what it raised.</summary>
     public static IReadOnlyList<(string Gate, Findings Findings)> Each(CheckStation station, object input) =>
         [.. Registered.Value
             .Where(entry => entry.Station == station && entry.Reads.IsInstanceOfType(input))
             .Select(entry => (entry.Gate, new Findings((IEnumerable<Finding>)entry.Method.Invoke(null, [input])!)))];
 
-    /// <summary>The first gate among <paramref name="asked"/> that refuses, with what it refused, or null where
-    /// none does: the gate a refusal is named by.</summary>
-    public static (string Gate, IReadOnlyList<Finding> Refusals)? FirstRefusing(IReadOnlyList<(string Gate, Findings Findings)> asked) =>
-        asked.FirstOrDefault(entry => entry.Findings.Refuses) is { Gate: { } gate } refusing
-            ? (gate, [.. refusing.Findings.Refusals])
-            : null;
+    /// <summary>The refusal of every gate among <paramref name="asked"/> that refuses, each finding with its gate, or null.</summary>
+    public static Refusal? Refused(IEnumerable<(string Gate, Findings Findings)> asked)
+    {
+        var refusing = asked.Where(entry => entry.Findings.Refuses).ToList();
+        return refusing.Count == 0 ? null
+            : new Refusal(409, string.Join("; ", refusing.Select(entry => entry.Gate).Distinct()),
+                [.. refusing.SelectMany(entry => entry.Findings.Refusals.Select(finding => finding with { Gate = entry.Gate }))]);
+    }
 
     /// <summary>Every station a check is registered at, and the gates each names, in the checks' order.</summary>
     public static IReadOnlyList<(CheckStation Station, IReadOnlyList<string> Gates)> Gates() =>
