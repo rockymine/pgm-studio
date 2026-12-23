@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace PgmStudio.Vocabulary;
 
 /// <summary>The blocks a finding is about: how many, the box around them and the first of them.</summary>
@@ -20,5 +22,6 @@ public sealed record FoundBlocks(int Count, int[] Min, int[] Max, IReadOnlyList<
             [.. blocks.Take(most).Select(block => new[] { block.X, block.Y, block.Z })]);
 
     /// <summary>The count and the box in words: "3 blocks from (1, 2, 3) to (1, 4, 3)".</summary>
+    [JsonIgnore]
     public string Words => $"{(Count == 1 ? "1 block" : $"{Count} blocks")} from ({string.Join(", ", Min)}) to ({string.Join(", ", Max)})";
 }

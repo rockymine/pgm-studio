@@ -185,6 +185,7 @@ public class FindingsTests
             .IsEquivalentTo(new[] { "blocks", "cites", "field", "group", "message", "name", "rule", "severity", "stage", "subjects" });
         await Assert.That(full["severity"].GetString()).IsEqualTo("complaint");
         await Assert.That(full["cites"].GetString()).IsEqualTo("G172");
+        await Assert.That(full["blocks"].EnumerateObject().Select(part => part.Name)).IsEquivalentTo(["count", "min", "max", "listed"]);
     }
 
     /// <summary>The two computed properties are answers to questions the wire already carries — the subjects
