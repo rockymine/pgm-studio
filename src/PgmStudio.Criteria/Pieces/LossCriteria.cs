@@ -24,6 +24,12 @@ public static class LossCriteria
         new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Ratio, MeasuredPlaces.LostByAProp),
         Severity.Decline, [Limit.Most("trunk lost", 0, MeasureUnit.Share)], Against: StampParts.Trunk);
 
+    /// <summary>A tree's trunk stands over the ground.</summary>
+    public static readonly Criterion TrunkOverGround = Criterion.Complaint("trunk over the ground", CriteriaGroups.Pieces,
+        "The ground holds no block of a tree's trunk.", Subject.Each(PieceKinds.Tree, StampParts.Trunk),
+        new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.Lost),
+        Limit.Most("trunk in the ground", 0, MeasureUnit.Count, "blocks")) with { Against = Other.AnyOf(PieceKinds.OfTheGround) };
+
     /// <summary>A tree loses at most the share <see cref="CrownLoss"/> of its crown to other pieces.</summary>
     public static readonly Criterion TreeKeepsItsCrown = Criterion.Complaint("tree keeps its crown", CriteriaGroups.Pieces,
         "A tree loses at most the share CrownLoss of its crown to other pieces.", Subject.Map with { Only = [PieceKinds.Tree] },
@@ -42,7 +48,7 @@ public static class LossCriteria
         new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.Foreign), Limit.Most("foreign blocks", 0, MeasureUnit.Count, "blocks"));
 
     /// <summary>The criteria on what a prop loses, asked at its placement too.</summary>
-    public static readonly IReadOnlyList<Criterion> OfProps = [PropKeepsItsBlocks, TreeKeepsItsTrunk, TreeKeepsItsCrown, TreeKeepsItsFoot];
+    public static readonly IReadOnlyList<Criterion> OfProps = [PropKeepsItsBlocks, TreeKeepsItsTrunk, TrunkOverGround, TreeKeepsItsCrown, TreeKeepsItsFoot];
 
     /// <summary>Every criterion on what one piece takes from another.</summary>
     public static readonly IReadOnlyList<Criterion> All = [.. OfProps, InsideKeptClear];

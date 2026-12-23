@@ -457,6 +457,10 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   so that the seat query (`ClaimRaster`) and the build ask one list. The proof is the count per check on the stored
   boards: today site dug 9, ground taken 5 and not level 1 for buildings. `docs/world-export/sketch-world-export.md`.
 
+- [ ] **WE254 — A block without an owner is no stand-in for the ground.** `TreeOperations.Kept` lists what stands in a tree's
+  way by the piece that owns it, and gives a block the record does not know to `GroundSteps.Rest`. Once every course of the
+  ground is a piece, the fallback goes and an ownerless block is a fault. `docs/world-export/sketch-world-export.md`.
+
 - [ ] **RP130 — A scale word is read once.** The isometric reads
   (`BoardIsometricEndpoint`) and the terrain preview (`TerrainPreviewEndpoints`) each clamp `scale` by hand. Give them one
   reader that takes the least, the most and the absent value. `docs/world-scan/read-backs.md`.

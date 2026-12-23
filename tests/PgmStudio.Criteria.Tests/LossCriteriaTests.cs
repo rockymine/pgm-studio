@@ -29,6 +29,20 @@ public sealed class LossCriteriaTests
     }
 
     [Test]
+    [Arguments(PieceKinds.Shape, "trunk over the ground", 2.0)]
+    [Arguments(PieceKinds.House, "tree keeps its trunk", 0.667)]
+    public async Task A_trunk_block_is_counted_by_whether_ground_or_another_piece_took_it(string by, string broken, double measured)
+    {
+        var record = new WorldProvenance();
+        record.Lay(0, 0, 1, 3, new PieceId(PieceKinds.Tree, "oak", 0), StampParts.Trunk);
+        record.Lay(0, 0, 1, 2, new PieceId(by, "taker", 0));
+
+        var fault = Failing.Of(new Space(record), LossCriteria.All).Single();
+
+        await Assert.That((fault.Criterion.Name, fault.Measured)).IsEqualTo((broken, (double?)measured));
+    }
+
+    [Test]
     [Arguments(7, 9, "")]
     [Arguments(6, 9, "prop keeps its blocks")]
     public async Task A_boulder_that_lost_over_a_third_of_its_blocks_is_complained_about(int floor, int top, string broken)

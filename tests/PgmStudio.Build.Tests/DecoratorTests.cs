@@ -673,37 +673,52 @@ public sealed class DecoratorTests
 
     /// <summary>A plate with a wall standing on it `gap` blocks east of the origin, taller than anything these
     /// tests place, so the obstruction is the wall rather than the top of it.</summary>
-    /// <summary>A tree seated on one low column is written into the ground around it: its trunk stands free and its crown
-    /// may lose blocks, but ground over the trunk itself turns it away.</summary>
+    /// <summary>A tree seated on one low column is written into the ground around it: it is placed as it falls, and every
+    /// block of its trunk in the ground is counted in one complaint.</summary>
     [Test]
+    [Arguments(9, 0, true)]
     [Arguments(0, 1, false)]
-    [Arguments(9, 1, true)]
     [Arguments(0, 0, false)]
-    public async Task A_tree_is_placed_with_a_buried_crown_and_not_with_a_block_in_its_trunk(int rise, int trees, bool complained)
+    public async Task A_tree_in_the_ground_is_placed_and_the_blocks_of_its_trunk_there_are_named(int rise, int inTrunk, bool cut)
     {
         var (world, top) = Sunken(rise);
-        if (trees == 0) world.SetBlock(-1, 10, 0, Blocks.Stone);
+        if (inTrunk > 0) world.SetBlock(-1, 10, 0, Blocks.Stone);
         var report = Decorator.Decorate(world, Context(top,
             [new TreeProp { Id = "oak", X = -1, Z = 0, Seed = 7, Style = new TreeStyle { Species = "oak", Height = 10 } }]));
 
-        await Assert.That(report.Trees).IsEqualTo(trees);
-        await Assert.That(report.Declines.Any(finding => finding.Name == "tree keeps its crown" && finding.Severity == Severity.Complaint)).IsEqualTo(complained);
-        await Assert.That(report.Declines.Any(finding => finding.Name == "tree keeps its trunk" && finding.Severity == Severity.Decline)).IsEqualTo(trees == 0);
-        await Assert.That(world.GetBlock(-1, 9, 0).Id == Blocks.Log).IsEqualTo(trees == 1);
+        await Assert.That(report.Trees).IsEqualTo(1);
+        var said = report.Declines.Where(finding => finding.Name == "trunk over the ground").ToList();
+        await Assert.That(said.Select(finding => (finding.Severity, finding.Measured!.Value))).IsEquivalentTo(
+            inTrunk > 0 ? new[] { ((Severity?)Severity.Complaint, (double)inTrunk) } : []);
+        await Assert.That(report.Declines.Any(finding => finding.Rule == DressingRules.PropCut)).IsEqualTo(cut);
+    }
+
+    /// <summary>Ground a stroke painted is ground: the tree stands and its trunk there is a complaint.</summary>
+    [Test]
+    public async Task A_trunk_in_ground_a_stroke_painted_is_placed_with_a_complaint()
+    {
+        var (world, top) = Sunken(0);
+        var record = new WorldProvenance();
+        Commit.Write(world, record, BuildOperations.Place, new PieceId(PieceKinds.Stroke, "soil", 0), [(null, [new LaidBlock(-1, 10, 0, 3, 0)])]);
+        var report = Decorator.Decorate(world, Context(top,
+            [new TreeProp { Id = "oak", X = -1, Z = 0, Seed = 7, Style = new TreeStyle { Species = "oak", Height = 10 } }]), record);
+
+        await Assert.That(report.Trees).IsEqualTo(1);
+        await Assert.That(report.Declines.Count(finding => finding is { Name: "trunk over the ground", Severity: Severity.Complaint })).IsEqualTo(1);
     }
 
     /// <summary>The foot may stand in ground that rises a course under it.</summary>
     [Test]
-    public async Task A_wide_trunk_on_a_step_of_one_course_is_placed_and_on_two_is_not()
+    [Arguments(1, 0)]
+    [Arguments(2, 2)]
+    public async Task A_wide_trunk_on_a_step_counts_its_blocks_over_the_foot(int rise, int inTrunk)
     {
-        foreach (var (rise, trees) in new[] { (1, 1), (2, 0) })
-        {
-            var (world, top) = Stepped(rise);
-            var report = Decorator.Decorate(world, Context(top,
-                [new TreeProp { Id = "dark", X = -1, Z = 5, Seed = 7, Style = new TreeStyle { Species = "dark oak", Height = 10 } }]));
+        var (world, top) = Stepped(rise);
+        var report = Decorator.Decorate(world, Context(top,
+            [new TreeProp { Id = "dark", X = -1, Z = 5, Seed = 7, Style = new TreeStyle { Species = "dark oak", Height = 10 } }]));
 
-            await Assert.That(report.Trees).IsEqualTo(trees);
-        }
+        await Assert.That(report.Trees).IsEqualTo(1);
+        await Assert.That(report.Declines.Where(finding => finding.Name == "trunk over the ground").Sum(finding => finding.Measured!.Value)).IsEqualTo(inTrunk);
     }
 
     /// <summary>And a tree beside a step it merely stands over says nothing: being clipped is not the fault,

@@ -143,7 +143,7 @@ public static class PropSeating
                 worst = (severed, blocked, landed.Count, wanted.Count, stoppedAt);
         }
 
-        var buried = seats.All(seat => seat.Body.All(block => block.Part is null)) && worst.Wanted > 0 && worst.Blocked >= worst.Wanted * DressingLimits.ClipBlockedShare;
+        var buried = worst.Wanted > 0 && worst.Blocked >= worst.Wanted * DressingLimits.ClipBlockedShare;
         if (!whole && (worst.Severed >= DressingLimits.ClipSevered || buried))
         {
             var broken = new List<string>();
