@@ -122,6 +122,13 @@ A refusal is the gate's label, one sentence, and the findings:
 `error` names the **gate**, so a client can show something before it reads a finding. `message` is the
 findings' sentences joined with `; `.
 
+**An export names every gate that refuses it.** All the gates are asked before one stops the export, so `error` joins
+their names with `; ` and `findings` holds what each refused. A build that ended early has no finished map to ask, and
+only the board's play rules are asked beside it.
+
+**A request with `format=text` is refused in text**: the gate's label on the first line, then each finding on a line of
+its own, as `Finding.Line` writes it.
+
 **The status code says what kind of request failed.** 400 is a document wrong as posted, 404 a subject the
 studio does not have, 409 a well-formed request that conflicts with the map's state, 422 one that cannot be
 processed, and 500 a fault of the studio's own. Each route declares its codes through `Answers.Refuses`, so the
@@ -130,11 +137,14 @@ schema at `/api/openapi/v1.json` carries them.
 **Every failure under `/api` answers this envelope.** `Refusals` writes all of them, the binder's included: a
 request that will not read answers `RQ1` per field, named as the wire spells it. A caller writes one parser.
 
+**A request no route takes answers it too.** `UnroutedRequest` answers 404 for a path the studio does not have, 405 with
+the verbs the path takes in `Allow`, and 415 for a content type the route does not read.
+
 ## What a success carries
 
 **Complaints and declines ride a success under `warnings`.** A 2xx JSON object carries the key when something was
 complained about or declined, and no key when nothing was, so a caller reads `warnings ?? []`. Middleware writes
-it over whatever the route answered, so a route that ran a gate never drops a complaint.
+it over whatever the route answered, so a route that ran a gate never drops a complaint or a decline.
 
 **A success that is not JSON carries the header `Pgm-Warnings`**, the count and then each rule id once:
 `3 DR-CLAIM DR-KEEP`. A finding without an id is named there by its name joined by hyphens. The export zip and the XML route answer it, and the zip also holds
@@ -144,7 +154,7 @@ it over whatever the route answered, so a route that ran a gate never drops a co
 `…/xml` take `override=true`, and then no station's refusal stops them: each rides on the success as a complaint
 under its own rule, behind one `EX10` naming the rules that refused. A refusal that leaves nothing to write,
 such as `SK2`, still stops the export, and an export that cannot be written past what a refusal found answers
-that refusal.
+the refusals raised up to there.
 
 **A rule that was never asked rides on `Pgm-Unwalked`.** A partial write to the sketch skips the rules that walk
 every column of the board and names them there, and `GET /map/{slug}/findings` answers them on demand.

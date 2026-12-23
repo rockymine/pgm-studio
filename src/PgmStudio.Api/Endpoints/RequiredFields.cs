@@ -27,6 +27,11 @@ internal sealed class RequiredFields : IGlobalPreProcessor
 {
     public async Task PreProcessAsync(IPreProcessorContext context, CancellationToken ct)
     {
+        if (context.HasValidationFailures && TextAnswer.Wanted(context.HttpContext))
+        {
+            await Refusals.UnboundAsync(context.HttpContext, context.ValidationFailures, ct);
+            return;
+        }
         if (context.Request is not { } request) return;
 
         var missing = request.GetType()

@@ -120,7 +120,7 @@ public sealed class SketchRoomStyleDeleteEndpoint(MapRepository repo, MapArtifac
         if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
         var part = Route<string>("part")!;
         var layoutJson = await SketchPartWrite.LayoutOf(artifacts, map.Id, ct);
-        if (!SketchFinishWrite.Binds(layoutJson, part)) { await Send.NotFoundAsync(ct); return; }
+        if (!SketchFinishWrite.Binds(layoutJson, part)) { await Refusals.NotFoundAsync(HttpContext, "house of the room part", ct, part); return; }
 
         var written = await SketchPartWrite.StoreAsync(HttpContext, artifacts, map.Id,
             SketchFinishWrite.WithRoomStyle(layoutJson, part, null, unbind: true), part, ct);
@@ -146,7 +146,7 @@ public sealed class SketchBiomeReadEndpoint(MapRepository repo, MapArtifactStore
         if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
         var layoutJson = await SketchPartWrite.LayoutOf(artifacts, map.Id, ct) ?? "{}";
         var stated = SketchLayout.Stated(layoutJson)?.Biome;
-        if (stated is null) { await Send.NotFoundAsync(ct); return; }
+        if (stated is null) { await Refusals.NotFoundAsync(HttpContext, "biome field of the map", ct); return; }
 
         var field = SketchFinishWrite.BiomeStated(stated.Value.GetRawText());
         if (field is null)
@@ -210,7 +210,7 @@ public sealed class SketchBiomeDeleteEndpoint(MapRepository repo, MapArtifactSto
     {
         if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
         var layoutJson = await SketchPartWrite.LayoutOf(artifacts, map.Id, ct);
-        if (!SketchFinishWrite.HasBiome(layoutJson)) { await Send.NotFoundAsync(ct); return; }
+        if (!SketchFinishWrite.HasBiome(layoutJson)) { await Refusals.NotFoundAsync(HttpContext, "biome field of the map", ct); return; }
 
         var written = await SketchPartWrite.StoreAsync(HttpContext, artifacts, map.Id,
             SketchFinishWrite.WithBiome(layoutJson, null), "biome", ct);

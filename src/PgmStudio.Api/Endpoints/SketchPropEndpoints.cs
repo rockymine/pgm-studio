@@ -68,7 +68,6 @@ public sealed class SketchPropCreateEndpoint(MapRepository repo, MapArtifactStor
         var outcome = await SketchPropWrite.RunAsync(repo, artifacts, HttpContext, ct,
             doc => DressingEdit.Add(doc, SketchDressingWrite.Stated(body, doc)));
         if (outcome.IsAnswered) return;
-        if (outcome.IsMissing) { await Send.NotFoundAsync(ct); return; }
         await Send.OkAsync(new PropWrittenDto(outcome.Id), ct);
     }
 }
@@ -92,7 +91,7 @@ public sealed class SketchPropUpdateEndpoint(MapRepository repo, MapArtifactStor
         var outcome = await SketchPropWrite.RunAsync(repo, artifacts, HttpContext, ct,
             doc => DressingEdit.Replace(doc, Route<string>("propId")!, SketchDressingWrite.Stated(body, doc)));
         if (outcome.IsAnswered) return;
-        if (outcome.IsMissing) { await Send.NotFoundAsync(ct); return; }
+        if (outcome.IsMissing) { await Refusals.NotFoundAsync(HttpContext, "prop", ct, Route<string>("propId")); return; }
         await Send.OkAsync(new PropWrittenDto(outcome.Id), ct);
     }
 }
@@ -114,7 +113,7 @@ public sealed class SketchPropDeleteEndpoint(MapRepository repo, MapArtifactStor
         var outcome = await SketchPropWrite.RunAsync(repo, artifacts, HttpContext, ct,
             doc => DressingEdit.Remove(doc, Route<string>("propId")!));
         if (outcome.IsAnswered) return;
-        if (outcome.IsMissing) { await Send.NotFoundAsync(ct); return; }
+        if (outcome.IsMissing) { await Refusals.NotFoundAsync(HttpContext, "prop", ct, Route<string>("propId")); return; }
         await Send.OkAsync(new PropWrittenDto(outcome.Id), ct);
     }
 }
