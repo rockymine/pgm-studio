@@ -55,7 +55,7 @@ public static class FrontlineBoxEmitter
         };
         if (arms.Count != form.Arms() || (form is CompoundForm.L && arms[0].Length <= spine - arms[0].Length))
         {
-            refused = FillFindings.NotBuilt($"The form {form.Word()} has {form.Arms()} arms, and a single one is wider than the notch beside it; this spine is {spine} cells long.");
+            refused = FillFindings.NotBuilt($"form {form.Word()} has {form.Arms()} arms, one alone wider than the notch beside it, and the spine is {spine} cells long");
             return null;
         }
         try

@@ -22,7 +22,7 @@ public static class HubBoxEmitter
         }
         if (arms is null)
         {
-            refused = FillFindings.NotBuilt($"A hub {width} cells wide has no room for the arms of the form {hub.Form.Word()} at a lane of {lane}.");
+            refused = FillFindings.NotBuilt($"hub {width} cells wide has no room for the arms of the form {hub.Form.Word()} at a lane of {lane} cells");
             return null;
         }
         try
