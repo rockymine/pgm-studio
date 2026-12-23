@@ -85,7 +85,7 @@ public static class DestroyableSuggester
     /// structure.</para></summary>
     public const int MinSeparation = 16;
 
-    /// <summary>Propose every destroyable in a decoded world (block position → id, air absent).</summary>
+    /// <summary>Every destroyable of a decoded world, given as the id at each block that holds one.</summary>
     public static List<DestroyableSuggestion> Gather(IReadOnlyDictionary<BlockPlace, int> world)
     {
         var surface = Surface(world);
@@ -158,8 +158,6 @@ public static class DestroyableSuggester
         return Math.Sqrt(dx * dx + dy * dy + dz * dz);
     }
 
-    /// <summary>Topmost block per column. Air is absent from a reading, so the highest key a column holds is
-    /// its surface; a column the world does not reach has none.</summary>
     private static Dictionary<Column, int> Surface(IReadOnlyDictionary<BlockPlace, int> world)
     {
         var top = new Dictionary<Column, int>();
@@ -194,8 +192,6 @@ public static class DestroyableSuggester
         mass.Min(c => c.X), mass.Min(c => c.Y), mass.Min(c => c.Z),
         mass.Max(c => c.X), mass.Max(c => c.Y), mass.Max(c => c.Z));
 
-    /// <summary>Same-material blocks in the neighbourhood that are not the mass itself, counted no further
-    /// than <see cref="SameNearbyCap"/>.</summary>
     private static int SameWithin(BlockCuboid box, List<BlockPlace> mass,
                                   Dictionary<Column, List<BlockPlace>> buckets)
     {
@@ -219,10 +215,6 @@ public static class DestroyableSuggester
         return same;
     }
 
-    /// <summary>The median terrain height of the ring around the mass — the columns the neighbourhood covers
-    /// that the mass's own footprint does not, so the structure cannot raise the ground it is measured
-    /// against. A ring the world does not reach reads as the mass's own underside, which is an elevation of
-    /// zero rather than a proposal made on nothing.</summary>
     private static int RingHeight(BlockCuboid box, Dictionary<Column, int> surface)
     {
         var heights = new List<int>();

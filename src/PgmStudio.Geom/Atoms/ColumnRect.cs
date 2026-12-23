@@ -152,8 +152,7 @@ public readonly record struct ColumnRect(int MinX, int MinZ, int MaxX, int MaxZ)
     /// a <see cref="BlockCuboid"/>, which ends one past its last block.</summary>
     public BlockCuboid Box(int minY, int maxY) => BlockCuboid.FromLast(MinX, minY, MinZ, MaxX - 1, maxY, MaxZ - 1);
 
-    /// <summary>The smallest rect holding every one of <paramref name="columns"/>, which must not be empty —
-    /// the footprint a read of a world's columns is drawn over.</summary>
+    /// <summary>The smallest rect holding every one of <paramref name="columns"/>, which hold at least one.</summary>
     public static ColumnRect Around(IEnumerable<Column> columns)
     {
         int minX = int.MaxValue, minZ = int.MaxValue, maxX = int.MinValue, maxZ = int.MinValue;

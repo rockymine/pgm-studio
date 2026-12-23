@@ -79,9 +79,8 @@ public static class MonumentSliceExtractor
             .Where(e => footprint.Contains((e.Fx, e.Fz)))
             .Select(e => (e.Fx, e.Fy, e.Fz, Nbt: e.En)).ToList();
 
-        // Associate each candidate entity to the in-slice cell its [feet, feet+EntityReach] span
-        // covers nearest the monument block — so a wool-indicator armour stand standing below the
-        // monument lands on the cell its head reaches (ties resolve to the lower cell).
+        // An entity is given to the cell nearest the monument block among those its feet to its reach cover.
+        // The lower cell wins a tie.
         var entitiesByCell = new Dictionary<(string, int, int, int), List<NbtCompound>>();
         foreach (var m in monuments)
             foreach (var (fx, fy, fz, en) in candidates)

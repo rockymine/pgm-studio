@@ -234,11 +234,8 @@ public static class XmlChecks
     private static List<object?> Entries(Dict doc, string key) =>
         doc.GetValueOrDefault(key) as List<object?> ?? [];
 
-    /// <summary><b><c>OB36</c> — every flag whose starting post has no banner in <paramref name="banners"/>.</b>
-    /// PGM looks for a banner in the block each place of the flag's default post is in, the composite's
-    /// <c>fallback</c> or its first post, and refuses the map without one (<c>docs/pgm/flags.md</c> §2). A place
-    /// stated as a point or a block is asked; a place stated as a wider region is not, since which of its blocks
-    /// holds the banner is the world's to say.</summary>
+    /// <summary>Every flag whose starting post, stated as a point or a block, has no banner in
+    /// <paramref name="banners"/> (<c>OB36</c>).</summary>
     public static IEnumerable<Finding> BannerlessFlags(Dict doc, IReadOnlyCollection<BlockPlace> banners)
     {
         if (doc.GetValueOrDefault("flags") is not List<object?> { Count: > 0 }) yield break;

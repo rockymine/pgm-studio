@@ -115,8 +115,8 @@ public static class GoalSight
             Crowding.In(Crowding.Round(goal.Box, seat), stands, goal.Box), SeatRise.Of(goal.Box, seat, ground));
     }
 
-    /// <summary>The build step that laid most of <paramref name="blocks"/>, with one of its blocks to check in
-    /// game, or null where no step is recorded for any of them.</summary>
+    /// <summary>The build step that laid most of <paramref name="blocks"/>, with one of its blocks, or null where none
+    /// is recorded.</summary>
     public static (string Step, BlockPlace Block)? MostlyBy(Func<int, int, int, string?> causeAt,
         IEnumerable<BlockPlace> blocks)
     {

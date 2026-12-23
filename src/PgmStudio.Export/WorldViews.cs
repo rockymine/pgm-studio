@@ -261,7 +261,6 @@ public static class WorldViews
     /// <summary>The highest an eye may stand: the top of the world.</summary>
     private const double HighestEye = 320;
 
-    /// <summary>The middle of the board's ground, which a building is seen from the side facing.</summary>
     private static (double X, double Z) Middle(IReadOnlyDictionary<Column, int> surface) =>
         surface.Count == 0 ? (0, 0) : Middle(ColumnRect.Around(surface.Keys));
 

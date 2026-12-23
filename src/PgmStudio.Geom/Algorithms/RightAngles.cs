@@ -16,10 +16,7 @@ public static class RightAngles
 
     private static readonly int[] Signs = [1, -1];
 
-    /// <summary>The columns of <paramref name="tops"/> that are moved, each with the top it is given. Every corner
-    /// is found on the tops as given, so the answer does not depend on the order the columns are read in; a column
-    /// two corners move takes the lower cut or the higher fill. Only a column <paramref name="movable"/> allows is
-    /// moved, and a column off the surface is no edge.</summary>
+    /// <summary>The columns moved at a corner, each with its new top, the lower cut or higher fill where two corners meet.</summary>
     /// <param name="tops">The course each column's ground tops at.</param>
     /// <param name="movable">Whether a column may be moved.</param>
     public static Dictionary<Column, int> Round(

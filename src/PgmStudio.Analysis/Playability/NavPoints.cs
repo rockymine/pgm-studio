@@ -153,8 +153,7 @@ public static class NavPoints
         return points;
     }
 
-    /// <summary>Where a region sits, as one cell: its centroid where that lies inside it, an interior point
-    /// otherwise, and failing any geometry the centre of the bounding box it declares.</summary>
+    /// <summary>The cell a region sits at: its centroid, an interior point, or the centre of its bounding box.</summary>
     public static Column? Centre(Dict? region, Dict registry, (double, double, double, double) bounds)
     {
         if (region is null) return null;

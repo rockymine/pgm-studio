@@ -80,10 +80,7 @@ public static class SnowCover
         return covered;
     }
 
-    /// <summary>The eighths of snow each column the snow falls on takes: the theme's depth over the smoothed
-    /// ground, held between one and <see cref="Deepest"/>, then lowered until its snow surface stands at most one
-    /// eighth over each neighbour's, unless its own ground stands higher, and to one eighth beside a column the snow
-    /// does not fall on.</summary>
+    /// <summary>The eighths of snow each snowed column takes, at most one eighth over each neighbour whose ground is as high.</summary>
     public static IReadOnlyDictionary<Column, int> Depths(
         IReadOnlyDictionary<Column, int> ground, Func<int, int, SnowFall?> snowAt)
     {

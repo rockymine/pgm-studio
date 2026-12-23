@@ -9,8 +9,7 @@ namespace PgmStudio.Export;
 /// <summary>The columns a world's map document opens to bridging, as <see cref="Editability"/> answers them.</summary>
 public static class BridgeableColumns
 {
-    /// <summary>The bridgeable columns of a world read from its chunks. The grid is the document's regions
-    /// unioned with every chunk the world holds, each widened by <paramref name="margin"/> blocks.</summary>
+    /// <summary>The bridgeable columns of a world, over its regions and chunks widened by <paramref name="margin"/> blocks.</summary>
     public static HashSet<Column> Of(
         IReadOnlyCollection<AnvilRegion.Chunk> chunks, Dictionary<string, object?> doc, int margin = 16)
     {

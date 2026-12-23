@@ -9,9 +9,7 @@ namespace PgmStudio.Build.Sketch;
 /// <summary>The fixes run over a laid sketch ground, each evening one family of artefact in ground nothing holds.</summary>
 public static class GroundFixes
 {
-    /// <summary>The change a fix makes to a ground's tops: the columns it moves, each with the top it is given, of
-    /// <paramref name="tops"/>, moving only where <paramref name="movable"/> allows; <paramref name="pass"/> is how
-    /// many times the fix ran before over this ground.</summary>
+    /// <summary>The columns a fix moves, with their new tops; <paramref name="pass"/> counts the runs of the fix before this one.</summary>
     public delegate Dictionary<Column, int> Change(
         IReadOnlyDictionary<Column, int> tops, Func<Column, bool> movable, int pass);
 
@@ -82,9 +80,6 @@ public static class GroundFixes
 
     private static readonly IReadOnlyList<(int X, int Z)> Around = Column.Steps(Neighbours.Four);
 
-    /// <summary>Whether giving <paramref name="cell"/> the top <paramref name="top"/> makes its step to a neighbour
-    /// the fix may not move taller than a block and taller than it was: a fix never steepens ground against what it
-    /// must leave, such as a bank, a held place or a room.</summary>
     private static bool Steepens(IReadOnlyDictionary<Column, int> tops, HashSet<Column> movable,
                                  Column cell, int top)
     {

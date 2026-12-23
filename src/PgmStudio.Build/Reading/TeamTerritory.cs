@@ -15,8 +15,7 @@ public static class TeamTerritory
     public static Dictionary<string, string> Assign(IEnumerable<Column> footprint, MapIntent intent)
         => Ownership(footprint, intent).IslandTeams;
 
-    /// <summary>A <c>cell → team-colour damage</c> function (0–15 nibble, -1 = neutral) for the terrain
-    /// painter, from the resolved ownership — one decomposition, read straight through.</summary>
+    /// <summary>The team colour of each cell as a damage value from 0 to 15, or -1 for neutral ground.</summary>
     public static Func<int, int, int> DamageAt(IEnumerable<Column> footprint, MapIntent intent)
     {
         var (cellToId, islandTeams, _) = Ownership(footprint, intent);
@@ -26,12 +25,8 @@ public static class TeamTerritory
             && damageByTeam.TryGetValue(team, out var dmg) ? dmg : -1;
     }
 
-    /// <summary>A <c>layer, cell → team-colour damage</c> function for a layered paint: <see cref="DamageAt(IEnumerable{Column}, MapIntent)"/>
-    /// for the ground, and for a cell of one of <paramref name="thingLayers"/> standing on an island more than one
-    /// team's spawns stand on, or one no team owns, the team of the image that drew it. That image is read from
-    /// <paramref name="images"/>, else it is the image of the spawn nearest the cell; the team is the one whose
-    /// spawn that image places. So a thing mirrored across shared ground wears each side's colour, and an island a
-    /// single team owns tints whatever stands on it in that team's.</summary>
+    /// <summary>The team colour of each layer's cell: a thing on shared ground takes its image's team from
+    /// <paramref name="images"/> or the nearest spawn.</summary>
     public static Func<string, int, int, int> DamageAt(IEnumerable<Column> footprint, MapIntent intent,
         IReadOnlySet<string> thingLayers, IReadOnlyDictionary<(string Layer, int X, int Z), int>? images)
     {

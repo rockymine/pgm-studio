@@ -126,8 +126,7 @@ public static class CompoundEdges
         IReadOnlySet<Column> cells, IReadOnlyDictionary<Column, string> owners) =>
         Classify(cells, new HashSet<Column>(), clearance: null, owners);
 
-    /// <summary>Classify a cell set, marking boundary runs whose inner cell lies in <paramref name="room"/>
-    /// (the room's own wall) — runs never merge across the terrain↔room ownership change.</summary>
+    /// <summary>Classifies the edges of a cell set, a run ending where its inner cell enters or leaves <paramref name="room"/>.</summary>
     public static EdgeClassification Classify(IReadOnlySet<Column> cells, IReadOnlySet<Column> room) =>
         Classify(cells, room, clearance: null, owners: null);
 

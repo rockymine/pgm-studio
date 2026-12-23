@@ -95,9 +95,8 @@ public sealed record Enclosure(
     /// <summary>The layers its <see cref="Thing"/> is written under.</summary>
     public IReadOnlyList<string> Layers => [PartsLayer, LowerRoofLayer];
 
-    /// <summary>Every cell its <see cref="Thing"/> writes, with the layer it is written under: the floor, the fill,
-    /// the bedrock ring, the passages, the treads and the cheek walls under <see cref="PartsLayer"/>, and the lower
-    /// roofs' columns under <see cref="LowerRoofLayer"/>.</summary>
+    /// <summary>Every cell its <see cref="Thing"/> writes, with the layer it is written under: <see cref="PartsLayer"/>
+    /// or <see cref="LowerRoofLayer"/>.</summary>
     public IEnumerable<(string Layer, Column Cell)> ThingCells =>
         Floor.Keys.Concat(Fill).Concat(Bedrock)
             .Concat(Entries.SelectMany(entry => entry.Passage.Keys.Concat(entry.Flight.Keys).Concat(entry.Cheeks.Keys)))
@@ -190,7 +189,6 @@ public sealed record Enclosure(
         return null;
     }
 
-    /// <summary>The cells the outlines of <paramref name="shapes"/> under one field cover.</summary>
     private static HashSet<Column> Outlined(IEnumerable<SketchShape> shapes, Func<SketchShape, double[][][]?> field) =>
         [.. shapes.SelectMany(shape => field(shape) ?? []).SelectMany(outline => Shape.Inside(outline))];
 
@@ -563,10 +561,6 @@ public sealed record Enclosure(
     private static CourseSet Solid((int Floor, int Top)?[] runs) =>
         runs.Aggregate(default(CourseSet), (solid, run) => run is { } stands ? solid.Union(CourseSet.Span(stands.Floor, stands.Top - 1)) : solid);
 
-    /// <summary>The cells round <paramref name="openings"/> the surround leaves open: those within
-    /// <paramref name="wall"/> of an opening and farther from the rest of the hall, <paramref name="inside"/>
-    /// without the openings, than both the opening reaches and the wall stands. An opening reaching no cell of the
-    /// rest within its own extent leaves none.</summary>
     private static IEnumerable<Column> Unlined(IReadOnlySet<Column> inside, IReadOnlyList<HashSet<Column>> openings, int wall)
     {
         var rest = inside.Where(cell => !openings.Any(opening => opening.Contains(cell))).ToHashSet();
@@ -582,8 +576,6 @@ public sealed record Enclosure(
         }
     }
 
-    /// <summary>The square distance from <paramref name="cell"/> to the nearest of <paramref name="to"/>, or
-    /// <paramref name="most"/> + 1 where none lies within <paramref name="most"/>.</summary>
     private static int Distance(Column cell, IReadOnlySet<Column> to, int most)
     {
         for (var ring = 0; ring <= most; ring++)
@@ -595,8 +587,6 @@ public sealed record Enclosure(
 
     private static readonly IReadOnlyList<(int, int)> Beside4 = Column.Steps(Neighbours.Four);
 
-    /// <summary>The cells within square distance <paramref name="by"/> of <paramref name="cells"/>, themselves
-    /// among them.</summary>
     private static HashSet<Column> Grown(IEnumerable<Column> cells, int by)
     {
         var grown = new HashSet<Column>();

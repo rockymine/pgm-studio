@@ -95,10 +95,6 @@ public static class TreeTemplate
         return new TemplateTree(wood, leaves);
     }
 
-    /// <summary>What makes a crown weep: four arms out of the trunk's top holding the dome up, and a curtain
-    /// hanging from every rim column of its widest course but <see cref="CurtainGap"/> of them, from under the
-    /// column's lowest leaf down to a hashed course between the ground's first and four under the trunk's top.
-    /// The arms rise a course a block, the way a limb carries a crown rather than a shelf.</summary>
     private static void Weep(List<BlockPlace> wood, List<BlockPlace> leaves,
         HashSet<BlockPlace> woodAt, int trunkTop, int fromCourse, IReadOnlyList<double> radii, uint seed)
     {
@@ -128,11 +124,6 @@ public static class TreeTemplate
         }
     }
 
-    /// <summary>The trunk: one column, or four for a wide trunk, leaning as it rises.
-    ///
-    /// <para>A leaning trunk fills the step it takes sideways as well as the course it rises, or the lean comes
-    /// out as a diagonal of blocks touching only at their corners — which reads as a broken trunk rather than a
-    /// leaning one, and is not a thing the game would ever grow.</para></summary>
     private static List<BlockPlace> Trunk(TemplateShape shape, int trunkTop)
     {
         var cells = new List<BlockPlace>();

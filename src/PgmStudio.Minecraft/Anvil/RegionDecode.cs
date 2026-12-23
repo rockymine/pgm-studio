@@ -30,10 +30,8 @@ public static class Nbt
 /// needs, filtered to the cells or columns it asks about.</summary>
 public static class RegionScan
 {
-    /// <summary><paramref name="wantCell"/> keeps blocks and tile entities at the coordinates the caller
-    /// needs; <paramref name="wantChunk"/> (optional, chunk X/Z) skips whole chunks before decode — pass
-    /// the box's chunk-intersection test, or null to scan every chunk. Entities are returned for every
-    /// kept chunk (feet floored in x/z) for the caller to associate.</summary>
+    /// <summary>The blocks and tile entities <paramref name="wantCell"/> keeps, and all entities, of the chunks
+    /// <paramref name="wantChunk"/> keeps.</summary>
     public static (Dictionary<BlockPlace, (int Id, int Data)> Blocks,
                    List<(int X, int Y, int Z, NbtCompound Te)> Tiles,
                    List<(int Fx, double Fy, int Fz, NbtCompound En)> Entities)

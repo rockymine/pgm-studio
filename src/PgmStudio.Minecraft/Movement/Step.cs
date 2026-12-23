@@ -42,15 +42,14 @@ public static class Step
     /// <paramref name="beside"/>: the least difference to any of its tops.</summary>
     public static int Of(int from, IEnumerable<int> beside) => beside.Min(top => Math.Abs(top - from));
 
-    /// <summary>The step across <paramref name="edge"/> on ground whose standing tops are
-    /// <paramref name="tops"/>: from the one top inside to the nearest top outside. Null where either column holds
-    /// none.</summary>
+    /// <summary>The step from the one top inside <paramref name="edge"/> to the nearest top outside, or null where
+    /// either is missing.</summary>
     public static int? Across(BlockEdge edge, IReadOnlyDictionary<Column, int> tops) =>
         tops.TryGetValue(edge.Inside, out var from) && tops.TryGetValue(edge.Outside, out var to)
             ? Math.Abs(to - from) : null;
 
-    /// <summary>The step across <paramref name="edge"/> from a top of <paramref name="from"/> to the nearest of the
-    /// tops each column of <paramref name="stands"/> holds. Null where the column outside holds none.</summary>
+    /// <summary>The step from top <paramref name="from"/> to the nearest top outside <paramref name="edge"/>, or null
+    /// where there is none.</summary>
     public static int? Across(BlockEdge edge, int from, IReadOnlyDictionary<Column, List<int>> stands) =>
         stands.TryGetValue(edge.Outside, out var beside) && beside.Count > 0 ? Of(from, beside) : null;
 

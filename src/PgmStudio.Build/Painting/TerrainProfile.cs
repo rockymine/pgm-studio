@@ -95,9 +95,7 @@ public sealed class TerrainProfile
     /// author would set and the face is still unmistakably a face.</para></summary>
     public const int SlopeWindow = SurfaceGradient.Window;
 
-    /// <summary><b>floorAt</b> is where each column's bands start, for a pass over a thing rather than over
-    /// terrain. Absent, every column starts at the bedrock course, which is what ground is.
-    /// <b>slopeWindow</b> is how far either side the gradient is read (<see cref="SlopeWindow"/>).</summary>
+    /// <summary>Reads the footprint's facts, the bands of a column starting at <b>floorAt</b> or at the bedrock course.</summary>
     public TerrainProfile(VoxelWorld world, IReadOnlyDictionary<Column, int> surfaceTop,
                           IReadOnlyDictionary<Column, int>? floorAt = null,
                           int slopeWindow = SlopeWindow)
@@ -143,14 +141,11 @@ public sealed class TerrainProfile
     /// <summary>Whether a block hides the top course of the ground under it.</summary>
     internal static bool Covers(int blockId) => Blocks.Is(blockId, BlockTag.Full | BlockTag.Liquid);
 
-    /// <summary>Every column of the footprint with its facts — what the band resolver consumes. A column
-    /// carrying a stamp is among them: its bands are resolved like any other and the stone-only rule decides,
-    /// course by course, that the stamp stays and the ground under it is painted.</summary>
+    /// <summary>Every column of the footprint with its facts, stamped columns included.</summary>
     public IEnumerable<(Column Cell, ColumnProfile Profile)> Columns()
         => _columns.Select(kv => (kv.Key, kv.Value));
 
-    /// <summary>One cell's facts, or false where the cell is off the footprint. For a caller that walks the
-    /// footprint itself; <see cref="ColumnProfile.Structure"/> says whether the top course is a stamp.</summary>
+    /// <summary>One cell's facts, or false where the cell is off the footprint.</summary>
     public bool TryGetColumn(Column cell, out ColumnProfile column) => _columns.TryGetValue(cell, out column);
 
     private ColumnProfile Classify(int x, int z, CellFacts self)
@@ -218,9 +213,7 @@ public sealed class TerrainProfile
     public static int SlopeAt(Func<int, int, int> topAt, int window = SlopeWindow)
         => SurfaceGradient.Degrees(topAt, window);
 
-    /// <summary>The same reading taken over a bare surface map, for a caller holding one and no world — a
-    /// read-back of a board that has already been painted, where the stone test <see cref="TerrainProfile"/>
-    /// tells a structure by is no longer true of anything.</summary>
+    /// <summary>The slope at a cell of a bare surface map.</summary>
     public static int SlopeAt(IReadOnlyDictionary<Column, int> surfaceTop, int x, int z,
                               int window = SlopeWindow)
         => SurfaceGradient.Degrees(surfaceTop, x, z, window);

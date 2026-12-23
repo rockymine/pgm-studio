@@ -134,11 +134,7 @@ public static class DressingScope
             : null;
     }
 
-    /// <summary>The cells the map is <b>played between</b>: every spawn, every wool room and its monuments,
-    /// every destroyable, core and capture point at its anchor, and every flag post. What the ways through the board are
-    /// measured between (<c>DR-WAY</c>), and deliberately the same set a coverage read walks its journeys over
-    /// (<c>NavPoints</c>) — a corridor is only a corridor because someone travels it, so the two must not
-    /// disagree about who travels.</summary>
+    /// <summary>The cells the map is played between: every spawn, wool room, monument, objective anchor and flag post.</summary>
     public static IReadOnlyList<Column> WaypointsOf(MapIntent intent)
     {
         var cells = new List<Column>();

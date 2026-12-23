@@ -159,9 +159,6 @@ internal static class SketchTerraform
     /// blocks.</summary>
     internal const double FadeTo = 10;
 
-    /// <summary>The share of each modifier's change every moving column takes, by position in the moving set:
-    /// for a column of a mesh's outline, nought within <see cref="FadeFrom"/> of a held column and one from
-    /// <see cref="FadeTo"/>, and one for every other column. Null where no column takes less than all.</summary>
     private static double[]? FadeIn(KeyValuePair<Column, int>[] moving, HashSet<Column> holding,
                                     HashSet<Column> mesh)
     {
@@ -185,12 +182,6 @@ internal static class SketchTerraform
         return faded ? weights : null;
     }
 
-    /// <summary>Settles the stack's water. A body is one modifier's water at one surface, so a River's reaches are
-    /// bodies of their own and its falls stand. Where two bodies meet at different surfaces the lower takes the
-    /// higher, as far as its own wet columns reach, unless the higher is a River reach above that River's lowest,
-    /// which falls into the water it meets. Then every dry column beside water is raised to that water's surface, so
-    /// no water stands over its bank where a later modifier or a second body cut the bank lower. A column that takes
-    /// a neighbour's surface takes its modifier with it.</summary>
     private static void HoldWater(KeyValuePair<Column, int>[] moving, double[] heights, double[] surfaces,
                                   int[] owners, Func<int, bool> flowing)
     {
@@ -242,8 +233,6 @@ internal static class SketchTerraform
 
     private static readonly IReadOnlyList<(int Dx, int Dz)> Sides = Column.Steps(Neighbours.Four);
 
-    /// <summary>The columns, by position in the moving set, that a modifier naming <paramref name="leaves"/>
-    /// leaves alone; null where it names none that stand on moving ground.</summary>
     private static bool[]? LeftOut(List<string>? leaves, Dictionary<string, HashSet<Column>> cellsOf,
                                    KeyValuePair<Column, int>[] moving)
     {
@@ -311,8 +300,7 @@ internal static class SketchTerraform
     internal static IReadOnlyList<MaskArea> AreasOf(SketchModifierJson modifier, Fold fold) =>
         SpecOf(modifier, fold) is { Areas: { Count: > 0 } areas } ? areas : [];
 
-    /// <summary>The <paramref name="cells"/> within <paramref name="width"/> blocks of any of
-    /// <paramref name="areas"/>: inside one, or that far past its rim; a board mask is near every cell.</summary>
+    /// <summary>The <paramref name="cells"/> inside or within <paramref name="width"/> blocks of any of <paramref name="areas"/>.</summary>
     internal static HashSet<Column> Near(IReadOnlyList<MaskArea> areas, IEnumerable<Column> cells,
                                                  double width)
     {

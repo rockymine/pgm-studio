@@ -167,14 +167,7 @@ public static class IslandDetector
         return best;
     }
 
-    /// <summary>
-    /// The walkable footprint of the cleaned base: the height-aware base components with floating masses
-    /// (median Y a clear <paramref name="heightOutlierMargin"/> above the terrain band) removed, returned
-    /// as the kept (x,z) cells. Unlike <see cref="DetectHeightAware"/> this keeps every grounded component
-    /// (no min-size filter) — navigation cares about small stepping stones — and yields cells, not polygons.
-    /// A column under a build floating over void reads at the ground Y and stays; the floating mass itself
-    /// reads high and is pruned, so it no longer poses as walkable ground 20 blocks up.
-    /// </summary>
+    /// <summary>The walkable columns of the grounded components, without masses more than <paramref name="heightOutlierMargin"/> above the terrain band.</summary>
     public static HashSet<Column> CleanedBaseFootprint(
         IEnumerable<(int X, int Z, int Y)> baseCells, int heightTolerance = 3, int heightOutlierMargin = 12)
         => SplitBase(baseCells, heightTolerance, heightOutlierMargin).Grounded;

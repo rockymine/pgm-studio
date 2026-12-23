@@ -25,7 +25,7 @@ public static class SlopeGrid
         public StepKind? At(int col, int row) => Classes[row * Width + col];
     }
 
-    /// <summary>Null where the board has no ground column at all.</summary>
+    /// <summary>The slope of every sampled cell, or null for a board without ground.</summary>
     public static Result? Build(IReadOnlyDictionary<Column, int> surface, int every)
     {
         if (surface.Count == 0) return null;

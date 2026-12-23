@@ -22,9 +22,7 @@ public static class StaircaseSmear
 
     private static readonly IReadOnlyList<(int X, int Z)> Around = Column.Steps(Neighbours.Four);
 
-    /// <summary>The columns of <paramref name="tops"/> that are raised, each with the top it is given: the foot of a
-    /// riser one block high, inside a wide staircase, where the noise field allows. Every column is judged on the tops
-    /// as given. Only a column <paramref name="movable"/> allows is raised.</summary>
+    /// <summary>The columns raised at the foot of a one block riser inside a wide staircase, each with its new top.</summary>
     /// <param name="tops">The course each column's ground tops at.</param>
     /// <param name="movable">Whether a column may be raised.</param>
     public static Dictionary<Column, int> Smear(
@@ -47,8 +45,6 @@ public static class StaircaseSmear
         return raised;
     }
 
-    /// <summary>How many columns beside <paramref name="cell"/>, stepping along <paramref name="across"/> with
-    /// <paramref name="sign"/>, stand at its height with the column uphill of each one block higher.</summary>
     private static int Repeat(IReadOnlyDictionary<Column, int> tops, Column cell, (int X, int Z) up,
                               (int X, int Z) across, int sign)
     {

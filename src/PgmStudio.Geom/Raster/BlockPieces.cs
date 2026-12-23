@@ -3,9 +3,7 @@ namespace PgmStudio.Geom.Algorithms;
 /// <summary>The pieces a set of blocks falls into when two blocks are joined only by a shared face.</summary>
 public static class BlockPieces
 {
-    /// <summary>The largest piece of a body whose blocks are joined face to face; every block touching it by no
-    /// face is a stray and is dropped. Ties keep the piece whose first block comes first in x, y, z
-    /// order.</summary>
+    /// <summary>The largest piece of blocks joined face to face, on a tie the one with the least first block.</summary>
     public static HashSet<BlockPlace> Largest(IEnumerable<BlockPlace> body)
     {
         var remaining = body.ToHashSet();

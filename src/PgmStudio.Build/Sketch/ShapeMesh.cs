@@ -51,18 +51,8 @@ public static class ShapeMesh
         return null;
     }
 
-    /// <summary>The course each column of the mesh stands at: its highest block's y.
-    /// <para><paramref name="own"/> are the mesh's columns with the course each stands at before it.
-    /// <paramref name="staying"/> answers the top course of a column of ground the mesh does not move, and null
-    /// elsewhere. <paramref name="beyond"/> are the columns the mesh's images cover. <paramref name="stated"/>
-    /// are the stated points as <c>(x, z, course)</c>, and <paramref name="images"/> carry a point of the plan
-    /// to each of its images.</para>
-    /// <para>A derived point stands on every <see cref="PointSpacing"/> square of the staying ground's rim, at
-    /// that ground's course, and of the mesh's own columns beside no ground, at the course they stand at. A
-    /// derived point within <see cref="OverrideReach"/> of a stated one is left out, as is a stated point over
-    /// staying ground. A stated point past the mesh's outline states its edge, and then no point is derived on
-    /// the columns beside no ground. Every point is joined by its images, so the surface runs on across a line of
-    /// symmetry.</para></summary>
+    /// <summary>The course of each column of the mesh: its highest block's y, from the stated points and those derived
+    /// at its rim.</summary>
     public static Dictionary<Column, int> Courses(
         IReadOnlyDictionary<Column, int> own, Func<Column, int?> staying,
         IReadOnlySet<Column> beyond, IReadOnlyList<(double X, double Z, double Course)> stated,

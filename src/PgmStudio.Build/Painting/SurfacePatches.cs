@@ -7,8 +7,7 @@ namespace PgmStudio.Build.Painting;
 /// theme show one surface.</summary>
 public readonly record struct SurfaceChoice(TerrainBucket Bucket, PaintRule? Rule, TerrainMaterial Material);
 
-/// <summary>One column as the patch floor reads it: its choice, the theme it paints with, the cell its orbit folds
-/// to, and whether a rule held to a place or a modifier decided it.</summary>
+/// <summary>One column as the patch floor reads it, <paramref name="Fold"/> the cell its orbit folds to.</summary>
 public readonly record struct PatchColumn(SurfaceChoice Choice, TerrainTheme Theme, Column Fold, bool Held);
 
 /// <summary>
@@ -18,11 +17,7 @@ public readonly record struct PatchColumn(SurfaceChoice Choice, TerrainTheme The
 /// </summary>
 public static class SurfacePatches
 {
-    /// <summary>The choice each column of a dropped patch takes. A patch is the 4-connected columns of one theme and
-    /// one choice; it takes the choice most of its bordering columns hold among those of its theme and bucket in
-    /// patches that are kept, ties going to the choice whose bordering column folds to the least cell, so every
-    /// image of a symmetric board settles alike. A column a held rule decided is never part of a patch and never
-    /// what one takes; a patch with no such neighbour keeps its own surface.</summary>
+    /// <summary>The choice each column of a dropped patch takes: the one most of its kept bordering columns hold.</summary>
     public static IReadOnlyDictionary<Column, SurfaceChoice> Settle(
         IReadOnlyDictionary<Column, PatchColumn> columns)
     {

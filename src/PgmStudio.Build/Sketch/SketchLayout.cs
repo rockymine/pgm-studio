@@ -642,7 +642,5 @@ public sealed class SketchEntry
     public int? CheekHeight { get; set; }
 }
 
-/// <summary>What a symmetry image holds of the drawn shape it is an image of: the drawn shape's cells, each at
-/// the cell the axis carries it to, and the drawn shape's thickness read at the point an image point came
-/// from.</summary>
+/// <summary>What a symmetry image holds of its drawn shape: the cells carried over, and the thickness at each point's origin.</summary>
 internal sealed record ShapeImage(Func<IEnumerable<Column>> Cells, Func<double, double, double> Thickness);

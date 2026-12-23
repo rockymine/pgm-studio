@@ -23,9 +23,7 @@ public readonly record struct PaintedCourses(int Floor, int TopCourse, TerrainBu
 public readonly record struct CellPaint(TerrainTheme Theme, Turn Turn = Turn.None,
                                         IReadOnlyList<PaintRule>? Rules = null, string Name = PieceDefaults.Theme, StoodOn? Over = null);
 
-/// <summary>What paints one column (<see cref="TerrainPainter.Decide"/>): its profile, the cell its pattern
-/// samples at, its cell paint, the paint rule it meets, and the material a dropped patch takes in place of the
-/// rule's or the top band's, null where its own surface stands.</summary>
+/// <summary>What paints one column, with the cell its pattern samples at and the material a dropped patch takes.</summary>
 public readonly record struct ColumnDecision(ColumnProfile Column, Column Sample, CellPaint Paint,
                                              PaintRule? Rule, TerrainMaterial? Top);
 
@@ -62,8 +60,6 @@ public static class TerrainPainter
                   floorByLayer?.GetValueOrDefault(layer), moves);
     }
 
-    /// <summary>Where a layer's stack position is read from: the lowest surface it carries. A layer with no
-    /// cells sorts first and paints nothing, which is the same answer either way.</summary>
     private static int Lowest(IReadOnlyDictionary<Column, int> tops) =>
         tops.Count == 0 ? int.MinValue : tops.Values.Min();
 
@@ -128,9 +124,7 @@ public static class TerrainPainter
         return courses;
     }
 
-    /// <summary>What paints each column of <paramref name="profile"/>: its cell paint, the cell its pattern samples
-    /// at, the paint rule it meets, and the material a dropped patch takes (<see cref="SurfacePatches"/>). Every
-    /// column's surface is decided before any is drawn, because a patch is a fact about its neighbours too.</summary>
+    /// <summary>What paints each column of <paramref name="profile"/>, dropped patches settled (<see cref="SurfacePatches"/>).</summary>
     public static IEnumerable<KeyValuePair<Column, ColumnDecision>> Decide(
         TerrainProfile profile, Func<int, int, CellPaint> paintAt, Func<int, int, int> teamDamageAt,
         Func<int, int, Column>? foldAt = null)

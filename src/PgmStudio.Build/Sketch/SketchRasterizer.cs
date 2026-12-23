@@ -83,10 +83,7 @@ public static class SketchRasterizer
     /// and on a stored map they are all handed the same one. Each caller gets its own list.</para></summary>
     public static List<ColumnSegment> RasterizeColumns(SketchLayout? state) => [.. Built(state).Segments];
 
-    /// <summary>The water the modifier stack made, as each wet cell, the height its surface stands at, in the
-    /// unit of a column's top (water fills the blocks under it), and the modifier whose water it is. Asked of the
-    /// same build as the columns, so the two cannot disagree; ground a later modifier raised to the surface is dry
-    /// and absent.</summary>
+    /// <summary>Every wet cell the modifiers made, with the height of its water surface and the modifier it belongs to.</summary>
     public static IReadOnlyDictionary<Column, WetColumn> WaterOf(SketchLayout? state) => Built(state).Water;
 
     /// <summary>As above, off the layout's JSON.</summary>
@@ -317,10 +314,8 @@ public static class SketchRasterizer
         return [.. cut.Select((carve, at) => new Piece(new PieceId(PieceKinds.Carve, names[at], 0), new Placement(default, Height.OnGround), Settings: carve.Cut!))];
     }
 
-    /// <summary>The cells of the built ground a paint rule's <c>near</c> holds it to: within its width of the
-    /// shape of the one holder it names — a modifier's mask, a line's band or an outline's rim, or a place of
-    /// <paramref name="places"/> — on every image the symmetry fans it to, inside and that far past its edge. A
-    /// holder naming nothing the map has, or naming both kinds, is near nothing.</summary>
+    /// <summary>The ground cells within the width of a paint rule's <c>near</c> holder, on every image, empty where the
+    /// holder is unknown.</summary>
     public static IReadOnlySet<Column> NearCells(SketchLayout? state, PaintNearJson near,
                                                          IReadOnlyDictionary<string, MaskArea> places)
     {
@@ -428,11 +423,7 @@ public static class SketchRasterizer
         GroundMove.Counted(SketchLayout.Stack(state).SelectMany(layer =>
             SettleOrder(layer.Layout?.Shapes ?? []).Select(order => GroundMove.NameOf(PieceKinds.Shape, layer.Layout!.Shapes![order].Id!))));
 
-    /// <summary>How each play room meets the stack. A room stating a height — compiled from a plan, or corrected by
-    /// an author — stands at it, and one stating <c>relief_scope: hold</c> keeps the ground it was drawn on; both are
-    /// held. Every other room rides:
-    /// its region and its house's wings move as one by the median change the stack made under them, so its floor
-    /// stays level on the ground the modifiers left. A wing reads what its region states.</summary>
+    /// <summary>How each play room meets the modifiers: held at its ground, stated at a height, or riding with the median change.</summary>
     internal static (HashSet<Column> Held, List<HashSet<Column>> Riding, Dictionary<Column, int> Stated)
         RoomRelations(SketchLayout? state)
     {
@@ -593,8 +584,7 @@ public static class SketchRasterizer
         return ids.Count == 0 ? [] : [.. ShapeCells(state, ids).Values.SelectMany(cells => cells)];
     }
 
-    /// <summary>The columns of each named shape, its symmetry images included as <see cref="StackRelations"/>
-    /// counts them. A shape id the document does not hold has no entry.</summary>
+    /// <summary>The columns of each named shape and its symmetry images, with no entry for an unknown id.</summary>
     internal static Dictionary<string, HashSet<Column>> ShapeCells(SketchLayout? state, IReadOnlySet<string> ids)
     {
         var cells = new Dictionary<string, HashSet<Column>>(StringComparer.Ordinal);
@@ -784,8 +774,6 @@ public static class SketchRasterizer
             lowered.TryGetValue((segment.Layer, segment.X, segment.Z), out var floor) ? segment with { YFloor = floor } : segment)];
     }
 
-    /// <summary>The air cells beside the named shapes of <paramref name="layer"/>, symmetry images included:
-    /// the four neighbours of each of their columns that the layer does not hold.</summary>
     private static HashSet<Column> SheerSide(SketchLayer layer, UndersideSpec spec,
                                                      Dictionary<Column, int> footprint,
                                                      Fold fold)
@@ -800,15 +788,7 @@ public static class SketchRasterizer
         return air;
     }
 
-    /// <summary>The columns covered by every shape that says it is not ground to dress
-    /// (<see cref="SketchShape.KeepClear"/>), over every layer and through the symmetry fan — what the
-    /// dressing pass takes as a keep-out so a road does not repaint a town wall's top course and a channel
-    /// does not cut one down to its water line.
-    ///
-    /// <para>The marked shapes are rasterized on their own, so what comes back is their footprint rather
-    /// than what survives the set algebra of the whole layer: a shape that says keep off means the ground it
-    /// covers, whatever is later drawn over it. Group membership still decides the fan, so a marked shape on
-    /// a mirrored group keeps its images clear too.</para></summary>
+    /// <summary>The columns of every shape marked <see cref="SketchShape.KeepClear"/>, over all layers and symmetry images.</summary>
     public static HashSet<Column> KeepClearCells(SketchLayout? state)
     {
         var fold = state.Fold();
@@ -826,8 +806,7 @@ public static class SketchRasterizer
         return kept;
     }
 
-    /// <summary>Maps every cell an add shape covers to the id of the group that shape belongs to, later
-    /// layers over earlier ones. A cell no grouped shape covers is absent.</summary>
+    /// <summary>The group of the uppermost grouped shape over each cell, absent where none covers it.</summary>
     public static Dictionary<Column, string> GroupOwners(string layoutJson)
     {
         var groupOfShape = GroupsOfShapes(SketchLayout.Parse(layoutJson));
@@ -1006,14 +985,6 @@ public static class SketchRasterizer
     // Layers to rasterize, in draw order — read through the document's one stack reader.
     private static IReadOnlyList<SketchLayer> ResolveLayers(SketchLayout? state) => SketchLayout.Stack(state);
 
-    /// <summary>One layer's ground: <see cref="Cells"/> holds each solid column once, as the span the set algebra
-    /// settled on, and <see cref="Beneath"/> the spans under that one in the columns where a solid on the layer
-    /// stands apart from what else is there — a torus on its edge, whose hole a column passes through, or a
-    /// sphere hung over the layer's ground.
-    /// <para><see cref="Drawn"/> is the layer before any standing shape settled, the layer itself where none
-    /// stands, and <see cref="Stood"/> names each standing shape in document order with the courses its settling
-    /// raised or cut per column, its images' columns among them, and the columns only its lofted sides
-    /// moved.</para></summary>
     private sealed record LayerGround(Dictionary<Column, (int Top, int Floor)> Cells, List<(int X, int Z, int Floor, int Top)> Beneath)
     {
         public LayerGround? Drawn { get; init; }
@@ -1021,10 +992,6 @@ public static class SketchRasterizer
         public IReadOnlyList<(SketchShape Shape, List<(Column Cell, (int Floor, int Top) Was, (int Floor, int Top) Now)> Moved, HashSet<Column> Sides)> Stood { get; init; } = [];
     }
 
-    /// <summary>One column a standing shape settled: which shape, by its place among the layer's shapes, on which
-    /// of the layer's halves (0 the drawn one, then each image in the order it is met), the top it found and the
-    /// top it left, whether the settling is what claimed the column, and whether a lofted side of the shape made
-    /// it.</summary>
     private readonly record struct Settling(int Shape, int Half, Column Cell, int Was, int Now, bool Claims, bool Side = false);
 
     private const int FirstStepShape = -1;
@@ -1374,21 +1341,6 @@ public static class SketchRasterizer
     private static string ModeOf(SketchShape shape)
         => shape.HeightMode?.ToLowerInvariant() is { } mode && HeightModes.All.Contains(mode) ? mode : HeightModes.Level;
 
-    /// <summary>
-    /// Applies the shapes that declare how their top is decided, over the ground the ordinary shapes have made.
-    ///
-    /// <para>A shape without the word is ordinary ground: it draws a landmass, and the modifier stack shapes
-    /// that landmass. The words are for the other thing a shape can be — something standing in the terrain
-    /// rather than being it, which the modifiers leave alone.</para>
-    ///
-    /// <para><b>level</b> cuts a flat top at an absolute height, so it reads as a mesa and its faces are
-    /// cliffs. <b>raise</b> and <b>sink</b> are relative, and are read at the <b>median</b> of the ground the
-    /// shape covers rather than per cell: a monolith standing a fixed amount above every cell under it would
-    /// be a blanket following the hillside, where what the word means is one flat-topped thing standing proud
-    /// — which is also what keeps its prominence when it is dragged somewhere else on the map. <b>drape</b> is
-    /// that blanket on purpose: read per cell, so a field wall or a hedge climbs the hillside it is laid over
-    /// instead of digging into its high side and standing as a cliff on its low one.</para>
-    /// </summary>
     private static void Erect(Dictionary<Column, (int Top, int Floor)> cells, List<(SketchShape Shape, int Order)> shapes,
                               HashSet<Column> claimed, HashSet<Column> closed, List<Settling> settled, int half,
                               Fold fold,
@@ -1464,14 +1416,8 @@ public static class SketchRasterizer
         }
     }
 
-    /// <summary>One column a polyline's lofted side moved: the top it stands at and the column's floor.</summary>
     private readonly record struct SideColumn(Column Cell, int Top, int Floor);
 
-    /// <summary>The columns a polyline's lofted sides move, over the ground as it stands once the line's own
-    /// band has settled: raised where the ground stands under the loft and cut where it stands over it. The
-    /// lofts move only columns that hold ground, never one an earlier standing shape claimed nor the band's
-    /// own. Within <see cref="SideLoft.SeatReach"/> of claimed ground a column is graded toward that ground's
-    /// rim.</summary>
     private static List<SideColumn> LoftSides(SketchShape shape, Dictionary<Column, (int Top, int Floor)> cells,
                                               HashSet<Column> claimed, HashSet<Column> band)
     {
@@ -1536,10 +1482,6 @@ public static class SketchRasterizer
         return seated;
     }
 
-    /// <summary>How deep inside a shape each of its cells sits, and the ground height just outside the outline
-    /// nearest it. A multi-source sweep out from the boundary, so a cell knows both how far in it is and what
-    /// the terrain was doing where it meets it — which is what lets a skirt follow a hillside rather than ease
-    /// toward one average.</summary>
     private static Dictionary<Column, (int Depth, int Ground)> InwardDepth(
         List<Column> covered, Dictionary<Column, (int Top, int Floor)> cells)
     {
@@ -2041,7 +1983,6 @@ public static class SketchRasterizer
         return (plain, overriding);
     }
 
-    /// <summary>Whether the group's subtracts take <paramref name="cell"/> from <paramref name="shape"/>.</summary>
     private static bool Subtracted((HashSet<Column> Plain, HashSet<Column> Overriding) cuts, SketchShape shape, (int, int) cell) =>
         cuts.Overriding.Contains(cell) || (!shape.Override && cuts.Plain.Contains(cell));
 

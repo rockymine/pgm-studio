@@ -36,9 +36,8 @@ public sealed class WayThrough
     /// waypoints do not connect in the first place, has nothing this can measure.</summary>
     public bool HasRoutes => routes.Count > 0;
 
-    /// <summary>Read the bare board: the walk over its terrain surface, and the shortest route between every
-    /// pair of waypoints that has one.</summary>
-    /// <param name="surfaceTop">The terrain's per-cell column height — a player stands at that height.</param>
+    /// <summary>Reads the bare board: the walk over its surface and the shortest route between every pair of waypoints.</summary>
+    /// <param name="surfaceTop">The terrain's height at each cell.</param>
     /// <param name="waypoints">The cells the map is played between: spawns, monuments, goals.</param>
     public static WayThrough Of(IReadOnlyDictionary<Column, int> surfaceTop,
                                 IReadOnlyList<Column> waypoints)
@@ -64,9 +63,7 @@ public sealed class WayThrough
         return new WayThrough(board, routes);
     }
 
-    /// <summary>Put a prop on the board. Null where it may stand — and the board then holds its footprint, so
-    /// the next candidate is judged with this one in the way. A finding where it closes a way or sends one
-    /// further round than a player would go, and the board is left as it was.</summary>
+    /// <summary>Puts a prop on the board and answers null, or a finding where it closes or lengthens a way.</summary>
     /// <param name="propId">What the finding names.</param>
     /// <param name="footprint">Every cell the prop occupies, across the whole orbit.</param>
     public Finding? Admit(string propId, IReadOnlyCollection<Column> footprint)

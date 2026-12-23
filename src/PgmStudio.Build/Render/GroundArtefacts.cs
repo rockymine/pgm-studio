@@ -314,7 +314,6 @@ public static class GroundArtefacts
         }
     }
 
-    /// <summary>The first cell of every line of the grid running in the given direction.</summary>
     private static IEnumerable<Column> Starts(Grid grid, int alongX, int alongZ)
     {
         if (alongZ == 0) { for (var z = 0; z < grid.Depth; z++) yield return (0, z); yield break; }

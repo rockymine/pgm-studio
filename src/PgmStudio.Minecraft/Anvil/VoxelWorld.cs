@@ -116,9 +116,8 @@ public sealed class VoxelWorld : IBlockSource
         return (ids[idx], chunk!.Data[y >> 4]?[idx] ?? 0);
     }
 
-    /// <summary>Every column whose blocks differ between this world and <paramref name="other"/> — any course, any
-    /// block or data value — where a chunk or a section a world does not hold reads as air. A section both
-    /// worlds hold identically is skipped whole.</summary>
+    /// <summary>Every column where a block or data value differs from <paramref name="other"/>, a missing chunk or
+    /// section read as air.</summary>
     public IEnumerable<Column> ColumnsDifferingFrom(VoxelWorld other)
     {
         foreach (var key in _chunks.Keys.Union(other._chunks.Keys))

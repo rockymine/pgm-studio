@@ -108,10 +108,6 @@ public static class SurfaceReport
         columns.Where(entry => !entry.Value.Built && entry.Value.Depth == 0)
             .ToDictionary(entry => entry.Key, entry => (entry.Value.Ground, entry.Value.GroundData));
 
-    /// <summary>The full cubes standing on this board's ground that <see cref="TerrainPalette.Families"/> does
-    /// not name — the vocabulary gap made countable rather than left to read as a family that silently failed
-    /// to apply. A partial block is excluded: the vocabulary only ever named full cubes by design, so a stair
-    /// or a slab belongs under its own legend colour, not under this one.</summary>
     private static IReadOnlyList<(string Name, int Count)> UnnamedMaterials(Dictionary<Column, (int Id, int Data)> ground) =>
         [.. ground.Values
             .Where(entry => BlockGroups.ToneOf(entry.Id, entry.Data)is null && Blocks.Is(entry.Id, BlockTag.Full))
@@ -195,8 +191,6 @@ public static class SurfaceReport
         }
     }
 
-    /// <summary>The same clustering question asked of tones rather than blocks. A field of one tone laid in
-    /// four textures scores as four scattered materials and one solid field; only the second is the layout.</summary>
     private static void ReportTonePatchiness(Dictionary<Column, (int Id, int Data)> ground)
     {
         Console.WriteLine($"\n=== the fields themselves, once texture within a tone stops counting as a boundary ===");
@@ -217,10 +211,6 @@ public static class SurfaceReport
         }
     }
 
-    /// <summary>Where each tone sits in the landscape rather than on the plan. Height says which band of the
-    /// terrain a tone belongs to; the steepest step to a neighbour says whether it was laid on flat ground or
-    /// used to face something. A tone that marks cliffs and rocks has to show up as steep however common it
-    /// is, and one that makes the landscape has to show up as flat however rare.</summary>
     private static void ReportRelief(Dictionary<Column, Cell> columns)
     {
         var open = columns.Where(entry => !entry.Value.Built && entry.Value.Depth == 0).ToList();
@@ -282,7 +272,6 @@ public static class SurfaceReport
                 $"{group.Select(cell => cell.Depth).OrderBy(depth => depth).ElementAt(group.Count() / 2)} typical");
     }
 
-    /// <summary>How often each material neighbours its own kind, against how often it would by chance.</summary>
     private static void ReportPatchiness(Dictionary<Column, (int Id, int Data)> ground, int top)
     {
         Console.WriteLine($"\n=== is it scattered or laid in fields? ===");

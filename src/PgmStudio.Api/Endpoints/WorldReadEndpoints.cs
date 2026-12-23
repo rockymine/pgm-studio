@@ -414,8 +414,7 @@ internal static class GridReads
             (place.Box.MinX + place.Box.LastX) / 2, (place.Box.MinZ + place.Box.LastZ) / 2)),
     ];
 
-    /// <summary>The smallest sample step that keeps a text grid within a hundred characters — the read is
-    /// meant for a terminal, and a board wider than one is unreadable at 1:1.</summary>
+    /// <summary>The smallest sample step that keeps a text grid within a hundred characters.</summary>
     public static int DefaultEvery(IReadOnlyDictionary<Column, int> surface)
     {
         if (surface.Count == 0) return 1;

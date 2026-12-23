@@ -11,14 +11,11 @@ namespace PgmStudio.Render.Eye;
 /// looking up. <paramref name="Fov"/> is the horizontal field of view in degrees.</summary>
 public readonly record struct EyeCamera(double X, double Y, double Z, double Yaw, double Pitch, double Fov = 70);
 
-/// <summary>What one pixel's ray hits: the block, in world coordinates, and the ground under it — the highest
-/// ground at or below the block, which for a floating tree's leaves is the grass the tree should stand on.
-/// <paramref name="Ground"/> is null where the column under the block holds none.</summary>
+/// <summary>What one pixel's ray hits, <paramref name="Ground"/> the highest ground at or below it, or null.</summary>
 public readonly record struct EyeHit(BlockPlace Block, BlockPlace? Ground);
 
-/// <summary>The ground a set of pixels' rays hit: every column once, at the highest height a ray hit it, and
-/// how many of the pixels hit nothing. <paramref name="OverVoid"/> is where those of the rays that hit nothing
-/// and point down meet the level of the ground: each empty column once, at that level.</summary>
+/// <summary>The ground a set of rays hit, each column at its highest hit, <paramref name="OverVoid"/> where the
+/// others reach ground level.</summary>
 public sealed record EyeArea(IReadOnlyDictionary<Column, int> Columns, int Sky,
                              IReadOnlyDictionary<Column, int> OverVoid);
 
@@ -625,8 +622,6 @@ public sealed class EyeScene
         }
     }
 
-    /// <summary>What one ray hits: the shaded colour, the material slot, 0 for sky, and the cell it hit in the
-    /// scene's own coordinates.</summary>
     private (int Colour, int Slot, BlockPlace Cell) Cast((double X, double Y, double Z) origin,
                                                                    (double X, double Y, double Z) ray)
     {

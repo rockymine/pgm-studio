@@ -81,9 +81,7 @@ public sealed class PropStyleLibrary(PropStyleStore store)
         };
     }
 
-    /// <summary>A tree cut out of a world as the row the library files it under: the recipe, and the cut — the
-    /// world and the foot it stood on. The time of the cut is the caller's, since the cut it is read from does
-    /// not record one.</summary>
+    /// <summary>A tree cut out of a world as its library row: the recipe, the world and the foot it stood on.</summary>
     public static TreeStyleRow RowOf(string name, string world, BlockPlace foot, TreeStyle tree) => new()
     {
         Name = name,

@@ -20,11 +20,7 @@ public static class SingleBlocks
 
     private static readonly IReadOnlyList<(int X, int Z)> Around = Column.Steps(Neighbours.Four);
 
-    /// <summary>The columns of <paramref name="tops"/> that are evened, each with the top it is given. Every pass
-    /// reads the tops the pass before it left and moves its columns together, so the answer does not depend on
-    /// the order the columns are read in. A column is judged against the neighbours <paramref name="tops"/> holds,
-    /// so an outline column is judged against its three, and only where <paramref name="movable"/> allows; a
-    /// neighbour that may not move still counts as one.</summary>
+    /// <summary>The columns evened against the neighbours the surface holds, each with its new top.</summary>
     /// <param name="tops">The course each column's ground tops at.</param>
     /// <param name="movable">Whether a column may be evened.</param>
     public static Dictionary<Column, int> Even(

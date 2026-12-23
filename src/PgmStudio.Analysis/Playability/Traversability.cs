@@ -170,9 +170,6 @@ public static class Traversability
         return point;
     }
 
-    /// <summary>The barred cell a goal stands in: its own, or the nearest within <see cref="SnapRadius"/>, since a
-    /// wool is stated on its room's edge as often as inside it — a location of 128.5 against a room whose
-    /// rectangle ends at 128 is a column the rule does not bar. Null where nothing near the goal is barred.</summary>
     private static Column? BarredNear(Column cell, IReadOnlySet<Column> denied)
     {
         for (var radius = 0; radius <= SnapRadius; radius++)
@@ -233,14 +230,6 @@ public static class Traversability
         }
     }
 
-    /// <summary>Whether a team can walk up to a goal of its own it may not stand on: the same journey from its
-    /// own spawns, over its own ground plus the one barred patch the goal stands in (<paramref name="at"/>). Reaching that patch is
-    /// reaching the protection's border, which is as far as a defender of a wool room ever goes and is
-    /// therefore the whole of what the goal asks of its own team. The patch is the goal's 4-connected area of
-    /// this team's denied cells, together with the named protection it stands in
-    /// (<see cref="EntryDenials.Protection"/>), and nothing else is given back, so a route that would have to
-    /// cross a second protection is still cut. False where nothing bars the team at the goal at all — the goal is then simply
-    /// out of reach, whoever walks.</summary>
     private static bool Approaches(NavPoint goal, Column at, WalkGround shared,
         EntryDenials.Barred barred, List<NavPoint> spawns, IReadOnlySet<Column> protection)
     {

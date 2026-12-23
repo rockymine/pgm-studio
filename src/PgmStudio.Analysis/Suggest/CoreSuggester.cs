@@ -57,7 +57,7 @@ public static class CoreSuggester
     /// while rejecting a cased lake. Raising it buys no recall and costs precision.</summary>
     public const int MaxLavaBlocks = 512;
 
-    /// <summary>Propose every core in a decoded world (block position → id, air absent).</summary>
+    /// <summary>Every core of a decoded world, given as the id at each block that holds one.</summary>
     public static List<CoreSuggestion> Gather(IReadOnlyDictionary<BlockPlace, int> world)
     {
         var lava = world.Where(entry => Lava.Holds(entry.Value, 0)).Select(entry => entry.Key).ToHashSet();

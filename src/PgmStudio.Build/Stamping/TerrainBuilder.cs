@@ -22,20 +22,11 @@ public sealed record BuiltTerrain(
 {
     private IReadOnlyDictionary<Column, int>? ground;
 
-    /// <summary><b>Where the ground is</b> — <see cref="SurfaceTop"/> with the things taken out, and the
-    /// one answer everything that RESTS on the board reads: a room's floor, a goal's box and the plate under
-    /// it, a wall, a build-region marker, the world spawn.
-    ///
-    /// <para><see cref="SurfaceTop"/> answers a different question — the highest thing standing at a cell —
-    /// and that is not a place to stand: a cloud drawn at y78 over a car park is the top of every column under it,
-    /// so a goal reading it would stand on the cloud, eighty-three blocks up. Read it for the cells it covers; read this for a height.</para></summary>
+    /// <summary>The ground a room, a goal, a wall or a spawn rests on: <see cref="SurfaceTop"/> with the things taken out.</summary>
     public IReadOnlyDictionary<Column, int> Ground =>
         ground ??= ThingLayers is { Count: > 0 } things ? SurfaceExcept(things) : SurfaceTop;
 
-    /// <summary>The ground a thing placed on <paramref name="layer"/> stands on: that layer's own surfaces,
-    /// or — for a placement naming no layer, and for one naming a layer this board does not have —
-    /// <see cref="Ground"/>. Naming the layer is how a monument sits in a hall instead of on the deck roofing
-    /// it; naming none takes the board's ground, which is where everything already authored goes.</summary>
+    /// <summary>The ground of <paramref name="layer"/>, or <see cref="Ground"/> where it is null or unknown.</summary>
     public IReadOnlyDictionary<Column, int> SurfaceFor(string? layer) =>
         layer is { Length: > 0 } named && SurfaceByLayer.TryGetValue(named, out var tops) ? tops : Ground;
 
@@ -43,10 +34,7 @@ public sealed record BuiltTerrain(
     public IReadOnlyDictionary<Column, int>? Under(string? layer) =>
         layer is { Length: > 0 } named && SurfaceByLayer.TryGetValue(named, out var tops) ? tops : null;
 
-    /// <summary>The floor of the ground a thing placed on <paramref name="layer"/> stands on, per cell of
-    /// <see cref="SurfaceFor"/>: the lowest course of that layer's runs, or — for no layer, or one this board does
-    /// not have — of the layer whose top is <see cref="Ground"/> there. A wall rises from it, so one stood on
-    /// ground over a hall's roof starts on the roof instead of filling the hall.</summary>
+    /// <summary>The lowest course of the ground at each cell of <see cref="SurfaceFor"/>.</summary>
     public IReadOnlyDictionary<Column, int> FloorFor(string? layer)
     {
         if (layer is { Length: > 0 } named && FloorByLayer.TryGetValue(named, out var floors)
@@ -70,11 +58,7 @@ public sealed record BuiltTerrain(
         return floor;
     }
 
-    /// <summary>The board's surface with <paramref name="layers"/> taken out of the read — the tops of
-    /// everything else, cell by cell. A thing is not ground: a balloon flying thirty blocks over a field
-    /// is the highest thing standing at those cells and therefore <see cref="SurfaceTop"/>'s answer for them,
-    /// which puts the ground under it out of reach of every pass that decorates terrain. Naming the prop
-    /// layers here is what leaves that ground readable.</summary>
+    /// <summary>The board's surface with <paramref name="layers"/> left out.</summary>
     public IReadOnlyDictionary<Column, int> SurfaceExcept(IReadOnlySet<string> layers)
     {
         if (layers.Count == 0) return SurfaceTop;

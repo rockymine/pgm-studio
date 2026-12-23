@@ -15,10 +15,8 @@ public sealed record DebugRegion(ColumnRect Blocks, string Label, string Color, 
 /// <param name="Label">What the route is, for the legend.</param>
 /// <param name="Color">The route's colour.</param>
 /// <param name="Dashed">Draw it dashed.</param>
-/// <param name="Roofed">Where given, whether the route is under a roof at each block; those segments are thicker.</param>
-/// <param name="SegmentColors">Where given, the colour of the segment that ends at each block, so one route can
-/// turn from red to green where a goal comes into sight. A missing or short list falls back to
-/// <paramref name="Color"/>.</param>
+/// <param name="Roofed">Whether the route is under a roof at each block, drawn thicker.</param>
+/// <param name="SegmentColors">The colour of the segment that ends at each block, or <paramref name="Color"/> where missing.</param>
 public sealed record DebugPath(IReadOnlyList<Column> Blocks, string Label, string Color, bool Dashed,
     IReadOnlyList<bool>? Roofed, IReadOnlyList<string>? SegmentColors = null);
 
@@ -57,8 +55,7 @@ public enum DebugPlane
 /// <param name="Tag">Text drawn at the north-west end of the edges, such as the id of the shape they outline.</param>
 public sealed record DebugEdges(IReadOnlyList<BlockEdge> Edges, string Label, string Color, bool Dashed, string Tag = "");
 
-/// <summary>A measured distance drawn as an arrow between two points on the ground, labelled in blocks.
-/// Both ends are block columns and are drawn at the middle of their block.</summary>
+/// <summary>A measured distance drawn as an arrow between the middles of two block columns, labelled in blocks.</summary>
 public sealed record DebugDistance(Column From, Column To, string Label, string Color);
 
 /// <summary>One debug picture as data, in blocks: ground heights or tones, in plan or cut, roofs, and the overlays a rule judges.</summary>

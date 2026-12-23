@@ -48,15 +48,10 @@ public static class Skeleton
         return new Graph(endpoints, junctions, edges);
     }
 
-    /// <summary>Prune the lane graph: drop leaf edges (a branch ending in a dead-end) shorter than
-    /// <paramref name="minBranchLen"/>, re-tracing after each pass so dissolved junctions merge their
-    /// through-lanes. Turns the spur-noisy raw skeleton of a wide body into its few real lanes.</summary>
+    /// <summary>The graph without dead end branches shorter than <paramref name="minBranchLen"/>.</summary>
     public static Graph Prune(Graph g, double minBranchLen) => Prune(g, minBranchLen, new HashSet<Column>(), 0);
 
-    /// <summary>Anchor-aware prune: as <see cref="Prune(Graph,double)"/>, but a leaf branch is kept
-    /// regardless of length when its dead-end is within <paramref name="anchorRadius"/> of an anchor cell.
-    /// Anchors are the map's fixed points — spawn/wool/monument positions and the island↔build-region
-    /// contact cells — so pruning never eats the lanes that lead to an objective or a bridge connector.</summary>
+    /// <summary>The same prune, keeping a branch that ends within <paramref name="anchorRadius"/> of an anchor cell.</summary>
     public static Graph Prune(Graph g, double minBranchLen, IReadOnlySet<Column> anchorCells, double anchorRadius)
     {
         var r = (int)Math.Ceiling(anchorRadius);

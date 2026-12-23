@@ -86,9 +86,6 @@ public static class StylePreview
         });
     }
 
-    /// <summary>The swatch square's own outline and inward walk, measured once per picture through the same
-    /// <see cref="Geom.Algorithms.GridBoundary"/> the painter's classifier reads — one derivation, so a swatch
-    /// cannot answer a cell differently from the world.</summary>
     private static (Dictionary<Column, int> Arc, Dictionary<Column, int> Turn,
                     Dictionary<Column, int> Run, Dictionary<Column, int> Inset) Geometry(int columns)
     {

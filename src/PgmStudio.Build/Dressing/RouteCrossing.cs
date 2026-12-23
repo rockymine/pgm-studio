@@ -5,8 +5,7 @@ namespace PgmStudio.Build.Dressing;
 /// <summary>Whether a building cuts a road in two or stands at its end: a crossing leaves more runs of paving than before.</summary>
 public static class RouteCrossing
 {
-    /// <summary>Whether <paramref name="footprint"/> breaks <paramref name="paving"/> into more runs than it
-    /// already had. False where the two do not touch at all.</summary>
+    /// <summary>Whether <paramref name="footprint"/> touches <paramref name="paving"/> and breaks it into more runs than it had.</summary>
     public static bool Crosses(IReadOnlyCollection<Column> paving,
                                IReadOnlySet<Column> footprint)
     {

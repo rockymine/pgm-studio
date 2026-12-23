@@ -26,11 +26,10 @@ public static class StaircaseCreases
     /// repeating the crease's steps.</summary>
     private const double Repeats = 0.8;
 
-    /// <summary>One crease: its columns in order down the slope, the side its lower staircase lies on, and the most
-    /// rows either staircase beside it repeats its steps for.</summary>
+    /// <summary>One crease: its columns down the slope, the side of its lower staircase, and the most rows a staircase repeats.</summary>
     public sealed record Crease(IReadOnlyList<Column> Cells, (int X, int Z) Side, int Width);
 
-    /// <summary>Every crease of <paramref name="tops"/>. A column off the surface ends a crease and is no row.</summary>
+    /// <summary>Every crease of <paramref name="tops"/>, ending where the surface ends.</summary>
     /// <param name="tops">The course each column's ground tops at.</param>
     public static List<Crease> Find(IReadOnlyDictionary<Column, int> tops)
     {
@@ -57,10 +56,7 @@ public static class StaircaseCreases
         return found;
     }
 
-    /// <summary>The columns of <paramref name="tops"/> that are raised, each with the top it is given: along the lower
-    /// half of every crease at least <see cref="Wide"/> rows wide on one side, the column beside it on the lower
-    /// staircase rises onto the crease's height. Every pass reads the tops the pass before it left. Only a column
-    /// <paramref name="movable"/> allows is raised.</summary>
+    /// <summary>The columns raised beside creases at least <see cref="Wide"/> rows wide, each with its new top.</summary>
     /// <param name="tops">The course each column's ground tops at.</param>
     /// <param name="movable">Whether a column may be raised.</param>
     public static Dictionary<Column, int> Jog(
@@ -89,8 +85,6 @@ public static class StaircaseCreases
         return raised;
     }
 
-    /// <summary>Whether a run of columns climbs or falls one way, with risers of one and treads no longer than
-    /// <see cref="LongestTread"/>, rising at least <see cref="Shortest"/> − 2 times.</summary>
     private static bool Staircase(IReadOnlyDictionary<Column, int> tops, List<Column> cells)
     {
         var steps = cells.Zip(cells.Skip(1), (from, to) => tops[to] - tops[from]).ToList();
@@ -105,8 +99,6 @@ public static class StaircaseCreases
         return longest <= LongestTread;
     }
 
-    /// <summary>How many rows beyond the crease, stepping along <paramref name="direction"/>, repeat its columns'
-    /// heights less <paramref name="drop"/>.</summary>
     private static int Rows(IReadOnlyDictionary<Column, int> tops, List<Column> cells, (int X, int Z) direction, int drop)
     {
         for (var row = 1; ; row++)

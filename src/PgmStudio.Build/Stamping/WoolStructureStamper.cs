@@ -19,8 +19,7 @@ public sealed record WoolStructure
     /// <summary>Which wool this room gives out — the colour of its pad, and what the XML names.</summary>
     public required string WoolSlug { get; init; }
 
-    /// <summary>The surface height under the footprint, one top per cell — what the stamp levels its floor
-    /// against and what the plinth is filled up to.</summary>
+    /// <summary>The ground top of each cell under the footprint.</summary>
     public required IReadOnlyDictionary<Column, int> Ground { get; init; }
 
     /// <summary>The building around the wool, or null for wool on open ground — and one is raised only where

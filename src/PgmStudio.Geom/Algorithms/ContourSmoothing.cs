@@ -13,11 +13,7 @@ public static class ContourSmoothing
     /// <summary>The narrowest arm a slice keeps, in blocks: one under it is smoothed away.</summary>
     public const int Width = 3;
 
-    /// <summary>The columns of <paramref name="tops"/> that are moved, each with the top it is given. The smoothing
-    /// reads every column, so the slices are smoothed whole, and only a column <paramref name="movable"/> allows takes
-    /// its smoothed top; putting the others back between the steps would cut new single blocks along every edge
-    /// of held ground. A column the surface does not hold is no neighbour at all, so the board's outline is never an
-    /// edge to shrink from.</summary>
+    /// <summary>The columns that contour smoothing moves, each with its smoothed top.</summary>
     /// <param name="tops">The course each column's ground tops at.</param>
     /// <param name="movable">Whether a column may be moved.</param>
     public static Dictionary<Column, int> Smooth(
@@ -30,10 +26,8 @@ public static class ContourSmoothing
         return moved;
     }
 
-    /// <summary>Each column at the lowest top of the columns within a block of it, its own included.</summary>
     private static Dictionary<Column, int> Shrink(IReadOnlyDictionary<Column, int> tops) => Each(tops, Math.Min);
 
-    /// <summary>Each column at the highest top of the columns within a block of it, its own included.</summary>
     private static Dictionary<Column, int> Grow(IReadOnlyDictionary<Column, int> tops) => Each(tops, Math.Max);
 
     private static Dictionary<Column, int> Each(IReadOnlyDictionary<Column, int> tops, Func<int, int, int> pick)

@@ -27,15 +27,11 @@ public static class Sight
     public static Vec3 Middle(BlockCuboid box) =>
         new((box.MinX + box.MaxX) / 2.0, (box.MinY + box.MaxY) / 2.0, (box.MinZ + box.MaxZ) / 2.0);
 
-    /// <summary>The first block on the line from <paramref name="eye"/> to the middle of <paramref name="target"/>
-    /// that <paramref name="stopsSight"/> says an eye cannot see through, or null where the line reaches the box
-    /// clear.</summary>
+    /// <summary>The first sight-stopping block between <paramref name="eye"/> and the middle of <paramref name="target"/>, or null.</summary>
     public static BlockPlace? FirstBlocker(Vec3 eye, BlockCuboid target, Func<int, int, int, bool> stopsSight) =>
         FirstBlocker(eye, Middle(target), stopsSight, target);
 
-    /// <summary>The first block on the line from <paramref name="eye"/> to <paramref name="to"/> that
-    /// <paramref name="stopsSight"/> says an eye cannot see through, or null where the line is clear. The line ends
-    /// early, clear, where it enters <paramref name="arrive"/>.</summary>
+    /// <summary>The first sight-stopping block on the line, or null; the line ends where it enters <paramref name="arrive"/>.</summary>
     public static BlockPlace? FirstBlocker(Vec3 eye, Vec3 to, Func<int, int, int, bool> stopsSight,
         BlockCuboid? arrive = null)
     {

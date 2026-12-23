@@ -24,11 +24,8 @@ public static class BoardIsometric
     /// <param name="Cells">How many blocks of air it holds.</param>
     /// <param name="Min">Its least corner, in the world's own blocks.</param>
     /// <param name="Max">Its greatest corner.</param>
-    /// <param name="Sealed">Whether no air that reaches the open sky reaches it — a space nothing can walk
-    /// into, which on a board that meant to build a room is a finding.</param>
-    /// <param name="Underground">Whether the ground roofs it: a block a sketch layer laid, not a thing's,
-    /// stands over some of its air. A building's rooms and the shade under a crown are not; on a world with no
-    /// layer attribution every void is.</param>
+    /// <param name="Sealed">Whether no air under the open sky reaches it.</param>
+    /// <param name="Underground">Whether a block of the ground stands over some of its air.</param>
     public sealed record Cavity(int Cells, BlockPlace Min, BlockPlace Max, bool Sealed,
                                 bool Underground);
 
@@ -116,7 +113,6 @@ public static class BoardIsometric
         return ([.. found.Select(entry => entry.Cavity)], blocks.Count);
     }
 
-    /// <summary>The whole world's blocks and every roofed void in them, each told whether the ground roofs it.</summary>
     private static (Dictionary<BlockPlace, int> Blocks,
                     List<(Cavity Cavity, HashSet<BlockPlace> Air)> Found) Found(
         VoxelWorld world, IReadOnlySet<BlockPlace>? ground)
@@ -157,8 +153,6 @@ public static class BoardIsometric
 
     private static int Quarter(int quarter) => ((quarter % 4) + 4) % 4;
 
-    /// <summary>The blocks turned <paramref name="quarter"/> quarters about the vertical, which is what stands
-    /// the camera at that corner.</summary>
     private static Dictionary<BlockPlace, int> Turn(Dictionary<BlockPlace, int> blocks, int quarter)
     {
         var turned = new Dictionary<BlockPlace, int>(blocks.Count);
@@ -171,7 +165,6 @@ public static class BoardIsometric
         return turned;
     }
 
-    /// <summary>Whether a block shows the camera anything: one of its three camera-facing neighbours is missing.</summary>
     private static bool Shows<T>(Dictionary<BlockPlace, T> blocks, BlockPlace cell) =>
         !blocks.ContainsKey((cell.X + 1, cell.Y, cell.Z)) || !blocks.ContainsKey((cell.X, cell.Y + 1, cell.Z))
         || !blocks.ContainsKey((cell.X, cell.Y, cell.Z + 1));
@@ -181,8 +174,6 @@ public static class BoardIsometric
 
     // ── painting ───────────────────────────────────────────────────────────────────
 
-    /// <summary>The blocks painted back to front with a caption under them. Depth along the camera is x + y + z,
-    /// so ascending order draws the near ones last and no depth buffer is needed.</summary>
     private static byte[] Paint(Dictionary<BlockPlace, int> shown, int scale, string caption)
     {
         int across = scale, down = Math.Max(1, scale / 2), up = scale;
@@ -265,12 +256,6 @@ public static class BoardIsometric
 
     // ── the void scan ──────────────────────────────────────────────────────────────
 
-    /// <summary>Every roofed void in the blocks, largest first, with the air it holds. A void is air with solid
-    /// over it in its own column — the plain meaning of underground, and the only test that finds a room without
-    /// being told where to look. Each column is taken one run of air at a time between its own lowest block and
-    /// its highest, so a run too tall to be a room is dropped without dropping the room in the same column. A
-    /// void that no air reaching the open sky reaches is sealed; the sky is flooded from the shell of air padded
-    /// a block round the board.</summary>
     private static List<(Cavity Cavity, HashSet<BlockPlace> Air)> Voids(
         Dictionary<BlockPlace, int> blocks, IReadOnlySet<BlockPlace>? ground)
     {

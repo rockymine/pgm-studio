@@ -408,8 +408,6 @@ public sealed class Columns : IReadOnlyCollection<Column>, IEquatable<Columns>
 
     private static void Set(ulong[] bits, int index) => bits[index >> 6] |= 1UL << (index & 63);
 
-    /// <summary>The set held by <paramref name="bits"/> over <paramref name="frame"/>, re-framed to the
-    /// smallest rectangle round its columns so that two equal sets carry equal frames.</summary>
     private static IEnumerable<Column> Set(ColumnRect frame, ulong[] bits)
     {
         for (var z = frame.MinZ; z < frame.MaxZ; z++)

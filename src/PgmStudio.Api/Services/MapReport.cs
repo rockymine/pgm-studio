@@ -288,7 +288,6 @@ internal sealed class MapReport(
             ClaimRaster.Seat(claims, kind, standoff, width, depth, level, SurfaceSoil.Of(built, width, depth)));
     }
 
-    /// <summary>The board's own extent, the ground's least and greatest x and z.</summary>
     private static (int MinX, int MinZ, int MaxX, int MaxZ)? Extent(IReadOnlyDictionary<Column, int> surface) =>
         surface.Count == 0 ? null : Last(ColumnRect.Around(surface.Keys));
 

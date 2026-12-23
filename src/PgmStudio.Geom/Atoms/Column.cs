@@ -1,8 +1,6 @@
 namespace PgmStudio.Geom;
 
-/// <summary>One block column of the world: every block at <see cref="X"/>, <see cref="Z"/> whatever its height.
-/// It is the unit a footprint, a hole, a zone and a walk are counted in, and the unit square <c>[X, X+1) ×
-/// [Z, Z+1)</c> a PGM region tests at its centre <c>(X + ½, Z + ½)</c>.</summary>
+/// <summary>One block column of the world: every block at <see cref="X"/>, <see cref="Z"/>, whatever its height.</summary>
 /// <param name="X">The column's block on the x axis.</param>
 /// <param name="Z">The column's block on the z axis.</param>
 public readonly record struct Column(int X, int Z) : IComparable<Column>

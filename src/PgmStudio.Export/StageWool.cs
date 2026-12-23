@@ -31,8 +31,8 @@ public static class StageWool
         [GroundKinds.Enclosure] = 12,  // Minecraft wool: brown
     };
 
-    /// <summary>Repaint <paramref name="built"/>'s ground, laid from <paramref name="layoutJson"/>, by the stage
-    /// that laid each column, and answer each column with the kind it was painted for.</summary>
+    /// <summary>Repaints <paramref name="built"/>'s ground by the stage that laid it and answers the kind each column
+    /// was painted for.</summary>
     public static IReadOnlyDictionary<Column, string> Paint(BuiltWorld built, string layoutJson)
     {
         var overridden = SketchRasterizer.ShapeScopeOwners(layoutJson, shape => shape.Role is null && shape.Override)

@@ -100,11 +100,7 @@ public static class Transect
         return new Walked(stations, rises, falls, worst, barriers, scrambles, drops, events, near);
     }
 
-    /// <summary>
-    /// The walk as characters: a title line naming the line and the station count, a row per station, a
-    /// summary line of the totals, and — where <paramref name="beside"/> was asked for — the claims found near
-    /// it.
-    /// </summary>
+    /// <summary>The walk as text: a title, a row per station, the totals, and the claims within <paramref name="beside"/> blocks.</summary>
     public static string Render(Walked walked, IReadOnlyList<Column> points, int every, int beside)
     {
         var written = new System.Text.StringBuilder();
