@@ -187,7 +187,6 @@ public static class SymmetryDetector
         return Overlap(origUnion, transUnion);
     }
 
-    /// <summary>The share of two areas' union that both hold; 0 where the union has no area.</summary>
     private static double Overlap(Geometry first, Geometry second)
     {
         var union = first.Union(second).Area;

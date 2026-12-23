@@ -34,11 +34,7 @@ public static class RegionFootprint
         public int? LowestCourse(object? reference) => RegionFootprint.LowestCourse(reference, Regions);
     }
 
-    /// <summary>The covered column nearest a region's middle, or the column its point stands in; null where it has neither.</summary>
-    /// <param name="reference">The region, by id or inline.</param>
-    /// <param name="regions">The regions of the document.</param>
-    /// <param name="over">The columns a region without an end is read in.</param>
-    public static Column? Middle(object? reference, Dict regions, ColumnRect over)
+    private static Column? Middle(object? reference, Dict regions, ColumnRect over)
     {
         if (Entry(reference, regions) is not { } region) return null;
         var bounds = Bounds(DocAccess.DictOf(region, "bounds_2d")) ?? Bounds(region);
@@ -49,8 +45,7 @@ public static class RegionFootprint
         return bounds is { } stated ? Column.Holding(stated.Centre.X, stated.Centre.Z) : null;
     }
 
-    /// <summary>The course a region's lowest point lies in, or null where it states no height.</summary>
-    public static int? LowestCourse(object? reference, Dict regions, int depth = 0)
+    private static int? LowestCourse(object? reference, Dict regions, int depth = 0)
     {
         if (depth > MostNested || Entry(reference, regions) is not { } region) return null;
         double? height = Word(region) switch
@@ -67,9 +62,7 @@ public static class RegionFootprint
         return height is { } at && double.IsFinite(at) ? Column.AxisHolding(at) : null;
     }
 
-    /// <summary>The lowest and highest height a region covers, both inside it: a union the span of its children, an
-    /// intersection what they share, a transform its source's; every height where the region states none.</summary>
-    public static (double Low, double High) Heights(object? reference, Dict regions, int depth = 0)
+    private static (double Low, double High) Heights(object? reference, Dict regions, int depth = 0)
     {
         var all = (double.NegativeInfinity, double.PositiveInfinity);
         if (depth > MostNested || Entry(reference, regions) is not { } region) return all;

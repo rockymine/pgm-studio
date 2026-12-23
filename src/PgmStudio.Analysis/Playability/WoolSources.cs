@@ -22,8 +22,7 @@ public static class WoolSources
 
     // ── summaries ─────────────────────────────────────────────────────────────────
 
-    /// <summary>Wool colours inside a drawn rectangle (world X/Z bounds) — the POST /wool-sources query.
-    /// Reads the renewables from the doc, so the caller only supplies the bounds + sources.</summary>
+    /// <summary>Each colour of wool whose source lies in a drawn rectangle.</summary>
     public static List<ColorSummary> SourcesInRegion(
         Dict data, IRegionReader regions, IEnumerable<Source> sources, Rectangle drawn, ColumnRect over) =>
         SummarizeSources(sources, Columns.Of(RegionSpan.Blocks(drawn)), Renewables(data, regions, over));
@@ -140,8 +139,7 @@ public static class WoolSources
     private static bool InRegion(Source source, Columns? region) =>
         region is null || region.Contains(source.X, source.Z) || source.Covered?.Overlaps(region) == true;
 
-    /// <summary>Whether a source gives the wool again once taken. A chest does: PGM takes a container holding
-    /// objective wool when it is first opened as a wool chest and puts one back per slot every 30 seconds.</summary>
+    // PGM refills a container of objective wool, one stack a slot every 30 seconds.
     private static bool IsRenewable(Source s, IReadOnlyList<Columns> renewables)
     {
         if (s.Type is "spawner" or "pgm_spawner" or "chest") return true;

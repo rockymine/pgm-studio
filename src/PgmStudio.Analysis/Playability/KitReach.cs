@@ -62,8 +62,6 @@ public static class KitReach
     /// <param name="Teams">One reading per team.</param>
     public sealed record Result(bool HaveLayers, Findings Findings, List<TeamReach> Teams);
 
-    /// <summary>The walk from one spawn region, started on the spawn's own storey rather than its cell's lowest:
-    /// a spawn on a deck over a gallery walks the deck. Empty where the region does not resolve onto ground.</summary>
     private static Dictionary<WalkPlace, WalkCost> FieldFrom(object? region, IRegionReader regions, WalkGround ground)
     {
         var start = regions.Middle(region, ground.Bounds) is { } seat
@@ -76,8 +74,7 @@ public static class KitReach
         return from is { } origin ? Walk.Field(origin, ground, WalkAim.Reach) : [];
     }
 
-    /// <summary>What each team's kit reaches over <paramref name="shared"/>, the ground every connectivity read
-    /// takes. <b>declared</b> is goals the document cannot carry — see <see cref="NavPoints.Of"/>.</summary>
+    /// <summary>What each team's kit reaches over <paramref name="shared"/>.</summary>
     public static Result Check(Dict data, IRegionReader regions, WalkGround shared, IReadOnlyList<NavPoint>? declared = null)
     {
         var haveLayers = shared.Ground.Count > 0;

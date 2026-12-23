@@ -6,10 +6,7 @@ namespace PgmStudio.Analysis.Region;
 
 using Dict = Dictionary<string, object?>;
 
-/// <summary>
-/// The outline of a region of the map document for the editor's canvas. What a region covers is asked of <see cref="Geom.IRegionReader"/>.
-/// Circles are buffered at 32 segments per quadrant; compounds use boolean union/difference/intersection; mirror/translate are affine.
-/// </summary>
+/// <summary>The outline of a region for the editor's canvas; what a region covers is <see cref="Geom.IRegionReader"/>.</summary>
 public static class RegionGeometry2d
 {
     private static readonly GeometryFactory Gf = new();
@@ -210,9 +207,6 @@ public static class RegionGeometry2d
 
     private static Dict? ResolveRef(object? c, Dict registry) => Resolve(c, registry);
 
-    /// <summary>A region reference as its document entry: an inline region as itself, an id as the region the
-    /// map defines under it, and <c>everywhere</c> or <c>nowhere</c> as PGM's built-in regions of those ids,
-    /// which a map refers to without defining.</summary>
     private static Dict? Resolve(object? reference, Dict registry) => reference switch
     {
         Dict inline => inline,

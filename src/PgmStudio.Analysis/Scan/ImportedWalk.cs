@@ -10,13 +10,7 @@ using Dict = Dictionary<string, object?>;
 /// <summary>The walk checks of a map that ships its own world.</summary>
 public static class ImportedWalk
 {
-    /// <summary>Each check's gate with what it raised, in order.</summary>
-    /// <param name="doc">The map document.</param>
-    /// <param name="regions">The regions of the document.</param>
-    /// <param name="ground">The walked ground of the scanned world.</param>
-    /// <param name="uneditable">The columns no player may edit, or null where never scanned.</param>
-    /// <param name="unbreakable">The goals the block rules keep from being broken.</param>
-    /// <param name="declared">Goals the document cannot carry yet, or null.</param>
+    /// <summary>Each check's gate with what it raised, in order; a map never scanned has no <paramref name="uneditable"/> columns.</summary>
     public static IReadOnlyList<(string Gate, Findings Findings)> Checks(
         Dict doc, IRegionReader regions, WalkGround ground, Columns? uneditable, Findings unbreakable, IReadOnlyList<NavPoint>? declared = null) =>
     [

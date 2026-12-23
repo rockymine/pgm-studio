@@ -452,6 +452,11 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
       geometry hits of the composer's clean-up. Two order the points inserted on one edge by the sum of their distances
       along x and z, and one asks the fold for the image of a stated point. Give Geom how far along an edge a point lies,
       and the image of a loose position. Show that the points land in the same order for every stored refinement.
+- [ ] **RP172 — Two answers to how high a region reaches.** `RegionBoxes` in Pgm answers the blocks of a region as boxes
+      with their heights, for the declared places and the blocks a map erases; `RegionFootprint` answers the span of
+      heights beside the columns, for the walk and the goals. A block, a cylinder, a union and a move are read by only
+      one of them, or by both in their own way. Let the boxes ask the footprint for columns and heights, and list every
+      stored map whose declared places or erased blocks change.
 - [ ] **G303 — One fixture too many.** Fold the fixture `two-teams-one-wool` into `two-teams-two-wools`.
 - [ ] **RP146 — An imported map's includes are not stored.** `Serializer.ToDict` writes no includes key, so a
   stored map's XML is composed without the `<include>`s its source named, and `XmlChecks.UnresolvedIncludes`

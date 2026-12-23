@@ -31,30 +31,14 @@ public sealed record NavPoint(string Kind, string Name, string Owner, int X, int
         => Y is { } height ? ground.Nearest(Cell, height) : ground.Stand(Cell);
 }
 
-/// <summary>
-/// The places a match is played between, read off the map document once.
-///
-/// <para>Every playability derivation asks the same question of the document first — where are the spawns and
-/// the goals — and each answer it gives has to agree, because the reads are compared against each other: the
-/// export gate refuses on one, and a kit budget is judged against another. Two readers is two demand sets,
-/// and the difference shows up as one read calling a board fine that the other refuses.</para>
-///
-/// <para>A goal states its position two ways and both are read: a <c>location</c> outright, or the centre of
-/// the region it names. A region's centre is the covered column nearest its middle, so a horseshoe answers
-/// with ground rather than with the gap it wraps around.</para>
-/// </summary>
+/// <summary>The places a match is played between: the one answer every playability check reads off the map document.</summary>
 public static class NavPoints
 {
-    /// <summary>Every spawn, wool, destroyable, core, control point, flag post and score box a match is played
-    /// between, in that order.</summary>
+    /// <summary>Every spawn, wool, destroyable, core, control point, flag post and score box, in that order.</summary>
     /// <param name="data">The map document.</param>
-    /// <param name="regions">The regions of the document.</param>
+    /// <param name="regions">What each region the document names covers.</param>
     /// <param name="over">The columns a region without an end is read in.</param>
-    /// <param name="declared">Goals stated somewhere the document cannot carry them. A destroyable's region is
-    /// the box the stamper built its blocks from, so a goal whose box is not cast yet is left out of the
-    /// document rather than given a guessed one — correct for the contract, and it would leave every read
-    /// before a build blind to that goal. A caller holding the authored intent passes its goals here; one the
-    /// document already carries wins, since that one has been placed.</param>
+    /// <param name="declared">Goals the document cannot carry yet; one the document states wins.</param>
     public static List<NavPoint> Of(Dict data, IRegionReader regions, ColumnRect over,
         IReadOnlyList<NavPoint>? declared = null)
     {
@@ -142,8 +126,6 @@ public static class NavPoints
         return points;
     }
 
-    /// <summary>Every place a flag post stands a flag at: its point, each region it names, and the places of every
-    /// post a composite holds.</summary>
     private static IEnumerable<(int x, int z, int? y)> Places(Dict? post, IRegionReader regions, ColumnRect over)
     {
         if (post is null) yield break;

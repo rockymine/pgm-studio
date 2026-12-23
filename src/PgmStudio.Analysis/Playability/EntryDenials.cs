@@ -33,10 +33,7 @@ public static class EntryDenials
         return teams;
     }
 
-    /// <summary>Where one team may not stand: each barred cell with the heights barred in it. A rule's region
-    /// bars its footprint over the heights it covers (<see cref="IRegionReader.Heights"/>), so a wool room
-    /// drawn as a cuboid above a spawn bars the room's storey and not the spawn under it; a rectangle bars
-    /// every height of its footprint.</summary>
+    /// <summary>Where one team may not stand: each barred cell with the heights the rule's region covers there.</summary>
     public sealed class Barred
     {
         private readonly Dictionary<Column, List<(double Low, double High)>> _spans = [];
