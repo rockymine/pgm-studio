@@ -31,7 +31,17 @@ public class HeightDifferenceTests
         var record = Field((cloud, 2, 40, 42));
         await Assert.That(HeightDifference.OfThings(record)[cloud]).IsEqualTo(30);
         await Assert.That(HeightDifference.Floating(record, 1)[(2, 0)]).IsEqualTo(CourseSet.Span(40, 42));
-        await Assert.That(HeightDifference.TopOnGround(record)(2, 0)?.Piece.OfTheGround).IsTrue();
+        await Assert.That(HeightDifference.TopOnGround(record, PieceKinds.Snow)(2, 0)?.Piece.OfTheGround).IsTrue();
+    }
+
+    [Test]
+    [Arguments(PieceKinds.Snow, "ground")]
+    [Arguments(PieceKinds.Chest, "snow")]
+    public async Task The_top_on_the_ground_looks_past_the_kind_its_caller_names(string without, string top)
+    {
+        var record = Field((new PieceId(PieceKinds.Snow, "alps", 0), 1, 10, 10));
+        var found = HeightDifference.TopOnGround(record, without)(1, 0)!.Value.Piece;
+        await Assert.That(found.OfTheGround ? "ground" : found.Kind).IsEqualTo(top);
     }
 
     [Test]

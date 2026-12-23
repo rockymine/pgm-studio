@@ -9,13 +9,15 @@ public static class PieceCriteria
     /// <summary>The fewest places to stand on a shape before its top is judged.</summary>
     public const int StandingPlaces = 9;
 
+    private static readonly Other Carrying = Other.AnyOf([PieceKinds.Schematic, PieceKinds.Enclosure]);
+
     /// <summary>A piece reaches the floor along faces through ground, schematics or an enclosure, or touches what does.</summary>
     public static readonly Criterion PieceHeld = Criterion.Complaint("piece held", CriteriaGroups.Pieces,
-        "A piece of ground or schematic reaches the floor along faces through ground, schematics or an enclosure, or touches what does.", Subject.Map, new MeasureAsked(MeasureName.Distance, MeasureWay.Steps, MeasureValue.Count, MeasuredPlaces.LooseBlocks));
+        "A piece of ground or schematic reaches the floor along faces through ground, schematics or an enclosure, or touches what does.", Subject.Map, new MeasureAsked(MeasureName.Distance, MeasureWay.Steps, MeasureValue.Count, MeasuredPlaces.LooseBlocks)) with { Against = Carrying };
 
     /// <summary>A piece meets what holds it along a face, never only along an edge or at a corner.</summary>
     public static readonly Criterion PieceMeetsByFace = Criterion.Complaint("piece meets by face", CriteriaGroups.Pieces,
-        "A piece meets what holds it along a face, never only along an edge or at a corner.", Subject.Map, new MeasureAsked(MeasureName.Distance, MeasureWay.Steps, MeasureValue.Count, MeasuredPlaces.HeldAtCorner));
+        "A piece meets what holds it along a face, never only along an edge or at a corner.", Subject.Map, new MeasureAsked(MeasureName.Distance, MeasureWay.Steps, MeasureValue.Count, MeasuredPlaces.HeldAtCorner)) with { Against = Carrying };
 
     /// <summary>A drawn shape a player stands on is walked onto from a spawn placing no block; a report only.</summary>
     public static readonly Criterion PieceTopReached = new("piece top reached", CriteriaGroups.Pieces,

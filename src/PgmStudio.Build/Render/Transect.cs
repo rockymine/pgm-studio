@@ -3,6 +3,7 @@ using PgmStudio.Minecraft.Movement;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
+using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
 namespace PgmStudio.Build.Render;
@@ -63,7 +64,7 @@ public static class Transect
         var cells = Sampled(points, every);
 
         var stations = new List<Station>(cells.Count);
-        var topOnGround = HeightDifference.TopOnGround(provenance);
+        var topOnGround = HeightDifference.TopOnGround(provenance, PieceKinds.Snow);
         int? previousSurface = null;
         foreach (var cell in cells)
         {

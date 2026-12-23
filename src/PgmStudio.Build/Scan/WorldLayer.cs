@@ -1,6 +1,7 @@
 using PgmStudio.Measures;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
+using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
 namespace PgmStudio.Build.Scan;
@@ -83,7 +84,7 @@ public static class WorldLayer
     {
         var whole = WorldColumns.Tops(world);
         var clear = HeightDifference.AtLeast(provenance, 1);
-        var topOnGround = HeightDifference.TopOnGround(provenance);
+        var topOnGround = HeightDifference.TopOnGround(provenance, PieceKinds.Snow);
         var kept = new Dictionary<(int X, int Z), CourseSet>();
         void Keep((int X, int Z) cell, CourseSet courses) => kept[cell] = kept.GetValueOrDefault(cell).Union(courses);
         foreach (var (x, z, runs) in WorldColumns.Of(cut))

@@ -71,13 +71,13 @@ public static class Lookout
     public static SeatRise? Rise(Space space, Subject subject) =>
         Of(space, subject) is { } sought ? SeatRise.Of(sought.Box, sought.Seat, sought.Ground) : null;
 
-    /// <summary>The box a player looks for: the subject, or the lowest courses of a wool room from its pad up.</summary>
+    /// <summary>The box a player looks for: the lowest courses of a whole piece with a pad, else the subject.</summary>
     public static BlockCuboid? Box(WorldProvenance record, Subject subject)
     {
-        if (subject.Piece is not { Kind: PieceKinds.WoolRoom } room) return Extent.Box(record, subject);
-        if (Extent.Box(record, new Subject(room, StampParts.Pad)) is not { MinY: var floor }) return null;
+        if (subject.Piece is not { } piece) return null;
+        if (subject.Part is not null || Extent.Box(record, new Subject(piece, StampParts.Pad)) is not { MinY: var floor }) return Extent.Box(record, subject);
         var courses = CourseSet.Span(floor, floor + RoomCourses - 1);
-        var cells = record.BlocksOf(room).Where(entry => !entry.Value.Intersect(courses).IsEmpty).Select(entry => entry.Key).ToList();
+        var cells = record.BlocksOf(piece).Where(entry => !entry.Value.Intersect(courses).IsEmpty).Select(entry => entry.Key).ToList();
         return ColumnRect.Around(cells).Box(floor, floor + RoomCourses - 1);
     }
 

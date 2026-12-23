@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Measures;
 using PgmStudio.Vocabulary;
 
@@ -8,11 +9,18 @@ public static class BlockCriteria
 {
     /// <summary>The top block of the ground was laid by paint of a theme the map states.</summary>
     public static readonly Criterion GroundPainted = Block("ground painted",
-        "The top block of the ground was laid by paint of a theme the map states.", "groundPainted");
+        "The top block of the ground was laid by paint of a theme the map states.", "groundPainted") with { Against = PieceKinds.Paint };
 
     /// <summary>Bedrock stands only where a thing's kind and part allow it, or as the world's floor.</summary>
     public static readonly Criterion BedrockWhereAllowed = Block("bedrock where allowed",
-        "Bedrock stands only where a thing's kind and part allow it, or as the world's floor.", "bedrockWhereAllowed");
+        "Bedrock stands only where a thing's kind and part allow it, or as the world's floor.", "bedrockWhereAllowed") with
+    {
+        Against = Other.AnyOf(Subject.Each(PieceKinds.Enclosure), Subject.Each(PieceKinds.Wall, StampParts.Wall),
+            Subject.Each(PieceKinds.WoolMonument, StampParts.Pedestal), Subject.Each(PieceKinds.WoolMonument, StampParts.Plate),
+            Subject.Each(PieceKinds.Destroyable, StampParts.Plate), Subject.Each(PieceKinds.Destroyable, StampParts.Core),
+            Subject.Each(PieceKinds.Core, StampParts.Plate), Subject.Each(PieceKinds.Observer, StampParts.Floor),
+            Subject.Each(PieceKinds.Observer, StampParts.Holders)),
+    };
 
     /// <summary>A surfacing block, grass or podzol among them, tops its ground and lies on no other.</summary>
     public static readonly Criterion SurfaceOneCourse = Block("surface one course",
@@ -27,7 +35,12 @@ public static class BlockCriteria
 
     /// <summary>No bedrock is seen, save the floor's sides, an enclosure's underside and parts allowed to show it.</summary>
     public static readonly Criterion BedrockHidden = Block("bedrock hidden",
-        "No bedrock is seen, save the floor's sides, an enclosure's underside, approach walls, pedestals and observer stands.", "bedrockHidden");
+        "No bedrock is seen, save the floor's sides, an enclosure's underside, approach walls, pedestals and observer stands.", "bedrockHidden") with
+    {
+        Against = Other.AnyOf(Subject.Each(PieceKinds.Wall, StampParts.Wall), Subject.Each(PieceKinds.WoolMonument, StampParts.Pedestal),
+            Subject.Each(PieceKinds.Observer, StampParts.Floor), Subject.Each(PieceKinds.Observer, StampParts.Holders),
+            Subject.Each(PieceKinds.Enclosure) with { Face = new BlockStep(0, -1, 0) }),
+    };
 
     /// <summary>A fluid faces air only over the void or where it falls to fluid below.</summary>
     public static readonly Criterion FluidHeld = Block("fluid held",
