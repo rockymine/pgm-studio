@@ -336,6 +336,6 @@ public sealed class RoomStyleScopeTests
         record.LayRect(0, 0, 4, 4, 10, 13, room, StampParts.HouseRing[0]);
         record.Clear([(4, 2)], 10, 12, room, StampParts.HouseDoor);
 
-        await Assert.That(DressingScope.BuiltApproaches(record).SetEquals(Columns.Of(ColumnRect.FromSize(5, 0, reach, 5)))).IsTrue();
+        await Assert.That(DressingScope.BuiltApproaches(record).ToList()).IsEquivalentTo(ColumnRect.FromSize(5, 0, reach, 5).Cells().ToList());
     }
 }
