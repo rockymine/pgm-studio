@@ -498,6 +498,15 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   way by the piece that owns it, and gives a block the record does not know to `GroundSteps.Rest`. Once every course of the
   ground is a piece, the fallback goes and an ownerless block is a fault. `docs/world-export/sketch-world-export.md`.
 
+- [ ] **WE261 — A wool door and the redstone line ask one land.** `WoolDoors.Over` rasterizes the whole layout, so a
+  boulder or a schematic beside a wool room counts as ground for the side its door opens on. `WoolLines` leaves the layers
+  of things out (`BuildGround.Land`). Read the door from the same land, and count the stored rooms whose door moves.
+  `docs/world-export/sketch-world-export.md`.
+
+- [ ] **RP168 — A line from a block to itself is that block.** `Shape.Line` over two equal points holds no block, so
+  `StructureRecipes.RedstoneLine` answers a line of one block itself. Let the line of Geom answer it, with a test, and
+  take the case out of the recipe. `docs/project-structure.md`.
+
 - [ ] **WE256 — Snow stacks in layers and moves with the terrain.** `SnowDepths` works out one depth for each column before
   `OverlayOperations.Lay` lays it, so the snow is a single material. Layered snow needs three things: entries that stack in
   one column with a depth each, a depth that follows the slope below through the ground's shape, and a mask that asks what

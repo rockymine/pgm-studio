@@ -10,6 +10,11 @@ namespace PgmStudio.Geom;
 /// <param name="ReachesAfter">The same at the high end.</param>
 public readonly record struct EdgeRun(int FromX, int FromZ, int ToX, int ToZ, int Inward, bool ReachesBefore, bool ReachesAfter)
 {
+    /// <summary>The row of blocks along its inner side.</summary>
+    public ColumnRect Inside => FromX == ToX
+        ? ColumnRect.FromSize(Inward > 0 ? FromX : FromX - 1, FromZ, 1, ToZ - FromZ)
+        : ColumnRect.FromSize(FromX, Inward > 0 ? FromZ : FromZ - 1, ToX - FromX, 1);
+
     /// <summary>The straight runs a set of block edges joins into, those along z first.</summary>
     public static IEnumerable<EdgeRun> Of(IEnumerable<BlockEdge> edges)
     {
