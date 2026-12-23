@@ -10,17 +10,15 @@ namespace PgmStudio.Measures;
 /// <summary>How far the ground before a door is read.</summary>
 /// <param name="Blocks">The blocks ahead of the door.</param>
 /// <param name="Beside">The blocks past the door on each side.</param>
-public readonly record struct DoorReach(int Blocks, int Beside)
-{
-    /// <summary>The reach without its last row on each side.</summary>
-    public DoorReach Inner => new(Blocks - 1, Math.Max(0, Beside - 1));
-}
+public readonly record struct DoorReach(int Blocks, int Beside);
 
 /// <summary>The doors of a room in one line on one side, with the ground ahead of them.</summary>
+/// <param name="Room">The room the doors belong to.</param>
 /// <param name="Side">The side a player steps out over.</param>
+/// <param name="Face">The rectangle round the whole room.</param>
 /// <param name="Sill">The rectangle round the door columns.</param>
 /// <param name="Doors">The place on the sill of each door column.</param>
-public sealed record DoorFront(Side Side, ColumnRect Sill, IReadOnlyList<WalkPlace> Doors)
+public sealed record DoorFront(PieceId Room, Side Side, ColumnRect Face, ColumnRect Sill, IReadOnlyList<WalkPlace> Doors)
 {
     /// <summary>The columns from the line of the doors as far out as <paramref name="reach"/> says.</summary>
     public Columns Ahead(DoorReach reach)
@@ -42,9 +40,6 @@ public static class RoomFloor
     /// <summary>How far to each side of a door a way round a wall is followed.</summary>
     public const int BesideReach = 20;
 
-    /// <summary>How many blocks ahead of a door lie level before the first step up.</summary>
-    public const int LevelReach = 3;
-
     /// <summary>Each door column of a room: the place on its sill, and the column a player steps to.</summary>
     public static IReadOnlyList<(WalkPlace Door, Column Out)> Doors(WorldProvenance record, Subject room)
     {
@@ -60,13 +55,15 @@ public static class RoomFloor
         ];
     }
 
-    /// <summary>The doors of a room, those in one line on one side together.</summary>
-    public static IReadOnlyList<DoorFront> Fronts(WorldProvenance record, Subject room) =>
+    /// <summary>The doors of every wool room and spawn, those of a room in one line on one side together.</summary>
+    public static IReadOnlyList<DoorFront> Fronts(WorldProvenance record) =>
     [
-        .. from door in Doors(record, room)
+        .. from room in Subject.Rooms(record)
+           from door in Doors(record, room)
            let side = new BlockEdge(door.Door.Cell, door.Out).Side
-           group door.Door by (Side: side, Line: side.Outward().X != 0 ? door.Door.X : door.Door.Z) into front
-           select new DoorFront(front.Key.Side, ColumnRect.Around(front.Select(door => door.Cell)), [.. front]),
+           group door.Door by (Room: room, Side: side, Line: side.Outward().X != 0 ? door.Door.X : door.Door.Z) into front
+           select new DoorFront(front.Key.Room, front.Key.Side, ColumnRect.Around(record.PlacesOf(front.Key.Room, StampParts.HouseRing).Keys),
+               ColumnRect.Around(front.Select(door => door.Cell)), [.. front]),
     ];
 
     /// <summary>The blocks that fill the doorways of a room, which a player breaks or opens to enter.</summary>

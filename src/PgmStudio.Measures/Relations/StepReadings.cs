@@ -51,27 +51,37 @@ internal static class StepReadings
             && Steps.LeastOut(ground, seat, Outside(Subject.Columns(space.Record, subject.Word!))) is { } height
                 ? [new Reading(Value: height, Where: [Under(seat)], Says: $"every way out has a step of {height} blocks")] : null;
 
-    /// <summary>For each side with doors, the highest step up on the easiest way off them.</summary>
-    internal static TakesReading UpAhead(DoorReach reach) => (space, subject, against, broken) =>
+    /// <summary>For each side with doors, the highest step up on the easiest way <see cref="RoomFloor.AheadReach"/> blocks off them.</summary>
+    internal static IEnumerable<Reading>? UpOffTheDoors(Space space, Subject subject, Other? against, int broken) =>
+        OffTheDoors(space, subject, new DoorReach(RoomFloor.AheadReach, RoomFloor.BesideReach), broken, (ground, front, ahead, rises) =>
+        {
+            var before = front.Ahead(new DoorReach(RoomFloor.AheadReach - 1, RoomFloor.BesideReach - 1));
+            return front.Doors.Min(door => Steps.LeastOut(ground, door, place => !before.Contains(place.Cell), ahead, falls: false))
+                ?? (rises.Count > 0 ? rises.Min(step => step.Height) : null);
+        }, height => $"every way {RoomFloor.AheadReach} blocks off its door has a step up of {height}");
+
+    /// <summary>For each side with doors that a step up closes, how many blocks a player walks straight ahead before it.</summary>
+    internal static IEnumerable<Reading>? AheadToAStepUp(Space space, Subject subject, Other? against, int broken) =>
+        OffTheDoors(space, subject, new DoorReach(RoomFloor.AheadReach, 0), 1, (ground, front, ahead, rises) =>
+            rises.Count == 0 ? null : front.Doors.SelectMany(door => Steps.OnFoot(ground, door, 0, ahead, falls: false)).Max(place => -front.Sill.InFrom(front.Side, place.Cell)),
+            blocks => $"{blocks} level blocks lie between its door and a step up");
+
+    private static IEnumerable<Reading>? OffTheDoors(Space space, Subject subject, DoorReach reach, int rise,
+        Func<WalkGround, DoorFront, Func<WalkPlace, bool>, IReadOnlyList<WalkStep>, int?> measured, Func<int, string> says)
     {
-        if (space.Ground is not { } ground || RoomFloor.Fronts(space.Record, subject) is not { Count: > 0 } fronts) return null;
-        var room = subject.BlocksIn(space.Record);
-        return fronts.Select(front => UpFrom(ground, front, room, reach, broken)).OfType<Reading>();
-    };
+        if (subject.Word != PlayRegions.DoorApproach || space.Ground is not { } ground || RoomFloor.Fronts(space.Record) is not { Count: > 0 } fronts) return null;
+        return fronts.Select(front =>
+        {
+            var (columns, room) = (front.Ahead(reach), space.Record.BlocksOf(front.Room));
+            var walked = front.Doors.SelectMany(door => Steps.OnFoot(ground, door, rise - 1, Ahead, falls: false)).ToHashSet();
+            var rises = Steps.Off(walked, ground).Where(step => step.Height >= rise && Ahead(step.To) && !OnRoom(step.To)).ToList();
+            return measured(ground, front, Ahead, rises) is { } value
+                ? new Reading(Value: value, Where: [.. rises.Select(step => Under(step.To)).Distinct()], Subject: front.Room, Says: says(value)) : null;
 
-    private static Reading? UpFrom(WalkGround ground, DoorFront front, IReadOnlyDictionary<(int X, int Z), CourseSet> room, DoorReach reach, int broken)
-    {
-        var (ahead, before) = (front.Ahead(reach), front.Ahead(reach.Inner));
-        var walked = front.Doors.SelectMany(door => Steps.OnFoot(ground, door, broken - 1, Within, falls: false)).ToHashSet();
-        var rises = Steps.Off(walked, ground).Where(step => step.Height >= broken && Within(step.To) && !OnRoom(step.To)).ToList();
-        var least = front.Doors.Min(door => Steps.LeastOut(ground, door, place => !before.Contains(place.Cell), Within, falls: false))
-            ?? (rises.Count > 0 ? rises.Min(step => step.Height) : null);
-        return least is not { } height ? null : new(Value: height, Where: [.. rises.Select(step => Under(step.To)).Distinct()],
-            Says: $"every way {reach.Blocks} blocks off its door at ({front.Doors[0].X}, {front.Doors[0].Z}) has a step up of {height}");
+            bool Ahead(WalkPlace place) => columns.Contains(place.Cell);
 
-        bool Within(WalkPlace place) => ahead.Contains(place.Cell);
-
-        bool OnRoom(WalkPlace place) => room.TryGetValue(place.Cell, out var courses) && courses.Contains(place.Y - 1);
+            bool OnRoom(WalkPlace place) => room.TryGetValue(place.Cell, out var courses) && courses.Contains(place.Y - 1);
+        }).OfType<Reading>();
     }
 
     private static Func<WalkPlace, bool> Outside(IReadOnlySet<(int X, int Z)> cells) => place => !cells.Contains(place.Cell);

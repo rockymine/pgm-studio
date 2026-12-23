@@ -3,6 +3,7 @@ using PgmStudio.Criteria;
 using PgmStudio.Minecraft;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Intent;
+using PgmStudio.Measures;
 using PgmStudio.Build.Reading;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
@@ -204,7 +205,11 @@ public static class DressingScope
     /// <summary>The wool room's version of <see cref="SpawnApproach"/>: ten blocks out from each entry face
     /// (the author's number) — shorter because a wool's approach is meant to be contested, and what is being
     /// kept is legibility rather than a safe walk.</summary>
-    public const int WoolApproach = 10;
+    public const int WoolApproach = RoomFloor.AheadReach;
+
+    /// <summary>The <see cref="PlayRegions.DoorApproach"/> of a built map, read from the doors in its record.</summary>
+    public static Columns BuiltApproaches(WorldProvenance record) => Columns.Of(RoomFloor.Fronts(record)
+        .SelectMany(front => front.Face.Strip(front.Side, front.Room.Kind == PieceKinds.Spawn ? SpawnApproach : WoolApproach).Cells()));
 
     private static Columns Approaches(Standing standing, RoomShells shells)
     {

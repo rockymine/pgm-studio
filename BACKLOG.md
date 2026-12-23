@@ -183,6 +183,12 @@ what is gathered here is the parked and dormant slices of the same surface.
   `gc-interchange`, 32 in the kiosk at (43, 18, 43); crowns of 1 to 11 blocks on six more, `sonnet55-halcyon-cays` at
   (32, 18, -73) the most.*
 
+- [ ] **WE249 — The dressing keeps props off the doors the house built.** `DressingScope.Approaches` works the lane before
+  each door out from the room's frame, while the judged map takes the same region, `door approach`, from the doors in the
+  build record (`DressingScope.BuiltApproaches`). Ask the record in the dressing too and delete the frame's rectangle.
+  A spawn on an open platform has doors in its frame and none in the record, so its lane goes. Trees and boulders
+  move: show pictures of the changed boards before the merge.
+
 - [ ] **WE220 — `DR-CUT` reads a boulder on a slope as cut.** A boulder's stamp lists every block of its body,
   and on sloping ground the fan skips the cells below the uphill surface that are not flagged buried
   (`PropSeating.Land`), so `WorldChecks.PropsStandWhole` counts the ground there as missing rock. The

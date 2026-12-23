@@ -127,23 +127,25 @@ public sealed class StepCriteriaTests
     [Arguments(11, 4, 0)]
     [Arguments(5, 1, 0)]
     public async Task A_wall_across_the_way_within_ten_blocks_of_a_door_is_named(int at, int high, int named) =>
-        await Measured(Doors(StepCriteria.WoolDoorOffWall, (ahead, _) => ahead < at ? 10 : 10 + high), named);
+        await Measured(Doors(StepCriteria.DoorOffWall, (ahead, _) => ahead < at ? 10 : 10 + high), named);
 
     [Test]
     public async Task A_wall_a_player_cannot_climb_under_a_roof_is_named_by_its_lowest_step() =>
-        await Measured(Doors(StepCriteria.WoolDoorOffWall, (ahead, z) => ahead < 2 ? 10 : z == 2 ? 16 : 17, clear: 3), 6);
+        await Measured(Doors(StepCriteria.DoorOffWall, (ahead, z) => ahead < 2 ? 10 : z == 2 ? 16 : 17, clear: 3), 6);
 
     [Test]
     public async Task A_wall_with_a_way_past_it_a_drop_and_the_void_are_no_wall()
     {
-        await Measured(Doors(StepCriteria.WoolDoorOffWall, (ahead, z) => ahead is > 3 and < 6 && z < 8 ? 14 : 10), 0);
-        await Measured(Doors(StepCriteria.WoolDoorOffWall, (ahead, _) => ahead < 4 ? 10 : 2), 0);
-        await Measured(Doors(StepCriteria.WoolDoorOffWall, (ahead, _) => ahead < 4 ? 10 : null), 0);
+        await Measured(Doors(StepCriteria.DoorOffWall, (ahead, z) => ahead is > 3 and < 6 && z < 8 ? 14 : 10), 0);
+        await Measured(Doors(StepCriteria.DoorOffWall, (ahead, _) => ahead < 4 ? 10 : 2), 0);
+        await Measured(Doors(StepCriteria.DoorOffWall, (ahead, _) => ahead < 4 ? 10 : null), 0);
     }
 
     [Test]
-    [Arguments(3, 1)]
-    [Arguments(4, 0)]
-    public async Task A_stair_starts_after_three_level_blocks(int first, int named) =>
-        await Measured(Doors(StepCriteria.WoolDoorLevel, (ahead, _) => ahead < first ? 10 : 11 + ahead - first), named);
+    [Arguments(1, 0)]
+    [Arguments(3, 2)]
+    [Arguments(4, null)]
+    public async Task A_stair_starts_after_three_level_blocks(int first, int? level) =>
+        await Assert.That(Doors(StepCriteria.DoorLevel, (ahead, _) => ahead < first ? 10 : 11 + ahead - first))
+            .IsEquivalentTo(level is { } blocks ? [blocks] : Array.Empty<double?>());
 }
