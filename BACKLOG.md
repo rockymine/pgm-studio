@@ -528,6 +528,12 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   way by the piece that owns it, and gives a block the record does not know to `GroundSteps.Rest`. Once every course of the
   ground is a piece, the fallback goes and an ownerless block is a fault. `docs/world-export/sketch-world-export.md`.
 
+- [ ] **WE276 — A wool's source is a criterion of the built world.** Only `GET /api/map/{slug}/wool-availability` asks
+  `WoolSources` whether a wool has a source ("wool without a source") and whether it refills ("wool that does not refill"),
+  so the pre-flight and the export of such a map say nothing about it. Both become criteria that read the built world, with
+  the goal readings that are left in `PgmStudio.Analysis`. The verdicts stay a complaint and a report.
+  `docs/world-export/sketch-world-export.md`.
+
 - [ ] **WE261 — A wool door and the redstone line ask one land.** `WoolDoors.Over` rasterizes the whole layout, so a
   boulder or a schematic beside a wool room counts as ground for the side its door opens on. `WoolLines` leaves the layers
   of things out (`BuildGround.Land`). Read the door from the same land, and count the stored rooms whose door moves.
