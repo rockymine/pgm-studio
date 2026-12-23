@@ -113,7 +113,7 @@ public sealed class ResourceRenewablesTests
         // on the spawns union — but a cube standing inside a spawn is still behind the blanket deny, and a
         // renewable regrowing a block nobody may break is scenery.
         var m = WithSpawns();
-        SpawnOreProtection.State(m, StructureRenewables.Apply(m, [(-7, -7, -4, -4)]));   // inside red-spawn
+        SpawnOreProtection.State(m, StructureRenewables.Apply(m, [ColumnRect.FromLast(-7, -7, -4, -4)]));   // inside red-spawn
 
         await Assert.That(m.Renewables.Single().RegionId).IsEqualTo("iron-cube-0");
         await Assert.That(m.ApplyRules.Any(r => r.BlockFilter == "never")).IsFalse();
@@ -128,7 +128,7 @@ public sealed class ResourceRenewablesTests
     public async Task An_iron_cube_clear_of_the_spawns_leaves_the_protection_alone()
     {
         var m = WithSpawns();
-        SpawnOreProtection.State(m, StructureRenewables.Apply(m, [(100, 100, 103, 103)]));
+        SpawnOreProtection.State(m, StructureRenewables.Apply(m, [ColumnRect.FromLast(100, 100, 103, 103)]));
 
         await Assert.That(m.Renewables.Single().RegionId).IsEqualTo("iron-cube-0");   // still renews
         await Assert.That(m.ApplyRules.Count(r => r.BlockFilter == "never")).IsEqualTo(2);   // nothing relaxed

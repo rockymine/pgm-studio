@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Pgm;
 using PgmStudio.Intent;
@@ -31,7 +32,7 @@ public static class MapXmlComposer
     /// <summary>Writes the map's XML, removing the drops of <paramref name="worldBlocks"/> that build nothing.</summary>
     public static string Compose(Dict doc, bool isIntent, MapIntent? intent, IReadOnlyCollection<int>? worldBlocks,
         IReadOnlyList<(string Type, int X, int Y, int Z)> resources,
-        IReadOnlyList<(int MinX, int MinZ, int MaxX, int MaxZ)>? renewableCubes = null)
+        IReadOnlyList<ColumnRect>? renewableCubes = null)
     {
         var mx = Deserializer.FromDict(doc);
         if (isIntent)

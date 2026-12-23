@@ -21,7 +21,7 @@ public static class StructureRenewables
 
     /// <summary>Adds a renewable per stamped cube, and answers whether any of them stands in a spawn — the
     /// ore the caller states the spawns' block protection over.</summary>
-    public static List<SpawnOreProtection.Ore> Apply(MapXml m, IReadOnlyList<(int MinX, int MinZ, int MaxX, int MaxZ)> cubes)
+    public static List<SpawnOreProtection.Ore> Apply(MapXml m, IReadOnlyList<ColumnRect> cubes)
     {
         if (cubes.Count == 0) return [];
 
@@ -38,8 +38,8 @@ public static class StructureRenewables
             m.Regions[id] = new Region
             {
                 Id = id, Type = "rectangle",
-                MinX = c.MinX, MinZ = c.MinZ, MaxX = c.MaxX, MaxZ = c.MaxZ,
-                Bounds2d = Rectangle.Spanning(c.MinX, c.MinZ, c.MaxX, c.MaxZ),
+                MinX = c.MinX, MinZ = c.MinZ, MaxX = c.LastX, MaxZ = c.LastZ,
+                Bounds2d = Rectangle.Spanning(c.MinX, c.MinZ, c.LastX, c.LastZ),
             };
             childIds.Add(id);
         }

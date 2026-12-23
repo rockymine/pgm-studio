@@ -70,13 +70,6 @@ public sealed record Fold(
     public Column AuthoredCell(int x, int z, int k) => Enumerable.Range(0, Order).Select(other => ImageCell(x, z, other))
         .First(cell => ImageCell(cell.X, cell.Z, k) == (x, z));
 
-    /// <summary>The <paramref name="k"/>-th image of an inclusive rectangle of cells.</summary>
-    public (int MinX, int MinZ, int MaxX, int MaxZ) ImageCellRect(int minX, int minZ, int maxX, int maxZ, int k)
-    {
-        var image = Image(new ColumnRect(minX, minZ, maxX + 1, maxZ + 1), k);
-        return (image.MinX, image.MinZ, image.LastX, image.LastZ);
-    }
-
     /// <summary>The <paramref name="k"/>-th image of a rectangle whose bounds are positions, unrounded.</summary>
     public Rectangle Image(Rectangle rect, int k) => ImageTurn(k).RectAbout(rect, CenterX, CenterZ);
 

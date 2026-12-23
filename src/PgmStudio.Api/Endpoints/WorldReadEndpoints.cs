@@ -568,7 +568,7 @@ internal sealed class ArtefactsReadEndpoint(MapRepository repo, MapReader reader
                 return;
             }
         }
-        (int, int, int, int)? box = null;
+        ColumnRect? box = null;
         if (Query<string?>("box", isRequired: false) is { Length: > 0 } askedBox)
         {
             var parts = askedBox.Split(',');
@@ -580,7 +580,7 @@ internal sealed class ArtefactsReadEndpoint(MapRepository repo, MapReader reader
                 return;
             }
             var at = parts.Select(part => int.Parse(part, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
-            box = (Math.Min(at[0], at[2]), Math.Min(at[1], at[3]), Math.Max(at[0], at[2]), Math.Max(at[1], at[3]));
+            box = ColumnRect.Around([(at[0], at[1]), (at[2], at[3])]);
         }
         var limit = Query<int?>("limit", isRequired: false) is { } asked ? Math.Clamp(asked, 0, 2000) : 200;
 
