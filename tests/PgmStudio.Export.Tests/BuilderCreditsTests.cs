@@ -146,7 +146,7 @@ public sealed class BuilderCreditsTests
     [Test]
     public async Task A_corpus_map_is_left_as_its_authors_credited_it()
     {
-        var result = MapExportComposer.Compose(Doc(), null, isIntent: false, null, null, null, []);
+        var result = MapExportComposer.Compose(BareMap.Doc(), null, isIntent: false, null, null, null, []);
         await Assert.That(result.Xml!).DoesNotContain("<contributors>");
     }
 }

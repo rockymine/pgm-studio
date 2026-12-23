@@ -4,15 +4,17 @@ namespace PgmStudio.Pgm.Editing;
 /// <summary>The faults of an edit the map as it stands cannot take; a fault of the request is a <see cref="RequestRules"/>.</summary>
 public static class EditRules
 {
-    /// <summary>An apply rule or a filter names a region or a filter that does not exist, or a filter names
-    /// itself.</summary>
-    /// <remarks>Either add the named region to <c>regions</c> or the named filter to <c>filters</c>, or change the
-    /// reference to a region or filter that exists and is not the filter itself.</remarks>
+    /// <summary>A part of the map names a team, region, filter, kit, mode, post or flag that does not exist, or a
+    /// filter names itself.</summary>
+    /// <remarks>Either add the part that is named to the map, or change the reference to one that exists and is not
+    /// the filter itself.</remarks>
     [Rule(RuleCategory.Unknown, RuleConcern.Request, RuleConcern.World, Stops = RuleStop.Load)]
     public const string UnresolvedReference = "ED1";
 
-    /// <summary>A compound region has fewer than 2 children, or a negative region fewer than 1.</summary>
-    /// <remarks>Add a region to the <c>children</c> of the compound region.</remarks>
+    /// <summary>A compound region has fewer children than it needs, or a filter that takes one filter does not have
+    /// exactly 1.</summary>
+    /// <remarks>Either add a region to the <c>children</c> of the compound region, or leave exactly 1 filter in the
+    /// filter the message names.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Request, RuleConcern.World, Stops = RuleStop.Load)]
     public const string Inapplicable = "ED2";
 

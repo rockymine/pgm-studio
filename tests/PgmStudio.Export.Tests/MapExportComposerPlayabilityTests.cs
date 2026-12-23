@@ -119,19 +119,20 @@ public sealed class MapExportComposerPlayabilityTests
         await Assert.That(XmlChecks.Playable(null, Doc(("spawns", 2)))).IsEmpty();
     }
 
-    /// <summary>A corpus map is exempt, for the reason the traversability gate exempts one: <b>281 of the
-    /// 1,616 maps</b> in the two corpora declare no team, and three declare no spawn in their own file because
-    /// an <c>&lt;include&gt;</c> carries it. The gate is about what the studio writes, and refusing a map the
-    /// studio only read would be making the format fit.</summary>
+    /// <summary>A map the studio only read is asked whether PGM loads it, and not whether it can be played: one without a
+    /// team is exported, and one without a spawn for observers is not.</summary>
     [Test]
-    public async Task A_map_the_studio_did_not_author_exports_unchecked()
+    public async Task A_map_the_studio_did_not_author_is_asked_only_whether_PGM_loads_it()
     {
-        var result = MapExportComposer.Compose(Doc(), null, isIntent: false, null, null, null, []);
+        var teamless = MapExportComposer.Compose(BareMap.Doc(), null, isIntent: false, null, null, null, []);
+        var spawnless = MapExportComposer.Compose(Doc(), null, isIntent: false, null, null, null, []);
 
-        await Assert.That(result.Refusal).IsNull();
+        await Assert.That(teamless.Refusal).IsNull();
+        await Assert.That(spawnless.Refusal!.Error).IsEqualTo("PGM does not load the map");
+        await Assert.That(spawnless.Refusal!.Findings.Single().Message).Contains("map must have a single default spawn");
     }
 
-    /// <summary>And the same document does not, once the studio is the one that wrote it.</summary>
+    /// <summary>A document without a spawn is refused by name once the studio is the one that wrote it.</summary>
     [Test]
     public async Task An_intent_authored_map_with_no_spawn_is_refused_at_the_composer()
     {
@@ -148,8 +149,10 @@ public sealed class MapExportComposerPlayabilityTests
     [Test]
     public async Task A_complaint_rides_the_export_rather_than_being_dropped()
     {
-        var doc = Doc(("spawns", 2), ("destroyables", 2), ("teams", 2));
-        doc.Remove("modes");
+        var doc = BareMap.Doc("""
+            <teams><team id="red" color="red" max="8">Red</team></teams>
+            <destroyables><destroyable id="goal" name="Goal" owner="red" materials="obsidian"><region><cuboid min="0,0,0" max="2,2,2"/></region></destroyable></destroyables>
+            """);
 
         var result = MapExportComposer.Compose(doc, null, isIntent: true, null, null, null, []);
 

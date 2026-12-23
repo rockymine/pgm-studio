@@ -91,6 +91,21 @@ public static class XmlChecks
         (map.Includes ?? []).Distinct(StringComparer.Ordinal).Select(id => new Finding(EditRules.UnresolvedInclude,
             $"the include '{id}' is referenced and its body is not in the studio", Severity.Complaint, Subjects: [id]));
 
+    /// <summary>PGM loads the finished file (<see cref="LoadCheck"/>), asked of every map whatever its origin.</summary>
+    [Check(CheckStation.Xml, Gate = "PGM does not load the map", Order = 8)]
+    public static IEnumerable<Finding> Loads(ComposedMap map)
+    {
+        string xml;
+        try
+        {
+            var written = Deserializer.FromDict(map.Doc);
+            written.Includes = [.. map.Includes ?? []];
+            xml = XmlWriter.ToXml(written);
+        }
+        catch (Exception) when (map.Authored) { return Findings.None; }
+        return LoadCheck.Of(new FinishedMap(xml));
+    }
+
     /// <summary><b><c>EX8</c> — every region the intent classifies reads back as that part</b>, asked of an authored
     /// map with its intent: spawn protection as <c>spawn/protection</c>, a wool room as <c>wool/room</c> and the build
     /// areas as <c>build</c>. A classification the intent does not use is not demanded.</summary>

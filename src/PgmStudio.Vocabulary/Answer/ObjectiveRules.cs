@@ -67,7 +67,7 @@ public static class ObjectiveRules
 
     /// <summary>A wool states more than one monument for one capturing team.</summary>
     /// <remarks>Delete every monument but one for each capturing team from <c>wools.monuments</c>.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Objective, RuleConcern.Intent, Stops = RuleStop.Read)]
+    [Rule(RuleCategory.Conflict, RuleConcern.Objective, RuleConcern.Intent, Stops = RuleStop.Load)]
     public const string OneMonumentPerTeam = "OB32";
 
     /// <summary>A wool monument is a solid block in the scanned world, or no block touches it.</summary>

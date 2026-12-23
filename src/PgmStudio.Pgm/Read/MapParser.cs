@@ -1107,7 +1107,7 @@ public sealed partial class MapParser
         foreach (var (leaf, i) in Xml.Flatten(_root, "flags", "flag").Select((leaf, i) => (leaf, i)))
         {
             var key = $"__flag_{i}";
-            foreach (var kit in new[] { "pickup-kit", "drop-kit", "carry-kit" })
+            foreach (var kit in Flag.KitFields)
                 if (leaf.Element.Element(kit) is not null)
                     throw new UnsupportedMapException($"a flag defines its `{kit}` inline rather than naming a kit");
 

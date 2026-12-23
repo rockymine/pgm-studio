@@ -195,18 +195,21 @@ public sealed class XmlChecksTests
         await Assert.That(PgmStudio.Export.Checks.At(CheckStation.Xml)).IsEquivalentTo(new[]
         {
             "XmlChecks.Gamemodes", "XmlChecks.Flags", "XmlChecks.IsAMap", "XmlChecks.WoolMonuments", "XmlChecks.ReadsBack",
-            "XmlChecks.RegionsReadBack", "XmlChecks.SpawnPerTeam", "XmlChecks.UnresolvedIncludes",
+            "XmlChecks.RegionsReadBack", "XmlChecks.SpawnPerTeam", "XmlChecks.UnresolvedIncludes", "XmlChecks.Loads",
         }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
     }
 
     [Test]
-    public async Task A_map_that_ships_its_own_world_is_asked_only_its_gamemode()
+    public async Task A_map_that_ships_its_own_world_is_asked_its_gamemode_and_whether_PGM_loads_it()
     {
-        var doc = BaseDoc();
+        var doc = Generated(FullIntent());
         doc["gamemode"] = new List<object?> { "not-a-mode" };
         var asked = PgmStudio.Export.Checks.Each(CheckStation.Xml, new ComposedMap(doc, Standing.Stated(FullIntent()), Authored: false));
 
         await Assert.That(asked.Where(entry => entry.Findings.Count > 0).Select(entry => entry.Gate)).IsEquivalentTo(new[] { "unknown gamemode" });
         await Assert.That(PgmStudio.Export.Checks.FirstRefusing(asked)?.Gate).IsEqualTo("unknown gamemode");
+
+        var bare = PgmStudio.Export.Checks.Each(CheckStation.Xml, new ComposedMap(BaseDoc(), null, Authored: false));
+        await Assert.That(PgmStudio.Export.Checks.FirstRefusing(bare)?.Gate).IsEqualTo("PGM does not load the map");
     }
 }
