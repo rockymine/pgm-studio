@@ -466,7 +466,7 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   way by the piece that owns it, and gives a block the record does not know to `GroundSteps.Rest`. Once every course of the
   ground is a piece, the fallback goes and an ownerless block is a fault. `docs/world-export/sketch-world-export.md`.
 
-- [ ] **WE255 — A copy of a boulder reads the ground at its own place.** `SiteReadings.Boulder` takes the height of a copy over
+- [ ] **WE256 — A copy of a boulder reads the ground at its own place.** `SiteReadings.Boulder` takes the height of a copy over
   its bed from where the boulder was drawn, so a copy on ground of another height stands too high or too low. Read at each
   copy's own place, one of 127 stored boards changes: on opus55-sootcombe the boulder `mid-1` moves in 76 columns and
   a symmetry complaint goes. Show a picture of it before the merge. `docs/world-export/sketch-world-export.md`.

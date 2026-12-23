@@ -135,6 +135,6 @@ public sealed class BuildSite
 /// <summary>A piece that is built and has its place, before a block of it is laid.</summary>
 /// <param name="Stamp">What its recipe built.</param>
 /// <param name="Piece">The piece at the height its site gives it.</param>
-/// <param name="Layer">Its layer, or null.</param>
-/// <param name="Ground">The log its ground is read in, or null for the current one.</param>
+/// <param name="Layer">The layer, or null.</param>
+/// <param name="Ground">The log its ground is read in, or null.</param>
 public sealed record ReadyPiece(Stamp Stamp, Piece Piece, string? Layer = null, WorldProvenance? Ground = null);

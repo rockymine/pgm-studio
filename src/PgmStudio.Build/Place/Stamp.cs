@@ -109,7 +109,6 @@ public static class Placer
     private static readonly BlockGroup Water = BlockGroups.Named(BlockGroups.Water)!;
 
     /// <summary>Whether a piece that yields or wades lays <paramref name="wanted"/> over <paramref name="stood"/>.</summary>
-    /// <param name="held">Which places a bed leaves too, or null for none.</param>
     public static bool Lands(BlockRead stood, PartBlock wanted, Writes writes, Func<int, int, int, bool>? held = null) =>
         wanted.Block is { Y: >= 1 and < VoxelWorld.MaxHeight } block
         && (stood.IsAir || (writes == Writes.Wade && stood.Is(Water)) || (wanted.Part == StampParts.Bed && held?.Invoke(block.X, block.Y, block.Z) != true));
