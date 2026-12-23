@@ -78,14 +78,11 @@ public static class GroundFixes
         return ran;
     }
 
-    private static readonly IReadOnlyList<(int X, int Z)> Around = Column.Steps(Neighbours.Four);
-
     private static bool Steepens(IReadOnlyDictionary<Column, int> tops, HashSet<Column> movable,
                                  Column cell, int top)
     {
-        foreach (var (dx, dz) in Around)
+        foreach (var next in cell.Beside())
         {
-            var next = (cell.X + dx, cell.Z + dz);
             if (movable.Contains(next) || !tops.TryGetValue(next, out var fixedTop)) continue;
             if (Math.Abs(top - fixedTop) > Math.Max(1, Math.Abs(tops[cell] - fixedTop))) return true;
         }
@@ -110,10 +107,7 @@ public static class GroundFixes
             if (!(last.TryGetValue(cell, out var by) && by.Hold != GroundHold.None && GroundMove.Moves(reach, by.Hold)
                   && !places.Contains(cell)))
                 kept.Add(cell);
-        foreach (var (x, z) in wet)
-            for (var dx = -1; dx <= 1; dx++)
-                for (var dz = -1; dz <= 1; dz++)
-                    kept.Add((x + dx, z + dz));
+        foreach (var cell in wet) kept.UnionWith(cell.Within(1).Cells());
         var movable = new HashSet<Column>();
         foreach (var (cell, stage) in last)
             if (stage.Kind is GroundKinds.Mesh or GroundKinds.Modifier

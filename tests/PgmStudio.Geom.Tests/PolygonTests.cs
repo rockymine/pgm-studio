@@ -51,4 +51,12 @@ public sealed class PolygonTests
         var inside = Polygon.CentresInside([[0, 0], [4, 0], [4, 4], [0, 4]], 10, 10, 14, 14);
         await Assert.That(inside.Any(cell => cell)).IsFalse();
     }
+
+    [Test]
+    public async Task A_ring_answers_where_it_crosses_itself()
+    {
+        await Assert.That(Polygon.SelfCrossing([[0, 0], [10, 10], [10, 0], [0, 10]])).IsEqualTo((5.0, 5.0));
+        await Assert.That(Polygon.SelfCrossing([[0, 0], [8, 0], [8, 6], [2, 6], [2, -3], [0, -3]])).IsEqualTo((2.0, 0.0));
+        await Assert.That(Polygon.SelfCrossing([[0, 0], [10, 0], [10, 10], [5, 0], [0, 10]])).IsNull();
+    }
 }

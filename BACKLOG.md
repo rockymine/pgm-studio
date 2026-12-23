@@ -466,6 +466,16 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   Add a rule to the readings family that counts `BlocksOf(` in Measures and Criteria without a named part.
   `docs/project-structure.md`.
 
+- [ ] **RP169 — Two members answer the place beside a line.** `Shape.PointBeside` turns off a direction smoothed over a
+      reach, which `Build/Brushes/Tunnel.cs` asks. `Shape.PlaceAlong(arc).Beside` turns off the leg the arc lies on, which
+      `SideLoft` and `ShapeEdges` ask. Along a straight leg the two agree, and at a bend they name different points. Decide
+      whether one member with a stated reach answers both. It moves blocks at the bends of a tunnel or of a lofted side,
+      so draw both answers and wait for the author's word on them.
+- [ ] **RP172 — Ground rounds a height to a course in three ways.** `Column.CourseNearest` takes a half up, in
+      `SketchTerraform` and for a region in `SketchRasterizer`. `Math.Round` takes a half to the even course, for the floor of a
+      shape in `ShapeLoft` and for a layer's `BaseY` in `SketchRasterizer`. `MidpointRounding.AwayFromZero` stands in
+      `ShapeMesh` and `SideLoft`. They differ only where a height sits on a half. Keep `CourseNearest`, list the stored
+      boards whose blocks move with coordinates, and wait for the author's word on the pictures.
 - [ ] **RP165 — A point edit at every image asks Geom.** `Refinement.AtEveryImage` in `Export/Authors` holds the last three
       geometry hits of the composer's clean-up. Two order the points inserted on one edge by the sum of their distances
       along x and z, and one asks the fold for the image of a stated point. Give Geom how far along an edge a point lies,
@@ -490,14 +500,6 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   a cave hold 86 loose blocks and 10 mushrooms, one of them in tour-fell at (-35, 22, -6). Either the mushroom grows, or the
   loose block is meant and gets its own share. It changes stored boards, so show the author pictures first.
   `docs/tools/sketch.md`.
-- [ ] **WE266 — The ladder of a shaft turns with the copy it stands in.** `SiteReadings.Carve` hangs it on the south wall of
-  the map in every copy, so on a turned map one team's ladder is at the wall their opponents' is not. Live board
-  untitled-sketch-7 has one at (-10, 1, -27). Hanging it on the turned wall lets `CarveSettings.LadderWall` go. Five
-  boards change, so show the author pictures first. `docs/tools/sketch.md`.
-- [ ] **WE267 — A carve reads its ground alike on every copy.** Where an end of a tunnel lies on a whole number, the ground
-  under it is read in the column east and south of the point on the map, which in a copy is another column than in the
-  drawn half. The copy's floor or roof then differs: gauntfell, tour-fell, hollin-spar and map-hybrid, 30 to 99 blocks each.
-  Reading it in the frame of the copy lets `CarveGround.Holding` go. Show the author pictures first.
 - [ ] **WE268 — One step asks the masks.** `OverlayOperations.Covers` and `Placer.LayMasked` walk the same masks in two
   places. Lay a cover through the placer, or give both one step that answers which blocks land.
 - [ ] **WE269 — The settings of a cave are data.** `CarveGround` and `CaveDressingSettings.SampleOf` are functions inside
@@ -509,6 +511,13 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   the same for the other props. State each as a criterion with a measure and a limit, asked of the site before the placement,
   so that the seat query (`ClaimRaster`) and the build ask one list. The proof is the count per check on the stored
   boards: today site dug 9, ground taken 5 and not level 1 for buildings. `docs/world-export/sketch-world-export.md`.
+
+- [ ] **WE270 — A wool room and a spawn are houses in use.** The author's word: they are normal houses with a special floor
+  that holds the pad, some interior and perhaps a larger door. `HouseRecipe` builds them already. The record still lists the
+  room as the piece and the house as a part in it, so a check about houses names the kinds of rooms beside them, as
+  `GoalSightCriteria` does. Make the house the piece, with the wool or the spawn it serves as its use and the pad as its
+  child. A room without a building is the pad alone. Which ground a house may refuse and which a room levels stays as it is.
+  `docs/world-export/sketch-world-export.md`.
 
 - [ ] **WE263 — The rim of an enclosure is one piece per image.** `RimRecipe` lays the bedrock round every image as one stamp
   under `enclosure:<id>#0`, because the ground parts of an enclosure share that id over all its images. Every other recipe
