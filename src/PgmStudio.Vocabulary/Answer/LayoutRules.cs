@@ -251,7 +251,7 @@ public static class LayoutRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Board)]
     public const string FrontlineShare = "FR8";
 
-    /// <summary>A front line is less than 15 blocks wide.</summary>
+    /// <summary>A front line is less than 15 blocks wide and faces no wider one of another team.</summary>
     /// <remarks>Either widen the <c>rect</c> of the build region in <c>zones</c> along the shore until the front line is
     /// at least 15 blocks wide, or move it until it no longer touches the ground there.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board)]

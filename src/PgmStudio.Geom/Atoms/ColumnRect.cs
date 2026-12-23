@@ -32,6 +32,9 @@ public readonly record struct ColumnRect(int MinX, int MinZ, int MaxX, int MaxZ)
     /// <summary>Its middle column, the lower of the two middle columns along a side of even span.</summary>
     public (int X, int Z) Centre => (MinX + (Width - 1) / 2, MinZ + (Depth - 1) / 2);
 
+    /// <summary>The rectangle of that size in its middle, the lower middle where two are as near.</summary>
+    public ColumnRect Middle(int width, int depth) => FromSize(MinX + (Width - width) / 2, MinZ + (Depth - depth) / 2, width, depth);
+
     /// <summary>Whether it holds no column.</summary>
     public bool IsEmpty => Width <= 0 || Depth <= 0;
 
@@ -40,6 +43,15 @@ public readonly record struct ColumnRect(int MinX, int MinZ, int MaxX, int MaxZ)
 
     /// <summary>Whether the column lies inside.</summary>
     public bool Contains(Column column) => Contains(column.X, column.Z);
+
+    /// <summary>How many columns in from <paramref name="side"/> the column lies: 0 on the row along that side, negative outside it.</summary>
+    public int InFrom(Side side, Column column) => side switch
+    {
+        Side.North => column.Z - MinZ,
+        Side.South => LastZ - column.Z,
+        Side.West => column.X - MinX,
+        _ => LastX - column.X,
+    };
 
     /// <summary>The place of a column it holds, counted row by row from the low corner, x first.</summary>
     public int IndexOf(Column column) => (column.Z - MinZ) * Width + (column.X - MinX);

@@ -17,7 +17,7 @@ public static class RoomOperations
     {
         var room = RoomOf(site, wool, out var unjoined);
         Answer(site, "wool", wool.Owner, room.Frame, unjoined);
-        site.WoolDoors.UnionWith(WoolStructureStamper.StampShell(site.World, room, site.Log, piece.Id));
+        site.WoolDoors.UnionWith(WoolStructureStamper.StampShell(site.World, room, site.Log, piece.Id).Select(door => (door.X, door.Y, door.Z)));
         Level(site, room.Frame, room.Ground, room.Wings);
     }
 
@@ -77,7 +77,7 @@ public static class RoomOperations
 
     private static void Level(BuildSite site, RoomFrame frame, IReadOnlyDictionary<(int X, int Z), int> ground, IReadOnlyList<Wing> wings)
     {
-        foreach (var (minX, minZ, maxX, maxZ) in wings.Skip(1).Select(wing => ColumnRect.FromLast(wing.MinX, wing.MinZ, wing.MaxX, wing.MaxZ)).Prepend(frame.Footprint))
+        foreach (var (minX, minZ, maxX, maxZ) in wings.Skip(1).Select(wing => wing.Rect).Prepend(frame.Footprint))
             foreach (var (cell, top) in StructureStamper.FoundationTops(ground, minX, minZ, maxX, maxZ))
                 if (!site.Plinths.TryGetValue(cell, out var held) || top > held) site.Plinths[cell] = top;
     }

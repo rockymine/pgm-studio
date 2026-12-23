@@ -17,10 +17,10 @@ public sealed class BuildingPlanTests
     /// <summary>An L in plan: a 10 × 5 hall with a 5 × 5 wing off one end. Both ridges run along x — a square
     /// wing takes the along-x ridge on the tie (<see cref="Wing.RidgeAlongX"/>) — so this footprint exercises
     /// the outline and nothing about a roof junction, which is all these tests ask of it.</summary>
-    private static BuildingPlan Ell() => new([new Wing(0, 0, 9, 4), new Wing(0, 5, 4, 9)]);
+    private static BuildingPlan Ell() => new([new Wing(ColumnRect.FromLast(0, 0, 9, 4)), new Wing(ColumnRect.FromLast(0, 5, 4, 9))]);
 
     /// <summary>A T: the same hall with the wing centred on it instead.</summary>
-    private static BuildingPlan Tee() => new([new Wing(0, 0, 10, 4), new Wing(4, 5, 6, 9)]);
+    private static BuildingPlan Tee() => new([new Wing(ColumnRect.FromLast(0, 0, 10, 4)), new Wing(ColumnRect.FromLast(4, 5, 6, 9))]);
 
     [Test]
     [Arguments(11, 9)]
@@ -29,18 +29,18 @@ public sealed class BuildingPlanTests
     [Arguments(21, 9)]
     public async Task A_rectangle_answers_what_its_arithmetic_answered(int width, int depth)
     {
-        var plan = new BuildingPlan(0, 0, width - 1, depth - 1);
+        var plan = new BuildingPlan(ColumnRect.FromLast(0, 0, width - 1, depth - 1));
 
         for (var x = -1; x <= width; x++)
             for (var z = -1; z <= depth; z++)
             {
                 var inside = x >= 0 && x < width && z >= 0 && z < depth;
-                await Assert.That(plan.Holds(x, z)).IsEqualTo(inside);
-                await Assert.That(plan.OnPerimeter(x, z))
+                await Assert.That(plan.Cells.Contains((x, z))).IsEqualTo(inside);
+                await Assert.That(plan.Walls.Contains((x, z)))
                     .IsEqualTo(inside && (x == 0 || x == width - 1 || z == 0 || z == depth - 1));
-                await Assert.That(plan.OnCorner(x, z))
+                await Assert.That(plan.Corners.Contains((x, z)))
                     .IsEqualTo(inside && (x == 0 || x == width - 1) && (z == 0 || z == depth - 1));
-                await Assert.That(plan.Ring(x, z))
+                await Assert.That(plan.PlaceOf((x, z)).Ring)
                     .IsEqualTo(inside ? Math.Min(Math.Min(x, width - 1 - x), Math.Min(z, depth - 1 - z)) : -1);
             }
     }
@@ -50,9 +50,9 @@ public sealed class BuildingPlanTests
     [Test]
     public async Task A_rectangle_has_four_corners_and_no_inner_one()
     {
-        var plan = new BuildingPlan(0, 0, 10, 6);
-        await Assert.That(plan.Cells().Count(cell => plan.OnCorner(cell.X, cell.Z))).IsEqualTo(4);
-        await Assert.That(plan.Cells().Any(cell => plan.OnInnerCorner(cell.X, cell.Z))).IsFalse();
+        var plan = new BuildingPlan(ColumnRect.FromLast(0, 0, 10, 6));
+        await Assert.That(plan.Cells.Count(cell => plan.Corners.Contains((cell.X, cell.Z)))).IsEqualTo(4);
+        await Assert.That(plan.Cells.Any(cell => plan.InnerCorners.Contains((cell.X, cell.Z)))).IsFalse();
     }
 
     /// <summary>The notch is outside the building. A bounding box would hold it, which is why every question is
@@ -61,10 +61,10 @@ public sealed class BuildingPlanTests
     public async Task An_ell_holds_its_wings_and_not_the_notch()
     {
         var plan = Ell();
-        await Assert.That(plan.Holds(9, 4)).IsTrue();          // far end of the hall
-        await Assert.That(plan.Holds(2, 9)).IsTrue();          // top of the wing
-        await Assert.That(plan.Holds(7, 7)).IsFalse();         // the notch, inside the box
-        await Assert.That((plan.MinX, plan.MinZ, plan.MaxX, plan.MaxZ)).IsEqualTo((0, 0, 9, 9));
+        await Assert.That(plan.Cells.Contains((9, 4))).IsTrue();          // far end of the hall
+        await Assert.That(plan.Cells.Contains((2, 9))).IsTrue();          // top of the wing
+        await Assert.That(plan.Cells.Contains((7, 7))).IsFalse();         // the notch, inside the box
+        await Assert.That((plan.Bounds.MinX, plan.Bounds.MinZ, plan.Bounds.LastX, plan.Bounds.LastZ)).IsEqualTo((0, 0, 9, 9));
     }
 
     /// <summary>Where the two wings meet, the wall of one runs into the wall of the other. Neither cell of that
@@ -77,24 +77,16 @@ public sealed class BuildingPlanTests
 
         // The turn is the cell the two walls run into, and the building surrounds it: no run passes through it,
         // and without a block on it the two walls touch along a vertical edge and nothing else.
-        await Assert.That(plan.OnInnerCorner(4, 4)).IsTrue();
-        await Assert.That(plan.OnPerimeter(4, 4)).IsTrue();      // so a wall stands there
-        await Assert.That(plan.OnCorner(4, 4)).IsFalse();        // and the building does not turn away at it
-        await Assert.That(plan.OnInnerCorner(5, 4)).IsFalse();   // the wall running into it, not the turn
-        await Assert.That(plan.OnInnerCorner(4, 5)).IsFalse();
+        await Assert.That(plan.InnerCorners.Contains((4, 4))).IsTrue();
+        await Assert.That(plan.Walls.Contains((4, 4))).IsTrue();      // so a wall stands there
+        await Assert.That(plan.Corners.Contains((4, 4))).IsFalse();        // and the building does not turn away at it
+        await Assert.That(plan.InnerCorners.Contains((5, 4))).IsFalse();   // the wall running into it, not the turn
+        await Assert.That(plan.InnerCorners.Contains((4, 5))).IsFalse();
 
         // An L turns away from itself five times and back into itself once — six corners, six posts, which is
         // the count that says it is one building rather than two rectangles standing next to each other.
-        var outer = plan.Cells().Where(cell => plan.OnCorner(cell.X, cell.Z))
-            .OrderBy(cell => cell.X).ThenBy(cell => cell.Z).ToList();
-        await Assert.That(outer).IsEquivalentTo(
-            new[] { (0, 0), (0, 9), (4, 9), (9, 0), (9, 4) }
-                .OrderBy(cell => cell.Item1).ThenBy(cell => cell.Item2)
-                .Select(cell => (X: cell.Item1, Z: cell.Item2)));
-
-        var inner = plan.Cells().Where(cell => plan.OnInnerCorner(cell.X, cell.Z))
-            .OrderBy(cell => cell.X).ThenBy(cell => cell.Z).ToList();
-        await Assert.That(inner).IsEquivalentTo(new[] { (X: 4, Z: 4) });
+        await Assert.That(plan.Corners).IsEqualTo(Columns.Of([new Column(0, 0), new(9, 0), new(9, 4), new(0, 9), new(4, 9)]));
+        await Assert.That(plan.InnerCorners).IsEqualTo(Columns.Of([new Column(4, 4)]));
     }
 
     /// <summary>Every wall the walk passes is on one closed ring, and no cell is on it twice. A wall pattern
@@ -107,19 +99,19 @@ public sealed class BuildingPlanTests
     [MethodDataSource(nameof(Plans))]
     public async Task A_plan_that_turns_a_corner_has_one_closed_ring(BuildingPlan plan)
     {
-        var walked = plan.Cells()
-            .Where(cell => plan.OnPerimeter(cell.X, cell.Z) && !plan.OnInnerCorner(cell.X, cell.Z)).ToList();
-        var arcs = walked.Select(cell => plan.Arc(cell.X, cell.Z)).ToList();
+        var walked = plan.Cells
+            .Where(cell => plan.Walls.Contains((cell.X, cell.Z)) && !plan.InnerCorners.Contains((cell.X, cell.Z))).ToList();
+        var arcs = walked.Select(cell => plan.PlaceOf((cell.X, cell.Z)).Arc).ToList();
 
         await Assert.That(arcs.Any(arc => arc < 0)).IsFalse();
         await Assert.That(arcs.Distinct().Count()).IsEqualTo(walked.Count);
         await Assert.That(arcs.Order()).IsEquivalentTo(Enumerable.Range(0, walked.Count));
 
         // Off the ring is off the ring: an interior cell has no arc, and answers no bend.
-        foreach (var (x, z) in plan.Cells().Where(cell => !plan.OnPerimeter(cell.X, cell.Z)))
+        foreach (var (x, z) in plan.Cells.Where(cell => !plan.Walls.Contains((cell.X, cell.Z))))
         {
-            await Assert.That(plan.Arc(x, z)).IsEqualTo(-1);
-            await Assert.That(plan.Turn(plan.Arc(x, z))).IsEqualTo(0);
+            await Assert.That(plan.PlaceOf((x, z)).Arc).IsEqualTo(-1);
+            await Assert.That(plan.PlaceOf((x, z)).Turn).IsEqualTo(0);
         }
     }
 
@@ -129,11 +121,11 @@ public sealed class BuildingPlanTests
     [MethodDataSource(nameof(Plans))]
     public async Task A_plan_bends_where_the_walked_ring_does(BuildingPlan plan)
     {
-        var ring = GridBoundary.TracePerimeter(plan.Cells());
+        var ring = GridBoundary.TracePerimeter(plan.Cells.Select(cell => (cell.X, cell.Z)));
         var walked = GridBoundary.Turns(ring, GridBoundary.CornerWindow);
 
         foreach (var (cell, turn) in walked)
-            await Assert.That(plan.Turn(plan.Arc(cell.X, cell.Z))).IsEqualTo((int)Math.Round(turn));
+            await Assert.That(plan.PlaceOf((cell.X, cell.Z)).Turn).IsEqualTo((int)Math.Round(turn));
     }
 
     /// <summary>Steps in from the nearest wall, not in from the nearest edge of a box: a cell in the crook of
@@ -143,15 +135,15 @@ public sealed class BuildingPlanTests
     {
         var plan = Ell();
 
-        await Assert.That(plan.Ring(0, 0)).IsEqualTo(0);        // on the wall
-        await Assert.That(plan.Ring(4, 4)).IsEqualTo(0);        // the turn itself carries a wall
-        await Assert.That(plan.Ring(2, 2)).IsEqualTo(2);        // deep in the hall
-        await Assert.That(plan.Ring(7, 7)).IsEqualTo(-1);       // the notch
+        await Assert.That(plan.PlaceOf((0, 0)).Ring).IsEqualTo(0);        // on the wall
+        await Assert.That(plan.PlaceOf((4, 4)).Ring).IsEqualTo(0);        // the turn itself carries a wall
+        await Assert.That(plan.PlaceOf((2, 2)).Ring).IsEqualTo(2);        // deep in the hall
+        await Assert.That(plan.PlaceOf((7, 7)).Ring).IsEqualTo(-1);       // the notch
 
         // Nowhere in this L stands more than 2 in, which a box drawn round it would put at 4. The wall at the
         // turn is what holds it there: without a block on that cell the crook has no wall near it, and the two
         // five-deep wings read as one room deeper than either of them is.
-        await Assert.That(plan.Cells().Max(cell => plan.Ring(cell.X, cell.Z))).IsEqualTo(2);
+        await Assert.That(plan.Cells.Max(cell => plan.PlaceOf((cell.X, cell.Z)).Ring)).IsEqualTo(2);
     }
 
     /// <summary>A wall lies along the axis it runs on, and a corner stands upright because it faces two ways at
@@ -161,10 +153,10 @@ public sealed class BuildingPlanTests
     {
         var plan = Ell();
 
-        await Assert.That(plan.Run(5, 0)).IsEqualTo(GridBoundary.RunAlongX);   // the hall's long wall
-        await Assert.That(plan.Run(0, 7)).IsEqualTo(GridBoundary.RunAlongZ);   // the wing's west wall
-        await Assert.That(plan.Run(0, 0)).IsEqualTo(GridBoundary.RunsBothWays);
-        await Assert.That(plan.Run(3, 3)).IsEqualTo(0);                        // inside, no wall to run along
+        await Assert.That(plan.PlaceOf((5, 0)).Run).IsEqualTo(GridBoundary.RunAlongX);   // the hall's long wall
+        await Assert.That(plan.PlaceOf((0, 7)).Run).IsEqualTo(GridBoundary.RunAlongZ);   // the wing's west wall
+        await Assert.That(plan.PlaceOf((0, 0)).Run).IsEqualTo(GridBoundary.RunsBothWays);
+        await Assert.That(plan.PlaceOf((3, 3)).Run).IsEqualTo(0);                        // inside, no wall to run along
     }
 
 // ── the runs of wall ────────────────────────────────────────────────────────────────────────────────
@@ -175,7 +167,7 @@ public sealed class BuildingPlanTests
     [Test]
     public async Task A_plan_stands_in_as_many_runs_of_wall_as_it_has_sides()
     {
-        await Assert.That(new BuildingPlan(0, 0, 14, 10).Segments.Count).IsEqualTo(4);
+        await Assert.That(new BuildingPlan(ColumnRect.FromLast(0, 0, 14, 10)).Segments.Count).IsEqualTo(4);
         await Assert.That(Ell().Segments.Count).IsEqualTo(6);
         await Assert.That(Tee().Segments.Count).IsEqualTo(8);
     }
@@ -185,7 +177,7 @@ public sealed class BuildingPlanTests
     [Test]
     public async Task A_rectangle_stands_in_its_own_four_sides()
     {
-        var walls = new BuildingPlan(0, 0, 14, 10).Segments;
+        var walls = new BuildingPlan(ColumnRect.FromLast(0, 0, 14, 10)).Segments;
         await Assert.That(walls).IsEquivalentTo(new[]
         {
             new WallSegment(Side.North, 0, 0, 14),
@@ -223,25 +215,24 @@ public sealed class BuildingPlanTests
     [MethodDataSource(nameof(Plans))]
     public async Task Every_wall_cell_belongs_to_a_run_that_faces_open_ground(BuildingPlan plan)
     {
-        var seated = new HashSet<(int X, int Z)>();
+        var seated = new HashSet<Column>();
         foreach (var wall in plan.Segments)
         {
-            var (outX, outZ) = (-wall.Inward.X, -wall.Inward.Z);
             for (var along = wall.Lo; along <= wall.Hi; along++)
             {
-                var (x, z) = wall.Cell(along);
-                await Assert.That(plan.Holds(x, z)).IsTrue();
-                await Assert.That(plan.Holds(x + outX, z + outZ)).IsFalse();
-                seated.Add((x, z));
+                var at = wall[along];
+                await Assert.That(plan.Cells.Contains(at)).IsTrue();
+                await Assert.That(plan.Cells.Contains(at.Toward(wall.Facing))).IsFalse();
+                seated.Add(at);
             }
         }
 
         // The turn belongs to no run: the building surrounds it, so it faces open ground on no axis at all.
-        foreach (var (x, z) in plan.Cells().Where(cell => plan.OnInnerCorner(cell.X, cell.Z)))
-            await Assert.That(seated.Contains((x, z))).IsFalse();
+        foreach (var turn in plan.InnerCorners)
+            await Assert.That(seated.Contains(turn)).IsFalse();
 
-        var built = plan.Cells().Where(cell => plan.OnPerimeter(cell.X, cell.Z)).ToHashSet();
-        var accounted = seated.Concat(plan.Cells().Where(cell => plan.OnInnerCorner(cell.X, cell.Z))).ToHashSet();
+        var built = plan.Walls.ToHashSet();
+        var accounted = seated.Concat(plan.InnerCorners).ToHashSet();
         await Assert.That(accounted.OrderBy(c => c.X).ThenBy(c => c.Z))
             .IsEquivalentTo(built.OrderBy(c => c.X).ThenBy(c => c.Z));
     }
@@ -252,13 +243,13 @@ public sealed class BuildingPlanTests
     public async Task A_run_seats_an_opening_two_blocks_clear_of_both_its_ends()
     {
         var hall = Ell().Segments.Single(wall => wall.Facing == Side.North);
-        await Assert.That(hall.Seat).IsEqualTo((2, 7));
-        await Assert.That(hall.BetweenCorners).IsEqualTo((1, 8));
+        await Assert.That(hall.Seat).IsEqualTo(Span.FromLast(2, 7));
+        await Assert.That(hall.BetweenCorners).IsEqualTo(Span.FromLast(1, 8));
 
         // The wing's far end is five long, so its seat is the one cell in the middle: a wall that narrow says
         // it is narrow rather than pushing an opening against the turn.
         var end = Ell().Segments.Single(wall => wall is { Facing: Side.South, Fixed: 9 });
-        await Assert.That(end.Seat).IsEqualTo((2, 2));
+        await Assert.That(end.Seat).IsEqualTo(Span.FromLast(2, 2));
     }
 
     /// <summary>Which wall a door handed in belongs to. On a rectangle the answer is the side it names; where a
@@ -275,7 +266,7 @@ public sealed class BuildingPlanTests
             .IsEqualTo(new WallSegment(Side.South, 9, 0, 4));
 
         // A rectangle answers its one run whatever is asked of it.
-        var box = new BuildingPlan(0, 0, 14, 10);
+        var box = new BuildingPlan(ColumnRect.FromLast(0, 0, 14, 10));
         await Assert.That(box.WallFacing(Side.North, 7))
             .IsEqualTo(new WallSegment(Side.North, 0, 0, 14));
     }
@@ -284,7 +275,7 @@ public sealed class BuildingPlanTests
 
     /// <summary>A hall of two storeys with a wing of one running off it.</summary>
     private static BuildingPlan Unequal()
-        => new([new Wing(0, 0, 10, 6, new WingSpec(StoreysHigh: 2)), new Wing(0, 7, 6, 12, new WingSpec(StoreysHigh: 1))]);
+        => new([new Wing(ColumnRect.FromLast(0, 0, 10, 6), new WingSpec(StoreysHigh: 2)), new Wing(ColumnRect.FromLast(0, 7, 6, 12), new WingSpec(StoreysHigh: 1))]);
 
     /// <summary>A plan loses wings on the way up and never gains one, so a storey is a plan in its own right —
     /// the ground over both wings, the storey above over the hall alone, and nothing at all above that.</summary>
@@ -294,13 +285,13 @@ public sealed class BuildingPlanTests
         var plan = Unequal();
 
         await Assert.That(plan.At(0)).IsSameReferenceAs(plan);
-        await Assert.That(plan.At(0)!.Holds(3, 10)).IsTrue();       // the wing, on the ground
+        await Assert.That(plan.At(0)!.Cells.Contains((3, 10))).IsTrue();       // the wing, on the ground
 
         var upper = plan.At(1);
         await Assert.That(upper).IsNotNull();
-        await Assert.That(upper!.Holds(3, 10)).IsFalse();           // the wing has stopped
-        await Assert.That(upper.Holds(3, 3)).IsTrue();              // the hall carries on
-        await Assert.That((upper.MinX, upper.MinZ, upper.MaxX, upper.MaxZ)).IsEqualTo((0, 0, 10, 6));
+        await Assert.That(upper!.Cells.Contains((3, 10))).IsFalse();           // the wing has stopped
+        await Assert.That(upper.Cells.Contains((3, 3))).IsTrue();              // the hall carries on
+        await Assert.That(upper.Bounds).IsEqualTo(ColumnRect.FromLast(0, 0, 10, 6));
 
         await Assert.That(plan.At(2)).IsNull();                     // nothing stands three storeys up
     }
@@ -313,14 +304,14 @@ public sealed class BuildingPlanTests
         var plan = Unequal();
 
         // On the ground the two wings are one room, so the line between them carries no wall at all.
-        await Assert.That(plan.OnPerimeter(3, 6)).IsFalse();
+        await Assert.That(plan.Walls.Contains((3, 6))).IsFalse();
 
         // A storey up it is the hall's own north wall, and both ends of it are corners the hall turns away at.
         var upper = plan.At(1)!;
-        await Assert.That(upper.OnPerimeter(3, 6)).IsTrue();
+        await Assert.That(upper.Walls.Contains((3, 6))).IsTrue();
         await Assert.That(upper.Segments.Any(wall => wall == new WallSegment(Side.South, 6, 0, 10))).IsTrue();
-        await Assert.That(upper.Cells().Count(cell => upper.OnCorner(cell.X, cell.Z))).IsEqualTo(4);
-        await Assert.That(upper.Cells().Any(cell => upper.OnInnerCorner(cell.X, cell.Z))).IsFalse();
+        await Assert.That(upper.Corners.Count).IsEqualTo(4);
+        await Assert.That(upper.InnerCorners.Any()).IsFalse();
     }
 
     /// <summary>A plan whose wings all stand the whole way up is the same plan at every storey, so the walk and

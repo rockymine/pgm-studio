@@ -118,9 +118,9 @@ public sealed class RoomShellStampTests
         await Assert.That(w.GetBlock(5, 65, 1)).IsEqualTo((Blocks.Bedrock, 0));
 
         // 2×2 roof hole on the 6-span shell.
-        await Assert.That(HouseStamper.RoofHoleSpan(6)).IsEqualTo(2);
-        await Assert.That(HouseStamper.RoofHoleSpan(7)).IsEqualTo(3);
-        await Assert.That(HouseStamper.RoofHoleSpan(8)).IsEqualTo(4);
-        await Assert.That(HouseStamper.RoofHoleSpan(18)).IsEqualTo(4);
+        await Assert.That(HouseRoof.HoleSpan(6)).IsEqualTo(2);
+        await Assert.That(HouseRoof.HoleSpan(7)).IsEqualTo(3);
+        await Assert.That(HouseRoof.HoleSpan(8)).IsEqualTo(4);
+        await Assert.That(HouseRoof.HoleSpan(18)).IsEqualTo(4);
     }
 }

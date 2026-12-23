@@ -534,6 +534,11 @@ answers every block it set under the part that set it last (`Stamp.Of`). The par
 never by wing or storey. A room and a building of the dressing both set the house in under the name `house`, so the
 record holds its roof as `house/roof`.
 
+**Each part has one builder.** `HouseDesign` settles the style on the plan once: the storeys, the doorways, the front and
+the roof. Every builder reads it and lays its own part through `HouseBlocks`, and `HouseStamper.Stamp` runs them in the
+order a later part lays over an earlier one. The roof is one part over the whole house (`HouseRoof`), read column by
+column from the height of each wing's roof (`RoofField`, `RoofSpot`).
+
 **The part `house` answers for the whole house.** The record reads a part by its own name or by the name of the stamp it was set
 in under (`StampParts.Within`), so a criterion asks for the house or for one part of it.
 

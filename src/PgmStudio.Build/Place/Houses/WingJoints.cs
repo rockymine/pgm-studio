@@ -10,11 +10,7 @@ namespace PgmStudio.Build.Houses;
 /// <param name="Hall">The index of the wing whose ridge runs along the shared edge.</param>
 /// <param name="Wing">The index of the wing whose ridge runs into it.</param>
 /// <param name="Edge">The stretch of the wing's side the hall abuts.</param>
-public readonly record struct WingJoint(int Hall, int Wing, EdgeSpan Edge)
-{
-    /// <summary>The end of the wing the hall lies past: −1 its low gable end, +1 its high one.</summary>
-    public int Toward => Edge.Side.Positive() ? 1 : -1;
-}
+public readonly record struct WingJoint(int Hall, int Wing, EdgeSpan Edge);
 
 /// <summary>The joints of a house's plan, judged as <see cref="JointCriteria"/> on the wings it states.</summary>
 public static class WingJoints
@@ -37,15 +33,8 @@ public static class WingJoints
     }
 
     /// <summary>The joint at one of a wing's gable ends, or null where no hall lies past it.</summary>
-    /// <param name="joints">A plan's joints, as <see cref="Of"/> answers them.</param>
-    /// <param name="wing">The index of the wing whose end is asked about.</param>
-    /// <param name="step">−1 for its low gable end, +1 for its high one.</param>
-    public static WingJoint? Past(IReadOnlyList<WingJoint> joints, int wing, int step)
-    {
-        foreach (var joint in joints)
-            if (joint.Wing == wing && joint.Toward == step) return joint;
-        return null;
-    }
+    public static WingJoint? Past(IReadOnlyList<WingJoint> joints, int wing, Side end) =>
+        joints.Where(joint => joint.Wing == wing && joint.Edge.Side == end).Select(joint => (WingJoint?)joint).FirstOrDefault();
 
     private static IReadOnlyList<(int First, int Second, Judgement Judgement)> Failing(BuildingPlan plan)
     {

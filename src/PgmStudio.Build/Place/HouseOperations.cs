@@ -79,7 +79,7 @@ public static class HouseOperations
     private static Finding? Declines(DressingSite site, HouseProp house, GroundClaims.LayerClaims claims, BuildingPlan plan,
         IReadOnlyList<(int X, int Z)> covered, out int floorY)
     {
-        var (context, cells) = (site.Context, plan.Cells().ToList());
+        var (context, cells) = (site.Context, plan.Cells.Select(cell => (cell.X, cell.Z)).ToList());
         var (lowest, highest, bare) = SiteLevel.Read(context.GroundFor(house), cells);
         floorY = lowest - 1;
 
@@ -127,7 +127,7 @@ public static class HouseOperations
         var dug = Excavate(laying, seat.Piece.Id, site.Context.GroundFor(house), plan, floorY);
         laying.Lay(site.Log, BuildOperations.Change);
 
-        var window = ColumnRect.Around(seat.Covered.Concat(plan.Cells()));
+        var window = ColumnRect.Around(seat.Covered);
         var before = Standing(world, seat.Covered);
         var doors = house.Front is { } front ? Doorway(house.Style, plan, front.Turned(seat.Turn), seat.Turn.Reflects()) : null;
         var scratch = world.Window(window.MinX, window.MinZ, window.LastX, window.LastZ);
@@ -145,12 +145,12 @@ public static class HouseOperations
             .Select(at => new LaidBlock(column.X, at.Y, column.Z, at.Block.Id, at.Block.Data)))];
 
     private static IReadOnlyList<(int X, int Z)> Covered(BuildingPlan plan, HouseStyle style) =>
-        [.. plan.Wings.SelectMany(wing => HouseStamper.StampedCells((wing.MinX, wing.MinZ, wing.MaxX, wing.MaxZ), style)).Distinct()];
+        [.. plan.Wings.SelectMany(wing => HouseStamper.StampedCells(wing.Rect, style).Cells()).Distinct().Select(at => (at.X, at.Z))];
 
     private static Excavation Excavate(Laying world, PieceId piece, IReadOnlyDictionary<(int X, int Z), int> ground, BuildingPlan plan, int floorY)
     {
         var dug = new Excavation(floorY, 0, 0, 0, default);
-        foreach (var (x, z) in plan.Cells())
+        foreach (var (x, z) in plan.Cells)
         {
             if (!ground.TryGetValue((x, z), out var top) || DressingPalette.IsStamp(world.GetBlock(x, top - 1, z).Id)) continue;
             var removed = 0;
@@ -168,9 +168,9 @@ public static class HouseOperations
 
     private static IReadOnlyList<RoomDoor> Doorway(HouseStyle style, BuildingPlan plan, Side front, bool reflected)
     {
-        var centreTwice = front.AlongX() ? plan.MinX + plan.MaxX : plan.MinZ + plan.MaxZ;
+        var centreTwice = HouseDoorways.TwiceMiddle(plan, front);
         return plan.WallFacing(front, centreTwice / 2) is { } wall
-            && HouseStamper.Fit(wall, style.Doorway.CutWidth, centreTwice, reflected) is { } fitted
+            && HouseDoorways.Fit(wall, style.Doorway.CutWidth, centreTwice, reflected) is { } fitted
             ? [new RoomDoor(front, fitted.Lo, fitted.Width)]
             : [];
     }

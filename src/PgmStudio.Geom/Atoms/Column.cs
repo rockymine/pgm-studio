@@ -35,6 +35,13 @@ public readonly record struct Column(int X, int Z)
     /// <summary>This column moved by <paramref name="dx"/> and <paramref name="dz"/>.</summary>
     public Column Shifted(int dx, int dz) => new(X + dx, Z + dz);
 
+    /// <summary>The column <paramref name="steps"/> steps from this one the way <paramref name="side"/> faces.</summary>
+    public Column Toward(Side side, int steps = 1)
+    {
+        var (dx, dz) = side.Outward();
+        return Shifted(dx * steps, dz * steps);
+    }
+
     /// <summary>The fewest steps from this column to <paramref name="other"/>, diagonal steps allowed: the larger of
     /// the two axis spans, so a column beside or on a corner is one step away and the column itself none.</summary>
     public int StepsTo(Column other) => Math.Max(Math.Abs(other.X - X), Math.Abs(other.Z - Z));

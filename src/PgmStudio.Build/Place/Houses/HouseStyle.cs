@@ -715,12 +715,13 @@ public static class HouseHeights
         // WallCourses whatever those courses resolve to — so the reservation is what the field is built over
         // and only the answer is trimmed.
         var wallTop = style.WallCourses;
+        var ground = ColumnRect.FromSize(0, 0, Math.Max(1, width), Math.Max(1, depth));
         var peak = style.Roof.Form == RoofForm.Flat
             ? wallTop + 1
             : new RoofField(
-                style.Roof.Form, 0, 0, Math.Max(0, width - 1), Math.Max(0, depth - 1),
+                style.Roof.Form, ground,
                 Math.Max(0, style.Roof.Overhang), wallTop + 1, Math.Max(1, style.Roof.Pitch),
-                front ?? style.Porch?.Edge ?? style.Front ?? HouseStamper.DefaultFront(width, depth),
+                front ?? style.Porch?.Edge ?? style.Front ?? HouseDesign.DefaultFront(ground),
                 style.Roof.InHalves).Peak;
         return WritesOverTheWall(style) ? peak : style.HighestWallCourse;
     }
@@ -741,9 +742,9 @@ public static class HouseHeights
         var depth = Math.Max(1, porch.Depth);
         // The deck lies at z 0..depth-1 with the body beyond it; the field adds the overhang on both sides,
         // and the outward one is the only one written.
-        var field = new RoofField(porch.Roof, 0, 0, LongEnough, depth - 1, overhang, 0,
+        var field = new RoofField(porch.Roof, ColumnRect.FromSize(0, 0, LongEnough + 1, depth), overhang, 0,
                                   Math.Max(1, style.Roof.Pitch), Side.North, porch.ClimbsInHalves(style.Roof));
-        var written = Enumerable.Range(-overhang, depth + overhang).Select(z => field.Crown(0, z)).ToList();
+        var written = Enumerable.Range(-overhang, depth + overhang).Select(z => field.At(new Column(0, z)).Crown).ToList();
         return written.Max() - written.Min();
     }
 
