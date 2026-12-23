@@ -35,8 +35,8 @@ public static class TerrainThemeRules
 
     /// <summary>Grass, podzol, mycelium or farmland of the ground lay under a full block of a piece, and the build
     /// turned it to dirt.</summary>
-    /// <remarks>Leave the map as it is. To keep the dirt out of a place, change the <c>surface</c> of the palette there
-    /// in <c>themes</c> to a material without grass.</remarks>
+    /// <remarks>Change the <c>surface</c> of the palette under the pieces the finding names in <c>themes</c> to a
+    /// material without grass, only where dirt is unwanted.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Theme, RuleConcern.Terrain, RuleConcern.World)]
     public const string GrassTurnedToDirt = "PT8";
 
