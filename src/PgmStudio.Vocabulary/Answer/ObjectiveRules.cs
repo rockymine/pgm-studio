@@ -300,4 +300,17 @@ public static class ObjectiveRules
     [Rule(RuleCategory.Unsatisfiable, RuleConcern.Intent, RuleConcern.Objective,
         Name = "point size", Group = CriteriaGroups.Goals)]
     public const string PointSize = "OB60";
+
+    /// <summary>A wool has no source in the world.</summary>
+    /// <remarks>Add a spawner of the wool to <c>spawners</c>.</remarks>
+    [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.World,
+        Name = "wool without a source", Group = CriteriaGroups.Goals)]
+    public const string WoolWithoutSource = "OB61";
+
+    /// <summary>A wool has no source that gives it again once it is taken.</summary>
+    /// <remarks>Either add a spawner of the wool to <c>spawners</c>, or add the wool's room to
+    /// <c>renewables</c>.</remarks>
+    [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.World,
+        Name = "wool that does not refill", Group = CriteriaGroups.Goals, Verdict = Verdicts.Report)]
+    public const string WoolNotRefilled = "OB62";
 }

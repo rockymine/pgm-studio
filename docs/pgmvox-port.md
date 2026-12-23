@@ -174,8 +174,8 @@ included, and the old rule argument is frozen as `docs/generator/rules-history.m
 The duplicates the audit found are merged, and no rule speaks of a plan (`RP137`).
 
 **All five stations are asked.** `GET /findings` asks `Document`. The export asks `World` after
-the build, `Xml` and `Walk` once the document is composed, and `Document` last, and the pre-flight asks the same
-`Xml` and `Walk` stations (`RP134`). `BuildGround.OfSketch` asks `Ground` once for every stage of the ground's
+the build, `Xml` and `Walk` once the document is composed, and `Document` with them, and the pre-flight asks the same
+stations through the same call (`MapExportComposer.Ask`). `BuildGround.OfSketch` asks `Ground` once for every stage of the ground's
 history, the family `GS` (`WE197`).
 
 **A rule is added in one place.** Its id is a constant in a `*Rules` class with its `[Rule]`, summary and remarks;

@@ -87,8 +87,9 @@ public static class ExportRules
         Name = "piece without its parent", Group = CriteriaGroups.Pieces, Verdict = Verdicts.Decline)]
     public const string WithoutItsParent = "EX12";
 
-    /// <summary>A check of a refused map did not answer.</summary>
-    /// <remarks>Change the map until no other rule finds a problem with it, then send the request again.</remarks>
+    /// <summary>A check did not answer.</summary>
+    /// <remarks>Either send the request the finding names, or change the map until no other rule finds a problem with
+    /// it.</remarks>
     [Rule(RuleCategory.Unfinished, RuleConcern.World,
         Name = "checks not asked", Group = CriteriaGroups.Request)]
     public const string NotAsked = "EX13";
