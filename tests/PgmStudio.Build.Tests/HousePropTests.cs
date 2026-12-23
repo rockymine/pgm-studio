@@ -205,7 +205,7 @@ public sealed class HousePropTests
         // A wool cage and a spawn cube go through the same stamper, and their footprints come from the plan
         // piece they sit on (WX1) — a map's own geometry, which a dressing limit has no business refusing.
         var world = new VoxelWorld();
-        HouseStamper.Stamp(world, new BuildingPlan(ColumnRect.FromSize(0, 0, 40, 40)), 64, new HouseStyle());    // 1600 blocks, far past the prop cap
+        LaidHouse.Into(world, new BuildingPlan(ColumnRect.FromSize(0, 0, 40, 40)), 64, new HouseStyle());    // 1600 blocks, far past the prop cap
         await Assert.That(world.GetBlock(0, 65, 0).Id).IsNotEqualTo(Blocks.Air);
     }
 

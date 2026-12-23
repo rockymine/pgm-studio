@@ -32,7 +32,7 @@ public sealed class SeededHouseStampTests
     internal static ulong Digest(HouseStyle style)
     {
         var world = new VoxelWorld();
-        HouseStamper.Stamp(world, new BuildingPlan(ColumnRect.FromSize(0, 0, Width, Depth)), FloorY, style,
+        LaidHouse.Into(world, new BuildingPlan(ColumnRect.FromSize(0, 0, Width, Depth)), FloorY, style,
                            doors: [new RoomDoor(Side.North, Width / 2, 1)]);
         var hash = 14695981039346656037UL;
         void Mix(int value)
