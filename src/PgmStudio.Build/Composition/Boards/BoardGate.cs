@@ -11,7 +11,7 @@ public static class BoardGate
     public static readonly IReadOnlyList<Criterion> Asked =
     [
         LayoutCriteria.SpawnFromCrossing, LayoutCriteria.WoolOffCrossing, LayoutCriteria.WoolOffSpawn, LayoutCriteria.VoidHop,
-        LayoutCriteria.CorridorWidth, .. SketchBoardCheck.Asked,
+        LayoutCriteria.CorridorWidth, LayoutCriteria.LandMeetsByEdge, LayoutCriteria.MiddleZoneOffWoolRooms, WoolRoomCriteria.WoolRoomApartFromSpawn,
     ];
 
     /// <summary>The first finding that drops the board <paramref name="unit"/> stands on, or null where it is kept.</summary>

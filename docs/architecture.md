@@ -274,7 +274,7 @@ but a driver reads the map rather than the markdown, and what the markdown says 
 the moves name.
 
 That was also what made the export gates expensive, and the fix there is the shape the lifecycle wants at
-scale: `OB17` is asked at the preview that already paid for the build, and `OB19` stopped being a gate at all
+scale: where a goal may stand is asked at the preview that already paid for the build, and `OB19` stopped being a gate at all
 — the prop it indicts is declined and the map ships.
 
 **Two reads finish it.** `GET /map/{slug}/findings` asks the `Document` station, every check the stored

@@ -11,24 +11,45 @@ public static class RoomFloor
     /// <summary>The widest floor read under a goal, in blocks along either axis.</summary>
     public const int Widest = 32;
 
-    /// <summary>Each door of a room: the place in it, and the open column a player steps out to.</summary>
+    private static readonly string[] WallParts = [StampParts.Wall, StampParts.Door, StampParts.Window, StampParts.Gable];
+
+    /// <summary>Each door of a room: the place under its wall, and the open column a player steps out to.</summary>
     public static IReadOnlyList<(WalkPlace Door, Column Out)> Doors(WorldProvenance record, WalkGround ground, Subject room)
     {
-        var blocks = room.BlocksIn(record);
-        var floors = blocks.Keys.Where(ground.Stacks.ContainsKey).SelectMany(cell => ground.Stacks[cell])
-            .Where(place => record.BlockAt(place.X, place.Y - 1, place.Z)?.Piece == room.Piece).ToList();
-        if (floors.Count == 0) return [];
-        var lowest = floors.Min(place => place.Y);
-        var onFloor = floors.Where(place => Step.IsWalked(place.Y - lowest)).ToLookup(place => place.Cell);
+        var walls = Tops(IsWall);
+        var standing = Tops(part => IsWall(part) || Named(part) == StampParts.PostAndBeam);
+        var under = walls.Keys.Where(ground.Stacks.ContainsKey).SelectMany(cell => ground.Stacks[cell])
+            .Where(place => walls[place.Cell] > place.Y + Walk.Headroom - 1 && Open(record, place.Cell, place.Y) && !OnSill(place)).ToList();
+        if (under.Count == 0) return [];
+        var frame = ColumnRect.Around(walls.Keys);
+        var lowest = under.Min(place => place.Y);
         return
         [
-            .. onFloor.SelectMany(group => group)
-                .Where(place => blocks[place.Cell].Highest > place.Y + Walk.Headroom)
+            .. under.Where(place => Step.IsWalked(place.Y - lowest))
                 .SelectMany(place => ((Column)place.Cell).Beside()
-                    .Where(near => !onFloor.Contains(near) && Open(record, near, place.Y))
+                    .Where(near => Open(record, near, place.Y) && Leaves(place, near))
                     .Select(near => (place, near))),
         ];
+
+        Dictionary<(int X, int Z), int> Tops(Func<string?, bool> counts) => room.BlocksIn(record).Keys
+            .Select(cell => (Cell: cell, Held: record.StackAt(cell.X, cell.Z).Where(held => held.Piece == room.Piece && counts(held.Part)).ToList()))
+            .Where(column => column.Held.Count > 0).ToDictionary(column => column.Cell, column => column.Held.Max(held => held.Courses.Highest));
+
+        bool OnSill(WalkPlace place) =>
+            record.BlockAt(place.X, place.Y - 1, place.Z) is { Part: { } part } below && below.Piece == room.Piece && IsWall(part);
+
+        bool Leaves(WalkPlace place, Column near)
+        {
+            var outward = new BlockEdge(place.Cell, near).Side;
+            for (var cell = near; frame.Contains(cell); cell = cell.Toward(outward))
+                if (standing.TryGetValue(cell, out var top) && top > place.Y) return false;
+            return true;
+        }
     }
+
+    private static bool IsWall(string? part) => part is null || WallParts.Contains(Named(part));
+
+    private static string? Named(string? part) => part?[(part.LastIndexOf('/') + 1)..];
 
     /// <summary>The rectangle of level ground of one piece round a column, or null where it is no rectangle.</summary>
     public static ColumnRect? Under(WorldProvenance record, Column from)

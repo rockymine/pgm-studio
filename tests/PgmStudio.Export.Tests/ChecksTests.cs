@@ -33,8 +33,8 @@ public sealed class ChecksTests
     [Test]
     public async Task A_world_check_is_registered_at_its_station_and_nowhere_else()
     {
-        await Assert.That(Checks.At(CheckStation.World)).Contains("WorldChecks.ObjectivesFloat");
-        await Assert.That(Checks.At(CheckStation.Document)).DoesNotContain("WorldChecks.ObjectivesFloat");
+        await Assert.That(Checks.At(CheckStation.World)).Contains("WorldChecks.WoolMonumentsStandOnGround");
+        await Assert.That(Checks.At(CheckStation.Document)).DoesNotContain("WorldChecks.WoolMonumentsStandOnGround");
     }
 
     [Test]
@@ -52,7 +52,7 @@ public sealed class ChecksTests
     public async Task The_world_station_names_the_first_gate_that_refuses()
     {
         var gates = Checks.Each(CheckStation.World, WorldBuilder.Build(Layout, Intent(blueSpawns: true))).Select(asked => asked.Gate);
-        await Assert.That(gates).IsEquivalentTo(new[] { "objective placement", "objectives do not float",
+        await Assert.That(gates).IsEquivalentTo(new[] { "objective placement",
                                                 "a monument has its platform",
                                                 "bedrock lies under ground", "ground over the void is marked",
                                                 "a building or a boulder stands whole", "an underground section is enclosed in bedrock" },

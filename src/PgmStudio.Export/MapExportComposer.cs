@@ -141,9 +141,6 @@ public static class MapExportComposer
     {
         if (built.Ended is { } ended) return Refuse(MapCriteria.CannotBePlayed, ended.Findings);
 
-        // Every check of the built world (Checks, CheckStation.World), in their order: the goals over the ground the
-        // build stood on (OB17), floating over the world just built (OB37, OB38), and the rest. The first gate
-        // that refuses names the refusal; a complaint rides on the composition.
         var stops = new Stops(overrideRefusals);
         var worldChecks = Checks.Each(CheckStation.World, built);
         if (stops.At(Refused(worldChecks)) is { } unbuildable) return unbuildable;
@@ -230,15 +227,11 @@ public static class MapExportComposer
     private static ExportComposition? Refused(IReadOnlyList<(string Gate, Findings Findings)> asked) =>
         Checks.FirstRefusing(asked) is { } refusing ? Refuse(refusing.Gate, refusing.Refusals) : null;
 
-    // ── OB17 — objective placement, over the ground the rasterizer actually produced ──────────────────────
-
-    /// <summary>Each goal and wool monument with void under it outside every build region.</summary>
-    public static Findings CheckGoalPlacement(IReadOnlyList<ColumnSegment> columns, Standing standing)
+    /// <summary>Each wool monument with void under it.</summary>
+    public static Findings CheckWoolMonuments(IReadOnlyList<ColumnSegment> columns, Standing standing)
     {
         var land = Columns.Of(columns.Select(column => (column.X, column.Z)).Select(column => (Geom.Column)column));
-        var zone = Columns.Of(ZoneStatements.Of(standing).Zone.Select(cell => (Column)cell));
-        var findings = ObjectivePlacement.Check(PlacedGoals(standing), land.Union(zone)).ToList();
-
+        var findings = new List<Finding>();
         foreach (var wool in standing.Intent.Wools ?? [])
             foreach (var monument in standing.MonumentsOf(wool))
                 if (Column.Holding(monument.Location.X, monument.Location.Z) is var under && !land.Contains(under))
@@ -249,46 +242,4 @@ public static class MapExportComposer
 
         return findings;
     }
-
-    /// <summary>Goals with void under a column outside every build region.</summary>
-    public static Findings CheckGoalsFloat(VoxelWorld world, Standing standing)
-    {
-        var findings = new List<Finding>();
-        var zone = ZoneStatements.Of(standing).Zone;
-        void Ask(string kind, string name, BlockCuboid? structure, string[]? off)
-        {
-            if (structure is not { } box || !StampSwitches.On(off, StampSwitches.FloatCheck)) return;
-            var bare = new List<(int X, int Z)>();
-            for (var x = box.MinX; x < box.MaxX; x++)
-            for (var z = box.MinZ; z < box.MaxZ; z++)
-            {
-                if (Enumerable.Range(box.MinY, box.Height).All(y => world.GetBlock(x, y, z).Id == Blocks.Air)) continue;
-                if (WorldChecks.OverTheVoid(world, x, z) && !zone.Contains((x, z))) bare.Add((x, z));
-            }
-            if (bare.Count > 0)
-                findings.Add(new Finding(ObjectiveRules.VoidUnderGoal,
-                    $"{kind} '{name}' has {bare.Count} of its columns with nothing at y 0, first at ({bare[0].X}, 0, {bare[0].Z})",
-                    Subjects: [name]));
-        }
-        foreach (var goal in standing.Intent.Destroyables ?? [])
-            Ask("monument", goal.GoalName, standing.BoxOf(goal), goal.StampsOff);
-        foreach (var core in standing.Intent.Cores ?? [])
-            Ask("core", core.GoalName, standing.BoxOf(core), core.StampsOff);
-        return findings;
-    }
-
-    private static IEnumerable<PlacedGoal> PlacedGoals(Standing standing)
-    {
-        foreach (var destroyable in standing.Intent.Destroyables ?? [])
-            if (standing.BoxOf(destroyable) is { } box)
-                yield return new PlacedGoal("monument", destroyable.GoalName, Rect(box));
-        foreach (var core in standing.Intent.Cores ?? [])
-            if (standing.BoxOf(core) is { } box)
-                yield return new PlacedGoal("core", core.GoalName, Rect(box));
-    }
-
-    // ObjectiveFootprint/ObjectivePlacement speak the stamper's inclusive block box; ColumnRect's max is
-    // exclusive (the same conversion BoardValidator's compile-time reading makes).
-    private static ColumnRect Rect(BlockCuboid box) => new(box.MinX, box.MinZ, box.MaxX, box.MaxZ);
-
 }

@@ -18,7 +18,7 @@ public static class BuildZoneFit
     /// read.</summary>
     public static ZoneFront.Reading? Read(ZoneFront.Grid zones, IReadOnlyList<(double X, double Z)> first,
                                           IReadOnlyList<(double X, double Z)> second) =>
-        ZoneFront.Read(zones, first, second);
+        ZoneFront.Read(zones, first, second) is { Pieces: > 0 } reading ? reading : null;
 
     /// <summary>The allowance a zone end may stand inside the front's end, in blocks.</summary>
     public static double EndAllowance(ZoneFront.Reading reading) =>

@@ -45,7 +45,7 @@ public static class MapCriteria
 
     /// <summary>What the built map breaks of the criteria on where a goal stands and what it keeps.</summary>
     public static IEnumerable<Finding> OfGoals(BuiltWorld built) =>
-        Of(built, [.. GoalPlaceCriteria.All, .. GoalBlockCriteria.All, HeightCriteria.GoalUnderCeiling, HeightCriteria.GoalKeepsFloat, SizeCriteria.PieceInsideWorld]);
+        Of(built, [.. GoalPlaceCriteria.All, .. VoidGoalCriteria.All, .. GoalBlockCriteria.All, HeightCriteria.GoalUnderCeiling, HeightCriteria.GoalKeepsFloat, SizeCriteria.PieceInsideWorld]);
 
     /// <summary>What the built map breaks of the criteria on how a room meets the ground beside it.</summary>
     public static IEnumerable<Finding> OfRooms(BuiltWorld built) => Of(built, [HeightCriteria.SpawnLevelWithGround, HeightCriteria.WoolRoomLevelWithGround]);

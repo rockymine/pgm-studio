@@ -48,9 +48,10 @@ public static class ZoneFront
     /// <param name="Origin">Where the centre line's row 0 stands.</param>
     /// <param name="Step">The world step from one row to the next.</param>
     /// <param name="Front">The rows where the coasts face each other.</param>
-    /// <param name="Zone">The rows the middle zone spans.</param>
+    /// <param name="Zone">The rows the middle zone spans, empty where there is none.</param>
     /// <param name="Pieces">How many build pieces make the middle zone.</param>
     /// <param name="Share">How much of the front the zone covers, 0 to 1.</param>
+    /// <param name="Crossed">The share of facing rows from first crossed to last.</param>
     /// <param name="Ends">How the zone's ends stand inside the front's.</param>
     /// <param name="Island">The widest mid island, or null.</param>
     /// <param name="IslandEnds">How the zone's ends stand inside the mid island's.</param>
@@ -61,7 +62,7 @@ public static class ZoneFront
     /// <param name="Joined">Whether ground joins the halves so no zone is needed.</param>
     /// <param name="Crossings">Every run of rows whose coasts face across no zone.</param>
     public sealed record Reading(
-        string Axis, (double X, double Z) Origin, (double X, double Z) Step, Span Front, Span Zone, int Pieces, double Share,
+        string Axis, (double X, double Z) Origin, (double X, double Z) Step, Span Front, Span Zone, int Pieces, double Share, double Crossed,
         Alignment Ends, Span? Island, Alignment? IslandEnds,
         Span? LowHalf, Span? HighHalf, Alignment? Halves, bool Diagonal, bool Joined,
         IReadOnlyList<Crossing> Crossings)
@@ -81,7 +82,7 @@ public static class ZoneFront
         }
     }
 
-    /// <summary>The middle zone against the front between two teams' things, or null.</summary>
+    /// <summary>The front between two teams' things with the middle zone against it, or null where no coasts face each other.</summary>
     public static Reading? Read(Grid grid, IReadOnlyList<(double X, double Z)> first, IReadOnlyList<(double X, double Z)> second)
     {
         if (first.Count == 0 || second.Count == 0) return null;
@@ -167,20 +168,18 @@ public static class ZoneFront
             var pieces = Columns.Where(frame, cell => Bridge(cell.X, cell.Z)).Components();
             int Distance(Columns piece) =>
                 piece.Any(cell => cell.X == centre) ? 0 : piece.Min(cell => Math.Abs(cell.X - centre));
-            if (pieces.Count == 0) return null;
-            var nearest = pieces.Min(Distance);
+            var nearest = pieces.Count == 0 ? 0 : pieces.Min(Distance);
             if (nearest > NearCentre) return null;
             var middlePieces = pieces.Where(piece => Distance(piece) <= (nearest == 0 ? 0 : nearest + 5)).ToList();
             var middle = middlePieces.SelectMany(piece => piece).ToList();
-            int reachLow = middle.Min(cell => cell.X), reachHigh = middle.Max(cell => cell.X);
-            int zoneLow = middle.Min(cell => cell.Z), zoneHigh = middle.Max(cell => cell.Z);
+            var zoned = middle.Count > 0;
             var covered = new bool[Across];
             foreach (var cell in middle) covered[cell.Z] = true;
 
             var groundPieces = Columns.Where(frame, cell => Ground(cell.X, cell.Z)).Components();
             var stone = new HashSet<(int X, int Z)>();
             var stones = new List<(int Low, int High)>();
-            foreach (var piece in groundPieces.Where(piece => piece.Min(cell => cell.X) >= reachLow && piece.Max(cell => cell.X) <= reachHigh))
+            foreach (var piece in zoned ? Between(groundPieces, middle.Min(cell => cell.X), middle.Max(cell => cell.X)) : OffTheSides(groundPieces))
             {
                 foreach (var cell in piece) stone.Add(cell);
                 stones.Add((piece.Min(cell => cell.Z), piece.Max(cell => cell.Z)));
@@ -200,14 +199,16 @@ public static class ZoneFront
             bool Faced(int across) => !joined[across] && low[across] >= 0 && high[across] >= 0;
             int Gap(int across) => high[across] - low[across] - 1;
 
-            var zoneRows = Enumerable.Range(zoneLow, zoneHigh - zoneLow + 1).Where(across => covered[across]).ToList();
+            var anyJoined = joined.Any(row => row);
+            var zoneRows = Enumerable.Range(0, Across).Where(across => zoned ? covered[across]
+                : joined[across] || (Faced(across) && (!anyJoined || Gap(across) <= CrossingGap))).ToList();
             var gapsUnder = zoneRows.Where(Faced).Select(Gap).OrderBy(gap => gap).ToList();
             if (gapsUnder.Count == 0 && !zoneRows.Any(across => joined[across])) return null;
             var median = gapsUnder.Count == 0 ? 0 : gapsUnder[gapsUnder.Count / 2];
             var slack = Math.Max(FacingSlack, median / 4.0);
             var facing = Enumerable.Range(0, Across).Select(across => joined[across] || (Faced(across) && Gap(across) <= median + slack)).ToArray();
 
-            var front = Runs(facing).Where(run => Enumerable.Range(run.Low, run.High - run.Low + 1).Any(across => covered[across])).ToList();
+            var front = Runs(facing).Where(run => !zoned || Enumerable.Range(run.Low, run.High - run.Low + 1).Any(across => covered[across])).ToList();
             if (front.Count == 0) return null;
             int frontLow = front.Min(run => run.Low), frontHigh = front.Max(run => run.High);
             var frontWidth = frontHigh - frontLow + 1;
@@ -219,7 +220,7 @@ public static class ZoneFront
             var island = stones.Where(range => range.High - range.Low + 1 >= IslandAcross)
                 .OrderByDescending(range => range.High - range.Low).FirstOrDefault();
             var frontSpan = World(frontLow, frontHigh);
-            var zoneSpan = World(zoneLow, zoneHigh);
+            var zoneSpan = zoned ? World(middle.Min(cell => cell.Z), middle.Max(cell => cell.Z)) : new Span(frontSpan.Min, frontSpan.Min);
             Span? islandSpan = island == default ? null : World(island.Low, island.High);
             var lowHalf = Half(across => low[across] >= 0 ? centre - low[across] : null);
             var highHalf = Half(across => high[across] >= 0 ? high[across] - centre : null);
@@ -240,8 +241,12 @@ public static class ZoneFront
                 return new Crossing(World(run.Low, run.High), gaps[gaps.Count / 2]);
             }).ToList();
 
+            var faced = Enumerable.Range(frontLow, frontWidth).Where(across => facing[across]).ToList();
+            var crossed = faced.Where(across => joined[across] || Bridged(across)).ToList();
+
             return new Reading(diagonal ? "slant" : alongX ? "z" : "x", origin, step, frontSpan, zoneSpan, middlePieces.Count,
                 Enumerable.Range(frontLow, frontWidth).Count(across => covered[across]) / (double)frontWidth,
+                crossed.Count == 0 ? 0 : faced.Count(across => across >= crossed[0] && across <= crossed[^1]) / (double)faced.Count,
                 Alignment.Of(frontSpan, zoneSpan),
                 islandSpan, islandSpan is { } islandAt ? Alignment.Of(islandAt, zoneSpan) : null,
                 lowHalf, highHalf,
@@ -260,6 +265,16 @@ public static class ZoneFront
                 var runs = Runs(near).Where(run => Enumerable.Range(run.Low, run.High - run.Low + 1).Any(across => covered[across])).ToList();
                 return runs.Count == 0 ? null : World(runs.Min(run => run.Low), runs.Max(run => run.High));
             }
+        }
+
+        private static IEnumerable<Columns> Between(IReadOnlyList<Columns> land, int low, int high) =>
+            land.Where(piece => piece.Min(cell => cell.X) >= low && piece.Max(cell => cell.X) <= high);
+
+        private IEnumerable<Columns> OffTheSides(IReadOnlyList<Columns> land)
+        {
+            var low = land.MaxBy(piece => piece.Count(cell => cell.X < centre));
+            var high = land.MaxBy(piece => piece.Count(cell => cell.X > centre));
+            return land.Where(piece => piece != low && piece != high);
         }
 
         private static IEnumerable<(int Low, int High)> Runs(bool[] flags)

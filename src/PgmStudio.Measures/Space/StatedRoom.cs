@@ -19,4 +19,12 @@ public sealed record StatedRoom(PieceId Piece, string Id, string Word, string Te
             .Concat((space.Stated.Wools ?? []).Select(wool => new StatedRoom(wool.Stamp, wool.Id, PieceKinds.WoolRoom, wool.Owner, space.Standing!.RoomOf(wool))))
             .Where(room => !room.Columns.IsEmpty),
     ]);
+
+    /// <summary>The side of the room the nearest enemy spawn lies on, or null without one.</summary>
+    public Side? Facing(Space space)
+    {
+        var from = Columns.Middle;
+        var enemies = All(space).Where(other => other.Word == PieceKinds.Spawn && !string.Equals(other.Team, Team, StringComparison.OrdinalIgnoreCase)).Select(other => other.Columns.Middle).ToList();
+        return enemies.Count == 0 ? null : enemies.MinBy(from.DistanceTo) is var enemy ? Heading.SideOf(Heading.YawTo(from.X, from.Z, enemy.X, enemy.Z)) : null;
+    }
 }

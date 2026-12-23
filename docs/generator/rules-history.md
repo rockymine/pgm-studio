@@ -1365,3 +1365,10 @@ same commit.
     corners, laid two blocks thick along every leg with the blocks round each bend filled, so one wall can follow
     a shore or turn round a corner of a lane. Its height rule and the four-course cap are unchanged, and the seam
     rules (`PL17`, `ST8`, `ST11`) ask a bent wall as the line between its ends, which is the approach it bars.
+61. **Build zones and goals over the void are criteria (2026-12-23).** Author's rulings on five sheets of pictures.
+    `WL12` takes 14 blocks instead of 16, whatever land up to 10 blocks deep lies before the gap, and reads the side
+    of the room the nearest enemy spawn lies on. `WL20` keeps 12 on the other sides. `SP9` measures from the door of
+    the built house, 8 blocks straight ahead. `BZ9` allows no block past the land. `frontIsCrossed` asks that ground
+    or zones span 60 percent of the facing coasts, first crossed row to last, and replaces `zoneClosesFront`,
+    `crossingHasZone` and `SP11`. `BZ11` is gone: two zones forming one rectangle are one zone. `OB17` and `OB38` are
+    gone: `EZ3` refuses a goal nobody can break, and three complaints hold a goal over the void to the land beside it.

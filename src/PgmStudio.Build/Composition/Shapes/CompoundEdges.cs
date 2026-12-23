@@ -6,31 +6,18 @@ namespace PgmStudio.Build.Composition.Shapes;
 /// <summary>One rectangle of a negative space, classed by the compound walls round it.</summary>
 public sealed record NegativeSpacePart(ColumnRect Rect, string Kind, bool Guarded = false, bool Front = false);
 
-
-/// <summary>One straight line across a negative space with compound on <b>both</b> ends — what a player crosses,
-/// and the only run a jump is judged against: a run open at one end is a way out of the space rather than a
-/// gap over it. <see cref="Cells"/> is its length, <see cref="From"/> and <see cref="To"/> the owners walling
-/// each end (empty where the caller gave none), and (<see cref="X"/>, <see cref="Z"/>) its first empty cell,
-/// running along x when <see cref="AlongX"/> and along z otherwise.</summary>
-public sealed record SpaceCrossing(int Cells, string From, string To, int X, int Z, bool AlongX);
-
-/// <summary>One connected negative space read off a compound: its <see cref="Kind"/>, its cells, the number of
-/// distinct axis directions the compound walls it from (<see cref="WallDirections"/> — the wall count behind the
-/// kind; a hole is enclosed outright, whatever the count says), its <see cref="Parts"/> — the slab
-/// decomposition into rectangles, each classed by its own compound walls (a rectangular space is its own single
-/// part; <see cref="NegativeSpacePart.Front"/> marks the parts touching a mouth — the covering layer) — its
-/// <see cref="Walls"/>: the parts (or, on a board, the piece ids) walling it, first-encounter order (the
-/// derive-side twin of the emit-time <c>ShapeVacancy.Walls</c>; empty when the input named no owners) — its
-/// <see cref="Form"/>: the space's <b>own compound identity</b> (the void is a compound too — the uneven branch's
-/// six-edge bay reads as a two-arm spine, the Π it is), null when the space classifies to no compound — and
-/// its <see cref="Mouths"/>: the interval + width class of every opening (bay 1 · notch 2 · hole 0) — and its
-/// <see cref="Crossings"/>: every straight line over it that compound closes at both ends, which is what a
-/// player crosses. Cells are in the caller's own cell frame — box-local for a compound, board cells for a
-/// plan.</summary>
+/// <summary>One connected negative space of a compound, in the caller's own cells.</summary>
+/// <param name="Kind">Whether it is a hole, a bay or a notch.</param>
+/// <param name="Cells">The cells of the space.</param>
+/// <param name="WallDirections">How many axis directions the compound walls it from.</param>
+/// <param name="Walls">The parts or pieces walling it, empty without stated owners.</param>
+/// <param name="Parts">Its rectangles, each classed by its own walls.</param>
+/// <param name="Form">The compound the space itself forms, or null.</param>
+/// <param name="Mouths">Every opening with its width class.</param>
 public sealed record NegativeSpace(
     string Kind, IReadOnlySet<(int X, int Z)> Cells, int WallDirections,
     IReadOnlyList<string> Walls, IReadOnlyList<NegativeSpacePart> Parts, CompoundForm? Form,
-    IReadOnlyList<EdgeSpan> Mouths, IReadOnlyList<SpaceCrossing> Crossings);
+    IReadOnlyList<EdgeSpan> Mouths);
 
 /// <summary>A maximal straight run of the compound's boundary, classified along two independent axes: what it
 /// <see cref="Faces"/> (<see cref="NegativeSpaceKinds.Open"/> for a free outward edge, else the class of the
@@ -172,8 +159,7 @@ public static class CompoundEdges
                 parts = parts.SelectMany(p => SplitByClearance(p, clear)).ToList();
             parts = parts.Select(p => p with { Front = TouchesAMouth(p.Rect, mouths, minX, minZ, maxX, maxZ) }).ToList();
             spaces.Add(new NegativeSpace(
-                kind, comp, walled.Count, WallsOf(comp, cells, owners), parts, SpaceForm(comp), mouths,
-                Crossings(comp, cells, owners)));
+                kind, comp, walled.Count, WallsOf(comp, cells, owners), parts, SpaceForm(comp), mouths));
         }
 
         // boundary edges — every filled↔empty cell seam, classed by the space behind it (outside the bounding
@@ -366,28 +352,6 @@ public static class CompoundEdges
 
     // a part's own class: walls against real compound terrain only — sibling parts count as open, which is the
     // whole point (the bar part at a bay's mouth reads notch-grade even though the legs sit beside it)
-    /// <summary>Every maximal straight run over a space that compound closes at <b>both</b> ends, with the owner
-    /// at each end. Measured once per run, from the end the compound closes, along each axis.</summary>
-    private static List<SpaceCrossing> Crossings(
-        IReadOnlySet<(int, int)> space, IReadOnlySet<(int, int)> compound,
-        IReadOnlyDictionary<(int, int), string>? owners)
-    {
-        string Owner((int, int) cell) => owners is not null && owners.TryGetValue(cell, out var name) ? name : "";
-        var found = new List<SpaceCrossing>();
-        foreach (var (dx, dz) in new[] { (1, 0), (0, 1) })
-            foreach (var cell in space)
-            {
-                var near = (cell.Item1 - dx, cell.Item2 - dz);
-                if (!compound.Contains(near)) continue;
-                var (x, z) = cell;
-                var length = 0;
-                while (space.Contains((x, z))) { length++; x += dx; z += dz; }
-                if (compound.Contains((x, z)))
-                    found.Add(new SpaceCrossing(length, Owner(near), Owner((x, z)), cell.Item1, cell.Item2, dx == 1));
-            }
-        return found;
-    }
-
     private static string PartKind(ColumnRect r, IReadOnlySet<(int, int)> compound)
     {
         int x0 = r.MinX, z0 = r.MinZ, x1 = r.MinX + r.Width - 1, z1 = r.MinZ + r.Depth - 1;

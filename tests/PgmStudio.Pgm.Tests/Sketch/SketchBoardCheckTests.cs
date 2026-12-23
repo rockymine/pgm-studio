@@ -61,12 +61,52 @@ public sealed class SketchBoardCheckTests
     }
 
     [Test]
-    public async Task A_board_with_no_build_area_says_so()
+    [Arguments(0, null)]
+    [Arguments(3, 3)]
+    public async Task A_zone_past_the_land_it_touches_is_named_and_one_ending_with_it_is_not(int past, int? named)
     {
         var (layout, intent) = Compiled();
+        var wide = intent with { Build = new BuildIntent { Areas = [PieceArea.Rectangle(-10, -15, 10 + past, 15, "wide")] } };
 
-        await Assert.That(SketchBoardCheck.Check(layout, intent).Select(finding => finding.Rule)).DoesNotContain(LayoutRules.NoBuildRegion);
-        await Assert.That(SketchBoardCheck.Check(layout, intent with { Build = null }).Count(finding => finding.Rule == LayoutRules.NoBuildRegion)).IsEqualTo(1);
+        var found = SketchBoardCheck.Check(layout, wide).Where(finding => finding.Rule == LayoutRules.ZoneOverhang).ToList();
+
+        await Assert.That(found.Select(finding => (int?)finding.Measured!.Value).FirstOrDefault()).IsEqualTo(named);
+    }
+
+    [Test]
+    public async Task A_zone_that_spans_the_fronts_of_two_shifted_halves_runs_past_neither()
+    {
+        var (layout, intent) = Compiled(
+            """
+            {"id":"left","type":"rectangle","operation":"add","min_x":-20,"min_z":-25,"max_x":-10,"max_z":-15,"height":8}
+            """,
+            """
+            {"id":"right","type":"rectangle","operation":"add","min_x":10,"min_z":15,"max_x":20,"max_z":25,"height":8}
+            """);
+        var union = intent with { Build = new BuildIntent { Areas = [PieceArea.Rectangle(-20, -15, 20, 15, "union")] } };
+
+        await Assert.That(SketchBoardCheck.Check(layout, union).Select(finding => finding.Rule)).DoesNotContain(LayoutRules.ZoneOverhang);
+    }
+
+    [Test]
+    [Arguments(13, 0, true)]
+    [Arguments(14, 0, false)]
+    [Arguments(13, 4, true)]
+    [Arguments(13, 11, false)]
+    public async Task A_gap_at_a_wool_room_toward_the_front_is_14_blocks_wide_whatever_land_lies_before_it(int gap, int land, bool named)
+    {
+        var front = -15 + land + gap;
+        var (layout, intent) = Compiled(
+            $$"""{"id":"lip","type":"rectangle","operation":"add","min_x":-10,"min_z":-16,"max_x":10,"max_z":{{-15 + land}},"height":8}""",
+            $$"""{"id":"front","type":"rectangle","operation":"add","min_x":-10,"min_z":{{front}},"max_x":10,"max_z":{{front + 4}},"height":8}""");
+        var wools = intent.Wools!.Select(wool => wool with { Protection = wool.Owner == "red" ? [new Geom.Rectangle(-10, -25, 10, -15)] : [new Geom.Rectangle(-10, 15, 10, 25)] });
+        intent = intent with { Build = null, Wools = [.. wools] };
+
+        var found = SketchBoardCheck.Check(layout, intent)
+            .Where(finding => finding.Rule == LayoutRules.RoomFrontGapWidth && finding.Message.StartsWith("woolRoomFrontGap")).ToList();
+
+        await Assert.That(found.Count > 0).IsEqualTo(named);
+        if (named) await Assert.That(found[0].Measured!.Value).IsEqualTo(gap);
     }
 
     [Test]

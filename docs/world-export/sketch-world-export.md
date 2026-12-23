@@ -454,11 +454,11 @@ marker, outline or wall already stands — and the piece stays a piece: it is pl
 as before, and only the blocks of that one stamp are not laid. A control point with its marker off has no owner
 display region, since the marker is what that region names.
 
-**The float check asks the built world that every monument and core floats** (`OB37`, `OB38`). Under each
-column of the structure there is at least its `float` of air before whatever stands below. There is also a block at y 0
-or a build region over the column, or PGM's void rule refuses breaking the goal's block and placing the lava a core lets out.
-Both are asked of the finished world, so a tree, a house or a wall standing under a goal is seen. Too little air is a
-complaint of the criterion `goalKeepsFloat`, and void under a goal refuses the export (`MapExportComposer.CheckGoalsFloat`). The goal's own defence chest (§2c) stands in that
+**The float check asks the built world that every monument and core floats** (`OB37`). Under each
+column of the structure there is at least its `float` of air before whatever stands below.
+It is asked of the finished world, so a tree, a house or a wall standing under a goal is seen. Too little air is a
+complaint of the criterion `goalKeepsFloat`. A goal the block rules keep from being broken, as over void outside every
+build region, refuses the export (`EZ3`). The goal's own defence chest (§2c) stands in that
 air by design and is counted as part of it. A goal meant to rest lower switches its
 `floatCheck` off.
 
