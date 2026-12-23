@@ -7,15 +7,15 @@ namespace PgmStudio.Criteria;
 public static class StatementCriteria
 {
     /// <summary>The intent states where observers spawn.</summary>
-    public static readonly Criterion ObserverStated = Criterion.Complaint("observerStated", CriteriaGroups.Zones,
+    public static readonly Criterion ObserverStated = Criterion.Complaint("observer stated", CriteriaGroups.Zones,
         "The intent states where observers spawn.", Subject.Map, "observerStated");
 
     /// <summary>Every control point is named with a compass word or a team.</summary>
-    public static readonly Criterion PointNamed = Criterion.Complaint("pointNamed", CriteriaGroups.Zones,
+    public static readonly Criterion PointNamed = Criterion.Complaint("point named", CriteriaGroups.Zones,
         "Every control point is named with a compass word or a team.", Subject.Map, "pointsNamed");
 
     /// <summary>The observer stand stands at the height the intent states, with nothing the map builds in its way.</summary>
-    public static readonly Criterion ObserverAtHeight = Criterion.Complaint("observerAtHeight", CriteriaGroups.Zones,
+    public static readonly Criterion ObserverAtHeight = Criterion.Complaint("observer at height", CriteriaGroups.Zones,
         "The observer stand stands at its stated height.", Subject.Map, "observerAtHeight") with { Alias = ExportRules.ObserverSeated };
 
     /// <summary>Every statement criterion, each a complaint.</summary>

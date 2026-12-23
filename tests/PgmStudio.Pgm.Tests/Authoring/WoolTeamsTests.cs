@@ -39,7 +39,7 @@ public sealed class WoolTeamsTests
         var short3 = Map(Four, Wool("red-team", "yellow-team", "blue-team"));
 
         var swappedFindings = WoolTeams.Monuments(swapped).ToList();
-        await Assert.That(swappedFindings.Select(f => f.Rule).Distinct()).IsEquivalentTo(new[] { ObjectiveRules.WoolCapturers });
+        await Assert.That(swappedFindings.Select(f => f.Key).Distinct()).IsEquivalentTo(new[] { ObjectiveRules.WoolCapturers });
         await Assert.That(swappedFindings.Select(f => f.Message)).Contains("the red wool, which red defends, has no monument for blue");
         await Assert.That(swappedFindings.Select(f => f.Message)).Contains("the red wool has a monument for red, which defends it");
         await Assert.That(swappedFindings.All(f => f.Severity == Vocabulary.Severity.Complaint)).IsTrue();

@@ -75,7 +75,7 @@ public class FindingsTests
     {
         var joined = Findings.Of(Complaint).And(Findings.Of(Refusal));
 
-        await Assert.That(joined.Select(finding => finding.Rule)).IsEquivalentTo(new[] { "PL3", "PL1" });
+        await Assert.That(joined.Select(finding => finding.Key)).IsEquivalentTo(new[] { "PL3", "PL1" });
         await Assert.That(joined.Refuses).IsTrue();
         await Assert.That(Findings.None.And(joined)).IsEqualTo(joined);
         await Assert.That(joined.And(Findings.None)).IsEqualTo(joined);
@@ -174,14 +174,18 @@ public class FindingsTests
     public async Task The_wire_keys_are_the_documented_ones()
     {
         var bare = Keys(Refusal);
-        await Assert.That(bare.Keys.Order()).IsEquivalentTo(new[] { "message", "rule", "severity" });
+        await Assert.That(bare.Keys.Order()).IsEquivalentTo(new[] { "message", "name", "rule", "severity" });
         await Assert.That(bare["severity"].GetString()).IsEqualTo("refusal");
 
-        var full = Keys(new Finding("HJ2", "half on", Severity.Complaint, "wings", ["0", "1"], "G172"));
+        var full = Keys(new Finding("HJ2", "half on", Severity.Complaint, "wings", ["0", "1"], "G172")
+        {
+            Name = "wing half on", Group = CriteriaGroups.Pieces, Stage = BuildStages.Populate, Blocks = FoundBlocks.Of([(1, 2, 3)]),
+        });
         await Assert.That(full.Keys.Order())
-            .IsEquivalentTo(new[] { "cites", "field", "message", "rule", "severity", "subjects" });
+            .IsEquivalentTo(new[] { "blocks", "cites", "field", "group", "message", "name", "rule", "severity", "stage", "subjects" });
         await Assert.That(full["severity"].GetString()).IsEqualTo("complaint");
         await Assert.That(full["cites"].GetString()).IsEqualTo("G172");
+        await Assert.That(full["blocks"].EnumerateObject().Select(part => part.Name)).IsEquivalentTo(["count", "min", "max", "listed"]);
     }
 
     /// <summary>The two computed properties are answers to questions the wire already carries — the subjects
@@ -194,6 +198,54 @@ public class FindingsTests
 
         await Assert.That(keys).DoesNotContain("subjectIds");
         await Assert.That(keys).DoesNotContain("refuses");
+    }
+
+    [Test]
+    public async Task A_finding_takes_the_name_and_the_group_its_rule_states()
+    {
+        var finding = new Finding(DressingRules.RoadStandoff, "a road runs along a tree");
+
+        await Assert.That((finding.Name, finding.Group)).IsEqualTo(("road standoff", (string?)CriteriaGroups.Pieces));
+        await Assert.That(new Finding("ZZ9", "no such rule").Name).IsEqualTo("ZZ9");
+    }
+
+    [Test]
+    public async Task A_finding_without_an_id_carries_its_name_alone_and_keeps_its_verdict()
+    {
+        var finding = new Finding(null, "monument left to break fails red", Severity.Refusal) { Name = "monument left to break" };
+
+        await Assert.That(Keys(finding).Keys).DoesNotContain("rule");
+        await Assert.That((finding.Key, finding.Severity)).IsEqualTo(("monument left to break", (Severity?)Severity.Refusal));
+        await Assert.That(finding.Line).IsEqualTo("refusal monument left to break: fails red");
+    }
+
+    [Test]
+    public async Task The_line_names_the_verdict_the_rule_the_message_and_the_field()
+    {
+        var finding = new Finding("HJ2", "it is half on", null, "wings") { Name = "wing half on" };
+
+        await Assert.That(finding.Line).IsEqualTo("report wing half on (HJ2): it is half on (wings)");
+    }
+
+    [Test]
+    public async Task Blocks_are_counted_boxed_and_listed_up_to_a_number()
+    {
+        var found = FoundBlocks.Of([(3, 9, 1), (1, 8, 4), (2, 7, 2)], most: 2)!;
+
+        await Assert.That(found.Count).IsEqualTo(3);
+        await Assert.That(found.Min).IsEquivalentTo([1, 7, 1]);
+        await Assert.That(found.Max).IsEquivalentTo([3, 9, 4]);
+        await Assert.That(found.Listed.Select(block => string.Join(' ', block))).IsEquivalentTo(["3 9 1", "1 8 4"]);
+        await Assert.That(FoundBlocks.Of([])).IsNull();
+    }
+
+    [Test]
+    public async Task A_finding_reads_back_off_the_wire_as_it_was_written()
+    {
+        var wire = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+        var finding = new Finding(null, "ice", Severity.Complaint) { Name = "ice together", Group = CriteriaGroups.Blocks, Stage = BuildStages.Paint };
+
+        await Assert.That(JsonSerializer.Deserialize<Finding>(JsonSerializer.Serialize(finding, wire), wire)).IsEqualTo(finding);
     }
 
     /// <summary>One finding as the keys a caller reads, under the web defaults every serializer in the studio

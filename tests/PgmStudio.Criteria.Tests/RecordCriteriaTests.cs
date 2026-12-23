@@ -45,7 +45,7 @@ public sealed class RecordCriteriaTests
         Part(record, Monument, StampParts.Pedestal, 10, 10);
         Part(record, Monument, StampParts.Cap, 12, 12);
 
-        await Assert.That(Met(record, "pedestalStands")).IsTrue();
+        await Assert.That(Met(record, "pedestal stands")).IsTrue();
     }
 
     [Test]
@@ -54,7 +54,7 @@ public sealed class RecordCriteriaTests
         var record = Board();
         Part(record, Monument, StampParts.Pedestal, 12, 12);
 
-        await Assert.That(Met(record, "pedestalStands")).IsFalse();
+        await Assert.That(Met(record, "pedestal stands")).IsFalse();
     }
 
     [Test]
@@ -63,7 +63,7 @@ public sealed class RecordCriteriaTests
         var record = Board();
         Part(record, Marker, "cube", 8, 9);
 
-        await Assert.That(Met(record, "markerFloats")).IsFalse();
+        await Assert.That(Met(record, "marker floats")).IsFalse();
     }
 
     [Test]
@@ -72,7 +72,7 @@ public sealed class RecordCriteriaTests
         var record = Board();
         Part(record, Marker, "cube", 30, 31);
 
-        await Assert.That(Met(record, "markerFloats")).IsTrue();
+        await Assert.That(Met(record, "marker floats")).IsTrue();
     }
 
     [Test]
@@ -83,8 +83,8 @@ public sealed class RecordCriteriaTests
         record.Lay(0, 0, 0, 12);
         record.Lay(1, 1, 13, 13, pad);
 
-        await Assert.That(Met(record, "noCornerTouch", pad)).IsFalse();
-        await Assert.That(CriteriaCatalogue.Judge(new Space(record), RecordCriteria.All).Count(judgement => judgement.Criterion.Name == "noCornerTouch")).IsEqualTo(1);
+        await Assert.That(Met(record, "no corner touch", pad)).IsFalse();
+        await Assert.That(CriteriaCatalogue.Judge(new Space(record), RecordCriteria.All).Count(judgement => judgement.Criterion.Name == "no corner touch")).IsEqualTo(1);
     }
 
     [Test]
@@ -94,7 +94,7 @@ public sealed class RecordCriteriaTests
         record.LayRect(-6, -6, 6, 6, 28, 30, new PieceId(PieceKinds.Schematic, "observer-island", 0));
         Observer(record, 30);
 
-        foreach (var name in new[] { "observerFloorLevel", "observerHoldersStand", "observerFloats" })
+        foreach (var name in new[] { "observer floor level", "observer holders stand", "observer floats" })
             await Assert.That(Met(record, name)).IsTrue();
     }
 
@@ -104,8 +104,8 @@ public sealed class RecordCriteriaTests
         var record = Board();
         Observer(record, 30);
 
-        await Assert.That(Met(record, "observerFloats")).IsTrue();
-        await Assert.That(Met(record, "observerFloorLevel")).IsFalse();
+        await Assert.That(Met(record, "observer floats")).IsTrue();
+        await Assert.That(Met(record, "observer floor level")).IsFalse();
     }
 
     [Test]
@@ -114,7 +114,7 @@ public sealed class RecordCriteriaTests
         var record = Board();
         Observer(record, 10);
 
-        await Assert.That(Met(record, "observerFloats")).IsFalse();
+        await Assert.That(Met(record, "observer floats")).IsFalse();
     }
 
     [Test]
@@ -129,9 +129,9 @@ public sealed class RecordCriteriaTests
         var holders = new List<(int X, int Z)> { (-1, -3), (0, -3) };
         record.Lay(holders, 31, 31, owner, StampParts.Holders);
 
-        foreach (var name in new[] { "observerFloorLevel", "observerHoldersStand", "observerFloats" })
+        foreach (var name in new[] { "observer floor level", "observer holders stand", "observer floats" })
             await Assert.That(Met(record, name)).IsTrue();
-        await Assert.That(Met(record, "observerDecorated")).IsFalse();
+        await Assert.That(Met(record, "observer decorated")).IsFalse();
     }
 
     // The floor course replaces the island's top over the stand's footprint; holders stand one course up.

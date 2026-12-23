@@ -93,7 +93,7 @@ public sealed class GroundChecksTests
         var built = WorldBuilder.BuildOn(PieceReader.Read(new PgmStudio.Intent.MapIntent(),
             BuildOptions.OfSketch(Lofted) with { StopAfter = "ground" }, ground with { Raised = [complaint] }));
 
-        await Assert.That(built.Declines).Contains(complaint);
+        await Assert.That(built.Declines).Contains(complaint with { Stage = BuildStages.Ground });
     }
 
     [Test]

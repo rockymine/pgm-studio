@@ -218,7 +218,7 @@ asks the intersection which group each shape contributes to, so a `false` there 
 group — and group membership is what the server fans across the symmetry orbit, what a name and a `mirrors` flag are keyed by,
 and what carries a `keepClear` mark. The shape then builds where it was drawn and nowhere else, with the
 group *outline* still drawn mirrored around it, because an outline is the union of the ground a group fused
-rather than the shapes it lists. The criterion `shapeMirrored` (`SK17`) reports such a shape
+rather than the shapes it lists. The criterion `shape mirrored` (`SK17`) reports such a shape
 on the built map.
 
 So `_intersects` answers from the rings instead: `polysOverlap` in `geometry/polygon.js` takes containment

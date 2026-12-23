@@ -7,25 +7,25 @@ namespace PgmStudio.Criteria;
 public static class ClearanceCriteria
 {
     /// <summary>A house stands clear of a goal's structure.</summary>
-    public static readonly Criterion HouseOffGoal = OffGoal("houseOffGoal", "A house keeps the limit from a goal's structure.", PieceKinds.House);
+    public static readonly Criterion HouseOffGoal = OffGoal("house off goal", "A house keeps the limit from a goal's structure.", PieceKinds.House);
 
     /// <summary>A house stands clear of a goal's marker.</summary>
-    public static readonly Criterion HouseOffGoalMarker = OffGoalMarker("houseOffGoalMarker", "A house keeps the limit from a goal's marker.", PieceKinds.House);
+    public static readonly Criterion HouseOffGoalMarker = OffGoalMarker("house off goal marker", "A house keeps the limit from a goal's marker.", PieceKinds.House);
 
     /// <summary>A boulder lies clear of a goal's structure.</summary>
-    public static readonly Criterion BoulderOffGoal = OffGoal("boulderOffGoal", "A boulder keeps the limit from a goal's structure.", PieceKinds.Boulder);
+    public static readonly Criterion BoulderOffGoal = OffGoal("boulder off goal", "A boulder keeps the limit from a goal's structure.", PieceKinds.Boulder);
 
     /// <summary>A boulder lies clear of a goal's marker.</summary>
-    public static readonly Criterion BoulderOffGoalMarker = OffGoalMarker("boulderOffGoalMarker", "A boulder keeps the limit from a goal's marker.", PieceKinds.Boulder);
+    public static readonly Criterion BoulderOffGoalMarker = OffGoalMarker("boulder off goal marker", "A boulder keeps the limit from a goal's marker.", PieceKinds.Boulder);
 
     /// <summary>A chest stands clear of a goal's structure.</summary>
-    public static readonly Criterion ChestOffGoal = OffGoal("chestOffGoal", "A chest keeps the limit from a goal's structure.", PieceKinds.Chest);
+    public static readonly Criterion ChestOffGoal = OffGoal("chest off goal", "A chest keeps the limit from a goal's structure.", PieceKinds.Chest);
 
     /// <summary>A chest stands clear of a goal's marker.</summary>
-    public static readonly Criterion ChestOffGoalMarker = OffGoalMarker("chestOffGoalMarker", "A chest keeps the limit from a goal's marker.", PieceKinds.Chest);
+    public static readonly Criterion ChestOffGoalMarker = OffGoalMarker("chest off goal marker", "A chest keeps the limit from a goal's marker.", PieceKinds.Chest);
 
     /// <summary>A boulder lies back from a road with all its blocks.</summary>
-    public static readonly Criterion BoulderBackFromRoad = Off("boulderBackFromRoad", "Every block of a boulder keeps the limit from a road.",
+    public static readonly Criterion BoulderBackFromRoad = Off("boulder back from road", "Every block of a boulder keeps the limit from a road.",
         PieceKinds.Boulder, StampParts.Paving, nameof(TreeCriteria.RoadLeast), TreeCriteria.RoadLeast, DressingRules.RoadStandoff);
 
     /// <summary>Every one of them, each a report.</summary>

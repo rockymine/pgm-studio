@@ -11,8 +11,8 @@ public sealed class GoalPlaceCriteriaTests
     private static readonly PieceId Red = new(PieceKinds.Destroyable, "red", 0);
 
     [Test]
-    [Arguments(PieceKinds.Spawn, 2, "goalOutsideSpawns")]
-    [Arguments(PieceKinds.WoolRoom, 5, "goalOutsideWoolRooms")]
+    [Arguments(PieceKinds.Spawn, 2, "goal outside spawns")]
+    [Arguments(PieceKinds.WoolRoom, 5, "goal outside wool rooms")]
     [Arguments(PieceKinds.WoolRoom, 6, null)]
     [Arguments(PieceKinds.House, 5, null)]
     public async Task A_monument_over_a_room_even_over_its_open_middle_is_refused_and_one_beside_it_or_over_a_house_is_not(string kind, int x, string? broken)

@@ -59,5 +59,5 @@ public static class MapCriteria
         : CriteriaCatalogue.Judge(space, [.. CriteriaCatalogue.All.Where(criterion => asked(criterion.Verdict))])
             .Where(judgement => !judgement.Met)
             .Select(judgement => judgement.Raised())
-            .Where(finding => !built.Dressing.Declines.Any(said => said.Rule == finding.Rule && said.SubjectIds.SequenceEqual(finding.SubjectIds)));
+            .Where(finding => !built.Dressing.Declines.Any(said => said.Key == finding.Key && said.SubjectIds.SequenceEqual(finding.SubjectIds)));
 }

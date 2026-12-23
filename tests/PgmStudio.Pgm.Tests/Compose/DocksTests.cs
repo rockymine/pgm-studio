@@ -10,7 +10,7 @@ public sealed class DocksTests
 {
     private static string[] Broken(CompoundForm form, int width, int depth, Side side, bool woolAtEnd = false) =>
         [.. Docks.Check(ShapeEmitter.Emit(form, width, depth, laneWidth: 2, woolAtEnd: woolAtEnd), ColumnRect.FromSize(0, 0, width, depth), side)
-            .Select(finding => finding.Message.Split(' ')[0]).Distinct().Order()];
+            .Select(finding => finding.Name).Distinct().Order()];
 
     [Test]
     [Arguments(CompoundForm.I, 6, 12, Side.North, Side.South, false)]

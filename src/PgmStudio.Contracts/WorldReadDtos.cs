@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Contracts;
@@ -352,11 +353,13 @@ public sealed record MapReportHeadlineDto(int Walked, int Scrambled, int Barrier
 public sealed record MapReportDto(string Slug, long Change, MapReportHeadlineDto Headline,
     IReadOnlyList<MapReportReadDto> Reads, IReadOnlyList<MapReportPictureDto> Pictures);
 
-/// <summary>Every criterion the map is judged by, and every judgement of it on the built map.</summary>
+/// <summary>Every criterion the map is judged by, and what the built map fails of them.</summary>
 /// <param name="Criteria">Each criterion of the catalogue.</param>
-/// <param name="Judgements">Each failed judgement, and each met one where asked for.</param>
+/// <param name="Findings">A finding for each failed judgement.</param>
 /// <param name="Front">The middle zone against the front, in words, or null.</param>
-public sealed record CriteriaReadDto(IReadOnlyList<CriterionDto> Criteria, IReadOnlyList<JudgementDto> Judgements, string? Front);
+/// <param name="Met">A report for each met judgement; absent unless asked for.</param>
+public sealed record CriteriaReadDto(IReadOnlyList<CriterionDto> Criteria, IReadOnlyList<Finding> Findings, string? Front,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<Finding>? Met = null);
 
 /// <summary>One criterion of the catalogue, as the criteria route lists it.</summary>
 /// <param name="Name">The criterion's name.</param>
@@ -387,16 +390,3 @@ public sealed record CriterionDto(string Name, string Group, string Asks, string
 /// <param name="Counts">What a count counts, or null.</param>
 /// <param name="Words">The range and its unit, in words.</param>
 public sealed record LimitDto(string Name, double? Low, double? High, MeasureUnit Unit, string? Counts, string Words);
-
-/// <summary>One criterion judged on one subject.</summary>
-/// <param name="Criterion">The criterion's name.</param>
-/// <param name="Subject">The thing judged as kind:unit#image, or map.</param>
-/// <param name="Met">Whether the subject meets it.</param>
-/// <param name="Count">How many blocks the judgement names.</param>
-/// <param name="Min">Their lowest corner as x, y, z, or null.</param>
-/// <param name="Max">Their highest corner, or null.</param>
-/// <param name="Blocks">The first blocks it names, each x, y, z.</param>
-/// <param name="Says">The reading, worded, or null.</param>
-/// <param name="Step">The step laying most of them, or null.</param>
-public sealed record JudgementDto(string Criterion, string Subject, bool Met, int Count, int[]? Min, int[]? Max,
-    IReadOnlyList<int[]> Blocks, string? Says, string? Step);

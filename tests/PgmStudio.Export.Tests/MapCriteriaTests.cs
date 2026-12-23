@@ -29,15 +29,16 @@ public sealed class MapCriteriaTests
     }
 
     [Test]
-    public async Task A_failing_criterion_cites_the_rule_it_stands_for_or_the_criteria_rule()
+    public async Task A_failing_criterion_names_itself_and_cites_the_rule_it_stands_for_where_it_has_one()
     {
         var cited = WoolRoomCriteria.WoolRoomInCorner.Fails(Subject.Region("red"), [(1, 2, 3), (4, 5, 6)], "1 face on the void").Raised();
         var uncited = SpawnCriteria.SpawnFacesWayOut.Fails(Subject.Region("red"), []).Raised();
 
         await Assert.That(cited.Rule).IsEqualTo(LayoutRules.WoolRoomOnGround);
-        await Assert.That(cited.Message).Contains("woolRoomInCorner fails red, 2 blocks from (1, 2, 3) to (4, 5, 6): 1 face on the void");
+        await Assert.That(cited.Message).Contains("wool room in corner fails red, 2 blocks from (1, 2, 3) to (4, 5, 6): 1 face on the void");
         await Assert.That(cited.Severity).IsEqualTo(Severity.Complaint);
-        await Assert.That(uncited.Rule).IsEqualTo(CriteriaRules.Unmet);
+        await Assert.That((cited.Name, cited.Group, cited.Blocks!.Count)).IsEqualTo(("wool room in corner", WoolRoomCriteria.WoolRoomInCorner.Group, 2));
+        await Assert.That((uncited.Rule, uncited.Name, uncited.Blocks)).IsEqualTo(((string?)null, "spawn faces way out", (FoundBlocks?)null));
     }
 
     [Test]

@@ -72,7 +72,7 @@ public sealed class GoalEditsTests
         var doc = Doc(CoreAndMonument);
         var findings = GoalEdits.Check(doc, Zones(doc, [(0, 0), .. Square(9, 9, 13, 13)]));
 
-        await Assert.That(findings.Select(f => (f.Rule, f.Refuses))).IsEquivalentTo([(EditZoneRules.UnbreakableGoal, false)]);
+        await Assert.That(findings.Select(f => (f.Key, f.Refuses))).IsEquivalentTo([(EditZoneRules.UnbreakableGoal, false)]);
     }
 
     [Test]
@@ -85,7 +85,7 @@ public sealed class GoalEditsTests
             """);
         var findings = GoalEdits.Check(doc, Zones(doc, Square(0, 0, 2, 1)));
 
-        await Assert.That(findings.Select(f => (f.Rule, f.Refuses))).IsEquivalentTo([(EditZoneRules.UnbreakableGoal, refuses)]);
+        await Assert.That(findings.Select(f => (f.Key, f.Refuses))).IsEquivalentTo([(EditZoneRules.UnbreakableGoal, refuses)]);
     }
 
     [Test]

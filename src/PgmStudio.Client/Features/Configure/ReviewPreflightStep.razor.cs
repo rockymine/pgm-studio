@@ -56,7 +56,7 @@ public partial class ReviewPreflightStep
     // A check's line takes its check's status; the closing line says whether export is open.
     private string LineClass(string line)
     {
-        var finding = Found.FirstOrDefault(f => line.StartsWith(f.Rule + ":", StringComparison.Ordinal));
+        var finding = Found.FirstOrDefault(f => line == f.Line);
         if (finding is { Severity: Severity.Refusal } || line.StartsWith("Export is blocked", StringComparison.Ordinal)) return "console-line console-line--error";
         if (finding is not null || line.Contains("can't be checked", StringComparison.Ordinal)) return "console-line console-line--warning";
         if (line.StartsWith("Export is open", StringComparison.Ordinal)) return "console-line console-line--success";

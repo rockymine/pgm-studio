@@ -53,7 +53,7 @@ public sealed class SpacingCriteriaTests
     {
         var faults = Judge(redX: 55).Where(fault => fault.Subject.ToString() == Red.ToString()).Select(fault => fault.Criterion.Name).ToList();
 
-        await Assert.That(faults).Contains("opposingGoalsApart");
+        await Assert.That(faults).Contains("opposing goals apart");
         await Assert.That(faults).Contains(SpacingCriteria.GoalBehindFront.Name);
     }
 
@@ -62,7 +62,7 @@ public sealed class SpacingCriteriaTests
     {
         var faults = Judge(redX: 15).Select(fault => fault.Criterion.Name).ToList();
 
-        await Assert.That(faults).DoesNotContain("opposingGoalsApart");
+        await Assert.That(faults).DoesNotContain("opposing goals apart");
         await Assert.That(faults).DoesNotContain(SpacingCriteria.GoalBehindFront.Name);
     }
 

@@ -23,7 +23,7 @@ public sealed class ScoringCheckTests
     private static async Task Raises(MapIntent intent, string rule, Severity severity)
     {
         var found = IntentCheck.Check(intent).Where(finding => finding.Rule != ExportRules.NoSpawn).ToList();
-        await Assert.That(found.Select(finding => (finding.Rule, finding.Severity))).IsEquivalentTo([(rule, (Severity?)severity)]);
+        await Assert.That(found.Select(finding => (finding.Key, finding.Severity))).IsEquivalentTo([(rule, (Severity?)severity)]);
     }
 
     [Test]
@@ -50,9 +50,9 @@ public sealed class ScoringCheckTests
     [Test]
     public async Task Kills_that_pay_are_an_objective()
     {
-        await Assert.That(IntentCheck.Check(new MapIntent { KillPoints = 1 }).Select(finding => finding.Rule))
+        await Assert.That(IntentCheck.Check(new MapIntent { KillPoints = 1 }).Select(finding => finding.Key))
             .DoesNotContain(ObjectiveRules.NoObjective);
-        await Assert.That(IntentCheck.Check(new MapIntent { KillPoints = 0 }).Select(finding => finding.Rule))
+        await Assert.That(IntentCheck.Check(new MapIntent { KillPoints = 0 }).Select(finding => finding.Key))
             .Contains(ObjectiveRules.NoObjective);
     }
 

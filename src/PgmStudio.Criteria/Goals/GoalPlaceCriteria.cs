@@ -7,10 +7,10 @@ namespace PgmStudio.Criteria;
 public static class GoalPlaceCriteria
 {
     /// <summary>No column of a goal lies in a spawn room.</summary>
-    public static readonly Criterion GoalOutsideSpawns = Outside("goalOutsideSpawns", "No column of a monument or core lies in a spawn room.", PieceKinds.Spawn);
+    public static readonly Criterion GoalOutsideSpawns = Outside("goal outside spawns", "No column of a monument or core lies in a spawn room.", PieceKinds.Spawn);
 
     /// <summary>No column of a goal lies in a wool room.</summary>
-    public static readonly Criterion GoalOutsideWoolRooms = Outside("goalOutsideWoolRooms", "No column of a monument or core lies in a wool room.", PieceKinds.WoolRoom);
+    public static readonly Criterion GoalOutsideWoolRooms = Outside("goal outside wool rooms", "No column of a monument or core lies in a wool room.", PieceKinds.WoolRoom);
 
     /// <summary>Every criterion on where a goal may stand.</summary>
     public static readonly IReadOnlyList<Criterion> All = [GoalOutsideSpawns, GoalOutsideWoolRooms];

@@ -197,7 +197,7 @@ public static class MapExportComposer
     /// refused, where any did. A refusal reaches here only from an export asked to override them.</summary>
     private static IReadOnlyList<Finding> Carried(IReadOnlyList<Finding> raised)
     {
-        var refused = raised.Where(finding => finding.Refuses).Select(finding => finding.Rule).Distinct().ToList();
+        var refused = raised.Where(finding => finding.Refuses).Select(finding => finding.Key).Distinct().ToList();
         if (refused.Count == 0) return raised;
         var overridden = new Finding(ExportRules.RefusalsOverridden,
             $"exported though {string.Join(", ", refused)} refuse{(refused.Count == 1 ? "s" : "")} the map", Severity.Complaint);
