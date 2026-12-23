@@ -47,6 +47,23 @@ public sealed class PieceListTests
     }
 
     [Test]
+    public async Task A_recipe_refuses_a_statement_it_does_not_build_from_and_names_the_piece()
+    {
+        var told = PieceReader.Read(Board(Fold.None), Options(Fold.None), Ground).Pieces
+            .Where(piece => RecipeCatalogue.Of(piece.Id.Kind).Build is { } build && !build.From.IsInstanceOfType(piece.Settings)).ToList();
+        await Assert.That(told.Select(piece => piece.Id.Kind)).Contains(PieceKinds.Wall);
+        foreach (var piece in told)
+            await Assert.That(() => RecipeCatalogue.Build(piece)).Throws<ArgumentException>().WithMessageContaining(piece.Id.ToString());
+    }
+
+    [Test]
+    public async Task A_monument_without_a_material_is_refused_by_name()
+    {
+        var monument = PieceReader.Read(Board(Fold.None), Options(Fold.None), Ground).Pieces.Single(piece => piece.Id.Kind == PieceKinds.Destroyable);
+        await Assert.That(() => RecipeCatalogue.Build(monument with { Material = null })).Throws<ArgumentException>().WithMessageContaining(monument.Id.ToString());
+    }
+
+    [Test]
     public async Task The_images_of_a_piece_are_built_alike_and_told_apart_by_their_frames()
     {
         var pieces = PieceReader.Read(Board(HalfTurn), Options(HalfTurn), Ground).Pieces;

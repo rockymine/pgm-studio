@@ -26,7 +26,7 @@ public static class RecipeCatalogue
         new(PieceKinds.Chest, [typeof(ChestSettings), typeof(ChestProp)], RecipeSize.Fixed, RecipeForm.BlockList, Build: RecipeBuild.By<ChestSettings>(ChestRecipes.Defence)),
         new(PieceKinds.RedstoneLine, [typeof(LineSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<LineSettings>(StructureRecipes.RedstoneLine)),
         new(PieceKinds.Outline, [typeof(BuildIntent)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<OutlineSettings>(OutlineRecipe.Build)),
-        new(PieceKinds.Destroyable, [typeof(DestroyableIntent)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<DestroyableIntent>(GoalRecipes.Destroyable)),
+        new(PieceKinds.Destroyable, [typeof(DestroyableIntent)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.InMaterial<DestroyableIntent>(GoalRecipes.Destroyable)),
         new(PieceKinds.Core, [typeof(CoreIntent)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<CoreIntent>(GoalRecipes.Core)),
         new(PieceKinds.ControlPoint, [typeof(ControlPointIntent)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<ControlPointIntent>(GoalRecipes.ControlPoint)),
         new(PieceKinds.FlagPost, [typeof(BannerSettings)], RecipeSize.Fixed, RecipeForm.BlockList, Build: RecipeBuild.By<BannerSettings>(StructureRecipes.Banner)),
@@ -64,9 +64,18 @@ public static class RecipeCatalogue
         ? recipe : throw new ArgumentException($"no recipe builds a '{word}'", nameof(word));
 
     /// <summary>The stamp of <paramref name="piece"/>, from <paramref name="settings"/> where its statement alone does not say enough.</summary>
-    public static Stamp Build(Piece piece, object? settings = null) => Of(piece.Id.Kind).Build is { } build
-        ? build.Of(settings ?? piece.Settings!, Blocks.FromMaterial(piece.Material) is { } material ? material : (BlockState?)null)
-        : throw new ArgumentException($"the recipe of a '{piece.Id.Kind}' builds nothing yet", nameof(piece));
+    /// <remarks>Settings of another type than its recipe builds from, and a material that is missing where it needs one, throw.</remarks>
+    public static Stamp Build(Piece piece, object? settings = null)
+    {
+        var build = Of(piece.Id.Kind).Build ?? throw new ArgumentException($"the recipe of a '{piece.Id.Kind}' builds nothing yet", nameof(piece));
+        var stated = settings ?? piece.Settings;
+        if (!build.From.IsInstanceOfType(stated))
+            throw new ArgumentException($"{piece.Id} is built from {build.From.Name} and got {stated?.GetType().Name ?? "no settings"}", nameof(settings));
+        BlockState? material = Blocks.FromMaterial(piece.Material) is { } block ? block : null;
+        if (build.NeedsMaterial && material is null)
+            throw new ArgumentException($"{piece.Id} is built in a material and has {piece.Material ?? "none"}", nameof(piece));
+        return build.Of(stated!, material);
+    }
 
     /// <summary><paramref name="piece"/>, whose settings are of its recipe's type; any other piece throws.</summary>
     public static Piece Checked(Piece piece) => Of(piece.Id.Kind).Settings.Any(type => type.IsInstanceOfType(piece.Settings))

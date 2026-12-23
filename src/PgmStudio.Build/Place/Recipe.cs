@@ -28,13 +28,17 @@ public enum RecipeForm
 /// <summary>What makes a piece's blocks: a function of what it states and of its material, answering its named parts in its own frame.</summary>
 /// <param name="From">The type of settings it builds from.</param>
 /// <param name="Of">Builds the stamp; a seed is one of the settings.</param>
-public sealed record RecipeBuild(Type From, Func<object, BlockState?, Stamp> Of)
+/// <param name="NeedsMaterial">Whether a piece without a material cannot be built.</param>
+public sealed record RecipeBuild(Type From, Func<object, BlockState?, Stamp> Of, bool NeedsMaterial = false)
 {
     /// <summary>A build from settings that hold everything it needs.</summary>
     public static RecipeBuild By<T>(Func<T, Stamp> build) => new(typeof(T), (settings, _) => build((T)settings));
 
-    /// <summary>A build that lays the material of its piece.</summary>
+    /// <summary>A build that lays the material of its piece where it has one.</summary>
     public static RecipeBuild By<T>(Func<T, BlockState?, Stamp> build) => new(typeof(T), (settings, material) => build((T)settings, material));
+
+    /// <summary>A build that lays the material every piece of it has.</summary>
+    public static RecipeBuild InMaterial<T>(Func<T, BlockState, Stamp> build) => new(typeof(T), (settings, material) => build((T)settings, material!.Value), true);
 }
 
 /// <summary>The word, the settings and the make of one kind of piece.</summary>

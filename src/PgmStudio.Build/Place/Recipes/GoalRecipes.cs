@@ -21,12 +21,12 @@ public static class GoalRecipes
     public const int PlateDepth = 3;
 
     /// <summary>A monument: its box of <paramref name="material"/> round the bedrock centre it has.</summary>
-    public static Stamp Destroyable(DestroyableIntent goal, BlockState? material)
+    public static Stamp Destroyable(DestroyableIntent goal, BlockState material)
     {
         var box = ObjectiveFootprint.Centred(0, 0, goal.Extent.Width, goal.Extent.Depth).Box(0, goal.Extent.Height - 1);
         var centre = goal.BedrockCore is { } bedrock && bedrock.Within(box.Size) ? box.Centred(bedrock) : (BlockCuboid?)null;
         return new Stamp([
-            StampPart.Of(StampParts.Body, box.Blocks().Where(at => centre?.Contains(at.X, at.Y, at.Z) != true), material!.Value),
+            StampPart.Of(StampParts.Body, box.Blocks().Where(at => centre?.Contains(at.X, at.Y, at.Z) != true), material),
             StampPart.Of(StampParts.Core, centre?.Blocks() ?? [], Blocks.Bedrock),
         ]);
     }
