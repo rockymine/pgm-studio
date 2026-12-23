@@ -35,7 +35,7 @@ public sealed class IsolatedSpawnStructuresWorldTests
     /// <summary>The Y an iron cube rests at: the surface across its footprint, as the stamper resolves it —
     /// probing one column of a footprint disagrees across the symmetry orbit.</summary>
     private static int IronBase(IronResolution iron, IReadOnlyDictionary<(int X, int Z), int> surface)
-        => PositionSnap.SurfaceYOver(surface,
+        => GroundTops.Highest(surface,
             Columns.Of(new ColumnRect(iron.MinX, iron.MinZ, iron.MinX + iron.Size, iron.MinZ + iron.Size)), 1);
 
     /// <summary>The first spawn-side renewable iron placement of the built intent (WX8).</summary>

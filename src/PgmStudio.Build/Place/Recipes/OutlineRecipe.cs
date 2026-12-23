@@ -33,11 +33,7 @@ public static class OutlineRecipe
         var line = Sides.All.Aggregate(Columns.Empty, (all, side) => all.Union(facing[side].Shifted(side, Offset)));
         foreach (var across in new[] { Side.West, Side.East })
             foreach (var along in new[] { Side.North, Side.South })
-                for (var step = 1; step <= Offset; step++)
-                {
-                    var corner = facing[across].Intersect(facing[along]);
-                    line = line.Union(corner.Shifted(across, step).Shifted(along, Offset)).Union(corner.Shifted(across, Offset).Shifted(along, step));
-                }
+                line = line.Union(facing[across].Intersect(facing[along]).Shifted(across, 1).Shifted(along, 1).Grown(Clearance, Neighbours.Eight));
         return new(line.Except(taken.Grown(Clearance, Neighbours.Eight)));
     }
 }

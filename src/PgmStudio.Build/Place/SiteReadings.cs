@@ -27,7 +27,7 @@ public static class SiteReadings
     /// <summary>The top course of an approach wall over the highest ground it crosses, or <paramref name="topY"/> over none.</summary>
     public static int WallTop(IReadOnlyDictionary<(int X, int Z), int> surfaceTop, IEnumerable<(int X, int Z)> cells, int topY)
     {
-        var standing = PositionSnap.SurfaceYOver(surfaceTop, cells.Select(cell => (Column)cell), topY - RoomFrames.WallCourses + 1);
+        var standing = GroundTops.Highest(surfaceTop, cells.Select(cell => (Column)cell), topY - RoomFrames.WallCourses + 1);
         return Math.Clamp(standing + RoomFrames.WallCourses - 1, 0, VoxelWorld.MaxHeight - 1);
     }
 
@@ -72,7 +72,7 @@ public static class SiteReadings
         var frame = piece.Placement.Frame;
         var along = frame.ToLocal(score.Box.Footprint);
         var size = new BlockSize(along.Width, score.Box.Height, along.Depth);
-        bool Stands((int X, int Y, int Z) at)
+        bool Stands(BlockPlace at)
         {
             var (x, z) = frame.ToMap((at.X, at.Z));
             return !BlockRead.Of(site.World, x, score.Box.MinY + at.Y, z).IsAir;

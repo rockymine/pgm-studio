@@ -14,7 +14,7 @@ public sealed class ReadingsTests
          "namespace PgmStudio.Measures;\npublic static class BlockRead\n{\n    /// <summary>What stands at x, y, z. Air outside.</summary>\n"
          + "    public static int Of(IBlockSource world, int x, int y, int z) => world.GetBlock(x, y, z).Id;\n}\n"),
         ("src/PgmStudio.Measures/Extent/Contents.cs", "namespace PgmStudio.Measures;\npublic static class Contents { private static int Count(dynamic map) => map.Chunks.Count; }\n"),
-        ("src/PgmStudio.Build/Stamping/Laying.cs", "namespace PgmStudio.Build;\npublic sealed class Laying { public int GetBlock(int x, int y, int z) => 0; }\n"),
+        ("src/PgmStudio.Build/Place/Laying.cs", "namespace PgmStudio.Build;\npublic sealed class Laying { public int GetBlock(int x, int y, int z) => 0; }\n"),
     ];
 
     private static (string, string) Pond(string read) =>

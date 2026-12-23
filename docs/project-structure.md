@@ -159,7 +159,7 @@ which operation builds which piece (`OperationTable`). **`Place/`** holds those 
 of the game pieces (`Recipes/`), the stamp with its placer, and the criteria asked of a seat.
 **`Composition/`** is the layout generator: the composer and its boxes, the shape families, the board rules and
 gate in `Boards/` and the board derivations in `Derive/`.
-**`Stamping/`** writes the rooms and their foundations into a world, and the terrain; **`Place/Houses/`** is the building family (the plan, the style, the settled design, one builder per
+**`Stamping/`** writes the rooms into a world, and the terrain; **`Place/Houses/`** is the building family (the plan, the style, the settled design, one builder per
 part, windows, roofs, wing joints); **`Painting/`** is the terrain painter and its profile, theme, recipe and material-word
 family; **`Dressing/`** places trees, boulders and strokes and writes the dressing report beside a built world;
 **`Brushes/`** roughens a `Geom` shape with noise (boulder, blob, stroke, tunnel) for every feature that lays or cuts one;

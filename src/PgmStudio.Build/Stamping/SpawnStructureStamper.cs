@@ -44,9 +44,9 @@ public static class SpawnStructureStamper
         var frame = room.Frame;
         if (room.Ground is { } ground)
         {
-            StructureStamper.StampFoundation(world, ground, frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ, record, spawn);
+            StructureStamper.StampFoundation(world, ground, frame.Footprint, record, spawn);
             foreach (var wing in room.Wings.Skip(1))
-                StructureStamper.StampFoundation(world, ground, wing.Rect.MinX, wing.Rect.MinZ, wing.Rect.MaxX, wing.Rect.MaxZ, record, spawn);
+                StructureStamper.StampFoundation(world, ground, wing.Rect, record, spawn);
         }
         if (room.Shell is not { } shell || frame.Wall <= 0) return;
         var house = StatedHouse.OfRoom(frame, room.Wings, room.FloorY,

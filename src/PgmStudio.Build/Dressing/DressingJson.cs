@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using PgmStudio.Build.Houses;
 using PgmStudio.Build.Painting;
+using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 using PgmStudio.Build.Reading;
@@ -250,7 +251,7 @@ public static class DressingJson
             for (var at = 0; at < item.Enchantments.Count; at++)
             {
                 var enchantment = item.Enchantments[at];
-                if (ChestRecipes.EnchantmentId(enchantment.Name) is null)
+                if (Enchantments.IdOf(enchantment.Name) is null)
                     throw new DressingParseException(subject, $"{field}.enchantments[{at}].name",
                         $"names enchantment '{enchantment.Name}', which does not exist");
                 if (enchantment.Level < 1)

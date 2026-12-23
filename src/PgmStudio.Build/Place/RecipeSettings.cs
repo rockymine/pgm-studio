@@ -94,7 +94,7 @@ public sealed record OutlineSettings(Columns Columns);
 /// <param name="Size">The box, its width along the door.</param>
 /// <param name="Color">The colour of its floor.</param>
 /// <param name="Standing">The blocks that stand within its reach, in its own frame.</param>
-public sealed record ScoreBoxSettings(BlockSize Size, string Color, IReadOnlySet<(int X, int Y, int Z)> Standing);
+public sealed record ScoreBoxSettings(BlockSize Size, string Color, IReadOnlySet<BlockPlace> Standing);
 
 /// <summary>What an observer stand says, and to which sides.</summary>
 /// <param name="Sides">The sides of its pad that carry a sign holder.</param>

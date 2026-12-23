@@ -75,14 +75,14 @@ Wools · Wool monuments step entirely for a sketch-origin map.
 ### The traversability gate is geometry-based; post-gate coordinate snapping can't flip it
 The export gate (`Traversability`) derives navigation points from **region centres** and the
 rasterized column map, not from the spawn/monument point coordinates that
-`IntentGenerator.Apply` later rewrites. `PositionSnap.SnapXZ` moves a point ≤ 0.5 block, and the
+`IntentGenerator.Apply` later rewrites. `Column.OnHalves` moves a point ≤ 0.5 block, and the
 gate's point→component resolver (`LabelAt`) already searches a radius-3 neighbourhood.
 
 - *Looks wrong:* "gate checks the doc, then `Apply` mutates it" reads as a classic
   check-then-mutate race — but the mutated fields are not the fields the gate certified, and
   sub-block movement is far inside the resolver's slack.
 - *Enforced:* `Analysis/Playability/NavPoints.cs`, `Traversability.cs` (`ComponentOf`),
-  `Build/Stamping/PositionSnap.cs`.
+  `Geom/Atoms/Column.cs`.
 
 ### A destroyable/core gates traversability the way a wool does
 `NavPoints.Of` reads destroyable and core region centres alongside spawns and wools, and every goal

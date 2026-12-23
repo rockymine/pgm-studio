@@ -50,7 +50,7 @@ public static class StructureRecipes
         return new Stamp([
             StampPart.Of(StampParts.Pedestal, [(0, 0, 0)], Blocks.Bedrock),
             StampPart.Of(StampParts.Cap, [(0, 2, 0)], TeamColours.Dyed(Blocks.StainedGlass, monument.Color)),
-            SignRecipe.OnWalls(StampParts.Sign, [(0, 0, 1, Side.South,
+            SignRecipe.OnWalls(StampParts.Sign, [new((0, 0, 1), Side.South,
                 [new SignLine("Place the"), new SignLine(WoolColors.Label(monument.Color), chat, Bold: true), new SignLine("Wool", chat), new SignLine("here!")])]),
         ]);
     }
