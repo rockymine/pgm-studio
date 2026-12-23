@@ -36,7 +36,7 @@ public sealed class SpawnStructureStamperTests
     public async Task A_joined_wing_is_built_onto_the_room()
     {
         var frame = Baseline();
-        Wing[] wings = [new(frame.MinX, frame.MinZ, frame.MaxX - 1, frame.MaxZ - 1), new(frame.MaxX, -2, frame.MaxX + 3, 2)];
+        Wing[] wings = [new(frame.Footprint), new(ColumnRect.FromLast(frame.MaxX, -2, frame.MaxX + 3, 2))];
         var alone = new VoxelWorld();
         SpawnStructureStamper.Stamp(alone, new SpawnStructure { Frame = frame, FloorY = 64, TeamColor = 11 }, new WorldProvenance(), Spawn);
         var joined = new VoxelWorld();

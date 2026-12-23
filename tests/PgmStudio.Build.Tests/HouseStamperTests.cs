@@ -24,7 +24,7 @@ public sealed class HouseStamperTests
     private static VoxelWorld House(int width, int depth, HouseStyle? style = null)
     {
         var world = new VoxelWorld();
-        HouseStamper.Stamp(world, 0, 0, width, depth, FloorY, style ?? new HouseStyle());
+        HouseStamper.Stamp(world, new BuildingPlan(ColumnRect.FromSize(0, 0, width, depth)), FloorY, style ?? new HouseStyle());
         return world;
     }
 
@@ -121,7 +121,7 @@ public sealed class HouseStamperTests
     {
         var world = new VoxelWorld();
         var style = new HouseStyle { Doorway = new Doorway { Door = DoorMaterial.SpruceDoor, Width = 2, Height = 3 } };
-        HouseStamper.Stamp(world, 0, 0, 11, 9, FloorY, style, doors: [new RoomDoor(Side.North, 4, 2)]);
+        HouseStamper.Stamp(world, new BuildingPlan(ColumnRect.FromSize(0, 0, 11, 9)), FloorY, style, doors: [new RoomDoor(Side.North, 4, 2)]);
 
         foreach (var x in new[] { 4, 5 })
         {
@@ -139,7 +139,7 @@ public sealed class HouseStamperTests
     {
         var world = new VoxelWorld();
         var style = new HouseStyle { Doorway = new Doorway { Door = DoorMaterial.OakDoor, Width = 2, Height = 4 } };
-        HouseStamper.Stamp(world, 0, 0, 11, 9, FloorY, style, doors: [new RoomDoor(Side.North, 4, 2)]);
+        HouseStamper.Stamp(world, new BuildingPlan(ColumnRect.FromSize(0, 0, 11, 9)), FloorY, style, doors: [new RoomDoor(Side.North, 4, 2)]);
 
         await Assert.That(world.GetBlock(4, FloorY + 2, 0).Id).IsEqualTo(64);
         await Assert.That(world.GetBlock(4, FloorY + 3, 0).Id).IsNotEqualTo(Blocks.Air);
@@ -230,7 +230,7 @@ public sealed class HouseStamperTests
     public async Task A_footprint_too_small_to_hold_walls_and_an_inside_builds_nothing()
     {
         var world = new VoxelWorld();
-        HouseStamper.Stamp(world, 0, 0, 2, 9, FloorY, new HouseStyle());
+        HouseStamper.Stamp(world, new BuildingPlan(ColumnRect.FromSize(0, 0, 2, 9)), FloorY, new HouseStyle());
         for (var x = -2; x < 5; x++)
             for (var y = FloorY - 1; y < FloorY + 12; y++)
                 for (var z = -2; z < 12; z++)
@@ -312,7 +312,7 @@ public sealed class HouseStamperTests
         // symmetric forms are here to hold the other half of the claim: that the front changes nothing for them.
         var style = new HouseStyle { Roof = new RoofStyle { Form = form, Pitch = 2 } };
         var world = new VoxelWorld();
-        HouseStamper.Stamp(world, 0, 0, 11, 9, FloorY, style, doors: [new RoomDoor(front, 4, 2)]);
+        HouseStamper.Stamp(world, new BuildingPlan(ColumnRect.FromSize(0, 0, 11, 9)), FloorY, style, doors: [new RoomDoor(front, 4, 2)]);
 
         await Assert.That(Highest(world, 11, 9) - FloorY).IsEqualTo(style.TopCourseOver(11, 9, front));
     }
@@ -330,16 +330,16 @@ public sealed class HouseStamperTests
         // front, so before they were held to the short side the first of these stood three times the second.
         var style = new HouseStyle { Roof = new RoofStyle { Form = form, Pitch = 2 } };
         var fromTheEnd = new VoxelWorld();
-        HouseStamper.Stamp(fromTheEnd, 0, 0, 24, 8, FloorY, style, doors: [new RoomDoor(Side.West, 3, 2)]);
+        HouseStamper.Stamp(fromTheEnd, new BuildingPlan(ColumnRect.FromSize(0, 0, 24, 8)), FloorY, style, doors: [new RoomDoor(Side.West, 3, 2)]);
         var fromTheSide = new VoxelWorld();
-        HouseStamper.Stamp(fromTheSide, 0, 0, 24, 8, FloorY, style, doors: [new RoomDoor(Side.North, 3, 2)]);
+        HouseStamper.Stamp(fromTheSide, new BuildingPlan(ColumnRect.FromSize(0, 0, 24, 8)), FloorY, style, doors: [new RoomDoor(Side.North, 3, 2)]);
 
         await Assert.That(Highest(fromTheEnd, 24, 8)).IsEqualTo(Highest(fromTheSide, 24, 8));
 
         // And the height that survives is the short side's, not the long one's: a 24x8 hall is never taller
         // than the same roof over an 8x8 shed of it.
         var square = new VoxelWorld();
-        HouseStamper.Stamp(square, 0, 0, 8, 8, FloorY, style, doors: [new RoomDoor(Side.West, 3, 2)]);
+        HouseStamper.Stamp(square, new BuildingPlan(ColumnRect.FromSize(0, 0, 8, 8)), FloorY, style, doors: [new RoomDoor(Side.West, 3, 2)]);
         await Assert.That(Highest(fromTheEnd, 24, 8) - FloorY).IsLessThanOrEqualTo(Highest(square, 8, 8) - FloorY);
     }
 
@@ -710,7 +710,7 @@ public sealed class HouseStamperTests
 
     /// <summary>A style asked for a building and a porch; half a building is neither, so the porch is trimmed
     /// to what the room can spare — and where the room can spare nothing, there is no porch. What it may spare
-    /// down to is <see cref="HouseStamper.LeastBodyAcross"/>: two walls and two blocks of inside, which is the
+    /// down to is <see cref="HouseDesign.LeastBodyAcross"/>: two walls and two blocks of inside, which is the
     /// same floor `DR-SIZE` holds a whole footprint to. Left at three the porch could take a 5×5 house down to
     /// a wall, an inside one block deep, and a wall — a building nobody enters.</summary>
     [Test]
@@ -880,7 +880,7 @@ public sealed class HouseStamperTests
     {
         var world = new VoxelWorld();
         var style = new HouseStyle { Doorway = new Doorway { Door = DoorMaterial.StainedGlassPane, Height = 3 } };
-        HouseStamper.Stamp(world, 0, 0, 11, 9, FloorY, style, doors: [new RoomDoor(Side.North, 5, 1)]);
+        HouseStamper.Stamp(world, new BuildingPlan(ColumnRect.FromSize(0, 0, 11, 9)), FloorY, style, doors: [new RoomDoor(Side.North, 5, 1)]);
 
         await Assert.That(world.GetBlock(5, FloorY + 1, 0).Id).IsEqualTo(OakDoorBlock);
         await Assert.That(world.GetBlock(5, FloorY + 2, 0).Id).IsEqualTo(OakDoorBlock);
@@ -937,9 +937,9 @@ public sealed class HouseStamperTests
             Roof = new RoofStyle { Overhang = overhang },
         };
         var world = new VoxelWorld();
-        HouseStamper.Stamp(world, 0, 0, width, depth, FloorY, style);
+        HouseStamper.Stamp(world, new BuildingPlan(ColumnRect.FromSize(0, 0, width, depth)), FloorY, style);
 
-        var (minX, minZ, maxX, maxZ) = HouseStamper.StampedExtent((0, 0, width - 1, depth - 1), style);
+        var (minX, minZ, maxX, maxZ) = HouseStamper.StampedExtent(ColumnRect.FromSize(0, 0, width, depth), style);
 
         // The extent is a real bound, not a vacuous one: something stands strictly outside the plain wall
         // rectangle, which is exactly the ground a claim of the wall rect alone would miss.
@@ -1149,7 +1149,7 @@ public sealed class HouseStamperTests
         var style = new HouseStyle { Post = new SolidMaterial(Blocks.Log), Doorway = new Doorway { Width = 2 } };
         var world = new VoxelWorld();
         // Hard against the corner cell, which is where a frame that never heard of a post would put it.
-        HouseStamper.Stamp(world, 0, 0, width, 7, FloorY, style, doors: [new RoomDoor(Side.North, 1, 2)]);
+        HouseStamper.Stamp(world, new BuildingPlan(ColumnRect.FromSize(0, 0, width, 7)), FloorY, style, doors: [new RoomDoor(Side.North, 1, 2)]);
 
         var open = Enumerable.Range(0, width)
             .Where(x => world.GetBlock(x, FloorY + 1, 0).Id == Blocks.Air).ToList();
@@ -1166,7 +1166,7 @@ public sealed class HouseStamperTests
     public async Task A_postless_shell_keeps_the_same_margin_as_a_framed_one()
     {
         var world = new VoxelWorld();
-        HouseStamper.Stamp(world, 0, 0, 9, 7, FloorY, new HouseStyle { Post = null },
+        HouseStamper.Stamp(world, new BuildingPlan(ColumnRect.FromSize(0, 0, 9, 7)), FloorY, new HouseStyle { Post = null },
             doors: [new RoomDoor(Side.North, 1, 2)]);
 
         var open = Enumerable.Range(0, 9)
@@ -1190,7 +1190,7 @@ public sealed class HouseStamperTests
         var world = new VoxelWorld();
         // Centred on the wall, which is where a frame puts a door it has room for.
         var lo = (span - doorWidth) / 2;
-        HouseStamper.Stamp(world, 0, 0, span, 7, FloorY, new HouseStyle { Post = null },
+        HouseStamper.Stamp(world, new BuildingPlan(ColumnRect.FromSize(0, 0, span, 7)), FloorY, new HouseStyle { Post = null },
             doors: [new RoomDoor(Side.North, lo, doorWidth)]);
 
         var open = Enumerable.Range(0, span)
@@ -1207,7 +1207,7 @@ public sealed class HouseStamperTests
     {
         var hall = new HouseStyle { Front = Side.West, Doorway = new Doorway { Width = 2 } };
         var world = new VoxelWorld();
-        HouseStamper.Stamp(world, 0, 0, 21, 9, FloorY, hall);
+        HouseStamper.Stamp(world, new BuildingPlan(ColumnRect.FromSize(0, 0, 21, 9)), FloorY, hall);
 
         // The long side is where the proportions would have put it, and it is whole.
         var longSide = Enumerable.Range(0, 21)
@@ -1228,7 +1228,7 @@ public sealed class HouseStamperTests
     /// the wing's end, which is what makes the pair a building at all
     /// (<see cref="WingJoints"/>). Nothing here asserts anything about the roof; the junction fixtures that do
     /// are <see cref="EllMarch"/> and <see cref="EllProject"/>.</summary>
-    private static BuildingPlan Ell() => new([new Wing(0, 0, 10, 6), new Wing(0, 7, 5, 13)]);
+    private static BuildingPlan Ell() => new([new Wing(ColumnRect.FromLast(0, 0, 10, 6)), new Wing(ColumnRect.FromLast(0, 7, 5, 13))]);
 
     /// <summary>Everything below the eave follows the plan rather than the box drawn round it. The notch is the
     /// cell that tells them apart: a pass reading a min and a max writes into it, and the building never stood
@@ -1249,14 +1249,14 @@ public sealed class HouseStamperTests
         // Deep in the notch, clear of the block of sill that legitimately rings the building.
         foreach (var (x, z) in new[] { (9, 11), (10, 12), (8, 12) })
         {
-            await Assert.That(plan.Holds(x, z)).IsFalse();
-            await Assert.That(plan.Borders(x, z)).IsFalse();
+            await Assert.That(plan.Cells.Contains((x, z))).IsFalse();
+            await Assert.That(plan.Around.Contains((x, z))).IsFalse();
             for (var y = FloorY - 2; y <= FloorY + 2; y++)
                 await Assert.That(world.GetBlock(x, y, z).Id).IsEqualTo(Blocks.Air);
         }
 
         // The floor is laid over every cell the plan does hold, the crook of the two wings included.
-        foreach (var (x, z) in plan.Cells())
+        foreach (var (x, z) in plan.Cells)
             await Assert.That(world.GetBlock(x, FloorY, z).Id).IsNotEqualTo(Blocks.Air);
     }
 
@@ -1279,17 +1279,11 @@ public sealed class HouseStamperTests
         });
 
         var sill = new HashSet<(int X, int Z)>();
-        for (var x = plan.MinX - 2; x <= plan.MaxX + 2; x++)
-            for (var z = plan.MinZ - 2; z <= plan.MaxZ + 2; z++)
-                if (!plan.Holds(x, z) && world.GetBlock(x, FloorY, z).Id != Blocks.Air) sill.Add((x, z));
+        for (var x = plan.Bounds.MinX - 2; x <= plan.Bounds.LastX + 2; x++)
+            for (var z = plan.Bounds.MinZ - 2; z <= plan.Bounds.LastZ + 2; z++)
+                if (!plan.Cells.Contains((x, z)) && world.GetBlock(x, FloorY, z).Id != Blocks.Air) sill.Add((x, z));
 
-        var proud = plan.Cells()
-            .SelectMany(cell => new[] { -1, 0, 1 }.SelectMany(dx => new[] { -1, 0, 1 }
-                .Select(dz => (X: cell.X + dx, Z: cell.Z + dz))))
-            .Where(cell => plan.Borders(cell.X, cell.Z)).ToHashSet();
-
-        await Assert.That(sill.OrderBy(c => c.X).ThenBy(c => c.Z))
-            .IsEquivalentTo(proud.OrderBy(c => c.X).ThenBy(c => c.Z));
+        await Assert.That(Columns.Of(sill.Select(at => (Column)at))).IsEqualTo(plan.Around);
     }
 
     /// <summary>The shell closes on more than one wing too. A roof drawn per plan cell is easy to leave gaps in,
@@ -1315,7 +1309,7 @@ public sealed class HouseStamperTests
         while (queue.Count > 0 && !escaped)
         {
             var (x, y, z) = queue.Dequeue();
-            if (x < plan.MinX - 4 || x > plan.MaxX + 4 || z < plan.MinZ - 4 || z > plan.MaxZ + 4
+            if (x < plan.Bounds.MinX - 4 || x > plan.Bounds.LastX + 4 || z < plan.Bounds.MinZ - 4 || z > plan.Bounds.LastZ + 4
                 || y > FloorY + 30) { escaped = true; break; }
             foreach (var (dx, dy, dz) in new[] { (1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1) })
             {
@@ -1336,7 +1330,7 @@ public sealed class HouseStamperTests
         var world = new VoxelWorld();
         HouseStamper.Stamp(world, plan, FloorY, new HouseStyle());
 
-        var posts = plan.Cells()
+        var posts = plan.Cells
             .Where(cell => world.GetBlock(cell.X, FloorY + 3, cell.Z).Id == Blocks.Log).ToList();
         await Assert.That(posts.Count).IsEqualTo(6);
         await Assert.That(posts).Contains((X: 5, Z: 6));      // the turn, where the two wings meet
@@ -1364,12 +1358,12 @@ public sealed class HouseStamperTests
         });
 
         var course = FloorY + 3;
-        foreach (var (x, z) in plan.Cells())
+        foreach (var (x, z) in plan.Cells)
         {
             if (world.GetBlock(x, course, z).Id != Blocks.Air) continue;      // a wall or a post, not a room
             for (var dx = -1; dx <= 1; dx++)
                 for (var dz = -1; dz <= 1; dz++)
-                    if (!plan.Holds(x + dx, z + dz))
+                    if (!plan.Cells.Contains((x + dx, z + dz)))
                         await Assert.That(world.GetBlock(x + dx, course, z + dz).Id)
                             .IsNotEqualTo(Blocks.Air);
         }
@@ -1381,7 +1375,7 @@ public sealed class HouseStamperTests
     public async Task A_plan_with_no_inside_is_refused()
     {
         var world = new VoxelWorld();
-        HouseStamper.Stamp(world, new BuildingPlan(0, 0, 9, 1), FloorY, new HouseStyle());
+        HouseStamper.Stamp(world, new BuildingPlan(ColumnRect.FromLast(0, 0, 9, 1)), FloorY, new HouseStyle());
         await Assert.That(world.GetBlock(0, FloorY, 0).Id).IsEqualTo(Blocks.Air);
     }
 
@@ -1392,7 +1386,7 @@ public sealed class HouseStamperTests
     [Test]
     public async Task A_storey_above_a_stopped_wing_walls_the_line_they_shared()
     {
-        var plan = new BuildingPlan([new Wing(0, 0, 10, 6, new WingSpec(StoreysHigh: 2)), new Wing(0, 7, 6, 12, new WingSpec(StoreysHigh: 1))]);
+        var plan = new BuildingPlan([new Wing(ColumnRect.FromLast(0, 0, 10, 6), new WingSpec(StoreysHigh: 2)), new Wing(ColumnRect.FromLast(0, 7, 6, 12), new WingSpec(StoreysHigh: 1))]);
         var style = new HouseStyle
         {
             Storeys = [new Storey { Clear = 4 }, new Storey { Clear = 4 }],
@@ -1419,19 +1413,19 @@ public sealed class HouseStamperTests
     /// narrower than it is deep, so its ridge runs the other way from the hall's — which is what puts one of
     /// its gable ends against the hall and the other out in the open. The two <b>abut</b>: the wing's last row
     /// is the one before the hall's first, which is the whole of how a junction is drawn.</summary>
-    private static BuildingPlan Tee() => new([new Wing(0, 6, 9, 10), new Wing(2, 0, 6, 5)]);
+    private static BuildingPlan Tee() => new([new Wing(ColumnRect.FromLast(0, 6, 9, 10)), new Wing(ColumnRect.FromLast(2, 0, 6, 5))]);
 
     /// <summary>An L on the same hall, with the wing set against its corner rather than its middle. Its ridge
     /// runs across the hall's, which is what makes the meeting a junction at all — see <see cref="Ell"/>, whose
     /// two ridges are parallel and which therefore exercises none of this.</summary>
-    private static BuildingPlan EllMarch() => new([new Wing(0, 6, 9, 10), new Wing(0, 0, 4, 5)]);
+    private static BuildingPlan EllMarch() => new([new Wing(ColumnRect.FromLast(0, 6, 9, 10)), new Wing(ColumnRect.FromLast(0, 0, 4, 5))]);
 
     /// <summary>The same L, and the same two rectangles, with the wing asking to carry its roof across the hall
     /// instead of stopping in it — so its second gable stands in the open on the far side. <b>Nothing about the
     /// plan differs</b>: a projection is the one thing about a junction the rectangles cannot say, which is why
     /// the wing says it.</summary>
     private static BuildingPlan EllProject() =>
-        new([new Wing(0, 6, 9, 10), new Wing(0, 0, 4, 5, new WingSpec(Projects: true))]);
+        new([new Wing(ColumnRect.FromLast(0, 6, 9, 10)), new Wing(ColumnRect.FromLast(0, 0, 4, 5), new WingSpec(Projects: true))]);
 
     /// <summary>
     /// <b>A wing's end that stands against its neighbour is not a gable.</b> It is a doorway between two halves
@@ -1457,12 +1451,12 @@ public sealed class HouseStamperTests
         var wing = Tee().Wings[1];
 
         var open = 0;
-        for (var x = wing.MinX; x <= wing.MaxX; x++)
+        for (var x = wing.Rect.MinX; x <= wing.Rect.LastX; x++)
             for (var y = FloorY + style.WallCourses + 1; y <= FloorY + 24; y++)
             {
                 // MaxZ is the end standing on the hall's wall; MinZ is the end out in the open.
-                if (world.GetBlock(x, y, wing.MinZ).Id == Blocks.EndStone) open++;
-                var against = world.GetBlock(x, y, wing.MaxZ).Id;
+                if (world.GetBlock(x, y, wing.Rect.MinZ).Id == Blocks.EndStone) open++;
+                var against = world.GetBlock(x, y, wing.Rect.LastZ).Id;
                 await Assert.That((x, y, against)).IsNotEqualTo((x, y, Blocks.EndStone));
             }
 
@@ -1534,7 +1528,7 @@ public sealed class HouseStamperTests
     /// hall's near row exactly as the other junction fixtures do — a wing that merely abuts one has no ground in
     /// common with it to open through.</summary>
     private static BuildingPlan EllSquare() =>
-        new([new Wing(0, 6, 9, 10), new Wing(0, 1, 4, 5, new WingSpec(Ridge: RidgeAxis.AlongZ))]);
+        new([new Wing(ColumnRect.FromLast(0, 6, 9, 10)), new Wing(ColumnRect.FromLast(0, 1, 4, 5), new WingSpec(Ridge: RidgeAxis.AlongZ))]);
 
     public static IEnumerable<(string, BuildingPlan)> Junctions() =>
     [
@@ -1555,17 +1549,17 @@ public sealed class HouseStamperTests
     [Test]
     public async Task A_square_wing_cannot_cross_by_its_proportions_and_may_say_so()
     {
-        var square = new Wing(0, 1, 4, 5);
+        var square = new Wing(ColumnRect.FromLast(0, 1, 4, 5));
         await Assert.That(square.RidgeAlongX).IsTrue();                       // 4 <= 4 — the tie
-        await Assert.That(square.GableEnds).IsEqualTo((0, 4));                // its ±x walls
+        await Assert.That(square.GableEnds).IsEquivalentTo([Side.West, Side.East]);             // its ±x walls
 
         var stated = square with { Spec = square.Spec with { Ridge = RidgeAxis.AlongZ } };
         await Assert.That(stated.RidgeAlongX).IsFalse();
-        await Assert.That(stated.GableEnds).IsEqualTo((1, 5));                // now its ±z walls
+        await Assert.That(stated.GableEnds).IsEquivalentTo([Side.North, Side.South]);             // now its ±z walls
 
         // The hall it stands against is wider than it is deep, so it keeps the along-x ridge either way, and
         // the two cross only because the wing said which way it runs.
-        await Assert.That(new Wing(0, 6, 9, 10).RidgeAlongX).IsTrue();
+        await Assert.That(new Wing(ColumnRect.FromLast(0, 6, 9, 10)).RidgeAlongX).IsTrue();
 
         // A stated axis is what the roof is actually built on, not merely what the wing reports.
         var style = new HouseStyle();
@@ -1626,7 +1620,7 @@ public sealed class HouseStamperTests
         var world = Built(EllProject(), style);
 
         var lone = new VoxelWorld();
-        HouseStamper.Stamp(lone, new BuildingPlan(0, 6, 9, 10), FloorY, style);
+        HouseStamper.Stamp(lone, new BuildingPlan(ColumnRect.FromLast(0, 6, 9, 10)), FloorY, style);
 
         var checkedCells = 0;
         for (var z = 6; z <= 10; z++)
@@ -1654,8 +1648,8 @@ public sealed class HouseStamperTests
     /// marches, and the wing stands far enough below that the hall's eave overhangs its roof rather than
     /// meeting it.</summary>
     private static BuildingPlan LowWing() =>
-        new([new Wing(0, 0, 12, 9, new WingSpec(StoreysHigh: 2)),
-             new Wing(3, 10, 9, 16, new WingSpec(StoreysHigh: 1, Ridge: RidgeAxis.AlongZ))]);
+        new([new Wing(ColumnRect.FromLast(0, 0, 12, 9), new WingSpec(StoreysHigh: 2)),
+             new Wing(ColumnRect.FromLast(3, 10, 9, 16), new WingSpec(StoreysHigh: 1, Ridge: RidgeAxis.AlongZ))]);
 
     private static HouseStyle TwoStorey(RoofStyle roof) => new()
     {
@@ -1679,7 +1673,7 @@ public sealed class HouseStamperTests
         var world = Built(LowWing(), TwoStorey(roof));
 
         var lone = new VoxelWorld();
-        HouseStamper.Stamp(lone, new BuildingPlan([new Wing(3, 10, 9, 16, new WingSpec(Ridge: RidgeAxis.AlongZ))]),
+        HouseStamper.Stamp(lone, new BuildingPlan([new Wing(ColumnRect.FromLast(3, 10, 9, 16), new WingSpec(Ridge: RidgeAxis.AlongZ))]),
                            FloorY, new HouseStyle { Storeys = [new Storey { Clear = 4 }], Roof = roof });
 
         var covered = 0;
@@ -1708,8 +1702,8 @@ public sealed class HouseStamperTests
     public async Task A_taller_wings_roof_is_trimmed_where_it_looks_out_over_a_lower_one()
     {
         var style = TwoStorey(new RoofStyle { Form = RoofForm.Flat, Overhang = 0 });
-        var plan = new BuildingPlan([new Wing(0, 0, 9, 9, new WingSpec(StoreysHigh: 2)),
-                                     new Wing(10, 2, 15, 7, new WingSpec(StoreysHigh: 1))]);
+        var plan = new BuildingPlan([new Wing(ColumnRect.FromLast(0, 0, 9, 9), new WingSpec(StoreysHigh: 2)),
+                                     new Wing(ColumnRect.FromLast(10, 2, 15, 7), new WingSpec(StoreysHigh: 1))]);
         var world = Built(plan, style);
         var verge = (SolidMaterial)style.Roof.Verge;
         var body = (SolidMaterial)style.Roof.Body;
@@ -1759,7 +1753,7 @@ public sealed class HouseStamperTests
     /// The roof reaches the hall's far wall or it does not project at all: a gable landing mid-slope is a shape
     /// the stamper never builds, because the extension is taken to that wall rather than to a distance.</summary>
     private static BuildingPlan Crossed() =>
-        new([new Wing(0, 6, 9, 10), new Wing(2, 0, 6, 5, new WingSpec(Projects: true))]);
+        new([new Wing(ColumnRect.FromLast(0, 6, 9, 10)), new Wing(ColumnRect.FromLast(2, 0, 6, 5), new WingSpec(Projects: true))]);
 
     /// <summary>
     /// <b>A wing's two gable ends carry the same triangle.</b> A wing drawn
@@ -1780,27 +1774,27 @@ public sealed class HouseStamperTests
         var wing = plan.Wings[1];
         // A projecting wing's far gable stands on the hall's far wall, which its own rectangle stops well
         // short of: the roof is what carries across, and the wall it arrives on is the hall's.
-        var farWall = plan.Wings[0].MaxZ;
+        var farWall = plan.Wings[0].Rect.LastZ;
         var style = new HouseStyle { Roof = new RoofStyle { Form = RoofForm.Gable, Pitch = 1 } };
         var world = Built(plan, style);
         var eave = FloorY + style.WallCourses;
 
         var seen = 0;
-        for (var x = wing.MinX; x <= wing.MaxX; x++)
+        for (var x = wing.Rect.MinX; x <= wing.Rect.LastX; x++)
             for (var y = eave + 1; y <= FloorY + 24; y++)
             {
                 var through = world.GetBlock(x, y, farWall);        // the end on the hall's far wall
-                var open = world.GetBlock(x, y, wing.MinZ);         // the end that closes the building
+                var open = world.GetBlock(x, y, wing.Rect.MinZ);         // the end that closes the building
                 await Assert.That((x, y, through.Id, through.Data)).IsEqualTo((x, y, open.Id, open.Data));
                 if (through.Id != Blocks.Air) seen++;
             }
         await Assert.That(seen).IsGreaterThan(0);
 
         // And below it they part exactly where the building's own corners are, which is the corner columns.
-        var turns = Enumerable.Range(wing.MinX, wing.Width)
-            .Where(x => world.GetBlock(x, eave, wing.MinZ) != world.GetBlock(x, eave, farWall))
+        var turns = Enumerable.Range(wing.Rect.MinX, wing.Rect.Width)
+            .Where(x => world.GetBlock(x, eave, wing.Rect.MinZ) != world.GetBlock(x, eave, farWall))
             .ToList();
-        await Assert.That(turns).IsEquivalentTo(new[] { wing.MinX, wing.MaxX });
+        await Assert.That(turns).IsEquivalentTo(new[] { wing.Rect.MinX, wing.Rect.LastX });
     }
 
     /// <summary>
@@ -1854,8 +1848,8 @@ public sealed class HouseStamperTests
     public async Task A_steeper_wings_march_stops_short_of_a_shallower_halls_far_wall()
     {
         var plan = new BuildingPlan([
-            new Wing(0, 5, 9, 9, new WingSpec(Form: RoofForm.Gable, Pitch: 1)),
-            new Wing(2, 0, 6, 5, new WingSpec(Form: RoofForm.Gable, Pitch: 2)),
+            new Wing(ColumnRect.FromLast(0, 5, 9, 9), new WingSpec(Form: RoofForm.Gable, Pitch: 1)),
+            new Wing(ColumnRect.FromLast(2, 0, 6, 5), new WingSpec(Form: RoofForm.Gable, Pitch: 2)),
         ]);
         var style = new HouseStyle();
         var world = Built(plan, style);
@@ -1863,15 +1857,15 @@ public sealed class HouseStamperTests
         // The hall exactly as it would have stood with no wing at all, to read what its own roof does on its
         // own — the only oracle that does not beg the question of what the march ought to leave behind.
         var lone = new VoxelWorld();
-        HouseStamper.Stamp(lone, new BuildingPlan(0, 5, 9, 9), FloorY, style);
+        HouseStamper.Stamp(lone, new BuildingPlan(ColumnRect.FromLast(0, 5, 9, 9)), FloorY, style);
 
         var wing = plan.Wings[1];
         var untouched = 0;
-        for (var x = wing.MinX; x <= wing.MaxX; x++)
+        for (var x = wing.Rect.MinX; x <= wing.Rect.LastX; x++)
         {
             // A course this many blocks from its own wall is the furthest the march may ever reach for it.
-            var reachable = Math.Min(x - wing.MinX, wing.MaxX - x);
-            for (var z = wing.MaxZ + reachable + 1; z <= 12; z++)
+            var reachable = Math.Min(x - wing.Rect.MinX, wing.Rect.LastX - x);
+            for (var z = wing.Rect.LastZ + reachable + 1; z <= 12; z++)
                 for (var y = FloorY; y <= FloorY + 20; y++)
                 {
                     var marched = world.GetBlock(x, y, z);
@@ -1894,21 +1888,21 @@ public sealed class HouseStamperTests
     public async Task A_march_against_a_flat_roofed_hall_stops_without_a_ridge_to_strike()
     {
         var plan = new BuildingPlan([
-            new Wing(0, 5, 9, 9, new WingSpec(Form: RoofForm.Flat)),
-            new Wing(2, 0, 6, 5, new WingSpec(Form: RoofForm.Gable, Pitch: 1)),
+            new Wing(ColumnRect.FromLast(0, 5, 9, 9), new WingSpec(Form: RoofForm.Flat)),
+            new Wing(ColumnRect.FromLast(2, 0, 6, 5), new WingSpec(Form: RoofForm.Gable, Pitch: 1)),
         ]);
         var style = new HouseStyle();
         var world = Built(plan, style);
 
         var lone = new VoxelWorld();
-        HouseStamper.Stamp(lone, new BuildingPlan(0, 5, 9, 9), FloorY, style with { Roof = style.Roof with { Form = RoofForm.Flat } });
+        HouseStamper.Stamp(lone, new BuildingPlan(ColumnRect.FromLast(0, 5, 9, 9)), FloorY, style with { Roof = style.Roof with { Form = RoofForm.Flat } });
 
         var wing = plan.Wings[1];
         var untouched = 0;
-        for (var x = wing.MinX; x <= wing.MaxX; x++)
+        for (var x = wing.Rect.MinX; x <= wing.Rect.LastX; x++)
         {
-            var reachable = Math.Min(x - wing.MinX, wing.MaxX - x);
-            for (var z = wing.MaxZ + reachable + 1; z <= 12; z++)
+            var reachable = Math.Min(x - wing.Rect.MinX, wing.Rect.LastX - x);
+            for (var z = wing.Rect.LastZ + reachable + 1; z <= 12; z++)
                 for (var y = FloorY; y <= FloorY + 20; y++)
                 {
                     var marched = world.GetBlock(x, y, z);
@@ -1942,7 +1936,7 @@ public sealed class HouseStamperTests
         HouseStamper.Stamp(world, plan, FloorY, style);
 
         var eave = FloorY + style.WallCourses;
-        foreach (var (x, z) in plan.Cells())
+        foreach (var (x, z) in plan.Cells)
         {
             var roofed = Enumerable.Range(eave, 20).Any(y => world.GetBlock(x, y, z).Id != Blocks.Air);
             await Assert.That(roofed).IsTrue();
@@ -1960,10 +1954,10 @@ public sealed class HouseStamperTests
         HouseStamper.Stamp(world, plan, FloorY, style);
 
         var reach = Math.Max(0, style.Roof.Overhang);
-        for (var x = plan.MinX - 4; x <= plan.MaxX + 4; x++)
-            for (var z = plan.MinZ - 4; z <= plan.MaxZ + 4; z++)
+        for (var x = plan.Bounds.MinX - 4; x <= plan.Bounds.LastX + 4; x++)
+            for (var z = plan.Bounds.MinZ - 4; z <= plan.Bounds.LastZ + 4; z++)
             {
-                if (plan.Near(x, z, reach)) continue;
+                if (plan.Wings.Any(wing => wing.Rect.Grown(reach).Contains((x, z)))) continue;
                 for (var y = FloorY; y <= FloorY + 24; y++)
                     await Assert.That(world.GetBlock(x, y, z).Id).IsEqualTo(Blocks.Air);
             }
@@ -1975,7 +1969,7 @@ public sealed class HouseStamperTests
     [Test]
     public async Task A_shorter_wings_roof_stops_against_its_taller_neighbour()
     {
-        var plan = new BuildingPlan([new Wing(0, 0, 10, 6, new WingSpec(StoreysHigh: 2)), new Wing(0, 7, 6, 12, new WingSpec(StoreysHigh: 1))]);
+        var plan = new BuildingPlan([new Wing(ColumnRect.FromLast(0, 0, 10, 6), new WingSpec(StoreysHigh: 2)), new Wing(ColumnRect.FromLast(0, 7, 6, 12), new WingSpec(StoreysHigh: 1))]);
         var style = new HouseStyle
         {
             Storeys = [new Storey { Clear = 4 }, new Storey { Clear = 4 }],
@@ -2022,7 +2016,7 @@ public sealed class HouseStamperTests
     {
         var style = new HouseStyle { Wall = RoomPart.Of(new TurnProbe(angle), 5), Post = null };
         var world = new VoxelWorld();
-        HouseStamper.Stamp(world, 0, 0, width, depth, FloorY, style);
+        HouseStamper.Stamp(world, new BuildingPlan(ColumnRect.FromSize(0, 0, width, depth)), FloorY, style);
 
         // Any course of the wall answers, so a cell the doorway took lower down is still read at the top.
         var inked = new HashSet<(int X, int Z)>();
@@ -2061,7 +2055,7 @@ public sealed class HouseStamperTests
             Roof = new RoofStyle { Pitch = pitch, Overhang = 1, Body = roof, Verge = roof },
         };
         var world = new VoxelWorld();
-        HouseStamper.Stamp(world, 0, 0, 12, 9, FloorY, style);
+        HouseStamper.Stamp(world, new BuildingPlan(ColumnRect.FromSize(0, 0, 12, 9)), FloorY, style);
 
         var wallTop = FloorY + style.WallCourses;
         for (var course = 0; course < overlap; course++)
@@ -2198,7 +2192,7 @@ public sealed class HouseStamperTests
     public async Task A_door_stated_on_a_wings_wall_is_cut_in_the_wall_on_its_line()
     {
         var plan = new BuildingPlan([
-            new Wing(0, 0, 3, 12, new WingSpec()), new Wing(4, 0, 9, 3, new WingSpec()), new Wing(4, 9, 9, 12, new WingSpec()),
+            new Wing(ColumnRect.FromLast(0, 0, 3, 12), new WingSpec()), new Wing(ColumnRect.FromLast(4, 0, 9, 3), new WingSpec()), new Wing(ColumnRect.FromLast(4, 9, 9, 12), new WingSpec()),
         ]);
         var style = new HouseStyle { Doorway = new Doorway { Door = DoorMaterial.Air } };
         VoxelWorld Stamped(int? line)

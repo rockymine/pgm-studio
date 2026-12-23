@@ -132,6 +132,21 @@ public sealed class LayoutCriteriaTests
         await Assert.That(Judged(space, LayoutCriteria.FrontLineShare)).IsEqualTo((shareEnough, shareEnough ? null : Math.Round(zone / 60.0, 3)));
     }
 
+    // Two islands of two teams with two arms each toward the other: 10 blocks and the stated width, half turned or mirrored.
+    [Test]
+    [Arguments(20, "rot_180", null)]
+    [Arguments(20, "mirror_z", 10.0)]
+    [Arguments(12, "rot_180", 12.0)]
+    public async Task A_narrow_front_line_is_fine_where_it_faces_a_wider_one(int wide, string mode, double? found)
+    {
+        var board = new TestBoard(mode).Land(-20, 20, 20, 50, 9).Land(-20, 10, -10, 20, 9).Land(20 - wide, 10, 20, 20, 9)
+            .Spawn(new Rectangle(-4, 38, 4, 46), new Pt(0, 9, 42), 180, Side.North)
+            .Wool(new Rectangle(10, 40, 20, 50), new Pt(15, 9, 45))
+            .Build(new Rectangle(-20, -10, 20, 10));
+        var failed = CriteriaCatalogue.Judge(BoardTestSupport.DrawnSpace(board, 1), LayoutCriteria.FrontLineNarrow).Where(judged => !judged.Met);
+        await Assert.That(failed.Select(judged => judged.Measured).SingleOrDefault()).IsEqualTo(found);
+    }
+
     [Test]
     [Arguments(12, false)]
     [Arguments(20, true)]

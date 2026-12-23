@@ -10,9 +10,6 @@ src/PgmStudio.Api/Endpoints/WorldReadEndpoints.cs	TransectReadEndpoint.HandleAsy
 src/PgmStudio.Build/Composition/Boards/ContactGraph.cs	ContactGraph.RegionZoneFor	1
 src/PgmStudio.Build/Composition/Shapes/CompoundEdges.cs	CompoundEdges.Classify	1
 src/PgmStudio.Build/Composition/Shapes/CompoundEdges.cs	CompoundEdges.TouchesAMouth	1
-src/PgmStudio.Build/Houses/BuildingPlan.cs	Wing.Holds	1
-src/PgmStudio.Build/Houses/RoofField.cs	RoofField.Covers	1
-src/PgmStudio.Build/Houses/RoofField.cs	RoofField.PastVerge	1
 src/PgmStudio.Build/Render/GroundArtefactRead.cs	GroundArtefactRead.Where	3
 src/PgmStudio.Build/Render/GroundArtefacts.cs	Grid.At	1
 src/PgmStudio.Build/Render/GroundArtefacts.cs	Grid.Holds	1

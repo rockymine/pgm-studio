@@ -20,7 +20,7 @@ public sealed class HouseFinishTests
     private static VoxelWorld House(int width, int depth, HouseStyle style)
     {
         var world = new VoxelWorld();
-        HouseStamper.Stamp(world, 0, 0, width, depth, FloorY, style,
+        HouseStamper.Stamp(world, new BuildingPlan(ColumnRect.FromSize(0, 0, width, depth)), FloorY, style,
             doors: [new RoomDoor(Side.North, width / 2, 1)]);
         return world;
     }

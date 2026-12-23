@@ -227,7 +227,7 @@ public sealed class DressingJsonTests
         await Assert.That(house.Wings.Count).IsEqualTo(1);
         var plan = house.Plan();
         await Assert.That(plan).IsNotNull();
-        await Assert.That((plan!.MinX, plan.MinZ, plan.Width, plan.Length)).IsEqualTo((0, 0, 11, 7));
+        await Assert.That(plan!.Bounds).IsEqualTo(ColumnRect.FromSize(0, 0, 11, 7));
     }
 
     /// <summary>
@@ -270,8 +270,8 @@ public sealed class DressingJsonTests
             """);
         var wing = ((HouseProp)doc.Props[0]).Plan()!.Wings[1];
 
-        await Assert.That((wing.StoreysHigh, wing.Pitch, wing.RoofSlab)).IsEqualTo((2, 2, (int?)44));
-        await Assert.That((wing.Form, wing.Ridge, wing.Projects))
+        await Assert.That((wing.Spec.StoreysHigh, wing.Spec.Pitch, wing.Spec.RoofSlab)).IsEqualTo((2, 2, (int?)44));
+        await Assert.That((wing.Spec.Form, wing.Ridge, wing.Spec.Projects))
             .IsEqualTo(((RoofForm?)RoofForm.Hip, (RidgeAxis?)RidgeAxis.AlongZ, true));
 
         // And the round trip is the document: what is written is what reads back.

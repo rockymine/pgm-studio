@@ -27,8 +27,8 @@ public sealed class RoomHousesTests
         var (wings, raised) = RoomHouses.Of(House(new Rectangle(1, 1, 7, 9), new Rectangle(7, 3, 13, 7)), Frame, [new Rectangle(0, 0, 14, 10)], "spawn-red");
 
         await Assert.That(raised).IsEmpty();
-        await Assert.That(wings.Select(wing => (wing.MinX, wing.MinZ, wing.MaxX, wing.MaxZ)))
-            .IsEquivalentTo(new[] { (Frame.MinX, Frame.MinZ, Frame.MaxX - 1, Frame.MaxZ - 1), (7, 3, 12, 6) });
+        await Assert.That(wings.Select(wing => wing.Rect))
+            .IsEquivalentTo(new[] { Frame.Footprint, ColumnRect.FromLast(7, 3, 12, 6) });
     }
 
     [Test]

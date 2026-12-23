@@ -88,6 +88,7 @@ Column.NearestWithin(int,Func<Column,bool>)	A4	The nearest column holds answers 
 Column.Shifted(int,int)	A4	This column moved by dx and dz.	
 Column.Steps(Neighbours)	A4	The offsets a step to a neighbour takes: edges first, then corners.	
 Column.StepsTo(Column)	A4	The fewest steps from this column to other, diagonal steps allowed: the larger of the two axis spans, so a column beside or on a corner is one step away and the column itself none.	
+Column.Toward(Side,int)	A4	The column that many steps from this one the way side faces.	
 Column.implicit((intX,intZ))	A4		geom-manifest,geom-twin
 Column.implicit(Column)	A4		geom-manifest,geom-twin
 ColumnRect	A2	An axis-aligned rectangle of block columns, as a PGM rectangle is: unbounded in height, min inclusive and max exclusive, so its columns are MinX ≤ x < MaxX and MinZ ≤ z < MaxZ and at whole-block bounds its four numbers are the ones a map.xml states.	
@@ -109,6 +110,7 @@ ColumnRect.Depth	A2		geom-manifest
 ColumnRect.FromLast(int,int,int,int)	A2	The rect from its first and last column on each axis.	
 ColumnRect.FromSize(int,int,int,int)	A2	The rect from its min corner and its size along x and z.	
 ColumnRect.Grown(int)	A2	The rectangle with margin columns added on every side.	
+ColumnRect.InFrom(Side,Column)	A2	How many columns in from side a column lies: 0 on the row along that side, negative outside it.	
 ColumnRect.IndexOf(Column)	A2	The place of a column it holds, counted row by row from the low corner, x first.	
 ColumnRect.Intersect(ColumnRect)	A2	The columns both hold, or null when they share none.	
 ColumnRect.IsEmpty	A2	Whether it holds no column.	
@@ -116,6 +118,7 @@ ColumnRect.LastX	A2	The last column on the x axis, one before MaxX.
 ColumnRect.LastZ	A2	The last column on the z axis, one before MaxZ.	
 ColumnRect.LongSide	A2	The span of its longer side, in blocks.	
 ColumnRect.MarginRound(ColumnRect)	A2	The fewest columns between inner and any side, negative where it reaches past one.	
+ColumnRect.Middle(int,int)	A2	The rectangle of that size in its middle, the lower of the two middles where the sizes differ by an odd number.	
 ColumnRect.Scaled(int)	A3	The rect with every bound multiplied by factor, as cells become blocks.	
 ColumnRect.Shifted(int,int)	A2	The rectangle moved by dx and dz.	
 ColumnRect.ShortSide	A2	The span of its shorter side, in blocks.	

@@ -8,9 +8,9 @@ namespace PgmStudio.Build.Tests;
 /// <summary>Which of two wings is the hall, at which end of the wing it lies, and what a plan is complained of.</summary>
 public class WingJointsTests
 {
-    private static readonly Wing Hall = new(0, 5, 9, 9);          // 10 x 5, ridge along x
+    private static readonly Wing Hall = new(ColumnRect.FromLast(0, 5, 9, 9));          // 10 x 5, ridge along x
 
-    private static Wing AlongZ(int minX, int minZ, int maxX, int maxZ) => new(minX, minZ, maxX, maxZ, new WingSpec(Ridge: RidgeAxis.AlongZ));
+    private static Wing AlongZ(int minX, int minZ, int maxX, int maxZ) => new(ColumnRect.FromLast(minX, minZ, maxX, maxZ), new WingSpec(Ridge: RidgeAxis.AlongZ));
 
     private static IReadOnlyList<WingJoint> Joints(params Wing[] wings) => WingJoints.Of(new BuildingPlan(wings));
 
@@ -27,7 +27,7 @@ public class WingJointsTests
 
     [Test]
     public async Task Equal_squares_join_where_their_ridges_cross() =>
-        await Assert.That(Joints(new Wing(0, 5, 4, 9), AlongZ(0, 0, 4, 4)).Single().Hall).IsEqualTo(0);
+        await Assert.That(Joints(new Wing(ColumnRect.FromLast(0, 5, 4, 9)), AlongZ(0, 0, 4, 4)).Single().Hall).IsEqualTo(0);
 
     [Test]
     public async Task A_hall_lies_past_the_one_gable_end_that_faces_it()
@@ -35,9 +35,9 @@ public class WingJointsTests
         var north = Joints(Hall, AlongZ(2, 0, 6, 4));
         var south = Joints(Hall, AlongZ(2, 10, 6, 14));
 
-        await Assert.That((WingJoints.Past(north, 1, -1), WingJoints.Past(north, 1, 1)?.Hall)).IsEqualTo((null, 0));
-        await Assert.That((WingJoints.Past(south, 1, -1)?.Hall, WingJoints.Past(south, 1, 1))).IsEqualTo((0, null));
-        await Assert.That(WingJoints.Past(north, 0, 1)).IsNull();
+        await Assert.That((WingJoints.Past(north, 1, Side.North), WingJoints.Past(north, 1, Side.South)?.Hall)).IsEqualTo((null, 0));
+        await Assert.That((WingJoints.Past(south, 1, Side.North)?.Hall, WingJoints.Past(south, 1, Side.South))).IsEqualTo((0, null));
+        await Assert.That(WingJoints.Past(north, 0, Side.South)).IsNull();
     }
 
     [Test]
@@ -48,7 +48,7 @@ public class WingJointsTests
     [Arguments(WingJointRules.WingOvertops, 0, -1, 6, 4, RidgeAxis.AlongZ)]
     public async Task A_pair_that_makes_no_joint_is_one_complaint_naming_both_wings(string rule, int minX, int minZ, int maxX, int maxZ, RidgeAxis ridge)
     {
-        var wing = new Wing(minX, minZ, maxX, maxZ, new WingSpec(Ridge: ridge));
+        var wing = new Wing(ColumnRect.FromLast(minX, minZ, maxX, maxZ), new WingSpec(Ridge: ridge));
         var complaint = Check(Hall, wing).Single();
 
         await Assert.That((complaint.Rule, complaint.Severity, complaint.Field)).IsEqualTo((rule, Severity.Complaint, "wings"));
@@ -78,7 +78,7 @@ public class WingJointsTests
     [Test]
     public async Task Complaints_follow_the_order_of_the_wings()
     {
-        var findings = Check(Hall, new Wing(0, 0, 9, 4), AlongZ(2, 9, 6, 13));
+        var findings = Check(Hall, new Wing(ColumnRect.FromLast(0, 0, 9, 4)), AlongZ(2, 9, 6, 13));
 
         await Assert.That(string.Join(' ', findings.Select(finding => finding.Rule))).IsEqualTo($"{WingJointRules.SideBySide} {WingJointRules.Overlapping}");
     }

@@ -70,7 +70,7 @@ public static class SpawnStructureStamper
         {
             StructureStamper.StampFoundation(world, ground, frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ, record, spawn);
             foreach (var wing in room.Wings.Skip(1))
-                StructureStamper.StampFoundation(world, ground, wing.MinX, wing.MinZ, wing.MaxX + 1, wing.MaxZ + 1, record, spawn);
+                StructureStamper.StampFoundation(world, ground, wing.Rect.MinX, wing.Rect.MinZ, wing.Rect.MaxX, wing.Rect.MaxZ, record, spawn);
         }
         if (room.Shell is { } shell && frame.Wall > 0)
             HouseRecipe.Place(world, record, spawn, frame, room.FloorY,

@@ -234,7 +234,7 @@ what is gathered here is the parked and dormant slices of the same surface.
   lodge and store (`HYBRID.md`, both in `pgm-studio-mapgen/freeform/lib/studies/dtm-plot/maps/`), and the author's own Millrace houses, cobble walls
   under a slab and cobwebs (`pgm-studio-mapgen/review/rockymine-ruediger-millrace.md`). `docs/tools/sketch.md`.
 
-- [ ] **WE234 — A door is stated, not given to every narrow opening.** `HouseStamper.StampDoors` hangs a wooden
+- [ ] **WE234 — A door is stated, not given to every narrow opening.** `DoorBuilder.Lay` hangs a wooden
   leaf in every one-wide opening, and `RoomFrames.DoorWidth` shifts a stated width by one to centre it on its
   wall. The author's ruling: a door is placed only where it is stated, one leaf per block of opening, and only in
   an opening at least two tall; an opening need not be centred and may sit off to one side of its wall. `HS2`

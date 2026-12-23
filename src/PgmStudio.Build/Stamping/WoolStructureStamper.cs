@@ -75,12 +75,12 @@ public static class WoolStructureStamper
     }
 
     /// <summary>Lays the wool room's foundation and, on a walled frame, its house for <paramref name="thing"/>; answers its filled doorway blocks.</summary>
-    public static IReadOnlyList<(int X, int Y, int Z)> StampShell(VoxelWorld world, WoolStructure room, WorldProvenance record, PieceId thing)
+    public static IReadOnlyList<LaidBlock> StampShell(VoxelWorld world, WoolStructure room, WorldProvenance record, PieceId thing)
     {
         var frame = room.Frame;
         StructureStamper.StampFoundation(world, room.Ground, frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ, record, thing);
         foreach (var wing in room.Wings.Skip(1))
-            StructureStamper.StampFoundation(world, room.Ground, wing.MinX, wing.MinZ, wing.MaxX + 1, wing.MaxZ + 1, record, thing);
+            StructureStamper.StampFoundation(world, room.Ground, wing.Rect.MinX, wing.Rect.MinZ, wing.Rect.MaxX, wing.Rect.MaxZ, record, thing);
         return room.Shell is { } shell && frame.Wall > 0
             ? HouseRecipe.Place(world, record, thing, frame, room.FloorY, shell, WoolColors.DamageOf(room.WoolSlug), room.Wings, room.Symmetry)
             : [];
