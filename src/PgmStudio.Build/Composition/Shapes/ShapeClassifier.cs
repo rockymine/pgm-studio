@@ -3,11 +3,6 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Composition.Shapes;
 
-/// <summary>The open (room-free) read of a corridor by rectilinear topology: <see cref="I"/> straight,
-/// <see cref="L"/> one bend, <see cref="Z"/> two bends, <see cref="Complex"/> ≥3 bends; <see cref="Plaza"/> a
-/// chunk right at the room, <see cref="None"/> no terrain corridor.</summary>
-public enum LaneRead { I, L, Z, Complex, Plaza, None }
-
 /// <summary>
 /// The canonical shape classifier — one decision tree over the terrain, read <b>width-independently</b> (nothing
 /// keys off the absolute width of any piece; uniform scaling and per-piece thickness never change the family).
@@ -31,9 +26,6 @@ public enum LaneRead { I, L, Z, Complex, Plaza, None }
 /// than itself (terrain reaches past the room's footprint on the perpendicular diagonal); <b>H</b> caps the
 /// room on a room-run stub its own width, lifting it off the crossbar. One extra piece (the stub) is the
 /// whole difference.</para>
-///
-/// <para><b>Open read.</b> <c>ClassifyOpen</c> is the room-free variant — the same reflex-corner read
-/// on the thin corridor the room caps, self-delimited at any hub/plaza, returning a <see cref="LaneRead"/>.</para>
 /// </summary>
 public static class ShapeClassifier
 {
@@ -97,25 +89,6 @@ public static class ShapeClassifier
         if (ParallelArms(comp, terrain, room))
             return (FlushOnBar(terrain, box) ? CompoundForm.U : CompoundForm.H, width);
         return (terrain.HasFold() ? CompoundForm.Scythe : CompoundForm.Z, width);
-    }
-
-    /// <summary>Classify the open corridor a <paramref name="room"/> caps within a single unit's
-    /// <paramref name="filled"/> terrain. The lane width <c>W</c> is the first cross-section; a cell is a
-    /// JUNCTION if it sits in a filled <c>(W+1)×(W+1)</c> block (wider than the corridor); the non-junction
-    /// terrain reached from the room is the corridor, and its bends are the read. The width answered is the
-    /// narrowest cross-section as measured; the trace takes it clamped to the lane widths the vocabulary has.</summary>
-    public static (LaneRead Read, int Width) ClassifyOpen(Columns filled, Columns room)
-    {
-        var seeds = filled.Except(room).Intersect(room.Grown(1));
-        if (seeds.IsEmpty) return (LaneRead.None, 0);
-
-        var across = seeds.Min(filled.WidthAt);
-        var traced = LaneWidth(filled, seeds);
-        var lane = filled.Except(room).Except(filled.Squares(traced + 1)).Reached(seeds);
-        if (lane.IsEmpty) return (LaneRead.Plaza, across);
-
-        int bends = lane.Bends();
-        return (bends == 0 ? LaneRead.I : bends == 1 ? LaneRead.L : bends == 2 ? LaneRead.Z : LaneRead.Complex, across);
     }
 
     /// <summary>The lane width a compound is read at: the narrowest of <paramref name="seeds"/>' widths across
@@ -200,18 +173,6 @@ public static class ShapeClassifier
         if (right < bounds.MaxX) best = Math.Max(best, Parts(bounds with { MaxX = right }));
         return best;
     }
-
-    /// <summary>The lower-case string name of a <see cref="LaneRead"/> (<c>I</c>/<c>L</c>/<c>Z</c>/
-    /// <c>complex</c>/<c>plaza</c>/<c>none</c>), the board deriver's wool-lane measurable.</summary>
-    public static string LaneName(LaneRead read) => read switch
-    {
-        LaneRead.I => "I",
-        LaneRead.L => "L",
-        LaneRead.Z => "Z",
-        LaneRead.Complex => "complex",
-        LaneRead.Plaza => "plaza",
-        _ => "none",
-    };
 
     private static bool Touches(Columns terrain, ColumnRect strip) => Columns.Of(strip).Overlaps(terrain);
 

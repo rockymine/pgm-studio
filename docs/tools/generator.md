@@ -162,7 +162,7 @@ milli and 8730 at centi — its corridor width in blocks — 12 · 14 · 16 · 1
 approach one rung under — and its wool count: one a team at nano, two from micro up, sometimes three. Beside
 the ladders sit roughly a dozen sampling weights — how often a wool bends, how often a bent wool is a donut, how often a big
 square hub takes the donut — which steer the output's character more than anything else in the generator and
-are, by `docs/generator/audit.md`'s own account, the least principled part of the model.
+answer to no measurement.
 
 What that produces is measurable rather than arguable, and the feed reports it. Every response carries an
 `observed` tally of the forms the library holds for the band and symmetry, counted **before** the filters, so
@@ -437,11 +437,6 @@ up to three stones, astride the axis or as a facing pair of ranks (`docs/generat
 richer middle than that row. The one variation in the band itself is the split, drawn on about a third of
 laterally-flipping boards and granted only where the face can host it: a granted split carries no stone, its
 bay being the island, and a refused one carries the single rank its empty gap has room for.
-
-**The drawer's hard-term list is structurally unreachable.** The browse endpoint evaluates with the same
-profile the composer's acceptance gate used, so a board with a hard violation was already resampled away:
-across 300 cards at twenty players, none carried one. The panel is honest but dead, and a board that reaches
-the feed carries soft distance only.
 
 **The census counts boards, not seeds.** Re-sieving the same request re-scans seeds already counted and adds
 them again, so the denominator inflates across a long session of chip-toggling. The proportions stay right;

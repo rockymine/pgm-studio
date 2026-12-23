@@ -53,12 +53,12 @@ public static class BoardReading
         for (var island = 0; island < board.Islands.Count; island++)
             Add(BoardRegions.Island, anchored[island], board.Islands[island]);
         for (var island = 0; island < board.Islands.Count; island++)
-            if (board.SteppingKind[island] is { Length: > 0 } reach)
-                Add(BoardRegions.SteppingStone, reach == "team" ? TeamOf(board.Islands[island]) : null, board.Islands[island]);
-        foreach (var run in board.FrontlineRuns)
-            Add(BoardRegions.FrontLine, TeamOf(run.Edges.Select(edge => ((int, int))edge.Inside)), run.Edges.Select(edge => ((int, int))edge.Inside), run.Edges);
+            if (board.Stones[island] is not StoneReach.NoStone and var reach)
+                Add(BoardRegions.SteppingStone, reach == StoneReach.OneTeam ? TeamOf(board.Islands[island]) : null, board.Islands[island]);
+        foreach (var front in board.Fronts)
+            Add(BoardRegions.FrontLine, TeamOf(front.Select(edge => ((int, int))edge.Inside)), front.Select(edge => ((int, int))edge.Inside), front);
 
-        var joining = board.Zones.Where(zone => zone.Kind == "front-front").ToList();
+        var joining = board.Zones.Where(zone => zone.Joins == ZoneJoin.Teams).ToList();
         for (var index = 0; index < joining.Count; index++)
         {
             var (zone, number) = (joining[index], index + 1);
@@ -72,10 +72,10 @@ public static class BoardReading
             foreach (var (lane, door, entered) in Lanes(board, intent, room, owner))
                 Add(BoardRegions.Lane, owner, lane.Select(cell => ((int, int))cell), door, entered);
         }
-        foreach (var zone in board.Zones.Where(zone => zone.Kind is "intra" or "self"))
+        foreach (var zone in board.Zones.Where(zone => zone.Joins == ZoneJoin.OwnSide))
             Add(BoardRegions.IsolationCut, TeamOf(LandBeside(board, zone.Cells, zone.Owned).Select(edge => ((int, int))edge.Inside)), zone.Cells);
-        foreach (var hole in board.Voids)
-            Add(BoardRegions.Hole, null, hole.Cells);
+        foreach (var hole in board.Holes)
+            Add(BoardRegions.Hole, null, hole.Select(column => (column.X, column.Z)));
         if (joining.Count > 0)
             Add(BoardRegions.MiddleZone, null, joining.SelectMany(zone => zone.Cells));
         return regions;
@@ -89,7 +89,7 @@ public static class BoardReading
             Columns.Of(intent.Spawns.Where(of).Select(spawn => Column.CellHolding(spawn.Point.X, spawn.Point.Z, board.Cell)));
         var fronts = new[]
         {
-            Set(board.FrontlineRuns.SelectMany(run => run.Edges).Select(edge => ((int, int))edge.Inside)).Intersect(island),
+            Set(board.Fronts.SelectMany(front => front).Select(edge => ((int, int))edge.Inside)).Intersect(island),
             Columns.Where(island.Bounds, cell => island.Contains(cell) && cell.Beside().Any(beside => board.Build.Contains(beside))),
             Spawns(spawn => spawn.Team != owner).Intersect(island),
         }.FirstOrDefault(found => !found.IsEmpty) ?? Columns.Empty;
