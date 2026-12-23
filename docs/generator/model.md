@@ -80,8 +80,8 @@ put in it.
 The steps, in order. A **request** is players per team, team count, symmetry and a seed — no geometry
 (§2). The **budget** turns the player count into land and footprint targets and the board's extent
 (§2). **Allocation** draws typed box footprints and seats each on the hub's real free surface,
-producing boxes and the joints between them (§5). **Filling** emits the hub first as the constraint
-source, and each neighbour consumes the offer on its own joint (§4, §5). The **carve** derives the mid
+producing boxes and the joints between them (§5). **Filling** lays the hub's form first, then a form in
+each box that lies against it (§4, §5). The **carve** derives the mid
 band from the frontline faces (§5). **Assembly** turns labeled pieces into a plan, and the labels drop
 here (§3). What comes next never looks at the plan directly: **derivation** reads it back as terrain
 and works out what the board actually is — islands, what links them, which voids are enclosed, where
@@ -561,12 +561,12 @@ What that buys is at the reading end: identity can be taken in two independent r
 and room placement above, and that is what lets one compound serve several finished shapes.
 
 The docking law is one table over parts: the `room` never docks, the `entry` is the docking edge, and
-every other part is internal. A hub or front line carries neither, so the gate's check runs where a wool or
-spawn box docks; the hub publishes offers and the front line returns its face edge directly.
+every other part is internal. A hub or front line carries neither, so the check runs where a wool or
+spawn box docks.
 
 ### 4.5 Which forms each kind may take
 
-A box kind does not admit every form. Each kind draws from its own menu, `FillMenu.For(kind)`, and the menus
+A box does not take every form. Each role draws from its own menu, `FillMenu.For(role)`, and the menus
 differ because the four boxes do different work on a map. The order of each menu is part of the sampling
 contract: a draw resolves against the list by index.
 
@@ -825,8 +825,7 @@ the two drifting apart.
 
 Composition takes a budget and returns one team unit with terrain in it. It runs in two halves that
 must not be confused. **Allocation** decides structure and position while nothing is yet made of
-anything: it begins with a budget and ends with a `BoxLayout` — typed boxes and the joints between
-them — and everything it produces is a rectangle in plan cells. **Filling**
+anything: it begins with a budget and ends with the boxes of one team, each with its role — and everything it produces is a rectangle in plan cells. **Filling**
 then puts terrain inside those rectangles, deciding only what allocation left open.
 
 The order matters more than any individual rule in it, because each step consumes what the previous
@@ -865,10 +864,10 @@ already spoken for, and the unit grows back from a boundary it does not get to m
 The band's land buys two things. A tenth of it is the **mid's**, held back before the unit is sized at all,
 and because both units give up the same tenth the crossing's own allowance is a fifth of one team's budget —
 one piece of ground both teams paid for and both stand on. What is left, nine tenths, is the unit's, and that
-is what the ledger below spends. The board's whole land is unchanged by the split: it moves from the halves
+is what the boxes below spend. The board's whole land is unchanged by the split: it moves from the halves
 into the middle rather than leaving the board.
 
-The unit's land budget is a ledger, opened once per attempt and debited as each box is sized. The spawn, the
+Each role has a size limit stated as a share of the land its team spends (`ComposerNumbers`). The spawn, the
 frontline and each wool claim a **fixed share** of it — a frontline is the ground the mid is met on and
 takes about a fifth, each wool about an eighth, and a spawn is not a share at all but a box, costing
 what a room and a run-up cost at the map's corridor width. **The hub takes what is left**, never under
@@ -916,9 +915,8 @@ end to end. A ring or a U offers an edge broken into two runs with a hole betwee
 yields no run at all over its stretch. This is what stops a neighbour docking an empty stretch of an
 L-shaped hub's bounding box and meeting the real compound only at a corner.
 
-Each run is published as an **offer**, carrying the width that run can support — a capacity derived
-from its own length. The offer bounds the search rather than filtering its output: a seat that would
-put a neighbour where the hub has no material is never proposed, not proposed and rejected.
+The runs bound the search rather than filtering its output: a seat that would put a neighbour where the hub
+has no material is never proposed.
 
 ### 5.5 What the unit asks for
 
@@ -1116,22 +1114,15 @@ partition is a set of claims on land and space, not a tiling. What that costs is
 longer be assumed from the rectangles alone: a joint is asserted **only where two footprints genuinely
 abut**, and an overlap by itself connects nothing.
 
-When a seat survives, two things are written into the partition. The box goes in, carrying its
-rectangle and its share of the land budget. A joint records the **abutment** — the interval where the
-two rectangles actually touch, obtained by intersecting them — and the **grant**, the corridor width
-this consumer was given across that abutment.
-
-The grant is not the host's offer travelling forward, and the two carry different quantities. An offer
-publishes a **capacity**, whose width comes from the length of the run it sits on; a grant records a
-**selection**, whose width is chosen per consumer kind — a wool reads the narrow wool lane, a spawn or
-frontline the map's lane width. One run can carry two docks at two widths, which is why the grant is
-per joint and why the filler reads a neighbour's width from its own joint rather than from the edge.
+A joint is read off the rectangles alone: the stretch where a box and its hub touch (`RectLayout`). The width a
+neighbour builds to is its role's: a wool the wool lane, a spawn or front line the lane of the map. It rides on
+the box.
 
 Four along-extents therefore exist at a single dock, and they coincide only in the simple case: the
-request's along, the shape's entry, the geometric abutment, and the granted width. They come apart at
-exactly the two docks worth understanding — an overhang wool, whose entry is narrower than its box,
-and the frontline, whose face may exceed the hub's edge so the abutment is clipped narrower than the
-box. Of the four, the abutment is the only one describing something a player can walk through.
+request's along, the shape's entry, the shared stretch, and the lane width. They come apart at
+exactly the two docks worth understanding — a wool docked by its entry, whose entry is narrower than its box,
+and the frontline, whose face may exceed the hub's edge so the shared stretch is clipped narrower than the
+box. Of the four, the shared stretch is the only one describing something a player can walk through.
 
 ### 5.11 What the filler still decides
 
@@ -1143,7 +1134,7 @@ Most of the fill is already determined. The hub re-emits the compound the alloca
 widths and arm layout, because a compound sampled twice would not agree with itself. A **wool** re-emits
 the exact form it was seated as, and must not re-pick: the box was positioned for *that* form's
 entry, so a different form of the same footprint would put its entry somewhere the seat never
-cleared. What each neighbour builds to is likewise fixed — the width its own joint was granted.
+cleared. What each neighbour builds to is likewise fixed — the lane width of its role.
 
 Two kinds genuinely choose at fill time, and both choose within what was granted. A **spawn** picks
 among the profiles that fit at its granted width. A **frontline** picks a form that answers the hub's:
@@ -1474,12 +1465,10 @@ how good the result **reads**.
 | Kind | Is | Exemplar |
 |---|---|---|
 | **fact** | an observation off geometry, no policy | `BoxEdgeInterface.Intervals`, the negative-space classes, `FrontlineRuns` |
-| **menu** | a generative allowlist — what may be *chosen* (empty = a directed signal) | `FillMenu.For`, `FillMenu.Rows`, `FillProfiles.Families` |
-| **fit gate** | does the choice fit the box | `ShapeEmitter.MinBox`, `FillProfiles.Fits` |
+| **menu** | a generative allowlist — what may be *chosen* (empty = a directed signal) | `FillMenu.For` |
+| **fit gate** | does the choice fit the box | `ShapeEmitter.MinBox` |
 | **demand** | a shape's requirement *on its environment* (inbound) | no live type — see below |
-| **offer** | what a shape imposes *outward*: the intervals it invites neighbours onto, and how wide | `EdgeOffer` |
-| **veto** | a never-attach mark | `PartDockRole.NeverDock` |
-| **gate** | the hard legality check applying demand, offer and veto, with a **directed rejection** | `DockingGate` → `DockRejection` |
+| **joint** | the rule between two forms that lie against each other | `DockCriteria`, judged by `Docks` |
 | **knob** | a free parameter *within* legality — never changes identity | entry shift, attachment width, arm placement |
 | **target** | a **per-request, prescriptive** constraint a compose holds and verifies | none live |
 | **limit** | the least and the greatest value a measure is held to; a soft term scores the distance outside it | `Limit`, stated on each `SoftTerm` |
@@ -1487,13 +1476,7 @@ how good the result **reads**.
 | **law** | the id-bearing author rule the mechanisms implement | `rules-history.md` — FR6, CT9, BZ8 |
 | **doctrine** | a meta-rule about where rules may live | "the labels drive, the deriver verifies" |
 
-Two of those distinctions carry most of the weight.
-
-**Demand against offer is the direction of the arrow.** An approach *demands*: its entry has to find a
-host, and that requirement points outward at the world. A hub or a frontline *offers*: its runs
-dictate where neighbours may land and how wide, which is what makes it the constraint source. Confusing
-the two inverts who is obliged to whom. The word demand is now the model's alone — the allocator's
-outbound sizing type is a request, renamed precisely so that demand keeps only the inbound sense.
+One of those distinctions carries most of the weight.
 
 **Target against band is prescription against description.** A band says *authored maps run one to
 seven frontline runs*; a target says *this compose wants exactly two, connected*. Bands score a
@@ -1600,32 +1583,29 @@ Where each concept lives (paths under `src/PgmStudio.Build/Composition/` unless 
 | Piece | Path | What |
 |---|---|---|
 | `Composer` | `Composer.cs` | `Compose(ComposeRequest)` — the entry point: envelope → crossing → allocate → fill → carve → wall → assemble, gated by the evaluator's hard terms on the compiled sketch (`Gate`). |
-| `TeamUnitAllocator` | `TeamUnitAllocator.cs` | the allocate entry point: hub size, hub position (the unit's only absolute rect) and hub-form choice → `BoxLayout`. |
-| `UnitTuning` | `UnitTuning.cs` | the size ladders, the shape mix, the seat clearances, and the placement plan (`UnitPlan`) they feed. |
-| `UnitRequests` · `NeighbourRequest` · `DockStyle` | `UnitRequests.cs` | what hangs off the hub, sized coordinate-free, and the dock style each request implies. |
-| `UnitSeating` · `FullMouthDock` | `UnitSeating.cs` | requests → seats, under the three dock rules (full mouth · overhang · contact patch). |
-| `SeatGeometry` | `SeatGeometry.cs` | The edge arithmetic a seat reads: projection onto an edge, clearance, the hub joint each dock records. |
-| `TeamUnitFiller` | `TeamUnitFiller.cs` | fills the `BoxLayout` hub-first (offer consumption), every box with a `Compound`, laid as the `TeamUnit`'s pieces; faces the spawn into the hub. |
-| `WallPlacer` · `ComposedWall` | `WallPlacer.cs` | one defence wall per wool approach and two round a donut's hole, cutting a straight lane where the seam needs it (§5.14). |
-| `TeamUnit` · `UnitPiece` | `TeamUnit.cs` | the composed unit records (pieces with `Part`/`Box` labels, the spawn and wool `Marker`s), and `UnitPieces.Lay`, which lays a filled compound onto the board. |
+| `TeamUnitAllocator` | `Unit/TeamUnitAllocator.cs` | lays out the boxes of a team: the hub, then the spawn, the wools and the front line against it. |
+| `ComposerNumbers` | `ComposerNumbers.cs` | every size, share and chance of the composer, by role. |
+| `UnitPlan` · `UnitRequests` · `HubDesign` · `WoolDesign` | `Unit/`, `Boxes/` | the drawn part: the side of each box, its size and its form. |
+| `UnitSeating` · `LaidHub` · `FrontLineSeat` | `Unit/` | the place of each box against the ground of the hub. |
+| `TeamUnitFiller` | `Unit/TeamUnitFiller.cs` | lays a form in each box, the hub first, and faces the spawn into the hub. |
+| `WallPlacer` · `WoolApproach` · `WallSeam` | `Unit/` | one defence wall before each wool and two round a hole, a straight lane cut in two where the wall stands on it (§5.14). |
+| `TeamUnit` · `UnitPiece` | `Unit/TeamUnit.cs` | the composed unit records (pieces with `Part`/`Box` labels, the spawn and wool `Marker`s), and `UnitPieces.Lay`, which lays a filled compound onto the board. |
 | `Envelope` → `ComposeEnvelope` | `Envelope.cs` | the budget: player count → land-per-team, board extent, unit bounds (§2.2). |
 | `ComposeRequest` | `ComposeRequest.cs` | the compose input, validated at construction (§2.1). |
-| `UnitPlacement` | `UnitPlacement.cs` | re-anchors the finished unit on its **face** before the band is derived. |
-| `WoolBoxEmitter` | `WoolBoxEmitter.cs` | the wool binding over `ShapeEmitter` — fits a form to a wool box and returns its compound. |
-| `SpawnBoxEmitter` | `SpawnBoxEmitter.cs` | the spawn binding: profile {I, L} + `Fill`, returning the compound whose room the spawn stands in. |
-| `HubBoxEmitter` | `HubBoxEmitter.cs` | the **hub**: `Fill` builds its compound, with no room, and `Offers` reads the per-run `EdgeOffer`s it publishes as the constraint source. |
-| `FrontlineBoxEmitter` | `FrontlineBoxEmitter.cs` | the **front line**: a compound with no room whose spine docks the hub and whose arm-tips are the face toward the axis. |
-| `EdgeOffer` | `Boxes/EdgeOffer.cs` | the **offer**: where a neighbour may attach, and at what width (§7). |
-| `FillMenu` · `FillProfiles` | `Boxes/FillMenu.cs`, `Boxes/FillProfiles.cs` | each box kind's menu (`FillMenu.For(kind)`), the wool menu gated by width (`FillMenu.Rows`), and the footprint fit gate (`FillProfiles.Fits`). |
-| `BoxFiller` | `Boxes/BoxFiller.cs` | the one profile-gated fill entry point over a positioned `Box`: the compound, or the `FillRejection` saying why not (the spine G63 drives). |
-| `BoxInterfaces` | `Boxes/BoxInterfaces.cs` | the valid-edges data model: `Of` reads a box's edges off the shape as `BoxEdgeInterface` **facts** (span + the template parts on each edge) — it observes; the docking *rules* over the facts are the `DockingGate`. |
-| `DockingGate` | `Boxes/DockingGate.cs` | the compose-side docking gate: `PartDockRole` (room→never-dock, entry→docking, rest→internal) + the verdict over the `BoxEdgeInterface` parts. A dock is legal iff it lands on an entry and seals no wool — no per-form imperative code, shape-relative. Every form now docks through a **single mouth**, so the verdict reads only the edge's parts, never a form name. Not an `ILayoutTerm`. |
-| `BoxLayout` | `Boxes/BoxLayout.cs` | one team's boxes and joints: typed `Box`es + `BoxJoint`s, with hard invariants (`Valid`) and `Of` the derive-side mirror reading the layout a team unit implies (`SharedEdge` finds the abutment intervals). The typed target the partition-first allocator (G63) emits; boxes may overlap, joints assert only real abutments. |
-| `MidCarver` | `MidCarver.cs` | the mid: the crossing's half-gap, the flush hull-exact build band, and the row of shared stones standing astride the axis inside it. |
-| `ComposedBoard` | `ComposedBoard.cs` | the composer's working board, in memory only: pieces, the mid band, the spawn and wool markers, the walls. Its role word set, `PieceRoles`, is `PgmStudio.Vocabulary`'s. |
-| `ContactGraph` | `ContactGraph.cs` | the composed board's connectivity (rect layer): `ContactKind`, `Contact`, `BuildRegion`, `GapLink`, `InterfaceSegment`, `FrontlineEdge`, islands. |
-| `BoardVoids` · `PieceDoors` | `BoardVoids.cs`, `PieceDoors.cs` | the compile's buffer over every enclosed void, and the walls a spawn or wool room opens through. |
-| `BoardCompiler` · `ComposedSketch` | `BoardCompiler.cs`, `ComposedSketch.cs` | the composer's last stage: the board compiled to the sketch layout and intent it is handed over as. |
+| `UnitPlacement` | `Unit/UnitPlacement.cs` | re-anchors the finished unit on its **face** before the band is derived. |
+| `WoolBoxEmitter` | `Boxes/WoolBoxEmitter.cs` | the wool binding over `ShapeEmitter` — fits a form to a wool box and returns its compound. |
+| `SpawnBoxEmitter` | `Boxes/SpawnBoxEmitter.cs` | the spawn binding: profile {I, L} + `Fill`, returning the compound whose room the spawn stands in. |
+| `HubBoxEmitter` | `Boxes/HubBoxEmitter.cs` | the **hub**: `Fill` builds its compound, with no room. |
+| `FrontlineBoxEmitter` | `Boxes/FrontlineBoxEmitter.cs` | the **front line**: a compound with no room whose spine docks the hub and whose arm-tips are the face toward the axis. |
+| `FillMenu` | `Boxes/FillMenu.cs` | the forms a box of each role takes. |
+| `BoxFiller` · `FillFindings` | `Boxes/` | the form laid in a wool box, or the findings that say why not. |
+| `BoxInterfaces` | `Boxes/BoxInterfaces.cs` | the sides of a box read off its form: the stretch each piece takes on it, and its part. |
+| `Docks` | `Boxes/Docks.cs` | whether a form may lie against its hub at a side, judged by `DockCriteria`. |
+| `MidCarver` | `Crossing/MidCarver.cs` | the mid: the crossing's half-gap, the flush hull-exact build band, and the row of shared stones standing astride the axis inside it. |
+| `ComposedBoard` | `Boards/ComposedBoard.cs` | the composer's working board, in memory only: pieces, the mid band, the spawn and wool markers, the walls. Its role word set, `PieceRoles`, is `PgmStudio.Vocabulary`'s. |
+| `ContactGraph` | `Boards/ContactGraph.cs` | the composed board's connectivity (rect layer): `ContactKind`, `Contact`, `BuildRegion`, `GapLink`, `InterfaceSegment`, `FrontlineEdge`, islands. |
+| `BoardVoids` · `PieceDoors` | `Boards/BoardVoids.cs`, `Boards/PieceDoors.cs` | the compile's buffer over every enclosed void, and the walls a spawn or wool room opens through. |
+| `BoardCompiler` · `ComposedSketch` | `Boards/BoardCompiler.cs`, `Boards/ComposedSketch.cs` | the composer's last stage: the board compiled to the sketch layout and intent it is handed over as. |
 
 **Gates** (`dotnet run <path>` — a file-based script; see `CLAUDE.md` on the runfile cache before
 measuring a `src/` change). Looking at a composed board is the studio's job, not a script's.

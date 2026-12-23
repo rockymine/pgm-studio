@@ -67,7 +67,7 @@ changing several at once made the boards worse.
 
 - **G281 — An approach may raise its arm: an `I` or `L` seated at the hub's far edge, facing the way the spawn
   faces.** Every approach leaves the hub sideways. Seat it at the end of a lateral edge nearest the back, turned
-  so its run heads toward the back, as a variety draw in `UnitRequests.WoolRequest` and `UnitSeating`.
+  so its run heads toward the back, as a variety draw in `WoolDesign.Draw` and `UnitSeating`.
   `docs/generator/model.md` §5.5–5.6.
 
 - **G282 — On an L-shaped hub with the spawn at the back, the short arm takes a long `I` turned so its wool
@@ -84,25 +84,16 @@ changing several at once made the boards worse.
 
 ## Seating: where each box docks on the hub
 
-- **G124 — What the seat-separation law measures.** `SeatGeometry.TooClose` inflates **box envelopes**
+- **G124 — What the seat-separation law measures.** `UnitSeating` keeps a lane between **boxes**
   (corner-inclusive), so a donut's void margins make it over-reject placements whose emitted **terrain** keeps
   the gap — the hole-hub exemplar's donut box passes 1 cell from the spawn box while its terrain keeps 2. Decide
-  the measurand — envelope, emitted terrain, or terrain with a margin — and align `SeatOverhang`/`SeatInRuns`
-  blocking on it.
+  the measurand — envelope, emitted terrain, or terrain with a margin — and align `UnitSeating`
+  with it.
 
 - **G139 — The seat-separation law has no rule id.** It is a live, load-bearing composer law (`model.md` §5,
   *What keeps neighbours apart*, enforced in the allocator's seat step and surfaced through a `Contracts` DTO) that `rules-history.md` does not mention, so nothing can cite it and no evaluator term scores it. Give
   it an id in the LN or WL family, or state why it is mechanism rather than law; `G124` is what it measures.
 
-- **B41 — Should a host's published capacity bound the grant it hands out?** An offer's `Width` is a *capacity*
-  derived from the run's length and a joint's `BoxJoint.Width` a *selection* made per consumer kind, and the two
-  are unlinked: `Seat` reads the hub's offers, keeps only their intervals as its **runs** and drops the published
-  width, then `SeatGeometry.HubJointFrom` gives a width taken from the demand's kind (the band's wool corridor
-  for a wool, its map corridor otherwise). So a hub can grant a corridor **wider than the run it sits on claims to
-  support** and nothing objects. Either capacity is advisory — the consumer knows its own lane — or the grant is
-  clamped to the offer, in which case a narrow run demotes a consumer's lane width and some docks that succeed
-  would not. **Measure first**: how often the granted width exceeds the published capacity of the run it lands
-  on. Never makes this documentation; often makes it a gate the composer is missing.
 
 - **G166 — Seating prefers the canonical arrangement.** `UnitSeating` chooses which hub edge each neighbour
   request seats on and takes no view on the combination, so three boards in four come out lopsided (`G165`).
@@ -181,8 +172,8 @@ changing several at once made the boards worse.
   `model.md` §4 describes them; the gap is the plumbing, not the geometry.
 
 - **G146 — Two families are in the vocabulary but never on a board.** The emitter builds eight room-capped
-  families and the composer puts six on boards. **Z** is on the wool menu (`FillMenu.For(BoxKind.Wool)`) and
-  `BoxFiller` fills it, but `UnitRequests.WoolRequest` never draws it — the rich branch picks donut, then
+  families and the composer puts six on boards. **Z** is on the wool menu (`FillMenu.For(TeamRoles.Wool)`) and
+  `BoxFiller` fills it, but `WoolDesign.Draw` never draws it — the rich branch picks donut, then
   U/H/clamp, else L, and the fallbacks are I. **Scythe** is excluded from the wool menu with a stated reason (its
   bay's mouth is its docking edge, so a flush dock seals it into WL8's forbidden enclosed void), with the
   elevation alternative as `G81`. Two decisions: give the sampler a Z draw or drop Z from the wool menu, the second
@@ -198,7 +189,7 @@ changing several at once made the boards worse.
   `AttachmentWidth`, and the law binds at allocation.
 
 - **G131 — Per-part width beyond the ring.** `G129` generalized the four walls of a ring; the rest of a board is
-  one lane width per band (`UnitTuning.WoolLaneWidth`, `Box.HubLaneWidth`). The open cases are the parts docked
+  one lane width per band (`ComposerNumbers.WoolLane`, `ComposerNumbers.Lane`). The open cases are the parts docked
   onto a ring, which keep a plain lane width — the P's overhanging bar, the G's L-upright, the double-hole's U —
   plus the approach lanes and the frontline's spine. `G105` owns the per-piece width knob for hub compounds and
   `G82` entry widening for wool approaches; this is the generalization those are special cases of, and the
@@ -493,8 +484,8 @@ separate datasets, joined only at analysis time.
 - **G189 — Draw a box, say what goes in it, and the composer fills it.** An author or an agent draws a rectangle,
   names a family, and the composer emits the unit inside it — its own vocabulary reached from outside, bounded,
   verifiable against the box's own gates, and unable to spread across the rest of the board. Most of it exists:
-  `GET /api/shapes/probe` emits one family's knob combination through `BoxFiller`, profile check and docking gate
-  included, and answers with the shape or a directed `FillRejection`; `/api/shapes/probe/schema` serves each
+  `GET /api/shapes/probe` emits one family's knob combination through `BoxFiller`, the check of its dock
+  included, and answers with the shape or the findings that say why not; `/api/shapes/probe/schema` serves each
   family's knob surface and minimum box; and the in-mix tier of `GET /api/shapes/catalog` is exactly the set the
   composer samples. What is new is the stamp — the emission written into a map's sketch as shapes at the
   rectangle's origin, producible by construction. The vocabulary is the limit and it is uneven: wool approaches
