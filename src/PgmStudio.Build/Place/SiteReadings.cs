@@ -9,7 +9,7 @@ using PgmStudio.World;
 
 namespace PgmStudio.Build;
 
-/// <summary>What the recipes that depend on their surroundings are told of them. None of these writes a block.</summary>
+/// <summary>What the recipes that depend on their surroundings are told of them.</summary>
 public static class SiteReadings
 {
     /// <summary>An approach wall: from the floor of its layer over the highest ground it crosses.</summary>

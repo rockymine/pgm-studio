@@ -416,7 +416,11 @@ public static class SymmetryExpander
         return new Pt(x, anchor.Y, z);
     }
 
-    private static BlockSize? TransformSize(BlockSize? size, Fold fold, int k) => size is { } stated ? fold.ImageTurn(k).Size(stated) : null;
+    private static BlockSize? TransformSize(BlockSize? size, Fold fold, int k)
+    {
+        if (size is not { } stated) return null;
+        return fold.ImageTurn(k).Transposes() ? stated with { Width = stated.Depth, Depth = stated.Width } : stated;
+    }
 
     private static Pt TransformBlock(Pt p, Fold fold, int k)
     {

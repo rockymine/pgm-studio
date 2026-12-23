@@ -20,7 +20,7 @@ public readonly record struct ColumnCourse(Column At, int Course);
 /// <summary>What a monument states, in its own frame.</summary>
 /// <param name="Size">Its extent.</param>
 /// <param name="Core">The bedrock centre inside it, or null for a solid one.</param>
-/// <param name="Float">The air between it and the ground over its plate, or null where it stands in the ground without one.</param>
+/// <param name="Float">The air over its plate, or null without a plate.</param>
 /// <param name="Layer">The layer it stands on, or null for the ground.</param>
 public sealed record DestroyableSettings(BlockSize Size, BlockSize? Core = null, int? Float = null, string? Layer = null) : IOnLayer;
 
@@ -36,7 +36,7 @@ public sealed record CoreSettings(int Size, int Height, int Shell, bool OpenTop 
 /// <param name="Size">The edge of its pad.</param>
 /// <param name="Shape">The shape of its pad, a <see cref="ControlPointShapes"/> word.</param>
 /// <param name="Layer">The layer it stands on, or null for the ground.</param>
-/// <param name="Falls">How far the ground lies under each column of the pad, or null where it is not read.</param>
+/// <param name="Falls">How far the ground falls under each column, once read.</param>
 public sealed record ControlPointSettings(int Size, string Shape, string? Layer = null, IReadOnlyList<ColumnCourse>? Falls = null) : IOnLayer;
 
 /// <summary>What an iron cube states.</summary>

@@ -99,9 +99,6 @@ public static class Turns
         return ((int)Math.Floor(px), (int)Math.Floor(pz));
     }
 
-    /// <summary>A size after the turn, its width and depth swapped by a quarter turn.</summary>
-    public static BlockSize Size(this Turn turn, BlockSize size) => turn.Transposes() ? size with { Width = size.Depth, Depth = size.Width } : size;
-
     /// <summary>A rectangle after the turn about the centre, unrounded.</summary>
     public static Rectangle RectAbout(this Turn turn, Rectangle rect, double cx, double cz) => Rectangle.Around(
     [

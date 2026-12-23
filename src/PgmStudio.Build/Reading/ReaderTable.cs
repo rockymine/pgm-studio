@@ -180,7 +180,7 @@ public static class ReaderTable
         var frame = GoalFrame(map, goal.Stamp, FootprintOf(goal));
         var own = frame.Turn.Inverse();
         return new Piece(goal.Stamp, new Placement(frame, goal.Grounded ? new Height.Absolute(Column.AxisHolding(goal.Anchor.Y)) : new Height.Area(goal.Float)),
-            Settings: new DestroyableSettings(own.Size(goal.Extent), goal.BedrockCore is { } core ? own.Size(core) : null, goal.Grounded ? null : goal.Float, goal.Layer),
+            Settings: new DestroyableSettings(Turned(goal.Extent, own), goal.BedrockCore is { } core ? Turned(core, own) : null, goal.Grounded ? null : goal.Float, goal.Layer),
             Material: Blocks.MaterialOf(DestroyableBlocks.BlockId(DestroyableBlocks.Resolve(goal))));
     });
 
@@ -252,8 +252,14 @@ public static class ReaderTable
 
     private static ColumnRect FootprintOf(CoreIntent core) => Around(core.Anchor, core.Size, core.Size);
 
+    private static BlockSize Turned(BlockSize size, Turn turn)
+    {
+        var (width, depth) = turn.Extent(size.Width, size.Depth);
+        return size with { Width = width, Depth = depth };
+    }
+
     private static Frame GoalFrame(ReadMap map, PieceId goal, ColumnRect footprint) =>
-        new(map.Fold.Middle(footprint, goal.Image), map.Fold.ImageTurn(goal.Image));
+        new(map.Fold.Middle(footprint, goal.Image), map.CarryTo(goal.Image).Turn);
 
     private static Piece DefenceChest(ReadMap map, PieceId goal, ColumnRect footprint, string? layer)
     {

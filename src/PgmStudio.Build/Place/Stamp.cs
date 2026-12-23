@@ -48,8 +48,7 @@ public readonly record struct PartBlock(string Part, LaidBlock Block);
 public sealed record StampInStamp(string Name, Stamp Inner, Frame Frame, int Y, PieceId? Piece = null)
     : StampPiece(Name);
 
-/// <summary>What a recipe builds: a thing's pieces in its own frame, x east, z south, origin on its footprint centre. It stands on
-/// its y 0, and what it holds under that lies in the ground.</summary>
+/// <summary>What a recipe builds: a thing's pieces round its footprint centre, x east, z south, y 0 on the ground.</summary>
 /// <param name="Parts">Its pieces, laid first to last.</param>
 public sealed record Stamp(IReadOnlyList<StampPiece> Parts)
 {
