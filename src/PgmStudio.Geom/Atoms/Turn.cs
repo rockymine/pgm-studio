@@ -93,7 +93,7 @@ public static class Turns
     }
 
     /// <summary>The cell a cell lands on after the turn about the centre, its middle turned.</summary>
-    public static (int X, int Z) CellAbout(this Turn turn, int x, int z, double cx, double cz)
+    public static Column CellAbout(this Turn turn, int x, int z, double cx, double cz)
     {
         var (px, pz) = turn.About(x + 0.5, z + 0.5, cx, cz);
         return ((int)Math.Floor(px), (int)Math.Floor(pz));

@@ -27,7 +27,7 @@ public sealed class BuildZoneFitTests
 
     private static (ZoneFront.Grid Grid, (double, double)[] First, (double, double)[] Second) Board(string[] rows)
     {
-        var floor = new HashSet<(int, int)>();
+        var floor = new HashSet<Column>();
         var zones = new List<string>();
         for (var z = 0; z < rows.Length; z++)
         {

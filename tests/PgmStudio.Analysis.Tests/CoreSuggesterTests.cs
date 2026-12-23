@@ -1,4 +1,5 @@
 using PgmStudio.Analysis.Suggest;
+using PgmStudio.Geom;
 
 namespace PgmStudio.Analysis.Tests;
 
@@ -13,10 +14,10 @@ public sealed class CoreSuggesterTests
     private const int Stone = 1;
 
     /// <summary>A casing of <paramref name="size"/>³ with a lava interior, its floor at <paramref name="baseY"/>.</summary>
-    private static Dictionary<(int X, int Y, int Z), int> Core(int originX = 0, int baseY = 20, int originZ = 0,
+    private static Dictionary<BlockPlace, int> Core(int originX = 0, int baseY = 20, int originZ = 0,
                                                               int size = 5, int shell = 1, bool openTop = false)
     {
-        var world = new Dictionary<(int X, int Y, int Z), int>();
+        var world = new Dictionary<BlockPlace, int>();
         for (var x = 0; x < size; x++)
             for (var y = 0; y < size; y++)
                 for (var z = 0; z < size; z++)
@@ -63,7 +64,7 @@ public sealed class CoreSuggesterTests
     [Test]
     public async Task Lava_with_no_casing_at_all_is_not_a_core()
     {
-        var world = new Dictionary<(int X, int Y, int Z), int>();
+        var world = new Dictionary<BlockPlace, int>();
         for (var x = 0; x < 8; x++)
             for (var z = 0; z < 8; z++)
                 world[(x, 20, z)] = StationaryLava;
@@ -74,7 +75,7 @@ public sealed class CoreSuggesterTests
     public async Task A_cased_lava_lake_is_refused_on_volume()
     {
         // The enclosure test alone would accept an arbitrarily large sealed reservoir; a casing is a container.
-        var world = new Dictionary<(int X, int Y, int Z), int>();
+        var world = new Dictionary<BlockPlace, int>();
         const int span = 12;   // 10×10×10 = 1000 lava, past MaxLavaBlocks
         for (var x = 0; x < span; x++)
             for (var y = 0; y < span; y++)
@@ -123,5 +124,5 @@ public sealed class CoreSuggesterTests
 
     [Test]
     public async Task An_empty_world_yields_nothing()
-        => await Assert.That(CoreSuggester.Gather(new Dictionary<(int X, int Y, int Z), int>())).IsEmpty();
+        => await Assert.That(CoreSuggester.Gather(new Dictionary<BlockPlace, int>())).IsEmpty();
 }

@@ -29,7 +29,7 @@ public static class WorldLayer
     /// layer drew, in the count <c>BuiltWorld.Surface</c> keeps, so a height or a step on that layer is read
     /// against the layer rather than the board. Null where the world was not narrowed.</summary>
     public sealed record View(VoxelWorld World, WorldProvenance Provenance,
-        IReadOnlyDictionary<(int X, int Z), int>? Ground);
+        IReadOnlyDictionary<Column, int>? Ground);
 
     /// <summary>The world narrowed to one layer's view, or the world itself where the layer is not named.
     /// Null where the spans carry no such layer — the caller's cue to refuse by naming the ones they do.
@@ -49,7 +49,7 @@ public static class WorldLayer
         // A span is half-open — `[YFloor, YTop)` — so the layer above starts *at* this one's YTop and the
         // last course this layer drew is YTop - 1. `Drawn` is that course: at or below it a block is the
         // rasterizer's terrain, above it something is standing on the layer.
-        var window = new Dictionary<(int X, int Z), (int Floor, int Ceiling, int Drawn)>();
+        var window = new Dictionary<Column, (int Floor, int Ceiling, int Drawn)>();
         foreach (var group in columns.GroupBy(segment => segment.Cell))
         {
             var ordered = group.OrderBy(segment => segment.YFloor).ToList();
@@ -80,13 +80,13 @@ public static class WorldLayer
     }
 
     private static WorldProvenance Narrow(WorldProvenance provenance, VoxelWorld cut, VoxelWorld world,
-        IReadOnlyDictionary<(int X, int Z), (int Floor, int Ceiling, int Drawn)> window)
+        IReadOnlyDictionary<Column, (int Floor, int Ceiling, int Drawn)> window)
     {
         var whole = WorldColumns.Tops(world);
         var clear = HeightDifference.AtLeast(provenance, 1);
         var topOnGround = HeightDifference.TopOnGround(provenance, PieceKinds.Snow);
-        var kept = new Dictionary<(int X, int Z), CourseSet>();
-        void Keep((int X, int Z) cell, CourseSet courses) => kept[cell] = kept.GetValueOrDefault(cell).Union(courses);
+        var kept = new Dictionary<Column, CourseSet>();
+        void Keep(Column cell, CourseSet courses) => kept[cell] = kept.GetValueOrDefault(cell).Union(courses);
         foreach (var (x, z, runs) in WorldColumns.Of(cut))
         {
             var top = runs[0].YTopCourse;

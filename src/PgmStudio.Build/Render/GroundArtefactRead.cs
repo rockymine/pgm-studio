@@ -61,10 +61,10 @@ public sealed record GroundArtefactRead(int Columns, IReadOnlyList<LaidArtefact>
     /// <param name="surface">The first course over each column's ground.</param>
     /// <param name="provenance">The build record.</param>
     /// <param name="world">The built blocks, which say where a player can stand.</param>
-    public static GroundArtefactRead Of(IReadOnlyDictionary<(int X, int Z), int> surface, WorldProvenance provenance, IBlockSource world)
+    public static GroundArtefactRead Of(IReadOnlyDictionary<Column, int> surface, WorldProvenance provenance, IBlockSource world)
     {
         var shapedBy = provenance.ShapedBy();
-        string LaidBy((int X, int Z) cell) => shapedBy(cell)?.Name ?? "-";
+        string LaidBy(Column cell) => shapedBy(cell)?.Name ?? "-";
         var ground = GroundJoins.Ground(world, surface);
         var found = GroundArtefacts.Find(surface,
             (x, z) => ground.ContainsKey((x, z)),

@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.World;
 using PgmStudio.Measures;
 using PgmStudio.Vocabulary;
@@ -50,11 +51,11 @@ public sealed record Criterion(
         new(name, group, asks, subject, null, Severity.Complaint, [], Relation: relation);
 
     /// <summary>The judgement that <paramref name="subject"/> fails this criterion at <paramref name="where"/>.</summary>
-    public Judgement Fails(Subject subject, IReadOnlyList<(int X, int Y, int Z)> where, string? says = null, string? step = null) =>
+    public Judgement Fails(Subject subject, IReadOnlyList<BlockPlace> where, string? says = null, string? step = null) =>
         new(this, subject, false, where, says, step);
 
     /// <summary>The judgement of this criterion on <paramref name="subject"/>, met or not.</summary>
-    public Judgement Judged(Subject subject, bool met, IReadOnlyList<(int X, int Y, int Z)> where, string? says = null) =>
+    public Judgement Judged(Subject subject, bool met, IReadOnlyList<BlockPlace> where, string? says = null) =>
         new(this, subject, met, where, says, null);
 }
 
@@ -69,7 +70,7 @@ public sealed record Criterion(
 /// <param name="Measured">The value measured, in the unit of the criterion's limit, or null.</param>
 /// <param name="Edit">The change that meets the criterion, or null where none is known.</param>
 public sealed record Judgement(
-    Criterion Criterion, Subject Subject, bool Met, IReadOnlyList<(int X, int Y, int Z)> Where, string? Says, string? Step,
+    Criterion Criterion, Subject Subject, bool Met, IReadOnlyList<BlockPlace> Where, string? Says, string? Step,
     Subject? Against = null, double? Measured = null, DocumentEdit? Edit = null)
 {
     /// <summary>The unit of the prop judged where the criterion cites an older rule, or null.</summary>
@@ -85,7 +86,7 @@ public sealed record Judgement(
 
     private Finding Said(string verb, Severity? verdict, int listed)
     {
-        var blocks = FoundBlocks.Of(Where, listed);
+        var blocks = FoundBlocks.Of([.. Where], listed);
         return new Finding(Criterion.Alias,
             $"{Criterion.Name} {verb} {Subject}" + (blocks is null ? "" : $", {blocks.Words}") + (Step is { } step ? $", laid by {step}" : "")
             + (Says is { } says ? $": {says}" : ""),

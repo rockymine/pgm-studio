@@ -14,6 +14,6 @@ namespace PgmStudio.Build.Dressing;
 /// on the fluid prop's default bank.</param>
 /// <param name="FallFloor">The lowest y falling water reaches: the bottom of the ground the board built.</param>
 public sealed record StackedWater(
-    IReadOnlyDictionary<(int X, int Z), WetColumn> Columns,
+    IReadOnlyDictionary<Column, WetColumn> Columns,
     IReadOnlyDictionary<string, TerrainMaterial>? Beds = null,
     int FallFloor = 0);

@@ -163,7 +163,7 @@ public sealed class EnclosureWorldTests
         Wools = [HallEndWool],
     };
 
-    private static readonly (int X, int Z)[] RoomCells =
+    private static readonly Column[] RoomCells =
         [.. Enumerable.Range(-8, 17).SelectMany(x => Enumerable.Range(50, 10).Select(z => (x, z)))];
 
     [Test]
@@ -173,7 +173,7 @@ public sealed class EnclosureWorldTests
         var lane = built.Enclosures!.First(enclosure => enclosure.Floor.ContainsKey((0, 30)));
         var clearance = RoomFraming.ShellClearance(HallEndWool, RoomShells.BuiltIn.Wool);
         var near = RoomCells.SelectMany(cell => Enumerable.Range(-3, 7).SelectMany(dx => Enumerable.Range(-3, 7)
-            .Select(dz => (cell.X + dx, cell.Z + dz)))).ToHashSet();
+            .Select(dz => cell.Shifted(dx, dz)))).ToHashSet();
 
         await Assert.That(clearance).IsEqualTo(EnclosureLimits.ShellClearance.Lowest).Because("the default is the shipped shell's");
         foreach (var cell in RoomCells)
@@ -294,7 +294,7 @@ public sealed class EnclosureWorldTests
         .Replace("\"operation\": \"enclose\",", "\"operation\": \"enclose\", \"theme\": \"lining\",");
 
     // Every column the enclosure's floor, fill and bedrock ring stand in, which the roof covers.
-    private static IEnumerable<(int X, int Z)> Covered(Enclosure enclosure) =>
+    private static IEnumerable<Column> Covered(Enclosure enclosure) =>
         enclosure.Floor.Keys.Concat(enclosure.Fill).Concat(enclosure.Bedrock);
 
     [Test]
@@ -419,11 +419,11 @@ public sealed class EnclosureWorldTests
         await Assert.That(Shown(bare)).Contains((roofed.X, bare.Enclosures[0].RoofY, roofed.Z));
     }
 
-    private static IReadOnlyList<(int X, int Y, int Z)> Shown(BuiltWorld built) =>
+    private static IReadOnlyList<BlockPlace> Shown(BuiltWorld built) =>
         CriteriaCatalogue.Judge(new Space(built.Provenance, built.World), BlockCriteria.BedrockHidden).Single().Where;
 
     // Without the outer side of the ring and the edge of the slab over an entry's opening.
-    private static IEnumerable<(int X, int Y, int Z)> ShownInside(BuiltWorld built) =>
+    private static IEnumerable<BlockPlace> ShownInside(BuiltWorld built) =>
         Shown(built).Where(block => built.Enclosures!.All(enclosure => !enclosure.Bedrock.Contains((block.X, block.Z))
             && (block.Y != enclosure.RoofYAt((block.X, block.Z)) || built.World.GetBlock(block.X, block.Y + 1, block.Z).Id == Blocks.Air)));
 
@@ -436,7 +436,7 @@ public sealed class EnclosureWorldTests
         built.World.SetBlock(open.X, 5, open.Z, Blocks.Stone);
 
         var blocked = VoidClosed(built).Single();
-        await Assert.That(blocked.Where).IsEquivalentTo([(open.X, 5, open.Z)]);
+        await Assert.That(blocked.Where).IsEquivalentTo(new BlockPlace[] { (open.X, 5, open.Z) });
         await Assert.That(blocked.Measured).IsEqualTo(1);
 
         var entered = Board.Replace("\"entries\": [{ \"edge\": 0, \"width\": 5 }]",

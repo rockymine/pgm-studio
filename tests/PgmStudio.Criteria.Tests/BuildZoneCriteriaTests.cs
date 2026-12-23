@@ -21,10 +21,10 @@ public sealed class BuildZoneCriteriaTests
         return world;
     }
 
-    private static HashSet<(int X, int Z)> Box(int minX, int minZ, int lastX, int lastZ) =>
+    private static HashSet<Column> Box(int minX, int minZ, int lastX, int lastZ) =>
         [.. Enumerable.Range(minX, lastX - minX + 1).SelectMany(x => Enumerable.Range(minZ, lastZ - minZ + 1).Select(z => (x, z)))];
 
-    private static MapIntent Zone(HashSet<(int X, int Z)> zone, string mode = BuildModes.Void, int redX = 2, int redZ = 10, int blueX = 31, int blueZ = 10) => new()
+    private static MapIntent Zone(HashSet<Column> zone, string mode = BuildModes.Void, int redX = 2, int redZ = 10, int blueX = 31, int blueZ = 10) => new()
     {
         Teams = [new TeamDef { Id = "red" }, new TeamDef { Id = "blue" }],
         Spawns =
@@ -85,7 +85,7 @@ public sealed class BuildZoneCriteriaTests
         zone.UnionWith(Box(0, 0, 3, 3));
         var failing = Failing(Coasts(), Zone(zone));
         await Assert.That(failing.Select(judgement => (judgement.Criterion, At(judgement))))
-            .IsEquivalentTo(new[] { (BuildZoneCriteria.ZoneOverVoid, (0, 0)) });
+            .IsEquivalentTo(new (Criterion, Column)[] { (BuildZoneCriteria.ZoneOverVoid, (0, 0)) });
     }
 
     [Test]
@@ -114,7 +114,7 @@ public sealed class BuildZoneCriteriaTests
         return world;
     }
 
-    private static HashSet<(int X, int Z)> StraitZone(int reach) =>
+    private static HashSet<Column> StraitZone(int reach) =>
         [.. Enumerable.Range(-30, 61).SelectMany(x => Enumerable.Range(-30, 61).Select(z => (x, z)))
             .Where(cell => Math.Abs(cell.x + cell.z) <= 10 && Math.Abs(cell.x - cell.z) <= reach)];
 
@@ -131,7 +131,7 @@ public sealed class BuildZoneCriteriaTests
     }
 
     private static WalkGround CoastGround() =>
-        WalkGround.Over(new HashSet<(int X, int Z)>([.. Box(0, 0, 9, 19), .. Box(24, 0, 33, 19)]));
+        WalkGround.Over(new HashSet<Column>([.. Box(0, 0, 9, 19), .. Box(24, 0, 33, 19)]));
 
     private static WorldProvenance Rooms(string kind, int minX, int minZ, int maxX, int maxZ)
     {
@@ -147,7 +147,7 @@ public sealed class BuildZoneCriteriaTests
         zone.UnionWith(Box(15, 30, 18, 33));
         var failing = Judge(Coasts(), Zone(zone), ground: CoastGround())
             .Where(judgement => !judgement.Met && judgement.Criterion == BuildZoneCriteria.ZoneReachable).ToList();
-        await Assert.That(failing.Select(judgement => At(judgement))).IsEquivalentTo(new[] { (15, 30) });
+        await Assert.That(failing.Select(judgement => At(judgement))).IsEquivalentTo(new Column[] { (15, 30) });
     }
 
     [Test]
@@ -197,7 +197,7 @@ public sealed class BuildZoneCriteriaTests
         var pits = Judge(world, Zone(zone))
             .Where(judgement => judgement.Criterion == BuildZoneCriteria.PitWhollyZoned).ToList();
 
-        await Assert.That(pits.Select(pit => (At(pit), pit.Met))).IsEquivalentTo([((3, 3), false), ((20, 3), true)]);
+        await Assert.That(pits.Select(pit => (At(pit), pit.Met))).IsEquivalentTo(new (Column, bool)[] { ((3, 3), false), ((20, 3), true) });
     }
 
     [Test]
@@ -214,5 +214,5 @@ public sealed class BuildZoneCriteriaTests
         await Assert.That(pits).IsEmpty();
     }
 
-    private static (int X, int Z) At(Judgement judgement) => (judgement.Where[0].X, judgement.Where[0].Z);
+    private static Column At(Judgement judgement) => (judgement.Where[0].X, judgement.Where[0].Z);
 }

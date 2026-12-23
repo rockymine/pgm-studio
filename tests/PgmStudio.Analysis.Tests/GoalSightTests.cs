@@ -11,7 +11,7 @@ public sealed class GoalSightTests
     private const int Floor = 64;
     private static readonly Func<int, int, int, bool> Nothing = (_, _, _) => false;
 
-    private static WalkGround Board(IEnumerable<(int X, int Z)> cells, Func<WalkPlace, bool>? roofed = null)
+    private static WalkGround Board(IEnumerable<Column> cells, Func<WalkPlace, bool>? roofed = null)
     {
         var places = cells.Select(cell => new WalkPlace(cell.X, cell.Z, Floor)).ToHashSet();
         var clear = places.Where(place => roofed?.Invoke(place) == true).ToDictionary(place => place, _ => 3);
@@ -19,8 +19,8 @@ public sealed class GoalSightTests
             Clear: clear);
     }
 
-    private static IEnumerable<(int X, int Z)> Strip(int length) =>
-        from x in Enumerable.Range(0, length + 1) from z in Enumerable.Range(0, 3) select (x, z);
+    private static IEnumerable<Column> Strip(int length) =>
+        from x in Enumerable.Range(0, length + 1) from z in Enumerable.Range(0, 3) select new Column(x, z);
 
     private static readonly GoalTarget Monument = new("monument", "east", "blue", BlockCuboid.FromLast(60, 66, 1, 60, 67, 1));
     private static readonly NavPoint Red = new("spawn", "red", "red", 0, 1, Floor);
@@ -53,7 +53,7 @@ public sealed class GoalSightTests
     public async Task The_stations_of_a_walk_agree_with_its_numbers()
     {
         bool Wall(int x, int y, int z) => x == 30 && z == 0;
-        var corner = Enumerable.Range(0, 41).Select(x => (x, 0)).Concat(Enumerable.Range(0, 41).Select(z => (40, z)));
+        var corner = Enumerable.Range(0, 41).Select(x => new Column(x, 0)).Concat(Enumerable.Range(0, 41).Select(z => new Column(40, z)));
         var goal = Monument with { Box = BlockCuboid.FromLast(40, 66, 40, 40, 67, 40) };
         var read = GoalSight.Read(goal, Board(corner, place => place.X >= 35), Wall, Nothing, [Red with { Z = 0 }]);
         var attack = read.Journeys.Single();
@@ -105,7 +105,7 @@ public sealed class GoalSightTests
     [Test]
     public async Task A_goal_off_to_the_side_is_seen_turning_round_before_it_is_seen_ahead()
     {
-        var corner = Enumerable.Range(0, 41).Select(x => (x, 0)).Concat(Enumerable.Range(0, 41).Select(z => (40, z)));
+        var corner = Enumerable.Range(0, 41).Select(x => new Column(x, 0)).Concat(Enumerable.Range(0, 41).Select(z => new Column(40, z)));
         var goal = Monument with { Box = BlockCuboid.FromLast(40, 66, 40, 40, 67, 40) };
         var read = GoalSight.Read(goal, Board(corner), Nothing, Nothing, [Red with { Z = 0 }]);
         var attack = read.Journeys.Single();

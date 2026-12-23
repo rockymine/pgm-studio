@@ -81,7 +81,7 @@ public static class Commit
     {
         var written = parts.Select(part =>
         {
-            var columns = new Dictionary<(int X, int Z), (CourseSet Solid, CourseSet Air)>();
+            var columns = new Dictionary<Column, (CourseSet Solid, CourseSet Air)>();
             foreach (var (x, y, z, id, _) in part.Blocks)
             {
                 ref var column = ref CollectionsMarshal.GetValueRefOrAddDefault(columns, (x, z), out _);
@@ -93,10 +93,10 @@ public static class Commit
         }).ToList();
 
         var (solid, air) = (new List<StepPart>(), new List<StepPart>());
-        var taken = new Dictionary<(int X, int Z), CourseSet>();
+        var taken = new Dictionary<Column, CourseSet>();
         for (var at = parts.Count - 1; at >= 0; at--)
         {
-            var (kept, removed) = (new Dictionary<(int X, int Z), CourseSet>(), new Dictionary<(int X, int Z), CourseSet>());
+            var (kept, removed) = (new Dictionary<Column, CourseSet>(), new Dictionary<Column, CourseSet>());
             foreach (var (cell, column) in written[at])
             {
                 var later = taken.GetValueOrDefault(cell);

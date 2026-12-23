@@ -615,7 +615,7 @@ public sealed class LibrarySeed(ThemeStore styles, RoomStyleStore rooms, HousePa
         int added = 0, updated = 0;
         var cut = SeedFolder.Trees;
         string TemplateKey(TreeSpecies species) => $"template {species.Name}";
-        string CutKey((int X, int Y, int Z) foot) => $"{cut.World} {foot.X} {foot.Y} {foot.Z}";
+        string CutKey(BlockPlace foot) => $"{cut.World} {foot.X} {foot.Y} {foot.Z}";
 
         var trees = await props.ListTreesAsync(ct);
         var treeClaims = new Claims<TreeStyleRow>(keys, trees,

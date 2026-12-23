@@ -177,9 +177,9 @@ public static class ReaderTable
     }
 
     private static IEnumerable<Piece> Outline(ReadMap map) =>
-        map.Intent.Build is { } build && build.Areas.SelectMany(area => area.Cells()).Select(cell => (Column)cell).ToList() is { Count: > 0 } cells
+        map.Intent.Build is { } build && build.Areas.SelectMany(area => area.Cells()).ToList() is { Count: > 0 } cells
             ? [new Piece(OutlineRecipe.Piece,
-                new Placement(new Frame(ColumnRect.Around(cells.Select(cell => (cell.X, cell.Z))).Centre), new Height.Absolute(OutlineRecipe.Course)), Settings: build)]
+                new Placement(new Frame(ColumnRect.Around(cells).Centre), new Height.Absolute(OutlineRecipe.Course)), Settings: build)]
             : [];
 
     private static IEnumerable<Piece> Destroyables(ReadMap map) => Monuments(map).Select(goal =>

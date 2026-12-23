@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
@@ -10,7 +11,7 @@ internal static class PreviewGround
     private static readonly PieceId Ground = new(PieceKinds.Ground, "preview", 0);
 
     /// <summary>Lays <paramref name="blockAt"/>'s block at every course of <paramref name="tops"/> from <paramref name="floor"/> to under its top.</summary>
-    public static void Lay(VoxelWorld world, WorldProvenance record, IReadOnlyDictionary<(int X, int Z), int> tops,
+    public static void Lay(VoxelWorld world, WorldProvenance record, IReadOnlyDictionary<Column, int> tops,
                            Func<int, int> blockAt, int floor = 0) =>
         Commit.Write(world, record, BuildOperations.Lay, Ground, [(null, [.. tops.SelectMany(column =>
             Enumerable.Range(floor, column.Value - floor).Select(y => new LaidBlock(column.Key.X, y, column.Key.Z, blockAt(y), 0)))])]);

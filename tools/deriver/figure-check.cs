@@ -102,9 +102,9 @@ for (var i = start; i < end; i++)
 }
 Flush();
 
-static IReadOnlySet<(int, int)> Cells(List<string> rows, params char[] want)
+static IReadOnlySet<Column> Cells(List<string> rows, params char[] want)
 {
-    var set = new HashSet<(int, int)>();
+    var set = new HashSet<Column>();
     for (var z = 0; z < rows.Count; z++)
         for (var x = 0; x < rows[z].Length; x++)
             if (want.Contains(rows[z][x])) set.Add((x, z));

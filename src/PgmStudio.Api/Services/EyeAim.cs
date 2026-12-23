@@ -8,9 +8,9 @@ namespace PgmStudio.Api.Services;
 
 /// <summary>Where <c>render/eye</c>'s words place an eye, for a picture and for a pick in it.</summary>
 internal sealed record EyeAim(
-    (int X, int Z)? Look, (int X, int Z)? From, (double X, double Y, double Z)? Eye,
+    Column? Look, Column? From, (double X, double Y, double Z)? Eye,
     double? Y, double? Yaw, double? Pitch, double Fov, int Width, int Height, bool Flat,
-    BlockCuboid? Box = null, (int X, int Y, int Z)? Block = null)
+    BlockCuboid? Box = null, BlockPlace? Block = null)
 {
     private const double BoxFov = 50, StandingFov = 70;
 
@@ -87,7 +87,7 @@ internal sealed record EyeAim(
         $"eye={camera.X:0.####},{camera.Y:0.####},{camera.Z:0.####}&yaw={camera.Yaw:0.####}&pitch={camera.Pitch:0.####}"
         + $"&fov={camera.Fov:0.##}&width={Width}&height={Height}");
 
-    private static (int X, int Z)? Pair(Func<string, string?> word, string name)
+    private static Column? Pair(Func<string, string?> word, string name)
     {
         if (word(name) is not { Length: > 0 } asked) return null;
         var parts = asked.Split(',');

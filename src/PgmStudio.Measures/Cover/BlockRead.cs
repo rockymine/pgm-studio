@@ -30,7 +30,7 @@ public readonly record struct BlockRead(int Id, int Data, BlockPlace At)
     }
 
     /// <summary>The blocks at the stated places that <paramref name="matches"/> takes, in the order of the places.</summary>
-    public static IReadOnlyList<BlockRead> Among(IBlockSource world, IEnumerable<(int X, int Y, int Z)> places, Func<BlockRead, bool> matches) =>
+    public static IReadOnlyList<BlockRead> Among(IBlockSource world, IEnumerable<BlockPlace> places, Func<BlockRead, bool> matches) =>
         [.. places.Select(place => Of(world, place.X, place.Y, place.Z)).Where(matches)];
 
     /// <summary>Whether nothing stands there.</summary>

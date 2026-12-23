@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm.Tests;
@@ -35,10 +36,10 @@ public sealed class GoalEditsTests
         <destroyables><destroyable id="blue-monument" name="M" owner="blue" materials="obsidian" region="blue-monument-region"/></destroyables>
         """;
 
-    private static Editability.Result Zones(Dictionary<string, object?> doc, IEnumerable<(int, int)> y0) =>
+    private static Editability.Result Zones(Dictionary<string, object?> doc, IEnumerable<Column> y0) =>
         Editability.Compute(doc, [.. y0], new(-8, -8, 20, 20));
 
-    private static IEnumerable<(int, int)> Square(int x0, int z0, int x1, int z1)
+    private static IEnumerable<Column> Square(int x0, int z0, int x1, int z1)
     {
         for (var x = x0; x < x1; x++)
             for (var z = z0; z < z1; z++)

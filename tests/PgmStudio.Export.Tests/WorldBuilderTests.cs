@@ -172,7 +172,7 @@ public sealed class WorldBuilderTests
 
         var roads = built.Provenance.PiecesLaying(StampParts.Paving);
         await Assert.That(roads.Select(road => road.Id.Image)).IsEquivalentTo(new[] { 0, 1 });
-        await Assert.That(roads.Select(road => road.Shape!.Centreline()[0])).IsEquivalentTo(new[] { (-30, -30), (30, 30) });
+        await Assert.That(roads.Select(road => road.Shape!.Centreline()[0])).IsEquivalentTo(new Column[] { (-30, -30), (30, 30) });
         await Assert.That(built.Provenance.BlockAt(-35, 250, -35)).IsNull();
         foreach (var road in roads)
         {
@@ -220,7 +220,7 @@ public sealed class WorldBuilderTests
              "groups":[{"id":"all","mirrors":false,"shape_ids":["high","low","pit","plug"]}]} }]}
             """;
         var record = WorldBuilder.Build(drawn, SampleIntent(), BuildStages.Ground).Provenance;
-        CourseSet[] Of(string shape, (int X, int Z) cell) => [.. record.Steps
+        CourseSet[] Of(string shape, Column cell) => [.. record.Steps
             .Where(step => step.Piece == new PieceId(PieceKinds.Shape, shape, 0)).Select(step => step.CoursesAt(cell)).Where(courses => !courses.IsEmpty)];
 
         await Assert.That(Of("low", (-5, 0)).Single()).IsEqualTo(CourseSet.Span(0, 3));

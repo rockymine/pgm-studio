@@ -52,14 +52,14 @@ public static class SurfaceReport
     /// <param name="Ground">The block on top of every column that is open ground.</param>
     /// <param name="ColumnCount">How many columns hold a block.</param>
     /// <param name="Unnamed">The full cubes no <see cref="TerrainPalette"/> family names, most first.</param>
-    public sealed record Result(IReadOnlyDictionary<(int X, int Z), (int Id, int Data)> Ground, int ColumnCount,
+    public sealed record Result(IReadOnlyDictionary<Column, (int Id, int Data)> Ground, int ColumnCount,
         IReadOnlyList<(string Name, int Count)> Unnamed);
 
     /// <summary>What a column with something other than open ground on it is called.</summary>
     public const string Structure = "structure", UnderFluid = "under fluid", PartialBlock = "partial block", Unnamed = "unnamed block";
 
     /// <summary>Every column by the paint family of its ground, or by what covers it.</summary>
-    public static IReadOnlyDictionary<(int X, int Z), string> Parts(VoxelWorld world)
+    public static IReadOnlyDictionary<Column, string> Parts(VoxelWorld world)
         => Scanned(AnvilRegion.FromWorld(world)).ToDictionary(entry => entry.Key, entry => entry.Value switch
         {
             { Built: true } => Structure,
@@ -97,29 +97,25 @@ public static class SurfaceReport
         return new Result(ground, columns.Count, UnnamedMaterials(ground));
     }
 
-    private static Dictionary<(int X, int Z), Cell> Scanned(IEnumerable<AnvilRegion.Chunk> chunks)
+    private static Dictionary<Column, Cell> Scanned(IEnumerable<AnvilRegion.Chunk> chunks)
     {
-        var columns = new Dictionary<(int X, int Z), Cell>();
+        var columns = new Dictionary<Column, Cell>();
         foreach (var chunk in chunks) Scan(chunk, columns);
         return columns;
     }
 
-    private static Dictionary<(int X, int Z), (int Id, int Data)> OpenGround(Dictionary<(int X, int Z), Cell> columns) =>
+    private static Dictionary<Column, (int Id, int Data)> OpenGround(Dictionary<Column, Cell> columns) =>
         columns.Where(entry => !entry.Value.Built && entry.Value.Depth == 0)
             .ToDictionary(entry => entry.Key, entry => (entry.Value.Ground, entry.Value.GroundData));
 
-    /// <summary>The full cubes standing on this board's ground that <see cref="TerrainPalette.Families"/> does
-    /// not name — the vocabulary gap made countable rather than left to read as a family that silently failed
-    /// to apply. A partial block is excluded: the vocabulary only ever named full cubes by design, so a stair
-    /// or a slab belongs under its own legend colour, not under this one.</summary>
-    private static IReadOnlyList<(string Name, int Count)> UnnamedMaterials(Dictionary<(int X, int Z), (int Id, int Data)> ground) =>
+    private static IReadOnlyList<(string Name, int Count)> UnnamedMaterials(Dictionary<Column, (int Id, int Data)> ground) =>
         [.. ground.Values
             .Where(entry => BlockGroups.ToneOf(entry.Id, entry.Data)is null && Blocks.Is(entry.Id, BlockTag.Full))
             .GroupBy(entry => Material(entry.Id, entry.Data))
             .Select(group => (Name: group.Key, Count: group.Count()))
             .OrderByDescending(entry => entry.Count)];
 
-    private static void ReportUnnamed(Dictionary<(int X, int Z), (int Id, int Data)> ground,
+    private static void ReportUnnamed(Dictionary<Column, (int Id, int Data)> ground,
         IReadOnlyList<(string Name, int Count)> unnamed)
     {
         var total = unnamed.Sum(entry => entry.Count);
@@ -130,7 +126,7 @@ public static class SurfaceReport
             Console.WriteLine($"  {name,-28} {count,7} {count * 100.0 / ground.Count,5:0.0}%");
     }
 
-    private static void Scan(AnvilRegion.Chunk chunk, Dictionary<(int X, int Z), Cell> columns)
+    private static void Scan(AnvilRegion.Chunk chunk, Dictionary<Column, Cell> columns)
     {
         var ids = new ushort[256 * 256];
         var data = new byte[256 * 256];
@@ -168,8 +164,8 @@ public static class SurfaceReport
 
     private static string Material(int id, int data) => Blocks.Name(id, data);
 
-    private static void ReportMaterials(Dictionary<(int X, int Z), Cell> columns,
-                                        Dictionary<(int X, int Z), (int Id, int Data)> ground, int top)
+    private static void ReportMaterials(Dictionary<Column, Cell> columns,
+                                        Dictionary<Column, (int Id, int Data)> ground, int top)
     {
         Console.WriteLine($"=== ground material ({ground.Count} open columns of {columns.Count}; " +
             $"{columns.Count(entry => entry.Value.Built)} carry structure, " +
@@ -181,7 +177,7 @@ public static class SurfaceReport
                 $"{group.Count() * 100.0 / ground.Count,5:0.0}%");
     }
 
-    private static void ReportTones(Dictionary<(int X, int Z), (int Id, int Data)> ground)
+    private static void ReportTones(Dictionary<Column, (int Id, int Data)> ground)
     {
         Console.WriteLine($"\n=== the same ground by tone ===");
         foreach (var group in ground.Values.GroupBy(entry => ToneName(entry.Id, entry.Data))
@@ -195,33 +191,27 @@ public static class SurfaceReport
         }
     }
 
-    /// <summary>The same clustering question asked of tones rather than blocks. A field of one tone laid in
-    /// four textures scores as four scattered materials and one solid field; only the second is the layout.</summary>
-    private static void ReportTonePatchiness(Dictionary<(int X, int Z), (int Id, int Data)> ground)
+    private static void ReportTonePatchiness(Dictionary<Column, (int Id, int Data)> ground)
     {
         Console.WriteLine($"\n=== the fields themselves, once texture within a tone stops counting as a boundary ===");
         Console.WriteLine($"  {"tone",-12} {"share",6} {"own neighbours",15} {"vs chance",10} {"fields",7} {"median",7} {"largest",8}");
         foreach (var group in ground.GroupBy(entry => ToneName(entry.Value.Id, entry.Value.Data))
                      .OrderByDescending(group => group.Count()))
         {
-            var cells = new HashSet<(int X, int Z)>(group.Select(entry => entry.Key));
+            var cells = new HashSet<Column>(group.Select(entry => entry.Key));
             var share = cells.Count / (double)ground.Count;
             var same = 0;
             foreach (var cell in cells)
                 foreach (var (dx, dz) in Column.Steps(Neighbours.Four))
                     if (cells.Contains((cell.X + dx, cell.Z + dz))) same++;
             var neighbourly = same / (4.0 * cells.Count);
-            var sizes = Columns.Of(cells.Select(column => (Column)column)).Components().Select(part => part.Count).Order().ToList();
+            var sizes = Columns.Of(cells).Components().Select(part => part.Count).Order().ToList();
             Console.WriteLine($"  {group.Key,-12} {share * 100,5:0.0}% {neighbourly * 100,14:0.0}% " +
                 $"{neighbourly / Math.Max(1e-9, share),9:0.0}x {sizes.Count,7} {sizes[sizes.Count / 2],7} {sizes[^1],8}");
         }
     }
 
-    /// <summary>Where each tone sits in the landscape rather than on the plan. Height says which band of the
-    /// terrain a tone belongs to; the steepest step to a neighbour says whether it was laid on flat ground or
-    /// used to face something. A tone that marks cliffs and rocks has to show up as steep however common it
-    /// is, and one that makes the landscape has to show up as flat however rare.</summary>
-    private static void ReportRelief(Dictionary<(int X, int Z), Cell> columns)
+    private static void ReportRelief(Dictionary<Column, Cell> columns)
     {
         var open = columns.Where(entry => !entry.Value.Built && entry.Value.Depth == 0).ToList();
         if (open.Count == 0) return;
@@ -252,7 +242,7 @@ public static class SurfaceReport
         }
     }
 
-    private static void ReportDecoration(Dictionary<(int X, int Z), Cell> columns)
+    private static void ReportDecoration(Dictionary<Column, Cell> columns)
     {
         var decorated = columns.Values.Where(cell => cell.Decor != 0 && cell.Depth == 0).ToList();
         if (decorated.Count == 0) return;
@@ -268,7 +258,7 @@ public static class SurfaceReport
         }
     }
 
-    private static void ReportBeds(Dictionary<(int X, int Z), Cell> columns)
+    private static void ReportBeds(Dictionary<Column, Cell> columns)
     {
         var flooded = columns.Values.Where(cell => cell.Depth > 0).ToList();
         if (flooded.Count == 0) return;
@@ -282,8 +272,7 @@ public static class SurfaceReport
                 $"{group.Select(cell => cell.Depth).OrderBy(depth => depth).ElementAt(group.Count() / 2)} typical");
     }
 
-    /// <summary>How often each material neighbours its own kind, against how often it would by chance.</summary>
-    private static void ReportPatchiness(Dictionary<(int X, int Z), (int Id, int Data)> ground, int top)
+    private static void ReportPatchiness(Dictionary<Column, (int Id, int Data)> ground, int top)
     {
         Console.WriteLine($"\n=== is it scattered or laid in fields? ===");
         Console.WriteLine($"  {"material",-26} {"share",6} {"own neighbours",15} {"vs chance",10} {"patches",8} {"median",7}");
@@ -291,7 +280,7 @@ public static class SurfaceReport
         foreach (var group in ground.GroupBy(entry => Material(entry.Value.Id, entry.Value.Data))
                      .OrderByDescending(group => group.Count()).Take(top))
         {
-            var cells = new HashSet<(int X, int Z)>(group.Select(entry => entry.Key));
+            var cells = new HashSet<Column>(group.Select(entry => entry.Key));
             var share = cells.Count / (double)ground.Count;
 
             var same = 0;
@@ -300,7 +289,7 @@ public static class SurfaceReport
                     if (cells.Contains((cell.X + dx, cell.Z + dz))) same++;
             var neighbourly = same / (4.0 * cells.Count);
 
-            var sizes = Columns.Of(cells.Select(column => (Column)column)).Components().Select(part => part.Count).Order().ToList();
+            var sizes = Columns.Of(cells).Components().Select(part => part.Count).Order().ToList();
             Console.WriteLine($"  {group.Key,-26} {share * 100,5:0.0}% " +
                 $"{neighbourly * 100,14:0.0}% {neighbourly / Math.Max(1e-9, share),9:0.0}x {sizes.Count,8} " +
                 $"{sizes[sizes.Count / 2],7}");

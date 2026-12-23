@@ -55,7 +55,6 @@ src/PgmStudio.Api/Services/StylePreview.cs	StylePreview.SectionGrid	1
 src/PgmStudio.Api/Services/StylePreview.cs	StylePreview.TeamOf	1
 src/PgmStudio.Api/Services/StylePreview.cs	StylePreview.ThemeGrid	1
 src/PgmStudio.Build/Builder/WorldBuilder.cs	WorldBuilder.BuildOn	2
-src/PgmStudio.Build/Composition/Boards/Refinement.cs	Refinement.AtEveryImage	2
 src/PgmStudio.Build/Dressing/CaveCarver.cs	CaveCarver.Carve	1
 src/PgmStudio.Build/Dressing/DressingModel.cs	BoulderShapes.Proportioned	1
 src/PgmStudio.Build/Dressing/DressingModel.cs	CloudShapes.Of	2
@@ -81,7 +80,7 @@ src/PgmStudio.Build/Reading/BiomeScope.cs	BiomeScope.Paint	4
 src/PgmStudio.Build/Reading/DressingScope.cs	DressingScope.AddFrontages	4
 src/PgmStudio.Build/Reading/RoomFraming.cs	RoomFraming.RenewableCubeFootprints	4
 src/PgmStudio.Build/Reading/SketchGround.cs	SketchGround.Distance	4
-src/PgmStudio.Build/Reading/SketchGround.cs	SketchGround.Of	4
+src/PgmStudio.Build/Reading/SketchGround.cs	SketchGround.Of	2
 src/PgmStudio.Build/Reading/SketchLayoutCheck.cs	SketchLayoutCheck.Columns	2
 src/PgmStudio.Build/Reading/SketchLayoutCheck.cs	SketchLayoutCheck.TooLarge	3
 src/PgmStudio.Build/Reading/TeamTerritory.cs	TeamTerritory.DamageAt	4
@@ -115,13 +114,13 @@ src/PgmStudio.Build/Scan/FeatureExtractors.cs	FeatureExtractors.DoorRuns	4
 src/PgmStudio.Build/Scan/MonumentSliceExtractor.cs	MonumentSliceExtractor.Extract	6
 src/PgmStudio.Build/Sketch/Enclosure.cs	Enclosure.Distance	4
 src/PgmStudio.Build/Sketch/Enclosure.cs	Enclosure.Grown	4
-src/PgmStudio.Build/Sketch/Enclosure.cs	Enclosure.Of	5
+src/PgmStudio.Build/Sketch/Enclosure.cs	Enclosure.Of	3
 src/PgmStudio.Build/Sketch/Enclosure.cs	EnclosureEntry.Head	2
 src/PgmStudio.Build/Sketch/GroundFixes.cs	GroundFixes.Movable	4
 src/PgmStudio.Build/Sketch/GroundFixes.cs	GroundFixes.Steepens	2
 src/PgmStudio.Build/Sketch/ShapeLoft.cs	ShapeLoft.Thickness	6
 src/PgmStudio.Build/Sketch/ShapeMesh.cs	ShapeMesh.Blurred	12
-src/PgmStudio.Build/Sketch/ShapeMesh.cs	ShapeMesh.Courses	30
+src/PgmStudio.Build/Sketch/ShapeMesh.cs	ShapeMesh.Courses	28
 src/PgmStudio.Build/Sketch/SideLoft.cs	SideLoft.At	6
 src/PgmStudio.Build/Sketch/SideLoft.cs	SideLoft.Bays	10
 src/PgmStudio.Build/Sketch/SideLoft.cs	SideLoft.Behind	4
@@ -129,7 +128,7 @@ src/PgmStudio.Build/Sketch/SideLoft.cs	SideLoft.Rungs	16
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.Crosses	2
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.Erect	2
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.InwardDepth	4
-src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.LoftSides	12
+src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.LoftSides	8
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.RasterShape	2
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.SheerSide	4
 src/PgmStudio.Build/Sketch/SketchSolids.cs	SketchSolids.Footprint	4
@@ -167,6 +166,7 @@ src/PgmStudio.Client/Features/Sketch/SketchNotesStep.razor.cs	SketchNotesStep.Pi
 src/PgmStudio.Client/Features/Sketch/SketchNotesStep.razor.cs	SketchNotesStep.PointerMove	1
 src/PgmStudio.Client/Features/Sketch/SketchTool.RoomHouse.cs	SketchTool.LoadRoomHouseAsync	2
 src/PgmStudio.Client/Models/OrbitAssignment.cs	OrbitAssignment.ByCoveredAnchorSet	4
+src/PgmStudio.Export/Authors/Refinement.cs	Refinement.AtEveryImage	2
 src/PgmStudio.Export/ClaimRaster.cs	ClaimRaster.Box	4
 src/PgmStudio.Export/ClaimRaster.cs	ClaimRaster.Levels	2
 src/PgmStudio.Export/ClaimRaster.cs	ClaimRaster.NearRoute	6

@@ -18,9 +18,9 @@ public sealed class OutlineRecipeTests
     private static readonly Columns NoHoles = Columns.Empty;
 
     // A terrain footprint over a rectangle of columns (min inclusive, max exclusive), surface height unused.
-    private static Dictionary<(int X, int Z), int> Terrain(params (int MinX, int MinZ, int MaxX, int MaxZ)[] rects)
+    private static Dictionary<Column, int> Terrain(params (int MinX, int MinZ, int MaxX, int MaxZ)[] rects)
     {
-        var footprint = new Dictionary<(int X, int Z), int>();
+        var footprint = new Dictionary<Column, int>();
         foreach (var (minX, minZ, maxX, maxZ) in rects)
             for (var x = minX; x < maxX; x++)
             for (var z = minZ; z < maxZ; z++)
@@ -29,21 +29,21 @@ public sealed class OutlineRecipeTests
     }
 
     // The marker columns on one line of constant X, low to high Z (empty when that line carries none).
-    private static List<int> Column(IEnumerable<(int X, int Z)> cells, int x)
+    private static List<int> Column(IEnumerable<Column> cells, int x)
         => [.. cells.Where(c => c.X == x).Select(c => c.Z).Order()];
 
-    private static List<int> Row(IEnumerable<(int X, int Z)> cells, int z)
+    private static List<int> Row(IEnumerable<Column> cells, int z)
         => [.. cells.Where(c => c.Z == z).Select(c => c.X).Order()];
 
     // The marker blocks inside a window, so one ring can be read out of a board that holds several.
-    private static List<string> Within(IEnumerable<(int X, int Z)> cells, int minX, int minZ, int maxX, int maxZ)
+    private static List<string> Within(IEnumerable<Column> cells, int minX, int minZ, int maxX, int maxZ)
         => [.. cells.Where(cell => cell.X >= minX && cell.X <= maxX && cell.Z >= minZ && cell.Z <= maxZ)
                     .OrderBy(cell => cell.Z).ThenBy(cell => cell.X).Select(cell => $"{cell.X},{cell.Z}")];
 
     // The blocks of a closed rectangular ring, in the same form Within returns.
     private static List<string> Ring(int minX, int minZ, int maxX, int maxZ)
     {
-        var cells = new List<(int X, int Z)>();
+        var cells = new List<Column>();
         for (var x = minX; x <= maxX; x++) { cells.Add((x, minZ)); cells.Add((x, maxZ)); }
         for (var z = minZ + 1; z < maxZ; z++) { cells.Add((minX, z)); cells.Add((maxX, z)); }
         return [.. cells.OrderBy(cell => cell.Z).ThenBy(cell => cell.X).Select(cell => $"{cell.X},{cell.Z}")];
@@ -56,7 +56,7 @@ public sealed class OutlineRecipeTests
         var areas = new[] { new ColumnRect(0, 0, 8, 8) };
         var terrain = Terrain((0, -8, 8, 0), (0, 8, 8, 16));
 
-        var cells = OutlineRecipe.Along(Columns.Of(areas), NoHoles, Columns.Of(terrain.Keys.Select(cell => (Column)cell))).Columns.Select(cell => (cell.X, cell.Z)).ToList();
+        var cells = OutlineRecipe.Along(Columns.Of(areas), NoHoles, Columns.Of(terrain.Keys)).Columns.ToList();
 
         // Two lines, one air block clear of the region's west and east edges, each spanning exactly the
         // region's depth: the docked edges carry no line, so neither line turns a corner.
@@ -71,7 +71,7 @@ public sealed class OutlineRecipeTests
         // The seed's example-4: nothing to dock against, so all four lines turn into each other.
         var areas = new[] { new ColumnRect(0, 0, 8, 8) };
 
-        var cells = OutlineRecipe.Along(Columns.Of(areas), NoHoles, Columns.Of(Terrain().Keys.Select(cell => (Column)cell))).Columns.Select(cell => (cell.X, cell.Z)).ToList();
+        var cells = OutlineRecipe.Along(Columns.Of(areas), NoHoles, Columns.Of(Terrain().Keys)).Columns.ToList();
 
         // A closed ring two blocks out on every side: 12 × 12, so 12 blocks per side and 44 in all.
         await Assert.That(Column(cells, -2)).IsEquivalentTo(Enumerable.Range(-2, 12).ToList());
@@ -89,7 +89,7 @@ public sealed class OutlineRecipeTests
         var areas = new[] { new ColumnRect(0, 0, 12, 8) };
         var terrain = Terrain((4, -8, 12, 0), (0, 8, 12, 16));
 
-        var cells = OutlineRecipe.Along(Columns.Of(areas), NoHoles, Columns.Of(terrain.Keys.Select(cell => (Column)cell))).Columns.Select(cell => (cell.X, cell.Z)).ToList();
+        var cells = OutlineRecipe.Along(Columns.Of(areas), NoHoles, Columns.Of(terrain.Keys)).Columns.ToList();
 
         // The west line runs the region's depth and carries on past the corner to meet the north line, which
         // stops one air block short of the terrain that covers the rest of that edge.
@@ -107,7 +107,7 @@ public sealed class OutlineRecipeTests
         var areas = new[] { new ColumnRect(0, 0, 12, 8) };
         var terrain = Terrain((0, -8, 16, 0), (0, 8, 16, 16));
 
-        var cells = OutlineRecipe.Along(Columns.Of(areas), NoHoles, Columns.Of(terrain.Keys.Select(cell => (Column)cell))).Columns.Select(cell => (cell.X, cell.Z)).ToList();
+        var cells = OutlineRecipe.Along(Columns.Of(areas), NoHoles, Columns.Of(terrain.Keys)).Columns.ToList();
 
         // West is clear of the overhang and spans the full depth; east loses a block at each end to keep the
         // one-block clearance from the terrain above and below it.
@@ -121,7 +121,7 @@ public sealed class OutlineRecipeTests
         var areas = new[] { new ColumnRect(0, 0, 8, 8) };
         var terrain = Terrain((-8, -8, 16, 0), (-8, 8, 16, 16), (-8, 0, 0, 8), (8, 0, 16, 8));
 
-        var cells = OutlineRecipe.Along(Columns.Of(areas), NoHoles, Columns.Of(terrain.Keys.Select(cell => (Column)cell))).Columns.Select(cell => (cell.X, cell.Z)).ToList();
+        var cells = OutlineRecipe.Along(Columns.Of(areas), NoHoles, Columns.Of(terrain.Keys)).Columns.ToList();
 
         await Assert.That(cells).IsEmpty();
     }
@@ -133,7 +133,7 @@ public sealed class OutlineRecipeTests
         var areas = new[] { new ColumnRect(0, 0, 20, 20) };
         var holes = Columns.Of(new ColumnRect(6, 6, 14, 14));
 
-        var cells = OutlineRecipe.Along(Columns.Of(areas), holes, Columns.Of(Terrain().Keys.Select(cell => (Column)cell))).Columns.Select(cell => (cell.X, cell.Z)).ToList();
+        var cells = OutlineRecipe.Along(Columns.Of(areas), holes, Columns.Of(Terrain().Keys)).Columns.ToList();
 
         await Assert.That(Row(cells, 8)).IsEquivalentTo(new List<int> { -2, 7, 12, 21 });
     }
@@ -146,7 +146,7 @@ public sealed class OutlineRecipeTests
         var areas = new[] { new ColumnRect(8, 0, 16, 8), new ColumnRect(0, 8, 8, 16), new ColumnRect(16, 8, 24, 16), new ColumnRect(8, 16, 16, 24) };
         var terrain = Terrain((0, 0, 8, 8), (16, 0, 24, 8), (0, 16, 8, 24), (16, 16, 24, 24));
 
-        var cells = OutlineRecipe.Along(Columns.Of(areas), NoHoles, Columns.Of(terrain.Keys.Select(cell => (Column)cell))).Columns.Select(cell => (cell.X, cell.Z)).ToList();
+        var cells = OutlineRecipe.Along(Columns.Of(areas), NoHoles, Columns.Of(terrain.Keys)).Columns.ToList();
 
         // Outward, each region carries a plain line spanning its own edge — the edges onto the corner terrain
         // are docked and carry nothing.
@@ -163,7 +163,7 @@ public sealed class OutlineRecipeTests
         var areas = new[] { new ColumnRect(8, 0, 24, 8), new ColumnRect(8, 16, 24, 24) };
         var terrain = Terrain((0, 0, 8, 24), (24, 0, 32, 24));
 
-        var cells = OutlineRecipe.Along(Columns.Of(areas), NoHoles, Columns.Of(terrain.Keys.Select(cell => (Column)cell))).Columns.Select(cell => (cell.X, cell.Z)).ToList();
+        var cells = OutlineRecipe.Along(Columns.Of(areas), NoHoles, Columns.Of(terrain.Keys)).Columns.ToList();
 
         // Outward, the terrain is two blocks off the line's end corner, so the line spans the full span.
         await Assert.That(Row(cells, -2)).IsEquivalentTo(Enumerable.Range(8, 16).ToList());
@@ -178,7 +178,7 @@ public sealed class OutlineRecipeTests
         // and inside. Membership is never consulted — the outline follows the cells, so the four trace as one.
         var areas = new[] { new ColumnRect(0, 0, 8, 24), new ColumnRect(8, 0, 16, 8), new ColumnRect(16, 0, 24, 24), new ColumnRect(8, 16, 16, 24) };
 
-        var cells = OutlineRecipe.Along(Columns.Of(areas), NoHoles, Columns.Of(Terrain().Keys.Select(cell => (Column)cell))).Columns.Select(cell => (cell.X, cell.Z)).ToList();
+        var cells = OutlineRecipe.Along(Columns.Of(areas), NoHoles, Columns.Of(Terrain().Keys)).Columns.ToList();
 
         // One closed 28×28 outer ring, and the enclosed pocket ringed in its own right — a row through the
         // middle of the pocket crosses the marker four times, twice outside and twice in.
@@ -194,13 +194,13 @@ public sealed class OutlineRecipeTests
         // pinch on both sides without breaking or doubling back over itself.
         var areas = new[] { new ColumnRect(0, 0, 8, 8), new ColumnRect(8, 8, 16, 16) };
 
-        var cells = OutlineRecipe.Along(Columns.Of(areas), NoHoles, Columns.Of(Terrain().Keys.Select(cell => (Column)cell))).Columns.Select(cell => (cell.X, cell.Z)).ToList();
+        var cells = OutlineRecipe.Along(Columns.Of(areas), NoHoles, Columns.Of(Terrain().Keys)).Columns.ToList();
         var marker = cells.ToHashSet();
 
         // A simple closed curve: every block has exactly two neighbours along the line…
         foreach (var (x, z) in cells)
         {
-            var neighbours = new[] { (x - 1, z), (x + 1, z), (x, z - 1), (x, z + 1) }.Count(marker.Contains);
+            var neighbours = new Column[] { (x - 1, z), (x + 1, z), (x, z - 1), (x, z + 1) }.Count(marker.Contains);
             await Assert.That(neighbours).IsEqualTo(2);
         }
         // …and it is one curve, not two, so the corner is where the two outlines became a single staircase.
@@ -208,10 +208,10 @@ public sealed class OutlineRecipeTests
     }
 
     // How many marker blocks are reachable from `start` by orthogonal steps along the marker.
-    private static int ConnectedFrom(HashSet<(int X, int Z)> marker, (int X, int Z) start)
+    private static int ConnectedFrom(HashSet<Column> marker, Column start)
     {
-        var seen = new HashSet<(int X, int Z)> { start };
-        var pending = new Stack<(int X, int Z)>([start]);
+        var seen = new HashSet<Column> { start };
+        var pending = new Stack<Column>([start]);
         while (pending.TryPop(out var cell))
             foreach (var next in new[]
                      { (cell.X - 1, cell.Z), (cell.X + 1, cell.Z), (cell.X, cell.Z - 1), (cell.X, cell.Z + 1) })
@@ -227,7 +227,7 @@ public sealed class OutlineRecipeTests
         // property the export relies on and nothing else asserts.
         var areas = new[] { new ColumnRect(10, 10, 18, 18), new ColumnRect(-18, -18, -10, -10) };   // a rot_180 pair about the origin
 
-        var marker = OutlineRecipe.Along(Columns.Of(areas), NoHoles, Columns.Of(Terrain().Keys.Select(cell => (Column)cell))).Columns.Select(cell => (cell.X, cell.Z)).ToList().ToHashSet();
+        var marker = OutlineRecipe.Along(Columns.Of(areas), NoHoles, Columns.Of(Terrain().Keys)).Columns.ToList().ToHashSet();
 
         await Assert.That(marker).IsNotEmpty();
         foreach (var (x, z) in marker)
@@ -242,7 +242,7 @@ public sealed class OutlineRecipeTests
         var areas = new[] { new ColumnRect(0, 0, 20, 20) };
         var holes = Columns.Of(new ColumnRect(8, 8, 12, 12));   // a 4×4 pocket
 
-        var cells = OutlineRecipe.Along(Columns.Of(areas), holes, Columns.Of(Terrain().Keys.Select(cell => (Column)cell))).Columns.Select(cell => (cell.X, cell.Z)).ToList();
+        var cells = OutlineRecipe.Along(Columns.Of(areas), holes, Columns.Of(Terrain().Keys)).Columns.ToList();
 
         await Assert.That(Within(cells, 8, 8, 11, 11))
             .IsEquivalentTo(new List<string> { "9,9", "10,9", "9,10", "10,10" });
@@ -255,7 +255,7 @@ public sealed class OutlineRecipeTests
         // gap this narrow seats them touching rather than dropping one of them.
         var areas = new[] { new ColumnRect(0, 0, 8, 8), new ColumnRect(12, 0, 20, 8) };
 
-        var cells = OutlineRecipe.Along(Columns.Of(areas), NoHoles, Columns.Of(Terrain().Keys.Select(cell => (Column)cell))).Columns.Select(cell => (cell.X, cell.Z)).ToList();
+        var cells = OutlineRecipe.Along(Columns.Of(areas), NoHoles, Columns.Of(Terrain().Keys)).Columns.ToList();
 
         await Assert.That(Column(cells, 9)).IsEquivalentTo(Enumerable.Range(-2, 12).ToList());
         await Assert.That(Column(cells, 10)).IsEquivalentTo(Enumerable.Range(-2, 12).ToList());
@@ -267,14 +267,14 @@ public sealed class OutlineRecipeTests
     [Test]
     public async Task An_empty_build_region_marks_nothing()
     {
-        await Assert.That(OutlineRecipe.Along(Columns.Empty, NoHoles, Columns.Of(Terrain().Keys.Select(cell => (Column)cell))).Columns.Select(cell => (cell.X, cell.Z)).ToList()).IsEmpty();
+        await Assert.That(OutlineRecipe.Along(Columns.Empty, NoHoles, Columns.Of(Terrain().Keys)).Columns.ToList()).IsEmpty();
     }
 
     [Test]
     public async Task The_stamp_lays_unpowered_wire_at_y_one_and_leaves_the_region_itself_clear()
     {
         var world = new VoxelWorld();
-        var cells = OutlineRecipe.Along(Columns.Of(new ColumnRect(0, 0, 8, 8)), NoHoles, Columns.Of(Terrain().Keys.Select(cell => (Column)cell))).Columns.Select(cell => (cell.X, cell.Z)).ToList();
+        var cells = OutlineRecipe.Along(Columns.Of(new ColumnRect(0, 0, 8, 8)), NoHoles, Columns.Of(Terrain().Keys)).Columns.ToList();
         Placer.Place(world, new WorldProvenance(), OutlineRecipe.Build(new(Columns.Of(cells.Select(cell => (Column)cell)))),
             new Placement(new Frame((0, 0)), new Height.Absolute(OutlineRecipe.Course)), RecordFixtures.Built);
 

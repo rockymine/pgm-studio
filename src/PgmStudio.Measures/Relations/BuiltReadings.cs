@@ -74,7 +74,7 @@ internal static class BuiltReadings
             Where: [.. subject.BlocksIn(space.Record).Where(column => column.Value.Contains(course)).Select(column => (column.Key.X, course, column.Key.Z)).Order()])];
     }
 
-    private static IEnumerable<Reading>? Most(IReadOnlyDictionary<(int X, int Z), int> heights, Func<(int X, int Z), int> course, string words)
+    private static IEnumerable<Reading>? Most(IReadOnlyDictionary<Column, int> heights, Func<Column, int> course, string words)
     {
         if (heights.Count == 0) return null;
         var most = heights.Values.Max();

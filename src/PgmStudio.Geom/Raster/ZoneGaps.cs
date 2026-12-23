@@ -24,11 +24,11 @@ public static class ZoneGaps
     /// <summary>Every gap between a coast and a build zone over <paramref name="zones"/>, largest first.</summary>
     /// <param name="zones">The void and the zone of each column.</param>
     /// <param name="occupied">Whether a block stands in a column at any height.</param>
-    public static IReadOnlyList<Gap> Of(ZoneFront.Grid zones, Func<(int X, int Z), bool> occupied)
+    public static IReadOnlyList<Gap> Of(ZoneFront.Grid zones, Func<Column, bool> occupied)
     {
         var grid = new Grid(zones);
 
-        var runs = new Dictionary<(int X, int Z), int[]>();
+        var runs = new Dictionary<Column, int[]>();
         for (var iz = 0; iz < zones.Height; iz++)
         for (var ix = 0; ix < zones.Width; ix++)
         {
@@ -51,7 +51,7 @@ public static class ZoneGaps
         }
         if (runs.Count == 0) return [];
 
-        return [.. Columns.Of(runs.Keys.Select(cell => (Column)cell)).Components()
+        return [.. Columns.Of(runs.Keys).Components()
             .Where(patch => !patch.All(cell => occupied(cell)))
             .Where(patch => !IsBay(grid.HoleOf(patch)))
             .OrderByDescending(patch => patch.Count)
@@ -66,7 +66,7 @@ public static class ZoneGaps
         return (enclosed.Fill >= BayRectangleFill && side >= BayRectangleSide) || side >= BaySide;
     }
 
-    private static int Width(Columns patch, (int X, int Z) cell, int[] shortest)
+    private static int Width(Columns patch, Column cell, int[] shortest)
     {
         var width = int.MaxValue;
         for (var axis = 0; axis < 2; axis++)
@@ -88,13 +88,13 @@ public static class ZoneGaps
         private readonly ColumnRect bounds = ColumnRect.FromSize(zones.MinX, zones.MinZ, zones.Width, zones.Height);
         private IReadOnlyList<Columns>? holes;
 
-        public bool Inside((int X, int Z) cell) => bounds.Contains(cell.X, cell.Z);
+        public bool Inside(Column cell) => bounds.Contains(cell.X, cell.Z);
 
-        private int Index((int X, int Z) cell) => (cell.Z - zones.MinZ) * zones.Width + cell.X - zones.MinX;
+        private int Index(Column cell) => (cell.Z - zones.MinZ) * zones.Width + cell.X - zones.MinX;
 
-        public bool Void((int X, int Z) cell) => zones.Void[Index(cell)];
+        public bool Void(Column cell) => zones.Void[Index(cell)];
 
-        public bool Bridgeable((int X, int Z) cell) => Inside(cell) && zones.Zone[Index(cell)];
+        public bool Bridgeable(Column cell) => Inside(cell) && zones.Zone[Index(cell)];
 
         public Hole? HoleOf(Columns patch)
         {

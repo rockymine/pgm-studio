@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Sketch;
+using PgmStudio.Geom;
 
 namespace PgmStudio.Pgm.Tests;
 
@@ -204,8 +205,8 @@ public sealed class SketchGeometryEditTests
     private static double[] Heights(string json) =>
         [.. ShapeOf(json, "hill")["anchor_heights"]!.AsArray().Select(height => (double)height!)];
 
-    private static Dictionary<(int X, int Z), int> Tops(string json) =>
-        SketchRasterizer.RasterizeColumns(json).ToDictionary(column => (column.X, column.Z), column => column.YTop);
+    private static Dictionary<Column, int> Tops(string json) =>
+        SketchRasterizer.RasterizeColumns(json).ToDictionary(column => new Column(column.X, column.Z), column => column.YTop);
 
     [Test]
     public async Task An_added_point_takes_the_height_its_edge_has_where_it_stands()

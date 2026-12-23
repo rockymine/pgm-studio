@@ -14,8 +14,8 @@ public readonly record struct Ellipsoid(Vec3 Centre, Vec3 Radii)
              + Square(from.Z / Math.Max(SmallestRadius, Radii.Z));
     }
 
-    /// <summary>Every block from course 0 up that an ellipsoid holds at its whole coordinates, with its smallest <see cref="Quadric"/>.</summary>
-    public static IEnumerable<(int X, int Y, int Z, double Quadric)> Blocks(IReadOnlyList<Ellipsoid> bodies)
+    /// <summary>Every block from course 0 up an ellipsoid holds, with its smallest <see cref="Quadric"/> and the body giving it.</summary>
+    public static IEnumerable<(int X, int Y, int Z, double Quadric, int Body)> Blocks(IReadOnlyList<Ellipsoid> bodies)
     {
         if (bodies.Count == 0) yield break;
         var (low, high) = (bodies.Select(body => body.Centre - body.Radii).ToList(), bodies.Select(body => body.Centre + body.Radii).ToList());
@@ -24,8 +24,8 @@ public readonly record struct Ellipsoid(Vec3 Centre, Vec3 Radii)
             for (var z = minZ; z <= (int)Math.Ceiling(high.Max(point => point.Z)); z++)
                 for (var x = minX; x <= (int)Math.Ceiling(high.Max(point => point.X)); x++)
                 {
-                    var quadric = bodies.Min(body => body.Quadric(new Vec3(x, y, z)));
-                    if (quadric <= 1) yield return (x, y, z, quadric);
+                    var (body, quadric) = bodies.Select(body => body.Quadric(new Vec3(x, y, z))).Index().MinBy(at => at.Item);
+                    if (quadric <= 1) yield return (x, y, z, quadric, body);
                 }
     }
 

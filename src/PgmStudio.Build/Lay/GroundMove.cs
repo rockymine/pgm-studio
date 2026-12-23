@@ -23,20 +23,20 @@ public enum GroundHold
 /// <param name="Part">The part of that piece, or null.</param>
 public sealed record GroundMove(string Kind, PieceId? Maker = null, string? Part = null)
 {
-    private static readonly IReadOnlyDictionary<(int X, int Z), CourseSet> None = new Dictionary<(int X, int Z), CourseSet>();
+    private static readonly IReadOnlyDictionary<Column, CourseSet> None = new Dictionary<Column, CourseSet>();
 
     /// <summary>The name a build is cut after it by: <c>shape:wall</c>, <c>shape:hall roof</c> or the pass's own word.</summary>
     public string Name { get; init; } = Maker is { } maker ? NameOf(maker.Kind, maker.Unit, Part) : Kind;
 
     /// <summary>Per column, every course it set.</summary>
-    public IReadOnlyDictionary<(int X, int Z), CourseSet> Courses { get; init; } = None;
+    public IReadOnlyDictionary<Column, CourseSet> Courses { get; init; } = None;
 
     /// <summary>Per column, the courses it took away.</summary>
-    public IReadOnlyDictionary<(int X, int Z), CourseSet> Removed { get; init; } = None;
+    public IReadOnlyDictionary<Column, CourseSet> Removed { get; init; } = None;
 
     /// <summary>For a pass over every shape, the piece each run belongs to, a later one over an earlier.</summary>
-    public IReadOnlyDictionary<(int X, int Z), IReadOnlyList<ColumnPiece>> Owned { get; init; } =
-        new Dictionary<(int X, int Z), IReadOnlyList<ColumnPiece>>();
+    public IReadOnlyDictionary<Column, IReadOnlyList<ColumnPiece>> Owned { get; init; } =
+        new Dictionary<Column, IReadOnlyList<ColumnPiece>>();
 
     /// <summary>The flat shapes as drawn, before this move settles which of them holds a column.</summary>
     public IReadOnlyList<DrawnShape> Drawn { get; init; } = [];
@@ -51,18 +51,18 @@ public sealed record GroundMove(string Kind, PieceId? Maker = null, string? Part
     public GroundHold Reach { get; init; }
 
     /// <summary>The columns a standing shape's lofted sides moved, outside its own outline.</summary>
-    public IReadOnlySet<(int X, int Z)> Sides { get; init; } = new HashSet<(int X, int Z)>();
+    public IReadOnlySet<Column> Sides { get; init; } = new HashSet<Column>();
 
     /// <summary>Every column it set or took away a course in.</summary>
-    public IEnumerable<(int X, int Z)> Columns => Courses.Keys.Union(Removed.Keys);
+    public IEnumerable<Column> Columns => Courses.Keys.Union(Removed.Keys);
 
     /// <summary>The move setting what each column gains from its first before to its last after, and removing what it loses.</summary>
-    public GroundMove Between(IEnumerable<((int X, int Z) Cell, CourseSet Before, CourseSet After)> columns)
+    public GroundMove Between(IEnumerable<(Column Cell, CourseSet Before, CourseSet After)> columns)
     {
-        var moved = new Dictionary<(int X, int Z), (CourseSet Before, CourseSet After)>();
+        var moved = new Dictionary<Column, (CourseSet Before, CourseSet After)>();
         foreach (var (cell, before, after) in columns)
             moved[cell] = moved.TryGetValue(cell, out var known) ? (known.Before, after) : (before, after);
-        var (set, removed) = (new Dictionary<(int X, int Z), CourseSet>(), new Dictionary<(int X, int Z), CourseSet>());
+        var (set, removed) = (new Dictionary<Column, CourseSet>(), new Dictionary<Column, CourseSet>());
         foreach (var (cell, (before, after)) in moved)
         {
             if (after.Except(before) is { IsEmpty: false } added) set[cell] = added;

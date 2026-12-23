@@ -25,11 +25,11 @@ public static class Boulder
     public const int Bed = 1;
 
     /// <summary>The blocks of one boulder <paramref name="size"/> blocks across, about the origin.</summary>
-    public static HashSet<(int X, int Y, int Z)> Body(double size, uint seed, (double X, double Z) rise) =>
+    public static HashSet<BlockPlace> Body(double size, uint seed, (double X, double Z) rise) =>
         Body(new BoulderPart(size), seed, rise);
 
     /// <summary>The largest joined piece of one part, laid on ground rising <paramref name="rise"/> blocks per block.</summary>
-    public static HashSet<(int X, int Y, int Z)> Body(BoulderPart part, uint seed, (double X, double Z) rise)
+    public static HashSet<BlockPlace> Body(BoulderPart part, uint seed, (double X, double Z) rise)
     {
         var rng = new Rng(seed);
         var turn = rng.NextDouble();
@@ -59,7 +59,7 @@ public static class Boulder
     /// <summary>The parts joined into one rock that reaches down to its bed everywhere, course 0 the first over the ground.</summary>
     public static List<(int X, int Y, int Z, bool Buried)> Laid(IReadOnlyList<BoulderPart> parts, uint seed, (double X, double Z) rise)
     {
-        var body = new HashSet<(int X, int Y, int Z)>();
+        var body = new HashSet<BlockPlace>();
         for (var index = 0; index < parts.Count; index++)
             body.UnionWith(Body(parts[index], unchecked(seed + (uint)index * 7919u), rise));
         var laid = new List<(int X, int Y, int Z, bool Buried)>();
@@ -73,7 +73,7 @@ public static class Boulder
             for (var course = ground - Bed; course < underside; course++) courses.Add(course);
             laid.AddRange(courses.Select(course => (x, course, z, course < ground)));
         }
-        var kept = BlockPieces.Largest(laid.Select(block => (block.X, block.Y, block.Z)));
+        var kept = BlockPieces.Largest(laid.Select(block => new BlockPlace(block.X, block.Y, block.Z)));
         return [.. laid.Where(block => kept.Contains((block.X, block.Y, block.Z)))
             .OrderBy(block => block.Y).ThenBy(block => block.Z).ThenBy(block => block.X)];
     }

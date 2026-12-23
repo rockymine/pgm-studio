@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Minecraft.Movement;
 
 namespace PgmStudio.Measures;
@@ -25,4 +26,4 @@ public enum PlayRole
 /// <param name="Role">What it is to that team.</param>
 /// <param name="Seat">Where a player stands, or null.</param>
 /// <param name="Blocks">The blocks a reading names there.</param>
-public sealed record Stood(Subject Subject, string Word, string Team, PlayRole Role, WalkPlace? Seat, IReadOnlyList<(int X, int Y, int Z)> Blocks);
+public sealed record Stood(Subject Subject, string Word, string Team, PlayRole Role, WalkPlace? Seat, IReadOnlyList<BlockPlace> Blocks);

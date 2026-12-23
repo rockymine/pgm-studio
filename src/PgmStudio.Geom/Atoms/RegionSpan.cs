@@ -30,7 +30,7 @@ public static class RegionSpan
     }
 
     /// <summary>Every block column a rectangle holds.</summary>
-    public static IEnumerable<(int X, int Z)> Cells(Rectangle rect)
+    public static IEnumerable<Column> Cells(Rectangle rect)
     {
         var blocks = Blocks(rect);
         for (var x = blocks.MinX; x < blocks.MaxX; x++)

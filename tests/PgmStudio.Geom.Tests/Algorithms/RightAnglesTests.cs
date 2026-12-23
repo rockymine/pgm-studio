@@ -6,9 +6,9 @@ namespace PgmStudio.Geom.Tests.Algorithms;
 /// the start of each edge.</summary>
 public sealed class RightAnglesTests
 {
-    private static Dictionary<(int X, int Z), int> Ground(int width, int depth, Func<int, int, int> top)
+    private static Dictionary<Column, int> Ground(int width, int depth, Func<int, int, int> top)
     {
-        var surface = new Dictionary<(int X, int Z), int>();
+        var surface = new Dictionary<Column, int>();
         for (var x = 0; x < width; x++)
             for (var z = 0; z < depth; z++)
                 surface[(x, z)] = top(x, z);
@@ -23,7 +23,7 @@ public sealed class RightAnglesTests
     {
         var tops = Ground(12, 12, (x, z) => Inside(x, z, 3, 3, 8, 8) ? 11 : 10);
         var moved = RightAngles.Round(tops, _ => true);
-        (int X, int Z)[] cut = [(3, 3), (4, 3), (3, 4), (8, 3), (7, 3), (8, 4), (3, 8), (4, 8), (3, 7), (8, 8), (7, 8), (8, 7)];
+        Column[] cut = [(3, 3), (4, 3), (3, 4), (8, 3), (7, 3), (8, 4), (3, 8), (4, 8), (3, 7), (8, 8), (7, 8), (8, 7)];
         await Assert.That(moved.Keys.ToHashSet()).IsEquivalentTo(cut.ToHashSet());
         await Assert.That(moved.Values.All(top => top == 10)).IsTrue();
     }

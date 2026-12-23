@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 
@@ -18,7 +19,7 @@ public sealed class GroundJoinsTests
 
         var lips = GroundJoins.Lips(GroundJoins.Ground(world, surface));
 
-        await Assert.That(lips.Keys).IsEquivalentTo(Enumerable.Range(0, 10).Select(z => (Foot + 1, z)));
+        await Assert.That(lips.Keys).IsEquivalentTo(Enumerable.Range(0, 10).Select(z => new Column(Foot + 1, z)));
         await Assert.That(lips.Values.All(drop => drop == High - Low)).IsTrue();
     }
 
@@ -29,7 +30,7 @@ public sealed class GroundJoinsTests
         world.SetBlock(0, Low, 0, Blocks.Stone);
         world.SetBlock(1, Low, 0, Blocks.StationaryWater);
 
-        await Assert.That(surface.Keys.Except(GroundJoins.Ground(world, surface).Keys)).IsEquivalentTo([(0, 0), (1, 0)]);
+        await Assert.That(surface.Keys.Except(GroundJoins.Ground(world, surface).Keys)).IsEquivalentTo(new Column[] { (0, 0), (1, 0) });
     }
 
     [Test]
@@ -43,10 +44,10 @@ public sealed class GroundJoinsTests
         await Assert.That(GroundJoins.Ground(world, surface).ContainsKey((0, 0))).IsFalse();
     }
 
-    private static (VoxelWorld World, Dictionary<(int X, int Z), int> Surface) Cliff()
+    private static (VoxelWorld World, Dictionary<Column, int> Surface) Cliff()
     {
         var world = new VoxelWorld();
-        var surface = Enumerable.Range(0, 100).ToDictionary(at => (at % 10, at / 10), at => at % 10 <= Foot ? Low : High);
+        var surface = Enumerable.Range(0, 100).ToDictionary(at => new Column(at % 10, at / 10), at => at % 10 <= Foot ? Low : High);
         foreach (var ((x, z), top) in surface)
             for (var y = 0; y < top; y++) world.SetBlock(x, y, z, Blocks.Stone);
         return (world, surface);

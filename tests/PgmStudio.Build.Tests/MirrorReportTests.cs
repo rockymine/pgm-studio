@@ -68,7 +68,7 @@ public sealed class MirrorReportTests
         // The column itself and the column it should have matched — a fault is always a pair, because the
         // question is symmetric.
         await Assert.That(read.Unpaired).IsEqualTo(2);
-        await Assert.That(read.UnpairedColumns).IsEquivalentTo(new[] { (2, 3), (-3, -4) });
+        await Assert.That(read.UnpairedColumns).IsEquivalentTo(new Column[] { (2, 3), (-3, -4) });
         await Assert.That(read.PairedColumns.Count).IsEqualTo(read.Columns - 2);
     }
 

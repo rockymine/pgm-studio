@@ -19,7 +19,7 @@ public sealed class BoardIsometricTests
 {
     private const int Stone = 1, Gold = 41, Scale = 4;
 
-    private sealed record Board(VoxelWorld World, HashSet<(int X, int Y, int Z)>? Ground);
+    private sealed record Board(VoxelWorld World, HashSet<BlockPlace>? Ground);
 
     private static Board Chamber(Action<Board>? also = null)
     {

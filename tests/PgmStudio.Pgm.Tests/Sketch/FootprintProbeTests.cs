@@ -1,5 +1,6 @@
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Sketch;
+using PgmStudio.Geom;
 
 namespace PgmStudio.Pgm.Tests.Sketch;
 
@@ -9,9 +10,9 @@ namespace PgmStudio.Pgm.Tests.Sketch;
 /// </summary>
 public sealed class FootprintProbeTests
 {
-    private static HashSet<(int X, int Z)> Rect(int x0, int z0, int width, int depth)
+    private static HashSet<Column> Rect(int x0, int z0, int width, int depth)
     {
-        var cells = new HashSet<(int X, int Z)>();
+        var cells = new HashSet<Column>();
         for (var x = x0; x < x0 + width; x++)
             for (var z = z0; z < z0 + depth; z++)
                 cells.Add((x, z));

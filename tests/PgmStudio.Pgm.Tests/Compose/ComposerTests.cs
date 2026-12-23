@@ -28,9 +28,9 @@ public sealed class ComposerTests
     /// The same reading the spend gate takes off the team unit, read back off the assembled plan.</summary>
     private static int UnitLandCells(ComposedBoard plan)
     {
-        var cells = new HashSet<(int, int)>();
+        var cells = new HashSet<Column>();
         foreach (var piece in plan.Rects.Where(p => !PieceRoles.Annotations.Contains(p.Role)
-                                                  && !MidCarver.IsStone(p.Id)))
+                                                  && !ComposedBoards.IsStone(p.Id)))
             for (var x = piece.Rect.MinX; x < piece.Rect.MinX + piece.Rect.Width; x++)
                 for (var z = piece.Rect.MinZ; z < piece.Rect.MinZ + piece.Rect.Depth; z++)
                     cells.Add((x, z));
@@ -89,10 +89,10 @@ public sealed class ComposerTests
         foreach (var (players, seed) in Sweep())
         {
             var plan = ComposedBoards.Of(new ComposeRequest(players, seed: seed)).Plan;
-            foreach (var p in plan.Rects.Where(p => !MidCarver.IsStone(p.Id)))
+            foreach (var p in plan.Rects.Where(p => !ComposedBoards.IsStone(p.Id)))
                 await Assert.That(p.Rect.MinZ > 0).IsTrue()
                     .Because($"piece {p.Id} crosses the axis @ {players}p seed {seed}");
-            foreach (var stone in plan.Rects.Where(p => MidCarver.IsStone(p.Id)))
+            foreach (var stone in plan.Rects.Where(p => ComposedBoards.IsStone(p.Id)))
             {
                 var (near, far) = (stone.Rect.MinZ, stone.Rect.MinZ + stone.Rect.Depth);
                 await Assert.That(near == -far || near >= 0).IsTrue()
@@ -170,7 +170,7 @@ public sealed class ComposerTests
                 // unit. The stones it carries are inside it by construction — BZ7's sanctioned encasing.
                 var bandRect = stages.Mid.BandRect;
                 foreach (var p in stages.Plan.Rects.Where(p => !PieceRoles.Annotations.Contains(p.Role)
-                                                             && !MidCarver.IsStone(p.Id)))
+                                                             && !ComposedBoards.IsStone(p.Id)))
                 {
                     var ox = Math.Min(p.Rect.MinX + p.Rect.Width, bandRect.MinX + bandRect.Width) - Math.Max(p.Rect.MinX, bandRect.MinX);
                     var oz = Math.Min(p.Rect.MinZ + p.Rect.Depth, bandRect.MinZ + bandRect.Depth) - Math.Max(p.Rect.MinZ, bandRect.MinZ);
@@ -204,7 +204,7 @@ public sealed class ComposerTests
                 var sym = stages.Envelope.Symmetry;
                 var order = sym.Order();
                 var axes = sym.Turns();
-                var walk = new HashSet<(int, int)>();
+                var walk = new HashSet<Column>();
                 foreach (var p in plan.Rects.Where(p => !PieceRoles.Annotations.Contains(p.Role)))
                     for (var k = 0; k < order; k++) Rasterize(FanRect(p.Rect, axes, k), walk);
                 var band = plan.Zones.First(z => z.Id == "mid-band");
@@ -212,7 +212,7 @@ public sealed class ComposerTests
 
                 var spawnPiece = plan.Rects.First(p => p.Role == PieceRoles.Spawn);
                 var spawnCells = Enumerable.Range(0, order)
-                    .Select(k => { var r = FanRect(spawnPiece.Rect, axes, k); return (r.MinX + r.Width / 2, r.MinZ + r.Depth / 2); })
+                    .Select(k => { var r = FanRect(spawnPiece.Rect, axes, k); return new Column(r.MinX + r.Width / 2, r.MinZ + r.Depth / 2); })
                     .ToList();
                 var reached = Flood(walk, spawnCells[0]);
                 await Assert.That(spawnCells.All(reached.Contains)).IsTrue()
@@ -230,18 +230,18 @@ public sealed class ComposerTests
         return ColumnRect.FromSize(x1, z1, (int)Math.Round(pts.Max(p => p.X)) - x1, (int)Math.Round(pts.Max(p => p.Z)) - z1);
     }
 
-    private static void Rasterize(ColumnRect r, HashSet<(int, int)> into)
+    private static void Rasterize(ColumnRect r, HashSet<Column> into)
     {
         for (var x = r.MinX; x < r.MinX + r.Width; x++)
             for (var z = r.MinZ; z < r.MinZ + r.Depth; z++)
                 into.Add((x, z));
     }
 
-    private static HashSet<(int, int)> Flood(HashSet<(int, int)> walk, (int, int) start)
+    private static HashSet<Column> Flood(HashSet<Column> walk, (int, int) start)
     {
-        var seen = new HashSet<(int, int)>();
+        var seen = new HashSet<Column>();
         if (!walk.Contains(start)) return seen;
-        var q = new Queue<(int, int)>();
+        var q = new Queue<Column>();
         seen.Add(start); q.Enqueue(start);
         while (q.Count > 0)
         {

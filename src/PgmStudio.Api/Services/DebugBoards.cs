@@ -36,7 +36,7 @@ internal static class DebugBoards
                 "top" => DebugTones.TopBlocks(read.Built),
                 _ => null,
             },
-            Covered = roofs ? CoveredColumns(read) : new HashSet<(int X, int Z)>(),
+            Covered = roofs ? CoveredColumns(read) : new HashSet<Column>(),
             Title = read.Name,
         };
 
@@ -51,9 +51,9 @@ internal static class DebugBoards
         return board;
     }
 
-    private static Dictionary<(int X, int Z), int> TopBlockTones(BuiltWorld built)
+    private static Dictionary<Column, int> TopBlockTones(BuiltWorld built)
     {
-        var tones = new Dictionary<(int X, int Z), int>();
+        var tones = new Dictionary<Column, int>();
         foreach (var ((x, z), top) in built.Surface)
         {
             var y = BlockRead.Top(built.World, x, z, top)?.At.Y ?? 0;
@@ -63,7 +63,7 @@ internal static class DebugBoards
     }
 
     /// <summary>An upright cut, an empty place showing the nearest block up to <paramref name="depth"/> behind it.</summary>
-    public static DebugBoard Cut(BuiltRead read, DebugPlane plane, int at, (int X, int Y, int Z)? thing, bool blocks,
+    public static DebugBoard Cut(BuiltRead read, DebugPlane plane, int at, BlockPlace? thing, bool blocks,
         int depth, ref ColumnRect? crop)
     {
         var world = read.Built.World;
@@ -92,8 +92,8 @@ internal static class DebugBoards
             }
         }
 
-        var classes = CutClasses.ToDictionary(entry => entry.Label, _ => new List<(int X, int Z)>());
-        var tones = blocks ? new Dictionary<(int X, int Z), int>() : null;
+        var classes = CutClasses.ToDictionary(entry => entry.Label, _ => new List<Column>());
+        var tones = blocks ? new Dictionary<Column, int>() : null;
         var owned = new List<Column>();
         var frame = crop.Value;
         for (var across = frame.MinX; across < frame.MaxX; across++)
@@ -139,9 +139,9 @@ internal static class DebugBoards
         ("fluid", "#74b9ff"), ("unowned block", "#8a8a8a"), (Behind, "#c9ced8"),
     ];
 
-    private static HashSet<(int X, int Z)> CoveredColumns(BuiltRead read)
+    private static HashSet<Column> CoveredColumns(BuiltRead read)
     {
-        var covered = new HashSet<(int X, int Z)>();
+        var covered = new HashSet<Column>();
         if (read.Doc is { } doc && MapWalk.Built(read.Built, doc) is { Eyes: { } eyes } walk)
         {
             var ground = walk.Ground.Uncovered(eyes.Cover);
@@ -150,7 +150,7 @@ internal static class DebugBoards
 
             // A goal's own blocks roof the ground under them, and no check reads that as a roof.
             foreach (var goal in eyes.Goals)
-                covered.ExceptWith(goal.Box.Footprint.Cells().Select(cell => ((int X, int Z))cell));
+                covered.ExceptWith(goal.Box.Footprint.Cells());
             return covered;
         }
 
@@ -236,7 +236,7 @@ internal static class DebugBoards
         {
             if (!words.Contains(region.Word)) continue;
             var color = RegionColors[region.Word];
-            if (region.Word != Vocabulary.BoardRegions.Island) board.Columns(region.Columns.Select(column => (column.X, column.Z)), region.Word, color, 0.4);
+            if (region.Word != Vocabulary.BoardRegions.Island) board.Columns(region.Columns, region.Word, color, 0.4);
             board.Outline(region.Columns, region.Word, color, tag: region.Team is { } team ? $"{region.Number} {team}" : $"{region.Number}");
         }
     }

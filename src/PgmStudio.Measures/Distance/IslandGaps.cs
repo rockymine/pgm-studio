@@ -22,7 +22,7 @@ public static class IslandGaps
 
     private static IReadOnlyList<IslandGap> Read(Space space, IReadOnlyList<BoardRegion> islands)
     {
-        var gaps = new Dictionary<(int, int), IslandGap>();
+        var gaps = new Dictionary<Column, IslandGap>();
         foreach (var zone in BuildZones.Stated(space))
         {
             var beside = zone.Grown(1, Neighbours.Four);
@@ -32,7 +32,7 @@ public static class IslandGaps
                 {
                     if (gaps.ContainsKey((from.Island.Number, to.Island.Number))) continue;
                     var (one, two) = ShapeRelation.NearestPair(from.Shore, to.Shore)!.Value;
-                    var over = Columns.Of(Shape.Line([one, two], HalfWidth).Cells().Select(cell => (Column)cell)).Except(from.Island.Columns).Except(to.Island.Columns);
+                    var over = Columns.Of(Shape.Line([one, two], HalfWidth).Cells()).Except(from.Island.Columns).Except(to.Island.Columns);
                     var teams = from.Island.Team is { } team && to.Island.Team is { } other && team != other;
                     if (!teams && Side(space, from.Island) != Side(space, to.Island)) continue;
                     if (ShapeRelation.Of(from.Shore, to.Shore).Touches || (teams ? touching.Count > 2 : !over.Except(zone).IsEmpty || touching.Any(side => side.Island.Columns.Overlaps(over)))) continue;

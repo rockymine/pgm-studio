@@ -11,17 +11,17 @@ public sealed class GroundClaimsTests
 {
     private const int Top = 10;
 
-    private static readonly IReadOnlyDictionary<(int X, int Z), int> Flat =
-        Enumerable.Range(0, 20).SelectMany(x => Enumerable.Range(0, 20).Select(z => (x, z))).ToDictionary(cell => cell, _ => Top);
+    private static readonly IReadOnlyDictionary<Column, int> Flat =
+        Enumerable.Range(0, 20).SelectMany(x => Enumerable.Range(0, 20).Select(z => new Column(x, z))).ToDictionary(cell => cell, _ => Top);
 
-    private static readonly IReadOnlyDictionary<(int X, int Z), int> High =
+    private static readonly IReadOnlyDictionary<Column, int> High =
         Flat.ToDictionary(cell => cell.Key, _ => Top + 20);
 
     private static GroundClaims Book(int clearance = DressingLimits.StructureClearance) =>
         new(new WorldProvenance(), layer => layer switch { "" or "ground" => Flat, "sky" => High, _ => null }, clearance);
 
     // A thing's blocks landing in the record, from course `from` to course `to` of each cell.
-    private static void Lay(GroundClaims book, string kind, string unit, int from, int to, string? part, params (int X, int Z)[] cells) =>
+    private static void Lay(GroundClaims book, string kind, string unit, int from, int to, string? part, params Column[] cells) =>
         book.Record.Lay(cells, from, to, new PieceId(kind, unit, 0), part);
 
     [Test]
@@ -68,7 +68,7 @@ public sealed class GroundClaimsTests
         Lay(book, PieceKinds.Stroke, "road", Top - 1, Top - 1, StampParts.Paving, (10, 10));
         var claims = book.On(null, PieceKinds.Tree, "t");
 
-        await Assert.That(claims.NearerThan(12, 10, ClaimKind.Paving, 3)).IsEqualTo(((int, int)?)(10, 10));
+        await Assert.That(claims.NearerThan(12, 10, ClaimKind.Paving, 3)).IsEqualTo((Column?)(10, 10));
         await Assert.That(claims.NearerThan(13, 10, ClaimKind.Paving, 3)).IsNull();
         await Assert.That(claims.NearerThan(12, 12, ClaimKind.Paving, 3)).IsNotNull();
         await Assert.That(claims.NearerThan(13, 13, ClaimKind.Paving, 3)).IsNull();

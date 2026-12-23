@@ -6,24 +6,24 @@ namespace PgmStudio.Geom.Tests.Algorithms;
 /// the lower half of the line between them is split off.</summary>
 public sealed class StaircaseCreasesTests
 {
-    private static Dictionary<(int X, int Z), int> Ground(int width, int depth, Func<int, int, int> top)
+    private static Dictionary<Column, int> Ground(int width, int depth, Func<int, int, int> top)
     {
-        var surface = new Dictionary<(int X, int Z), int>();
+        var surface = new Dictionary<Column, int>();
         for (var x = 0; x < width; x++)
             for (var z = 0; z < depth; z++)
                 surface[(x, z)] = top(x, z);
         return surface;
     }
 
-    private static Dictionary<(int X, int Z), int> Applied(Dictionary<(int X, int Z), int> tops, Dictionary<(int X, int Z), int> moved)
+    private static Dictionary<Column, int> Applied(Dictionary<Column, int> tops, Dictionary<Column, int> moved)
     {
-        var after = new Dictionary<(int X, int Z), int>(tops);
+        var after = new Dictionary<Column, int>(tops);
         foreach (var (cell, top) in moved) after[cell] = top;
         return after;
     }
 
     // Two staircases five columns wide falling along z, the one at x >= 5 a block lower.
-    private static Dictionary<(int X, int Z), int> Offset() => Ground(10, 12, (x, z) => (x < 5 ? 30 : 29) - z);
+    private static Dictionary<Column, int> Offset() => Ground(10, 12, (x, z) => (x < 5 ? 30 : 29) - z);
 
     [Test]
     public async Task Two_wide_staircases_a_block_apart_meet_in_one_crease_as_long_as_the_slope()

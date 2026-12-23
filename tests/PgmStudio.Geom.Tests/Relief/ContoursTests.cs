@@ -14,7 +14,7 @@ public sealed class ContoursTests
     private static HeightField Field(int width, int depth, Func<int, int, double> height)
     {
         var footprint = new Footprint(0, 0, width, depth);
-        footprint.Add(Enumerable.Range(0, width).SelectMany(x => Enumerable.Range(0, depth).Select(z => (x, z))));
+        footprint.Add(Enumerable.Range(0, width).SelectMany(x => Enumerable.Range(0, depth).Select(z => new Column(x, z))));
         var continuous = new double[footprint.Cells];
         var blocks = new int[footprint.Cells];
         foreach (var (x, z) in footprint.Land())
@@ -99,7 +99,7 @@ public sealed class ContoursTests
     {
         // The right half is void. A contour crossing it would be a line over water.
         var footprint = new Footprint(0, 0, 40, 20);
-        footprint.Add(Enumerable.Range(0, 20).SelectMany(x => Enumerable.Range(0, 20).Select(z => (x, z))));
+        footprint.Add(Enumerable.Range(0, 20).SelectMany(x => Enumerable.Range(0, 20).Select(z => new Column(x, z))));
         var continuous = new double[footprint.Cells];
         foreach (var (x, z) in footprint.Land()) continuous[footprint.Index(x, z)] = z * 0.5;
         var field = new HeightField(footprint, continuous, new int[footprint.Cells]);

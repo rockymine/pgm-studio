@@ -7,7 +7,7 @@ namespace PgmStudio.Analysis.Playability;
 /// not pass through.</summary>
 /// <param name="Space">How many blocks the space holds, the goal's own box left out.</param>
 /// <param name="Blocks">Every block in it that stands in a player's way.</param>
-public sealed record Crowd(int Space, IReadOnlyList<(int X, int Y, int Z)> Blocks)
+public sealed record Crowd(int Space, IReadOnlyList<BlockPlace> Blocks)
 {
     /// <summary>The share of the space that holds a block.</summary>
     public double Share => Space == 0 ? 0 : (double)Blocks.Count / Space;
@@ -33,7 +33,7 @@ public static class Crowding
     /// <paramref name="stands"/> names the blocks a body does not pass through.</summary>
     public static Crowd In(BlockCuboid space, Func<int, int, int, bool> stands, BlockCuboid? hollow = null)
     {
-        var blocks = new List<(int X, int Y, int Z)>();
+        var blocks = new List<BlockPlace>();
         var count = 0;
         for (var x = space.MinX; x < space.MaxX; x++)
         for (var y = space.MinY; y < space.MaxY; y++)

@@ -85,8 +85,8 @@ public sealed class WoolLinesTests
     [Test]
     public async Task A_room_in_a_hall_asks_the_floor_of_the_hall_and_not_the_land_over_it()
     {
-        var none = new HashSet<(int X, int Z)>();
-        var floor = new ColumnRect(20, 12, 30, 28).Cells().ToDictionary(cell => ((int X, int Z))cell, _ => 5);
+        var none = new HashSet<Column>();
+        var floor = new ColumnRect(20, 12, 30, 28).Cells().ToDictionary(cell => cell, _ => 5);
         var hall = new Enclosure("hall", SketchLayer.GroundId, ["hall"], 1, 12, 2, floor, none, none, none, none, []);
         var under = Of(new ColumnRect(0, 0, 50, 50).Cells()) with { Enclosures = [hall] };
         var board = Board() with { Wools = [.. Board().Wools!.Select(wool => wool with { Layer = hall.PartsLayer })] };

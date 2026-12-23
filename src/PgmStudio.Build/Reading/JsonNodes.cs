@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 namespace PgmStudio.Build.Reading;
 
 /// <summary>What one value of a document says, or null where it is absent or of another type.</summary>
-internal static class JsonNodes
+public static class JsonNodes
 {
     /// <summary>The value as text.</summary>
     /// <param name="node">The value.</param>

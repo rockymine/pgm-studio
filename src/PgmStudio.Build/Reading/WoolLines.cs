@@ -15,7 +15,7 @@ public sealed record WoolLine(PieceId Id, WoolIntent Wool, ColumnRect Row);
 /// <summary>The redstone lines that mark where the region of a wool room begins.</summary>
 public static class WoolLines
 {
-    /// <summary>The lines of every wool room that states a region and no line in or beside it, and has them switched on.</summary>
+    /// <summary>The lines of every wool room with a region, no line stated in or beside it, and the switch on.</summary>
     public static IEnumerable<WoolLine> Of(ReadMap map)
     {
         var open = new Lazy<Columns>(() => WoolDoors.Ground(map.Ground.Land, map.Intent));
@@ -33,8 +33,8 @@ public static class WoolLines
         }
     }
 
-    /// <summary>The straight rows of the edge blocks of <paramref name="region"/> that have <paramref name="ground"/>
-    /// beside them outside it, without the blocks of <paramref name="house"/>.</summary>
+    /// <summary>The rows of edge blocks of <paramref name="region"/> with <paramref name="ground"/> beside them outside,
+    /// those of <paramref name="house"/> left out.</summary>
     public static IEnumerable<ColumnRect> Along(Columns region, Columns house, Columns ground) =>
         EdgeRun.Of(BlockEdge.Leaving(region.Except(house), region.Contains).Where(edge => ground.Contains(edge.Outside))).Select(run => run.Inside);
 

@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using PgmStudio.Fields.Noise;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Build.Painting;
+using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Dressing;
@@ -286,7 +287,7 @@ public static class PropBody
         (body ?? []).Where(row => row.Length >= 5).Select(row => (row[0], row[1], row[2], row[3], row[4]));
 
     /// <summary>The first place the body states a block at a second time, or null where every place is stated once.</summary>
-    public static (int X, int Y, int Z)? Twice(IReadOnlyList<int[]>? body)
+    public static BlockPlace? Twice(IReadOnlyList<int[]>? body)
     {
         var seen = new HashSet<(int, int, int)>();
         foreach (var cell in Cells(body))

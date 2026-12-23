@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.World;
 using PgmStudio.Build.Stamping;
 using PgmStudio.Contracts;
@@ -85,13 +86,10 @@ public static class StylePreview
         });
     }
 
-    /// <summary>The swatch square's own outline and inward walk, measured once per picture through the same
-    /// <see cref="Geom.Algorithms.GridBoundary"/> the painter's classifier reads — one derivation, so a swatch
-    /// cannot answer a cell differently from the world.</summary>
-    private static (Dictionary<(int X, int Z), int> Arc, Dictionary<(int X, int Z), int> Turn,
-                    Dictionary<(int X, int Z), int> Run, Dictionary<(int X, int Z), int> Inset) Geometry(int columns)
+    private static (Dictionary<Column, int> Arc, Dictionary<Column, int> Turn,
+                    Dictionary<Column, int> Run, Dictionary<Column, int> Inset) Geometry(int columns)
     {
-        var cells = new HashSet<(int X, int Z)>();
+        var cells = new HashSet<Column>();
         for (var x = 0; x < columns; x++)
             for (var z = 0; z < columns; z++) cells.Add((x, z));
 
@@ -100,7 +98,7 @@ public static class StylePreview
         var turn = Geom.Algorithms.GridBoundary.Turns(arc, window)
             .ToDictionary(entry => entry.Key, entry => (int)Math.Round(entry.Value));
         var run = Geom.Algorithms.GridBoundary.Runs(arc, window);
-        return (arc, turn, run, Geom.Columns.Of(cells.Select(column => (Geom.Column)column)).StepsIn(Geom.Neighbours.Eight));
+        return (arc, turn, run, Geom.Columns.Of(cells).StepsIn(Geom.Neighbours.Eight));
     }
 
     /// <summary>A material cut open downward: each row is one course deeper into the band, so a layer stack's
@@ -120,7 +118,7 @@ public static class StylePreview
     public static BlockGrid SectionGrid(TerrainMaterial material, TerrainBucket bucket = TerrainBucket.Surface,
         int columns = 32, int courses = 10)
     {
-        var level = new SmoothedGround(Enumerable.Range(0, columns).ToDictionary(x => (x, 0), _ => courses));
+        var level = new SmoothedGround(Enumerable.Range(0, columns).ToDictionary(x => new Column(x, 0), _ => courses));
         return new(columns, courses, (x, depth) =>
         {
             // A section is a straight wall seen face on, so its geometry is honest by construction: walking
@@ -319,7 +317,7 @@ public static class StylePreview
         private static TerrainProfile Build()
         {
             var world = new VoxelWorld();
-            var surfaceTop = new Dictionary<(int X, int Z), int>();
+            var surfaceTop = new Dictionary<Column, int>();
             for (var x = 0; x < Width; x++)
             {
                 var top = x < StepAt ? Height : LowTop;

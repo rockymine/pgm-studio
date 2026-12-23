@@ -2,7 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Build.Composition.Boards;
+namespace PgmStudio.Export.Authors;
 
 /// <summary>
 /// A change to a map's documents written as the edits that would make its source state it: into the refinement

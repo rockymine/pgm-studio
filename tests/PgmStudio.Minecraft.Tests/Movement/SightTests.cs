@@ -59,7 +59,7 @@ public sealed class SightTests
     [Test]
     public async Task Every_block_the_line_visits_is_one_step_from_the_last()
     {
-        var visited = new List<(int X, int Y, int Z)>();
+        var visited = new List<BlockPlace>();
         var far = BlockCuboid.FromLast(-17, 71, 23, -17, 71, 23);
         Sight.FirstBlocker(Eye, far, (x, y, z) => { visited.Add((x, y, z)); return false; });
         var previous = (X: 0, Y: 64, Z: 0);
