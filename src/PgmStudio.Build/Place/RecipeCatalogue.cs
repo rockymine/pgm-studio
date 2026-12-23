@@ -1,5 +1,6 @@
 using PgmStudio.Build.Brushes;
 using PgmStudio.Build.Dressing;
+using PgmStudio.Build.Houses;
 using PgmStudio.Build.Paint;
 using PgmStudio.Build.Painting;
 using PgmStudio.Build.Reading;
@@ -37,7 +38,7 @@ public static class RecipeCatalogue
         new(PieceKinds.Carve, [typeof(CarveSpec)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true),
         new(PieceKinds.Fluid, [typeof(FluidProp), typeof(StackedWater)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true),
         new(PieceKinds.Stroke, [typeof(StrokeProp)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true),
-        new(PieceKinds.House, [typeof(HouseProp)], RecipeSize.Scalable, RecipeForm.Shapes),
+        new(PieceKinds.House, [typeof(HouseProp)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<StatedHouse>(HouseRecipe.Build), Reads: SiteReadings.House),
         new(PieceKinds.Boulder, [typeof(BoulderProp)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true),
         new(PieceKinds.Tree, [typeof(TreeProp)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true),
         new(PieceKinds.Schematic, [typeof(SchematicProp)], RecipeSize.Fixed, RecipeForm.BlockList),

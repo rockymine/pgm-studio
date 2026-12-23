@@ -71,8 +71,14 @@ public sealed class HouseRoof
     /// <summary>The lowest course the roof takes over each column it is laid on, which a wall stops under.</summary>
     public IReadOnlyDictionary<Column, int> Bases { get; }
 
-    /// <summary>The size of the hole a flat roof carries over a room that wide.</summary>
-    public static int HoleSpan(int span) => span % 2 == 0 ? Math.Clamp(span - 4, 2, 4) : Math.Clamp(span - 4, 1, 3);
+    /// <summary>The blocks of flat roof left on each side of its hole.</summary>
+    public const int HoleRim = 2;
+
+    /// <summary>The widest hole a flat roof carries.</summary>
+    public const int LargestHole = 4;
+
+    /// <summary>The size of the hole a flat roof carries over a room that wide, in the middle of it.</summary>
+    public static int HoleSpan(int span) => Math.Clamp(span - 2 * HoleRim, 2 - span % 2, LargestHole - span % 2);
 
     /// <summary>How a wing's roof ends toward one side, or null where it meets no hall there.</summary>
     public RoofMeeting? MeetingAt(WingRoof roof, Side end)

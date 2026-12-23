@@ -233,9 +233,11 @@ public sealed record Storey
     [JsonIgnore]
     public bool Shell { get; init; }
 
-    /// <summary>The air a player stands in — never less than the three blocks a room needs, unless this is the
-    /// <see cref="Shell"/> storey, whose height was stated as a wall and is taken as stated.</summary>
-    public int Headroom => Shell ? Math.Max(1, Clear) : Math.Max(3, Clear);
+    /// <summary>The least air a storey leaves a player.</summary>
+    public const int LeastHeadroom = 3;
+
+    /// <summary>The air a player stands in; only a <see cref="Shell"/> may state less than the least.</summary>
+    public int Headroom => Shell ? Math.Max(1, Clear) : Math.Max(LeastHeadroom, Clear);
 
     /// <summary>How many courses of wall this storey spends: its headroom, plus the course its slab sits in
     /// when something stands above it, or its <see cref="Head"/> when it is the topmost and names one.</summary>

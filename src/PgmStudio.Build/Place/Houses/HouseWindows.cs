@@ -126,11 +126,14 @@ public sealed record WindowStyle
     /// <summary>Clear blocks of wall between one window and the next.</summary>
     public int Spacing { get; init; } = 3;
 
+    /// <summary>The courses of a slab band: a slab under, the light, a slab over.</summary>
+    public const int BandCourses = 3;
+
     /// <summary>The size this form actually builds at, whatever was asked for.</summary>
     public (int Width, int Height) Normalized() => Form switch
     {
         WindowForm.StairLattice => (2, 2),
-        WindowForm.SlabBanded => (Math.Max(2, Width), 3),
+        WindowForm.SlabBanded => (Math.Max(2, Width), BandCourses),
         // Two corners are the whole of an arch and one cell cannot hold both; and a head that took the only
         // course would be an arch over nothing, so there is always a course of light under it.
         WindowForm.Arched => (Math.Max(2, Width), Math.Max(2, Height)),
@@ -365,7 +368,7 @@ public static class HouseWindows
                 return course switch
                 {
                     0 => new BlockState(style.Block, BlockGeometry.Slab(variant, upper: false)),
-                    2 => new BlockState(style.Block, BlockGeometry.Slab(variant, upper: true)),
+                    WindowStyle.BandCourses - 1 => new BlockState(style.Block, BlockGeometry.Slab(variant, upper: true)),
                     _ => BlockState.Air,
                 };
             case WindowForm.Arched:

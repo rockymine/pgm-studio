@@ -49,7 +49,7 @@ public static class OperationTable
         Each<StackedWater>(PieceKinds.Fluid, BuildStages.Fluids, BuildOperations.Lay, (site, piece, water) => FluidOperations.StackWater(site.Dressing, piece, water)),
         Dressed<FluidProp>(PieceKinds.Fluid, BuildStages.Fluids, BuildOperations.Lay, FluidOperations.Fluid),
         Dressed<StrokeProp>(PieceKinds.Stroke, BuildStages.Populate, BuildOperations.Overlay, StrokeOperations.Stroke),
-        Dressed<HouseProp>(PieceKinds.House, BuildStages.Populate, BuildOperations.Place, HouseOperations.House),
+        Together<HouseProp>(PieceKinds.House, BuildStages.Populate, BuildOperations.Place, HouseOperations.House),
         Dressed<ChestProp>(PieceKinds.Chest, BuildStages.Populate, BuildOperations.Place, PropOperations.Chest),
         Dressed<BoulderProp>(PieceKinds.Boulder, BuildStages.Populate, BuildOperations.Place, PropOperations.Boulder),
         Dressed<TreeProp>(PieceKinds.Tree, BuildStages.Populate, BuildOperations.Place, TreeOperations.Tree),
@@ -94,5 +94,8 @@ public static class OperationTable
         new(word, stage, operation, typeof(T), (site, pieces) => run(site, (T)pieces[0].Settings!));
 
     private static OperationRow Dressed<T>(string word, string stage, string operation, Action<DressingSite, PropCopies<T>> run) where T : PlacedProp =>
-        new(word, stage, operation, typeof(T), (site, pieces) => run(site.Dressing, new PropCopies<T>((T)pieces[0].Settings!, pieces)));
+        Together<T>(word, stage, operation, (site, copies) => run(site.Dressing, copies));
+
+    private static OperationRow Together<T>(string word, string stage, string operation, Action<BuildSite, PropCopies<T>> run) where T : PlacedProp =>
+        new(word, stage, operation, typeof(T), (site, pieces) => run(site, new PropCopies<T>((T)pieces[0].Settings!, pieces)));
 }

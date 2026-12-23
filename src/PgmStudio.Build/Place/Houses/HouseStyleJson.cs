@@ -7,6 +7,12 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Houses;
 
+/// <summary>A part of a style snapshot the record cannot hold.</summary>
+/// <param name="Field">Its path.</param>
+/// <param name="Detail">What is wrong there.</param>
+/// <param name="None">How the part says it is not wanted, or null.</param>
+public readonly record struct UnreadablePart(string Field, string Detail, JsonNode? None);
+
 /// <summary>
 /// Serialization for a room style. The JSON <b>is</b> the record graph
 /// round-tripped: each part's course stack and extent, plus the knobs that are not materials — the eave, the
@@ -84,22 +90,17 @@ public static class HouseStyleJson
             throw new DocumentFault(fault.Field, fault.Detail, NoneEdit(DocumentNames.Request, fault));
     }
 
-    /// <summary>The edit that states <paramref name="fault"/>'s part as not wanted in the part's own words, in
-    /// <paramref name="document"/>, or null where the part has no such words.</summary>
-    public static DocumentEdit? NoneEdit(string document, (string Field, string Detail, JsonNode? None) fault) =>
+    /// <summary>The edit of <paramref name="document"/> that says the part is not wanted, or null where it cannot say so.</summary>
+    public static DocumentEdit? NoneEdit(string document, UnreadablePart fault) =>
         fault.None is { } none
             ? DocumentEdit.Of(document, fault.Field, DocumentEdit.Set, none, $"set `{fault.Field}` to {none.ToJsonString()}")
             : null;
 
-    /// <summary>The first part of a style snapshot the record cannot hold — stated as <c>null</c> where it has
-    /// no null, or a part written without its courses: its path under <paramref name="path"/>, what is wrong
-    /// there, and how the part says it is not wanted where it is a null the part has words for; or null when
-    /// there is none. Public because a style is snapshotted in two places — on its own, and as a house recipe
-    /// in a dressing document — and both readers refuse the same parts.</summary>
-    public static (string Field, string Detail, JsonNode? None)? Unreadable(JsonNode? node, string path = "") =>
+    /// <summary>The first part of a style snapshot the record cannot hold, or null.</summary>
+    public static UnreadablePart? Unreadable(JsonNode? node, string path = "") =>
         node is null ? null : Unreadable(node, typeof(HouseStyle), path);
 
-    private static (string Field, string Detail, JsonNode? None)? Unreadable(JsonNode node, Type type, string path)
+    private static UnreadablePart? Unreadable(JsonNode node, Type type, string path)
     {
         if (node is JsonArray items && ElementType(type) is { } element)
         {
@@ -118,10 +119,10 @@ public static class HouseStyleJson
             if (value is null)
             {
                 if (!DeclaredNullability.IsNonNullable(property)) continue;
-                return (where, "is stated as null", NoneOf(property.PropertyType));
+                return new(where, "is stated as null", NoneOf(property.PropertyType));
             }
             if (property.PropertyType == typeof(RoomPart) && !HasCourses(value))
-                return (where, "is a single material and has no `stack`", null);
+                return new(where, "is a single material and has no `stack`", null);
             if (Unreadable(value, property.PropertyType, where) is { } nested) return nested;
         }
         return null;

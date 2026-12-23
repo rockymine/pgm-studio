@@ -46,6 +46,7 @@ src/PgmStudio.Build/Composition/Boards/BoardCompiler.cs	BoardCompiler.AuthoredRo
 src/PgmStudio.Build/Composition/Boards/BoardCompiler.cs	BoardCompiler.BuildIntent	3
 src/PgmStudio.Build/Composition/Boards/BoardCompiler.cs	BoardCompiler.BuildLayout	4
 src/PgmStudio.Build/Composition/Boards/BoardCompiler.cs	BoardCompiler.Compile	1
+src/PgmStudio.Build/Composition/Boards/ComposedSketch.cs	ComposedSketch	1
 src/PgmStudio.Build/Composition/Boards/Refinement.cs	Refinement.Draw	1
 src/PgmStudio.Build/Composition/Boards/Refinement.cs	Refinement.Edit	1
 src/PgmStudio.Build/Composition/Boards/Refinement.cs	Refinement.Modifiers	1
@@ -53,7 +54,6 @@ src/PgmStudio.Build/Composition/Boards/Refinement.cs	Refinement.RoomStyles	1
 src/PgmStudio.Build/Composition/Boards/Refinement.cs	Refinement.RoomsOf	1
 src/PgmStudio.Build/Composition/Boards/Refinement.cs	Refinement.ShapeIds	2
 src/PgmStudio.Build/Composition/Boards/Refinement.cs	Refinement.Things	1
-src/PgmStudio.Build/Composition/Boards/ComposedSketch.cs	ComposedSketch	1
 src/PgmStudio.Build/Composition/ComposerFingerprint.cs	ComposerFingerprint.SketchText	2
 src/PgmStudio.Build/Paint/MapPaint.cs	MapPaint.Over	1
 src/PgmStudio.Build/Reading/BiomeScope.cs	BiomeScope.FieldOf	1
@@ -70,7 +70,7 @@ src/PgmStudio.Build/Reading/ProjectedLayout.cs	ProjectedLayout.RoomsOf	1
 src/PgmStudio.Build/Reading/ProjectedLayout.cs	ProjectedLayout.Shape	1
 src/PgmStudio.Build/Reading/ProjectedLayout.cs	ProjectedLayout.Sparse	1
 src/PgmStudio.Build/Reading/ProjectedLayout.cs	ProjectedLayout.Stored	2
-src/PgmStudio.Build/Reading/RoomStyleScope.cs	RoomStyleScope.StylesOf	2
+src/PgmStudio.Build/Reading/RoomStyleScope.cs	RoomStyleScope.StylesOf	1
 src/PgmStudio.Build/Reading/SketchGround.cs	SketchGround.MirroredImages	2
 src/PgmStudio.Build/Reading/SketchLayoutCheck.cs	SketchLayoutCheck.Check	2
 src/PgmStudio.Build/Reading/SketchLayoutCheck.cs	SketchLayoutCheck.CutsNothing	1
@@ -152,7 +152,6 @@ src/PgmStudio.Data/Compose/ComposedBoardLibrary.cs	ComposedBoardLibrary.SketchOf
 src/PgmStudio.Data/Compose/ComposedBoardLibrary.cs	ComposedBoardSketch	1
 src/PgmStudio.Data/Compose/LayoutPicture.cs	LayoutPicture.Of	1
 src/PgmStudio.Data/Compose/LayoutPicture.cs	LayoutPicture.Svg	1
-src/PgmStudio.Export/DocumentChecks.cs	DocumentChecks.Rooms	2
 src/PgmStudio.Export/SketchMaterialGate.cs	SketchMaterialGate.Materials	2
 src/PgmStudio.Export/SketchMaterialGate.cs	SketchMaterialGate.UnreadableRooms	1
 src/PgmStudio.Export/StagedWorld.cs	StagedWorld.BuildStagesOf	1
