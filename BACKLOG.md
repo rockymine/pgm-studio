@@ -176,12 +176,9 @@ what is gathered here is the parked and dormant slices of the same surface.
 
 ### Dressing: what the pass can place
 
-- [ ] **WE248 — Nothing foreign stands inside a house or room.** A house may hold its own blocks, its chests, pads and
-  spawners, and nothing else, so a block of another piece between its floor and its roof is a complaint. The tree
-  criteria ask only about a tree's foot, and `TreeOperations` lays a crown into every free cell, a house's too. Ground
-  shapes are asked nothing. *Evidence, 8 of 125 boards: `gc-frostvault`, 107 to 124 blocks of ground in each wool room;
-  `gc-interchange`, 32 in the kiosk at (43, 18, 43); crowns of 1 to 11 blocks on six more, `sonnet55-halcyon-cays` at
-  (32, 18, -73) the most.*
+- [ ] **WE249 — A house door that opens onto ground is named.** The check before a door asks wool rooms and spawns only, so
+  a house set as a prop may have a door with a wall of ground against it. Ask the same measure of a house's doors, as
+  a complaint. *Evidence: `gc-interchange`, the north door of `kiosk-doors` at (46, 18, 44) behind the ground at z 43.*
 
 - [ ] **WE249 — The dressing keeps props off the doors the house built.** `DressingScope.Approaches` works the lane before
   each door out from the room's frame, while the judged map takes the same region, `door approach`, from the doors in the

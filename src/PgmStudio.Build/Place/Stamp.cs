@@ -104,14 +104,14 @@ public static class Placer
     public static void Place(VoxelWorld world, WorldProvenance record, Stamp stamp, Piece piece,
         IReadOnlyDictionary<(int X, int Z), int>? below = null, WorldProvenance? ground = null)
     {
-        if (Lay(world, record, stamp, piece.Placement, piece.Id, below, ground) is not { } floor) return;
+        if (Lay(world, record, stamp, piece.Placement, piece.Id, below, ground, piece.Parent) is not { } floor) return;
         record.List(piece);
         foreach (var child in stamp.Children(piece.Id, piece.Placement.Frame, floor)) record.List(child);
     }
 
     /// <summary>Lays <paramref name="stamp"/> for <paramref name="piece"/> and answers the course each column's y 0 lands on, null where nothing was laid.</summary>
     public static Func<Column, int>? Lay(VoxelWorld world, WorldProvenance record, Stamp stamp, Placement placement, PieceId piece,
-        IReadOnlyDictionary<(int X, int Z), int>? below = null, WorldProvenance? ground = null)
+        IReadOnlyDictionary<(int X, int Z), int>? below = null, WorldProvenance? ground = null, PieceId? parent = null)
     {
         var floor = FloorOf(ground ?? record, stamp, placement, below);
         var laid = stamp.Walk(piece).Where(owned => owned.Part.Blocks.Any(block => block.Y >= 0) || Commit.Fits(record, piece, owned.Part.At(placement.Frame, floor).Blocks))
@@ -123,7 +123,7 @@ public static class Placer
         {
             var of = laid.Skip(at).TakeWhile(owned => owned.Piece == laid[at].Piece).Select(owned => owned.Part).ToList();
             Commit.Write(world, record, BuildOperations.Place, laid[at].Piece, [.. of.Select(part => ((string?)part.Name, part.Blocks))],
-                tiles: of.SelectMany(part => part.Tiles ?? []));
+                tiles: of.SelectMany(part => part.Tiles ?? []), parent: laid[at].Piece == piece ? parent : piece);
             at += of.Count;
         }
         return floor;
