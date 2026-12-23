@@ -122,7 +122,7 @@ public sealed class BoardReadingTests
             }))!.Where(region => region.Word == BoardRegions.Lane).Select(region => region.Columns)];
 
         await Assert.That(Lanes("add", null).Any(lane => lane.Overlaps(south))).IsTrue();
-        var enclosed = Lanes("enclose", PgmStudio.Build.Sketch.Enclosure.PartsLayerOf("hall")).Single();
+        var enclosed = Lanes("enclose", PgmStudio.Build.Lay.Enclosure.PartsLayerOf("hall")).Single();
         await Assert.That(enclosed.Overlaps(south)).IsFalse();
         await Assert.That(enclosed.Overlaps(entry)).IsTrue();
     }

@@ -16,11 +16,11 @@ public static class RecipeCatalogue
 {
     private static readonly IReadOnlyList<Recipe> Built =
     [
-        new(PieceKinds.Enclosure, [typeof(EnclosureSettings)], RecipeSize.Scalable, RecipeForm.Shapes),
-        new(PieceKinds.WoolRoom, [typeof(WoolIntent)], RecipeSize.Scalable, RecipeForm.Shapes),
-        new(PieceKinds.WoolSpawn, [typeof(WoolSpawnSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<WoolSpawnSettings>(ChestRecipes.WoolSpawn)),
-        new(PieceKinds.Spawn, [typeof(SpawnIntent)], RecipeSize.Scalable, RecipeForm.Shapes),
-        new(PieceKinds.SpawnPoint, [typeof(PadSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<PadSettings>(StructureRecipes.Pad)),
+        new(PieceKinds.Enclosure, [typeof(EnclosureSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<RimSettings>(RimRecipe.Build), Reads: SiteReadings.Rim),
+        new(PieceKinds.WoolRoom, [typeof(RoomSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<RoomSettings>(RoomRecipe.Build), Reads: SiteReadings.Room),
+        new(PieceKinds.WoolSpawn, [typeof(WoolSpawnSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<WoolSpawnSettings>(ChestRecipes.WoolSpawn), Reads: SiteReadings.OnRoomFloor),
+        new(PieceKinds.Spawn, [typeof(RoomSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<RoomSettings>(RoomRecipe.Build), Reads: SiteReadings.Room),
+        new(PieceKinds.SpawnPoint, [typeof(PadSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<PadSettings>(StructureRecipes.Pad), Reads: SiteReadings.OnRoomFloor),
         new(PieceKinds.WoolMonument, [typeof(WoolMonumentSettings)], RecipeSize.Fixed, RecipeForm.BlockList, Build: RecipeBuild.By<WoolMonumentSettings>(StructureRecipes.WoolMonument), Reads: SiteReadings.OnRoomFloor),
         new(PieceKinds.Wall, [typeof(WallStructure)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<WallSettings>(StructureRecipes.Wall), Reads: SiteReadings.Wall),
         new(PieceKinds.IronCube, [typeof(CubeSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<CubeSettings>(StructureRecipes.IronCube), Reads: SiteReadings.OnLaidGround),

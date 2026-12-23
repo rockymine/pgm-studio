@@ -696,7 +696,7 @@ The shape states the floor's outline and its height as any polygon does, `floor`
 each vertex, so the lane is solid from its floor to its top. Beside them it states the `clearance` of the roof,
 the `cover` over it and its `entries`, and the few things the floor cannot decide: void it adds, void it holds
 back, openings toward the outside and the cores of the pillars between them. The air over the floor, the void
-beside it, the surround and the roof are not drawn: `Build/Sketch/Enclosure` lays them outward from the floor.
+beside it, the surround and the roof are not drawn: `EnclosureReader` derives them outward from the floor.
 
 **Polygons whose floors touch are one enclosure.** Shapes of one layer that share a cell or an edge of one form
 a single section, so a lane that changes height, a landing and a crossing are each a polygon at its own height.
@@ -2048,8 +2048,8 @@ protection holds its whole column, since its region runs from the world's bottom
 cross a tunnel there.
 
 With `dress` (the default) what it cut is dressed as pgmvox's `dress_cave` dresses a cave: floors of gravel,
-andesite, clay and cobble, a loose block or a mushroom here and there, stalactites from the roof that always leave two blocks of
-headroom under them, and coal and iron in the faces,
+andesite, clay and cobble, a mushroom here and there under a roof and a loose block under the open sky, stalactites
+from the roof that always leave two blocks of headroom under them, and coal and iron in the faces,
 every draw hashed at the folded cell so the two halves of a board match. The sketch's 3-D view draws the ground's
 top and so does not show a carve; `render/eye`, `column` and `transect` read the built world and do.
 

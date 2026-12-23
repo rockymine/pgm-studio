@@ -46,6 +46,14 @@ internal static class RecordFixtures
         record.Lay([.. Enumerable.Range(minZ, maxZ - minZ + 1).SelectMany(z => Enumerable.Range(minX, maxX - minX + 1).Select(x => (x, z)))],
                    floor, top, owner, part);
 
+    /// <summary>Lists the pad of <paramref name="room"/> as a piece of its own and lays it over an inclusive rectangle.</summary>
+    public static void LayPad(this WorldProvenance record, PieceId room, int minX, int minZ, int maxX, int maxZ, int course)
+    {
+        var pad = room with { Kind = room.Kind == PieceKinds.Spawn ? PieceKinds.SpawnPoint : PieceKinds.WoolSpawn };
+        record.List(new Piece(pad, new Placement(new Frame((minX, minZ)), new Height.Absolute(course)), room));
+        record.LayRect(minX, minZ, maxX, maxZ, course, course, pad, StampParts.Pad);
+    }
+
     /// <summary>Clears courses <paramref name="floor"/> to <paramref name="top"/> of every column in a set for one part of a piece.</summary>
     public static void Clear(this WorldProvenance record, IEnumerable<Column> cells, int floor, int top, PieceId owner, string? part = null) =>
         record.AddStep(new BuildStep(record.Stage, BuildOperations.Lay, owner) { Removed = [new StepPart(part, Courses(cells, floor, top))] });

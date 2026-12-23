@@ -538,8 +538,9 @@ the build of its recipe and gets back the stamp: named parts in a frame of its o
 one of the settings.
 
 **A piece that depends on its surroundings reads them in one place.** The `Reads` of its recipe answers the settings to
-build from, and where the piece stands if the site decides it: the ground under a wall, the blocks round a score box, the
-clear height over the spawn of the observers. It writes nothing. Every recipe piece is laid by the same call,
+build from, and where the piece stands if the site decides it: the ground under a wall, the floor and the foundation of a
+room, the blocks round a score box, the clear height over the spawn of the observers. It asks the build record and writes
+nothing. Every recipe piece is laid by the same call,
 `BuildSite.Lay`.
 
 **A stamp stands on its y 0.** What it holds under that lies in the ground, as a goal's plate and a control point's skirt
@@ -560,13 +561,14 @@ material of a piece, the piece carries it, as a destroyable and a spawner pad do
 | `StructureRecipes.RedstoneLine` | `line` | the intent's `redstoneLine` stamp, or `redstoneLine` of the wool, its parent the wool room |
 | `ChestRecipes.Chest` | `chest` | a dressing chest |
 | `ChestRecipes.Defence` | `chest`, `lid` | the intent's `chest` stamp, or `chest` of the goal, its parent the goal |
-| `ChestRecipes.WoolSpawn` | `pad`, `chest/lower/chest`, `chest/upper/chest` | the wool room |
-| `StructureStamper.Foundation` | `foundation` | the room |
+| `ChestRecipes.WoolSpawn` | `pad`, `chest/lower/chest`, `chest/upper/chest` | `woolSpawn` of the wool, its parent the wool room |
+| `RoomRecipe.Build` | `foundation`, then the parts of the house | the room |
+| `RimRecipe.Build` | `rim` | the enclosure |
 | `HouseStamper.Stamp` | `foundation`, `floor`, `wall`, `postAndBeam`, `window`, `door`, `wayUp`, `roof`, `gable`, `porch` | the room, or the building of the dressing |
 | `GoalRecipes.Marker` | `marker` | `marker` of the goal |
 | `OutlineRecipe.Build` | `outline` | `outline` `build` |
 | `ObserverRecipe.Build` | `floor`, `holders`, `signs` | `observer` |
-| `StructureRecipes.Pad` | `pad` | the spawner, or the spawn |
+| `StructureRecipes.Pad` | `pad` | the spawner, or `spawnPoint` of the spawn, its parent the spawn |
 | `GoalRecipes.Destroyable` | `body`, `core`, `plate` | the intent's destroyable stamp |
 | `GoalRecipes.Core` | `casing`, `lava` | the intent's core stamp |
 | `GoalRecipes.ControlPoint` | `pad`, `air`, `skirt` | the intent's control point stamp |
@@ -599,7 +601,12 @@ in under (`StampParts.Within`), so a criterion asks for the house or for one par
 corners to the posts and beams. A porch keeps its canopy, posts and rail.
 
 **A room's house stands on the room's floor.** The stone that raises the footprint to its level is the part `foundation`
-of the room, beside the house's own `house/foundation`. Both belong to the room, block by block.
+of the room, beside the house's own `house/foundation`. Both belong to the room, block by block. A spawn lays no such
+stone.
+
+**The pad of a room is a piece of its own and is measured with the room.** It has the room as its parent and stands on the
+room's floor. The record answers the room a pad belongs to (`WorldProvenance.ThingOf`) and the blocks of a room with its
+pad (`WholeOf`), and every measure of a room asks those.
 
 **A house is built once, as its author stated it, and its placement turns it.** The stamper takes the plan and the doors in
 the authored place, and the frame of each image (`ReadMap.CarryTo` for a room, `PropCopies.Carries` for a building) carries
@@ -618,7 +625,7 @@ box's lowest course, and a control point's skirt is laid under the pad's own col
 **The sky marker is a cube on every goal.** A 3×3×3 wool cube in the goal's colour, or white over a capture point,
 at the fixed course over the build ceiling.
 
-**The enclosure's bedrock rim is the enclosure's part `rim`; a score box is a piece `scoreBox:<index>`.** The
+**The enclosure's bedrock rim is the enclosure's part `rim`, one stamp over every image; a score box is a piece `scoreBox:<index>`.** The
 rim lies under the roof's cover, and every read asks the course it means, so the cover stays ground to the dressing.
 
 ## 6. Resolved decisions

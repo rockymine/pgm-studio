@@ -77,7 +77,6 @@ src/PgmStudio.Build/Scan/MonumentSliceExtractor.cs	-	1
 src/PgmStudio.Build/Scan/SurfaceExtractors.cs	-	1
 src/PgmStudio.Build/Scan/WorldLayer.cs	-	1
 src/PgmStudio.Build/Sketch/BoardThing.cs	-	1
-src/PgmStudio.Build/Sketch/Enclosure.cs	-	1
 src/PgmStudio.Build/Sketch/FirstStep.cs	-	1
 src/PgmStudio.Build/Sketch/FootprintProbe.cs	-	1
 src/PgmStudio.Build/Sketch/GroundFixes.cs	-	1
@@ -100,9 +99,6 @@ src/PgmStudio.Build/Sketch/SketchRasterizer.cs	-	1
 src/PgmStudio.Build/Sketch/SketchSolids.cs	-	1
 src/PgmStudio.Build/Sketch/SketchSteps.cs	-	1
 src/PgmStudio.Build/Sketch/SketchTerraform.cs	-	1
-src/PgmStudio.Build/Stamping/SpawnStructureStamper.cs	-	1
-src/PgmStudio.Build/Stamping/TerrainBuilder.cs	-	1
-src/PgmStudio.Build/Stamping/WoolStructureStamper.cs	-	1
 src/PgmStudio.Build/Suggest/WorldReader.cs	-	1
 src/PgmStudio.Build/Usings.cs	-	1
 src/PgmStudio.Build/WetColumn.cs	-	1

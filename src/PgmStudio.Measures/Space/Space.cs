@@ -180,10 +180,10 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
             var stack = before.StackAt(column.X, column.Z);
             foreach (var held in stack)
             {
-                if (held.Piece.Kind != against && !StampParts.Within(held.Part, against) && !staged.Contains(held.Piece)) continue;
+                if (Record.ThingOf(held.Piece).Kind != against && !StampParts.Within(held.Part, against) && !staged.Contains(held.Piece)) continue;
                 if (held.Courses.Intersect(under) is not { IsEmpty: false } courses) continue;
                 var over = CourseSet.Span(courses.Highest + 1, seen.Lowest);
-                if (!stack.Any(cover => cover.Piece.OfTheGround && !cover.Courses.Intersect(over).IsEmpty)) return (true, held.Piece);
+                if (!stack.Any(cover => cover.Piece.OfTheGround && !cover.Courses.Intersect(over).IsEmpty)) return (true, Record.ThingOf(held.Piece));
             }
             return default;
         };

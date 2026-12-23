@@ -131,6 +131,11 @@ public sealed class Columns : IReadOnlyCollection<Column>, IEquatable<Columns>
         return parts;
     }
 
+    /// <summary>The indices of the sets that touch one through another, a group each, the groups by their first.</summary>
+    public static IReadOnlyList<IReadOnlyList<int>> Groups(IReadOnlyList<Columns> sets, Neighbours neighbours = Neighbours.Four) =>
+        Grouping.Of(sets.Count, sets.Index().SelectMany(first => sets.Index().Skip(first.Index + 1)
+            .Where(second => first.Item.Grown(1, neighbours).Overlaps(second.Item)).Select(second => (first.Index, second.Index))));
+
     /// <summary>The set's connected parts of at least <paramref name="floor"/> columns, largest first and then by middle, and how many were smaller.</summary>
     public (IReadOnlyList<Columns> Named, int Unnamed) Stretches(int floor)
     {

@@ -1,7 +1,7 @@
 using PgmStudio.Build.Builder;
 using PgmStudio.Geom;
 using PgmStudio.Build.Dressing;
-using PgmStudio.Build.Stamping;
+using PgmStudio.Build.Lay;
 using PgmStudio.Build.Paint;
 using PgmStudio.Pgm;
 using PgmStudio.Intent;
