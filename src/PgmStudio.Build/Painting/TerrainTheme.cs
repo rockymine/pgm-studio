@@ -506,8 +506,8 @@ public sealed record TerrainTheme
 
     /// <summary>The theme a shape stating one <b>material</b> paints with: that material in the fill
     /// bucket with the rim, the wall and the surface all off, which is the whole of what "this is made of
-    /// that" means. <see cref="TerrainPainter.Resolve"/> then leaves a single fill band over the shape's
-    /// entire span, so a road, a rail, a stilt or a stair tread comes out one material top to bottom and a
+    /// that" means. <see cref="TerrainPainter.Resolve"/> then leaves a single fill band, so
+    /// a road, a rail, a stilt or a stair tread comes out one material over every course it paints and a
     /// depth-axis pattern reads its depth from the shape's own top rather than restarting at every band.
     ///
     /// <para>The bedrock rule is <paramref name="ground"/>'s and not the material's: what a thing is made of

@@ -147,12 +147,6 @@ what is gathered here is the parked and dormant slices of the same surface.
   it only on the largest boards. Evidence, `TerrainPreview.SketchPaintCells` over the stored layouts that read
   on this branch: 35,782 painted cells at 0.4 to 0.6 s, 27,588 at 0.21 s, 12,000 to 16,500 at 0.09 to 0.15 s.
 
-- [ ] **TS266 — A shape's own material reaches down to the bedrock.** A shape that stands over the ground (`drape`,
-  `raise`, a floor above 0) states a height, and its `material` paints the whole column under it. A fence one block high
-  becomes a wall of fences down to y 1. The material should paint only the courses the shape adds. This moves blocks, so
-  pictures come first. *Evidence: `opus55b-russetford`, shapes `garden-1` and `garden-2`, 1,768 buried fences;
-  `tour-solids`, `glass-dome`, glass down to y 1 at (3, 1, -49). The builds of 14, 19 and 22 December do the same.*
-
 - [ ] **TS264 — A laid log lies across a thin wall near its corners.** `GridBoundary.RunAt` reads which way a wall runs
   from the chord between the cells five steps either side, so close to a corner, and on a wall one block thick whose
   loop doubles back, the chord crosses the wall and `laidLog` shows its cut end. The walk starts at the least z, so a

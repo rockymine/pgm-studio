@@ -1,3 +1,4 @@
+using PgmStudio.Build.Lay;
 using PgmStudio.Build.Paint;
 using PgmStudio.Build.Stamping;
 using PgmStudio.Geom;
@@ -14,8 +15,25 @@ public readonly record struct BucketSpan(int YFloor, int YTop, TerrainBucket Buc
 public readonly record struct PaintedCourses(int Floor, int TopCourse, TerrainBucket Band, bool Ruled);
 
 /// <summary>What paints one cell: its theme, the turn of the symmetry image it lies on, its paint rules and the theme's name.</summary>
+/// <param name="Theme">What paints the column.</param>
+/// <param name="Turn">The turn of the symmetry image it lies on.</param>
+/// <param name="Rules">The paint rules laid over it, in order.</param>
+/// <param name="Name">The theme's name in the build record.</param>
+/// <param name="Over">What the painted shape stands on, or null where the theme paints the whole column.</param>
 public readonly record struct CellPaint(TerrainTheme Theme, Turn Turn = Turn.None,
-                                        IReadOnlyList<PaintRule>? Rules = null, string Name = PieceDefaults.Theme);
+                                        IReadOnlyList<PaintRule>? Rules = null, string Name = PieceDefaults.Theme, StoodOn? Over = null);
+
+/// <summary>What the shape of one material that paints a cell stands on there.</summary>
+/// <param name="Shape">The shape's id.</param>
+/// <param name="Ground">What paints the ground under every such shape.</param>
+/// <param name="Standing">Every shape of one material that stands on the layer's ground, by its id.</param>
+public sealed record StoodOn(string Shape, CellPaint Ground, IReadOnlyDictionary<string, StandingShape> Standing);
+
+/// <summary>A shape of one material that stands on ground.</summary>
+/// <param name="Paint">Its material as paint.</param>
+/// <param name="Drapes">Whether it follows the ground cell by cell.</param>
+/// <param name="Solid">Whether it is a solid, which draws its own courses.</param>
+public sealed record StandingShape(CellPaint Paint, bool Drapes, bool Solid);
 
 /// <summary>What paints one column (<see cref="TerrainPainter.Decide"/>): its profile, the cell its pattern
 /// samples at, its cell paint, the paint rule it meets, and the material a dropped patch takes in place of the
@@ -46,14 +64,14 @@ public static class TerrainPainter
         Func<string, int, int, CellPaint> paintAt, Func<string, int, int, int>? teamDamageAt = null,
         Func<int, int, (int X, int Z)>? foldAt = null,
         IReadOnlyDictionary<string, IReadOnlyDictionary<(int X, int Z), int>>? floorByLayer = null,
-        IReadOnlySet<string>? thingLayers = null)
+        IReadOnlySet<string>? thingLayers = null, IReadOnlyList<GroundMove>? moves = null)
     {
         foreach (var (layer, tops) in surfaceByLayer
                      .OrderBy(entry => thingLayers?.Contains(entry.Key) == true ? 0 : 1)
                      .ThenBy(entry => Lowest(entry.Value)))
             Paint(world, record, tops, (x, z) => paintAt(layer, x, z),
                   teamDamageAt is null ? null : (x, z) => teamDamageAt(layer, x, z), foldAt,
-                  floorByLayer?.GetValueOrDefault(layer));
+                  floorByLayer?.GetValueOrDefault(layer), moves);
     }
 
     /// <summary>Where a layer's stack position is read from: the lowest surface it carries. A layer with no
@@ -65,12 +83,14 @@ public static class TerrainPainter
     public static void Paint(VoxelWorld world, WorldProvenance record, IReadOnlyDictionary<(int X, int Z), int> surfaceTop,
         Func<int, int, CellPaint> paintAt, Func<int, int, int>? teamDamageAt = null,
         Func<int, int, (int X, int Z)>? foldAt = null,
-        IReadOnlyDictionary<(int X, int Z), int>? floorAt = null)
+        IReadOnlyDictionary<(int X, int Z), int>? floorAt = null, IReadOnlyList<GroundMove>? moves = null)
     {
         var team = teamDamageAt ?? ((_, _) => -1);
         var profile = new TerrainProfile(world, surfaceTop, floorAt);
         var painted = new OrderedDictionary<string, OrderedDictionary<string, List<LaidBlock>>>();
-        foreach (var (cell, decided) in Decide(profile, paintAt, team, foldAt))
+        var own = new OwnCourses(world, moves ?? [], surfaceTop, paintAt);
+        foreach (var (cell, whole) in Decide(profile, paintAt, team, foldAt))
+        foreach (var (decided, from) in own.Split(cell, whole, team(cell.X, cell.Z), profile.Ground))
         {
             var bands = Courses(Resolve(decided.Column, decided.Paint.Theme), decided.Column, decided.Rule);
             if (!painted.TryGetValue(decided.Paint.Name, out var parts)) painted[decided.Paint.Name] = parts = [];
@@ -78,6 +98,7 @@ public static class TerrainPainter
                          team(cell.X, cell.Z), decided.Sample, profile.Ground, decided.Paint.Turn, decided.Rule,
                          decided.Top))
             {
+                if (y < from) continue;
                 // The stone-only invariant, over the whole block and not its id alone: stone's id is shared
                 // by granite, diorite, andesite and their polished forms, so a course a lower layer has
                 // already finished in one of those is still unpainted ground to an id-only test and the next

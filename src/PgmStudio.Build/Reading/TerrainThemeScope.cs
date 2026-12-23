@@ -18,7 +18,7 @@ namespace PgmStudio.Build.Reading;
 /// <see cref="SketchRasterizer"/>.
 ///
 /// <para>A shape's <c>material</c> arrives here as the theme it means (<see cref="TerrainTheme.OfMaterial"/>),
-/// so the painter has one input and not two: what a shape is made of and what paints the ground it is part of
+/// which paints the courses the shape adds (<see cref="StoodOn"/>), so the painter has one input and not two: what a shape is made of and what paints the ground it is part of
 /// are the same answer at two grains, and only this class knows which grain a cell was stated at. A theme
 /// stating <c>edgesFromGround</c> is a third: paint laid <em>over</em> a landmass rather than the landmass
 /// itself, so it keeps its surface and its fill and takes the rim and the wall from the map default
@@ -72,11 +72,21 @@ public static class TerrainThemeScope
         var madeOf = MadeOfMaterial(layout);
         PaintEnclosures(layoutJson, shapeTheme, madeOf, cellToShape);
 
-        return new MapPaint(named, (layer, x, z) => cellToShape.TryGetValue((layer, x, z), out var owner)
-            && shapeTheme.TryGetValue((layer, owner.Shape), out var theme)
+        var standing = SketchLayout.Stack(layout).Where(layer => !layer.OfThing && layer.Shapes.Any(StandsOnGround))
+            .ToDictionary(layer => layer.Id!, layer => (IReadOnlyDictionary<string, StandingShape>)layer.Shapes.Where(StandsOnGround)
+                .DistinctBy(shape => shape.Id).ToDictionary(shape => shape.Id, shape => new StandingShape(
+                    new CellPaint(shapeTheme[(layer.Id!, shape.Id)].Theme, Name: MaterialName(shape.Id)),
+                    shape.HeightMode?.ToLowerInvariant() == HeightModes.Drape, SketchSolids.Is(shape))));
+        var under = standing.Count == 0 ? cellToShape : SketchRasterizer.ShapeThemeOwners(layoutJson, without: StandsOnGround);
+
+        CellPaint Painted(Dictionary<(string Layer, int X, int Z), (string Shape, int Image)> owners, string layer, int x, int z) =>
+            owners.TryGetValue((layer, x, z), out var owner) && shapeTheme.TryGetValue((layer, owner.Shape), out var theme)
                 ? new CellPaint(TerrainTheme.OverGround(theme.Theme, mapDefault), turns[owner.Image],
-                                madeOf.Contains((layer, owner.Shape)) ? null : rules, theme.Name)
-                : Plain(layer, x, z));
+                                madeOf.Contains((layer, owner.Shape)) ? null : rules, theme.Name,
+                                standing.TryGetValue(layer, out var shapes) && shapes.ContainsKey(owner.Shape)
+                                    ? new StoodOn(owner.Shape, Painted(under, layer, x, z), shapes) : null)
+                : Plain(layer, x, z);
+        return new MapPaint(named, (layer, x, z) => Painted(cellToShape, layer, x, z));
 
         static HashSet<(string Layer, string Shape)> MadeOfMaterial(SketchLayout? layout) =>
             [.. SketchLayout.Stack(layout).SelectMany(layer => layer.Shapes.Where(shape => MaterialOf(shape) is not null)
@@ -105,6 +115,11 @@ public static class TerrainThemeScope
                     cellToShape.TryAdd((layer, x, z), (owner, image));
         }
     }
+
+    /// <summary>Whether a shape of one material stands on ground it does not state: by a height mode or as a
+    /// solid. An override states its whole column.</summary>
+    private static bool StandsOnGround(SketchShape shape) =>
+        MaterialOf(shape) is not null && !shape.Override && (SketchRasterizer.IsErected(shape) || SketchSolids.Is(shape));
 
     /// <summary>What the build record calls the map default: the theme id the layout names, or
     /// <see cref="PieceDefaults.Theme"/> where it names none.</summary>
