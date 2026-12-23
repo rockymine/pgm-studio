@@ -76,6 +76,7 @@ public static class ReaderTable
         Prop<CloudProp>(PieceKinds.Cloud),
         Drawn("themes", false, [PieceKinds.Snow], map => Themes(map, PieceKinds.Snow, theme => theme.Snow is not null)),
         Stated("observer", false, [PieceKinds.Observer], Observer),
+        Drawn("themes", false, [PieceKinds.Soil], map => Themes(map, PieceKinds.Soil, _ => true)),
         Drawn("biome", false, [PieceKinds.Biome], Biome),
     ];
 

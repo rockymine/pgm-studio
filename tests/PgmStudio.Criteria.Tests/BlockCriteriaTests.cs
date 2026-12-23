@@ -65,7 +65,7 @@ public sealed class BlockCriteriaTests
     }
 
     [Test]
-    public async Task Grass_and_podzol_under_dirt_of_the_ground_are_at_fault_and_under_a_house_are_not()
+    public async Task Grass_and_podzol_under_dirt_or_a_house_are_at_fault_and_under_snow_and_leaves_are_not()
     {
         var (world, record) = Column();
         world.SetBlock(0, 5, 0, Blocks.Dirt);
@@ -82,7 +82,13 @@ public sealed class BlockCriteriaTests
         world.SetBlock(0, 5, 0, Blocks.Grass);
         world.SetBlock(0, 6, 0, Blocks.Planks);
         record.Lay([(0, 0)], 6, 6, new PieceId(PieceKinds.House, "hut", 0));
-        await Assert.That(Faults(world, record, BlockCriteria.SurfaceOneCourse)).IsEqualTo(0);
+        await Assert.That(Faults(world, record, BlockCriteria.SurfaceOneCourse)).IsEqualTo(1);
+
+        foreach (var over in new[] { Blocks.SnowBlock, Blocks.SnowLayer, Blocks.Leaves, Blocks.TallGrass })
+        {
+            world.SetBlock(0, 6, 0, over);
+            await Assert.That(Faults(world, record, BlockCriteria.SurfaceOneCourse)).IsEqualTo(0);
+        }
     }
 
     [Test]
