@@ -50,9 +50,6 @@ public sealed partial class Homes : IDebtFamily
     public IReadOnlyList<CheckRule> Rules { get; } = [CodeShape.HomeReference, CodeShape.HomeFolder, CodeShape.HomeNamespace];
 
     /// <inheritdoc/>
-    public IReadOnlySet<string> Gated { get; } = new HashSet<string> { CodeShape.HomeReference.Id, CodeShape.HomeFolder.Id, CodeShape.HomeNamespace.Id };
-
-    /// <inheritdoc/>
     public Run Find(Repository repository)
     {
         var hits = new List<Hit>();

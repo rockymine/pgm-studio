@@ -29,9 +29,6 @@ public sealed class Geometry : IDebtFamily
     public IReadOnlyList<CheckRule> Rules => GeometryLayer.Rules;
 
     /// <inheritdoc/>
-    public IReadOnlySet<string> Gated => GeometryLayer.Gated;
-
-    /// <inheritdoc/>
     public Run Find(Repository repository)
     {
         bool Exempt(string relative) => GeometryLayer.Exempt.Any(prefix => relative.StartsWith(prefix, StringComparison.Ordinal));
@@ -46,8 +43,23 @@ public sealed class Geometry : IDebtFamily
             hits.AddRange(file.EndsWith(".cs", StringComparison.Ordinal)
                 ? CSharp(file, repository.Syntax(file), signatures, geomTypes)
                 : Script(file, repository.Text(file).Split('\n')));
-        return new Run(hits, files.Count, []);
+        hits.RemoveAll(hit => hit.Rule == GeometryLayer.Coordinate && GeometryLayer.Pixels.Any(folder => hit.File.StartsWith(folder, StringComparison.Ordinal)));
+
+        var members = Kernel.Purposes(repository.Root);
+        return new Run(hits, files.Count,
+            [.. GeometryLayer.Answers.SelectMany(rule => rule.Value.Where(name => members.Count > 0 && !Named(members, name).Any())
+                .Select(name => $"{rule.Key} points to {name}, which {Kernel.ManifestPath} does not name"))])
+        {
+            Instead = GeometryLayer.Answers.ToDictionary(rule => rule.Key, rule => (IReadOnlyList<string>)
+            [
+                "", $"In place of {rule.Key}, ask Geom ({Kernel.ManifestPath} names every member):",
+                .. rule.Value.SelectMany(name => Named(members, name)).Select(member => $"  {member.Key}  {member.Purpose}"),
+            ]),
+        };
     }
+
+    private static IEnumerable<(string Key, string Purpose)> Named(IReadOnlyList<(string Key, string Purpose)> members, string name) =>
+        members.Where(member => member.Key.Split('(')[0] == name);
 
     private static Dictionary<string, List<string>> GeomSignatures(Repository repository, out HashSet<string> geomTypes)
     {
