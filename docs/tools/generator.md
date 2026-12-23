@@ -98,7 +98,7 @@ sketch it is handed over as (below). The sketch is put to the evaluator's hard-t
 
 A rejected attempt is resampled whole; sixty are allowed before the compose throws, and a throw is skipped
 rather than reported (below). The gate is nine hard terms — structural integrity, the `PC-C` corner-contact
-and `G2` narrow-corridor lints, the `G5` void-hop band, the mid band's two-cell wool clearance (`BZ6`), the
+lint, the criteria `corridorWidth` (`G2`) and `voidHop` (`G5`), the mid band's two-cell wool clearance (`BZ6`), the
 20-block spawn-to-wool floor (`WL2`) and the wool room that shares an edge with its own spawn (`WL14`; a composed
 wool unit is a room behind its own lane, so the second never fires on a composed board), and two floors on the crossing: the spawn at least 55 blocks by the walk
 from the build band (`SP10`) and every wool at least 59 (`WL19`). It runs the **composer profile**, every term

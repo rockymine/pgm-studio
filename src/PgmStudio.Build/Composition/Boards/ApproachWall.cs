@@ -1,3 +1,5 @@
+using PgmStudio.Criteria;
+
 namespace PgmStudio.Build.Composition.Boards;
 
 /// <summary>The geometry an approach wall is held to (<c>ST8</c>, <c>ST11</c>): the lane mouth it bars and how far it
@@ -6,10 +8,10 @@ namespace PgmStudio.Build.Composition.Boards;
 public static class ApproachWall
 {
     /// <summary>The narrowest lane mouth an approach wall bars, in blocks: narrower is a doorway.</summary>
-    public const int MouthMinBlocks = 10;
+    public static readonly int MouthMinBlocks = (int)LayoutCriteria.ApproachWallMouth.Limits[0].Low!;
 
-    /// <summary>The widest lane mouth an approach wall bars, in blocks: wider bars a room rather than a lane.</summary>
-    public const int MouthMaxBlocks = 20;
+    /// <summary>The widest lane mouth an approach wall bars, in blocks: a wider one is a room.</summary>
+    public static readonly int MouthMaxBlocks = (int)LayoutCriteria.ApproachWallMouth.Limits[0].High!;
 
     /// <summary>The nearest an approach wall stands to the wool room's entrance, in blocks.</summary>
     public const int StandoffMinBlocks = 10;

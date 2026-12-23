@@ -1,3 +1,5 @@
+using PgmStudio.Criteria;
+using PgmStudio.Measures;
 using PgmStudio.Build.Builder;
 using PgmStudio.Vocabulary;
 using PgmStudio.Analysis.Playability;
@@ -343,6 +345,9 @@ public sealed class EnclosureWorldTests
             .Because("every form beds one course, which the cover holds");
     }
 
+    private static List<Judgement> VoidClosed(BuiltWorld built) =>
+        [.. CriteriaCatalogue.Judge(new Space(built.Provenance, built.World, Regions: built.Regions), EnclosureCriteria.EnclosureVoidOpen).Where(judged => !judged.Met)];
+
     [Test]
     public async Task A_built_enclosure_raises_none_of_the_three()
     {
@@ -350,7 +355,7 @@ public sealed class EnclosureWorldTests
 
         await Assert.That(WorldChecks.EnclosuresStandInBedrock(built).Select(finding => finding.Message)).IsEmpty();
         await Assert.That(WorldChecks.EnclosuresAreLinedAndCovered(built).Select(finding => finding.Message)).IsEmpty();
-        await Assert.That(WorldChecks.EnclosedLanesHaveVoidBeside(built).Select(finding => finding.Message)).IsEmpty();
+        await Assert.That(VoidClosed(built)).IsEmpty();
     }
 
     [Test]
@@ -378,7 +383,7 @@ public sealed class EnclosureWorldTests
         await Assert.That(built.Declines.Select(finding => finding.Message)).IsEmpty();
         await Assert.That(WorldChecks.EnclosuresStandInBedrock(built).Select(finding => finding.Message)).IsEmpty();
         await Assert.That(WorldChecks.EnclosuresAreLinedAndCovered(built).Select(finding => finding.Message)).IsEmpty();
-        await Assert.That(WorldChecks.EnclosedLanesHaveVoidBeside(built).Select(finding => finding.Message)).IsEmpty();
+        await Assert.That(VoidClosed(built)).IsEmpty();
     }
 
     [Test]
@@ -425,15 +430,15 @@ public sealed class EnclosureWorldTests
         var open = enclosure.Void.First();
         built.World.SetBlock(open.X, 5, open.Z, Blocks.Stone);
 
-        var findings = WorldChecks.EnclosedLanesHaveVoidBeside(built).ToList();
-        await Assert.That(Rules(findings)).IsEquivalentTo([LayoutRules.LaneVoidClosed]);
-        await Assert.That(findings[0].Message).Contains($"first at ({open.X}, 5, {open.Z})");
+        var blocked = VoidClosed(built).Single();
+        await Assert.That(blocked.Where).IsEquivalentTo([(open.X, 5, open.Z)]);
+        await Assert.That(blocked.Measured).IsEqualTo(1);
 
         var entered = Board.Replace("\"entries\": [{ \"edge\": 0, \"width\": 5 }]",
             "\"entries\": [{ \"edge\": 0, \"width\": 5 }, { \"edge\": 1, \"width\": 5 }, { \"edge\": 2, \"width\": 5 }, { \"edge\": 3, \"width\": 5 }]");
         var closed = WorldBuilder.Build(entered, Turned);
         await Assert.That(closed.Enclosures![0].Void.Count).IsEqualTo(0);
-        await Assert.That(Rules(WorldChecks.EnclosedLanesHaveVoidBeside(closed))).IsEquivalentTo([LayoutRules.LaneVoidClosed, LayoutRules.LaneVoidClosed]);
+        await Assert.That(VoidClosed(closed).Single().Says).IsEqualTo("no void beside its floor");
     }
 
     // The lane with void added past its entry beside the passage (x 3..7, z 6..19), held back east of it
@@ -469,7 +474,7 @@ public sealed class EnclosureWorldTests
         await Assert.That(WorldChecks.GroundOverTheVoidIsMarked(built).Select(finding => finding.Message)).IsEmpty();
         await Assert.That(WorldChecks.EnclosuresStandInBedrock(built).Select(finding => finding.Message)).IsEmpty();
         await Assert.That(WorldChecks.EnclosuresAreLinedAndCovered(built).Select(finding => finding.Message)).IsEmpty();
-        await Assert.That(WorldChecks.EnclosedLanesHaveVoidBeside(built).Select(finding => finding.Message)).IsEmpty();
+        await Assert.That(VoidClosed(built)).IsEmpty();
     }
 
     // A lane floored at 8 with a flight rising 4 under land 24 in grass over dirt with sandstone walls, lined in

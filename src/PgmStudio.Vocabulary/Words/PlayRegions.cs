@@ -24,6 +24,9 @@ public static class PlayRegions
     /// <summary>The flat ground where the flights of an enclosure come out.</summary>
     public const string EntryPlate = "entry plate";
 
+    /// <summary>The void beside the floor of each enclosure.</summary>
+    public const string EnclosureVoid = "enclosure void";
+
     /// <summary>Every region word.</summary>
-    public static readonly string[] All = [SpawnGround, WoolGround, DoorApproach, KeptClear, Goal, GoalMarker, EntryPlate];
+    public static readonly string[] All = [SpawnGround, WoolGround, DoorApproach, KeptClear, Goal, GoalMarker, EntryPlate, EnclosureVoid];
 }

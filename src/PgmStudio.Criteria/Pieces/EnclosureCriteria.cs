@@ -10,6 +10,11 @@ public static class EnclosureCriteria
     public static readonly Criterion EnclosureHoldsObjective = Criterion.Complaint("enclosureHoldsObjective", CriteriaGroups.Pieces,
         "An enclosure's columns hold a block of a spawn, wool room or goal.", Subject.Each(PieceKinds.Enclosure), "holdsAnObjective");
 
+    /// <summary>An enclosure has void beside its floor, open from the bottom of the world to its roof.</summary>
+    public static readonly Criterion EnclosureVoidOpen = Criterion.Complaint("enclosureVoidOpen", CriteriaGroups.Pieces,
+        "An enclosure has void beside its floor, and no column of it holds a block under the roof.", Subject.Each(PieceKinds.Enclosure), "extent void closed",
+        Limit.Most("closed columns", 0, "columns")) with { Alias = LayoutRules.LaneVoidClosed };
+
     /// <summary>Every enclosure criterion, each a complaint.</summary>
-    public static readonly IReadOnlyList<Criterion> All = [EnclosureHoldsObjective];
+    public static readonly IReadOnlyList<Criterion> All = [EnclosureHoldsObjective, EnclosureVoidOpen];
 }

@@ -15,25 +15,17 @@ public static class SketchSeamCheck
     /// <summary>How near bare void may come to a spawn's door, in blocks: void nearer than this is a fault.</summary>
     public const int DoorVoidBlocks = 4;
 
-    /// <summary>The narrowest a lane, a build region or a water lane may be across, in blocks (G2).</summary>
-    public const int CorridorMin = 10;
-
     /// <summary>What the intent's pieces break against the ground the layout builds; nothing where it builds
     /// no ground.</summary>
     public static Findings Check(string layoutJson, MapIntent intent)
     {
         if (SketchGround.Of(layoutJson, intent) is not { } ground) return Findings.None;
-        var areas = SketchGround.AuthoredAreas(intent);
-        var lanes = SketchGround.AuthoredLanes(intent);
+        var areas = (intent.Build?.Areas ?? []).Authored(intent.Symmetry);
+        var lanes = (intent.WaterLanes?.Rects ?? []).Authored(intent.Symmetry);
         var findings = new List<Finding>();
 
         foreach (var (zone, what) in areas.Select(area => (area, "build region")).Concat(lanes.Select(lane => (lane, "water lane"))))
         {
-            var across = RegionSpan.Blocks(zone.Bounds).ShortSide;
-            if (across < CorridorMin)
-                findings.Add(Complaint(LayoutRules.CorridorWidth,
-                    $"{what} '{zone.Id}' is {across} blocks across its shorter side, less than {CorridorMin} blocks",
-                    zone.Id));
             var spawns = intent.Spawns.Where(spawn => spawn.Protection.Any(ring => ShapeRelation.Of(ring.Columns(), zone.Columns()).Joins))
                 .Select(spawn => spawn.Id).ToList();
             if (spawns.Count > 0)
@@ -61,13 +53,7 @@ public static class SketchSeamCheck
 
         foreach (var wall in (intent.Structures?.Walls ?? []).Where(wall => Authored(wall.Stamp)))
         {
-            var line = new Line(wall);
-            if (line.Length == 0) continue;
-            var mouth = line.Mouth(ground);
-            if (mouth < ApproachWall.MouthMinBlocks || mouth > ApproachWall.MouthMaxBlocks)
-                findings.Add(Complaint(LayoutRules.ApproachWallEdgeLength,
-                    $"approach wall '{wall.Id}' bars a mouth {mouth} blocks across, "
-                    + Wording.Beyond(mouth, ApproachWall.MouthMinBlocks, ApproachWall.MouthMaxBlocks), wall.Id));
+            if (wall.Start == wall.End) continue;
 
             // The entrance it stands before: the nearest entry parallel to it and joined to it by unbroken ground
             // across the span they share; a wall barring a side approach defends a flank. Only the near half of
@@ -195,32 +181,6 @@ public static class SketchSeamCheck
             .Select(column => column.NearestWithin(DoorVoidBlocks - 1, near => !room.Contains(near) && !Stands(ground, near))
                 is { } empty ? column.StepsTo(empty) : (int?)null)
             .Min();
-    }
-
-    /// <summary>The line between a wall's ends, sampled in blocks along it and half a block out on each face. A wall
-    /// that bends bars the approach its ends span, so that line is what the seam is asked of.</summary>
-    private readonly struct Line(WallStructure wall)
-    {
-        private readonly double x1 = wall.Start.X, z1 = wall.Start.Z, dx = wall.End.X - wall.Start.X, dz = wall.End.Z - wall.Start.Z;
-
-        public double Length => Math.Sqrt(dx * dx + dz * dz);
-
-        /// <summary>The cell at <paramref name="along"/> blocks from the first end and <paramref name="across"/>
-        /// blocks to its left.</summary>
-        private (int, int) At(double along, double across)
-        {
-            var (ux, uz) = (dx / Length, dz / Length);
-            return ((int)Math.Floor(x1 + ux * along - uz * across), (int)Math.Floor(z1 + uz * along + ux * across));
-        }
-
-        /// <summary>How many blocks of the wall stand with ground on both faces: the mouth it bars.</summary>
-        public int Mouth(BoardGround ground)
-        {
-            var mouth = 0;
-            for (var step = 0; step < (int)Math.Round(Length); step++)
-                if (ground.Filled.ContainsKey(At(step + 0.5, -0.5)) && ground.Filled.ContainsKey(At(step + 0.5, 0.5))) mouth++;
-            return mouth;
-        }
     }
 
     private static bool Authored(PieceId stamp) => string.IsNullOrEmpty(stamp.Kind) || stamp.Image == 0;
