@@ -404,7 +404,7 @@ internal static class BoardCompiler
     /// the segment, on the wall of <paramref name="room"/> it lies along; none for a segment on no edge.</summary>
     private static IEnumerable<StatedDoor> EntryDoor(ContactGraph d, ColumnRect room, ColumnRect seg, int k)
     {
-        if (RoomFrames.EntryDoors([(seg.MinX, seg.MinZ, seg.MaxX, seg.MaxZ)], room) is not [var asked]) yield break;
+        if (RoomFrames.EntryDoors([new(seg.MinX, seg.MinZ, seg.MaxX, seg.MaxZ)], room) is not [var asked]) yield break;
         double x = (seg.MinX + seg.MaxX) / 2.0, z = (seg.MinZ + seg.MaxZ) / 2.0;
         var (fannedX, fannedZ) = d.Fold.Point(x, z, k);
         foreach (var edge in FanDoors(d, [asked.Edge], x, z, k)) yield return StatedDoor.At(edge, fannedX, fannedZ);

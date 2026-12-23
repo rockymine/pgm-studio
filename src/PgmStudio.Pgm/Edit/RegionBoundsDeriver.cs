@@ -23,7 +23,7 @@ public static class RegionBoundsDeriver
                 if (region.Bounds2d is not null) continue;
                 var b = region.Type switch
                 {
-                    "union" or "negative" or "complement" or "intersect" => UnionBounds(region.Children, registry),
+                    "union" or "negative" or "complement" or "intersect" => Union(region.Children, registry),
                     "mirror" => MirrorBounds(region, registry),
                     "translate" => TranslateBounds(region, registry),
                     _ => null,
@@ -34,9 +34,10 @@ public static class RegionBoundsDeriver
         }
     }
 
-    private static Rectangle? UnionBounds(List<string>? childIds, IReadOnlyDictionary<string, Region> registry)
-        => childIds is null ? null
-            : Union(childIds.Select(cid => registry.GetValueOrDefault(cid)?.Bounds2d).OfType<Rectangle>());
+    /// <summary>The box round the bounds of every child region that has any; null where none has.</summary>
+    public static Rectangle? Union(IEnumerable<string>? childIds, IReadOnlyDictionary<string, Region> registry)
+        => (childIds ?? []).Select(cid => registry.GetValueOrDefault(cid)?.Bounds2d).OfType<Rectangle>().ToList() is { Count: > 0 } held
+            ? Rectangle.Around(held) : null;
 
     private static Rectangle? MirrorBounds(Region m, IReadOnlyDictionary<string, Region> registry)
         => m.SourceId is { } sid && registry.GetValueOrDefault(sid)?.Bounds2d is { } b
@@ -48,17 +49,13 @@ public static class RegionBoundsDeriver
             ? b.Shifted(t.OffsetX ?? 0, t.OffsetZ ?? 0)
             : null;
 
-    /// <summary>The box around every child box; null where there is none.</summary>
-    public static Rectangle? Union(IEnumerable<Rectangle> boxes)
-        => boxes.ToList() is { Count: > 0 } held ? Rectangle.Around(held) : null;
-
     /// <summary>The box reflected across a PGM mirror plane through Symmetry, an unbounded side kept unbounded where it cannot turn.</summary>
     public static Rectangle Mirror(Rectangle b, double nx, double nz, double ox, double oz)
     {
         if (double.IsInfinity(b.MinX) || double.IsInfinity(b.MinZ) || double.IsInfinity(b.MaxX) || double.IsInfinity(b.MaxZ))
         {
-            if (nz == 0 && nx != 0) return Rectangle.Spanning(2 * ox - b.MaxX, b.MinZ, 2 * ox - b.MinX, b.MaxZ);
-            if (nx == 0 && nz != 0) return Rectangle.Spanning(b.MinX, 2 * oz - b.MaxZ, b.MaxX, 2 * oz - b.MinZ);
+            if (nz == 0 && nx != 0) return Turn.FlipX.RectAbout(b, ox, oz);
+            if (nx == 0 && nz != 0) return Turn.FlipZ.RectAbout(b, ox, oz);
             return Rectangle.Spanning(double.NegativeInfinity, double.NegativeInfinity, double.PositiveInfinity, double.PositiveInfinity);
         }
         var c = new[]

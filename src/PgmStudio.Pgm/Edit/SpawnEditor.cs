@@ -15,7 +15,7 @@ public static class SpawnEditor
         if (regionId.Length == 0) throw EditException.Unreadable("the request states no `region_id`", "region_id");
         if (!RegionsDict(data).ContainsKey(regionId)) throw EditException.NoSuchSubject($"region '{regionId}' does not exist");
 
-        var spawns = EnsureList(data, "spawns");
+        var spawns = DocAccess.EnsureList(data, "spawns");
         if (spawns.OfType<Dict>().Any(s => DocAccess.SpawnRegionIds(s).Contains(regionId)))
             throw EditException.Conflict($"region '{regionId}' already has a spawn", [regionId]);
 
@@ -81,12 +81,6 @@ public static class SpawnEditor
     };
 
     private static Dict RegionsDict(Dict data) => data.GetValueOrDefault("regions") as Dict ?? new Dict();
-
-    private static List<object?> EnsureList(Dict d, string k)
-    {
-        if (d.GetValueOrDefault(k) is not List<object?> list) { list = []; d[k] = list; }
-        return list;
-    }
 
     private static double CoerceFloat(object? v, string field, double def) => v switch
     {

@@ -25,13 +25,12 @@ public readonly record struct PieceValue(string? Text = null, int? Number = null
 
 public static class PlayPieceSettings
 {
-    /// <summary>The intent with the setting <paramref name="key"/> of the piece <paramref name="id"/> made
-    /// <paramref name="value"/>, or the findings that stopped it and a null intent.</summary>
-    public static (MapIntent? Intent, Findings Refused) Apply(
+    /// <summary>Sets the setting <paramref name="key"/> of the piece <paramref name="id"/>.</summary>
+    public static PieceEdit Apply(
         MapIntent intent, string id, string key, PieceValue value, bool alone = false)
     {
         PieceValue? stated = value.IsDefault ? null : value;
-        if (StampSwitches.All.Contains(key)) return Switched(intent, id, key, stated, alone, intent.Symmetry);
+        if (StampSwitches.All.Contains(key)) return Switched(intent, id, key, stated, alone, intent.Symmetry ?? Fold.None);
 
         if (intent.Spawns.Any(spawn => spawn.Id == id))
         {
@@ -69,7 +68,7 @@ public static class PlayPieceSettings
             };
             if (set is null)
                 return key is PieceSettings.Style or PieceSettings.Materials or PieceSettings.Float
-                    ? Unreadable(key, key == PieceSettings.Float ? "a number of blocks from 0 to 64" : "one the vocabulary names")
+                    ? Unreadable(key, key == PieceSettings.Float ? $"a number of blocks from 0 to {ObjectiveDefaults.MaxDestroyableFloat}" : "one the vocabulary names")
                     : NotOf(key, "a destroyable");
             return (intent with { Destroyables = Unit(goals, goalAt, goal => goal.Stamp, alone, set) }, Findings.None);
         }
@@ -111,10 +110,10 @@ public static class PlayPieceSettings
                 PieceSettings.Shape when stated is null => point => point with { Shape = ControlPointShapes.Square },
                 PieceSettings.Shape when ControlPointShapes.All.Contains(Text(stated)) =>
                     point => point with { Shape = Text(stated) },
-                PieceSettings.Points when Ranged(stated, (int)ObjectiveDefaults.ControlPointPoints, 1, 100) is { } paid =>
+                PieceSettings.Points when Ranged(stated, (int)ObjectiveDefaults.ControlPointPoints, 1, ObjectiveDefaults.MaxControlPointPoints) is { } paid =>
                     point => point with { Points = paid },
                 PieceSettings.CaptureTime when stated is null => point => point with { CaptureTime = ObjectiveDefaults.ControlPointCaptureTime },
-                PieceSettings.CaptureTime when Ranged(stated, 0, 1, 600) is { } seconds =>
+                PieceSettings.CaptureTime when Ranged(stated, 0, 1, ObjectiveDefaults.MaxCaptureSeconds) is { } seconds =>
                     point => point with { CaptureTime = $"{seconds}s" },
                 PieceSettings.CaptureMode when stated is null => point => point with { CaptureMode = CaptureModes.Hold },
                 PieceSettings.CaptureMode when CaptureModes.All.Contains(Text(stated)) =>
@@ -125,8 +124,8 @@ public static class PlayPieceSettings
                 return key switch
                 {
                     PieceSettings.Shape => Unreadable(key, "'square' or 'disc'"),
-                    PieceSettings.Points => Unreadable(key, "a whole number of points from 1 to 100"),
-                    PieceSettings.CaptureTime => Unreadable(key, "a whole number of seconds from 1 to 600"),
+                    PieceSettings.Points => Unreadable(key, $"a whole number of points from 1 to {ObjectiveDefaults.MaxControlPointPoints}"),
+                    PieceSettings.CaptureTime => Unreadable(key, $"a whole number of seconds from 1 to {ObjectiveDefaults.MaxCaptureSeconds}"),
                     PieceSettings.CaptureMode => Unreadable(key, "'hold' or 'touch'"),
                     _ => NotOf(key, "a control point"),
                 };
@@ -138,10 +137,8 @@ public static class PlayPieceSettings
             $"the map has no play piece with the id '{id}'", Field: "id", Subjects: [id])));
     }
 
-    /// <summary>The intent with the stamp <paramref name="word"/> of the piece <paramref name="id"/> switched on or
-    /// off — a flag, true or nothing for on — on every image of its unit unless <paramref name="alone"/>.</summary>
-    private static (MapIntent? Intent, Findings Refused) Switched(
-        MapIntent intent, string id, string word, PieceValue? stated, bool alone, Fold? symmetry)
+    private static PieceEdit Switched(
+        MapIntent intent, string id, string word, PieceValue? stated, bool alone, Fold symmetry)
     {
         if (stated is { Flag: null }) return Unreadable(word, "true or false");
         var on = stated?.Flag ?? true;
@@ -202,19 +199,18 @@ public static class PlayPieceSettings
 
     private static string Text(PieceValue? value) => value?.Text?.Trim() ?? "";
 
-    /// <summary>A number of blocks from 0 to 64, the default where none is stated, or null where it is not one.</summary>
-    private static int? Blocks(PieceValue? value, int fallback) => Ranged(value, fallback, 0, 64);
+    private static int? Blocks(PieceValue? value, int fallback) => Ranged(value, fallback, 0, ObjectiveDefaults.MaxDestroyableFloat);
 
     private static int? Ranged(PieceValue? value, int fallback, int min, int max) =>
         value is null ? fallback
         : value.Value.Number is { } stated && stated >= min && stated <= max ? stated
         : null;
 
-    private static (MapIntent? Intent, Findings Refused) NotOf(string key, string what) =>
+    private static PieceEdit NotOf(string key, string what) =>
         (null, Findings.Of(new Finding(RequestRules.Unreadable,
             $"'{key}' is not a setting of {what}", Field: "key")));
 
-    private static (MapIntent? Intent, Findings Refused) Unreadable(string key, string takes) =>
+    private static PieceEdit Unreadable(string key, string takes) =>
         (null, Findings.Of(new Finding(RequestRules.Unreadable,
             $"the value of '{key}' is not {takes}", Field: "value")));
 }

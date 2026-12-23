@@ -112,7 +112,7 @@ the one conversion the compiler's fan and the world's stamper share so the two c
 **The expander turns each field by what it names.** A position turns as a point: a spawn's point, a wool's spawn
 (the middle of its pad), a generator's drop point, a rectangle's edges. A block box turns cell by cell (`Fold.ImageCellRect`): a goal's
 resolved box, a score box, a flag's net and banner, a capture point's pad. A goal's anchor turns by its
-footprint, `ObjectiveFootprint.ImageAnchor`, the plan compiler's own call, so an even-sided structure reverses
+footprint, `Images.AnchorImage`, the plan compiler's own call, so an even-sided structure reverses
 its lean. A coordinate naming a block — a monument, a flag post — turns as that block when
 it is a whole number and as a point when it is the block's middle, which comes to the same block. On a board
 mirrored across the grid line `x = 0`, a box over blocks −60..−56 lands on 55..59, the columns the terrain puts

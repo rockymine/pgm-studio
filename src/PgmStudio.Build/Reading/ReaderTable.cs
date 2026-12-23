@@ -195,7 +195,7 @@ public static class ReaderTable
         .Select(core => DefenceChest(map, core.Stamp, FootprintOf(core), core.Layer));
 
     private static IEnumerable<Piece> ControlPoints(ReadMap map) => (map.Intent.ControlPoints ?? []).Select(point =>
-        new Piece(point.Stamp, new Placement(new Frame(ObjectiveFootprint.AnchorCell(point.Anchor.X, point.Anchor.Z)), Flush),
+        new Piece(point.Stamp, new Placement(new Frame(ObjectiveFootprint.AnchorCell(point.Anchor)), Flush),
             Settings: new ControlPointSettings(point.PadSize, point.Shape, point.Layer)));
 
     private static IEnumerable<Piece> FlagPosts(ReadMap map) => (map.Intent.Flags ?? []).SelectMany(flag => flag.Posts.Select(post =>
@@ -212,7 +212,7 @@ public static class ReaderTable
         Marker(map, core.Stamp, core.StampsOff, FootprintOf(core), TeamColours.SlugOf(core.Owner, map.Intent.Teams)));
 
     private static IEnumerable<Piece> ControlPointMarkers(ReadMap map) => (map.Intent.ControlPoints ?? []).SelectMany(point =>
-        Marker(map, point.Stamp, point.StampsOff, Around(point.Anchor, point.PadSize, point.PadSize), ObjectiveDefaults.ControlPointColor));
+        Marker(map, point.Stamp, point.StampsOff, ObjectiveFootprint.Anchored(point.Anchor, ObjectiveFootprint.ControlPoint(point.PadSize)), ObjectiveDefaults.ControlPointColor));
 
     private static IEnumerable<Piece> Spawners(ReadMap map) => (map.Intent.Spawners ?? []).SelectMany((spawner, index) =>
         Blocks.FromMaterial(spawner.Pad) is { } block && SpawnPad.Marking(spawner.At) is { } pad
@@ -229,7 +229,7 @@ public static class ReaderTable
             new Placement(Frame.OfSide(score.Box.Footprint, SideWords.OfWord(score.Door) ?? Side.South), new Height.Absolute(score.Box.MinY)), Settings: score));
 
     private static IEnumerable<Piece> Observer(ReadMap map) => map.Intent.Observer is { } observer
-        ? [new Piece(ObserverRecipe.Piece, new Placement(new Frame(ObjectiveFootprint.AnchorCell(observer.Point.X, observer.Point.Z)),
+        ? [new Piece(ObserverRecipe.Piece, new Placement(new Frame(ObjectiveFootprint.AnchorCell(observer.Point)),
             new Height.Absolute(RoomFraming.SafeFloor((int)Math.Round(observer.Point.Y, MidpointRounding.AwayFromZero)))), Settings: observer)]
         : [];
 
@@ -248,9 +248,9 @@ public static class ReaderTable
 
     private static IEnumerable<DestroyableIntent> Monuments(ReadMap map) => (map.Intent.Destroyables ?? []).Where(DestroyableBlocks.IsBuildable);
 
-    private static ColumnRect FootprintOf(DestroyableIntent goal) => Around(goal.Anchor, goal.Extent.Width, goal.Extent.Depth);
+    private static ColumnRect FootprintOf(DestroyableIntent goal) => ObjectiveFootprint.Anchored(goal.Anchor, (goal.Extent.Width, goal.Extent.Depth));
 
-    private static ColumnRect FootprintOf(CoreIntent core) => Around(core.Anchor, core.Size, core.Size);
+    private static ColumnRect FootprintOf(CoreIntent core) => ObjectiveFootprint.Anchored(core.Anchor, ObjectiveFootprint.Core(core.Size));
 
     private static BlockSize Turned(BlockSize size, Turn turn)
     {
@@ -267,12 +267,6 @@ public static class ReaderTable
         return new Piece(new PieceId(PieceKinds.Chest, $"{goal.Kind}:{goal.Unit}", goal.Image),
             new Placement(frame with { Turn = Side.South.Turned(frame.Turn).NorthOnto() }, Height.OnGround), goal,
             Settings: new ChestSettings(map.Options.Loadouts.Of(ChestLoadouts.Defense), layer));
-    }
-
-    private static ColumnRect Around(Pt anchor, int width, int depth)
-    {
-        var (x, z) = ObjectiveFootprint.AnchorCell(anchor.X, anchor.Z);
-        return ObjectiveFootprint.Centred(x, z, width, depth);
     }
 
     private static IEnumerable<Piece> Marker(ReadMap map, PieceId goal, string[]? off, ColumnRect footprint, string colour) =>

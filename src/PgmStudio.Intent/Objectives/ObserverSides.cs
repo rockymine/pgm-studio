@@ -19,7 +19,7 @@ public static class ObserverSides
         if (!fold.HoldsNear(anchorX, anchorZ, reach: 1))
         {
             var side = Sides.Toward((anchorX, anchorZ), (fold.CenterX, fold.CenterZ));
-            return ([side], YawToward(side));
+            return ([side], side.Yaw());
         }
 
         var teams = teamSpawns.GroupBy(spawn => spawn.Team).ToList();
@@ -27,13 +27,4 @@ public static class ObserverSides
         var (one, other) = (teams[0].First(), teams[1].First());
         return (Sides.Toward((one.X, one.Z), (other.X, other.Z)).AlongX() ? [Side.North, Side.South] : [Side.West, Side.East], null);
     }
-
-    // Minecraft's yaw: 0 looks south and 90 west.
-    private static double YawToward(Side side) => side switch
-    {
-        Side.South => 0,
-        Side.West => 90,
-        Side.North => 180,
-        _ => 270,
-    };
 }

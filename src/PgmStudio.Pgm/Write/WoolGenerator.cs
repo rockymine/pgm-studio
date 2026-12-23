@@ -180,14 +180,6 @@ public static class WoolGenerator
         }
     }
 
-    // True for a union member id "{prefix}-N" (N all digits) — the numbered rect children of a multi-rect room.
-    private static bool IsNumberedChild(string prefix, string id)
-    {
-        if (!id.StartsWith($"{prefix}-")) return false;
-        var tail = id[(prefix.Length + 1)..];
-        return tail.Length > 0 && tail.All(char.IsDigit);
-    }
-
     // Fold the wool monuments out of the spawns protection so placing a captured wool on its monument (which
     // sits inside a spawn) doesn't trip the spawn block rule — PGM allows the placement, we just suppress the
     // spurious deny. Mirrors template.xml: spawns becomes complement(spawn-areas, monument blocks), where
@@ -290,7 +282,7 @@ public static class WoolGenerator
             regions.Remove(roomId);
             regions.Remove($"{colorSlug}-wool-spawn");
             // multi-rect rooms live in numbered children ({color}-wool-1…) under the union
-            foreach (var k in regions.Keys.Where(k => IsNumberedChild(roomId, k)).ToList()) regions.Remove(k);
+            foreach (var k in regions.Keys.Where(k => DocAccess.IsNumberedChild(roomId, k)).ToList()) regions.Remove(k);
             foreach (var m in standing.MonumentsOf(w)) regions.Remove(MonumentBlockId(colorSlug, IntentNaming.Slug(m.Team)));
             if (doc.GetValueOrDefault("wools") is List<object?> ws)
                 ws.RemoveAll(x => x is Dict d && d.GetValueOrDefault("id") as string == colorSlug);

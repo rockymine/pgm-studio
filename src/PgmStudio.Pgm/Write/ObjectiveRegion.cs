@@ -1,6 +1,7 @@
 
 namespace PgmStudio.Pgm.Authoring;
 
+using PgmStudio.Vocabulary;
 using PgmStudio.Pgm.Editing;
 using Dict = Dictionary<string, object?>;
 using PgmStudio.Geom;
@@ -44,9 +45,9 @@ internal static class ObjectiveRegion
             ["type"] = "cylinder", ["id"] = regionId, ["category"] = "objective",
             ["coords"] = new Dict
             {
-                ["base_x"] = (box.MinX + box.MaxX) / 2.0, ["base_y"] = (double)box.MinY,
-                ["base_z"] = (box.MinZ + box.MaxZ) / 2.0, ["radius"] = (box.Width) / 2.0,
-                ["height"] = (double)(box.Height),
+                ["base_x"] = box.CentreX, ["base_y"] = (double)box.MinY,
+                ["base_z"] = box.CentreZ, ["radius"] = box.Width / 2.0,
+                ["height"] = (double)box.Height,
             },
         });
         return regionId;
@@ -57,11 +58,9 @@ internal static class ObjectiveRegion
     public static string UniqueId(List<object?> siblings, string baseId, string fallback)
     {
         var taken = siblings.OfType<Dict>()
-            .Select(d => d.GetValueOrDefault("id") as string).Where(s => s is not null).ToHashSet();
+            .Select(d => d.GetValueOrDefault("id") as string).OfType<string>().ToHashSet();
         if (baseId.Length == 0) baseId = fallback;
-        if (!taken.Contains(baseId)) return baseId;
-        for (var i = 2; ; i++)
-            if (!taken.Contains($"{baseId}-{i}")) return $"{baseId}-{i}";
+        return FreeName.For(baseId, taken);
     }
 
     /// <summary>Drop the objectives a previous run emitted, and the regions they owned, so regenerating is a

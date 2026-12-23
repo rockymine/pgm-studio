@@ -1,3 +1,4 @@
+using PgmStudio.Vocabulary;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
@@ -646,7 +647,7 @@ public sealed partial class MapParser
         var syntheticBase = team.Length > 0 ? $"__spawn_{team}" : "__observer_spawn";
         string NextSyntheticId()
         {
-            var id = UniqueId(syntheticBase, syntheticIds);
+            var id = FreeName.For(syntheticBase, syntheticIds);
             syntheticIds.Add(id);
             return id;
         }
@@ -748,9 +749,7 @@ public sealed partial class MapParser
             }
 
             case "translate" when region.SourceId is { Length: > 0 } moved:
-                return BlockOf(moved, regions, seen) is { } from
-                    ? new Vec3(from.X + Xml.Or0(region.OffsetX), from.Y + Xml.Or0(region.OffsetY), from.Z + Xml.Or0(region.OffsetZ))
-                    : null;
+                return BlockOf(moved, regions, seen) + new Vec3(Xml.Or0(region.OffsetX), Xml.Or0(region.OffsetY), Xml.Or0(region.OffsetZ));
 
             default:
                 return null;
@@ -770,7 +769,7 @@ public sealed partial class MapParser
             // PGM auto-generates an id from the name (or the material, when unnamed) whenever the XML omits
             // one. Generate the same way so `modes="…"` always resolves against a key we hold.
             var id = mode.Get("id");
-            if (id.Length == 0) id = UniqueId($"mode-{Slug(name.Length > 0 ? name : material)}", used);
+            if (id.Length == 0) id = FreeName.For($"mode-{Slug(name.Length > 0 ? name : material)}", used);
             used.Add(id);
 
             modes.Add(new ObjectiveMode
@@ -797,7 +796,7 @@ public sealed partial class MapParser
             var name = d.Get("name");
             var owner = d.Get("owner");
             var id = d.Get("id");
-            if (id.Length == 0) id = UniqueId(Slug($"{owner}-{name}"), used);
+            if (id.Length == 0) id = FreeName.For(Slug($"{owner}-{name}"), used);
             used.Add(id);
 
             var (modeChanges, modes) = ParseModeMembership(d);
@@ -830,7 +829,7 @@ public sealed partial class MapParser
             var name = c.Get("name");
             var owner = c.Get("team");   // PGM spells the owner `team` here (OB1)
             var id = c.Get("id");
-            if (id.Length == 0) id = UniqueId(Slug($"{owner}-{NonEmpty(name, "core")}"), used);
+            if (id.Length == 0) id = FreeName.For(Slug($"{owner}-{NonEmpty(name, "core")}"), used);
             used.Add(id);
 
             var (modeChanges, modes) = ParseModeMembership(c);
@@ -1051,7 +1050,7 @@ public sealed partial class MapParser
         {
             var name = leaf.Get("name");
             var id = leaf.Get("id");
-            if (id.Length == 0) id = UniqueId(Slug(NonEmpty(name, "hill")), used);
+            if (id.Length == 0) id = FreeName.For(Slug(NonEmpty(name, "hill")), used);
             used.Add(id);
 
             points.Add(new ControlPoint
@@ -1505,13 +1504,6 @@ public sealed partial class MapParser
 
     private HashSet<string> StatedIds() =>
         [.. _root.Descendants().Select(element => Xml.Get(element, "id")).Where(id => id.Length > 0)];
-
-    private static string UniqueId(string baseId, HashSet<string> used)
-    {
-        if (!used.Contains(baseId)) return baseId;
-        for (var i = 2; ; i++)
-            if (!used.Contains($"{baseId}-{i}")) return $"{baseId}-{i}";
-    }
 
     [GeneratedRegex(@"[`§].")]
     private static partial Regex ColorCode();

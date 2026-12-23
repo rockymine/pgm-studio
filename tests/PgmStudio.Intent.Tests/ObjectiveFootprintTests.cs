@@ -37,8 +37,8 @@ public sealed class ObjectiveFootprintTests
             foreach (var (ax, az) in new[] { (0, -43), (7, -21), (-4, 12), (0, 0), (13, 5) })
             {
                 var source = ObjectiveFootprint.Centred(ax, az, width, depth);
-                var (ix, iz) = ObjectiveFootprint.ImageAnchor(ax, az, new Fold(mode), 1, width, depth);
-                var image = ObjectiveFootprint.Centred(ix, iz, width, depth);
+                var anchor = new Pt(ax, 0, az).AnchorImage((width, depth), new Fold(mode), 1);
+                var image = ObjectiveFootprint.Anchored(anchor, (width, depth));
 
                 await Assert.That(image).IsEqualTo(Mirrored(source, mode, 1))
                     .Because($"{style} at ({ax},{az}) under {mode}");
@@ -55,8 +55,8 @@ public sealed class ObjectiveFootprintTests
         var (width, _, depth) = ObjectiveFootprint.Destroyable(DestroyableStyle.Cube4);
         await Assert.That(ObjectiveFootprint.Centred(0, -43, width, depth)).IsEqualTo(new ColumnRect(-1, -44, 3, -40));
 
-        var image = ObjectiveFootprint.ImageAnchor(0, -43, new Fold(FoldMode.Rot180), 1, width, depth);
-        await Assert.That(image).IsEqualTo((-2, 41));
+        var image = new Pt(0, 0, -43).AnchorImage((width, depth), new Fold(FoldMode.Rot180), 1);
+        await Assert.That(image).IsEqualTo(new Pt(-2, 0, 41));
         await Assert.That(ObjectiveFootprint.Centred(image.X, image.Z, width, depth))
                     .IsEqualTo(new ColumnRect(-3, 40, 1, 44));
     }
@@ -66,8 +66,8 @@ public sealed class ObjectiveFootprintTests
     public async Task An_odd_sided_goal_answers_as_it_always_did()
     {
         var (width, _, depth) = ObjectiveFootprint.Destroyable(DestroyableStyle.Cube3);
-        await Assert.That(ObjectiveFootprint.ImageAnchor(0, -43, new Fold(FoldMode.Rot180), 1, width, depth))
-                    .IsEqualTo((-1, 42));
+        await Assert.That(new Pt(0, 0, -43).AnchorImage((width, depth), new Fold(FoldMode.Rot180), 1))
+                    .IsEqualTo(new Pt(-1, 0, 42));
     }
 
     /// <summary>The identity image is the anchor's own cell, whatever the size.</summary>
@@ -75,14 +75,14 @@ public sealed class ObjectiveFootprintTests
     public async Task The_zeroth_image_is_the_anchor_itself()
     {
         foreach (var n in new[] { 1, 3, 4, 5 })
-            await Assert.That(ObjectiveFootprint.ImageAnchor(6.5, -2.5, new Fold(FoldMode.Rot180), 0, n, n))
-                        .IsEqualTo(ObjectiveFootprint.AnchorCell(6.5, -2.5));
+            await Assert.That(new Pt(6.5, 0, -2.5).AnchorImage((n, n), new Fold(FoldMode.Rot180), 0))
+                        .IsEqualTo(new Pt(7, 0, -3));
     }
 
     [Test]
     public async Task An_anchor_rounds_to_its_cell()
     {
-        await Assert.That(ObjectiveFootprint.AnchorCell(12.5, -8.4)).IsEqualTo((13, -8));
-        await Assert.That(ObjectiveFootprint.AnchorCell(0.49, 0.5)).IsEqualTo((0, 1));
+        await Assert.That(ObjectiveFootprint.AnchorCell(new Pt(12.5, 0, -8.4))).IsEqualTo(new Column(13, -8));
+        await Assert.That(ObjectiveFootprint.AnchorCell(new Pt(0.49, 0, 0.5))).IsEqualTo(new Column(0, 1));
     }
 }

@@ -17,8 +17,6 @@ src/PgmStudio.Build/Render/GroundArtefacts.cs	GroundArtefacts.Runs	1
 src/PgmStudio.Client/Models/OrbitAssignment.cs	OrbitAssignment.ByCoveredAnchorSet	1
 src/PgmStudio.Export/ClaimRaster.cs	ClaimRaster.NearRoute	1
 src/PgmStudio.Export/WorldViews.cs	WorldViews.Clear	1
-src/PgmStudio.Intent/Regions/RoomFrames.cs	RoomFrames.PlaceIron	2
-src/PgmStudio.Intent/Regions/RoomFrames.cs	RoomFrames.ResolveRoom	1
 src/PgmStudio.Measures/Distance/Distance.cs	Distance.Unheld	1
 src/PgmStudio.Minecraft/Anvil/WorldColumns.cs	WorldColumns.Of	2
 src/PgmStudio.Render/Eye/EyeScene.cs	EyeScene.Join	1

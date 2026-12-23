@@ -26,26 +26,24 @@ namespace PgmStudio.Pgm.Authoring;
 /// </summary>
 public static class PlayPieceAdd
 {
-    /// <summary>The intent with a <paramref name="kind"/> piece added at <paramref name="placed"/> — a room's or
-    /// an area's rectangle, or the block a point-placed piece stands in — and the id of its authored image, or
-    /// the findings that stopped it and a null intent.</summary>
-    public static (MapIntent? Intent, string Id, Findings Refused) Apply(
+    /// <summary>Adds a <paramref name="kind"/> piece at <paramref name="placed"/>, its rectangle or the block it stands in.</summary>
+    public static PlacedPiece Apply(
         MapIntent intent, string kind, Rectangle placed, string? team = null)
     {
-        var symmetry = intent.Symmetry;
-        var order = (symmetry ?? Fold.None).Order;
-        var teams = SymmetryExpander.TeamsOf(intent, order);
+        var symmetry = intent.Symmetry ?? Fold.None;
+        var teams = SymmetryExpander.TeamsOf(intent, symmetry.Order);
         var owner = team ?? teams.FirstOrDefault()?.Id ?? "";
         if (team is not null && teams.All(listed => listed.Id != team))
             return Refuse(RequestRules.Unreadable, "team", $"the map has no team '{team}'");
         if (kind == PieceKinds.Wall)
             return Refuse(RequestRules.Unreadable, "kind", "a wall is placed by its corners, not a rectangle");
-        if (placed.MaxX <= placed.MinX || placed.MaxZ <= placed.MinZ)
+        if (placed.IsEmpty)
             return Refuse(RequestRules.Unreadable, "placed", "the placed rectangle has no area");
         if (kind is PieceKinds.BuildArea or PieceKinds.WaterLane && !placed.Equals(placed.Rounded()))
             return Refuse(RequestRules.Unreadable, "placed", "an area is placed on whole blocks, and the placed rectangle is off the block grid");
 
-        var (cx, cz) = ((placed.MinX + placed.MaxX) / 2, (placed.MinZ + placed.MaxZ) / 2);
+        var (cx, cz) = placed.Centre;
+        var stood = Column.Holding(cx, cz);
         // A room's marker shares its parity across both axes, which is the only marker a pad can be squared on.
         var (markerX, markerZ) = SpawnPad.SameParity(cx, cz);
         MapIntent added;
@@ -63,11 +61,11 @@ public static class PlayPieceAdd
                 if (owner.Length == 0)
                     return Refuse(RequestRules.Unreadable, "kind", "every team has a spawn already, and moving one is what places it");
                 stamp = Next(PieceKinds.Spawn, intent.Spawns.Select(spawn => spawn.Stamp));
-                var door = Facing(cx, cz, symmetry);
+                var facing = Facing(cx, cz, symmetry);
                 var authored = new SpawnIntent
                 {
                     Team = owner, Stamp = stamp, Point = new Pt(markerX, 0, markerZ), Protection = [placed],
-                    Yaw = YawOf(door), Doors = [StatedDoor.Centred(Sides.Nearest(door, Sides.All)!.Value)],
+                    Yaw = facing.Yaw(), Doors = [StatedDoor.Centred(facing)],
                 };
                 added = intent with { Spawns = [.. intent.Spawns, .. Orbit(new MapIntent { Spawns = [authored] }).Spawns] };
                 break;
@@ -86,7 +84,7 @@ public static class PlayPieceAdd
                 var named = teams.FirstOrDefault(listed => listed.Id == owner)?.Name ?? owner;
                 var authored = new DestroyableIntent
                 {
-                    Owner = owner, Stamp = stamp, Anchor = Block(placed),
+                    Owner = owner, Stamp = stamp, Anchor = Middle(stood),
                     Name = PieceDefaults.MonumentName(named, (intent.Destroyables ?? []).Count(goal => goal.Owner == owner)),
                     Style = DestroyableStyles.Slug(ObjectiveDefaults.Style), Materials = ObjectiveDefaults.Materials,
                     Float = ObjectiveDefaults.DestroyableFloat,
@@ -107,7 +105,7 @@ public static class PlayPieceAdd
                 stamp = Next(PieceKinds.Core, (intent.Cores ?? []).Select(core => core.Stamp));
                 var authored = new CoreIntent
                 {
-                    Owner = owner, Stamp = stamp, Anchor = Block(placed), Lava = ObjectiveDefaults.CoreLava,
+                    Owner = owner, Stamp = stamp, Anchor = Middle(stood), Lava = ObjectiveDefaults.CoreLava,
                     LavaHeight = ObjectiveDefaults.CoreLavaHeight, Float = ObjectiveDefaults.CoreFloat,
                     Leak = ObjectiveDefaults.CoreLeak,
                 };
@@ -120,9 +118,9 @@ public static class PlayPieceAdd
                 stamp = Next(PieceKinds.ControlPoint, points.Select(point => point.Stamp));
                 var authored = new ControlPointIntent
                 {
-                    Stamp = stamp, Anchor = new Pt(Math.Floor(cx), 0, Math.Floor(cz)),
+                    Stamp = stamp, Anchor = new Pt(stood.X, 0, stood.Z),
                 };
-                var images = symmetry is null ? [authored] : SymmetryExpander.FillControlPoints([authored], symmetry)!;
+                var images = SymmetryExpander.FillControlPoints([authored], symmetry)!;
                 added = intent with { ControlPoints = [.. points, .. images] };
                 return Named(added, named => named.ControlPoints!.First(point => point.Stamp == stamp).Id);
             }
@@ -144,8 +142,7 @@ public static class PlayPieceAdd
             {
                 var structures = intent.Structures ?? new StructureIntent();
                 stamp = Next(PieceKinds.IronCube, structures.IronCubes.Select(cube => cube.Stamp));
-                var corner = (X: RoomFrames.IronCorner(cx), Z: RoomFrames.IronCorner(cz));
-                var cubes = Images(PlayPieces.Iron(corner.X, corner.Z), symmetry)
+                var cubes = Images(RoomFrames.IronCube(cx, cz), symmetry)
                     .Select((image, k) => new IronCube((int)image.MinX, (int)image.MinZ, true, stamp.At(k)));
                 added = intent with { Structures = structures with { IronCubes = [.. structures.IronCubes, .. cubes] } };
                 break;
@@ -154,10 +151,8 @@ public static class PlayPieceAdd
             {
                 var structures = intent.Structures ?? new StructureIntent();
                 stamp = Next(PieceKinds.Chest, structures.Chests.Select(chest => chest.Stamp));
-                var (x, z) = ((int)Math.Floor(cx), (int)Math.Floor(cz));
-                var authored = new ChestMarker(x, z, AwayFromWall(structures.Walls, x, z).Word(), stamp);
-                var fold = symmetry ?? Fold.None;
-                var chests = Enumerable.Range(0, fold.Order).Select(k => authored.Image(fold, k)).DistinctBy(chest => (chest.X, chest.Z));
+                var authored = new ChestMarker(stood.X, stood.Z, AwayFromWall(structures.Walls, stood).Word(), stamp);
+                var chests = Enumerable.Range(0, symmetry.Order).Select(k => authored.Image(symmetry, k)).DistinctBy(chest => (chest.X, chest.Z));
                 added = intent with { Structures = structures with { Chests = [.. structures.Chests, .. chests] } };
                 break;
             }
@@ -174,17 +169,14 @@ public static class PlayPieceAdd
         if (intent.Teams is not { Count: > 0 }) added = added with { Teams = teams };
         return Named(added, named => Stamped(named, kind, stamp));
 
-        MapIntent Orbit(MapIntent unit) => symmetry is null
-            ? unit
-            : SymmetryExpander.Expand(unit with { Symmetry = symmetry, Teams = teams });
+        MapIntent Orbit(MapIntent unit) => SymmetryExpander.Expand(unit with { Symmetry = symmetry, Teams = teams });
     }
 
-    /// <summary>The intent with the piece <paramref name="id"/> taken out, and unless <paramref name="alone"/>
-    /// every image of its unit with it, or the findings that stopped it and a null intent.</summary>
-    public static (MapIntent? Intent, Findings Refused) Delete(
+    /// <summary>Takes the piece <paramref name="id"/> out, and unless <paramref name="alone"/> every image of its unit.</summary>
+    public static PieceEdit Delete(
         MapIntent intent, string id, bool alone = false)
     {
-        var symmetry = intent.Symmetry;
+        var symmetry = intent.Symmetry ?? Fold.None;
         List<T> Without<T>(List<T> pieces, Func<T, string> idOf, Func<T, PieceId> stampOf)
         {
             var named = pieces.First(piece => idOf(piece) == id);
@@ -195,8 +187,8 @@ public static class PlayPieceAdd
         List<PieceArea> WithoutArea(List<PieceArea> areas)
         {
             var named = areas.First(area => area.Id == id);
-            var images = alone || symmetry is null ? [] : Enumerable.Range(1, symmetry.Order - 1)
-                .Select(step => named.Mapped((x, z) => symmetry.Point(x, z, step)))
+            var images = alone ? [] : Enumerable.Range(1, symmetry.Order - 1)
+                .Select(step => named.Image(symmetry, step))
                 .ToList();
             return [.. areas.Where(area => area.Id != id && !images.Any(image => image.SameGround(area)))];
         }
@@ -238,62 +230,43 @@ public static class PlayPieceAdd
             $"the map has no play piece with the id '{id}'", Field: "id", Subjects: [id])));
     }
 
-    /// <summary>The intent with an approach wall added through <paramref name="points"/>, block corners in order,
-    /// and every image the symmetry draws of it, and the id of the authored image; or the findings that stopped it and
-    /// a null intent.</summary>
-    public static (MapIntent? Intent, string Id, Findings Refused) Wall(
+    /// <summary>Adds an approach wall through block corners in order, and every image of it.</summary>
+    public static PlacedPiece Wall(
         MapIntent intent, int[][] points)
     {
         if (points.Length < 2 || points.All(point => point[0] == points[0][0] && point[1] == points[0][1]))
             return Refuse(RequestRules.Unreadable, "points", "the wall's corners are all one point");
-        var symmetry = intent.Symmetry;
+        var symmetry = intent.Symmetry ?? Fold.None;
         var structures = intent.Structures ?? new StructureIntent();
         var stamp = Next(PieceKinds.Wall, structures.Walls.Select(wall => wall.Stamp));
         // The stamper levels a wall on the highest ground it crosses; the stated top answers only where no ground
         // does, so it is the one the walls already standing state, or a wall's courses over the nominal ground.
         var top = structures.Walls.Count > 0 ? structures.Walls[0].TopY : RoomFrames.WallCourses - 1;
         var walls = new List<WallStructure> { new(points, top, stamp) };
-        for (var step = 1; symmetry is not null && step < symmetry.Order; step++)
+        for (var step = 1; step < symmetry.Order; step++)
         {
-            var image = new WallStructure(ImageOf(points, symmetry, step), top, stamp.At(step));
+            var image = walls[0].Image(symmetry, step);
             if (walls.All(standing => !standing.SameLine(image))) walls.Add(image);
         }
         var added = intent with { Structures = structures with { Walls = [.. structures.Walls, .. walls] } };
         return Named(added, named => named.Structures!.Walls.First(wall => wall.Stamp == stamp).Id);
     }
 
-    /// <summary>The corners <paramref name="points"/> carried through the symmetry's step <paramref name="step"/>,
-    /// each to the block corner it lands on.</summary>
-    internal static int[][] ImageOf(int[][] points, Fold symmetry, int step) =>
-    [
-        .. points.Select(point =>
-        {
-            var (x, z) = symmetry.Point(point[0], point[1], step);
-            return new[] { (int)Math.Round(x), (int)Math.Round(z) };
-        }),
-    ];
+    private static Side AwayFromWall(IEnumerable<WallStructure> walls, Column chest) => walls.SelectMany(wall => wall.Cells())
+        .SelectMany(cell => Sides.All.Where(side => ((Column)cell).Toward(side) == chest)).FirstOrDefault(Side.South);
 
-    private static Side AwayFromWall(IEnumerable<WallStructure> walls, int x, int z)
-    {
-        foreach (var wall in walls)
-            foreach (var (wx, wz) in wall.Cells())
-                if (Math.Abs(wx - x) + Math.Abs(wz - z) == 1) return Sides.OfStep(x - wx, z - wz)!.Value;
-        return Side.South;
-    }
-
-    private static List<Rectangle> Images(Rectangle rect, Fold? symmetry)
+    private static List<Rectangle> Images(Rectangle rect, Fold symmetry)
     {
         var images = new List<Rectangle> { rect };
-        if (symmetry is null) return images;
         for (var step = 1; step < symmetry.Order; step++)
         {
-            var image = symmetry.Image(rect, step).Rounded();
+            var image = rect.Image(symmetry, step).Rounded();
             if (!images.Contains(image)) images.Add(image);
         }
         return images;
     }
 
-    private static IEnumerable<PieceArea> Areas(Rectangle placed, Fold? symmetry) =>
+    private static IEnumerable<PieceArea> Areas(Rectangle placed, Fold symmetry) =>
         Images(placed, symmetry).Select(image => (PieceArea)image);
 
     /// <summary>The wools with each image coloured: a team's first wool takes its own colour, every later one the
@@ -321,22 +294,11 @@ public static class PlayPieceAdd
         return new PieceId(kind, $"added-{next}", 0);
     }
 
-    private static Pt Block(Rectangle placed) =>
-        new(Math.Floor((placed.MinX + placed.MaxX) / 2) + 0.5, 0, Math.Floor((placed.MinZ + placed.MaxZ) / 2) + 0.5);
+    private static Pt Middle(Column column) => new(column.Centre[0], 0, column.Centre[1]);
 
-    private static (int Dx, int Dz) Facing(double x, double z, Fold? symmetry)
-    {
-        double dx = (symmetry?.CenterX ?? 0) - x, dz = (symmetry?.CenterZ ?? 0) - z;
-        if (Math.Abs(dx) < 1e-9 && Math.Abs(dz) < 1e-9) return (0, 1);
-        return Math.Abs(dx) >= Math.Abs(dz) ? (Math.Sign(dx), 0) : (0, Math.Sign(dz));
-    }
-
-    /// <summary>The yaw a player arriving faces along <paramref name="facing"/>, the way the compiler reads one.</summary>
-    private static double YawOf((int Dx, int Dz) facing)
-    {
-        var yaw = Math.Round(Math.Atan2(-facing.Dx, facing.Dz) * 180 / Math.PI);
-        return ((yaw % 360) + 360) % 360;
-    }
+    private static Side Facing(double x, double z, Fold symmetry) =>
+        Math.Abs(symmetry.CenterX - x) < 1e-9 && Math.Abs(symmetry.CenterZ - z) < 1e-9
+            ? Side.South : Sides.Toward((x, z), (symmetry.CenterX, symmetry.CenterZ));
 
     private static string Stamped(MapIntent intent, string kind, PieceId stamp) => kind switch
     {
@@ -348,12 +310,12 @@ public static class PlayPieceAdd
         _ => intent.Structures!.Chests.First(chest => chest.Stamp == stamp).Id,
     };
 
-    private static (MapIntent? Intent, string Id, Findings Refused) Named(MapIntent added, Func<MapIntent, string> idOf)
+    private static PlacedPiece Named(MapIntent added, Func<MapIntent, string> idOf)
     {
         var named = PlayIds.Assign(added);
         return (named, idOf(named), Findings.None);
     }
 
-    private static (MapIntent? Intent, string Id, Findings Refused) Refuse(string rule, string field, string message) =>
+    private static PlacedPiece Refuse(string rule, string field, string message) =>
         (null, "", Findings.Of(new Finding(rule, message, Field: field)));
 }

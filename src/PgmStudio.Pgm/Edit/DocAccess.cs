@@ -46,6 +46,14 @@ internal static class DocAccess
     /// <summary>The entry another holds under a key, empty where it holds none; the outer entry is left as it is.</summary>
     public static Dict DictOf(Dict entry, string key) => entry.GetValueOrDefault(key) as Dict ?? [];
 
+    /// <summary>Whether an id is a numbered part of another: that id, a hyphen and digits.</summary>
+    public static bool IsNumberedChild(string prefix, string id)
+    {
+        if (!id.StartsWith($"{prefix}-")) return false;
+        var tail = id[(prefix.Length + 1)..];
+        return tail.Length > 0 && tail.All(char.IsDigit);
+    }
+
     /// <summary>A top-level list (e.g. <c>kits</c>, <c>spawners</c>), created if missing or not a list.</summary>
     public static List<object?> EnsureList(Dict doc, string key) =>
         doc.TryGetValue(key, out var v) && v is List<object?> l ? l : (List<object?>)(doc[key] = new List<object?>());

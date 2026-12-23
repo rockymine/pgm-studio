@@ -162,6 +162,9 @@ public static class Editability
         _ => Say.Conditional,
     };
 
+    /// <summary>How far from the origin a document without a bounded region is read.</summary>
+    public const int EmptyReach = 64;
+
     /// <summary>The columns round every region of the document that states finite bounds.</summary>
     /// <param name="data">The map document.</param>
     /// <param name="margin">The blocks added on every side.</param>
@@ -170,7 +173,7 @@ public static class Editability
     {
         var bounds = DocAccess.DictOf(data, "regions").Values.OfType<Dict>()
             .Select(region => RegionFootprint.Bounds(DocAccess.DictOf(region, "bounds_2d"))).OfType<Rectangle>().ToList();
-        if (bounds.Count == 0) return new(-64, -64, 64, 64);
+        if (bounds.Count == 0) return new ColumnRect(0, 0, 0, 0).Grown(EmptyReach);
         var around = Rectangle.Around(bounds);
         return new ColumnRect((int)around.MinX, (int)around.MinZ, (int)around.MaxX, (int)around.MaxZ).Grown(margin);
     }

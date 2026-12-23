@@ -1,12 +1,6 @@
 # words-twice: A set of three or more words is spelled out in one place.
 # file	member	count: the hits this rule still owes; written by codecheck debts words, and a line may only fall
-src/PgmStudio.Analysis/Region/RegionAuthoringEncoder.cs	RegionAuthoringEncoder.PrimitiveTypes	1
-src/PgmStudio.Analysis/Region/RegionAuthoringEncoder.cs	RegionAuthoringEncoder.SpatialEvents	1
 src/PgmStudio.Client/Features/Sketch/SketchTool.Layout.cs	SketchTool.DrawSteps	1
 src/PgmStudio.Client/Pages/Design.razor.cs	Design.FlowSteps	1
-src/PgmStudio.Pgm/Edit/RegionBuilder.cs	RegionBuilder.ApplyCoordUpdate	2
-src/PgmStudio.Pgm/Edit/SymmetryAuthoring.cs	SymmetryAuthoring.Bakeable	1
-src/PgmStudio.Pgm/Edit/WoolEditor.cs	WoolEditor.MigrateToGrouped	1
-src/PgmStudio.Pgm/Write/RegionCategorizer.cs	RegionCategorizer.RuleEvents	1
 src/PgmStudio.Render/Eye/BlockFaces.cs	BlockFaces.Dyes	1
 src/PgmStudio.Vocabulary/Words/WoolColors.cs	WoolColors.All	1
