@@ -24,7 +24,7 @@ namespace PgmStudio.Api.Services;
 /// second copy free to disagree with the gate the route actually runs, which is the whole failure this is
 /// meant to remove — so every finding here comes from the same method the step itself calls.</para>
 ///
-/// <para><b>A read does not pay for a build.</b> Every station but the Document station reads what a build makes,
+/// <para><b>A read does not pay for a build.</b> Every station reads what a build makes,
 /// which is seconds of work this would spend on every call, and those stations are asked where the build is paid
 /// for. So that a silent list is not read as nothing wrong, every gate they register is named in <c>unasked</c>
 /// with the route that asks it.</para>
@@ -38,16 +38,13 @@ public static class MapFindings
     public static async Task<MapFindingsDto> OfAsync(
         MapArtifactStore artifacts, FeatureData feature, MapReader reader, MapRow map, CancellationToken ct)
     {
-        // Every check of the stored documents (Checks, CheckStation.Document): the play pieces of the intent, the
-        // board's play rules the export refuses on, the rooms, the measures, the materials and the finish.
-        var findings = Checks.Run(CheckStation.Document, await MapDocumentsLoad.OfAsync(artifacts, map.Id, ct));
-        return new MapFindingsDto(map.Progress, [.. findings], Unasked);
+        var documents = await MapDocumentsLoad.OfAsync(artifacts, map.Id, ct);
+        return new MapFindingsDto(map.Progress, [.. DocumentCheck.Play(documents), .. DocumentCheck.Statements(documents)], Unasked);
     }
 
     private static readonly Finding[] Unasked =
     [
         .. Checks.Gates()
-            .Where(entry => entry.Station != CheckStation.Document)
             .Select(entry => Finding.NotAsked(
                 $"{string.Join(", ", entry.Gates)}: {Reads(entry.Station)}; ask GET /api/map/{{slug}}/{(entry.Station == CheckStation.Ground ? "export" : "preflight")}", entry.Gates)),
         Finding.NotAsked("dressing: the build decides which props it cannot seat; ask GET /api/map/{slug}/export", "dressing"),

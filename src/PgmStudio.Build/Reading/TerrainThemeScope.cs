@@ -140,7 +140,6 @@ public static class TerrainThemeScope
 
     /// <summary>PT7 — every paint rule whose <c>near</c> is held to nothing: it names a modifier the layout does not
     /// state, a place the map's places do not hold, both kinds or neither. Such a rule lays nothing.</summary>
-    [Check(CheckStation.Document, Gate = "the paint", Order = 6)]
     public static IEnumerable<Finding> HeldToNothing(MapDocuments documents)
     {
         if (documents.LayoutJson is not { } layoutJson) yield break;

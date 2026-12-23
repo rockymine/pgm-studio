@@ -34,18 +34,8 @@ public sealed class ChecksTests
     public async Task A_world_check_is_registered_at_its_station_and_nowhere_else()
     {
         await Assert.That(Checks.At(CheckStation.World)).Contains("WorldChecks.WoolMonumentsStandOnGround");
-        await Assert.That(Checks.At(CheckStation.Document)).DoesNotContain("WorldChecks.WoolMonumentsStandOnGround");
-    }
-
-    [Test]
-    public async Task The_document_station_asks_its_checks_in_the_order_the_findings_read_lists_them()
-    {
-        await Assert.That(Checks.At(CheckStation.Document)).IsEquivalentTo(new[]
-        {
-            "DocumentChecks.Pieces", "DocumentChecks.BoardPlay", "DocumentChecks.Rooms",
-            "DocumentChecks.Measures", "DocumentChecks.Materials", "DocumentChecks.Finish",
-            "TerrainThemeScope.HeldToNothing",
-        }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+        await Assert.That(Checks.At(CheckStation.Walk)).DoesNotContain("WorldChecks.WoolMonumentsStandOnGround");
+        await Assert.That(Checks.At(CheckStation.Document)).IsEmpty().Because("the reader answers for the documents");
     }
 
     [Test]

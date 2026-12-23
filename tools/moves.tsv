@@ -139,3 +139,9 @@ FreeName.For(string,ISet<string>)	PgmStudio.Pgm	PgmStudio.Vocabulary	map.xml ids
 StatedFields.SetOrRemove(IDictionary<string,TValue?>,string,TValue?)	PgmStudio.Client	PgmStudio.Vocabulary	the browser and the map.xml writers leave out a field that states nothing, and share only the words
 StatedFields.SetOrRemove(IDictionary<string,TValue?>,string,TValue?)	PgmStudio.Pgm	PgmStudio.Vocabulary	the browser and the map.xml writers leave out a field that states nothing, and share only the words
 src/PgmStudio.Export/Authors/	PgmStudio.Build	PgmStudio.Export	the refinement writes the documents of any map before a reader reads them, so it stands with the authors in the middle layer
+src/PgmStudio.Build/Reading/MaterialCheck.cs	PgmStudio.Export	PgmStudio.Build	what keeps a stated document from being read or stored is answered by the reader, beside the pieces it reads
+src/PgmStudio.Build/Reading/RoomCheck.cs	PgmStudio.Export	PgmStudio.Build	what keeps a stated document from being read or stored is answered by the reader, beside the pieces it reads
+src/PgmStudio.Build/Reading/DocumentCheck.cs	PgmStudio.Export	PgmStudio.Build	what keeps a stated document from being read or stored is answered by the reader, beside the pieces it reads
+src/PgmStudio.Build/Reading/PlacesCheck.cs	PgmStudio.Api	PgmStudio.Build	what keeps a stated document from being read or stored is answered by the reader, beside the pieces it reads
+src/PgmStudio.Build/Reading/StatedIntent.cs	PgmStudio.Api	PgmStudio.Build	what keeps a stated document from being read or stored is answered by the reader, beside the pieces it reads
+src/PgmStudio.Vocabulary/Answer/DocumentBinding.cs	PgmStudio.Api	PgmStudio.Vocabulary	whether a document binds needs only the finding it answers, and every reader of one asks it

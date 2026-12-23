@@ -1,11 +1,8 @@
 using System.Text.Json;
-using PgmStudio.Contracts;
-using PgmStudio.Data.Map;
-using PgmStudio.Intent;
-using PgmStudio.Pgm.Authoring;
+using PgmStudio.Build.Sketch;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Api.Services;
+namespace PgmStudio.Build.Reading;
 
 /// <summary>
 /// What refuses a map's places document: one that does not bind, a place with no id, two places stating one id,
@@ -16,16 +13,16 @@ namespace PgmStudio.Api.Services;
 /// </summary>
 public static class PlacesCheck
 {
-    /// <summary>The document read out of <paramref name="json"/>, or the findings that refuse it, checked against
-    /// the play pieces of <paramref name="intent"/>.</summary>
-    public static (PlacesDocument? Places, Findings Refused) Check(string json, MapIntent intent)
+    /// <summary>The findings that refuse a places document, none where it can be stored.</summary>
+    /// <param name="json">The document as posted.</param>
+    /// <param name="pieces">The id of every play piece a place may hold.</param>
+    public static Findings Check(string json, IReadOnlySet<string> pieces)
     {
-        if (DocumentBinding.Unbindable("places", json, text => JsonSerializer.Deserialize<PlacesDocument>(text, MapArtifactStore.Json))
-            is { } unbound) return (null, Findings.Of(unbound));
-        var document = JsonSerializer.Deserialize<PlacesDocument>(json, MapArtifactStore.Json) ?? new PlacesDocument();
+        if (DocumentBinding.Unbindable("places", json, text => JsonSerializer.Deserialize<PlacesDocument>(text, SketchLayout.Json))
+            is { } unbound) return Findings.Of(unbound);
+        var document = JsonSerializer.Deserialize<PlacesDocument>(json, SketchLayout.Json) ?? new PlacesDocument();
 
         var refused = new List<Finding>();
-        var pieces = new HashSet<string>(PlayPieces.Of(intent).Select(piece => piece.Id), StringComparer.Ordinal);
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var places = document.Places ?? [];
         for (var at = 0; at < places.Count; at++)
@@ -89,6 +86,6 @@ public static class PlacesCheck
         if (document.Area is { } area && (area.Length != 4 || area[2] <= area[0] || area[3] <= area[1]))
             refused.Add(new Finding(RequestRules.Unreadable,
                 "the `area` is not [minX, minZ, maxX, maxZ] with each max past its min", Field: "area"));
-        return refused.Count > 0 ? (null, Findings.Of([.. refused])) : (document, Findings.None);
+        return refused;
     }
 }

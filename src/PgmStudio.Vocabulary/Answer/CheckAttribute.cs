@@ -4,7 +4,7 @@ namespace PgmStudio.Vocabulary;
 /// whose input it reads, and the runner (<c>Checks.Run</c>) asks every check of a station at once.</summary>
 public enum CheckStation
 {
-    /// <summary>The stored documents, before anything is built: the layout and the intent.</summary>
+    /// <summary>The stored documents, which the reader answers for: no check is registered here.</summary>
     Document,
     /// <summary>The ground after a step of its making, before anything stands on it.</summary>
     Ground,

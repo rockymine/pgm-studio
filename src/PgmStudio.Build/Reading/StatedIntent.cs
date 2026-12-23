@@ -1,0 +1,124 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using PgmStudio.Build.Houses;
+using PgmStudio.Build.Sketch;
+using PgmStudio.Intent;
+using PgmStudio.Vocabulary;
+
+namespace PgmStudio.Build.Reading;
+
+/// <summary>Reads an intent as it is posted, and refuses one that cannot be stored.</summary>
+public static class StatedIntent
+{
+    /// <summary>The intent a body states, or null where it states none or cannot be read.</summary>
+    public static MapIntent? Read(string json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return null;
+        try { return Bound(json); }
+        catch (JsonException) { return null; }
+    }
+
+    /// <summary>What keeps a body from being read as an intent, or null; its fields are named under <paramref name="member"/>.</summary>
+    public static Finding? Unreadable(string json, string member = "") =>
+        DocumentBinding.Unbindable(member, json, body => Bound(body)) ?? Footprinted(json, member);
+
+    /// <summary>What keeps an intent from being stored: a name, a house, a wall, a region or an id, or null.</summary>
+    /// <param name="intent">The intent as read.</param>
+    /// <param name="member">The member it is posted under, or empty.</param>
+    public static Refusal? Refused(MapIntent intent, string member = "") =>
+        Unnamable(intent, member) ?? Unbuildable(intent, member)
+        ?? (PlayIds.Duplicates(intent, member).ToList() is { Count: > 0 } twice ? new Refusal(409, "id taken", twice) : null);
+
+    private static Finding? Footprinted(string json, string member)
+    {
+        var prefix = member.Length == 0 ? "" : member + ".";
+        JsonNode? root;
+        try { root = JsonNode.Parse(json); }
+        catch (JsonException) { return null; }
+        foreach (var list in new[] { "spawns", "wools" })
+            if (root?[list] is JsonArray rooms)
+                for (var at = 0; at < rooms.Count; at++)
+                    if (rooms[at] is JsonObject room && room.ContainsKey("footprint"))
+                        return new Finding(RequestRules.Unreadable,
+                            $"`{prefix}{list}[{at}].footprint` is not a field: a room's building is its `house`, "
+                            + "`{\"wings\": [{\"corners\": [[minX, minZ], [maxX, maxZ]]}]}` over its first and last cells",
+                            Field: $"{prefix}{list}[{at}].footprint");
+        return null;
+    }
+
+    private static MapIntent? Bound(string json) => JsonSerializer.Deserialize<MapIntent>(json, SketchLayout.Json);
+
+    private static Refusal? Unnamable(MapIntent intent, string member)
+    {
+        var prefix = member.Length == 0 ? "" : member + ".";
+        if (intent.Meta is not { } meta) return null;
+        List<Finding> refused = [];
+        foreach (var (people, role) in new[] { (meta.Authors, "authors"), (meta.Contributors, "contributors") })
+        {
+            for (var at = 0; at < people.Count; at++)
+            {
+                var stated = people[at].Name.Trim();
+                if (AuthorNames.Refuse(stated) is { } failed)
+                    refused.Add(new Finding(RequestRules.Unreadable,
+                        $"name '{stated}' in the {role} of the game settings {failed}",
+                        Field: $"{prefix}meta.{role}[{at}].name"));
+            }
+        }
+        return refused.Count == 0 ? null : new Refusal(400, "not a name", refused);
+    }
+
+    private static Refusal? Unbuildable(MapIntent intent, string member)
+    {
+        var prefix = member.Length == 0 ? "" : member + ".";
+        var rooms = intent.Spawns.Select((spawn, at) => (spawn.House, Field: $"{prefix}spawns[{at}].house"))
+            .Concat((intent.Wools ?? []).Select((wool, at) => (wool.House, Field: $"{prefix}wools[{at}].house")));
+        var refused = new List<Finding>();
+        foreach (var (house, field) in rooms)
+        {
+            if (house is null) continue;
+            if (house.Wings.Count == 0)
+                refused.Add(new Finding(RequestRules.Unreadable, $"`{field}.wings` holds no wing", Field: $"{field}.wings"));
+            for (var at = 0; at < house.Wings.Count; at++)
+                if (house.Wings[at].Corners is not { Count: 2 } corners || corners.Any(corner => corner.Length != 2))
+                    refused.Add(new Finding(RequestRules.Unreadable,
+                        $"wing {at} of `{field}` is not two corners with an x and a z each", Field: $"{field}.wings[{at}]"));
+            foreach (var (cells, list) in new[] { (house.Chests, "chests"), (house.Monuments, "monuments") })
+                for (var at = 0; at < (cells?.Count ?? 0); at++)
+                    if (cells![at] is not { Length: 2 })
+                        refused.Add(new Finding(RequestRules.Unreadable,
+                            $"cell {at} of `{field}.{list}` is not an x and a z", Field: $"{field}.{list}[{at}]"));
+            if (house.Style is not { ValueKind: JsonValueKind.Object } own) continue;
+            var node = JsonNode.Parse(own.GetRawText());
+            HouseStyleJson.Upgrade(node);
+            if (HouseStyleJson.Unreadable(node, $"{field}.style") is { } unreadable)
+                refused.Add(new Finding(RequestRules.Unreadable, $"`{unreadable.Field}` {unreadable.Detail}", Field: unreadable.Field));
+            else refused.AddRange(HouseStyleValidation.Check(HouseStyleJson.Deserialize(own.GetRawText()))
+                .Under($"{field}.style").Refusals);
+        }
+        if (refused.Count > 0) return new Refusal(400, "not a house", refused);
+        var walls = intent.Structures?.Walls ?? [];
+        for (var at = 0; at < walls.Count; at++)
+            if (walls[at].Points is not { Length: >= 2 } corners || corners.Any(corner => corner is not { Length: 2 }))
+                refused.Add(new Finding(RequestRules.Unreadable,
+                    $"wall {at} of `{prefix}structures.walls` is not two or more `points`, each an x and a z",
+                    Field: $"{prefix}structures.walls[{at}].points"));
+        if (refused.Count > 0) return new Refusal(400, "not a wall", refused);
+        foreach (var (rings, field) in RegionsOf(intent, prefix))
+            for (var at = 0; at < rings.Count; at++)
+                if (rings[at]?.Points is not { Length: >= 3 } corners || corners.Any(corner => corner is not { Length: 2 }))
+                    refused.Add(new Finding(RequestRules.Unreadable,
+                        $"ring {at} of `{field}` is not three or more `points`, each an x and a z", Field: $"{field}[{at}].points"));
+        return refused.Count == 0 ? null : new Refusal(400, "not a region", refused);
+    }
+
+    private static IEnumerable<(IReadOnlyList<RegionRing> Rings, string Field)> RegionsOf(MapIntent intent, string prefix) =>
+    [
+        .. intent.Spawns.Select((spawn, at) => (spawn.Protection, $"{prefix}spawns[{at}].protection")),
+        .. (intent.Wools ?? []).Select((wool, at) => (wool.Protection, $"{prefix}wools[{at}].protection")),
+        .. (intent.Zones ?? []).Select((zone, at) => (zone.Area, $"{prefix}zones[{at}].area")),
+        (intent.Build?.Areas ?? [], $"{prefix}build.areas"),
+        (intent.Build?.Holes ?? [], $"{prefix}build.holes"),
+        (intent.WaterLanes?.Rects ?? [], $"{prefix}waterLanes.rects"),
+    ];
+
+}
