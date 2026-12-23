@@ -1,3 +1,4 @@
+using PgmStudio.Vocabulary;
 using System.Text.RegularExpressions;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Sketch;

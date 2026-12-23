@@ -1,3 +1,6 @@
+using PgmStudio.Tests;
+using PgmStudio.Criteria;
+using PgmStudio.Measures;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Builder;
 using PgmStudio.Build.Brushes;
@@ -1363,17 +1366,17 @@ public sealed class DecoratorTests
             top[(x, z)] = 13;
         }
 
-        var report = Decorator.Decorate(world, Context(top, [new FluidProp
+        var record = new WorldProvenance();
+        foreach (var column in top) record.Lay([column.Key], 0, column.Value - 1);
+        Decorator.Decorate(world, Context(top, [new FluidProp
         {
             Id = "mere", Points = [[12, 20], [28, 20]], Radius = 4, Depth = 2, Seed = 5, Shore = 0,
             Bank = new SolidMaterial(Blocks.Sand),
-        }]));
+        }]), record);
 
-        var bank = report.Declines.SingleOrDefault(finding => finding.Rule == DressingRules.SteepBank);
-        await Assert.That(bank).IsNotNull();
-        await Assert.That(bank!.Severity).IsEqualTo(Severity.Complaint);
-        await Assert.That(bank.Message).Contains("mere");
-        await Assert.That(bank.Message).Contains("more than its depth of 2 blocks");
+        var bank = Judge.Ask(new Space(record), HeightCriteria.BankNotTooHigh).Single();
+        await Assert.That(bank.Met).IsFalse();
+        await Assert.That(bank.Subject.Piece!.Value.Unit).IsEqualTo("mere");
     }
 
     /// <summary>And a body drawn on level ground says nothing: the carve then reaches nothing above its own
@@ -1382,13 +1385,15 @@ public sealed class DecoratorTests
     public async Task A_pool_on_level_ground_is_not_named()
     {
         var (world, top) = Plateau();
-        var report = Decorator.Decorate(world, Context(top, [new FluidProp
+        var record = new WorldProvenance();
+        foreach (var column in top) record.Lay([column.Key], 0, column.Value - 1);
+        Decorator.Decorate(world, Context(top, [new FluidProp
         {
             Id = "mere", Points = [[12, 20], [28, 20]], Radius = 4, Depth = 2, Seed = 5, Shore = 0,
             Bank = new SolidMaterial(Blocks.Sand),
-        }]));
+        }]), record);
 
-        await Assert.That(report.Declines.Any(finding => finding.Rule == DressingRules.SteepBank)).IsFalse();
+        await Assert.That(Judge.Ask(new Space(record), HeightCriteria.BankNotTooHigh).Any(judgement => !judgement.Met)).IsFalse();
     }
 
     [Test]

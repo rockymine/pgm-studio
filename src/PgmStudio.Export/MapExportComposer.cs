@@ -232,89 +232,6 @@ public static class MapExportComposer
 
     // ── OB17 — objective placement, over the ground the rasterizer actually produced ──────────────────────
 
-    /// <summary>A complaint for each stamped structure whose foundation shows over the lower ground beside it.</summary>
-    public static Findings CheckStructureSites(BuiltWorld world)
-    {
-        var layers = new Dictionary<string, IReadOnlyDictionary<(int X, int Z), int>>(StringComparer.Ordinal);
-        foreach (var (stamp, layer) in (world.Intent.Wools ?? []).Select(wool => (wool.Stamp, wool.Layer))
-                     .Concat(world.Intent.Spawns.Select(spawn => (spawn.Stamp, spawn.Layer))))
-            if (layer is { Length: > 0 }) layers[$"{stamp.Kind}:{stamp.Unit}:{stamp.Image}"] = world.SurfaceFor(layer);
-        return CheckStructureSites(world.Surface, world.Provenance, layers);
-    }
-
-    /// <summary>The same, measuring each structure on <paramref name="surface"/> or, where
-    /// <paramref name="layers"/> names its stamp, on the ground of the layer it stands on.</summary>
-    public static Findings CheckStructureSites(
-        IReadOnlyDictionary<(int X, int Z), int> surface, WorldProvenance provenance,
-        IReadOnlyDictionary<string, IReadOnlyDictionary<(int X, int Z), int>>? layers = null)
-    {
-        var byOwner = new Dictionary<string, List<(int X, int Z)>>();
-        foreach (var (cell, held) in provenance.Every)
-        {
-            var stamp = held.Piece;
-            // Only what lays a foundation. The fault here is a foundation's own face, measured from the
-            // floor the foundation levels to. See StructureStamper.FoundationKinds.
-            if (!StructureStamper.FoundationKinds.Contains(stamp.Kind)) continue;
-            var identity = $"{stamp.Kind}:{stamp.Unit}:{stamp.Image}";
-            if (!byOwner.TryGetValue(identity, out var cells)) byOwner[identity] = cells = [];
-            cells.Add(cell);
-        }
-
-        var findings = new List<Finding>();
-        foreach (var (identity, cells) in byOwner.OrderBy(entry => entry.Key, StringComparer.Ordinal))
-        {
-            var footprint = cells.ToHashSet();
-            var ground = layers?.GetValueOrDefault(identity) ?? surface;
-            var floor = StructureStamper.FoundationLevel(ground, cells);
-            int worst = 0, atX = 0, atZ = 0;
-            foreach (var edge in BlockEdge.Leaving(cells.Select(cell => (Column)cell), column => footprint.Contains(column)))
-            {
-                // Only ground the board drew is measured against. A neighbour with no ground is where the
-                // board stops, not a face the structure presents to it: there is nothing to bring up to
-                // the building and nothing for a player to fail to climb.
-                if (!ground.TryGetValue(edge.Outside, out var beside)) continue;
-                var drop = floor - beside;
-                if (drop > worst) (worst, atX, atZ) = (drop, edge.Outside.X, edge.Outside.Z);
-            }
-
-            if (Step.IsWalked(worst)) continue;
-            findings.Add(new Finding(RoomFrameRules.StructureOnAPlinth,
-                $"{identity.Replace(":", " ")} stands {worst} blocks above the ground beside it at "
-                + $"({atX}, {atZ}), more than {Step.MaxWalk} block",
-                Severity.Complaint, Subjects: [identity], Edit: BenchEdit(identity, cells, floor)));
-        }
-        return findings;
-    }
-
-    /// <summary>The change that meets a structure on falling ground: a Level modifier at the structure's own
-    /// floor over a ring two cells past its footprint, so the ground beside it is level with it rather than
-    /// under it. It does not fan under the symmetry: every image of a structure states its own.</summary>
-    private static DocumentEdit BenchEdit(string identity, List<(int X, int Z)> cells, int floor)
-    {
-        var bench = ColumnRect.Around(cells).Grown(2);
-        int minX = bench.MinX, minZ = bench.MinZ, maxX = bench.LastX, maxZ = bench.LastZ;
-        var unit = identity.Split(':') is { Length: 3 } parts ? $"{parts[1]}-{parts[2]}" : identity;
-        return DocumentEdit.Of(DocumentNames.Layout, "modifiers", DocumentEdit.Add,
-            new
-            {
-                id = $"bench-{unit}", op = ModifierOps.Level, top = floor,
-                mask = new
-                {
-                    areas = new[]
-                    {
-                        new
-                        {
-                            kind = MaskKinds.Polygon,
-                            points = new[] { new[] { minX, minZ }, new[] { maxX, minZ }, new[] { maxX, maxZ }, new[] { minX, maxZ } },
-                        },
-                    },
-                    mirror = false,
-                },
-            },
-            $"add a Level modifier at {floor} over x between {minX} and {maxX}, z between {minZ} and {maxZ} "
-            + "to `modifiers`");
-    }
-
     /// <summary>Each goal and wool monument with void under it outside every build region.</summary>
     public static Findings CheckGoalPlacement(IReadOnlyList<ColumnSegment> columns, Standing standing)
     {
@@ -333,41 +250,30 @@ public static class MapExportComposer
         return findings;
     }
 
-    /// <summary>Goals with less air under them than stated, or void under a column outside every build region.</summary>
+    /// <summary>Goals with void under a column outside every build region.</summary>
     public static Findings CheckGoalsFloat(VoxelWorld world, Standing standing)
     {
         var findings = new List<Finding>();
         var zone = ZoneStatements.Of(standing).Zone;
-        void Ask(string kind, string name, BlockCuboid? structure, int? floats, string[]? off)
+        void Ask(string kind, string name, BlockCuboid? structure, string[]? off)
         {
             if (structure is not { } box || !StampSwitches.On(off, StampSwitches.FloatCheck)) return;
-            var shortest = int.MaxValue;
             var bare = new List<(int X, int Z)>();
             for (var x = box.MinX; x < box.MaxX; x++)
             for (var z = box.MinZ; z < box.MaxZ; z++)
             {
-                var lowest = Enumerable.Range(box.MinY, box.Height)
-                    .Where(y => world.GetBlock(x, y, z).Id != Blocks.Air).DefaultIfEmpty(-1).Min();
-                if (lowest < 0) continue;
-                var air = 0;
-                for (var y = lowest - 1; y > 0 && Clear(world.GetBlock(x, y, z).Id); y--) air++;
-                shortest = Math.Min(shortest, air);
+                if (Enumerable.Range(box.MinY, box.Height).All(y => world.GetBlock(x, y, z).Id == Blocks.Air)) continue;
                 if (WorldChecks.OverTheVoid(world, x, z) && !zone.Contains((x, z))) bare.Add((x, z));
             }
-            if (floats is { } wanted && shortest < wanted)
-                findings.Add(new Finding(ObjectiveRules.FloatShort,
-                    $"{kind} '{name}' at ({box.MinX}, {box.MinY}, {box.MinZ}) has {shortest} blocks of air under it, "
-                    + $"less than its float of {wanted}", Severity.Complaint, Subjects: [name], Measured: new Measurement(shortest, Low: wanted)));
             if (bare.Count > 0)
                 findings.Add(new Finding(ObjectiveRules.VoidUnderGoal,
                     $"{kind} '{name}' has {bare.Count} of its columns with nothing at y 0, first at ({bare[0].X}, 0, {bare[0].Z})",
                     Subjects: [name]));
         }
-        static bool Clear(int block) => block is Blocks.Air or Blocks.Chest;
         foreach (var goal in standing.Intent.Destroyables ?? [])
-            Ask("monument", goal.GoalName, standing.BoxOf(goal), goal.Grounded ? null : goal.Float, goal.StampsOff);
+            Ask("monument", goal.GoalName, standing.BoxOf(goal), goal.StampsOff);
         foreach (var core in standing.Intent.Cores ?? [])
-            Ask("core", core.GoalName, standing.BoxOf(core), core.Float, core.StampsOff);
+            Ask("core", core.GoalName, standing.BoxOf(core), core.StampsOff);
         return findings;
     }
 

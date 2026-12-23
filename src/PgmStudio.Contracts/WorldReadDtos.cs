@@ -373,7 +373,7 @@ public sealed record CriteriaReadDto(IReadOnlyList<CriterionDto> Criteria, IRead
 /// <param name="Found">What the measure looks for by itself, or null.</param>
 /// <param name="Limits">The numbers it holds the reading to.</param>
 /// <param name="Verdict">The verdict where it is not met, or null for a report.</param>
-/// <param name="Met">How many subjects meet it.</param>
+/// <param name="Met">How many subjects meet it, 0 where no map is asked.</param>
 /// <param name="Over">What the reading is divided by, in words, or null.</param>
 public sealed record CriterionDto(string Name, string Group, string Asks, string? Kind, string? Part, string? Against, Whose? Whose,
     string? Relation, MeasureName? Measure, MeasureWay? Way, MeasureValue? Value, string? Found, IReadOnlyList<LimitDto> Limits, Severity? Verdict, int Met, string? Over);

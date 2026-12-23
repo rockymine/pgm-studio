@@ -132,6 +132,9 @@ public static class StampParts
     /// <summary>The name of the stamp <paramref name="part"/> was set in under, or null for a part of the piece itself.</summary>
     public static string? Outer(string part) => part.IndexOf('/') is var end and > 0 ? part[..end] : null;
 
+    /// <summary>The base a room's house levels its ground with; its top is the floor.</summary>
+    public const string HouseFoundation = $"{House}/{Foundation}";
+
     /// <summary>Whether <paramref name="part"/> is <paramref name="whole"/> or a part of a stamp set in under that name.</summary>
     public static bool Within(string? part, string whole) =>
         part is not null && part.StartsWith(whole, StringComparison.Ordinal) && (part.Length == whole.Length || part[whole.Length] == '/');

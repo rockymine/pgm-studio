@@ -109,7 +109,6 @@ src/PgmStudio.Build/Sketch/SketchLayout.cs	-	1
 src/PgmStudio.Build/Sketch/SketchModifiers.cs	-	1
 src/PgmStudio.Build/Sketch/SketchPaint.cs	-	1
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	-	1
-src/PgmStudio.Build/Sketch/SketchRules.cs	-	1
 src/PgmStudio.Build/Sketch/SketchSolids.cs	-	1
 src/PgmStudio.Build/Sketch/SketchSteps.cs	-	1
 src/PgmStudio.Build/Sketch/SketchTerraform.cs	-	1

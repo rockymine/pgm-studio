@@ -70,7 +70,6 @@ public static class FluidOperations
 
         var claims = site.Claims(copies);
         var laid = new List<List<(int X, int Z)>>();
-        var cutWall = (Courses: 0, At: default((int X, int Z)?), Line: 0);
         var heldDry = (Count: 0, At: default((int X, int Z, KeepOut For)?));
         foreach (var (piece, carry) in copies.Pieces.Zip(copies.Carries))
         {
@@ -111,15 +110,12 @@ public static class FluidOperations
                 if (!fillOnly && bedFloor >= 1 && bedFloor <= surfaceSolid) Bank(laying, fluid, piece.Id, x, bedFloor, z, context.Symmetry, carry.Turn);
                 if (!fillOnly && context.KeptClearAt(x, z) != KeepOut.Thing) claims.Claim(x, z);
                 covered.Add((x, z));
-                if (!fillOnly && surfaceSolid - line > cutWall.Courses)
-                    cutWall = (surfaceSolid - line, (x, z), line);
             }
         }
 
         foreach (var ((piece, carry), covered) in copies.Pieces.Zip(copies.Carries).Zip(laid))
             Beach(site, laying, fluid, claims, piece.Id, carry, shore, covered, context.Symmetry);
 
-        SteepBank(cutWall, fluid, site.Answers);
         HeldDry(heldDry, fluid, site.Answers);
         return new PlacedCopies(laid.Sum(cells => cells.Count), laid);
     }
@@ -225,17 +221,6 @@ public static class FluidOperations
         answers.Add(new Finding(DressingRules.HeldDry,
             $"fluid '{fluid.Id}' is dry across {Wording.Count(held.Count, "column", "columns")} of its bed, "
             + $"first at ({at.X}, {at.Z}), {PropAnswers.KeptFor(at.For)}",
-            Severity.Complaint, Subjects: [fluid.Id]));
-    }
-
-    private static void SteepBank((int Courses, (int X, int Z)? At, int Line) cut, FluidProp fluid, List<Finding> answers)
-    {
-        var stated = Math.Max(1, (int)Math.Round(fluid.Depth));
-        if (cut.At is not { } at || cut.Courses <= stated) return;
-        answers.Add(new Finding(DressingRules.SteepBank,
-            $"fluid '{fluid.Id}' cuts the ground away {Wording.Count(cut.Courses, "block", "blocks")} high above its "
-            + $"level, from y{cut.Line + 1} to y{cut.Line + cut.Courses} at ({at.X}, {at.Z}), "
-            + $"more than its depth of {Wording.Count(stated, "block", "blocks")}",
             Severity.Complaint, Subjects: [fluid.Id]));
     }
 }

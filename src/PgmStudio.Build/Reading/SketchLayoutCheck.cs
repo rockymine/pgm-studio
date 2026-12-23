@@ -61,7 +61,7 @@ public static class SketchLayoutCheck
     [
         SketchRules.StackedInOneLayer, SketchRules.LayersOverlap, SketchRules.MassUnreached,
         SketchRules.DrawnOverSubtraction,
-        SketchRules.ThemeHiddenUnderAnother, SketchRules.SeatedOnNothing,
+        SketchRules.ThemeHiddenUnderAnother,
         // Raised by the theme gate rather than here, because it needs the theme registry as well as the
         // ground; named here because this is the list a caller taking the shallower reading is handed, and a
         // rule left unwalked is unwalked whichever gate owns it.
@@ -127,13 +127,6 @@ public static class SketchLayoutCheck
                     $"layers '{lower}' and '{upper}' overlap over {Wording.Count(cells, "column")} and share "
                     + $"{Wording.Count(courses, "course")} at ({x}, {z}), more than 1 course",
                     Severity.Complaint, Subjects: [lower, upper]));
-
-            // SK16 — a thing that asked for the ground and found none. The board builds where it was drawn.
-            foreach (var (thing, cells) in SketchRasterizer.SeatedOnNothing(layout))
-                findings.Add(new Finding(SketchRules.SeatedOnNothing,
-                    $"thing '{thing}' seats on the ground and has no ground under any of its "
-                    + Wording.Count(cells, "column"),
-                    Severity.Complaint, Subjects: [thing]));
 
             // SK11 — ground with sky over it and no way onto it. Roofed ground is a room and stays silent.
             foreach (var (places, x, z, y) in SketchRasterizer.DetachedMasses(layout))
@@ -222,54 +215,6 @@ public static class SketchLayoutCheck
                     Severity.Refusal, Field: $"{where}.material", Subjects: drawn.Subjects));
 
         }
-
-        // SK17 — a shape no group lists. The fan is read off each mirroring group's shapeIds, so a shape no
-        // list names is built where it was drawn and nowhere else. Only where the board fans at all, and
-        // never for a layer stating no groups (the whole of that layer mirrors) or for a role-tagged room
-        // piece (never listed, by design). A shape drawing nothing is SK4's to report, and a subtract taking
-        // nothing away is nobody's: having no image is a fault about what a shape does to the world, so a
-        // shape that does nothing to it has no fault to have (CutsNothing).
-        if (fold.Order > 1)
-            foreach (var (layer, index) in SketchLayout.Stack(layout).Select((layer, at) => (layer, at)))
-            {
-                if (layer.Groups.Count == 0) continue;
-                var listed = new HashSet<string>(layer.Groups.SelectMany(group => group.ShapeIds), StringComparer.Ordinal);
-                foreach (var (shape, at) in layer.Shapes.Select((shape, at) => (shape, at)))
-                {
-                    if (shape.Role is not null || shape.Id.Length == 0 || listed.Contains(shape.Id)) continue;
-                    if (!ShapeFields.Draws(shape)) continue;
-                    if (CutsNothing(shape, layer)) continue;
-                    findings.Add(new Finding(SketchRules.ShapeInNoGroup,
-                        $"shape '{shape.Id}' on layer '{layer.Id}' is listed in none of the layer's "
-                        + Wording.Count(layer.Groups.Count, "group"),
-                        Severity: null, Field: $"layers[{index}].layout.shapes[{at}]", Subjects: [shape.Id]));
-                }
-            }
-
-        // SK28 — a group that declines the fan while standing wholly inside one orbit image. The orbit is
-        // fanned per group, so `mirrors: false` builds the group once. That is correct for a landmark on the
-        // symmetry centre, which is already its own image, so the footprint decides rather than the flag: a
-        // group whose columns touch any of their images, along an edge or at a corner, straddles the centre and
-        // is left alone, and one disjoint from every image cannot be its own and is built for one team only.
-        if (fold.Order > 1)
-            foreach (var (layer, index) in SketchLayout.Stack(layout).Select((layer, at) => (layer, at)))
-                foreach (var (group, at) in layer.Groups.Select((group, at) => (group, at)))
-                {
-                    if (group.Mirrors) continue;
-                    var listed = new HashSet<string>(group.ShapeIds, StringComparer.Ordinal);
-                    var body = layer.Shapes.Where(shape => listed.Contains(shape.Id))
-                                           .Select(SketchRasterizer.CoveredBy)
-                                           .Aggregate(Geom.Columns.Empty, (all, shape) => all.Union(shape));
-                    if (body.IsEmpty) continue;
-                    if (Enumerable.Range(1, fold.Order - 1).Any(k => ShapeRelation.Of(body, fold.Image(body, k)).Touches))
-                        continue;
-                    findings.Add(new Finding(SketchRules.BuiltOnOneImage,
-                        $"group '{group.Id}' on layer '{layer.Id}' states "
-                        + "`mirrors` false and touches none of its "
-                        + Wording.Count(fold.Order - 1, "symmetry copy", "symmetry copies"),
-                        Severity: null, Field: $"layers[{index}].layout.groups[{at}].mirrors",
-                        Subjects: group.Id is { Length: > 0 } id ? [id] : null));
-                }
 
         findings.AddRange(PlateausPaintedApart(layout));
 

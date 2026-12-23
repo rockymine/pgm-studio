@@ -24,14 +24,6 @@ public static class StructureOperations
         var frame = piece.Placement.Frame;
         site.Place(StructureStamper.Wall(cells.Select(cell => (frame.ToLocal(cell), floor.GetValueOrDefault(cell) - foot)), top - foot),
             piece with { Placement = new Placement(frame, new Height.Absolute(foot)) });
-
-        var proud = StructureStamper.WallCoursesProud(surface, cells, top);
-        if (proud > RoomFrames.WallCoursesMax)
-            site.Answers.Add(new Finding(LayoutRules.WallHeight,
-                $"approach wall '{piece.Id.Unit}' from ({wall.Start.X}, {wall.Start.Z}) to ({wall.End.X}, {wall.End.Z}) "
-                + $"stands {proud} blocks above the ground at its lowest column, "
-                + $"more than {RoomFrames.WallCoursesMax} blocks",
-                Severity.Complaint, Subjects: [piece.Id.Unit]));
     }
 
     /// <summary>Lays an iron cube on the ground as it was before any piece.</summary>

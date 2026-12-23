@@ -1,5 +1,4 @@
-﻿using PgmStudio.Vocabulary;
-namespace PgmStudio.Build.Sketch;
+namespace PgmStudio.Vocabulary;
 
 /// <summary>The sketch document's own rule ids — what a layout is refused for, and what it is told about a
 /// layout that builds but does not build what it says. Served by <c>GET /api/rules</c> from the docstrings
@@ -163,12 +162,6 @@ public static class SketchRules
     /// <c>shapes</c> with a notch through it.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Terrain, RuleConcern.Theme)]
     public const string PlateausPaintedApart = "SK27";
-
-    /// <summary>A group that the symmetry does not copy touches none of its symmetry copies.</summary>
-    /// <remarks>Either set the <c>mirrors</c> of the group to <c>true</c>, or move the group closer to the symmetry
-    /// centre until it touches its symmetry copies.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Terrain)]
-    public const string BuiltOnOneImage = "SK28";
 
     /// <summary>The flat entry plate past a flight's outer end stands lower than ground a shape laid, and the build cuts
     /// that ground down to it.</summary>

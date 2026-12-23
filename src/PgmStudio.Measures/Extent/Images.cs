@@ -39,5 +39,16 @@ public static class Images
         bool LeftOut((int X, int Z) cell, int y) => record.BlockAt(cell.X, y, cell.Z)?.Piece.Kind is { } kind && without.Contains(kind);
     }
 
+    /// <summary>The columns of a piece without a copy of it at their image, or null without a symmetry.</summary>
+    public static IReadOnlyList<(int X, int Z)>? Alone(Space space, Subject subject)
+    {
+        if (space.Mirror is not { Order: > 1 } fold) return null;
+        var units = space.Once(nameof(Alone), () => space.Record.Every.GroupBy(entry => (entry.Held.Piece.Kind, entry.Held.Piece.Unit))
+            .ToDictionary(unit => unit.Key, unit => unit.Select(entry => (Column)entry.Cell).ToHashSet()));
+        var own = units[(subject.Thing().Kind, subject.Thing().Unit)];
+        var copies = fold.Copies;
+        return [.. subject.BlocksIn(space.Record).Keys.Where(cell => copies.Any(copy => !own.Contains(copy.ToMap(cell)))).Order()];
+    }
+
     private static int Form(int id) => id == Blocks.Air ? 0 : Blocks.Is(id, BlockTag.Liquid) ? 1 : 2;
 }

@@ -41,36 +41,6 @@ public static class SketchSeamCheck
 
         findings.AddRange(Stitched(areas));
 
-        var byLayer = new Dictionary<string, Dictionary<(int X, int Z), int>>();
-        foreach (var column in SketchRasterizer.RasterizeColumns(layoutJson))
-        {
-            if (!byLayer.TryGetValue(column.Layer, out var own)) byLayer[column.Layer] = own = [];
-            if (!own.TryGetValue((column.X, column.Z), out var ownTop) || column.YTop > ownTop) own[(column.X, column.Z)] = column.YTop;
-        }
-        var doors = WoolDoors.Over(layoutJson, intent);
-        var entries = (intent.Wools ?? []).SelectMany(wool => Entries(wool, doors(wool)).Select(side => (Wool: wool.Id, Side: side)))
-            .ToList();
-
-        foreach (var wall in (intent.Structures?.Walls ?? []).Where(wall => Authored(wall.Stamp)))
-        {
-            if (wall.Start == wall.End) continue;
-
-            // The entrance it stands before: the nearest entry parallel to it and joined to it by unbroken ground
-            // across the span they share; a wall barring a side approach defends a flank. Only the near half of
-            // the seat is asked, since a wool takes a wall per approach and one farther out guards its own.
-            var alongX = Math.Abs(wall.End.X - wall.Start.X) >= Math.Abs(wall.End.Z - wall.Start.Z);
-            var defended = entries
-                .Where(entry => entry.Side.Edge.AlongX() == alongX && Joined(wall, entry.Side, alongX, ground))
-                .Select(entry => (entry.Wool, Gap: ApproachWall.Standoff(wall.Start.X, wall.Start.Z, wall.End.X, wall.End.Z,
-                    entry.Side.X1, entry.Side.Z1, entry.Side.X2, entry.Side.Z2)))
-                .OrderBy(entry => entry.Gap)
-                .FirstOrDefault();
-            if (defended.Wool is not null && defended.Gap < ApproachWall.StandoffMinBlocks)
-                findings.Add(Complaint(LayoutRules.ApproachWallStandoff,
-                    $"approach wall '{wall.Id}' stands {defended.Gap} blocks from the entrance of wool '{defended.Wool}', "
-                    + $"less than {ApproachWall.StandoffMinBlocks} blocks", wall.Id, defended.Wool));
-        }
-
         foreach (var spawn in intent.Spawns.Where(spawn => Authored(spawn.Stamp) && spawn.Protection.Count > 0))
             foreach (var door in spawn.AskedDoors())
             {
@@ -122,29 +92,6 @@ public static class SketchSeamCheck
             yield return new Wall(Side.East, maxX, minZ, maxX, maxZ,
                 [.. Enumerable.Range(minZ, maxZ - minZ).Select(z => ((maxX - 1, z), (maxX, z)))]);
         }
-    }
-
-    // Whether the wall and an entry overlap along their line and every block between them, across that overlap,
-    // is ground.
-    private static bool Joined(WallStructure wall, Wall side, bool alongX, BoardGround ground)
-    {
-        var (lo, hi) = alongX
-            ? (Math.Max(Math.Min(wall.Start.X, wall.End.X), side.X1), Math.Min(Math.Max(wall.Start.X, wall.End.X), side.X2))
-            : (Math.Max(Math.Min(wall.Start.Z, wall.End.Z), side.Z1), Math.Min(Math.Max(wall.Start.Z, wall.End.Z), side.Z2));
-        if (hi <= lo) return false;
-        var (from, to) = alongX ? (Math.Min(wall.Start.Z, side.Z1), Math.Max(wall.Start.Z, side.Z1)) : (Math.Min(wall.Start.X, side.X1), Math.Max(wall.Start.X, side.X1));
-        for (var along = lo; along < hi; along++)
-            for (var across = from; across < to; across++)
-                if (!ground.Filled.ContainsKey(alongX ? (along, across) : (across, along))) return false;
-        return true;
-    }
-
-    // The sides of a wool's region its doors open through: a side of the region's bounds per edge a door faces.
-    private static IEnumerable<Wall> Entries(WoolIntent wool, IReadOnlyList<StatedDoor> doors)
-    {
-        if (wool.Protection.Bounds() is not { } room) yield break;
-        var edges = StatedDoor.Asked(doors).Select(door => door.Edge).ToHashSet();
-        foreach (var side in Walls([room]).Where(side => edges.Contains(side.Edge))) yield return side;
     }
 
     /// <summary>How far a door's span reaches either side of its centre, in blocks: three blocks where the centre is

@@ -149,7 +149,7 @@ public sealed class RockOnAFaceTests
             var finding = Steep(placed);
             await Assert.That(finding).IsNotNull();
             await Assert.That(finding!.Severity).IsEqualTo(Severity.Decline);
-            await Assert.That(finding.Message).Contains("more than the 45 degrees a boulder lies on");
+            await Assert.That(finding.Message).Contains("degrees, at most 45");
             await Assert.That(placed.Boulders).IsEqualTo(0);
         }
     }

@@ -17,8 +17,7 @@ namespace PgmStudio.Export.Tests;
 
 /// <summary>The checks of a built world that read the build record and the blocks: every monument has the plate the stamper
 /// lays under it (<c>ST6</c>), bedrock lies under ground (<c>EZ6</c>), ground over the void is marked at y 0
-/// (<c>EZ7</c>), an approach wall stands in the open (<c>ST12</c>), a building or a boulder stands whole
-/// (<c>DR-CUT</c>), and every road ends at a place (<c>DR-END</c>).</summary>
+/// (<c>EZ7</c>), and a building or a boulder stands whole (<c>DR-CUT</c>).</summary>
 public sealed class WorldChecksTests
 {
     private static readonly PieceId House = new(PieceKinds.House, "h", 0);
@@ -86,77 +85,17 @@ public sealed class WorldChecksTests
     }
 
     [Test]
-    public async Task A_wall_under_a_run_lying_over_air_is_a_complaint()
-    {
-        ColumnSegment[] columns =
-        [
-            new(0, 1, 0, 6, "lane"), new(0, 1, 20, 24, "roof"),
-            new(-1, 1, 0, 6, "lane"), new(-1, 1, 20, 24, "roof"),
-            new(0, 2, 0, 6, "lane"), new(0, 2, 6, 9, "hill"),
-        ];
-
-        var findings = WorldChecks.ApproachWallsHaveAirOverThem(
-            StandingIn(new VoxelWorld(), columns, Wall with { Layer = "lane" })).ToList();
-
-        await Assert.That(findings.Select(finding => finding.Message)).IsEquivalentTo(new[]
-        {
-            "approach wall 'w' from (0, 0) to (0, 4) has layer 'roof' over it at 2 of its 8 columns, lowest at (-1, 20, 1) with 11 blocks of air, less than 15 blocks",
-        });
-        await Assert.That(findings[0].Rule).IsEqualTo(LayoutRules.WallUnderRoof);
-        await Assert.That(findings[0].Severity).IsEqualTo(Severity.Complaint);
-    }
-
-    [Test]
-    [Arguments(23, 1)]
-    [Arguments(24, 0)]
-    public async Task A_wall_under_a_roof_needs_15_blocks_of_air_over_its_top(int roof, int raised)
-    {
-        ColumnSegment[] columns = [new(0, 1, 0, 6, "lane"), new(0, 1, roof, roof + 4, "roof")];
-
-        await Assert.That(WorldChecks.ApproachWallsHaveAirOverThem(
-            StandingIn(new VoxelWorld(), columns, Wall with { Layer = "lane" })).Count()).IsEqualTo(raised);
-    }
-
-    [Test]
-    public async Task A_wall_naming_no_layer_stands_on_the_roof_and_is_in_the_open()
-    {
-        ColumnSegment[] columns = [new(0, 1, 0, 6, "lane"), new(0, 1, 20, 24, "roof")];
-
-        await Assert.That(WorldChecks.ApproachWallsHaveAirOverThem(StandingIn(new VoxelWorld(), columns, Wall))).IsEmpty();
-    }
-
-    [Test]
-    public async Task A_made_thing_over_a_wall_naming_no_layer_is_its_roof()
-    {
-        ColumnSegment[] columns = [new(0, 1, 0, 6, "lane"), new(0, 1, 20, 24, "balloon")];
-
-        var finding = WorldChecks.ApproachWallsHaveAirOverThem(
-            StandingIn(new VoxelWorld(), columns, Wall, made: new HashSet<string> { "balloon" })).Single();
-
-        await Assert.That(finding.Message).Contains("has layer 'balloon' over it at 1 of its 8 columns");
-    }
-
-    [Test]
-    public async Task A_wall_with_ground_resting_on_ground_stands_in_the_open()
-    {
-        ColumnSegment[] columns = [new(0, 2, 0, 6, "lane"), new(0, 2, 6, 9, "hill")];
-
-        await Assert.That(WorldChecks.ApproachWallsHaveAirOverThem(StandingIn(new VoxelWorld(), columns, Wall))).IsEmpty();
-    }
-
-    [Test]
-    public async Task The_world_station_runs_the_bedrock_and_wall_checks()
+    public async Task The_world_station_runs_the_bedrock_checks()
     {
         var world = new VoxelWorld();
         world.SetBlock(9, 0, 9, Blocks.Bedrock);
-        ColumnSegment[] columns = [new(0, 1, 0, 6, "lane"), new(0, 1, 20, 24, "roof"), new(30, 30, 10, 12, "isle")];
+        ColumnSegment[] columns = [new(30, 30, 10, 12, "isle")];
 
-        var rules = Checks.Run(CheckStation.World, StandingIn(world, columns, Wall with { Layer = "lane" }))
+        var rules = Checks.Run(CheckStation.World, StandingIn(world, columns))
             .Select(finding => finding.Rule).ToHashSet();
 
         await Assert.That(rules).Contains(EditZoneRules.BedrockUnderVoid);
         await Assert.That(rules).Contains(EditZoneRules.UnmarkedIsland);
-        await Assert.That(rules).Contains(LayoutRules.WallUnderRoof);
     }
 
     // A monument anchored on column (0, 0), its box floating 2 over ground whose first air is y 20, with the plate
@@ -231,48 +170,6 @@ public sealed class WorldChecksTests
         await Assert.That(platform.Refuses).IsFalse();
     }
 
-    // A board whose build ceiling is y40, with a cloud floating at the given course and a marker over it.
-    private static BuiltWorld Floating(int cloudFloor, int markerFloor)
-    {
-        var provenance = new WorldProvenance();
-        var field = Enumerable.Range(0, 25).SelectMany(x => Enumerable.Range(0, 25).Select(z => (x, z))).ToList();
-        provenance.Lay(field, 0, 9);
-        var cloud = new Dictionary<(int X, int Z), CourseSet> { [(3, 3)] = CourseSet.Span(cloudFloor, cloudFloor + 2), [(4, 3)] = CourseSet.Span(cloudFloor + 1, cloudFloor + 2) };
-        var puff = new PieceId(PieceKinds.Cloud, "puff", 0);
-        provenance.Lay(puff, cloud);
-        Placer.Place(new VoxelWorld(), provenance, GoalMarkerStamper.Marker(0),
-            new Placement(new Frame((20, 20)), new Height.Absolute(markerFloor)), GoalMarkerStamper.OwnerOf(new PieceId(PieceKinds.WoolRoom, "w", 0)));
-        var dressing = new DressingPlacement(Owners: [puff], Record: provenance);
-        var intent = new MapIntent { Build = new BuildIntent { MaxHeight = 40 } };
-        return new BuiltWorld(new VoxelWorld(), 0, 8, 0, Standing.Stated(intent), provenance, RoomShells.BuiltIn, Dressing: dressing);
-    }
-
-    [Test]
-    public async Task A_cloud_and_a_marker_over_the_build_ceiling_raise_nothing()
-    {
-        await Assert.That(WorldChecks.OverCeiling(Floating(cloudFloor: 41, markerFloor: 45)).ToList()).IsEmpty();
-    }
-
-    [Test]
-    public async Task A_cloud_at_the_build_ceiling_is_named_at_its_lowest_block()
-    {
-        var findings = WorldChecks.OverCeiling(Floating(cloudFloor: 40, markerFloor: 45)).ToList();
-
-        await Assert.That(findings.Count).IsEqualTo(1);
-        await Assert.That(findings[0].Rule).IsEqualTo(DressingRules.UnderCeiling);
-        await Assert.That(findings[0].Severity).IsEqualTo(Severity.Complaint);
-        await Assert.That(findings[0].Message).Contains("cloud 'puff' holds (3, 40, 3)");
-    }
-
-    [Test]
-    public async Task A_marker_under_the_build_ceiling_is_named_by_where_it_floats()
-    {
-        var findings = WorldChecks.OverCeiling(Floating(cloudFloor: 41, markerFloor: 38)).ToList();
-
-        await Assert.That(findings.Count).IsEqualTo(1);
-        await Assert.That(findings[0].Message).Contains("the lowest at (19, 38, 19)");
-    }
-
     // A world holding the two blocks of a building's stamp but the given ones, and a boulder whose stamp it holds whole.
     private static BuiltWorld Stamped(params (int X, int Y, int Z)[] taken)
     {
@@ -306,62 +203,5 @@ public sealed class WorldChecksTests
             .IsEqualTo("boulder 'r' has 1 block of its 1 missing against its stamp, first at (9, 8, 9)");
         await Assert.That(Checks.Run(CheckStation.World, Stamped((9, 8, 9))).Any(finding => finding.Rule == DressingRules.PropCut))
             .IsTrue();
-    }
-
-    private static void Cut(WorldProvenance record, string carve, (int X, int Z) cell, int floor, int top) =>
-        record.AddStep(new BuildStep(BuildStages.Caves, BuildOperations.Change, new PieceId(PieceKinds.Carve, carve, 0))
-            { Removed = new Dictionary<(int X, int Z), CourseSet> { [cell] = CourseSet.Span(floor, top) } });
-
-    // A house over x and z 0..4, a wool room's column at (20, 0), a cave mouth at (0, 20) over ground whose first air
-    // course is 8, cut by the first of two carves, and a tunnel under (10, 20) that stays covered, cut by the second, and one road image per line given, each claiming
-    // the columns of its line after the structures as the dressing does.
-    private static BuiltWorld Roads(params (int X, int Z)[][] lines)
-    {
-        var provenance = new WorldProvenance();
-        provenance.LayRect(-30, -30, 30, 30, 0, 7);
-        provenance.LayRect(0, 0, 4, 4, 8, 10, House);
-        provenance.Lay(20, 0, 8, 10, new PieceId(PieceKinds.WoolRoom, "red", 0));
-        provenance.Lay(-20, 0, 8, 10, new PieceId("wall", "w", 0));
-        Cut(provenance, "mouth", (0, 20), 4, 7);
-        Cut(provenance, "tunnel", (10, 20), 2, 4);
-        for (var at = 0; at < lines.Length; at++) provenance.Road(new PieceId(PieceKinds.Stroke, $"road{at}", 0), lines[at], 7);
-        provenance.Stroke(new PieceId(PieceKinds.Stroke, "paint", 0), [(-9, -9), (-9, 9)]);
-        var ground = new Dictionary<(int X, int Z), int>();
-        for (var x = -30; x <= 30; x++)
-            for (var z = -30; z <= 30; z++) ground[(x, z)] = 8;
-        return new BuiltWorld(new VoxelWorld(), 0, 8, 0, Standing.Stated(new MapIntent()), provenance, RoomShells.BuiltIn, Ground: ground);
-    }
-
-    [Test]
-    public async Task A_road_from_a_building_to_a_wool_room_and_one_joining_it_from_a_cave_mouth_end_at_places()
-    {
-        var findings = WorldChecks.RoadsEndAtPlaces(Roads([(2, 2), (12, 0), (20, 0)], [(0, 20), (12, 0)])).ToList();
-
-        await Assert.That(findings).IsEmpty();
-    }
-
-    [Test]
-    public async Task A_road_ending_at_the_edge_of_the_ground_beside_the_void_ends_at_a_place()
-    {
-        var findings = WorldChecks.RoadsEndAtPlaces(Roads([(2, 2), (30, 5)])).ToList();
-
-        await Assert.That(findings).IsEmpty();
-    }
-
-    [Test]
-    public async Task A_road_ending_on_open_ground_a_covered_tunnel_or_a_wall_is_a_complaint_at_its_end()
-    {
-        var findings = WorldChecks.RoadsEndAtPlaces(Roads([(2, 2), (12, 12)], [(10, 20), (-20, 0)])).ToList();
-
-        await Assert.That(findings.All(finding => finding.Rule == DressingRules.RoadEnd
-                                                  && finding.Severity == Severity.Complaint)).IsTrue();
-        await Assert.That(findings.Select(finding => finding.Message)).IsEquivalentTo(new[]
-        {
-            "road 'road0' ends at (12, 12), on no objective, spawn, building, cave mouth, other road or void",
-            "road 'road1' ends at (10, 20), on no objective, spawn, building, cave mouth, other road or void",
-            "road 'road1' ends at (-20, 0), on no objective, spawn, building, cave mouth, other road or void",
-        });
-        await Assert.That(Checks.Run(CheckStation.World, Roads([(12, 12), (13, 12)]))
-            .Count(finding => finding.Rule == DressingRules.RoadEnd)).IsEqualTo(2);
     }
 }

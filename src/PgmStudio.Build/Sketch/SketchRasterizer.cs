@@ -1942,33 +1942,6 @@ public static class SketchRasterizer
         return [.. found.OrderByDescending(mass => mass.Places)];
     }
 
-    /// <summary>Every thing that asked to be seated and found no ground under any of its columns, with
-    /// how many columns it covers — what <c>SK16</c> reports. A thing partly over ground seats on what there
-    /// is, which is the same reading a slope gets.</summary>
-    public static List<(string Thing, int Cells)> SeatedOnNothing(SketchLayout? state)
-    {
-        var layers = ResolveLayers(state);
-        var seated = layers.Where(layer => layer.SeatsOnGround).ToList();
-        if (seated.Count == 0) return [];
-
-        var thingOf = seated.ToDictionary(layer => layer.Id!, layer => layer.Whole, StringComparer.Ordinal);
-        var segments = RasterizeColumns(state);
-        var ground = Geom.Columns.Of(segments.Where(segment => !thingOf.ContainsKey(segment.Layer))
-                                        .Select(segment => (Geom.Column)segment.Cell));
-
-        var cells = new Dictionary<string, HashSet<(int X, int Z)>>(StringComparer.Ordinal);
-        foreach (var segment in segments)
-            if (thingOf.TryGetValue(segment.Layer, out var thing))
-            {
-                if (!cells.TryGetValue(thing, out var here)) cells[thing] = here = [];
-                here.Add(segment.Cell);
-            }
-
-        return [.. cells.Where(entry => !Geom.Columns.Of(entry.Value.Select(column => (Column)column)).Overlaps(ground))
-                        .Select(entry => (entry.Key, entry.Value.Count))
-                        .OrderByDescending(entry => entry.Count).ThenBy(entry => entry.Key, StringComparer.Ordinal)];
-    }
-
     /// <summary>The layers that belong to a thing rather than being terrain, what the stacking rules skip: every
     /// layer naming a stated thing, and the layers each enclosure's thing is written under. A layer naming no thing is ground.</summary>
     public static HashSet<string> ThingLayers(SketchLayout? state) =>

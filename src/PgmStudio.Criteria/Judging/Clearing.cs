@@ -7,7 +7,23 @@ namespace PgmStudio.Criteria;
 
 internal static class Clearing
 {
-    internal static DocumentEdit? Move(Space space, Criterion criterion, Subject subject)
+    private const int Bench = 2;
+
+    internal static DocumentEdit? Edit(Space space, Criterion criterion, Subject subject) => Level(space, criterion, subject) ?? Move(space, criterion, subject);
+
+    private static DocumentEdit? Level(Space space, Criterion criterion, Subject subject)
+    {
+        if (criterion is not { Subject.Part: { } part, Reads: { Measure: MeasureName.HeightDifference, Way: MeasureWay.Neighbours } } || part != StampParts.HouseFoundation) return null;
+        if (subject.Piece is not { } room || Extent.Box(space.Record, subject) is not { } box) return null;
+        var ring = box.Footprint.Grown(Bench);
+        int[][] corners = [[ring.MinX, ring.MinZ], [ring.LastX, ring.MinZ], [ring.LastX, ring.LastZ], [ring.MinX, ring.LastZ]];
+        return DocumentEdit.Of(DocumentNames.Layout, "modifiers", DocumentEdit.Add,
+            new { id = $"bench-{room.Unit}-{room.Image}", op = ModifierOps.Level, top = box.MaxY,
+                mask = new { areas = new[] { new { kind = MaskKinds.Polygon, points = corners } }, mirror = false } },
+            $"add a Level modifier at {box.MaxY} over x between {ring.MinX} and {ring.LastX}, z between {ring.MinZ} and {ring.LastZ} to `modifiers`");
+    }
+
+    private static DocumentEdit? Move(Space space, Criterion criterion, Subject subject)
     {
         if (criterion is not { Against.Word: { } against, Limits: [{ Low: { } low }, ..] } || subject.Piece is not { Image: 0 } piece) return null;
         if (Array.IndexOf(PieceKinds.Props, piece.Kind) < 0) return null;

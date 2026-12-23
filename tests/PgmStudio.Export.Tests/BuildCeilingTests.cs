@@ -210,7 +210,7 @@ public sealed class BuildCeilingTests
 
             await Assert.That(top).IsLessThanOrEqualTo(cap)
                 .Because($"lava {lava}x{height}{(open ? " open" : "")} at the most a goal may float");
-            await Assert.That(built.Declines.Any(f => f.Rule == ObjectiveRules.OverBuildCeiling)).IsFalse();
+            await Assert.That(MapCriteria.OfGoals(built).Any(f => f.Rule == ObjectiveRules.OverBuildCeiling)).IsFalse();
         }
     }
 
@@ -229,6 +229,6 @@ public sealed class BuildCeilingTests
             ],
         };
         var built = WorldBuilder.Build(Flat, seated);
-        await Assert.That(built.Declines.Any(f => f.Rule == ObjectiveRules.OverBuildCeiling)).IsFalse();
+        await Assert.That(MapCriteria.OfGoals(built).Any(f => f.Rule == ObjectiveRules.OverBuildCeiling)).IsFalse();
     }
 }

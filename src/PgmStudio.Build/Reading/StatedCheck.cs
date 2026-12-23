@@ -20,4 +20,15 @@ public static class StatedCheck
             .SelectMany(criterion => Judge.Ask(space, criterion)).Where(judgement => !judgement.Met)
             .Select(judgement => judgement.Raised() with { Field = field, Subjects = judgement.Subject.Part is { } name ? [name] : null }));
     }
+
+    /// <summary>What keeps a rectangle from being built by one criterion, or null where it may be.</summary>
+    /// <param name="criterion">The criterion asked.</param>
+    /// <param name="stated">The rectangle.</param>
+    /// <param name="ground">The first air course over each column of ground, or null.</param>
+    public static Finding? Declines(Criterion criterion, StatedRect stated, IReadOnlyDictionary<(int X, int Z), int>? ground = null)
+    {
+        var space = new Space(new WorldProvenance(), Surface: ground, Layout: new StatedLayout([stated]));
+        return Judge.Ask(space, criterion).Where(judgement => !judgement.Met)
+            .Select(judgement => judgement.Raised(stands: false) with { Subjects = judgement.Subject.Part is { } name ? [name] : null }).FirstOrDefault();
+    }
 }

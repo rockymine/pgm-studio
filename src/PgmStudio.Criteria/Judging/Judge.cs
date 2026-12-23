@@ -51,7 +51,7 @@ public static class Judge
         if (reading.Holds && broken is null) return reading.Subject is null ? criterion.Judged(subject, true, []) : criterion.Judged(subject, true, reading.Where ?? [], reading.Says);
         return criterion.Judged(subject, false, reading.Where ?? Own(space, subject), broken is null ? reading.Says : $"{reading.Says}, {broken.Words}") with
         {
-            Against = reading.Against, Measured = reading.Value, Step = reading.Step, Edit = Clearing.Move(space, criterion, subject),
+            Against = reading.Against, Measured = reading.Value, Step = reading.Step, Edit = Clearing.Edit(space, criterion, subject),
         };
     }
 

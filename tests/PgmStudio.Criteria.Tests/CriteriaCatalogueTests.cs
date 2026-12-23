@@ -41,7 +41,7 @@ public sealed class CriteriaCatalogueTests
             await Assert.That(CriteriaGroups.All).Contains(criterion.Group);
             await Assert.That(criterion.Subject.Piece).IsNull();
             if (criterion.Subject.Word is { } word)
-                await Assert.That(criterion.Subject.Kind == SubjectKind.Piece ? PieceKinds.All : [.. PlayRegions.All, .. PieceKinds.All, .. LayoutRoles.All]).Contains(word);
+                await Assert.That(criterion.Subject.Kind == SubjectKind.Piece ? PieceKinds.All : [.. PlayRegions.All, .. BoardRegions.All, .. PieceKinds.All, .. LayoutRoles.All]).Contains(word);
             await Assert.That(criterion.Asks.EndsWith('.') && criterion.Asks.Count(letter => letter == '.') == 1).IsTrue();
         }
     }

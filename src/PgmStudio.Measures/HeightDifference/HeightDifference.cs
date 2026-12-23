@@ -1,4 +1,5 @@
 using PgmStudio.Geom;
+using PgmStudio.Geom.Algorithms;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
@@ -12,6 +13,24 @@ public static class HeightDifference
 
     /// <summary>How far one stated rectangle ends over another, in blocks.</summary>
     public static double OfTops(StatedRect rect, StatedRect other) => rect.Top - other.Top;
+
+    /// <summary>How far the lowest and the highest block of a box lie over a course.</summary>
+    public static (int Lowest, int Highest) OverCourse(BlockCuboid box, int course) => (box.MinY - course, box.LastY - course);
+
+    /// <summary>For each column where a subject cut ground away over its own top, how far that ground reached over it.</summary>
+    public static IReadOnlyDictionary<(int X, int Z), int> CutAway(Space space, Subject subject)
+    {
+        var own = subject.BlocksIn(space.Record);
+        var cut = new Dictionary<(int X, int Z), int>();
+        foreach (var loss in space.Taking.GetValueOrDefault(subject.Thing(), []))
+            if (loss.How == Taken.Removed && loss.Piece.OfTheGround && own.TryGetValue(loss.Cell, out var courses) && loss.Courses.Highest > courses.Highest)
+                cut[loss.Cell] = Math.Max(cut.GetValueOrDefault(loss.Cell), loss.Courses.Highest - courses.Highest);
+        return cut;
+    }
+
+    /// <summary>The angle of the ground under the middle of a footprint, read across half its shorter side, in degrees.</summary>
+    public static int Slope(IReadOnlyDictionary<(int X, int Z), int> surface, ColumnRect footprint) =>
+        SurfaceGradient.Degrees(surface, footprint.Centre.X, footprint.Centre.Z, Math.Max(SurfaceGradient.Window, footprint.ShortSide / 2));
 
     /// <summary>Every thing's height difference to the ground under its footprint, the smallest over columns with ground below.</summary>
     public static IReadOnlyDictionary<PieceId, int> OfThings(WorldProvenance record)

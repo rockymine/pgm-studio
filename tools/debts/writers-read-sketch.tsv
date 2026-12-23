@@ -74,7 +74,7 @@ src/PgmStudio.Build/Reading/ProjectedLayout.cs	ProjectedLayout.Sparse	1
 src/PgmStudio.Build/Reading/ProjectedLayout.cs	ProjectedLayout.Stored	2
 src/PgmStudio.Build/Reading/RoomStyleScope.cs	RoomStyleScope.StylesOf	2
 src/PgmStudio.Build/Reading/SketchGround.cs	SketchGround.MirroredImages	2
-src/PgmStudio.Build/Reading/SketchLayoutCheck.cs	SketchLayoutCheck.Check	4
+src/PgmStudio.Build/Reading/SketchLayoutCheck.cs	SketchLayoutCheck.Check	2
 src/PgmStudio.Build/Reading/SketchLayoutCheck.cs	SketchLayoutCheck.CutsNothing	1
 src/PgmStudio.Build/Reading/SketchLayoutCheck.cs	SketchLayoutCheck.Judge	1
 src/PgmStudio.Build/Reading/SketchLayoutCheck.cs	SketchLayoutCheck.OutOfOrder	2
@@ -127,7 +127,6 @@ src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.RasterizeColumns
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.ResolveLayers	3
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.RoomRelations	1
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.Seat	1
-src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.SeatedOnNothing	1
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.ShapeCells	1
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.ShapeOutlines	1
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.ShapeScopeOwners	1

@@ -39,7 +39,7 @@ public sealed class GateTermsTests
         await Assert.That(new StructuralIntegrity().Measure(ctx).Violation).IsNull();
     }
 
-    // ── LintRejectTerm (PC-C) and corridorWidth (G2) ────────────────────────────────────────────────────────────────
+    // ── landMeetsByEdge (PC-C) and corridorWidth (G2) ────────────────────────────────────────────────────────────────
 
     [Test]
     public async Task Corridor_width_fires_on_a_narrow_zone()
@@ -53,11 +53,11 @@ public sealed class GateTermsTests
     }
 
     [Test]
-    public async Task Lint_reject_fires_on_a_corner_only_contact_pcc()
+    public async Task Land_meeting_at_a_corner_alone_is_rejected()
     {
-        // two pieces meeting at a single corner in separate land components → PC-C lint.
+        // two pieces meeting at a single corner in separate land components → rejected.
         var ctx = Ctx(new TestBoard("none").Land(0, 0, 10, 10, 9).Land(10, 10, 20, 20, 9), cell: 5);
-        await Assert.That(new LintRejectTerm("PC-C").Measure(ctx).Violation).IsNotNull();
+        await Assert.That(new CriterionTerm(LayoutCriteria.LandMeetsByEdge).Measure(ctx).Violation).IsNotNull();
     }
 
     [Test]

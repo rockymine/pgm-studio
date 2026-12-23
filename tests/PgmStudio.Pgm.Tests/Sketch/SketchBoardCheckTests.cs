@@ -119,7 +119,7 @@ public sealed class SketchBoardCheckTests
         var (bare, bareIntent) = Compiled();
         await Assert.That(SketchBoardCheck.Check(bare, bareIntent).Select(finding => finding.Rule)).DoesNotContain(BoardRules.CornerContact);
         await Assert.That(Islet(-35).Single(finding => finding.Rule == BoardRules.CornerContact).Message)
-            .Contains("touch only at the corner between columns (10, -26) and (9, -25)");
+            .Contains("(9, -25) at a corner only");
         await Assert.That(Islet(-25).Select(finding => finding.Rule)).DoesNotContain(BoardRules.CornerContact)
             .Because("an islet along the island's edge is one part of the ground with it");
         await Assert.That(Islet(-36).Select(finding => finding.Rule)).DoesNotContain(BoardRules.CornerContact)

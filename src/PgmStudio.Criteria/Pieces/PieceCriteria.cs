@@ -22,6 +22,10 @@ public static class PieceCriteria
         "A drawn shape with places to stand on, on land a spawn walks on, is walked onto from a spawn placing no block.",
         Subject.Each(PieceKinds.Shape), new MeasureAsked(MeasureName.Distance, MeasureWay.Walk, MeasureValue.Count, MeasuredPlaces.StandingPlaces), null, [Limit.Most(nameof(StandingPlaces), StandingPlaces - 1, MeasureUnit.Count, "places")]);
 
+    /// <summary>A piece on the bottom of the world has ground in one of its columns.</summary>
+    public static readonly Criterion PieceOnGround = Criterion.Complaint("pieceOnGround", CriteriaGroups.Pieces,
+        "A piece that stands on the bottom of the world has ground in one of its columns.", Subject.Each(null), "offTheBareFloor") with { Alias = SketchRules.SeatedOnNothing };
+
     /// <summary>Every piece criterion.</summary>
-    public static readonly IReadOnlyList<Criterion> All = [PieceHeld, PieceMeetsByFace, PieceTopReached];
+    public static readonly IReadOnlyList<Criterion> All = [PieceHeld, PieceMeetsByFace, PieceTopReached, PieceOnGround];
 }

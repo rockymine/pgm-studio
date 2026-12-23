@@ -14,6 +14,12 @@ public static class LayoutCriteria
 
     private static readonly Other OwnSpawn = new(PieceKinds.Spawn, Whose.Own);
 
+    /// <summary>Two parts of the ground never meet at a corner alone.</summary>
+    public static readonly Criterion LandMeetsByEdge = Criterion.Complaint("landMeetsByEdge", CriteriaGroups.Layout,
+        "Two parts of the ground never meet at a corner alone.", Subject.Region(BoardRegions.Island),
+        new MeasureAsked(MeasureName.Distance, MeasureWay.Steps, MeasureValue.Count, MeasuredPlaces.Corner), Limit.Most("corners met", 0, MeasureUnit.Count, "pieces"))
+        with { Against = BoardRegions.Island, Alias = BoardRules.CornerContact };
+
     /// <summary>The map has 0 to 3 crossings between the teams.</summary>
     public static readonly Criterion CrossingCount = Report("crossingCount", "The map has 0 to 3 crossings between the teams.",
         Regions, BoardRegions.Crossing, new Limit("crossings", 0, 3, MeasureUnit.Count, "regions"), LayoutRules.CrossingCount);
@@ -129,7 +135,7 @@ public static class LayoutCriteria
     /// <summary>Every criterion on the regions of the board.</summary>
     public static readonly IReadOnlyList<Criterion> All =
     [
-        CrossingCount, SharedSteppingStones, TeamSteppingStones, TeamSideCuts, HoleCount, FrontLineCount,
+        LandMeetsByEdge, CrossingCount, SharedSteppingStones, TeamSteppingStones, TeamSideCuts, HoleCount, FrontLineCount,
         FrontLineWidth, LaneWidth, LaneLength, MiddleZoneWidth, MiddleZoneLength,
         FrontLineNarrow, FrontLineShare, HoleWidth, TeamGapWidth, VoidHop, CorridorWidth, ApproachWallMouth,
         SpawnFromCrossing, WoolOffCrossing, WoolFromCrossing, FarthestWoolFromCrossing, WoolCrossingRatio,

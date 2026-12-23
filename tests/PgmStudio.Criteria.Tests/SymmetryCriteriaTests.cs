@@ -24,7 +24,7 @@ public sealed class SymmetryCriteriaTests
         record.LayRect(-8, 0, 7, 7, 1, 1);
         var frame = new Fold(FoldMode.MirrorX);
 
-        var faults = CriteriaCatalogue.Judge(new Space(record, world, Mirror: frame), SymmetryCriteria.All);
+        var faults = Failing.Of(new Space(record, world, Mirror: frame), SymmetryCriteria.All);
 
         await Assert.That(faults.Count).IsEqualTo(1);
         await Assert.That(faults[0].Where.All(block => block.X is >= -4 and < -1)).IsTrue();

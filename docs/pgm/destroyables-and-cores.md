@@ -659,9 +659,8 @@ the ground is, so it is not named.
 *mean* top of the terrain the map builds — the ground alone, and deliberately nothing standing on it, the
 goal included, or this complaint could never fire (`BuildCeiling`). It is a number the
 plan does not have: it comes
-from the terrain the rasterizer produced, after the modifier stack. So this is asked at the build rather than at
-the compile gate, against the goal's own bounding box — the same box the stamper used and the region declares
-(OB8). It is a **complaint**, not a refusal: blocks above the line can still be broken, so nothing is
+from the terrain the rasterizer produced, after the modifier stack. So the criterion `goalUnderCeiling` asks it of the built map, of the highest
+block of the goal's body. It is a **complaint**, not a refusal: blocks above the line can still be broken, so nothing is
 unwinnable; what is wrong is a goal contested from ground nobody may build up to reach. It takes both knobs to
 get there — at the most a goal may float (OB22), only a structure taller than the clearance leaves can top out
 over the ceiling, which in practice means a tall core casing rather than a destroyable.

@@ -25,6 +25,11 @@ public static class PathCriteria
         "A stroke lays no column inside the outer ring of a building's footprint.", Subject.Each(PieceKinds.Stroke), new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.InsideWalls),
         Limit.Most("columns inside", 0, MeasureUnit.Columns)) with { Against = PieceKinds.House };
 
+    /// <summary>A road ends where a player goes.</summary>
+    public static readonly Criterion RoadEndsAtPlace = new("roadEndsAtPlace", CriteriaGroups.Ground,
+        "A road ends at an objective, a house, a cave mouth, another road or the void.", Subject.Each(PieceKinds.Stroke), null, Severity.Complaint, [],
+        Against: PieceKinds.House, Relation: "endsAtAPlace", Alias: DressingRules.RoadEnd);
+
     /// <summary>How many blocks of a built thing a path may lay over.</summary>
     public const int Overlaid = 0;
 
@@ -32,5 +37,5 @@ public static class PathCriteria
     public const int Tilt = 4;
 
     /// <summary>Every path criterion, each a complaint.</summary>
-    public static readonly IReadOnlyList<Criterion> All = [PathLevelAcross, PathWalkedAlong, PathOverNothingBuilt, StrokeOutsideBuildings];
+    public static readonly IReadOnlyList<Criterion> All = [PathLevelAcross, PathWalkedAlong, PathOverNothingBuilt, StrokeOutsideBuildings, RoadEndsAtPlace];
 }

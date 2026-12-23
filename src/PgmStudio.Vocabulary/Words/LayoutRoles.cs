@@ -54,10 +54,19 @@ public static class LayoutRoles
     /// <summary>The lava inside a core.</summary>
     public const string CoreLava = "core lava";
 
+    /// <summary>The ground plan of a placed house.</summary>
+    public const string HousePlan = "house plan";
+
+    /// <summary>The column a boulder is placed on.</summary>
+    public const string BoulderSite = "boulder site";
+
+    /// <summary>The highest course players build to.</summary>
+    public const string BuildCeiling = "build ceiling";
+
     /// <summary>Every role.</summary>
     public static readonly string[] All =
     [
         Wing, Hall, HouseGround, HouseWall, PorchRoof, DoorOpening, RoomPlan, RoomInside, RoomPad, RoomBuilding, RoomWing, RoomShell, RoomRegion,
-        SpawnPlace, GoalBody, MonumentBody, CoreLava,
+        SpawnPlace, GoalBody, MonumentBody, CoreLava, HousePlan, BoulderSite, BuildCeiling,
     ];
 }

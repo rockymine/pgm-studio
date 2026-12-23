@@ -77,7 +77,7 @@ public static class MeasureWays
     public static IReadOnlyList<MeasureWay> Of(MeasureName measure) => measure switch
     {
         MeasureName.Distance => [MeasureWay.StraightLine, MeasureWay.FlatLine, MeasureWay.Steps, MeasureWay.Walk, MeasureWay.Along],
-        MeasureName.HeightDifference => [MeasureWay.Column, MeasureWay.Area, MeasureWay.Neighbours, MeasureWay.Along, MeasureWay.Across, MeasureWay.Walk],
+        MeasureName.HeightDifference => [MeasureWay.Column, MeasureWay.Area, MeasureWay.Neighbours, MeasureWay.Along, MeasureWay.Across, MeasureWay.Walk, MeasureWay.Underneath],
         MeasureName.Extent => [MeasureWay.Column, MeasureWay.Box, MeasureWay.Along, MeasureWay.Across, MeasureWay.Count, MeasureWay.Overlap, MeasureWay.Contact, MeasureWay.Depth],
         MeasureName.Cover => [MeasureWay.Upwards, MeasureWay.Underneath, MeasureWay.Inside, MeasureWay.Faces],
         _ => [MeasureWay.Line, MeasureWay.Around, MeasureWay.Ahead],

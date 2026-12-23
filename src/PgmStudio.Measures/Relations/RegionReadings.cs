@@ -17,6 +17,15 @@ internal static class RegionReadings
         return regions.Count > 0 ? [Counted(space, word, regions, "the map has")] : null;
     }
 
+    internal static IEnumerable<Reading>? Corners(Space space, Subject subject, Other? against, int broken)
+    {
+        if (space.Board?.FirstOrDefault(region => region.Subject == subject) is not { } own) return ZoneReadings.Corners(space, subject, against, broken);
+        var met = space.Board.Where(other => other.Word == against!.Word && other.Number > own.Number && ShapeRelation.Of(own.Columns, other.Columns).Contact == ShapeContact.Corner).ToList();
+        var at = met.Select(other => own.Columns.First(column => column.Beside(Neighbours.Eight).Any(other.Columns.Contains))).ToList();
+        return [new(Value: met.Count, Where: [.. at.Select(space.TopOf)], Against: met.FirstOrDefault()?.Subject,
+            Says: $"it meets {string.Join(" and ", met.Zip(at, (other, column) => $"{other.Subject} at ({column.X}, {column.Z})"))} at a corner only")];
+    }
+
     internal static IEnumerable<Reading>? Teams(Space space, Subject subject, Other? against, int broken) =>
         space.Teams.Count > 0 ? [new(Value: space.Teams.Count, Says: $"{space.Teams.Count} teams")] : null;
 

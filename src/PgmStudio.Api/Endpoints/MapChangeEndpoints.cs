@@ -136,7 +136,7 @@ public sealed class MapDiffEndpoint(MapRepository repo, MapChangeLog log) : Endp
         foreach (var (number, documents) in new[] { (from, before), (to, after) })
             if (!documents.ContainsKey(ArtifactKind.SketchLayoutJson))
             {
-                await Refusals.WriteAsync(HttpContext, 422, "no world to build", [new Finding(PgmStudio.Build.Sketch.SketchRules.NothingStored,
+                await Refusals.WriteAsync(HttpContext, 422, "no world to build", [new Finding(PgmStudio.Vocabulary.SketchRules.NothingStored,
                     $"change {number} holds no sketch layout")], ct);
                 return;
             }

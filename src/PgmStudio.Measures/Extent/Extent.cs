@@ -19,6 +19,12 @@ public static class Extent
             blocks.Keys.Max(cell => cell.Z));
     }
 
+    /// <summary>The most blocks a subject holds in one column.</summary>
+    public static int Tallest(WorldProvenance record, Subject subject) => subject.BlocksIn(record).Values.Max(courses => courses.Count);
+
+    /// <summary>The pieces that reach out of the world and so are not built, each with its first block outside.</summary>
+    public static IReadOnlyList<(PieceId Piece, (int X, int Y, int Z) At)> Outside(WorldProvenance record) => record.OutsideTheWorld;
+
     /// <summary>The longest of a stated rectangle's three spans, in blocks.</summary>
     public static double Longest(StatedRect rect) => Math.Max(rect.Rect.LongSide, rect.Height);
 

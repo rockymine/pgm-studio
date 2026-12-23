@@ -3,6 +3,7 @@ using PgmStudio.Intent;
 using PgmStudio.Build.Composition.Derive;
 using PgmStudio.Build.Composition.Evaluate.Terms;
 using PgmStudio.Build.Composition.Boards;
+using PgmStudio.Criteria;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Reading;
@@ -25,40 +26,15 @@ public static class SketchBoardCheck
                 zoneOf.TryAdd(cell, area.Id);
         return new Findings([
             .. BoardEdges.Check(structure, rooms), .. ZoneReach.Check(structure, zoneOf),
-            .. Corners(ground), .. RoomsAtSpawn(intent), .. BandNearWool(structure, intent), .. Zoneless(ground),
+            .. Corners(structure, intent), .. RoomsAtSpawn(intent), .. BandNearWool(structure, intent), .. Zoneless(ground),
         ]);
     }
 
     private static IEnumerable<Finding> Zoneless(BoardGround ground) =>
         ground.Build.Count > 0 ? [] : [new Finding(LayoutRules.NoBuildRegion, "the map has no build area", Severity.Complaint)];
 
-    // PC-C on the footprint: two parts of the ground, each four-connected, that meet where a column of one stands
-    // diagonally beside a column of the other. Parts that met along an edge would be one part, so a diagonal
-    // neighbour in another part is a touch at a corner and nothing more, and the corner is no way across.
-    private static IEnumerable<Finding> Corners(BoardGround ground)
-    {
-        var parts = Columns.Of(ground.Filled.Keys.Select(column => (Column)column)).Components();
-        var partOf = new Dictionary<Column, int>();
-        for (var part = 0; part < parts.Count; part++)
-            foreach (var column in parts[part]) partOf[column] = part;
-
-        var met = new SortedDictionary<(int, int), (Column From, Column To)>();
-        foreach (var (column, part) in partOf.OrderBy(entry => entry.Key.X).ThenBy(entry => entry.Key.Z))
-            foreach (var near in column.Beside(Neighbours.Eight))
-                if (partOf.TryGetValue(near, out var other) && other > part) met.TryAdd((part, other), (column, near));
-
-        foreach (var ((first, second), (from, to)) in met)
-        {
-            var (sideA, sideB) = (Owners(ground, parts[first]), Owners(ground, parts[second]));
-            yield return new Finding(BoardRules.CornerContact,
-                $"ground {Wording.Ids(sideA)} and ground {Wording.Ids(sideB)} touch only at the corner between columns "
-                + $"({from.X}, {from.Z}) and ({to.X}, {to.Z}) and share no edge",
-                Severity.Complaint, Subjects: [.. sideA.Concat(sideB).Distinct()]);
-        }
-    }
-
-    private static IReadOnlyList<string> Owners(BoardGround ground, Columns part) =>
-        [.. part.Select(column => ground.Filled[(column.X, column.Z)].Owner).Distinct().Order(StringComparer.Ordinal)];
+    private static IEnumerable<Finding> Corners(BoardStructure board, MapIntent intent) =>
+        CriteriaCatalogue.Judge(BoardReading.Space(board, intent), LayoutCriteria.LandMeetsByEdge).Where(judgement => !judgement.Met).Select(judgement => judgement.Raised());
 
     // WL14 on the placed rooms: a wool's room sharing an edge with the room of a spawn of the team that owns it, at
     // any image. A room the wool's team defends from its doorstep is not attacked through a lane.

@@ -1,5 +1,6 @@
 using PgmStudio.Intent;
 using PgmStudio.Measures;
+using PgmStudio.Minecraft.Movement;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Criteria;
@@ -30,9 +31,67 @@ public static class HeightCriteria
         "The shell of a room is at most 20 blocks high on the smallest room that carries it.", Subject.Region(LayoutRoles.RoomShell), new MeasureAsked(MeasureName.Extent, MeasureWay.Column, MeasureValue.Greatest),
         Limit.Most("shell height", BuildCeiling.OverGround, MeasureUnit.Blocks)) with { Alias = RoomFrameRules.ShellOverCeiling };
 
+    /// <summary>The fewest blocks a cloud or marker lies over the build ceiling.</summary>
+    public const int CeilingLeast = 1;
+
+    /// <summary>The most blocks an approach wall stands over the ground beside it.</summary>
+    public const int WallMost = 4;
+
+    private static readonly MeasureAsked LowestOver = new(MeasureName.HeightDifference, MeasureWay.Area, MeasureValue.Least);
+
+    private static readonly MeasureAsked HighestOver = new(MeasureName.HeightDifference, MeasureWay.Area, MeasureValue.Greatest);
+
+    private static readonly MeasureAsked OverTheGroundBeside = new(MeasureName.HeightDifference, MeasureWay.Neighbours, MeasureValue.Greatest);
+
+    /// <summary>A cloud floats over the highest block players build to.</summary>
+    public static readonly Criterion CloudOverCeiling = Criterion.Complaint("cloudOverCeiling", CriteriaGroups.Pieces,
+        "The lowest block of a cloud lies over the build ceiling.", Subject.Each(PieceKinds.Cloud), LowestOver,
+        Limit.Least(nameof(CeilingLeast), CeilingLeast, MeasureUnit.Blocks)) with { Against = LayoutRoles.BuildCeiling, Alias = DressingRules.UnderCeiling };
+
+    /// <summary>The marker of a goal floats over the highest block players build to.</summary>
+    public static readonly Criterion MarkerOverCeiling = Criterion.Complaint("markerOverCeiling", CriteriaGroups.Goals,
+        "The lowest block of a goal's marker lies over the build ceiling.", Subject.Each(PieceKinds.Marker), LowestOver,
+        Limit.Least(nameof(CeilingLeast), CeilingLeast, MeasureUnit.Blocks)) with { Against = LayoutRoles.BuildCeiling, Alias = DressingRules.UnderCeiling };
+
+    /// <summary>A monument or core ends no higher than players build.</summary>
+    public static readonly Criterion GoalUnderCeiling = Criterion.Complaint("goalUnderCeiling", CriteriaGroups.Goals,
+        "The highest block of a monument or core lies no higher than the build ceiling.", Subject.Region(PlayRegions.Goal), HighestOver,
+        Limit.Most("over the ceiling", 0, MeasureUnit.Blocks)) with { Against = LayoutRoles.BuildCeiling, Alias = ObjectiveRules.OverBuildCeiling };
+
+    /// <summary>A monument or core has the air under it that it states.</summary>
+    public static readonly Criterion GoalKeepsFloat = Criterion.Complaint("goalKeepsFloat", CriteriaGroups.Goals,
+        "Every column under a monument or core holds as much air as its float.", Subject.Region(PlayRegions.Goal), "keepsItsFloat") with { Alias = ObjectiveRules.FloatShort };
+
+    /// <summary>An approach wall stands at most 4 blocks over the ground beside it.</summary>
+    public static readonly Criterion WallNotTooHigh = Criterion.Complaint("wallNotTooHigh", CriteriaGroups.Zones,
+        "An approach wall stands at most 4 blocks over the ground beside it.", Subject.Each(PieceKinds.Wall), OverTheGroundBeside,
+        Limit.Most(nameof(WallMost), WallMost, MeasureUnit.Blocks)) with { Alias = LayoutRules.WallHeight };
+
+    /// <summary>The floor of a spawn room lies one walked step over the ground beside it at most.</summary>
+    public static readonly Criterion SpawnLevelWithGround = LevelWithGround("spawnLevelWithGround",
+        "The floor of a spawn room lies at most 1 block over the ground beside it.", PieceKinds.Spawn);
+
+    /// <summary>The floor of a wool room lies one walked step over the ground beside it at most.</summary>
+    public static readonly Criterion WoolRoomLevelWithGround = LevelWithGround("woolRoomLevelWithGround",
+        "The floor of a wool room lies at most 1 block over the ground beside it.", PieceKinds.WoolRoom);
+
+    /// <summary>The bank of a fluid is no higher than the fluid is deep.</summary>
+    public static readonly Criterion BankNotTooHigh = Criterion.Complaint("bankNotTooHigh", CriteriaGroups.Ground,
+        "The ground a fluid cut away over its surface was no higher than the fluid is deep.", Subject.Each(PieceKinds.Fluid),
+        new MeasureAsked(MeasureName.HeightDifference, MeasureWay.Column, MeasureValue.Greatest),
+        Limit.Most("bank over depth", 1, MeasureUnit.Times)) with
+        {
+            Over = new Divisor(new MeasureAsked(MeasureName.Extent, MeasureWay.Column, MeasureValue.Greatest)), Alias = DressingRules.SteepBank,
+        };
+
     /// <summary>Every one of them, each a complaint.</summary>
     public static readonly IReadOnlyList<Criterion> All =
     [
-        GoalHangsLow, DoorHighEnough, WallOverItsPorch, RoomShellUnderCeiling,
+        GoalHangsLow, DoorHighEnough, WallOverItsPorch, RoomShellUnderCeiling, CloudOverCeiling, MarkerOverCeiling, GoalUnderCeiling,
+        GoalKeepsFloat, WallNotTooHigh, SpawnLevelWithGround, WoolRoomLevelWithGround, BankNotTooHigh,
     ];
+
+    private static Criterion LevelWithGround(string name, string asks, string room) =>
+        Criterion.Complaint(name, CriteriaGroups.Goals, asks, Subject.Each(room, StampParts.HouseFoundation), OverTheGroundBeside,
+            Limit.Most("floor over ground", Step.MaxWalk, MeasureUnit.Blocks)) with { Alias = RoomFrameRules.StructureOnAPlinth };
 }
