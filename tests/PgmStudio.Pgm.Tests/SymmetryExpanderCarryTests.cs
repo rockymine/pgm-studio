@@ -29,22 +29,16 @@ public sealed class SymmetryExpanderCarryTests
     ];
 
     /// <summary>The cells a goal anchored at <paramref name="anchor"/> stamps.</summary>
-    private static (int MinX, int MinZ, int MaxX, int MaxZ) Footprint(Pt anchor, int width, int depth)
+    private static ColumnRect Footprint(Pt anchor, int width, int depth)
     {
         var (x, z) = ObjectiveFootprint.AnchorCell(anchor);
-        var footprint = ObjectiveFootprint.Centred(x, z, width, depth);
-        return (footprint.MinX, footprint.MinZ, footprint.LastX, footprint.LastZ);
+        return ObjectiveFootprint.Centred(x, z, width, depth);
     }
 
     /// <summary>The image of a run of cells under the fixture's rot_180 about the origin.</summary>
-    private static (int MinX, int MinZ, int MaxX, int MaxZ) CellImage((int MinX, int MinZ, int MaxX, int MaxZ) cells)
-        => new Fold(FoldMode.Rot180).ImageCellRect(cells.MinX, cells.MinZ, cells.MaxX, cells.MaxZ, 1);
+    private static ColumnRect CellImage(ColumnRect cells) => new Fold(FoldMode.Rot180).Image(cells, 1);
 
-    private static BlockCuboid CellImage(BlockCuboid box)
-    {
-        var (minX, minZ, maxX, maxZ) = CellImage((box.MinX, box.MinZ, box.LastX, box.LastZ));
-        return BlockCuboid.FromLast(minX, box.MinY, minZ, maxX, box.LastY, maxZ);
-    }
+    private static BlockCuboid CellImage(BlockCuboid box) => CellImage(box.Footprint).Box(box.MinY, box.LastY);
 
     /// <summary>An intent with every slice populated — the fixture the carry test measures against.</summary>
     private static MapIntent Full() => new()

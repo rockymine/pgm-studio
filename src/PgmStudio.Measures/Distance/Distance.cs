@@ -108,13 +108,12 @@ public static class Distance
     public static IReadOnlyList<Unheld> Unheld(VoxelWorld world, WorldProvenance record, Func<RecordedBlock?, bool> carries)
     {
         if (world.ChunkBounds is not { } bounds) return [];
-        int width = bounds.MaxX - bounds.MinX + 1, depth = bounds.MaxZ - bounds.MinZ + 1;
+        int width = bounds.Width, depth = bounds.Depth;
         const int height = VoxelWorld.MaxHeight;
         const byte carrying = 1, held = 2, grouped = 3;
         var state = new byte[width * depth * height];
         int At(int x, int y, int z) => ((x - bounds.MinX) * depth + (z - bounds.MinZ)) * height + y;
-        bool Inside(int x, int y, int z) =>
-            x >= bounds.MinX && x <= bounds.MaxX && z >= bounds.MinZ && z <= bounds.MaxZ && y >= 0 && y < height;
+        bool Inside(int x, int y, int z) => bounds.Contains(x, z) && y >= 0 && y < height;
         var floor = new Queue<BlockPlace>();
         foreach (var (x, z, runs) in WorldColumns.Of(world))
             foreach (var run in runs.Where(run => !Blocks.Is(run.BlockId, BlockTag.Liquid)))
@@ -127,8 +126,8 @@ public static class Distance
         Spread(floor, held, null);
 
         var groups = new List<Unheld>();
-        for (var x = bounds.MinX; x <= bounds.MaxX; x++)
-            for (var z = bounds.MinZ; z <= bounds.MaxZ; z++)
+        for (var x = bounds.MinX; x < bounds.MaxX; x++)
+            for (var z = bounds.MinZ; z < bounds.MaxZ; z++)
                 for (var y = 1; y < height; y++)
                 {
                     if (state[At(x, y, z)] != carrying) continue;

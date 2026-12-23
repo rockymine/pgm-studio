@@ -130,22 +130,21 @@ public static class AuthoringContext
         catch { return []; }
     }
 
-    /// <summary>The blocks a rectangle drawn on the canvas covers, first and last on each axis, and at least
-    /// one block where the drag was narrower than a block.</summary>
-    public static (int MinX, int MinZ, int MaxX, int MaxZ) DrawnBlocks(double minX, double minZ, double maxX, double maxZ)
+    /// <summary>The blocks a rectangle drawn on the canvas covers, at least one on each axis.</summary>
+    public static ColumnRect DrawnBlocks(double minX, double minZ, double maxX, double maxZ)
     {
         var (firstX, lastX) = RegionSpan.Blocks(minX, maxX);
         var (firstZ, lastZ) = RegionSpan.Blocks(minZ, maxZ);
-        return (firstX, firstZ, Math.Max(firstX, lastX), Math.Max(firstZ, lastZ));
+        return ColumnRect.FromLast(firstX, firstZ, Math.Max(firstX, lastX), Math.Max(firstZ, lastZ));
     }
 
-    /// <summary>Map XZ bounding box from the islands, padded — the area to scan for objectives.</summary>
-    public static (int minX, int minZ, int maxX, int maxZ) MapBox(List<IslandDto> islands, int pad = 16)
+    /// <summary>The smallest rect round the islands with <paramref name="pad"/> columns on every side.</summary>
+    public static ColumnRect MapBox(List<IslandDto> islands, int pad = 16)
     {
         var bounded = islands.Where(i => i.Bounds.Count >= 4).ToList();
-        if (bounded.Count == 0) return (-256, -256, 256, 256);
-        return (bounded.Min(i => i.Bounds[0]) - pad, bounded.Min(i => i.Bounds[1]) - pad,
-                bounded.Max(i => i.Bounds[2]) + pad, bounded.Max(i => i.Bounds[3]) + pad);
+        if (bounded.Count == 0) return ColumnRect.FromLast(-256, -256, 256, 256);
+        return ColumnRect.FromLast(bounded.Min(i => i.Bounds[0]), bounded.Min(i => i.Bounds[1]),
+            bounded.Max(i => i.Bounds[2]), bounded.Max(i => i.Bounds[3])).Grown(pad);
     }
 
     /// <summary>The team owning the island that contains (x,z), or null when (x,z) is off every tagged island.</summary>

@@ -74,7 +74,7 @@ public sealed record ComposedSketch(SketchLayout Layout, MapIntent Intent)
         Type = "polygon",
         Operation = operation,
         Height = height,
-        Vertices = [.. RectilinearUnion.Outlines([.. rects.Select(rect => (rect.MinX, rect.MinZ, rect.MaxX, rect.MaxZ))]).Single()],
+        Vertices = [.. RectilinearUnion.Outlines([.. rects]).Single()],
     };
 
     private static SketchBbox Framed(ContactGraph board, int cell)

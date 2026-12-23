@@ -77,12 +77,12 @@ public partial class CoreObjectivesStep
 
     // The stored proposals, optionally narrowed to the box the author drew. Also the one place the casing
     // defaults arrive from — the client must not carry a second copy of ObjectiveDefaults.
-    private async Task LoadSuggestionsAsync((int MinX, int MinZ, int MaxX, int MaxZ)? box)
+    private async Task LoadSuggestionsAsync(ColumnRect? box)
     {
         try
         {
             var query = $"api/map/{Slug}/core-suggestions";
-            if (box is { } b) query += $"?box={b.MinX},0,{b.MinZ},{b.MaxX + 1},256,{b.MaxZ + 1}";
+            if (box is { } b) query += $"?box={b.MinX},0,{b.MinZ},{b.MaxX},256,{b.MaxZ}";
             var suggestions = await Http.GetFromJsonAsync<CoreSuggestionsDto>(query);
 
             if (suggestions?.Defaults is { } d)
@@ -125,12 +125,12 @@ public partial class CoreObjectivesStep
     // which is how a core the detector missed gets authored.
     private async Task OnBoxDrawn((double MinX, double MinZ, double MaxX, double MaxZ) rect)
     {
-        var (minX, minZ, maxX, maxZ) = Ctx.DrawnBlocks(rect.MinX, rect.MinZ, rect.MaxX, rect.MaxZ);
+        var drawn = Ctx.DrawnBlocks(rect.MinX, rect.MinZ, rect.MaxX, rect.MaxZ);
 
-        await LoadSuggestionsAsync((minX, minZ, maxX, maxZ));
+        await LoadSuggestionsAsync(drawn);
         var fresh = Unconfirmed.ToList();
         if (fresh.Count > 0) foreach (var core in fresh) Add(core);
-        else await AddManualAsync(minX, minZ, maxX, maxZ);
+        else await AddManualAsync(drawn);
 
         Write();
         await Paint();
@@ -151,10 +151,10 @@ public partial class CoreObjectivesStep
         selected = cores.Count - 1;
     }
 
-    private async Task AddManualAsync(int minX, int minZ, int maxX, int maxZ)
+    private async Task AddManualAsync(ColumnRect drawn)
     {
-        var size = Math.Max(1, Math.Max(maxX - minX + 1, maxZ - minZ + 1));
-        double centreX = (minX + maxX + 1) / 2.0, centreZ = (minZ + maxZ + 1) / 2.0;
+        var size = drawn.LongSide;
+        double centreX = drawn.CenterX, centreZ = drawn.CenterZ;
         var core = new C.Core
         {
             Owner = Ctx.IslandTeamAt(centreX, centreZ, islands, islandTeams) ?? "",
@@ -166,7 +166,7 @@ public partial class CoreObjectivesStep
         {
             var baseY = restingY + core.Float;
             core.AnchorY = restingY;
-            core.Volume = BlockCuboid.FromLast(minX, baseY, minZ, maxX, baseY + core.Height - 1, maxZ);
+            core.Volume = drawn.Box(baseY, baseY + core.Height - 1);
         }
         Add(core);
     }
