@@ -9,8 +9,6 @@ using Dict = Dictionary<string, object?>;
 /// </summary>
 public static class FilterEditor
 {
-    private static readonly HashSet<string> Builtins = ["never", "always"];
-
     public static Dict CreateFilter(Dict data, Dict payload)
     {
         var filters = Filters(data);
@@ -38,23 +36,12 @@ public static class FilterEditor
         return refs;
     }
 
-    private static HashSet<string> FilterRegionRefs(Dict f)
-        => f.GetValueOrDefault("type") is "blocks" or "region" && f.GetValueOrDefault("region") is string r && r.Length > 0 ? [r] : [];
-
     private static void Validate(Dict data, Dict payload, string selfId)
     {
         if (payload.GetValueOrDefault("type") is not string ftype || !FilterParser.Types.Contains(ftype))
             throw EditException.Unreadable($"filter type '{payload.GetValueOrDefault("type")}' is not one the studio reads", "type");
-        var filters = Filters(data);
-        var teams = DocAccess.TeamIds(data);
-        foreach (var r in FilterFilterRefs(payload))
-        {
-            if (r == selfId) throw EditException.Unresolved($"filter '{r}' names itself");
-            if (!filters.ContainsKey(r) && !teams.Contains(r) && !Builtins.Contains(r)) throw EditException.Unresolved($"the filter names filter '{r}', which the document does not have");
-        }
-        var regions = data.GetValueOrDefault("regions") as Dict ?? new Dict();
-        foreach (var r in FilterRegionRefs(payload))
-            if (!regions.ContainsKey(r)) throw EditException.Unresolved($"the filter names region '{r}', which the document does not have");
+        if (FilterFilterRefs(payload).Contains(selfId)) throw EditException.Unresolved($"filter '{selfId}' names itself");
+        EditException.Hold(EditFields.FilterNames, new DocumentEntry(data, payload), EditException.UnresolvedReference);
     }
 
     private static Dict Filters(Dict data)

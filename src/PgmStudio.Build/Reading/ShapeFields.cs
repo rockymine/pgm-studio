@@ -30,7 +30,7 @@ public static class ShapeFields
     private static readonly string[] Standing = [ShapeKinds.Box, ShapeKinds.Cylinder];
 
     /// <summary>The fields without which a shape draws no ground.</summary>
-    public static IReadOnlyList<FieldRow<DrawnShape>> Drawing { get; } =
+    private static IReadOnlyList<FieldRow<DrawnShape>> Drawing { get; } =
     [
         Of<string?>("type", "kind", SketchRules.NamesNothing, new WordOf(ShapeKinds.All), shape => shape.Type, mustState: true),
         Of<double?>("vertices", "points", SketchRules.DrawsNothing, new NumberIn("points", Least: 3),

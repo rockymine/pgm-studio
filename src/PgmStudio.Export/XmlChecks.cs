@@ -29,16 +29,7 @@ public static class XmlChecks
     /// <summary><b><c>OB20</c> — every declared <c>gamemode</c> is one PGM has.</b> An id outside PGM's closed enum
     /// fails the whole map to load, whatever its origin.</summary>
     [Check(CheckStation.Xml, Gate = "unknown gamemode", Order = 0)]
-    public static IEnumerable<Finding> Gamemodes(ComposedMap map)
-    {
-        var unknown = (map.Doc.GetValueOrDefault("gamemode") as List<object?> ?? [])
-            .Select(gamemode => gamemode as string ?? "").Where(id => id.Length > 0 && !PgmStudio.Vocabulary.Gamemodes.IsKnownId(id))
-            .ToList();
-        if (unknown.Count == 0) return Findings.None;
-        return Findings.Of(new Finding(ObjectiveRules.UnknownGamemode,
-            $"the map's `gamemode` names {Wording.Ids(unknown)}, which PGM does not have",
-            Field: "gamemode", Subjects: unknown));
-    }
+    public static IEnumerable<Finding> Gamemodes(ComposedMap map) => XmlFields.Gamemode.Of(map.Doc);
 
     /// <summary><b><c>OB36</c> — every flag starts where the scanned world stands a banner</b>, asked of an authored
     /// map that ships its own world (<see cref="BannerlessFlags"/>).</summary>
@@ -88,8 +79,7 @@ public static class XmlChecks
     /// the studio reads it incompletely (<c>docs/pgm/include-resolution.md</c>).</summary>
     [Check(CheckStation.Xml, Gate = "unresolved include", Order = 7)]
     public static IEnumerable<Finding> UnresolvedIncludes(ComposedMap map) =>
-        (map.Includes ?? []).Distinct(StringComparer.Ordinal).Select(id => new Finding(EditRules.UnresolvedInclude,
-            $"the include '{id}' is referenced and its body is not in the studio", Severity.Complaint, Subjects: [id]));
+        XmlFields.Include.Of(map.Includes ?? []);
 
     /// <summary><b><c>EX8</c> — every region the intent classifies reads back as that part</b>, asked of an authored
     /// map with its intent: spawn protection as <c>spawn/protection</c>, a wool room as <c>wool/room</c> and the build
@@ -118,21 +108,7 @@ public static class XmlChecks
     /// <summary><b><c>EX9</c> — every team the document declares has a spawn naming it</b>, asked of an authored map.
     /// A document with no spawn at all is <c>EX2</c>'s and is not asked again here.</summary>
     [Check(CheckStation.Xml, Gate = "a spawn per team", Order = 6)]
-    public static IEnumerable<Finding> SpawnPerTeam(ComposedMap map)
-    {
-        if (!map.Authored) yield break;
-        var spawns = Entries(map.Doc, "spawns");
-        if (spawns.Count == 0) yield break;
-        var spawned = spawns.OfType<Dict>().Select(spawn => spawn.GetValueOrDefault("team") as string ?? "").ToHashSet();
-        foreach (var team in Entries(map.Doc, "teams").OfType<Dict>())
-        {
-            var id = team.GetValueOrDefault("id") as string ?? "";
-            if (id.Length == 0 || spawned.Contains(id)) continue;
-            yield return new Finding(ExportRules.TeamWithoutSpawn,
-                $"team '{id}' has no spawn",
-                Severity.Complaint, Field: "spawns", Subjects: [id]);
-        }
-    }
+    public static IEnumerable<Finding> SpawnPerTeam(ComposedMap map) => map.Authored ? XmlFields.TeamSpawn.Of(map.Doc) : [];
 
     /// <summary>What is missing in a document about to be written: a spawn, a team, or a piece its intent states.</summary>
     /// <param name="intent">The intent the document was composed from, or null.</param>
@@ -140,23 +116,7 @@ public static class XmlChecks
     /// <param name="includes">The include ids the map's XML names, or null for none.</param>
     public static Findings Playable(MapIntent? intent, Dict doc, IReadOnlyList<string>? includes = null)
     {
-        var findings = new List<Finding>();
-
-        if (Entries(doc, "spawns").Count == 0)
-            findings.Add(new Finding(ExportRules.NoSpawn,
-                "the map has no spawn", Field: "spawns"));
-
-        // EX4 — the author's rule: the three gamemodes the studio authors are played by teams, so a map that
-        // states something to win must state who is contesting it. Asked of the objectives rather than of the
-        // <gamemode> element, because that element is derived from exactly these three lists and PGM does not
-        // read it to decide which modules run (OB7) — the objectives are what make it a CTW, DTM or DTC map.
-        // A board with no objective at all is not asked: it is unfinished rather than wrong, which is PL3's to
-        // say, and an FFA map is a shape the studio does not author.
-        var goals = Entries(doc, "wools").Count + Entries(doc, "destroyables").Count + Entries(doc, "cores").Count;
-        if (goals > 0 && Entries(doc, "teams").Count == 0)
-            findings.Add(new Finding(ExportRules.NoTeam,
-                $"the map declares {goals} objective{(goals == 1 ? "" : "s")} and no team",
-                Field: "teams"));
+        var findings = new List<Finding>(FieldCheck.Of(XmlFields.Played, doc));
 
         if (intent is not null)
             foreach (var (field, stated, written) in new[]
@@ -176,53 +136,7 @@ public static class XmlChecks
 
         findings.AddRange(ModeLadder(doc, includes ?? []));
         findings.AddRange(CapturePoints(doc));
-        findings.AddRange(ShopReferences(doc));
         return findings;
-    }
-
-    /// <summary><b><c>SH1</c> — a shop reference the document does not define.</b> PGM resolves three of them
-    /// at load and refuses the whole map on any that fails: a keeper's <c>shop</c> throws <i>"No shop with id
-    /// '…' could be found"</i> by name, and a keeper's <c>region</c> and an icon's <c>action</c> are feature
-    /// references whose <c>resolve()</c> throws when nothing answers. A map that will not load is not a map,
-    /// which is why this refuses beside <c>EX2</c> rather than complaining beside <c>OB27</c>.
-    ///
-    /// <para>Asked only of an intent-authored board, which is the whole of this gate's reach: such a board's
-    /// menus are exactly what its intent stated, so a reference outside that set resolves to nothing. An
-    /// imported map may take its menus from an <c>&lt;include&gt;</c> the parser reads without splicing —
-    /// fifteen corpus boards do, all under <c>other/bedwars/</c> — and never reaches here.</para>
-    ///
-    /// <para>The action half is the one an author can trip. The studio writes no <c>&lt;actions&gt;</c> block,
-    /// so any id on a shop icon names something no studio-built document holds.</para></summary>
-    private static IEnumerable<Finding> ShopReferences(Dict doc)
-    {
-        var shops = Entries(doc, "shops").OfType<Dict>().ToList();
-        var keepers = Entries(doc, "shopkeepers").OfType<Dict>().ToList();
-        if (shops.Count == 0 && keepers.Count == 0) yield break;
-
-        var menus = shops.Select(shop => shop.GetValueOrDefault("id") as string ?? "").ToHashSet();
-        var regions = (doc.GetValueOrDefault("regions") as Dict)?.Keys.ToHashSet() ?? [];
-
-        foreach (var missing in Named(keepers, "shop").Where(id => !menus.Contains(id)).Distinct())
-            yield return Dangling("a shopkeeper", "shop", missing);
-
-        foreach (var missing in Named(keepers, "region").Where(id => !regions.Contains(id)).Distinct())
-            yield return Dangling("a shopkeeper", "region", missing);
-
-        var actions = shops
-            .SelectMany(shop => Entries(shop, "categories").OfType<Dict>())
-            .SelectMany(category => Entries(category, "icons").OfType<Dict>())
-            .ToList();
-        foreach (var missing in Named(actions, "action").Distinct())
-            yield return Dangling("a shop icon", "action", missing);
-
-        static IEnumerable<string> Named(IEnumerable<Dict> entries, string key) =>
-            entries.Select(entry => (entry.GetValueOrDefault(key) as string ?? "").Trim())
-                   .Where(id => id.Length > 0);
-
-        static Finding Dangling(string subject, string field, string id) =>
-            new(ShopRules.ReferenceNotDefined,
-                $"{subject} names {field} '{id}', which the map does not have",
-                Field: "shops", Subjects: [id]);
     }
 
     /// <summary><b><c>OB27</c> and <c>OB28</c> — the two ways a capture board does not play as written.</b>

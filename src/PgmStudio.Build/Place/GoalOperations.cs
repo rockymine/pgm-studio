@@ -14,10 +14,8 @@ public static class GoalOperations
     public static void Destroyable(BuildSite site, Piece piece, DestroyableIntent goal)
     {
         DestroyableStyles.TryParse(goal.Style, out var style);
-        var (materials, correction) = DestroyableBlocks.Resolve(style, goal.Materials, goal.Size, goal.Core);
-        if (correction is not null)
-            site.Answers.Add(new Finding(ObjectiveRules.StyleMaterial,
-                $"monument '{goal.GoalName}' {correction}", Severity.Complaint, Subjects: [piece.Id.Unit]));
+        var materials = DestroyableBlocks.Resolve(style, goal.Materials, goal.Size, goal.Core);
+        site.Answers.AddRange(FieldCheck.Of(GoalFields.Rows, new LaidMonument(goal, piece.Id.Unit)));
 
         site.Place(ObjectiveStamper.Destroyable(style, DestroyableBlocks.BlockId(materials), goal.Size, goal.Core), piece, goal.Layer);
         if (goal.Grounded || site.Standing.BoxOf(goal) is not { } box) return;

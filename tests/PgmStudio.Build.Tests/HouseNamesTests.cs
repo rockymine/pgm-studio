@@ -16,7 +16,7 @@ public sealed class HouseNamesTests
     [Arguments("hay-gambrel-barn")]
     [Arguments("brick-roofed-stone-and-dark-oak-house")]
     public async Task Describing_words_and_a_building_make_a_name(string name)
-        => await Assert.That(HouseNames.Check(name)).IsEmpty();
+        => await Assert.That(Faults(name)).IsEmpty();
 
     /// <summary>The names the author called misleading, and the shapes a name may not take: a board's prefix, a
     /// role a room plays on a map, a place, an occupation, a bare building, and anything not lowercase words
@@ -36,19 +36,18 @@ public sealed class HouseNamesTests
     [Arguments("")]
     public async Task A_name_for_where_a_style_was_used_is_HS19(string name)
     {
-        var finding = HouseNames.Check(name).Single();
-        await Assert.That(finding.Rule).IsEqualTo(HouseStyleRules.LibraryName);
-        await Assert.That(finding.Severity).IsEqualTo(Severity.Complaint);
-        await Assert.That(finding.Field).IsEqualTo("name");
+        var findings = Faults(name);
+        await Assert.That(findings).IsNotEmpty();
+        await Assert.That(findings.All(finding => finding is
+            { Rule: HouseStyleRules.LibraryName, Severity: Severity.Complaint, Field: "name" })).IsTrue();
     }
 
     /// <summary>The finding names the word at fault, so a rename starts from the word and not from the list.</summary>
     [Test]
     public async Task The_finding_names_the_words_the_lists_do_not_hold()
     {
-        var finding = HouseNames.Check("showcase-stone-workshop").Single();
-        await Assert.That(finding.Message).Contains("'showcase'");
-        await Assert.That(finding.Message).Contains("'workshop'");
+        var words = Faults("showcase-stone-workshop").Select(finding => finding.Fault!.Value!);
+        await Assert.That(words).IsEquivalentTo(["showcase", "workshop"]);
     }
 
     /// <summary>Every style the library is seeded with is named by the rule it is saved under.</summary>
@@ -56,7 +55,7 @@ public sealed class HouseNamesTests
     public async Task Every_seeded_style_is_named_by_the_rule()
     {
         var names = SeedFolder.Houses.Select(house => house.Name);
-        var misnamed = names.Where(name => HouseNames.Check(name) != Findings.None).ToList();
+        var misnamed = names.Where(name => Faults(name).Any()).ToList();
         await Assert.That(misnamed).IsEmpty();
     }
 
@@ -68,4 +67,6 @@ public sealed class HouseNamesTests
         var words = HouseNames.Describing.Concat(HouseNames.Buildings).ToList();
         await Assert.That(words.Where(word => !word.All(char.IsAsciiLetterLower)).ToList()).IsEmpty();
     }
+
+    private static Findings Faults(string name) => FieldCheck.Of(HouseStyleFields.Name, name);
 }

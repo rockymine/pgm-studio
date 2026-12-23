@@ -197,7 +197,7 @@ public sealed class RoomStyleCreateEndpoint(RoomStyleStore store, RoomStyleLibra
             (await store.ListAsync(ct)).Select(row => (row.Id, row.Name)), ct)) return;
         var findings = LibraryGate.Bands(req.Bands)
             .And(HouseStyleValidation.Check(await library.ComposeDraftAsync(req, ct)))
-            .And(HouseNames.Check(req.Name));
+            .And(FieldCheck.Of(HouseStyleFields.Name, req.Name ?? ""));
         if (await Refusals.StopAsync(HttpContext, 400, "invalid house style", findings, ct)) return;
         var id = await store.CreateAsync(
             RoomStyleLibrary.RowOf(req), RoomStyleLibrary.BandRowsOf(req),
@@ -222,7 +222,7 @@ public sealed class RoomStyleUpdateEndpoint(RoomStyleStore store, RoomStyleLibra
             (await store.ListAsync(ct)).Select(row => (row.Id, row.Name)), ct)) return;
         var findings = LibraryGate.Bands(req.Bands)
             .And(HouseStyleValidation.Check(await library.ComposeDraftAsync(req, ct)))
-            .And(HouseNames.Check(req.Name));
+            .And(FieldCheck.Of(HouseStyleFields.Name, req.Name ?? ""));
         if (await Refusals.StopAsync(HttpContext, 400, "invalid house style", findings, ct)) return;
         var id = Route<long>("id");
         var updated = await store.UpdateAsync(

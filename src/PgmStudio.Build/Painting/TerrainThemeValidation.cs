@@ -81,9 +81,7 @@ public static class TerrainThemeValidation
     public static Findings Check(TerrainTheme theme)
     {
         var findings = new List<Finding>();
-        CheckCarried("rim", theme.Rim.Material, findings);
-        CheckCarried("surface", theme.Surface.Material, findings);
-        CheckCarried("fill", theme.Fill, findings);
+        findings.AddRange(FieldCheck.Of(ThemeFields.Rows, theme));
         CheckDepth("rim", theme.Rim.Material, theme.Rim.Depth, findings);
         CheckDepth("surface", theme.Surface.Material, theme.Surface.Depth, findings);
         CheckDepth("fill", theme.Fill, int.MaxValue, findings);
@@ -96,7 +94,6 @@ public static class TerrainThemeValidation
         // writes would answer a second time for the fill's own fault.
         if (theme.WallEnabled)
         {
-            CheckCarried("wall", theme.Wall, findings);
             CheckBrush("wall", theme.Wall, findings);
             CheckRise("wall", theme.Wall, findings);
         }
@@ -145,38 +142,13 @@ public static class TerrainThemeValidation
     /// <summary>Every material in a tree with the path it sits at, the root included. The walk both the
     /// empty-member read and the brush read run over, so a pattern reachable by one is reachable by
     /// both.</summary>
-    private static IEnumerable<(TerrainMaterial? Material, string Path)> Nodes(TerrainMaterial? material, string path)
+    internal static IEnumerable<(TerrainMaterial? Material, string Path)> Nodes(TerrainMaterial? material, string path)
     {
         yield return (material, path);
         if (material is null) yield break;
         foreach (var (child, childPath) in Children(material, path))
             foreach (var node in Nodes(child, childPath))
                 yield return node;
-    }
-
-    /// <summary>Every member of a bucket's material that binds with nothing in it. A pattern's bands, stops
-    /// and sides are each a place a material goes, and a document naming the member without the material
-    /// binds it to an empty one rather than failing — so the fault has to be looked for rather than
-    /// caught.</summary>
-    private static void CheckCarried(string bucket, TerrainMaterial? material, List<Finding> findings)
-    {
-        foreach (var where in Uncarried(material, bucket))
-            findings.Add(new Finding(TerrainThemeRules.MaterialMissing,
-                $"the entry at `{where}` has no material",
-                Field: where));
-    }
-
-    /// <summary>The path to every member a pattern states and left empty, the material tree walked to its
-    /// leaves. The three pair-carrying members — a stack's band, a voronoi's band, a wall run's stripe — are
-    /// each a value type, so an entry naming only its width or its depth carries an empty material rather
-    /// than refusing to bind at all.</summary>
-    private static IEnumerable<string> Uncarried(TerrainMaterial? material, string path)
-    {
-        if (material is null) { yield return path; yield break; }
-
-        foreach (var (member, memberPath) in Children(material, path))
-            foreach (var gap in Uncarried(member, memberPath))
-                yield return gap;
     }
 
     private static IEnumerable<(TerrainMaterial? Material, string Path)> Children(TerrainMaterial material, string path) =>
