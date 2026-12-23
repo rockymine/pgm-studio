@@ -69,6 +69,15 @@ public static class Editability
         public string ZoneAt(int i) => EditZone.All[Zone[i]];
     }
 
+    /// <summary>Whether a rule of the document decides placing a block by whether its column is void.</summary>
+    public static bool StatesVoid(Dict data)
+    {
+        var filters = DocAccess.DictOf(data, "filters");
+        return DocAccess.ListOf(data, "apply_rules").OfType<Dict>()
+            .SelectMany(rule => new[] { rule.GetValueOrDefault(BlockBoth), rule.GetValueOrDefault(BlockPlace) }).OfType<string>()
+            .Any(stated => Classify(stated, filters).Kind is "void" or "deny-void");
+    }
+
     private static Verdict Classify(string value, Dict filters, HashSet<string>? seen = null, bool negated = false)
     {
         seen ??= [];

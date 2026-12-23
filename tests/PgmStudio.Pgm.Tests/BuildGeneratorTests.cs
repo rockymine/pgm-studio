@@ -292,16 +292,52 @@ public sealed class BuildGeneratorTests
     // ── what a board says about the void, and what it may not say twice ────────────────────────
 
     [Test]
-    public async Task No_build_area_writes_no_region_and_no_rule()
+    public async Task Without_a_build_area_the_void_is_closed_over_the_whole_map()
     {
-        // The void boundary is the edge of the buildable region, so a board that declares none states
-        // nothing about the void: no region, no apply rule, and the height cap regardless.
         var doc = Map();
-        BuildGenerator.Apply(doc, new MapIntent { Build = new BuildIntent { Mode = BuildModes.Void, MaxHeight = 40 } });
+        var intent = new MapIntent { Wools = [new WoolIntent { Owner = "red" }] };
+        BuildGenerator.Apply(doc, intent);
+        BuildGenerator.Apply(doc, intent);
 
+        var rule = Rules(doc).OfType<Dict>().Single();
+        await Assert.That(rule["region"]).IsEqualTo("everywhere");
         await Assert.That(Regions(doc).Count).IsEqualTo(0);
+
+        var zones = Editability.Compute(doc, [(0, 0)], new ColumnRect(0, 0, 2, 1));
+        await Assert.That(zones.Places[zones.Over.IndexOf((0, 0))]).IsTrue().Because("a block stands at y 0 there");
+        await Assert.That(zones.Places[zones.Over.IndexOf((1, 0))]).IsFalse().Because("the column is void");
+        await Assert.That(zones.Breaks[zones.Over.IndexOf((0, 0))]).IsTrue();
+    }
+
+    [Test]
+    [Arguments("cores")]
+    [Arguments("destroyables")]
+    public async Task A_map_played_for_a_core_or_a_monument_closes_its_void(string goal)
+    {
+        var doc = Map();
+        BuildGenerator.Apply(doc, goal == "cores"
+            ? new MapIntent { Cores = [new CoreIntent { Owner = "red" }] }
+            : new MapIntent { Destroyables = [new DestroyableIntent { Owner = "red" }] });
+
+        await Assert.That(Rules(doc).OfType<Dict>().Single()["block_place"]).IsEqualTo("block-place-void-filter");
+    }
+
+    [Test]
+    public async Task A_document_with_a_void_rule_of_its_own_gets_no_second_one()
+    {
+        var doc = Map();
+        Rules(doc).Add(new Dict { ["block_place"] = "deny(void)", ["region"] = "not-bridges" });
+        BuildGenerator.Apply(doc, new MapIntent { Wools = [new WoolIntent { Owner = "red" }] });
+
+        await Assert.That(Rules(doc).OfType<Dict>().Single()["region"]).IsEqualTo("not-bridges");
+    }
+
+    [Test]
+    public async Task A_map_with_no_goal_and_no_build_statement_gets_no_rule()
+    {
+        var doc = Map();
+        BuildGenerator.Apply(doc, new MapIntent());
         await Assert.That(Rules(doc).Count).IsEqualTo(0);
-        await Assert.That(doc["max_build_height"]).IsEqualTo(40);
     }
 
     [Test]

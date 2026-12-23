@@ -22,7 +22,7 @@ public static class XmlFields
     [
         Listed("spawns", "spawn", ExportRules.NoSpawn, _ => true),
         Listed("teams", "team to contest its goals", ExportRules.NoTeam,
-            doc => Entries(doc, "wools").Count + Entries(doc, "destroyables").Count + Entries(doc, "cores").Count > 0),
+            HasGoalToReach),
         Shop("shopkeepers[].shop", "shop", doc => Entries(doc, "shopkeepers"), "a shopkeeper",
             doc => Dicts(Entries(doc, "shops")).Select(shop => Text(shop, "id"))),
         Shop("shopkeepers[].region", "region", doc => Entries(doc, "shopkeepers"), "a shopkeeper",
@@ -41,6 +41,11 @@ public static class XmlFields
                     .Select(team => new FieldPlace<object?>($"teams[{team.at}]", spawned.Contains(team.Id) ? team.Id : null, $"team '{team.Id}'", [team.Id]));
             }, MustState: true);
 
+    /// <summary>The build ceiling of a map played for a wool, a monument or a core.</summary>
+    public static FieldRow<Dict> BuildCeiling { get; } =
+        new FieldRow<Dict, object?>(Document, "max_build_height", "build ceiling", EditZoneRules.NoBuildCeiling, Severity.Complaint, new AnyValue(),
+            doc => HasGoalToReach(doc) ? [new("max_build_height", doc.GetValueOrDefault("max_build_height"), Map)] : [], MustState: true);
+
     /// <summary>The includes a map names; the studio holds the body of none.</summary>
     public static FieldRow<IReadOnlyList<string>> Include { get; } =
         new FieldRow<IReadOnlyList<string>, string?>(Document, "include[]", "include", EditRules.UnresolvedInclude, Severity.Complaint,
@@ -55,6 +60,9 @@ public static class XmlFields
         new FieldRow<Dict, string?>(Document, field, noun, ShopRules.ReferenceNotDefined, Severity.Refusal, new StatedId(),
             doc => Dicts(holders(doc)).Select(holder => Text(holder, noun).Trim()).Select(id => new FieldPlace<string?>(field, id, owner, [id])),
             Ids: doc => ids(doc).ToHashSet(StringComparer.Ordinal));
+
+    private static bool HasGoalToReach(Dict doc) =>
+        Entries(doc, "wools").Count + Entries(doc, "destroyables").Count + Entries(doc, "cores").Count > 0;
 
     private static List<object?> Entries(Dict doc, string key) => doc.GetValueOrDefault(key) as List<object?> ?? [];
 

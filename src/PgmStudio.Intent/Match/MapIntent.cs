@@ -373,13 +373,7 @@ public sealed record MetaIntent
     public List<AuthorIntent> Contributors { get; init; } = new();
 }
 
-/// <summary>Where players may build. <see cref="Areas"/> are the buildable rectangles (the over-void
-/// bridges/platforms — the islands' terrain is auto-buildable via the void filter, so it needs no rect,
-/// see new-map-authoring.md §5); they're unioned and the void boundary is wired automatically.
-/// <see cref="Holes"/> are no-build cutouts subtracted from that union (PGM <c>complement</c>) — genuine
-/// authored intent, unlike incidental union overlaps (which PGM ignores).
-/// <para>What a board says about the void is that boundary and nothing else: the generator wires one rule,
-/// over the ground outside the buildable region, in the shape <c>docs/pgm/template.xml</c> writes.</para></summary>
+/// <summary>Where players may build over the void, how high, and what they may place.</summary>
 public sealed record BuildIntent
 {
     /// <summary>Y cap above which no block placement is allowed (null = no ceiling).</summary>
@@ -404,9 +398,11 @@ public sealed record BuildIntent
     /// <summary>The mode this intent's board is played under: the stated one, or the default its objectives
     /// imply.</summary>
     public string ModeFor(MapIntent intent) => Mode
-        ?? (intent.Wools is { Count: > 0 } || intent.Destroyables is { Count: > 0 } || intent.Cores is { Count: > 0 }
-            ? BuildModes.Void
-            : BuildModes.Never);
+        ?? (IsBuiltOn(intent) ? BuildModes.Void : BuildModes.Never);
+
+    /// <summary>Whether the map is played for a wool, a destroyable or a core, which players reach by building.</summary>
+    public static bool IsBuiltOn(MapIntent intent) =>
+        intent.Wools is { Count: > 0 } || intent.Destroyables is { Count: > 0 } || intent.Cores is { Count: > 0 };
 }
 
 /// <summary>

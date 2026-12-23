@@ -1,8 +1,11 @@
+using LinqToDB;
+using LinqToDB.Async;
 using System.Text;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using PgmStudio.Contracts;
+using PgmStudio.Data;
 using PgmStudio.Data.Map;
 using PgmStudio.Data.Schema;
 using PgmStudio.Pgm;
@@ -376,6 +379,34 @@ public sealed class MapSourceTests
         var box = read.GetProperty("bbox");
         await Assert.That((box.GetProperty("min_x").GetInt32(), box.GetProperty("max_x").GetInt32()))
             .IsEqualTo((-10, 9)).Because("the scan was rasterized again from the shape as it is drawn now");
+    }
+
+    [Test]
+    public async Task Where_a_block_may_be_placed_is_read_by_the_rules_the_export_writes()
+    {
+        using var client = await FreshAsync();
+        const string corners = """
+            {"layers":[{"base_y":0,"layout":{"shapes":[
+               {"id":"s1","type":"rectangle","operation":"add","min_x":-20,"max_x":0,"min_z":-20,"max_z":0,"floor":0,"height":12},
+               {"id":"s2","type":"rectangle","operation":"add","min_x":0,"max_x":20,"min_z":0,"max_z":20,"floor":0,"height":12}],
+               "groups":[{"id":"i","name":"I","shapeIds":["s1","s2"]}]}}]}
+            """;
+        var loaded = await client.PutAsJsonAsync(Source, new
+        {
+            layout = JsonDocument.Parse(corners).RootElement,
+            intent = JsonDocument.Parse("""{"meta":{"name":"Weirgate"},"build":{"mode":"void"}}""").RootElement,
+            name = "Weirgate",
+        });
+        await Assert.That(loaded.IsSuccessStatusCode).IsTrue().Because(await loaded.Content.ReadAsStringAsync());
+        await using (var db = new PgmDb(PgmDataOptions.ForConnectionString(ApiTestFactory.ConnectionString)))
+            await db.ApplyRules.DeleteAsync();
+
+        var read = await client.GetFromJsonAsync<JsonElement>("/api/map/weirgate/editability");
+        var (minX, minZ) = (read.GetProperty("bbox").GetProperty("min_x").GetInt32(), read.GetProperty("bbox").GetProperty("min_z").GetInt32());
+        string At(int x, int z) => read.GetProperty("zones")[read.GetProperty("rows")[z - minZ].GetString()![x - minX] - '0'].GetString()!;
+
+        await Assert.That(At(-10, -10)).IsEqualTo(EditZone.Ground);
+        await Assert.That(At(10, -10)).IsEqualTo(EditZone.Sealed).Because("the column is void and the stored rules are older than the intent");
     }
 
     /// <summary><b>The scan follows the intent's rooms too.</b> A room holds the ground under it and lives in the
