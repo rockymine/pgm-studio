@@ -64,6 +64,9 @@ public readonly record struct Subject(SubjectKind Kind, string? Word = null, str
             .Where(thing => kind is null || thing.Kind == kind).OrderBy(thing => thing.ToString()),
     ];
 
+    /// <summary>Every spawn and wool room the record holds a block of, in id order.</summary>
+    public static IReadOnlyList<PieceId> Rooms(WorldProvenance record) => [.. Things(record).Where(thing => Array.IndexOf(PieceKinds.Rooms, thing.Kind) >= 0)];
+
     /// <summary>Every column holding a block of a thing of <paramref name="kind"/>, or of a part named <paramref name="part"/>.</summary>
     public static IReadOnlySet<(int X, int Z)> Columns(WorldProvenance record, string kind, string? part = null) =>
         record.Every.Where(entry => entry.Held.Piece.Kind == kind || (part is not null && StampParts.Within(entry.Held.Part, part)))

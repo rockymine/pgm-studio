@@ -1,6 +1,7 @@
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Vocabulary;
+using PgmStudio.World;
 
 namespace PgmStudio.Measures;
 
@@ -46,9 +47,44 @@ internal static class StepReadings
 
     /// <summary>The highest step on the easiest way out of a spawn's room.</summary>
     internal static IEnumerable<Reading>? OutOfTheRoom(Space space, Subject subject, Other? against, int broken) =>
-        PlacedReadings.At(space, subject) is { Seat: var seat }
-            && Steps.LeastOut(space, seat, Subject.Columns(space.Record, subject.Word!)) is { } height
+        space.Ground is { } ground && PlacedReadings.At(space, subject) is { Seat: var seat }
+            && Steps.LeastOut(ground, seat, Outside(Subject.Columns(space.Record, subject.Word!))) is { } height
                 ? [new Reading(Value: height, Where: [Under(seat)], Says: $"every way out has a step of {height} blocks")] : null;
+
+    /// <summary>For each side of a door approach, and no other region, the highest step up on the easiest way off.</summary>
+    internal static IEnumerable<Reading>? UpOffTheDoors(Space space, Subject subject, Other? against, int broken) =>
+        OffTheDoors(space, subject, front => front.Ahead(new DoorReach(RoomFloor.AheadReach, RoomFloor.BesideReach)), broken, (ground, front, ahead, rises) =>
+        {
+            var before = front.Ahead(new DoorReach(RoomFloor.AheadReach - 1, RoomFloor.BesideReach - 1));
+            return front.Doors.Min(door => Steps.LeastOut(ground, door, place => !before.Contains(place.Cell), ahead, falls: false))
+                ?? (rises.Count > 0 ? rises.Min(step => step.Height) : null);
+        }, height => $"every way {RoomFloor.AheadReach} blocks off its door has a step up of {height}");
+
+    /// <summary>For each side of a door approach, and no other region, the level blocks before a step up.</summary>
+    internal static IEnumerable<Reading>? AheadToAStepUp(Space space, Subject subject, Other? against, int broken) =>
+        OffTheDoors(space, subject, front => front.Sill.Around(front.Sill.Strip(front.Side, RoomFloor.AheadReach)), 1, (ground, front, ahead, rises) =>
+            rises.Count == 0 ? null : front.Doors.SelectMany(door => Steps.OnFoot(ground, door, 0, ahead, falls: false)).Max(place => -front.Sill.InFrom(front.Side, place.Cell)),
+            blocks => $"{blocks} level blocks lie between its door and a step up");
+
+    private static IEnumerable<Reading>? OffTheDoors(Space space, Subject subject, Func<DoorFront, ColumnRect> crossed, int rise,
+        Func<WalkGround, DoorFront, Func<WalkPlace, bool>, IReadOnlyList<WalkStep>, int?> measured, Func<int, string> says)
+    {
+        if (subject.Word != PlayRegions.DoorApproach || space.Ground is not { } ground || RoomFloor.Fronts(space.Record) is not { Count: > 0 } fronts) return null;
+        return fronts.Select(front =>
+        {
+            var (columns, room) = (crossed(front), space.Record.BlocksOf(front.Room));
+            var walked = front.Doors.SelectMany(door => Steps.OnFoot(ground, door, rise - 1, Ahead, falls: false)).ToHashSet();
+            var rises = Steps.Off(walked, ground).Where(step => step.Height >= rise && Ahead(step.To) && !OnRoom(step.To)).ToList();
+            return measured(ground, front, Ahead, rises) is { } value
+                ? new Reading(Value: value, Where: [.. rises.Select(step => Under(step.To)).Distinct()], Subject: front.Room, Says: says(value)) : null;
+
+            bool Ahead(WalkPlace place) => columns.Contains(place.Cell);
+
+            bool OnRoom(WalkPlace place) => room.TryGetValue(place.Cell, out var courses) && courses.Contains(place.Y - 1);
+        }).OfType<Reading>();
+    }
+
+    private static Func<WalkPlace, bool> Outside(IReadOnlySet<(int X, int Z)> cells) => place => !cells.Contains(place.Cell);
 
     private static Reading Of(WalkStep step, string where, Subject? of = null) => new(Value: Math.Abs(step.Height),
         Where: [Under(step.From), Under(step.To)], Subject: of,

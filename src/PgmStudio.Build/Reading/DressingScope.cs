@@ -3,6 +3,7 @@ using PgmStudio.Criteria;
 using PgmStudio.Minecraft;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Intent;
+using PgmStudio.Measures;
 using PgmStudio.Build.Reading;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
@@ -195,16 +196,15 @@ public static class DressingScope
     /// <summary>How many blocks from a goal's marker a tree, boulder or building stands at least.</summary>
     public const int GoalStandoff = TreeCriteria.GoalMarkerLeast;
 
-    /// <summary>How far the ground in front of a spawn room's door stays clear of props: twenty blocks out
-    /// from the stamped building's own face (the author's number) — the building, deliberately not the
-    /// protection region projected around it. The lane players walk out through is part of what the door is
-    /// for.</summary>
+    /// <summary>How many blocks ahead of a spawn room's door stay clear of props.</summary>
     public const int SpawnApproach = 20;
 
-    /// <summary>The wool room's version of <see cref="SpawnApproach"/>: ten blocks out from each entry face
-    /// (the author's number) — shorter because a wool's approach is meant to be contested, and what is being
-    /// kept is legibility rather than a safe walk.</summary>
-    public const int WoolApproach = 10;
+    /// <summary>How many blocks ahead of a wool room's door stay clear of props.</summary>
+    public const int WoolApproach = RoomFloor.AheadReach;
+
+    /// <summary>The <see cref="PlayRegions.DoorApproach"/> of a built map, read from the doors in its record.</summary>
+    public static Columns BuiltApproaches(WorldProvenance record) => Columns.Of(RoomFloor.Fronts(record)
+        .SelectMany(front => front.Lane(new DoorReach(front.Room.Kind == PieceKinds.Spawn ? SpawnApproach : WoolApproach, 0)).Cells()));
 
     private static Columns Approaches(Standing standing, RoomShells shells)
     {

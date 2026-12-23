@@ -33,18 +33,23 @@ public static class Steps
                select new WalkStep(place, stood.MinBy(to => Math.Abs(to.Y - place.Y)));
     }
 
-    /// <summary>The lowest highest step on a way out of <paramref name="room"/>, or null where there is none.</summary>
-    public static int? LeastOut(Space space, WalkPlace from, IReadOnlySet<(int X, int Z)> room)
+    /// <summary>The lowest highest step on a way to a place <paramref name="outside"/> takes, or null without one.</summary>
+    /// <param name="ground">The ground walked over; no block is placed.</param>
+    /// <param name="from">The place the way starts at.</param>
+    /// <param name="outside">The places that end the way.</param>
+    /// <param name="within">The places the way may cross, or null for all.</param>
+    /// <param name="falls">Whether a step down counts like a step up.</param>
+    public static int? LeastOut(WalkGround ground, WalkPlace from, Func<WalkPlace, bool> outside, Func<WalkPlace, bool>? within = null, bool falls = true)
     {
         if (!Leaves(int.MaxValue)) return null;
         var height = 0;
         while (!Leaves(height)) height++;
         return height;
 
-        bool Leaves(int height)
-        {
-            var parts = space.Once($"{nameof(LeastOut)} {height}", () => Walk.Components(space.Ground! with { Bridgeable = new HashSet<WalkPlace>() }, height));
-            return parts.TryGetValue(from, out var part) && parts.Any(place => place.Value == part && !room.Contains(place.Key.Cell));
-        }
+        bool Leaves(int height) => OnFoot(ground, from, height, within, falls).Any(outside);
     }
+
+    /// <summary>The places walked to without placing a block, no step taller than <paramref name="height"/>; falls as in <see cref="LeastOut"/>.</summary>
+    public static IReadOnlySet<WalkPlace> OnFoot(WalkGround ground, WalkPlace from, int height, Func<WalkPlace, bool>? within = null, bool falls = true) =>
+        Walk.Reached(from, ground, height, falls ? height : int.MaxValue, place => ground.Ground.Contains(place) && within?.Invoke(place) != false);
 }
