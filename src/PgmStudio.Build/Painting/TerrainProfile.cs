@@ -125,7 +125,7 @@ public sealed class TerrainProfile
             _facts[cell] = new CellFacts(top, structure, plateaus[cell], covered);
         }
 
-        LabelPerimeter(surfaceTop.Keys);
+        LabelPerimeter(surfaceTop);
 
         // How far in from the void-facing edge each column stands, over the *whole* footprint — the same set
         // the perimeter is traced over, so the two axes are measured against one landmass. Running it over the
@@ -213,11 +213,6 @@ public sealed class TerrainProfile
     public static int SlopeAt(Func<int, int, int> topAt, int window = SlopeWindow)
         => SurfaceGradient.Degrees(topAt, window);
 
-    /// <summary>The slope at a cell of a bare surface map.</summary>
-    public static int SlopeAt(IReadOnlyDictionary<Column, int> surfaceTop, int x, int z,
-                              int window = SlopeWindow)
-        => SurfaceGradient.Degrees(surfaceTop, x, z, window);
-
     // 4-connected components of equal surface top over the whole footprint (structures included, so a plateau
     // boundary is seen from the terrain side). Ids are used only for equality, so any consistent numbering does.
     private static Dictionary<Column, int> LabelPlateaus(IReadOnlyDictionary<Column, int> surfaceTop)
@@ -235,9 +230,9 @@ public sealed class TerrainProfile
     // boundary, numbering its boundary cells 0..n-1 around the loop. A wall-run reads this arc so its stripes
     // wrap the whole perimeter continuously, corners included. Interior cells and internal elevation steps (which
     // face lower terrain, not void) are on no outer boundary and keep -1.
-    private void LabelPerimeter(IEnumerable<Column> footprint)
+    private void LabelPerimeter(IReadOnlyDictionary<Column, int> surfaceTop)
     {
-        foreach (var landmass in Geom.Columns.Of(footprint).Components())
+        foreach (var landmass in Geom.Columns.Of(surfaceTop.Keys).Components())
         {
             var ring = GridBoundary.TracePerimeter(landmass);
             foreach (var (cell, arc) in ring) _perimeterArc[cell] = arc;

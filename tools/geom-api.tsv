@@ -64,7 +64,8 @@ BlockSize.Volume	A2	How many blocks it holds.
 BlockSize.Within(BlockSize)	A2	True when a volume of this size lies in outer and leaves at least one block of it uncovered.	
 BlockPlace	A5	The place of one block of the world.	
 BlockPlace.Column	A5	The column it stands in.	
-BlockPlace.implicit(BlockPlace)	A5	The place at those coordinates.	
+BlockPlace.implicit((intX,intY,intZ))	A5	The place at those coordinates.	
+BlockPlace.implicit(BlockPlace)	A5	The coordinates of the place.	
 BlockStep	A5	The step from a block to one that touches it.	
 BlockStep.Corners	A5	The twenty steps to a block that shares an edge or a corner and no face.	
 BlockStep.Faces	A5	The six steps across a face: east, west, up, down, south, north.	
@@ -97,6 +98,7 @@ Column.Shifted(int,int)	A4	This column moved by dx and dz.
 Column.Steps(Neighbours)	A4	The offsets a step to a neighbour takes: edges first, then corners.	
 Column.StepsTo(Column)	A4	The fewest steps from this column to other, diagonal steps allowed: the larger of the two axis spans, so a column beside or on a corner is one step away and the column itself none.	
 Column.Toward(Side,int)	A4	The column that many steps from this one the way side faces.	
+Column.implicit((intX,intZ))	A4		geom-manifest,geom-twin
 Column.implicit(Column)	A4		geom-manifest,geom-twin
 ColumnRect	A2	An axis-aligned rectangle of block columns, as a PGM rectangle is: unbounded in height, min inclusive and max exclusive, so its columns are MinX ≤ x < MaxX and MinZ ≤ z < MaxZ and at whole-block bounds its four numbers are the ones a map.xml states.	
 ColumnRect.Across(Side)	A2	The run that crosses its side: z for north and south, x for west and east.	
@@ -301,7 +303,7 @@ HalfPlane	out	A PGM half region seen from above: every point on the side its nor
 HalfPlane.HoldsBlock(int,int)	out	Whether PGM holds the block column at x, z, tested at its centre.	
 HalfPlane.HoldsPoint(double,double)	out	Whether PGM holds the point, by its own arithmetic: unit normal, then n · p ≥ n · origin.	
 HalfPlanes	out	A polygon on block corners cut into convex pieces PGM can state, holding exactly the blocks Polygon.CentresInside gives the same ring.	
-HalfPlanes.Cover(IReadOnlyList<Column>)	out	The convex pieces whose union holds the ring's blocks; empty for a ring with no area.	
+HalfPlanes.Cover(IReadOnlyList<(intX,intZ)>)	out	The convex pieces whose union holds the ring's blocks; empty for a ring with no area.	
 HalfPlanes.Margin	out	The distance, in steps of a block centre along a normal, every plane keeps from the nearest centre.	
 Heading	A9	Facing math in Minecraft's convention, the one PGM's spawn yaw and pitch are written in: yaw 0 looks toward +Z (south) and turns clockwise, 90 west, 180 north and -90 east, always within (-180, 180]; pitch is degrees below the horizon, 90 straight down and -90 straight up.	
 Heading.Direction(double,double)	A9	The unit direction an eye at a yaw and a pitch looks in.	

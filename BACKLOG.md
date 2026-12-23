@@ -393,9 +393,6 @@ the client source.
 The layout generator is frozen (author): a change to its code stays here only where every composed board comes
 out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
 
-- [ ] **RP158 — The plain tuple of a block's place.** `BlockPlace` is the type, and `Reading.Where`, `BlockCuboid.Blocks`
-      and some 80 source files still answer `(int X, int Y, int Z)`. Move them once the tasks that build on the shared
-      readings are merged, and drop the conversions that nothing asks for any more.
 - [ ] **RP162 — The sight of a goal is answered twice.** `GoalSight`, `GoalWays` and `GoalFooting` in Analysis walk to a
       goal and read what is seen, the ways in and the ground beside them; `Lookout` in Measures answers the same for the
       criteria. Fold the three into `Lookout` and the walks, with `Crowding` as a reading of the space round a walk, and

@@ -811,10 +811,10 @@ internal sealed class ColumnReadEndpoint(MapRepository repo, MapReader reader, M
         foreach (var cell in wanted)
         {
             var stack = stacks[cell];
-            // TerrainProfile.SlopeAt is the painter's own formula, so the angle here is the one a slope band
+            // SurfaceGradient.Degrees is the painter's own formula, so the angle here is the one a slope band
             // was picked by rather than a second reading of the same ground.
             var incline = surface.ContainsKey(cell)
-                ? $", ground {TerrainProfile.SlopeAt(surface, cell.X, cell.Z)}° from level"
+                ? $", ground {SurfaceGradient.Degrees(surface, cell.X, cell.Z)}° from level"
                 : "";
             written.AppendLine(
                 $"=== column ({cell.X}, {cell.Z}) — {stack.Count} solid block(s){incline} ===");

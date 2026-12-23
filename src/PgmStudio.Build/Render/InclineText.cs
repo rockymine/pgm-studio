@@ -1,5 +1,6 @@
 using PgmStudio.Measures;
 using PgmStudio.Geom;
+using PgmStudio.Geom.Algorithms;
 using PgmStudio.Vocabulary;
 using PgmStudio.Geom.Render;
 using PgmStudio.Build.Painting;
@@ -54,7 +55,7 @@ public static class InclineText
                 int x = minX + col * every, z = minZ + row * every;
                 if (!surface.ContainsKey((x, z))) { glyph[col, row] = ' '; continue; }
 
-                var angle = TerrainProfile.SlopeAt(surface, x, z, window);
+                var angle = SurfaceGradient.Degrees(surface, x, z, window);
                 var tens = Math.Clamp(angle / 10, 0, 8);
                 decade[tens]++;
                 ground++;

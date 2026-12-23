@@ -1,6 +1,7 @@
 using PgmStudio.Build.Paint;
 using PgmStudio.World;
 using PgmStudio.Geom;
+using PgmStudio.Geom.Algorithms;
 using PgmStudio.Build.Painting;
 using PgmStudio.Build.Stamping;
 using PgmStudio.Minecraft.Palette;
@@ -1144,7 +1145,7 @@ public sealed class TerrainPainterTests
         var terrain = TerrainBuilder.Build(columns);
 
         foreach (var (window, expected) in new[] { (1, 72), (2, 56), (3, 45) })
-            await Assert.That((window, TerrainProfile.SlopeAt(terrain.SurfaceTop, 11, 7, window))).IsEqualTo((window, expected));
+            await Assert.That((window, SurfaceGradient.Degrees(terrain.SurfaceTop, 11, 7, window))).IsEqualTo((window, expected));
 
         // The paint reads the lip as the ledge it is: three of its four neighbours stand level with it, so the
         // top of the face keeps its turf and the face itself is the wall under it.
