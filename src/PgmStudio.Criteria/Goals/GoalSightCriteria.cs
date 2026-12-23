@@ -16,7 +16,7 @@ public static class GoalSightCriteria
 
     /// <summary>Every attacking team sees the goal ahead within <see cref="SeenAheadBy"/> of its walk (OB42).</summary>
     public static readonly Criterion GoalFoundEarly = Criterion.Complaint("goalFoundEarly", CriteriaGroups.Goals,
-        "Every attacking team sees the goal ahead within the limit share of its walk.", Subject.Region(PlayRegions.Goal), new MeasureAsked(MeasureName.Sight, MeasureWay.Ahead, MeasureValue.Ratio), Limit.Most(nameof(SeenAheadBy), SeenAheadBy, MeasureUnit.Share)) with { Alias = ObjectiveRules.GoalFoundLate };
+        "Every attacking team sees the goal ahead within the limit share of its walk.", Subject.Region(PlayRegions.Goal), new MeasureAsked(MeasureName.Sight, MeasureWay.Ahead, MeasureValue.Ratio), Limit.Most(nameof(SeenAheadBy), SeenAheadBy, MeasureUnit.Share)) with { Against = new Other(PieceKinds.Spawn, Whose.Enemy), Alias = ObjectiveRules.GoalFoundLate };
 
     /// <summary>A goal raised <see cref="Lookout.RaisedFrom"/> blocks or more has <see cref="PlatformLeast"/> level columns round it (OB50).</summary>
     public static readonly Criterion GoalStandsLow = Criterion.Complaint("goalStandsLow", CriteriaGroups.Goals,
@@ -44,7 +44,7 @@ public static class GoalSightCriteria
     /// <summary>The same criteria asked of a wool room, its walk to open sky only outside an enclosure.</summary>
     public static readonly IReadOnlyList<Criterion> OfRooms =
     [
-        GoalNearOpenSky with { Subject = Subject.Each(PieceKinds.WoolRoom) with { Outdoors = true } },
+        GoalNearOpenSky with { Subject = Subject.Each(PieceKinds.WoolRoom) with { NotUnder = PieceKinds.Enclosure } },
         .. new[] { GoalSeenAround, GoalFoundEarly, GoalStandsLow }.Select(asked => asked with { Subject = Subject.Each(PieceKinds.WoolRoom) }),
     ];
 }

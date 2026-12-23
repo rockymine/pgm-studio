@@ -75,7 +75,7 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
             ? (Board ?? []).Where(region => region.Word == asked.Word).Select(region => region.Subject)
         : asked.Kind != SubjectKind.Piece ? [asked]
         : (asked.Piece is { } one ? [one] : Things.Where(thing => asked.Word is { } kind ? thing.Kind == kind : !thing.OfTheGround))
-            .Select(thing => new Subject(thing, asked.Part)).Where(subject => subject.BlocksIn(Record).Count > 0 && !(asked.Outdoors && Cover.Enclosed(Record, subject)));
+            .Select(thing => new Subject(thing, asked.Part)).Where(subject => subject.BlocksIn(Record).Count > 0 && !(asked.NotUnder is { } over && Cover.Roofs(Record, subject, over)));
 
     /// <summary>Every monument and core laid, by the part a player breaks, and the team it belongs to.</summary>
     public IReadOnlyList<(Subject Goal, string Team)> Goals => Once(nameof(Goals), () => (IReadOnlyList<(Subject, string)>)
@@ -90,25 +90,35 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
         [.. Stood.Where(thing => thing.Seat is not null).Select(thing => new Placed(thing.Subject, thing.Word, thing.Team, thing.Seat!.Value, thing.Blocks))]);
 
     /// <summary>Every goal, spawn, wool and score box, with the place a player stands at it or null.</summary>
-    public IReadOnlyList<(Subject Subject, string Word, string Team, WalkPlace? Seat, IReadOnlyList<(int X, int Y, int Z)> Blocks)> Stood => Once(nameof(Stood), () =>
-        (IReadOnlyList<(Subject, string, string, WalkPlace?, IReadOnlyList<(int X, int Y, int Z)>)>)
+    public IReadOnlyList<Stood> Stood => Once(nameof(Stood), () => (IReadOnlyList<Stood>)
         [
-            .. Goals.Select(goal => (goal.Goal, PlayRegions.Goal, goal.Team, SeatOf(goal.Goal),
-                (IReadOnlyList<(int X, int Y, int Z)>)[.. Extent.Box(Record, goal.Goal)!.Value.Blocks()])),
-            .. Stated.Spawns.Select(spawn => At(spawn.Stamp, PieceKinds.Spawn, spawn.Team, Standing!.PointOf(spawn))),
-            .. (Stated.Wools ?? []).Select(wool => At(wool.Stamp, PieceKinds.WoolRoom, wool.Owner, Standing!.PointOf(wool))),
-            .. (Stated.ControlPoints ?? []).Select(point => At(point.Stamp, PieceKinds.ControlPoint, "",
+            .. Goals.Select(goal => new Stood(goal.Goal, PlayRegions.Goal, goal.Team, PlayRole.Goal, SeatOf(goal.Goal), [.. Extent.Box(Record, goal.Goal)!.Value.Blocks()])),
+            .. Stated.Spawns.Select(spawn => At(spawn.Stamp, PieceKinds.Spawn, spawn.Team, PlayRole.Start, Standing!.PointOf(spawn))),
+            .. (Stated.Wools ?? []).Select(wool => At(wool.Stamp, PieceKinds.WoolRoom, wool.Owner, PlayRole.Goal, Standing!.PointOf(wool))),
+            .. (Stated.ControlPoints ?? []).Select(point => At(point.Stamp, PieceKinds.ControlPoint, "", PlayRole.Goal,
                 Standing!.PadOf(point) is { } pad ? new Pt(pad.Footprint.CenterX, pad.MaxY, pad.Footprint.CenterZ) : point.Anchor)),
-            .. (Stated.Flags ?? []).SelectMany(flag => flag.Posts.Select(post => At(post.Stamp, PieceKinds.FlagPost, flag.Team, post.At))),
-            .. (Stated.ScoreBoxes ?? []).Select((score, index) => At(new PieceId(PieceKinds.ScoreBox, $"{index}", 0), PieceKinds.ScoreBox, score.Team,
+            .. (Stated.Flags ?? []).SelectMany(flag => flag.Posts.Select(post => At(post.Stamp, PieceKinds.FlagPost, flag.Team, PlayRole.Goal, post.At))),
+            .. (Stated.ScoreBoxes ?? []).Select((score, index) => At(new PieceId(PieceKinds.ScoreBox, $"{index}", 0), PieceKinds.ScoreBox, score.Team, PlayRole.Score,
                 new Pt(score.Box.Footprint.CenterX, score.Box.MinY, score.Box.Footprint.CenterZ))),
         ]);
 
-    private (Subject, string, string, WalkPlace?, IReadOnlyList<(int X, int Y, int Z)>) At(PieceId piece, string word, string team, Pt point)
+    /// <summary>The block of each wool monument, with the team that brings its wool there.</summary>
+    public IReadOnlyList<Stood> Deliveries => Once(nameof(Deliveries), () => (IReadOnlyList<Stood>)
+    [
+        .. from wool in Stated.Wools ?? []
+           from monument in Standing!.MonumentsOf(wool)
+           let block = BlockHolding(monument.Location)
+           let laid = Things.Where(thing => thing.Kind == PieceKinds.WoolMonument && Extent.Box(Record, thing) is { } built && built.Footprint.Contains(block.X, block.Z))
+               .Select(thing => (PieceId?)thing).FirstOrDefault()
+           select new Stood(new Subject(laid ?? wool.Stamp with { Kind = PieceKinds.WoolMonument }), PieceKinds.WoolMonument, monument.Team, PlayRole.Deliver,
+               Ground is { } ground ? Walk.SeatBy(BlockCuboid.FromLast(block.X, block.Y, block.Z, block.X, block.Y, block.Z), ground) : null, [block]),
+    ]);
+
+    private Stood At(PieceId piece, string word, string team, PlayRole role, Pt point)
     {
         var (x, y, z) = BlockHolding(point);
         var seat = SeatAt(point) ?? (new Column(x, z).NearestWithin(SeatReach, near => Ground?.Footprint.Contains(near) == true) is { } near ? Ground!.Nearest(near, y) : null);
-        return (piece, word, team, seat, [seat is { } at ? (at.X, at.Y, at.Z) : (x, y, z)]);
+        return new(piece, word, team, role, seat, [seat is { } at ? (at.X, at.Y, at.Z) : (x, y, z)]);
     }
 
     /// <summary>How many columns from its own point a player may stand at a spawn, wool, pad, post or score box.</summary>

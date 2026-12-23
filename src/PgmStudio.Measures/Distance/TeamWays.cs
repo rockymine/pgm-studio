@@ -43,12 +43,12 @@ public static class TeamWays
     {
         var ground = Ground(space, team);
         var closed = Closed(space, team);
-        var spawns = space.Stood.Where(thing => thing.Word == PieceKinds.Spawn && Same(thing.Team, team)).ToList();
+        var spawns = space.Stood.Where(thing => thing.Role == PlayRole.Start && Same(thing.Team, team)).ToList();
         var starts = spawns.Select(spawn => (spawn.Subject, spawn.Seat, Field: spawn.Seat is { } seat && ground.Passable.Contains(seat)
             ? Walk.Field(seat, ground, aim == WalkAim.Comfort ? WalkAim.Travel : aim) : [])).ToList();
-        var targets = space.Stood.Where(thing => !Same(thing.Team, team) || thing.Word != PieceKinds.Spawn)
-            .Where(thing => thing.Word != PieceKinds.ScoreBox || thing.Team.Length == 0 || Same(thing.Team, team))
-            .Concat(MonumentsOf(space, team)).ToList();
+        var targets = space.Stood.Where(thing => !Same(thing.Team, team) || thing.Role != PlayRole.Start)
+            .Where(thing => thing.Role != PlayRole.Score || thing.Team.Length == 0 || Same(thing.Team, team))
+            .Concat(space.Deliveries.Where(thing => Same(thing.Team, team))).ToList();
 
         var kit = SpawnKit.Blocks(space.Stated, space.Standing!.Build).Sum(stack => stack.Amount);
         var ways = targets.Select(target =>
@@ -63,24 +63,23 @@ public static class TeamWays
         }).ToList();
         var stranded = spawns.Zip(starts, (spawn, start) => (spawn, start.Field))
             .Where(entry => targets.Zip(ways).Any(pair => pair.Second.Cost is not null && (Arrival(entry.Field, pair.First) is not { } arrival || !Walked(arrival.Cost))))
-            .Select(entry => new TeamWay(team, entry.spawn.Subject, PieceKinds.Spawn, entry.spawn.Blocks, null, WalkCauses.NoGround));
+            .Select(entry => new TeamWay(team, entry.spawn.Subject, entry.spawn.Word, entry.spawn.Blocks, null, WalkCauses.NoGround));
         return
         [
-            .. ways.Select(way => way with { Spare = way.Word == PieceKinds.ScoreBox && WinsWithout(way) }),
+            .. ways.Zip(targets, (way, target) => way with { Spare = target.Role == PlayRole.Score && WinsWithout(way) }),
             .. stranded,
         ];
 
         bool WinsWithout(TeamWay way) =>
-            space.Stated.KillPoints > 0 || ways.Any(other => other != way && other.Word != PieceKinds.Spawn && other.Cost is not null);
+            space.Stated.KillPoints > 0 || ways.Zip(targets).Any(other => other.First != way && other.Second.Role != PlayRole.Start && other.First.Cost is not null);
 
         bool Walked(WalkCost cost) => kit > 0 || cost.Blocks == 0;
 
-        (WalkPlace Place, WalkCost Cost)? Arrival(Dictionary<WalkPlace, WalkCost> field,
-            (Subject Subject, string Word, string Team, WalkPlace? Seat, IReadOnlyList<(int X, int Y, int Z)> Blocks) target)
+        (WalkPlace Place, WalkCost Cost)? Arrival(Dictionary<WalkPlace, WalkCost> field, Stood target)
         {
             if (target.Seat is not { } seat) return null;
             if (field.TryGetValue(seat, out var cost)) return (seat, cost);
-            if (target.Word == PieceKinds.WoolMonument || (target.Word != PieceKinds.Spawn && !Same(target.Team, team))) return null;
+            if (target.Role == PlayRole.Deliver || (target.Role != PlayRole.Start && !Same(target.Team, team))) return null;
             var edges = closed.Where(area => !area.IsEmpty && ((Column)seat.Cell).NearestWithin(Space.SeatReach, area.Contains) is not null)
                 .Select(area => area.Grown(1, Neighbours.Eight)).ToList();
             return edges.Count == 0 ? null
@@ -93,17 +92,6 @@ public static class TeamWays
             && space.Once($"{nameof(Cause)} {from}", () => Walk.Field(from, space.Ground!, WalkAim.Reach)).TryGetValue(at, out var cost) && Walked(cost))
                 ? WalkCauses.Closed : WalkCauses.NoGround;
     }
-
-    private static IEnumerable<(Subject Subject, string Word, string Team, WalkPlace? Seat, IReadOnlyList<(int X, int Y, int Z)> Blocks)> MonumentsOf(Space space, string team) =>
-        from wool in space.Stated.Wools ?? []
-        from monument in space.Standing!.MonumentsOf(wool)
-        where Same(monument.Team, team)
-        let block = Space.BlockHolding(monument.Location)
-        let box = BlockCuboid.FromLast(block.X, block.Y, block.Z, block.X, block.Y, block.Z)
-        let laid = space.Things.Where(thing => thing.Kind == PieceKinds.WoolMonument && Extent.Box(space.Record, thing) is { } built && built.Footprint.Contains(block.X, block.Z))
-            .Select(thing => (PieceId?)thing).FirstOrDefault()
-        select (new Subject(laid ?? wool.Stamp with { Kind = PieceKinds.WoolMonument }), PieceKinds.WoolMonument, team,
-            space.Ground is { } ground ? Walk.SeatBy(box, ground) : null, (IReadOnlyList<(int X, int Y, int Z)>)[block]);
 
     private static bool Same(string left, string right) => string.Equals(left, right, StringComparison.OrdinalIgnoreCase);
 }

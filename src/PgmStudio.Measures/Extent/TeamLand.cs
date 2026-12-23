@@ -1,5 +1,4 @@
 using PgmStudio.Geom;
-using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Measures;
 
@@ -15,10 +14,10 @@ public sealed record TeamLand(string Team, Vec3 Middle, Vec3 Backward, double Fr
     /// <summary>The front share of the land lying before a point; negative in front of all of it.</summary>
     public double Share(double x, double z) => ((new Vec3(x, 0, z) - Middle).Dot(Backward) - Front) / (Back - Front);
 
-    internal static IReadOnlyList<TeamLand> Of(Space space)
+    internal static IReadOnlyList<TeamLand> Of(Space space, string start)
     {
         if (space.World is not { } world) return [];
-        var teams = space.Placed.Where(placed => placed.Word == PieceKinds.Spawn).GroupBy(spawn => spawn.Team, StringComparer.OrdinalIgnoreCase)
+        var teams = space.Placed.Where(placed => placed.Word == start).GroupBy(spawn => spawn.Team, StringComparer.OrdinalIgnoreCase)
             .Select(team => (Team: team.Key, Start: new Vec3(team.Average(spawn => Centre(spawn)[0]), 0, team.Average(spawn => Centre(spawn)[1])))).ToList();
         if (teams.Count != 2 || teams[0].Start == teams[1].Start) return [];
         var pieces = Extent.Land(world, space.Record, new HashSet<(int X, int Z)>(), space.Zones.Floor).Components();
@@ -47,6 +46,6 @@ public sealed record TeamLand(string Team, Vec3 Middle, Vec3 Backward, double Fr
 /// <summary>Reads the land of the teams of a map.</summary>
 public static class TeamLands
 {
-    /// <summary>The land of each team of a map with two, or none.</summary>
-    public static IReadOnlyList<TeamLand> Of(Space space) => space.Once(nameof(TeamLands), () => TeamLand.Of(space));
+    /// <summary>The land of each team of a map with two, each starting at a <paramref name="start"/>, or none.</summary>
+    public static IReadOnlyList<TeamLand> Of(Space space, string start) => space.Once($"{nameof(TeamLands)} {start}", () => TeamLand.Of(space, start));
 }

@@ -22,9 +22,11 @@ public enum SubjectKind
 /// <param name="Word">The piece kind or region name, or null for any.</param>
 /// <param name="Part">The part measured, or the team of a region, or null.</param>
 /// <param name="Piece">The one piece measured, or null where the word names many.</param>
-/// <param name="Outdoors">Whether pieces under an enclosure are left out.</param>
+/// <param name="NotUnder">A piece kind no piece measured stands under, or null.</param>
 /// <param name="Number">Which region of the word, or null for each of them.</param>
-public readonly record struct Subject(SubjectKind Kind, string? Word = null, string? Part = null, PieceId? Piece = null, bool Outdoors = false, int? Number = null)
+/// <param name="Without">The piece kinds left out of the whole map, or null.</param>
+public readonly record struct Subject(SubjectKind Kind, string? Word = null, string? Part = null, PieceId? Piece = null, string? NotUnder = null, int? Number = null,
+    IReadOnlyList<string>? Without = null)
 {
     /// <summary>One piece, or one part of it.</summary>
     public Subject(PieceId thing, string? part = null) : this(SubjectKind.Piece, thing.Kind, part, thing) { }

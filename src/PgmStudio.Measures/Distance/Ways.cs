@@ -42,12 +42,12 @@ public static class Ways
             : lines.Min(cell => ShapeRelation.Of(ColumnRect.FromSize(cell.X, cell.Z, 1, 1), box.Footprint).Reach);
     }
 
-    /// <summary>The nearest places outside every spawn room walked to from <paramref name="seat"/> without placing a block.</summary>
-    public static IReadOnlyList<WalkPlace> Out(Space space, WalkPlace seat)
+    /// <summary>The nearest places outside every piece of kind <paramref name="room"/> walked to from <paramref name="seat"/> without placing a block.</summary>
+    public static IReadOnlyList<WalkPlace> Out(Space space, WalkPlace seat, string room)
     {
         if (space.Ground is not { } ground) return [];
-        var rooms = space.Once("spawn rooms", () => Subject.Columns(space.Record, PieceKinds.Spawn));
-        return space.Once($"{nameof(Out)} {seat}", () =>
+        var rooms = space.Once($"rooms {room}", () => Subject.Columns(space.Record, room));
+        return space.Once($"{nameof(Out)} {room} {seat}", () =>
         {
             var outside = Walk.Field(seat, ground, WalkAim.Reach)
                 .Where(reached => reached.Value.Blocks == 0 && !rooms.Contains(reached.Key.Cell)).ToList();

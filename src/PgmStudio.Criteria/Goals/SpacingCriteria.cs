@@ -57,7 +57,7 @@ public static class SpacingCriteria
 
     /// <summary>A goal stands behind the front <see cref="FrontShare"/> of its own team's land, counted from the front toward the back.</summary>
     public static readonly Criterion GoalBehindFront = Goal("goalBehindFront",
-        "A goal stands behind the front share of its own team's land, counted from the front toward the back.", new MeasureAsked(MeasureName.Extent, MeasureWay.Along, MeasureValue.Ratio, MeasuredPlaces.TeamLand), null,
+        "A goal stands behind the front share of its own team's land, counted from the front toward the back.", new MeasureAsked(MeasureName.Extent, MeasureWay.Along, MeasureValue.Ratio, MeasuredPlaces.TeamLand), OwnSpawn,
         Limit.Least(nameof(FrontShare), FrontShare, MeasureUnit.Share));
 
     /// <summary>On a map that lays paths, a laid path's line comes within <see cref="PathReach"/> blocks of a column the goal owns.</summary>

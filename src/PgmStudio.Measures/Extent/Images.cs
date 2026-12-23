@@ -1,7 +1,6 @@
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Minecraft.Palette;
-using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
 namespace PgmStudio.Measures;
@@ -10,7 +9,9 @@ namespace PgmStudio.Measures;
 public static class Images
 {
     /// <summary>The lowest course at which each column differs from its image, or null without a symmetry.</summary>
-    public static IReadOnlyDictionary<(int X, int Z), int>? Unlike(Space space)
+    /// <param name="space">What may be read.</param>
+    /// <param name="without">The piece kinds whose blocks may differ.</param>
+    public static IReadOnlyDictionary<(int X, int Z), int>? Unlike(Space space, IReadOnlyList<string> without)
     {
         if (space is not { World: { } world, Mirror: { Order: > 1 } fold, Record: var record }) return null;
         var copy = fold.Copies[0];
@@ -27,17 +28,16 @@ public static class Images
             var highest = Math.Max(tops.GetValueOrDefault(cell, -1), tops.GetValueOrDefault(image, -1));
             for (var y = 0; y <= highest; y++)
                 if (Form(world.GetBlock(cell.X, y, cell.Z).Id) != Form(world.GetBlock(image.X, y, image.Z).Id)
-                    && !Designed(record, cell, y) && !Designed(record, image, y))
+                    && !LeftOut(cell, y) && !LeftOut(image, y))
                 {
                     broken[cell] = y;
                     break;
                 }
         }
         return broken;
+
+        bool LeftOut((int X, int Z) cell, int y) => record.BlockAt(cell.X, y, cell.Z)?.Piece.Kind is { } kind && without.Contains(kind);
     }
 
     private static int Form(int id) => id == Blocks.Air ? 0 : Blocks.Is(id, BlockTag.Liquid) ? 1 : 2;
-
-    private static bool Designed(WorldProvenance record, (int X, int Z) cell, int y) =>
-        record.BlockAt(cell.X, y, cell.Z)?.Piece.Kind is PieceKinds.Observer or PieceKinds.Flora;
 }

@@ -112,7 +112,7 @@ internal static class Readings
 
     internal static IEnumerable<Reading>? UnlikeItsImage(Space space, Subject map, Other? against, int broken)
     {
-        if (Images.Unlike(space) is not { } unlike) return null;
+        if (Images.Unlike(space, map.Without ?? []) is not { } unlike) return null;
         return Columns.Of(unlike.Keys.Select(cell => (Column)cell)).Components().Where(patch => patch.Count >= broken)
             .Select(patch => new Reading(Value: patch.Count, Where: [.. patch.Select(cell => (cell.X, unlike[cell], cell.Z))],
                 Says: $"{patch.Count} columns differ from their image", Subject: patch.Select(cell => space.Record.BlockAt(cell.X, unlike[cell], cell.Z)?.Piece)
