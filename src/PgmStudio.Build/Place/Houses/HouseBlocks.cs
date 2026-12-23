@@ -52,6 +52,10 @@ public sealed class HouseBlocks(HouseDesign house)
     /// <summary>Whether the house has laid nothing at the block.</summary>
     public bool IsClear(Column at, int y) => !laid.TryGetValue((at, y), out var set) || set.Block.Id == Blocks.Air;
 
+    /// <summary>The highest course laid at a column, at least <paramref name="least"/>.</summary>
+    public int TopOf(Column at, int least) =>
+        Enumerable.Range(least, VoxelWorld.MaxHeight - least).Reverse().FirstOrDefault(y => !IsClear(at, y), least);
+
     /// <summary>A number between 0 and 1 for a block.</summary>
     public static double Noise(Column at, int y, uint seed) => PatternNoise.Unit(at.X, y, at.Z, seed);
 

@@ -1,10 +1,16 @@
 using fNbt;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
+using PgmStudio.World;
 
 namespace PgmStudio.Measures;
 
-/// <summary>What the chests of a map hold, and how many separate groups a part has.</summary>
+/// <summary>A block where another piece keeps clear.</summary>
+/// <param name="At">Its place.</param>
+/// <param name="Piece">The piece that laid it.</param>
+public readonly record struct ForeignBlock(BlockPlace At, PieceId Piece);
+
+/// <summary>What the chests and the rooms of a map hold, and how many separate groups a part has.</summary>
 public static class Contents
 {
     /// <summary>Every chest of the world with its item stacks, west to east.</summary>
@@ -14,6 +20,16 @@ public static class Contents
             .Select(tile => (At: (X: tile.Get<NbtInt>("x")!.Value, Y: tile.Get<NbtInt>("y")!.Value, Z: tile.Get<NbtInt>("z")!.Value),
                 Stacks: tile.Get<NbtList>("Items")?.Count ?? 0))
             .OrderBy(chest => chest.At.X).ThenBy(chest => chest.At.Z),
+    ];
+
+    /// <summary>Every block in the cells <paramref name="piece"/> keeps clear of a piece that may not stand there, in order.</summary>
+    public static IReadOnlyList<ForeignBlock> Foreign(WorldProvenance record, PieceId piece) =>
+    [
+        .. record.KeptClearBy(piece).OrderBy(column => column.Key)
+            .SelectMany(column => column.Value.Courses(), (column, y) => new BlockPlace(column.Key.X, y, column.Key.Z))
+            .Select(at => (At: at, Held: record.BlockAt(at.X, at.Y, at.Z)))
+            .Where(block => block.Held is { } held && held.Piece != piece && !held.Laid.MayStandInside && record.Listed(held.Piece)?.Parent != piece)
+            .Select(block => new ForeignBlock(block.At, block.Held!.Value.Piece)),
     ];
 
     /// <summary>How many separate groups a part of the subject forms, or null for a subject off the ground's extent.</summary>

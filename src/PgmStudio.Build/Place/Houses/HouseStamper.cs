@@ -32,6 +32,7 @@ public static class HouseStamper
         GableBuilder.Lay(house, blocks);
         DoorBuilder.Lay(house, blocks);
         PorchBuilder.Lay(house, blocks);
+        InsideBuilder.Lay(house, blocks);
         return blocks.Stamp;
     }
 
