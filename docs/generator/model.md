@@ -527,8 +527,7 @@ therefore has to mean that name; it can assume nothing about the rectangle's siz
 removing it would leave the rest of the shape intact.
 
 `ShapeEmitter` has a single per-form routine that computes a form's pieces, its room and its vacancies
-together and returns them as one `Compound`, the room last and the marker inside it; `WithoutRoom` is the
-ground that leads to the room. No wool compound is built by first constructing a generic compound and then
+together and returns them as one `Compound`, the room last and the marker inside it. No wool compound is built by first constructing a generic compound and then
 adding a room, and the path never routes through `CompoundEmitter` at all, borrowing only its ring-wall
 geometry for the donut. The room is computed alongside the other pieces by a routine that knows the whole
 form.

@@ -110,12 +110,11 @@ public static class Distance
     public static IReadOnlyList<Unheld> Unheld(VoxelWorld world, WorldProvenance record, Func<RecordedBlock?, bool> carries)
     {
         if (world.ChunkBounds is not { } bounds) return [];
-        var frame = ColumnRect.FromLast(bounds.MinX, bounds.MinZ, bounds.MaxX, bounds.MaxZ);
         const int height = VoxelWorld.MaxHeight;
         const byte carrying = 1, held = 2, grouped = 3;
-        var state = new byte[frame.Area * height];
-        int At(int x, int y, int z) => frame.IndexOf((x, z)) * height + y;
-        bool Inside(int x, int y, int z) => frame.Contains(x, z) && y is >= 0 and < height;
+        var state = new byte[bounds.Area * height];
+        int At(int x, int y, int z) => bounds.IndexOf((x, z)) * height + y;
+        bool Inside(int x, int y, int z) => bounds.Contains(x, z) && y is >= 0 and < height;
         var floor = new Queue<BlockPlace>();
         foreach (var (x, z, runs) in WorldColumns.Of(world))
             foreach (var run in runs.Where(run => !Blocks.Is(run.BlockId, BlockTag.Liquid)))
@@ -128,7 +127,7 @@ public static class Distance
         Spread(floor, held, null);
 
         var groups = new List<Unheld>();
-        foreach (var (x, z) in frame.CellsAlongZ())
+        foreach (var (x, z) in bounds.CellsAlongZ())
             for (var y = 1; y < height; y++)
             {
                 if (state[At(x, y, z)] != carrying) continue;

@@ -15,7 +15,7 @@ using PgmStudio.Data.Schema;
 using PgmStudio.Pgm;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
-using PgmStudio.Build.Composition.Boards;
+using PgmStudio.Export.Authors;
 using PgmStudio.Build.Reading;
 using PgmStudio.Vocabulary;
 using PgmStudio.Build.Sketch;
@@ -146,7 +146,7 @@ public static class MapSource
             kept = named.Kept;
             var refined = Refinement.Apply(named.Applied, layoutJson, intentJson);
             if (refined.Findings.Refuses) return new(new Refusal(422, "refinement not applicable", [.. refined.Findings.Refusals]));
-            Complaints.Add(http, refined.Findings.Complaints);
+            Complaints.Add(http, refined.Findings);
             (layoutJson, intentJson) = (LibraryNames.Recorded(refined.LayoutJson, named), refined.IntentJson);
         }
 
@@ -158,14 +158,14 @@ public static class MapSource
         // The gate every other road to a stored layout runs: a house is stamped from the style that arrives here.
         var styles = SketchMaterialGate.Check(layoutJson);
         if (styles.Refuses) return new(new Refusal(400, "invalid style or theme", [.. styles.Refusals]));
-        Complaints.Add(http, styles.Complaints);
+        Complaints.Add(http, styles);
         if (IntentWrite.Stated(intentJson) is { } intent
             && (IntentWrite.Unnamable(intent, "intent") ?? IntentWrite.Unbuildable(intent, "intent")) is { } unstorable)
             return new(unstorable);
         var prepared = SketchFinish.Prepare(
             ProjectedLayout.Of(layoutJson, IntentWrite.Stated(intentJson) ?? new MapIntent()));
         if (prepared.Refusal is { } unbuildable) return new(unbuildable);
-        Complaints.Add(http, prepared.Judged.Complaints);
+        Complaints.Add(http, prepared.Judged);
 
         var storedIntent = JsonSerializer.Serialize(IntentWrite.Stated(intentJson), MapArtifactStore.Json);
         // The places are checked against the play pieces the source stores, and a source stating none keeps the

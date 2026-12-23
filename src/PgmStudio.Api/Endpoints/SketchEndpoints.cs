@@ -709,7 +709,7 @@ public sealed class SketchFinishEndpoint(MapRepository repo, MapArtifactStore ar
         }
 
         // What the board names and does not have rides on the success — this is the last stage that can say so.
-        Complaints.Add(HttpContext, finished.Complaints?.Complaints ?? []);
+        Complaints.Add(HttpContext, finished.Judged ?? PgmStudio.Vocabulary.Findings.None);
         await Send.OkAsync(new SketchFinishedDto(map.Slug, $"/maps/{map.Slug}/configure"), ct);
     }
 }

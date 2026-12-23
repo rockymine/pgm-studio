@@ -229,7 +229,7 @@ changing several at once made the boards worse.
   three allowed. **Two opposite** — across the whole band: allowed, and the band is then emitted as two zones, one
   per side, neither holding the stone (PGM accepts one zone either way; two is what mapmakers write). A stone with
   **one** edge on the zone would stand outside the band; the composer never lays one, and nothing is checked for
-  it, since only the composer knows a stone (`MidCarver.IsStone`) and a frontline docks on one edge. Several
+  it, since only the composer knows a stone (`MidCarver.StoneIdPrefix`) and a frontline docks on one edge. Several
   stones with zone between them keep one zone. So `StoneInsetCells` stops holding a stone a cell off the band's
   ends, and `MD4` and `CT1`'s one band zone are restated: their constants' `<remarks>`, `model.md` §5.13,
   `MidCarver.Stones`.

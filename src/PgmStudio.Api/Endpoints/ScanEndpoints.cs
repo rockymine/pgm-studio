@@ -24,22 +24,18 @@ internal static class BlockPixels
         var xs = new int[cells.Count];
         var zs = new int[cells.Count];
         var colors = new string[cells.Count];
-        var (minX, minZ, maxX, maxZ) = Extent(cells);
+        var extent = Extent(cells);
         for (var i = 0; i < cells.Count; i++)
         {
             var c = cells[i];
             xs[i] = c.X; zs[i] = c.Z;
             colors[i] = Blocks.Hex(c.BlockId, c.BlockData);
         }
-        return new BlockPixelsDto(minX, minZ, maxX, maxZ, Xs: xs, Zs: zs, Colors: colors);
+        return new BlockPixelsDto(extent.MinX, extent.MinZ, extent.LastX, extent.LastZ, Xs: xs, Zs: zs, Colors: colors);
     }
 
-    /// <summary>The first and last column of the cells' bounding box on each axis; the cells must not be empty.</summary>
-    private static (int MinX, int MinZ, int LastX, int LastZ) Extent(IReadOnlyList<SurfaceCell> cells)
-    {
-        var extent = ColumnRect.Around(cells.Select(cell => new Column(cell.X, cell.Z)));
-        return (extent.MinX, extent.MinZ, extent.LastX, extent.LastZ);
-    }
+    private static ColumnRect Extent(IReadOnlyList<SurfaceCell> cells) =>
+        ColumnRect.Around(cells.Select(cell => new Column(cell.X, cell.Z)));
 
     /// <summary>The payload for no cells at all — a degenerate zero-span box, so a client can decode it with
     /// the same code path and simply blit nothing rather than branch on a null.</summary>
@@ -78,8 +74,8 @@ internal static class BlockPixels
     /// <summary>The run encoding, or null when the footprint's bounding box is too large to raster.</summary>
     private static BlockPixelsDto? RunPixels(IReadOnlyList<SurfaceCell> cells, Func<SurfaceCell, string> colourOf)
     {
-        var (minX, minZ, maxX, maxZ) = Extent(cells);
-        long width = (long)maxX - minX + 1, height = (long)maxZ - minZ + 1;
+        var extent = Extent(cells);
+        long width = extent.Width, height = extent.Depth;
         if (width * height > MaxRunRasterCells) return null;
 
         // Keyed by the colour rather than by the block pair, since a tinted block is one colour per column.
@@ -95,7 +91,7 @@ internal static class BlockPixels
                 colorCache[hex] = index = palette.Count;
                 palette.Add(hex);
             }
-            slot[(c.Z - minZ) * width + (c.X - minX)] = index;
+            slot[(c.Z - extent.MinZ) * width + (c.X - extent.MinX)] = index;
         }
 
         var runs = new List<int>();
@@ -109,7 +105,7 @@ internal static class BlockPixels
         }
         runs.Add(value); runs.Add(length);
 
-        return new BlockPixelsDto(minX, minZ, maxX, maxZ, Palette: palette, Runs: runs);
+        return new BlockPixelsDto(extent.MinX, extent.MinZ, extent.LastX, extent.LastZ, Palette: palette, Runs: runs);
     }
 
     /// <summary>One entry per painted cell: parallel <c>xs</c>/<c>zs</c> plus a <c>color_idx</c> into the shared
@@ -123,7 +119,7 @@ internal static class BlockPixels
         var xs = new int[cells.Count];
         var zs = new int[cells.Count];
         var idx = new int[cells.Count];
-        var (minX, minZ, maxX, maxZ) = Extent(cells);
+        var extent = Extent(cells);
         for (var i = 0; i < cells.Count; i++)
         {
             var c = cells[i];
@@ -136,7 +132,7 @@ internal static class BlockPixels
             }
             idx[i] = slot;
         }
-        return new BlockPixelsDto(minX, minZ, maxX, maxZ, Xs: xs, Zs: zs, Palette: palette, ColorIdx: idx);
+        return new BlockPixelsDto(extent.MinX, extent.MinZ, extent.LastX, extent.LastZ, Xs: xs, Zs: zs, Palette: palette, ColorIdx: idx);
     }
 
 }

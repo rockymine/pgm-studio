@@ -23,7 +23,7 @@ public static class SketchPartWrite
         // the answer, and `GET /map/{slug}/findings` is where a caller asks for it.
         var findings = SketchMaterialGate.Check(layoutJson, LayoutReading.Document);
         if (findings.Refuses) return new(null, id, findings);
-        Complaints.Add(http, findings.Complaints);
+        Complaints.Add(http, findings);
 
         var layout = SketchLayout.Stated(layoutJson);
         Complaints.Unread(http, layoutJson, layout);

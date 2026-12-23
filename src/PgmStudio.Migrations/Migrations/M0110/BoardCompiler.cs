@@ -59,7 +59,7 @@ internal static class BoardCompiler
             foreach (var group in pieces.GroupBy(p => (p.Surface, Shape: shapeOf?.Invoke(p.Id) ?? anchor))
                          .OrderBy(g => g.Key.Surface).ThenBy(g => g.Key.Shape, StringComparer.Ordinal))
             {
-                var rects = group.Select(p => (p.Rect.MinX, p.Rect.MinZ, p.Rect.MaxX, p.Rect.MaxZ)).ToList();
+                var rects = group.Select(p => new ColumnRect(p.Rect.MinX, p.Rect.MinZ, p.Rect.MaxX, p.Rect.MaxZ)).ToList();
                 var patch = 0;
                 foreach (var ring in RectilinearUnion.Outlines(rects))
                 {
@@ -81,12 +81,12 @@ internal static class BoardCompiler
         // encircles stays void instead of taking the fill its outline implies. A buffer never takes terrain
         // away from a piece — it is clipped to what no generating piece covers, which is what keeps it the
         // inert annotation it has always been where it overlaps one.
-        var terrain = d.Pieces.Select(p => (p.Rect.MinX, p.Rect.MinZ, p.Rect.MaxX, p.Rect.MaxZ)).ToList();
+        var terrain = d.Pieces.Select(p => new ColumnRect(p.Rect.MinX, p.Rect.MinZ, p.Rect.MaxX, p.Rect.MaxZ)).ToList();
         foreach (var buffer in plan.Pieces.Where(p => p.Role == PieceRoles.Buffer))
         {
             var rect = ContactGraph.ToBlock(buffer.Rect, d.Cell);
             var patch = 0;
-            foreach (var ring in RectilinearUnion.Difference([(rect.MinX, rect.MinZ, rect.MaxX, rect.MaxZ)], terrain))
+            foreach (var ring in RectilinearUnion.Difference([new ColumnRect(rect.MinX, rect.MinZ, rect.MaxX, rect.MaxZ)], terrain))
             {
                 var id = CutShapeId(buffer.Id, patch++);
                 shapes.Add(new SketchShape

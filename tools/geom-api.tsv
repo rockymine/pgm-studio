@@ -246,7 +246,6 @@ Fold.Image(ColumnRect,int)	O7	Where the k-th image carries a rectangle of column
 Fold.Image(Columns,int)	O7	The k-th image of a set of columns.	
 Fold.Image(Rectangle,int)	O7	The k-th image of a rectangle whose bounds are positions, unrounded.	
 Fold.ImageCell(int,int,int)	O7	The k-th image of a cell, as a cell.	
-Fold.ImageCellRect(int,int,int,int,int)	O7	The k-th image of an inclusive rectangle of cells.	
 Fold.ImageEdge(int[],int)	O7	The edge an edge lands on, each named by the vertex it leaves.	
 Fold.ImageRing(IReadOnlyList<double[]>,int)	O7	The k-th image of a drawn outline, point by point.	
 Fold.ImageTurn(int)	O7	The turn that carries the authored unit onto the k-th image.	
@@ -556,9 +555,9 @@ Rectangle.Spanning(double,double,double,double)	A3	The bounds between two corner
 Rectangle.Width	A3	How far it reaches along x.	
 Rectangle.implicit(ColumnRect)	A3	The bounds of a rectangle of columns, the same numbers.	
 RectilinearUnion	O8	Exact union of axis-aligned integer rectangles into its boundary rings.	geom-direction
-RectilinearUnion.Difference(IReadOnlyList<(intMinX,intMinZ,intMaxX,intMaxZ)>,IReadOnlyList<(intMinX,intMinZ,intMaxX,intMaxZ)>)	O8	The same outlines for the region the rects cover and the minus rectangles do not — one ring per connected patch of the difference, so a subtraction that splits a patch in two yields a ring each and one that erases it yields none.	
-RectilinearUnion.EnclosedVoids(IReadOnlyList<(intMinX,intMinZ,intMaxX,intMaxZ)>,IReadOnlyList<(intMinX,intMinZ,intMaxX,intMaxZ)>?)	O8	The ground the union of rects encircles but no rectangle covers — the enclosed voids an Outlines ring states as solid — as disjoint rectangles, in reading order.	
-RectilinearUnion.Outlines(IReadOnlyList<(intMinX,intMinZ,intMaxX,intMaxZ)>)	O8	Union the rects (each [minX, minZ, maxX, maxZ], integer, min < max) into its disjoint outer boundary rings — one per connected covered patch, each an open list of [x, z] corner vertices (no repeated close), wound CCW, ordered largest patch first.	
+RectilinearUnion.Difference(IReadOnlyList<ColumnRect>,IReadOnlyList<ColumnRect>)	O8	The same outlines for the region the rects cover and the minus rectangles do not — one ring per connected patch of the difference, so a subtraction that splits a patch in two yields a ring each and one that erases it yields none.	
+RectilinearUnion.EnclosedVoids(IReadOnlyList<ColumnRect>,IReadOnlyList<ColumnRect>?)	O8	The ground the union of rects encircles but no rectangle covers — the enclosed voids an Outlines ring states as solid — as disjoint rectangles, in reading order.	
+RectilinearUnion.Outlines(IReadOnlyList<ColumnRect>)	O8	Union the rects (each [minX, minZ, maxX, maxZ], integer, min < max) into its disjoint outer boundary rings — one per connected covered patch, each an open list of [x, z] corner vertices (no repeated close), wound CCW, ordered largest patch first.	
 Reflection	O7	The mirror image across an upright plane facing any way, as a PGM mirror region states one.	
 Reflection.Point(double,double,double,double,double,double)	O7	A point across the plane through (ox, oz) whose normal is (nx, nz); a zero normal leaves it.	
 RegionSpan	A3	The blocks a PGM region's bounds hold, on one axis or over a Rectangle.	
