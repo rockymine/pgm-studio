@@ -113,8 +113,8 @@ ColumnRect.Area	A2	How many columns it holds.
 ColumnRect.Around(ColumnRect)	A2	The smallest rectangle holding both.	
 ColumnRect.Around(IEnumerable<Column>)	A2	The smallest rect holding every one of columns, which must not be empty — the footprint a read of a world's columns is drawn over.	
 ColumnRect.At(int)	A2	The column at a place counted as IndexOf counts it.	
-ColumnRect.Box(int,int)	A2	The blocks of this rect from minY to maxY, both included, as a BlockCuboid, which ends one past its last block.	
 ColumnRect.Between(ColumnRect)	A2	The columns between two rectangles that face each other, over the run both sides share, or null.	
+ColumnRect.Box(int,int)	A2	The blocks of this rect from minY to maxY, both included, as a BlockCuboid, which ends one past its last block.	
 ColumnRect.Cells()	A2	Every column it holds, row by row.	
 ColumnRect.CellsAlongZ()	A2	Every column it holds, one line along z after the other.	
 ColumnRect.CenterX	A2		geom-manifest
@@ -212,9 +212,10 @@ CourseSet.Up()	A4	This set moved one course up, the top course dropping off.
 CourseSet.With(int)	A4	This set with course added.	
 Delaunay	O10	The Delaunay triangles over a set of points, where points on one circle are joined by the diagonal nearest to level.	
 Delaunay.Triangulate(IReadOnlyList<double[]>)	O10	The triangles over points, covering their convex hull.	
-Disc	A7	Questions of a disc about the origin.	
+Disc	A7	A disc on the plan.	
 Disc.HalfChord(double,double)	A7	Half the length of the chord across from the centre.	
 Disc.Holds(double,double,double,bool)	A7	Whether the disc holds the point, its edge included unless edge is false.	
+Disc.HoldsPoint(double,double)	A7	Whether the disc holds the point.	
 DistanceTransform	O6	The exact Euclidean distance from every cell of a dense grid to the nearest source cell, by the separable parabola-envelope sweep (Felzenszwalb–Huttenlocher): one pass along each row, one down each column, linear in the grid.	
 DistanceTransform.Nearest(bool[],int,int)	O6	The index of the source cell nearest each cell of the grid, in the layout ToNearest takes; a source cell answers itself, and a grid with no source answers -1 everywhere.	
 DistanceTransform.ToNearest(bool[],int,int)	O6	The distance, in cells, from each cell of the width by depth grid to the nearest cell of source (row-major, x along a row).	
@@ -744,6 +745,8 @@ TextGrid	out	The parts every text grid draws the same way, so a reader learns on
 TextGrid.Base36(int)	out	A value as one character: 0–9, then a–z for 10 to 35.	
 TextGrid.Frame(StringBuilder,int,int,int,int,int,Func<int,int,char>)	out	The ruler and the rows as one frame: a five-character margin over the ruler, then every row opened with its own z right-aligned in four characters and a space, and one character per column from glyphAt, called with the column then the row.	
 TextGrid.Ruler(StringBuilder,string,int,int,int,string)	out	Two ruler lines over columns columns whose x runs from minX in steps of every.	
+Translation	O7	A move by any distance, as a PGM translate region states one.	
+Translation.Source(double,double)	O7	The point the move carries onto this one.	
 Triangulation	O10	Ear-clipping triangulation of a simple polygon ring (no holes) plus barycentric height interpolation — the TIN surface model for per-vertex (anchor) heights.	
 Triangulation.EarClip(IReadOnlyList<double[]>)	O10	Triangulate poly (an open ring of [x,z] vertices, ≥3) into triangles given as index triples into poly.	
 Triangulation.Interpolate(IReadOnlyList<double[]>,IReadOnlyList<(intA,intB,intC)>,double,double)	O10	Interpolate a height at (px,pz) over the TIN: barycentric blend in the containing triangle, falling back to the nearest vertex's height for points just outside (e.g.	
@@ -785,8 +788,8 @@ UndersideSpec.Seed	out	The noise row, so the underside is the same on every buil
 UndersideSpec.Sheer	out	Ids of shapes on the layer whose outline beside open air is a sheer side: the cells nearest it hang Underside.SheerEdge blocks and Underside.SheerTaper more per block inward, a face that drops far before it narrows.	
 UndersideSpec.Taper	out	Blocks of extra depth per block inward from the rim.	
 Vec3	A9	A point or direction in continuous world space.	
-Vec3.BlocksTo(Vec3)	A9	Every block a straight line from here to to passes through, in order, the block holding this point left out.	
 Vec3.Beside(Vec3,double)	A9	Whether another point lies less than reach away along x and along z, at any height.	
+Vec3.BlocksTo(Vec3)	A9	Every block a straight line from here to to passes through, in order, the block holding this point left out.	
 Vec3.Dot(Vec3)	A9	How far this reaches along a direction of unit length.	
 Vec3.Length	A9		geom-manifest
 Vec3.Moves(double,double)	A9	Where a move by it along the ground carries a point.	

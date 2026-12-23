@@ -17,6 +17,15 @@ public sealed class HalfPlaneTests
     }
 
     [Test]
+    public async Task A_plane_may_state_a_fractional_normal_and_holds_its_own_points()
+    {
+        var half = new HalfPlane(2, 0, 0.5, 0.25);
+        await Assert.That(half.HoldsPoint(2, 0)).IsTrue();
+        await Assert.That(half.HoldsPoint(0, 4.5)).IsTrue();
+        await Assert.That(half.HoldsPoint(0, 3.5)).IsFalse();
+    }
+
+    [Test]
     [MethodDataSource(nameof(Rings))]
     public async Task PGM_holds_exactly_the_blocks_the_studio_draws((int X, int Z)[] corners)
     {

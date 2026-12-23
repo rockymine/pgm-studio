@@ -6,7 +6,7 @@ namespace PgmStudio.Pgm;
 
 using Dict = Dictionary<string, object?>;
 
-/// <summary>The columns a region of the map document covers whatever the height, each tested at its centre as PGM tests a block.</summary>
+/// <summary>What a region of the map document covers, each column tested at its centre as PGM tests a block.</summary>
 public static class RegionFootprint
 {
     // PGM refuses a region that holds itself; a document edited by hand may still state one.
@@ -42,9 +42,9 @@ public static class RegionFootprint
         {
             case "rectangle" or "cuboid":
                 return (Corners(region) ?? Corners(DocAccess.DictOf(region, "bounds_2d"))) is { } rect ? rect.Covers : null;
-            case "circle": return Disc(region, "center", edge: true);
-            case "sphere": return Disc(region, "origin", edge: true);
-            case "cylinder": return Disc(region, "base", edge: false);
+            case "circle": return Round(region, "center", edge: true);
+            case "sphere": return Round(region, "origin", edge: true);
+            case "cylinder": return Round(region, "base", edge: false);
             case "block":
             {
                 var column = Column.Holding(At(region, "position", "x"), At(region, "position", "z"));
@@ -86,8 +86,8 @@ public static class RegionFootprint
             case "translate":
             {
                 if (Inner(region.GetValueOrDefault("source_id")) is not { } source) return null;
-                double byX = At(region, "offset", "x"), byZ = At(region, "offset", "z");
-                return (x, z) => source(x - byX, z - byZ);
+                var move = new Translation(At(region, "offset", "x"), At(region, "offset", "z"));
+                return (x, z) => move.Source(x, z) is var from && source(from.X, from.Z);
             }
             case "reference": return Inner(region.GetValueOrDefault("ref_id"));
             default: return null;
@@ -107,15 +107,14 @@ public static class RegionFootprint
     }
 
     // PGM counts a point on the rim in for a circle and a sphere, and out for a cylinder.
-    private static Func<double, double, bool>? Disc(Dict region, string centre, bool edge)
+    private static Func<double, double, bool>? Round(Dict region, string centre, bool edge)
     {
         if (Number(region, "radius") is not { } radius) return null;
-        double atX = At(region, centre, "x"), atZ = At(region, centre, "z");
-        return (x, z) => PgmStudio.Geom.Disc.Holds(radius, x - atX, z - atZ, edge);
+        return new Disc(At(region, centre, "x"), At(region, centre, "z"), radius, edge).HoldsPoint;
     }
 
     private static Func<double, double, bool>? Half(double originX, double originZ, double normalX, double normalZ) =>
-        normalX == 0 && normalZ == 0 ? null : (x, z) => normalX * (x - originX) + normalZ * (z - originZ) >= 0;
+        normalX == 0 && normalZ == 0 ? null : new HalfPlane(originX, originZ, normalX, normalZ).HoldsPoint;
 
     /// <summary>The finite bounds an entry states under <c>min</c> and <c>max</c>, or null.</summary>
     /// <param name="stated">The entry.</param>
@@ -139,6 +138,6 @@ public static class RegionFootprint
 
     private static double At(Dict region, string point, string axis) => Number(region.GetValueOrDefault(point), axis) ?? 0;
 
-    private static double? Number(object? entry, string field) => 
+    private static double? Number(object? entry, string field) =>
         (entry as Dict)?.GetValueOrDefault(field) is { } stated ? Coord.Decode(stated) : null;
 }

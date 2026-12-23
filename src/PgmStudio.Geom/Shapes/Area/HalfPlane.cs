@@ -3,15 +3,15 @@ namespace PgmStudio.Geom;
 /// <summary>A PGM <c>half</c> region seen from above: every point on the side its normal points to, the plane included.</summary>
 /// <param name="OriginX">The x of a point on the plane.</param>
 /// <param name="OriginZ">The z of a point on the plane.</param>
-/// <param name="NormalX">The normal's x, in lowest terms.</param>
-/// <param name="NormalZ">The normal's z, in lowest terms.</param>
-public readonly record struct HalfPlane(double OriginX, double OriginZ, int NormalX, int NormalZ)
+/// <param name="NormalX">The normal's x.</param>
+/// <param name="NormalZ">The normal's z.</param>
+public readonly record struct HalfPlane(double OriginX, double OriginZ, double NormalX, double NormalZ)
 {
     /// <summary>Whether PGM holds the point, by its own arithmetic: unit normal, then <c>n · p ≥ n · origin</c>.</summary>
     public bool HoldsPoint(double x, double z)
     {
         // PGM HalfspaceRegion: the normal is normalized once and the offset is its dot with the origin.
-        var length = Math.Sqrt((double)NormalX * NormalX + (double)NormalZ * NormalZ);
+        var length = Math.Sqrt(NormalX * NormalX + NormalZ * NormalZ);
         double unitX = NormalX / length, unitZ = NormalZ / length;
         return unitX * x + unitZ * z >= unitX * OriginX + unitZ * OriginZ;
     }

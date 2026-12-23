@@ -411,12 +411,6 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
       a room four times per block and keeps its own list, `SeenThrough`, of blocks a camera sees through. Ask
       `Sight.FirstBlocker` and `BlockRead.StopsSight` instead, and drop the list. Another camera can be picked, so show
       the views before and after to the author.
-- [ ] **RP164 — PGM's region tests seen from above belong in Geom.** `RegionFootprint` in Pgm subtracts coordinates by hand
-      for a moved region, a disc round a centre and a half region. Give Geom the three: `HalfPlane` with a real normal in
-      place of whole numbers, a disc round a centre with its edge in or out, and a moved region. Keep `HalfPlane`, which
-      follows PGM's own arithmetic. Tried in place of the hand-written half, it gave the same columns for every region of
-      516 map files. Made-up planes with odd normals differed in some columns, probably those exactly on the plane. Show
-      that the editable columns of every stored map stay the same for all three.
 - [ ] **RP167 — Two answers to which columns a line passes.** `Column.PassedTo` reads a line three times a step and names
       the columns a jump passes over; `Shape.Centreline` answers the same question for a drawn line. For the jumps of a
       walk the two name other columns in 16 of 80 offsets. Keep one. It changes which jumps are possible, so draw those 16
@@ -529,7 +523,7 @@ server's backups.
 `ResizedRegion`) moves a block-bounded static child's bounds out to `oldMin − min` and `oldMax + max` — `min` and
 `max` read as fractions of the old size when `relative` — and stretches the child onto that box axis by axis, so a
 circle becomes an ellipse rather than a ring around it. The parser does not read it, and `MapParser.EnsureSupported`
-refuses the five corpus maps using it. Read it with that stretch in `RegionParser`, `RegionFootprint` and `RegionGeometry2d`, and take
+refuses the five corpus maps using it. Read it with that stretch in `RegionParser` and `RegionFootprint`, and take
 it off the refused list. `docs/pgm/supported-maps.md`.
 
 - [ ] **RP155 — The plan migration writes a kind of piece that no longer exists.** `M0110/BoardCompiler.cs` builds each
