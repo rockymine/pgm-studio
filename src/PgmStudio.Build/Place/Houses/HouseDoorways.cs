@@ -6,6 +6,9 @@ namespace PgmStudio.Build.Houses;
 /// <summary>Where the doorways of a house are cut.</summary>
 public static class HouseDoorways
 {
+    /// <summary>The least courses of a doorway no room states.</summary>
+    public const int LeastHeight = 3;
+
     /// <summary>The given doors carried onto the walls, or one in the middle of the front.</summary>
     public static IReadOnlyList<WallOpening> Of(
         IReadOnlyList<RoomDoor>? doors, HouseStyle style, BuildingPlan body, WallSegment? front)

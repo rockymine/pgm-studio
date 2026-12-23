@@ -52,7 +52,7 @@ public sealed class HouseDesign
         Openings = HouseDoorways.Of(doors, style, Body, FrontWall);
         Storeys = Settle();
         DoorHeight = Math.Min(
-            doors is { Count: > 0 } ? style.Doorway.Height : Math.Max(3, style.Doorway.Height), Math.Max(1, Storeys[0].Style.Headroom));
+            doors is { Count: > 0 } ? style.Doorway.Height : Math.Max(HouseDoorways.LeastHeight, style.Doorway.Height), Math.Max(1, Storeys[0].Style.Headroom));
         Roof = new HouseRoof(this);
     }
 

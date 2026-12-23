@@ -23,23 +23,11 @@ namespace PgmStudio.Build.Reading;
 /// </summary>
 public static class RoomStyleScope
 {
-    /// <summary>The pair a map binds, <b>either of which may be none</b> — a pad on open ground rather than a
-    /// building over it, which is what a spawn on a plateau the plan already shaped often wants to be.
-    ///
-    /// <para>Three answers, because absent and none are different questions. A snapshot that is absent — or
-    /// unreadable, since it is a hand-editable leaf — falls back to that kind's bedrock box, so a sketch
-    /// that never opened the step exports the shipped rooms. A snapshot that is explicitly null asked for no
-    /// building, and gets none.</para>
-    ///
-    /// <para>A binding is a wish: whether a shell actually stands is the room's, resolved per footprint
-    /// (<see cref="RoomFrameRules.FootprintTooSmall"/>), and the stampers read the frame's wall rather than
-    /// this pair.</para></summary>
-    public static RoomShells StylesOf(string layoutJson)
-        => StylesOf(SketchLayout.Parse(layoutJson));
-
-    public static RoomShells StylesOf(SketchLayout? layout)
+    /// <summary>The shells a map binds: null asks for open ground, an absent or unreadable one is the bedrock box.</summary>
+    /// <param name="layoutJson">The layout that binds them, or null for a map without one.</param>
+    public static RoomShells StylesOf(string? layoutJson)
     {
-        var bound = layout?.RoomStyles;
+        var bound = layoutJson is null ? null : SketchLayout.Parse(layoutJson)?.RoomStyles;
         return new RoomShells(Shell(bound?.Wool, HouseStyle.Wool), Shell(bound?.Spawn, HouseStyle.Spawn));
     }
 

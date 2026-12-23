@@ -108,9 +108,11 @@ public readonly record struct RoofSpot(RoofField Roof, Column At)
 
     private RoofSpot? Beside(Side side) => Roof.Plan.InFrom(side, At) > 0 ? new(Roof, At.Toward(side)) : null;
 
+    private const int QuarterOfSpan = 4;
+
     private int Gambrel(int inward, int step)
     {
-        var breaks = Math.Max(1, (Roof.RidgeAlongX ? Roof.Walls.Depth : Roof.Walls.Width) / 4);
+        var breaks = Math.Max(1, (Roof.RidgeAlongX ? Roof.Walls.Depth : Roof.Walls.Width) / QuarterOfSpan);
         return inward <= breaks ? inward * (step + 1) : breaks * (step + 1) + (inward - breaks) * step;
     }
 

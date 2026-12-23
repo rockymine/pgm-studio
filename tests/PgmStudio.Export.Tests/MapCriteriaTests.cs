@@ -17,7 +17,7 @@ public sealed class MapCriteriaTests
 
     private static readonly string[] Pinned = 
     [
-        "PgmStudio.Build/Place/HouseOperations.cs", "PgmStudio.Build/Place/PropOperations.cs", "PgmStudio.Build/Place/PropSeating.cs", "PgmStudio.Build/Dressing/GroundClaims.cs",
+        "PgmStudio.Build/Place/HouseOperations.cs", "PgmStudio.Build/Place/HouseSite.cs", "PgmStudio.Build/Place/PropOperations.cs", "PgmStudio.Build/Place/PropSeating.cs", "PgmStudio.Build/Dressing/GroundClaims.cs",
         "PgmStudio.Export/ClaimRaster.cs", "PgmStudio.Analysis/Playability/Traversability.cs", "PgmStudio.Analysis/Playability/KitReach.cs",
         "PgmStudio.Analysis/Playability/DeadGround.cs", "PgmStudio.Analysis/Scan/ImportedWalk.cs",
     ];

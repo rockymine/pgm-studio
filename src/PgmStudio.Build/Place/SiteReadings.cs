@@ -90,6 +90,10 @@ public static class SiteReadings
             [.. (intent.Meta?.Authors ?? []).Select(author => author.Name).Where(name => !string.IsNullOrWhiteSpace(name))], intent.Gamemodes));
     }
 
+    /// <summary>A building on the floor its site gives it, with its door cut where it fronts, or nothing without ground.</summary>
+    public static SiteReading? House(BuildSite site, Piece piece) =>
+        HouseSite.Of(site.Dressing.Context, piece) is { Bare: null } read ? At(piece, read.FloorY, read.Stated) : null;
+
     /// <summary>The lowest course from <paramref name="wanted"/> up with nothing standing in it or over it within <paramref name="footprint"/>.</summary>
     public static int ClearFloorAt(VoxelWorld world, ColumnRect footprint, int wanted) =>
         Columns.Of(footprint).Select(cell => BlockRead.Top(world, cell.X, cell.Z)?.At.Y + 1 ?? wanted).Append(wanted).Max();

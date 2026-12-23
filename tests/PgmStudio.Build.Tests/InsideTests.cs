@@ -34,7 +34,7 @@ public sealed class InsideTests
     private static void Place(VoxelWorld world, WorldProvenance record)
     {
         var stated = new StatedHouse(new BuildingPlan(Walls), Floor, HouseStyle.Wool with { Doorway = HouseStyle.Wool.Doorway with { Door = DoorMaterial.Web } });
-        HouseRecipe.Place(world, record, new Piece(House, HouseRecipe.PlacementOf(stated, default)), stated, default);
+        Placer.Place(world, record, HouseRecipe.Build(stated), stated.PlacedBy(), House);
     }
 
     private static IEnumerable<(int X, int Y, int Z)> Room => Walls.Grown(-1).Cells().Select(cell => (cell.X, Floor + 1, cell.Z));

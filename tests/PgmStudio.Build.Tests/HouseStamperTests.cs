@@ -2125,7 +2125,7 @@ public sealed class HouseStamperTests
                         var world = new VoxelWorld();
                         var carry = fold.Images(default).ElementAt(k);
                         var house = StatedHouse.OfRoom(room, [], FloorY, named.Style, -1, carry);
-                        HouseRecipe.Place(world, new WorldProvenance(), new Piece(new PieceId(PieceKinds.Spawn, "spawn", k), HouseRecipe.PlacementOf(house, carry)), house, carry);
+                        Placer.Place(world, new WorldProvenance(), HouseRecipe.Build(house), house.PlacedBy(carry), new PieceId(PieceKinds.Spawn, "spawn", k));
                         return world;
                     }
                 }

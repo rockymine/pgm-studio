@@ -1,176 +1,78 @@
-using PgmStudio.Build.Reading;
-using PgmStudio.Criteria;
-using PgmStudio.Measures;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Houses;
-using PgmStudio.Build.Stamping;
-using PgmStudio.Geom;
+using PgmStudio.Build.Reading;
+using PgmStudio.Criteria;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
+using PgmStudio.Measures;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
-using RoomDoor = PgmStudio.Intent.RoomDoor;
 using static PgmStudio.Build.PropAnswers;
 
 namespace PgmStudio.Build;
 
-/// <summary>Places buildings: judges the site of every copy, digs it level and stamps the house.</summary>
+/// <summary>Places buildings: reads the site of every copy, digs it level and lays the recipe.</summary>
 public static class HouseOperations
 {
-    private const string Word = "building";
-
-    private readonly record struct SeatedHouse(Piece Piece, Frame Carry, BuildingPlan Plan, IReadOnlyList<(int X, int Z)> Covered, int FloorY);
-
-    private readonly record struct Excavation(int FloorY, int Columns, int Blocks, int Deepest, (int X, int Z) At);
-
     /// <summary>Places a building and its copies, or none and an answer.</summary>
-    public static void House(DressingSite site, PropCopies<HouseProp> copies)
+    public static void House(BuildSite site, PropCopies<HouseProp> copies)
     {
-        var house = copies.Prop;
-        if (Planned(site, house) is not { } plan) return;
-        site.Answers.AddRange(house.Check().Select(finding => finding with { Message = $"{Word} '{house.Id}': {finding.Message}", Subjects = [house.Id] }));
-        var claims = site.Claims(copies);
-        var seats = new List<SeatedHouse>(copies.Pieces.Count);
-        foreach (var (piece, carry) in copies.Pieces.Zip(copies.Carries))
+        var (dressing, house) = (site.Dressing, copies.Prop);
+        if (!Builds(dressing, house)) return;
+        dressing.Answers.AddRange(house.Check().Select(finding => finding with { Message = $"{HouseSite.Word} '{house.Id}': {finding.Message}", Subjects = [house.Id] }));
+        var claims = dressing.Claims(copies);
+        var seats = copies.Pieces.Select(piece => HouseSite.Of(dressing.Context, piece)!).ToList();
+        if ((seats.Select(seat => seat.Declines(dressing.Context, claims, dressing.Answers)).FirstOrDefault(decline => decline is not null)
+            ?? Closes(dressing, house, seats)) is { } declined)
         {
-            var image = plan.CarriedBy(carry);
-            var covered = Covered(image, house.Style);
-            if (Declines(site, house, claims, image, covered, out var floorY) is { } decline)
-            {
-                site.Answers.Add(decline);
-                return;
-            }
-            seats.Add(new SeatedHouse(piece, carry, image, covered, floorY));
-        }
-        if (Closes(site, house, seats) is { } closed)
-        {
-            site.Answers.Add(closed);
+            dressing.Answers.Add(declined);
             return;
         }
 
-        var deepest = seats.Select(seat => Raise(site, house, plan, seat)).ToList().MaxBy(dug => dug.Deepest);
-        site.Count(PieceKinds.House, seats.Count);
-        if (deepest.Deepest > DressingLimits.SettleDepth)
-            site.Answers.Add(Said(DressingRules.SiteDug, house,
-                $"digs its site {Wording.Count(deepest.Deepest, "block", "blocks")} deep at "
-                + $"({deepest.At.X}, {deepest.At.Z}), more than {DressingLimits.SettleDepth} blocks, with its floor "
-                + $"at y{deepest.FloorY}, {Wording.Count(deepest.Columns, "column", "columns")} carved and "
-                + $"{Wording.Count(deepest.Blocks, "block", "blocks")} of ground removed"));
+        var dug = seats.Select(seat => Raise(site, seat)).ToList();
+        dressing.Count(PieceKinds.House, seats.Count);
+        if (dug.MaxBy(digging => digging.Deepest) is { Complaint: { } deep }) dressing.Answers.Add(deep);
     }
 
-    private static Finding Said(string rule, HouseProp house, string what) =>
-        new(rule, $"{Word} '{house.Id}' {what}", Severity.Complaint, Subjects: [house.Id]);
-
-    private static BuildingPlan? Planned(DressingSite site, HouseProp house)
+    private static bool Builds(DressingSite site, HouseProp house)
     {
         if (house.Plan() is not { } plan)
         {
             site.Answers.AddRange(house.Check().Refusals.Select(refusal =>
                 refusal with
                 {
-                    Message = $"{Word} '{house.Id}' makes no building: {refusal.Message}", Severity = Severity.Decline, Field = null, Subjects = [house.Id],
+                    Message = $"{HouseSite.Word} '{house.Id}' makes no building: {refusal.Message}", Severity = Severity.Decline, Field = null, Subjects = [house.Id],
                 }));
-            return null;
+            return false;
         }
-        if (StatedCheck.Declines(SizeCriteria.HouseWideEnough, new StatedRect(LayoutRoles.HousePlan, plan.Bounds, Name: house.Id)) is not { } narrow) return plan;
+        if (StatedCheck.Declines(SizeCriteria.HouseWideEnough, new StatedRect(LayoutRoles.HousePlan, plan.Bounds, Name: house.Id)) is not { } narrow) return true;
         site.Answers.Add(narrow);
-        return null;
+        return false;
     }
 
-    private static Finding? Declines(DressingSite site, HouseProp house, GroundClaims.LayerClaims claims, BuildingPlan plan,
-        IReadOnlyList<(int X, int Z)> covered, out int floorY)
+    private static Finding? Closes(DressingSite site, HouseProp house, List<HouseSite> seats)
     {
-        var (context, cells) = (site.Context, plan.Cells.Select(cell => (cell.X, cell.Z)).ToList());
-        var (lowest, highest, bare) = SiteLevel.Read(context.GroundFor(house), cells);
-        floorY = lowest - 1;
-
-        if (First(cells, cell => !context.AllowsProp(cell.X, cell.Z)) is { } crowded
-            && TurnsAway(On(ObjectiveRules.PropInClearance, crowded, "inside the clearance of an objective"), site.Answers, out var inClearance))
-            return inClearance;
-        if (First(cells, cell => context.KeptClearAt(cell.X, cell.Z) == KeepOut.Approach) is { } lane
-            && TurnsAway(On(DressingRules.KeptClear, lane, KeptFor(KeepOut.Approach)), site.Answers, out var inApproach))
-            return inApproach;
-        if (First(covered, cell => claims.At(cell.X, cell.Z) is { } held && Overlaps.Of(new Claimant(PieceKinds.House), held.Kind) != Overlap.Shares) is { } taken)
-            return On(DressingRules.GroundTaken, taken, HeldBy(claims.At(taken.X, taken.Z)));
-        if (bare is { } column)
-            return Declined(DressingRules.NoGround, house.Id, Word, $"has no ground under ({column.X}, {column.Z}), a cell inside its footprint");
-        if (lowest is int.MaxValue or < 2)
-            return Declined(DressingRules.NoGround, house.Id, Word, "has no ground under any of its cells");
-        var (rise, buries) = (highest - lowest, SiteLevel.Limit(house.Style));
-        return rise >= buries && TurnsAway(Declined(DressingRules.SiteNotLevel, house.Id, Word,
-                $"stands on ground that rises {Wording.Count(rise, "block", "blocks")} across "
-                + $"its footprint, at least {Wording.Count(buries, "block", "blocks")}"), site.Answers, out var notLevel)
-            ? notLevel : null;
-
-        Finding On(string rule, (int X, int Z) cell, string what) => Declined(rule, house.Id, Word, $"stands on ({cell.X}, {cell.Z}), {what}");
-    }
-
-    private static (int X, int Z)? First(IEnumerable<(int X, int Z)> cells, Func<(int X, int Z), bool> among) =>
-        cells.Where(among).Select(cell => ((int X, int Z)?)cell).FirstOrDefault();
-
-    private static Finding? Closes(DressingSite site, HouseProp house, List<SeatedHouse> seats)
-    {
-        foreach (var footprint in seats.Select(seat => seat.Covered.ToHashSet()))
+        foreach (var footprint in seats.Select(seat => seat.Covered.Select(cell => (cell.X, cell.Z)).ToHashSet()))
             foreach (var (road, paving) in site.Roads)
                 if (RouteCrossing.Crosses(paving, footprint)
-                    && TurnsAway(Declined(DressingRules.RouteCrossed, house.Id, Word,
+                    && TurnsAway(Declined(DressingRules.RouteCrossed, house.Id, HouseSite.Word,
                         $"overlaps road '{road}' and leaves it in more separate runs than before"), site.Answers, out var crossed))
                     return crossed;
         return site.Ways is { HasRoutes: true } ways
-            && ways.Admit(house.Id, [.. seats.SelectMany(seat => seat.Covered).Distinct()]) is { } closed
+            && ways.Admit(house.Id, [.. seats.SelectMany(seat => seat.Covered).Distinct().Select(cell => (cell.X, cell.Z))]) is { } closed
             && TurnsAway(closed, site.Answers, out _) ? closed : null;
     }
 
-    private static Excavation Raise(DressingSite site, HouseProp house, BuildingPlan authored, SeatedHouse seat)
+    private static SiteDig Raise(BuildSite site, HouseSite seat)
     {
-        var (world, plan, floorY) = (site.World, seat.Plan, seat.FloorY);
-        var laying = new Laying(world);
-        var dug = Excavate(laying, seat.Piece.Id, site.Context.GroundFor(house), plan, floorY);
-        laying.Lay(site.Log, BuildOperations.Change);
-
-        var before = Standing(world, seat.Covered);
-        var doors = house.Front is { } front ? Doorway(house.Style, authored, front) : null;
-        var stated = new StatedHouse(authored, floorY, house.Style, Doors: doors);
-        HouseRecipe.Place(world, site.Log, seat.Piece with { Placement = HouseRecipe.PlacementOf(stated, seat.Carry) }, stated, seat.Carry);
-        site.Stamps.Add(new PropStamp(seat.Piece.Id, [.. Standing(world, seat.Covered).Except(before)]));
-        site.Raise(seat.Piece, listed: false);
-        return dug;
-    }
-
-    private static List<LaidBlock> Standing(VoxelWorld world, IReadOnlyList<(int X, int Z)> columns) =>
-        [.. columns.SelectMany(column => Enumerable.Range(0, VoxelWorld.MaxHeight)
-            .Select(y => (Y: y, Block: world.GetBlock(column.X, y, column.Z)))
-            .Where(at => at.Block.Id != Blocks.Air)
-            .Select(at => new LaidBlock(column.X, at.Y, column.Z, at.Block.Id, at.Block.Data)))];
-
-    private static IReadOnlyList<(int X, int Z)> Covered(BuildingPlan plan, HouseStyle style) =>
-        [.. plan.Wings.SelectMany(wing => HouseStamper.StampedCells(wing.Rect, style).Cells()).Distinct().Select(at => (at.X, at.Z))];
-
-    private static Excavation Excavate(Laying world, PieceId piece, IReadOnlyDictionary<(int X, int Z), int> ground, BuildingPlan plan, int floorY)
-    {
-        var dug = new Excavation(floorY, 0, 0, 0, default);
-        foreach (var (x, z) in plan.Cells)
-        {
-            if (!ground.TryGetValue((x, z), out var top) || DressingPalette.IsStamp(world.GetBlock(x, top - 1, z).Id)) continue;
-            var removed = 0;
-            for (var y = Math.Max(1, floorY + 1); y < Math.Min(top, VoxelWorld.MaxHeight); y++)
-            {
-                if (world.GetBlock(x, y, z).Id != Blocks.Air) removed++;
-                world.Set(piece, x, y, z, Blocks.Air);
-            }
-            if (removed == 0) continue;
-            dug = dug with { Columns = dug.Columns + 1, Blocks = dug.Blocks + removed };
-            if (removed > dug.Deepest) dug = dug with { Deepest = removed, At = (x, z) };
-        }
-        return dug;
-    }
-
-    private static IReadOnlyList<RoomDoor> Doorway(HouseStyle style, BuildingPlan plan, Side front)
-    {
-        var centreTwice = HouseDoorways.TwiceMiddle(plan, front);
-        return plan.WallFacing(front, centreTwice / 2) is { } wall
-            && HouseDoorways.Fit(wall, style.Doorway.CutWidth, centreTwice) is { } fitted
-            ? [new RoomDoor(front, fitted.Lo, fitted.Width)]
-            : [];
+        var (dressing, dig, house) = (site.Dressing, seat.Digs(site.World), seat.Piece.Id);
+        if (dig.Cleared.Count > 0)
+            Commit.Write(site.World, site.Log, BuildOperations.Change, house, [(null, [.. dig.Cleared.Select(place => new LaidBlock(place.X, place.Y, place.Z, Blocks.Air, 0))])]);
+        site.Lay(seat.Piece);
+        dressing.Stamps.Add(new PropStamp(house, [.. BlockRead.Among(site.World, site.Log.BlocksOf(house)
+            .SelectMany(column => column.Value.Courses().Select(y => (column.Key.X, y, column.Key.Z))), _ => true)
+            .Select(block => new LaidBlock(block.At.X, block.At.Y, block.At.Z, block.Id, block.Data))]));
+        dressing.Raise(seat.Piece, listed: false);
+        return dig;
     }
 }
