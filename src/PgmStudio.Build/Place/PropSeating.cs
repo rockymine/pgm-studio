@@ -17,13 +17,14 @@ namespace PgmStudio.Build;
 /// <param name="Id">The block id.</param>
 /// <param name="Data">The block data.</param>
 /// <param name="Buried">Whether it may replace ground.</param>
-public readonly record struct PropBlock(int X, int Y, int Z, int Id, int Data, bool Buried)
+/// <param name="Part">The part it belongs to, null for a prop of one part.</param>
+public readonly record struct PropBlock(int X, int Y, int Z, int Id, int Data, bool Buried, string? Part = null)
 {
     /// <summary>The block turned about the anchor.</summary>
     public PropBlock Turned(Turn turn)
     {
         var block = new LaidBlock(X, Y, Z, Id, Data).At(new Frame(default, turn), _ => 0);
-        return new PropBlock(block.X, block.Y, block.Z, block.Id, block.Data, Buried);
+        return this with { X = block.X, Z = block.Z, Data = block.Data };
     }
 }
 
@@ -72,7 +73,7 @@ public static class PropSeating
         }
         var asked = copies.Pieces.Zip(seats, (piece, seat) => (piece, Commit.Step(site.Log, BuildOperations.Place, piece.Id,
             [(null, [.. seat.Body.Where(block => Lands(site, seat.At(block), block, wades, BlockRead.Of(site.World, seat.At(block).X, seat.At(block).Y, seat.At(block).Z).Id)).Select(seat.At)])]))).ToList();
-        if (Asking.Loses(site.Log, asked) is { } lost)
+        if (Asking.Loses(site.Log, asked, [], site.Answers) is { } lost)
         {
             site.Answers.Add(lost);
             return PlacedCopies.None;
@@ -88,9 +89,8 @@ public static class PropSeating
     /// <param name="owning">For each copy, the first copy that stands on its anchor.</param>
     /// <param name="wades">Whether it may stand in water.</param>
     /// <param name="whole">Whether blocks that do not land are kept as a stamp.</param>
-    /// <param name="foot">The course of the body that is its foot, or null.</param>
     public static PlacedCopies Land<T>(DressingSite site, PropCopies<T> copies, GroundClaims.LayerClaims claims, List<SeatedCopy> seats,
-        IReadOnlyList<int> owning, bool wades = false, bool whole = false, int? foot = null) where T : PlacedProp
+        IReadOnlyList<int> owning, bool wades = false, bool whole = false) where T : PlacedProp
     {
         var covered = new List<List<(int X, int Z)>>();
         var stamped = new List<List<LaidBlock>>();
@@ -118,7 +118,7 @@ public static class PropSeating
                     if (!whole) clipped.Add(new ClippedBlock(owner, x, y, z, part.Id, there));
                     continue;
                 }
-                laying.Set(copies.Id.At(owner), x, y, z, part.Id, part.Data, part.Y == foot ? StampParts.Foot : null);
+                laying.Set(copies.Id.At(owner), x, y, z, part.Id, part.Data, part.Part);
                 if (wades) claims.ClaimThroughFluid(x, z);
                 else claims.Claim(x, z);
                 cells.Add((x, z));
@@ -143,7 +143,7 @@ public static class PropSeating
                 worst = (severed, blocked, landed.Count, wanted.Count, stoppedAt);
         }
 
-        var buried = worst.Wanted > 0 && worst.Blocked >= worst.Wanted * DressingLimits.ClipBlockedShare;
+        var buried = seats.All(seat => seat.Body.All(block => block.Part is null)) && worst.Wanted > 0 && worst.Blocked >= worst.Wanted * DressingLimits.ClipBlockedShare;
         if (!whole && (worst.Severed >= DressingLimits.ClipSevered || buried))
         {
             var broken = new List<string>();

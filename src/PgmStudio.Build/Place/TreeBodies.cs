@@ -8,18 +8,13 @@ namespace PgmStudio.Build;
 /// <summary>The blocks of trees and of copied bodies, offset from the block they stand on.</summary>
 public static class TreeBodies
 {
-    /// <summary>Every block of a tree.</summary>
+    /// <summary>Every block of a tree, each under its foot, its trunk or its crown.</summary>
     public static List<PropBlock> Of(TreeProp tree)
     {
-        if (tree.Style.Form == TreeForm.Copied) return Copied(tree.Style.BodyCells);
-        var built = Template(tree);
-        var (wood, timber) = (built.Wood.ToHashSet(), tree.Style.Timber);
-        return
-        [
-            .. wood.Select(at => new PropBlock(at.X, at.Y, at.Z, timber.LogId, timber.LogData | DressingPalette.LogAllBark, Buried: false)),
-            .. built.Leaves.Where(at => !wood.Contains(at))
-                .Select(at => new PropBlock(at.X, at.Y, at.Z, timber.LeafId, timber.LeafData | DressingPalette.LeafNoDecay, Buried: false)),
-        ];
+        var blocks = tree.Style.Form == TreeForm.Copied ? Parted(Copied(tree.Style.BodyCells)) : Grown(tree);
+        if (blocks.Count == 0) return blocks;
+        var lowest = blocks.Min(block => block.Y);
+        return blocks.ConvertAll(block => block.Y == lowest ? block with { Part = StampParts.Foot } : block);
     }
 
     /// <summary>Every block of a copied body but its air, its leaves kept from decaying.</summary>
@@ -34,6 +29,33 @@ public static class TreeBodies
             ? tree.Style.BodyCells.Where(at => IsLeaf(at.Id)).Select(at => (at.X, at.Y, at.Z))
             : Template(tree).Leaves;
         return leaves.Select(leaf => new Column(leaf.X, leaf.Z).DistanceTo(default)).DefaultIfEmpty(0).Max();
+    }
+
+    private static List<PropBlock> Grown(TreeProp tree)
+    {
+        var (built, timber) = (Template(tree), tree.Style.Timber);
+        PropBlock Wood((int X, int Y, int Z) at, string part) =>
+            new(at.X, at.Y, at.Z, timber.LogId, timber.LogData | DressingPalette.LogAllBark, Buried: false, part);
+        return
+        [
+            .. built.Trunk.Distinct().Select(at => Wood(at, StampParts.Trunk)),
+            .. built.Limbs.Select(at => Wood(at, StampParts.Crown)),
+            .. built.Leaves.Select(at => new PropBlock(at.X, at.Y, at.Z, timber.LeafId, timber.LeafData | DressingPalette.LeafNoDecay,
+                Buried: false, StampParts.Crown)),
+        ];
+    }
+
+    private static List<PropBlock> Parted(List<PropBlock> body)
+    {
+        var wood = body.Where(block => !IsLeaf(block.Id)).Select(block => (block.X, block.Y, block.Z)).ToHashSet();
+        var foot = body.Select(block => block.Y).DefaultIfEmpty(0).Min();
+        var underLeaves = body.Where(block => IsLeaf(block.Id)).Select(block => block.Y).DefaultIfEmpty(int.MaxValue).Min();
+        var stacked = wood.Where(at => at.Y == foot)
+            .SelectMany(at => Enumerable.Range(0, wood.Count).Select(up => (at.X, at.Y + up, at.Z)).TakeWhile(wood.Contains)).ToHashSet();
+        return body.ConvertAll(block => block with
+        {
+            Part = !IsLeaf(block.Id) && (block.Y < underLeaves || stacked.Contains((block.X, block.Y, block.Z))) ? StampParts.Trunk : StampParts.Crown,
+        });
     }
 
     private static TemplateTree Template(TreeProp tree) =>

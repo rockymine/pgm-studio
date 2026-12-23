@@ -9,11 +9,26 @@ public static class LossCriteria
     /// <summary>The share of its blocks a prop may lose to other pieces.</summary>
     public const double PropLoss = 0.33;
 
-    /// <summary>A tree, boulder, house, schematic or cloud loses at most the share <see cref="PropLoss"/> of its blocks to other pieces.</summary>
+    /// <summary>The share of its crown a tree may lose without a complaint.</summary>
+    public const double CrownLoss = 0.5;
+
+    /// <summary>A boulder, house, schematic or cloud loses at most the share <see cref="PropLoss"/> of its blocks to other pieces.</summary>
     public static readonly Criterion PropKeepsItsBlocks = new("prop keeps its blocks", CriteriaGroups.Pieces,
-        "A tree, boulder, house, schematic or cloud loses at most the share PropLoss of its blocks to other pieces.", Subject.Map with { Only = [PieceKinds.Tree, PieceKinds.Boulder, PieceKinds.House, PieceKinds.Schematic, PieceKinds.Cloud] },
+        "A boulder, house, schematic or cloud loses at most the share PropLoss of its blocks to other pieces.", Subject.Map with { Only = [PieceKinds.Boulder, PieceKinds.House, PieceKinds.Schematic, PieceKinds.Cloud] },
         new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Ratio, MeasuredPlaces.LostByAProp),
         Severity.Decline, [Limit.Most(nameof(PropLoss), PropLoss, MeasureUnit.Share)]);
+
+    /// <summary>A tree keeps every block of its trunk.</summary>
+    public static readonly Criterion TreeKeepsItsTrunk = new("tree keeps its trunk", CriteriaGroups.Pieces,
+        "Other pieces take no block of a tree's trunk.", Subject.Map with { Only = [PieceKinds.Tree] },
+        new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Ratio, MeasuredPlaces.LostByAProp),
+        Severity.Decline, [Limit.Most("trunk lost", 0, MeasureUnit.Share)], Against: StampParts.Trunk);
+
+    /// <summary>A tree loses at most the share <see cref="CrownLoss"/> of its crown to other pieces.</summary>
+    public static readonly Criterion TreeKeepsItsCrown = Criterion.Complaint("tree keeps its crown", CriteriaGroups.Pieces,
+        "A tree loses at most the share CrownLoss of its crown to other pieces.", Subject.Map with { Only = [PieceKinds.Tree] },
+        new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Ratio, MeasuredPlaces.LostByAProp),
+        Limit.Most(nameof(CrownLoss), CrownLoss, MeasureUnit.Share)) with { Against = StampParts.Crown };
 
     /// <summary>A tree, boulder or schematic keeps a block of its foot.</summary>
     public static readonly Criterion TreeKeepsItsFoot = Criterion.Complaint("tree keeps its foot", CriteriaGroups.Pieces,
@@ -26,6 +41,9 @@ public static class LossCriteria
         "The inside and the doors of a house or room hold no block of another piece, save of its own, a goal, equipment or a chest.", Subject.Each(null, StampParts.House),
         new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.Foreign), Limit.Most("foreign blocks", 0, MeasureUnit.Count, "blocks"));
 
+    /// <summary>The criteria on what a prop loses, asked at its placement too.</summary>
+    public static readonly IReadOnlyList<Criterion> OfProps = [PropKeepsItsBlocks, TreeKeepsItsTrunk, TreeKeepsItsCrown, TreeKeepsItsFoot];
+
     /// <summary>Every criterion on what one piece takes from another.</summary>
-    public static readonly IReadOnlyList<Criterion> All = [PropKeepsItsBlocks, TreeKeepsItsFoot, InsideKeptClear];
+    public static readonly IReadOnlyList<Criterion> All = [.. OfProps, InsideKeptClear];
 }

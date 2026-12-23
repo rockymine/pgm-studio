@@ -673,26 +673,37 @@ public sealed class DecoratorTests
 
     /// <summary>A plate with a wall standing on it `gap` blocks east of the origin, taller than anything these
     /// tests place, so the obstruction is the wall rather than the top of it.</summary>
-    /// <summary><b>The same rule from underneath: a prop buried by the ground it seats on.</b> A prop seats on
-    /// the lowest column its feet cover, which is what lets it sit into a slope — and where that column is a
-    /// step below its neighbours the body is written into ground standing over it and almost none of it lands.
-    /// What does land rests on real ground, so nothing is severed and the severing count stays nought however
-    /// much of the tree went missing: measured here, 129 of 137 blocks blocked, 0 severed, 8 in the world — a
-    /// pancake of leaves lying on a mesa. The share is the reading that sees it.</summary>
+    /// <summary>A tree seated on one low column is written into the ground around it: its trunk stands free and its crown
+    /// may lose blocks, but ground over the trunk itself turns it away.</summary>
     [Test]
-    public async Task A_tree_seated_a_step_below_its_neighbours_and_buried_by_them_is_named()
+    [Arguments(0, 1, false)]
+    [Arguments(9, 1, true)]
+    [Arguments(0, 0, false)]
+    public async Task A_tree_is_placed_with_a_buried_crown_and_not_with_a_block_in_its_trunk(int rise, int trees, bool complained)
     {
-        var (world, top) = Sunken(rise: 9);
+        var (world, top) = Sunken(rise);
+        if (trees == 0) world.SetBlock(-1, 10, 0, Blocks.Stone);
         var report = Decorator.Decorate(world, Context(top,
-            [new TreeProp { Id = "oak", X = -1, Z = 0, Seed = 7,
-                            Style = new TreeStyle { Species = "oak", Height = 10 } }]));
+            [new TreeProp { Id = "oak", X = -1, Z = 0, Seed = 7, Style = new TreeStyle { Species = "oak", Height = 10 } }]));
 
-        var cut = report.Declines.SingleOrDefault(finding => finding.Rule == DressingRules.PropCut);
-        await Assert.That(cut).IsNotNull();
-        await Assert.That(cut!.Severity).IsNull();
-        await Assert.That(cut.Message).Contains("oak");
-        await Assert.That(cut.Message).Contains("inside something already standing");
-        await Assert.That(report.Trees).IsEqualTo(1);                     // it is in the world, as it fell
+        await Assert.That(report.Trees).IsEqualTo(trees);
+        await Assert.That(report.Declines.Any(finding => finding.Name == "tree keeps its crown" && finding.Severity == Severity.Complaint)).IsEqualTo(complained);
+        await Assert.That(report.Declines.Any(finding => finding.Name == "tree keeps its trunk" && finding.Severity == Severity.Decline)).IsEqualTo(trees == 0);
+        await Assert.That(world.GetBlock(-1, 9, 0).Id == Blocks.Log).IsEqualTo(trees == 1);
+    }
+
+    /// <summary>The foot may stand in ground that rises a course under it.</summary>
+    [Test]
+    public async Task A_wide_trunk_on_a_step_of_one_course_is_placed_and_on_two_is_not()
+    {
+        foreach (var (rise, trees) in new[] { (1, 1), (2, 0) })
+        {
+            var (world, top) = Stepped(rise);
+            var report = Decorator.Decorate(world, Context(top,
+                [new TreeProp { Id = "dark", X = -1, Z = 5, Seed = 7, Style = new TreeStyle { Species = "dark oak", Height = 10 } }]));
+
+            await Assert.That(report.Trees).IsEqualTo(trees);
+        }
     }
 
     /// <summary>And a tree beside a step it merely stands over says nothing: being clipped is not the fault,
