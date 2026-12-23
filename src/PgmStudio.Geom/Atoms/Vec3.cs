@@ -55,7 +55,6 @@ public readonly record struct Vec3(double X, double Y, double Z)
         }
     }
 
-    /// <summary>One axis of a line: which way it steps, and where its first block boundary lies and how long one block is, as shares of the line.</summary>
     private static (int Step, double Next, double Cross) Crossings(double start, double delta)
     {
         if (delta == 0) return (0, double.PositiveInfinity, double.PositiveInfinity);

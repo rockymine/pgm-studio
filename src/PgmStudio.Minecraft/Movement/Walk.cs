@@ -539,8 +539,6 @@ public static class Walk
         }
     }
 
-    /// <summary>One jump's offset: how far across it lands, the straight length there, the gap it clears edge to
-    /// edge, and the cells the line between the two passes over.</summary>
     private readonly record struct JumpOffset(int X, int Z, double Length, double Gap, Column[] Over);
 
     /// <summary>Every offset a jump of up to <see cref="Jump.MaxGap"/> blocks lands at, by offset.</summary>

@@ -18,9 +18,7 @@ public static class Sight
     /// <summary>The game's default field of view, in degrees across.</summary>
     public const double FieldOfView = 70;
 
-    /// <summary>The eye of a player standing on the block whose top course is <paramref name="floorY"/> - 1, in
-    /// column <paramref name="x"/>, <paramref name="z"/>: the middle of the column, <see cref="EyeHeight"/> over
-    /// the course the player stands in.</summary>
+    /// <summary>The eye of a player standing in a column, with <paramref name="floorY"/> the course their feet are in.</summary>
     public static Vec3 EyeAt(int x, int floorY, int z) => new Column(x, z).At(floorY + EyeHeight);
 
     /// <summary>The first block on the line from <paramref name="eye"/> to the middle of <paramref name="target"/>
