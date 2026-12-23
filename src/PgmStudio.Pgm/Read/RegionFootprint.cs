@@ -192,7 +192,7 @@ public static class RegionFootprint
             case "point":
             {
                 double atX = At(region, "position", "x"), atZ = At(region, "position", "z");
-                return (x, z) => Math.Abs(x - atX) < SamePoint && Math.Abs(z - atZ) < SamePoint;
+                return new Rectangle(atX, atZ, atX, atZ).Grown(SamePoint).Covers;
             }
             case "half":
                 return Half(At(region, "origin", "x"), At(region, "origin", "z"), At(region, "normal", "x"), At(region, "normal", "z"));
