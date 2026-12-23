@@ -42,7 +42,7 @@ public sealed class MapExportComposerBuiltTests
         """;
 
     private static BuildOptions Options() => new(
-        RoomStyleScope.StylesOf((SketchLayout?)null),
+        RoomShells.BuiltIn,
         MapPaint.Plain, [], [], [], null, null, PgmStudio.Build.ChestLoadouts.Seeded);
 
     [Test]

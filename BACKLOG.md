@@ -439,6 +439,12 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   `PgmStudio.Minecraft`; `BuildSite.Lay` reports a piece it leaves out because its parent was not laid.
   `docs/world-export/sketch-world-export.md`.
 
+- [ ] **WE250 — The site checks of a building and of every seated prop are criteria.** `HouseSite.Declines` asks clearance,
+  approach lane, ground taken, no ground and not level by hand, and `PropSeating`, `PropOperations` and `TreeOperations` do
+  the same for the other props. State each as a criterion with a measure and a limit, asked of the site before the placement,
+  so that the seat query (`ClaimRaster`) and the build ask one list. The proof is the count per check on the stored
+  boards: today site dug 9, ground taken 5 and not level 1 for buildings. `docs/world-export/sketch-world-export.md`.
+
 - [ ] **RP130 — A scale word is read once.** The isometric reads
   (`BoardIsometricEndpoint`) and the terrain preview (`TerrainPreviewEndpoints`) each clamp `scale` by hand. Give them one
   reader that takes the least, the most and the absent value. `docs/world-scan/read-backs.md`.

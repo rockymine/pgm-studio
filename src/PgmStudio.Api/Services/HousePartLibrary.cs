@@ -113,10 +113,10 @@ public sealed class HousePartLibrary(HousePartStore parts, ThemeStore styles)
     /// it.</summary>
     public static Storey StoreyOf(StoreyStyleRow row, PartBands bands) => new()
     {
-        Clear = Math.Max(3, row.Clear),
+        Clear = Math.Max(Storey.LeastHeadroom, row.Clear),
         // The extent is the storey's clear rather than a stored height: a storey's bands follow from its
         // air, and a wall stack that disagreed with it would be a second answer to a settled question.
-        Wall = bands.Stack(RoomParts.Wall, Math.Max(3, row.Clear), HouseStyle.Wool.Wall),
+        Wall = bands.Stack(RoomParts.Wall, Math.Max(Storey.LeastHeadroom, row.Clear), HouseStyle.Wool.Wall),
         Post = bands.Bound(RoomParts.Post),
         Head = bands.Bound(RoomParts.Head),
         // What closes this storey where another stands on it. Unbound it is the house floor's own top

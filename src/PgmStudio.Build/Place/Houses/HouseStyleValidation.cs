@@ -342,7 +342,7 @@ public static class HouseStyleValidation
             _ => false,
         };
 
-        foreach (var floor in FloorMaterials(style).Where(entry => DirtAndCobble(entry.Material))
+        foreach (var floor in FloorMaterials(style).Where(entry => DirtAndCobble(entry.Part))
                      .Select(entry => entry.Field).Distinct())
             findings.Add(new Finding(HouseStyleRules.DirtAndCobbleFloor,
                 $"the `{floor}` of the house is a checker of a dirt block and cobblestone",
@@ -350,55 +350,55 @@ public static class HouseStyleValidation
     }
 
     /// <summary>Every material a floor is laid in, with its field.</summary>
-    internal static IEnumerable<(string Field, TerrainMaterial Material)> FloorMaterials(HouseStyle style)
+    internal static IEnumerable<PartAt<TerrainMaterial>> FloorMaterials(HouseStyle style)
     {
-        yield return ("foundation.plate", style.Foundation.Deck);
+        yield return new("foundation.plate", style.Foundation.Deck);
         foreach (var zone in Zones("foundation.surface", style.Foundation.Surface)) yield return zone;
         for (var at = 0; at < style.Storeys.Count; at++)
         {
-            if (style.Storeys[at].Deck is { } deck) yield return ($"storeys[{at}].deck", deck);
+            if (style.Storeys[at].Deck is { } deck) yield return new($"storeys[{at}].deck", deck);
             if (style.Storeys[at].Surface is { } surface)
                 foreach (var zone in Zones($"storeys[{at}].surface", surface)) yield return zone;
         }
 
-        static IEnumerable<(string Field, TerrainMaterial Material)> Zones(string at, FloorSurface surface)
+        static IEnumerable<PartAt<TerrainMaterial>> Zones(string at, FloorSurface surface)
         {
-            if (surface.Field is { } field) yield return ($"{at}.field", field);
-            if (surface.Border is { } border) yield return ($"{at}.border", border);
-            if (surface.Inlay is { } inlay) yield return ($"{at}.inlay", inlay);
+            if (surface.Field is { } field) yield return new($"{at}.field", field);
+            if (surface.Border is { } border) yield return new($"{at}.border", border);
+            if (surface.Inlay is { } inlay) yield return new($"{at}.inlay", inlay);
         }
     }
 
     /// <summary>Every material a building shows outside, with its field.</summary>
-    internal static IEnumerable<(string Field, TerrainMaterial Material)> Faces(HouseStyle style)
+    internal static IEnumerable<PartAt<TerrainMaterial>> Faces(HouseStyle style)
     {
-        foreach (var band in style.Wall.Stack.Bands) yield return ("wall", band.Material);
-        if (style.Head is { } head) yield return ("head", head);
+        foreach (var band in style.Wall.Stack.Bands) yield return new("wall", band.Material);
+        if (style.Head is { } head) yield return new("head", head);
         for (var at = 0; at < style.Storeys.Count; at++)
         {
             if (style.Storeys[at].Wall is { } wall)
-                foreach (var band in wall.Stack.Bands) yield return ($"storeys[{at}].wall", band.Material);
-            if (style.Storeys[at].Head is { } storeyHead) yield return ($"storeys[{at}].head", storeyHead);
+                foreach (var band in wall.Stack.Bands) yield return new($"storeys[{at}].wall", band.Material);
+            if (style.Storeys[at].Head is { } storeyHead) yield return new($"storeys[{at}].head", storeyHead);
         }
-        if (style.Roof.Gable is { } gable) yield return ("roof.gable", gable);
-        yield return ("roof.body", style.Roof.Body);
-        yield return ("roof.verge", style.Roof.Verge);
-        if (style.Porch?.Canopy is { } canopy) yield return ("porch.canopy", canopy);
+        if (style.Roof.Gable is { } gable) yield return new("roof.gable", gable);
+        yield return new("roof.body", style.Roof.Body);
+        yield return new("roof.verge", style.Roof.Verge);
+        if (style.Porch?.Canopy is { } canopy) yield return new("porch.canopy", canopy);
     }
 
     /// <summary>Every material a style names, floors aside, with its field.</summary>
-    internal static IEnumerable<(string Field, TerrainMaterial Material)> NamedMaterials(HouseStyle style)
+    internal static IEnumerable<PartAt<TerrainMaterial>> NamedMaterials(HouseStyle style)
     {
         foreach (var face in Faces(style)) yield return face;
-        foreach (var band in style.Foundation.Plate.Stack.Bands) yield return ("foundation.plate", band.Material);
-        if (style.Foundation.Footing is { } footing) yield return ("foundation.footing", footing);
-        if (style.Post is { } post) yield return ("post", post);
+        foreach (var band in style.Foundation.Plate.Stack.Bands) yield return new("foundation.plate", band.Material);
+        if (style.Foundation.Footing is { } footing) yield return new("foundation.footing", footing);
+        if (style.Post is { } post) yield return new("post", post);
         for (var at = 0; at < style.Storeys.Count; at++)
         {
-            if (style.Storeys[at].Post is { } storeyPost) yield return ($"storeys[{at}].post", storeyPost);
-            if (style.Storeys[at].Deck is { } deck) yield return ($"storeys[{at}].deck", deck);
+            if (style.Storeys[at].Post is { } storeyPost) yield return new($"storeys[{at}].post", storeyPost);
+            if (style.Storeys[at].Deck is { } deck) yield return new($"storeys[{at}].deck", deck);
         }
-        if (style.Beams.Block >= 0) yield return ("beams.block", new SolidMaterial(style.Beams.Block, style.Beams.Data));
+        if (style.Beams.Block >= 0) yield return new("beams.block", new SolidMaterial(style.Beams.Block, style.Beams.Data));
     }
 
     /// <summary>What is wrong with the block of a window stated at a path.</summary>
