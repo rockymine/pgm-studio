@@ -161,6 +161,24 @@ public sealed class RuleAttribute : Attribute
     /// <summary>What the rule is about, a <see cref="CriteriaGroups"/> word, or null where its criterion says it.</summary>
     public string? Group { get; init; }
 
+    /// <summary>The <see cref="RuleMoments"/> it refuses at; none where only its criteria refuse.</summary>
+    public string[] RefusesAt { get; init; } = [];
+
+    /// <summary>The worst of the <see cref="Verdicts"/> a check gives a finding of it; null for the usual one.</summary>
+    public string? Verdict { get; init; }
+
+    /// <summary>Whether the studio measures the rule: its finding never stops the work unless a setting says so.</summary>
+    public bool Measured { get; init; }
+
+    /// <summary>Whether the rule still stops the work in the minimal mode, though its <see cref="Category"/> does not.</summary>
+    public bool KeptInMinimal { get; init; }
+
+    /// <summary>The question this rule asks of one part of the map, a <see cref="RuleQuestions"/> word, or null.</summary>
+    public string? Question { get; init; }
+
+    /// <summary>What the rule asks, in one sentence, or null.</summary>
+    public string? Asks { get; init; }
+
     /// <summary>What the rule is about, in declaration order.</summary>
     public RuleConcern[] Concerns { get; }
 }

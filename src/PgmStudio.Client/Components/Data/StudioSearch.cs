@@ -6,11 +6,10 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Client.Components;
 
-/// <summary>One thing the command palette offers beside the commands: a map, a glossary term or a rule, and the
-/// page it opens.</summary>
-/// <param name="Label">What the row reads: the map's name, the term, the rule's id.</param>
-/// <param name="Group">What kind of thing it is: <c>Map</c>, <c>Glossary</c> or <c>Rule</c>.</param>
-/// <param name="Detail">The muted line beside it: the slug, the definition, what the rule refuses.</param>
+/// <summary>A map, a glossary term or a rule the command palette offers, and the page it opens.</summary>
+/// <param name="Label">The name of the map, the term or the rule.</param>
+/// <param name="Group"><c>Map</c>, <c>Glossary</c> or <c>Rule</c>.</param>
+/// <param name="Detail">The line beside it: slug, definition or what is asked.</param>
 /// <param name="Href">The page it opens, relative to the studio's base.</param>
 public sealed record StudioSearchHit(string Label, string Group, string Detail, string Href);
 
@@ -57,11 +56,12 @@ public sealed class StudioSearch(HttpClient http, RuleBook rules)
             .Take(PerGroup)
             .Select(term => new StudioSearchHit(term.Term, "Glossary", term.Definition, $"glossary#{Glossary.Slug(term.Term)}")));
 
-        hits.AddRange((await rules.RulesAsync()).Values
-            .Where(rule => rule.Rule.StartsWith(needle, StringComparison.OrdinalIgnoreCase) || Matches(needle, rule.Means))
-            .OrderBy(rule => Rank(needle, rule.Rule))
+        hits.AddRange((await rules.RulesAsync())
+            .Where(rule => rule.Rule?.StartsWith(needle, StringComparison.OrdinalIgnoreCase) == true
+                || Matches(needle, rule.Name, rule.Means ?? "", rule.Asks ?? ""))
+            .OrderBy(rule => Math.Min(Rank(needle, rule.Name), Rank(needle, rule.Rule ?? "")))
             .Take(PerGroup)
-            .Select(rule => new StudioSearchHit(rule.Rule, "Rule", rule.Means, $"rules?rule={Uri.EscapeDataString(rule.Rule)}")));
+            .Select(rule => new StudioSearchHit(rule.Name, "Rule", RuleWords.Summary(rule), $"rules?rule={Uri.EscapeDataString(rule.Name)}")));
         return hits;
     }
 

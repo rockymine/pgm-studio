@@ -7,7 +7,8 @@ public static class HouseStyleRules
     /// <remarks>Set the field the finding names to a block of the kind it takes: a stair, a single slab or a
     /// log.</remarks>
     [Rule(RuleCategory.Malformed, RuleConcern.Style, RuleConcern.Material, Stops = RuleStop.Read,
-        Name = "wrong block kind", Group = CriteriaGroups.Pieces)]
+        Name = "wrong block kind", Group = CriteriaGroups.Pieces,
+        RefusesAt = [RuleMoments.Request, RuleMoments.List])]
     public const string BlockKind = "HS1";
 
     /// <summary>A doorway clears less than 2 blocks once its door head is written into its top course.</summary>
@@ -146,14 +147,16 @@ public static class HouseStyleRules
     /// <remarks>Either set the <c>roof.slab</c> to <c>-1</c>, or set the <c>roof.stair</c> to
     /// <c>-1</c>.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Style, RuleConcern.Material, Stops = RuleStop.Read,
-        Name = "roof states slab and stair", Group = CriteriaGroups.Pieces)]
+        Name = "roof states slab and stair", Group = CriteriaGroups.Pieces,
+        RefusesAt = [RuleMoments.Request, RuleMoments.List])]
     public const string RoofSlabAndStair = "HS21";
 
     /// <summary>A roof's body is a slab and the roof has no slab.</summary>
     /// <remarks>Either set the <c>roof.body</c> to a full block, or set the <c>roof.slab</c> to the same
     /// slab.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Style, RuleConcern.Material, Stops = RuleStop.Read,
-        Name = "roof of slabs without a slab", Group = CriteriaGroups.Pieces)]
+        Name = "roof of slabs without a slab", Group = CriteriaGroups.Pieces,
+        RefusesAt = [RuleMoments.Request, RuleMoments.List])]
     public const string RoofOfSlabs = "HS22";
 
     /// <summary>A house is built of glowstone.</summary>

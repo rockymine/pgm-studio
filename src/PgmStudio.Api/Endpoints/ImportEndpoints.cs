@@ -29,49 +29,52 @@ internal static class ImportRules
     /// <remarks>Either send the request again with <c>url</c> set to an archive on an allowed host, or ask the
     /// person who runs the studio to add the host to <c>Import:AllowedHosts</c>.</remarks>
     [Rule(RuleCategory.Forbidden, RuleConcern.Request, RuleConcern.Studio, Stops = RuleStop.Read,
-        Name = "host not allowed", Group = CriteriaGroups.Request)]
+        Name = "host not allowed", Group = CriteriaGroups.Request, RefusesAt = [RuleMoments.Request])]
     public const string HostNotAllowed = "IM1";
 
     /// <summary>The status the host answered for the url of an import request is not between 200 and 299.</summary>
     /// <remarks>Ask the person who hosts the archive to serve it at the <c>url</c> without a login or a redirect,
     /// then send the request again.</remarks>
     [Rule(RuleCategory.Unavailable, RuleConcern.Request, RuleConcern.Studio, Stops = RuleStop.Read,
-        Name = "download failed", Group = CriteriaGroups.Request)]
+        Name = "download failed", Group = CriteriaGroups.Request, RefusesAt = [RuleMoments.Request])]
     public const string DownloadFailed = "IM2";
 
     /// <summary>The archive an import request names is more than 256 mebibytes.</summary>
     /// <remarks>Send the request again with <c>url</c> set to an archive that holds only the <c>region</c> folder
     /// of the world.</remarks>
     [Rule(RuleCategory.Unsatisfiable, RuleConcern.Request, RuleConcern.Studio, Stops = RuleStop.Read,
-        Name = "download too large", Group = CriteriaGroups.Request)]
+        Name = "download too large", Group = CriteriaGroups.Request,
+        RefusesAt = [RuleMoments.Request], KeptInMinimal = true)]
     public const string DownloadTooLarge = "IM3";
 
     /// <summary>The file the url of an import request serves is not a zip archive.</summary>
     /// <remarks>Send the request again with <c>url</c> set to the zip archive itself, not a page that links to it
     /// or a login page.</remarks>
     [Rule(RuleCategory.Malformed, RuleConcern.Request, Stops = RuleStop.Read,
-        Name = "not an archive", Group = CriteriaGroups.Request)]
+        Name = "not an archive", Group = CriteriaGroups.Request, RefusesAt = [RuleMoments.Request])]
     public const string NotAnArchive = "IM4";
 
     /// <summary>The archive or folder an import names has no region file.</summary>
     /// <remarks>Send the request again with <c>url</c> or <c>folder</c> set to the world folder that holds the
     /// <c>region</c> folder, not the server folder above it.</remarks>
     [Rule(RuleCategory.Unsatisfiable, RuleConcern.Request, RuleConcern.World, Stops = RuleStop.Read,
-        Name = "no regions", Group = CriteriaGroups.Request)]
+        Name = "no regions", Group = CriteriaGroups.Request, RefusesAt = [RuleMoments.Request], KeptInMinimal = true)]
     public const string NoRegions = "IM5";
 
     /// <summary>The folder an import names has a map.xml.</summary>
     /// <remarks>Either send the request again with <c>folder</c> set to a world folder with no map.xml, or ask the
     /// person who runs the studio to move the map.xml out of the folder.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Request, RuleConcern.World, Stops = RuleStop.Read,
-        Name = "already a map", Group = CriteriaGroups.Request)]
+        Name = "already a map", Group = CriteriaGroups.Request,
+        RefusesAt = [RuleMoments.Request], KeptInMinimal = true)]
     public const string AlreadyAMap = "IM6";
 
     /// <summary>The map a world is imported into has a world the studio did not import.</summary>
     /// <remarks>Either send the request again for a map that was imported from a download link, or send
     /// <c>POST /map/import-url</c> to import the world as a new map.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Request, RuleConcern.World, Stops = RuleStop.Read,
-        Name = "world not imported", Group = CriteriaGroups.Request)]
+        Name = "world not imported", Group = CriteriaGroups.Request,
+        RefusesAt = [RuleMoments.Request], KeptInMinimal = true)]
     public const string NotImported = "IM7";
 }
 
