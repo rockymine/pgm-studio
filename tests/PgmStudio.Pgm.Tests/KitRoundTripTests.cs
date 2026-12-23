@@ -56,4 +56,16 @@ public sealed class KitRoundTripTests
         var again = Deserializer.FromDict(Serializer.ToDict(parsed));
         await Assert.That(XmlWriter.ToXml(again)).IsEqualTo(XmlWriter.ToXml(parsed));
     }
+
+    [Test]
+    public async Task An_item_without_a_slot_is_written_back_without_one()
+    {
+        var parsed = MapParser.ParseXmlString(Map("""
+            <kit id="gear"><item amount="8" material="golden apple"/><item amount="8" material="wood"/><item slot="0" material="stone sword"/></kit>
+            """));
+        var written = XmlWriter.ToXml(Deserializer.FromDict(Serializer.ToDict(parsed)));
+
+        await Assert.That(KitOf(written, "gear").Elements("item").Select(item => (string?)item.Attribute("slot")))
+            .IsEquivalentTo(new[] { null, null, "0" });
+    }
 }

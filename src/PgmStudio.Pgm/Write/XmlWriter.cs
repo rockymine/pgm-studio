@@ -199,7 +199,7 @@ public static partial class XmlWriter
         if (m.Regions.Count > 0 || m.ApplyRules.Count > 0)
             WriteRegionsBlock(root, m.Regions, m.ApplyRules, ExternalRegionRefs(m));
 
-        if (m.Spawners.Count > 0) WriteSpawners(root, m.Spawners);
+        if (m.Spawners.Count > 0) WriteSpawners(root, m.Spawners, m.Regions);
         if (m.Renewables.Count > 0) WriteRenewables(root, m.Renewables);
         if (m.BlockDropRules.Count > 0) WriteBlockDrops(root, m.BlockDropRules);
 
@@ -314,7 +314,7 @@ public static partial class XmlWriter
         if (kit.Clear) ke.Add(new XElement("clear"));
         foreach (var item in kit.Items)
         {
-            var e = new XElement("item"); Set(e, "slot", item.Slot.ToString());
+            var e = new XElement("item"); Set(e, "slot", item.Slot?.ToString(CultureInfo.InvariantCulture));
             WriteItemSpec(e, item.Item); ke.Add(e);
         }
         foreach (var armor in kit.Armor)
@@ -1223,12 +1223,14 @@ public static partial class XmlWriter
         return e;
     }
 
-    private static void WriteSpawners(XElement parent, List<Spawner> spawners)
+    private static void WriteSpawners(XElement parent, List<Spawner> spawners, Dictionary<string, Region> regions)
     {
         var block = new XElement("spawners"); parent.Add(block);
         foreach (var s in spawners)
         {
-            var e = new XElement("spawner"); Set(e, "spawn-region", s.SpawnRegion); Set(e, "player-region", s.PlayerRegion);
+            var e = new XElement("spawner");
+            RegionProperty(e, "spawn-region", s.SpawnRegion, regions);
+            RegionProperty(e, "player-region", s.PlayerRegion, regions);
             if (s.Delay.Length > 0) Set(e, "delay", s.Delay);
             if (s.MaxEntities is not null) Set(e, "max-entities", s.MaxEntities.Value.ToString());
             foreach (var item in s.Items)

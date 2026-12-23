@@ -56,7 +56,7 @@ public sealed class SketchBoardCheckTests
     {
         var (layout, intent) = Compiled();
 
-        await Assert.That(SketchBoardCheck.Check(layout, intent).Select(finding => finding.Rule))
+        await Assert.That(SketchMeasures.Check(layout, intent).Select(finding => finding.Rule))
             .DoesNotContain(LayoutRules.TeamGapWidth);
     }
 
@@ -77,10 +77,10 @@ public sealed class SketchBoardCheckTests
             {"id":"quay","type":"rectangle","operation":"add","min_x":-10,"min_z":-15,"max_x":10,"max_z":5,"height":8}
             """);
 
-        var strait = SketchBoardCheck.Check(layout, intent).Single(finding => finding.Rule == LayoutRules.TeamGapWidth);
+        var strait = SketchMeasures.Check(layout, intent).Single(finding => finding.Rule == LayoutRules.TeamGapWidth);
 
         await Assert.That(strait.Measured!.Value).IsLessThan(15);
-        await Assert.That(strait.Message).Contains("less than 15 blocks");
+        await Assert.That(strait.Message).Contains("15 to 40");
     }
 
     [Test]
@@ -96,11 +96,11 @@ public sealed class SketchBoardCheckTests
             {
                 Build = intent.Build! with { Areas = [.. intent.Build!.Areas, PieceArea.Rectangle(10, -25, 10 + gap, -15, "bridge")] },
             };
-            return [.. SketchBoardCheck.Check(layout, intent)];
+            return [.. SketchMeasures.Check(layout, intent)];
         }
 
         await Assert.That(Hop(25).Single(finding => finding.Rule == LayoutRules.VoidHop).Message)
-            .Contains("a gap of 25 blocks between them, more than 20 blocks");
+            .Contains("lie 25 blocks apart");
         await Assert.That(Hop(15).Select(finding => finding.Rule)).DoesNotContain(LayoutRules.VoidHop);
     }
 

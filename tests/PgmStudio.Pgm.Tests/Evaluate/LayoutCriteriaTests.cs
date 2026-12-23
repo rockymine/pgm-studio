@@ -2,6 +2,7 @@ using PgmStudio.Build.Composition.Evaluate;
 using PgmStudio.Criteria;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
+using PgmStudio.Measures;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Tests;
 using PgmStudio.Vocabulary;
@@ -38,7 +39,7 @@ public sealed class LayoutCriteriaTests
     public async Task A_board_without_a_region_of_the_word_is_not_asked_how_many_it_has()
     {
         var board = BoardTestSupport.SketchContext(Ground(), 1);
-        foreach (var criterion in new[] { LayoutCriteria.CrossingCount, LayoutCriteria.TeamSideCuts, LayoutCriteria.HoleCount, LayoutCriteria.FrontLineCount, LayoutCriteria.FrontLineWidth, LayoutCriteria.LaneWidth, LayoutCriteria.LaneLength, LayoutCriteria.MiddleZoneWidth, LayoutCriteria.MiddleZoneLength })
+        foreach (var criterion in new[] { LayoutCriteria.CrossingCount, LayoutCriteria.TeamSideCuts, LayoutCriteria.HoleCount, LayoutCriteria.FrontLineCount, LayoutCriteria.FrontLineWidth, LayoutCriteria.LaneWidth, LayoutCriteria.LaneLength, LayoutCriteria.MiddleZoneWidth, LayoutCriteria.MiddleZoneLength, LayoutCriteria.FrontLineNarrow, LayoutCriteria.FrontLineShare, LayoutCriteria.HoleWidth, LayoutCriteria.TeamGapWidth, LayoutCriteria.VoidHop })
             await Assert.That(CriteriaCatalogue.Judge(board.Space, criterion)).IsEmpty().Because(criterion.Name);
     }
 
@@ -121,5 +122,54 @@ public sealed class LayoutCriteriaTests
         await Assert.That(score.Distance * EvaluationProfile.Composer.Weight(score.TermId)).IsEqualTo(3).Within(1e-9);
         await Assert.That(score.Violation!.RuleId).IsEqualTo(LayoutRules.LongMiddle);
         await Assert.That(new CriterionTerm(LayoutCriteria.MiddleZoneLength).Measure(Band(-8, -4, 16, 8)).Violation).IsNull();
+    }
+
+    // Two islands of two teams, half turned, 60 blocks wide, with a zone of the stated width over the void between them.
+    private static TestBoard Facing(int zone, int gap = 20) => new TestBoard()
+        .Land(-30, gap / 2, 30, gap / 2 + 40, 9)
+        .Spawn(new Rectangle(-4, gap / 2 + 28, 4, gap / 2 + 36), new Pt(0, 9, gap / 2 + 32), 180, Side.North)
+        .Wool(new Rectangle(20, gap / 2 + 30, 30, gap / 2 + 40), new Pt(25, 9, gap / 2 + 35))
+        .Build(new Rectangle(-zone / 2, -gap / 2, zone / 2, gap / 2));
+
+    [Test]
+    [Arguments(10, false, false)]
+    [Arguments(18, true, false)]
+    [Arguments(30, true, true)]
+    public async Task A_front_line_is_held_to_its_own_width_and_to_its_share_of_the_side(int zone, bool wideEnough, bool shareEnough)
+    {
+        var space = BoardTestSupport.SketchContext(Facing(zone), 1).Space;
+        await Assert.That(Judged(space, LayoutCriteria.FrontLineNarrow)).IsEqualTo((wideEnough, wideEnough ? null : zone));
+        await Assert.That(Judged(space, LayoutCriteria.FrontLineShare)).IsEqualTo((shareEnough, shareEnough ? null : Math.Round(zone / 60.0, 3)));
+    }
+
+    [Test]
+    [Arguments(12, false)]
+    [Arguments(20, true)]
+    [Arguments(42, false)]
+    public async Task The_sides_of_two_teams_lie_fifteen_to_forty_blocks_apart(int gap, bool met)
+    {
+        var space = BoardTestSupport.SketchContext(Facing(30, gap), 1).Space;
+        await Assert.That(Judged(space, LayoutCriteria.TeamGapWidth)).IsEqualTo((met, met ? null : gap));
+        await Assert.That(CriteriaCatalogue.Judge(space, LayoutCriteria.VoidHop)).IsEmpty();
+    }
+
+    [Test]
+    [Arguments(8, 30, false)]
+    [Arguments(14, 30, true)]
+    public async Task A_hole_is_held_at_its_narrowest_and_once_for_all_its_images(int across, int along, bool met)
+    {
+        var (minX, minZ) = (-along / 2, 22);
+        var board = new TestBoard()
+            .Land(-30, 10, 30, minZ, 9).Land(-30, minZ, minX, minZ + across, 9).Land(minX + along, minZ, 30, minZ + across, 9).Land(-30, minZ + across, 30, 60, 9)
+            .Spawn(new Rectangle(-4, 50, 4, 58), new Pt(0, 9, 54), 180, Side.North)
+            .Build(new Rectangle(-15, -10, 15, 10));
+        await Assert.That(Judged(BoardTestSupport.SketchContext(board, 1).Space, LayoutCriteria.HoleWidth)).IsEqualTo((met, met ? null : across));
+    }
+
+    // Whether the one judgement is met, and what it measured where it is not.
+    private static (bool Met, double? Measured) Judged(Space space, Criterion criterion)
+    {
+        var judged = CriteriaCatalogue.Judge(space, criterion).Single();
+        return (judged.Met, judged.Measured);
     }
 }
