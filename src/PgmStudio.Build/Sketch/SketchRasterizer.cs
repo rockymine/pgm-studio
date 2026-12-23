@@ -445,7 +445,7 @@ public static class SketchRasterizer
                 var cells = CellsOf(shape).ToList();
                 if (region.Height is { } height)
                 {
-                    var top = (int)Math.Floor((region.Floor ?? 0) + height + 0.5);
+                    var top = Column.CourseNearest((region.Floor ?? 0) + height);
                     foreach (var cell in cells) stated[cell] = top;
                 }
                 if (RoomHolds(region)) held.UnionWith(cells);
@@ -791,9 +791,8 @@ public static class SketchRasterizer
         if (spec.Sheer is not { Count: > 0 } named) return air;
         var shapes = layer.Shapes.Where(shape => named.Contains(shape.Id)).ToList();
         foreach (var (_, copy) in WithImages(layer, shapes, fold))
-            foreach (var (x, z) in CellsOf(copy).Where(footprint.ContainsKey))
-                foreach (var (dx, dz) in Neighbours4)
-                    if (!footprint.ContainsKey((x + dx, z + dz))) air.Add((x + dx, z + dz));
+            foreach (var cell in CellsOf(copy).Where(footprint.ContainsKey))
+                air.UnionWith(cell.Beside().Where(beside => !footprint.ContainsKey(beside)));
         return air;
     }
 
@@ -1385,8 +1384,8 @@ public static class SketchRasterizer
             // and .NET's default rounding is to-even: the courses come out as a beat of noughts and twos
             // rather than as a stair of ones, and a two-block rise costs a placed block to climb. Rounding
             // ties away from zero moves only the samples that were on a tie, and moves them all alike.
-            int Stated(int x, int z) =>
-                Datum((x, z)) + rise * Math.Max(1, (int)Math.Floor(surface(x + 0.5, z + 0.5)));
+            int Stated(Column cell) =>
+                Datum(cell) + rise * Math.Max(1, (int)Math.Floor(surface(cell.Centre[0], cell.Centre[1])));
 
             // The skirt: how far in from its own outline the shape eases back into the ground it meets, so it
             // sits IN the terrain rather than on it. Zero is a sheer face, which is right for a plinth and
@@ -1397,7 +1396,7 @@ public static class SketchRasterizer
             foreach (var cell in covered)
             {
                 var column = cells[cell];
-                var top = Stated(cell.X, cell.Z);
+                var top = Stated(cell);
                 if (depth is not null && depth.TryGetValue(cell, out var reach) && reach.Depth <= skirt)
                 {
                     // Linear from the ground just outside at the outline to the shape's own surface a skirt
@@ -1432,35 +1431,34 @@ public static class SketchRasterizer
     {
         var centerline = Centerline.Of([.. shape.Vertices!.Select(vertex => new[] { vertex[0], vertex[1] })]);
         var rng = new Rng(shape.StrokeSeed ?? 0);
-        int? Top(int x, int z) => cells.TryGetValue((x, z), out var column) ? column.Top - 1 : null;
+        int? Top(Column cell) => cells.TryGetValue(cell, out var column) ? column.Top - 1 : null;
 
         var sides = new List<List<Shape>>();
         foreach (var (side, left) in new[] { (shape.Sides!.Left, true), (shape.Sides.Right, false) })
         {
             if (side is null) continue;
             sides.Add(SideLoft.Rungs(centerline, Math.Abs(shape.Radius ?? 0), left, side, rng, Top,
-                                     (x, z) => claimed.Contains((x, z)), (x, z) => band.Contains((x, z))));
+                                     claimed.Contains, band.Contains));
         }
         var lofted = SideLoft.Columns(sides);
 
         int? Lowest(Column gap, int closed)
         {
             if (band.Contains(gap) || lofted.ContainsKey(gap) || claimed.Contains(gap) || !cells.ContainsKey(gap)) return null;
-            var around = Neighbours4.Select(step => gap.Shifted(step.X, step.Z)).ToList();
+            var around = gap.Beside().ToList();
             var courses = around.Where(lofted.ContainsKey).Select(near => lofted[near]).ToList();
             return courses.Count > 0 && around.Count(near => lofted.ContainsKey(near) || band.Contains(near)) >= closed
                 ? courses.Min() : null;
         }
-        var beside = band.SelectMany(cell => Neighbours4.Select(step => cell.Shifted(step.X, step.Z)))
+        var beside = band.SelectMany(cell => cell.Beside())
             .Distinct().Select(gap => (Gap: gap, Course: band.Contains(gap) ? null : Lowest(gap, closed: 2)))
             .Where(found => found.Course is not null).ToList();
         foreach (var (gap, course) in beside) lofted[gap] = course!.Value;
 
         var open = new Queue<Column>(lofted.Keys.OrderBy(cell => cell.X).ThenBy(cell => cell.Z));
         while (open.TryDequeue(out var cell))
-            foreach (var step in Neighbours4)
+            foreach (var gap in cell.Beside())
             {
-                var gap = (X: cell.X + step.X, Z: cell.Z + step.Z);
                 if (Lowest(gap, closed: 3) is not { } course) continue;
                 lofted[gap] = course;
                 open.Enqueue(gap);
@@ -1471,19 +1469,13 @@ public static class SketchRasterizer
         {
             if (claimed.Contains(cell) || !cells.TryGetValue(cell, out var column)) continue;
             var top = course + 1;
-            (Column Cell, double Distance)? rim = null;
-            for (var dx = -SideLoft.SeatReach; dx <= SideLoft.SeatReach; dx++)
-                for (var dz = -SideLoft.SeatReach; dz <= SideLoft.SeatReach; dz++)
-                {
-                    var near = (cell.X + dx, cell.Z + dz);
-                    var distance = Math.Sqrt(dx * dx + dz * dz);
-                    if (distance > SideLoft.SeatReach || band.Contains(near) || !claimed.Contains(near)) continue;
-                    if (rim is null || distance < rim.Value.Distance) rim = (near, distance);
-                }
+            var rim = cell.Within(SideLoft.SeatReach).CellsAlongZ()
+                .Where(near => claimed.Contains(near) && !band.Contains(near) && cell.DistanceTo(near) <= SideLoft.SeatReach)
+                .Select(near => (Column?)near).MinBy(near => cell.DistanceTo(near!.Value));
             if (rim is { } seat)
             {
-                var weight = (seat.Distance - 0.5) / SideLoft.SeatReach;
-                top = (int)Math.Round(cells[seat.Cell].Top * (1 - weight) + top * weight, MidpointRounding.AwayFromZero);
+                var weight = (cell.DistanceTo(seat) - 0.5) / SideLoft.SeatReach;
+                top = (int)Math.Round(cells[seat].Top * (1 - weight) + top * weight, MidpointRounding.AwayFromZero);
             }
             top = Math.Max(column.Floor + 1, top);
             if (top != column.Top) seated.Add(new SideColumn(cell, top, column.Floor));
@@ -1499,9 +1491,8 @@ public static class SketchRasterizer
         var queue = new Queue<Column>();
 
         foreach (var cell in covered)
-            foreach (var (dx, dz) in Neighbours4)
+            foreach (var outside in cell.Beside())
             {
-                var outside = (cell.X + dx, cell.Z + dz);
                 if (inside.Contains(outside)) continue;
                 // A boundary cell eases from the ground it meets, or — over the void — from its own floor,
                 // since there is no terrain out there to embed into.
@@ -1515,9 +1506,8 @@ public static class SketchRasterizer
         {
             var cell = queue.Dequeue();
             var here = reach[cell];
-            foreach (var (dx, dz) in Neighbours4)
+            foreach (var next in cell.Beside())
             {
-                var next = (cell.X + dx, cell.Z + dz);
                 if (!inside.Contains(next)) continue;
                 if (reach.ContainsKey(next)) continue;
                 reach[next] = (here.Depth + 1, here.Ground);
@@ -1526,8 +1516,6 @@ public static class SketchRasterizer
         }
         return reach;
     }
-
-    private static readonly IReadOnlyList<(int X, int Z)> Neighbours4 = Column.Steps(Neighbours.Four);
 
     /// <summary>Every pair of override adds on one layer where one shape's theme lands on none of the ground
     /// it is stated over. Two override adds over a column is not a fault in itself — the taller wins it, which
@@ -1609,38 +1597,11 @@ public static class SketchRasterizer
                 if (shape.Type != ShapeKinds.Polyline || shape.Role is not null) continue;
                 var ring = ShapeOf(shape).Outline;
                 if (ring.Count < 6) continue;
-                if (SelfCrossing(ring) is not { } at) continue;
-                found.Add(new LappedStroke(layer.Id ?? "", shape.Id, (int)Math.Floor(at[0]), (int)Math.Floor(at[1])));
+                if (Polygon.SelfCrossing(ring) is not { } at) continue;
+                var (x, z) = Column.Holding(at.X, at.Z);
+                found.Add(new LappedStroke(layer.Id ?? "", shape.Id, x, z));
             }
         return found;
-    }
-
-    private static double[]? SelfCrossing(IReadOnlyList<double[]> ring)
-    {
-        var n = ring.Count;
-        for (var i = 0; i < n; i++)
-        {
-            var (a, b) = (ring[i], ring[(i + 1) % n]);
-            for (var j = i + 2; j < n; j++)
-            {
-                if (i == 0 && j == n - 1) continue;                 // the closing edge touches the first
-                var (c, d) = (ring[j], ring[(j + 1) % n]);
-                if (Crosses(a, b, c, d) is { } hit) return hit;
-            }
-        }
-        return null;
-    }
-
-    private static double[]? Crosses(double[] a, double[] b, double[] c, double[] d)
-    {
-        double rx = b[0] - a[0], rz = b[1] - a[1], sx = d[0] - c[0], sz = d[1] - c[1];
-        var denominator = rx * sz - rz * sx;
-        if (Math.Abs(denominator) < 1e-12) return null;             // parallel, or both degenerate
-        var t = ((c[0] - a[0]) * sz - (c[1] - a[1]) * sx) / denominator;
-        var u = ((c[0] - a[0]) * rz - (c[1] - a[1]) * rx) / denominator;
-        // Strictly inside both segments: a ring's own vertices touch by construction and are not a crossing.
-        if (t <= 1e-9 || t >= 1 - 1e-9 || u <= 1e-9 || u >= 1 - 1e-9) return null;
-        return [a[0] + t * rx, a[1] + t * rz];
     }
 
     /// <summary>A shape whose ground the world does not hold, and the one that took its place: two adds on
@@ -2064,15 +2025,15 @@ public static class SketchRasterizer
             yield break;
         }
         var height = HeightFn(s, Fold.None);
-        foreach (var (x, z) in footprint)
+        foreach (var cell in footprint)
         {
             // Away from zero, not to even. A cell's thickness is the surface read at its centre, and a
             // quad rising exactly one course a cell reads every centre on a half — so the default
             // round-half-to-even sends them alternately down and up and the flight comes out with a
             // two-block rise in every other tread, which no player walks. Gradient 1 is the only whole
             // ramp that ties on every cell, and it is the one an author states to mean forty-five degrees.
-            int thickness = Math.Max(1, (int)Math.Round(height(x + 0.5, z + 0.5), MidpointRounding.AwayFromZero));
-            yield return (x, z, floor + thickness, floor);
+            int thickness = Math.Max(1, (int)Math.Round(height(cell.Centre[0], cell.Centre[1]), MidpointRounding.AwayFromZero));
+            yield return (cell.X, cell.Z, floor + thickness, floor);
         }
     }
 

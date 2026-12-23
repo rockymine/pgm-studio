@@ -26,6 +26,14 @@ public static class Heading
         return Wrap(Math.Atan2(-dx, dz) * 180.0 / Math.PI);
     }
 
+    /// <summary>The yaw, in [0, 360), that looks after <paramref name="turn"/> the way <paramref name="yaw"/> looked before it.</summary>
+    public static double Turned(double yaw, Turn turn)
+    {
+        var facing = Direction(yaw, 0);
+        var (x, z) = turn.Linear(facing.X, facing.Z);
+        return FullTurn(YawTo(0, 0, x, z));
+    }
+
     /// <summary>The unit direction an eye at a yaw and a pitch looks in.</summary>
     public static Vec3 Direction(double yaw, double pitch)
     {

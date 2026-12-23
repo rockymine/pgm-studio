@@ -88,42 +88,42 @@ public static class SideLoft
     /// <param name="laid">Whether a column is ground an earlier standing shape laid.</param>
     /// <param name="own">Whether a column is the line's own band.</param>
     public static List<Shape> Rungs(IReadOnlyList<double[]> centerline, double halfWidth, bool left, SketchSide side,
-        Rng rng, Func<int, int, int?> top, Func<int, int, bool> laid, Func<int, int, bool> own)
+        Rng rng, Func<Column, int?> top, Func<Column, bool> laid, Func<Column, bool> own)
     {
         var rungs = new List<Rung>();
         var length = Polyline.Length(centerline);
         if (length <= 0) return [];
         var climb = side.Dramatic ? DramaticClimb : Climb;
-        var bays = Bays(centerline, halfWidth, left, length);
+        var line = Shape.Line(centerline, halfWidth);
+        var hand = left ? -1 : 1;
+        var bays = Bays(line, hand, length);
 
         foreach (var (station, forced) in Stations(length, rng, bays))
         {
-            var (at, along) = At(centerline, station);
-            var normal = left ? (X: along.Z, Z: -along.X) : (X: -along.Z, Z: along.X);
+            var at = line.PlaceAlong(station);
             var setback = rng.Range(side.Setback![0], side.Setback[1]);
             var rise = Math.Round(rng.Range(side.Rise![0], side.Rise[1]), MidpointRounding.AwayFromZero);
             // The line's height is read on its own band where it has one: at an end of the line, where the
             // band is cut square through the point, from up to a block back along it.
             var inward = station < length / 2 ? 1 : -1;
             var read = at;
-            for (var back = WalkStep; halfWidth > 0 && !own(Cell(read.X), Cell(read.Z)) && back <= 1; back += WalkStep)
-                read = (at.X + along.X * back * inward, at.Z + along.Z * back * inward);
+            for (var back = WalkStep; halfWidth > 0 && !own(read.Column) && back <= 1; back += WalkStep)
+                read = at.Ahead(back * inward);
             var shelved = side.Shelf && rng.Chance(ShelfChance);
             var (shelfOut, shelfUp) = side.Shelf ? (rng.Range(ShelfLeast, ShelfMost), rng.Range(ShelfLeast, ShelfMost)) : (0, 0);
-            if (top(Cell(read.X), Cell(read.Z)) is not { } course) continue;
+            if (top(read.Column) is not { } course) continue;
 
-            var edge = (X: at.X + normal.X * halfWidth, Z: at.Z + normal.Z * halfWidth);
-            (double X, double Z) Out(double distance) => (edge.X + normal.X * distance, edge.Z + normal.Z * distance);
+            var edge = at.Beside(hand * halfWidth);
+            LinePlace Out(double distance) => edge.Beside(hand * distance);
 
             // What lies within reach, walking out from the edge: laid ground, or the end of the land.
-            (double Distance, int X, int Z)? rim = null;
+            (double Distance, Column Cell)? rim = null;
             double? landEnds = null;
             for (var distance = 1.0; distance <= setback + RimReach; distance += WalkStep)
             {
-                var (x, z) = Out(distance);
-                var (cellX, cellZ) = (Cell(x), Cell(z));
-                if (top(cellX, cellZ) is null) { landEnds = distance - WalkStep; break; }
-                if (laid(cellX, cellZ) && !own(cellX, cellZ)) { rim = (distance, cellX, cellZ); break; }
+                var cell = Out(distance).Column;
+                if (top(cell) is null) { landEnds = distance - WalkStep; break; }
+                if (laid(cell) && !own(cell)) { rim = (distance, cell); break; }
             }
 
             double reach, height;
@@ -132,20 +132,20 @@ public static class SideLoft
             {
                 if (station <= 0 || station >= length) continue;
                 var across = hugging.Distance;
-                while (across <= AimEdge + WalkStep && top(Cell(Out(across).X), Cell(Out(across).Z)) is not null) across += WalkStep;
+                while (across <= AimEdge + WalkStep && top(Out(across).Column) is not null) across += WalkStep;
                 var landAt = across - WalkStep;
                 if (landAt <= Shortest || landAt > AimEdge) continue;
                 (reach, height) = (landAt + Overshoot, course + rise);
             }
             else if (rim is { } found)
-                (reach, height, onRim) = (found.Distance, top(found.X, found.Z)!.Value, true);
+                (reach, height, onRim) = (found.Distance, top(found.Cell)!.Value, true);
             else if (landEnds is { } ends && ends <= setback + EdgeReach)
                 (reach, height) = (Math.Max(setback, ends + Overshoot), course + rise);
             else (reach, height) = (setback, course + rise);
 
             var far = Out(reach);
-            if (own(Cell(far.X), Cell(far.Z)) || reach < Shortest) continue;
-            var rung = new Rung(Shape.Line([[edge.X, edge.Z, course], [far.X, far.Z, height]], 0), onRim, forced);
+            if (own(far.Column) || reach < Shortest) continue;
+            var rung = new Rung(Shape.Line([[.. edge.Point, course], [.. far.Point, height]], 0), onRim, forced);
 
             bool Crowded(Rung before) => Apart(rung.Far, before.Far) < FarApart || Apart(rung.Edge, before.Edge) < EdgeApart;
             bool Blocked() => rungs.Count > 0 && (Crowded(rungs[^1]) || Behind(rungs[^1], rung));
@@ -164,13 +164,13 @@ public static class SideLoft
                 while (pulled > 2 && (Cross(before, rung) || Apart(rung.Far, before.Far) < FarApart / 2))
                 {
                     pulled -= WalkStep;
-                    rung = rung.To([Out(pulled).X, Out(pulled).Z, rung.Far[2]]) with { OnRim = false };
+                    rung = rung.To([.. Out(pulled).Point, rung.Far[2]]) with { OnRim = false };
                 }
                 if (Cross(before, rung) && !forced) continue;
             }
 
             if (shelved)
-                rung = rung.To([edge.X + (rung.Far[0] - edge.X) * shelfOut, edge.Z + (rung.Far[1] - edge.Z) * shelfOut,
+                rung = rung.To([.. rung.Line.PlaceAlong(rung.Line.Arcs[^1] * shelfOut).Point,
                                 Math.Round(course + (rung.Far[2] - course) * shelfUp, MidpointRounding.AwayFromZero)], rung.Far);
 
             rungs.Add(rung);
@@ -211,31 +211,19 @@ public static class SideLoft
         yield return (length, true);
     }
 
-    /// <summary>Where along the line a side is the inside of a bend, as arcs: points <see cref="BayOut"/> out
-    /// from its edge lie under <see cref="BayLeast"/> as far apart as the edge points they stand over, and the
-    /// place they lie closest is the bay. Two bays within <see cref="BayApart"/> are the deeper one.</summary>
-    public static List<double> Bays(IReadOnlyList<double[]> centerline, double halfWidth, bool left, double length)
+    private static List<double> Bays(Shape line, int hand, double length)
     {
         var count = (int)Math.Floor(length / WalkStep) + 1;
         var span = (int)Math.Round(BaySpan / WalkStep);
-        var edges = new (double X, double Z)[count];
-        var fars = new (double X, double Z)[count];
-        for (var at = 0; at < count; at++)
-        {
-            var (point, along) = At(centerline, at * WalkStep);
-            var normal = left ? (X: along.Z, Z: -along.X) : (X: -along.Z, Z: along.X);
-            edges[at] = (point.X + normal.X * halfWidth, point.Z + normal.Z * halfWidth);
-            fars[at] = (edges[at].X + normal.X * BayOut, edges[at].Z + normal.Z * BayOut);
-        }
-        static double Between((double X, double Z) one, (double X, double Z) other)
-            => Math.Sqrt((one.X - other.X) * (one.X - other.X) + (one.Z - other.Z) * (one.Z - other.Z));
+        var edges = Enumerable.Range(0, count).Select(at => line.PlaceAlong(at * WalkStep).Beside(hand * line.HalfWidth)).ToList();
+        var fars = edges.Select(edge => edge.Beside(hand * BayOut)).ToList();
 
         var bays = new List<(double Arc, double Ratio)>();
         (double Arc, double Ratio)? deepest = null;
         for (var at = span; at <= count - span; at++)
         {
             var ratio = at < count - span
-                ? Between(fars[at + span], fars[at - span]) / (Between(edges[at + span], edges[at - span]) + 1e-9)
+                ? Apart(fars[at + span].Point, fars[at - span].Point) / (Apart(edges[at + span].Point, edges[at - span].Point) + 1e-9)
                 : 1;
             if (ratio < BayLeast)
             {
@@ -253,39 +241,13 @@ public static class SideLoft
         return [.. bays.Select(found => found.Arc)];
     }
 
-    private static ((double X, double Z) At, (double X, double Z) Along) At(IReadOnlyList<double[]> centerline, double arc)
-    {
-        var walked = 0.0;
-        for (var at = 0; at < centerline.Count - 1; at++)
-        {
-            double dx = centerline[at + 1][0] - centerline[at][0], dz = centerline[at + 1][1] - centerline[at][1];
-            var segment = Math.Sqrt(dx * dx + dz * dz);
-            if (segment <= 0) continue;
-            if (arc <= walked + segment || at == centerline.Count - 2)
-            {
-                var along = Math.Clamp((arc - walked) / segment, 0, 1);
-                return ((centerline[at][0] + dx * along, centerline[at][1] + dz * along), (dx / segment, dz / segment));
-            }
-            walked += segment;
-        }
-        return ((centerline[0][0], centerline[0][1]), (1, 0));
-    }
-
-    private static int Cell(double at) => (int)Math.Floor(at);
-
-    private static double Apart(double[] one, double[] other) => Math.Sqrt((one[0] - other[0]) * (one[0] - other[0]) + (one[1] - other[1]) * (one[1] - other[1]));
+    private static double Apart(double[] one, double[] other) => Polyline.Length([one, other]);
 
     private static bool Behind(Rung before, Rung next)
     {
-        double dx = next.Edge[0] - before.Edge[0], dz = next.Edge[1] - before.Edge[1];
-        var norm = Math.Sqrt(dx * dx + dz * dz) + 1e-9;
-        return ((next.Far[0] - before.Far[0]) * dx + (next.Far[1] - before.Far[1]) * dz) / norm < 1.0;
+        var way = Shape.Line([before.Edge, next.Edge], 0).PlaceAlong(0);
+        return way.AheadTo(next.Far) - way.AheadTo(before.Far) < 1;
     }
 
-    private static bool Cross(Rung one, Rung other)
-    {
-        static double Turn(double[] a, double[] b, double[] c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
-        return Turn(one.Edge, one.Far, other.Edge) * Turn(one.Edge, one.Far, other.Far) < 0
-            && Turn(other.Edge, other.Far, one.Edge) * Turn(other.Edge, other.Far, one.Far) < 0;
-    }
+    private static bool Cross(Rung one, Rung other) => Polygon.SegmentsCross(one.Edge, one.Far, other.Edge, other.Far);
 }

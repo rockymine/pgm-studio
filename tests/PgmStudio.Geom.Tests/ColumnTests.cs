@@ -63,4 +63,10 @@ public sealed class ColumnTests
         await Assert.That((x, z)).IsEqualTo((-6d, 9d));
         await Assert.That(Column.CellHolding(x, z, 4)).IsEqualTo(Column.Holding(-1.5, 2.25));
     }
+
+    [Test]
+    public async Task A_height_half_way_between_two_courses_goes_up()
+    {
+        await Assert.That(new[] { 3.49, 3.5, 4.0, -2.5, -2.51 }.Select(Column.CourseNearest)).IsEquivalentTo([3, 4, 4, -2, -3]);
+    }
 }
