@@ -83,4 +83,10 @@ public static class ExportRules
     [Rule(RuleCategory.Unsatisfiable, RuleConcern.World, RuleConcern.Structure,
         Name = "piece without its parent", Group = CriteriaGroups.Pieces)]
     public const string WithoutItsParent = "EX12";
+
+    /// <summary>A check of a refused map did not answer.</summary>
+    /// <remarks>Change the map until no other rule finds a problem with it, then send the request again.</remarks>
+    [Rule(RuleCategory.Unfinished, RuleConcern.World,
+        Name = "checks not asked", Group = CriteriaGroups.Request)]
+    public const string NotAsked = "EX13";
 }

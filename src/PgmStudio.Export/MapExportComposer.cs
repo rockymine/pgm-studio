@@ -62,11 +62,11 @@ public static class MapExportComposer
                 return BuildAndCompose(doc, Encoding.UTF8.GetString(layoutBytes), intent!, accounts: accounts,
                                        placesJson: placesJson, overrideRefusals: overrideRefusals);
 
-            var gates = new Gates(overrideRefusals);
-            gates.Asked(Checks.Each(CheckStation.Xml,
+            var gates = new Gates(overrideRefusals, CheckStation.Xml, CheckStation.Walk);
+            gates.Asked(CheckStation.Xml, Checks.Each(CheckStation.Xml,
                 new ComposedMap(doc, isIntent && intent is not null ? Standing.Stated(intent) : null, isIntent, isIntent ? banners ?? [] : null,
                     MapXmlComposer.Includes(doc, isIntent, intent))));
-            gates.Asked(walkChecks ?? []);
+            gates.Asked(CheckStation.Walk, walkChecks ?? []);
             if (gates.Stopped is { } stopped) return stopped;
 
             return gates.Past(() => new(null, MapXmlComposer.Compose(doc, isIntent, intent, worldBlocks, resources), null,
@@ -127,12 +127,15 @@ public static class MapExportComposer
         IReadOnlyDictionary<string, (string Uuid, string Name)>? accounts = null, string? placesJson = null,
         bool overrideRefusals = false)
     {
-        var gates = new Gates(overrideRefusals);
+        var gates = new Gates(overrideRefusals, CheckStation.World, CheckStation.Document, CheckStation.Xml, CheckStation.Walk);
         if (built.Ended is { } ended)
-            return Refuse([(MapCriteria.CannotBePlayed, new Findings(ended.Findings)),
-                           .. Drawn(intent, layoutJson, placesJson).Where(asked => asked.Gate == DocumentChecks.PlayGate)]);
+        {
+            gates.Asked(CheckStation.Document, [(MapCriteria.CannotBePlayed, new Findings(ended.Findings)),
+                .. Drawn(intent, layoutJson, placesJson).Where(asked => asked.Gate == DocumentChecks.PlayGate)]);
+            return gates.Refused!;
+        }
 
-        gates.Asked(Checks.Each(CheckStation.World, built));
+        gates.Asked(CheckStation.World, Checks.Each(CheckStation.World, built));
         return gates.Past(() => ComposeChecked(doc, built, intent, layoutJson, decorate, accounts, placesJson, gates));
     }
 
@@ -145,15 +148,15 @@ public static class MapExportComposer
         decorate?.Invoke(doc);
         BuilderCredits.Apply(doc, built.Dressing.TreeBuilders, built.Dressing.SchematicBuilders, accounts);
 
-        gates.Asked([.. Drawn(intent, layoutJson, placesJson)
+        gates.Asked(CheckStation.Document, [.. Drawn(intent, layoutJson, placesJson)
             .Select(asked => asked.Gate == DocumentChecks.PlayGate ? asked : (asked.Gate, asked.Findings.AsComplaints()))]);
 
         // Every check of the document the slices have just written (CheckStation.Xml), then every check of the walk
         // over the world this export writes, bridged where that document grants building (CheckStation.Walk). Both
         // read the spawns, wools and goals the slices emit, so neither can be asked before them.
-        gates.Asked(Checks.Each(CheckStation.Xml, new ComposedMap(doc, built.Standing, Authored: true,
+        gates.Asked(CheckStation.Xml, Checks.Each(CheckStation.Xml, new ComposedMap(doc, built.Standing, Authored: true,
             Includes: MapXmlComposer.Includes(doc, isIntent: true, built.Intent))));
-        gates.Asked(Checks.Each(CheckStation.Walk, MapWalk.Built(built, doc)));
+        gates.Asked(CheckStation.Walk, Checks.Each(CheckStation.Walk, MapWalk.Built(built, doc)));
         if (gates.Stopped is { } stopped) return stopped;
 
         var renewCubes = RoomFraming.RenewableCubeFootprints(built.Intent, built.Shells);
@@ -176,9 +179,11 @@ public static class MapExportComposer
         return [overridden, .. raised.Select(finding => finding.AsComplaint())];
     }
 
-    private sealed class Gates(bool overrideRefusals)
+    private sealed class Gates(bool overrideRefusals, params CheckStation[] stations)
     {
         private readonly List<(string Gate, Findings Findings)> asked = [];
+
+        private readonly List<CheckStation> open = [.. stations];
 
         /// <summary>Every finding the gates raised, in the order they were asked.</summary>
         public IReadOnlyList<Finding> Raised => [.. asked.SelectMany(entry => entry.Findings)];
@@ -186,9 +191,27 @@ public static class MapExportComposer
         /// <summary>The refusal of the gates asked so far, or null where none refuses or the export overrides them.</summary>
         public ExportComposition? Stopped => overrideRefusals ? null : Refused;
 
-        private ExportComposition? Refused => Checks.Refused(asked) is { } refusal ? new(refusal, null, null) : null;
+        /// <summary>The refusal of the gates asked so far, with the stations not asked, or null where none refuses.</summary>
+        public ExportComposition? Refused => Checks.Refused(asked) is { } refusal
+            ? new(open.Count == 0 ? refusal : refusal with { Findings = [.. refusal.Findings, NotAsked()] }, null, null)
+            : null;
 
-        public void Asked(IReadOnlyList<(string Gate, Findings Findings)> answered) => asked.AddRange(answered);
+        public void Asked(CheckStation station, IReadOnlyList<(string Gate, Findings Findings)> answered)
+        {
+            asked.AddRange(answered);
+            open.Remove(station);
+        }
+
+        private Finding NotAsked() => new(ExportRules.NotAsked,
+            $"the checks of {string.Join(", ", open.Select(Read))} did not answer, and may refuse the map as well", Severity: null);
+
+        private static string Read(CheckStation station) => station switch
+        {
+            CheckStation.Document => "the stored documents",
+            CheckStation.Xml => "the map file",
+            CheckStation.Walk => "the walk",
+            _ => "the built world",
+        };
 
         /// <summary>What <paramref name="rest"/> composes, or the refusal so far where it breaks on what a gate
         /// refused.</summary>
@@ -201,9 +224,6 @@ public static class MapExportComposer
 
     private static ExportComposition Refuse(string error, IReadOnlyList<Finding> findings, int status) =>
         new(new Refusal(status, error, findings), null, null);
-
-    private static ExportComposition Refuse(IReadOnlyList<(string Gate, Findings Findings)> refusing) =>
-        new(Checks.Refused(refusing), null, null);
 
     /// <summary>Each wool monument with void under it.</summary>
     public static Findings CheckWoolMonuments(IReadOnlyList<ColumnSegment> columns, Standing standing)

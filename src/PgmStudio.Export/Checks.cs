@@ -48,13 +48,13 @@ public static class Checks
             .Where(entry => entry.Station == station && entry.Reads.IsInstanceOfType(input))
             .Select(entry => (entry.Gate, new Findings((IEnumerable<Finding>)entry.Method.Invoke(null, [input])!)))];
 
-    /// <summary>The refusal of every gate among <paramref name="asked"/> that refuses, named by them all, or null.</summary>
+    /// <summary>The refusal of every gate among <paramref name="asked"/> that refuses, each finding with its gate, or null.</summary>
     public static Refusal? Refused(IEnumerable<(string Gate, Findings Findings)> asked)
     {
         var refusing = asked.Where(entry => entry.Findings.Refuses).ToList();
         return refusing.Count == 0 ? null
             : new Refusal(409, string.Join("; ", refusing.Select(entry => entry.Gate).Distinct()),
-                [.. refusing.SelectMany(entry => entry.Findings.Refusals)]);
+                [.. refusing.SelectMany(entry => entry.Findings.Refusals.Select(finding => finding with { Gate = entry.Gate }))]);
     }
 
     /// <summary>Every station a check is registered at, and the gates each names, in the checks' order.</summary>

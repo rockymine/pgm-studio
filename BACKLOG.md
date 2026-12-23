@@ -528,3 +528,9 @@ it off the refused list. `docs/pgm/supported-maps.md`.
   where the line is `redstoneLine`. A database still holding a plan with a wool room entrance therefore stops at M0110;
   one migrated before the word check is not affected. State the kind as `PieceKinds.RedstoneLine`, with a case in
   `PlansBecomeSketchesMigrationTests` whose plan has such an entrance. Found by reading, not run.
+
+- [ ] **WE254 — The pre-flight asks every gate the export asks.** `GET /map/{slug}/preflight` leaves out the checks of the
+  built world and the board's play rules, so its last line can name fewer gates than the export's refusal. Evidence: a
+  board of two islands with a wool monument over the void at (62, 17) is refused at the export by "objective placement;
+  the map cannot be played", and its pre-flight names only the second. Ask both in `Preflights`. Owner: task 4 of the step
+  "one answer and one rule list", every read answers in findings. `docs/refusals.md`.

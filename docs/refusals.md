@@ -36,6 +36,7 @@ everything I posted survive*.
 |---|---|
 | `group` | what it is about: `ground`, `zones`, `goals`, `pieces`, `layout`, `blocks`, `reading` or `request` |
 | `stage` | the stage of the build that found it: `ground`, `game pieces`, `paint`, `caves`, `fluids` or `populate`. Absent for a fault of a document or of the finished map |
+| `gate` | the gate of the export that refused with it. Absent on every other finding |
 | `blocks` | how many blocks (`count`), the box around them (`min` and `max`, both blocks of the box) and the first ten (`listed`), each x, y, z. Absent where it names none |
 | `measured` | the `value` read and the range it is held to, with the `measure` and the `unit` where a criterion states them |
 
@@ -123,8 +124,11 @@ A refusal is the gate's label, one sentence, and the findings:
 findings' sentences joined with `; `.
 
 **An export names every gate that refuses it.** All the gates are asked before one stops the export, so `error` joins
-their names with `; ` and `findings` holds what each refused. A build that ended early has no finished map to ask, and
-only the board's play rules are asked beside it.
+their names with `; ` for a person to read, and each refusal in `findings` names its own in `gate`. A reader takes the
+gate from there and never splits `error`.
+
+**A refusal says which checks did not answer.** A build that ended early has no finished map to ask, and a check can
+break on what an earlier gate refused. One report, `EX13`, then names what was not asked.
 
 **A request with `format=text` is refused in text**: the gate's label on the first line, then each finding on a line of
 its own, as `Finding.Line` writes it.
