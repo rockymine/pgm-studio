@@ -41,15 +41,15 @@ public sealed class StructureStamperTests
         for (var y = 0; y <= 20; y++)
             w.SetBlock(x, y, z, Blocks.Stone);               // ordinary terrain for the plate to be cut into
 
-        PlacePlate(w, GoalRecipes.PlateUnder((10, 10), groundTop: 21));
+        PlacePlate(w, ObjectiveFootprint.PlateUnder((10, 10), groundTop: 21));
         PlaceGoalChest(w, surf, new ColumnRect(8, 8, 13, 13));
 
-        await Assert.That(w.GetBlock(8, 21 - 1 - GoalRecipes.PlateDepth, 8).Id).IsEqualTo(Blocks.Bedrock);
+        await Assert.That(w.GetBlock(8, 21 - 1 - ObjectiveFootprint.PlateDepth, 8).Id).IsEqualTo(Blocks.Bedrock);
         await Assert.That(w.GetBlock(10, 21, 10).Id).IsEqualTo(Blocks.Chest);   // standing on the ground
         await Assert.That(w.GetBlock(10, 22, 10).Id).IsEqualTo(Blocks.Air);     // the lid can open
         // and the ground the chest stands on is whole, rather than a hole where the chest sits
         await Assert.That(w.GetBlock(10, 20, 10).Id).IsEqualTo(Blocks.Stone);
-        await Assert.That(w.GetBlock(10, 21 - GoalRecipes.PlateDepth, 10).Id).IsEqualTo(Blocks.Stone);
+        await Assert.That(w.GetBlock(10, 21 - ObjectiveFootprint.PlateDepth, 10).Id).IsEqualTo(Blocks.Stone);
     }
 
     [Test]
@@ -177,7 +177,7 @@ public sealed class StructureStamperTests
     public async Task Platform_is_a_5x5_bedrock_plate_three_courses_beneath_the_ground()
     {
         var w = new VoxelWorld();
-        PlacePlate(w, GoalRecipes.PlateUnder((0, 0), groundTop: 20));
+        PlacePlate(w, ObjectiveFootprint.PlateUnder((0, 0), groundTop: 20));
 
         // Three courses below the ground's own top block (19 - 3 = 16), full 5×5 footprint.
         for (var x = -2; x <= 2; x++)
@@ -217,7 +217,7 @@ public sealed class StructureStamperTests
         var surf = FlatSurface(-10, -10, 10, 10, top: 20);
 
         var plateOnly = new VoxelWorld();
-        PlacePlate(plateOnly, GoalRecipes.PlateUnder((0, 0), groundTop: 20));
+        PlacePlate(plateOnly, ObjectiveFootprint.PlateUnder((0, 0), groundTop: 20));
         await Assert.That(plateOnly.GetBlock(0, 16, 0).Id).IsEqualTo(Blocks.Bedrock);
         await Assert.That(plateOnly.GetBlock(0, 20, 0).Id).IsEqualTo(Blocks.Air)
             .Because("a core takes this stamp's opposite number and no plate");
@@ -233,7 +233,7 @@ public sealed class StructureStamperTests
     public async Task Platform_noops_when_the_terrain_is_too_shallow_to_bury_a_course_under()
     {
         var w = new VoxelWorld();
-        PlacePlate(w, GoalRecipes.PlateUnder((0, 0), groundTop: 3));
+        PlacePlate(w, ObjectiveFootprint.PlateUnder((0, 0), groundTop: 3));
 
         await Assert.That(w.GetBlock(0, 0, 0).Id).IsEqualTo(Blocks.Air);
         await Assert.That(w.IsEmpty).IsTrue();      // no plate means no chest either
@@ -257,6 +257,6 @@ public sealed class StructureStamperTests
     private static void PlaceGoalChest(VoxelWorld world, IReadOnlyDictionary<Column, int> surface, ColumnRect footprint)
     {
         var (x, z) = footprint.Centre;
-        Placer.Place(world, new WorldProvenance().Grounded(surface), ChestRecipes.Defence(new(SeedFolder.Loadout(ChestLoadouts.Defense), null)), new Placement(new Frame((x, z)), Height.OnGround), RecordFixtures.Built);
+        Placer.Place(world, new WorldProvenance().Grounded(surface), ChestRecipes.Build(new(SeedFolder.Loadout(ChestLoadouts.Defense), null)), new Placement(new Frame((x, z)), Height.OnGround), RecordFixtures.Built);
     }
 }

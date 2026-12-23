@@ -15,9 +15,9 @@ public static class ChestRecipes
     public static Stamp Chest(IReadOnlyList<ChestItem> items) =>
         new([new StampPart(StampParts.Chest, [new LaidBlock(0, 0, 0, Blocks.Chest, BlockGeometry.Fronting(Side.North))], [Chest(0, 0, 0, Contents(items))])]);
 
-    /// <summary>A chest with open air over its lid.</summary>
-    public static Stamp Defence(ChestSettings chest) =>
-        new([.. Chest(chest.Items).Parts, StampPart.Of(StampParts.Lid, [(0, 1, 0)], Blocks.Air)]);
+    /// <summary>A chest with its items, and the cleared air over it where its lid is asked for.</summary>
+    public static Stamp Build(ChestSettings chest) =>
+        chest.Lid ? new([.. Chest(chest.Items).Parts, StampPart.Of(StampParts.Lid, [(0, 1, 0)], Blocks.Air)]) : Chest(chest.Items);
 
     /// <summary>A wool's pad, with a stack of two chests set in at each of its places.</summary>
     public static Stamp WoolSpawn(WoolSpawnSettings wool)

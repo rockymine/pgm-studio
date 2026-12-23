@@ -352,7 +352,7 @@ internal sealed class MapReport(
         if (goals.Count == 0) yield break;
 
         var shared = WalkReads.Ground(read);
-        var ground = WorldWalk.For(shared, read.Doc, null);
+        var ground = WalkReads.For(shared, read, null);
         foreach (var (spawn, index) in intent.Spawns.Select((spawn, index) => (spawn, index)))
         {
             var start = End(standing.PointOf(spawn), spawn.Layer);

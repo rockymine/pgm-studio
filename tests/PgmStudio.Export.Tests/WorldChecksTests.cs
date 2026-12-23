@@ -3,6 +3,7 @@ using PgmStudio.Build.Builder;
 using PgmStudio.Build;
 using PgmStudio.World;
 using PgmStudio.Analysis.Playability;
+using PgmStudio.Criteria;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Dressing;
@@ -15,9 +16,8 @@ using PgmStudio.Vocabulary;
 using PgmStudio.Tests;
 namespace PgmStudio.Export.Tests;
 
-/// <summary>The checks of a built world that read the build record and the blocks: every monument has the plate the stamper
-/// lays under it (<c>ST6</c>), bedrock lies under ground (<c>EZ6</c>), ground over the void is marked at y 0
-/// (<c>EZ7</c>), and a building or a boulder stands whole (<c>DR-CUT</c>).</summary>
+/// <summary>What an export says of the ground a built world stands on: the platform of a monument, bedrock with nothing over
+/// it, unmarked ground over the void, and a building or a boulder that lost a block.</summary>
 public sealed class WorldChecksTests
 {
     private static readonly PieceId House = new(PieceKinds.House, "h", 0);
@@ -29,7 +29,18 @@ public sealed class WorldChecksTests
                                      WallStructure? wall = null, IReadOnlySet<string>? made = null) =>
         new(world, 0, 8, 0,
             Standing.Stated(new MapIntent { Structures = wall is { } stated ? new StructureIntent { Walls = [stated] } : null }),
-            new WorldProvenance(), RoomShells.BuiltIn, Columns: columns, ThingLayers: made);
+            Recorded(wall), RoomShells.BuiltIn, Columns: columns, ThingLayers: made);
+
+    private static WorldProvenance Recorded(WallStructure? wall)
+    {
+        var record = new WorldProvenance();
+        if (wall is { } stated) record.AddStep(new BuildStep(BuildStages.GamePieces, BuildOperations.Place, stated.Stamp)
+            { Laid = [new StepPart(StampParts.Wall, stated.Cells().ToDictionary(cell => cell, _ => CourseSet.Span(0, 5)))] });
+        return record;
+    }
+
+    private static List<Finding> Of(BuiltWorld built, params Criterion[] asked) =>
+        [.. MapCriteria.Failing(MapWalk.Built(built, null)).Where(finding => asked.Any(criterion => criterion.Name == finding.Name))];
 
     [Test]
     public async Task Bedrock_with_nothing_over_it_is_one_complaint_per_patch()
@@ -39,12 +50,12 @@ public sealed class WorldChecksTests
         world.SetBlock(1, 1, 0, Blocks.Bedrock);
         world.SetBlock(2, 1, 0, Blocks.Stone);
 
-        var findings = WorldChecks.BedrockLiesUnderGround(StandingIn(world)).ToList();
+        var findings = Of(StandingIn(world), GroundCriteria.BedrockUnderGround);
 
         await Assert.That(findings.Select(finding => finding.Message)).IsEquivalentTo(new[]
         {
-            "2 columns from (0, 0) to (1, 0) hold bedrock at y 0 and nothing over it, first at (0, 0, 0)",
-            "1 columns from (9, 0) to (9, 0) hold bedrock at y 0 and nothing over it, first at (9, 0, 0)",
+            "bedrock under ground fails map, 2 blocks from (0, 0, 0) to (1, 0, 0): 2 columns from (0, 0) to (1, 0) hold bedrock at y 0 and nothing over it, at most 0",
+            "bedrock under ground fails map, 1 block from (9, 0, 0) to (9, 0, 0): 1 column from (9, 0) to (9, 0) hold bedrock at y 0 and nothing over it, at most 0",
         });
         await Assert.That(findings.All(finding => finding.Rule == EditZoneRules.BedrockUnderVoid
                                                   && finding.Severity == Severity.Complaint)).IsTrue();
@@ -57,8 +68,8 @@ public sealed class WorldChecksTests
         foreach (var cell in Wall.Cells())
             for (var y = 0; y <= 5; y++) world.SetBlock(cell.X, y, cell.Z, Blocks.Bedrock);
 
-        await Assert.That(WorldChecks.BedrockLiesUnderGround(StandingIn(world, wall: Wall))).IsEmpty();
-        await Assert.That(WorldChecks.BedrockLiesUnderGround(StandingIn(world))).IsNotEmpty();
+        await Assert.That(Of(StandingIn(world, wall: Wall), GroundCriteria.BedrockUnderGround)).IsEmpty();
+        await Assert.That(Of(StandingIn(world), GroundCriteria.BedrockUnderGround)).IsNotEmpty();
     }
 
     [Test]
@@ -73,29 +84,15 @@ public sealed class WorldChecksTests
             new(3, 0, 0, 6, "field"), new(8, 0, 20, 22, "deck"),
         ];
 
-        var findings = WorldChecks.GroundOverTheVoidIsMarked(StandingIn(world, columns, made: new HashSet<string> { "deck" })).ToList();
+        var findings = Of(StandingIn(world, columns, made: new HashSet<string> { "deck" }), GroundCriteria.GroundMarkedOverVoid);
 
         await Assert.That(findings.Select(finding => finding.Message)).IsEquivalentTo(new[]
         {
-            "layer 'isle' has 2 columns of ground with nothing at y 0 under them, first at (2, 0, 0) under ground from y 10",
+            "ground marked over void fails isle, 2 blocks from (2, 10, 0) to (4, 10, 0): 2 columns of its ground have nothing at y 0 under them, first at (2, 0, 0) under ground from y 10, at most 0",
         });
         await Assert.That(findings[0].Rule).IsEqualTo(EditZoneRules.UnmarkedIsland);
         await Assert.That(findings[0].Severity).IsEqualTo(Severity.Complaint);
         await Assert.That(findings[0].SubjectIds).IsEquivalentTo(new[] { "isle" });
-    }
-
-    [Test]
-    public async Task The_world_station_runs_the_bedrock_checks()
-    {
-        var world = new VoxelWorld();
-        world.SetBlock(9, 0, 9, Blocks.Bedrock);
-        ColumnSegment[] columns = [new(30, 30, 10, 12, "isle")];
-
-        var rules = Checks.Run(CheckStation.World, StandingIn(world, columns))
-            .Select(finding => finding.Rule).ToHashSet();
-
-        await Assert.That(rules).Contains(EditZoneRules.BedrockUnderVoid);
-        await Assert.That(rules).Contains(EditZoneRules.UnmarkedIsland);
     }
 
     // A monument anchored on column (0, 0), its box floating 2 over ground whose first air is y 20, with the plate
@@ -108,7 +105,7 @@ public sealed class WorldChecksTests
             Box = BlockCuboid.FromLast(-1, 22, -1, 1, 24, 1),
         };
         var world = new VoxelWorld();
-        var plate = GoalRecipes.PlateUnder((0, 0), groundTop: 20);
+        var plate = ObjectiveFootprint.PlateUnder((0, 0), groundTop: 20);
         if (plated) Placer.Place(world, new WorldProvenance(), new Stamp([GoalRecipes.Plate(0)]),
             new Placement(new Frame((0, 0)), new Height.Absolute(plate.MinY)), new PieceId(PieceKinds.Destroyable, "red-monument", 0));
         for (var x = -2; x <= 2; x++)
@@ -119,31 +116,32 @@ public sealed class WorldChecksTests
             RoomShells.BuiltIn);
     }
 
+    private static List<Finding> Platform(BuiltWorld built) => Of(built, GoalGroundCriteria.MonumentOverPlate, GoalGroundCriteria.MonumentOnSolidGround);
+
     [Test]
     public async Task A_monument_over_its_whole_plate_raises_nothing()
     {
-        await Assert.That(WorldChecks.MonumentsHavePlatforms(WithMonument(plated: true))).IsEmpty();
+        await Assert.That(Platform(WithMonument(plated: true))).IsEmpty();
     }
 
     [Test]
     public async Task A_monument_with_no_plate_is_a_report_naming_where_the_plate_belongs()
     {
-        var finding = WorldChecks.MonumentsHavePlatforms(WithMonument(plated: false)).Single();
+        var finding = Platform(WithMonument(plated: false)).Single();
 
         await Assert.That(finding.Rule).IsEqualTo(LayoutRules.MonumentPlatform);
         await Assert.That(finding.Severity).IsNull();
         await Assert.That(finding.Message)
-            .IsEqualTo("monument 'red-monument' has 25 of the 25 blocks of its plate at y 16 without bedrock, first at (-2, 16, -2)");
+            .IsEqualTo("monument over plate fails red-monument, 25 blocks from (-2, 16, -2) to (2, 16, 2): 25 of the 25 blocks of its plate at y 16 are no bedrock, at most 0");
         await Assert.That(finding.SubjectIds).IsEquivalentTo(new[] { "red-monument" });
     }
 
     [Test]
     public async Task A_plate_a_later_pass_cut_into_is_heard_block_by_block()
     {
-        var finding = WorldChecks.MonumentsHavePlatforms(WithMonument(plated: true, (1, 2), (2, 2))).Single();
+        var finding = Platform(WithMonument(plated: true, (1, 2), (2, 2))).Single();
 
-        await Assert.That(finding.Message).StartsWith("monument 'red-monument' has 2 of the 25 blocks");
-        await Assert.That(finding.Message).EndsWith("first at (1, 16, 2)");
+        await Assert.That(finding.Message).IsEqualTo("monument over plate fails red-monument, 2 blocks from (1, 16, 2) to (2, 16, 2): 2 of the 25 blocks of its plate at y 16 are no bedrock, at most 0");
     }
 
     [Test]
@@ -153,21 +151,11 @@ public sealed class WorldChecksTests
         built.World.SetBlock(0, 17, 0, PgmStudio.Minecraft.Palette.Blocks.Air);
         built.World.SetBlock(0, 18, 0, PgmStudio.Minecraft.Palette.Blocks.Air);
 
-        var finding = WorldChecks.MonumentsHavePlatforms(built).Single();
+        var finding = Platform(built).Single();
 
         await Assert.That(finding.Rule).IsEqualTo(LayoutRules.MonumentPlatform);
         await Assert.That(finding.Message)
-            .IsEqualTo("monument 'red-monument' stands on ground thinner than 4 courses over its plate: 2 blocks of air or fluid under it, first at (0, 17, 0)");
-    }
-
-    [Test]
-    public async Task The_world_station_asks_every_monument_for_its_plate()
-    {
-        var asked = Checks.Each(CheckStation.World, WithMonument(plated: false));
-
-        var platform = asked.Single(entry => entry.Gate == "a monument has its platform").Findings;
-        await Assert.That(platform.Single().Rule).IsEqualTo(LayoutRules.MonumentPlatform);
-        await Assert.That(platform.Refuses).IsFalse();
+            .IsEqualTo("monument on solid ground fails red-monument, 2 blocks from (0, 17, 0) to (0, 18, 0): 2 blocks of air or fluid in the ground over its plate, at most 0");
     }
 
     // A world holding the two blocks of a building's stamp but the given ones, and a boulder whose stamp it holds whole.

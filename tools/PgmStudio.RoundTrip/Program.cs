@@ -1081,7 +1081,7 @@ static int RunAuthoringFixture(string[] args, string[] corpusRoots)
         var cats = PgmStudio.Pgm.Authoring.RegionCategorizer.Categorize(doc);
         var facets = PgmStudio.Pgm.Authoring.RegionCategorizer.DeriveFacets(doc);
 
-        var split = PgmStudio.Analysis.Region.RegionAuthoringEncoder.EncodeAuthoring(regions, cats, applyRules, null);
+        var split = PgmStudio.Analysis.Region.RegionAuthoringEncoder.EncodeAuthoring(regions, cats, applyRules, RegionFootprint.ReaderOf(doc), null);
         var primitives = (split["primitives"] as List<object?> ?? []).OfType<Dictionary<string, object?>>().ToList();
         var composed = (split["composed"] as List<object?> ?? []).OfType<Dictionary<string, object?>>().ToList();
 
@@ -1256,7 +1256,8 @@ static int RunSkeletonStudy(string regionDir, string mapXml, string outJson, dou
     var doc = PgmStudio.Pgm.Serializer.ToDict(PgmStudio.Pgm.MapParser.Parse(mapXml));
     var regionRegistry = doc.GetValueOrDefault("regions") as Dictionary<string, object?> ?? [];
     var cats = PgmStudio.Pgm.Authoring.RegionCategorizer.Categorize(doc);
-    var bounds = ((double)bMinX, (double)bMinZ, (double)bMaxX, (double)bMaxZ);
+    var over = new ColumnRect(bMinX, bMinZ, bMaxX, bMaxZ);
+    var regions = PgmStudio.Pgm.RegionFootprint.ReaderOf(doc);
 
     // build-region cells — the island↔bridge contact that pruning must preserve. Rasterize only the OUTERMOST
     // build regions: the categorizer marks every nested sub-component "build" too, so a complement's base/hole
@@ -1270,16 +1271,9 @@ static int RunSkeletonStudy(string regionDir, string mapXml, string outJson, dou
 
     var buildCells = new HashSet<Column>();
     foreach (var id in buildIds)
-        if (!nestedInBuild.Contains(id) && regionRegistry.GetValueOrDefault(id) is Dictionary<string, object?> reg
-            && PgmStudio.Analysis.Region.RegionGeometry2d.ToGeometry(reg, bounds, regionRegistry) is { IsEmpty: false } geom)
-        {
-            var env = geom.EnvelopeInternal;
-            for (var x = (int)Math.Floor(env.MinX); x <= (int)Math.Ceiling(env.MaxX); x++)
-                for (var z = (int)Math.Floor(env.MinY); z <= (int)Math.Ceiling(env.MaxY); z++)
-                    if (geom.Intersects(new NetTopologySuite.Geometries.Point(x + 0.5, z + 0.5))) buildCells.Add((x, z));
-        }
+        if (!nestedInBuild.Contains(id) && regions.Covered(id, over) is { } covered) buildCells.UnionWith(covered);
 
-    var objectives = ReadObjectives(doc, regionRegistry, bounds);
+    var objectives = ReadObjectives(doc, regions, over);
     var anchorCells = new HashSet<Column>(buildCells);
     foreach (var (_, ox, oz) in objectives) anchorCells.Add(((int)Math.Floor(ox), (int)Math.Floor(oz)));
 
@@ -1322,7 +1316,7 @@ static int RunSkeletonStudy(string regionDir, string mapXml, string outJson, dou
 
 // Objective positions from the parsed doc: wool locations, monument blocks, and spawn-region centres.
 static List<(string Kind, double X, double Z)> ReadObjectives(
-    Dictionary<string, object?> doc, Dictionary<string, object?> regions, (double, double, double, double) bounds)
+    Dictionary<string, object?> doc, IRegionReader regions, ColumnRect over)
 {
     static double? Num(object? v) => v switch { double d => d, long l => l, int i => i, _ => null };
     static Dictionary<string, object?> AsDict(object? o) => o as Dictionary<string, object?> ?? [];
@@ -1344,14 +1338,8 @@ static List<(string Kind, double X, double Z)> ReadObjectives(
     foreach (var place in AsList(doc.GetValueOrDefault("spawns")).OfType<Dictionary<string, object?>>()
                  .SelectMany(sp => AsList(sp.GetValueOrDefault("regions")).OfType<Dictionary<string, object?>>()))
     {
-        var r = place.GetValueOrDefault("region");
-        var region = r is string s ? regions.GetValueOrDefault(s) as Dictionary<string, object?> : r as Dictionary<string, object?>;
-        if (region is not null
-            && PgmStudio.Analysis.Region.RegionGeometry2d.ToGeometry(region, bounds, regions) is { IsEmpty: false } geom)
-        {
-            var c = geom.Centroid;
-            outp.Add(("spawn", c.X, c.Y));
-        }
+        if (regions.Middle(place.GetValueOrDefault("region"), over) is { } middle)
+            outp.Add(("spawn", middle.Centre[0], middle.Centre[1]));
     }
     return outp;
 }

@@ -1,9 +1,16 @@
 namespace PgmStudio.Geom;
 
-/// <summary>Questions of a disc about the origin.</summary>
-public static class Disc
+/// <summary>A disc on the plan.</summary>
+/// <param name="CentreX">The x of its centre.</param>
+/// <param name="CentreZ">The z of its centre.</param>
+/// <param name="Radius">How far it reaches.</param>
+/// <param name="Edge">Whether a point on its edge is inside.</param>
+public readonly record struct Disc(double CentreX, double CentreZ, double Radius, bool Edge = true)
 {
-    /// <summary>Whether the disc holds the point, its edge included unless <paramref name="edge"/> is false.</summary>
+    /// <summary>Whether the disc holds the point.</summary>
+    public bool HoldsPoint(double x, double z) => Holds(Radius, x - CentreX, z - CentreZ, Edge);
+
+    /// <summary>Whether the disc about the origin holds the point, its edge included unless <paramref name="edge"/> is false.</summary>
     public static bool Holds(double radius, double across, double up, bool edge = true) =>
         up * up + across * across is var squared && (edge ? squared <= radius * radius : squared < radius * radius);
 

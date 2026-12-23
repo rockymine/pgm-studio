@@ -715,7 +715,7 @@ The fill is 2 wide round floor and every void, and the bedrock ring 1 wide round
 bottom to the roof, so they follow a void the shape adds and the sides of an opening. Every
 size of an enclosure stands in `EnclosureLimits`, by its role: the origin floor or an entry.
 The export writes the ring, the cores and the roof's slab
-as bedrock under the paint. One check of the built world reads the enclosure, `ST13`. The criterion `bedrock hidden` asks
+as bedrock under the paint. The criterion `enclosure in bedrock` (`ST13`) reads the ring, the slab and the fill off the built world. The criterion `bedrock hidden` asks
 that none of its bedrock is seen, and `enclosure void open` (`LN7`) that no column of its void holds a block under
 the roof.
 
@@ -1191,7 +1191,7 @@ naming one thing seat as a unit, and a ground layer stating a seat seats on its 
 **What it rests on is the columns whose own span starts at its lowest course.** A crane standing on a quay with
 its jib over the harbour covers water it never touches, so the feet are what the seat is measured from; the cut
 still runs over the whole footprint, so a hull driven into a bank clears the bank. This is the seat a placed prop
-takes (`PropSeating` reads a prop's resting course).
+takes (`SiteReadings` reads a prop's resting course).
 
 **The seat measures against terrain and any thing that states its own absolute height.** So a balloon over a
 ship does not settle onto the ship's deck unless it says it should: it states no `seat` and hangs where it was
@@ -2642,6 +2642,10 @@ to their stamps instead.
 **A tree is judged by its parts.** The record names three: `foot`, the lowest course; `trunk`, the wood from there up; and
 `crown`, the leaves with the wood that branches among them. On a copied tree the trunk is the wood under the lowest leaf and
 the wood stacked on the foot. A cloud names each lobe, `lobe/1` the main one.
+
+**A cloud is a closed body.** Its lobes are filled whole over the flat base, and the fix `single blocks` of the ground
+(`SingleBlocks.Even`) runs over its top once, which takes the lone block off each dome. The outer layer is clear glass, the
+inside white and the underside light grey.
 
 **A tree keeps its trunk.** Where another piece would take a block of the trunk the tree is not placed (`tree keeps its
 trunk`). A trunk block in the ground is a complaint (`trunk over the ground`), and so is a crown that loses more than half to

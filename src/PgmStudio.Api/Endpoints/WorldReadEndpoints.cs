@@ -845,6 +845,10 @@ internal static class WalkReads
     public static WalkClimbDto? Climb(WalkClimb? climb) =>
         climb is { Degrees: > 0 } steepest ? new WalkClimbDto(steepest.Degrees, Spot(steepest.From), Spot(steepest.To)) : null;
 
+    /// <summary>One team's part of a built board's ground, or all of it where no team is named.</summary>
+    public static WalkGround For(WalkGround shared, BuiltRead read, string? team) =>
+        WorldWalk.For(shared, read.Doc, read.Doc is { } doc ? RegionFootprint.ReaderOf(doc) : null, team);
+
     /// <summary>The team a walk is measured for, checked against the ones the map spawns so a misspelling
     /// answers as itself rather than silently as everybody. Null where none was asked for.</summary>
     public static string? Team(string? asked, BuiltRead read)
@@ -933,7 +937,7 @@ internal sealed class WalkReadEndpoint(MapRepository repo, MapReader reader, Map
 
         var shared = WalkReads.Ground(read);
         var team = WalkReads.Team(Query<string?>("team", isRequired: false), read);
-        var ground = WorldWalk.For(shared, read.Doc, team);
+        var ground = WalkReads.For(shared, read, team);
         var aim = WalkReads.Aim(Query<string?>("aim", isRequired: false));
         var from = WalkReads.Seat(Query<string?>("from", isRequired: false), shared);
         var to = WalkReads.Seat(Query<string?>("to", isRequired: false), shared);
@@ -1016,8 +1020,7 @@ internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, Ma
 
         var walk = MapWalk.Built(read.Built, doc);
         var eyes = walk.Eyes!;
-        var spawns = NavPoints.Of(doc, (walk.Ground.Bounds.MinX, walk.Ground.Bounds.MinZ, walk.Ground.Bounds.MaxX,
-            walk.Ground.Bounds.MaxZ)).Where(point => point.Kind == "spawn").ToList();
+        var spawns = NavPoints.Of(doc, RegionFootprint.ReaderOf(doc), walk.Ground.Bounds).Where(point => point.Kind == "spawn").ToList();
         var ground = walk.Ground.Uncovered(eyes.Cover);
         var aim = Query<string?>("aim", isRequired: false) is { } asked ? WalkReads.Aim(asked) : GoalSight.Judged;
         var reads = eyes.Goals.Concat(eyes.Rooms)

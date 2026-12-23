@@ -6,14 +6,9 @@ src/PgmStudio.Analysis/Playability/Crowding.cs	Crowding.Round	8
 src/PgmStudio.Analysis/Playability/GoalFooting.cs	GoalFooting.Breadth	4
 src/PgmStudio.Analysis/Playability/GoalWays.cs	GoalWays.Of	12
 src/PgmStudio.Analysis/Playability/GroundCoverage.cs	GroundCoverage.DistanceToReached	4
-src/PgmStudio.Analysis/Playability/GroundCoverage.cs	GroundCoverage.Read	26
-src/PgmStudio.Analysis/Playability/NavPoints.cs	NavPoints.Centre	2
+src/PgmStudio.Analysis/Playability/GroundCoverage.cs	GroundCoverage.Read	24
 src/PgmStudio.Analysis/Playability/Traversability.cs	Traversability.BarredNear	8
 src/PgmStudio.Analysis/Playability/Traversability.cs	Traversability.WoolSeat	4
-src/PgmStudio.Analysis/Region/Geometry2dOps.cs	Geometry2dOps.CellCentre	2
-src/PgmStudio.Analysis/Region/RegionGeometry2d.cs	RegionGeometry2d.Box	2
-src/PgmStudio.Analysis/Region/RegionGeometry2d.cs	RegionGeometry2d.HalfPlane	6
-src/PgmStudio.Analysis/Region/RegionGeometry2d.cs	RegionGeometry2d.ToGeometry	6
 src/PgmStudio.Analysis/Suggest/CoreSuggester.cs	CoreSuggester.Describe	2
 src/PgmStudio.Analysis/Suggest/DestroyableSuggester.cs	DestroyableSuggester.Apart	6
 src/PgmStudio.Analysis/Suggest/DestroyableSuggester.cs	DestroyableSuggester.RingHeight	6
@@ -72,7 +67,6 @@ src/PgmStudio.Build/Painting/SurfacePatches.cs	SurfacePatches.Least	2
 src/PgmStudio.Build/Painting/SurfacePatches.cs	SurfacePatches.Neighbours	4
 src/PgmStudio.Build/Painting/TerrainProfile.cs	TerrainProfile.Classify	4
 src/PgmStudio.Build/Painting/TerrainProfile.cs	TerrainProfile.Slope	2
-src/PgmStudio.Build/Place/PropSeating.cs	PropSeating.MovedOffRoad	2
 src/PgmStudio.Build/Reading/BiomeScope.cs	BiomeScope.Paint	4
 src/PgmStudio.Build/Reading/DressingScope.cs	DressingScope.AddFrontages	4
 src/PgmStudio.Build/Reading/SketchGround.cs	SketchGround.Distance	4
@@ -142,7 +136,6 @@ src/PgmStudio.Export/ClaimRaster.cs	ClaimRaster.Seat	2
 src/PgmStudio.Export/ClaimRaster.cs	ClaimRaster.Stops	8
 src/PgmStudio.Export/StagedWorld.cs	StagedWorld.SideBySide	4
 src/PgmStudio.Export/ThemeCensus.cs	ThemeCensus.Compute	2
-src/PgmStudio.Export/WorldChecks.cs	WorldChecks.BedrockLiesUnderGround	2
 src/PgmStudio.Export/WorldViews.cs	WorldViews.Centre	2
 src/PgmStudio.Export/WorldViews.cs	WorldViews.Clear	16
 src/PgmStudio.Export/WorldViews.cs	WorldViews.Framed	8
@@ -155,9 +148,6 @@ src/PgmStudio.Minecraft/Anvil/VoxelWorld.cs	VoxelWorld.CopyInto	6
 src/PgmStudio.Minecraft/Anvil/VoxelWorld.cs	VoxelWorld.Window	2
 src/PgmStudio.Minecraft/Anvil/WorldColumns.cs	WorldColumns.Of	4
 src/PgmStudio.Pgm/Read/MapParser.cs	MapParser.ParsePercent	1
-src/PgmStudio.Pgm/Read/RegionFootprint.cs	RegionFootprint.Disc	2
-src/PgmStudio.Pgm/Read/RegionFootprint.cs	RegionFootprint.Half	2
-src/PgmStudio.Pgm/Read/RegionFootprint.cs	RegionFootprint.Test	2
 src/PgmStudio.Render/Eye/BlockShape.cs	BlockShape.Sheet	2
 src/PgmStudio.Render/Eye/BlockShape.cs	BlockShape.Sixteenths	4
 src/PgmStudio.Render/Eye/BlockTextureSet.cs	BlockSprite.At	2

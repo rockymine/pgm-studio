@@ -247,7 +247,7 @@ public static class DressingScope
     public static IReadOnlyList<(int X, int Z, double Radius)> TreeFootprints(string layoutJson)
     {
         var symmetry = SymmetryOf(layoutJson);
-        return [.. PropsOf(layoutJson).OfType<TreeProp>().Select(tree => (Tree: tree, Radius: TreeBodies.CanopyRadius(tree)))
+        return [.. PropsOf(layoutJson).OfType<TreeProp>().Select(tree => (Tree: tree, Radius: TreeRecipe.CanopyRadius(new(tree.Style, tree.Seed))))
             .SelectMany(at => symmetry.Images(at.Tree.ToFrame()).Select(copy => (copy.Origin.X, copy.Origin.Z, at.Radius)))];
     }
 

@@ -1,4 +1,5 @@
 using PgmStudio.Geom;
+using PgmStudio.Pgm;
 using PgmStudio.Vocabulary;
 using PgmStudio.Analysis.Scan;
 using PgmStudio.Analysis.Playability;
@@ -16,7 +17,7 @@ public sealed class TraversabilityTests
     /// <summary>The verdict over a scanned board's own walk ground.</summary>
     private static Traversability.Result Walked(Dict data, SegmentIndex? segments,
         ColumnRect? bbox = null, IReadOnlyList<WoolSources.Source>? woolSources = null)
-        => Traversability.Check(data, ScannedGround.Of(data, segments, bbox), woolSources: woolSources);
+        => Traversability.Check(data, RegionFootprint.ReaderOf(data), ScannedGround.Of(data, segments, bbox), woolSources: woolSources);
 
     /// <summary>A board of flat ground, read the way a scan is: every cell a one-block slab at the world
     /// floor, so it is both somewhere to stand and ground that reaches y=0.</summary>

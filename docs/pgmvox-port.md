@@ -194,13 +194,13 @@ invented from theory; a fault nobody walked is not a rule.
 but did not run on the pgmvox build: the wool monument (`OB34`) and the monument platform (`ST6`). The ids the rest take are minted by their tasks.
 
 **Every studio build asks the objective rules.** The `Xml` station asks `OB34` and `EX9`, a spawn per team, of every
-authored export, and the `World` station reads each monument's plate back off the built world (`ST6`).
+authored export, and two criteria read each monument's platform back off the built world (`ST6`).
 
 | Fault from the walk | Family | Task |
 |---|---|---|
 | tree blocks overlap or touch faces | `DR` (`DR-CLAIM` on blocks) | `WE185` |
-| bedrock under void; nothing at y 0 under floating ground; a defence wall under a roof | `EZ6`, `EZ7`, `ST12`, asked of every build by the `World` station | `WE186`, landed |
-| an underground section not enclosed in bedrock, or its bedrock in sight | `ST13`, asked of every build by the `World` station, and the criterion `bedrock hidden` | `WE186`, `WE207`, landed |
+| bedrock under void; nothing at y 0 under floating ground; a defence wall under a roof | `EZ6`, `EZ7`, `ST12`, criteria asked of every export | `WE186`, landed |
+| an underground section not enclosed in bedrock, or its bedrock in sight | the criteria `enclosure in bedrock` (`ST13`) and `bedrock hidden` | `WE186`, `WE207`, landed |
 | a wool with no wool monument; a monument with no platform; no spawn per team in the `map.xml` | `OB34`, `EX9`, `ST6` on every export | `WE187`, landed |
 | houses cut or colliding; boulders filling only air or cut later (landed, `DR-CUT` on the whole stamp); a path ending nowhere (landed, `DR-END`); cave mouths closed or a cave with one exit; no void beside a lane (landed, `LN7`); wool-room entrances too close; snow on trees or stacked over 2; glowstone, a dirt and cobble checker floor (landed, `HS23`, `HS24`), no pillars at corners; asymmetric interiors | `DR`, `SK`, `LN`, `WL`, `PT`, `HS`, `WX` | `WE188` |
 
@@ -258,7 +258,7 @@ does is not ported again.
 | What hybrid maps need | a cave carver (`CaveCarver`), stacked layers and room stampers | underground halls and lanes with an outline, cover and openings (`stepwise/spaces.py`), stairs up into a room, and the bedrock enclosure | `WE204` to `WE207`, `WE186` |
 | Undersides of floating land | `Geom/Relief/Underside` | nothing; a layer's `underside` states it | — |
 | Cumulus clouds in white glass | `CloudProp`, `CloudShapes` | the four puff shapes laid as lobe data, in white stained glass at the heart, light grey beneath and plain glass at the rim | — |
-| Boulders | four forms, each parts of one boulder brush (`Geom.Boulder`), all placed by `PropOperations`; every rock laid at the slope's angle up to 45°, stray blocks pruned on every form; steeper ground is a face where `DR-STEEP` declines any boulder | the brush (`ground/arceon.py` `rock`, `icosphere_arceon`) and the laying (`stepwise/rocks.py` `lie_on`, `prune`) are ported; `arceon.py` stays until the stepwise Python goes | `WE191` |
+| Boulders | four forms, each parts of one boulder brush (`Geom.Boulder`), built by `BoulderRecipe` and placed by `PropOperations`; every rock laid at the slope's angle up to 45°, stray blocks pruned on every form; steeper ground is a face where `DR-STEEP` declines any boulder | the brush (`ground/arceon.py` `rock`, `icosphere_arceon`) and the laying (`stepwise/rocks.py` `lie_on`, `prune`) are ported; `arceon.py` stays until the stepwise Python goes | `WE191` |
 | Snow | the `snow` stage (`SnowOverlay`) and the criteria `snow carried` and `snow shallow`; no crown snow | `terrain.smooth_snow` and the snow line of `lay`, as a finish step on ground only; crown snow only as a single layer | — |
 | Paint by place | a paint rule held near a modifier or a place (`near.place`) | the same limit, by a place | — |
 | Small-patch removal | the patch floor (`SurfacePatches`) | patches under about 12 columns dropped after the cut; on a stepwise board 186 pieces of dirt became 11 patches of nearly the same area | — |

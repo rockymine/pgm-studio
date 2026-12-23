@@ -76,6 +76,17 @@ public sealed class RegionFootprintTests
     }
 
     [Test]
+    public async Task A_turned_mirror_rounds_a_centre_on_its_sources_edge_as_PGM_does()
+    {
+        var turned = Of("""<rectangle id="source" min="1,4.5" max="5,9"/><mirror id="asked" region="source" origin="0.5,0,0.5" normal="1,0,1"/>""")!;
+        await Assert.That(turned.Contains(-5, -2)).IsTrue();
+        await Assert.That(turned.Contains(-4, -2)).IsFalse();
+        await Assert.That(turned.Contains(-4, -1)).IsFalse();
+        await Assert.That(Of("""<point id="source">2.5,1,4.5</point><mirror id="asked" region="source" origin="0.5,0,0.5" normal="1,0,1"/>"""))
+            .IsEqualTo(Rect(-4, -2, -3, -1));
+    }
+
+    [Test]
     public async Task A_half_holds_the_side_its_normal_points_to_and_its_plane()
     {
         await Assert.That(Of("""<half id="asked" origin="2.5,0,0" normal="1,0,0"/>""")).IsEqualTo(Rect(2, -8, 12, 12));
@@ -88,6 +99,59 @@ public sealed class RegionFootprintTests
     {
         await Assert.That(Of("", "everywhere")).IsEqualTo(Columns.Of(Over));
         await Assert.That(Of("", "nowhere")).IsEqualTo(Columns.Empty);
+    }
+
+    private static IRegionReader Reader(string region) => RegionFootprint.ReaderOf(Serializer.ToDict(MapParser.ParseXmlString($"""
+        <?xml version="1.0"?>
+        <map proto="1.4.0">
+          <name>b</name><version>1</version><objective>o</objective>
+          <regions>{region}</regions>
+        </map>
+        """)));
+
+    [Test]
+    [Arguments("""<rectangle id="asked" min="-7,-3" max="-4,2"/>""", -6, -1)]
+    [Arguments("""<cylinder id="asked" base="-4.5,8,0.5" radius="2" height="3"/>""", -5, 0)]
+    [Arguments("""<point id="asked">-5.5,9,2.5</point>""", -6, 2)]
+    [Arguments("""<block id="asked">-6,9,2</block>""", -6, 2)]
+    public async Task The_middle_of_a_region_is_the_block_that_holds_it(string region, int x, int z) =>
+        await Assert.That(Reader(region).Middle("asked", Over)).IsEqualTo(new Column(x, z));
+
+    [Test]
+    public async Task The_middle_of_a_horseshoe_lies_on_the_horseshoe()
+    {
+        var reader = Reader("""
+            <complement id="asked"><rectangle min="0,0" max="9,9"/><rectangle min="3,0" max="6,7"/></complement>
+            """);
+        var middle = reader.Middle("asked", Over)!.Value;
+        await Assert.That(reader.Covered("asked", Over)!.Contains(middle)).IsTrue();
+    }
+
+    [Test]
+    public async Task A_region_without_an_end_has_its_middle_in_the_columns_asked()
+    {
+        var reader = Reader("""<negative id="asked"><rectangle min="0,0" max="1,1"/></negative>""");
+        await Assert.That(reader.Middle("asked", new ColumnRect(4, 4, 7, 7))).IsEqualTo(new Column(5, 5));
+        await Assert.That(reader.Middle("missing", Over)).IsNull();
+    }
+
+    [Test]
+    public async Task Heights_and_the_lowest_course_follow_a_region_through_its_transforms()
+    {
+        var reader = Reader("""
+            <cuboid id="low" min="0,4,0" max="3,8,3"/>
+            <cuboid id="high" min="0,10,0" max="3,12,3"/>
+            <union id="both"><region id="low"/><region id="high"/></union>
+            <translate id="moved" region="low" offset="0,-6,0"/>
+            <mirror id="turned" region="high" origin="0,0,0" normal="1,0,0"/>
+            <rectangle id="flat" min="0,0" max="3,3"/>
+            """);
+        await Assert.That(reader.Heights("both")).IsEqualTo((4d, 12d));
+        await Assert.That(reader.Heights("moved")).IsEqualTo((-2d, 2d));
+        await Assert.That(reader.Heights("flat")).IsEqualTo((double.NegativeInfinity, double.PositiveInfinity));
+        await Assert.That(reader.LowestCourse("moved")).IsEqualTo(-2);
+        await Assert.That(reader.LowestCourse("turned")).IsEqualTo(10);
+        await Assert.That(reader.LowestCourse("flat")).IsNull();
     }
 
     [Test]
