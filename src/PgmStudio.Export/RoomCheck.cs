@@ -5,7 +5,6 @@ using PgmStudio.Build.Lay;
 using PgmStudio.Intent;
 using PgmStudio.Measures;
 using PgmStudio.Pgm.Authoring;
-using PgmStudio.Build.Composition.Boards;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 

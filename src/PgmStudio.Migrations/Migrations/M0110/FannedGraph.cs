@@ -1,9 +1,6 @@
 using PgmStudio.Geom;
 namespace PgmStudio.Migrations.Migrations.M0110;
 
-using PgmStudio.Build.Composition.Boards;
-using PgmStudio.Build.Composition.Derive;
-
 internal sealed class FannedGraph
 {
     public readonly record struct Node(int Team, string PieceId, ColumnRect Rect, int Surface)

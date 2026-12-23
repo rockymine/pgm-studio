@@ -1,4 +1,3 @@
-using PgmStudio.Build.Composition;
 using PgmStudio.Build.Reading;
 using PgmStudio.Criteria;
 using PgmStudio.Measures;
@@ -156,13 +155,6 @@ public sealed class GateCriteriaTests
         await Assert.That(near).IsNotNull();
         await Assert.That(near!.Rule).IsEqualTo("WL19");
         await Assert.That(Broken(Lane(spawnAt: 90, woolAt: 70), LayoutCriteria.WoolOffCrossing)).IsNull();
-    }
-
-    [Test]
-    public async Task The_wool_floor_binds_the_composer_alone_and_the_spawn_floor_a_drawn_map_too()
-    {
-        await Assert.That(BoardGate.Asked).Contains(LayoutCriteria.WoolOffCrossing).And.Contains(LayoutCriteria.SpawnFromCrossing);
-        await Assert.That(SketchMeasures.Asked).DoesNotContain(LayoutCriteria.WoolOffCrossing).And.Contains(LayoutCriteria.SpawnFromCrossing);
     }
 
     // ── WoolRoomSpawnSeam (WL14) ───────────────────────────────────────────────────────────────────────

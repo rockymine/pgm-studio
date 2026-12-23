@@ -1,4 +1,4 @@
-#:project ../../src/PgmStudio.Build/PgmStudio.Build.csproj
+#:project ../../src/PgmStudio.Export/PgmStudio.Export.csproj
 // team-unit fingerprint: a total hash of allocate->fill over every symmetry x preset x seed. Serializes
 // EVERYTHING the allocator decides (box rects, hub form, flip, per-wool fill, every joint with the hub, the
 // spawn facing) and everything the filler emits (piece id, rect, role, part, owning box), then hashes it —
@@ -7,10 +7,9 @@
 // Run: dotnet run tools/compose/unit-fingerprint.cs
 // NB `dotnet run <script>.cs` caches its build keyed on the SCRIPT — after changing src/, first
 //    rm -rf ~/.local/share/dotnet/runfile/unit-fingerprint-*   or it silently re-reports the old hash.
+using PgmStudio.Export.Authors.Composition;
 using System.Security.Cryptography;
 using System.Text;
-using PgmStudio.Build.Composition;
-using PgmStudio.Build.Composition.Boards;
 using PgmStudio.Geom;
 
 // one preset per size band, plus a second count inside the wide ones — the envelope is derived the way a

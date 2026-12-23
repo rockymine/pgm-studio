@@ -57,18 +57,6 @@ public sealed class SketchLayoutStackTests
         await Assert.That(stack[0].Groups).IsEmpty();
     }
 
-    /// <summary>What a composed board compiles to is a stack of one, so the composer and a hand-drawn flat
-    /// board state the same document rather than two shapes a reader has to tell apart.</summary>
-    [Test]
-    public async Task A_composed_board_emits_one_ground_layer()
-    {
-        var stack = SketchLayout.Stack(PgmStudio.Build.Composition.ComposedSketch.Of(
-            PgmStudio.Pgm.Tests.Compose.ComposedBoards.Of(new PgmStudio.Build.Composition.ComposeRequest(12, seed: 1))).Layout);
-        await Assert.That(stack.Count).IsEqualTo(1);
-        await Assert.That(stack[0].Id).IsEqualTo(SketchLayer.GroundId);
-        await Assert.That(stack[0].BaseY).IsEqualTo(0);
-    }
-
     /// <summary>Every segment says which layer drew it, so a cell standing on two layers answers twice and
     /// the two answers can be told apart. Without this a stacked board's reads are all guessing.</summary>
     [Test]

@@ -1,4 +1,4 @@
-using PgmStudio.Build.Composition.Shapes;
+using PgmStudio.Build.Composition;
 using PgmStudio.Geom;
 
 namespace PgmStudio.Pgm.Tests.Shapes;

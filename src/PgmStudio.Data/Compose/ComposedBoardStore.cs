@@ -14,9 +14,12 @@ public sealed record ComposedBoardQuery(
     IReadOnlyList<string>? Wools = null, IReadOnlyList<string>? Hubs = null, IReadOnlyList<string>? Frontlines = null);
 
 /// <summary>The composed-board library's rows (<see cref="ComposedBoardRow"/>): read in pages fewest complaints first,
-/// seed breaking ties, and written by <see cref="ComposedBoardLibrary.FillAsync"/>.</summary>
+/// seed breaking ties, and filled by <c>--compose-library</c>.</summary>
 public sealed class ComposedBoardStore(PgmDb db)
 {
+    // Between commas, so asking for one family cannot match another whose name contains it.
+    private static string WoolToken(string family) => $",{family},";
+
     /// <summary>The page of boards <paramref name="query"/> matches from position <paramref name="from"/>, and how
     /// many it matches in all.</summary>
     public async Task<(List<ComposedBoardRow> Rows, int Matching)> PageAsync(
@@ -41,7 +44,7 @@ public sealed class ComposedBoardStore(PgmDb db)
         }
         foreach (var family in query.Wools ?? [])
         {
-            var token = ComposedBoardLibrary.WoolToken(family);
+            var token = WoolToken(family);
             rows = rows.Where(row => row.Wools.Contains(token));
         }
         if (query.Hubs is { Count: > 0 })

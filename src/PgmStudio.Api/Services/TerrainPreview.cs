@@ -6,7 +6,6 @@ using PgmStudio.Measures;
 using PgmStudio.Minecraft;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
-using PgmStudio.Build.Composition.Boards;
 using PgmStudio.Build.Reading;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Painting;

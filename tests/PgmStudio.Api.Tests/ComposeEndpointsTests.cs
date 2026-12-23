@@ -1,3 +1,4 @@
+using PgmStudio.Export.Authors.Composition;
 using LinqToDB;
 using LinqToDB.Async;
 using PgmStudio.Vocabulary;
@@ -5,9 +6,9 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using PgmStudio.Contracts;
+using PgmStudio.Import;
 using PgmStudio.Data.Compose;
 using PgmStudio.Data.Schema;
-using PgmStudio.Build.Composition;
 
 namespace PgmStudio.Api.Tests;
 

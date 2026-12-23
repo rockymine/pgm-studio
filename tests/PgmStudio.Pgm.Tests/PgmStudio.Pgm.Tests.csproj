@@ -13,6 +13,8 @@
     <ProjectReference Include="..\..\src\PgmStudio.Build\PgmStudio.Build.csproj" />
     <Compile Include="..\RecordFixtures.cs" Link="RecordFixtures.cs" />
     <Compile Include="..\TestBoard.cs" Link="TestBoard.cs" />
+    <Compile Include="..\BoardTestSupport.cs" Link="BoardTestSupport.cs" />
+    <Compile Include="..\PartAssignment.cs" Link="PartAssignment.cs" />
   </ItemGroup>
 
   <ItemGroup>
