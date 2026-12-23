@@ -204,12 +204,29 @@ public sealed class Shape
     /// <summary>The place <paramref name="arc"/> blocks along a line, held to its ends.</summary>
     public (double X, double Z) PointAlong(double arc)
     {
-        var to = 1;
-        while (to < Points.Count - 1 && Arcs[to] < arc) to++;
+        var to = LegAt(arc);
         double[] before = Points[to - 1], after = Points[to];
         var span = Arcs[to] - Arcs[to - 1];
         var share = span > 0 ? Math.Clamp((arc - Arcs[to - 1]) / span, 0, 1) : 0;
         return (before[0] + (after[0] - before[0]) * share, before[1] + (after[1] - before[1]) * share);
+    }
+
+    /// <summary>The place <paramref name="arc"/> blocks along a line, held to its ends, with the way the leg it lies on runs.</summary>
+    public LinePlace PlaceAlong(double arc)
+    {
+        var to = LegAt(arc);
+        double alongX = Points[to][0] - Points[to - 1][0], alongZ = Points[to][1] - Points[to - 1][1];
+        var length = double.Hypot(alongX, alongZ);
+        var (x, z) = PointAlong(arc);
+        return length > 0 ? new(x, z, alongX / length, alongZ / length) : new(x, z, 0, 0);
+    }
+
+    private int LegAt(double arc)
+    {
+        var to = 1;
+        while (to < Points.Count - 1 && (Arcs[to] < arc || Arcs[to] == 0)) to++;
+        while (to > 1 && Arcs[to] == Arcs[to - 1]) to--;
+        return to;
     }
 
     /// <summary>The place <paramref name="aside"/> blocks to the left of a line, <paramref name="arc"/> blocks along it.</summary>

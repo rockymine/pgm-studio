@@ -88,15 +88,16 @@ public sealed class CarveWorldTests
         var built = BuiltWorlds.Of(layout, Intent());
         var steps = built.Provenance.Steps;
         var carves = steps.Where(step => step.Stage == BuildStages.Caves).ToList();
-        var (tunnel, shaft) = (carves[0].Columns.ToHashSet(), carves[1].Columns.ToHashSet());
+        var (tunnel, shaft) = (carves[0].Columns.ToHashSet(), carves[2].Columns.ToHashSet());
 
-        await Assert.That(carves.Select(step => step.Piece.ToString())).IsEquivalentTo(new[] { "carve:tunnel#0", "carve:2#0" }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+        await Assert.That(carves.Select(step => step.Piece.ToString())).IsEquivalentTo(new[] { "carve:tunnel#0", "caveDressing:tunnel#0", "carve:2#0", "caveDressing:2#0" }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
         await Assert.That(steps.Last(step => step.Stage == BuildStages.Paint).Index).IsLessThan(carves[0].Index);
         await Assert.That(tunnel.Contains((0, 0))).IsTrue().Because("the tunnel's step holds the hill it cut");
         await Assert.That(tunnel.Contains((-25, 24))).IsFalse();
         await Assert.That(shaft.Contains((-25, 24))).IsTrue().Because("the shaft's step holds its own well");
         await Assert.That(shaft.Contains((0, 0))).IsFalse();
-        await Assert.That(StagedWorld.BuildStagesOf(layout).ToList()).Contains("carve:2");
+        await Assert.That(StagedWorld.BuildStagesOf(layout).SkipWhile(name => name != "carve:tunnel").TakeWhile(name => name != BuildStages.Caves))
+            .IsEquivalentTo(new[] { "carve:tunnel", "caveDressing:tunnel", "carve:2", "caveDressing:2" }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
     }
 
     [Test]
@@ -150,5 +151,37 @@ public sealed class CarveWorldTests
         }
 
         await Assert.That(shut).IsEmpty().Because("no stalactite hangs a passage shut");
+    }
+
+    [Test]
+    [Arguments(FoldMode.Rot180)]
+    [Arguments(FoldMode.MirrorZ)]
+    [Arguments(FoldMode.Rot90)]
+    public async Task Every_copy_of_a_tunnel_and_a_shaft_is_the_image_of_the_drawn_one(FoldMode mode)
+    {
+        const string carves = """
+            { "id": "tunnel", "op": "tunnel", "seed": 3, "dress": false,
+              "mask": { "areas": [ { "kind": "line", "points": [[-30, -10], [-20, -10]], "width": 5 } ], "mirror": true } },
+            { "id": "shaft", "op": "shaft", "floor": 4, "dress": false,
+              "mask": { "areas": [ { "kind": "polygon", "points": [[-5, -34], [0, -34], [0, -29], [-5, -29]] } ], "mirror": true } }
+            """;
+        var hill = Board(carves).Replace("[[-10, -20], [10, -20], [10, 20], [-10, 20]]", "[[-30, -20], [-20, -20], [-20, -4], [-30, -4]]")
+            .Replace("\"mirror\": false", "\"mirror\": true");
+        var built = BuiltWorlds.Of(hill, Intent() with { Symmetry = new Fold(mode) });
+        var fold = new Fold(mode);
+
+        HashSet<BlockPlace> Of(string piece, int id) =>
+            [.. built.Provenance.Steps.Where(step => step.Piece.ToString() == piece)
+                .SelectMany(step => step.Columns.SelectMany(at => step.CoursesAt(at).Courses().Select(y => new BlockPlace(at.X, y, at.Z))))
+                .Where(at => built.World.GetBlock(at.X, at.Y, at.Z).Id == id)];
+        foreach (var (name, id) in new[] { ("tunnel", Blocks.Air), ("shaft", Blocks.Air), ("shaft", Blocks.Ladder) })
+        {
+            var drawn = Of($"carve:{name}#0", id);
+            await Assert.That(drawn).IsNotEmpty();
+            for (var image = 1; image < fold.Order; image++)
+                await Assert.That(Of($"carve:{name}#{image}", id)
+                    .SetEquals(drawn.Select(at => fold.ImageCell(at.X, at.Z, image) is var (x, z) ? new BlockPlace(x, at.Y, z) : at)))
+                    .IsTrue().Because($"copy {image} of the {name} holds the image of block {id}");
+        }
     }
 }

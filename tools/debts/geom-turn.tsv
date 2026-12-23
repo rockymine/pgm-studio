@@ -2,5 +2,3 @@
 # file	member	count: the hits this rule still owes; written by codecheck debts geometry, and a line may only fall
 src/PgmStudio.Api/Services/StylePreview.cs	StylePreview.SectionGrid	1
 src/PgmStudio.Build/Dressing/DressingModel.cs	CloudShapes.Of	1
-src/PgmStudio.Build/Sketch/SideLoft.cs	SideLoft.Bays	2
-src/PgmStudio.Build/Sketch/SideLoft.cs	SideLoft.Rungs	2

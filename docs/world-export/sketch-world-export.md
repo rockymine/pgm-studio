@@ -44,8 +44,8 @@ enclosures, as bedrock and stone.
 
 The **game pieces** are the houses the spawn and wool rooms are, with their foundations and contents, the walls, the
 iron cubes, the defence chests and entrance lines, the build-region outline, the goals with their sky markers, the
-capture points, the flags, the score boxes and the spawner pads. Then come the **paint**, the **caves**, one step to a
-carve, the **fluids**, and **populate**: the roads, houses, chests, boulders, trees, schematics, flora and clouds the
+capture points, the flags, the score boxes and the spawner pads. Then come the **paint**, the **caves**, a step to
+each carve and one to its dressing, the **fluids**, and **populate**: the roads, houses, chests, boulders, trees, schematics, flora and clouds the
 dressing places, the snow a theme states, the observer platform and the soil under all of it.
 
 A `ReadMap` holds the intent with every team's side made, the ground as `BuildGround`, and the `BuildOptions`: the room
@@ -157,7 +157,7 @@ road is a stroke that laid paving, and the courses it still paves are the ones t
 strokes crossing on one block give it to the later. A block a clipped prop did not land is the dressing's too
 (`DressingPlacement.Clips`).
 
-**A build can be replayed to any of its stages.** `BuildOptions.StopAfter` names a stage, or one carve as `carve:<id>`,
+**A build can be replayed to any of its stages.** `BuildOptions.StopAfter` names a stage, one carve as `carve:<id>` or its dressing as `caveDressing:<id>`,
 and the build answers the world as it stood when that finished; the record ends there too. The build is deterministic, so
 the same map built to two stages differs only by what the stages between them wrote.
 A stop inside the ground is a cut of the layout (`SketchSteps.Through`): after any move of the ground by its
@@ -463,14 +463,20 @@ export XML only — none of the structure synthesis or the constraints below tou
 ## 5a. A stamp switched off, and the float check
 
 **Every stamp the build lays for a piece runs unless the piece switches it off.** A piece states the stamps it
-switches off in `stampsOff`, words of `StampSwitches`, and a piece stating none runs every one. Six are switchable,
+switches off in `stampsOff`, words of `StampSwitches`, and a piece stating none runs every one. Seven are switchable,
 each on the pieces it belongs to (`StampSwitches.Of`): the **marker** hanging over a wool room, a destroyable, a
 core or a control point; the redstone **outline** round a build area; a wall's own bedrock (**wall**); the
-**loot** chests of a wool room; a destroyable's or a core's say in the kit's pickaxe (**kitPairing**,
+**loot** chests of a wool room and the redstone **line** at its edge; a destroyable's or a core's say in the kit's pickaxe (**kitPairing**,
 `DestroyKitPairing`); and the **floatCheck** below. A switch is what a world built elsewhere asks for — its own
 marker, outline or wall already stands — and the piece stays a piece: it is placed, moved and read by every rule
 as before, and only the blocks of that one stamp are not laid. A control point with its marker off has no owner
 display region, since the marker is what that region names.
+
+**A drawn wool room is lined with redstone where ground meets its region** (`WoolLines`). The line lies on the
+outermost blocks inside the region, beside every block outside that the map draws land on or a build area covers.
+Each straight run is one line, wire with a torch at each end; a run of one block is one torch. A side on the void has
+none, and a block the house stands on ends the run. In a hall the ground is the floor of the hall. A wool with a line
+of `structures.redstoneLines` in its region or right beside it keeps that one and is given no other.
 
 **The float check asks the built world that every monument and core floats** (`OB37`). Under each
 column of the structure there is at least its `float` of air before whatever stands below.
@@ -498,9 +504,14 @@ frame and course it landed on. A stamp that would reach out of the world is not 
 all.
 
 **A block enters a built world through the commit.** `Placer.Place` stands a stamp on the ground and commits it, and the
-ground, the paint, the caves and the fluids commit their blocks themselves. A dressing prop gathers its blocks
+ground, the paint and the fluids commit their blocks themselves. A dressing prop gathers its blocks
 in a `Laying`, which answers reads over what it set so far, and commits them when it is done. The house
 stamper sets no block in a world: it answers a stamp, and the placer lays it.
+
+**A part of a stamp can say what each of its blocks needs.** `StampPart.Masks` are asked block by block where the stamp
+lands, one part after the other, so a later part sees the earlier ones. A carve leaves water, bedrock and held blocks
+this way, and a ladder hangs only where the wall behind it stands. A part that `Colours` gives a standing block another
+material, and the block keeps its owner.
 
 **Flora, snow and strokes are covers.** A `GroundCover` states the piece, the columns it lies on and its entries, each a
 material with the masks that say where it lies. `OverlayOperations.Lay` takes the first entry whose masks all hold. A
@@ -546,7 +557,7 @@ material of a piece, the piece carries it, as a destroyable and a spawner pad do
 |---|---|---|
 | `StructureRecipes.IronCube` | `cube` | the intent's `ironCube` stamp |
 | `StructureRecipes.Wall` | `wall` | the intent's `wall` stamp |
-| `StructureRecipes.RedstoneLine` | `line` | the intent's `redstoneLine` stamp |
+| `StructureRecipes.RedstoneLine` | `line` | the intent's `redstoneLine` stamp, or `redstoneLine` of the wool, its parent the wool room |
 | `ChestRecipes.Chest` | `chest` | a dressing chest |
 | `ChestRecipes.Defence` | `chest`, `lid` | the intent's `chest` stamp, or `chest` of the goal, its parent the goal |
 | `ChestRecipes.WoolSpawn` | `pad`, `chest/lower/chest`, `chest/upper/chest` | the wool room |

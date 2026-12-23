@@ -53,11 +53,7 @@ public static class Images
     }
 
     /// <summary>The yaw that looks on the <paramref name="k"/>-th image the way <paramref name="yaw"/> looks here, in [0, 360).</summary>
-    public static double YawImage(this Fold fold, double yaw, int k)
-    {
-        var facing = Heading.Direction(yaw, 0).Turned(fold, k);
-        return Math.Round(Heading.FullTurn(Heading.YawTo(0, 0, facing.X, facing.Z)), 1);
-    }
+    public static double YawImage(this Fold fold, double yaw, int k) => Math.Round(Heading.Turned(yaw, fold.ImageTurn(k)), 1);
 
     /// <summary>The door on the <paramref name="k"/>-th image, its wall turned with it.</summary>
     public static StatedDoor Image(this StatedDoor door, Fold fold, int k) =>

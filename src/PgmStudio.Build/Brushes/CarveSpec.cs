@@ -26,6 +26,19 @@ public enum CarveBrush
     Boulder,
 }
 
+/// <summary>One outline a carve is cut along.</summary>
+/// <param name="Drawn">The outline as its author drew it.</param>
+/// <param name="Images">The images it is cut on, 0 for the drawn one.</param>
+public sealed record CarveArea(MaskArea Drawn, IReadOnlyList<int> Images);
+
+/// <summary>The ground a carve is cut out of.</summary>
+/// <param name="Top">A column's first course of air over ground, or null.</param>
+public sealed record CarveGround(Func<int, int, int?> Top)
+{
+    /// <summary>The first course of air over the ground a point stands on, or null without ground.</summary>
+    public int? TopAt(double x, double z) => Column.Holding(x, z) is var (columnX, columnZ) ? Top(columnX, columnZ) : null;
+}
+
 /// <summary>One carve cut into the built ground; a number left null takes <see cref="CarveDefaults"/>.</summary>
 public sealed record CarveSpec
 {
@@ -33,7 +46,7 @@ public sealed record CarveSpec
     public CarveOp Op { get; init; } = CarveOp.Tunnel;
 
     /// <summary>Where it cuts, a tunnel's line with the floor its points state.</summary>
-    public IReadOnlyList<MaskArea> Areas { get; init; } = [];
+    public IReadOnlyList<CarveArea> Areas { get; init; } = [];
 
     /// <summary>The floor of a chamber or a shaft, as a world y.</summary>
     public double? Floor { get; init; }
@@ -117,8 +130,3 @@ public static class CarveDefaults
     /// <summary>How far under the lowest ground of its area a shaft reaches.</summary>
     public const double ShaftDepth = 16;
 }
-
-/// <summary>What one carve empties and hangs.</summary>
-/// <param name="Air">Every block it empties.</param>
-/// <param name="Ladders">Every ladder block with its block data.</param>
-public sealed record CarveCut(IReadOnlyList<BlockPlace> Air, IReadOnlyList<(int X, int Y, int Z, int Data)> Ladders);

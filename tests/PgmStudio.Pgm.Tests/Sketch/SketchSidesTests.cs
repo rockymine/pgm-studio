@@ -92,9 +92,9 @@ public sealed class SketchSidesTests
     private static List<Shape> Hugged(int landTo)
     {
         var centerline = Enumerable.Range(0, 81).Select(step => new[] { step * 0.5, 0.0 }).ToList();
-        int? Top(int x, int z) => x is >= -5 and <= 45 && z >= -landTo && z <= 1 ? (z >= -2 ? 10 : 8) : null;
+        int? Top(Column at) => at is var (x, z) && x is >= -5 and <= 45 && z >= -landTo && z <= 1 ? (z >= -2 ? 10 : 8) : null;
         return SideLoft.Rungs(centerline, 1.5, left: true, new SketchSide { Setback = [4, 6], Rise = [2, 2] },
-            new Rng(5), Top, laid: (_, z) => z is >= -10 and <= -3, own: (_, z) => z is >= -2 and <= 1);
+            new Rng(5), Top, laid: cell => cell.Z is >= -10 and <= -3, own: cell => cell.Z is >= -2 and <= 1);
     }
 
     [Test]
@@ -135,7 +135,7 @@ public sealed class SketchSidesTests
         var side = new SketchSide { Setback = [4, 9], Rise = [-6, 14], Dramatic = dramatic };
         var limit = dramatic ? SideLoft.DramaticClimb : SideLoft.Climb;
 
-        var rungs = SideLoft.Rungs(line, 1.5, left: true, side, new Rng(3), (_, _) => 10, (_, _) => false, (_, _) => false);
+        var rungs = SideLoft.Rungs(line, 1.5, left: true, side, new Rng(3), _ => 10, _ => false, _ => false);
 
         await Assert.That(rungs.Count).IsGreaterThan(8);
         for (var at = 1; at < rungs.Count; at++)
@@ -263,7 +263,7 @@ public sealed class SketchSidesTests
         var line = Centerline.Of([[0.5, 0.5], [20.5, 14.5], [30.5, 40.5], [10.5, 60.5]]);
         var side = new SketchSide { Setback = [3, 6], Rise = [9, 13], Dramatic = true, Shelf = true };
 
-        var rungs = SideLoft.Rungs(line, 0, left: false, side, new Rng(7), (_, _) => 4, (_, _) => false, (_, _) => false);
+        var rungs = SideLoft.Rungs(line, 0, left: false, side, new Rng(7), _ => 4, _ => false, _ => false);
 
         await Assert.That(rungs.All(rung => rung.Points.Count is 2 or 3)).IsTrue();
         await Assert.That(rungs.Count(rung => rung.Points.Count == 3)).IsGreaterThan(1);

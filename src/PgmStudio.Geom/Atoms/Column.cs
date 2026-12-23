@@ -30,6 +30,9 @@ public readonly record struct Column(int X, int Z) : IComparable<Column>
     /// <summary>The block on one axis whose span from its corner to one past it holds <paramref name="at"/>.</summary>
     public static int AxisHolding(double at) => (int)Math.Floor(at);
 
+    /// <summary>The whole course nearest a height, a half going up.</summary>
+    public static int CourseNearest(double height) => (int)Math.Floor(height + 0.5);
+
     /// <summary>The nearest point on the half block grid of edges and middles, a tie going away from zero.</summary>
     public static (double X, double Z) OnHalves(double x, double z)
     {

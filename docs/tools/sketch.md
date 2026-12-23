@@ -1647,7 +1647,7 @@ image takes — a goal's structure is the same goal for every team, a control po
 point on every image — while a name and a colour are set on the named image alone, and a spawn's facing turns its
 images the way a turn does; a field put back to its default writes null. Under the settings a piece with a
 stamp to switch carries a **Stamps** section, a box per stamp its kind has — a goal's marker, kit pairing and
-float check, a wool room's marker and chests, a control point's marker, a build area's outline, a wall's bedrock —
+float check, a wool room's marker, chests and redstone line, a control point's marker, a build area's outline, a wall's bedrock —
 each written as a setting under its `StampSwitches` word with a flag, and stored in the piece's `stampsOff`
 (`docs/world-export/sketch-world-export.md` §5a). A destroyable made of gold for every team, and a control point
 laid round:
@@ -1993,7 +1993,7 @@ centre and a radius that the mask supplies as its centroid and `scale`:
 | `shatter` | Shatter | breaks the ground inside into pieces about `cell` blocks across, their seams bent up to `wander` blocks; each piece is lifted or dropped up to `amount` and tilted up to `tilt` blocks a block, and within `gap` blocks of a seam the ground is cut up to `depth` into a cleft | `cell` 10, `amount` 3, `tilt` 0.25, `gap` 1, `depth` 4, `wander` 3 |
 | `tunnel` | Tunnel | on a `line`: **carves** a passage the line's `width` across over a floor that lies level between the ends — each end's floor the ground there, a point's own third number `[x, z, y]` where it states one, a straight run between — dipped `sag` at the middle and breathing `wander` of its width. `weave` moves the line up to that many blocks to either side, summed from sine waves of the `weave_waves` lengths; `undulation` raises and lowers the floor that many blocks on a wave 17 long; both fade in between 3 and 11 blocks from each end. `max_climb` holds the floor to that rise a block, and `level_mouths` lays each mouth level at its end's floor. The default `brush: boulder` cuts the passage as a boulder of air every block along the line, each its width, so its walls and roof are lumpy; `tube` cuts a smooth tube whose axis runs 0.45 of its radius over the floor. Where its roof would be thinner than `cover` blocks it is cut open to the sky, so it enters a rising hill as a cutting and is never shut, and within `mouth` blocks of an end it is open whatever its roof | `cover` 3, `mouth` 4, `sag` 0, `wander` 0.2, `weave` 0, `undulation` 0, no `max_climb`, `level_mouths` false, `brush` boulder, `dress` true |
 | `chamber` | Chamber | in an area: **carves** a dome `height` high over its `floor`, falling to the rim, its wall roughened by `jag`, never nearer the surface than `cover` | `floor` (absent: `height` and `cover` under the lowest ground inside), `height` 6, `cover` 3, `jag` 0.15, `dress` true |
-| `shaft` | Shaft | in an area: **carves** a well from its `floor` up to the sky, a `ladder` up the wall at the south of its middle | `floor` (absent: 16 under the lowest ground inside), `ladder` true, `dress` true |
+| `shaft` | Shaft | in an area: **carves** a well from its `floor` up to the sky, a `ladder` up the south wall of the drawn shaft, which every copy turns with it | `floor` (absent: 16 under the lowest ground inside), `ladder` true, `dress` true |
 
 **Which masks an operation reads.** Scarp, Canyon, Profile, River and Road read a `line` and nothing else; Butte,
 Spire, Lake, Coast, Lumps and Gullies read an ellipse or a polygon; Shatter reads an ellipse, a polygon or the
@@ -2034,19 +2034,21 @@ areas column by column.
 
 **A carve cuts the built world, after the paint, and keeps the ground over it.** Tunnel, Chamber and Shaft move no
 column's top, so the stack passes over them — they read no step and count no changed columns — and the world build
-cuts them in list order once the painter has finished the ground (`SketchRasterizer.CarvesOf`, `CaveCarver`): a
-cave's walls are the theme's fill, and the relief over it stays. Its areas fan by the symmetry like any mask's.
+cuts them in list order once the painter has finished the ground (`SketchRasterizer.CarvesOf`): a cave's walls are the
+theme's fill, and the relief over it stays.
 
-**Each carve is a step of the build record.** It is filed for the piece `carve:<id>` after the modifier's id (`carve:2` for the
-second carve where it states none), so the record and the stage worlds say which carve emptied a block.
+**A carve is one piece an image, and its dressing is another.** The carve is `carve:<id>` after the modifier's id
+(`carve:2` for the second carve where it states none), and the dressing it asks for is `caveDressing:<id>`, whose parent
+is the carve of the same image. Each is cut or laid in the frame of its image by the recipes of `CaveRecipes`, and each is
+a step of the build record, so the record and the stage worlds say which carve emptied a block and what was laid after.
 
-**A carve never cuts what is held.** It leaves water, the block under water, bedrock and a course a stamp or a thing
-holds, the record the props are held off with, so a tunnel runs under a monument. A wool room's or a spawn's
+**A carve never cuts what is held.** The masks of its recipe leave water, lava, the block under water, bedrock and a
+course another piece holds, so a tunnel runs under a monument. A wool room's or a spawn's
 protection holds its whole column, since its region runs from the world's bottom to its top and no enemy could
 cross a tunnel there.
 
 With `dress` (the default) what it cut is dressed as pgmvox's `dress_cave` dresses a cave: floors of gravel,
-andesite, clay and cobble, a mushroom here and there, stalactites from the roof that always leave two blocks of
+andesite, clay and cobble, a loose block or a mushroom here and there, stalactites from the roof that always leave two blocks of
 headroom under them, and coal and iron in the faces,
 every draw hashed at the folded cell so the two halves of a board match. The sketch's 3-D view draws the ground's
 top and so does not show a carve; `render/eye`, `column` and `transect` read the built world and do.

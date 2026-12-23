@@ -13,18 +13,17 @@ public static class Gaussian
     /// <summary>The field blurred with standard deviation <paramref name="sigma"/>, in cells.</summary>
     public static double[] Blur(double[] field, int width, int depth, double sigma)
     {
-        var kernel = Kernel(sigma);
+        var (kernel, sum) = Kernel(sigma);
         var alongX = new double[field.Length];
         for (var z = 0; z < depth; z++)
-            Pass(field, alongX, kernel, start: z * width, stride: 1, length: width);
+            Pass(field, alongX, kernel, sum, start: z * width, stride: 1, length: width);
         var blurred = new double[field.Length];
         for (var x = 0; x < width; x++)
-            Pass(alongX, blurred, kernel, start: x, stride: width, length: depth);
+            Pass(alongX, blurred, kernel, sum, start: x, stride: width, length: depth);
         return blurred;
     }
 
-    /// <summary>The normalised weights from <c>-radius</c> to <c>radius</c>.</summary>
-    private static double[] Kernel(double sigma)
+    private static (double[] Weights, double Sum) Kernel(double sigma)
     {
         var radius = (int)(Truncate * sigma + 0.5);
         var weights = new double[2 * radius + 1];
@@ -34,11 +33,10 @@ public static class Gaussian
             weights[offset + radius] = Math.Exp(-0.5 * offset * offset / (sigma * sigma));
             sum += weights[offset + radius];
         }
-        for (var i = 0; i < weights.Length; i++) weights[i] /= sum;
-        return weights;
+        return (weights, sum);
     }
 
-    private static void Pass(double[] from, double[] to, double[] kernel, int start, int stride, int length)
+    private static void Pass(double[] from, double[] to, double[] kernel, double sum, int start, int stride, int length)
     {
         var radius = kernel.Length / 2;
         for (var at = 0; at < length; at++)
@@ -46,7 +44,7 @@ public static class Gaussian
             var total = 0.0;
             for (var offset = -radius; offset <= radius; offset++)
                 total += kernel[offset + radius] * from[start + Mirrored(at + offset, length) * stride];
-            to[start + at * stride] = total;
+            to[start + at * stride] = total / sum;
         }
     }
 
@@ -54,6 +52,7 @@ public static class Gaussian
     /// ends' outer faces and repeating with period <c>2·length</c>.</summary>
     private static int Mirrored(int position, int length)
     {
+        if (position >= 0 && position < length) return position;
         var period = 2 * length;
         var folded = ((position % period) + period) % period;
         return folded < length ? folded : period - 1 - folded;

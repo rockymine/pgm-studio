@@ -15,12 +15,12 @@ public static class WoolDoors
     /// <summary>The doors of each wool over a layout: the stated ones, or the one read off the ground it builds.</summary>
     public static Func<WoolIntent, IReadOnlyList<StatedDoor>> Over(string layoutJson, MapIntent intent)
     {
-        var ground = new Lazy<Func<Column, bool>>(() => Ground(layoutJson, intent));
+        var ground = new Lazy<Columns>(() => Ground(Columns.Of(SketchRasterizer.Rasterize(layoutJson)), intent));
         var symmetry = intent.Symmetry;
         var centre = (symmetry?.CenterX ?? 0, symmetry?.CenterZ ?? 0);
         return wool => wool.Doors.Count > 0 || wool.Protection.Count == 0
             ? wool.Doors
-            : [StatedDoor.Centred(Side(wool.Protection, ground.Value, centre))];
+            : [StatedDoor.Centred(Side(wool.Protection, ground.Value.Contains, centre))];
     }
 
     /// <summary>The side of a wool's regions whose outside meets the most ground, the one facing the centre on a tie.</summary>
@@ -42,15 +42,8 @@ public static class WoolDoors
             .First();
     }
 
-    /// <summary>The ground a door can open onto: every column the layout builds and every block of a build
-    /// area.</summary>
-    public static Func<Column, bool> Ground(string layoutJson, MapIntent intent)
-    {
-        var cells = SketchRasterizer.Rasterize(layoutJson).ToHashSet();
-        foreach (var area in intent.Build?.Areas ?? [])
-            cells.UnionWith(area.Cells());
-        return cells.Contains;
-    }
+    /// <summary>The ground a wool room can be entered from: the drawn land and every build area.</summary>
+    public static Columns Ground(Columns land, MapIntent intent) => land.Union((intent.Build?.Areas ?? []).Ground());
 
     /// <summary>The doors a room is built with over a layout, whether it states them, or the refusal.</summary>
     public static (IReadOnlyList<StatedDoor>? Doors, bool Stated, Findings Refused) Built(MapIntent intent, string id, string? layoutJson)
