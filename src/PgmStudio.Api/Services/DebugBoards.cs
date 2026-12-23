@@ -6,13 +6,13 @@ using PgmStudio.Analysis.Playability;
 using PgmStudio.Analysis.Scan;
 using PgmStudio.Export;
 using PgmStudio.Geom;
-using PgmStudio.Geom.Render;
 using PgmStudio.Render.Debug;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Render;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Sketch;
+using PgmStudio.Render.Image;
 
 namespace PgmStudio.Api.Services;
 

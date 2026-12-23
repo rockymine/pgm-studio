@@ -1,3 +1,4 @@
+using PgmStudio.Render.Colour;
 using PgmStudio.Build.Builder;
 using PgmStudio.Measures;
 using System.Text;
@@ -197,7 +198,7 @@ public sealed class SketchPaintEndpoint(MapRepository repo, MapArtifactStore art
         // and the column's biome together — which is what makes a painted biome visible in the studio at all.
         await Send.OkAsync(new SketchPaintDto(painted.Cells.Count == 0
             ? BlockPixels.EmptyPixels()
-            : BlockPixels.PalettePixels(painted.Cells, cell => Blocks.Hex(
+            : BlockPixels.PalettePixels(painted.Cells, cell => BiomeColours.Hex(
                   cell.BlockId, cell.BlockData, painted.BiomeAt(cell.X, cell.Z), cell.X, cell.Z)),
             [.. painted.Rules.Select(claim => new PaintRuleClaimDto(claim.Rule, claim.Columns, claim.Shadowed, claim.Runs))]), ct);
     }

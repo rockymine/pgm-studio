@@ -1,7 +1,7 @@
 using PgmStudio.Build.Builder;
 using Microsoft.AspNetCore.WebUtilities;
 using PgmStudio.Export;
-using PgmStudio.Minecraft.Textures;
+using PgmStudio.Render.Eye;
 
 namespace PgmStudio.Api.Services;
 

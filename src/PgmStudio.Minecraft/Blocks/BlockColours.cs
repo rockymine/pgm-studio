@@ -7,23 +7,11 @@ public static partial class Blocks
     /// <summary>The colour of a block as <c>0xRRGGBB</c>; an id outside the catalogue answers a steady colour of its own.</summary>
     public static int PackedRgb(int id, int data) => At(id, data) is { } block ? (int)block.Rgb : UnknownRgb(id, data);
 
-    /// <summary>The colour a block shows in a biome at a column.</summary>
-    public static int PackedRgbIn(int id, int data, byte biome, int x, int z)
-    {
-        var channel = TintOf(id, data);
-        var stored = PackedRgb(id, data);
-        return channel == TintChannel.None ? stored : (int)BiomeTint.Rescale((uint)stored, biome, channel, x, z);
-    }
-
     /// <summary>The biome colour a block takes.</summary>
     public static TintChannel TintOf(int id, int data) => At(id, data)?.Tint ?? TintChannel.None;
 
     /// <summary>The colour of a block as <c>#rrggbb</c>.</summary>
     public static string Hex(int id, int data) => At(id, data)?.Hex ?? ToHex(UnknownRgb(id, data));
-
-    /// <summary>The colour of a block as a biome tints it.</summary>
-    public static string Hex(int id, int data, byte biome, int x, int z) =>
-        TintOf(id, data) == TintChannel.None ? Hex(id, data) : ToHex(PackedRgbIn(id, data, biome, x, z));
 
     /// <summary>The colour of a block darkened with distance.</summary>
     /// <param name="depth">0 at the front of the view, 1 at its back.</param>

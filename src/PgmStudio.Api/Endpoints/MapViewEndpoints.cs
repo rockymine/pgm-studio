@@ -11,7 +11,7 @@ using PgmStudio.Vocabulary;
 using PgmStudio.Export;
 using PgmStudio.Geom;
 using PgmStudio.Build.Render;
-using PgmStudio.Minecraft.Textures;
+using PgmStudio.Render.Eye;
 
 namespace PgmStudio.Api.Endpoints;
 

@@ -1,7 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using PgmStudio.Api.Services;
 using PgmStudio.Data.Map;
-using PgmStudio.Geom.Render;
+using PgmStudio.Render.Image;
 
 namespace PgmStudio.Api.Tests;
 

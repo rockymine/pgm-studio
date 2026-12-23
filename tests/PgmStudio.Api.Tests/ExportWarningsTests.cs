@@ -179,7 +179,7 @@ public sealed class ExportWarningsTests
         using var archive = new ZipArchive(new MemoryStream(await export.Content.ReadAsByteArrayAsync()));
         await using var picture = new MemoryStream();
         await using (var entry = archive.GetEntry("map.png")!.Open()) await entry.CopyToAsync(picture);
-        var png = PgmStudio.Geom.Render.PngReader.Decode(picture.ToArray());
+        var png = PgmStudio.Render.Image.PngReader.Decode(picture.ToArray());
         await Assert.That((png.Width, png.Height)).IsEqualTo((290, 246));
     }
 

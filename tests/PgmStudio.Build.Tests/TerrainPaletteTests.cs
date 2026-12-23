@@ -1,8 +1,8 @@
 using PgmStudio.Minecraft;
 using PgmStudio.Build.Painting;
 using PgmStudio.Minecraft.Palette;
-using PgmStudio.Minecraft.Textures;
 using PgmStudio.Vocabulary;
+using PgmStudio.Render.Eye;
 
 namespace PgmStudio.Build.Tests;
 

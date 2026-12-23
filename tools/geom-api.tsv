@@ -307,9 +307,6 @@ Icosphere.Blocks(Vec3)	A7	The blocks from every triangle in to centre, a block s
 Icosphere.MiddleCourse(double,double)	A7	The course the middle block of a ball stands at with its foot on floor.	
 Icosphere.Moved(Func<Vec3,Vec3>)	A7	The ball with every point moved.	
 Icosphere.Of(int,Func<Vec3,int,Vec3>)	A7	The ball with every triangle split in four splits times.	
-Legend	out	A key, drawn onto the picture rather than left to a caption an image reader never sees: a strip appended below a render's own pixels, naming every colour the render used.	
-Legend.AppendBelow(byte[],int,int,IReadOnlyList<Entry>,int,string?)	out	Appends a legend strip below pixels — every entry wrapped to fit width, plus one more line stating scaleLabel when given (the "how many blocks is one pixel" reading every world read-back needs beside its key).	
-Legend.Entry	out		geom-manifest
 LineEnds	O9	How a line stops at its first and last point: cut square there, or rounded by a half circle of its half-width.	
 LineEnds.Round	O9		geom-manifest
 LineEnds.Square	O9		geom-manifest
@@ -484,16 +481,6 @@ Neighbours	A4	Which columns count as touching: those that share an edge, or thos
 Neighbours.Eight	A4	The eight columns that share an edge or a corner.	
 Neighbours.Four	A4	The four columns that share an edge.	
 NoiseSize	out	One size of a Roughness: the width of its largest feature, how many finer octaves ride on it, and how far it moves the ground either way.	
-PixelFont	out	A minimal 5×5 bitmap font — capital letters, digits and the handful of symbols a render's legend or scale bar needs to spell out a word or a number.	
-PixelFont.Glyph(char)	out	The 5×5 glyph for a character, upper-cased first.	
-PixelFont.GlyphSize	out	Cells per glyph, both axes — a caller scales this up by pixelSize to size the text.	
-PngImage	out	An image read out of a PNG: Rgba is four bytes a pixel, row-major, top row first.	
-PngReader	out	Reads a PNG into RGBA — the counterpart of PngWriter, and as deliberately narrow.	
-PngReader.Decode(ReadOnlySpan<byte>)	out	The pixels png holds, as RGBA.	
-PngWriter	out	Writes a 24-bit RGB image as a PNG: signature, IHDR, one IDAT, IEND.	
-PngWriter.Encode(int,int,byte[])	out	Serialises rgb to a PNG byte array without touching disk — the path an HTTP endpoint writes into a response body.	
-PngWriter.EncodeRgba(int,int,byte[])	out	An RGBA picture, four bytes a pixel, where a zero alpha lets what is behind the image show.	
-PngWriter.Write(string,int,int,byte[])	out	Serialises rgb — three bytes per pixel, row-major, width pixels per row — to path.	
 Polygon	A7	Polygon-ring primitives shared across the runtimes.	
 Polygon.CentresInside(IReadOnlyList<IReadOnlyList<double>>,int,int,int,int)	A7	Which cells of the box [minX..maxX] × [minZ..maxZ] have their centre inside ring, row-major from (minX, minZ): exactly PointInRing at every (x + 0.5, z + 0.5), with the same crossing test and the same arithmetic, so the two can never disagree about a cell.	
 Polygon.PointInRing(double,double,IReadOnlyList<IReadOnlyList<double>>)	A7	True if (px,pz) is inside the polygon ring (a list of [x,z] pairs; the closing repeat is harmless).	
@@ -512,16 +499,6 @@ Polyline.Length(IReadOnlyList<double[]>)	A7	The total length of a polyline.
 Polyline.Nearest(IReadOnlyList<double[]>,double,double)	A7	The nearest point on centerline; under two points, everything is infinitely far.	
 PolylineHit	A7	A point against a polyline: distance to it, how far along as fraction and blocks, and its side.	
 ProfileStep	out	One step of a Profile: from Start to End blocks out from its line the ground climbs, or falls, to Rise blocks over the profile's floor, and holds there beyond.	
-Raster	out	The pixel-buffer operations every block render shares: a buffer is three bytes per pixel, row-major, one pixel per block until the last step.	
-Raster.DrawText(byte[],int,int,int,int,string,int,int)	out	Draws left-to-right text in PixelFont's 5×5 capitals, one glyph cell scaled to pixelSize real pixels a side and one blank column between letters.	
-Raster.FillHatchedRect(byte[],int,int,int,int,int,int,int,double,int)	out	A rectangle filled at opacity, with a diagonal stripe over it every period pixels — a category whose colour alone would not survive being looked at gets a texture that does, the same distinction a legend swatch shows so the picture and its key agree.	
-Raster.FillRect(byte[],int,int,int,int,int,int,int)	out	Fills an axis-aligned rectangle, clipped to the buffer — the legend swatch and text background every render's key is built from.	
-Raster.Lerp(int,int,double)	out	Linear interpolation between two packed colours; position runs 0 to 1.	
-Raster.Over(byte[],int,int,int,int,double)	out	Mixes a packed colour over what is already at a block position.	
-Raster.Scale(int,double)	out	A packed colour scaled by keep, clamped per channel.	
-Raster.Set(byte[],int,int,int,int)	out	Writes a packed 0xRRGGBB at a block position.	
-Raster.TextWidth(string,int)	out	The pixel width DrawText would consume for text, without drawing anything — what a caller lays a swatch or a right-aligned label out against.	
-Raster.Upscale(byte[],int,int,int)	out	Nearest-neighbour block magnification — a block is a unit of the world, so it must stay a crisp square; interpolating would invent terrain between two columns.	
 Reaches	out	The levels water holds along a course flowing from its first station to its last: never climbing, held level in reaches and stepping down in falls where the ground drops ModifierDefaults.RiverFall blocks or more after a reach of ModifierDefaults.RiverReach, and sooner wherever holding would stand the water above the lowest ground beside it.	
 Reaches.Floors(IReadOnlyList<(doubleArc,doubleLow)>,double,double,bool)	out	The floor at each station of a course: below blocks under the lowest ground beside it (the low of each of the stations, infinite where there is none and then no constraint), floored to a block, with water blocks of water over it never standing above that ground.	
 Reaches.Low(IReadOnlyList<double>,IReadOnlyList<double>?)	out	The lowest ground beside each station: the least of lowest at the station and its two neighbours, or fallback there where none of the three has ground (infinite with no fallback).	

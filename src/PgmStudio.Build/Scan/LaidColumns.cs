@@ -1,3 +1,4 @@
+using PgmStudio.Build.Builder;
 using PgmStudio.Measures;
 using PgmStudio.Vocabulary;
 using PgmStudio.Minecraft.Movement;
@@ -45,6 +46,20 @@ public static class LaidColumns
             }
             yield return (x, z, attributed);
         }
+    }
+
+    /// <summary>Every block that a sketch layer laid and no thing, or null where the layers are not known.</summary>
+    public static IReadOnlySet<(int X, int Y, int Z)>? Ground(BuiltWorld built)
+    {
+        if (built.Columns is null) return null;
+        var ground = new HashSet<(int X, int Y, int Z)>();
+        foreach (var (x, z, runs) in Attributed(built.World, built.Columns))
+            foreach (var (run, layer) in runs)
+            {
+                if (layer is null || built.ThingLayers?.Contains(layer) == true) continue;
+                for (var y = run.YBottom; y <= run.YTopCourse; y++) ground.Add((x, y, z));
+            }
+        return ground;
     }
 
     /// <summary>Every solid run of a built world, split for a walk into ground, prop volume, water columns and lifts.</summary>

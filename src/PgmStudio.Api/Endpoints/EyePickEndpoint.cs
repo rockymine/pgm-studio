@@ -7,6 +7,7 @@ using PgmStudio.Data.Map;
 using PgmStudio.Vocabulary;
 using PgmStudio.Build.Render;
 using PgmStudio.Build.Sketch;
+using PgmStudio.Render.Eye;
 
 namespace PgmStudio.Api.Endpoints;
 

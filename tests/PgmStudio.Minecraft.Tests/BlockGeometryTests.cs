@@ -1,6 +1,6 @@
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Palette;
-using PgmStudio.Minecraft.Textures;
+using PgmStudio.Render.Eye;
 
 namespace PgmStudio.Minecraft.Tests;
 

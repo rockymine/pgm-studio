@@ -3,13 +3,14 @@ using PgmStudio.Build.Painting;
 using PgmStudio.Build.Render;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
-using PgmStudio.Geom.Render;
 using PgmStudio.Render.Debug;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
+using PgmStudio.Render.Colour;
+using PgmStudio.Render.Image;
 
 namespace PgmStudio.Api.Services;
 
@@ -118,7 +119,7 @@ public static class DebugTones
     public static int BlockColor(BuiltWorld built, int x, int y, int z)
     {
         var (id, data) = built.World.GetBlock(x, y, z);
-        return Blocks.PackedRgbIn(id, data, built.World.GetBiome(x, z), x, z);
+        return BiomeColours.PackedRgb(id, data, built.World.GetBiome(x, z), x, z);
     }
 
     /// <summary>Paints the tones on a board, every tone outside <paramref name="only"/> in one grey.</summary>

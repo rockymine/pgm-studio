@@ -7,8 +7,6 @@ src/PgmStudio.Build/Dressing/FluidBed.cs	FluidBed.BasinShoreCells	1
 src/PgmStudio.Build/Dressing/TreeTemplate.cs	TreeTemplate.Build	1
 src/PgmStudio.Build/Dressing/TreeTemplate.cs	TreeTemplate.Weep	1
 src/PgmStudio.Build/Reading/SketchGround.cs	SketchGround.Distance	1
-src/PgmStudio.Build/Render/EyeScene.cs	EyeScene.Blocked	1
-src/PgmStudio.Build/Render/EyeScene.cs	Lens.Ray	1
 src/PgmStudio.Build/Render/GroundArtefacts.cs	GroundArtefacts.Artefact	1
 src/PgmStudio.Build/Sketch/ShapeEdges.cs	ShapeEdges.Text	1
 src/PgmStudio.Build/Sketch/ShapeLoft.cs	ShapeLoft.Thickness	2
@@ -33,3 +31,5 @@ src/PgmStudio.Minecraft/Movement/Walk.cs	Walk.Leap	1
 src/PgmStudio.Minecraft/Movement/Walk.cs	Walk.Solve	1
 src/PgmStudio.Pgm/Edit/DocumentDiff.cs	DocumentDiff.Outline	1
 src/PgmStudio.Pgm/Edit/DocumentDiff.cs	Walker.Moved	1
+src/PgmStudio.Render/Eye/EyeScene.cs	EyeScene.Blocked	1
+src/PgmStudio.Render/Eye/EyeScene.cs	Lens.Ray	1

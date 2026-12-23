@@ -13,11 +13,6 @@ src/PgmStudio.Build/Dressing/FluidBed.cs	FluidBed.BasinShoreCells	1
 src/PgmStudio.Build/Dressing/FluidBed.cs	FluidBed.WidthAt	1
 src/PgmStudio.Build/Dressing/TreeTemplate.cs	TreeTemplate.Build	1
 src/PgmStudio.Build/Dressing/TreeTemplate.cs	TreeTemplate.Weep	1
-src/PgmStudio.Build/Render/EyeScene.cs	EyeScene.Blocked	1
-src/PgmStudio.Build/Render/EyeScene.cs	EyeScene.Frame	8
-src/PgmStudio.Build/Render/EyeScene.cs	Lens.Of	5
-src/PgmStudio.Build/Render/EyeScene.cs	Lens.Ray	1
-src/PgmStudio.Build/Render/StructurePicture.cs	StructurePicture.Camera	12
 src/PgmStudio.Build/Sketch/ShapeEdges.cs	ShapeEdges.Text	1
 src/PgmStudio.Build/Sketch/ShapeMesh.cs	ShapeMesh.Courses	2
 src/PgmStudio.Build/Sketch/SideLoft.cs	SideLoft.Apart	1
@@ -67,3 +62,8 @@ src/PgmStudio.Pgm/Edit/DocumentDiff.cs	DocumentDiff.Outline	1
 src/PgmStudio.Pgm/Edit/DocumentDiff.cs	Walker.Moved	1
 src/PgmStudio.Pgm/Write/PlayPieceAdd.cs	PlayPieceAdd.YawOf	2
 src/PgmStudio.Pgm/Write/ShopGenerator.cs	ShopGenerator.Yaw	2
+src/PgmStudio.Render/Eye/EyeScene.cs	EyeScene.Blocked	1
+src/PgmStudio.Render/Eye/EyeScene.cs	EyeScene.Frame	8
+src/PgmStudio.Render/Eye/EyeScene.cs	Lens.Of	5
+src/PgmStudio.Render/Eye/EyeScene.cs	Lens.Ray	1
+src/PgmStudio.Render/Eye/StructurePicture.cs	StructurePicture.Camera	12

@@ -14,7 +14,6 @@ src/PgmStudio.Build/Composition/WallPlacer.cs	WallPlacer.Encloses	1
 src/PgmStudio.Build/Houses/BuildingPlan.cs	Wing.Holds	1
 src/PgmStudio.Build/Houses/RoofField.cs	RoofField.Covers	1
 src/PgmStudio.Build/Houses/RoofField.cs	RoofField.PastVerge	1
-src/PgmStudio.Build/Render/EyeScene.cs	EyeScene.Join	1
 src/PgmStudio.Build/Render/GroundArtefactRead.cs	GroundArtefactRead.Where	3
 src/PgmStudio.Build/Render/GroundArtefacts.cs	Grid.At	1
 src/PgmStudio.Build/Render/GroundArtefacts.cs	Grid.Holds	1
@@ -26,3 +25,4 @@ src/PgmStudio.Intent/Regions/RoomFrames.cs	RoomFrames.PlaceIron	2
 src/PgmStudio.Intent/Regions/RoomFrames.cs	RoomFrames.ResolveRoom	1
 src/PgmStudio.Measures/Distance/Distance.cs	Distance.Unheld	1
 src/PgmStudio.Minecraft/Anvil/WorldColumns.cs	WorldColumns.Of	2
+src/PgmStudio.Render/Eye/EyeScene.cs	EyeScene.Join	1

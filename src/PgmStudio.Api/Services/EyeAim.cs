@@ -2,6 +2,7 @@ using System.Globalization;
 using PgmStudio.Build.Builder;
 using PgmStudio.Geom;
 using PgmStudio.Build.Render;
+using PgmStudio.Render.Eye;
 
 namespace PgmStudio.Api.Services;
 

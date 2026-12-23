@@ -2,12 +2,12 @@ using PgmStudio.World;
 using PgmStudio.Build.Stamping;
 using PgmStudio.Contracts;
 using PgmStudio.Minecraft;
-using PgmStudio.Build.Views;
 using PgmStudio.Build.Painting;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
-using PgmStudio.Minecraft.Textures;
+using PgmStudio.Render.Eye;
+using PgmStudio.Render.Grid;
 
 namespace PgmStudio.Api.Services;
 

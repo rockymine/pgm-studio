@@ -3,12 +3,12 @@ using PgmStudio.Vocabulary;
 using PgmStudio.Contracts;
 using PgmStudio.Intent;
 using PgmStudio.Minecraft;
-using PgmStudio.Build.Views;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Houses;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Stamping;
+using PgmStudio.Render.Grid;
 
 namespace PgmStudio.Api.Services;
 
