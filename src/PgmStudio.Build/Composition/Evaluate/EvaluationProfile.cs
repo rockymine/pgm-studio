@@ -29,10 +29,8 @@ public sealed class EvaluationProfile
 
     public double Weight(string termId) => _overrides.TryGetValue(termId, out var s) ? s.Weight : _defaultWeight;
 
-    /// <summary>The floors the composer holds its own boards to and an authored plan is not held to: where a
-    /// spawn or a wool stands against the crossing is the author's to choose, and a composed board takes the
-    /// author's judgement of where it should be.</summary>
-    public static IReadOnlyList<string> ComposerFloors { get; } = [new SpawnFrontFloor().Id, new WoolFrontFloor().Id];
+    /// <summary>The floors only a composed board is held to.</summary>
+    public static IReadOnlyList<string> ComposerFloors { get; } = [LayoutCriteria.WoolOffCrossing.Name];
 
     private static IReadOnlyList<string> Unscored { get; } =
     [

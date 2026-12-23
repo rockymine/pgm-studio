@@ -104,7 +104,8 @@ wool unit is a room behind its own lane, so the second never fires on a composed
 from the build band (`SP10`) and every wool at least 59 (`WL19`). It runs the **composer profile**, every term
 on at flat weight, and short-circuits on the first that fires. Every term reads the sketch, so the `G5` hop is the
 nearest gap between two landmasses a build area bridges. The two crossing floors are the author's
-judgement of composed boards and bind them alone: the default profile the editor lint runs leaves them off.
+judgement of composed boards. The wool floor (`woolOffCrossing`) binds them alone, and the spawn floor
+(`spawnFromCrossing`) is a complaint on a drawn map.
 
 **Every hub hole is at least 12 blocks across.** A ring's hole, and the ring inside a P, double-hole or G, keeps
 `LN6`'s floor for a plain hole, so the composer never draws a slit a player jumps. **Every wool approach gets

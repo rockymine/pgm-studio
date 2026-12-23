@@ -33,31 +33,6 @@ public sealed class SpawnWoolSpread : SoftTerm
         ctx.Walks.Spawns.Select(s => s.Owner).Concat(ctx.Walks.Wools.Select(w => w.Owner)).Distinct().ToList();
 }
 
-/// <summary>WL10 (distance half): how far the <b>most exposed wool</b> sits from the frontline edge — the
-/// seam where the mid build band meets the land, the line an attacker crosses onto the team side. Measured
-/// as the smallest per-wool surface traversal to a band cell, in blocks. Dormant when the plan carries no
-/// mid band.</summary>
-public sealed class WoolFrontDistance : SoftTerm
-{
-    public override string Id => "wool-front-distance";
-    public override string RuleId => LayoutRules.WoolFrontDistance;
-    public override Limit Limit => Held(22, 147);
-
-    public override double? Value(EvalContext ctx)
-    {
-        var d = Triangle.FrontDistances(ctx).Where(v => v is not null).Select(v => v!.Value).ToList();
-        return d.Count == 0 ? null : d.Min();
-    }
-
-    public override MeasureUnit Unit => MeasureUnit.Blocks;
-
-    protected override string Reads(EvalContext ctx, string value) =>
-        $"wool '{Triangle.Extremes(ctx, Triangle.FrontDistances(ctx)).Near}' has a walking distance of {value} to where its team's ground meets the build region";
-
-    protected override IReadOnlyList<string> Subjects(EvalContext ctx) =>
-        ctx.Walks.Wools.Select(w => w.Owner).ToList();
-}
-
 /// <summary>WL10 (triangle half): the spawn–wool–frontline <b>triangle stays balanced across a team's
 /// wools</b>. Per wool, the <i>defence deficit</i> is its spawn distance minus its frontline distance —
 /// roughly how much farther the defender travels than the attacker. The metric is the spread (max − min) of
@@ -208,15 +183,6 @@ internal static class Triangle
         var ground = ctx.Walks.Ground;
         var band = FrontBand(ctx);
         return ctx.Walks.Wools.Select(w => w.Cell is { } cell ? ToBand(ground, band, cell) : null).ToList();
-    }
-
-    /// <summary>Per spawn: the same traversal from the spawn marker to the nearest front-front build cell —
-    /// how far a player who has just spawned walks before the crossing, in blocks.</summary>
-    public static List<double?> SpawnFrontDistances(EvalContext ctx)
-    {
-        var ground = ctx.Walks.Ground;
-        var band = FrontBand(ctx);
-        return ctx.Walks.Spawns.Select(s => s.Cell is { } cell ? ToBand(ground, band, cell) : null).ToList();
     }
 
     private static HashSet<(int X, int Z)> FrontBand(EvalContext ctx) =>

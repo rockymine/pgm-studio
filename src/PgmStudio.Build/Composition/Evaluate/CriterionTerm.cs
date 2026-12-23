@@ -10,9 +10,12 @@ public sealed class CriterionTerm(Criterion criterion) : ILayoutTerm
     /// <summary>One term for each criterion on the board's regions.</summary>
     public static readonly IReadOnlyList<ILayoutTerm> All = [.. LayoutCriteria.All.Select(criterion => new CriterionTerm(criterion))];
 
+    private static readonly IReadOnlyList<Criterion> Gating =
+        [LayoutCriteria.VoidHop, LayoutCriteria.CorridorWidth, LayoutCriteria.SpawnFromCrossing, LayoutCriteria.WoolOffCrossing];
+
     public string Id => criterion.Name;
     public string RuleId => criterion.Alias!;
-    public TermKind Kind => criterion == LayoutCriteria.VoidHop || criterion == LayoutCriteria.CorridorWidth ? TermKind.Hard : TermKind.Soft;
+    public TermKind Kind => Gating.Contains(criterion) ? TermKind.Hard : TermKind.Soft;
     public Limit? Limit => criterion.Limits[0];
     public Severity? Verdict => criterion.Verdict;
 

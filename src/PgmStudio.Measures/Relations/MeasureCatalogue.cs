@@ -57,6 +57,7 @@ public static class MeasureCatalogue
         new("distance", "placed past", "blocks", typeof(WaysPast), nameof(WaysPast.Of), PastReadings.Placed(WalkAim.Reach)),
         new("extent", "past", "blocks", typeof(WaysPast), nameof(WaysPast.Width), PastReadings.Width(WalkAim.Reach)),
         new("extent", "past to a wool", "blocks", typeof(WaysPast), nameof(WaysPast.Width), PastReadings.WidthToWools(WalkAim.Reach)),
+        new("distance", "walked to crossing", "blocks", typeof(CrossingWays), nameof(CrossingWays.From), RegionReadings.ToCrossing),
         new("distance", "to line", "blocks", typeof(Ways), nameof(Ways.ToLine), PlacedReadings.ToLine),
         new("distance", "from doors", "columns", typeof(RoomFloor), nameof(RoomFloor.Doors), PlacedReadings.FromDoors),
         new("distance", "to open sky", "blocks", typeof(Lookout), nameof(Lookout.Of), SightReadings.ToOpenSky),
