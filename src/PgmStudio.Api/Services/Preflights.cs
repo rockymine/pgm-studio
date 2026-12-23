@@ -25,8 +25,7 @@ using Dict = Dictionary<string, object?>;
 /// answers and the report reads, and the export verdict they come to.</summary>
 public static class Preflights
 {
-    /// <summary>The pre-flight of <paramref name="map"/>: what every gate of its export found, which checks did not
-    /// answer, and what the passing ones say. A map with no intent has nothing to pre-flight.</summary>
+    /// <summary>What every gate of the export of <paramref name="map"/> finds; empty where it holds no intent.</summary>
     public static async Task<PreflightDto> OfAsync(
         MapRow map, MapReader reader, FeatureData feature, MapArtifactStore artifacts, CancellationToken ct)
     {
@@ -86,12 +85,10 @@ public static class Preflights
         return string.Join('\n', lines) + "\n";
     }
 
-    // The pre-flight of a layout no world is built from.
     private static PreflightDto Unbuilt(Refusal refusal) =>
         new(true, false, [.. refusal.Findings.Select(finding => finding with { Gate = refusal.Error })],
             [new ExportGates(CheckStation.World, CheckStation.Document, CheckStation.Xml, CheckStation.Walk).NotAsked!], [], null);
 
-    // What the map writes: its teams, its objectives and the counts of its document.
     private static string Written(Dict doc, MapIntent intent)
     {
         var objectives = new (int Count, string Noun)[]

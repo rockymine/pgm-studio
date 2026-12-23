@@ -51,7 +51,6 @@ public partial class ReviewPreflightStep
     // What closes the export is a refusal; every other finding is a complaint the map exports with.
     private Finding? Blocking => Found.FirstOrDefault(f => f.Severity == Severity.Refusal);
 
-    // The log as lines: what the map holds, the checks not asked, every finding, then whether the export is open.
     private IEnumerable<(string Tone, string Text)> LogLines()
     {
         if (data is not { } read) yield break;

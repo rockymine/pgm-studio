@@ -215,7 +215,6 @@ internal sealed class MapReport(
 
     // ── the readings ───────────────────────────────────────────────────────────────
 
-    // One reading, or why there is none: empty where it answers nothing, the fault where it could not be read at all.
     private static MapReportReadDto Answered(string name, string route, Func<string?> read, Finding? empty = null)
     {
         try

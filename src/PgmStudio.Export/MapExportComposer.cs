@@ -160,8 +160,6 @@ public static class MapExportComposer
         return gates;
     }
 
-    // Every check of the document the slices have just written, then every check of the walk over the world the export
-    // writes, bridged where that document grants building.
     private static void AskFinished(
         ExportGates gates, Dict doc, BuiltWorld built, MapIntent intent, string? layoutJson, Action<Dict>? decorate,
         IReadOnlyDictionary<string, (string Uuid, string Name)>? accounts, string? placesJson)
@@ -178,7 +176,6 @@ public static class MapExportComposer
         gates.Asked(CheckStation.Walk, Checks.Each(CheckStation.Walk, gates.Walk));
     }
 
-    // What rest composes, or the refusal of the gates; an override passes them only where all of them answered.
     private static ExportComposition Past(ExportGates gates, bool overrideRefusals, Func<ExportComposition> rest)
     {
         if (gates.Refusal is not { } refusal) return rest();

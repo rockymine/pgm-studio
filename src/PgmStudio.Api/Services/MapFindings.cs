@@ -44,8 +44,6 @@ public static class MapFindings
         return new MapFindingsDto(map.Progress, [.. findings], Unasked);
     }
 
-    /// <summary>The checks this read cannot ask: one report per station that needs a build, its gates the subjects, and one
-    /// for what the dressing declines.</summary>
     private static readonly Finding[] Unasked =
     [
         .. Checks.Gates()

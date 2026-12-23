@@ -48,8 +48,6 @@ internal static class Complaints
 
     private const string SkippedSlot = "pgm-studio.unasked";
 
-    /// <summary>The key a success answers the checks it did not ask under, never <c>warnings</c>, which holds what was
-    /// found.</summary>
     private const string SkippedKey = "unasked";
 
     /// <summary>The options the body was serialized with, so an injected key reads like the ones beside it.</summary>

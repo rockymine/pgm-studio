@@ -51,9 +51,6 @@ public sealed record Finding(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] FieldFault? Fault = null)
 {
     /// <summary>A finding read from JSON, where an absent severity is a report.</summary>
-    /// <param name="Rule">The id of its rule, or null where it has none.</param>
-    /// <param name="Message">What is wrong.</param>
-    /// <param name="Severity">The verdict, or null for a report.</param>
     [JsonConstructor]
     public Finding(string? Rule, string Message, Severity? Severity) : this(Rule, Message, Severity, Field: null) { }
 
@@ -103,9 +100,7 @@ public sealed record Finding(
     [JsonIgnore]
     public bool Refuses => Severity == Vocabulary.Severity.Refusal;
 
-    /// <summary>The report that checks did not answer.</summary>
-    /// <param name="message">Which checks, why, and the request that asks them where there is one.</param>
-    /// <param name="subjects">The names of the checks, in words.</param>
+    /// <summary>The report that checks did not answer, its <paramref name="subjects"/> the checks in words.</summary>
     public static Finding NotAsked(string message, params IEnumerable<string> subjects) =>
         new(ExportRules.NotAsked, message, Severity: null, Subjects: [.. subjects]);
 

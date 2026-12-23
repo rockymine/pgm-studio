@@ -69,11 +69,7 @@ public static class ClaimRaster
         return text.ToString();
     }
 
-    /// <summary>Where a prop of a stated kind and footprint may seat, as digit rows over the same box the
-    /// raster covers: <c>1</c> an anchor the footprint stands at, <c>0</c> one it does not, a space where the
-    /// anchor cell itself is off the board. <see cref="Refused"/> holds one decline per rule with the anchors it turned away;
-    /// <see cref="Unasked"/> reports the rules the pass still asks of a seat this answers <c>1</c>, and
-    /// <see cref="SlopeLimit"/> is the rise <c>DR-SLOPE</c> was asked against, where it was.</summary>
+    /// <summary>Where one kind and footprint seats, with the declines of <see cref="Refused"/> and the rules not asked.</summary>
     public sealed record Seating(int MinX, int MinZ, int Width, int Height, IReadOnlyList<string> Rows,
         string Kind, int Standoff, int FootprintWidth, int FootprintDepth, int Seats,
         IReadOnlyList<Finding> Refused, IReadOnlyList<Finding> Unasked, int? SlopeLimit = null);

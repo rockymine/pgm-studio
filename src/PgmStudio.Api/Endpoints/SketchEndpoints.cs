@@ -274,21 +274,7 @@ public sealed class SketchColumnsEndpoint(MapRepository repo, MapArtifactStore a
     }
 }
 
-/// <summary>POST /api/map/{slug}/sketch/dressing — what the dressing pass would place, run against the posted
-/// layout and stopped before anything is written. The body is the <em>live</em> layout, the same as the paint
-/// preview and the columns read take.
-///
-/// <para>A prop's placement is computed inside the pass and reachable only by building and exporting a world,
-/// so a keep-out has to be reasoned about instead: how wide is the band, where does the seed put the gaps,
-/// which cells does a worn stroke actually keep. Every one of those is a guess, and the correction loop for a
-/// guess is drive, read the declines, move the prop. This answers the claim itself — per prop the columns it
-/// covers, where it rests and the height it resolved to, and every decline under
-/// <c>warnings</c> — off the same pass the export runs, so what it says is what will happen.</para>
-///
-/// <para>The cost is the build, roughly a second on a full board, which is why this is asked for rather than
-/// pushed. 422 on a dressing document that will not read; a layout that cannot be built is drawn anyway and
-/// its findings ride back as complaints, by the same names
-/// the export refuses them under.</para></summary>
+/// <summary>Every prop the dressing pass of the export places on the posted layout, with its claim and its height.</summary>
 [CostlyRead]
 [Queued]
 [Operation(Area.Sketch, "Say what the dressing pass would place")]

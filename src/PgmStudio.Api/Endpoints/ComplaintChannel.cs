@@ -34,7 +34,6 @@ internal sealed class ComplaintChannel : IOperationProcessor
     /// <see cref="Complaints"/> writes.</summary>
     private const string Key = "warnings";
 
-    /// <summary>The key a success answers the checks it did not ask under.</summary>
     private const string SkippedKey = "unasked";
 
     private const string Header = "Pgm-Warnings";

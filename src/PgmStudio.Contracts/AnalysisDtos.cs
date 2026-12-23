@@ -208,9 +208,9 @@ public sealed record ArtefactDto([property: WordSet(typeof(ArtefactKinds))] stri
 /// <summary>What the checks of the Export phase of Configure found on one map, and whether it exports.</summary>
 /// <param name="IntentMap">False for a map imported with its own <c>map.xml</c>.</param>
 /// <param name="ExportReady">Whether no gate of the export refuses.</param>
-/// <param name="Findings">Every finding of the checks, a refusal naming its gate; empty where all pass.</param>
+/// <param name="Findings">Every finding of the checks; a refusal names its gate.</param>
 /// <param name="Unasked">The checks that did not answer, each with why.</param>
-/// <param name="Log">What the map holds and what the checks that pass say, line by line.</param>
+/// <param name="Log">What the map holds and which checks found nothing.</param>
 /// <param name="Traversability">The connectivity read the mini-map draws.</param>
 /// <param name="BuildZone">The middle build zone against the front, or null where unread.</param>
 public sealed record PreflightDto(
@@ -274,11 +274,10 @@ public sealed record RegionsDto(
 public sealed record WoolAvailabilityDto(
     string WoolId, string Color, bool Obtainable, bool Repeatable, bool OneTime, IReadOnlyList<string> SourceTypes);
 
-/// <summary>GET /api/map/{slug}/wool-availability — per declared wool, is it obtainable?</summary>
+/// <summary>Whether each declared wool has a source in the scanned world.</summary>
 /// <param name="Wools">What was found of each declared wool.</param>
 /// <param name="Findings">Each wool with no source or with one that does not refill.</param>
-/// <param name="HaveLayers">Whether the map has scanned world data. False for an xml-only map, where
-/// nothing could be counted.</param>
+/// <param name="HaveLayers">Whether the map has scanned world data.</param>
 public sealed record WoolAvailabilityResponseDto(
     IReadOnlyList<WoolAvailabilityDto> Wools, IReadOnlyList<Vocabulary.Finding> Findings, bool HaveLayers);
 
@@ -343,20 +342,10 @@ public sealed record ResourceTypeSummaryDto(
 /// <param name="HaveLayers">Whether the map has scanned world data. False for an xml-only map.</param>
 public sealed record ResourceSourcesResponseDto(IReadOnlyList<ResourceTypeSummaryDto> Resources, bool HaveLayers);
 
-/// <summary>POST /api/map/{slug}/sketch/dressing — what the dressing pass would place, run against the posted
-/// layout and stopped before anything is written. The same pass the export runs, so a prop's claim here is the
-/// claim it will make.
-///
-/// <para>A keep-out is computed against what a prop <em>claims</em>, and a stroke's claim is decided by its
-/// style, its coverage and its seed — none of which can be reasoned about from the document. Guessing it and
-/// correcting by drive-read-move is how a board ends up tuned to the wrong distances in both directions. So a
-/// candidate site is looked up on <see cref="Claims"/> rather than tried: it names the same class the pass
-/// would answer, cell by cell, before an author places anything at all.</para></summary>
+/// <summary>What the dressing pass of the export places on a layout; what it declines rides under <c>warnings</c>.</summary>
 /// <param name="Props">Every prop that landed something, one entry per orbit image.</param>
-/// <param name="ClaimedCells">How many columns the pass claimed in total — the mask a keep-out is measured
-/// against, as one number.</param>
-/// <param name="Claims">Every cell of the board, classed as a digit row — what claims it, what keeps it clear,
-/// or that it is free.</param>
+/// <param name="ClaimedCells">How many columns the pass claimed.</param>
+/// <param name="Claims">Every cell of the board, classed by what claims it.</param>
 public sealed record DressingRunDto(
     IReadOnlyList<DressingPropDto> Props,
     int ClaimedCells,
@@ -379,36 +368,28 @@ public sealed record DressingPropDto(
     string Kind, string Id, int Image, string Layer, int Cells, int X, int Z, int Y,
     IReadOnlyList<CellDto> Covered);
 
-/// <summary>What the dressing pass would say about every cell of the board, as digit rows over its bounding
-/// box — classed against the same claims and keep-outs the pass places and declines by, so a caller reads where the next prop would land
-/// rather than trying it and reading the decline.</summary>
-/// <param name="Bounds">The board's own extent — the bounding box of every cell it has ground on.</param>
+/// <summary>Every cell of a board as a digit row, classed by the claims and keep-outs props are declined by.</summary>
+/// <param name="Bounds">The box round every cell with ground.</param>
 /// <param name="Width">Cells across, the length of every row.</param>
 /// <param name="Height">Cells down, how many rows there are.</param>
-/// <param name="Classes">The class each digit stands for, in digit order — <c>rows[z][x]</c> at
-/// <c>'0'</c>–<c>'9'</c> indexes into this directly, and <c>'a'</c>/<c>'b'</c> at <c>10</c>/<c>11</c>.</param>
-/// <param name="Rows">One string per grid row, each character the digit of that cell's class, or a space where
-/// the board has no ground at all.</param>
+/// <param name="Classes">The class of each digit; <c>a</c> and <c>b</c> follow <c>9</c>.</param>
+/// <param name="Rows">One string per row, a space where there is no ground.</param>
 public sealed record ClaimRasterDto(
     Bounds2dDto Bounds, int Width, int Height, IReadOnlyList<string> Classes, IReadOnlyList<string> Rows);
 
-/// <summary>Where a prop of a kind and a footprint may stand (<c>POST /api/map/{slug}/sketch/seats</c>) — the
-/// dressing pass's own seat rules run forwards over every cell of the board, instead of backwards over one
-/// guess.</summary>
+/// <summary>Where a prop of one kind and footprint may stand, by the seat rules of the dressing pass.</summary>
 /// <param name="Bounds">The ground the mask covers, in blocks.</param>
 /// <param name="Width">Cells across, the length of every row.</param>
 /// <param name="Height">Cells down, how many rows there are.</param>
-/// <param name="Kind">Whose rules were run.</param>
-/// <param name="Standoff">The blocks that kind keeps from a route — its own, not a knob.</param>
+/// <param name="Kind">The kind of prop the rules were asked for.</param>
+/// <param name="Standoff">The blocks that kind keeps from a route.</param>
 /// <param name="FootprintWidth">The box asked about, across.</param>
 /// <param name="FootprintDepth">The box asked about, down.</param>
-/// <param name="Rows">One string per row: <c>1</c> where the footprint seats with its minimum corner on that
-/// cell, <c>0</c> where it does not, a space where the cell itself is off the board.</param>
+/// <param name="Rows">A digit per cell: <c>1</c> seats, <c>0</c> not, space no ground.</param>
 /// <param name="Seats">How many cells answer <c>1</c>.</param>
-/// <param name="Refused">Why the rest did not, one decline per rule with the cells it turned away, largest first.</param>
-/// <param name="Unasked">The rules the pass still asks of a cell this answers <c>1</c>; empty where it asks none.</param>
-/// <param name="SlopeLimit">For a building, the rise across its footprint <c>DR-SLOPE</c> refused from — the
-/// style's wall courses plus its roof's rise.</param>
+/// <param name="Refused">One decline per rule with the cells it turned away, largest first.</param>
+/// <param name="Unasked">The rules the pass still asks of a cell that seats.</param>
+/// <param name="SlopeLimit">The rise across the footprint a building is declined from.</param>
 public sealed record SeatsDto(
     Bounds2dDto Bounds, int Width, int Height, string Kind, int Standoff,
     int FootprintWidth, int FootprintDepth, IReadOnlyList<string> Rows, int Seats,
