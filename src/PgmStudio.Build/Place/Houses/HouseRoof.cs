@@ -79,7 +79,7 @@ public sealed class HouseRoof
     {
         if (WingJoints.Past(house.Body.Joints, roof.Index, end) is not { } joint) return null;
         var hall = Wings[joint.Hall];
-        if (roof.Wing.Projects) return RoofMeeting.Crosses;
+        if (roof.Wing.Projects && roof.WallTop >= hall.WallTop) return RoofMeeting.Crosses;
         if (roof.Field.Peak <= hall.Field.Peak) return RoofMeeting.Marches;
         return roof.WallTop > hall.WallTop || hall.Field.Form == RoofForm.Flat ? RoofMeeting.Ends : RoofMeeting.Crosses;
     }
@@ -136,9 +136,12 @@ public sealed class HouseRoof
         var crown = roof.Field.At(at).Crown;
         return Wings.Any(other => other.Index != roof.Index
             && ((other.Field.At(at).Covered && other.Field.At(at).Crown > crown
-                    && (other.Walls.Contains(at) || (other.WallTop <= roof.WallTop && !roof.Walls.Contains(at) && other.Field.At(at).PastVerge)))
+                    && (other.Walls.Contains(at) || (!roof.Walls.Contains(at) && HangsAway(roof, other, at))))
                 || (marches[other.Index].TryGetValue(at, out var marched) && marched > crown)));
     }
+
+    private static bool HangsAway(WingRoof roof, WingRoof over, Column at) => over.WallTop <= roof.WallTop ? over.Field.At(at).PastVerge
+        : over.Walls.Contains(Sides.All.Aggregate(at, (near, side) => near.Toward(side, Math.Min(0, roof.Walls.InFrom(side, near)))));
 
     private bool OnRim(RoofSpot spot, IReadOnlyDictionary<Column, int>? marched = null) => spot.At.Beside(Neighbours.Eight).Any(next =>
         !spot.Roof.Plan.Contains(next) && marched?.ContainsKey(next) != true && !Meets(next, spot.Underside, spot.Crown));

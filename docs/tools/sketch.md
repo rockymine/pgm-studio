@@ -2490,11 +2490,12 @@ wing is roofed as the whole building it would be alone. `RoofMeeting` says how a
 | How it ends | When | What is built |
 |---|---|---|
 | Marches | the hall's ridge stands at least as high | each course runs on into the hall's roof until that roof stands as tall |
-| Crosses | the wing states `projects`, or its ridge stands higher over walls no taller | the roof runs across the hall to a second gable on the far wall |
+| Crosses | the wing states `projects` over walls no lower, or its ridge stands higher over walls no taller | the roof runs across the hall to a second gable on the far wall |
 | Ends | the wing's walls stand taller, or the hall's roof is flat | the wing keeps the roof of a building that stands alone, its gable over the hall closed |
 
 A wing that projects over a hall with fewer storeys carries its upper storeys across too, so their walls, windows
-and floors stand on the hall's far wall. The hall's own eave runs on below them.
+and floors stand on the hall's far wall. The hall's eave stops where a wall of the wing stands
+over it and runs on below the wing's side overhang.
 
 Whether two wings make a junction at all is whether their **ridges cross**, and a wing's proportions cannot
 know that: a roof pitches across the shorter side, so a 10 × 5 hall and a 7 × 6 wing both ridge along x and

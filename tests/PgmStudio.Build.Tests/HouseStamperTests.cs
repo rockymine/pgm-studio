@@ -2265,15 +2265,34 @@ public sealed class HouseStamperTests
     }
 
     [Test]
-    public async Task A_taller_wing_that_projects_stands_on_the_far_wall_of_its_hall_and_leaves_the_eave_below()
+    public async Task A_taller_wing_that_projects_stands_on_the_far_wall_of_its_hall_and_cuts_the_eave_in_front_of_it()
     {
         var house = Joined(8, 6, 1, projects: true, RoofForm.Gable, out var world);
         var (hall, wing) = (house.Roof.Wings[0], house.Roof.Wings[1]);
         var farWall = ColumnRect.FromSize(5, 0, 6, 1).Cells().ToList();
-        var eave = ColumnRect.FromSize(-1, -1, 19, 1).Cells().ToList();
+        var laid = ColumnRect.FromSize(-1, -1, 19, 1).Cells().Where(at => world.GetBlock(at.X, hall.Field.At(at).Crown, at.Z).Id == Blocks.DarkOakStairs);
 
         await Assert.That(farWall.Where(at => world.GetBlock(at.X, wing.WallTop, at.Z).Id == Blocks.Air)).IsEmpty();
-        await Assert.That(eave.Where(at => world.GetBlock(at.X, hall.Field.At(at).Crown, at.Z).Id != Blocks.DarkOakStairs)).IsEmpty();
+        await Assert.That(laid.Select(at => at.X)).IsEquivalentTo([.. Enumerable.Range(-1, 6), .. Enumerable.Range(11, 7)]);
+    }
+
+    [Test]
+    public async Task A_lower_wing_that_projects_leaves_the_far_wall_of_its_hall_as_it_was()
+    {
+        var hall = new Wing(ColumnRect.FromSize(0, 0, 17, 8), new WingSpec(Ridge: RidgeAxis.AlongX));
+        var style = Stairs with { Storeys = [new Storey(), new Storey()] };
+        var worlds = new[] { false, true }.Select(projects =>
+        {
+            var world = new VoxelWorld();
+            LaidHouse.Into(world, new BuildingPlan([hall, new Wing(ColumnRect.FromSize(5, 8, 6, 8), new WingSpec(1, Projects: projects))]), FloorY, style);
+            return world;
+        }).ToList();
+        var changed = from at in ColumnRect.FromSize(-1, -1, 19, 2).Cells()
+                      from y in Enumerable.Range(FloorY, 30)
+                      where worlds[0].GetBlock(at.X, y, at.Z) != worlds[1].GetBlock(at.X, y, at.Z)
+                      select (at, y);
+
+        await Assert.That(changed).IsEmpty();
     }
 
     [Test]
