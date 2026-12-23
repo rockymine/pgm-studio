@@ -91,20 +91,17 @@ public static class Distance
         return null;
     }
 
-    /// <summary>Whether a block carries what lies on it: ground, a schematic or an enclosure.</summary>
-    public static bool Carries(RecordedBlock? block) => block is { Piece: var piece } && Carries(piece);
+    /// <summary>Whether a piece carries what lies on it: ground, or one of the things <paramref name="carrying"/>.</summary>
+    public static bool Carries(PieceId piece, Other carrying) => piece.OfTheGround || carrying.Names(piece);
 
-    /// <summary>Whether a piece carries what lies on it: ground, a schematic or an enclosure.</summary>
-    public static bool Carries(PieceId piece) => piece is { OfTheGround: true } or { Kind: PieceKinds.Schematic or PieceKinds.Enclosure };
-
-    /// <summary>The places to stand on each drawn shape, on land that holds a place walked to from a spawn.</summary>
+    /// <summary>The places to stand on each piece, on land that holds a place walked to from a spawn.</summary>
     public static IReadOnlyDictionary<PieceId, List<WalkPlace>> Standing(Space space, WalkGround ground)
     {
         var land = Columns.Of(ground.Ground.Select(place => (Column)place.Cell).Distinct()).Reached(space.Walked.Select(place => (Column)place.Cell));
         return ground.Ground
             .Select(place => (Place: place, Owner: space.Record.BlockAt(place.X, place.Y - 1, place.Z)?.Piece))
-            .Where(standing => standing.Owner is { Kind: PieceKinds.Shape } && land.Contains(standing.Place.Cell))
-            .GroupBy(standing => standing.Owner!.Value, standing => standing.Place).ToDictionary(shape => shape.Key, shape => shape.ToList());
+            .Where(standing => standing.Owner is not null && land.Contains(standing.Place.Cell))
+            .GroupBy(standing => standing.Owner!.Value, standing => standing.Place).ToDictionary(piece => piece.Key, piece => piece.ToList());
     }
 
     /// <summary>Every face-joined group of carrying blocks with no face path to the floor through carrying blocks.</summary>

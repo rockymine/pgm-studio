@@ -50,10 +50,8 @@ internal static class Readings
         Losing(space, subject) is { Count: > 0 } lost ? [Of(lost, lost.Sum(loss => loss.Courses.Count), "taken by", loss => loss.By.Piece)] : [];
 
     internal static IEnumerable<Reading>? PropsShareLost(Space space, Subject map, Other? against, int broken) =>
-        space.Lost.Keys.Where(piece => Array.IndexOf(Bodies, piece.Kind) >= 0).OrderBy(piece => $"{piece}", StringComparer.Ordinal)
+        space.Lost.Keys.Where(piece => map.Only?.Contains(piece.Kind) != false).OrderBy(piece => $"{piece}", StringComparer.Ordinal)
             .SelectMany(piece => ShareLost(space, new Subject(piece, against?.Word), null, broken)!.Select(reading => reading with { Subject = piece }));
-
-    private static readonly string[] Bodies = [PieceKinds.Tree, PieceKinds.Boulder, PieceKinds.House, PieceKinds.Schematic, PieceKinds.Cloud];
 
     internal static IEnumerable<Reading>? ShareLost(Space space, Subject subject, Other? against, int broken) =>
         Losing(space, subject) is { Count: > 0 } lost
@@ -93,9 +91,9 @@ internal static class Readings
     internal static IEnumerable<Reading>? FlatFaces(Space space, Subject subject, Other? against, int broken) =>
         Ground(space) is { } ground ? Runs(space, GroundJoins.FlatFaces(ground), broken) : null;
 
-    internal static IEnumerable<Reading>? Unheld(Space space, Subject subject, Other? against, int broken) => Loose(space, touching: false);
+    internal static IEnumerable<Reading>? Unheld(Space space, Subject subject, Other? against, int broken) => Loose(space, against!, touching: false);
 
-    internal static IEnumerable<Reading>? HeldAtCorner(Space space, Subject subject, Other? against, int broken) => Loose(space, touching: true);
+    internal static IEnumerable<Reading>? HeldAtCorner(Space space, Subject subject, Other? against, int broken) => Loose(space, against!, touching: true);
 
     internal static IEnumerable<Reading>? Unwalked(Space space, Subject subject, Other? against, int broken)
     {
@@ -170,10 +168,10 @@ internal static class Readings
                 Step: Most(run.Select(cell => shapedBy(cell)?.Name))));
     }
 
-    private static IEnumerable<Reading>? Loose(Space space, bool touching)
+    private static IEnumerable<Reading>? Loose(Space space, Other carrying, bool touching)
     {
         if (space is not { World: { } world, Record: var record }) return null;
-        return space.Once(nameof(Distance.Unheld), () => Distance.Unheld(world, record, Distance.Carries))
+        return space.Once($"{nameof(Distance.Unheld)} {carrying}", () => Distance.Unheld(world, record, block => block is { } held && Distance.Carries(held.Piece, carrying)))
             .Where(group => group.Touches == touching).OrderByDescending(group => group.Blocks.Count)
             .Select(group => new Reading(false, Where: group.Blocks,
                 Subject: Most(group.Blocks.Select(block => record.BlockAt(block.X, block.Y, block.Z)?.Piece)),

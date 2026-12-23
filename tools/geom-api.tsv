@@ -93,6 +93,7 @@ Column.DistanceTo(Column)	A4	The straight-line distance between the two columns'
 Column.FirstBlock(int)	A4	The lowest block of this cell, cells being size blocks across.	
 Column.Holding(double,double)	A4	The column holding a point, the block PGM reads a location as standing in.	
 Column.NearestWithin(int,Func<Column,bool>)	A4	The nearest column holds answers true for, searched outward in square rings from this one (ring 0 is the column itself) up to rings; null where none within holds.	
+Column.OnHalves(double,double)	A4	The nearest point on the half block grid of edges and middles, a tie going away from zero.	
 Column.Shifted(int,int)	A4	This column moved by dx and dz.	
 Column.Steps(Neighbours)	A4	The offsets a step to a neighbour takes: edges first, then corners.	
 Column.StepsTo(Column)	A4	The fewest steps from this column to other, diagonal steps allowed: the larger of the two axis spans, so a column beside or on a corner is one step away and the column itself none.	

@@ -5,6 +5,12 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Houses;
 
+/// <summary>One cell of a wall.</summary>
+/// <param name="Storey">The storey it belongs to.</param>
+/// <param name="At">Its column.</param>
+/// <param name="Course">Its course, counted from 1 over the storey's floor.</param>
+internal readonly record struct WallCell(HouseStorey Storey, Column At, int Course);
+
 /// <summary>Lays the posts of a house and the log ends run out past its corners between storeys.</summary>
 public static class PostAndBeamBuilder
 {
@@ -25,12 +31,12 @@ public static class PostAndBeamBuilder
     }
 
     /// <summary>Every wall cell under the roof, with its course counted up from 1 at the floor.</summary>
-    internal static IEnumerable<(HouseStorey Storey, Column At, int Course)> WallCells(HouseDesign house) =>
+    internal static IEnumerable<WallCell> WallCells(HouseDesign house) =>
         from storey in house.Storeys
         from at in storey.Plan.Walls
         from course in Enumerable.Range(1, storey.Courses)
         where !house.Roof.Bases.TryGetValue(at, out var roof) || storey.FloorY + course < roof
-        select (storey, at, course);
+        select new WallCell(storey, at, course);
 
     private static IEnumerable<Side> OutOf(BuildingPlan plan, Column corner) =>
         [plan.Cells.Contains(corner.Toward(Side.West)) ? Side.East : Side.West, plan.Cells.Contains(corner.Toward(Side.North)) ? Side.South : Side.North];

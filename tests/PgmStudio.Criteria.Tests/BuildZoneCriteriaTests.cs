@@ -155,7 +155,8 @@ public sealed class BuildZoneCriteriaTests
     {
         var touching = Judge(Coasts(), Zone(Box(10, 0, 23, 19)), Rooms(PieceKinds.Spawn, 6, 0, 9, 3))
             .Single(judgement => judgement.Criterion == BuildZoneCriteria.ZoneOffObjectives);
-        var near = Judge(Coasts(), Zone(Box(10, 0, 23, 19)), Rooms(PieceKinds.WoolRoom, 0, 15, 3, 19))
+        var walled = Zone(Box(10, 0, 23, 19)) with { Wools = [new WoolIntent { Id = "red-wool", Owner = "red", Spawn = new Pt(2, 0, 17) }] };
+        var near = Judge(Coasts(), walled, Rooms(PieceKinds.WoolRoom, 0, 15, 3, 19))
             .Single(judgement => judgement.Criterion == BuildZoneCriteria.ZoneOffObjectives);
         var clear = Judge(Coasts(), Zone(Box(10, 0, 23, 19)), Rooms(PieceKinds.Spawn, 0, 0, 3, 3))
             .Single(judgement => judgement.Criterion == BuildZoneCriteria.ZoneOffObjectives);
@@ -163,6 +164,17 @@ public sealed class BuildZoneCriteriaTests
         await Assert.That(touching.Met).IsFalse();
         await Assert.That(near.Met).IsFalse();
         await Assert.That(clear.Met).IsTrue();
+    }
+
+    [Test]
+    [Arguments(PieceKinds.Spawn, false)]
+    [Arguments(PieceKinds.WoolRoom, true)]
+    public async Task A_zone_is_held_off_the_rooms_its_criterion_names_and_no_other(string named, bool met)
+    {
+        var space = new Space(Rooms(PieceKinds.Spawn, 6, 0, 9, 3), Coasts(), Standing: Standing.Stated(Zone(Box(10, 0, 23, 19))));
+        var asked = BuildZoneCriteria.ZoneOffObjectives with { Against = named };
+
+        await Assert.That(PgmStudio.Criteria.Judge.Ask(space, asked).Single().Met).IsEqualTo(met);
     }
 
     [Test]

@@ -28,7 +28,7 @@ public static class PathCriteria
     /// <summary>A road ends where a player goes.</summary>
     public static readonly Criterion RoadEndsAtPlace = new("road ends at place", CriteriaGroups.Ground,
         "A road ends at an objective, a house, a cave mouth, another road or the void.", Subject.Each(PieceKinds.Stroke), null, Severity.Complaint, [],
-        Against: PieceKinds.House, Relation: "endsAtAPlace", Alias: DressingRules.RoadEnd);
+        Against: Other.AnyOf([PieceKinds.House, .. PieceKinds.Objectives]), Relation: "endsAtAPlace", Alias: DressingRules.RoadEnd);
 
     /// <summary>How many blocks of a built thing a path may lay over.</summary>
     public const int Overlaid = 0;

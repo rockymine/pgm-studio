@@ -27,7 +27,7 @@ public static class SiteReadings
     /// <summary>The top course of an approach wall over the highest ground it crosses, or <paramref name="topY"/> over none.</summary>
     public static int WallTop(IReadOnlyDictionary<Column, int> surfaceTop, IEnumerable<Column> cells, int topY)
     {
-        var standing = PositionSnap.SurfaceYOver(surfaceTop, cells, topY - RoomFrames.WallCourses + 1);
+        var standing = GroundTops.Highest(surfaceTop, cells, topY - RoomFrames.WallCourses + 1);
         return Math.Clamp(standing + RoomFrames.WallCourses - 1, 0, VoxelWorld.MaxHeight - 1);
     }
 
@@ -89,6 +89,10 @@ public static class SiteReadings
         return At(piece, RoomFraming.SafeFloor(ClearFloorAt(site.World, footprint, ((Height.Absolute)piece.Placement.Height).Y)), new ObserverSettings(sides, intent.Meta?.Name ?? "",
             [.. (intent.Meta?.Authors ?? []).Select(author => author.Name).Where(name => !string.IsNullOrWhiteSpace(name))], intent.Gamemodes));
     }
+
+    /// <summary>A building on the floor its site gives it, with its door cut where it fronts, or nothing without ground.</summary>
+    public static SiteReading? House(BuildSite site, Piece piece) =>
+        HouseSite.Of(site.Dressing.Context, piece) is { Bare: null } read ? At(piece, read.FloorY, read.Stated) : null;
 
     /// <summary>The lowest course from <paramref name="wanted"/> up with nothing standing in it or over it within <paramref name="footprint"/>.</summary>
     public static int ClearFloorAt(VoxelWorld world, ColumnRect footprint, int wanted) =>

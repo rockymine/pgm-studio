@@ -19,7 +19,7 @@ public static class ObserverRecipe
     {
         var name = MapNameSign(stand.MapName, stand.Gamemodes);
         var signs = SignRecipe.OnWalls(StampParts.Signs, AuthorsSign(stand.Authors) is { } authors
-            ? [(-1, 1, -2, Side.South, name), (0, 1, -2, Side.South, authors)] : [(-1, 1, -2, Side.South, name)]);
+            ? [new((-1, 1, -2), Side.South, name), new((0, 1, -2), Side.South, authors)] : [new((-1, 1, -2), Side.South, name)]);
         return new Stamp([
             StampPart.Of(StampParts.Floor, Pad.Box(0, 0).Blocks(), Blocks.Bedrock),
             StampPart.Of(StampParts.Platform, Footprint(stand.Sides).Cells().Where(cell => !Pad.Contains(cell)).Select(cell => new BlockPlace(cell.X, 0, cell.Z)), Blocks.Stone),

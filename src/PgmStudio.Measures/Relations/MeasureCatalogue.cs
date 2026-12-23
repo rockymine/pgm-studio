@@ -18,8 +18,10 @@ public sealed record MeasureRow(
 /// <param name="Reads">The measure, way and value it reads.</param>
 /// <param name="Of">The method answering it of one subject, or null.</param>
 /// <param name="Between">The method answering it between two subjects, or null.</param>
+/// <param name="Among">The method answering it against the things named, or null.</param>
 public sealed record NamedRelation(
-    string Name, MeasureAsked Reads, Func<Space, Subject, Reading?>? Of = null, Func<Space, Subject, Subject, Reading?>? Between = null);
+    string Name, MeasureAsked Reads, Func<Space, Subject, Reading?>? Of = null, Func<Space, Subject, Subject, Reading?>? Between = null,
+    Func<Space, Subject, Other, Reading?>? Among = null);
 
 /// <summary>Every measure the studio takes over the build record, each way and value once, with the one method that takes it.</summary>
 public static class MeasureCatalogue
@@ -159,21 +161,21 @@ public static class MeasureCatalogue
         new("absent", new(MeasureName.Extent, MeasureWay.Box, MeasureValue.Greatest), Of: Relations.Absent),
         new("reachableOnFoot", new(MeasureName.Distance, MeasureWay.WalkOnFoot, MeasureValue.Least), Of: Relations.ReachableOnFoot),
         new("openToTheSky", new(MeasureName.Cover, MeasureWay.Upwards, MeasureValue.Least), Of: Relations.OpenToTheSky),
-        new("underNoThing", new(MeasureName.Cover, MeasureWay.Upwards, MeasureValue.Least), Of: Relations.UnderNoThing),
+        new("underNoThing", new(MeasureName.Cover, MeasureWay.Upwards, MeasureValue.Least), Among: Relations.UnderNoThing),
         new("sharesNoFace", new(MeasureName.Distance, MeasureWay.Steps, MeasureValue.Count), Between: Relations.SharesNoFace),
         new("standsApartFrom", new(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Count), Between: Relations.StandsApartFrom),
         new("keepsItsFloat", new(MeasureName.Cover, MeasureWay.Underneath, MeasureValue.Least), Of: Relations.KeepsItsFloat),
         new("offTheBareFloor", new(MeasureName.HeightDifference, MeasureWay.Column, MeasureValue.Least), Of: Relations.OffTheBareFloor),
-        new("endsAtAPlace", new(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Least), Between: Relations.EndsAtAPlace),
+        new("endsAtAPlace", new(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Least), Among: Relations.EndsAtAPlace),
         new("enteredFromASpawn", new(MeasureName.Distance, MeasureWay.FewestBlocksWalk, MeasureValue.Least), Of: Relations.EnteredFromASpawn),
         new("floorHidden", new(MeasureName.Cover, MeasureWay.Faces, MeasureValue.Count), Of: Relations.FloorHidden),
-        new("bedrockHidden", new(MeasureName.Cover, MeasureWay.Faces, MeasureValue.Count), Of: Relations.BedrockHidden),
-        new("groundPainted", new(MeasureName.Cover, MeasureWay.Upwards, MeasureValue.Least), Of: Relations.GroundPainted),
-        new("bedrockWhereAllowed", new(MeasureName.Extent, MeasureWay.Box, MeasureValue.Greatest), Of: Relations.BedrockWhereAllowed),
+        new("bedrockHidden", new(MeasureName.Cover, MeasureWay.Faces, MeasureValue.Count), Among: Relations.BedrockHidden),
+        new("groundPainted", new(MeasureName.Cover, MeasureWay.Upwards, MeasureValue.Least), Among: Relations.GroundPainted),
+        new("bedrockWhereAllowed", new(MeasureName.Extent, MeasureWay.Box, MeasureValue.Greatest), Among: Relations.BedrockWhereAllowed),
         new("surfaceOneCourse", new(MeasureName.Cover, MeasureWay.Upwards, MeasureValue.Least), Of: Relations.SurfaceOneCourse),
         new("iceOffSnow", new(MeasureName.Sight, MeasureWay.Faces, MeasureValue.Count), Of: Relations.IceOffSnow),
         new("iceTogether", new(MeasureName.Cover, MeasureWay.Neighbours, MeasureValue.Ratio), Of: Relations.IceTogether),
-        new("holdsAnObjective", new(MeasureName.Extent, MeasureWay.Box, MeasureValue.Greatest), Of: Relations.HoldsAnObjective),
+        new("holdsAnObjective", new(MeasureName.Extent, MeasureWay.Box, MeasureValue.Greatest), Among: Relations.HoldsAnObjective),
         new("notRounded", new(MeasureName.Extent, MeasureWay.Box, MeasureValue.Greatest), Of: Relations.NotRounded),
         new("nearestCopyTurned", new(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Least, MeasuredPlaces.Copy), Of: Relations.NearestCopyTurned),
         new("fluidHeld", new(MeasureName.Cover, MeasureWay.Faces, MeasureValue.Count), Of: Relations.FluidHeld),
@@ -198,7 +200,8 @@ public static class MeasureCatalogue
         Statements.All.TryGetValue(name, out var stated) ? stated
         : Named.FirstOrDefault(named => named.Name == name) is not { } relation ? null
         : (space, subject, against, _) =>
-            (relation.Of is { } of ? of(space, subject) : relation.Between!(space, subject, Subject.Each(against?.Word))) is { } reading ? [reading] : null;
+            (relation.Of is { } of ? of(space, subject) : relation.Among is { } among ? among(space, subject, against!)
+                : relation.Between!(space, subject, Subject.Each(against?.Word))) is { } reading ? [reading] : null;
 
     /// <summary>The named relation called <paramref name="name"/>.</summary>
     public static NamedRelation Relation(string name) => Named.Single(relation => relation.Name == name);

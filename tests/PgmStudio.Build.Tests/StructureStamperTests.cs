@@ -43,7 +43,7 @@ public sealed class StructureStamperTests
     {
         var surf = FlatSurface(0, 0, 10, 10, top: 13);
         var w = Ground(surf);
-        StructureStamper.StampFoundation(w, surf, minX: 2, minZ: 2, maxX: 6, maxZ: 6, new WorldProvenance(), RecordFixtures.Built);
+        StructureStamper.StampFoundation(w, surf, new ColumnRect(2, 2, 6, 6), new WorldProvenance(), RecordFixtures.Built);
 
         // Flat ground already reaches the floor course, so the fill writes nothing: the column keeps the
         // terrain it had, top to bottom, and nothing under a room is sealed against being dug into.
@@ -65,7 +65,7 @@ public sealed class StructureStamperTests
             surf[(x, z)] = 10 + z;                       // first air Y climbs one a row
         var w = Ground(surf);
 
-        StructureStamper.StampFoundation(w, surf, minX: 2, minZ: 2, maxX: 6, maxZ: 6, new WorldProvenance(), RecordFixtures.Built);
+        StructureStamper.StampFoundation(w, surf, new ColumnRect(2, 2, 6, 6), new WorldProvenance(), RecordFixtures.Built);
 
         // The highest column of the footprint is z=5, whose first air cell is 15 — so every column of it is
         // solid to 14, the low rows included, and what fills the gap is stone the painter will finish.
@@ -91,8 +91,8 @@ public sealed class StructureStamperTests
             surf[(x, z)] = 10 + z;
         var w = Ground(surf);
 
-        var tops = StructureStamper.FoundationTops(surf, minX: 2, minZ: 2, maxX: 6, maxZ: 6);
-        StructureStamper.StampFoundation(w, surf, minX: 2, minZ: 2, maxX: 6, maxZ: 6, new WorldProvenance(), RecordFixtures.Built);
+        var tops = StructureStamper.FoundationTops(surf, new ColumnRect(2, 2, 6, 6));
+        StructureStamper.StampFoundation(w, surf, new ColumnRect(2, 2, 6, 6), new WorldProvenance(), RecordFixtures.Built);
 
         // One level over the whole footprint — the highest column's own first air — and every cell of it
         // reported, whether or not the fill had to raise that cell.
@@ -117,7 +117,7 @@ public sealed class StructureStamperTests
         surf.Remove((3, 3));
         surf.Remove((4, 3));
 
-        var tops = StructureStamper.FoundationTops(surf, minX: 2, minZ: 2, maxX: 6, maxZ: 6);
+        var tops = StructureStamper.FoundationTops(surf, new ColumnRect(2, 2, 6, 6));
 
         await Assert.That(tops.Count).IsEqualTo(14);              // 16 cells, two of them over void
         await Assert.That(tops.ContainsKey((3, 3))).IsFalse();
@@ -134,7 +134,7 @@ public sealed class StructureStamperTests
         var surf = FlatSurface(0, 0, 10, 10, top: 30);
         var w = Ground(surf, floor: 20);                 // a slab ten courses thick, hanging over nothing
 
-        StructureStamper.StampFoundation(w, surf, minX: 2, minZ: 2, maxX: 6, maxZ: 6, new WorldProvenance(), RecordFixtures.Built);
+        StructureStamper.StampFoundation(w, surf, new ColumnRect(2, 2, 6, 6), new WorldProvenance(), RecordFixtures.Built);
 
         await Assert.That(w.GetBlock(3, 29, 3).Id).IsEqualTo(Blocks.Stone);   // the slab's top course
         await Assert.That(w.GetBlock(3, 20, 3).Id).IsEqualTo(Blocks.Stone);   // its lowest
@@ -154,7 +154,7 @@ public sealed class StructureStamperTests
         surf.Remove((3, 3));                             // one cell of the footprint is void
         var w = Ground(surf);
 
-        StructureStamper.StampFoundation(w, surf, minX: 2, minZ: 2, maxX: 6, maxZ: 6, new WorldProvenance(), RecordFixtures.Built);
+        StructureStamper.StampFoundation(w, surf, new ColumnRect(2, 2, 6, 6), new WorldProvenance(), RecordFixtures.Built);
 
         await Assert.That(w.GetBlock(3, 14, 3).Id).IsEqualTo(Blocks.Air);
         await Assert.That(w.GetBlock(3, 0, 3).Id).IsEqualTo(Blocks.Air);

@@ -120,17 +120,17 @@ public static class Relations
         space.Surface is { } surface && subject.BlocksIn(space.Record) is var own && own.Values.Min(courses => courses.Lowest) == 0
             ? new Reading(own.Keys.Any(surface.ContainsKey), Says: "it stands on the bottom of the world with no ground in any of its columns") : null;
 
-    /// <summary>Whether both ends of a road lie at a piece, a cave mouth, another road or the void.</summary>
-    public static Reading? EndsAtAPlace(Space space, Subject road, Subject other)
+    /// <summary>Whether both ends of a road lie at another thing, a cave mouth, another road or the void.</summary>
+    public static Reading? EndsAtAPlace(Space space, Subject road, Other other)
     {
         if (space is not { World: not null, Surface: { } surface } || Readings.Line(space, road) is not { } line) return null;
         var carved = space.Record.Steps.Where(step => step.Stage == BuildStages.Caves).ToList();
         var roads = Readings.Paths(space).Where(path => path != road.Piece).Select(path => Readings.Line(space, path)!.ToHashSet()).ToList();
         var nowhere = new[] { line[0], line[^1] }.Distinct().Where(end => !(Built(end) || Mouth(end) || Extent.Rim(space, end) || roads.Any(path => path.Contains(end)))).ToList();
         return new Reading(nowhere.Count == 0, Where: [.. nowhere.Select(end => space.OverGround(end))],
-            Says: $"it ends at {string.Join(" and ", nowhere.Select(end => $"({end.X}, {end.Z})"))}, on no objective, {other.Word}, cave mouth, other road or void");
+            Says: $"it ends at {string.Join(" and ", nowhere.Select(end => $"({end.X}, {end.Z})"))}, on none of the places a road may end at");
 
-        bool Built(Column end) => space.Record.StackAt(end.X, end.Z).Any(held => held.Piece.Kind == other.Word || Objectives.Contains(held.Piece.Kind));
+        bool Built(Column end) => space.Record.StackAt(end.X, end.Z).Any(held => other.Names(held.Piece, held.Part));
         bool Mouth(Column end) => surface.TryGetValue(end, out var top)
             && carved.Any(step => step.CoursesAt(end) is { IsEmpty: false } wrote && wrote.Highest >= top - 1);
     }
@@ -150,23 +150,13 @@ public static class Relations
         return new Reading(shown.Count == 0, Where: [.. shown.Select(cell => (cell.X, level, cell.Z))]);
     }
 
-    /// <summary>The kinds and parts whose bedrock may be seen.</summary>
-    public static readonly IReadOnlyList<(string Kind, string Part)> BedrockShown =
-    [
-        (PieceKinds.Wall, StampParts.Wall),
-        (PieceKinds.WoolMonument, StampParts.Pedestal),
-        (PieceKinds.Observer, StampParts.Floor),
-        (PieceKinds.Observer, StampParts.Holders),
-    ];
-
-    /// <summary>Whether no bedrock is seen outside <see cref="BedrockShown"/>.</summary>
-    public static Reading? BedrockHidden(Space space, Subject map) =>
+    /// <summary>Whether no bedrock is seen but of the things <paramref name="shown"/>, from the side each may show it on.</summary>
+    public static Reading? BedrockHidden(Space space, Subject map, Other shown) =>
         Blockwise(space, id => id == Blocks.Bedrock, (world, x, y, z) =>
         {
             var held = space.Record.BlockAt(x, y, z);
-            var below = held?.Piece.Kind != PieceKinds.Enclosure;
-            return !Cover.Seen(world, x, y, z).Any(face => face.Y > 0 || (y > 0 && (face.Y == 0 || below)))
-                || BedrockShown.Any(shown => held?.Piece.Kind == shown.Kind && held?.Part == shown.Part);
+            var allowed = held is { } block ? shown.Things.Where(thing => thing.Names(block.Piece, block.Part)).ToList() : [];
+            return !Cover.Seen(world, x, y, z).Any(face => (y > 0 || face.Y > 0) && !allowed.Any(thing => thing.Face is null || thing.Face == face));
         });
 
     /// <summary>Whether every fluid block is walled in, open only to the void or to a fall into fluid.</summary>
@@ -184,31 +174,16 @@ public static class Relations
         Blockwise(space, id => Blocks.Is(id, BlockTag.Liquid), (world, x, y, z) => y == 0
             || Cover.Faces(world, x, y, z, beside => beside.Is(BlockTag.Liquid)).Count > 0);
 
-    /// <summary>Whether a stated theme painted the top block of each ground column.</summary>
-    public static Reading? GroundPainted(Space space, Subject map) => Sweep(space, block => block.Top && block.Y > 0, (_, x, y, z) =>
+    /// <summary>Whether a <paramref name="paint"/> of a stated theme coloured the top block of each ground column.</summary>
+    public static Reading? GroundPainted(Space space, Subject map, Other paint) => Sweep(space, block => block.Top && block.Y > 0, (_, x, y, z) =>
         space.Record.BlockAt(x, y, z) is not { Piece.OfTheGround: true, Laid.Stage: BuildStages.Ground } held
-        || held.Coloured?.Piece is { Kind: PieceKinds.Paint, Unit: not PieceDefaults.Theme });
+        || (held.Coloured?.Piece is { Unit: not PieceDefaults.Theme } piece && paint.Names(piece)));
 
-    /// <summary>The kinds and parts bedrock may be laid in; a null part allows every part of the kind.</summary>
-    public static readonly IReadOnlyList<(string Kind, string? Part)> BedrockAllowed =
-    [
-        (PieceKinds.Enclosure, null),
-        (PieceKinds.Wall, StampParts.Wall),
-        (PieceKinds.WoolMonument, StampParts.Pedestal),
-        (PieceKinds.WoolMonument, StampParts.Plate),
-        (PieceKinds.Destroyable, StampParts.Plate),
-        (PieceKinds.Destroyable, StampParts.Core),
-        (PieceKinds.Core, StampParts.Plate),
-        (PieceKinds.Observer, StampParts.Floor),
-        (PieceKinds.Observer, StampParts.Holders),
-    ];
-
-    /// <summary>Whether bedrock stands only in a part of <see cref="BedrockAllowed"/> or as the world's floor.</summary>
-    public static Reading? BedrockWhereAllowed(Space space, Subject map) => Blockwise(space, id => id == Blocks.Bedrock, (_, x, y, z) =>
+    /// <summary>Whether bedrock stands only in one of the things <paramref name="allowed"/> or as the world's floor.</summary>
+    public static Reading? BedrockWhereAllowed(Space space, Subject map, Other allowed) => Blockwise(space, id => id == Blocks.Bedrock, (_, x, y, z) =>
     {
         var held = space.Record.BlockAt(x, y, z);
-        return (y == 0 && held is null or { Piece.OfTheGround: true })
-            || BedrockAllowed.Any(allowed => held?.Piece.Kind == allowed.Kind && (allowed.Part is null || held?.Part == allowed.Part));
+        return (y == 0 && held is null or { Piece.OfTheGround: true }) || (held is { } block && allowed.Names(block.Piece, block.Part));
     });
 
     /// <summary>Whether no surfacing block of the ground lies under another, or under a full block but snow and leaves.</summary>
@@ -341,17 +316,10 @@ public static class Relations
                 + $"off its middle by {alongX:0.#} along x and {alongZ:0.#} along z"));
     }
 
-    /// <summary>The kinds an enclosure is built to hold.</summary>
-    public static readonly IReadOnlySet<string> Objectives = new HashSet<string>
-    {
-        PieceKinds.Spawn, PieceKinds.WoolRoom, PieceKinds.WoolMonument, PieceKinds.Destroyable, PieceKinds.Core,
-        PieceKinds.ControlPoint, PieceKinds.FlagPost,
-    };
-
-    /// <summary>Whether a column of the subject holds a block of one of the <see cref="Objectives"/>; its corners are named.</summary>
-    public static Reading? HoldsAnObjective(Space space, Subject subject) =>
+    /// <summary>Whether a column of the subject holds a block of one of the things <paramref name="held"/>; its corners are named.</summary>
+    public static Reading? HoldsAnObjective(Space space, Subject subject, Other held) =>
         Extent.Box(space.Record, subject) is { } box
-            ? new Reading(subject.BlocksIn(space.Record).Keys.Any(cell => space.Record.StackAt(cell.X, cell.Z).Any(held => Objectives.Contains(held.Piece.Kind))),
+            ? new Reading(subject.BlocksIn(space.Record).Keys.Any(cell => space.Record.StackAt(cell.X, cell.Z).Any(there => held.Names(there.Piece, there.Part))),
                 Where: [(box.MinX, box.MinY, box.MinZ), (box.LastX, box.LastY, box.LastZ)])
             : null;
 
@@ -374,17 +342,12 @@ public static class Relations
             ? new Reading(other.Placement.Frame.Turn != piece.Placement.Frame.Turn, Where: Copies.At(space, piece), Says: Copies.Words(piece), Against: other.Id)
             : null;
 
-    /// <summary>The kinds that count as a thing over a goal.</summary>
-    public static readonly IReadOnlyList<string> Roofing =
-        [PieceKinds.House, PieceKinds.Schematic, PieceKinds.Tree, PieceKinds.Boulder, PieceKinds.Cloud, PieceKinds.Wall,
-         PieceKinds.Spawn, PieceKinds.WoolRoom];
-
-    /// <summary>Whether no thing of a <see cref="Roofing"/> kind roofs the seat at a goal, or null where nobody stands there.</summary>
-    public static Reading? UnderNoThing(Space space, Subject subject)
+    /// <summary>Whether none of the things <paramref name="roofing"/> roofs the seat at a goal, or null where nobody stands there.</summary>
+    public static Reading? UnderNoThing(Space space, Subject subject, Other roofing)
     {
         if (Lookout.Of(space, subject) is not { } sought) return null;
-        if (sought.Roof is not var (x, y, z) || space.Record.BlockAt(x, y, z)?.Piece is not { } owner || !Roofing.Contains(owner.Kind)) return true;
-        return new Reading(false, Where: [.. sought.Box.Blocks()], Says: $"roofed at {x},{y},{z} by {owner}", Against: owner);
+        if (sought.Roof is not var (x, y, z) || space.Record.BlockAt(x, y, z) is not { } roof || !roofing.Names(roof.Piece, roof.Part)) return true;
+        return new Reading(false, Where: [.. sought.Box.Blocks()], Says: $"roofed at {x},{y},{z} by {roof.Piece}", Against: roof.Piece);
     }
 
     /// <summary>Whether a player gets from the first subject to the second, placing blocks where needed.</summary>

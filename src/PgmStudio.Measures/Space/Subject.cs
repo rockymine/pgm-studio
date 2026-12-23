@@ -25,8 +25,10 @@ public enum SubjectKind
 /// <param name="NotUnder">A piece kind no piece measured stands under, or null.</param>
 /// <param name="Number">Which region of the word, or null for each of them.</param>
 /// <param name="Without">The piece kinds left out of the whole map, or null.</param>
+/// <param name="Only">The only piece kinds the map is asked for, or null.</param>
+/// <param name="Face">The one side of its blocks meant, or null for all.</param>
 public readonly record struct Subject(SubjectKind Kind, string? Word = null, string? Part = null, PieceId? Piece = null, string? NotUnder = null, int? Number = null,
-    IReadOnlyList<string>? Without = null)
+    IReadOnlyList<string>? Without = null, IReadOnlyList<string>? Only = null, BlockStep? Face = null)
 {
     /// <summary>One piece, or one part of it.</summary>
     public Subject(PieceId thing, string? part = null) : this(SubjectKind.Piece, thing.Kind, part, thing) { }
@@ -49,6 +51,10 @@ public readonly record struct Subject(SubjectKind Kind, string? Word = null, str
     /// <summary>The piece's id, else the word with a region's number and team, else "map".</summary>
     public override string ToString() => Piece?.ToString()
         ?? (Kind == SubjectKind.Region ? Word + (Number is { } number ? $" {number}" : "") + (Part is { } team ? $" of {team}" : "") : Word ?? "map");
+
+    /// <summary>Whether the subject's word and part name <paramref name="piece"/> and the part of it given.</summary>
+    public bool Names(PieceId piece, string? part = null) =>
+        Kind == SubjectKind.Piece && (Word is null ? !piece.OfTheGround : piece.Kind == Word) && (Part is null || part == Part);
 
     /// <summary>The blocks the subject owns, column by column.</summary>
     public IReadOnlyDictionary<Column, CourseSet> BlocksIn(WorldProvenance record) => record.BlocksOf(Thing(), Part);

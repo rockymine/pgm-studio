@@ -1,4 +1,5 @@
 using PgmStudio.Tests;
+using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
 namespace PgmStudio.Measures.Tests;
@@ -82,5 +83,31 @@ public sealed class RelationsTests
 
         await Assert.That(Relations.LiesLevel(new Space(record), Marker).Holds).IsTrue();
         await Assert.That(Relations.FloatsWithWhatItTouches(new Space(record), Marker).Holds).IsFalse();
+    }
+
+    [Test]
+    [Arguments(PieceKinds.Marker, true)]
+    [Arguments(PieceKinds.Schematic, false)]
+    public async Task A_relation_counts_the_things_it_is_given_and_no_other(string kind, bool held)
+    {
+        var record = Board();
+        record.LayRect(0, 0, 2, 2, 10, 12, Marker);
+        record.LayRect(0, 0, 4, 4, 20, 21, Pad with { Kind = PieceKinds.Enclosure });
+
+        await Assert.That(Relations.HoldsAnObjective(new Space(record), Pad with { Kind = PieceKinds.Enclosure }, Other.AnyOf([kind]))!.Holds).IsEqualTo(held);
+    }
+
+    [Test]
+    [Arguments("floor", true)]
+    [Arguments("signs", false)]
+    [Arguments(null, false)]
+    public async Task Several_things_name_a_piece_by_its_kind_and_its_part(string? part, bool named)
+    {
+        var several = Other.AnyOf(Subject.Each(PieceKinds.Observer, StampParts.Floor), Subject.Each(PieceKinds.Enclosure));
+
+        await Assert.That(several.Names(new PieceId(PieceKinds.Observer, "stand", 0), part)).IsEqualTo(named);
+        await Assert.That(several.Names(new PieceId(PieceKinds.Enclosure, "hall", 0), part)).IsTrue();
+        await Assert.That(several.Names(Marker, part)).IsFalse();
+        await Assert.That($"{several}").IsEqualTo("observer floor, enclosure");
     }
 }

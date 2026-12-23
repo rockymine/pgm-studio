@@ -72,8 +72,8 @@ public static class RoomOperations
     {
         site.RoomFloors[room.Id] = floor;
         site.Log.List(room with { Placement = room.Placement with { Height = new Height.Absolute(floor) } });
-        foreach (var (minX, minZ, maxX, maxZ) in wings.Skip(1).Select(wing => wing.Rect).Prepend(frame.Footprint))
-            foreach (var (cell, top) in StructureStamper.FoundationTops(ground, minX, minZ, maxX, maxZ))
+        foreach (var footprint in wings.Skip(1).Select(wing => wing.Rect).Prepend(frame.Footprint))
+            foreach (var (cell, top) in StructureStamper.FoundationTops(ground, footprint))
                 if (!site.Plinths.TryGetValue(cell, out var held) || top > held) site.Plinths[cell] = top;
     }
 }

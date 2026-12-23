@@ -90,7 +90,8 @@ world carries it under `warnings` and in `Pgm-Warnings`. An export that override
 **One function sets a block, and it appends one step to the log.** `Commit.Write` takes a piece and its blocks per
 part, writes them into the world and appends a `BuildStep` to the `WorldProvenance`. Nothing else sets a block of the
 map or appends a step; the checker's `writers-set-block` and `writers-append-step` rules hold that. A piece with one
-block above or below the world is not laid at all, and the criterion `piece inside world` names it (`EX11`).
+block above or below the world is not laid at all, and the criterion `piece inside world` names it (`EX11`). A piece
+whose parent is not built is left out too, and the build names both (`EX12`).
 
 **Grass turns to dirt under what stands on it.** The soil is the last blocks the build changes. Under every full block
 of a piece on the ground, grass, podzol or another surfacing block becomes dirt. Leaves and snow leave it as it is.
@@ -565,8 +566,11 @@ prefixed by the piece's name. A wool room's contents are one recipe: its `pad`, 
 stack set in at each stack's cell.
 
 **A house is a stamp of named parts.** The house stamper answers every block it set under the part that set it last (`Stamp.Of`). The parts go by kind over the whole house and
-never by wing or storey. A room and a building of the dressing state their house in one form (`StatedHouse`) and lay it
-by one call (`HouseRecipe.Place`), under the name `house`, so the record holds its roof as `house/roof`.
+never by wing or storey. A room and a building of the dressing state their house in one form (`StatedHouse`) and lay what one
+recipe builds from it (`HouseRecipe.Build`), under the name `house`, so the record holds its roof as `house/roof`.
+
+**A building reads its site before a block changes there.** `HouseSite` answers the floor each copy gets, why it may not stand and
+how deep its site has to be dug. The recipe of a building reads the same site (`SiteReadings.House`).
 
 **Each part has one builder.** `HouseDesign` settles the style on the plan once: the storeys, the doorways, the front and
 the roof. Every builder reads it and lays its own part through `HouseBlocks`, and `HouseStamper.Stamp` runs them in the

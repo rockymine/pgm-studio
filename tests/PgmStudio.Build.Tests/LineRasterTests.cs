@@ -12,7 +12,6 @@ public class LineRasterTests
 {
     private static readonly string[] Named =
     [
-        "PgmStudio.Build.HouseOperations.Standing",
         "PgmStudio.Build.Dressing.FluidBed.BasinCells",
         "PgmStudio.Build.Dressing.FluidBed.Cells",
         "PgmStudio.Build.Dressing.FluidBed.PoolCells",

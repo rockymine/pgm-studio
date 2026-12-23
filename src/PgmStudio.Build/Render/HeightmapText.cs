@@ -28,7 +28,7 @@ public static class HeightmapText
         var height = (maxZ - minZ) / every + 1;
         var glyph = new char[width, height];
 
-        var topOnGround = HeightDifference.TopOnGround(provenance);
+        var topOnGround = HeightDifference.TopOnGround(provenance, PieceKinds.Snow);
         for (var row = 0; row < height; row++)
             for (var col = 0; col < width; col++)
             {

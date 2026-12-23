@@ -38,7 +38,7 @@ public static class RoomFraming
     public static int FrameFloor(
         RoomFrame frame, IReadOnlyDictionary<Column, int> surfaceTop, HouseStyle? style = null)
         => SafeFloor(
-            PositionSnap.SurfaceYOver(surfaceTop, Columns.Of(new ColumnRect(frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ)), 1) - 1,
+            GroundTops.Highest(surfaceTop, frame.Footprint.Cells(), 1) - 1,
             style, frame.Width, frame.Length,
             frame.Doors.Count > 0 ? frame.Doors[0].Edge : null);
 
@@ -64,7 +64,7 @@ public static class RoomFraming
     {
         raised = Findings.None;
         if (Ground(w.Protection) is not { } ground) return null;
-        var (markerX, markerZ) = PositionSnap.SnapHalfXZ(w.Spawn.X, w.Spawn.Z);
+        var (markerX, markerZ) = Column.OnHalves(w.Spawn.X, w.Spawn.Z);
         return RoomFrames.Resolve(
             ground, StatedFootprint(w.House?.Room), style is not null, markerX, markerZ, CageDoors(w, doors), spawn: false,
             out raised, style?.Doorway.Width);
@@ -92,10 +92,10 @@ public static class RoomFraming
     {
         raised = Findings.None;
         if (Ground(s.Protection) is not { } ground) return null;
-        var (markerX, markerZ) = PositionSnap.SnapHalfXZ(s.Point.X, s.Point.Z);
+        var (markerX, markerZ) = Column.OnHalves(s.Point.X, s.Point.Z);
         return RoomFrames.ResolveRoom(
             ground, StatedFootprint(s.House?.Room), style is not null, markerX, markerZ, s.AskedDoors(), spawn: true,
-            [.. s.Iron.Select(iron => PositionSnap.SnapHalfXZ(iron.X, iron.Z))], out raised, style?.Doorway.Width);
+            [.. s.Iron.Select(iron => Column.OnHalves(iron.X, iron.Z))], out raised, style?.Doorway.Width);
     }
 
     private static ColumnRect? Ground(IReadOnlyList<RegionRing> region) =>

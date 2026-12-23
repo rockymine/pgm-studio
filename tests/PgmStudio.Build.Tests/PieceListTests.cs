@@ -10,6 +10,7 @@ using PgmStudio.Build.Sketch;
 using PgmStudio.Build.Stamping;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
+using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
@@ -190,6 +191,29 @@ public sealed class PieceListTests
         await Assert.That(markers.Select(marker => marker.Id.Unit)).IsEquivalentTo(markers.Select(marker => $"{marker.Parent!.Value.Kind}:{marker.Parent.Value.Unit}"));
         await Assert.That(markers.Select(marker => marker.Parent!.Value.Kind).Distinct())
             .IsEquivalentTo(new[] { PieceKinds.WoolRoom, PieceKinds.Destroyable, PieceKinds.Core, PieceKinds.ControlPoint });
+    }
+
+    [Test]
+    public async Task A_piece_whose_parent_is_not_built_is_left_out_and_named()
+    {
+        var map = PieceReader.Read(new MapIntent(), Options(Fold.None), Ground);
+        var none = new Dictionary<string, IReadOnlyDictionary<Column, int>>();
+        var terrain = new BuiltTerrain(new VoxelWorld(), new WorldProvenance(), new Dictionary<Column, int>(), none, none);
+        var site = new BuildSite(map, terrain, new Standing(map.Intent, terrain.Record));
+        var goal = new Piece(new PieceId(PieceKinds.Destroyable, "gone", 0), new Placement(new Frame((0, 0)), new Height.Absolute(9)), Settings: new DestroyableSettings(new BlockSize(1, 1, 1)), Material: "obsidian");
+        var chest = new Piece(new PieceId(PieceKinds.Chest, "destroyable:gone", 0), new Placement(new Frame((0, 0)), new Height.Absolute(5)), goal.Id, Settings: new ChestSettings([]));
+
+        site.Lay(goal with { Placement = goal.Placement with { Height = new Height.Absolute(VoxelWorld.MaxHeight) } });
+        site.Lay(chest);
+        var said = site.Answers.Single(answer => answer.Rule == ExportRules.WithoutItsParent);
+        await Assert.That(said.Severity).IsEqualTo(Severity.Decline);
+        await Assert.That(said.SubjectIds).IsEquivalentTo([$"{chest.Id}", $"{goal.Id}"]);
+        await Assert.That(terrain.Record.Listed(chest.Id)).IsNull();
+
+        site.Lay(goal);
+        site.Lay(chest);
+        await Assert.That(site.Answers.Count(answer => answer.Rule == ExportRules.WithoutItsParent)).IsEqualTo(1);
+        await Assert.That(terrain.Record.Listed(chest.Id)).IsNotNull();
     }
 
     [Test]

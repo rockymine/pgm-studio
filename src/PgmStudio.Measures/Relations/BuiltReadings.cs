@@ -33,12 +33,12 @@ internal static class BuiltReadings
     internal static IEnumerable<Reading>? AirOver(Space space, Subject subject, Other? against, int broken)
     {
         var own = subject.BlocksIn(space.Record);
-        var air = Cover.Over(space, subject, Distance.Carries).Where(over => over.Value is not null).ToDictionary(over => over.Key, over => over.Value!.Value);
+        var air = Cover.Over(space, subject, piece => Distance.Carries(piece, against!)).Where(over => over.Value is not null).ToDictionary(over => over.Key, over => over.Value!.Value);
         if (air.Count == 0) return [];
         var least = air.Values.Min();
         var low = air.Where(over => over.Value == least).Select(over => over.Key).Order().ToList();
         return [new(Value: least, Where: [.. low.Select(cell => (cell.X, own[cell].Highest, cell.Z))],
-            Says: $"{least} blocks of air over it at ({low[0].X}, {low[0].Z}) up to {Cover.Roof(space.Record, low[0].X, own[low[0]].Highest, low[0].Z, held => Distance.Carries(held.Piece))?.Held.Piece}")];
+            Says: $"{least} blocks of air over it at ({low[0].X}, {low[0].Z}) up to {Cover.Roof(space.Record, low[0].X, own[low[0]].Highest, low[0].Z, held => Distance.Carries(held.Piece, against!))?.Held.Piece}")];
     }
 
     internal static IEnumerable<Reading>? Slope(Space space, Subject subject, Other? against, int broken)

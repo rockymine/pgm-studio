@@ -29,6 +29,13 @@ public readonly record struct Column(int X, int Z) : IComparable<Column>
     /// <summary>The block on one axis whose span from its corner to one past it holds <paramref name="at"/>.</summary>
     public static int AxisHolding(double at) => (int)Math.Floor(at);
 
+    /// <summary>The nearest point on the half block grid of edges and middles, a tie going away from zero.</summary>
+    public static (double X, double Z) OnHalves(double x, double z)
+    {
+        static double Half(double at) => Math.Round(at * 2, MidpointRounding.AwayFromZero) / 2;
+        return (Half(x), Half(z));
+    }
+
     /// <summary>The point at the middle of the column, where a test of the column is taken.</summary>
     public double[] Centre => [X + 0.5, Z + 0.5];
 
