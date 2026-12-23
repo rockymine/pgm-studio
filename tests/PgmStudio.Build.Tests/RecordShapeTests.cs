@@ -26,7 +26,7 @@ public class RecordShapeTests
         provenance.Lay(0, 0, 4, 4);
         provenance.Paint([(0, 0)], 4, 4, "meadow", "surface");
         provenance.AddStep(new BuildStep(BuildStages.Caves, BuildOperations.Change, new PieceId(PieceKinds.Carve, "cave", 0))
-            { Removed = RecordFixtures.Courses([(0, 0)], 4, 4) });
+            { Removed = [new StepPart(null, RecordFixtures.Courses([(0, 0)], 4, 4))] });
         var dir = Path.Combine(Path.GetTempPath(), "record-shape-" + Guid.NewGuid().ToString("N"));
         try
         {

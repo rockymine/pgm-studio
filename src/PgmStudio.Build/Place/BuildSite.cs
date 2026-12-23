@@ -64,9 +64,6 @@ public sealed class BuildSite
     /// <summary>What reading the map said, then what the build says of its pieces.</summary>
     public List<Finding> Answers { get; }
 
-    /// <summary>The blocks that fill the doorways of the wool rooms.</summary>
-    public HashSet<(int X, int Y, int Z)> WoolDoors { get; } = [];
-
     /// <summary>The first air course over each column a room's foundation levels.</summary>
     public Dictionary<(int X, int Z), int> Plinths { get; } = [];
 

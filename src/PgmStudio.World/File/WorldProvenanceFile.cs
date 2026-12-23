@@ -55,7 +55,7 @@ public static class WorldProvenanceFile
         [property: JsonPropertyName("piece")] int PieceSlot,
         [property: JsonPropertyName("laid"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<PartEntry>? Laid = null,
         [property: JsonPropertyName("coloured"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<PartEntry>? Coloured = null,
-        [property: JsonPropertyName("removed"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<Run>? Removed = null);
+        [property: JsonPropertyName("removed"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<PartEntry>? Removed = null);
 
     private sealed record Sidecar(
         [property: JsonPropertyName("pieces")] List<PieceEntry> Pieces,
@@ -78,7 +78,8 @@ public static class WorldProvenanceFile
         try { sidecar = JsonSerializer.Deserialize<Sidecar>(File.ReadAllText(path)); }
         catch (JsonException) { return null; }
         if (sidecar is not { Pieces: { } pieces, Steps: { } steps }
-            || steps.Any(step => step.Operation is null || step.PieceSlot < 1 || step.PieceSlot > pieces.Count)) return null;
+            || steps.Any(step => step.Operation is null || step.PieceSlot < 1 || step.PieceSlot > pieces.Count
+                || (step.Removed ?? []).Any(part => part.Blocks is null))) return null;
 
         PieceId IdOf(int slot) => new(pieces[slot - 1].Kind, pieces[slot - 1].Unit, pieces[slot - 1].Image);
         var provenance = new WorldProvenance();
@@ -89,7 +90,7 @@ public static class WorldProvenanceFile
                     entry.Line is { } line ? Shape.Line(line.Points, line.HalfWidth) : null, Material: entry.Material));
         foreach (var step in steps)
             provenance.AddStep(new BuildStep(step.Stage, step.Operation, IdOf(step.PieceSlot))
-                { Laid = Parts(step.Laid), Coloured = Parts(step.Coloured), Removed = Columns(step.Removed ?? []) });
+                { Laid = Parts(step.Laid), Coloured = Parts(step.Coloured), Removed = Parts(step.Removed) });
         return provenance;
     }
 
@@ -112,7 +113,7 @@ public static class WorldProvenanceFile
         foreach (var piece in provenance.Pieces) SlotOf(piece.Id);
         foreach (var piece in provenance.Pieces) if (piece.Parent is { } parent) SlotOf(parent);
         var steps = provenance.Steps.Select(step => new StepEntry(step.Stage, step.Operation, SlotOf(step.Piece),
-            Encode(step.Laid), Encode(step.Coloured), step.Removed.Count > 0 ? Runs(step.Removed) : null)).ToList();
+            Encode(step.Laid), Encode(step.Coloured), Encode(step.Removed))).ToList();
         var placed = provenance.Pieces.ToDictionary(piece => piece.Id);
         var pieces = slots.Keys.Select(id =>
         {

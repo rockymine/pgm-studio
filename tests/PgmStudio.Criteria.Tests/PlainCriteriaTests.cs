@@ -133,7 +133,7 @@ public sealed class PlainCriteriaTests
         var bed = Enumerable.Range(0, 6).Select(z => (0, z)).ToList();
         record.AddStep(new BuildStep(BuildStages.Fluids, BuildOperations.Change, stream)
         {
-            Removed = bed.ToDictionary(cell => cell, _ => CourseSet.Span(8, 9 + bank)),
+            Removed = [new StepPart(null, bed.ToDictionary(cell => cell, _ => CourseSet.Span(8, 9 + bank)))],
             Laid = [new StepPart(null, bed.ToDictionary(cell => cell, _ => CourseSet.Span(8, 9)))],
         });
 
@@ -222,7 +222,7 @@ public sealed class PlainCriteriaTests
         record.LayRect(-10, 0, -10, 0, 9, 12, Wall);
         foreach (var (carve, cell, floor, top) in new[] { ("mouth", (0, 20), 4, 8), ("tunnel", (10, 20), 2, 4) })
             record.AddStep(new BuildStep(BuildStages.Caves, BuildOperations.Change, new PieceId(PieceKinds.Carve, carve, 0))
-                { Removed = new Dictionary<(int X, int Z), CourseSet> { [cell] = CourseSet.Span(floor, top) } });
+                { Removed = [new StepPart(null, new Dictionary<(int X, int Z), CourseSet> { [cell] = CourseSet.Span(floor, top) })] });
         record.Road(good, [(2, 2), (12, 0), (40, 5)], 8);
         record.Road(joins, [(0, 20), (12, 0)], 8);
         record.Road(bad, [(10, 20), (-10, 0)], 8);

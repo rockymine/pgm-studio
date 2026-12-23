@@ -295,7 +295,7 @@ public static class Relations
     public static Reading? DoorsMeetGround(Space space, Subject room)
     {
         if (space.Ground is not { } ground) return null;
-        var sills = RoomFloor.Doors(space.Record, ground, room).GroupBy(entry => entry.Door)
+        var sills = RoomFloor.Doors(space.Record, room).GroupBy(entry => entry.Door)
             .Where(door => !door.Any(entry => ground.Stacks.TryGetValue(entry.Out, out var stack)
                 && stack.Any(place => Step.IsWalked(place.Y - door.Key.Y))))
             .Select(door => (door.Key.X, door.Key.Y - 1, door.Key.Z)).ToList();

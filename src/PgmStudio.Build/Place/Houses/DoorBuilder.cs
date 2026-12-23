@@ -8,10 +8,9 @@ namespace PgmStudio.Build.Houses;
 /// <summary>Cuts the doorways of a house and fills them as the style asks.</summary>
 public static class DoorBuilder
 {
-    /// <summary>Cuts every doorway and answers the blocks filling them, a door leaf wherever one is one block wide.</summary>
-    public static IReadOnlyList<LaidBlock> Lay(HouseDesign house, HouseBlocks blocks)
+    /// <summary>Cuts and fills every doorway, a door leaf wherever one is one block wide.</summary>
+    public static void Lay(HouseDesign house, HouseBlocks blocks)
     {
-        var filled = new List<LaidBlock>();
         var (head, chosen) = (house.Style.Doorway.Head, DoorMaterials.Of(house.Style.Doorway.Door));
         foreach (var door in house.Openings)
         {
@@ -24,13 +23,9 @@ public static class DoorBuilder
                     var (at, y) = (door.Wall[door.Lo + step], house.FloorY + course);
                     if (headed && course == height) blocks.Set(StampParts.Door, at, y, head.Piece(door.Wall.AlongX, step, door.Width));
                     else if (Filling(fill, door, step, course, house.Color) is { } block)
-                    {
                         blocks.Set(StampParts.Door, at, y, block);
-                        if (!block.IsAir) filled.Add(new LaidBlock(at.X, y, at.Z, block.Id, block.Data));
-                    }
                 }
         }
-        return filled;
     }
 
     private static BlockState? Filling(DoorMaterials.DoorChoice fill, WallOpening door, int step, int course, int color)

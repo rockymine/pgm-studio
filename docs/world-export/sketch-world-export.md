@@ -100,7 +100,8 @@ complains of grass that a theme or a drawn shape buries.
 **A step says its stage, its operation, its piece and what it did to the blocks.** The stage is a `BuildStages` word:
 ground, game pieces, paint, caves, fluids or populate. The operation is a `BuildOperations` word: lay, change, solve,
 paint, overlay or place. `Laid` holds the blocks of each part, `Coloured` the standing blocks each part gave another
-material, and `Removed` the blocks turned to air.
+material, and `Removed` the blocks each part turned to air. A door of a house is read there: the cells of the part
+`house/door`, laid or removed.
 
 **Every solid block has one owner, the piece that laid it last.** A later step that lays a block takes it, a step that
 removes one leaves it to nobody, and paint keeps the owner. A ground block belongs to the shape, modifier, fix or

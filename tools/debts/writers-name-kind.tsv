@@ -2,7 +2,6 @@
 # file	member	count: the hits this rule still owes; written by codecheck debts writers, and a line may only fall
 src/PgmStudio.Measures/Distance/Distance.cs	Distance.Carries	2
 src/PgmStudio.Measures/Distance/Distance.cs	Distance.Standing	1
-src/PgmStudio.Measures/Extent/RoomFloor.cs	RoomFloor.Open	1
 src/PgmStudio.Measures/HeightDifference/HeightDifference.cs	HeightDifference.TopOnGround	1
 src/PgmStudio.Measures/Relations/Readings.cs	Readings.Bodies	5
 src/PgmStudio.Measures/Relations/Relations.cs	Relations.BedrockAllowed	9

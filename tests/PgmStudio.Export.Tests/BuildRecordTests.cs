@@ -221,7 +221,7 @@ public sealed class BuildRecordTests
         var built = WorldBuilder.Build(Dug, Intent());
         var pit = built.Provenance.Steps.Single(step => step.Piece == new PieceId(PieceKinds.Modifier, "pit", 0));
 
-        await Assert.That(pit.Removed[(0, 0)].Contains(7)).IsTrue();
+        await Assert.That(pit.Removed.Single().Columns[(0, 0)].Contains(7)).IsTrue();
         await Assert.That(built.World.GetBlock(0, 7, 0).Id).IsEqualTo(0);
         await Assert.That(built.Provenance.BlockAt(0, 7, 0)).IsNull();
     }
