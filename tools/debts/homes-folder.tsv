@@ -12,7 +12,6 @@ src/PgmStudio.Analysis/Playability/GoalFooting.cs	-	1
 src/PgmStudio.Analysis/Playability/GoalSight.cs	-	1
 src/PgmStudio.Analysis/Playability/GoalWays.cs	-	1
 src/PgmStudio.Analysis/Playability/GroundCoverage.cs	-	1
-src/PgmStudio.Analysis/Playability/KitBlocks.cs	-	1
 src/PgmStudio.Analysis/Playability/KitReach.cs	-	1
 src/PgmStudio.Analysis/Playability/NavPoints.cs	-	1
 src/PgmStudio.Analysis/Playability/ResourceSources.cs	-	1

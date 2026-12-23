@@ -70,6 +70,29 @@ public sealed class KitReachTests
     }
 
     [Test]
+    public async Task The_budget_counts_blocks_to_build_with_and_leaves_out_every_other_item()
+    {
+        var (data, ground) = Scenario(woodAmount: 10);
+        var items = new (string Material, int Amount)[]
+        {
+            ("wood", 10), ("STAINED_CLAY", 7), ("smooth stairs", 2), ("ladder", 30), ("tnt", 5), ("iron sword", 1), ("water bucket", 1),
+        };
+        data["kits"] = new List<object?>
+        {
+            new Dict
+            {
+                ["id"] = "k",
+                ["items"] = items.Select(item => (object?)new Dict { ["material"] = item.Material, ["amount"] = item.Amount }).ToList(),
+            },
+        };
+
+        var team = KitReach.Check(data, ScannedGround.Of(data, ground)).Teams.Single();
+
+        await Assert.That(team.Budget).IsEqualTo(19);
+        await Assert.That(team.WaterBucket).IsTrue();
+    }
+
+    [Test]
     public async Task A_kit_short_of_the_gap_warns_but_stays_reachable()
     {
         var (data, ground) = Scenario(woodAmount: 3);
