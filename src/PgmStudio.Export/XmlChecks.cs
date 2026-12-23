@@ -125,6 +125,10 @@ public static class XmlChecks
     [Check(CheckStation.Xml, Gate = "a spawn per team", Order = 6)]
     public static IEnumerable<Finding> SpawnPerTeam(ComposedMap map) => map.Authored ? XmlFields.TeamSpawn.Of(map.Doc) : [];
 
+    /// <summary>A map states its build height (<see cref="XmlFields.BuildHeight"/>), asked whatever its origin.</summary>
+    [Check(CheckStation.Xml, Gate = "no build height", Order = 9)]
+    public static IEnumerable<Finding> StatesBuildHeight(ComposedMap map) => XmlFields.BuildHeight.Of(map.Doc);
+
     /// <summary>What is missing in a document about to be written: a spawn, a team, or a piece its intent states.</summary>
     /// <param name="intent">The intent the document was composed from, or null.</param>
     /// <param name="doc">The map document.</param>

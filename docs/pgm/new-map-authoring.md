@@ -244,13 +244,19 @@ it.
 
 ## 5b. One void rule, and it is the template's
 
-**What a board says about the void is a single apply rule scoped to `not-build-area`.** `BuildGenerator`
+**What a board says about the void is a single apply rule, scoped to `not-build-area` where a build area is stated.** `BuildGenerator`
 writes the negative of the buildable region and applies `block-place="block-place-void-filter"` with
 `block-break="block-break-void-filter"` over it, which is `docs/pgm/template.xml`'s shape down to the two
-filter ids. A board that declares no buildable rectangle writes no void rule at all, because the boundary
-the rule is scoped to is the edge of the buildable region and there is none.
+filter ids. 
+**A map played for a wool, a monument or a core that states no build area has the same rule over `everywhere`.** All of
+its play is then on the land, and no block is placed over the void. A document that already states a void rule of its own
+keeps that rule alone.
 
-**Nothing wider may ride beside it, because PGM stops at the first apply rule that decides.** A second rule
+**Such a map also states a build height (`EZ10`).** Without one its players build to the top of the world, which is a
+complaint. A map the studio builds takes twenty blocks over its mean ground, so the complaint reaches a map that ships
+its own world.
+
+**Nothing wider may ride beside a build area's rule, because PGM stops at the first apply rule that decides.** A second rule
 over `everywhere` is not a second opinion but the deciding one: it denies placing over the void *inside* the
 rectangles the board declared buildable, which is what a build area exists to permit, and it precedes the
 spawn and wool-room protections in the rule list. `IntentGenerator` emits the build slice last for the same
