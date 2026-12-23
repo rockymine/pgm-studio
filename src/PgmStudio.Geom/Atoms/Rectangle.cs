@@ -7,6 +7,18 @@ namespace PgmStudio.Geom;
 /// <param name="MaxZ">Upper bound on the z axis.</param>
 public readonly record struct Rectangle(double MinX, double MinZ, double MaxX, double MaxZ)
 {
+    /// <summary>How far it reaches along x.</summary>
+    public double Width => MaxX - MinX;
+
+    /// <summary>How far it reaches along z.</summary>
+    public double Depth => MaxZ - MinZ;
+
+    /// <summary>Whether it holds no area.</summary>
+    public bool IsEmpty => Width <= 0 || Depth <= 0;
+
+    /// <summary>The bounds of a rectangle of columns, the same numbers.</summary>
+    public static implicit operator Rectangle(ColumnRect rect) => new(rect.MinX, rect.MinZ, rect.MaxX, rect.MaxZ);
+
     /// <summary>Whether the point lies on or inside the footprint, both edges included, as PGM's region holds it.</summary>
     public bool Covers(double x, double z) => x >= MinX && x <= MaxX && z >= MinZ && z <= MaxZ;
 
@@ -49,6 +61,10 @@ public readonly record struct Rectangle(double MinX, double MinZ, double MaxX, d
 
     /// <summary>The bounds moved by <paramref name="dx"/> and <paramref name="dz"/>.</summary>
     public Rectangle Shifted(double dx, double dz) => new(MinX + dx, MinZ + dz, MaxX + dx, MaxZ + dz);
+
+    /// <summary>Where a point goes as these bounds are stretched onto <paramref name="other"/>.</summary>
+    public (double X, double Z) Onto(Rectangle other, double x, double z) =>
+        (other.MinX + (x - MinX) * other.Width / Width, other.MinZ + (z - MinZ) * other.Depth / Depth);
 
     /// <summary>The point halfway between its bounds.</summary>
     public (double X, double Z) Centre => ((MinX + MaxX) / 2, (MinZ + MaxZ) / 2);

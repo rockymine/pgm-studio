@@ -95,4 +95,31 @@ public sealed class RectangleTests
         await Assert.That(rect.Grown(1.5)).IsEqualTo(new Rectangle(-0.5, 0.5, 6.5, 9.5));
         await Assert.That(rect.Shifted(-3, 4)).IsEqualTo(new Rectangle(-2, 6, 2, 12));
     }
+
+    [Test]
+    public async Task A_stretch_carries_the_corners_onto_the_corners_and_the_middle_onto_the_middle()
+    {
+        var from = new Rectangle(0, 10, 4, 20);
+        var to = new Rectangle(-6, 0, 2, 5);
+
+        await Assert.That(from.Onto(to, 0, 10)).IsEqualTo((-6.0, 0.0));
+        await Assert.That(from.Onto(to, 4, 20)).IsEqualTo((2.0, 5.0));
+        await Assert.That(from.Onto(to, 2, 15)).IsEqualTo(to.Centre);
+    }
+
+    [Test]
+    [Arguments(1, 1, 3, 4, false)]
+    [Arguments(1, 1, 1, 4, true)]
+    [Arguments(1, 4, 3, 1, true)]
+    public async Task Bounds_without_a_width_or_a_depth_hold_no_area(double minX, double minZ, double maxX, double maxZ, bool empty)
+        => await Assert.That(new Rectangle(minX, minZ, maxX, maxZ).IsEmpty).IsEqualTo(empty);
+
+    [Test]
+    public async Task A_rectangle_of_columns_keeps_its_numbers()
+    {
+        Rectangle bounds = new ColumnRect(-2, 3, 5, 9);
+
+        await Assert.That(bounds).IsEqualTo(new Rectangle(-2, 3, 5, 9));
+        await Assert.That((bounds.Width, bounds.Depth)).IsEqualTo((7.0, 6.0));
+    }
 }
