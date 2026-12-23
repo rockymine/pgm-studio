@@ -37,4 +37,5 @@ shipped. Then search `docs/` for the id and correct every sentence that still ca
 
 - `dotnet run tools/board-check.cs --has <id>` says whether it is open, or which commits name it.
 - `dotnet run tools/board-check.cs --dangling` lists ids in `docs/` that nothing explains.
-- `dotnet run tools/board-check.cs --gate` fails when an id is open twice.
+- `dotnet run tools/board-check.cs --gate --against origin/main` fails when an id is open twice, or when main has given an
+  id this branch files to another task. CI runs it. Fetch main and run it again right before a merge.

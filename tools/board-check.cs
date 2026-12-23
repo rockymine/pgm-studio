@@ -3,12 +3,13 @@
 // shipped and withdrawn ids. An entry runs from its bullet to the next bullet or heading at any indent, and is held to the
 // board-entry budget in PgmStudio.Vocabulary.TextSurfaces.
 //
-// Run:  dotnet run tools/board-check.cs [--gate]     counts, entry lengths, and id faults
+// Run:  dotnet run tools/board-check.cs [--gate] [--against <ref>]     counts, entry lengths, and id faults
 //       dotnet run tools/board-check.cs --has <id>   where the id is open, and the commits naming it
 //       dotnet run tools/board-check.cs --next <prefix>   the next number no board, document or commit message has used
 //       dotnet run tools/board-check.cs --dangling   ids docs/ cites in backticks that resolve to nothing
-// --gate exits 1 when an id is open twice or a board file holds a [x]. Every read is of the branch checked out, so an
-// id filed on an unmerged branch is not seen. --has, --next and --dangling need the whole history and refuse a shallow clone.
+// --gate exits 1 when an id is open twice or a board file holds a [x]. --against also names an id this branch files that
+// <ref> has given to another task since the two parted. Every other read is of the branch checked out, so an id filed on
+// an unmerged branch is not seen. --has, --next and --dangling need the whole history and refuse a shallow clone.
 using System.Text.RegularExpressions;
 using PgmStudio.Vocabulary;
 
@@ -98,9 +99,30 @@ var faults = new List<string>();
 foreach (var group in entries.GroupBy(entry => entry.Id).Where(group => group.Count() > 1))
     faults.Add($"{group.Key} is open {group.Count()} times: " + string.Join(", ", group.Select(entry => $"{entry.File}:{entry.Line}")));
 foreach (var entry in open.Where(entry => entry.State == "x")) faults.Add($"{entry.File}:{entry.Line}  {entry.Id} is done and still on the board");
+if (args.Contains("--against"))
+{
+    var other = args[Array.IndexOf(args, "--against") + 1];
+    var parted = Git("merge-base", "HEAD", other).Trim();
+    if (parted.Length == 0)
+    {
+        Console.Error.WriteLine($"this branch and {other} share no commit: fetch {other} with its history");
+        return 2;
+    }
+    foreach (var file in boards)
+    {
+        var (before, theirs) = (Titles(Git("show", $"{parted}:{file}")), Titles(Git("show", $"{other}:{file}")));
+        foreach (var (id, title) in Titles(Read(file)))
+            if (!before.ContainsKey(id) && theirs.TryGetValue(id, out var taken) && taken != title)
+                faults.Add($"{id} is filed here and on {other} for another task, take the next free id: {taken}");
+    }
+}
 foreach (var fault in faults) Console.WriteLine($"  fault  {fault}");
 Console.WriteLine(faults.Count == 0 ? "ids: every open id is in one place" : $"ids: {faults.Count} fault(s)");
 return args.Contains("--gate") && faults.Count > 0 ? 1 : 0;
+
+// The heading line of each open entry of a board, by its id.
+Dictionary<string, string> Titles(string text) => text.Split('\n').Select(line => (Start: entryStart.Match(line), Line: line.Trim()))
+    .Where(entry => entry.Start.Success).GroupBy(entry => entry.Start.Groups[2].Value).ToDictionary(group => group.Key, group => group.First().Line);
 
 // Every commit message on the branch in the given git format, NUL between commits: the record of an id off the board.
 string Commits(string format)
