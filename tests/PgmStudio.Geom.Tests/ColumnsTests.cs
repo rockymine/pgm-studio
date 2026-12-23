@@ -175,35 +175,18 @@ public sealed class ColumnsTests
     }
 
     [Test]
-    public async Task A_lane_is_a_strip_of_one_width_that_joins_other_ground()
-    {
-        // a 2-wide strip 6 long leaving a 4x4 block eastward, and a 2x5 strip standing on its own
-        var set = Drawn(
-            "####......",
-            "##########",
-            "##########",
-            "####......",
-            "..........",
-            "##........",
-            "##........",
-            "##........",
-            "##........",
-            "##........");
-        var lanes = set.Lanes(2, 3);
-        await Assert.That(lanes).IsEquivalentTo([new ColumnRect(4, 1, 10, 3)]);
-    }
-
-    [Test]
-    public async Task A_lane_ends_where_its_width_changes()
+    public async Task Two_places_are_joined_until_the_columns_between_them_are_left_out()
     {
         var set = Drawn(
-            "######..",
+            "###..###",
             "########",
-            "######..",
-            "######..");
-        // the 1-wide tail is too narrow, the 4-high block too short for its width: no lane at a width of 2 to 3
-        await Assert.That(set.Lanes(2, 3)).IsEmpty();
-        await Assert.That(set.Lanes(1, 1)).IsEquivalentTo([new ColumnRect(6, 1, 8, 2)]);
+            "###..###");
+        var (west, east) = (Columns.Of([new Column(0, 0)]), Columns.Of([new Column(7, 2)]));
+
+        await Assert.That(set.Joins(west, east, Columns.Empty)).IsTrue();
+        await Assert.That(set.Joins(west, east, Columns.Of([new Column(3, 1)]))).IsFalse();
+        await Assert.That(set.Joins(west, east, Columns.Of([new Column(1, 1)]))).IsTrue();
+        await Assert.That(set.Joins(west, Columns.Of([new Column(3, 0)]), Columns.Empty)).IsFalse();
     }
 
     [Test]

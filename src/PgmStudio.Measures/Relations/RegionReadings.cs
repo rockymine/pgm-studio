@@ -26,6 +26,16 @@ internal static class RegionReadings
         space.Stated is { Wools: null or { Count: 0 } } and ({ Destroyables.Count: > 0 } or { Cores.Count: > 0 }) ? null
         : Found(space, RegionWidth.Widest(space, BoardRegions.FrontLine));
 
+    internal static IEnumerable<Reading>? NarrowestLane(Space space, Subject subject, string? against, int broken) =>
+        LaneSizes.Of(space)?.Where(size => size.Width is not null).MinBy(size => size.Width) is { } lane
+            ? [new(Value: lane.Width, Where: [.. lane.Narrowest.Select(space.TopOf)], Says: $"{lane.Lane.Subject} is {Math.Round(lane.Width!.Value, 1)} blocks wide at its narrowest", Subject: lane.Lane.Subject)]
+            : null;
+
+    internal static IEnumerable<Reading>? LongestLane(Space space, Subject subject, string? against, int broken) =>
+        LaneSizes.Of(space)?.MaxBy(size => size.Length) is { } lane
+            ? [new(Value: lane.Length, Where: [.. lane.Lane.Columns.Select(space.TopOf)], Says: $"{lane.Lane.Subject} is {lane.Length} blocks long", Subject: lane.Lane.Subject)]
+            : null;
+
     internal static IEnumerable<Reading>? MiddleAcross(Space space, Subject subject, string? against, int broken) =>
         RegionWidth.MiddleZone(space) is { } middle ? [Middle(space, middle.Across, "wide")] : null;
 

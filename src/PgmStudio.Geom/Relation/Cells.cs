@@ -26,6 +26,35 @@ public static class Cells
         });
     }
 
+    /// <summary>The shortest walk through <paramref name="within"/> that joins two places and cuts no corner, or empty.</summary>
+    public static IReadOnlyList<Column> ShortestWay(Columns from, Columns to, Columns within)
+    {
+        var length = new Dictionary<Column, double>();
+        var before = new Dictionary<Column, Column>();
+        var frontier = new PriorityQueue<Column, double>();
+        foreach (var start in from.Intersect(within)) { length[start] = 0; frontier.Enqueue(start, 0); }
+        while (frontier.TryDequeue(out var column, out var walked))
+        {
+            if (walked > length[column]) continue;
+            if (to.Contains(column))
+            {
+                var way = new List<Column> { column };
+                while (before.TryGetValue(way[^1], out var last)) way.Add(last);
+                way.Reverse();
+                return way;
+            }
+            foreach (var next in column.Beside(Neighbours.Eight))
+            {
+                if (!within.Contains(next) || !within.Contains(next.X, column.Z) || !within.Contains(column.X, next.Z)) continue;
+                var reached = walked + column.DistanceTo(next);
+                if (length.TryGetValue(next, out var held) && held <= reached) continue;
+                (length[next], before[next]) = (reached, column);
+                frontier.Enqueue(next, reached);
+            }
+        }
+        return [];
+    }
+
     /// <summary>Whether two held columns anywhere meet at a corner alone, the two beside that corner both unheld.</summary>
     public static bool HasDiagonalPinch(Columns cells) =>
         cells.Any(column => new[] { -1, 1 }.Any(side =>

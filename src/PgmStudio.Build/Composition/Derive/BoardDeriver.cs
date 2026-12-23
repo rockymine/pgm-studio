@@ -223,63 +223,7 @@ public static class BoardDeriver
         int ffZones = zoneKind.Count(k => k == "front-front");
         string midForm = nnZones > 0 ? "hash" : ffZones >= 2 ? "parallel" : ffZones == 1 ? "channelled" : "—";
 
-        var lanes = new List<(BoardWoolRoom Room, HashSet<(int, int)> Cells, List<BlockEdge> Mouth)>();
-        bool LaneTerr((int, int) c, HashSet<(int, int)> room) => filled.ContainsKey(c) && !room.Contains(c);
-        // stack a band (a line of cells perpendicular to dir) outward; return the terrain cells added, the stop
-        // reason, and how many rows advanced. Stops at void/build or a crossbar (terrain beyond both band ends).
-        (List<(int, int)> Cells, string Reason, int Len) StackBand(List<(int, int)> band, (int dx, int dz) dir, HashSet<(int, int)> room)
-        {
-            var added = new List<(int, int)>();
-            (int cx, int cz) cross = dir.dz != 0 ? (1, 0) : (0, 1);
-            string reason = "void"; int len = 0;
-            for (var step = 0; ; step++)
-            {
-                var row = band.Select(c => (c.Item1 + dir.dx * step, c.Item2 + dir.dz * step)).ToList();
-                var terr = row.Where(c => LaneTerr(c, room)).ToList();
-                if (terr.Count == 0) { reason = row.Any(build.Contains) ? "build" : "void"; break; }
-                double Key((int, int) c) => c.Item1 * cross.cx + c.Item2 * cross.cz;
-                var lo = row.OrderBy(Key).First(); var hi = row.OrderBy(Key).Last();
-                var bLo = (lo.Item1 - cross.cx, lo.Item2 - cross.cz); var bHi = (hi.Item1 + cross.cx, hi.Item2 + cross.cz);
-                if (LaneTerr(bLo, room) && LaneTerr(bHi, room)) { reason = "crossbar"; break; }   // a T-bar crosses → stop
-                added.AddRange(terr); len++;
-            }
-            return (added, reason, len);
-        }
-        foreach (var wool in ground.WoolRooms.OrderBy(wool => wool.Wool).ThenBy(wool => wool.K))
-        {
-            var room = wool.Cells;
-            if (room.Count == 0) continue;
-            int rminx = room.Min(c => c.Item1), rmaxx = room.Max(c => c.Item1);
-            int rminz = room.Min(c => c.Item2), rmaxz = room.Max(c => c.Item2);
-            var lane = new HashSet<(int, int)>();
-            var mouth = new List<BlockEdge>();
-            foreach (var (dx, dz) in new[] { (0, 1), (0, -1), (1, 0), (-1, 0) })
-            {
-                var band = dz != 0
-                    ? Enumerable.Range(rminx, rmaxx - rminx + 1).Select(x => (x, dz > 0 ? rmaxz + 1 : rminz - 1)).ToList()
-                    : Enumerable.Range(rminz, rmaxz - rminz + 1).Select(z => (dx > 0 ? rmaxx + 1 : rminx - 1, z)).ToList();
-                if (!band.Any(c => LaneTerr(c, room))) continue;   // this side faces no terrain
-                foreach (var c in band.Where(c => LaneTerr(c, room)))
-                {
-                    lane.Add(c);
-                    mouth.Add(new BlockEdge(c, ((Column)c).Shifted(-dx, -dz)));
-                }
-                var (fwd, reason, len) = StackBand(band, (dx, dz), room);
-                foreach (var c in fwd) lane.Add(c);
-                // side-dock (L): the forward stack dead-ended into void after ~a bar's thickness — the room is
-                // docked against the side of a lane running perpendicular. Stack that lane along its own axis.
-                if (reason == "void" && len <= 2 && fwd.Count > 0)
-                {
-                    (int cx, int cz) cross = dz != 0 ? (1, 0) : (0, 1);
-                    double Key((int, int) c) => c.Item1 * cross.cx + c.Item2 * cross.cz;
-                    var loFace = fwd.Where(c => Key(c) == fwd.Min(Key)).ToList();
-                    var hiFace = fwd.Where(c => Key(c) == fwd.Max(Key)).ToList();
-                    foreach (var c in StackBand(loFace, (-cross.cx, -cross.cz), room).Cells) lane.Add(c);
-                    foreach (var c in StackBand(hiFace, (cross.cx, cross.cz), room).Cells) lane.Add(c);
-                }
-            }
-            if (lane.Count > 0) lanes.Add((wool, lane, mouth));
-        }
+        var woolRooms = ground.WoolRooms.Where(wool => wool.Cells.Count > 0).OrderBy(wool => wool.Wool).ThenBy(wool => wool.K).ToList();
 
         // per-wool LANE SHAPE — the corridor's topology, read independent of the objective-lane tiles above. A
         // width-adaptive flood traces the thin path from the room to the first junction (a plaza is a block WIDER
@@ -396,7 +340,7 @@ public static class BoardDeriver
             (IReadOnlySet<(int, int)>)filled.Keys.ToHashSet(),
             filled.ToDictionary(entry => entry.Key, entry => entry.Value.Owner)).Spaces;
 
-        return new BoardStructure(ground.Cell, filled, build, buildKindOf, zones, midForm, islands, islandOf, roles, steppingKind, approaches, woolShapes, frontEdges, intraEdges, selfEdges, lanes, voids, frontlineRuns, spaces);
+        return new BoardStructure(ground.Cell, filled, build, buildKindOf, zones, midForm, islands, islandOf, roles, steppingKind, approaches, woolShapes, frontEdges, intraEdges, selfEdges, woolRooms, voids, frontlineRuns, spaces);
     }
 
     /// <summary>The edge-connected parts of <paramref name="cells"/>, in the order it first names a cell of each, every

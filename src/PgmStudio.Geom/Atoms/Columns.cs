@@ -141,6 +141,32 @@ public sealed class Columns : IReadOnlyCollection<Column>, IEquatable<Columns>
     public Columns Reached(IEnumerable<Column> seeds, Neighbours neighbours = Neighbours.Four) =>
         Of(Flood(seeds.Where(Contains), new ulong[_bits.Length], neighbours, joins: null));
 
+    /// <summary>Whether edge steps through the set, clear of <paramref name="without"/>, join <paramref name="from"/> to <paramref name="to"/>.</summary>
+    public bool Joins(IEnumerable<Column> from, Columns to, Columns without)
+    {
+        var seen = new ulong[_bits.Length];
+        var frontier = new Stack<Column>();
+        foreach (var seed in from) Meet(seed);
+        while (frontier.TryPop(out var column))
+        {
+            if (to.Contains(column)) return true;
+            Meet(new Column(column.X + 1, column.Z));
+            Meet(new Column(column.X - 1, column.Z));
+            Meet(new Column(column.X, column.Z + 1));
+            Meet(new Column(column.X, column.Z - 1));
+        }
+        return false;
+
+        void Meet(Column column)
+        {
+            if (!Contains(column) || without.Contains(column)) return;
+            var index = Index(_frame, column.X, column.Z);
+            if (Get(seen, index)) return;
+            Set(seen, index);
+            frontier.Push(column);
+        }
+    }
+
     private List<Column> Flood(IEnumerable<Column> seeds, ulong[] seen, Neighbours neighbours, Func<Column, Column, bool>? joins)
     {
         var part = new List<Column>();
@@ -244,54 +270,6 @@ public sealed class Columns : IReadOnlyCollection<Column>, IEquatable<Columns>
                 column => current.Contains(column) && column.Beside(neighbours).All(current.Contains));
         }
         return shrunk;
-    }
-
-    /// <summary>The lanes of the set: straight strips that keep one width, between <paramref name="minWidth"/>
-    /// and <paramref name="maxWidth"/>, along their whole length, at least twice as long as wide, and joined to
-    /// other held columns. A strip runs while every cross-section along it is the same unbroken run, so it ends
-    /// where the set widens, narrows or shifts, and where land meets its side. A strip that is a part of the set
-    /// on its own is an island, not a lane. Longest first.</summary>
-    public IReadOnlyList<ColumnRect> Lanes(int minWidth, int maxWidth)
-    {
-        if (IsEmpty) return [];
-        var strips = new List<ColumnRect>();
-        Strips(alongX: true, minWidth, maxWidth, strips);
-        Strips(alongX: false, minWidth, maxWidth, strips);
-        var parts = Components();
-        return [.. strips
-            .Where(strip => parts.First(part => part.Contains(strip.MinX, strip.MinZ)).Count > strip.Width * strip.Depth)
-            .OrderByDescending(strip => Math.Max(strip.Width, strip.Depth)).ThenBy(strip => strip.MinZ).ThenBy(strip => strip.MinX)];
-    }
-
-    // Every strip along one axis: the cross-section runs at each line, each run carried forward while the next
-    // line holds the identical run, closed where it does not.
-    private void Strips(bool alongX, int minWidth, int maxWidth, List<ColumnRect> strips)
-    {
-        int lineMin = alongX ? _frame.MinX : _frame.MinZ, lineMax = alongX ? _frame.MaxX : _frame.MaxZ;
-        int crossMin = alongX ? _frame.MinZ : _frame.MinX, crossMax = alongX ? _frame.MaxZ : _frame.MaxX;
-        var open = new Dictionary<(int From, int To), int>();
-        for (var line = lineMin; line <= lineMax; line++)
-        {
-            var runs = new HashSet<(int From, int To)>();
-            if (line < lineMax)
-                for (var cross = crossMin; cross < crossMax; cross++)
-                {
-                    if (!Held(line, cross)) continue;
-                    var from = cross;
-                    while (cross < crossMax && Held(line, cross)) cross++;
-                    runs.Add((from, cross));
-                }
-            foreach (var (run, start) in open.Where(entry => !runs.Contains(entry.Key)).ToList())
-            {
-                open.Remove(run);
-                int width = run.To - run.From, length = line - start;
-                if (width < minWidth || width > maxWidth || length < 2 * width) continue;
-                strips.Add(alongX ? new ColumnRect(start, run.From, line, run.To) : new ColumnRect(run.From, start, run.To, line));
-            }
-            foreach (var run in runs) open.TryAdd(run, line);
-        }
-
-        bool Held(int line, int cross) => alongX ? Contains(line, cross) : Contains(cross, line);
     }
 
     /// <summary>How many times the set's outline bends inward: the count of two by two windows holding exactly

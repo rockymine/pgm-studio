@@ -21,7 +21,7 @@ public sealed class EvaluatorTermsEndpointTests
     [Test]
     [Arguments("goal-spawn-ratio", LayoutRules.ObjectiveSpawnRatio, 3.0, 4.0, "times")]
     [Arguments("goal-spawn-distance", LayoutRules.ObjectiveSpawnDistance, 40.0, 90.0, "blocks")]
-    [Arguments("lane-width", LayoutRules.LaneWidth, 10.0, 30.0, "blocks")]
+    [Arguments("laneWidth", LayoutRules.LaneWidth, 10.0, 30.0, "blocks")]
     public async Task A_soft_term_is_served_with_the_limit_it_scores_against(string id, string rule, double low, double high, string unit)
     {
         var term = (await TermsAsync()).Single(term => term.Term == id);
