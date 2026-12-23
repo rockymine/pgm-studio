@@ -668,7 +668,7 @@ house dressed onto the ground takes, because a room's building is that kind of h
 box rather than a second filled one. It carries no height of its own: the region is what the room's ground is
 stated on and what an author corrects a height on. The room's wing takes the region's id plus `-building`,
 and every wing after it `-building-2`, `-building-3` on. **A room stating no house is drawn with the one it is
-raised as** — `WX1`'s default, the region inset a block and further on a spawn's door sides, a walled room's
+raised as** — the default, the region inset a block and further on a spawn's door sides, a walled room's
 (`RoomHouse.Default`) — so a composed or newly placed room shows its building, and a drag or a resize of it
 states the house where it was let go. A region stated as several rectangles is not drawn at all.
 

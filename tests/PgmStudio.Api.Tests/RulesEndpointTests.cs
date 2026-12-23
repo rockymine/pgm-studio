@@ -40,7 +40,7 @@ public sealed class RulesEndpointTests
     /// <summary>The gate rules that carry no category, named rather than counted. No finding cites one, so there is no caller to branch and nothing to do about it
     /// — they are constants because a rule may not live only in a markdown file. Any other rule arriving
     /// without one is a rule added without its <c>[Rule]</c> attribute.</summary>
-    private static readonly string[] NothingRaises = ["DC2", "WX1", "WX5", "WX7", "WX9"];
+    private static readonly string[] NothingRaises = ["DC2"];
 
     private static async Task<List<Row>> RulesAsync(string query = "")
     {

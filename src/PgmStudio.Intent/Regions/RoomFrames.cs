@@ -46,13 +46,6 @@ public sealed record RoomInterior(IReadOnlyList<ChestStack> Chests, IReadOnlyLis
 /// that added it has left the board.</summary>
 public static class RoomFrameRules
 {
-    /// <summary>A room with no stated footprint takes its piece inset by 1 block on every side, and by up to 5
-    /// blocks on each side a door opens through.</summary>
-    /// <remarks>Set the <c>footprint</c> of the spawn or wool in <c>placements.spawns</c> or
-    /// <c>placements.wools</c> to the room's rectangle.</remarks>
-    [Rule(RuleConcern.Board, RuleConcern.Structure, Name = "default room footprint", Group = CriteriaGroups.Pieces)]
-    public const string ShellFootprint = "WX1";
-
     /// <summary>A room's footprint, or a wing of its house, is less than 5 blocks across its shorter side.</summary>
     /// <remarks>Change the <c>footprint</c> of the spawn or wool in <c>placements.spawns</c> or
     /// <c>placements.wools</c> until its shorter side is at least 5 blocks.</remarks>
@@ -83,14 +76,6 @@ public static class RoomFrameRules
         Name = "pad clearance", Group = CriteriaGroups.Goals, RefusesAt = [RuleMoments.List], KeptInMinimal = true)]
     public const string PadClearance = "WX4";
 
-    /// <summary>The exported location of a spawn or wool is the centre of its pad, and not the position of its
-    /// marker.</summary>
-    /// <remarks>Move the spawn or wool in <c>placements.spawns</c> or <c>placements.wools</c> until the centre of
-    /// its pad is where the exported location should be.</remarks>
-    [Rule(RuleConcern.Structure, RuleConcern.Spawn, RuleConcern.Objective, RuleConcern.World,
-        Name = "pad centre is the spawn point", Group = CriteriaGroups.Pieces)]
-    public const string PadIsPoint = "WX5";
-
     /// <summary>A wool's room piece has no shared edge with another piece or a build region.</summary>
     /// <remarks>Either move the <c>rect</c> of the wool's room piece in <c>pieces</c> until it has a shared edge
     /// with another piece, or add a build region to <c>zones</c> along its edge.</remarks>
@@ -100,14 +85,6 @@ public static class RoomFrameRules
         Question = RuleQuestions.Reach, Asks = "One piece: can a door be cut into this room?")]
     public const string RoomUnreachable = "WX6";
 
-    /// <summary>A door is the width its room's house states, kept 1 block from each corner and centred, or 3
-    /// blocks on an odd interior wall, and up to 4 on an even one.</summary>
-    /// <remarks>Either set the <c>doorway.width</c> of the room's house, or change the <c>footprint</c> of the
-    /// spawn or wool in <c>placements.spawns</c> or <c>placements.wools</c> until the interior across the door wall
-    /// fits the door.</remarks>
-    [Rule(RuleConcern.Structure, Name = "default door width", Group = CriteriaGroups.Pieces)]
-    public const string DoorWidth = "WX7";
-
     /// <summary>An iron cube reaches outside its piece, or stands less than 2 blocks from the footprint of its
     /// room.</summary>
     /// <remarks>Either move the iron in <c>placements.iron</c> until its cube is inside the piece and at least 2
@@ -115,14 +92,6 @@ public static class RoomFrameRules
     [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, RuleConcern.Structure, RuleConcern.Spawn,
         Name = "iron does not fit", Group = CriteriaGroups.Pieces)]
     public const string IronFit = "WX8";
-
-    /// <summary>An iron marker whose cube does not fit stamps nothing, and its room keeps its full
-    /// footprint.</summary>
-    /// <remarks>Either move the iron in <c>placements.iron</c> until its cube fits, or delete it from
-    /// <c>placements.iron</c>.</remarks>
-    [Rule(RuleConcern.Structure, RuleConcern.World,
-        Name = "iron that does not fit is left out", Group = CriteriaGroups.Pieces)]
-    public const string MarkerPlaceability = "WX9";
 
     /// <summary>A house bound to a room is more than 20 blocks tall on a 6 by 6 footprint.</summary>
     /// <remarks>Either delete a storey from <c>storeys</c>, or change the <c>roof.pitch</c> of the house, until the

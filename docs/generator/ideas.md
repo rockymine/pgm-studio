@@ -331,7 +331,7 @@ layout as the board that shows the over-warning is gone. They build on
 - **G262 — The seed corpus states iron the placement rules no longer seat.** Measured across the plan fixtures in `tests/fixtures/boards`: 12 of
   14 spawn-room cubes resolve unplaceable, on five seeds, because a cube and a walled room need `6 + 2 + 3` = 11
   blocks on one axis and those spawn pieces are 10×10, 15×15 and 20×10. Nothing is broken by it — an unplaceable
-  marker stamps nothing and is flagged `WX9` — so this is a data refresh, not a defect: re-author each spawn piece
+  marker stamps nothing and is left out of the map — so this is a data refresh, not a defect: re-author each spawn piece
   so it either has the depth for a yard or states a footprint small enough to open one.
 
 - **G127 — The flow graph: junctions, lanes and climbs on the unioned footprint.** `WayGround` measures the
