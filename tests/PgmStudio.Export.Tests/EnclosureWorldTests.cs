@@ -175,7 +175,7 @@ public sealed class EnclosureWorldTests
         var near = RoomCells.SelectMany(cell => Enumerable.Range(-3, 7).SelectMany(dx => Enumerable.Range(-3, 7)
             .Select(dz => (cell.X + dx, cell.Z + dz)))).ToHashSet();
 
-        await Assert.That(clearance).IsEqualTo(Enclosure.ShellClearance).Because("the default is the shipped shell's");
+        await Assert.That(clearance).IsEqualTo(EnclosureLimits.ShellClearance.Lowest).Because("the default is the shipped shell's");
         foreach (var cell in RoomCells)
         {
             await Assert.That(lane.Floor[cell]).IsEqualTo(lane.Floor[(0, 30)]);

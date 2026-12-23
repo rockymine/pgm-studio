@@ -1,4 +1,6 @@
 using PgmStudio.Build.Lay;
+using PgmStudio.Build.Reading;
+using PgmStudio.Criteria;
 using PgmStudio.World;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
@@ -39,11 +41,11 @@ public sealed record EnclosureEntry(
 /// are one enclosure, under one flat roof.
 ///
 /// <para>The surround is a band stack measured out from the floor's outline by square distance: the void
-/// <see cref="VoidWidth"/> wide, the fill <see cref="FillWidth"/> and the bedrock <see cref="BedrockWidth"/>.
+/// <see cref="EnclosureLimits.Void"/> wide, the fill <see cref="EnclosureLimits.Fill"/> and the bedrock <see cref="EnclosureLimits.Bedrock"/>.
 /// The shapes state what the floor cannot: void added, void held back, openings and the bedrock cores between
 /// them; the fill and the bedrock are grown round the floor and every void. No void lies past the edge an entry
-/// opens on unless it is added, so the fill and the bedrock end <see cref="FillWidth"/> +
-/// <see cref="BedrockWidth"/> past the entry's face and the passage runs through them, lined on both sides as
+/// opens on unless it is added, so the fill and the bedrock end <see cref="EnclosureLimits.Fill"/> +
+/// <see cref="EnclosureLimits.Bedrock"/> past the entry's face and the passage runs through them, lined on both sides as
 /// the floor is.</para>
 ///
 /// <para>Every y is the world's. A top is exclusive: a floor whose top is 11 has its highest block at
@@ -74,36 +76,6 @@ public sealed record Enclosure(
     IReadOnlyList<EnclosureEntry> Entries, string? Through = null,
     IReadOnlyDictionary<(int X, int Z), int>? LowerRoofs = null)
 {
-    /// <summary>How wide the void beside the floor is.</summary>
-    public const int VoidWidth = 3;
-    /// <summary>How wide the fill round floor and void is.</summary>
-    public const int FillWidth = 2;
-    /// <summary>How wide the bedrock ring round the fill is.</summary>
-    public const int BedrockWidth = 1;
-    /// <summary>The least clearance of the enclosure's roof over the highest top of the floor under it, and the
-    /// one a shape stating none takes. A shape stating less stands under a lower roof of its own.</summary>
-    public const int LeastClearance = 13;
-    /// <summary>The least clearance of a lower roof over its shape's floor.</summary>
-    public const int LeastLowerClearance = 3;
-    /// <summary>The clearance a wool room on a hall's floor stands under where the build does not say how tall its
-    /// shell is: the shipped wool shell's top course over its floor, so the slab lies on the shell.</summary>
-    public const int ShellClearance = 8;
-    /// <summary>The cover a shape stating none takes, and the most one may state.</summary>
-    public const int CoverDepth = 2;
-    /// <summary>The height of a lip where an entry states none, and the most one may state.</summary>
-    public const int LipHeight = 3;
-    /// <summary>The least height of a lip.</summary>
-    public const int LeastLip = 2;
-
-    /// <summary>The most blocks a flight bridges.</summary>
-    public const int MostRise = 7;
-    /// <summary>How long a tread of a flight is, along the flight.</summary>
-    public const int TreadLength = 2;
-    /// <summary>How long the flat entry plate past a flight's outer end is at least, along the flight: room for the teams
-    /// to arrive and fight. An entry stating a longer <c>place</c> has a longer one.</summary>
-    public const int LeastPlaceLength = 10;
-    /// <summary>How wide a cheek wall is, across the flight it stands beside.</summary>
-    public const int CheekWidth = 3;
     /// <summary>A cheek wall falling a block a row, from the top of the roof's cover beside the surround or from the
     /// last tread's top plus the flight's length, whichever stands higher, down to the last tread's height;
     /// past the flight's outer end it stands beside the flat entry plate. The form an entry stating none has.</summary>
@@ -115,8 +87,6 @@ public sealed record Enclosure(
     public const string NoCheeks = "none";
     /// <summary>The cheek forms an entry may state.</summary>
     public static readonly string[] CheekForms = [AngledCheeks, LevelCheeks, NoCheeks];
-
-
 
     /// <summary>The parts an enclosure is laid in, in order, each a stage of the ground.</summary>
     public static readonly string[] Parts = [StampParts.Treads, StampParts.Plates, StampParts.Floor, StampParts.Void, StampParts.Surround, StampParts.Roof, StampParts.Flights, StampParts.Cheeks];
@@ -197,10 +167,10 @@ public sealed record Enclosure(
     }
 
     /// <summary>Whether a shape states an enclosure the build reads.</summary>
-    public static bool Is(SketchShape shape) => shape.Operation == ShapeOperations.Enclose && Unread(shape) is null;
+    public static bool Is(SketchShape shape) => shape.Operation == ShapeOperations.Enclose && EnclosureFields.Read(shape) && Unread(shape) is null;
 
-    /// <summary>Why a shape stating <c>operation: enclose</c> is not read as one, or null where it is or it
-    /// states another operation. A shape that is not read is laid as an <c>add</c>.</summary>
+    /// <summary>Why a shape stating <c>operation: enclose</c> is not read as one, or null where no reason stands beside
+    /// the faults of <see cref="EnclosureFields"/>. A shape that is not read is laid as an <c>add</c>.</summary>
     public static string? Unread(SketchShape shape)
     {
         if (shape.Operation != ShapeOperations.Enclose) return null;
@@ -211,12 +181,6 @@ public sealed record Enclosure(
         if (shape.Role is not null || shape.Override || shape.HeightMode is not null || shape.Frames is not null
             || shape.Sides is not null || shape.Points is not null)
             return "states `operation: enclose` beside `override`, `role`, `height_mode`, `frames`, `sides` or `points`";
-        if (shape.Clearance is { } clearance && clearance < LeastLowerClearance)
-            return $"states a `clearance` of {clearance}, and a roof stands {LeastLowerClearance} or more over the floor";
-        if (shape.Cover is { } cover && cover is < 1 or > CoverDepth)
-            return $"states a `cover` of {cover}, and a roof's cover is 1 to {CoverDepth} deep";
-        if (shape.Through is { } through && !Parts.Contains(through))
-            return $"states `through: {through}`, which is not one of {string.Join(", ", Parts)}";
         foreach (var (field, outlines) in Statements(shape))
             for (var at = 0; at < outlines.Length; at++)
                 if (Unoutlined(outlines[at]) is { } why) return $"states `{field}` ({at + 1}) {why}";
@@ -256,22 +220,12 @@ public sealed record Enclosure(
         if (entry is null) return Not("that is not an object");
         if (entry.Edge < 0 || entry.Edge >= ring.Length)
             return Not($"on edge {entry.Edge}, and the outline has edges 0 to {ring.Length - 1}");
-        if (entry.Lip is { } lip && lip is < LeastLip or > LipHeight)
-            return Not($"with a `lip` of {lip}, and a lip is {LeastLip} to {LipHeight} high");
-        if (entry.Rise is { } rise && (rise == 0 || Math.Abs(rise) > MostRise))
-            return Not($"with a `rise` of {rise}, and a flight bridges 1 to {MostRise} blocks up or down");
         if (entry.Place is { } place && entry.Rise is null)
             return Not($"with a `place` of {place} and no `rise`, and only a flight has a flat entry plate");
-        if (entry.Place is { } length && length < LeastPlaceLength)
-            return Not($"with a `place` of {length}, and a flat entry plate is at least {LeastPlaceLength} long");
-        if (entry.Cheeks is { } form && !CheekForms.Contains(form))
-            return Not($"with `cheeks: {form}`, which is not one of {string.Join(", ", CheekForms)}");
         if (entry.Cheeks is { } stated && entry.Rise is not > 1)
             return Not($"with `cheeks: {stated}` and no flight climbing more than a block, and only such a flight has cheeks");
         if (entry.CheekHeight is { } height && entry.Cheeks != LevelCheeks)
             return Not($"with a `cheek_height` of {height} and no `cheeks: {LevelCheeks}`, and only a level cheek has a height");
-        if (entry.CheekHeight is < 1)
-            return Not($"with a `cheek_height` of {entry.CheekHeight}, and a cheek stands at least a block over the last tread");
         var (from, to) = (ring[entry.Edge], ring[(entry.Edge + 1) % ring.Length]);
         var alongX = Math.Abs(from[1] - to[1]) < 1e-9;
         if (!alongX && Math.Abs(from[0] - to[0]) >= 1e-9)
@@ -358,14 +312,14 @@ public sealed record Enclosure(
                     var (frame, edge, why) = Opening(shape, entry, tops.Keys.ToHashSet());
                     if (why is not null) continue;
                     entries.Add((shape, entry, frame));
-                    foreach (var cell in Columns.Of(frame.ToMap(new ColumnRect(edge.Min - VoidWidth, 0, edge.Max + VoidWidth, VoidWidth)))) kept.Add(cell);
+                    foreach (var cell in Columns.Of(frame.ToMap(new ColumnRect(edge.Min - EnclosureLimits.Void.Lowest, 0, edge.Max + EnclosureLimits.Void.Lowest, EnclosureLimits.Void.Lowest)))) kept.Add(cell);
                 }
             var stating = own.Select(member => member.Shape).ToList();
             var openings = stating.SelectMany(shape => shape.Openings ?? [])
                 .Select(outline => Shape.Inside(outline).Where(cell => !floor.ContainsKey(cell)).ToHashSet())
                 .Where(cells => cells.Count > 0).ToList();
-            var hollow = Grown(floor.Keys, VoidWidth).Where(cell => !floor.ContainsKey(cell) && !kept.Contains(cell)).ToHashSet();
-            foreach (var (cells, _) in joined) hollow.ExceptWith(Grown(cells, VoidWidth));
+            var hollow = Grown(floor.Keys, EnclosureLimits.Void.Lowest).Where(cell => !floor.ContainsKey(cell) && !kept.Contains(cell)).ToHashSet();
+            foreach (var (cells, _) in joined) hollow.ExceptWith(Grown(cells, EnclosureLimits.Void.Lowest));
             hollow.ExceptWith(Outlined(stating, shape => shape.NoVoid));
             hollow.UnionWith(Outlined(stating, shape => shape.AddedVoid).Concat(openings.SelectMany(cells => cells))
                 .Where(cell => !floor.ContainsKey(cell)));
@@ -374,11 +328,11 @@ public sealed record Enclosure(
             // measured round it as round the floor, so its sides are lined, and they end at its outer end.
             // Shapes stating no clearance, or one of 13 or more, share the enclosure's roof; a shape stating less
             // stands under a lower roof of its own, over its own floor.
-            static bool Lower(SketchShape shape) => shape.Clearance is < LeastClearance;
+            static bool Lower(SketchShape shape) => shape.Clearance < EnclosureLimits.Clearance.Lowest;
             var shared = own.Where(member => !Lower(member.Shape)).ToList();
             int OwnTop((SketchShape Shape, IReadOnlyDictionary<(int X, int Z), int> Tops) member) => member.Tops.Values.Max() + baseY;
             var roofY = shared.Count > 0
-                ? shared.Max(OwnTop) + shared.Max(member => member.Shape.Clearance ?? LeastClearance)
+                ? shared.Max(OwnTop) + shared.Max(member => member.Shape.Clearance ?? EnclosureLimits.Clearance.Lowest)
                 : own.Max(member => OwnTop(member) + member.Shape.Clearance!.Value);
             var lowerRoofs = new Dictionary<(int X, int Z), int>();
             var shapeRoof = new Dictionary<string, int>();
@@ -395,7 +349,7 @@ public sealed record Enclosure(
                 if (roof < roofY)
                     foreach (var cell in cells) lowerRoofs[cell] = roof;
             }
-            var wall = FillWidth + BedrockWidth;
+            var wall = EnclosureLimits.Fill.Lowest + EnclosureLimits.Bedrock.Lowest;
             var derived = new List<EnclosureEntry>();
             var beyond = new HashSet<(int X, int Z)>();
             var open = new HashSet<(int X, int Z)>();
@@ -431,20 +385,20 @@ public sealed record Enclosure(
                 // past the last at its height; a cheek wall stands either side of the treads past the surround,
                 // on the far side of any void beside them, in the form the entry states.
                 var rise = entry.Rise ?? 0;
-                var length = TreadLength * Math.Abs(rise);
+                var length = EnclosureLimits.Tread.Lowest * Math.Abs(rise);
                 var foot = Math.Max(length, wall);
                 var (flight, place, cheeks) = (new Dictionary<(int X, int Z), int>(), new Dictionary<(int X, int Z), int>(), new Dictionary<(int X, int Z), int>());
                 for (var along = 0; rise != 0 && along < width; along++)
                 {
                     var level = floor[At(along, -1)];
                     for (var past = 0; past < foot; past++)
-                        flight[At(along, past)] = level + Math.Sign(rise) * Math.Min(Math.Abs(rise), (past + 1) / TreadLength);
-                    for (var past = foot; past < foot + (entry.Place ?? LeastPlaceLength); past++) place[At(along, past)] = level + rise;
+                        flight[At(along, past)] = level + Math.Sign(rise) * Math.Min(Math.Abs(rise), (past + 1) / EnclosureLimits.Tread.Lowest);
+                    for (var past = foot; past < foot + (entry.Place ?? EnclosureLimits.Plate.Lowest); past++) place[At(along, past)] = level + rise;
                 }
                 var form = entry.Cheeks ?? AngledCheeks;
                 if (rise > 0 && length > wall && form != NoCheeks)
                 {
-                    var over = shapeRoof[shape.Id] + 1 + own.Max(member => member.Shape.Cover ?? CoverDepth);
+                    var over = shapeRoof[shape.Id] + 1 + own.Max(member => member.Shape.Cover ?? EnclosureLimits.Cover.Highest);
                     foreach (var (beside, away) in new[] { (0, -1), (width - 1, 1) })
                     {
                         var head = floor[At(beside, -1)] + rise - 1;
@@ -454,17 +408,17 @@ public sealed record Enclosure(
                             var course = form == LevelCheeks ? (entry.CheekHeight is { } height ? head + height : over - 1) : anchor - past;
                             var clear = beside + away;
                             while (Hollow(clear, past)) clear += away;
-                            for (var thick = 0; thick < CheekWidth; thick++) cheeks[At(clear + away * thick, past)] = course + 1;
+                            for (var thick = 0; thick < EnclosureLimits.Cheek.Lowest; thick++) cheeks[At(clear + away * thick, past)] = course + 1;
                         }
                     }
                 }
-                derived.Add(new EnclosureEntry(shape.Id, entry.Edge, frame, width, passage, shapeRoof[shape.Id] - (entry.Lip ?? LipHeight),
+                derived.Add(new EnclosureEntry(shape.Id, entry.Edge, frame, width, passage, shapeRoof[shape.Id] - (entry.Lip ?? EnclosureLimits.Lip.Highest),
                                                rise, flight, place, cheeks, lip));
             }
 
             var passages = derived.SelectMany(entry => entry.Passage.Keys).ToList();
             var inside = floor.Keys.Concat(hollow.Where(cell => !open.Contains(cell))).Concat(passages).ToHashSet();
-            var lined = Grown(inside, FillWidth);
+            var lined = Grown(inside, EnclosureLimits.Fill.Lowest);
             var cut = beyond.Concat(hollow).Concat(Unlined(inside, openings, wall)).ToHashSet();
             var fill = lined.Where(cell => !inside.Contains(cell) && !cut.Contains(cell)).ToHashSet();
             var bedrock = Grown(inside, wall).Where(cell => !lined.Contains(cell) && !cut.Contains(cell)).ToHashSet();
@@ -486,7 +440,7 @@ public sealed record Enclosure(
             enclosures.Add(new Enclosure(
                 own[0].Shape.Id, layer, [.. own.Select(member => member.Shape.Id)],
                 baseY + (int)Math.Round(own.Min(member => Math.Max(0, member.Shape.Floor ?? 0))), roofY,
-                own.Max(member => member.Shape.Cover ?? CoverDepth), floor, hollow, open, fill, bedrock, derived,
+                own.Max(member => member.Shape.Cover ?? EnclosureLimits.Cover.Highest), floor, hollow, open, fill, bedrock, derived,
                 own.Select(member => member.Shape.Through).FirstOrDefault(through => through is not null), lowerRoofs));
         }
         return enclosures;
