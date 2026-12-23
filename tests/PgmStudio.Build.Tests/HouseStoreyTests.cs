@@ -27,7 +27,7 @@ public sealed class HouseStoreyTests
     private static VoxelWorld House(int width, int depth, HouseStyle style)
     {
         var world = new VoxelWorld();
-        HouseStamper.Stamp(world, 0, 0, width, depth, FloorY, style,
+        HouseStamper.Stamp(world, new BuildingPlan(ColumnRect.FromSize(0, 0, width, depth)), FloorY, style,
             doors: [new RoomDoor(Side.North, width / 2, 1)]);
         return world;
     }
@@ -126,7 +126,7 @@ public sealed class HouseStoreyTests
     public async Task A_wide_doorway_pushes_the_ladder_to_the_other_end()
     {
         var world = new VoxelWorld();
-        HouseStamper.Stamp(world, 0, 0, 9, 9, FloorY, Stacked(2),
+        HouseStamper.Stamp(world, new BuildingPlan(ColumnRect.FromSize(0, 0, 9, 9)), FloorY, Stacked(2),
             doors: [new RoomDoor(Side.North, 1, 4)]);
 
         await Assert.That(world.GetBlock(2, FloorY + 2, 1).Id).IsNotEqualTo(Blocks.Ladder);

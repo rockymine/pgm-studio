@@ -38,16 +38,6 @@ src/PgmStudio.Build/Dressing/SiteLevel.cs	-	1
 src/PgmStudio.Build/Dressing/StackedWater.cs	-	1
 src/PgmStudio.Build/Dressing/TreeTemplate.cs	-	1
 src/PgmStudio.Build/Dressing/WayThrough.cs	-	1
-src/PgmStudio.Build/Houses/BuildingPlan.cs	-	1
-src/PgmStudio.Build/Houses/HouseBlockKinds.cs	-	1
-src/PgmStudio.Build/Houses/HouseStamper.cs	-	1
-src/PgmStudio.Build/Houses/HouseStyle.cs	-	1
-src/PgmStudio.Build/Houses/HouseStyleJson.cs	-	1
-src/PgmStudio.Build/Houses/HouseStyleValidation.cs	-	1
-src/PgmStudio.Build/Houses/HouseWindows.cs	-	1
-src/PgmStudio.Build/Houses/RoofField.cs	-	1
-src/PgmStudio.Build/Houses/RoomPart.cs	-	1
-src/PgmStudio.Build/Houses/WingJoints.cs	-	1
 src/PgmStudio.Build/Library/SeedFolder.cs	-	1
 src/PgmStudio.Build/Painting/BandStack.cs	-	1
 src/PgmStudio.Build/Painting/BedDip.cs	-	1

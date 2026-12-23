@@ -18,11 +18,11 @@ public static class RoomHouses
         RoomHouse? house, RoomFrame frame, IReadOnlyList<RegionRing> region, string owner, Turn turn = Turn.None)
     {
         if (house is not { Wings.Count: > 1 } || frame.Wall == 0) return ([], []);
-        var wings = new List<Wing> { new(frame.MinX, frame.MinZ, frame.MaxX - 1, frame.MaxZ - 1, house.Wings[0].Spec) };
+        var wings = new List<Wing> { new(frame.Footprint, house.Wings[0].Spec) };
         foreach (var authored in house.Wings.Skip(1))
         {
             var cells = RoomHouse.RectOf(authored);
-            wings.Add(new Wing((int)cells.MinX, (int)cells.MinZ, (int)cells.MaxX - 1, (int)cells.MaxZ - 1, authored.Spec));
+            wings.Add(new Wing(new ColumnRect((int)cells.MinX, (int)cells.MinZ, (int)cells.MaxX, (int)cells.MaxZ), authored.Spec));
         }
 
         var outside = wings.Skip(1).Select((wing, index) => (wing, index: index + 1))

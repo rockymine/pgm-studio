@@ -527,9 +527,8 @@ public sealed record HouseProp : PlacedProp
         }
 
         var plan = Read()!;
-        var ground = plan.Cells().Select(cell => (Column)cell).ToList();
         var stated = plan.Wings.Select((wing, index) => new StatedRect(LayoutRoles.Wing, wing.Rect, wing.RidgeAlongX, $"{index}"))
-            .Append(new StatedRect(LayoutRoles.HouseGround, ColumnRect.Around([.. ground.Select(cell => (cell.X, cell.Z))]), Covers: Columns.Of(ground)));
+            .Append(new StatedRect(LayoutRoles.HouseGround, plan.Bounds, Covers: plan.Cells));
         return new Findings([.. StatedCheck.Of(stated, field: "wings"), .. WingJoints.Check(plan)]);
     }
 
@@ -543,7 +542,7 @@ public sealed record HouseProp : PlacedProp
             var corners = authored.Corners;
             if (corners.Count < 2 || corners[0].Length < 2 || corners[1].Length < 2) return null;
             var (minX, minZ, maxX, maxZ) = Corners(corners);
-            wings.Add(new Wing(minX, minZ, maxX, maxZ, authored.Spec));
+            wings.Add(new Wing(ColumnRect.FromLast(minX, minZ, maxX, maxZ), authored.Spec));
         }
         return new BuildingPlan(wings);
     }
