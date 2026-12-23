@@ -80,4 +80,32 @@ public sealed class MapWalkTests
         await Assert.That(found.Select(finding => finding.Rule)).DoesNotContain(ObjectiveRules.GoalBuried);
         await Assert.That(found.Select(finding => finding.Rule)).DoesNotContain(ObjectiveRules.GoalHidden);
     }
+
+    /// <summary>A house at x 0 to 10 and a copied tree at x -6 whose crown of eight leaves has seven inside the house.</summary>
+    private const string TreeIntoHouse =
+        """
+        {"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
+          {"id":"a","type":"rectangle","operation":"add","min_x":-60,"min_z":-20,"max_x":60,"max_z":20,"height":10}],
+         "groups":[]} }],
+         "dressing":{"styles":{"cut":{"kind":"tree","form":"copied","cut":{"world":"w","x":0,"y":0,"z":0},"body":
+             [[0,0,0,17,0],[0,1,0,17,0],[0,2,0,17,0],[0,3,0,18,0],
+              [8,3,0,18,0],[9,3,0,18,0],[10,3,0,18,0],[11,3,0,18,0],[12,3,0,18,0],[13,3,0,18,0],[14,3,0,18,0]]}},
+           "props":[{"kind":"house","id":"h","wings":[{"corners":[[0,-6],[10,6]]}]},
+                    {"kind":"tree","id":"t","x":-6,"z":0,"seed":3,"style":"cut"}]}}
+        """;
+
+    [Test]
+    public async Task A_crown_lost_to_a_house_is_reported_once_by_the_build_and_not_again_by_the_walk()
+    {
+        var intent = Intent() with { Spawns = [new SpawnIntent { Team = "red", Point = new Pt(-40, 11, 0), Yaw = 0 }], Wools = [] };
+        var built = WorldBuilder.Build(TreeIntoHouse, intent);
+        var doc = new Dict { ["name"] = "m", ["version"] = "1.0.0" };
+        IntentGenerator.Apply(doc, built.Intent, built.Standing);
+        const string crown = "tree keeps its crown";
+
+        await Assert.That(built.Dressing.Declines.Select(finding => $"{finding.Name}: {finding.Message}").Count(said => said.StartsWith(crown, StringComparison.Ordinal))).IsEqualTo(1)
+            .Because(string.Join(" | ", built.Dressing.Declines.Select(finding => finding.Message)));
+        await Assert.That(MapCriteria.Failing(MapWalk.Built(built, doc)).Any(finding => finding.Name == crown)).IsFalse();
+        await Assert.That(PgmStudio.Criteria.Judge.Ask(MapWalk.Built(built, doc).Space!, PgmStudio.Criteria.LossCriteria.TreeKeepsItsCrown).Count(judgement => !judgement.Met)).IsEqualTo(1);
+    }
 }

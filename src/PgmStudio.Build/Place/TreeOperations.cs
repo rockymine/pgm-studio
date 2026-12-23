@@ -1,4 +1,5 @@
 using PgmStudio.Build.Dressing;
+using PgmStudio.Build.Lay;
 using PgmStudio.Geom;
 using PgmStudio.Measures;
 using PgmStudio.Minecraft.Anvil;
@@ -38,22 +39,29 @@ public static class TreeOperations
         }
 
         var owning = seats.Select(seat => seats.FindIndex(earlier => earlier.Anchor == seat.Anchor)).ToList();
-        var asked = seats.Zip(owning, (seat, owner) => (Seat: seat, Owner: owner)).GroupBy(copy => copy.Owner, copy => copy.Seat)
-            .Select(own =>
-            {
-                var piece = copies.Pieces[own.Key];
-                var parts = own.SelectMany(seat => seat.Body.Select(block => (Foot: block.Y == restsAt, Block: seat.At(block))))
-                    .Where(at => at.Block.Y is >= 1 and < VoxelWorld.MaxHeight
-                                 && (at.Foot || world.GetBlock(at.Block.X, at.Block.Y, at.Block.Z).Id == Blocks.Air))
-                    .GroupBy(at => at.Foot ? StampParts.Foot : null)
-                    .Select(part => (part.Key, (IReadOnlyList<LaidBlock>)[.. part.Select(at => at.Block)])).ToList();
-                return (piece, Commit.Step(site.Log, BuildOperations.Place, piece.Id, parts));
-            }).ToList();
-        if (Asking.Stops(new Space(site.Log, world, Regions: site.Context.Regions), asked, site.Answers) is { } stopped)
+        var wanted = seats.Zip(owning).GroupBy(copy => copy.Second, copy => copy.First)
+            .Select(own => (Piece: copies.Pieces[own.Key], Blocks: own.SelectMany(seat => seat.Body.Select(block => new PartBlock(block.Part!, seat.At(block))))
+                .Where(at => at.Block.Y is >= 1 and < VoxelWorld.MaxHeight).ToList())).ToList();
+        var standing = wanted.SelectMany(image => image.Blocks).Select(at => at.Block)
+            .Where(block => !BlockRead.Of(world, block.X, block.Y, block.Z).IsAir).ToHashSet();
+
+        var asked = wanted.Select(image => (image.Piece, Step(image.Piece, image.Blocks.Where(at => at.Part == StampParts.Foot || !standing.Contains(at.Block))))).ToList();
+        var remarks = new List<Finding>();
+        var stopped = Asking.Stops(new Space(site.Log, world, Regions: site.Context.Regions), asked, remarks)
+                      ?? Asking.Loses(site.Log, [.. wanted.Select(image => (image.Piece, Step(image.Piece, image.Blocks)))], Kept(site.Log, standing), remarks);
+        if (stopped is not null)
         {
             site.Answers.Add(stopped);
             return PlacedCopies.None;
         }
-        return PropSeating.Land(site, copies, site.Claims(copies), seats, owning, foot: restsAt);
+        site.Answers.AddRange(remarks);
+        return PropSeating.Land(site, copies, site.Claims(copies), seats, owning);
+
+        BuildStep Step(Piece piece, IEnumerable<PartBlock> blocks) => Commit.Step(site.Log, BuildOperations.Place, piece.Id,
+            [.. blocks.GroupBy(at => at.Part).Select(part => ((string?)part.Key, (IReadOnlyList<LaidBlock>)[.. part.Select(at => at.Block)]))]);
     }
+
+    private static List<BuildStep> Kept(WorldProvenance record, IEnumerable<LaidBlock> standing) =>
+        [.. standing.GroupBy(block => record.BlockAt(block.X, block.Y, block.Z)?.Piece is { } owner && owner.Kind != PieceKinds.Stroke ? owner : GroundSteps.Rest)
+            .Select(owner => Commit.Step(record, BuildOperations.Place, owner.Key, [(null, [.. owner])]))];
 }

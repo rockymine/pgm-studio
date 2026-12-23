@@ -26,15 +26,20 @@ public static class Asking
         return null;
     }
 
-    /// <summary>What keeps a prop from being laid that loses most of its blocks to cells others keep clear, or null.</summary>
+    /// <summary>What keeps a prop from being laid over the blocks it loses to other pieces, or null.</summary>
     /// <param name="record">The record so far.</param>
-    /// <param name="images">Each image with the step that lays it.</param>
-    public static Finding? Loses(WorldProvenance record, IReadOnlyList<(Piece Piece, BuildStep Step)> images)
+    /// <param name="images">Each image with the step that lays every block of it.</param>
+    /// <param name="kept">The steps in which other pieces keep what stands there.</param>
+    /// <param name="remarks">Takes every criterion the images fail that keeps nothing out.</param>
+    public static Finding? Loses(WorldProvenance record, IReadOnlyList<(Piece Piece, BuildStep Step)> images, IReadOnlyList<BuildStep> kept, List<Finding> remarks)
     {
-        var cleared = images.SelectMany(image => record.ClearedAfter(image.Step, image.Piece.Parent)).ToList();
-        if (cleared.Count == 0) return null;
-        return Judge.Ask(new Space(record.With(images, cleared)), LossCriteria.PropKeepsItsBlocks)
-            .Where(judgement => !judgement.Met && images.Any(image => image.Piece.Id == judgement.Subject.Piece))
-            .Select(judgement => judgement.Raised(stands: false)).FirstOrDefault();
+        List<BuildStep> after = [.. kept, .. images.SelectMany(image => record.ClearedAfter(image.Step, image.Piece.Parent))];
+        if (after.Count == 0) return null;
+        var space = new Space(new WorldProvenance().With(images, after));
+        var said = LossCriteria.OfProps.SelectMany(criterion => Judge.Ask(space, criterion)).Where(judgement => !judgement.Met)
+            .Select(judgement => judgement.Raised(stands: false)).ToList();
+        if (said.Find(finding => finding.Severity == Severity.Decline) is { } lost) return lost;
+        remarks.AddRange(said);
+        return null;
     }
 }
