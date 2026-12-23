@@ -37,10 +37,11 @@ public sealed record Divisor(MeasureAsked Reads, Other? Against = null)
 /// <param name="Alias">The older rule id a failing judgement cites, or null.</param>
 /// <param name="Over">The reading it is divided by, or null.</param>
 /// <param name="Relation">The named relation or statement asked, or null.</param>
+/// <param name="Fix">What the author does about a failed judgement, or null.</param>
 public sealed record Criterion(
     string Name, string Group, string Asks, Subject Subject, MeasureAsked? Reads, Severity? Verdict,
     IReadOnlyList<Limit> Limits, Other? Against = null, Grain Grain = Grain.Piece, string? Alias = null, Divisor? Over = null,
-    string? Relation = null)
+    string? Relation = null, string? Fix = null)
 {
     /// <summary>A complaint over <paramref name="subject"/> reading <paramref name="reads"/>.</summary>
     public static Criterion Complaint(string name, string group, string asks, Subject subject, MeasureAsked reads, params Limit[] limits) =>
@@ -89,7 +90,7 @@ public sealed record Judgement(
         var blocks = FoundBlocks.Of([.. Where], listed);
         return new Finding(Criterion.Alias,
             $"{Criterion.Name} {verb} {Subject}" + (blocks is null ? "" : $", {blocks.Words}") + (Step is { } step ? $", laid by {step}" : "")
-            + (Says is { } says ? $": {says}" : ""),
+            + (Says is { } says ? $": {says}" : "") + (!Met && Criterion.Fix is { } fix ? $". {fix}" : ""),
             verdict,
             Field: Prop is null ? null : "dressing.props",
             Subjects: [Prop ?? Subject.ToString()], Edit: Edit,
