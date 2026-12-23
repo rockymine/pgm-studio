@@ -40,15 +40,15 @@ public sealed record WoolStructure
 /// <summary>Stamps a <see cref="WoolStructure"/> (docs/world-export/sketch-world-export.md §2).</summary>
 public static class WoolStructureStamper
 {
-    /// <summary>Lays the wool room's foundation and, on a walled frame, its house for <paramref name="thing"/>; answers its filled doorway blocks.</summary>
-    public static IReadOnlyList<LaidBlock> StampShell(VoxelWorld world, WoolStructure room, WorldProvenance record, PieceId thing)
+    /// <summary>Lays the wool room's foundation and, on a walled frame, its house for <paramref name="thing"/>.</summary>
+    public static void StampShell(VoxelWorld world, WoolStructure room, WorldProvenance record, PieceId thing)
     {
         var frame = room.Frame;
         StructureStamper.StampFoundation(world, room.Ground, frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ, record, thing);
         foreach (var wing in room.Wings.Skip(1))
             StructureStamper.StampFoundation(world, room.Ground, wing.Rect.MinX, wing.Rect.MinZ, wing.Rect.MaxX, wing.Rect.MaxZ, record, thing);
-        if (room.Shell is not { } shell || frame.Wall <= 0) return [];
+        if (room.Shell is not { } shell || frame.Wall <= 0) return;
         var house = StatedHouse.OfRoom(frame, room.Wings, room.FloorY, shell, WoolColors.DamageOf(room.WoolSlug), room.Carry);
-        return HouseRecipe.Place(world, record, new Piece(thing, HouseRecipe.PlacementOf(house, room.Carry)), house, room.Carry);
+        HouseRecipe.Place(world, record, new Piece(thing, HouseRecipe.PlacementOf(house, room.Carry)), house, room.Carry);
     }
 }

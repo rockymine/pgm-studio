@@ -29,8 +29,7 @@ public static class BuiltWalk
         var zones = doc is null ? null : BridgeableColumns.Zones(built.World, doc);
         var doors = zones is null
             ? null
-            : (built.WoolDoors ?? new HashSet<(int X, int Y, int Z)>())
-                .Where(block => zones.BreakableAt((block.X, block.Z))).Concat(Monuments(built)).ToHashSet();
+            : WoolDoors(built).Where(block => zones.BreakableAt((block.X, block.Z))).Concat(Monuments(built)).ToHashSet();
         var (ground, props, swum, lifts) =
             LaidColumns.ForWalk(built.World, built.Provenance, built.Columns ?? [], doors);
         var water = swum.Count == 0 ? null : swum;
@@ -42,6 +41,16 @@ public static class BuiltWalk
                 granted.Add((x, z));
         return (WalkGround.OfBuilt(ground, props, granted, water, lifts), zones.SealedCells(), GoalEdits.Check(doc!, zones));
     }
+
+    /// <summary>The blocks filling the doorways of wool rooms, which a player breaks or opens.</summary>
+    public static IEnumerable<(int X, int Y, int Z)> WoolDoors(BuiltWorld built) =>
+        built.Provenance.PiecesLaying(StampParts.HouseDoor).Where(piece => piece.Id.Kind == PieceKinds.WoolRoom)
+            .SelectMany(room => built.Provenance.BlocksOf(room.Id, StampParts.HouseDoor))
+            .SelectMany(column => column.Value.Courses().Select(y => (column.Key.X, y, column.Key.Z)))
+            .Where(block => DoorFills.Contains(built.World.GetBlock(block.X, block.y, block.Z).Id));
+
+    private static readonly IReadOnlySet<int> DoorFills =
+        DoorMaterials.All.Where(choice => choice.Material != DoorMaterial.Air).Select(choice => Blocks.IdOf(choice.Block)).ToHashSet();
 
     private static IEnumerable<(int X, int Y, int Z)> Monuments(BuiltWorld built)
     {

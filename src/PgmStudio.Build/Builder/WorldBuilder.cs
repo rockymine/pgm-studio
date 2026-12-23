@@ -51,7 +51,7 @@ public static class WorldBuilder
             var (x, y, z) = SpawnOnGround();
             return new BuiltWorld(world, x, y, z, standing, provenance, options.Shells,
                                   built.Count > 0 ? built : null, ground.Columns, default, terrain.Ground, ground.ThingLayers,
-                                  ground.Enclosures, site.WoolDoors, terrain.SurfaceByLayer, ground.Moves, Ended: ended);
+                                  ground.Enclosures, terrain.SurfaceByLayer, ground.Moves, Ended: ended);
         }
 
         (int X, int Y, int Z) SpawnOnGround()
@@ -84,6 +84,6 @@ public static class WorldBuilder
             ? [.. built, .. dressed.Declines, .. colourless]
             : null;
         return new BuiltWorld(world, spawnX, spawnY, spawnZ, standing, provenance, options.Shells, complaints, ground.Columns,
-                              dressed, terrain.Ground, ground.ThingLayers, ground.Enclosures, site.WoolDoors, terrain.SurfaceByLayer, ground.Moves, site.Dressing.Context.Regions);
+                              dressed, terrain.Ground, ground.ThingLayers, ground.Enclosures, terrain.SurfaceByLayer, ground.Moves, site.Dressing.Context.Regions);
     }
 }

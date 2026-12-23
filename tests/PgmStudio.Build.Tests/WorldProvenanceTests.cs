@@ -195,5 +195,5 @@ public sealed class WorldProvenanceTests
 
     private static BuildStep Removing((int X, int Z) cell, int floor, int top) =>
         new(BuildStages.Caves, BuildOperations.Change, new PieceId(PieceKinds.Carve, "cave", 0))
-            { Removed = RecordFixtures.Courses([cell], floor, top) };
+            { Removed = [new StepPart(null, RecordFixtures.Courses([cell], floor, top))] };
 }

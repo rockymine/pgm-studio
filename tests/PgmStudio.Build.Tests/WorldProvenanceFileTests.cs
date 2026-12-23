@@ -128,11 +128,11 @@ public sealed class WorldProvenanceFileTests
             var written = new WorldProvenance();
             written.Lay(0, 0, 0, 5);
             written.AddStep(new BuildStep(BuildStages.Caves, BuildOperations.Change, new PieceId(PieceKinds.Carve, "cave", 0))
-                { Removed = new Dictionary<(int X, int Z), CourseSet> { [(0, 0)] = CourseSet.Span(2, 3) } });
+                { Removed = [new StepPart(null, new Dictionary<(int X, int Z), CourseSet> { [(0, 0)] = CourseSet.Span(2, 3) })] });
             WorldProvenanceFile.Write(written, dir);
 
             var read = WorldProvenanceFile.TryRead(dir)!;
-            await Assert.That(read.Steps[1].Removed[(0, 0)]).IsEqualTo(CourseSet.Span(2, 3));
+            await Assert.That(read.Steps[1].Removed.Single().Columns[(0, 0)]).IsEqualTo(CourseSet.Span(2, 3));
             await Assert.That(read.BlockAt(0, 2, 0)).IsNull();
             await Assert.That(read.StackAt(0, 0).Single().Courses).IsEqualTo(CourseSet.Span(0, 1).Union(CourseSet.Span(4, 5)));
         }
@@ -263,7 +263,7 @@ public sealed class WorldProvenanceFileTests
                             new StepPart("roof", RecordFixtures.Courses([(0, 0)], 20, 20))],
                 },
                 new(BuildStages.Ground, BuildOperations.Change, new PieceId(PieceKinds.Modifier, "dip", 0))
-                    { Removed = new Dictionary<(int X, int Z), CourseSet> { [(1, 0)] = CourseSet.Span(7, 9).With(4) } },
+                    { Removed = [new StepPart("door", new Dictionary<(int X, int Z), CourseSet> { [(1, 0)] = CourseSet.Span(7, 9).With(4) })] },
                 new(BuildStages.Paint, BuildOperations.Paint, new PieceId(PieceKinds.Paint, "meadow", 0))
                     { Coloured = [new StepPart("surface rule scree", RecordFixtures.Courses([(0, 0)], 20, 20)), new StepPart("fill", RecordFixtures.Courses([(1, 0)], 1, 3))] },
             ];
@@ -283,7 +283,7 @@ public sealed class WorldProvenanceFileTests
         static string Columns(IReadOnlyDictionary<(int X, int Z), CourseSet> columns) =>
             string.Join(" ", columns.OrderBy(column => column.Key).Select(column => $"{column.Key}={string.Join(",", column.Value.Courses())}"));
         static string Parts(IReadOnlyList<StepPart> parts) => string.Join("; ", parts.Select(part => $"{part.Name}: {Columns(part.Columns)}"));
-        return $"{step.Index} {step.Stage} {step.Operation} {step.Piece} laid {Parts(step.Laid)} coloured {Parts(step.Coloured)} removed {Columns(step.Removed)}";
+        return $"{step.Index} {step.Stage} {step.Operation} {step.Piece} laid {Parts(step.Laid)} coloured {Parts(step.Coloured)} removed {Parts(step.Removed)}";
     }
 
     [Test]

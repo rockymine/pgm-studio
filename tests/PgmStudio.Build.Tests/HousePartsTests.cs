@@ -39,7 +39,7 @@ public sealed class HousePartsTests
         },
     };
 
-    private static (VoxelWorld World, StampedHouse House) Stamped(HouseStyle style)
+    private static (VoxelWorld World, Stamp House) Stamped(HouseStyle style)
     {
         var world = new VoxelWorld();
         return (world, LaidHouse.Into(world, new BuildingPlan(ColumnRect.FromSize(0, 0, 13, 13)), FloorY, style));
@@ -49,7 +49,7 @@ public sealed class HousePartsTests
     public async Task Each_block_stands_under_one_part_and_no_block_is_left_out()
     {
         var (world, house) = Stamped(Whole);
-        var blocks = house.Stamp.Walk(Hall).SelectMany(owned => owned.Part.Blocks).ToList();
+        var blocks = house.Walk(Hall).SelectMany(owned => owned.Part.Blocks).ToList();
 
         await Assert.That(blocks.Select(block => (block.X, block.Y, block.Z)).Distinct().Count()).IsEqualTo(blocks.Count);
         await Assert.That(blocks.All(block => world.GetBlock(block.X, block.Y, block.Z) == (block.Id, block.Data))).IsTrue();
@@ -71,7 +71,7 @@ public sealed class HousePartsTests
     [Arguments(StampParts.Porch, Blocks.OakFence)]
     public async Task A_part_holds_the_blocks_its_style_names(string part, int block)
     {
-        var laid = Stamped(Whole).House.Stamp.Walk(Hall).Where(owned => owned.Part.Blocks.Any(set => set.Id == block)).Select(owned => owned.Part.Name).ToList();
+        var laid = Stamped(Whole).House.Walk(Hall).Where(owned => owned.Part.Blocks.Any(set => set.Id == block)).Select(owned => owned.Part.Name).ToList();
 
         await Assert.That(laid).Contains(part);
         await Assert.That(laid.Except([part, StampParts.Porch])).IsEmpty().Because("only the porch borrows the material of another part");
@@ -82,7 +82,7 @@ public sealed class HousePartsTests
     {
         var world = new VoxelWorld();
         var record = new WorldProvenance();
-        Placer.Lay(world, record, Stamped(Whole).House.Stamp.As(StampParts.House), new Placement(default, new Height.Absolute(0)), Hall);
+        Placer.Lay(world, record, Stamped(Whole).House.As(StampParts.House), new Placement(default, new Height.Absolute(0)), Hall);
 
         var roof = record.BlocksOf(Hall, $"{StampParts.House}/{StampParts.Roof}");
         await Assert.That(roof).IsNotEmpty();

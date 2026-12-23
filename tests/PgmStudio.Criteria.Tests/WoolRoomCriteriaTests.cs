@@ -41,12 +41,13 @@ public sealed class WoolRoomCriteriaTests
         foreach (var (room, x0) in new[] { (onGround, 0), (onVoid, 10) })
         {
             record.LayRect(x0, 0, x0 + 4, 4, 10, 10, room);
-            record.LayRect(x0, 0, x0 + 1, 0, 11, 14, room);
-            record.LayRect(x0 + 3, 0, x0 + 4, 0, 11, 14, room);
-            record.Lay(x0 + 2, 0, 13, 14, room);
-            record.LayRect(x0, 4, x0 + 4, 4, 11, 14, room);
-            record.LayRect(x0, 1, x0, 3, 11, 14, room);
-            record.LayRect(x0 + 4, 1, x0 + 4, 3, 11, 14, room);
+            record.LayRect(x0, 0, x0 + 1, 0, 11, 14, room, "house/wall");
+            record.LayRect(x0 + 3, 0, x0 + 4, 0, 11, 14, room, "house/wall");
+            record.Lay([(x0 + 2, 0)], 13, 14, room, "house/wall");
+            record.Clear([(x0 + 2, 0)], 11, 12, room, StampParts.HouseDoor);
+            record.LayRect(x0, 4, x0 + 4, 4, 11, 14, room, "house/wall");
+            record.LayRect(x0, 1, x0, 3, 11, 14, room, "house/wall");
+            record.LayRect(x0 + 4, 1, x0 + 4, 3, 11, 14, room, "house/wall");
             record.LayRect(x0, 0, x0 + 4, 4, 15, 15, room);
             places.UnionWith(Enumerable.Range(x0 + 1, 3).SelectMany(x => Enumerable.Range(1, 3).Select(z => new WalkPlace(x, z, 11))));
             places.Add(new WalkPlace(x0 + 2, 0, 11));
@@ -69,12 +70,13 @@ public sealed class WoolRoomCriteriaTests
         foreach (var (room, x0) in new[] { (onGround, 0), (onVoid, 10) })
         {
             record.LayRect(x0, 0, x0 + 4, 4, 10, 10, room);
-            record.LayRect(x0, 0, x0 + 1, 0, 11, 14, room);
-            record.LayRect(x0 + 3, 0, x0 + 4, 0, 11, 14, room);
-            record.Lay(x0 + 2, 0, 13, 14, room);
-            record.LayRect(x0, 4, x0 + 4, 4, 11, 14, room);
-            record.LayRect(x0, 1, x0, 3, 11, 14, room);
-            record.LayRect(x0 + 4, 1, x0 + 4, 3, 11, 14, room);
+            record.LayRect(x0, 0, x0 + 1, 0, 11, 14, room, "house/wall");
+            record.LayRect(x0 + 3, 0, x0 + 4, 0, 11, 14, room, "house/wall");
+            record.Lay([(x0 + 2, 0)], 13, 14, room, "house/wall");
+            record.Clear([(x0 + 2, 0)], 11, 12, room, StampParts.HouseDoor);
+            record.LayRect(x0, 4, x0 + 4, 4, 11, 14, room, "house/wall");
+            record.LayRect(x0, 1, x0, 3, 11, 14, room, "house/wall");
+            record.LayRect(x0 + 4, 1, x0 + 4, 3, 11, 14, room, "house/wall");
             record.LayRect(x0, 0, x0 + 4, 4, 15, 15, room);
             places.UnionWith(Enumerable.Range(x0 + 1, 3).SelectMany(x => Enumerable.Range(1, 3).Select(z => new WalkPlace(x, z, 11))));
             places.Add(new WalkPlace(x0 + 2, 0, 11));

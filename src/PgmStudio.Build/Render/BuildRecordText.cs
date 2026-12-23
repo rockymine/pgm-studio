@@ -17,7 +17,7 @@ public static class BuildRecordText
         foreach (var step in provenance.Steps)
         {
             var (laid, coloured, removed) = (step.Laid.SelectMany(part => part.Columns).ToList(),
-                step.Coloured.SelectMany(part => part.Columns).ToList(), step.Removed.ToList());
+                step.Coloured.SelectMany(part => part.Columns).ToList(), step.Removed.SelectMany(part => part.Columns).ToList());
             var all = laid.Concat(coloured).Concat(removed).ToList();
             var over = ColumnRect.Around(all.Select(column => column.Key));
             written.AppendLine($"{step.Index + 1,3}  {step.Stage,-11}  {step.Operation,-7}  {step.Name,-40} "

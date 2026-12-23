@@ -50,7 +50,7 @@ public static class Losses
         }
         foreach (var step in record.Steps)
         {
-            foreach (var (cell, courses) in step.Removed) TakeAt(cell, step, Taken.Removed, courses);
+            foreach (var (cell, courses) in step.Removed.SelectMany(part => part.Columns)) TakeAt(cell, step, Taken.Removed, courses);
             foreach (var (part, columns) in step.Laid)
                 foreach (var (cell, courses) in columns)
                 {

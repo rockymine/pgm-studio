@@ -86,17 +86,18 @@ public sealed class SpawnCriteriaTests
         for (var x = 0; x <= 4 + ahead; x++)
             for (var z = -beside; z <= 4 + beside; z++) world.SetBlock(x, 0, z, Blocks.Bedrock);
         record.LayRect(0, 0, 4, 4, 9, 9, spawn);
-        record.LayRect(4, 2, 4, 2, 13, 13, spawn);
-        record.LayRect(0, 0, 4, 0, 10, 12, spawn);
-        record.LayRect(0, 4, 4, 4, 10, 12, spawn);
-        record.LayRect(0, 1, 0, 3, 10, 12, spawn);
-        record.LayRect(4, 1, 4, 1, 10, 12, spawn);
-        record.LayRect(4, 3, 4, 3, 10, 12, spawn);
+        record.LayRect(4, 2, 4, 2, 13, 13, spawn, "house/wall");
+        record.LayRect(0, 0, 4, 0, 10, 12, spawn, "house/wall");
+        record.LayRect(0, 4, 4, 4, 10, 12, spawn, "house/wall");
+        record.LayRect(0, 1, 0, 3, 10, 12, spawn, "house/wall");
+        record.LayRect(4, 1, 4, 1, 10, 12, spawn, "house/wall");
+        record.LayRect(4, 3, 4, 3, 10, 12, spawn, "house/wall");
+        record.Clear([(4, 2)], 10, 12, spawn, StampParts.HouseDoor);
         if (eaves)
         {
-            record.LayRect(-1, 0, -1, 4, 9, 9, spawn, StampParts.Foundation);
-            record.LayRect(-1, 0, -1, 4, 13, 13, spawn, StampParts.Roof);
-            record.LayRect(-1, 4, -1, 4, 12, 12, spawn, StampParts.PostAndBeam);
+            record.LayRect(-1, 0, -1, 4, 9, 9, spawn, StampParts.HouseFoundation);
+            record.LayRect(-1, 0, -1, 4, 13, 13, spawn, "house/roof");
+            record.LayRect(-1, 4, -1, 4, 12, 12, spawn, "house/postAndBeam");
         }
         var places = Enumerable.Range(-1, 6 + ahead).SelectMany(x => Enumerable.Range(-beside, 5 + 2 * beside).Select(z => new WalkPlace(x, z, 10))).ToHashSet();
         var ground = new WalkGround(places, new HashSet<WalkPlace>(), ColumnRect.FromSize(-1, -beside, 6 + ahead, 5 + 2 * beside),

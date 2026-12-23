@@ -26,7 +26,7 @@ public sealed class LossesTests
     {
         var record = Standing();
         record.Lay(1, 0, 10, 10, House);
-        record.AddStep(new BuildStep(BuildStages.Caves, BuildOperations.Change, Road) { Removed = RecordFixtures.Courses([(2, 0)], 11, 11) });
+        record.AddStep(new BuildStep(BuildStages.Caves, BuildOperations.Change, Road) { Removed = [new StepPart(null, RecordFixtures.Courses([(2, 0)], 11, 11))] });
         record.Paint([(3, 0)], 11, 11, "moss");
 
         await Assert.That(Of(record, Boulder)).IsEquivalentTo(new[]

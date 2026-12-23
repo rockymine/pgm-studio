@@ -15,6 +15,7 @@ namespace PgmStudio.Export.Tests;
 
 using Dict = Dictionary<string, object?>;
 using PgmStudio.World;
+using PgmStudio.Tests;
 
 /// <summary>
 /// The ground a built board is walked over is the world the export writes: what stands in it is what a player
@@ -128,10 +129,28 @@ public sealed class BuiltWalkTests
     {
         var built = BuiltWorlds.Of(Plate, Intent());
 
-        var doors = built.WoolDoors!;
+        var doors = BuiltWalk.WoolDoors(built).ToList();
         await Assert.That(doors.Count).IsGreaterThan(0);
         await Assert.That(doors.All(block => built.World.GetBlock(block.X, block.Y, block.Z).Id == Blocks.StainedGlassPane))
             .IsTrue().Because("the built-in wool room fills its doorway with panes");
+    }
+
+    /// <summary>A spawn's doorway stands open and a wool room's is filled; the record names both.</summary>
+    [Test]
+    public async Task Each_doorway_is_read_as_the_house_was_cut_and_opens_outward()
+    {
+        var built = BuiltWorlds.Of(Plate, Intent());
+        var rooms = built.Provenance.PiecesLaying("house/wall").Where(piece => piece.Id.Kind is PieceKinds.Spawn or PieceKinds.WoolRoom).ToList();
+        await Assert.That(rooms.Select(room => room.Id.Kind).Distinct().Count()).IsEqualTo(2);
+
+        foreach (var room in rooms)
+        {
+            var doors = RoomFloor.Doors(built.Provenance, new Subject(room.Id));
+            var walls = Columns.Of(built.Provenance.PlacesOf(room.Id, StampParts.HouseRing).Keys.Select(cell => (Column)cell)).Bounds;
+            await Assert.That(doors.Count).IsGreaterThan(0).Because($"{room.Id}");
+            await Assert.That(doors.All(door => walls.Contains(door.Door.Cell) && !walls.Contains(door.Out))).IsTrue();
+            await Assert.That(doors.All(door => built.World.GetBlock(door.Door.X, door.Door.Y - 1, door.Door.Z).Id != Blocks.Air)).IsTrue();
+        }
     }
 
     /// <summary>A room sealed under a roof with nothing over it to climb onto, its doorway three panes high: the
@@ -153,13 +172,13 @@ public sealed class BuiltWalkTests
                 // A ceiling over the whole board at the room's roof, so no wall is climbed over.
                 world.SetBlock(x, 13, z, Blocks.Bedrock);
             }
-        var doors = new HashSet<(int X, int Y, int Z)>();
+        var record = new WorldProvenance();
+        var room = new Piece(new PieceId(PieceKinds.WoolRoom, "blue", 0), new Placement(new Frame((8, 0)), new Height.Absolute(8)));
+        record.List(room);
+        record.LayRect(5, -1, 5, 1, 8, 10, room.Id, StampParts.HouseDoor);
         for (var z = -1; z <= 1; z++)
             for (var y = 8; y <= 10; y++)
-            {
                 world.SetBlock(5, y, z, Blocks.StainedGlassPane, 14);
-                doors.Add((5, y, z));
-            }
         var intent = new MapIntent
         {
             Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
@@ -168,10 +187,10 @@ public sealed class BuiltWalkTests
         };
         var doc = Doc();
         IntentGenerator.Apply(doc, intent);
-        var built = new BuiltWorld(world, -15, 8, 0, Standing.Stated(intent), new WorldProvenance(), RoomShells.BuiltIn, WoolDoors: doors);
+        var built = new BuiltWorld(world, -15, 8, 0, Standing.Stated(intent), record, RoomShells.BuiltIn);
 
         await Assert.That(Traversability.Check(doc, BuiltWalk.Ground(built, doc)).Connected).IsTrue();
-        await Assert.That(Traversability.Check(doc, BuiltWalk.Ground(built with { WoolDoors = null }, doc)).Connected)
+        await Assert.That(Traversability.Check(doc, BuiltWalk.Ground(built with { Provenance = new WorldProvenance() }, doc)).Connected)
             .IsFalse().Because("with its door read as wall the room is sealed");
 
         NoBreakingIn(doc, 5, -1, 5, 1);
