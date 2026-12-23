@@ -1,4 +1,5 @@
 using PgmStudio.Build.Builder;
+using PgmStudio.Criteria;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Vocabulary;
 
@@ -29,7 +30,7 @@ public sealed class DressingRulesTests
         var passAround = RuleCatalog.Read([typeof(DressingRules).Assembly])
             .Single(rule => rule.Rule == DressingRules.PassAround);
 
-        await Assert.That(passAround.Means).Contains($"less than {DressingLimits.PassAroundWidth} blocks wide");
+        await Assert.That(passAround.Means).Contains($"less than {PastCriteria.WideLeast} blocks wide");
         await Assert.That(passAround.Fix).IsNotNull();
     }
 

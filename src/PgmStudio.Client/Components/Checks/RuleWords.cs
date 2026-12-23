@@ -61,9 +61,8 @@ public static partial class RuleWords
     public static readonly IReadOnlyList<(string Rule, string Asks)> Reachability =
     [
         ("WX6", "One piece: can a door be cut into this room?"),
-        ("PL9", "The whole plan: can a spawn reach this wool?"),
-        ("EX1", "The built ground: is it all connected?"),
-        ("DR-PASS", "One building: does it leave 8 blocks to get past?"),
+        ("EX1", "The built ground: does every team reach every spawn and goal?"),
+        ("DR-PASS", "One building: does it leave a way past 8 blocks wide?"),
         ("DR-SLOPE", "One building: is its footprint level enough?"),
     ];
 

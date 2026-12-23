@@ -4,7 +4,7 @@ using PgmStudio.Vocabulary;
 namespace PgmStudio.Contracts;
 
 /// <summary>One rule, as <c>GET /api/rules</c> answers it.</summary>
-/// <param name="Rule">The stable id a finding carries, such as <c>PL9</c>.</param>
+/// <param name="Rule">The stable id a finding carries, such as <c>EX1</c>.</param>
 /// <param name="Family">The letters of the id, which say what the rule is about.</param>
 /// <param name="Owner">The constant that declares the rule.</param>
 /// <param name="Means">What the rule finds wrong, in one sentence.</param>

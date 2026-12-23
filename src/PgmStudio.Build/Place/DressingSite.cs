@@ -14,16 +14,14 @@ public sealed class DressingSite
     private readonly List<PropClip> clips = [];
     private readonly Dictionary<string, int> counts = new(StringComparer.Ordinal);
     private readonly Lazy<WayThrough?> ways;
-    private readonly Lazy<IReadOnlyDictionary<Footing, Footing>> groups;
 
-    /// <summary>The site of the props among <paramref name="pieces"/> on the ground <paramref name="context"/> reads.</summary>
-    public DressingSite(VoxelWorld world, WorldProvenance log, DressingContext context, IReadOnlyList<Piece> pieces)
+    /// <summary>The site of the props on the ground <paramref name="context"/> reads.</summary>
+    public DressingSite(VoxelWorld world, WorldProvenance log, DressingContext context)
     {
         (World, Log, Context) = (world, log, context);
         claims = new GroundClaims(log, layer => layer.Length > 0 ? context.SurfaceByLayer?.GetValueOrDefault(layer) : context.SurfaceTop,
             RulePolicy.Minimal ? 0 : DressingLimits.StructureClearance, context.Things);
         ways = new(context.Ways);
-        groups = new(() => HouseOperations.Groups(pieces));
         Answers.AddRange(PropAnswers.Stranded(context));
     }
 
@@ -53,9 +51,6 @@ public sealed class DressingSite
 
     /// <summary>The ways between the board's waypoints, or null on ground without any.</summary>
     public WayThrough? Ways => ways.Value;
-
-    /// <summary>The group of near buildings each building's footing belongs to.</summary>
-    public IReadOnlyDictionary<Footing, Footing> Groups => groups.Value;
 
     /// <summary>Who holds which ground, as the asking copies see it.</summary>
     public GroundClaims.LayerClaims Claims<T>(PropCopies<T> copies, string? part = null) where T : PlacedProp =>

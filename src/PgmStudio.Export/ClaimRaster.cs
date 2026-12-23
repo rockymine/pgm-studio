@@ -1,3 +1,4 @@
+using PgmStudio.Build;
 using PgmStudio.Geom;
 using System.Text;
 using PgmStudio.Geom.Algorithms;
@@ -100,8 +101,7 @@ public static class ClaimRaster
         depth = Math.Max(1, depth);
         var near = NearRoute(grid, standoff);
         var after = ReaderTable.PlaceOfProp(kind) ?? int.MaxValue;
-        // Only a building has a way past to leave; a tree is asked nothing about its flanks.
-        var standing = kind == "house" ? Standing(grid) : null;
+        var building = kind == PieceKinds.House ? Crowded(grid) : null;
         // …and only a tree is asked what it is rooted in (DR-ROOT), at its trunk, which is the whole of its
         // footprint. Null where the caller has no world to read the surface block out of.
         var rooted = kind == "tree" ? roots : null;
@@ -115,11 +115,10 @@ public static class ClaimRaster
             for (var column = 0; column < grid.Width; column++)
             {
                 if (grid.Rows[row][column] == ' ') { line[column] = ' '; continue; }
-                var stopped = Stops(grid, near, after, standing is not null, PlacedProp.RestsItsEdgeOnRoutesOf(kind),
+                var stopped = Stops(grid, near, after, building, PlacedProp.RestsItsEdgeOnRoutesOf(kind),
                                     kind == "tree", column, row, width, depth)
-                    ?? (standing is not null && level is not null && !Levels(grid, level, column, row, width, depth)
+                    ?? (building is not null && level is not null && !Levels(grid, level, column, row, width, depth)
                         ? DressingRules.SiteNotLevel : null)
-                    ?? (standing is null ? null : Blocked(grid, standing, column, row, width, depth))
                     ?? (rooted is null || rooted(grid.MinX + column, grid.MinZ + row)
                         ? null : DressingRules.TreeOnBareGround);
                 if (stopped is null) { line[column] = '1'; seats++; continue; }
@@ -130,12 +129,12 @@ public static class ClaimRaster
         }
 
         List<string> unasked = kind == "tree" ? [DressingRules.TreesTouch]
-            : standing is null ? []
-            : level is null ? [DressingRules.RouteCrossed, DressingRules.WayThrough, DressingRules.SiteNotLevel]
-            : [DressingRules.RouteCrossed, DressingRules.WayThrough];
+            : building is null ? []
+            : level is null ? [DressingRules.RouteCrossed, DressingRules.WayThrough, DressingRules.PassAround, DressingRules.SiteNotLevel]
+            : [DressingRules.RouteCrossed, DressingRules.WayThrough, DressingRules.PassAround];
         return new Seating(grid.MinX, grid.MinZ, grid.Width, grid.Height, rows, kind, standoff, width, depth,
             seats, [.. refused.OrderByDescending(entry => entry.Value).Select(entry => new Because(entry.Key, entry.Value))],
-            unasked, standing is null ? null : level?.Limit);
+            unasked, building is null ? null : level?.Limit);
     }
 
     /// <summary>Whether the box anchored here is level enough for the style to stand on — the pass's own
@@ -154,14 +153,7 @@ public static class ClaimRaster
                 yield return (minX + dx, minZ + dz);
     }
 
-    /// <summary>The rule that turns this anchor away, or null where the whole footprint seats.
-    /// <paramref name="after"/> is the asked kind's place in the pass's order: a cell claimed by a kind that
-    /// places later is free ground for this one, because on the next pass that prop meets this claim rather
-    /// than the other way round. A <paramref name="building"/> is asked what the pass asks a building: a goal's
-    /// clearance and a door's approach, and no other ring of the keep-out mask; and it is raised over paving,
-    /// which is the road it is reached by. A <paramref name="tree"/> passes over another tree's cells, since the
-    /// pass holds two trees apart by their blocks (<c>DR-TOUCH</c>) and not by the ground.</summary>
-    private static string? Stops(Grid grid, bool[] near, int after, bool building, bool edgeOnRoutes, bool tree,
+    private static string? Stops(Grid grid, bool[] near, int after, Columns? building, bool edgeOnRoutes, bool tree,
         int column, int row, int width, int depth)
     {
         for (var dz = 0; dz < depth; dz++)
@@ -174,8 +166,8 @@ public static class ClaimRaster
                 {
                     GoalClearance => ObjectiveRules.PropInClearance,
                     DoorApproach => DressingRules.KeptClear,
-                    SpawnKeepOut or WoolRoomKeepOut or StructureKeepOut => building ? null : DressingRules.KeptClear,
-                    Route when building => null,
+                    SpawnKeepOut or WoolRoomKeepOut or StructureKeepOut => building is not null ? null : DressingRules.KeptClear,
+                    Route when building is not null => null,
                     Tree when tree => null,
                     Route when edgeOnRoutes => dx == 0 || dz == 0 || dx == width - 1 || dz == depth - 1
                         ? null : DressingRules.RoadStandoff,
@@ -183,41 +175,21 @@ public static class ClaimRaster
                     _ when held != Free && Places(held.Value) <= after => DressingRules.GroundTaken,
                     _ => null,
                 };
+                if (building?.Contains(x, z) == true) stopped ??= DressingRules.GroundTaken;
                 stopped ??= near[z * grid.Width + x] ? DressingRules.RoadStandoff : null;
                 if (stopped is not null) return stopped;
             }
         return null;
     }
 
-    /// <summary>How far a roof reaches past the walls under it, at the least — the eave every style has
-    /// whatever it states, which is what the footprint asked about here is grown by.</summary>
     private const int Eave = 1;
 
-    /// <summary>The buildings already on the board, grouped among themselves: every run of
-    /// <see cref="Structure"/> cells is one building's stamped extent, since two of them are never adjacent
-    /// (a building holds a ring beyond its stamp, and a second stamping into it is <c>DR-CLAIM</c>). Read once
-    /// per board rather than once per anchor.</summary>
-    private static List<Footing> Standing(Grid grid)
+    private static Columns Crowded(Grid grid)
     {
-        var built = new List<(int X, int Z)>();
-        for (var row = 0; row < grid.Height; row++)
-        for (var column = 0; column < grid.Width; column++)
-            if (At(grid.Rows[row][column]) == Structure) built.Add((column, row));
+        return Held(Structure).Grown(Eave + DressingLimits.StructureClearance, Neighbours.Eight).Union(Held(Fluid).Grown(Eave, Neighbours.Eight));
 
-        var footings = Columns.Of(built.Select(cell => (Column)cell)).Components().Select(stamp => stamp.Bounds)
-            .Select(stamp => Footing.OfStamp(stamp.MinX, stamp.MinZ, stamp.LastX, stamp.LastZ, Eave)).ToList();
-        return [.. Passage.Grouped(footings).Select(pair => pair.Group).Distinct()];
-    }
-
-    /// <summary>The rule a building anchored here breaks by leaving no way past itself, it and whatever it
-    /// stands with, or null. The footprint asked about is the <b>walls</b>; the passage is measured from the roof
-    /// over them, which is the extent the pass judges.</summary>
-    private static string? Blocked(Grid grid, IReadOnlyList<Footing> standing, int column, int row, int width, int depth)
-    {
-        var candidate = Footing.OfWalls(column, row, column + width - 1, row + depth - 1, Eave);
-        return Passage.Blocks(Passage.JoinedTo(candidate, standing),
-            (x, z) => x >= 0 && x < grid.Width && z >= 0 && z < grid.Height && grid.Rows[z][x] != ' ',
-            (x, z) => x >= 0 && x < grid.Width && z >= 0 && z < grid.Height && At(grid.Rows[z][x]) == Structure);
+        Columns Held(int kind) => Columns.Of(Box(0, 0, grid.Width, grid.Height)
+            .Where(cell => At(grid.Rows[cell.Z][cell.X]) == kind).Select(cell => (Column)cell));
     }
 
     private static int Places(int claimedClass) => ReaderTable.PlaceOfProp(claimedClass switch

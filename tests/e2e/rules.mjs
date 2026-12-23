@@ -13,12 +13,12 @@ const browser = await openBrowser();
 const page = await newPage(browser);
 
 checks.section("the rules page opens on the rule it is asked for");
-await page.goto(`${BASE}/rules?rule=PL9`, { waitUntil: "networkidle", timeout: 30000 });
+await page.goto(`${BASE}/rules?rule=EX1`, { waitUntil: "networkidle", timeout: 30000 });
 const selected = page.locator('.rules-row[aria-selected="true"]');
 await selected.waitFor({ timeout: 20000 });
-checks.add("PL9 is the selected row", ((await selected.locator(".rules-row-id").textContent()) ?? "").trim() === "PL9");
+checks.add("EX1 is the selected row", ((await selected.locator(".rules-row-id").textContent()) ?? "").trim() === "EX1");
 const title = ((await page.locator(".rules-d-title b").textContent()) ?? "").trim();
-checks.add("and the rule shown", title === "PL9", title);
+checks.add("and the rule shown", title === "EX1", title);
 const action = ((await page.locator(".rules-d-act b").textContent()) ?? "").trim();
 checks.add("its category reads as the action it asks for", action === "Make it playable", action);
 

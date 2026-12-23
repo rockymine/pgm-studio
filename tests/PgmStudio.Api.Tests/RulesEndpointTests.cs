@@ -216,7 +216,7 @@ public sealed class RulesEndpointTests
     /// <summary>
     /// <b>The escalation as a query.</b> <c>refusals.md</c> § <i>One question, asked at every grain</i> says
     /// reachability is asked at five grains by four gates and that nothing but that paragraph says so. Asking
-    /// for the two concerns answers the plan half of it — <c>WX6</c> over one piece and <c>PL9</c> over the
+    /// for the two concerns answers the plan half of it — <c>WX6</c> over one piece and <c>CT14</c> over the
     /// whole board — and leaves out the two that ask it of built ground.
     /// </summary>
     [Test]
@@ -225,7 +225,7 @@ public sealed class RulesEndpointTests
         var both = (await RulesAsync("?concerns=objective&concerns=board")).Select(rule => rule.Rule).ToList();
 
         await Assert.That(both).Contains("WX6");
-        await Assert.That(both).Contains("PL9");
+        await Assert.That(both).Contains("CT14");
         await Assert.That(both).DoesNotContain("EX1");        // the built world, not the board
         await Assert.That(both).DoesNotContain("PC-C");       // the board, but not an objective
     }

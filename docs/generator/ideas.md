@@ -311,7 +311,7 @@ layout as the board that shows the over-warning is gone. They build on
 - **G301 — `CT12` measures a strait no build region spans.** `PieceInterfaces.IslandGaps`
   (`PieceInterfaces.cs:104`) pairs two landmasses only where one build region touches both, so two team sides
   whose build regions each stop short of the gap are no pair and the strait goes unmeasured — a 2-block gap on a
-  rot_180 board raised no `CT12` (`PL9` refused it). Pair the two team sides of a two-team wool board whatever the
+  rot_180 board raised no `CT12` (only the walk refused it). Pair the two team sides of a two-team wool board whatever the
   build regions do, and keep the region test for `direct` alone. Lands with `G285`'s one measure if that comes
   first. `docs/generator/rules-history.md`.
 

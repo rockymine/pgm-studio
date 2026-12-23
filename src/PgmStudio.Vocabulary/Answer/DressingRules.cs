@@ -11,16 +11,15 @@ public static class DressingRules
     [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.Terrain)]
     public const string RoadStandoff = "DR-ROAD";
 
-    /// <summary>The passage along a side of a building or group of buildings is less than 8 blocks wide, and the
-    /// side is not against the coast.</summary>
-    /// <remarks>Either move the building in <c>dressing.props</c> until the passage along each side is at least 8
+    /// <summary>The way of a team past a building is less than 8 blocks wide, and no wider way is left.</summary>
+    /// <remarks>Either move the building in <c>dressing.props</c> until the way past one of its sides is at least 8
     /// blocks wide, or add a shape to <c>shapes</c> that widens the ground along the side.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Structure, RuleConcern.Feature, RuleConcern.Terrain)]
     public const string PassAround = "DR-PASS";
 
-    /// <summary>A building or group of buildings touches the coast on two facing sides.</summary>
-    /// <remarks>Move the building in <c>dressing.props</c> until the passage along one of the two sides is at
-    /// least 8 blocks wide.</remarks>
+    /// <summary>A building stands across the way of a team, and the way round it asks for more placed
+    /// blocks.</summary>
+    /// <remarks>Move the building in <c>dressing.props</c> until ground is left beside one of its sides.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Structure, RuleConcern.Feature, RuleConcern.Terrain)]
     public const string SpansTheLand = "DR-SPAN";
 
