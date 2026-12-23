@@ -483,11 +483,6 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   sections, or `VoxelWorld`'s own — so a built world is read where it stands; measure a board's `report` before
   and after. `docs/world-scan/read-backs.md`.
 
-- [ ] **WE265 — A cave grows the mushrooms it draws.** `CaveRecipes.Dressing` draws a mushroom on 1.5% of the floor, and
-  wherever the space over it is open too, a loose block of floor material lies there instead. The eleven stored boards with
-  a cave hold 86 loose blocks and 10 mushrooms, one of them in tour-fell at (-35, 22, -6). Either the mushroom grows, or the
-  loose block is meant and gets its own share. It changes stored boards, so show the author pictures first.
-  `docs/tools/sketch.md`.
 - [ ] **WE268 — One step asks the masks.** `OverlayOperations.Covers` and `Placer.LayMasked` walk the same masks in two
   places. Lay a cover through the placer, or give both one step that answers which blocks land.
 - [ ] **WE269 — The settings of a cave are data.** `CarveGround` and `CaveDressingSettings.SampleOf` are functions inside
