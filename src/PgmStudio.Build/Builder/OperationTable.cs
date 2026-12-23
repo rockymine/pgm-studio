@@ -48,15 +48,15 @@ public static class OperationTable
         Each<CarveSpec>(PieceKinds.Carve, BuildStages.Caves, BuildOperations.Change, CarveOperations.Carve),
         Each<StackedWater>(PieceKinds.Fluid, BuildStages.Fluids, BuildOperations.Lay, (site, piece, water) => FluidOperations.StackWater(site.Dressing, piece, water)),
         Dressed<FluidProp>(PieceKinds.Fluid, BuildStages.Fluids, BuildOperations.Lay, FluidOperations.Fluid),
-        Dressed<StrokeProp>(PieceKinds.Stroke, BuildStages.Populate, BuildOperations.Overlay, StrokeOperations.Stroke),
+        Covering<StrokeProp>(PieceKinds.Stroke, StrokeOverlay.Of),
         Together<HouseProp>(PieceKinds.House, BuildStages.Populate, BuildOperations.Place, HouseOperations.House),
         Seated<ChestProp>(PieceKinds.Chest),
         Seated<BoulderProp>(PieceKinds.Boulder),
         Seated<TreeProp>(PieceKinds.Tree),
         Seated<SchematicProp>(PieceKinds.Schematic),
-        Dressed<FloraProp>(PieceKinds.Flora, BuildStages.Populate, BuildOperations.Overlay, FloraOperations.Flora),
+        Covering<FloraProp>(PieceKinds.Flora, FloraOverlay.Of),
         Seated<CloudProp>(PieceKinds.Cloud),
-        Whole<MapPaint>(PieceKinds.Snow, BuildStages.Populate, BuildOperations.Overlay, SnowOperations.Snow),
+        Overlaid<MapPaint>(PieceKinds.Snow, SnowOverlay.Of),
         Laid<Intent.ObserverIntent>(PieceKinds.Observer, BuildStages.Populate),
         Whole<MapPaint>(PieceKinds.Soil, BuildStages.Populate, BuildOperations.Change, (site, _) =>
         {
@@ -92,6 +92,15 @@ public static class OperationTable
 
     private static OperationRow Whole<T>(string word, string stage, string operation, Action<BuildSite, T> run) =>
         new(word, stage, operation, typeof(T), (site, pieces) => run(site, (T)pieces[0].Settings!));
+
+    private static OperationRow Overlaid<T>(string word, Func<BuildSite, IReadOnlyList<Piece>, IEnumerable<GroundCover>> covers) =>
+        new(word, BuildStages.Populate, BuildOperations.Overlay, typeof(T), (site, pieces) =>
+        {
+            foreach (var cover in covers(site, pieces)) OverlayOperations.Lay(site, cover);
+        });
+
+    private static OperationRow Covering<T>(string word, Func<DressingSite, PropCopies<T>, IEnumerable<GroundCover>> covers) where T : PlacedProp =>
+        Overlaid<T>(word, (site, pieces) => covers(site.Dressing, new PropCopies<T>((T)pieces[0].Settings!, pieces)));
 
     private static OperationRow Dressed<T>(string word, string stage, string operation, Action<DressingSite, PropCopies<T>> run) where T : PlacedProp =>
         Together<T>(word, stage, operation, (site, copies) => run(site.Dressing, copies));

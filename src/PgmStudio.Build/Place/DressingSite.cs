@@ -68,6 +68,14 @@ public sealed class DressingSite
         Count(copies.Id.Kind, placed.Count);
     }
 
+    /// <summary>Counts the columns an overlay covered, and keeps those of a road.</summary>
+    public void Cover(Piece piece, IReadOnlyList<Column> covered, string? part)
+    {
+        if (covered.Count > 0) Raise(piece, listed: false);
+        Count(piece.Id.Kind, covered.Count);
+        if (part == StampParts.Paving && covered.Count > 0) Roads.Add((piece.Id.Unit, covered));
+    }
+
     /// <summary>Notes that <paramref name="piece"/> stands, and lists it in the log where it is <paramref name="listed"/>.</summary>
     public void Raise(Piece piece, bool listed = true)
     {

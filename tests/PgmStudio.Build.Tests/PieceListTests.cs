@@ -3,6 +3,7 @@ using PgmStudio.Build.Builder;
 using PgmStudio.Build.Brushes;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Lay;
+using PgmStudio.Build.Overlay;
 using PgmStudio.Build.Paint;
 using PgmStudio.Build.Painting;
 using PgmStudio.Build.Reading;

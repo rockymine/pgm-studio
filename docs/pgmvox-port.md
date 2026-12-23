@@ -259,7 +259,7 @@ does is not ported again.
 | Undersides of floating land | `Geom/Relief/Underside` | nothing; a layer's `underside` states it | — |
 | Cumulus clouds in white glass | `CloudProp`, `CloudShapes` | the four puff shapes laid as lobe data, in white stained glass at the heart, light grey beneath and plain glass at the rim | — |
 | Boulders | four forms, each parts of one boulder brush (`Geom.Boulder`), built by `BoulderRecipe` and placed by `PropOperations`; every rock laid at the slope's angle up to 45°, stray blocks pruned on every form; steeper ground is a face where `DR-STEEP` declines any boulder | the brush (`ground/arceon.py` `rock`, `icosphere_arceon`) and the laying (`stepwise/rocks.py` `lie_on`, `prune`) are ported; `arceon.py` stays until the stepwise Python goes | `WE191` |
-| Snow | the `snow` stage (`SnowCover`) and the criteria `snow carried` and `snow shallow`; no crown snow | `terrain.smooth_snow` and the snow line of `lay`, as a finish step on ground only; crown snow only as a single layer | — |
+| Snow | the `snow` stage (`SnowOverlay`) and the criteria `snow carried` and `snow shallow`; no crown snow | `terrain.smooth_snow` and the snow line of `lay`, as a finish step on ground only; crown snow only as a single layer | — |
 | Paint by place | a paint rule held near a modifier or a place (`near.place`) | the same limit, by a place | — |
 | Small-patch removal | the patch floor (`SurfacePatches`) | patches under about 12 columns dropped after the cut; on a stepwise board 186 pieces of dirt became 11 patches of nearly the same area | — |
 | Paint and route records | landed | entries of the build record, so rocks and trees read where paint and paths went | `WE183` |
