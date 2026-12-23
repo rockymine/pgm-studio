@@ -2231,4 +2231,59 @@ public sealed class HouseStamperTests
 
         await Assert.That(open).IsEmpty();
     }
+
+    private static HouseDesign Joined(int hallDepth, int wingWidth, int hallStoreys, bool projects, RoofForm form, out VoxelWorld world)
+    {
+        var style = Stairs with { Roof = Stairs.Roof with { Form = form }, Storeys = [new Storey(), new Storey()] };
+        var plan = new BuildingPlan([
+            new Wing(ColumnRect.FromSize(0, 0, 17, hallDepth), new WingSpec(StoreysHigh: hallStoreys, Ridge: RidgeAxis.AlongX)),
+            new Wing(ColumnRect.FromSize(5, hallDepth, wingWidth, 8), new WingSpec(Ridge: RidgeAxis.AlongZ, Projects: projects))]);
+        world = new VoxelWorld();
+        LaidHouse.Into(world, plan, FloorY, style);
+        return new HouseDesign(new StatedHouse(plan, FloorY, style));
+    }
+
+    /// <summary>The attic under a wing's ridge, filled outward from its middle, never reaches the open air.</summary>
+    [Test]
+    [Arguments(8, 6, 1, false, RoofForm.Gable)]
+    [Arguments(8, 6, 1, true, RoofForm.Gable)]
+    [Arguments(7, 9, 2, false, RoofForm.Gable)]
+    [Arguments(8, 6, 2, false, RoofForm.Saltbox)]
+    [Arguments(8, 7, 2, false, RoofForm.Gable)]
+    public async Task The_attic_of_a_wing_is_closed_where_it_meets_its_hall(int hallDepth, int wingWidth, int hallStoreys, bool projects, RoofForm form)
+    {
+        var house = Joined(hallDepth, wingWidth, hallStoreys, projects, form, out var world);
+        var start = (At: new Column(5 + wingWidth / 2, hallDepth + 4), Y: house.Roof.Wings[1].WallTop + 1);
+        var (seen, edge) = (new HashSet<(Column At, int Y)> { start }, new Queue<(Column At, int Y)>([start]));
+        while (edge.TryDequeue(out var here))
+            foreach (var next in here.At.Beside().Select(at => (At: at, Y: here.Y)).Append((At: here.At, Y: here.Y + 1)).Append((At: here.At, Y: here.Y - 1)))
+                if (next.Y >= start.Y && next.Y < FloorY + 40 && world.GetBlock(next.At.X, next.Y, next.At.Z).Id == Blocks.Air
+                    && house.Body.Bounds.Grown(3).Contains(next.At) && seen.Add(next)) edge.Enqueue(next);
+
+        await Assert.That(world.GetBlock(start.At.X, start.Y, start.At.Z).Id).IsEqualTo(Blocks.Air);
+        await Assert.That(seen.Where(open => open.Y > FloorY + 30)).IsEmpty();
+    }
+
+    [Test]
+    public async Task A_taller_wing_that_projects_stands_on_the_far_wall_of_its_hall_and_leaves_the_eave_below()
+    {
+        var house = Joined(8, 6, 1, projects: true, RoofForm.Gable, out var world);
+        var (hall, wing) = (house.Roof.Wings[0], house.Roof.Wings[1]);
+        var farWall = ColumnRect.FromSize(5, 0, 6, 1).Cells().ToList();
+        var eave = ColumnRect.FromSize(-1, -1, 19, 1).Cells().ToList();
+
+        await Assert.That(farWall.Where(at => world.GetBlock(at.X, wing.WallTop, at.Z).Id == Blocks.Air)).IsEmpty();
+        await Assert.That(eave.Where(at => world.GetBlock(at.X, hall.Field.At(at).Crown, at.Z).Id != Blocks.DarkOakStairs)).IsEmpty();
+    }
+
+    [Test]
+    [Arguments(7, 9, 2, RoofMeeting.Crosses)]
+    [Arguments(8, 6, 1, RoofMeeting.Ends)]
+    [Arguments(8, 6, 2, RoofMeeting.Marches)]
+    public async Task A_wing_meets_its_hall_by_which_of_the_two_stands_higher(int hallDepth, int wingWidth, int hallStoreys, RoofMeeting how)
+    {
+        var roof = Joined(hallDepth, wingWidth, hallStoreys, projects: false, RoofForm.Gable, out _).Roof;
+
+        await Assert.That(roof.MeetingAt(roof.Wings[1], Side.North)).IsEqualTo(how);
+    }
 }
