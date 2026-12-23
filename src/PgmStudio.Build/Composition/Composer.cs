@@ -138,7 +138,8 @@ public static class Composer
     // is the one statement of.
     internal static double[] MarkerOffset(Marker marker, int cell)
     {
-        var (x, z) = SpawnPad.SameParity(marker.X * cell, marker.Z * cell);
+        var (atX, atZ) = Column.InBlocks(marker.X, marker.Z, cell);
+        var (x, z) = SpawnPad.SameParity(atX, atZ);
         return [x, z];
     }
 }

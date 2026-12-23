@@ -11,7 +11,7 @@ namespace PgmStudio.Pgm.Tests.Compose;
 public class TeamUnitAllocatorTests
 {
     private static ComposeEnvelope Env(int players = 8, double land = 2250, string band = SizeBands.Nano) =>
-        new(FoldMode.MirrorZ, 2, players, band, 5, 9, 2, 2, 200, 200, land, 0, 0, 40, 40);
+        new(FoldMode.MirrorZ, 2, players, band, 5, 9, 2, 2, 200, 200, land);
 
     [Test]
     public async Task Spawn_on_the_back_puts_wools_on_the_sides_then_a_back_wool_c()

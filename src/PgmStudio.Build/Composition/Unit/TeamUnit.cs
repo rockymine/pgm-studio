@@ -23,32 +23,31 @@ public static class UnitRects
 
     /// <summary>The rectangles of a compound laid at a corner, its room last, and the marker inside the room.</summary>
     public static (List<UnitRect> Rects, Marker? Marker) Lay(
-        Compound compound, int x, int z, string idPrefix, string roomId, BoxRef box)
+        Compound compound, Column corner, string idPrefix, string roomId, BoxRef box)
     {
+        var board = new Frame(corner);
         var pieces = new List<UnitRect>(compound.Rects.Count);
         var number = 1;
         foreach (var (rect, part) in compound.Rects.Where(piece => piece.Part != CompoundParts.Room))
-            pieces.Add(new UnitRect($"{idPrefix}-t{number++}", ColumnRect.FromSize(x + rect.MinX, z + rect.MinZ, rect.Width, rect.Depth),
-                box, RoleOf(box.Role, part), part));
+            pieces.Add(new UnitRect($"{idPrefix}-t{number++}", board.ToMap(rect), box, RoleOf(box.Role, part), part));
         if (compound.Room is not { } room) return (pieces, null);
 
-        var roomRect = room.Rect;
-        pieces.Add(new UnitRect(roomId, ColumnRect.FromSize(x + roomRect.MinX, z + roomRect.MinZ, roomRect.Width, roomRect.Depth),
-            box, RoleOf(box.Role, CompoundParts.Room), CompoundParts.Room));
+        pieces.Add(new UnitRect(roomId, board.ToMap(room.Rect), box, RoleOf(box.Role, CompoundParts.Room), CompoundParts.Room));
         var marker = compound.Marker ?? throw new ArgumentException("a compound that ends in a room carries its marker.");
-        return (pieces, new Marker(roomId, marker.X - roomRect.MinX, marker.Z - roomRect.MinZ));
+        var (x, z) = new Frame(room.Rect.At(0)).ToLocal(marker.X, marker.Z);
+        return (pieces, new Marker(roomId, x, z));
     }
 
     /// <summary>The rectangles of a compound laid at the corner of the box it fills.</summary>
     public static (List<UnitRect> Rects, Marker? Marker) Lay(Compound compound, Box box) =>
-        Lay(compound, box.Rect.MinX, box.Rect.MinZ, box.Id, $"{box.Id}-room", box.Ref);
+        Lay(compound, box.Rect.At(0), box.Id, $"{box.Id}-room", box.Ref);
 
     /// <summary>One <paramref name="compound"/> as a standalone <c>symmetry:none</c> board, laid at the origin —
     /// the form the classifier and the shape pages read. A compound with a room carries its wool marker.</summary>
     public static ComposedBoard AsPlan(Compound compound, string name, string idPrefix = "wa")
     {
         var plan = new ComposedBoard { Cell = 5, Symmetry = FoldMode.None, MaxPlayers = 12, Surface = 9, Name = name };
-        var (pieces, marker) = Lay(compound, 0, 0, idPrefix, $"{idPrefix}-room", new BoxRef(idPrefix, TeamRoles.Wool));
+        var (pieces, marker) = Lay(compound, default, idPrefix, $"{idPrefix}-room", new BoxRef(idPrefix, TeamRoles.Wool));
         foreach (var piece in pieces)
             plan.Rects.Add(new BoardRect(piece.Id, piece.Role, piece.Rect));
         if (marker is not null)

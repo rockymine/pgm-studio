@@ -1,4 +1,5 @@
 using PgmStudio.Criteria;
+using PgmStudio.Geom;
 using PgmStudio.Build.Composition.Shapes;
 
 namespace PgmStudio.Build.Composition;
@@ -24,7 +25,7 @@ public sealed class WoolDesign(int lane, int cell, ComposeRng rng)
     {
         if (rng.NextBool(ComposerNumbers.BentWool)) return Bent(side, land);
         var mostDepth = MostDepth(Math.Max(lane, ShapeEmitter.RoomDepthCells));
-        var along = Math.Clamp((int)Math.Round(Math.Sqrt(land)), lane, Math.Min(MostAlong, side));
+        var along = Math.Clamp((int)Math.Round(ColumnRect.SquareSide(land)), lane, Math.Min(MostAlong, side));
         var depth = (int)Math.Round(land / along);
         if (depth > mostDepth || rng.NextBool(ComposerNumbers.RoomBesideLane))
         {
