@@ -129,7 +129,7 @@ public sealed class HouseRoof
                 || (marches[other.Index].TryGetValue(at, out var marched) && marched > crown)));
     }
 
-    private bool OnRim(RoofSpot spot, IReadOnlyDictionary<Column, int>? marched = null) => spot.At.Beside().Any(next =>
+    private bool OnRim(RoofSpot spot, IReadOnlyDictionary<Column, int>? marched = null) => spot.At.Beside(Neighbours.Eight).Any(next =>
         !spot.Roof.Plan.Contains(next) && marched?.ContainsKey(next) != true && !Meets(next, spot.Underside, spot.Crown));
 
     private bool Meets(Column at, int underside, int crown) => Wings.Any(other =>

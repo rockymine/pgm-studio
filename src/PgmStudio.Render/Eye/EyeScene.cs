@@ -136,8 +136,6 @@ public sealed class EyeScene
         return new EyeScene(cells, [.. materials], minX, minZ, width, height, depth);
     }
 
-    /// <summary>Gives every fence, pane and wall the shape of the neighbours it meets, once every cell is
-    /// known.</summary>
     private static void Join(ushort[] cells, List<Material> materials,
         Dictionary<(int Id, int Data, uint Tint, Joins Joins), ushort> index, List<(int X, int Y, int Z)> joining,
         int width, int height, int depth)
@@ -153,10 +151,12 @@ public sealed class EyeScene
             var at = (x * height + y) * depth + z;
             var material = materials[cells[at]];
             var kind = BlockShape.Joining(material.Id);
-            var joins = Joins.None;
+            var joins = kind != JoinKind.Stair ? Joins.None
+                : BlockShape.StairCorner(material.Data, side => side.Outward() is var (sx, sz) && Neighbour(x + sx, y, z + sz) is { } next
+                    && BlockShape.Joining(next.Id) == JoinKind.Stair ? next.Data : null);
             foreach (var (side, dx, dz) in (ReadOnlySpan<(Joins, int, int)>)
                      [(Joins.North, 0, -1), (Joins.South, 0, 1), (Joins.West, -1, 0), (Joins.East, 1, 0)])
-                if (Neighbour(x + dx, y, z + dz) is { } neighbour
+                if (kind != JoinKind.Stair && Neighbour(x + dx, y, z + dz) is { } neighbour
                     && BlockShape.Meets(kind, neighbour.Id, neighbour is { Form: FaceForm.Cube, Boxes: null }))
                     joins |= side;
             if (joins == Joins.None) continue;

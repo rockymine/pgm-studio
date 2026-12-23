@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Render.Eye;
 
 
@@ -287,5 +288,31 @@ public sealed class BlockShapeTests
             await Assert.That(BlockShape.Detail(id)).IsTrue();
         foreach (var id in (int[])[Hopper, OakFence, Anvil, Bed])
             await Assert.That(BlockShape.Detail(id)).IsFalse();
+    }
+
+    /// <summary>An eastward stair beside a stair on one side, as the quarters of its step half that stand.</summary>
+    [Test]
+    [Arguments(Side.East, 3, "ne")]
+    [Arguments(Side.East, 2, "se")]
+    [Arguments(Side.West, 3, "ne nw se")]
+    [Arguments(Side.West, 2, "ne se sw")]
+    [Arguments(Side.West, 0, "ne se")]
+    [Arguments(Side.West, 7, "ne se")]
+    public async Task A_stair_turns_the_corner_with_the_stair_before_or_behind_it(Side beside, int data, string standing)
+    {
+        var boxes = BlockShape.Of(OakStairs, 0, BlockShape.StairCorner(0, side => side == beside ? data : null))!;
+        var quarters = new[] { ("ne", 0.75, 0.25), ("nw", 0.25, 0.25), ("se", 0.75, 0.75), ("sw", 0.25, 0.75) }
+            .Where(at => boxes.Any(box => box.MinY >= 0.5 && box.MinX < at.Item2 && at.Item2 < box.MaxX && box.MinZ < at.Item3 && at.Item3 < box.MaxZ))
+            .Select(at => at.Item1);
+
+        await Assert.That(string.Join(" ", quarters)).IsEqualTo(standing);
+    }
+
+    [Test]
+    public async Task A_stair_in_a_run_stays_straight_beside_a_turned_one()
+    {
+        var joins = BlockShape.StairCorner(0, side => side switch { Side.West => 3, Side.North => 0, _ => null });
+
+        await Assert.That(joins).IsEqualTo(Joins.None);
     }
 }
