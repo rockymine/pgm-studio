@@ -575,7 +575,7 @@ public sealed class WorldBuilderTests
     public async Task A_build_area_over_the_void_is_outlined_in_redstone_at_y_one()
     {
         // A buildable platform clear of the terrain (which ends at x=40): the outline is the whole marker, and
-        // the export path is what has to carry it — the geometry itself is BuildMarkerStamper's.
+        // the export path is what has to carry it — the geometry itself is OutlineRecipe's.
         var intent = SampleIntent();
         var built = WorldBuilder.Build(Layout, new MapIntent
         {
