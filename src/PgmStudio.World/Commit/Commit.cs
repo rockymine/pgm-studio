@@ -3,6 +3,7 @@ using fNbt;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.World;
 
@@ -17,21 +18,41 @@ public static class Commit
     /// <param name="laid">Its parts, a later part's block replacing an earlier one's.</param>
     /// <param name="coloured">The standing blocks it gives another material, by part.</param>
     /// <param name="tiles">The tile entities of the blocks laid.</param>
+    /// <param name="parent">The piece it belongs to, whose inside it may fill, or null.</param>
     /// <returns>Whether the blocks were written.</returns>
     public static bool Write(VoxelWorld world, WorldProvenance record, string operation, PieceId piece,
         IReadOnlyList<(string? Part, IReadOnlyList<LaidBlock> Blocks)> laid,
         IReadOnlyList<(string? Part, IReadOnlyList<LaidBlock> Blocks)>? coloured = null,
-        IEnumerable<NbtCompound>? tiles = null)
+        IEnumerable<NbtCompound>? tiles = null, PieceId? parent = null)
     {
         coloured ??= [];
+        laid = [.. laid.Select(part => (part.Part, (IReadOnlyList<LaidBlock>)[.. part.Blocks.Where(block => !Spares(record, piece, parent, part.Part, block))]))];
         if (!Fits(record, piece, laid.Concat(coloured).SelectMany(part => part.Blocks))) return false;
 
         var step = Step(record, operation, piece, laid, coloured);
         foreach (var block in laid.Concat(coloured).SelectMany(part => part.Blocks)) world.SetBlock(block.X, block.Y, block.Z, block.Id, block.Data);
-        foreach (var tile in tiles ?? [])
-            world.AddTileEntity(tile.Get<NbtInt>("x")!.Value, tile.Get<NbtInt>("z")!.Value, tile);
         if (step.Laid.Count > 0 || step.Coloured.Count > 0 || step.Removed.Count > 0) record.AddStep(step);
+        Clear(world, record, step, parent);
+        foreach (var tile in tiles ?? [])
+        {
+            var (x, y, z) = (tile.Get<NbtInt>("x")!.Value, tile.Get<NbtInt>("y")!.Value, tile.Get<NbtInt>("z")!.Value);
+            if (record.BlockAt(x, y, z)?.Piece == piece) world.AddTileEntity(x, z, tile);
+        }
         return true;
+    }
+
+    private static bool Spares(WorldProvenance record, PieceId piece, PieceId? parent, string? part, LaidBlock block) =>
+        StampParts.KeepsClear(part) ? block.Id == Blocks.Air && record.BlockAt(block.X, block.Y, block.Z)?.Laid.MayStandInside == true
+        : !StampParts.StandsInside(record.Stage, piece.Kind) && record.HeldInside(piece, parent, block.X, block.Y, block.Z);
+
+    private static void Clear(VoxelWorld world, WorldProvenance record, BuildStep step, PieceId? parent)
+    {
+        foreach (var clearing in record.ClearedAfter(step, parent))
+        {
+            record.AddStep(clearing);
+            foreach (var (cell, courses) in clearing.Removed.SelectMany(part => part.Columns))
+                foreach (var y in courses.Courses()) world.SetBlock(cell.X, y, cell.Z, Blocks.Air, 0);
+        }
     }
 
     /// <summary>The step that writing these blocks appends, with no block written.</summary>

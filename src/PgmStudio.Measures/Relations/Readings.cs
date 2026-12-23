@@ -59,6 +59,10 @@ internal static class Readings
         Losing(space, subject) is { Count: > 0 } lost
             ? [Of(lost, Math.Round(Losses.Share(space.Record, subject, lost), 3), "taken by", loss => loss.By.Piece)] : [];
 
+    internal static IEnumerable<Reading>? Foreign(Space space, Subject subject, Other? against, int broken) =>
+        Contents.Foreign(space.Record, subject.Thing()) is { Count: > 0 } foreign
+            ? [new(Value: foreign.Count, Where: [.. foreign.Select(block => block.At)], Against: foreign[0].Piece, Says: $"{foreign.Count} blocks of other pieces")] : [];
+
     internal static IEnumerable<Reading>? Within(Space space, Subject subject, Other? against, int broken) =>
         against is null ? StatedReadings.Covered(space, subject) : Shared(space, subject, Extent.Within(space.Record, subject, against.Word));
 

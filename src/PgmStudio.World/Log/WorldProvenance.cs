@@ -11,6 +11,12 @@ public sealed class WorldProvenance
         public readonly List<ColumnPiece> Held = [];
         public readonly List<int> LaidBy = [];
         public readonly List<(int Step, string? Part, CourseSet Courses)> Coloured = [];
+        public readonly List<(PieceId Piece, string Part, CourseSet Courses)> KeptClear = [];
+
+        public void KeepClear(PieceId piece, string part, CourseSet courses)
+        {
+            if (!KeptClear.Any(kept => kept.Piece == piece && courses.Except(kept.Courses).IsEmpty)) KeptClear.Add((piece, part, courses));
+        }
 
         public ColumnRecord Copy()
         {
@@ -18,6 +24,7 @@ public sealed class WorldProvenance
             copy.Held.AddRange(Held);
             copy.LaidBy.AddRange(LaidBy);
             copy.Coloured.AddRange(Coloured);
+            copy.KeptClear.AddRange(KeptClear);
             return copy;
         }
 
@@ -99,6 +106,8 @@ public sealed class WorldProvenance
         step = step with { Index = _steps.Count };
         _steps.Add(step);
         foreach (var (cell, removed) in step.Removed.SelectMany(part => part.Columns)) Changing(cell).Take(removed);
+        foreach (var (part, columns) in step.Removed.Concat(step.Laid).Where(part => StampParts.KeepsClear(part.Name)))
+            foreach (var (cell, courses) in columns) Changing(cell).KeepClear(step.Piece, part!, courses);
         foreach (var (part, columns) in step.Laid)
             foreach (var (cell, courses) in columns)
             {
@@ -117,6 +126,29 @@ public sealed class WorldProvenance
                 column.Coloured.Add((step.Index, part, courses));
             }
     }
+
+    /// <summary>The steps in which other pieces clear what <paramref name="step"/> laid inside them, its parent left out.</summary>
+    /// <param name="step">The step committed last.</param>
+    /// <param name="parent">The piece the step's piece belongs to, or null.</param>
+    public IReadOnlyList<BuildStep> ClearedAfter(BuildStep step, PieceId? parent = null)
+    {
+        if (step.MayStandInside) return [];
+        var cleared = new OrderedDictionary<(PieceId Piece, string Part), Dictionary<(int X, int Z), CourseSet>>();
+        foreach (var (cell, courses) in step.Laid.SelectMany(part => part.Columns))
+            foreach (var kept in Reading(cell)?.KeptClear ?? [])
+            {
+                if (kept.Piece == step.Piece || kept.Piece == parent || kept.Courses.Intersect(courses) is not { IsEmpty: false } entered) continue;
+                if (!cleared.TryGetValue((kept.Piece, kept.Part), out var columns)) cleared[(kept.Piece, kept.Part)] = columns = [];
+                columns[cell] = columns.GetValueOrDefault(cell).Union(entered);
+            }
+        return [.. cleared.GroupBy(part => part.Key.Piece).Select(by => new BuildStep(step.Stage, BuildOperations.Change, by.Key)
+            { Removed = [.. by.Select(part => new StepPart(part.Key.Part, part.Value))] })];
+    }
+
+    /// <summary>Whether block x, y, z is held in a cell a piece other than <paramref name="piece"/> and its <paramref name="parent"/> keeps clear.</summary>
+    public bool HeldInside(PieceId piece, PieceId? parent, int x, int y, int z) =>
+        Reading((x, z)) is { KeptClear.Count: > 0 } column
+        && column.KeptClear.Any(kept => kept.Piece != piece && kept.Piece != parent && kept.Courses.Contains(y)) && BlockAt(x, y, z) is not null;
 
     /// <summary>What the record says of block x, y, z, or null for one nothing owns.</summary>
     public RecordedBlock? BlockAt(int x, int y, int z)
@@ -191,6 +223,12 @@ public sealed class WorldProvenance
             .GroupBy(column => column.Key, column => column.Value)
             .ToDictionary(column => column.Key, column => column.Aggregate((all, courses) => all.Union(courses)));
 
+    /// <summary>The cells <paramref name="piece"/> keeps clear of other pieces, column by column.</summary>
+    public IReadOnlyDictionary<(int X, int Z), CourseSet> KeptClearBy(PieceId piece) =>
+        _steps.Where(step => step.Piece == piece).SelectMany(step => step.Removed.Concat(step.Laid)).Where(part => StampParts.KeepsClear(part.Name)).SelectMany(part => part.Columns)
+            .GroupBy(column => column.Key, column => column.Value)
+            .ToDictionary(column => column.Key, column => column.Aggregate((all, courses) => all.Union(courses)));
+
     private static BlockCuboid? Around(IReadOnlyCollection<KeyValuePair<(int X, int Z), CourseSet>> blocks) =>
         blocks.Count == 0 ? null
         : BlockCuboid.FromLast(blocks.Min(column => column.Key.X), blocks.Min(column => column.Value.Lowest), blocks.Min(column => column.Key.Z),
@@ -226,7 +264,9 @@ public sealed class WorldProvenance
     }
 
     /// <summary>This record with <paramref name="candidates"/> listed and committed over it, good until the next commit here.</summary>
-    public WorldProvenance With(IEnumerable<(Piece Piece, BuildStep Step)> candidates)
+    /// <param name="candidates">Each piece with the step that lays it.</param>
+    /// <param name="after">The steps that follow them, or none.</param>
+    public WorldProvenance With(IEnumerable<(Piece Piece, BuildStep Step)> candidates, IEnumerable<BuildStep>? after = null)
     {
         var record = new WorldProvenance(this);
         foreach (var (piece, step) in candidates)
@@ -234,6 +274,7 @@ public sealed class WorldProvenance
             record.List(piece);
             record.AddStep(step);
         }
+        foreach (var step in after ?? []) record.AddStep(step);
         return record;
     }
 

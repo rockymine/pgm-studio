@@ -10,15 +10,20 @@ public static class LossCriteria
     public const double PropLoss = 0.33;
 
     /// <summary>A tree, boulder, house, schematic or cloud loses at most the share <see cref="PropLoss"/> of its blocks to other pieces.</summary>
-    public static readonly Criterion PropKeepsItsBlocks = Criterion.Complaint("prop keeps its blocks", CriteriaGroups.Pieces,
+    public static readonly Criterion PropKeepsItsBlocks = new("prop keeps its blocks", CriteriaGroups.Pieces,
         "A tree, boulder, house, schematic or cloud loses at most the share PropLoss of its blocks to other pieces.", Subject.Map, new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Ratio, MeasuredPlaces.LostByAProp),
-        Limit.Most(nameof(PropLoss), PropLoss, MeasureUnit.Share));
+        Severity.Decline, [Limit.Most(nameof(PropLoss), PropLoss, MeasureUnit.Share)]);
 
     /// <summary>A tree keeps a block of its foot.</summary>
     public static readonly Criterion TreeKeepsItsFoot = Criterion.Complaint("tree keeps its foot", CriteriaGroups.Pieces,
         "Other pieces leave a tree at least one block of its foot.", Subject.Map, new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Ratio, MeasuredPlaces.LostByAProp),
         Limit.Most("foot lost", 0.99, MeasureUnit.Share)) with { Against = StampParts.Foot };
 
-    /// <summary>Every criterion on what props lost, each a complaint.</summary>
-    public static readonly IReadOnlyList<Criterion> All = [PropKeepsItsBlocks, TreeKeepsItsFoot];
+    /// <summary>The inside of a house or room holds no block of a piece that is not its own.</summary>
+    public static readonly Criterion InsideKeptClear = Criterion.Complaint("inside kept clear", CriteriaGroups.Pieces,
+        "The inside and the doors of a house or room hold no block of another piece, save of its own, a goal, equipment or a chest.", Subject.Each(null, StampParts.House),
+        new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.Foreign), Limit.Most("foreign blocks", 0, MeasureUnit.Count, "blocks"));
+
+    /// <summary>Every criterion on what one piece takes from another.</summary>
+    public static readonly IReadOnlyList<Criterion> All = [PropKeepsItsBlocks, TreeKeepsItsFoot, InsideKeptClear];
 }
