@@ -26,4 +26,13 @@ public sealed class ColumnTests
         await Assert.That(Column.OnHalves(3.4, -3.4)).IsEqualTo((3.5, -3.5));
         await Assert.That(Column.OnHalves(3.25, -3.25)).IsEqualTo((3.5, -3.5));
     }
+
+    [Test]
+    public async Task A_point_in_cells_and_in_blocks_lie_in_the_same_cell()
+    {
+        var (x, z) = Column.InBlocks(-1.5, 2.25, 4);
+
+        await Assert.That((x, z)).IsEqualTo((-6d, 9d));
+        await Assert.That(Column.CellHolding(x, z, 4)).IsEqualTo(Column.Holding(-1.5, 2.25));
+    }
 }

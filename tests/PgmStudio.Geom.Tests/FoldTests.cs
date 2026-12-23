@@ -85,4 +85,26 @@ public sealed class FoldTests
     [Arguments(0, 6, false)]
     public async Task A_point_is_held_near_where_every_image_is_within_reach(double x, double z, bool held)
         => await Assert.That(new Fold(FoldMode.Rot180).HoldsNear(x, z, reach: 1)).IsEqualTo(held);
+
+    [Test]
+    public async Task Two_points_are_one_place_under_a_hundredth_of_a_block_on_each_axis()
+    {
+        await Assert.That(Fold.SamePlace((1, 2), (1.009, 1.991))).IsTrue();
+        await Assert.That(Fold.SamePlace((1, 2), (1.011, 2))).IsFalse();
+        await Assert.That(Fold.SamePlace((1, 2), (1, 2.011))).IsFalse();
+    }
+
+    [Test]
+    [Arguments(FoldMode.None)]
+    [Arguments(FoldMode.MirrorX)]
+    [Arguments(FoldMode.Rot180)]
+    [Arguments(FoldMode.Rot90)]
+    public async Task The_frame_of_an_image_carries_a_rectangle_where_the_image_does(FoldMode mode)
+    {
+        var fold = new Fold(mode);
+        var rect = ColumnRect.FromSize(3, 5, 7, 4);
+
+        await Assert.That(fold.Frames.Select(frame => frame.ToMap(rect)))
+            .IsEquivalentTo(Enumerable.Range(0, fold.Order).Select(k => fold.Image(rect, k)));
+    }
 }

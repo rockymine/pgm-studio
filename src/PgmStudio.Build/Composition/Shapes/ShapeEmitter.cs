@@ -171,13 +171,13 @@ public static class ShapeEmitter
                 // room. Same I-family side-tuck grammar, and still a Z: the room is excluded from the bend
                 // read, so the staircase stays a staircase.
                 Need(W >= 2 * laneWidth + rd && H >= 3 * laneWidth + 1, family, W, H);
-                int z1 = (H - laneWidth) / 2;
-                int botZ = z1 + laneWidth;
-                t.Add(new(ColumnRect.FromSize(0, 0, laneWidth, z1), CompoundParts.Entry));
-                t.Add(new(ColumnRect.FromSize(0, z1, W, laneWidth), CompoundParts.Bar));
+                int armLen = (H - laneWidth) / 2;
+                int botZ = armLen + laneWidth;
+                t.Add(new(ColumnRect.FromSize(0, 0, laneWidth, armLen), CompoundParts.Entry));
+                t.Add(new(ColumnRect.FromSize(0, armLen, W, laneWidth), CompoundParts.Bar));
                 t.Add(new(ColumnRect.FromSize(W - laneWidth, botZ, laneWidth, H - botZ), CompoundParts.RoomRun));
                 room = ColumnRect.FromSize(W - laneWidth - rd, H - laneWidth, rd, laneWidth);
-                vac.Add(new ShapeVacancy("notch", ColumnRect.FromSize(laneWidth, 0, W - laneWidth, z1), null,
+                vac.Add(new ShapeVacancy("notch", ColumnRect.FromSize(laneWidth, 0, W - laneWidth, armLen), null,
                     [CompoundParts.Entry, CompoundParts.Bar]));
                 break;
             }
@@ -185,13 +185,13 @@ public static class ShapeEmitter
             {
                 // top arm on the left, a full-width band, bottom arm on the right ending in the room.
                 Need(W >= 2 * laneWidth && H >= 3 * laneWidth + rd, family, W, H);
-                int z1 = (H - rd - laneWidth) / 2;                              // top-arm length (balanced with the bottom arm)
-                int botZ = z1 + laneWidth, botLen = H - rd - botZ;
-                t.Add(new(ColumnRect.FromSize(0, 0, laneWidth, z1), CompoundParts.Entry));
-                t.Add(new(ColumnRect.FromSize(0, z1, W, laneWidth), CompoundParts.Bar));
+                int armLen = (H - rd - laneWidth) / 2;
+                int botZ = armLen + laneWidth, botLen = H - rd - botZ;
+                t.Add(new(ColumnRect.FromSize(0, 0, laneWidth, armLen), CompoundParts.Entry));
+                t.Add(new(ColumnRect.FromSize(0, armLen, W, laneWidth), CompoundParts.Bar));
                 t.Add(new(ColumnRect.FromSize(W - laneWidth, botZ, laneWidth, botLen), CompoundParts.RoomRun));
                 room = ColumnRect.FromSize(W - laneWidth, H - rd, laneWidth, rd);
-                vac.Add(new ShapeVacancy("notch", ColumnRect.FromSize(laneWidth, 0, W - laneWidth, z1), null,
+                vac.Add(new ShapeVacancy("notch", ColumnRect.FromSize(laneWidth, 0, W - laneWidth, armLen), null,
                     [CompoundParts.Entry, CompoundParts.Bar]));
                 vac.Add(new ShapeVacancy("notch", ColumnRect.FromSize(0, botZ, W - laneWidth, H - botZ), null,
                     [CompoundParts.Bar, CompoundParts.RoomRun]));
@@ -336,7 +336,8 @@ public static class ShapeEmitter
                     throw new ArgumentException(
                         $"ring walls {walls.Top}/{walls.Right}/{walls.Bottom}/{walls.Left} do not fit the donut's " +
                         $"{span}x{ringH} ring in a {W}x{H} box.");
-                var ring = CompoundEmitter.RingWallRects(walls, ax, 0, span, ringH);
+                var box = ColumnRect.FromSize(ax, 0, span, ringH);
+                var ring = CompoundEmitter.RingWallRects(walls, box);
                 t.Add(new(ring.Top, CompoundParts.EntryBar));                   // top bar
                 t.Add(new(ring.Left, CompoundParts.Leg));                       // left leg (middle only — no corner overlap)
                 t.Add(new(ring.Right, CompoundParts.Leg));                      // right leg (middle only)
@@ -355,8 +356,7 @@ public static class ShapeEmitter
                     if (woolExtend) { t.Add(new(ColumnRect.FromSize(wxr, ringH - walls.Bottom, laneWidth, walls.Bottom), CompoundParts.Run)); wxr += laneWidth; }
                     room = ColumnRect.FromSize(wxr, ringH - walls.Bottom, rd, walls.Bottom);
                 }
-                vac.Add(new ShapeVacancy("hole",
-                    ColumnRect.FromSize(ax + walls.Left, walls.Top, span - walls.Left - walls.Right, ringH - walls.Top - walls.Bottom), null,
+                vac.Add(new ShapeVacancy("hole", CompoundEmitter.RingHole(walls, box).Rect, null,
                     [CompoundParts.EntryBar, CompoundParts.Leg, CompoundParts.RoomBar, CompoundParts.Leg]));
                 break;
             }
@@ -365,7 +365,7 @@ public static class ShapeEmitter
 
         at ??= [room.Width / 2.0, room.Depth / 2.0];
         t.Add(new(room, CompoundParts.Room));
-        var compound = new Compound(t, vac, (room.MinX + at[0], room.MinZ + at[1]));
+        var compound = new Compound(t, vac, new Frame(room.At(0)).ToMap(at[0], at[1]));
         if (!flip) return compound;
 
         // mirror along the mouth: across the vertical centre for a top/bottom mouth, the horizontal one for a side
