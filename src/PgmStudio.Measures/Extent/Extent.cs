@@ -38,20 +38,19 @@ public static class Extent
     public static double Height(StatedRect rect) => rect.Height;
 
     /// <summary>The longest run of blocks of <paramref name="group"/> in each ground column that has one.</summary>
-    public static IReadOnlyList<(int Count, (int X, int Y, int Z) At)> Runs(Space space, BlockGroup group)
+    public static IReadOnlyList<BlockRun> Runs(Space space, BlockGroup group) =>
+        [.. space.Surface!.Keys.OrderBy(cell => cell.X).ThenBy(cell => cell.Z).Select(cell => Run(space.World!, cell.X, cell.Z, group)).OfType<BlockRun>()];
+
+    /// <summary>The longest run of blocks of <paramref name="group"/> in one column, the lowest of equals, or null without one.</summary>
+    public static BlockRun? Run(IBlockSource world, int x, int z, BlockGroup group)
     {
-        var runs = new List<(int Count, (int X, int Y, int Z) At)>();
-        foreach (var (x, z) in space.Surface!.Keys.OrderBy(cell => cell.X).ThenBy(cell => cell.Z))
+        var (run, longest) = (0, default(BlockRun?));
+        for (var y = 0; y < VoxelWorld.MaxHeight; y++)
         {
-            var (run, longest) = (0, (Count: 0, At: (x, 0, z)));
-            for (var y = 0; y < VoxelWorld.MaxHeight; y++)
-            {
-                run = space.World!.GetBlock(x, y, z) is var (id, data) && group.Holds(id, data) ? run + 1 : 0;
-                if (run > longest.Count) longest = (run, (x, y - run + 1, z));
-            }
-            if (longest.Count > 0) runs.Add(longest);
+            run = BlockRead.Of(world, x, y, z).Is(group) ? run + 1 : 0;
+            if (run > (longest?.Count ?? 0)) longest = new(run, (x, y - run + 1, z));
         }
-        return runs;
+        return longest;
     }
 
     /// <summary>The subject's columns in the smallest rectangle round each piece of <paramref name="kind"/>.</summary>
@@ -82,7 +81,7 @@ public static class Extent
     /// <summary>Whether a column is void: no block at the floor course and no ground block from it up.</summary>
     /// <param name="floor">The floor course, or a stated kill height.</param>
     public static bool Void(VoxelWorld world, WorldProvenance record, int x, int z, int floor = 0) =>
-        world.GetBlock(x, floor, z).Id == Blocks.Air
+        BlockRead.Of(world, x, floor, z).IsAir
         && !record.StackAt(x, z).Any(held => held.Piece.OfTheGround && held.Courses.Highest >= floor);
 
     /// <summary>How far out from a face the void starts for the face to be on it, in blocks.</summary>
@@ -150,7 +149,7 @@ public static class Extent
     public static int Selected(VoxelWorld world, BlockCuboid box, string materials)
     {
         var match = Blocks.Matching(materials);
-        return box.Blocks().Count(block => world.GetBlock(block.X, block.Y, block.Z) is var (id, data) && match.Selects(id, data));
+        return box.Blocks().Count(block => BlockRead.Of(world, block.X, block.Y, block.Z) is var read && match.Selects(read.Id, read.Data));
     }
 
     /// <summary>At each station, the side of the largest square of land holding it, looked for within <paramref name="reach"/>.</summary>

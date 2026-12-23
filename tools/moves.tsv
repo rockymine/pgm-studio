@@ -132,3 +132,4 @@ BuildCeiling.Of(int)	PgmStudio.Build	PgmStudio.Intent	the height criteria hold a
 BuildCeiling.Surface(IEnumerable<int>)	PgmStudio.Build	PgmStudio.Intent	the height criteria hold a room shell to the build ceiling and stand below Build
 BuildCeiling	PgmStudio.Build	PgmStudio.Intent	the height criteria hold a room shell to the build ceiling and stand below Build
 BlockGroups.Member(string)	PgmStudio.Build	PgmStudio.Minecraft	the tone families are groups of the block catalogue, which measures and criteria read
+StandingWater	PgmStudio.Build	PgmStudio.Measures	builders and checks read the water of a column through one reading

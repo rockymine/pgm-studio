@@ -1,5 +1,4 @@
 using PgmStudio.Geom;
-using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
@@ -22,8 +21,7 @@ public static class EnclosureVoids
         return (open,
         [
             .. open.Select(cell => (Cell: cell, Roof: RoofOver(space.Record, cell, own.GetValueOrDefault(cell), roof)))
-                .Select(column => Enumerable.Range(0, column.Roof).Where(y => world.GetBlock(column.Cell.X, y, column.Cell.Z).Id != Blocks.Air)
-                    .Select(y => ((int X, int Y, int Z)?)(column.Cell.X, y, column.Cell.Z)).FirstOrDefault())
+                .Select(column => Cover.FreeOver(world, column.Cell.X, -1, column.Cell.Z).Until is { } lowest && lowest.At.Y < column.Roof ? lowest.At : default((int X, int Y, int Z)?))
                 .OfType<(int X, int Y, int Z)>(),
         ]);
     }

@@ -14,11 +14,8 @@ src/PgmStudio.Analysis/Region/Geometry2dOps.cs	Geometry2dOps.CellCentre	2
 src/PgmStudio.Analysis/Region/RegionGeometry2d.cs	RegionGeometry2d.Box	2
 src/PgmStudio.Analysis/Region/RegionGeometry2d.cs	RegionGeometry2d.HalfPlane	6
 src/PgmStudio.Analysis/Region/RegionGeometry2d.cs	RegionGeometry2d.ToGeometry	6
-src/PgmStudio.Analysis/Suggest/CoreSuggester.cs	CoreSuggester.Describe	4
-src/PgmStudio.Analysis/Suggest/CoreSuggester.cs	CoreSuggester.Flood	2
-src/PgmStudio.Analysis/Suggest/CoreSuggester.cs	CoreSuggester.Gather	2
+src/PgmStudio.Analysis/Suggest/CoreSuggester.cs	CoreSuggester.Describe	2
 src/PgmStudio.Analysis/Suggest/DestroyableSuggester.cs	DestroyableSuggester.Apart	6
-src/PgmStudio.Analysis/Suggest/DestroyableSuggester.cs	DestroyableSuggester.Flood	2
 src/PgmStudio.Analysis/Suggest/DestroyableSuggester.cs	DestroyableSuggester.RingHeight	6
 src/PgmStudio.Analysis/Suggest/DestroyableSuggester.cs	DestroyableSuggester.SameWithin	8
 src/PgmStudio.Analysis/Suggest/MonumentSuggester.cs	MonumentSuggester.Gather	8
@@ -96,7 +93,6 @@ src/PgmStudio.Build/Composition/Shapes/ShapeClassifier.cs	ShapeClassifier.Parall
 src/PgmStudio.Build/Composition/Shapes/ShapeEmitter.cs	ShapeEmitter.Compose	4
 src/PgmStudio.Build/Composition/Unit/TeamUnit.cs	UnitPieces.Lay	6
 src/PgmStudio.Build/Dressing/CaveCarver.cs	CaveCarver.Carve	1
-src/PgmStudio.Build/Dressing/CaveCarver.cs	CaveCarver.Dress	2
 src/PgmStudio.Build/Dressing/DressingModel.cs	BoulderShapes.Proportioned	1
 src/PgmStudio.Build/Dressing/DressingModel.cs	CloudShapes.Of	2
 src/PgmStudio.Build/Dressing/FluidBed.cs	FluidBed.BasinShoreCells	12
@@ -250,9 +246,8 @@ src/PgmStudio.Intent/Symmetry/SymmetryExpander.cs	SymmetryExpander.FillFlags	2
 src/PgmStudio.Intent/Symmetry/SymmetryExpander.cs	SymmetryExpander.SamePoint	2
 src/PgmStudio.Intent/Symmetry/SymmetryExpander.cs	SymmetryExpander.TransformBlock	4
 src/PgmStudio.Measures/Cover/Cover.cs	Cover.Faces	2
-src/PgmStudio.Measures/Distance/Distance.cs	Distance.Around	2
 src/PgmStudio.Measures/Distance/Distance.cs	Distance.ToNearest	2
-src/PgmStudio.Measures/Distance/Distance.cs	Distance.Unheld	14
+src/PgmStudio.Measures/Distance/Distance.cs	Distance.Unheld	10
 src/PgmStudio.Measures/Extent/Extent.cs	Extent.Breadth	2
 src/PgmStudio.Measures/Extent/Extent.cs	Extent.GridOf	6
 src/PgmStudio.Measures/Extent/Extent.cs	Extent.Matching	3

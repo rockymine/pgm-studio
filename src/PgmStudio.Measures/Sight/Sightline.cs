@@ -1,5 +1,5 @@
+using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Movement;
-using PgmStudio.Minecraft.Palette;
 
 namespace PgmStudio.Measures;
 
@@ -10,6 +10,9 @@ public static class Sightline
     public static bool? Sees(Space space, WalkPlace seat, Subject subject) =>
         space.World is { } world && Extent.Box(space.Record, subject) is { } box
             ? Sight.Sees(Sight.EyeAt(seat.X, seat.Y, seat.Z), box,
-                (x, y, z) => Blocks.Is(world.GetBlock(x, y, z).Id, BlockTag.StopsSight))
+                (x, y, z) => Stops(world, x, y, z))
             : null;
+
+    /// <summary>Whether the block at x, y, z stops a player's eye.</summary>
+    public static bool Stops(IBlockSource world, int x, int y, int z) => BlockRead.Of(world, x, y, z).StopsSight;
 }

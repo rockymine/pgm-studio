@@ -1,8 +1,10 @@
 using PgmStudio.Build.Brushes;
 using PgmStudio.Build.Stamping;
 using PgmStudio.Fields.Noise;
+using PgmStudio.Geom;
 using PgmStudio.Geom.Relief;
 using PgmStudio.Minecraft.Anvil;
+using PgmStudio.Minecraft.Movement;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
@@ -19,9 +21,6 @@ namespace PgmStudio.Build.Dressing;
 /// </summary>
 public static class CaveCarver
 {
-    /// <summary>The headroom a stalactite always leaves under it, so a passage stays one a player walks.</summary>
-    private const int StandingRoom = 2;
-
     private static readonly (int Id, int Data)[] Floors =
         [(Blocks.Gravel, 0), (Blocks.Gravel, 0), (Blocks.Stone, 5), (Blocks.Clay, 0), (Blocks.Cobblestone, 0)];
 
@@ -81,20 +80,18 @@ public static class CaveCarver
             {
                 var headroom = 0;
                 while (headroom < 8 && laying.GetBlock(x, y - headroom, z).Id == Blocks.Air) headroom++;
-                var drip = Math.Min(1 + (int)(Draw(x, y, z, 4) * 2.5), headroom - StandingRoom);
+                var drip = Math.Min(1 + (int)(Draw(x, y, z, 4) * 2.5), headroom - Walk.Headroom);
                 for (var k = 0; k < drip; k++)
                     laying.Set(piece, x, y - k, z, k < drip - 1 ? Blocks.Stone : Blocks.CobblestoneWall);
             }
         }
 
         foreach (var (x, y, z) in opened)
-            foreach (var (dx, dy, dz) in Faces)
+            foreach (var face in BlockStep.Faces.Where(face => face.Y >= 0))
             {
-                var (wallX, wallY, wallZ) = (x + dx, y + dy, z + dz);
+                var (wallX, wallY, wallZ) = face.From((x, y, z));
                 if (laying.GetBlock(wallX, wallY, wallZ) != (Blocks.Stone, 0) || Draw(wallX, wallY, wallZ, 5) >= 0.02) continue;
                 laying.Colour(piece, wallX, wallY, wallZ, Draw(wallX, wallY, wallZ, 6) < 0.6 ? Blocks.CoalOre : Blocks.IronOre);
             }
     }
-
-    private static readonly (int Dx, int Dy, int Dz)[] Faces = [(1, 0, 0), (-1, 0, 0), (0, 0, 1), (0, 0, -1), (0, 1, 0)];
 }

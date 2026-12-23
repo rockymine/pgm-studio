@@ -4,6 +4,7 @@ using PgmStudio.Build.Stamping;
 using PgmStudio.Fields.Noise;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
+using PgmStudio.Measures;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
@@ -39,7 +40,7 @@ public static class FloraOperations
         var held = claims.At(x, z);
         if (held is { } holder && Overlaps.Of(new Claimant(PieceKinds.Flora), holder.Kind) != Overlap.Shares) return false;
         if (!context.GroundFor(area).TryGetValue((x, z), out var top)) return false;
-        if (StandingWater.At(laying, x, top, z) is { } water)
+        if (StandingWater.In(laying, x, top, z) is { Surface: var water })
         {
             if (!Lily(flora, seed, x, z, context.Symmetry)) return false;
             laying.Set(piece, x, water + 1, z, Blocks.LilyPad);
