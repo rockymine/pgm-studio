@@ -97,7 +97,7 @@ public sealed class BuildSite
     {
         if (piece.Parent is { } parent && Log.Listed(parent) is null)
         {
-            Answers.Add(new Finding(ExportRules.WithoutItsParent, $"{piece.Id} is not built, because {parent}, which it belongs to, is not", Severity.Decline,
+            Answers.Add(new Finding(ExportRules.WithoutItsParent, $"{piece.Id} belongs to {parent}, and neither is built", Severity.Decline,
                 Subjects: [$"{piece.Id}", $"{parent}"]));
             return;
         }
