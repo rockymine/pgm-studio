@@ -58,34 +58,31 @@ public static class ShapeEdges
         for (var edge = 0; edge < own.Count; edge++)
         {
             var (from, to) = (own[edge], own[(edge + 1) % own.Count]);
-            double alongX = to[0] - from[0], alongZ = to[1] - from[1];
-            var length = Math.Sqrt(alongX * alongX + alongZ * alongZ);
+            var line = Shape.Line([from, to], 0);
             var curved = shape.Controls is { } controls
                          && (controls.GetValueOrDefault(edge.ToString(CultureInfo.InvariantCulture))?.Out is not null
                              || controls.GetValueOrDefault(((edge + 1) % own.Count).ToString(CultureInfo.InvariantCulture))?.In is not null);
             text.Append(CultureInfo.InvariantCulture,
-                $"{edge,4}  {Corner(from),-16}  {Corner(to),-16}  {length,6:0.0}{(curved ? "~" : " ")} {Across(own, from, to, length, covers)}\n");
+                $"{edge,4}  {Corner(from),-16}  {Corner(to),-16}  {line.Arcs[^1],6:0.0}{(curved ? "~" : " ")} {Across(own, line, covers)}\n");
         }
         if (shape.Controls is { Count: > 0 }) text.Append("~ a handle curves the edge; its index is still the vertex it leaves\n");
         return text.ToString();
     }
 
     // What stands half a block outside the edge, a block at a time, run together where it does not change.
-    private static string Across(List<double[]> own, double[] from, double[] to, double length,
-                                 List<(string Name, List<double[]> Ring)> covers)
+    private static string Across(List<double[]> own, Shape edge, List<(string Name, List<double[]> Ring)> covers)
     {
+        var length = edge.Arcs[^1];
         if (length < 1e-9) return "a corner drawn twice";
-        double acrossX = -(to[1] - from[1]) / length, acrossZ = (to[0] - from[0]) / length;
-        double midX = (from[0] + to[0]) / 2, midZ = (from[1] + to[1]) / 2;
-        if (Polygon.PointInRing(midX + acrossX * 0.5, midZ + acrossZ * 0.5, own)) (acrossX, acrossZ) = (-acrossX, -acrossZ);
+        var beside = edge.PlaceAlong(length / 2).Beside(0.5);
+        var aside = Polygon.PointInRing(beside.X, beside.Z, own) ? -0.5 : 0.5;
 
         var steps = Math.Max(1, (int)Math.Ceiling(length));
         var runs = new List<(string What, double From, double To)>();
         for (var step = 0; step < steps; step++)
         {
-            var at = (step + 0.5) / steps;
-            double x = from[0] + (to[0] - from[0]) * at + acrossX * 0.5, z = from[1] + (to[1] - from[1]) * at + acrossZ * 0.5;
-            var what = covers.FirstOrDefault(cover => Polygon.PointInRing(x, z, cover.Ring)).Name ?? "void";
+            var at = edge.PlaceAlong((step + 0.5) * length / steps).Beside(aside);
+            var what = covers.FirstOrDefault(cover => Polygon.PointInRing(at.X, at.Z, cover.Ring)).Name ?? "void";
             if (runs.Count > 0 && runs[^1].What == what) runs[^1] = runs[^1] with { To = (step + 1.0) / steps };
             else runs.Add((what, (double)step / steps, (step + 1.0) / steps));
         }

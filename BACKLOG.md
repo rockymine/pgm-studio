@@ -454,6 +454,16 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
       the columns a jump passes over; `Shape.Centreline` answers the same question for a drawn line. For the jumps of a
       walk the two name other columns in 16 of 80 offsets. Keep one. It changes which jumps are possible, so draw those 16
       jumps with the columns each answer passes, and wait for the author's word on them first.
+- [ ] **RP169 — Two members answer the place beside a line.** `Shape.PointBeside` turns off a direction smoothed over a
+      reach, which `Build/Brushes/Tunnel.cs` asks. `Shape.PlaceAlong(arc).Beside` turns off the leg the arc lies on, which
+      `SideLoft` and `ShapeEdges` ask. Along a straight leg the two agree, and at a bend they name different points. Decide
+      whether one member with a stated reach answers both. It moves blocks at the bends of a tunnel or of a lofted side,
+      so draw both answers and wait for the author's word on them.
+- [ ] **RP172 — Ground rounds a height to a course in three ways.** `Column.CourseNearest` takes a half up, in
+      `SketchTerraform` and for a region in `SketchRasterizer`. `Math.Round` takes a half to the even course, for the floor of a
+      shape in `ShapeLoft` and for a layer's `BaseY` in `SketchRasterizer`. `MidpointRounding.AwayFromZero` stands in
+      `ShapeMesh` and `SideLoft`. They differ only where a height sits on a half. Keep `CourseNearest`, list the stored
+      boards whose blocks move with coordinates, and wait for the author's word on the pictures.
 - [ ] **RP165 — A point edit at every image asks Geom.** `Refinement.AtEveryImage` in `Export/Authors` holds the last three
       geometry hits of the composer's clean-up. Two order the points inserted on one edge by the sum of their distances
       along x and z, and one asks the fold for the image of a stated point. Give Geom how far along an edge a point lies,
