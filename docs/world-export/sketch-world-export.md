@@ -46,7 +46,7 @@ The **game pieces** are the houses the spawn and wool rooms are, with their foun
 iron cubes, the defence chests and entrance lines, the build-region outline, the goals with their sky markers, the
 capture points, the flags, the score boxes and the spawner pads. Then come the **paint**, the **caves**, one step to a
 carve, the **fluids**, and **populate**: the roads, houses, chests, boulders, trees, schematics, flora and clouds the
-dressing places, the snow a theme states and the observer platform.
+dressing places, the snow a theme states, the observer platform and the soil under all of it.
 
 A `ReadMap` holds the intent with every team's side made, the ground as `BuildGround`, and the `BuildOptions`: the room
 shells, the paint of every column (`MapPaint`), the carves, the props, the cells kept clear, the stack's water and the
@@ -91,6 +91,11 @@ world carries it under `warnings` and in `Pgm-Warnings`. An export that override
 part, writes them into the world and appends a `BuildStep` to the `WorldProvenance`. Nothing else sets a block of the
 map or appends a step; the checker's `writers-set-block` and `writers-append-step` rules hold that. A piece with one
 block above or below the world is not laid at all, and the criterion `pieceInsideWorld` names it (`EX11`).
+
+**Grass turns to dirt under what stands on it.** The soil is the last blocks the build changes. Under every full block
+of a piece on the ground, grass, podzol or another surfacing block becomes dirt. Leaves and snow leave it as it is.
+Each piece that stands on grass gets one step, a `change` that colours the blocks. The criterion `surfaceOneCourse`
+complains of grass that a theme or a drawn shape buries.
 
 **A step says its stage, its operation, its piece and what it did to the blocks.** The stage is a `BuildStages` word:
 ground, game pieces, paint, caves, fluids or populate. The operation is a `BuildOperations` word: lay, change, solve,
