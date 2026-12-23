@@ -1,5 +1,7 @@
 using PgmStudio.Geom;
+using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Movement;
+using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
@@ -25,6 +27,17 @@ public static class RoomFloor
                 .SelectMany(place => ((Column)place.Cell).Beside().Where(outside.Contains).Select(near => (place, near))),
         ];
     }
+
+    /// <summary>The blocks that fill the doorways of a room, which a player breaks or opens to enter.</summary>
+    public static IReadOnlyList<LaidBlock> DoorFill(VoxelWorld world, WorldProvenance record, Subject room) =>
+    [
+        .. record.BlocksOf(room.Thing(), StampParts.HouseDoor)
+            .SelectMany(column => column.Value.Courses(), (column, y) => (column.Key.X, Y: y, column.Key.Z, Block: world.GetBlock(column.Key.X, y, column.Key.Z)))
+            .Where(held => DoorFills.Contains(held.Block.Id)).Select(held => new LaidBlock(held.X, held.Y, held.Z, held.Block.Id, held.Block.Data)),
+    ];
+
+    private static readonly IReadOnlySet<int> DoorFills =
+        DoorMaterials.All.Where(choice => choice.Material != DoorMaterial.Air).Select(choice => Blocks.IdOf(choice.Block)).ToHashSet();
 
     /// <summary>The rectangle of level ground of one piece round a column, or null where it is no rectangle.</summary>
     public static ColumnRect? Under(WorldProvenance record, Column from)

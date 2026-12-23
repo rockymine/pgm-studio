@@ -129,9 +129,10 @@ public sealed class BuiltWalkTests
     {
         var built = BuiltWorlds.Of(Plate, Intent());
 
-        var doors = BuiltWalk.WoolDoors(built).ToList();
+        var doors = built.Provenance.PiecesLaying(StampParts.HouseDoor).Where(piece => piece.Id.Kind == PieceKinds.WoolRoom)
+            .SelectMany(room => RoomFloor.DoorFill(built.World, built.Provenance, new Subject(room.Id))).ToList();
         await Assert.That(doors.Count).IsGreaterThan(0);
-        await Assert.That(doors.All(block => built.World.GetBlock(block.X, block.Y, block.Z).Id == Blocks.StainedGlassPane))
+        await Assert.That(doors.All(block => block.Id == Blocks.StainedGlassPane))
             .IsTrue().Because("the built-in wool room fills its doorway with panes");
     }
 
