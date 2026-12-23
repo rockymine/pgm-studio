@@ -117,9 +117,7 @@ public sealed class BuildSite
         return new ReadyPiece(read.Built ?? RecipeCatalogue.Build(piece, read.Settings), piece with { Placement = read.At ?? piece.Placement }, (read.Settings as IOnLayer)?.Layer, read.Ground);
     }
 
-    /// <summary>Lays a piece as it was read.</summary>
-    /// <param name="ready">The piece.</param>
-    /// <param name="operation">What its steps do, a <see cref="BuildOperations"/> word.</param>
+    /// <summary>Lays a piece as it was read, in steps of <paramref name="operation"/>.</summary>
     public void Place(ReadyPiece ready, string operation = BuildOperations.Place) =>
         Placer.Place(World, Log, ready.Stamp, ready.Piece, Terrain.Under(ready.Layer), ready.Ground, operation, Around);
 

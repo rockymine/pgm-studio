@@ -1,3 +1,4 @@
+using fNbt;
 using PgmStudio.Build.Paint;
 using PgmStudio.Measures;
 using PgmStudio.Build.Stamping;
@@ -22,6 +23,25 @@ public sealed class PlacerTests
         StampPart.Of("plate", new ColumnRect(0, 0, 2, 2).Box(4, 4).Blocks(), Blocks.Bedrock),
         StampPart.Of("chest", [(0, 8, 0)], Blocks.Chest),
     ]);
+
+    [Test]
+    public async Task A_masked_part_keeps_its_tile_entity_where_its_block_lands_and_stands_inside_its_parent()
+    {
+        static NbtCompound Tile(int x) => new() { new NbtString("id", "Chest"), new NbtInt("x", x), new NbtInt("y", 0), new NbtInt("z", 0) };
+        var (world, record) = (new VoxelWorld(), new WorldProvenance { Stage = BuildStages.Populate });
+        var house = new PieceId(PieceKinds.House, "h", 0);
+        Commit.Write(world, record, BuildOperations.Place, house, [(StampParts.Inside, [new(0, 4, 0, Blocks.Air, 0), new(1, 4, 0, Blocks.Air, 0), new(2, 4, 0, Blocks.Air, 0)])]);
+        world.SetBlock(1, 4, 0, Blocks.Stone);
+        var part = new StampPart("shelf", [new(0, 0, 0, Blocks.Chest, 2), new(1, 0, 0, Blocks.Chest, 2)], [Tile(0), Tile(1)])
+        {
+            Masks = [new PgmStudio.Build.Paint.BlockMask([(Blocks.Air, null)])],
+        };
+        Placer.Place(world, record, new Stamp([part]), new Piece(new PieceId(PieceKinds.Schematic, "s", 0), new Placement(default, new Height.Absolute(4)), house));
+
+        await Assert.That(world.GetBlock(0, 4, 0).Id).IsEqualTo(Blocks.Chest);
+        await Assert.That(world.GetBlock(1, 4, 0).Id).IsEqualTo(Blocks.Stone);
+        await Assert.That(world.Chunks.Values.SelectMany(chunk => chunk.TileEntities).Select(tile => tile.Get<NbtInt>("x")!.Value)).IsEquivalentTo(new[] { 0 });
+    }
 
     [Test]
     public async Task Every_block_of_every_part_is_laid()

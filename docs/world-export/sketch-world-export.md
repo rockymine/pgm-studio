@@ -463,14 +463,20 @@ export XML only — none of the structure synthesis or the constraints below tou
 ## 5a. A stamp switched off, and the float check
 
 **Every stamp the build lays for a piece runs unless the piece switches it off.** A piece states the stamps it
-switches off in `stampsOff`, words of `StampSwitches`, and a piece stating none runs every one. Six are switchable,
+switches off in `stampsOff`, words of `StampSwitches`, and a piece stating none runs every one. Seven are switchable,
 each on the pieces it belongs to (`StampSwitches.Of`): the **marker** hanging over a wool room, a destroyable, a
 core or a control point; the redstone **outline** round a build area; a wall's own bedrock (**wall**); the
-**loot** chests of a wool room; a destroyable's or a core's say in the kit's pickaxe (**kitPairing**,
+**loot** chests of a wool room and the redstone **line** at its edge; a destroyable's or a core's say in the kit's pickaxe (**kitPairing**,
 `DestroyKitPairing`); and the **floatCheck** below. A switch is what a world built elsewhere asks for — its own
 marker, outline or wall already stands — and the piece stays a piece: it is placed, moved and read by every rule
 as before, and only the blocks of that one stamp are not laid. A control point with its marker off has no owner
 display region, since the marker is what that region names.
+
+**A drawn wool room is lined with redstone where ground meets its region** (`WoolLines`). The line lies on the
+outermost blocks inside the region, beside every block outside that the map draws land on or a build area covers.
+Each straight run is one line, wire with a torch at each end; a run of one block is one torch. A side on the void has
+none, and a block the house stands on ends the run. In a hall the ground is the floor of the hall. A wool with a line
+of `structures.redstoneLines` in its region or right beside it keeps that one and is given no other.
 
 **The float check asks the built world that every monument and core floats** (`OB37`). Under each
 column of the structure there is at least its `float` of air before whatever stands below.
@@ -551,7 +557,7 @@ material of a piece, the piece carries it, as a destroyable and a spawner pad do
 |---|---|---|
 | `StructureRecipes.IronCube` | `cube` | the intent's `ironCube` stamp |
 | `StructureRecipes.Wall` | `wall` | the intent's `wall` stamp |
-| `StructureRecipes.RedstoneLine` | `line` | the intent's `redstoneLine` stamp |
+| `StructureRecipes.RedstoneLine` | `line` | the intent's `redstoneLine` stamp, or `redstoneLine` of the wool, its parent the wool room |
 | `ChestRecipes.Chest` | `chest` | a dressing chest |
 | `ChestRecipes.Defence` | `chest`, `lid` | the intent's `chest` stamp, or `chest` of the goal, its parent the goal |
 | `ChestRecipes.WoolSpawn` | `pad`, `chest/lower/chest`, `chest/upper/chest` | the wool room |

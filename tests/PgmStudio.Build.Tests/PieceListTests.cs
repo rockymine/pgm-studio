@@ -269,7 +269,7 @@ public sealed class PieceListTests
         new HashSet<Column>(), new HashSet<Column>(), new HashSet<Column>(), new HashSet<Column>(), []);
 
     private static readonly BuildGround Ground = new(
-        Columns: [],
+        Columns: [.. new[] { 70, 71, -71, -72 }.Select(x => new ColumnSegment(x, x > 0 ? 60 : -61, 0, 9, SketchLayer.GroundId))],
         Things: [new BoardThing("hulk", PieceKinds.Schematic, ["hulk"]), Hall.Thing],
         Moves:
         [
@@ -300,7 +300,7 @@ public sealed class PieceListTests
         Symmetry = fold.Order > 1 ? fold : null,
         Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
         Spawns = [new SpawnIntent { Team = "red", Point = new Pt(30.5, 9, 30.5), Protection = [new Rectangle(20, 20, 41, 41)], House = RoomHouse.Over(new Rectangle(28, 28, 37, 37)), Iron = [new Pt(22.5, 9, 22.5)] }],
-        Wools = [new WoolIntent { Owner = "red", Spawn = new Pt(60.5, 9, 60.5) }],
+        Wools = [new WoolIntent { Owner = "red", Spawn = new Pt(60.5, 9, 60.5), Protection = [new Rectangle(50, 50, 71, 71)] }],
         Destroyables = [new DestroyableIntent { Owner = "red", Anchor = new Pt(80, 9, 10) }],
         Cores = [new CoreIntent { Owner = "red", Anchor = new Pt(80, 9, 30) }],
         ControlPoints = [new ControlPointIntent { Anchor = new Pt(80, 9, 50) }],

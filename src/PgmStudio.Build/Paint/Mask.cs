@@ -44,7 +44,7 @@ public abstract record Mask
     /// <summary>Whether the position may be laid on.</summary>
     public abstract bool Holds(in MaskPosition position);
 
-    /// <summary>The mask as a thing turned by <paramref name="turn"/> asks it.</summary>
+    /// <summary>The mask as a piece turned by <paramref name="turn"/> asks it.</summary>
     public virtual Mask Turned(Turn turn) => this;
 
     /// <summary>Whether every one of <paramref name="masks"/> holds, which an empty list does.</summary>
@@ -127,7 +127,7 @@ public sealed record BesideMask(BlockStep Step, IReadOnlyList<(int Id, int? Data
     public override Mask Turned(Turn turn) => turn.Direction(Step.X, Step.Z) is var (x, z) ? this with { Step = Step with { X = x, Z = z } } : this;
 }
 
-/// <summary>Blocks no game piece, no thing and no protected ground holds.</summary>
+/// <summary>Blocks that no piece and no protected ground holds.</summary>
 public sealed record UnheldMask : Mask
 {
     /// <inheritdoc/>

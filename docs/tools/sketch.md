@@ -1647,7 +1647,7 @@ image takes — a goal's structure is the same goal for every team, a control po
 point on every image — while a name and a colour are set on the named image alone, and a spawn's facing turns its
 images the way a turn does; a field put back to its default writes null. Under the settings a piece with a
 stamp to switch carries a **Stamps** section, a box per stamp its kind has — a goal's marker, kit pairing and
-float check, a wool room's marker and chests, a control point's marker, a build area's outline, a wall's bedrock —
+float check, a wool room's marker, chests and redstone line, a control point's marker, a build area's outline, a wall's bedrock —
 each written as a setting under its `StampSwitches` word with a flag, and stored in the piece's `stampsOff`
 (`docs/world-export/sketch-world-export.md` §5a). A destroyable made of gold for every team, and a control point
 laid round:
@@ -2043,7 +2043,7 @@ is the carve of the same image. Each is cut or laid in the frame of its image by
 a step of the build record, so the record and the stage worlds say which carve emptied a block and what was laid after.
 
 **A carve never cuts what is held.** The masks of its recipe leave water, lava, the block under water, bedrock and a
-course a stamp or a thing holds, so a tunnel runs under a monument. A wool room's or a spawn's
+course another piece holds, so a tunnel runs under a monument. A wool room's or a spawn's
 protection holds its whole column, since its region runs from the world's bottom to its top and no enemy could
 cross a tunnel there.
 

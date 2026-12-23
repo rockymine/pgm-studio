@@ -34,7 +34,7 @@ public sealed class Laying(VoxelWorld world) : IBlockSource
     /// <param name="record">The record the steps are appended to.</param>
     /// <param name="operation">What the steps do, a <see cref="Vocabulary.BuildOperations"/> word.</param>
     /// <param name="tiles">The tile entities of the blocks set, or null for none.</param>
-    /// <param name="parent">The piece the blocks' piece belongs to, or null.</param>
+    /// <param name="parent">The piece they belong to, or null.</param>
     public void Lay(WorldProvenance record, string operation, IEnumerable<NbtCompound>? tiles = null, PieceId? parent = null)
     {
         foreach (var piece in _order.GroupBy(at => _set[at].Piece).ToList())

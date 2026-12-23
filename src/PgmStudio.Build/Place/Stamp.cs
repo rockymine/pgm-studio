@@ -165,9 +165,10 @@ public static class Placer
         for (var at = 0; at < laid.Count;)
         {
             var of = laid.Skip(at).TakeWhile(owned => owned.Piece == laid[at].Piece).Select(owned => owned.Part).ToList();
-            var (tiles, under) = (of.SelectMany(part => part.Tiles ?? []), laid[at].Piece == piece ? parent : piece);
-            if (!replaces || of.Any(part => part.Colours || part.Masks.Count > 0)) LayMasked(world, record, operation, laid[at].Piece, of, placement.Writes, around, tiles, under);
-            else Commit.Write(world, record, operation, laid[at].Piece, [.. of.Select(part => ((string?)part.Name, part.Blocks))], tiles: tiles, parent: under);
+            var tiles = of.SelectMany(part => part.Tiles ?? []);
+            var holder = laid[at].Piece == piece ? parent : piece;
+            if (!replaces || of.Any(part => part.Colours || part.Masks.Count > 0)) LayMasked(world, record, operation, laid[at].Piece, of, placement.Writes, around, tiles, holder);
+            else Commit.Write(world, record, operation, laid[at].Piece, [.. of.Select(part => ((string?)part.Name, part.Blocks))], tiles: tiles, parent: holder);
             at += of.Count;
         }
         return replaces || record.Steps.Count > steps ? floor : null;

@@ -25,6 +25,14 @@ public sealed record BuildGround(
     /// <summary>The layers of <see cref="Things"/>, whose every span is a thing's.</summary>
     public IReadOnlySet<string> ThingLayers { get; } = Things.SelectMany(thing => thing.Layers).ToHashSet(StringComparer.Ordinal);
 
+    /// <summary>Every column the ground stands in, the things on it left out.</summary>
+    public Columns Land => Geom.Columns.Of(Columns.Where(run => !ThingLayers.Contains(run.Layer)).Select(run => run.Cell));
+
+    /// <summary>The floor of the hall whose layer <paramref name="layer"/> names, with the ways into it, or null where it names none.</summary>
+    public Columns? HallOf(string? layer) =>
+        Enclosures.Where(enclosure => enclosure.PartsLayer == layer).ToList() is { Count: > 0 } halls
+            ? Geom.Columns.Of(halls.SelectMany(hall => hall.Floor.Keys.Concat(hall.Entries.SelectMany(entry => entry.Passage.Keys)))) : null;
+
     /// <summary>The piece of every one of <see cref="Things"/>.</summary>
     public IReadOnlySet<PieceId> ThingPieces { get; } = Things.Select(thing => new PieceId(thing.Kind, thing.Id, 0)).ToHashSet();
 
