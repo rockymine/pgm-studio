@@ -30,17 +30,19 @@ public static class Distance
     {
         var own = subject.BlocksIn(record);
         int? nearest = null;
-        foreach (var ((x, z), courses) in own)
-            for (var acrossX = -within; acrossX <= within; acrossX++)
-                for (var acrossZ = -within; acrossZ <= within; acrossZ++)
-                {
-                    var plan = Math.Max(Math.Abs(acrossX), Math.Abs(acrossZ));
-                    if (nearest is { } best && plan >= best) continue;
-                    var others = Subject.Others(record, (x + acrossX, z + acrossZ), own);
-                    if (others.IsEmpty) continue;
-                    var reach = Math.Max(plan, courses.NearestTo(others));
-                    if (reach <= within && (nearest is not { } known || reach < known)) nearest = reach;
-                }
+        foreach (var (cell, courses) in own)
+        {
+            Column column = cell;
+            foreach (var near in column.Within(within).Cells())
+            {
+                var plan = column.StepsTo(near);
+                if (nearest is { } best && plan >= best) continue;
+                var others = Subject.Others(record, near, own);
+                if (others.IsEmpty) continue;
+                var reach = Math.Max(plan, courses.NearestTo(others));
+                if (reach <= within && (nearest is not { } known || reach < known)) nearest = reach;
+            }
+        }
         return nearest;
     }
 
@@ -108,13 +110,12 @@ public static class Distance
     public static IReadOnlyList<Unheld> Unheld(VoxelWorld world, WorldProvenance record, Func<RecordedBlock?, bool> carries)
     {
         if (world.ChunkBounds is not { } bounds) return [];
-        int width = bounds.MaxX - bounds.MinX + 1, depth = bounds.MaxZ - bounds.MinZ + 1;
+        var frame = ColumnRect.FromLast(bounds.MinX, bounds.MinZ, bounds.MaxX, bounds.MaxZ);
         const int height = VoxelWorld.MaxHeight;
         const byte carrying = 1, held = 2, grouped = 3;
-        var state = new byte[width * depth * height];
-        int At(int x, int y, int z) => ((x - bounds.MinX) * depth + (z - bounds.MinZ)) * height + y;
-        bool Inside(int x, int y, int z) =>
-            x >= bounds.MinX && x <= bounds.MaxX && z >= bounds.MinZ && z <= bounds.MaxZ && y >= 0 && y < height;
+        var state = new byte[frame.Area * height];
+        int At(int x, int y, int z) => frame.IndexOf((x, z)) * height + y;
+        bool Inside(int x, int y, int z) => frame.Contains(x, z) && y is >= 0 and < height;
         var floor = new Queue<(int X, int Y, int Z)>();
         foreach (var (x, z, runs) in WorldColumns.Of(world))
             foreach (var run in runs.Where(run => !Blocks.Is(run.BlockId, BlockTag.Liquid)))
@@ -127,17 +128,16 @@ public static class Distance
         Spread(floor, held, null);
 
         var groups = new List<Unheld>();
-        for (var x = bounds.MinX; x <= bounds.MaxX; x++)
-            for (var z = bounds.MinZ; z <= bounds.MaxZ; z++)
-                for (var y = 1; y < height; y++)
-                {
-                    if (state[At(x, y, z)] != carrying) continue;
-                    var blocks = new List<(int X, int Y, int Z)>();
-                    state[At(x, y, z)] = grouped;
-                    Spread(new Queue<(int X, int Y, int Z)>([(x, y, z)]), grouped, blocks);
-                    groups.Add(new(blocks, blocks.Any(block => BlockStep.Corners.Select(step => step.From(block)).Any(near =>
-                        Inside(near.X, near.Y, near.Z) && state[At(near.X, near.Y, near.Z)] == held))));
-                }
+        foreach (var (x, z) in frame.Cells().OrderBy(column => column.X).ThenBy(column => column.Z))
+            for (var y = 1; y < height; y++)
+            {
+                if (state[At(x, y, z)] != carrying) continue;
+                var blocks = new List<(int X, int Y, int Z)>();
+                state[At(x, y, z)] = grouped;
+                Spread(new Queue<(int X, int Y, int Z)>([(x, y, z)]), grouped, blocks);
+                groups.Add(new(blocks, blocks.Any(block => BlockStep.Corners.Select(step => step.From(block)).Any(near =>
+                    Inside(near.X, near.Y, near.Z) && state[At(near.X, near.Y, near.Z)] == held))));
+            }
         return groups;
 
         void Spread(Queue<(int X, int Y, int Z)> open, byte mark, List<(int X, int Y, int Z)>? reached)

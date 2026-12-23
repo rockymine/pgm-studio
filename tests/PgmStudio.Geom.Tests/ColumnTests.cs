@@ -26,4 +26,32 @@ public sealed class ColumnTests
         await Assert.That(Column.OnHalves(3.4, -3.4)).IsEqualTo((3.5, -3.5));
         await Assert.That(Column.OnHalves(3.25, -3.25)).IsEqualTo((3.5, -3.5));
     }
+
+    [Test]
+    public async Task The_square_round_a_column_holds_what_lies_within_its_steps()
+    {
+        var column = new Column(4, -2);
+        await Assert.That(column.Within(0).Cells()).IsEquivalentTo(new[] { column });
+        await Assert.That(column.Within(2).Area).IsEqualTo(25);
+        await Assert.That(column.Within(2).Cells().Max(column.StepsTo)).IsEqualTo(2);
+    }
+
+    [Test]
+    public async Task The_offset_to_a_column_shifts_onto_it()
+    {
+        var (from, to) = (new Column(4, -2), new Column(-1, 5));
+        var (dx, dz) = from.OffsetTo(to);
+        await Assert.That((dx, dz)).IsEqualTo((-5, 7));
+        await Assert.That(from.Shifted(dx, dz)).IsEqualTo(to);
+    }
+
+    [Test]
+    public async Task A_line_between_two_columns_passes_the_ones_between_and_neither_end()
+    {
+        var from = new Column(10, 10);
+        await Assert.That(from.PassedTo(new Column(13, 10))).IsEquivalentTo(new[] { new Column(11, 10), new Column(12, 10) });
+        await Assert.That(from.PassedTo(new Column(13, 13))).IsEquivalentTo(new[] { new Column(11, 11), new Column(12, 12) });
+        await Assert.That(from.PassedTo(new Column(11, 10))).IsEmpty();
+        await Assert.That(from.PassedTo(from)).IsEmpty();
+    }
 }

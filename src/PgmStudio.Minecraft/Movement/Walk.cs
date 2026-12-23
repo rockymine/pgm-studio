@@ -86,9 +86,7 @@ public sealed record WalkGround(
     /// or one under it, so a jump is only ever tried over a gap. Worked out on first ask, and carried by
     /// <c>with</c> like the sets above.</summary>
     public IReadOnlySet<WalkPlace> Rims => _rims ??= [.. Passable.Where(place =>
-        Around.Any(side => !HasFloorFrom((place.X + side.X, place.Z + side.Z), place.Y - 1)))];
-
-    private static readonly IReadOnlyList<(int X, int Z)> Around = Column.Steps(Neighbours.Eight);
+        ((Column)place.Cell).Beside(Neighbours.Eight).Any(side => !HasFloorFrom(side, place.Y - 1)))];
 
     /// <summary>Whether a cell holds ground at <paramref name="y"/> or above (<see cref="Floors"/>) — ground a
     /// player at that height walks onto rather than jumps across.</summary>
@@ -388,22 +386,19 @@ public static class Walk
 
     private static WalkPlace? SeatBy(BlockCuboid box, WalkGround ground, bool beside)
     {
-        var middle = Sight.Middle(box);
         WalkPlace? best = null;
         var bestDistance = double.MaxValue;
-        for (var x = box.MinX - SeatSearch; x <= box.LastX + SeatSearch; x++)
-            for (var z = box.MinZ - SeatSearch; z <= box.LastZ + SeatSearch; z++)
+        foreach (var cell in box.Footprint.Grown(SeatSearch).Cells().OrderBy(cell => cell.X).ThenBy(cell => cell.Z))
+        {
+            if (beside && box.Footprint.Contains(cell)) continue;
+            if (!ground.Stacks.TryGetValue(cell, out var places)) continue;
+            foreach (var place in places)
             {
-                if (beside && box.Footprint.Contains(x, z)) continue;
-                if (!ground.Stacks.TryGetValue((x, z), out var places)) continue;
-                foreach (var place in places)
-                {
-                    if (place.Y > box.MinY + 1) continue;
-                    var distance = Math.Pow(place.X + 0.5 - middle.X, 2) + Math.Pow(place.Y - middle.Y, 2)
-                                   + Math.Pow(place.Z + 0.5 - middle.Z, 2);
-                    if (distance < bestDistance) (best, bestDistance) = (place, distance);
-                }
+                if (place.Y > box.MinY + 1) continue;
+                var distance = (cell.At(place.Y) - box.Middle).Length;
+                if (distance < bestDistance) (best, bestDistance) = (place, distance);
             }
+        }
         return best;
     }
 
@@ -519,16 +514,17 @@ public static class Walk
     /// <summary><see cref="Steps"/> into a list the caller holds, in the same order.</summary>
     private static void AddSteps(WalkPlace place, WalkGround ground, List<WalkStep> steps)
     {
+        Column here = place.Cell;
         foreach (var (dx, dz) in Sides)
         {
-            var side = (X: place.X + dx, Z: place.Z + dz);
+            var side = here.Shifted(dx, dz);
             if (!ground.Stacks.TryGetValue(side, out var stack)) continue;
             // A diagonal squeezes between two cells, and a player walks it only where there is ground on
             // both. One void side is a corner cut over a drop: the two ends are joined by the L through the
             // solid side, which is the route and costs what it costs.
             if (dx != 0 && dz != 0
-                && (!ground.Footprint.Contains((place.X + dx, place.Z))
-                    || !ground.Footprint.Contains((place.X, place.Z + dz)))) continue;
+                && (!ground.Footprint.Contains(here.Shifted(dx, 0))
+                    || !ground.Footprint.Contains(here.Shifted(0, dz)))) continue;
 
             foreach (var next in stack)
                 if (Priced(place, next, dx != 0 && dz != 0, ground) is { } step) steps.Add(step);
@@ -537,15 +533,15 @@ public static class Walk
         if (!Leaps(place, ground)) return;
         foreach (var offset in JumpOffsets.Values)
         {
-            if (!ground.Stacks.TryGetValue((place.X + offset.X, place.Z + offset.Z), out var landing)) continue;
+            if (!ground.Stacks.TryGetValue(here.Shifted(offset.X, offset.Z), out var landing)) continue;
             foreach (var next in landing)
                 if (Leap(place, next, offset, ground) is { } step) steps.Add(step);
         }
     }
 
-    /// <summary>One jump's offset: how far across it lands, the gap it clears edge to edge, and the cells the
-    /// line between the two passes over.</summary>
-    private readonly record struct JumpOffset(int X, int Z, double Gap, (int X, int Z)[] Over);
+    /// <summary>One jump's offset: how far across it lands, the straight length there, the gap it clears edge to
+    /// edge, and the cells the line between the two passes over.</summary>
+    private readonly record struct JumpOffset(int X, int Z, double Length, double Gap, Column[] Over);
 
     /// <summary>Every offset a jump of up to <see cref="Jump.MaxGap"/> blocks lands at, by offset.</summary>
     private static readonly Dictionary<(int X, int Z), JumpOffset> JumpOffsets = Offsets();
@@ -553,18 +549,13 @@ public static class Walk
     private static Dictionary<(int X, int Z), JumpOffset> Offsets()
     {
         var offsets = new Dictionary<(int X, int Z), JumpOffset>();
-        var reach = Jump.MaxGap + 1;
-        for (var dx = -reach; dx <= reach; dx++)
-            for (var dz = -reach; dz <= reach; dz++)
-            {
-                var gap = Math.Sqrt(Math.Pow(Math.Max(0, Math.Abs(dx) - 1), 2) + Math.Pow(Math.Max(0, Math.Abs(dz) - 1), 2));
-                if (gap < 1 || gap > Jump.MaxGap) continue;
-                var samples = Math.Max(Math.Abs(dx), Math.Abs(dz)) * 3;
-                var over = Enumerable.Range(1, samples - 1)
-                    .Select(sample => ((int)Math.Round(dx * sample / (double)samples), (int)Math.Round(dz * sample / (double)samples)))
-                    .Where(cell => cell != (0, 0) && cell != (dx, dz)).Distinct().ToArray();
-                offsets[(dx, dz)] = new JumpOffset(dx, dz, gap, over);
-            }
+        var start = new Column(0, 0);
+        foreach (var landing in start.Within(Jump.MaxGap + 1).Cells().OrderBy(cell => cell.X).ThenBy(cell => cell.Z))
+        {
+            var gap = ShapeRelation.Of(start.Within(0), landing.Within(0)).Distance;
+            if (gap is < 1 or > Jump.MaxGap) continue;
+            offsets[landing] = new JumpOffset(landing.X, landing.Z, start.DistanceTo(landing), gap, [.. start.PassedTo(landing)]);
+        }
         return offsets;
     }
 
@@ -589,7 +580,7 @@ public static class Walk
         var body = Math.Max(from.Y, to.Y) + Jump.Headroom;
         foreach (var (dx, dz) in offset.Over)
         {
-            var cell = (from.X + dx, from.Z + dz);
+            var cell = ((Column)from.Cell).Shifted(dx, dz);
             if (ground.HasFloorFrom(cell, low)) return null;
             if (ground.Solid is { } solid)
             {
@@ -601,7 +592,7 @@ public static class Walk
                 && under.Any(place => ground.RoofOver(place) is { } roof && roof < body))
                 return null;
         }
-        var across = (int)Math.Round(Math.Sqrt(offset.X * offset.X + offset.Z * offset.Z) * Straight);
+        var across = (int)Math.Round(offset.Length * Straight);
         return new WalkStep(to, offset.X != 0 && offset.Z != 0, across, Math.Max(0, rise), Math.Max(0, -rise));
     }
 
@@ -609,8 +600,8 @@ public static class Walk
     /// neighbouring cell, or a jump to one further off.</summary>
     private static WalkStep? StepOf(WalkPlace from, WalkPlace to, WalkGround ground)
     {
-        var (dx, dz) = (to.X - from.X, to.Z - from.Z);
-        if (Math.Abs(dx) <= 1 && Math.Abs(dz) <= 1) return Priced(from, to, dx != 0 && dz != 0, ground);
+        var (dx, dz) = ((Column)from.Cell).OffsetTo(to.Cell);
+        if (((Column)from.Cell).StepsTo(to.Cell) <= 1) return Priced(from, to, dx != 0 && dz != 0, ground);
         return Leaps(from, ground) && JumpOffsets.TryGetValue((dx, dz), out var offset) ? Leap(from, to, offset, ground) : null;
     }
 
@@ -1021,7 +1012,7 @@ public static class Walk
 
         int Caution(WalkPlace place, WalkStep step, int placed) => aim != WalkAim.Careful ? 0
             : (placed * CarefulBlock + Math.Max(0, step.Fall - Step.MaxWalk) * CarefulDrop
-               + (Math.Abs(step.Next.X - place.X) > 1 || Math.Abs(step.Next.Z - place.Z) > 1 ? CarefulJump : 0))
+               + (((Column)place.Cell).StepsTo(step.Next.Cell) > 1 ? CarefulJump : 0))
               * Straight / Math.Max(1, ground.BlocksPerCell);
 
         int FallCharge(WalkStep step) => step.Fall <= Step.MaxSafeFall
@@ -1034,8 +1025,7 @@ public static class Walk
         (int, int, int) Ahead(WalkPlace place, (int, int, int) rank)
         {
             if (aim is not (WalkAim.Travel or WalkAim.Careful) || target is not { } goal) return rank;
-            var (dx, dz) = (place.X - goal.X, place.Z - goal.Z);
-            return (rank.Item1 + (int)(Math.Sqrt(dx * dx + dz * dz) * LeastPerCell), rank.Item2, rank.Item3);
+            return (rank.Item1 + (int)(((Column)place.Cell).DistanceTo(goal.Cell) * LeastPerCell), rank.Item2, rank.Item3);
         }
 
         int Deficit(WalkPlace place)

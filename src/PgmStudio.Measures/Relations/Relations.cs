@@ -23,14 +23,10 @@ public static class Relations
         var record = space.Record;
         var own = subject.BlocksIn(record);
         var around = new Dictionary<(int X, int Z), CourseSet>();
-        foreach (var (x, z) in own.Keys)
-            for (var acrossX = -1; acrossX <= 1; acrossX++)
-                for (var acrossZ = -1; acrossZ <= 1; acrossZ++)
-                {
-                    var cell = (x + acrossX, z + acrossZ);
-                    if (!around.ContainsKey(cell) && Subject.Others(record, cell, own) is { IsEmpty: false } others)
-                        around[cell] = others;
-                }
+        foreach (Column column in own.Keys)
+            foreach (var near in column.Within(1).Cells())
+                if (!around.ContainsKey(near) && Subject.Others(record, near, own) is { IsEmpty: false } others)
+                    around[near] = others;
         return !BlockRelation.Of(own, around).TouchesOnlyAtCorners;
     }
 
@@ -48,19 +44,18 @@ public static class Relations
         while (reached)
         {
             reached = false;
-            foreach (var (x, z) in group.Keys.ToList())
-                for (var acrossX = -1; acrossX <= 1; acrossX++)
-                    for (var acrossZ = -1; acrossZ <= 1; acrossZ++)
-                        foreach (var (piece, held, _) in record.StackAt(x + acrossX, z + acrossZ))
-                        {
-                            if (joined.Contains(piece)) continue;
-                            if (held.Except(group.GetValueOrDefault((x + acrossX, z + acrossZ))).NearestTo(group[(x, z)]) is < 0 or > 1) continue;
-                            if (piece.OfTheGround) return false;
-                            joined.Add(piece);
-                            foreach (var (cell, courses) in record.BlocksOf(piece))
-                                group[cell] = group.GetValueOrDefault(cell).Union(courses);
-                            reached = true;
-                        }
+            foreach (Column column in group.Keys.ToList())
+                foreach (var near in column.Within(1).Cells())
+                    foreach (var (piece, held, _) in record.StackAt(near.X, near.Z))
+                    {
+                        if (joined.Contains(piece)) continue;
+                        if (held.Except(group.GetValueOrDefault(near)).NearestTo(group[column]) is < 0 or > 1) continue;
+                        if (piece.OfTheGround) return false;
+                        joined.Add(piece);
+                        foreach (var (cell, courses) in record.BlocksOf(piece))
+                            group[cell] = group.GetValueOrDefault(cell).Union(courses);
+                        reached = true;
+                    }
         }
         return true;
     }
