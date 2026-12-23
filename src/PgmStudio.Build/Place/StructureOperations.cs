@@ -103,10 +103,7 @@ public static class StructureOperations
 
         var intent = site.Map.Intent;
         var authors = intent.Meta?.Authors.Select(author => author.Name).Where(name => !string.IsNullOrWhiteSpace(name)).ToList() ?? [];
-        if (authors.Count == 0)
-            site.Answers.Add(new Finding(ExportRules.NoAuthor,
-                "the map has no author in `meta.authors`",
-                Severity.Complaint, Field: "meta.authors", Subjects: ["observer"]));
+        site.Answers.AddRange(IntentFields.Author.Of(intent));
         site.Place(ObserverStandStamper.Stand(sides, intent.Meta?.Name ?? "", authors, intent.Gamemodes),
             piece with { Placement = piece.Placement with { Height = new Height.Absolute(floor) } });
     }

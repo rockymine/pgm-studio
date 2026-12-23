@@ -16,34 +16,11 @@ public static class IntentCheck
         var cores = intent.Cores ?? [];
         var findings = new List<Finding>();
 
-        if (intent.Spawns.Count == 0)
-            findings.Add(new Finding(ExportRules.NoSpawn, "the map has no spawn"));
-        if (wools.Count == 0 && goals.Count == 0 && cores.Count == 0 && (intent.ControlPoints ?? []).Count == 0
-            && (intent.Flags ?? []).Count == 0 && (intent.ScoreBoxes ?? []).Count == 0 && !(intent.KillPoints > 0))
-            findings.Add(new Finding(ObjectiveRules.NoObjective,
-                "the map has no wool, monument, core, capture point, flag or score box, and its kills pay nothing",
-                Severity.Complaint));
+        findings.AddRange(FieldCheck.Of(IntentFields.Rows, intent));
         findings.AddRange(ScoringCheck.Check(intent));
-
-        foreach (var wool in wools.Where(wool => Authored(wool.Stamp)))
-            if (!string.IsNullOrEmpty(wool.Color) && !WoolColors.IsColor(wool.Color))
-                findings.Add(new Finding(ObjectiveRules.UnknownColor,
-                    $"wool '{wool.Id}' names the colour '{wool.Color}', which is not one of {string.Join(", ", WoolColors.All)}",
-                    Subjects: [wool.Id]));
 
         foreach (var goal in goals.Where(goal => Authored(goal.Stamp)))
         {
-            if (!string.IsNullOrEmpty(goal.Style) && !DestroyableStyles.IsKnown(goal.Style))
-                findings.Add(new Finding(ObjectiveRules.UnknownStyle,
-                    $"monument '{goal.Id}' names the form '{goal.Style}', which is not one of {string.Join(", ", DestroyableStyles.All)}",
-                    Subjects: [goal.Id]));
-            var block = DestroyableStyles.TryParse(goal.Style, out var form) && form == DestroyableStyle.Block;
-            if (goal.Size is { IsSolid: false } thin)
-                findings.Add(new Finding(ObjectiveRules.SizeWithoutSide,
-                    $"monument '{goal.Id}' is {Spoken(thin)}, with a side under 1 block", Subjects: [goal.Id]));
-            else if (block && goal.Size is null)
-                findings.Add(new Finding(ObjectiveRules.SizeWithoutSide,
-                    $"monument '{goal.Id}' is a block and states no size", Subjects: [goal.Id]));
             var extent = goal.Extent;
             if (!goal.Seal && extent.Longest > ObjectiveFootprint.LargestStampedSide)
                 findings.Add(new Finding(ObjectiveRules.LargerThanThePresets,
@@ -67,10 +44,6 @@ public static class IntentCheck
                 findings.Add(new Finding(ObjectiveRules.FloatCap,
                     $"core '{core.Id}' has a float of {core.Float} blocks, more than {ObjectiveDefaults.MaxFloat} blocks",
                     Severity.Complaint, Subjects: [core.Id]));
-            if (core.Lava < 1 || core.LavaHeight < 1)
-                findings.Add(new Finding(ObjectiveRules.SizeWithoutSide,
-                    $"core '{core.Id}' has a lava footprint of {core.Lava} and a lava height of {core.LavaHeight} blocks, one under 1 block",
-                    Subjects: [core.Id]));
             if (core.Lava < ObjectiveDefaults.MinCoreLava || core.Lava > ObjectiveDefaults.MaxCoreLava)
                 findings.Add(new Finding(ObjectiveRules.Casing,
                     $"core '{core.Id}' has a lava footprint of {core.Lava} blocks, not between "
@@ -89,11 +62,6 @@ public static class IntentCheck
                 if (count > 0)
                     findings.Add(new Finding(ObjectiveRules.TwoTeamOnly,
                         $"the map has {kind} and {Wording.Count(teams, "team")}, not 2"));
-
-        if (wools.Count == 0)
-            foreach (var wall in (intent.Structures?.Walls ?? []).Where(wall => Authored(wall.Stamp)))
-                findings.Add(new Finding(LayoutRules.WallWithoutWool,
-                    $"approach wall '{wall.Id}' stands on a map with no wool", Severity.Complaint, Subjects: [wall.Id]));
 
         foreach (var spawn in intent.Spawns.Where(spawn => Authored(spawn.Stamp) && spawn.Protection.Count > 0))
             if (symmetry is not null && !AtBack(spawn.Point, spawn.Protection[0].Bounds, symmetry))
@@ -126,7 +94,8 @@ public static class IntentCheck
     public static int Teams(MapIntent intent) =>
         intent.Teams is { Count: > 0 } stated ? stated.Count : (intent.Symmetry ?? Fold.None).Order;
 
-    private static bool Authored(PieceId stamp) => string.IsNullOrEmpty(stamp.Kind) || stamp.Image == 0;
+    /// <summary>Whether a piece is the one the author placed, not a copy of the symmetry.</summary>
+    internal static bool Authored(PieceId stamp) => string.IsNullOrEmpty(stamp.Kind) || stamp.Image == 0;
 
     private static bool AtBack(Pt point, Rectangle region, Fold symmetry)
     {
