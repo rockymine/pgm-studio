@@ -27,14 +27,14 @@ public sealed class SketchLayoutCheckTests
     }
 
     [Test]
-    [Arguments("""{"id":"s1","type":"trapezoid","min_x":-5,"max_x":5,"min_z":-5,"max_z":5}""", "names the kind 'trapezoid'")]
+    [Arguments("""{"id":"s1","type":"trapezoid","min_x":-5,"max_x":5,"min_z":-5,"max_z":5}""", "has the kind 'trapezoid'")]
     [Arguments("""{"id":"s1","type":"polygon","vertices":[[0,0],[10,0]]}""", "has 2 points, less than 3")]
     [Arguments("""{"id":"s1","type":"circle","center_x":0,"center_z":0,"radius":0}""", "has a radius of 0 blocks")]
-    [Arguments("""{"id":"s1","type":"rectangle","min_x":5,"max_x":5,"min_z":-5,"max_z":5}""", "has no area")]
+    [Arguments("""{"id":"s1","type":"rectangle","min_x":5,"max_x":5,"min_z":-5,"max_z":5}""", "has an area of 0 blocks")]
     // A polygon of three vertices or more with every point on one line: enough vertices to clear the count
     // and no area to draw, which is the fault the same rule already names for a rectangle.
-    [Arguments("""{"id":"s1","type":"polygon","vertices":[[7,-10],[7,0],[7,10]]}""", "has 3 points that enclose no area")]
-    [Arguments("""{"id":"s1","type":"lasso","vertices":[[-7,-10],[-7,-3],[-7,4],[-7,10]]}""", "has 4 points that enclose no area")]
+    [Arguments("""{"id":"s1","type":"polygon","vertices":[[7,-10],[7,0],[7,10]]}""", "has an area of 0 blocks")]
+    [Arguments("""{"id":"s1","type":"lasso","vertices":[[-7,-10],[-7,-3],[-7,4],[-7,10]]}""", "has an area of 0 blocks")]
     public async Task A_shape_that_draws_no_ground_is_named_with_the_reason_it_draws_none(string shape, string says)
     {
         var findings = SketchLayoutCheck.Check(Layout(shape));
@@ -60,7 +60,7 @@ public sealed class SketchLayoutCheckTests
 
         var finding = findings.Single(f => f.Message.Contains("group 'i'"));
         await Assert.That(finding.Rule).IsEqualTo(SketchRules.NamesNothing);
-        await Assert.That(finding.Message).Contains("lists shape 's1'");
+        await Assert.That(finding.Message).Contains("names the shape 's1'");
     }
 
     [Test]
@@ -220,7 +220,7 @@ public sealed class SketchLayoutCheckTests
 
     [Test]
     [Arguments(300, 12, "has a top of 312 blocks, more than 255 blocks")]
-    [Arguments(-40, 12, "has a `floor` of -40 blocks, less than 0 blocks")]
+    [Arguments(-40, 12, "has a floor of -40 blocks, less than 0 blocks")]
     public async Task A_column_the_world_cannot_hold_is_named_as_the_height_it_states(double floor, double height, string says)
     {
         var shape = "{\"id\":\"s1\",\"type\":\"rectangle\",\"min_x\":-20,\"max_x\":20,\"min_z\":-20,"
@@ -297,7 +297,7 @@ public sealed class SketchLayoutCheckTests
 
         await Assert.That(bare.Refuses).IsFalse();
         await Assert.That(bare.Severity).IsEqualTo(Severity.Complaint);
-        foreach (var absent in (string[])["no palettes", "no terraform", "no props"])
+        foreach (var absent in (string[])["palettes", "terraform", "props"])
             await Assert.That(bare.Message).Contains(absent);
     }
 
@@ -496,7 +496,7 @@ public sealed class SketchLayoutCheckTests
         var found = SketchLayoutCheck.Check(TwoGroups("i", "i"))
             .Where(finding => finding.Rule == SketchRules.GroupIdTwice).ToList();
         await Assert.That(found.Count).IsEqualTo(1);
-        await Assert.That(found[0].Message).Contains("2 groups have the id 'i' on layer 'ground'");
+        await Assert.That(found[0].Message).Contains("a group on layer 'ground' has the id 'i', stated 2 times");
     }
 
     /// <summary>The same id on two layers is the worse half, and the message has to separate it: a name that
@@ -508,7 +508,7 @@ public sealed class SketchLayoutCheckTests
         var found = SketchLayoutCheck.Check(TwoLayers("team", "team"))
             .Where(finding => finding.Rule == SketchRules.GroupIdTwice).ToList();
         await Assert.That(found.Count).IsEqualTo(1);
-        await Assert.That(found[0].Message).Contains("on layers 'ground' and 'under'");
+        await Assert.That(found[0].Message).Contains("on layer 'ground' has the id 'team', stated 2 times, also by a group on layer 'under'");
     }
 
     /// <summary>Two groups with their own ids is the ordinary shape of a board with two landmasses, and it
