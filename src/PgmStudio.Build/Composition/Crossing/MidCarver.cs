@@ -106,15 +106,9 @@ public static class MidCarver
             : new(HopCells(env.Cell) + deep / 2, false, form, grain);
     }
 
-    /// <summary>The land the crossing's stones hold on the <b>fanned</b> board, in cells. An authored stone
-    /// astride the axis and its own image are one island, so the count is taken over the fan: counting what
-    /// was authored would report half the ground on a board whose row is a mirrored pair, and all of it on one
-    /// whose stone is centred.</summary>
-    public static int StoneLandCells(ComposeEnvelope env, IReadOnlyList<MidStone> stones)
-    {
-        var images = Enumerable.Range(0, env.Fold.Order).ToList();
-        return Columns.Of([.. stones.SelectMany(stone => images.Select(image => env.Fold.Image(stone.Rect, image)))]).Count;
-    }
+    /// <summary>The cells the stones and all their images cover, a cell two of them share counted once.</summary>
+    public static int StoneLandCells(ComposeEnvelope env, IReadOnlyList<MidStone> stones) =>
+        Columns.Of([.. stones.SelectMany(stone => env.Fold.Frames.Select(image => image.ToMap(stone.Rect)))]).Count;
 
     /// <summary>Carve the band for a composed unit, or null when the band cannot keep its contact discipline
     /// (the caller retries the attempt).</summary>
@@ -264,11 +258,11 @@ public static class MidCarver
         }
 
         // BZ6, across images: any hole the mid opens toward a wool would bridge straight to the point
-        var images = Enumerable.Range(0, env.Fold.Order).ToList();
-        var bandImages = images.Select(image => env.Fold.Image(band, image)).ToList();
+        var images = env.Fold.Frames;
+        var bandImages = images.Select(image => image.ToMap(band)).ToList();
         var woolPieces = unit.Wools.Select(wool => wool.RectId).ToHashSet();
         return !unit.Rects.Where(piece => woolPieces.Contains(piece.Id))
-            .SelectMany(piece => images.Select(image => env.Fold.Image(piece.Rect, image)))
+            .SelectMany(piece => images.Select(image => image.ToMap(piece.Rect)))
             .Any(piece => bandImages.Any(crossing => ShapeRelation.Of(piece, crossing).NearerThan(ComposerNumbers.WoolFromCrossing.LeastCells(env.Cell))));
     }
 

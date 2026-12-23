@@ -434,26 +434,9 @@ feature of the shape at all.
 
 Negative space is known twice over, from both ends. An emitter **declares** the spaces it means to
 leave: every emission carries `Vacancies`, a list of `ShapeVacancy` giving each space's kind, its
-rectangle, the edge its mouth opens toward, and the parts of the pieces walling it. `CompoundEdges` then
-**reads** the same spaces back off the finished rectangles, and describes itself as the derive-side twin
-of that emit-time record. The two must agree, for the same reason the readings of a compound with a room and without one must.
-
-The derive side is the richer of the two, because it is a **fact read off finished geometry**, total
-over any set of rectangles, and it carries more than a class name. Each space decomposes into
-**parts** — a slab decomposition into rectangles, each re-classed by its *own* walls, so a rule can
-reach an inset leg that the flat class would have forbidden wholesale. Each space publishes its
-**mouths**, one per open direction, so a bay has one, a notch two and a hole none; a mouth is an
-interval tapering to a `wN` width class, which is what says how wide a thing may dock *through* the
-opening. And each space carries the parts — `entry`, `bar`, `room` and the rest — of the pieces walling it, plus its own compound form — the
-void read back as though it were a compound.
-
-The classification of the boundary runs is what turns all of this into a usable surface. Every run is
-read on **three independent axes**: what it faces, whether it is **on the room** (the room seals its own
-wall), and whether it is **guarded** (inside the room's clearance margin, the corridor minimum). The
-**offerable surface** — the free outward surface a neighbour may actually attach onto — is exactly the
-runs that are open, not on the room, and not guarded. This is the surface the allocator seats against;
-it is a property of the emitted compound, not of its bounding box, which is why a neighbour never docks an
-empty stretch of an L's bounding box and meets the real terrain only at a corner.
+rectangle, the edge its mouth opens toward, and the parts of the pieces walling it. `NegativeSpace.Of`
+**reads** the spaces back off any set of cells: each connected empty part of its bounds, how many directions
+wall it, and the kind that makes it. The form reading asks it for a bay, which tells a `G` from a `P`.
 
 One word needs guarding. The **hole** here is a *shape-level* negative space — the donut's void, four
 walls, read off one compound's geometry. The board deriver also classes holes (`encased`, `gap`,
@@ -788,13 +771,11 @@ every one must still read its own form — the width-independence proof. The cat
 inline in `ShapeCatalogTests` as the `t`/`v`/`w` grids this document states, so the doc and the assertion are
 read side by side and there is no third copy to drift.
 
-**Three readings are checked this way, not one.** The form reading is the one just described. The
-**part** reading is a second: `PartAssignment` re-derives each piece's part from topology alone — path
+**Two readings are checked this way.** The form reading is the one just described. The
+**part** reading is the second: `PartAssignment` re-derives each piece's part from topology alone — path
 order for the chain forms, adjacency for the branches, hole-edge geometry for the donut — and never
-from where a rectangle happens to sit, so every placement knob above survives it. And the **vacancy**
-reading is a third: what an emitter declared it was leaving empty must match what `CompoundEdges` reads back
-off the finished rectangles. Emitter labels, deriver recovers, and the two are asserted equal at each
-level.
+from where a rectangle happens to sit, so every placement knob above survives it. It stands beside the tests
+that use it.
 
 The **compound layer is checked the same way and separately**, so the wool and spawn path stays
 byte-identical: `CompoundEmitter` emits a compound with no room and `ClassifyCompound` reads it back by
@@ -808,7 +789,7 @@ three an `E`, wherever along the spine they sit. Placement is deliberately invis
 The figures on this page are held to the same standard. `tools/deriver/figure-check.cs` parses every
 labelled grid out of this section and pushes it through the classifier that names that kind of thing —
 a compound through `ClassifyCompound`, a form through `ShapeClassifier`, a negative space through
-`CompoundEdges` — so a figure that does not read as labelled is a failure rather than something a reader
+`NegativeSpace.Of` — so a figure that does not read as labelled is a failure rather than something a reader
 has to catch. It reads the figures from the document rather than holding copies, which is what stops
 the two drifting apart.
 
@@ -1429,9 +1410,8 @@ Where each concept lives (paths under `src/PgmStudio.Build/Composition/` unless 
 |---|---|---|
 | `ShapeEmitter` | `Shapes/ShapeEmitter.cs` | **emit**: `Emit` builds one of the eight forms ending in a room (`ShapeEmitter.Families`) as a `Compound`, the room its last piece and the marker inside it. No roles, no ids, no plan types. |
 | `CompoundEmitter` · `CompoundForm` | `Shapes/CompoundEmitter.cs`, `Shapes/CompoundForm.cs` | the one list of forms, `I · L · Z · Scythe · Clamp · U · H · Donut · E · P · G · DoubleHole · TwoU` (`Word()` is each form's stored token), and the emitter of the room-free ones. |
-| `CompoundEdges` | `Shapes/CompoundEdges.cs` | the edge-taxonomy reader (§4): negative spaces by wall count, their parts, mouths and the offerable surface — from geometry alone. |
+| `NegativeSpace` | `Shapes/NegativeSpace.cs` | the empty spaces a set of cells leaves within its bounds, by wall count (§4). |
 | `ShapeClassifier` | `Shapes/ShapeClassifier.cs` | **shape deriver**: `Classify` → a `CompoundForm`, or none for an isolated wool, width-independent. |
-| `PartAssignment` | `Shapes/PartAssignment.cs` | **part deriver**: `AssignParts(family, pieces, roomId)` → piece→part, re-derived from topology — the emitter's part mirror (§4). |
 
 **The board deriver — islands / voids / interfaces**
 
