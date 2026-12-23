@@ -8,16 +8,7 @@ using PgmStudio.Build.Houses;
 
 namespace PgmStudio.Build.Stamping;
 
-/// <summary>
-/// A team's spawn structure, named by its parts the same way a <see cref="WoolStructure"/> is.
-///
-/// <para>The <b>spawn point</b> is the room — a pad in the team's colour is what a player comes into the world
-/// on, and everything else is optional around it. The <see cref="Shell"/> may be left off for a spawn on open
-/// ground, and <see cref="CapturedWools"/> may be empty for a team with nothing to capture there.</para>
-///
-/// <para>A spawn's doorway is always open whatever the bound style says, because a player spawning in has to
-/// be able to walk straight out and the spawn-protection rule already keeps enemies from walking in.</para>
-/// </summary>
+/// <summary>The building of a spawn, its doorway always open.</summary>
 public sealed record SpawnStructure
 {
     public required RoomFrame Frame { get; init; }
@@ -31,14 +22,6 @@ public sealed record SpawnStructure
     /// <summary>The terrain it stands on, or null to leave the ground as it is — a spawn on a plateau the plan
     /// already raised needs no foundation of its own.</summary>
     public IReadOnlyDictionary<(int X, int Z), int>? Ground { get; init; }
-
-    /// <summary>The wools this team must capture, one monument seat each, in <see cref="Seats"/> order.</summary>
-    public IReadOnlyList<string> CapturedWools { get; init; } = [];
-
-    /// <summary>The monument seats the room offers, in the order its captured wools take them, or null for the
-    /// ones its <see cref="Frame"/> derives (<see cref="RoomFrames.Interior"/>): the door-wall corners, the
-    /// back-wall corners, then the back wall filling inward and the door wall.</summary>
-    public IReadOnlyList<MonumentSlot>? Seats { get; init; }
 
     /// <summary>The building around the spawn, or null for a spawn on open ground — and one is raised only
     /// where the <see cref="Frame"/> has walls to raise it on. A house style rather than a room style, for the
@@ -55,13 +38,6 @@ public sealed record SpawnStructure
 /// <summary>Stamps a <see cref="SpawnStructure"/> (docs/world-export/sketch-world-export.md §2–3).</summary>
 public static class SpawnStructureStamper
 {
-    /// <summary>The spawn room's shell, then its contents, each committed to <paramref name="record"/>.</summary>
-    public static PlacedPad Stamp(VoxelWorld world, SpawnStructure room, WorldProvenance record, PieceId spawn)
-    {
-        StampShell(world, room, record, spawn);
-        return StampContents(world, room, record, spawn);
-    }
-
     /// <summary>Lays the spawn's foundation and, on a walled frame, its house with an open doorway, for <paramref name="spawn"/>.</summary>
     public static void StampShell(VoxelWorld world, SpawnStructure room, WorldProvenance record, PieceId spawn)
     {
@@ -75,23 +51,5 @@ public static class SpawnStructureStamper
         if (room.Shell is { } shell && frame.Wall > 0)
             HouseRecipe.Place(world, record, spawn, frame, room.FloorY,
                 shell with { Doorway = shell.Doorway with { Door = DoorMaterial.Air } }, room.TeamColor, room.Wings, room.Symmetry);
-    }
-
-    /// <summary>The room's contents as one recipe: the spawn's pad, with a monument piece set in per captured wool.</summary>
-    public static PlacedPad StampContents(VoxelWorld world, SpawnStructure room, WorldProvenance record, PieceId spawn)
-    {
-        var frame = room.Frame;
-        var pad = new Frame(PadStamp.Anchor(frame.Pad));
-        var pieces = new List<StampPiece>(PadStamp.Pad(frame.Pad.Size, Blocks.Wool, room.TeamColor).Parts);
-        var slots = room.Seats ?? RoomFrames.Interior(frame, null, null, out _).Monuments;
-        for (var i = 0; i < room.CapturedWools.Count && i < slots.Count; i++)
-        {
-            var slot = slots[i];
-            pieces.Add(new StampInStamp(MonumentStamper.Kind, MonumentStamper.Monument(room.CapturedWools[i], slot.Wall),
-                new Frame(pad.ToLocal((slot.X, slot.Z))), 1, MonumentStamper.OwnerOf(spawn, i)));
-        }
-        Placer.Place(world, record, new Stamp(pieces),
-            new Placement(pad, new Height.Absolute(room.FloorY)), spawn);
-        return new PlacedPad(frame.Pad.CenterX, room.FloorY + 1, frame.Pad.CenterZ);
     }
 }

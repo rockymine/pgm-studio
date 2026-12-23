@@ -4,6 +4,7 @@ using PgmStudio.Build.Paint;
 using PgmStudio.Build.Painting;
 using PgmStudio.Build.Reading;
 using PgmStudio.Intent;
+using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
@@ -16,21 +17,22 @@ public static class RecipeCatalogue
     [
         new(PieceKinds.Enclosure, [typeof(EnclosureSettings)], RecipeSize.Scalable, RecipeForm.Shapes),
         new(PieceKinds.WoolRoom, [typeof(WoolIntent)], RecipeSize.Scalable, RecipeForm.Shapes),
-        new(PieceKinds.WoolSpawn, [typeof(WoolIntent)], RecipeSize.Scalable, RecipeForm.Shapes),
+        new(PieceKinds.WoolSpawn, [typeof(WoolSpawnSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<WoolSpawnSettings>(ChestRecipes.WoolSpawn)),
         new(PieceKinds.Spawn, [typeof(SpawnIntent)], RecipeSize.Scalable, RecipeForm.Shapes),
-        new(PieceKinds.SpawnPoint, [typeof(SpawnIntent)], RecipeSize.Scalable, RecipeForm.Shapes),
-        new(PieceKinds.Wall, [typeof(WallStructure)], RecipeSize.Scalable, RecipeForm.Shapes),
-        new(PieceKinds.IronCube, [typeof(CubeSettings)], RecipeSize.Scalable, RecipeForm.Shapes),
-        new(PieceKinds.Chest, [typeof(ChestSettings), typeof(ChestProp)], RecipeSize.Fixed, RecipeForm.BlockList),
-        new(PieceKinds.RedstoneLine, [typeof(RedstoneLine)], RecipeSize.Scalable, RecipeForm.Shapes),
-        new(PieceKinds.Outline, [typeof(BuildIntent)], RecipeSize.Scalable, RecipeForm.Shapes),
-        new(PieceKinds.Destroyable, [typeof(DestroyableIntent)], RecipeSize.Scalable, RecipeForm.Shapes),
-        new(PieceKinds.Core, [typeof(CoreIntent)], RecipeSize.Scalable, RecipeForm.Shapes),
-        new(PieceKinds.ControlPoint, [typeof(ControlPointIntent)], RecipeSize.Scalable, RecipeForm.Shapes),
-        new(PieceKinds.FlagPost, [typeof(BannerSettings)], RecipeSize.Fixed, RecipeForm.BlockList),
-        new(PieceKinds.Marker, [typeof(MarkerSettings)], RecipeSize.Fixed, RecipeForm.Shapes),
-        new(PieceKinds.Spawner, [typeof(SpawnerIntent)], RecipeSize.Scalable, RecipeForm.Shapes),
-        new(PieceKinds.ScoreBox, [typeof(ScoreBoxIntent)], RecipeSize.Scalable, RecipeForm.Shapes),
+        new(PieceKinds.SpawnPoint, [typeof(PadSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<PadSettings>(StructureRecipes.Pad)),
+        new(PieceKinds.WoolMonument, [typeof(WoolMonumentSettings)], RecipeSize.Fixed, RecipeForm.BlockList, Build: RecipeBuild.By<WoolMonumentSettings>(StructureRecipes.WoolMonument)),
+        new(PieceKinds.Wall, [typeof(WallStructure)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<WallSettings>(StructureRecipes.Wall)),
+        new(PieceKinds.IronCube, [typeof(CubeSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<CubeSettings>(StructureRecipes.IronCube)),
+        new(PieceKinds.Chest, [typeof(ChestSettings), typeof(ChestProp)], RecipeSize.Fixed, RecipeForm.BlockList, Build: RecipeBuild.By<ChestSettings>(ChestRecipes.Defence)),
+        new(PieceKinds.RedstoneLine, [typeof(LineSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<LineSettings>(StructureRecipes.RedstoneLine)),
+        new(PieceKinds.Outline, [typeof(BuildIntent)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<OutlineSettings>(OutlineRecipe.Build)),
+        new(PieceKinds.Destroyable, [typeof(DestroyableIntent)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<DestroyableIntent>(GoalRecipes.Destroyable)),
+        new(PieceKinds.Core, [typeof(CoreIntent)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<CoreIntent>(GoalRecipes.Core)),
+        new(PieceKinds.ControlPoint, [typeof(ControlPointIntent)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<ControlPointIntent>(GoalRecipes.ControlPoint)),
+        new(PieceKinds.FlagPost, [typeof(BannerSettings)], RecipeSize.Fixed, RecipeForm.BlockList, Build: RecipeBuild.By<BannerSettings>(StructureRecipes.Banner)),
+        new(PieceKinds.Marker, [typeof(MarkerSettings)], RecipeSize.Fixed, RecipeForm.Shapes, Build: RecipeBuild.By<MarkerSettings>(GoalRecipes.Marker)),
+        new(PieceKinds.Spawner, [typeof(PadSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<PadSettings>(StructureRecipes.Pad)),
+        new(PieceKinds.ScoreBox, [typeof(ScoreBoxIntent)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<ScoreBoxSettings>(ScoreBoxRecipe.Build)),
         new(PieceKinds.Paint, [typeof(MapPaint)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true),
         new(PieceKinds.Carve, [typeof(CarveSpec)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true),
         new(PieceKinds.Fluid, [typeof(FluidProp), typeof(StackedWater)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true),
@@ -42,7 +44,7 @@ public static class RecipeCatalogue
         new(PieceKinds.Flora, [typeof(FloraProp)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true),
         new(PieceKinds.Cloud, [typeof(CloudProp)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true),
         new(PieceKinds.Snow, [typeof(MapPaint)], RecipeSize.Scalable, RecipeForm.Shapes),
-        new(PieceKinds.Observer, [typeof(ObserverIntent)], RecipeSize.Fixed, RecipeForm.BlockList),
+        new(PieceKinds.Observer, [typeof(ObserverIntent)], RecipeSize.Fixed, RecipeForm.BlockList, Build: RecipeBuild.By<ObserverSettings>(ObserverRecipe.Build)),
         new(PieceKinds.Biome, [typeof(BiomeField)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true),
     ];
 
@@ -59,6 +61,11 @@ public static class RecipeCatalogue
     /// <summary>The recipe of a piece word; a word without one throws.</summary>
     public static Recipe Of(string word) => ByWord.TryGetValue(word, out var recipe)
         ? recipe : throw new ArgumentException($"no recipe builds a '{word}'", nameof(word));
+
+    /// <summary>The stamp of <paramref name="piece"/>, from <paramref name="settings"/> where its statement alone does not say enough.</summary>
+    public static Stamp Build(Piece piece, object? settings = null) => Of(piece.Id.Kind).Build is { } build
+        ? build.Of(settings ?? piece.Settings!, Blocks.FromMaterial(piece.Material) is { } material ? material : (BlockState?)null)
+        : throw new ArgumentException($"the recipe of a '{piece.Id.Kind}' builds nothing yet", nameof(piece));
 
     /// <summary><paramref name="piece"/>, whose settings are of its recipe's type; any other piece throws.</summary>
     public static Piece Checked(Piece piece) => Of(piece.Id.Kind).Settings.Any(type => type.IsInstanceOfType(piece.Settings))

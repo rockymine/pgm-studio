@@ -29,8 +29,7 @@ public static class ExportRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Intent, RuleConcern.Objective, Stops = RuleStop.Load)]
     public const string NoTeam = "EX4";
 
-    /// <summary>The observer stand, its pad and sign holders, overlaps a block the map builds at or above its
-    /// stated height.</summary>
+    /// <summary>The observer stand stands over its stated height, as the map builds a block in its way.</summary>
     /// <remarks>Set the <c>globals.observerY</c> of the plan to a height above the highest block the map builds
     /// under the stand.</remarks>
     [Rule(RuleCategory.Unsatisfiable, RuleConcern.Intent, RuleConcern.World)]

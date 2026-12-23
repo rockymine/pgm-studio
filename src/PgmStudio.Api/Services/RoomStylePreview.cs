@@ -7,6 +7,7 @@ using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Houses;
 using PgmStudio.Minecraft.Palette;
+using PgmStudio.Build;
 using PgmStudio.Build.Stamping;
 using PgmStudio.Render.Grid;
 
@@ -177,7 +178,8 @@ public static class RoomStylePreview
         // The pad belongs to the structure stampers rather than the shell, but a preview is of the room and
         // not of the shell alone — and it is what a plan view sees through the roof hole, so without it a
         // holed roof and a sealed one draw the same picture.
-        PadStamp.Lay(world, record, room, sample.Pad, FloorY, Blocks.Wool, SampleColor);
+        Placer.Place(world, record, StructureRecipes.Pad(new PadSettings(sample.Pad.Size), (Blocks.Wool, SampleColor)),
+            new Placement(new Frame(sample.Pad.Footprint.Centre), new Height.Absolute(FloorY)), room);
         return world;
     }
 

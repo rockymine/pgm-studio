@@ -29,6 +29,45 @@ public sealed class PieceListTests
     }
 
     [Test]
+    public async Task Every_game_piece_but_a_room_is_built_by_its_recipe()
+    {
+        string[] byAnOperation = [PieceKinds.Enclosure, PieceKinds.WoolRoom, PieceKinds.Spawn];
+        var played = OperationTable.Rows.Where(row => row.Stage == BuildStages.GamePieces).Select(row => row.Word).Distinct();
+        await Assert.That(played.Where(word => RecipeCatalogue.Of(word).Build is null).Except(PieceKinds.OfTheGround)).IsEquivalentTo(byAnOperation);
+    }
+
+    [Test]
+    public async Task A_recipe_builds_every_piece_that_states_all_it_needs()
+    {
+        var pieces = PieceReader.Read(Board(HalfTurn), Options(HalfTurn), Ground).Pieces
+            .Where(piece => RecipeCatalogue.Of(piece.Id.Kind).Build is { } build && build.From.IsInstanceOfType(piece.Settings)).ToList();
+        await Assert.That(pieces.Select(piece => piece.Id.Kind).Distinct().Count()).IsGreaterThan(8);
+        foreach (var piece in pieces)
+            await Assert.That(RecipeCatalogue.Build(piece).Footprint).IsNotEmpty().Because(piece.Id.ToString());
+    }
+
+    [Test]
+    public async Task The_images_of_a_piece_are_built_alike_and_told_apart_by_their_frames()
+    {
+        var pieces = PieceReader.Read(Board(HalfTurn), Options(HalfTurn), Ground).Pieces;
+        var chests = pieces.Where(piece => piece.Id.Kind == PieceKinds.WoolSpawn).ToList();
+        await Assert.That(chests.Count).IsEqualTo(2);
+        var (first, second) = (RecipeCatalogue.Build(chests[0]), RecipeCatalogue.Build(chests[1]));
+        await Assert.That(first.Walk(default).SelectMany(owned => owned.Part.Blocks).Count()).IsEqualTo(second.Walk(default).SelectMany(owned => owned.Part.Blocks).Count());
+        await Assert.That(chests[0].Placement.Frame).IsNotEqualTo(chests[1].Placement.Frame);
+    }
+
+    [Test]
+    public async Task A_piece_carries_the_material_its_document_states()
+    {
+        var pieces = PieceReader.Read(Board(Fold.None), Options(Fold.None), Ground).Pieces;
+        var spawner = pieces.Single(piece => piece.Id.Kind == PieceKinds.Spawner);
+        await Assert.That(spawner.Material).IsEqualTo("IRON_BLOCK");
+        await Assert.That(RecipeCatalogue.Build(spawner).Walk(spawner.Id).SelectMany(owned => owned.Part.Blocks).Select(block => block.Id).Distinct())
+            .IsEquivalentTo(new[] { PgmStudio.Minecraft.Palette.Blocks.IronBlock });
+    }
+
+    [Test]
     public async Task Every_operation_row_names_a_stage_and_an_operation()
     {
         await Assert.That(OperationTable.Rows.Select(row => row.Stage).Except(BuildStages.All)).IsEmpty();
@@ -101,6 +140,16 @@ public sealed class PieceListTests
         var pieces = PieceReader.Read(Board(Fold.None), Options(Fold.None), Ground).Pieces;
         var pad = pieces.Single(piece => piece.Id.Kind == PieceKinds.WoolSpawn);
         await Assert.That(pad.Parent).IsEqualTo(pieces.Single(piece => piece.Id.Kind == PieceKinds.WoolRoom).Id);
+    }
+
+    [Test]
+    public async Task A_marker_is_a_piece_of_the_goal_it_stands_over()
+    {
+        var pieces = PieceReader.Read(Board(HalfTurn), Options(HalfTurn), Ground).Pieces;
+        var markers = pieces.Where(piece => piece.Id.Kind == PieceKinds.Marker).ToList();
+        await Assert.That(markers.Select(marker => marker.Id.Unit)).IsEquivalentTo(markers.Select(marker => $"{marker.Parent!.Value.Kind}:{marker.Parent.Value.Unit}"));
+        await Assert.That(markers.Select(marker => marker.Parent!.Value.Kind).Distinct())
+            .IsEquivalentTo(new[] { PieceKinds.WoolRoom, PieceKinds.Destroyable, PieceKinds.Core, PieceKinds.ControlPoint });
     }
 
     [Test]

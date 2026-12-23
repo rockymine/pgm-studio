@@ -38,7 +38,7 @@ public static class HouseStamper
     public static StampedHouse Stamp(VoxelWorld world, BuildingPlan ground, int floorY, HouseStyle style, int color = -1,
         IReadOnlyList<RoomDoor>? doors = null, Turn turn = Turn.None, Fold? symmetry = null)
     {
-        if (ground.Walls.Count == ground.Cells.Count) return new StampedHouse(Stamping.Stamp.Of([]), []);
+        if (ground.Walls.Count == ground.Cells.Count) return new StampedHouse(Build.Stamp.Of([]), []);
         var house = new HouseDesign(ground, floorY, style, color, doors, turn, symmetry);
         var blocks = new HouseBlocks(world, house);
 

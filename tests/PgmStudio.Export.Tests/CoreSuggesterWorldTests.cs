@@ -1,3 +1,4 @@
+using PgmStudio.Build;
 using PgmStudio.Build.Builder;
 using PgmStudio.Vocabulary;
 using System.Text.Json;
@@ -97,8 +98,8 @@ public sealed class CoreSuggesterWorldTests
     {
         var built = new VoxelWorld();
         var casing = BlockCuboid.FromLast(0, 20, 0, 6, 26, 6);
-        Placer.Place(built, new WorldProvenance(), ObjectiveStamper.Core(Blocks.Obsidian, size: 7, height: 7, shell: 2),
-            new Placement(new Frame((3, 3)), new Height.Absolute(20)), new PieceId(PieceKinds.Core, "thick", 0));
+        foreach (var (x, y, z) in casing.Blocks())
+            built.SetBlock(x, y, z, casing.Expand(-2).Contains(x, y, z) ? Blocks.StationaryLava : Blocks.Obsidian);
 
         var world = new Dictionary<(int X, int Y, int Z), int>();
         for (var x = -4; x <= 10; x++)

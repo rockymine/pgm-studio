@@ -67,6 +67,9 @@ public sealed class BuildSite
     /// <summary>The first air course over each column a room's foundation levels.</summary>
     public Dictionary<(int X, int Z), int> Plinths { get; } = [];
 
+    /// <summary>The floor course of each room.</summary>
+    public Dictionary<PieceId, int> RoomFloors { get; } = [];
+
     /// <summary>Where the props go, read when the first of them is placed.</summary>
     public DressingSite Dressing => dressing ??= new DressingSite(World, Log, DressingContext.Of(this));
 
@@ -79,6 +82,13 @@ public sealed class BuildSite
     /// <summary>Lays <paramref name="stamp"/> as <paramref name="piece"/>, on the ground of <paramref name="layer"/> in <paramref name="ground"/> or the log.</summary>
     public void Place(Stamp stamp, Piece piece, string? layer = null, WorldProvenance? ground = null) =>
         Placer.Place(World, Log, stamp, piece, Terrain.Under(layer), ground);
+
+    /// <summary>Lays what the recipe of <paramref name="piece"/> builds, or nothing where the piece it belongs to was not laid.</summary>
+    /// <param name="settings">What it is built from where the piece says too little.</param>
+    public void Lay(Piece piece, string? layer = null, WorldProvenance? ground = null, object? settings = null)
+    {
+        if (piece.Parent is not { } parent || Log.Listed(parent) is not null) Place(RecipeCatalogue.Build(piece, settings), piece, layer, ground);
+    }
 
     private Func<int, int, int, bool> HeldCourses()
     {

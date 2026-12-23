@@ -2,20 +2,30 @@ using System.Globalization;
 using fNbt;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Dressing;
+using PgmStudio.Geom;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
+using PgmStudio.World;
 
-namespace PgmStudio.Build.Stamping;
+namespace PgmStudio.Build;
 
-/// <summary>
-/// The one chest recipe every built chest is laid from, with the 1.8 tile entity and item stacks it holds.
-/// </summary>
-public static class ChestBuilder
+/// <summary>What every built chest is laid from, opening to the north, and the item stacks it holds.</summary>
+public static class ChestRecipes
 {
+    /// <summary>One chest holding <paramref name="items"/>.</summary>
+    public static Stamp Chest(IReadOnlyList<ChestItem> items) =>
+        new([new StampPart(StampParts.Chest, [new LaidBlock(0, 0, 0, Blocks.Chest, BlockGeometry.Fronting(Side.North))], [Chest(0, 0, 0, Contents(items))])]);
 
-    /// <summary>One chest at its frame's origin with block data <paramref name="facing"/>, holding <paramref name="items"/>.</summary>
-    public static Stamp Recipe(int facing, IReadOnlyList<ChestItem> items) =>
-        new([new StampPart(StampParts.Chest, [new(0, 0, 0, Blocks.Chest, facing)], [Chest(0, 0, 0, Contents(items))])]);
+    /// <summary>A chest with open air over its lid.</summary>
+    public static Stamp Defence(ChestSettings chest) =>
+        new([.. Chest(chest.Items).Parts, StampPart.Of(StampParts.Lid, [(0, 1, 0)], Blocks.Air)]);
+
+    /// <summary>A wool's pad, with a stack of two chests set in at each of its places.</summary>
+    public static Stamp WoolSpawn(WoolSpawnSettings wool)
+    {
+        var stack = new Stamp([new StampInStamp(StampParts.Lower, Chest(wool.Lower), default, 0), new StampInStamp(StampParts.Upper, Chest(wool.Upper), default, 1)]);
+        return new Stamp([.. StructureRecipes.Pad(wool.Pad, null).Parts, .. wool.Chests.Select(at => new StampInStamp(StampParts.Chest, stack, at, 1))]);
+    }
 
     /// <summary>A chest's stated stacks as the slots they fill: a stack naming a slot takes it, and the rest
     /// take the free slots in order. The document has already refused a slot out of range or taken twice, an

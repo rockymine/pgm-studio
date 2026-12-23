@@ -49,6 +49,7 @@ public static class ReaderTable
         Stated("structures.ironCubes", false, [PieceKinds.IronCube], IronCubes),
         Stated("wools", true, [PieceKinds.WoolSpawn], WoolSpawns),
         Stated("spawns", true, [PieceKinds.SpawnPoint], SpawnPoints),
+        Stated("wools", true, [PieceKinds.WoolMonument], WoolMonuments),
         Stated("structures.chests", false, [PieceKinds.Chest], Chests),
         Stated("structures.redstoneLines", false, [PieceKinds.RedstoneLine], RedstoneLines),
         Stated("build.areas", true, [PieceKinds.Outline], Outline),
@@ -133,32 +134,48 @@ public static class ReaderTable
         Cube(cube.Stamp, cube.MinX, cube.MinZ, RoomFrames.IronSpan, cube.Layer));
 
     private static IEnumerable<Piece> WoolSpawns(ReadMap map) => (map.Intent.Wools ?? []).Select(wool =>
-        Within(PieceKinds.WoolSpawn, wool.Stamp, FrameOf(map, wool).Pad, wool));
+    {
+        var frame = FrameOf(map, wool);
+        var pad = new Frame(frame.Pad.Footprint.Centre);
+        var chests = StampSwitches.On(wool.StampsOff, StampSwitches.Loot) ? RoomHouse.Interior(wool.House, frame, out _).Chests : [];
+        return Within(PieceKinds.WoolSpawn, wool.Stamp, pad, new WoolSpawnSettings(new PadSettings(frame.Pad.Size, TeamColours.SlugOf(wool, map.Intent.Teams)),
+            [.. chests.Select(chest => new Frame(pad.ToLocal((chest.X, chest.Z)), chest.Facing.NorthOnto()))],
+            map.Options.Loadouts.Of(ChestLoadouts.WoolLower), map.Options.Loadouts.Of(ChestLoadouts.WoolUpper)));
+    });
 
     private static IEnumerable<Piece> SpawnPoints(ReadMap map) => map.Intent.Spawns.Select(spawn =>
-        Within(PieceKinds.SpawnPoint, spawn.Stamp, RoomFraming.SpawnRoom(spawn, map.Options.Shells.Spawn).Frame.Pad, spawn));
+    {
+        var pad = RoomFraming.SpawnRoom(spawn, map.Options.Shells.Spawn).Frame.Pad;
+        return Within(PieceKinds.SpawnPoint, spawn.Stamp, new Frame(pad.Footprint.Centre), new PadSettings(pad.Size, TeamColours.SlugOf(spawn.Team, map.Intent.Teams)));
+    });
+
+    private static IEnumerable<Piece> WoolMonuments(ReadMap map) => map.Intent.Spawns.SelectMany(spawn =>
+        RoomHouse.Interior(spawn.House, RoomFraming.SpawnRoom(spawn, map.Options.Shells.Spawn).Frame, out _).Monuments
+            .Zip(Standing.Stated(map.Intent).CapturedBy(spawn.Team), (seat, wool) => (seat, Color: TeamColours.SlugOf(wool, map.Intent.Teams)))
+            .Select((held, index) => new Piece(new PieceId(PieceKinds.WoolMonument, $"{spawn.Stamp.Unit}:{index}", spawn.Stamp.Image),
+                new Placement(new Frame((held.seat.X, held.seat.Z), held.seat.Wall.NorthOnto()), Height.OnGround), spawn.Stamp, Settings: new WoolMonumentSettings(held.Color))));
 
     private static IEnumerable<Piece> Chests(ReadMap map) => (map.Intent.Structures?.Chests ?? []).Select(chest =>
-        new Piece(chest.Stamp, new Placement(new Frame((chest.X, chest.Z)), Height.OnGround),
-            Settings: new ChestSettings(SideWords.OfWord(chest.Facing) ?? Side.South, DefenseChest.Loadout, chest.Layer)));
+        new Piece(chest.Stamp, new Placement(new Frame((chest.X, chest.Z), (SideWords.OfWord(chest.Facing) ?? Side.South).NorthOnto()), Height.OnGround),
+            Settings: new ChestSettings(map.Options.Loadouts.Of(ChestLoadouts.Defense), chest.Layer)));
 
     private static IEnumerable<Piece> RedstoneLines(ReadMap map) => (map.Intent.Structures?.RedstoneLines ?? []).Select(line =>
-        new Piece(line.Stamp, new Placement(new Frame(ColumnRect.Around([(line.X1, line.Z1), (line.X2, line.Z2)]).Centre), new Height.Local(0)), Settings: line));
+    {
+        var frame = new Frame(ColumnRect.Around([(line.X1, line.Z1), (line.X2, line.Z2)]).Centre);
+        return new Piece(line.Stamp, new Placement(frame, new Height.Local(0)),
+            Settings: new LineSettings(frame.ToLocal((line.X1, line.Z1)), frame.ToLocal((line.X2, line.Z2)), line.Layer));
+    });
 
     private static IEnumerable<Piece> Outline(ReadMap map) =>
         map.Intent.Build is { } build && build.Areas.SelectMany(area => area.Cells()).Select(cell => (Column)cell).ToList() is { Count: > 0 } cells
-            ? [new Piece(BuildMarkerStamper.Owner,
-                new Placement(new Frame(ColumnRect.Around(cells.Select(cell => (cell.X, cell.Z))).Centre), new Height.Absolute(BuildMarkerStamper.MarkerY)), Settings: build)]
+            ? [new Piece(OutlineRecipe.Piece,
+                new Placement(new Frame(ColumnRect.Around(cells.Select(cell => (cell.X, cell.Z))).Centre), new Height.Absolute(OutlineRecipe.Course)), Settings: build)]
             : [];
 
-    private static IEnumerable<Piece> Destroyables(ReadMap map) => Raised(map).Select(goal =>
+    private static IEnumerable<Piece> Destroyables(ReadMap map) => (map.Intent.Destroyables ?? []).Where(DestroyableBlocks.IsBuildable).Select(goal =>
         new Piece(goal.Stamp, new Placement(new Frame(ObjectiveFootprint.AnchorCell(goal.Anchor.X, goal.Anchor.Z)),
-            goal.Grounded ? new Height.Absolute(Column.AxisHolding(goal.Anchor.Y)) : new Height.Area(goal.Float)), Settings: goal));
-
-    private static IEnumerable<DestroyableIntent> Raised(ReadMap map) => (map.Intent.Destroyables ?? []).Where(goal =>
-        DestroyableStyles.TryParse(goal.Style, out var style)
-        && goal.Size is not { IsSolid: false } && (style != DestroyableStyle.Block || goal.Size is not null)
-        && (goal.BedrockCore is not { } core || core.Within(goal.Extent)));
+            goal.Grounded ? new Height.Absolute(Column.AxisHolding(goal.Anchor.Y)) : new Height.Area(goal.Float)), Settings: goal,
+            Material: Blocks.MaterialOf(DestroyableBlocks.BlockId(DestroyableBlocks.Resolve(goal)))));
 
     private static IEnumerable<Piece> Cores(ReadMap map) => (map.Intent.Cores ?? []).Select(core =>
         new Piece(core.Stamp, new Placement(new Frame(ObjectiveFootprint.AnchorCell(core.Anchor.X, core.Anchor.Z)), new Height.Area(core.Float)), Settings: core));
@@ -171,32 +188,33 @@ public static class ReaderTable
             Settings: new BannerSettings(flag.BannerColor(map.Intent.Teams), post.Yaw, post.Layer))));
 
     private static IEnumerable<Piece> WoolMarkers(ReadMap map) => (map.Intent.Wools ?? []).SelectMany(wool =>
-        Marker(map, wool.Stamp, wool.StampsOff, FrameOf(map, wool).Footprint, WoolColors.DamageOf(TeamColours.SlugOf(wool, map.Intent.Teams))));
+        Marker(map, wool.Stamp, wool.StampsOff, FrameOf(map, wool).Footprint, TeamColours.SlugOf(wool, map.Intent.Teams)));
 
-    private static IEnumerable<Piece> DestroyableMarkers(ReadMap map) => Raised(map).SelectMany(goal =>
-        Marker(map, goal.Stamp, goal.StampsOff, Around(goal.Anchor, goal.Extent.Width, goal.Extent.Depth), TeamColours.DamageOf(goal.Owner, map.Intent.Teams)));
+    private static IEnumerable<Piece> DestroyableMarkers(ReadMap map) => (map.Intent.Destroyables ?? []).Where(DestroyableBlocks.IsBuildable).SelectMany(goal =>
+        Marker(map, goal.Stamp, goal.StampsOff, Around(goal.Anchor, goal.Extent.Width, goal.Extent.Depth), TeamColours.SlugOf(goal.Owner, map.Intent.Teams)));
 
     private static IEnumerable<Piece> CoreMarkers(ReadMap map) => (map.Intent.Cores ?? []).SelectMany(core =>
-        Marker(map, core.Stamp, core.StampsOff, Around(core.Anchor, core.Size, core.Size), TeamColours.DamageOf(core.Owner, map.Intent.Teams)));
+        Marker(map, core.Stamp, core.StampsOff, Around(core.Anchor, core.Size, core.Size), TeamColours.SlugOf(core.Owner, map.Intent.Teams)));
 
     private static IEnumerable<Piece> ControlPointMarkers(ReadMap map) => (map.Intent.ControlPoints ?? []).SelectMany(point =>
-        Marker(map, point.Stamp, point.StampsOff, Around(point.Anchor, point.PadSize, point.PadSize), WoolColors.DamageOf(ObjectiveDefaults.ControlPointColor)));
+        Marker(map, point.Stamp, point.StampsOff, Around(point.Anchor, point.PadSize, point.PadSize), ObjectiveDefaults.ControlPointColor));
 
     private static IEnumerable<Piece> Spawners(ReadMap map) => (map.Intent.Spawners ?? []).SelectMany((spawner, index) =>
-        Blocks.FromMaterial(spawner.Pad) is not null && SpawnPad.Marking(spawner.At) is { } pad
+        Blocks.FromMaterial(spawner.Pad) is { } block && SpawnPad.Marking(spawner.At) is { } pad
             ? new[]
             {
                 new Piece(new PieceId(PieceKinds.Spawner, spawner.Id is { Length: > 0 } id ? id : $"{index}", 0),
-                    new Placement(new Frame(PadStamp.Anchor(pad)), new Height.Absolute(Column.AxisHolding(spawner.At.Y) - 1)), Settings: spawner),
+                    new Placement(new Frame(pad.Footprint.Centre), new Height.Absolute(Column.AxisHolding(spawner.At.Y) - 1)),
+                    Settings: new PadSettings(pad.Size), Material: Blocks.MaterialOf(block)),
             }
             : []);
 
-    private static IEnumerable<Piece> ScoreBoxes(ReadMap map) => (map.Intent.ScoreBoxes ?? []).Select(score =>
+    private static IEnumerable<Piece> ScoreBoxes(ReadMap map) => (map.Intent.ScoreBoxes ?? []).Where(score => score.Box.Size.IsSolid).Select(score =>
         new Piece(score.Stamp,
             new Placement(Frame.OfSide(score.Box.Footprint, SideWords.OfWord(score.Door) ?? Side.South), new Height.Absolute(score.Box.MinY)), Settings: score));
 
     private static IEnumerable<Piece> Observer(ReadMap map) => map.Intent.Observer is { } observer
-        ? [new Piece(ObserverStandStamper.Owner, new Placement(new Frame(ObjectiveFootprint.AnchorCell(observer.Point.X, observer.Point.Z)),
+        ? [new Piece(ObserverRecipe.Piece, new Placement(new Frame(ObjectiveFootprint.AnchorCell(observer.Point.X, observer.Point.Z)),
             new Height.Absolute(RoomFraming.SafeFloor((int)Math.Round(observer.Point.Y, MidpointRounding.AwayFromZero)))), Settings: observer)]
         : [];
 
@@ -210,8 +228,8 @@ public static class ReaderTable
     private static Piece Cube(PieceId id, int minX, int minZ, int size, string? layer, PieceId? parent = null) =>
         new(id, new Placement(new Frame(ColumnRect.FromSize(minX, minZ, size, size).Centre), Height.OnGround), parent, Settings: new CubeSettings(size, layer));
 
-    private static Piece Within(string word, PieceId room, SpawnPad pad, object settings) =>
-        new(new PieceId(word, room.Unit, room.Image), new Placement(new Frame(PadStamp.Anchor(pad)), Flush), room, Settings: settings);
+    private static Piece Within(string word, PieceId room, Frame pad, object settings) =>
+        new(new PieceId(word, room.Unit, room.Image), new Placement(pad, Flush), room, Settings: settings);
 
     private static ColumnRect Around(Pt anchor, int width, int depth)
     {
@@ -219,9 +237,9 @@ public static class ReaderTable
         return ObjectiveFootprint.Centred(x, z, width, depth);
     }
 
-    private static IEnumerable<Piece> Marker(ReadMap map, PieceId goal, string[]? off, ColumnRect footprint, int colour) =>
+    private static IEnumerable<Piece> Marker(ReadMap map, PieceId goal, string[]? off, ColumnRect footprint, string colour) =>
         StampSwitches.On(off, StampSwitches.Marker)
-            ? [new Piece(GoalMarkerStamper.OwnerOf(goal), new Placement(new Frame(map.Fold.Middle(footprint, goal.Image)), new Height.Area(BuildCeiling.OverGround + BuildCeiling.MarkerOver)),
+            ? [new Piece(new PieceId(PieceKinds.Marker, $"{goal.Kind}:{goal.Unit}", goal.Image), new Placement(new Frame(map.Fold.Middle(footprint, goal.Image)), new Height.Area(BuildCeiling.OverGround + BuildCeiling.MarkerOver)),
                 goal, Settings: new MarkerSettings(colour))]
             : [];
 }

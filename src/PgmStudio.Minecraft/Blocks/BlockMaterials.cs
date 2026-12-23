@@ -26,6 +26,11 @@ public static partial class Blocks
         return (block.Id, parts.Length > 1 && int.TryParse(parts[1].Trim(), out var data) ? data : block.Data);
     }
 
+    /// <summary>The material that names <paramref name="block"/>, read back by <see cref="FromMaterial"/>.</summary>
+    public static string MaterialOf(BlockState block) =>
+        At(block.Id, block.Data) is not { } entry ? throw new ArgumentException($"block {block.Id} is not in the catalogue", nameof(block))
+        : FromMaterial(entry.Material) == (block.Id, block.Data) ? entry.Material : $"{entry.Material}:{block.Data}";
+
     /// <summary>The block id of a material that is known to name one.</summary>
     public static int IdOf(string material) => FromMaterial(material)?.Id
         ?? throw new ArgumentException($"'{material}' names no block of the catalogue", nameof(material));

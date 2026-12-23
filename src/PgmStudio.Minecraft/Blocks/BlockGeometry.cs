@@ -32,6 +32,9 @@ public static class BlockGeometry
         _ => 5,
     };
 
+    /// <summary>The data of a standing banner turned to <paramref name="yaw"/>, in degrees clockwise from south.</summary>
+    public static int Standing(double yaw) => (int)Math.Round((yaw % 360 + 360) % 360 / 22.5) % 16;
+
     /// <summary>A door's lower block, closed and facing <paramref name="toward"/> — east 0, south 1, west 2,
     /// north 3, the direction a player placing it looks.</summary>
     public static int DoorLower(Side toward) => toward switch

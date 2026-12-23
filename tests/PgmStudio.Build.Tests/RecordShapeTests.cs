@@ -60,8 +60,8 @@ public class RecordShapeTests
     }
 
     [Test]
-    public async Task A_piece_is_its_id_placement_parent_recipe_shape_and_settings() =>
-        await Assert.That(Declared(typeof(Piece))).IsEquivalentTo(new[] { "Id", "Parent", "Placement", "Recipe", "Settings", "Shape" });
+    public async Task A_piece_is_its_id_placement_parent_recipe_shape_settings_and_material() =>
+        await Assert.That(Declared(typeof(Piece))).IsEquivalentTo(new[] { "Id", "Material", "Parent", "Placement", "Recipe", "Settings", "Shape" });
 
     [Test]
     public async Task The_piece_list_survives_the_file_in_its_order()
@@ -71,7 +71,7 @@ public class RecordShapeTests
         [
             new(new PieceId(PieceKinds.WoolMonument, "red:0", 0), new Placement(new Frame((3, -4)), new Height.Absolute(9)), spawn),
             new(spawn, new Placement(new Frame((0, 0)), new Height.Local(0))),
-            new(new PieceId(PieceKinds.Tree, "oak-1", 1), new Placement(new Frame((0, 0), Turn.Clockwise), Height.OnGround), Recipe: "oak-great-3"),
+            new(new PieceId(PieceKinds.Tree, "oak-1", 1), new Placement(new Frame((0, 0), Turn.Clockwise), Height.OnGround), Recipe: "oak-great-3", Material: "stained clay:4"),
         ];
         var provenance = new WorldProvenance();
         foreach (var piece in listed) provenance.List(piece);
@@ -166,10 +166,10 @@ public class RecordShapeTests
     [Test]
     public async Task A_recipe_is_its_parts_and_a_part_its_blocks_or_a_recipe_set_in()
     {
-        await Assert.That(Declared(typeof(PgmStudio.Build.Stamping.Stamp))).IsEquivalentTo(new[] { "Parts" });
-        await Assert.That(Declared(typeof(PgmStudio.Build.Stamping.StampPiece))).IsEquivalentTo(new[] { "Name" });
-        await Assert.That(Declared(typeof(PgmStudio.Build.Stamping.StampPart))).IsEquivalentTo(new[] { "Blocks", "Tiles" });
+        await Assert.That(Declared(typeof(PgmStudio.Build.Stamp))).IsEquivalentTo(new[] { "Parts" });
+        await Assert.That(Declared(typeof(PgmStudio.Build.StampPiece))).IsEquivalentTo(new[] { "Name" });
+        await Assert.That(Declared(typeof(PgmStudio.Build.StampPart))).IsEquivalentTo(new[] { "Blocks", "Tiles" });
         await Assert.That(Declared(typeof(Placement))).IsEquivalentTo(new[] { "Frame", "Height", "Writes" });
-        await Assert.That(Declared(typeof(PgmStudio.Build.Stamping.StampInStamp))).IsEquivalentTo(new[] { "Frame", "Inner", "Piece", "Y" });
+        await Assert.That(Declared(typeof(PgmStudio.Build.StampInStamp))).IsEquivalentTo(new[] { "Frame", "Inner", "Piece", "Y" });
     }
 }

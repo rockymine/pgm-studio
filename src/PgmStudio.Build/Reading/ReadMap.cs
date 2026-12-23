@@ -1,5 +1,6 @@
 using PgmStudio.Geom;
 using PgmStudio.Intent;
+using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
 namespace PgmStudio.Build.Reading;
@@ -15,4 +16,7 @@ public sealed record ReadMap(MapIntent Intent, BuildOptions Options, BuildGround
 
     /// <summary>Every piece to build, in build order.</summary>
     public IReadOnlyList<Piece> Pieces { get; init; } = [];
+
+    /// <summary>What reading them said: of the ground, then of the fields a recipe reads.</summary>
+    public IReadOnlyList<Finding> Answers { get; init; } = [];
 }

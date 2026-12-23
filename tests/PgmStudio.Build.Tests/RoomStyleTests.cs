@@ -27,7 +27,7 @@ public sealed class RoomStyleTests
     private static void Shell(VoxelWorld world, RoomFrame frame, int floorY, HouseStyle style)
     {
         HouseStamper.Stamp(world, frame, floorY, style, Red);
-        PadStamp.Lay(world, new WorldProvenance(), RecordFixtures.Built, frame.Pad, floorY, Blocks.Wool, Red);
+        Placer.Place(world, new WorldProvenance(), StructureRecipes.Pad(new(frame.Pad.Size, "red"), null), new Placement(new Frame(frame.Pad.Footprint.Centre), new Height.Absolute(floorY)), RecordFixtures.Built);
     }
 
     private static RoomFrame Baseline(Side? spawnDoor = null) =>
