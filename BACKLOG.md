@@ -76,6 +76,16 @@ its commit names the id. The skill `backlog` files and closes tasks.
   `HS25` corner pillars and `WX18` a symmetric middle wait for the author to say what they are asked of, rooms or
   every house. `docs/tools/sketch.md`.
 
+- [ ] **WE277 — Ask the bedrock round an enclosure of each enclosure.** `enclosure in bedrock` is asked of the map and its
+  reading names the enclosures itself (`UndergroundReadings.Rim`), while `enclosure void open` and its neighbour are
+  asked of each enclosure. It can join them once the record holds the fill and the slab, which `StatedLayout.Enclosures`
+  states today. `docs/tools/sketch.md`.
+
+- [ ] **WE278 — Decide which reports an export raises.** A criterion without a verdict is a report, and an export raises only
+  those `MapCriteria.Reported` lists: `monument over plate` and `monument on solid ground`. Every other report is heard
+  from the criteria read alone. Waits for the author, once the table of which reports fire now is there.
+  `docs/world-export/sketch-world-export.md`.
+
 ## The configure wizard: a map built from what an author states it is
 
 The guided wizard at `/maps/{id}/configure` (UI label **Configure**) that builds a map from declarative
@@ -444,12 +454,6 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
       a room four times per block and keeps its own list, `SeenThrough`, of blocks a camera sees through. Ask
       `Sight.FirstBlocker` and `BlockRead.StopsSight` instead, and drop the list. Another camera can be picked, so show
       the views before and after to the author.
-- [ ] **RP164 — PGM's region tests seen from above belong in Geom.** `RegionFootprint` in Pgm subtracts coordinates by hand
-      for a moved region, a disc round a centre and a half region. Give Geom the three: `HalfPlane` with a real normal in
-      place of whole numbers, a disc round a centre with its edge in or out, and a moved region. Keep `HalfPlane`, which
-      follows PGM's own arithmetic. Tried in place of the hand-written half, it gave the same columns for every region of
-      516 map files. Made-up planes with odd normals differed in some columns, probably those exactly on the plane. Show
-      that the editable columns of every stored map stay the same for all three.
 - [ ] **RP167 — Two answers to which columns a line passes.** `Column.PassedTo` reads a line three times a step and names
       the columns a jump passes over; `Shape.Centreline` answers the same question for a drawn line. For the jumps of a
       walk the two name other columns in 16 of 80 offsets. Keep one. It changes which jumps are possible, so draw those 16
@@ -480,6 +484,27 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
       geometry hits of the composer's clean-up. Two order the points inserted on one edge by the sum of their distances
       along x and z, and one asks the fold for the image of a stated point. Give Geom how far along an edge a point lies,
       and the image of a loose position. Show that the points land in the same order for every stored refinement.
+- [ ] **RP175 — Two answers to how high and how wide a region reaches.** `RegionBoxes` in Pgm answers the blocks of a
+      region as boxes with their heights, for the declared places and the blocks a map erases; `RegionFootprint` answers
+      the span of heights beside the columns, for the walk and the goals. `RegionFootprint.Reach` and `RegionBoundsDeriver`
+      both answer the rectangle round a region, one over the document and one over the typed regions. Let the boxes ask
+      the footprint, keep one rectangle, and list every stored map whose declared places or erased blocks change. A sphere
+      is read at its widest: in 74 published ones, 488 rim columns hold no block centre, since the centre lies between courses.
+- [ ] **RP176 — The outlines of a map with many open regions take seconds.** The editor's region tree of `the_funky_queen`
+      (559 regions, 1.5 million columns in its frame) takes about 4 s, where the median map takes 7 ms. It reads 238 regions
+      that cover 22 million columns: 1 s goes into the reading and 2.5 s into `RectilinearUnion.Rings`, which walks the rim block
+      by block through a set of edges. Let `Rings` go run by run, and read a region once where the tree names it twice.
+- [ ] **RP177 — The recorded corpus goldens are out of date.** `PgmStudio.RoundTrip -- --goldens` reports 442 of 1,147 maps
+      moved and 11 new on an unchanged main, so the net catches nothing. Find the changes that moved them, and record the
+      file again once each is known to be meant.
+- [ ] **RP178 — A goal without a height is looked for on the lowest floor.** `NavPoint.Seat` takes the lowest place of a
+      column where the region states no height. In `koth/sandy` the middle of Hill B is the column -892,-642, which has the
+      hill at 17 and a closed pocket at 2, so the hill is reported as cut off. Ask for the place that joins the other goals.
+- [ ] **RP179 — Two answers to the mirror image of a point.** `HalfPlane.Image` rounds as PGM's `MirroredRegion` does, and
+      `RegionFootprint` asks it for the columns of a mirror region. `Reflection.Point` divides by the normal's square, and two
+      places in Pgm ask it: `RegionBoundsDeriver` for the bounds of a mirror region and `MapParser` for the block a monument
+      stands on. For a mirror at an angle they differ in the last digits, which decides a block whose centre lies on an edge.
+      A board's own symmetry asks `Fold`, not these. Keep one, and list the monuments and bounds of stored maps that move.
 - [ ] **G303 — One fixture too many.** Fold the fixture `two-teams-one-wool` into `two-teams-two-wools`.
 - [ ] **RP146 — An imported map's includes are not stored.** `Serializer.ToDict` writes no includes key, so a
   stored map's XML is composed without the `<include>`s its source named, and `XmlChecks.UnresolvedIncludes`
@@ -632,7 +657,7 @@ server's backups.
 `ResizedRegion`) moves a block-bounded static child's bounds out to `oldMin − min` and `oldMax + max` — `min` and
 `max` read as fractions of the old size when `relative` — and stretches the child onto that box axis by axis, so a
 circle becomes an ellipse rather than a ring around it. The parser does not read it, and `MapParser.EnsureSupported`
-refuses the five corpus maps using it. Read it with that stretch in `RegionParser`, `RegionFootprint` and `RegionGeometry2d`, and take
+refuses the five corpus maps using it. Read it with that stretch in `RegionParser` and `RegionFootprint`, and take
 it off the refused list. `docs/pgm/supported-maps.md`.
 
 - [ ] **PG47 — The reader asks a core for its float and its leak together.** A core that states a `leak` and no `float`, or

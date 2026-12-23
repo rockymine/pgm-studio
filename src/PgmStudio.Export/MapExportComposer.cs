@@ -201,20 +201,4 @@ public static class MapExportComposer
 
     private static ExportComposition Refuse(string error, IReadOnlyList<Finding> findings, int status) =>
         new(new Refusal(status, error, findings), null, null);
-
-    /// <summary>Each wool monument with void under it.</summary>
-    public static Findings CheckWoolMonuments(IReadOnlyList<ColumnSegment> columns, Standing standing)
-    {
-        var land = Columns.Of(columns.Select(column => (column.X, column.Z)).Select(column => (Geom.Column)column));
-        var findings = new List<Finding>();
-        foreach (var wool in standing.Intent.Wools ?? [])
-            foreach (var monument in standing.MonumentsOf(wool))
-                if (Column.Holding(monument.Location.X, monument.Location.Z) is var under && !land.Contains(under))
-                    findings.Add(new Finding(ObjectiveRules.WoolMonumentOverVoid,
-                        $"wool monument of '{monument.Team}' on the wool of '{wool.Owner}' has void under it at "
-                        + $"({under.X}, {under.Z})",
-                        Subjects: [wool.Owner]));
-
-        return findings;
-    }
 }

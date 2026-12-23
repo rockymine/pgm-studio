@@ -168,7 +168,7 @@ internal static class DebugAsks
         if (!DebugTones.ByWalk.Contains(tone)) return null;
         var shared = WalkReads.Ground(read);
         if (WalkReads.Seat(word("from"), shared) is not { } start) return null;
-        var ground = WorldWalk.For(shared, read.Doc, WalkReads.Team(word("team"), read));
+        var ground = WalkReads.For(shared, read, WalkReads.Team(word("team"), read));
         return DebugTones.Walked(ground, Walk.Field(start, ground, WalkReads.Fieldable(WalkReads.Aim(Parts(word("aim")).FirstOrDefault() ?? "reach"))), tone!);
     }
 

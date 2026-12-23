@@ -742,7 +742,7 @@ disagree with the one that runs.
   cell size. Evidence: the teaching seed `tools/seeds/teaching/build-region-examples.plan.json`, whose
   markers are what a plan of that shape exports.
 - **ST6 [author; amendment 2026-08-31]** *Destroyable platform*: a **5×5, one-block-thick bedrock
-  plate**, seated `GoalRecipes.PlateDepth` (**3**) courses beneath the surface block of the ground
+  plate**, seated `ObjectiveFootprint.PlateDepth` (**3**) courses beneath the surface block of the ground
   **the goal itself resolved on**, under each **destroyable** — never thicker, which would read as a wall
   grown out of the floor rather than a plate under it. The depth is measured from the goal's own box and not
   from the plate's square: the 5×5 is fixed and the goal did not choose it, so on a goal near a lip it

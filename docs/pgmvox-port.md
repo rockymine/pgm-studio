@@ -194,13 +194,13 @@ invented from theory; a fault nobody walked is not a rule.
 but did not run on the pgmvox build: the wool monument (`OB34`) and the monument platform (`ST6`). The ids the rest take are minted by their tasks.
 
 **Every studio build asks the objective rules.** The `Xml` station asks `OB34` and `EX9`, a spawn per team, of every
-authored export, and the `World` station reads each monument's plate back off the built world (`ST6`).
+authored export, and two criteria read each monument's platform back off the built world (`ST6`).
 
 | Fault from the walk | Family | Task |
 |---|---|---|
 | tree blocks overlap or touch faces | `DR` (`DR-CLAIM` on blocks) | `WE185` |
-| bedrock under void; nothing at y 0 under floating ground; a defence wall under a roof | `EZ6`, `EZ7`, `ST12`, asked of every build by the `World` station | `WE186`, landed |
-| an underground section not enclosed in bedrock, or its bedrock in sight | `ST13`, asked of every build by the `World` station, and the criterion `bedrock hidden` | `WE186`, `WE207`, landed |
+| bedrock under void; nothing at y 0 under floating ground; a defence wall under a roof | `EZ6`, `EZ7`, `ST12`, criteria asked of every export | `WE186`, landed |
+| an underground section not enclosed in bedrock, or its bedrock in sight | the criteria `enclosure in bedrock` (`ST13`) and `bedrock hidden` | `WE186`, `WE207`, landed |
 | a wool with no wool monument; a monument with no platform; no spawn per team in the `map.xml` | `OB34`, `EX9`, `ST6` on every export | `WE187`, landed |
 | houses cut or colliding; boulders filling only air or cut later (landed, `DR-CUT` on the whole stamp); a path ending nowhere (landed, `DR-END`); cave mouths closed or a cave with one exit; no void beside a lane (landed, `LN7`); wool-room entrances too close; snow on trees or stacked over 2; glowstone, a dirt and cobble checker floor (landed, `HS23`, `HS24`), no pillars at corners; asymmetric interiors | `DR`, `SK`, `LN`, `WL`, `PT`, `HS`, `WX` | `WE188` |
 

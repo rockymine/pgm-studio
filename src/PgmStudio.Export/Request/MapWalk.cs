@@ -23,7 +23,7 @@ public sealed record MapWalk(Dict? Doc, WalkGround Ground, Columns? Uneditable =
 
     /// <summary>What the criteria read of the built world, or null where the studio built none.</summary>
     public Space? Space => space ??= BuiltWorld is { } built
-        ? new Space(built.Provenance, built.World, Ground, WithDoors(built), built.Standing, built.Surface, built.Intent.Symmetry, Uneditable) : null;
+        ? new Space(built.Provenance, built.World, Ground, WithDoors(built), built.Standing, built.Surface, built.Intent.Symmetry, Uneditable, Layout: built.Stated) : null;
 
     private static IReadOnlyDictionary<string, Columns>? WithDoors(BuiltWorld built) => built.Regions is not { } regions ? null
         : new Dictionary<string, Columns>(regions) { [PlayRegions.DoorApproach] = DressingScope.BuiltApproaches(built.Provenance) };

@@ -2,6 +2,8 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using PgmStudio.Analysis.Region;
 using PgmStudio.Contracts;
+using PgmStudio.Geom;
+using PgmStudio.Pgm;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Api.Tests;
@@ -86,7 +88,7 @@ public sealed class RegionTreeShapeTests
     public async Task The_record_carries_every_key_the_encoder_writes()
     {
         var (regions, categories, facets) = Board();
-        var groups = RegionAuthoringEncoder.EncodeTree(regions, categories, (0, 0, 10, 10), facets);
+        var groups = RegionAuthoringEncoder.EncodeTree(regions, categories, RegionFootprint.ReaderOf(new Dict { ["regions"] = regions }), new ColumnRect(0, 0, 10, 10), facets);
         var body = new Dict
         {
             ["groups"] = groups,
@@ -106,7 +108,7 @@ public sealed class RegionTreeShapeTests
     public async Task The_awkward_corners_read_back_as_the_record_describes_them()
     {
         var (regions, categories, facets) = Board();
-        var groups = RegionAuthoringEncoder.EncodeTree(regions, categories, (0, 0, 10, 10), facets);
+        var groups = RegionAuthoringEncoder.EncodeTree(regions, categories, RegionFootprint.ReaderOf(new Dict { ["regions"] = regions }), new ColumnRect(0, 0, 10, 10), facets);
         var body = new Dict { ["groups"] = groups, ["bounding_box"] = null };
 
         var tree = JsonSerializer.Deserialize<RegionTreeDto>(JsonSerializer.Serialize(body, Strict), Strict)!;

@@ -7,6 +7,7 @@ using PgmStudio.Analysis.Scan;
 using PgmStudio.Export;
 using PgmStudio.Geom;
 using PgmStudio.Measures;
+using PgmStudio.Pgm;
 using PgmStudio.Render.Debug;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
@@ -179,7 +180,7 @@ internal static class DebugBoards
     {
         if (from is null || to is null) return;
         var shared = WalkReads.Ground(read);
-        var ground = WorldWalk.For(shared, read.Doc, WalkReads.Team(team, read));
+        var ground = WalkReads.For(shared, read, WalkReads.Team(team, read));
         if (WalkReads.Seat(from, shared) is not { } start || WalkReads.Seat(to, shared) is not { } end) return;
         foreach (var (asked, color) in (aims.Count > 0 ? aims.Distinct() : [WalkReads.Aims[0]]).Zip(WalkColors))
         {
@@ -258,8 +259,7 @@ internal static class DebugBoards
         if (read.Doc is not { } doc) return;
         var walk = MapWalk.Built(read.Built, doc);
         if (walk.Eyes is not { } eyes) return;
-        var spawns = NavPoints.Of(doc, (walk.Ground.Bounds.MinX, walk.Ground.Bounds.MinZ, walk.Ground.Bounds.MaxX,
-            walk.Ground.Bounds.MaxZ)).Where(point => point.Kind == "spawn").ToList();
+        var spawns = NavPoints.Of(doc, RegionFootprint.ReaderOf(doc), walk.Ground.Bounds).Where(point => point.Kind == "spawn").ToList();
         var ground = walk.Ground.Uncovered(eyes.Cover);
 
         foreach (var goal in eyes.Goals.Concat(eyes.Rooms))
