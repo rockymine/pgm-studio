@@ -21,7 +21,7 @@ public static class StructureRecipes
     /// <summary>An approach wall: bedrock in each column from its floor up to one level top.</summary>
     public static Stamp Wall(WallSettings wall) =>
         new([StampPart.Of(StampParts.Wall, wall.Columns.SelectMany(column =>
-            Enumerable.Range(column.Floor, Math.Max(0, wall.Top + 1 - column.Floor)).Select(y => (column.At.X, y, column.At.Z))), Blocks.Bedrock)]);
+            Enumerable.Range(column.Course, Math.Max(0, wall.Top + 1 - column.Course)).Select(y => (column.At.X, y, column.At.Z))), Blocks.Bedrock)]);
 
     /// <summary>An entrance line: redstone wire with a torch at each end.</summary>
     public static Stamp RedstoneLine(LineSettings line)

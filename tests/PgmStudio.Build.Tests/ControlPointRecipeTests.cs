@@ -34,13 +34,15 @@ public sealed class ControlPointRecipeTests
     {
         world ??= new VoxelWorld();
         var record = new WorldProvenance().Grounded(surface);
-        Placer.Place(world, record, GoalRecipes.ControlPoint(new ControlPointIntent { Size = size, Shape = round ? ControlPointShapes.Disc : ControlPointShapes.Square }),
-            new Placement(new Frame((0, 0)), new Height.Area(-1)), Point);
-        var pad = record.BoxOf(Point)!.Value;
-        var capture = ObjectiveFootprint.Capture(pad);
-        Placer.Place(world, record, GoalRecipes.Skirt(record.BlocksOf(Point, StampParts.Pad).Keys.Select(at => ((Column)(at.X, at.Z), pad.MinY - surface[(at.X, at.Z)]))),
-            new Placement(new Frame((0, 0)), new Height.Absolute(pad.MinY)), Point);
-        return (world, pad, capture);
+        var point = new ControlPointSettings(size, round ? ControlPointShapes.Disc : ControlPointShapes.Square);
+        var placement = new Placement(new Frame((0, 0)), new Height.Area(-1));
+        var level = Placer.FloorOf(record, GoalRecipes.ControlPoint(point), placement)(default);
+        Placer.Place(world, record, GoalRecipes.ControlPoint(point with
+        {
+            Falls = [.. GoalRecipes.ControlPoint(point).Footprint.Select(cell => new ColumnCourse(cell, level - surface[cell]))],
+        }), placement, Point);
+        var pad = record.LaidBox(Point, StampParts.Pad)!.Value;
+        return (world, pad, ObjectiveFootprint.Capture(pad));
     }
 
     // ── the pad is the ground, not a thing standing on it ───────────────────────────
@@ -75,7 +77,7 @@ public sealed class ControlPointRecipeTests
     public async Task A_disc_pad_is_round_about_its_middle_and_leaves_the_corners(int size)
     {
         var middle = size / 2.0;
-        var cells = GoalRecipes.ControlPoint(new ControlPointIntent { Size = size, Shape = ControlPointShapes.Disc }).Footprint.ToHashSet();
+        var cells = GoalRecipes.ControlPoint(new ControlPointSettings(size, ControlPointShapes.Disc)).Footprint.ToHashSet();
         var corner = ObjectiveFootprint.Centred(0, 0, size, size);
         var round = from x in Enumerable.Range(0, size) from z in Enumerable.Range(0, size)
                     where Math.Pow(x + 0.5 - middle, 2) + Math.Pow(z + 0.5 - middle, 2) <= middle * middle

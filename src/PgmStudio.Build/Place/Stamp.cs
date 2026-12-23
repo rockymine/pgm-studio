@@ -48,7 +48,7 @@ public readonly record struct PartBlock(string Part, LaidBlock Block);
 public sealed record StampInStamp(string Name, Stamp Inner, Frame Frame, int Y, PieceId? Piece = null)
     : StampPiece(Name);
 
-/// <summary>What a recipe builds: a thing's pieces in its own frame, x east, z south, origin on its footprint centre.</summary>
+/// <summary>What a recipe builds: a thing's pieces round its footprint centre, x east, z south, y 0 on the ground.</summary>
 /// <param name="Parts">Its pieces, laid first to last.</param>
 public sealed record Stamp(IReadOnlyList<StampPiece> Parts)
 {
@@ -113,10 +113,10 @@ public static class Placer
     public static Func<Column, int>? Lay(VoxelWorld world, WorldProvenance record, Stamp stamp, Placement placement, PieceId piece,
         IReadOnlyDictionary<(int X, int Z), int>? below = null, WorldProvenance? ground = null)
     {
-        var parts = stamp.Walk(piece).ToList();
-        var floor = FloorOf(parts, placement, column =>
-            HeightDifference.GroundAt(ground ?? record, column.X, column.Z, below?.GetValueOrDefault(column, int.MaxValue) ?? int.MaxValue));
-        var laid = parts.Select(owned => owned with { Part = owned.Part.At(placement.Frame, floor) }).ToList();
+        var floor = FloorOf(ground ?? record, stamp, placement, below);
+        var laid = stamp.Walk(piece).Where(owned => owned.Part.Blocks.Any(block => block.Y >= 0) || Commit.Fits(record, piece, owned.Part.At(placement.Frame, floor).Blocks))
+            .Select(owned => owned with { Part = owned.Part.At(placement.Frame, floor) })
+            .ToList();
         if (!Commit.Fits(record, piece, laid.SelectMany(owned => owned.Part.Blocks))) return null;
 
         for (var at = 0; at < laid.Count;)
@@ -129,23 +129,25 @@ public static class Placer
         return floor;
     }
 
-    private static Func<Column, int> FloorOf(IReadOnlyList<(PieceId Piece, StampPart Part)> parts, Placement placement,
-        Func<Column, int?> ground)
+    /// <summary>The course each column's y 0 of <paramref name="stamp"/> lands on over <paramref name="ground"/>.</summary>
+    public static Func<Column, int> FloorOf(WorldProvenance ground, Stamp stamp, Placement placement, IReadOnlyDictionary<(int X, int Z), int>? below = null)
     {
+        int? GroundAt(Column column) =>
+            HeightDifference.GroundAt(ground, column.X, column.Z, below?.GetValueOrDefault(column, int.MaxValue) ?? int.MaxValue);
+
         switch (placement.Height)
         {
             case Height.Absolute absolute:
                 return _ => absolute.Y;
             case Height.Local local:
-                return column => (ground(column) ?? NoGround) + local.Difference;
+                return column => (GroundAt(column) ?? NoGround) + local.Difference;
             case Height.Area area:
-                var lowest = parts.SelectMany(owned => owned.Part.Blocks).Select(block => block.Y).DefaultIfEmpty(0).Min();
                 var highest = int.MinValue;
-                foreach (var (x, z) in parts.SelectMany(owned => owned.Part.Blocks).Select(block => (block.X, block.Z)).Distinct())
+                foreach (var (x, z) in stamp.Walk(default).SelectMany(owned => owned.Part.Blocks).Where(block => block.Y >= 0).Select(block => (block.X, block.Z)).Distinct())
                 {
-                    if (ground(placement.Frame.ToMap((x, z))) is { } top) highest = Math.Max(highest, top);
+                    if (GroundAt(placement.Frame.ToMap((x, z))) is { } top) highest = Math.Max(highest, top);
                 }
-                var level = (highest == int.MinValue ? NoGround : highest) + area.Difference - lowest;
+                var level = (highest == int.MinValue ? NoGround : highest) + area.Difference;
                 return _ => level;
             default:
                 throw new ArgumentOutOfRangeException(nameof(placement), placement.Height, null);

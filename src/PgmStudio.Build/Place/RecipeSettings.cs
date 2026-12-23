@@ -5,21 +5,55 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build;
 
+/// <summary>Settings that name the layer their piece stands on.</summary>
+public interface IOnLayer
+{
+    /// <summary>The layer, or null for the ground.</summary>
+    string? Layer { get; }
+}
+
+/// <summary>A number of courses in one column.</summary>
+/// <param name="At">The column, in the piece's own frame.</param>
+/// <param name="Course">The course, or how many.</param>
+public readonly record struct ColumnCourse(Column At, int Course);
+
+/// <summary>What a monument states, in its own frame.</summary>
+/// <param name="Size">Its extent.</param>
+/// <param name="Core">The bedrock centre inside it, or null for a solid one.</param>
+/// <param name="Float">The air over its plate, or null without a plate.</param>
+/// <param name="Layer">The layer it stands on, or null for the ground.</param>
+public sealed record DestroyableSettings(BlockSize Size, BlockSize? Core = null, int? Float = null, string? Layer = null) : IOnLayer;
+
+/// <summary>What a core states.</summary>
+/// <param name="Size">The edge of its casing.</param>
+/// <param name="Height">Its height.</param>
+/// <param name="Shell">How thick the casing is.</param>
+/// <param name="OpenTop">Whether its lava is open to the sky.</param>
+/// <param name="Layer">The layer it stands on, or null for the ground.</param>
+public sealed record CoreSettings(int Size, int Height, int Shell, bool OpenTop = false, string? Layer = null) : IOnLayer;
+
+/// <summary>What a control point states.</summary>
+/// <param name="Size">The edge of its pad.</param>
+/// <param name="Shape">The shape of its pad, a <see cref="ControlPointShapes"/> word.</param>
+/// <param name="Layer">The layer it stands on, or null for the ground.</param>
+/// <param name="Falls">How far the ground falls under each column, once read.</param>
+public sealed record ControlPointSettings(int Size, string Shape, string? Layer = null, IReadOnlyList<ColumnCourse>? Falls = null) : IOnLayer;
+
 /// <summary>What an iron cube states.</summary>
 /// <param name="Size">Its edge in blocks.</param>
 /// <param name="Layer">The layer it stands on, or null for the ground.</param>
-public sealed record CubeSettings(int Size, string? Layer = null);
+public sealed record CubeSettings(int Size, string? Layer = null) : IOnLayer;
 
 /// <summary>What a chest states.</summary>
 /// <param name="Items">What it holds.</param>
 /// <param name="Layer">The layer it stands on, or null for the ground.</param>
-public sealed record ChestSettings(IReadOnlyList<ChestItem> Items, string? Layer = null);
+public sealed record ChestSettings(IReadOnlyList<ChestItem> Items, string? Layer = null) : IOnLayer;
 
 /// <summary>What a flag's banner states.</summary>
 /// <param name="Color">Its colour.</param>
 /// <param name="Yaw">The way it faces, or null for south.</param>
 /// <param name="Layer">The layer it stands on, or null for the ground.</param>
-public sealed record BannerSettings(string Color, double? Yaw = null, string? Layer = null);
+public sealed record BannerSettings(string Color, double? Yaw = null, string? Layer = null) : IOnLayer;
 
 /// <summary>What a goal's sky marker states.</summary>
 /// <param name="Color">The colour of its wool.</param>
@@ -45,12 +79,12 @@ public sealed record WoolMonumentSettings(string Color);
 /// <param name="From">One end, in its own frame.</param>
 /// <param name="To">The other end.</param>
 /// <param name="Layer">The layer it lies on, or null for the ground.</param>
-public sealed record LineSettings(Column From, Column To, string? Layer = null);
+public sealed record LineSettings(Column From, Column To, string? Layer = null) : IOnLayer;
 
 /// <summary>An approach wall over the ground it crosses.</summary>
 /// <param name="Columns">Its local columns, each with the course it starts at.</param>
 /// <param name="Top">Its top course.</param>
-public sealed record WallSettings(IReadOnlyList<(Column At, int Floor)> Columns, int Top);
+public sealed record WallSettings(IReadOnlyList<ColumnCourse> Columns, int Top);
 
 /// <summary>The line round the build areas.</summary>
 /// <param name="Columns">Its columns in its own frame.</param>

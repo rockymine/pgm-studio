@@ -83,10 +83,13 @@ public sealed class BuildSite
     public void Place(Stamp stamp, Piece piece, string? layer = null, WorldProvenance? ground = null) =>
         Placer.Place(World, Log, stamp, piece, Terrain.Under(layer), ground);
 
-    /// <summary>Lays what the recipe of <paramref name="piece"/> builds where its parent was laid; <paramref name="settings"/> say what the piece cannot.</summary>
-    public void Lay(Piece piece, string? layer = null, WorldProvenance? ground = null, object? settings = null)
+    /// <summary>Lays what the recipe of <paramref name="piece"/> builds from its statement and what it reads here, where its parent was laid.</summary>
+    public void Lay(Piece piece)
     {
-        if (piece.Parent is not { } parent || Log.Listed(parent) is not null) Place(RecipeCatalogue.Build(piece, settings), piece, layer, ground);
+        if (piece.Parent is { } parent && Log.Listed(parent) is null) return;
+        var recipe = RecipeCatalogue.Of(piece.Id.Kind);
+        if ((recipe.Reads is { } reads ? reads(this, piece) : new SiteReading(piece.Settings!)) is not { } read) return;
+        Place(RecipeCatalogue.Build(piece, read.Settings), piece with { Placement = read.At ?? piece.Placement }, (read.Settings as IOnLayer)?.Layer, read.Ground);
     }
 
     private Func<int, int, int, bool> HeldCourses()

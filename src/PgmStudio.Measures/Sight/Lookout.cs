@@ -40,7 +40,7 @@ public static class Lookout
         if (space is not { World: { } world, Ground: { } walked } || Box(space.Record, subject) is not { } box) return null;
         return space.Once($"{nameof(Lookout)} {subject}", () =>
         {
-            var ground = space.Once("under sky", () => walked.Uncovered(HeightDifference.Spans(space.Record, blocks: 1)));
+            var ground = space.Once("under sky", () => walked.Uncovered(HeightDifference.Floating(space.Record, blocks: 1)));
             return new Held<Sought>(Walk.SeatBy(box, ground) is { } seat
                 ? new Sought(box, seat, ground, Outlook.From(seat, ground, box, Stops(world), WalkAim.Reach)) : null);
         }).Value;

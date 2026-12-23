@@ -143,15 +143,12 @@ public static class HeightDifference
         return (x, z) => record.TopAt(x, z, held => held.Piece.OfTheGround || (held.Piece.Kind != PieceKinds.Snow && !clear.Contains(held.Piece)));
     }
 
-    /// <summary>Each column's span owned by things at least <paramref name="blocks"/> over the ground.</summary>
-    public static IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> Spans(WorldProvenance record, int blocks)
+    /// <summary>Each column's courses owned by things at least <paramref name="blocks"/> over the ground.</summary>
+    public static IReadOnlyDictionary<(int X, int Z), CourseSet> Floating(WorldProvenance record, int blocks)
     {
         var clear = AtLeast(record, blocks);
-        var spans = new Dictionary<(int X, int Z), (int Floor, int TopCourse)>();
-        foreach (var (cell, (piece, courses, _)) in record.Every)
-            if (!piece.OfTheGround && clear.Contains(piece))
-                spans[cell] = spans.TryGetValue(cell, out var known)
-                    ? (Math.Min(known.Floor, courses.Lowest), Math.Max(known.TopCourse, courses.Highest)) : (courses.Lowest, courses.Highest);
-        return spans;
+        return record.Every.Where(entry => !entry.Held.Piece.OfTheGround && clear.Contains(entry.Held.Piece))
+            .GroupBy(entry => entry.Cell, entry => entry.Held.Courses)
+            .ToDictionary(cell => cell.Key, cell => cell.Aggregate((all, courses) => all.Union(courses)));
     }
 }
