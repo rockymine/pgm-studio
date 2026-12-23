@@ -1303,7 +1303,8 @@ so the drawn outline and the built one stay identical only as long as both sides
 | `rot_270` | `(Δx, Δz) → (Δz, −Δx)` | the internal third image of a `rot_90` orbit — never an authored mode |
 
 **The scripts are held to the C# answers by a fixture.** `tests/fixtures/browser-geometry` has one file per script of
-`geometry/`, each case a question with the answer C# gives. `BrowserGeometryTests` gives the answers, and
+`geometry/`, each case a question with the answer C# gives. `slope.js` has none: the browser alone turns a slope
+into heights. `BrowserGeometryTests` gives the answers, and
 `tests/js/browser-geometry.test.js` asks the scripts. A case the two answer differently carries what the script says
 and where the difference comes from (TS268, TS269, TS270).
 

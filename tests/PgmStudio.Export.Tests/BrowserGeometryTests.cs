@@ -108,15 +108,6 @@ public class BrowserGeometryTests
         ["computeGroups"] = ask => new JsonArray([.. Columns.Of(SketchRasterizer.Rasterize(Layout(ask["shapes"]!, null, null)))
             .Components().OrderBy(group => group.First()).Select(group => Picture(group))]),
         ["computeMirrorPreview"] = ask => new JsonArray([.. Images(ask).Select(k => Line(FoldOf(ask["symmetry"]).ImageRing(Points(ask["ring"]), k)))]),
-
-        // slope.js
-        ["surfaceHeights"] = ask =>
-        {
-            var controls = Points(ask["controls"]);
-            var surface = controls.Length == 2 ? Shape.Line(controls, 1) : Shape.Polygon(controls);
-            return new JsonArray([.. Points(ask["at"]).Select(at =>
-                (JsonNode)Math.Max(1, Math.Round(surface.HeightAt(at[0], at[1])!.Value, MidpointRounding.AwayFromZero)))]);
-        },
     };
 
     // islands.js reads the outline IslandDetector writes, so its question is asked with that outline in it.

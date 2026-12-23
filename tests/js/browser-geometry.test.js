@@ -1,12 +1,12 @@
 // Every geometry script of the browser, held to the answer the C# gives. tests/fixtures/browser-geometry has one
-// file per script; PgmStudio.Export.Tests/BrowserGeometryTests.cs gives the answers in it.
+// file per script C# has an answer for; PgmStudio.Export.Tests/BrowserGeometryTests.cs gives the answers in it.
 //
 // A case with a `browser` field is one the two answer differently: `browser` is what the script says, `why` where the
 // difference comes from. Such a case fails once the script agrees, and then loses both fields.
 // WRITE_BROWSER_GEOMETRY=1 writes `browser` for the cases that differ and takes it from those that agree.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 
 const scriptsAt = new URL("../../src/PgmStudio.Client/wwwroot/js/studio/geometry/", import.meta.url);
 const fixturesAt = new URL("../fixtures/browser-geometry/", import.meta.url);
@@ -15,7 +15,7 @@ const writes = process.env.WRITE_BROWSER_GEOMETRY === "1";
 const names = readdirSync(scriptsAt).filter(file => file.endsWith(".js")).map(file => file.slice(0, -3)).sort();
 const modules = Object.fromEntries(await Promise.all(names.map(async name => [name, await import(new URL(`${name}.js`, scriptsAt))])));
 const {
-  polygon, simplify, transform, rasterize, symmetry, shape, stroke, boolean, slope, islands,
+  polygon, simplify, transform, rasterize, symmetry, shape, stroke, boolean, islands,
   "outline-points": outlinePoints, "decompose-cut": decomposeCut, "region-convert": regionConvert,
 } = modules;
 
@@ -127,9 +127,6 @@ const answers = {
     computeMirrorPreview: ({ ring, symmetry: { mode, centerX = 0, centerZ = 0 } }) =>
       boolean.computeMirrorPreview([{ id: "drawn", mirrors: true, exterior: ring, holes: [] }], mode, centerX, centerZ).map(image => image.exterior),
   },
-  slope: {
-    surfaceHeights: ({ at, controls }) => slope.surfaceHeights(at, controls.map(([x, z, h]) => ({ x, z, h }))),
-  },
   islands: {
     geojsonToSimplified: ({ islands: found }) => picture(islands.normalizeIslands(found)
       .flatMap(({ simplified_polygon: { exterior, holes } }) => polygon.rasterisePolygon(exterior, holes))),
@@ -168,7 +165,7 @@ const unasked = {
     footprintOf: "held in solid-shape.test.js", asSolid: "C# changes no shape's kind", isAxisRect: "which grips the canvas draws",
     ringCentroid: "C# takes no mean of corners",
   },
-  slope: { surfacePlane: "asked with surfaceHeights" },
+  slope: { surfacePlane: "the browser alone turns a slope into heights", surfaceHeights: "the browser alone turns a slope into heights" },
   stroke: { SMOOTH_SAMPLES: "asked with strokeCenterline", DEFAULT_WANDER_LENGTH: "asked with strokePath", MAX_WANDER: "asked with strokePath" },
   symmetry: { orbitAxes: "asked with applySymmetry" },
 };
@@ -187,7 +184,7 @@ const rounded = (value) => typeof value === "number" ? Math.round(value * 1e12) 
 
 for (const name of names) {
   const file = new URL(`${name}.json`, fixturesAt);
-  const cases = JSON.parse(readFileSync(file, "utf8"));
+  const cases = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : [];
 
   for (const one of cases)
     test(`${name}.js, ${one.function}: ${one.name}`, () => {
@@ -208,6 +205,6 @@ for (const name of names) {
     assert.deepEqual(left, []);
   });
 
-  if (writes) test(`${name}.json is written`, () => writeFileSync(file, "[\n" + cases.map(one =>
+  if (writes && cases.length) test(`${name}.json is written`, () => writeFileSync(file, "[\n" + cases.map(one =>
     "  {\n" + Object.entries(one).map(([key, value]) => `    ${JSON.stringify(key)}: ${JSON.stringify(value)}`).join(",\n") + "\n  }").join(",\n") + "\n]\n"));
 }
