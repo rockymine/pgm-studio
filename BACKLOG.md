@@ -466,7 +466,7 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   (`BoardIsometricEndpoint`) and the terrain preview (`TerrainPreviewEndpoints`) each clamp `scale` by hand. Give them one
   reader that takes the least, the most and the absent value. `docs/world-scan/read-backs.md`.
 
-- [ ] **RP165 — An island's bounds end one block past the island and are read as its last block.** `IslandDetector.SerializeJson`
+- [ ] **RP166 — An island's bounds end one block past the island and are read as its last block.** `IslandDetector.SerializeJson`
   writes the exclusive maximum into `islands.json`; `IslandDto` documents it as inclusive. Of 75 maps on the studio, 53 have
   islands, 266 in all. The wizard shows an island's middle half a block too far on x and z, and scans one row and one
   column too many for wools and monuments; the review step reads the maximum right. Every stored file has the same end, so
