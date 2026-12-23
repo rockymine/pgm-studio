@@ -485,6 +485,25 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   sections, or `VoxelWorld`'s own — so a built world is read where it stands; measure a board's `report` before
   and after. `docs/world-scan/read-backs.md`.
 
+- [ ] **WE265 — A cave grows the mushrooms it draws.** `CaveRecipes.Dressing` draws a mushroom on 1.5% of the floor, and
+  wherever the space over it is open too, a loose block of floor material lies there instead. The eleven stored boards with
+  a cave hold 86 loose blocks and 10 mushrooms, one of them in tour-fell at (-35, 22, -6). Either the mushroom grows, or the
+  loose block is meant and gets its own share. It changes stored boards, so show the author pictures first.
+  `docs/tools/sketch.md`.
+- [ ] **WE266 — The ladder of a shaft turns with the copy it stands in.** `SiteReadings.Carve` hangs it on the south wall of
+  the map in every copy, so on a turned map one team's ladder is at the wall their opponents' is not. Live board
+  untitled-sketch-7 has one at (-10, 1, -27). Hanging it on the turned wall lets `CarveSettings.LadderWall` go. Five
+  boards change, so show the author pictures first. `docs/tools/sketch.md`.
+- [ ] **WE267 — A carve reads its ground alike on every copy.** Where an end of a tunnel lies on a whole number, the ground
+  under it is read in the column east and south of the point on the map, which in a copy is another column than in the
+  drawn half. The copy's floor or roof then differs: gauntfell, tour-fell, hollin-spar and map-hybrid, 30 to 99 blocks each.
+  Reading it in the frame of the copy lets `CarveGround.Holding` go. Show the author pictures first.
+- [ ] **WE268 — One step asks the masks.** `OverlayOperations.Covers` and `Placer.LayMasked` walk the same masks in two
+  places. Lay a cover through the placer, or give both one step that answers which blocks land.
+- [ ] **WE269 — The settings of a cave are data.** `CarveGround` and `CaveDressingSettings.SampleOf` are functions inside
+  settings, so the record cannot say what a cave was built from. Hand over columns with courses, as a wall does with
+  `ColumnCourse`.
+
 - [ ] **WE253 — The site checks of a building and of every seated prop are criteria.** `HouseSite.Declines` asks clearance,
   approach lane, ground taken, no ground and not level by hand, and `PropSeating`, `PropOperations` and `TreeOperations` do
   the same for the other props. State each as a criterion with a measure and a limit, asked of the site before the placement,

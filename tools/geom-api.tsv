@@ -113,8 +113,8 @@ ColumnRect.Area	A2	How many columns it holds.
 ColumnRect.Around(ColumnRect)	A2	The smallest rectangle holding both.	
 ColumnRect.Around(IEnumerable<Column>)	A2	The smallest rect holding every one of columns, which must not be empty — the footprint a read of a world's columns is drawn over.	
 ColumnRect.At(int)	A2	The column at a place counted as IndexOf counts it.	
-ColumnRect.Box(int,int)	A2	The blocks of this rect from minY to maxY, both included, as a BlockCuboid, which ends one past its last block.	
 ColumnRect.Between(ColumnRect)	A2	The columns between two rectangles that face each other, over the run both sides share, or null.	
+ColumnRect.Box(int,int)	A2	The blocks of this rect from minY to maxY, both included, as a BlockCuboid, which ends one past its last block.	
 ColumnRect.Cells()	A2	Every column it holds, row by row.	
 ColumnRect.CellsAlongZ()	A2	Every column it holds, one line along z after the other.	
 ColumnRect.CenterX	A2		geom-manifest
@@ -365,6 +365,7 @@ MaskArea.Kind	out	What the mask is drawn as: a line, or an area (the board is th
 MaskArea.Length	out	A line's length in blocks, 0 for any other outline.	
 MaskArea.Line	out	The line of a line mask, with the heights its points state; null for any other outline.	
 MaskArea.Of(Shape)	out	The mask of a shape: an ellipse measured in radii, a line from its centreline, an area from its rim.	
+MaskArea.OwnImages(Fold)	out	The images of fold this area stands on, the drawn one first and no outline twice.	
 MaskArea.Points	out	The points of a line or a polygon, in the order they were drawn; empty for any other outline.	
 MaskArea.RunsBothWays	out	Whether the symmetry the mask is fanned by carries this line onto itself run the other way (Symmetry.Reverses), its first point landing on its last: what flows along it falls toward both its ends at once, so a course down it holds one level.	
 MaskArea.Scale	out	How many blocks one unit of E spans, for an operation that measures in blocks: the longer radius of an ellipse, the deepest interior distance of a polygon (at least one), half the width of a line, one for a board.	

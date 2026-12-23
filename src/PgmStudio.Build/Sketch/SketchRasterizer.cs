@@ -304,7 +304,7 @@ public static class SketchRasterizer
         return courses;
     }
 
-    /// <summary>The tunnels, chambers and shafts of a layout's stack as pieces, each cut on every side of the symmetry.</summary>
+    /// <summary>The carves of a layout's stack as pieces, one an image, each followed by the dressing it asks for.</summary>
     public static IReadOnlyList<Piece> CarvesOf(SketchLayout? state)
     {
         var fold = state.Fold();
@@ -313,7 +313,17 @@ public static class SketchRasterizer
             .Where(carve => carve.Cut is not null)
             .ToList();
         var names = GroundMove.Counted(cut.Select((carve, at) => string.IsNullOrWhiteSpace(carve.Id) ? $"{at + 1}" : carve.Id));
-        return [.. cut.Select((carve, at) => new Piece(new PieceId(PieceKinds.Carve, names[at], 0), new Placement(default, Height.OnGround), Settings: carve.Cut!))];
+        return [.. cut.SelectMany((carve, at) => Caves(names[at], carve.Cut!, fold))];
+    }
+
+    private static IEnumerable<Piece> Caves(string name, CarveSpec carve, Fold fold)
+    {
+        var frames = fold.Frames;
+        List<Piece> carves = [.. carve.Areas.SelectMany(area => area.Images).Distinct().Order().Select(image =>
+            new Piece(new PieceId(PieceKinds.Carve, name, image), new Placement(frames[image], new Height.Absolute(0)), Settings: carve))];
+        if (!carve.Dress) return carves;
+        var dressing = new CaveDressing(carve.Seed);
+        return carves.Concat(carves.Select(cut => new Piece(new PieceId(PieceKinds.CaveDressing, name, cut.Id.Image), cut.Placement, cut.Id, Settings: dressing)));
     }
 
     /// <summary>The cells within the width of a paint rule's <c>near</c> holder on every image, or none for an unknown holder.</summary>

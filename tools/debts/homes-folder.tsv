@@ -23,7 +23,6 @@ src/PgmStudio.Analysis/Region/Geometry2dOps.cs	-	1
 src/PgmStudio.Analysis/Region/RegionAuthoringEncoder.cs	-	1
 src/PgmStudio.Analysis/Region/RegionGeometry2d.cs	-	1
 src/PgmStudio.Build/ColumnSegment.cs	-	1
-src/PgmStudio.Build/Dressing/CaveCarver.cs	-	1
 src/PgmStudio.Build/Dressing/DressingEdit.cs	-	1
 src/PgmStudio.Build/Dressing/DressingJson.cs	-	1
 src/PgmStudio.Build/Dressing/DressingModel.cs	-	1

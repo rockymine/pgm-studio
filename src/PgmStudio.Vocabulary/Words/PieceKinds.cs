@@ -99,6 +99,9 @@ public static class PieceKinds
     /// <summary>A tunnel, chamber or shaft cut into the ground.</summary>
     public const string Carve = "carve";
 
+    /// <summary>The floor, stalactites and ore of what a carve opened.</summary>
+    public const string CaveDressing = "caveDressing";
+
     /// <summary>The play rooms stating a height, the ground they lay.</summary>
     public const string Room = "room";
 
@@ -137,7 +140,7 @@ public static class PieceKinds
     public static readonly string[] Props = [Fluid, Stroke, Flora, Tree, Boulder, House, Chest, Cloud, Schematic];
 
     /// <summary>The kinds that lay a sketch's ground.</summary>
-    public static readonly string[] OfTheGround = [Shape, Modifier, Fix, Carve, Room, Ground];
+    public static readonly string[] OfTheGround = [Shape, Modifier, Fix, Carve, CaveDressing, Room, Ground];
 
     /// <summary>The dressing kinds grown from their variables over the ground, whose blocks read by their material.</summary>
     public static readonly string[] Grown = [Fluid, Stroke, Flora, Tree, Boulder, Cloud, Snow];
@@ -146,6 +149,6 @@ public static class PieceKinds
     public static readonly string[] All =
         [Spawn, WoolRoom, Destroyable, Core, ControlPoint, FlagPost, Wall, RedstoneLine, IronCube, Spawner, Marker, Outline,
          Observer, WoolMonument, BuildArea, WaterLane, SpawnPoint, WoolSpawn, Chest, Stroke, Fluid, Flora, Tree, Boulder,
-         House, Cloud, Schematic, Enclosure, Shape, Modifier, Fix, Carve, Room, Ground,
+         House, Cloud, Schematic, Enclosure, Shape, Modifier, Fix, Carve, CaveDressing, Room, Ground,
          Paint, Snow, Soil, Biome, ScoreBox];
 }

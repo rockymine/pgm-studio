@@ -1,5 +1,6 @@
 using PgmStudio.Build.Builder;
 using PgmStudio.Build.Dressing;
+using PgmStudio.Build.Paint;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Sketch;
 using PgmStudio.Build.Lay;
@@ -87,7 +88,9 @@ public sealed class BuildSite
         Placer.Place(World, Log, stamp, piece, Terrain.Under(layer), ground);
 
     /// <summary>Lays what the recipe of <paramref name="piece"/> builds here, or says that its parent is not built.</summary>
-    public void Lay(Piece piece)
+    /// <param name="piece">The piece.</param>
+    /// <param name="operation">What its steps do, a <see cref="BuildOperations"/> word.</param>
+    public void Lay(Piece piece, string operation = BuildOperations.Place)
     {
         if (piece.Parent is { } parent && Log.Listed(parent) is null)
         {
@@ -97,7 +100,9 @@ public sealed class BuildSite
         }
         var recipe = RecipeCatalogue.Of(piece.Id.Kind);
         if ((recipe.Reads is { } reads ? reads(this, piece) : new SiteReading(piece.Settings!)) is not { } read) return;
-        Place(RecipeCatalogue.Build(piece, read.Settings), piece with { Placement = read.At ?? piece.Placement }, (read.Settings as IOnLayer)?.Layer, read.Ground);
+        Placer.Place(World, Log, RecipeCatalogue.Build(piece, read.Settings), piece with { Placement = read.At ?? piece.Placement },
+            Terrain.Under((read.Settings as IOnLayer)?.Layer), read.Ground, operation,
+            new MaskSurroundings(World, Map.Fold.Canonical, at => Protected.Contains(at.X, at.Z) || Held(at.X, at.Y, at.Z)));
     }
 
     private Func<int, int, int, bool> HeldCourses()
