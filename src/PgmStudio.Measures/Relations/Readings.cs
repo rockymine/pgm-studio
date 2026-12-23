@@ -15,7 +15,7 @@ internal static class Readings
 {
     internal static IEnumerable<Reading>? VoidClosed(Space space, Subject subject, Other? against, int broken) =>
         EnclosureVoids.Of(space, subject) is not var (beside, closed) ? null
-        : [beside.IsEmpty ? new(false, Says: "no void beside its floor") : new(Value: closed.Count, Where: closed, Says: $"{closed.Count} of the {beside.Count} columns of its void hold a block under the roof")];
+        : [beside.IsEmpty ? new(false, Says: "no void beside its floor") : new(Value: closed.Count, Where: [.. closed], Says: $"{closed.Count} of the {beside.Count} columns of its void hold a block under the roof")];
 
     internal static IEnumerable<Reading>? Across(Space space, Subject subject, Other? against, int broken)
     {

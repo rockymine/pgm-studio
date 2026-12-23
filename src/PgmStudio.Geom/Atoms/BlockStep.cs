@@ -17,5 +17,5 @@ public readonly record struct BlockStep(int X, int Y, int Z)
     ];
 
     /// <summary>The block this step leads to from <paramref name="block"/>.</summary>
-    public (int X, int Y, int Z) From((int X, int Y, int Z) block) => (block.X + X, block.Y + Y, block.Z + Z);
+    public BlockPlace From(BlockPlace block) => new(block.X + X, block.Y + Y, block.Z + Z);
 }

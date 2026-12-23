@@ -390,15 +390,9 @@ the client source.
 The layout generator is frozen (author): a change to its code stays here only where every composed board comes
 out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
 
-- [ ] **RP157 — Water as one block group.** `StandingWater.IsWater` lists the two water ids, and `LaidColumns`,
-      `FeatureExtractors`, `SurfaceExtractors` and `CaveCarver` spell the same pair by hand. Name the group in
-      `BlockGroups` beside snow and ice, ask it everywhere, and delete `IsWater`. Every board stays identical.
-- [ ] **RP158 — The place of a block has a type.** `BlockStep.From`, `BlockRead.At` and `BlockRun.At` answer the unnamed
-      tuple `(int X, int Y, int Z)`, as most readings of a block do. Add an atom to Geom beside `Column` that holds the
-      three coordinates and answers its column, and move these three onto it first.
-- [ ] **RP159 — The lowest block of a column.** `EnclosureVoids` asks `Cover.FreeOver` from course -1 to find it, which
-      hides the question. Add the mirror of `BlockRead.Top` to `BlockRead`, ask it there, and let `FreeOver` start only
-      at a course of the world.
+- [ ] **RP158 — The plain tuple of a block's place.** `BlockPlace` is the type, and `Reading.Where`, `BlockCuboid.Blocks`
+      and some 80 source files still answer `(int X, int Y, int Z)`. Move them once the tasks that build on the shared
+      readings are merged, and drop the conversions that nothing asks for any more.
 - [ ] **RP160 — A walk is asked by its way everywhere in Measures.** `TeamWays.All` and `WaysPast.Of` take the solver's
       `WalkAim`, and `Ways.Out`, `TeamWays` and `Space` write `WalkAim.Reach` out, beside the way words that
       `Walks.Aim` answers. Ask all of them by `MeasureWay`. The comfort walk has no way word and only the Api asks it:

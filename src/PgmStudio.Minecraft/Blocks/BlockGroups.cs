@@ -42,6 +42,12 @@ public static class BlockGroups
     /// <summary>Snow, whole or in layers.</summary>
     public const string Snow = "snow";
 
+    /// <summary>Water, still or flowing; for water and lava together ask BlockTag.Liquid.</summary>
+    public const string Water = "water";
+
+    /// <summary>Lava, still or flowing; for water and lava together ask BlockTag.Liquid.</summary>
+    public const string Lava = "lava";
+
     /// <summary>The tones of stone that read as one grey beside each other.</summary>
     public const string Greys = "grey";
 
@@ -103,6 +109,8 @@ public static class BlockGroups
         new(TeamColours, Every(BlockTag.Dyed)),
         new(CarriesSnow, [.. Every(BlockTag.Full), (Blocks.SnowLayer, null)]),
         new(Snow, [(Blocks.SnowLayer, null), (Blocks.SnowBlock, null)]),
+        new(Water, [(Blocks.Water, null), (Blocks.StationaryWater, null)]),
+        new(Lava, [(Blocks.Lava, null), (Blocks.StationaryLava, null)]),
         new(Greys, [.. Tones.Where(tone => GreyTones.Contains(tone.Name)).SelectMany(tone => tone.Blocks)]),
         .. Tones,
     ];
