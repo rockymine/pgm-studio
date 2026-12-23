@@ -5,7 +5,7 @@ public static class Delaunay
 {
     private const double Reach = 1000;
 
-    /// <summary>The triangles over <paramref name="points"/>, covering their convex hull.</summary>
+    /// <summary>The triangles over the hull of <paramref name="points"/>; of those within a millionth of a block, the first stands.</summary>
     public static List<(int A, int B, int C)> Triangulate(IReadOnlyList<double[]> points)
     {
         var count = points.Count;
@@ -29,7 +29,7 @@ public static class Delaunay
         var edges = new HashSet<(int From, int To)>();
         for (var point = 0; point < count; point++)
         {
-            if (!seen.Add((xs[point], zs[point]))) continue;
+            if (!seen.Add((Math.Round(xs[point] * 1e6), Math.Round(zs[point] * 1e6)))) continue;
             bad.Clear();
             for (var i = 0; i < triangles.Count; i++)
                 if (triangles[i].Holds(xs[point], zs[point], xs, zs)) bad.Add(i);

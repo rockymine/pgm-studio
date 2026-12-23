@@ -21,10 +21,12 @@ public static class DistanceTransform
         return squared;
     }
 
-    /// <summary>The index of the source cell nearest each cell of the grid, in the layout
-    /// <see cref="ToNearest"/> takes; a source cell answers itself, and a grid with no source answers -1
-    /// everywhere. Where two sources are equally near, the row pass keeps the lower x and the column pass
-    /// then the lower z.</summary>
+    /// <summary>The distance from each column of <paramref name="grid"/> to the nearest column in it that
+    /// <paramref name="source"/> holds, placed as <see cref="ColumnRect.IndexOf"/> counts.</summary>
+    public static double[] ToNearest(ColumnRect grid, Func<Column, bool> source)
+        => ToNearest([.. grid.Cells().Select(source)], grid.Width, grid.Depth);
+
+    /// <summary>The index of the source cell nearest each cell of the grid: of two as near the lower x, then z.</summary>
     public static int[] Nearest(bool[] source, int width, int depth)
     {
         var (squared, nearest) = Transform(source, width, depth);

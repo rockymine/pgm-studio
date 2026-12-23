@@ -161,4 +161,15 @@ public sealed class DelaunayTests
         await Assert.That(triangles.Count).IsEqualTo(10);
         await Assert.That(triangles.Sum(t => Cross(ring[t.A], ring[t.B], ring[t.C]) / 2)).IsEqualTo(HullArea(ring)).Within(1e-9);
     }
+
+    [Test]
+    public async Task Of_points_a_hair_apart_the_first_stands()
+    {
+        double[][] square = [[0, 0, 1], [8, 0, 1], [8, 8, 1], [0, 8, 1]];
+
+        var triangles = Delaunay.Triangulate([.. square, [8 + 1e-12, 8 - 1e-12, 5]]);
+
+        await Assert.That(triangles.Count).IsEqualTo(2);
+        await Assert.That(triangles.All(corners => corners.A < 4 && corners.B < 4 && corners.C < 4)).IsTrue();
+    }
 }

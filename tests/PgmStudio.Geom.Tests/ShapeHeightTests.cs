@@ -150,4 +150,40 @@ public sealed class ShapeHeightTests
         await Assert.That(line.PointBeside(15, 3, 0.5)).IsEqualTo((7.0, 5.0));
         await Assert.That(line.PointBeside(15, -3, 0.5)).IsEqualTo((13.0, 5.0));
     }
+
+    [Test]
+    public async Task A_place_along_a_line_knows_the_way_its_leg_runs()
+    {
+        var line = Shape.Line([[0, 0], [10, 0], [10, 10]], 2);
+
+        await Assert.That(line.PlaceAlong(4)).IsEqualTo(new LinePlace(4, 0, 1, 0));
+        await Assert.That(line.PlaceAlong(10)).IsEqualTo(new LinePlace(10, 0, 1, 0));
+        await Assert.That(line.PlaceAlong(13)).IsEqualTo(new LinePlace(10, 3, 0, 1));
+        await Assert.That(line.PlaceAlong(99)).IsEqualTo(new LinePlace(10, 10, 0, 1));
+    }
+
+    [Test]
+    public async Task A_place_along_a_line_passes_over_a_leg_of_no_length()
+    {
+        var line = Shape.Line([[2, 2], [2, 2], [2, 8], [2, 8], [6, 8], [6, 8]], 2);
+
+        await Assert.That(line.PlaceAlong(0)).IsEqualTo(new LinePlace(2, 2, 0, 1));
+        await Assert.That(line.PlaceAlong(6)).IsEqualTo(new LinePlace(2, 8, 0, 1));
+        await Assert.That(line.PlaceAlong(7)).IsEqualTo(new LinePlace(3, 8, 1, 0));
+        await Assert.That(line.PlaceAlong(10)).IsEqualTo(new LinePlace(6, 8, 1, 0));
+    }
+
+    [Test]
+    public async Task A_place_moves_ahead_and_aside_and_keeps_its_way()
+    {
+        var place = Shape.Line([[0.5, 0.5], [6.5, 8.5]], 0).PlaceAlong(5);
+        var beside = place.Beside(5);
+
+        await Assert.That(beside.X).IsEqualTo(-0.5).Within(1e-9);
+        await Assert.That(beside.Z).IsEqualTo(7.5).Within(1e-9);
+        await Assert.That(beside.Column).IsEqualTo(new Column(-1, 7));
+        await Assert.That(Polyline.Nearest([[0.5, 0.5], [6.5, 8.5]], beside.X, beside.Z).Side).IsEqualTo(1);
+        await Assert.That(place.AheadTo(beside.Point)).IsEqualTo(0.0).Within(1e-9);
+        await Assert.That(place.AheadTo(beside.Ahead(-3).Point)).IsEqualTo(-3.0).Within(1e-9);
+    }
 }
