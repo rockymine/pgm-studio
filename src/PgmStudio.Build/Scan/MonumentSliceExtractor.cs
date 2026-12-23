@@ -62,7 +62,7 @@ public static class MonumentSliceExtractor
     {
         // Cells we care about, so the single chunk pass can skip everything else.
         var needed = new HashSet<(int, int, int)>();
-        var footprint = new HashSet<Column>();   // monument columns (±1 x/z), for the entity prefilter
+        var footprint = new HashSet<Column>();
         foreach (var m in monuments)
             foreach (var dz in DzOrder)
                 foreach (var dx in DxOrder)
@@ -77,11 +77,7 @@ public static class MonumentSliceExtractor
         foreach (var (x, y, z, te) in tileList) tiles[(x, y, z)] = te;   // one tile entity per cell
         var candidates = entityList                                       // entities over a monument column
             .Where(e => footprint.Contains((e.Fx, e.Fz)))
-            .Select(e => (e.Fx, e.Fy, e.Fz, Nbt: e.En)).ToList();
-
-        // An entity is given to the cell nearest the monument block among those its feet to its reach cover.
-        // The lower cell wins a tie.
-        var entitiesByCell = new Dictionary<(string, int, int, int), List<NbtCompound>>();
+            .Select(e => (e.Fx, e.Fy, e.Fz, Nbt: e.En)).ToList();        var entitiesByCell = new Dictionary<(string, int, int, int), List<NbtCompound>>();
         foreach (var m in monuments)
             foreach (var (fx, fy, fz, en) in candidates)
             {

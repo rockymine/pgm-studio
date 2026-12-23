@@ -30,7 +30,6 @@ public static class StaircaseCreases
     public sealed record Crease(IReadOnlyList<Column> Cells, (int X, int Z) Side, int Width);
 
     /// <summary>Every crease of <paramref name="tops"/>, ending where the surface ends.</summary>
-    /// <param name="tops">The course each column's ground tops at.</param>
     public static List<Crease> Find(IReadOnlyDictionary<Column, int> tops)
     {
         var found = new List<Crease>();
@@ -57,8 +56,6 @@ public static class StaircaseCreases
     }
 
     /// <summary>The columns raised beside creases at least <see cref="Wide"/> rows wide, each with its new top.</summary>
-    /// <param name="tops">The course each column's ground tops at.</param>
-    /// <param name="movable">Whether a column may be raised.</param>
     public static Dictionary<Column, int> Jog(
         IReadOnlyDictionary<Column, int> tops, Func<Column, bool> movable)
     {

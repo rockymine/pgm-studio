@@ -23,8 +23,6 @@ public static class StaircaseSmear
     private static readonly IReadOnlyList<(int X, int Z)> Around = Column.Steps(Neighbours.Four);
 
     /// <summary>The columns raised at the foot of a one block riser inside a wide staircase, each with its new top.</summary>
-    /// <param name="tops">The course each column's ground tops at.</param>
-    /// <param name="movable">Whether a column may be raised.</param>
     public static Dictionary<Column, int> Smear(
         IReadOnlyDictionary<Column, int> tops, Func<Column, bool> movable)
     {

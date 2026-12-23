@@ -29,8 +29,6 @@ public static class SteepWalls
     private static readonly IReadOnlyList<(int X, int Z)> Around = Column.Steps(Neighbours.Four);
 
     /// <summary>The columns moved to lower a steep wall, at most one block a pass, each with its new top.</summary>
-    /// <param name="tops">The course each column's ground tops at.</param>
-    /// <param name="movable">Whether a column may be moved.</param>
     public static Dictionary<Column, int> Grade(
         IReadOnlyDictionary<Column, int> tops, Func<Column, bool> movable)
     {

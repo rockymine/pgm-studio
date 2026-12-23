@@ -25,7 +25,7 @@ public static class TeamTerritory
             && damageByTeam.TryGetValue(team, out var dmg) ? dmg : -1;
     }
 
-    /// <summary>The team colour of each layer's cell: a thing on shared ground takes its image's team from
+    /// <summary>The team colour of each layer's cell: on shared ground its team is read from
     /// <paramref name="images"/> or the nearest spawn.</summary>
     public static Func<string, int, int, int> DamageAt(IEnumerable<Column> footprint, MapIntent intent,
         IReadOnlySet<string> thingLayers, IReadOnlyDictionary<(string Layer, int X, int Z), int>? images)

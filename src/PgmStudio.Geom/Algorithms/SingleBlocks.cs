@@ -21,8 +21,6 @@ public static class SingleBlocks
     private static readonly IReadOnlyList<(int X, int Z)> Around = Column.Steps(Neighbours.Four);
 
     /// <summary>The columns evened against the neighbours the surface holds, each with its new top.</summary>
-    /// <param name="tops">The course each column's ground tops at.</param>
-    /// <param name="movable">Whether a column may be evened.</param>
     public static Dictionary<Column, int> Even(
         IReadOnlyDictionary<Column, int> tops, Func<Column, bool> movable)
     {

@@ -22,8 +22,6 @@ public static class EdgeStrips
     private static readonly IReadOnlyList<(int X, int Z)> Outward = Column.Steps(Neighbours.Four);
 
     /// <summary>The columns that are lowered at a riser, each with its new top.</summary>
-    /// <param name="tops">The course each column's ground tops at.</param>
-    /// <param name="movable">Whether a column may be moved.</param>
     public static Dictionary<Column, int> Trim(
         IReadOnlyDictionary<Column, int> tops, Func<Column, bool> movable)
     {

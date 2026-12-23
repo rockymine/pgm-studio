@@ -22,11 +22,7 @@ public static class StepEdges
 
     private static readonly IReadOnlyList<(int X, int Z)> Downhill = Column.Steps(Neighbours.Four);
 
-    /// <summary>The columns moved along a straight edge, each with its new top, the higher rise or lower cut where two
-    /// pieces meet.</summary>
-    /// <param name="tops">The course each column's ground tops at.</param>
-    /// <param name="movable">Whether a column may be moved.</param>
-    /// <param name="pass">Which time this fix runs over the ground, from 0: it places the pieces.</param>
+    /// <summary>The columns moved along a straight edge, each with its new top, <paramref name="pass"/> placing the pieces.</summary>
     public static Dictionary<Column, int> Break(
         IReadOnlyDictionary<Column, int> tops, Func<Column, bool> movable, int pass)
     {

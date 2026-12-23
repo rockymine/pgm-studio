@@ -51,8 +51,7 @@ public static class ShapeMesh
         return null;
     }
 
-    /// <summary>The course of each column of the mesh: its highest block's y, from the stated points and those derived
-    /// at its rim.</summary>
+    /// <summary>The course of each column of the mesh: its highest block's y, from the stated and the derived points.</summary>
     public static Dictionary<Column, int> Courses(
         IReadOnlyDictionary<Column, int> own, Func<Column, int?> staying,
         IReadOnlySet<Column> beyond, IReadOnlyList<(double X, double Z, double Course)> stated,

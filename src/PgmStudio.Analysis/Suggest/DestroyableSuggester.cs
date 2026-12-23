@@ -85,7 +85,7 @@ public static class DestroyableSuggester
     /// structure.</para></summary>
     public const int MinSeparation = 16;
 
-    /// <summary>Every destroyable of a decoded world, given as the id at each block that holds one.</summary>
+    /// <summary>Every destroyable among the block ids of a decoded world.</summary>
     public static List<DestroyableSuggestion> Gather(IReadOnlyDictionary<BlockPlace, int> world)
     {
         var surface = Surface(world);

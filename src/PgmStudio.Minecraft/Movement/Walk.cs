@@ -293,7 +293,7 @@ public sealed record WalkGround(
 
     /// <summary>Level ground made of a set of cells, one place in each and nothing bridged.</summary>
     /// <param name="cells">Every cell a player may stand on.</param>
-    /// <param name="blocksPerCell">How many blocks one cell is across, so the distance answers in blocks.</param>
+    /// <param name="blocksPerCell">How many blocks one cell is across.</param>
     public static WalkGround Over(IReadOnlySet<Column> cells, int blocksPerCell = 1)
         => new(cells.Select(cell => new WalkPlace(cell.X, cell.Z, 0)).ToHashSet(), new HashSet<WalkPlace>(),
                cells.Count == 0 ? ColumnRect.FromSize(0, 0, 0, 0) : ColumnRect.Around(cells), blocksPerCell);

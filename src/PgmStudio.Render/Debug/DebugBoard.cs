@@ -16,7 +16,7 @@ public sealed record DebugRegion(ColumnRect Blocks, string Label, string Color, 
 /// <param name="Color">The route's colour.</param>
 /// <param name="Dashed">Draw it dashed.</param>
 /// <param name="Roofed">Whether the route is under a roof at each block, drawn thicker.</param>
-/// <param name="SegmentColors">The colour of the segment that ends at each block, or <paramref name="Color"/> where missing.</param>
+/// <param name="SegmentColors">The colour of the segment that ends at each block.</param>
 public sealed record DebugPath(IReadOnlyList<Column> Blocks, string Label, string Color, bool Dashed,
     IReadOnlyList<bool>? Roofed, IReadOnlyList<string>? SegmentColors = null);
 

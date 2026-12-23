@@ -16,9 +16,7 @@ public static class RightAngles
 
     private static readonly int[] Signs = [1, -1];
 
-    /// <summary>The columns moved at a corner, each with its new top, the lower cut or higher fill where two corners meet.</summary>
-    /// <param name="tops">The course each column's ground tops at.</param>
-    /// <param name="movable">Whether a column may be moved.</param>
+    /// <summary>The columns moved at a corner, each with its new top, the lower cut or higher fill where two meet.</summary>
     public static Dictionary<Column, int> Round(
         IReadOnlyDictionary<Column, int> tops, Func<Column, bool> movable)
     {

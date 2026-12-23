@@ -42,7 +42,7 @@ public sealed class SegmentIndex
     public Dictionary<Column, (int Floor, int TopCourse)[]> Spans()
         => _byCol.ToDictionary(column => column.Key, column => column.Value.Select(run => (Floor: run.ys, TopCourse: run.ye)).ToArray());
 
-    /// <summary>Columns whose block at y 0 is a floor mark: solid ground to PGM's void filter, and nothing to stand on.</summary>
+    /// <summary>Columns whose block at y 0 is a floor mark: solid to PGM's void filter, and nothing to stand on.</summary>
     public IReadOnlySet<Column> FloorMarks => _floorMarks;
 
     /// <summary>Columns PGM's void filter reads as solid: a block at y 0, a segment's or a floor mark's.</summary>

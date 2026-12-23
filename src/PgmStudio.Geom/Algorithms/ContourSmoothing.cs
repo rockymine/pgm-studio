@@ -14,8 +14,6 @@ public static class ContourSmoothing
     public const int Width = 3;
 
     /// <summary>The columns that contour smoothing moves, each with its smoothed top.</summary>
-    /// <param name="tops">The course each column's ground tops at.</param>
-    /// <param name="movable">Whether a column may be moved.</param>
     public static Dictionary<Column, int> Smooth(
         IReadOnlyDictionary<Column, int> tops, Func<Column, bool> movable)
     {

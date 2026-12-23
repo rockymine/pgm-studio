@@ -31,10 +31,9 @@ public static class GridBoundary
         bool Solid(int x, int z) => cells.Contains((x, z));
         static int Idx(int dx, int dz) { for (var i = 0; i < 8; i++) if (Cw[i].dx == dx && Cw[i].dz == dz) return i; return -1; }
 
-        var start = cells.OrderBy(c => c.Z).ThenBy(c => c.X).First();   // on the boundary, entered from the west
+        var start = cells.OrderBy(c => c.Z).ThenBy(c => c.X).First();
         var p = start;
         int backIdx = Idx(-1, 0), s = 0;
-        // The walk repeats once it stands on the same cell coming from the same direction, at most 8 steps per cell.
         var walked = new HashSet<(Column Cell, int Back)>();
         if (!arc.ContainsKey(start)) arc[start] = s++;
         while (walked.Add((p, backIdx)))
