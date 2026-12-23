@@ -1,24 +1,28 @@
 using PgmStudio.Build.Houses;
-using PgmStudio.Intent;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
-using PgmStudio.World;
 using PgmStudio.Vocabulary;
+using PgmStudio.World;
 
 namespace PgmStudio.Build.Stamping;
 
-/// <summary>A room's house as a recipe: what <see cref="HouseStamper"/> builds over a frame, laid by the placer.</summary>
+/// <summary>A house as a recipe: the one way a room's house and a building are laid.</summary>
 public static class HouseRecipe
 {
-    /// <summary>Lays the house of <paramref name="piece"/>, as authored and turned by its placement, and answers its doorway blocks.</summary>
-    public static IReadOnlyList<LaidBlock> Place(VoxelWorld world, WorldProvenance record, PieceId piece,
-        RoomFrame frame, int floorY, HouseStyle style, int color, IReadOnlyList<Wing> wings, Frame carry = default)
+    /// <summary>Lays a house for a piece, turned by its placement, and answers its doorway blocks.</summary>
+    /// <param name="world">The world to lay it in.</param>
+    /// <param name="record">The build record.</param>
+    /// <param name="piece">The piece that owns it, placed as <see cref="PlacementOf"/> says.</param>
+    /// <param name="house">The house as stated.</param>
+    /// <param name="carry">The frame that carries it from its stated place onto this image.</param>
+    public static IReadOnlyList<LaidBlock> Place(VoxelWorld world, WorldProvenance record, Piece piece, StatedHouse house, Frame carry)
     {
-        var authored = carry.Inverse();
-        var plan = (wings.Count > 0 ? new BuildingPlan(wings) : new BuildingPlan(frame.Footprint)).CarriedBy(authored);
-        var house = HouseStamper.Stamp(plan, floorY, style, color, [.. frame.Doors.Select(door => door.CarriedBy(authored))]);
-        var placement = new Placement(new Frame(frame.Footprint.Centre, carry.Turn), new Height.Absolute(floorY));
-        Placer.Place(world, record, house.Stamp.As(StampParts.House, carry.Then(placement.Frame.Inverse()), -floorY), placement, piece);
-        return [.. house.Doorway.Select(door => door.At(carry, _ => 0))];
+        var (stamp, doorway) = HouseStamper.Stamp(house);
+        Placer.Place(world, record, stamp.As(StampParts.House, carry.Then(piece.Placement.Frame.Inverse()), -house.FloorY), piece);
+        return [.. doorway.Select(door => door.At(carry, _ => 0))];
     }
+
+    /// <summary>Where an image of a house stands: over the middle of its walls, on its floor.</summary>
+    public static Placement PlacementOf(StatedHouse house, Frame carry) =>
+        new(new Frame(house.Plan.CarriedBy(carry).Bounds.Centre, carry.Turn), new Height.Absolute(house.FloorY));
 }
