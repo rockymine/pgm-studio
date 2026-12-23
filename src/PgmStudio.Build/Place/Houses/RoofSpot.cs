@@ -24,29 +24,30 @@ public readonly record struct RoofSpot(RoofField Roof, Column At)
     {
         get
         {
-            var (roof, crown) = (Roof, Crown);
-            return At.Beside().Select(roof.At).Where(next => next.Covered && next.Crown < crown)
-                .Select(next => crown - next.Crown + (next.Half ? 1 : 0)).Append(1).Max();
+            var riser = 1;
+            foreach (var side in Sides.All)
+                if (Beside(side) is { } next) riser = Math.Max(riser, Crown - next.Crown + (next.Half ? 1 : 0));
+            return riser;
         }
     }
 
     /// <summary>The lowest course the column writes, which a wall climbs to meet.</summary>
     public int Underside => Crown - Riser + 1;
 
-    /// <summary>The way the slope climbs from here, or null where it is level or on a hip line.</summary>
+    /// <summary>The way the slope climbs from here, or null where it is level.</summary>
     public Side? Upslope
     {
         get
         {
             var (toward, highest) = ((Side?)null, Rise);
             foreach (var side in Roof.AcrossRidge.Concat(Roof.AlongRidge))
-                if (Beside(side) is { Covered: true } next && next.Rise > highest) (toward, highest) = (side, next.Rise);
-            return toward;
+                if (Beside(side) is { } next && next.Rise > highest) (toward, highest) = (side, next.Rise);
+            return toward ?? HipUpslope;
         }
     }
 
     /// <summary>Whether the slope carries on below this column.</summary>
-    public bool StepsDown => Upslope is { } up && Beside(up.Opposite()) is { Covered: true } next && next.Rise < Rise;
+    public bool StepsDown => Upslope is { } up && Beside(up.Opposite()) is { } next && next.Rise < Rise;
 
     /// <summary>Whether the column is on the line two slopes meet on.</summary>
     public bool OnRidge => Roof.Form != RoofForm.Flat && Crown == Roof.Peak;
@@ -58,7 +59,7 @@ public readonly record struct RoofSpot(RoofField Roof, Column At)
         {
             if (!OnRidge) return null;
             foreach (var side in Roof.AcrossRidge)
-                if (Beside(side) is { Covered: true, OnRidge: true }) return side;
+                if (Beside(side) is { OnRidge: true }) return side;
             return null;
         }
     }
@@ -73,6 +74,16 @@ public readonly record struct RoofSpot(RoofField Roof, Column At)
         {
             var (walls, at) = (Roof.Walls, At);
             return Roof.Form is not (RoofForm.Flat or RoofForm.Hip) && Roof.AlongRidge.Any(end => walls.InFrom(end, at) < 0);
+        }
+    }
+
+    private Side? HipUpslope
+    {
+        get
+        {
+            foreach (var side in Roof.AcrossRidge)
+                if (Beside(side) is { } next && Roof.AlongRidge.Any(end => next.Beside(end) is { } corner && corner.Rise > next.Rise)) return side;
+            return null;
         }
     }
 
@@ -95,7 +106,7 @@ public readonly record struct RoofSpot(RoofField Roof, Column At)
         }
     }
 
-    private RoofSpot Beside(Side side) => new(Roof, At.Toward(side));
+    private RoofSpot? Beside(Side side) => Roof.Plan.InFrom(side, At) > 0 ? new(Roof, At.Toward(side)) : null;
 
     private int Gambrel(int inward, int step)
     {

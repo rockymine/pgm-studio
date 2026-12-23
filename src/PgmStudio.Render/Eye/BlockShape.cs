@@ -6,7 +6,7 @@ namespace PgmStudio.Render.Eye;
 /// <summary>A box inside one block's cell, in block units from the cell's minimum corner.</summary>
 public readonly record struct CellBox(double MinX, double MinY, double MinZ, double MaxX, double MaxY, double MaxZ);
 
-/// <summary>The sides of its cell a fence, a pane or a wall reaches out to meet a neighbour on.</summary>
+/// <summary>The sides of its cell a fence, a pane or a wall reaches out to, or that hold up a corner stair's step.</summary>
 [Flags]
 public enum Joins
 {
@@ -17,26 +17,17 @@ public enum Joins
     East = 8,
 }
 
-/// <summary>Which neighbours a block reaches out to, for the three kinds whose drawing depends on them.</summary>
+/// <summary>How a block's drawing depends on its neighbours.</summary>
 public enum JoinKind
 {
     None,
     Fence,
     Pane,
     Wall,
+    Stair,
 }
 
-/// <summary>
-/// The part of its cell a block fills, for a block that fills less than all of it: a slab's half, a stair's
-/// half and step, a fence's post and rails, a pane's or an iron bar's sheet, a wall's post and arms. A
-/// stair's corner join with the stair beside it is not drawn — each stair is its straight shape. A carpet, a
-/// redstone wire, a lily pad, a rail and a pressure plate are a sheet on the floor of their cell, a ladder and
-/// a vine a sheet against the side that holds them up, and a chest the box inset a sixteenth from each side
-/// of its cell. A door, a trapdoor, a sign, a button and a lever are the boards the game draws them as,
-/// turned by their data; a hopper, a cauldron, an anvil, a bed, a cake, a snow layer, an enchanting table, an
-/// end portal frame, a daylight sensor, a flower pot and a skull are the boxes they stand as. A lever's
-/// handle, an end portal frame's eye and a cauldron's water are not drawn.
-/// </summary>
+/// <summary>The boxes a block fills of its cell, for one that fills less than all of it.</summary>
 public static class BlockShape
 {
     private const double RailLow = 0.375, RailLowTop = 0.5625, RailHigh = 0.75, RailHighTop = 0.9375;
@@ -52,7 +43,7 @@ public static class BlockShape
     public static CellBox[]? Of(int id, int data, Joins joins = Joins.None) => id switch
     {
         _ when Blocks.Is(id, BlockTag.Slab) => (data & 8) != 0 ? [new(0, 0.5, 0, 1, 1, 1)] : [new(0, 0, 0, 1, 0.5, 1)],
-        _ when Blocks.Is(id, BlockTag.Stair) => Stair(data),
+        _ when Blocks.Is(id, BlockTag.Stair) => Stair(data, joins),
         Blocks.RedstoneWire or Blocks.LilyPad or Blocks.Carpet => [new(0, 0, 0, 1, SheetThickness, 1)],
         Blocks.Ladder => [Against((BlockGeometry.Front(data) ?? Side.North).Opposite())],
         Blocks.Vine => Vine(data),
@@ -114,6 +105,7 @@ public static class BlockShape
     public static JoinKind Joining(int id) =>
         id == Blocks.CobblestoneWall ? JoinKind.Wall
         : Blocks.Is(id, BlockTag.Fence) ? JoinKind.Fence
+        : Blocks.Is(id, BlockTag.Stair) ? JoinKind.Stair
         : id == Blocks.IronBars || Blocks.Is(id, BlockTag.Pane) ? JoinKind.Pane
         : JoinKind.None;
 
@@ -131,21 +123,55 @@ public static class BlockShape
         };
     }
 
-    /// <summary>A stair: a half slab along its base and a step on the side it climbs toward, both turned
-    /// over for one set upside down. Its low two bits name that side — east, west, south, north.</summary>
-    private static CellBox[] Stair(int data)
+    /// <summary>How a stair turns a corner with the stairs beside it, by the game's own rule.</summary>
+    /// <param name="data">The stair's data.</param>
+    /// <param name="stairAt">The data of a stair beside it, or null.</param>
+    /// <returns>None where straight, one side at an outer corner, else two.</returns>
+    public static Joins StairCorner(int data, Func<Side, int?> stairAt)
     {
-        var upsideDown = (data & 4) != 0;
-        double baseLow = upsideDown ? 0.5 : 0, stepLow = upsideDown ? 0 : 0.5;
-        var step = (data & 3) switch
-        {
-            0 => new CellBox(0.5, stepLow, 0, 1, stepLow + 0.5, 1),
-            1 => new CellBox(0, stepLow, 0, 0.5, stepLow + 0.5, 1),
-            2 => new CellBox(0, stepLow, 0.5, 1, stepLow + 0.5, 1),
-            _ => new CellBox(0, stepLow, 0, 1, stepLow + 0.5, 0.5),
-        };
-        return [new(0, baseLow, 0, 1, baseLow + 0.5, 1), step];
+        var climbs = Climbs(data);
+        if (TurnsTo(climbs) is { } outer && !RunsOn(outer.Opposite())) return JoinOn(outer);
+        if (TurnsTo(climbs.Opposite()) is { } inner && !RunsOn(inner)) return JoinOn(inner) | JoinOn(climbs);
+        return Joins.None;
+
+        Side? TurnsTo(Side beside) => stairAt(beside) is { } other && ((other ^ data) & Blocks.StairUpsideDown) == 0
+            && Climbs(other) is var turned && turned.AlongX() != climbs.AlongX() ? turned : null;
+        bool RunsOn(Side beside) => stairAt(beside) is { } other && ((other ^ data) & 7) == 0;
     }
+
+    private static CellBox[] Stair(int data, Joins corner)
+    {
+        var upsideDown = (data & Blocks.StairUpsideDown) != 0;
+        double baseLow = upsideDown ? 0.5 : 0, stepLow = upsideDown ? 0 : 0.5;
+        var climbs = Climbs(data);
+        var whole = new CellBox(0, baseLow, 0, 1, baseLow + 0.5, 1);
+        var step = Half(new CellBox(0, stepLow, 0, 1, stepLow + 0.5, 1), climbs);
+        if (corner == Joins.None) return [whole, step];
+        var turned = Sides(corner).Select(SideOf).First(side => side != climbs);
+        return corner.HasFlag(JoinOn(climbs))
+            ? [whole, step, Half(Half(new CellBox(0, stepLow, 0, 1, stepLow + 0.5, 1), climbs.Opposite()), turned)]
+            : [whole, Half(step, turned)];
+    }
+
+    private static CellBox Half(CellBox box, Side side) => side switch
+    {
+        Side.North => box with { MaxZ = 0.5 },
+        Side.South => box with { MinZ = 0.5 },
+        Side.West => box with { MaxX = 0.5 },
+        _ => box with { MinX = 0.5 },
+    };
+
+    private static Side Climbs(int data) => Geom.Sides.All.First(side => BlockGeometry.StairFacing(side) == (data & 3));
+
+    private static Joins JoinOn(Side side) => side switch
+    {
+        Side.North => Joins.North,
+        Side.South => Joins.South,
+        Side.West => Joins.West,
+        _ => Joins.East,
+    };
+
+    private static Side SideOf(Joins join) => Geom.Sides.All.First(side => JoinOn(side) == join);
 
     /// <summary>A sheet against the side <paramref name="edge"/> of its cell.</summary>
     private static CellBox Against(Side edge) => Flat(edge, SheetThickness);
