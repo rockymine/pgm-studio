@@ -204,7 +204,7 @@ Delaunay	O10	The Delaunay triangles over a set of points, where points on one ci
 Delaunay.Triangulate(IReadOnlyList<double[]>)	O10	The triangles over points, covering their convex hull.	
 Disc	A7	Questions of a disc about the origin.	
 Disc.HalfChord(double,double)	A7	Half the length of the chord across from the centre.	
-Disc.Holds(double,double,double)	A7	Whether the disc holds the point, its edge included.	
+Disc.Holds(double,double,double,bool)	A7	Whether the disc holds the point, its edge included unless edge is false.	
 DistanceTransform	O6	The exact Euclidean distance from every cell of a dense grid to the nearest source cell, by the separable parabola-envelope sweep (Felzenszwalb–Huttenlocher): one pass along each row, one down each column, linear in the grid.	
 DistanceTransform.Nearest(bool[],int,int)	O6	The index of the source cell nearest each cell of the grid, in the layout ToNearest takes; a source cell answers itself, and a grid with no source answers -1 everywhere.	
 DistanceTransform.ToNearest(bool[],int,int)	O6	The distance, in cells, from each cell of the width by depth grid to the nearest cell of source (row-major, x along a row).	
@@ -773,7 +773,7 @@ Vec3.Scaled(Vec3)	A9	Each part multiplied by the same part of shares.
 Vec3.Turned(double)	A9	Turned about the vertical by a share of a full turn, x toward z.	
 Vec3.operator*(Vec3,double)	A9		geom-manifest
 Vec3.operator+(Vec3,Vec3)	A9		geom-manifest
-Vec3.operator-(Vec3,Vec3)	A9		geom-manifest
+Vec3.operator-(Vec3,Vec3)	A9	The offset that leads from b to a.	
 ZhangSuen	O8	Zhang–Suen thinning: erode a cell mask to a 1-cell-wide skeleton, preserving connectivity and endpoints.	
 ZhangSuen.Thin(IEnumerable<(intX,intZ)>)	O8	Thin the set of solid cells to a 1-cell-wide skeleton.	
 ZoneFront	out	The middle build zone read against the front two teams' coasts offer, row by row across the line between the teams.	

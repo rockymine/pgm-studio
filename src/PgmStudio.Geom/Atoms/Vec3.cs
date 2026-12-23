@@ -9,7 +9,10 @@ namespace PgmStudio.Geom;
 public readonly record struct Vec3(double X, double Y, double Z)
 {
     public static Vec3 operator +(Vec3 a, Vec3 b) => new(a.X + b.X, a.Y + b.Y, a.Z + b.Z);
+
+    /// <summary>The offset that leads from <paramref name="b"/> to <paramref name="a"/>.</summary>
     public static Vec3 operator -(Vec3 a, Vec3 b) => new(a.X - b.X, a.Y - b.Y, a.Z - b.Z);
+
     public static Vec3 operator *(Vec3 v, double k) => new(v.X * k, v.Y * k, v.Z * k);
 
     /// <summary>Each part multiplied by the same part of <paramref name="shares"/>.</summary>

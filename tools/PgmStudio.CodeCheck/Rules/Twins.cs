@@ -18,9 +18,6 @@ public sealed class Twins : IDebtFamily
     public IReadOnlyList<CheckRule> Rules { get; } = [CodeShape.Twin];
 
     /// <inheritdoc/>
-    public IReadOnlySet<string> Gated { get; } = new HashSet<string> { CodeShape.Twin.Id };
-
-    /// <inheritdoc/>
     public Run Find(Repository repository)
     {
         var files = Files(repository).ToList();

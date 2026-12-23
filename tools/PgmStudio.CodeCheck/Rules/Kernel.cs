@@ -77,6 +77,10 @@ public static class Kernel
         return failures.Count > 0;
     }
 
+    /// <summary>Every member the manifest names with its purpose, none where there is no manifest.</summary>
+    public static IReadOnlyList<(string Key, string Purpose)> Purposes(string root) =>
+        Path.Combine(root, ManifestPath) is var path && File.Exists(path) ? [.. Read(path).Select(line => (line.Key, line.Purpose))] : [];
+
     static List<Line> Read(string path) => File.ReadAllLines(path)
         .Where(line => line.Length > 0 && !line.StartsWith('#'))
         .Select(line => line.Split('\t'))

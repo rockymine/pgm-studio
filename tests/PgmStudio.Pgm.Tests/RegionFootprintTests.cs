@@ -76,6 +76,14 @@ public sealed class RegionFootprintTests
     }
 
     [Test]
+    public async Task A_half_holds_the_side_its_normal_points_to_and_its_plane()
+    {
+        await Assert.That(Of("""<half id="asked" origin="2.5,0,0" normal="1,0,0"/>""")).IsEqualTo(Rect(2, -8, 12, 12));
+        await Assert.That(Of("""<above id="asked" x="2" z="3"/>""")).IsEqualTo(Rect(2, 3, 12, 12));
+        await Assert.That(Of("""<below id="asked" z="3"/>""")).IsEqualTo(Rect(-8, -8, 12, 3));
+    }
+
+    [Test]
     public async Task The_built_in_regions_need_no_definition()
     {
         await Assert.That(Of("", "everywhere")).IsEqualTo(Columns.Of(Over));

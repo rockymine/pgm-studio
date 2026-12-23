@@ -42,9 +42,22 @@ public static class GeometryLayer
     public static readonly IReadOnlyList<CheckRule> Rules =
         [Trigonometry, CellCentre, Grouping, Lookalike, Symmetry, Inside, Distance, Neighbourhood, Turn, Coordinate];
 
-    /// <summary>The rules CI fails a pull request on; the rest report.</summary>
-    public static readonly IReadOnlySet<string> Gated = new HashSet<string>
-        { Trigonometry.Id, CellCentre.Id, Grouping.Id, Lookalike.Id, Symmetry.Id };
+    /// <summary>The members of Geom to ask in place of what a rule catches, by rule id, as tools/geom-api.tsv names them.</summary>
+    public static readonly IReadOnlyDictionary<string, IReadOnlyList<string>> Answers = new Dictionary<string, IReadOnlyList<string>>
+    {
+        [Trigonometry.Id] = ["Heading.YawTo", "Heading.Direction", "Vec3.Turned", "Vec3.Length", "Column.DistanceTo"],
+        [CellCentre.Id] = ["Column.Holding", "Column.OnHalves", "RegionSpan.Blocks"],
+        [Grouping.Id] = ["Columns.Components", "Columns.Reached"],
+        [Inside.Id] = ["ColumnRect.Contains", "Rectangle.Covers", "RegionSpan.HoldsBlock", "BlockCuboid.Contains"],
+        [Distance.Id] = ["Column.DistanceTo", "Disc.Holds", "Polyline.Nearest", "Columns.DistanceTo"],
+        [Neighbourhood.Id] = ["Column.Beside", "Column.Steps", "Columns.Rings", "Columns.Grown", "BlockStep.Faces"],
+        [Turn.Id] = ["Turns.Direction", "Turns.Linear", "Turns.About", "Sides.Opposite", "Sides.Turned"],
+        [Coordinate.Id] =
+        [
+            "Column.Shifted", "Column.Toward", "Column.Centre", "Column.StepsTo", "ColumnRect.Contains", "ColumnRect.Shifted",
+            "Rectangle.Shifted", "Sides.Toward", "BlockStep.From", "Vec3.operator-",
+        ],
+    };
 
     /// <summary>Repository paths the rules leave alone: Geom, the fields below it, its browser twin, frozen migrations and Minecraft's block facts.</summary>
     public static readonly IReadOnlyList<string> Exempt =
@@ -55,6 +68,9 @@ public static class GeometryLayer
         "src/PgmStudio.Migrations/",
         "src/PgmStudio.Minecraft/Blocks/BlockGeometry.cs",
     ];
+
+    /// <summary>Folders whose x and z are the pixels of a picture, which <see cref="Coordinate"/> leaves alone.</summary>
+    public static readonly IReadOnlyList<string> Pixels = ["src/PgmStudio.Render/Image/"];
 
     /// <summary>Paths outside Geom that may ask the fold for an image: the screens that draw ghost images.</summary>
     public static readonly IReadOnlyList<string> SymmetryCallers = ["src/PgmStudio.Client/"];

@@ -140,8 +140,9 @@ public sealed class EyeScene
         Dictionary<(int Id, int Data, uint Tint, Joins Joins), ushort> index, List<(int X, int Y, int Z)> joining,
         int width, int height, int depth)
     {
+        var plan = new ColumnRect(0, 0, width, depth);
         Material? Neighbour(int x, int y, int z) =>
-            x >= 0 && x < width && z >= 0 && z < depth && cells[(x * height + y) * depth + z] is var slot and > 0
+            plan.Contains(x, z) && cells[(x * height + y) * depth + z] is var slot and > 0
                 ? materials[slot] : null;
 
         var tints = index.ToDictionary(entry => entry.Value, entry => entry.Key.Tint);

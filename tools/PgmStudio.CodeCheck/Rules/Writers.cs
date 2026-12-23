@@ -55,9 +55,6 @@ public sealed class Writers : IDebtFamily
     public IReadOnlyList<CheckRule> Rules { get; } = [.. Patterns.Select(pattern => pattern.Rule).Distinct()];
 
     /// <inheritdoc/>
-    public IReadOnlySet<string> Gated => Rules.Select(rule => rule.Id).ToHashSet();
-
-    /// <inheritdoc/>
     public Run Find(Repository repository) => Scan(repository, Patterns);
 
     /// <summary>Every hit of the patterns, and every allowed file that holds none of its text.</summary>

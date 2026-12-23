@@ -1,4 +1,5 @@
 using PgmStudio.Fields.Noise;
+using PgmStudio.Geom;
 
 namespace PgmStudio.Build.Paint;
 
@@ -87,7 +88,7 @@ public sealed record NoiseMask(double Cell, double Above, int Seed = 1) : Mask
 {
     /// <inheritdoc/>
     public override bool Holds(in MaskPosition position) =>
-        0.5 + 0.5 * ValueNoise.Fractal(position.Sample.X + 0.5, position.Sample.Z + 0.5, Cell, 2, Seed) > Above;
+        ((Column)position.Sample).Centre is var centre && 0.5 + 0.5 * ValueNoise.Fractal(centre[0], centre[1], Cell, 2, Seed) > Above;
 }
 
 /// <summary>Patches of layered pattern noise.</summary>
