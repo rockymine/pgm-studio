@@ -23,6 +23,7 @@ public sealed record BoardGround(
 /// <param name="Wool">Which wool this is, counted in the order the board states them.</param>
 /// <param name="K">Which orbit image.</param>
 /// <param name="Cells">The cells the room covers.</param>
-/// <param name="MarkerX">The wool's marker, east–west, in cells.</param>
-/// <param name="MarkerZ">The marker, north–south.</param>
-public sealed record BoardWoolRoom(int Wool, int K, HashSet<(int, int)> Cells, double MarkerX, double MarkerZ);
+/// <param name="MarkerX">The wool's marker, east to west, in cells.</param>
+/// <param name="MarkerZ">The marker, north to south.</param>
+/// <param name="Walls">The cells that bar the way round an enclosure, or null.</param>
+public sealed record BoardWoolRoom(int Wool, int K, HashSet<(int, int)> Cells, double MarkerX, double MarkerZ, IReadOnlySet<(int, int)>? Walls = null);

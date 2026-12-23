@@ -8,7 +8,8 @@ namespace PgmStudio.Measures;
 /// <param name="Team">The team it belongs to, or null for none.</param>
 /// <param name="Columns">Its columns, in blocks.</param>
 /// <param name="Edges">Its edges to the zone or the room it meets.</param>
-public sealed record BoardRegion(string Word, int Number, string? Team, Columns Columns, IReadOnlyList<BlockEdge> Edges)
+/// <param name="Entered">The edges a lane is walked into over, or null.</param>
+public sealed record BoardRegion(string Word, int Number, string? Team, Columns Columns, IReadOnlyList<BlockEdge> Edges, IReadOnlyList<BlockEdge>? Entered = null)
 {
     /// <summary>The region as a subject a measure is asked of, its team as the part.</summary>
     public Subject Subject => new(SubjectKind.Region, Word, Team, Number: Number);

@@ -3,20 +3,6 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Composition.Evaluate.Terms;
 
-/// <summary>G5: every void gap a build area bridges between two landmasses is a 10..20-block hop, measured
-/// between their nearest columns. Reads the hop the sketch's board check measures.</summary>
-public sealed class GapHopBand : ILayoutTerm
-{
-    public const int MinHop = 10;
-    public const int MaxHop = 20;
-
-    public string Id => "gap-hop-band";
-    public string RuleId => LayoutRules.VoidHop;
-    public TermKind Kind => TermKind.Hard;
-
-    public TermScore Measure(EvalContext ctx) => TermScores.Raised(this, ctx);
-}
-
 /// <summary>The share of a board's ground on no way between two of its places; null where the board states no objective.</summary>
 public sealed class DeadShare : SoftTerm
 {

@@ -3,6 +3,9 @@ namespace PgmStudio.Geom;
 /// <summary>One block edge, from a column to the column beside it across that edge.</summary>
 public readonly record struct BlockEdge(Column Inside, Column Outside)
 {
+    /// <summary>The side of the inner column the edge lies on.</summary>
+    public Side Side => Sides.OfStep(Outside.X - Inside.X, Outside.Z - Inside.Z)!.Value;
+
     /// <summary>Every edge from a column of <paramref name="columns"/> to a column beside it that
     /// <paramref name="inside"/> does not hold, in the order the columns are given and, round each, east, west, south,
     /// north.</summary>

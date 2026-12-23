@@ -1,4 +1,5 @@
 using PgmStudio.Geom;
+using PgmStudio.Intent;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Measures;
@@ -26,6 +27,34 @@ internal static class RegionReadings
         space.Stated is { Wools: null or { Count: 0 } } and ({ Destroyables.Count: > 0 } or { Cores.Count: > 0 }) ? null
         : Found(space, RegionWidth.Widest(space, BoardRegions.FrontLine));
 
+    internal static IEnumerable<Reading>? FrontLineWidth(Space space, Subject subject, string? against, int broken) =>
+        FrontLines.Of(space) is { Count: > 0 } fronts ? fronts.Select(front =>
+            Region(space, front.Region, front.Width, front.Region.Columns, $"{front.Region.Subject} is {front.Width} blocks wide")) : null;
+
+    internal static IEnumerable<Reading>? FrontLineShare(Space space, Subject subject, string? against, int broken) =>
+        FrontLines.Of(space)?.Where(front => front.Front >= LeastFront).ToList() is { Count: > 0 } fronts ? fronts.Select(front =>
+            Region(space, front.Region, Math.Round((double)front.Front / front.Open, 3), front.Region.Columns,
+                $"front lines take {front.Front} of the {front.Open} open blocks on the {front.Side.Word()} side of the island of {front.Region.Subject}")) : null;
+
+    internal static IEnumerable<Reading>? HoleWidth(Space space, Subject subject, string? against, int broken) =>
+        HoleWidths.Narrowest(space) is { Count: > 0 } holes ? holes.Select(hole =>
+            Region(space, hole.Hole, hole.Way.Count, hole.Way, $"{hole.Hole.Subject} is {hole.Way.Count} blocks across at its narrowest")) : null;
+
+    internal static IEnumerable<Reading>? TeamGap(Space space, Subject subject, string? against, int broken) =>
+        space is { Teams.Count: 2, Stated.Wools.Count: > 0 } ? Gaps(space, teams: true) : null;
+
+    internal static IEnumerable<Reading>? Hop(Space space, Subject subject, string? against, int broken) => Gaps(space, teams: false);
+
+    internal static IEnumerable<Reading>? NarrowestLane(Space space, Subject subject, string? against, int broken) =>
+        LaneSizes.Of(space)?.Where(size => size.Width is not null).MinBy(size => size.Width) is { } lane
+            ? [new(Value: lane.Width, Where: [.. lane.Narrowest.Select(space.TopOf)], Says: $"{lane.Lane.Subject} is {Math.Round(lane.Width!.Value, 1)} blocks wide at its narrowest", Subject: lane.Lane.Subject)]
+            : null;
+
+    internal static IEnumerable<Reading>? LongestLane(Space space, Subject subject, string? against, int broken) =>
+        LaneSizes.Of(space)?.MaxBy(size => size.Length) is { } lane
+            ? [new(Value: lane.Length, Where: [.. lane.Lane.Columns.Select(space.TopOf)], Says: $"{lane.Lane.Subject} is {lane.Length} blocks long", Subject: lane.Lane.Subject)]
+            : null;
+
     internal static IEnumerable<Reading>? MiddleAcross(Space space, Subject subject, string? against, int broken) =>
         RegionWidth.MiddleZone(space) is { } middle ? [Middle(space, middle.Across, "wide")] : null;
 
@@ -34,6 +63,15 @@ internal static class RegionReadings
 
     internal static IEnumerable<Reading>? MiddleNeeded(Space space, Subject subject, string? against, int broken) =>
         [new(Value: RegionWidth.Needed(space.Stated.MaxPlayers), Says: $"{RegionWidth.Needed(space.Stated.MaxPlayers)} blocks for {space.Stated.MaxPlayers} players a team")];
+
+    private const int LeastFront = 10;
+
+    private static IEnumerable<Reading>? Gaps(Space space, bool teams) =>
+        IslandGaps.Of(space)?.Where(gap => gap.Teams == teams).ToList() is { Count: > 0 } gaps ? gaps.Select(gap =>
+            Region(space, gap.From, gap.Blocks, gap.Over, $"{gap.From.Subject} and {gap.To.Subject} lie {gap.Blocks} blocks apart") with { Against = gap.To.Subject }) : null;
+
+    private static Reading Region(Space space, BoardRegion region, double value, Columns where, string says) =>
+        new(Value: value, Where: [.. where.Select(space.TopOf)], Says: says, Subject: region.Subject);
 
     private static Reading Middle(Space space, int blocks, string way) =>
         new(Value: blocks, Where: [.. RegionCount.Of(space, BoardRegions.MiddleZone)!.SelectMany(region => region.Columns).Select(space.TopOf)],

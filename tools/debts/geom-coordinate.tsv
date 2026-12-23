@@ -79,14 +79,12 @@ src/PgmStudio.Build/Composition/ContactGraph.cs	ContactGraph.FacingEdges	8
 src/PgmStudio.Build/Composition/ContactGraph.cs	ContactGraph.RegionZoneFor	6
 src/PgmStudio.Build/Composition/ContactGraph.cs	ContactGraph.SegmentCrossesInterior	12
 src/PgmStudio.Build/Composition/ContactGraph.cs	ContactGraph.WallFootprint	4
-src/PgmStudio.Build/Composition/Derive/BoardDeriver.cs	BoardDeriver.Derive	13
+src/PgmStudio.Build/Composition/Derive/BoardDeriver.cs	BoardDeriver.Derive	1
 src/PgmStudio.Build/Composition/Derive/BoardDeriver.cs	BoardDeriver.N4Seg	12
 src/PgmStudio.Build/Composition/Derive/CellFlow.cs	CellFlow.Describe	10
 src/PgmStudio.Build/Composition/Derive/CellFlow.cs	CellFlow.Legs	2
 src/PgmStudio.Build/Composition/Derive/CellFlow.cs	CellFlow.Read	8
 src/PgmStudio.Build/Composition/Derive/CellRoutes.cs	CellRoutes.ReadHoles	2
-src/PgmStudio.Build/Composition/Derive/PieceInterfaces.cs	PieceInterfaces.Frontages	12
-src/PgmStudio.Build/Composition/Derive/PieceInterfaces.cs	PieceInterfaces.Runs	4
 src/PgmStudio.Build/Composition/Envelope.cs	Envelope.Derive	2
 src/PgmStudio.Build/Composition/MidCarver.cs	MidCarver.SplitRun	3
 src/PgmStudio.Build/Composition/PieceDoors.cs	PieceDoors.OpenSides	2
@@ -169,8 +167,6 @@ src/PgmStudio.Build/Reading/BiomeScope.cs	BiomeScope.Paint	4
 src/PgmStudio.Build/Reading/DressingScope.cs	DressingScope.AddFrontages	4
 src/PgmStudio.Build/Reading/RoomFraming.cs	RoomFraming.RenewableCubeFootprints	4
 src/PgmStudio.Build/Reading/RoomHouses.cs	RoomHouses.Of	2
-src/PgmStudio.Build/Reading/SketchBoardCheck.cs	SketchBoardCheck.Nearest	2
-src/PgmStudio.Build/Reading/SketchBoardCheck.cs	SketchBoardCheck.Open	6
 src/PgmStudio.Build/Reading/SketchGround.cs	SketchGround.Distance	4
 src/PgmStudio.Build/Reading/SketchGround.cs	SketchGround.Of	4
 src/PgmStudio.Build/Reading/SketchLayoutCheck.cs	SketchLayoutCheck.Columns	2

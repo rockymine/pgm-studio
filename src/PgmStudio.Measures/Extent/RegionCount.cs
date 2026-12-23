@@ -18,4 +18,10 @@ public static class RegionCount
             .. space.Teams.Select(team => (team, (IReadOnlyList<BoardRegion>)
                 [.. regions.Where(region => string.Equals(region.Team, team, StringComparison.OrdinalIgnoreCase))])),
         ];
+
+    /// <summary>The regions that are no image of an earlier one under the symmetry of the map.</summary>
+    public static IReadOnlyList<BoardRegion> Authored(Space space, IReadOnlyList<BoardRegion> regions) =>
+        space.Mirror is not { } mirror ? regions
+        : [.. regions.Where((region, index) => !regions.Take(index).Any(earlier =>
+            Enumerable.Range(1, mirror.Order - 1).Any(step => mirror.Carries(region.Columns, earlier.Columns, step))))];
 }

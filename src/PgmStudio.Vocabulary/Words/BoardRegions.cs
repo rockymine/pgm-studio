@@ -15,7 +15,7 @@ public static class BoardRegions
     /// <summary>Where the land of a team meets the build zone that joins the teams; of that team.</summary>
     public const string Crossing = "crossing";
 
-    /// <summary>The strip of ground running straight on from a wool room; of the wool's team.</summary>
+    /// <summary>Ground past the first narrow place on the way to a wool room; of the wool's team.</summary>
     public const string Lane = "lane";
 
     /// <summary>A build zone inside one team's own side; of that team.</summary>

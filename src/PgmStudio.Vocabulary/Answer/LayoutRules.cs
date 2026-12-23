@@ -15,7 +15,8 @@ public static class LayoutRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Board)]
     public const string CorridorWidth = "G2";
 
-    /// <summary>The gap between two islands a build region links is not between 10 and 20 blocks.</summary>
+    /// <summary>The gap between two islands on one team's side that a build region links is not between 10 and 20
+    /// blocks.</summary>
     /// <remarks>Either move the <c>rect</c> of one of the two pieces in <c>pieces</c> until the gap is between 10
     /// and 20 blocks, or add a piece to <c>pieces</c> in the gap.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board)]
@@ -27,10 +28,9 @@ public static class LayoutRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Board)]
     public const string LaneWidth = "LN1";
 
-    /// <summary>The longest lane, a straight strip of ground of one width that joins other ground, is not between
-    /// 20 and 60 blocks.</summary>
-    /// <remarks>Either change the width of the lane partway along it, or move the ground it ends at until the lane
-    /// is between 20 and 60 blocks.</remarks>
+    /// <summary>The longest lane, the walking distance from where it begins to the wool room, is not between 20 and
+    /// 60 blocks.</summary>
+    /// <remarks>Move the wool room along the lane until the lane is between 20 and 60 blocks.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board)]
     public const string LaneLength = "LN2";
 
@@ -41,7 +41,7 @@ public static class LayoutRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Board)]
     public const string GroundOffRoutes = "LN5";
 
-    /// <summary>A hole that touches no room piece is less than 12 blocks across at its narrowest.</summary>
+    /// <summary>A hole with ground all round is, away from the rooms, less than 12 blocks across at its narrowest.</summary>
     /// <remarks>Either move the <c>rect</c> of a piece in <c>pieces</c> until the hole is at least 12 blocks
     /// across, or add a piece to <c>pieces</c> or a build region to <c>zones</c> over the hole.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board)]
@@ -248,17 +248,16 @@ public static class LayoutRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Board)]
     public const string FrontlineFaceWidth = "FR6";
 
-    /// <summary>A piece side with 10 or more blocks of front line has front line along less than a third of its
+    /// <summary>The front lines on one side of an island, 10 or more blocks together, take less than a third of its
     /// edge facing void.</summary>
-    /// <remarks>Either widen the <c>rect</c> of the build region in <c>zones</c> along the side, or shrink the
-    /// <c>rect</c> of the piece in <c>pieces</c>, until the front line covers at least a third of the
-    /// side.</remarks>
+    /// <remarks>Either widen the <c>rect</c> of the build region in <c>zones</c>, or shrink the <c>rect</c> of the
+    /// island's pieces in <c>pieces</c>, until the front line covers at least a third of the side.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board)]
     public const string FrontlineShare = "FR8";
 
-    /// <summary>A piece side with any front line has less than 15 blocks of front line.</summary>
-    /// <remarks>Either widen the <c>rect</c> of the build region in <c>zones</c> along the side until it gives at
-    /// least 15 blocks of front line, or move it until it no longer touches the side.</remarks>
+    /// <summary>A front line is less than 15 blocks wide.</summary>
+    /// <remarks>Either widen the <c>rect</c> of the build region in <c>zones</c> along the shore until the front line is
+    /// at least 15 blocks wide, or move it until it no longer touches the ground there.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board)]
     public const string MinimumFrontline = "FR9";
 

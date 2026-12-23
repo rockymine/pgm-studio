@@ -34,14 +34,18 @@ public sealed class EvaluationProfile
     /// author's judgement of where it should be.</summary>
     public static IReadOnlyList<string> ComposerFloors { get; } = [new SpawnFrontFloor().Id, new WoolFrontFloor().Id];
 
+    private static IReadOnlyList<string> Unscored { get; } =
+        [LayoutCriteria.FrontLineNarrow.Name, LayoutCriteria.FrontLineShare.Name, LayoutCriteria.HoleWidth.Name, LayoutCriteria.TeamGapWidth.Name];
+
     private static Dictionary<string, Setting> MiddleZone { get; } = new()
     {
         [LayoutCriteria.MiddleZoneWidth.Name] = new(true, 0.2), [LayoutCriteria.MiddleZoneLength.Name] = new(true, 0.2),
     };
 
-    /// <summary>Every term on at weight 1.0 — the composer's gate and the browse feed that scores its boards.</summary>
+    /// <summary>Every term the composer's boards are gated and scored by, the criteria in Unscored switched off.</summary>
     public static EvaluationProfile Composer { get; } =
-        new(defaultEnabled: true, defaultWeight: 1.0, MiddleZone);
+        new(defaultEnabled: true, defaultWeight: 1.0,
+            Unscored.ToDictionary(id => id, _ => new Setting(false, 1.0)).Concat(MiddleZone).ToDictionary());
 
     /// <summary><see cref="Composer"/> less <see cref="ComposerFloors"/> — the editor lint and the harness.</summary>
     public static EvaluationProfile Default { get; } =
