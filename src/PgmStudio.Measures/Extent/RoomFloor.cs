@@ -11,23 +11,38 @@ public static class RoomFloor
     /// <summary>The widest floor read under a goal, in blocks along either axis.</summary>
     public const int Widest = 32;
 
-    /// <summary>Each door of a room: the place in it, and the open column a player steps out to.</summary>
+    /// <summary>Each door of a room: the place between its walls, and the open column a player steps out to.</summary>
     public static IReadOnlyList<(WalkPlace Door, Column Out)> Doors(WorldProvenance record, WalkGround ground, Subject room)
     {
         var blocks = room.BlocksIn(record);
         var floors = blocks.Keys.Where(ground.Stacks.ContainsKey).SelectMany(cell => ground.Stacks[cell])
             .Where(place => record.BlockAt(place.X, place.Y - 1, place.Z)?.Piece == room.Piece).ToList();
         if (floors.Count == 0) return [];
+        var frame = ColumnRect.Around(blocks.Keys);
         var lowest = floors.Min(place => place.Y);
-        var onFloor = floors.Where(place => Step.IsWalked(place.Y - lowest)).ToLookup(place => place.Cell);
         return
         [
-            .. onFloor.SelectMany(group => group)
+            .. floors.Where(place => Step.IsWalked(place.Y - lowest))
                 .Where(place => blocks[place.Cell].Highest > place.Y + Walk.Headroom)
                 .SelectMany(place => ((Column)place.Cell).Beside()
-                    .Where(near => !onFloor.Contains(near) && Open(record, near, place.Y))
+                    .Where(near => Open(record, near, place.Y) && Leaves(place, near))
                     .Select(near => (place, near))),
         ];
+
+        bool Leaves(WalkPlace place, Column near)
+        {
+            var outward = new BlockEdge(place.Cell, near).Side;
+            return BetweenWalls(place.Cell, outward, place.Y) && !BetweenWalls(near, outward, place.Y) && !Walled(near, outward, place.Y);
+        }
+
+        bool BetweenWalls(Column cell, Side outward, int y) => Walled(cell, outward.Turned(Turn.Clockwise), y) && Walled(cell, outward.Turned(Turn.Anticlockwise), y);
+
+        bool Walled(Column cell, Side toward, int y)
+        {
+            for (; frame.Contains(cell); cell = cell.Toward(toward))
+                if (Enumerable.Range(y, Walk.Headroom).Any(height => record.BlockAt(cell.X, height, cell.Z)?.Piece == room.Piece)) return true;
+            return false;
+        }
     }
 
     /// <summary>The rectangle of level ground of one piece round a column, or null where it is no rectangle.</summary>

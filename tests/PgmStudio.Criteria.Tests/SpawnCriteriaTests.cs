@@ -73,10 +73,11 @@ public sealed class SpawnCriteriaTests
     }
 
     [Test]
-    [Arguments(7, 20, 7)]
-    [Arguments(8, 20, null)]
-    [Arguments(20, 3, null)]
-    public async Task Void_ahead_of_a_spawn_door_is_named_and_void_beside_it_is_not(int ahead, int beside, int? named)
+    [Arguments(7, 20, false, 7)]
+    [Arguments(8, 20, false, null)]
+    [Arguments(20, 3, false, null)]
+    [Arguments(20, 3, true, null)]
+    public async Task Void_ahead_of_a_spawn_door_is_named_and_void_beside_it_or_under_the_eaves_is_not(int ahead, int beside, bool eaves, int? named)
     {
         var spawn = new PieceId(PieceKinds.Spawn, "spawn", 0);
         var record = new WorldProvenance();
@@ -86,8 +87,18 @@ public sealed class SpawnCriteriaTests
             for (var z = -beside; z <= 4 + beside; z++) world.SetBlock(x, 0, z, Blocks.Bedrock);
         record.LayRect(0, 0, 4, 4, 9, 9, spawn);
         record.LayRect(4, 2, 4, 2, 13, 13, spawn);
-        var places = Enumerable.Range(0, 5 + ahead).SelectMany(x => Enumerable.Range(-beside, 5 + 2 * beside).Select(z => new WalkPlace(x, z, 10))).ToHashSet();
-        var ground = new WalkGround(places, new HashSet<WalkPlace>(), ColumnRect.FromSize(0, -beside, 5 + ahead, 5 + 2 * beside),
+        record.LayRect(0, 0, 4, 0, 10, 12, spawn);
+        record.LayRect(0, 4, 4, 4, 10, 12, spawn);
+        record.LayRect(0, 1, 0, 3, 10, 12, spawn);
+        record.LayRect(4, 1, 4, 1, 10, 12, spawn);
+        record.LayRect(4, 3, 4, 3, 10, 12, spawn);
+        if (eaves)
+        {
+            record.LayRect(-1, 0, -1, 4, 9, 9, spawn);
+            record.LayRect(-1, 0, -1, 4, 13, 13, spawn);
+        }
+        var places = Enumerable.Range(-1, 6 + ahead).SelectMany(x => Enumerable.Range(-beside, 5 + 2 * beside).Select(z => new WalkPlace(x, z, 10))).ToHashSet();
+        var ground = new WalkGround(places, new HashSet<WalkPlace>(), ColumnRect.FromSize(-1, -beside, 6 + ahead, 5 + 2 * beside),
             Clear: places.ToDictionary(place => place, _ => 3));
         var intent = new MapIntent { Spawns = [new SpawnIntent { Team = "red", Stamp = spawn, Point = new Pt(2.5, 10, 2.5), Yaw = -90 }] };
 
