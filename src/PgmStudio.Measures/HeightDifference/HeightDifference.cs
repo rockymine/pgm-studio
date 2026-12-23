@@ -68,8 +68,8 @@ public static class HeightDifference
         var beside = new Dictionary<Column, int?>();
         if (own.Count == 0) return beside;
         var top = own.Values.Max(courses => courses.Highest);
-        foreach (var (x, z) in own.Keys)
-            foreach (var cell in new[] { (x + 1, z), (x - 1, z), (x, z + 1), (x, z - 1) })
+        foreach (var column in own.Keys)
+            foreach (var cell in column.Beside())
             {
                 if (own.ContainsKey(cell) || beside.ContainsKey(cell)) continue;
                 var under = Subject.Others(record, cell, own).Intersect(CourseSet.Span(0, top));
@@ -88,18 +88,14 @@ public static class HeightDifference
         for (var i = 0; i < line.Count; i++)
         {
             var (back, ahead) = (line[Math.Max(0, i - Heading)], line[Math.Min(line.Count - 1, i + Heading)]);
-            var (dx, dz) = (ahead.X - back.X, ahead.Z - back.Z);
-            var length = Math.Sqrt(dx * dx + dz * dz);
-            if (length == 0) { across.Add(null); continue; }
-            var left = Side(line[i], -dz / length * reach, dx / length * reach);
-            var right = Side(line[i], dz / length * reach, -dx / length * reach);
-            across.Add(left is { } high && right is { } low ? high - low : null);
+            if (back == ahead) { across.Add(null); continue; }
+            var here = line[i].At(0);
+            var aside = (ahead.At(0) - back.At(0)).Normalized.Turned(0.25) * reach;
+            across.Add(Standing(here + aside) is { } left && Standing(here - aside) is { } right ? left - right : null);
         }
         return across;
 
-        int? Side(Column cell, double dx, double dz) =>
-            new Column(cell.X, cell.Z).Centre is var centre && Column.Holding(centre[0] + dx, centre[1] + dz) is var side
-                ? Ground(record, side.X, side.Z)?.Standing : null;
+        int? Standing(Vec3 at) => Column.Holding(at.X, at.Z) is var side ? Ground(record, side.X, side.Z)?.Standing : null;
     }
 
     /// <summary>Along a line, each station's top less the one before: the subject's own top, else the ground's.</summary>

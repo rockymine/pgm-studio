@@ -417,6 +417,10 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
       follows PGM's own arithmetic. Tried in place of the hand-written half, it gave the same columns for every region of
       516 map files. Made-up planes with odd normals differed in some columns, probably those exactly on the plane. Show
       that the editable columns of every stored map stay the same for all three.
+- [ ] **RP167 — Two answers to which columns a line passes.** `Column.PassedTo` reads a line three times a step and names
+      the columns a jump passes over; `Shape.Centreline` answers the same question for a drawn line. For the jumps of a
+      walk the two name other columns in 16 of 80 offsets. Keep one. It changes which jumps are possible, so draw those 16
+      jumps with the columns each answer passes, and wait for the author's word on them first.
 - [ ] **RP165 — A point edit at every image asks Geom.** `Refinement.AtEveryImage` in `Export/Authors` holds the last three
       geometry hits of the composer's clean-up. Two order the points inserted on one edge by the sum of their distances
       along x and z, and one asks the fold for the image of a stated point. Give Geom how far along an edge a point lies,
@@ -477,11 +481,11 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   (`BoardIsometricEndpoint`) and the terrain preview (`TerrainPreviewEndpoints`) each clamp `scale` by hand. Give them one
   reader that takes the least, the most and the absent value. `docs/world-scan/read-backs.md`.
 
-- [~] **RP153 — A rectangle of block columns is a `ColumnRect`.** Beside the named rectangles, 53 bare
-  `(int MinX, int MinZ, int MaxX, int MaxZ)` tuples in 25 files state nothing, so every call site decides afresh
-  which end is in, and `WE221` is one that decided wrong. Every integer column rectangle becomes a `ColumnRect`,
-  a whole cell rectangle included, asked through its one `Contains`; `RectilinearUnion`, `MapReport`
-  and `SketchLayoutCheck` hold the most, and `ShapeRelation` is asked of the types they become. The 31 `double` tuples are `Rectangle`'s and are read after. `docs/project-structure.md`.
+- [ ] **RP166 — An island's bounds end one block past the island and are read as its last block.** `IslandDetector.SerializeJson`
+  writes the exclusive maximum into `islands.json`; `IslandDto` documents it as inclusive. Of 75 maps on the studio, 53 have
+  islands, 266 in all. The wizard shows an island's middle half a block too far on x and z, and scans one row and one
+  column too many for wools and monuments; the review step reads the maximum right. Every stored file has the same end, so
+  correcting the documentation and `AuthoringContext` (`CentreX`, `CentreZ`, `MapBox`) is enough and needs no migration.
 
 ## Opening the studio to other people: sign-in, a server, and what a caller may ask for
 

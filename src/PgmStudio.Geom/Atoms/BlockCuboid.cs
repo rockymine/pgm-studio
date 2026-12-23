@@ -112,6 +112,9 @@ public readonly record struct BlockCuboid
     [JsonIgnore]
     public double CentreZ => (MinZ + MaxZ) / 2.0;
 
+    /// <summary>The point in the middle of the volume.</summary>
+    public Vec3 Middle() => new(CentreX, (MinY + MaxY) / 2.0, CentreZ);
+
     /// <summary>Whether the block at <paramref name="x"/>, <paramref name="y"/>, <paramref name="z"/> is inside.</summary>
     public bool Contains(int x, int y, int z) => x >= MinX && x < MaxX && y >= MinY && y < MaxY && z >= MinZ && z < MaxZ;
 

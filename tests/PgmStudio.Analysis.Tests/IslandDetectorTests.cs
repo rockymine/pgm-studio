@@ -25,8 +25,8 @@ public class IslandDetectorTests
         await Assert.That(islands[1].BlockCount).IsEqualTo(16);
         await Assert.That(islands[0].Id).IsEqualTo(1);
         await Assert.That(islands[1].Id).IsEqualTo(2);
-        await Assert.That(islands[0].Bounds).IsEqualTo((0, 0, 5, 5));  // max is exclusive (+1)
-        await Assert.That(islands[1].Bounds).IsEqualTo((100, 100, 104, 104));
+        await Assert.That(islands[0].Bounds).IsEqualTo(new ColumnRect(0, 0, 5, 5));  // max is exclusive (+1)
+        await Assert.That(islands[1].Bounds).IsEqualTo(new ColumnRect(100, 100, 104, 104));
         // Each cell is a unit square → polygon area equals the block count.
         await Assert.That(islands[0].Polygon.Area).IsEqualTo(25.0);
     }

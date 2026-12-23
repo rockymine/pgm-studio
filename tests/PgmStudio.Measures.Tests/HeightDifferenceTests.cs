@@ -34,6 +34,27 @@ public class HeightDifferenceTests
         await Assert.That(HeightDifference.TopOnGround(record, PieceKinds.Snow)(2, 0)?.Piece.OfTheGround).IsTrue();
     }
 
+    /// <summary>Every column has its own height, so reading the column beside the right one changes the answer.</summary>
+    [Test]
+    [Arguments(1, 0)]
+    [Arguments(-1, 0)]
+    [Arguments(0, 1)]
+    [Arguments(0, -1)]
+    public async Task A_line_along_an_axis_is_read_exactly_the_reach_away_on_both_sides(int dx, int dz)
+    {
+        const int reach = 3;
+        static int Top(int x, int z) => 20 + 7 * x + z * z + 2 * z;
+        var record = new WorldProvenance();
+        for (var x = -4; x <= 4; x++)
+            for (var z = -4; z <= 4; z++)
+                record.Lay(x, z, 0, 40 + Top(x, z));
+        var line = Enumerable.Range(-1, 3).Select(step => new Column(step * dx, step * dz)).ToList();
+
+        var across = HeightDifference.Across(record, line, reach);
+
+        await Assert.That(across[1]).IsEqualTo(Top(-dz * reach, dx * reach) - Top(dz * reach, -dx * reach));
+    }
+
     [Test]
     [Arguments(PieceKinds.Snow, "ground")]
     [Arguments(PieceKinds.Chest, "snow")]

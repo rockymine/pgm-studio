@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 using PgmStudio.Client.Models;
 using PgmStudio.Client.Components;
+using PgmStudio.Geom;
 
 namespace PgmStudio.Client.Features.Configure;
 
@@ -138,26 +139,24 @@ public partial class WoolMonumentsStep
 
     private async Task DetectMapWide()
     {
-        var (minX, minZ, maxX, maxZ) = Ctx.MapBox(islands);
-        await DetectInBox(minX, minZ, maxX, maxZ);
+        await DetectInBox(Ctx.MapBox(islands));
     }
 
     private async Task OnBoxDrawn((double MinX, double MinZ, double MaxX, double MaxZ) r)
     {
-        var (minX, minZ, maxX, maxZ) = Ctx.DrawnBlocks(r.MinX, r.MinZ, r.MaxX, r.MaxZ);
-        await DetectInBox(minX, minZ, maxX, maxZ);
+        await DetectInBox(Ctx.DrawnBlocks(r.MinX, r.MinZ, r.MaxX, r.MaxZ));
     }
 
     // Box → monument-suggestions; each hit is routed to its colour's wool (capturing team = its island).
     // A box that finds nothing drops one manual monument at its centre for the selected wool.
-    private async Task DetectInBox(int minX, int minZ, int maxX, int maxZ)
+    private async Task DetectInBox(ColumnRect box)
     {
         detecting = true; StateHasChanged();
         var added = 0;
         try
         {
             var suggestions = await Http.GetFromJsonAsync<List<MonumentSuggestionDto>>(
-                $"api/map/{Slug}/monument-suggestions?box={minX},0,{minZ},{maxX + 1},256,{maxZ + 1}&style=Any,Any,Any");
+                $"api/map/{Slug}/monument-suggestions?box={box.MinX},0,{box.MinZ},{box.MaxX},256,{box.MaxZ}&style=Any,Any,Any");
             foreach (var m in suggestions ?? [])
             {
                 var wool = wools.FirstOrDefault(w => w.Color == W.NormColor(m.Color ?? ""));
@@ -171,7 +170,7 @@ public partial class WoolMonumentsStep
 
         if (added == 0 && Selected is { } sel)                              // empty box → manual placement
         {
-            double cx = (minX + maxX) / 2.0, cz = (minZ + maxZ) / 2.0;
+            double cx = (box.MinX + box.LastX) / 2.0, cz = (box.MinZ + box.LastZ) / 2.0;
             var team = Ctx.IslandTeamAt(cx, cz, islands, islandTeams)
                        ?? Capturers(sel).FirstOrDefault(t => MonumentFor(sel, t.Id) is null)?.Id ?? "";
             // Seated on the column the author boxed, not at world-bottom: a monument is a block a wool is
