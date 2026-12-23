@@ -93,6 +93,16 @@ public sealed class CriteriaCatalogueTests
         await Assert.That(CriteriaCatalogue.All.Where(criterion => (criterion.Reads is null) == (criterion.Relation is null)).Select(criterion => criterion.Name)).IsEmpty();
 
     [Test]
+    public async Task Every_criterion_names_the_things_its_measure_asks_for()
+    {
+        var among = MeasureCatalogue.Named.Where(relation => relation.Among is not null).Select(relation => relation.Name).ToHashSet();
+        await Assert.That(CriteriaCatalogue.All.Where(criterion => criterion.Relation is { } relation && among.Contains(relation) && criterion.Against is null)
+            .Select(criterion => criterion.Name)).IsEmpty();
+        await Assert.That(CriteriaCatalogue.All.SelectMany(criterion => (criterion.Against?.Several ?? []).Select(thing => thing.Word)
+            .Concat(criterion.Subject.Only ?? [])).Except(PieceKinds.All)).IsEmpty();
+    }
+
+    [Test]
     public async Task Every_limit_is_in_the_unit_of_what_its_criterion_reads()
     {
         var other = CriteriaCatalogue.All.SelectMany(criterion => criterion.Limits.Select(limit => (Criterion: criterion, Limit: limit)))

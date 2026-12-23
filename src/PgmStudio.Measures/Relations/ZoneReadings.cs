@@ -23,16 +23,21 @@ internal static class ZoneReadings
 
     internal static IEnumerable<Reading>? ToRooms(Space space, Subject subject, Other? against, int broken) => space.Drawn ? RegionReadings.OffRooms(space, subject, against!) : EachPiece(space, piece =>
     {
-        var touching = BuildZones.Rooms(space, PieceKinds.Spawn).Count(room => ShapeRelation.Of(piece, room).Gap == 0);
+        var starts = Rooms(space, against!, PlayRole.Start).ToList();
+        var touching = starts.Count(room => ShapeRelation.Of(piece, room).Gap == 0);
         var middle = BuildZones.Between(space, piece);
-        var near = middle ? BuildZones.Rooms(space, PieceKinds.WoolRoom).Select(room => ShapeRelation.Of(piece, room).Gap).Cast<int?>().Min() : null;
-        var says = new[]
-        {
-            touching > 0 ? $"touches {touching} spawn room{(touching == 1 ? "" : "s")} with no void between" : "touches no spawn room",
+        var near = middle ? Rooms(space, against!, PlayRole.Goal).Select(room => ShapeRelation.Of(piece, room).Gap).Cast<int?>().Min() : null;
+        string?[] says =
+        [
+            touching > 0 ? $"touches {touching} spawn room{(touching == 1 ? "" : "s")} with no void between" : starts.Count > 0 ? "touches no spawn room" : null,
             near is { } blocks ? $"comes {blocks} blocks from a wool room" : null,
-        };
-        return At(piece.First(), touching == 0, string.Join("; ", says.OfType<string>()), near);
+        ];
+        return At(piece.First(), touching == 0, says.OfType<string>().ToList() is { Count: > 0 } said ? string.Join("; ", said) : "it has no room to keep clear of", near);
     });
+
+    private static IEnumerable<Columns> Rooms(Space space, Other named, PlayRole role) =>
+        space.Stood.Where(place => place.Role == role && named.Names(place.Subject.Thing())).Select(place => place.Word).Distinct()
+            .SelectMany(word => BuildZones.Rooms(space, word));
 
     internal static IEnumerable<Reading>? Slits(Space space, Subject subject, Other? against, int broken)
     {

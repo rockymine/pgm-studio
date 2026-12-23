@@ -1,7 +1,7 @@
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.World;
 
-namespace PgmStudio.Build.Stamping;
+namespace PgmStudio.Build;
 
 /// <summary>The blocks a builder sets one by one, read back over the world they land in, until they are committed piece by piece.</summary>
 public sealed class Laying(VoxelWorld world) : IBlockSource

@@ -12,6 +12,12 @@ namespace PgmStudio.Build;
 /// name) and bold/italic flags. Serialised as a 1.8 JSON text component.</summary>
 public readonly record struct SignLine(string Text, string? Color = null, bool Bold = false, bool Italic = false);
 
+/// <summary>One sign on a wall.</summary>
+/// <param name="At">Its place in the frame of its stamp.</param>
+/// <param name="Facing">The side its text faces.</param>
+/// <param name="Lines">Its text, up to four lines.</param>
+public sealed record WallSign(BlockPlace At, Side Facing, IReadOnlyList<SignLine> Lines);
+
 /// <summary>What the signs of a map are laid from: wall-sign blocks, their text as JSON components, and the chat colour near a wool colour.</summary>
 public static class SignRecipe
 {
@@ -57,12 +63,8 @@ public static class SignRecipe
     }
 
     /// <summary>A part of wall signs, each a sign block fronting its side and its tile entity.</summary>
-    public static StampPart OnWalls(string part,
-        IEnumerable<(int X, int Y, int Z, Side Facing, IReadOnlyList<SignLine> Lines)> signs)
-    {
-        var list = signs.ToList();
-        return new StampPart(part,
-            [.. list.Select(sign => new LaidBlock(sign.X, sign.Y, sign.Z, Blocks.WallSign, BlockGeometry.Fronting(sign.Facing)))],
-            [.. list.Select(sign => Sign(sign.X, sign.Y, sign.Z, sign.Lines))]);
-    }
+    public static StampPart OnWalls(string part, IReadOnlyList<WallSign> signs) =>
+        new(part,
+            [.. signs.Select(sign => new LaidBlock(sign.At.X, sign.At.Y, sign.At.Z, Blocks.WallSign, BlockGeometry.Fronting(sign.Facing)))],
+            [.. signs.Select(sign => Sign(sign.At.X, sign.At.Y, sign.At.Z, sign.Lines))]);
 }

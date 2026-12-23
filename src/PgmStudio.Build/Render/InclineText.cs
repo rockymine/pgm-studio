@@ -47,7 +47,7 @@ public static class InclineText
         var decade = new int[9];
         var ground = 0;
 
-        var topOnGround = HeightDifference.TopOnGround(provenance);
+        var topOnGround = HeightDifference.TopOnGround(provenance, PieceKinds.Snow);
         for (var row = 0; row < height; row++)
             for (var col = 0; col < width; col++)
             {

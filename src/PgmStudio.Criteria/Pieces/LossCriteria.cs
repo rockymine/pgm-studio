@@ -11,12 +11,14 @@ public static class LossCriteria
 
     /// <summary>A tree, boulder, house, schematic or cloud loses at most the share <see cref="PropLoss"/> of its blocks to other pieces.</summary>
     public static readonly Criterion PropKeepsItsBlocks = new("prop keeps its blocks", CriteriaGroups.Pieces,
-        "A tree, boulder, house, schematic or cloud loses at most the share PropLoss of its blocks to other pieces.", Subject.Map, new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Ratio, MeasuredPlaces.LostByAProp),
+        "A tree, boulder, house, schematic or cloud loses at most the share PropLoss of its blocks to other pieces.", Subject.Map with { Only = [PieceKinds.Tree, PieceKinds.Boulder, PieceKinds.House, PieceKinds.Schematic, PieceKinds.Cloud] },
+        new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Ratio, MeasuredPlaces.LostByAProp),
         Severity.Decline, [Limit.Most(nameof(PropLoss), PropLoss, MeasureUnit.Share)]);
 
-    /// <summary>A tree keeps a block of its foot.</summary>
+    /// <summary>A tree, boulder or schematic keeps a block of its foot.</summary>
     public static readonly Criterion TreeKeepsItsFoot = Criterion.Complaint("tree keeps its foot", CriteriaGroups.Pieces,
-        "Other pieces leave a tree at least one block of its foot.", Subject.Map, new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Ratio, MeasuredPlaces.LostByAProp),
+        "Other pieces leave a tree, boulder or schematic at least one block of its foot.", Subject.Map with { Only = [PieceKinds.Tree, PieceKinds.Boulder, PieceKinds.Schematic] },
+        new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Ratio, MeasuredPlaces.LostByAProp),
         Limit.Most("foot lost", 0.99, MeasureUnit.Share)) with { Against = StampParts.Foot };
 
     /// <summary>The inside of a house or room holds no block of a piece that is not its own.</summary>

@@ -440,13 +440,17 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
 - [ ] **WE246 — A room lays its pads as pieces of its own.** `RoomOperations.Pad` lays a wool spawn and a spawn
   point under the id of their room, so the reader lists two pieces the record never holds, and their floor travels
   in `BuildSite.RoomFloors`. When rooms and the enclosure rim get a recipe, the pad is set into the room's stamp
-  under its own id and the side table goes. `docs/world-export/sketch-world-export.md`.
+  under its own id and the side table goes. The foundation of a room and the pad of the room preview go the same way.
+  `docs/world-export/sketch-world-export.md`.
 
-- [ ] **WE247 — What the review of the game piece recipes left over.** The corner loops of `OutlineRecipe.Along`
-  against `Columns.Grown`; named types for the tuples in `ScoreBoxSettings`, `ScoreBoxRecipe` and
-  `SignRecipe.OnWalls`; `SiteReadings.ScoreBox` and `ClearFloorAt` ask the record and not
-  the world block by block; the enchantment numbers of `ChestRecipes` move beside the block list in
-  `PgmStudio.Minecraft`; `BuildSite.Lay` reports a piece it leaves out because its parent was not laid.
+- [ ] **WE251 — A wall and a control point ask the record for their ground.** `SiteReadings.Wall` and
+  `SiteReadings.ControlPoint` read the surface maps of `BuiltTerrain` for the ground a wall crosses and for the fall
+  under a pad. The record answers the same question through `HeightDifference.Ground`. Move both onto it, layer named or
+  not, and compare the stored boards. `docs/world-export/sketch-world-export.md`.
+
+- [ ] **WE252 — `Build/Stamping` empties.** Three files are left in a folder the layout of `Build` does not name.
+  `WoolStructureStamper` and `SpawnStructureStamper` end when rooms get a recipe, and `TerrainBuilder` goes when the
+  ground becomes pieces. Each takes its line off `tools/debts/homes-folder.tsv`.
   `docs/world-export/sketch-world-export.md`.
 
 - [ ] **WE253 — The site checks of a building and of every seated prop are criteria.** `HouseSite.Declines` asks clearance,

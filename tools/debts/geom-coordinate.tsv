@@ -172,8 +172,6 @@ src/PgmStudio.Build/Sketch/SketchTerraform.cs	SketchTerraform.FadeIn	8
 src/PgmStudio.Build/Sketch/SketchTerraform.cs	SketchTerraform.HoldWater	6
 src/PgmStudio.Build/Sketch/SketchTerraform.cs	SketchTerraform.Near	2
 src/PgmStudio.Build/Sketch/SketchTerraform.cs	SketchTerraform.RunStack	2
-src/PgmStudio.Build/Stamping/PositionSnap.cs	PositionSnap.SnapHalfXZ	2
-src/PgmStudio.Build/Stamping/StructureStamper.cs	StructureStamper.FoundationCells	2
 src/PgmStudio.Build/Suggest/WorldReader.cs	WorldReader.FrameWool	2
 src/PgmStudio.Client/Features/Configure/CoreObjectivesStep.razor.cs	CoreObjectivesStep.AddManualAsync	4
 src/PgmStudio.Client/Features/Configure/CoreObjectivesStep.razor.cs	CoreObjectivesStep.LoadSuggestionsAsync	2

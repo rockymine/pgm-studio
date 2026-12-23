@@ -44,9 +44,9 @@ public static class WoolStructureStamper
     public static void StampShell(VoxelWorld world, WoolStructure room, WorldProvenance record, PieceId thing)
     {
         var frame = room.Frame;
-        StructureStamper.StampFoundation(world, room.Ground, frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ, record, thing);
+        StructureStamper.StampFoundation(world, room.Ground, frame.Footprint, record, thing);
         foreach (var wing in room.Wings.Skip(1))
-            StructureStamper.StampFoundation(world, room.Ground, wing.Rect.MinX, wing.Rect.MinZ, wing.Rect.MaxX, wing.Rect.MaxZ, record, thing);
+            StructureStamper.StampFoundation(world, room.Ground, wing.Rect, record, thing);
         if (room.Shell is not { } shell || frame.Wall <= 0) return;
         var house = StatedHouse.OfRoom(frame, room.Wings, room.FloorY, shell, WoolColors.DamageOf(room.WoolSlug), room.Carry);
         Placer.Place(world, record, HouseRecipe.Build(house), house.PlacedBy(room.Carry), thing);

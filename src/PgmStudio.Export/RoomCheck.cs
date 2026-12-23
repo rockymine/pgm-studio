@@ -110,7 +110,7 @@ public static class RoomCheck
 
     private static IEnumerable<Finding> Placed(string id, RoomHouse? house, RoomFrame frame, Pt marker, IEnumerable<string> images)
     {
-        var (atX, atZ) = PositionSnap.SnapHalfXZ(marker.X, marker.Z);
+        var (atX, atZ) = Column.OnHalves(marker.X, marker.Z);
         (atX, atZ) = SpawnPad.SameParity(atX, atZ);
         var stated = new List<StatedRect>
         {
