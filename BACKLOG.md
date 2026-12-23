@@ -489,6 +489,11 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   `MapStandards` and the water-lane pair, and nothing under `Data`. `docs/pgm/include-resolution.md` §5 states
   what holds.
 
+- [ ] **RP173 — Where a player stands in a column is answered twice.** `Cover.LowestStanding` in Measures reads
+  the blocks that are in the way, and `Walk.Standing` reads solid runs and never stands on what a prop laid. The
+  reach report asks the first, the walk the second. Give both one answer and list the columns of the reach report that
+  change on the stored boards. Evidence: `GroundReach.Read` and `Walk.cs` line 223.
+
 - [ ] **WE268 — One step asks the masks.** `OverlayOperations.Covers` and `Placer.LayMasked` walk the same masks in two
   places. Lay a cover through the placer, or give both one step that answers which blocks land.
 - [ ] **WE269 — The settings of a cave are data.** `CarveGround` and `CaveDressingSettings.SampleOf` are functions inside
