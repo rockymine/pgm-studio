@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 
@@ -13,6 +14,16 @@ public sealed class ColumnReadingTests
         await Assert.That(BlockRead.Top(world, 0, 0)).IsEqualTo(new BlockRead(Blocks.Glass, 0, (0, 6, 0)));
         await Assert.That(BlockRead.Top(world, 0, 0, from: 5)!.Value.At.Y).IsEqualTo(2);
         await Assert.That(BlockRead.Top(world, 0, 0, from: 1)).IsNull();
+    }
+
+    [Test]
+    public async Task The_bottom_of_a_column_is_its_lowest_block_at_or_over_the_course_asked()
+    {
+        var world = Column((0, Blocks.Bedrock), (6, Blocks.Glass));
+
+        await Assert.That(BlockRead.Bottom(world, 0, 0)).IsEqualTo(new BlockRead(Blocks.Bedrock, 0, (0, 0, 0)));
+        await Assert.That(BlockRead.Bottom(world, 0, 0, from: 1)!.Value.At).IsEqualTo(new BlockPlace(0, 6, 0));
+        await Assert.That(BlockRead.Bottom(world, 0, 0, from: 7)).IsNull();
     }
 
     [Test]

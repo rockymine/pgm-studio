@@ -1,0 +1,18 @@
+namespace PgmStudio.Geom;
+
+/// <summary>The place of one block of the world.</summary>
+/// <param name="X">The block on the x axis.</param>
+/// <param name="Y">Its course.</param>
+/// <param name="Z">The block on the z axis.</param>
+public readonly record struct BlockPlace(int X, int Y, int Z)
+{
+    /// <summary>The column it stands in.</summary>
+    public Column Column => new(X, Z);
+
+    /// <summary>The place as (x, y, z).</summary>
+    public override string ToString() => $"({X}, {Y}, {Z})";
+
+    public static implicit operator BlockPlace((int X, int Y, int Z) place) => new(place.X, place.Y, place.Z);
+
+    public static implicit operator (int X, int Y, int Z)(BlockPlace place) => (place.X, place.Y, place.Z);
+}

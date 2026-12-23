@@ -44,6 +44,8 @@ public readonly record struct SeatedCopy(Column Anchor, List<PropBlock> Body, in
 /// <summary>Seats the copies of a prop on the ground and lays their blocks.</summary>
 public static class PropSeating
 {
+    private static readonly BlockGroup Water = BlockGroups.Named(BlockGroups.Water)!;
+
     /// <summary>The anchor of each copy with the body turned as it stands there.</summary>
     public static IEnumerable<(Column Anchor, List<PropBlock> Body)> Turned<T>(PropCopies<T> copies, List<PropBlock> body) where T : PlacedProp =>
         copies.Pieces.Select(piece => piece.Placement.Frame).Select(frame => (frame.Origin, body.ConvertAll(block => block.Turned(frame.Turn))));
@@ -103,7 +105,7 @@ public static class PropSeating
                 wanted.Add((x, y, z));
                 if (whole) stamp.Add(block);
                 var there = laying.GetBlock(x, y, z).Id;
-                if (there != Blocks.Air && !(wades && StandingWater.IsWater(there))
+                if (there != Blocks.Air && !(wades && Water.Holds(there, 0))
                     && (!part.Buried || site.Context.Held?.Invoke(x, y, z) == true))
                 {
                     stoppedAt ??= (x, y, z);

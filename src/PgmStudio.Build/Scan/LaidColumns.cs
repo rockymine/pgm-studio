@@ -13,6 +13,8 @@ namespace PgmStudio.Build.Scan;
 /// walk stands on once the props, the floating things and the passed blocks are taken out.</summary>
 public static class LaidColumns
 {
+    private static readonly BlockGroup Water = BlockGroups.Named(BlockGroups.Water)!, Lava = BlockGroups.Named(BlockGroups.Lava)!;
+
     /// <summary>Every column holding a solid block, each run with the layer that drew it: the layer of the
     /// segment whose <c>[YFloor, YTop)</c> holds the run's lowest block, or null for a run beginning outside
     /// every segment — a structure or a prop standing on the terrain rather than being it.
@@ -66,10 +68,10 @@ public static class LaidColumns
     public static (List<(int X, int Z, int YFloor, int YTopCourse)> Ground, List<(int X, int Z, int YFloor, int YTopCourse)> Props,
         HashSet<(int X, int Z)> Water, List<(int X, int Z, WalkLift Lift)> Lifts)
         ForWalk(VoxelWorld world, WorldProvenance provenance, IReadOnlyList<ColumnSegment> terrain,
-                IReadOnlySet<(int X, int Y, int Z)>? passed = null)
+                IReadOnlySet<BlockPlace>? passed = null)
     {
-        var passedAt = (passed ?? new HashSet<(int X, int Y, int Z)>())
-            .GroupBy(block => (block.X, block.Z))
+        var passedAt = (passed ?? new HashSet<BlockPlace>())
+            .GroupBy(block => block.Column)
             .ToDictionary(group => group.Key, group => group.Select(block => block.Y).ToHashSet());
         var laid = terrain.GroupBy(segment => segment.Cell)
             .ToDictionary(group => group.Key, group => group.Select(segment => (segment.YFloor, segment.YTop)).ToList());
@@ -88,16 +90,16 @@ public static class LaidColumns
             if (over.TryGetValue((x, z), out var raised))
                 foreach (var span in raised.Runs()) runs = OutOfTheSky(runs, span, x, z, props);
             if (runs.Count == 0) continue;
-            if (runs[0].BlockId is Blocks.Water or Blocks.StationaryWater) water.Add((x, z));
+            if (Water.Holds(runs[0].BlockId, runs[0].BlockData)) water.Add((x, z));
             if (topOnGround(x, z) is not { Piece.Kind: PieceKinds.Tree or PieceKinds.Boulder })
             {
-                foreach (var run in runs) (IsLava(run.BlockId) ? props : ground).Add((x, z, run.YBottom, run.YTopCourse));
+                foreach (var run in runs) (Lava.Holds(run.BlockId, run.BlockData) ? props : ground).Add((x, z, run.YBottom, run.YTopCourse));
                 continue;
             }
             var spans = laid.GetValueOrDefault((x, z)) ?? [];
             foreach (var run in runs)
             {
-                if (IsLava(run.BlockId)) { props.Add((x, z, run.YBottom, run.YTopCourse)); continue; }
+                if (Lava.Holds(run.BlockId, run.BlockData)) { props.Add((x, z, run.YBottom, run.YTopCourse)); continue; }
                 // Walk the run bottom up, cutting it wherever it passes between the terrain and the prop.
                 var start = run.YBottom;
                 var inTerrain = Laid(spans, start);
@@ -114,10 +116,8 @@ public static class LaidColumns
 
         static WalkLift? Lift(ColumnRun run) =>
             Blocks.Is(run.BlockId, BlockTag.Climbable) ? WalkLift.Climbed(run.YBottom, run.YTopCourse)
-            : run.BlockId is Blocks.Water or Blocks.StationaryWater ? WalkLift.Swum(run.YBottom, run.YTopCourse)
+            : Water.Holds(run.BlockId, run.BlockData) ? WalkLift.Swum(run.YBottom, run.YTopCourse)
             : null;
-
-        static bool IsLava(int blockId) => blockId is Blocks.Lava or Blocks.StationaryLava;
 
         // The runs with the passed courses taken out, a run cut in two where one passes through its middle.
         static List<ColumnRun> Without(List<ColumnRun> runs, HashSet<int> courses)
