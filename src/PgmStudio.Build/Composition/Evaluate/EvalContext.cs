@@ -8,7 +8,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Composition.Evaluate;
 
-/// <summary>What every term reads of a board, each part worked out once and only when a term reads it: findings, structure, walks and flow.</summary>
+/// <summary>What every term reads of a board, each part worked out once and only when a term reads it: findings, structure and walks.</summary>
 public sealed class EvalContext
 {
     private readonly Lazy<Findings> _findings;
@@ -28,7 +28,6 @@ public sealed class EvalContext
     private readonly Lazy<BoardStructure> _board;
     public BoardStructure Board => _board.Value;
 
-    private readonly Lazy<CellFlow.Result> _flow;
     private readonly Lazy<BoardWalks> _walks;
     private readonly Lazy<GoalDistances.GoalGround?> _goalGround;
 
@@ -38,20 +37,10 @@ public sealed class EvalContext
     /// <summary>The fanned closure a destroy goal's walks are taken over, or null where the board answers none.</summary>
     public GoalDistances.GoalGround? GoalGround => _goalGround.Value;
 
-    /// <summary>What the board asks of the two sides: each demand set's walk, its decisions, and the ground no
-    /// journey reaches. Lazy for the same reason <see cref="Board"/> is — a hard-only gate never pays for a
-    /// traversal it does not read.</summary>
-    public CellFlow.Result Flow => _flow.Value;
-
-    /// <summary>The board's cells the flow is read over.</summary>
-    public CellNav Nav { get; }
-
     private EvalContext(
         Lazy<Findings> findings, BoardGoals goals, Lazy<BoardStructure> board, Lazy<BoardWalks> walks, Lazy<GoalDistances.GoalGround?> goalGround,
-        Lazy<Space> space, CellNav nav)
+        Lazy<Space> space)
     {
-        Nav = nav;
-        _flow = new Lazy<CellFlow.Result>(() => CellFlow.Read(nav, () => board.Value));
         _space = space;
         _walks = walks;
         _goalGround = goalGround;
@@ -60,13 +49,12 @@ public sealed class EvalContext
         _board = board;
     }
 
-    /// <summary>The context for a board: the terms read its structure, its walks and its flow, and those taking a
-    /// check's measure read <paramref name="findings"/>.</summary>
+    /// <summary>The context for a board, its findings and its space worked out when a term first reads them.</summary>
     public static EvalContext OfBoard(
-        BoardStructure board, CellNav nav, BoardWalks walks, GoalDistances.GoalGround? goalGround,
+        BoardStructure board, BoardWalks walks, GoalDistances.GoalGround? goalGround,
         BoardGoals goals, Func<Findings> findings, Func<Space> space) =>
         new(new Lazy<Findings>(findings), goals, new Lazy<BoardStructure>(() => board),
-            new Lazy<BoardWalks>(() => walks), new Lazy<GoalDistances.GoalGround?>(() => goalGround), new Lazy<Space>(space), nav);
+            new Lazy<BoardWalks>(() => walks), new Lazy<GoalDistances.GoalGround?>(() => goalGround), new Lazy<Space>(space));
 }
 
 /// <summary>What a board is played for: how many wools, destroyables and cores it carries.</summary>

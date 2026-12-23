@@ -65,7 +65,7 @@ public static class SketchMeasures
         var own = ground.UnitFilled.Concat(AuthoredBuild(intent, ground)).ToHashSet();
         var ownGround = WalkGround.Over(own, ground.Cell);
         (int, int)? Seat(Pt point, IReadOnlySet<(int, int)> walkable) =>
-            Column.CellHolding(point.X, point.Z, ground.Cell).NearestWithin(CellFlow.CellsFor(MarkerSnapBlocks, ground.Cell), near => walkable.Contains(near));
+            Column.CellHolding(point.X, point.Z, ground.Cell).NearestWithin((MarkerSnapBlocks + ground.Cell - 1) / ground.Cell, near => walkable.Contains(near));
         var walks = new BoardWalks(ownGround,
             [.. spawns.Select(spawn => new BoardMarker(spawn.Id, spawn.Id, Seat(spawn.Point, own)))],
             [.. wools.Select(wool => new BoardMarker(wool.Id, wool.Id, Seat(wool.Spawn, own)))]);
@@ -86,18 +86,7 @@ public static class SketchMeasures
                 [.. enemy.OfType<(int, int)>()]);
         }
 
-        var pois = new List<CellPoi>();
-        void Poi(string id, string kind, PieceId stamp, Pt point)
-        {
-            var (x, z) = Column.CellHolding(point.X, point.Z, ground.Cell);
-            pois.Add(new CellPoi(string.IsNullOrEmpty(stamp.Unit) ? id : stamp.Unit, kind, stamp.Image, x, z));
-        }
-        foreach (var spawn in intent.Spawns) Poi(spawn.Id, "spawn", spawn.Stamp, spawn.Point);
-        foreach (var wool in intent.Wools ?? []) Poi(wool.Id, "wool", wool.Stamp, wool.Spawn);
-        foreach (var goal in intent.Destroyables ?? []) Poi(goal.Id, "destroyable", goal.Stamp, goal.Anchor);
-        foreach (var core in intent.Cores ?? []) Poi(core.Id, "core", core.Stamp, core.Anchor);
-
-        return EvalContext.OfBoard(structure, CellNav.Of(ground, pois), walks, goalGround,
+        return EvalContext.OfBoard(structure, walks, goalGround,
             new BoardGoals(wools.Count, goals.Count(goal => goal.Kind == "destroyable"), goals.Count(goal => goal.Kind == "core")),
             () => SketchPlayCheck.Check(layoutJson, intent), () => BoardReading.Space(structure, intent));
     }

@@ -389,7 +389,7 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
 - [ ] **G303 — The inline term boards become sketches.** Every fixture file is a sketch the terms read directly,
   but about 45 term tests still state their board as inline plan JSON and compile it through
   `BoardTestSupport.SketchContext`. State them as sketches, fold `two-teams-one-wool` into `two-teams-two-wools`,
-  and move `ContactGraph` and `CellNav` onto the shared geometry. Every composed board must come out
+  and move `ContactGraph` onto the shared geometry. Every composed board must come out
   byte-identical. `docs/generator/model.md`, `docs/tools/generator.md`.
 - [ ] **RP145 — The board compiler loses what the composer cannot reach.** `BoardCompiler.Compile` compiles
   destroyables and cores and fuses by height where `shapeOf` is null; `Composer.Assemble` writes neither goal
