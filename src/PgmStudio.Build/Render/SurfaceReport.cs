@@ -60,7 +60,7 @@ public static class SurfaceReport
 
     /// <summary>Every column by the paint family of its ground, or by what covers it.</summary>
     public static IReadOnlyDictionary<Column, string> Parts(VoxelWorld world)
-        => Scanned(AnvilRegion.FromWorld(world)).ToDictionary(entry => entry.Key, entry => entry.Value switch
+        => Scanned(world).ToDictionary(entry => entry.Key, entry => entry.Value switch
         {
             { Built: true } => Structure,
             { Depth: > 0 } => UnderFluid,
@@ -74,7 +74,7 @@ public static class SurfaceReport
         var mcas = Directory.GetFiles(regionDir, "*.mca");
         if (mcas.Length == 0) { Console.Error.WriteLine($"no region files in {regionDir}"); return 1; }
 
-        var columns = Scanned(mcas.SelectMany(AnvilRegion.ReadChunks));
+        var columns = Scanned(VoxelWorld.Of(mcas.SelectMany(AnvilRegion.ReadChunks)));
         if (columns.Count == 0) { Console.Error.WriteLine("no columns decoded"); return 1; }
         var ground = OpenGround(columns);
         ReportMaterials(columns, ground, topMaterials);
@@ -88,19 +88,20 @@ public static class SurfaceReport
         return 0;
     }
 
-    /// <summary>The open ground of the chunks, or null where they hold no column.</summary>
-    public static Result? Read(IEnumerable<AnvilRegion.Chunk> chunks)
+    /// <summary>The open ground of a world, or null where it holds no column.</summary>
+    public static Result? Read(VoxelWorld world)
     {
-        var columns = Scanned(chunks);
+        var columns = Scanned(world);
         if (columns.Count == 0) return null;
         var ground = OpenGround(columns);
         return new Result(ground, columns.Count, UnnamedMaterials(ground));
     }
 
-    private static Dictionary<Column, Cell> Scanned(IEnumerable<AnvilRegion.Chunk> chunks)
+    private static Dictionary<Column, Cell> Scanned(VoxelWorld world)
     {
         var columns = new Dictionary<Column, Cell>();
-        foreach (var chunk in chunks) Scan(chunk, columns);
+        foreach (var (x, z, runs) in WorldColumns.Of(world))
+            if (GroundOf(runs) is { } cell) columns[(x, z)] = cell;
         return columns;
     }
 
@@ -126,40 +127,20 @@ public static class SurfaceReport
             Console.WriteLine($"  {name,-28} {count,7} {count * 100.0 / ground.Count,5:0.0}%");
     }
 
-    private static void Scan(AnvilRegion.Chunk chunk, Dictionary<Column, Cell> columns)
+    private static Cell? GroundOf(IReadOnlyList<ColumnRun> runs)
     {
-        var ids = new ushort[256 * 256];
-        var data = new byte[256 * 256];
-        foreach (var section in AnvilRegion.Sections(chunk))
+        int decor = 0, decorData = 0, depth = 0;
+        bool built = false, shaded = false;
+        foreach (var run in runs)
         {
-            var yStart = section.SectionY * 16;
-            if (yStart is < 0 or >= 256) continue;
-            Array.Copy(section.Ids, 0, ids, yStart * 256, 4096);
-            Array.Copy(section.Data, 0, data, yStart * 256, 4096);
+            var (id, data) = (run.BlockId, run.BlockData);
+            if (IsCanopy(id)) shaded = true;
+            else if (IsDecoration(id)) (decor, decorData) = decor == 0 ? (id, data) : (decor, decorData);
+            else if (Blocks.Is(id, BlockTag.Liquid)) depth += run.YTopCourse - run.YBottom + 1;
+            else if (IsBuilt(id)) built = true;
+            else return new Cell(id, data, run.YTopCourse, decor, decorData, depth, depth > 0 ? id : 0, depth > 0 ? data : 0, built, shaded);
         }
-
-        for (var lz = 0; lz < 16; lz++)
-            for (var lx = 0; lx < 16; lx++)
-            {
-                var col = (lz << 4) | lx;
-                int decor = 0, decorData = 0, depth = 0, bed = 0, bedData = 0;
-                bool built = false, shaded = false;
-
-                for (var y = 255; y >= 0; y--)
-                {
-                    var id = ids[(y << 8) | col];
-                    if (id == 0) continue;
-                    if (IsCanopy(id)) { shaded = true; continue; }
-                    if (IsDecoration(id)) { if (decor == 0) { decor = id; decorData = data[(y << 8) | col]; } continue; }
-                    if (Blocks.Is(id, BlockTag.Liquid)) { depth++; continue; }
-                    if (IsBuilt(id)) { built = true; continue; }
-
-                    if (depth > 0) { bed = id; bedData = data[(y << 8) | col]; }
-                    columns[(chunk.ChunkX * 16 + lx, chunk.ChunkZ * 16 + lz)] =
-                        new Cell(id, data[(y << 8) | col], y, decor, decorData, depth, bed, bedData, built, shaded);
-                    break;
-                }
-            }
+        return null;
     }
 
     private static string Material(int id, int data) => Blocks.Name(id, data);

@@ -192,13 +192,6 @@ internal static class DebugBoards
         board.Mark(end.X, end.Z, "to", DebugColors.Monument, DebugMarkShape.Square);
     }
 
-    /// <summary>Which ground joins up, or null where the world has none.</summary>
-    public static GroundReach.Result? Reached(BuiltRead read)
-    {
-        var (chunks, bridgeable) = WorldReads.Reach(read);
-        return GroundReach.Read(chunks, DeclaredBoxes.Markers(read.Map), bridgeable, read.Map?.MaxBuildHeight);
-    }
-
     /// <summary>Marks every spawn and goal that stands apart from the largest stretch of ground.</summary>
     public static void AddCutOff(DebugBoard board, GroundReach.Result? read)
     {

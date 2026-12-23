@@ -49,7 +49,7 @@ public static class SectionText
         if (every < 1) every = 1;
 
         var (gathered, loadedChunks) = Gather(
-            AnvilRegion.FromWorld(world), axis, from, to, at, Math.Clamp(depth, 0, MaxDepth));
+            world, axis, from, to, at, Math.Clamp(depth, 0, MaxDepth));
         if (gathered.Count == 0) return null;
 
         var lowestFound = gathered.Values.SelectMany(stack => stack.Keys).Min();
@@ -131,25 +131,22 @@ public static class SectionText
         Dictionary<int, Dictionary<int, (int Id, int Data, int Behind)>> Columns,
         HashSet<(int Cx, int Cz)> LoadedChunks);
 
-    private static Gathered Gather(IEnumerable<AnvilRegion.Chunk> chunks, SectionAxis axis, int rangeMin,
-        int rangeMax, int fixedCoord, int depth)
+    private static Gathered Gather(VoxelWorld world, SectionAxis axis, int rangeMin, int rangeMax, int fixedCoord, int depth)
     {
-        var chunkList = chunks as ICollection<AnvilRegion.Chunk> ?? chunks.ToList();
-        var loadedChunks = new HashSet<(int Cx, int Cz)>(chunkList.Select(chunk => (chunk.ChunkX, chunk.ChunkZ)));
+        var cutBox = axis == SectionAxis.AlongX
+            ? BlockCuboid.FromLast(rangeMin, 0, fixedCoord, rangeMax, VoxelWorld.MaxHeight - 1, fixedCoord + depth)
+            : BlockCuboid.FromLast(fixedCoord, 0, rangeMin, fixedCoord + depth, VoxelWorld.MaxHeight - 1, rangeMax);
 
         var columns = new Dictionary<int, Dictionary<int, (int Id, int Data, int Behind)>>();
-        foreach (var chunk in chunkList)
-            foreach (var block in AnvilRegion.Blocks(chunk))
-            {
-                var cut = axis == SectionAxis.AlongX ? block.X : block.Z;
-                var behind = (axis == SectionAxis.AlongX ? block.Z : block.X) - fixedCoord;
-                if (behind < 0 || behind > depth) continue;
-                if (cut < rangeMin || cut > rangeMax) continue;
-                if (!columns.TryGetValue(cut, out var stack)) columns[cut] = stack = [];
-                if (!stack.TryGetValue(block.Y, out var standing) || behind < standing.Behind)
-                    stack[block.Y] = (block.Id, block.Data, behind);
-            }
-        return new Gathered(columns, loadedChunks);
+        foreach (var (x, z, runs) in WorldColumns.Of(world, cutBox))
+        {
+            var (cut, behind) = axis == SectionAxis.AlongX ? (x, z - fixedCoord) : (z, x - fixedCoord);
+            if (!columns.TryGetValue(cut, out var stack)) columns[cut] = stack = [];
+            foreach (var run in runs)
+                for (var y = run.YBottom; y <= run.YTopCourse; y++)
+                    if (!stack.TryGetValue(y, out var standing) || behind < standing.Behind) stack[y] = (run.BlockId, run.BlockData, behind);
+        }
+        return new Gathered(columns, [.. world.ChunkCoords]);
     }
 
     /// <summary>The blocks the chunks of the world span across a cut along <paramref name="axis"/>, or null without a chunk.</summary>

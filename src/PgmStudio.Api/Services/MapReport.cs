@@ -118,11 +118,7 @@ internal sealed class MapReport(
         reads.Add(Answered("slopes", "slopes?format=text",
             () => slopes is null ? null : SlopeGrid.Render(slopes), NoGround));
         reads.Add(Answered("reach", "reach", () =>
-        {
-            var (chunks, bridgeable) = WorldReads.Reach(read);
-            return GroundReach.Read(chunks, DeclaredBoxes.Markers(read.Map), bridgeable, read.Map?.MaxBuildHeight) is { } walked
-                ? ReachText.Render(walked, read.Map?.MaxBuildHeight) : null;
-        }, NoGround));
+            WorldReads.Reach(read) is { } walked ? ReachText.Render(walked, read.Map?.MaxBuildHeight) : null, NoGround));
 
         var extent = Extent(surface);
         if (extent is { } box)

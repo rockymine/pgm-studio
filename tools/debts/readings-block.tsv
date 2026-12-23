@@ -12,11 +12,6 @@ src/PgmStudio.Build/Place/PropOperations.cs	PropOperations.ChestAt	2	feature tas
 src/PgmStudio.Build/Place/PropOperations.cs	PropOperations.Cloud	3	feature task 2: seated props
 src/PgmStudio.Build/Place/PropSeating.cs	PropSeating.Footed	1	feature task 2: seated props
 src/PgmStudio.Build/Place/PropSeating.cs	PropSeating.Land	1	feature task 2: seated props
-src/PgmStudio.Build/Render/ColumnReport.cs	ColumnReport.Render	1	imported worlds get a log
-src/PgmStudio.Build/Render/GroundReach.cs	GroundReach.Scan	1	imported worlds get a log
-src/PgmStudio.Build/Render/MirrorReport.cs	MirrorReport.Read	1	imported worlds get a log
-src/PgmStudio.Build/Render/SectionText.cs	SectionText.Gather	1	imported worlds get a log
-src/PgmStudio.Build/Render/SurfaceReport.cs	SurfaceReport.Scan	1	imported worlds get a log
 src/PgmStudio.Build/Scan/FeatureExtractors.cs	FeatureExtractors.Banners	1	imported worlds get a log
 src/PgmStudio.Build/Scan/FeatureExtractors.cs	FeatureExtractors.DoorRuns	1	imported worlds get a log
 src/PgmStudio.Build/Scan/FeatureExtractors.cs	FeatureExtractors.FloorMarks	1	imported worlds get a log
@@ -27,4 +22,3 @@ src/PgmStudio.Build/Scan/FeatureExtractors.cs	FeatureExtractors.Wools	1	imported
 src/PgmStudio.Build/Scan/MonumentSliceExtractor.cs	MonumentSliceExtractor.Extract	1	imported worlds get a log
 src/PgmStudio.Build/Scan/SurfaceExtractors.cs	SurfaceExtractors.BuildVolume	1	imported worlds get a log
 src/PgmStudio.Build/Suggest/WorldReader.cs	WorldReader.Read	1	imported worlds get a log
-src/PgmStudio.Export/BridgeableColumns.cs	BridgeableColumns.Of	1	imported worlds get a log

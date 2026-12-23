@@ -15,7 +15,7 @@ namespace PgmStudio.Build.Tests;
 public sealed class MirrorReportTests
 {
     private static MirrorReport.Result Read(VoxelWorld world, FoldMode mode = FoldMode.Rot180)
-        => MirrorReport.Read(AnvilRegion.FromWorld(world), new Fold(mode))!;
+        => MirrorReport.Read(world, new Fold(mode))!;
 
     /// <summary>A pair of columns that are images of each other about the cell boundary at 0.</summary>
     private static void Pair(VoxelWorld world, int x, int z, int top)
@@ -138,6 +138,6 @@ public sealed class MirrorReportTests
     [Test]
     public async Task An_empty_world_reads_as_nothing_rather_than_as_a_fault()
     {
-        await Assert.That(MirrorReport.Read(AnvilRegion.FromWorld(new VoxelWorld()), new Fold(FoldMode.Rot180))).IsNull();
+        await Assert.That(MirrorReport.Read(new VoxelWorld(), new Fold(FoldMode.Rot180))).IsNull();
     }
 }

@@ -3,6 +3,7 @@ using PgmStudio.Geom.Algorithms;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
+using PgmStudio.Measures;
 
 namespace PgmStudio.Build.Render;
 
@@ -65,11 +66,12 @@ public static class GroundReach
     }
 
     /// <summary>Which ground joins up, <paramref name="bridgeable"/> naming the void open to bridging; null without ground.</summary>
-    public static Result? Read(IEnumerable<AnvilRegion.Chunk> chunks, IReadOnlyList<Marker> markers,
+    public static Result? Read(VoxelWorld world, IReadOnlyList<Marker> markers,
         IReadOnlySet<Column>? bridgeable = null, int? maxBuildHeight = null)
     {
         var ground = new Dictionary<Column, int?>();
-        foreach (var chunk in chunks) Scan(chunk, ground);
+        foreach (var (x, z, runs) in WorldColumns.Of(world))
+            if (runs.Any(run => !Blocks.Is(run.BlockId, BlockTag.Liquid | BlockTag.OnGround))) ground[(x, z)] = Cover.LowestStanding(world, x, z);
         if (ground.Count == 0) return null;
 
         var bridged = (bridgeable ?? new HashSet<Column>()).Where(cell => !ground.ContainsKey(cell)).ToHashSet();
@@ -116,44 +118,4 @@ public static class GroundReach
     private static int ComponentNear(IReadOnlySet<Column> navigableCells, Dictionary<Column, int> labelOf,
         Column at, int snap = 6) =>
         at.NearestWithin(snap, near => navigableCells.Contains(near)) is { } cell ? labelOf[cell] : -1;
-
-    private static bool Clear(ushort[] ids, int col, int from)
-    {
-        for (var y = from; y < from + Walk.Headroom; y++)
-        {
-            if (Blocks.InTheWay(ids[(y << 8) | col])) return false;
-        }
-        return true;
-    }
-
-    private static void Scan(AnvilRegion.Chunk chunk, Dictionary<Column, int?> ground)
-    {
-        var ids = new ushort[256 * 256];
-        foreach (var section in AnvilRegion.Sections(chunk))
-        {
-            var yStart = section.SectionY * 16;
-            if (yStart is < 0 or >= 256) continue;
-            Array.Copy(section.Ids, 0, ids, yStart * 256, 4096);
-        }
-
-        for (var lz = 0; lz < 16; lz++)
-            for (var lx = 0; lx < 16; lx++)
-            {
-                var col = (lz << 4) | lx;
-                var cell = (chunk.ChunkX * 16 + lx, chunk.ChunkZ * 16 + lz);
-                var solid = false;
-
-                for (var y = 0; y + Walk.Headroom < VoxelWorld.MaxHeight; y++)
-                {
-                    var id = ids[(y << 8) | col];
-                    if (id == 0 || Blocks.Is(id, BlockTag.Liquid | BlockTag.OnGround)) continue;
-                    solid = true;
-                    if (!Clear(ids, col, y + 1)) continue;
-                    ground[cell] = y + 1;
-                    solid = false;
-                    break;
-                }
-                if (solid) ground[cell] = null;
-            }
-    }
 }

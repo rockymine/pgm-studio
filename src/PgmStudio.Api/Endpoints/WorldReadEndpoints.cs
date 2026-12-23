@@ -146,12 +146,10 @@ internal static class WorldReads
                 : $"the request names layer '{layer}', which is not one of {string.Join(", ", names)}")]));
     }
 
-    /// <summary>The world as chunks, with the columns its map document opens to bridging, null where it has none.</summary>
-    public static (IReadOnlyList<AnvilRegion.Chunk> Chunks, HashSet<Column>? Bridgeable) Reach(BuiltRead read)
-    {
-        List<AnvilRegion.Chunk> chunks = [.. AnvilRegion.FromWorld(read.Built.World)];
-        return (chunks, read.Doc is { } doc ? BridgeableColumns.Of(read.Built.World, doc) : null);
-    }
+    /// <summary>Which ground of the world joins up, over the void its map document opens to bridging, or null without ground.</summary>
+    public static GroundReach.Result? Reach(BuiltRead read) =>
+        GroundReach.Read(read.Built.World, DeclaredBoxes.Markers(read.Map),
+            read.Doc is { } doc ? BridgeableColumns.Of(read.Built.World, doc) : null, read.Map?.MaxBuildHeight);
 }
 
 /// <summary>One world read that answers a picture: the world is loaded once, the view is drawn, and a view
@@ -451,8 +449,7 @@ internal sealed class ReachReadEndpoint(MapRepository repo, MapReader reader, Ma
             return;
         }
 
-        var (chunks, bridgeable) = WorldReads.Reach(read);
-        var walked = GroundReach.Read(chunks, DeclaredBoxes.Markers(read.Map), bridgeable, read.Map?.MaxBuildHeight);
+        var walked = WorldReads.Reach(read);
         if (walked is null)
         {
             await Refusals.WriteAsync(HttpContext, 422, "nothing to walk",
@@ -802,8 +799,7 @@ internal sealed class ColumnReadEndpoint(MapRepository repo, MapReader reader, M
             return;
         }
 
-        var stacks = ColumnReport.Render(
-            PgmStudio.Minecraft.Anvil.AnvilRegion.FromWorld(read.Built.World), wanted);
+        var stacks = ColumnReport.Render(read.Built.World, wanted);
 
         var surface = read.Built.Surface;
 

@@ -488,12 +488,6 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   `XmlWriter`, and hand them to the check. Evidence: `grep -rn "\.Includes" src` finds `MapParser`, `XmlWriter`,
   `MapStandards` and the water-lane pair, and nothing under `Data`. `docs/pgm/include-resolution.md` §5 states
   what holds.
-- [ ] **RP129 — A read of a world in memory does not encode it as NBT first.** Several reads take
-  `IEnumerable<AnvilRegion.Chunk>` so one path reads both a `.mca` file and a built world, and the built one
-  arrives through `AnvilRegion.FromWorld`, which runs `AnvilRegionWriter.BuildLevel` over every chunk on every
-  call: `SectionText`, `SurfaceReport`, `MirrorReport` and `GroundReach`. Give the reads one section reader both sources answer — the file's decoded
-  sections, or `VoxelWorld`'s own — so a built world is read where it stands; measure a board's `report` before
-  and after. `docs/world-scan/read-backs.md`.
 
 - [ ] **WE268 — One step asks the masks.** `OverlayOperations.Covers` and `Placer.LayMasked` walk the same masks in two
   places. Lay a cover through the placer, or give both one step that answers which blocks land.
