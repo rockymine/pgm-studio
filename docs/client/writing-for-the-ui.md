@@ -201,7 +201,7 @@ names, the code's own words stay off the screen too:
 |---|---|
 | pipeline, emitter, emit, emitted | the generator, generate, generated |
 | realize | build |
-| evaluator, finding | check, problem |
+| finding | problem |
 | knob | setting |
 | descriptor | layout code, JSON |
 | relief | terraform |

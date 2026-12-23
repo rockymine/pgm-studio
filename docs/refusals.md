@@ -172,8 +172,7 @@ nothing is the fault a setting must avoid.
 |---|---|
 | `GET /api/rules` | every rule: `{rule, family, owner, means, fix, category, concerns}`, with `stops` where the rule may refuse, and `level` and `levelSource` where set |
 | `GET /api/rules?family=PL`, `?rule=WL2`, `?concerns=objective` | the same rows, narrowed; a name nothing matches is an empty list |
-| `GET /api/rules/terms` | every evaluator term with the limit it is held to |
-| `GET /api/rules/criteria` | every criterion with its limits; `?measure=distance&format=text` is the one list of every kept distance |
+| `GET /api/rules/criteria` | every criterion with its limits and the rule it cites; `?measure=distance&format=text` is the one list of every kept distance |
 | `GET /api/glossary` | every word a rule and a screen uses |
 | `/rules` | the same rules for a person, by family, with each level and where it came from |
 

@@ -83,9 +83,20 @@ public static class Relations
     /// <summary>Whether no column of the first subject shares a side with a piece of the second's kind.</summary>
     public static Reading StandsApartFrom(Space space, Subject first, Subject second)
     {
+        if (space.Drawn) return Apart(space, first, second.Word!);
         var own = first.BlocksIn(space.Record);
         var touching = Distance.Beside(space.Record, first, Subject.Columns(space.Record, second.Word!));
         return new Reading(touching.Count == 0, Where: [.. touching.Select(cell => (cell.X, own[cell].Lowest, cell.Z))]);
+    }
+
+    private static Reading Apart(Space space, Subject first, string word)
+    {
+        if (StatedRoom.All(space).FirstOrDefault(room => room.Piece == first.Piece) is not { } own) return true;
+        var touched = StatedRoom.All(space).Where(room => room.Word == word && string.Equals(room.Team, own.Team, StringComparison.OrdinalIgnoreCase))
+            .Select(room => (Room: room, Shared: ShapeRelation.Of(own.Columns, room.Columns))).Where(beside => beside.Shared.SharesEdge).ToList();
+        return touched is not [var (room, shared), ..] ? true
+            : new Reading(false, Where: [.. own.Columns.Select(space.TopOf)], Subject: Subject.Region(own.Id), Against: Subject.Region(room.Id),
+                Says: $"its room shares {Wording.Count(shared.EdgeLength, "block")} of edge with the room of '{room.Id}'");
     }
 
     /// <summary>Whether a goal hangs over as much air as its float, or null where no float is asked.</summary>

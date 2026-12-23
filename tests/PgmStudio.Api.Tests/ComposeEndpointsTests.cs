@@ -1,3 +1,5 @@
+using LinqToDB;
+using LinqToDB.Async;
 using PgmStudio.Vocabulary;
 using System.Net;
 using System.Net.Http.Json;
@@ -11,7 +13,7 @@ namespace PgmStudio.Api.Tests;
 
 /// <summary>
 /// The browse feed's HTTP surface over the composed-board library: GET /api/compose reads a page of the
-/// boards the library holds, best score first, filters them as queries and ends where the library does, and
+/// boards the library holds, fewest complaints first, filters them as queries and ends where the library does, and
 /// composes nothing on request; POST /api/compose/map makes a map of the stored board a card names, labelled for the
 /// player count asked, as a sketch with a shape per box. Runs against <c>pgm_studio_test</c>; each test resets the
 /// schema and fills the few boards it reads with the library's own fill.
@@ -26,7 +28,7 @@ public sealed class ComposeEndpointsTests
     }
 
     [Test]
-    public async Task A_page_is_read_from_the_library_best_score_first_and_ends_where_the_library_does()
+    public async Task A_page_is_read_from_the_library_fewest_complaints_first_and_ends_where_the_library_does()
     {
         await ApiTestFactory.ResetSchemaAsync();
         await FillAsync("nano", 5);
@@ -43,9 +45,9 @@ public sealed class ComposeEndpointsTests
         await Assert.That(rest.End).IsTrue().Because("the library holds five boards and nothing is composed past them");
 
         var cards = first.Cards.Concat(rest.Cards).ToList();
-        var ordered = cards.OrderBy(card => card.Score).ThenBy(card => card.Descriptor.Seed).ToList();
+        var ordered = cards.OrderBy(card => card.Complaints!.Count).ThenBy(card => card.Descriptor.Seed).ToList();
         await Assert.That(cards.Select(card => card.Descriptor.Seed)).IsEquivalentTo(ordered.Select(card => card.Descriptor.Seed))
-            .Because("best score first, the seed breaking ties");
+            .Because("fewest complaints first, the seed breaking ties");
 
         var card = cards[0];
         await Assert.That(card.Svg).Contains("<svg");
@@ -152,11 +154,38 @@ public sealed class ComposeEndpointsTests
         await Assert.That(byWool!.Cards.All(card => card.Structure.Wools.Contains(family))).IsTrue();
         await Assert.That(byWool.Matching).IsEqualTo(census.Wools[family]);
 
-        var median = all.Cards.Select(card => card.Score).Order().ElementAt(all.Cards.Count / 2);
-        var byScore = await client.GetFromJsonAsync<ComposePage>(
-            $"/api/compose?players=16&symmetry=rot_180&count=48&maxScore={median.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
-        await Assert.That(byScore!.Cards.All(card => card.Score <= median)).IsTrue();
-        await Assert.That(byScore.Matching).IsEqualTo(all.Cards.Count(card => card.Score <= median));
+        var counts = all.Cards.Select(card => card.Complaints!.Count).ToList();
+        await Assert.That(counts).IsInOrder();
+        var median = counts[counts.Count / 2];
+        var few = await client.GetFromJsonAsync<ComposePage>($"/api/compose?players=16&symmetry=rot_180&count=48&maxComplaints={median}");
+        await Assert.That(few!.Cards.All(card => card.Complaints!.Count <= median)).IsTrue();
+        await Assert.That(few.Matching).IsEqualTo(counts.Count(count => count <= median));
+    }
+
+    /// <summary>A board carried over a migration has no count: it stands last until the next fill judges it from its stored layout.</summary>
+    [Test]
+    public async Task A_board_without_a_count_stands_last_and_the_next_fill_judges_it()
+    {
+        await ApiTestFactory.ResetSchemaAsync();
+        await FillAsync("micro", 4);
+        using var client = ApiTestFactory.Shared.CreateClient();
+        async Task<List<ComposeCard>> Feed() => [.. (await client.GetFromJsonAsync<ComposePage>("/api/compose?players=16&symmetry=rot_180&count=4"))!.Cards];
+        var before = await Feed();
+
+        await using (var db = new PgmDb(PgmDataOptions.ForConnectionString(ApiTestFactory.ConnectionString)))
+        {
+            var seed = before[0].Descriptor.Seed;
+            await db.ComposedBoards.Where(row => row.Seed == seed).Set(row => row.Complaints, (int?)null).Set(row => row.CardJson, """{"spend":null}""").UpdateAsync();
+            var unjudged = await Feed();
+            await Assert.That(unjudged[^1].Descriptor.Seed).IsEqualTo(seed);
+            await Assert.That(unjudged[^1].Complaints).IsNull();
+
+            await Assert.That(await ComposedBoardLibrary.JudgeAsync(new ComposedBoardStore(db))).IsEqualTo(1);
+        }
+
+        var after = await Feed();
+        await Assert.That(after.Select(card => card.Descriptor.Seed)).IsEquivalentTo(before.Select(card => card.Descriptor.Seed));
+        await Assert.That(after[0].Complaints).IsEquivalentTo(before[0].Complaints!);
     }
 
     /// <summary>The census the filter chips read counts every board the library holds for the band and symmetry,

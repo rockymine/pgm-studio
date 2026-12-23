@@ -7,7 +7,6 @@ using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Build.Composition;
 using PgmStudio.Build.Composition.Derive;
-using PgmStudio.Build.Composition.Evaluate;
 using PgmStudio.Build.Render;
 using PgmStudio.Build.Reading;
 using PgmStudio.Vocabulary;
@@ -16,26 +15,12 @@ using PgmStudio.Build.Sketch;
 namespace PgmStudio.Data.Compose;
 
 /// <summary>The rest of a library board's card, kept as its <c>card_json</c>.</summary>
-internal sealed record ComposedBoardExtras(
-    IReadOnlyList<string> HardTerms, IReadOnlyList<TermContribDto> TopSoft, LandSpendDto Spend);
+internal sealed record ComposedBoardExtras(IReadOnlyList<BoardComplaintDto>? Complaints, LandSpendDto Spend);
 
 /// <summary>A library board as a map is made from it: its layout, and its intent labelled for a player count.</summary>
 public sealed record ComposedBoardSketch(string Name, SketchLayout Layout, MapIntent Intent);
 
-/// <summary>
-/// The composed-board library the Generator page browses: <see cref="PerBand"/> boards for every size band and
-/// symmetry the feed offers, composed once per composer version, scored and stored with their cards, so a
-/// browse is a read and nothing is composed on request (<c>docs/tools/generator.md</c>).
-///
-/// <para>A board depends on the band rather than the player count: across one band's counts the same seed
-/// composes the same board, and only its label differs (<see cref="Composer.Label"/>). So a board is stored
-/// once per band, composed at the band's lowest count, and labelled with a caller's own count when it is shown
-/// or made into a map.</para>
-///
-/// <para>A board is stored as the sketch it is handed over as (<see cref="ComposedSketch"/>) — one shape per box,
-/// and the intent its markers compile to — beside the picture of the pieces the composer laid,
-/// which keeps each piece's role so a page can tint one.</para>
-/// </summary>
+/// <summary>The boards the Generator page browses: <see cref="PerBand"/> for each size band and symmetry, composed once per composer version.</summary>
 public static class ComposedBoardLibrary
 {
     /// <summary>How many boards the library holds for each size band and symmetry.</summary>
@@ -62,22 +47,11 @@ public static class ComposedBoardLibrary
         try { stages = Composer.ComposeStages(request); }
         catch (ComposeException) { return null; }
 
-        var profile = EvaluationProfile.Composer;
         var sketch = ComposedSketch.Of(stages);
         var layoutJson = JsonSerializer.Serialize(sketch.Layout, SketchLayout.Json);
-        var board = SketchMeasures.Context(layoutJson, sketch.Intent, request.Cell);
-        if (board is null) return null;
-        var evaluation = LayoutEvaluator.Evaluate(board, profile);
+        var complaints = Complaints(layoutJson, sketch.Intent, request.Cell);
         var summary = StructureSummary.Derive(stages.Unit);
-        var extras = new ComposedBoardExtras(
-            [.. evaluation.Terms.Where(term => term.Kind == TermKind.Hard && term.Violation is not null).Select(term => term.TermId)],
-            [
-                .. evaluation.Terms
-                    .Where(term => term.Kind == TermKind.Soft && term.Distance > 0)
-                    .Select(term => new TermContribDto(term.TermId, term.Violation?.RuleId ?? "", profile.Weight(term.TermId) * term.Distance))
-                    .OrderByDescending(term => term.Contribution).Take(3),
-            ],
-            Spend(stages));
+        var extras = new ComposedBoardExtras(complaints, Spend(stages));
 
         return new ComposedBoardRow
         {
@@ -86,7 +60,7 @@ public static class ComposedBoardLibrary
             Symmetry = symmetry,
             Cell = request.Cell,
             Seed = seed,
-            Score = evaluation.Score,
+            Complaints = complaints.Count,
             WoolCount = stages.Plan.Wools.Count,
             Wools = "," + string.Concat(summary.Wools.Select(family => StructureNames.Family(family) + ",")),
             Hub = StructureNames.Form(summary.Hub),
@@ -136,10 +110,35 @@ public static class ComposedBoardLibrary
             complete &= (await store.SeedsAsync(ComposerVersion.Current, band, symmetry, ComposeRequest.DefaultCell, ct)).Count >= PerBand;
         if (complete && await store.DeleteOtherVersionsAsync(ComposerVersion.Current, ct) is > 0 and var dropped)
             log($"deleted {dropped} boards other composer versions made");
+        if (await JudgeAsync(store, ct) is > 0 and var judged)
+            log($"counted the complaints of {judged} boards");
         if (await RedrawAsync(store, ct) is > 0 and var redrawn)
             log($"redrew the pictures of {redrawn} boards");
         return composed;
     }
+
+    /// <summary>Counts the complaints of every board without a count, and returns how many it judged.</summary>
+    public static async Task<int> JudgeAsync(ComposedBoardStore store, CancellationToken ct = default)
+    {
+        var unjudged = await store.UnjudgedAsync(ct);
+        foreach (var id in unjudged)
+        {
+            ct.ThrowIfCancellationRequested();
+            var row = await store.OfAsync(id, ct);
+            var intent = JsonSerializer.Deserialize<MapIntent>(row.IntentJson, MapArtifactStore.Json)!;
+            var complaints = Complaints(ProjectedLayout.Of(row.LayoutJson, intent), intent, row.Cell);
+            var extras = JsonSerializer.Deserialize<ComposedBoardExtras>(row.CardJson, Json)! with { Complaints = complaints };
+            await store.SetComplaintsAsync(id, complaints.Count, JsonSerializer.Serialize(extras, Json), ct);
+        }
+        return unjudged.Count;
+    }
+
+    private static List<BoardComplaintDto> Complaints(string layoutJson, MapIntent intent, int cell) =>
+    [
+        .. SketchMeasures.Failed(BoardReading.Space(layoutJson, intent, cell) ?? throw new InvalidOperationException("a library board builds no ground"), SketchMeasures.Asked)
+            .Where(judgement => judgement.Criterion.Verdict is not null)
+            .Select(judgement => new BoardComplaintDto(judgement.Criterion.Name, judgement.Raised().Rule, judgement.Says ?? "")),
+    ];
 
     /// <summary>Pixels a block takes on a library card.</summary>
     private const int CardPixels = 2;
@@ -170,9 +169,9 @@ public static class ComposedBoardLibrary
         var extras = JsonSerializer.Deserialize<ComposedBoardExtras>(row.CardJson, Json)!;
         return new ComposeCard(
             new ComposeRequestDto(players, Teams, row.Symmetry, row.Cell, row.Seed, row.ComposerVersion, ComposeDescriptor.CurrentSchema),
-            row.Score, row.WoolCount,
+            row.WoolCount,
             new StructureSummaryDto(Families(row.Wools), row.Hub, row.Frontline),
-            extras.HardTerms, extras.TopSoft, row.Svg, extras.Spend);
+            extras.Complaints, row.Svg, extras.Spend);
     }
 
     /// <summary>The sketch of <paramref name="row"/> a map is made from, labelled for <paramref name="players"/>

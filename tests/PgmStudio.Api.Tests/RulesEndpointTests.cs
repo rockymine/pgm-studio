@@ -249,7 +249,7 @@ public sealed class RulesEndpointTests
 
     /// <summary>
     /// <b>Every layout rule is raised by name.</b> A layout rule exists because a finding cites it, and the
-    /// three kinds of site that cite one — a plan validator lint, an evaluator term's <c>RuleId</c>, a
+    /// three kinds of site that cite one — a board check, a criterion's <c>Alias</c>, a
     /// producibility finding's <c>Cites</c> — reach it as <c>LayoutRules.Name</c>. So every constant is
     /// named somewhere in <c>src/</c> outside its own file, and no layout id is spelled as a bare string
     /// literal, which is a citation the compiler cannot follow.

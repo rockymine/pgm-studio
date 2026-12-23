@@ -10,10 +10,10 @@ namespace PgmStudio.Data.Compose;
 /// <paramref name="Frontlines"/> take any one of the forms named.</summary>
 public sealed record ComposedBoardQuery(
     string ComposerVersion, string Band, string Symmetry,
-    double? MaxScore = null, IReadOnlyList<int>? WoolCounts = null,
+    int? MaxComplaints = null, IReadOnlyList<int>? WoolCounts = null,
     IReadOnlyList<string>? Wools = null, IReadOnlyList<string>? Hubs = null, IReadOnlyList<string>? Frontlines = null);
 
-/// <summary>The composed-board library's rows (<see cref="ComposedBoardRow"/>): read in pages best score first,
+/// <summary>The composed-board library's rows (<see cref="ComposedBoardRow"/>): read in pages fewest complaints first,
 /// seed breaking ties, and written by <see cref="ComposedBoardLibrary.FillAsync"/>.</summary>
 public sealed class ComposedBoardStore(PgmDb db)
 {
@@ -24,7 +24,7 @@ public sealed class ComposedBoardStore(PgmDb db)
     {
         var rows = Matching(query);
         var matching = await rows.CountAsync(ct);
-        var page = await rows.OrderBy(row => row.Score).ThenBy(row => row.Seed)
+        var page = await rows.OrderBy(row => row.Complaints == null).ThenBy(row => row.Complaints).ThenBy(row => row.Seed)
             .Skip(from).Take(count).ToListAsync(ct);
         return (page, matching);
     }
@@ -33,7 +33,7 @@ public sealed class ComposedBoardStore(PgmDb db)
     {
         var rows = db.ComposedBoards.Where(row => row.ComposerVersion == query.ComposerVersion
                                                   && row.Band == query.Band && row.Symmetry == query.Symmetry);
-        if (query.MaxScore is double maxScore) rows = rows.Where(row => row.Score <= maxScore);
+        if (query.MaxComplaints is { } most) rows = rows.Where(row => row.Complaints <= most);
         if (query.WoolCounts is { Count: > 0 })
         {
             var counts = query.WoolCounts.ToArray();
@@ -108,6 +108,17 @@ public sealed class ComposedBoardStore(PgmDb db)
     /// <summary>Every board's id.</summary>
     public Task<List<long>> IdsAsync(CancellationToken ct = default) =>
         db.ComposedBoards.OrderBy(row => row.Id).Select(row => row.Id).ToListAsync(ct);
+
+    /// <summary>The boards whose complaints were never counted, by id.</summary>
+    public Task<List<long>> UnjudgedAsync(CancellationToken ct = default) =>
+        db.ComposedBoards.Where(row => row.Complaints == null).OrderBy(row => row.Id).Select(row => row.Id).ToListAsync(ct);
+
+    /// <summary>One board by its id.</summary>
+    public Task<ComposedBoardRow> OfAsync(long id, CancellationToken ct = default) => db.ComposedBoards.FirstAsync(row => row.Id == id, ct);
+
+    /// <summary>Stores how many complaints a board has, with the card that lists them.</summary>
+    public Task<int> SetComplaintsAsync(long id, int complaints, string cardJson, CancellationToken ct = default) =>
+        db.ComposedBoards.Where(row => row.Id == id).Set(row => row.Complaints, complaints).Set(row => row.CardJson, cardJson).UpdateAsync(ct);
 
     /// <summary>One board's stored layout, intent and picture.</summary>
     public async Task<(string LayoutJson, string IntentJson, string Svg)?> PictureSourceAsync(long id, CancellationToken ct = default) =>

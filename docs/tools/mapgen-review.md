@@ -28,7 +28,7 @@ log posts that stand the full height, the bottom two cobble and andesite mixed" 
 a building and never to a board. The surfaces exist — the tool documents beside this file describe them and
 `/api/openapi/v1.json` names every route — and
 nothing above needs a capability that has not been built. What it needs is an author that knows the surfaces
-it is touching. An MCP head would make it a first-class loop with the validator and evaluator answering in
+it is touching. An MCP head would make it a first-class loop with the checks answering in
 rule ids, and nothing is building one, but the shortfall today is not the machinery.
 
 **It is a reviewed loop, not a single shot.** Iterations are expected: a pass is produced, a human reads it

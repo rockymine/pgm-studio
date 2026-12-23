@@ -170,9 +170,9 @@
                 <div class="rules-d-sec">
                   <h3 class="section-title">Measured as</h3>
                   <div class="rules-terms">
-                    @foreach (var term in measured)
+                    @foreach (var criterion in measured)
                     {
-                      <span><b>@RuleWords.TermLabel(term.Term)</b> @RuleWords.LimitText(term)</span>
+                      <span>@criterion.Asks <b>@string.Join(", ", criterion.Limits.Select(limit => limit.Words))</b></span>
                     }
                   </div>
                 </div>

@@ -139,7 +139,7 @@ public sealed class SketchBoardCheckTests
         await Assert.That(SketchBoardCheck.Check(layout, intent).Select(finding => finding.Rule))
             .DoesNotContain(LayoutRules.WoolRoomTouchesSpawn).Because("a room inside the spawn's room shares no edge with it");
         await Assert.That(SketchBoardCheck.Check(layout, beside).Single(finding => finding.Rule == LayoutRules.WoolRoomTouchesSpawn).Message)
-            .Contains("shares 10 blocks of edge with the room of spawn 'spawn-red'");
+            .Contains("shares 10 blocks of edge with the room of 'spawn-red'");
     }
 
     [Test]

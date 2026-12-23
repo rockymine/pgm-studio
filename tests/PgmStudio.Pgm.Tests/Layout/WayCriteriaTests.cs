@@ -1,12 +1,12 @@
-using PgmStudio.Build.Composition.Evaluate;
 using PgmStudio.Criteria;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
+using PgmStudio.Measures;
 using PgmStudio.Tests;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
-namespace PgmStudio.Pgm.Tests.Evaluate;
+namespace PgmStudio.Pgm.Tests.Layout;
 
 /// <summary>The criteria on the walks between the wools, spawns and crossings of a board.</summary>
 public sealed class WayCriteriaTests
@@ -22,10 +22,10 @@ public sealed class WayCriteriaTests
     // A straight lane 10 blocks wide and 50 long, on a board with no symmetry.
     private static TestBoard Lane() => new TestBoard("none").Land(0, 0, 10, 50, 9);
 
-    private static EvalContext Context(TestBoard board, int cell = 5) => BoardTestSupport.SketchContext(board, cell);
+    private static Space Context(TestBoard board, int cell = 5) => BoardTestSupport.DrawnSpace(board, cell);
 
-    private static double? Measured(EvalContext board, Criterion criterion) =>
-        Judge.Ask(board.Space, criterion with { Limits = [new Limit("test", -2, -1, criterion.Limits[0].Unit)] }).SingleOrDefault()?.Measured;
+    private static double? Measured(Space board, Criterion criterion) =>
+        Judge.Ask(board, criterion with { Limits = [new Limit("test", -2, -1, criterion.Limits[0].Unit)] }).SingleOrDefault()?.Measured;
 
     [Test]
     public async Task The_wools_of_a_team_are_compared_by_their_walks_to_its_spawn()
@@ -34,14 +34,14 @@ public sealed class WayCriteriaTests
             .Wool(LaneRoom, new Pt(5, 9, 22.5), "red").Wool(LaneRoom, new Pt(5, 9, 47.5), "orange"));
         await Assert.That(Measured(uneven, LayoutCriteria.WoolSpawnSpread)).IsEqualTo(25);
         await Assert.That(Measured(uneven, LayoutCriteria.WoolSpawnRatio)!.Value).IsEqualTo(2.25).Within(1e-9);
-        await Assert.That(CriteriaCatalogue.Judge(uneven.Space, LayoutCriteria.WoolSpawnRatio).Single().Met).IsFalse();
+        await Assert.That(CriteriaCatalogue.Judge(uneven, LayoutCriteria.WoolSpawnRatio).Single().Met).IsFalse();
         foreach (var criterion in new[] { LayoutCriteria.FarthestWoolFromCrossing, LayoutCriteria.WoolCrossingRatio, LayoutCriteria.WoolFrontBalance })
-            await Assert.That(CriteriaCatalogue.Judge(uneven.Space, criterion)).IsEmpty().Because("the board has no crossing");
+            await Assert.That(CriteriaCatalogue.Judge(uneven, criterion)).IsEmpty().Because("the board has no crossing");
 
         var even = Context(Lane().Spawn(LaneRoom, new Pt(5, 9, 25), 180, Side.North)
             .Wool(LaneRoom, new Pt(5, 9, 5), "red").Wool(LaneRoom, new Pt(5, 9, 45), "orange"));
         await Assert.That(Measured(even, LayoutCriteria.WoolSpawnRatio)).IsEqualTo(1);
-        await Assert.That(CriteriaCatalogue.Judge(even.Space, LayoutCriteria.WoolSpawnRatio).Single().Met).IsTrue();
+        await Assert.That(CriteriaCatalogue.Judge(even, LayoutCriteria.WoolSpawnRatio).Single().Met).IsTrue();
     }
 
     [Test]
@@ -55,8 +55,8 @@ public sealed class WayCriteriaTests
                 Wools = [intent.Wools![0], intent.Wools[1] with { Owner = "other" }],
             }));
 
-        await Assert.That(CriteriaCatalogue.Judge(board.Space, LayoutCriteria.WoolSpawnSpread)).IsEmpty();
-        await Assert.That(Judge.Ask(board.Space, LayoutCriteria.WoolSpawnRatio).Select(judged => judged.Met)).IsEquivalentTo([true, true]);
+        await Assert.That(CriteriaCatalogue.Judge(board, LayoutCriteria.WoolSpawnSpread)).IsEmpty();
+        await Assert.That(Judge.Ask(board, LayoutCriteria.WoolSpawnRatio).Select(judged => judged.Met)).IsEquivalentTo([true, true]);
     }
 
     [Test]
@@ -76,7 +76,7 @@ public sealed class WayCriteriaTests
     [Test]
     public async Task A_teaching_board_meets_every_criterion_on_its_wools()
     {
-        var space = BoardTestSupport.SketchFixture("isolated-spawn").Space;
+        var space = BoardTestSupport.FixtureSpace("isolated-spawn");
         foreach (var criterion in OfWools.Append(LayoutCriteria.SharedAttackWay))
             await Assert.That(Judge.Ask(space, criterion).Select(judged => judged.Met)).IsEquivalentTo([true]).Because(criterion.Name);
     }
@@ -88,10 +88,10 @@ public sealed class WayCriteriaTests
         var spur = Context(Lane().Land(10, 10, 50, 40, 9).Spawn(LaneRoom, new Pt(5, 9, 2.5), 270, Side.East).Wool(LaneRoom, new Pt(5, 9, 47.5)));
 
         await Assert.That(Measured(spent, LayoutCriteria.GroundOffWays)).IsEqualTo(0);
-        var off = CriteriaCatalogue.Judge(spur.Space, LayoutCriteria.GroundOffWays).Single();
+        var off = CriteriaCatalogue.Judge(spur, LayoutCriteria.GroundOffWays).Single();
         await Assert.That(off.Met).IsFalse();
         await Assert.That(off.Where.All(block => block.X >= 10)).IsTrue();
-        await Assert.That(CriteriaCatalogue.Judge(Context(Lane()).Space, LayoutCriteria.GroundOffWays)).IsEmpty().Because("the board states no goal");
+        await Assert.That(CriteriaCatalogue.Judge(Context(Lane()), LayoutCriteria.GroundOffWays)).IsEmpty().Because("the board states no goal");
     }
 
     // A lane from the crossing to a spawn, its wool room beside the lane, turned half round for the other team.
@@ -114,6 +114,6 @@ public sealed class WayCriteriaTests
         await Assert.That(own!.Value).IsLessThan(one.Value);
 
         var alone = Context(Lane().Spawn(LaneRoom, new Pt(5, 9, 2.5), 180, Side.North).Wool(LaneRoom, new Pt(5, 9, 47.5)));
-        await Assert.That(CriteriaCatalogue.Judge(alone.Space, LayoutCriteria.SharedAttackWay)).IsEmpty().Because("no team attacks");
+        await Assert.That(CriteriaCatalogue.Judge(alone, LayoutCriteria.SharedAttackWay)).IsEmpty().Because("no team attacks");
     }
 }

@@ -54,7 +54,6 @@ src/PgmStudio.Build/Composition/Boards/Refinement.cs	Refinement.RoomsOf	1
 src/PgmStudio.Build/Composition/Boards/Refinement.cs	Refinement.ShapeIds	2
 src/PgmStudio.Build/Composition/Boards/Refinement.cs	Refinement.Things	1
 src/PgmStudio.Build/Composition/Boards/ComposedSketch.cs	ComposedSketch	1
-src/PgmStudio.Build/Composition/Composer.cs	Composer.Gate	1
 src/PgmStudio.Build/Composition/ComposerFingerprint.cs	ComposerFingerprint.SketchText	2
 src/PgmStudio.Build/Paint/MapPaint.cs	MapPaint.Over	1
 src/PgmStudio.Build/Reading/BiomeScope.cs	BiomeScope.FieldOf	1

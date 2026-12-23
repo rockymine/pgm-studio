@@ -100,6 +100,15 @@ public static class LayoutCriteria
     public static readonly Criterion WoolOffCrossing = Walk("woolOffCrossing", "The wool nearest to the crossing of a composed board is at least 59 blocks of walk from it.",
         PieceKinds.WoolRoom, MeasureValue.Least, BoardRegions.Crossing, Limit.Least("wool to crossing", 59, MeasureUnit.Blocks), LayoutRules.WoolFrontFloor);
 
+    /// <summary>The nearest wool is at least 20 blocks of walk from its team's spawn.</summary>
+    public static readonly Criterion WoolOffSpawn = Walk("woolOffSpawn", "The wool nearest to its team's spawn is at least 20 blocks of walk from it.",
+        PieceKinds.WoolRoom, MeasureValue.Least, OwnSpawn, Limit.Least("wool to own spawn", 20, MeasureUnit.Blocks), LayoutRules.WoolSpawnFloor);
+
+    /// <summary>The middle zone keeps 10 blocks to every wool's room.</summary>
+    public static readonly Criterion MiddleZoneOffWoolRooms = Complaint("middleZoneOffWoolRooms", "The middle zone comes no nearer than 10 blocks to a wool's room.",
+        new MeasureAsked(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Least, MeasuredPlaces.Room), Limit.Least("middle zone to wool room", BuildZoneCriteria.WoolClearance, MeasureUnit.Blocks),
+        LayoutRules.MidZoneNearWool) with { Subject = Subject.Region(BoardRegions.MiddleZone), Against = PieceKinds.WoolRoom };
+
     /// <summary>The nearest wool is 22 to 147 blocks of walk from the crossing.</summary>
     public static readonly Criterion WoolFromCrossing = Walk("woolFromCrossing", "The wool nearest to the crossing is 22 to 147 blocks of walk from it.",
         PieceKinds.WoolRoom, MeasureValue.Least, BoardRegions.Crossing, new Limit("wool to crossing", 22, 147, MeasureUnit.Blocks), LayoutRules.WoolFrontDistance);
@@ -138,7 +147,7 @@ public static class LayoutCriteria
         LandMeetsByEdge, CrossingCount, SharedSteppingStones, TeamSteppingStones, TeamSideCuts, HoleCount, FrontLineCount,
         FrontLineWidth, LaneWidth, LaneLength, MiddleZoneWidth, MiddleZoneLength,
         FrontLineNarrow, FrontLineShare, HoleWidth, TeamGapWidth, VoidHop, CorridorWidth, ApproachWallMouth,
-        SpawnFromCrossing, WoolOffCrossing, WoolFromCrossing, FarthestWoolFromCrossing, WoolCrossingRatio,
+        SpawnFromCrossing, WoolOffCrossing, WoolOffSpawn, MiddleZoneOffWoolRooms, WoolFromCrossing, FarthestWoolFromCrossing, WoolCrossingRatio,
         WoolSpawnRatio, WoolSpawnSpread, WoolFrontBalance, GroundOffWays, SharedAttackWay,
     ];
 

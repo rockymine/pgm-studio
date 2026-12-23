@@ -136,7 +136,7 @@ builder.Services.SwaggerDocument(o =>
         tags[nameof(Area.Library)] = "The shared libraries: themes, styles, house parts, props and the terrain words. docs/tools/library.md.";
         tags[nameof(Area.Notes)] = "Notes an author leaves on a map, and handing them to an agent.";
         tags[nameof(Area.Access)] = "Who may write: signing in, the whitelist and tokens. docs/access.md.";
-        tags[nameof(Area.Rules)] = "Every rule a finding can cite, its level, and the evaluator terms. docs/refusals.md.";
+        tags[nameof(Area.Rules)] = "Every rule a finding can cite, its level, and the criteria. docs/refusals.md.";
         tags[nameof(Area.Studio)] = "What the studio says about itself: health, the glossary, the objective words and the Python kit.";
     };
 });

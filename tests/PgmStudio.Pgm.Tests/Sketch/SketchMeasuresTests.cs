@@ -1,15 +1,12 @@
-using PgmStudio.Build.Composition.Derive;
-using PgmStudio.Build.Composition.Evaluate;
+using PgmStudio.Build.Composition;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Sketch;
+using PgmStudio.Criteria;
 
 namespace PgmStudio.Pgm.Tests.Sketch;
 
-/// <summary>
-/// The evaluator's measures read off the ground a sketch builds — the board's structure and the walks between its
-/// markers. Every term answers a checked-in sketch, a layout and an intent, and a measure outside its band is a
-/// complaint carrying its number.
-/// </summary>
+/// <summary>The criteria read off the ground a sketch builds: each answers a checked-in sketch, and one it fails is a
+/// complaint with its number.</summary>
 public sealed class SketchMeasuresTests
 {
     private static (string Layout, PgmStudio.Intent.MapIntent Intent) Sketch(string name)
@@ -19,14 +16,14 @@ public sealed class SketchMeasuresTests
     }
 
     [Test]
-    public async Task Every_hard_term_answers_a_board_read_off_no_plan()
+    public async Task Every_criterion_answers_every_checked_in_sketch()
     {
         foreach (var seed in Directory.GetFiles(BoardTestSupport.FixtureDir(), "*.layout.json").Select(Path.GetFileName).Order())
         {
             var (layout, intent) = Sketch(seed!.Replace(".layout.json", ""));
-            if (SketchMeasures.Context(layout, intent) is not { } sketched) continue;
-            foreach (var term in LayoutEvaluator.AllTerms.Where(term => term.Kind == TermKind.Hard))
-                await Assert.That(() => term.Measure(sketched)).ThrowsNothing().Because($"{term.Id} on {seed}");
+            if (BoardReading.Space(layout, intent) is not { } space) continue;
+            foreach (var criterion in SketchMeasures.Asked.Union(BoardGate.Asked))
+                await Assert.That(() => Judge.Ask(space, criterion)).ThrowsNothing().Because($"{criterion.Name} on {seed}");
         }
     }
 

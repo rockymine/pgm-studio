@@ -33,8 +33,11 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
         (Record, World, Ground, Regions, Standing, Surface, Mirror, Uneditable, Board, Layout, taken) =
         (other.Record, other.World, other.Ground, other.Regions, other.Standing, other.Surface, other.Mirror, other.Uneditable, other.Board, other.Layout, []);
 
+    /// <summary>Whether the board is only drawn, with nothing of it built.</summary>
+    public bool Drawn => World is null && Board is not null;
+
     /// <summary>The intent with every team's image of what one team states, or an empty intent where none is given.</summary>
-    public MapIntent Stated => stated ??= SymmetryExpander.Expand(Standing?.Intent ?? new MapIntent());
+    public MapIntent Stated => stated ??= PieceNames.Assign(SymmetryExpander.Expand(Standing?.Intent ?? new MapIntent()));
 
     /// <summary>The teams the intent states, else those its spawns name.</summary>
     public IReadOnlyList<string> Teams => Once(nameof(Teams), () => (IReadOnlyList<string>)(Stated.Teams is { Count: > 0 } teams
@@ -84,6 +87,7 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
             ? (Board ?? []).Where(region => region.Word == asked.Word).Select(region => region.Subject)
         : asked.Kind == SubjectKind.Region && Array.IndexOf(LayoutRoles.All, asked.Word) >= 0 ? Layout?.Named(asked.Word!) ?? []
         : asked.Kind != SubjectKind.Piece ? [asked]
+        : Drawn ? Stood.Where(thing => asked.Piece is { } one ? thing.Subject.Piece == one : thing.Word == asked.Word).Select(thing => thing.Subject)
         : (asked.Piece is { } one ? [one] : Things.Where(thing => asked.Word is { } kind ? thing.Kind == kind : !thing.OfTheGround))
             .Select(thing => new Subject(thing, asked.Part)).Where(subject => subject.BlocksIn(Record).Count > 0 && !(asked.NotUnder is { } over && Cover.Roofs(Record, subject, over)));
 
@@ -92,7 +96,7 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
     [
         .. (Stated.Destroyables ?? []).Select(goal => (Goal: new Subject(goal.Stamp, StampParts.Body), goal.Owner))
             .Concat((Stated.Cores ?? []).Select(goal => (Goal: new Subject(goal.Stamp, StampParts.Casing), goal.Owner)))
-            .Where(goal => goal.Goal.BlocksIn(Record).Count > 0),
+            .Where(goal => Drawn || goal.Goal.BlocksIn(Record).Count > 0),
     ]);
 
     /// <summary>Every goal, spawn, wool and score box a player can stand at.</summary>
@@ -102,7 +106,7 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
     /// <summary>Every goal, spawn, wool and score box, with the place a player stands at it or null.</summary>
     public IReadOnlyList<Stood> Stood => Once(nameof(Stood), () => (IReadOnlyList<Stood>)
         [
-            .. Goals.Select(goal => new Stood(goal.Goal, PlayRegions.Goal, goal.Team, PlayRole.Goal, SeatOf(goal.Goal), [.. Extent.Box(Record, goal.Goal)!.Value.Blocks()])),
+            .. Goals.Select(goal => Drawn ? At(goal.Goal, PlayRegions.Goal, goal.Team, PlayRole.Goal, AnchorOf(goal.Goal)) : new Stood(goal.Goal, PlayRegions.Goal, goal.Team, PlayRole.Goal, SeatOf(goal.Goal), [.. Extent.Box(Record, goal.Goal)!.Value.Blocks()])),
             .. Stated.Spawns.Select(spawn => At(spawn.Stamp, PieceKinds.Spawn, spawn.Team, PlayRole.Start, Standing!.PointOf(spawn))),
             .. (Stated.Wools ?? []).Select(wool => At(wool.Stamp, PieceKinds.WoolRoom, wool.Owner, PlayRole.Goal, Standing!.PointOf(wool))),
             .. (Stated.ControlPoints ?? []).Select(point => At(point.Stamp, PieceKinds.ControlPoint, "", PlayRole.Goal,
@@ -124,7 +128,10 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
                Ground is { } ground ? Walk.SeatBy(BlockCuboid.FromLast(block.X, block.Y, block.Z, block.X, block.Y, block.Z), ground) : null, [block]),
     ]);
 
-    private Stood At(PieceId piece, string word, string team, PlayRole role, Pt point)
+    private Pt AnchorOf(Subject goal) => (Stated.Destroyables ?? []).Select(stated => (stated.Stamp, stated.Anchor)).Concat((Stated.Cores ?? []).Select(stated => (stated.Stamp, stated.Anchor)))
+        .First(stated => stated.Stamp == goal.Piece).Anchor;
+
+    private Stood At(Subject piece, string word, string team, PlayRole role, Pt point)
     {
         var (x, y, z) = BlockHolding(point);
         var seat = SeatNear(point);

@@ -23,8 +23,6 @@ src/PgmStudio.Api/Services/SketchFinishWrite.cs	SketchFinishWrite.Root(string?)	
 src/PgmStudio.Api/Services/SketchThemeWrite.cs	SketchThemeWrite.Root(string?)	1
 src/PgmStudio.Api/Services/WorldFolderImport.cs	WorldFolderImport.Refuse(int,string,string,string,string?)	1
 src/PgmStudio.Api/Services/WorldUrlImport.cs	WorldUrlImport.Refuse(int,string,string,string,string?)	1
-src/PgmStudio.Build/Composition/Evaluate/Terms/GoalTerms.cs	GoalSpawnDistance.Subjects(EvalContext)	1
-src/PgmStudio.Build/Composition/Evaluate/Terms/GoalTerms.cs	GoalSpawnRatio.Subjects(EvalContext)	1
 src/PgmStudio.Build/Painting/BiomeField.cs	BiomeHash.Of(IEnumerable<byte>)	1
 src/PgmStudio.Build/Painting/PatternNames.cs	PatternNames.Unique(string,ISet<string>)	1
 src/PgmStudio.Build/Painting/SnowCover.cs	SnowCover.Neighbours((intX,intZ))	1

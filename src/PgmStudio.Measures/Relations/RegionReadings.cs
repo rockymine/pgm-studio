@@ -26,6 +26,14 @@ internal static class RegionReadings
             Says: $"it meets {string.Join(" and ", met.Zip(at, (other, column) => $"{other.Subject} at ({column.X}, {column.Z})"))} at a corner only")];
     }
 
+    internal static IEnumerable<Reading>? OffRooms(Space space, Subject subject, Other against)
+    {
+        if (space.Board!.FirstOrDefault(region => region.Subject == subject) is not { } own) return null;
+        return StatedRoom.All(space).Where(room => room.Word == against.Word).Select(room => (Room: room, ShapeRelation.Of(own.Columns, room.Columns).Gap))
+            .Select(near => new Reading(Value: near.Gap, Where: [.. near.Room.Columns.Select(space.TopOf)], Subject: Subject.Region(near.Room.Id),
+                Says: $"{own.Subject} comes {Wording.Count(near.Gap, "block")} from the room of '{near.Room.Id}'"));
+    }
+
     internal static IEnumerable<Reading>? Teams(Space space, Subject subject, Other? against, int broken) =>
         space.Teams.Count > 0 ? [new(Value: space.Teams.Count, Says: $"{space.Teams.Count} teams")] : null;
 
