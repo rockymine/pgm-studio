@@ -21,7 +21,7 @@ public static class VoidCover
             .Select(column => new Column(column.X, column.Z)).Where(column => !besides.Contains(column))).Components(),
     ];
 
-    /// <summary>For each layer of the ground, its lowest blocks that stand over void; a column under the roof of an underground section is left out.</summary>
+    /// <summary>The lowest blocks of each layer of ground that stand over void, none of them under an underground roof.</summary>
     public static IReadOnlyList<(StatedLayer Layer, IReadOnlyList<BlockPlace> OverVoid)> Unmarked(VoxelWorld world, StatedLayout stated)
     {
         var roofed = (stated.Enclosures ?? []).SelectMany(enclosure => enclosure.Slab.Keys).ToHashSet();

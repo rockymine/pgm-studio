@@ -7,7 +7,7 @@ namespace PgmStudio.Measures;
 /// <summary>The bedrock and the fill that close an underground section in.</summary>
 public static class EnclosureRims
 {
-    /// <summary>The blocks of its ring and slab that are no bedrock, and those of its fill that are air, over the courses of its hall.</summary>
+    /// <summary>Beside its hall, the ring and slab blocks that are no bedrock and the fill blocks that are air.</summary>
     public static (IReadOnlyList<BlockRead> Bare, IReadOnlyList<BlockRead> Open) Missing(VoxelWorld world, StatedEnclosure enclosure)
     {
         var slab = enclosure.Slab.Select(column => new BlockPlace(column.Key.X, column.Value, column.Key.Z));

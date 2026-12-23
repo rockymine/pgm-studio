@@ -8,7 +8,7 @@ namespace PgmStudio.Measures;
 /// <summary>What is wrong with the platform under one goal.</summary>
 /// <param name="Plate">Where its plate belongs.</param>
 /// <param name="Bare">The blocks of the plate that are no bedrock.</param>
-/// <param name="Hollow">The blocks of air or fluid between the plate and the top of the ground.</param>
+/// <param name="Hollow">The blocks of air or fluid in the ground over the plate.</param>
 public sealed record Platform(BlockCuboid Plate, IReadOnlyList<BlockRead> Bare, IReadOnlyList<BlockRead> Hollow);
 
 /// <summary>The bedrock plate under a goal that floats, and the ground over it.</summary>

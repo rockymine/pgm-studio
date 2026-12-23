@@ -27,13 +27,13 @@ public sealed record StatedRect(string Role, ColumnRect Rect, bool AlongX = fals
 
 /// <summary>The ground of one layer.</summary>
 /// <param name="Name">The layer's id.</param>
-/// <param name="Lowest">The lowest course of the layer in each column it has ground in.</param>
+/// <param name="Lowest">Its lowest course in each of its columns.</param>
 /// <param name="OfAPiece">Whether a piece other than the ground was laid under it.</param>
 public sealed record StatedLayer(string Name, IReadOnlyDictionary<Column, int> Lowest, bool OfAPiece = false);
 
 /// <summary>An underground section, one image of it.</summary>
 /// <param name="Id">Its id, which every image shares.</param>
-/// <param name="Hall">The courses of its hall, from its lowest floor to under its roof.</param>
+/// <param name="Hall">The courses between its lowest floor and its roof.</param>
 /// <param name="Ring">The columns of its bedrock ring.</param>
 /// <param name="Fill">The columns of ground between the ring and the hall.</param>
 /// <param name="Slab">The course of the roof's slab in each column under it.</param>
