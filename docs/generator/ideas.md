@@ -305,8 +305,8 @@ layout as the board that shows the over-warning is gone. They build on
   build regions do. Lands with `G285`'s one measure if that comes
   first. `docs/generator/rules-history.md`.
 
-- **G287 — A corridor is its size band's width.** `G2` is three numbers today: the size band's text, 10 blocks in
-  the sketch check (`LayoutCriteria.CorridorWidth`) and the composer's contact kinds. It is the composer's band width, a
+- **G287 — A corridor is its size band's width.** `G2` is two numbers today: the size band's text, 10 blocks in
+  the sketch check (`LayoutCriteria.CorridorWidth`). It is the composer's band width, a
   multiple of 4: 8, 12, 16, 20, for generated wool layouts. What `G2` asks of a build region is open too: `CorridorWidth`
   measures every entry in `zones` on its shorter side, while a region is cut against the front lines it lies
   between, so widening one moves it off them, and a mid region too thin says the front lines are too short

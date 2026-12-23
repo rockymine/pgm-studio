@@ -81,7 +81,7 @@ public static class CompoundEmitter
         return new Compound(
         [
             new(bar, CompoundParts.Bar),
-            .. arms.Select(arm => new Piece(
+            .. arms.Select(arm => new FormRect(
                 RectLayout.Lay(bar, new EdgeSpan(Side.South, new Span(arm.Start, arm.Start + arm.Width)), arm.Length), CompoundParts.Leg)),
         ], []);
     }
@@ -130,7 +130,7 @@ public static class CompoundEmitter
         var ox = ext / 2;                                         // loop offset — centred on the overhang
         var w = loopW + ext;
         var loop = RingWallRects(walls, ox, 0, loopW, ringH);
-        var pieces = new List<Piece>
+        var pieces = new List<FormRect>
         {
             new(ColumnRect.FromSize(0, ringH - walls.Bottom, w, walls.Bottom), CompoundParts.Bar),
             new(loop.Top, CompoundParts.Bar),                        // loop top bar
@@ -195,7 +195,7 @@ public static class CompoundEmitter
         // built bay-opening-DOWN (the shared bar on top, the L's foot part of it), so the hub's vertical flip turns
         // the open side toward the front — the branch convention, so a docking frontline seals the bay into a hole
         var ring = RingWallRects(walls, 0, 0, ringW, ringH);
-        var pieces = new List<Piece>
+        var pieces = new List<FormRect>
         {
             new(ColumnRect.FromSize(0, 0, w, walls.Top), CompoundParts.Bar),
             new(ring.Bottom, CompoundParts.Bar),                           // ring bottom bar
@@ -218,7 +218,7 @@ public static class CompoundEmitter
         int hw = hole > 0 ? hole : laneWidth, gp = gap > 0 ? gap : laneWidth;
         int l0 = 0, l1 = laneWidth + hw, l2 = 2 * laneWidth + hw + gp, l3 = 3 * laneWidth + hw + gp + hw;
         int w = l3 + laneWidth, legH = h - 2 * laneWidth, inner = laneWidth;
-        var pieces = new List<Piece>
+        var pieces = new List<FormRect>
         {
             new(ColumnRect.FromSize(0, h - laneWidth, w, laneWidth), CompoundParts.Bar),
             new(ColumnRect.FromSize(l0, 0, 2 * laneWidth + hw, laneWidth), CompoundParts.Bar),
@@ -239,7 +239,7 @@ public static class CompoundEmitter
         new("hole", ColumnRect.FromSize(x, z, w, h), null, [CompoundParts.Bar, CompoundParts.Bar, CompoundParts.Leg, CompoundParts.Leg]);
 
     // the four bars of a rectangular ring at (x, z), size w×h — top/bottom bars, left/right legs.
-    private static List<Piece> RingPieces(RingWalls walls, int x, int z, int w, int h)
+    private static List<FormRect> RingPieces(RingWalls walls, int x, int z, int w, int h)
     {
         var r = RingWallRects(walls, x, z, w, h);
         return

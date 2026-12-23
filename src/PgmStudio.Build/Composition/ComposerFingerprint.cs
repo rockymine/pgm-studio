@@ -2,7 +2,6 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using PgmStudio.Build.Sketch;
 using PgmStudio.Geom;
 
 namespace PgmStudio.Build.Composition;
@@ -67,14 +66,8 @@ public static class ComposerFingerprint
         return new ComposerFingerprintFile(ComposerVersion.Current, boards);
     }
 
-    /// <summary>The sketch a composed board is handed over as, layout then intent, in the one serialization the
-    /// digest reads.</summary>
-    public static string SketchText(ComposedStages stages)
-    {
-        var sketch = ComposedSketch.Of(stages);
-        return JsonSerializer.Serialize(sketch.Layout, SketchLayout.Json) + "\n"
-            + JsonSerializer.Serialize(sketch.Intent, SketchLayout.Json);
-    }
+    /// <summary>The sketch of a composed board as the digest reads it.</summary>
+    public static string SketchText(ComposedStages stages) => ComposedSketch.Of(stages).Text();
 
     private static string Digest(string sketchText) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(sketchText)))[..16];

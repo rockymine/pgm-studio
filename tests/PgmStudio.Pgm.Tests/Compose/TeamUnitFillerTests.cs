@@ -19,10 +19,10 @@ public class TeamUnitFillerTests
 
         await Assert.That(unit.SpawnFacing).IsEqualTo(SpawnFacings.Front);
         await Assert.That(unit.Wools.Count).IsEqualTo(1);
-        await Assert.That(unit.Pieces.Where(piece => piece.Box.Role == TeamRoles.Spawn).All(piece => piece.Rect.Width == 4)).IsTrue();
-        await Assert.That(unit.Pieces.Where(piece => piece.Box.Role == TeamRoles.Wool).All(piece => piece.Rect.Depth == 2)).IsTrue();
-        await Assert.That(unit.Pieces.Select(piece => piece.Id)).Contains(unit.Spawn.Piece);
-        await Assert.That(unit.Pieces.Select(piece => piece.Id)).Contains(unit.Wools[0].Piece);
+        await Assert.That(unit.Rects.Where(piece => piece.Box.Role == TeamRoles.Spawn).All(piece => piece.Rect.Width == 4)).IsTrue();
+        await Assert.That(unit.Rects.Where(piece => piece.Box.Role == TeamRoles.Wool).All(piece => piece.Rect.Depth == 2)).IsTrue();
+        await Assert.That(unit.Rects.Select(piece => piece.Id)).Contains(unit.Spawn.RectId);
+        await Assert.That(unit.Rects.Select(piece => piece.Id)).Contains(unit.Wools[0].RectId);
     }
 
     [Test]
@@ -37,7 +37,7 @@ public class TeamUnitFillerTests
     public async Task A_front_line_has_its_spine_at_the_hub_and_reaches_away_from_it()
     {
         var unit = Fill(Hub, Spawn, new Box("frontline", TeamRoles.FrontLine, ColumnRect.FromSize(0, 0, 12, 10), 4))!;
-        var front = unit.Pieces.Where(piece => piece.Box.Role == TeamRoles.FrontLine).ToList();
+        var front = unit.Rects.Where(piece => piece.Box.Role == TeamRoles.FrontLine).ToList();
         await Assert.That(front.Any(piece => piece.Rect.MaxZ == 10 && piece.Rect.Width == 12)).IsTrue();
         await Assert.That(front.Any(piece => piece.Rect.MinZ == 0)).IsTrue();
         await Assert.That(unit.Wools).IsEmpty();

@@ -22,12 +22,12 @@ public sealed class ComposedSketchTests
             var sketch = ComposedSketch.Of(stages);
             var ground = SketchLayout.Stack(sketch.Layout)[0];
             var added = ground.Shapes.Where(shape => shape.Operation == "add").Select(shape => shape.Id).ToList();
-            var boxes = stages.Unit.Pieces.Select(piece => piece.Box.Id).Distinct().ToList();
+            var boxes = stages.Unit.Rects.Select(piece => piece.Box.Id).Distinct().ToList();
 
             foreach (var box in boxes)
                 await Assert.That(added.Any(id => id.StartsWith(box + "-", StringComparison.Ordinal))).IsTrue()
                     .Because($"box {box} is a shape @ {players}p seed {seed}");
-            await Assert.That(stages.Unit.Pieces.Any(piece => added.Any(id => id.StartsWith(piece.Id + "-", StringComparison.Ordinal))
+            await Assert.That(stages.Unit.Rects.Any(piece => added.Any(id => id.StartsWith(piece.Id + "-", StringComparison.Ordinal))
                                                               && !boxes.Contains(piece.Id))).IsFalse()
                 .Because($"no shape is named for a piece @ {players}p seed {seed}");
             var team = ground.Groups.Single(group => group.Id == "team").ShapeIds;

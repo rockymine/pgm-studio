@@ -19,7 +19,7 @@ public sealed class WoolBoxEmitterTests
 
     // the emitted parts in emit order, terrain then the room (the form the §2 template is written in)
     private static string Slots(Compound a) =>
-        string.Join(" · ", a.Pieces.Select(p => p.Part));
+        string.Join(" · ", a.Rects.Select(p => p.Part));
 
     private static string Template(CompoundForm f) => string.Join(" · ", CompoundParts.Template(f));
 
@@ -58,19 +58,19 @@ public sealed class WoolBoxEmitterTests
         // the emitter side of the classifier's overhang test: H inserts a room-run between crossbar and wool
         var u = ShapeEmitter.Emit(CompoundForm.U, Box.W, Box.H, LaneWidth);
         var h = ShapeEmitter.Emit(CompoundForm.H, Box.W, Box.H, LaneWidth);
-        await Assert.That(u.Pieces.Any(p => p.Part == CompoundParts.RoomRun)).IsFalse();
-        await Assert.That(h.Pieces.Count(p => p.Part == CompoundParts.RoomRun)).IsEqualTo(1);
+        await Assert.That(u.Rects.Any(p => p.Part == CompoundParts.RoomRun)).IsFalse();
+        await Assert.That(h.Rects.Count(p => p.Part == CompoundParts.RoomRun)).IsEqualTo(1);
         // both are the two-leg branch: a bar and two entry legs
-        await Assert.That(u.Pieces.Count(p => p.Part == CompoundParts.Entry)).IsEqualTo(2);
-        await Assert.That(h.Pieces.Count(p => p.Part == CompoundParts.Entry)).IsEqualTo(2);
+        await Assert.That(u.Rects.Count(p => p.Part == CompoundParts.Entry)).IsEqualTo(2);
+        await Assert.That(h.Rects.Count(p => p.Part == CompoundParts.Entry)).IsEqualTo(2);
     }
 
     [Test]
     public async Task The_room_piece_carries_the_room_part_and_wool_room_role()
     {
         var a = ShapeEmitter.Emit(CompoundForm.I, Box.W, Box.H, LaneWidth);
-        var (pieces, marker) = UnitPieces.Lay(a, 0, 0, "wool", "wool-room", new BoxRef("wool", TeamRoles.Wool));
-        var room = pieces.Single(p => p.Id == marker!.Piece);
+        var (pieces, marker) = UnitRects.Lay(a, 0, 0, "wool", "wool-room", new BoxRef("wool", TeamRoles.Wool));
+        var room = pieces.Single(p => p.Id == marker!.RectId);
         await Assert.That(room.Part).IsEqualTo(CompoundParts.Room);
         await Assert.That(room.Role).IsEqualTo(PieceRoles.WoolRoom);   // part is distinct from the map role
         // terrain pieces keep the map-level piece role (the part is the shape-internal taxonomy)
@@ -82,8 +82,8 @@ public sealed class WoolBoxEmitterTests
     {
         var one = ShapeEmitter.Emit(CompoundForm.Donut, Box.W, Box.H, LaneWidth, attachments: 1);
         var two = ShapeEmitter.Emit(CompoundForm.Donut, Box.W, Box.H, LaneWidth, attachments: 2);
-        await Assert.That(one.Pieces.Count(p => p.Part == CompoundParts.Entry)).IsEqualTo(1);
-        await Assert.That(two.Pieces.Count(p => p.Part == CompoundParts.Entry)).IsEqualTo(2);
+        await Assert.That(one.Rects.Count(p => p.Part == CompoundParts.Entry)).IsEqualTo(1);
+        await Assert.That(two.Rects.Count(p => p.Part == CompoundParts.Entry)).IsEqualTo(2);
     }
 
     [Test]
@@ -91,8 +91,8 @@ public sealed class WoolBoxEmitterTests
     {
         var tucked = ShapeEmitter.Emit(CompoundForm.Donut, Box.W, Box.H, LaneWidth);
         var held = ShapeEmitter.Emit(CompoundForm.Donut, Box.W, Box.H, LaneWidth, woolExtend: true);
-        await Assert.That(tucked.Pieces.Any(p => p.Part == CompoundParts.Run)).IsFalse();
-        await Assert.That(held.Pieces.Count(p => p.Part == CompoundParts.Run)).IsEqualTo(1);
+        await Assert.That(tucked.Rects.Any(p => p.Part == CompoundParts.Run)).IsFalse();
+        await Assert.That(held.Rects.Count(p => p.Part == CompoundParts.Run)).IsEqualTo(1);
     }
 
     [Test]
@@ -110,7 +110,7 @@ public sealed class WoolBoxEmitterTests
         // so "the entry is piece N" stays a usable rule
         var small = ShapeEmitter.Emit(family, 16, 20, LaneWidth);
         var large = ShapeEmitter.Emit(family, 28, 34, LaneWidth);
-        await Assert.That(large.Pieces.Count).IsEqualTo(small.Pieces.Count);
-        await Assert.That(small.Pieces.Count).IsEqualTo(CompoundParts.Template(family).Count); // +room
+        await Assert.That(large.Rects.Count).IsEqualTo(small.Rects.Count);
+        await Assert.That(small.Rects.Count).IsEqualTo(CompoundParts.Template(family).Count); // +room
     }
 }

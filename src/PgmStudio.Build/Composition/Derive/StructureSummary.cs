@@ -5,17 +5,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Composition.Derive;
 
-/// <summary>
-/// The finished structural read of a composed unit — the third mirror surfaced as a browse/duel fact: the
-/// sorted wool <b>forms</b>, the hub <b>compound form</b>, and the frontline <b>compound form</b> (or
-/// none). Derived from the generator's own labeled artifacts (each piece's <see cref="UnitPiece.Box"/> +
-/// <see cref="UnitPiece.Part"/>), never from a finished map's welded terrain, so it reads uniformly off a
-/// bare unit and needs no labels stored back. It is the canonical filter fact for the browse sieve and
-/// the bucket key for verdicts / duels: the same read the user sees on the card.
-/// <para>Reuses the two validated classifier entry points: <c>ShapeClassifier.Classify</c> (wool
-/// family, per wool box) and <see cref="ShapeClassifier.ClassifyCompound"/> (compound form, per hub/frontline box).
-/// The wool-family scan is the pattern promoted from the box gallery tool.</para>
-/// </summary>
+/// <summary>The forms a composed unit was built of: its hub, its front line and the family of each wool approach.</summary>
 public sealed record StructureSummary(
     IReadOnlyList<CompoundForm> Wools,   // sorted (deterministic canonical order)
     CompoundForm? Hub,                  // the hub compound form (null only if a unit somehow has no hub box)
@@ -33,7 +23,7 @@ public sealed record StructureSummary(
         var fams = new List<CompoundForm>();
         foreach (var boxId in WoolBoxIds(unit))
         {
-            var boxPieces = unit.Pieces.Where(p => p.Box.Id == boxId).ToList();
+            var boxPieces = unit.Rects.Where(p => p.Box.Id == boxId).ToList();
             var room = boxPieces.FirstOrDefault(p => p.Part == CompoundParts.Room);
             if (room is null) continue;
             var filled = Columns.Of(boxPieces.SelectMany(p => Columns.Of(p.Rect)));
@@ -43,13 +33,13 @@ public sealed record StructureSummary(
     }
 
     private static IEnumerable<string> WoolBoxIds(TeamUnit unit) =>
-        unit.Pieces.Where(p => p.Box.Role == TeamRoles.Wool).Select(p => p.Box.Id).Distinct();
+        unit.Rects.Where(p => p.Box.Role == TeamRoles.Wool).Select(p => p.Box.Id).Distinct();
 
     private static CompoundForm? BoxForm(TeamUnit unit, string role)
     {
-        var boxId = unit.Pieces.Where(p => p.Box.Role == role).Select(p => p.Box.Id).Distinct().FirstOrDefault();
+        var boxId = unit.Rects.Where(p => p.Box.Role == role).Select(p => p.Box.Id).Distinct().FirstOrDefault();
         if (boxId is null) return null;
-        var cells = Columns.Of(unit.Pieces.Where(p => p.Box.Id == boxId).SelectMany(p => Columns.Of(p.Rect)));
+        var cells = Columns.Of(unit.Rects.Where(p => p.Box.Id == boxId).SelectMany(p => Columns.Of(p.Rect)));
         return cells.IsEmpty ? null : ShapeClassifier.ClassifyCompound(cells);
     }
 

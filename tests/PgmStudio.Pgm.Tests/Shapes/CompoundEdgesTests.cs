@@ -281,7 +281,7 @@ public sealed class CompoundEdgesTests
     {
         var emit = ShapeEmitter.Emit(family, w, h, LaneWidth);
         var cells = new HashSet<(int, int)>();
-        foreach (var r in emit.Pieces.Select(p => p.Rect))
+        foreach (var r in emit.Rects.Select(p => p.Rect))
             for (var x = r.MinX; x < r.MinX + r.Width; x++)
                 for (var z = r.MinZ; z < r.MinZ + r.Depth; z++) cells.Add((x, z));
         var perimeter = cells.Sum(c => ((PgmStudio.Geom.Column)c).Beside().Count(n => !cells.Contains(n)));

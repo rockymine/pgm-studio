@@ -66,8 +66,8 @@ public sealed class ShapeProbeEndpoint : EndpointWithoutRequest<ShapeProbeResult
             return;
         }
 
-        var svg = LayoutPicture.Svg(UnitPieces.AsPlan(compound, "probe"), ProbeScale);
-        var parts = compound.Pieces.Select(p => p.Part).ToList();
+        var svg = LayoutPicture.Svg(UnitRects.AsPlan(compound, "probe"), ProbeScale);
+        var parts = compound.Rects.Select(p => p.Part).ToList();
         await Send.ResponseAsync(
             new ShapeProbeResult(svg, [], BoxFiller.Land(compound), parts), cancellation: ct);
     }

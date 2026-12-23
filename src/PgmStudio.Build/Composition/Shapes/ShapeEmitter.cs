@@ -118,7 +118,7 @@ public static class ShapeEmitter
         if (attachmentOffset != 0 && family != CompoundForm.Donut)
             throw new ArgumentException($"the attachment offset is a donut knob (requested {family}).");
 
-        var t = new List<Piece>();
+        var t = new List<FormRect>();
         var vac = new List<ShapeVacancy>();
         ColumnRect room;
         double[]? at = null;                                 // marker offset within the room (defaults to centre)
