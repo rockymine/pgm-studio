@@ -112,7 +112,7 @@ public sealed class TerrainPatternsTests
         for (var z = 0; z < size; z++)
             id[x, z] = vor.Resolve(At(x, z)).Id;
 
-        var seen = new HashSet<(int, int)>();
+        var seen = new HashSet<Column>();
         for (var x = 0; x < size - 1; x++)
         for (var z = 0; z < size - 1; z++)
         {
@@ -171,7 +171,7 @@ public sealed class TerrainPatternsTests
         // can border every other. Deterministic, like everything else here.
         var cell = new CellMaterial(3u, 8, Jitter: 50, Warp: 3,
             [new SolidMaterial(1), new SolidMaterial(2), new SolidMaterial(3)]);
-        var seen = new HashSet<(int, int)>();
+        var seen = new HashSet<Column>();
         var ids = new HashSet<int>();
         for (var x = 0; x < 90; x++)
         for (var z = 0; z < 90; z++)
@@ -398,7 +398,7 @@ public sealed class TerrainPatternsTests
         {
             if (mask[x, z]) total++;
             if (!mask[x, z] || seen[x, z]) continue;
-            var stack = new Stack<(int X, int Z)>();
+            var stack = new Stack<Column>();
             stack.Push((x, z)); seen[x, z] = true; var count = 0;
             while (stack.Count > 0)
             {
@@ -606,7 +606,7 @@ public sealed class TerrainPatternsTests
 
     // ── the turn reaching a material through the real profile ────────────────────────────────────────────
 
-    private static TerrainProfile ProfileOf(IEnumerable<(int X, int Z)> footprint)
+    private static TerrainProfile ProfileOf(IEnumerable<Column> footprint)
     {
         var columns = footprint.Select(cell => Seg(cell.X, cell.Z, 1, 9)).ToList();
         var terrain = TerrainBuilder.Build(columns);
@@ -616,7 +616,7 @@ public sealed class TerrainPatternsTests
     [Test]
     public async Task A_rectangles_profile_carries_a_right_angle_at_its_corners_and_nothing_along_its_edges()
     {
-        var footprint = new List<(int X, int Z)>();
+        var footprint = new List<Column>();
         for (var x = 0; x < 16; x++)
             for (var z = 0; z < 12; z++) footprint.Add((x, z));
 
@@ -633,7 +633,7 @@ public sealed class TerrainPatternsTests
     public async Task A_discs_profile_never_reaches_a_corner_so_a_frame_falls_back_to_its_courses()
     {
         const int radius = 14;
-        var footprint = new List<(int X, int Z)>();
+        var footprint = new List<Column>();
         for (var x = -radius; x <= radius; x++)
             for (var z = -radius; z <= radius; z++)
                 if (x * x + z * z <= radius * radius) footprint.Add((x, z));
@@ -815,7 +815,7 @@ public sealed class TerrainPatternsTests
 
     /// <summary>A 12x12 board painted with a four-colour cell pattern on its surface, mirrored about z = 6 —
     /// so cell z pairs with cell 11 - z.</summary>
-    private static (VoxelWorld World, IReadOnlyDictionary<(int X, int Z), int> Tops) Board()
+    private static (VoxelWorld World, IReadOnlyDictionary<Column, int> Tops) Board()
     {
         var columns = new List<ColumnSegment>();
         for (var x = 0; x < 12; x++)
@@ -839,7 +839,7 @@ public sealed class TerrainPatternsTests
     public async Task A_pattern_painted_through_the_fold_matches_across_the_mirror()
     {
         var (world, tops) = Board();
-        Func<int, int, (int X, int Z)> fold = new Fold(FoldMode.MirrorZ, 6, 6).Canonical;
+        Func<int, int, Column> fold = new Fold(FoldMode.MirrorZ, 6, 6).Canonical;
         TerrainPainter.Paint(world, new WorldProvenance(), tops, Patterned(), foldAt: fold);
 
         for (var x = 0; x < 12; x++)

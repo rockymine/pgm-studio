@@ -14,20 +14,20 @@ public static class MirrorReport
     public sealed record Result(int Columns, int Unpaired, int Repainted)
     {
         /// <summary>The columns whose solid spans differ from those of their images.</summary>
-        public required IReadOnlyCollection<(int X, int Z)> UnpairedColumns { get; init; }
+        public required IReadOnlyCollection<Column> UnpairedColumns { get; init; }
 
         /// <summary>The columns of the same shape made of other blocks.</summary>
-        public required IReadOnlyCollection<(int X, int Z)> RepaintedColumns { get; init; }
+        public required IReadOnlyCollection<Column> RepaintedColumns { get; init; }
 
         /// <summary>The columns that match their images.</summary>
-        public required IReadOnlyCollection<(int X, int Z)> PairedColumns { get; init; }
+        public required IReadOnlyCollection<Column> PairedColumns { get; init; }
     }
 
     /// <summary>Every column sorted by whether it matches its images, or null for chunks without a block.</summary>
     public static Result? Read(IEnumerable<AnvilRegion.Chunk> chunks, Fold fold)
     {
-        var spans = new Dictionary<(int X, int Z), ulong[]>();
-        var made = new Dictionary<(int X, int Z), ulong>();
+        var spans = new Dictionary<Column, ulong[]>();
+        var made = new Dictionary<Column, ulong>();
         foreach (var chunk in chunks)
         {
             int baseX = chunk.ChunkX * 16, baseZ = chunk.ChunkZ * 16;
@@ -46,7 +46,7 @@ public static class MirrorReport
 
         // Both empty is a match and not a skip: a column with nothing in it is correctly mirrored by a column
         // with nothing in it, and calling that unpaired would paint every margin as a fault.
-        bool SameShape((int X, int Z) a, (int X, int Z) b)
+        bool SameShape(Column a, Column b)
         {
             var hasA = spans.TryGetValue(a, out var left);
             var hasB = spans.TryGetValue(b, out var right);
@@ -56,17 +56,17 @@ public static class MirrorReport
 
         // A column with nothing in it is made of nothing, and so is its image — the same reading SameShape
         // gives an empty pair, for the same reason.
-        bool SameMaterial((int X, int Z) a, (int X, int Z) b) =>
+        bool SameMaterial(Column a, Column b) =>
             made.GetValueOrDefault(a) == made.GetValueOrDefault(b);
 
-        bool Pairs(Func<(int X, int Z), (int X, int Z), bool> same, (int X, int Z) cell)
+        bool Pairs(Func<Column, Column, bool> same, Column cell)
         {
             for (var k = 1; k < fold.Order; k++)
                 if (!same(cell, fold.ImageCell(cell.X, cell.Z, k))) return false;
             return true;
         }
 
-        List<(int X, int Z)> paired = [], unpaired = [], repainted = [];
+        List<Column> paired = [], unpaired = [], repainted = [];
         foreach (var cell in spans.Keys.Order())
         {
             if (!Pairs(SameShape, cell)) unpaired.Add(cell);

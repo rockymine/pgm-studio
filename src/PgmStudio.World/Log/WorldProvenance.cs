@@ -53,10 +53,10 @@ public sealed class WorldProvenance
     }
 
     private readonly WorldProvenance? _before;
-    private readonly Dictionary<(int X, int Z), ColumnRecord> _columns = [];
+    private readonly Dictionary<Column, ColumnRecord> _columns = [];
     private readonly List<BuildStep> _steps = [];
     private readonly OrderedDictionary<PieceId, Piece> _pieces = [];
-    private readonly List<(PieceId Piece, (int X, int Y, int Z) At)> _outside = [];
+    private readonly List<(PieceId Piece, BlockPlace At)> _outside = [];
 
     /// <summary>An empty record, in the ground stage.</summary>
     public WorldProvenance() { }
@@ -79,10 +79,10 @@ public sealed class WorldProvenance
     public IReadOnlyList<Piece> Pieces => _pieces.Values;
 
     /// <summary>Every piece the commit turned away for a block above or below the world, with the first such block.</summary>
-    public IReadOnlyList<(PieceId Piece, (int X, int Y, int Z) At)> OutsideTheWorld => _outside;
+    public IReadOnlyList<(PieceId Piece, BlockPlace At)> OutsideTheWorld => _outside;
 
     /// <summary>Notes that the commit turned <paramref name="piece"/> away for its block <paramref name="at"/>.</summary>
-    internal void TurnAway(PieceId piece, (int X, int Y, int Z) at) => _outside.Add((piece, at));
+    internal void TurnAway(PieceId piece, BlockPlace at) => _outside.Add((piece, at));
 
     /// <summary>The pieces belonging to <paramref name="parent"/>, in the order they were laid.</summary>
     public IEnumerable<Piece> ChildrenOf(PieceId parent) => _pieces.Values.Where(piece => piece.Parent == parent);
@@ -133,7 +133,7 @@ public sealed class WorldProvenance
     public IReadOnlyList<BuildStep> ClearedAfter(BuildStep step, PieceId? parent = null)
     {
         if (step.MayStandInside) return [];
-        var cleared = new OrderedDictionary<(PieceId Piece, string Part), Dictionary<(int X, int Z), CourseSet>>();
+        var cleared = new OrderedDictionary<(PieceId Piece, string Part), Dictionary<Column, CourseSet>>();
         foreach (var (cell, courses) in step.Laid.SelectMany(part => part.Columns))
             foreach (var kept in Reading(cell)?.KeptClear ?? [])
             {
@@ -170,7 +170,7 @@ public sealed class WorldProvenance
     public IReadOnlyList<ColumnPiece> StackAt(int x, int z) => Reading((x, z))?.Held ?? [];
 
     /// <summary>What each step still owns in every column, oldest step first within a column.</summary>
-    public IEnumerable<((int X, int Z) Cell, ColumnPiece Held)> Every
+    public IEnumerable<(Column Cell, ColumnPiece Held)> Every
     {
         get
         {
@@ -190,9 +190,9 @@ public sealed class WorldProvenance
     }
 
     /// <summary>Every block <paramref name="piece"/> owns, or only those of <paramref name="part"/> where given, column by column.</summary>
-    public IReadOnlyDictionary<(int X, int Z), CourseSet> BlocksOf(PieceId piece, string? part = null)
+    public IReadOnlyDictionary<Column, CourseSet> BlocksOf(PieceId piece, string? part = null)
     {
-        var blocks = new Dictionary<(int X, int Z), CourseSet>();
+        var blocks = new Dictionary<Column, CourseSet>();
         foreach (var laid in _steps.Where(step => step.Piece == piece).SelectMany(step => step.Laid))
         {
             if (part is not null && !StampParts.Within(laid.Name, part)) continue;
@@ -217,35 +217,35 @@ public sealed class WorldProvenance
             .Where(laid => parts.Any(part => StampParts.Within(laid.Name, part))).SelectMany(laid => laid.Columns)]);
 
     /// <summary>Every place <paramref name="piece"/> laid or cleared as one of <paramref name="parts"/>, column by column.</summary>
-    public IReadOnlyDictionary<(int X, int Z), CourseSet> PlacesOf(PieceId piece, params string[] parts) =>
+    public IReadOnlyDictionary<Column, CourseSet> PlacesOf(PieceId piece, params string[] parts) =>
         _steps.Where(step => step.Piece == piece).SelectMany(step => step.Laid.Concat(step.Removed))
             .Where(written => parts.Any(part => StampParts.Within(written.Name, part))).SelectMany(written => written.Columns)
             .GroupBy(column => column.Key, column => column.Value)
             .ToDictionary(column => column.Key, column => column.Aggregate((all, courses) => all.Union(courses)));
 
     /// <summary>The cells <paramref name="piece"/> keeps clear of other pieces, column by column.</summary>
-    public IReadOnlyDictionary<(int X, int Z), CourseSet> KeptClearBy(PieceId piece) =>
+    public IReadOnlyDictionary<Column, CourseSet> KeptClearBy(PieceId piece) =>
         _steps.Where(step => step.Piece == piece).SelectMany(step => step.Removed.Concat(step.Laid)).Where(part => StampParts.KeepsClear(part.Name)).SelectMany(part => part.Columns)
             .GroupBy(column => column.Key, column => column.Value)
             .ToDictionary(column => column.Key, column => column.Aggregate((all, courses) => all.Union(courses)));
 
-    private static BlockCuboid? Around(IReadOnlyCollection<KeyValuePair<(int X, int Z), CourseSet>> blocks) =>
+    private static BlockCuboid? Around(IReadOnlyCollection<KeyValuePair<Column, CourseSet>> blocks) =>
         blocks.Count == 0 ? null
         : BlockCuboid.FromLast(blocks.Min(column => column.Key.X), blocks.Min(column => column.Value.Lowest), blocks.Min(column => column.Key.Z),
             blocks.Max(column => column.Key.X), blocks.Max(column => column.Value.Highest), blocks.Max(column => column.Key.Z));
 
     /// <summary>Every column each of <paramref name="pieces"/> owns a block in, in their order, without those owning none.</summary>
-    public IReadOnlyList<(PieceId Piece, IReadOnlyList<(int X, int Z)> Cells)> ColumnsOf(IEnumerable<PieceId> pieces)
+    public IReadOnlyList<(PieceId Piece, IReadOnlyList<Column> Cells)> ColumnsOf(IEnumerable<PieceId> pieces)
     {
-        var asked = pieces.Distinct().ToDictionary(piece => piece, _ => new HashSet<(int X, int Z)>());
+        var asked = pieces.Distinct().ToDictionary(piece => piece, _ => new HashSet<Column>());
         foreach (var (cell, held) in Every)
             if (asked.TryGetValue(held.Piece, out var cells)) cells.Add(cell);
         return [.. asked.Where(piece => piece.Value.Count > 0)
-                        .Select(piece => (piece.Key, (IReadOnlyList<(int X, int Z)>)[.. piece.Value]))];
+                        .Select(piece => (piece.Key, (IReadOnlyList<Column>)[.. piece.Value]))];
     }
 
     /// <summary>The last ground step at a column that ran for a piece other than the undivided ground, or null.</summary>
-    public Func<(int X, int Z), BuildStep?> ShapedBy()
+    public Func<Column, BuildStep?> ShapedBy()
     {
         var shaping = _steps.Where(step => step.Stage == BuildStages.Ground && step.Piece.Kind != PieceKinds.Ground)
             .Select(step => (Step: step, Columns: step.Columns.ToHashSet())).Reverse().ToList();
@@ -282,7 +282,7 @@ public sealed class WorldProvenance
     public WorldProvenance Before => _before ?? this;
 
     /// <summary>The record of the blocks of <paramref name="kept"/> alone, each still owned as here, with nothing removed.</summary>
-    public WorldProvenance Keeping(IReadOnlyDictionary<(int X, int Z), CourseSet> kept)
+    public WorldProvenance Keeping(IReadOnlyDictionary<Column, CourseSet> kept)
     {
         var owned = kept.ToDictionary(column => column.Key, column => StackAt(column.Key.X, column.Key.Z)
             .Aggregate(default(CourseSet), (all, held) => all.Union(held.Courses)).Intersect(column.Value));
@@ -303,15 +303,15 @@ public sealed class WorldProvenance
         return record;
     }
 
-    private ColumnRecord? Reading((int X, int Z) cell) =>
+    private ColumnRecord? Reading(Column cell) =>
         _columns.TryGetValue(cell, out var column) ? column : _before?.Reading(cell);
 
-    private ColumnRecord Changing((int X, int Z) cell)
+    private ColumnRecord Changing(Column cell)
     {
         if (!_columns.TryGetValue(cell, out var column)) _columns[cell] = column = _before?.Reading(cell)?.Copy() ?? new ColumnRecord();
         return column;
     }
 
-    private IEnumerable<KeyValuePair<(int X, int Z), ColumnRecord>> Columns =>
+    private IEnumerable<KeyValuePair<Column, ColumnRecord>> Columns =>
         _before is null ? _columns : _columns.Concat(_before.Columns.Where(column => !_columns.ContainsKey(column.Key)));
 }

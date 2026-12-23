@@ -1,4 +1,5 @@
 using PgmStudio.Fields.Noise;
+using PgmStudio.Geom;
 
 namespace PgmStudio.Build.Paint;
 
@@ -10,7 +11,7 @@ namespace PgmStudio.Build.Paint;
 /// <param name="Slope">The ground's degrees, or null where nobody read them.</param>
 /// <param name="There">The block standing at the position.</param>
 /// <param name="Below">The block under the position.</param>
-public readonly record struct MaskPosition((int X, int Z) Cell, (int X, int Z) Sample, int Top, int Depth = 0,
+public readonly record struct MaskPosition(Column Cell, Column Sample, int Top, int Depth = 0,
     int? Slope = null, (int Id, int Data) There = default, (int Id, int Data) Below = default);
 
 /// <summary>Says yes or no for a block position: whether anything is laid there.</summary>
@@ -58,7 +59,7 @@ public sealed record DepthMask(int Courses) : Mask
 
 /// <summary>A set of columns.</summary>
 /// <param name="Cells">The columns that may be laid on.</param>
-public sealed record CellsMask(IReadOnlySet<(int X, int Z)> Cells) : Mask
+public sealed record CellsMask(IReadOnlySet<Column> Cells) : Mask
 {
     /// <inheritdoc/>
     public override bool Holds(in MaskPosition position) => Cells.Contains(position.Cell);

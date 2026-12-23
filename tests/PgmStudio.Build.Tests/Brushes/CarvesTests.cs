@@ -100,7 +100,7 @@ public sealed class CarvesTests
         await Assert.That(air.All(cell => air.Contains((39 - cell.X, cell.Y, 39 - cell.Z)))).IsTrue();
     }
 
-    private static int FloorAt(HashSet<(int X, int Y, int Z)> air, int x) => air.Where(cell => cell.X == x).Min(cell => cell.Y);
+    private static int FloorAt(HashSet<BlockPlace> air, int x) => air.Where(cell => cell.X == x).Min(cell => cell.Y);
 
     [Test]
     public async Task A_tunnel_floor_climbs_no_more_than_its_max_climb()
@@ -180,7 +180,7 @@ public sealed class CarvesTests
     {
         var tube = Carves.Cut(Tunnel(Through), Hill).Air.ToHashSet();
         var boulder = Carves.Cut(Tunnel(Through) with { Brush = CarveBrush.Boulder }, Hill).Air.ToHashSet();
-        int Roof(HashSet<(int X, int Y, int Z)> air, int x) => air.Where(cell => cell.X == x && cell.Z == 20).Max(cell => cell.Y);
+        int Roof(HashSet<BlockPlace> air, int x) => air.Where(cell => cell.X == x && cell.Z == 20).Max(cell => cell.Y);
 
         await Assert.That(boulder.SetEquals(tube)).IsFalse();
         await Assert.That(Enumerable.Range(14, 13).Select(x => Roof(boulder, x)).Distinct().Count()).IsGreaterThan(1)

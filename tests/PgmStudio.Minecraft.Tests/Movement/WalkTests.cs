@@ -11,9 +11,9 @@ namespace PgmStudio.Minecraft.Tests.Movement;
 /// </summary>
 public sealed class WalkTests
 {
-    private static HashSet<(int X, int Z)> Rect(int x0, int z0, int width, int height)
+    private static HashSet<Column> Rect(int x0, int z0, int width, int height)
     {
-        var cells = new HashSet<(int X, int Z)>();
+        var cells = new HashSet<Column>();
         for (var x = x0; x < x0 + width; x++)
             for (var z = z0; z < z0 + height; z++)
                 cells.Add((x, z));
@@ -22,23 +22,23 @@ public sealed class WalkTests
 
     /// <summary>Ground stated the way a board is drawn — cells and a height apiece — seated into the places
     /// a walk runs over. Every cell holds one, which is what a board with nothing stacked on it is.</summary>
-    private static WalkGround Board(IReadOnlySet<(int X, int Z)> ground, IReadOnlySet<(int X, int Z)> bridge,
-        IReadOnlyDictionary<(int X, int Z), int> surface, ColumnRect bounds, int blocksPerCell = 1,
-        IReadOnlySet<(int X, int Z)>? water = null)
+    private static WalkGround Board(IReadOnlySet<Column> ground, IReadOnlySet<Column> bridge,
+        IReadOnlyDictionary<Column, int> surface, ColumnRect bounds, int blocksPerCell = 1,
+        IReadOnlySet<Column>? water = null)
         => new(Seat(ground, surface), Seat(bridge, surface), bounds, blocksPerCell, water);
 
-    private static HashSet<WalkPlace> Seat(IEnumerable<(int X, int Z)> cells,
-        IReadOnlyDictionary<(int X, int Z), int> surface)
+    private static HashSet<WalkPlace> Seat(IEnumerable<Column> cells,
+        IReadOnlyDictionary<Column, int> surface)
         => [.. cells.Select(cell => new WalkPlace(cell.X, cell.Z, surface.GetValueOrDefault(cell)))];
 
     /// <summary>The one place a cell holds on a board drawn this way.</summary>
-    private static WalkPlace At(WalkGround ground, (int X, int Z) cell) => ground.Stand(cell)!.Value;
+    private static WalkPlace At(WalkGround ground, Column cell) => ground.Stand(cell)!.Value;
 
     /// <summary>Flat ground of one height, nothing to bridge, no water.</summary>
     private static WalkGround Flat(int width, int height, int surface = 10)
     {
         var ground = Rect(0, 0, width, height);
-        return Board(ground, new HashSet<(int X, int Z)>(),
+        return Board(ground, new HashSet<Column>(),
             ground.ToDictionary(cell => cell, _ => surface), ColumnRect.FromSize(0, 0, width, height));
     }
 
@@ -66,8 +66,8 @@ public sealed class WalkTests
     [Test]
     public async Task A_diagonal_may_not_cut_a_corner_across_void()
     {
-        var ground = new HashSet<(int X, int Z)> { (0, 0), (1, 1) };
-        var walkable = Board(ground, new HashSet<(int X, int Z)>(),
+        var ground = new HashSet<Column> { (0, 0), (1, 1) };
+        var walkable = Board(ground, new HashSet<Column>(),
             ground.ToDictionary(cell => cell, _ => 10), ColumnRect.FromSize(0, 0, 4, 4));
         await Assert.That(Walk.Between(At(walkable, (0, 0)), At(walkable, (1, 1)), walkable)).IsNull();
     }
@@ -80,8 +80,8 @@ public sealed class WalkTests
     {
         //  (0,1) ground   (1,1) ground     the diagonal (0,0) → (1,1) squeezes between (1,0), which is
         //  (0,0) ground   (1,0) VOID       void, and (0,1), which is not.
-        var ground = new HashSet<(int X, int Z)> { (0, 0), (0, 1), (1, 1) };
-        var walkable = Board(ground, new HashSet<(int X, int Z)>(),
+        var ground = new HashSet<Column> { (0, 0), (0, 1), (1, 1) };
+        var walkable = Board(ground, new HashSet<Column>(),
             ground.ToDictionary(cell => cell, _ => 10), ColumnRect.FromSize(0, 0, 4, 4));
         var path = Walk.Between(At(walkable, (0, 0)), At(walkable, (1, 1)), walkable);
 
@@ -95,7 +95,7 @@ public sealed class WalkTests
     {
         var ground = Rect(0, 0, 6, 1);
         var surface = ground.ToDictionary(cell => cell, cell => 10 + cell.X);   // one block a step
-        var walkable = Board(ground, new HashSet<(int X, int Z)>(), surface, ColumnRect.FromSize(0, 0, 6, 1));
+        var walkable = Board(ground, new HashSet<Column>(), surface, ColumnRect.FromSize(0, 0, 6, 1));
         await Assert.That(Walk.Between(At(walkable, (0, 0)), At(walkable, (5, 0)), walkable)!.Cost.Blocks).IsEqualTo(0);
     }
 
@@ -104,8 +104,8 @@ public sealed class WalkTests
     {
         // A single step up of four: three blocks placed. Two would cost one, three would cost two.
         var ground = Rect(0, 0, 2, 1);
-        var surface = new Dictionary<(int X, int Z), int> { [(0, 0)] = 10, [(1, 0)] = 14 };
-        var walkable = Board(ground, new HashSet<(int X, int Z)>(), surface, ColumnRect.FromSize(0, 0, 2, 1));
+        var surface = new Dictionary<Column, int> { [(0, 0)] = 10, [(1, 0)] = 14 };
+        var walkable = Board(ground, new HashSet<Column>(), surface, ColumnRect.FromSize(0, 0, 2, 1));
         await Assert.That(Walk.Between(At(walkable, (0, 0)), At(walkable, (1, 0)), walkable)!.Cost.Blocks).IsEqualTo(3);
     }
 
@@ -114,8 +114,8 @@ public sealed class WalkTests
     {
         var ground = Rect(0, 0, 3, 1);
         // 20 → 17 is free; 17 → 10 is a seven-block fall.
-        var surface = new Dictionary<(int X, int Z), int> { [(0, 0)] = 20, [(1, 0)] = 17, [(2, 0)] = 10 };
-        var walkable = Board(ground, new HashSet<(int X, int Z)>(), surface, ColumnRect.FromSize(0, 0, 3, 1));
+        var surface = new Dictionary<Column, int> { [(0, 0)] = 20, [(1, 0)] = 17, [(2, 0)] = 10 };
+        var walkable = Board(ground, new HashSet<Column>(), surface, ColumnRect.FromSize(0, 0, 3, 1));
 
         var cost = Walk.Between(At(walkable, (0, 0)), At(walkable, (2, 0)), walkable)!.Cost;
         await Assert.That(cost.Blocks).IsEqualTo(0);
@@ -130,7 +130,7 @@ public sealed class WalkTests
         var ground = Rect(0, 0, 6, 2);
         int[] stair = [20, 17, 14, 11, 8, 7];
         var surface = ground.ToDictionary(cell => cell, cell => cell.Z == 0 ? stair[cell.X] : cell.X == 0 ? 20 : 7);
-        var walkable = Board(ground, new HashSet<(int X, int Z)>(), surface, ColumnRect.FromSize(0, 0, 6, 2));
+        var walkable = Board(ground, new HashSet<Column>(), surface, ColumnRect.FromSize(0, 0, 6, 2));
 
         var path = Walk.Between(At(walkable, (0, 1)), At(walkable, (1, 1)), walkable)!;
 
@@ -142,8 +142,8 @@ public sealed class WalkTests
     [Test]
     public async Task Bridged_void_costs_one_block_a_cell()
     {
-        var ground = new HashSet<(int X, int Z)> { (0, 0), (4, 0) };
-        var bridge = new HashSet<(int X, int Z)> { (1, 0), (2, 0), (3, 0) };
+        var ground = new HashSet<Column> { (0, 0), (4, 0) };
+        var bridge = new HashSet<Column> { (1, 0), (2, 0), (3, 0) };
         var surface = Rect(0, 0, 5, 1).ToDictionary(cell => cell, _ => 10);
         var walkable = Board(ground, bridge, surface, ColumnRect.FromSize(0, 0, 5, 1));
 
@@ -157,8 +157,8 @@ public sealed class WalkTests
     {
         var ground = Rect(0, 0, 5, 1);
         var surface = ground.ToDictionary(cell => cell, _ => 10);
-        var water = new HashSet<(int X, int Z)> { (1, 0), (2, 0), (3, 0) };
-        var walkable = Board(ground, new HashSet<(int X, int Z)>(), surface,
+        var water = new HashSet<Column> { (1, 0), (2, 0), (3, 0) };
+        var walkable = Board(ground, new HashSet<Column>(), surface,
             ColumnRect.FromSize(0, 0, 5, 1), 1, water);
 
         var cost = Walk.Between(At(walkable, (0, 0)), At(walkable, (4, 0)), walkable)!.Cost;
@@ -170,10 +170,10 @@ public sealed class WalkTests
     public async Task Travel_takes_the_short_way_and_reach_takes_the_cheap_one()
     {
         // A short bridge over four cells of void, or a long way round on solid ground.
-        var ground = new HashSet<(int X, int Z)> { (0, 0), (5, 0) };
+        var ground = new HashSet<Column> { (0, 0), (5, 0) };
         for (var x = 0; x <= 5; x++) { ground.Add((x, 6)); }
         for (var z = 0; z <= 6; z++) { ground.Add((0, z)); ground.Add((5, z)); }
-        var bridge = new HashSet<(int X, int Z)> { (1, 0), (2, 0), (3, 0), (4, 0) };
+        var bridge = new HashSet<Column> { (1, 0), (2, 0), (3, 0), (4, 0) };
         var surface = Rect(0, 0, 6, 7).ToDictionary(cell => cell, _ => 10);
         var walkable = Board(ground, bridge, surface, ColumnRect.FromSize(0, 0, 6, 7));
 
@@ -190,7 +190,7 @@ public sealed class WalkTests
     {
         // Ten cells of five blocks each is fifty blocks, whatever the grid is drawn in.
         var ground = Rect(0, 0, 11, 1);
-        var walkable = Board(ground, new HashSet<(int X, int Z)>(),
+        var walkable = Board(ground, new HashSet<Column>(),
             ground.ToDictionary(cell => cell, _ => 10), ColumnRect.FromSize(0, 0, 11, 1), 5);
         await Assert.That(Walk.Between(At(walkable, (0, 0)), At(walkable, (10, 0)), walkable)!.Cost.Distance).IsEqualTo(50);
     }
@@ -198,8 +198,8 @@ public sealed class WalkTests
     [Test]
     public async Task An_unreachable_target_answers_nothing_rather_than_a_number()
     {
-        var ground = new HashSet<(int X, int Z)> { (0, 0), (9, 9) };
-        var walkable = Board(ground, new HashSet<(int X, int Z)>(),
+        var ground = new HashSet<Column> { (0, 0), (9, 9) };
+        var walkable = Board(ground, new HashSet<Column>(),
             ground.ToDictionary(cell => cell, _ => 10), ColumnRect.FromSize(0, 0, 10, 10));
         await Assert.That(Walk.Between(At(walkable, (0, 0)), At(walkable, (9, 9)), walkable)).IsNull();
     }
@@ -218,8 +218,8 @@ public sealed class WalkTests
     [Test]
     public async Task A_field_prices_every_cell_the_way_one_journey_would()
     {
-        var ground = new HashSet<(int X, int Z)> { (0, 0), (4, 0) };
-        var bridge = new HashSet<(int X, int Z)> { (1, 0), (2, 0), (3, 0) };
+        var ground = new HashSet<Column> { (0, 0), (4, 0) };
+        var bridge = new HashSet<Column> { (1, 0), (2, 0), (3, 0) };
         var surface = Rect(0, 0, 5, 1).ToDictionary(cell => cell, _ => 10);
         var walkable = Board(ground, bridge, surface, ColumnRect.FromSize(0, 0, 5, 1));
 
@@ -233,13 +233,13 @@ public sealed class WalkTests
     {
         // Two rooms joined two ways: a three-wide passage straight between them, and a nine-wide one a
         // little further down. Travel takes the near one; comfort pays for the room either side.
-        var ground = new HashSet<(int X, int Z)>();
+        var ground = new HashSet<Column>();
         foreach (var cell in Rect(0, 0, 8, 31)) ground.Add(cell);
         foreach (var cell in Rect(20, 0, 8, 31)) ground.Add(cell);
         foreach (var cell in Rect(8, 14, 12, 3)) ground.Add(cell);
         foreach (var cell in Rect(8, 18, 12, 9)) ground.Add(cell);
 
-        var walkable = Board(ground, new HashSet<(int X, int Z)>(),
+        var walkable = Board(ground, new HashSet<Column>(),
             ground.ToDictionary(cell => cell, _ => 10), ColumnRect.Around(ground));
         var clearance = Columns.Of(ground.Select(column => (Column)column)).StepsIn();
 
@@ -257,9 +257,9 @@ public sealed class WalkTests
     {
         // One room with a pillar in it: comfort goes round the far side of the pillar only while that stays
         // inside the allowance, which is what stops a standoff route wandering.
-        var ground = new HashSet<(int X, int Z)>(Rect(0, 0, 41, 41));
+        var ground = new HashSet<Column>(Rect(0, 0, 41, 41));
         foreach (var cell in Rect(18, 15, 5, 11)) ground.Remove(cell);
-        var walkable = Board(ground, new HashSet<(int X, int Z)>(),
+        var walkable = Board(ground, new HashSet<Column>(),
             ground.ToDictionary(cell => cell, _ => 10), ColumnRect.FromSize(0, 0, 41, 41));
 
         var travel = Walk.Between(At(walkable, (0, 20)), At(walkable, (40, 20)), walkable)!;
@@ -270,18 +270,18 @@ public sealed class WalkTests
     /// <summary>A ring: two arms of equal length round a hole three cells wide.</summary>
     private static WalkGround Ring()
     {
-        var ground = new HashSet<(int X, int Z)>(Rect(0, 0, 9, 7));
+        var ground = new HashSet<Column>(Rect(0, 0, 9, 7));
         foreach (var cell in Rect(3, 2, 3, 3)) ground.Remove(cell);
-        return Board(ground, new HashSet<(int X, int Z)>(),
+        return Board(ground, new HashSet<Column>(),
             ground.ToDictionary(cell => cell, _ => 10), ColumnRect.FromSize(0, 0, 9, 7));
     }
 
     [Test]
     public async Task A_field_reaches_only_what_the_origin_connects_to()
     {
-        var ground = new HashSet<(int X, int Z)>(Rect(0, 0, 3, 2));
+        var ground = new HashSet<Column>(Rect(0, 0, 3, 2));
         foreach (var cell in Rect(4, 0, 3, 2)) ground.Add(cell);
-        var walkable = Board(ground, new HashSet<(int X, int Z)>(),
+        var walkable = Board(ground, new HashSet<Column>(),
             ground.ToDictionary(cell => cell, _ => 10), ColumnRect.FromSize(0, 0, 7, 2));
 
         var field = Walk.Field(At(walkable, (0, 0)), walkable);
@@ -297,12 +297,12 @@ public sealed class WalkTests
     [Arguments(WalkAim.Reach)]
     public async Task A_field_prices_every_place_as_the_walk_to_it_does(WalkAim aim)
     {
-        var ground = new HashSet<(int X, int Z)>(Rect(0, 0, 14, 11));
+        var ground = new HashSet<Column>(Rect(0, 0, 14, 11));
         foreach (var cell in Rect(6, 2, 2, 7)) ground.Remove(cell);
-        var bridge = new HashSet<(int X, int Z)>(Rect(6, 2, 2, 7));
+        var bridge = new HashSet<Column>(Rect(6, 2, 2, 7));
         var surface = Rect(0, 0, 14, 11).ToDictionary(cell => cell, cell => 10 + (cell.X * 7 + cell.Z * 3) % 6 * 2);
         var walkable = Board(ground, bridge, surface, ColumnRect.FromSize(0, 0, 14, 11),
-            water: new HashSet<(int X, int Z)>(Rect(10, 0, 2, 11)));
+            water: new HashSet<Column>(Rect(10, 0, 2, 11)));
         var from = At(walkable, (0, 0));
 
         var field = Walk.Field(from, walkable, aim);
@@ -320,9 +320,9 @@ public sealed class WalkTests
     {
         // A U of ground with a wall down the middle: the two arm tops are two cells apart in a straight line
         // and a long way apart on foot, which is the difference a straight-line measure cannot see.
-        var ground = new HashSet<(int X, int Z)>(Rect(0, 0, 5, 5));
+        var ground = new HashSet<Column>(Rect(0, 0, 5, 5));
         for (var z = 1; z <= 4; z++) ground.Remove((2, z));
-        var walkable = Board(ground, new HashSet<(int X, int Z)>(),
+        var walkable = Board(ground, new HashSet<Column>(),
             ground.ToDictionary(cell => cell, _ => 10), ColumnRect.FromSize(0, 0, 5, 5));
 
         var walked = Walk.Between(At(walkable, (1, 4)), At(walkable, (3, 4)), walkable)!;
@@ -351,10 +351,10 @@ public sealed class WalkTests
     public async Task A_corridor_stops_at_the_slack_budget()
     {
         // The north way round is the short one; the south bay is a long way further.
-        var ground = new HashSet<(int X, int Z)>(Rect(0, 0, 9, 8));
+        var ground = new HashSet<Column>(Rect(0, 0, 9, 8));
         foreach (var cell in Rect(3, 2, 3, 2)) ground.Remove(cell);
         foreach (var cell in Rect(1, 4, 7, 3)) ground.Remove(cell);
-        var walkable = Board(ground, new HashSet<(int X, int Z)>(),
+        var walkable = Board(ground, new HashSet<Column>(),
             ground.ToDictionary(cell => cell, _ => 10), ColumnRect.FromSize(0, 0, 9, 8));
 
         var bay = At(walkable, (4, 7));
@@ -365,9 +365,9 @@ public sealed class WalkTests
     [Test]
     public async Task A_corridor_is_empty_when_the_ends_do_not_connect()
     {
-        var ground = new HashSet<(int X, int Z)>(Rect(0, 0, 3, 2));
+        var ground = new HashSet<Column>(Rect(0, 0, 3, 2));
         foreach (var cell in Rect(4, 0, 3, 2)) ground.Add(cell);
-        var walkable = Board(ground, new HashSet<(int X, int Z)>(),
+        var walkable = Board(ground, new HashSet<Column>(),
             ground.ToDictionary(cell => cell, _ => 10), ColumnRect.FromSize(0, 0, 7, 2));
         await Assert.That(Walk.Corridor(At(walkable, (0, 0)), At(walkable, (6, 0)), walkable, 0.30)).IsEmpty();
     }
@@ -510,7 +510,7 @@ public sealed class WalkTests
     {
         var floor = new WalkPlace(0, 0, 1);
         var ledge = new WalkPlace(1, 0, 11);
-        var lifts = lift is { } one ? new Dictionary<(int X, int Z), WalkLift[]> { [(0, 0)] = [one] } : null;
+        var lifts = lift is { } one ? new Dictionary<Column, WalkLift[]> { [(0, 0)] = [one] } : null;
         return new WalkGround(new HashSet<WalkPlace> { floor, ledge }, new HashSet<WalkPlace>(),
             ColumnRect.FromSize(0, 0, 2, 1), 1, null, null, lifts);
     }
@@ -542,7 +542,7 @@ public sealed class WalkTests
         // A tunnel floor at feet height 1 on (0, 0); water from 1 to 10 on (1, 0), stood on at its surface.
         var tunnel = new WalkPlace(0, 0, 1);
         var surface = new WalkPlace(1, 0, 11);
-        var lifts = new Dictionary<(int X, int Z), WalkLift[]> { [(1, 0)] = [WalkLift.Swum(1, 10)] };
+        var lifts = new Dictionary<Column, WalkLift[]> { [(1, 0)] = [WalkLift.Swum(1, 10)] };
         var ground = new WalkGround(new HashSet<WalkPlace> { tunnel, surface }, new HashSet<WalkPlace>(),
             ColumnRect.FromSize(0, 0, 2, 1), 1, null, null, lifts);
 

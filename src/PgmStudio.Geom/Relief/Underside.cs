@@ -50,11 +50,11 @@ public static class Underside
     private const int NoiseOctaves = 2;
 
     /// <summary>The lowest block course each column under <paramref name="tops"/> may stand on, never below 1.</summary>
-    public static Dictionary<(int X, int Z), int> Floors(
-        IReadOnlyDictionary<(int X, int Z), int> tops, IReadOnlySet<(int X, int Z)> sheerSide,
+    public static Dictionary<Column, int> Floors(
+        IReadOnlyDictionary<Column, int> tops, IReadOnlySet<Column> sheerSide,
         UndersideSpec spec, Fold fold)
     {
-        var floors = new Dictionary<(int X, int Z), int>(tops.Count);
+        var floors = new Dictionary<Column, int>(tops.Count);
         if (tops.Count == 0) return floors;
 
         // The sources are the air cells that touch the footprint, which is where the nearest air always is;

@@ -315,13 +315,13 @@ public sealed class SketchDressingEndpoint(MapRepository repo, MapArtifactStore 
 
         // The height each prop resolved to, read off the world this pass just built rather than re-derived
         // from the document: a second derivation is free to disagree with the one that placed the blocks.
-        var tops = new Dictionary<(int X, int Z), int>();
+        var tops = new Dictionary<Column, int>();
         foreach (var column in PgmStudio.Minecraft.Anvil.WorldColumns.Of(built.World))
             if (column.Runs.Count > 0) tops[(column.X, column.Z)] = column.Runs.Max(run => run.YTopCourse);
 
         var props = built.Dressing.Placements.Select(claim =>
         {
-            var seat = claim.Cells.Count > 0 ? claim.Cells[0] : (X: 0, Z: 0);
+            var seat = claim.Cells.Count > 0 ? claim.Cells[0] : default;
             return new DressingPropDto(
                 claim.Piece.Kind, claim.Piece.Unit, claim.Piece.Image,
                 claim.Piece.Built ? "structure" : "prop",
@@ -384,7 +384,7 @@ internal static class DressedBoard
             DressingScope.KeptClearAt(built.Provenance, built.Surface, built.Intent, regions), DressingScope.GoalClearanceAt(regions));
     }
 
-    private static List<(World.PieceId Piece, IReadOnlyList<(int X, int Z)> Cells)> OnGround(BuiltWorld built)
+    private static List<(World.PieceId Piece, IReadOnlyList<Column> Cells)> OnGround(BuiltWorld built)
     {
         var clear = HeightDifference.AtLeast(built.Provenance, 1);
         return [.. built.Dressing.Placements.Where(placement => !clear.Contains(placement.Piece))];
@@ -485,7 +485,7 @@ internal static class SurfaceSoil
         return (x, z) =>
         {
             var foot = Columns.Of(ColumnRect.FromSize(x, z, width, depth)).Where(column => built.Surface.GetValueOrDefault(column) > 0)
-                .ToDictionary(column => (column.X, column.Z), column => CourseSet.Span(built.Surface[column], built.Surface[column]));
+                .ToDictionary(column => column, column => CourseSet.Span(built.Surface[column], built.Surface[column]));
             var ring = GroupShare.InsideTheRim(GroupShare.Beside(built.World, built.Provenance, foot, bare: true), Rooting, built.Surface);
             return ring.Count > 0 && ring.Count(Rooting) >= TreeCriteria.SoilLeast * ring.Count;
         };

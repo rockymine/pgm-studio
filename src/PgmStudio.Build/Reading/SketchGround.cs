@@ -23,9 +23,9 @@ public static class SketchGround
         var blocks = Of(layoutJson, intent);
         if (blocks is null || cell <= 1) return blocks;
         var half = cell * cell / 2;
-        (int, int) Coarse((int X, int Z) block) => ((int)Math.Floor(block.X / (double)cell), (int)Math.Floor(block.Z / (double)cell));
+        Column Coarse(Column block) => Column.CellHolding(block.X, block.Z, cell);
 
-        var filled = new Dictionary<(int, int), (string Owner, int K)>();
+        var filled = new Dictionary<Column, (string Owner, int K)>();
         foreach (var group in blocks.Filled.GroupBy(entry => Coarse(entry.Key)).Where(group => group.Count() > half))
             filled[group.Key] = (Most(group.Select(entry => entry.Value.Owner)), Most(group.Select(entry => entry.Value.K)));
         var build = blocks.Build.GroupBy(Coarse).Where(group => group.Count() > half).Select(group => group.Key).ToHashSet();
@@ -33,7 +33,7 @@ public static class SketchGround
             .Select(room => room with
             {
                 Cells = room.Cells.Select(Coarse).ToHashSet(),
-                Walls = (room.Walls ?? new HashSet<(int, int)>()).GroupBy(Coarse).Where(group => group.Count() > half).Select(group => group.Key).ToHashSet(),
+                Walls = (room.Walls ?? new HashSet<Column>()).GroupBy(Coarse).Where(group => group.Count() > half).Select(group => group.Key).ToHashSet(),
             })
             .ToList();
         return new BoardGround(cell, filled, build, blocks.SpawnOwners, blocks.WoolOwners, rooms);
@@ -55,10 +55,10 @@ public static class SketchGround
 
         // A mirrored group's copies carry the image that drew them, which is the team the fan gives them; ground
         // drawn by hand on each side, unmirrored, belongs to the team whose spawn is nearest.
-        var images = new Dictionary<(int, int), int>();
+        var images = new Dictionary<Column, int>();
         foreach (var ((_, x, z), image) in MirroredImages(layoutJson)) images[(x, z)] = image;
 
-        var filled = new Dictionary<(int, int), (string Owner, int K)>();
+        var filled = new Dictionary<Column, (string Owner, int K)>();
         foreach (var (x, z) in footprint)
             filled[(x, z)] = (groups.GetValueOrDefault((x, z), GroundOwner),
                 images.TryGetValue((x, z), out var image) ? image : TeamOf(x, z));
@@ -85,7 +85,7 @@ public static class SketchGround
             OwnersOf(spawns.SelectMany(spawn => spawn.Protection)), OwnersOf(wools.SelectMany(wool => wool.Protection)), rooms);
     }
 
-    private static HashSet<(int, int)> WallsRound(IReadOnlyList<Enclosure> enclosures, WoolIntent wool) =>
+    private static HashSet<Column> WallsRound(IReadOnlyList<Enclosure> enclosures, WoolIntent wool) =>
         enclosures.FirstOrDefault(enclosure => wool.Layer == enclosure.PartsLayer && wool.Protection.Any(ring => ring.Cells().Any(enclosure.Floor.ContainsKey))) is not { } hall ? []
         : [.. hall.Void.Concat(hall.Fill).Concat(hall.Bedrock).Except(hall.Entries.SelectMany(entry => entry.Passage.Keys))];
 

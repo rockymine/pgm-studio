@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.World;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
@@ -11,10 +12,10 @@ namespace PgmStudio.Build.Tests;
 public sealed class SnowCoverTests
 {
     /// <summary>A 30 by 30 field of stone whose first air course is <paramref name="top"/>.</summary>
-    private static (VoxelWorld World, Dictionary<(int X, int Z), int> Ground) Field(Func<int, int, int> top)
+    private static (VoxelWorld World, Dictionary<Column, int> Ground) Field(Func<int, int, int> top)
     {
         var world = new VoxelWorld();
-        var ground = new Dictionary<(int X, int Z), int>();
+        var ground = new Dictionary<Column, int>();
         for (var x = 0; x < 30; x++)
             for (var z = 0; z < 30; z++)
             {

@@ -1,4 +1,5 @@
 using PgmStudio.Build.Paint;
+using PgmStudio.Geom;
 
 namespace PgmStudio.Build.Painting;
 
@@ -15,12 +16,12 @@ public sealed record PaintRule(TerrainMaterial Material, IReadOnlyList<Mask> Mas
     public bool Held => Masks.Any(mask => mask is CellsMask);
 
     /// <summary>Whether the rule lays on a column, asked at its top course and with its noise read at <paramref name="sample"/>.</summary>
-    public bool Meets((int X, int Z) cell, in ColumnProfile column, (int X, int Z) sample) =>
+    public bool Meets(Column cell, in ColumnProfile column, Column sample) =>
         Mask.AllHold(Masks, new MaskPosition(cell, sample, column.SurfaceTop - 1, Slope: column.Slope));
 
     /// <summary>The first of <paramref name="rules"/> a column meets, or null.</summary>
-    public static PaintRule? First(IReadOnlyList<PaintRule>? rules, (int X, int Z) cell, in ColumnProfile column,
-                                   (int X, int Z) sample)
+    public static PaintRule? First(IReadOnlyList<PaintRule>? rules, Column cell, in ColumnProfile column,
+                                   Column sample)
     {
         if (rules is not { Count: > 0 } || column.Covered || column.Structure) return null;
         foreach (var rule in rules)

@@ -93,10 +93,10 @@ public static class Overlaps
 /// <summary>The dressing pass's view of who holds which cell of ground, read from the build record at each layer's ground.</summary>
 public sealed class GroundClaims
 {
-    private static readonly IReadOnlyDictionary<(int X, int Z), int> NoGround = new Dictionary<(int X, int Z), int>();
+    private static readonly IReadOnlyDictionary<Column, int> NoGround = new Dictionary<Column, int>();
 
     /// <summary>A view over <paramref name="record"/> reading each layer's ground at <paramref name="surface"/>, buildings kept <paramref name="clearance"/> blocks apart.</summary>
-    public GroundClaims(WorldProvenance record, Func<string, IReadOnlyDictionary<(int X, int Z), int>?> surface,
+    public GroundClaims(WorldProvenance record, Func<string, IReadOnlyDictionary<Column, int>?> surface,
                         int clearance = DressingLimits.StructureClearance, IReadOnlySet<PieceId>? things = null) =>
         (Record, Surface, Clearance, Things) = (record, surface, Math.Max(0, clearance), things ?? new HashSet<PieceId>());
 
@@ -104,7 +104,7 @@ public sealed class GroundClaims
     public WorldProvenance Record { get; }
 
     /// <summary>Each layer's surface tops, the top surface under the empty name.</summary>
-    public Func<string, IReadOnlyDictionary<(int X, int Z), int>?> Surface { get; }
+    public Func<string, IReadOnlyDictionary<Column, int>?> Surface { get; }
 
     /// <summary>The spacing rule round a building: how many blocks past its claim read as held by it.</summary>
     public int Clearance { get; }
@@ -136,7 +136,7 @@ public sealed class GroundClaims
     /// <param name="Ground">The layer's surface tops.</param>
     /// <param name="Own">The cells the asking thing holds before its claims land.</param>
     public readonly record struct LayerClaims(GroundClaims Book, string Layer, string Kind, string Unit, string? Part,
-                                              IReadOnlyDictionary<(int X, int Z), int> Ground, HashSet<(int X, int Z)> Own)
+                                              IReadOnlyDictionary<Column, int> Ground, HashSet<Column> Own)
     {
         /// <summary>The asking thing's authored piece.</summary>
         public PieceId Piece => new(Kind, Unit, 0);
@@ -176,7 +176,7 @@ public sealed class GroundClaims
         public bool HoldsKind(int x, int z, ClaimKind kind) => At(x, z) is { } held && held.Kind == kind;
 
         /// <summary>The nearest cell of <paramref name="kind"/> strictly nearer than <paramref name="standoff"/> blocks (Chebyshev), or null.</summary>
-        public (int X, int Z)? NearerThan(int x, int z, ClaimKind kind, int standoff)
+        public Column? NearerThan(int x, int z, ClaimKind kind, int standoff)
         {
             if (standoff <= 0) return null;
             var claims = this;

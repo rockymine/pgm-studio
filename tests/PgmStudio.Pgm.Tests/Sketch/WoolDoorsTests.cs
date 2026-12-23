@@ -14,7 +14,7 @@ public sealed class WoolDoorsTests
 {
     private static readonly Rectangle Region = new(20, -5, 30, 5);
 
-    private static Func<(int X, int Z), bool> Strip(int minX, int minZ, int maxX, int maxZ) =>
+    private static Func<Column, bool> Strip(int minX, int minZ, int maxX, int maxZ) =>
         cell => cell.X >= minX && cell.X < maxX && cell.Z >= minZ && cell.Z < maxZ;
 
     [Test]

@@ -15,7 +15,7 @@ public sealed class BuildRecordTextTests
     public async Task Every_step_is_a_row_with_its_blocks_courses_and_reach()
     {
         var provenance = new WorldProvenance();
-        provenance.Lay(RecordFixtures.Ground, new Dictionary<(int X, int Z), CourseSet> { [(-2, 0)] = CourseSet.Span(0, 4), [(3, 5)] = CourseSet.Span(0, 9) });
+        provenance.Lay(RecordFixtures.Ground, new Dictionary<Column, CourseSet> { [(-2, 0)] = CourseSet.Span(0, 4), [(3, 5)] = CourseSet.Span(0, 9) });
         provenance.Paint([(3, 5)], 2, 9, "meadow");
 
         var lines = BuildRecordText.Of("board", provenance, default).Split('\n', StringSplitOptions.RemoveEmptyEntries);

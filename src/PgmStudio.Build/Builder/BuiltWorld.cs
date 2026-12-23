@@ -35,10 +35,10 @@ public sealed record BuiltWorld(
     IReadOnlyList<Finding>? Declined = null,
     IReadOnlyList<ColumnSegment>? Columns = null,
     DressingPlacement Dressing = default,
-    IReadOnlyDictionary<(int X, int Z), int>? Ground = null,
+    IReadOnlyDictionary<Column, int>? Ground = null,
     IReadOnlySet<string>? ThingLayers = null,
     IReadOnlyList<Enclosure>? Enclosures = null,
-    IReadOnlyDictionary<string, IReadOnlyDictionary<(int X, int Z), int>>? SurfaceByLayer = null,
+    IReadOnlyDictionary<string, IReadOnlyDictionary<Column, int>>? SurfaceByLayer = null,
     IReadOnlyList<GroundMove>? Moves = null,
     IReadOnlyDictionary<string, Columns>? Regions = null,
     StageEnd? Ended = null)
@@ -47,14 +47,14 @@ public sealed record BuiltWorld(
     public MapIntent Intent => Standing.Intent;
 
     /// <summary>The tops of <paramref name="layer"/>, or <see cref="Surface"/> for no layer and for one without ground.</summary>
-    public IReadOnlyDictionary<(int X, int Z), int> SurfaceFor(string? layer) =>
+    public IReadOnlyDictionary<Column, int> SurfaceFor(string? layer) =>
         layer is { Length: > 0 } named && SurfaceByLayer?.TryGetValue(named, out var tops) == true ? tops! : Surface;
 
     /// <summary>The first air course over the ground of each column, things left out.</summary>
-    public IReadOnlyDictionary<(int X, int Z), int> Surface => Ground ?? Empty;
+    public IReadOnlyDictionary<Column, int> Surface => Ground ?? Empty;
 
-    private static readonly IReadOnlyDictionary<(int X, int Z), int> Empty =
-        new Dictionary<(int X, int Z), int>();
+    private static readonly IReadOnlyDictionary<Column, int> Empty =
+        new Dictionary<Column, int>();
 
     /// <summary>Everything the build said, the refusal that ended it first and as a complaint.</summary>
     public IReadOnlyList<Finding> Declines => [.. Ended?.Findings.Select(finding => finding.AsComplaint()) ?? [], .. Declined ?? []];

@@ -41,7 +41,7 @@ public sealed class Shape
     private double[]? _arcs;
     private (double At, double Height)[]? _heights;
     private List<(int A, int B, int C)>? _triangles;
-    private Dictionary<(int X, int Z), int>? _tops;
+    private Dictionary<Column, int>? _tops;
 
     private Shape(ShapeKind kind, IReadOnlyList<double[]> points, Solid? body = null, double halfWidth = 0, EllipseAxes? axes = null,
                   LineWidths? widths = null, LineEnds ends = LineEnds.Square,
@@ -161,11 +161,11 @@ public sealed class Shape
     public static Shape Of(Solid body) => new(ShapeKind.Solid, [], body);
 
     /// <summary>The columns the shape covers, each tested at its centre; a line's are its <see cref="Hits"/>.</summary>
-    public IEnumerable<(int X, int Z)> Cells() => Kind switch
+    public IEnumerable<Column> Cells() => Kind switch
     {
         ShapeKind.Point => [((int)Math.Floor(Points[0][0]), (int)Math.Floor(Points[0][1]))],
         ShapeKind.Solid => SolidCells(),
-        ShapeKind.Line => Hits().Select(hit => (hit.X, hit.Z)),
+        ShapeKind.Line => Hits().Select(hit => new Column(hit.X, hit.Z)),
         ShapeKind.Loft => Tops.Keys,
         ShapeKind.Mesh => Triangles.SelectMany(corners => Inside([Points[corners.A], Points[corners.B], Points[corners.C]])).Distinct(),
         _ => Inside(Outline),
@@ -275,7 +275,7 @@ public sealed class Shape
     }
 
     /// <summary>The highest course a loft's surface reaches in each column it covers.</summary>
-    public IReadOnlyDictionary<(int X, int Z), int> Tops
+    public IReadOnlyDictionary<Column, int> Tops
     {
         get
         {
@@ -288,7 +288,7 @@ public sealed class Shape
     }
 
     /// <summary>The columns a line's centreline runs through, from its first end to its last.</summary>
-    public IReadOnlyList<(int X, int Z)> Centreline() => Kind == ShapeKind.Line
+    public IReadOnlyList<Column> Centreline() => Kind == ShapeKind.Line
         ? [.. Line(Points, 0.5).Cells()] : throw new InvalidOperationException("Only a line has a centreline.");
 
     // A centre on the band's edge is on the band, as PGM holds a point on a region's edge (RegionSpan).
@@ -314,7 +314,7 @@ public sealed class Shape
     };
 
     /// <summary>The columns whose centre is inside <paramref name="ring"/>, x by x.</summary>
-    public static IEnumerable<(int X, int Z)> Inside(IReadOnlyList<double[]> ring)
+    public static IEnumerable<Column> Inside(IReadOnlyList<double[]> ring)
     {
         if (ring.Count < 3) yield break;
         var (minX, minZ, maxX, maxZ) = PgmStudio.Geom.Rectangle.Around(ring.Select(point => (point[0], point[1])));
@@ -327,9 +327,9 @@ public sealed class Shape
                 if (inside[(z - z0) * width + (x - x0)]) yield return (x, z);
     }
 
-    private IEnumerable<(int X, int Z)> SolidCells()
+    private IEnumerable<Column> SolidCells()
     {
-        (int X, int Z)? last = null;
+        Column? last = null;
         foreach (var run in Body!.Columns())
         {
             if (last == (run.X, run.Z)) continue;

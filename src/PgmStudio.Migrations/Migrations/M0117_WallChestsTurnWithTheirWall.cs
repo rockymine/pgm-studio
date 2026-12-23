@@ -46,11 +46,11 @@ public sealed class M0117_WallChestsTurnWithTheirWall : Migration
         }
     }
 
-    private static bool CountedFromTheLowEnd(List<Chest> copies, List<(int X, int Z)> images) =>
+    private static bool CountedFromTheLowEnd(List<Chest> copies, List<Column> images) =>
         copies.Zip(images).All(pair => Beside(pair.First, pair.Second))
         || copies.Zip(Enumerable.Reverse(images)).All(pair => Beside(pair.First, pair.Second));
 
-    private static bool Beside(Chest chest, (int X, int Z) image)
+    private static bool Beside(Chest chest, Column image)
     {
         var (along, across) = (Math.Abs(chest.At.X - image.X), Math.Abs(chest.At.Z - image.Z));
         if (!chest.AlongX) (along, across) = (across, along);

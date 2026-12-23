@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Minecraft.Movement;
 
 namespace PgmStudio.Measures;
@@ -8,7 +9,7 @@ namespace PgmStudio.Measures;
 /// <param name="Team">The team it belongs to, or empty for none.</param>
 /// <param name="Seat">Where a player stands at it.</param>
 /// <param name="Blocks">The blocks a reading of it names.</param>
-public sealed record Placed(Subject Subject, string Word, string Team, WalkPlace Seat, IReadOnlyList<(int X, int Y, int Z)> Blocks)
+public sealed record Placed(Subject Subject, string Word, string Team, WalkPlace Seat, IReadOnlyList<BlockPlace> Blocks)
 {
     /// <summary>Whether both belong to one team.</summary>
     public bool Beside(Placed other) => string.Equals(Team, other.Team, StringComparison.OrdinalIgnoreCase);

@@ -21,18 +21,18 @@ namespace PgmStudio.Build.Sketch;
 /// <param name="Lip">The cells the lip hangs over, from wall to wall.</param>
 public sealed record EnclosureEntry(
     string Shape, int Edge, Frame Frame, int Width,
-    IReadOnlyDictionary<(int X, int Z), int> Passage, int LipFloorY, int Rise,
-    IReadOnlyDictionary<(int X, int Z), int> Flight, IReadOnlyDictionary<(int X, int Z), int> Place,
-    IReadOnlyDictionary<(int X, int Z), int> Cheeks, IReadOnlySet<(int X, int Z)> Lip)
+    IReadOnlyDictionary<Column, int> Passage, int LipFloorY, int Rise,
+    IReadOnlyDictionary<Column, int> Flight, IReadOnlyDictionary<Column, int> Place,
+    IReadOnlyDictionary<Column, int> Cheeks, IReadOnlySet<Column> Lip)
 {
     /// <summary>The floor cells the entry opens from, across its width.</summary>
-    public IReadOnlyList<(int X, int Z)> Face => [.. Enumerable.Range(0, Width).Select(along => Frame.ToMap(new Column(along, -1)))];
+    public IReadOnlyList<Column> Face => [.. Enumerable.Range(0, Width).Select(along => Frame.ToMap(new Column(along, -1)))];
 
     /// <summary>The step out of the enclosure.</summary>
     public (int X, int Z) Out => Frame.Turn.Direction(0, 1);
 
     /// <summary>The treads at the flight's outer end: those with no tread past them.</summary>
-    public IEnumerable<(int X, int Z)> Head => Flight.Keys.Where(cell => !Flight.ContainsKey((cell.X + Out.X, cell.Z + Out.Z)));
+    public IEnumerable<Column> Head => Flight.Keys.Where(cell => !Flight.ContainsKey((cell.X + Out.X, cell.Z + Out.Z)));
 }
 
 /// <summary>An underground section, grown outward from the floor that touching <c>enclose</c> shapes draw, every top exclusive.</summary>
@@ -52,11 +52,11 @@ public sealed record EnclosureEntry(
 /// <param name="LowerRoofs">The floor cells under a lower roof, each with its slab's y.</param>
 public sealed record Enclosure(
     string Id, string Layer, IReadOnlyList<string> Shapes, int FloorY, int RoofY, int Cover,
-    IReadOnlyDictionary<(int X, int Z), int> Floor,
-    IReadOnlySet<(int X, int Z)> Void, IReadOnlySet<(int X, int Z)> Open,
-    IReadOnlySet<(int X, int Z)> Fill, IReadOnlySet<(int X, int Z)> Bedrock,
+    IReadOnlyDictionary<Column, int> Floor,
+    IReadOnlySet<Column> Void, IReadOnlySet<Column> Open,
+    IReadOnlySet<Column> Fill, IReadOnlySet<Column> Bedrock,
     IReadOnlyList<EnclosureEntry> Entries, string? Through = null,
-    IReadOnlyDictionary<(int X, int Z), int>? LowerRoofs = null)
+    IReadOnlyDictionary<Column, int>? LowerRoofs = null)
 {
     /// <summary>A cheek wall falling a block a row, from the top of the roof's cover beside the surround or from the
     /// last tread's top plus the flight's length, whichever stands higher, down to the last tread's height;
@@ -95,10 +95,9 @@ public sealed record Enclosure(
     /// <summary>The layers its <see cref="Thing"/> is written under.</summary>
     public IReadOnlyList<string> Layers => [PartsLayer, LowerRoofLayer];
 
-    /// <summary>Every cell its <see cref="Thing"/> writes, with the layer it is written under: the floor, the fill,
-    /// the bedrock ring, the passages, the treads and the cheek walls under <see cref="PartsLayer"/>, and the lower
-    /// roofs' columns under <see cref="LowerRoofLayer"/>.</summary>
-    public IEnumerable<(string Layer, (int X, int Z) Cell)> ThingCells =>
+    /// <summary>Every cell its <see cref="Thing"/> writes, with the layer it is written under: <see cref="PartsLayer"/>
+    /// or <see cref="LowerRoofLayer"/>.</summary>
+    public IEnumerable<(string Layer, Column Cell)> ThingCells =>
         Floor.Keys.Concat(Fill).Concat(Bedrock)
             .Concat(Entries.SelectMany(entry => entry.Passage.Keys.Concat(entry.Flight.Keys).Concat(entry.Cheeks.Keys)))
             .Select(cell => (PartsLayer, cell))
@@ -124,16 +123,16 @@ public sealed record Enclosure(
             })];
 
     /// <summary>The y of the roof's slab over <paramref name="cell"/>: its lower roof's where it has one.</summary>
-    public int RoofYAt((int X, int Z) cell) => LowerRoofs?.GetValueOrDefault(cell, RoofY) ?? RoofY;
+    public int RoofYAt(Column cell) => LowerRoofs?.GetValueOrDefault(cell, RoofY) ?? RoofY;
 
     /// <summary>Every cell under the roof: the floor, the void that is not open, the fill, the bedrock and the
     /// passages.</summary>
-    public IEnumerable<(int X, int Z)> Roofed =>
+    public IEnumerable<Column> Roofed =>
         Floor.Keys.Concat(Void.Where(cell => !Open.Contains(cell))).Concat(Fill).Concat(Bedrock)
             .Concat(Entries.SelectMany(entry => entry.Passage.Keys)).Distinct();
 
     /// <summary>The hall: the floor and the void beside it, the cells whose air the surround and the roof close.</summary>
-    public IEnumerable<(int X, int Z)> Hall => Floor.Keys.Concat(Void);
+    public IEnumerable<Column> Hall => Floor.Keys.Concat(Void);
 
     /// <summary>The runs of this enclosure that are bedrock, each from its floor y to its top y, the top
     /// exclusive: the bedrock ring from the floor of its run in <paramref name="columns"/> to the roof's floor,
@@ -190,11 +189,10 @@ public sealed record Enclosure(
         return null;
     }
 
-    /// <summary>The cells the outlines of <paramref name="shapes"/> under one field cover.</summary>
-    private static HashSet<(int X, int Z)> Outlined(IEnumerable<SketchShape> shapes, Func<SketchShape, double[][][]?> field) =>
+    private static HashSet<Column> Outlined(IEnumerable<SketchShape> shapes, Func<SketchShape, double[][][]?> field) =>
         [.. shapes.SelectMany(shape => field(shape) ?? []).SelectMany(outline => Shape.Inside(outline))];
 
-    private static (Frame Frame, Span Edge, string? Why) Opening(SketchShape shape, SketchEntry? entry, IReadOnlySet<(int X, int Z)> cells)
+    private static (Frame Frame, Span Edge, string? Why) Opening(SketchShape shape, SketchEntry? entry, IReadOnlySet<Column> cells)
     {
         (Frame, Span, string?) Not(string why) => (default, default, why);
         var ring = shape.Vertices!;
@@ -245,14 +243,14 @@ public sealed record Enclosure(
     /// floor is a part of it, floored level with the floor it meets, under a roof of its own over its shell, and with
     /// no void within the void's width of it.</summary>
     internal static List<Enclosure> Of(string layer, int baseY,
-                                      IReadOnlyList<(SketchShape Shape, IReadOnlyDictionary<(int X, int Z), int> Tops)> shapes,
-                                      IReadOnlyList<(IReadOnlyCollection<(int X, int Z)> Cells, int Clearance)>? rooms = null)
+                                      IReadOnlyList<(SketchShape Shape, IReadOnlyDictionary<Column, int> Tops)> shapes,
+                                      IReadOnlyList<(IReadOnlyCollection<Column> Cells, int Clearance)>? rooms = null)
     {
         var placed = new HashSet<int>();
         // Shapes whose floors share a cell or an edge of one are one enclosure.
         var group = Enumerable.Range(0, shapes.Count).ToArray();
         int Root(int at) { while (group[at] != at) at = group[at] = group[group[at]]; return at; }
-        var owner = new Dictionary<(int X, int Z), int>();
+        var owner = new Dictionary<Column, int>();
         for (var at = 0; at < shapes.Count; at++)
             foreach (var cell in shapes[at].Tops.Keys)
                 foreach (var beside in Beside4.Prepend((0, 0)))
@@ -264,16 +262,16 @@ public sealed record Enclosure(
         foreach (var members in Enumerable.Range(0, shapes.Count).GroupBy(Root).OrderBy(members => members.Min()))
         {
             var own = members.OrderBy(at => at).Select(at => shapes[at]).ToList();
-            var floor = new Dictionary<(int X, int Z), int>();
+            var floor = new Dictionary<Column, int>();
             foreach (var (_, tops) in own)
                 foreach (var (cell, top) in tops) floor[cell] = top + baseY;
 
             var hall = floor.Keys.ToHashSet();
-            var joined = new List<(HashSet<(int X, int Z)> Cells, int Clearance)>();
+            var joined = new List<(HashSet<Column> Cells, int Clearance)>();
             for (var at = 0; at < (rooms?.Count ?? 0); at++)
             {
                 var room = rooms![at];
-                var meets = room.Cells.SelectMany(cell => Beside4.Prepend((0, 0)).Select(beside => (cell.X + beside.Item1, cell.Z + beside.Item2)))
+                var meets = room.Cells.SelectMany(cell => Beside4.Prepend((0, 0)).Select(beside => cell.Shifted(beside.Item1, beside.Item2)))
                     .Where(hall.Contains).ToList();
                 if (meets.Count == 0 || !placed.Add(at)) continue;
                 var level = meets.Max(cell => floor[cell]);
@@ -285,7 +283,7 @@ public sealed record Enclosure(
             // to either end of it, nor where a shape holds it back; an added void and an opening are void all
             // the same.
             var entries = new List<(SketchShape Shape, SketchEntry Entry, Frame Frame)>();
-            var kept = new HashSet<(int X, int Z)>();
+            var kept = new HashSet<Column>();
             foreach (var (shape, tops) in own)
                 foreach (var entry in shape.Entries ?? [])
                 {
@@ -311,11 +309,11 @@ public sealed record Enclosure(
             // stands under a lower roof of its own, over its own floor.
             static bool Lower(SketchShape shape) => shape.Clearance < EnclosureLimits.Clearance.Lowest;
             var shared = own.Where(member => !Lower(member.Shape)).ToList();
-            int OwnTop((SketchShape Shape, IReadOnlyDictionary<(int X, int Z), int> Tops) member) => member.Tops.Values.Max() + baseY;
+            int OwnTop((SketchShape Shape, IReadOnlyDictionary<Column, int> Tops) member) => member.Tops.Values.Max() + baseY;
             var roofY = shared.Count > 0
                 ? shared.Max(OwnTop) + shared.Max(member => member.Shape.Clearance ?? EnclosureLimits.Clearance.Lowest)
                 : own.Max(member => OwnTop(member) + member.Shape.Clearance!.Value);
-            var lowerRoofs = new Dictionary<(int X, int Z), int>();
+            var lowerRoofs = new Dictionary<Column, int>();
             var shapeRoof = new Dictionary<string, int>();
             foreach (var member in own)
             {
@@ -332,22 +330,22 @@ public sealed record Enclosure(
             }
             var wall = EnclosureLimits.Fill.Lowest + EnclosureLimits.Bedrock.Lowest;
             var derived = new List<EnclosureEntry>();
-            var beyond = new HashSet<(int X, int Z)>();
-            var open = new HashSet<(int X, int Z)>();
+            var beyond = new HashSet<Column>();
+            var open = new HashSet<Column>();
             foreach (var (shape, entry, frame) in entries)
             {
                 var width = entry.Width;
-                (int X, int Z) At(int along, int past) => frame.ToMap(new Column(along, past));
+                Column At(int along, int past) => frame.ToMap(new Column(along, past));
                 bool Hollow(int along, int past) => hollow.Contains(At(along, past));
 
-                var passage = new Dictionary<(int X, int Z), int>();
+                var passage = new Dictionary<Column, int>();
                 for (var along = 0; along < width; along++)
                     for (var past = 0; past < wall && !floor.ContainsKey(At(along, past)) && !Hollow(along, past); past++)
                         passage[At(along, past)] = floor[At(along, -1)];
 
                 // The lip spans the passage's rows from wall to wall: the passage and the void either side of it.
                 // The surround ends past it, and the void past its rows is open to the sky.
-                var lip = new HashSet<(int X, int Z)>(passage.Keys);
+                var lip = new HashSet<Column>(passage.Keys);
                 var across = new Span(0, width);
                 for (var past = 0; past < wall; past++)
                 {
@@ -368,7 +366,7 @@ public sealed record Enclosure(
                 var rise = entry.Rise ?? 0;
                 var length = EnclosureLimits.Tread.Lowest * Math.Abs(rise);
                 var foot = Math.Max(length, wall);
-                var (flight, place, cheeks) = (new Dictionary<(int X, int Z), int>(), new Dictionary<(int X, int Z), int>(), new Dictionary<(int X, int Z), int>());
+                var (flight, place, cheeks) = (new Dictionary<Column, int>(), new Dictionary<Column, int>(), new Dictionary<Column, int>());
                 for (var along = 0; rise != 0 && along < width; along++)
                 {
                     var level = floor[At(along, -1)];
@@ -410,9 +408,9 @@ public sealed record Enclosure(
             // A tread, a flat entry plate or a cheek wall lies outside the surround: under the roof only the passage
             // carries treads.
             var roofed = inside.Concat(fill).Concat(bedrock).ToHashSet();
-            Dictionary<(int X, int Z), int> Outside(IReadOnlyDictionary<(int X, int Z), int> cells, IReadOnlyDictionary<(int X, int Z), int> keep) =>
+            Dictionary<Column, int> Outside(IReadOnlyDictionary<Column, int> cells, IReadOnlyDictionary<Column, int> keep) =>
                 cells.Where(cell => keep.ContainsKey(cell.Key) || !roofed.Contains(cell.Key)).ToDictionary(cell => cell.Key, cell => cell.Value);
-            var none = new Dictionary<(int X, int Z), int>();
+            var none = new Dictionary<Column, int>();
             derived = [.. derived.Select(entry => entry with
             {
                 Flight = Outside(entry.Flight, entry.Passage), Place = Outside(entry.Place, none), Cheeks = Outside(entry.Cheeks, none),
@@ -430,9 +428,9 @@ public sealed record Enclosure(
     /// <summary>This enclosure set into <paramref name="image"/>, one of the frames the board's fold copies it to.</summary>
     internal Enclosure Image(Frame image)
     {
-        HashSet<(int X, int Z)> Carried(IEnumerable<(int X, int Z)> cells) => [.. cells.Select(cell => image.ToMap(cell))];
-        Dictionary<(int X, int Z), int> Topped(IReadOnlyDictionary<(int X, int Z), int> tops) =>
-            tops.ToDictionary(top => ((int X, int Z))image.ToMap(top.Key), top => top.Value);
+        HashSet<Column> Carried(IEnumerable<Column> cells) => [.. cells.Select(cell => image.ToMap(cell))];
+        Dictionary<Column, int> Topped(IReadOnlyDictionary<Column, int> tops) =>
+            tops.ToDictionary(top => (Column)image.ToMap(top.Key), top => top.Value);
         return this with
         {
             Floor = Topped(Floor), LowerRoofs = LowerRoofs is null ? null : Topped(LowerRoofs), Void = Carried(Void), Open = Carried(Open), Fill = Carried(Fill), Bedrock = Carried(Bedrock),
@@ -455,7 +453,7 @@ public sealed record Enclosure(
             var later = drawn.Laid.Except(FirstParts).ToList();
             if (later.Count == 0) continue;
             var touched = copies.SelectMany(copy => copy.Touched).ToHashSet();
-            var above = new Dictionary<(int X, int Z), (int Floor, int Top)>();
+            var above = new Dictionary<Column, (int Floor, int Top)>();
             foreach (var run in segments.Where(run => run.Layer == drawn.Layer && touched.Contains(run.Cell)))
                 above[run.Cell] = above.TryGetValue(run.Cell, out var held)
                     ? (Math.Min(held.Floor, run.YFloor), Math.Max(held.Top, run.YTop))
@@ -463,12 +461,12 @@ public sealed record Enclosure(
             segments.RemoveAll(run => run.Layer == drawn.Layer && touched.Contains(run.Cell));
             var standing = SketchRasterizer.Courses(segments.Where(run => touched.Contains(run.Cell)));
             var bottoms = above.ToDictionary(run => run.Key, run => run.Value.Floor);
-            var under = new Dictionary<(int X, int Z), (int Floor, int Top)>();
-            var faces = new Dictionary<(int X, int Z), (int Floor, int Top)>();
+            var under = new Dictionary<Column, (int Floor, int Top)>();
+            var faces = new Dictionary<Column, (int Floor, int Top)>();
 
             foreach (var part in later)
             {
-                var moved = new List<((int X, int Z) Cell, CourseSet Before, CourseSet After)>();
+                var moved = new List<(Column Cell, CourseSet Before, CourseSet After)>();
                 foreach (var copy in copies)
                     foreach (var (cell, runs) in copy.LaidBy(part, above, under, bottoms))
                     {
@@ -488,7 +486,7 @@ public sealed record Enclosure(
         }
         return stages;
 
-        static void Put(Dictionary<(int X, int Z), (int Floor, int Top)> runs, (int X, int Z) cell, (int Floor, int Top)? run)
+        static void Put(Dictionary<Column, (int Floor, int Top)> runs, Column cell, (int Floor, int Top)? run)
         {
             if (run is { } stands && stands.Top > stands.Floor) runs[cell] = stands;
             else runs.Remove(cell);
@@ -496,16 +494,16 @@ public sealed record Enclosure(
     }
 
     /// <summary>Every cell a part of this enclosure writes.</summary>
-    internal IEnumerable<(int X, int Z)> Touched =>
+    internal IEnumerable<Column> Touched =>
         Roofed.Concat(Void).Concat(Entries.SelectMany(entry => entry.Flight.Keys.Concat(entry.Place.Keys).Concat(entry.Cheeks.Keys)));
 
-    private IEnumerable<((int X, int Z) Cell, ((int Floor, int Top)? Above, (int Floor, int Top)? Under, (int Floor, int Top)? Face) Runs)> LaidBy(
-        string part, IReadOnlyDictionary<(int X, int Z), (int Floor, int Top)> above,
-        IReadOnlyDictionary<(int X, int Z), (int Floor, int Top)> under, IReadOnlyDictionary<(int X, int Z), int> bottoms)
+    private IEnumerable<(Column Cell, ((int Floor, int Top)? Above, (int Floor, int Top)? Under, (int Floor, int Top)? Face) Runs)> LaidBy(
+        string part, IReadOnlyDictionary<Column, (int Floor, int Top)> above,
+        IReadOnlyDictionary<Column, (int Floor, int Top)> under, IReadOnlyDictionary<Column, int> bottoms)
     {
-        int Bottom((int X, int Z) cell) => Math.Min(bottoms.GetValueOrDefault(cell, FloorY), FloorY);
+        int Bottom(Column cell) => Math.Min(bottoms.GetValueOrDefault(cell, FloorY), FloorY);
         // What a column keeps over its roof's floor once the hall is cut under it: the ground that stood higher.
-        (int Floor, int Top)? Over((int X, int Z) cell) =>
+        (int Floor, int Top)? Over(Column cell) =>
             above.TryGetValue(cell, out var run) && run.Top > RoofYAt(cell) ? (Math.Max(run.Floor, RoofYAt(cell)), run.Top) : null;
 
         switch (part)
@@ -520,7 +518,7 @@ public sealed record Enclosure(
                 foreach (var cell in Fill.Concat(Bedrock)) yield return (cell, (Over(cell), (Bottom(cell), RoofY), null));
                 break;
             case StampParts.Roof:
-                var (lips, passages) = (new Dictionary<(int X, int Z), int>(), new Dictionary<(int X, int Z), int>());
+                var (lips, passages) = (new Dictionary<Column, int>(), new Dictionary<Column, int>());
                 foreach (var entry in Entries)
                 {
                     foreach (var cell in entry.Lip) lips[cell] = entry.LipFloorY;
@@ -563,11 +561,7 @@ public sealed record Enclosure(
     private static CourseSet Solid((int Floor, int Top)?[] runs) =>
         runs.Aggregate(default(CourseSet), (solid, run) => run is { } stands ? solid.Union(CourseSet.Span(stands.Floor, stands.Top - 1)) : solid);
 
-    /// <summary>The cells round <paramref name="openings"/> the surround leaves open: those within
-    /// <paramref name="wall"/> of an opening and farther from the rest of the hall, <paramref name="inside"/>
-    /// without the openings, than both the opening reaches and the wall stands. An opening reaching no cell of the
-    /// rest within its own extent leaves none.</summary>
-    private static IEnumerable<(int X, int Z)> Unlined(IReadOnlySet<(int X, int Z)> inside, IReadOnlyList<HashSet<(int X, int Z)>> openings, int wall)
+    private static IEnumerable<Column> Unlined(IReadOnlySet<Column> inside, IReadOnlyList<HashSet<Column>> openings, int wall)
     {
         var rest = inside.Where(cell => !openings.Any(opening => opening.Contains(cell))).ToHashSet();
         foreach (var opening in openings)
@@ -582,9 +576,7 @@ public sealed record Enclosure(
         }
     }
 
-    /// <summary>The square distance from <paramref name="cell"/> to the nearest of <paramref name="to"/>, or
-    /// <paramref name="most"/> + 1 where none lies within <paramref name="most"/>.</summary>
-    private static int Distance((int X, int Z) cell, IReadOnlySet<(int X, int Z)> to, int most)
+    private static int Distance(Column cell, IReadOnlySet<Column> to, int most)
     {
         for (var ring = 0; ring <= most; ring++)
             for (var dx = -ring; dx <= ring; dx++)
@@ -595,11 +587,9 @@ public sealed record Enclosure(
 
     private static readonly IReadOnlyList<(int, int)> Beside4 = Column.Steps(Neighbours.Four);
 
-    /// <summary>The cells within square distance <paramref name="by"/> of <paramref name="cells"/>, themselves
-    /// among them.</summary>
-    private static HashSet<(int X, int Z)> Grown(IEnumerable<(int X, int Z)> cells, int by)
+    private static HashSet<Column> Grown(IEnumerable<Column> cells, int by)
     {
-        var grown = new HashSet<(int X, int Z)>();
+        var grown = new HashSet<Column>();
         foreach (var (x, z) in cells)
             for (var dx = -by; dx <= by; dx++)
                 for (var dz = -by; dz <= by; dz++) grown.Add((x + dx, z + dz));

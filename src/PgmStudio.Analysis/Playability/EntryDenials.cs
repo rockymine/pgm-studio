@@ -40,13 +40,13 @@ public static class EntryDenials
     /// every height of its footprint.</summary>
     public sealed class Barred
     {
-        private readonly Dictionary<(int X, int Z), List<(double Low, double High)>> _spans = [];
+        private readonly Dictionary<Column, List<(double Low, double High)>> _spans = [];
 
         /// <summary>Every cell barred at any height.</summary>
-        public IReadOnlySet<(int X, int Z)> Cells => _cells;
-        private readonly HashSet<(int X, int Z)> _cells = [];
+        public IReadOnlySet<Column> Cells => _cells;
+        private readonly HashSet<Column> _cells = [];
 
-        internal void Add((int X, int Z) cell, (double Low, double High) span)
+        internal void Add(Column cell, (double Low, double High) span)
         {
             if (!_spans.TryGetValue(cell, out var spans)) _spans[cell] = spans = [];
             spans.Add(span);
@@ -81,7 +81,7 @@ public static class EntryDenials
     }
 
     /// <summary>The cells of the innermost protection round a goal that bars the team, or empty where none does.</summary>
-    public static HashSet<(int X, int Z)> Protection(Dict data, string team, (int X, int Z) goal, ColumnRect over)
+    public static HashSet<Column> Protection(Dict data, string team, Column goal, ColumnRect over)
     {
         var regions = MapDoc.AsDict(data.GetValueOrDefault("regions"));
         var filters = MapDoc.AsDict(data.GetValueOrDefault("filters"));
@@ -108,7 +108,7 @@ public static class EntryDenials
                 if (inner.mask is null) break;
                 (reference, mask) = (inner.child, inner.mask);
             }
-            var cells = new HashSet<(int X, int Z)>();
+            var cells = new HashSet<Column>();
             for (var i = 0; i < mask.Length; i++)
                 if (mask[i]) cells.Add(over.At(i));
             return cells;

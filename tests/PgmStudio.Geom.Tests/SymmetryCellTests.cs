@@ -95,12 +95,12 @@ public sealed class SymmetryCellTests
         // is the set of images of its cells, with nothing gained and nothing dropped.
         var (minX, minZ, maxX, maxZ) = new Fold(FoldMode.Rot180).ImageCellRect(-34, 66, -25, 78, 1);
 
-        var fromCells = new HashSet<(int, int)>();
+        var fromCells = new HashSet<Column>();
         for (var z = 66; z <= 78; z++)
         for (var x = -34; x <= -25; x++)
             fromCells.Add(new Fold(FoldMode.Rot180).ImageCell(x, z, 1));
 
-        var fromRect = new HashSet<(int, int)>();
+        var fromRect = new HashSet<Column>();
         for (var z = minZ; z <= maxZ; z++)
         for (var x = minX; x <= maxX; x++)
             fromRect.Add((x, z));

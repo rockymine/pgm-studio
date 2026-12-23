@@ -7,7 +7,7 @@ namespace PgmStudio.Minecraft.Movement;
 /// <param name="Sky">The nearest place under open sky, or null.</param>
 /// <param name="Around">How many places lie within <see cref="Reach"/>.</param>
 /// <param name="Hiders">The first block hiding the target from each unseeing place.</param>
-public sealed record Outlook(int? SkyWalk, WalkPlace? Sky, int Around, IReadOnlyList<(int X, int Y, int Z)> Hiders)
+public sealed record Outlook(int? SkyWalk, WalkPlace? Sky, int Around, IReadOnlyList<BlockPlace> Hiders)
 {
     /// <summary>How far round a target the ground that sees it is counted, in blocks walked.</summary>
     public const int Reach = 48;
@@ -21,7 +21,7 @@ public sealed record Outlook(int? SkyWalk, WalkPlace? Sky, int Around, IReadOnly
     {
         (WalkPlace Place, WalkCost Cost)? sky = null;
         var around = 0;
-        var hiders = new List<(int X, int Y, int Z)>();
+        var hiders = new List<BlockPlace>();
         foreach (var (place, cost) in Walk.Field(seat, ground, aim))
         {
             if (ground.UnderSky(place) && (sky is not { } best || Nearer(cost, best.Cost, aim))) sky = (place, cost);

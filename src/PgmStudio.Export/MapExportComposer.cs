@@ -53,7 +53,7 @@ public static class MapExportComposer
         Dict doc, byte[]? layoutBytes, bool isIntent, IReadOnlyList<(string Gate, Findings Findings)>? walkChecks, MapIntent? intent,
         IReadOnlyCollection<int>? worldBlocks, IReadOnlyList<(string Type, int X, int Y, int Z)> resources,
         IReadOnlyDictionary<string, (string Uuid, string Name)>? accounts = null,
-        IReadOnlyCollection<(int X, int Y, int Z)>? banners = null,
+        IReadOnlyCollection<BlockPlace>? banners = null,
         string? placesJson = null, bool overrideRefusals = false)
     {
         try

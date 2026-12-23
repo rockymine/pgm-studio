@@ -21,31 +21,28 @@ public static class EdgeStrips
 
     private static readonly IReadOnlyList<(int X, int Z)> Outward = Column.Steps(Neighbours.Four);
 
-    /// <summary>The columns of <paramref name="tops"/> that are lowered, each with the top it is given. Every riser is
-    /// found on the tops as given, and a column drops only where it may move.</summary>
-    /// <param name="tops">The course each column's ground tops at.</param>
-    /// <param name="movable">Whether a column may be moved.</param>
-    public static Dictionary<(int X, int Z), int> Trim(
-        IReadOnlyDictionary<(int X, int Z), int> tops, Func<(int X, int Z), bool> movable)
+    /// <summary>The columns that are lowered at a riser, each with its new top.</summary>
+    public static Dictionary<Column, int> Trim(
+        IReadOnlyDictionary<Column, int> tops, Func<Column, bool> movable)
     {
-        var moves = new Dictionary<(int X, int Z), int>();
-        void Lower((int X, int Z) cell)
+        var moves = new Dictionary<Column, int>();
+        void Lower(Column cell)
         {
             if (movable(cell) && tops.TryGetValue(cell, out var top))
                 moves[cell] = Math.Min(moves.GetValueOrDefault(cell, int.MaxValue), top - 1);
         }
         foreach (var outward in Outward)
         {
-            (int X, int Z) In((int X, int Z) cell) => (cell.X - outward.X, cell.Z - outward.Z);
-            bool Edge((int X, int Z) cell) => tops.ContainsKey(cell) && !tops.ContainsKey((cell.X + outward.X, cell.Z + outward.Z));
+            Column In(Column cell) => (cell.X - outward.X, cell.Z - outward.Z);
+            bool Edge(Column cell) => tops.ContainsKey(cell) && !tops.ContainsKey((cell.X + outward.X, cell.Z + outward.Z));
             // the height of a level pair at the edge, or null where the edge and its inner column differ
-            int? Pair((int X, int Z) cell) =>
+            int? Pair(Column cell) =>
                 Edge(cell) && tops.TryGetValue(In(cell), out var inner) && tops[cell] == inner ? inner : null;
             foreach (var step in new[] { (outward.Z, outward.X), (-outward.Z, -outward.X) })
                 foreach (var below in tops.Keys)
                 {
                     if (Pair(below) is not { } low) continue;
-                    (int X, int Z) above = (below.X + step.Item1, below.Z + step.Item2);
+                    Column above = (below.X + step.Item1, below.Z + step.Item2);
                     if (Pair(above) is not { } high || high <= low) continue;
                     var rows = 1;
                     while (Pair((above.X + step.Item1 * rows, above.Z + step.Item2 * rows)) == high) rows++;
@@ -53,7 +50,7 @@ public static class EdgeStrips
                     var both = rows >= LongStep ? Math.Min(MostRows, rows / 2) : 0;
                     for (var row = 0; row < both; row++)
                     {
-                        (int X, int Z) cell = (above.X + step.Item1 * row, above.Z + step.Item2 * row);
+                        Column cell = (above.X + step.Item1 * row, above.Z + step.Item2 * row);
                         Lower(cell);
                         Lower(In(cell));
                     }

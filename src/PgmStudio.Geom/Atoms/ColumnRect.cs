@@ -30,7 +30,7 @@ public readonly record struct ColumnRect(int MinX, int MinZ, int MaxX, int MaxZ)
     public double CenterZ => (MinZ + MaxZ) / 2.0;
 
     /// <summary>Its middle column, the lower of the two middle columns along a side of even span.</summary>
-    public (int X, int Z) Centre => (MinX + (Width - 1) / 2, MinZ + (Depth - 1) / 2);
+    public Column Centre => (MinX + (Width - 1) / 2, MinZ + (Depth - 1) / 2);
 
     /// <summary>The rectangle of that size in its middle, the lower middle where two are as near.</summary>
     public ColumnRect Middle(int width, int depth) => FromSize(MinX + (Width - width) / 2, MinZ + (Depth - depth) / 2, width, depth);
@@ -175,9 +175,8 @@ public readonly record struct ColumnRect(int MinX, int MinZ, int MaxX, int MaxZ)
     /// a <see cref="BlockCuboid"/>, which ends one past its last block.</summary>
     public BlockCuboid Box(int minY, int maxY) => BlockCuboid.FromLast(MinX, minY, MinZ, MaxX - 1, maxY, MaxZ - 1);
 
-    /// <summary>The smallest rect holding every one of <paramref name="columns"/>, which must not be empty —
-    /// the footprint a read of a world's columns is drawn over.</summary>
-    public static ColumnRect Around(IEnumerable<(int X, int Z)> columns)
+    /// <summary>The smallest rect holding every one of <paramref name="columns"/>, which hold at least one.</summary>
+    public static ColumnRect Around(IEnumerable<Column> columns)
     {
         int minX = int.MaxValue, minZ = int.MaxValue, maxX = int.MinValue, maxZ = int.MinValue;
         foreach (var (x, z) in columns)

@@ -18,13 +18,13 @@ public static class GoalEdits
         var regions = DocAccess.DictOf(data, "regions");
         var findings = new List<Finding>();
 
-        List<(int X, int Z)> Cells(object? reference) =>
+        List<Column> Cells(object? reference) =>
             [.. (RegionFootprint.Of(reference, regions, zones.Over) ?? Columns.Empty).Select(column => (column.X, column.Z))];
-        bool Void((int X, int Z) cell) => zones.VoidAt(cell.X, cell.Z) ?? true;
-        bool Refused((int X, int Z) cell, bool place, string material) =>
+        bool Void(Column cell) => zones.VoidAt(cell.X, cell.Z) ?? true;
+        bool Refused(Column cell, bool place, string material) =>
             Editability.Lets(data, cell, Void(cell), place, material) == false;
 
-        void Unbreakable(string what, List<(int X, int Z)> cells, string material, double needed)
+        void Unbreakable(string what, List<Column> cells, string material, double needed)
         {
             var refused = cells.Where(cell => Refused(cell, false, material)).ToList();
             if (refused.Count == 0) return;

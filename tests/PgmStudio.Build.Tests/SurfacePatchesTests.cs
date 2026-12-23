@@ -1,4 +1,5 @@
 using PgmStudio.Build.Paint;
+using PgmStudio.Geom;
 using PgmStudio.World;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
@@ -23,11 +24,11 @@ public sealed class SurfacePatchesTests
 
     /// <summary>A 20 by 20 field topping out at y 5 with <paramref name="raised"/> columns a course higher, painted
     /// with a rule laying sand on every top course at y 6 or over.</summary>
-    private static VoxelWorld Painted(IEnumerable<(int X, int Z)> raised, TerrainTheme theme, PaintRule rule)
+    private static VoxelWorld Painted(IEnumerable<Column> raised, TerrainTheme theme, PaintRule rule)
     {
         var world = new VoxelWorld();
         var bump = raised.ToHashSet();
-        var tops = new Dictionary<(int X, int Z), int>();
+        var tops = new Dictionary<Column, int>();
         for (var x = 0; x < 20; x++)
             for (var z = 0; z < 20; z++)
             {
@@ -39,8 +40,8 @@ public sealed class SurfacePatchesTests
         return world;
     }
 
-    private static IEnumerable<(int X, int Z)> Square(int x0, int z0, int side) =>
-        Enumerable.Range(x0, side).SelectMany(x => Enumerable.Range(z0, side).Select(z => (x, z)));
+    private static IEnumerable<Column> Square(int x0, int z0, int side) =>
+        Enumerable.Range(x0, side).SelectMany(x => Enumerable.Range(z0, side).Select(z => new Column(x, z)));
 
     [Test]
     public async Task A_patch_under_the_floor_takes_the_surface_round_it()
@@ -87,7 +88,7 @@ public sealed class SurfacePatchesTests
         var grass = new SurfaceChoice(TerrainBucket.Surface, null, new SolidMaterial(Blocks.Grass));
         var dirt = new SurfaceChoice(TerrainBucket.Surface, null, new SolidMaterial(Blocks.Dirt));
         var sand = new SurfaceChoice(TerrainBucket.Surface, Sand, new SolidMaterial(Blocks.Sand));
-        var columns = new Dictionary<(int X, int Z), PatchColumn>();
+        var columns = new Dictionary<Column, PatchColumn>();
         for (var x = 0; x < 20; x++)
             for (var z = 0; z < 20; z++)
                 columns[(x, z)] = Column(z < 10 ? grass : dirt, x, z);

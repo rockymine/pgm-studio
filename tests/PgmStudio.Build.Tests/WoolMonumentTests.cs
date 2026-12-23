@@ -14,7 +14,7 @@ namespace PgmStudio.Build.Tests;
 public sealed class WoolMonumentTests
 {
     // Stands a monument on a seat for each wool, and answers their wool cells.
-    private static List<(int X, int Y, int Z)> Monuments(VoxelWorld world, RoomFrame frame, string[] wools, IReadOnlyList<MonumentSlot>? seats = null)
+    private static List<BlockPlace> Monuments(VoxelWorld world, RoomFrame frame, string[] wools, IReadOnlyList<MonumentSlot>? seats = null)
     {
         var held = (seats ?? RoomFrames.Interior(frame, null, null, out _).Monuments).Zip(wools).ToList();
         foreach (var (seat, wool) in held)

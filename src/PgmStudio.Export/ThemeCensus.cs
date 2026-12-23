@@ -38,11 +38,11 @@ public static class ThemeCensus
     public static Result Compute(BuiltWorld built)
     {
         var paints = built.Provenance.Steps.Where(step => step.Operation == BuildOperations.Paint).ToList();
-        var themeAt = new Dictionary<(int X, int Z), string>();
+        var themeAt = new Dictionary<Column, string>();
         foreach (var (cell, top) in built.Surface)
             themeAt[cell] = ThemeOf(paints, cell, top) ?? Unpainted;
 
-        var cellsOf = new Dictionary<string, List<(int X, int Z)>>();
+        var cellsOf = new Dictionary<string, List<Column>>();
         foreach (var (cell, themeId) in themeAt)
         {
             if (!cellsOf.TryGetValue(themeId, out var cells)) cellsOf[themeId] = cells = [];
@@ -73,7 +73,7 @@ public static class ThemeCensus
         return new Result(byTheme.Count, palette.Count, byTheme, adjacency);
     }
 
-    private static Row RowOf(BuiltWorld built, string themeId, List<(int X, int Z)> cells,
+    private static Row RowOf(BuiltWorld built, string themeId, List<Column> cells,
         int total, HashSet<(int Id, int Data)> palette)
     {
         var materials = new Dictionary<(int Id, int Data), int>();
@@ -109,10 +109,10 @@ public static class ThemeCensus
         return text.ToString();
     }
 
-    private static (int Id, int Data) SurfaceBlock(BuiltWorld built, (int X, int Z) cell) =>
+    private static (int Id, int Data) SurfaceBlock(BuiltWorld built, Column cell) =>
         BlockRead.Top(built.World, cell.X, cell.Z, built.Surface[cell] - 1) is { } top ? (top.Id, top.Data) : (Blocks.Air, 0);
 
-    private static string? ThemeOf(IReadOnlyList<BuildStep> paints, (int X, int Z) cell, int top)
+    private static string? ThemeOf(IReadOnlyList<BuildStep> paints, Column cell, int top)
     {
         var (theme, highest) = ((string?)null, -1);
         foreach (var step in paints)

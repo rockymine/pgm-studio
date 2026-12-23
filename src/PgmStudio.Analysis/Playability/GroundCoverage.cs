@@ -94,7 +94,7 @@ public static class GroundCoverage
     /// board whose goals are not placed yet traces spawn to spawn and calls everything else
     /// dead.</para></summary>
     public static Result Read(Dict data, WalkGround walked,
-        IReadOnlyList<(int X, int Z)> propCells, IReadOnlyList<NavPoint>? declared = null)
+        IReadOnlyList<Column> propCells, IReadOnlyList<NavPoint>? declared = null)
     {
         var box = walked.Bounds;
         var (minX, minZ, nx, nz) = (box.MinX, box.MinZ, box.Width, box.Depth);
@@ -109,7 +109,7 @@ public static class GroundCoverage
         var markers = new List<Marker>();
         foreach (var point in points)
         {
-            if (((Column)point.Cell).NearestWithin(SnapRadius, near => walked.Footprint.Contains(near)) is not { } cell) continue;
+            if (point.Cell.NearestWithin(SnapRadius, near => walked.Footprint.Contains(near)) is not { } cell) continue;
             if ((point with { X = cell.X, Z = cell.Z }).Seat(walked) is not { } seat) continue;
             markers.Add(new Marker(point.Kind, seat.X, seat.Z));
             origins.Add(seat);
@@ -134,8 +134,8 @@ public static class GroundCoverage
         // One field per waypoint, not one per pair. A field is a solve plus a measured route to every place
         // it reaches, and the pair walk asks for each waypoint's field once for every pair it appears in —
         // so a board of N waypoints paid for N(N-1) fields where N answer every pair between them.
-        var routeCells = new HashSet<(int X, int Z)>();
-        var traffic = new Dictionary<(int X, int Z), int>();
+        var routeCells = new HashSet<Column>();
+        var traffic = new Dictionary<Column, int>();
         var journeys = 0;
         var fields = origins.Select(origin => Walk.Field(origin, walked)).ToList();
         for (var i = 0; i < origins.Count; i++)
@@ -156,7 +156,7 @@ public static class GroundCoverage
         // The COUNT is kept rather than the union — a cell one journey clips and a cell every journey runs
         // down are both "reached", and which of the two a piece of ground is is most of what a coverage read
         // was wanted for.
-        var used = new HashSet<(int X, int Z)>(traffic.Keys);
+        var used = new HashSet<Column>(traffic.Keys);
         used.UnionWith(Dilated([.. waypoints], PoiRadius));
 
         // Classify every ground cell. Ground is standing terrain only — a bridgeable gap is crossable, but
@@ -214,9 +214,9 @@ public static class GroundCoverage
             groundCells == 0 ? 0 : (double)dead / groundCells,
             patches, unnamed, routeCells.Count > 0, trafficGrid, journeys, markers);
 
-        static HashSet<(int X, int Z)> Dilated(IReadOnlyCollection<(int X, int Z)> seeds, int radius)
+        static HashSet<Column> Dilated(IReadOnlyCollection<Column> seeds, int radius)
         {
-            var grown = new HashSet<(int X, int Z)>();
+            var grown = new HashSet<Column>();
             foreach (var (x, z) in seeds)
                 for (var dz = -radius; dz <= radius; dz++)
                 for (var dx = -radius; dx <= radius; dx++)
@@ -247,7 +247,7 @@ public static class GroundCoverage
     {
         var seats = new List<WalkPlace>();
         foreach (var point in points)
-            if (((Column)point.Cell).NearestWithin(SnapRadius, near => walked.Footprint.Contains(near)) is { } cell
+            if (point.Cell.NearestWithin(SnapRadius, near => walked.Footprint.Contains(near)) is { } cell
                 && (point with { X = cell.X, Z = cell.Z }).Seat(walked) is { } seat)
                 seats.Add(seat);
         return seats;
@@ -267,7 +267,7 @@ public static class GroundCoverage
         {
             var at = queue.Dequeue();
             int x = at % nx, z = at / nx;
-            foreach (var (neighborX, neighborZ) in ((int, int)[])[(x + 1, z), (x - 1, z), (x, z + 1), (x, z - 1)])
+            foreach (var (neighborX, neighborZ) in (Column[])[(x + 1, z), (x - 1, z), (x, z + 1), (x, z - 1)])
             {
                 if (neighborX < 0 || neighborX >= nx || neighborZ < 0 || neighborZ >= nz) continue;
                 var next = neighborZ * nx + neighborX;

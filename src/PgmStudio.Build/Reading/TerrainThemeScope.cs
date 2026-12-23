@@ -184,7 +184,7 @@ public static class TerrainThemeScope
                     watched[(layer.Id ?? "", shape.Id)] = id;
         if (watched.Count == 0) return Findings.None;
 
-        var footprint = new Dictionary<string, HashSet<(int X, int Z)>>();
+        var footprint = new Dictionary<string, HashSet<Column>>();
         foreach (var segment in SketchRasterizer.RasterizeColumns(layout))
         {
             if (!footprint.TryGetValue(segment.Layer, out var cells))
@@ -192,7 +192,7 @@ public static class TerrainThemeScope
             cells.Add((segment.X, segment.Z));
         }
 
-        var owned = new Dictionary<(string Layer, string Shape), List<(int X, int Z)>>();
+        var owned = new Dictionary<(string Layer, string Shape), List<Column>>();
         foreach (var ((layer, x, z), (shape, _)) in SketchRasterizer.ShapeThemeOwners(layoutJson))
         {
             if (!watched.ContainsKey((layer, shape))) continue;
@@ -241,7 +241,7 @@ public static class TerrainThemeScope
 
     // Ground on all eight sides — the narrowest edge test there is (`rimEdges: void`), so a column failing it
     // is an edge under `drop` and `boundary` too and the answer holds whatever the theme asked for.
-    private static bool Interior(HashSet<(int X, int Z)> footprint, (int X, int Z) cell)
+    private static bool Interior(HashSet<Column> footprint, Column cell)
     {
         for (var dx = -1; dx <= 1; dx++)
         for (var dz = -1; dz <= 1; dz++)

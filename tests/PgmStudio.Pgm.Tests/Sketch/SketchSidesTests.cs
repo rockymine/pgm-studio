@@ -36,15 +36,15 @@ public sealed class SketchSidesTests
     }
     """;
 
-    private static Dictionary<(int X, int Z), int> Tops(string layoutJson)
+    private static Dictionary<Column, int> Tops(string layoutJson)
     {
-        var tops = new Dictionary<(int X, int Z), int>();
+        var tops = new Dictionary<Column, int>();
         foreach (var column in SketchRasterizer.RasterizeColumns(layoutJson))
             if (!tops.TryGetValue(column.Cell, out var held) || column.YTop > held) tops[column.Cell] = column.YTop;
         return tops;
     }
 
-    private static bool OnPad((int X, int Z) cell) => cell is { X: >= 26 and < 30, Z: >= -14 and < -10 };
+    private static bool OnPad(Column cell) => cell is { X: >= 26 and < 30, Z: >= -14 and < -10 };
 
     [Test]
     [Arguments(true)]
@@ -176,7 +176,7 @@ public sealed class SketchSidesTests
 
     /// <summary>The plate columns beside the bending road, within a block of the least setback from its edge, that stand as
     /// they would without sides, each with how far along the road it lies and the road's length.</summary>
-    private static (List<((int X, int Z) Cell, double Arc)> Unraised, double Length) UnraisedBesideTheBends(int seed)
+    private static (List<(Column Cell, double Arc)> Unraised, double Length) UnraisedBesideTheBends(int seed)
     {
         var (with, plain) = (Tops(BendingRoad(sides: true, seed)), Tops(BendingRoad(sides: false, seed)));
         var line = Centerline.Of(Bends);
@@ -184,7 +184,7 @@ public sealed class SketchSidesTests
         for (var at = 1; at < line.Count; at++)
             arcs[at] = arcs[at - 1] + Math.Sqrt(Math.Pow(line[at][0] - line[at - 1][0], 2) + Math.Pow(line[at][1] - line[at - 1][1], 2));
 
-        var unraised = new List<((int X, int Z) Cell, double Arc)>();
+        var unraised = new List<(Column Cell, double Arc)>();
         foreach (var (cell, top) in with)
         {
             if (plain[cell] != Plate || top != Plate) continue;

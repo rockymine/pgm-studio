@@ -54,9 +54,9 @@ public sealed record Icosphere(IReadOnlyList<Vec3> Points, IReadOnlyList<(int A,
     public Icosphere Moved(Func<Vec3, Vec3> move) => this with { Points = [.. Points.Select(move)] };
 
     /// <summary>The blocks from every triangle in to <paramref name="centre"/>, a block standing about each whole coordinate.</summary>
-    public HashSet<(int X, int Y, int Z)> Blocks(Vec3 centre)
+    public HashSet<BlockPlace> Blocks(Vec3 centre)
     {
-        var blocks = new HashSet<(int X, int Y, int Z)>();
+        var blocks = new HashSet<BlockPlace>();
         foreach (var (a, b, c) in Faces)
         {
             var (cornerA, cornerB, cornerC) = (Points[a], Points[b], Points[c]);

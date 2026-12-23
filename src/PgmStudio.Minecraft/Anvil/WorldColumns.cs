@@ -52,25 +52,19 @@ public static class WorldColumns
         }
     }
 
-    /// <summary>The top course of every column holding a solid block. A projection of <see cref="Of"/>, so a
-    /// caller that needs the runs themselves takes that instead of calling both.</summary>
-    public static Dictionary<(int X, int Z), int> Tops(VoxelWorld world, BlockCuboid? within = null)
+    /// <summary>The top course of every column holding a solid block.</summary>
+    public static Dictionary<Column, int> Tops(VoxelWorld world, BlockCuboid? within = null)
     {
-        var tops = new Dictionary<(int X, int Z), int>();
+        var tops = new Dictionary<Column, int>();
         foreach (var (x, z, runs) in Of(world, within)) tops[(x, z)] = runs[0].YTopCourse;
         return tops;
     }
 
-    /// <summary>Two membership sets over a world held in memory: <c>Surface</c> is every column holding a
-    /// solid block, <c>Y0</c> every column holding one at Y=0. Both are projections of the runs above, so the
-    /// height is discarded here and only here; a read that needs it takes <see cref="Of"/> instead.
-    ///
-    /// <para><c>Surface</c> is not a walkable set: standing somewhere needs clear blocks over a surface, which a
-    /// column's mere membership cannot answer.</para></summary>
-    public static (HashSet<(int X, int Z)> Surface, HashSet<(int X, int Z)> Y0) Membership(VoxelWorld world)
+    /// <summary>The columns holding a solid block, and those holding one at y 0.</summary>
+    public static (HashSet<Column> Surface, HashSet<Column> Y0) Membership(VoxelWorld world)
     {
-        var surface = new HashSet<(int X, int Z)>();
-        var y0 = new HashSet<(int X, int Z)>();
+        var surface = new HashSet<Column>();
+        var y0 = new HashSet<Column>();
         foreach (var (x, z, runs) in Of(world))
         {
             surface.Add((x, z));
