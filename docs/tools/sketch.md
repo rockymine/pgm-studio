@@ -2643,6 +2643,10 @@ to their stamps instead.
 `crown`, the leaves with the wood that branches among them. On a copied tree the trunk is the wood under the lowest leaf and
 the wood stacked on the foot. A cloud names each lobe, `lobe/1` the main one.
 
+**A cloud is a closed body.** Its lobes are filled whole over the flat base, and the fix `single blocks` of the ground
+(`SingleBlocks.Even`) runs over its top once, which takes the lone block off each dome. The outer layer is clear glass, the
+inside white and the underside light grey.
+
 **A tree keeps its trunk.** Where another piece would take a block of the trunk the tree is not placed (`tree keeps its
 trunk`). A trunk block in the ground is a complaint (`trunk over the ground`), and so is a crown that loses more than half to
 other pieces (`tree keeps its crown`). The foot may stand in the ground.
