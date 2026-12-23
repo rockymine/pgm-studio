@@ -147,7 +147,7 @@ public static class Relations
         if (space.World is not { } world || Inside(space, subject) is not { } inside) return null;
         var level = inside.Min(place => place.Y) - 1;
         var shown = subject.BlocksIn(space.Record).Where(column => column.Value.Contains(level)).Select(column => column.Key)
-            .Where(cell => Cover.Seen(world, cell.X, level, cell.Z).Any(face => face.Y == 0)).ToList();
+            .Where(cell => Cover.Faces(world, cell.X, level, cell.Z, beside => beside.IsAir).Any(face => face.Y == 0)).ToList();
         return new Reading(shown.Count == 0, Where: [.. shown.Select(cell => (cell.X, level, cell.Z))]);
     }
 

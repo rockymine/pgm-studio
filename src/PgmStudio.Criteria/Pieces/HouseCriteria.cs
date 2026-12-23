@@ -10,9 +10,9 @@ public static class HouseCriteria
     public static readonly Criterion HouseEntered = Criterion.Complaint("house entered", CriteriaGroups.Pieces,
         "A house a player can stand in is walked into from a spawn, bridging only where building is granted.", Subject.Each(null, StampParts.House), "enteredOnFoot");
 
-    /// <summary>No side of a house's floor is seen.</summary>
+    /// <summary>No block of a house's floor shows a side to the air.</summary>
     public static readonly Criterion HouseFloorHidden = Criterion.Complaint("house floor hidden", CriteriaGroups.Pieces,
-        "No side of a house's floor is seen.", Subject.Each(null, StampParts.House), "floorHidden");
+        "No block of a house's floor shows a side to the air.", Subject.Each(null, StampParts.House), "floorHidden");
 
     /// <summary>The most of its tones a house may have in common with its ground.</summary>
     public const double TonesAlikeMost = 0.65;
