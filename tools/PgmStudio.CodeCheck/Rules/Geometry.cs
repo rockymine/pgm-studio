@@ -11,7 +11,7 @@ namespace PgmStudio.CodeCheck.Rules;
 public sealed class Geometry : IDebtFamily
 {
     private static readonly HashSet<string> TrigNames = ["Sin", "Cos", "Tan", "Asin", "Acos", "Atan", "Atan2", "Sqrt", "Hypot", "SinCos"];
-    private static readonly HashSet<string> ImageMembers = ["ImageCell", "ImageCellRect", "ImageRing", "ImageTurn"];
+    private static readonly HashSet<string> ImageMembers = ["ImageCell", "ImageRing", "ImageTurn"];
     private static readonly Regex FoldImage = new(@"(fold|symmetry|board)\w*\.(Point|Image|Images)$", RegexOptions.IgnoreCase);
     private static readonly HashSet<string> ObjectMembers = ["Equals", "GetHashCode", "ToString", "CompareTo", "Deconstruct"];
     private static readonly Regex Axis = new(@"^(d?[xzuv]|[XZ]|D[xz]|d[XZ]|[\w.]*\.(X|Z|Dx|Dz))$");

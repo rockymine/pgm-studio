@@ -13,24 +13,19 @@ namespace PgmStudio.Geom;
 /// </summary>
 public static class RectilinearUnion
 {
-    /// <summary>Union the <paramref name="rects"/> (each <c>[minX, minZ, maxX, maxZ]</c>, integer, min &lt;
-    /// max) into its disjoint outer boundary rings — one per connected covered patch, each an open list of
-    /// <c>[x, z]</c> corner vertices (no repeated close), wound CCW, ordered largest patch first. Returns an
-    /// empty list if no rectangle has area.</summary>
-    public static List<List<double[]>> Outlines(IReadOnlyList<(int MinX, int MinZ, int MaxX, int MaxZ)> rects)
+    /// <summary>The outer ring of each connected patch the rectangles cover, wound CCW, largest patch first.</summary>
+    public static List<List<double[]>> Outlines(IReadOnlyList<ColumnRect> rects)
         => Outlines(rects, []);
 
-    /// <summary>The same outlines for the region the <paramref name="rects"/> cover and the
-    /// <paramref name="minus"/> rectangles do not — one ring per connected patch of the difference, so a
-    /// subtraction that splits a patch in two yields a ring each and one that erases it yields none.</summary>
+    /// <summary>The outer ring of each connected patch left of the rectangles once <paramref name="minus"/> is taken away.</summary>
     public static List<List<double[]>> Difference(
-        IReadOnlyList<(int MinX, int MinZ, int MaxX, int MaxZ)> rects,
-        IReadOnlyList<(int MinX, int MinZ, int MaxX, int MaxZ)> minus)
+        IReadOnlyList<ColumnRect> rects,
+        IReadOnlyList<ColumnRect> minus)
         => Outlines(rects, minus);
 
     private static List<List<double[]>> Outlines(
-        IReadOnlyList<(int MinX, int MinZ, int MaxX, int MaxZ)> rects,
-        IReadOnlyList<(int MinX, int MinZ, int MaxX, int MaxZ)> minus)
+        IReadOnlyList<ColumnRect> rects,
+        IReadOnlyList<ColumnRect> minus)
     {
         var real = Real(rects);
         if (real.Count == 0) return [];
@@ -61,15 +56,10 @@ public static class RectilinearUnion
             .ToList();
     }
 
-    /// <summary>The ground the union of <paramref name="rects"/> encircles but no rectangle covers — the
-    /// enclosed voids an <c>Outlines</c> ring states as solid — as disjoint rectangles, in reading
-    /// order. A void is found by connectivity, not by winding: the uncovered cells that cannot reach the
-    /// outside are enclosed. <paramref name="filled"/> names rectangles that count as ground without joining
-    /// the union, so a void something else lays into is not reported and a partly covered one comes back as
-    /// only the part that stays open. Empty when the union encloses nothing.</summary>
-    public static List<(int MinX, int MinZ, int MaxX, int MaxZ)> EnclosedVoids(
-        IReadOnlyList<(int MinX, int MinZ, int MaxX, int MaxZ)> rects,
-        IReadOnlyList<(int MinX, int MinZ, int MaxX, int MaxZ)>? filled = null)
+    /// <summary>The uncovered areas a union shuts in, as disjoint rectangles; <paramref name="filled"/> counts as covered.</summary>
+    public static List<ColumnRect> EnclosedVoids(
+        IReadOnlyList<ColumnRect> rects,
+        IReadOnlyList<ColumnRect>? filled = null)
     {
         var real = Real(rects);
         if (real.Count == 0) return [];
@@ -113,11 +103,11 @@ public static class RectilinearUnion
     // Greedily merge the marked cells into disjoint rectangles: from each unclaimed cell run right while the
     // row stays marked, then down while the whole span does. An L comes back as two rectangles, a plain
     // rectangular void as one.
-    private static List<(int MinX, int MinZ, int MaxX, int MaxZ)> Merge(bool[,] marked, int[] xs, int[] zs)
+    private static List<ColumnRect> Merge(bool[,] marked, int[] xs, int[] zs)
     {
         int nx = xs.Length - 1, nz = zs.Length - 1;
         var taken = new bool[nx, nz];
-        var output = new List<(int, int, int, int)>();
+        var output = new List<ColumnRect>();
         for (var j = 0; j < nz; j++)
             for (var i = 0; i < nx; i++)
             {
@@ -129,14 +119,12 @@ public static class RectilinearUnion
                     jEnd++;
                 for (var k = i; k <= iEnd; k++)
                     for (var m = j; m <= jEnd; m++) taken[k, m] = true;
-                output.Add((xs[i], zs[j], xs[iEnd + 1], zs[jEnd + 1]));
+                output.Add(new ColumnRect(xs[i], zs[j], xs[iEnd + 1], zs[jEnd + 1]));
             }
         return output;
     }
 
-    private static List<ColumnRect> Real(IReadOnlyList<(int MinX, int MinZ, int MaxX, int MaxZ)> rects)
-        => [.. rects.Where(r => r.MaxX > r.MinX && r.MaxZ > r.MinZ)
-                    .Select(r => new ColumnRect(r.MinX, r.MinZ, r.MaxX, r.MaxZ))];
+    private static List<ColumnRect> Real(IReadOnlyList<ColumnRect> rects) => [.. rects.Where(rect => !rect.IsEmpty)];
 
     // The compressed grid: every edge of the union, plus the cutting rectangles' edges that fall strictly
     // inside its extent — an edge beyond it cannot split a cell within it, and keeping the grid to the

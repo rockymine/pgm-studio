@@ -38,10 +38,6 @@ public sealed class Findings : IReadOnlyList<Finding>
     /// <summary>The findings that stop the work.</summary>
     public IEnumerable<Finding> Refusals => findings.Where(finding => finding.Refuses);
 
-    /// <summary>The complaints and reports, a decline left out.</summary>
-    public IEnumerable<Finding> Complaints =>
-        findings.Where(finding => finding.Severity is Severity.Complaint or null);
-
     /// <summary>One sentence for the whole list, for the <c>message</c> beside the findings on the wire.</summary>
     public string Summary => Finding.Summarize(findings);
 

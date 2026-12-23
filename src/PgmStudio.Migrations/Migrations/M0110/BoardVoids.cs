@@ -59,9 +59,9 @@ internal static class BoardVoids
         return found;
     }
 
-    private static (int MinX, int MinZ, int MaxX, int MaxZ) Cells(ColumnRect rect, int cell)
-        => (rect.MinX / cell, rect.MinZ / cell, rect.MaxX / cell, rect.MaxZ / cell);
+    private static ColumnRect Cells(ColumnRect rect, int cell)
+        => new(rect.MinX / cell, rect.MinZ / cell, rect.MaxX / cell, rect.MaxZ / cell);
 
-    private static (int MinX, int MinZ, int MaxX, int MaxZ) Bounds(CellRect rect)
-        => (rect.X, rect.Z, rect.X + rect.Width, rect.Z + rect.Height);
+    private static ColumnRect Bounds(CellRect rect)
+        => new(rect.X, rect.Z, rect.X + rect.Width, rect.Z + rect.Height);
 }

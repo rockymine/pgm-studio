@@ -12,18 +12,18 @@ namespace PgmStudio.Build.Reading;
 /// <summary>The frame each room of an intent is built on, read from its region, its house and its shell.</summary>
 public static class RoomFraming
 {
-    /// <summary>The inclusive footprints of the iron cubes that regrow, none where the intent states none.</summary>
-    public static IReadOnlyList<(int MinX, int MinZ, int MaxX, int MaxZ)> RenewableCubeFootprints(
+    /// <summary>The footprints of the iron cubes that regrow, none where the intent states none.</summary>
+    public static IReadOnlyList<ColumnRect> RenewableCubeFootprints(
         MapIntent intent, RoomShells shells)
     {
-        var footprints = new List<(int MinX, int MinZ, int MaxX, int MaxZ)>();
+        var footprints = new List<ColumnRect>();
         foreach (var s in intent.Spawns)
             foreach (var iron in SpawnRoom(s, shells.Spawn).Iron)
                 if (iron.Placeable)
-                    footprints.Add((iron.MinX, iron.MinZ, iron.MinX + iron.Size - 1, iron.MinZ + iron.Size - 1));
+                    footprints.Add(ColumnRect.FromSize(iron.MinX, iron.MinZ, iron.Size, iron.Size));
         if (intent.Structures is { } structures)
             footprints.AddRange(structures.IronCubes.Where(c => c.Renew).Select(c =>
-                (c.MinX, c.MinZ, c.MinX + RoomFrames.IronSpan - 1, c.MinZ + RoomFrames.IronSpan - 1)));
+                ColumnRect.FromSize(c.MinX, c.MinZ, RoomFrames.IronSpan, RoomFrames.IronSpan)));
         return footprints;
     }
 

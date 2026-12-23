@@ -10,13 +10,10 @@ public static class BoardVoids
     public static ComposedBoard Declare(ComposedBoard plan)
     {
         var rects = plan.Rects.Select(rect => rect.Rect).ToList();
-        var ground = rects.Select(Bounds).ToList();
         var buffers = RectLayout.Read(rects).Groups()
-            .SelectMany(group => RectilinearUnion.EnclosedVoids([.. group.Select(at => ground[at])], ground))
-            .Select((hole, at) => new BoardRect($"void-{at + 1}", PieceRoles.Buffer, new ColumnRect(hole.MinX, hole.MinZ, hole.MaxX, hole.MaxZ)))
+            .SelectMany(group => RectilinearUnion.EnclosedVoids([.. group.Select(at => rects[at])], rects))
+            .Select((hole, at) => new BoardRect($"void-{at + 1}", PieceRoles.Buffer, hole))
             .ToList();
         return buffers.Count == 0 ? plan : plan.WithBuffers(buffers);
     }
-
-    private static (int MinX, int MinZ, int MaxX, int MaxZ) Bounds(ColumnRect rect) => (rect.MinX, rect.MinZ, rect.MaxX, rect.MaxZ);
 }

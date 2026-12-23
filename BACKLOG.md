@@ -417,6 +417,14 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
       follows PGM's own arithmetic. Tried in place of the hand-written half, it gave the same columns for every region of
       516 map files. Made-up planes with odd normals differed in some columns, probably those exactly on the plane. Show
       that the editable columns of every stored map stay the same for all three.
+- [ ] **RP167 — Two answers to which columns a line passes.** `Column.PassedTo` reads a line three times a step and names
+      the columns a jump passes over; `Shape.Centreline` answers the same question for a drawn line. For the jumps of a
+      walk the two name other columns in 16 of 80 offsets. Keep one. It changes which jumps are possible, so draw those 16
+      jumps with the columns each answer passes, and wait for the author's word on them first.
+- [ ] **RP165 — A point edit at every image asks Geom.** `Refinement.AtEveryImage` in `Export/Authors` holds the last three
+      geometry hits of the composer's clean-up. Two order the points inserted on one edge by the sum of their distances
+      along x and z, and one asks the fold for the image of a stated point. Give Geom how far along an edge a point lies,
+      and the image of a loose position. Show that the points land in the same order for every stored refinement.
 - [ ] **G303 — One fixture too many.** Fold the fixture `two-teams-one-wool` into `two-teams-two-wools`.
 - [ ] **RP146 — An imported map's includes are not stored.** `Serializer.ToDict` writes no includes key, so a
   stored map's XML is composed without the `<include>`s its source named, and `XmlChecks.UnresolvedIncludes`
@@ -467,11 +475,11 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   (`BoardIsometricEndpoint`) and the terrain preview (`TerrainPreviewEndpoints`) each clamp `scale` by hand. Give them one
   reader that takes the least, the most and the absent value. `docs/world-scan/read-backs.md`.
 
-- [~] **RP153 — A rectangle of block columns is a `ColumnRect`.** Beside the named rectangles, 53 bare
-  `(int MinX, int MinZ, int MaxX, int MaxZ)` tuples in 25 files state nothing, so every call site decides afresh
-  which end is in, and `WE221` is one that decided wrong. Every integer column rectangle becomes a `ColumnRect`,
-  a whole cell rectangle included, asked through its one `Contains`; `RectilinearUnion`, `MapReport`
-  and `SketchLayoutCheck` hold the most, and `ShapeRelation` is asked of the types they become. The 31 `double` tuples are `Rectangle`'s and are read after. `docs/project-structure.md`.
+- [ ] **RP166 — An island's bounds end one block past the island and are read as its last block.** `IslandDetector.SerializeJson`
+  writes the exclusive maximum into `islands.json`; `IslandDto` documents it as inclusive. Of 75 maps on the studio, 53 have
+  islands, 266 in all. The wizard shows an island's middle half a block too far on x and z, and scans one row and one
+  column too many for wools and monuments; the review step reads the maximum right. Every stored file has the same end, so
+  correcting the documentation and `AuthoringContext` (`CentreX`, `CentreZ`, `MapBox`) is enough and needs no migration.
 
 ## Opening the studio to other people: sign-in, a server, and what a caller may ask for
 
@@ -534,3 +542,9 @@ it off the refused list. `docs/pgm/supported-maps.md`.
   where the line is `redstoneLine`. A database still holding a plan with a wool room entrance therefore stops at M0110;
   one migrated before the word check is not affected. State the kind as `PieceKinds.RedstoneLine`, with a case in
   `PlansBecomeSketchesMigrationTests` whose plan has such an entrance. Found by reading, not run.
+
+- [ ] **WE255 — The pre-flight asks every gate the export asks.** `GET /map/{slug}/preflight` leaves out the checks of the
+  built world and the board's play rules, so its last line can name fewer gates than the export's refusal. Evidence: a
+  board of two islands with a wool monument over the void at (62, 17) is refused at the export by "objective placement;
+  the map cannot be played", and its pre-flight names only the second. Ask both in `Preflights`. Owner: task 4 of the step
+  "one answer and one rule list", every read answers in findings. `docs/refusals.md`.

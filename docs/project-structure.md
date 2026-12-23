@@ -115,7 +115,7 @@ every pull request. `tools/census.sh --sizes` prints files, lines and what each 
 | `Contracts` | flat |
 | `Criteria` | `Blocks/` · `Goals/` · `Ground/` · `Judging/` · `Layout/` · `Pieces/` · `Zones/` |
 | `Data` | `Access/` · `Compose/` · `Features/` · `Map/` · `Schema/` · `Theme/` |
-| `Export` | `Files/` · `Request/` |
+| `Export` | `Authors/` · `Files/` · `Request/` |
 | `Fields` | `Cells/` · `Grids/` · `Noise/` · `Random/` |
 | `Geom` | `Algorithms/` · `Alignment/` · `Atoms/` · `Frame/` · `Raster/` · `Relation/` · `Relief/` · `Render/` · `Shapes/` |
 | `Import` | flat |
@@ -263,7 +263,7 @@ and the harness; its `FromJson` is the production codec.
 | `Pgm` | **One charter** (§3): the `map.xml` model, its reading, writing, editing and checking. | none |
 | `Analysis` | **Right internal shape** — `Region/`, `Layer/`, `Playability/`, `Footprint/`, `Suggest/`. | none |
 | `Data` | **Right internal shape** — `Schema/`, `Map/`, `Features/`, and since then `Theme/` and `Plan/` for the library and plan stores. | none |
-| `Export` | **New (`B119`), flat and small.** The `map.xml` composer, the checks of a finished map, the built walk, and the files and pictures of a world, with no DB reference, so `Api` and a headless CLI reach it identically. The world builder is `Build/Builder`. | none yet; a fold if it grows the way `Minecraft` did |
+| `Export` | **New (`B119`), flat and small.** The `map.xml` composer, the checks of a finished map, the built walk, and the files and pictures of a world, with no DB reference, so `Api` and a headless CLI reach it identically. The world builder is `Build/Builder`. `Authors/` holds the refinement, which writes the documents of a map before a reader reads them. | none yet; a fold if it grows the way `Minecraft` did |
 | `Api` | **Acceptable for a composition root**, though 41 endpoint files and 21 services is where feature folders start to pay. | optional grouping |
 | `Client` | **Well organized** — `Pages/` for routable pages, `Features/<Tool>/` for a tool's own bodies, `Components/` for the shared vocabulary, and 11 JS layers under `wwwroot/js/studio/`. | none |
 

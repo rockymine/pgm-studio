@@ -161,6 +161,23 @@ public sealed class MapExportComposerPlayabilityTests
         await Assert.That((result.Remarks ?? []).Select(finding => finding.Rule)).Contains(ObjectiveRules.NoModeLadder);
     }
 
+    /// <summary>A map with neither an intent nor a sketch says what it was told as well: a wool and no build
+    /// ceiling is a complaint whoever made the world.</summary>
+    [Test]
+    public async Task A_map_the_studio_did_not_author_carries_its_complaints()
+    {
+        var doc = BareMap.Doc("""
+            <teams><team id="red" color="red" max="8">Red</team></teams>
+            <regions><block id="stand">1,2,3</block></regions>
+            <wools><wool team="red" color="light blue" location="1,2,3" monument="stand"/></wools>
+            """);
+
+        var result = MapExportComposer.Compose(doc, null, isIntent: false, null, null, null, []);
+
+        await Assert.That(result.Refusal).IsNull().Because($"it answered {result.Refusal?.Message}");
+        await Assert.That((result.Remarks ?? []).Select(finding => finding.Rule)).Contains(EditZoneRules.NoBuildCeiling);
+    }
+
     // ── OB26: a destroy map with no way to end ────────────────────────────────────────────────────────
 
     /// <summary><b>A monument that stays obsidian is a monument the defending team can hold.</b> PGM lets the

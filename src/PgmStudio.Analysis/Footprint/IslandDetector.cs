@@ -14,14 +14,14 @@ public static class IslandDetector
     private static readonly GeometryFactory Gf = new();
 
     /// <summary>A detected island: 1-based id, block count, (min_x,min_z,max_x,max_z) extent, outline polygon.</summary>
-    public sealed record Island(int Id, int BlockCount, (int MinX, int MinZ, int MaxX, int MaxZ) Bounds, Geometry Polygon);
+    public sealed record Island(int Id, int BlockCount, ColumnRect Bounds, Geometry Polygon);
 
     /// <summary>The islands of a footprint, numbered from 1 with the largest first.</summary>
     public static List<Island> Detect(IEnumerable<Column> coords, int minIslandSize = 10, Neighbours neighbours = Neighbours.Eight)
         => [.. Parts(coords, neighbours)
             .Where(cells => cells.Count >= minIslandSize)
             .OrderByDescending(cells => cells.Count)
-            .Select((cells, index) => new Island(index + 1, cells.Count, Corners(cells.Bounds), BlocksToPolygon(cells)))];
+            .Select((cells, index) => new Island(index + 1, cells.Count, cells.Bounds, BlocksToPolygon(cells)))];
 
     /// <summary>
     /// Height-aware island detection. Like <see cref="Detect"/>, but two adjacent base
@@ -49,7 +49,7 @@ public static class IslandDetector
             if (comp.Count < minIslandSize) continue;
             var ys = comp.Select(c => yByCell[c]).OrderBy(v => v).ToList();
             if (ys[ys.Count / 2] > terrainY + heightOutlierMargin) continue;   // floating build over void
-            islands.Add(new Island(0, comp.Count, Corners(comp.Bounds), BlocksToPolygon(comp)));
+            islands.Add(new Island(0, comp.Count, comp.Bounds, BlocksToPolygon(comp)));
         }
 
         var ordered = islands.OrderByDescending(i => i.BlockCount).ToList();
@@ -92,7 +92,7 @@ public static class IslandDetector
             if (comp.Count < minIslandSize) continue;
             var ys = comp.Select(c => baseByCell[c]).OrderBy(v => v).ToList();
             if (ys[ys.Count / 2] > terrainY + heightOutlierMargin) continue;   // floating build over void
-            islands.Add(new Island(0, comp.Count, Corners(comp.Bounds), BlocksToPolygon(comp)));
+            islands.Add(new Island(0, comp.Count, comp.Bounds, BlocksToPolygon(comp)));
         }
         var ordered = islands.OrderByDescending(i => i.BlockCount).ToList();
         for (var i = 0; i < ordered.Count; i++) ordered[i] = ordered[i] with { Id = i + 1 };
@@ -217,8 +217,6 @@ public static class IslandDetector
         }
         return arr.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
     }
-
-    private static (int, int, int, int) Corners(ColumnRect box) => (box.MinX, box.MinZ, box.MaxX, box.MaxZ);
 
     private static IEnumerable<Columns> Parts(IEnumerable<Column> cells, Neighbours neighbours, Func<Column, Column, bool>? joins = null) =>
         Columns.Of(cells).Components(neighbours, joins).OrderBy(part => part.Min(cell => (cell.X, cell.Z)));

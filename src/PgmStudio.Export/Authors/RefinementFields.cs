@@ -1,6 +1,6 @@
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Build.Composition.Boards;
+namespace PgmStudio.Export.Authors;
 
 /// <summary>An id a refinement states, with the ids it is held to.</summary>
 /// <param name="Key">The field of the refinement, one of <see cref="RefinementFields.Named"/>.</param>
