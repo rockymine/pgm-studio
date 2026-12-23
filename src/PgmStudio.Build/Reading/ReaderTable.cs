@@ -172,7 +172,7 @@ public static class ReaderTable
     private static Piece Line(PieceId id, Column from, Column to, string? layer, PieceId? room = null)
     {
         var frame = new Frame(ColumnRect.Around([from, to]).Centre);
-        return new Piece(id, new Placement(frame, new Height.Local(0), Writes.Yield), room,
+        return new Piece(id, new Placement(frame, new Height.Local(0)), room,
             Settings: new LineSettings(frame.ToLocal(from), frame.ToLocal(to), layer));
     }
 
