@@ -85,9 +85,6 @@ public static class DestroyableSuggester
     /// structure.</para></summary>
     public const int MinSeparation = 16;
 
-    private static readonly (int X, int Y, int Z)[] Faces =
-        [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)];
-
     /// <summary>Propose every destroyable in a decoded world (block position → id, air absent).</summary>
     public static List<DestroyableSuggestion> Gather(IReadOnlyDictionary<(int X, int Y, int Z), int> world)
     {
@@ -184,9 +181,9 @@ public static class DestroyableSuggester
         while (queue.Count > 0)
         {
             var cell = queue.Dequeue();
-            foreach (var face in Faces)
+            foreach (var face in BlockStep.Faces)
             {
-                var next = (cell.X + face.X, cell.Y + face.Y, cell.Z + face.Z);
+                var next = face.From(cell);
                 if (cells.Contains(next) && visited.Add(next)) { mass.Add(next); queue.Enqueue(next); }
             }
         }

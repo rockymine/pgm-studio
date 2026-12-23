@@ -4,7 +4,7 @@ using PgmStudio.World;
 namespace PgmStudio.Build.Stamping;
 
 /// <summary>The blocks a builder sets one by one, read back over the world they land in, until they are committed piece by piece.</summary>
-public sealed class Laying(VoxelWorld world)
+public sealed class Laying(VoxelWorld world) : IBlockSource
 {
     private readonly Dictionary<(int X, int Y, int Z), (int Id, int Data, PieceId Piece, string? Part, bool Colours)> _set = [];
     private readonly List<(int X, int Y, int Z)> _order = [];

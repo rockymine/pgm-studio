@@ -77,6 +77,6 @@ public static class MeasureWays
         MeasureName.HeightDifference => [MeasureWay.Column, MeasureWay.Area, MeasureWay.Neighbours, MeasureWay.Along, MeasureWay.Across, MeasureWay.Walk, MeasureWay.Underneath],
         MeasureName.Extent => [MeasureWay.Column, MeasureWay.Box, MeasureWay.Along, MeasureWay.Across, MeasureWay.Count, MeasureWay.Overlap, MeasureWay.Contact],
         MeasureName.Cover => [MeasureWay.Upwards, MeasureWay.Underneath, MeasureWay.Neighbours, MeasureWay.Overlap, MeasureWay.Inside, MeasureWay.Faces],
-        _ => [MeasureWay.Line, MeasureWay.Around, MeasureWay.Ahead],
+        _ => [MeasureWay.Line, MeasureWay.Around, MeasureWay.Ahead, MeasureWay.Faces],
     };
 }

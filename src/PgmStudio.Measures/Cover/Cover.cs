@@ -1,7 +1,6 @@
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Movement;
-using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
@@ -46,15 +45,35 @@ public static class Cover
             .GroupBy(standing => standing.Floor!.Value.Piece, standing => standing.Place).ToDictionary(house => house.Key, house => house.ToList());
 
     /// <summary>The faces of block x, y, z whose neighbour inside the world's height is a block <paramref name="matches"/> takes.</summary>
-    public static IReadOnlyList<(int X, int Y, int Z)> Faces(VoxelWorld world, int x, int y, int z, Func<int, bool> matches) =>
+    public static IReadOnlyList<BlockStep> Faces(IBlockSource world, int x, int y, int z, Func<BlockRead, bool> matches) =>
     [
-        .. Sides.Where(face => y + face.Y >= 0 && y + face.Y < VoxelWorld.MaxHeight
-                               && matches(world.GetBlock(x + face.X, y + face.Y, z + face.Z).Id)),
+        .. BlockStep.Faces.Where(face => y + face.Y is >= 0 and < VoxelWorld.MaxHeight && matches(BlockRead.Of(world, x + face.X, y + face.Y, z + face.Z))),
     ];
 
     /// <summary>The faces of block x, y, z a player can see: those whose neighbour does not stop sight.</summary>
-    public static IReadOnlyList<(int X, int Y, int Z)> Seen(VoxelWorld world, int x, int y, int z) =>
-        Faces(world, x, y, z, id => !Blocks.Is(id, BlockTag.StopsSight));
+    public static IReadOnlyList<BlockStep> Seen(IBlockSource world, int x, int y, int z) => Faces(world, x, y, z, beside => !beside.StopsSight);
 
-    private static readonly (int X, int Y, int Z)[] Sides = [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)];
+    /// <summary>The block that lies directly over x, y, z.</summary>
+    public static BlockRead BlockOver(IBlockSource world, int x, int y, int z) => BlockRead.Of(world, x, y + 1, z);
+
+    /// <summary>The block that lies directly under x, y, z.</summary>
+    public static BlockRead BlockUnder(IBlockSource world, int x, int y, int z) => BlockRead.Of(world, x, y - 1, z);
+
+    /// <summary>The free courses over a cell; from course -1, those from the bottom up.</summary>
+    /// <param name="free">The blocks that count as free, or null for air alone.</param>
+    public static FreeCourses FreeOver(IBlockSource world, int x, int y, int z, Func<BlockRead, bool>? free = null) =>
+        Free(world, x, y, z, 1, free);
+
+    /// <summary>The free courses under a cell.</summary>
+    /// <param name="free">The blocks that count as free, or null for air alone.</param>
+    public static FreeCourses FreeUnder(IBlockSource world, int x, int y, int z, Func<BlockRead, bool>? free = null) =>
+        Free(world, x, y, z, -1, free);
+
+    private static FreeCourses Free(IBlockSource world, int x, int y, int z, int step, Func<BlockRead, bool>? free)
+    {
+        var count = 0;
+        for (var course = y + step; course is >= 0 and < VoxelWorld.MaxHeight; course += step, count++)
+            if (BlockRead.Of(world, x, course, z) is var block && !(free?.Invoke(block) ?? block.IsAir)) return new(count, block);
+        return new(count, null);
+    }
 }

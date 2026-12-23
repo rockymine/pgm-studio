@@ -9,7 +9,7 @@ namespace PgmStudio.Criteria;
 public static class HeightCriteria
 {
     /// <summary>The least height a door leaves, in blocks.</summary>
-    public const int LeastDoorHeight = 2;
+    public const int LeastDoorHeight = Walk.Headroom;
 
     /// <summary>A monument or core hangs at most 12 blocks over the ground.</summary>
     public static readonly Criterion GoalHangsLow = Criterion.Complaint("goal hangs low", CriteriaGroups.Goals,

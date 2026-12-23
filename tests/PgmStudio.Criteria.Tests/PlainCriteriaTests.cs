@@ -159,6 +159,19 @@ public sealed class PlainCriteriaTests
     }
 
     [Test]
+    [Arguments(5, true)]
+    [Arguments(6, false)]
+    public async Task The_air_under_a_goal_over_the_void_counts_the_lowest_course(int wanted, bool holds)
+    {
+        var monument = new PieceId(PieceKinds.Destroyable, "m", 0);
+        var record = new WorldProvenance();
+        record.LayRect(0, 0, 0, 0, 5, 7, monument, StampParts.Body);
+        var stated = Standing.Stated(new MapIntent { Destroyables = [new DestroyableIntent { Id = "m", Stamp = monument, Float = wanted }] });
+
+        await Assert.That(Failing.Of(new Space(record, new VoxelWorld(), Standing: stated), HeightCriteria.GoalKeepsFloat).Count == 0).IsEqualTo(holds);
+    }
+
+    [Test]
     [Arguments(1, true)]
     [Arguments(2, false)]
     public async Task A_boulder_is_placed_on_ground_of_forty_five_degrees_at_most(int rise, bool holds)

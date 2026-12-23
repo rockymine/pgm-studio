@@ -6,12 +6,6 @@ using PgmStudio.World;
 
 namespace PgmStudio.Measures;
 
-/// <summary>One block read of the world.</summary>
-/// <param name="Id">Its id.</param>
-/// <param name="Data">Its data.</param>
-/// <param name="At">Where it stands.</param>
-public readonly record struct BlockRead(int Id, int Data, (int X, int Y, int Z) At);
-
 /// <summary>The blocks a subject laid, stands on or stands against, which a group of the catalogue is counted among.</summary>
 public static class GroupShare
 {
@@ -20,14 +14,14 @@ public static class GroupShare
     {
         if (space.World is not { } world) return null;
         if (subject.Kind != SubjectKind.Region)
-            return [.. subject.BlocksIn(space.Record).SelectMany(own => own.Value.Courses().Select(y => At(world, own.Key, y)))];
+            return [.. subject.BlocksIn(space.Record).SelectMany(own => own.Value.Courses().Select(y => BlockRead.Of(world, own.Key.X, y, own.Key.Z)))];
         return space.Surface is not { } surface || space.Regions?.GetValueOrDefault(subject.Word!) is not { } region ? null
-            : [.. region.Where(column => surface.GetValueOrDefault(column) > 0).Select(column => At(world, column, surface[column] - 1))];
+            : [.. region.Where(column => surface.GetValueOrDefault(column) > 0).Select(column => BlockRead.Of(world, column.X, surface[column] - 1, column.Z))];
     }
 
     /// <summary>The block under the lowest block of each column of a piece.</summary>
     public static IReadOnlyList<BlockRead>? Under(Space space, Subject subject) => space.World is not { } world ? null
-        : [.. subject.BlocksIn(space.Record).Where(own => own.Value.Lowest > 0).Select(own => At(world, own.Key, own.Value.Lowest - 1))];
+        : [.. subject.BlocksIn(space.Record).Where(own => own.Value.Lowest > 0).Select(own => Cover.BlockUnder(world, own.Key.X, own.Value.Lowest, own.Key.Z))];
 
     /// <summary>The ground in the ring of columns round a piece's foot, at the blocks that stand against it.</summary>
     /// <param name="space">What is read.</param>
@@ -39,8 +33,7 @@ public static class GroupShare
         var own = subject.BlocksIn(space.Record);
         return Beside(world, space.Record, own.Where(column => Rests(column.Key, column.Value.Lowest)).ToDictionary(column => column.Key, column => column.Value), bare, subject.Piece);
 
-        bool Rests((int X, int Z) cell, int lowest) => lowest > 0 && world.GetBlock(cell.X, lowest - 1, cell.Z).Id is var under
-            && under != Blocks.Air && !Blocks.Is(under, BlockTag.OnGround);
+        bool Rests((int X, int Z) cell, int lowest) => lowest > 0 && Cover.BlockUnder(world, cell.X, lowest, cell.Z) is { IsAir: false } under && !under.Is(BlockTag.OnGround);
     }
 
     /// <summary>The ground in the ring round the columns a foot takes.</summary>
@@ -63,13 +56,13 @@ public static class GroupShare
             while (y <= highest && Stands(cell, y)) y++;
             while (y > 0 && y >= lowest - Step.MaxClimb && !Stands(cell, y - 1)) y--;
             if (y == 0 || y > highest || y < lowest - Step.MaxClimb) continue;
-            var ground = At(world, cell, y - 1);
-            if (!Blocks.Is(ground.Id, BlockTag.Liquid) && record.BlockAt(cell.X, y - 1, cell.Z)?.Piece.Built != true) ring.Add(ground);
+            var ground = BlockRead.Of(world, cell.X, y - 1, cell.Z);
+            if (!ground.Is(BlockTag.Liquid) && record.BlockAt(cell.X, y - 1, cell.Z)?.Piece.Built != true) ring.Add(ground);
         }
         return ring;
 
-        bool Stands(Column cell, int y) => world.GetBlock(cell.X, y, cell.Z).Id is var id && id != Blocks.Air
-            && !Blocks.Is(id, BlockTag.OnGround) && !(bare && Snow.Holds(id, 0)) && (own is null || record.BlockAt(cell.X, y, cell.Z)?.Piece != own);
+        bool Stands(Column cell, int y) => BlockRead.Of(world, cell.X, y, cell.Z) is { IsAir: false } block
+            && !block.Is(BlockTag.OnGround) && !(bare && block.Is(Snow)) && (own is null || record.BlockAt(cell.X, y, cell.Z)?.Piece != own);
     }
 
     /// <summary>A ring with blocks of a group, without the rim of the land where that is of another.</summary>
@@ -95,6 +88,4 @@ public static class GroupShare
     }
 
     private static readonly BlockGroup Snow = BlockGroups.Named(BlockGroups.Snow)!;
-
-    private static BlockRead At(VoxelWorld world, Column cell, int y) => world.GetBlock(cell.X, y, cell.Z) is var (id, data) ? new(id, data, (cell.X, y, cell.Z)) : default;
 }

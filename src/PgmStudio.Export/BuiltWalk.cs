@@ -31,7 +31,7 @@ public static class BuiltWalk
             ? null
             : built.Provenance.PiecesLaying(StampParts.HouseDoor).Where(piece => piece.Id.Kind == PieceKinds.WoolRoom)
                 .SelectMany(room => RoomFloor.DoorFill(built.World, built.Provenance, new Subject(room.Id)))
-                .Where(block => zones.BreakableAt((block.X, block.Z))).Select(block => (block.X, block.Y, block.Z)).Concat(Monuments(built)).ToHashSet();
+                .Select(block => block.At).Where(at => zones.BreakableAt((at.X, at.Z))).Concat(Monuments(built)).ToHashSet();
         var (ground, props, swum, lifts) =
             LaidColumns.ForWalk(built.World, built.Provenance, built.Columns ?? [], doors);
         var water = swum.Count == 0 ? null : swum;
@@ -87,7 +87,7 @@ public sealed record GoalEyes(IReadOnlyList<GoalTarget> Goals, Func<int, int, in
                 new ColumnRect(frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ).Box(floor, floor + 2)));
         }
         var world = built.World;
-        return new GoalEyes(goals, (x, y, z) => Blocks.Is(world.GetBlock(x, y, z).Id, BlockTag.StopsSight),
+        return new GoalEyes(goals, (x, y, z) => Sightline.Stops(world, x, y, z),
             (x, y, z) => built.Provenance.BlockAt(x, y, z)?.Laid.Name, rooms,
             HeightDifference.Floating(built.Provenance, blocks: 1),
             (x, y, z) => Blocks.InTheWay(world.GetBlock(x, y, z).Id));

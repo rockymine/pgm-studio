@@ -1,4 +1,5 @@
 using PgmStudio.Build.Sketch;
+using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Reading;
@@ -53,7 +54,7 @@ public static class ShapeFields
         .. Drawing,
         Of<double?>("height", "height", SketchRules.UnbuildableHeight, new NumberIn("blocks", Least: 0), shape => shape.Height),
         Of<double?>("floor", "floor", SketchRules.UnbuildableHeight, new NumberIn("blocks", Least: 0), shape => shape.Floor),
-        Of<double?>("", "top", SketchRules.UnbuildableHeight, new NumberIn("blocks", Most: SketchLayoutCheck.WorldHeight - 1),
+        Of<double?>("", "top", SketchRules.UnbuildableHeight, new NumberIn("blocks", Most: VoxelWorld.MaxHeight - 1),
             shape => Math.Floor(SketchSolids.Is(shape) ? SketchSolids.Top(shape) : (shape.Floor ?? 0) + (shape.Height ?? 0))),
         Of<string?>("height_mode", "height mode", SketchRules.OverrideMeasuresCleared, new WordOf([HeightModes.Level]),
             shape => shape.Override && shape.HeightMode?.ToLowerInvariant() is { } mode && HeightModes.All.Contains(mode) ? mode : null,

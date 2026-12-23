@@ -1,0 +1,34 @@
+using PgmStudio.Minecraft.Anvil;
+using PgmStudio.Minecraft.Palette;
+
+namespace PgmStudio.Measures;
+
+/// <summary>One block read of the world.</summary>
+/// <param name="Id">Its id.</param>
+/// <param name="Data">Its data.</param>
+/// <param name="At">Where it stands.</param>
+public readonly record struct BlockRead(int Id, int Data, (int X, int Y, int Z) At)
+{
+    /// <summary>What stands at x, y, z; a course outside the world reads as air.</summary>
+    public static BlockRead Of(IBlockSource world, int x, int y, int z) => world.GetBlock(x, y, z) is var (id, data) ? new(id, data, (x, y, z)) : default;
+
+    /// <summary>The highest block of a column at course <paramref name="from"/> or under it, or null where it holds none.</summary>
+    public static BlockRead? Top(IBlockSource world, int x, int z, int from = VoxelWorld.MaxHeight - 1)
+    {
+        for (var y = from; y >= 0; y--)
+            if (Of(world, x, y, z) is { IsAir: false } top) return top;
+        return null;
+    }
+
+    /// <summary>Whether nothing stands there.</summary>
+    public bool IsAir => Id == Blocks.Air;
+
+    /// <summary>Whether it stops a player's eye.</summary>
+    public bool StopsSight => Blocks.Is(Id, BlockTag.StopsSight);
+
+    /// <summary>Whether it carries any of <paramref name="tags"/>.</summary>
+    public bool Is(BlockTag tags) => Blocks.Is(Id, Data, tags);
+
+    /// <summary>Whether it belongs to <paramref name="group"/>.</summary>
+    public bool Is(BlockGroup group) => group.Holds(Id, Data);
+}

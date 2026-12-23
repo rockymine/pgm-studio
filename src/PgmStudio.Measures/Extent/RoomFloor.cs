@@ -29,11 +29,11 @@ public static class RoomFloor
     }
 
     /// <summary>The blocks that fill the doorways of a room, which a player breaks or opens to enter.</summary>
-    public static IReadOnlyList<LaidBlock> DoorFill(VoxelWorld world, WorldProvenance record, Subject room) =>
+    public static IReadOnlyList<BlockRead> DoorFill(IBlockSource world, WorldProvenance record, Subject room) =>
     [
         .. record.BlocksOf(room.Thing(), StampParts.HouseDoor)
-            .SelectMany(column => column.Value.Courses(), (column, y) => (column.Key.X, Y: y, column.Key.Z, Block: world.GetBlock(column.Key.X, y, column.Key.Z)))
-            .Where(held => DoorFills.Contains(held.Block.Id)).Select(held => new LaidBlock(held.X, held.Y, held.Z, held.Block.Id, held.Block.Data)),
+            .SelectMany(column => column.Value.Courses(), (column, y) => BlockRead.Of(world, column.Key.X, y, column.Key.Z))
+            .Where(block => DoorFills.Contains(block.Id)),
     ];
 
     private static readonly IReadOnlySet<int> DoorFills =

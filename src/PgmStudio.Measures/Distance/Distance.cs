@@ -119,12 +119,11 @@ public static class Distance
         bool Inside(int x, int y, int z) =>
             x >= bounds.MinX && x <= bounds.MaxX && z >= bounds.MinZ && z <= bounds.MaxZ && y >= 0 && y < height;
         var floor = new Queue<(int X, int Y, int Z)>();
-        for (var x = bounds.MinX; x <= bounds.MaxX; x++)
-            for (var z = bounds.MinZ; z <= bounds.MaxZ; z++)
-                for (var y = 0; y < height; y++)
+        foreach (var (x, z, runs) in WorldColumns.Of(world))
+            foreach (var run in runs.Where(run => !Blocks.Is(run.BlockId, BlockTag.Liquid)))
+                for (var y = run.YBottom; y <= run.YTopCourse; y++)
                 {
-                    var (id, _) = world.GetBlock(x, y, z);
-                    if (id == Blocks.Air || Blocks.Is(id, BlockTag.Liquid) || (y > 0 && !carries(record.BlockAt(x, y, z)))) continue;
+                    if (y > 0 && !carries(record.BlockAt(x, y, z))) continue;
                     state[At(x, y, z)] = y == 0 ? held : carrying;
                     if (y == 0) floor.Enqueue((x, y, z));
                 }
@@ -139,7 +138,7 @@ public static class Distance
                     var blocks = new List<(int X, int Y, int Z)>();
                     state[At(x, y, z)] = grouped;
                     Spread(new Queue<(int X, int Y, int Z)>([(x, y, z)]), grouped, blocks);
-                    groups.Add(new(blocks, blocks.Any(block => Around(block).Any(near =>
+                    groups.Add(new(blocks, blocks.Any(block => BlockStep.Corners.Select(step => step.From(block)).Any(near =>
                         Inside(near.X, near.Y, near.Z) && state[At(near.X, near.Y, near.Z)] == held))));
                 }
         return groups;
@@ -149,25 +148,14 @@ public static class Distance
             while (open.TryDequeue(out var block))
             {
                 reached?.Add(block);
-                foreach (var (acrossX, acrossY, acrossZ) in Faces)
+                foreach (var face in BlockStep.Faces)
                 {
-                    var (x, y, z) = (block.X + acrossX, block.Y + acrossY, block.Z + acrossZ);
+                    var (x, y, z) = face.From(block);
                     if (!Inside(x, y, z) || state[At(x, y, z)] != carrying) continue;
                     state[At(x, y, z)] = mark;
                     open.Enqueue((x, y, z));
                 }
             }
         }
-    }
-
-    private static readonly (int, int, int)[] Faces = [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)];
-
-    private static IEnumerable<(int X, int Y, int Z)> Around((int X, int Y, int Z) block)
-    {
-        for (var acrossX = -1; acrossX <= 1; acrossX++)
-            for (var acrossY = -1; acrossY <= 1; acrossY++)
-                for (var acrossZ = -1; acrossZ <= 1; acrossZ++)
-                    if (Math.Abs(acrossX) + Math.Abs(acrossY) + Math.Abs(acrossZ) >= 2)
-                        yield return (block.X + acrossX, block.Y + acrossY, block.Z + acrossZ);
     }
 }

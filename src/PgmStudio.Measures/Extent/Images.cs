@@ -27,7 +27,7 @@ public static class Images
             if (image == cell || !seen.Add((cell, image))) continue;
             var highest = Math.Max(tops.GetValueOrDefault(cell, -1), tops.GetValueOrDefault(image, -1));
             for (var y = 0; y <= highest; y++)
-                if (Form(world.GetBlock(cell.X, y, cell.Z).Id) != Form(world.GetBlock(image.X, y, image.Z).Id)
+                if (Form(BlockRead.Of(world, cell.X, y, cell.Z)) != Form(BlockRead.Of(world, image.X, y, image.Z))
                     && !LeftOut(cell, y) && !LeftOut(image, y))
                 {
                     broken[cell] = y;
@@ -54,5 +54,5 @@ public static class Images
         }
     }
 
-    private static int Form(int id) => id == Blocks.Air ? 0 : Blocks.Is(id, BlockTag.Liquid) ? 1 : 2;
+    private static int Form(BlockRead block) => block.IsAir ? 0 : block.Is(BlockTag.Liquid) ? 1 : 2;
 }

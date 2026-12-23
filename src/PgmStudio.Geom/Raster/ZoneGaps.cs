@@ -21,8 +21,6 @@ public static class ZoneGaps
 
     private const int BaySide = 8;
 
-    private static readonly (int X, int Z)[] Axes = [(1, 0), (-1, 0), (0, 1), (0, -1)];
-
     /// <summary>Every gap between a coast and a build zone over <paramref name="zones"/>, largest first.</summary>
     /// <param name="zones">The void and the zone of each column.</param>
     /// <param name="occupied">Whether a block stands in a column at any height.</param>
@@ -35,7 +33,7 @@ public static class ZoneGaps
         for (var ix = 0; ix < zones.Width; ix++)
         {
             if (zones.Void[iz * zones.Width + ix]) continue;
-            foreach (var (dx, dz) in Axes)
+            foreach (var (dx, dz) in Column.Steps(Neighbours.Four))
                 for (var step = 1; step <= Reach; step++)
                 {
                     var (x, z) = (zones.MinX + ix + dx * step, zones.MinZ + iz + dz * step);

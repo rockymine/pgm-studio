@@ -62,6 +62,10 @@ BlockSize.IsSolid	A2	True when every side is at least one block.
 BlockSize.Longest	A2	Its longest side.	
 BlockSize.Volume	A2	How many blocks it holds.	
 BlockSize.Within(BlockSize)	A2	True when a volume of this size lies in outer and leaves at least one block of it uncovered.	
+BlockStep	A5	The step from a block to one that touches it.	
+BlockStep.Corners	A5	The twenty steps to a block that shares an edge or a corner and no face.	
+BlockStep.Faces	A5	The six steps across a face: east, west, up, down, south, north.	
+BlockStep.From((intX,intY,intZ))	A5	The block this step leads to from block.	
 CatmullRom	O9	Centripetal Catmull-Rom spline: interpolate a sparse control polyline into a dense curve that passes through every control point.	
 CatmullRom.Spline(IReadOnlyList<double[]>,int)	O9	A dense polyline through points (samplesPerEdge samples per segment; endpoints duplicated so the curve passes through the first and last point).	
 Cells	O4	Cell-set primitives over (x, z) pairs: neighbours, flood fill, stretches, the ways round a hole, the bounding box.	

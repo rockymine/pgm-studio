@@ -130,6 +130,7 @@ public static class MeasureCatalogue
         new(new(MeasureName.Extent, MeasureWay.Contact, MeasureValue.Ratio), MeasureUnit.Share, typeof(Joints), nameof(Joints.Shared), JointReadings.Shared),
         new(new(MeasureName.Extent, MeasureWay.Contact, MeasureValue.Count), MeasureUnit.Count, typeof(Joints), nameof(Joints.RidgesAlong), JointReadings.Ridges, Counts: "ridges"),
         new(new(MeasureName.Cover, MeasureWay.Upwards, MeasureValue.Least), MeasureUnit.Blocks, typeof(Cover), nameof(Cover.Over), BuiltReadings.AirOver),
+        new(new(MeasureName.Cover, MeasureWay.Underneath, MeasureValue.Least), MeasureUnit.Blocks, typeof(Cover), nameof(Cover.FreeUnder)),
         new(new(MeasureName.Cover, MeasureWay.Underneath, MeasureValue.Ratio), MeasureUnit.Share, typeof(GroupShare), nameof(GroupShare.Under), BlockReadings.Under),
         new(new(MeasureName.Cover, MeasureWay.Neighbours, MeasureValue.Ratio), MeasureUnit.Share, typeof(GroupShare), nameof(GroupShare.Beside), BlockReadings.Beside),
         new(new(MeasureName.Cover, MeasureWay.Overlap, MeasureValue.Ratio), MeasureUnit.Share, typeof(GroupShare), nameof(GroupShare.ToneShare), BlockReadings.ToneShare),
@@ -138,6 +139,7 @@ public static class MeasureCatalogue
         new(new(MeasureName.Sight, MeasureWay.Ahead, MeasureValue.Least, MeasuredPlaces.WayOut), MeasureUnit.Degrees, typeof(Ways), nameof(Ways.Out), PlacedReadings.Turned),
         new(new(MeasureName.Sight, MeasureWay.Ahead, MeasureValue.Ratio), MeasureUnit.Share, typeof(Lookout), nameof(Lookout.Approaches), SightReadings.Ahead),
         new(new(MeasureName.Sight, MeasureWay.Around, MeasureValue.Ratio), MeasureUnit.Share, typeof(Lookout), nameof(Lookout.Of), SightReadings.Around),
+        new(new(MeasureName.Sight, MeasureWay.Faces, MeasureValue.Count), MeasureUnit.Count, typeof(Cover), nameof(Cover.Seen), Counts: "faces"),
         new(new(MeasureName.Sight, MeasureWay.Line, MeasureValue.Count), MeasureUnit.Count, typeof(Sightline), nameof(Sightline.Sees), Counts: "places"),
     ];
 
@@ -155,7 +157,7 @@ public static class MeasureCatalogue
         new("underNoThing", new(MeasureName.Cover, MeasureWay.Upwards, MeasureValue.Least), Of: Relations.UnderNoThing),
         new("sharesNoFace", new(MeasureName.Distance, MeasureWay.Steps, MeasureValue.Count), Between: Relations.SharesNoFace),
         new("standsApartFrom", new(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Count), Between: Relations.StandsApartFrom),
-        new("keepsItsFloat", new(MeasureName.HeightDifference, MeasureWay.Column, MeasureValue.Least), Of: Relations.KeepsItsFloat),
+        new("keepsItsFloat", new(MeasureName.Cover, MeasureWay.Underneath, MeasureValue.Least), Of: Relations.KeepsItsFloat),
         new("offTheBareFloor", new(MeasureName.HeightDifference, MeasureWay.Column, MeasureValue.Least), Of: Relations.OffTheBareFloor),
         new("endsAtAPlace", new(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Least), Between: Relations.EndsAtAPlace),
         new("enteredOnFoot", new(MeasureName.Distance, MeasureWay.Walk, MeasureValue.Least), Of: Relations.EnteredOnFoot),

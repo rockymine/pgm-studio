@@ -1,6 +1,7 @@
 ﻿using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using PgmStudio.Geom;
+using PgmStudio.Minecraft.Anvil;
 
 namespace PgmStudio.Minecraft.Movement;
 
@@ -432,10 +433,6 @@ public static class Walk
     /// test reads at the floor inside the wall, and a route walks through the house for nothing.</summary>
     public const int Headroom = 2;
 
-    /// <summary>Where the world stops, in blocks. A walk needs it to know whether a head fits: a column
-    /// solid to the top offers a surface with nothing above it, and that is not somewhere to stand.</summary>
-    public const int WorldHeight = 256;
-
     /// <summary>What swimming multiplies a distance by. You cross water freely and slowly.</summary>
     public const int WaterSlowdown = 2;
 
@@ -486,7 +483,7 @@ public static class Walk
         foreach (var (_, top) in spans.OrderBy(span => span.TopCourse))
         {
             var stand = top + 1;
-            if (stand + Headroom > WorldHeight) continue;
+            if (stand + Headroom > VoxelWorld.MaxHeight) continue;
             if (solid.Any(span => span.Floor <= stand + Headroom - 1 && stand <= span.TopCourse)) continue;
 
             // The lowest solid floor at or above this surface is its ceiling; nothing above it is sky.

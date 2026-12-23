@@ -1,7 +1,6 @@
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Movement;
-using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
@@ -82,7 +81,7 @@ public static class Lookout
     }
 
     private static Func<int, int, int, bool> Stops(VoxelWorld world) =>
-        (x, y, z) => Blocks.Is(world.GetBlock(x, y, z).Id, BlockTag.StopsSight);
+        (x, y, z) => Sightline.Stops(world, x, y, z);
 
     private sealed record Held<T>(T? Value) where T : class;
 }

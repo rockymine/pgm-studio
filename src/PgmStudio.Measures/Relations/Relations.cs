@@ -108,8 +108,8 @@ public static class Relations
             .Where(stated => stated.Stamp == goal.Piece && StampSwitches.On(stated.StampsOff, StampSwitches.FloatCheck)).ToList();
         if (asked is not [var (_, wanted, _), ..]) return null;
         var own = goal.BlocksIn(space.Record);
-        var air = own.ToDictionary(column => column.Key, column => Enumerable.Range(1, Math.Max(0, column.Value.Lowest - 1)).Reverse()
-            .TakeWhile(y => world.GetBlock(column.Key.X, y, column.Key.Z).Id is Blocks.Air or Blocks.Chest).Count());
+        var air = own.ToDictionary(column => column.Key, column =>
+            Cover.FreeUnder(world, column.Key.X, column.Value.Lowest, column.Key.Z, block => block.Id is Blocks.Air or Blocks.Chest).Count);
         var least = air.Values.Min();
         return new Reading(least >= wanted, Where: [.. air.Where(column => column.Value == least).Select(column => (column.Key.X, own[column.Key].Lowest, column.Key.Z)).Order()],
             Says: $"{least} blocks of air under it, its float is {wanted}");
@@ -147,7 +147,7 @@ public static class Relations
         if (space.World is not { } world || Inside(space, subject) is not { } inside) return null;
         var level = inside.Min(place => place.Y) - 1;
         var shown = subject.BlocksIn(space.Record).Where(column => column.Value.Contains(level)).Select(column => column.Key)
-            .Where(cell => Cover.Faces(world, cell.X, level, cell.Z, id => id == Blocks.Air).Any(face => face.Y == 0)).ToList();
+            .Where(cell => Cover.Faces(world, cell.X, level, cell.Z, beside => beside.IsAir).Any(face => face.Y == 0)).ToList();
         return new Reading(shown.Count == 0, Where: [.. shown.Select(cell => (cell.X, level, cell.Z))]);
     }
 
@@ -166,24 +166,24 @@ public static class Relations
         {
             var held = space.Record.BlockAt(x, y, z);
             var below = held?.Piece.Kind != PieceKinds.Enclosure;
-            return !Cover.Faces(world, x, y, z, id => id == Blocks.Air).Any(face => face.Y > 0 || (y > 0 && (face.Y == 0 || below)))
+            return !Cover.Faces(world, x, y, z, beside => beside.IsAir).Any(face => face.Y > 0 || (y > 0 && (face.Y == 0 || below)))
                 || BedrockShown.Any(shown => held?.Piece.Kind == shown.Kind && held?.Part == shown.Part);
         });
 
     /// <summary>Whether every fluid block is walled in, open only to the void or to a fall into fluid.</summary>
     public static Reading? FluidHeld(Space space, Subject map) =>
         Blockwise(space, id => Blocks.Is(id, BlockTag.Liquid), (world, x, y, z) => y == 0
-            || !Cover.Faces(world, x, y, z, id => id == Blocks.Air).Where(face => face.Y <= 0).Any(face =>
+            || !Cover.Faces(world, x, y, z, beside => beside.IsAir).Where(face => face.Y <= 0).Any(face =>
             {
-                var beside = new Column(x, z).Shifted(face.X, face.Z);
+                var beside = face.From((x, y, z));
                 return !Extent.Void(world, space.Record, beside.X, beside.Z)
-                    && (face.Y < 0 || !Blocks.Is(world.GetBlock(beside.X, y - 1, beside.Z).Id, BlockTag.Liquid));
+                    && (face.Y < 0 || !Cover.BlockUnder(world, beside.X, y, beside.Z).Is(BlockTag.Liquid));
             }));
 
     /// <summary>Whether every fluid block meets another fluid block along a face.</summary>
     public static Reading? FluidJoined(Space space, Subject map) =>
         Blockwise(space, id => Blocks.Is(id, BlockTag.Liquid), (world, x, y, z) => y == 0
-            || Cover.Faces(world, x, y, z, id => Blocks.Is(id, BlockTag.Liquid)).Count > 0);
+            || Cover.Faces(world, x, y, z, beside => beside.Is(BlockTag.Liquid)).Count > 0);
 
     /// <summary>Whether a stated theme painted the top block of each ground column.</summary>
     public static Reading? GroundPainted(Space space, Subject map) => Sweep(space, block => block.Top && block.Y > 0, (_, x, y, z) =>
@@ -216,8 +216,8 @@ public static class Relations
     public static Reading? SurfaceOneCourse(Space space, Subject map)
     {
         var read = Sweep(space, block => Blocks.Is(block.Id, block.Data, BlockTag.Surfacing), (world, x, y, z) =>
-            world.GetBlock(x, y + 1, z) is var (over, data) && !Blocks.Is(over, data, BlockTag.Surfacing)
-            && !(Blocks.Smothers(over) && space.Record.BlockAt(x, y, z)?.Piece.OfTheGround == true));
+            Cover.BlockOver(world, x, y, z) is var over && !over.Is(BlockTag.Surfacing)
+            && !(Blocks.Smothers(over.Id) && space.Record.BlockAt(x, y, z)?.Piece.OfTheGround == true));
         var themes = (read?.Where ?? []).Select(at => space.Record.BlockAt(at.X, at.Y, at.Z)?.Coloured?.Piece.Unit)
             .OfType<string>().Distinct().Order(StringComparer.Ordinal).ToList();
         return themes.Count == 0 ? read : read! with { Says = $"painted by {string.Join(", ", themes)}" };
@@ -226,7 +226,7 @@ public static class Relations
     /// <summary>Whether no side of the ground shows a block of ice and snow under it.</summary>
     public static Reading? IceOffSnow(Space space, Subject map) =>
         Sweep(space, block => Ice.Holds(block.Id, block.Data) && OfTheGround(space, block), (world, x, y, z) =>
-            y == 0 || world.GetBlock(x, y - 1, z) is var (under, data) && !Snow.Holds(under, data)
+            !Cover.BlockUnder(world, x, y, z).Is(Snow)
             || !Cover.Seen(world, x, y, z).Intersect(Cover.Seen(world, x, y - 1, z)).Any(face => face.Y == 0));
 
     /// <summary>Whether half the ice of the ground lies in patches of a course with more blocks than stone beside them.</summary>
@@ -241,7 +241,7 @@ public static class Relations
             : new Reading(false, Where: scattered, Says: $"{scattered.Count} of {ice.Count} blocks of ice stand scattered in stone");
 
         int Stone(Columns patch, int y) => patch.Grown(1, Neighbours.Four).Count(cell => !patch.Contains(cell)
-            && world.GetBlock(cell.X, y, cell.Z) is var (id, data) && Greys.Holds(id, data));
+            && BlockRead.Of(world, cell.X, y, cell.Z).Is(Greys));
     }
 
     private static readonly BlockGroup Ice = BlockGroups.Named("ice")!, Snow = BlockGroups.Named(BlockGroups.Snow)!, Greys = BlockGroups.Named(BlockGroups.Greys)!;
@@ -261,17 +261,14 @@ public static class Relations
     private static IReadOnlyList<SweptBlock> Swept(Space space, VoxelWorld world) => space.Once(nameof(Swept), () =>
     {
         var swept = new List<SweptBlock>();
-        foreach (var (x, z) in space.Record.Every.Select(entry => entry.Cell).Distinct().OrderBy(cell => cell.Z).ThenBy(cell => cell.X))
-        {
-            var top = true;
-            for (var y = VoxelWorld.MaxHeight - 1; y >= 0; y--)
+        var recorded = space.Record.Every.Select(entry => entry.Cell).ToHashSet();
+        foreach (var (x, z, runs) in WorldColumns.Of(world).Where(column => recorded.Contains((column.X, column.Z))).OrderBy(column => column.Z).ThenBy(column => column.X))
+            foreach (var (highest, lowest, id, data) in runs)
             {
-                var (id, data) = world.GetBlock(x, y, z);
-                if (id == Blocks.Air) continue;
-                if (top || id == Blocks.Bedrock || Blocks.Is(id, BlockTag.Liquid) || Blocks.Is(id, data, BlockTag.Surfacing) || Ice.Holds(id, data)) swept.Add(new(x, y, z, id, data, top));
-                top = false;
+                var asked = id == Blocks.Bedrock || Blocks.Is(id, BlockTag.Liquid) || Blocks.Is(id, data, BlockTag.Surfacing) || Ice.Holds(id, data);
+                for (var y = highest; y >= lowest; y--)
+                    if (asked || y == runs[0].YTopCourse) swept.Add(new(x, y, z, id, data, y == runs[0].YTopCourse));
             }
-        }
         return swept;
     });
 
@@ -322,8 +319,8 @@ public static class Relations
             || space.Stated.ScoreBoxes?.FirstOrDefault(stated => stated.Stamp == box.Piece) is not { } score) return null;
         var web = Enumerable.Range(0, frame.ToLocal(score.Box.Footprint).Width).Select(along => frame.ToMap(new Column(along, 0)))
             .Select(at => (at.X, score.Box.MinY, at.Z)).ToList();
-        var faults = web.Where(at => world.GetBlock(at.X, at.MinY, at.Z).Id != Blocks.Cobweb)
-            .Concat(score.Box.Blocks().Where(at => world.GetBlock(at.X, at.Y, at.Z).Id == Blocks.Cobweb)).ToList();
+        var faults = web.Where(at => BlockRead.Of(world, at.X, at.MinY, at.Z).Id != Blocks.Cobweb)
+            .Concat(score.Box.Blocks().Where(at => BlockRead.Of(world, at.X, at.Y, at.Z).Id == Blocks.Cobweb)).ToList();
         return new Reading(faults.Count == 0, Where: faults);
     }
 

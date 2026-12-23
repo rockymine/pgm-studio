@@ -1,6 +1,7 @@
 using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Stamping;
 using PgmStudio.Geom;
+using PgmStudio.Measures;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
@@ -170,8 +171,7 @@ public static class PropSeating
                 frontier.Enqueue(block);
         }
         while (frontier.TryDequeue(out var at))
-            foreach (var next in new Column(at.X, at.Z).Beside().Select(column => (column.X, at.Y, column.Z))
-                         .Append((at.X, at.Y + 1, at.Z)).Append((at.X, at.Y - 1, at.Z)))
+            foreach (var next in BlockStep.Faces.Select(face => face.From(at)))
                 if (body.Contains(next) && held.Add(next)) frontier.Enqueue(next);
         return held;
     }
