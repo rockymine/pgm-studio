@@ -79,7 +79,7 @@ public static class Composer
             var plan = Assemble(request, envelope, walled, mid, walls);
             if (BoardGate.Dropping(plan, walled, envelope.Cell) is { } finding)
             {
-                Drop(AttemptStage.Gate, finding.Rule, finding.Message, finding.Subjects);
+                Drop(AttemptStage.Gate, finding.Key, finding.Message, finding.Subjects);
                 continue;
             }
             return new ComposedStages(envelope, walled, crossing, mid, plan);

@@ -228,21 +228,17 @@ internal sealed class MapReport(
         var text = new StringBuilder();
         text.Append(CultureInfo.InvariantCulture, $"progress {findings.Progress}\n");
         if (findings.Findings.Count == 0) text.Append("nothing wrong that the stored documents can say\n");
-        foreach (var finding in findings.Findings) text.Append(Line(finding)).Append('\n');
+        foreach (var finding in findings.Findings) text.Append(finding.Line).Append('\n');
         foreach (var gate in findings.Unasked)
             text.Append(CultureInfo.InvariantCulture, $"not judged: {gate.Gate} — {gate.Why}; ask {gate.Ask}\n");
         return text.ToString();
     }
 
-    private static string Line(Finding finding) =>
-        $"{finding.Rule} {finding.Severity?.ToString().ToLowerInvariant() ?? "report"}: {finding.Message}"
-        + (finding.Field is { } field ? $" ({field})" : "");
-
     private static string DeclinesText(BuiltWorld built, SketchPreview preview)
     {
         List<Finding> said =
             [.. preview.Layout.AsComplaints(), .. built.Declines, .. preview.Goals.AsComplaints(), .. preview.Sites];
-        return said.Count == 0 ? "nothing declined\n" : string.Join('\n', said.Select(Line)) + "\n";
+        return said.Count == 0 ? "nothing declined\n" : string.Join('\n', said.Select(finding => finding.Line)) + "\n";
     }
 
     private static string CoverageText(GroundCoverage.Result coverage)

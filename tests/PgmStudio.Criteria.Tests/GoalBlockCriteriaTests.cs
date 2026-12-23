@@ -41,22 +41,22 @@ public sealed class GoalBlockCriteriaTests
     [Test]
     public async Task A_monument_a_house_took_part_of_is_complained_about_and_one_it_took_whole_is_refused()
     {
-        await Assert.That(Judge(House, 2)).IsEquivalentTo([("goalKeepsItsBlocks", Red.ToString())]);
-        await Assert.That(Judge(House, 3)).IsEquivalentTo([("monumentLeftToBreak", Red.ToString()), ("goalKeepsItsBlocks", Red.ToString())]);
+        await Assert.That(Judge(House, 2)).IsEquivalentTo([("goal keeps its blocks", Red.ToString())]);
+        await Assert.That(Judge(House, 3)).IsEquivalentTo([("monument left to break", Red.ToString()), ("goal keeps its blocks", Red.ToString())]);
         await Assert.That(GoalBlockCriteria.MonumentLeftToBreak.Verdict).IsEqualTo(Severity.Refusal);
     }
 
     [Test]
     public async Task A_block_two_goals_laid_is_refused_as_shared_and_not_as_lost()
     {
-        await Assert.That(Judge(Blue, 1)).IsEquivalentTo([("goalsShareNoBlock", Red.ToString())]);
+        await Assert.That(Judge(Blue, 1)).IsEquivalentTo([("goals share no block", Red.ToString())]);
         await Assert.That(GoalBlockCriteria.GoalsShareNoBlock.Verdict).IsEqualTo(Severity.Refusal);
     }
 
     [Test]
     public async Task A_monument_of_another_colour_than_its_material_states_has_nothing_to_break()
     {
-        await Assert.That(Judge(null, 0, laid: 11)).IsEquivalentTo([("monumentLeftToBreak", Red.ToString())]);
+        await Assert.That(Judge(null, 0, laid: 11)).IsEquivalentTo([("monument left to break", Red.ToString())]);
         await Assert.That(Judge(null, 0, materials: "stained clay", laid: 11)).IsEmpty();
     }
 }

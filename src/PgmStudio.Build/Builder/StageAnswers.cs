@@ -31,7 +31,7 @@ public static class StageAnswers
                     $"the {region} of the capture point from ({display.MinX}, {display.MinZ}) "
                     + $"to ({display.LastX}, {display.LastZ}) has no block that takes the team colour",
                     Severity.Complaint, Field: "control_points",
-                    Subjects: point.Name.Length > 0 ? [point.Name] : null);
+                    Subjects: point.Name.Length > 0 ? [point.Name] : null) { Blocks = FoundBlocks.Of([.. display.Blocks()]) };
             }
     }
 
@@ -46,12 +46,12 @@ public static class StageAnswers
                from cell in site.Terrain.SurfaceByLayer[layer].Keys
                let stamp = StampAt(site, clear, cell)
                where stamp is not null && SharesACourse(site, cell, spans.GetValueOrDefault((layer, cell.X, cell.Z)) ?? [])
-               group cell by (Thing: thing.Id, stamp.Value.Kind, stamp.Value.Unit) into shared
+               group (cell.X, site.Terrain.SurfaceByLayer[layer][cell], cell.Z) by (Thing: thing.Id, stamp.Value.Kind, stamp.Value.Unit) into shared
                orderby shared.Count() descending
                select new Finding(SketchRules.ThingInBuilt,
                    $"thing '{shared.Key.Thing}' and {shared.Key.Kind} '{shared.Key.Unit}' share the courses of {shared.Count()} "
                    + $"column{(shared.Count() == 1 ? "" : "s")}, first at ({shared.First().X}, {shared.First().Z})",
-                   Severity.Complaint, Subjects: [shared.Key.Thing, shared.Key.Unit]);
+                   Severity.Complaint, Subjects: [shared.Key.Thing, shared.Key.Unit]) { Blocks = FoundBlocks.Of([.. shared]) };
     }
 
     private static PieceId? StampAt(BuildSite site, IReadOnlySet<PieceId> clear, (int X, int Z) cell) =>
@@ -76,7 +76,7 @@ public static class StageAnswers
                     yield return new Finding(ObjectiveRules.MonumentDerived,
                         $"wool monument of '{stated.Team}' on the wool of '{wool.Owner}' is authored at "
                         + $"{Cell(stated.Location)} and built at ({carried.X}, {carried.Y}, {carried.Z})",
-                        Severity.Complaint, Subjects: [wool.Owner]);
+                        Severity.Complaint, Subjects: [wool.Owner]) { Blocks = FoundBlocks.Of([Cell(carried)]) };
 
         static (int X, int Y, int Z) Cell(Pt at) => (Column.AxisHolding(at.X), Column.AxisHolding(at.Y), Column.AxisHolding(at.Z));
     }

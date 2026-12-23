@@ -12,6 +12,7 @@ public static class ShopRules
     /// have.</summary>
     /// <remarks>Either change the <c>shop</c> or <c>region</c> of the shopkeeper to one the map has, or delete the
     /// <c>action</c> from <c>items</c>.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Intent, RuleConcern.Studio, Stops = RuleStop.Load)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Intent, RuleConcern.Studio, Stops = RuleStop.Load,
+        Name = "shop reference not defined", Group = CriteriaGroups.Reading)]
     public const string ReferenceNotDefined = "SH1";
 }

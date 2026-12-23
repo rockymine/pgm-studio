@@ -10,20 +10,20 @@ public static class PieceCriteria
     public const int StandingPlaces = 9;
 
     /// <summary>A piece reaches the floor along faces through ground, schematics or an enclosure, or touches what does.</summary>
-    public static readonly Criterion PieceHeld = Criterion.Complaint("pieceHeld", CriteriaGroups.Pieces,
+    public static readonly Criterion PieceHeld = Criterion.Complaint("piece held", CriteriaGroups.Pieces,
         "A piece of ground or schematic reaches the floor along faces through ground, schematics or an enclosure, or touches what does.", Subject.Map, new MeasureAsked(MeasureName.Distance, MeasureWay.Steps, MeasureValue.Count, MeasuredPlaces.LooseBlocks));
 
     /// <summary>A piece meets what holds it along a face, never only along an edge or at a corner.</summary>
-    public static readonly Criterion PieceMeetsByFace = Criterion.Complaint("pieceMeetsByFace", CriteriaGroups.Pieces,
+    public static readonly Criterion PieceMeetsByFace = Criterion.Complaint("piece meets by face", CriteriaGroups.Pieces,
         "A piece meets what holds it along a face, never only along an edge or at a corner.", Subject.Map, new MeasureAsked(MeasureName.Distance, MeasureWay.Steps, MeasureValue.Count, MeasuredPlaces.HeldAtCorner));
 
     /// <summary>A drawn shape a player stands on is walked onto from a spawn placing no block; a report only.</summary>
-    public static readonly Criterion PieceTopReached = new("pieceTopReached", CriteriaGroups.Pieces,
+    public static readonly Criterion PieceTopReached = new("piece top reached", CriteriaGroups.Pieces,
         "A drawn shape with places to stand on, on land a spawn walks on, is walked onto from a spawn placing no block.",
         Subject.Each(PieceKinds.Shape), new MeasureAsked(MeasureName.Distance, MeasureWay.Walk, MeasureValue.Count, MeasuredPlaces.StandingPlaces), null, [Limit.Most(nameof(StandingPlaces), StandingPlaces - 1, MeasureUnit.Count, "places")]);
 
     /// <summary>A piece on the bottom of the world has ground in one of its columns.</summary>
-    public static readonly Criterion PieceOnGround = Criterion.Complaint("pieceOnGround", CriteriaGroups.Pieces,
+    public static readonly Criterion PieceOnGround = Criterion.Complaint("piece on ground", CriteriaGroups.Pieces,
         "A piece that stands on the bottom of the world has ground in one of its columns.", Subject.Each(null), "offTheBareFloor") with { Alias = SketchRules.SeatedOnNothing };
 
     /// <summary>Every piece criterion.</summary>

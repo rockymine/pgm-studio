@@ -74,13 +74,13 @@ parts:
 | `wall` | bedrock at the sides, the back and the roof, only where no block stands |
 
 A box inside a wall keeps the blocks of that wall and lays none of its own. A box on open ground gets a shell one
-block thick, the bedrock box a wool room and a spawn start from; `bedrockWhereAllowed` and `bedrockHidden` complain
+block thick, the bedrock box a wool room and a spawn start from; `bedrock where allowed` and `bedrock hidden` complain
 until something else stands there. A box set back behind the face of its wall is opened by a passage of up to four
 blocks, the cobweb's row included; behind more than that it stays shut, and the walk reports it out of reach.
 
 The stated box is the zone that scores and sends home, so the cobweb stands outside it: a player pushes through the web
-and scores on the first step behind it. `scoreZoneBehindWeb` complains where the web is missing from the row before the
-zone or stands inside the zone. `scoreBoxLevel` complains where the clay floor does not meet the ground before it at the
+and scores on the first step behind it. `score zone behind web` complains where the web is missing from the row before the
+zone or stands inside the zone. `score box level` complains where the clay floor does not meet the ground before it at the
 same course, by one block already.
 
 The boxes are copied to every side before they are built, and

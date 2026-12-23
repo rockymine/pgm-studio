@@ -23,8 +23,8 @@ public sealed class VoidGoalCriteriaTests
     [Test]
     [Arguments(1, null)]
     [Arguments(5, null)]
-    [Arguments(6, "goalBesideLand")]
-    [Arguments(0, "goalClearOfEdge")]
+    [Arguments(6, "goal beside land")]
+    [Arguments(0, "goal clear of edge")]
     public async Task Land_on_two_sides_lies_1_to_5_blocks_off(int gap, string? broken)
     {
         await Assert.That(Broken(4, (-20, -10, -1 - gap, 10), (1 + gap, -10, 20, 10))).IsEquivalentTo(broken is null ? [] : new[] { broken });
@@ -34,8 +34,8 @@ public sealed class VoidGoalCriteriaTests
     public async Task Two_sides_at_a_corner_hold_a_goal_and_one_side_or_none_does_not()
     {
         await Assert.That(Broken(4, (-20, -20, -4, 20), (-20, -20, 20, -4))).IsEmpty();
-        await Assert.That(Broken(4, (-20, -20, -4, 20))).IsEquivalentTo(["goalBesideLand"]);
-        await Assert.That(Broken(4, (60, 60, 70, 70))).IsEquivalentTo(["goalBesideLand"]);
+        await Assert.That(Broken(4, (-20, -20, -4, 20))).IsEquivalentTo(["goal beside land"]);
+        await Assert.That(Broken(4, (60, 60, 70, 70))).IsEquivalentTo(["goal beside land"]);
     }
 
     [Test]
@@ -45,7 +45,7 @@ public sealed class VoidGoalCriteriaTests
     [Arguments(7, false)]
     public async Task A_goal_over_the_void_floats_2_to_6_blocks_over_the_land_beside_it(int over, bool met)
     {
-        await Assert.That(!Broken(over, (-20, -10, -4, 10), (4, -10, 20, 10)).Contains("goalOverLandBeside")).IsEqualTo(met);
+        await Assert.That(!Broken(over, (-20, -10, -4, 10), (4, -10, 20, 10)).Contains("goal over land beside")).IsEqualTo(met);
     }
 
     [Test]

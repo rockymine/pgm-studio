@@ -102,11 +102,11 @@ attempts, because most of its units miss the land budget, and a larger one takes
 passes an `IComposeRejectSink` is told where each dropped attempt ended and what the gate read.
 
 **The gate is eight criteria and the play checks.** `BoardGate.Asked` lists them, and one that a board fails drops it: the
-spawn (`spawnFromCrossing`) and every wool (`woolOffCrossing`) far enough from the crossing, every wool far enough from
-its spawn (`woolOffSpawn`), a void a build area bridges within its limit (`voidHop`), no build area too narrow
-(`corridorWidth`), no land that meets at a corner alone (`landMeetsByEdge`), the middle zone clear of the wool rooms
-(`middleZoneOffWoolRooms`) and no wool room on the edge of its spawn's room (`woolRoomApartFromSpawn`). On a drawn map the
-same criteria are complaints, except `woolOffCrossing`, which binds composed boards alone.
+spawn (`spawn from crossing`) and every wool (`wool off crossing`) far enough from the crossing, every wool far enough from
+its spawn (`wool off spawn`), a void a build area bridges within its limit (`void hop`), no build area too narrow
+(`corridor width`), no land that meets at a corner alone (`land meets by edge`), the middle zone clear of the wool rooms
+(`middle zone off wool rooms`) and no wool room on the edge of its spawn's room (`wool room apart from spawn`). On a drawn map the
+same criteria are complaints, except `wool off crossing`, which binds composed boards alone.
 
 **A library board is judged as a drawn one is.** Its complaints are the criteria of `SketchMeasures.Asked` it fails, one for
 each criterion however many places fail it, read at the board's own cell.
@@ -356,7 +356,7 @@ is left, never under a third; a unit whose built land falls outside 70–130% of
 rather than shipped.
 
 **Almost every board has a complaint.** Of 400 library boards nine have none, and most have one to three. The
-most frequent are `woolSpawnRatio`, `laneLength`, `frontLineShare` and `woolCrossingRatio`: a spawn beside the hub
+most frequent are `wool spawn ratio`, `lane length`, `front line share` and `wool crossing ratio`: a spawn beside the hub
 stands nearer the wool at the back than the one across the hub, however squarely it faces the hole.
 
 **Making a map is the one exit.** *Make a map* makes a map of the library board the descriptor names

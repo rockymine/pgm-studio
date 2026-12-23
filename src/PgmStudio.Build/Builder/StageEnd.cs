@@ -20,5 +20,5 @@ public sealed record StageEnd(string Stage, IReadOnlyList<Judgement> Judgements)
 
     /// <summary>Each judgement as the finding it raises, with the stage the build ended after.</summary>
     public IReadOnlyList<Finding> Findings =>
-        [.. Judgements.Select(judgement => judgement.Raised()).Select(finding => finding with { Message = $"{finding.Message}; the build ended after {Stage}" })];
+        [.. Judgements.Select(judgement => judgement.Raised()).Select(finding => finding with { Stage = Stage, Message = $"{finding.Message}; the build ended after {Stage}" })];
 }

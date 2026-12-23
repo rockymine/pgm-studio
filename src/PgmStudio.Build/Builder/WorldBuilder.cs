@@ -44,7 +44,6 @@ public static class WorldBuilder
             MarkerFloor = Math.Clamp(maxBuildHeight + BuildCeiling.MarkerOver, 0, VoxelWorld.MaxHeight - GoalRecipes.MarkerSize),
         };
         var built = site.Answers;
-        built.AddRange(map.Answers);
 
         BuiltWorld Stopped(StageEnd? ended)
         {
@@ -66,7 +65,7 @@ public static class WorldBuilder
         foreach (var stage in BuildStages.All)
         {
             var goesOn = BuildLoop.Run(site, stage);
-            if (stage == BuildStages.GamePieces) built.AddRange(StageAnswers.OfGamePieces(site));
+            if (stage == BuildStages.GamePieces) built.AddRange(StageAnswers.OfGamePieces(site).Select(said => said with { Stage = stage }));
             if (stage == BuildStages.Populate) break;
             var ended = options.PastRefusals || provenance.Steps.Count == judged ? null
                 : StageEnd.At(new Space(provenance, world, Standing: standing, Surface: terrain.Ground, Mirror: map.Fold), stage);

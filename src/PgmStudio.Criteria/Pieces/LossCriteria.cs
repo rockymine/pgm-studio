@@ -10,12 +10,12 @@ public static class LossCriteria
     public const double PropLoss = 0.33;
 
     /// <summary>A tree, boulder, house, schematic or cloud loses at most the share <see cref="PropLoss"/> of its blocks to other pieces.</summary>
-    public static readonly Criterion PropKeepsItsBlocks = Criterion.Complaint("propKeepsItsBlocks", CriteriaGroups.Pieces,
+    public static readonly Criterion PropKeepsItsBlocks = Criterion.Complaint("prop keeps its blocks", CriteriaGroups.Pieces,
         "A tree, boulder, house, schematic or cloud loses at most the share PropLoss of its blocks to other pieces.", Subject.Map, new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Ratio, MeasuredPlaces.LostByAProp),
         Limit.Most(nameof(PropLoss), PropLoss, MeasureUnit.Share));
 
     /// <summary>A tree keeps a block of its foot.</summary>
-    public static readonly Criterion TreeKeepsItsFoot = Criterion.Complaint("treeKeepsItsFoot", CriteriaGroups.Pieces,
+    public static readonly Criterion TreeKeepsItsFoot = Criterion.Complaint("tree keeps its foot", CriteriaGroups.Pieces,
         "Other pieces leave a tree at least one block of its foot.", Subject.Map, new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Ratio, MeasuredPlaces.LostByAProp),
         Limit.Most("foot lost", 0.99, MeasureUnit.Share)) with { Against = StampParts.Foot };
 

@@ -18,11 +18,14 @@ public sealed class BuildSite
     private readonly Lazy<Func<int, int, int, bool>> held;
     private readonly Lazy<Columns> protectedGround;
     private DressingSite? dressing;
+    private int staged;
 
     /// <summary>The site of <paramref name="map"/> on <paramref name="terrain"/>, laid already or by the ground stage.</summary>
     public BuildSite(ReadMap map, BuiltTerrain terrain, Standing standing)
     {
         (Map, Terrain, Standing) = (map, terrain, standing);
+        Answers = [.. map.Answers];
+        staged = Answers.Count;
         laidGround = new(() => Log.Steps.LastOrDefault(step => step.Stage == BuildStages.Ground) is { } last ? Log.After(last) : Log);
         held = new(HeldCourses);
         protectedGround = new(() => (map.Intent.Wools ?? []).SelectMany(standing.ProtectionOf).Concat(map.Intent.Spawns.SelectMany(standing.ProtectionOf)).Ground());
@@ -58,8 +61,8 @@ public sealed class BuildSite
     /// <summary>The course a sky marker hangs at.</summary>
     public int MarkerFloor { get; init; }
 
-    /// <summary>What the build says of its pieces.</summary>
-    public List<Finding> Answers { get; } = [];
+    /// <summary>What reading the map said, then what the build says of its pieces.</summary>
+    public List<Finding> Answers { get; }
 
     /// <summary>The first air course over each column a room's foundation levels.</summary>
     public Dictionary<(int X, int Z), int> Plinths { get; } = [];
@@ -72,6 +75,15 @@ public sealed class BuildSite
 
     /// <summary>Opens the ground <paramref name="context"/> reads to the props.</summary>
     public void Dress(DressingContext context) => dressing = new DressingSite(World, Log, context);
+
+    /// <summary>Marks everything the build said since the last stage as found in <paramref name="stage"/>.</summary>
+    public void Close(string stage)
+    {
+        for (; staged < Answers.Count; staged++) Answers[staged] = Answers[staged] with { Stage = stage };
+        if (dressing is null) return;
+        for (var index = 0; index < dressing.Answers.Count; index++)
+            if (dressing.Answers[index].Stage is null) dressing.Answers[index] = dressing.Answers[index] with { Stage = stage };
+    }
 
     /// <summary>Whether a game piece or a thing holds a course, read once the game pieces stand.</summary>
     public bool Held(int x, int y, int z) => held.Value(x, y, z);

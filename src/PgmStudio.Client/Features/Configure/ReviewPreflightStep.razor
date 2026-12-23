@@ -113,7 +113,7 @@
 
             @if (Blocked && Blocking is { } blocking)
             {
-              <div class="panel-warning"><strong>Export blocked.</strong> @blocking.Message (@blocking.Rule)</div>
+              <div class="panel-warning"><strong>Export blocked.</strong> @blocking.Message (@blocking.Key)</div>
             }
 
             <div class="console-wrap console-wrap--separated">

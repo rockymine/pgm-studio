@@ -30,7 +30,7 @@ public enum Severity
 }
 
 /// <summary>One thing wrong with something an author wrote, in the one shape every gate answers in and the wire carries.</summary>
-/// <param name="Rule">The stable id of the rule it cites.</param>
+/// <param name="Rule">The id of its rule, or null where it has none.</param>
 /// <param name="Message">What is wrong, in the author's terms, with the measured numbers.</param>
 /// <param name="Severity">The verdict, or null for a report; a refusal unless stated.</param>
 /// <param name="Field">The document field at fault, where one is nameable.</param>
@@ -40,7 +40,7 @@ public enum Severity
 /// <param name="Measured">The number measured and the range it is held to.</param>
 /// <param name="Fault">What is wrong with the field, where one is at fault.</param>
 public sealed record Finding(
-    string Rule,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Rule,
     string Message,
     Severity? Severity = Severity.Refusal,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Field = null,
@@ -53,6 +53,35 @@ public sealed record Finding(
     /// <summary>The verdict as <see cref="RulePolicy"/> answers it, absent on the wire for a report.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Severity? Severity { get; init; } = RulePolicy.Apply(Rule, Severity);
+
+    /// <summary>The name of the rule or the criterion, in words.</summary>
+    public string Name { get; init; } = RuleNames.NameOf(Rule);
+
+    /// <summary>What it is about, one word.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull), WordSet(typeof(CriteriaGroups))]
+    public string? Group { get; init; } = RuleNames.GroupOf(Rule);
+
+    /// <summary>The stage of the build that found it; absent for a fault of a document or of the finished map.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull), WordSet(typeof(BuildStages))]
+    public string? Stage { get; init; }
+
+    /// <summary>The blocks it is about; absent where it names none.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public FoundBlocks? Blocks { get; init; }
+
+    /// <summary>What tells its rule from another: the id, or the name where it has none.</summary>
+    [JsonIgnore]
+    public string Key => Rule ?? Name;
+
+    /// <summary>The verdict in one word, "report" where there is none.</summary>
+    [JsonIgnore]
+    public string Verdict => Severity?.ToString().ToLowerInvariant() ?? "report";
+
+    /// <summary>The finding on one line: the verdict, the name with the id after it, the message and the field.</summary>
+    [JsonIgnore]
+    public string Line => $"{Verdict} {Name}{(Rule is null || Rule == Name ? "" : $" ({Rule})")}: {Told}{(Field is null ? "" : $" ({Field})")}";
+
+    private string Told => Message.StartsWith($"{Name} fails ", StringComparison.Ordinal) ? Message[(Name.Length + 1)..] : Message;
 
     /// <summary>The implicated ids, never null. A reader of the wire takes <see cref="Subjects"/>, which is
     /// absent rather than empty when the gate indicted nothing.</summary>
