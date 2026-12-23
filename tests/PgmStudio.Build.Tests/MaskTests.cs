@@ -2,6 +2,9 @@ using PgmStudio.Build.Paint;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
+using PgmStudio.Tests;
+using PgmStudio.Vocabulary;
+using PgmStudio.World;
 
 namespace PgmStudio.Build.Tests;
 
@@ -66,7 +69,7 @@ public sealed class MaskTests
     public async Task Lone_draws_never_lie_side_by_side_off_the_mirror_line_and_repeat_in_the_image()
     {
         var fold = new Fold(FoldMode.MirrorX);
-        var around = new MaskSurroundings(new VoxelWorld(), fold.Canonical);
+        var around = new MaskSurroundings(new VoxelWorld(), new WorldProvenance(), fold.Canonical);
         var lone = new LoneDrawMask(0.5, 9);
         var cells = Enumerable.Range(-20, 40).SelectMany(x => Enumerable.Range(0, 40).Select(z => new Column(x, z))).ToList();
         var passing = cells.Where(cell => lone.Holds(new MaskPosition(cell, fold.Canonical(cell.X, cell.Z), 20, Around: around))).ToHashSet();
@@ -80,12 +83,25 @@ public sealed class MaskTests
     public async Task Open_sides_hold_beside_air_and_plants_and_not_beside_a_solid_block()
     {
         var world = new VoxelWorld();
-        var at = new MaskPosition((3, 4), (3, 4), 20, Around: new MaskSurroundings(world, (x, z) => (x, z)));
+        var at = new MaskPosition((3, 4), (3, 4), 20, Around: new MaskSurroundings(world, new WorldProvenance(), (x, z) => (x, z)));
         var open = new OpenSidesMask(BlockTag.Growing);
         world.SetBlock(4, 20, 4, Blocks.TallGrass, 1);
         world.SetBlock(2, 21, 4, Blocks.Stone, 0);
 
         await Assert.That(open.Holds(at)).IsTrue();
         await Assert.That(open.Holds(at.At(21))).IsFalse();
+    }
+
+    [Test]
+    public async Task An_owner_mask_asks_who_laid_the_block_and_null_stands_for_nobody()
+    {
+        var record = new WorldProvenance();
+        record.Lay(3, 4, 0, 19, new PieceId(PieceKinds.Shape, "hill", 0));
+        var over = new MaskPosition((3, 4), (3, 4), 19, Around: new MaskSurroundings(new VoxelWorld(), record, (x, z) => (x, z))).At(20);
+
+        await Assert.That(new OwnerMask([PieceKinds.Shape], Below: true).Holds(over)).IsTrue();
+        await Assert.That(new OwnerMask([PieceKinds.House, null], Below: true).Holds(over)).IsFalse();
+        await Assert.That(new OwnerMask([null]).Holds(over)).IsTrue();
+        await Assert.That(new OwnerMask([null]).Holds(over.At(19))).IsFalse();
     }
 }

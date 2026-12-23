@@ -30,8 +30,11 @@ public static class FloraOverlay
         return copies.Pieces.Zip(copies.Carries, (piece, carry) =>
         {
             var ring = area.Points.Select(point => carry.ToMap(point[0], point[1])).Select(point => new[] { point.X, point.Z }).ToList();
-            var cells = Shape.Inside(ring).OrderBy(cell => cell.Z).Where(cell => IsFree(site, claims, cell, ground.GetValueOrDefault(cell))).ToList();
-            return new GroundCover(piece, cells, ground, Entries(area.Spec, area.Seed, new CellsMask(cells.Where(cell => context.AllowsCover(cell.X, cell.Z)).ToHashSet())));
+            var cells = Shape.Inside(ring).OrderBy(cell => cell.Z).ToList();
+            return new GroundCover(piece, cells, ground, Entries(area.Spec, area.Seed, new CellsMask(cells.Where(cell => context.AllowsCover(cell.X, cell.Z)).ToHashSet())))
+            {
+                Masks = [context.Where(cells, kept => kept is null or KeepOut.Beside), new ClaimMask(claims)],
+            };
         });
     }
 
@@ -63,13 +66,6 @@ public static class FloraOverlay
             One(DressingPalette.Fern, OnFertile, new DrawMask(flora.FernShare, seed + 21)),
             One(DressingPalette.Grass, OnFertile),
         ];
-    }
-
-    private static bool IsFree(DressingSite site, GroundClaims.LayerClaims claims, Column cell, int top)
-    {
-        if (site.Context.KeptClearAt(cell.X, cell.Z) is not (null or KeepOut.Beside)) return false;
-        return claims.At(cell.X, cell.Z) is not { } holder
-            || (Overlaps.Of(new Claimant(PieceKinds.Flora), holder.Kind) == Overlap.Shares && StandingWater.In(site.World, cell.X, top, cell.Z) is not null);
     }
 
     private static IReadOnlyList<BlockState> CactusOf(uint seed, Column sample) =>
@@ -106,4 +102,13 @@ public sealed record ClumpMask(double Coverage, int Scale, int Octaves, uint See
         var clump = PatternNoise.Field(x, z, Seed, Scale, Octaves, PatternNoise.NoiseShape.Plain);
         return PatternNoise.Unit(x, z, Seed + 17) < share + Math.Min(share, 1 - share) * (clump - 0.5);
     }
+}
+
+/// <summary>Ground no other prop claims, and water a fluid shares with the claimant.</summary>
+/// <param name="Claims">Who holds the ground, as the claimant sees it.</param>
+public sealed record ClaimMask(GroundClaims.LayerClaims Claims) : Mask
+{
+    /// <inheritdoc/>
+    public override bool Holds(in MaskPosition position) => Claims.At(position.Cell.X, position.Cell.Z) is not { } holder
+        || (Overlaps.Of(new Claimant(Claims.Kind), holder.Kind) == Overlap.Shares && Blocks.Is(position.Below.Id, BlockTag.Liquid));
 }

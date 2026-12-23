@@ -28,7 +28,7 @@ public static class OverlayOperations
     public static IReadOnlyList<Column> Lay(VoxelWorld world, WorldProvenance log, GroundCover cover, Func<int, int, Column> sampleOf)
     {
         var laying = new Laying(world);
-        var around = new MaskSurroundings(laying, sampleOf);
+        var around = new MaskSurroundings(laying, log, sampleOf);
         List<Column> covered = [.. cover.Cells.Where(cell => Covers(cover, around, laying, cell))];
         laying.Lay(log, BuildOperations.Overlay);
         return covered;
@@ -40,6 +40,7 @@ public static class OverlayOperations
         var into = cover.Piece.Placement.Writes == Writes.Replace;
         var first = into ? top - 1 : StandingWater.In(laying, cell.X, top, cell.Z) is { Surface: var water } ? water + 1 : top;
         var position = new MaskPosition(cell, around.SampleOf(cell.X, cell.Z), top - 1, Around: around).At(first);
+        if (!Mask.AllHold(cover.Masks, in position)) return false;
         if (cover.Entries.FirstOrDefault(entry => Mask.AllHold(entry.Masks, in position)) is not { } laid) return false;
 
         var blocks = laid.Material(position);

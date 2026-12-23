@@ -83,6 +83,17 @@ public sealed class OverlayTests
     }
 
     [Test]
+    public async Task A_cover_whose_own_masks_do_not_hold_lays_none_of_its_entries()
+    {
+        var world = Ground(Blocks.Grass);
+        var piece = new Piece(new PieceId(PieceKinds.Snow, "alpine", 0), new Placement(default, Height.OnGround, Writes.Yield));
+        var cover = new GroundCover(piece, [Cell], new Dictionary<Column, int> { [Cell] = Top }, [Stack(1)]) { Masks = [new OwnerMask([PieceKinds.Shape], Below: true)] };
+        OverlayOperations.Lay(world, new WorldProvenance(), cover, (x, z) => (x, z));
+
+        await Assert.That(At(world, Top)).IsEqualTo(Blocks.Air);
+    }
+
+    [Test]
     public async Task Ferns_and_grass_grow_on_grass_and_dirt_and_never_on_sand_or_stone()
     {
         foreach (var (soil, plant) in new[] { (Blocks.Grass, Blocks.TallGrass), (Blocks.Dirt, Blocks.TallGrass), (Blocks.Sand, Blocks.Air), (Blocks.Stone, Blocks.Air), (Blocks.Mycelium, Blocks.Air) })
