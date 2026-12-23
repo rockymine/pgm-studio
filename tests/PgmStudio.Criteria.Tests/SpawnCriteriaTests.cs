@@ -96,6 +96,7 @@ public sealed class SpawnCriteriaTests
         {
             record.LayRect(-1, 0, -1, 4, 9, 9, spawn, StampParts.Foundation);
             record.LayRect(-1, 0, -1, 4, 13, 13, spawn, StampParts.Roof);
+            record.LayRect(-1, 4, -1, 4, 12, 12, spawn, StampParts.PostAndBeam);
         }
         var places = Enumerable.Range(-1, 6 + ahead).SelectMany(x => Enumerable.Range(-beside, 5 + 2 * beside).Select(z => new WalkPlace(x, z, 10))).ToHashSet();
         var ground = new WalkGround(places, new HashSet<WalkPlace>(), ColumnRect.FromSize(-1, -beside, 6 + ahead, 5 + 2 * beside),
