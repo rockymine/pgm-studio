@@ -8,9 +8,6 @@ namespace PgmStudio.Measures;
 /// <summary>The bottom course of the world read against the ground over it: PGM takes a column with air there as void.</summary>
 public static class VoidCover
 {
-    /// <summary>Every column with ground of any layer, whoever the layer belongs to.</summary>
-    public static Columns Land(IReadOnlyList<StatedLayer> layers) => Columns.Of(layers.SelectMany(layer => layer.Lowest.Keys));
-
     /// <summary>The patches of columns that hold bedrock from the bottom of the world and no other block.</summary>
     /// <param name="world">The built blocks.</param>
     /// <param name="besides">The columns left out.</param>

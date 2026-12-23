@@ -198,6 +198,15 @@ public static class MeasuredPlaces
     /// <summary>The nearest way out of the spawn rooms.</summary>
     public const string WayOut = "way out";
 
+    /// <summary>The bedrock plate under a monument that floats.</summary>
+    public const string MonumentPlate = "plate of a monument";
+
+    /// <summary>The ground between a monument and its bedrock plate.</summary>
+    public const string OverThePlate = "ground over the plate of a monument";
+
+    /// <summary>The bedrock ring, the roof slab and the fill of an enclosure.</summary>
+    public const string EnclosureRim = "rim of an enclosure";
+
     /// <summary>Every place.</summary>
     public static readonly string[] All =
     [
@@ -208,6 +217,6 @@ public static class MeasuredPlaces
         ZoneOverVoid, Slits, CrossedFront, PastTheLand, LandBeside, SecondLand, VoidAhead, GapTowardFront, GapTowardHome, FacesOnVoid, LaidOver, Lost,
         LostByAProp, Foreign, InsideWalls, OwnMaterial, LostToAGoal, LostByAGoal, UnlikeItsImage, Regions,
         Teams, FrontLine, Hole, StatedZone, WallMouth, ClosedVoid, Lane,
-        MiddleZone, NeededWidth, Chest, Parts, UnusedTurns, Uneditable, WayOut,
+        MiddleZone, NeededWidth, Chest, Parts, UnusedTurns, Uneditable, WayOut, MonumentPlate, OverThePlate, EnclosureRim,
     ];
 }

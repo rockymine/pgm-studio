@@ -6,21 +6,6 @@ namespace PgmStudio.Measures;
 /// <summary>Reads what lies under the ground, the monuments and the underground sections of a map.</summary>
 internal static class UndergroundReadings
 {
-    internal static IEnumerable<Reading>? UnderWoolMonuments(Space space, Subject map, Other? against, int broken)
-    {
-        if (space is not { Standing: { } standing, Layout.Layers: { } layers }) return null;
-        var land = VoidCover.Land(layers);
-        return
-        [
-            .. from wool in standing.Intent.Wools ?? []
-               from monument in standing.MonumentsOf(wool)
-               let block = Space.BlockHolding(monument.Location)
-               let held = land.Contains(block.Column)
-               select new Reading(Value: held ? 1 : 0, Where: [block], Subject: Subject.Region(wool.Owner),
-                   Says: $"the monument of '{monument.Team}' for its wool has {(held ? "ground" : "void")} under it at ({block.X}, {block.Z})"),
-        ];
-    }
-
     internal static IEnumerable<Reading>? BareBedrock(Space space, Subject map, Other? against, int broken)
     {
         if (space.World is not { } world) return null;

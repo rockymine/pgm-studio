@@ -7,7 +7,7 @@ namespace PgmStudio.Contracts;
 /// A refusal, as every gate in the studio answers it: which gate said no, one line for a caller that wants a
 /// sentence, and the findings themselves for one that wants to act.
 ///
-/// <para><see cref="Error"/> is a short label naming the gate — <c>"objective placement"</c>, <c>"invalid house
+/// <para><see cref="Error"/> is a short label naming the gate — <c>"the map cannot be played"</c>, <c>"invalid house
 /// style"</c> — and never the fault itself, which is what the findings are for. It exists so a client can show
 /// something useful before it has looked at a single finding.</para>
 ///

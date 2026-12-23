@@ -101,11 +101,10 @@ public sealed class BuildAndComposeGateChainTests
     [Test]
     public async Task A_board_several_gates_refuse_names_every_one()
     {
-        var result = MapExportComposer.BuildAndCompose(Doc("not-a-real-mode"), TwoIslands, MonumentOffTheBoard());
+        var result = MapExportComposer.BuildAndCompose(Doc("not-a-real-mode"), TwoIslands, Intent());
 
         var rules = result.Refusal!.Findings.Select(finding => finding.Rule).ToList();
         await Assert.That(result.Refusal!.Error).IsEqualTo("unknown gamemode; the map cannot be played");
-        await Assert.That(rules).Contains(ObjectiveRules.WoolMonumentOverVoid);
         await Assert.That(rules).Contains(ObjectiveRules.UnknownGamemode);
         await Assert.That(rules).Contains(ExportRules.NotTraversable);
         await Assert.That(result.Refusal!.Findings.All(finding => finding.Refuses)).IsTrue();
@@ -146,7 +145,7 @@ public sealed class BuildAndComposeGateChainTests
         await Assert.That(remarks.Any(finding => finding.Rule == ExportRules.NotTraversable)).IsTrue();
     }
 
-    /// <summary>A wool monument over the void refuses the built map. Asked to override, the export still answers: a world with the refusal as a complaint, or a refusal,
+    /// <summary>A wool monument over the void ends the build once the game pieces are laid, and refuses. Asked to override, the export still answers: a world with the refusal as a complaint, or a refusal,
     /// and never an exception.</summary>
     [Test]
     public async Task A_board_with_a_wool_monument_over_the_void_answers_when_its_refusals_are_overridden()
@@ -155,7 +154,8 @@ public sealed class BuildAndComposeGateChainTests
         var refused = MapExportComposer.BuildAndCompose(Doc(), OneIsland, overVoid);
         await Assert.That(refused.Refusal?.Findings.Select(finding => finding.Rule)).Contains(ObjectiveRules.WoolMonumentOverVoid)
             .Because("the monument has to be refused for this to ask anything");
-        await Assert.That(refused.Refusal!.Findings.First(finding => finding.Rule == ObjectiveRules.WoolMonumentOverVoid).SubjectIds).IsEquivalentTo(["blue"]);
+        await Assert.That(refused.Refusal!.Findings.Select(finding => finding.Stage)).Contains(BuildStages.GamePieces);
+        await Assert.That(refused.Refusal!.Findings.First(finding => finding.Rule == ObjectiveRules.WoolMonumentOverVoid).SubjectIds.Single()).StartsWith($"{PieceKinds.WoolMonument}:");
 
         var result = MapExportComposer.BuildAndCompose(Doc(), OneIsland, overVoid, overrideRefusals: true);
 

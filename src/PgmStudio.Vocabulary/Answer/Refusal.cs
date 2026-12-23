@@ -18,7 +18,7 @@ namespace PgmStudio.Vocabulary;
 /// fields again: a result is its own payload plus, where the work did not happen, this.</para>
 /// </summary>
 /// <param name="Status">The HTTP status the refusal is answered under.</param>
-/// <param name="Error">The gate's short label — <c>objective placement</c>, <c>unknown gamemode</c> — never
+/// <param name="Error">The gate's short label — <c>the map cannot be played</c>, <c>unknown gamemode</c> — never
 /// the fault itself, which is what the findings are for.</param>
 /// <param name="Findings">Every finding that refused, in the order the gate raised them.</param>
 public sealed record Refusal(int Status, string Error, IReadOnlyList<Finding> Findings)

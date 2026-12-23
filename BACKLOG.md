@@ -76,12 +76,10 @@ its commit names the id. The skill `backlog` files and closes tasks.
   `HS25` corner pillars and `WX18` a symmetric middle wait for the author to say what they are asked of, rooms or
   every house. `docs/tools/sketch.md`.
 
-- [ ] **WE277 — A wool monument over the void refuses at the end of its stage.** The criterion `wool monument over ground`
-  refuses only on the finished map. A refusing criterion is also asked when the stage that lays its pieces closes, but the
-  space of that moment does not state the ground layer by layer (`StatedLayout.Layers`), so this one answers nothing
-  there, while the list of rules says it refuses at the stage too. Hand the layers to the close of a stage
-  (`StageEnd.At` in `WorldBuilder`). No map changes its verdict, the build only ends earlier.
-  `docs/world-export/sketch-world-export.md`.
+- [ ] **WE277 — Ask the bedrock round an enclosure of each enclosure.** `enclosure in bedrock` is asked of the map and its
+  reading names the enclosures itself (`UndergroundReadings.Rim`), while `enclosure void open` and its neighbour are
+  asked of each enclosure. It can join them once the record holds the fill and the slab, which `StatedLayout.Enclosures`
+  states today. `docs/tools/sketch.md`.
 
 - [ ] **WE278 — Decide which reports an export raises.** A criterion without a verdict is a report, and an export raises only
   those `MapCriteria.Reported` lists: `monument over plate` and `monument on solid ground`. Every other report is heard
