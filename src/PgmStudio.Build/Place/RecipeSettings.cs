@@ -3,6 +3,7 @@ using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Sketch;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Relief;
+using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build;
@@ -134,3 +135,9 @@ public readonly record struct CaveRun(Column At, int Floor, int Top, bool Stands
 /// <param name="Runs">What the carve opened.</param>
 /// <param name="SampleOf">The column whose draws a column shares.</param>
 public sealed record CaveDressingSettings(int Seed, IReadOnlyList<CaveRun> Runs, Func<int, int, Column> SampleOf);
+
+/// <summary>What the copy of a map at one of its stages is built from.</summary>
+/// <param name="World">The map as it stood then.</param>
+/// <param name="Number">The number of the copy in its row, counted from 1.</param>
+/// <param name="Stage">The name of the stage.</param>
+public sealed record StageCopySettings(VoxelWorld World, int Number, string Stage);

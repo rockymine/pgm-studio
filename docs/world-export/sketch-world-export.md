@@ -169,13 +169,15 @@ ground: `shapes`, `shape:<id>`, `modifier:<id>`, `room:rooms`, `fix:<name>`, or 
 enclosure. A move that runs again is counted, and its `#` is sent as `%23`. `StagedWorld.StagesOf` lists a map's names. The
 build stops the ground with `SketchSteps.Through` and stands the copies along x, sixteen blocks apart, each signed with its
 number and stage two blocks past its south edge — on as many wall signs side by side, left to right, as the whole
-name takes at four lines of fifteen characters (`StagedWorld.Signs`), so a long name is read whole. The answer is a ZIP of the world folder — `level.dat`,
+name takes at four lines of fifteen characters (`StageCopyRecipe.Signs`), so a long name is read whole. The answer is a ZIP of the world folder — `level.dat`,
 `region/*.mca` and `stages.json`, each copy's stage and how far along x it was moved — with the spawn on the first
 copy's. No map is played on it: it is what a person or an agent walks to see what each step changed. 404 for a map
 with no stored sketch layout, 400 (`RQ1`) for no stage named or a stage the map does not have.
 
-**`wool=true` paints each copy's ground by the move that laid it.** `StageWool.Paint` gives each column of the laid
-ground the wool of the last move that raised or cut it, over every solid block of its run but bedrock. The kind of a
+**`wool=true` paints each copy's ground by the move that laid it.** The builder does it after the last stage it runs
+(`BuildOptions.MoveKinds`). `StageWool.Paint` gives each column of the laid ground the wool of the last move that raised
+or cut it, over every solid block of its run but bedrock. The log takes it as one paint step, `paint:moves`, with a part
+for each kind of move, so every block keeps its owner. The kind of a
 move is a `GroundKinds` word (`GroundMove.Kind`): a standing shape is a loft, a crest, a road, a cliff, an override or a
 place as its fields make it, and the other moves are the drawn shapes, a mesh, a modifier, a fix, the rooms or an
 enclosure.
@@ -184,6 +186,11 @@ The query word's description in the schema names each kind's colour.
 **The row is one method over any ground.** `StagedWorld.SideBySide(stages, buildAt)` stands whatever `buildAt`
 answers for each stage — a world and its spawn (`StagedWorld.Stood`) — and the sketch form above is that method
 over `StagedWorld.BuildAt(layout, intent, stage)`.
+
+**A copy is one piece of the row's own log.** `StageCopyRecipe` makes a stamp of the world it copies, with its tile
+entities, its holders and its signs, and the placer lays it through the commit. The piece is a `schematic` named after its
+stage. The log of the row (`Staged.Record`) names the copy a block belongs to, and the log of each build names the piece
+of the map that laid it.
 
 **The export runs one leg after the build, whatever the ground.** `MapExportComposer.ComposeBuilt(doc, built,
 intent, layoutJson?)` asks the `World` station of the world, projects the intent with every piece where the build log has it, asks the `Xml` station of

@@ -144,7 +144,6 @@ src/PgmStudio.Export/ClaimRaster.cs	ClaimRaster.Render	2
 src/PgmStudio.Export/ClaimRaster.cs	ClaimRaster.RenderSeats	2
 src/PgmStudio.Export/ClaimRaster.cs	ClaimRaster.Seat	2
 src/PgmStudio.Export/ClaimRaster.cs	ClaimRaster.Stops	8
-src/PgmStudio.Export/StagedWorld.cs	StagedWorld.SideBySide	4
 src/PgmStudio.Export/ThemeCensus.cs	ThemeCensus.Compute	2
 src/PgmStudio.Export/WorldChecks.cs	WorldChecks.BedrockLiesUnderGround	2
 src/PgmStudio.Export/WorldViews.cs	WorldViews.Centre	2
@@ -155,7 +154,6 @@ src/PgmStudio.Export/WorldViews.cs	WorldViews.Middle	2
 src/PgmStudio.Export/WorldViews.cs	WorldViews.Overview	8
 src/PgmStudio.Export/WorldViews.cs	WorldViews.StraightDown	4
 src/PgmStudio.Export/WorldViews.cs	WorldViews.Suggested	2
-src/PgmStudio.Minecraft/Anvil/VoxelWorld.cs	VoxelWorld.CopyInto	6
 src/PgmStudio.Minecraft/Anvil/VoxelWorld.cs	VoxelWorld.Window	2
 src/PgmStudio.Minecraft/Anvil/WorldColumns.cs	WorldColumns.Of	4
 src/PgmStudio.Pgm/Read/MapParser.cs	MapParser.ParsePercent	1
