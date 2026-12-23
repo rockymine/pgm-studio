@@ -63,7 +63,7 @@ public static class BoardIsometric
 
     /// <summary>The blocks round every <see cref="Cavity.Underground"/> void without its ceiling, or null where there are none.</summary>
     /// <param name="ground">The blocks of the ground, or null where nothing tells them apart.</param>
-    /// <param name="within">The box that is drawn; the voids are those of the whole board.</param>
+    /// <param name="within">The drawn box; the voids are the whole board's.</param>
     public static (byte[] Png, IReadOnlyList<Cavity> Cavities)? XRay(
         VoxelWorld world, IReadOnlySet<(int X, int Y, int Z)>? ground, int quarter, int scale, string name,
         BlockCuboid? within = null)
