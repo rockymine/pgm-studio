@@ -299,10 +299,10 @@ public static class Relations
         if (space.World is not { } world || FrameOf(space, box) is not { } frame
             || space.Stated.ScoreBoxes?.FirstOrDefault(stated => stated.Stamp == box.Piece) is not { } score) return null;
         var web = Enumerable.Range(0, frame.ToLocal(score.Box.Footprint).Width).Select(along => frame.ToMap(new Column(along, 0)))
-            .Select(at => (at.X, score.Box.MinY, at.Z)).ToList();
-        var faults = web.Where(at => BlockRead.Of(world, at.X, at.MinY, at.Z).Id != Blocks.Cobweb)
-            .Concat(score.Box.Blocks().Where(at => BlockRead.Of(world, at.X, at.Y, at.Z).Id == Blocks.Cobweb)).ToList();
-        return new Reading(faults.Count == 0, Where: faults);
+            .Select(at => (at.X, score.Box.MinY, at.Z));
+        var faults = BlockRead.Among(world, web, block => block.Id != Blocks.Cobweb)
+            .Concat(BlockRead.Among(world, score.Box.Blocks(), block => block.Id == Blocks.Cobweb)).ToList();
+        return new Reading(faults.Count == 0, Where: [.. faults.Select(block => block.At)]);
     }
 
     private static Frame? FrameOf(Space space, Subject subject) =>

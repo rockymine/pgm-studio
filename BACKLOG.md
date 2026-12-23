@@ -393,6 +393,14 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
 - [ ] **RP158 — The plain tuple of a block's place.** `BlockPlace` is the type, and `Reading.Where`, `BlockCuboid.Blocks`
       and some 80 source files still answer `(int X, int Y, int Z)`. Move them once the tasks that build on the shared
       readings are merged, and drop the conversions that nothing asks for any more.
+- [ ] **RP162 — The sight of a goal is answered twice.** `GoalSight`, `GoalWays` and `GoalFooting` in Analysis walk to a
+      goal and read what is seen, the ways in and the ground beside them; `Lookout` in Measures answers the same for the
+      criteria. Fold the three into `Lookout` and the walks, with `Crowding` as a reading of the space round a walk, and
+      move the goal reads of the Api onto it. The answers differ today, so show pictures before and after to the author.
+- [ ] **RP163 — The camera of a suggested view has its own sight line.** `WorldViews.Clear` samples the line from the eye to
+      a room four times per block and keeps its own list, `SeenThrough`, of blocks a camera sees through. Ask
+      `Sight.FirstBlocker` and `BlockRead.StopsSight` instead, and drop the list. Another camera can be picked, so show
+      the views before and after to the author.
 - [ ] **G303 — `ContactGraph` onto the shared geometry.** Fold the fixture `two-teams-one-wool` into
   `two-teams-two-wools`, and move `ContactGraph` onto the shared geometry. Every composed board must come out
   byte-identical. `docs/generator/model.md`, `docs/tools/generator.md`.

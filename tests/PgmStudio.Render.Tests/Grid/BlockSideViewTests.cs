@@ -1,7 +1,8 @@
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
+using PgmStudio.Render.Grid;
 
-namespace PgmStudio.Minecraft.Tests;
+namespace PgmStudio.Render.Tests.Grid;
 
 /// <summary>
 /// A world seen from the side. The case that matters is the one a cut gets wrong: a projection answers "what

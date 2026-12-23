@@ -146,6 +146,14 @@ public sealed class VoxelWorld : IBlockSource
         }
     }
 
+    /// <summary>The highest course at which a column differs from the same one of <paramref name="other"/>, or null where they agree.</summary>
+    public int? HighestDiffering(VoxelWorld other, int x, int z)
+    {
+        for (var y = MaxHeight - 1; y >= 0; y--)
+            if (GetBlock(x, y, z) != other.GetBlock(x, y, z)) return y;
+        return null;
+    }
+
     /// <summary>Attach a tile entity (sign, chest, …) to the chunk containing <paramref name="x"/>/<paramref name="z"/>.
     /// The compound must already carry its own <c>x</c>/<c>y</c>/<c>z</c> + <c>id</c> tags.</summary>
     public void AddTileEntity(int x, int z, NbtCompound tile)
