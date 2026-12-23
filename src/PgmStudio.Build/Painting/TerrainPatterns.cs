@@ -2,6 +2,7 @@ using PgmStudio.Build.Paint;
 using PgmStudio.Fields.Cells;
 using PgmStudio.Fields.Grids;
 using PgmStudio.Fields.Noise;
+using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
@@ -449,28 +450,14 @@ public sealed record CheckerMaterial(int Size, TerrainMaterial Even, TerrainMate
 /// </summary>
 internal static class LogAxis
 {
-    /// <summary>The two bits of a log's data that carry its axis, above the two that carry its species.</summary>
-    public const int Upright = 0, AlongX = 4, AlongZ = 8;
-
-    private const int PillarUpright = 2;
-
-    /// <summary>The data of a log or a quartz pillar on one of the axes above.</summary>
-    public static int Turned(int id, int data, int axis) => Blocks.MeaningOf(id) == DataMeaning.PillarAxis
-        ? PillarUpright + axis / AlongX
-        : (data & 3) | axis;
-
-    /// <summary>The axis a log lies on here, or <see cref="Upright"/> where none of its faces may be sawn.</summary>
-    public static int Laid(in BucketContext ctx) => ctx.PerimeterRun switch
+    /// <summary>A side the sawn ends of a log face here, or null where it stands upright.</summary>
+    public static Side? Laid(in BucketContext ctx) => ctx.PerimeterRun switch
     {
-        GridBoundary.RunAlongX => AlongX,
-        GridBoundary.RunAlongZ => AlongZ,
-        GridBoundary.RunsBothWays => Upright,
-        _ => ReadFromAbove(ctx.Bucket) ? LogFloor(in ctx) : Upright,
+        GridBoundary.RunAlongX => Side.East,
+        GridBoundary.RunAlongZ => Side.South,
+        GridBoundary.RunsBothWays => null,
+        _ => ReadFromAbove(ctx.Bucket) ? Side.East.Turned(ctx.Turn) : null,
     };
-
-    /// <summary>The axis a log floor lies on: along x as authored, turned with the image it is painted on.</summary>
-    private static int LogFloor(in BucketContext ctx) =>
-        BlockGeometry.Turned(Blocks.Log, AlongX, ctx.Turn);
 
     /// <summary>Whether this bucket writes what a player meets from above. The surface and the rim do; the
     /// wall, the fill and the bedrock are met edge-on.</summary>
@@ -500,7 +487,7 @@ public sealed record LaidLogMaterial(int Id, int Data = 0) : TerrainMaterial
     /// <inheritdoc/>
     public override bool Draws() => true;
 
-    public override (int Id, int Data) Resolve(in BucketContext ctx) => (Id, LogAxis.Turned(Id, Data, LogAxis.Laid(in ctx)));
+    public override (int Id, int Data) Resolve(in BucketContext ctx) => (Id, BlockGeometry.Log(Id, Data, LogAxis.Laid(in ctx)));
 }
 
 /// <summary>
@@ -532,7 +519,7 @@ public sealed record LogCheckerMaterial(int Size, int Id, int Data = 0) : Terrai
     {
         // One square of the two stands whatever the geometry says; the other takes the turn the geometry
         // allows, which on a face with no run to follow is upright as well (LogAxis).
-        var axis = CheckerMaterial.Parity(in ctx, Size) == 0 ? LogAxis.Upright : LogAxis.Laid(in ctx);
-        return (Id, LogAxis.Turned(Id, Data, axis));
+        var axis = CheckerMaterial.Parity(in ctx, Size) == 0 ? null : LogAxis.Laid(in ctx);
+        return (Id, BlockGeometry.Log(Id, Data, axis));
     }
 }

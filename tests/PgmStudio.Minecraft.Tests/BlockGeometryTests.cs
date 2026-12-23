@@ -259,4 +259,16 @@ public class BlockGeometryTests
             .IsEqualTo(BlockGeometry.Fronting(Side.South) | Triggered);
         await Assert.That(BlockGeometry.Turned(Skull, OnFloor, Turn.Clockwise)).IsEqualTo(OnFloor);
     }
+
+    [Test]
+    [Arguments(Blocks.Log, 1, null, 1)]
+    [Arguments(Blocks.Log, 1, Side.East, 5)]
+    [Arguments(Blocks.Log, 1, Side.North, 9)]
+    [Arguments(Blocks.QuartzBlock, 0, null, 2)]
+    [Arguments(Blocks.QuartzBlock, 0, Side.West, 3)]
+    [Arguments(Blocks.QuartzBlock, 0, Side.South, 4)]
+    public async Task A_log_lies_with_its_ends_toward_the_side_it_is_given(int id, int data, Side? toward, int expected)
+    {
+        await Assert.That(BlockGeometry.Log(id, data, toward)).IsEqualTo(expected);
+    }
 }

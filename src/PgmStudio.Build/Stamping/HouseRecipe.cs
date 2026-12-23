@@ -16,8 +16,7 @@ public static class HouseRecipe
     {
         var authored = carry.Inverse();
         var plan = (wings.Count > 0 ? new BuildingPlan(wings) : new BuildingPlan(frame.Footprint)).CarriedBy(authored);
-        var scratch = new VoxelWorld();
-        var house = HouseStamper.Stamp(scratch, plan, floorY, style, color, [.. frame.Doors.Select(door => door.CarriedBy(authored))]);
+        var house = HouseStamper.Stamp(plan, floorY, style, color, [.. frame.Doors.Select(door => door.CarriedBy(authored))]);
         var placement = new Placement(new Frame(frame.Footprint.Centre, carry.Turn), new Height.Absolute(floorY));
         Placer.Place(world, record, house.Stamp.As(StampParts.House, carry.Then(placement.Frame.Inverse()), -floorY), placement, piece);
         return [.. house.Doorway.Select(door => door.At(carry, _ => 0))];
