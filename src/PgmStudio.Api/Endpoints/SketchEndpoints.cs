@@ -274,21 +274,7 @@ public sealed class SketchColumnsEndpoint(MapRepository repo, MapArtifactStore a
     }
 }
 
-/// <summary>POST /api/map/{slug}/sketch/dressing — what the dressing pass would place, run against the posted
-/// layout and stopped before anything is written. The body is the <em>live</em> layout, the same as the paint
-/// preview and the columns read take.
-///
-/// <para>A prop's placement is computed inside the pass and reachable only by building and exporting a world,
-/// so a keep-out has to be reasoned about instead: how wide is the band, where does the seed put the gaps,
-/// which cells does a worn stroke actually keep. Every one of those is a guess, and the correction loop for a
-/// guess is drive, read the declines, move the prop. This answers the claim itself — per prop the columns it
-/// covers, where it rests and the height it resolved to, and every decline as the <c>DR-*</c> finding it
-/// draws — off the same pass the export runs, so what it says is what will happen.</para>
-///
-/// <para>The cost is the build, roughly a second on a full board, which is why this is asked for rather than
-/// pushed. 422 on a dressing document that will not read; a layout that cannot be built is drawn anyway and
-/// its findings ride back as complaints, by the same names
-/// the export refuses them under.</para></summary>
+/// <summary>Every prop the dressing pass of the export places on the posted layout, with its claim and its height.</summary>
 [CostlyRead]
 [Queued]
 [Operation(Area.Sketch, "Say what the dressing pass would place")]
@@ -312,6 +298,8 @@ public sealed class SketchDressingEndpoint(MapRepository repo, MapArtifactStore 
 
         if (await DressedBoard.OfAsync(HttpContext, map.Id, artifacts, ct) is not { } board) return;
         var (built, layoutJson, raster) = board;
+
+        Complaints.Add(HttpContext, built.Dressing.Declines);
 
         // The height each prop resolved to, read off the world this pass just built rather than re-derived
         // from the document: a second derivation is free to disagree with the one that placed the blocks.
@@ -339,7 +327,7 @@ public sealed class SketchDressingEndpoint(MapRepository repo, MapArtifactStore 
             new Bounds2dDto(raster.MinX, raster.MinZ, raster.MinX + raster.Width - 1, raster.MinZ + raster.Height - 1),
             raster.Width, raster.Height, ClaimRaster.Classes, raster.Rows);
         await Send.OkAsync(new DressingRunDto(
-            props, built.Dressing.Declines, props.Sum(prop => prop.Cells), claims), ct);
+            props, props.Sum(prop => prop.Cells), claims), ct);
     }
 }
 
@@ -470,8 +458,7 @@ public sealed class SketchSeatsEndpoint(MapRepository repo, MapArtifactStore art
                             seating.MinX + seating.Width - 1, seating.MinZ + seating.Height - 1),
             seating.Width, seating.Height, seating.Kind, seating.Standoff,
             seating.FootprintWidth, seating.FootprintDepth, seating.Rows, seating.Seats,
-            [.. seating.Refused.Select(because => new SeatRefusalDto(because.Rule, because.Cells))],
-            seating.Unasked, seating.SlopeLimit), ct);
+            seating.Refused, seating.Unasked, seating.SlopeLimit), ct);
     }
 }
 

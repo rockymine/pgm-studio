@@ -607,8 +607,7 @@ same call its own route makes, with the words the report writes beside it — `t
 — so it can be asked again on its own, and the two cannot say different things. A posted read is named
 `POST …` and answers the same when posted the stored layout. The four readings whose own routes answer JSON —
 the findings, the declines, pre-flight and coverage — are written as lines here, from the same
-call. A reading that cannot be made carries `missing` and the reason in place of its text: a map stored
-without a plan has no grid.
+call. A reading that cannot be made carries the finding that says why in `missing`, in place of its text.
 
 **Three numbers come first, because they are what a board is wrong or right by.** How much of the ground
 steps further than a player walks — the slope grid's walked, scrambled and barrier cells; how many props the
@@ -621,7 +620,7 @@ in x-ray as well where the ground roofs a void of two hundred blocks or more —
 time, the heightmap, the paint, traversability, the mirror, the two sections, the coverage, and every view of
 the board from a player's eye that it keeps or suggests. Each carries the `GET` route that draws it, which is
 how a picture is drawn again from the board as it stands. `?pictures=true` draws every one into the answer as
-base64 PNG, the same bytes its route draws; an eye view on a studio with no block sprites carries the reason
+base64 PNG, the same bytes its route draws; an eye view on a studio with no block sprites carries the finding
 instead.
 
 ```text

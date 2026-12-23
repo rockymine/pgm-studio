@@ -51,16 +51,13 @@ public partial class ReviewPreflightStep
     // What closes the export is a refusal; every other finding is a complaint the map exports with.
     private Finding? Blocking => Found.FirstOrDefault(f => f.Severity == Severity.Refusal);
 
-    // Colour a console line by content — the log is plain text from the gate; error keywords win over the
-    // success ones (so "not connected" reads as an error, not a "connected" success).
-    // A check's line takes its check's status; the closing line says whether export is open.
-    private string LineClass(string line)
+    private IEnumerable<(string Tone, string Text)> LogLines()
     {
-        var finding = Found.FirstOrDefault(f => line == f.Line);
-        if (finding is { Severity: Severity.Refusal } || line.StartsWith("Export is blocked", StringComparison.Ordinal)) return "console-line console-line--error";
-        if (finding is not null || line.Contains("can't be checked", StringComparison.Ordinal)) return "console-line console-line--warning";
-        if (line.StartsWith("Export is open", StringComparison.Ordinal)) return "console-line console-line--success";
-        return "console-line console-line--info";
+        if (data is not { } read) yield break;
+        foreach (var line in read.Log) yield return ("info", line);
+        foreach (var finding in read.Unasked) yield return ("warning", finding.Line);
+        foreach (var finding in read.Findings) yield return (finding.Refuses ? "error" : finding.Severity is null ? "info" : "warning", finding.Line);
+        if (read.IntentMap) yield return read.ExportReady ? ("success", "Export is open.") : ("error", "Export is blocked.");
     }
 
     // ── the static overview map ──

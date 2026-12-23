@@ -520,6 +520,12 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   way by the piece that owns it, and gives a block the record does not know to `GroundSteps.Rest`. Once every course of the
   ground is a piece, the fallback goes and an ownerless block is a fault. `docs/world-export/sketch-world-export.md`.
 
+- [ ] **WE276 — A wool's source is a criterion of the built world.** Only `GET /api/map/{slug}/wool-availability` asks
+  `WoolSources` whether a wool has a source ("wool without a source") and whether it refills ("wool that does not refill"),
+  so the pre-flight and the export of such a map say nothing about it. Both become criteria that read the built world, with
+  the goal readings that are left in `PgmStudio.Analysis`. The verdicts stay a complaint and a report.
+  `docs/world-export/sketch-world-export.md`.
+
 - [ ] **WE261 — A wool door and the redstone line ask one land.** `WoolDoors.Over` rasterizes the whole layout, so a
   boulder or a schematic beside a wool room counts as ground for the side its door opens on. `WoolLines` leaves the layers
   of things out (`BuildGround.Land`). Read the door from the same land, and count the stored rooms whose door moves.
@@ -630,9 +636,3 @@ it off the refused list. `docs/pgm/supported-maps.md`.
   where the line is `redstoneLine`. A database still holding a plan with a wool room entrance therefore stops at M0110;
   one migrated before the word check is not affected. State the kind as `PieceKinds.RedstoneLine`, with a case in
   `PlansBecomeSketchesMigrationTests` whose plan has such an entrance. Found by reading, not run.
-
-- [ ] **WE255 — The pre-flight asks every gate the export asks.** `GET /map/{slug}/preflight` leaves out the checks of the
-  built world and the board's play rules, so its last line can name fewer gates than the export's refusal. Evidence: a
-  board of two islands with a wool monument over the void at (62, 17) is refused at the export by "objective placement;
-  the map cannot be played", and its pre-flight names only the second. Ask both in `Preflights`. Owner: task 4 of the step
-  "one answer and one rule list", every read answers in findings. `docs/refusals.md`.
