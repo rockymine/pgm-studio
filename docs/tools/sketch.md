@@ -1302,8 +1302,11 @@ so the drawn outline and the built one stay identical only as long as both sides
 | `controls` keying | the vertex index as a **string** | `Dictionary<string, SketchControl>` |
 | `rot_270` | `(Δx, Δz) → (Δz, −Δx)` | the internal third image of a `rot_90` orbit — never an authored mode |
 
-Changing one without the other does not fail loudly; it produces a world whose edges disagree with the picture
-by a fraction of a block, which is why the constants carry cross-referencing comments on both sides.
+**The scripts are held to the C# answers by a fixture.** `tests/fixtures/browser-geometry` has one file per script of
+`geometry/`, each case a question with the answer C# gives. `slope.js` has none: the browser alone turns a slope
+into heights. `BrowserGeometryTests` gives the answers, and
+`tests/js/browser-geometry.test.js` asks the scripts. A case the two answer differently carries what the script says
+and where the difference comes from (TS268, TS269, TS270).
 
 **The ground is made in stages, and each standing shape is one.** `SketchRasterizer.GroundHistory` answers them in
 the order they are laid, each with the blocks it set and removed per column. `shapes` is first: every layer as its drawn
