@@ -27,7 +27,7 @@ the rest belong at the door a map ships through, not at the window somebody look
 overlays need one — the spawns, goals and apply rules a picture draws on top of the terrain — and the
 projection is the version that agrees with the world the build just made: spawns snapped to the structures it
 placed, goal locations filled in from the cubes it cast. Going through the export would lose the world to the
-first gate that fired. A document that will not project costs the overlays and not the picture.
+first gate that refuses. A document that will not project costs the overlays and not the picture.
 
 ## The reads
 

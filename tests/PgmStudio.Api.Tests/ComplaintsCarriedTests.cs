@@ -49,6 +49,37 @@ public sealed class ComplaintsCarriedTests
         await Rules(await client.PostAsync($"/api/map/{slug}/sketch/finish", null), "finish");
     }
 
+    /// <summary>A shape the build leaves out is said by the finish and by the store of the whole map, as the decline it
+    /// is: two shapes stand over each other on one layer, and one of them is not in the world.</summary>
+    [Test]
+    public async Task A_shape_left_out_is_answered_by_the_finish_and_the_source()
+    {
+        using var client = await SketchBoard.FreshAsync();
+        var stored = await client.PutAsJsonAsync($"/api/map/{SketchBoard.Slug}/source", new
+        {
+            layout = JsonDocument.Parse("""
+                {"layers":[{"base_y":0,"layout":{
+                   "shapes":[{"id":"floor","type":"rectangle","operation":"add",
+                              "min_x":-20,"max_x":20,"min_z":-8,"max_z":8,"floor":0,"height":4},
+                             {"id":"roof","type":"rectangle","operation":"add",
+                              "min_x":-20,"max_x":20,"min_z":-8,"max_z":8,"floor":16,"height":6}],
+                   "groups":[{"id":"i","name":"I","shapeIds":["floor","roof"]}]}}]}
+                """).RootElement,
+            intent = JsonDocument.Parse("{}").RootElement,
+            name = "Stacked",
+        });
+        var finished = await client.PostAsync($"/api/map/{SketchBoard.Slug}/sketch/finish", null);
+
+        foreach (var response in (HttpResponseMessage[])[stored, finished])
+        {
+            var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+            await Assert.That(body.TryGetProperty("warnings", out var warnings)).IsTrue().Because($"it answered {body}");
+            await Assert.That(warnings.EnumerateArray().Any(finding => finding.GetProperty("rule").GetString() == "SK9"
+                    && finding.GetProperty("severity").GetString() == "decline"))
+                .IsTrue().Because($"it answered {warnings}");
+        }
+    }
+
     /// <summary>The complaint is on the <b>success</b>, under one key, whatever the body around it is —
     /// a dict of pixels, a list of islands, a slug and a URL.</summary>
     private static async Task Rules(HttpResponseMessage response, string route)

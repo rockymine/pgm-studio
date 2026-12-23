@@ -399,6 +399,8 @@ app.UseSwaggerGen(
         c.DocExpansion = "list";
     });
 
+PgmStudio.Api.Endpoints.UnroutedRequest.Map(app);
+
 // SPA fallback: anything not matched by an API route or a static file serves the Blazor host page.
 app.MapFallbackToFile("index.html", staticFileOptions);
 

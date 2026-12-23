@@ -163,4 +163,10 @@ public static class RequestRules
         Name = "account taken", Group = CriteriaGroups.Request,
         RefusesAt = [RuleMoments.Request], KeptInMinimal = true)]
     public const string AccountTaken = "RQ21";
+
+    /// <summary>The studio has no route with the path and the verb of a request.</summary>
+    /// <remarks>Send the request again with the path and the verb of a route the studio has.</remarks>
+    [Rule(RuleCategory.Unknown, RuleConcern.Request, Stops = RuleStop.Read,
+        Name = "no such address", Group = CriteriaGroups.Request)]
+    public const string NoSuchAddress = "RQ22";
 }
