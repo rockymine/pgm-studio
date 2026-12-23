@@ -15,7 +15,7 @@ public static class WoolDoors
     /// <summary>The doors of each wool over a layout: the stated ones, or the one read off the ground it builds.</summary>
     public static Func<WoolIntent, IReadOnlyList<StatedDoor>> Over(string layoutJson, MapIntent intent)
     {
-        var ground = new Lazy<Func<(int X, int Z), bool>>(() => Ground(layoutJson, intent));
+        var ground = new Lazy<Func<Column, bool>>(() => Ground(layoutJson, intent));
         var symmetry = intent.Symmetry;
         var centre = (symmetry?.CenterX ?? 0, symmetry?.CenterZ ?? 0);
         return wool => wool.Doors.Count > 0 || wool.Protection.Count == 0
@@ -24,16 +24,16 @@ public static class WoolDoors
     }
 
     /// <summary>The side of a wool's regions whose outside meets the most ground, the one facing the centre on a tie.</summary>
-    public static Side Side(IReadOnlyList<RegionRing> regions, Func<(int X, int Z), bool> ground, (double X, double Z) centre)
+    public static Side Side(IReadOnlyList<RegionRing> regions, Func<Column, bool> ground, (double X, double Z) centre)
     {
         var (minX, minZ, maxX, maxZ) = RegionSpan.Blocks(regions.Bounds()!.Value);
         var room = regions.Ground();
-        IEnumerable<(int, int)> Outside(Side edge) => edge switch
+        IEnumerable<Column> Outside(Side edge) => edge switch
         {
-            PgmStudio.Geom.Side.North => Enumerable.Range(minX, maxX - minX).Select(x => (x, minZ - 1)),
-            PgmStudio.Geom.Side.South => Enumerable.Range(minX, maxX - minX).Select(x => (x, maxZ)),
-            PgmStudio.Geom.Side.West => Enumerable.Range(minZ, maxZ - minZ).Select(z => (minX - 1, z)),
-            _ => Enumerable.Range(minZ, maxZ - minZ).Select(z => (maxX, z)),
+            PgmStudio.Geom.Side.North => Enumerable.Range(minX, maxX - minX).Select(x => new Column(x, minZ - 1)),
+            PgmStudio.Geom.Side.South => Enumerable.Range(minX, maxX - minX).Select(x => new Column(x, maxZ)),
+            PgmStudio.Geom.Side.West => Enumerable.Range(minZ, maxZ - minZ).Select(z => new Column(minX - 1, z)),
+            _ => Enumerable.Range(minZ, maxZ - minZ).Select(z => new Column(maxX, z)),
         };
         double towardX = centre.X - (minX + maxX) / 2.0, towardZ = centre.Z - (minZ + maxZ) / 2.0;
         return Sides.All
@@ -44,7 +44,7 @@ public static class WoolDoors
 
     /// <summary>The ground a door can open onto: every column the layout builds and every block of a build
     /// area.</summary>
-    public static Func<(int X, int Z), bool> Ground(string layoutJson, MapIntent intent)
+    public static Func<Column, bool> Ground(string layoutJson, MapIntent intent)
     {
         var cells = SketchRasterizer.Rasterize(layoutJson).ToHashSet();
         foreach (var area in intent.Build?.Areas ?? [])

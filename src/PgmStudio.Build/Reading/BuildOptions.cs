@@ -31,7 +31,7 @@ public sealed record BuildOptions(
     MapPaint Paint,
     IReadOnlyList<Piece> Carves,
     IReadOnlyList<PlacedProp> Props,
-    IReadOnlyCollection<(int X, int Z)> KeepClear,
+    IReadOnlyCollection<Column> KeepClear,
     StackedWater? StackWater,
     BiomeField? Biome,
     ChestLoadouts Loadouts,

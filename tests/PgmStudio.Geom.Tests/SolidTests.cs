@@ -11,7 +11,7 @@ public sealed class SolidTests
     private static List<(int Floor, int Top)> RunsAt(Solid solid, int x, int z)
         => [.. solid.Columns().Where(run => run.X == x && run.Z == z).Select(run => (run.Floor, run.Top))];
 
-    private static HashSet<(int X, int Z)> Cells(Solid solid)
+    private static HashSet<Column> Cells(Solid solid)
         => [.. solid.Columns().Select(run => (run.X, run.Z))];
 
     [Test]
@@ -67,9 +67,9 @@ public sealed class SolidTests
         var across = along with { Turn = 90 };
 
         await Assert.That(Cells(along)).IsEquivalentTo(
-            Enumerable.Range(6, 8).SelectMany(x => new[] { 9, 10 }.Select(z => (x, z))));
+            Enumerable.Range(6, 8).SelectMany(x => new[] { 9, 10 }.Select(z => new Column(x, z))));
         await Assert.That(Cells(across)).IsEquivalentTo(
-            new[] { 9, 10 }.SelectMany(x => Enumerable.Range(6, 8).Select(z => (x, z))));
+            new[] { 9, 10 }.SelectMany(x => Enumerable.Range(6, 8).Select(z => new Column(x, z))));
     }
 
     [Test]

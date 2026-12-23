@@ -33,7 +33,7 @@ public static class WorldColumnPayload
         // colour the tint resolved to and shares a slot with every other column that came out the same.
         var tinted = new Dictionary<string, int>(StringComparer.Ordinal);
         var cols = new List<int>();
-        var drawn = new List<(int X, int Z)>();
+        var drawn = new List<Column>();
 
         var layers = new List<string>();
         var layerOf = new Dictionary<string, int>(StringComparer.Ordinal);

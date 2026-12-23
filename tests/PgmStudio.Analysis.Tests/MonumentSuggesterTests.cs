@@ -27,7 +27,7 @@ public class MonumentSuggesterTests
         IReadOnlyList<ReadSign>? signs = null,
         IReadOnlyList<ReadStand>? stands = null,
         IReadOnlyList<ReadFrame>? frames = null) =>
-        new(blocks.ToDictionary(b => (b.X, b.Y, b.Z), b => (b.Id, b.Data)),
+        new(blocks.ToDictionary(b => new BlockPlace(b.X, b.Y, b.Z), b => (b.Id, b.Data)),
             signs ?? [], stands ?? [], frames ?? []);
 
     // ---- text classifier (pure) ----

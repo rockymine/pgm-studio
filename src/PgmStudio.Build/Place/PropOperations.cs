@@ -78,7 +78,7 @@ public static class PropOperations
             .Select(copy => new SeatedCopy(copy.Anchor, copy.Body, floor)).ToList();
         var own = clouds.SelectMany(copy => copy.Body.Select(copy.At)).Select(block => (block.X, block.Y, block.Z)).ToHashSet();
         if (own.Where(at => at.Y < VoxelWorld.MaxHeight && world.GetBlock(at.X, at.Y, at.Z).Id != Blocks.Air)
-                .OrderBy(at => at.Y).ThenBy(at => at.X).ThenBy(at => at.Z).Select(at => ((int X, int Y, int Z)?)at).FirstOrDefault() is { } taken
+                .OrderBy(at => at.Y).ThenBy(at => at.X).ThenBy(at => at.Z).Select(at => (BlockPlace?)at).FirstOrDefault() is { } taken
             && TurnsAway(Declined(DressingRules.PropCut, cloud.Id, PieceKinds.Cloud,
                 $"has a block at ({taken.X}, {taken.Y}, {taken.Z}), inside {world.GetBlock(taken.X, taken.Y, taken.Z).Id} already standing") with { Blocks = FoundBlocks.Of([taken]) },
                 site.Answers, out var decline))
@@ -87,12 +87,12 @@ public static class PropOperations
             return;
         }
 
-        var covered = new List<List<(int X, int Z)>>(clouds.Count);
-        var written = new HashSet<(int X, int Y, int Z)>();
+        var covered = new List<List<Column>>(clouds.Count);
+        var written = new HashSet<BlockPlace>();
         var laying = new Laying(world);
         foreach (var (piece, copy) in copies.Pieces.Zip(clouds))
         {
-            var cells = new HashSet<(int X, int Z)>();
+            var cells = new HashSet<Column>();
             foreach (var block in copy.Body.Select(copy.At).Where(block => block.Y < VoxelWorld.MaxHeight))
             {
                 var at = (block.X, block.Y, block.Z);
@@ -125,7 +125,7 @@ public static class PropOperations
         return true;
     }
 
-    private static List<PropBlock> Settled(Laying world, IReadOnlyDictionary<(int X, int Z), int> ground, Frame boulder, List<PropBlock> blocks)
+    private static List<PropBlock> Settled(Laying world, IReadOnlyDictionary<Column, int> ground, Frame boulder, List<PropBlock> blocks)
     {
         if (blocks.Count == 0 || !ground.TryGetValue(boulder.Origin, out var anchorTop)) return blocks;
         var restsAt = blocks.Min(block => block.Y);
@@ -171,7 +171,7 @@ public static class PropOperations
                 new Placement(new Frame((x, z), (BlockGeometry.Front(turned[0].Data) ?? Side.North).NorthOnto()), new Height.Absolute(course)), piece.Id);
             claims.Claim(x, z);
         }
-        return new PlacedCopies(chests.Count, [.. chests.Select(chest => new List<(int X, int Z)> { chest.Anchor })]);
+        return new PlacedCopies(chests.Count, [.. chests.Select(chest => new List<Column> { chest.Anchor })]);
     }
 
     private static List<PropBlock> CloudBlocks(IReadOnlyList<Ellipsoid> lobes, uint seed)

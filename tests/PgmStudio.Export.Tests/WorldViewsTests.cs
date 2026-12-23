@@ -24,9 +24,9 @@ public sealed class WorldViewsTests
     private const int Top = 20;
 
     /// <summary>A board 81 wide and 41 deep, flat at <see cref="Top"/> but for one column raised above it.</summary>
-    private static Dictionary<(int X, int Z), int> Ground()
+    private static Dictionary<Column, int> Ground()
     {
-        var ground = new Dictionary<(int X, int Z), int>();
+        var ground = new Dictionary<Column, int>();
         for (var x = -40; x <= 40; x++)
             for (var z = -20; z <= 20; z++)
                 ground[(x, z)] = Top;
@@ -42,10 +42,10 @@ public sealed class WorldViewsTests
         Yaw = yaw,
     };
 
-    private static (PieceId Piece, IReadOnlyList<(int X, int Z)> Cells) House(int image, int x) =>
+    private static (PieceId Piece, IReadOnlyList<Column> Cells) House(int image, int x) =>
         (new PieceId(PieceKinds.House, "house-1", image), [(x, 0), (x + 1, 0)]);
 
-    private static BuiltWorld Built(MapIntent intent, params (PieceId Piece, IReadOnlyList<(int X, int Z)> Cells)[] placed)
+    private static BuiltWorld Built(MapIntent intent, params (PieceId Piece, IReadOnlyList<Column> Cells)[] placed)
     {
         var record = new WorldProvenance();
         foreach (var claim in placed) record.Lay(claim.Cells, Top, Top, claim.Piece);

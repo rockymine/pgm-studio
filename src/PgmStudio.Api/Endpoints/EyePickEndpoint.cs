@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Import;
 using System.Globalization;
 using FastEndpoints;
@@ -122,7 +123,7 @@ public sealed class EyePickEndpoint(MapRepository repo, MapReader reader, MapArt
         return new EyePickDto(lens, query, null, null, Cells(area.Columns), area.Sky, Cells(area.OverVoid), standing, change);
     }
 
-    private static int[][] Cells(IReadOnlyDictionary<(int X, int Z), int> heights) =>
+    private static int[][] Cells(IReadOnlyDictionary<Column, int> heights) =>
         [.. heights.OrderBy(entry => entry.Key.X).ThenBy(entry => entry.Key.Z)
             .Select(entry => new[] { entry.Key.X, entry.Value, entry.Key.Z })];
 

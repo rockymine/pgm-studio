@@ -85,8 +85,8 @@ public static class DestroyableSuggester
     /// structure.</para></summary>
     public const int MinSeparation = 16;
 
-    /// <summary>Propose every destroyable in a decoded world (block position → id, air absent).</summary>
-    public static List<DestroyableSuggestion> Gather(IReadOnlyDictionary<(int X, int Y, int Z), int> world)
+    /// <summary>Every destroyable among the block ids of a decoded world.</summary>
+    public static List<DestroyableSuggestion> Gather(IReadOnlyDictionary<BlockPlace, int> world)
     {
         var surface = Surface(world);
         var found = new List<DestroyableSuggestion>();
@@ -99,7 +99,7 @@ public static class DestroyableSuggester
 
             // The material's own cells, bucketed by chunk column, so the isolation count reads the
             // neighbourhood rather than every block of that material in the map.
-            var buckets = new Dictionary<(int X, int Z), List<(int X, int Y, int Z)>>();
+            var buckets = new Dictionary<Column, List<BlockPlace>>();
             foreach (var cell in cells)
             {
                 var key = (cell.X >> 4, cell.Z >> 4);
@@ -107,7 +107,7 @@ public static class DestroyableSuggester
                 bucket.Add(cell);
             }
 
-            var visited = new HashSet<(int X, int Y, int Z)>();
+            var visited = new HashSet<BlockPlace>();
             foreach (var start in cells.OrderBy(c => c.Y).ThenBy(c => c.X).ThenBy(c => c.Z))
             {
                 if (!visited.Add(start)) continue;
@@ -158,11 +158,9 @@ public static class DestroyableSuggester
         return Math.Sqrt(dx * dx + dy * dy + dz * dz);
     }
 
-    /// <summary>Topmost block per column. Air is absent from a reading, so the highest key a column holds is
-    /// its surface; a column the world does not reach has none.</summary>
-    private static Dictionary<(int X, int Z), int> Surface(IReadOnlyDictionary<(int X, int Y, int Z), int> world)
+    private static Dictionary<Column, int> Surface(IReadOnlyDictionary<BlockPlace, int> world)
     {
-        var top = new Dictionary<(int X, int Z), int>();
+        var top = new Dictionary<Column, int>();
         foreach (var (cell, _) in world)
         {
             var column = (cell.X, cell.Z);
@@ -171,12 +169,12 @@ public static class DestroyableSuggester
         return top;
     }
 
-    private static List<(int X, int Y, int Z)> Flood((int X, int Y, int Z) start,
-                                                     HashSet<(int X, int Y, int Z)> cells,
-                                                     HashSet<(int X, int Y, int Z)> visited)
+    private static List<BlockPlace> Flood(BlockPlace start,
+                                                     HashSet<BlockPlace> cells,
+                                                     HashSet<BlockPlace> visited)
     {
-        var mass = new List<(int X, int Y, int Z)> { start };
-        var queue = new Queue<(int X, int Y, int Z)>();
+        var mass = new List<BlockPlace> { start };
+        var queue = new Queue<BlockPlace>();
         queue.Enqueue(start);
         while (queue.Count > 0)
         {
@@ -190,14 +188,12 @@ public static class DestroyableSuggester
         return mass;
     }
 
-    private static BlockCuboid BoxOf(List<(int X, int Y, int Z)> mass) => BlockCuboid.FromLast(
+    private static BlockCuboid BoxOf(List<BlockPlace> mass) => BlockCuboid.FromLast(
         mass.Min(c => c.X), mass.Min(c => c.Y), mass.Min(c => c.Z),
         mass.Max(c => c.X), mass.Max(c => c.Y), mass.Max(c => c.Z));
 
-    /// <summary>Same-material blocks in the neighbourhood that are not the mass itself, counted no further
-    /// than <see cref="SameNearbyCap"/>.</summary>
-    private static int SameWithin(BlockCuboid box, List<(int X, int Y, int Z)> mass,
-                                  Dictionary<(int X, int Z), List<(int X, int Y, int Z)>> buckets)
+    private static int SameWithin(BlockCuboid box, List<BlockPlace> mass,
+                                  Dictionary<Column, List<BlockPlace>> buckets)
     {
         var own = mass.ToHashSet();
         int minX = box.MinX - NeighbourhoodRadius, maxX = box.LastX + NeighbourhoodRadius;
@@ -219,11 +215,7 @@ public static class DestroyableSuggester
         return same;
     }
 
-    /// <summary>The median terrain height of the ring around the mass — the columns the neighbourhood covers
-    /// that the mass's own footprint does not, so the structure cannot raise the ground it is measured
-    /// against. A ring the world does not reach reads as the mass's own underside, which is an elevation of
-    /// zero rather than a proposal made on nothing.</summary>
-    private static int RingHeight(BlockCuboid box, Dictionary<(int X, int Z), int> surface)
+    private static int RingHeight(BlockCuboid box, Dictionary<Column, int> surface)
     {
         var heights = new List<int>();
         for (var x = box.MinX - NeighbourhoodRadius; x <= box.LastX + NeighbourhoodRadius; x++)

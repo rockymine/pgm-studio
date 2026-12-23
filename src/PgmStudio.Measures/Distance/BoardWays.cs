@@ -8,7 +8,7 @@ namespace PgmStudio.Measures;
 /// <param name="From">What it leads from.</param>
 /// <param name="Blocks">Its length.</param>
 /// <param name="End">The column it ends at.</param>
-public sealed record BoardWay(Seated From, int Blocks, (int X, int Z) End);
+public sealed record BoardWay(Seated From, int Blocks, Column End);
 
 /// <summary>The shortest walks from the stated spawns and wools of a board.</summary>
 public static class BoardWays
@@ -19,18 +19,18 @@ public static class BoardWays
     {
         if (to != BoardRegions.Crossing)
             return space.Board is null ? null : Nearest(space, word, to, thing => Seated.All(space).Where(other => other.Word == to && other.Of(thing.Team))
-                .Select(other => ((int, int))((Column)other.Seat.Cell).FirstBlock(space.Ground!.BlocksPerCell)));
+                .Select(other => (Column)other.Seat.Cell.FirstBlock(space.Ground!.BlocksPerCell)));
         return RegionCount.Of(space, to) is not { Count: > 0 } crossings ? null
             : Nearest(space, word, to, thing => crossings.Where(crossing => crossing.Team is null || thing.Of(crossing.Team))
-                .SelectMany(crossing => crossing.Edges).Select(edge => ((int, int))edge.Outside));
+                .SelectMany(crossing => crossing.Edges).Select(edge => (Column)edge.Outside));
     }
 
-    private static IReadOnlyList<BoardWay>? Nearest(Space space, string word, string to, Func<Seated, IEnumerable<(int X, int Z)>> ends) =>
+    private static IReadOnlyList<BoardWay>? Nearest(Space space, string word, string to, Func<Seated, IEnumerable<Column>> ends) =>
         space.Ground is not { } ground ? null : space.Once($"{nameof(BoardWays)} {word} {to}", () => (IReadOnlyList<BoardWay>)
         [
             .. from thing in Seated.All(space)
                where thing.Word == word && thing.Image == 0
-               let past = ends(thing).GroupBy(column => ((int, int))Column.CellHolding(column.X, column.Z, ground.BlocksPerCell)).ToDictionary(cell => cell.Key, cell => cell.First())
+               let past = ends(thing).GroupBy(column => (Column)Column.CellHolding(column.X, column.Z, ground.BlocksPerCell)).ToDictionary(cell => cell.Key, cell => cell.First())
                let way = Walk.Field(thing.Seat, ground).Where(reached => past.ContainsKey(reached.Key.Cell)).OrderBy(reached => reached.Value.Distance)
                    .Select(reached => new BoardWay(thing, reached.Value.Distance, past[reached.Key.Cell])).FirstOrDefault()
                where way is not null

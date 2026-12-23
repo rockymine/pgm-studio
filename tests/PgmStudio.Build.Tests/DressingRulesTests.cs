@@ -1,6 +1,7 @@
 using PgmStudio.Build.Builder;
 using PgmStudio.Criteria;
 using PgmStudio.Build.Dressing;
+using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Tests;
@@ -41,7 +42,7 @@ public sealed class DressingRulesTests
         // what connects a drop to GET /api/rules. The same geometry as the decorator standoff test: a trunk
         // two blocks off a z=20, radius-2 road.
         var world = new Minecraft.Anvil.VoxelWorld();
-        var top = new Dictionary<(int X, int Z), int>();
+        var top = new Dictionary<Column, int>();
         for (var z = 0; z < 40; z++)
         for (var x = 0; x < 40; x++)
         {

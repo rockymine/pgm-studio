@@ -21,10 +21,10 @@ public sealed class DressingProvenanceTests
 {
     private static readonly PieceId Grown = new(PieceKinds.Tree, "t", 0);
 
-    private static (VoxelWorld World, Dictionary<(int X, int Z), int> SurfaceTop) Plateau(int size = 48)
+    private static (VoxelWorld World, Dictionary<Column, int> SurfaceTop) Plateau(int size = 48)
     {
         var world = new VoxelWorld();
-        var top = new Dictionary<(int X, int Z), int>();
+        var top = new Dictionary<Column, int>();
         for (var z = -size / 2; z < size / 2; z++)
             for (var x = -size / 2; x < size / 2; x++)
             {
@@ -36,7 +36,7 @@ public sealed class DressingProvenanceTests
     }
 
     private static DressingContext Context(
-        Dictionary<(int X, int Z), int> top, IReadOnlyList<PlacedProp> props, FoldMode symmetry = FoldMode.None)
+        Dictionary<Column, int> top, IReadOnlyList<PlacedProp> props, FoldMode symmetry = FoldMode.None)
         => new(top, props, (_, _) => null, new Fold(symmetry));
 
     private static DressingPlacement Dress(IReadOnlyList<PlacedProp> props, FoldMode symmetry = FoldMode.None)

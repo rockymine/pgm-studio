@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 namespace PgmStudio.Build.Render;
@@ -7,9 +8,8 @@ public static class ColumnReport
 {
     public sealed record ColumnBlock(int Y, int Id, int Data, string Name);
 
-    /// <summary>Reads a built region directory from disk and prints every requested column — the
-    /// <c>RoundTrip</c> CLI's entry point.</summary>
-    public static int Run(string regionDir, IReadOnlyList<(int X, int Z)> columns)
+    /// <summary>Reads a built region directory from disk and prints every requested column.</summary>
+    public static int Run(string regionDir, IReadOnlyList<Column> columns)
     {
         if (!Directory.Exists(regionDir)) { Console.Error.WriteLine($"no region dir: {regionDir}"); return 1; }
         var mcas = Directory.GetFiles(regionDir, "*.mca");
@@ -28,13 +28,11 @@ public static class ColumnReport
         return 0;
     }
 
-    /// <summary>The pure read: chunks in, one block list per requested column out (highest first), no file or
-    /// console I/O. A column absent from the world entirely still gets an (empty) entry, so a caller can tell
-    /// "asked for and found nothing" from "never asked".</summary>
-    public static Dictionary<(int X, int Z), List<ColumnBlock>> Render(
-        IEnumerable<AnvilRegion.Chunk> chunks, IReadOnlyList<(int X, int Z)> columns)
+    /// <summary>One list of blocks per requested column, highest first, empty for a column the world does not hold.</summary>
+    public static Dictionary<Column, List<ColumnBlock>> Render(
+        IEnumerable<AnvilRegion.Chunk> chunks, IReadOnlyList<Column> columns)
     {
-        var wanted = new HashSet<(int X, int Z)>(columns);
+        var wanted = new HashSet<Column>(columns);
         var result = wanted.ToDictionary(cell => cell, _ => new List<ColumnBlock>());
         foreach (var chunk in chunks)
             foreach (var block in AnvilRegion.Blocks(chunk))

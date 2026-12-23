@@ -22,21 +22,21 @@ namespace PgmStudio.Build;
 /// <param name="Things">The sketch's things, whose claims hold no ground for spacing.</param>
 /// <param name="Regions">The columns of each <see cref="PlayRegions"/> word, read by the criteria.</param>
 public sealed record DressingContext(
-    IReadOnlyDictionary<(int X, int Z), int> SurfaceTop,
+    IReadOnlyDictionary<Column, int> SurfaceTop,
     IReadOnlyList<PlacedProp> Props,
     Func<int, int, KeepOut?> KeptClearAt,
     Fold Symmetry,
     Func<int, int, bool>? IsGoalGround = null,
     Func<int, int, bool>? IsGoalClearance = null,
-    IReadOnlyDictionary<string, IReadOnlyDictionary<(int X, int Z), int>>? SurfaceByLayer = null,
-    IReadOnlyList<(int X, int Z)>? Waypoints = null,
+    IReadOnlyDictionary<string, IReadOnlyDictionary<Column, int>>? SurfaceByLayer = null,
+    IReadOnlyList<Column>? Waypoints = null,
     Func<string?, int, int, int>? CliffAngleAt = null,
     StackedWater? StackWater = null,
     Func<int, int, int, bool>? Held = null,
     IReadOnlySet<PieceId>? Things = null,
     IReadOnlyDictionary<string, Columns>? Regions = null)
 {
-    public DressingContext(IReadOnlyDictionary<(int X, int Z), int> surfaceTop, IReadOnlyList<PlacedProp> props)
+    public DressingContext(IReadOnlyDictionary<Column, int> surfaceTop, IReadOnlyList<PlacedProp> props)
         : this(surfaceTop, props, (_, _) => null, Fold.None) { }
 
     /// <summary>What the props of a map read of its painted and carved ground.</summary>
@@ -51,13 +51,13 @@ public sealed record DressingContext(
     }
 
     /// <summary>The surface a prop rests on: its layer's, or the whole board's where it names none.</summary>
-    public IReadOnlyDictionary<(int X, int Z), int> GroundFor(PlacedProp prop) =>
+    public IReadOnlyDictionary<Column, int> GroundFor(PlacedProp prop) =>
         prop.Layer is { Length: > 0 } layer
             ? SurfaceByLayer?.GetValueOrDefault(layer) ?? Empty
             : SurfaceTop;
 
-    private static readonly IReadOnlyDictionary<(int X, int Z), int> Empty =
-        new Dictionary<(int X, int Z), int>();
+    private static readonly IReadOnlyDictionary<Column, int> Empty =
+        new Dictionary<Column, int>();
 
     /// <summary>Whether a prop names a layer without ground.</summary>
     public bool Strands(PlacedProp prop) =>
@@ -127,13 +127,13 @@ public readonly record struct DressingPlacement(
     public IReadOnlyList<string> SchematicBuilders => Makers ?? [];
 
     /// <summary>Everything placed, each with the columns it owns.</summary>
-    public IReadOnlyList<(PieceId Piece, IReadOnlyList<(int X, int Z)> Cells)> Placements =>
+    public IReadOnlyList<(PieceId Piece, IReadOnlyList<Column> Cells)> Placements =>
         Record is { } record && Owners is { } owners ? record.ColumnsOf(owners) : [];
 
     /// <summary>What the placing says of its props, declined ones and complaints alike.</summary>
     public IReadOnlyList<Finding> Declines => Declined ?? [];
 
     /// <summary>The columns of each building placed.</summary>
-    public IEnumerable<(PieceId Piece, IReadOnlyList<(int X, int Z)> Cells)> Structures =>
+    public IEnumerable<(PieceId Piece, IReadOnlyList<Column> Cells)> Structures =>
         Placements.Where(placed => placed.Piece.Built);
 }

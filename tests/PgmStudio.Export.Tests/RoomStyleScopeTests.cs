@@ -216,7 +216,7 @@ public sealed class RoomStyleScopeTests
         var reach = DressingScope.SpawnApproach;
 
         // (outward, along) → world cell: `outward` counts columns from the wall's own (0) outward, `along` runs the face.
-        Func<int, int, (int X, int Z)> at = face switch
+        Func<int, int, Column> at = face switch
         {
             Side.East => (outward, along) => (frame.MaxX - 1 + outward, along),
             Side.West => (outward, along) => (frame.MinX - outward, along),

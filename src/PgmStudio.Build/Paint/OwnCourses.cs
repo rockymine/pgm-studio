@@ -10,9 +10,9 @@ namespace PgmStudio.Build.Paint;
 /// <summary>The courses each shape of one material adds to the ground, which are the ones its material paints.</summary>
 internal sealed class OwnCourses
 {
-    private readonly Dictionary<(int X, int Z), List<(string Shape, CourseSet Courses)>> _added = [];
+    private readonly Dictionary<Column, List<(string Shape, CourseSet Courses)>> _added = [];
     private readonly VoxelWorld _world;
-    private readonly IReadOnlyDictionary<(int X, int Z), int> _tops;
+    private readonly IReadOnlyDictionary<Column, int> _tops;
     private readonly Func<int, int, CellPaint> _paintAt;
 
     /// <summary>Reads what each shape that stands on ground added to the columns of a layer.</summary>
@@ -20,7 +20,7 @@ internal sealed class OwnCourses
     /// <param name="moves">What made the ground, in order.</param>
     /// <param name="tops">The first air course over each column of the layer.</param>
     /// <param name="paintAt">What paints each cell of the layer.</param>
-    public OwnCourses(VoxelWorld world, IReadOnlyList<GroundMove> moves, IReadOnlyDictionary<(int X, int Z), int> tops,
+    public OwnCourses(VoxelWorld world, IReadOnlyList<GroundMove> moves, IReadOnlyDictionary<Column, int> tops,
         Func<int, int, CellPaint> paintAt)
     {
         (_world, _tops, _paintAt) = (world, tops, paintAt);
@@ -33,7 +33,7 @@ internal sealed class OwnCourses
         }
     }
 
-    private void Add(string shape, IReadOnlyDictionary<(int X, int Z), CourseSet> columns)
+    private void Add(string shape, IReadOnlyDictionary<Column, CourseSet> columns)
     {
         foreach (var (cell, courses) in columns)
             if (_added.TryGetValue(cell, out var here)) here.Add((shape, courses));
@@ -45,7 +45,7 @@ internal sealed class OwnCourses
     /// <param name="whole">What paints it by its surface.</param>
     /// <param name="teamDamage">The team colour there, or -1.</param>
     /// <param name="ground">The layer's smoothed ground.</param>
-    public IEnumerable<(ColumnDecision Part, int From)> Split((int X, int Z) cell, ColumnDecision whole, int teamDamage, SmoothedGround ground)
+    public IEnumerable<(ColumnDecision Part, int From)> Split(Column cell, ColumnDecision whole, int teamDamage, SmoothedGround ground)
     {
         if (whole.Paint.Over is not { } over)
         {
@@ -80,7 +80,7 @@ internal sealed class OwnCourses
         }
     }
 
-    private int Lowest((int X, int Z) cell, StoodOn over)
+    private int Lowest(Column cell, StoodOn over)
     {
         var top = _tops[cell];
         var added = _added.GetValueOrDefault(cell)?.LastOrDefault(one => one.Shape == over.Shape).Courses.Count ?? 0;

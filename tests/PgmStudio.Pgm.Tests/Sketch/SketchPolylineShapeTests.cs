@@ -1,5 +1,6 @@
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Sketch;
+using PgmStudio.Geom;
 
 namespace PgmStudio.Pgm.Tests.Sketch;
 
@@ -28,9 +29,9 @@ public sealed class SketchPolylineShapeTests
     }
     """;
 
-    private static Dictionary<(int X, int Z), int> Tops(string layoutJson)
+    private static Dictionary<Column, int> Tops(string layoutJson)
     {
-        var tops = new Dictionary<(int X, int Z), int>();
+        var tops = new Dictionary<Column, int>();
         foreach (var (x, z, _, top, _) in SketchRasterizer.RasterizeColumns(layoutJson))
             if (!tops.TryGetValue((x, z), out var current) || top > current) tops[(x, z)] = top;
         return tops;
@@ -160,7 +161,7 @@ public sealed class SketchPolylineShapeTests
     {
         var tops = Tops(Road);
         var band = tops.Where(column => column.Value > 5).ToDictionary(column => column.Key, column => column.Value);
-        (int X, int Z)[] around = [(1, 0), (-1, 0), (0, 1), (0, -1)];
+        Column[] around = [(1, 0), (-1, 0), (0, 1), (0, -1)];
 
         // A point is a corner of four cells, and the road reaches the course the point states in the ones past it.
         int CourseAt(int x, int z) => new[] { (x, z), (x - 1, z), (x, z - 1), (x - 1, z - 1) }.Max(cell => band[cell]) - 1;
@@ -172,8 +173,8 @@ public sealed class SketchPolylineShapeTests
 
         // One band: every column of it is reached from the centre through columns of it side by side, never
         // climbing or dropping more than a course.
-        var reached = new HashSet<(int X, int Z)> { (0, 0) };
-        var open = new Queue<(int X, int Z)>(reached);
+        var reached = new HashSet<Column> { (0, 0) };
+        var open = new Queue<Column>(reached);
         while (open.Count > 0)
         {
             var at = open.Dequeue();

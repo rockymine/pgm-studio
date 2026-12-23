@@ -12,8 +12,8 @@ public static class HeightmapText
     /// <summary><c>0-9a-z</c> — the alphabet a height band is spelled in.</summary>
     private const int Bands = 36;
 
-    /// <summary>Null where the board has no ground column at all — the text twin of an empty picture.</summary>
-    public static string? Render(IReadOnlyDictionary<(int X, int Z), int> surface, WorldProvenance provenance,
+    /// <summary>The heights as text, or null where the board has no ground column.</summary>
+    public static string? Render(IReadOnlyDictionary<Column, int> surface, WorldProvenance provenance,
         IReadOnlyList<(string Kind, int X, int Z)> markers, int every)
     {
         if (surface.Count == 0) return null;

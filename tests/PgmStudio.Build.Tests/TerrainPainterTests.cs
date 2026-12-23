@@ -1,6 +1,7 @@
 using PgmStudio.Build.Paint;
 using PgmStudio.World;
 using PgmStudio.Geom;
+using PgmStudio.Geom.Algorithms;
 using PgmStudio.Build.Painting;
 using PgmStudio.Build.Stamping;
 using PgmStudio.Minecraft.Palette;
@@ -230,7 +231,7 @@ public sealed class TerrainPainterTests
         }
 
         // Straight in from the border, counting on past two tread boundaries (x = 2|3 and x = 5|6).
-        foreach (var (cell, expected) in new[] { (((int, int))(1, 4), 1), ((2, 4), 2), ((3, 4), 3), ((4, 4), 4) })
+        foreach (var (cell, expected) in new (Column, int)[] { ((1, 4), 1), ((2, 4), 2), ((3, 4), 3), ((4, 4), 4) })
         {
             await Assert.That(profile.TryGetColumn(cell, out var column)).IsTrue();
             await Assert.That((cell, column.Inset)).IsEqualTo((cell, expected));
@@ -338,10 +339,10 @@ public sealed class TerrainPainterTests
             columns.Add(Seg(x, z, 1, 9));
         var terrain = TerrainBuilder.Build(columns);
         var rule = new PaintRule(new SolidMaterial(Blocks.Sand),
-            [new CellsMask(new HashSet<(int X, int Z)>([(0, 2), (1, 2)])), new DepthMask(1)], Id: "beach");
+            [new CellsMask(new HashSet<Column>([(0, 2), (1, 2)])), new DepthMask(1)], Id: "beach");
         var record = terrain.Record;
         TerrainPainter.Paint(terrain.World, record,
-            new Dictionary<string, IReadOnlyDictionary<(int X, int Z), int>> { ["ground"] = terrain.SurfaceTop },
+            new Dictionary<string, IReadOnlyDictionary<Column, int>> { ["ground"] = terrain.SurfaceTop },
             (_, _, _) => new CellPaint(Themed, Rules: [rule], Name: "plateau"));
 
         var paint = record.Steps.Single(step => step.Piece == new PieceId(PieceKinds.Paint, "plateau", 0));
@@ -1144,7 +1145,7 @@ public sealed class TerrainPainterTests
         var terrain = TerrainBuilder.Build(columns);
 
         foreach (var (window, expected) in new[] { (1, 72), (2, 56), (3, 45) })
-            await Assert.That((window, TerrainProfile.SlopeAt(terrain.SurfaceTop, 11, 7, window))).IsEqualTo((window, expected));
+            await Assert.That((window, SurfaceGradient.Degrees(terrain.SurfaceTop, 11, 7, window))).IsEqualTo((window, expected));
 
         // The paint reads the lip as the ledge it is: three of its four neighbours stand level with it, so the
         // top of the face keeps its turf and the face itself is the wall under it.

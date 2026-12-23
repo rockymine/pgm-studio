@@ -1,5 +1,6 @@
 using System.Text;
 using LinqToDB.Data;
+using PgmStudio.Geom;
 using PgmStudio.Migrations;
 
 namespace PgmStudio.Data.Tests;
@@ -10,7 +11,7 @@ public sealed class WallChestsTurnWithTheirWallMigrationTests
 {
     private const string Layout = """{"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},"layers":[]}""";
 
-    private static string Pair((int X, int Z) first, (int X, int Z) second) => $$$"""
+    private static string Pair(Column first, Column second) => $$$"""
         {"structures":{"walls":[],"chests":[{"x":-4,"z":106,"facing":"north","stamp":{"kind":"chest","unit":"0-0","image":0}},{"x":0,"z":106,"facing":"north","stamp":{"kind":"chest","unit":"0-1","image":0}},{"x":{{{first.X}}},"z":{{{first.Z}}},"facing":"south","stamp":{"kind":"chest","unit":"0-0","image":1}},{"x":{{{second.X}}},"z":{{{second.Z}}},"facing":"south","stamp":{"kind":"chest","unit":"0-1","image":1}}]}}
         """;
 

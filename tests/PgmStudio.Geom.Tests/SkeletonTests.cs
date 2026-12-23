@@ -9,9 +9,9 @@ namespace PgmStudio.Geom.Tests;
 /// </summary>
 public sealed class SkeletonTests
 {
-    private static HashSet<(int, int)> Rect(int x0, int z0, int w, int h)
+    private static HashSet<Column> Rect(int x0, int z0, int w, int h)
     {
-        var s = new HashSet<(int, int)>();
+        var s = new HashSet<Column>();
         for (var x = x0; x < x0 + w; x++)
             for (var z = z0; z < z0 + h; z++)
                 s.Add((x, z));

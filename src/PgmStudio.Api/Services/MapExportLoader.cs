@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Pgm;
 using PgmStudio.Vocabulary;
 using PgmStudio.Analysis.Scan;
@@ -37,7 +38,7 @@ public static class MapExportLoader
         // its resource blocks. Read from the store, never by scanning the world on export.
         IReadOnlyList<int>? worldBlocks = null;
         IReadOnlyList<(string Type, int X, int Y, int Z)> resources = [];
-        IReadOnlyList<(int X, int Y, int Z)> banners = [];
+        IReadOnlyList<BlockPlace> banners = [];
         IReadOnlyList<(string Gate, Findings Findings)>? walkChecks = null;
         if (isIntent && layoutBytes is null)
         {

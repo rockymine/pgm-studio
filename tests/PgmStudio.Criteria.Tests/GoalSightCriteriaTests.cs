@@ -20,9 +20,9 @@ public sealed class GoalSightCriteriaTests
     {
         var record = new WorldProvenance();
         record.LayRect(0, 0, Side, Side, 0, 9);
-        static bool Wall((int X, int Z) cell) =>
+        static bool Wall(Column cell) =>
             cell.X is 6 or 14 && cell.Z is >= 6 and <= 14 || cell.Z is 6 or 14 && cell.X is >= 6 and <= 14;
-        static bool Inside((int X, int Z) cell) => cell.X is > 6 and < 14 && cell.Z is > 6 and < 14;
+        static bool Inside(Column cell) => cell.X is > 6 and < 14 && cell.Z is > 6 and < 14;
         var places = new HashSet<WalkPlace>();
         var clear = new Dictionary<WalkPlace, int>();
         for (var x = 0; x <= Side; x++)
@@ -35,8 +35,8 @@ public sealed class GoalSightCriteriaTests
             }
         if (housed)
         {
-            var walls = Enumerable.Range(6, 9).SelectMany(x => Enumerable.Range(6, 9).Select(z => (x, z))).Where(Wall).ToList();
-            var roof = Enumerable.Range(7, 7).SelectMany(x => Enumerable.Range(7, 7).Select(z => (x, z))).ToList();
+            var walls = Enumerable.Range(6, 9).SelectMany(x => Enumerable.Range(6, 9).Select(z => new Column(x, z))).Where(Wall).ToList();
+            var roof = Enumerable.Range(7, 7).SelectMany(x => Enumerable.Range(7, 7).Select(z => new Column(x, z))).ToList();
             record.Lay(walls, 10, 18, House, StampParts.House);
             record.Lay(roof, 18, 18, House, StampParts.House);
         }

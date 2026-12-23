@@ -13,7 +13,7 @@ public static class BuildZoneGap
     /// <summary>The patches of void between a coast and a build zone that nobody may build across, largest first.</summary>
     /// <param name="zones">The grid, its y=0 layer read.</param>
     /// <param name="occupied">Every column a block stands in at any height.</param>
-    public static Findings Check(ZoneFront.Grid zones, IReadOnlySet<(int X, int Z)> occupied)
+    public static Findings Check(ZoneFront.Grid zones, IReadOnlySet<Column> occupied)
     {
         var patches = ZoneGaps.Of(zones, occupied.Contains);
         var findings = new List<Finding>();

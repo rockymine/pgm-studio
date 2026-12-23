@@ -37,6 +37,7 @@
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using PgmStudio.Geom;
 using PgmStudio.Api.Services;
 using PgmStudio.Data.Schema;
 using PgmStudio.Minecraft.Anvil;
@@ -60,9 +61,9 @@ var snapshot = args.Where(arg => arg.StartsWith("--json=")).Select(arg => arg["-
 
 // ── the world's tree blocks ─────────────────────────────────────────────────────────────────────────
 var regionDir = Directory.Exists(Path.Combine(worldDir, "region")) ? Path.Combine(worldDir, "region") : worldDir;
-var body = new Dictionary<(int X, int Y, int Z), (int Id, int Data)>();
-var wool = new Dictionary<(int X, int Y, int Z), (int Id, int Data)>();
-var solid = new HashSet<(int X, int Y, int Z)>();
+var body = new Dictionary<BlockPlace, (int Id, int Data)>();
+var wool = new Dictionary<BlockPlace, (int Id, int Data)>();
+var solid = new HashSet<BlockPlace>();
 var world = Directory.GetFiles(regionDir, "*.mca").SelectMany(AnvilRegion.ReadChunks)
     .SelectMany(chunk => AnvilRegion.Blocks(chunk)).ToList();
 // The course the platforms are laid on: the world's lowest. A plank on it is platform; a plank over it is tree.
@@ -81,15 +82,15 @@ foreach (var block in world)
 Console.WriteLine($"{worldName}: {body.Count} tree blocks in {regionDir}");
 
 // ── one tree per connected component ────────────────────────────────────────────────────────────────
-List<List<(int X, int Y, int Z)>> Bodies(Dictionary<(int X, int Y, int Z), (int Id, int Data)> blocks)
+List<List<BlockPlace>> Bodies(Dictionary<BlockPlace, (int Id, int Data)> blocks)
 {
-    var seen = new HashSet<(int X, int Y, int Z)>();
-    var found = new List<List<(int X, int Y, int Z)>>();
+    var seen = new HashSet<BlockPlace>();
+    var found = new List<List<BlockPlace>>();
     foreach (var start in blocks.Keys)
     {
         if (!seen.Add(start)) continue;
-        var cells = new List<(int X, int Y, int Z)>();
-        var queue = new Queue<(int X, int Y, int Z)>();
+        var cells = new List<BlockPlace>();
+        var queue = new Queue<BlockPlace>();
         queue.Enqueue(start);
         while (queue.Count > 0)
         {
@@ -114,7 +115,7 @@ List<List<(int X, int Y, int Z)>> Bodies(Dictionary<(int X, int Y, int Z), (int 
 // reaches — and it belongs to the standing tree whose blocks come nearest it. A piece
 // with no tree within reach is a fragment, reported rather than filed.
 // A tree's foot is its lowest wood — a log, or a plank a trunk stands on — nearest the trunk's own column.
-(int X, int Y, int Z) FootOf(List<(int X, int Y, int Z)> cells, Dictionary<(int X, int Y, int Z), (int Id, int Data)> blocks)
+BlockPlace FootOf(List<BlockPlace> cells, Dictionary<BlockPlace, (int Id, int Data)> blocks)
 {
     var logs = cells.Where(cell => IsLog(blocks[cell].Id)).ToList();
     if (logs.Count == 0) return cells.MinBy(cell => (cell.Y, cell.X, cell.Z));
@@ -124,12 +125,12 @@ List<List<(int X, int Y, int Z)>> Bodies(Dictionary<(int X, int Y, int Z), (int 
     return wood.Where(cell => cell.Y == lowest)
         .MinBy(cell => (Math.Abs(cell.X - trunk.X) + Math.Abs(cell.Z - trunk.Z), cell.X, cell.Z));
 }
-bool Rests((int X, int Y, int Z) foot) =>
+bool Rests(BlockPlace foot) =>
     solid.Contains((foot.X, foot.Y - 1, foot.Z)) || solid.Contains((foot.X, foot.Y - 2, foot.Z));
 
 const int CrownReach = 4;
-var standing = new List<(List<(int X, int Y, int Z)> Cells, (int X, int Y, int Z) Foot)>();
-var hanging = new List<List<(int X, int Y, int Z)>>();
+var standing = new List<(List<BlockPlace> Cells, BlockPlace Foot)>();
+var hanging = new List<List<BlockPlace>>();
 foreach (var cells in Bodies(body))
 {
     var foot = FootOf(cells, body);
@@ -167,7 +168,7 @@ var unfiled = cut.Count(tree => !tree.Filed);
 if (unfiled > 0) Console.WriteLine($"  {unfiled} wool tree(s) hold a row of their own; --wool files them");
 
 var row = 0; var last = int.MinValue;
-var placed = new List<(int Row, (int X, int Y, int Z) Foot, int[][] Body)>();
+var placed = new List<(int Row, BlockPlace Foot, int[][] Body)>();
 foreach (var tree in cut)
 {
     if (tree.Foot.Z - last > 20) row++;
@@ -194,7 +195,7 @@ var inPlace = placed
     .OrderBy(tree => tree.Row).ThenBy(tree => tree.Place)
     .ToList();
 var counted = new Dictionary<string, int>(StringComparer.Ordinal);
-var named = new List<(string Name, (int X, int Y, int Z) Foot, int[][] Body)>();
+var named = new List<(string Name, BlockPlace Foot, int[][] Body)>();
 foreach (var tree in inPlace)
 {
     var kind = kinds.KindOf(tree.Row, tree.Place);
@@ -218,7 +219,7 @@ if (dry) return 0;
 
 var cutFrom = Path.GetFullPath(worldDir).TrimEnd('/');
 var cutAt = DateTime.UtcNow;
-TreeStyleRow RowOf(string treeName, (int X, int Y, int Z) foot, int[][] blocks) => new()
+TreeStyleRow RowOf(string treeName, BlockPlace foot, int[][] blocks) => new()
 {
     Name = treeName,
     Form = "copied",
@@ -256,7 +257,7 @@ static bool IsLog(int id) => id is Blocks.Log or Blocks.Log2;
 
 // The widest gap a piece of crown may hang clear of its tree across: the blocks between the piece and the
 // tree's nearest block, counted the way a 26-connected step counts them.
-static int Gap(List<(int X, int Y, int Z)> piece, List<(int X, int Y, int Z)> tree)
+static int Gap(List<BlockPlace> piece, List<BlockPlace> tree)
 {
     var gap = int.MaxValue;
     foreach (var a in piece)

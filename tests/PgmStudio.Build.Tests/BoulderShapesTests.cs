@@ -13,15 +13,15 @@ namespace PgmStudio.Build.Tests;
 public sealed class BoulderShapesTests
 {
     /// <summary>The blocks a rock of this form and size fills, in its own frame with the ground at y = 0.</summary>
-    private static HashSet<(int X, int Y, int Z)> Rock(BoulderForm form, double size, uint seed) =>
+    private static HashSet<BlockPlace> Rock(BoulderForm form, double size, uint seed) =>
         Rock(new BoulderStyle { Form = form, Size = size }, seed);
 
     /// <summary>The blocks a rock of this recipe fills, in its own frame with the ground at y = 0.</summary>
-    private static HashSet<(int X, int Y, int Z)> Rock(BoulderStyle style, uint seed) =>
+    private static HashSet<BlockPlace> Rock(BoulderStyle style, uint seed) =>
         [.. BoulderShapes.Body(style, seed, (0, 0)).Select(block => (block.X, block.Y, block.Z))];
 
     /// <summary>How many courses a rock stands over the ground, and the most blocks it spans across in plan.</summary>
-    private static (int Stands, int Across) Extent(HashSet<(int X, int Y, int Z)> rock) =>
+    private static (int Stands, int Across) Extent(HashSet<BlockPlace> rock) =>
         (rock.Max(cell => cell.Y) + 1,
          Math.Max(rock.Max(cell => cell.X) - rock.Min(cell => cell.X), rock.Max(cell => cell.Z) - rock.Min(cell => cell.Z)) + 1);
 
@@ -134,7 +134,7 @@ public sealed class BoulderShapesTests
     {
         // Erosion breaks the rock's outline; it may not break the rock. A block joined to the mass at a corner
         // alone has air on all six faces and is seen through as a chip floating beside the boulder.
-        static IEnumerable<(int X, int Y, int Z)> Faces((int X, int Y, int Z) cell)
+        static IEnumerable<BlockPlace> Faces(BlockPlace cell)
         {
             yield return (cell.X + 1, cell.Y, cell.Z);
             yield return (cell.X - 1, cell.Y, cell.Z);
@@ -151,13 +151,13 @@ public sealed class BoulderShapesTests
             var rock = Rock(form, size, seed);
             await Assert.That(rock.Count(cell => !Faces(cell).Any(rock.Contains))).IsEqualTo(0);
 
-            var pending = new HashSet<(int X, int Y, int Z)>(rock);
+            var pending = new HashSet<BlockPlace>(rock);
             var pieces = 0;
             while (pending.Count > 0)
             {
                 var start = pending.First();
                 pending.Remove(start);
-                var queue = new Queue<(int X, int Y, int Z)>([start]);
+                var queue = new Queue<BlockPlace>([start]);
                 while (queue.Count > 0)
                     foreach (var next in Faces(queue.Dequeue()))
                         if (pending.Remove(next)) queue.Enqueue(next);

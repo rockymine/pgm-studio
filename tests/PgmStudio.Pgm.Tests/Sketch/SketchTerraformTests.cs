@@ -47,10 +47,10 @@ public sealed class SketchTerraformTests
     private static int Top(SketchLayout layout, int x, int z, string layer = "ground") =>
         SketchRasterizer.RasterizeColumns(layout).Single(column => column.X == x && column.Z == z && column.Layer == layer).YTop;
 
-    private static Dictionary<(int X, int Z), int> Surfaces(SketchLayout layout) =>
+    private static Dictionary<Column, int> Surfaces(SketchLayout layout) =>
         SketchRasterizer.WaterOf(layout).ToDictionary(column => column.Key, column => column.Value.Surface);
 
-    private static Dictionary<(int X, int Z), int> Tops(SketchLayout layout) =>
+    private static Dictionary<Column, int> Tops(SketchLayout layout) =>
         SketchRasterizer.RasterizeColumns(layout).Where(column => column.Layer == "ground")
                         .ToDictionary(column => column.Cell, column => column.YTop);
 
@@ -129,7 +129,7 @@ public sealed class SketchTerraformTests
         await Assert.That(Top(layout, imageX, imageZ)).IsEqualTo(8);
     }
 
-    private static readonly (int X, int Z)[] RoomCells = [(18, 18), (20, 20), (21, 21), (18, 21), (21, 18)];
+    private static readonly Column[] RoomCells = [(18, 18), (20, 20), (21, 21), (18, 21), (21, 18)];
 
     [Test]
     public async Task A_play_room_stands_level_on_the_ground_the_stack_left()
@@ -321,7 +321,7 @@ public sealed class SketchTerraformTests
     private static string Stepped(string modifiers, int step) =>
         SketchSteps.Through(LayoutJson(modifiers), step);
 
-    private static Dictionary<(int X, int Z), int> TopsOf(string layoutJson) =>
+    private static Dictionary<Column, int> TopsOf(string layoutJson) =>
         SketchRasterizer.RasterizeColumns(layoutJson).Where(column => column.Layer == "ground")
                         .ToDictionary(column => column.Cell, column => column.YTop);
 

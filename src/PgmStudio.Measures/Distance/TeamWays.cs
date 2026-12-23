@@ -15,7 +15,7 @@ namespace PgmStudio.Measures;
 /// <param name="Cause">A <see cref="WalkCauses"/> word where the walk fails, or null.</param>
 /// <param name="Spare">Whether the team scores elsewhere too.</param>
 /// <param name="Ends">The places it starts and ends at, or null.</param>
-public sealed record TeamWay(string Team, Subject To, string Word, IReadOnlyList<(int X, int Y, int Z)> Blocks,
+public sealed record TeamWay(string Team, Subject To, string Word, IReadOnlyList<BlockPlace> Blocks,
     WalkCost? Cost, string? Cause, bool Spare = false, (WalkPlace Start, WalkPlace End)? Ends = null);
 
 /// <summary>The walks of each team over the ground open to it.</summary>
@@ -33,7 +33,7 @@ public static class TeamWays
     /// <summary>Each area closed to <paramref name="team"/> that <paramref name="seat"/> stands in or beside, with the cells next to it.</summary>
     internal static IReadOnlyList<Columns> Round(Space space, string team, WalkPlace seat, Neighbours next = Neighbours.Eight) =>
     [
-        .. ClosedCells(space, team).Where(area => !area.IsEmpty && ((Column)seat.Cell).NearestWithin(Space.SeatReach, area.Contains) is not null)
+        .. ClosedCells(space, team).Where(area => !area.IsEmpty && seat.Cell.NearestWithin(Space.SeatReach, area.Contains) is not null)
             .Select(area => area.Grown(1, next)),
     ];
 

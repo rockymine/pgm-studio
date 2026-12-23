@@ -6,9 +6,9 @@ namespace PgmStudio.Render.Tests.Debug;
 
 public sealed class DebugBoardSvgTests
 {
-    private static Dictionary<(int X, int Z), int> Hill()
+    private static Dictionary<Column, int> Hill()
     {
-        var heights = new Dictionary<(int X, int Z), int>();
+        var heights = new Dictionary<Column, int>();
         for (var x = 0; x < 20; x++)
             for (var z = 0; z < 20; z++)
                 heights[(x, z)] = 60 + Math.Max(0, 8 - (Math.Abs(x - 10) + Math.Abs(z - 10)) / 2);
@@ -71,7 +71,7 @@ public sealed class DebugBoardSvgTests
         var roofed = DebugBoardSvg.Render(new DebugBoard
         {
             Heights = Hill(),
-            Covered = new HashSet<(int X, int Z)> { (3, 3), (4, 3) },
+            Covered = new HashSet<Column> { (3, 3), (4, 3) },
         });
 
         await Assert.That(plain.Contains("roofed:")).IsFalse();
@@ -97,7 +97,7 @@ public sealed class DebugBoardSvgTests
     [Test]
     public async Task Numbers_legend_labels_and_grid_switch_off()
     {
-        var board = new DebugBoard { Heights = Hill(), Covered = new HashSet<(int X, int Z)> { (3, 3) } }
+        var board = new DebugBoard { Heights = Hill(), Covered = new HashSet<Column> { (3, 3) } }
             .Region(new ColumnRect(2, 2, 5, 5), "wool room", DebugColors.Wool);
         var bare = DebugBoardSvg.Render(board, new DebugView(Numbers: false, Legend: false, Labels: false, Grid: false));
 
@@ -111,7 +111,7 @@ public sealed class DebugBoardSvgTests
     [Test]
     public async Task A_png_has_the_size_and_the_colours_of_the_svg()
     {
-        var board = new DebugBoard { Tones = new Dictionary<(int X, int Z), int> { [(0, 0)] = 0x336699, [(1, 0)] = 0xcc4411 } };
+        var board = new DebugBoard { Tones = new Dictionary<Column, int> { [(0, 0)] = 0x336699, [(1, 0)] = 0xcc4411 } };
         var view = DebugView.Bare(10) with { Crop = new ColumnRect(0, 0, 2, 1) };
         var image = PngReader.Decode(DebugBoardPng.Render(board, view));
 
@@ -155,7 +155,7 @@ public sealed class DebugBoardSvgTests
     [Test]
     public async Task Contours_lie_on_the_higher_side_of_each_crossed_height()
     {
-        var heights = Enumerable.Range(0, 12).ToDictionary(x => (x, 0), x => 60 + x);
+        var heights = Enumerable.Range(0, 12).ToDictionary(x => new Column(x, 0), x => 60 + x);
         var lines = new DebugBoard { Heights = heights }.Contours(5).EdgeSets.Single().Edges;
 
         await Assert.That(lines.Select(edge => (edge.Inside.X, edge.Outside.X))).IsEquivalentTo([(5, 4), (10, 9)]);
@@ -165,7 +165,7 @@ public sealed class DebugBoardSvgTests
     [Test]
     public async Task Painted_ground_replaces_the_height_tone_only_where_it_is_painted()
     {
-        var flat = new Dictionary<(int X, int Z), int> { [(0, 0)] = 60, [(1, 0)] = 60 };
+        var flat = new Dictionary<Column, int> { [(0, 0)] = 60, [(1, 0)] = 60 };
         var image = PngReader.Decode(DebugBoardPng.Render(new DebugBoard { Heights = flat }.Painted([(0, 0)], "path", "#a8713f"), DebugView.Bare(4)));
 
         await Assert.That(PixelAt(image, 1, 1)).IsEqualTo(0xa8713f);
@@ -288,8 +288,8 @@ public sealed class DebugBoardSvgTests
     [Test]
     public async Task Columns_and_roofs_west_of_x_zero_are_drawn()
     {
-        var west = new[] { (-6, 0), (-5, 0), (-4, 0) };
-        var board = new DebugBoard { Ground = [new ColumnRect(-8, -1, 2, 2)], Covered = new HashSet<(int X, int Z)>(west) }
+        var west = new Column[] { (-6, 0), (-5, 0), (-4, 0) };
+        var board = new DebugBoard { Ground = [new ColumnRect(-8, -1, 2, 2)], Covered = new HashSet<Column>(west) }
             .Columns(west, "hole", "#ff0000");
 
         var svg = DebugBoardSvg.Render(board, new DebugView(CellPixels: 10));
@@ -329,7 +329,7 @@ public sealed class DebugBoardSvgTests
     {
         var board = new DebugBoard
         {
-            Tones = new Dictionary<(int X, int Z), int> { [(0, 0)] = 0x336699, [(1, 0)] = 0x996633 },
+            Tones = new Dictionary<Column, int> { [(0, 0)] = 0x336699, [(1, 0)] = 0x996633 },
         };
         var svg = DebugBoardSvg.Render(board, new DebugView(new ColumnRect(0, 0, 2, 1), CellPixels: 10));
 

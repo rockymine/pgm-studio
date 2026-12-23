@@ -6,7 +6,7 @@ namespace PgmStudio.Geom.Tests.Algorithms;
 public sealed class LoftTests
 {
     // A line through the middle of the blocks named.
-    private static Shape Line(params (int X, int Y, int Z)[] blocks)
+    private static Shape Line(params BlockPlace[] blocks)
         => Shape.Line([.. blocks.Select(block => new[] { block.X + 0.5, block.Z + 0.5, block.Y })], 0);
 
     [Test]

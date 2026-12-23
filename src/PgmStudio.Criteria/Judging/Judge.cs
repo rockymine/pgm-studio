@@ -1,4 +1,5 @@
 using System.Globalization;
+using PgmStudio.Geom;
 using PgmStudio.Measures;
 using PgmStudio.World;
 
@@ -55,6 +56,6 @@ public static class Judge
         };
     }
 
-    private static IReadOnlyList<(int X, int Y, int Z)> Own(Space space, Subject subject) =>
+    private static IReadOnlyList<BlockPlace> Own(Space space, Subject subject) =>
         [.. subject.BlocksIn(space.Record).SelectMany(entry => entry.Value.Courses().Select(y => (entry.Key.X, y, entry.Key.Z)))];
 }

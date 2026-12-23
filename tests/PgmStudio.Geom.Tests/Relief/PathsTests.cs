@@ -144,7 +144,7 @@ public sealed class PathsTests
     private static ReliefField Valley() => new(Width, Depth, (x, _) => 50 + 0.4 * Math.Abs(x + 0.5 - 30));
 
     /// <summary>The cell a cell lands on under an axis about (30, 20).</summary>
-    private static (int X, int Z) Image(int x, int z, FoldMode axis) =>
+    private static Column Image(int x, int z, FoldMode axis) =>
         axis == FoldMode.MirrorX ? (Width - 1 - x, z) : (Width - 1 - x, Depth - 1 - z);
 
     [Test]

@@ -66,4 +66,19 @@ public sealed class GeometryTests
         await Assert.That(code).IsEqualTo(1);
         await Assert.That(output).Contains("points to Column.Toward");
     }
+
+    [Test]
+    [Arguments("public static int Between(Column one, Column other) => 0", true)]
+    [Arguments("public static int Least(Column one) => 0", true)]
+    [Arguments("public int RoofAt(Column cell) => 0", false)]
+    [Arguments("public int Between(Column one, Column other) => 0", true)]
+    public async Task A_member_that_asks_its_own_object_about_one_thing_is_no_twin_of_Geom(string member, bool twin)
+    {
+        using var fixture = Fixture.Of(
+            ("src/PgmStudio.Geom/Atoms/Column.cs", "namespace PgmStudio.Geom;\npublic readonly record struct Column(int X, int Z)\n{\n"
+                + "    public static int Steps(Column one, Column other) => 0;\n    public static int Order(Column one) => 0;\n}\n"),
+            ("src/PgmStudio.Build/Paint/Roof.cs", $"namespace PgmStudio.Build;\npublic sealed class Roof {{ {member}; }}\n"));
+        var hits = new Geometry().Find(fixture.Read()).Hits.Where(hit => hit.Rule == GeometryLayer.Lookalike);
+        await Assert.That(hits.Any()).IsEqualTo(twin);
+    }
 }

@@ -12,7 +12,7 @@ namespace PgmStudio.Measures;
 /// <param name="Spawns">Every spawn point, symmetry copies included.</param>
 /// <param name="Floor">The course void is read from: the kill height, else 0.</param>
 public sealed record ZoneStatements(
-    IReadOnlySet<(int X, int Z)> Zone, IReadOnlyList<(double X, double Z)> First, IReadOnlyList<(double X, double Z)> Second,
+    IReadOnlySet<Column> Zone, IReadOnlyList<(double X, double Z)> First, IReadOnlyList<(double X, double Z)> Second,
     bool OverVoid, IReadOnlyList<Pt>? Spawns = null, int Floor = 0)
 {
     /// <summary>The statements of the intent <paramref name="standing"/> answers for; a map without two teams states no team things.</summary>

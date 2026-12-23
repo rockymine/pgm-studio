@@ -43,5 +43,5 @@ public static class BuildRecordText
         return written.ToString();
     }
 
-    private static int Blocks(IEnumerable<KeyValuePair<(int X, int Z), CourseSet>> columns) => columns.Sum(column => column.Value.Count);
+    private static int Blocks(IEnumerable<KeyValuePair<Column, CourseSet>> columns) => columns.Sum(column => column.Value.Count);
 }

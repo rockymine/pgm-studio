@@ -144,7 +144,7 @@ if (isIdx >= 0 && isIdx + 2 < args.Length)
 var columnIdx = Array.IndexOf(args, "--column");
 if (columnIdx >= 0 && columnIdx + 3 < args.Length)
 {
-    var columns = new List<(int X, int Z)>();
+    var columns = new List<Column>();
     var cursor = columnIdx + 2;
     while (cursor + 1 < args.Length && int.TryParse(args[cursor], out var columnX) && int.TryParse(args[cursor + 1], out var columnZ))
     {
@@ -1150,7 +1150,7 @@ static async Task<int> RunIslandParity(string regionDir, string oracleDir)
     Console.WriteLine($"  {(surfOk ? "OK  " : "FAIL")} surface        mine={surface.Count} oracle={layerOra.Count}");
 
     // Islands: compare count + the multiset of (block_count, bounds) + total polygon area.
-    var mineIslands = PgmStudio.Analysis.Footprint.IslandDetector.Detect(surface.Select(s => (s.WorldX, s.WorldZ)));
+    var mineIslands = PgmStudio.Analysis.Footprint.IslandDetector.Detect(surface.Select(s => new Column(s.WorldX, s.WorldZ)));
     var oraPath = Path.Combine(oracleDir, "islands.json");
     var oraIslands = File.Exists(oraPath)
         ? System.Text.Json.JsonDocument.Parse(File.ReadAllText(oraPath)).RootElement
@@ -1268,7 +1268,7 @@ static int RunSkeletonStudy(string regionDir, string mapXml, string outJson, dou
         if (regionRegistry.GetValueOrDefault(id) is Dictionary<string, object?> r && r.GetValueOrDefault("children") is IEnumerable<object?> ch)
             foreach (var c in ch) if (c is string cs) nestedInBuild.Add(cs);
 
-    var buildCells = new HashSet<(int, int)>();
+    var buildCells = new HashSet<Column>();
     foreach (var id in buildIds)
         if (!nestedInBuild.Contains(id) && regionRegistry.GetValueOrDefault(id) is Dictionary<string, object?> reg
             && PgmStudio.Analysis.Region.RegionGeometry2d.ToGeometry(reg, bounds, regionRegistry) is { IsEmpty: false } geom)
@@ -1280,7 +1280,7 @@ static int RunSkeletonStudy(string regionDir, string mapXml, string outJson, dou
         }
 
     var objectives = ReadObjectives(doc, regionRegistry, bounds);
-    var anchorCells = new HashSet<(int, int)>(buildCells);
+    var anchorCells = new HashSet<Column>(buildCells);
     foreach (var (_, ox, oz) in objectives) anchorCells.Add(((int)Math.Floor(ox), (int)Math.Floor(oz)));
 
     static List<double[]> Ring(NetTopologySuite.Geometries.LineString r) =>
@@ -1312,7 +1312,7 @@ static int RunSkeletonStudy(string regionDir, string mapXml, string outJson, dou
         bbox = new { minX = allX.Min(), minZ = allZ.Min(), maxX = allX.Max(), maxZ = allZ.Max() },
         islandCount = islands.Count,
         objectives = objectives.Select(o => new { kind = o.Kind, x = o.X, z = o.Z }).ToList(),
-        buildCells = buildCells.Select(c => new[] { c.Item1, c.Item2 }).ToList(),
+        buildCells = buildCells.Select(c => new[] { c.X, c.Z }).ToList(),
         islands = outIslands,
     }));
     Console.WriteLine($"skeleton-study {name}: {islands.Count} islands, {objectives.Count} objectives, {buildCells.Count} build cells");

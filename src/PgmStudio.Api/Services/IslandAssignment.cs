@@ -1,5 +1,6 @@
 using System.Text.Json;
 using PgmStudio.Export;
+using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Build.Reading;
@@ -15,7 +16,7 @@ public static class IslandAssignment
     public static void Assign(SketchLayout layout, MapIntent intent)
     {
         var footprint = SketchRasterizer.RasterizeColumns(JsonSerializer.Serialize(layout, SketchLayout.Json))
-            .Select(column => (column.X, column.Z));
+            .Select(column => new Column(column.X, column.Z));
         foreach (var (islandId, team) in TeamTerritory.Assign(footprint, intent)) intent.IslandTeams[islandId] = team;
     }
 }

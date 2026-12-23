@@ -1,5 +1,6 @@
 using PgmStudio.Build.Builder;
 using System.Text;
+using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.World;
 using PgmStudio.Build.Dressing;
@@ -30,7 +31,7 @@ public static class WorldFolder
     /// region files — into <paramref name="directory"/>: a world a server opens and a player walks, with no map
     /// played on it, such as a map built at several of its stages (<see cref="StagedWorld"/>).</summary>
     public static void WriteWorld(string directory, string levelName, VoxelWorld world,
-                                  (int X, int Y, int Z) spawn, long writtenAtMs)
+                                  BlockPlace spawn, long writtenAtMs)
     {
         Directory.CreateDirectory(directory);
         AnvilRegionWriter.Write(world, Path.Combine(directory, "region"));

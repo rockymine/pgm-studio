@@ -14,7 +14,7 @@ public sealed class SmoothedGround
 {
     private readonly Lazy<Table> table;
 
-    public SmoothedGround(IReadOnlyDictionary<(int X, int Z), int> surfaceTop)
+    public SmoothedGround(IReadOnlyDictionary<Column, int> surfaceTop)
         => table = new Lazy<Table>(() => Table.Of(surfaceTop));
 
     /// <summary>The mean surface top of the footprint cells within <paramref name="reach"/> cells of
@@ -30,7 +30,7 @@ public sealed class SmoothedGround
     /// the footprint's bounding box so a window's sum is four lookups however large it is.</summary>
     private sealed class Table(int minX, int minZ, int width, int depth, long[] tops, int[] cells)
     {
-        public static Table Of(IReadOnlyDictionary<(int X, int Z), int> surfaceTop)
+        public static Table Of(IReadOnlyDictionary<Column, int> surfaceTop)
         {
             if (surfaceTop.Count == 0) return new Table(0, 0, 0, 0, [0], [0]);
             var bounds = ColumnRect.Around(surfaceTop.Keys);

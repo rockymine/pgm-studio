@@ -32,7 +32,7 @@ public static class FluidOperations
     public static void StackWater(DressingSite site, Piece piece, StackedWater water)
     {
         var laying = new Laying(site.World);
-        var covered = new List<(int X, int Z)>();
+        var covered = new List<Column>();
         PropCopies<FluidProp> Body(FluidProp fluid) =>
             new(fluid, [piece]);
         var whole = Body(new FluidProp { Id = piece.Id.Unit, Shape = FluidShape.Basin });
@@ -69,11 +69,11 @@ public static class FluidOperations
                 fluid.ShoreWander, fluid.Seed, fluid.Ends)).ToList();
 
         var claims = site.Claims(copies);
-        var laid = new List<List<(int X, int Z)>>();
+        var laid = new List<List<Column>>();
         var heldDry = (Count: 0, At: default((int X, int Z, KeepOut For)?));
         foreach (var (piece, carry) in copies.Pieces.Zip(copies.Carries))
         {
-            var covered = new List<(int X, int Z)>();
+            var covered = new List<Column>();
             laid.Add(covered);
             var cells = new List<(int X, int Z, int SurfaceSolid, int Depth, bool FillOnly, int Station)>(bed.Count);
             var lowest = new double[stationOf.Max() + 1];
@@ -130,16 +130,16 @@ public static class FluidOperations
     }
 
     private static PlacedCopies Flood(DressingSite site, Laying laying, PropCopies<FluidProp> copies, GroundClaims.LayerClaims claims,
-        IReadOnlyList<(int X, int Z)> ring, Func<int, int, int> lineAt, Fold sampled)
+        IReadOnlyList<Column> ring, Func<int, int, int> lineAt, Fold sampled)
     {
         var (context, fluid) = (site.Context, copies.Prop);
         var ground = context.GroundFor(fluid);
-        var laid = new List<List<(int X, int Z)>>();
-        var flooded = new List<HashSet<(int X, int Z)>>();
+        var laid = new List<List<Column>>();
+        var flooded = new List<HashSet<Column>>();
         foreach (var (piece, carry) in copies.Pieces.Zip(copies.Carries))
         {
-            var covered = new List<(int X, int Z)>();
-            var drawn = new HashSet<(int X, int Z)>();
+            var covered = new List<Column>();
+            var drawn = new HashSet<Column>();
             laid.Add(covered);
             flooded.Add(drawn);
             foreach (var cell in ring)
@@ -171,14 +171,14 @@ public static class FluidOperations
 
         foreach (var (at, (piece, carry)) in copies.Pieces.Zip(copies.Carries).Index())
             Beach(site, laying, fluid, claims, piece.Id, carry,
-                FluidBed.BasinShoreCells(flooded[at], fluid.Shore, fluid.ShoreWander, fluid.Seed).Select(cell => (cell.X, cell.Z)),
+                FluidBed.BasinShoreCells(flooded[at], fluid.Shore, fluid.ShoreWander, fluid.Seed),
                 laid[at], sampled, dryOnly: true);
 
         return new PlacedCopies(laid.Sum(cells => cells.Count), laid);
     }
 
     private static void Beach(DressingSite site, Laying laying, FluidProp fluid, GroundClaims.LayerClaims claims, PieceId piece, Frame carry,
-        IEnumerable<(int X, int Z)> shore, List<(int X, int Z)> covered, Fold sampled, bool dryOnly = false)
+        IEnumerable<Column> shore, List<Column> covered, Fold sampled, bool dryOnly = false)
     {
         var ground = site.Context.GroundFor(fluid);
         foreach (var cell in shore)
@@ -206,7 +206,7 @@ public static class FluidOperations
         {
             var lip = wet.Surface - 1;
             if (laying.GetBlock(cell.X, lip, cell.Z).Id != Blocks.StationaryWater) continue;
-            foreach (var (x, z) in ((Column)cell).Beside())
+            foreach (var (x, z) in cell.Beside())
             {
                 if (context.SurfaceTop.ContainsKey((x, z))) continue;
                 for (var y = lip; y >= water.FallFloor && laying.GetBlock(x, y, z).Id == Blocks.Air; y--)

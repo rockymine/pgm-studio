@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 namespace PgmStudio.Build.Painting;
 
@@ -6,9 +7,8 @@ namespace PgmStudio.Build.Painting;
 /// theme show one surface.</summary>
 public readonly record struct SurfaceChoice(TerrainBucket Bucket, PaintRule? Rule, TerrainMaterial Material);
 
-/// <summary>One column as the patch floor reads it: its choice, the theme it paints with, the cell its orbit folds
-/// to, and whether a rule held to a place or a modifier decided it.</summary>
-public readonly record struct PatchColumn(SurfaceChoice Choice, TerrainTheme Theme, (int X, int Z) Fold, bool Held);
+/// <summary>One column as the patch floor reads it, <paramref name="Fold"/> the cell its orbit folds to.</summary>
+public readonly record struct PatchColumn(SurfaceChoice Choice, TerrainTheme Theme, Column Fold, bool Held);
 
 /// <summary>
 /// The patch floor: a connected patch of one surface smaller
@@ -17,20 +17,16 @@ public readonly record struct PatchColumn(SurfaceChoice Choice, TerrainTheme The
 /// </summary>
 public static class SurfacePatches
 {
-    /// <summary>The choice each column of a dropped patch takes. A patch is the 4-connected columns of one theme and
-    /// one choice; it takes the choice most of its bordering columns hold among those of its theme and bucket in
-    /// patches that are kept, ties going to the choice whose bordering column folds to the least cell, so every
-    /// image of a symmetric board settles alike. A column a held rule decided is never part of a patch and never
-    /// what one takes; a patch with no such neighbour keeps its own surface.</summary>
-    public static IReadOnlyDictionary<(int X, int Z), SurfaceChoice> Settle(
-        IReadOnlyDictionary<(int X, int Z), PatchColumn> columns)
+    /// <summary>The choice each column of a dropped patch takes: the one most of its kept bordering columns hold.</summary>
+    public static IReadOnlyDictionary<Column, SurfaceChoice> Settle(
+        IReadOnlyDictionary<Column, PatchColumn> columns)
     {
-        var patchOf = new Dictionary<(int X, int Z), int>(columns.Count);
-        var patches = new List<List<(int X, int Z)>>();
+        var patchOf = new Dictionary<Column, int>(columns.Count);
+        var patches = new List<List<Column>>();
         foreach (var (start, column) in columns)
         {
             if (column.Held || patchOf.ContainsKey(start)) continue;
-            var patch = new List<(int X, int Z)> { start };
+            var patch = new List<Column> { start };
             patchOf[start] = patches.Count;
             for (var i = 0; i < patch.Count; i++)
                 foreach (var next in Neighbours(patch[i]))
@@ -44,13 +40,13 @@ public static class SurfacePatches
         }
 
         var dropped = patches.Select(patch => patch.Count < Floor(columns[patch[0]].Theme)).ToArray();
-        var settled = new Dictionary<(int X, int Z), SurfaceChoice>();
+        var settled = new Dictionary<Column, SurfaceChoice>();
         for (var index = 0; index < patches.Count; index++)
         {
             if (!dropped[index]) continue;
             var own = columns[patches[index][0]];
-            var tally = new List<(SurfaceChoice Choice, int Count, (int X, int Z) Least)>();
-            var seen = new HashSet<(int X, int Z)>();
+            var tally = new List<(SurfaceChoice Choice, int Count, Column Least)>();
+            var seen = new HashSet<Column>();
             foreach (var cell in patches[index])
                 foreach (var next in Neighbours(cell))
                 {
@@ -74,10 +70,10 @@ public static class SurfacePatches
     private static bool SamePatch(PatchColumn one, PatchColumn other) =>
         one.Choice.Equals(other.Choice) && one.Theme.Equals(other.Theme);
 
-    private static (int X, int Z) Least((int X, int Z) one, (int X, int Z) other) =>
+    private static Column Least(Column one, Column other) =>
         one.X < other.X || (one.X == other.X && one.Z <= other.Z) ? one : other;
 
-    private static IEnumerable<(int X, int Z)> Neighbours((int X, int Z) cell)
+    private static IEnumerable<Column> Neighbours(Column cell)
     {
         yield return (cell.X + 1, cell.Z);
         yield return (cell.X - 1, cell.Z);

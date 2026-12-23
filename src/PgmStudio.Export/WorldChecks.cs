@@ -45,16 +45,16 @@ public static class WorldChecks
                     $"monument '{name}' has {bare.Count} of the {plate.Width * plate.Depth} blocks of its plate at y "
                     + $"{plate.MinY} without bedrock, first at ({bare[0].X}, {plate.MinY}, {bare[0].Z})",
                     Severity: null, Field: "destroyables", Subjects: [name],
-                    Measured: new Measurement(bare.Count, High: 0)) { Blocks = FoundBlocks.Of(bare) };
+                    Measured: new Measurement(bare.Count, High: 0)) { Blocks = FoundBlocks.Of([.. bare]) };
             if (hollow.Count > 0)
                 yield return new Finding(LayoutRules.MonumentPlatform,
                     $"monument '{name}' stands on ground thinner than {GoalRecipes.PlateDepth + 1} courses over its plate: "
                     + $"{Wording.Count(hollow.Count, "block")} of air or fluid under it, first at ({hollow[0].X}, {hollow[0].Y}, {hollow[0].Z})",
                     Severity: null, Field: "destroyables", Subjects: [name],
-                    Measured: new Measurement(hollow.Count, High: 0)) { Blocks = FoundBlocks.Of(hollow) };
+                    Measured: new Measurement(hollow.Count, High: 0)) { Blocks = FoundBlocks.Of([.. hollow]) };
         }
 
-        static List<(int X, int Y, int Z)> Placed(VoxelWorld world, BlockCuboid box, Func<BlockRead, bool> matches) =>
+        static List<BlockPlace> Placed(VoxelWorld world, BlockCuboid box, Func<BlockRead, bool> matches) =>
             [.. BlockRead.Among(world, box.Blocks(), matches).Select(block => block.At).OrderBy(at => at.X).ThenBy(at => at.Z).ThenBy(at => at.Y)];
     }
 
@@ -131,7 +131,7 @@ public static class WorldChecks
         {
             var lowest = enclosure.Floor.Values.Min();
             var hall = CourseSet.Span(lowest, enclosure.RoofY - 1);
-            var slab = enclosure.Roofed.Select(cell => (cell.X, enclosure.RoofYAt(cell), cell.Z));
+            var slab = enclosure.Roofed.Select(cell => new BlockPlace(cell.X, enclosure.RoofYAt(cell), cell.Z));
             var bare = BlockRead.Among(built.World, Over(enclosure.Bedrock).Concat(slab), block => block.Id != Blocks.Bedrock);
             var open = BlockRead.Among(built.World, Over(enclosure.Fill), block => block.IsAir);
             if (bare.Count == 0 && open.Count == 0) continue;
@@ -144,8 +144,8 @@ public static class WorldChecks
                 + $"({first.X}, {first.Y}, {first.Z})",
                 Severity.Complaint, Subjects: [enclosure.Id], Measured: new Measurement(found.Count, High: 0)) { Blocks = FoundBlocks.Of([.. found]) };
 
-            IEnumerable<(int X, int Y, int Z)> Over(IEnumerable<(int X, int Z)> cells) =>
-                cells.SelectMany(cell => hall.Courses().Select(y => (cell.X, y, cell.Z)));
+            IEnumerable<BlockPlace> Over(IEnumerable<Column> cells) =>
+                cells.SelectMany(cell => hall.Courses().Select(y => new BlockPlace(cell.X, y, cell.Z)));
         }
     }
 }

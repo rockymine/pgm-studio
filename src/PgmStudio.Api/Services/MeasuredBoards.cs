@@ -14,8 +14,8 @@ public static class MeasuredBoards
     public static DebugBoard Coverage(GroundCoverage.Result coverage, string title)
     {
         var area = ColumnRect.FromSize(coverage.MinX, coverage.MinZ, coverage.Width, coverage.Height);
-        var board = new DebugBoard { Title = title, Ground = [area], Tones = new Dictionary<(int X, int Z), int>() };
-        foreach (var held in area.Cells().Zip(coverage.Cells).GroupBy(cell => cell.Second, cell => ((int X, int Z))cell.First)
+        var board = new DebugBoard { Title = title, Ground = [area], Tones = new Dictionary<Column, int>() };
+        foreach (var held in area.Cells().Zip(coverage.Cells).GroupBy(cell => cell.Second, cell => (Column)cell.First)
                      .Where(held => held.Key != GroundCoverage.Void).OrderBy(held => held.Key))
         {
             var name = GroundCoverage.Classes[held.Key];
@@ -33,10 +33,10 @@ public static class MeasuredBoards
     ];
 
     /// <summary>The ground heights of two builds of a board, with the columns that changed coloured by what changed.</summary>
-    public static DebugBoard Changed(WorldDiff world, IReadOnlyDictionary<(int X, int Z), int> before,
-        IReadOnlyDictionary<(int X, int Z), int> after, string title)
+    public static DebugBoard Changed(WorldDiff world, IReadOnlyDictionary<Column, int> before,
+        IReadOnlyDictionary<Column, int> after, string title)
     {
-        var heights = new Dictionary<(int X, int Z), int>(before);
+        var heights = new Dictionary<Column, int>(before);
         foreach (var (cell, top) in after) heights[cell] = top;
         var board = new DebugBoard { Heights = heights, Title = title };
         foreach (var (kind, label, color) in ChangeKinds)

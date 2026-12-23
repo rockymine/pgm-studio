@@ -16,7 +16,7 @@ using PgmStudio.Render.Image;
 namespace PgmStudio.Api.Services;
 
 /// <summary>Columns of a built world that share a name and a colour in a debug picture.</summary>
-public sealed record DebugTone(string Label, string Color, IReadOnlyCollection<(int X, int Z)> Columns);
+public sealed record DebugTone(string Label, string Color, IReadOnlyCollection<Column> Columns);
 
 /// <summary>The ways a debug board colours a built world by the thing seen from above in each column.</summary>
 public static class DebugTones
@@ -65,7 +65,7 @@ public static class DebugTones
     public static IReadOnlyList<DebugTone> Of(BuiltWorld built, string by)
     {
         var record = built.Provenance;
-        var groups = new Dictionary<(string Label, string Color), HashSet<(int X, int Z)>>();
+        var groups = new Dictionary<(string Label, string Color), HashSet<Column>>();
         foreach (var (x, z) in record.Every.Select(entry => entry.Cell).Concat(built.Surface.Keys).Distinct())
         {
             var name = record.TopAt(x, z, held => held.Piece.Kind != PieceKinds.Marker) is not { } top ? ("not recorded", "#ff00ff") : by switch
@@ -80,7 +80,7 @@ public static class DebugTones
         return Ordered(groups);
     }
 
-    private static IReadOnlyList<DebugTone> Ordered(Dictionary<(string Label, string Color), HashSet<(int X, int Z)>> groups) =>
+    private static IReadOnlyList<DebugTone> Ordered(Dictionary<(string Label, string Color), HashSet<Column>> groups) =>
         [.. groups.Select(group => new DebugTone(group.Key.Label, group.Key.Color, group.Value))
             .OrderByDescending(tone => tone.Columns.Count).ThenBy(tone => tone.Label, StringComparer.Ordinal)];
 
@@ -109,9 +109,9 @@ public static class DebugTones
     }
 
     /// <summary>The colour of each column's topmost block, trees and roofs included, in its biome.</summary>
-    public static Dictionary<(int X, int Z), int> TopBlocks(BuiltWorld built)
+    public static Dictionary<Column, int> TopBlocks(BuiltWorld built)
     {
-        var tones = new Dictionary<(int X, int Z), int>();
+        var tones = new Dictionary<Column, int>();
         foreach (var ((x, z), top) in WorldColumns.Tops(built.World)) tones[(x, z)] = BlockColor(built, x, top, z);
         return tones;
     }
@@ -140,7 +140,7 @@ public static class DebugTones
     private const int LevelColor = 0x3f8f5b, SteepColor = 0xd8432f;
 
     /// <summary>The ground in bands of ten degrees from level, the angle a slope band of the paint is picked by.</summary>
-    public static IReadOnlyList<DebugTone> Angled(IReadOnlyDictionary<(int X, int Z), int> surface) =>
+    public static IReadOnlyList<DebugTone> Angled(IReadOnlyDictionary<Column, int> surface) =>
         [.. surface.Keys.GroupBy(cell => SurfaceGradient.Degrees(surface, cell.X, cell.Z) / 10).OrderBy(band => band.Key)
             .Select(band => new DebugTone($"{band.Key * 10} to {band.Key * 10 + 9} degrees",
                 $"#{Raster.Lerp(LevelColor, SteepColor, band.Key / 8.0):x6}", [.. band]))];
