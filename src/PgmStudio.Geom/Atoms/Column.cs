@@ -20,6 +20,9 @@ public readonly record struct Column(int X, int Z) : IComparable<Column>
     /// <summary>The lowest block of this cell, cells being <paramref name="size"/> blocks across.</summary>
     public Column FirstBlock(int size) => new(X * size, Z * size);
 
+    /// <summary>The point in blocks of a point in cells, cells being <paramref name="size"/> blocks across.</summary>
+    public static (double X, double Z) InBlocks(double x, double z, int size) => (x * size, z * size);
+
     /// <summary>The block holding a point of world space: the column holding it, at the course holding its height.</summary>
     public static BlockPlace BlockHolding(double x, double y, double z) =>
         (AxisHolding(x), AxisHolding(y), AxisHolding(z));

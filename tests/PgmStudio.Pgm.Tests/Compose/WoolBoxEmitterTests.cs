@@ -69,7 +69,7 @@ public sealed class WoolBoxEmitterTests
     public async Task The_room_piece_carries_the_room_part_and_wool_room_role()
     {
         var a = ShapeEmitter.Emit(CompoundForm.I, Box.W, Box.H, LaneWidth);
-        var (pieces, marker) = UnitRects.Lay(a, 0, 0, "wool", "wool-room", new BoxRef("wool", TeamRoles.Wool));
+        var (pieces, marker) = UnitRects.Lay(a, default, "wool", "wool-room", new BoxRef("wool", TeamRoles.Wool));
         var room = pieces.Single(p => p.Id == marker!.RectId);
         await Assert.That(room.Part).IsEqualTo(CompoundParts.Room);
         await Assert.That(room.Role).IsEqualTo(PieceRoles.WoolRoom);   // part is distinct from the map role
