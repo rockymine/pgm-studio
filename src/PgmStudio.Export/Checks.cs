@@ -41,15 +41,14 @@ public static class Checks
     public static Findings Run(CheckStation station, object input) =>
         new([.. Each(station, input).SelectMany(asked => asked.Findings)]);
 
-    /// <summary>Ask every check of <paramref name="station"/> that reads <paramref name="input"/>, in order, and
-    /// answer each one's gate with what it raised: what a caller reads to name the gates that refuse.</summary>
+    /// <summary>Every check of <paramref name="station"/> that reads <paramref name="input"/>, in order: its gate
+    /// and what it raised.</summary>
     public static IReadOnlyList<(string Gate, Findings Findings)> Each(CheckStation station, object input) =>
         [.. Registered.Value
             .Where(entry => entry.Station == station && entry.Reads.IsInstanceOfType(input))
             .Select(entry => (entry.Gate, new Findings((IEnumerable<Finding>)entry.Method.Invoke(null, [input])!)))];
 
-    /// <summary>The refusal of every gate among <paramref name="asked"/> that refuses, labelled by their names in the
-    /// order they were asked, or null where none does.</summary>
+    /// <summary>The refusal of every gate among <paramref name="asked"/> that refuses, named by them all, or null.</summary>
     public static Refusal? Refused(IEnumerable<(string Gate, Findings Findings)> asked)
     {
         var refusing = asked.Where(entry => entry.Findings.Refuses).ToList();

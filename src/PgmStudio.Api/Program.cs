@@ -401,7 +401,6 @@ app.UseSwaggerGen(
         c.DocExpansion = "list";
     });
 
-// A request under /api that no route takes is refused like any other, rather than answered with the page below.
 PgmStudio.Api.Endpoints.UnroutedRequest.Map(app);
 
 // SPA fallback: anything not matched by an API route or a static file serves the Blazor host page.

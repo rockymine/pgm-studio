@@ -4,8 +4,8 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Api.Endpoints;
 
-/// <summary>Refuses a request under <c>/api</c> that no route takes: 404 where no route has its path, 405 where one
-/// has the path and not the verb, 415 where the route takes another content type.</summary>
+/// <summary>Refuses a request under <c>/api</c> that no route takes: 404 for its path, 405 for its verb, 415 for its
+/// content type.</summary>
 internal static class UnroutedRequest
 {
     private const string Root = "/api/";

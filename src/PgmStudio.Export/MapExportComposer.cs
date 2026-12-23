@@ -62,7 +62,6 @@ public static class MapExportComposer
                 return BuildAndCompose(doc, Encoding.UTF8.GetString(layoutBytes), intent!, accounts: accounts,
                                        placesJson: placesJson, overrideRefusals: overrideRefusals);
 
-            // An authored map is also walked; one that ships its own world is asked only the checks of its document.
             var gates = new Gates(overrideRefusals);
             gates.Asked(Checks.Each(CheckStation.Xml,
                 new ComposedMap(doc, isIntent && intent is not null ? Standing.Stated(intent) : null, isIntent, isIntent ? banners ?? [] : null,
@@ -70,8 +69,6 @@ public static class MapExportComposer
             gates.Asked(walkChecks ?? []);
             if (gates.Stopped is { } stopped) return stopped;
 
-            // Other maps get plain XML (they already ship a world). Intent maps additionally get the world's
-            // clutter + spawn-ore renewables, both read at scan — never triggering a world scan on export.
             return gates.Past(() => new(null, MapXmlComposer.Compose(doc, isIntent, intent, worldBlocks, resources), null,
                 Remarks: Carried(gates.Raised)));
         }
@@ -131,7 +128,6 @@ public static class MapExportComposer
         bool overrideRefusals = false)
     {
         var gates = new Gates(overrideRefusals);
-        // A build that ended early has no finished world to ask, so only the stored documents are asked beside it.
         if (built.Ended is { } ended)
             return Refuse([(MapCriteria.CannotBePlayed, new Findings(ended.Findings)),
                            .. Drawn(intent, layoutJson, placesJson).Where(asked => asked.Gate == DocumentChecks.PlayGate)]);
@@ -149,9 +145,6 @@ public static class MapExportComposer
         decorate?.Invoke(doc);
         BuilderCredits.Apply(doc, built.Dressing.TreeBuilders, built.Dressing.SchematicBuilders, accounts);
 
-        // The board's play rules refuse here; every other document check rides on the export as a complaint, the way a
-        // rule is raised first. They read the stored documents, so they are asked before a check that may not get
-        // through a map an earlier gate refused.
         gates.Asked([.. Drawn(intent, layoutJson, placesJson)
             .Select(asked => asked.Gate == DocumentChecks.PlayGate ? asked : (asked.Gate, asked.Findings.AsComplaints()))]);
 
@@ -168,8 +161,6 @@ public static class MapExportComposer
         return new(null, sketchXml, built, doc, Carried(gates.Raised));
     }
 
-    /// <summary>Every check of the stored documents, the ones <c>GET /findings</c> answers, so a refusal the sketch
-    /// shows is the refusal that stops its export.</summary>
     private static IReadOnlyList<(string Gate, Findings Findings)> Drawn(MapIntent intent, string? layoutJson, string? placesJson) =>
         Checks.Each(CheckStation.Document, new MapDocuments(intent, layoutJson, placesJson));
 
@@ -185,8 +176,6 @@ public static class MapExportComposer
         return [overridden, .. raised.Select(finding => finding.AsComplaint())];
     }
 
-    /// <summary>What the gates of one export answered. All of them are asked before one stops it, so a refusal names
-    /// every gate that refuses.</summary>
     private sealed class Gates(bool overrideRefusals)
     {
         private readonly List<(string Gate, Findings Findings)> asked = [];

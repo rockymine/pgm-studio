@@ -5,20 +5,8 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Api.Endpoints;
 
-/// <summary>
-/// How every gate in the studio says no.
-///
-/// <para><b>One envelope, whichever gate refused.</b> A refusal carries the gate's short label, one line for a
-/// caller that wants a sentence, and the findings themselves for one that wants to act — so a client rendering
-/// one never has to know which endpoint it came from, and a panel reads the fault without branching on the
-/// route.</para>
-///
-/// <para>A request with <c>?format=text</c> is refused in text (<see cref="Text"/>), whatever its route answers.</para>
-///
-/// <para>The status code stays the gate's own: <b>400</b> for a document that is wrong as posted, <b>409</b>
-/// for one that is well-formed but conflicts with the map's state, <b>422</b> for one that cannot be
-/// processed. That is a fact about the request, not about the fault, so it is the caller's to name.</para>
-/// </summary>
+/// <summary>Writes every refusal of the API in one envelope, as text where the request asks for
+/// <c>format=text</c>.</summary>
 internal static class Refusals
 {
     /// <summary>The refusal body: the gate's label, the findings, and their sentences joined into one line.
@@ -47,8 +35,7 @@ internal static class Refusals
             : http.Response.WriteAsJsonAsync(refusal, ct);
     }
 
-    /// <summary>The refusal as text: the gate's label on the first line, then each finding on a line of its own
-    /// (<see cref="Finding.Line"/>).</summary>
+    /// <summary>The refusal as text: the gate's label, then one <see cref="Finding.Line"/> per finding.</summary>
     public static string Text(RefusalDto refusal) =>
         string.Concat(refusal.Findings.Select(finding => finding.Line).Prepend(refusal.Error).Select(line => line + "\n"));
 
@@ -111,19 +98,8 @@ internal static class Refusals
             [new Finding(RequestRules.StoredUnreadable,
                 $"the stored {what} of the map does not read back")], ct);
 
-    /// <summary>The whole gate in one line: <c>if (await Refusals.StopAsync(…)) return;</c>. True when the
-    /// findings refuse and the response has been written; false when there was nothing to stop for, complaints
-    /// and declines included.
-    ///
-    /// <para>An endpoint asking <c>findings.Count &gt; 0</c> instead is asking the wrong question, and it is
-    /// right only by accident of which gate it happens to be calling: a gate that reports complaints as well as
-    /// refusals answers a non-empty list for a perfectly good document, and the endpoint would refuse it. Only
-    /// the refusals are written, so a complaint never arrives dressed as one.</para>
-    ///
-    /// <para><b>What does not refuse is not the caller's to keep or drop.</b> Complaints, declines and reports are handed to
-    /// <see cref="Complaints"/> here, and the pipeline puts them on whatever success the endpoint goes on to
-    /// answer — so running the gate is the whole of an endpoint's duty, and one that forgets to think about
-    /// complaints reports them anyway.</para></summary>
+    /// <summary>Whether <paramref name="findings"/> refuse, with the refusal written; what does not refuse is added to
+    /// <see cref="Complaints"/>.</summary>
     public static async Task<bool> StopAsync(
         HttpContext http, int status, string error, Findings findings, CancellationToken ct)
     {
