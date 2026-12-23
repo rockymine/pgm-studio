@@ -14,13 +14,22 @@ description: Finish a change to pgm-studio before its pull request. Updates the 
 - A member moved between projects needs a line in `tools/moves.tsv`: the member, file or folder, both projects, and why.
 - `dotnet run --project tools/PgmStudio.CodeCheck -- debts <family>` rewrites a debt list after faults were removed. A
   list only shrinks.
+- A line of a `readings` debt list names in its last column who takes it down. `debts readings` writes `?` for a new line
+  and keeps the owners there are.
 
-## 2. Update the document
+## 2. Name the reading looked at
+
+A block of the world is read through a reading of `PgmStudio.Measures`, by a builder as by a check.
+`dotnet run --project tools/PgmStudio.CodeCheck -- readings` lists them all, each with the question it answers.
+
+Where the change adds a reading, the pull request says which existing one was looked at and why it does not answer.
+
+## 3. Update the document
 
 Search `docs/` for the name of whatever was changed or removed, and correct what is now false. A generation type also
 has a row in `docs/generator/vocabulary.md`. A closed task leaves `BACKLOG.md` (skill `backlog`).
 
-## 3. Run the checks
+## 4. Run the checks
 
 Build first, then run the rest without building again:
 
@@ -40,7 +49,7 @@ dotnet run --no-build --project tests/PgmStudio.<Project>.Tests
 - `dotnet run tools/deriver/figure-check.cs` where a figure in `docs/generator/model.md` or a shape classifier changed.
 - `./tools/db-tests.sh` runs the `Data`, `Import` and `Api` tests, each on its own database. Build nothing meanwhile.
 
-## 4. Open the pull request
+## 5. Open the pull request
 
 Fill in `.github/pull_request_template.md`. The title says what the change does. State every guessed value with its
 range and what it decides, and name any map or spec the change stops from building.
