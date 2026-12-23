@@ -1081,7 +1081,7 @@ static int RunAuthoringFixture(string[] args, string[] corpusRoots)
         var cats = PgmStudio.Pgm.Authoring.RegionCategorizer.Categorize(doc);
         var facets = PgmStudio.Pgm.Authoring.RegionCategorizer.DeriveFacets(doc);
 
-        var split = PgmStudio.Analysis.Region.RegionAuthoringEncoder.EncodeAuthoring(regions, cats, applyRules, null);
+        var split = PgmStudio.Analysis.Region.RegionAuthoringEncoder.EncodeAuthoring(regions, cats, applyRules, RegionFootprint.ReaderOf(doc), null);
         var primitives = (split["primitives"] as List<object?> ?? []).OfType<Dictionary<string, object?>>().ToList();
         var composed = (split["composed"] as List<object?> ?? []).OfType<Dictionary<string, object?>>().ToList();
 

@@ -565,6 +565,7 @@ RectilinearUnion	O8	Exact union of axis-aligned integer rectangles into its boun
 RectilinearUnion.Difference(IReadOnlyList<ColumnRect>,IReadOnlyList<ColumnRect>)	O8	The same outlines for the region the rects cover and the minus rectangles do not — one ring per connected patch of the difference, so a subtraction that splits a patch in two yields a ring each and one that erases it yields none.	
 RectilinearUnion.EnclosedVoids(IReadOnlyList<ColumnRect>,IReadOnlyList<ColumnRect>?)	O8	The ground the union of rects encircles but no rectangle covers — the enclosed voids an Outlines ring states as solid — as disjoint rectangles, in reading order.	
 RectilinearUnion.Outlines(IReadOnlyList<ColumnRect>)	O8	Union the rects (each [minX, minZ, maxX, maxZ], integer, min < max) into its disjoint outer boundary rings — one per connected covered patch, each an open list of [x, z] corner vertices (no repeated close), wound CCW, ordered largest patch first.	
+RectilinearUnion.Rings(Columns)	O8	The rings round each connected part of columns, the outer one first and its holes after it.	
 Reflection	O7	The mirror image across an upright plane facing any way, as a PGM mirror region states one.	
 Reflection.Point(double,double,double,double,double,double)	O7	A point across the plane through (ox, oz) whose normal is (nx, nz); a zero normal leaves it.	
 RegionSpan	A3	The blocks a PGM region's bounds hold, on one axis or over a Rectangle.	

@@ -9,9 +9,6 @@ src/PgmStudio.Analysis/Playability/GroundCoverage.cs	GroundCoverage.DistanceToRe
 src/PgmStudio.Analysis/Playability/GroundCoverage.cs	GroundCoverage.Read	24
 src/PgmStudio.Analysis/Playability/Traversability.cs	Traversability.BarredNear	8
 src/PgmStudio.Analysis/Playability/Traversability.cs	Traversability.WoolSeat	4
-src/PgmStudio.Analysis/Region/RegionGeometry2d.cs	RegionGeometry2d.Box	2
-src/PgmStudio.Analysis/Region/RegionGeometry2d.cs	RegionGeometry2d.HalfPlane	6
-src/PgmStudio.Analysis/Region/RegionGeometry2d.cs	RegionGeometry2d.ToGeometry	6
 src/PgmStudio.Analysis/Suggest/CoreSuggester.cs	CoreSuggester.Describe	2
 src/PgmStudio.Analysis/Suggest/DestroyableSuggester.cs	DestroyableSuggester.Apart	6
 src/PgmStudio.Analysis/Suggest/DestroyableSuggester.cs	DestroyableSuggester.RingHeight	6

@@ -59,7 +59,8 @@ public sealed class FeatureData(PgmDb db, MapArtifactStore artifacts, PgmStudio.
     public async Task<ColumnRect> RegionFrameAsync(long mapId, Dict doc, CancellationToken ct = default) =>
         await ScanFrameAsync(mapId, ct) ?? Editability.RegionBbox(doc, RegionMargin);
 
-    private async Task<ColumnRect?> ScanFrameAsync(long mapId, CancellationToken ct) =>
+    /// <summary>The columns a map's scan covers, or null where it was never scanned.</summary>
+    public async Task<ColumnRect?> ScanFrameAsync(long mapId, CancellationToken ct) =>
         (await MapBboxAsync(mapId, ct))?.bounds is var (minX, minZ, maxX, maxZ)
             ? new ColumnRect((int)minX, (int)minZ, (int)maxX, (int)maxZ) : null;
 
