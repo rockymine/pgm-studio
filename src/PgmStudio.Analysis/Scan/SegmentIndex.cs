@@ -56,15 +56,6 @@ public sealed class SegmentIndex
     /// <summary>Every column a solid block stands in, at any height.</summary>
     public HashSet<Column> OccupiedColumns() => [.. _byCol.Keys];
 
-    /// <summary>The world's column extent, <c>(minX, minZ, maxX, maxZ)</c> inclusive, over every column any
-    /// segment or floor mark holds.</summary>
-    public (int MinX, int MinZ, int MaxX, int MaxZ) Extent()
-    {
-        var columns = _byCol.Keys.Concat(_floorMarks).ToList();
-        return columns.Count == 0 ? (0, 0, -1, -1)
-            : (columns.Min(c => c.X), columns.Min(c => c.Z), columns.Max(c => c.X), columns.Max(c => c.Z));
-    }
-
     /// <summary>The columns <see cref="StandingTops"/> finds a surface in.</summary>
     public HashSet<Column> StandingColumns() => StandingTops().Select(row => new Column(row.x, row.z)).ToHashSet();
 

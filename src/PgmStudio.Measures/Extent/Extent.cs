@@ -125,21 +125,18 @@ public static class Extent
     /// <summary>The columns of <paramref name="world"/> and <paramref name="zone"/> as the front reads them.</summary>
     public static ZoneFront.Grid GridOf(VoxelWorld world, WorldProvenance record, IReadOnlySet<Column> zone, int floor = 0)
     {
-        var chunks = world.ChunkCoords.ToList();
-        var xs = chunks.SelectMany(chunk => new[] { chunk.Cx * 16, chunk.Cx * 16 + 15 }).Concat(zone.Select(cell => cell.X)).ToList();
-        var zs = chunks.SelectMany(chunk => new[] { chunk.Cz * 16, chunk.Cz * 16 + 15 }).Concat(zone.Select(cell => cell.Z)).ToList();
-        if (xs.Count == 0) return new ZoneFront.Grid(0, 0, 0, 0, [], []);
-        int minX = xs.Min(), minZ = zs.Min(), width = xs.Max() - minX + 1, height = zs.Max() - minZ + 1;
-        var isVoid = new bool[width * height];
-        var inZone = new bool[width * height];
-        for (var row = 0; row < height; row++)
-            for (var column = 0; column < width; column++)
-            {
-                var index = row * width + column;
-                isVoid[index] = Void(world, record, minX + column, minZ + row, floor);
-                inZone[index] = zone.Contains((minX + column, minZ + row));
-            }
-        return new ZoneFront.Grid(minX, minZ, width, height, isVoid, inZone);
+        var frame = (world.ChunkBounds is { } chunks ? ColumnRect.FromLast(chunks.MinX, chunks.MinZ, chunks.MaxX, chunks.MaxZ) : default)
+            .Around(zone.Count == 0 ? default : ColumnRect.Around(zone));
+        if (frame.IsEmpty) return new ZoneFront.Grid(0, 0, 0, 0, [], []);
+        var isVoid = new bool[frame.Area];
+        var inZone = new bool[frame.Area];
+        foreach (var column in frame.Cells())
+        {
+            var index = frame.IndexOf(column);
+            isVoid[index] = Void(world, record, column.X, column.Z, floor);
+            inZone[index] = zone.Contains(column);
+        }
+        return new ZoneFront.Grid(frame.MinX, frame.MinZ, frame.Width, frame.Depth, isVoid, inZone);
     }
 
     /// <summary>The columns a player may cross: ground, the build zone, and every void they enclose.</summary>
@@ -159,7 +156,7 @@ public static class Extent
     private static Columns Matching(ZoneFront.Grid grid, Func<int, bool> counts)
     {
         var frame = ColumnRect.FromSize(grid.MinX, grid.MinZ, grid.Width, grid.Height);
-        return Columns.Where(frame, column => counts((column.Z - frame.MinZ) * frame.Width + column.X - frame.MinX));
+        return Columns.Where(frame, column => counts(frame.IndexOf(column)));
     }
 
     /// <summary>How many blocks of the box the <c>;</c> separated match <paramref name="materials"/> selects.</summary>
@@ -175,16 +172,8 @@ public static class Extent
         var inset = Inset(land);
         return
         [
-            .. line.Select(station =>
-            {
-                var widest = 0;
-                for (var acrossX = -reach; acrossX <= reach; acrossX++)
-                    for (var acrossZ = -reach; acrossZ <= reach; acrossZ++)
-                        if (inset.TryGetValue((station.X + acrossX, station.Z + acrossZ), out var depth)
-                            && Math.Max(Math.Abs(acrossX), Math.Abs(acrossZ)) <= depth - 1)
-                            widest = Math.Max(widest, 2 * depth - 1);
-                return widest;
-            }),
+            .. line.Select(station => station.Within(reach).Cells()
+                .Select(middle => inset.TryGetValue(middle, out var depth) && station.StepsTo(middle) < depth ? 2 * depth - 1 : 0).Max()),
         ];
     }
 

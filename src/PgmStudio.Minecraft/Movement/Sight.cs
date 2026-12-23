@@ -18,35 +18,19 @@ public static class Sight
     /// <summary>The game's default field of view, in degrees across.</summary>
     public const double FieldOfView = 70;
 
-    /// <summary>The eye of a player standing on the block whose top course is <paramref name="floorY"/> - 1, in
-    /// column <paramref name="x"/>, <paramref name="z"/>: the middle of the column, <see cref="EyeHeight"/> over
-    /// the course the player stands in.</summary>
-    public static Vec3 EyeAt(int x, int floorY, int z) => new(x + 0.5, floorY + EyeHeight, z + 0.5);
-
-    /// <summary>The middle of <paramref name="box"/>, the point an eye looks at to see it.</summary>
-    public static Vec3 Middle(BlockCuboid box) =>
-        new((box.MinX + box.MaxX) / 2.0, (box.MinY + box.MaxY) / 2.0, (box.MinZ + box.MaxZ) / 2.0);
+    /// <summary>The eye of a player standing in a column, with <paramref name="floorY"/> the course their feet are in.</summary>
+    public static Vec3 EyeAt(int x, int floorY, int z) => new Column(x, z).At(floorY + EyeHeight);
 
     /// <summary>The first sight-stopping block between <paramref name="eye"/> and the middle of <paramref name="target"/>, or null.</summary>
     public static BlockPlace? FirstBlocker(Vec3 eye, BlockCuboid target, Func<int, int, int, bool> stopsSight) =>
-        FirstBlocker(eye, Middle(target), stopsSight, target);
+        FirstBlocker(eye, target.Middle(), stopsSight, target);
 
     /// <summary>The first sight-stopping block on the line, or null; the line ends where it enters <paramref name="arrive"/>.</summary>
     public static BlockPlace? FirstBlocker(Vec3 eye, Vec3 to, Func<int, int, int, bool> stopsSight,
         BlockCuboid? arrive = null)
     {
-        var delta = to - eye;
-        var (x, y, z) = Column.BlockHolding(eye.X, eye.Y, eye.Z);
-        var (endX, endY, endZ) = Column.BlockHolding(to.X, to.Y, to.Z);
-        var (stepX, nextX, crossX) = Axis(eye.X, delta.X);
-        var (stepY, nextY, crossY) = Axis(eye.Y, delta.Y);
-        var (stepZ, nextZ, crossZ) = Axis(eye.Z, delta.Z);
-        var steps = Math.Abs(endX - x) + Math.Abs(endY - y) + Math.Abs(endZ - z);
-        for (var taken = 0; taken < steps; taken++)
+        foreach (var (x, y, z) in eye.BlocksTo(to))
         {
-            if (nextX <= nextY && nextX <= nextZ) { x += stepX; nextX += crossX; }
-            else if (nextY <= nextZ) { y += stepY; nextY += crossY; }
-            else { z += stepZ; nextZ += crossZ; }
             if (arrive is { } box && box.Contains(x, y, z)) return null;
             if (stopsSight(x, y, z)) return (x, y, z);
         }
@@ -76,7 +60,7 @@ public static class Sight
     {
         var run = Walk.Run(places, blocksPerCell);
         var total = Math.Max(run[^1], 0.01);
-        var middle = Middle(target);
+        var middle = target.Middle();
         for (var i = 0; i < places.Count; i++)
         {
             var eye = EyeAt(places[i].X, places[i].Y, places[i].Z);
@@ -86,15 +70,5 @@ public static class Sight
             var blocker = FirstBlocker(eye, target, stopsSight);
             yield return new Glance(places[i], run[i] / total, facing, blocker, blocker is null && InView(eye, middle, facing));
         }
-    }
-
-    /// <summary>One axis of the walk along the line: which way it steps, how far along the line its first block
-    /// boundary lies, and how far along the line one whole block is, each as a share of the line.</summary>
-    private static (int Step, double Next, double Cross) Axis(double start, double delta)
-    {
-        if (delta == 0) return (0, double.PositiveInfinity, double.PositiveInfinity);
-        var step = delta > 0 ? 1 : -1;
-        var boundary = delta > 0 ? Math.Floor(start) + 1 : Math.Floor(start);
-        return (step, (boundary - start) / delta, Math.Abs(1 / delta));
     }
 }

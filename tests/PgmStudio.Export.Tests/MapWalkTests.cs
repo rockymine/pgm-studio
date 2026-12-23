@@ -49,7 +49,7 @@ public sealed class MapWalkTests
     {
         var asked = Checks.Each(CheckStation.Walk, Walked(TwoIslands));
 
-        await Assert.That(Checks.FirstRefusing(asked)?.Gate).IsEqualTo("the map cannot be played");
+        await Assert.That(Checks.Refused(asked)?.Error).IsEqualTo("the map cannot be played");
         await Assert.That(asked.Where(entry => entry.Gate != "the map cannot be played")
             .SelectMany(entry => entry.Findings).Any(finding => finding.Rule == ExportRules.NotTraversable)).IsFalse();
     }

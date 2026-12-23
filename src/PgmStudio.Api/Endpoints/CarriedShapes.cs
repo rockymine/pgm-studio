@@ -11,7 +11,7 @@ using PgmStudio.Build.Houses;
 using PgmStudio.Build.Painting;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
-using PgmStudio.Build.Composition.Boards;
+using PgmStudio.Export.Authors;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Sketch;
 using PgmStudio.Build.Lay;

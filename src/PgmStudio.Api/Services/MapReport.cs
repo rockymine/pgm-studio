@@ -121,17 +121,17 @@ internal sealed class MapReport(
         if (extent is { } box)
         {
             var every = Math.Clamp(
-                (int)Math.Ceiling(Math.Max(box.MaxX - box.MinX, box.MaxZ - box.MinZ) / (double)SectionWidth), 1, 8);
-            reads.Add(Section(read, SectionAxis.AlongX, box.MinX, box.MaxX, (box.MinZ + box.MaxZ) / 2, every));
-            reads.Add(Section(read, SectionAxis.AlongZ, box.MinZ, box.MaxZ, (box.MinX + box.MaxX) / 2, every));
+                (int)Math.Ceiling((box.LongSide - 1) / (double)SectionWidth), 1, 8);
+            reads.Add(Section(read, SectionAxis.AlongX, box.MinX, box.LastX, (box.MinZ + box.LastZ) / 2, every));
+            reads.Add(Section(read, SectionAxis.AlongZ, box.MinZ, box.LastZ, (box.MinX + box.LastX) / 2, every));
 
             foreach (var (name, thing) in Things(built, layout))
             {
-                var (centreX, centreZ) = ((thing.MinX + thing.MaxX) / 2, (thing.MinZ + thing.MaxZ) / 2);
+                var (centreX, centreZ) = ((thing.MinX + thing.LastX) / 2, (thing.MinZ + thing.LastZ) / 2);
                 reads.Add(TransectRead($"transect {name} along x", read, box,
-                    (thing.MinX - Overshoot, centreZ), (thing.MaxX + Overshoot, centreZ)));
+                    (thing.MinX - Overshoot, centreZ), (thing.LastX + Overshoot, centreZ)));
                 reads.Add(TransectRead($"transect {name} along z", read, box,
-                    (centreX, thing.MinZ - Overshoot), (centreX, thing.MaxZ + Overshoot)));
+                    (centreX, thing.MinZ - Overshoot), (centreX, thing.LastZ + Overshoot)));
             }
         }
 
@@ -267,7 +267,7 @@ internal sealed class MapReport(
                 SketchLayer.GroundId, axis, from, to, at, null, null, 0, every));
     }
 
-    private static MapReportReadDto TransectRead(string name, BuiltRead read, (int MinX, int MinZ, int MaxX, int MaxZ) box,
+    private static MapReportReadDto TransectRead(string name, BuiltRead read, ColumnRect box,
                                                 Column start, Column end)
     {
         List<Column> points = [Within(start, box), Within(end, box)];
@@ -277,8 +277,8 @@ internal sealed class MapReport(
                 read.Built.Columns, points, 1, Beside), points, 1, Beside));
     }
 
-    private static Column Within(Column point, (int MinX, int MinZ, int MaxX, int MaxZ) box) =>
-        (Math.Clamp(point.X, box.MinX, box.MaxX), Math.Clamp(point.Z, box.MinZ, box.MaxZ));
+    private static Column Within(Column point, ColumnRect box) =>
+        (Math.Clamp(point.X, box.MinX, box.LastX), Math.Clamp(point.Z, box.MinZ, box.LastZ));
 
     private static string? Seats(BuiltWorld built, ClaimRaster.Grid claims, string kind, int width, int depth)
     {
@@ -288,54 +288,39 @@ internal sealed class MapReport(
             ClaimRaster.Seat(claims, kind, standoff, width, depth, level, SurfaceSoil.Of(built, width, depth)));
     }
 
-    private static (int MinX, int MinZ, int MaxX, int MaxZ)? Extent(IReadOnlyDictionary<Column, int> surface) =>
-        surface.Count == 0 ? null : Last(ColumnRect.Around(surface.Keys));
+    private static ColumnRect? Extent(IReadOnlyDictionary<Column, int> surface) =>
+        surface.Count == 0 ? null : ColumnRect.Around(surface.Keys);
 
-    /// <summary>Every thing on the board a transect is worth taking through, by the box it stands in: the
-    /// spawns and the goals as the build placed them, every house, fluid and boulder the dressing placed — its
-    /// authored image, the others being the same thing turned — and every thing.</summary>
-    private static IEnumerable<(string Name, (int MinX, int MinZ, int MaxX, int MaxZ) Box)> Things(
-        BuiltWorld built, SketchLayout? layout)
+    private static IEnumerable<(string Name, ColumnRect Box)> Things(BuiltWorld built, SketchLayout? layout)
     {
         var (intent, standing) = (built.Intent, built.Standing);
         foreach (var (spawn, index) in intent.Spawns.Select((spawn, index) => (spawn, index)))
             yield return ($"spawn-{index}", (spawn.House?.Bounds ?? standing.ProtectionOf(spawn).Bounds()) is { } room
-                ? Box(room) : Around(standing.PointOf(spawn), 6));
+                ? RegionSpan.Blocks(room) : Around(standing.PointOf(spawn), 6));
         foreach (var (wool, index) in (intent.Wools ?? []).Select((wool, index) => (wool, index)))
             yield return ($"wool-{index}", Around(standing.PointOf(wool), 4));
         foreach (var (goal, index) in (intent.Destroyables ?? []).Select((goal, index) => (goal, index)))
-            yield return ($"destroyable-{index}", standing.BoxOf(goal) is { } stamped ? Box(stamped) : Around(goal.Anchor, 4));
+            yield return ($"destroyable-{index}", standing.BoxOf(goal) is { } stamped ? stamped.Footprint : Around(goal.Anchor, 4));
         foreach (var (core, index) in (intent.Cores ?? []).Select((core, index) => (core, index)))
-            yield return ($"core-{index}", standing.BoxOf(core) is { } stamped ? Box(stamped) : Around(core.Anchor, 4));
+            yield return ($"core-{index}", standing.BoxOf(core) is { } stamped ? stamped.Footprint : Around(core.Anchor, 4));
         foreach (var (point, index) in (intent.ControlPoints ?? []).Select((point, index) => (point, index)))
-            yield return ($"point-{index}", standing.PadOf(point) is { } pad ? Box(pad) : Around(point.Anchor, 4));
+            yield return ($"point-{index}", standing.PadOf(point) is { } pad ? pad.Footprint : Around(point.Anchor, 4));
 
         foreach (var claim in built.Dressing.Placements.Where(claim =>
                      claim.Piece.Image == 0 && claim.Cells.Count > 0
                      && claim.Piece.Kind is PieceKinds.House or PieceKinds.Fluid or PieceKinds.Boulder))
             yield return ($"{claim.Piece.Kind} {claim.Piece.Unit}",
-                Last(ColumnRect.Around(claim.Cells)));
+                ColumnRect.Around(claim.Cells));
 
         var thingOf = SketchLayout.Stack(layout).Where(layer => layer.OfThing && layer.Id is { Length: > 0 })
                                                 .ToDictionary(layer => layer.Id!, layer => layer.Thing!, StringComparer.Ordinal);
         foreach (var thing in (built.Columns ?? []).Where(segment => thingOf.ContainsKey(segment.Layer))
                                                    .GroupBy(segment => thingOf[segment.Layer]))
             yield return ($"thing {thing.Key}",
-                Last(ColumnRect.Around(thing.Select(segment => new Column(segment.X, segment.Z)))));
+                ColumnRect.Around(thing.Select(segment => new Column(segment.X, segment.Z))));
     }
 
-    private static (int MinX, int MinZ, int MaxX, int MaxZ) Box(Rectangle rect) => Last(RegionSpan.Blocks(rect));
-
-    private static (int MinX, int MinZ, int MaxX, int MaxZ) Last(ColumnRect columns) =>
-        (columns.MinX, columns.MinZ, columns.LastX, columns.LastZ);
-
-    private static (int MinX, int MinZ, int MaxX, int MaxZ) Box(BlockCuboid box) => (box.MinX, box.MinZ, box.LastX, box.LastZ);
-
-    private static (int MinX, int MinZ, int MaxX, int MaxZ) Around(Pt point, int reach)
-    {
-        var (x, z) = Column.Holding(point.X, point.Z);
-        return (x - reach, z - reach, x + reach, z + reach);
-    }
+    private static ColumnRect Around(Pt point, int reach) => ColumnRect.Around([Column.Holding(point.X, point.Z)]).Grown(reach);
 
     /// <summary>A walk from every spawn to every goal, each the reading <c>walk</c> answers for the same two
     /// ends, with its worst step. An end that names a storey is walked to that storey's floor, so a route to a
@@ -399,7 +384,7 @@ internal sealed class MapReport(
     /// which is drawn under the eye's own turn.</summary>
     private sealed record Picture(string Name, string Route, Func<byte[]?>? Draw, EyeAim? Eye = null);
 
-    private static List<Picture> Pictures(BuiltRead read, string layoutJson, (int MinX, int MinZ, int MaxX, int MaxZ)? extent,
+    private static List<Picture> Pictures(BuiltRead read, string layoutJson, ColumnRect? extent,
                                           bool roomWorthAnXRay, GroundCoverage.Result? coverage,
                                           List<WorldView> stored)
     {
@@ -426,7 +411,7 @@ internal sealed class MapReport(
             named.Add(Board(name, words));
         if (extent is { } box)
         {
-            var (middleX, middleZ) = ((box.MinX + box.MaxX) / 2, (box.MinZ + box.MaxZ) / 2);
+            var (middleX, middleZ) = ((box.MinX + box.LastX) / 2, (box.MinZ + box.LastZ) / 2);
             named.Add(Board($"cut along x at z {middleZ}", Invariant($"cut=z:{middleZ}&tone=blocks")));
             named.Add(Board($"cut along z at x {middleX}", Invariant($"cut=x:{middleX}&tone=blocks")));
         }

@@ -37,6 +37,7 @@ BlockCuboid.LastZ	A2	Its last block north–south.
 BlockCuboid.MaxX	A2	One past its east edge.	
 BlockCuboid.MaxY	A2	One past its ceiling.	
 BlockCuboid.MaxZ	A2	One past its south edge.	
+BlockCuboid.Middle()	A2	The point in the middle of the volume.	
 BlockCuboid.MinX	A2	Its west edge, the first block.	
 BlockCuboid.MinY	A2	Its floor, the first block.	
 BlockCuboid.MinZ	A2	Its north edge, the first block.	
@@ -84,6 +85,7 @@ Centerline.Even(IReadOnlyList<double[]>,int)	O8	The line as steps parts of equal
 Centerline.Of(IReadOnlyList<double[]>)	O8	The drawn points as the dense curve.	
 Centerline.SmoothSamples	O8	Curve samples per drawn segment.	
 Column	A4	One block column of the world: every block at X, Z whatever its height.	
+Column.At(double)	A4	The point at the middle of the column at height.	
 Column.AxisHolding(double)	A4	The block on one axis whose span from its corner to one past it holds at.	
 Column.Beside(Neighbours)	A4	The four columns that share an edge with this one.	
 Column.BlockHolding(double,double,double)	A4	The block holding a point of world space: the column holding it, at the course holding its height.	
@@ -94,11 +96,14 @@ Column.FirstBlock(int)	A4	The lowest block of this cell, cells being size blocks
 Column.Holding(double,double)	A4	The column holding a point, the block PGM reads a location as standing in.	
 Column.InBlocks(double,double,int)	A4	The point in blocks of a point in cells, cells being size blocks across.	
 Column.NearestWithin(int,Func<Column,bool>)	A4	The nearest column holds answers true for, searched outward in square rings from this one (ring 0 is the column itself) up to rings; null where none within holds.	
+Column.OffsetTo(Column)	A4	The move from this column to other, as Shifted takes it.	
 Column.OnHalves(double,double)	A4	The nearest point on the half block grid of edges and middles, a tie going away from zero.	
+Column.PassedTo(Column)	A4	The columns a straight line to the middle of other passes, read three times a step, both ends left out.	
 Column.Shifted(int,int)	A4	This column moved by dx and dz.	
 Column.Steps(Neighbours)	A4	The offsets a step to a neighbour takes: edges first, then corners.	
 Column.StepsTo(Column)	A4	The fewest steps from this column to other, diagonal steps allowed: the larger of the two axis spans, so a column beside or on a corner is one step away and the column itself none.	
 Column.Toward(Side,int)	A4	The column that many steps from this one the way side faces.	
+Column.Within(int)	A4	The square of columns at most steps steps from this one, diagonal steps allowed.	
 Column.implicit((intX,intZ))	A4		geom-manifest,geom-twin
 Column.implicit(Column)	A4		geom-manifest,geom-twin
 ColumnRect	A2	An axis-aligned rectangle of block columns, as a PGM rectangle is: unbounded in height, min inclusive and max exclusive, so its columns are MinX ≤ x < MaxX and MinZ ≤ z < MaxZ and at whole-block bounds its four numbers are the ones a map.xml states.	
@@ -111,6 +116,7 @@ ColumnRect.At(int)	A2	The column at a place counted as IndexOf counts it.
 ColumnRect.Box(int,int)	A2	The blocks of this rect from minY to maxY, both included, as a BlockCuboid, which ends one past its last block.	
 ColumnRect.Between(ColumnRect)	A2	The columns between two rectangles that face each other, over the run both sides share, or null.	
 ColumnRect.Cells()	A2	Every column it holds, row by row.	
+ColumnRect.CellsAlongZ()	A2	Every column it holds, one line along z after the other.	
 ColumnRect.CenterX	A2		geom-manifest
 ColumnRect.CenterZ	A2		geom-manifest
 ColumnRect.Centre	A2	Its middle column, the lower of the two middle columns along a side of even span.	
@@ -241,7 +247,6 @@ Fold.Image(ColumnRect,int)	O7	Where the k-th image carries a rectangle of column
 Fold.Image(Columns,int)	O7	The k-th image of a set of columns.	
 Fold.Image(Rectangle,int)	O7	The k-th image of a rectangle whose bounds are positions, unrounded.	
 Fold.ImageCell(int,int,int)	O7	The k-th image of a cell, as a cell.	
-Fold.ImageCellRect(int,int,int,int,int)	O7	The k-th image of an inclusive rectangle of cells.	
 Fold.ImageEdge(int[],int)	O7	The edge an edge lands on, each named by the vertex it leaves.	
 Fold.ImageRing(IReadOnlyList<double[]>,int)	O7	The k-th image of a drawn outline, point by point.	
 Fold.ImageTurn(int)	O7	The turn that carries the authored unit onto the k-th image.	
@@ -551,9 +556,9 @@ Rectangle.Spanning(double,double,double,double)	A3	The bounds between two corner
 Rectangle.Width	A3	How far it reaches along x.	
 Rectangle.implicit(ColumnRect)	A3	The bounds of a rectangle of columns, the same numbers.	
 RectilinearUnion	O8	Exact union of axis-aligned integer rectangles into its boundary rings.	geom-direction
-RectilinearUnion.Difference(IReadOnlyList<(intMinX,intMinZ,intMaxX,intMaxZ)>,IReadOnlyList<(intMinX,intMinZ,intMaxX,intMaxZ)>)	O8	The same outlines for the region the rects cover and the minus rectangles do not — one ring per connected patch of the difference, so a subtraction that splits a patch in two yields a ring each and one that erases it yields none.	
-RectilinearUnion.EnclosedVoids(IReadOnlyList<(intMinX,intMinZ,intMaxX,intMaxZ)>,IReadOnlyList<(intMinX,intMinZ,intMaxX,intMaxZ)>?)	O8	The ground the union of rects encircles but no rectangle covers — the enclosed voids an Outlines ring states as solid — as disjoint rectangles, in reading order.	
-RectilinearUnion.Outlines(IReadOnlyList<(intMinX,intMinZ,intMaxX,intMaxZ)>)	O8	Union the rects (each [minX, minZ, maxX, maxZ], integer, min < max) into its disjoint outer boundary rings — one per connected covered patch, each an open list of [x, z] corner vertices (no repeated close), wound CCW, ordered largest patch first.	
+RectilinearUnion.Difference(IReadOnlyList<ColumnRect>,IReadOnlyList<ColumnRect>)	O8	The same outlines for the region the rects cover and the minus rectangles do not — one ring per connected patch of the difference, so a subtraction that splits a patch in two yields a ring each and one that erases it yields none.	
+RectilinearUnion.EnclosedVoids(IReadOnlyList<ColumnRect>,IReadOnlyList<ColumnRect>?)	O8	The ground the union of rects encircles but no rectangle covers — the enclosed voids an Outlines ring states as solid — as disjoint rectangles, in reading order.	
+RectilinearUnion.Outlines(IReadOnlyList<ColumnRect>)	O8	Union the rects (each [minX, minZ, maxX, maxZ], integer, min < max) into its disjoint outer boundary rings — one per connected covered patch, each an open list of [x, z] corner vertices (no repeated close), wound CCW, ordered largest patch first.	
 Reflection	O7	The mirror image across an upright plane facing any way, as a PGM mirror region states one.	
 Reflection.Point(double,double,double,double,double,double)	O7	A point across the plane through (ox, oz) whose normal is (nx, nz); a zero normal leaves it.	
 RegionSpan	A3	The blocks a PGM region's bounds hold, on one axis or over a Rectangle.	
@@ -782,6 +787,7 @@ UndersideSpec.Seed	out	The noise row, so the underside is the same on every buil
 UndersideSpec.Sheer	out	Ids of shapes on the layer whose outline beside open air is a sheer side: the cells nearest it hang Underside.SheerEdge blocks and Underside.SheerTaper more per block inward, a face that drops far before it narrows.	
 UndersideSpec.Taper	out	Blocks of extra depth per block inward from the rim.	
 Vec3	A9	A point or direction in continuous world space.	
+Vec3.BlocksTo(Vec3)	A9	Every block a straight line from here to to passes through, in order, the block holding this point left out.	
 Vec3.Beside(Vec3,double)	A9	Whether another point lies less than reach away along x and along z, at any height.	
 Vec3.Dot(Vec3)	A9	How far this reaches along a direction of unit length.	
 Vec3.Length	A9		geom-manifest

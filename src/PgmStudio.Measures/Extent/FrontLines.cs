@@ -40,8 +40,8 @@ public static class FrontLines
 
         bool Ahead(BoardRegion other)
         {
-            var (from, to) = (front.Edges[0].Inside, other.Edges[0].Inside);
-            return side.Lean((to.X - from.X, to.Z - from.Z)) > 0 && Rows(other, side.Opposite()).Count(rows.Contains) >= rows.Count * LeastFaced;
+            Column from = front.Edges[0].Inside;
+            return side.Lean(from.OffsetTo(other.Edges[0].Inside)) > 0 && Rows(other, side.Opposite()).Count(rows.Contains) >= rows.Count * LeastFaced;
         }
     }
 

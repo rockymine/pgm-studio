@@ -60,15 +60,15 @@ public static class StagedWorld
             spawn ??= (built.SpawnX, built.SpawnY, built.SpawnZ);
 
             var signs = Signs(copies.Count, stage);
-            var labelX = (bounds.MinX + bounds.MaxX) / 2 + offset - (signs.Count - 1) / 2;
-            var labelZ = bounds.MaxZ + 2;
+            var labelX = (bounds.MinX + bounds.LastX) / 2 + offset - (signs.Count - 1) / 2;
+            var labelZ = bounds.MaxZ + 1;
             var middle = (signs.Count - 1) / 2;
             Placer.Place(world, new WorldProvenance(), new Stamp(
             [
                 StampPart.Of(StampParts.Holders, Enumerable.Range(0, signs.Count).Select(i => new BlockPlace(i - middle, 0, 0)), Blocks.Bedrock),
                 SignRecipe.OnWalls(StampParts.Signs, [.. signs.Select((lines, i) => new WallSign((i - middle, 0, 1), Side.South, lines))]),
             ]), new Placement(new Frame((labelX + middle, labelZ)), new Height.Absolute(1)), new PieceId(PieceKinds.Marker, stage, 0));
-            nextX = bounds.MaxX + offset + 1 + Gap;
+            nextX = bounds.MaxX + offset + Gap;
         }
 
         var (sx, sy, sz) = spawn ?? (0, 1, 0);

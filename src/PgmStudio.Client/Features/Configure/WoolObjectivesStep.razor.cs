@@ -84,7 +84,7 @@ public partial class WoolObjectivesStep
     private async Task DetectAsync()
     {
         candidates.Clear();
-        var (minX, minZ, maxX, maxZ) = Ctx.MapBox(islands);
+        var box = Ctx.MapBox(islands);
 
         // monuments: signed "place the X wool here" → objective colour + capturing team (its island)
         var monByColor = new Dictionary<string, List<W.Monument>>();
@@ -92,7 +92,7 @@ public partial class WoolObjectivesStep
         try
         {
             var suggestions = await Http.GetFromJsonAsync<List<MonumentSuggestionDto>>(
-                $"api/map/{Slug}/monument-suggestions?box={minX},0,{minZ},{maxX + 1},256,{maxZ + 1}&style=Any,Any,Any");
+                $"api/map/{Slug}/monument-suggestions?box={box.MinX},0,{box.MinZ},{box.MaxX},256,{box.MaxZ}&style=Any,Any,Any");
             foreach (var m in suggestions ?? [])
             {
                 var color = W.NormColor(m.Color ?? "");
@@ -115,7 +115,7 @@ public partial class WoolObjectivesStep
         try
         {
             var body = new StringContent(
-                new JsonObject { ["bounds"] = new JsonObject { ["min_x"] = minX, ["min_z"] = minZ, ["max_x"] = maxX, ["max_z"] = maxZ } }.ToJsonString(),
+                new JsonObject { ["bounds"] = new JsonObject { ["min_x"] = box.MinX, ["min_z"] = box.MinZ, ["max_x"] = box.LastX, ["max_z"] = box.LastZ } }.ToJsonString(),
                 Encoding.UTF8, "application/json");
             var resp = await Http.PostAsync($"api/map/{Slug}/wool-sources", body);
             if (resp.IsSuccessStatusCode)

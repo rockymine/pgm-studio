@@ -13,4 +13,3 @@ src/PgmStudio.Build/Sketch/ShapeMesh.cs	ShapeMesh.Courses	2
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.LoftSides	2
 src/PgmStudio.Build/Sketch/SketchTerraform.cs	SketchTerraform.FadeIn	2
 src/PgmStudio.Build/Sketch/SketchTerraform.cs	SketchTerraform.HoldWater	2
-src/PgmStudio.Minecraft/Movement/Walk.cs	Walk.Offsets	2

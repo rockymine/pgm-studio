@@ -47,7 +47,7 @@ public static class Cover
     /// <summary>The faces of block x, y, z whose neighbour inside the world's height is a block <paramref name="matches"/> takes.</summary>
     public static IReadOnlyList<BlockStep> Faces(IBlockSource world, int x, int y, int z, Func<BlockRead, bool> matches) =>
     [
-        .. BlockStep.Faces.Where(face => y + face.Y is >= 0 and < VoxelWorld.MaxHeight && matches(BlockRead.Of(world, x + face.X, y + face.Y, z + face.Z))),
+        .. BlockStep.Faces.Where(face => y + face.Y is >= 0 and < VoxelWorld.MaxHeight && face.From((x, y, z)) is var near && matches(BlockRead.Of(world, near.X, near.Y, near.Z))),
     ];
 
     /// <summary>The faces of block x, y, z a player can see: those whose neighbour does not stop sight.</summary>

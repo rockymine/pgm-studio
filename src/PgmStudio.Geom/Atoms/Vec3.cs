@@ -42,5 +42,31 @@ public readonly record struct Vec3(double X, double Y, double Z)
         return true;
     }
 
+    /// <summary>Every block a straight line from here to <paramref name="to"/> passes through, in order, the block holding this point left out.</summary>
+    public IEnumerable<BlockPlace> BlocksTo(Vec3 to)
+    {
+        var delta = to - this;
+        var (x, y, z) = Column.BlockHolding(X, Y, Z);
+        var (endX, endY, endZ) = Column.BlockHolding(to.X, to.Y, to.Z);
+        var (stepX, nextX, crossX) = Crossings(X, delta.X);
+        var (stepY, nextY, crossY) = Crossings(Y, delta.Y);
+        var (stepZ, nextZ, crossZ) = Crossings(Z, delta.Z);
+        var steps = Math.Abs(endX - x) + Math.Abs(endY - y) + Math.Abs(endZ - z);
+        for (var taken = 0; taken < steps; taken++)
+        {
+            if (nextX <= nextY && nextX <= nextZ) { x += stepX; nextX += crossX; }
+            else if (nextY <= nextZ) { y += stepY; nextY += crossY; }
+            else { z += stepZ; nextZ += crossZ; }
+            yield return new BlockPlace(x, y, z);
+        }
+    }
+
+    private static (int Step, double Next, double Cross) Crossings(double start, double delta)
+    {
+        if (delta == 0) return (0, double.PositiveInfinity, double.PositiveInfinity);
+        var boundary = delta > 0 ? Math.Floor(start) + 1 : Math.Floor(start);
+        return (delta > 0 ? 1 : -1, (boundary - start) / delta, Math.Abs(1 / delta));
+    }
+
     public Vec3 Normalized => Length is var len && len > 1e-9 ? this * (1 / len) : new Vec3(0, 1, 0);
 }

@@ -43,6 +43,73 @@ public sealed class RefusalEnvelopeTests
         await Envelope(response, rule);
     }
 
+    /// <summary>A part of the sketch the map does not hold is refused by name, whichever part it is.</summary>
+    [Test]
+    [Arguments("GET", "themes/nope", "nope")]
+    [Arguments("DELETE", "themes/nope", "nope")]
+    [Arguments("DELETE", "room-styles/wool", "wool")]
+    [Arguments("GET", "biome", "biome")]
+    [Arguments("DELETE", "biome", "biome")]
+    [Arguments("PATCH", "props/nope", "nope")]
+    [Arguments("DELETE", "props/nope", "nope")]
+    public async Task A_missing_part_of_a_sketch_answers_the_envelope(string verb, string part, string named)
+    {
+        using var client = await SketchBoard.FreshAsync();
+
+        var request = new HttpRequestMessage(new HttpMethod(verb), $"/api/map/{SketchBoard.Slug}/sketch/{part}");
+        if (verb == "PATCH") request.Content = new StringContent("""{"kind":"tree","x":1,"z":1}""", Encoding.UTF8, "application/json");
+        var response = await client.SendAsync(request);
+
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
+        await Assert.That((await Envelope(response, "RQ4")).GetProperty("message").GetString()).Contains(named);
+    }
+
+    /// <summary>A request no route takes is refused in the same shape: an address nobody serves, a served one asked
+    /// with the wrong verb, and a body of a type the route does not read.</summary>
+    [Test]
+    [Arguments("GET", "/api/maps/nope", null, 404, "RQ22")]
+    [Arguments("GET", "/api/nope.json", null, 404, "RQ22")]
+    [Arguments("POST", "/api/nope", null, 404, "RQ22")]
+    [Arguments("DELETE", "/api/health", null, 405, "RQ22")]
+    [Arguments("PUT", "/api/map/any/sketch", "text/plain", 415, "RQ1")]
+    public async Task A_request_no_route_takes_answers_the_envelope(
+        string verb, string route, string? contentType, int status, string rule)
+    {
+        using var client = ApiTestFactory.Shared.CreateClient();
+
+        var request = new HttpRequestMessage(new HttpMethod(verb), route);
+        if (contentType is not null) request.Content = new StringContent("{}", Encoding.UTF8, contentType);
+        var response = await client.SendAsync(request);
+
+        await Assert.That((int)response.StatusCode).IsEqualTo(status);
+        await Envelope(response, rule);
+        if (status == 405) await Assert.That(response.Content.Headers.Allow).IsEquivalentTo(new[] { "GET" });
+    }
+
+    /// <summary>A request for text is refused in text, by a route and by the binder in front of one: the gate's label,
+    /// then one line per finding.</summary>
+    [Test]
+    [Arguments("GET", "/api/map/no-such-map/report?format=text", null, 404, "no such map", "RQ4")]
+    [Arguments("GET", "/api/nope?format=text", null, 404, "no such address", "RQ22")]
+    [Arguments("POST", "/api/themes?format=text", """{"name":""", 400, "request will not read", "RQ1")]
+    public async Task A_request_for_text_is_refused_in_text(
+        string verb, string route, string? body, int status, string error, string rule)
+    {
+        await ApiTestFactory.ResetSchemaAsync();
+        using var client = ApiTestFactory.Shared.CreateClient();
+
+        var request = new HttpRequestMessage(new HttpMethod(verb), route);
+        if (body is not null) request.Content = new StringContent(body, Encoding.UTF8, "application/json");
+        var response = await client.SendAsync(request);
+        var lines = (await response.Content.ReadAsStringAsync()).TrimEnd().Split('\n');
+
+        await Assert.That((int)response.StatusCode).IsEqualTo(status);
+        await Assert.That(response.Content.Headers.ContentType?.MediaType).IsEqualTo("text/plain");
+        await Assert.That(lines[0]).IsEqualTo(error);
+        await Assert.That(lines.Length).IsGreaterThan(1);
+        await Assert.That(lines[1]).Contains(rule);
+    }
+
     [Test]
     public async Task Finishing_a_board_with_nothing_drawn_is_refused_by_name()
     {
@@ -148,7 +215,7 @@ public sealed class RefusalEnvelopeTests
         var known = rules.EnumerateArray()
             .ToDictionary(r => r.GetProperty("rule").GetString()!, r => r.GetProperty("means").GetString() ?? "");
 
-        foreach (var id in (string[])["RQ1", "RQ2", "RQ3", "RQ4", "RQ5", "RQ6", "ED1", "ED2",
+        foreach (var id in (string[])["RQ1", "RQ2", "RQ3", "RQ4", "RQ5", "RQ6", "RQ22", "ED1", "ED2",
                                       "IM1", "IM2", "IM3", "IM4", "IM5", "IM6", "SK6", "SK7"])
         {
             await Assert.That(known.ContainsKey(id)).IsTrue().Because($"{id} is cited by an endpoint");
