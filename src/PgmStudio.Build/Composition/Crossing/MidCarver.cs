@@ -18,7 +18,7 @@ public enum MidGrain { Broad, Fine }
 public sealed record CrossingDesign(int HalfGapCells, bool SplitBand, MidForm Form, MidGrain Grain);
 
 /// <summary>A mid stepping stone standing astride the axis inside the band.</summary>
-public sealed record MidStone(string Id, ColumnRect Rect, int Surface);
+public sealed record MidStone(string Id, ColumnRect Rect);
 
 /// <summary>A crossing laid between two front lines, in cells.</summary>
 /// <param name="BandRect">The band.</param>
@@ -124,7 +124,7 @@ public static class MidCarver
         var h = design.HalfGapCells;
         var flip = LateralFlip(env.Symmetry);
 
-        var local = unit.Pieces.Select(piece => (piece.Id, Rect: frame.ToLocal(piece.Rect))).ToList();
+        var local = unit.Rects.Select(piece => (piece.Id, Rect: frame.ToLocal(piece.Rect))).ToList();
         var front = local.Min(piece => piece.Rect.MinZ);
         var frontPieces = local.Where(piece => piece.Rect.MinZ == front).ToList();
         var frontIds = frontPieces.Select(piece => piece.Id).ToHashSet();
@@ -219,7 +219,7 @@ public static class MidCarver
                     // has the opposite rank for its image, so every stone in it is authored
                     if (!pair && flip && 2 * vMin < -wide) continue;
                     stones.Add(new MidStone($"{StoneIdPrefix}{stones.Count}",
-                                            frame.ToMap(ColumnRect.FromSize(vMin, uMin, wide, deep)), env.Surface));
+                                            frame.ToMap(ColumnRect.FromSize(vMin, uMin, wide, deep))));
                 }
                 return stones;
             }
@@ -247,8 +247,7 @@ public static class MidCarver
         var uMin = pair ? RankOffsetCells(env.Cell) : -deep / 2;
         return [.. chosen.Select((face, index) => new MidStone(
             $"{StoneIdPrefix}{index}",
-            frame.ToMap(ColumnRect.FromSize(face.Min + (face.Length - widths[index]) / 2, uMin, widths[index], deep)),
-            env.Surface))];
+            frame.ToMap(ColumnRect.FromSize(face.Min + (face.Length - widths[index]) / 2, uMin, widths[index], deep))))];
     }
 
     // The band's contact discipline: it borders the frontline pieces it connects (flush — never a lap), it
@@ -257,7 +256,7 @@ public static class MidCarver
     private static bool BandContactsOk(
         ComposeEnvelope env, TeamUnit unit, ColumnRect band, IReadOnlySet<string> frontIds)
     {
-        foreach (var piece in unit.Pieces)
+        foreach (var piece in unit.Rects)
         {
             var contact = ShapeRelation.Of(piece.Rect, band).Contact;
             if (contact == ShapeContact.Overlap) return false;
@@ -267,8 +266,8 @@ public static class MidCarver
         // BZ6, across images: any hole the mid opens toward a wool would bridge straight to the point
         var images = Enumerable.Range(0, env.Fold.Order).ToList();
         var bandImages = images.Select(image => env.Fold.Image(band, image)).ToList();
-        var woolPieces = unit.Wools.Select(wool => wool.Piece).ToHashSet();
-        return !unit.Pieces.Where(piece => woolPieces.Contains(piece.Id))
+        var woolPieces = unit.Wools.Select(wool => wool.RectId).ToHashSet();
+        return !unit.Rects.Where(piece => woolPieces.Contains(piece.Id))
             .SelectMany(piece => images.Select(image => env.Fold.Image(piece.Rect, image)))
             .Any(piece => bandImages.Any(crossing => ShapeRelation.Of(piece, crossing).NearerThan(ComposerNumbers.WoolFromCrossing.LeastCells(env.Cell))));
     }

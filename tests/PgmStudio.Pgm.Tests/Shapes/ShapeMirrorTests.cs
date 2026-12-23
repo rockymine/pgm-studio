@@ -21,8 +21,8 @@ public sealed class ShapeMirrorTests
     // a cell covered by more than one piece is a bug
     private static int Overlaps(Compound a)
     {
-        var seen = new HashSet<Column>(); int n = 0;
-        foreach (var p in a.Pieces)
+        var seen = new HashSet<(int, int)>(); int n = 0;
+        foreach (var p in a.Rects)
             for (var x = p.Rect.MinX; x < p.Rect.MinX + p.Rect.Width; x++)
                 for (var z = p.Rect.MinZ; z < p.Rect.MinZ + p.Rect.Depth; z++) if (!seen.Add((x, z))) n++;
         return n;
@@ -42,10 +42,10 @@ public sealed class ShapeMirrorTests
         await Assert.That(derived).IsEqualTo(family);
         await Assert.That(Overlaps(a)).IsEqualTo(0);
 
-        var pieces = a.Pieces.Select((p, i) => ($"p{i}", p.Rect)).ToList();
-        var parts = PartAssignment.AssignParts(derived, pieces, $"p{a.Pieces.Count - 1}");
-        for (var i = 0; i < a.Pieces.Count; i++)
-            await Assert.That(parts[$"p{i}"]).IsEqualTo(a.Pieces[i].Part);
+        var pieces = a.Rects.Select((p, i) => ($"p{i}", p.Rect)).ToList();
+        var parts = PartAssignment.AssignParts(derived, pieces, $"p{a.Rects.Count - 1}");
+        for (var i = 0; i < a.Rects.Count; i++)
+            await Assert.That(parts[$"p{i}"]).IsEqualTo(a.Rects[i].Part);
     }
 
     [Test]
@@ -145,7 +145,7 @@ public sealed class ShapeMirrorTests
                     Compound a;
                     try { a = ShapeEmitter.Emit(CompoundForm.I, W, H, laneWidth, flip, RoomPlacement.SideTuck); }
                     catch (ArgumentException) { continue; }
-                    ColumnRect lane = a.Pieces[0].Rect, rm = a.Room!.Rect;
+                    ColumnRect lane = a.Rects[0].Rect, rm = a.Room!.Rect;
                     var side = rm.MinX == lane.MinX + lane.Width || rm.MinX + rm.Width == lane.MinX;
                     await Assert.That(Derive(a)).IsEqualTo(CompoundForm.I);
                     await Assert.That(side).IsTrue();

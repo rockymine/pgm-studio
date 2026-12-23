@@ -82,8 +82,8 @@ public class TeamUnitAllocatorTests
         // the allocated partition round-trips through the filler: allocate -> fill, end to end for the first time
         var filled = TeamUnitFiller.Fill(partition, cell: 4, new ComposeRng(5));
         await Assert.That(filled).IsNotNull();
-        await Assert.That(filled!.Pieces.Any(p => p.Box.Role == TeamRoles.Hub)).IsTrue();
-        await Assert.That(filled.Pieces.Any(p => p.Box.Role == TeamRoles.Spawn)).IsTrue();
+        await Assert.That(filled!.Rects.Any(p => p.Box.Role == TeamRoles.Hub)).IsTrue();
+        await Assert.That(filled.Rects.Any(p => p.Box.Role == TeamRoles.Spawn)).IsTrue();
         // the spawn faces into the hub from whichever side it docks (mirror_z: front is −z)
         var intoHub = spawn.Rect.MinX >= hub.Rect.MinX + hub.Rect.Width ? "left"
             : spawn.Rect.MinX + spawn.Rect.Width <= hub.Rect.MinX ? "right"
@@ -101,7 +101,7 @@ public class TeamUnitAllocatorTests
 
         var filled = TeamUnitFiller.Fill(partition, cell: 4, new ComposeRng(11))!;
         await Assert.That(filled.Wools.Count).IsGreaterThanOrEqualTo(1);
-        await Assert.That(NoOverlaps(filled.Pieces.Select(p => p.Rect))).IsTrue();  // a valid layout — no piece overlaps
+        await Assert.That(NoOverlaps(filled.Rects.Select(p => p.Rect))).IsTrue();  // a valid layout — no piece overlaps
     }
 
     [Test]
@@ -118,7 +118,7 @@ public class TeamUnitAllocatorTests
                 if (alloc is not { } a) continue;
                 var filled = TeamUnitFiller.Fill(a, cell: 4, new ComposeRng(seed));
                 if (filled is null) continue;
-                await Assert.That(Cells.HasDiagonalPinch(Mask(filled.Pieces))).IsFalse();
+                await Assert.That(Cells.HasDiagonalPinch(Mask(filled.Rects))).IsFalse();
             }
     }
 
@@ -149,7 +149,7 @@ public class TeamUnitAllocatorTests
                 if (hub is null || front is null) continue;
                 if (TeamUnitFiller.Fill(alloc, cell: 4, rng) is not { } filled) continue;
 
-                var hubCells = Mask(filled.Pieces.Where(p => p.Box.Role == TeamRoles.Hub).ToList());
+                var hubCells = Mask(filled.Rects.Where(p => p.Box.Role == TeamRoles.Hub).ToList());
                 if (hubCells.Count == 0) continue;
 
                 // the hub row the face docks against, and the patches the face makes along it
@@ -213,7 +213,7 @@ public class TeamUnitAllocatorTests
                 var spawn = a.Single(b => b.Role == TeamRoles.Spawn).Rect;
                 if (spawn.MinX + spawn.Width != hub.MinX && spawn.MinX != hub.MinX + hub.Width) continue;
                 lateral++;
-                var hubGround = Columns.Of(filled.Pieces.Where(p => p.Box.Role == TeamRoles.Hub).Select(p => p.Rect).ToList());
+                var hubGround = Columns.Of(filled.Rects.Where(p => p.Box.Role == TeamRoles.Hub).Select(p => p.Rect).ToList());
                 var hole = hubGround.Filled().Except(hubGround);
                 var target2 = hole.Count > 0 ? hole.Min(c => c.Z) + hole.Max(c => c.Z) + 1 : 2 * hub.MinZ + hub.Depth;
                 await Assert.That(Math.Abs(2 * spawn.MinZ + spawn.Depth - target2)).IsLessThanOrEqualTo(2)
@@ -256,7 +256,7 @@ public class TeamUnitAllocatorTests
           a.MinZ - gap < b.MinZ + b.Depth && b.MinZ < a.MinZ + a.Depth + gap);
 
     // the unit's composed cell mask — every piece rasterized into one set (the surface the corner law reads)
-    private static Columns Mask(IReadOnlyList<UnitPiece> pieces) => Columns.Of(pieces.Select(piece => piece.Rect).ToList());
+    private static Columns Mask(IReadOnlyList<UnitRect> pieces) => Columns.Of(pieces.Select(piece => piece.Rect).ToList());
 
     // two [x,z,w,h] cell rects overlap iff they intersect on both axes
     private static bool Overlap(ColumnRect a, ColumnRect b) =>

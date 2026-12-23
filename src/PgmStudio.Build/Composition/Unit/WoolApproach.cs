@@ -8,19 +8,19 @@ namespace PgmStudio.Build.Composition;
 /// <summary>The ground of one wool box as a defence sees it: how far each cell lies from the room, and where a wall may stand.</summary>
 public sealed class WoolApproach
 {
-    private readonly PieceMap map;
-    private readonly IReadOnlyList<UnitPiece> pieces;
+    private readonly RectMap map;
+    private readonly IReadOnlyList<UnitRect> pieces;
     private readonly Columns land;
     private readonly Columns room;
     private readonly Dictionary<Column, int> fromRoom;
     private readonly int cell;
 
     /// <summary>The approach to <paramref name="room"/> among the pieces of its team.</summary>
-    public WoolApproach(IReadOnlyList<UnitPiece> team, UnitPiece room, int cell)
+    public WoolApproach(IReadOnlyList<UnitRect> team, UnitRect room, int cell)
     {
         this.cell = cell;
         this.room = Columns.Of(room.Rect);
-        map = new PieceMap(team);
+        map = new RectMap(team);
         pieces = [.. team.Where(piece => piece.Box.Id == room.Box.Id)];
         land = Columns.Of([.. pieces.Select(piece => piece.Rect)]);
         fromRoom = map.Land.StepsFrom(this.room);
@@ -44,22 +44,22 @@ public sealed class WoolApproach
         var entries = land.Where(at => at.Beside().Any(beside => map.Land.Contains(beside) && !land.Contains(beside))).ToList();
         var open = Places().Where(place => !Closed(place)).ToList();
         return open.SelectMany((first, index) => open.Skip(index + 1).Select(second => new[] { first, second }))
-            .Where(pair => (pair[0].Cut is not { } cut || cut.Piece.Id != pair[1].Cut?.Piece.Id) && Closed(pair))
-            .OrderByDescending(pair => pair.All(place => place.Cut?.Piece.Part == CompoundParts.Leg))
+            .Where(pair => (pair[0].Cut is not { } cut || cut.Whole.Id != pair[1].Cut?.Whole.Id) && Closed(pair))
+            .OrderByDescending(pair => pair.All(place => place.Cut?.Whole.Part == CompoundParts.Leg))
             .ThenByDescending(pair => pair.Min(place => place.Standoff)).ThenByDescending(pair => pair.Sum(place => place.Standoff));
 
         bool Closed(params WallPlace[] walls) => !Behind(entries, walls).Overlaps(room);
     }
 
     /// <summary>The team's pieces with a wall at each of <paramref name="places"/>, or null where one spans two pieces.</summary>
-    public WalledPieces? Wall(IReadOnlyList<UnitPiece> team, IReadOnlyList<WallPlace> places)
+    public WalledRects? Wall(IReadOnlyList<UnitRect> team, IReadOnlyList<WallPlace> places)
     {
         var behind = Behind(room, places);
         var cut = team.ToList();
         foreach (var place in places)
         {
             if (place.Cut is not { } halves) continue;
-            var lane = halves.Piece;
+            var lane = halves.Whole;
             if (cut.Any(piece => piece.Id == lane.Id + WallPlacer.InnerSuffix)) return null;
             var lowIsInner = LowIsInner(place.Seam);
             cut.RemoveAll(piece => piece.Id == lane.Id);
@@ -67,7 +67,7 @@ public sealed class WoolApproach
             cut.Add(lane with { Id = lane.Id + WallPlacer.InnerSuffix, Rect = lowIsInner ? halves.Low : halves.High });
         }
 
-        var laid = new PieceMap(cut);
+        var laid = new RectMap(cut);
         var walls = new List<ComposedWall>();
         foreach (var place in places)
         {
@@ -100,14 +100,14 @@ public sealed class WoolApproach
         }
     }
 
-    private static IEnumerable<PieceCut> Cuts(UnitPiece piece)
+    private static IEnumerable<RectCut> Cuts(UnitRect piece)
     {
         var rect = piece.Rect;
         foreach (var x in Enumerable.Range(rect.MinX, rect.Width).Skip(1)) yield return new(piece, rect with { MaxX = x }, rect with { MinX = x });
         foreach (var z in Enumerable.Range(rect.MinZ, rect.Depth).Skip(1)) yield return new(piece, rect with { MaxZ = z }, rect with { MinZ = z });
     }
 
-    private WallPlace? Place(WallSeam seam, PieceCut? cut)
+    private WallPlace? Place(WallSeam seam, RectCut? cut)
     {
         var mouth = seam.Length * cell;
         if (mouth < ApproachWall.MouthMinBlocks || mouth > ApproachWall.MouthMaxBlocks || seam.Ends().Any(map.Land.Contains)) return null;
@@ -119,13 +119,13 @@ public sealed class WoolApproach
         return standoff < ApproachWall.StandoffMinBlocks ? null : new(seam, cut, standoff);
     }
 
-    private sealed class PieceMap(IReadOnlyList<UnitPiece> pieces)
+    private sealed class RectMap(IReadOnlyList<UnitRect> pieces)
     {
         /// <summary>All ground of the team.</summary>
         public Columns Land { get; } = Columns.Of([.. pieces.Select(piece => piece.Rect)]);
 
         /// <summary>The one piece that lies on every cell of <paramref name="strip"/>, or null.</summary>
-        public UnitPiece? Whole(ColumnRect strip)
+        public UnitRect? Whole(ColumnRect strip)
         {
             var on = strip.Cells().Select(at => pieces.LastOrDefault(piece => piece.Rect.Contains(at))).Distinct().ToList();
             return on.Count == 1 ? on[0] : null;
@@ -134,6 +134,6 @@ public sealed class WoolApproach
 }
 
 /// <summary>The pieces of a team with their walls.</summary>
-/// <param name="Pieces">The pieces, each lane a wall stands on cut in two.</param>
+/// <param name="Rects">The pieces, each lane a wall stands on cut in two.</param>
 /// <param name="Walls">The walls.</param>
-public sealed record WalledPieces(IReadOnlyList<UnitPiece> Pieces, IReadOnlyList<ComposedWall> Walls);
+public sealed record WalledRects(IReadOnlyList<UnitRect> Rects, IReadOnlyList<ComposedWall> Walls);

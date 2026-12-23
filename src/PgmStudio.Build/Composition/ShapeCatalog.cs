@@ -204,7 +204,7 @@ public static class ShapeCatalog
         string id, CompoundForm family, CatalogTier tier, int w, int h, int laneWidth,
         IReadOnlyList<string> knobs, string? note, Compound compound) =>
         new(id, "wool", family.Word(), tier, w, h, laneWidth, knobs, note,
-            UnitPieces.AsPlan(compound, id, WoolPrefix));
+            UnitRects.AsPlan(compound, id, WoolPrefix));
 
     // ── compounds ────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -221,7 +221,7 @@ public static class ShapeCatalog
             var box = new Box("hub", TeamRoles.Hub, ColumnRect.FromSize(0, 0, 16, 12), laneWidth, new HubFill(form));
             if (HubBoxEmitter.Fill(box, out _) is not { } hub) continue;
             yield return new CatalogShape($"hub-{++n}", "hub", Token(form), CatalogTier.InMix,
-                16, 12, laneWidth, [], null, UnitPieces.AsPlan(hub, $"hub-{n}", box.Id));
+                16, 12, laneWidth, [], null, UnitRects.AsPlan(hub, $"hub-{n}", box.Id));
         }
         n = 0;
         foreach (var form in FillMenu.For(TeamRoles.FrontLine))
@@ -229,7 +229,7 @@ public static class ShapeCatalog
             var box = new Box("frontline", TeamRoles.FrontLine, ColumnRect.FromSize(0, 0, 16, 10), laneWidth);
             if (FrontlineBoxEmitter.Fill(box, Side.North, form, out _) is not { } front) continue;
             yield return new CatalogShape($"front-{++n}", "frontline", Token(form), CatalogTier.InMix,
-                16, 10, laneWidth, [], null, UnitPieces.AsPlan(front, $"front-{n}", box.Id));
+                16, 10, laneWidth, [], null, UnitRects.AsPlan(front, $"front-{n}", box.Id));
         }
     }
 
@@ -243,7 +243,7 @@ public static class ShapeCatalog
     /// were parameterized.</summary>
     private static ulong PatternKey(Compound compound)
     {
-        var parts = compound.Pieces.Select(p => (Rect: p.Rect, Room: p.Part == CompoundParts.Room)).ToList();
+        var parts = compound.Rects.Select(p => (Rect: p.Rect, Room: p.Part == CompoundParts.Room)).ToList();
         int minX = parts.Min(p => p.Rect.MinX), minZ = parts.Min(p => p.Rect.MinZ);
         var maxZ = parts.Max(p => p.Rect.MinZ + p.Rect.Depth);
         var hash = 14695981039346656037UL;

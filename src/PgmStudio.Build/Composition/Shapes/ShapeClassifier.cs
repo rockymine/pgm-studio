@@ -35,7 +35,7 @@ public static class ShapeClassifier
     {
         if (compound.Room is not { } room) return (null, 0);
         var roomCells = Columns.Of(Columns.Of(room.Rect));
-        return Classify(Columns.Of(compound.Pieces.Where(piece => piece.Part != CompoundParts.Room)
+        return Classify(Columns.Of(compound.Rects.Where(piece => piece.Part != CompoundParts.Room)
             .SelectMany(piece => Columns.Of(piece.Rect))).Union(roomCells), roomCells);
     }
 

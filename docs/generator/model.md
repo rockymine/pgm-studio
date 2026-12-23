@@ -59,7 +59,7 @@ nothing about which.
 | Verb | Means | Where it lives |
 |---|---|---|
 | **emit** | Fill one box with one base shape (forward). | `ShapeEmitter` + the per-kind bindings |
-| **derive** | Read structure back out of geometry (inverse). | `ShapeClassifier`, `ContactGraph` + `BoardDeriver` |
+| **derive** | Read structure back out of geometry (inverse). | `ShapeClassifier`, `ContactGraph` |
 | **compose** | Build the plan: budget → allocate → fill → carve → assemble. | `Composer` |
 | **judge** | Hold the finished board against the criteria. | `BoardGate` for the composer, `LayoutCriteria` for any drawn board |
 | **realize** | Compile the plan to sketch and intent, then export. | the seed pipeline |
@@ -1450,7 +1450,7 @@ Where each concept lives (paths under `src/PgmStudio.Build/Composition/` unless 
 | `UnitSeating` · `LaidHub` · `FrontLineSeat` | `Unit/` | the place of each box against the ground of the hub. |
 | `TeamUnitFiller` | `Unit/TeamUnitFiller.cs` | lays a form in each box, the hub first, and faces the spawn into the hub. |
 | `WallPlacer` · `WoolApproach` · `WallSeam` | `Unit/` | one defence wall before each wool and two round a hole, a straight lane cut in two where the wall stands on it (§5.14). |
-| `TeamUnit` · `UnitPiece` | `Unit/TeamUnit.cs` | the composed unit records (pieces with `Part`/`Box` labels, the spawn and wool `Marker`s), and `UnitPieces.Lay`, which lays a filled compound onto the board. |
+| `TeamUnit` · `UnitRect` | `Unit/TeamUnit.cs` | the composed unit records (rectangles with `Part`/`Box` labels, the spawn and wool `Marker`s), and `UnitRects.Lay`, which lays a filled compound onto the board. |
 | `Envelope` → `ComposeEnvelope` | `Envelope.cs` | the budget: player count → land-per-team, board extent, unit bounds (§2.2). |
 | `ComposeRequest` | `ComposeRequest.cs` | the compose input, validated at construction (§2.1). |
 | `UnitPlacement` | `Unit/UnitPlacement.cs` | re-anchors the finished unit on its **face** before the band is derived. |
@@ -1464,9 +1464,9 @@ Where each concept lives (paths under `src/PgmStudio.Build/Composition/` unless 
 | `Docks` | `Boxes/Docks.cs` | whether a form may lie against its hub at a side, judged by `DockCriteria`. |
 | `MidCarver` | `Crossing/MidCarver.cs` | the mid: the crossing's half-gap, the flush hull-exact build band, and the row of shared stones standing astride the axis inside it. |
 | `ComposedBoard` | `Boards/ComposedBoard.cs` | the composer's working board, in memory only: pieces, the mid band, the spawn and wool markers, the walls. Its role word set, `PieceRoles`, is `PgmStudio.Vocabulary`'s. |
-| `ContactGraph` | `Boards/ContactGraph.cs` | the composed board's connectivity (rect layer): `ContactKind`, `Contact`, `BuildRegion`, `GapLink`, `InterfaceSegment`, `FrontlineEdge`, islands. |
-| `BoardVoids` · `PieceDoors` | `Boards/BoardVoids.cs`, `Boards/PieceDoors.cs` | the compile's buffer over every enclosed void, and the walls a spawn or wool room opens through. |
-| `BoardCompiler` · `ComposedSketch` | `Boards/BoardCompiler.cs`, `Boards/ComposedSketch.cs` | the composer's last stage: the board compiled to the sketch layout and intent it is handed over as. |
+| `ContactGraph` | `Boards/ContactGraph.cs` | the composed board in blocks: its rectangles, their islands and the openings of each. |
+| `BoardVoids` · `RoomDoors` | `Boards/BoardVoids.cs`, `Boards/RoomDoors.cs` | the buffer over every enclosed void, and the walls a spawn room opens through. |
+| `ComposedSketch` · `BoardCompiler` | `Boards/ComposedSketch.cs`, `Boards/BoardCompiler.cs` | the composer's last stage: the first writes the sketch layout, the second the intent. |
 
 **Gates** (`dotnet run <path>` — a file-based script; see `CLAUDE.md` on the runfile cache before
 measuring a `src/` change). Looking at a composed board is the studio's job, not a script's.

@@ -5,48 +5,42 @@ using PgmStudio.Vocabulary;
 namespace PgmStudio.Build.Composition;
 
 /// <summary>A composed unit piece: its rect, the box it fills, its role and its part in the compound.</summary>
-public sealed record UnitPiece(string Id, ColumnRect Rect, BoxRef Box, string Role = PieceRoles.Piece, string? Part = null);
+public sealed record UnitRect(string Id, ColumnRect Rect, BoxRef Box, string Role = PieceRoles.Piece, string? Part = null);
 
-/// <summary>A point inside a piece: the <see cref="Piece"/> by id, and the point's offset from the piece's
-/// minimum corner, in cells. A spawn or a wool stands at one.</summary>
-public sealed record Marker(string Piece, double X, double Z);
+/// <summary>A place in a rectangle, by its id and the offset from its minimum corner in cells.</summary>
+public sealed record Marker(string RectId, double X, double Z);
 
 /// <summary>One team's half of a composed board, in plan cells: its pieces, its spawn and where that faces, and its wools.</summary>
 public sealed record TeamUnit(
-    IReadOnlyList<UnitPiece> Pieces, Marker Spawn, string SpawnFacing, IReadOnlyList<Marker> Wools);
+    IReadOnlyList<UnitRect> Rects, Marker Spawn, string SpawnFacing, IReadOnlyList<Marker> Wools);
 
 /// <summary>Lays a compound filled into a box onto the board: its pieces and the marker its room holds.</summary>
-public static class UnitPieces
+public static class UnitRects
 {
     /// <summary>What a piece that is <paramref name="part"/> of a box of <paramref name="role"/> is on the board.</summary>
     public static string RoleOf(string role, string? part) =>
         part != CompoundParts.Room ? PieceRoles.Piece : role == TeamRoles.Spawn ? PieceRoles.Spawn : PieceRoles.WoolRoom;
 
-    /// <summary>The <paramref name="compound"/>'s pieces moved from box-local cells to the box's corner
-    /// (<paramref name="x"/>, <paramref name="z"/>): each named <c>{idPrefix}-t{n}</c> in order, the room named
-    /// <paramref name="roomId"/> and last, every piece carrying its part, <paramref name="box"/> and its role in a
-    /// box of that kind. The marker is the compound's, made relative to the room; null for a compound with no
-    /// room.</summary>
-    public static (List<UnitPiece> Pieces, Marker? Marker) Lay(
+    /// <summary>The rectangles of a compound laid at a corner, its room last, and the marker inside the room.</summary>
+    public static (List<UnitRect> Rects, Marker? Marker) Lay(
         Compound compound, int x, int z, string idPrefix, string roomId, BoxRef box)
     {
-        var pieces = new List<UnitPiece>(compound.Pieces.Count);
+        var pieces = new List<UnitRect>(compound.Rects.Count);
         var number = 1;
-        foreach (var (rect, part) in compound.Pieces.Where(piece => piece.Part != CompoundParts.Room))
-            pieces.Add(new UnitPiece($"{idPrefix}-t{number++}", ColumnRect.FromSize(x + rect.MinX, z + rect.MinZ, rect.Width, rect.Depth),
+        foreach (var (rect, part) in compound.Rects.Where(piece => piece.Part != CompoundParts.Room))
+            pieces.Add(new UnitRect($"{idPrefix}-t{number++}", ColumnRect.FromSize(x + rect.MinX, z + rect.MinZ, rect.Width, rect.Depth),
                 box, RoleOf(box.Role, part), part));
         if (compound.Room is not { } room) return (pieces, null);
 
         var roomRect = room.Rect;
-        pieces.Add(new UnitPiece(roomId, ColumnRect.FromSize(x + roomRect.MinX, z + roomRect.MinZ, roomRect.Width, roomRect.Depth),
+        pieces.Add(new UnitRect(roomId, ColumnRect.FromSize(x + roomRect.MinX, z + roomRect.MinZ, roomRect.Width, roomRect.Depth),
             box, RoleOf(box.Role, CompoundParts.Room), CompoundParts.Room));
         var marker = compound.Marker ?? throw new ArgumentException("a compound that ends in a room carries its marker.");
         return (pieces, new Marker(roomId, marker.X - roomRect.MinX, marker.Z - roomRect.MinZ));
     }
 
-    /// <summary>The <paramref name="compound"/> filling <paramref name="box"/>, laid at the box's corner: its pieces
-    /// named after the box and labelled with it, the room named <c>{box id}-room</c>.</summary>
-    public static (List<UnitPiece> Pieces, Marker? Marker) Lay(Compound compound, Box box) =>
+    /// <summary>The rectangles of a compound laid at the corner of the box it fills.</summary>
+    public static (List<UnitRect> Rects, Marker? Marker) Lay(Compound compound, Box box) =>
         Lay(compound, box.Rect.MinX, box.Rect.MinZ, box.Id, $"{box.Id}-room", box.Ref);
 
     /// <summary>One <paramref name="compound"/> as a standalone <c>symmetry:none</c> board, laid at the origin —
@@ -56,9 +50,9 @@ public static class UnitPieces
         var plan = new ComposedBoard { Cell = 5, Symmetry = FoldMode.None, MaxPlayers = 12, Surface = 9, Name = name };
         var (pieces, marker) = Lay(compound, 0, 0, idPrefix, $"{idPrefix}-room", new BoxRef(idPrefix, TeamRoles.Wool));
         foreach (var piece in pieces)
-            plan.Pieces.Add(new BoardPiece(piece.Id, piece.Role, piece.Rect));
+            plan.Rects.Add(new BoardRect(piece.Id, piece.Role, piece.Rect));
         if (marker is not null)
-            plan.Wools.Add(new WoolMarker(marker.Piece, Composer.MarkerOffset(marker, plan.Cell)));
+            plan.Wools.Add(new WoolMarker(marker.RectId, Composer.MarkerOffset(marker, plan.Cell)));
         return plan;
     }
 }

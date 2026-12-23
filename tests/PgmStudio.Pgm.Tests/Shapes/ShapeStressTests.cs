@@ -62,7 +62,7 @@ public sealed class ShapeStressTests
         var filled = new HashSet<Column>();
         var room = new HashSet<Column>();
         int overlaps = 0;
-        foreach (var p in s.Pieces)
+        foreach (var p in s.Rects)
             for (var x = p.X; x < p.X + p.W; x++)
                 for (var z = p.Z; z < p.Z + p.H; z++)
                 {
@@ -167,5 +167,5 @@ public sealed class ShapeStressTests
 
     // role-tagged rectangle: [x, z, w, h] in cells; z grows downward, mouth/hub is the deep end
     public sealed record P(string Role, int X, int Z, int W, int H);
-    public sealed record StressShape(string Name, CompoundForm Family, List<P> Pieces);
+    public sealed record StressShape(string Name, CompoundForm Family, List<P> Rects);
 }

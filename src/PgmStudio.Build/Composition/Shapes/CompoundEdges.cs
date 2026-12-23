@@ -101,10 +101,10 @@ public static class CompoundEdges
     private static (HashSet<Column> Cells, HashSet<Column> Room, Dictionary<Column, string> Parts)
         PieceCells(Compound compound)
     {
-        var cells = new HashSet<Column>();
-        var room = new HashSet<Column>();
-        var parts = new Dictionary<Column, string>();
-        foreach (var (r, part) in compound.Pieces)
+        var cells = new HashSet<(int, int)>();
+        var room = new HashSet<(int, int)>();
+        var parts = new Dictionary<(int, int), string>();
+        foreach (var (r, part) in compound.Rects)
             for (var x = r.MinX; x < r.MinX + r.Width; x++)
                 for (var z = r.MinZ; z < r.MinZ + r.Depth; z++)
                 {

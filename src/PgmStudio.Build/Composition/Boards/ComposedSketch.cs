@@ -1,32 +1,90 @@
-using PgmStudio.Intent;
+using System.Text.Json;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Sketch;
+using PgmStudio.Geom;
+using PgmStudio.Intent;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Composition;
 
-/// <summary>
-/// What a composed board is handed over as: a sketch layout and the intent it is played by, compiled from the
-/// composer's pieces with every box of the team unit drawn as a shape of its own — the hub one, the front line
-/// another, each wool approach and the spawn their own — named for the box and its surface (<c>hub-9</c>,
-/// <c>wool-a-9</c>). Abutting shapes stay in the one mirrored group, so the unit moves as a whole and a box is
-/// edited alone.
-/// </summary>
+/// <summary>What a composed board is handed over as: the sketch layout this writes and the intent it is played by.</summary>
+/// <param name="Layout">The board's ground, each box a shape, in one mirrored group.</param>
+/// <param name="Intent">The game played on it.</param>
 public sealed record ComposedSketch(SketchLayout Layout, MapIntent Intent)
 {
+    /// <summary>The sketch of a composed board, each box of its team unit a shape.</summary>
     public static ComposedSketch Of(ComposedStages stages) => Of(stages.Plan, stages.Unit);
 
-    /// <summary>The sketch a composed board compiles to, with no team unit to name its shapes by box.</summary>
-    public static ComposedSketch Of(ComposedBoard plan)
-    {
-        var (layout, intent) = BoardCompiler.Compile(plan);
-        return new ComposedSketch(layout, intent);
-    }
+    /// <summary>The sketch of a board with no team unit, each island a shape.</summary>
+    public static ComposedSketch Of(ComposedBoard plan) => Of(plan, _ => null);
 
-    /// <summary>The sketch a composed board compiles to, each piece of <paramref name="unit"/> drawn as its box.</summary>
+    /// <summary>The sketch of a board, each box of <paramref name="unit"/> a shape.</summary>
     public static ComposedSketch Of(ComposedBoard plan, TeamUnit unit)
     {
-        var boxOf = unit.Pieces.ToDictionary(piece => piece.Id, piece => piece.Box.Id);
-        var (layout, intent) = BoardCompiler.Compile(plan, id => boxOf.GetValueOrDefault(id));
-        return new ComposedSketch(layout, intent);
+        var boxOf = unit.Rects.ToDictionary(rect => rect.Id, rect => rect.Box.Id);
+        return Of(plan, id => boxOf.GetValueOrDefault(id));
+    }
+
+    /// <summary>The layout then the intent as JSON, the text the composer's fingerprint reads.</summary>
+    public string Text() => JsonSerializer.Serialize(Layout, SketchLayout.Json) + "\n" + JsonSerializer.Serialize(Intent, SketchLayout.Json);
+
+    private static ComposedSketch Of(ComposedBoard plan, Func<string, string?> boxOf)
+    {
+        var declared = BoardVoids.Declare(plan);
+        var board = new ContactGraph(declared);
+        var (intent, roomDoors) = BoardCompiler.Compile(declared, board);
+        return new ComposedSketch(Drawn(declared, board, boxOf, roomDoors), intent);
+    }
+
+    private static SketchLayout Drawn(
+        ComposedBoard plan, ContactGraph board, Func<string, string?> boxOf, IReadOnlyDictionary<string, IReadOnlyList<Side>> roomDoors)
+    {
+        var land = Land(plan, board, boxOf).ToList();
+        List<SketchShape> shapes = [.. land, .. Holes(plan)];
+        return new SketchLayout
+        {
+            Setup = new SketchSetup { Bbox = Framed(land, board.Fold, plan.Cell) },
+            Symmetry = board.Fold,
+            Layers = [SketchLayer.Ground(shapes, [new SketchGroup { Id = "team", Name = "Team island", Mirrors = true, ShapeIds = [.. shapes.Select(shape => shape.Id)] }])],
+            Rooms = roomDoors.Count == 0 ? null : roomDoors.ToDictionary(room => room.Key, room => new RoomGround
+            {
+                Height = plan.Surface,
+                Doors = [.. room.Value.Distinct().Select(SideWords.Word)],
+            }),
+        };
+    }
+
+    private static IEnumerable<SketchShape> Land(ComposedBoard plan, ContactGraph board, Func<string, string?> boxOf)
+    {
+        foreach (var island in board.Islands())
+        {
+            var first = island.Select(rect => rect.Id).Order(StringComparer.Ordinal).First();
+            foreach (var box in island.GroupBy(rect => boxOf(rect.Id) ?? first).OrderBy(box => box.Key, StringComparer.Ordinal))
+                yield return Shape($"{box.Key}-{plan.Surface}", ShapeOperations.Add, plan.Surface, [.. box.Select(rect => rect.Rect)]);
+        }
+    }
+
+    private static IEnumerable<SketchShape> Holes(ComposedBoard plan) =>
+        plan.Rects.Where(rect => rect.Role == PieceRoles.Buffer)
+            .Select(buffer => Shape($"{buffer.Id}-cut", ShapeOperations.Subtract, null, [buffer.Rect.Scaled(plan.Cell)]));
+
+    private static SketchShape Shape(string id, string operation, double? height, IReadOnlyList<ColumnRect> rects) => new()
+    {
+        Id = id,
+        Type = "polygon",
+        Operation = operation,
+        Height = height,
+        Vertices = [.. RectilinearUnion.Outlines([.. rects.Select(rect => (rect.MinX, rect.MinZ, rect.MaxX, rect.MaxZ))]).Single()],
+    };
+
+    private static SketchBbox Framed(IReadOnlyList<SketchShape> land, Fold fold, int cell)
+    {
+        var corners = land.SelectMany(shape => shape.Vertices ?? [])
+            .SelectMany(vertex => Enumerable.Range(0, fold.Order).Select(image => fold.Point(vertex[0], vertex[1], image))).ToList();
+        return new SketchBbox
+        {
+            MinX = corners.Min(corner => corner.X) - cell, MinZ = corners.Min(corner => corner.Z) - cell,
+            MaxX = corners.Max(corner => corner.X) + cell, MaxZ = corners.Max(corner => corner.Z) + cell,
+        };
     }
 }

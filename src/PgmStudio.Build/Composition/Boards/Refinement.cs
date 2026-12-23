@@ -175,7 +175,7 @@ public sealed record Refinement
 
     private static MapIntent RoomsOf(string intentJson)
     {
-        try { return JsonSerializer.Deserialize<MapIntent>(intentJson, SketchLayout.Json) ?? new MapIntent(); }
+        try { return JsonSerializer.Deserialize<MapIntent>(intentJson, Json) ?? new MapIntent(); }
         catch (JsonException) { return new MapIntent(); }
     }
 
@@ -450,7 +450,7 @@ public sealed record Refinement
         if (refinement["bendShapes"] is JsonObject bends)
             foreach (var (shapeId, stated) in bends)
             {
-                var bend = stated?.Deserialize<ShapeBend>(SketchLayout.Json) ?? new ShapeBend(0, 0, 0);
+                var bend = stated?.Deserialize<ShapeBend>(Json) ?? new ShapeBend(0, 0, 0);
                 var edit = bend.ApplyTo(layoutJson, shapeId, out var held);
                 layoutJson = Applied(edit, layoutJson, $"bendShapes.{shapeId}", shapeId, findings);
                 if (held > 0)
@@ -573,12 +573,9 @@ public sealed record Refinement
     {
         if (edit.Layout is { } done) return done;
         if (edit.Refusal is { } refused) findings.Add(refused.AsComplaint() with { Field = field });
-        else findings.AddRange(NamesNothing(field[..field.IndexOf('.')], shapeId, ShapeIds(layoutJson)));
+        else findings.AddRange(NamesNothing(field[..field.IndexOf('.')], shapeId, LayoutFields.ShapeIds(layoutJson)));
         return layoutJson;
     }
-
-    private static IEnumerable<string> ShapeIds(string layoutJson) =>
-        SketchLayout.Stack(SketchLayout.Stated(layoutJson)).SelectMany(layer => layer.Shapes).Select(shape => shape.Id);
 
     private static Findings NamesNothing(string key, string id, IEnumerable<string> drawn) =>
         FieldCheck.Of(RefinementFields.Named,

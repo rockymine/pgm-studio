@@ -16,7 +16,7 @@ public static class TeamUnitFiller
     {
         var hubAt = boxes.ToList().FindIndex(box => box.Role == TeamRoles.Hub);
         if (hubAt < 0 || HubBoxEmitter.Fill(boxes[hubAt], out _) is not { } hub) return null;
-        var pieces = UnitPieces.Lay(hub, boxes[hubAt]).Pieces;
+        var pieces = UnitRects.Lay(hub, boxes[hubAt]).Rects;
         Marker? spawn = null;
         var facing = SpawnFacings.Front;
         var wools = new List<Marker>();
@@ -34,8 +34,8 @@ public static class TeamUnitFiller
                 _ => null,
             };
             if (compound is null) return null;
-            var laid = UnitPieces.Lay(compound, box);
-            pieces.AddRange(laid.Pieces);
+            var laid = UnitRects.Lay(compound, box);
+            pieces.AddRange(laid.Rects);
             if (box.Role == TeamRoles.Spawn) (spawn, facing) = (laid.Marker, TowardHub(side));
             if (box.Role == TeamRoles.Wool) wools.Add(laid.Marker!);
         }

@@ -280,8 +280,8 @@ public sealed class CompoundEdgesTests
     public async Task Classified_runs_cover_the_whole_boundary(CompoundForm family, int w, int h)
     {
         var emit = ShapeEmitter.Emit(family, w, h, LaneWidth);
-        var cells = new HashSet<Column>();
-        foreach (var r in emit.Pieces.Select(p => p.Rect))
+        var cells = new HashSet<(int, int)>();
+        foreach (var r in emit.Rects.Select(p => p.Rect))
             for (var x = r.MinX; x < r.MinX + r.Width; x++)
                 for (var z = r.MinZ; z < r.MinZ + r.Depth; z++) cells.Add((x, z));
         var perimeter = cells.Sum(c => ((PgmStudio.Geom.Column)c).Beside().Count(n => !cells.Contains(n)));
