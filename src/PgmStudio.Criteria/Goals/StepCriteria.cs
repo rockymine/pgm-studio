@@ -10,6 +10,9 @@ public static class StepCriteria
     /// <summary>The most blocks a step may climb or fall.</summary>
     public const int StepMost = Step.MaxWalk;
 
+    /// <summary>The fewest level blocks ahead of a door.</summary>
+    public const int LevelLeast = 3;
+
     /// <summary>The careful walk of a team holds no step past the limit.</summary>
     public static readonly Criterion WayStepsWalked = Report("way steps walked", CriteriaGroups.Goals,
         "The careful walk of a team to each spawn and goal climbs and falls within the limit at every step.", Subject.Map, new MeasureAsked(MeasureName.HeightDifference, MeasureWay.CarefulWalk, MeasureValue.Greatest, MeasuredPlaces.Step));
@@ -27,8 +30,21 @@ public static class StepCriteria
         "A way out of the room of each spawn climbs and falls within the limit at every step.", Subject.Each(PieceKinds.Spawn), new MeasureAsked(MeasureName.HeightDifference, MeasureWay.WalkOnFoot, MeasureValue.Least, MeasuredPlaces.Step))
         with { Verdict = Severity.Complaint, Alias = LayoutRules.SpawnExitStep };
 
+    /// <summary>No wall across the way stands close before a door.</summary>
+    public static readonly Criterion DoorOffWall = Criterion.Complaint("door off wall", CriteriaGroups.Goals,
+        $"A way leads {RoomFloor.AheadReach} blocks off the doors on each side of a wool room and a spawn without a step up past the limit; falls are free.",
+        Subject.Region(PlayRegions.DoorApproach), new MeasureAsked(MeasureName.HeightDifference, MeasureWay.WalkOnFoot, MeasureValue.Least, MeasuredPlaces.StepUp),
+        Limit.Most(nameof(StepMost), StepMost, MeasureUnit.Blocks));
+
+    /// <summary>No stair starts right at a door.</summary>
+    public static readonly Criterion DoorLevel = Criterion.Complaint("door level", CriteriaGroups.Goals,
+        "A player walks the limit straight ahead of the doors on each side of a wool room and a spawn before the first step up; falls are free.",
+        Subject.Region(PlayRegions.DoorApproach), new MeasureAsked(MeasureName.Distance, MeasureWay.WalkOnFoot, MeasureValue.Greatest, MeasuredPlaces.StepUp),
+        Limit.Least(nameof(LevelLeast), LevelLeast, MeasureUnit.Blocks));
+
     /// <summary>Every criterion of a single step.</summary>
-    public static readonly IReadOnlyList<Criterion> All = [WayStepsWalked, FlightArrives, EntryPlateLevel, SpawnExitWalked];
+    public static readonly IReadOnlyList<Criterion> All =
+        [WayStepsWalked, FlightArrives, EntryPlateLevel, SpawnExitWalked, DoorOffWall, DoorLevel];
 
     private static Criterion Report(string name, string group, string asks, Subject subject, MeasureAsked reads) =>
         new(name, group, asks, subject, reads, null, [Limit.Most(nameof(StepMost), StepMost, MeasureUnit.Blocks)]);

@@ -17,7 +17,7 @@ public static class WallCriteria
         Against: PieceKinds.WoolRoom, Relation: "standsApartFrom", Alias: BoardRules.WallOnWoolRoom);
 
     /// <summary>The fewest blocks from an approach wall to a wool room.</summary>
-    public const int RoomLeast = 10;
+    public const int RoomLeast = RoomFloor.AheadReach;
 
     /// <summary>An approach wall stands back from the wool room it guards.</summary>
     public static readonly Criterion WallBackFromWoolRoom = Criterion.Complaint("wall back from wool room", CriteriaGroups.Zones,

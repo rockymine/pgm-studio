@@ -147,11 +147,11 @@ what is gathered here is the parked and dormant slices of the same surface.
   it only on the largest boards. Evidence, `TerrainPreview.SketchPaintCells` over the stored layouts that read
   on this branch: 35,782 painted cells at 0.4 to 0.6 s, 27,588 at 0.21 s, 12,000 to 16,500 at 0.09 to 0.15 s.
 
-- [ ] **TS266 — A shape's own material reaches down to the bedrock.** A shape that stands over the ground (`drape`,
-  `raise`, a floor above 0) states a height, and its `material` paints the whole column under it. A fence one block high
-  becomes a wall of fences down to y 1. The material should paint only the courses the shape adds. This moves blocks, so
-  pictures come first. *Evidence: `opus55b-russetford`, shapes `garden-1` and `garden-2`, 1,768 buried fences;
-  `tour-solids`, `glass-dome`, glass down to y 1 at (3, 1, -49). The builds of 14, 19 and 22 December do the same.*
+- [ ] **TS267 — The owners of a cell are an ordered list.** `SketchRasterizer.ShapeThemeOwners` keeps one owner per cell,
+  so `TerrainThemeScope.PaintOf` rasters the layout a second time, `without` the standing shapes, to learn what paints
+  under one. Return the owners smallest first: what lies under a shape is its next entry, and the parameter `without`
+  goes. It belongs to the nesting of materials in the paint task. *Evidence: 18 stored boards have such a shape, for
+  example `tour-composer`, `hub-dais` at (5, 9, -57).*
 
 - [ ] **TS264 — A laid log lies across a thin wall near its corners.** `GridBoundary.RunAt` reads which way a wall runs
   from the chord between the cells five steps either side, so close to a corner, and on a wall one block thick whose
@@ -179,6 +179,12 @@ what is gathered here is the parked and dormant slices of the same surface.
 - [ ] **WE249 — A house door that opens onto ground is named.** The check before a door asks wool rooms and spawns only, so
   a house set as a prop may have a door with a wall of ground against it. Ask the same measure of a house's doors, as
   a complaint. *Evidence: `gc-interchange`, the north door of `kiosk-doors` at (46, 18, 44) behind the ground at z 43.*
+
+- [ ] **WE250 — The dressing keeps props off the doors the house built.** `DressingScope.Approaches` works the lane before
+  each door out from the room's frame, while the judged map takes the same region, `door approach`, from the doors in the
+  build record (`DressingScope.BuiltApproaches`). Ask the record in the dressing too and delete the frame's rectangle.
+  A spawn on an open platform has doors in its frame and none in the record, so its lane goes. Trees and boulders
+  move: show pictures of the changed boards before the merge.
 
 - [ ] **WE220 — `DR-CUT` reads a boulder on a slope as cut.** A boulder's stamp lists every block of its body,
   and on sloping ground the fan skips the cells below the uphill surface that are not flagged buried
