@@ -29,7 +29,7 @@ public sealed class ComposerTests
     private static int UnitLandCells(ComposedBoard plan)
     {
         var cells = new HashSet<(int, int)>();
-        foreach (var piece in plan.Pieces.Where(p => !PieceRoles.Annotations.Contains(p.Role)
+        foreach (var piece in plan.Rects.Where(p => !PieceRoles.Annotations.Contains(p.Role)
                                                   && !MidCarver.IsStone(p.Id)))
             for (var x = piece.Rect.MinX; x < piece.Rect.MinX + piece.Rect.Width; x++)
                 for (var z = piece.Rect.MinZ; z < piece.Rect.MinZ + piece.Rect.Depth; z++)
@@ -89,10 +89,10 @@ public sealed class ComposerTests
         foreach (var (players, seed) in Sweep())
         {
             var plan = ComposedBoards.Of(new ComposeRequest(players, seed: seed)).Plan;
-            foreach (var p in plan.Pieces.Where(p => !MidCarver.IsStone(p.Id)))
+            foreach (var p in plan.Rects.Where(p => !MidCarver.IsStone(p.Id)))
                 await Assert.That(p.Rect.MinZ > 0).IsTrue()
                     .Because($"piece {p.Id} crosses the axis @ {players}p seed {seed}");
-            foreach (var stone in plan.Pieces.Where(p => MidCarver.IsStone(p.Id)))
+            foreach (var stone in plan.Rects.Where(p => MidCarver.IsStone(p.Id)))
             {
                 var (near, far) = (stone.Rect.MinZ, stone.Rect.MinZ + stone.Rect.Depth);
                 await Assert.That(near == -far || near >= 0).IsTrue()
@@ -136,7 +136,7 @@ public sealed class ComposerTests
         for (ulong seed = 0; seed < 30; seed++)
         {
             var plan = ComposedBoards.Of(new ComposeRequest(20, teams: 2, seed: seed)).Plan;
-            if (plan.Pieces.Any(p => p.Id.StartsWith("frontline"))) count++;
+            if (plan.Rects.Any(p => p.Id.StartsWith("frontline"))) count++;
         }
         await Assert.That(count > 0).IsTrue();
     }
@@ -169,7 +169,7 @@ public sealed class ComposerTests
                 // the flush law: the band docks straight against the front faces and overlaps no piece of the
                 // unit. The stones it carries are inside it by construction — BZ7's sanctioned encasing.
                 var bandRect = stages.Mid.BandRect;
-                foreach (var p in stages.Plan.Pieces.Where(p => !PieceRoles.Annotations.Contains(p.Role)
+                foreach (var p in stages.Plan.Rects.Where(p => !PieceRoles.Annotations.Contains(p.Role)
                                                              && !MidCarver.IsStone(p.Id)))
                 {
                     var ox = Math.Min(p.Rect.MinX + p.Rect.Width, bandRect.MinX + bandRect.Width) - Math.Max(p.Rect.MinX, bandRect.MinX);
@@ -183,7 +183,7 @@ public sealed class ComposerTests
                 // the two images' fronts differ, and the band has to reach both; taking the mirrored hull is
                 // also what keeps the band self-symmetric, so its fan image coincides with itself. A narrower
                 // band underfits a twin/U front and desyncs from that image.
-                var unitPieces = stages.Unit.Pieces;
+                var unitPieces = stages.Unit.Rects;
                 var minZ = unitPieces.Min(p => p.Rect.MinZ);
                 var fronts = unitPieces.Where(p => p.Rect.MinZ == minZ).ToList();
                 var ownL = fronts.Min(p => p.Rect.MinX);
@@ -205,12 +205,12 @@ public sealed class ComposerTests
                 var order = sym.Order();
                 var axes = sym.Turns();
                 var walk = new HashSet<(int, int)>();
-                foreach (var p in plan.Pieces.Where(p => !PieceRoles.Annotations.Contains(p.Role)))
+                foreach (var p in plan.Rects.Where(p => !PieceRoles.Annotations.Contains(p.Role)))
                     for (var k = 0; k < order; k++) Rasterize(FanRect(p.Rect, axes, k), walk);
                 var band = plan.Zones.First(z => z.Id == "mid-band");
                 for (var k = 0; k < order; k++) Rasterize(FanRect(band.Rect, axes, k), walk);
 
-                var spawnPiece = plan.Pieces.First(p => p.Role == PieceRoles.Spawn);
+                var spawnPiece = plan.Rects.First(p => p.Role == PieceRoles.Spawn);
                 var spawnCells = Enumerable.Range(0, order)
                     .Select(k => { var r = FanRect(spawnPiece.Rect, axes, k); return (r.MinX + r.Width / 2, r.MinZ + r.Depth / 2); })
                     .ToList();

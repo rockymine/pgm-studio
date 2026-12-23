@@ -365,12 +365,12 @@ public sealed class SketchEndpointTests
     }
 
     [Test]
-    public async Task Compiled_plan_drives_the_full_create_layout_finish_intent_loop()
+    public async Task A_compiled_board_goes_from_create_through_layout_and_finish_to_its_intent()
     {
         await ApiTestFactory.ResetSchemaAsync();
         using var client = ApiTestFactory.Shared.CreateClient();
 
-        // Compile a seed plan into the pair the pipeline consumes (the editor's Compile step).
+        // A layout and its intent as a compiled board hands them over.
         var compiled = Fixtures.Compiled("two-teams-two-wools");
         var layoutJson = compiled.GetProperty("layout").GetRawText();
         var intentJson = compiled.GetProperty("intent").GetRawText();

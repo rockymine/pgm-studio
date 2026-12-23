@@ -25,16 +25,15 @@ public sealed class ComposedSketchCoverageTests
             var shapes = SketchLayout.Stack(ComposedSketch.Of(stages).Layout)[0].Shapes;
             var plan = stages.Plan;
 
-            foreach (var piece in plan.Pieces)
+            foreach (var piece in plan.Rects)
             {
-                var surface = piece.Surface ?? plan.Surface;
                 var rect = piece.Rect.Scaled(plan.Cell);
-                var atSurface = shapes.Where(s => s.Height == surface && s.Operation == "add").ToList();
+                var atSurface = shapes.Where(s => s.Height == plan.Surface && s.Operation == "add").ToList();
                 var covered = true;
                 for (var x = rect.MinX; x < rect.MaxX && covered; x++)
                     for (var z = rect.MinZ; z < rect.MaxZ && covered; z++)
                         covered = atSurface.Any(s => Polygon.PointInRing(x + 0.5, z + 0.5, s.Vertices!));
-                if (!covered) failures.Add($"seed {seed}: piece '{piece.Id}' at surface {surface} not covered");
+                if (!covered) failures.Add($"seed {seed}: piece '{piece.Id}' at surface {plan.Surface} not covered");
             }
         }
 

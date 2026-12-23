@@ -87,7 +87,7 @@ why Configure drops its Wool monuments step on a map that came from a sketch: th
 rather than authored.
 
 **Board → layout and intent.** The generator composes a board and compiles it into both halves at once
-(`BoardCompiler`), and the compile is pure: the same board always compiles to the same pair. Abutting pieces of
+(`ComposedSketch`), and the compile is pure: the same board always compiles to the same pair. Abutting pieces of
 one box fuse into single polygons, so what arrives in Sketch is a board rather than a grid of rectangles.
 
 **The credits are the metadata route's, and an intent naming nobody says nothing about them.** A compiled

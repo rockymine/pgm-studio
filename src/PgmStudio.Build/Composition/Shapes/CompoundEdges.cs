@@ -104,7 +104,7 @@ public static class CompoundEdges
         var cells = new HashSet<(int, int)>();
         var room = new HashSet<(int, int)>();
         var parts = new Dictionary<(int, int), string>();
-        foreach (var (r, part) in compound.Pieces)
+        foreach (var (r, part) in compound.Rects)
             for (var x = r.MinX; x < r.MinX + r.Width; x++)
                 for (var z = r.MinZ; z < r.MinZ + r.Depth; z++)
                 {

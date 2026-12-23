@@ -211,7 +211,7 @@ genuinely differs: the type a blob deserializes to, and the default a map with n
 The flow between them is the one `docs/tools/flow.md` describes from the map's side:
 
 ```
- BoardModel ──BoardCompiler──> sketch_layout_json ─┬─SketchRasterizer──> world geometry ──> Anvil world
+ComposedBoard ─ComposedSketch─> sketch_layout_json ─┬─SketchRasterizer──> world geometry ──> Anvil world
                              + map_intent_json   │
                                                  └──Generators──> Dict doc ──MapWriter──> rows ──> MariaDB
  map.xml ──MapParser──> MapXml ──Serializer──> Dict doc ──┘                    │

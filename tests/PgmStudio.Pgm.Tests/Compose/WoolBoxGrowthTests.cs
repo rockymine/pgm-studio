@@ -32,7 +32,7 @@ public sealed class WoolBoxGrowthTests
     }
 
     private static (HashSet<(int, int)> Filled, HashSet<(int, int)> Room) BoxCells(
-        IReadOnlyList<UnitPiece> boxPieces, string roomId)
+        IReadOnlyList<UnitRect> boxPieces, string roomId)
     {
         var filled = new HashSet<(int, int)>();
         var roomCells = new HashSet<(int, int)>();
@@ -50,7 +50,7 @@ public sealed class WoolBoxGrowthTests
     public async Task Every_wool_approach_piece_carries_its_part_and_box_label()
     {
         var unit = Fill(16, seedFrom: 3);
-        var boxed = unit.Pieces.Where(p => p.Box.Role == TeamRoles.Wool).ToList();
+        var boxed = unit.Rects.Where(p => p.Box.Role == TeamRoles.Wool).ToList();
         await Assert.That(boxed).IsNotEmpty();
         foreach (var p in boxed)
         {
@@ -60,7 +60,7 @@ public sealed class WoolBoxGrowthTests
                 await Assert.That(p.Id.StartsWith(p.Box.Id)).IsTrue();
         }
         // every wool/spawn box piece carries a part + a box label
-        foreach (var p in unit.Pieces.Where(p => p.Box.Role is TeamRoles.Wool or TeamRoles.Spawn))
+        foreach (var p in unit.Rects.Where(p => p.Box.Role is TeamRoles.Wool or TeamRoles.Spawn))
             await Assert.That(p.Part).IsNotNull();
     }
 
@@ -71,7 +71,7 @@ public sealed class WoolBoxGrowthTests
         await Assert.That(unit.Wools).IsNotEmpty();
         foreach (var wool in unit.Wools)
         {
-            var room = unit.Pieces.Single(p => p.Id == wool.Piece);
+            var room = unit.Rects.Single(p => p.Id == wool.RectId);
             await Assert.That(room.Role).IsEqualTo(PieceRoles.WoolRoom);
             await Assert.That(room.Part).IsEqualTo(CompoundParts.Room);
         }
@@ -85,9 +85,9 @@ public sealed class WoolBoxGrowthTests
         for (ulong seed = 1; seed <= 12; seed++)
         {
             if (TryFill(20, seed) is not { } unit) continue;
-            foreach (var boxId in unit.Pieces.Where(p => p.Box.Role == TeamRoles.Wool).Select(p => p.Box.Id).Distinct())
+            foreach (var boxId in unit.Rects.Where(p => p.Box.Role == TeamRoles.Wool).Select(p => p.Box.Id).Distinct())
             {
-                var boxPieces = unit.Pieces.Where(p => p.Box.Id == boxId).ToList();
+                var boxPieces = unit.Rects.Where(p => p.Box.Id == boxId).ToList();
                 var room = boxPieces.Single(p => p.Part == CompoundParts.Room);
                 var (filled, roomCells) = BoxCells(boxPieces, room.Id);
                 var (family, _) = ShapeClassifier.Classify(Columns.Of(filled.Select(column => (Column)column)), Columns.Of(roomCells.Select(column => (Column)column)));
@@ -104,9 +104,9 @@ public sealed class WoolBoxGrowthTests
         for (ulong seed = 1; seed <= 30; seed++)
         {
             if (TryFill(30, seed) is not { } unit) continue;
-            foreach (var boxId in unit.Pieces.Where(p => p.Box.Role == TeamRoles.Wool).Select(p => p.Box.Id).Distinct())
+            foreach (var boxId in unit.Rects.Where(p => p.Box.Role == TeamRoles.Wool).Select(p => p.Box.Id).Distinct())
             {
-                var boxPieces = unit.Pieces.Where(p => p.Box.Id == boxId).ToList();
+                var boxPieces = unit.Rects.Where(p => p.Box.Id == boxId).ToList();
                 var room = boxPieces.Single(p => p.Part == CompoundParts.Room);
                 var (filled, roomCells) = BoxCells(boxPieces, room.Id);
                 if (ShapeClassifier.Classify(Columns.Of(filled.Select(column => (Column)column)), Columns.Of(roomCells.Select(column => (Column)column))).Family is { } family) families.Add(family);
@@ -127,7 +127,7 @@ public sealed class WoolBoxGrowthTests
             foreach (var players in new[] { 12, 20, 30 })
             {
                 if (TryFill(players, seed) is not { } unit) continue;
-                var boxPieces = unit.Pieces.Where(p => p.Box.Role == TeamRoles.Spawn).ToList();
+                var boxPieces = unit.Rects.Where(p => p.Box.Role == TeamRoles.Spawn).ToList();
                 if (boxPieces.Count == 0) continue;
 
                 var room = boxPieces.Single(p => p.Part == CompoundParts.Room);
@@ -157,9 +157,9 @@ public sealed class WoolBoxGrowthTests
             for (ulong seed = 1; seed <= 40; seed++)
             {
                 if (TryFill(players, seed) is not { } unit) continue;
-                var hubX = unit.Pieces
+                var hubX = unit.Rects
                     .Where(p => p.Id == "hub" || p.Id.StartsWith("hub-")).Min(p => p.Rect.MinX);
-                var spawnPieces = unit.Pieces.Where(p => p.Box.Role == TeamRoles.Spawn).Select(p => p.Rect).ToList();
+                var spawnPieces = unit.Rects.Where(p => p.Box.Role == TeamRoles.Spawn).Select(p => p.Rect).ToList();
                 if (spawnPieces.Count == 0) continue;
                 seats.Add(spawnPieces.Min(r => r.MinX) - hubX);
             }
@@ -170,10 +170,10 @@ public sealed class WoolBoxGrowthTests
     [Test]
     public async Task Assembled_plans_carry_no_labels()
     {
-        // Assemble is the label boundary: BoardPiece has no part/box field, so the write is label-free —
+        // Assemble is the label boundary: BoardRect has no part/box field, so the write is label-free —
         // this pins the pieces still carry their roles (the room) while nothing else leaks
         var plan = ComposedBoards.Of(new ComposeRequest(16, teams: 2, seed: 7)).Plan;
-        await Assert.That(plan.Pieces.Any(p => p.Role == PieceRoles.WoolRoom)).IsTrue();
+        await Assert.That(plan.Rects.Any(p => p.Role == PieceRoles.WoolRoom)).IsTrue();
     }
 
     [Test]
@@ -190,7 +190,7 @@ public sealed class WoolBoxGrowthTests
         var hole = filled.Vacancies.Single(v => v.Kind == "hole");
         await Assert.That(hole.Rect.Width * hole.Rect.Depth).IsEqualTo(15);         // the 3×5 hole (orientation aside)
         await Assert.That(Math.Min(hole.Rect.Width, hole.Rect.Depth)).IsEqualTo(3);
-        var entry = filled.Pieces.Where(p => p.Part == CompoundParts.Entry).ToList();
+        var entry = filled.Rects.Where(p => p.Part == CompoundParts.Entry).ToList();
         await Assert.That(entry.Count).IsEqualTo(1);
         await Assert.That(Math.Max(entry[0].Rect.Width, entry[0].Rect.Depth)).IsEqualTo(5);   // the widened hub entry
     }

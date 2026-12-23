@@ -2,21 +2,7 @@ using PgmStudio.Geom;
 
 namespace PgmStudio.Build.Composition.Shapes;
 
-/// <summary>
-/// The part half of the emit↔derive mirror: given a classified <see cref="CompoundForm"/> and its pieces (the
-/// room named), re-derive each piece's <see cref="CompoundParts"/> part from <b>topology alone</b> — path
-/// order for the chain families, adjacency for the branches, hole-edge geometry for the donut — and never
-/// from a canonical rect position, so the emitter's placement manipulations (entry/wool shift, side-tuck,
-/// donut attachment offset/width/count, room-at-end, flips, and any mouth reorientation) all survive. It is
-/// the classifier-side counterpart of the emitter's own part stamping (<c>UnitPiece.Part</c>): the emitter
-/// labels, this recovers, and asserting the two agree closes the mirror at the part level, not just the
-/// family level. See <c>docs/generator/model.md</c> §4 — how a wool's compound is built, and derivation.
-///
-/// <para><b>Scope.</b> Like the family mirror, this reads the generator's own artifacts — a single wool compound's
-/// emitted pieces, bounded by its box — never a finished map's welded terrain (the mirror's scope, §5). It takes the family as
-/// given (from <see cref="ShapeClassifier"/>) and the room's id, the two facts the emitter
-/// always knows.</para>
-/// </summary>
+/// <summary>Reads the part each rectangle of a wool compound plays off how the rectangles lie to each other.</summary>
 public static class PartAssignment
 {
     /// <summary>Re-derive the part of every piece in <paramref name="pieces"/> for the classified

@@ -80,6 +80,10 @@ public static class LayoutFields
     internal static IReadOnlyCollection<string> LayerIds(string layoutJson) =>
         [.. SketchLayout.Stack(SketchLayout.Stated(layoutJson)).Select(layer => layer.Id).OfType<string>()];
 
+    /// <summary>The ids of the shapes a layout draws, layer by layer.</summary>
+    internal static IReadOnlyList<string> ShapeIds(string layoutJson) =>
+        [.. SketchLayout.Stack(SketchLayout.Stated(layoutJson)).SelectMany(layer => layer.Shapes).Select(shape => shape.Id)];
+
     private static IEnumerable<FieldPlace<string?>> Things(SketchLayout layout, string field, Func<SketchThing, string?> read) =>
         (layout.Things ?? []).Select((thing, index) => new FieldPlace<string?>($"things[{index}].{field}", read(thing),
             thing.Id is { Length: > 0 } id ? $"thing '{id}'" : $"`things[{index}]`", Subject(thing.Id)));
