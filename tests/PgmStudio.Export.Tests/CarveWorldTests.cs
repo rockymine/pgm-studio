@@ -88,15 +88,16 @@ public sealed class CarveWorldTests
         var built = BuiltWorlds.Of(layout, Intent());
         var steps = built.Provenance.Steps;
         var carves = steps.Where(step => step.Stage == BuildStages.Caves).ToList();
-        var (tunnel, shaft) = (carves[0].Columns.ToHashSet(), carves[1].Columns.ToHashSet());
+        var (tunnel, shaft) = (carves[0].Columns.ToHashSet(), carves[2].Columns.ToHashSet());
 
-        await Assert.That(carves.Select(step => step.Piece.ToString())).IsEquivalentTo(new[] { "carve:tunnel#0", "carve:2#0" }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+        await Assert.That(carves.Select(step => step.Piece.ToString())).IsEquivalentTo(new[] { "carve:tunnel#0", "caveDressing:tunnel#0", "carve:2#0", "caveDressing:2#0" }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
         await Assert.That(steps.Last(step => step.Stage == BuildStages.Paint).Index).IsLessThan(carves[0].Index);
         await Assert.That(tunnel.Contains((0, 0))).IsTrue().Because("the tunnel's step holds the hill it cut");
         await Assert.That(tunnel.Contains((-25, 24))).IsFalse();
         await Assert.That(shaft.Contains((-25, 24))).IsTrue().Because("the shaft's step holds its own well");
         await Assert.That(shaft.Contains((0, 0))).IsFalse();
-        await Assert.That(StagedWorld.BuildStagesOf(layout).ToList()).Contains("carve:2");
+        await Assert.That(StagedWorld.BuildStagesOf(layout).SkipWhile(name => name != "carve:tunnel").TakeWhile(name => name != BuildStages.Caves))
+            .IsEquivalentTo(new[] { "carve:tunnel", "caveDressing:tunnel", "carve:2", "caveDressing:2" }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
     }
 
     [Test]

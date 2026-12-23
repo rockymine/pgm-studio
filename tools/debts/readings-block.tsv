@@ -1,7 +1,5 @@
 # readings-block: A block of the world is read only by a reading of Measures.
 # file	member	count	owner: the hits this rule still owes; written by codecheck debts readings, and a line may only fall
-src/PgmStudio.Build/Dressing/CaveCarver.cs	CaveCarver.Carve	4	feature task 5: caves
-src/PgmStudio.Build/Dressing/CaveCarver.cs	CaveCarver.Dress	5	feature task 5: caves
 src/PgmStudio.Build/Dressing/PropStamp.cs	PropStamp.Missing	1	feature task 2: seated props
 src/PgmStudio.Build/Lay/FluidOperations.cs	FluidOperations.Beach	2	feature task 4: water and lava
 src/PgmStudio.Build/Lay/FluidOperations.cs	FluidOperations.Bed	2	feature task 4: water and lava
