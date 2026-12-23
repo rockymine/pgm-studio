@@ -252,7 +252,7 @@ filter ids.
 its play is then on the land, and no block is placed over the void. A document that already states a void rule of its own
 keeps that rule alone.
 
-**Such a map also states a build height (`EZ10`).** Without one its players build to the top of the world, which is a
+**Such a map also states a build ceiling (`EZ10`).** Without one its players build to the top of the world, which is a
 complaint. A map the studio builds takes twenty blocks over its mean ground, so the complaint reaches a map that ships
 its own world.
 

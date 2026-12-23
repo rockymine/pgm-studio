@@ -41,9 +41,9 @@ public static class XmlFields
                     .Select(team => new FieldPlace<object?>($"teams[{team.at}]", spawned.Contains(team.Id) ? team.Id : null, $"team '{team.Id}'", [team.Id]));
             }, MustState: true);
 
-    /// <summary>The build height of a map played for a wool, a monument or a core.</summary>
-    public static FieldRow<Dict> BuildHeight { get; } =
-        new FieldRow<Dict, object?>(Document, "max_build_height", "build height", EditZoneRules.NoBuildHeight, Severity.Complaint, new AnyValue(),
+    /// <summary>The build ceiling of a map played for a wool, a monument or a core.</summary>
+    public static FieldRow<Dict> BuildCeiling { get; } =
+        new FieldRow<Dict, object?>(Document, "max_build_height", "build ceiling", EditZoneRules.NoBuildCeiling, Severity.Complaint, new AnyValue(),
             doc => HasGoalToReach(doc) ? [new("max_build_height", doc.GetValueOrDefault("max_build_height"), Map)] : [], MustState: true);
 
     /// <summary>The includes a map names; the studio holds the body of none.</summary>
