@@ -420,6 +420,10 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
       follows PGM's own arithmetic. Tried in place of the hand-written half, it gave the same columns for every region of
       516 map files. Made-up planes with odd normals differed in some columns, probably those exactly on the plane. Show
       that the editable columns of every stored map stay the same for all three.
+- [ ] **RP165 — A point edit at every image asks Geom.** `Refinement.AtEveryImage` in `Export/Authors` holds the last three
+      geometry hits of the composer's clean-up. Two order the points inserted on one edge by the sum of their distances
+      along x and z, and one asks the fold for the image of a stated point. Give Geom how far along an edge a point lies,
+      and the image of a loose position. Show that the points land in the same order for every stored refinement.
 - [ ] **G303 — One fixture too many.** Fold the fixture `two-teams-one-wool` into `two-teams-two-wools`.
 - [ ] **RP146 — An imported map's includes are not stored.** `Serializer.ToDict` writes no includes key, so a
   stored map's XML is composed without the `<include>`s its source named, and `XmlChecks.UnresolvedIncludes`
