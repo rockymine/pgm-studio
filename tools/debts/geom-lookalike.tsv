@@ -2,6 +2,3 @@
 # file	member	count: the hits this rule still owes; written by codecheck debts geometry, and a line may only fall
 src/PgmStudio.Build/Composition/Shapes/ShapeClassifier.cs	ShapeClassifier.HasBay	1
 src/PgmStudio.Build/Reading/RoomFraming.cs	RoomFraming.StatedFootprint	1
-src/PgmStudio.Build/Sketch/Enclosure.cs	Enclosure.RoofYAt	1
-src/PgmStudio.Pgm/Check/Editability.cs	Result.BreakableAt	1
-src/PgmStudio.Pgm/Check/Editability.cs	Result.PlaceableOverGroundAt	1
