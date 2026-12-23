@@ -23,11 +23,8 @@ public interface IDebtFamily
     /// <summary>The family's name on the command line.</summary>
     string Name { get; }
 
-    /// <summary>The family's rules, in report order.</summary>
+    /// <summary>The family's rules, in report order; a gate fails on every one.</summary>
     IReadOnlyList<CheckRule> Rules { get; }
-
-    /// <summary>The rules a gate fails on; the others only report.</summary>
-    IReadOnlySet<string> Gated { get; }
 
     /// <summary>Whether every line of the family's debt lists names who takes it down.</summary>
     bool Owned => false;
@@ -117,10 +114,7 @@ public static class Debts
         if (useDebts)
             output.WriteLine($"{fresh.Sum(group => group.Count() - debts[group.Key.Id].GetValueOrDefault(group.Key.Key))} new against the debt lists, "
                              + $"{stale.Count} debt line(s) to lower");
-        return fresh.Any(group => family.Gated.Contains(group.Key.Id))
-               || stale.Any(debt => family.Gated.Contains(debt.Rule))
-               || unowned.Count > 0
-               || run.Failures.Count > 0;
+        return fresh.Count > 0 || stale.Count > 0 || unowned.Count > 0 || run.Failures.Count > 0;
     }
 
     /// <summary>Every debt total a change raised, references to a project new in the change aside; raised reference pairs; new lists of standing rules.</summary>

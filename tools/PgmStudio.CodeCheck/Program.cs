@@ -167,8 +167,6 @@ namespace PgmStudio.CodeCheck
 
             public IReadOnlyList<CheckRule> Rules { get; } = [CodeShape.Copy, CodeShape.Move, CodeShape.DebtGrows];
 
-            public IReadOnlySet<string> Gated { get; } = new HashSet<string> { CodeShape.Copy.Id, CodeShape.Move.Id, CodeShape.DebtGrows.Id };
-
             public Run Find(Repository repository) => throw new NotSupportedException("moves compares two repositories");
         }
     }
