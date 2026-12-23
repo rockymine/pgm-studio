@@ -13,7 +13,7 @@ public static class WayGround
     /// <summary>The ground on no way between two spawns or goals, beside all of it, or null without a goal.</summary>
     public static (Columns Off, int Ground)? Off(Space space)
     {
-        if (space.Ground is not { } ground || RegionCount.Of(space, BoardRegions.Island) is not { Count: > 0 } islands) return null;
+        if (space.Ground is not { } ground || RegionCount.Land(space) is not { IsEmpty: false } all) return null;
         var things = Seated.All(space);
         if (things.All(thing => thing.Role != PlayRole.Goal)) return null;
 
@@ -23,7 +23,6 @@ public static class WayGround
         var reach = UsedRound / ground.BlocksPerCell;
         bool Used(Column cell) => used.Contains(cell) || fields.Any(field => cell.StepsTo(field.Seat.Cell) <= reach);
 
-        var all = islands.Aggregate(Columns.Empty, (land, island) => land.Union(island.Columns));
         return (Columns.Of(all.Where(column => !Used(Column.CellHolding(column.X, column.Z, ground.BlocksPerCell)))), all.Count);
     }
 

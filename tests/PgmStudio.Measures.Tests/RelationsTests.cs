@@ -23,7 +23,7 @@ public sealed class RelationsTests
         record.LayRect(0, 0, 2, 2, 30, 32, Marker);
 
         await Assert.That(Relations.Floats(new Space(record), Marker).Holds).IsTrue();
-        await Assert.That(Relations.StandsOnGround(new Space(record), Marker).Holds).IsFalse();
+        await Assert.That(Relations.RestsOnBlocks(new Space(record), Marker).Holds).IsFalse();
         await Assert.That(Relations.MeetsNothingAtCornersAlone(new Space(record), Marker).Holds).IsTrue();
     }
 
@@ -33,7 +33,7 @@ public sealed class RelationsTests
         var record = Board();
         record.LayRect(0, 0, 2, 2, 10, 12, Marker);
 
-        await Assert.That(Relations.StandsOnGround(new Space(record), Marker).Holds).IsTrue();
+        await Assert.That(Relations.RestsOnBlocks(new Space(record), Marker).Holds).IsTrue();
         await Assert.That(Relations.Floats(new Space(record), Marker).Holds).IsFalse();
         await Assert.That(Relations.MeetsNothingAtCornersAlone(new Space(record), Marker).Holds).IsTrue();
     }

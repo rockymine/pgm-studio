@@ -17,7 +17,7 @@ public readonly record struct LandAhead(Side Side, int Gap, Column At, int Top);
 /// <param name="Sides">Every side with land within <see cref="VoidGoals.Look"/> blocks, nearest first.</param>
 public sealed record VoidGoal(int Lowest, int Nearest, int OverLand, IReadOnlyList<LandAhead> Sides);
 
-/// <summary>Reads how a goal over the void lies to land.</summary>
+/// <summary>Reads how a goal over the void lies to land, a column whose ground reaches the floor course.</summary>
 public static class VoidGoals
 {
     /// <summary>How far from a goal land is looked for, in blocks.</summary>
@@ -41,6 +41,5 @@ public static class VoidGoals
             .FirstOrDefault(land => land is not null);
 
     private static int? Top(Space space, Column column) =>
-        space.Record.StackAt(column.X, column.Z).Where(held => held.Piece.OfTheGround && held.Courses.Highest > space.Zones.Floor)
-            .Select(held => (int?)held.Courses.Highest).Max();
+        HeightDifference.Ground(space.Record, column.X, column.Z) is { } ground && ground.Top >= space.Zones.Floor ? ground.Top : null;
 }

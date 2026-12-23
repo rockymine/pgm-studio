@@ -27,11 +27,11 @@ public static class BuildZoneCriteria
 
     /// <summary>A player walks from some spawn to beside a zone piece without placing a block.</summary>
     public static readonly Criterion ZoneReachable = Criterion.Complaint("zone reachable", CriteriaGroups.Zones,
-        "A player walks from some spawn to beside a zone piece without placing a block.", Subject.Region(PieceKinds.BuildArea), new MeasureAsked(MeasureName.Distance, MeasureWay.Walk, MeasureValue.Least, MeasuredPlaces.ZoneEdge));
+        "A player walks from some spawn to beside a zone piece without placing a block.", Subject.Region(PieceKinds.BuildArea), new MeasureAsked(MeasureName.Distance, MeasureWay.WalkOnFoot, MeasureValue.Least, MeasuredPlaces.ZoneEdge));
 
     /// <summary>A zone piece keeps void between itself and every spawn room, and a middle piece keeps clear of wool rooms.</summary>
     public static readonly Criterion ZoneOffObjectives = Criterion.Complaint("zone off objectives", CriteriaGroups.Zones,
-        "A zone piece keeps void between itself and every spawn room, and a middle piece keeps clear of wool rooms.", Subject.Region(PieceKinds.BuildArea), new MeasureAsked(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Least, MeasuredPlaces.Room), Limit.Least(nameof(WoolClearance), WoolClearance, MeasureUnit.Blocks));
+        "A zone piece keeps void between itself and every spawn room, and a middle piece keeps clear of wool rooms.", Subject.Region(PieceKinds.BuildArea), new MeasureAsked(MeasureName.Distance, MeasureWay.Gap, MeasureValue.Least, MeasuredPlaces.Room), Limit.Least(nameof(WoolClearance), WoolClearance, MeasureUnit.Blocks));
 
     /// <summary>No strip of void narrower than <see cref="ZoneGaps.Reach"/> lies between a coast and a zone where nobody may build.</summary>
     public static readonly Criterion NoVoidSlit = Criterion.Complaint("no void slit", CriteriaGroups.Zones,

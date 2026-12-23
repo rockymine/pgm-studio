@@ -11,7 +11,7 @@ public static class HoleWidths
     public static IReadOnlyList<(BoardRegion Hole, Columns Way)>? Narrowest(Space space)
     {
         if (RegionCount.Of(space, BoardRegions.Hole) is not { } holes) return null;
-        var land = RegionCount.Of(space, BoardRegions.Island)!.Aggregate(Columns.Empty, (all, island) => all.Union(island.Columns));
+        var land = RegionCount.Land(space)!;
         var rooms = space.Standing!.Rooms;
         return
         [

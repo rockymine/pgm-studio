@@ -23,7 +23,7 @@ public static class IslandGaps
     private static IReadOnlyList<IslandGap> Read(Space space, IReadOnlyList<BoardRegion> islands)
     {
         var gaps = new Dictionary<(int, int), IslandGap>();
-        foreach (var zone in Columns.Of(space.Zones.Zone.Select(cell => (Column)cell)).Components())
+        foreach (var zone in BuildZones.Stated(space))
         {
             var beside = zone.Grown(1, Neighbours.Four);
             var touching = islands.Select(island => (Island: island, Shore: island.Columns.Intersect(beside))).Where(side => !side.Shore.IsEmpty).ToList();

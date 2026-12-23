@@ -38,15 +38,10 @@ public static class HeightDifference
         var heights = new Dictionary<PieceId, int>();
         foreach (var group in record.Every.GroupBy(entry => entry.Cell))
         {
-            var stack = record.StackAt(group.Key.X, group.Key.Z);
-            foreach (var thing in stack.Select(held => held.Piece).Where(piece => !piece.OfTheGround).Distinct())
-            {
-                var lowest = stack.Where(held => held.Piece == thing).Min(held => held.Courses.Lowest);
-                var ground = Highest(stack, lowest, held => held.Piece != thing);
-                if (ground < 0) continue;
-                var height = lowest - ground - 1;
-                heights[thing] = heights.TryGetValue(thing, out var known) ? Math.Min(known, height) : height;
-            }
+            var (x, z) = group.Key;
+            foreach (var thing in group.Select(entry => entry.Held.Piece).Where(piece => !piece.OfTheGround).Distinct())
+                if (OverOthers(Extent.Held(record, x, z, held => held.Piece == thing), Extent.Held(record, x, z, held => held.Piece != thing)) is { } height)
+                    heights[thing] = heights.TryGetValue(thing, out var known) ? Math.Min(known, height) : height;
         }
         return heights;
     }
@@ -58,11 +53,13 @@ public static class HeightDifference
         var own = subject.BlocksIn(record);
         foreach (var (cell, courses) in own)
         {
-            var under = Subject.Others(record, cell, own).Intersect(CourseSet.Span(0, courses.Lowest - 1));
-            if (!under.IsEmpty) heights[cell] = courses.Lowest - under.Highest - 1;
+            if (OverOthers(courses, Subject.Others(record, cell, own)) is { } height) heights[cell] = height;
         }
         return heights;
     }
+
+    private static int? OverOthers(CourseSet own, CourseSet others) =>
+        others.Intersect(CourseSet.Span(0, own.Lowest - 1)) is { IsEmpty: false } under ? own.Lowest - under.Highest - 1 : null;
 
     /// <summary>For each column beside a subject's footprint, how far the highest other block there lies below the subject's top.</summary>
     public static IReadOnlyDictionary<(int X, int Z), int?> Beside(WorldProvenance record, Subject subject)
@@ -94,18 +91,22 @@ public static class HeightDifference
             var (dx, dz) = (ahead.X - back.X, ahead.Z - back.Z);
             var length = Math.Sqrt(dx * dx + dz * dz);
             if (length == 0) { across.Add(null); continue; }
-            var left = Side(record, line[i], -dz / length * reach, dx / length * reach);
-            var right = Side(record, line[i], dz / length * reach, -dx / length * reach);
+            var left = Side(line[i], -dz / length * reach, dx / length * reach);
+            var right = Side(line[i], dz / length * reach, -dx / length * reach);
             across.Add(left is { } high && right is { } low ? high - low : null);
         }
         return across;
+
+        int? Side((int X, int Z) cell, double dx, double dz) =>
+            new Column(cell.X, cell.Z).Centre is var centre && Column.Holding(centre[0] + dx, centre[1] + dz) is var side
+                ? Ground(record, side.X, side.Z)?.Standing : null;
     }
 
     /// <summary>Along a line, each station's top less the one before: the subject's own top, else the ground's.</summary>
     public static IReadOnlyList<int?> Along(WorldProvenance record, Subject subject, IReadOnlyList<(int X, int Z)> line)
     {
         var own = subject.BlocksIn(record);
-        int? Top((int X, int Z) cell) => own.TryGetValue(cell, out var courses) ? courses.Highest + 1 : GroundAt(record, cell.X, cell.Z);
+        int? Top((int X, int Z) cell) => own.TryGetValue(cell, out var courses) ? courses.Highest + 1 : Ground(record, cell.X, cell.Z)?.Standing;
         var along = new List<int?>(line.Count);
         for (var i = 0; i < line.Count; i++)
             along.Add(i > 0 && Top(line[i]) is { } here && Top(line[i - 1]) is { } before ? here - before : null);
@@ -114,21 +115,16 @@ public static class HeightDifference
 
     private const int Heading = 2;
 
-    private static int? Side(WorldProvenance record, (int X, int Z) cell, double dx, double dz) =>
-        new Column(cell.X, cell.Z).Centre is var centre && Column.Holding(centre[0] + dx, centre[1] + dz) is var side
-            ? GroundAt(record, side.X, side.Z) : null;
-
-    /// <summary>The first air course over the highest ground course of a column under <paramref name="below"/>, or null.</summary>
-    public static int? GroundAt(WorldProvenance record, int x, int z, int below = int.MaxValue) =>
-        Highest(record.StackAt(x, z), below, held => held.Piece.OfTheGround) is >= 0 and var top ? top + 1 : null;
-
-    private static int Highest(IReadOnlyList<ColumnPiece> stack, int below, Func<ColumnPiece, bool> counts)
+    /// <summary>The highest ground block of a column under course <paramref name="below"/>, or null where the column has none.</summary>
+    public static GroundHeight? Ground(WorldProvenance record, int x, int z, int below = int.MaxValue)
     {
-        var highest = -1;
-        foreach (var held in stack)
-            if (counts(held))
-                foreach (var (floor, top) in held.Courses.Runs())
-                    if (floor < below) highest = Math.Max(highest, Math.Min(top, below - 1));
+        GroundHeight? highest = null;
+        foreach (var held in record.StackAt(x, z))
+        {
+            if (!held.Piece.OfTheGround) continue;
+            var top = (below >= CourseSet.Height ? held.Courses : held.Courses.Intersect(CourseSet.Span(0, below - 1))).Highest;
+            if (top > (highest?.Top ?? -1)) highest = new(top, held.Piece);
+        }
         return highest;
     }
 

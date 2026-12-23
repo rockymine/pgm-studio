@@ -240,7 +240,7 @@ public sealed class PlainCriteriaTests
         record.Road(joins, [(0, 20), (12, 0)], 8);
         record.Road(bad, [(10, 20), (-10, 0)], 8);
 
-        var faults = Failing.Of(new Space(record, Surface: Ground(_ => 9)), PathCriteria.RoadEndsAtPlace);
+        var faults = Failing.Of(new Space(record, new VoxelWorld(), Surface: Ground(_ => 9)), PathCriteria.RoadEndsAtPlace);
 
         await Assert.That(faults.Select(fault => fault.Subject.Piece)).IsEquivalentTo([(PieceId?)bad]);
         await Assert.That(faults[0].Where.Select(block => (block.X, block.Z))).IsEquivalentTo([(10, 20), (-10, 0)]);

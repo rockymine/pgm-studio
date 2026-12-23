@@ -12,7 +12,7 @@ public static class Ways
     public static IReadOnlyList<(Placed To, WalkCost Cost)> From(Space space, Placed from) =>
         space.Once($"{nameof(Ways)} {from.Subject}", () =>
         {
-            var field = Walk.Field(from.Seat, space.Ground!, WalkAim.Reach);
+            var field = Walk.Field(from.Seat, space.Ground!, Walks.Aim(MeasureWay.FewestBlocksWalk));
             return (IReadOnlyList<(Placed To, WalkCost Cost)>)
             [
                 .. space.Placed.Where(to => to.Subject.Piece != from.Subject.Piece && field.ContainsKey(to.Seat))
@@ -20,7 +20,7 @@ public static class Ways
             ];
         });
 
-    /// <summary>The nearest thing called <paramref name="word"/> of the same team, or of another, or null.</summary>
+    /// <summary>The fewest blocks walk to the nearest <paramref name="word"/> of the same team, or of another, or null.</summary>
     public static (Placed To, WalkCost Cost)? Shortest(Space space, Placed from, string word, bool own) =>
         From(space, from).Where(way => way.To.Word == word && way.To.Beside(from) == own)
             .Cast<(Placed, WalkCost)?>().FirstOrDefault();
@@ -28,7 +28,7 @@ public static class Ways
     /// <summary>The steepest climb of the careful walk to <paramref name="to"/> from the nearest of its team's own, or null.</summary>
     /// <param name="word">What the walk starts at.</param>
     public static (Placed From, WalkClimb Climb)? Steepest(Space space, Placed to, string word) =>
-        Shortest(space, to, word, own: true) is { } home && Walk.Between(home.To.Seat, to.Seat, space.Ground!, WalkAim.Careful) is { } way
+        Shortest(space, to, word, own: true) is { } home && Walks.Between(home.To.Seat, to.Seat, space.Ground!, MeasureWay.CarefulWalk) is { } way
             && WalkGrade.Steepest(way.Places, space.Ground!.BlocksPerCell) is { } climb ? (home.To, climb) : null;
 
     /// <summary>The fewest columns, corners counted, from a piece's bounds to a line laid as <paramref name="part"/>, or null.</summary>

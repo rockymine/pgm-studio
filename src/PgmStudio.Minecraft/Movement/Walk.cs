@@ -918,12 +918,7 @@ public static class Walk
         /// <summary>This tally, one step further — from <paramref name="from"/> to <paramref name="to"/>.</summary>
         public Tally Then(WalkPlace from, WalkPlace to, WalkGround ground)
         {
-            var diagonal = from.X != to.X && from.Z != to.Z;
-            // A route read back from a picture may join two places no step joins; it is priced as the plain
-            // step between their heights rather than refused.
-            var step = StepOf(from, to, ground)
-                ?? new WalkStep(to, diagonal, diagonal ? Diagonal : Straight,
-                    Math.Max(0, to.Y - from.Y), Math.Max(0, from.Y - to.Y));
+            var step = StepBetween(from, to, ground);
             var (drops, worst) = step.Fall > Step.MaxSafeFall
                 ? (Drops + 1, Math.Max(WorstDrop, step.Fall))
                 : (Drops, WorstDrop);
@@ -934,6 +929,19 @@ public static class Walk
         public WalkCost Cost(WalkGround ground)
             => new((int)Math.Round(Hundredths * ground.BlocksPerCell / 100.0), Blocks, Drops, WorstDrop);
     }
+
+    private static WalkStep StepBetween(WalkPlace from, WalkPlace to, WalkGround ground)
+    {
+        var diagonal = from.X != to.X && from.Z != to.Z;
+        return StepOf(from, to, ground)
+            ?? new WalkStep(to, diagonal, diagonal ? Diagonal : Straight, Math.Max(0, to.Y - from.Y), Math.Max(0, from.Y - to.Y));
+    }
+
+    /// <summary>The blocks a player places to arrive at each place of a route, at the first those to stand there.</summary>
+    public static IReadOnlyList<int> Placed(IReadOnlyList<WalkPlace> route, WalkGround ground) =>
+    [
+        .. route.Select((place, index) => StandingBlocks(place, ground) + (index == 0 ? 0 : StepBetween(route[index - 1], place, ground).Blocks)),
+    ];
 
     /// <summary>What standing in a place costs to place: nothing on ground, one block over void a player
     /// bridges. A place that is both is ground — the block is charged where there is nothing under it.</summary>

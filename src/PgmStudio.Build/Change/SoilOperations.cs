@@ -18,7 +18,7 @@ public static class SoilOperations
                 .Select(run => (entry.Held.Piece, entry.Cell.X, Y: run.Floor - 1, entry.Cell.Z)))
             .Where(at => Blocks.Smothers(Cover.BlockOver(world, at.X, at.Y, at.Z).Id)
                 && BlockRead.Of(world, at.X, at.Y, at.Z).Is(BlockTag.Surfacing)
-                && log.BlockAt(at.X, at.Y, at.Z)?.Piece.OfTheGround == true)
+                && Extent.OfTheGround(log, at.X, at.Y, at.Z))
             .ToLookup(at => at.Piece, at => new LaidBlock(at.X, at.Y, at.Z, Blocks.Dirt, 0));
         if (smothered.Count == 0) return null;
         foreach (var blocks in smothered)

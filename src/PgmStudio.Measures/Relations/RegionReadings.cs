@@ -22,7 +22,7 @@ internal static class RegionReadings
         if (space.Board?.FirstOrDefault(region => region.Subject == subject) is not { } own) return ZoneReadings.Corners(space, subject, against, broken);
         var met = space.Board.Where(other => other.Word == against!.Word && other.Number > own.Number && ShapeRelation.Of(own.Columns, other.Columns).Contact == ShapeContact.Corner).ToList();
         var at = met.Select(other => own.Columns.First(column => column.Beside(Neighbours.Eight).Any(other.Columns.Contains))).ToList();
-        return [new(Value: met.Count, Where: [.. at.Select(space.TopOf)], Against: met.FirstOrDefault()?.Subject,
+        return [new(Value: met.Count, Where: [.. at.Select(space.OverGround)], Against: met.FirstOrDefault()?.Subject,
             Says: $"it meets {string.Join(" and ", met.Zip(at, (other, column) => $"{other.Subject} at ({column.X}, {column.Z})"))} at a corner only")];
     }
 
@@ -30,7 +30,7 @@ internal static class RegionReadings
     {
         if (space.Board!.FirstOrDefault(region => region.Subject == subject) is not { } own) return null;
         return StatedRoom.All(space).Where(room => room.Word == against.Word).Select(room => (Room: room, ShapeRelation.Of(own.Columns, room.Columns).Gap))
-            .Select(near => new Reading(Value: near.Gap, Where: [.. near.Room.Columns.Select(space.TopOf)], Subject: Subject.Region(near.Room.Id),
+            .Select(near => new Reading(Value: near.Gap, Where: [.. near.Room.Columns.Select(space.OverGround)], Subject: Subject.Region(near.Room.Id),
                 Says: $"{own.Subject} comes {Wording.Count(near.Gap, "block")} from the room of '{near.Room.Id}'"));
     }
 
@@ -70,24 +70,24 @@ internal static class RegionReadings
 
     internal static IEnumerable<Reading>? OffEveryWay(Space space, Subject subject, Other? against, int broken) =>
         WayGround.Off(space) is not var (off, ground) ? null
-        : [new(Value: (double)off.Count / ground, Where: [.. off.Select(space.TopOf)], Says: $"{off.Count} of {ground} columns of ground lie on no way between two spawns or goals")];
+        : [new(Value: (double)off.Count / ground, Where: [.. off.Select(space.OverGround)], Says: $"{off.Count} of {ground} columns of ground lie on no way between two spawns or goals")];
 
     internal static IEnumerable<Reading>? EnemyWay(Space space, Subject subject, Other? against, int broken) =>
         WayGround.Shared(space, subject.Word!)?.Where(way => way.Defence.Count > 0).ToList() is not { Count: > 0 } ways ? null
         : [new(Value: ways.Average(way => (double)way.Shared.Count / way.Defence.Count),
-            Where: [.. ways.SelectMany(way => way.Shared).Distinct().Select(space.TopOfCell)],
+            Where: [.. ways.SelectMany(way => way.Shared).Distinct().Select(space.OverGroundOfCell)],
             Says: $"the attackers walk on {string.Join(" and ", ways.Select(way => $"{way.Shared.Count * 100 / way.Defence.Count} percent of the defenders' way to '{way.Goal.Id}'"))}")];
 
     private static IEnumerable<IGrouping<string, BoardWay>>? Walks(Space space, Subject subject, Other? against) =>
         BoardWays.To(space, subject.Word!, against!.Word) is { Count: > 0 } ways ? ways.GroupBy(way => way.From.Team, StringComparer.OrdinalIgnoreCase) : null;
 
     private static Reading Way(Space space, BoardWay way, Other to) =>
-        new(Value: way.Blocks, Where: [space.TopOf(way.End)], Says: $"the walking distance from '{way.From.Id}' to the {to} is {way.Blocks} blocks", Subject: Subject.Region(way.From.Id));
+        new(Value: way.Blocks, Where: [space.OverGround(way.End)], Says: $"the walking distance from '{way.From.Id}' to the {to} is {way.Blocks} blocks", Subject: Subject.Region(way.From.Id));
 
     private static IEnumerable<Reading>? Spread(Space space, IEnumerable<IEnumerable<(Seated From, int Blocks)>>? teams, string what) =>
         teams?.Select(team => team.OrderBy(way => way.Blocks).ToList()).Where(team => team.Count > 1).ToList() is not { Count: > 0 } several ? null
         : several.Select(team => (Near: team[0], Far: team[^1])).Select(team => new Reading(Value: team.Far.Blocks - team.Near.Blocks,
-            Where: [space.TopOfCell(team.Near.From.Seat.Cell), space.TopOfCell(team.Far.From.Seat.Cell)],
+            Where: [space.OverGroundOfCell(team.Near.From.Seat.Cell), space.OverGroundOfCell(team.Far.From.Seat.Cell)],
             Says: $"{what} is {team.Far.Blocks - team.Near.Blocks} blocks longer from '{team.Far.From.Id}' than from '{team.Near.From.Id}'", Subject: Subject.Region(team.Far.From.Id)));
 
     internal static IEnumerable<Reading>? ZoneWidth(Space space, Subject subject, Other? against, int broken) =>
@@ -96,7 +96,7 @@ internal static class RegionReadings
 
     internal static IEnumerable<Reading>? PastTheLand(Space space, Subject subject, Other? against, int broken) =>
         ZoneOverhang.Of(space) is { Count: > 0 } zones ? zones.Select(zone => new Reading(Value: zone.Blocks,
-            Where: [.. (zone.Past.IsEmpty ? zone.Zone : zone.Past).Select(space.TopOf)], Subject: ZoneAt(space, zone.Zone),
+            Where: [.. (zone.Past.IsEmpty ? zone.Zone : zone.Past).Select(space.OverGround)], Subject: ZoneAt(space, zone.Zone),
             Says: zone.Blocks == 0 ? "it ends with the land it touches"
                 : $"{Wording.Count(zone.Blocks, "block")} of it lie past the land it touches, from ({zone.Past.Bounds.MinX}, {zone.Past.Bounds.MinZ}) to ({zone.Past.Bounds.LastX}, {zone.Past.Bounds.LastZ})")) : null;
 
@@ -122,12 +122,12 @@ internal static class RegionReadings
 
     internal static IEnumerable<Reading>? NarrowestLane(Space space, Subject subject, Other? against, int broken) =>
         LaneSizes.Of(space)?.Where(size => size.Width is not null).MinBy(size => size.Width) is { } lane
-            ? [new(Value: lane.Width, Where: [.. lane.Narrowest.Select(space.TopOf)], Says: $"{lane.Lane.Subject} is {Math.Round(lane.Width!.Value, 1)} blocks wide at its narrowest", Subject: lane.Lane.Subject)]
+            ? [new(Value: lane.Width, Where: [.. lane.Narrowest.Select(space.OverGround)], Says: $"{lane.Lane.Subject} is {Math.Round(lane.Width!.Value, 1)} blocks wide at its narrowest", Subject: lane.Lane.Subject)]
             : null;
 
     internal static IEnumerable<Reading>? LongestLane(Space space, Subject subject, Other? against, int broken) =>
         LaneSizes.Of(space)?.MaxBy(size => size.Length) is { } lane
-            ? [new(Value: lane.Length, Where: [.. lane.Lane.Columns.Select(space.TopOf)], Says: $"{lane.Lane.Subject} is {lane.Length} blocks long", Subject: lane.Lane.Subject)]
+            ? [new(Value: lane.Length, Where: [.. lane.Lane.Columns.Select(space.OverGround)], Says: $"{lane.Lane.Subject} is {lane.Length} blocks long", Subject: lane.Lane.Subject)]
             : null;
 
     internal static IEnumerable<Reading>? MiddleAcross(Space space, Subject subject, Other? against, int broken) =>
@@ -146,20 +146,20 @@ internal static class RegionReadings
             Region(space, gap.From, gap.Blocks, gap.Over, $"{gap.From.Subject} and {gap.To.Subject} lie {gap.Blocks} blocks apart") with { Against = gap.To.Subject }) : null;
 
     private static Reading Region(Space space, BoardRegion region, double value, Columns where, string says) =>
-        new(Value: value, Where: [.. where.Select(space.TopOf)], Says: says, Subject: region.Subject);
+        new(Value: value, Where: [.. where.Select(space.OverGround)], Says: says, Subject: region.Subject);
 
     private static Reading Stated(Space space, string id, double value, Columns where, string says) =>
-        new(Value: value, Where: [.. where.Select(space.TopOf)], Says: says, Subject: Subject.Region(id));
+        new(Value: value, Where: [.. where.Select(space.OverGround)], Says: says, Subject: Subject.Region(id));
 
     private static Reading Middle(Space space, int blocks, string way) =>
-        new(Value: blocks, Where: [.. RegionCount.Of(space, BoardRegions.MiddleZone)!.SelectMany(region => region.Columns).Select(space.TopOf)],
+        new(Value: blocks, Where: [.. RegionCount.Of(space, BoardRegions.MiddleZone)!.SelectMany(region => region.Columns).Select(space.OverGround)],
             Says: $"the middle zone is {blocks} blocks {way}");
 
     private static IEnumerable<Reading>? Found(Space space, (BoardRegion Region, int Blocks)? found) =>
         found is not var (region, blocks) ? null
-        : [new(Value: blocks, Where: [.. region.Columns.Select(space.TopOf)], Says: $"{region.Subject} is {blocks} blocks wide", Subject: region.Subject)];
+        : [new(Value: blocks, Where: [.. region.Columns.Select(space.OverGround)], Says: $"{region.Subject} is {blocks} blocks wide", Subject: region.Subject)];
 
     private static Reading Counted(Space space, string word, IReadOnlyList<BoardRegion> regions, string whose) =>
-        new(Value: RegionCount.Places(regions), Where: [.. regions.SelectMany(region => region.Columns).Distinct().Select(space.TopOf)],
+        new(Value: RegionCount.Places(regions), Where: [.. regions.SelectMany(region => region.Columns).Distinct().Select(space.OverGround)],
             Says: $"{whose} {RegionCount.Places(regions)} of the region {word}");
 }

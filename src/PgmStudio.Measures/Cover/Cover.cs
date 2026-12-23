@@ -9,28 +9,28 @@ namespace PgmStudio.Measures;
 /// <summary>What stands over, under and beside the blocks of a subject.</summary>
 public static class Cover
 {
+    /// <summary>The lowest recorded block over course <paramref name="y"/> of a column, or null where none is.</summary>
+    /// <param name="counted">The holdings that count as a roof, or null for all.</param>
+    public static Roof? Roof(WorldProvenance record, int x, int y, int z, Func<ColumnPiece, bool>? counted = null)
+    {
+        var over = CourseSet.Span(y + 1, CourseSet.Height - 1);
+        Roof? lowest = null;
+        foreach (var held in record.StackAt(x, z))
+            if (counted?.Invoke(held) != false && held.Courses.Intersect(over) is { IsEmpty: false } courses && !(lowest?.Course <= courses.Lowest))
+                lowest = new(courses.Lowest, held);
+        return lowest;
+    }
+
     /// <summary>Whether a piece of <paramref name="kind"/> stands over some column of the subject.</summary>
     public static bool Roofs(WorldProvenance record, Subject subject, string kind) =>
-        Extent.Box(record, subject) is { } box && subject.BlocksIn(record).Keys.Any(cell => record.StackAt(cell.X, cell.Z)
-            .Any(held => held.Piece.Kind == kind && held.Courses.Highest > box.MinY));
+        Extent.Box(record, subject) is { } box && subject.BlocksIn(record).Keys
+            .Any(cell => Roof(record, cell.X, box.MinY, cell.Z, held => held.Piece.Kind == kind) is not null);
 
     /// <summary>Each column's courses of air up to the block over the subject's top, null where the sky is open.</summary>
-    /// <param name="space">What may be read.</param>
-    /// <param name="subject">The one piece measured.</param>
     /// <param name="counted">The pieces that count as standing over it, or null for all.</param>
-    public static IReadOnlyDictionary<(int X, int Z), int?> Over(Space space, Subject subject, Func<PieceId, bool>? counted = null)
-    {
-        var own = subject.BlocksIn(space.Record);
-        var over = new Dictionary<(int X, int Z), int?>();
-        foreach (var (cell, courses) in own)
-        {
-            var others = space.Record.StackAt(cell.X, cell.Z).Where(held => counted?.Invoke(held.Piece) != false)
-                .Aggregate(default(CourseSet), (all, held) => all.Union(held.Courses));
-            var above = others.Except(courses).Intersect(CourseSet.Span(courses.Highest + 1, CourseSet.Height - 1));
-            over[cell] = above.IsEmpty ? null : above.Lowest - courses.Highest - 1;
-        }
-        return over;
-    }
+    public static IReadOnlyDictionary<(int X, int Z), int?> Over(Space space, Subject subject, Func<PieceId, bool>? counted = null) =>
+        subject.BlocksIn(space.Record).ToDictionary(own => own.Key, own =>
+            Roof(space.Record, own.Key.X, own.Value.Highest, own.Key.Z, held => counted?.Invoke(held.Piece) != false)?.Course - own.Value.Highest - 1);
 
     /// <summary>The most blocks over a place a house's own roof may sit for the place to be inside it.</summary>
     public const int RoofReach = 12;
@@ -40,8 +40,8 @@ public static class Cover
         ground.Passable
             .Select(place => (Place: place, Floor: record.BlockAt(place.X, place.Y - 1, place.Z)))
             .Where(standing => standing.Floor is { } floor && StampParts.Within(floor.Part, StampParts.House)
-                && Enumerable.Range(standing.Place.Y + Walk.Headroom, RoofReach)
-                    .Any(y => record.BlockAt(standing.Place.X, y, standing.Place.Z)?.Piece == floor.Piece))
+                && Roof(record, standing.Place.X, standing.Place.Y + Walk.Headroom - 1, standing.Place.Z, held => held.Piece == floor.Piece)?.Course
+                    < standing.Place.Y + Walk.Headroom + RoofReach)
             .GroupBy(standing => standing.Floor!.Value.Piece, standing => standing.Place).ToDictionary(house => house.Key, house => house.ToList());
 
     /// <summary>The faces of block x, y, z whose neighbour inside the world's height is a block <paramref name="matches"/> takes.</summary>
@@ -69,7 +69,8 @@ public static class Cover
     public static FreeCourses FreeUnder(IBlockSource world, int x, int y, int z, Func<BlockRead, bool>? free = null) =>
         Free(world, x, y, z, -1, free);
 
-    private static FreeCourses Free(IBlockSource world, int x, int y, int z, int step, Func<BlockRead, bool>? free)
+    /// <summary>The free courses from a cell on, up for a step of 1 and down for one of -1.</summary>
+    public static FreeCourses Free(IBlockSource world, int x, int y, int z, int step, Func<BlockRead, bool>? free)
     {
         var count = 0;
         for (var course = y + step; course is >= 0 and < VoxelWorld.MaxHeight; course += step, count++)

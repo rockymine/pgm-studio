@@ -13,8 +13,8 @@ public static class Relations
     /// <summary>Whether no block outside the subject lies within one step of it, along all 26 neighbours.</summary>
     public static Reading Floats(Space space, Subject subject) => Distance.ToNearest(space.Record, subject, 1) is null;
 
-    /// <summary>Whether the subject's lowest blocks rest on other blocks with no air under them somewhere.</summary>
-    public static Reading StandsOnGround(Space space, Subject subject) =>
+    /// <summary>Whether the subject's lowest blocks rest on blocks of any other piece with no air under them somewhere.</summary>
+    public static Reading RestsOnBlocks(Space space, Subject subject) =>
         HeightDifference.Local(space.Record, subject).Values.DefaultIfEmpty(-1).Min() == 0;
 
     /// <summary>Whether the subject shares a face with some other block, or meets none at all.</summary>
@@ -68,8 +68,8 @@ public static class Relations
     /// <summary>Whether the record holds no block of the subject.</summary>
     public static Reading Absent(Space space, Subject subject) => Extent.Box(space.Record, subject) is null;
 
-    /// <summary>Whether a player can stand beside the subject on the walked ground.</summary>
-    public static Reading ReachableOnFoot(Space space, Subject subject) => space.SeatOf(subject) is not null;
+    /// <summary>Whether a player walks from a spawn to beside the subject without placing a block.</summary>
+    public static Reading ReachableOnFoot(Space space, Subject subject) => space.SeatOf(subject) is { } seat && space.Walked.Contains(seat);
 
     /// <summary>Whether some column of the subject has nothing built over its top.</summary>
     public static Reading OpenToTheSky(Space space, Subject subject) => Cover.Over(space, subject).Values.Any(roof => roof is null);
@@ -95,7 +95,7 @@ public static class Relations
         var touched = StatedRoom.All(space).Where(room => room.Word == word && string.Equals(room.Team, own.Team, StringComparison.OrdinalIgnoreCase))
             .Select(room => (Room: room, Shared: ShapeRelation.Of(own.Columns, room.Columns))).Where(beside => beside.Shared.SharesEdge).ToList();
         return touched is not [var (room, shared), ..] ? true
-            : new Reading(false, Where: [.. own.Columns.Select(space.TopOf)], Subject: Subject.Region(own.Id), Against: Subject.Region(room.Id),
+            : new Reading(false, Where: [.. own.Columns.Select(space.OverGround)], Subject: Subject.Region(own.Id), Against: Subject.Region(room.Id),
                 Says: $"its room shares {Wording.Count(shared.EdgeLength, "block")} of edge with the room of '{room.Id}'");
     }
 
@@ -123,21 +123,20 @@ public static class Relations
     /// <summary>Whether both ends of a road lie at a piece, a cave mouth, another road or the void.</summary>
     public static Reading? EndsAtAPlace(Space space, Subject road, Subject other)
     {
-        if (space.Surface is not { } surface || Readings.Line(space, road) is not { } line) return null;
+        if (space is not { World: not null, Surface: { } surface } || Readings.Line(space, road) is not { } line) return null;
         var carved = space.Record.Steps.Where(step => step.Stage == BuildStages.Caves).ToList();
         var roads = Readings.Paths(space).Where(path => path != road.Piece).Select(path => Readings.Line(space, path)!.ToHashSet()).ToList();
-        var nowhere = new[] { line[0], line[^1] }.Distinct().Where(end => !(Built(end) || Mouth(end) || Void(end) || roads.Any(path => path.Contains(end)))).ToList();
-        return new Reading(nowhere.Count == 0, Where: [.. nowhere.Select(end => space.TopOf(end))],
+        var nowhere = new[] { line[0], line[^1] }.Distinct().Where(end => !(Built(end) || Mouth(end) || Extent.Rim(space, end) || roads.Any(path => path.Contains(end)))).ToList();
+        return new Reading(nowhere.Count == 0, Where: [.. nowhere.Select(end => space.OverGround(end))],
             Says: $"it ends at {string.Join(" and ", nowhere.Select(end => $"({end.X}, {end.Z})"))}, on no objective, {other.Word}, cave mouth, other road or void");
 
         bool Built((int X, int Z) end) => space.Record.StackAt(end.X, end.Z).Any(held => held.Piece.Kind == other.Word || Objectives.Contains(held.Piece.Kind));
         bool Mouth((int X, int Z) end) => surface.TryGetValue(end, out var top)
             && carved.Any(step => step.CoursesAt(end) is { IsEmpty: false } wrote && wrote.Highest >= top - 1);
-        bool Void((int X, int Z) end) => surface.ContainsKey(end) && ((Column)end).Beside().Any(near => !surface.ContainsKey(near));
     }
 
-    /// <summary>Whether a spawn reaches a place inside the house, or null where nobody can stand in it.</summary>
-    public static Reading? EnteredOnFoot(Space space, Subject subject) =>
+    /// <summary>Whether a player gets into the house from a spawn, placing blocks where needed, or null with no room inside.</summary>
+    public static Reading? EnteredFromASpawn(Space space, Subject subject) =>
         Inside(space, subject) is { } inside
             ? new Reading(inside.Any(space.Reached.ContainsKey), Where: [.. inside.Select(place => (place.X, place.Y - 1, place.Z))]) : null;
 
@@ -176,7 +175,7 @@ public static class Relations
             || !Cover.Faces(world, x, y, z, beside => beside.IsAir).Where(face => face.Y <= 0).Any(face =>
             {
                 var beside = face.From((x, y, z));
-                return !Extent.Void(world, space.Record, beside.X, beside.Z)
+                return !Extent.Void(space, (beside.X, beside.Z))
                     && (face.Y < 0 || !Cover.BlockUnder(world, beside.X, y, beside.Z).Is(BlockTag.Liquid));
             }));
 
@@ -217,7 +216,7 @@ public static class Relations
     {
         var read = Sweep(space, block => Blocks.Is(block.Id, block.Data, BlockTag.Surfacing), (world, x, y, z) =>
             Cover.BlockOver(world, x, y, z) is var over && !over.Is(BlockTag.Surfacing)
-            && !(Blocks.Smothers(over.Id) && space.Record.BlockAt(x, y, z)?.Piece.OfTheGround == true));
+            && !(Blocks.Smothers(over.Id) && Extent.OfTheGround(space.Record, x, y, z)));
         var themes = (read?.Where ?? []).Select(at => space.Record.BlockAt(at.X, at.Y, at.Z)?.Coloured?.Piece.Unit)
             .OfType<string>().Distinct().Order(StringComparer.Ordinal).ToList();
         return themes.Count == 0 ? read : read! with { Says = $"painted by {string.Join(", ", themes)}" };
@@ -225,7 +224,7 @@ public static class Relations
 
     /// <summary>Whether no side of the ground shows a block of ice and snow under it.</summary>
     public static Reading? IceOffSnow(Space space, Subject map) =>
-        Sweep(space, block => Ice.Holds(block.Id, block.Data) && OfTheGround(space, block), (world, x, y, z) =>
+        Sweep(space, block => Ice.Holds(block.Id, block.Data) && Extent.OfTheGround(space.Record, block.X, block.Y, block.Z), (world, x, y, z) =>
             !Cover.BlockUnder(world, x, y, z).Is(Snow)
             || !Cover.Seen(world, x, y, z).Intersect(Cover.Seen(world, x, y - 1, z)).Any(face => face.Y == 0));
 
@@ -233,7 +232,7 @@ public static class Relations
     public static Reading? IceTogether(Space space, Subject map)
     {
         if (space.World is not { } world) return null;
-        var ice = Swept(space, world).Where(block => Ice.Holds(block.Id, block.Data) && OfTheGround(space, block)).ToList();
+        var ice = SweptBlock.Of(space).Where(block => Ice.Holds(block.Id, block.Data) && Extent.OfTheGround(space.Record, block.X, block.Y, block.Z)).ToList();
         var scattered = ice.GroupBy(block => block.Y)
             .SelectMany(course => Columns.Of(course.Select(block => new Column(block.X, block.Z))).Components().Where(patch => Stone(patch, course.Key) >= patch.Count)
                 .SelectMany(patch => patch.Select(cell => (cell.X, course.Key, cell.Z)))).ToList();
@@ -246,33 +245,15 @@ public static class Relations
 
     private static readonly BlockGroup Ice = BlockGroups.Named("ice")!, Snow = BlockGroups.Named(BlockGroups.Snow)!, Greys = BlockGroups.Named(BlockGroups.Greys)!;
 
-    private static bool OfTheGround(Space space, SweptBlock block) => space.Record.BlockAt(block.X, block.Y, block.Z)?.Piece.OfTheGround == true;
-
     private static Reading? Blockwise(Space space, Func<int, bool> asked, Func<VoxelWorld, int, int, int, bool> holds) =>
         Sweep(space, block => asked(block.Id), holds);
 
     private static Reading? Sweep(Space space, Func<SweptBlock, bool> asked, Func<VoxelWorld, int, int, int, bool> holds)
     {
         if (space.World is not { } world) return null;
-        var broken = Swept(space, world).Where(block => asked(block) && !holds(world, block.X, block.Y, block.Z)).Select(block => (block.X, block.Y, block.Z)).ToList();
+        var broken = SweptBlock.Of(space).Where(block => asked(block) && !holds(world, block.X, block.Y, block.Z)).Select(block => (block.X, block.Y, block.Z)).ToList();
         return new Reading(broken.Count == 0, Where: broken);
     }
-
-    private static IReadOnlyList<SweptBlock> Swept(Space space, VoxelWorld world) => space.Once(nameof(Swept), () =>
-    {
-        var swept = new List<SweptBlock>();
-        var recorded = space.Record.Every.Select(entry => entry.Cell).ToHashSet();
-        foreach (var (x, z, runs) in WorldColumns.Of(world).Where(column => recorded.Contains((column.X, column.Z))).OrderBy(column => column.Z).ThenBy(column => column.X))
-            foreach (var (highest, lowest, id, data) in runs)
-            {
-                var asked = id == Blocks.Bedrock || Blocks.Is(id, BlockTag.Liquid) || Blocks.Is(id, data, BlockTag.Surfacing) || Ice.Holds(id, data);
-                for (var y = highest; y >= lowest; y--)
-                    if (asked || y == runs[0].YTopCourse) swept.Add(new(x, y, z, id, data, y == runs[0].YTopCourse));
-            }
-        return swept;
-    });
-
-    private readonly record struct SweptBlock(int X, int Y, int Z, int Id, int Data, bool Top);
 
     private static IReadOnlyList<WalkPlace>? Inside(Space space, Subject subject) =>
         space.Ground is { } ground ? space.Once(nameof(Cover.Inside), () => Cover.Inside(space.Record, ground)).GetValueOrDefault(subject.Thing()) : null;
@@ -337,7 +318,7 @@ public static class Relations
     {
         if (space.Stated.Spawns.FirstOrDefault(stated => stated.Stamp == spawn.Piece) is not { } stated) return null;
         var (x, y, z) = Space.BlockHolding(space.Standing!.PointOf(stated));
-        var built = Enumerable.Range(y, Walk.Headroom).Where(course => space.Record.BlockAt(x, course, z) is not null)
+        var built = Extent.Held(space.Record, x, z).Intersect(CourseSet.Span(y, y + Walk.Headroom - 1)).Courses()
             .Select(course => (x, course, z)).ToList();
         return new Reading(built.Count == 0, Where: built);
     }
@@ -406,7 +387,7 @@ public static class Relations
         return new Reading(false, Where: [.. sought.Box.Blocks()], Says: $"roofed at {x},{y},{z} by {owner}", Against: owner);
     }
 
-    /// <summary>Whether a player can walk from where one stands at the first subject to where one stands at the second.</summary>
+    /// <summary>Whether a player gets from the first subject to the second, placing blocks where needed.</summary>
     public static Reading WalkableBetween(Space space, Subject first, Subject second) => Distance.Walked(space, first, second) is not null;
 
     /// <summary>Whether a player standing where one reaches the first subject sees the second.</summary>

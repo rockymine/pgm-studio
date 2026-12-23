@@ -8,7 +8,7 @@ public static class HouseCriteria
 {
     /// <summary>A house a player can stand in is walked into from a spawn, bridging only where building is granted.</summary>
     public static readonly Criterion HouseEntered = Criterion.Complaint("house entered", CriteriaGroups.Pieces,
-        "A house a player can stand in is walked into from a spawn, bridging only where building is granted.", Subject.Each(null, StampParts.House), "enteredOnFoot");
+        "A house a player can stand in is walked into from a spawn, bridging only where building is granted.", Subject.Each(null, StampParts.House), "enteredFromASpawn");
 
     /// <summary>No block of a house's floor shows a side to the air.</summary>
     public static readonly Criterion HouseFloorHidden = Criterion.Complaint("house floor hidden", CriteriaGroups.Pieces,

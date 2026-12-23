@@ -87,7 +87,7 @@ public sealed record GoalEyes(IReadOnlyList<GoalTarget> Goals, Func<int, int, in
                 new ColumnRect(frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ).Box(floor, floor + 2)));
         }
         var world = built.World;
-        return new GoalEyes(goals, (x, y, z) => Sightline.Stops(world, x, y, z),
+        return new GoalEyes(goals, Sightline.Stops(world),
             (x, y, z) => built.Provenance.BlockAt(x, y, z)?.Laid.Name, rooms,
             HeightDifference.Floating(built.Provenance, blocks: 1),
             (x, y, z) => Blocks.InTheWay(world.GetBlock(x, y, z).Id));

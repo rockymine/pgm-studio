@@ -12,9 +12,8 @@ public static class ZoneOverhang
     /// <summary>Each zone, its rows past the last one touching land and the most past one end, or null.</summary>
     public static IReadOnlyList<(Columns Zone, Columns Past, int Blocks)>? Of(Space space)
     {
-        if (RegionCount.Of(space, BoardRegions.Island) is not { } islands) return null;
-        var land = islands.Aggregate(Columns.Empty, (all, island) => all.Union(island.Columns));
-        return [.. Columns.Of(space.Zones.Zone.Select(cell => (Column)cell)).Components().Select(zone => Past(zone, land))];
+        if (RegionCount.Land(space) is not { } land) return null;
+        return [.. BuildZones.Stated(space).Select(zone => Past(zone, land))];
     }
 
     private static (Columns, Columns, int) Past(Columns zone, Columns land)

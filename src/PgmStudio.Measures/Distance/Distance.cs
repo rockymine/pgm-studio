@@ -44,10 +44,10 @@ public static class Distance
         return nearest;
     }
 
-    /// <summary>The fewest blocks walked from where a player stands at <paramref name="first"/> to where one stands at <paramref name="second"/>, or null.</summary>
+    /// <summary>The shortest walk from where a player stands at <paramref name="first"/> to where one stands at <paramref name="second"/>, or null.</summary>
     public static int? Walked(Space space, Subject first, Subject second) =>
         space.Ground is { } ground && space.SeatOf(first) is { } from && space.SeatOf(second) is { } to
-            ? Walk.Between(from, to, ground)?.Cost.Distance
+            ? Walks.Between(from, to, ground, MeasureWay.ShortestWalk)?.Cost.Distance
             : null;
 
     /// <summary>How far the middle of <paramref name="inner"/> lies up each axis from the middle of <paramref name="around"/>, in blocks.</summary>
@@ -58,7 +58,7 @@ public static class Distance
     public static IReadOnlyList<(int X, int Z)> Beside(WorldProvenance record, Subject subject, IReadOnlySet<(int X, int Z)> others) =>
         [.. subject.BlocksIn(record).Keys.Where(cell => ((Column)cell).Beside().Any(near => others.Contains(near))).Order()];
 
-    /// <summary>The nearest column holding <paramref name="against"/> across the plan, or null beyond <paramref name="within"/>.</summary>
+    /// <summary>The nearest column holding <paramref name="against"/>, by steps across the plan, or null beyond <paramref name="within"/>.</summary>
     public static Nearest? Across(Space space, Subject subject, string against, int within) =>
         Extent.Box(space.Record, subject) is { } own && Extent.Box(space.Record, subject.Thing()) is { } whole
             ? Across([.. subject.BlocksIn(space.Record).Keys.Order().Select(cell => (Column)cell)],

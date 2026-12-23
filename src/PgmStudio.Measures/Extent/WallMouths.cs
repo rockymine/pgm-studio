@@ -11,8 +11,7 @@ public static class WallMouths
     /// <summary>Each stated wall, images left out, with the ground on both its faces, or null without a board reading.</summary>
     public static IReadOnlyList<(WallStructure Wall, int Blocks, Columns Band)>? Of(Space space)
     {
-        if (RegionCount.Of(space, BoardRegions.Island) is not { } islands) return null;
-        var land = islands.Aggregate(Columns.Empty, (all, island) => all.Union(island.Columns));
+        if (RegionCount.Land(space) is not { } land) return null;
         return
         [
             .. (space.Standing?.Intent.Structures?.Walls ?? []).Where(wall => string.IsNullOrEmpty(wall.Stamp.Kind) || wall.Stamp.Image == 0)

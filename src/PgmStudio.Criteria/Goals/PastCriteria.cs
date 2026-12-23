@@ -18,12 +18,12 @@ public static class PastCriteria
 
     /// <summary>No building closes a way or makes it longer than the limit.</summary>
     public static readonly Criterion WayStaysOpen = new("way stays open", CriteriaGroups.Pieces,
-        "Each way of a team that leads through a building has another way round it, longer by no more than the limit.", Subject.Each(PieceKinds.House), new MeasureAsked(MeasureName.Distance, MeasureWay.Walk, MeasureValue.Greatest, MeasuredPlaces.WayRound),
+        "Each way of a team that leads through a building has another way round it, longer by no more than the limit.", Subject.Each(PieceKinds.House), new MeasureAsked(MeasureName.Distance, MeasureWay.FewestBlocksWalk, MeasureValue.Greatest, MeasuredPlaces.WayRound),
         Severity.Decline, [Limit.Most(nameof(LongerMost), LongerMost, MeasureUnit.Blocks)], Alias: DressingRules.WayThrough);
 
     /// <summary>The way round a building asks for no block.</summary>
     public static readonly Criterion LandLeadsPast = Criterion.Complaint("land leads past", CriteriaGroups.Pieces,
-        "The way round a building asks a team for no more blocks than the way through it.", Subject.Each(PieceKinds.House), new MeasureAsked(MeasureName.Distance, MeasureWay.Walk, MeasureValue.Count, MeasuredPlaces.WayRound)) with { Alias = DressingRules.SpansTheLand };
+        "The way round a building asks a team for no more blocks than the way through it.", Subject.Each(PieceKinds.House), new MeasureAsked(MeasureName.Distance, MeasureWay.FewestBlocksWalk, MeasureValue.Count, MeasuredPlaces.WayRound)) with { Alias = DressingRules.SpansTheLand };
 
     /// <summary>The way past a building is as wide as the limit.</summary>
     public static readonly Criterion WayPastWide = Criterion.Complaint("way past wide", CriteriaGroups.Pieces,

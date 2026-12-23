@@ -42,17 +42,11 @@ public static class RoomFloor
     /// <summary>The rectangle of level ground of one piece round a column, or null where it is no rectangle.</summary>
     public static ColumnRect? Under(WorldProvenance record, Column from)
     {
-        if (Top(record, from) is not { } start) return null;
+        if (HeightDifference.Ground(record, from.X, from.Z) is not { } start) return null;
         var frame = ColumnRect.FromSize(from.X, from.Z, 1, 1).Grown(Widest);
-        var floor = Columns.Where(frame, column => Top(record, column) == start).Reached([from]);
+        var floor = Columns.Where(frame, column => HeightDifference.Ground(record, column.X, column.Z) == start).Reached([from]);
         var bounds = floor.Bounds;
         if (frame.Grown(-1).Intersect(bounds) != bounds) return null;
         return floor.Count == bounds.Area ? bounds : null;
     }
-
-    private static (PieceId Owner, int Top)? Top(WorldProvenance record, Column cell) =>
-        record.StackAt(cell.X, cell.Z)
-            .Where(held => held.Piece.OfTheGround)
-            .Select(held => (held.Piece, held.Courses.Highest))
-            .OrderByDescending(top => top.Highest).Cast<(PieceId, int)?>().FirstOrDefault();
 }

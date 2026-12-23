@@ -8,8 +8,7 @@ namespace PgmStudio.Measures;
 internal static class PlacedReadings
 {
     internal static IEnumerable<Reading>? Walked(Space space, Subject subject, Other? against, int broken) =>
-        subject.Kind == SubjectKind.Region ? RegionReadings.Closest(space, subject, against, broken)
-        : At(space, subject) is { } from && Ways.Shortest(space, from, against!.Word, against.Whose == Whose.Own) is { } way
+        At(space, subject) is { } from && Ways.Shortest(space, from, against!.Word, against.Whose == Whose.Own) is { } way
             ? [new(Value: way.Cost.Distance, Where: from.Blocks, Against: way.To.Subject, Says: $"{way.Cost.Distance} blocks walked to {way.To.Subject}")]
             : null;
 
@@ -68,7 +67,7 @@ internal static class PlacedReadings
         var doors = RoomFloor.Doors(space.Record, room);
         if (doors.Count == 0) return null;
         var near = doors.Select(door => (door.Door, door.Out, Void: Ahead(door.Door, door.Out, broken)
-                .Where(cell => Extent.Void(world, space.Record, cell.X, cell.Z, space.Zones.Floor) && !space.Zones.Zone.Contains(cell)).Cast<Column?>().FirstOrDefault()))
+                .Where(cell => Extent.Void(space, cell) && !space.Zones.Zone.Contains(cell)).Cast<Column?>().FirstOrDefault()))
             .Where(door => door.Void is not null).ToList();
         if (near.Count == 0) return [];
         var (at, step, found) = near.MinBy(door => door.Out.StepsTo(door.Void!.Value));
@@ -99,7 +98,7 @@ internal static class PlacedReadings
         space.World is { } world && Extent.Box(space.Record, room) is { } box
             ? space.Once($"{nameof(Faces)} {room}", () => (IReadOnlyList<(Side, bool)>)
             [
-                .. Extent.Faces(box.Footprint, Extent.FaceReach, (x, z) => Extent.Void(world, space.Record, x, z, space.Zones.Floor))
+                .. Extent.Faces(box.Footprint, Extent.FaceReach, (x, z) => Extent.Void(space, (x, z)))
                     .Select(face => (face.Side, Extent.OnTheVoid(face.Share))),
             ])
             : null;
@@ -123,7 +122,7 @@ internal static class PlacedReadings
     {
         if (space is not { World: { } world, Ground: { } ground, Zones: { } zones } || At(space, room) is not { } wool) return null;
         var way = space.Placed.Where(placed => placed.Word == against!.Word && !placed.Beside(wool))
-            .Select(spawn => Walk.Between(spawn.Seat, wool.Seat, ground)).OfType<WalkPath>().MinBy(path => path.Cost.Distance);
+            .Select(spawn => Walks.Between(spawn.Seat, wool.Seat, ground, MeasureWay.ShortestWalk)).OfType<WalkPath>().MinBy(path => path.Cost.Distance);
         if (way is null) return null;
         var land = space.Once("land", () => Extent.Land(world, space.Record, zones.Zone, zones.Floor));
         var own = space.Record.BlocksOf(room.Thing());
