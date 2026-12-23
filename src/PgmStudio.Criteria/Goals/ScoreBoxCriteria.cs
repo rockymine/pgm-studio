@@ -7,11 +7,11 @@ namespace PgmStudio.Criteria;
 public static class ScoreBoxCriteria
 {
     /// <summary>The floor under a score box's cobweb meets the ground before it without a step.</summary>
-    public static readonly Criterion ScoreBoxLevel = Criterion.Complaint("scoreBoxLevel", CriteriaGroups.Goals,
+    public static readonly Criterion ScoreBoxLevel = Criterion.Complaint("score box level", CriteriaGroups.Goals,
         "The floor under a score box's cobweb meets the ground before it without a step.", Subject.Each(PieceKinds.ScoreBox), "doorFloorLevel");
 
     /// <summary>A scoring zone starts directly behind its cobweb and holds none of it.</summary>
-    public static readonly Criterion ScoreZoneBehindWeb = Criterion.Complaint("scoreZoneBehindWeb", CriteriaGroups.Goals,
+    public static readonly Criterion ScoreZoneBehindWeb = Criterion.Complaint("score zone behind web", CriteriaGroups.Goals,
         "A scoring zone starts directly behind its cobweb and holds none of it.", Subject.Each(PieceKinds.ScoreBox), "zoneBehindDoor");
 
     /// <summary>Every score box criterion, each a complaint.</summary>

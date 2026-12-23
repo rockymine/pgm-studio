@@ -9,9 +9,9 @@ public sealed class LossCriteriaTests
 {
     [Test]
     [Arguments(7, 9, "")]
-    [Arguments(6, 9, "propKeepsItsBlocks")]
-    [Arguments(0, 0, "treeKeepsItsFoot")]
-    [Arguments(0, 9, "propKeepsItsBlocks,treeKeepsItsFoot")]
+    [Arguments(6, 9, "prop keeps its blocks")]
+    [Arguments(0, 0, "tree keeps its foot")]
+    [Arguments(0, 9, "prop keeps its blocks,tree keeps its foot")]
     public async Task A_tree_that_lost_over_a_third_of_its_blocks_or_its_whole_foot_is_complained_about(int floor, int top, string broken)
     {
         var tree = new PieceId(PieceKinds.Tree, "oak", 0);

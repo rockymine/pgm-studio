@@ -17,7 +17,7 @@ public sealed class GateCriteriaTests
 
     private static Finding? Broken(Space space, Criterion criterion) => SketchMeasures.Failed(space, [criterion]).SingleOrDefault()?.Raised();
 
-    // ── landMeetsByEdge (PC-C) and corridorWidth (G2) ────────────────────────────────────────────────────────────────
+    // ── land meets by edge (PC-C) and corridor width (G2) ────────────────────────────────────────────────────────────────
 
     [Test]
     public async Task Corridor_width_fires_on_a_narrow_zone()
@@ -46,7 +46,7 @@ public sealed class GateCriteriaTests
         await Assert.That(Broken(ctx, LayoutCriteria.CorridorWidth)).IsNull();
     }
 
-    // ── voidHop (G5) ─────────────────────────────────────────────────────────────────────────────────
+    // ── void hop (G5) ─────────────────────────────────────────────────────────────────────────────────
 
     [Test]
     public async Task Gap_hop_band_fires_on_a_gap_wider_than_twenty()
@@ -126,7 +126,7 @@ public sealed class GateCriteriaTests
     }
 
 
-    // ── spawnFromCrossing (SP10) and woolOffCrossing (WL19) ───────────────
+    // ── spawn from crossing (SP10) and wool off crossing (WL19) ───────────────
 
     // one lane off a mid band, spawn and wool at block offsets along it (cell 4: the lane starts 4 blocks past
     // the band's edge)

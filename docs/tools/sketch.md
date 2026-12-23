@@ -572,7 +572,7 @@ with a flat cell between each pair. `slopes` reads a one-block rise as `. walked
 
 **And a flight has to arrive somewhere.** Nothing in the document says a shape is a flight, so nothing used to
 say where one ends: a quad that tops out level with the ground beside it for a single cell and then falls
-twenty-four is walkable at every tread and is not a way up anything. The report `flightArrives` (`GET
+twenty-four is walkable at every tread and is not a way up anything. The report `flight arrives` (`GET
 /api/map/{slug}/criteria`) reads it on the built map: where a shape climbs two blocks or more, a step off its lowest and
 off its highest places onto other ground is one block at most. Give the end a landing: a few cells of ground at the last
 tread's own height, **in front of** the flight rather than beside it.
@@ -705,8 +705,8 @@ The fill is 2 wide round floor and every void, and the bedrock ring 1 wide round
 bottom to the roof, so they follow a void the shape adds and the sides of an opening. Every
 size of an enclosure stands in `EnclosureLimits`, by its role: the origin floor or an entry.
 The export writes the ring, the cores and the roof's slab
-as bedrock under the paint. One check of the built world reads the enclosure, `ST13`. The criterion `bedrockHidden` asks
-that none of its bedrock faces air, and `enclosureVoidOpen` (`LN7`) that no column of its void holds a block under
+as bedrock under the paint. One check of the built world reads the enclosure, `ST13`. The criterion `bedrock hidden` asks
+that none of its bedrock faces air, and `enclosure void open` (`LN7`) that no column of its void holds a block under
 the roof.
 
 **One flat roof covers the floor, the void and the surround.** The roof's slab lies at the highest top of the
@@ -799,7 +799,7 @@ entry's `cheeks` states its form:
 A flight that descends, and one of `rise` 1, has none, and stating `cheeks` on such an entry, a form not one of
 the three, or a `cheek_height` without `level` or under 1, leaves the shape unread.
 
-**The report `entryPlateLevel` asks the ground beside every flat entry plate.** The plate is where the teams arrive, so
+**The report `entry plate level` asks the ground beside every flat entry plate.** The plate is where the teams arrive, so
 ground beside it is walked onto. It names the largest step off each plate on the built map, past one block, and a plate
 with no ground under it, where the flight comes out over the void. A mesh meets the plate at its height, so the step
 comes from a drawn shape or a mesh too steep to ease into the plate.
@@ -1188,7 +1188,7 @@ ship does not settle onto the ship's deck unless it says it should: it states no
 drawn, or seats and finds the water beneath.
 
 A thing whose footprint covers no ground at all has nothing to measure against and stays at the height it was
-drawn. The criterion `pieceOnGround` (`SK16`) complains about every piece that ends up on the bottom of the world with no
+drawn. The criterion `piece on ground` (`SK16`) complains about every piece that ends up on the bottom of the world with no
 ground in any of its columns.
 
 **A seated layer is painted over its own span.** Terrain's bands run from the bedrock course to the surface. A
@@ -1719,7 +1719,7 @@ move picks it, so `Delete` takes it out while two stay; a shift-press on a leg o
 (`WallCornerController`). Every change writes the line whole
 through `PUT /map/{slug}/intent/pieces/{id}/line`, and every image of the wall takes the line carried through
 the symmetry (`PlayPieceLine`); a refusal puts the wall back. The seam rules ask a bent wall as the line between
-its ends, which is the approach it bars (`SketchSeamCheck`, and the criterion `approachWallMouth`). A wall bent once on its way to (-6, 20):
+its ends, which is the approach it bars (`SketchSeamCheck`, and the criterion `approach wall mouth`). A wall bent once on its way to (-6, 20):
 
 ```json PUT /api/map/{slug}/intent/pieces/{id}/line
 { "points": [[-10, 4], [-10, 14], [-6, 20]] }
@@ -2628,7 +2628,7 @@ to their stamps instead.
 `BuildCeiling.MarkerOver` (5) blocks over the build ceiling. Both are pieces of the build record like any thing. Their height
 difference to the ground (`HeightDifference`, measured from the record) is positive, so every read takes them alike:
 the top-down picture reads the column under them, and the walk takes their blocks as a prop's and never as ground. The
-criteria `cloudOverCeiling` and `markerOverCeiling` (`DR-SKY`) complain where the lowest block lies at the map's max build height or under it.
+criteria `cloud over ceiling` and `marker over ceiling` (`DR-SKY`) complain where the lowest block lies at the map's max build height or under it.
 
 **On a stacked board a prop says which storey it rests on.** Every entry takes an optional `layer` — the id of
 the layer whose surface it sits on, as the tree above states it. Naming none takes the board's **ground** —

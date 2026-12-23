@@ -11,9 +11,9 @@ namespace PgmStudio.Api.Tests;
 public sealed class CriteriaListEndpointTests
 {
     [Test]
-    [Arguments("goalSpawnRatio", LayoutRules.ObjectiveSpawnRatio, 3.0, 4.0, "3 to 4 times")]
-    [Arguments("goalNearOwnSpawn", LayoutRules.ObjectiveSpawnDistance, 40.0, 90.0, "40 to 90 blocks")]
-    [Arguments("laneWidth", LayoutRules.LaneWidth, 10.0, 30.0, "10 to 30 blocks")]
+    [Arguments("goal spawn ratio", LayoutRules.ObjectiveSpawnRatio, 3.0, 4.0, "3 to 4 times")]
+    [Arguments("goal near own spawn", LayoutRules.ObjectiveSpawnDistance, 40.0, 90.0, "40 to 90 blocks")]
+    [Arguments("lane width", LayoutRules.LaneWidth, 10.0, 30.0, "10 to 30 blocks")]
     public async Task A_criterion_is_served_with_the_rule_it_cites_and_its_limit_in_words(string name, string rule, double low, double high, string words)
     {
         using var client = ApiTestFactory.Shared.CreateClient();
@@ -35,8 +35,8 @@ public sealed class CriteriaListEndpointTests
         var text = await client.GetStringAsync("/api/rules/criteria?measure=distance&format=text");
 
         await Assert.That(listed!.All(criterion => criterion.Measure == MeasureName.Distance && criterion.Limits.Count > 0)).IsTrue();
-        await Assert.That(listed!.Select(criterion => criterion.Name)).Contains("treeBackFromRoad").And.Contains("wallBackFromWoolRoom");
+        await Assert.That(listed!.Select(criterion => criterion.Name)).Contains("tree back from road").And.Contains("wall back from wool room");
         await Assert.That(every!.Count).IsEqualTo(PgmStudio.Criteria.CriteriaCatalogue.All.Count);
-        await Assert.That(text).Contains("at least 10 blocks to woolRoom (distance, flat line, least), complaint: wallBackFromWoolRoom");
+        await Assert.That(text).Contains("at least 10 blocks to woolRoom (distance, flat line, least), complaint: wall back from wool room");
     }
 }

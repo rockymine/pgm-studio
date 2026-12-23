@@ -41,7 +41,7 @@ public sealed class IntentCheckTests
 
     private static Findings Checked(MapIntent intent) => new([.. IntentCheck.Check(intent), .. StatedPieces.Check(intent)]);
 
-    private static IEnumerable<string> Rules(Findings findings) => findings.Select(finding => finding.Rule);
+    private static IEnumerable<string> Rules(Findings findings) => findings.Select(finding => finding.Key);
 
     [Test]
     public async Task A_clean_board_breaks_nothing()

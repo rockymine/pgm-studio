@@ -120,8 +120,8 @@ public sealed class ScoreBoxWorldTests
     public async Task A_box_that_brings_its_own_bedrock_gets_the_bedrock_complaints()
     {
         var failing = Failing(Build(OnTheField));
-        await Assert.That(failing).Contains(nameof(BlockCriteria.BedrockWhereAllowed));
-        await Assert.That(failing).Contains(nameof(BlockCriteria.BedrockHidden));
+        await Assert.That(failing).Contains(BlockCriteria.BedrockWhereAllowed.Name);
+        await Assert.That(failing).Contains(BlockCriteria.BedrockHidden.Name);
     }
 
     [Test]
@@ -132,8 +132,8 @@ public sealed class ScoreBoxWorldTests
     {
         var box = OnTheField.Box;
         var failing = Failing(Build(OnTheField with { Box = box with { MinY = box.MinY + rise, MaxY = box.MaxY + rise } }));
-        await Assert.That(failing.Contains(nameof(ScoreBoxCriteria.ScoreBoxLevel))).IsEqualTo(complains);
-        await Assert.That(failing).DoesNotContain(nameof(ScoreBoxCriteria.ScoreZoneBehindWeb));
+        await Assert.That(failing.Contains(ScoreBoxCriteria.ScoreBoxLevel.Name)).IsEqualTo(complains);
+        await Assert.That(failing).DoesNotContain(ScoreBoxCriteria.ScoreZoneBehindWeb.Name);
     }
 
     [Test]
@@ -144,7 +144,7 @@ public sealed class ScoreBoxWorldTests
         {
             var built = Build(OnTheField);
             built.World.SetBlock(x, box.MinY, z, block);
-            await Assert.That(Failing(built)).Contains(nameof(ScoreBoxCriteria.ScoreZoneBehindWeb));
+            await Assert.That(Failing(built)).Contains(ScoreBoxCriteria.ScoreZoneBehindWeb.Name);
         }
     }
 
@@ -152,7 +152,7 @@ public sealed class ScoreBoxWorldTests
     {
         var space = MapWalk.Built(built, Doc(built)).Space!;
         return [.. CriteriaCatalogue.Judge(space).Where(judgement => !judgement.Met)
-            .Select(judgement => char.ToUpperInvariant(judgement.Criterion.Name[0]) + judgement.Criterion.Name[1..]).Distinct()];
+            .Select(judgement => judgement.Criterion.Name).Distinct()];
     }
 
     private static Dictionary<string, object?> Doc(BuiltWorld built)

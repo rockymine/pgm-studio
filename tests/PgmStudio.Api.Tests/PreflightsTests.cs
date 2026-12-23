@@ -40,7 +40,7 @@ public sealed class PreflightsTests
 
         var preflight = await client.GetFromJsonAsync<JsonElement>("/api/map/shortcoast/preflight");
         var gaps = preflight.GetProperty("findings").EnumerateArray()
-            .Where(finding => finding.GetProperty("rule").GetString() == "EZ2").ToList();
+            .Where(finding => finding.TryGetProperty("rule", out var rule) && rule.GetString() == "EZ2").ToList();
 
         await Assert.That(gaps.Count).IsGreaterThan(0);
         await Assert.That(gaps[0].GetProperty("message").GetString()).Contains("the void between a coast and a build region");

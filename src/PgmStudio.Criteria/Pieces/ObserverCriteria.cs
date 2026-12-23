@@ -7,7 +7,7 @@ namespace PgmStudio.Criteria;
 public static class ObserverCriteria
 {
     /// <summary>An observer stand over the ground's extent carries at least two sign holders.</summary>
-    public static readonly Criterion ObserverHoldersOverMap = Criterion.Complaint("observerHoldersOverMap", CriteriaGroups.Pieces,
+    public static readonly Criterion ObserverHoldersOverMap = Criterion.Complaint("observer holders over map", CriteriaGroups.Pieces,
         "An observer stand over the ground's extent carries at least two sign holders.", Subject.Each(PieceKinds.Observer), new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.Parts),
         Limit.Least(nameof(OverMapHolders), OverMapHolders, MeasureUnit.Count, "parts")) with { Against = StampParts.Holders };
 

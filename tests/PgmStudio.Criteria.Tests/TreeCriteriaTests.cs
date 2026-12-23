@@ -36,12 +36,12 @@ public sealed class TreeCriteriaTests
     }
 
     [Test]
-    [Arguments("treeOffGoal", PlayRegions.Goal, 5)]
-    [Arguments("treeOffGoalMarker", PlayRegions.GoalMarker, 10)]
-    [Arguments("treeOffSpawnGround", PlayRegions.SpawnGround, 3)]
-    [Arguments("treeOffWoolGround", PlayRegions.WoolGround, 3)]
-    [Arguments("treeOffDoorApproach", PlayRegions.DoorApproach, 1)]
-    [Arguments("treeOffKeptClear", PlayRegions.KeptClear, 1)]
+    [Arguments("tree off goal", PlayRegions.Goal, 5)]
+    [Arguments("tree off goal marker", PlayRegions.GoalMarker, 10)]
+    [Arguments("tree off spawn ground", PlayRegions.SpawnGround, 3)]
+    [Arguments("tree off wool ground", PlayRegions.WoolGround, 3)]
+    [Arguments("tree off door approach", PlayRegions.DoorApproach, 1)]
+    [Arguments("tree off kept clear", PlayRegions.KeptClear, 1)]
     public async Task A_tree_a_column_short_of_a_regions_limit_fails_it_and_one_at_the_limit_does_not(string name, string region, int least)
     {
         foreach (var (columns, failing) in new[] { (least - 1, new[] { name }), (least, Array.Empty<string>()) })
@@ -53,16 +53,16 @@ public sealed class TreeCriteriaTests
     }
 
     [Test]
-    [Arguments(PieceKinds.Boulder, 0, new[] { "treeOffBoulder" })]
+    [Arguments(PieceKinds.Boulder, 0, new[] { "tree off boulder" })]
     [Arguments(PieceKinds.Boulder, 1, new string[0])]
-    [Arguments(PieceKinds.Chest, 0, new[] { "treeOffChest" })]
-    [Arguments(PieceKinds.Fluid, 0, new[] { "treeOffFluid" })]
-    [Arguments(PieceKinds.House, 0, new[] { "treeOutsideHouse", "treeBackFromHouse" })]
-    [Arguments(PieceKinds.House, 1, new[] { "treeBackFromHouse" })]
+    [Arguments(PieceKinds.Chest, 0, new[] { "tree off chest" })]
+    [Arguments(PieceKinds.Fluid, 0, new[] { "tree off fluid" })]
+    [Arguments(PieceKinds.House, 0, new[] { "tree outside house", "tree back from house" })]
+    [Arguments(PieceKinds.House, 1, new[] { "tree back from house" })]
     [Arguments(PieceKinds.House, 2, new string[0])]
-    [Arguments(PieceKinds.Spawner, 2, new[] { "treeOffSpawner" })]
-    [Arguments(PieceKinds.Enclosure, 2, new[] { "treeOffEnclosure" })]
-    [Arguments(PieceKinds.Schematic, 2, new[] { "treeOffSchematic" })]
+    [Arguments(PieceKinds.Spawner, 2, new[] { "tree off spawner" })]
+    [Arguments(PieceKinds.Enclosure, 2, new[] { "tree off enclosure" })]
+    [Arguments(PieceKinds.Schematic, 2, new[] { "tree off schematic" })]
     [Arguments(PieceKinds.Schematic, 3, new string[0])]
     public async Task A_tree_keeps_its_columns_from_each_kind_of_piece(string kind, int columns, string[] failing)
     {
@@ -82,7 +82,7 @@ public sealed class TreeCriteriaTests
 
         var fault = CriteriaCatalogue.AtPlacement(space, Tree(Oak, 4, 2)).Single();
 
-        await Assert.That((fault.Criterion.Name, fault.Measured, fault.Subject)).IsEqualTo(("treeBackFromRoad", 2, new Subject(Oak, StampParts.Foot)));
+        await Assert.That((fault.Criterion.Name, fault.Measured, fault.Subject)).IsEqualTo(("tree back from road", 2, new Subject(Oak, StampParts.Foot)));
         await Assert.That(fault.Edit!.Path).IsEqualTo("dressing.props[oak]");
         await Assert.That(fault.Edit.Says).Contains("1 block south to (4, 3)");
     }
@@ -97,12 +97,12 @@ public sealed class TreeCriteriaTests
         var faults = Failing.Of(space, TreeCriteria.All);
 
         await Assert.That(faults.Select(fault => (fault.Criterion.Name, fault.Subject.Thing().Unit, fault.Where[0])))
-            .IsEquivalentTo([("treesApart", "oak", (1, 10, 0)), ("treesApart", "ash", (0, 10, 0))]);
+            .IsEquivalentTo([("trees apart", "oak", (1, 10, 0)), ("trees apart", "ash", (0, 10, 0))]);
     }
 
     [Test]
     [Arguments(Blocks.Grass, new string[0])]
-    [Arguments(Blocks.Stone, new[] { "treeOnSoil" })]
+    [Arguments(Blocks.Stone, new[] { "tree on soil" })]
     public async Task A_tree_whose_own_column_holds_only_a_bough_is_read_by_the_ground_under_it(int ground, string[] failing)
     {
         var (world, record) = Meadow(ground);
@@ -119,7 +119,7 @@ public sealed class TreeCriteriaTests
         var (world, record) = Meadow(Blocks.Stone);
         var space = With(world, record, null, Tree(Oak, 5, 5), Tree(Oak.At(1), -6, -6));
 
-        await Assert.That(Failing.Of(space, TreeCriteria.All).Select(fault => fault.Criterion.Name)).IsEquivalentTo(["treeOnSoil"]);
+        await Assert.That(Failing.Of(space, TreeCriteria.All).Select(fault => fault.Criterion.Name)).IsEquivalentTo(["tree on soil"]);
     }
 
     [Test]

@@ -22,8 +22,8 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
     {
         Get("/map/{slug}/criteria");
         Description(b => b.Refuses(404).AlsoText().Reads(
-            new QueryWord("met", "`1` lists the judgements that are met too. Absent lists those that fail.", ["0", "1"]),
-            new QueryWord("limit", $"The most blocks listed for one block criterion. Absent lists {Listed}.", Min: 0, Max: 1_000_000)));
+            new QueryWord("met", "`1` answers under `met` a report for each judgement that is met. Absent answers the failed ones alone.", ["0", "1"]),
+            new QueryWord("limit", $"The most blocks listed for one finding. Absent lists {Listed}.", Min: 0, Max: 1_000_000)));
     }
 
     public override async Task HandleAsync(CancellationToken ct)
@@ -54,10 +54,11 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
 
         if (TextAnswer.Wanted(HttpContext))
         {
-            await TextAnswer.WriteAsync(HttpContext, Text(CriteriaCatalogue.All, [.. judged.Select(judgement => Dto(judgement, limit))], front), ct);
+            await TextAnswer.WriteAsync(HttpContext, Text(judged, limit, front), ct);
             return;
         }
-        await Send.OkAsync(new CriteriaReadDto(criteria, [.. judged.Where(judgement => listsMet || !judgement.Met).Select(judgement => Dto(judgement, limit))], front), ct);
+        await Send.OkAsync(new CriteriaReadDto(criteria, [.. judged.Where(judgement => !judgement.Met).Select(judgement => judgement.Raised(listed: limit))], front,
+            listsMet ? [.. judged.Where(judgement => judgement.Met).Select(judgement => judgement.Reported(limit))] : null), ct);
     }
 
     internal static CriterionDto Dto(Criterion criterion, int met)
@@ -68,33 +69,20 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
             [.. criterion.Limits.Select(held => new LimitDto(held.Name, held.Low, held.High, held.Unit, held.Counts, held.Spoken))], criterion.Verdict, met, criterion.Over?.ToString(), criterion.Alias);
     }
 
-    private static JudgementDto Dto(Judgement judgement, int limit) =>
-        new(judgement.Criterion.Name, judgement.Subject.ToString(), judgement.Met, judgement.Where.Count,
-            judgement.Where.Count == 0 ? null
-                : [judgement.Where.Min(block => block.X), judgement.Where.Min(block => block.Y), judgement.Where.Min(block => block.Z)],
-            judgement.Where.Count == 0 ? null
-                : [judgement.Where.Max(block => block.X), judgement.Where.Max(block => block.Y), judgement.Where.Max(block => block.Z)],
-            [.. judgement.Where.Take(limit).Select(block => new[] { block.X, block.Y, block.Z })], judgement.Says, judgement.Step);
-
-    private static string Text(IReadOnlyList<Criterion> criteria, IReadOnlyList<JudgementDto> judged, string? front)
+    private static string Text(IReadOnlyList<Judgement> judged, int limit, string? front)
     {
         var lines = new List<string>
         {
-            $"{judged.Count(judgement => !judgement.Met)} of {judged.Count} judgements fail over {criteria.Count} criteria",
+            $"{judged.Count(judgement => !judgement.Met)} of {judged.Count} judgements fail over {CriteriaCatalogue.All.Count} criteria",
         };
-        var byName = judged.ToLookup(judgement => judgement.Criterion);
-        foreach (var criterion in criteria)
+        var asked = judged.ToLookup(judgement => judgement.Criterion);
+        foreach (var criterion in CriteriaCatalogue.All.Where(asked.Contains))
         {
-            var own = byName[criterion.Name].ToList();
-            if (own.Count == 0) continue;
+            var failed = asked[criterion].Where(judgement => !judgement.Met).ToList();
             var limits = criterion.Limits.Count == 0 ? "" : ", " + string.Join(", ", criterion.Limits.Select(held => $"{held.Name} {held.Spoken}"));
-            lines.Add($"{criterion.Name} ({criterion.Relation ?? $"{criterion.Reads}"}{(criterion.Against is { } other ? $", to {other}" : "")}{(criterion.Over is { } over ? $", over {over}" : "")}{limits}): {own.Count(judgement => judgement.Met)} met, "
-                      + $"{own.Count(judgement => !judgement.Met)} {(criterion.Verdict is null ? "reported" : "fail")}");
-            lines.AddRange(own.Where(judgement => !judgement.Met).Select(judgement =>
-                $"  {(criterion.Verdict is null ? "REPORT" : "FAILS")} {judgement.Subject}"
-                + (judgement.Count > 0 ? $", {judgement.Count} blocks {string.Join(',', judgement.Min!)}..{string.Join(',', judgement.Max!)}" : "")
-                + (judgement.Step is { } step ? $", laid by {step}" : "")
-                + (judgement.Says is { } says ? $": {says}" : "")));
+            lines.Add($"{criterion.Name} ({criterion.Relation ?? $"{criterion.Reads}"}{(criterion.Against is { } other ? $", to {other}" : "")}{(criterion.Over is { } over ? $", over {over}" : "")}{limits}): "
+                      + $"{asked[criterion].Count() - failed.Count} met, {failed.Count} {(criterion.Verdict is null ? "reported" : "fail")}");
+            lines.AddRange(failed.Select(judgement => $"  {judgement.Raised(listed: limit).Line}"));
         }
         if (front is not null) lines.Add($"middle build zone: {front}");
         return string.Join('\n', lines) + "\n";

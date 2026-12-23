@@ -32,7 +32,7 @@ public static class GroundChecks
                 $"stage '{stage.Step.Name}' cuts {cells.Count} {Columns(cells.Count)} of the ground stage '{group.Key}' laid, "
                 + $"which it does not read, first at ({cells[0].X}, {cells[0].Z}) over courses {removed.Lowest} to {removed.Highest}",
                 Severity: null, Field: FieldOf(stage), Subjects: [UnitOf(stage.Step), UnitOf(group.First().LaidBy)],
-                Measured: new Measurement(cells.Count, High: 0));
+                Measured: new Measurement(cells.Count, High: 0)) { Blocks = FoundBlocks.Of([.. cells.Select(cell => (cell.X, stage.Step.Removed[cell].Lowest, cell.Z))]) };
         }
     }
 
@@ -57,7 +57,10 @@ public static class GroundChecks
             $"{apart.Count} {Columns(apart.Count)} of the built ground {(apart.Count == 1 ? "does" : "do")} not stand where the record of "
             + $"the stages leaves {(apart.Count == 1 ? "it" : "them")}, first at ({first.X}, {first.Z}): the ground has {Top(built)} "
             + $"and the record {Top(record)}",
-            Severity.Complaint, Field: "layers", Measured: new Measurement(apart.Count, High: 0));
+            Severity.Complaint, Field: "layers", Measured: new Measurement(apart.Count, High: 0))
+        {
+            Blocks = FoundBlocks.Of([.. apart.Select(cell => (cell.X, (built.TryGetValue(cell, out var stands) ? stands : record[cell]).Highest, cell.Z))]),
+        };
     }
 
     /// <summary><b><c>GS3</c> — no run lies off the board's land</b>: every column a stage raised or cut is one the
@@ -68,12 +71,13 @@ public static class GroundChecks
         var off = stage.Step.Columns.Where(cell => !stage.Land.Contains(cell))
             .OrderBy(cell => cell.Z).ThenBy(cell => cell.X).ToList();
         if (off.Count == 0) yield break;
-        var moved = stage.Step.Courses.GetValueOrDefault(off[0]).Union(stage.Step.Removed.GetValueOrDefault(off[0]));
+        CourseSet Moved((int X, int Z) cell) => stage.Step.Courses.GetValueOrDefault(cell).Union(stage.Step.Removed.GetValueOrDefault(cell));
+        var moved = Moved(off[0]);
         yield return new Finding(GroundRules.OffTheLand,
             $"stage '{stage.Step.Name}' moves {off.Count} {Columns(off.Count)} the drawn shapes do not cover, first at "
             + $"({off[0].X}, {off[0].Z}) over courses {moved.Lowest} to {moved.Highest}",
             Severity.Complaint, Field: FieldOf(stage), Subjects: [UnitOf(stage.Step)],
-            Measured: new Measurement(off.Count, High: 0));
+            Measured: new Measurement(off.Count, High: 0)) { Blocks = FoundBlocks.Of([.. off.Select(cell => (cell.X, Moved(cell).Lowest, cell.Z))]) };
     }
 
     private static string Columns(int count) => count == 1 ? "column" : "columns";

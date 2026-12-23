@@ -131,7 +131,7 @@ public sealed class RoomFramesTests
     public async Task Mixed_parity_marker_is_moved_onto_one_parity_with_a_complaint()
     {
         var frame = RoomFrames.Resolve(new ColumnRect(0, 0, 10, 10), footprint: null, shellBound: true, 5, 2.5, RoomFrames.EntryDoors([FullTopEntry], new ColumnRect(0, 0, 10, 10)), spawn: false, out var raised)!;
-        await Assert.That(raised.Select(finding => (finding.Rule, finding.Refuses))).IsEquivalentTo([("WX3", false)]);
+        await Assert.That(raised.Select(finding => (finding.Key, finding.Refuses))).IsEquivalentTo([("WX3", false)]);
         await Assert.That(frame.Pad.CenterX % 1).IsEqualTo(frame.Pad.CenterZ % 1);
     }
 
