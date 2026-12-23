@@ -117,6 +117,9 @@ public static class MeasuredPlaces
     /// <summary>The void in front of a door.</summary>
     public const string VoidAhead = "void ahead of a door";
 
+    /// <summary>The columns straight ahead of the doors of a room.</summary>
+    public const string AheadOfDoor = "ahead of a door";
+
     /// <summary>The gap at a room toward the front.</summary>
     public const string GapTowardFront = "gap toward the front";
 
@@ -214,7 +217,7 @@ public static class MeasuredPlaces
         Door, OpenSky, Copy, LooseBlocks, HeldAtCorner, StandingPlaces, Corner,
         ZoneEdge, Room, TeamGap, VoidHop, Step, StepUp, ShapeEnd, Edge,
         Lip, FlatFace, Neck, TeamLand, Floor, Pits, Void,
-        ZoneOverVoid, Slits, CrossedFront, PastTheLand, LandBeside, SecondLand, VoidAhead, GapTowardFront, GapTowardHome, FacesOnVoid, LaidOver, Lost,
+        ZoneOverVoid, Slits, CrossedFront, PastTheLand, LandBeside, SecondLand, VoidAhead, AheadOfDoor, GapTowardFront, GapTowardHome, FacesOnVoid, LaidOver, Lost,
         LostByAProp, Foreign, InsideWalls, OwnMaterial, LostToAGoal, LostByAGoal, UnlikeItsImage, Regions,
         Teams, FrontLine, Hole, StatedZone, WallMouth, ClosedVoid, Lane,
         MiddleZone, NeededWidth, Chest, Parts, UnusedTurns, Uneditable, WayOut, MonumentPlate, OverThePlate, EnclosureRim,
