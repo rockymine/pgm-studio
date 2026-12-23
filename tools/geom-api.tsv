@@ -49,10 +49,10 @@ BlockEdge.Leaving(IEnumerable<Column>,Func<Column,bool>)	O8	Every edge from a co
 BlockEdge.Seams(IEnumerable<Column>,Func<Column,TOwner?>)	O8	Every edge between two columns owner gives different owners, each once: from a column of columns to the column east of it and to the one south of it.	
 BlockEdge.Side	O8	The side of the inner column the edge lies on.	
 BlockPieces	O4	The pieces a set of blocks falls into when two blocks are joined only by a shared face.	
-BlockPieces.Largest(IEnumerable<(intX,intY,intZ)>)	O4	The largest piece of a body whose blocks are joined face to face; every block touching it by no face is a stray and is dropped.	
+BlockPieces.Largest(IEnumerable<BlockPlace>)	O4	The largest piece of a body whose blocks are joined face to face; every block touching it by no face is a stray and is dropped.	
 BlockRelation	O1	How two block sets lie in space: the steps and straight distance between their nearest blocks, and the faces they share.	
 BlockRelation.Gap	O1	The blocks between them along the fewest steps: 0 where they touch, 1 where one block of air parts them.	
-BlockRelation.Of(IReadOnlyDictionary<(intX,intZ),CourseSet>,IReadOnlyDictionary<(intX,intZ),CourseSet>)	O1	The relation of two sets of blocks, each a column with the courses it holds.	
+BlockRelation.Of(IReadOnlyDictionary<Column,CourseSet>,IReadOnlyDictionary<Column,CourseSet>)	O1	The relation of two sets of blocks, each a column with the courses it holds.	
 BlockRelation.Overlaps	O1	Whether they share a block.	
 BlockRelation.Touches	O1	Whether they touch in any way, along a face, an edge or at a corner.	
 BlockRelation.TouchesOnlyAtCorners	O1	Whether they touch only along an edge or at a corner, sharing no face and no block.	
@@ -64,7 +64,7 @@ BlockSize.Volume	A2	How many blocks it holds.
 BlockSize.Within(BlockSize)	A2	True when a volume of this size lies in outer and leaves at least one block of it uncovered.	
 BlockPlace	A5	The place of one block of the world.	
 BlockPlace.Column	A5	The column it stands in.	
-BlockPlace.implicit((intX,intY,intZ))	A5	The place at those coordinates.	
+BlockPlace.implicit(BlockPlace)	A5	The place at those coordinates.	
 BlockPlace.implicit(BlockPlace)	A5	The coordinates of the place.	
 BlockStep	A5	The step from a block to one that touches it.	
 BlockStep.Corners	A5	The twenty steps to a block that shares an edge or a corner and no face.	
@@ -98,14 +98,14 @@ Column.Shifted(int,int)	A4	This column moved by dx and dz.
 Column.Steps(Neighbours)	A4	The offsets a step to a neighbour takes: edges first, then corners.	
 Column.StepsTo(Column)	A4	The fewest steps from this column to other, diagonal steps allowed: the larger of the two axis spans, so a column beside or on a corner is one step away and the column itself none.	
 Column.Toward(Side,int)	A4	The column that many steps from this one the way side faces.	
-Column.implicit((intX,intZ))	A4		geom-manifest,geom-twin
+Column.implicit(Column)	A4		geom-manifest,geom-twin
 Column.implicit(Column)	A4		geom-manifest,geom-twin
 ColumnRect	A2	An axis-aligned rectangle of block columns, as a PGM rectangle is: unbounded in height, min inclusive and max exclusive, so its columns are MinX ≤ x < MaxX and MinZ ≤ z < MaxZ and at whole-block bounds its four numbers are the ones a map.xml states.	
 ColumnRect.Across(Side)	A2	The run that crosses its side: z for north and south, x for west and east.	
 ColumnRect.Along(Side)	A2	The run its side runs over: x for north and south, z for west and east.	
 ColumnRect.Area	A2	How many columns it holds.	
 ColumnRect.Around(ColumnRect)	A2	The smallest rectangle holding both.	
-ColumnRect.Around(IEnumerable<(intX,intZ)>)	A2	The smallest rect holding every one of columns, which must not be empty — the footprint a read of a world's columns is drawn over.	
+ColumnRect.Around(IEnumerable<Column>)	A2	The smallest rect holding every one of columns, which must not be empty — the footprint a read of a world's columns is drawn over.	
 ColumnRect.At(int)	A2	The column at a place counted as IndexOf counts it.	
 ColumnRect.Box(int,int)	A2	The blocks of this rect from minY to maxY, both included, as a BlockCuboid, which ends one past its last block.	
 ColumnRect.Cells()	A2	Every column it holds, row by row.	
@@ -175,7 +175,7 @@ Columns.Where(ColumnRect,Func<Column,bool>)	A4	The columns of frame for which ho
 Columns.WidthAt(Column)	A4	How wide the set is across column: the shorter of the unbroken runs of held columns through it along x and along z, the column itself counted, so a one-column corridor is 1 wide.	
 ContourLine	O8	One traced contour: the height it follows, the points it passes through, and whether it closes on itself.	
 ContourSmoothing	O9	Contours smoothed: every height line of a ground is cleared of the arms too narrow to stand on, all heights at once.	
-ContourSmoothing.Smooth(IReadOnlyDictionary<(intX,intZ),int>,Func<(intX,intZ),bool>)	O9	The columns of tops that are moved, each with the top it is given.	
+ContourSmoothing.Smooth(IReadOnlyDictionary<Column,int>,Func<Column,bool>)	O9	The columns of tops that are moved, each with the top it is given.	
 ContourSmoothing.Width	O9	The narrowest arm a slice keeps, in blocks: one under it is smoothed away.	
 Contours	O8	Traces a height field into contour lines.	
 Contours.Of(HeightField,double)	O8	Traces every level of a field at the given spacing, from the lowest whole multiple above its floor to its ceiling.	
@@ -218,7 +218,7 @@ EdgeSpan.LocalTo(ColumnRect)	A5	The stretch counted from the first cell of rect'
 EdgeStrips	out	The staircase along the board's edge broken up.	
 EdgeStrips.LongStep	out	The fewest rows a step runs for along the edge for its riser to be moved along: both columns drop over half of it.	
 EdgeStrips.MostRows	out	The most rows of a step both columns drop over.	
-EdgeStrips.Trim(IReadOnlyDictionary<(intX,intZ),int>,Func<(intX,intZ),bool>)	out	The columns of tops that are lowered, each with the top it is given.	
+EdgeStrips.Trim(IReadOnlyDictionary<Column,int>,Func<Column,bool>)	out	The columns of tops that are lowered, each with the top it is given.	
 EllipseAxes	A7	An ellipse's centre, its two radii and the turn of its x radius from east toward south, in degrees.	
 Ellipsoid	A7	An ellipsoid with a centre and three radii along the axes.	
 Ellipsoid.Blocks(IReadOnlyList<Ellipsoid>)	A7	The blocks the ellipsoids reach from course 0 up, a block standing about each whole coordinate, with the smallest Quadric of each.	
@@ -265,7 +265,7 @@ FoldModes.Turns(FoldMode)	O7	The turn that carries the stated side onto each fur
 FoldModes.Word(FoldMode)	out	The mode's word.	
 Footprint	A4	The ground a height field is read over: block cells held as a dense grid over their bounding box, so a neighbour read is array indexing rather than a dictionary probe.	
 Footprint..ctor(int,int,int,int)	A4		geom-manifest
-Footprint.Add(IEnumerable<(intX,intZ)>)	A4		geom-manifest
+Footprint.Add(IEnumerable<Column>)	A4		geom-manifest
 Footprint.CellAt(int)	A4		geom-manifest
 Footprint.Cells	A4		geom-manifest
 Footprint.Count	A4	How many cells are land.	
@@ -290,20 +290,20 @@ Gaussian	O10	A Gaussian blur of a dense field, row-major with x along a row (the
 Gaussian.Blur(double[],int,int,double)	O10	The field blurred with standard deviation sigma, in cells.	
 GridBoundary	O8	Boundary tracing over a set of integer grid cells.	
 GridBoundary.CornerWindow	O8	The span, in perimeter cells either side, that a bend is measured over.	
-GridBoundary.Loop(IReadOnlyDictionary<(intX,intZ),int>)	O8	The loop a TracePerimeter result describes, in walking order — arc 0 first.	
+GridBoundary.Loop(IReadOnlyDictionary<Column,int>)	O8	The loop a TracePerimeter result describes, in walking order — arc 0 first.	
 GridBoundary.RunAlongX	O8	The loop runs east–west here, so a block with a direction lies along x.	
 GridBoundary.RunAlongZ	O8	The loop runs north–south here, so a block with a direction lies along z.	
-GridBoundary.RunAt(IReadOnlyList<(intX,intZ)>,int,int)	O8	Which axis the loop runs along where it passes this cell — RunAlongX or RunAlongZ, taken from the chord across the same window TurnAt measures its bend over.	
-GridBoundary.Runs(IReadOnlyDictionary<(intX,intZ),int>,int)	O8	Every boundary cell mapped to its RunAt, the companion to Turns.	
+GridBoundary.RunAt(IReadOnlyList<Column>,int,int)	O8	Which axis the loop runs along where it passes this cell — RunAlongX or RunAlongZ, taken from the chord across the same window TurnAt measures its bend over.	
+GridBoundary.Runs(IReadOnlyDictionary<Column,int>,int)	O8	Every boundary cell mapped to its RunAt, the companion to Turns.	
 GridBoundary.RunsBothWays	O8	The loop turns here, so the cell has an exposed face on both axes — a corner.	
-GridBoundary.TracePerimeter(IEnumerable<(intX,intZ)>)	O8	Clockwise Moore-neighbour boundary trace of one landmass, returning each outer boundary cell mapped to its 0-based arc index.	
-GridBoundary.TurnAt(IReadOnlyList<(intX,intZ)>,int,int)	O8	How sharply the loop bends at index, in degrees from 0 (straight on) to 180 (doubling back), measured over a window of window cells either side.	
-GridBoundary.Turns(IReadOnlyDictionary<(intX,intZ),int>,int)	O8	Every boundary cell mapped to its TurnAt, for a caller that wants the whole ring measured once rather than a cell at a time.	
+GridBoundary.TracePerimeter(IEnumerable<Column>)	O8	Clockwise Moore-neighbour boundary trace of one landmass, returning each outer boundary cell mapped to its 0-based arc index.	
+GridBoundary.TurnAt(IReadOnlyList<Column>,int,int)	O8	How sharply the loop bends at index, in degrees from 0 (straight on) to 180 (doubling back), measured over a window of window cells either side.	
+GridBoundary.Turns(IReadOnlyDictionary<Column,int>,int)	O8	Every boundary cell mapped to its TurnAt, for a caller that wants the whole ring measured once rather than a cell at a time.	
 HalfPlane	out	A PGM half region seen from above: every point on the side its normal points to, the plane included.	
 HalfPlane.HoldsBlock(int,int)	out	Whether PGM holds the block column at x, z, tested at its centre.	
 HalfPlane.HoldsPoint(double,double)	out	Whether PGM holds the point, by its own arithmetic: unit normal, then n · p ≥ n · origin.	
 HalfPlanes	out	A polygon on block corners cut into convex pieces PGM can state, holding exactly the blocks Polygon.CentresInside gives the same ring.	
-HalfPlanes.Cover(IReadOnlyList<(intX,intZ)>)	out	The convex pieces whose union holds the ring's blocks; empty for a ring with no area.	
+HalfPlanes.Cover(IReadOnlyList<Column>)	out	The convex pieces whose union holds the ring's blocks; empty for a ring with no area.	
 HalfPlanes.Margin	out	The distance, in steps of a block centre along a normal, every plane keeps from the nearest centre.	
 Heading	A9	Facing math in Minecraft's convention, the one PGM's spawn yaw and pitch are written in: yaw 0 looks toward +Z (south) and turns clockwise, 90 west, 180 north and -90 east, always within (-180, 180]; pitch is degrees below the horizon, 90 straight down and -90 straight up.	
 Heading.Direction(double,double)	A9	The unit direction an eye at a yaw and a pitch looks in.	
@@ -554,7 +554,7 @@ Ribbon.Uniform(IReadOnlyList<double[]>,double)	O9	Offset centerline by ±width/2
 Ribbon.Varied(IReadOnlyList<double[]>,IReadOnlyList<double>,IReadOnlyList<double>)	O9	A variable-width, possibly asymmetric strip: each centerline point is offset outward by leftOffset[i] along its left normal and rightOffset[i] along its right normal.	
 RightAngles	out	Right angles rounded: where two straight edges of a height line meet square, the corner is cut a block if it points out of the ground at or above that height and filled a block if it points into it.	
 RightAngles.LongEdge	out	The fewest blocks the longer edge of a corner runs straight for it to be rounded.	
-RightAngles.Round(IReadOnlyDictionary<(intX,intZ),int>,Func<(intX,intZ),bool>)	out	The columns of tops that are moved, each with the top it is given.	
+RightAngles.Round(IReadOnlyDictionary<Column,int>,Func<Column,bool>)	out	The columns of tops that are moved, each with the top it is given.	
 RightAngles.ShortEdge	out	The fewest blocks the shorter edge of a corner runs straight for it to be rounded.	
 RingBend	O9	A rectilinear outline drawn as a coast: the ring resampled along its long edges, each inserted point pulled off its edge by a deterministic wander, and RingRounding's handles fitted over the result.	
 RingBend.Coast	O9	A drawn coast: the resampled ring, the handles over it, how many points were inserted, and how many of those had no room on the side asked for and stayed on their edge.	
@@ -646,14 +646,14 @@ Sides.Positive(Side)	A5	Whether the side is the high end of its axis: the wall s
 Sides.Toward((doubleX,doubleZ),(doubleX,doubleZ))	A5	The side one point lies on seen from another, east or west on a tie.	
 Sides.Turned(Side,Turn)	A5	The side this one becomes under turn.	
 SingleBlocks	out	Single blocks evened: a column standing a block or more above three of its neighbours is cut to the highest of the three lower ones, and one a block or more below three of them is filled to the lowest of the three higher ones.	
-SingleBlocks.Even(IReadOnlyDictionary<(intX,intZ),int>,Func<(intX,intZ),bool>)	out	The columns of tops that are evened, each with the top it is given.	
+SingleBlocks.Even(IReadOnlyDictionary<Column,int>,Func<Column,bool>)	out	The columns of tops that are evened, each with the top it is given.	
 SingleBlocks.Passes	out	How many times the board is evened: a column evened can leave a neighbour standing out, and the second pass takes it.	
 SingleBlocks.StandsOutFrom	out	How many of its neighbours a column stands out from to be evened, and how many it needs to be judged at all: a column on the board's outline has three, and a corner, with two, is never judged.	
 Skeleton	O8	Read a 1-cell-wide skeleton (from Algorithms.ZhangSuen.Thin) into its centerline graph — the "twig with branches" structure of a map island.	
 Skeleton.Graph	O8		geom-manifest
 Skeleton.Prune(Graph,double)	O8	Prune the lane graph: drop leaf edges (a branch ending in a dead-end) shorter than minBranchLen, re-tracing after each pass so dissolved junctions merge their through-lanes.	
-Skeleton.Prune(Graph,double,IReadOnlySet<(intX,intZ)>,double)	O8	Anchor-aware prune: as Prune(Graph,double), but a leaf branch is kept regardless of length when its dead-end is within anchorRadius of an anchor cell.	
-Skeleton.Trace(HashSet<(intX,intZ)>)	O8	Trace a 1-cell skeleton into endpoints, junctions, and the edge polylines between them.	
+Skeleton.Prune(Graph,double,IReadOnlySet<Column>,double)	O8	Anchor-aware prune: as Prune(Graph,double), but a leaf branch is kept regardless of length when its dead-end is within anchorRadius of an anchor cell.	
+Skeleton.Trace(HashSet<Column>)	O8	Trace a 1-cell skeleton into endpoints, junctions, and the edge polylines between them.	
 SlopeLie	A7	How a body lies on ground that rises evenly, its rise stated in blocks per block along x and z.	
 SlopeLie.Course((doubleX,doubleZ),int,int)	A7	The course the ground stands at in a column, course 0 at the origin.	
 SlopeLie.Laid(Vec3,(doubleX,doubleZ),double)	A7	The point swung to face uphill and tipped by the ground's angle.	
@@ -681,8 +681,8 @@ Span.Shared(Span)	A1	The blocks the two runs share, negative by the gap between 
 Span.Shifted(int)	A1	The span moved along its axis.	
 StaircaseCreases	out	Staircase creases jogged.	
 StaircaseCreases.Crease	out	One crease: its columns in order down the slope, the side its lower staircase lies on, and the most rows either staircase beside it repeats its steps for.	
-StaircaseCreases.Find(IReadOnlyDictionary<(intX,intZ),int>)	out	Every crease of tops.	
-StaircaseCreases.Jog(IReadOnlyDictionary<(intX,intZ),int>,Func<(intX,intZ),bool>)	out	The columns of tops that are raised, each with the top it is given: along the lower half of every crease at least Wide rows wide on one side, the column beside it on the lower staircase rises onto the crease's height.	
+StaircaseCreases.Find(IReadOnlyDictionary<Column,int>)	out	Every crease of tops.	
+StaircaseCreases.Jog(IReadOnlyDictionary<Column,int>,Func<Column,bool>)	out	The columns of tops that are raised, each with the top it is given: along the lower half of every crease at least Wide rows wide on one side, the column beside it on the lower staircase rises onto the crease's height.	
 StaircaseCreases.LongestTread	out	The longest tread of a staircase a crease runs down; a longer one is a flat edge, not a staircase.	
 StaircaseCreases.Passes	out	How many times the board is jogged: a half still as long as Shortest is jogged again.	
 StaircaseCreases.Shortest	out	The fewest columns a crease runs straight for.	
@@ -690,17 +690,17 @@ StaircaseCreases.Wide	out	The fewest rows a staircase beside a crease repeats th
 StaircaseSmear	out	Wide staircases smeared.	
 StaircaseSmear.Rows	out	The fewest rows side by side a staircase repeats its steps for, for it to be smeared.	
 StaircaseSmear.Scale	out	The noise field's cell size, in blocks: about the width of a blob.	
-StaircaseSmear.Smear(IReadOnlyDictionary<(intX,intZ),int>,Func<(intX,intZ),bool>)	out	The columns of tops that are raised, each with the top it is given: the foot of a riser one block high, inside a wide staircase, where the noise field allows.	
+StaircaseSmear.Smear(IReadOnlyDictionary<Column,int>,Func<Column,bool>)	out	The columns of tops that are raised, each with the top it is given: the foot of a riser one block high, inside a wide staircase, where the noise field allows.	
 StaircaseSmear.Threshold	out	The noise value at or over which a step slides; the field runs from 0 to 1, so about half the steps of a wide staircase slide.	
 SteepWalls	out	Steep walls graded.	
 SteepWalls.Cut	out	The fewest blocks a step near a wall stands for its top to be cut as well as its foot raised.	
-SteepWalls.Grade(IReadOnlyDictionary<(intX,intZ),int>,Func<(intX,intZ),bool>)	out	The columns of tops that are moved, each with the top it is given.	
+SteepWalls.Grade(IReadOnlyDictionary<Column,int>,Func<Column,bool>)	out	The columns of tops that are moved, each with the top it is given.	
 SteepWalls.Passes	out	The most passes the ground settles over.	
 SteepWalls.Reach	out	How far from a wall, in columns, the ground settles.	
 SteepWalls.Talus	out	The tallest step left standing near a wall.	
 SteepWalls.Wall	out	The fewest blocks a step stands for it to be a wall: a face a hill breaks into, not a slope's steeper stretch.	
 StepEdges	out	Long step edges broken.	
-StepEdges.Break(IReadOnlyDictionary<(intX,intZ),int>,Func<(intX,intZ),bool>,int)	out	The columns of tops that are moved, each with the top it is given.	
+StepEdges.Break(IReadOnlyDictionary<Column,int>,Func<Column,bool>,int)	out	The columns of tops that are moved, each with the top it is given.	
 StepEdges.LongestPiece	out	The longest piece of an edge that moves.	
 StepEdges.LongestRun	out	The fewest blocks a step's edge runs straight for, for it to be broken.	
 StepEdges.ShortestPiece	out	The shortest piece of an edge that moves.	
@@ -715,10 +715,10 @@ StrokeOutline.Ring(IReadOnlyList<double[]>,double,LineWidths?,LineEnds)	O9	The c
 SurfaceGradient	O10	How steeply a surface of whole-block heights is inclined at a cell — the one formula, so a paint that picks a material by angle, a read-back that prints one, and a rule that measures how much of a board is level cannot answer differently about the same ground.	
 SurfaceGradient.Angle(double)	O10	The angle of a climb of rise blocks per block of run, in whole degrees from level, negative where it falls, and no steeper than Steepest either way.	
 SurfaceGradient.Degrees(Func<int,int,int>,int)	O10	The inclination at one cell, in whole degrees from level, 0..89.	
-SurfaceGradient.Degrees(IReadOnlyDictionary<(intX,intZ),int>,int,int,int)	O10	The same reading over a surface map.	
+SurfaceGradient.Degrees(IReadOnlyDictionary<Column,int>,int,int,int)	O10	The same reading over a surface map.	
 SurfaceGradient.Level	O10	Ground level enough to stand, build and fight on, in degrees.	
 SurfaceGradient.Rise(Func<int,int,int>,int)	O10	Which way and how fast the surface climbs at one cell: blocks of rise per block of run along +x and +z, the plane Degrees(Func{int, int, int}, int) takes its angle from.	
-SurfaceGradient.Rise(IReadOnlyDictionary<(intX,intZ),int>,int,int,int)	O10	The same climb over a surface map.	
+SurfaceGradient.Rise(IReadOnlyDictionary<Column,int>,int,int,int)	O10	The same climb over a surface map.	
 SurfaceGradient.Steepest	O10	The steepest ground a reading answers, in degrees — the clamp Degrees(Func{int, int, int}, int) returns at.	
 SurfaceGradient.Window	O10	How far either side of a cell the gradient is read, in cells.	
 TextGrid	out	The parts every text grid draws the same way, so a reader learns one shape and reads every grid the studio answers in it: a ruler of two lines over the columns, each row opened with its own coordinate, and one alphabet for a value a cell prints as a single character.	
@@ -755,7 +755,7 @@ Turns.Then(Turn,Turn)	A6	The single turn that equals making this turn first and 
 Turns.Transposes(Turn)	A6	Whether the turn swaps the two axes.	
 Underside	out	Where the rock of a floating layer ends under each of its columns: the column's top less a depth that grows with the straight distance from the footprint's edge, except beside a sheer side, where the depth starts at SheerEdge and grows at SheerTaper.	
 Underside.Clear	out	Blocks of air an underside may leave over the ground below before it rests on that ground instead.	
-Underside.Floors(IReadOnlyDictionary<(intX,intZ),int>,IReadOnlySet<(intX,intZ)>,UndersideSpec,Fold)	out	The lowest block course each column under tops may stand on, never below 1.	
+Underside.Floors(IReadOnlyDictionary<Column,int>,IReadOnlySet<Column>,UndersideSpec,Fold)	out	The lowest block course each column under tops may stand on, never below 1.	
 Underside.Rests(int,int)	out	Whether an underside whose lowest course is floor comes within Clear blocks of ground whose top is groundTop, and so rests on it.	
 Underside.SheerEdge	out	Blocks of rock under the top at a sheer side's rim.	
 Underside.SheerTaper	out	Extra blocks of depth per block inward from a sheer side.	
@@ -775,7 +775,7 @@ Vec3.operator*(Vec3,double)	A9		geom-manifest
 Vec3.operator+(Vec3,Vec3)	A9		geom-manifest
 Vec3.operator-(Vec3,Vec3)	A9		geom-manifest
 ZhangSuen	O8	Zhang–Suen thinning: erode a cell mask to a 1-cell-wide skeleton, preserving connectivity and endpoints.	
-ZhangSuen.Thin(IEnumerable<(intX,intZ)>)	O8	Thin the set of solid cells to a 1-cell-wide skeleton.	
+ZhangSuen.Thin(IEnumerable<Column>)	O8	Thin the set of solid cells to a 1-cell-wide skeleton.	
 ZoneFront	out	The middle build zone read against the front two teams' coasts offer, row by row across the line between the teams.	
 ZoneFront.Crossing	out	A run of rows where the coasts face each other and no zone spans half the void.	
 ZoneFront.CrossingGap	out	The widest gap, in blocks, across which two coasts still offer a crossing.	
@@ -793,5 +793,5 @@ ZoneFront.Reading.At(int)	out	The world column at across on the centre line.
 ZoneFront.Reading.Words(Span,string)	out	Where a span of rows lies, in words.	
 ZoneGaps	out	Finds the void a build zone stops short of a coast by.	
 ZoneGaps.Gap	out	One gap: its box in blocks, the columns it covers and its widest run across.	
-ZoneGaps.Of(ZoneFront.Grid,Func<(intX,intZ),bool>)	out	Every gap between a coast and a build zone, largest first.	
+ZoneGaps.Of(ZoneFront.Grid,Func<Column,bool>)	out	Every gap between a coast and a build zone, largest first.	
 ZoneGaps.Reach	out	How far out from a coast a zone still counts as meant to reach it, in columns.	

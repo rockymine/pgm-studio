@@ -314,7 +314,7 @@ public static class SketchRasterizer
         return [.. cut.Select((carve, at) => new Piece(new PieceId(PieceKinds.Carve, names[at], 0), new Placement(default, Height.OnGround), Settings: carve.Cut!))];
     }
 
-    /// <summary>The ground cells within the width of a paint rule's <c>near</c> holder, on every image, or none for an unknown holder.</summary>
+    /// <summary>The cells within the width of a paint rule's <c>near</c> holder on every image, or none for an unknown holder.</summary>
     public static IReadOnlySet<Column> NearCells(SketchLayout? state, PaintNearJson near,
                                                          IReadOnlyDictionary<string, MaskArea> places)
     {
