@@ -44,6 +44,8 @@ public readonly record struct SeatedCopy(Column Anchor, List<PropBlock> Body, in
 /// <summary>Seats the copies of a prop on the ground and lays their blocks.</summary>
 public static class PropSeating
 {
+    private static readonly BlockGroup Water = BlockGroups.Named(BlockGroups.Water)!;
+
     /// <summary>The anchor of each copy with the body turned as it stands there.</summary>
     public static IEnumerable<(Column Anchor, List<PropBlock> Body)> Turned<T>(PropCopies<T> copies, List<PropBlock> body) where T : PlacedProp =>
         copies.Pieces.Select(piece => piece.Placement.Frame).Select(frame => (frame.Origin, body.ConvertAll(block => block.Turned(frame.Turn))));
@@ -162,7 +164,7 @@ public static class PropSeating
     }
 
     private static bool Lands(DressingSite site, LaidBlock at, PropBlock block, bool wades, int there) =>
-        there == Blocks.Air || (wades && StandingWater.IsWater(there)) || (block.Buried && site.Context.Held?.Invoke(at.X, at.Y, at.Z) != true);
+        there == Blocks.Air || (wades && Water.Holds(there, 0)) || (block.Buried && site.Context.Held?.Invoke(at.X, at.Y, at.Z) != true);
 
     private static (int Blocked, int Severed) Lost(VoxelWorld world, IReadOnlySet<(int X, int Y, int Z)> wanted,
                                                    IReadOnlySet<(int X, int Y, int Z)> landed)

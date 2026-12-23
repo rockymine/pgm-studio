@@ -20,6 +20,8 @@ using PgmStudio.Build.Scan;
 /// <summary>The ground a walk runs over on a board the studio built: its blocks, with doors, seals and lava crossed as the map document allows.</summary>
 public static class BuiltWalk
 {
+    private static readonly BlockGroup Lava = BlockGroups.Named(BlockGroups.Lava)!;
+
     /// <summary>The ground of a built board, bridged where <paramref name="doc"/> grants building.</summary>
     public static WalkGround Ground(BuiltWorld built, Dict? doc) => Edited(built, doc).Ground;
 
@@ -31,7 +33,7 @@ public static class BuiltWalk
             ? null
             : built.Provenance.PiecesLaying(StampParts.HouseDoor).Where(piece => piece.Id.Kind == PieceKinds.WoolRoom)
                 .SelectMany(room => RoomFloor.DoorFill(built.World, built.Provenance, new Subject(room.Id)))
-                .Select(block => block.At).Where(at => zones.BreakableAt((at.X, at.Z))).Concat(Monuments(built)).ToHashSet();
+                .Select(block => block.At).Where(at => zones.BreakableAt(at.Column)).Concat(Monuments(built)).ToHashSet();
         var (ground, props, swum, lifts) =
             LaidColumns.ForWalk(built.World, built.Provenance, built.Columns ?? [], doors);
         var water = swum.Count == 0 ? null : swum;
@@ -39,12 +41,12 @@ public static class BuiltWalk
 
         var granted = zones.BridgeableCells().ToHashSet();
         foreach (var (x, z, _, top) in props)
-            if (IsLava(built.World.GetBlock(x, top, z).Id) && zones.PlaceableOverGroundAt((x, z)))
+            if (Lava.Holds(built.World.GetBlock(x, top, z).Id, 0) && zones.PlaceableOverGroundAt((x, z)))
                 granted.Add((x, z));
         return (WalkGround.OfBuilt(ground, props, granted, water, lifts), zones.SealedCells(), GoalEdits.Check(doc!, zones));
     }
 
-    private static IEnumerable<(int X, int Y, int Z)> Monuments(BuiltWorld built)
+    private static IEnumerable<BlockPlace> Monuments(BuiltWorld built)
     {
         foreach (var destroyable in built.Intent.Destroyables ?? [])
             if (destroyable.Seal && built.Standing.BoxOf(destroyable) is { } box)
@@ -53,8 +55,6 @@ public static class BuiltWalk
                 for (var z = box.MinZ; z < box.MaxZ; z++)
                     if (built.World.GetBlock(x, y, z).Id != 0) yield return (x, y, z);
     }
-
-    private static bool IsLava(int blockId) => blockId is Blocks.Lava or Blocks.StationaryLava;
 }
 
 /// <summary>What the goal reads need from a built world: goal boxes, blocks that stop an eye, and the step that laid a block.</summary>
