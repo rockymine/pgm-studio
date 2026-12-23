@@ -29,7 +29,7 @@ public static class Delaunay
         var edges = new HashSet<(int From, int To)>();
         for (var point = 0; point < count; point++)
         {
-            if (!seen.Add((Math.Round(xs[point] * 1e6), Math.Round(zs[point] * 1e6)))) continue;
+            if (!seen.Add((Even(xs[point]), Even(zs[point])))) continue;
             bad.Clear();
             for (var i = 0; i < triangles.Count; i++)
                 if (triangles[i].Holds(xs[point], zs[point], xs, zs)) bad.Add(i);
