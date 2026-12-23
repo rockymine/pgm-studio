@@ -141,15 +141,17 @@ public static class Placer
         for (var at = 0; at < laid.Count;)
         {
             var of = laid.Skip(at).TakeWhile(owned => owned.Piece == laid[at].Piece).Select(owned => owned.Part).ToList();
-            if (of.Any(part => part.Colours || part.Masks.Count > 0)) LayMasked(world, record, operation, laid[at].Piece, of, around);
-            else Commit.Write(world, record, operation, laid[at].Piece, [.. of.Select(part => ((string?)part.Name, part.Blocks))],
-                tiles: of.SelectMany(part => part.Tiles ?? []), parent: laid[at].Piece == piece ? parent : piece);
+            var tiles = of.SelectMany(part => part.Tiles ?? []);
+            var holder = laid[at].Piece == piece ? parent : piece;
+            if (of.Any(part => part.Colours || part.Masks.Count > 0)) LayMasked(world, record, operation, laid[at].Piece, of, around, tiles, holder);
+            else Commit.Write(world, record, operation, laid[at].Piece, [.. of.Select(part => ((string?)part.Name, part.Blocks))], tiles: tiles, parent: holder);
             at += of.Count;
         }
         return floor;
     }
 
-    private static void LayMasked(VoxelWorld world, WorldProvenance record, string operation, PieceId piece, IReadOnlyList<StampPart> parts, MaskSurroundings? around)
+    private static void LayMasked(VoxelWorld world, WorldProvenance record, string operation, PieceId piece, IReadOnlyList<StampPart> parts, MaskSurroundings? around,
+        IEnumerable<NbtCompound> tiles, PieceId? parent)
     {
         var laying = new Laying(world);
         around = around is null ? new MaskSurroundings(laying, (x, z) => new Column(x, z)) : around with { World = laying };
@@ -160,7 +162,7 @@ public static class Placer
                 if (part.Colours) laying.Colour(piece, x, y, z, id, data, part.Name);
                 else laying.Set(piece, x, y, z, id, data, part.Name);
             }
-        laying.Lay(record, operation);
+        laying.Lay(record, operation, tiles, parent);
     }
 
     /// <summary>The course each column's y 0 of <paramref name="stamp"/> lands on over <paramref name="ground"/>.</summary>

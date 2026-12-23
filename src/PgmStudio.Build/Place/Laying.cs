@@ -1,3 +1,4 @@
+using fNbt;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.World;
@@ -32,10 +33,12 @@ public sealed class Laying(VoxelWorld world) : IBlockSource
     /// <summary>Commits every block set so far, one step a piece, and starts empty.</summary>
     /// <param name="record">The record the steps are appended to.</param>
     /// <param name="operation">What the steps do, a <see cref="Vocabulary.BuildOperations"/> word.</param>
-    public void Lay(WorldProvenance record, string operation)
+    /// <param name="tiles">The tile entities of the blocks set, or null for none.</param>
+    /// <param name="parent">The piece they belong to, or null.</param>
+    public void Lay(WorldProvenance record, string operation, IEnumerable<NbtCompound>? tiles = null, PieceId? parent = null)
     {
         foreach (var piece in _order.GroupBy(at => _set[at].Piece).ToList())
-            Commit.Write(world, record, operation, piece.Key, Parts(piece, colours: false), Parts(piece, colours: true));
+            Commit.Write(world, record, operation, piece.Key, Parts(piece, colours: false), Parts(piece, colours: true), tiles, parent);
         _set.Clear();
         _order.Clear();
     }
