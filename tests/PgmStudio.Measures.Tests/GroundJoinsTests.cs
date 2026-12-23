@@ -1,25 +1,54 @@
-using PgmStudio.Tests;
-using PgmStudio.Vocabulary;
-using PgmStudio.World;
+using PgmStudio.Minecraft.Anvil;
+using PgmStudio.Minecraft.Palette;
 
 namespace PgmStudio.Measures.Tests;
 
 public sealed class GroundJoinsTests
 {
+    private const int Low = 10, High = 18, Foot = 4;
+
     [Test]
-    public async Task A_column_with_a_thing_on_it_is_no_ground_and_makes_no_lip()
+    [Arguments(Low, Blocks.RedstoneWire)]
+    [Arguments(Low, Blocks.TallGrass)]
+    [Arguments(Low + 4, Blocks.Stone)]
+    public async Task What_a_player_passes_or_what_hangs_over_the_foot_of_a_cliff_hides_no_lip(int course, int block)
     {
-        var record = new WorldProvenance();
-        record.LayRect(0, 0, 9, 9, 0, 9);
-        record.LayRect(4, 4, 5, 5, 10, 14, new PieceId(PieceKinds.House, "hut", 0));
-        record.LayRect(0, 0, 0, 9, 10, 14, new PieceId(PieceKinds.Shape, "pad", 0));
-        var surface = Enumerable.Range(0, 100).ToDictionary(at => (at % 10, at / 10),
-            at => at % 10 == 0 || (at % 10 is 4 or 5 && at / 10 is 4 or 5) ? 15 : 10);
+        var (world, surface) = Cliff();
+        for (var z = 0; z < 10; z++) world.SetBlock(Foot, course, z, block);
 
-        var ground = GroundJoins.Ground(surface, record);
+        var lips = GroundJoins.Lips(GroundJoins.Ground(world, surface));
 
-        await Assert.That(ground.Count).IsEqualTo(96);
-        await Assert.That(GroundJoins.Lips(ground).All(lip => lip is { Key.X: 0, Value: 5 })).IsTrue();
-        await Assert.That(GroundJoins.Lips(ground).Count).IsEqualTo(10);
+        await Assert.That(lips.Keys).IsEquivalentTo(Enumerable.Range(0, 10).Select(z => (Foot + 1, z)));
+        await Assert.That(lips.Values.All(drop => drop == High - Low)).IsTrue();
+    }
+
+    [Test]
+    public async Task A_column_with_a_solid_block_or_water_on_its_ground_is_no_place_to_stand()
+    {
+        var (world, surface) = Cliff();
+        world.SetBlock(0, Low, 0, Blocks.Stone);
+        world.SetBlock(1, Low, 0, Blocks.StationaryWater);
+
+        await Assert.That(surface.Keys.Except(GroundJoins.Ground(world, surface).Keys)).IsEquivalentTo([(0, 0), (1, 0)]);
+    }
+
+    [Test]
+    [Arguments(Blocks.Air)]
+    [Arguments(Blocks.StationaryWater)]
+    public async Task A_column_whose_stated_top_is_dug_away_or_water_is_no_place_to_stand(int block)
+    {
+        var (world, surface) = Cliff();
+        world.SetBlock(0, Low - 1, 0, block);
+
+        await Assert.That(GroundJoins.Ground(world, surface).ContainsKey((0, 0))).IsFalse();
+    }
+
+    private static (VoxelWorld World, Dictionary<(int X, int Z), int> Surface) Cliff()
+    {
+        var world = new VoxelWorld();
+        var surface = Enumerable.Range(0, 100).ToDictionary(at => (at % 10, at / 10), at => at % 10 <= Foot ? Low : High);
+        foreach (var ((x, z), top) in surface)
+            for (var y = 0; y < top; y++) world.SetBlock(x, y, z, Blocks.Stone);
+        return (world, surface);
     }
 }

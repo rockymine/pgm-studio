@@ -20,10 +20,10 @@ internal static class TeamReadings
     /// <summary>The blocks a team places on its way from its spawn to its own thing.</summary>
     internal static TakesReading PlacedOnTheWay(MeasureWay walk) => (space, subject, against, broken) =>
         PlacedReadings.At(space, subject) is not { } goal
-            || TeamWays.All(space, Walks.Aim(walk)).FirstOrDefault(way => way.To == goal.Subject && string.Equals(way.Team, goal.Team, StringComparison.OrdinalIgnoreCase))
+            || TeamWays.All(space, walk).FirstOrDefault(way => way.To == goal.Subject && string.Equals(way.Team, goal.Team, StringComparison.OrdinalIgnoreCase))
                 is not { Cost.Blocks: var blocks } own ? null
         : blocks == 0 ? [] : [new Reading(false, Where: goal.Blocks, Says: $"{blocks} blocks placed on the way from its own spawn"
-            + string.Concat(Walks.Segments(TeamWays.Path(space, own, Walks.Aim(walk))!, TeamWays.Ground(space, own.Team)).Where(stretch => stretch.Built)
+            + string.Concat(Walks.Segments(TeamWays.Path(space, own, walk)!, TeamWays.Ground(space, own.Team)).Where(stretch => stretch.Built)
                 .Select(stretch => $", {stretch.Blocks} from {stretch.Places[0].Cell} to {stretch.Places[^1].Cell}")))];
 
     internal static IEnumerable<Reading>? Uneditable(Space space, Subject subject, Other? against, int broken)
@@ -43,7 +43,7 @@ internal static class TeamReadings
 
     private static TakesReading Failing(MeasureWay walk, Func<TeamWay, bool> fails) => (space, subject, against, broken) =>
         space.Ground is not { } ground || space.Stated.Spawns.Count == 0 ? null
-        : TeamWays.All(space, Walks.Aim(walk)).Where(fails).GroupBy(way => (way.To, way.Cause)).Select(ways => new Reading(false,
+        : TeamWays.All(space, walk).Where(fails).GroupBy(way => (way.To, way.Cause)).Select(ways => new Reading(false,
             Where: ways.First().Blocks, Subject: ways.Key.To,
             Says: $"{string.Join(" and ", ways.Select(way => way.Team))}: {ways.Key.Cause}"
                 + (ways.Max(way => way.Cost?.Blocks) is { } blocks ? $", {blocks} blocks to place" : "")));

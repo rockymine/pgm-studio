@@ -1,6 +1,6 @@
 using PgmStudio.Geom;
+using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Movement;
-using PgmStudio.World;
 
 namespace PgmStudio.Measures;
 
@@ -25,15 +25,12 @@ public static class GroundJoins
     /// <summary>The least height the ground beside a flat stands above or below it for the rim to be a face.</summary>
     public const int FaceRise = 5;
 
-    /// <summary>The columns of <paramref name="surface"/> whose top is ground, no thing standing on them.</summary>
-    /// <param name="surface">The course each column's ground tops at.</param>
-    /// <param name="record">The build record naming what stands on each column.</param>
-    public static IReadOnlyDictionary<(int X, int Z), int> Ground(IReadOnlyDictionary<(int X, int Z), int> surface, WorldProvenance record)
-    {
-        var topOnGround = HeightDifference.TopOnGround(record);
-        return surface.Where(column => topOnGround(column.Key.X, column.Key.Z)?.Piece.OfTheGround is not false)
+    /// <summary>The columns of <paramref name="surface"/> a player can stand on, whatever hangs over them or lies on them.</summary>
+    /// <param name="world">The built blocks.</param>
+    /// <param name="surface">The first course over each column's ground.</param>
+    public static IReadOnlyDictionary<(int X, int Z), int> Ground(IBlockSource world, IReadOnlyDictionary<(int X, int Z), int> surface) =>
+        surface.Where(column => BlockRead.Of(world, column.Key.X, column.Value - 1, column.Key.Z).CarriesAPlayer && !BlockRead.Of(world, column.Key.X, column.Value, column.Key.Z).InTheWay)
             .ToDictionary(column => column.Key, column => column.Value);
-    }
 
     /// <summary>Each column above a drop steeper than the slopes beside it by <see cref="LipExcess"/> or more, with the drop.</summary>
     /// <param name="ground">The course each column of ground tops at.</param>

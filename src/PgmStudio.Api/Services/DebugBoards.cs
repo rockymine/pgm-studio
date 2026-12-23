@@ -166,7 +166,7 @@ internal static class DebugBoards
     /// <summary>Colours the ground artefacts of the named kinds, a colour for each kind.</summary>
     public static void AddArtefacts(DebugBoard board, BuiltRead read, IReadOnlyCollection<string> kinds)
     {
-        var found = GroundArtefactRead.Of(read.Built.Surface, read.Built.Provenance).Found.ToLookup(laid => laid.Kind);
+        var found = GroundArtefactRead.Of(read.Built.Surface, read.Built.Provenance, read.Built.World).Found.ToLookup(laid => laid.Kind);
         foreach (var (kind, color) in kinds.Distinct().Where(found.Contains).Zip(ArtefactColors))
             board.Columns([.. found[kind].SelectMany(laid => laid.Artefact.Cells).Distinct()], kind, color, 0.85);
     }

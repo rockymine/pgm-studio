@@ -170,6 +170,11 @@ public sealed class SharedReadingsTests
         await Assert.That(stretches.Select(stretch => (stretch.Places[0].X, stretch.Places[^1].X))).IsEquivalentTo([(0, 3), (3, 6), (6, 9)]);
         await Assert.That(Walks.Between(new(0, 0, 9), new(9, 0, 9), Bridged(), MeasureWay.WalkOnFoot)).IsNull();
         await Assert.That(Walks.Between(new(0, 0, 9), new(3, 0, 9), Bridged(), MeasureWay.WalkOnFoot)!.Cost.Distance).IsEqualTo(3);
+
+        var onFoot = Walks.Field(new(0, 0, 9), Bridged(), MeasureWay.WalkOnFoot);
+        await Assert.That(onFoot.Values.All(cost => cost.Blocks == 0)).IsTrue();
+        await Assert.That(onFoot.ContainsKey(new(9, 0, 9))).IsFalse();
+        await Assert.That(Walks.Field(new(0, 0, 9), Bridged(), MeasureWay.FewestBlocksWalk).ContainsKey(new(9, 0, 9))).IsTrue();
     }
 
     [Test]
