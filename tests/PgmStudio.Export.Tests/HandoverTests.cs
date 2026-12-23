@@ -1,8 +1,9 @@
 using System.Text.Json.Nodes;
-using PgmStudio.Build.Composition.Boards;
+using PgmStudio.Export.Authors;
+using PgmStudio.Pgm;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Pgm.Tests;
+namespace PgmStudio.Export.Tests;
 
 /// <summary>
 /// <see cref="Handover.Of"/> — a change made to a board by hand, written as the edits that would make its source
