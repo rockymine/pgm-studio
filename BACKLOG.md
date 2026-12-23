@@ -446,6 +446,10 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
       follows PGM's own arithmetic. Tried in place of the hand-written half, it gave the same columns for every region of
       516 map files. Made-up planes with odd normals differed in some columns, probably those exactly on the plane. Show
       that the editable columns of every stored map stay the same for all three.
+- [ ] **RP167 — Two answers to which columns a line passes.** `Column.PassedTo` reads a line three times a step and names
+      the columns a jump passes over; `Shape.Centreline` answers the same question for a drawn line. For the jumps of a
+      walk the two name other columns in 16 of 80 offsets. Keep one. It changes which jumps are possible, so draw those 16
+      jumps with the columns each answer passes, and wait for the author's word on them first.
 - [ ] **RP165 — A point edit at every image asks Geom.** `Refinement.AtEveryImage` in `Export/Authors` holds the last three
       geometry hits of the composer's clean-up. Two order the points inserted on one edge by the sum of their distances
       along x and z, and one asks the fold for the image of a stated point. Give Geom how far along an edge a point lies,
